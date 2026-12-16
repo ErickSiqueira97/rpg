@@ -155,7 +155,7 @@
     const ativo = d.estado === "ativo";
     $("#duelo-acao").hidden = !(ativo && d.suaVez);
     $("#duelo-render").hidden = !ativo;
-    $(".duelo-regras").hidden = !ativo;
+    $("#duelo .duelo-regras").hidden = !ativo; // bug 17: sem o #duelo, pegava o "Sair da mesa" do grupo
     const aviso = $("#duelo-espera");
     aviso.hidden = true;
     renderizarAtalhosDuelo(d, eu, ele);

@@ -193,11 +193,34 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
   const corpoDiario = tela.querySelector("#" + prefixo + "-painel-diario");
   if (corpoDiario && diario) {
     const lista = (itens, vazio) => (itens.length ? el("ul", {}, itens.map((t) => el("li", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
-    corpoDiario.replaceChildren(
-      el("h3", { textContent: "Pessoas" }),
-      lista(diario.pessoas || [], "Ninguém conhecido ainda."),
-      el("h3", { textContent: "Pistas achadas" }),
-      lista(diario.pistas || [], "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas."),
-    );
+    // Missão e grupo: pessoas e pistas. Duelo (bug 18): crônica e regras, nas mesmas seções.
+    const secoes = diario.secoes || [
+      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda." },
+      { titulo: "Pistas achadas", itens: diario.pistas || [], vazio: "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas." },
+    ];
+    corpoDiario.replaceChildren(...secoes.flatMap((s) => [el("h3", { textContent: s.titulo }), lista(s.itens || [], s.vazio || "")]));
   }
+}
+
+export const REGRAS_DO_DUELO = [
+  "Vence quem levar a vida do oponente a zero.",
+  "Render-se, ou deixar passar o prazo de 24 h do turno, dá a vitória ao outro.",
+  "Cada turno é uma ação. Beber poção e entrar em Fúria são ação bônus e podem vir junto do ataque.",
+  "Rerrolar com a Inspiração Heroica, depois de um teste que falhou, não passa a vez.",
+  "A mochila do duelo é a que o herói levou: o que ele usa aqui não sai da mochila da saga.",
+];
+
+// Bug 18 (15/12): o duelo também tem Diário. A crônica é a linha do motor de cada turno narrado, da mais nova
+// para a mais antiga.
+export function diarioDoDuelo(duelo) {
+  const cronica = ((duelo && duelo.mensagens) || [])
+    .filter((m) => m && m.papel === "narrador" && m.texto)
+    .map((m) => String(m.texto).split("\n").find((linha) => linha.trim()) || "")
+    .filter(Boolean)
+    .slice(-12)
+    .reverse();
+  return { secoes: [
+    { titulo: "Crônica do duelo", itens: cronica, vazio: "Nada aconteceu ainda. O primeiro turno abre a crônica." },
+    { titulo: "Regras", itens: REGRAS_DO_DUELO, vazio: "" },
+  ] };
 }

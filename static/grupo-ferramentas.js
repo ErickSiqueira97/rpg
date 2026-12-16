@@ -3,7 +3,7 @@
 // grupo abre (static/grupo.js). O duelo usa a ficha e o painel daqui também.
 // Usa o que o app.js deixa no escopo global: api(), say(), inimigosEmCombate(), comArtigo(), rpgFichaAventura,
 // rpgInventario, rpgMapa e rpgDesfecho.
-import { atualizarPainel, montarPainel } from "/static/tela-jogo.js?v=1";
+import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=1";
 
 const $ = (sel) => document.querySelector(sel);
 let mesa = () => null;
@@ -185,17 +185,18 @@ const mochilaDoDuelo = new Map();
 export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
   const eu = ((duelo && duelo.lutadores) || []).find((f) => f.voce);
   const tela = $("#duelo");
-  montarPainel(tela, { prefixo: "duelo", rotuloMissao: "Duelo", diario: false, ancora: $("#duelo-turno") });
+  montarPainel(tela, { prefixo: "duelo", rotuloMissao: "Duelo", diario: true, ancora: $("#duelo-turno") });
   if (!eu || !eu.personagemId) return;
   const ele = duelo.lutadores.find((f) => !f.voce) || {};
-  if (!mochilaDoDuelo.has(eu.personagemId)) {
+  if (!eu.inventario && !mochilaDoDuelo.has(eu.personagemId)) {
     try { mochilaDoDuelo.set(eu.personagemId, ((await minhaFicha(eu.personagemId)).detalhamento || {}).inventario || null); } catch (erro) { /* sem ficha */ }
   }
   // Os espaços vestidos vêm da ficha; a mochila é a do duelo (os consumíveis que o herói levou, D&D).
   const daFicha = mochilaDoDuelo.get(eu.personagemId) || {};
   const mochila = eu.mochila || [];
   const presentes = new Set(mochila.map((linha) => linha.grupo));
-  const inventario = { ...daFicha, mochila, grupos: (daFicha.grupos || []).filter((g) => presentes.has(g.id)) };
+  // Bug 24 (15/12): o servidor manda o painel com o equipamento real do herói e a mochila do duelo.
+  const inventario = eu.inventario || { ...daFicha, mochila, grupos: (daFicha.grupos || []).filter((g) => presentes.has(g.id)) };
   const suaVez = duelo.estado === "ativo" && duelo.suaVez;
   const usar = suaVez ? async (nome) => {
     const chave = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
@@ -212,6 +213,7 @@ export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
     inventario,
     mochila: { usar, aviso: suaVez ? "Usar um item não passa a vez (ação bônus). A mochila da saga não muda." : "Itens só na sua vez." },
     tecnicas: { personagemId: eu.personagemId, partida: "duelo:" + duelo.id, pe: eu.pe, alvo: ele.nome || "o oponente", escrever, bloqueado: !suaVez },
+    diario: diarioDoDuelo(duelo),
   });
 }
 

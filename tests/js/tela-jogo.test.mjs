@@ -38,3 +38,21 @@ test("bug 4: a sincronização da mesa não redesenha a mochila igual (o detalhe
   atualizarPainel(tela, dados([]));
   assert.equal(desenhos, 2);
 });
+
+test("bug 18: o duelo tem Diário, com a crônica (mais nova primeiro) e as regras", async () => {
+  const { diarioDoDuelo, REGRAS_DO_DUELO } = await import(new URL("../../static/tela-jogo.js", import.meta.url));
+  const d = diarioDoDuelo({ mensagens: [
+    { papel: "jogador", texto: "Ataco" },
+    { papel: "narrador", texto: "⚔️ Ataque: 15 vs CA 13 — acerto\n\nA lâmina corta." },
+    { papel: "narrador", texto: "🛡️ Esquiva\nO golpe passa." },
+  ] });
+  assert.deepEqual(d.secoes[0].itens, ["🛡️ Esquiva", "⚔️ Ataque: 15 vs CA 13 — acerto"]);
+  assert.equal(d.secoes[1].itens, REGRAS_DO_DUELO);
+});
+
+test("bug 17: as regras do duelo são procuradas dentro do #duelo (o grupo tem outra .duelo-regras)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const fonte = await readFile(new URL("../../static/duelo-tela.js", import.meta.url), "utf8");
+  assert.ok(!/\$\("\.duelo-regras"\)/.test(fonte));
+  assert.ok(fonte.includes('$("#duelo .duelo-regras")'));
+});

@@ -206,6 +206,19 @@ def fighter_snapshot(character: Character, level: int) -> dict:
     }
 
 
+def _painel_do_duelo(snap: dict | None, world: dict) -> dict | None:
+    """Bug 24 (15/12): a Mochila do duelo com o equipamento real do herói (o do retrato) e os consumíveis que ele
+    levou. Antes a tela montava o painel com a ficha sem mundo e todos os espaços apareciam vazios."""
+    if not snap:
+        return None
+    from app.rotas_comum import _character_detail
+
+    mundo = {"inventario": list(world.get("inventario") or []), "equipados": dict(snap.get("equipados") or {})}
+    detalhe = _character_detail(snap.get("attributes") or {}, snap.get("sheet") or {}, snap.get("arquetipo") or "",
+                                name=snap.get("nome") or "", world=mundo)
+    return detalhe.get("inventario")
+
+
 def _consumiveis(satchel: object) -> list[str]:
     mochila = (satchel or {}).get("inventario") if isinstance(satchel, dict) else None
     saida = []
@@ -685,7 +698,7 @@ class DuelService:
                 "vidaTemp": int(world.get("vidaTemp") or 0),
                 "furia": bool(world.get("furiaAtiva")),
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
-                **({"mochila": agrupar(list(world.get("inventario") or [])),
+                **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
                     "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world)} if p["user_id"] == user_id else {}),
             })
         your_turn = duel["state"] == "ativo" and duel["turn_seat"] == mine["seat"]

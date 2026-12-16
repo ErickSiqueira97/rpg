@@ -557,12 +557,18 @@ def _mover_e_posicionar(c) -> None:
         world["defesa"] = True
 
 
+# Bug 24 (15/12): "ativo a Fúria", "uso minha Fúria", "Fúria! Ataco" e "fico em fúria" também entram em Fúria
+# (ação bônus sem teste, SRD 5.2). Antes só "entro em fúria" e "ativo fúria" casavam; o resto virava teste de Atletismo.
+FURIA_PEDIDA = (r"\b((entr|fic|cai|vou)\w*\s+(em\s+)?furia|(ativ|us|invoc|despert|solt|liber)\w*\s+(a\s+|minha\s+|meu\s+)?furia)\b"
+                r"|^\W*furia\b")
+
+
 def _acao_bonus(c) -> dict | None:
     """Fúria do furioso e Retomar Fôlego do espadachim (ação bônus); sozinhas, encerram a resposta."""
     world, sheet, folded = c.world, c.sheet, c.folded
     bonus_lines: list[str] = []
     so_bonus = {"linhas": None, "rolagem": None, "mundo": world, "sheet": sheet}
-    if sheet.get("classeId") == "furioso" and re.search(r"\b(entr\w*\s+em\s+furia|ativ\w*\s+furia)\b", folded) and c.ability is None:
+    if sheet.get("classeId") == "furioso" and re.search(FURIA_PEDIDA, folded) and c.ability is None:
         if not world.get("furiaAtiva"):
             if furias_restantes(world, sheet) <= 0:
                 bonus_lines = [FURIA_ESGOTADA]
