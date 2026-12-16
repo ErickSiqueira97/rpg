@@ -27,7 +27,7 @@ _TRIGGER = re.compile(
     r"\s+BEGIN SELECT RAISE\(ABORT, ('[^']*')\); END;",
     re.IGNORECASE,
 )
-_LITERAL_OR_BIND = re.compile(r"""'(?:''|[^'])*'|"(?: ""|[^"])*"|\?""", re.VERBOSE)
+_LITERAL_OR_BIND = re.compile(r"""'(?:''|[^'])*'|"(?: ""|[^"])*"|\?|(?<!:):[A-Za-z_]\w*""", re.VERBOSE)
 _IDENTIFIER = r"(?:\w+\.)?\w+"
 
 
@@ -60,6 +60,15 @@ def _row_factory(cursor):
     positions = tuple(index for index, name in enumerate(columns) if name != "rowid")
     visible = tuple(columns[index] for index in positions)
     return lambda values: Row(visible, tuple(values[index] for index in positions))
+
+
+def _placeholder(match):
+    value = match[0]
+    if value == "?":
+        return "%s"
+    if value.startswith(":"):
+        return f"%({value[1:]})s"
+    return value
 
 
 def _sql(statement, bind):
@@ -95,7 +104,7 @@ def _sql(statement, bind):
 
     if bind:
         statement = statement.replace("%", "%%")
-        statement = _LITERAL_OR_BIND.sub(lambda part: "%s" if part[0] == "?" else part[0], statement)
+        statement = _LITERAL_OR_BIND.sub(_placeholder, statement)
     return statement
 
 
