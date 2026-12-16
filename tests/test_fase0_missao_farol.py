@@ -244,10 +244,11 @@ def test_ir_ate_um_npc_leva_ao_ponto_dele():
     assert world["local"] == "Cais de Véspera"
 
 
-def test_lugar_ainda_nao_visitado_fica_com_a_narracao():
+def test_lugar_ainda_nao_visitado_tambem_troca_a_cena():
+    # Playtest da saga (15/12): "vou até o Arquivo" era ignorado e queimava o turno. Agora vale como o botão do mapa.
     world = initial_world(_heroi(), STARTER)
-    assert mover_por_texto(world, "Subo ao topo do farol") == []
-    assert world["local"] == "Cais de Véspera"
+    assert mover_por_texto(world, "Subo ao topo do farol") == ["🧭 Você vai até Topo do farol."]
+    assert world["local"] == "Topo do farol"
 
 
 def test_no_meio_da_luta_nao_ha_viagem():

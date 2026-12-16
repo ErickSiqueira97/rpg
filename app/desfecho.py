@@ -289,20 +289,69 @@ def _motivo_para_liberar(world: dict, antes: dict, updates: dict) -> str:
         # Em alto-mar quem conta os dias é o motor, e o chip "Seguir viagem" sempre leva adiante: não há trava.
         world["turnosSemMarco"] = 0
         return ""
+    sinal = ""
     if recusas >= RECUSAS_PARA_LIBERAR:
-        return "recusas"
-    if decisoes >= DECISOES_PARA_LIBERAR:
-        return "decisoes"
-    if isinstance(world.get("decisaoAntecipada"), dict) and parado >= TURNOS_COM_DECISAO:
-        return "decisaoAntecipada"
-    if parado >= TURNOS_PARADO_PARA_LIBERAR:
-        return "parado"
+        sinal = "recusas"
+    elif decisoes >= DECISOES_PARA_LIBERAR:
+        sinal = "decisoes"
+    elif isinstance(world.get("decisaoAntecipada"), dict) and parado >= TURNOS_COM_DECISAO:
+        sinal = "decisaoAntecipada"
+    elif parado >= TURNOS_PARADO_PARA_LIBERAR:
+        sinal = "parado"
+    if not sinal:
+        return ""
+    # Rede mínima (Erick, 15/12): o sinal só libera o fim se um marco pendente ficou impossível. Antes disso, o
+    # jogo aponta o caminho do marco que falta, em vez de dizer "a história já pode terminar" com 0/4.
+    if marcos_impossiveis(world):
+        return sinal
+    world["dicaDoMarco"] = dica_do_marco(world)
     return ""
+
+
+def marcos_impossiveis(world: dict) -> list[dict]:
+    """Marcos narrativos pendentes que não podem mais ser cumpridos: o NPC que guardava a verdade morreu ou
+    sumiu sem ser desmascarado, ou o objeto do marco foi destruído."""
+    from app.engine.npcs import atores
+
+    def primeiro(nome: object) -> str:
+        return (re.findall(r"\w+", _fold(str(nome or ""))) or [""])[0]
+
+    caidos = {primeiro(e.get("nome")) for e in world.get("inimigos") or []
+              if isinstance(e, dict) and int(e.get("vida") or 0) <= 0}
+    caidos |= {primeiro(n.get("nome")) for n in world.get("npcs") or []
+               if isinstance(n, dict) and (n.get("morto") or n.get("fugiu"))}
+    caidos.discard("")
+    perdidos = {str(o.get("marco")) for o in world.get("objetos") or [] if isinstance(o, dict) and o.get("destruido")}
+    impossiveis = []
+    for marco in contornaveis(world):
+        ator = next((a for a in atores(world) if a.get("marcoAoIdentificar") == marco["id"]), None)
+        sem_ator = ator is not None and not ator.get("revelado") and primeiro(ator.get("nomePublico")) in caidos
+        if sem_ator or marco["id"] in perdidos:
+            impossiveis.append(marco)
+    return impossiveis
+
+
+def dica_do_marco(world: dict) -> str:
+    """O caminho concreto do primeiro marco do meio que falta: o que fazer e onde (mapa da missão)."""
+    from app.mapas import objetivo_do_marco, pontos_da_missao
+
+    marco = next(iter(meio_pendente(world)), None)
+    if not marco:
+        return ""
+    roteiro = str(world.get("roteiroId") or "")
+    tarefa = objetivo_do_marco(roteiro, marco["id"], "")
+    if not tarefa or tarefa.startswith("A cumprir"):
+        tarefa = str(marco.get("rotulo") or marco["id"])
+    onde = next((p["nome"] for p in pontos_da_missao(roteiro) if p["id"] == "obj-" + marco["id"]), "")
+    como = extras_do_marco(world, marco["id"]).get("como") or ""
+    return ("Falta: " + tarefa[:1].lower() + tarefa[1:] + (f", em {onde}" if onde else "") + "."
+            + (f" {como[:1].upper() + como[1:]}." if como else ""))
 
 
 def atualizar(world: dict, antes: dict, updates: dict | None = None) -> None:
     """Depois do turno: libera o fim travado, liga/desliga o desfecho, conta os turnos nele e guarda o recado
     da recusa."""
+    world.pop("dicaDoMarco", None)  # volta abaixo enquanto o sinal de travado seguir de pé
     motivo = _motivo_para_liberar(world, antes, updates or {})
     if motivo:
         world["fimLiberado"] = motivo
@@ -371,7 +420,10 @@ def publico(world: dict | None) -> dict | None:
         return None
     falta = [str(x) for x in world.get("faltaParaEncerrar") or [] if x]
     if not em_desfecho(world):
-        return {"ativa": False, "falta": falta} if falta else None
+        dica = str(world.get("dicaDoMarco") or "")
+        if not (falta or dica):
+            return None
+        return {"ativa": False, "falta": falta, **({"dica": dica} if dica else {})}
     marco = marco_final_pendente(world) or {}
     como = extras_do_marco(world, marco.get("id", "")).get("como") or "escolha uma das saídas abaixo ou escreva a sua"
     contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
@@ -432,6 +484,23 @@ def marco_citado(world: dict, texto: str) -> dict | None:
         if raizes_do_marco(world, marco) & palavras:
             return marco
     return None
+
+
+def marco_da_acao(world: dict, texto: str, candidatos: list[str]) -> str | None:
+    """De vários marcos narrativos que o turno poderia cumprir, o único que esta ação cumpre: o que ela cita, senão
+    o do lugar onde o herói está; com um só candidato, ele. Sem relação nenhuma, nenhum (playtest da saga, 15/12:
+    abrir o baú no cais creditou 3 marcos de uma vez)."""
+    if len(candidatos) <= 1:
+        return candidatos[0] if candidatos else None
+    palavras = {w[:5] for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4}
+    por_id = {m["id"]: m for m in _marcos(world)}
+    citados = [c for c in candidatos if c in por_id and raizes_do_marco(world, por_id[c]) & palavras]
+    if citados:
+        return citados[0]
+    from app.mapas import ponto_atual
+
+    aqui = (ponto_atual(str(world.get("roteiroId") or ""), world) or {}).get("id")
+    return next((c for c in candidatos if aqui == "obj-" + c), None)
 
 
 def marco_descoberto_pela_pista(world: dict, texto: str, pistas_novas: list[str], progresso: dict | None) -> dict | None:

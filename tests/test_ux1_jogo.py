@@ -38,17 +38,17 @@ def _app():
 # ------------------------------------------------------------------ mapa: viajar em 1 toque
 
 
-def test_proximo_objetivo_ganha_seguir_para_ca_sem_mudar_a_regra_da_fase0():
+def test_proximo_objetivo_ganha_seguir_para_ca_e_ja_tenta_o_objetivo():
     world = initial_world(_heroi(), STARTER)
     mapa = mapa_da_missao("farol-de-vespera", world)
     nos = {n["id"]: n for n in mapa["nos"]}
-    assert nos["obj-causaDescoberta"]["acao"] == {"tipo": "seguir", "id": "obj-causaDescoberta", "texto": "Sigo para Escadaria do farol."}
+    assert nos["obj-causaDescoberta"]["acao"] == {"tipo": "seguir", "id": "obj-causaDescoberta", "texto": "Sigo para Escadaria do farol para investigar o farol."}
     # Onde o herói está não tem viagem; objetivo ainda pendente (depois do próximo) também não.
     assert (nos["entrada"].get("acao") or {}).get("tipo") not in {"irPara", "seguir"}
     assert nos["obj-guardiaoDerrotado"]["acao"]["tipo"] == "detalhe"
-    # A ação manda o texto pelo turno normal; o motor não teleporta para lugar não visitado (Fase 0).
-    assert mover_por_texto(world, nos["obj-causaDescoberta"]["acao"]["texto"]) == []
-    assert world["local"] == "Cais de Véspera"
+    # O chip vai e já tenta o objetivo no mesmo turno (playtest da saga, 15/12): o motor troca a cena.
+    assert mover_por_texto(world, nos["obj-causaDescoberta"]["acao"]["texto"]) == ["🧭 Você vai até Escadaria do farol."]
+    assert world["local"] == "Escadaria do farol"
 
 
 def test_ponto_visitado_continua_com_ir_para_ca():

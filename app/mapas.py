@@ -530,11 +530,11 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             n["visitado"] = n["id"] == "entrada" or n["estado"] == "concluido" or n is alvo or n["id"] in ja_esteve
             if n["visitado"] and n is not alvo:
                 # Ponto já visitado: dá para voltar a ele pelo mapa (vira a ação "Volto para ...").
-                n["acao"] = {"tipo": "irPara", "id": n["id"], "texto": f"Volto para {_nome_do_ponto(n)}."}
+                n["acao"] = {"tipo": "irPara", "id": n["id"], "texto": _texto_de_ir(n, "Volto para")}
             elif not n["visitado"] and n["estado"] == "disponivel" and n["tipo"] == "objetivo":
                 # Próximo objetivo, ainda não visitado: "Seguir para cá" manda "Sigo para ..." pelo caminho
                 # normal do turno. A cena só muda se o narrador contar a chegada (regra da Fase 0).
-                n["acao"] = {"tipo": "seguir", "id": n["id"], "texto": f"Sigo para {_nome_do_ponto(n)}."}
+                n["acao"] = {"tipo": "seguir", "id": n["id"], "texto": _texto_de_ir(n, "Sigo para")}
         # Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena.
         from app.engine.objetos import local_do_npc
 
@@ -579,6 +579,16 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
 
 
 # --------------------------------------------------------------------------- cena atual e movimento
+
+
+def _texto_de_ir(no: dict, verbo: str) -> str:
+    """O texto do botão do mapa. Objetivo pendente ("Ir: Examinar os registros da Clepsidra"): vai e já tenta
+    o objetivo no mesmo turno, em vez de só viajar (playtest da saga, 15/12: o loop Sede↔Arquivo)."""
+    lugar = _nome_do_ponto(no)
+    tarefa = str(no.get("titulo") or "")
+    if no.get("tipo") == "objetivo" and no.get("estado") != "concluido" and tarefa:
+        return f"{verbo} {lugar} para {tarefa[:1].lower() + tarefa[1:]}."
+    return f"{verbo} {lugar}."
 
 
 def _nome_do_ponto(no: dict) -> str:
@@ -725,8 +735,9 @@ def mover_por_texto(world: dict, texto: str) -> list[str]:
     visitados = {"entrada", *(world.get("locaisVisitados") or [])}
     feitos = world.get("progressoConclusao") or {}
     visitados |= {"obj-" + k for k, v in feitos.items() if v}
-    if destino["id"] not in visitados:
-        return []  # lugar novo: quem abre a cena é a narração, como antes
+    # Lugar novo também: "vou até o Arquivo" faz o mesmo que o botão do mapa (playtest da saga, 15/12: a viagem
+    # por texto era ignorada e queimava o turno). A narração conta a chegada; o motor já trocou a cena.
+    verbo = "volta para" if destino["id"] in visitados else "vai até"
     from app.memory import sincronizar_presenca
 
     local_antes = str(world.get("local") or world.get("lugar") or "")
@@ -734,7 +745,7 @@ def mover_por_texto(world: dict, texto: str) -> list[str]:
     world["_movidoPeloMotor"] = destino["nome"]
     registrar_visita(world)
     sincronizar_presenca(world, local_antes, {}, texto)
-    return [f"🧭 Você volta para {destino['nome']}."]
+    return [f"🧭 Você {verbo} {destino['nome']}."]
 
 
 def validar_mapas() -> list[str]:

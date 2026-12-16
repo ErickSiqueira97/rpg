@@ -84,7 +84,7 @@ def test_a_caixa_abandonada_fica_no_mundo_e_nao_pesa():
     assert not any("carregando" in linha for linha in sem_caixa["linhas"])
     # Não dá para pegar o que ficou lá embaixo.
     tenta = turno(json.loads(json.dumps(mundo)), "pego a caixa")
-    assert "não está aqui" in tenta["linhas"][0] and objetos.carregados(tenta["mundo"]) == []
+    assert "não está ao seu alcance" in tenta["linhas"][0] and objetos.carregados(tenta["mundo"]) == []
     mundo["local"] = "entrada da torre"  # volta
     assert turno(mundo, "pego a caixa")["mundo"]["objetos"][0]["portador"] == "protagonista"
 

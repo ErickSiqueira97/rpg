@@ -63,6 +63,12 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
     active = _active_enemies(world)
     if active:
         return active[0], []
+    # Ataque confirmado contra um NPC ("Ataco Lucrécio de verdade."): ele vira inimigo com PV e CA.
+    from app.engine import intencao
+
+    do_npc = intencao.inimigo_do_npc(world, intent, folded)
+    if do_npc is not None:
+        return do_npc, [f"⚔️ Você inicia o combate contra {do_npc['nome']}."]
     enemies = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
     if not enemies:
         if world.get("inimigos"):

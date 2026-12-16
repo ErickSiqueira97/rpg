@@ -129,7 +129,11 @@ def test_nada_de_entrega_identidade_ou_segredo_vaza_no_bloco(roteiro):
             assert ponto["entrega"].lower() not in bloco
     # A tela também só recebe rótulos.
     tela = json.dumps(mundo_publico(world)["pontosDeInteresse"], ensure_ascii=False).lower()
-    assert "entrega" not in tela and "dica" not in tela
+    assert '"entrega"' not in tela and '"dica"' not in tela  # as chaves (o texto pode ter "fundição")
+    for ponto in pontos.pontos_do_mundo(world):
+        for campo in ("entrega", "dica"):
+            if ponto.get(campo) and len(str(ponto[campo])) >= 8:
+                assert str(ponto[campo]).lower() not in tela
 
 
 # --------------------------------------------------------------- (d) rumo
