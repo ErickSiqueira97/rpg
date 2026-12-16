@@ -55,6 +55,34 @@ Constituição, Carisma ou Sabedoria). Os nomes do SRD em português são os da 
 As outras técnicas do jogo (Fôlego, Aura, Engenho, Culinária, Energia e as de círculo alto como Lâmina do Vendaval
 ou Sentença do Rancor) não têm uma magia do SRD que corresponda de perto.
 
+### Lote M1 das magias: os truques do SRD
+
+Os 27 truques do SRD 5.2.1 entraram no jogo. Truque é técnica de círculo 0. Os que cabem numa Via são aprendidos
+sozinhos pela trilha da Via; os que servem a qualquer Via viram pergaminho (100 Runas na loja de conhecimento).
+Cada técnica guarda o truque de origem em `origem_srd`.
+
+| No jogo | No SRD 5.2.1 | O que muda |
+| --- | --- | --- |
+| **Selo da Brasa** (Fôlego): ataque de fogo | *Produce Flame* | Só o ataque; a luz da chama fica com Luzes e Sinais |
+| **Estalo de Aura** (Aura): ataque de trovão | *Sorcerous Burst* | Sem o dado extra que explode |
+| **Sopro de Geada** (Grimório): ataque de frio; quem leva fica Lento por 1 rodada | *Ray of Frost* | Lento no lugar de −3 m de deslocamento |
+| **Escárnio** (Rancor): ataque psíquico; quem leva fica Enfraquecido por 1 rodada | *Vicious Mockery* | Ataque em vez de salvaguarda; Enfraquecido no lugar da desvantagem no próximo ataque |
+| **Palavra de Rumo** (Fé): 1d4 para somar num teste de perícia que falhar | *Guidance* | Não acumula: lançar de novo troca o dado |
+| **Toque de Bobina** (Engenho): ataque elétrico; quem leva fica Lento por 1 rodada | *Shocking Grasp* | Lento no lugar de perder a reação |
+| **Cuspe de Peçonha** (Sangue): ataque de veneno | *Poison Spray* | Igual na ideia |
+| **Madeira Firme** (Transmutação): a arma corpo a corpo usa o atributo da Via e no mínimo d8 por 10 rodadas | *Shillelagh* | Vale para qualquer arma corpo a corpo |
+| **Fagulha de Vigília** (pergaminho, Fé): ataque radiante que tira Invisível e Escondido | *Starry Wisp* | Igual na ideia |
+| **Golpe Certo** (pergaminho): o próximo ataque com arma usa o atributo da Via | *True Strike* | Sem o dano radiante extra |
+| **Amparo** (pergaminho, Fé): +1d4 na próxima salvaguarda | *Resistance* | Vale para qualquer salvaguarda, uma vez |
+| **Gole de Caldo** (pergaminho, Culinária): estabiliza um aliado caído | *Spare the Dying* | Só na campanha em grupo |
+| **Luzes e Sinais** (pergaminho): luz, luzes que dançam, sinais e recado curto | *Light*, *Dancing Lights*, *Thaumaturgy*, *Message* | Quatro truques numa técnica de utilidade |
+| **Mãos de Ofício** (pergaminho): mão que carrega, conserto e pequenos truques | *Mage Hand*, *Mending*, *Prestidigitation* | Três truques numa técnica |
+| **Sopro do Mato** (pergaminho): sinais do tempo, plantas e elementos em escala pequena | *Druidcraft*, *Elementalism* | Dois truques numa técnica |
+
+Seis truques já existiam e só ganharam a ligação com o SRD: Centelha (*Fire Bolt*), Chama Sagrada (*Sacred Flame*),
+Respingo Ácido (*Acid Splash*), Toque do Rancor (*Chill Touch*), Golpe de Energia (*Eldritch Blast*) e Aquarela
+Falsa (*Minor Illusion*; a *Silent Image* da tabela acima fica para o Lote M2).
+
 ## Itens
 
 | No jogo | No SRD 5.2.1 | O que muda |

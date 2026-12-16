@@ -87,6 +87,22 @@ GLIFO_PROVISORIO = {
     "energia_rajada": "rajada",
     "energia_barreira": "barreira",
     "energia_torrente": "torrente",
+    # SRD 5.2.1, Etapa 4, Lote M1 (os truques).
+    "folego_selo_brasa": "brasa",
+    "aura_estalo": "estalo",
+    "grimorio_sopro_geada": "geada",
+    "rancor_escarnio": "escarnio",
+    "fe_palavra_rumo": "rumo",
+    "engenho_toque_bobina": "toque_bobina",
+    "sangue_cuspe_peconha": "peconha",
+    "trans_madeira_firme": "madeira",
+    "magia_fagulha_vigilia": "fagulha",
+    "magia_golpe_certo": "alvo",
+    "magia_amparo": "amparo",
+    "magia_gole_caldo": "gole",
+    "magia_luzes_sinais": "lanterna",
+    "magia_maos_oficio": "maos_oficio",
+    "magia_sopro_mato": "folha",
 }
 
 
@@ -157,6 +173,21 @@ ASSUNTO_GLIFO = {
     "rajada": "três setas de energia",
     "barreira": "domo hexagonal",
     "torrente": "jato largo de energia",
+    "brasa": "chama pousada na palma da mão",
+    "estalo": "estalo de energia saindo de um ponto",
+    "geada": "floco de neve",
+    "escarnio": "máscara com sorriso torto",
+    "rumo": "bússola",
+    "toque_bobina": "mão com faísca",
+    "peconha": "presa pingando gotas",
+    "madeira": "porrete de madeira",
+    "fagulha": "estrela de quatro pontas e uma faísca",
+    "alvo": "alvo com seta",
+    "amparo": "escudo com cruz",
+    "gole": "caneca fumegante",
+    "lanterna": "lanterna acesa",
+    "maos_oficio": "chave inglesa e mão",
+    "folha": "folha com nervuras",
 }
 
 

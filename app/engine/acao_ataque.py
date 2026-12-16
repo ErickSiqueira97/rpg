@@ -17,6 +17,7 @@ from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import itens_golpe
+from app.engine import magias_srd
 from app.engine import usos
 from app.engine import tatica
 from app.engine.rng import _REGISTRO, anotar, roll_d20, roll_die, roller
@@ -95,6 +96,7 @@ def _perfil_do_ataque(character, world: dict, sheet: dict, a) -> None:
     zone = str(world.get("zona") or "corpo")
     a.zone = zone
     sides, a.dmg_type, a.ranged, a.ability = weapon_profile(a.class_id, sheet, character.attributes, zone, world)
+    sides = magias_srd.arma_da_via(world, a, sides)  # Madeira Firme e Golpe Certo (SRD 5.2.1, Etapa 4)
     a.weapon_dice = weapon_dice_count(world, zone)
     # Maestria de arma (Fase C9, SRD 5.2): a propriedade da arma equipada, uma vez por ação.
     a.mastery = maestria.ativa(sheet, equipped_weapon(world, zone)) if sides else ""

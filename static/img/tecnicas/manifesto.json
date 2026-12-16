@@ -525,6 +525,96 @@
    "provisorio": "sol_julgador",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "folego_selo_brasa": {
+   "arte": null,
+   "provisorio": "brasa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "aura_estalo": {
+   "arte": null,
+   "provisorio": "estalo",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "grimorio_sopro_geada": {
+   "arte": null,
+   "provisorio": "geada",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "rancor_escarnio": {
+   "arte": null,
+   "provisorio": "escarnio",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_palavra_rumo": {
+   "arte": null,
+   "provisorio": "rumo",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "engenho_toque_bobina": {
+   "arte": null,
+   "provisorio": "toque_bobina",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "sangue_cuspe_peconha": {
+   "arte": null,
+   "provisorio": "peconha",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "trans_madeira_firme": {
+   "arte": null,
+   "provisorio": "madeira",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_fagulha_vigilia": {
+   "arte": null,
+   "provisorio": "fagulha",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_golpe_certo": {
+   "arte": null,
+   "provisorio": "alvo",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_amparo": {
+   "arte": null,
+   "provisorio": "amparo",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_gole_caldo": {
+   "arte": null,
+   "provisorio": "gole",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_luzes_sinais": {
+   "arte": null,
+   "provisorio": "lanterna",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_maos_oficio": {
+   "arte": null,
+   "provisorio": "maos_oficio",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_sopro_mato": {
+   "arte": null,
+   "provisorio": "folha",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
   }
  },
  "vias": {

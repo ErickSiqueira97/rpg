@@ -19,6 +19,7 @@ from app.engine import antimagia
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import itens_golpe
+from app.engine import magias_srd
 from app.engine import usos
 from app.engine import concentracao
 from app.engine import testes
@@ -136,6 +137,9 @@ def _bloqueio_da_tecnica(world: dict, sheet: dict, t, action: str) -> str:
         return f"{tecnica['nome']} só funciona em luz fraca."
     if efeito.get("lacre") and _in_combat(world) and not _weak_enemies(world):
         return "Nenhuma criatura está fraca o bastante para o lacre (abaixo de 25% da vida). Nenhum PE gasto."
+    so_no_grupo = magias_srd.bloqueio(world, tecnica)
+    if so_no_grupo:
+        return so_no_grupo
     blocked = cond.cura_bloqueada(world) if t.healing else ""
     if blocked:
         return f"Você está {cond.nome(blocked).lower()}: a cura não pega. Nenhum PE gasto."
@@ -298,6 +302,7 @@ def _tecnica_utilidade(character, world, sheet, intent, t, linhas, seed, mode, p
     world["utilidadesUsadas"] = [*(world.get("utilidadesUsadas") or []), tecnica["id"]][-20:]
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): {desc}.")
     linhas.extend(_utility_effect(world, sheet, efeito, intent, action, t.rng, t.dc))
+    linhas.extend(magias_srd.utilidade(world, efeito, tecnica["nome"], t.ability, t.rng, action))
     if concentracao.pede(tecnica["id"]):
         linhas.extend(concentracao.iniciar(world, tecnica))
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
@@ -416,6 +421,8 @@ def _dano_do_ataque(world: dict, t, enemy: dict, crit: bool) -> int:
         if bebe:
             world["vida"] = min(int(world.get("vidaMax") or bebe), int(world.get("vida") or 0) + bebe)
             t.side_notes.append(f"dreno +{bebe} PV")
+    # SRD 5.2.1, Etapa 4 (Lote M1): condição posta ou tirada no alvo atingido.
+    t.side_notes.extend(magias_srd.ao_acertar(t.efeito, enemy, str(world.get("heroiChave") or "heroi")))
     return damage
 
 

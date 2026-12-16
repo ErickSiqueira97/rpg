@@ -16,6 +16,7 @@ from app.grupo_comum import (
     GrupoErro,
     _cena_de_reserva,
     _devolver,
+    entregar_auxilios,
     _narracao_de_reserva,
     _prompt_arbitro,
     _prompt_narrador,
@@ -124,6 +125,7 @@ class NarracaoDaMesa:
                     avisos.extend(_avisos_do_motor(ficha.name, resolvido))
                     _guardar_inspiracao(self.store, ficha, resolvido)
                     _devolver(mundo, uid, resolvido["mundo"], frente)
+                    avisos.extend(entregar_auxilios(mundo, nomes))  # Palavra de Rumo, Amparo e Gole de Caldo no aliado
                     onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
                     travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
                     if resolvido.get("mesa"):

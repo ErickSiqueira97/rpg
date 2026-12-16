@@ -587,6 +587,18 @@ def _from_equipment(entry: dict) -> dict:
     return saida
 
 
+# Pergaminhos do SRD 5.2.1 (Etapa 4) que ainda não têm gravura própria: usam a de um pergaminho parecido.
+ARTE_PROVISORIA_PERGAMINHO = {
+    "magia_fagulha_vigilia": "pergaminhos/pergaminho-magia-clarao",
+    "magia_golpe_certo": "pergaminhos/pergaminho-magia-adivinhacao",
+    "magia_amparo": "pergaminhos/pergaminho-magia-barreira",
+    "magia_gole_caldo": "pergaminhos/pergaminho-culinaria-wok",
+    "magia_luzes_sinais": "pergaminhos/pergaminho-magia-ilusao",
+    "magia_maos_oficio": "pergaminhos/pergaminho-engenho-bobina",
+    "magia_sopro_mato": "pergaminhos/pergaminho-magia-metamorfose",
+}
+
+
 def _pergaminhos() -> dict:
     """Um pergaminho por técnica de fonte "pergaminho": estudar = descobrir (não é aprender)."""
     from app.techniques import TECNICAS
@@ -603,6 +615,8 @@ def _pergaminhos() -> dict:
             "origem": ["loja", "recompensa"], "mecanica": {"ensina": tecnica["id"]},
             "origem_srd": "magic-items:spell-scroll",
         }
+        if tecnica["id"] in ARTE_PROVISORIA_PERGAMINHO:
+            saida[key]["arte"] = ARTE_PROVISORIA_PERGAMINHO[tecnica["id"]]
     return saida
 
 

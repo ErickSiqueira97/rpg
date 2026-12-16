@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from app.story import repete_abertura
 
@@ -69,7 +70,7 @@ RECONVITE_SEGUNDOS = 60
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
-          "ultimaRolagem", "turno", "dadosBonus")
+          "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto")
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -199,6 +200,49 @@ def _devolver(mundo: dict, heroi_id: str, resolvido: dict, frente: str) -> None:
         if k not in VITAIS and k not in {"grupo", "inimigos"}:
             mundo[k] = val
     mundo["inimigos"] = comuns
+
+
+def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:
+    """Palavra de Rumo, Amparo e Gole de Caldo (SRD 5.2.1, Etapa 4) usados nesta ação: o motor deixa o pedido em
+    `auxilios` e aqui ele chega ao herói citado pelo nome na ação. Sem nome: fica com quem usou, ou, no Gole de
+    Caldo, vai para o primeiro aliado caído na mesma frente. Devolve as linhas para a mesa."""
+    from app.engine.magias_srd import aplicar_auxilio
+
+    herois = (mundo.get("grupo") or {}).get("herois") or {}
+    linhas = []
+    for aux in mundo.pop("auxilios", None) or []:
+        alvo = _alvo_do_auxilio(aux, herois, nomes, bool((mundo.get("grupo") or {}).get("frentes")))
+        fonte = str(aux.get("fonte") or "Auxílio")
+        if alvo is None:
+            linhas.append(f"{fonte}: nenhum aliado caído perto para receber.")
+            continue
+        linhas.append(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {aplicar_auxilio(herois[alvo], aux)}.")
+    return linhas
+
+
+def _alvo_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: bool) -> str | None:
+    from app.story import _fold_text
+
+    de = str(aux.get("de") or "")
+    texto = " " + " ".join(re.findall(r"\w+", _fold_text(str(aux.get("texto") or "")))) + " "
+    local = (herois.get(de) or {}).get("local") or ""
+    perto = [uid for uid in herois if uid != de and (not frentes or (herois[uid].get("local") or "") == local)]
+    citados = [uid for uid in perto if _citado(nomes.get(uid) or "", texto)]
+    if aux.get("tipo") != "estabilizar":
+        return citados[0] if citados else (de if de in herois else None)
+    caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
+    return caidos[0] if caidos else None
+
+
+def _citado(nome: str, texto: str) -> bool:
+    """O nome inteiro ou o primeiro nome (3 letras ou mais) aparece como palavra na ação."""
+    from app.story import _fold_text
+
+    nome = " ".join(re.findall(r"\w+", _fold_text(nome)))
+    if not nome:
+        return False
+    primeiro = nome.split()[0]
+    return f" {nome} " in texto or (len(primeiro) >= 3 and f" {primeiro} " in texto)
 
 
 def _eco(nome: str, como: str, heroi: str, nivel: int, frente: str, seq: int, importancia: int = 3) -> dict:

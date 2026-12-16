@@ -279,6 +279,97 @@ CIRCULOS_FASE4 = [
 for _nova in CIRCULOS_FASE4:
     TECNICAS[_nova["id"]] = {"fonte": "via", **_nova}
 
+# SRD 5.2.1, Etapa 4, Lote M1: os 27 truques do SRD (docs/srd52-comparacao.md, seção das magias). Decisões do
+# Erick (16/12): uma técnica nova por Via em cada círculo da trilha; o resto vira pergaminho; magia só de cena
+# vira pergaminho de utilidade, juntando as parecidas. `origem_srd` rastreia o SRD; o motor não lê data/srd52/.
+# - aoAcertar: {"condicao", "rodadas"} aplica a condição no alvo atingido; {"remove": [...]} tira condições dele.
+# - auxilio: "dado_teste" (+1d4 no próximo teste de perícia), "amparo" (+1d4 na próxima salvaguarda) ou
+#   "estabilizar" (aliado caído fica estável). Na campanha em grupo vai para o aliado citado (app/grupo_comum.py).
+# - armaDaVia: a arma corpo a corpo usa o atributo da Via e o dado vira d8 por N rodadas (Madeira Firme).
+# - golpeCerto: o próximo ataque com arma usa o atributo da Via.
+TRILHA_M1 = [
+    {"id": "folego_selo_brasa", "nome": "Selo da Brasa", "via": "folego_interior", "circulo": 0, "modo": "ataque",
+     "dano": "fogo", "origem_srd": "spells:produce-flame",
+     "descricao": "Ataque de 2d6 + mod de fogo (cresce no 5, 11 e 17): a brasa acende na palma e voa."},
+    {"id": "aura_estalo", "nome": "Estalo de Aura", "via": "aura", "circulo": 0, "modo": "ataque",
+     "dano": "trovao", "origem_srd": "spells:sorcerous-burst",
+     "descricao": "Ataque de 2d6 + mod de trovão (cresce no 5, 11 e 17): a aura estala no alvo."},
+    {"id": "grimorio_sopro_geada", "nome": "Sopro de Geada", "via": "grimorio", "circulo": 0, "modo": "ataque",
+     "dano": "frio", "efeito": {"aoAcertar": {"condicao": "lento", "rodadas": 1}}, "origem_srd": "spells:ray-of-frost",
+     "descricao": "Ataque de 2d6 + mod de frio (cresce no 5, 11 e 17); acertou, o alvo fica Lento por 1 rodada."},
+    {"id": "rancor_escarnio", "nome": "Escárnio", "via": "rancor", "circulo": 0, "modo": "ataque",
+     "dano": "psiquico", "efeito": {"aoAcertar": {"condicao": "enfraquecido", "rodadas": 1}},
+     "origem_srd": "spells:vicious-mockery",
+     "descricao": "Ataque de 2d6 + mod psíquico (cresce no 5, 11 e 17); acertou, o alvo fica Enfraquecido "
+                  "(desvantagem no próximo ataque)."},
+    {"id": "fe_palavra_rumo", "nome": "Palavra de Rumo", "via": "fe", "circulo": 0, "modo": "utilidade", "dano": "",
+     "efeito": {"auxilio": "dado_teste", "dado": 4, "descricao": "uma palavra que aponta o caminho"},
+     "origem_srd": "spells:guidance",
+     "descricao": "Você ou um aliado ganha 1d4 para somar num teste de perícia que falhar (\"somo o dado de bônus\")."},
+    {"id": "engenho_toque_bobina", "nome": "Toque de Bobina", "via": "engenho", "circulo": 0, "modo": "ataque",
+     "dano": "eletrico", "efeito": {"aoAcertar": {"condicao": "lento", "rodadas": 1}},
+     "origem_srd": "spells:shocking-grasp",
+     "descricao": "Ataque de 2d6 + mod elétrico (cresce no 5, 11 e 17); acertou, o alvo fica Lento por 1 rodada."},
+    {"id": "sangue_cuspe_peconha", "nome": "Cuspe de Peçonha", "via": "sangue", "circulo": 0, "modo": "ataque",
+     "dano": "veneno", "origem_srd": "spells:poison-spray",
+     "descricao": "Ataque de 2d6 + mod de veneno (cresce no 5, 11 e 17)."},
+    {"id": "trans_madeira_firme", "nome": "Madeira Firme", "via": "transmutacao", "circulo": 0, "modo": "utilidade",
+     "dano": "", "efeito": {"armaDaVia": True, "rodadas": 10, "dado": 8, "descricao": "a arma endurece como cerne de lei"},
+     "origem_srd": "spells:shillelagh",
+     "descricao": "Por 10 rodadas, a arma corpo a corpo usa o atributo da Via no ataque e no dano, e o dado vira d8."},
+]
+for _truque in TRILHA_M1:
+    TECNICAS[_truque["id"]] = {"fonte": "via", **_truque}
+
+MAGIAS_M1 = [
+    {"id": "magia_fagulha_vigilia", "nome": "Fagulha da Vigília", "via": "fe", "circulo": 0, "modo": "ataque",
+     "dano": "radiante", "efeito": {"aoAcertar": {"remove": ["invisivel", "escondido"]}}, "origem_srd": "spells:starry-wisp",
+     "descricao": "Ataque de 2d6 + mod radiante (cresce no 5, 11 e 17); acertou, o alvo deixa de estar Invisível ou Escondido."},
+    {"id": "magia_golpe_certo", "nome": "Golpe Certo", "via": "*", "circulo": 0, "modo": "utilidade", "dano": "",
+     "efeito": {"golpeCerto": True, "descricao": "você enxerga a brecha antes do golpe"}, "origem_srd": "spells:true-strike",
+     "descricao": "O próximo ataque com arma usa o atributo da sua Via no ataque e no dano."},
+    {"id": "magia_amparo", "nome": "Amparo", "via": "fe", "circulo": 0, "modo": "utilidade", "dano": "",
+     "efeito": {"auxilio": "amparo", "dado": 4, "descricao": "um sinal de proteção traçado no ar"},
+     "origem_srd": "spells:resistance",
+     "descricao": "Você ou um aliado soma 1d4 na próxima salvaguarda."},
+    {"id": "magia_gole_caldo", "nome": "Gole de Caldo", "via": "culinaria", "circulo": 0, "modo": "utilidade", "dano": "",
+     "efeito": {"auxilio": "estabilizar", "descricao": "um gole de caldo quente na boca de quem caiu"},
+     "origem_srd": "spells:spare-the-dying",
+     "descricao": "Um aliado caído a 0 PV fica estável. Só na campanha em grupo."},
+    # Pergaminhos de cena: só descrição, para a cena e o narrador. Cada um junta truques parecidos do SRD
+    # (o primeiro vai em `origem_srd`; os outros, em `juntaSrd`, conferidos em tests/test_srd52_magias_m1.py).
+    {"id": "magia_luzes_sinais", "nome": "Luzes e Sinais", "via": "*", "circulo": 0, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "uma luz na ponta dos dedos, luzinhas que flutuam, um sinal que todos notam ou um recado sussurrado"},
+     "origem_srd": "spells:light", "juntaSrd": ["spells:dancing-lights", "spells:thaumaturgy", "spells:message"],
+     "descricao": "Efeito de cena: acende uma luz, faz luzinhas dançarem, um sinal teatral (voz forte, chama que treme, "
+                  "porta que bate) ou manda um recado sussurrado a quem você vê."},
+    {"id": "magia_maos_oficio", "nome": "Mãos de Ofício", "via": "*", "circulo": 0, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "uma mão que não é sua mexe, conserta ou arruma algo pequeno"},
+     "origem_srd": "spells:mage-hand", "juntaSrd": ["spells:mending", "spells:prestidigitation"],
+     "descricao": "Efeito de cena: uma mão fantasma pega algo leve, conserta um rasgo ou uma quebra pequena, limpa, "
+                  "aquece ou dá cheiro a um objeto."},
+    {"id": "magia_sopro_mato", "nome": "Sopro do Mato", "via": "*", "circulo": 0, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "o mato, o vento ou a chama respondem a um gesto pequeno"},
+     "origem_srd": "spells:druidcraft", "juntaSrd": ["spells:elementalism"],
+     "descricao": "Efeito de cena: prevê o tempo do dia, faz uma flor abrir, uma brisa soprar, uma chama pequena acender "
+                  "ou apagar, ou um punhado de terra se mexer."},
+]
+for _magia in MAGIAS_M1:
+    TECNICAS[_magia["id"]] = {"fonte": "pergaminho", **_magia}
+_IDS_MAGIAS |= {m["id"] for m in MAGIAS_M1}
+
+# Truques do SRD que o jogo já tinha com outro nome: só ganham o rastreio.
+JA_EXISTEM_M1 = {
+    "grimorio_centelha": "spells:fire-bolt",
+    "fe_chama_sagrada": "spells:sacred-flame",
+    "trans_respingo_acido": "spells:acid-splash",
+    "rancor_toque": "spells:chill-touch",
+    "energia_golpe": "spells:eldritch-blast",
+    "magia_ilusao": "spells:minor-illusion",
+}
+for _tid, _origem in JA_EXISTEM_M1.items():
+    TECNICAS[_tid]["origem_srd"] = _origem
+
 
 def validar_tecnica(tecnica: dict) -> list[str]:
     from app.engine.condicoes import CONDICOES
@@ -310,6 +401,23 @@ def validar_tecnica(tecnica: dict) -> list[str]:
     usos = tecnica.get("usos")
     if usos and (usos.get("periodo") not in PERIODOS or int(usos.get("limite") or 0) < 1):
         erros.append(f"{tid}: usos inválidos")
+    erros.extend(_erros_dos_truques(tid, efeito))
+    return erros
+
+
+AUXILIOS = ("dado_teste", "amparo", "estabilizar")
+
+
+def _erros_dos_truques(tid: str, efeito: dict) -> list[str]:
+    """As chaves que o Lote M1 (os truques do SRD 5.2.1) trouxe: condição ao acertar e auxílio a um aliado."""
+    from app.engine.condicoes import CONDICOES
+
+    acerto = efeito.get("aoAcertar") or {}
+    nomes = [acerto["condicao"]] if acerto.get("condicao") else []
+    nomes += list(acerto.get("remove") or [])
+    erros = [f"{tid}: condição inválida ao acertar ({c})" for c in nomes if c not in CONDICOES]
+    if efeito.get("auxilio") and efeito["auxilio"] not in AUXILIOS:
+        erros.append(f"{tid}: auxílio desconhecido")
     return erros
 
 

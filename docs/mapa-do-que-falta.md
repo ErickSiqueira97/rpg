@@ -321,6 +321,10 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [ ] Lote 7: dragões.
   - [ ] Lote 8: os 20 chefes com ação lendária.
 - [ ] Etapa 4: magias como técnicas (179 entram, 113 adaptadas), lote por lote.
+  - [x] Lote M1: os 27 truques (8 técnicas novas nas Vias, 7 pergaminhos, 6 truques que já existiam ligados ao SRD;
+    luzes, mãos e sopro juntam magias parecidas) — PR #NNN.
+  - [ ] Lote M2: círculo 1 (com a varinha).
+  - [ ] Lotes M3 a M7: círculos 2 a 9 (o dardo no M4; as convocações viram técnica que chama um aliado).
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
 
