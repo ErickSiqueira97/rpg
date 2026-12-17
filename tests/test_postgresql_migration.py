@@ -37,12 +37,59 @@ async def _payment(app, token):
         return response.json()["id"]
 
 
+def _insert_memory_and_echo(store, user_id, character_id, saga_id, entry_id):
+    with store.transaction() as db:
+        db.execute(
+            """INSERT INTO memory_facts
+               (id, saga_id, entidade, chave, categoria, conteudo, origem, confianca, created_at, updated_at)
+               VALUES (?, ?, 'npc', 'alianca', 'estado', ?, 'jogador', 'confirmado', ?, ?)""",
+            (entry_id, saga_id, entry_id, NOW, NOW),
+        )
+        db.execute(
+            """INSERT INTO echo_choices
+               (id, user_id, character_id, saga_id, campanha, turno, tipo, resultado, estado, dedup, created_at)
+               VALUES (?, ?, ?, ?, 'campanha', 1, 'escolha', 'sucesso', 'registrada', ?, ?)""",
+            (entry_id, user_id, character_id, saga_id, entry_id, NOW),
+        )
+        db.execute(
+            """INSERT INTO echo_relation_history
+               (id, character_id, campanha, alvo, saga_id, deltas_json, motivo, dedup, created_at)
+               VALUES (?, ?, 'campanha', 'npc', ?, '{}', ?, ?, ?)""",
+            (entry_id, character_id, saga_id, entry_id, entry_id, NOW),
+        )
+        db.execute(
+            """INSERT INTO echo_consequences
+               (id, user_id, character_id, escopo, campanha, chave, tipo, descricao, estado, created_at, updated_at)
+               VALUES (?, ?, ?, 'pessoal', 'campanha', 'alianca', 'reputacao', ?, 'ativa', ?, ?)""",
+            (entry_id, user_id, character_id, entry_id, NOW, NOW),
+        )
+
+
+def _assert_memory_and_echo_order(store, character_id, saga_id, insertion_order):
+    facts = store.memory_facts(saga_id)
+    choices = store.echo_choices(character_id, "campanha")
+    relations = store.echo_relation_history(character_id, "campanha", "npc")
+    active = store.echo_active_consequences(character_id, "campanha")
+    history = store.echo_consequence_history(character_id, "alianca")
+
+    assert [entry["id"] for entry in facts] == insertion_order
+    assert [entry["id"] for entry in choices] == insertion_order[::-1]
+    assert [entry["motivo"] for entry in relations] == insertion_order
+    assert [entry["id"] for entry in active] == insertion_order[::-1]
+    assert [entry["id"] for entry in history] == insertion_order
+
+
+
 def test_importacao_e_operacoes_financeiras(tmp_path):
     source = tmp_path / "snapshot.sqlite"
     with closing(Store(str(source))) as original:
         original.session_ttl = 30 * 86400
         user, token = original.create_user("TestePostgres", "segredo", NOW, 7)
         _credit(original, user.id, 100, "saldo-inicial")
+        character = original.create_character(user.id, "Teste", "origem", "classe", "conceito", {}, NOW)
+        saga_id = original.create_saga(user.id, character, {}, NOW)["id"]
+        for entry_id in ("z-primeira", "a-segunda"):
+            _insert_memory_and_echo(original, user.id, character.id, saga_id, entry_id)
     counts = migrate(source, URL)
     assert counts["users"] == counts["wallet_transactions"] == 1
     with pytest.raises(ValueError, match="sem tabelas"):
@@ -53,6 +100,9 @@ def test_importacao_e_operacoes_financeiras(tmp_path):
     with closing(store), closing(Store(":memory:", URL)) as peer:
         assert store.user_by_username("testepostgres").id == user.id
         assert store.user_by_token(token, now=NOW).id == user.id
+        _assert_memory_and_echo_order(store, character.id, saga_id, ["z-primeira", "a-segunda"])
+        _insert_memory_and_echo(store, user.id, character.id, saga_id, "m-terceira")
+        _assert_memory_and_echo_order(store, character.id, saga_id, ["z-primeira", "a-segunda", "m-terceira"])
         with pytest.raises(sqlite3.IntegrityError):
             store.create_user("TESTEPOSTGRES", "segredo", NOW, 7)
 
