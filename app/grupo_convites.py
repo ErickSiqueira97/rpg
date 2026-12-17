@@ -103,7 +103,8 @@ class ConvitesDaMesa:
             raise GrupoErro(429, "pausa", f"{alvo.username} recusou. Esse jogador pode ser convidado daqui a {minutos} min.")
 
     def _pausar_sem_lock(self, de_id: str, para_id: str, motivo: str) -> None:
-        self.db.execute("INSERT OR REPLACE INTO grupo_pausas (de_user_id, para_user_id, ate, motivo) VALUES (?,?,?,?)",
+        self.db.execute("INSERT INTO grupo_pausas (de_user_id, para_user_id, ate, motivo) VALUES (?,?,?,?) "
+                        "ON CONFLICT(de_user_id, para_user_id) DO UPDATE SET ate = excluded.ate, motivo = excluded.motivo",
                         (de_id, para_id, self.now() + PAUSA_CONVITE_SEGUNDOS, motivo))
         self.db.execute("DELETE FROM grupo_pausas WHERE ate < ?", (self.now() - 3600,))
 

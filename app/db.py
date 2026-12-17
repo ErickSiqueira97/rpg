@@ -10,13 +10,14 @@ import sqlite3
 import threading
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
 from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
 from app.db_esquema import ESQUEMA_BASE
+from app.db_target import resolve_database_target
 from app.echo_store import EchoStoreMixin
 from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.carteira_store import CarteiraStoreMixin
@@ -107,22 +108,39 @@ class User:
 
 
 class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin):
-    def __init__(self, path: str):
-        if path != ":memory:":
-            Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(path, check_same_thread=False)
-        self._db.row_factory = sqlite3.Row
-        self._db.execute("PRAGMA foreign_keys = ON")
-        self._db.execute("PRAGMA busy_timeout = 5000")
-        if path != ":memory:":
-            self._db.execute("PRAGMA journal_mode = WAL")
+    def __init__(self, path: str, database_url: str | None = None):
+        target = resolve_database_target(path, database_url)
         self._lock = threading.RLock()
-        self._migrate()
-        self._migrate_runas_to_wallets()
-        self._migrate_memory()
-        self._migrate_admin()
-        self._migrate_tempo_jogado()
-        self._migrate_robustez_rochoso()
+        startup = nullcontext()
+        if target.backend == "postgresql":
+            from app.db_postgres import PostgresConnection
+
+            self._db = PostgresConnection(target.location)
+            startup = self._db.startup()
+        else:
+            if path != ":memory:":
+                Path(path).parent.mkdir(parents=True, exist_ok=True)
+            self._db = sqlite3.connect(path, check_same_thread=False)
+            self._db.row_factory = sqlite3.Row
+            self._db.execute("PRAGMA foreign_keys = ON")
+            self._db.execute("PRAGMA busy_timeout = 5000")
+            if path != ":memory:":
+                self._db.execute("PRAGMA journal_mode = WAL")
+        try:
+            with startup:
+                self._migrate()
+                if target.backend == "postgresql":
+                    self._db.commit()
+                self._migrate_runas_to_wallets()
+                self._migrate_memory()
+                if target.backend == "postgresql":
+                    self._db.commit()
+                self._migrate_admin()
+                self._migrate_tempo_jogado()
+                self._migrate_robustez_rochoso()
+        except BaseException:
+            self._db.close()
+            raise
 
     def close(self) -> None:
         with self._lock:
@@ -391,7 +409,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     (hash_token(token), user_id, now),
                 )
                 self._db.execute("COMMIT")
-            except sqlite3.IntegrityError:
+            except BaseException:
                 self._db.execute("ROLLBACK")
                 raise
             row = self._db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()

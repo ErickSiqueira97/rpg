@@ -8,7 +8,7 @@ import json
 from types import SimpleNamespace
 
 from app import srd
-from app.engine import concentracao, magias_m3, magias_srd
+from app.engine import chamado, concentracao, magias_m3, magias_srd
 from app.engine import condicoes as cond
 from app.engine.sheet import armor_class_breakdown
 from app.grupo_comum import VITAIS, entregar_auxilios
@@ -340,7 +340,8 @@ def test_abrigo_dobrado_vale_como_lugar_seguro_para_descansar():
     assert world["vida"] == 20 and "abrigoDobrado" not in world
 
 
-def test_pergaminhos_de_cena_so_descrevem():
+def test_pergaminhos_de_cena_so_descrevem(monkeypatch):
+    monkeypatch.setattr(chamado, "sortear", lambda dia, semente: ["vencer", "percepcao", "pocao"])
     res = lanca("uso Rastro Achado", "magia_rastro_achado", world=mundo(inimigos=[]))
     # O Chamado do Poço sorteia os objetivos pelo dia: num dia com "Use uma técnica" a linha dele vem junto.
     linhas = [linha for linha in res["linhas"] if not linha.startswith("🕳️")]
