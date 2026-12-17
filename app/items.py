@@ -653,6 +653,26 @@ ARTE_PROVISORIA_PERGAMINHO = {
     "magia_abrigo_dobrado": "pergaminhos/pergaminho-magia-teleporte-curto",
     "magia_lume_perene": "pergaminhos/pergaminho-magia-clarao",
     "magia_voz_prende": "pergaminhos/pergaminho-magia-cancao-ninar",
+    # Lote M4 (círculo 3).
+    "magia_parede_vento": "pergaminhos/pergaminho-aura-onda",
+    "magia_colherada_roda": "pergaminhos/pergaminho-magia-cura-basica",
+    "magia_marca_armada": "pergaminhos/pergaminho-magia-selamento",
+    "magia_forro_isolante": "pergaminhos/pergaminho-magia-barreira",
+    "magia_fio_esperanca": "pergaminhos/pergaminho-magia-clarao",
+    "magia_circulo_cinza": "pergaminhos/pergaminho-magia-barreira",
+    "magia_sopro_volta": "pergaminhos/pergaminho-magia-eco-dos-mortos",
+    "magia_nuvem_raios": "pergaminhos/pergaminho-grimorio-relampago",
+    "magia_corpo_nevoa": "pergaminhos/pergaminho-magia-invisibilidade",
+    "magia_nevasca_curta": "pergaminhos/pergaminho-magia-prender",
+    "magia_desfazer_no": "pergaminhos/pergaminho-magia-selamento",
+    "magia_palavra_engolida": "pergaminhos/pergaminho-magia-badalada",
+    "magia_espiral_prende": "pergaminhos/pergaminho-magia-ordem-mental",
+    "magia_pavor_sangue": "pergaminhos/pergaminho-rancor-maldicao",
+    "magia_matilha_chamada": "pergaminhos/pergaminho-magia-voz-doce",
+    "magia_olho_distante": "pergaminhos/pergaminho-magia-adivinhacao",
+    "magia_pes_agua": "pergaminhos/pergaminho-magia-gravidade",
+    "magia_pedra_esconde": "pergaminhos/pergaminho-magia-invisibilidade",
+    "magia_sol_bolso": "pergaminhos/pergaminho-magia-clarao",
 }
 
 

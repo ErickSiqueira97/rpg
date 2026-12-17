@@ -339,7 +339,7 @@ def _um_raio(t, alvo: dict, origem: str, numero: int) -> str:
     rng = roller(origem)
     adv, dis, _notas = cond.lados_contra(alvo, dano=t.dmg_type, corpo=False)
     _dados, usado, _modo = roll_d20(rng, adv, dis)
-    ca = min(int(alvo.get("ca") or 13), armor_class_cap(t.level) + 2)
+    ca = min(cond.ca_de(alvo), armor_class_cap(t.level) + 2)
     total = usado + t.atk_bonus
     crit = usado == 20
     head = f"  Risco {numero} em {quem}: {usado} + {t.atk_bonus} = {total} contra CA {ca}"
@@ -395,6 +395,12 @@ def no_acerto_tecnica(world: dict, t, alvo: dict) -> list[str]:
 
 # ------------------------------------------------------------------------------- técnica de área
 
+def _m4():
+    from app.engine import magias_m4
+
+    return magias_m4
+
+
 def salvaguarda_da_area(t, alvo: dict, indice: int, salvar: str, seed: str) -> tuple[bool, str]:
     """A salvaguarda de um alvo da área: (salvou, conta). ``semSalvar``: pega sem rolagem."""
     from app.engine import antimagia
@@ -404,6 +410,7 @@ def salvaguarda_da_area(t, alvo: dict, indice: int, salvar: str, seed: str) -> t
         return False, "sem salvaguarda"
     bonus = enemy_save_bonus(alvo, salvar)
     molhado = t.dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(alvo)), [])
+    molhado = molhado or _m4().salva_com_desvantagem(alvo, salvar)  # Vagaroso (Lote M4)
     anotar(f"{seed}|area|{indice}", nome=str(alvo.get("nome") or "o inimigo"))
     _dados, usado, _modo = roll_d20(roller(f"{seed}|area|{indice}"), antimagia.resiste_tecnica(alvo), molhado)
     return usado + bonus >= t.dc, f"{usado} + {bonus} = {usado + bonus}"

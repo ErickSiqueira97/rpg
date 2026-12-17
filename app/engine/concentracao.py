@@ -15,7 +15,7 @@ O dano sofrido fica em ``world["_danoConcentracao"]`` (lista) até o motor rolar
 from __future__ import annotations
 
 from app.engine import condicoes as cond
-from app.engine import magias_m3
+from app.engine import magias_m3, magias_m4
 
 # Técnicas que pedem concentração e como desfazer o efeito de cada uma.
 TECNICAS = {
@@ -49,10 +49,27 @@ TECNICAS = {
     "magia_chao_espinhos": "estado:zonaFere",
     "magia_pe_no_ar": "dupla:noAr:flutuando",
     "magia_tamanho_trocado": "dupla:tamanho:encolhido",
+    # Lote M4 (círculo 3): app/engine/magias_m4.py. "estado:pulso" cobra a próxima ação quando acaba.
+    "aura_pulso_acelerado": "estado:pulso",
+    "culinaria_fumaca_panela": "estado:zonaCondicao",
+    "fe_guardas_lume": "estado:zonaFere",
+    "grimorio_areia_relogio": "condicao_em_area",
+    "rancor_praga_rogada": "condicao_no_alvo",
+    "magia_parede_vento": "estado:paredeVento",
+    "magia_forro_isolante": "estado:forro",
+    "magia_fio_esperanca": "estado:esperanca",
+    "magia_nuvem_raios": "estado:zonaFere",
+    "magia_corpo_nevoa": "estado:nevoa",
+    "magia_nevasca_curta": "estado:zonaCondicao",
+    "magia_espiral_prende": "condicao_em_area",
+    "magia_pavor_sangue": "condicao_em_area",
+    "magia_matilha_chamada": "aliado",
 }
 CONDICAO_DO_ALVO = {"magia_prender": "impedido", "trans_raizes_presas": "contido", "magia_peso_ombro": "agourado",
                     "engenho_rede_arame": "contido", "magia_zona_muda": "silenciado", "magia_breu": "cego",
-                    "rancor_no_garganta": "paralisado", "sangue_sangria_lenta": "enfraquecido"}
+                    "rancor_no_garganta": "paralisado", "sangue_sangria_lenta": "enfraquecido",
+                    "grimorio_areia_relogio": "vagaroso", "rancor_praga_rogada": "amaldicoado",
+                    "magia_espiral_prende": "fascinado", "magia_pavor_sangue": "amedrontado"}
 
 
 def pede(tecnica_id: str) -> bool:
@@ -104,7 +121,7 @@ def _efeito_vivo(world: dict, dados: dict) -> bool:
 
 def _desfazer(world: dict, dados: dict) -> None:
     tipo = TECNICAS.get(str(dados.get("tecnica")), "")
-    if magias_m3.desfazer(world, tipo, dados):
+    if magias_m4.desfazer(world, tipo, dados) or magias_m3.desfazer(world, tipo, dados):
         return
     if tipo.startswith("estado:"):
         world.pop(tipo.removeprefix("estado:"), None)

@@ -63,11 +63,11 @@ def test_tecnicas_novas_validas_com_os_nomes_aprovados():
     for t in TRILHA_M3 + MAGIAS_M3:
         tecnica = TECNICAS[t["id"]]
         assert validar_tecnica(tecnica) == [], t["id"]
-        assert tecnica["circulo"] == 2 and publica(tecnica)["efeito"] == t["descricao"]
+        assert tecnica["circulo"] == 2 and publica(tecnica)["efeito"].startswith(t["descricao"])  # o Lote M4 completa algumas
     assert all(TECNICAS[t["id"]]["fonte"] == "via" for t in TRILHA_M3)
     assert all(TECNICAS[t["id"]]["fonte"] == "pergaminho" for t in MAGIAS_M3)
     assert {tid: TECNICAS[tid]["origem_srd"] for tid in JA_EXISTEM_M3} == JA_EXISTEM_M3
-    assert len(TECNICAS) == 181
+    assert len(TECNICAS) == 209
 
 
 def test_trilha_no_circulo_2_e_pergaminhos_na_loja():
@@ -342,7 +342,9 @@ def test_abrigo_dobrado_vale_como_lugar_seguro_para_descansar():
 
 def test_pergaminhos_de_cena_so_descrevem():
     res = lanca("uso Rastro Achado", "magia_rastro_achado", world=mundo(inimigos=[]))
-    assert res["linhas"] == ["✨ Técnica (Rastro Achado · Grimório, -3 PE): você sente para onde está o que procura."]
+    # O Chamado do Poço sorteia os objetivos pelo dia: num dia com "Use uma técnica" a linha dele vem junto.
+    linhas = [linha for linha in res["linhas"] if not linha.startswith("🕳️")]
+    assert linhas == ["✨ Técnica (Rastro Achado · Grimório, -3 PE): você sente para onde está o que procura."]
     assert all(TECNICAS[t["id"]]["via"] == "*" for t in MAGIAS_M3[-8:])
 
 

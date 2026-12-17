@@ -16,6 +16,7 @@ from app.engine.math import (
 from app.engine import acao_especial
 from app.engine import antimagia
 from app.engine import magias_m3
+from app.engine import magias_m4
 from app.engine import magias_srd
 from app.engine.combat import DANO_NOMES
 from app.engine import condicoes as cond
@@ -143,6 +144,8 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             continue
         # Trégua (SRD 5.2.1, Etapa 4, Lote M2): quem falha a salvaguarda perde o golpe, como quem perde a ação.
         parado = (cond.consumir_acao(enemy) and f"⏸️ {name} perde a ação.") or magias_srd.tregua(world, enemy, f"{seed}|tregua|{index}")
+        # Lote M4: quem está Fascinado não age e o Passo Piscante some com você nesta rodada.
+        parado = parado or magias_m4.golpe_impedido(world, enemy, f"{seed}|m4|{index}")
         if parado:
             lines.append(parado)
             continue
@@ -358,7 +361,6 @@ def _allies_act(world: dict, seed: str) -> list[str]:
     """Aliados agem antes dos inimigos. Ecos atacam o primeiro inimigo ativo; as sombras do Pastor
     escolhem o alvo (app/engine/sombras.py), têm crítico e uma delas pode ficar de guarda."""
     from app.engine import sombras
-    from app.engine.combat import apply_resistance
 
     lines = []
     world.pop("guardaUsada", None)
@@ -374,23 +376,31 @@ def _allies_act(world: dict, seed: str) -> list[str]:
             lider_usado = lider_usado or lider
             lines.extend(_sombra_ataca(world, ally, sombras.escolher_alvo(world, living), lider, f"{seed}|{index}"))
             continue
-        target = living[0]
-        anotar(f"{seed}|{index}", nome=str(ally.get("nome") or "Eco"))
-        rng = roller(f"{seed}|{index}")
-        _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
-        atk = int(ally.get("ataque") or 4)
-        ac = int(target.get("ca") or 13)
-        hit = used == 20 or (used != 1 and used + atk >= ac)
-        head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
-        if not hit:
-            lines.append(head + " — erro.")
-            continue
-        # A Arma do Lume (Lote M3) traz o tipo de dano; o Eco fere com necrótico.
-        tipo = str(ally.get("tipoDano") or "necrotico")
-        damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + int(ally.get("danoMod") or 2)), tipo, target)
-        target["vida"] = max(0, int(target.get("vida") or 0) - damage)
-        lines.append(head + f" — acerto · {damage} {DANO_NOMES.get(tipo, tipo)}.")
+        # A Matilha Chamada (Lote M4) ataca até ``alvos`` inimigos; os outros aliados, o primeiro.
+        for vez, target in enumerate(living[: max(1, int(ally.get("alvos") or 1))]):
+            sufixo = f"|{vez}" if vez else ""
+            lines.append(_aliado_ataca(ally, target, f"{seed}|{index}{sufixo}"))
     return lines
+
+
+def _aliado_ataca(ally: dict, target: dict, seed: str) -> str:
+    """Um golpe de um aliado comum (Eco, Arma do Lume, Servo de Osso, Matilha) num inimigo. Devolve a linha."""
+    from app.engine.combat import apply_resistance
+
+    anotar(seed, nome=str(ally.get("nome") or "Eco"))
+    rng = roller(seed)
+    _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
+    atk = int(ally.get("ataque") or 4)
+    ac = cond.ca_de(target)
+    hit = used == 20 or (used != 1 and used + atk >= ac)
+    head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+    if not hit:
+        return head + " — erro."
+    # A Arma do Lume (Lote M3) traz o tipo de dano; o Eco fere com necrótico.
+    tipo = str(ally.get("tipoDano") or "necrotico")
+    damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + int(ally.get("danoMod") or 2)), tipo, target)
+    target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+    return head + f" — acerto · {damage} {DANO_NOMES.get(tipo, tipo)}."
 
 
 def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str) -> list[str]:
@@ -402,7 +412,7 @@ def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str)
     rng = roller(seed)
     _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
     atk = int(ally.get("ataque") or 4)
-    ac = int(target.get("ca") or 13)
+    ac = cond.ca_de(target)
     crit = used == 20
     hit = crit or (used != 1 and used + atk >= ac)
     head = f"🌑 {nome} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
@@ -512,7 +522,7 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     anotar(seed, nome=str(reaction["nome"]))
     rng = roller(seed)
     _dice, used, _modo = roll_d20(rng, adv, dis)
-    ac = int(enemy.get("ca") or 13)
+    ac = cond.ca_de(enemy)
     total = used + flat
     hit = used == 20 or (used != 1 and total >= ac)
     head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"

@@ -555,6 +555,20 @@ for _tid, _origem in JA_EXISTEM_M3.items():
 TECNICAS["trans_corrosao"]["efeito"] = dict(EFEITO_CORROSAO)
 TECNICAS["trans_corrosao"]["descricao"] = DESCRICAO_CORROSAO
 
+# SRD 5.2.1, Etapa 4, Lote M4: as magias de círculo 3 (tabela aprovada pelo Erick em 16/12), em app/tecnicas_m4.py.
+from app.tecnicas_m4 import JA_EXISTEM_M4, JUNTAS_M4, MAGIAS_M4, TRILHA_M4  # noqa: E402
+
+for _tecnica_m4 in TRILHA_M4:
+    TECNICAS[_tecnica_m4["id"]] = {"fonte": "via", **_tecnica_m4}
+for _magia in MAGIAS_M4:
+    TECNICAS[_magia["id"]] = {"fonte": "pergaminho", **_magia}
+_IDS_MAGIAS |= {m["id"] for m in MAGIAS_M4}
+for _tid, _origem in JA_EXISTEM_M4.items():
+    TECNICAS[_tid]["origem_srd"] = _origem
+for _tid, (_origem, _mais) in JUNTAS_M4.items():
+    TECNICAS[_tid]["juntaSrd"] = [*(TECNICAS[_tid].get("juntaSrd") or []), _origem]
+    TECNICAS[_tid]["descricao"] = TECNICAS[_tid]["descricao"] + _mais
+
 
 def validar_tecnica(tecnica: dict) -> list[str]:
     from app.engine.condicoes import CONDICOES
@@ -592,7 +606,9 @@ def validar_tecnica(tecnica: dict) -> list[str]:
 
 AUXILIOS = ("dado_teste", "amparo", "estabilizar", "cura", "cura_frente",
             # Lote M3: Caldo de Ânimo, Roda de Cura, Chá de Alívio e Ânimo Sereno.
-            "animo", "cura_roda", "alivio", "sereno")
+            "animo", "cura_roda", "alivio", "sereno",
+            # Lote M4: Sopro de Volta.
+            "revive")
 
 
 def _erros_dos_truques(tid: str, efeito: dict) -> list[str]:
