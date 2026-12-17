@@ -343,9 +343,7 @@ def test_abrigo_dobrado_vale_como_lugar_seguro_para_descansar():
 def test_pergaminhos_de_cena_so_descrevem(monkeypatch):
     monkeypatch.setattr(chamado, "sortear", lambda dia, semente: ["vencer", "percepcao", "pocao"])
     res = lanca("uso Rastro Achado", "magia_rastro_achado", world=mundo(inimigos=[]))
-    # O Chamado do Poço sorteia os objetivos pelo dia: num dia com "Use uma técnica" a linha dele vem junto.
-    linhas = [linha for linha in res["linhas"] if not linha.startswith("🕳️")]
-    assert linhas == ["✨ Técnica (Rastro Achado · Grimório, -3 PE): você sente para onde está o que procura."]
+    assert res["linhas"] == ["✨ Técnica (Rastro Achado · Grimório, -3 PE): você sente para onde está o que procura."]
     assert all(TECNICAS[t["id"]]["via"] == "*" for t in MAGIAS_M3[-8:])
 
 
