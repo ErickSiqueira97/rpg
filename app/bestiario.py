@@ -336,8 +336,8 @@ def registrar(db, user_ids, world: dict | None, now: int, luta: str = "") -> Non
         for cid, venceu, lida, chave in achados:
             db.execute(
                 """INSERT INTO bestiario (user_id, criatura, encontrada_em, derrotada, estudada) VALUES (?, ?, ?, ?, ?)
-                   ON CONFLICT(user_id, criatura) DO UPDATE SET derrotada = MAX(derrotada, excluded.derrotada),
-                   estudada = MAX(estudada, excluded.estudada)""",
+                   ON CONFLICT(user_id, criatura) DO UPDATE SET derrotada = MAX(bestiario.derrotada, excluded.derrotada),
+                   estudada = MAX(bestiario.estudada, excluded.estudada)""",
                 (uid, cid, int(now), venceu, lida))
             if venceu and chave:
                 nova = db.execute("INSERT OR IGNORE INTO bestiario_lutas (user_id, luta) VALUES (?, ?)", (uid, chave))

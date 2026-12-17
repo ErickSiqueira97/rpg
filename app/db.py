@@ -1057,7 +1057,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         with self._lock:
             self._db.execute(
                 f"INSERT INTO narrador_uso (day, provedor, {coluna}) VALUES (?, ?, ?) "
-                f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = {coluna} + excluded.{coluna}",
+                f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = narrador_uso.{coluna} + excluded.{coluna}",
                 (day, (provedor or "?")[:120], max(0, int(quantidade))),
             )
             self._db.commit()
@@ -1081,9 +1081,10 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
             self._db.execute(
                 "INSERT INTO narrador_pausa (slot, ate, motivo, chave_fp) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(slot) DO UPDATE SET "
-                "ate = CASE WHEN chave_fp = excluded.chave_fp THEN MAX(ate, excluded.ate) ELSE excluded.ate END, "
-                "motivo = CASE WHEN chave_fp <> excluded.chave_fp OR excluded.ate >= ate "
-                "THEN excluded.motivo ELSE motivo END, chave_fp = excluded.chave_fp",
+                "ate = CASE WHEN narrador_pausa.chave_fp = excluded.chave_fp "
+                "THEN MAX(narrador_pausa.ate, excluded.ate) ELSE excluded.ate END, "
+                "motivo = CASE WHEN narrador_pausa.chave_fp <> excluded.chave_fp OR excluded.ate >= narrador_pausa.ate "
+                "THEN excluded.motivo ELSE narrador_pausa.motivo END, chave_fp = excluded.chave_fp",
                 ((slot or "?")[:120], int(ate), (motivo or "")[:40], (chave_fp or "")[:16]),
             )
             self._db.commit()
@@ -1114,7 +1115,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         with self._lock:
             self._db.execute(
                 "INSERT INTO turnos_ia (user_id, day, turnos) VALUES (?, ?, 1) "
-                "ON CONFLICT(user_id, day) DO UPDATE SET turnos = turnos + 1",
+                "ON CONFLICT(user_id, day) DO UPDATE SET turnos = turnos_ia.turnos + 1",
                 (user_id, day),
             )
             self._db.commit()

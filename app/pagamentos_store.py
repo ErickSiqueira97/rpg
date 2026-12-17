@@ -438,7 +438,7 @@ class PagamentosStoreMixin:
         with self._lock:
             rows = self._db.execute(
                 """SELECT u.username, SUM(d.amount) AS divida FROM diamond_debts d JOIN users u ON u.id = d.user_id
-                   GROUP BY d.user_id HAVING SUM(d.amount) > 0 ORDER BY divida DESC LIMIT ?""", (limite,)).fetchall()
+                   GROUP BY u.id, u.username HAVING SUM(d.amount) > 0 ORDER BY divida DESC LIMIT ?""", (limite,)).fetchall()
         return [{"usuario": r["username"], "divida": int(r["divida"])} for r in rows]
 
     # ------------------------------------------------------------------ avisos do gateway
