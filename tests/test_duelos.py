@@ -147,8 +147,9 @@ async def test_ranqueada_pareia_um_por_vez_e_vitoria_da_gema(mesa):
     second = (await client.post("/api/ranqueada/fila", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})).json()
     assert second["duelo"] and second["naFila"] is False
     duel = (await client.get(f"/api/duelos/{second['duelo']}", headers=p["sasa"]["h"])).json()
-    assert duel["tipo"] == "ranqueado" and duel["faixa"] == 5
-    assert all(f["nivel"] == 5 for f in duel["lutadores"])  # faixa de nível 5
+    # Fase 1d, bug 1: o ranqueado não nivela mais pela faixa; cada herói luta no próprio nível (aqui, nível 1).
+    assert duel["tipo"] == "ranqueado" and duel["faixa"] == 1
+    assert all(f["nivel"] == 1 for f in duel["lutadores"])
     busy = await client.post("/api/ranqueada/fila", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
     assert busy.status_code == 409  # já está num ranqueado
     await client.post(f"/api/duelos/{second['duelo']}/render", headers=p["rizzo"]["h"])

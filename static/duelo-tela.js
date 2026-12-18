@@ -154,7 +154,7 @@
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;
     $("#duelo-titulo").textContent = (a.nome || a.usuario) + " × " + (b.nome || b.usuario);
-    let meta = (d.tipo === "ranqueado" ? "Ranqueado · faixa de nível " + d.faixa : "Amistoso") + " · rodada " + d.rodada;
+    let meta = (d.tipo === "ranqueado" ? "Ranqueado · cada herói no próprio nível" : "Amistoso") + " · rodada " + d.rodada;
     if (d.estado === "encerrado") meta += " · " + (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
     $("#duelo-meta").textContent = meta;
     renderizarPlacar(d, eu, ele);

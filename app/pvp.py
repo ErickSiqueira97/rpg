@@ -138,7 +138,24 @@ ARBITER_DUEL_NOTE = (
 
 
 def bracket_for(level: int) -> int:
+    """Faixa antiga (5/11/17). Fica só para leitura de duelos antigos: a fila agora pareia pelo nível real."""
     return 5 if level <= 10 else (11 if level <= 16 else 17)
+
+
+# Fase 1d, bug 1 (decisão do Erick): o ranqueado luta com a ficha real, então pareia por nível próximo em vez de
+# nivelar todo mundo na faixa (a faixa 5 juntava nível 1 e nível 10). Janela de ±2 níveis: o bônus de proficiência
+# muda a cada 4 níveis, então dois heróis a 2 níveis de distância têm no máximo 1 ponto de diferença no ataque e nas
+# salvaguardas, e o Ataque Extra (nível 5) separa no máximo o par 3×5. A janela abre com a espera, como a de
+# divisão, para a fila assíncrona não travar quem joga num nível com pouca gente.
+LEVEL_WINDOWS = ((0, 2), (6 * 3600, 3), (24 * 3600, 4))
+
+
+def level_window(waited: int) -> int:
+    distance = 0
+    for after, allowed in LEVEL_WINDOWS:
+        if waited >= after:
+            distance = allowed
+    return distance
 
 
 def division_index(gems: int) -> int:
@@ -168,10 +185,13 @@ class DuelError(Exception):
 # ---------------------------------------------------------------------------
 # Ficha de combate do duelo (foto da ficha no início; o duelo não muda a saga)
 # ---------------------------------------------------------------------------
-def fighter_snapshot(character: Character, level: int) -> dict:
+def fighter_snapshot(character: Character, level: int | None = None) -> dict:
+    """A foto da ficha para o duelo. Fase 1d, bug 1: no nível real o duelo usa os PV da ficha (``vidaMax``) e a arma
+    equipada (dado, atributo, quantos dados); o ranqueado não nivela mais o herói pela faixa."""
     attrs = dict(character.attributes)
     sheet = dict(character.sheet or {})
     real = int(sheet.get("nivel") or 1)
+    level = real if level is None else int(level)
     if level != real:
         sheet["nivel"] = level
         sheet = recompute_pe(sheet, attrs)
@@ -180,6 +200,7 @@ def fighter_snapshot(character: Character, level: int) -> dict:
     equipped = dict(((character.satchel or {}) if isinstance(character.satchel, dict) else {}).get("equipados") or {})
     profile = profile_from_character(character, level)
     _sides, damage_type, _ranged, _ability = weapon_profile(class_id, sheet, attrs, "corpo", {"equipados": equipped})
+    vida_ficha = int(sheet.get("vidaMax") or 0) if level == real else 0
     return {
         "userId": character.user_id,
         "characterId": character.id,
@@ -193,10 +214,12 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "nivelReal": real,
         "classeId": class_id,
         "racaId": race_id,
-        "vidaMax": _hp(class_id, int(attrs.get("vigor", 10)), level, race_id),
+        "vidaMax": vida_ficha or _hp(class_id, int(attrs.get("vigor", 10)), level, race_id),
         "ca": armor_class(attrs, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
         "dado": profile["dado"],
+        "qtdDados": profile.get("qtdDados") or 1,
+        "arma": profile.get("arma") or "",
         "mod": profile["mod"],
         "iniciativa": profile["iniciativa"],
         "tipoDano": damage_type,
@@ -241,6 +264,7 @@ def _proxy(other: dict, hp: int | None = None) -> dict:
         "ca": other["ca"],
         "ataque": other["ataque"],
         "dado": other["dado"],
+        "qtdDados": int(other.get("qtdDados") or 1),
         "danoMod": other["mod"],
         "tipoDano": other["tipoDano"],
         "ativo": True,
@@ -576,9 +600,10 @@ class DuelService:
         level = int((character.sheet or {}).get("nivel") or 1)
         divisao = self._divisao_fila(user.id, season["id"], now)
         with self.store._lock, self.db:
+            # A coluna "bracket" guarda o nível real do herói na fila (Fase 1d, bug 1); a fila pareia por ±2 níveis.
             self.db.execute(
                 "INSERT INTO ranked_queue (user_id, character_id, season_id, bracket, division, enqueued_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (user.id, character.id, season["id"], bracket_for(level), divisao, now),
+                (user.id, character.id, season["id"], level, divisao, now),
             )
         self.match(now)
         return self.ranked_status(user)
@@ -589,7 +614,7 @@ class DuelService:
         return self.ranked_status(user)
 
     def match(self, now: int | None = None) -> list[str]:
-        """Pareia a fila: mesma temporada e faixa de nível; a distância de divisão cresce com a espera."""
+        """Pareia a fila: mesma temporada e nível próximo (``level_window``); as distâncias crescem com a espera."""
         now = self.now() if now is None else now
         created: list[str] = []
         with self.store._lock, self.db:
@@ -599,10 +624,11 @@ class DuelService:
                 if a["user_id"] in used:
                     continue
                 window = queue_window(now - int(a["enqueued_at"]))
+                niveis = level_window(now - int(a["enqueued_at"]))
                 for b in queue[i + 1:]:
                     if b["user_id"] in used or b["user_id"] == a["user_id"]:
                         continue
-                    if a["season_id"] != b["season_id"] or a["bracket"] != b["bracket"]:
+                    if a["season_id"] != b["season_id"] or abs(int(a["bracket"]) - int(b["bracket"])) > niveis:
                         continue
                     if abs(int(a["division"]) - int(b["division"])) > window:
                         continue
@@ -615,17 +641,19 @@ class DuelService:
         duel_id = str(uuid.uuid4())
         self.db.execute(
             "INSERT INTO duels (id, kind, state, season_id, bracket, created_by, created_at, updated_at) VALUES (?, 'ranqueado', 'convite', ?, ?, 'fila', ?, ?)",
-            (duel_id, a["season_id"], a["bracket"], now, now),
+            (duel_id, a["season_id"], min(int(a["bracket"]), int(b["bracket"])), now, now),
         )
         for seat, entry in enumerate((a, b)):
             character = self.store.get_character(entry["user_id"], entry["character_id"])
-            snapshot = fighter_snapshot(character, int(entry["bracket"]))
+            # Nível real e ficha real (bug 1): nada de nivelar pela faixa.
+            snapshot = fighter_snapshot(character)
             self.db.execute(
                 "INSERT INTO duel_participants (duel_id, user_id, seat, character_id, snapshot_json, accepted_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (duel_id, entry["user_id"], seat, entry["character_id"], json.dumps(snapshot, ensure_ascii=False), now),
             )
             self.db.execute("DELETE FROM ranked_queue WHERE user_id = ?", (entry["user_id"],))
-        self._message(duel_id, None, "sistema", f"Duelo ranqueado encontrado (faixa de nível {a['bracket']}).", now)
+        self._message(duel_id, None, "sistema",
+                      f"Duelo ranqueado encontrado: nível {a['bracket']} contra nível {b['bracket']}, cada um com a própria ficha.", now)
         self._start(duel_id, now)
         return duel_id
 

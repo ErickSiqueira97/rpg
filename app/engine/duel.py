@@ -96,21 +96,39 @@ def make_profile(
     traco: str = "",
     estagio: int = 0,
     via_id: str | None = None,
+    equipados: dict | None = None,
+    vida_max: int | None = None,
 ) -> dict:
+    """Ficha de luta do simulador. Sem ``equipados`` (balanceamento, arquétipos), o golpe padrão da classe.
+    Com ``equipados`` (a ficha de um herói de verdade), a arma, a armadura e o escudo que ele veste, como nas
+    missões (Fase 1d, bug 1: o duelo usava o dado da classe com uma Adaga equipada). ``vida_max`` é o PV da ficha."""
+    from app.engine.combat import UNARMED_DAMAGE, equipped_weapon, weapon_dice_count
+    from app.engine.effects import bonus_dano
+
     level = max(1, min(20, int(level)))
     spec = CLASSES.get(class_id, CLASSES["espadachim"])
     via_id = via_padrao(class_id) if via_id is None else via_id
-    sides, _dmg_type, _ranged, weapon_attr = weapon_profile(
-        class_id, {"nivel": level, "racaId": race_id, "estagio": estagio}, attrs
-    )
+    sheet = {"classeId": class_id, "racaId": race_id, "nivel": level, "traco": traco, "estagio": estagio}
+    mundo = {"equipados": dict(equipados)} if isinstance(equipados, dict) else None
+    sides, dmg_type, ranged, weapon_attr = weapon_profile(class_id, sheet, attrs, "corpo", mundo)
     if race_id == "feral":
         sides = max(sides, 8 if (estagio >= 1 or level >= 5) else 6)
-    ability = attrs.get(spec["atributo"], attrs.get(weapon_attr, 10))
-    sheet = {"classeId": class_id, "racaId": race_id, "nivel": level, "traco": traco, "estagio": estagio}
+    if mundo is None:
+        ability = attrs.get(spec["atributo"], attrs.get(weapon_attr, 10))
+        arma, qtd, item_dano, item_notas = "", 1, 0, []
+    else:
+        # A arma de verdade: o atributo dela (acuidade, distância), quantos dados rola e o bônus fixo do item.
+        ability = attrs.get(weapon_attr, 10)
+        item = equipped_weapon(mundo)
+        arma = str((item or {}).get("nome") or "").removeprefix("um ").removeprefix("uma ")
+        arma = arma[:1].upper() + arma[1:] if arma else ("Desarmado" if not sides else "")
+        qtd = weapon_dice_count(mundo)
+        item_dano, item_notas = bonus_dano(mundo, bool(ranged)) if sides else (0, [])
     marco_ataque, _ = bonus_marco(sheet, "ataque")
     bonus, _cut = clamp(modifier(ability) + proficiency(level) + marco_ataque, attack_bonus_cap(level))
-    ac = min(armor_class_cap(level), armor_class(attrs, sheet, {"furiaAtiva": class_id == "furioso"}) + ca_extra)
-    hp = _hp(class_id, attrs.get("vigor", 10), level, race_id)
+    ac = min(armor_class_cap(level), armor_class(attrs, sheet, {**(mundo or {}), "furiaAtiva": class_id == "furioso"}) + ca_extra)
+    hp = int(vida_max) if vida_max else _hp(class_id, attrs.get("vigor", 10), level, race_id)
+    dano_marco, notas_marco = bonus_marco(sheet, "dano_arma")
     return {
         "nome": nome or class_id,
         "classe": class_id,
@@ -122,7 +140,14 @@ def make_profile(
         ),
         # Fase 2 do balanceamento: o golpe principal de cada classe, como no motor das missões.
         "criticoMin": critico_marco(sheet, 20)[0],
-        "danoExtra": bonus_marco(sheet, "dano_arma")[0],
+        "danoExtra": dano_marco + item_dano,
+        # De onde vem cada parcela fixa do dano, para a linha do registro explicar o "+2" (bug 1).
+        "danoExtraNotas": [*notas_marco, *item_notas],
+        "arma": arma,
+        "tipoDano": dmg_type,
+        "qtdDados": qtd,
+        "desarmado": mundo is not None and not sides,
+        "danoDesarmado": UNARMED_DAMAGE,
         "furia": class_id == "furioso",
         "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
         "olhoNaBrecha": class_id == "sombra" and level >= 3,
@@ -150,7 +175,12 @@ def make_profile(
 def profile_from_character(character, level: int | None = None) -> dict:
     sheet = character.sheet or {}
     class_id = sheet.get("classeId") or "espadachim"
-    chosen = int(level or sheet.get("nivel") or 1)
+    real = int(sheet.get("nivel") or 1)
+    chosen = int(level or real)
+    satchel = character.satchel if isinstance(getattr(character, "satchel", None), dict) else {}
+    equipados = satchel.get("equipados") if isinstance(satchel.get("equipados"), dict) else None
+    # PV da ficha quando a luta é no nível real (Fase 1d, bug 1); noutro nível (arena 5/11/17), a média do nível.
+    vida_ficha = int(sheet.get("vidaMax") or 0) if chosen == real else 0
     return make_profile(
         class_id,
         character.attributes,
@@ -161,6 +191,8 @@ def profile_from_character(character, level: int | None = None) -> dict:
         traco=sheet.get("traco") or "",
         estagio=int(sheet.get("estagio") or 0),
         via_id=str(sheet.get("viaId") or ""),
+        equipados=equipados,
+        vida_max=vida_ficha or None,
     )
 
 
@@ -187,7 +219,15 @@ def _should_defend(
     return True
 
 
-def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0, tempero: int = 0) -> tuple[int, str]:
+def _quem_ataca(attacker: dict, golpe: int) -> str:
+    """O nome no começo da linha; do segundo golpe em diante, o Ataque Extra aparece com o número do golpe (bug 1)."""
+    if golpe <= 0:
+        return attacker["nome"]
+    return f"{attacker['nome']} ({golpe + 1}º ataque, Ataque Extra da classe no nível {attacker.get('nivel') or 1})"
+
+
+def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0, tempero: int = 0,
+            golpe: int = 0) -> tuple[int, str]:
     ac = defender["ca"] + (2 if defender.get("defesa") else 0)
     previous_hp = max(0, defender["vida"])
     rolls = [rng.randint(1, 20)]
@@ -203,15 +243,18 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
     crit = roll >= crit_min
     if roll == 1 or (not crit and roll + attacker["ataque"] < ac):
         hp = max(0, defender["vida"])
-        return 0, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — erro · {defender['nome']} {previous_hp} → {hp} PV"
-    sides = attacker["dado"]
-    # qtdDados: só as criaturas da Caçada (SRD 5.2.1, Etapa 3, scripts/cacada_lutas.py); o herói rola 1 dado.
+        return 0, f"⚔️ {_quem_ataca(attacker, golpe)}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — erro · {defender['nome']} {previous_hp} → {hp} PV"
+    sides = int(attacker["dado"] or 0)
+    # qtdDados: as criaturas da Caçada (SRD 5.2.1, Etapa 3) e a arma equipada que rola mais de um dado (Montante 2d6).
     qtd = max(1, int(attacker.get("qtdDados") or 1))
-    dice = [rng.randint(1, sides) for _ in range(qtd * (2 if crit else 1))]
+    desarmado = not sides
+    # Ataque Desarmado (SRD 5.2): 1 + modificador, sem dado; o crítico só dobra dados, então fica 1.
+    dice = [] if desarmado else [rng.randint(1, sides) for _ in range(qtd * (2 if crit else 1))]
     extra = int(attacker.get("danoExtra") or 0)
     sneak = [rng.randint(1, 6) for _ in range(oculto)]
     fogo = [rng.randint(1, 6) for _ in range(tempero)]
-    rolled_damage = sum(dice) + attacker["mod"] + extra + sum(sneak) + sum(fogo)
+    base = int(attacker.get("danoDesarmado") or 1) if desarmado else sum(dice)
+    rolled_damage = base + attacker["mod"] + extra + sum(sneak) + sum(fogo)
     damage_before_half = max(1, rolled_damage)
     damage = damage_before_half
     if half_damage:
@@ -225,11 +268,14 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
             defender["vida"] = 1
     kind = "crítico" if crit else "acerto"
     hp = max(0, defender["vida"])
-    damage_expression = f"{len(dice)}d{sides}"
+    damage_expression = f"{base} (desarmado)" if desarmado else f"{len(dice)}d{sides}"
+    if attacker.get("arma") and not desarmado:
+        damage_expression += f" ({attacker['arma']})"
     if attacker["mod"]:
         damage_expression += f"{attacker['mod']:+d}"
     if extra:
-        damage_expression += f"{extra:+d}"
+        notas = ", ".join(attacker.get("danoExtraNotas") or [])
+        damage_expression += f"{extra:+d}" + (f" ({notas})" if notas else "")
     if sneak:
         damage_expression += f" + golpe oculto {oculto}d6"
     if fogo:
@@ -239,7 +285,7 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
         damage_roll += " (mínimo 1)"
     if half_damage or defender.get("furia"):
         damage_roll += f" · metade: {damage}"
-    return damage, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — {kind} · {damage_roll} · {defender['nome']} {previous_hp} → {hp} PV"
+    return damage, f"⚔️ {_quem_ataca(attacker, golpe)}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — {kind} · {damage_roll} · {defender['nome']} {previous_hp} → {hp} PV"
 
 
 def _oculto_agora(fighter: dict) -> int:
@@ -253,7 +299,9 @@ def _oculto_agora(fighter: dict) -> int:
 
 
 def _dano_arma(fighter: dict, oculto: int | None = None) -> float:
-    golpe = min(5, fighter["ataques"]) * ((fighter["dado"] + 1) / 2 + fighter["mod"] + int(fighter.get("danoExtra") or 0))
+    lados = int(fighter["dado"] or 0)
+    dados = max(1, int(fighter.get("qtdDados") or 1)) * (lados + 1) / 2 if lados else int(fighter.get("danoDesarmado") or 1)
+    golpe = min(5, fighter["ataques"]) * (dados + fighter["mod"] + int(fighter.get("danoExtra") or 0))
     golpe += 3.5 * int(fighter.get("tempero") or 0)
     return golpe + 3.5 * (_oculto_agora(fighter) if oculto is None else oculto)
 
@@ -384,7 +432,8 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
                 _damage, line = _strike(rng, attacker, defender, half and attacker is right,
                                         vantagem=vantagem and swing == 0,
                                         oculto=oculto if swing == 0 else 0,
-                                        tempero=int(attacker.get("tempero") or 0) if swing == 0 else 0)
+                                        tempero=int(attacker.get("tempero") or 0) if swing == 0 else 0,
+                                        golpe=swing)
                 lines.append(line)
                 if defender["vida"] <= 0:
                     break
