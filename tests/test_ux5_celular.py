@@ -11,7 +11,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 STATIC = RAIZ / "static"
-CSS = ["gravura.css", "styles.css", "ux.css", "mapa.css", "mesa/mesa.css"]
+CSS = ["gravura.css", "styles.css", "ux.css", "mapa.css", "mesa/mesa.css", "celular.css"]
 
 
 def _ler(nome):

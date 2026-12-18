@@ -1630,7 +1630,7 @@ function carregarLojaJs() {
 }
 
 // Livro dos Achados (static/achados.js): só baixa quando abre.
-document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=1").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
+document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=2").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
 
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");

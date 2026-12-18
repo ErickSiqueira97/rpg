@@ -2,7 +2,7 @@
 servidor manda em produção (minificados e com gzip). A meta do plano é 250 KB; o teto aqui é o número de hoje com
 uma folga pequena, para o peso só cair. Baixe o teto quando o front ficar mais leve (docs/desempenho.md).
 
-O CSS com media="print" e data-tardio (mapa e mesa) não entra: ele não segura a primeira pintura, o tema.js o liga
+O CSS com media="print" e data-tardio (mapa, mesa e celular) não entra: ele não segura a primeira pintura, o tema.js o liga
 depois que chega (Fase 4, W). Ele fica em TARDIO_KB, com teto próprio, para não engordar escondido."""
 
 import gzip
@@ -44,7 +44,7 @@ def test_primeira_tela_nao_engorda():
 
 def test_css_tardio_nao_engorda():
     pesos = _primeira_tela(Versoes(STATIC, minificar=True), tardios=True)
-    assert set(pesos) == {"mapa.css", "mesa/mesa.css"}
+    assert set(pesos) == {"mapa.css", "mesa/mesa.css", "celular.css"}
     total = sum(pesos.values()) / 1024
     assert total <= TARDIO_KB, f"CSS tardio com {total:.1f} KB gzip (teto {TARDIO_KB}): {pesos}"
 

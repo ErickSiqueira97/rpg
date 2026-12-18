@@ -20,6 +20,13 @@ const ESTILO = `
 #achados-dialog .achados-detalhe { position: sticky; bottom: 0; z-index: 2; max-height: 60vh; overflow: auto; margin-top: 0.75rem;
   box-shadow: 0 -0.5rem 1rem color-mix(in srgb, var(--tinta) 18%, transparent); }
 #achados-dialog .achados-detalhe:empty { display: none; }
+/* Fase 1d (celular 360 e 412): o "×" tem coluna própria no cabeçalho e não corta nem cobre o texto embaixo;
+   o anel de foco fica por dentro do botão (por fora, a borda da janela o cortava). */
+#achados-dialog .loja-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 0.5rem; padding-block: 0.5rem; }
+#achados-dialog .loja-cabecalho h2 { margin: 0; min-width: 0; overflow-wrap: break-word; }
+#achados-dialog .loja-cabecalho > .fechar-x { position: static; outline-offset: -4px; }
+#achados-dialog .inv-celula-nome { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
 `;
 
 function montarJanela() {
