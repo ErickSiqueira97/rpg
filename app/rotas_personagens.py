@@ -419,9 +419,9 @@ def _cidade_payload(c, character) -> dict:
     reavaliar_ok = bool(rank_guilda) and guilda.reavaliacao_disponivel(
         character.sheet or {}, guilda.avaliar(character.sheet or {}, character.attributes))
     return {
-        # Selo do hub: "Rank da Guilda: E" ou "Sem rank"; com "Reavaliação disponível" quando dá para subir.
+        # Selo do hub: "Rank E" ou "Sem rank" (guilda.rotulo_rank); com "Reavaliação disponível" quando dá para subir.
         "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
-                   "rotulo": (f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank")
+                   "rotulo": guilda.rotulo_rank(rank_guilda)
                    + (" · Reavaliação disponível" if reavaliar_ok else ""),
                    "reavaliacaoDisponivel": reavaliar_ok},
         "runas": store.wallet_balance("personagem", character.id, "runas", clock()),

@@ -52,7 +52,7 @@
     if (typeof api !== "function" || Date.now() - posBusca < 5000) return;
     posBusca = Date.now();
     api("/api/rankings/pos-partida").then(function (d) {
-      if (d && d.partidas && d.partidas.length) return import("/static/pos-partida.js?v=3").then(function (m) { ultimaBusca = 0; return m.mostrar(d); });
+      if (d && d.partidas && d.partidas.length) return import("/static/pos-partida.js?v=4").then(function (m) { ultimaBusca = 0; return m.mostrar(d); });
     }).catch(function () {});
   }
 

@@ -1714,13 +1714,10 @@ document.querySelector("#loja-tab-diamantes").addEventListener("click", () => ca
   });
 }).catch((error) => say(error.message)));
 
-// Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
-const feedbackDialog = document.querySelector("#feedback-dialog");
-function abrirFeedback() {
-  document.querySelector("#feedback-texto").value = "";
-  feedbackDialog.showModal();
-}
-document.querySelector("#abrir-feedback").addEventListener("click", abrirFeedback);
+// Relatos dos jogadores: o formulário vive em static/feedback.js, carregado no primeiro toque (fora da primeira tela).
+document.querySelector("#abrir-feedback").addEventListener("click", () => import("/static/feedback.js?v=1").then((m) => m.abrir({
+  api, say, onde: () => { const emJogo = !jogoEl.hidden && sagaId; return { sagaId: emJogo ? sagaId : "", pagina: emJogo ? "aventura" : (!lobbyEl.hidden ? "lobby" : "outra") }; },
+})).catch((error) => say(error.message)));
 // Loja: o "?" ao lado de cada saldo abre a explicação daquela moeda (uma vez só, no cabeçalho). UX5-02, R9.
 document.querySelectorAll(".loja-moeda-ajuda").forEach((botao) => botao.addEventListener("click", () => {
   const caixa = document.querySelector("#loja-explica");
@@ -1773,31 +1770,6 @@ function marcarJogarRepetido() {
     if (jogar) jogar.hidden = Boolean(window.rpgRetomadaHeroi) && card.dataset.id === window.rpgRetomadaHeroi;
   });
 }
-document.querySelector("#feedback-cancelar").addEventListener("click", () => feedbackDialog.close());
-document.querySelector("[data-feedback-fechar]").addEventListener("click", () => feedbackDialog.close());
-document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const enviar = document.querySelector("#feedback-enviar");
-  enviar.disabled = true;
-  try {
-    const emJogo = !jogoEl.hidden && sagaId;
-    const data = await api("/api/feedback", {
-      method: "POST",
-      body: JSON.stringify({
-        tipo: document.querySelector("#feedback-tipo").value,
-        texto: document.querySelector("#feedback-texto").value,
-        sagaId: emJogo ? sagaId : "",
-        pagina: emJogo ? "aventura" : (!lobbyEl.hidden ? "lobby" : "outra"),
-      }),
-    });
-    feedbackDialog.close();
-    say(data.mensagem);
-  } catch (error) {
-    say(error.message);
-  } finally {
-    enviar.disabled = false;
-  }
-});
 document.querySelector("#fechar-loja").addEventListener("click", () => lojaDialog.close());
 lojaDialog.addEventListener("click", (event) => {
   if (event.target === lojaDialog) lojaDialog.close(); // clique no fundo fecha
@@ -2261,7 +2233,7 @@ function renderizarHub() {
   document.querySelector("#hub-nome").textContent = ficha.rotulo || ficha.nome;
   const identidade = cidadeData && cidadeData.detalhamento && cidadeData.detalhamento.identidade;
   document.querySelector("#hub-classe").textContent = (identidade && identidade.classe) || ficha.arquetipo || "";
-  // Selo da Guilda: "Rank da Guilda: E" ou "Sem rank" (vem do motor, em /cidade).
+  // Selo da Guilda: "Rank E" ou "Sem rank" (o mesmo formatador do motor, guilda.rotulo_rank, em /cidade).
   const selo = document.querySelector("#hub-rank");
   const guilda = cidadeData && cidadeData.guilda;
   // Na faixa "Guilda do Arremate" o nome já está no título: o selo diz só o rank (sem repetir, regra 7).
@@ -2920,7 +2892,8 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
       const botao = no("button", "saga-jogar", emAndamento ? "Continuar o ato" : "Jogar o Ato " + ato.numero);
       botao.type = "button";
-      if (ato.nivelSugerido) item.append(no("p", "muted", "Nível sugerido: " + ato.nivelSugerido));
+      // Fase 1d: acima do nível do herói, o aviso vem antes de entrar (o motor manda o texto em avisoNivel).
+      if (ato.nivelSugerido) item.append(no("p", "muted", ato.avisoNivel || "Nível sugerido: " + ato.nivelSugerido));
       botao.addEventListener("click", () => {
         const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, ato.roteiroId);
         acao.catch((error) => say(error.message));

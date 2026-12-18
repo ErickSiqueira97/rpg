@@ -155,6 +155,12 @@ def registrar_feitos(sheet: dict | None, novos: list[dict], agora: int | None = 
     return novo
 
 
+def rotulo_rank(rank: str | None) -> str:
+    """Fase 1d: um formatador só para o rank da Guilda em todas as telas ("Rank E"; sem rank, "Sem rank"). Antes havia
+    "Rank da Guilda: E", "Rank E da Guilda" e "Rank E" para a mesma coisa."""
+    return f"Rank {rank}" if rank else "Sem rank"
+
+
 def feitos_da_missao(world: dict | None, *, rank: str, nome: str = "", tipo_missao: str = "missao") -> list[dict]:
     """Feitos que o motor confirmou numa missão concluída: a missão (ou o ato), o chefe e a vitória sem luta.
 

@@ -192,13 +192,17 @@ function cartao(dialogo, p, liga, i, total) {
 }
 
 let aberto = false;
+// Fase 1d: cada partida aparece uma vez só nesta aba, mesmo que uma leitura feita antes do "visto" chegar ao
+// servidor ainda a traga (o fim do duelo pede o pós-partida a cada atualização da tela).
+const jaMostradas = new Set();
 
 // Mostra as partidas não vistas, uma por cartão, e marca como vistas assim que o primeiro cartão aparece
 // (para não abrir de novo noutra tela ou noutro aparelho).
 export async function mostrar(dados) {
-  const partidas = (dados && dados.partidas) || [];
+  const partidas = ((dados && dados.partidas) || []).filter((p) => !jaMostradas.has(p.id));
   if (!partidas.length || aberto) return;
   aberto = true;
+  partidas.forEach((p) => jaMostradas.add(p.id));
   try {
     await carregarCss();
     const dialogo = el("dialog", { className: "pp", ariaLabelledby: "pp-titulo" }, [el("div", { className: "pp-corpo" })]);

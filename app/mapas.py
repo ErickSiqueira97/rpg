@@ -318,7 +318,9 @@ def travar_atos_pelo_rank(mapa: dict | None, atos: list[dict]) -> dict | None:
     def _texto(ato: dict) -> str:
         faltam = ato.get("faltam") or []
         rank = ato.get("rankMinimo")
-        return (f"Rank {rank} da Guilda" if rank else "Rank da Guilda") + (": falta " + ", ".join(faltam) if faltam else "")
+        from app.guilda import rotulo_rank
+
+        return (rotulo_rank(rank) if rank else "Rank da Guilda") + (": falta " + ", ".join(faltam) if faltam else "")
 
     travados: dict[str, str] = {}  # roteiroId -> o que falta
     nos = []
