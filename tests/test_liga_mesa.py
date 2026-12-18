@@ -207,13 +207,18 @@ async def test_quem_sai_leva_abandono_e_quem_fica_sozinho_nao_conta(liga):
 
 
 @pytest.mark.asyncio
-async def test_mesa_parada_30_min_e_derrota_para_quem_estava_sentado(liga):
+async def test_mesa_parada_30_min_pausa_sem_derrota_na_liga(liga):
+    # Fase 1d: antes a mesa parada encerrava e a Liga registrava derrota. Agora ela pausa e ninguém perde nada;
+    # retomar devolve a mesma noite ranqueada (não há como fugir da derrota pausando: o estado é o mesmo).
     client, p, clock, app = liga
     gid = await _comecar(client, p, ("ana", "bia"))
     clock.t += 31 * 60
-    await client.get("/api/grupos", headers=p["ana"]["h"])
-    await client.get(f"/api/grupos/{gid}", headers=p["ana"]["h"])
-    assert sorted(r["resultado"] for r in _partidas(app)) == ["derrota", "derrota"]
+    lista = (await client.get("/api/grupos", headers=p["ana"]["h"])).json()["mesas"]
+    assert next(m for m in lista if m["id"] == gid)["pausada"] is True
+    visto = (await client.get(f"/api/grupos/{gid}", headers=p["ana"]["h"])).json()
+    assert visto["pausa"] and _partidas(app) == []
+    volta = (await client.post(f"/api/grupos/{gid}/retomar", headers=p["bia"]["h"])).json()
+    assert volta["pausa"] is None and volta["estado"] == "ativo" and _partidas(app) == []
 
 
 @pytest.mark.asyncio

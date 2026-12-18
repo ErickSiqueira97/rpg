@@ -8,6 +8,7 @@ from app.engine.equipment import grant_starting_kit
 from app.engine.resolve import fresh_world
 from app.engine.world import apply_satchel
 from app.grupo_comum import (
+    CAMPO_PAUSA,
     ECOS_RESERVA,
     MIN_JOGADORES,
     VITAIS,
@@ -161,6 +162,7 @@ class RodadaDaMesa:
         membro = self._membro(grupo_id, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
+        self._barrar_pausada(grupo)
         if grupo_id in self._ocupado:
             raise GrupoErro(429, "ocupado", "O mestre está narrando a rodada. Espere um instante.")
         texto = " ".join(str(texto or "").split())
@@ -224,6 +226,7 @@ class RodadaDaMesa:
         membro = self._membro(grupo_id, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
+        self._barrar_pausada(grupo)
         if grupo_id in self._ocupado:
             raise GrupoErro(429, "ocupado", "O mestre está narrando a rodada. Espere um instante.")
         mundo = json.loads(grupo["world_json"] or "{}")
@@ -259,8 +262,13 @@ class RodadaDaMesa:
         prontos = self._rows("SELECT 1 FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, grupo["round"]))
         if not prontos:
             raise GrupoErro(400, "ninguem_pronto", "Ninguém marcou pronto nesta rodada.")
+        self._barrar_pausada(grupo)
         await self._rodada_completa(grupo_id)
         return self.ver(user, grupo_id)
+
+    def _barrar_pausada(self, grupo) -> None:
+        if json.loads(grupo["dados_json"] or "{}").get(CAMPO_PAUSA):
+            raise GrupoErro(409, "pausada", "A campanha está pausada. Toque em \"Retomar de onde parou\" para seguir.")
 
     async def _rodada_completa(self, grupo_id: str) -> None:
         resultado = await self._narrar(grupo_id)

@@ -156,6 +156,18 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
             return await servico.chat(user, grupo_id, str(body.get("texto") or ""))
         return await run(request, fn)
 
+    @app.post("/api/grupos/{grupo_id}/pausar")
+    async def grupos_pausar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.pausar(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/retomar")
+    async def grupos_retomar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.retomar(user, grupo_id)
+        return await run(request, fn)
+
     @app.post("/api/grupos/{grupo_id}/narrar")
     async def grupos_narrar(grupo_id: str, request: Request):
         async def fn(user):

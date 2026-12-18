@@ -1042,6 +1042,12 @@
             <button type="button" id="grupo-sozinho-encerrar" class="botao-contorno">Encerrar a campanha</button>
           </div>
         </div>
+        <div id="grupo-pausa" class="grupo-sozinho" role="status" hidden>
+          <p id="grupo-pausa-texto">A campanha está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa.</p>
+          <div class="acao-botoes">
+            <button type="button" id="grupo-retomar" class="botao-selo">Retomar de onde parou</button>
+          </div>
+        </div>
         <form id="grupo-acao" hidden>
           <div id="grupo-frente-caixa" class="grupo-frente-caixa" hidden>
             <label for="grupo-frente">Sua frente</label>
@@ -1059,6 +1065,7 @@
           <div class="acao-botoes">
             <button type="submit" id="grupo-pronto" class="botao-selo">Marcar pronto</button>
             <button type="button" id="grupo-narrar" class="botao-contorno" hidden>Narrar agora</button>
+            <button type="button" id="grupo-pausar" class="botao-contorno" hidden>Pausar a campanha</button>
           </div>
         </form>
         <div id="grupo-fim" class="fim-missao" role="status" hidden>
@@ -1352,7 +1359,7 @@
   <script defer src="/static/cota.js?v=1"></script>
   <script defer src="/static/app.js?v=104"></script>
   <script defer src="/static/duelos.js?v=29"></script>
-  <script defer src="/static/grupo.js?v=25"></script>
+  <script defer src="/static/grupo.js?v=26"></script>
   <script defer src="/static/amigos.js?v=1"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/bestiario.js?v=1"></script>

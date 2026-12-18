@@ -37,6 +37,19 @@
     b.addEventListener("click", aoClicar);
     return b;
   }
+  // "Marcar pronto" (auditoria de 17/12, Fase 1d): o que o botão mostra. Com a voz lendo, ele segue ativo; só
+  // espera enquanto o servidor narra (a ação iria para uma rodada que está fechando) e diz isso no rótulo.
+  function estadoDoPronto(d) {
+    const pronto = Boolean(d && d.minhaAcao && d.minhaAcao.pronto);
+    if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
+    if (d && d.narrando) {
+      return { habilitado: false, rotulo: "Aguarde a cena",
+        motivo: "O mestre está narrando a rodada. Escreva a próxima ação; o botão volta assim que a cena chegar." };
+    }
+    return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Marcar pronto", motivo: "" };
+  }
+  window.rpgEstadoDoPronto = estadoDoPronto;
+
   async function acao(fn) {
     try { return await fn(); } catch (erro) { say(erro.message); return null; }
   }
@@ -140,7 +153,8 @@
   function cartao(m) {
     const li = el("li", { className: "duelo-cartao grupo-cartao" });
     const noite = m.ato && m.ato.total > 1 ? "Noite " + m.ato.numero + " de " + m.ato.total + " · " : "";
-    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera", ativo: "Em jogo · " + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
+    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera",
+      ativo: (m.pausada ? "Pausada · " : "Em jogo · ") + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
     li.append(el("h4", { textContent: m.titulo }), el("p", { className: "muted", textContent: estados[m.estado] + " · anfitrião: " + m.anfitriaoNome }),
       el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }));
     if (m.meuEstado === "convidado") {
@@ -153,6 +167,12 @@
         await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
         await carregar();
       }), "botao-contorno"));
+    } else if (m.estado === "ativo" && m.pausada) {
+      // Fase 1d: a mesa parada pausa em vez de encerrar; daqui qualquer jogador sentado retoma de onde parou.
+      li.append(botao("Retomar de onde parou", () => acao(async () => {
+        await api("/api/grupos/" + m.id + "/retomar", { method: "POST", body: "{}" });
+        await abrir(m.id);
+      }), "botao-selo"));
     } else {
       li.append(botao(m.estado === "ativo" ? (m.suaVez ? "Sua ação" : "Entrar na mesa") : "Abrir", () => acao(() => abrir(m.id))));
     }
@@ -517,7 +537,9 @@
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
     lobby.hidden = d.estado !== "lobby";
-    form.hidden = d.estado !== "ativo";
+    form.hidden = d.estado !== "ativo" || Boolean(d.pausa);
+    // Campanha pausada (Fase 1d): o estado está salvo; qualquer jogador sentado retoma de onde parou.
+    $("#grupo-pausa").hidden = !(d.estado === "ativo" && d.pausa);
     $("#grupo-jogadores").hidden = d.estado === "lobby";
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
@@ -545,13 +567,23 @@
       const limite = d.limiteIa;
       $("#grupo-limite-ia").hidden = !limite;
       $("#grupo-limite-ia").textContent = limite ? limite.mensagem + " A mesa segue sem a sua ação nas próximas rodadas." : "";
-      texto.disabled = pronto || d.narrando || Boolean(limite);
-      $("#grupo-pronto").disabled = Boolean(limite) && !pronto;
-      $("#grupo-pronto").textContent = pronto ? "Desmarcar pronto" : "Marcar pronto";
+      // Auditoria de 17/12: enquanto o mestre narra (e a voz lê), dá para escrever a próxima ação; o botão diz
+      // por que espera em vez de só ficar apagado. A voz não trava nada: a narração dela é só leitura.
+      texto.disabled = pronto || Boolean(limite);
+      const estadoPronto = estadoDoPronto(d);
+      $("#grupo-pronto").disabled = !estadoPronto.habilitado;
+      $("#grupo-pronto").textContent = estadoPronto.rotulo;
+      $("#grupo-pronto").title = estadoPronto.motivo;
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
-      $("#grupo-status").textContent = d.narrando ? "O mestre está narrando a rodada…"
-        : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
+      // Jogador sem turnos hoje (Fase 1d): a rodada segue sem ele; o anfitrião pode pausar para esperar.
+      const semTurnos = d.jogadores.filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => quem(j.nome, j.usuario));
+      const aviso = semTurnos.length ? " " + semTurnos.join(", ") + (semTurnos.length > 1 ? " estão" : " está")
+        + " sem turnos hoje: a rodada segue sem " + (semTurnos.length > 1 ? "eles" : "essa ação")
+        + (d.anfitriao ? ". Se preferirem esperar, pausem a campanha." : ".") : "";
+      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo || "O mestre está narrando a rodada…"
+        : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.") + aviso;
+      $("#grupo-pausar").hidden = !d.anfitriao || d.narrando;
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
   }
@@ -939,7 +971,7 @@
         mesaAtual = d;
         renderizar(d);
       } finally {
-        $("#grupo-pronto").disabled = Boolean(mesaAtual && mesaAtual.limiteIa && !mesaAtual.minhaAcao.pronto);
+        $("#grupo-pronto").disabled = Boolean(mesaAtual) && !estadoDoPronto(mesaAtual).habilitado;
       }
     });
   });
@@ -957,6 +989,16 @@
     const d = await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" });
     mesaAtual = d;
     renderizar(d);
+  }));
+  $("#grupo-retomar").addEventListener("click", () => acao(async () => aplicar(await post("/retomar"))));
+  $("#grupo-pausar").addEventListener("click", () => acao(async () => {
+    const ok = await rpgConfirmar({
+      titulo: "Pausar a campanha?",
+      texto: "Tudo fica salvo: a mesma rodada, as fichas e o mapa. Qualquer jogador da mesa retoma de onde parou, hoje ou outro dia. Quem já marcou pronto recebe o turno de volta.",
+      confirmar: "Pausar",
+      cancelar: "Seguir jogando",
+    });
+    if (ok) aplicar(await post("/pausar"));
   }));
   $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
   $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
