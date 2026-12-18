@@ -43,3 +43,24 @@ def test_inspiracao_no_ataque_aparece_nos_atalhos_do_duelo_e_da_missao():
     missao = Path("static/app.js").read_text(encoding="utf-8")
     assert "Atacar com Inspiração" in duelo and "usando minha inspiração" in duelo
     assert "Atacar com Inspiração" in missao
+
+
+def test_furia_soma_o_dano_itemizado_e_e_de_cada_heroi_na_campanha():
+    from types import SimpleNamespace
+
+    from app.engine.acao_ataque import dano_da_furia
+    from app.grupo_comum import VITAIS
+
+    furioso = {"classeId": "furioso", "nivel": 3}
+    corpo = SimpleNamespace(ranged=False, ability="forca")
+    assert dano_da_furia({"furiaAtiva": True}, furioso, corpo) == 2
+    assert dano_da_furia({"furiaAtiva": True}, {**furioso, "nivel": 9}, corpo) == 3
+    assert dano_da_furia({}, furioso, corpo) == 0
+    assert dano_da_furia({"furiaAtiva": True}, furioso, SimpleNamespace(ranged=True, ability="agilidade")) == 0
+    # Na campanha a Fúria é do herói, não da mesa inteira.
+    assert "furiaAtiva" in VITAIS
+
+
+def test_resistencia_aparece_na_conta_do_golpe_do_inimigo():
+    texto = Path("app/engine/acao_inimigos.py").read_text(encoding="utf-8")
+    assert '" (resistência)"' in texto and "{raw} → " in texto

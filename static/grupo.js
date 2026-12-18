@@ -491,7 +491,7 @@
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
       const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
       // PV temporários à vista (bug 7 do playtest de 15/12).
-      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") : "";
+      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · 🔥 Em Fúria" : "") : "";
       card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
         el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));

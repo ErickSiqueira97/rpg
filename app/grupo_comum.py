@@ -75,7 +75,7 @@ RECONVITE_SEGUNDOS = 60
 
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
-VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
+VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",

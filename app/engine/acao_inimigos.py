@@ -208,6 +208,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         rolls = [roll_die(rng, sides) for _ in range(qtd * (2 if crit else 1))]
         raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2) - magias_m3.dano_menos(enemy, f"{seed}|encolhido|{index}"))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
+        resistido = damage
         damage, halve_lines = _react_halve(world, sheet, damage, enemy)
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
         anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
@@ -223,7 +224,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         tag = "crítico" if crit else "acerto"
         # Bug 7 do playtest de 15/12: o dano que os PV temporários seguraram aparece na linha.
         segurou = f" ({absorvido} nos PV temporários, restam {world.get('vidaTemp') or 0})" if absorvido else ""
-        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}{segurou}. "
+        # Fase 1d (Fúria): a resistência aparece na conta, "27 → 13 (resistência)".
+        resistiu = f"{raw} → " if resistido < raw else ""
+        motivo = " (resistência)" if resistiu else ""
+        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {resistiu}{damage} {dmg_type}{motivo}{segurou}. "
                      f"Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(halve_lines)
         if world.pop("teimosiaAgora", False):

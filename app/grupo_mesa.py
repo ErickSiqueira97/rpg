@@ -103,6 +103,7 @@ class TelaDaMesa:
                 "racaId": str((ficha.sheet or {}).get("racaId") or "") if ficha else "",
                 "corpo": str((ficha.sheet or {}).get("corpo") or "") if ficha else "",
                 "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "vidaTemp": int(h.get("vidaTemp") or 0),
+                "furia": bool(h.get("furiaAtiva")),  # selo "Em Fúria" na campanha (Fase 1d)
                 "pe": h.get("pe"), "peMax": h.get("peMax"),
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),

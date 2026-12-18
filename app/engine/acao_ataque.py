@@ -227,6 +227,16 @@ def _somar_bonus_de_dano(world: dict, sheet: dict, a, rng, swing: int, damage: i
     return damage
 
 
+def dano_da_furia(world: dict, sheet: dict, a) -> int:
+    """Dano de Fúria (SRD 5.2): +2 no corpo a corpo com Força, +3 do nível 9 e +4 do 16. Fase 1d: o motor não somava."""
+    if sheet.get("classeId") != "furioso" or not world.get("furiaAtiva") or getattr(a, "ranged", False):
+        return 0
+    if str(getattr(a, "ability", "forca")) != "forca":
+        return 0
+    nivel = int(sheet.get("nivel") or 1)
+    return 4 if nivel >= 16 else 3 if nivel >= 9 else 2
+
+
 def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     """O golpe acertou: rola o dano, aplica no alvo e devolve a linha do registro."""
     from app.engine.combat import UNARMED_DAMAGE
@@ -250,6 +260,10 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     # Dano fixo dos itens (SRD 5.2.1, Etapa 1): só no golpe com arma, teto +3.
     item_dano, item_notas = bonus_dano(world, bool(a.ranged)) if sides else (0, [])
     extra_labels = [*extra_labels, *item_notas]
+    furia = dano_da_furia(world, sheet, a)
+    if furia:
+        extra_labels = [*extra_labels, f"fúria +{furia}"]
+    item_dano += furia
     damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano + item_dano)
     if a.marco_dano:
         extra_labels = [*extra_labels, *a.marco_dano_notas]
