@@ -61,9 +61,9 @@ class NarracaoDaMesa:
         rodada = int(grupo["round"])
         acoes = [] if abertura else self._rows(
             "SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, rodada))
-        # Marcou pronto e chegou ao limite de turnos com narrador antes da narração (jogou solo no meio): a ação
-        # sai desta rodada, sem gastar nada; a dos outros segue.
-        barradas = [a for a in acoes if self._aviso_limite_ia(a["user_id"]) is not None]
+        # Contador único (Fase 1d): a ação pronta já pagou o turno da rodada (consume_turn no "Marcar pronto"), então
+        # jogar solo depois não a tira da rodada. Só sai a ação pronta sem turno pago (de antes do deploy, no teto).
+        barradas = [a for a in acoes if not a["turno_dia"] and self._aviso_limite_ia(a["user_id"]) is not None]
         if barradas:
             for a in barradas:
                 self.store.refund_turn(a["user_id"], a["turno_dia"])
@@ -74,7 +74,7 @@ class NarracaoDaMesa:
             if not acoes:
                 self._ocupado.discard(grupo_id)
                 return ""
-        salvo, resultado, usou_ia = False, "", False
+        salvo, resultado, sem_ia = False, "", False
         try:
             campanha = self._campanha(grupo)
             indice = int(grupo["ato"] or 0)
@@ -179,7 +179,7 @@ class NarracaoDaMesa:
                     bruto, modelo_ia, reserva = await self._cena_da_rodada(rota, narracao, orcamento, travados,
                                                                            resolvidos_rodada, mundo_antes)
                     dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota, reserva=reserva), "rodada": rodada}
-                    usou_ia = not reserva and any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or []))
+                    sem_ia = reserva
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
@@ -289,10 +289,9 @@ class NarracaoDaMesa:
                 with self.store._lock, self.db:
                     self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?",
                                     (json.dumps(dados, ensure_ascii=False), grupo_id))
-            if usou_ia:
-                # Limite diário de turnos com narrador (opção A): a rodada conta 1 turno para cada um que agiu
-                # nela; a abertura do ato conta para o anfitrião.
-                self._contar_turnos_ia([grupo["host_user_id"]] if abertura else [a["user_id"] for a in por_assento])
+            if sem_ia and not abertura:
+                # Contador único (Fase 1d): a rodada narrada pela reserva, sem IA, devolve o turno de quem agiu.
+                self._devolver_sem_ia(por_assento)
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
                                   mundo=mundo, rodada=rodada)

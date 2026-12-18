@@ -18,8 +18,8 @@ from app.grupo_comum import (
     _visao,
 )
 from app.grupo_historias import CampanhaGrupo
-from app.limite_ia import limite_do_jogador, mensagem_limite
-from app.plans import daily_limit, day_key, effective_plan
+from app.limite_ia import limite_unico, mensagem_limite
+from app.plans import day_key
 
 
 class RodadaDaMesa:
@@ -184,9 +184,9 @@ class RodadaDaMesa:
             aviso = self._aviso_limite_ia(user.id)
             if aviso is not None:
                 raise GrupoErro(429, "limite_ia", aviso["mensagem"])
-            plano = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
             dia = day_key(now, self.settings.day_offset_hours)
-            permitido, _usados = self.store.consume_turn(user.id, dia, daily_limit(plano, self.settings))
+            # Contador único (Fase 1d): o mesmo teto da missão e do lobby.
+            permitido, _usados = self.store.consume_turn(user.id, dia, self._limite_ia(user.id))
             if not permitido:
                 raise GrupoErro(402, "cota", "Seus turnos de hoje acabaram. Eles voltam no próximo reset.")
         if not pronto and ja_pronto:
@@ -273,36 +273,36 @@ class RodadaDaMesa:
     def _todos_prontos(self, grupo_id: str, rodada: int) -> bool:
         mundo = json.loads(self._grupo(grupo_id)["world_json"])
         de_pe = [uid for uid in self._jogando(grupo_id) if int((mundo["grupo"]["herois"].get(uid) or {}).get("vida") or 0) > 0]
-        no_limite = {uid for uid in de_pe if self._aviso_limite_ia(uid) is not None}
         prontos = {r["user_id"] for r in self._rows("SELECT user_id FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1",
                                                      (grupo_id, rodada))}
+        # Contador único (Fase 1d): quem já marcou pronto pagou o turno desta rodada, mesmo que tenha sido o último.
+        no_limite = {uid for uid in de_pe if uid not in prontos and self._aviso_limite_ia(uid) is not None}
         # Quem está no limite de turnos com narrador não trava a mesa: a rodada segue sem a ação dele.
         prontos |= no_limite
         return bool(prontos - no_limite) and all(uid in prontos for uid in de_pe)
 
     # ------------------------------------------------------------------ limite de turnos com narrador
     def _limite_ia(self, user_id: str) -> int | None:
-        """NARRADOR_TURNOS_IA_DIA para este jogador; None = sem limite (admin, conta de teste, 0)."""
+        """O teto do contador único de turnos para este jogador (Fase 1d); None = sem teto (Pro sem teto)."""
         dono = self._usuario(user_id)
-        return limite_do_jogador(self.store, self.settings, dono, self.now()) if dono else None
+        return limite_unico(self.store, self.settings, dono, self.now()) if dono else None
 
     def _aviso_limite_ia(self, user_id: str) -> dict | None:
-        """O aviso do solo (mensagem_limite) quando o jogador já usou os turnos com narrador de hoje."""
+        """O aviso do solo (mensagem_limite) quando o jogador já usou os turnos de hoje (contador único)."""
         limite = self._limite_ia(user_id)
         if limite is None:
             return None
         now = self.now()
-        if self.store.turnos_ia_do_dia(user_id, day_key(now, self.settings.day_offset_hours)) < limite:
+        if self.store.daily_turns(user_id, day_key(now, self.settings.day_offset_hours)) < limite:
             return None
         texto, reset = mensagem_limite(limite, now, self.settings.day_offset_hours)
         return {"mensagem": texto, "limite": limite, "resetEm": reset}
 
-    def _contar_turnos_ia(self, quem: list[str]) -> None:
-        """Rodada narrada com IA: 1 turno com narrador para cada um (sem repetir; admin e teste ficam fora)."""
-        dia = day_key(self.now(), self.settings.day_offset_hours)
-        for uid in dict.fromkeys(quem):
-            if self._limite_ia(uid) is not None:
-                self.store.contar_turno_ia(uid, dia)
+    def _devolver_sem_ia(self, acoes: list) -> None:
+        """Rodada narrada pela reserva (sem IA): o turno de cada um volta, como no solo (contador único, Fase 1d)."""
+        for acao in acoes:
+            if acao["turno_dia"]:
+                self.store.refund_turn(acao["user_id"], acao["turno_dia"])
 
     def _jogando(self, grupo_id: str) -> list[str]:
         return [m["user_id"] for m in self._membros(grupo_id) if m["state"] == "aceito"]

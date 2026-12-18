@@ -2161,10 +2161,11 @@ function mostrarCota(cota) {
   atualizarHudTurnos(texto, window.rpgCota.visivel(cota));
 }
 
-// Evento cota/limite_ia: o servidor barrou o turno com narrador; o chip passa a limite/limite.
+// Evento cota (contador único de turnos, Fase 1d): o servidor barrou o turno no teto; o chip passa a limite/limite.
+// "limite_ia" é o código de antes, que ainda pode chegar de uma aba aberta antes do deploy.
 function cotaNarradorEsgotada(limite) {
   if (!cotaAtual || limite == null) return;
-  mostrarCota(Object.assign({}, cotaAtual, { turnosIa: Number(limite), turnosIaLimite: Number(limite) }));
+  mostrarCota(Object.assign({}, cotaAtual, { usados: Number(limite), limite: Number(limite), turnosIa: null, turnosIaLimite: null }));
 }
 
 function atualizarHudTurnos(texto, visivel) {
@@ -2219,6 +2220,18 @@ async function carregarHudDiamantes() {
   atualizarHudMoedas();
 }
 window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
+// Fase 1d: a resposta da mesa em grupo traz o topo do seu herói (Runas, PV, nível e o contador único de turnos) e o
+// HUD atualiza a cada rodada, como no solo. Antes o chip do lobby só mudava no solo (o "17/40" velho).
+window.rpgTopoDaMesa = (topo) => {
+  if (!topo) return;
+  if (topo.cota && cotaAtual) mostrarCota(Object.assign({}, cotaAtual, { usados: topo.cota.usados, limite: topo.cota.limite, turnosIa: null, turnosIaLimite: null }));
+  if (typeof topo.runas === "number") {
+    if (cidadeData) cidadeData.runas = topo.runas;
+    atualizarHudMoedas();
+  }
+  const nivel = document.querySelector("#hud-heroi-nivel");
+  if (nivel && topo.nivel) nivel.textContent = "nv " + topo.nivel;
+};
 
 function renderizarHub() {
   const hub = document.querySelector("#hub");
@@ -6943,7 +6956,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
       } else if (event === "erro" || event === "cota") {
         voz("parar");
         if (playerNode) playerNode.remove();
-        if (data.codigo === "limite_ia") cotaNarradorEsgotada(data.limite);
+        if (data.codigo === "limite_ia" || data.codigo === "cota") cotaNarradorEsgotada(data.limite);
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;

@@ -27,7 +27,7 @@ from app.engine.sheet import armor_class, recompute_pe
 from app.inventory import agrupar, usar as usar_item
 from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
-from app.plans import daily_limit, day_key, effective_plan, llm_route
+from app.plans import day_key, effective_plan, llm_route
 from app.engine.acao_testes import pode_rerrolar
 from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
@@ -813,7 +813,10 @@ class DuelService:
         plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
         route = llm_route(plan)
         day = day_key(now, self.settings.day_offset_hours)
-        allowed, _used = self.store.consume_turn(user.id, day, daily_limit(plan, self.settings))
+        from app.limite_ia import limite_unico
+
+        # Contador único de turnos (Fase 1d): o mesmo teto da missão, da mesa e do lobby.
+        allowed, _used = self.store.consume_turn(user.id, day, limite_unico(self.store, self.settings, user, now))
         if not allowed:
             raise DuelError(402, "cota", "Os turnos de hoje acabaram. Eles voltam no próximo reset.")
         self._busy.add(duel_id)

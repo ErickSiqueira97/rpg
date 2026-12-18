@@ -103,7 +103,10 @@ class TelaDaMesa:
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
                 # Sem turnos com narrador hoje: a mesa não espera por ele ("Faltam" não o lista).
-                "limiteIa": grupo["state"] == "ativo" and m["state"] == "aceito" and self._aviso_limite_ia(m["user_id"]) is not None,
+                # Quem já marcou pronto pagou o turno desta rodada (contador único, Fase 1d).
+                "limiteIa": (grupo["state"] == "ativo" and m["state"] == "aceito"
+                             and not (acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"])
+                             and self._aviso_limite_ia(m["user_id"]) is not None),
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
                 # Convite que a pessoa ainda não abriu: o saguão mostra "Convite pendente" e "Convidar de novo".
                 "pendente": m["state"] == "convidado" and not m["visto_at"] and m["user_id"] != user.id,
@@ -163,10 +166,37 @@ class TelaDaMesa:
             "sozinho": grupo["state"] == "ativo" and len(aceitos) == 1 and aceitos[0]["voce"],
             "sozinhoDecidido": dados.get("sozinho") == user.id,
             # Você usou os turnos com narrador de hoje: o aviso do solo; a mesa segue sem a sua ação.
-            "limiteIa": self._aviso_limite_ia(user.id) if grupo["state"] == "ativo" else None,
+            "limiteIa": (self._aviso_limite_ia(user.id)
+                         if grupo["state"] == "ativo" and not (minha and minha["pronto"]) else None),
+            # Contador único de turnos (Fase 1d): o mesmo número do lobby e da missão, a cada resposta da mesa.
+            "cota": self._cota_da_mesa(user),
+            # Cabeçalho (Fase 1d): saldo, PV, nível e cota atualizam a cada rodada, não só no solo.
+            "meuTopo": self._meu_topo(grupo, user),
             # Liga Ranqueada: há resultado de noite ranqueada que você ainda não viu (a tela abre o pós-partida).
             "ligaPendente": bool(self.liga is not None and self.liga.tem_pendente(user.id)),
             **self._saguao(user, grupo),
+        }
+
+    def _cota_da_mesa(self, user) -> dict:
+        from app.limite_ia import turnos_do_dia
+
+        dono = self._usuario(user.id)
+        return turnos_do_dia(self.store, self.settings, dono, self.now()) if dono else {"usados": 0, "limite": None}
+
+    def _meu_topo(self, grupo, user) -> dict | None:
+        """O que o topo da tela mostra do seu herói nesta mesa: Runas da carteira, PV desta noite, nível e cota."""
+        membro = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
+        ficha = self.store.get_character(user.id, membro["character_id"]) if membro and membro["character_id"] else None
+        if ficha is None:
+            return None
+        mundo = json.loads(grupo["world_json"] or "{}")
+        heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user.id) or {}
+        sheet = ficha.sheet or {}
+        return {
+            "runas": self.store.wallet_balance("personagem", ficha.id, "runas", self.now()),
+            "vida": heroi.get("vida", sheet.get("vida")), "vidaMax": heroi.get("vidaMax", sheet.get("vidaMax")),
+            "nivel": int(sheet.get("nivel") or 1), "xp": int(sheet.get("xp") or 0),
+            "cota": self._cota_da_mesa(user),
         }
 
     # ------------------------------------------------------------------ saguão (sala de espera)

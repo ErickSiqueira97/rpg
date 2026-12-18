@@ -16,12 +16,11 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from app.config import Settings
 from app.db import Store
-from app.limite_ia import limite_do_jogador
+from app.limite_ia import limite_unico
 from app import guilda
 from app.achado_epico import publico as achado_epico_publico
 from app.narrator import GameEvent
 from app.plans import (
-    daily_limit,
     day_key,
     days_left,
     dormant_message,
@@ -65,11 +64,10 @@ USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 
 def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
     plan = effective_plan(user.plan, user.trial_ends_at, moment, user.pro_ate)
-    limit = daily_limit(plan, settings)
     dia = day_key(moment, settings.day_offset_hours)
-    # Limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA), à parte da cota do plano: o HUD e a
-    # confirmação de "Preparar e iniciar" mostram o que acaba primeiro. None = sem limite (admin, conta de teste, Pro sem teto).
-    limite_ia = limite_do_jogador(store, settings, user, moment)
+    # Contador único de turnos (Fase 1d, app/limite_ia.py): um número e um teto só, o mesmo da mesa e da missão.
+    # None = sem teto (Pro sem teto).
+    limit = limite_unico(store, settings, user, moment)
     return {
         "id": user.id,
         "usuario": user.username,
@@ -79,8 +77,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "diasDeTeste": days_left(user.trial_ends_at, moment) if plan == "trial" else 0,
         "turnosUsados": store.daily_turns(user.id, dia),
         "turnosLimite": limit,
-        "turnosIa": store.turnos_ia_do_dia(user.id, dia) if limite_ia is not None else None,
-        "turnosIaLimite": limite_ia,
+        "turnosIa": None,
+        "turnosIaLimite": None,
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
         "proAte": user.pro_ate if user.pro_ate > moment else 0,
