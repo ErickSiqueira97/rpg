@@ -89,6 +89,23 @@ function selo(p) {
   return null;
 }
 
+// O que a barra de Fragmentos mostra no cartão (Fase 1d, bug 12): sempre o saldo já creditado (p.depois), e qual
+// pip a animação destaca: o que acendeu (ganho na mesma posição) ou o que rachou (perda na mesma posição).
+export function barraDaConclusao(p) {
+  const mudouPosicao = Boolean(p.subiu || p.caiu || p.antes.posicaoNome !== p.depois.posicaoNome);
+  const total = p.depois.fragmentosPorDivisao;
+  let destaque = null;
+  let tipo = null;
+  if (total && !mudouPosicao && p.fragmentos > 0 && p.depois.fragmentos > 0) {
+    destaque = Math.min(p.depois.fragmentos, total) - 1;
+    tipo = "acende";
+  } else if (total && !mudouPosicao && p.fragmentos < 0 && p.depois.fragmentos < total) {
+    destaque = p.depois.fragmentos;
+    tipo = "racha";
+  }
+  return { degrau: p.depois, destaque, tipo, mudouPosicao };
+}
+
 // Um cartão por partida. Devolve uma promessa que resolve quando a pessoa toca em Continuar (ou fecha).
 function cartao(dialogo, p, liga, i, total) {
   const corpo = dialogo.querySelector(".pp-corpo");
@@ -100,9 +117,12 @@ function cartao(dialogo, p, liga, i, total) {
   const topo = el("p", { className: "pp-origem", textContent: (ORIGEM[p.origem] || "Partida ranqueada") + (total > 1 ? " · " + (i + 1) + " de " + total : "") });
   const h = el("h2", { className: "pp-titulo", id: "pp-titulo", textContent: titulo(p) });
   const palco = el("div", { className: "pp-palco" });
-  const marca = emblema(p.antes.liga);
-  const nome = el("p", { className: "pp-posicao", textContent: p.antes.posicaoNome });
-  const barra = pips(p.antes);
+  // Fase 1d (bug 12): o cartão abre com o saldo já creditado (p.depois). Antes ele desenhava o saldo de antes e só
+  // trocava no fim da animação: quem tocava em Continuar cedo (ou lia a tela parada) via a barra desatualizada.
+  const conclusao = barraDaConclusao(p);
+  const marca = emblema(p.depois.liga);
+  const nome = el("p", { className: "pp-posicao", textContent: p.depois.posicaoNome });
+  const barra = pips(conclusao.degrau);
   const delta = el("p", { className: "pp-delta" + (ganhou ? " pp-delta-ganho" : perdeu ? " pp-delta-perda" : ""), textContent: frase(p) });
   palco.append(marca, nome, barra);
   const extras = el("div", { className: "pp-extras" });
@@ -132,32 +152,20 @@ function cartao(dialogo, p, liga, i, total) {
     delta.classList.remove("pp-escondido");
     delta.classList.add("pp-entra");
     await esperar(450);
-    const pipsEl = barra.querySelectorAll(".pp-pip");
-    if (ganhou && pipsEl.length) {
-      const alvo = pipsEl[Math.min(p.antes.fragmentos, pipsEl.length - 1)];
-      alvo.classList.add("pp-pip-cheio", "pp-pip-acende");
-      barra.querySelector(".pp-conta").textContent = Math.min(p.antes.fragmentos + 1, pipsEl.length) + "/" + pipsEl.length;
+    // A barra já mostra o saldo novo: a animação só destaca o Fragmento que mudou (ou a troca de posição).
+    const pip = conclusao.destaque == null ? null : barra.querySelectorAll(".pp-pip")[conclusao.destaque];
+    if (pip && conclusao.tipo === "acende") {
+      pip.classList.add("pp-pip-acende");
       await esperar(650);
-    } else if (perdeu && pipsEl.length && p.antes.fragmentos > 0) {
-      const alvo = pipsEl[p.antes.fragmentos - 1];
-      alvo.classList.add("pp-pip-racha");
+    } else if (pip && conclusao.tipo === "racha") {
+      pip.classList.add("pp-pip-cheio", "pp-pip-racha");
       await esperar(550);
-      alvo.classList.remove("pp-pip-cheio");
-    } else if (!p.antes.fragmentosPorDivisao && p.fragmentos) {
+      pip.classList.remove("pp-pip-cheio", "pp-pip-racha");
+    } else if (!p.depois.fragmentosPorDivisao && p.fragmentos) {
       barra.classList.add(ganhou ? "pp-lenda-sobe" : "pp-lenda-cai");
       await esperar(300);
     }
-    if (p.subiu || p.caiu || p.antes.posicaoNome !== p.depois.posicaoNome) {
-      palco.classList.add(p.subiu ? "pp-subindo" : "pp-caindo");
-      await esperar(500);
-      marca.replaceWith(emblema(p.depois.liga));
-      nome.textContent = p.depois.posicaoNome;
-      barra.replaceWith(pips(p.depois));
-      palco.classList.remove("pp-subindo", "pp-caindo");
-      palco.classList.add(p.subiu ? "pp-subiu" : "pp-caiu");
-    } else {
-      barra.replaceWith(pips(p.depois));
-    }
+    if (conclusao.mudouPosicao) palco.classList.add(p.subiu ? "pp-subiu" : "pp-caiu");
     if (seloEl) seloEl.hidden = false;
     extras.hidden = !extras.childElementCount;
   };

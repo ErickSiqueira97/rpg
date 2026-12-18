@@ -14,6 +14,8 @@
   let mesaModulo = null;
   let filaDados = Promise.resolve();  // rolagens em ordem, uma mesa de cada vez
   let ultimaMensagem = 0;
+  // Cada resposta de uma ação conta uma geração: a consulta periódica que saiu antes dela não a desfaz (bug 3).
+  let geracaoAplicada = 0;
   // Ids já desenhados na crônica: refresh, reconexão ou duas respostas cruzadas não repetem texto.
   const mensagensVistas = new Set();
   let lerCenas = false;  // a voz só lê cenas que chegam com a mesa aberta (não a crônica inteira ao entrar)
@@ -140,7 +142,8 @@
   function cartao(m) {
     const li = el("li", { className: "duelo-cartao grupo-cartao" });
     const noite = m.ato && m.ato.total > 1 ? "Noite " + m.ato.numero + " de " + m.ato.total + " · " : "";
-    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera", ativo: "Em jogo · " + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
+    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera", encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada",
+      ativo: (m.pausada ? "Pausada · " : "Em jogo · ") + noite + "rodada " + m.rodada };
     li.append(el("h4", { textContent: m.titulo }), el("p", { className: "muted", textContent: estados[m.estado] + " · anfitrião: " + m.anfitriaoNome }),
       el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }));
     if (m.meuEstado === "convidado") {
@@ -153,6 +156,12 @@
         await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
         await carregar();
       }), "botao-contorno"));
+    } else if (m.pausada) {
+      // Fase 1d (bug 7): a campanha parada ficou pausada com tudo salvo; um toque volta de onde ela parou.
+      li.append(botao("Retomar de onde parou", () => acao(async () => {
+        await api("/api/grupos/" + m.id + "/retomar", { method: "POST", body: "{}" });
+        await abrir(m.id);
+      }), "botao-selo"));
     } else {
       li.append(botao(m.estado === "ativo" ? (m.suaVez ? "Sua ação" : "Entrar na mesa") : "Abrir", () => acao(() => abrir(m.id))));
     }
@@ -406,8 +415,13 @@
       if ($("#grupo-mesa").hidden || !mesaAtual || document.hidden) return agendar();
       try {
         const pedida = mesaAtual.id;
+        const geracao = geracaoAplicada;
         const d = await api("/api/grupos/" + pedida);
         if (!mesaAtual || mesaAtual.id !== pedida) return agendar();  // trocou de mesa no meio
+        // Bug 3 (Fase 1d): a consulta que saiu antes de uma ação chegou depois da resposta dela. Ela é mais velha
+        // que a tela: desenhar faria a mesa "voltar no tempo" (o marco cumprido aparecia desmarcado em combate).
+        if (geracao !== geracaoAplicada) return agendar();
+        if (window.rpgGrupoEstado && window.rpgGrupoEstado.respostaVelha(mesaAtual, d)) return agendar();
         mesaAtual = d;
         renderizar(d);
       } catch (e) { /* tenta de novo */ }
@@ -532,6 +546,8 @@
     if (d.ligaPendente) window.rpgRankings?.posPartida?.();
     // Sobrou só você: encerrar ou continuar sozinho (a mesa não trava esperando quem saiu).
     $("#grupo-sozinho").hidden = !(d.estado === "ativo" && d.sozinho && !d.sozinhoDecidido);
+    pausaEsemTurnos(d);
+    if (window.rpgTopo && d.topo) window.rpgTopo(d.topo);  // Fase 1d (bug 15): o topo muda sem recarregar o lobby
     if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = "Esta sala fechou (o anfitrião fechou ou ficou 30 minutos parada).";
     fimAmigos(d);
     if (d.estado === "lobby") saguao(d);
@@ -552,6 +568,17 @@
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
+  }
+
+  // Fase 1d (bugs 5 e 7): campanha pausada (volta de onde parou) e parceiro sem turnos (pausar ou seguir sem ele).
+  function pausaEsemTurnos(d) {
+    const pausa = d.estado === "ativo" ? d.pausa : null;
+    $("#grupo-pausa").hidden = !pausa;
+    $("#grupo-pausa-texto").textContent = pausa ? pausa.mensagem : "";
+    const aviso = d.estado === "ativo" && window.rpgGrupoEstado ? rpgGrupoEstado.avisoSemTurnos(d) : null;
+    $("#grupo-sem-turnos").hidden = !aviso;
+    $("#grupo-sem-turnos-texto").textContent = aviso ? aviso.texto : "";
+    $("#grupo-sem-turnos-seguir").textContent = aviso ? "Seguir sem " + aviso.nomes : "Seguir";
   }
 
   // ------------------------------------------------------------------ saguão (sala de espera)
@@ -622,7 +649,7 @@
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/anfitriao", { usuario: j.usuario })); }
         }), "botao-contorno"));
         acoes.push(botao("Remover", () => acao(async () => {
-          const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo código.",
+          const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala. Enquanto a sala estiver aberta, ela pode voltar pelo código.",
             confirmar: "Remover", cancelar: "Voltar" });
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/remover", { usuario: j.usuario })); }
         }), "botao-contorno"));
@@ -797,8 +824,9 @@
     if (!outros.length) return;
     caixa.replaceChildren(el("p", { className: "inv-bloco-titulo", textContent: "Jogaram com você" }),
       el("ul", { className: "amigos-lista" }, outros.map((j) => el("li", { className: "amigo-cartao" }, [
-        el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: j.usuario })]),
-          el("p", { className: "muted", textContent: j.nome || "" })]),
+        // Fase 1d (bug 13): a conta e o herói vêm rotulados, para o herói de nome igual a uma conta não confundir.
+        el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: window.rpgGrupoEstado ? rpgGrupoEstado.rotuloParceiro(j).conta : j.usuario })]),
+          el("p", { className: "muted", textContent: window.rpgGrupoEstado ? rpgGrupoEstado.rotuloParceiro(j).heroi : (j.nome || "") })]),
         el("div", { className: "amigo-botoes" }, [rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar)]),
       ]))));
   }
@@ -808,6 +836,7 @@
   }
   function aplicar(d) {
     if (!d) return;
+    geracaoAplicada += 1;
     mesaAtual = d;
     renderizar(d);
   }
@@ -956,6 +985,9 @@
     mesaAtual = d;
     renderizar(d);
   }));
+  $("#grupo-retomar").addEventListener("click", () => acao(async () => aplicar(await post("/retomar"))));
+  $("#grupo-sem-turnos-pausar").addEventListener("click", () => acao(async () => aplicar(await post("/sem-turnos", { escolha: "pausar" }))));
+  $("#grupo-sem-turnos-seguir").addEventListener("click", () => acao(async () => aplicar(await post("/sem-turnos", { escolha: "seguir" }))));
   $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
   $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
     const ok = await rpgConfirmar({
