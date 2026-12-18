@@ -196,3 +196,48 @@ def test_bug2_tecnica_de_intelecto_rola_com_o_mesmo_modificador_que_o_hub_mostra
         assert regra["mod"] == rolagem["modAtributo"] == _modificador(ATTRS_INT["intelecto"])
         conferidas += 1
     assert conferidas >= 1
+
+
+# ------------------------------------------------------------------ bug 9: catálogo de técnicas (custo base e Outras Vias)
+
+
+def _estado(classe, **extra):
+    from app.techniques import estado_tecnicas
+
+    sheet = ensure_level_one_marks(blank_sheet(classe, ATTRS))
+    sheet.update(extra)
+    return estado_tecnicas(sheet, ATTRS)
+
+
+def test_bug9_custo_base_do_catalogo_e_o_que_o_heroi_marcial_paga():
+    from app.catalog import PE_COST
+
+    assert (PE_COST[1], PE_COST[2]) == (2, 3)
+    marcial = _estado("punho_de_aura")
+    for t in marcial["tecnicas"] + marcial["outrasVias"]:
+        base = 0 if t["circulo"] == 0 else PE_COST[t["circulo"]]
+        assert t["custoBase"] == base
+        if t["circulo"] == 0:
+            assert t["custoPe"] == 0 and t["custoTexto"] == ""
+        else:
+            assert t["custoPe"] == 1 and t["custoTexto"] == "você paga 1 PE (reserva marcial)"
+    plena = _estado("devoto", viaId="fe")
+    lanca = next(t for t in plena["tecnicas"] if t["id"] == "fe_lanca_luz")
+    assert (lanca["custoBase"], lanca["custoPe"], lanca["custoTexto"]) == (2, 2, "")
+
+
+def test_bug9_toda_tecnica_se_acha_pelo_nome_e_a_de_outra_via_vem_marcada():
+    from app.techniques import TECNICAS
+
+    estado = _estado("cacador")
+    listas = [estado["tecnicas"], estado["semPergaminho"], estado["outrasVias"]]
+    ids = [t["id"] for lista in listas for t in lista]
+    assert sorted(ids) == sorted(TECNICAS)  # cada técnica em uma lista só
+    lanca = next(t for t in estado["outrasVias"] if t["nome"] == "Lança de Luz")
+    assert lanca["id"] == "fe_lanca_luz" and lanca["estado"] == "outra_via" and lanca["viaNome"] == "Fé"
+    assert lanca["requisito"] == "Técnica de outra Via."
+    assert all(t["estado"] == "outra_via" and t["via"] not in {"", "*"} for t in estado["outrasVias"])
+    # Na Via da Fé, a Lança é da trilha, não de outra Via.
+    assert "fe_lanca_luz" in {t["id"] for t in _estado("devoto", viaId="fe")["tecnicas"]}
+    # Quem não usa técnicas não ganha a lista.
+    assert _estado("cacador", traco="nulo")["outrasVias"] == []

@@ -792,6 +792,13 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         for t in TECNICAS.values()
         if via is not None and t["fonte"] == "pergaminho" and t["id"] not in conhecidas and t["via"] in {via, "*"}
     ]
+    # Fase 1d: toda técnica se acha pelo nome no hub. As de outras Vias vêm numa lista à parte (cinza na tela),
+    # só para consulta: aprender continua exigindo a Via (requisito_para_aprender).
+    vistas = conhecidas | {t["id"] for t in sem_pergaminho}
+    outras_vias = [
+        {**publica(t), "estado": "outra_via", "requisito": requisito_para_aprender(t, sheet), **carta(t, sheet, attributes, "outra_via")}
+        for t in TECNICAS.values() if via is not None and t["id"] not in vistas
+    ]
     from app.engine import fontes
 
     copia = json.loads(json.dumps(sheet))  # o painel do dia não grava nada na ficha
@@ -801,6 +808,7 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         "deck": preparadas,
         "tecnicas": linhas,
         "semPergaminho": sem_pergaminho,
+        "outrasVias": outras_vias,
         "trilha": trilha_da_via(sheet, linhas + sem_pergaminho) if via is not None else None,
         "nivel": int(sheet.get("nivel") or 1),
         "circuloMax": circulo_maximo(sheet) if via is not None else 0,
@@ -950,14 +958,16 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
 
 def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
     """Campos novos da carta (acréscimos ao formato de `publica`)."""
+    from app.tecnicas_custo import custos
+
     n = naipe(tecnica)
     r = raridade(tecnica)
-    c = int(tecnica["circulo"])
 
     return {
         "raridade": r, "raridadeNome": RARIDADE_NOME[r], "naipe": n, "tipo": TIPO_DO_NAIPE[n],
         "tempo": "Reação" if tecnica["modo"] == "reacao" else "Ação",
-        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
+        # custoBase (catálogo), custoPe (o que este herói paga) e custoTexto (a diferença, Fase 1d).
+        **custos(tecnica, sheet),
         "alcance": None,  # o catálogo ainda não tem alcance (docs/ux/hub-tecnicas.md)
         "arte": arte(tecnica),
         "usos": tecnica.get("usos"),
