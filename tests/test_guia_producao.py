@@ -22,7 +22,7 @@ def test_guia_cobre_configuracao_e_rollback_da_producao():
     for nome in ("DATABASE_URL", "DATABASE_PATH", "RPG_SEMENTE_SEGREDO", "ADMIN_USUARIOS",
                  "RPG_PROXY_IPS", "RPG_MINIFICAR", "RPG_LLM_FAKE", "RPG_DEBUG",
                  "ALLOW_DEV_PLAN_TOGGLE", "MP_SANDBOX_APROVAR", "RPG_CSP_BLOQUEAR"):
-        assert f"`{nome}`" in guia, nome
+        assert re.search(rf"`{nome}(?:=[^`]*)?`", guia), nome
     for secao in ("## Backup e prova de restore", "## Deploy", "## Volta atrás"):
         assert secao in guia, secao
     assert "rpg_prod" in guia
