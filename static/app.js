@@ -2168,8 +2168,39 @@ function cotaNarradorEsgotada(limite) {
   mostrarCota(Object.assign({}, cotaAtual, { usados: Number(limite), limite: Number(limite), turnosIa: null, turnosIaLimite: null }));
 }
 
+// Fase 1d ("Iniciar missão" com 40/40): sem turnos no dia, os botões que gastam turno com IA ("Preparar e iniciar",
+// "Jogar o ato") ficam desabilitados e dizem por quê, em vez de abrir e barrar depois.
+function travarSemTurnos(botao) {
+  // "Continuar missão" só reabre o que já começou: não gasta turno para abrir.
+  const esgotado = window.rpgCota.esgotado(cotaTurnosHoje) && !botao.dataset.sagaId;
+  const motivoId = botao.id ? botao.id + "-motivo" : "";
+  let motivo = motivoId ? document.getElementById(motivoId) : botao.nextElementSibling;
+  if (motivo && !motivo.classList.contains("motivo-sem-turnos")) motivo = null;
+  botao.disabled = esgotado;
+  botao.toggleAttribute("aria-disabled", esgotado);
+  if (!esgotado) {
+    if (motivo) motivo.remove();
+    return;
+  }
+  if (!motivo) {
+    motivo = document.createElement("p");
+    motivo.className = "muted motivo-sem-turnos";
+    if (motivoId) motivo.id = motivoId;
+    botao.after(motivo);
+  }
+  motivo.textContent = window.rpgCota.textoEsgotado(cotaTurnosHoje);
+}
+window.rpgTravarSemTurnos = travarSemTurnos;
+
+function travarBotoesSemTurnos() {
+  const iniciar = document.querySelector("#prep-iniciar");
+  if (iniciar) travarSemTurnos(iniciar);
+  document.querySelectorAll("[data-gasta-turno]").forEach(travarSemTurnos);
+}
+
 function atualizarHudTurnos(texto, visivel) {
   cotaTurnosHoje = visivel;
+  travarBotoesSemTurnos();
   const chip = document.querySelector("#hud-turnos");
   if (!chip) return;
   chip.hidden = false;
@@ -2823,7 +2854,7 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         estado: ato.estado,
         resumo: ["disponivel", "concluido"].includes(ato.estado) ? ato.resumo : "",
         banner: ato.banner,
-        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId) } : null,
+        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId), gastaTurno: true } : null,
       })),
     }));
   } else {
@@ -3551,6 +3582,7 @@ function renderizarPreparacao() {
   if (iniciar.dataset.ocupado !== "true") {
     iniciar.dataset.sagaId = emAndamento && emAndamento.status === "andamento" && emAndamento.sagaId ? emAndamento.sagaId : "";
     iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";
+    travarSemTurnos(iniciar);
   }
   // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
   const prevMapa = document.querySelector("#prep-mapa");
@@ -5812,8 +5844,16 @@ try {
   const salva = localStorage.getItem("lobbyTela");
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
 } catch (erro) { /* sem armazenamento */ }
-document.querySelector("#hub-perfil").addEventListener("click", () => {
-  if (window.rpgDuelos && cidadePersonagemId) rpgDuelos.perfilPersonagem(cidadePersonagemId);
+// Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
+document.querySelector("#hub-perfil").addEventListener("click", async () => {
+  if (!cidadePersonagemId) return;
+  try {
+    const ficha = (await api("/api/personagens")).find((f) => f.id === cidadePersonagemId);
+    if (!ficha) throw new Error("Não achei a ficha do herói.");
+    window.rpgFichaAventura(ficha, null);
+  } catch (error) {
+    say(error.message);
+  }
 });
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {

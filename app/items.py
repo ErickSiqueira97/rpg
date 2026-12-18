@@ -974,7 +974,7 @@ def _requisitos(mec: dict) -> list[tuple[str, str]]:
 _SUFIXO_REQUISITO = {True: " (você tem)", False: " (você não tem)", None: ""}
 
 
-def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None = None) -> list[dict]:
+def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None = None, sheet: dict | None = None) -> list[dict]:
     """Requisitos do item com "ok": True/False se a ficha atende (None quando não depende da ficha),
     e o texto já dizendo "(você tem)" ou "(você não tem)".
 
@@ -988,6 +988,13 @@ def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None 
     marcados = []
     for chave, texto in _requisitos(mec):
         ok = requisito_atendido(peca, chave, class_id, attributes) if peca else None
+        if chave == "ensina" and sheet is not None:
+            # Fase 1d (pergaminho): avisa quando a Via do herói não aprende a técnica, com o motivo do motor.
+            from app.techniques import TECNICAS, requisito_para_aprender
+
+            motivo = requisito_para_aprender(TECNICAS[mec["ensina"]], sheet)
+            marcados.append({"texto": texto + (f" (você não tem: {motivo.rstrip('.')})" if motivo else " (você tem)"), "ok": not motivo})
+            continue
         marcados.append({"texto": texto + _SUFIXO_REQUISITO[ok], "ok": ok})
     return marcados
 
@@ -1030,6 +1037,15 @@ def detalhar(nome: object) -> dict:
 
         tecnica = publica(TECNICAS[mec["ensina"]])
         atributos.append({"rotulo": "Ensina", "valor": f"{tecnica['nome']} ({tecnica['viaNome']}, círculo {tecnica['circulo']}): {tecnica['efeito']}"})
+        from app.techniques import custo_pe
+
+        # Fase 1d (pergaminho): o custo de PE no detalhe; a reserva marcial paga 1 PE quando o custo base difere.
+        base = custo_pe(int(TECNICAS[mec["ensina"]]["circulo"]))
+        marcial = custo_pe(int(TECNICAS[mec["ensina"]]["circulo"]), "marcial")
+        custo = f"{base} PE" if base else "grátis (truque)"
+        if base and marcial != base:
+            custo += f" (reserva marcial: {marcial} PE)"
+        atributos.append({"rotulo": "Custo", "valor": custo})
     requisitos = [texto for _chave, texto in _requisitos(mec)]
     categoria = info["categoria"]
     grupo = _GRUPO_POR_SLOT.get(slot) or {"consumivel": "consumiveis", "livro": "pergaminhos"}.get(categoria, "outros")
