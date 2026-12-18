@@ -15,7 +15,7 @@ RACAS = RAIZ / "static" / "img" / "retratos" / "racas"
 RETRATO_JS = (RAIZ / "static" / "retrato.js").read_text(encoding="utf-8")
 CONTRATOS = [k for k in CATALOG if k.startswith("contrato-")]
 # Contrato com a pintura ainda por fazer (o gerador de imagens não roda daqui): usa a gravura gerada até ela subir.
-PINTURAS_PENDENTES = {"contrato-pedagio-da-vila-seca"}
+PINTURAS_PENDENTES: set[str] = set()  # Fase 1d+1e: o Pedágio da Vila Seca foi pintado
 PINTADOS = [c for c in CONTRATOS if c not in PINTURAS_PENDENTES]
 
 
@@ -24,7 +24,7 @@ def _imagem(script) -> str | None:
 
 
 def test_prova_contratos_e_rotinas_tem_pintura():
-    assert len(CONTRATOS) == 15 and len(PINTADOS) == 14
+    assert len(CONTRATOS) == 15 and len(PINTADOS) == 15
     for script in [PROVA, *(CATALOG[c] for c in PINTADOS), *ROTINAS.values()]:
         imagem = _imagem(script)
         assert imagem and imagem.startswith(PASTA_IMAGENS), script.id
@@ -46,7 +46,7 @@ def test_nenhuma_pintura_se_repete_entre_missoes():
     chaves = ["farol-de-vespera", "livro-do-sal", "prova-da-guilda", *PINTADOS,
               *sorted({chave_da_imagem(r) for r in ROTINAS})]
     arquivos = [IMAGENS[c] for c in chaves]
-    assert len(set(arquivos)) == len(arquivos) == 37
+    assert len(set(arquivos)) == len(arquivos) == 38
     conteudos = [hashlib.sha1((BANNERS / a).read_bytes()).hexdigest() for a in arquivos]
     assert len(set(conteudos)) == len(conteudos)  # nem o mesmo arquivo com outro nome
 

@@ -33,7 +33,15 @@ _INVOCADO_SINO = {"nome": "Eco chamado pelo sino", "vida": 8, "ca": 12, "ataque"
 SALA_INATIVA_SEGUNDOS = 30 * 60
 
 
-CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min é encerrada (não fica "zumbi")
+CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min pausa (Fase 1d; antes era encerrada)
+# Campanha pausada (Fase 1d): {"desde": epoch, "motivo": "inativa" | "anfitriao"} no dados_json da mesa.
+CAMPO_PAUSA = "pausa"
+TEXTO_PAUSA = {
+    "inativa": ("A campanha foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
+                "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),
+    "anfitriao": ("{quem} pausou a campanha. Tudo fica salvo: qualquer jogador da mesa pode tocar em "
+                  "\"Retomar de onde parou\" para seguir da mesma rodada."),
+}
 
 
 SALA_TOQUE_SEGUNDOS = 60  # quem está olhando a sala mantém ela aberta (no máximo 1 gravação por minuto)
@@ -67,7 +75,7 @@ RECONVITE_SEGUNDOS = 60
 
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
-VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
+VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",

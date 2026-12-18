@@ -24,6 +24,19 @@ Este documento descreve **só o que está implementado**. O plano das próximas 
 - Itens da mochila sem cadastro (ex.: lembranças narrativas) aparecem como "especial, sem efeito mecânico", sem perder o nome.
 - `GET /api/itens` devolve raridades, categorias e itens.
 
+### Achados épicos e lendários (Fase 1e, 18/12)
+
+- Chance de achado pela metade: rotina 0,5%, missão 1%, saga e grupo 2%, fim de saga ou de campanha 8% (rank A e S
+  multiplicam por 1,5; o fim fica em 12%). A garantia passou de 40 para 80 conclusões sem achado.
+- Lendário só no fim de saga ou de campanha, ou no rank S: no rank A, 1 em 10; no S, 1 em 6. O achado comum do rank A
+  vira épico.
+- Os freios do XP valem no sorteio: repetição (50%, depois 10%), herói acima da faixa (25%) e bônus de fim só na
+  primeira conclusão do roteiro. Todos contam para a garantia.
+- Recompensa fixa da história: os três lendários da Cicatriz passam a sair como épicos nas recompensas novas; o
+  Ponteiro segue lendário e as Portas seguem míticas. Cada recompensa sai uma vez por herói (antes só não se repetia
+  se o item ainda estava na mochila). Quem já tem o item fica com ele como está.
+- Loja: nenhum lendário entre as ofertas. Cosméticos lendários por Diamantes são só visual e ficam como estão.
+
 ## Mochila e missões
 
 - A missão guarda uma foto da mochila ao começar. Ao terminar, volta para a ficha **só a diferença** (itens que entraram ou saíram, espaços de equipamento trocados), uma única vez e numa transação.

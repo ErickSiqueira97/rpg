@@ -344,7 +344,7 @@ def _um_raio(t, alvo: dict, origem: str, numero: int) -> str:
     crit = usado == 20
     head = f"  Risco {numero} em {quem}: {usado} + {t.atk_bonus} = {total} contra CA {ca}"
     if not crit and (usado == 1 or total < ca):
-        return head + " — erro."
+        return head + " — errou."
     fixo = t.fixo_base + t.affinity
     rolado = sum(roll_die(rng, t.lados) for _ in range(t.dice_count * (2 if crit else 1)))
     bruto = max(1, rolado + fixo)

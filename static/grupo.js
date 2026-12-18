@@ -37,6 +37,18 @@
     b.addEventListener("click", aoClicar);
     return b;
   }
+  // "Marcar pronto" (auditoria de 17/12, Fase 1d): o que o botão mostra. Com a voz lendo, ele segue ativo; só
+  // espera enquanto o servidor narra (a ação iria para uma rodada que está fechando) e diz isso no rótulo.
+  function estadoDoPronto(d) {
+    const pronto = Boolean(d && d.minhaAcao && d.minhaAcao.pronto);
+    if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
+    if (d && d.narrando) {
+      return { habilitado: false, rotulo: "Aguarde a cena",
+        motivo: "O mestre está narrando. Escreva a próxima ação; o botão volta quando a cena chegar." };
+    }
+    return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Marcar pronto", motivo: "" };
+  }
+
   async function acao(fn) {
     try { return await fn(); } catch (erro) { say(erro.message); return null; }
   }
@@ -140,7 +152,8 @@
   function cartao(m) {
     const li = el("li", { className: "duelo-cartao grupo-cartao" });
     const noite = m.ato && m.ato.total > 1 ? "Noite " + m.ato.numero + " de " + m.ato.total + " · " : "";
-    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera", ativo: "Em jogo · " + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
+    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera",
+      ativo: (m.pausada ? "Pausada · " : "Em jogo · ") + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
     li.append(el("h4", { textContent: m.titulo }), el("p", { className: "muted", textContent: estados[m.estado] + " · anfitrião: " + m.anfitriaoNome }),
       el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }));
     if (m.meuEstado === "convidado") {
@@ -154,6 +167,7 @@
         await carregar();
       }), "botao-contorno"));
     } else {
+      // Fase 1d: a mesa pausada abre com "Retomar de onde parou" (static/grupo-ferramentas.js).
       li.append(botao(m.estado === "ativo" ? (m.suaVez ? "Sua ação" : "Entrar na mesa") : "Abrir", () => acao(() => abrir(m.id))));
     }
     return li;
@@ -406,8 +420,12 @@
       if ($("#grupo-mesa").hidden || !mesaAtual || document.hidden) return agendar();
       try {
         const pedida = mesaAtual.id;
+        const desenhadaAntes = desenhos;
         const d = await api("/api/grupos/" + pedida);
         if (!mesaAtual || mesaAtual.id !== pedida) return agendar();  // trocou de mesa no meio
+        // Controle de ordem (Fase 1d, "Ponte desmarcada na luta"): se outra resposta (a da sua ação, por exemplo)
+        // foi desenhada enquanto esta consulta viajava, esta é mais velha e não pode desfazer marcos nem PV.
+        if (desenhos !== desenhadaAntes) return agendar();
         mesaAtual = d;
         renderizar(d);
       } catch (e) { /* tenta de novo */ }
@@ -416,7 +434,9 @@
   }
 
   let estadoVisto = "";
+  let desenhos = 0;  // quantas respostas já foram desenhadas (o polling descarta a que ficou para trás)
   function renderizar(d) {
+    desenhos += 1;
     // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
     if (d.estado !== estadoVisto) {
       if (estadoVisto === "lobby") say("");
@@ -465,7 +485,7 @@
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
       const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
       // PV temporários à vista (bug 7 do playtest de 15/12).
-      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") : "";
+      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · 🔥 Em Fúria" : "") : "";
       card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
         el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
@@ -511,11 +531,13 @@
     // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
     if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
     ferramentas(d);
+    // Fase 1d: o topo (Runas, nível e o contador único de turnos) atualiza a cada resposta da mesa.
+    if (d.meuTopo && window.rpgTopoDaMesa) window.rpgTopoDaMesa(d.meuTopo);
     // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
     lobby.hidden = d.estado !== "lobby";
-    form.hidden = d.estado !== "ativo";
+    form.hidden = d.estado !== "ativo" || Boolean(d.pausa);
     $("#grupo-jogadores").hidden = d.estado === "lobby";
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
@@ -543,12 +565,17 @@
       const limite = d.limiteIa;
       $("#grupo-limite-ia").hidden = !limite;
       $("#grupo-limite-ia").textContent = limite ? limite.mensagem + " A mesa segue sem a sua ação nas próximas rodadas." : "";
-      texto.disabled = pronto || d.narrando || Boolean(limite);
-      $("#grupo-pronto").disabled = Boolean(limite) && !pronto;
-      $("#grupo-pronto").textContent = pronto ? "Desmarcar pronto" : "Marcar pronto";
+      // Auditoria de 17/12: enquanto o mestre narra (e a voz lê), dá para escrever a próxima ação; o botão diz
+      // por que espera em vez de só ficar apagado. A voz não trava nada: a narração dela é só leitura.
+      texto.disabled = pronto || Boolean(limite);
+      const estadoPronto = estadoDoPronto(d);
+      $("#grupo-pronto").disabled = !estadoPronto.habilitado;
+      $("#grupo-pronto").textContent = estadoPronto.rotulo;
+      $("#grupo-pronto").title = estadoPronto.motivo;
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
-      $("#grupo-status").textContent = d.narrando ? "O mestre está narrando a rodada…"
+      // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
+      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
@@ -798,7 +825,9 @@
     caixa.replaceChildren(el("p", { className: "inv-bloco-titulo", textContent: "Jogaram com você" }),
       el("ul", { className: "amigos-lista" }, outros.map((j) => el("li", { className: "amigo-cartao" }, [
         el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: j.usuario })]),
-          el("p", { className: "muted", textContent: j.nome || "" })]),
+          // "Jogaram com você: erick" (Fase 1d): o herói do parceiro tinha o nome de quem lia, e a linha parecia
+          // ser você mesmo. A conta vem em destaque e o herói vem rotulado como herói.
+          el("p", { className: "muted", textContent: j.nome ? "herói: " + j.nome : "" })]),
         el("div", { className: "amigo-botoes" }, [rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar)]),
       ]))));
   }
@@ -851,7 +880,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=4").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=6").then((m) => {
       m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
       return m;
     });
@@ -872,7 +901,7 @@
       const mesa = $("#grupo-mesa");
       mesa.dataset.mesaRolando = "";
       try {
-        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=18");
+        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=20");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
         const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
         for (const r of rolagens) {
@@ -937,7 +966,7 @@
         mesaAtual = d;
         renderizar(d);
       } finally {
-        $("#grupo-pronto").disabled = Boolean(mesaAtual && mesaAtual.limiteIa && !mesaAtual.minhaAcao.pronto);
+        $("#grupo-pronto").disabled = Boolean(mesaAtual) && !estadoDoPronto(mesaAtual).habilitado;
       }
     });
   });

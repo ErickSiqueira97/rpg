@@ -78,6 +78,8 @@ async def _concluir(app, client, h, uid, rid, pid):
     w["progressoConclusao"] = {**(w.get("progressoConclusao") or {}), script.markers[0][0]: True, script.markers[1][0]: True}
     for inimigo in w.get("inimigos") or []:
         inimigo["vida"] = 0
+    # A rotina foi jogada até aqui (3 turnos; o da decisão é o 4º): XP cheio pelos turnos (Fase 1d).
+    w["turnosHeroi"] = 3
     store.save_world(uid, sid, w)
     texto = {"praga": "Decido: entrego o ninho à Guilda do Arremate.",
              "escolta": "Decido: entrego a carga à Guilda do Arremate.",
@@ -118,9 +120,9 @@ async def test_api_quadro_aceite_pagamento_e_limite(tmp_path):
             mundo = await _concluir(app, client, h, uid, rid, pid)
             xp.append((mundo["xpGanho"], store.wallet_balance("personagem", pid, "runas", 2_000_000_000) - runas_antes))
             assert int(store.get_character(uid, pid).sheet.get("xp") or 0) - antes >= mundo["xpGanho"]
-        # Rank E, meio contrato: 150 XP e 25 Runas, sem freio de repetição; o 4º do dia não paga.
+        # Rank E, meio contrato: 90 XP (Fase 1d, 40% a menos) e 25 Runas, sem freio de repetição; o 4º do dia não paga.
         # (Do 2º em diante o herói está no nível 2, ainda na faixa E.)
-        assert xp[:3] == [(150, 25)] * 3
+        assert xp[:3] == [(90, 25)] * 3
         assert xp[3] == (0, 0)
         sheet = store.get_character(uid, pid).sheet
         # Rotina não vira feito da Guilda.

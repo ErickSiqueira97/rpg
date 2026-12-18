@@ -26,9 +26,10 @@ from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, m
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
-from app.limite_ia import limite_do_jogador, mensagem_limite
-from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
+from app.limite_ia import limite_unico, mensagem_limite
+from app.plans import day_key, effective_plan, llm_route, next_reset_at
 from app.wallet import pagar_recompensa
+from app.progressao import contar_turno
 from app import echo as eco
 from app import memory as memoria
 from app import turno_etapas as etapas
@@ -378,18 +379,18 @@ class Narrator:
         saved = False
         premio_guardiao = None
         day = day_key(now, self.settings.day_offset_hours)
-        limit = daily_limit(plan, self.settings)
+        # Contador único de turnos (Fase 1d, app/limite_ia.py): um teto só, o menor entre a cota do plano e o limite
+        # de turnos com narrador; o Pro segue sem teto.
+        limit = limite_unico(self.store, self.settings, user, now)
         # Uso de IA deste turno (log por turno: chamadas, tentativas por provedor, tokens, motivo e tempo).
         CHAMADAS_DO_TURNO.set([])
         USO_DO_TURNO.set([])
         try:
-            # Limite diário de turnos com IA por jogador (NARRADOR_TURNOS_IA_DIA). Ação repetida não usa IA.
-            limite_ia_jogador = limite_do_jogador(self.store, self.settings, user, now)
-            consumed, barrado = self._cobrar_turno(
-                user, day, plan, limit, now, cobrar,
-                barrado=self._barrar_por_limite_ia(user, saga_id, key, memory, player_text,
-                                                   None if reserva else limite_ia_jogador, day, now, relogio))
+            # No teto, a ação repetida (sem IA) ainda responde, sem gastar nada.
+            cobrar = cobrar and not self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day)
+            consumed, barrado = self._cobrar_turno(user, day, plan, limit, now, cobrar, barrado=None)
             if barrado is not None:
+                relogio.registrar(saga_id, "limite_ia")
                 yield barrado
                 return
             resolved = self.store.get_roll(saga_id, key)
@@ -464,6 +465,9 @@ class Narrator:
                 texto_jogador=texto_jogador,
                 abertura=abertura, progresso=progresso_turno, protegidos=PROTECTED_WORLD,
             )
+            # XP proporcional ao jogado (Fase 1d, app/progressao.py): a abertura zera o contador de turnos do herói e
+            # cada turno jogado soma um. Ação repetida (sem IA) e o botão de encerrar não contam.
+            contar_turno(world, abertura=abertura, conta=not repetida and not encerrar and bool(player_text))
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,
                                                                   saga_id, now)
             if linhas_queda:
@@ -505,6 +509,7 @@ class Narrator:
                 yield GameEvent("erro", JA_COMECOU, 400)
                 return
             saved = True
+            consumed = self._devolver_se_reserva(user, day, consumed, narracao_de_reserva and not repetida)
             fresh_user_turns = self._depois_de_gravar(user, character, saga_id, world, day)
             relogio.fim("banco")
             tempos = relogio.registrar(saga_id, "ok")
@@ -519,7 +524,7 @@ class Narrator:
                 "tokensResposta": estimate_tokens(narrative),
                 "tempos": tempos,
                 "narracaoReserva": narracao_de_reserva and not repetida,
-                "cota": self._cota_do_turno(user, day, plan, limit, fresh_user_turns, limite_ia_jogador),
+                "cota": self._cota_do_turno(user, day, plan, limit, fresh_user_turns),
             })
         finally:
             if consumed and not saved:
@@ -576,9 +581,7 @@ class Narrator:
         return linhas_queda, premio_guardiao
 
     def _depois_de_gravar(self, user, character, saga_id: str, world: dict, day: str) -> int:
-        """Conta o turno com IA, limpa as rolagens pendentes e devolve a mochila no fim. Devolve os turnos do dia."""
-        if any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or [])):
-            self.store.contar_turno_ia(user.id, day)
+        """Limpa as rolagens pendentes e devolve a mochila no fim. Devolve os turnos do dia (contador único)."""
         self.store.clear_pending_rolls(saga_id)
         if mission_terminal(world):
             self._sync_satchel(user, character, saga_id)
@@ -741,17 +744,19 @@ class Narrator:
         if resolved.get("mesa") and not abertura:
             self.store.lock_roll(saga_id, turno, key, player_text or "", now)
 
-    def _barrar_por_limite_ia(self, user, saga_id: str, key: str, memory: dict, player_text: str | None,
-                              limite_ia: int | None, day: str, now: int, relogio: "_Relogio") -> GameEvent | None:
-        """Limite diário de turnos com IA por jogador (NARRADOR_TURNOS_IA_DIA). Ação repetida não usa IA."""
-        if limite_ia is None or self.store.turnos_ia_do_dia(user.id, day) < limite_ia:
-            return None
-        if player_text and self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text):
-            return None
-        texto_limite, reset = mensagem_limite(limite_ia, now, self.settings.day_offset_hours)
-        relogio.registrar(saga_id, "limite_ia")
-        return GameEvent("cota", {"codigo": "limite_ia", "mensagem": texto_limite, "limite": limite_ia,
-                                  "usados": limite_ia, "resetEm": reset}, 429)
+    def _devolver_se_reserva(self, user, day: str, consumed: bool, reserva: bool) -> bool:
+        """Contador único (Fase 1d): turno narrado pela reserva, sem IA, não gasta (como no teto de antes)."""
+        if consumed and reserva:
+            self.store.refund_turn(user.id, day)
+            return False
+        return consumed
+
+    def _repetida_no_teto(self, user, saga_id: str, key: str, memory: dict, player_text: str | None,
+                          limite: int | None, day: str) -> bool:
+        """No teto do dia, a ação repetida (o motor responde sem IA) passa sem gastar turno."""
+        if limite is None or self.store.daily_turns(user.id, day) < limite:
+            return False
+        return bool(player_text) and self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text)
 
     def _aplicar_fatos_do_motor(self, user, character, memory: dict, resolved: dict, now: int) -> dict:
         """A ficha que o motor resolveu, o XP do Chamado e o rank da Prova, antes da narração. Devolve o mundo travado."""
@@ -905,15 +910,10 @@ class Narrator:
         sobrou.pop("segredo", None)  # o segredo é ocultado à mão logo depois
         return (again, True) if not sobrou else (parsed, False)
 
-    def _cota_do_turno(self, user, day: str, plan: str, limit, usados: int, limite_ia_jogador) -> dict:
-        return {
-            "usados": usados,
-            "limite": limit,
-            "plano": plan,
-            # Turnos com narrador hoje (NARRADOR_TURNOS_IA_DIA); None = sem esse limite.
-            "turnosIa": (self.store.turnos_ia_do_dia(user.id, day) if limite_ia_jogador is not None else None),
-            "turnosIaLimite": limite_ia_jogador,
-        }
+    def _cota_do_turno(self, user, day: str, plan: str, limit, usados: int) -> dict:
+        # Contador único (Fase 1d): um número só, igual na missão, na mesa e no lobby. turnosIa fica None (o teto
+        # de turnos com narrador já entra em "limite").
+        return {"usados": usados, "limite": limit, "plano": plan, "turnosIa": None, "turnosIaLimite": None}
 
     def _sync_satchel(self, user, character: Character, saga_id: str) -> None:
         """Devolve à mochila da ficha o resultado da missão encerrada (uma vez, por diferença)."""
@@ -983,10 +983,10 @@ class Narrator:
         return "".join(raw), model, prompt, completion
 
     def _quota(self, plan: str, used: int, limit: int | None, now: int) -> GameEvent:
-        if plan == "paid":
-            message = "A cota do plano pago de hoje acabou. Ela volta no próximo reset."
-        else:
-            message = "Os turnos grátis de hoje acabaram. Assine para continuar agora ou espere o reset."
+        # Contador único (Fase 1d): a mesma frase do teto em todo lugar, com a hora em que os turnos renovam.
+        message = mensagem_limite(int(limit or used), now, self.settings.day_offset_hours)[0]
+        if plan != "paid":
+            message += " Assine o Pro para jogar sem teto."
         return GameEvent(
             "cota",
             {

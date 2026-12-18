@@ -31,7 +31,8 @@
     let lista = ofertas.filter((o) => o.aba === aba);
     const totalDaAba = lista.length;
     if (aba === "equipamentos") {
-      if (estado.minhaClasse) lista = lista.filter((o) => o.permitido !== false);
+      // Fase 1d: arma nova ("Novo") aparece mesmo fora da classe, marcada como "sua classe não usa".
+      if (estado.minhaClasse) lista = lista.filter((o) => o.permitido !== false || o.novo);
       if (estado.conjunto) lista = lista.filter((o) => (o.conjunto || "") === estado.conjunto);
     }
     const semGenero = lista;
@@ -166,6 +167,7 @@
     else if (o.comparacao && P.saldoDaTroca(o) > 0) moldura.append(P.seloEstado("melhor"));
     b.append(moldura, P.html("span", "inv-celula-nome", P.rotulo(o.nome)));
     if (conjunto) b.append(P.html("span", "loja-selo-conjunto", conjunto));
+    if (o.novo) b.append(P.html("span", "inv-novo", "Novo"));
     // 3c: o que muda em relação ao que está vestido (setas + palavra, não só cor).
     const resumo = P.resumoDaTroca ? P.resumoDaTroca(o.comparacao) : null;
     if (resumo && o.permitido !== false) {

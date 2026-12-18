@@ -704,6 +704,25 @@ def limite_deck(sheet: dict, attributes: dict) -> int:
     return max(2, proficiency_bonus(sheet) + modifier(int((attributes or {}).get(atributo, 10))))
 
 
+def circulo_cobrado(circulo: int, sheet: dict) -> int:
+    """O círculo que o motor cobra: limitado pela reserva (plena/meia/pacto pelo nível, marcial no 1º)."""
+    from app.engine.sheet import circle_max
+
+    c = int(circulo)
+    reserva = str((sheet or {}).get("reserva") or "")
+    if reserva in {"plena", "meia", "pacto"}:
+        return min(c, max(1, circle_max(reserva, int((sheet or {}).get("nivel") or 1))))
+    if reserva == "marcial":
+        return min(c, 1)
+    return min(c, 5)
+
+
+def custo_da_tecnica(tecnica: dict, sheet: dict) -> int:
+    """Fase 1d ("custo de PE do painel"): uma conta só para o painel, a carta e a cobrança. O painel usava o círculo
+    da técnica e o motor cobrava o círculo limitado; agora os três usam o círculo cobrado."""
+    return custo_pe(circulo_cobrado(int(tecnica["circulo"]), sheet), str((sheet or {}).get("reserva") or ""))
+
+
 def deck(sheet: dict) -> list[str]:
     validas = set(aprendidas(sheet))
     return [tid for tid in _ids_validos(sheet.get("deck")) if tid in validas]
@@ -792,6 +811,11 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         for t in TECNICAS.values()
         if via is not None and t["fonte"] == "pergaminho" and t["id"] not in conhecidas and t["via"] in {via, "*"}
     ]
+    # Decisão 4 da Fase 1d: "Outras Vias", em cinza, deixa qualquer técnica encontrável pelo nome (Lança de Luz inclusive).
+    vistas = conhecidas | {t["id"] for t in sem_pergaminho}
+    outras_vias = [{**publica(t), "estado": "outra_via", "requisito": requisito_para_aprender(t, sheet),
+                    **carta(t, sheet, attributes, "outra_via")}
+                   for t in TECNICAS.values() if via is not None and t["id"] not in vistas]
     from app.engine import fontes
 
     copia = json.loads(json.dumps(sheet))  # o painel do dia não grava nada na ficha
@@ -801,6 +825,7 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         "deck": preparadas,
         "tecnicas": linhas,
         "semPergaminho": sem_pergaminho,
+        "outrasVias": outras_vias,
         "trilha": trilha_da_via(sheet, linhas + sem_pergaminho) if via is not None else None,
         "nivel": int(sheet.get("nivel") or 1),
         "circuloMax": circulo_maximo(sheet) if via is not None else 0,
@@ -919,7 +944,7 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
         "atributo": atributo, "atributoNome": ATTR_NAMES.get(atributo, atributo.capitalize()), "mod": mod, "prof": prof,
         "rolagem": None, "bonusAtaque": None, "cd": None, "salvar": None, "salvarNome": None,
         "dados": None, "fixo": 0, "somaMod": False, "media": None, "alvos": 1, "dano": dano, "metadeNaSalvaguarda": False,
-        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
+        "custoPe": custo_da_tecnica(tecnica, sheet),
     }
     qtd = dados_de_dano(c, nivel)
     if modo == "ataque":
@@ -948,16 +973,28 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
     return saida
 
 
+def custo_do_catalogo(tecnica: dict, sheet: dict) -> dict:
+    """Decisão 4 da Fase 1d: o catálogo mostra o custo base do círculo (1º = 2 PE, 2º = 3 PE) e, quando o herói paga
+    outro valor, "você paga 1 PE (reserva marcial)"."""
+    base = custo_pe(int(tecnica["circulo"]))
+    pago = custo_da_tecnica(tecnica, sheet)
+    nota = ""
+    if pago != base:
+        motivo = " (reserva marcial)" if str((sheet or {}).get("reserva") or "") == "marcial" else ""
+        nota = f"você paga {pago} PE{motivo}"
+    return {"custoBase": base, "custoNota": nota}
+
+
 def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
     """Campos novos da carta (acréscimos ao formato de `publica`)."""
     n = naipe(tecnica)
     r = raridade(tecnica)
-    c = int(tecnica["circulo"])
 
     return {
         "raridade": r, "raridadeNome": RARIDADE_NOME[r], "naipe": n, "tipo": TIPO_DO_NAIPE[n],
         "tempo": "Reação" if tecnica["modo"] == "reacao" else "Ação",
-        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
+        "custoPe": custo_da_tecnica(tecnica, sheet),
+        **custo_do_catalogo(tecnica, sheet),
         "alcance": None,  # o catálogo ainda não tem alcance (docs/ux/hub-tecnicas.md)
         "arte": arte(tecnica),
         "usos": tecnica.get("usos"),
@@ -1095,7 +1132,7 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
 
     for tid in preparadas:
         if citada(tid):
-            return {"tecnica": TECNICAS[tid]}
+            return {"tecnica": TECNICAS[tid], "citada": True}
     for tid in TECNICAS:
         if tid not in preparadas and citada(tid):
             return {"erro": f"{TECNICAS[tid]['nome']} não está preparada no deck."}

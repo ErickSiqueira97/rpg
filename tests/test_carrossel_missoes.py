@@ -7,16 +7,20 @@ from app.poderes_mundo import RECOMPENSA_GUARDIAO, RECOMPENSAS_PODER, recompensa
 
 
 def test_recompensa_publica_tira_das_tabelas_e_nao_inventa():
+    from app.items import LENDARIOS_DA_CICATRIZ, descrever
+
     for roteiro in CATALOG:
         itens = recompensa_publica(roteiro)["itens"]
-        esperado = list(RECOMPENSAS_PODER.get(roteiro, {}).get("itens", []))
+        # Fase 1e: os lendários da Cicatriz aparecem como épicos no cartão.
+        esperado = [f"{n} (épico)" if descrever(n)["id"] in LENDARIOS_DA_CICATRIZ else n
+                    for n in RECOMPENSAS_PODER.get(roteiro, {}).get("itens", [])]
         if RECOMPENSA_GUARDIAO.get(roteiro) and RECOMPENSA_GUARDIAO[roteiro] not in esperado:
             esperado.append(RECOMPENSA_GUARDIAO[roteiro])
         assert itens == esperado
     assert recompensa_publica("roteiro-que-nao-existe") == {"itens": []}
     # Com rank: XP e Runas base da tabela (primeira vez, sem freio); saga paga 2× XP e 1,5× Runas.
-    assert recompensa_publica("farol-de-vespera", "D") == {**recompensa_publica("farol-de-vespera"), "xp": 800, "runas": 80}
-    assert recompensa_publica("x", "E", "saga") == {"itens": [], "xp": 600, "runas": 75}
+    assert recompensa_publica("farol-de-vespera", "D") == {**recompensa_publica("farol-de-vespera"), "xp": 480, "runas": 80}
+    assert recompensa_publica("x", "E", "saga") == {"itens": [], "xp": 360, "runas": 75}
 
 
 def test_recompensa_publica_devolve_lista_nova():

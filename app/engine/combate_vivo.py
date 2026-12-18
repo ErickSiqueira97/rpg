@@ -61,10 +61,11 @@ def _cd(intent: dict, bonus: int, mode: str, profile: str) -> int:
 def _melhor_pericia(character, sheet: dict, world: dict, opcoes: tuple[tuple[str, str], ...]):
     """A perícia que mais ajuda o herói entre as opções (a escolha mais justa para o jogador)."""
     from app.engine.resolve import _bonus_and_sides
+    from app.engine.sheet import pericias_proficientes
 
     melhor = None
     for pericia, atributo in opcoes:
-        proficiente = pericia in set(sheet.get("pericias") or [])
+        proficiente = pericia in pericias_proficientes(sheet)
         flat, adv, dis, notas = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
                                                  proficient=proficiente, skill=pericia)
         if melhor is None or flat > melhor[2]:
@@ -80,8 +81,9 @@ def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_
     from app.engine.sheet import proficiency_bonus
 
     pericia, atributo, flat, adv, dis, notas, proficiente = pericia_escolhida
-    adv = adv or vantagem
-    adv, dis = _merge_advantage(intent.get("vantagem") or "nenhuma", adv, dis)
+    adv = adv or vantagem  # a fonte (Pés de Corredor, inimigo muito ferido) já sai numa linha própria
+    notas = list(notas)
+    adv, dis = _merge_advantage(intent.get("vantagem") or "nenhuma", adv, dis, notas)
     dados, usado, modo = _roll_d20_for(sheet, roller(seed + "|" + rotulo), adv, dis)
     total = usado + flat
     sucesso = total >= cd
@@ -94,7 +96,7 @@ def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_
         "dados": dados, "modo": modo, "usado": usado, "mod": flat,
         "prof": proficiency_bonus(sheet) if proficiente else 0, "total": total, "cd": cd,
         "resultado": "sucesso" if sucesso else "falha", "margem": total - cd, "tipo": "teste", "rotulo": nome,
-        "atributo": atributo, "modAtributo": modifier(character.attributes.get(atributo, 10)),
+        "pericia": pericia, "atributo": atributo, "modAtributo": modifier(character.attributes.get(atributo, 10)),
     }
     if intent.get("motivoCd"):
         rolagem["motivoCd"] = intent["motivoCd"]

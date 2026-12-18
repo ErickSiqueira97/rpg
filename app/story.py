@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 # --- partes em módulos próprios (Fase 3 do plano de melhoria) ---
 from app.story_progresso import (  # noqa: F401 (o resto do jogo importa daqui)
-    MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, decisao_final_explicita, enemy_engaged, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
+    MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, acao_de_chegada, chegada_conta, chegada_pelo_evento, decisao_final_explicita, enemy_engaged, marco_de_chegada, marcos_do_inimigo, marcos_por_evento, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
 )
 
 ATTRIBUTES = ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")
@@ -446,10 +446,15 @@ def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates:
 
     if not fim_liberado(world) or not markers_satisfied(world, progress, kinds=("inimigo",)):
         return
-    for item in contornaveis(world, progress):
-        accepted[item["id"]] = CONTORNADO
-    progress.update(accepted)
+    # Na ordem do evento (Fase 1d): os pulados entram ANTES da decisão final, que veio depois deles na história.
+    pulados = {item["id"]: CONTORNADO for item in contornaveis(world, progress)}
+    for alvo in (accepted, progress):
+        decisao = alvo.pop(final["id"], None)
+        alvo.update(pulados)
+        if decisao is not None:
+            alvo[final["id"]] = decisao
     updates["fimContornado"] = True
+    updates["marcosPulados"] = list(pulados)
 
 
 def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
@@ -458,6 +463,17 @@ def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
         # Bug 14 (decisão da Sasa, 15/12): falha nunca entrega a pista do marco; no máximo uma parcial, com custo.
         pistas = [p if p.lower().startswith("parcial") else "Parcial: " + p for p in pistas[:1]]
     return pistas
+
+
+def _local_do_evento(world: dict, local: object, progresso: dict | None) -> bool:
+    """Fase 1d (o mapa segue o local narrado): sem o jogador declarar movimento, a narração ainda pode levar o herói
+    a um ponto do mapa da missão quando o motor confirmou um evento no turno (teste vencido ou inimigo caído) — a
+    perseguição que termina no farol, a pista que leva ao armazém. Lugar que não é ponto do mapa continua barrado."""
+    if not world.get("roteiroId") or not progresso or not (progresso.get("testes") or progresso.get("inimigoCaiu")):
+        return False
+    from app.mapas import ponto_do_local
+
+    return ponto_do_local(str(world["roteiroId"]), local) is not None
 
 
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
@@ -487,7 +503,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
     # O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo.
     # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
-    if local and moved and not world.get("_movidoPeloMotor") and not regiao:
+    if local and (moved or _local_do_evento(world, local, progresso)) and not world.get("_movidoPeloMotor") and not regiao:
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
@@ -529,8 +545,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
                 if viagem.marco_bloqueado(world, key):
                     continue  # a chegada do navio é do motor (app/engine/viagem.py)
-                if not avancou:
-                    continue  # ação trivial, sem teste nem combate vencido, não completa marco
+                if not chegada_conta(item, moved, folded, avancou):
+                    continue  # ação trivial, sem teste nem combate vencido, não completa marco (chegar é evento)
                 accepted[key] = True
                 narrativos.append(key)
             elif kind == "inimigo" and sem_luta and engaged:
@@ -561,6 +577,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
+    marcos_por_evento(world, folded, avancou, moved, progress, accepted, abertura)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text)
     progress.update(accepted)
 

@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parents[2] / "static" / "art" / "banners"
-NEG = ("text, letters, watermark, logo, signature, cartoon, anime, cute, chibi, bright saturated colors, "
+NEG = ("text, letters, numbers, digits, signage, black bars, letterbox, watermark, logo, signature, cartoon, anime, cute, chibi, bright saturated colors, "
        "visible face, blurry, low resolution, frame, border")
 FIM = ("full-bleed image with no black bars or letterbox, epic and somber mood, concept art for a dark fantasy film. Key elements sit in the middle horizontal band; "
        "the lower-left area stays dark and calm.")
@@ -330,7 +330,7 @@ PROMPTS: dict[str, str] = {
         "an inverted twilight world of floating roots, a hidden giant plant whose seeds fall like glowing embers",
         "Small seeds glow in the chests of travelers, and hounds made of roots sniff the ground while a vast plant matriarch looms in the dark.", "avesso"),
     "grupo-semente-1": _p(
-        "a crooked clinic in an alley of roots at night, a garden of people half turned into plants",
+        "a crooked healer's hut with no sign in an alley of roots at night, a garden of people half turned into plants",
         "A doctor in green gloves opens the door with a tired smile, and in the garden an old man covered in roots rises to attack.", "avesso"),
     "grupo-semente-2": _p(
         "a tunnel of living roots descending to a vast underground chamber where stolen memories hang like glowing fruit",
@@ -349,12 +349,12 @@ PROMPTS: dict[str, str] = {
         "A man identical to the sleeper sits on the mirror throne and strikes the glass, releasing reflections of himself.", "avesso", "sword drawn"),
     "grupo-horas-vazias-do-areal": _p(
         "a fortress of sandstone and glass on top of a dune under a still moon, sand flowing uphill toward it",
-        "Numbered guardians with hourglasses in their chests stand on the walls, and a woman looks down from the highest window.", "areal"),
+        "Faceless guardians with hourglasses in their chests stand on the walls, and a woman looks down from the highest window.", "areal"),
     "grupo-horas-vazias-1": _p(
         "a desert caravan at sunset crossing dunes where sand runs uphill, a dry well and a gate of glass in the distance",
         "Glass jackals hunt silently around the caravan, and at the gate a female guardian with an almost full hourglass in her chest waits.", "areal"),
     "grupo-horas-vazias-2": _p(
-        "a corridor of numbered stone chambers inside a desert fortress, each door opening onto a duel",
+        "a corridor of plain unmarked stone chambers inside a desert fortress, each door opening onto a duel",
         "An ancient guardian with an almost empty hourglass in his chest stands in the last chamber, sand pouring from the cracks.", "areal", "sword drawn"),
     "grupo-horas-vazias-3": _p(
         "a stair of sand rising to a throne room of hourglasses under a frozen moon, a garden of glowing hours",
@@ -521,7 +521,7 @@ PROMPTS: dict[str, str] = {
         "an enormous hangar inside a foundry, rails and cranes, a map table covered in calculations",
         "A two-legged iron giant the size of a tower takes its first step, a cannon on its shoulder glowing with a light that freezes the air.", "metronomo", "sword drawn"),
     "legiao-que-ninguem-conta:6": _p(
-        "an office at the top of a clock tower over a bright capital full of music, an old propaganda poster on the wall",
+        "an office inside the gears of an invented clock tower over a bright capital full of music, a faded blank banner on the wall",
         "An old colonel in a clockwork armor never used in war winds its spring, and the air around him stops in broken pieces.", "metronomo", "sword drawn"),
     # Plano de 15/12 (segunda rodada), item 3: A Descida das Sete Cobranças, capa e atos.
     "descida-das-sete-cobrancas": _p(
@@ -708,8 +708,8 @@ PROMPTS: dict[str, str] = {
         "At the open door stands a silent figure made of black thread, waiting, and a clerk keeps writing in a book "
         "with a knot drawn on its cover.", "vespera", "lantern raised"),
     "avesso-da-costura-2": _p(
-        "a court whose walls are made of giant folded letters, bridges of thread over a dark void",
-        "Before a glowing spindle fragment stands a tall figure made of folded letters, speaking with a borrowed voice.",
+        "a court whose walls are made of giant folded sheets of blank parchment, bridges of thread over a dark void",
+        "Before a glowing spindle fragment stands a tall figure made of folded blank paper, speaking with a borrowed voice.",
         "avesso", "sword half drawn"),
     "avesso-da-costura-3": _p(
         "a city where everything is at right angles, square trees, square clouds, rulers of light across the streets",

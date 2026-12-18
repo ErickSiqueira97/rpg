@@ -767,6 +767,12 @@ def format_locked(resolved: dict) -> str:
     }
     if resolved.get("npc"):
         payload["npcs"] = resolved["npc"]
+    # Fase 1d: os PV do alvo também ficam travados (o narrador do duelo dizia "cai para /" sem número nenhum).
+    alvos = [{"nome": e.get("nome"), "vida": max(0, int(e.get("vida") or 0)), "vidaMax": e.get("vidaMax")}
+             for e in (resolved.get("mundo") or {}).get("inimigos") or []
+             if isinstance(e, dict) and e.get("ativo", True) is not False and not e.get("superado")][:3]
+    if alvos:
+        payload["alvos"] = alvos
     estado_morte = estado_contra_a_morte(resolved.get("mundo") or {})
     if estado_morte:
         payload["contraAMorte"] = estado_morte

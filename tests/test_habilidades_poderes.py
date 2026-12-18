@@ -142,4 +142,7 @@ def test_fio_da_meada_liga_pistas():
 
 
 def test_sem_habilidade_nada_muda():
-    assert turno("brado de ferro", ficha(), world=mundo(heroiChave="u1"))["linhas"] == []
+    # Na luta, a vez passa (a linha só diz de quem foi a vez; nada de Brado sem a habilidade).
+    from app.engine.resolve import VEZ_SEM_ACAO
+
+    assert turno("brado de ferro", ficha(), world=mundo(heroiChave="u1"))["linhas"] in ([], [VEZ_SEM_ACAO])

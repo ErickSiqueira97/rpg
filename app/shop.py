@@ -198,16 +198,25 @@ _ABA_POR_CATEGORIA = {"arma": "equipamentos", "escudo": "equipamentos", "armadur
                       "ferramenta": "aventura", "aventura": "aventura"}
 
 
+# Armas novas do SRD 5.2.1 que a loja destaca com o selo "Novo" (Fase 1d).
+NOVIDADES_DA_LOJA = frozenset({"pistola", "mosquete"})
+
+
 def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
     """Aba, gênero, ficha e, com personagem, se a classe usa e o que muda em relação ao que veste."""
     if oferta.get("servicoId"):
         return {**oferta, "aba": "servicos", "genero": ""}
     from app.engine.equipment import comparar, requisito_para_equipar
-    from app.items import detalhar, marcar_requisitos
+    from app.items import detalhar, item_por_id, marcar_requisitos
 
     ficha = detalhar(oferta["nome"])
+    # Fase 1d (loja): arma nova no catálogo leva o selo "Novo" e aparece mesmo com "Só o que minha classe usa".
+    if oferta.get("itemId") in NOVIDADES_DA_LOJA:
+        oferta = {**oferta, "novo": True}
     saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha}
     peca = EQUIPMENT.get(oferta["itemId"])
+    if personagem and ((item_por_id(oferta["itemId"]) or {}).get("mecanica") or {}).get("ensina"):
+        ficha["requisitosMarcados"] = marcar_requisitos(oferta["nome"], personagem["classe"], personagem["atributos"], personagem["sheet"])
     if peca and personagem:
         motivo = requisito_para_equipar(peca, personagem["classe"], personagem["atributos"])
         saida["permitido"] = not motivo

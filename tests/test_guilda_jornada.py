@@ -154,7 +154,12 @@ class Jornada:
 
 
 @pytest.mark.asyncio
-async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo):  # noqa: F811
+async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo, monkeypatch):  # noqa: F811
+    # O jogador de mentira fecha cada missão com o mínimo de turnos; um jogador de verdade joga a cena. A conta
+    # aqui é da tabela por rank e do teto diário, não do XP proporcional aos turnos (Fase 1d), que fica de fora.
+    from app import progressao
+
+    monkeypatch.setattr(progressao, "TURNOS_PARA_CHEIO", {k: 1 for k in progressao.TURNOS_PARA_CHEIO})
     j = Jornada(tmp_path)
     await j.entrar(cadastro=True)
     pid = (await j.client.post("/api/personagens", headers=j.h, json=FICHA)).json()["id"]
@@ -206,8 +211,11 @@ async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo):  # noqa: 
         # O contrato S só abre depois do rank S: é o fim de jogo, não o degrau.
         assert "contrato-cacada-do-rasgo" not in feitos
         # Balanceamento (Fases 5 e C2): a conta de docs/guilda-balanceamento.md. Se mudar muito, refazer a conta.
-        assert 30 <= rotinas_ate["A"] <= 80, rotinas_ate
-        assert rotinas_ate["S"] - rotinas_ate["A"] <= 90, rotinas_ate
+        # Fase 1d (18/12): com o XP 40% menor e o teto por faixa, a jornada leva umas 111 rotinas até o A e uns 74
+        # dias até o S (eram até 80 rotinas). O S fica dentro do ritmo-alvo do pesado (nível 20 entre 55 e 75 dias).
+        assert 80 <= rotinas_ate["A"] <= 140, rotinas_ate
+        assert rotinas_ate["S"] - rotinas_ate["A"] <= 130, rotinas_ate
+        assert 45 <= dias_ate["S"] <= 90, dias_ate
     finally:
         await j.client.aclose()
         j.app.state.store.close()

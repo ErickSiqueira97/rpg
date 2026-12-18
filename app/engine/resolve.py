@@ -673,12 +673,20 @@ def _testar(c) -> dict:
     return res
 
 
+VEZ_SEM_ACAO = "⏳ Sua vez passou sem ataque nem teste (falar não é uma ação de luta). A rodada segue e o inimigo age."
+
+
 def _sem_teste(c, crime_lines: list[str]) -> dict:
     """Conversar, observar, hesitar, defender-se: o inimigo age."""
     res = empty_resolution(c.world, c.sheet)
     res["vezDoInimigo"] = True
     if c.world.get("defesa"):
         res["linhas"] = ["🛡️ Postura defensiva (+2 CA e Desvantagem nos ataques contra você)."]
+    elif _in_combat(c.world) and not (c.form_lines or c.move_lines or crime_lines):
+        # Adendo da Prova da Guilda: falar na luta gastava a vez em silêncio e o inimigo atacava de novo; o jogador
+        # via dois ataques seguidos do Boneco e achava que ele agiu duas vezes. A linha diz de quem foi a vez.
+        res["linhas"] = [VEZ_SEM_ACAO.replace("A rodada segue e o inimigo age.", "A vez vai para o oponente.")
+                         if c.world.get("pvp") else VEZ_SEM_ACAO]
     elif not (c.form_lines or c.move_lines or crime_lines) and not _in_combat(c.world):
         # Ação só narrada (sem teste): repetir o mesmo texto depois não muda nada (v99, acao_repetida).
         res["mundo"]["ultimaAcao"] = c.action

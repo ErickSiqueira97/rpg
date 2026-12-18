@@ -22,8 +22,8 @@ from app.engine import habilidades as habs
 from app.engine import testes
 from app.engine.effects import tem_efeito
 from app.engine.rng import anotar, roll_d20, roll_die, roller
-from app.engine.sheet import proficiency_bonus
-from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration
+from app.engine.sheet import proficiency_bonus, pericias_proficientes
+from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, soma_do_teste
 from app.engine.acao_vida import _apply_damage, _finish
 from app.engine.tipos import como_dict
 
@@ -266,6 +266,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     cd = int(last.get("cd") or 10)
     lines: list[str] = []
     new_total = None
+    reroll: int | None = None
     pool = list(world.get("dadosBonus") or [])
     if wants_bonus and pool:
         die = pool.pop(0)
@@ -285,7 +286,10 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
         sheet["inspiracao"] = False
         reroll = roll_die(rng, 20)
         new_total = reroll + base
-        lines.append(f"✨ Inspiração Heroica: novo d20 = {reroll} (antes {last.get('usado')}) → {new_total} vs CD {cd}")
+        antes = int(last.get("usado") or 0)
+        # Fase 1d: a tela mostrava o dado novo, mas somava só a diferença. Agora a linha diz "2 → 7 (+5)" e a rolagem
+        # guarda o d20 novo, para a mesa e o resumo mostrarem o mesmo número.
+        lines.append(f"✨ Inspiração Heroica: d20 {antes} → {reroll} ({reroll - antes:+d}) → {new_total} vs CD {cd}")
     else:
         line = "Você não tem dado de bônus nem Inspiração Heroica disponível agora. Nada foi rolado."
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -294,6 +298,8 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     lines[-1] += " — sucesso" if success else " — falha"
     roll = dict(last)
     roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
+    if reroll is not None:
+        roll.update({"usado": reroll, "dados": [reroll], "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
     if success:
         roll.pop("pista", None)
     else:
@@ -331,7 +337,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     if intent.get("tipo") == "pericia" and intent.get("pericia"):
         ability = SKILLS[intent["pericia"]]
         label = SKILL_NAMES[intent["pericia"]]
-        proficient = intent["pericia"] in set(sheet.get("pericias") or [])
+        proficient = intent["pericia"] in pericias_proficientes(sheet)
     else:
         ability = intent.get("atributo") or "vigor"
         label = "Salvaguarda de " + ATTR_NAMES.get(ability, ability) if intent.get("tipo") == "salvaguarda" else ATTR_NAMES.get(ability, ability)
@@ -367,8 +373,10 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
             attitude = "hostil"
         if attitude == "amigavel":
             advantage = True
+            notes.append("vantagem: alvo amigável")
         elif attitude == "hostil":
             disadvantage = True
+            notes.append("desvantagem: alvo hostil" + (" (você é procurado)" if not world.get("atitudeAlvo") else ""))
     else:
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
@@ -386,7 +394,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
                 return _challenge_repeat(world, sheet, action, challenge, label)
             # Mesma tentativa, mesma CD: a dificuldade do obstáculo não oscila.
             dc = int(challenge["cd"])
-    advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
+    advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage, notes)
     if flat <= -100:
         linha = f"🛡️ {label}: falha automática"
         roll = {"dados": [], "modo": "automatico", "usado": 0, "mod": flat, "prof": 0, "total": 0, "cd": dc, "resultado": "falha", "margem": -dc}
@@ -409,7 +417,11 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     atributo_txt = ATTR_NAMES.get(ability, ability)
     # "Percepção (Percepção)" repete a palavra: o atributo só aparece quando difere da perícia.
     rotulo_txt = label if _fold(str(label)) == _fold(str(atributo_txt)) else f"{label} ({atributo_txt})"
-    linha = f"🎲 {rotulo_txt}{modo_txt}: {shown} + {flat} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
+    prof_txt = proficiency_bonus(sheet) if proficient else 0
+    esp_txt = proficiency_bonus(sheet) if (intent.get("pericia") or ability) in set(sheet.get("especializacao") or []) else 0
+    mod_txt = modifier(character.attributes.get(ability, 10))
+    soma = soma_do_teste(used if insp_line else shown, mod_txt, prof_txt, esp_txt, flat)
+    linha = f"🎲 {rotulo_txt}{modo_txt}: {soma} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
     if intent.get("forcado"):
         linha += " · teste obrigatório"
     if notes:
@@ -418,12 +430,12 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     if insp_line:
         lines.append(insp_line)
     roll = {
-        "dados": dice, "modo": modo, "usado": used, "mod": flat, "prof": proficiency_bonus(sheet) if proficient else 0,
+        "dados": dice, "modo": modo, "usado": used, "mod": flat, "prof": prof_txt,
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)), "notas": list(notes),
         # Bug 6 (playtest de 15/12): a especialização dobra a proficiência; aparecia como "Outros bônus".
-        "especializacao": proficiency_bonus(sheet) if (intent.get("pericia") or ability) in set(sheet.get("especializacao") or []) else 0,
+        "especializacao": esp_txt,
         # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
         **({"olharGeral": True} if geral else {}),
     }

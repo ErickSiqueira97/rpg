@@ -16,12 +16,11 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from app.config import Settings
 from app.db import Store
-from app.limite_ia import limite_do_jogador
+from app.limite_ia import limite_unico
 from app import guilda
 from app.achado_epico import publico as achado_epico_publico
 from app.narrator import GameEvent
 from app.plans import (
-    daily_limit,
     day_key,
     days_left,
     dormant_message,
@@ -50,12 +49,14 @@ from app.engine.sheet import (
     hp_at_level_one,
     hp_per_level,
     migrate_legacy,
+    pericias_da_raca,
     proficiency_bonus,
     recompute_pe,
 )
-from app.engine.math import ATTR_NAMES, SKILL_NAMES, XP_BY_LEVEL, modifier
+from app.engine.math import ATTR_NAMES, SKILL_NAMES, SKILLS, XP_BY_LEVEL, modifier
 from app.story import clean_line, validate_attributes
 from app.inventory import painel as painel_inventario
+from app.items import historia_epica
 from app.techniques import deck as deck_da_ficha, resumo_deck, TECNICAS
 from app.mesa_cosmeticos import equipada as mesa_equipada
 
@@ -64,11 +65,10 @@ USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 
 def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
     plan = effective_plan(user.plan, user.trial_ends_at, moment, user.pro_ate)
-    limit = daily_limit(plan, settings)
     dia = day_key(moment, settings.day_offset_hours)
-    # Limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA), à parte da cota do plano: o HUD e a
-    # confirmação de "Preparar e iniciar" mostram o que acaba primeiro. None = sem limite (admin, conta de teste, Pro sem teto).
-    limite_ia = limite_do_jogador(store, settings, user, moment)
+    # Contador único de turnos (Fase 1d, app/limite_ia.py): um número e um teto só, o mesmo da mesa e da missão.
+    # None = sem teto (Pro sem teto).
+    limit = limite_unico(store, settings, user, moment)
     return {
         "id": user.id,
         "usuario": user.username,
@@ -78,8 +78,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "diasDeTeste": days_left(user.trial_ends_at, moment) if plan == "trial" else 0,
         "turnosUsados": store.daily_turns(user.id, dia),
         "turnosLimite": limit,
-        "turnosIa": store.turnos_ia_do_dia(user.id, dia) if limite_ia is not None else None,
-        "turnosIaLimite": limite_ia,
+        "turnosIa": None,
+        "turnosIaLimite": None,
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
         "proAte": user.pro_ate if user.pro_ate > moment else 0,
@@ -308,6 +308,7 @@ def _build_sheet(
     sheet["classeId"] = class_id
     if body.get("raca"):
         sheet["racaId"] = str(body.get("raca"))
+    sheet.update(_pericia_da_raca_escolhida(body))
     if body.get("variante"):
         sheet["varianteRaca"] = str(body.get("variante"))[:40]
     if body.get("via"):
@@ -434,9 +435,9 @@ def _character_detail(
     class_id = str(sheet.get("classeId") or class_id_for(archetype))
     class_skills = set(CLASSES.get(class_id, {}).get("pericias") or [])
     origin_skills = set(origin_row.get("pericias") or []) if origin_row else set()
-    race_skills = set(sheet.get("periciasRaca") or [])
+    race_skills = set(pericias_da_raca(sheet))
     skill_details = []
-    for skill in sheet.get("pericias") or []:
+    for skill in list(dict.fromkeys([*(sheet.get("pericias") or []), *race_skills])):
         sources_for_skill = []
         if skill in class_skills:
             sources_for_skill.append(archetype)
@@ -714,7 +715,8 @@ def _character_detail(
             for milestone_level in range(1, 21)
         ],
         "equipamento": equipment,
-        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment, (class_id, attributes)),
+        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment, (class_id, attributes),
+                                           historia_epica(sheet)),
                        "corpo": corpo_do_boneco(sheet)},
         "equipamentoEstado": "definido" if equipment["equipados"] else "nao_definido",
     }
@@ -983,11 +985,15 @@ async def _sse(events: AsyncIterator[GameEvent], ping_seconds: float = 0):
         await events.aclose()
 
 
+def _pericia_da_raca_escolhida(body: dict) -> dict:
+    """Fase 1d: a perícia que o Humano escolhe na criação; sem escolha, app/engine/sheet.pericias_da_raca decide."""
+    escolha = str(body.get("periciaRaca") or "")
+    return {"periciasRaca": [escolha]} if escolha in SKILLS else {}
+
+
 def _total_da_pericia(skill: str, sheet: dict, attributes: dict) -> dict:
     """Bug 6 (playtest de 15/12): a Ficha mostra o total que a mesa usa (atributo + proficiência + especialização),
     com a origem de cada parte, em vez de só o modificador do atributo."""
-    from app.engine.math import SKILLS
-
     atributo = SKILLS.get(skill, "")
     mod = modifier(int(attributes.get(atributo, 10))) if atributo else 0
     prof = proficiency_bonus(sheet)

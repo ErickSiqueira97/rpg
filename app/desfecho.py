@@ -41,7 +41,14 @@ TURNOS_COM_DECISAO = 2
 TURNOS_PARADO_PARA_LIBERAR = 8
 # Valor gravado no marco do meio que a história contornou. Desde 15/12 só passos narrativos; missões salvas antes
 # podem ter o chefe assim (não conta como chefe vencido, app/guilda.py).
-CONTORNADO = "contornado pela história"
+# Fase 1d: o marco que o fim liberado fecha sem ser jogado aparece como "pulado" (antes, "contornado pela história",
+# lido como cumprido). foi_pulado aceita os dois, para os mundos gravados antes.
+CONTORNADO = "pulado (contornado pela história)"
+_CONTORNADO_ANTIGO = "contornado pela história"
+
+
+def foi_pulado(valor: object) -> bool:
+    return valor in (CONTORNADO, _CONTORNADO_ANTIGO)
 
 # Saídas declaradas por rótulo do marco final (os roteiros que se repetem: contratos de rotina).
 OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {

@@ -102,6 +102,16 @@ export function linhasDoResumo(r) {
   // só o recuo de Rancor, se o 1 natural veio.
   if (!r) return [];
   if (r.efeito) return textoDoPsiquico(r) ? [`D20: ${r.natural}`, textoDoPsiquico(r)] : [];
+  // Ataque Extra (Fase 1d, "rolagens fantasma"): uma linha por golpe, cada uma com os próprios números; antes o
+  // resumo mostrava o d20 do último golpe com o resultado e o dano de todos.
+  if (Array.isArray(r.golpes) && r.golpes.length > 1) {
+    const linhas = r.golpes.map((g) => {
+      const res = g.critico ? "Crítico" : g.resultado === "sucesso" ? "Acerto" : "Erro";
+      return `${g.rotulo}: d20 ${g.natural} → ${g.total} contra ${g.alvo || "CA"} ${g.cd} · ${res}` + (g.dano ? ` · dano ${g.dano}` : "");
+    });
+    if (r.dano) linhas.push(`Dano total: ${r.dano}`);
+    return linhas;
+  }
   const linhas = [];
   const dados = r.dados || [];
   if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
@@ -233,8 +243,10 @@ export function partesDoDano(g) {
   if (d && d.final != null) {
     formula = comMod(base, Number(d.mod) || 0);
     if (d.fonte) formula = `${d.fonte}: ${formula}`; // bug 12: "Adaga: 2d4 + 3"
-    resultado = `${d.final} de dano`;
-    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} antes da resistência)`;
+    // Fase 1d: PV temporário e cura não são "dano"; o valor é o do motor.
+    const tipo = d.tipo === "PV temporários" ? "PV temporários" : d.tipo === "cura" ? "PV de cura" : "de dano";
+    resultado = `${d.final} ${tipo}`;
+    if (d.bruto != null && d.bruto !== d.final) resultado += d.tipo === "cura" ? ` (${d.bruto} antes da metade)` : ` (${d.bruto} antes da resistência)`;
   } else {
     resultado = g.dados.map((x) => x.valor).join(" + ");
   }

@@ -1,7 +1,7 @@
 // Turnos de hoje que o jogador vê (chip ⌛ do HUD, menu da conta e confirmação de "Preparar e iniciar").
-// Há dois limites independentes: a cota do PLANO (turnosUsados/turnosLimite; null = ilimitado) e o limite
-// diário de turnos COM NARRADOR por jogador (turnosIa/turnosIaLimite, NARRADOR_TURNOS_IA_DIA; null = sem
-// limite, caso de admin e conta de teste). O jogador vê o que acaba primeiro: o de menor restante.
+// Fase 1d: o servidor manda um contador só (turnosUsados/turnosLimite; null = sem teto), o mesmo na mesa, no
+// lobby e na missão, e turnosIa/turnosIaLimite chegam null. A escolha entre os dois limites fica para respostas
+// antigas (uma aba aberta antes do deploy): o jogador vê o que acaba primeiro, o de menor restante.
 // É só exibição: quem decide se o turno passa é o servidor.
 (function (raiz) {
   // c = { usados, limite, turnosIa, turnosIaLimite } -> { usados, limite, narrador } ou null (sem limite).

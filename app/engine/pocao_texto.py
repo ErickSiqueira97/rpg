@@ -31,7 +31,8 @@ def _bebivel(nome: str) -> bool:
     mecanica = definicao.get("mecanica") or {}
     if mecanica.get("arremesso") or mecanica.get("lamina") or mecanica.get("copo"):
         return False  # frascos e venenos têm a regra deles (itens_frasco)
-    return bool(mecanica.get("cura") or mecanica.get("efeitos") or mecanica.get("colateral"))
+    # Fase 1d ("poção contra CD"): poção que só tira condição, dá PV temporário ou cura tudo também se bebe, sem teste.
+    return any(mecanica.get(campo) for campo in ("cura", "efeitos", "colateral", "tiraCondicoes", "vidaTemp", "condicao", "curaTotal"))
 
 
 def _palavras(nome: str) -> list[str]:

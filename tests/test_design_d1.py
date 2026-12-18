@@ -51,7 +51,7 @@ def test_ato_travado_pelo_rank_vira_bloqueado_no_mapa():
     no1, no2 = mapa["nos"]
     assert no1["estado"] == "bloqueado" and no1["rotuloEstado"] == "Bloqueado"
     assert no1["acao"] == {"tipo": "detalhe", "id": "ato-1"}
-    assert no1["requisito"] == "Rank E da Guilda: falta fazer a Prova da Guilda"
+    assert no1["requisito"] == "Rank E: falta fazer a Prova da Guilda"  # Fase 1d: guilda.rotulo_rank
     assert no2["estado"] == "bloqueado" and no2["acao"]["tipo"] == "abrirAto"  # nada muda no que já estava fechado
 
 

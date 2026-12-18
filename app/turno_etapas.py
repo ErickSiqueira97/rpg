@@ -7,6 +7,7 @@ montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardi�
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 
 from app.engine.sheet import grant_xp, recompute_pe
@@ -329,6 +330,7 @@ def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dic
         inicial["inventario"] = [*(inicial.get("inventario") or []), premio["item"]]
         world["mochilaInicial"] = inicial
     world["recompensaGuardiaoPaga"] = True
+    world["xpGuardiao"] = int(premio["xp"])
     anotar_evento(world, premio["linha"])
     return sheet, premio
 
@@ -350,6 +352,7 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     sheet, premio, rotina_sem_pagamento = _xp_da_conclusao(settings, character, world, memory, saga_id,
                                                            sheet, now, e_rotina)
     sheet = _chamado_da_conclusao(character, world, sheet)
+    uma_linha_de_xp(world, eventos_antes)
     # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
     lembrancas = {nome: store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
     sheet = registrar_conclusao(sheet, world, lembrancas)
@@ -377,6 +380,37 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
         world["formas"] = []
         world["vidaTemp"] = 0
     return sheet
+
+
+_XP_DO_POCO = re.compile(r" \(\+(\d+) XP\)")
+
+
+def uma_linha_de_xp(world: dict, eventos_antes: int) -> None:
+    """Fase 1d (missão solo): o fim mostrava três linhas de XP (missão, guardião e Chamado do Poço). Agora o XP sai
+    numa linha só, itemizada uma vez: "+40 XP: missão de rank E +30 · Chamado do Poço +10 (o guardião deu +12 na
+    luta)". As linhas do Poço ficam, sem o número repetido."""
+    eventos = world.get("eventos") or []
+    novos = eventos[eventos_antes:]
+    linha_missao = next((e for e in novos if isinstance(e, dict) and str(e.get("titulo") or "").startswith("+")
+                         and " XP (missão" in str(e.get("titulo") or "")), None)
+    if linha_missao is None:
+        return
+    poco = 0
+    for e in novos:
+        titulo = str(e.get("titulo") or "") if isinstance(e, dict) else ""
+        achado = _XP_DO_POCO.search(titulo)
+        if titulo.startswith("🕳️") and achado:
+            poco += int(achado.group(1))
+            e["titulo"] = e["descricao"] = _XP_DO_POCO.sub("", titulo)
+    texto = str(linha_missao["titulo"])
+    casou = re.match(r"\+(\d+) XP \((missão de rank [^)]+)\)(.*)$", texto)
+    if not casou:
+        return
+    missao, rotulo, resto = int(casou.group(1)), casou.group(2), casou.group(3)
+    partes = [f"{rotulo} +{missao}"] + ([f"Chamado do Poço +{poco}"] if poco else [])
+    guardiao = int(world.get("xpGuardiao") or 0)
+    linha = f"+{missao + poco} XP: " + " · ".join(partes) + resto + (f" (o guardião deu +{guardiao} na luta)" if guardiao else "")
+    linha_missao["titulo"] = linha_missao["descricao"] = linha
 
 
 def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_antes: int, premio: dict,
@@ -407,9 +441,13 @@ def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dic
         return sheet, 0
     roteiro_id = str(world.get("roteiroId") or "")
     tipo = "saga" if memory.get("tipo") == "saga" else ("rotina" if e_rotina else "missao")
-    pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id))
+    # Fase 1e: os freios do XP valem no sorteio (repetição, acima da faixa, bônus de fim só na primeira vez).
+    vezes_antes = 0 if e_rotina else int(premio.get("vezesAntes") or 0)
+    fim = tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id) and vezes_antes == 0
+    nivel = int(premio.get("nivel") or sheet.get("nivel") or 1)
+    pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=fim, vezes_antes=vezes_antes, nivel=nivel)
     sheet, achado = achado_epico.sortear(sheet, f"epico:{character.id}:{saga_id}:{roteiro_id}", pct,
-                                         achado_epico.ids_que_tem(world), premio.get("rank"))
+                                         achado_epico.ids_que_tem(world), premio.get("rank"), ultimo=fim, nivel=nivel)
     if achado is None:
         return sheet, 0
     if achado.get("nome"):
@@ -425,7 +463,7 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
     Devolve (ficha, prêmio, chave da conclusão, se já fora concluído, se a rotina passou do limite pago)."""
     from app import rotina
     from app.missions import mission_by_id
-    from app.progressao import contornados, rank_do_roteiro, recompensa_de_conclusao, vezes_concluido
+    from app.progressao import contornados, rank_do_roteiro, recompensa_de_conclusao, turnos_do_mundo, vezes_concluido
     from app.sagas import progresso, saga_do_ato
 
     roteiro_id = str(world.get("roteiroId") or "")
@@ -437,7 +475,7 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
     premio = recompensa_de_conclusao(
         rank_do_roteiro(mission_by_id(roteiro_id)), tipo_conclusao, int(sheet.get("nivel") or 1),
         0 if e_rotina else vezes_concluido(sheet, chave_conclusao, ja_concluido=ja_concluido),
-        contornados(world))
+        contornados(world), None if world.get("prova") else turnos_do_mundo(world))  # a Prova tem etapas fixas
     rotina_sem_pagamento = False
     if e_rotina:
         hoje = day_key(now, settings.day_offset_hours)
@@ -459,7 +497,7 @@ def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: st
     sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
         settings, world, memory, saga_id, sheet, now, e_rotina)
     xp_ganho = xp_da_missao(world, premio["xp"])
-    # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
+    # Teto diário por faixa (Fase 1d): meio nível por dia do 5 ao 10, um quinto do 11 em diante (app/progressao.py).
     xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
     sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
     sheet = recompute_pe(sheet, character.attributes)

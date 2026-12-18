@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="/static/gravura.css?v=110">
   <link rel="stylesheet" href="/static/mapa.css?v=20" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=9">
+  <link rel="stylesheet" href="/static/ux.css?v=10">
+  <link rel="stylesheet" href="/static/celular.css?v=1" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
 <body>
@@ -286,7 +287,7 @@
             <p class="muted prep-dif-regra" data-dif="normal">Caído e estável, os inimigos recuam e você se levanta com 1 PV.</p>
             <p class="muted prep-dif-regra" data-dif="implacavel">Os inimigos seguem atacando quem está caído (regra do SRD): cair costuma virar derrota.</p>
           </fieldset>
-          <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo">Preparar e iniciar</button></div>
+          <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo" data-gasta-turno>Preparar e iniciar</button></div>
         </div>
       </div>
     </section>
@@ -1042,6 +1043,10 @@
             <button type="button" id="grupo-sozinho-encerrar" class="botao-contorno">Encerrar a campanha</button>
           </div>
         </div>
+        <div id="grupo-pausa" class="grupo-sozinho" role="status" hidden>
+          <p>A campanha está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa.</p>
+          <button type="button" id="grupo-retomar" class="botao-selo">Retomar de onde parou</button>
+        </div>
         <form id="grupo-acao" hidden>
           <div id="grupo-frente-caixa" class="grupo-frente-caixa" hidden>
             <label for="grupo-frente">Sua frente</label>
@@ -1059,6 +1064,7 @@
           <div class="acao-botoes">
             <button type="submit" id="grupo-pronto" class="botao-selo">Marcar pronto</button>
             <button type="button" id="grupo-narrar" class="botao-contorno" hidden>Narrar agora</button>
+            <button type="button" id="grupo-pausar" class="botao-contorno" hidden>Pausar a campanha</button>
           </div>
         </form>
         <div id="grupo-fim" class="fim-missao" role="status" hidden>
@@ -1341,7 +1347,7 @@
   <script defer src="/static/inventario.js?v=28"></script>
   <script defer src="/static/mapa.js?v=20"></script>
   <script defer src="/static/banner.js?v=4"></script>
-  <script defer src="/static/historias.js?v=5"></script>
+  <script defer src="/static/historias.js?v=6"></script>
   <script defer src="/static/carrossel.js?v=1"></script>
   <script defer src="/static/acao.js?v=5"></script>
   <script defer src="/static/desfecho.js?v=2"></script>
@@ -1350,12 +1356,12 @@
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=104"></script>
-  <script defer src="/static/duelos.js?v=29"></script>
-  <script defer src="/static/grupo.js?v=25"></script>
-  <script defer src="/static/amigos.js?v=1"></script>
+  <script defer src="/static/app.js?v=110"></script>
+  <script defer src="/static/duelos.js?v=34"></script>
+  <script defer src="/static/grupo.js?v=29"></script>
+  <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/bestiario.js?v=1"></script>
-  <script defer src="/static/rankings-entrada.js?v=6"></script>
+  <script defer src="/static/rankings-entrada.js?v=8"></script>
 </body>
 </html>

@@ -323,7 +323,10 @@
       abrirBtn.addEventListener("click", () => abrir(r.duelo).catch((e) => say(e.message)));
       estado.append(abrirBtn);
     } else if (r.naFila) {
-      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido.";
+      // Fase 1d: duelo ranqueado com a sua ficha real; a fila começa com ±1 nível e abre com a espera.
+      const n = r.janelaNivel;
+      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido"
+        + (n == null ? "." : n >= 20 ? ", de qualquer nível." : ", até " + n + " nível(is) de diferença (abre com a espera).");
     } else {
       estado.textContent = "Fora da fila de duelo ranqueado.";
     }
@@ -380,7 +383,7 @@
   function carregarTela() {
     telaCarregando = telaCarregando || new Promise((pronto, falhou) => {
       const script = document.createElement("script");
-      script.src = "/static/duelo-tela.js?v=1";
+      script.src = "/static/duelo-tela.js?v=5";
       script.onload = pronto;
       script.onerror = () => { telaCarregando = null; script.remove(); falhou(new Error("Não deu para abrir o duelo agora. Tente de novo.")); };
       document.head.append(script);

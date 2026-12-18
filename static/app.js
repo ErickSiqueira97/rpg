@@ -930,7 +930,7 @@ async function resolverQuero(extra = {}) {
     mostrarOpcoesArquetipo(data.opcoes || []);
     document.querySelector("#nao-e-isso").hidden = true;
     document.querySelector("#quero-resultado").textContent =
-      "Não reconheci uma classe nesse texto. Escolha um arquétipo abaixo, ou cite o estilo (por exemplo: grimório, guerreiro, ladino, curandeira).";
+      "Não reconheci uma classe. Escolha um arquétipo abaixo ou cite o estilo (grimório, guerreiro, ladino, curandeira).";
     return;
   }
   preencherFichaSugerida(data);
@@ -1621,7 +1621,7 @@ let lojaJsCarregando = null;
 function carregarLojaJs() {
   lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/loja.js?v=10";
+    script.src = "/static/loja.js?v=11";
     script.onload = pronto;
     script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
     document.head.append(script);
@@ -1630,7 +1630,7 @@ function carregarLojaJs() {
 }
 
 // Livro dos Achados (static/achados.js): só baixa quando abre.
-document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=1").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
+document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=2").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
 
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
@@ -1714,13 +1714,10 @@ document.querySelector("#loja-tab-diamantes").addEventListener("click", () => ca
   });
 }).catch((error) => say(error.message)));
 
-// Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
-const feedbackDialog = document.querySelector("#feedback-dialog");
-function abrirFeedback() {
-  document.querySelector("#feedback-texto").value = "";
-  feedbackDialog.showModal();
-}
-document.querySelector("#abrir-feedback").addEventListener("click", abrirFeedback);
+// Relatos dos jogadores: o formulário vive em static/feedback.js, carregado no primeiro toque (fora da primeira tela).
+document.querySelector("#abrir-feedback").addEventListener("click", () => import("/static/feedback.js?v=1").then((m) => m.abrir({
+  api, say, onde: () => { const emJogo = !jogoEl.hidden && sagaId; return { sagaId: emJogo ? sagaId : "", pagina: emJogo ? "aventura" : (!lobbyEl.hidden ? "lobby" : "outra") }; },
+})).catch((error) => say(error.message)));
 // Loja: o "?" ao lado de cada saldo abre a explicação daquela moeda (uma vez só, no cabeçalho). UX5-02, R9.
 document.querySelectorAll(".loja-moeda-ajuda").forEach((botao) => botao.addEventListener("click", () => {
   const caixa = document.querySelector("#loja-explica");
@@ -1773,31 +1770,6 @@ function marcarJogarRepetido() {
     if (jogar) jogar.hidden = Boolean(window.rpgRetomadaHeroi) && card.dataset.id === window.rpgRetomadaHeroi;
   });
 }
-document.querySelector("#feedback-cancelar").addEventListener("click", () => feedbackDialog.close());
-document.querySelector("[data-feedback-fechar]").addEventListener("click", () => feedbackDialog.close());
-document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const enviar = document.querySelector("#feedback-enviar");
-  enviar.disabled = true;
-  try {
-    const emJogo = !jogoEl.hidden && sagaId;
-    const data = await api("/api/feedback", {
-      method: "POST",
-      body: JSON.stringify({
-        tipo: document.querySelector("#feedback-tipo").value,
-        texto: document.querySelector("#feedback-texto").value,
-        sagaId: emJogo ? sagaId : "",
-        pagina: emJogo ? "aventura" : (!lobbyEl.hidden ? "lobby" : "outra"),
-      }),
-    });
-    feedbackDialog.close();
-    say(data.mensagem);
-  } catch (error) {
-    say(error.message);
-  } finally {
-    enviar.disabled = false;
-  }
-});
 document.querySelector("#fechar-loja").addEventListener("click", () => lojaDialog.close());
 lojaDialog.addEventListener("click", (event) => {
   if (event.target === lojaDialog) lojaDialog.close(); // clique no fundo fecha
@@ -2070,7 +2042,7 @@ function mostrarHubNoCelular() {
 async function manterAtivo(ficha) {
   const ok = await rpgConfirmar({
     titulo: "Manter " + (ficha.rotulo || ficha.nome) + " ativo?",
-    texto: "Seu plano atual tem menos vagas que personagens. Este volta a jogar e outro fica adormecido no lugar, sem perder nada. Dá para trocar de novo quando quiser.",
+    texto: "Seu plano tem menos vagas que personagens. Este volta a jogar e outro adormece no lugar, sem perder nada. Dá para trocar depois.",
     confirmar: "Manter ativo",
     cancelar: "Voltar",
   });
@@ -2089,7 +2061,7 @@ document.querySelector("#hub-apagar").addEventListener("click", () => {
 async function apagarPersonagem(ficha) {
   const ok = await rpgConfirmar({
     titulo: "Apagar " + (ficha.rotulo || ficha.nome) + "?",
-    texto: "A ficha, o nível e a trilha deste personagem saem do registro e a vaga fica livre para criar outro. Diamantes, visuais e conquistas da conta continuam com você.",
+    texto: "A ficha, o nível e a trilha deste personagem saem do registro e a vaga fica livre. Diamantes, visuais e conquistas da conta ficam com você.",
     confirmar: "Apagar personagem",
     cancelar: "Manter",
   });
@@ -2161,14 +2133,35 @@ function mostrarCota(cota) {
   atualizarHudTurnos(texto, window.rpgCota.visivel(cota));
 }
 
-// Evento cota/limite_ia: o servidor barrou o turno com narrador; o chip passa a limite/limite.
+// Evento cota (contador único de turnos, Fase 1d): o servidor barrou o turno no teto; o chip passa a limite/limite.
+// "limite_ia" é o código de antes, que ainda pode chegar de uma aba aberta antes do deploy.
+function cotaCom(usados, limite) {
+  mostrarCota(Object.assign({}, cotaAtual, { usados: +usados, limite, turnosIa: null, turnosIaLimite: null }));
+}
+
 function cotaNarradorEsgotada(limite) {
   if (!cotaAtual || limite == null) return;
-  mostrarCota(Object.assign({}, cotaAtual, { turnosIa: Number(limite), turnosIaLimite: Number(limite) }));
+  cotaCom(limite, limite);
+}
+
+// Fase 1d ("Iniciar missão" com 40/40): sem turnos no dia, os botões que gastam turno com IA ("Preparar e iniciar",
+// "Jogar o ato") ficam desabilitados e dizem por quê, em vez de abrir e barrar depois.
+function travarSemTurnos(botao) {
+  // "Continuar missão" só reabre o que já começou: não gasta turno para abrir. O motivo aparece no botão (ux.css).
+  const esgotado = window.rpgCota.esgotado(cotaTurnosHoje) && !botao.dataset.sagaId;
+  botao.disabled = esgotado;
+  if (esgotado) botao.dataset.motivo = window.rpgCota.textoEsgotado(cotaTurnosHoje);
+  else delete botao.dataset.motivo;
+}
+window.rpgTravarSemTurnos = travarSemTurnos;
+
+function travarBotoesSemTurnos() {
+  document.querySelectorAll("[data-gasta-turno]").forEach(travarSemTurnos);
 }
 
 function atualizarHudTurnos(texto, visivel) {
   cotaTurnosHoje = visivel;
+  travarBotoesSemTurnos();
   const chip = document.querySelector("#hud-turnos");
   if (!chip) return;
   chip.hidden = false;
@@ -2219,6 +2212,18 @@ async function carregarHudDiamantes() {
   atualizarHudMoedas();
 }
 window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
+// Fase 1d: a resposta da mesa em grupo traz o topo do seu herói (Runas, PV, nível e o contador único de turnos) e o
+// HUD atualiza a cada rodada, como no solo. Antes o chip do lobby só mudava no solo (o "17/40" velho).
+window.rpgTopoDaMesa = (topo) => {
+  if (!topo) return;
+  if (topo.cota && cotaAtual) cotaCom(topo.cota.usados, topo.cota.limite);
+  if (typeof topo.runas === "number") {
+    if (cidadeData) cidadeData.runas = topo.runas;
+    atualizarHudMoedas();
+  }
+  const nivel = document.querySelector("#hud-heroi-nivel");
+  if (nivel && topo.nivel) nivel.textContent = "nv " + topo.nivel;
+};
 
 function renderizarHub() {
   const hub = document.querySelector("#hub");
@@ -2228,7 +2233,7 @@ function renderizarHub() {
   document.querySelector("#hub-nome").textContent = ficha.rotulo || ficha.nome;
   const identidade = cidadeData && cidadeData.detalhamento && cidadeData.detalhamento.identidade;
   document.querySelector("#hub-classe").textContent = (identidade && identidade.classe) || ficha.arquetipo || "";
-  // Selo da Guilda: "Rank da Guilda: E" ou "Sem rank" (vem do motor, em /cidade).
+  // Selo da Guilda: "Rank E" ou "Sem rank" (o mesmo formatador do motor, guilda.rotulo_rank, em /cidade).
   const selo = document.querySelector("#hub-rank");
   const guilda = cidadeData && cidadeData.guilda;
   // Na faixa "Guilda do Arremate" o nome já está no título: o selo diz só o rank (sem repetir, regra 7).
@@ -2810,7 +2815,7 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         estado: ato.estado,
         resumo: ["disponivel", "concluido"].includes(ato.estado) ? ato.resumo : "",
         banner: ato.banner,
-        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId) } : null,
+        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId), gastaTurno: true } : null,
       })),
     }));
   } else {
@@ -2887,7 +2892,8 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
       const botao = no("button", "saga-jogar", emAndamento ? "Continuar o ato" : "Jogar o Ato " + ato.numero);
       botao.type = "button";
-      if (ato.nivelSugerido) item.append(no("p", "muted", "Nível sugerido: " + ato.nivelSugerido));
+      // Fase 1d: acima do nível do herói, o aviso vem antes de entrar (o motor manda o texto em avisoNivel).
+      if (ato.nivelSugerido) item.append(no("p", "muted", ato.avisoNivel || "Nível sugerido: " + ato.nivelSugerido));
       botao.addEventListener("click", () => {
         const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, ato.roteiroId);
         acao.catch((error) => say(error.message));
@@ -3309,7 +3315,7 @@ let tecnicasJsCarregando = null;
 function carregarTecnicasJs() {
   tecnicasJsCarregando = tecnicasJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/tecnicas.js?v=6";
+    script.src = "/static/tecnicas.js?v=7";
     script.onload = pronto;
     script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir as técnicas agora. Tente de novo.")); };
     document.head.append(script);
@@ -3538,6 +3544,7 @@ function renderizarPreparacao() {
   if (iniciar.dataset.ocupado !== "true") {
     iniciar.dataset.sagaId = emAndamento && emAndamento.status === "andamento" && emAndamento.sagaId ? emAndamento.sagaId : "";
     iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";
+    travarSemTurnos(iniciar);
   }
   // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
   const prevMapa = document.querySelector("#prep-mapa");
@@ -5799,8 +5806,9 @@ try {
   const salva = localStorage.getItem("lobbyTela");
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
 } catch (erro) { /* sem armazenamento */ }
+// Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {
-  if (window.rpgDuelos && cidadePersonagemId) rpgDuelos.perfilPersonagem(cidadePersonagemId);
+  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=6").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
 });
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {
@@ -5827,7 +5835,7 @@ document.querySelectorAll("[role=tablist]").forEach((list) => {
 // ⓘ (explicação da primeira vez) e ▲ (subida de nível) também são linhas do motor.
 const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|◆|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯|ⓘ|▲)/u;
 const DESFECHOS_BONS = new Set(["acerto", "sucesso", "crítico", "sem testemunhas"]);
-const DESFECHOS_RUINS = new Set(["erro", "falha", "visto", "duas falhas"]);
+const DESFECHOS_RUINS = new Set(["errou", "erro", "falha", "visto", "duas falhas"]);
 
 function ehLinhaMecanica(linha) {
   return GLIFO_MECANICA.test(linha);
@@ -5923,8 +5931,8 @@ function textoComRealce(texto, nomes) {
 // Linha técnica de deslocamento ("Zona: perto → corpo."): o narrador já conta o movimento,
 // e o painel mostra a zona atual. Não vai para o log do jogador.
 const LINHA_ZONA = /^\s*Zona: (?:corpo|perto|longe) → (?:corpo|perto|longe)\b.*$/u;
-// Linha do teste que a mesa de dados já mostrou no placar ("⚂ Percepção: 18 + 3 = 21 vs CD 15 — sucesso").
-const LINHA_TESTE = /^\s*(?:🎲|⚂)\s[^:]+: \d+ [+−-] ?-?\d+ = -?\d+ vs CD \d+ — /u;
+// Linha do teste que a mesa de dados já mostrou no placar ("⚂ Percepção: 18 + 1 + 2 proficiência = 21 vs CD 15 — sucesso").
+const LINHA_TESTE = /^\s*(?:🎲|⚂)\s[^:]+: \d[^=]* = -?\d+ vs CD \d+ — /u;
 function linhasVisiveis(linhas, opcoes = {}) {
   let testeOculto = false;
   return linhas.filter((linha) => {
@@ -6065,7 +6073,7 @@ function consequenciasDoTurno(antes, depois) {
   const progressoDepois = depois.progressoConclusao || {};
   (depois.marcosConclusao || []).forEach((marco) => {
     if (progressoDepois[marco.id] && !progressoAntes[marco.id]) {
-      lista.push({ efeito: "bom", texto: "Marco cumprido: " + (marco.rotulo || marco.id) });
+      lista.push({ efeito: "bom", texto: "Marco " + (/^(pul|cont)/.test(progressoDepois[marco.id]) ? "pulado: " : "cumprido: ") + (marco.rotulo || marco.id) });
     }
   });
   const inimigosAntes = new Map((antes.inimigos || []).map((inimigo) => [inimigo.id, inimigo]));
@@ -6519,6 +6527,9 @@ function atualizarAtalhos(mundo) {
     // O servidor diz com o que o herói ataca (arma equipada ou punhos); o texto segue isso.
     const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
     ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + " " + golpe + "." });
+    // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
+    const insp = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
+    if (insp && insp.disponivel) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola se errar", texto: "Ataco " + alvo + " " + golpe + " usando minha inspiração." });
     if (mundo.peMax && pe > 0 && !nulo) {
       ideias.push({
         rotulo: via ? "Técnica de " + via : "Usar técnica",
@@ -6943,7 +6954,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
       } else if (event === "erro" || event === "cota") {
         voz("parar");
         if (playerNode) playerNode.remove();
-        if (data.codigo === "limite_ia") cotaNarradorEsgotada(data.limite);
+        if (data.codigo === "limite_ia" || data.codigo === "cota") cotaNarradorEsgotada(data.limite);
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
@@ -6990,7 +7001,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   const jogo = document.querySelector("#jogo");
   if (jogo && jogo.contains(host)) jogo.dataset.mesaRolando = "";
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=18");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=20");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {

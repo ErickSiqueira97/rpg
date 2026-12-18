@@ -620,18 +620,25 @@ A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão 
 
 | Rank | XP por contrato | Runas por contrato | Herói ganha XP cheio até o nível |
 | --- | --- | --- | --- |
-| E | 300 | 50 | 2 |
-| D | 800 | 80 | 4 |
-| C | 1.800 | 150 | 7 |
-| B | 3.400 | 250 | 10 |
-| A | 4.700 | 400 | 16 |
-| S | 7.200 | 600 | 20 |
+| E | 180 | 50 | 2 |
+| D | 480 | 80 | 4 |
+| C | 1.080 | 150 | 7 |
+| B | 2.040 | 250 | 10 |
+| A | 2.820 | 400 | 16 |
+| S | 4.320 | 600 | 20 |
 
 - Ato de saga e noite de campanha em grupo: 2× o XP e 1,5× as Runas. Contrato de rotina: 0,5×, sem freio de repetição, e só os 3 primeiros do dia pagam.
 - Herói acima do nível da faixa: 25% do XP (as Runas não mudam).
 - Repetir o mesmo roteiro: 50% na segunda vez, 10% da terceira em diante (XP e Runas). O contador fica na ficha em `conclusoesXp`; ato já concluído em ficha antiga conta como feito.
 - A Implacável (+50%) vale por cima. Guardião, Chamado do Poço e Professor não mudam.
-- Ritmo-alvo: cerca de 88 contratos do nível 1 ao 20, uns 5 por nível a partir do 5.
+- Fase 1d (18/12): o XP por conclusão caiu 40% (a tabela acima já é a nova). As Runas não mudaram.
+- XP proporcional ao jogado: cada conclusão conta os turnos do herói (missão 8, saga 10, grupo 10, rotina 4 para o
+  XP cheio), em escala linear até o piso de 25%. No grupo, contam as ações do herói nas rodadas narradas. Missão sem
+  contador (começou antes do deploy) paga cheio. Quando o turno e os marcos contornados dão valores diferentes, vale o menor.
+- Teto diário por faixa: do nível 5 ao 10, meio nível de XP por dia (o excedente entra a 10%); do 11 em diante, um sexto
+  de nível (o excedente não entra). A tela mostra o motivo do corte com o orçamento da faixa, também no grupo.
+- Ritmo-alvo (simulação em `scripts/simular_progressao.py`): o jogador pesado chega ao 20 em 55 a 75 dias; o casual fica
+  entre o nível 7 e o 9 aos 30 dias.
 
 ## Contratos de rotina
 

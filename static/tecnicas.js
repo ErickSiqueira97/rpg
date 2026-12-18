@@ -9,7 +9,7 @@
   // ------------------------------------------------------------------ textos fixos
   const SELO_ESTADO = {
     preparada: "No deck", aprendida: "Aprendida", descoberta: "Descoberta",
-    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho",
+    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho", outra_via: "Outra Via",
   };
   const FILTROS = [["todas", "Todas"], ["espadas", "Ataque"], ["paus", "Defesa"], ["ouros", "Magia"], ["copas", "Suporte"]];
   const ORDEM_ESTADO = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3, sem_pergaminho: 4 };
@@ -246,7 +246,11 @@
     return [...(dados.tecnicas || []), ...(dados.semPergaminho || [])];
   }
   function porId(dados, id) {
-    return todas(dados).find((t) => t.id === id) || null;
+    return [...todas(dados), ...(dados.outrasVias || [])].find((t) => t.id === id) || null;
+  }
+  // Decisão 4 da Fase 1d: o catálogo mostra o custo base do círculo e, quando o herói paga outro, diz quanto.
+  function custoBase(t) {
+    return t.custoBase == null ? t.custoPe : t.custoBase;
   }
   function noDeck(dados, id) {
     return (dados.deck || []).includes(id);
@@ -271,7 +275,7 @@
       resumo(t).map((p) => p[0]).join("")].join(" ")).normalize("NFD").replace(/[̀-ͯ]/g, "");
   }
   function rotuloAria(t, dados) {
-    const custo = t.custoPe ? "custo " + t.custoPe + " PE" : "truque, sem custo";
+    const custo = (custoBase(t) ? "custo " + custoBase(t) + " PE" : "truque, sem custo") + (t.custoNota ? ", " + t.custoNota : "");
     const estado = noDeck(dados, t.id) ? "no deck" : minusc(SELO_ESTADO[t.estado] || t.estado);
     return [t.nome, minusc(t.tipo), custo, estado].join(", ");
   }
@@ -325,9 +329,9 @@
   }
   function cera(t) {
     const selo = html("span", "tec-cera");
-    selo.dataset.gratis = t.custoPe ? "false" : "true";
+    selo.dataset.gratis = custoBase(t) ? "false" : "true";
     selo.setAttribute("aria-hidden", "true");
-    selo.append(document.createTextNode(String(t.custoPe || 0)), html("small", null, "PE"));
+    selo.append(document.createTextNode(String(custoBase(t) || 0)), html("small", null, "PE"));
     return selo;
   }
   function seloEstado(t, dados) {
@@ -597,12 +601,24 @@
         corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; pergaminhos achados no mundo revelam outras."));
         return;
       }
-      if (!vistas.length) {
-        corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca."));
-        return;
-      }
+      if (!vistas.length) corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca na sua Via."));
       vistas.forEach((t) => {
         const item = html("div", "tec-grade-item");
+        item.setAttribute("role", "listitem");
+        item.append(carta(t, dados, estado, ctx.abrir));
+        corpo.append(item);
+      });
+      // Decisão 4 da Fase 1d: "Outras Vias", em cinza, aparece na busca pelo nome (Lança de Luz inclusive).
+      const outras = termo ? (dados.outrasVias || []).filter((t) => (estado.filtro === "todas" || t.naipe === estado.filtro)
+        && textoBusca(t).includes(termo)) : [];
+      if (!outras.length) return;
+      const titulo = html("p", "tec-rotulo tec-outras-vias", "Outras Vias");
+      titulo.style.gridColumn = "1 / -1";
+      corpo.append(titulo);
+      outras.forEach((t) => {
+        const item = html("div", "tec-grade-item tec-outra-via");
+        item.style.opacity = "0.55";  // em cinza: técnica de outra Via, para achar pelo nome
+        item.style.filter = "grayscale(1)";
         item.setAttribute("role", "listitem");
         item.append(carta(t, dados, estado, ctx.abrir));
         corpo.append(item);
@@ -701,7 +717,7 @@
     if (ctx.fecharDetalhe) topo.append(P().botaoFecharDetalhe(ctx.fecharDetalhe));
     caixa.append(topo);
     const fatos = html("dl", "tec-fatos");
-    [["Custo", t.custoPe ? t.custoPe + " PE" : "Grátis"], ["Tempo", t.tempo], ["Tipo", t.tipo]].concat(t.alcance ? [["Alcance", t.alcance]] : [])
+    [["Custo", (custoBase(t) ? custoBase(t) + " PE" : "Grátis") + (t.custoNota ? " · " + t.custoNota : "")], ["Tempo", t.tempo], ["Tipo", t.tipo]].concat(t.alcance ? [["Alcance", t.alcance]] : [])
       .forEach(([k, v]) => { const d = html("div"); d.append(html("dt", null, k), html("dd", null, v)); fatos.append(d); });
     caixa.append(fatos);
     // Descrição só quando o catálogo tem uma (as magias); nas outras, o quadro de regra já diz tudo.

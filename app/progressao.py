@@ -4,7 +4,9 @@ Plano aprovado pela Sasa em 07/12/2026 ("Plano de progressão: nível 1 a 20 e r
 
 - A tabela de XP por nível continua a do SRD 5.2 (app/engine/math.py). Aqui só muda quanto cada conclusão paga.
 - O rank da missão vem do nível sugerido (app.guilda.rank_por_nivel): 1–2 E, 3–4 D, 5–7 C, 8–10 B, 11–16 A, 17–20 S.
-- Ritmo-alvo: cerca de 5 contratos por nível a partir do nível 5, uns 88 contratos do nível 1 ao 20.
+- Ritmo-alvo (Fase 1d, 18/12): o jogador pesado (uns 40 turnos por dia) chega ao nível 12–14 em 30 dias e ao 20
+  entre os dias 55 e 75; o casual (uns 12 turnos por dia), ao 7–9 em 30 dias. Quem segura o pesado é o teto
+  diário por faixa (abaixo); quem segura o casual é o XP por conclusão. Conferido por scripts/simular_progressao.py.
 - Freios: herói acima do teto da faixa da missão ganha 25%; repetir o mesmo roteiro paga 50% e, da terceira vez
   em diante, 10%. A Implacável (+50%) continua por cima, em app.engine.resolve.xp_da_missao.
 - Paga pelo que foi jogado (15/12, relato do Wendel no cerco de Pedralva, rank B fechado com 4 testes e uma conversa):
@@ -22,7 +24,8 @@ from __future__ import annotations
 from app.guilda import RANKS, rank_de_roteiro, rank_por_nivel  # noqa: F401 (app/grupo.py importa daqui)
 
 # XP de um contrato (missão curta) concluído, por rank da missão.
-XP_POR_RANK = {"E": 300, "D": 800, "C": 1800, "B": 3400, "A": 4700, "S": 7200}
+# Fase 1d (18/12): 40% a menos que a tabela de 07/12 (E 300, D 800, C 1800, B 3400, A 4700, S 7200).
+XP_POR_RANK = {"E": 180, "D": 480, "C": 1080, "B": 2040, "A": 2820, "S": 4320}
 # Runas de um contrato concluído, por rank da missão. Os Diamantes (da conta) ficam fixos em app.wallet.
 RUNAS_POR_RANK = {"E": 50, "D": 80, "C": 150, "B": 250, "A": 400, "S": 600}
 # Maior nível do herói que ainda ganha XP cheio em cada faixa. S não tem teto.
@@ -39,6 +42,13 @@ REPETICAO = (1.0, 0.5, 0.1)  # 1ª vez, 2ª vez, 3ª vez em diante
 CORTE_CONTORNADO = {"narrativo": 0.25, "inimigo": 0.5}
 CORTE_CHEFE_CONVENCIDO = 0.25
 PISO_CONTORNADO = 0.25
+
+# XP proporcional ao jogado (Fase 1d): quantos turnos do herói uma conclusão pede para pagar cheio. Abaixo disso, a
+# escala é linear até o piso. Missão sem contador (começada antes do deploy) paga cheio. Quando vale junto com o
+# corte dos passos contornados, fica o menor dos dois (sem multiplicar, para não punir duas vezes).
+TURNOS_PARA_CHEIO = {"missao": 8, "saga": 10, "grupo": 10, "rotina": 4}
+PISO_TURNOS = 0.25
+CAMPO_TURNOS = "turnosHeroi"
 
 CAMPO_CONCLUSOES = "conclusoesXp"
 MAX_CONCLUSOES = 500
@@ -65,7 +75,7 @@ def contornados(world: dict | None) -> list[dict]:
     fora da luta. Cada um traz "corte" (quanto tira do XP) e "como" ("contornado" ou "convencido")."""
     if not isinstance(world, dict):
         return []
-    from app.desfecho import CONTORNADO
+    from app.desfecho import foi_pulado
     from app.engine.chefe import foi_convencido
     from app.story import mission_markers
 
@@ -74,7 +84,7 @@ def contornados(world: dict | None) -> list[dict]:
     passos = []
     for m in mission_markers(world):
         valor = progresso.get(m["id"])
-        if valor == CONTORNADO and m.get("tipo") in CORTE_CONTORNADO:
+        if foi_pulado(valor) and m.get("tipo") in CORTE_CONTORNADO:
             passos.append({**m, "como": "contornado", "corte": CORTE_CONTORNADO[m["tipo"]]})
         elif valor and convencido and m.get("tipo") == "inimigo":
             passos.append({**m, "como": "convencido", "corte": CORTE_CHEFE_CONVENCIDO})
@@ -91,6 +101,29 @@ def fator_jogado(passos_contornados: list[dict] | None) -> float:
     return 1.0 if corte <= 0 else max(PISO_CONTORNADO, 1.0 - corte)
 
 
+def fator_turnos(tipo: str | None, turnos: int | None) -> float:
+    """Quanto do XP fica pelos turnos que o herói jogou na conclusão: 4 de 8 = 50%, piso de 25%, 8 ou mais = cheio.
+    Sem contador (None), cheio."""
+    if turnos is None:
+        return 1.0
+    pede = TURNOS_PARA_CHEIO[_tipo(tipo)]
+    return max(PISO_TURNOS, min(1.0, max(0, int(turnos)) / pede))
+
+
+def turnos_do_mundo(world: dict | None) -> int | None:
+    """O contador de turnos do herói gravado no mundo da missão, ou None (missão de antes do contador)."""
+    valor = (world or {}).get(CAMPO_TURNOS) if isinstance(world, dict) else None
+    return None if valor is None else max(0, int(valor))
+
+
+def contar_turno(world: dict, *, abertura: bool, conta: bool) -> None:
+    """Abertura zera o contador (a missão nasce com ele); cada turno jogado soma um. Missão sem contador fica sem."""
+    if abertura:
+        world[CAMPO_TURNOS] = 0
+    elif conta and CAMPO_TURNOS in world:
+        world[CAMPO_TURNOS] = int(world.get(CAMPO_TURNOS) or 0) + 1
+
+
 def _motivos_jogado(passos: list[dict]) -> list[str]:
     def nomes(como: str) -> str:
         return "; ".join(str(m.get("rotulo") or m.get("id") or "") for m in passos if m.get("como", "contornado") == como)
@@ -104,15 +137,18 @@ def _motivos_jogado(passos: list[dict]) -> list[str]:
 
 
 def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int | None, vezes_antes: int = 0,
-                            passos_contornados: list[dict] | None = None) -> dict:
+                            passos_contornados: list[dict] | None = None, turnos: int | None = None) -> dict:
     """XP e Runas de uma conclusão, antes da Implacável. Devolve também os fatores e a frase do motivo.
-    passos_contornados (de contornados(world)): os passos do meio que a missão pulou, que não pagam XP."""
+    passos_contornados (de contornados(world)): os passos do meio que a missão pulou, que não pagam XP.
+    turnos (de turnos_do_mundo(world)): os turnos que o herói jogou; None paga cheio."""
     r, t = _rank(rank), _tipo(tipo)
     fator = fator_repeticao(vezes_antes)
     abaixo = abaixo_do_nivel(r, nivel_heroi)
     if abaixo:
         fator *= ABAIXO_DO_NIVEL
-    jogado = fator_jogado(passos_contornados)
+    por_contornados = fator_jogado(passos_contornados)
+    por_turnos = fator_turnos(t, turnos)
+    jogado = min(por_contornados, por_turnos)
     fator *= jogado
     xp = int(round(XP_POR_RANK[r] * MULTIPLICADOR_XP[t] * fator))
     # Runas não sofrem o freio de nível: dinheiro de missão fácil continua útil. A repetição vale para as duas.
@@ -122,10 +158,13 @@ def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int
         motivos.append("repetição" if vezes_antes == 1 else "repetida mais de uma vez")
     if abaixo:
         motivos.append(f"abaixo do seu nível (rank {r} vai até o nível {TETO_DA_FAIXA[r]})")
-    if jogado < 1.0:
+    if jogado < 1.0 and por_contornados <= por_turnos:
         motivos.extend(_motivos_jogado(passos_contornados or []))
+    elif jogado < 1.0:
+        motivos.append(f"poucos turnos jogados ({int(turnos or 0)} de {TURNOS_PARA_CHEIO[t]} para o XP cheio)")
     return {"rank": r, "tipo": t, "xp": xp, "runas": runas, "fator": fator, "abaixoDoNivel": abaixo,
-            "vezesAntes": int(vezes_antes), "fatorJogado": jogado, "motivo": "; ".join(motivos)}
+            "vezesAntes": int(vezes_antes), "fatorJogado": jogado, "fatorTurnos": por_turnos,
+            "turnos": turnos, "nivel": int(nivel_heroi or 1), "motivo": "; ".join(motivos)}
 
 
 def rank_do_roteiro(roteiro) -> str:
@@ -154,21 +193,54 @@ def marcar_conclusao(sheet: dict, roteiro_id: str, *, ja_concluido: bool = False
 
 # --------------------------------------------------------------------------- teto diário
 # Decisão do Erick (15/12, Wendel no nível 10 jogando um ato a cada ~25 minutos): cada conclusão paga o mesmo, mas
-# o herói sobe no máximo um nível por dia. O orçamento do dia é o XP que o nível em que ele começou o dia pede para
-# subir; passando dele, as conclusões do dia pagam TETO_DIARIO_EXCEDENTE. O dia vira no mesmo horário do limite de
-# turnos (app.plans.day_key). As Runas não mudam. Até o nível 4 (ranks E e D, o começo do jogo) não há teto: um
-# nível por dia ali prenderia o herói novo no nível 2 no primeiro dia.
-TETO_DIARIO_EXCEDENTE = 0.1
+# o XP do dia tem teto. Fase 1d (18/12, decisão 1 da Sasa, opção b): o teto é por faixa. Do nível 5 ao 10, meio
+# nível por dia, e o que passa paga 10%; do 11 em diante, um sexto de nível por dia, e o que passa não paga. O
+# pedido foi um quinto no 11+; a simulação (scripts/simular_progressao.py) deu o pesado de missões curtas no nível 20
+# no dia 52, fora da faixa de 55 a 75, e um sexto o leva ao dia 58 (61 com missões-sessão). O
+# orçamento é a fração do XP que o nível em que ele começou o dia pede para subir. O dia vira no mesmo horário do
+# limite de turnos (app.plans.day_key). As Runas não mudam. Até o nível 4 (ranks E e D, o começo do jogo) não há
+# teto: prender o herói novo ali faria o primeiro dia render pouco.
 TETO_DIARIO_A_PARTIR_DO_NIVEL = 5
+# (primeiro nível da faixa, fração de um nível por dia, quanto paga o que passa do orçamento)
+TETO_DIARIO_FAIXAS = ((5, 0.5, 0.1), (11, 1 / 6, 0.0))
+TETO_DIARIO_EXCEDENTE = TETO_DIARIO_FAIXAS[0][2]  # compatível: o excedente da primeira faixa
 CAMPO_XP_DIA = "xpDia"
 
 
-def orcamento_do_dia(nivel: int) -> int:
-    """XP que um herói desse nível pode ganhar cheio num dia: o que o nível dele pede para subir um."""
+def faixa_do_teto(nivel: int) -> tuple[float, float]:
+    """(fração de nível por dia, excedente) da faixa do nível."""
+    fracao, excedente = TETO_DIARIO_FAIXAS[0][1], TETO_DIARIO_FAIXAS[0][2]
+    for inicio, f, e in TETO_DIARIO_FAIXAS:
+        if int(nivel or 1) >= inicio:
+            fracao, excedente = f, e
+    return fracao, excedente
+
+
+def _xp_do_nivel(nivel: int) -> int:
     from app.engine.math import XP_BY_LEVEL
 
     n = max(1, min(int(nivel or 1), len(XP_BY_LEVEL) - 1))
     return XP_BY_LEVEL[n] - XP_BY_LEVEL[n - 1]
+
+
+def orcamento_do_dia(nivel: int) -> int:
+    """XP que um herói desse nível pode ganhar cheio num dia: a fração da faixa do que o nível pede para subir."""
+    n = max(int(nivel or 1), TETO_DIARIO_A_PARTIR_DO_NIVEL)
+    return int(round(_xp_do_nivel(n) * faixa_do_teto(n)[0]))
+
+
+def _fracao_texto(fracao: float) -> str:
+    nomes = {0.5: "meio nível", 0.2: "um quinto de nível", round(1 / 6, 6): "um sexto de nível", 1.0: "um nível"}
+    return nomes.get(round(fracao, 6), f"{fracao:g} de nível")
+
+
+def motivo_do_teto(nivel: int) -> str:
+    """A frase do corte, com o orçamento da faixa: "teto do dia na faixa 5–10: meio nível (1.700 XP hoje; ...)"."""
+    n = max(int(nivel or 1), TETO_DIARIO_A_PARTIR_DO_NIVEL)
+    fracao, excedente = faixa_do_teto(n)
+    faixa = "nível 11 em diante" if n >= TETO_DIARIO_FAIXAS[-1][0] else "níveis 5 a 10"
+    resto = f"o resto paga {int(round(excedente * 100))}%" if excedente > 0 else "o resto não paga"
+    return f"teto do dia nos {faixa}: {_fracao_texto(fracao)} ({orcamento_do_dia(n)} XP hoje; {resto})"
 
 
 def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]:
@@ -177,16 +249,18 @@ def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]
     atual = sheet.get(CAMPO_XP_DIA) if isinstance(sheet.get(CAMPO_XP_DIA), dict) else {}
     if atual.get("dia") != dia:
         atual = {"dia": dia, "ganho": 0, "nivel": int(sheet.get("nivel") or 1)}
-    orcamento = orcamento_do_dia(max(int(atual.get("nivel") or 1), TETO_DIARIO_A_PARTIR_DO_NIVEL))
+    nivel_do_dia = max(int(atual.get("nivel") or 1), TETO_DIARIO_A_PARTIR_DO_NIVEL)
+    orcamento = orcamento_do_dia(nivel_do_dia)
+    excedente = faixa_do_teto(nivel_do_dia)[1]
     ganho = int(atual.get("ganho") or 0)
     xp = max(0, int(xp))
     if int(sheet.get("nivel") or 1) < TETO_DIARIO_A_PARTIR_DO_NIVEL:
         orcamento = ganho + xp  # começo do jogo: sem teto (o contador segue, para o dia em que passar do 4)
     cheio = max(0, min(xp, orcamento - ganho))
-    pago = cheio + int(round((xp - cheio) * TETO_DIARIO_EXCEDENTE))
+    pago = cheio + int(round((xp - cheio) * excedente))
     atualizado = dict(sheet)
     atualizado[CAMPO_XP_DIA] = {**atual, "ganho": ganho + pago}
-    motivo = "" if pago == xp else f"teto de um nível por dia ({orcamento} XP hoje; o resto paga {int(TETO_DIARIO_EXCEDENTE * 100)}%)"
+    motivo = "" if pago == xp else motivo_do_teto(nivel_do_dia)
     return pago, atualizado, motivo
 
 
@@ -210,6 +284,11 @@ def tabela_publica() -> dict:
         "corteContornado": dict(CORTE_CONTORNADO),
         "corteChefeConvencido": CORTE_CHEFE_CONVENCIDO,
         "pisoContornado": PISO_CONTORNADO,
-        "tetoDiario": {"niveisPorDia": 1, "excedente": TETO_DIARIO_EXCEDENTE,
-                       "aPartirDoNivel": TETO_DIARIO_A_PARTIR_DO_NIVEL},
+        "tetoDiario": {"aPartirDoNivel": TETO_DIARIO_A_PARTIR_DO_NIVEL,
+                       "faixas": [{"aPartirDoNivel": inicio, "niveisPorDia": fracao, "excedente": excedente}
+                                  for inicio, fracao, excedente in TETO_DIARIO_FAIXAS],
+                       # compatível com a tela antiga: a primeira faixa
+                       "niveisPorDia": TETO_DIARIO_FAIXAS[0][1], "excedente": TETO_DIARIO_EXCEDENTE},
+        "turnosParaCheio": dict(TURNOS_PARA_CHEIO),
+        "pisoTurnos": PISO_TURNOS,
     }

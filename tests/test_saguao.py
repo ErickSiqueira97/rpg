@@ -175,10 +175,11 @@ async def test_codigo_da_sala_entra_e_expira(sala):
     # Precisa estar logado.
     client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
     assert (await client.post("/api/grupos/entrar-codigo", json={"codigo": codigo})).status_code == 401
-    # Entra como convidado (minúsculas e espaço valem) e escolhe o herói.
+    # Entra (minúsculas e espaço valem) e já senta com o herói que serve (Fase 1d: antes ficava como convite pendente).
     r = await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": " " + codigo.lower()})
     assert r.status_code == 200 and r.json()["id"] == gid and r.json()["codigo"] == ""  # só o anfitrião vê o código
-    assert (await _post(client, p, "sasa", f"/api/grupos/{gid}/aceitar", {"personagemId": p["sasa"]["c"]})).status_code == 200
+    assert r.json()["meuEstado"] == "aceito"
+    assert next(j for j in r.json()["jogadores"] if j["usuario"] == "sasa")["estado"] == "aceito"
     # Entrar de novo não duplica.
     again = await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": codigo})
     assert [j["usuario"] for j in again.json()["jogadores"]] == ["rizzo", "sasa"]

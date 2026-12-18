@@ -25,7 +25,7 @@ from app.engine.world import (
     shop_catalog,
 )
 from app.story import clean_line
-from app.items import ITEMS, descrever, raridade
+from app.items import ITEMS, descrever, historia_epica, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar_na_cidade
 from app.shop import COMERCIANTE_PADRAO, comprar as comprar_oferta, vitrine
 from app.techniques import aprender as aprender_tecnica, estado_tecnicas, estudar, preparar_deck
@@ -419,9 +419,9 @@ def _cidade_payload(c, character) -> dict:
     reavaliar_ok = bool(rank_guilda) and guilda.reavaliacao_disponivel(
         character.sheet or {}, guilda.avaliar(character.sheet or {}, character.attributes))
     return {
-        # Selo do hub: "Rank da Guilda: E" ou "Sem rank"; com "Reavaliação disponível" quando dá para subir.
+        # Selo do hub: "Rank E" ou "Sem rank" (guilda.rotulo_rank); com "Reavaliação disponível" quando dá para subir.
         "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
-                   "rotulo": (f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank")
+                   "rotulo": guilda.rotulo_rank(rank_guilda)
                    + (" · Reavaliação disponível" if reavaliar_ok else ""),
                    "reavaliacaoDisponivel": reavaliar_ok},
         "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
@@ -430,7 +430,7 @@ def _cidade_payload(c, character) -> dict:
             "mundo": satchel, "classe": str((character.sheet or {}).get("classeId") or ""),
             "atributos": character.attributes, "sheet": {**(character.sheet or {}), "classeId": str((character.sheet or {}).get("classeId") or "")},
         }),
-        "bau": agrupar(list(satchel.get("bau") or [])),
+        "bau": agrupar(list(satchel.get("bau") or []), historia_epica=historia_epica(character.sheet)),
         "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
         "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
         "inventario": satchel["inventario"],

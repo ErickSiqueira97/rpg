@@ -98,3 +98,37 @@ Histórias que cruzam mundos (a saga A Cicatriz do Multiverso) misturam a paleta
 | `dia-em-que-vespera-caiu:5` | 1851949881 | `missao-escada-que-fura-o-teto-do-rasgo` | 1542280397 |
 | `dia-em-que-vespera-caiu:6` | 40395465 | `grupo-provas-dos-novatos` | 1673536527 |
 | `pacto-das-lanternas-acesas` | 276713623 | `grupo-provas-1` | 1766601163 |
+
+### Fase 1d+1e (18/12/2026): as 37 que faltavam e as fora do padrão refeitas
+
+Pedido da Sasa: pintar o que faltava e refazer as que saíram do padrão (faixas pretas, letras ou números pintados,
+cartaz com texto, cena chapada ou escura demais, sem o herói). Os prompts que pediam texto foram reescritos e o
+prompt negativo passou a barrar números, placas e faixas. Sementes das versões que entraram:
+
+| Chave | Semente | Chave | Semente |
+| --- | --- | --- | --- |
+| `contrato-pedagio-da-vila-seca` | 1104663351 | `grupo-patibulo-3` | 288740671 |
+| `grupo-torre-das-cartas-vivas` | 708402232 | `grupo-provas-2` | 247763459 |
+| `grupo-torre-cartas-1` | 1915931108 | `grupo-festival-das-academias` | 1169735190 |
+| `grupo-torre-cartas-2` | 2004009275 | `grupo-festival-1` | 1639639086 |
+| `grupo-semente-que-cobra` | 1412063593 | `grupo-festival-2` | 66916797 |
+| `grupo-semente-1` | 714036474 | `descida-das-sete-cobrancas` | 2117715966 |
+| `grupo-semente-2` | 1973410341 | `descida-das-sete-cobrancas:1` | 959227927 |
+| `grupo-saloes-do-avesso` | 378700132 | `descida-das-sete-cobrancas:2` | 1800281622 |
+| `grupo-saloes-1` | 1710162594 | `descida-das-sete-cobrancas:3` | 1703754371 |
+| `grupo-saloes-2` | 141547310 | `descida-das-sete-cobrancas:4` | 1893186308 |
+| `grupo-saloes-3` | 1388993860 | `descida-das-sete-cobrancas:5` | 1478332041 |
+| `grupo-horas-vazias-do-areal` | 470193339 | `descida-das-sete-cobrancas:6` | 680703074 |
+| `grupo-horas-vazias-1` | 1706978669 | `avesso-da-costura-2` | 1632856780 |
+| `grupo-horas-vazias-2` | 1869356188 | `coroa-de-ferrugem-1` | 696848818 |
+| `grupo-horas-vazias-3` | 890918076 | `grupo-serpe-1` | 1198424087 |
+| `grupo-rachadura-na-bigorna` | 1855574988 | `herdeiro-da-areia-lenta-1` | 903541974 |
+| `grupo-bigorna-1` | 490006248 | `legiao-que-ninguem-conta:6` | 1109798803 |
+| `grupo-bigorna-2` | 1935027694 | `legiao-que-ninguem-conta:5` | 518002143 |
+| `grupo-bigorna-3` | 1165140654 | `quatro-mestres-antes-do-ocaso:1` | 1203989324 |
+| `grupo-fiandeira-atras-das-linhas` | 560215792 | `quatro-mestres-antes-do-ocaso:5` | 503358267 |
+| `grupo-fiandeira-1` | 2109644239 | `missao-casa-das-criancas-de-ferro` | 687912629 |
+| `grupo-fiandeira-2` | 1961770394 | `missao-tres-que-cavam-a-cinza` | 1035107445 |
+| `grupo-praca-do-patibulo` | 1844507907 | `dia-em-que-vespera-caiu:2` | 980689695 |
+| `grupo-patibulo-1` | 106934505 | `grupo-escadaria-doze-horas` | 212887470 |
+| `grupo-patibulo-2` | 773490927 |  | |
