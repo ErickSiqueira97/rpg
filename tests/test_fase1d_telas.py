@@ -135,3 +135,64 @@ def test_bug3_npc_secreto_em_cena_aparece_no_painel_sem_o_segredo():
     # Fora da cena dele, não aparece.
     world["local"] = "Cais de Véspera"
     assert "Homem de capa encerada" not in [n["nome"] for n in mundo_publico(world)["npcs"]]
+
+
+# ------------------------------------------------------------------ bug 2: modificador de atributo na saga
+# Não reproduzido: o motor já usa o modificador da ficha. Este teste trava isso (teste de atributo, de perícia
+# e de técnica: a regra que o hub mostra, a rolagem do motor e o resumo da mesa batem com a ficha).
+
+ATTRS_INT = {"forca": 10, "agilidade": 12, "vigor": 12, "percepcao": 12, "intelecto": 14, "essencia": 10}
+_INTENCAO = {"intencao": "investigar", "vantagem": "nenhuma", "condicao": "", "falha": "nenhum", "alvo": "", "circulo": 1,
+             "via": "", "cobertura": "", "zona": "", "alcance": "", "cura": False, "usar_inspiracao": False,
+             "forcado": False, "motivoCd": ""}
+
+
+def _modificador(valor):
+    return (valor - 10) // 2
+
+
+def test_bug2_teste_de_intelecto_usa_o_modificador_da_ficha():
+    import json
+
+    from app.engine.resolve import resolve_action
+
+    hero = Character("c", "u", "Ana", "x", "cacador", "", ATTRS_INT, ensure_level_one_marks(blank_sheet("cacador", ATTRS_INT)))
+    world = initial_world(hero, STARTER)
+    for teste in ({"tipo": "pericia", "pericia": "investigacao", "atributo": "intelecto", "dificuldade": "medio"},
+                  {"tipo": "atributo", "pericia": "", "atributo": "intelecto", "dificuldade": "medio"}):
+        res = resolve_action(character=hero, world=json.loads(json.dumps(world)), action="Examino os registros do farol com cuidado.",
+                             intent={**_INTENCAO, **teste}, seed="s", mode="normal", profile="", abertura=False, now=0)
+        assert res["rolagem"]["atributo"] == "intelecto"
+        assert res["rolagem"]["modAtributo"] == _modificador(ATTRS_INT["intelecto"]) == 2
+
+
+def test_bug2_tecnica_de_intelecto_rola_com_o_mesmo_modificador_que_o_hub_mostra():
+    import json
+
+    from app.engine.resolve import parse_intent, resolve_action
+    from app.techniques import TECNICAS, deck, estado_tecnicas, montar_deck_inicial
+
+    sheet = ensure_level_one_marks(blank_sheet("grimorista", ATTRS_INT))
+    sheet.update({"viaId": "grimorio", "deck": []})
+    montar_deck_inicial(sheet, ATTRS_INT)
+    hero = Character("c", "u", "Ana", "x", "grimorista", "", ATTRS_INT, sheet)
+    linhas = {linha["id"]: linha for linha in estado_tecnicas(sheet, ATTRS_INT)["tecnicas"]}
+    world = initial_world(hero, STARTER)
+    for inimigo in world.get("inimigos") or []:
+        if inimigo.get("final"):
+            inimigo.update({"ativo": True, "zona": "perto"})
+    world.update({"pe": 10, "peMax": 10})
+    conferidas = 0
+    for tid in deck(sheet):
+        regra = linhas[tid]["regra"]
+        if regra.get("atributo") != "intelecto":
+            continue
+        intent = parse_intent(json.dumps({"intencao": "tecnica", "teste": {"tipo": "tecnica", "alvo": "guardião", "circulo": TECNICAS[tid]["circulo"]}}))
+        res = resolve_action(character=hero, world=json.loads(json.dumps(world)), action=f"Uso {TECNICAS[tid]['nome']} contra o Guardião.",
+                             intent=intent, seed="s", mode="missao", profile="normal", abertura=False, now=0)
+        rolagem = res.get("rolagem") or {}
+        if rolagem.get("atributo") != "intelecto":
+            continue
+        assert regra["mod"] == rolagem["modAtributo"] == _modificador(ATTRS_INT["intelecto"])
+        conferidas += 1
+    assert conferidas >= 1
