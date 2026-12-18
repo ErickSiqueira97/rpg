@@ -359,6 +359,10 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     else:
         conta = "1 natural — erro" if g.fumble else f"{used} + {a.flat} = {g.total} vs CA {g.target_ac} — erro"
         linhas.append(f"⚔️ Ataque: {conta}")
+    # Fase 1d (duelo e todos os modos): com Ataque Extra, cada golpe tem o seu rótulo ("2º ataque") e os seus números.
+    rotulo = f"{swing + 1}º ataque" if a.swings > 1 else "Ataque"
+    if a.swings > 1 and linhas[-1].startswith("⚔️ Ataque:"):
+        linhas[-1] = "⚔️ " + rotulo + ":" + linhas[-1][len("⚔️ Ataque:"):]
     if a.notes and swing == 0:
         linhas[-1] += " · " + ", ".join(a.notes)
     if g.notes:
@@ -369,7 +373,7 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     return {
         "dados": dice, "modo": modo, "usado": used, "mod": a.flat, "total": g.total, "cd": g.target_ac,
         "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage, "critico": g.crit,
-        "tipo": "ataque", "rotulo": "Ataque", "atributo": a.ability,
+        "tipo": "ataque", "rotulo": rotulo, "atributo": a.ability,
         "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
         "notas": list(a.notes),
     }
@@ -399,11 +403,13 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     total_damage = 0
     last_roll = None
     any_hit = False
+    golpes = []
     for swing in range(a.swings):
         targets = _active_enemies(world)
         if not targets:
             break
         last_roll = _um_golpe(character, world, sheet, intent, a, swing, targets[0], linhas, seed, mode, action)
+        golpes.append(dict(last_roll))
         total_damage += last_roll["dano"]
         any_hit = any_hit or last_roll["resultado"] == "sucesso"
     npcs.depois_do_ataque(world, enemy)
@@ -413,4 +419,9 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     roll = last_roll or {"dados": [], "modo": "normal", "usado": 0, "mod": a.flat, "total": 0, "cd": ac, "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
     roll["dano"] = total_damage
     roll["resultado"] = "sucesso" if any_hit else "falha"
+    if len(golpes) > 1:
+        # "Rolagens fantasma" (Fase 1d): o resumo misturava o dado do último golpe com o resultado de todos. Agora
+        # cada golpe leva a própria rolagem; o topo continua sendo o total, marcado como resumo.
+        roll["golpes"] = golpes
+        roll["rotulo"] = f"{len(golpes)} ataques"
     return _finish(character, world, sheet, "", linhas, roll, intent, success=any_hit, seed=seed, mode=mode, profile=profile, damage_already=True)

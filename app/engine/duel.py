@@ -148,9 +148,28 @@ def make_profile(
 
 
 def profile_from_character(character, level: int | None = None) -> dict:
+    """O lutador do treino e do duelo a partir da ficha. Fase 1d: no nível real da ficha, os PV, a arma e a CA vêm da
+    ficha equipada (antes vinham só da fórmula da classe, sem a arma nem a armadura que o herói usa)."""
     sheet = character.sheet or {}
     class_id = sheet.get("classeId") or "espadachim"
     chosen = int(level or sheet.get("nivel") or 1)
+    perfil = _perfil_base(character, sheet, class_id, chosen)
+    if chosen != int(sheet.get("nivel") or 1):
+        return perfil
+    equipados = dict(((character.satchel or {}) if isinstance(getattr(character, "satchel", None), dict) else {}).get("equipados") or {})
+    if int(sheet.get("vidaMax") or 0) > 0:
+        perfil["vida"] = perfil["vidaMax"] = int(sheet["vidaMax"])
+    if equipados:
+        sides, _tipo, _distancia, _atributo = weapon_profile(class_id, {**sheet, "nivel": chosen}, character.attributes,
+                                                              "corpo", {"equipados": equipados})
+        perfil["dado"] = max(int(perfil["dado"]), int(sides)) if class_id == "furioso" else int(sides)
+        perfil["ca"] = min(armor_class_cap(chosen), armor_class(character.attributes, {**sheet, "nivel": chosen},
+                                                                {"equipados": equipados, "furiaAtiva": class_id == "furioso"}))
+        perfil["equipados"] = equipados
+    return perfil
+
+
+def _perfil_base(character, sheet: dict, class_id: str, chosen: int) -> dict:
     return make_profile(
         class_id,
         character.attributes,

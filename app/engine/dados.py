@@ -73,6 +73,15 @@ def _origem(semente: str, base: str) -> str:
     return ""
 
 
+def _numero_do_golpe(semente: str, base: str) -> int:
+    """1 para o primeiro golpe da ação de ataque ("…|ataque"), 2 para "…|ataque|1" e assim por diante."""
+    partes = _partes(semente, base)
+    if "ataque" not in partes:
+        return 0
+    depois = partes[partes.index("ataque") + 1:]
+    return int(depois[0]) + 1 if depois and str(depois[0]).isdigit() else 1
+
+
 def _grupo(chave: str, rotulo: str, quem: str) -> dict:
     return {"chave": chave, "rotulo": rotulo, "quem": quem, "dados": []}
 
@@ -162,6 +171,9 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         nota = notas.get(semente, {})
         fase = "d20" if lados == 20 else "efeito"
         rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem)
+        golpe = _numero_do_golpe(semente, base) if origem == "ataque" and rolagem.get("golpes") else 0
+        if golpe:  # Ataque Extra (Fase 1d): "Seu 2º ataque" e "Seu dano (2º ataque)", cada um com os seus dados
+            rotulo = f"Seu dano ({golpe}º ataque)" if fase == "efeito" else f"Seu {golpe}º ataque"
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:
             atual = _grupo(chave, rotulo, quem)
@@ -243,6 +255,10 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         resumo["efeito"] = rolagem["efeito"]
     if rolagem.get("dano"):
         resumo["dano"] = rolagem["dano"]
+    if isinstance(rolagem.get("golpes"), list):
+        # Um resumo por golpe, cada um com os próprios números (o topo é o total da ação).
+        resumo["golpes"] = [r for r in (resumo_mecanico({k: v for k, v in g.items() if k != "golpes"})
+                                         for g in rolagem["golpes"]) if r]
     if rolagem.get("psiquicoD6"):
         resumo["psiquico"] = int(rolagem.get("psiquico") or 0)
         resumo["psiquicoD6"] = int(rolagem["psiquicoD6"])

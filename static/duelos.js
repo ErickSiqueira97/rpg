@@ -323,7 +323,10 @@
       abrirBtn.addEventListener("click", () => abrir(r.duelo).catch((e) => say(e.message)));
       estado.append(abrirBtn);
     } else if (r.naFila) {
-      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido.";
+      // Fase 1d: duelo ranqueado com a sua ficha real; a fila começa com ±1 nível e abre com a espera.
+      const janela = r.janelaNivel == null ? "" : r.janelaNivel >= 20 ? " Já vale qualquer nível da sua faixa."
+        : " Aceitando até " + r.janelaNivel + (r.janelaNivel === 1 ? " nível" : " níveis") + " de diferença (abre com a espera).";
+      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido, com a sua ficha de verdade." + janela;
     } else {
       estado.textContent = "Fora da fila de duelo ranqueado.";
     }

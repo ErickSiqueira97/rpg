@@ -7003,7 +7003,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   const jogo = document.querySelector("#jogo");
   if (jogo && jogo.contains(host)) jogo.dataset.mesaRolando = "";
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=18");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=19");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {

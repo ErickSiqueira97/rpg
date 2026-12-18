@@ -46,6 +46,9 @@ DIVISIONS = (
 )
 # Jogo assíncrono: a busca abre a faixa de divisão conforme a espera (segundos → distância).
 QUEUE_WINDOWS = ((0, 0), (600, 1), (3600, 2), (6 * 3600, 4), (24 * 3600, len(DIVISIONS)))
+# Pareamento por nível real (Fase 1d, decisão 3): começa com ±1 nível e abre aos poucos se ninguém aparecer.
+# (segundos de espera, diferença de nível aceita). Depois de 10 min vale a faixa inteira (5-10, 11-16, 17-20).
+LEVEL_WINDOWS = ((0, 1), (60, 2), (180, 3), (600, 20))
 SURRENDER = re.compile(r"\b(me rendo|rendo-me|eu desisto|desisto do duelo|me entrego)\b")
 
 DUEL_SCHEMA = """
@@ -149,6 +152,14 @@ def division_name(gems: int) -> str:
     return DIVISIONS[division_index(gems)]
 
 
+def level_window(waited: int) -> int:
+    distance = 0
+    for after, allowed in LEVEL_WINDOWS:
+        if waited >= after:
+            distance = allowed
+    return distance
+
+
 def queue_window(waited: int) -> int:
     distance = 0
     for after, allowed in QUEUE_WINDOWS:
@@ -193,7 +204,10 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "nivelReal": real,
         "classeId": class_id,
         "racaId": race_id,
-        "vidaMax": _hp(class_id, int(attrs.get("vigor", 10)), level, race_id),
+        # Fase 1d (decisão 3, opção a): a ficha real. PV da ficha (com itens, talentos e marcos), não da fórmula da
+        # classe; só sem PV gravado (ficha antiga) ou com nível forçado cai na fórmula.
+        "vidaMax": (int(sheet["vidaMax"]) if level == real and int(sheet.get("vidaMax") or 0) > 0
+                    else _hp(class_id, int(attrs.get("vigor", 10)), level, race_id)),
         "ca": armor_class(attrs, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
         "dado": profile["dado"],
@@ -589,11 +603,16 @@ class DuelService:
         return self.ranked_status(user)
 
     def match(self, now: int | None = None) -> list[str]:
-        """Pareia a fila: mesma temporada e faixa de nível; a distância de divisão cresce com a espera."""
+        """Pareia a fila: mesma temporada e faixa de nível; a distância de divisão cresce com a espera, e a de nível
+        real também (Fase 1d: ±1 nível no começo, abrindo até a faixa inteira em 10 minutos)."""
         now = self.now() if now is None else now
         created: list[str] = []
         with self.store._lock, self.db:
             queue = self.db.execute("SELECT * FROM ranked_queue ORDER BY enqueued_at, user_id").fetchall()
+            niveis = {}
+            for entrada in queue:
+                ficha = self.store.get_character(entrada["user_id"], entrada["character_id"])
+                niveis[entrada["user_id"]] = int(((ficha.sheet if ficha else None) or {}).get("nivel") or 1)
             used: set[str] = set()
             for i, a in enumerate(queue):
                 if a["user_id"] in used:
@@ -605,6 +624,10 @@ class DuelService:
                     if a["season_id"] != b["season_id"] or a["bracket"] != b["bracket"]:
                         continue
                     if abs(int(a["division"]) - int(b["division"])) > window:
+                        continue
+                    # A janela de nível é a de quem espera há mais tempo (os dois aceitam a mesma diferença).
+                    espera = now - min(int(a["enqueued_at"]), int(b["enqueued_at"]))
+                    if abs(niveis[a["user_id"]] - niveis[b["user_id"]]) > level_window(espera):
                         continue
                     created.append(self._create_ranked(a, b, now))
                     used.update({a["user_id"], b["user_id"]})
@@ -619,7 +642,8 @@ class DuelService:
         )
         for seat, entry in enumerate((a, b)):
             character = self.store.get_character(entry["user_id"], entry["character_id"])
-            snapshot = fighter_snapshot(character, int(entry["bracket"]))
+            # Decisão 3 (Fase 1d): o duelo ranqueado usa a ficha real, no nível real (antes nivelava pela faixa).
+            snapshot = fighter_snapshot(character, int((character.sheet or {}).get("nivel") or 1))
             self.db.execute(
                 "INSERT INTO duel_participants (duel_id, user_id, seat, character_id, snapshot_json, accepted_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (duel_id, entry["user_id"], seat, entry["character_id"], json.dumps(snapshot, ensure_ascii=False), now),
@@ -652,6 +676,8 @@ class DuelService:
             "gemasParaSubir": GEMS_PER_DIVISION - gems % GEMS_PER_DIVISION if division_index(gems) < len(DIVISIONS) - 1 else 0,
             "naFila": bool(queued),
             "filaDesde": queued["enqueued_at"] if queued else None,
+            # Fase 1d: até quantos níveis de diferença a fila aceita agora (abre com a espera).
+            "janelaNivel": level_window(now - int(queued["enqueued_at"])) if queued else None,
             "duelo": active["id"] if active else None,
             "ranking": [{"usuario": r["username"], "gemas": int(r["gems"]), "divisao": division_name(int(r["gems"]))} for r in top],
         }
