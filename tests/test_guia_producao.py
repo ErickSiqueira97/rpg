@@ -7,7 +7,7 @@ GUIA = Path("docs/producao.md")
 
 
 def _variaveis_do_config():
-    return set(re.findall(r'get\\("([A-Z][A-Z0-9_]+)"', Path("app/config.py").read_text(encoding="utf-8")))
+    return set(re.findall(r'get\("([A-Z][A-Z0-9_]+)"', Path("app/config.py").read_text(encoding="utf-8")))
 
 
 def test_toda_variavel_citada_no_guia_existe_no_config():
