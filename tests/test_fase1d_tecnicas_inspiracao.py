@@ -1,0 +1,45 @@
+"""Fase 1d, Frente A (motor): Folhear o Amanhã sem dano e a Inspiração mostrando "2 → 7 (+5)"."""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from test_bug05_tecnicas import ATTRS, _mundo, _turno  # noqa: E402
+
+from app.engine.acao_testes import _maybe_bonus_die  # noqa: E402
+from app.techniques import TECNICAS, carta  # noqa: E402
+
+
+def test_folhear_o_amanha_nao_tem_dado_de_dano_no_cartao_nem_na_rolagem():
+    """O cartão "2d8+4" não se reproduz: a carta não tem dados e a rolagem é de utilidade, sem dano."""
+    sheet = {"classeId": "punho_de_aura", "nivel": 5, "reserva": "plena", "viaId": "aura"}
+    regra = carta(TECNICAS["magia_adivinhacao"], sheet, ATTRS, "")["regra"]
+    assert regra["dados"] is None and regra["media"] is None and regra["dano"] == ""
+    res = _turno("Uso Folhear o Amanhã", {"tipo": "salvaguarda", "atributo": "percepcao"})
+    rolagem = res["rolagem"]
+    assert rolagem["efeito"] == "utilidade" and not rolagem.get("dano") and not rolagem.get("danoDados")
+
+
+def _ultimo_teste_que_falhou(usado=2):
+    return {"tipo": "teste", "rotulo": "Atletismo", "dados": [usado], "usado": usado, "natural": usado, "mod": 3,
+            "total": usado + 3, "cd": 12, "resultado": "falha"}
+
+
+def test_rerrolar_com_inspiracao_guarda_o_dado_novo_e_mostra_a_diferenca():
+    mundo = _mundo(ultimaRolagem=_ultimo_teste_que_falhou(2))
+    sheet = {"inspiracao": True}
+    res = _maybe_bonus_die(json.loads(json.dumps(mundo)), sheet, "Uso minha inspiração.", "seed-insp")
+    rolagem = res["rolagem"]
+    novo = rolagem["usado"]
+    assert rolagem["dados"] == [novo] and rolagem["total"] == novo + 3
+    assert rolagem["inspiracao"] == {"antes": 2, "depois": novo}
+    assert f"d20 2 → {novo} ({novo - 2:+d})" in res["linhas"][0]
+    assert sheet["inspiracao"] is False
+
+
+def test_inspiracao_no_ataque_aparece_nos_atalhos_do_duelo_e_da_missao():
+    duelo = Path("static/duelo-tela.js").read_text(encoding="utf-8")
+    missao = Path("static/app.js").read_text(encoding="utf-8")
+    assert "Atacar com Inspiração" in duelo and "usando minha inspiração" in duelo
+    assert "Atacar com Inspiração" in missao

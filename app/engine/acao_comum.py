@@ -67,7 +67,7 @@ def _spend_inspiration(sheet: dict, seed: str, current_used: int, falhou: Callab
         return current_used, f"✨ Inspiração Heroica guardada: o d20 ({current_used}) já bastou."
     sheet["inspiracao"] = False
     reroll = roll_die(roller(seed + "|inspiracao"), 20)
-    return reroll, f"✨ Inspiração Heroica gasta: novo d20 = {reroll} (antes {current_used}; vale o novo)"
+    return reroll, f"✨ Inspiração Heroica gasta: d20 {current_used} → {reroll} ({reroll - current_used:+d}; vale o novo)"
 
 
 def _roll_dominion(character, world: dict, sheet: dict, seed: str, grade: str, mode: str, *, stacked: bool = False) -> tuple[bool, list[str], dict]:

@@ -266,6 +266,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     cd = int(last.get("cd") or 10)
     lines: list[str] = []
     new_total = None
+    reroll: int | None = None
     pool = list(world.get("dadosBonus") or [])
     if wants_bonus and pool:
         die = pool.pop(0)
@@ -285,7 +286,10 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
         sheet["inspiracao"] = False
         reroll = roll_die(rng, 20)
         new_total = reroll + base
-        lines.append(f"✨ Inspiração Heroica: novo d20 = {reroll} (antes {last.get('usado')}) → {new_total} vs CD {cd}")
+        antes = int(last.get("usado") or 0)
+        # Fase 1d: a tela mostrava o dado novo, mas somava só a diferença. Agora a linha diz "2 → 7 (+5)" e a rolagem
+        # guarda o d20 novo, para a mesa e o resumo mostrarem o mesmo número.
+        lines.append(f"✨ Inspiração Heroica: d20 {antes} → {reroll} ({reroll - antes:+d}) → {new_total} vs CD {cd}")
     else:
         line = "Você não tem dado de bônus nem Inspiração Heroica disponível agora. Nada foi rolado."
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -294,6 +298,8 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     lines[-1] += " — sucesso" if success else " — falha"
     roll = dict(last)
     roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
+    if reroll is not None:
+        roll.update({"usado": reroll, "dados": [reroll], "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
     if success:
         roll.pop("pista", None)
     else:

@@ -332,6 +332,8 @@
     }
     const alvo = ele.nome || "o oponente";
     const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + "." }];
+    // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
+    if (eu.inspiracao && !eu.podeRerrolar) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " usando minha inspiração." });
     ideias.push(...atalhosDeTecnica(eu, alvo));
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
     // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.

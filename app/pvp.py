@@ -745,7 +745,8 @@ class DuelService:
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
                     "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world),
-                    "tecnicas": _tecnicas_do_duelo((snap or {}).get("sheet") or {})} if p["user_id"] == user_id else {}),
+                    "tecnicas": _tecnicas_do_duelo((snap or {}).get("sheet") or {}),
+                    "inspiracao": bool(((snap or {}).get("sheet") or {}).get("inspiracao"))} if p["user_id"] == user_id else {}),
             })
         your_turn = duel["state"] == "ativo" and duel["turn_seat"] == mine["seat"]
         return {

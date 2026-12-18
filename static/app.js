@@ -6532,6 +6532,9 @@ function atualizarAtalhos(mundo) {
     // O servidor diz com o que o herói ataca (arma equipada ou punhos); o texto segue isso.
     const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
     ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + " " + golpe + "." });
+    // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
+    const insp = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
+    if (insp && insp.disponivel) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " " + golpe + " usando minha inspiração." });
     if (mundo.peMax && pe > 0 && !nulo) {
       ideias.push({
         rotulo: via ? "Técnica de " + via : "Usar técnica",
