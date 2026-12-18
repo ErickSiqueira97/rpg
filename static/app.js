@@ -3342,7 +3342,7 @@ let tecnicasJsCarregando = null;
 function carregarTecnicasJs() {
   tecnicasJsCarregando = tecnicasJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/tecnicas.js?v=6";
+    script.src = "/static/tecnicas.js?v=7";
     script.onload = pronto;
     script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir as técnicas agora. Tente de novo.")); };
     document.head.append(script);

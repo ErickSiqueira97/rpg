@@ -190,7 +190,7 @@ def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     assert "idTurno: idDoEnvio(payload.texto)" in js
     assert 'event === "fechado"' in js
     assert "if (resultado.ok) envioSemConfirmacao = null;" in js
-    assert "/static/app.js?v=108" in (raiz / "index.html").read_text(encoding="utf-8")
+    assert "/static/app.js?v=109" in (raiz / "index.html").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ 3) ação repetida fora de combate
@@ -312,7 +312,7 @@ def test_quadro_da_tecnica_diz_contra_a_ca():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "tecnicas.js").read_text(encoding="utf-8")
     assert '" contra a CA"' in js and '" vs CA"' not in js
-    assert "/static/tecnicas.js?v=6" in (raiz / "app.js").read_text(encoding="utf-8")  # baixa quando o hub abre
+    assert "/static/tecnicas.js?v=7" in (raiz / "app.js").read_text(encoding="utf-8")  # baixa quando o hub abre
 
 
 # ------------------------------------------------------------------ 5) estabilidade
