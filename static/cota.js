@@ -54,7 +54,14 @@
       + "meia-noite (horário de Brasília), quando eles renovam. Nada foi gasto.";
   }
 
-  const api = { visivel, restam, valorChip, textoTurnos, esgotado, textoConfirmacao, textoEsgotado };
+  // Motivo curto que fica junto do botão desligado, antes do clique (Fase 1d): "" quando ainda há turno.
+  function motivoSemTurnos(v) {
+    if (!esgotado(v)) return "";
+    return "Sem turnos" + (v.narrador ? " com narrador" : "") + " hoje (" + v.usados + " de " + v.limite + "). "
+      + "Eles renovam à meia-noite, horário de Brasília.";
+  }
+
+  const api = { visivel, restam, valorChip, textoTurnos, esgotado, textoConfirmacao, textoEsgotado, motivoSemTurnos };
   raiz.rpgCota = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

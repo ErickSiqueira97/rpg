@@ -2176,6 +2176,7 @@ function atualizarHudTurnos(texto, visivel) {
   chip.setAttribute("aria-label", texto);
   chip.title = texto;
   document.querySelector("#menu-conta-plano").textContent = texto;
+  aplicarCotaNosBotoes();
 }
 
 // HUD: Diamantes da conta (o mesmo saldo da Loja) e Runas do herói ativo.
@@ -2581,6 +2582,7 @@ async function carregarCampanhas() {
   if (semCapa && sagas.length) renderizarAventuras((sagasLista || []).filter((s) => !s.vazia));
   if (!window.rpgCarrossel) {
     lista.replaceChildren(...sagas.map((saga) => cartaoSaga(saga, ficha)));
+    aplicarCotaNosBotoes();
     return;
   }
   const itens = rpgCarrossel.ordenar(sagas.map((saga, ordem) => ({ saga, ordem, ...resumoSaga(saga) })));
@@ -2599,6 +2601,7 @@ async function carregarCampanhas() {
     lista.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
     if (i == null) { detalhe.replaceChildren(); return; }
     detalhe.replaceChildren(cartaoSaga(itens[i].saga, ficha, { semBanner: true }));
+    aplicarCotaNosBotoes();
     const botao = itens[i].elemento.querySelector(".carta-detalhes");
     if (botao) botao.setAttribute("aria-expanded", "true");
   };
@@ -2620,6 +2623,7 @@ async function carregarCampanhas() {
     },
   });
   sagaCarrosselPos[heroi] = itens[inicio] ? itens[inicio].saga.id : null;
+  aplicarCotaNosBotoes();
   avisoDaProva(lista, itens.filter((x) => x.status === "bloqueada" && (x.faltam || []).includes(FALTA_PROVA)).length, ["saga", "sagas"],
     () => irAGuilda().catch((error) => say(error.message)));
 }
@@ -2714,7 +2718,7 @@ function cartaCarrosselSaga(item, abrirDetalhes) {
     acao = { texto: "Continuar", aoClicar: () => abrirSaga(aventura.id, { retomando: true }).catch((error) => say(error.message)) };
   } else if (status === "disponivel" && proximo && proximo.roteiroId) {
     // "Jogar" só: a linha do cartão já diz qual ato é ("Próximo: Ato 1, ..."), e o botão cabe numa linha (D3).
-    acao = { texto: "Jogar", aoClicar: () => jogarAto(proximo.roteiroId) };
+    acao = { texto: "Jogar", aoClicar: () => jogarAto(proximo.roteiroId), precisaTurno: true };
   }
   return cartaCarrossel({
     titulo: saga.titulo,
@@ -2787,11 +2791,12 @@ function irParaNoMapa(acao) {
 }
 
 // Jogar (ou continuar) um ato pelo roteiro: a mesma regra da lista de atos.
-function jogarAto(roteiroId) {
-  const emAndamento = (sagasLista || []).find((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId
-    && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
-  const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, roteiroId);
-  acao.catch((error) => say(error.message));
+function jogarAto(roteiroId, nivelSugerido, botao) {
+  if (nivelSugerido == null) {
+    const ato = (sagasDasCampanhas || []).flatMap((s) => s.atos || []).find((a) => a.roteiroId === roteiroId);
+    nivelSugerido = ato ? ato.nivelSugerido : null;
+  }
+  entrarNoAto(roteiroId, nivelSugerido, botao).catch((error) => say(error.message));
 }
 
 function cartaoSaga(saga, ficha, opcoes = {}) {
@@ -2810,7 +2815,8 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         estado: ato.estado,
         resumo: ["disponivel", "concluido"].includes(ato.estado) ? ato.resumo : "",
         banner: ato.banner,
-        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId) } : null,
+        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", precisaTurno: !aventuraDoAto(ato),
+          aoClicar: (evento) => jogarAto(ato.roteiroId, ato.nivelSugerido, evento && evento.currentTarget) } : null,
       })),
     }));
   } else {
@@ -2887,12 +2893,13 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
       const botao = no("button", "saga-jogar", emAndamento ? "Continuar o ato" : "Jogar o Ato " + ato.numero);
       botao.type = "button";
+      if (!emAndamento) botao.dataset.precisaTurno = "";
       if (ato.nivelSugerido) item.append(no("p", "muted", "Nível sugerido: " + ato.nivelSugerido));
       botao.addEventListener("click", () => {
-        const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, ato.roteiroId);
-        acao.catch((error) => say(error.message));
+        entrarNoAto(ato.roteiroId, ato.nivelSugerido, botao).catch((error) => say(error.message));
       });
       item.append(botao);
+      aplicarCotaNoBotao(botao, window.rpgCota.motivoSemTurnos(cotaTurnosHoje));
     }
     atos.append(item);
   });
@@ -2917,19 +2924,91 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
   return card;
 }
 
+// etapaDaCriacao(texto): quem começou a criação mostra em que etapa está (Fase 1d: criar e narrar a abertura passa de
+// um minuto às vezes, e a tela não pode ficar parada sem dizer nada). comEtapas() liga e desliga.
+let etapaDaCriacao = () => {};
+async function comEtapas(botao, texto, fn) {
+  return (await entradaMissao()).ocupar(botao, texto, async (progresso) => {
+    etapaDaCriacao = progresso;
+    try { return await fn(); } finally { etapaDaCriacao = () => {}; }
+  });
+}
 async function criarMissao(personagemId, roteiroId, dificuldade) {
+  const etapa = (texto) => etapaDaCriacao(texto);
   const body = { personagemId: personagemId };
   if (roteiroId) body.roteiroId = roteiroId;
   if (dificuldade) body.dificuldade = dificuldade;
+  etapa("Preparando a aventura…");
   const saga = await api("/api/sagas", {
     method: "POST",
     body: JSON.stringify(body),
   });
+  etapa("Abrindo a missão…");
   await carregarSagas();
   await abrirSaga(saga.id);
   if (!saga.mensagens || saga.mensagens.length === 0) {
+    etapa("O mestre está narrando a abertura…");
     await envioDeAcao.enviar({ abertura: true });
   }
+}
+
+// Fase 1d: entrar num ato novo da saga. Sem turnos hoje, avisa em vez de começar; acima do nível sugerido,
+// pergunta antes; durante a criação, o botão diz em que etapa está. Continuar um ato em andamento não pergunta.
+const entradaMissao = () => import("/static/entrada-missao.js?v=1");
+function nivelDoHeroiEscolhido() {
+  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  return Number((ficha && ficha.nivel) || 1);
+}
+// Turnos do dia acabaram: avisa e devolve true (o servidor barraria a abertura). Nada é gasto.
+async function semTurnosHoje() {
+  if (window.rpgCota.esgotado(cotaTurnosHoje)) {
+    await rpgConfirmar({ titulo: "Turnos de hoje acabaram", texto: window.rpgCota.textoEsgotado(cotaTurnosHoje),
+      confirmar: "Entendi", soAviso: true });
+    return true;
+  }
+  return false;
+}
+let entrandoNoAto = false;
+async function entrarNoAto(roteiroId, nivelSugerido, botao) {
+  const emAndamento = (sagasLista || []).find((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId
+    && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
+  if (emAndamento) return abrirSaga(emAndamento.id, { retomando: true });
+  if (entrandoNoAto || await semTurnosHoje()) return undefined;
+  entrandoNoAto = true;
+  try {
+    const m = await entradaMissao();
+    const aviso = m.avisoDeNivel(nivelDoHeroiEscolhido(), nivelSugerido);
+    if (aviso && !await rpgConfirmar({ titulo: "Ato acima do seu nível", texto: aviso + " Quer entrar mesmo assim?",
+      confirmar: "Entrar mesmo assim", cancelar: "Agora não" })) return undefined;
+    return await comEtapas(botao, "Preparando a aventura…", () => criarMissao(cidadePersonagemId, roteiroId));
+  } finally {
+    entrandoNoAto = false;
+  }
+}
+
+// Botões que começam uma aventura nova (gastam turno com narrador, data-precisa-turno): desligados e com o motivo
+// escrito logo abaixo quando os turnos do dia acabaram. Roda de novo sempre que a cota muda (atualizarHudTurnos)
+// e quando a tela desenha esses botões. data-travado guarda outro motivo de desligar (missão bloqueada).
+function aplicarCotaNoBotao(botao, motivo) {
+  const vale = Boolean(motivo) && botao.dataset.precisaTurno !== undefined;
+  if (botao.dataset.ocupado !== "true") botao.disabled = vale || botao.dataset.travado === "true";
+  const ancora = botao.closest(".carta-acoes") || botao;
+  let nota = ancora.nextElementSibling;
+  if (!nota || !nota.classList.contains("motivo-sem-turno")) {
+    if (!vale || !ancora.parentNode) return;
+    nota = document.createElement("p");
+    nota.className = "muted motivo-sem-turno";
+    nota.id = "motivo-sem-turno-" + Math.random().toString(36).slice(2);
+    ancora.after(nota);
+  }
+  nota.textContent = vale ? motivo : "";
+  nota.hidden = !vale;
+  if (vale) botao.setAttribute("aria-describedby", nota.id);
+  else botao.removeAttribute("aria-describedby");
+}
+function aplicarCotaNosBotoes() {
+  const motivo = window.rpgCota.motivoSemTurnos(cotaTurnosHoje);
+  document.querySelectorAll("[data-precisa-turno]").forEach((botao) => aplicarCotaNoBotao(botao, motivo));
 }
 
 // Catálogo de missões do herói escolhido: com ?personagemId= o servidor diz rank, liberada e o que falta.
@@ -3538,6 +3617,12 @@ function renderizarPreparacao() {
   if (iniciar.dataset.ocupado !== "true") {
     iniciar.dataset.sagaId = emAndamento && emAndamento.status === "andamento" && emAndamento.sagaId ? emAndamento.sagaId : "";
     iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";
+    // Fase 1d: missão nova gasta turno com narrador; sem turnos hoje, o botão já vem desligado com o motivo.
+    // "Continuar missão" só abre a aventura e segue ligado.
+    iniciar.dataset.travado = String(!cidadePersonagemId || bloqueada);
+    if (iniciar.dataset.sagaId) delete iniciar.dataset.precisaTurno;
+    else iniciar.dataset.precisaTurno = "";
+    aplicarCotaNoBotao(iniciar, window.rpgCota.motivoSemTurnos(cotaTurnosHoje));
   }
   // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
   const prevMapa = document.querySelector("#prep-mapa");
@@ -3688,14 +3773,13 @@ document.querySelector("#prep-iniciar").addEventListener("click", async (evento)
   // Reteste do staging e53992b (04, item 3): sem aventura desta missão, "Preparar e iniciar" sempre confirma antes de
   // narrar a abertura, que gasta 1 turno com IA. "Continuar missão" (acima) não pergunta.
   // Sem turnos restantes a abertura seria barrada pelo servidor: avisa em vez de deixar começar.
-  if (window.rpgCota.esgotado(cotaTurnosHoje)) {
-    await rpgConfirmar({ titulo: "Turnos de hoje acabaram", texto: window.rpgCota.textoEsgotado(cotaTurnosHoje),
-      confirmar: "Entendi", soAviso: true });
-    return;
-  }
+  if (await semTurnosHoje()) return;
+  // Fase 1d: acima do nível sugerido, a mesma confirmação já avisa.
+  const missaoEscolhida = (missoesCatalogo || []).find((m) => m.id === roteiroId);
+  const acimaDoNivel = (await entradaMissao()).avisoDeNivel(nivelDoHeroiEscolhido(), missaoEscolhida && missaoEscolhida.nivelSugerido, true);
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje(),
+    texto: (acimaDoNivel ? acimaDoNivel + " " : "") + "Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje(),
     confirmar: "Começar a missão",
     cancelar: "Agora não",
   });
@@ -3706,10 +3790,12 @@ document.querySelector("#prep-iniciar").addEventListener("click", async (evento)
   botao.setAttribute("aria-busy", "true");
   botao.textContent = "Preparando a missão…";
   try {
+    etapaDaCriacao = (etapa) => { botao.textContent = etapa; };
     await criarMissao(cidadePersonagemId, roteiroId, dificuldade);
   } catch (error) {
     say(error.message);
   } finally {
+    etapaDaCriacao = () => {};
     botao.dataset.ocupado = "false";
     botao.removeAttribute("aria-busy");
     botao.textContent = rotulo;
@@ -6761,16 +6847,17 @@ async function mostrarFimDoServidor() {
 }
 
 document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click());
+// Fase 1d: recomeçar cria a aventura e narra a abertura (pode passar de um minuto); o botão diz a etapa e não
+// aceita um segundo clique. Sem turnos hoje, avisa em vez de tentar.
 document.querySelector("#fim-recomecar").addEventListener("click", async (evento) => {
   const botao = evento.currentTarget;
   if (!fichaAtual || !mundoAtual) return;
-  botao.disabled = true;
+  if (await semTurnosHoje()) return;
   try {
-    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""), String(mundoAtual.dificuldade || "normal"));
+    await comEtapas(botao, "Recomeçando…",
+      () => criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""), String(mundoAtual.dificuldade || "normal")));
   } catch (error) {
     say(error.message);
-  } finally {
-    botao.disabled = false;
   }
 });
 
