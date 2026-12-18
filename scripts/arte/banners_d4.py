@@ -521,7 +521,7 @@ PROMPTS: dict[str, str] = {
         "an enormous hangar inside a foundry, rails and cranes, a map table covered in calculations",
         "A two-legged iron giant the size of a tower takes its first step, a cannon on its shoulder glowing with a light that freezes the air.", "metronomo", "sword drawn"),
     "legiao-que-ninguem-conta:6": _p(
-        "an office at the top of a clock tower over a bright capital full of music, an old propaganda poster on the wall",
+        "an office inside the gears of an invented clock tower over a bright capital full of music, a faded blank banner on the wall",
         "An old colonel in a clockwork armor never used in war winds its spring, and the air around him stops in broken pieces.", "metronomo", "sword drawn"),
     # Plano de 15/12 (segunda rodada), item 3: A Descida das Sete Cobranças, capa e atos.
     "descida-das-sete-cobrancas": _p(
@@ -708,8 +708,8 @@ PROMPTS: dict[str, str] = {
         "At the open door stands a silent figure made of black thread, waiting, and a clerk keeps writing in a book "
         "with a knot drawn on its cover.", "vespera", "lantern raised"),
     "avesso-da-costura-2": _p(
-        "a court whose walls are made of giant folded letters, bridges of thread over a dark void",
-        "Before a glowing spindle fragment stands a tall figure made of folded letters, speaking with a borrowed voice.",
+        "a court whose walls are made of giant folded sheets of blank parchment, bridges of thread over a dark void",
+        "Before a glowing spindle fragment stands a tall figure made of folded blank paper, speaking with a borrowed voice.",
         "avesso", "sword half drawn"),
     "avesso-da-costura-3": _p(
         "a city where everything is at right angles, square trees, square clouds, rulers of light across the streets",
