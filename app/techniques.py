@@ -704,6 +704,25 @@ def limite_deck(sheet: dict, attributes: dict) -> int:
     return max(2, proficiency_bonus(sheet) + modifier(int((attributes or {}).get(atributo, 10))))
 
 
+def circulo_cobrado(circulo: int, sheet: dict) -> int:
+    """O círculo que o motor cobra: limitado pela reserva (plena/meia/pacto pelo nível, marcial no 1º)."""
+    from app.engine.sheet import circle_max
+
+    c = int(circulo)
+    reserva = str((sheet or {}).get("reserva") or "")
+    if reserva in {"plena", "meia", "pacto"}:
+        return min(c, max(1, circle_max(reserva, int((sheet or {}).get("nivel") or 1))))
+    if reserva == "marcial":
+        return min(c, 1)
+    return min(c, 5)
+
+
+def custo_da_tecnica(tecnica: dict, sheet: dict) -> int:
+    """Fase 1d ("custo de PE do painel"): uma conta só para o painel, a carta e a cobrança. O painel usava o círculo
+    da técnica e o motor cobrava o círculo limitado; agora os três usam o círculo cobrado."""
+    return custo_pe(circulo_cobrado(int(tecnica["circulo"]), sheet), str((sheet or {}).get("reserva") or ""))
+
+
 def deck(sheet: dict) -> list[str]:
     validas = set(aprendidas(sheet))
     return [tid for tid in _ids_validos(sheet.get("deck")) if tid in validas]
@@ -919,7 +938,7 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
         "atributo": atributo, "atributoNome": ATTR_NAMES.get(atributo, atributo.capitalize()), "mod": mod, "prof": prof,
         "rolagem": None, "bonusAtaque": None, "cd": None, "salvar": None, "salvarNome": None,
         "dados": None, "fixo": 0, "somaMod": False, "media": None, "alvos": 1, "dano": dano, "metadeNaSalvaguarda": False,
-        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
+        "custoPe": custo_da_tecnica(tecnica, sheet),
     }
     qtd = dados_de_dano(c, nivel)
     if modo == "ataque":
@@ -952,12 +971,11 @@ def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
     """Campos novos da carta (acréscimos ao formato de `publica`)."""
     n = naipe(tecnica)
     r = raridade(tecnica)
-    c = int(tecnica["circulo"])
 
     return {
         "raridade": r, "raridadeNome": RARIDADE_NOME[r], "naipe": n, "tipo": TIPO_DO_NAIPE[n],
         "tempo": "Reação" if tecnica["modo"] == "reacao" else "Ação",
-        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
+        "custoPe": custo_da_tecnica(tecnica, sheet),
         "alcance": None,  # o catálogo ainda não tem alcance (docs/ux/hub-tecnicas.md)
         "arte": arte(tecnica),
         "usos": tecnica.get("usos"),

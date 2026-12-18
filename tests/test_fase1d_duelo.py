@@ -48,3 +48,23 @@ def test_ranqueado_comeca_com_um_nivel_e_abre_com_a_espera():
     assert level_window(59) == 1 and level_window(60) == 2
     assert level_window(600) >= 16  # depois de 10 min, a faixa inteira
     assert LEVEL_WINDOWS[0] == (0, 1)
+
+
+
+_FICHA_AURA = {"classeId": "guerreiro", "nivel": 3, "viaId": "aura", "reserva": "marcial", "deck": ["aura_pele_ferro"]}
+
+
+def test_tecnica_citada_pelo_nome_vence_salvaguarda_do_arbitro():
+    """Pele de Ferro no duelo: o árbitro leu "salvaguarda" e a técnica não saiu. Citar pelo nome uma técnica do
+    deck é pedir a técnica."""
+    from app.engine.acao_fontes import _sanity_intent
+
+    saida = _sanity_intent({"tipo": "salvaguarda", "intencao": "teste", "atributo": "vigor"}, "uso pele de ferro.", dict(_FICHA_AURA))
+    assert saida["tipo"] == "tecnica"
+
+
+def test_duelo_lista_as_tecnicas_do_deck_com_nome_e_custo():
+    from app.pvp import _tecnicas_do_duelo
+
+    (t,) = _tecnicas_do_duelo(dict(_FICHA_AURA))
+    assert t == {"id": "aura_pele_ferro", "nome": "Pele de Ferro", "modo": "vigor", "contraAlvo": False, "custoPe": 1}

@@ -309,6 +309,19 @@
   }
 
   // Ações que o motor resolve num duelo: ataque, técnica (com PE) e furtividade. Render-se tem botão próprio.
+  // Fase 1d: um atalho por técnica do deck, com o nome (antes era "uso uma técnica", sem nome, e o árbitro lia
+  // um teste qualquer). Técnica de ataque mira o oponente; vigor, cura e utilidade valem para você.
+  function atalhosDeTecnica(eu, alvo) {
+    const pe = Number(eu.pe || 0);
+    return (eu.tecnicas || []).map((t) => {
+      const custo = Number(t.custoPe || 0);
+      const texto = t.contraAlvo ? "Uso " + t.nome + " contra " + alvo + "." : "Uso " + t.nome + ".";
+      if (custo > pe) return { rotulo: t.nome, nota: "custa " + custo + " PE · você tem " + pe, texto: "", indisponivel: true };
+      return { rotulo: t.nome, nota: custo ? "custa " + custo + " PE · você tem " + pe : "grátis", texto };
+    });
+  }
+  window.rpgAtalhosDeTecnica = atalhosDeTecnica;
+
   function renderizarAtalhosDuelo(d, eu, ele) {
     const caixa = $("#duelo-atalhos");
     const lista = caixa.querySelector(".atalhos-lista");
@@ -319,12 +332,7 @@
     }
     const alvo = ele.nome || "o oponente";
     const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + "." }];
-    if (Number(eu.peMax) > 0) {
-      const pe = Number(eu.pe || 0);
-      ideias.push(pe > 0
-        ? { rotulo: "Usar técnica", nota: "custa PE · você tem " + pe, texto: "Uso uma técnica contra " + alvo + "." }
-        : { rotulo: "Usar técnica", nota: "sem PE agora", texto: "", indisponivel: true });
-    }
+    ideias.push(...atalhosDeTecnica(eu, alvo));
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
     // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
     if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });

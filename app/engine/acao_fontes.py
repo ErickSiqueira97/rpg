@@ -40,7 +40,7 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     if cita_deck and re.search(TECNICA_JA_ATIVA, folded):
         checked.update({"tipo": "nenhum", "intencao": "nenhum", "corrigido": "tecnica_ja_ativa"})
         return checked
-    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo"}:
+    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo", "salvaguarda"}:
         checked.update({"tipo": "tecnica", "intencao": "tecnica"})
     if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not cita_deck and not re.search(TECHNIQUE_WORDS, folded):
         checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"

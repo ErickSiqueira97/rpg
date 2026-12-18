@@ -166,20 +166,15 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
 
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     """Círculo, custo em PE e tetos do turno; gasta o PE e o uso. Devolve o motivo do bloqueio, ou ""."""
-    from app.engine.sheet import circle_max
-    from app.techniques import custo_pe
+    from app.techniques import circulo_cobrado, custo_pe
 
     t.level = level = int(sheet.get("nivel") or 1)
     circulo = intent.get("circulo")
     circle = int(circulo if circulo is not None else 1)
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
-    max_circle = 5 if mode != "saga" else 5
-    if t.reserva in {"plena", "meia", "pacto"}:
-        max_circle = max(1, circle_max(t.reserva, level))
-    elif t.reserva == "marcial":
-        max_circle = 1
-    t.circle = circle = min(circle, max_circle)
+    # Mesma conta do painel e da carta (techniques.custo_da_tecnica): o círculo cobrado e o custo dele.
+    t.circle = circle = circulo_cobrado(circle, {"reserva": t.reserva, "nivel": level})
     cost = custo_pe(circle, t.reserva)
     if t.by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.

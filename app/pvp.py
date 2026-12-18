@@ -168,6 +168,24 @@ def queue_window(waited: int) -> int:
     return distance
 
 
+
+# Modos de técnica que miram o oponente; os outros (vigor, cura, aura, utilidade) valem para quem usa.
+_MODOS_CONTRA_ALVO = {"ataque", "area", "condicao"}
+
+
+def _tecnicas_do_duelo(sheet: dict) -> list[dict]:
+    """Fase 1d (Pele de Ferro no duelo): o atalho "Usar técnica" mandava "uso uma técnica" sem nome, e o árbitro
+    lia um teste qualquer. Agora cada técnica do deck vira um atalho com o nome e o custo cobrado."""
+    from app.techniques import TECNICAS, custo_da_tecnica, deck
+    from app.engine.tipos import como_dict
+
+    saida = []
+    for tid in deck(sheet):
+        t = como_dict(TECNICAS[tid])
+        saida.append({"id": tid, "nome": t["nome"], "modo": t.get("modo") or "",
+                      "contraAlvo": (t.get("modo") or "") in _MODOS_CONTRA_ALVO, "custoPe": custo_da_tecnica(t, sheet)})
+    return saida
+
 class DuelError(Exception):
     def __init__(self, status: int, code: str, message: str):
         super().__init__(message)
@@ -726,7 +744,8 @@ class DuelService:
                 "furia": bool(world.get("furiaAtiva")),
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
-                    "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world)} if p["user_id"] == user_id else {}),
+                    "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world),
+                    "tecnicas": _tecnicas_do_duelo((snap or {}).get("sheet") or {})} if p["user_id"] == user_id else {}),
             })
         your_turn = duel["state"] == "ativo" and duel["turn_seat"] == mine["seat"]
         return {
