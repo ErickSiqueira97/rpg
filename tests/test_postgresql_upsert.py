@@ -172,3 +172,121 @@ async def test_painel_adm_de_pagamentos_com_e_sem_divida(banco):
             assert r.json()["devedores"] == [{"usuario": "lia", "divida": 40}]
     finally:
         app.state.store.close()
+
+
+def test_pro_ate_escolhe_maior_data_inclusive_nulo(store):
+    user, _character, _saga = _heroi(store)
+    with store.transaction() as db:
+        assert db.execute("SELECT MAX(COALESCE(NULL, 0), ?)", (NOW,)).fetchone()[0] == NOW
+    for atual, agora, dias, esperado in (
+        (0, NOW, 30, NOW + 30 * 86400),
+        (NOW + 40 * 86400, NOW, 30, NOW + 70 * 86400),
+        (NOW - 86400, NOW, 30, NOW + 30 * 86400),
+    ):
+        with store.transaction() as db:
+            db.execute("UPDATE users SET pro_ate = ? WHERE id = ?", (atual, user.id))
+            db.execute("UPDATE users SET pro_ate = MAX(COALESCE(pro_ate, 0), ?) + ? WHERE id = ?",
+                       (agora, dias * 86400, user.id))
+            valor = db.execute("SELECT pro_ate FROM users WHERE id = ?", (user.id,)).fetchone()[0]
+        assert valor == esperado
+
+
+def test_vagas_extras_nao_ficam_negativas(store):
+    user, _character, _saga = _heroi(store)
+    assert store.add_character_slots(user.id, 3) == 3
+    assert store.add_character_slots(user.id, 2) == 5
+    assert store.add_character_slots(user.id, -99) == 0
+
+
+def test_postgres_reconecta_leitura_apos_conexao_fechada(store):
+    from app.db_postgres import PostgresConnection
+
+    if not isinstance(store._db, PostgresConnection):
+        pytest.skip("Teste de reconexão PostgreSQL")
+    store._db.raw.close()
+    assert store._db.execute("SELECT 1").fetchone()[0] == 1
+
+
+def test_postgres_nao_repete_escrita_apos_queda(store):
+    from app.db_postgres import PostgresConnection
+
+    if not isinstance(store._db, PostgresConnection):
+        pytest.skip("Teste de reconexão PostgreSQL")
+    import psycopg
+
+    user, _character, _saga = _heroi(store)
+    pid = store._db.raw.info.backend_pid
+    with psycopg.connect(URL, autocommit=True) as admin:
+        assert admin.execute("SELECT pg_terminate_backend(%s)", (pid,)).fetchone()[0]
+    with pytest.raises((psycopg.OperationalError, psycopg.InterfaceError)):
+        store.add_character_slots(user.id, 1)
+    with store.transaction() as db:
+        value = db.execute("SELECT vagas_extras FROM users WHERE id = ?", (user.id,)).fetchone()[0]
+    assert value == 0
+
+
+def test_postgres_nao_reconecta_dentro_de_transacao_interrompida(store):
+    from app.db_postgres import PostgresConnection
+
+    if not isinstance(store._db, PostgresConnection):
+        pytest.skip("Teste de transação PostgreSQL")
+    import psycopg
+
+    user, _character, _saga = _heroi(store)
+    with pytest.raises((psycopg.OperationalError, psycopg.InterfaceError)):
+        with store.transaction() as db:
+            pid = db.raw.info.backend_pid
+            with psycopg.connect(URL, autocommit=True) as admin:
+                assert admin.execute("SELECT pg_terminate_backend(%s)", (pid,)).fetchone()[0]
+            db.execute("UPDATE users SET vagas_extras = 5 WHERE id = ?", (user.id,))
+    with store.transaction() as db:
+        value = db.execute("SELECT vagas_extras FROM users WHERE id = ?", (user.id,)).fetchone()[0]
+    assert value == 0
+
+
+async def test_saude_consulta_postgres_e_retorna_indisponivel_sem_vazar_dsn(banco, monkeypatch):
+    _sqlite_path, url = banco
+    if not url:
+        pytest.skip("Teste de saúde PostgreSQL")
+    import psycopg
+
+    app = create_app(Settings(database_path=_sqlite_path, database_url=url, fake=True, moderation="off"),
+                     now=lambda: NOW)
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            healthy = await client.get("/api/saude")
+            assert healthy.status_code == 200
+            assert healthy.json()["ok"] is True
+
+            def unavailable(*_args, **_kwargs):
+                raise psycopg.OperationalError("senha-interna-nao-deve-aparecer")
+
+            with monkeypatch.context() as patched:
+                patched.setattr(psycopg, "connect", unavailable)
+                failed = await client.get("/api/saude")
+                assert failed.status_code == 503
+                assert failed.json()["ok"] is False
+                assert "senha-interna" not in failed.text
+    finally:
+        app.state.store.close()
+
+
+def test_importador_exibe_causa_sem_credencial(monkeypatch, capsys):
+    import sys
+    import psycopg
+    from app import migrar_postgresql
+
+    url = "postgresql://operador:segredo-exemplo@localhost/rpg_vazio"
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setattr(sys, "argv", ["migrar_postgresql", "snapshot.sqlite"])
+
+    def falhar(_snapshot, _url):
+        raise psycopg.OperationalError("connection refused: " + url)
+
+    monkeypatch.setattr(migrar_postgresql, "migrate", falhar)
+    with pytest.raises(SystemExit) as stopped:
+        migrar_postgresql.main()
+    assert "connection refused" in str(stopped.value)
+    assert "segredo-exemplo" not in str(stopped.value)
+    assert url not in str(stopped.value)
+    assert capsys.readouterr().out == ""
