@@ -714,7 +714,7 @@ def _character_detail(
             for milestone_level in range(1, 21)
         ],
         "equipamento": equipment,
-        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment, (class_id, attributes)),
+        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment, (class_id, attributes), sheet),
                        "corpo": corpo_do_boneco(sheet)},
         "equipamentoEstado": "definido" if equipment["equipados"] else "nao_definido",
     }

@@ -241,3 +241,36 @@ def test_bug9_toda_tecnica_se_acha_pelo_nome_e_a_de_outra_via_vem_marcada():
     assert "fe_lanca_luz" in {t["id"] for t in _estado("devoto", viaId="fe")["tecnicas"]}
     # Quem não usa técnicas não ganha a lista.
     assert _estado("cacador", traco="nulo")["outrasVias"] == []
+
+
+# ------------------------------------------------------------------ bug 10: detalhe do pergaminho (custo e Via)
+PERGAMINHO_FOLEGO = "Pergaminho: Dragão do Trovão"  # técnica da Via Fôlego Interior, círculo 1
+
+
+def test_bug10_detalhe_do_pergaminho_mostra_o_custo_em_pe():
+    from app.items import detalhar
+
+    atributos = {a["rotulo"]: a["valor"] for a in detalhar(PERGAMINHO_FOLEGO)["atributos"]}
+    assert atributos["Custo"] == "2 PE por uso"
+    assert "Fôlego Interior" in atributos["Ensina"]
+
+
+def test_bug10_loja_e_mochila_avisam_via_incompativel_e_o_custo_que_o_heroi_paga():
+    from app.inventory import agrupar
+    from app.items import ITEMS
+    from app.shop import _para_personagem, descrever_oferta
+
+    item_id = next(k for k, v in ITEMS.items() if v["nome"] == PERGAMINHO_FOLEGO)
+    sheet = ensure_level_one_marks(blank_sheet("punho_de_aura", ATTRS))  # marcial, sem a Via Fôlego Interior
+    personagem = {"mundo": {"inventario": [], "equipados": {}}, "classe": "punho_de_aura", "atributos": ATTRS, "sheet": sheet}
+    ficha = _para_personagem(descrever_oferta({"itemId": item_id, "preco": 10}), personagem)["ficha"]
+    linha = agrupar([PERGAMINHO_FOLEGO], None, ("punho_de_aura", ATTRS), sheet)[0]
+    for vista in (ficha, linha):
+        assert vista["avisoTecnica"] == ("Esta técnica é da Via Fôlego Interior, e a Via do seu herói é outra: "
+                                         "estudar gasta o pergaminho, mas a técnica não pode ser aprendida.")
+        assert {a["rotulo"]: a["valor"] for a in vista["atributos"]}["Custo"] == "2 PE por uso; você paga 1 PE (reserva marcial)"
+    # Da própria Via: sem aviso. Sem herói: nenhum campo novo.
+    da_via = ensure_level_one_marks(blank_sheet("punho_de_aura", ATTRS))
+    da_via["viaId"] = "folego_interior"
+    assert agrupar([PERGAMINHO_FOLEGO], None, ("punho_de_aura", ATTRS), da_via)[0]["avisoTecnica"] == ""
+    assert "avisoTecnica" not in agrupar([PERGAMINHO_FOLEGO])[0]

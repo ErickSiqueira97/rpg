@@ -206,6 +206,10 @@ def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
     from app.items import detalhar, marcar_requisitos
 
     ficha = detalhar(oferta["nome"])
+    if personagem:
+        from app.tecnicas_custo import com_o_heroi
+
+        ficha = com_o_heroi(ficha, personagem.get("sheet"))  # pergaminho: custo que o herói paga e aviso de Via (Fase 1d)
     saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha}
     peca = EQUIPMENT.get(oferta["itemId"])
     if peca and personagem:

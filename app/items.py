@@ -1006,8 +1006,12 @@ def detalhar(nome: object) -> dict:
     if mec.get("ensina"):
         from app.techniques import TECNICAS, publica
 
+        from app.tecnicas_custo import texto_custo
+
         tecnica = publica(TECNICAS[mec["ensina"]])
         atributos.append({"rotulo": "Ensina", "valor": f"{tecnica['nome']} ({tecnica['viaNome']}, círculo {tecnica['circulo']}): {tecnica['efeito']}"})
+        # Fase 1d: o custo em PE no detalhe do pergaminho (o custo base; com o herói, tecnicas_custo.com_o_heroi).
+        atributos.append({"rotulo": "Custo", "valor": texto_custo(TECNICAS[mec["ensina"]])})
     requisitos = [texto for _chave, texto in _requisitos(mec)]
     categoria = info["categoria"]
     grupo = _GRUPO_POR_SLOT.get(slot) or {"consumivel": "consumiveis", "livro": "pergaminhos"}.get(categoria, "outros")

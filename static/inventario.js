@@ -801,6 +801,8 @@
   function corpoItem(item, conjuntos) {
     const partes = [];
     if (item.descricao) partes.push(html("p", "inv-det-descricao", item.descricao));
+    // Pergaminho de outra Via (Fase 1d): o aviso vem pronto do servidor, antes de estudar gastar o pergaminho.
+    if (item.avisoTecnica) partes.push(html("p", "inv-aviso", item.avisoTecnica));
     if (item.atributos && item.atributos.length) {
       const dl = html("dl", "inv-atributos");
       item.atributos.forEach((a) => dl.append(html("dt", null, a.rotulo), html("dd", null, a.valor)));
