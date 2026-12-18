@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import time
 from contextlib import contextmanager
 
 import psycopg
@@ -113,17 +114,37 @@ class PostgresConnection:
     """Conexão do Store com transações explícitas e a interface usada no SQLite."""
 
     def __init__(self, url):
-        self.raw = psycopg.connect(
-            url, autocommit=True, cursor_factory=ClientCursor, row_factory=_row_factory,
-            connect_timeout=10,
-            options="-c search_path=public -c lock_timeout=10s",
+        self._url = url
+        self.raw = self._connect()
+
+    def _connect(self):
+        return psycopg.connect(
+            self._url, autocommit=True, cursor_factory=ClientCursor, row_factory=_row_factory,
+            connect_timeout=2,
+            options="-c search_path=public -c lock_timeout=10s -c statement_timeout=15s",
         )
+
+    def _reconnect(self):
+        self.raw.close()
+        for attempt in range(3):
+            try:
+                self.raw = self._connect()
+                return
+            except (psycopg.OperationalError, psycopg.InterfaceError):
+                if attempt == 2:
+                    raise
+                time.sleep(0.1 * (2 ** attempt))
+
+    def _ensure_alive(self):
+        if self.raw.closed or self.raw.info.transaction_status == TransactionStatus.UNKNOWN:
+            self._reconnect()
 
     @property
     def in_transaction(self):
         return self.raw.info.transaction_status != TransactionStatus.IDLE
 
     def _begin(self):
+        self._ensure_alive()
         if self.in_transaction:
             raise RuntimeError("Já existe uma transação ativa no Store")
         self.raw.execute("BEGIN ISOLATION LEVEL READ COMMITTED")
@@ -135,6 +156,7 @@ class PostgresConnection:
 
     @contextmanager
     def startup(self):
+        self._ensure_alive()
         self.raw.execute("SELECT pg_advisory_lock(%s)", (STARTUP_LOCK,))
         try:
             yield
@@ -158,7 +180,10 @@ class PostgresConnection:
                    WHERE table_schema = current_schema() AND table_name = %s
                    ORDER BY ordinal_position""", (pragma[1],),
             )
-        implicit = not self.in_transaction and command.split(maxsplit=1)[0] in {
+        self._ensure_alive()
+        outside_transaction = not self.in_transaction
+        verb = command.split(maxsplit=1)[0]
+        implicit = outside_transaction and verb in {
             "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP",
         }
         if implicit:
@@ -170,6 +195,13 @@ class PostgresConnection:
                 self.rollback()
             if isinstance(error, psycopg.IntegrityError):
                 raise sqlite3.IntegrityError("Restrição de integridade do banco") from error
+            # Somente leitura isolada pode ser repetida. Escritas e transações explícitas
+            # podem ter sido confirmadas pelo servidor mesmo após uma queda de rede.
+            if outside_transaction and verb == "SELECT" and isinstance(
+                error, (psycopg.OperationalError, psycopg.InterfaceError)
+            ):
+                self._reconnect()
+                return self.raw.execute(_sql(statement, bool(params)), params or None)
             raise
 
     def executemany(self, statement, rows):
