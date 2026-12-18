@@ -222,9 +222,11 @@ def _somar_bonus_de_dano(world: dict, sheet: dict, a, rng, swing: int, damage: i
         damage += roll_die(rng, 6)
         swing_notes.append("ambição de ferro: +1d6, ignora resistências")
     else:
+        a.antes_da_resistencia = damage  # Fase 1d, bug 8: a mesa mostra "27 → 13 (resistência)"
         damage = apply_resistance(damage, a.dmg_type, target)
         swing_notes.extend(filter(None, [resistance_note(a.dmg_type, target)]))
     return damage
+
 
 
 def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
@@ -253,7 +255,9 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano + item_dano)
     if a.marco_dano:
         extra_labels = [*extra_labels, *a.marco_dano_notas]
+    a.antes_da_resistencia = None
     damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)
+    antes_resist = a.antes_da_resistencia
     # Itens raros (SRD 5.2.1, Etapa 1, Parte 2): dano contra um tipo de criatura, no crítico, dreno e ferida.
     golpe_dano, golpe_rotulos, golpe_notas = itens_golpe.no_acerto(world, target, bool(g.crit and sides),
                                                                   lambda lados: roll_die(rng, lados), str(a.dmg_type),
@@ -262,6 +266,7 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     magia_dano, magia_rotulos, magia_notas = magias_srd.no_acerto_arma(world, target, bool(g.crit and sides),
                                                                        lambda lados: roll_die(rng, lados))
     damage += golpe_dano + magia_dano
+    bruto = damage if antes_resist is None else antes_resist + golpe_dano + magia_dano
     # A mesa mostra todos os dados deste dano (arma, golpe oculto, tempero...); o número fixo é o resto.
     soma_dos_dados = sum(int(d.get("valor") or 0) for d in (registro or [])[inicio_dos_dados:] if d.get("lados"))
     extra_labels = [*extra_labels, *golpe_rotulos, *magia_rotulos]
@@ -277,15 +282,19 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
         swing_notes.append("liberação: derrubado")
     fonte = _fonte_do_dano(world, a, sides)
     # Bug 12 (15/12): a linha e a mesa nomeiam a arma (ou o golpe) e mostram os dados já dobrados no crítico.
-    fixo = damage - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano
-    anotar(g.seed, dano={"mod": fixo, "bruto": damage, "final": damage,
+    # Fase 1d, bug 8: "bruto" é o dano antes da resistência do alvo (antes saía igual ao final e a mesa não mostrava
+    # a metade). O fixo fecha a conta dos dados com o bruto.
+    fixo = bruto - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano
+    anotar(g.seed, dano={"mod": fixo, "bruto": bruto, "final": damage,
                          "tipo": str(a.dmg_type), "fonte": fonte})
     dice_label = f"{fonte}: {len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
     extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
+    valor = f"{bruto} → {damage} {a.dmg_type} ({'resistência' if damage < bruto else 'vulnerabilidade'})" \
+        if bruto != damage else f"{damage} {a.dmg_type}"
     if g.crit and g.used == 20:
-        return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+        return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {valor}{extra_txt}"
     crit_tag = "crítico" if g.crit else "acerto"
-    return f"⚔️ Ataque: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+    return f"⚔️ Ataque: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {valor}{extra_txt}"
 
 
 def _fonte_do_dano(world: dict, a, sides: int) -> str:

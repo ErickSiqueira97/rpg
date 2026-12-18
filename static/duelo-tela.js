@@ -193,7 +193,8 @@
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
     // PV temporários e Fúria no placar (bugs 18 e 19 do playtest de 15/12).
     if (Number(f.vidaTemp) > 0) pv.append(document.createTextNode(" +" + f.vidaTemp + " temp."));
-    if (f.furia) pv.append(document.createTextNode(" · 🔥 Fúria"));
+    // Fase 1d, bug 8: o selo diz o estado ("Em Fúria"): resistência física, +dano de Força e CA −3.
+    if (f.furia) pv.append(el("span", { className: "selo-furia", textContent: " · 🔥 Em Fúria", title: "Em Fúria: metade do dano contundente, perfurante e cortante, mais dano nos ataques de Força e CA −3." }));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
     barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));

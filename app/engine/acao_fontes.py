@@ -535,7 +535,10 @@ def _activate_rage(world: dict, sheet: dict) -> list[str]:
     usos.gastar(world, sheet, "hab:furia", usos_de_furia(int(sheet.get("nivel") or 1)), "descanso_longo")
     world["furiaAtiva"] = True
     resta = furias_restantes(world, sheet)
-    return [f"🔥 Fúria ativada: resistência a dano físico e bônus no corpo a corpo. Usos restantes: {resta}."]
+    # Fase 1d, bug 8: a linha prometia "bônus no corpo a corpo", que o motor não dá (o Dano de Fúria do SRD tira o
+    # furioso da faixa de balanceamento). Agora ela diz o que o motor faz: resistência física e CA −3.
+    return [f"🔥 Fúria ativada: resistência a dano contundente, perfurante e cortante e CA −3 enquanto durar. "
+            f"Usos restantes: {resta}."]
 
 
 FURIA_ESGOTADA = "Fúria: os usos acabaram; voltam no descanso longo (o curto devolve 1)."

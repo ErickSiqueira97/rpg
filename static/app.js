@@ -6228,6 +6228,8 @@ function atualizarCena(mundo, resumo) {
   const extraVida = encerrada ? "vida cheia ao sair" : (mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "");
   const vidaHud = medidorHud("vida", "Vida", vida, vidaMax, extraVida);
   if (critico) vidaHud.append(etiquetaHud("ferido", "Ferido"));
+  // Fase 1d, bug 8: a Fúria ativa aparece no placar da missão (antes só a linha do registro dizia).
+  if (!encerrada && mundo.furiaAtiva) vidaHud.append(etiquetaHud("furia", "Em Fúria"));
   estado.append(vidaHud);
   if (mundo.peMax) {
     estado.append(medidorHud("pe", "PE", Number(mundo.pe ?? mundo.energia ?? 0), Number(mundo.peMax)));

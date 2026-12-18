@@ -284,7 +284,8 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
     if rolled_damage < 1:
         damage_roll += " (mínimo 1)"
     if half_damage or defender.get("furia"):
-        damage_roll += f" · metade: {damage}"
+        # Fase 1d, bug 8: "27 → 13 (resistência)", como no motor das missões.
+        damage_roll += f" → {damage} ({'resistência da Fúria' if defender.get('furia') else 'metade'})"
     return damage, f"⚔️ {_quem_ataca(attacker, golpe)}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — {kind} · {damage_roll} · {defender['nome']} {previous_hp} → {hp} PV"
 
 

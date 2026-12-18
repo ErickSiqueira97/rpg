@@ -405,3 +405,75 @@ async def test_bug7_humano_escolhe_a_pericia_da_raca_na_criacao(tmp_path):
         detalhe = next(p for p in ficha["detalhamento"]["pericias"] if p["id"] == "intuicao")
         assert "Humano" in detalhe["fontes"]
     app.state.store.close()
+
+
+# ---------------------------------------------------------------- bug 8
+FORTE = {"forca": 16, "agilidade": 12, "vigor": 14, "percepcao": 10, "intelecto": 8, "essencia": 10}
+
+
+def _furioso():
+    return Character("c", "u", "Kong", "Porto", "Guerreiro", "", dict(FORTE), {"classeId": "furioso", "nivel": 2})
+
+
+def _ogro(**extra):
+    return {"id": "ogro", "nome": "Ogro", "vida": 80, "vidaMax": 80, "ca": 5, "zona": "corpo", "ativo": True, "ataque": 30,
+            "dado": 12, "danoMod": 6, "tipoDano": "contundente", **extra}
+
+
+def _golpe_em_furia(seed, furia=True, **ogro):
+    mundo = _mundo_insp(vida=60, vidaMax=60, inimigos=[_ogro(**ogro)], furiaAtiva=furia,
+                        iniciativa={"ativa": True, "vez": "heroi", "rodada": 1, "ordem": [
+                            {"chave": "heroi", "nome": "Você", "heroi": True, "d20": 20, "mod": 0, "valor": 99},
+                            {"chave": "ogro", "nome": "Ogro", "heroi": False, "d20": 1, "mod": 0, "valor": 1}]})
+    return _agir(_furioso(), "Ataco o ogro", mundo, seed=seed, intent={"tipo": "ataque", "intencao": "atacar", "alvo": "Ogro"})
+
+
+def test_bug8_linha_da_furia_diz_o_que_o_motor_faz():
+    from app.engine.acao_fontes import _activate_rage
+
+    linha = _activate_rage({}, {"classeId": "furioso", "nivel": 2})[0]
+    assert "resistência a dano contundente, perfurante e cortante" in linha and "CA −3" in linha
+    assert "bônus no corpo a corpo" not in linha
+    com, sem = _golpe_em_furia("f1"), _golpe_em_furia("f1", furia=False)
+    assert com["rolagem"]["dano"] == sem["rolagem"]["dano"]  # a Fúria não soma dano (decisão de balanceamento)
+
+
+def test_bug8_resistencia_da_furia_antes_dos_pv_com_a_conta():
+    res = _golpe_em_furia("f2")
+    linha = next(linha for linha in res["linhas"] if linha.startswith("🛡️ Ogro ataca") and "acerto" in linha)
+    import re as _re
+    achado = _re.search(r"· (\d+) → (\d+) contundente \(resistência\)\. Vida (\d+)/60", linha)
+    assert achado, linha
+    bruto, final, vida = map(int, achado.groups())
+    assert final == bruto // 2 and vida == 60 - final
+
+
+def test_bug8_mesa_mostra_o_dano_antes_e_depois_da_resistencia_do_alvo():
+    res = _golpe_em_furia("f3", resistencias=["cortante"])
+    dano = next(g for g in res["mesa"]["grupos"] if g.get("danoConta"))["danoConta"]
+    assert dano["final"] == dano["bruto"] // 2 and dano["bruto"] > dano["final"]
+    assert f"{dano['bruto']} → {dano['final']} cortante (resistência)" in res["linhas"][0]
+
+
+def test_bug8_furia_e_de_cada_heroi_no_grupo():
+    from app.grupo_comum import _devolver, _visao
+
+    mundo = {"grupo": {"herois": {"a": {"vida": 10}, "b": {"vida": 10}}}, "inimigos": []}
+    visao = _visao(mundo, mundo["grupo"]["herois"]["a"])
+    visao["furiaAtiva"] = True
+    _devolver(mundo, "a", visao, "")
+    assert _visao(mundo, mundo["grupo"]["herois"]["a"]).get("furiaAtiva")
+    assert not _visao(mundo, mundo["grupo"]["herois"]["b"]).get("furiaAtiva")
+    visao = _visao(mundo, mundo["grupo"]["herois"]["a"])
+    visao.pop("furiaAtiva")
+    _devolver(mundo, "a", visao, "")
+    assert not _visao(mundo, mundo["grupo"]["herois"]["a"]).get("furiaAtiva")
+
+
+def test_bug8_simulador_mostra_a_resistencia_da_furia_na_conta():
+    furioso = duel.make_profile("furioso", dict(FORTE), 2, nome="Kong")
+    rival = duel.make_profile("espadachim", dict(FORTE), 2, nome="Rin")
+    log = "\n".join(fight(rival, furioso, seed="r8")["linhas"])
+    import re as _re
+    contas = _re.findall(r"= (\d+) → (\d+) \(resistência da Fúria\)", log)
+    assert contas and all(int(final) == max(1, int(bruto) // 2) for bruto, final in contas)

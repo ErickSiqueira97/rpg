@@ -223,7 +223,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         tag = "crítico" if crit else "acerto"
         # Bug 7 do playtest de 15/12: o dano que os PV temporários seguraram aparece na linha.
         segurou = f" ({absorvido} nos PV temporários, restam {world.get('vidaTemp') or 0})" if absorvido else ""
-        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}{segurou}. "
+        # Fase 1d, bug 8: a resistência (Fúria, raça, item) aparece na conta: "27 → 13 cortante (resistência)".
+        valor = f"{raw} → {damage} {dmg_type} ({'resistência' if damage < raw else 'vulnerabilidade'})" \
+            if raw != damage and not halve_lines else f"{damage} {dmg_type}"
+        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {valor}{segurou}. "
                      f"Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(halve_lines)
         if world.pop("teimosiaAgora", False):

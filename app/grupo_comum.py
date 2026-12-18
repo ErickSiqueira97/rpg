@@ -72,7 +72,9 @@ VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", 
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
           "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
-          "sumido", "tamanho", "noAr", "resisteVeneno")
+          "sumido", "tamanho", "noAr", "resisteVeneno",
+          # Fase 1d, bug 8: a Fúria é de cada herói (antes ia para o mundo comum e nunca acabava no grupo).
+          "furiaAtiva")
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -171,7 +173,7 @@ def _copia(valor):
 def _visao(mundo: dict, heroi: dict) -> dict:
     """O mundo como o motor vê para um herói: o comum, os números dele e só os inimigos da frente dele."""
     # A última rolagem e a rodada de ações são de cada herói (bug 21, 15/12): a do mundo comum é de antes.
-    v = _copia({k: val for k, val in mundo.items() if k not in {"grupo", "ultimaRolagem", "turno"}})
+    v = _copia({k: val for k, val in mundo.items() if k not in {"grupo", "ultimaRolagem", "turno", "furiaAtiva"}})
     v.update(_copia(heroi))
     frente = heroi.get("local") or ""
     if (mundo.get("grupo") or {}).get("frentes"):
