@@ -225,6 +225,25 @@ def test_postgres_nao_repete_escrita_apos_queda(store):
     assert value == 0
 
 
+def test_postgres_nao_reconecta_dentro_de_transacao_interrompida(store):
+    from app.db_postgres import PostgresConnection
+
+    if not isinstance(store._db, PostgresConnection):
+        pytest.skip("Teste de transação PostgreSQL")
+    import psycopg
+
+    user, _character, _saga = _heroi(store)
+    with pytest.raises((psycopg.OperationalError, psycopg.InterfaceError)):
+        with store.transaction() as db:
+            pid = db.raw.info.backend_pid
+            with psycopg.connect(URL, autocommit=True) as admin:
+                assert admin.execute("SELECT pg_terminate_backend(%s)", (pid,)).fetchone()[0]
+            db.execute("UPDATE users SET vagas_extras = 5 WHERE id = ?", (user.id,))
+    with store.transaction() as db:
+        value = db.execute("SELECT vagas_extras FROM users WHERE id = ?", (user.id,)).fetchone()[0]
+    assert value == 0
+
+
 async def test_saude_consulta_postgres_e_retorna_indisponivel_sem_vazar_dsn(banco, monkeypatch):
     _sqlite_path, url = banco
     if not url:
