@@ -68,3 +68,20 @@ def test_duelo_lista_as_tecnicas_do_deck_com_nome_e_custo():
 
     (t,) = _tecnicas_do_duelo(dict(_FICHA_AURA))
     assert t == {"id": "aura_pele_ferro", "nome": "Pele de Ferro", "modo": "vigor", "contraAlvo": False, "custoPe": 1}
+
+
+def test_mais_um_de_ataque_do_duelo_tem_origem_e_bate_com_o_motor():
+    """O "+1 de ataque" do duelo: o perfil somava o atributo da classe (Caçador: Agilidade +2) e o golpe, pelo motor,
+    o da arma (Força +3). Agora o perfil usa o mesmo atributo do motor e declara cada parcela no cartão."""
+    attrs = {"forca": 16, "agilidade": 14, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 12}
+    cacador = Character("c2", "u2", "Rizzo", "Porto", "Caçador", "", attrs,
+                        {"classeId": "cacador", "racaId": "humano", "nivel": 1}, {"inventario": [], "equipados": {}})
+    perfil = profile_from_character(cacador)
+    assert perfil["ataque"] == 3 + 2  # Força +3 da arma, proficiência +2
+    assert perfil["ataqueOrigem"] == "Força +3 · proficiência +2"
+    snap = fighter_snapshot(cacador, 1)
+    assert snap["ataque"] == 5 and snap["ataqueOrigem"] == perfil["ataqueOrigem"]
+    from pathlib import Path
+
+    tela = (Path(__file__).resolve().parent.parent / "static" / "duelo-tela.js").read_text(encoding="utf-8")
+    assert "f.ataqueOrigem" in tela  # o cartão do placar mostra a origem

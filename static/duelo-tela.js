@@ -205,6 +205,11 @@
     barra.append(cheio);
     const extra = el("p", { className: "placar-extra", textContent: "CA " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
     caixa.append(retrato, quem, nome, pv, barra, extra);
+    // Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1" do duelo não tinha origem declarada).
+    if (f.ataque != null) {
+      const sinal = f.ataque >= 0 ? "+" : "";
+      caixa.append(el("p", { className: "placar-extra placar-ataque", textContent: "Ataque " + sinal + f.ataque + (f.ataqueOrigem ? " (" + f.ataqueOrigem + ")" : "") }));
+    }
     if (vez) caixa.append(el("p", { className: "placar-vez", textContent: f.voce ? "Sua vez" : "Na vez" }));
     return caixa;
   }

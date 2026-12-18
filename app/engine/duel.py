@@ -159,6 +159,7 @@ def profile_from_character(character, level: int | None = None) -> dict:
     equipados = dict(((character.satchel or {}) if isinstance(getattr(character, "satchel", None), dict) else {}).get("equipados") or {})
     if int(sheet.get("vidaMax") or 0) > 0:
         perfil["vida"] = perfil["vidaMax"] = int(sheet["vidaMax"])
+    _ataque_da_ficha(perfil, character, sheet, class_id, chosen, equipados)
     if equipados:
         sides, _tipo, _distancia, _atributo = weapon_profile(class_id, {**sheet, "nivel": chosen}, character.attributes,
                                                               "corpo", {"equipados": equipados})
@@ -167,6 +168,28 @@ def profile_from_character(character, level: int | None = None) -> dict:
                                                                 {"equipados": equipados, "furiaAtiva": class_id == "furioso"}))
         perfil["equipados"] = equipados
     return perfil
+
+
+def _ataque_da_ficha(perfil: dict, character, sheet: dict, class_id: str, nivel: int, equipados: dict) -> None:
+    """Fase 1d (o "+1 de ataque" do duelo): o perfil somava o atributo da CLASSE (Caçador: Agilidade), e o golpe de
+    verdade, pelo motor das missões, soma o atributo da ARMA (Força na arma padrão). A diferença aparecia como um +1
+    sem origem. Agora o bônus é o mesmo do motor — atributo da arma + proficiência + marcos + itens — e a origem de
+    cada parcela vai para o cartão em `ataqueOrigem`."""
+    from app.engine.effects import bonus_teste
+    from app.engine.math import ATTR_NAMES
+
+    mundo = {"equipados": equipados}
+    _lados, _tipo, _distancia, atributo = weapon_profile(class_id, {**sheet, "nivel": nivel}, character.attributes,
+                                                         "corpo", mundo)
+    mod = modifier(int(character.attributes.get(atributo, 10)))
+    prof = proficiency(nivel)
+    marco, _ = bonus_marco({**sheet, "nivel": nivel}, "ataque")
+    itens, _adv, _dis, notas_itens = bonus_teste(mundo, kind="ataque", ability=atributo)
+    total, _corte = clamp(mod + prof + marco + itens, attack_bonus_cap(nivel))
+    partes = [f"{ATTR_NAMES.get(atributo, atributo)} {mod:+d}", f"proficiência {prof:+d}"]
+    partes += [f"marco {marco:+d}"] if marco else []
+    partes += notas_itens
+    perfil.update(ataque=total, mod=mod, ataqueOrigem=" · ".join(partes) + (" (teto)" if _corte else ""))
 
 
 def _perfil_base(character, sheet: dict, class_id: str, chosen: int) -> dict:

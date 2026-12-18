@@ -228,6 +228,7 @@ def fighter_snapshot(character: Character, level: int) -> dict:
                     else _hp(class_id, int(attrs.get("vigor", 10)), level, race_id)),
         "ca": armor_class(attrs, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
+        "ataqueOrigem": profile.get("ataqueOrigem", ""),
         "dado": profile["dado"],
         "mod": profile["mod"],
         "iniciativa": profile["iniciativa"],
@@ -738,6 +739,9 @@ class DuelService:
                 "vida": world.get("vida", snap["vidaMax"] if snap else None),
                 "vidaMax": snap["vidaMax"] if snap else None,
                 "ca": snap["ca"] if snap else None,
+                # Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1 sem origem" do duelo).
+                "ataque": snap.get("ataque") if snap else None,
+                "ataqueOrigem": snap.get("ataqueOrigem", "") if snap else "",
                 "pe": world.get("pe"),
                 "peMax": world.get("peMax"),
                 "vidaTemp": int(world.get("vidaTemp") or 0),
