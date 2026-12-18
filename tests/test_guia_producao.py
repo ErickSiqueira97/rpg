@@ -1,50 +1,40 @@
-"""Fase A (plano de 14/12): o guia docs/producao.md não pode ficar para trás do código."""
+"""Garante que o guia de produção acompanha a configuração PostgreSQL."""
 
 import re
-import sqlite3
-import subprocess
-import sys
 from pathlib import Path
 
 GUIA = Path("docs/producao.md")
 
 
 def _variaveis_do_config():
-    return set(re.findall(r'get\("([A-Z][A-Z0-9_]+)"', Path("app/config.py").read_text(encoding="utf-8")))
+    return set(re.findall(r'get\\("([A-Z][A-Z0-9_]+)"', Path("app/config.py").read_text(encoding="utf-8")))
 
 
 def test_toda_variavel_citada_no_guia_existe_no_config():
     guia = GUIA.read_text(encoding="utf-8")
-    citadas = set(re.findall(r"`([A-Z][A-Z0-9_]{3,})(?:=[^`]*)?`", guia))
+    citadas = set(re.findall(r"`([A-Z][A-Z0-9_]{3,})(?:=[^`]*?)?`", guia))
     assert citadas, "o guia não cita nenhuma variável"
     assert not citadas - _variaveis_do_config(), "o guia cita variável que o servidor não lê"
 
 
-def test_guia_cobre_as_obrigatorias_e_as_proibidas_em_producao():
+def test_guia_cobre_configuracao_e_rollback_da_producao():
     guia = GUIA.read_text(encoding="utf-8")
-    for nome in ("DATABASE_PATH", "RPG_SEMENTE_SEGREDO", "ADMIN_USUARIOS", "RPG_PROXY_IPS", "RPG_MINIFICAR",
-                 "RPG_LLM_FAKE", "RPG_DEBUG", "ALLOW_DEV_PLAN_TOGGLE", "MP_SANDBOX_APROVAR", "RPG_CSP_BLOQUEAR"):
-        assert f"`{nome}" in guia, nome
-    for secao in ("## Backup do banco", "## Deploy", "## Volta atrás"):
+    for nome in ("DATABASE_URL", "DATABASE_PATH", "RPG_SEMENTE_SEGREDO", "ADMIN_USUARIOS",
+                 "RPG_PROXY_IPS", "RPG_MINIFICAR", "RPG_LLM_FAKE", "RPG_DEBUG",
+                 "ALLOW_DEV_PLAN_TOGGLE", "MP_SANDBOX_APROVAR", "RPG_CSP_BLOQUEAR"):
+        assert f"`{nome}`" in guia, nome
+    for secao in ("## Backup e prova de restore", "## Deploy", "## Volta atrás"):
         assert secao in guia, secao
-    # O volume e o caminho do banco no guia são os mesmos do Dockerfile.
-    docker = Path("Dockerfile").read_text(encoding="utf-8")
-    assert "/app/persist" in docker and "/app/persist/rpg.sqlite" in guia
+    assert "rpg_prod" in guia
+    assert "pg_dump -Fc" in guia
+    assert "pg_restore" in guia
+    assert "fora do servidor" in guia
+    assert "reconciliação" in guia
+    assert "/app/persist" in Path("Dockerfile").read_text(encoding="utf-8")
 
 
-def test_comando_de_backup_do_guia_funciona_com_o_banco_aberto(tmp_path):
+def test_guia_nao_instrui_backup_sqlite_como_producao():
     guia = GUIA.read_text(encoding="utf-8")
-    comando = next(linha for linha in guia.splitlines() if linha.startswith('python -c "import sqlite3, time'))
-    codigo = comando[len('python -c "'):-1].replace("/app/persist/", str(tmp_path) + "/")
-    banco = sqlite3.connect(tmp_path / "rpg.sqlite")
-    banco.execute("PRAGMA journal_mode=WAL")
-    banco.execute("CREATE TABLE users (id INTEGER)")
-    banco.execute("INSERT INTO users VALUES (1)")
-    banco.commit()  # Segue aberto, como o servidor em produção: a jogada ainda está no -wal.
-    saida = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True, check=True)
-    assert saida.stdout.strip() == "ok"
-    (copia,) = tmp_path.glob("backup-*.sqlite")
-    with sqlite3.connect(copia) as c:
-        assert c.execute("PRAGMA integrity_check").fetchone() == ("ok",)
-        assert c.execute("SELECT COUNT(*) FROM users").fetchone() == (1,)
-    banco.close()
+    assert "python -c \"import sqlite3" not in guia
+    assert "o banco é um arquivo SQLite" not in guia
+    assert "volume Docker nomeado" in guia
