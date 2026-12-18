@@ -722,6 +722,45 @@ def dados_de_dano(circulo: int, nivel: int = 1) -> int:
     return c + 2 + c // 2
 
 
+def circulo_cobrado(circulo: int, reserva: str, nivel: int) -> int:
+    """O círculo que o motor cobra e rola: a técnica acima do teto da reserva sai no teto (plena, meia e pacto pela
+    tabela do nível; marcial no 1º). Fonte única para `_pagar_tecnica` (acao_tecnicas.py), a carta e o painel."""
+    from app.engine.sheet import circle_max
+
+    c = int(circulo)
+    teto = 5
+    if reserva in {"plena", "meia", "pacto"}:
+        teto = max(1, circle_max(reserva, int(nivel or 1)))
+    elif reserva == "marcial":
+        teto = 1
+    return min(c, teto)
+
+
+def custo_da_tecnica(tecnica: dict, sheet: dict) -> dict:
+    """Fase 1d, bug 6: o custo de uma técnica numa função só, usada pelo painel, pela carta e pela cobrança.
+
+    - ``custoBase``: o custo da tabela pelo círculo da técnica (truque 0, círculo 1 = 2 PE, círculo 2 = 3 PE...).
+    - ``custoPe``: o que este herói paga de fato (reserva marcial paga 1 PE; acima do teto, o círculo do teto).
+    - ``custoTexto``: a frase da tela, com o motivo quando o herói paga diferente do custo base.
+    """
+    from app.catalog import PE_COST
+
+    c = int(tecnica["circulo"])
+    reserva = str(sheet.get("reserva") or "nenhuma")
+    base = 0 if c == 0 else PE_COST.get(c, 2)
+    cobrado = circulo_cobrado(c, reserva, int(sheet.get("nivel") or 1))
+    paga = custo_pe(cobrado, reserva)
+    if c == 0:
+        texto = "grátis (truque)"
+    elif paga == base:
+        texto = f"{base} PE"
+    elif reserva == "marcial":
+        texto = f"{base} PE · você paga {paga} PE (reserva marcial)"
+    else:
+        texto = f"{base} PE · você paga {paga} PE (sai no círculo {cobrado}, o seu teto)"
+    return {"custoBase": base, "custoPe": paga, "custoTexto": texto, "circuloCobrado": cobrado}
+
+
 def custo_pe(circulo: int, reserva: str = "") -> int:
     """Custo em PE de uma técnica. Fonte única para a lista, a carta, a regra e o motor
     (`_technique` em resolve.py): truque (círculo 0) é grátis; reserva marcial paga 1 PE; o resto, a tabela."""
@@ -919,17 +958,29 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
         "atributo": atributo, "atributoNome": ATTR_NAMES.get(atributo, atributo.capitalize()), "mod": mod, "prof": prof,
         "rolagem": None, "bonusAtaque": None, "cd": None, "salvar": None, "salvarNome": None,
         "dados": None, "fixo": 0, "somaMod": False, "media": None, "alvos": 1, "dano": dano, "metadeNaSalvaguarda": False,
-        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
+        "custoPe": custo_da_tecnica(tecnica, sheet)["custoPe"],
     }
-    qtd = dados_de_dano(c, nivel)
+    qtd, lados = dados_de_dano(c, nivel), 6
+    # Fase 1d, bug 3: a magia com dados próprios (Estilhaço 3d8, Dardos de Tinta 3d4 + 3) rola esses dados no motor
+    # (magias_srd.ajustar_tecnica); a carta dizia os d6 do círculo. Agora a carta diz o que o motor faz.
+    proprios = efeito.get("dados")
+    if proprios:
+        qtd, lados = int(proprios[0]), int(proprios[1])
+    fixo_proprio = efeito.get("fixo")
+    soma_mod = fixo_proprio is None
+    fixo = 0 if soma_mod else int(fixo_proprio)
+    media_dano = max(1, int(qtd * (lados + 1) / 2 + (mod if soma_mod else fixo)))
     if modo == "ataque":
-        saida.update(rolagem="ataque", bonusAtaque=bonus, dados={"qtd": qtd, "lados": 6}, somaMod=True)
-        saida["media"] = max(1, int(qtd * 3.5 + mod))
+        saida.update(rolagem="ataque", bonusAtaque=bonus, dados={"qtd": qtd, "lados": lados}, somaMod=soma_mod, fixo=fixo)
+        saida["media"] = media_dano
+    elif modo == "area" and efeito.get("semDano"):
+        salvar = str(efeito.get("salvar") or "agilidade")
+        saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES[salvar], alvos=int(efeito.get("alvos") or 3))
     elif modo == "area":
         salvar = str(efeito.get("salvar") or "agilidade")
-        saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES[salvar], dados={"qtd": qtd, "lados": 6},
-                     somaMod=True, alvos=int(efeito.get("alvos") or 3), metadeNaSalvaguarda=True)
-        saida["media"] = max(1, int(qtd * 3.5 + mod))
+        saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES[salvar], dados={"qtd": qtd, "lados": lados},
+                     somaMod=soma_mod, fixo=fixo, alvos=int(efeito.get("alvos") or 3), metadeNaSalvaguarda=True)
+        saida["media"] = media_dano
     elif modo == "condicao":
         salvar = efeito["salvar"]
         saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES[salvar])
@@ -945,6 +996,12 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
     elif modo == "utilidade" and efeito.get("salvar"):
         salvar = efeito["salvar"]
         saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES.get(salvar, salvar))
+    elif modo == "utilidade" and efeito.get("auxilio") and proprios:
+        # Cura de utilidade (Palavra que Ergue 2d4 + mod, Roda de Cura 2d8 + mod; as Bagas não somam o mod),
+        # como magias_srd._valor_do_auxilio rola.
+        com_mod = str(efeito["auxilio"]) in {"cura", "cura_roda"}
+        saida.update(dados={"qtd": qtd, "lados": lados}, somaMod=com_mod,
+                     media=max(1, int(qtd * (lados + 1) / 2 + (mod if com_mod else 0))))
     return saida
 
 
@@ -952,12 +1009,11 @@ def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
     """Campos novos da carta (acréscimos ao formato de `publica`)."""
     n = naipe(tecnica)
     r = raridade(tecnica)
-    c = int(tecnica["circulo"])
 
     return {
         "raridade": r, "raridadeNome": RARIDADE_NOME[r], "naipe": n, "tipo": TIPO_DO_NAIPE[n],
         "tempo": "Reação" if tecnica["modo"] == "reacao" else "Ação",
-        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
+        **{k: v for k, v in custo_da_tecnica(tecnica, sheet).items() if k != "circuloCobrado"},
         "alcance": None,  # o catálogo ainda não tem alcance (docs/ux/hub-tecnicas.md)
         "arte": arte(tecnica),
         "usos": tecnica.get("usos"),
@@ -1013,6 +1069,7 @@ def publica(tecnica: dict) -> dict:
         efeito = f"{2}d4 + {4 + 5 * max(0, c - 1)} PV temporários"
     custo = "grátis (truque)" if c == 0 else f"{PE_COST.get(c, 2)} PE (marcial: 1 PE)"
     return {
+        "custoBase": 0 if c == 0 else PE_COST.get(c, 2),
         "id": tecnica["id"], "nome": tecnica["nome"], "via": tecnica["via"],
         "viaNome": via["nome"] if via else ("Qualquer Via" if tecnica["via"] == "*" else "Energia"),
         "circulo": c, "modo": tecnica["modo"], "modoNome": MODOS[tecnica["modo"]], "dano": tecnica["dano"],

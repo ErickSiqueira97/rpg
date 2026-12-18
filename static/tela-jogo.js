@@ -16,6 +16,14 @@ function el(tag, props, filhos) {
 }
 
 // Custo em PE de uma técnica como o motor cobra: truque grátis; o resto pelo número da carta.
+// Fase 1d, bug 6: a frase do custo vem do servidor (techniques.custo_da_tecnica): o custo base da tabela e, quando o
+// herói paga diferente, o que ele paga ("2 PE · você paga 1 PE (reserva marcial)").
+export function textoDoCusto(tecnica) {
+  if (tecnica && tecnica.custoTexto) return tecnica.custoTexto;
+  const custo = custoEmPe(tecnica);
+  return custo ? custo + " PE" : "grátis (truque)";
+}
+
 export function custoEmPe(tecnica) {
   // Bug 6 do playtest de 15/12: a API manda o custo em "custoPe" (o mesmo número da Ficha e da cobrança). O painel
   // lia "custo", que não existe, e mostrava 2 PE para tudo.
@@ -50,7 +58,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     const li = el("li", { className: "tj-tecnica" });
     li.dataset.modo = t.modo;
     const cabeca = el("p", { className: "tj-tecnica-nome" }, [el("strong", { textContent: t.nome }),
-      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo ? custo + " PE" : "grátis (truque)") })]);
+      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + textoDoCusto(t) })]);
     li.append(cabeca, el("p", { className: "tj-tecnica-efeito", textContent: t.efeito || "" }));
     if (t.modo === "reacao") {
       li.append(el("p", { className: "muted tj-tecnica-nota", textContent: "Reação: dispara sozinha quando o momento chega." }));

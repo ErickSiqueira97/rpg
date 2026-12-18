@@ -312,8 +312,18 @@ def bonus_dano(world: dict | None, distancia: bool) -> tuple[int, list[str]]:
 
 
 def bonus_ataque_tecnica(world: dict | None) -> int:
-    total = sum(int(e["bonus"]) for _n, e in efeitos_equipados(world) if e["tipo"] == "bonus_ataque" and e.get("tecnica"))
-    return min(total, EFEITO_MAX["bonus_ataque"])
+    return bonus_ataque_tecnica_notas(world)[0]
+
+
+def bonus_ataque_tecnica_notas(world: dict | None) -> tuple[int, list[str]]:
+    """Bônus de ataque de técnica dos itens de foco (teto +3), com o nome de cada item. Fase 1d, bug 2: o +1 entrava
+    na conta sem aparecer na linha nem na mesa ("Outros bônus +1")."""
+    total, notas = 0, []
+    for nome, efeito in efeitos_equipados(world):
+        if efeito["tipo"] == "bonus_ataque" and efeito.get("tecnica"):
+            total += int(efeito["bonus"])
+            notas.append(f"{nome} +{efeito['bonus']}")
+    return min(total, EFEITO_MAX["bonus_ataque"]), notas
 
 
 def atributos_com_itens(atributos: dict, world: dict | None) -> dict:

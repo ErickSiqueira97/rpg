@@ -166,20 +166,15 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
 
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     """Círculo, custo em PE e tetos do turno; gasta o PE e o uso. Devolve o motivo do bloqueio, ou ""."""
-    from app.engine.sheet import circle_max
-    from app.techniques import custo_pe
+    from app.techniques import circulo_cobrado, custo_pe
 
     t.level = level = int(sheet.get("nivel") or 1)
     circulo = intent.get("circulo")
     circle = int(circulo if circulo is not None else 1)
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
-    max_circle = 5 if mode != "saga" else 5
-    if t.reserva in {"plena", "meia", "pacto"}:
-        max_circle = max(1, circle_max(t.reserva, level))
-    elif t.reserva == "marcial":
-        max_circle = 1
-    t.circle = circle = min(circle, max_circle)
+    # Fase 1d, bug 6: o mesmo teto e o mesmo custo da carta e do painel (techniques.custo_da_tecnica).
+    t.circle = circle = circulo_cobrado(circle, t.reserva, level)
     cost = custo_pe(circle, t.reserva)
     if t.by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
@@ -457,8 +452,9 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
         linhas.append(
             f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — erro"
         )
-    if t.side_notes:
-        linhas[-1] += " · " + ", ".join(t.side_notes)
+    notas_foco = list(getattr(t, "notas_foco", []) or [])
+    if notas_foco or t.side_notes:
+        linhas[-1] += " · " + ", ".join([*notas_foco, *t.side_notes])
     linhas.extend(magias_m3.raios_extras(world, t, enemy, seed))  # Riscos de Brasa (Lote M3)
     linhas.extend(getattr(t, "linhas_depois", []))
     if cond.ao_atacar(world):
@@ -470,7 +466,7 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = {"dados": t.dice, "modo": t.modo, "usado": used, "mod": atk_bonus, "total": total, "cd": ac, "resultado": "sucesso" if hit else "falha",
             "margem": total - ac, "dano": damage, "custoPe": t.cost, "tipo": "tecnica", "rotulo": t.rotulo, "atributo": t.ability, "modAtributo": t.mod,
-            "prof": t.prof, "critico": crit}
+            "prof": t.prof, "critico": crit, "notas": notas_foco}
     return _finish(character, world, sheet, "", linhas, roll, intent, success=hit, seed=seed, mode=mode, profile=profile, damage_already=True)
 
 
@@ -490,9 +486,10 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         return _sem_rolagem(motivo, world, sheet)
     _numeros_da_tecnica(character, sheet, t)
     magias_srd.ajustar_tecnica(t, action)  # Lote M2: dados próprios, nunca erra e o tipo dito
-    from app.engine.effects import bonus_ataque_tecnica
+    from app.engine.effects import bonus_ataque_tecnica_notas
 
-    t.atk_bonus += bonus_ataque_tecnica(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3
+    foco, t.notas_foco = bonus_ataque_tecnica_notas(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3
+    t.atk_bonus += foco
     t.rng = roller(seed + "|tecnica")
     linhas = _rolar_tecnica(world, sheet, intent, t, seed, action)
     linhas[:0] = magias_m3.ao_lancar(world, t)  # outra técnica desfaz o Sumir de Vista (Lote M3)

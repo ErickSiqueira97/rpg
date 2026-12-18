@@ -321,8 +321,11 @@
     const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + "." }];
     if (Number(eu.peMax) > 0) {
       const pe = Number(eu.pe || 0);
+      // Fase 1d, bug 2: o atalho escrevia "Uso uma técnica contra ..." sem o nome, e o motor não sabia qual técnica
+      // era (Pele de Ferro virava uma salvaguarda genérica). Agora ele abre a aba Técnicas: cada carta do deck tem o
+      // custo e o "Usar" escreve a técnica pelo nome.
       ideias.push(pe > 0
-        ? { rotulo: "Usar técnica", nota: "custa PE · você tem " + pe, texto: "Uso uma técnica contra " + alvo + "." }
+        ? { rotulo: "Usar técnica", nota: "escolha no deck · você tem " + pe + " PE", abrirTecnicas: true }
         : { rotulo: "Usar técnica", nota: "sem PE agora", texto: "", indisponivel: true });
     }
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
@@ -334,6 +337,11 @@
       if (ideia.indisponivel) {
         botao.disabled = true;
         botao.setAttribute("aria-disabled", "true");
+      } else if (ideia.abrirTecnicas) {
+        botao.addEventListener("click", () => {
+          if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir("duelo-tab-tecnicas", $("#duelo"));
+          else if (window.rpgAtivarAba) window.rpgAtivarAba("duelo-tab-tecnicas");
+        });
       } else {
         botao.addEventListener("click", () => {
           const campo = $("#duelo-texto");
