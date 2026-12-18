@@ -281,13 +281,34 @@ def create_app(
     # HEAD responde 200 (alguns monitores de saúde só mandam HEAD; antes dava 405).
     @app.api_route("/api/saude", methods=["GET", "HEAD"])
     async def saude():
-        return {
+        def consultar_banco():
+            if settings.database_url:
+                # Conexão separada: o monitor não aguarda o lock de uma jogada.
+                import psycopg
+
+                with psycopg.connect(
+                    settings.database_url, connect_timeout=2,
+                    options="-c statement_timeout=2000",
+                ) as conn:
+                    conn.execute("SELECT 1")
+            else:
+                with store._lock:
+                    store._db.execute("SELECT 1").fetchone()
+
+        payload = {
             "ok": True,
             "falso": settings.fake,
             "provedores": providers,
             "rotaPaga": (not settings.fake and build_spec(settings).paid_entry is not None) or settings.fake,
             "oficina": settings.feature_oficina,
         }
+        try:
+            await asyncio.wait_for(asyncio.to_thread(consultar_banco), timeout=2.5)
+        except (Exception, asyncio.TimeoutError):
+            payload["ok"] = False
+            payload["motivo"] = "banco_indisponivel"
+            return JSONResponse(payload, status_code=503)
+        return payload
 
     rotas_conta.instalar(app, SimpleNamespace(settings=settings, clock=clock, cadastros=cadastros, store=store,
                                               tentativas=tentativas, relatorios_csp=relatorios_csp, presenca=presenca))
