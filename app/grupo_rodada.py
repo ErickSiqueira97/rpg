@@ -18,9 +18,42 @@ from app.grupo_comum import (
     _eco,
     _visao,
 )
-from app.grupo_historias import CampanhaGrupo
+from app.grupo_historias import CampanhaGrupo, historia_por_id
 from app.limite_ia import limite_unico, mensagem_limite
 from app.plans import day_key
+
+
+CAMPO_DIARIO = "diario"  # Diário da campanha (Fase 1d): NPCs e pistas que atravessam as noites
+DIARIO_PISTAS = 30
+DIARIO_NPCS = 24
+
+
+def guardar_diario(dados: dict, mundo: dict) -> None:
+    """Fim de uma noite: as pessoas conhecidas e as pistas achadas vão para o Diário da campanha (na mesa).
+    Antes cada noite criava um mundo novo e só levava a mochila; o Diário ficava vazio na noite seguinte."""
+    diario = dict(dados.get(CAMPO_DIARIO) or {})
+    pistas = [str(p) for p in diario.get("pistas") or []]
+    for pista in mundo.get("pistas") or []:
+        if str(pista) not in pistas:
+            pistas.append(str(pista))
+    npcs = {str(n.get("nome")).casefold(): n for n in diario.get("npcs") or [] if isinstance(n, dict) and n.get("nome")}
+    for npc in mundo.get("npcs") or []:
+        if isinstance(npc, dict) and npc.get("nome"):
+            npcs[str(npc["nome"]).casefold()] = {k: v for k, v in npc.items() if k not in {"presente", "acompanha", "chegou"}}
+    diario["pistas"] = pistas[-DIARIO_PISTAS:]
+    diario["npcs"] = list(npcs.values())[-DIARIO_NPCS:]
+    dados[CAMPO_DIARIO] = diario
+
+
+def juntar_diario(mundo: dict, diario: dict | None) -> None:
+    """Começo de uma noite: o Diário da campanha entra no mundo novo (pistas antes, NPCs conhecidos fora de cena)."""
+    if not isinstance(diario, dict):
+        return
+    novas = [str(p) for p in mundo.get("pistas") or []]
+    mundo["pistas"] = [*[p for p in diario.get("pistas") or [] if p not in novas], *novas][-DIARIO_PISTAS:]
+    conhecidos = {str(n.get("nome")).casefold() for n in mundo.get("npcs") or [] if isinstance(n, dict) and n.get("nome")}
+    antigos = [dict(n) for n in diario.get("npcs") or [] if isinstance(n, dict) and str(n.get("nome")).casefold() not in conhecidos]
+    mundo["npcs"] = [*antigos, *(mundo.get("npcs") or [])]
 
 
 class RodadaDaMesa:
@@ -53,6 +86,47 @@ class RodadaDaMesa:
         return ecos
 
     # ------------------------------------------------------------------ montar um ato
+    @staticmethod
+    def _herois_da_noite(fichas: dict, ordem: list[str], script, frentes: list[str], herois_antes: dict | None,
+                         manter_local: bool = False) -> dict:
+        """Heróis: números cheios a cada noite (descansaram de dia); mochila e equipamento seguem."""
+        herois = {}
+        for i, uid in enumerate(ordem):
+            ficha = fichas[uid]
+            proprio = fresh_world(ficha, script.place, script.objective)
+            apply_satchel(proprio, ficha.satchel)
+            grant_starting_kit(proprio, str((ficha.sheet or {}).get("classeId") or ""), ficha.attributes)
+            heroi = {k: proprio[k] for k in VITAIS if k in proprio}
+            if herois_antes and uid in herois_antes:
+                heroi["inventario"] = herois_antes[uid].get("inventario", heroi.get("inventario"))
+                if manter_local and herois_antes[uid].get("local"):
+                    heroi["local"] = herois_antes[uid]["local"]
+            if frentes and not heroi.get("local"):
+                heroi["local"] = frentes[i % len(frentes)]
+            herois[uid] = heroi
+        return herois
+
+    def _reler_fichas_da_noite(self, grupo_id: str) -> None:
+        """Ficha congelada na mesa (Fase 1d): a noite seguinte era montada antes de pagar a anterior, com a ficha
+        velha. Depois do pagamento, os heróis da noite nova são refeitos com a ficha relida (nível, PV, PE)."""
+        grupo = self._grupo(grupo_id)
+        campanha = historia_por_id(grupo["script_id"])
+        if campanha is None or grupo["state"] != "ativo":
+            return
+        mundo = json.loads(grupo["world_json"] or "{}")
+        ordem = list((mundo.get("grupo") or {}).get("ordem") or [])
+        membros = {m["user_id"]: m for m in self._membros(grupo_id) if m["state"] == "aceito" and m["character_id"]}
+        fichas = {uid: self._personagem(uid, membros[uid]["character_id"]) for uid in ordem if uid in membros}
+        if not fichas:
+            return
+        ato = campanha.atos[int(grupo["ato"] or 0)]
+        antes = mundo["grupo"]["herois"]
+        novos = self._herois_da_noite(fichas, [u for u in ordem if u in fichas], ato.script, [f for f, _n in ato.frentes], antes,
+                                      manter_local=True)
+        mundo["grupo"]["herois"] = {**antes, **novos}
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo, ensure_ascii=False), grupo_id))
+
     def _montar_ato(self, campanha: CampanhaGrupo, indice: int, fichas: dict, ordem: list[str], dados: dict,
                     herois_antes: dict | None = None) -> dict:
         ato = campanha.atos[indice]
@@ -86,19 +160,7 @@ class RodadaDaMesa:
         for extra in ato.inimigos_frente:
             mundo.setdefault("inimigos", []).append({**afinidades(extra.get("id")), **_copia(extra),
                                                      "vidaMax": extra["vida"], "ativo": False})
-        # Heróis: números cheios a cada noite (descansaram de dia); mochila e equipamento seguem.
-        herois = {}
-        for i, uid in enumerate(ordem):
-            ficha = fichas[uid]
-            proprio = fresh_world(ficha, script.place, script.objective)
-            apply_satchel(proprio, ficha.satchel)
-            grant_starting_kit(proprio, str((ficha.sheet or {}).get("classeId") or ""), ficha.attributes)
-            heroi = {k: proprio[k] for k in VITAIS if k in proprio}
-            if herois_antes and uid in herois_antes:
-                heroi["inventario"] = herois_antes[uid].get("inventario", heroi.get("inventario"))
-            if frentes:
-                heroi["local"] = frentes[i % len(frentes)]
-            herois[uid] = heroi
+        herois = self._herois_da_noite(fichas, ordem, script, frentes, herois_antes)
         # Ecos pessoais: cada herói encontra os seus, na frente onde ele começa.
         seq = 0
         if ato.ecos == "pessoais":
@@ -123,6 +185,7 @@ class RodadaDaMesa:
             dados["aliadosRestantes"] = sum(1 for uid in ordem for e in (dados.get("ecos") or {}).get(uid) or []
                                             if e.get("estado") == "perdoado")
         mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes]}
+        juntar_diario(mundo, dados.get(CAMPO_DIARIO))
         return mundo
 
     # ------------------------------------------------------------------ começar

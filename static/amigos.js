@@ -178,7 +178,9 @@
   async function entrarComCodigo(codigo) {
     const d = await post("/api/grupos/entrar-codigo", { codigo });
     if (window.rpgGrupo) await rpgGrupo.abrir(d.id);
-    say("Você entrou na sala. Escolha o herói que vai levar.");
+    // Fase 1d: o servidor já senta com um herói que serve para a campanha (troca no saguão até começar).
+    say(d.meuEstado === "aceito" ? "Você entrou na sala. Dá para trocar o herói até a campanha começar."
+      : "Você entrou na sala. Escolha o herói que vai levar.");
   }
   $("#amigos-codigo-form").addEventListener("submit", async (evento) => {
     evento.preventDefault();

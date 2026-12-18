@@ -161,16 +161,20 @@ async def test_vitoria_paga_1_fragmento_uma_vez_so(liga):
 
 
 @pytest.mark.asyncio
-async def test_cada_noite_e_uma_partida(liga):
+async def test_a_campanha_inteira_e_uma_partida(liga):
+    # Fase 1d ("vitória antes da hora"): antes a Liga fechava vitória a cada noite e o pós-partida aparecia no meio
+    # da campanha. Agora a partida ranqueada fecha só no último ato.
     client, p, _clock, app = liga
     gid = await _comecar(client, p, ("ana", "bia"), historia="grupo-provas-dos-novatos")
     await _vencer_noite(client, p, app, gid, ("ana", "bia"))
     _w, dados = _mundo(app, gid)
-    assert dados["liga"]["ato"] == 1  # a segunda noite já abriu como ranqueada
-    assert [r["resultado"] for r in _partidas(app, p["ana"]["uid"])] == ["vitoria"]
+    assert dados["liga"]["ato"] == 0  # a partida aberta na primeira noite segue aberta
+    assert _partidas(app, p["ana"]["uid"]) == []
+    meio = (await client.get(f"/api/grupos/{gid}", headers=p["ana"]["h"])).json()
+    assert meio["ligaPendente"] is False  # sem pós-partida no meio da campanha
     fim = await _vencer_noite(client, p, app, gid, ("ana", "bia"))
     assert fim["resultado"] == "vitoria"
-    assert [r["origem_id"] for r in _partidas(app, p["ana"]["uid"])] == [f"mesa:{gid}:0", f"mesa:{gid}:1"]
+    assert [r["resultado"] for r in _partidas(app, p["ana"]["uid"])] == ["vitoria"]
 
 
 @pytest.mark.asyncio

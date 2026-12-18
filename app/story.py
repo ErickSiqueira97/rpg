@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 # --- partes em módulos próprios (Fase 3 do plano de melhoria) ---
 from app.story_progresso import (  # noqa: F401 (o resto do jogo importa daqui)
-    MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, decisao_final_explicita, enemy_engaged, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
+    MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, acao_de_chegada, chegada_pelo_evento, decisao_final_explicita, enemy_engaged, marco_de_chegada, marcos_do_inimigo, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
 )
 
 ATTRIBUTES = ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")
@@ -529,8 +529,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
                 if viagem.marco_bloqueado(world, key):
                     continue  # a chegada do navio é do motor (app/engine/viagem.py)
-                if not avancou:
-                    continue  # ação trivial, sem teste nem combate vencido, não completa marco
+                if not avancou and not (marco_de_chegada(item) and (moved or acao_de_chegada(folded))):
+                    continue  # ação trivial, sem teste nem combate vencido, não completa marco (chegar é evento)
                 accepted[key] = True
                 narrativos.append(key)
             elif kind == "inimigo" and sem_luta and engaged:
@@ -561,6 +561,11 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
+    if not abertura:
+        for chave in marcos_do_inimigo(world, folded, avancou, {**progress, **accepted}):
+            accepted[chave] = True  # Fase 1d: o marco do Severino vem do próprio Severino
+        for chave in chegada_pelo_evento(world, folded, moved, {**progress, **accepted}):
+            accepted[chave] = True  # Fase 1d: chegar ao lugar do marco é o evento (sem teste)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text)
     progress.update(accepted)
 

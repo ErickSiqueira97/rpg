@@ -23,19 +23,26 @@ RECOMPENSAS = {
 }
 
 
+# Origem gravada no extrato (Fase 1d): a noite de campanha em grupo ficava como "missão".
+ORIGEM_RECOMPENSA = {"missao": ("missao", "Recompensa de missão concluída"),
+                     "grupo": ("grupo", "Conclusão da noite de campanha em grupo")}
+
+
 def pagar_recompensa(store, *, character_id: str, user_id: str, tipo: str, missao_id: str, now: int,
-                     runas: int | None = None) -> dict:
+                     runas: int | None = None, origem: str = "missao") -> dict:
     """Runas (do personagem) e Diamantes (da conta) numa transação só, com chave por missão.
-    `runas` vem da tabela por rank (app.progressao); sem ele, vale o valor fixo antigo."""
+    `runas` vem da tabela por rank (app.progressao); sem ele, vale o valor fixo antigo. As chaves não mudam com a
+    origem (o pagamento continua idempotente para conclusões gravadas antes)."""
     valores = dict(RECOMPENSAS["saga" if tipo == "saga" else "missao"])
     if runas is not None:
         valores["runas"] = max(1, int(runas))
+    fonte, motivo = ORIGEM_RECOMPENSA.get(origem, ORIGEM_RECOMPENSA["missao"])
     with store.transaction() as db:
         runas = store._wallet_apply(db, "personagem", character_id, "runas", valores["runas"],
-                                    reason="Recompensa de missão concluída", source_type="missao", source_id=missao_id,
+                                    reason=motivo, source_type=fonte, source_id=missao_id,
                                     key=f"recompensa:missao:{missao_id}", now=now)
         diamantes = store._wallet_apply(db, "conta", user_id, "diamantes", valores["diamantes"],
-                                        reason="Recompensa de missão concluída", source_type="missao", source_id=missao_id,
+                                        reason=motivo, source_type=fonte, source_id=missao_id,
                                         key=f"recompensa:diamantes:{missao_id}", now=now)
     return {"runas": runas["saldo"], "diamantes": diamantes["saldo"], "valores": dict(valores)}
 

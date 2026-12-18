@@ -25,6 +25,7 @@ from app.grupo_comum import (
     _visao,
 )
 from app.grupo_historias import CampanhaGrupo
+from app.grupo_rodada import guardar_diario
 from app.items import item_por_id
 from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, mensagem_ocupado, player_failure_text, resumo_da_ia
 from app.mesa_cosmeticos import equipada as mesa_equipada
@@ -247,9 +248,10 @@ class NarracaoDaMesa:
                 if proximo is not None:
                     self._mensagem(grupo_id, rodada, "sistema", None,
                                    f"Fim da noite{': ' + campanha.resumo_atos[indice] if indice < len(campanha.resumo_atos) else ''}. Cada herói recebe XP e Runas.", now)
-                    self._liga_fechar(grupo, dados, "vitoria", now)
+                    # Liga (Fase 1d, "vitória antes da hora"): a noite do meio não fecha a partida ranqueada; ela
+                    # segue aberta e fecha só no último ato (vitória) ou quando todos caem (derrota).
+                    guardar_diario(dados, mundo)  # Diário da campanha: NPCs e pistas seguem para a próxima noite
                     mundo = self._montar_ato(campanha, proximo, fichas, ordem, dados, mundo["grupo"]["herois"])
-                    self._liga_abrir(grupo, dados, campanha, proximo, fichas, now)
                     dados["rodadaInicioAto"] = rodada + 1
                     dados["invocados"] = 0
                     ato_novo = proximo
@@ -295,6 +297,8 @@ class NarracaoDaMesa:
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
                                   mundo=mundo, rodada=rodada)
+                if proximo is not None:
+                    self._reler_fichas_da_noite(grupo_id)  # pagar, reler a ficha e só então valer a noite nova
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -449,11 +453,14 @@ class NarracaoDaMesa:
                                                 vezes_antes=vezes_concluido(ficha.sheet or {}, chave_ato))
             ficha.sheet = sheet
             self.store.update_character_sheet(ficha)
-            pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now,
-                             runas=premio["runas"] + int((achado or {}).get("runas") or 0))
+            pago = pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao",
+                                    missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now, origem="grupo",
+                                    runas=premio["runas"] + int((achado or {}).get("runas") or 0))
             # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
+            diamantes = int((pago.get("valores") or {}).get("diamantes") or 0)
             ganhos = [linha_xp, f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
+                      *([f"+{diamantes} Diamantes (conclusão da noite)"] if diamantes else []),
                       *[i["nome"] for i in itens_heroi], *([achado["nome"]] if achado and achado.get("nome") else [])]
             with self.store._lock, self.db:
                 self._mensagem(grupo_id, rodada, "sistema", None, f"Recompensa de {ficha.name}: " + ", ".join(ganhos) + ".", now)

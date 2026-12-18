@@ -129,8 +129,12 @@ class TelaDaMesa:
         from app.mapas import objetivo_do_marco
 
         roteiro = str(mundo.get("roteiroId") or "")
+        from app.story_progresso import falta_do_marco
+
+        # "falta": o que o marco aberto pede (Fase 1d): identificar alguém, chegar ao lugar, vencer um teste...
         marcos = [{"rotulo": m.get("rotulo"), "feito": bool(progresso.get(m.get("id"))),
-                   "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or ""))}
+                   "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or "")),
+                   "falta": falta_do_marco(mundo, m, progresso)}
                   for m in mundo.get("marcosConclusao") or []]
         meus_ecos = [{"nome": e["nome"], "como": e["como"], "estado": e.get("estado", "")}
                      for e in (dados.get("ecos") or {}).get(user.id) or []]
@@ -507,7 +511,22 @@ class TelaDaMesa:
         if not ja_avisado:
             u = self._usuario(user.id)
             self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo código.")
+        # Convite pendente (Fase 1d): quem entra pelo código já senta com um herói que pode jogar esta campanha (o
+        # primeiro que serve); antes ficava como "convidado" e a sala mostrava um convite pendente. Dá para trocar o herói
+        # no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
+        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
+        if heroi is not None:
+            return self.aceitar(user, grupo["id"], heroi)
         return self.ver(user, grupo["id"])
+
+    def _heroi_para_a_sala(self, user_id: str, script_id: str) -> str | None:
+        for ficha in self.store.list_characters(user_id):
+            try:
+                self._personagem(user_id, ficha.id, script_id)
+            except GrupoErro:
+                continue
+            return ficha.id
+        return None
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
         grupo = self._grupo(grupo_id)

@@ -426,8 +426,12 @@
       if ($("#grupo-mesa").hidden || !mesaAtual || document.hidden) return agendar();
       try {
         const pedida = mesaAtual.id;
+        const desenhadaAntes = desenhos;
         const d = await api("/api/grupos/" + pedida);
         if (!mesaAtual || mesaAtual.id !== pedida) return agendar();  // trocou de mesa no meio
+        // Controle de ordem (Fase 1d, "Ponte desmarcada na luta"): se outra resposta (a da sua ação, por exemplo)
+        // foi desenhada enquanto esta consulta viajava, esta é mais velha e não pode desfazer marcos nem PV.
+        if (desenhos !== desenhadaAntes) return agendar();
         mesaAtual = d;
         renderizar(d);
       } catch (e) { /* tenta de novo */ }
@@ -436,7 +440,9 @@
   }
 
   let estadoVisto = "";
+  let desenhos = 0;  // quantas respostas já foram desenhadas (o polling descarta a que ficou para trás)
   function renderizar(d) {
+    desenhos += 1;
     // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
     if (d.estado !== estadoVisto) {
       if (estadoVisto === "lobby") say("");
@@ -832,7 +838,9 @@
     caixa.replaceChildren(el("p", { className: "inv-bloco-titulo", textContent: "Jogaram com você" }),
       el("ul", { className: "amigos-lista" }, outros.map((j) => el("li", { className: "amigo-cartao" }, [
         el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: j.usuario })]),
-          el("p", { className: "muted", textContent: j.nome || "" })]),
+          // "Jogaram com você: erick" (Fase 1d): o herói do parceiro tinha o nome de quem lia, e a linha parecia
+          // ser você mesmo. A conta vem em destaque e o herói vem rotulado como herói.
+          el("p", { className: "muted", textContent: j.nome ? "herói: " + j.nome : "" })]),
         el("div", { className: "amigo-botoes" }, [rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar)]),
       ]))));
   }
@@ -885,7 +893,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=4").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=5").then((m) => {
       m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
       return m;
     });
