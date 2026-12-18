@@ -5365,14 +5365,19 @@ function preencherVitais(mundo) {
     const chave = marco.id;
     const item = document.createElement("li");
     const feito = Boolean(progresso[chave]);
-    item.dataset.feito = feito ? "true" : "false";
+    // Pulado (contornado pela história, estado vindo do servidor): não conta como feito na tela (Fase 1d).
+    const pulado = marco.estado === "pulado";
+    item.dataset.feito = pulado ? "pulado" : feito ? "true" : "false";
+    if (marco.estado) item.dataset.estado = marco.estado;
     // Cumprido: o resultado no passado (com a marca de feito). Antes: o objetivo, com a caixa vazia.
     const rotuloFeito = marco.rotulo || MARCOS_ROTULOS[chave] || chave;
     // Desfecho ou recusa do motor: "Falta: <rótulo> — <como>" (static/desfecho.js).
     const falta = !feito && window.rpgDesfecho ? rpgDesfecho.faltaDoMarco(mundo, marco) : "";
-    item.textContent = feito
-      ? rotuloFeito + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "")
-      : (falta || marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
+    item.textContent = pulado
+      ? "Pulado pela história: " + (marco.objetivo || MARCOS_OBJETIVOS[chave] || rotuloFeito)
+      : feito
+        ? rotuloFeito + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "")
+        : (falta || marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
     marcos.append(item);
   });
 }
@@ -6212,7 +6217,9 @@ function atualizarCena(mundo, resumo) {
   document.querySelector("#cena-local").textContent = (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
   const objetivo = document.querySelector("#cena-objetivo");
   const status = mundo.objetivoStatus && mundo.objetivoStatus !== "ativa" ? " (" + rotuloStatusMissao(mundo.objetivoStatus) + ")" : "";
-  objetivo.textContent = mundo.objetivo ? "Objetivo" + status + ": " + mundo.objetivo : "";
+  // A etapa de agora vem dos marcos, na ordem do roteiro (servidor, etapaAtual): o objetivo não salta (Fase 1d).
+  objetivo.textContent = (mundo.objetivo ? "Objetivo" + status + ": " + mundo.objetivo : "")
+    + (mundo.etapaAtual ? (mundo.objetivo ? " · " : "") + "Agora: " + mundo.etapaAtual : "");
 
   // HUD da missão: Vida, PE e XP como medidores com número grande, e as condições em selos.
   // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").

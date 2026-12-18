@@ -157,6 +157,51 @@ def contornaveis(world: dict, progresso: dict | None = None) -> list[dict]:
     return [m for m in _marcos(world) if m.get("tipo") == "narrativo" and not progresso.get(m["id"])]
 
 
+def estado_dos_marcos(world: dict | None) -> dict[str, str]:
+    """O estado de cada marco para a tela, na ordem do roteiro (Fase 1d, bug da saga que saltava o objetivo):
+    "feito" (cumprido no jogo), "pulado" (contornado pela história, ver FIM LIBERADO no topo), "atual" (o primeiro
+    que falta: o objetivo de agora) ou "pendente". Só exibição: quem marca é o motor."""
+    if not isinstance(world, dict):
+        return {}
+    progresso = world.get("progressoConclusao") or {}
+    estados: dict[str, str] = {}
+    achou_atual = False
+    for marco in _marcos(world):
+        valor = progresso.get(marco["id"])
+        if valor == CONTORNADO:
+            estados[marco["id"]] = "pulado"
+        elif valor:
+            estados[marco["id"]] = "feito"
+        elif not achou_atual:
+            estados[marco["id"]] = "atual"
+            achou_atual = True
+        else:
+            estados[marco["id"]] = "pendente"
+    return estados
+
+
+def pular_impossiveis(world: dict) -> list[str]:
+    """Registra como pulados, no turno em que o fim é liberado, os marcos que ficaram impossíveis (o NPC que
+    guardava a verdade caiu, o objeto do marco foi destruído). É o evento que os pulou: a tela mostra "pulado"
+    na hora, em vez de seguir com "0/3" até a decisão final contornar tudo de uma vez. Devolve os ids."""
+    impossiveis = marcos_impossiveis(world)
+    if not impossiveis:
+        return []
+    progresso = dict(world.get("progressoConclusao") or {})
+    for marco in impossiveis:
+        progresso[marco["id"]] = CONTORNADO
+    world["progressoConclusao"] = progresso
+    return [m["id"] for m in impossiveis]
+
+
+def pulados_e_contornaveis(world: dict) -> list[dict]:
+    """Com o fim liberado: os passos narrativos já pulados (marcados no evento) e os que ainda faltam, que a
+    decisão final contorna. É a lista que a tela e o narrador recebem como "contornados pela história"."""
+    progresso = world.get("progressoConclusao") or {}
+    return [m for m in _marcos(world) if m.get("tipo") == "narrativo"
+            and (progresso.get(m["id"]) == CONTORNADO or not progresso.get(m["id"]))]
+
+
 def meio_pendente(world: dict) -> list[dict]:
     """Os marcos do meio (narrativo e inimigo) que ainda faltam: o que pode travar o fim."""
     progresso = world.get("progressoConclusao") or {}
@@ -358,6 +403,7 @@ def atualizar(world: dict, antes: dict, updates: dict | None = None) -> None:
     motivo = _motivo_para_liberar(world, antes, updates or {})
     if motivo:
         world["fimLiberado"] = motivo
+        pular_impossiveis(world)
     if em_desfecho(world):
         world["fase"] = "desfecho"
         world["turnosDesfecho"] = int(antes.get("turnosDesfecho") or 0) + 1 if em_desfecho(antes) else 0
@@ -384,7 +430,7 @@ def linhas_narrador(world: dict) -> list[str]:
         return linhas
     marco = marco_final_pendente(world) or {}
     saidas = opcoes(world, marco)
-    contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    contornados = [str(m.get("rotulo") or m["id"]) for m in pulados_e_contornaveis(world)] if fim_liberado(world) else []
     if contornados:
         linhas.append("FIM LIBERADO: a história já chegou ao fim por outro caminho. O motor dá por contornados: "
                       + "; ".join(contornados) + ". Não exija mais esses passos, não volte a cenas antigas e não "
@@ -429,7 +475,7 @@ def publico(world: dict | None) -> dict | None:
         return {"ativa": False, "falta": falta, **({"dica": dica} if dica else {})}
     marco = marco_final_pendente(world) or {}
     como = extras_do_marco(world, marco.get("id", "")).get("como") or "escolha uma das saídas abaixo ou escreva a sua"
-    contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    contornados = [str(m.get("rotulo") or m["id"]) for m in pulados_e_contornaveis(world)] if fim_liberado(world) else []
     return {
         "ativa": True,
         "decisao": marco.get("rotulo") or "",

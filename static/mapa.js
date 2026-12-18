@@ -5,7 +5,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const instancias = new WeakMap();
   const ROTULO_ESTADO = { concluido: "Concluído", disponivel: "Disponível", atual: "Você está aqui", pendente: "Pendente", bloqueado: "Bloqueado", em_breve: "Em breve" };
-  const ROTULO_OBJ = { pendente: "Pendente", em_andamento: "Em andamento", concluido: "Concluído", bloqueado: "Bloqueado" };
+  const ROTULO_OBJ = { pendente: "Pendente", em_andamento: "Em andamento", concluido: "Concluído", bloqueado: "Bloqueado", pulado: "Pulado pela história" };
 
   function s(tag, attrs, filhos) {
     const n = document.createElementNS(NS, tag);
@@ -276,7 +276,9 @@
         faltam.slice(0, MAX_OBJETIVOS).forEach((o) => {
           const li = h("li", null, o.titulo);
           li.dataset.estado = o.estado;
-          li.append(h("span", "mp-obj-estado", missao ? " · " + (o.estado === "concluido" ? "1/1" : "0/1") : " · " + (ROTULO_OBJ[o.estado] || o.estado)));
+          // Pulado (contornado pela história): nem 1/1 nem 0/1, diz que foi pulado (Fase 1d).
+          const marca = o.estado === "pulado" ? ROTULO_OBJ.pulado : o.estado === "concluido" ? "1/1" : "0/1";
+          li.append(h("span", "mp-obj-estado", missao ? " · " + marca : " · " + (ROTULO_OBJ[o.estado] || o.estado)));
           ul.append(li);
         });
         if (faltam.length > MAX_OBJETIVOS) ul.append(h("li", "mp-mais", "e mais " + (faltam.length - MAX_OBJETIVOS)));
@@ -500,7 +502,9 @@
       return abertos + " de " + atos.length + " atos " + (abertos === 1 ? "disponível" : "disponíveis");
     }
     const objs = contar("objetivo");
-    return objs.filter((n) => n.estado === "concluido").length + " de " + objs.length + " objetivos concluídos";
+    const pulados = objs.filter((n) => n.pulado).length;
+    return objs.filter((n) => n.estado === "concluido" && !n.pulado).length + " de " + objs.length + " objetivos concluídos"
+      + (pulados ? ", " + pulados + (pulados === 1 ? " pulado" : " pulados") + " pela história" : "");
   }
 
   function montar(op) {

@@ -489,6 +489,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
     if local and moved and not world.get("_movidoPeloMotor") and not regiao:
         updates["local"] = _clip_text(local, 80)
+    elif local and not world.get("_movidoPeloMotor") and not regiao:
+        # Sem movimento declarado, o lugar narrado só vale se o motor marcar, neste turno, o marco daquele ponto
+        # do mapa (apply_engine_updates): a cena e o mapa acompanham o evento (Fase 1d).
+        updates["localNarrado"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
         updates["pistas"] = _pistas_do_turno(clues, progresso or {})
@@ -634,6 +638,23 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     return patch, updates
 
 
+def _cena_do_marco(world: dict, updates: dict) -> None:
+    """O marco cumprido neste turno aconteceu num ponto do mapa e a narração levou o herói até lá: a cena (e o
+    "Você está aqui" do mapa) vai para esse ponto. Os dois precisam concordar; sem isso, nada muda."""
+    narrado = updates.get("localNarrado")
+    roteiro = str(world.get("roteiroId") or "")
+    if not narrado or updates.get("local") or not roteiro:
+        return
+    from app.desfecho import CONTORNADO
+    from app.mapas import ponto_do_local, registrar_visita
+
+    ponto = ponto_do_local(roteiro, narrado)
+    marcos = {chave for chave, valor in (updates.get("marcos") or {}).items() if valor and valor != CONTORNADO}
+    if ponto and ponto["id"] in {"obj-" + chave for chave in marcos}:
+        world["local"] = ponto["nome"]
+        registrar_visita(world)
+
+
 def apply_engine_updates(world: dict, updates: dict) -> None:
     """Aplica, depois das proteções, o que passou na validação."""
     _aplicar_extras(world, updates)
@@ -673,6 +694,7 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
         progress = dict(world["progressoConclusao"])
         progress.update(updates["marcos"])
         world["progressoConclusao"] = progress
+        _cena_do_marco(world, updates)
     if updates.get("inimigoRendido") or updates.get("inimigoSuperado"):
         enemies = [dict(item) for item in (world.get("inimigos") or [])]
         for enemy in enemies:
@@ -736,7 +758,13 @@ def apply_patch(world: dict, patch: dict) -> dict:
             old["presente"] = False
             current.append(old)
         updated["npcs"] = current[:6]
-    if patch.get("objetivo"):
+    # Missão com marcos (Fase 1d, a saga saltava o objetivo): o objetivo é o do roteiro e a etapa de agora vem
+    # dos marcos, na ordem (app/desfecho.py, estado_dos_marcos). O narrador só troca o objetivo quando o rumo
+    # muda de fato (objetivo desviado); antes disso, um "objetivo" novo pularia etapas que o motor não marcou.
+    novo_status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
+    preso_ao_roteiro = bool(updated.get("roteiroId") and mission_markers(updated)) and novo_status != "desviada" \
+        and str(updated.get("objetivoStatus") or "ativa") in {"ativa", ""}
+    if patch.get("objetivo") and not (preso_ao_roteiro and updated.get("objetivo")):
         updated["objetivo"] = _clip_text(patch["objetivo"], 240)
     if "loja" in patch:
         updated["loja"] = bool(patch["loja"])
