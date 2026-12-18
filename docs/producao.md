@@ -22,7 +22,8 @@ Configure no **Environment** do serviço e implante uma réplica após a altera�
 
 Não use `RPG_LLM_FAKE=1`, `RPG_DEBUG=1`, `ALLOW_DEV_PLAN_TOGGLE=1` ou
 `MP_SANDBOX_APROVAR=1` com credenciais reais em produção. Para pagamentos, consulte
-`docs/pagamentos.md`.
+`docs/pagamentos.md`. A política `RPG_CSP_BLOQUEAR` permanece em modo de relatório
+até validar os avisos CSP em produção.
 
 ## Backup e prova de restore
 
