@@ -510,3 +510,22 @@ def test_bug9_tecnica_com_alvo_declarado_vai_nele():
     res = _conjura("Lanço Peso do Poço no bandido", {"tipo": "tecnica", "intencao": "tecnica", "alvo": "bandido"})
     assert [e["nome"] for e in res["mundo"]["inimigos"]] == ["Bandido"]
     assert "Bandido faz salvaguarda" in "\n".join(res["linhas"])
+
+
+# ---------------------------------------------------------------- bug 10
+def _bebe(texto, item, intent, **extra):
+    mundo = _mundo_cena(inventario=[item], vida=10, **extra)
+    return resolve_action(character=_kong_deck(), world=mundo, action=texto, intent=intent, seed="s", mode="missao",
+                          profile="normal", abertura=False, now=0)
+
+
+def test_bug10_pocao_aplica_o_efeito_sem_teste_mesmo_com_o_arbitro_pedindo_um():
+    casos = [("Bebo a Poção do Sumiço", "Poção do Sumiço", "invisível"),
+             ("Tomo um gole do Elixir da Saúde Limpa", "Elixir da Saúde Limpa", "Elixir da Saúde Limpa usado"),
+             ("Bebo a Poção da Vitalidade", "Poção da Vitalidade", "Toda a vida volta")]
+    for texto, item, espera in casos:
+        for extra in ({}, {"heroiChave": "a"}):  # missão e campanha em grupo (visão do herói)
+            res = _bebe(texto, item, {"tipo": "pericia", "pericia": "medicina", "intencao": "outro", "cd": 15}, **extra)
+            assert res["rolagem"] is None, (texto, res["linhas"])
+            assert espera in "\n".join(res["linhas"]) and res["mundo"]["inventario"] == []
+            assert not any("CD" in linha for linha in res["linhas"])

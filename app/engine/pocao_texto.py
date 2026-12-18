@@ -31,7 +31,10 @@ def _bebivel(nome: str) -> bool:
     mecanica = definicao.get("mecanica") or {}
     if mecanica.get("arremesso") or mecanica.get("lamina") or mecanica.get("copo"):
         return False  # frascos e venenos têm a regra deles (itens_frasco)
-    return bool(mecanica.get("cura") or mecanica.get("efeitos") or mecanica.get("colateral"))
+    # Fase 1d, bug 10: a Poção do Sumiço (condição), o Elixir da Saúde Limpa (tira condições) e a Poção da Vitalidade
+    # (cura total) também se bebem pela regra do botão. Antes o texto caía no árbitro e virava um teste contra CD.
+    return any(mecanica.get(chave) for chave in ("cura", "efeitos", "colateral", "condicao", "tiraCondicoes", "curaTotal",
+                                                  "vidaTemp"))
 
 
 def _palavras(nome: str) -> list[str]:
