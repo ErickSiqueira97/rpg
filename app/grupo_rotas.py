@@ -29,6 +29,25 @@ def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
         return await run(request, fn)
 
 
+def _rotas_pausa(app, servico: GrupoService, run, read_body) -> None:
+    """Fase 1d (bugs 5 e 7): campanha pausada volta de onde parou; parceiro sem turnos não trava a mesa."""
+    @app.post("/api/grupos/{grupo_id}/retomar")
+    async def grupos_retomar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.retomar(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/sem-turnos")
+    async def grupos_sem_turnos(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            resposta = servico.sem_turnos(user, grupo_id, str(body.get("escolha") or ""))
+            await servico.depois_de_sair(grupo_id)  # seguindo sem o parceiro, a rodada pronta já segue
+            return resposta
+        return await run(request, fn)
+
+
 def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
@@ -40,6 +59,7 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
             return error(exc.status, exc.codigo, exc.mensagem)
 
     _rota_usar_item(app, servico, run, read_body)
+    _rotas_pausa(app, servico, run, read_body)
 
     @app.get("/api/grupos")
     async def grupos_lista(request: Request):

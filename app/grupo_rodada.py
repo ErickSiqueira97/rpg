@@ -18,7 +18,7 @@ from app.grupo_comum import (
     _visao,
 )
 from app.grupo_historias import CampanhaGrupo
-from app.limite_ia import limite_do_jogador, mensagem_limite
+from app.limite_ia import cota_do_jogador, limite_do_jogador, sem_turnos
 from app.plans import daily_limit, day_key, effective_plan
 
 
@@ -170,6 +170,7 @@ class RodadaDaMesa:
             raise GrupoErro(400, "acao_vazia", "Escreva o que seu personagem faz antes de marcar pronto.")
         if frente:
             self._mudar_frente(grupo, user.id, frente)
+        self._retomar(grupo_id, user)  # agir numa campanha pausada a retoma de onde parou (Fase 1d, bug 7)
         rodada = int(grupo["round"])
         atual = self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?", (grupo_id, rodada, user.id))
         ja_pronto = bool(atual and atual[0]["pronto"])
@@ -183,12 +184,13 @@ class RodadaDaMesa:
             # gasto e a mesa segue sem esperar este jogador (_todos_prontos o deixa de fora).
             aviso = self._aviso_limite_ia(user.id)
             if aviso is not None:
-                raise GrupoErro(429, "limite_ia", aviso["mensagem"])
+                raise GrupoErro(429 if aviso["codigo"] == "limite_ia" else 402, aviso["codigo"], aviso["mensagem"])
             plano = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
             dia = day_key(now, self.settings.day_offset_hours)
-            permitido, _usados = self.store.consume_turn(user.id, dia, daily_limit(plano, self.settings))
+            limite = daily_limit(plano, self.settings)
+            permitido, usados = self.store.consume_turn(user.id, dia, limite)
             if not permitido:
-                raise GrupoErro(402, "cota", "Seus turnos de hoje acabaram. Eles voltam no próximo reset.")
+                raise GrupoErro(402, "cota", f"Você usou {usados} de {limite} turnos de hoje. Eles voltam no próximo reset.")
         if not pronto and ja_pronto:
             self.store.refund_turn(user.id, dia)
             dia = ""
@@ -273,9 +275,9 @@ class RodadaDaMesa:
     def _todos_prontos(self, grupo_id: str, rodada: int) -> bool:
         mundo = json.loads(self._grupo(grupo_id)["world_json"])
         de_pe = [uid for uid in self._jogando(grupo_id) if int((mundo["grupo"]["herois"].get(uid) or {}).get("vida") or 0) > 0]
-        no_limite = {uid for uid in de_pe if self._aviso_limite_ia(uid) is not None}
         prontos = {r["user_id"] for r in self._rows("SELECT user_id FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1",
                                                      (grupo_id, rodada))}
+        no_limite = {uid for uid in de_pe if uid not in prontos and self._aviso_limite_ia(uid) is not None}
         # Quem está no limite de turnos com narrador não trava a mesa: a rodada segue sem a ação dele.
         prontos |= no_limite
         return bool(prontos - no_limite) and all(uid in prontos for uid in de_pe)
@@ -286,22 +288,31 @@ class RodadaDaMesa:
         dono = self._usuario(user_id)
         return limite_do_jogador(self.store, self.settings, dono, self.now()) if dono else None
 
-    def _aviso_limite_ia(self, user_id: str) -> dict | None:
-        """O aviso do solo (mensagem_limite) quando o jogador já usou os turnos com narrador de hoje."""
-        limite = self._limite_ia(user_id)
-        if limite is None:
+    def _cota(self, user_id: str) -> dict | None:
+        """Os turnos de hoje deste jogador (app/limite_ia.cota_do_jogador), a mesma conta do chip do topo."""
+        dono = self._usuario(user_id)
+        return cota_do_jogador(self.store, self.settings, dono, self.now()) if dono else None
+
+    def _aviso_limite_ia(self, user_id: str, ja_pronto: bool = False) -> dict | None:
+        """O aviso de quem não tem mais turno hoje (Fase 1d, bug 6): o do narrador (turnos_ia) ou o do plano
+        (daily_turns), lidos da mesma cota que a tela mostra. Antes só o do narrador contava aqui: com a cota do plano
+        no fim, o pronto era recusado e a mesa ficava esperando a pessoa para sempre (bug 5). ``ja_pronto``: a ação
+        desta rodada já gastou o turno do plano, então ele não conta contra ela."""
+        cota = self._cota(user_id)
+        if cota is None:
             return None
-        now = self.now()
-        if self.store.turnos_ia_do_dia(user_id, day_key(now, self.settings.day_offset_hours)) < limite:
-            return None
-        texto, reset = mensagem_limite(limite, now, self.settings.day_offset_hours)
-        return {"mensagem": texto, "limite": limite, "resetEm": reset}
+        if ja_pronto and cota.get("usados"):
+            cota = {**cota, "usados": int(cota["usados"]) - 1}
+        return sem_turnos(cota, self.now(), self.settings.day_offset_hours)
 
     def _contar_turnos_ia(self, quem: list[str]) -> None:
         """Rodada narrada com IA: 1 turno com narrador para cada um (sem repetir; admin e teste ficam fora)."""
         dia = day_key(self.now(), self.settings.day_offset_hours)
         for uid in dict.fromkeys(quem):
-            if self._limite_ia(uid) is not None:
+            limite = self._limite_ia(uid)
+            # A contagem nunca passa do teto (a abertura do ato do anfitrião no limite não conta): o aviso e o chip
+            # mostram a conta real (Fase 1d, bug 6).
+            if limite is not None and self.store.turnos_ia_do_dia(uid, dia) < limite:
                 self.store.contar_turno_ia(uid, dia)
 
     def _jogando(self, grupo_id: str) -> list[str]:

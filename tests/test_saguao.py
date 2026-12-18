@@ -221,15 +221,19 @@ async def test_codigo_vence_quando_a_sala_comeca_enche_ou_fecha(sala):
 
 
 @pytest.mark.asyncio
-async def test_removido_nao_volta_pelo_mesmo_codigo(sala):
+async def test_removido_volta_pelo_codigo_com_a_sala_aberta(sala):
+    """Fase 1d (bug 14): quem foi removido volta pelo código enquanto a sala está aberta. Antes este teste exigia o
+    contrário (o código deixava de servir para quem saiu removido)."""
     client, p, _clock, _app = sala
     d = await _abrir(client, p)
     codigo = (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/codigo")).json()["codigo"]
     await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": codigo})
     await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/remover", {"usuario": "sasa"})
-    assert (await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": codigo})).status_code == 404
-    # O anfitrião pode chamar de volta pelo nome.
-    assert (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/convidar", {"usuario": "sasa"})).status_code == 200
+    volta = await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": codigo})
+    assert volta.status_code == 200 and volta.json()["meuEstado"] == "convidado"
+    # O anfitrião também pode chamar de volta pelo nome (ela já está na sala: convite repetido não duplica o assento).
+    ver = (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()
+    assert [j["usuario"] for j in ver["jogadores"]].count("sasa") == 1
 
 
 @pytest.mark.asyncio
