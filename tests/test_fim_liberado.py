@@ -217,3 +217,22 @@ def test_chefe_convencido_sem_luta_paga_um_quarto_a_menos():
     assert [(m["id"], m["como"]) for m in pulados] == [("loboSuperado", "convencido")]
     cheio = recompensa_de_conclusao("C", "saga", 5)["xp"]
     assert recompensa_de_conclusao("C", "saga", 5, 0, pulados)["xp"] == round(cheio * 0.75)
+
+
+def test_marco_pulado_aparece_como_pulado_e_na_ordem_do_evento():
+    """Fase 1d: com o fim liberado, o marco que faltava fica "pulado" (não "cumprido") e entra antes da decisão final,
+    na ordem em que a história aconteceu. Mundos antigos com "contornado pela história" continuam valendo."""
+    world = _testemunha_morta(_herdeiros("casaConhecida", "loboSuperado"))
+    world, _ = _turno(world, DECIDE)
+    world, _ = _turno(world, "Já disse: defendo o Lúcio, ele fica comigo diante da Casa.")
+    world, updates = _turno(world, mundo_publico(world)["decisaoFinal"]["opcoes"][0]["texto"])
+    progresso = world["progressoConclusao"]
+    assert progresso["testemunhaIdentificada"].startswith("pulado")
+    ordem = list(progresso)
+    assert ordem.index("testemunhaIdentificada") < ordem.index("destinoDaAcusacao")
+    assert desfecho.foi_pulado("contornado pela história") and desfecho.foi_pulado(desfecho.CONTORNADO)
+    assert not desfecho.foi_pulado(True)
+    from pathlib import Path
+
+    tela = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    assert '"pulado: " : "cumprido: "' in tela  # as consequências do turno dizem "Marco pulado"

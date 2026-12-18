@@ -930,7 +930,7 @@ async function resolverQuero(extra = {}) {
     mostrarOpcoesArquetipo(data.opcoes || []);
     document.querySelector("#nao-e-isso").hidden = true;
     document.querySelector("#quero-resultado").textContent =
-      "Não reconheci uma classe nesse texto. Escolha um arquétipo abaixo, ou cite o estilo (por exemplo: grimório, guerreiro, ladino, curandeira).";
+      "Não reconheci uma classe. Escolha um arquétipo abaixo ou cite o estilo (grimório, guerreiro, ladino, curandeira).";
     return;
   }
   preencherFichaSugerida(data);
@@ -2070,7 +2070,7 @@ function mostrarHubNoCelular() {
 async function manterAtivo(ficha) {
   const ok = await rpgConfirmar({
     titulo: "Manter " + (ficha.rotulo || ficha.nome) + " ativo?",
-    texto: "Seu plano atual tem menos vagas que personagens. Este volta a jogar e outro fica adormecido no lugar, sem perder nada. Dá para trocar de novo quando quiser.",
+    texto: "Seu plano tem menos vagas que personagens. Este volta a jogar e outro adormece no lugar, sem perder nada. Dá para trocar depois.",
     confirmar: "Manter ativo",
     cancelar: "Voltar",
   });
@@ -2089,7 +2089,7 @@ document.querySelector("#hub-apagar").addEventListener("click", () => {
 async function apagarPersonagem(ficha) {
   const ok = await rpgConfirmar({
     titulo: "Apagar " + (ficha.rotulo || ficha.nome) + "?",
-    texto: "A ficha, o nível e a trilha deste personagem saem do registro e a vaga fica livre para criar outro. Diamantes, visuais e conquistas da conta continuam com você.",
+    texto: "A ficha, o nível e a trilha deste personagem saem do registro e a vaga fica livre. Diamantes, visuais e conquistas da conta ficam com você.",
     confirmar: "Apagar personagem",
     cancelar: "Manter",
   });
@@ -6100,7 +6100,7 @@ function consequenciasDoTurno(antes, depois) {
   const progressoDepois = depois.progressoConclusao || {};
   (depois.marcosConclusao || []).forEach((marco) => {
     if (progressoDepois[marco.id] && !progressoAntes[marco.id]) {
-      lista.push({ efeito: "bom", texto: "Marco cumprido: " + (marco.rotulo || marco.id) });
+      lista.push({ efeito: "bom", texto: "Marco " + (/^(pul|cont)/.test(progressoDepois[marco.id]) ? "pulado: " : "cumprido: ") + (marco.rotulo || marco.id) });
     }
   });
   const inimigosAntes = new Map((antes.inimigos || []).map((inimigo) => [inimigo.id, inimigo]));

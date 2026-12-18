@@ -494,6 +494,45 @@ def narra_ferimento(narrativa: str) -> bool:
     return FERIMENTO.search(_fold(narrativa)) is not None
 
 
+# Fase 1d (narração do duelo e da missão): termos da mesa que vazam para a prosa. A mesa já mostra os números;
+# a narração conta a cena. Pega "é de perfurantes", "cai para /", "12/20", "INT +0", "CA 15", "3 PV", "d20".
+_VAZAMENTO_MECANICO = re.compile(
+    r"\be de (?:perfurante|cortante|contundente|fogo|frio|gelo|necrotico|radiante|psiquico|veneno|acido|eletrico|"
+    r"relampago|trovao|energetico|forca)s?\b"
+    r"|\bcai para\s*/|\b\d+\s*/\s*\d+\b"
+    r"|\b(?:for|agi|vig|per|int|ess)\s*[+\u2212-]\s*\d"
+    r"|\b(?:ca|cd)\s*\d|\b\d+\s*(?:pv|de dano|pontos de vida)\b|\bd(?:4|6|8|10|12|20)\b"
+)
+# Golpe que errou contado como impacto ("ameaça certeira ao peito" com 6 vs CA 15): erro é narrado como erro.
+_IMPACTO = re.compile(
+    r"\b(?:acerta\w*|atinge|atingiu|atingid[oa]|crava\w*|perfura\w*|rasga\w*|fere|feriu|certeir[oa]s?|em cheio|"
+    r"abre um corte|tira sangue|encontra (?:a carne|o peito|o alvo))\b"
+)
+_ERRO_NA_FRASE = re.compile(r"\b(?:quase|por pouco|raspao|passa (?:rente|longe|perto)|desvia\w*|esquiva\w*|bloqueia\w*|"
+                            r"apara\w*|erra\w*|em vao|no vazio|no ar)\b")
+
+
+def mecanica_na_prosa(narrativa: str, resolved: dict) -> list[str]:
+    """Números e termos da mesa na prosa, e o golpe que errou narrado como impacto."""
+    problemas = []
+    texto = _fold(narrativa)
+    if _VAZAMENTO_MECANICO.search(texto):
+        problemas.append("MECÂNICA: a narração repete números ou termos da mesa (tipo de dano, PV, CA, CD, dado, "
+                         "atributo). Conte a cena sem números: a mesa já mostra o resultado.")
+    roll = resolved.get("rolagem") or {}
+    # Com um inimigo acertando no mesmo turno, o impacto pode ser dele: a conferência do erro fica de fora.
+    inimigo_acertou = any("ataca" in str(linha) and re.search(r"— (?:acerto|crítico)", str(linha))
+                          for linha in resolved.get("linhas") or [])
+    if roll.get("tipo") in {"ataque", "tecnica"} and roll.get("resultado") not in {"sucesso", "critico"} \
+            and not roll.get("efeito") and not inimigo_acertou:
+        for frase in re.split(r"(?<=[.!?…])\s+", texto):
+            if _IMPACTO.search(frase) and not re.search(NEGACAO, frase) and not _ERRO_NA_FRASE.search(frase):
+                problemas.append("MECÂNICA: o golpe ERROU (a mesa mostra o erro). Narre o erro: o golpe passa, é "
+                                 "desviado ou bloqueado; nada de acerto, ferida ou impacto certeiro.")
+                break
+    return problemas
+
+
 def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict | None = None,
             missao_encerra: bool = False, certezas: dict | None = None, vida_antes: int | None = None) -> list[str]:
     """Contradições objetivas entre a prosa e o que o motor/memória confirmam."""
@@ -524,6 +563,8 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
         r"\b(missao|objetivo)\s+(esta\s+|foi\s+)?(concluid[ao]|cumprid[ao]|complet[ao])\b", texto
     ):
         problemas.append("MISSÃO: a narração dá a missão como concluída, mas ela continua ativa.")
+
+    problemas.extend(mecanica_na_prosa(narrativa, resolved))
 
     # INVENTÁRIO e OBJETOS.
     local = world.get("local") or world.get("lugar")

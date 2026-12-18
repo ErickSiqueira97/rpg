@@ -75,7 +75,7 @@ def contornados(world: dict | None) -> list[dict]:
     fora da luta. Cada um traz "corte" (quanto tira do XP) e "como" ("contornado" ou "convencido")."""
     if not isinstance(world, dict):
         return []
-    from app.desfecho import CONTORNADO
+    from app.desfecho import foi_pulado
     from app.engine.chefe import foi_convencido
     from app.story import mission_markers
 
@@ -84,7 +84,7 @@ def contornados(world: dict | None) -> list[dict]:
     passos = []
     for m in mission_markers(world):
         valor = progresso.get(m["id"])
-        if valor == CONTORNADO and m.get("tipo") in CORTE_CONTORNADO:
+        if foi_pulado(valor) and m.get("tipo") in CORTE_CONTORNADO:
             passos.append({**m, "como": "contornado", "corte": CORTE_CONTORNADO[m["tipo"]]})
         elif valor and convencido and m.get("tipo") == "inimigo":
             passos.append({**m, "como": "convencido", "corte": CORTE_CHEFE_CONVENCIDO})

@@ -920,6 +920,7 @@ class DuelService:
                 narrative = strip_moralizing(narrative)
             if not narrative:
                 raise DuelError(503, "narrador", "O narrador não devolveu a cena. Nada foi gravado; tente de novo.")
+            narrative = conferir_narracao_do_duelo(narrative, resolved, world, player_text)
 
             new_world = resolved["mundo"]
             other_world = state["mundos"][str(other_seat)]
@@ -966,6 +967,20 @@ class DuelService:
             if not saved:
                 self.store.refund_turn(user.id, day)
         return self.view(user, duel_id)
+
+
+def conferir_narracao_do_duelo(narrativa: str, resolved: dict, antes: dict, jogada: str) -> str:
+    """Fase 1d: o duelo pulava a conferência da missão (narração sem número, ator trocado, erro contado como acerto).
+    Agora passa pela mesma conferência (app/memory.validar, com o filtro de termos da mesa e o do golpe que errou);
+    com problema, a cena cai na narração de reserva, feita só com os números do motor."""
+    from app import memory as memoria
+    from app.engine.resolve import contradicts
+
+    vida_antes = int(antes.get("vida") or 0) + int(antes.get("vidaTemp") or 0)
+    problemas = memoria.validar(narrativa, world=resolved.get("mundo") or antes, resolved=resolved, vida_antes=vida_antes)
+    if problemas or contradicts(narrativa, resolved):
+        return memoria.narrativa_de_reserva(resolved, antes, jogada)
+    return narrativa
 
 
 def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int]:

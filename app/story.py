@@ -446,10 +446,15 @@ def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates:
 
     if not fim_liberado(world) or not markers_satisfied(world, progress, kinds=("inimigo",)):
         return
-    for item in contornaveis(world, progress):
-        accepted[item["id"]] = CONTORNADO
-    progress.update(accepted)
+    # Na ordem do evento (Fase 1d): os pulados entram ANTES da decisão final, que veio depois deles na história.
+    pulados = {item["id"]: CONTORNADO for item in contornaveis(world, progress)}
+    for alvo in (accepted, progress):
+        decisao = alvo.pop(final["id"], None)
+        alvo.update(pulados)
+        if decisao is not None:
+            alvo[final["id"]] = decisao
     updates["fimContornado"] = True
+    updates["marcosPulados"] = list(pulados)
 
 
 def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
