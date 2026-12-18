@@ -137,7 +137,7 @@ def _bonus_do_ataque(character, world: dict, sheet: dict, intent: dict, a, actio
     if cut:
         notes.append(f"teto {_signed(attack_bonus_cap(a.level))}")
         flat = capped
-    advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
+    advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage, notes)
     a.aimed = bool(world.pop("miraPaciente", False)) and a.ranged
     if a.aimed:
         advantage = True

@@ -81,8 +81,9 @@ def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_
     from app.engine.sheet import proficiency_bonus
 
     pericia, atributo, flat, adv, dis, notas, proficiente = pericia_escolhida
-    adv = adv or vantagem
-    adv, dis = _merge_advantage(intent.get("vantagem") or "nenhuma", adv, dis)
+    adv = adv or vantagem  # a fonte (Pés de Corredor, inimigo muito ferido) já sai numa linha própria
+    notas = list(notas)
+    adv, dis = _merge_advantage(intent.get("vantagem") or "nenhuma", adv, dis, notas)
     dados, usado, modo = _roll_d20_for(sheet, roller(seed + "|" + rotulo), adv, dis)
     total = usado + flat
     sucesso = total >= cd
@@ -95,7 +96,7 @@ def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_
         "dados": dados, "modo": modo, "usado": usado, "mod": flat,
         "prof": proficiency_bonus(sheet) if proficiente else 0, "total": total, "cd": cd,
         "resultado": "sucesso" if sucesso else "falha", "margem": total - cd, "tipo": "teste", "rotulo": nome,
-        "atributo": atributo, "modAtributo": modifier(character.attributes.get(atributo, 10)),
+        "pericia": pericia, "atributo": atributo, "modAtributo": modifier(character.attributes.get(atributo, 10)),
     }
     if intent.get("motivoCd"):
         rolagem["motivoCd"] = intent["motivoCd"]

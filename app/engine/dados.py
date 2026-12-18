@@ -282,7 +282,8 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
     partes = []
     restante = int(mod)
     if atributo in ATTRIBUTES and rolagem.get("modAtributo") is not None:
-        partes.append({"rotulo": NOMES_ATRIBUTO[atributo], "valor": int(rolagem["modAtributo"])})
+        partes.append({"rotulo": _rotulo_do_atributo(atributo, str(rolagem.get("pericia") or "")),
+                       "valor": int(rolagem["modAtributo"])})
         restante -= int(rolagem["modAtributo"])
     if rolagem.get("prof"):
         partes.append({"rotulo": "Proficiência", "valor": int(rolagem["prof"])})
@@ -300,6 +301,15 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         partes.append({"rotulo": rotulo, "valor": restante})
     resumo["modificadores"] = partes
     return resumo
+
+
+def _rotulo_do_atributo(atributo: str, pericia: str) -> str:
+    """Fase 1d: "Intuição (Percepção)" em vez de só "Percepção" num teste de Intuição; sem repetir a palavra."""
+    from app.engine.math import SKILL_NAMES
+
+    nome = NOMES_ATRIBUTO[atributo]
+    da_pericia = SKILL_NAMES.get(pericia, "")
+    return f"{da_pericia} ({nome})" if da_pericia and da_pericia != nome else nome
 
 
 _NOTA_COM_NUMERO = re.compile(r"^(?P<rotulo>[^:]+?) (?P<sinal>[+−-])(?P<valor>\d+)$")

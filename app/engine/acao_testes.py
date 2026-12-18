@@ -373,8 +373,10 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
             attitude = "hostil"
         if attitude == "amigavel":
             advantage = True
+            notes.append("vantagem: alvo amigável")
         elif attitude == "hostil":
             disadvantage = True
+            notes.append("desvantagem: alvo hostil" + (" (você é procurado)" if not world.get("atitudeAlvo") else ""))
     else:
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
@@ -392,7 +394,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
                 return _challenge_repeat(world, sheet, action, challenge, label)
             # Mesma tentativa, mesma CD: a dificuldade do obstáculo não oscila.
             dc = int(challenge["cd"])
-    advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
+    advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage, notes)
     if flat <= -100:
         linha = f"🛡️ {label}: falha automática"
         roll = {"dados": [], "modo": "automatico", "usado": 0, "mod": flat, "prof": 0, "total": 0, "cd": dc, "resultado": "falha", "margem": -dc}
