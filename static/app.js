@@ -6554,7 +6554,11 @@ function atualizarAtalhos(mundo) {
   // Fase 1: Inspiração Heroica guardada e um teste que acabou de falhar: um toque rerrola o d20.
   const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
   const ultima = mundo.ultimaRolagem || {};
-  if (inspiracao && inspiracao.disponivel && ultima.tipo === "teste" && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
+  // Fase 1d, bug 5: o ataque com 1 natural também (app/engine/acao_ataque.golpe_para_rerrolar).
+  const umNatural = ultima.tipo === "ataque" && !ultima.bonusAplicado && !ultima.repetida
+    && (ultima.golpes || [ultima]).some((g) => g && g.usado === 1 && g.resultado === "falha");
+  const testeFalhou = ultima.tipo === "teste" && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida;
+  if (inspiracao && inspiracao.disponivel && !ultima.inspiracaoEncerrada && (testeFalhou || umNatural)) {
     ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
   }
   ideias.forEach((ideia) => {

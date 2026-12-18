@@ -22,7 +22,7 @@ from app.engine import usos
 from app.engine import tatica
 from app.engine.rng import _REGISTRO, anotar, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, proficiency_bonus
-from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration
+from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration, gastou_inspiracao
 from app.engine.acao_vida import _combat_target, _finish
 from app.engine.acao_inimigos import _enemy_turn
 
@@ -345,9 +345,13 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     extra, notas_extra = magias_srd.somar_ataque(world, g.seed)  # Bênção do Lume e Bicho Companheiro (Lote M2)
     g.notes.extend(notas_extra)
     insp_line = None
+    g.inspiracao = None
     if swing == 0 and _wants_inspiration(action, intent):
+        antes = used
         used, insp_line = _spend_inspiration(
             sheet, seed, used, lambda d: not (d >= a.crit_min or (d != 1 and d + a.flat >= g.target_ac)))
+        if gastou_inspiracao(insp_line):
+            dice, modo, g.inspiracao = [used], "normal", {"antes": antes, "depois": used}  # Fase 1d, bug 5
     g.used, g.total = used, used + a.flat + extra
     g.crit = used >= a.crit_min
     g.fumble = used == 1
@@ -375,6 +379,8 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         "tipo": "ataque", "rotulo": rotulo_do_golpe(swing), "atributo": a.ability,
         "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
         "notas": list(a.notes) if swing == 0 else [*a.notes, *g.notes], "golpe": swing + 1, "origem": g.seed,
+        **({"inspiracao": g.inspiracao} if g.inspiracao else {}),
+        "alvoChave": _enemy_key(target),
     }
 
 
@@ -428,3 +434,66 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     if len(golpes) > 1:
         roll["golpes"] = golpes
     return _finish(character, world, sheet, "", linhas, roll, intent, success=any_hit, seed=seed, mode=mode, profile=profile, damage_already=True)
+
+
+def golpe_para_rerrolar(rolagem: dict | None) -> dict | None:
+    """Fase 1d, bug 5: o golpe da última ação de ataque que saiu 1 natural e errou (a Inspiração pode rerrolá-lo)."""
+    rolagem = rolagem or {}
+    if rolagem.get("tipo") != "ataque" or rolagem.get("bonusAplicado") or rolagem.get("repetida"):
+        return None
+    for golpe in rolagem.get("golpes") or [rolagem]:
+        if isinstance(golpe, dict) and int(golpe.get("usado") or 0) == 1 and golpe.get("resultado") == "falha":
+            return golpe
+    return None
+
+
+def rerrolar_golpe(character, world: dict, sheet: dict, seed: str) -> dict | None:
+    """Inspiração Heroica depois de um 1 natural no ataque (SRD 5.2: rerrola o d20 e vale o novo).
+
+    Só o golpe que saiu 1 é refeito, contra o mesmo alvo e com o mesmo bônus; o resto da ação já valeu.
+    Não é ação nova: quem chama marca semRodada. Devolve None se não há golpe para rerrolar.
+    """
+    from types import SimpleNamespace
+
+    last = dict(world.get("ultimaRolagem") or {})
+    golpe = golpe_para_rerrolar(last)
+    if golpe is None or not sheet.get("inspiracao"):
+        return None
+    alvos = _active_enemies(world)
+    target = next((e for e in alvos if _enemy_key(e) == golpe.get("alvoChave")), alvos[0] if alvos else None)
+    if target is None:
+        return None
+    a = SimpleNamespace(level=int(sheet.get("nivel") or 1), class_id=sheet.get("classeId") or "espadachim")
+    _perfil_do_ataque(character, world, sheet, a)
+    a.flat, a.advantage, a.disadvantage = int(golpe.get("mod") or 0), False, False
+    a.notes, a.aimed, a.breath_blow, a.cover_ac = list(golpe.get("notas") or []), False, False, 0
+    _golpes_e_critico(world, sheet, a, "")
+    swing = int(golpe.get("golpe") or 1) - 1
+    sheet["inspiracao"] = False
+    g = SimpleNamespace(swing=swing, target=target, damage=0, notes=[], inspiracao=None)
+    g.target_ac = int(golpe.get("cd") or target.get("ca") or 13)
+    g.seed = f"{seed}|inspiracao"
+    g.rng = roller(g.seed)
+    g.used = roll_die(g.rng, 20)
+    g.total = g.used + a.flat
+    g.crit = g.used >= a.crit_min
+    g.fumble = g.used == 1
+    g.hit = g.crit or (not g.fumble and g.total >= g.target_ac)
+    troca = f"d20 1 → {g.used} ({g.used - 1:+d})"
+    rotulo = rotulo_do_golpe(swing)
+    if g.hit:
+        linha = _dano_do_golpe(character, world, sheet, a, g).replace("⚔️ Ataque:", f"⚔️ {rotulo}:", 1)
+    else:
+        linha = f"⚔️ {rotulo}: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — erro"
+    linhas = [f"✨ Inspiração Heroica no {rotulo.lower()}: {troca}, vale o novo.", linha]
+    novo = {**golpe, "dados": [g.used], "modo": "normal", "usado": g.used, "total": g.total,
+            "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage,
+            "critico": g.crit, "origem": g.seed, "inspiracao": {"antes": 1, "depois": g.used}}
+    golpes = [novo if gg is golpe or gg == golpe else gg for gg in (last.get("golpes") or [])]
+    roll = dict(novo)
+    roll["danoTotal"] = int(last.get("danoTotal") or 0) + g.damage
+    if golpes:
+        roll["golpes"] = golpes
+    roll["bonusAplicado"] = True
+    world["ultimaRolagem"] = roll
+    return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}

@@ -45,7 +45,7 @@ ORIGENS = {
 MARCADORES = ("aliados", "reacao", "sair", "area")
 
 # Ataques e técnicas rolam o d20 e depois o efeito no mesmo gerador: cada um vira um cartão.
-COM_FASES = {"ataque", "tecnica", "inimigos", "oportunidade", "reacao", "aliados", "trespassar", "ligeiro"}
+COM_FASES = {"ataque", "inspiracao", "tecnica", "inimigos", "oportunidade", "reacao", "aliados", "trespassar", "ligeiro"}
 
 NOMES_ATRIBUTO = {
     "forca": "Força", "agilidade": "Agilidade", "vigor": "Vigor",
@@ -114,6 +114,8 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
         return (f"Iniciativa de {nome}" if nome else "Sua iniciativa"), "iniciativa"
     if origem == "sair":
         return "Sua salvaguarda", "jogador"
+    if origem == "inspiracao" and efeito:
+        return "Seu dano", "jogador"  # Fase 1d, bug 5: o golpe rerrolado com a Inspiração acertou
     if origem == "teste" and rolagem.get("rotulo"):
         rotulo = str(rolagem["rotulo"])
         return (rotulo if rotulo.startswith("Salvaguarda") else f"Teste de {rotulo}"), "jogador"
@@ -247,6 +249,8 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         "critico": bool(rolagem.get("critico")),
         "modificadores": [],
     }
+    if isinstance(rolagem.get("inspiracao"), dict):
+        resumo["inspiracao"] = dict(rolagem["inspiracao"])  # Fase 1d, bug 5: "d20 2 → 7 (+5)" na mesa
     if rolagem.get("efeito"):
         resumo["efeito"] = rolagem["efeito"]
     if rolagem.get("dano"):

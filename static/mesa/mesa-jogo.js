@@ -104,7 +104,9 @@ export function linhasDoResumo(r) {
   if (r.efeito) return textoDoPsiquico(r) ? [`D20: ${r.natural}`, textoDoPsiquico(r)] : [];
   const linhas = [];
   const dados = r.dados || [];
-  if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
+  // Fase 1d, bug 5: a Inspiração trocou o d20; a conta mostra a troca com a diferença ("2 → 7 (+5)").
+  if (r.inspiracao) linhas.push(`D20: ${r.inspiracao.antes} → ${r.inspiracao.depois} (${sinal(r.inspiracao.depois - r.inspiracao.antes)}), Inspiração Heroica`);
+  else if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
   else linhas.push(`D20: ${r.natural}`);
   for (const m of r.modificadores || []) linhas.push(`${m.rotulo}: ${sinal(m.valor)}`);
   if (r.total != null) linhas.push(`Total: ${r.total}`);

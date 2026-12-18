@@ -369,9 +369,9 @@ def _mark_engine_progress(world: dict) -> None:
                     progress[item["id"]] = True
 
 
-def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str) -> dict | None:
+def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, character=None) -> dict | None:
     """Dado de bônus pendente ou o mesmo texto de uma falha: respondem sem abrir rodada."""
-    bonus = _maybe_bonus_die(world, sheet, action, seed)
+    bonus = _maybe_bonus_die(world, sheet, action, seed, character)
     if bonus is not None:
         bonus["semRodada"] = True  # dado de bônus não é ação nova: inimigo nenhum age
         return bonus
@@ -738,7 +738,7 @@ def _resolve_action(
     world.pop("opcoesRepeticao", None)  # sugestões da repetição valem só para o turno em que saíram
     if abertura:
         return empty_resolution(world, sheet)
-    cedo = _repeticao_ou_bonus(world, sheet, action, seed)
+    cedo = _repeticao_ou_bonus(world, sheet, action, seed, character)
     if cedo is not None:
         return cedo
     c = SimpleNamespace(character=character, world=world, sheet=sheet, action=action, seed=seed, mode=mode, profile=profile, now=now,

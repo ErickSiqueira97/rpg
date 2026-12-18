@@ -331,6 +331,14 @@
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
     // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
     if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
+    // Fase 1d, bug 5: a escolha vem antes de a vez passar; enquanto ela espera, só as duas saídas valem.
+    if (eu.aguardaInspiracao) {
+      ideias.length = 0;
+      ideias.push(
+        { rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · depois a vez passa", texto: "Uso minha inspiração." },
+        { rotulo: "Seguir sem rerrolar", nota: "guarda a Inspiração · a vez passa", texto: "Sigo sem usar a Inspiração." },
+      );
+    }
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));

@@ -28,7 +28,7 @@ from app.inventory import agrupar, usar as usar_item
 from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.plans import daily_limit, day_key, effective_plan, llm_route
-from app.engine.acao_testes import pode_rerrolar
+from app.engine.acao_testes import HEROIC_WORDS, pode_rerrolar
 from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
@@ -416,10 +416,34 @@ class DuelService:
                 ).rowcount
                 if changed:
                     self._message(duel["id"], None, "sistema", "O convite expirou sem resposta.", now)
+        elif duel["state"] == "ativo" and duel["turn_deadline"] and now >= duel["turn_deadline"] \
+                and json.loads(duel["state_json"] or "{}").get("aguardaInspiracao") == int(duel["turn_seat"]):
+            # Fase 1d, bug 5: o prazo da escolha da Inspiração passou: segue sem rerrolar (a ação já valeu, não é W.O.).
+            with self.store._lock, self.db:
+                self._seguir_sem_inspiracao(duel, int(duel["turn_seat"]), now, None)
         elif duel["state"] == "ativo" and duel["turn_deadline"] and now >= duel["turn_deadline"]:
             loser = int(duel["turn_seat"])
             with self.store._lock, self.db:
                 self._finish(duel["id"], 1 - loser, "wo", now, "Prazo do turno esgotado: vitória por W.O.")
+
+    def _seguir_sem_inspiracao(self, duel, seat: int, now: int, texto: str | None) -> None:
+        """Fase 1d, bug 5: quem tinha a Inspiração para rerrolar escolheu seguir sem ela (ou o prazo passou): a vez passa,
+        sem rolar nada e sem gastar turno do dia. Roda dentro da transação do chamador."""
+        state = json.loads(duel["state_json"] or "{}")
+        state.pop("aguardaInspiracao", None)
+        _encerrar_oferta(state, seat)
+        vez, rodada = _passar_vez(duel, state, seat)
+        nome = json.loads(self._seat_by_number(duel["id"], seat)["snapshot_json"])["nome"]
+        if texto:
+            self._message(duel["id"], seat, "jogador", texto, now)
+        self._message(duel["id"], None, "sistema", f"{nome} segue sem usar a Inspiração Heroica. A vez passa.", now)
+        self.db.execute(
+            "UPDATE duels SET state_json = ?, turn_seat = ?, turn_deadline = ?, round = ?, updated_at = ? WHERE id = ?",
+            (json.dumps(state, ensure_ascii=False), vez, now + TURN_SECONDS, rodada, now, duel["id"]),
+        )
+
+    def _seat_by_number(self, duel_id: str, seat: int):
+        return self.db.execute("SELECT * FROM duel_participants WHERE duel_id = ? AND seat = ?", (duel_id, seat)).fetchone()
 
     def _finish(self, duel_id: str, winner_seat: int | None, kind: str, now: int, line: str) -> None:
         """Encerra dentro da transação do chamador. A gema é única por duelo (PK)."""
@@ -728,7 +752,9 @@ class DuelService:
                 "furia": bool(world.get("furiaAtiva")),
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
-                    "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world)} if p["user_id"] == user_id else {}),
+                    # Fase 1d, bug 5: a oferta só vale na vez de quem rolou (antes aparecia no turno do oponente).
+                    "podeRerrolar": duel["turn_seat"] == p["seat"] and pode_rerrolar((snap or {}).get("sheet") or {}, world),
+                    "aguardaInspiracao": state.get("aguardaInspiracao") == p["seat"]} if p["user_id"] == user_id else {}),
             })
         your_turn = duel["state"] == "ativo" and duel["turn_seat"] == mine["seat"]
         return {
@@ -834,6 +860,16 @@ class DuelService:
                 self._finish(duel_id, other_seat, "rendicao", now, f"{me_snap['nome']} se rende. Fim do duelo.")
             return self.view(user, duel_id)
 
+        if json.loads(duel["state_json"] or "{}").get("aguardaInspiracao") == seat \
+                and (RECUSA_INSPIRACAO.search(_fold(player_text)) or not re.search(HEROIC_WORDS, _fold(player_text))):
+            # Fase 1d, bug 5: a escolha da Inspiração vem antes da vez passar. Outra ação agora seria um turno a mais.
+            if not RECUSA_INSPIRACAO.search(_fold(player_text)):
+                raise DuelError(409, "inspiracao",
+                                "Antes de passar a vez, escolha: rerrolar com a Inspiração Heroica ou seguir sem usar.")
+            with self.store._lock, self.db:
+                self._seguir_sem_inspiracao(duel, seat, now, player_text)
+            return self.view(user, duel_id)
+
         refusal = await self.narrator.moderator.check(player_text, "input")
         if refusal:
             raise DuelError(400, "moderacao", refusal)
@@ -915,6 +951,16 @@ class DuelService:
             }
             lines = [line for line in (resolved.get("linhas") or []) if line]
             vez, next_round = _proxima_vez(resolved, duel, state, seat)
+            # Fase 1d, bug 5: a Inspiração é oferecida antes de a vez passar (teste que falhou ou 1 natural no ataque).
+            # Respondida a oferta (rerrolou), a vez passa; seguir sem usar é _seguir_sem_inspiracao.
+            if state.pop("aguardaInspiracao", None) == seat:
+                vez, next_round = _passar_vez(duel, state, seat)
+            elif vez != seat and pode_rerrolar(resolved.get("sheet") or {}, new_world):
+                vez, next_round = seat, int(duel["round"])
+                state["aguardaInspiracao"] = seat
+                lines.append("✨ Você tem Inspiração Heroica: rerrole o d20 agora ou siga sem usar. A vez passa em seguida.")
+            if vez != seat:
+                _encerrar_oferta(state, seat)
             ficha_nova = _ficha_com_inspiracao(parts[seat], resolved)
             with self.store._lock, self.db:
                 current = self.db.execute("SELECT state, turn_seat FROM duels WHERE id = ?", (duel_id,)).fetchone()
@@ -948,8 +994,23 @@ def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int
     ação nova: a vez continua com quem jogou (bug 21, 15/12). Antes o duelo passava a vez mesmo assim."""
     if resolved.get("semRodada"):
         return seat, int(duel["round"])
+    return _passar_vez(duel, state, seat)
+
+
+def _passar_vez(duel, state: dict, seat: int) -> tuple[int, int]:
     other_seat = 1 - seat
     return other_seat, int(duel["round"]) + (1 if other_seat == int(state.get("primeiro", 0)) else 0)
+
+
+RECUSA_INSPIRACAO = re.compile(r"\b(sigo sem|seguir sem|sem usar|sem rerrolar|nao uso|nao vou usar|nao quero usar|dispenso|"
+                               r"guardo a inspiracao|passo a vez|pode passar)\b")
+
+
+def _encerrar_oferta(state: dict, seat: int) -> None:
+    """A vez passou: a falha deste turno não pode mais ser rerrolada no próximo (Fase 1d, bug 5)."""
+    ultima = ((state.get("mundos") or {}).get(str(seat)) or {}).get("ultimaRolagem")
+    if isinstance(ultima, dict):
+        ultima["inspiracaoEncerrada"] = True
 
 
 def _ficha_com_inspiracao(snapshot: dict, resolved: dict) -> dict | None:

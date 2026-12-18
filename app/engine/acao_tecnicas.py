@@ -26,7 +26,7 @@ from app.engine import concentracao
 from app.engine import testes
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
-from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration
+from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration, gastou_inspiracao
 from app.engine.acao_vida import _apply_damage, _combat_target, _ensure_enemy, _finish, technique_dc
 from app.engine.acao_inimigos import _enemy_turn, _utility_effect, _weak_enemies
 from app.engine.tipos import pe_atual
@@ -244,7 +244,11 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
     if ataque and _wants_inspiration(action, intent):
         # Fase 1: Inspiração Heroica também rerrola o d20 de uma técnica de ataque (pedida no mesmo texto).
         ca = min(int(t.target.get("ca") or 13), armor_class_cap(t.level) + 2)
+        antes = t.used
         t.used, insp_line = _spend_inspiration(sheet, seed, t.used, lambda d: not (d == 20 or (d != 1 and d + t.atk_bonus >= ca)))
+        if gastou_inspiracao(insp_line):
+            # Fase 1d, bug 5: o d20 que vale é o novo, também na mesa.
+            t.dice, t.modo, t.inspiracao = [t.used], "normal", {"antes": antes, "depois": t.used}
         if insp_line:
             linhas.append(insp_line)
     if t.by_pact:
@@ -467,6 +471,8 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
     roll = {"dados": t.dice, "modo": t.modo, "usado": used, "mod": atk_bonus, "total": total, "cd": ac, "resultado": "sucesso" if hit else "falha",
             "margem": total - ac, "dano": damage, "custoPe": t.cost, "tipo": "tecnica", "rotulo": t.rotulo, "atributo": t.ability, "modAtributo": t.mod,
             "prof": t.prof, "critico": crit, "notas": notas_foco}
+    if getattr(t, "inspiracao", None):
+        roll["inspiracao"] = t.inspiracao
     return _finish(character, world, sheet, "", linhas, roll, intent, success=hit, seed=seed, mode=mode, profile=profile, damage_already=True)
 
 

@@ -213,3 +213,137 @@ def test_bug4_cada_golpe_tem_os_proprios_numeros():
         assert d20[1]["rotulo"] == "Seu 2º ataque (Ataque Extra)"
         vistos.add(tuple(g["resultado"] for g in golpes))
     assert ("falha", "sucesso") in vistos  # o caso do bug: o resumo antigo dizia Acerto com o d20 do golpe errado
+
+
+# ---------------------------------------------------------------- bug 5
+from app.engine.acao_testes import pode_rerrolar  # noqa: E402
+from app.engine.dados import resumo_mecanico  # noqa: E402
+
+FALHA_TESTE = {"tipo": "teste", "resultado": "falha", "usado": 2, "dados": [2], "mod": 3, "total": 5, "cd": 12,
+               "rotulo": "Percepção"}
+
+
+def _kong_insp():
+    sheet = {"classeId": "punho_de_aura", "nivel": 2, "reserva": "plena", "viaId": "aura", "peMax": 6, "inspiracao": True}
+    return Character("c", "u", "Kong", "Porto", "Lutador", "", {**ATTRS, "agilidade": 14}, sheet)
+
+
+def _mundo_insp(**extra):
+    w = {"vida": 19, "vidaMax": 19, "pe": 6, "peMax": 6, "zona": "corpo", "condicoes": [], "inventario": [],
+         "inimigos": [], "npcs": [], "lugar": "Arena"}
+    w.update(extra)
+    return w
+
+
+def _agir(kong, texto, mundo, seed="s", intent=None):
+    return resolve_action(character=kong, world=mundo, action=texto, intent=intent or {"tipo": "nenhum", "intencao": "narrar"},
+                          seed=seed, mode="missao", profile="normal", abertura=False, now=0)
+
+
+def test_bug5_inspiracao_mostra_e_soma_o_mesmo_valor():
+    res = _agir(_kong_insp(), "Uso minha inspiração", _mundo_insp(ultimaRolagem=dict(FALHA_TESTE)))
+    roll = res["rolagem"]
+    novo = roll["usado"]
+    assert roll["dados"] == [novo] and roll["total"] == novo + 3
+    assert f"d20 2 → {novo} ({novo - 2:+d})" in res["linhas"][0]
+    resumo = res["mesa"]["resumo"]
+    assert resumo["natural"] == novo and resumo["dados"] == [novo]
+    assert resumo["natural"] + sum(m["valor"] for m in resumo["modificadores"]) == resumo["total"]
+    assert resumo["inspiracao"] == {"antes": 2, "depois": novo}
+    assert res["mesa"]["grupos"][0]["rotulo"] == "Inspiração Heroica"
+
+
+def test_bug5_dado_de_bonus_soma_na_conta_da_mesa():
+    mundo = _mundo_insp(ultimaRolagem=dict(FALHA_TESTE), dadosBonus=[{"dado": 6, "fonte": "Bênção"}])
+    res = _agir(_kong_insp(), "Uso o dado de bônus", mundo)
+    roll = res["rolagem"]
+    extra = roll["total"] - 5
+    assert 1 <= extra <= 6 and roll["mod"] == 3 + extra
+    resumo = resumo_mecanico(roll)
+    assert resumo["natural"] + sum(m["valor"] for m in resumo["modificadores"]) == resumo["total"]
+    assert f"5 → {roll['total']} (+{extra})" in res["linhas"][0]
+
+
+def _ataque_com_1_natural():
+    lobo = {"id": "lobo", "nome": "Lobo", "vida": 30, "vidaMax": 30, "ca": 12, "ataque": 4, "dado": 6, "danoMod": 2,
+            "zona": "corpo", "ativo": True}
+    for i in range(400):
+        kong = _kong_insp()
+        res = _agir(kong, "Ataco o lobo", _mundo_insp(inimigos=[dict(lobo)]), seed=f"n1-{i}",
+                    intent={"tipo": "ataque", "intencao": "atacar", "alvo": "Lobo"})
+        if (res["rolagem"] or {}).get("usado") == 1:
+            kong.sheet = res["sheet"]
+            return kong, res
+    raise AssertionError("nenhuma semente com 1 natural")
+
+
+def test_bug5_ataque_com_1_natural_pode_ser_rerrolado():
+    kong, res = _ataque_com_1_natural()
+    assert pode_rerrolar(res["sheet"], res["mundo"])
+    vida_antes = res["mundo"]["inimigos"][0]["vida"]
+    depois = _agir(kong, "Uso minha inspiração", res["mundo"], seed="re")
+    roll = depois["rolagem"]
+    assert depois.get("semRodada") and depois["sheet"]["inspiracao"] is False
+    assert roll["inspiracao"]["antes"] == 1 and roll["usado"] == roll["inspiracao"]["depois"]
+    assert roll["total"] == roll["usado"] + roll["mod"]
+    assert ("acerto" in depois["linhas"][1] or "crítico" in depois["linhas"][1]) == (roll["resultado"] == "sucesso")
+    assert depois["mundo"]["inimigos"][0]["vida"] == vida_antes - roll["dano"]
+    assert not pode_rerrolar(depois["sheet"], depois["mundo"])
+
+
+def test_bug5_oferta_acaba_quando_a_vez_passa():
+    assert pode_rerrolar({"inspiracao": True}, {"ultimaRolagem": FALHA_TESTE})
+    assert not pode_rerrolar({"inspiracao": True}, {"ultimaRolagem": {**FALHA_TESTE, "inspiracaoEncerrada": True}})
+    res = _agir(_kong_insp(), "Uso minha inspiração", _mundo_insp(ultimaRolagem={**FALHA_TESTE, "inspiracaoEncerrada": True}))
+    assert res["sheet"]["inspiracao"] is True and res["rolagem"] is None
+
+
+@pytest.mark.asyncio
+async def test_bug5_duelo_oferece_a_inspiracao_antes_de_passar_a_vez(tmp_path, monkeypatch):
+    from app import pvp
+    from app.pvp import TURN_SECONDS
+
+    t = {"agora": 1_800_000_000}
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"), now=lambda: t["agora"])
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        ids = {}
+        for nome in ("rizzo", "sasa"):
+            token = (await client.post("/api/cadastro", json={"usuario": nome, "senha": "segredo"})).json()["token"]
+            h = {"Authorization": f"Bearer {token}"}
+            ficha = (await client.post("/api/personagens", headers=h, json={**SHEET, "nome": nome.title()})).json()
+            ids[nome] = (h, ficha["id"])
+        duel_id = (await client.post("/api/duelos", headers=ids["rizzo"][0],
+                                     json={"adversario": "sasa", "personagemId": ids["rizzo"][1]})).json()["id"]
+        await client.post(f"/api/duelos/{duel_id}/aceitar", headers=ids["sasa"][0], json={"personagemId": ids["sasa"][1]})
+        views = {n: (await client.get(f"/api/duelos/{duel_id}", headers=ids[n][0])).json() for n in ids}
+        first = next(n for n, v in views.items() if v["suaVez"])
+        h = ids[first][0]
+        # O motor decide se há o que rerrolar; aqui a falha com Inspiração é forçada para testar o fluxo da vez.
+        monkeypatch.setattr(pvp, "pode_rerrolar", lambda sheet, world: not (world.get("ultimaRolagem") or {}).get("inspiracaoEncerrada"))
+        jogou = (await client.post(f"/api/duelos/{duel_id}/turno", headers=h, json={"texto": "Tento me esconder"})).json()
+        eu = next(f for f in jogou["lutadores"] if f["voce"])
+        assert jogou["suaVez"] is True and eu["aguardaInspiracao"] is True
+        assert "rerrole o d20 agora ou siga sem usar" in jogou["mensagens"][-1]["texto"] or any(
+            "rerrole o d20 agora" in m["texto"] for m in jogou["mensagens"])
+        # Outra ação agora seria um turno a mais: a tela pede a escolha.
+        outra = await client.post(f"/api/duelos/{duel_id}/turno", headers=h, json={"texto": "Ataco de novo"})
+        assert outra.status_code == 409 and "Inspiração Heroica" in outra.text
+        seguiu = (await client.post(f"/api/duelos/{duel_id}/turno", headers=h, json={"texto": "Sigo sem usar a Inspiração."})).json()
+        assert seguiu["suaVez"] is False
+        assert any("segue sem usar a Inspiração Heroica" in m["texto"] for m in seguiu["mensagens"])
+        assert not next(f for f in seguiu["lutadores"] if f["voce"])["aguardaInspiracao"]
+        # O oponente joga; a falha dele fica à espera da escolha e o prazo passa: segue sem rerrolar, sem W.O.
+        outro = "sasa" if first == "rizzo" else "rizzo"
+        await client.post(f"/api/duelos/{duel_id}/turno", headers=ids[outro][0], json={"texto": "Tento me esconder"})
+        # Rerrolar responde a oferta: a vez passa logo depois.
+        rerrolou = (await client.post(f"/api/duelos/{duel_id}/turno", headers=ids[outro][0],
+                                      json={"texto": "Uso minha inspiração."})).json()
+        if rerrolou["estado"] == "encerrado":
+            return
+        assert rerrolou["suaVez"] is False
+        await client.post(f"/api/duelos/{duel_id}/turno", headers=h, json={"texto": "Tento me esconder"})
+        t["agora"] += TURN_SECONDS + 1
+        depois = (await client.get(f"/api/duelos/{duel_id}", headers=ids[first][0])).json()
+        assert depois["estado"] == "ativo" and depois["suaVez"] is False
+        assert any("segue sem usar" in m["texto"] for m in depois["mensagens"])
+    app.state.store.close()

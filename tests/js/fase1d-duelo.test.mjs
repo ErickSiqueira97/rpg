@@ -20,3 +20,11 @@ test("bug 4: o golpe do Ataque Extra traz o próprio resumo e a mesa o usa", asy
   assert.ok(linhasDoResumo(resumo).includes("Resultado: Erro"));
   assert.equal(resumoDoGolpe({ grupos: [{ rotulo: "Seu ataque" }] }), null);
 });
+
+test("bug 5: a conta da mesa mostra a troca da Inspiração com a diferença", async () => {
+  const { linhasDoResumo } = await import(new URL("../../static/mesa/mesa-jogo.js", import.meta.url));
+  const linhas = linhasDoResumo({ dados: [7], natural: 7, total: 10, cd: 12, alvo: "CD", resultado: "falha",
+    modificadores: [{ rotulo: "Agilidade", valor: 3 }], inspiracao: { antes: 2, depois: 7 } });
+  assert.equal(linhas[0], "D20: 2 → 7 (+5), Inspiração Heroica");
+  assert.ok(linhas.includes("Total: 10"));
+});
