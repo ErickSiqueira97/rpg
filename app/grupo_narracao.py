@@ -23,6 +23,7 @@ from app.grupo_comum import (
     _sem_repeticao,
     _teto_narracao,
     _visao,
+    mesclar_diario,
 )
 from app.grupo_historias import CampanhaGrupo
 from app.items import item_por_id
@@ -58,7 +59,7 @@ class NarracaoDaMesa:
             "SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, rodada))
         # Marcou pronto e chegou ao limite de turnos com narrador antes da narração (jogou solo no meio): a ação
         # sai desta rodada, sem gastar nada; a dos outros segue.
-        barradas = [a for a in acoes if self._aviso_limite_ia(a["user_id"]) is not None]
+        barradas = [a for a in acoes if self._aviso_limite_ia(a["user_id"], ja_pronto=True) is not None]
         if barradas:
             for a in barradas:
                 self.store.refund_turn(a["user_id"], a["turno_dia"])
@@ -110,6 +111,9 @@ class NarracaoDaMesa:
                     if ficha is None or heroi is None:
                         continue
                     frente = heroi.get("local") or ""
+                    # Fase 1d (bug 1): "chego à Ponte Velha" leva o herói para a frente que ele nomeou, como trocar a
+                    # frente na tela. Antes a ação não mudava nada e o marco de chegada nunca via o grupo lá.
+                    heroi["local"] = frente = _frente_pelo_texto(ato.frentes, acao["texto"]) or frente
                     visao = _visao(mundo, heroi)
                     visao["heroiChave"] = uid  # Brado de Ferro e Ordem de Marcha sabem de quem é a vez
                     visao["rodadaGrupo"] = rodada  # condições dos inimigos contam uma vez por rodada do grupo
@@ -202,6 +206,9 @@ class NarracaoDaMesa:
             mundo = apply_patch(mundo, patch)
             mundo.update(protegido)
             apply_engine_updates(mundo, updates)
+            # Fase 1d (bugs 1 e 2): marco de chegada vale pela chegada (o herói agiu na frente do lugar) e marco ligado
+            # a um inimigo vale quando o grupo o encara, sem depender de um teste novo escondido na mesma rodada.
+            marcos_do_evento = [] if abertura else _marcos_do_evento(mundo, ato, por_assento, nomes_frente, acoes_txt)
             # Desfecho e fim liberado, como no jogo solo (app/desfecho.py): sem isso a mesa nunca via os chips
             # da decisão final nem saía de um passo do meio travado.
             from app.desfecho import atualizar as atualizar_desfecho
@@ -234,15 +241,17 @@ class NarracaoDaMesa:
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
                 # Bug 1 (playtest de 15/12): o que o motor recusou chega à mesa, não só ao narrador. Sem isso, o
                 # grupo repetia "pego o diário" (mesma abordagem) e a entrega sem saber o que faltava, em loop.
-                for linha in [*linhas_sino, *avisos, *_falta_na_mesa(mundo, terminou)]:
+                for linha in [*linhas_sino, *avisos, *marcos_do_evento, *_falta_na_mesa(mundo, terminou)]:
                     self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
                 estado, final, ato_novo = "ativo", "", indice
+                mesclar_diario(dados, mundo, indice)  # o Diário da campanha guarda quem a mesa conheceu e as pistas
                 if proximo is not None:
                     self._mensagem(grupo_id, rodada, "sistema", None,
                                    f"Fim da noite{': ' + campanha.resumo_atos[indice] if indice < len(campanha.resumo_atos) else ''}. Cada herói recebe XP e Runas.", now)
-                    self._liga_fechar(grupo, dados, "vitoria", now)
+                    # Fase 1d (bug 4): a Liga fecha só na conclusão formal da campanha (último ato) ou na derrota; o fim de
+                    # uma noite do meio não abre o diálogo de vitória. A noite seguinte é montada de novo depois da
+                    # recompensa, com a ficha relida (bug 8, _remontar_noite).
                     mundo = self._montar_ato(campanha, proximo, fichas, ordem, dados, mundo["grupo"]["herois"])
-                    self._liga_abrir(grupo, dados, campanha, proximo, fichas, now)
                     dados["rodadaInicioAto"] = rodada + 1
                     dados["invocados"] = 0
                     ato_novo = proximo
@@ -280,6 +289,7 @@ class NarracaoDaMesa:
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
                                   mundo=mundo, rodada=rodada)
+            self._remontar_noite(grupo_id, campanha, proximo, ordem)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -291,6 +301,30 @@ class NarracaoDaMesa:
                 with self.store._lock, self.db:
                     self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
         return resultado
+
+    def _remontar_noite(self, grupo_id: str, campanha: CampanhaGrupo, indice: int | None, ordem: list[str]) -> None:
+        """Fase 1d (bug 8): a noite seguinte era montada com as fichas lidas no começo da rodada, antes de a
+        recompensa subir o nível, e a mesa da noite II mostrava a vida e os PE do nível antigo. Depois de pagar,
+        a ficha é relida e a noite é montada de novo (a mochila da noite anterior segue). Sem noite seguinte, nada."""
+        if indice is None:
+            return
+        with self.store._lock:
+            atual = self.db.execute("SELECT state, ato, world_json, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
+        if atual is None or atual["state"] != "ativo" or int(atual["ato"] or 0) != indice:
+            return
+        membros = {m["user_id"]: m for m in self._membros(grupo_id) if m["state"] == "aceito"}
+        ordem = [uid for uid in ordem if uid in membros]
+        fichas = {uid: self.store.get_character(uid, str(membros[uid]["character_id"] or "")) for uid in ordem}
+        fichas = {uid: f for uid, f in fichas.items() if f is not None}
+        ordem = [uid for uid in ordem if uid in fichas]
+        if not ordem:
+            return
+        mundo_antes = json.loads(atual["world_json"] or "{}")
+        dados = json.loads(atual["dados_json"] or "{}")
+        mundo = self._montar_ato(campanha, indice, fichas, ordem, dados, (mundo_antes.get("grupo") or {}).get("herois"))
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET world_json = ?, dados_json = ? WHERE id = ? AND ato = ? AND state = 'ativo'",
+                            (json.dumps(mundo, ensure_ascii=False), json.dumps(dados, ensure_ascii=False), grupo_id, indice))
 
     @asynccontextmanager
     async def _vaga(self):
@@ -400,7 +434,7 @@ class NarracaoDaMesa:
             premio = recompensa_de_conclusao(rank_ato, "grupo", int((ficha.sheet or {}).get("nivel") or 1),
                                              vezes_concluido(ficha.sheet or {}, chave_ato), pulados)
             # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
-            xp_pago, sheet, _motivo = aplicar_teto_diario(ficha.sheet or {}, premio["xp"],
+            xp_pago, sheet, motivo_teto = aplicar_teto_diario(ficha.sheet or {}, premio["xp"],
                                                           day_key(now, self.settings.day_offset_hours))
             sheet = recompute_pe(grant_xp(sheet, xp_pago, ficha.attributes["vigor"]), ficha.attributes)
             sheet = marcar_conclusao(sheet, chave_ato)
@@ -421,13 +455,12 @@ class NarracaoDaMesa:
             sheet, achado = _achado_epico_grupo(sheet, f"epico:grupo:{grupo_id}:{uid}{sufixo}", rank_ato, ultimo)
             ficha.sheet = sheet
             self.store.update_character_sheet(ficha)
-            pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now,
-                             runas=premio["runas"] + int((achado or {}).get("runas") or 0))
-            # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
-            ganhos = [f"+{xp_pago} XP", f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
-                      *[i["nome"] for i in itens], *([achado["nome"]] if achado and achado.get("nome") else [])]
+            pago = pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="campanha",
+                                    missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now,
+                                    runas=premio["runas"] + int((achado or {}).get("runas") or 0))
             with self.store._lock, self.db:
-                self._mensagem(grupo_id, rodada, "sistema", None, f"Recompensa de {ficha.name}: " + ", ".join(ganhos) + ".", now)
+                self._mensagem(grupo_id, rodada, "sistema", None,
+                               _linha_da_recompensa(ficha.name, xp_pago, premio, motivo_teto, pago, achado, itens, ultimo), now)
             if achado:
                 with self.store._lock, self.db:
                     self._mensagem(grupo_id, rodada, "sistema", None, f"{ficha.name}: {achado['linha']}", now)
@@ -475,6 +508,64 @@ def _guardar_inspiracao(store, ficha, resolvido: dict) -> None:
 def _avisos_do_motor(nome: str, resolvido: dict) -> list[str]:
     """Linhas do motor que o jogador precisa ver na mesa: a mesma abordagem que não rola de novo ("↺")."""
     return [f"{nome}: {linha}" for linha in resolvido.get("linhas") or [] if str(linha).startswith("↺")]
+
+
+def _marcos_do_evento(mundo: dict, ato, por_assento: list, nomes_frente: dict, acoes_txt: str) -> list[str]:
+    """Fase 1d (bugs 1 e 2): marco de chegada vale pela chegada (o herói agiu na frente do lugar) e marco ligado a um
+    inimigo vale quando o grupo o encara, sem depender de um teste novo escondido na mesma rodada."""
+    from app.desfecho import marcos_por_evento
+
+    onde_agiram = {(mundo["grupo"]["herois"].get(a["user_id"]) or {}).get("local") for a in por_assento} - {None, ""}
+    lugares = [nomes_frente.get(f, f) for f in onde_agiram] + list(onde_agiram)
+    if not ato.frentes and por_assento:
+        lugares.append(str(mundo.get("local") or ""))
+    rotulos = {m.get("id"): m.get("rotulo") for m in mundo.get("marcosConclusao") or []}
+    return [f"Marco cumprido: {rotulos.get(k) or k}." for k in marcos_por_evento(mundo, lugares=lugares, texto=acoes_txt)]
+
+
+def _linha_da_recompensa(nome: str, xp: int, premio: dict, motivo_teto: str, pago: dict, achado: dict | None,
+                         itens: list[dict], ultimo: bool) -> str:
+    """Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item. Fase 1d (bugs 10 e 11):
+    cada ganho diz de onde veio (a conclusão da noite ou da campanha, o item da campanha, o achado épico) e o XP
+    menor diz por quê (abaixo do nível, repetição, teto do dia), em vez de números sem motivo."""
+    fonte = "pela conclusão da campanha" if ultimo else "pela conclusão da noite"
+    runas = int(premio.get("runas") or 0) + int((achado or {}).get("runas") or 0)
+    diamantes = int((pago.get("pagou") or pago.get("valores") or {}).get("diamantes") or 0)  # o que entrou de fato
+    ganhos = [f"+{xp} XP", f"+{runas} Runas"] + ([f"+{diamantes} Diamantes"] if diamantes else [])
+    texto = f"Recompensa de {nome}: " + ", ".join(ganhos) + f" {fonte}"
+    extras = [f"{i['nome']} (item da campanha)" for i in itens]
+    if achado and achado.get("nome"):
+        extras.append(f"{achado['nome']} (achado épico)")
+    if extras:
+        texto += "; " + ", ".join(extras)
+    motivos = "; ".join(m for m in (str(premio.get("motivo") or ""), str(motivo_teto or "")) if m)
+    if motivos:
+        texto += f". XP menor por: {motivos}"
+    return texto + "."
+
+
+def _frente_pelo_texto(frentes, texto: str) -> str:
+    """A frente que a ação nomeia com um verbo de ir ("chego à Ponte Velha", "corro para o moinho"); "" se nenhuma."""
+    import re
+
+    from app.desfecho import _fold
+    from app.engine.resolve import MOVE_WORDS
+
+    dobrado = _fold(texto)
+    if not frentes or (re.search(MOVE_WORDS, dobrado) is None and re.search(r"\bcheg\w*", dobrado) is None):
+        return ""
+    palavras = re.findall(r"\w+", dobrado)
+    melhor, posicao = "", len(palavras)
+    for fid, nome in frentes:
+        chaves = {w for w in re.findall(r"\w+", _fold(nome)) if len(w) >= 4 and w not in _GENERICAS_DE_LUGAR} | {_fold(fid)}
+        # A frente citada primeiro ("chego à Ponte Velha do Relento" é a ponte, não a estrada do Relento).
+        primeira = next((i for i, w in enumerate(palavras) if w in chaves), None)
+        if primeira is not None and primeira < posicao:
+            melhor, posicao = fid, primeira
+    return melhor
+
+
+_GENERICAS_DE_LUGAR = {"velha", "velho", "campo", "grande", "sala", "salao", "lado", "beira", "meio"}
 
 
 def _falta_na_mesa(mundo: dict, terminou: bool) -> list[str]:

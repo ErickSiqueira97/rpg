@@ -23,21 +23,35 @@ RECOMPENSAS = {
 }
 
 
+# Motivo gravado no extrato e origem de cada tipo de recompensa. A campanha em grupo paga os mesmos valores da missão
+# (fase 1d, bug 11: os +5 Diamantes da noite apareciam como "missão" e sem fonte na tela), com motivo próprio.
+MOTIVOS = {
+    "missao": ("Recompensa de missão concluída", "missao"),
+    "saga": ("Recompensa de missão concluída", "missao"),
+    "campanha": ("Recompensa da conclusão de uma noite de campanha em grupo", "campanha"),
+}
+
+
 def pagar_recompensa(store, *, character_id: str, user_id: str, tipo: str, missao_id: str, now: int,
                      runas: int | None = None) -> dict:
     """Runas (do personagem) e Diamantes (da conta) numa transação só, com chave por missão.
-    `runas` vem da tabela por rank (app.progressao); sem ele, vale o valor fixo antigo."""
+    `runas` vem da tabela por rank (app.progressao); sem ele, vale o valor fixo antigo.
+    tipo "campanha" (noite de campanha em grupo): os valores da missão, com motivo e origem próprios. As chaves de
+    idempotência não mudam com o tipo (um ato já pago antes desta versão não paga de novo)."""
     valores = dict(RECOMPENSAS["saga" if tipo == "saga" else "missao"])
     if runas is not None:
         valores["runas"] = max(1, int(runas))
+    motivo, origem = MOTIVOS.get(tipo, MOTIVOS["missao"])
     with store.transaction() as db:
         runas = store._wallet_apply(db, "personagem", character_id, "runas", valores["runas"],
-                                    reason="Recompensa de missão concluída", source_type="missao", source_id=missao_id,
+                                    reason=motivo, source_type=origem, source_id=missao_id,
                                     key=f"recompensa:missao:{missao_id}", now=now)
         diamantes = store._wallet_apply(db, "conta", user_id, "diamantes", valores["diamantes"],
-                                        reason="Recompensa de missão concluída", source_type="missao", source_id=missao_id,
+                                        reason=motivo, source_type=origem, source_id=missao_id,
                                         key=f"recompensa:diamantes:{missao_id}", now=now)
-    return {"runas": runas["saldo"], "diamantes": diamantes["saldo"], "valores": dict(valores)}
+    return {"runas": runas["saldo"], "diamantes": diamantes["saldo"], "valores": dict(valores),
+            "pagou": {"runas": valores["runas"] if runas["aplicada"] else 0,
+                      "diamantes": valores["diamantes"] if diamantes["aplicada"] else 0}}
 
 
 class WalletError(Exception):
