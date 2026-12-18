@@ -34,9 +34,11 @@ export function custoEmPe(tecnica) {
 
 // O texto que o "Usar" escreve no campo. Citar a técnica do deck pelo nome faz o motor resolver essa técnica
 // (app/engine/acao_fontes.py, _sanity_intent): é o mesmo caminho em todos os modos.
+// Fase 1d, bug 9: técnica ofensiva fora da luta (sem inimigo à vista) deixa o alvo para o jogador escrever
+// ("Uso Raio de Gelo em "): antes saía "Uso Raio de Gelo." e o motor criava um opositor que ninguém pediu.
 export function textoDaTecnica(tecnica, alvo) {
-  const semAlvo = ["cura", "vigor", "utilidade"].includes(tecnica.modo) || !alvo;
-  return "Uso " + tecnica.nome + (semAlvo ? "." : " contra " + alvo + ".");
+  if (["cura", "vigor", "utilidade"].includes(tecnica.modo)) return "Uso " + tecnica.nome + ".";
+  return "Uso " + tecnica.nome + (alvo ? " contra " + alvo + "." : " em ");
 }
 
 // Lista as técnicas do deck com custo, efeito e "Usar". Sem PE para o custo, o botão fica desligado e diz o motivo.

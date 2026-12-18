@@ -155,6 +155,9 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     """Alvo de combate para ataque, condição e área. Devolve as linhas do bloqueio quando não há alvo."""
     t.target, t.start = None, []
     if t.modo_t in {"ataque", "condicao", "area"} and not t.healing and not t.vigor:
+        pergunta = _fora_da_luta_sem_alvo(world, intent, t, action)
+        if pergunta is not None or getattr(t, "objeto", ""):
+            return pergunta
         t.target, t.start = _combat_target(world, intent, _fold(action))
         if t.target is None:
             return t.start
@@ -162,6 +165,59 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
         return ["Fôlego Interior exige mãos livres: bloqueado por Agarrado/Contido."]
     fora = magias_m3.bloqueio_do_alvo(t)  # Lote M3: Nó na Garganta só em humanoides; Chapa em Brasa só em quem usa metal
     return [fora] if fora else None
+
+
+ALVOS_VAGOS = {"", "ele", "ela", "eles", "elas", "alguem", "inimigo", "o inimigo", "alvo", "o alvo", "opositor", "npc"}
+
+
+def _fora_da_luta_sem_alvo(world: dict, intent: dict, t, action: str) -> list[str] | None:
+    """Fase 1d, bug 9: técnica ofensiva fora da luta, sem inimigo na cena. Sem alvo dito, pergunta "em quem?" sem rolar
+    nem cobrar; com alvo dito, a técnica vai nele (o opositor ganha o nome do alvo). Antes ela criava um "Opositor"
+    genérico e abria uma luta que o jogador não pediu (e a narração punha o NPC da cena no papel dele)."""
+    from app.engine import intencao
+
+    if world.get("pvp") or _active_enemies(world) or any(int(e.get("vida") or 0) > 0 for e in world.get("inimigos") or []):
+        return None
+    folded = _fold(action)
+    if intencao._npc_citado(world, intent, folded):
+        return None  # NPC citado: a confirmação "Isso é um ataque?" cuida (intencao.pedir_confirmacao)
+    alvo = " ".join(str(intent.get("alvo") or "").split())[:40]
+    nome = (t.tecnica or {}).get("nome") or "a técnica"
+    objeto = _objeto_citado(world, alvo, folded)
+    if objeto:
+        t.objeto = objeto  # um objeto não luta nem rola salvaguarda: a técnica vale nele, sem combate
+        return None
+    if _fold(alvo) in ALVOS_VAGOS:
+        return [f"Em quem você usa {nome}? Ninguém está lutando com você agora.",
+                f"Diga o alvo (por exemplo, “Uso {nome} no guarda”). Nada foi rolado e nenhum PE foi gasto."]
+    if not world.get("inimigos"):
+        world["inimigos"] = [{"id": "opositor", "nome": alvo[:1].upper() + alvo[1:], "vida": 11, "vidaMax": 11, "ca": 13,
+                              "zona": str(world.get("zona") or "corpo")}]
+    return None
+
+
+COISAS = r"\b(porta|portao|pedra|rocha|parede|muro|bau|tranca|cadeado|corrente|janela|mesa|caixa|arvore|tronco|grade|estatua|barril|vaso|tabua|ponte|teto|chao)\b"
+
+
+def _objeto_citado(world: dict, alvo: str, folded: str) -> str:
+    """O objeto da cena (ou uma coisa comum: porta, pedra, baú) em que a técnica é usada fora da luta."""
+    from app.engine import objetos
+
+    for obj in objetos.objetos(world):
+        if objetos.citado(obj, folded) or (alvo and objetos.citado(obj, _fold(alvo))):
+            return str(obj.get("nome") or alvo)
+    achou = re.search(COISAS, _fold(alvo)) or (not alvo and re.search(COISAS, folded))
+    return (alvo or achou.group(1)) if achou else ""
+
+
+def _tecnica_num_objeto(world: dict, sheet: dict, t) -> dict:
+    """Fase 1d, bug 9: a técnica usada num objeto fora da luta. Paga o PE e vale como a carta descreve; nada rola."""
+    nome = (t.tecnica or {}).get("nome") or "Técnica"
+    custo = f"-{t.cost} PE" if t.cost else "grátis"
+    linha = (f"✨ Técnica ({nome}, {custo}) em {t.objeto}: fora da luta, um objeto não resiste nem rola salvaguarda. "
+             "O efeito acontece como a carta descreve; nada foi rolado.")
+    world["ultimaLinhas"] = [linha]
+    return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
 
 
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
@@ -486,10 +542,13 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         return _sem_rolagem(motivo, world, sheet)
     sem_alvo = _alvo_da_tecnica(world, intent, t, action)
     if sem_alvo is not None:
-        return {"linhas": sem_alvo, "rolagem": None, "mundo": world, "sheet": sheet}
+        # Sem alvo não há ação: o turno não corre (nem o inimigo age, nem a rodada passa).
+        return {"linhas": sem_alvo, "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
     motivo = _pagar_tecnica(world, sheet, intent, t, mode)
     if motivo:
         return _sem_rolagem(motivo, world, sheet)
+    if getattr(t, "objeto", ""):
+        return _tecnica_num_objeto(world, sheet, t)
     _numeros_da_tecnica(character, sheet, t)
     magias_srd.ajustar_tecnica(t, action)  # Lote M2: dados próprios, nunca erra e o tipo dito
     from app.engine.effects import bonus_ataque_tecnica_notas

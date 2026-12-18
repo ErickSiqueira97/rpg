@@ -477,3 +477,36 @@ def test_bug8_simulador_mostra_a_resistencia_da_furia_na_conta():
     import re as _re
     contas = _re.findall(r"= (\d+) → (\d+) \(resistência da Fúria\)", log)
     assert contas and all(int(final) == max(1, int(bruto) // 2) for bruto, final in contas)
+
+
+# ---------------------------------------------------------------- bug 9
+from tests.test_bug05_tecnicas import _kong as _kong_deck  # noqa: E402
+from tests.test_bug05_tecnicas import _mundo as _mundo_cena  # noqa: E402
+
+
+def _conjura(texto, intent):
+    return resolve_action(character=_kong_deck(), world=_mundo_cena(), action=texto, intent=intent, seed="s",
+                          mode="missao", profile="normal", abertura=False, now=0)
+
+
+def test_bug9_tecnica_ofensiva_fora_da_luta_sem_alvo_pergunta_em_quem():
+    for intent in ({"tipo": "tecnica", "intencao": "tecnica"}, {"tipo": "ataque", "intencao": "atacar"}):
+        res = _conjura("Lanço Peso do Poço", intent)
+        texto = "\n".join(res["linhas"])
+        assert "Em quem você usa Peso do Poço?" in texto and "nenhum PE foi gasto" in texto
+        assert res["rolagem"] is None and res["mundo"]["pe"] == 6 and not res["mundo"].get("inimigos")
+        assert res.get("semRodada") and not res.get("mesa")
+
+
+def test_bug9_tecnica_no_npc_da_cena_pergunta_antes_e_no_objeto_vale_sem_luta():
+    npc = _conjura("Lanço Peso do Poço na Severina", {"tipo": "tecnica", "intencao": "tecnica", "alvo": "Severina"})
+    assert npc.get("confirmar") and npc["mundo"]["pe"] == 6 and not npc["mundo"].get("inimigos")
+    pedra = _conjura("Lanço Peso do Poço na pedra", {"tipo": "tecnica", "intencao": "tecnica", "alvo": "pedra"})
+    assert "em pedra" in pedra["linhas"][0] and "nada foi rolado" in pedra["linhas"][0]
+    assert pedra["mundo"]["pe"] == 4 and not pedra["mundo"].get("inimigos") and pedra["rolagem"] is None
+
+
+def test_bug9_tecnica_com_alvo_declarado_vai_nele():
+    res = _conjura("Lanço Peso do Poço no bandido", {"tipo": "tecnica", "intencao": "tecnica", "alvo": "bandido"})
+    assert [e["nome"] for e in res["mundo"]["inimigos"]] == ["Bandido"]
+    assert "Bandido faz salvaguarda" in "\n".join(res["linhas"])
