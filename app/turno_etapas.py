@@ -7,6 +7,7 @@ montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardi�
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 
 from app.engine.sheet import grant_xp, recompute_pe
@@ -329,6 +330,7 @@ def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dic
         inicial["inventario"] = [*(inicial.get("inventario") or []), premio["item"]]
         world["mochilaInicial"] = inicial
     world["recompensaGuardiaoPaga"] = True
+    world["xpGuardiao"] = int(premio["xp"])
     anotar_evento(world, premio["linha"])
     return sheet, premio
 
@@ -350,6 +352,7 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     sheet, premio, rotina_sem_pagamento = _xp_da_conclusao(settings, character, world, memory, saga_id,
                                                            sheet, now, e_rotina)
     sheet = _chamado_da_conclusao(character, world, sheet)
+    uma_linha_de_xp(world, eventos_antes)
     # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
     lembrancas = {nome: store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
     sheet = registrar_conclusao(sheet, world, lembrancas)
@@ -377,6 +380,37 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
         world["formas"] = []
         world["vidaTemp"] = 0
     return sheet
+
+
+_XP_DO_POCO = re.compile(r" \(\+(\d+) XP\)")
+
+
+def uma_linha_de_xp(world: dict, eventos_antes: int) -> None:
+    """Fase 1d (missão solo): o fim mostrava três linhas de XP (missão, guardião e Chamado do Poço). Agora o XP sai
+    numa linha só, itemizada uma vez: "+40 XP: missão de rank E +30 · Chamado do Poço +10 (o guardião deu +12 na
+    luta)". As linhas do Poço ficam, sem o número repetido."""
+    eventos = world.get("eventos") or []
+    novos = eventos[eventos_antes:]
+    linha_missao = next((e for e in novos if isinstance(e, dict) and str(e.get("titulo") or "").startswith("+")
+                         and " XP (missão" in str(e.get("titulo") or "")), None)
+    if linha_missao is None:
+        return
+    poco = 0
+    for e in novos:
+        titulo = str(e.get("titulo") or "") if isinstance(e, dict) else ""
+        achado = _XP_DO_POCO.search(titulo)
+        if titulo.startswith("🕳️") and achado:
+            poco += int(achado.group(1))
+            e["titulo"] = e["descricao"] = _XP_DO_POCO.sub("", titulo)
+    texto = str(linha_missao["titulo"])
+    casou = re.match(r"\+(\d+) XP \((missão de rank [^)]+)\)(.*)$", texto)
+    if not casou:
+        return
+    missao, rotulo, resto = int(casou.group(1)), casou.group(2), casou.group(3)
+    partes = [f"{rotulo} +{missao}"] + ([f"Chamado do Poço +{poco}"] if poco else [])
+    guardiao = int(world.get("xpGuardiao") or 0)
+    linha = f"+{missao + poco} XP: " + " · ".join(partes) + resto + (f" (o guardião deu +{guardiao} na luta)" if guardiao else "")
+    linha_missao["titulo"] = linha_missao["descricao"] = linha
 
 
 def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_antes: int, premio: dict,

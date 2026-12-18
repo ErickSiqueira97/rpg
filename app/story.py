@@ -465,6 +465,17 @@ def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
     return pistas
 
 
+def _local_do_evento(world: dict, local: object, progresso: dict | None) -> bool:
+    """Fase 1d (o mapa segue o local narrado): sem o jogador declarar movimento, a narração ainda pode levar o herói
+    a um ponto do mapa da missão quando o motor confirmou um evento no turno (teste vencido ou inimigo caído) — a
+    perseguição que termina no farol, a pista que leva ao armazém. Lugar que não é ponto do mapa continua barrado."""
+    if not world.get("roteiroId") or not progresso or not (progresso.get("testes") or progresso.get("inimigoCaiu")):
+        return False
+    from app.mapas import ponto_do_local
+
+    return ponto_do_local(str(world["roteiroId"]), local) is not None
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -492,7 +503,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
     # O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo.
     # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
-    if local and moved and not world.get("_movidoPeloMotor") and not regiao:
+    if local and (moved or _local_do_evento(world, local, progresso)) and not world.get("_movidoPeloMotor") and not regiao:
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):

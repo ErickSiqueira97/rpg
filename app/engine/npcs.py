@@ -1034,6 +1034,21 @@ def marco_bloqueado(world: dict, chave: str) -> bool:
     return any(a.get("marcoAoIdentificar") == chave and not a.get("revelado") for a in atores(world))
 
 
+def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
+    """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
+    de NPCs mesmo que o narrador ainda não o tenha listado. Só o nome público; a verdade fica no servidor."""
+    listados = {_fold(str(n.get("nome") or "")) for n in publico.get("npcs") or [] if isinstance(n, dict)}
+    novos = []
+    for ator in atores(world):
+        nome = _nome(ator)
+        if ator.get("fugiu") or nome == "alguém" or _fold(nome) in listados or not em_cena(dict(ator), world):
+            continue
+        novos.append({"nome": nome, "presente": True})
+        listados.add(_fold(nome))
+    if novos:
+        publico["npcs"] = [*(publico.get("npcs") or []), *novos]
+
+
 def mundo_publico(world: dict | None) -> dict | None:
     """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
     if not isinstance(world, dict):
@@ -1045,6 +1060,7 @@ def mundo_publico(world: dict | None) -> dict | None:
 
         publico["npcs"] = [{**npc, "presente": npc_na_cena(npc, world)} if isinstance(npc, dict) and npc.get("nome") else npc
                            for npc in world["npcs"]]
+    _atores_presentes_no_painel(world, publico)
     # Combate: 2 a 3 sugestões curtas para o próximo turno (atacar, técnica/poção, fugir/negociar).
     from app.engine.combate_vivo import opcoes_de_combate
 
