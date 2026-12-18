@@ -198,6 +198,11 @@ _ABA_POR_CATEGORIA = {"arma": "equipamentos", "escudo": "equipamentos", "armadur
                       "ferramenta": "aventura", "aventura": "aventura"}
 
 
+# Chegaram há pouco na Loja (Fase 1d): o cartão leva o selo "Novo" e aparece mesmo com o filtro "Minha classe"
+# (marcado como "sua classe não usa" quando for o caso), para ninguém deixar de ver que existem.
+NOVIDADES = {"pistola", "mosquete"}
+
+
 def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
     """Aba, gênero, ficha e, com personagem, se a classe usa e o que muda em relação ao que veste."""
     if oferta.get("servicoId"):
@@ -210,7 +215,8 @@ def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
         from app.tecnicas_custo import com_o_heroi
 
         ficha = com_o_heroi(ficha, personagem.get("sheet"))  # pergaminho: custo que o herói paga e aviso de Via (Fase 1d)
-    saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha}
+    saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha,
+             "novo": oferta.get("itemId") in NOVIDADES}
     peca = EQUIPMENT.get(oferta["itemId"])
     if peca and personagem:
         motivo = requisito_para_equipar(peca, personagem["classe"], personagem["atributos"])

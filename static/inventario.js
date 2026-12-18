@@ -79,6 +79,7 @@
     frigideira: "M4 20 L10.5 13.5 M15 4 A5.5 5.5 0 1 1 14.99 4 Z",
     arco: "M7 3 Q20 12 7 21 M7 3 L7 21 M4 12 L17 12 M15 10 L17 12 L15 14",
     besta: "M4 9 Q12 4 20 9 M12 6.5 L12 21 M9 13 L15 13 M12 3 L12 6.5",
+    arma_fogo: "M3 8 L21 8 L21 12 L12 12 L10.5 19 L5.5 19 L7.5 12 L3 12 Z M10 12 Q10.5 15 13 13.5",
     escudo: "M12 3 L19 6 L19 12 Q19 18 12 21 Q5 18 5 12 L5 6 Z M12 7 L12 17 M8 11 L16 11",
     elmo: "M5 15 Q5 4 12 4 Q19 4 19 15 L15 15 L15 11 L9 11 L9 15 Z M12 4 L12 11",
     armadura: "M8 4 L12 6 L16 4 L20 7 L18 11 L17 20 L7 20 L6 11 L4 7 Z M9 11 L15 11 M9 15 L15 15",
@@ -269,13 +270,27 @@
         svg("path", { d: "M145 144 L155 144 L155 168 L145 168 Z M143 144 L143 140 M150 144 L150 140 M157 144 L157 140", class: "inv-metal" }),
       ],
     },
+    distancia: {
+      // Arma de fogo (Fase 1d): cano e coronha; a pistola é curta, o mosquete (duas mãos) é longo. Às costas como a besta.
+      arma_fogo: () => {
+        const { item, ctx } = pecaDesenhada;
+        const g = item.duasMaos
+          ? [svg("path", { d: "M112 186 L138 186 L142 196 L110 202 Z" }), svg("path", { d: "M138 187 L196 187 L196 191 L138 191 Z", class: "inv-metal" })]
+          : [svg("path", { d: "M138 185 L170 185 L170 191 L138 191 Z", class: "inv-metal" }), svg("path", { d: "M138 189 L147 189 L143 205 L134 203 Z" }),
+            svg("path", { d: "M146 191 Q148 197 152 192", class: "inv-fio" })];
+        return ctx.distanciaNasCostas ? [svg("g", { transform: "translate(-62 -88) rotate(-30 152 191)", class: "inv-atras" }, g)] : g;
+      },
+    },
     acessorio: {
       anel: () => [svg("circle", { cx: 146, cy: 188, r: 4.5, class: "inv-fio inv-anel" }), svg("circle", { cx: 146, cy: 183.5, r: 2, class: "inv-metal" })],
     },
   };
 
+  // A peça que forma() desenha agora: as variantes que dependem da mão livre (arma de fogo) leem daqui.
+  let pecaDesenhada = { item: {}, ctx: {} };
   function forma(slot, item, ctx) {
     const id = String(item.id || "");
+    pecaDesenhada = { item, ctx: ctx || {} };
     const variante = VARIANTES[slot] && VARIANTES[slot][item.forma];
     if (variante) return variante();
     switch (slot) {

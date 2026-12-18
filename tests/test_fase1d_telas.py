@@ -274,3 +274,21 @@ def test_bug10_loja_e_mochila_avisam_via_incompativel_e_o_custo_que_o_heroi_paga
     da_via["viaId"] = "folego_interior"
     assert agrupar([PERGAMINHO_FOLEGO], None, ("punho_de_aura", ATTRS), da_via)[0]["avisoTecnica"] == ""
     assert "avisoTecnica" not in agrupar([PERGAMINHO_FOLEGO])[0]
+
+
+# ------------------------------------------------------------------ bug 11: armas de fogo na loja e no boneco
+
+
+def test_bug11_armas_de_fogo_chegam_na_loja_como_novidade_com_desenho_proprio():
+    from app.items import ITEMS, detalhar
+    from app.shop import vitrine
+
+    for pid in ("pistola", "mosquete"):
+        assert "arte" not in ITEMS[pid]  # não usa mais a gravura da besta
+        assert detalhar(ITEMS[pid]["nome"])["forma"] == "arma_fogo"
+    sheet = ensure_level_one_marks(blank_sheet("cacador", ATTRS))
+    personagem = {"mundo": {"inventario": [], "equipados": {}}, "classe": "cacador", "atributos": ATTRS, "sheet": sheet}
+    ofertas = {o["itemId"]: o for s in vitrine(personagem=personagem)["secoes"] for o in s["ofertas"] if o.get("itemId")}
+    for pid in ("pistola", "mosquete"):
+        assert ofertas[pid]["novo"] is True and ofertas[pid]["aba"] == "equipamentos"
+    assert not any(o["novo"] for pid, o in ofertas.items() if pid not in {"pistola", "mosquete"})

@@ -58,7 +58,8 @@ def test_mapa_do_front_aponta_para_arquivos_e_ids_reais():
             for lado in mapa["lados"]:
                 assert (IMG / "itens" / f"{item['arte']}-{lado}.webp").exists(), (iid, lado)
     sem_arte = {i for i, it in items.ITEMS.items() if i not in mapa["itens"] and not it.get("arte")}
-    assert all(items.ITEMS[i].get("categoria") == "cosmetico" for i in sem_arte), sorted(sem_arte)
+    # Fase 1d: as armas de fogo esperam gravura própria com o desenho de arma de fogo (forma arma_fogo), em vez da besta.
+    assert all(items.ITEMS[i].get("categoria") == "cosmetico" or items.ITEMS[i].get("forma") == "arma_fogo" for i in sem_arte), sorted(sem_arte)
     assert set(mapa["classes"]) == validos["classes"]
     assert set(mapa["vias"]) == validos["vias"]
     assert set(mapa["espacos"]) == validos["espacos"]
