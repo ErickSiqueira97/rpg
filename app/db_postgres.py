@@ -115,6 +115,7 @@ class PostgresConnection:
 
     def __init__(self, url):
         self._url = url
+        self._transaction_open = False
         self.raw = self._connect()
 
     def _connect(self):
@@ -137,6 +138,8 @@ class PostgresConnection:
 
     def _ensure_alive(self):
         if self.raw.closed or self.raw.info.transaction_status == TransactionStatus.UNKNOWN:
+            if self._transaction_open:
+                raise psycopg.OperationalError("Conexão perdida durante transação; escrita não repetida")
             self._reconnect()
 
     @property
@@ -150,6 +153,7 @@ class PostgresConnection:
         self.raw.execute("BEGIN ISOLATION LEVEL READ COMMITTED")
         try:
             self.raw.execute("SELECT pg_advisory_xact_lock(%s)", (WRITE_LOCK,))
+            self._transaction_open = True
         except BaseException:
             self.rollback()
             raise
@@ -242,12 +246,19 @@ class PostgresConnection:
             )
 
     def commit(self):
-        if self.in_transaction:
-            self.raw.execute("COMMIT")
+        try:
+            if self.in_transaction:
+                self.raw.execute("COMMIT")
+        finally:
+            self._transaction_open = False
 
     def rollback(self):
-        if self.in_transaction:
-            self.raw.execute("ROLLBACK")
+        try:
+            if not self.raw.closed and self.raw.info.transaction_status != TransactionStatus.UNKNOWN:
+                if self.in_transaction:
+                    self.raw.execute("ROLLBACK")
+        finally:
+            self._transaction_open = False
 
     def close(self):
         self.raw.close()
