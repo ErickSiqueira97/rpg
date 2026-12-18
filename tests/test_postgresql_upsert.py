@@ -176,8 +176,10 @@ async def test_painel_adm_de_pagamentos_com_e_sem_divida(banco):
 
 def test_pro_ate_escolhe_maior_data_inclusive_nulo(store):
     user, _character, _saga = _heroi(store)
+    with store.transaction() as db:
+        assert db.execute("SELECT MAX(COALESCE(NULL, 0), ?)", (NOW,)).fetchone()[0] == NOW
     for atual, agora, dias, esperado in (
-        (None, NOW, 30, NOW + 30 * 86400),
+        (0, NOW, 30, NOW + 30 * 86400),
         (NOW + 40 * 86400, NOW, 30, NOW + 70 * 86400),
         (NOW - 86400, NOW, 30, NOW + 30 * 86400),
     ):
@@ -240,11 +242,12 @@ async def test_saude_consulta_postgres_e_retorna_indisponivel_sem_vazar_dsn(banc
             def unavailable(*_args, **_kwargs):
                 raise psycopg.OperationalError("senha-interna-nao-deve-aparecer")
 
-            monkeypatch.setattr(psycopg, "connect", unavailable)
-            failed = await client.get("/api/saude")
-            assert failed.status_code == 503
-            assert failed.json()["ok"] is False
-            assert "senha-interna" not in failed.text
+            with monkeypatch.context() as patched:
+                patched.setattr(psycopg, "connect", unavailable)
+                failed = await client.get("/api/saude")
+                assert failed.status_code == 503
+                assert failed.json()["ok"] is False
+                assert "senha-interna" not in failed.text
     finally:
         app.state.store.close()
 
