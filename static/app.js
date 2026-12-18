@@ -5804,8 +5804,12 @@ try {
   const salva = localStorage.getItem("lobbyTela");
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
 } catch (erro) { /* sem armazenamento */ }
+// "Ficha" do hub abre a ficha privada do herói (a mesma da missão e da mesa em grupo), não o perfil público:
+// o perfil público continua no painel de Rankings (Fase 1d).
 document.querySelector("#hub-perfil").addEventListener("click", () => {
-  if (window.rpgDuelos && cidadePersonagemId) rpgDuelos.perfilPersonagem(cidadePersonagemId);
+  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  if (!ficha) return say("Escolha um herói para ver a ficha.");
+  window.rpgFichaAventura(ficha, null);
 });
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {
