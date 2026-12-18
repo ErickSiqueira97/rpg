@@ -9,7 +9,6 @@ const RANKINGS = [
 ];
 const NOMES_LONGOS = { liga: "Liga Ranqueada", nivel: "Nível e XP", poder: "Poder", conquistas: "Conquistas", bestiario: "Bestiário", duelos: "Duelos" };
 const LIGAS_COM_EMBLEMA = ["recruta", "andarilho", "guardiao", "veterano", "mestre", "lendas", "trono"];
-const LIGA_CURTA = { recruta: "Recruta", andarilho: "Andarilho", guardiao: "Guardião", veterano: "Veterano", mestre: "Mestre", lendas: "Lendas", trono: "Trono" };
 
 // Emblema da liga (arte em static/emblemas/, 96, 256 e 512 px). Decorativo: o nome da liga está sempre escrito ao lado.
 export function emblema(liga, tamanho, classe) {
@@ -102,13 +101,15 @@ function avatar(heroi, moldura, liga) {
   return caixa;
 }
 
-// Chip curto da liga ("Guardião II", "Lendas · 4", "Trono"): uma linha só, sem quebrar.
+// Chip da liga: o mesmo nome de liga e divisão de todas as telas (Fase 1d). O nome vem pronto do servidor
+// (posicaoNome, app/engine/liga.py nome_da_posicao): "Recruta da Guilda III", "Lendas Vivas · 4", "Trono Vazio".
+// Uma linha só; o que não couber termina em reticências (rankings.css, .rk-chip).
 export function textoDoChip(l) {
   if (!l || !l.liga) return "";
-  if (l.trono) return "Trono";
-  if (l.liga === "lendas") return "Lendas" + (l.fragmentos != null ? " · " + l.fragmentos : "");
-  const divisao = String(l.posicaoNome || "").split(" ").pop();
-  return LIGA_CURTA[l.liga] + (/^I{1,3}$/.test(divisao) ? " " + divisao : "");
+  if (l.trono) return "Trono Vazio";
+  const nome = String(l.posicaoNome || "");
+  if (l.liga === "lendas") return (nome || "Lendas Vivas") + (l.fragmentos != null ? " · " + l.fragmentos : "");
+  return nome;
 }
 function chipLiga(l) {
   const texto = textoDoChip(l);
