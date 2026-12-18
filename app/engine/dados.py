@@ -171,9 +171,7 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         nota = notas.get(semente, {})
         fase = "d20" if lados == 20 else "efeito"
         rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem)
-        golpe = _numero_do_golpe(semente, base) if origem == "ataque" and rolagem.get("golpes") else 0
-        if golpe:  # Ataque Extra (Fase 1d): "Seu 2º ataque" e "Seu dano (2º ataque)", cada um com os seus dados
-            rotulo = f"Seu dano ({golpe}º ataque)" if fase == "efeito" else f"Seu {golpe}º ataque"
+        rotulo = _rotulo_do_golpe(rotulo, semente, base, origem, fase, rolagem)
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:
             atual = _grupo(chave, rotulo, quem)
@@ -230,6 +228,21 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
     return pedido
 
 
+def _rotulo_do_golpe(rotulo: str, semente: str, base: str, origem: str, fase: str, rolagem: dict) -> str:
+    """Ataque Extra (Fase 1d): "Seu 2º ataque" e "Seu dano (2º ataque)", cada um com os seus dados."""
+    golpe = _numero_do_golpe(semente, base) if origem == "ataque" and rolagem.get("golpes") else 0
+    if not golpe:
+        return rotulo
+    return f"Seu dano ({golpe}º ataque)" if fase == "efeito" else f"Seu {golpe}º ataque"
+
+
+def _resumo_dos_golpes(rolagem: dict, resumo: dict) -> None:
+    """Um resumo por golpe, cada um com os próprios números (o topo é o total da ação)."""
+    if isinstance(rolagem.get("golpes"), list):
+        resumo["golpes"] = [r for r in (resumo_mecanico({k: v for k, v in g.items() if k != "golpes"})
+                                         for g in rolagem["golpes"]) if r]
+
+
 def resumo_mecanico(rolagem: dict | None) -> dict | None:
     """Os números do resultado, exatamente como o motor calculou."""
     if not rolagem or not rolagem.get("dados"):
@@ -255,10 +268,7 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         resumo["efeito"] = rolagem["efeito"]
     if rolagem.get("dano"):
         resumo["dano"] = rolagem["dano"]
-    if isinstance(rolagem.get("golpes"), list):
-        # Um resumo por golpe, cada um com os próprios números (o topo é o total da ação).
-        resumo["golpes"] = [r for r in (resumo_mecanico({k: v for k, v in g.items() if k != "golpes"})
-                                         for g in rolagem["golpes"]) if r]
+    _resumo_dos_golpes(rolagem, resumo)
     if rolagem.get("psiquicoD6"):
         resumo["psiquico"] = int(rolagem.get("psiquico") or 0)
         resumo["psiquicoD6"] = int(rolagem["psiquicoD6"])

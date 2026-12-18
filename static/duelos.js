@@ -324,9 +324,9 @@
       estado.append(abrirBtn);
     } else if (r.naFila) {
       // Fase 1d: duelo ranqueado com a sua ficha real; a fila começa com ±1 nível e abre com a espera.
-      const janela = r.janelaNivel == null ? "" : r.janelaNivel >= 20 ? " Já vale qualquer nível da sua faixa."
-        : " Aceitando até " + r.janelaNivel + (r.janelaNivel === 1 ? " nível" : " níveis") + " de diferença (abre com a espera).";
-      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido, com a sua ficha de verdade." + janela;
+      const n = r.janelaNivel;
+      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido"
+        + (n == null ? "." : n >= 20 ? ", de qualquer nível." : ", até " + n + " nível(is) de diferença (abre com a espera).");
     } else {
       estado.textContent = "Fora da fila de duelo ranqueado.";
     }

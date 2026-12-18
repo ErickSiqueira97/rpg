@@ -282,23 +282,11 @@ class NarracaoDaMesa:
 
                 registrar(self.db, list(fichas), mundo, now, luta=grupo_id)  # bestiário (C1): a mesa inteira viu a criatura
             salvo = True
-            if not abertura and isinstance(dados.get(TURNOS_DO_ATO), dict):
-                # As ações de cada herói nas rodadas narradas deste ato (o contador nasceu na abertura do ato;
-                # campanha aberta antes do deploy não tem contador e paga cheio).
-                contagem = dados[TURNOS_DO_ATO]
-                for acao in por_assento:
-                    contagem[acao["user_id"]] = int(contagem.get(acao["user_id"]) or 0) + 1
-                with self.store._lock, self.db:
-                    self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?",
-                                    (json.dumps(dados, ensure_ascii=False), grupo_id))
-            if sem_ia and not abertura:
-                # Contador único (Fase 1d): a rodada narrada pela reserva, sem IA, devolve o turno de quem agiu.
-                self._devolver_sem_ia(por_assento)
+            if not abertura:
+                self._depois_da_rodada(grupo_id, dados, por_assento, sem_ia)
             if terminou:
-                self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
-                                  mundo=mundo, rodada=rodada)
-                if proximo is not None:
-                    self._reler_fichas_da_noite(grupo_id)  # pagar, reler a ficha e só então valer a noite nova
+                self._pagar_a_noite(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
+                                    mundo=mundo, rodada=rodada)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -347,6 +335,23 @@ class NarracaoDaMesa:
             return intencao_de_reserva(texto)
         return bruto if _intencao_valida(bruto) else intencao_de_reserva(texto)
 
+    def _depois_da_rodada(self, grupo_id: str, dados: dict, por_assento: list, sem_ia: bool) -> None:
+        self._contar_acoes_do_ato(grupo_id, dados, por_assento)
+        if sem_ia:
+            # Contador único (Fase 1d): a rodada narrada pela reserva, sem IA, devolve o turno de quem agiu.
+            self._devolver_sem_ia(por_assento)
+
+    def _contar_acoes_do_ato(self, grupo_id: str, dados: dict, por_assento: list) -> None:
+        """As ações de cada herói nas rodadas narradas deste ato, para o XP proporcional (Fase 1d). O contador nasce
+        na abertura do ato; campanha aberta antes do deploy não tem contador e paga cheio."""
+        contagem = dados.get(TURNOS_DO_ATO)
+        if not isinstance(contagem, dict):
+            return
+        for acao in por_assento:
+            contagem[acao["user_id"]] = int(contagem.get(acao["user_id"]) or 0) + 1
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo_id))
+
     def _narracoes_do_ato(self, grupo_id: str, rodada_inicio: int) -> list[str]:
         """Textos do mestre já gravados neste ato (a abertura primeiro), para não repetir parágrafos."""
         return [r["content"] for r in self._rows(
@@ -394,6 +399,13 @@ class NarracaoDaMesa:
                 e = por_nome.get(str(inimigo["origem"]).casefold())
                 if e is not None and not e.get("estado"):
                     e["estado"] = "destruido"
+
+    def _pagar_a_noite(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *,
+                       ultimo: bool, **kw) -> None:
+        """Paga a noite e, se a campanha segue, relê as fichas: a noite nova vale com XP, nível e PV já pagos."""
+        self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=ultimo, **kw)
+        if not ultimo:
+            self._reler_fichas_da_noite(grupo_id)
 
     def _recompensar(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *, ultimo: bool,
                      dados: dict, mundo: dict | None = None, rodada: int = 0) -> None:

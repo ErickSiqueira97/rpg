@@ -387,12 +387,10 @@ class Narrator:
         USO_DO_TURNO.set([])
         try:
             # No teto, a ação repetida (sem IA) ainda responde, sem gastar nada.
-            if cobrar and self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day):
-                cobrar = False
+            cobrar = cobrar and not self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day)
             consumed, barrado = self._cobrar_turno(user, day, plan, limit, now, cobrar, barrado=None)
             if barrado is not None:
                 relogio.registrar(saga_id, "limite_ia")
-            if barrado is not None:
                 yield barrado
                 return
             resolved = self.store.get_roll(saga_id, key)
@@ -511,10 +509,7 @@ class Narrator:
                 yield GameEvent("erro", JA_COMECOU, 400)
                 return
             saved = True
-            if consumed and narracao_de_reserva and not repetida:
-                # Contador único (Fase 1d): turno narrado pela reserva, sem IA, não gasta (como no teto de antes).
-                self.store.refund_turn(user.id, day)
-                consumed = False
+            consumed = self._devolver_se_reserva(user, day, consumed, narracao_de_reserva and not repetida)
             fresh_user_turns = self._depois_de_gravar(user, character, saga_id, world, day)
             relogio.fim("banco")
             tempos = relogio.registrar(saga_id, "ok")
@@ -748,6 +743,13 @@ class Narrator:
                         abertura: bool, now: int) -> None:
         if resolved.get("mesa") and not abertura:
             self.store.lock_roll(saga_id, turno, key, player_text or "", now)
+
+    def _devolver_se_reserva(self, user, day: str, consumed: bool, reserva: bool) -> bool:
+        """Contador único (Fase 1d): turno narrado pela reserva, sem IA, não gasta (como no teto de antes)."""
+        if consumed and reserva:
+            self.store.refund_turn(user.id, day)
+            return False
+        return consumed
 
     def _repetida_no_teto(self, user, saga_id: str, key: str, memory: dict, player_text: str | None,
                           limite: int | None, day: str) -> bool:

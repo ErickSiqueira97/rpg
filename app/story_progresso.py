@@ -293,3 +293,20 @@ def falta_do_marco(world: dict, item: dict, progress: dict | None = None) -> str
     if marco_de_chegada(item):
         return "chegar lá (diga que vai até o lugar)"
     return "vencer um teste ligado a isso"
+
+
+def chegada_conta(item: dict, moved: bool, folded: str, avancou: bool = False) -> bool:
+    """O marco narrativo conta: houve teste ou luta vencida, ou é marco de chegada e o herói se moveu ou a ação diz
+    que chegou (Fase 1d: chegar é evento, sem teste)."""
+    return avancou or (marco_de_chegada(item) and (moved or acao_de_chegada(folded)))
+
+
+def marcos_por_evento(world: dict, folded: str, avancou: bool, moved: bool, progress: dict, accepted: dict,
+                      abertura: bool = False) -> None:
+    """Fase 1d: o marco do inimigo vem do próprio inimigo (Severino) e chegar ao lugar do marco é o evento."""
+    if abertura:
+        return
+    for chave in marcos_do_inimigo(world, folded, avancou, {**progress, **accepted}):
+        accepted[chave] = True
+    for chave in chegada_pelo_evento(world, folded, moved, {**progress, **accepted}):
+        accepted[chave] = True

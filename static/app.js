@@ -2163,38 +2163,27 @@ function mostrarCota(cota) {
 
 // Evento cota (contador único de turnos, Fase 1d): o servidor barrou o turno no teto; o chip passa a limite/limite.
 // "limite_ia" é o código de antes, que ainda pode chegar de uma aba aberta antes do deploy.
+function cotaCom(usados, limite) {
+  mostrarCota(Object.assign({}, cotaAtual, { usados: +usados, limite, turnosIa: null, turnosIaLimite: null }));
+}
+
 function cotaNarradorEsgotada(limite) {
   if (!cotaAtual || limite == null) return;
-  mostrarCota(Object.assign({}, cotaAtual, { usados: Number(limite), limite: Number(limite), turnosIa: null, turnosIaLimite: null }));
+  cotaCom(limite, limite);
 }
 
 // Fase 1d ("Iniciar missão" com 40/40): sem turnos no dia, os botões que gastam turno com IA ("Preparar e iniciar",
 // "Jogar o ato") ficam desabilitados e dizem por quê, em vez de abrir e barrar depois.
 function travarSemTurnos(botao) {
-  // "Continuar missão" só reabre o que já começou: não gasta turno para abrir.
+  // "Continuar missão" só reabre o que já começou: não gasta turno para abrir. O motivo aparece no botão (ux.css).
   const esgotado = window.rpgCota.esgotado(cotaTurnosHoje) && !botao.dataset.sagaId;
-  const motivoId = botao.id ? botao.id + "-motivo" : "";
-  let motivo = motivoId ? document.getElementById(motivoId) : botao.nextElementSibling;
-  if (motivo && !motivo.classList.contains("motivo-sem-turnos")) motivo = null;
   botao.disabled = esgotado;
-  botao.toggleAttribute("aria-disabled", esgotado);
-  if (!esgotado) {
-    if (motivo) motivo.remove();
-    return;
-  }
-  if (!motivo) {
-    motivo = document.createElement("p");
-    motivo.className = "muted motivo-sem-turnos";
-    if (motivoId) motivo.id = motivoId;
-    botao.after(motivo);
-  }
-  motivo.textContent = window.rpgCota.textoEsgotado(cotaTurnosHoje);
+  if (esgotado) botao.dataset.motivo = window.rpgCota.textoEsgotado(cotaTurnosHoje);
+  else delete botao.dataset.motivo;
 }
 window.rpgTravarSemTurnos = travarSemTurnos;
 
 function travarBotoesSemTurnos() {
-  const iniciar = document.querySelector("#prep-iniciar");
-  if (iniciar) travarSemTurnos(iniciar);
   document.querySelectorAll("[data-gasta-turno]").forEach(travarSemTurnos);
 }
 
@@ -2255,7 +2244,7 @@ window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diam
 // HUD atualiza a cada rodada, como no solo. Antes o chip do lobby só mudava no solo (o "17/40" velho).
 window.rpgTopoDaMesa = (topo) => {
   if (!topo) return;
-  if (topo.cota && cotaAtual) mostrarCota(Object.assign({}, cotaAtual, { usados: topo.cota.usados, limite: topo.cota.limite, turnosIa: null, turnosIaLimite: null }));
+  if (topo.cota && cotaAtual) cotaCom(topo.cota.usados, topo.cota.limite);
   if (typeof topo.runas === "number") {
     if (cidadeData) cidadeData.runas = topo.runas;
     atualizarHudMoedas();
@@ -5845,15 +5834,8 @@ try {
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
 } catch (erro) { /* sem armazenamento */ }
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
-document.querySelector("#hub-perfil").addEventListener("click", async () => {
-  if (!cidadePersonagemId) return;
-  try {
-    const ficha = (await api("/api/personagens")).find((f) => f.id === cidadePersonagemId);
-    if (!ficha) throw new Error("Não achei a ficha do herói.");
-    window.rpgFichaAventura(ficha, null);
-  } catch (error) {
-    say(error.message);
-  }
+document.querySelector("#hub-perfil").addEventListener("click", () => {
+  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=6").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
 });
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {
@@ -6574,7 +6556,7 @@ function atualizarAtalhos(mundo) {
     ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + " " + golpe + "." });
     // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
     const insp = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
-    if (insp && insp.disponivel) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " " + golpe + " usando minha inspiração." });
+    if (insp && insp.disponivel) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola se errar", texto: "Ataco " + alvo + " " + golpe + " usando minha inspiração." });
     if (mundo.peMax && pe > 0 && !nulo) {
       ideias.push({
         rotulo: via ? "Técnica de " + via : "Usar técnica",

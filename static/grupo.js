@@ -48,7 +48,6 @@
     }
     return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Marcar pronto", motivo: "" };
   }
-  window.rpgEstadoDoPronto = estadoDoPronto;
 
   async function acao(fn) {
     try { return await fn(); } catch (erro) { say(erro.message); return null; }
@@ -167,13 +166,8 @@
         await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
         await carregar();
       }), "botao-contorno"));
-    } else if (m.estado === "ativo" && m.pausada) {
-      // Fase 1d: a mesa parada pausa em vez de encerrar; daqui qualquer jogador sentado retoma de onde parou.
-      li.append(botao("Retomar de onde parou", () => acao(async () => {
-        await api("/api/grupos/" + m.id + "/retomar", { method: "POST", body: "{}" });
-        await abrir(m.id);
-      }), "botao-selo"));
     } else {
+      // Fase 1d: a mesa pausada abre com "Retomar de onde parou" (static/grupo-ferramentas.js).
       li.append(botao(m.estado === "ativo" ? (m.suaVez ? "Sua ação" : "Entrar na mesa") : "Abrir", () => acao(() => abrir(m.id))));
     }
     return li;
@@ -544,8 +538,6 @@
     const form = $("#grupo-acao");
     lobby.hidden = d.estado !== "lobby";
     form.hidden = d.estado !== "ativo" || Boolean(d.pausa);
-    // Campanha pausada (Fase 1d): o estado está salvo; qualquer jogador sentado retoma de onde parou.
-    $("#grupo-pausa").hidden = !(d.estado === "ativo" && d.pausa);
     $("#grupo-jogadores").hidden = d.estado === "lobby";
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
@@ -582,14 +574,9 @@
       $("#grupo-pronto").title = estadoPronto.motivo;
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
-      // Jogador sem turnos hoje (Fase 1d): a rodada segue sem ele; o anfitrião pode pausar para esperar.
-      const semTurnos = d.jogadores.filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => quem(j.nome, j.usuario));
-      const aviso = semTurnos.length ? " " + semTurnos.join(", ") + (semTurnos.length > 1 ? " estão" : " está")
-        + " sem turnos hoje: a rodada segue sem " + (semTurnos.length > 1 ? "eles" : "essa ação")
-        + (d.anfitriao ? ". Se preferirem esperar, pausem a campanha." : ".") : "";
+      // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
       $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo || "O mestre está narrando a rodada…"
-        : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.") + aviso;
-      $("#grupo-pausar").hidden = !d.anfitriao || d.narrando;
+        : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
   }
@@ -893,7 +880,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=5").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=6").then((m) => {
       m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
       return m;
     });
@@ -997,16 +984,6 @@
     const d = await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" });
     mesaAtual = d;
     renderizar(d);
-  }));
-  $("#grupo-retomar").addEventListener("click", () => acao(async () => aplicar(await post("/retomar"))));
-  $("#grupo-pausar").addEventListener("click", () => acao(async () => {
-    const ok = await rpgConfirmar({
-      titulo: "Pausar a campanha?",
-      texto: "Tudo fica salvo: a mesma rodada, as fichas e o mapa. Qualquer jogador da mesa retoma de onde parou, hoje ou outro dia. Quem já marcou pronto recebe o turno de volta.",
-      confirmar: "Pausar",
-      cancelar: "Seguir jogando",
-    });
-    if (ok) aplicar(await post("/pausar"));
   }));
   $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
   $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {

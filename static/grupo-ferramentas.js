@@ -154,9 +154,36 @@ export function ligar(opcoes) {
   if (ligado) return;
   ligado = true;
   $("#grupo-ficha").addEventListener("click", () => abrirFicha());
+  // Campanha pausada (Fase 1d): o anfitrião pausa; qualquer jogador sentado retoma de onde parou.
+  const enviar = (rota) => window.api("/api/grupos/" + mesa().id + rota, { method: "POST", body: "{}" });
+  $("#grupo-retomar").addEventListener("click", () => acao(async () => aoMudar(await enviar("/retomar"))));
+  $("#grupo-pausar").addEventListener("click", () => acao(async () => {
+    const ok = await window.rpgConfirmar({
+      titulo: "Pausar a campanha?",
+      texto: "Tudo fica salvo: a mesma rodada, as fichas e o mapa. Qualquer jogador da mesa retoma de onde parou, hoje ou outro dia. Quem já marcou pronto recebe o turno de volta.",
+      confirmar: "Pausar",
+      cancelar: "Seguir jogando",
+    });
+    if (ok) aoMudar(await enviar("/pausar"));
+  }));
+}
+
+// Fase 1d: a pausa à vista e o aviso de quem está sem turnos hoje (a rodada segue sem essa ação).
+function pausaEAviso(d) {
+  const ativo = d.estado === "ativo";
+  $("#grupo-pausa").hidden = !(ativo && d.pausa);
+  $("#grupo-pausar").hidden = !ativo || !d.anfitriao || d.narrando || Boolean(d.pausa);
+  if (!ativo || d.narrando || d.pausa) return;
+  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || j.usuario);
+  if (!nomes.length) return;
+  const status = $("#grupo-status");
+  const varios = nomes.length > 1;
+  status.textContent += " " + nomes.join(", ") + (varios ? " estão" : " está") + " sem turnos hoje: a rodada segue sem "
+    + (varios ? "eles" : "essa ação") + (d.anfitriao ? ". Se preferirem esperar, pausem a campanha." : ".");
 }
 
 export function atualizar(d) {
+  pausaEAviso(d);
   const emJogo = d.estado === "ativo" || d.estado === "encerrado";
   // Bug 23 (15/12): Pausar/Continuar e Parar da voz também na mesa em grupo (a faixa da missão vem para cá).
   const faixa = $("#voz-faixa");
