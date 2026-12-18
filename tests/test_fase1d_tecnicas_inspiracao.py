@@ -64,3 +64,9 @@ def test_furia_soma_o_dano_itemizado_e_e_de_cada_heroi_na_campanha():
 def test_resistencia_aparece_na_conta_do_golpe_do_inimigo():
     texto = Path("app/engine/acao_inimigos.py").read_text(encoding="utf-8")
     assert '" (resistência)"' in texto and "{raw} → " in texto
+
+
+def test_fora_de_combate_sem_tecnica_nem_alvo_pergunta_em_quem():
+    res = _turno("Conjuro uma técnica", {"tipo": "tecnica", "intencao": "tecnica"})
+    texto = "\n".join(res["linhas"])
+    assert "Em quem" in texto and res["mundo"]["pe"] == 6

@@ -1132,7 +1132,7 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
 
     for tid in preparadas:
         if citada(tid):
-            return {"tecnica": TECNICAS[tid]}
+            return {"tecnica": TECNICAS[tid], "citada": True}
     for tid in TECNICAS:
         if tid not in preparadas and citada(tid):
             return {"erro": f"{TECNICAS[tid]['nome']} não está preparada no deck."}

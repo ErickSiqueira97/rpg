@@ -107,6 +107,10 @@ def _escolher_tecnica(world: dict, sheet: dict, intent: dict, action: str):
     if escolha.get("erro"):
         return None, escolha["erro"]
     tecnica = escolha.get("tecnica")
+    if (tecnica and not escolha.get("citada") and tecnica["modo"] in {"ataque", "area", "condicao"}
+            and not _in_combat(world) and not intent.get("alvo")):
+        # Fase 1d: fora de combate, sem técnica nomeada nem alvo, o motor não escolhe sozinho uma de ataque e um alvo.
+        return None, "Em quem, e com qual técnica? Diga o nome da técnica e o alvo (ex.: “uso Raio de Brasa no lobo”). Nada foi gasto."
     vigor = False
     modo_t = "cura" if healing else "ataque"
     if tecnica:
