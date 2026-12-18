@@ -48,7 +48,7 @@
   async function encenarRolagem(host, rolagem, comClique, titulo, marca, ator) {
     marcarVista(marca);
     try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=19");
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=20");
       const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
       const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo, ator });
       if (node) cartaoRolagem = { id: rolagem.id, node };

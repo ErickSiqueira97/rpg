@@ -243,8 +243,10 @@ export function partesDoDano(g) {
   if (d && d.final != null) {
     formula = comMod(base, Number(d.mod) || 0);
     if (d.fonte) formula = `${d.fonte}: ${formula}`; // bug 12: "Adaga: 2d4 + 3"
-    resultado = `${d.final} de dano`;
-    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} antes da resistência)`;
+    // Fase 1d: PV temporário e cura não são "dano"; o valor é o do motor.
+    const tipo = d.tipo === "PV temporários" ? "PV temporários" : d.tipo === "cura" ? "PV de cura" : "de dano";
+    resultado = `${d.final} ${tipo}`;
+    if (d.bruto != null && d.bruto !== d.final) resultado += d.tipo === "cura" ? ` (${d.bruto} antes da metade)` : ` (${d.bruto} antes da resistência)`;
   } else {
     resultado = g.dados.map((x) => x.valor).join(" + ");
   }

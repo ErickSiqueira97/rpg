@@ -290,9 +290,11 @@ def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profi
 
 def _tecnica_cura(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
     healed = sum(roll_die(t.rng, 6) for _ in range(max(1, t.circle + 1))) + t.mod + t.marco_cura
-    healed = max(1, healed)
+    bruto = healed = max(1, healed)
     if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
         healed = max(1, healed // 2)
+    # Fase 1d (mesa de dados): a cura mostra um valor só, o do motor (dados + modificador), não só a soma dos dados.
+    anotar(seed + "|tecnica", dano={"mod": t.mod + t.marco_cura, "bruto": bruto, "final": healed, "tipo": "cura"})
     world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))

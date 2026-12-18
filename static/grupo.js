@@ -44,7 +44,7 @@
     if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
     if (d && d.narrando) {
       return { habilitado: false, rotulo: "Aguarde a cena",
-        motivo: "O mestre está narrando a rodada. Escreva a próxima ação; o botão volta assim que a cena chegar." };
+        motivo: "O mestre está narrando. Escreva a próxima ação; o botão volta quando a cena chegar." };
     }
     return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Marcar pronto", motivo: "" };
   }
@@ -575,7 +575,7 @@
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
       // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
-      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo || "O mestre está narrando a rodada…"
+      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
@@ -901,7 +901,7 @@
       const mesa = $("#grupo-mesa");
       mesa.dataset.mesaRolando = "";
       try {
-        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=19");
+        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=20");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
         const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
         for (const r of rolagens) {

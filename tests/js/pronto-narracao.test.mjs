@@ -21,7 +21,7 @@ test("enquanto o mestre narra, o botão espera e diz por quê", () => {
   const e = estadoDoPronto(mesa({ narrando: true }));
   assert.equal(e.habilitado, false);
   assert.equal(e.rotulo, "Aguarde a cena");
-  assert.match(e.motivo, /narrando a rodada.*assim que a cena chegar/);
+  assert.match(e.motivo, /narrando.*quando a cena chegar/);
 });
 
 test("sem turnos hoje: o botão fica apagado com o aviso do limite", () => {

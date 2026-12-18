@@ -93,7 +93,9 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
         return ("Seu dano" if efeito else "Seu ataque"), "jogador"
     if origem == "tecnica":
         if efeito:
-            return "Efeito da técnica", "jogador"
+            # Fase 1d (mesa de dados): rótulo pelo tipo do efeito; PV temporário não é "dano".
+            return {"cura": "Cura da técnica", "vigor": "PV temporários da técnica"}.get(str(rolagem.get("efeito") or ""),
+                                                                                      "Efeito da técnica"), "jogador"
         return (str(rolagem["rotulo"]) if rolagem.get("rotulo") else "Sua técnica"), "jogador"
     if origem == "inimigos":
         if nome:
