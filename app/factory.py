@@ -304,7 +304,7 @@ def create_app(
         }
         try:
             await asyncio.wait_for(asyncio.to_thread(consultar_banco), timeout=2.5)
-        except (Exception, asyncio.TimeoutError):
+        except Exception:
             payload["ok"] = False
             payload["motivo"] = "banco_indisponivel"
             return JSONResponse(payload, status_code=503)
