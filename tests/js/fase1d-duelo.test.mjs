@@ -10,3 +10,13 @@ test("bug 6: o painel mostra o custo base e o que o herói paga, como o servidor
   assert.equal(textoDoCusto({ circulo: 2, custoPe: 3 }), "3 PE");
   assert.equal(textoDoCusto({ circulo: 0, custoPe: 0 }), "grátis (truque)");
 });
+
+test("bug 4: o golpe do Ataque Extra traz o próprio resumo e a mesa o usa", async () => {
+  const { resumoDoGolpe, explicaResumo, linhasDoResumo } = await import(new URL("../../static/mesa/mesa-jogo.js", import.meta.url));
+  const resumo = { dados: [7], natural: 7, total: 12, cd: 16, alvo: "CA", resultado: "falha", modificadores: [{ rotulo: "Força", valor: 5 }] };
+  const etapa = { grupos: [{ rotulo: "Seu 2º ataque (Ataque Extra)", resumo }], dados: [{ tipo: "d20", valor: 7 }] };
+  assert.equal(resumoDoGolpe(etapa), resumo);
+  assert.ok(explicaResumo(etapa, resumo));
+  assert.ok(linhasDoResumo(resumo).includes("Resultado: Erro"));
+  assert.equal(resumoDoGolpe({ grupos: [{ rotulo: "Seu ataque" }] }), null);
+});

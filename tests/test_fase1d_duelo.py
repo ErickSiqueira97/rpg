@@ -178,3 +178,38 @@ def test_bug6_custo_unico_painel_carta_e_cobranca():
     res = resolve_action(character=heroi, world=_mundo_duelo(), action="Uso Pele de Ferro.", intent={"tipo": "tecnica"},
                          seed="custo", mode="missao", profile="normal", abertura=False, now=0)
     assert int(res["mundo"]["pe"]) == 9
+
+
+# ---------------------------------------------------------------- bug 4
+def _espadachim_n5():
+    attrs = {"forca": 16, "agilidade": 12, "vigor": 14, "percepcao": 10, "intelecto": 8, "essencia": 10}
+    return Character("c3", "u3", "Lia", "Porto", "Espadachim", "", attrs, {"classeId": "espadachim", "nivel": 5, "vidaMax": 44})
+
+
+def _ataque_duplo(seed):
+    mundo = {"vida": 44, "vidaMax": 44, "zona": "corpo", "condicoes": [], "inventario": [], "emCombate": True, "pvp": True,
+             "inimigos": [{"id": "o", "nome": "Ogro", "vida": 200, "vidaMax": 200, "ca": 16, "ativo": True, "zona": "corpo"}]}
+    return resolve_action(character=_espadachim_n5(), world=mundo, action="Ataco o ogro.", intent={"tipo": "ataque"},
+                          seed=seed, mode="missao", profile="normal", abertura=False, now=0)
+
+
+def _coerente(r):
+    acerto = r["critico"] or (r["usado"] != 1 and r["total"] >= r["cd"])
+    return (r["resultado"] == "sucesso") == acerto and (r["dano"] > 0) == acerto
+
+
+def test_bug4_cada_golpe_tem_os_proprios_numeros():
+    vistos = set()
+    for i in range(40):
+        res = _ataque_duplo(f"duplo-{i}")
+        rol = res["rolagem"]
+        golpes = rol["golpes"]
+        assert len(golpes) == 2 and golpes[1]["rotulo"] == "2º ataque (Ataque Extra)"
+        assert all(_coerente(g) for g in golpes) and _coerente(rol)
+        assert rol["danoTotal"] == sum(g["dano"] for g in golpes)
+        assert any(linha.startswith("⚔️ 2º ataque (Ataque Extra):") for linha in res["linhas"])
+        d20 = [g for g in res["mesa"]["grupos"] if g["dados"] and g["dados"][0]["tipo"] == "d20" and g["quem"] == "jogador"]
+        assert [g["resumo"]["total"] for g in d20] == [g["total"] for g in golpes]
+        assert d20[1]["rotulo"] == "Seu 2º ataque (Ataque Extra)"
+        vistos.add(tuple(g["resultado"] for g in golpes))
+    assert ("falha", "sucesso") in vistos  # o caso do bug: o resumo antigo dizia Acerto com o d20 do golpe errado

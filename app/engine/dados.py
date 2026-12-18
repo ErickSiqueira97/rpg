@@ -151,6 +151,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
     for item in registro:
         if item.get("nota"):
             notas.setdefault(str(item.get("origem") or ""), {}).update(item["nota"])
+    # Fase 1d, bug 4: com Ataque Extra, cada golpe tem os próprios números (acao_ataque, rolagem["golpes"]).
+    golpes = {str(g["origem"]): g for g in (rolagem.get("golpes") or []) if isinstance(g, dict) and g.get("origem")}
     grupos: list[dict] = []
     atual: dict | None = None
     for item in registro:
@@ -163,8 +165,14 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         fase = "d20" if lados == 20 else "efeito"
         rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem)
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
+        golpe = golpes.get(semente)
+        if golpe and int(golpe.get("golpe") or 1) > 1:
+            n = int(golpe["golpe"])
+            rotulo = f"Seu dano ({n}º ataque)" if fase == "efeito" else f"Seu {n}º ataque (Ataque Extra)"
         if atual is None or atual["chave"] != chave:
             atual = _grupo(chave, rotulo, quem)
+            if golpe and fase == "d20":
+                atual["resumo"] = resumo_mecanico(golpe)
             # Lado de quem rola, para a mesa dar outra cor ao dado do inimigo.
             if quem == "inimigo" or (origem == "iniciativa" and nota.get("nome")):
                 atual["lado"] = "inimigo"

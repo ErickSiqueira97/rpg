@@ -363,16 +363,24 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         linhas[-1] += " · " + ", ".join(a.notes)
     if g.notes:
         linhas[-1] += " · " + ", ".join(g.notes)
+    if swing:
+        # Fase 1d, bugs 1 e 4: o golpe a mais é o Ataque Extra da classe, rotulado com o número dele.
+        linhas[-1] = linhas[-1].replace("⚔️ Ataque:", f"⚔️ {rotulo_do_golpe(swing)}:", 1)
     if insp_line:
         linhas.append(insp_line)
     _depois_do_golpe(character, world, sheet, a, g, linhas, seed, mode)
     return {
         "dados": dice, "modo": modo, "usado": used, "mod": a.flat, "total": g.total, "cd": g.target_ac,
         "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage, "critico": g.crit,
-        "tipo": "ataque", "rotulo": "Ataque", "atributo": a.ability,
+        "tipo": "ataque", "rotulo": rotulo_do_golpe(swing), "atributo": a.ability,
         "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
-        "notas": list(a.notes),
+        "notas": list(a.notes) if swing == 0 else [*a.notes, *g.notes], "golpe": swing + 1, "origem": g.seed,
     }
+
+
+def rotulo_do_golpe(swing: int) -> str:
+    """"Ataque" no primeiro golpe; "2º ataque (Ataque Extra)" nos seguintes."""
+    return "Ataque" if swing <= 0 else f"{swing + 1}º ataque (Ataque Extra)"
 
 
 def _attack(character, world, sheet, intent, seed, mode, profile, action: str = "") -> dict:
@@ -397,20 +405,26 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     _golpes_e_critico(world, sheet, a, action)
     linhas = list(start_lines)
     total_damage = 0
-    last_roll = None
-    any_hit = False
+    golpes: list[dict] = []
     for swing in range(a.swings):
         targets = _active_enemies(world)
         if not targets:
             break
-        last_roll = _um_golpe(character, world, sheet, intent, a, swing, targets[0], linhas, seed, mode, action)
-        total_damage += last_roll["dano"]
-        any_hit = any_hit or last_roll["resultado"] == "sucesso"
+        golpe = _um_golpe(character, world, sheet, intent, a, swing, targets[0], linhas, seed, mode, action)
+        golpes.append(golpe)
+        total_damage += golpe["dano"]
+    any_hit = any(g["resultado"] == "sucesso" for g in golpes)
     npcs.depois_do_ataque(world, enemy)
     if cond.ao_atacar(world):
         linhas.append("Você atacou: deixa de estar escondido.")
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
-    roll = last_roll or {"dados": [], "modo": "normal", "usado": 0, "mod": a.flat, "total": 0, "cd": ac, "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
-    roll["dano"] = total_damage
-    roll["resultado"] = "sucesso" if any_hit else "falha"
+    # Fase 1d, bug 4: o resumo era o d20 do último golpe com o resultado e o dano de todos ("Acerto" com total abaixo
+    # da CA, dois críticos somados num só). Agora cada golpe leva os próprios números em "golpes", e o resumo é um
+    # golpe inteiro: o primeiro que acertou (ou o primeiro, se todos erraram). "danoTotal" soma a ação.
+    principal = next((g for g in golpes if g["resultado"] == "sucesso"), golpes[0] if golpes else None)
+    roll = dict(principal) if principal else {"dados": [], "modo": "normal", "usado": 0, "mod": a.flat, "total": 0, "cd": ac,
+                                              "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
+    roll["danoTotal"] = total_damage
+    if len(golpes) > 1:
+        roll["golpes"] = golpes
     return _finish(character, world, sheet, "", linhas, roll, intent, success=any_hit, seed=seed, mode=mode, profile=profile, damage_already=True)
