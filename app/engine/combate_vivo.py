@@ -61,10 +61,11 @@ def _cd(intent: dict, bonus: int, mode: str, profile: str) -> int:
 def _melhor_pericia(character, sheet: dict, world: dict, opcoes: tuple[tuple[str, str], ...]):
     """A perícia que mais ajuda o herói entre as opções (a escolha mais justa para o jogador)."""
     from app.engine.resolve import _bonus_and_sides
+    from app.engine.sheet import pericias_proficientes
 
     melhor = None
     for pericia, atributo in opcoes:
-        proficiente = pericia in set(sheet.get("pericias") or [])
+        proficiente = pericia in pericias_proficientes(sheet)
         flat, adv, dis, notas = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
                                                  proficient=proficiente, skill=pericia)
         if melhor is None or flat > melhor[2]:

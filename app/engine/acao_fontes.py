@@ -6,14 +6,17 @@ Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve
 from __future__ import annotations
 
 import re
+
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
+from app.engine.math import modifier
+from app.engine.sheet import pericias_proficientes, proficiency_bonus
 from app.engine import usos
 from app.engine import itens_oficio
 from app.engine import tatica, turno
 from app.engine.rng import anotar, roll_d20, roll_die, roller
-from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe
+from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe, soma_do_teste
 from app.engine.acao_inimigos import _enemy_turn
 from app.engine.tipos import como_dict, como_lista, pe_atual
 
@@ -140,7 +143,7 @@ def _fonte_viagem(character, world: dict, sheet: dict, folded: str, seed: str):
 
     def bonus_de(pericia: str, atributo: str) -> tuple[int, bool, bool]:
         flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
-                                                  proficient=pericia in (sheet.get("pericias") or []), skill=pericia)
+                                                  proficient=pericia in pericias_proficientes(sheet), skill=pericia)
         return flat, adv, dis
 
     return viagem.avancar(world, seed, bonus_de)
@@ -383,7 +386,7 @@ def _item_action(character, world: dict, sheet: dict, folded: str, seed: str) ->
         if not target:
             return ["A Máscara de Cera só copia o rosto de alguém que você já viu nesta missão."]
         flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability="essencia",
-                                                 proficient="enganacao" in (sheet.get("pericias") or []), skill="enganacao")
+                                                 proficient="enganacao" in pericias_proficientes(sheet), skill="enganacao")
         _dice, used, _modo = roll_d20(roller(seed + "|mascara"), adv, dis)
         ok = used + flat >= 12
         world["disfarce"] = {"como": target, "mantido": ok}
@@ -486,7 +489,7 @@ def _read_opponent(character, world: dict, sheet: dict, seed: str) -> list[str]:
         return [f"Você já leu {enemy.get('nome') or 'o adversário'}."]
     dc = 10 + int(enemy.get("ataque") or 4)
     flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability="percepcao",
-                                             proficient="percepcao" in (sheet.get("pericias") or []), skill="percepcao")
+                                             proficient="percepcao" in pericias_proficientes(sheet), skill="percepcao")
     _dice, used, _modo = roll_d20(roller(seed + "|olho|" + str(enemy.get("id") or "")), adv, dis)
     total = used + flat
     head = f"👁️ Olho de Mestre (Percepção): {used} + {flat} = {total} vs CD {dc}"
@@ -654,9 +657,10 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
         crime = "furto"
     if not crime:
         return []
-    proficient = "furtividade" in set(sheet.get("pericias") or [])
+    proficient = "furtividade" in pericias_proficientes(sheet)
+    # Fase 1d: sem `skill`, a especialização em Furtividade (Sombra) ficava fora do teste de crime.
     flat, adv, disadv, _notes = _bonus_and_sides(
-        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient
+        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient, skill="furtividade"
     )
     rng = roller(seed + "|furtividade")
     _dice, used, _modo = roll_d20(rng, adv, disadv)
@@ -665,9 +669,12 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
     noticed = notice_crime(seed, stealth_total, witnesses)
     stars = add_stars(world, crime, noticed)
     world["ultimoCrime"] = {"crime": crime, "furtividade": stealth_total, "visto": noticed, "estrelas": stars}
+    prof = proficiency_bonus(sheet)
+    soma = soma_do_teste(used, modifier(character.attributes.get("agilidade", 10)), prof if proficient else 0,
+                         prof if "furtividade" in set(sheet.get("especializacao") or []) else 0, flat)
     if noticed:
-        return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — visto (procurado {stars}★)."]
-    return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — sem testemunhas (pista deixada)."]
+        return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — visto (procurado {stars}★)."]
+    return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — sem testemunhas (pista deixada)."]
 
 
 def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:

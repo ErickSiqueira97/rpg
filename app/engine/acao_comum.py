@@ -269,6 +269,24 @@ def _lados_do_traco_e_do_fardo(world: dict, b, *, skill: str) -> None:
             b.notes.append(f"carregando {fardo.get('nome')}")
 
 
+def soma_do_teste(dado: int, mod_atributo: int, prof: int, esp: int, flat: int) -> str:
+    """Fase 1d: "5 + 0 + 2 proficiência" em vez de "5 + 2" — cada parcela do bônus com o nome da fonte.
+    O que sobra do bônus fixo (aura, marcos, itens, exaustão) sai como "outros"; as notas dizem de onde."""
+    def termo(valor: int, nome: str = "") -> str:
+        sinal = "+" if valor >= 0 else "−"
+        return f" {sinal} {abs(valor)}" + (f" {nome}" if nome else "")
+
+    texto = f"{dado}{termo(mod_atributo)}"
+    if prof:
+        texto += termo(prof, "proficiência")
+    if esp:
+        texto += termo(esp, "especialização")
+    outros = flat - mod_atributo - prof - esp
+    if outros:
+        texto += termo(outros, "outros")
+    return texto
+
+
 def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability: str, proficient: bool, skill: str = "") -> tuple[int, bool, bool, list[str]]:
     """Bônus fixo, vantagem, desvantagem e notas de um teste do herói, em etapas (N2: era uma função só, de complexidade 32)."""
     from types import SimpleNamespace

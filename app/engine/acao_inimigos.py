@@ -195,7 +195,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
                                           "resultado": "critico" if crit else ("acerto" if hit else "erro")})
         if not hit:
             # Com reação: o ataque acertaria a CA, e a reação o desfaz (linha seguinte).
-            fim = "acertaria, mas a sua reação responde." if reaction_lines else "erro."
+            fim = "acertaria, mas a sua reação responde." if reaction_lines else "errou."
             lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {fim}")
             lines.extend(reaction_lines)
             if not reaction_lines:
@@ -387,7 +387,7 @@ def _allies_act(world: dict, seed: str) -> list[str]:
         hit = used == 20 or (used != 1 and used + atk >= ac)
         head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
         if not hit:
-            lines.append(head + " — erro.")
+            lines.append(head + " — errou.")
             continue
         # A Arma do Lume (Lote M3) traz o tipo de dano; o Eco fere com necrótico.
         tipo = str(ally.get("tipoDano") or "necrotico")
@@ -411,7 +411,7 @@ def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str)
     hit = crit or (used != 1 and used + atk >= ac)
     head = f"🌑 {nome} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
     if not hit:
-        return [head + " — erro."]
+        return [head + " — errou."]
     damage = apply_resistance(sombras.dano(ally, lider, crit, lambda lados: roll_die(rng, lados)), "necrotico", target)
     target["vida"] = max(0, int(target.get("vida") or 0) - damage)
     return [head + f" — {'crítico' if crit else 'acerto'} · {damage} necrótico."]
@@ -521,7 +521,7 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     hit = used == 20 or (used != 1 and total >= ac)
     head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"
     if not hit:
-        return [head + " — erro."]
+        return [head + " — errou."]
     from app.engine.combat import weapon_dice_count
 
     die = sum(roll_die(rng, sides) for _ in range(weapon_dice_count(world, zone))) if sides else UNARMED_DAMAGE

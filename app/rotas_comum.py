@@ -49,10 +49,11 @@ from app.engine.sheet import (
     hp_at_level_one,
     hp_per_level,
     migrate_legacy,
+    pericias_da_raca,
     proficiency_bonus,
     recompute_pe,
 )
-from app.engine.math import ATTR_NAMES, SKILL_NAMES, XP_BY_LEVEL, modifier
+from app.engine.math import ATTR_NAMES, SKILL_NAMES, SKILLS, XP_BY_LEVEL, modifier
 from app.story import clean_line, validate_attributes
 from app.inventory import painel as painel_inventario
 from app.items import historia_epica
@@ -307,6 +308,7 @@ def _build_sheet(
     sheet["classeId"] = class_id
     if body.get("raca"):
         sheet["racaId"] = str(body.get("raca"))
+    sheet.update(_pericia_da_raca_escolhida(body))
     if body.get("variante"):
         sheet["varianteRaca"] = str(body.get("variante"))[:40]
     if body.get("via"):
@@ -433,9 +435,9 @@ def _character_detail(
     class_id = str(sheet.get("classeId") or class_id_for(archetype))
     class_skills = set(CLASSES.get(class_id, {}).get("pericias") or [])
     origin_skills = set(origin_row.get("pericias") or []) if origin_row else set()
-    race_skills = set(sheet.get("periciasRaca") or [])
+    race_skills = set(pericias_da_raca(sheet))
     skill_details = []
-    for skill in sheet.get("pericias") or []:
+    for skill in list(dict.fromkeys([*(sheet.get("pericias") or []), *race_skills])):
         sources_for_skill = []
         if skill in class_skills:
             sources_for_skill.append(archetype)
@@ -983,11 +985,15 @@ async def _sse(events: AsyncIterator[GameEvent], ping_seconds: float = 0):
         await events.aclose()
 
 
+def _pericia_da_raca_escolhida(body: dict) -> dict:
+    """Fase 1d: a perícia que o Humano escolhe na criação; sem escolha, app/engine/sheet.pericias_da_raca decide."""
+    escolha = str(body.get("periciaRaca") or "")
+    return {"periciasRaca": [escolha]} if escolha in SKILLS else {}
+
+
 def _total_da_pericia(skill: str, sheet: dict, attributes: dict) -> dict:
     """Bug 6 (playtest de 15/12): a Ficha mostra o total que a mesa usa (atributo + proficiência + especialização),
     com a origem de cada parte, em vez de só o modificador do atributo."""
-    from app.engine.math import SKILLS
-
     atributo = SKILLS.get(skill, "")
     mod = modifier(int(attributes.get(atributo, 10))) if atributo else 0
     prof = proficiency_bonus(sheet)

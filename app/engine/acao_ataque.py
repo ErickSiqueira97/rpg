@@ -371,7 +371,7 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     if g.hit:
         linhas.append(_dano_do_golpe(character, world, sheet, a, g))
     else:
-        conta = "1 natural — erro" if g.fumble else f"{used} + {a.flat} = {g.total} vs CA {g.target_ac} — erro"
+        conta = "1 natural — errou" if g.fumble else f"{used} + {a.flat} = {g.total} vs CA {g.target_ac} — errou"
         linhas.append(f"⚔️ Ataque: {conta}")
     # Fase 1d (duelo e todos os modos): com Ataque Extra, cada golpe tem o seu rótulo ("2º ataque") e os seus números.
     rotulo = f"{swing + 1}º ataque" if a.swings > 1 else "Ataque"

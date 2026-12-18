@@ -222,7 +222,7 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
     crit = roll >= crit_min
     if roll == 1 or (not crit and roll + attacker["ataque"] < ac):
         hp = max(0, defender["vida"])
-        return 0, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — erro · {defender['nome']} {previous_hp} → {hp} PV"
+        return 0, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — errou · {defender['nome']} {previous_hp} → {hp} PV"
     sides = attacker["dado"]
     # qtdDados: só as criaturas da Caçada (SRD 5.2.1, Etapa 3, scripts/cacada_lutas.py); o herói rola 1 dado.
     qtd = max(1, int(attacker.get("qtdDados") or 1))
@@ -342,7 +342,7 @@ def _cast(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: bool)
     custo = f"-{tecnica['custo']} PE" if tecnica["custo"] else "grátis"
     head = f"✨ {attacker['nome']}: {tecnica['nome']} ({custo}) 🎲 {roll} + {tecnica['ataque']} = {total} vs CA {ac}"
     if roll == 1 or (roll < 20 and total < ac):
-        return f"{head} — erro · {defender['nome']} {previous_hp} → {previous_hp} PV"
+        return f"{head} — errou · {defender['nome']} {previous_hp} → {previous_hp} PV"
     dice = [rng.randint(1, 6) for _ in range(tecnica["dados"] * (2 if roll == 20 else 1))]
     damage = max(1, sum(dice) + tecnica["mod"])
     if half_damage:

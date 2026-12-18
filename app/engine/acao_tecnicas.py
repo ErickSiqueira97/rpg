@@ -456,7 +456,7 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
         )
     else:
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — erro"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — errou"
         )
     if t.side_notes:
         linhas[-1] += " · " + ", ".join(t.side_notes)

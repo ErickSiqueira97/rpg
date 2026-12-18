@@ -180,11 +180,12 @@ def antes(character, world: dict, sheet: dict, action: str, seed: str) -> dict |
 def _teste(character, world: dict, sheet: dict, estado: dict, seed: str) -> dict:
     from app.engine.resolve import _bonus_and_sides, _roll_d20_for
     from app.engine.rng import roller
+    from app.engine.sheet import pericias_proficientes
 
     salv = estado["tipo"] == "salvaguarda"
     atributo = estado["atributo"]
     proficiente = (atributo in set(sheet.get("salvaguardas") or [])) if salv else \
-        (estado["pericia"] in set(sheet.get("pericias") or []))
+        (estado["pericia"] in pericias_proficientes(sheet))
     flat, vantagem, desvantagem, notas = _bonus_and_sides(
         character, sheet, world, kind="salvaguarda" if salv else "pericia", ability=atributo,
         proficient=proficiente, skill=estado["pericia"])

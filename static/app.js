@@ -5862,7 +5862,7 @@ document.querySelectorAll("[role=tablist]").forEach((list) => {
 // ⓘ (explicação da primeira vez) e ▲ (subida de nível) também são linhas do motor.
 const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|◆|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯|ⓘ|▲)/u;
 const DESFECHOS_BONS = new Set(["acerto", "sucesso", "crítico", "sem testemunhas"]);
-const DESFECHOS_RUINS = new Set(["erro", "falha", "visto", "duas falhas"]);
+const DESFECHOS_RUINS = new Set(["errou", "erro", "falha", "visto", "duas falhas"]);
 
 function ehLinhaMecanica(linha) {
   return GLIFO_MECANICA.test(linha);
@@ -5958,8 +5958,8 @@ function textoComRealce(texto, nomes) {
 // Linha técnica de deslocamento ("Zona: perto → corpo."): o narrador já conta o movimento,
 // e o painel mostra a zona atual. Não vai para o log do jogador.
 const LINHA_ZONA = /^\s*Zona: (?:corpo|perto|longe) → (?:corpo|perto|longe)\b.*$/u;
-// Linha do teste que a mesa de dados já mostrou no placar ("⚂ Percepção: 18 + 3 = 21 vs CD 15 — sucesso").
-const LINHA_TESTE = /^\s*(?:🎲|⚂)\s[^:]+: \d+ [+−-] ?-?\d+ = -?\d+ vs CD \d+ — /u;
+// Linha do teste que a mesa de dados já mostrou no placar ("⚂ Percepção: 18 + 1 + 2 proficiência = 21 vs CD 15 — sucesso").
+const LINHA_TESTE = /^\s*(?:🎲|⚂)\s[^:]+: \d[^=]* = -?\d+ vs CD \d+ — /u;
 function linhasVisiveis(linhas, opcoes = {}) {
   let testeOculto = false;
   return linhas.filter((linha) => {

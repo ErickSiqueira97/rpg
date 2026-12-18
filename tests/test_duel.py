@@ -81,7 +81,7 @@ def test_defesa_concede_dois_pontos_de_ca_contra_ataques():
     damage, line = duel._strike(_SequenceRoller([10]), attacker, defender, False)
 
     assert damage == 0
-    assert "🎲 10 + 5 = 15 vs CA 16 — erro" in line
+    assert "🎲 10 + 5 = 15 vs CA 16 — errou" in line
 
 
 def test_ambos_defendem_abaixo_de_um_quarto_no_maximo_a_cada_duas_rodadas(monkeypatch):
