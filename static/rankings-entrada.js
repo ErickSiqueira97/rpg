@@ -56,9 +56,11 @@
     }).catch(function () {});
   }
 
+  // A faixa à vista só atualiza a pílula. O pós-partida (vitória ou derrota) abre só no fim da partida
+  // correspondente (duelo-tela.js), uma vez: aparecer o hub (ao fechar a ficha, por exemplo) não o mostra (Fase 1d).
   if (pilula && faixa && typeof IntersectionObserver === "function") {
     new IntersectionObserver(function (entradas) {
-      if (entradas.some(function (e) { return e.isIntersecting; })) { atualizarPilula(); posPartida(); }
+      if (entradas.some(function (e) { return e.isIntersecting; })) atualizarPilula();
     }).observe(faixa);
     pilula.addEventListener("click", function () { if (typeof window.irParaTela === "function") window.irParaTela("rankings"); });
   }
