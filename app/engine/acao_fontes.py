@@ -655,9 +655,12 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
         crime = "furto"
     if not crime:
         return []
-    proficient = "furtividade" in set(sheet.get("pericias") or [])
+    from app.engine.acao_testes import tem_pericia
+
+    proficient = tem_pericia(sheet, "furtividade")
+    # Fase 1d, bug 7: sem skill= a Especialização e os bônus de item em Furtividade ficavam de fora.
     flat, adv, disadv, _notes = _bonus_and_sides(
-        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient
+        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient, skill="furtividade"
     )
     rng = roller(seed + "|furtividade")
     _dice, used, _modo = roll_d20(rng, adv, disadv)

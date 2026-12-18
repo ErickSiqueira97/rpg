@@ -224,6 +224,11 @@ def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, la
     return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def tem_pericia(sheet: dict, pericia: str) -> bool:
+    """Treinada pela classe, pela origem ou pela raça (Fase 1d, bug 7: "periciasRaca" não entrava na conta)."""
+    return pericia in {*(sheet.get("pericias") or []), *(sheet.get("periciasRaca") or [])}
+
+
 def pode_rerrolar(sheet: dict, world: dict) -> bool:
     """Inspiração guardada e um teste que acabou de falhar (ou um ataque com 1 natural): a tela oferece
     "Rerrolar com Inspiração" (todo modo). Fase 1d, bug 5: o ataque com 1 natural também, e a oferta acaba quando a vez
@@ -351,10 +356,14 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
                 "sheet": sheet,
             }
 
+    # Fase 1d, bug 7: o árbitro às vezes manda {"tipo": "atributo", "pericia": "furtividade"}; a perícia citada
+    # decide o teste (antes ele virava "Agilidade" puro e a proficiência sumia).
+    if intent.get("tipo") != "salvaguarda" and intent.get("pericia") in SKILLS:
+        intent = {**intent, "tipo": "pericia"}
     if intent.get("tipo") == "pericia" and intent.get("pericia"):
         ability = SKILLS[intent["pericia"]]
         label = SKILL_NAMES[intent["pericia"]]
-        proficient = intent["pericia"] in set(sheet.get("pericias") or [])
+        proficient = tem_pericia(sheet, intent["pericia"])
     else:
         ability = intent.get("atributo") or "vigor"
         label = "Salvaguarda de " + ATTR_NAMES.get(ability, ability) if intent.get("tipo") == "salvaguarda" else ATTR_NAMES.get(ability, ability)

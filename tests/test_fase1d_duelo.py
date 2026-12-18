@@ -347,3 +347,61 @@ async def test_bug5_duelo_oferece_a_inspiracao_antes_de_passar_a_vez(tmp_path, m
         assert depois["estado"] == "ativo" and depois["suaVez"] is False
         assert any("segue sem usar" in m["texto"] for m in depois["mensagens"])
     app.state.store.close()
+
+
+# ---------------------------------------------------------------- bug 7
+from app.engine.acao_fontes import _maybe_crime  # noqa: E402
+from app.engine.math import modifier  # noqa: E402
+from app.engine.sheet import apply_sheet_traits, blank_sheet, proficiency_bonus  # noqa: E402
+
+
+def _sombra_ficha(especializacao=True):
+    attrs = {"forca": 10, "agilidade": 14, "vigor": 12, "percepcao": 12, "intelecto": 10, "essencia": 10}
+    sheet = apply_sheet_traits({**blank_sheet("sombra", attrs), "classeId": "sombra"}, attrs)
+    if not especializacao:
+        sheet["especializacao"] = []
+    return Character("c", "u", "Kong", "Porto", "Sombra", "", attrs, sheet)
+
+
+def test_bug7_pericia_citada_pelo_arbitro_soma_a_proficiencia():
+    kong = _sombra_ficha(especializacao=False)
+    res = _agir(kong, "Me escondo nas sombras", _mundo_insp(),
+                intent={"tipo": "atributo", "atributo": "agilidade", "pericia": "furtividade", "intencao": "explorar", "cd": 12})
+    roll = res["rolagem"]
+    assert roll["prof"] == proficiency_bonus(kong.sheet) and roll["rotulo"] == "Furtividade"
+    assert roll["mod"] == modifier(14) + proficiency_bonus(kong.sheet)
+    partes = {m["rotulo"]: m["valor"] for m in res["mesa"]["resumo"]["modificadores"]}
+    assert partes["Proficiência"] == proficiency_bonus(kong.sheet) and partes["Agilidade"] == modifier(14)
+    assert f"+ {roll['mod']} =" in res["linhas"][0]
+
+
+def test_bug7_pericia_da_raca_conta_como_treinada():
+    kong = _sombra_ficha(especializacao=False)
+    kong.sheet["periciasRaca"] = ["intuicao"]
+    res = _agir(kong, "Leio a intenção dele", _mundo_insp(),
+                intent={"tipo": "pericia", "pericia": "intuicao", "intencao": "explorar", "cd": 12})
+    assert res["rolagem"]["prof"] == proficiency_bonus(kong.sheet)
+
+
+def test_bug7_furtividade_no_crime_usa_a_especializacao():
+    kong = _sombra_ficha(especializacao=True)
+    mundo = _mundo_insp(testemunhas=[30])
+    _maybe_crime(kong, kong.sheet, mundo, "Faço o furto da bolsa", "s")
+    usado = mundo["ultimoCrime"]["furtividade"]
+    from app.engine.rng import roll_d20, roller
+    _d, d20, _m = roll_d20(roller("s|furtividade"), False, False)
+    assert usado - d20 == modifier(14) + 2 * proficiency_bonus(kong.sheet)
+
+
+@pytest.mark.asyncio
+async def test_bug7_humano_escolhe_a_pericia_da_raca_na_criacao(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        token = (await client.post("/api/cadastro", json={"usuario": "ana", "senha": "segredo"})).json()["token"]
+        h = {"Authorization": f"Bearer {token}"}
+        ficha = (await client.post("/api/personagens", headers=h,
+                                   json={**SHEET, "nome": "Ana", "raca": "humano", "periciaRaca": "intuicao"})).json()
+        assert "intuicao" in ficha["ficha"]["pericias"] and ficha["ficha"]["periciasRaca"] == ["intuicao"]
+        detalhe = next(p for p in ficha["detalhamento"]["pericias"] if p["id"] == "intuicao")
+        assert "Humano" in detalhe["fontes"]
+    app.state.store.close()
