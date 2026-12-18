@@ -29,6 +29,7 @@ from app.moderation import Moderator
 from app.limite_ia import limite_do_jogador, mensagem_limite
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app.wallet import pagar_recompensa
+from app.progressao import contar_turno
 from app import echo as eco
 from app import memory as memoria
 from app import turno_etapas as etapas
@@ -464,6 +465,9 @@ class Narrator:
                 texto_jogador=texto_jogador,
                 abertura=abertura, progresso=progresso_turno, protegidos=PROTECTED_WORLD,
             )
+            # XP proporcional ao jogado (Fase 1d, app/progressao.py): a abertura zera o contador de turnos do herói e
+            # cada turno jogado soma um. Ação repetida (sem IA) e o botão de encerrar não contam.
+            contar_turno(world, abertura=abertura, conta=not repetida and not encerrar and bool(player_text))
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,
                                                                   saga_id, now)
             if linhas_queda:

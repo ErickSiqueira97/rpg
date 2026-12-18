@@ -827,6 +827,28 @@ def id_por_nome(nome: object) -> str:
     return _POR_NOME.get(texto) or equipment_id(texto) or ""
 
 
+# Fase 1e (decisão 2 da Sasa, 18/12): os três lendários que a Cicatriz do Multiverso (rank E, começo do jogo) entrega
+# viram épicos nas recompensas de agora em diante, com o mesmo item e o mesmo efeito. Quem já ganhou mantém o item,
+# o efeito e a raridade: o catálogo segue lendário, e o herói que ganhou depois da regra guarda o id na ficha em
+# CAMPO_HISTORIA_EPICA, que a mochila mostra como épico. O Ponteiro da Meia-Noite segue lendário e as Portas, míticas.
+LENDARIOS_DA_CICATRIZ = ("carta_respira", "bussola_mente", "lamina_primeiro_rasgo")
+CAMPO_HISTORIA_EPICA = "historiaEpica"
+
+
+def historia_epica(sheet: dict | None) -> set[str]:
+    """Os ids dos lendários da Cicatriz que este herói ganhou já como épicos (vazio para quem ganhou antes)."""
+    valor = (sheet or {}).get(CAMPO_HISTORIA_EPICA) if isinstance(sheet, dict) else None
+    return {str(x) for x in valor} if isinstance(valor, list) else set()
+
+
+def como_epico_de_historia(linha: dict, ids: set[str] | None) -> dict:
+    """A linha da tela com a raridade épica, quando o item é um lendário da Cicatriz ganho depois da Fase 1e."""
+    if not ids or linha.get("id") not in ids:
+        return linha
+    epico = next(item for item in RARIDADES if item["id"] == "epico")
+    return {**linha, "raridade": "epico", "raridadeNome": epico["nome"], "ordemRaridade": epico["ordem"]}
+
+
 def raridade(key: str) -> dict:
     rid = (ITEMS.get(key) or {}).get("raridade") or "comum"
     return next(item for item in RARIDADES if item["id"] == rid)

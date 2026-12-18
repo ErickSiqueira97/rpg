@@ -407,9 +407,13 @@ def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dic
         return sheet, 0
     roteiro_id = str(world.get("roteiroId") or "")
     tipo = "saga" if memory.get("tipo") == "saga" else ("rotina" if e_rotina else "missao")
-    pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id))
+    # Fase 1e: os freios do XP valem no sorteio (repetição, acima da faixa, bônus de fim só na primeira vez).
+    vezes_antes = 0 if e_rotina else int(premio.get("vezesAntes") or 0)
+    fim = tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id) and vezes_antes == 0
+    nivel = int(premio.get("nivel") or sheet.get("nivel") or 1)
+    pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=fim, vezes_antes=vezes_antes, nivel=nivel)
     sheet, achado = achado_epico.sortear(sheet, f"epico:{character.id}:{saga_id}:{roteiro_id}", pct,
-                                         achado_epico.ids_que_tem(world), premio.get("rank"))
+                                         achado_epico.ids_que_tem(world), premio.get("rank"), ultimo=fim, nivel=nivel)
     if achado is None:
         return sheet, 0
     if achado.get("nome"):
@@ -425,7 +429,7 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
     Devolve (ficha, prêmio, chave da conclusão, se já fora concluído, se a rotina passou do limite pago)."""
     from app import rotina
     from app.missions import mission_by_id
-    from app.progressao import contornados, rank_do_roteiro, recompensa_de_conclusao, vezes_concluido
+    from app.progressao import contornados, rank_do_roteiro, recompensa_de_conclusao, turnos_do_mundo, vezes_concluido
     from app.sagas import progresso, saga_do_ato
 
     roteiro_id = str(world.get("roteiroId") or "")
@@ -437,7 +441,7 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
     premio = recompensa_de_conclusao(
         rank_do_roteiro(mission_by_id(roteiro_id)), tipo_conclusao, int(sheet.get("nivel") or 1),
         0 if e_rotina else vezes_concluido(sheet, chave_conclusao, ja_concluido=ja_concluido),
-        contornados(world))
+        contornados(world), None if world.get("prova") else turnos_do_mundo(world))  # a Prova tem etapas fixas
     rotina_sem_pagamento = False
     if e_rotina:
         hoje = day_key(now, settings.day_offset_hours)
@@ -459,7 +463,7 @@ def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: st
     sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
         settings, world, memory, saga_id, sheet, now, e_rotina)
     xp_ganho = xp_da_missao(world, premio["xp"])
-    # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
+    # Teto diário por faixa (Fase 1d): meio nível por dia do 5 ao 10, um quinto do 11 em diante (app/progressao.py).
     xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
     sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
     sheet = recompute_pe(sheet, character.attributes)

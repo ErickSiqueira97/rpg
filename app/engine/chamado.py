@@ -3,7 +3,7 @@ a Restauração do Poço e o traço Sistema.
 
 - Por dia, 3 objetivos sorteados de uma lista de 8, fixos pela data + id do herói (`chamadoSemente`).
 - Cada objetivo vale 10% do XP de um contrato do rank do herói (app.guilda.rank_por_nivel e
-  app.progressao.XP_POR_RANK): E 30, D 80, C 180, B 340, A 470, S 720. O freio de nível de
+  app.progressao.XP_POR_RANK): E 18, D 48, C 108, B 204, A 282, S 432 (Fase 1d: caiu junto com o contrato). O freio de nível de
   app/progressao.py nunca dispara aqui, porque o rank vem do nível do próprio herói.
 - 3/3 no dia: 1 carga da Restauração do Poço (no máximo 1 guardada, vale 7 dias). Com o traço
   Sistema, também a Inspiração Heroica.

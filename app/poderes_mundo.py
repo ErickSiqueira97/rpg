@@ -223,18 +223,22 @@ def recompensa_publica(roteiro_id: str, rank: str | None = None, tipo: str = "mi
     guardiao = RECOMPENSA_GUARDIAO.get(roteiro_id)
     if guardiao and guardiao not in itens:
         itens.append(guardiao)
+    from app.items import LENDARIOS_DA_CICATRIZ, descrever
+
+    itens = [f"{nome} (épico)" if descrever(nome)["id"] in LENDARIOS_DA_CICATRIZ else nome for nome in itens]
     saida: dict = {"itens": itens}
     if rank:
         from app.progressao import recompensa_de_conclusao
 
         base = recompensa_de_conclusao(rank, tipo, None, 0)
         saida.update(xp=base["xp"], runas=base["runas"])
-        from app.achado_epico import chance_do_roteiro, texto_da_chance
+        from app.achado_epico import chance_do_roteiro, texto_da_chance, ultimo_ato_da_saga
 
-        # Chance de achado épico (app/achado_epico.py): 0 abaixo do rank B, e o cartão não mostra.
+        # Chance de achado épico (app/achado_epico.py): 0 abaixo do rank B, e o cartão não mostra. É a da primeira
+        # vez; repetir e jogar acima da faixa baixam a chance (Fase 1e), como no XP.
         pct = chance_do_roteiro(roteiro_id, rank, tipo)
         if pct:
-            saida.update(epico=pct, epicoTexto=texto_da_chance(pct, rank))
+            saida.update(epico=pct, epicoTexto=texto_da_chance(pct, rank, ultimo=ultimo_ato_da_saga(roteiro_id)))
     return saida
 
 
@@ -292,7 +296,15 @@ def conceder_recompensas(sheet: dict, world: dict, roteiro_id: str) -> list[str]
             sheet["feitos"] = [*(sheet.get("feitos") or []), feito]
     if regra.get("itens"):
         world["inventario"] = [*(world.get("inventario") or []), *regra["itens"]]
-        linhas.append("Na mochila: " + ", ".join(regra["itens"]) + ".")
+        # Fase 1e: os lendários da Cicatriz chegam como épicos (mesmo item e efeito; app/items.py).
+        from app.items import CAMPO_HISTORIA_EPICA, LENDARIOS_DA_CICATRIZ, descrever
+
+        epicos = [nome for nome in regra["itens"] if descrever(nome)["id"] in LENDARIOS_DA_CICATRIZ]
+        if epicos:
+            ja = [str(x) for x in sheet.get(CAMPO_HISTORIA_EPICA) or []]
+            sheet[CAMPO_HISTORIA_EPICA] = [*ja, *(descrever(n)["id"] for n in epicos if descrever(n)["id"] not in ja)]
+        nomes = [f"{nome} (épico)" if nome in epicos else nome for nome in regra["itens"]]
+        linhas.append("Na mochila: " + ", ".join(nomes) + ".")
     return linhas
 
 

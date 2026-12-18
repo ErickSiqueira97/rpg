@@ -56,6 +56,7 @@ from app.engine.sheet import (
 from app.engine.math import ATTR_NAMES, SKILL_NAMES, XP_BY_LEVEL, modifier
 from app.story import clean_line, validate_attributes
 from app.inventory import painel as painel_inventario
+from app.items import historia_epica
 from app.techniques import deck as deck_da_ficha, resumo_deck, TECNICAS
 from app.mesa_cosmeticos import equipada as mesa_equipada
 
@@ -714,7 +715,8 @@ def _character_detail(
             for milestone_level in range(1, 21)
         ],
         "equipamento": equipment,
-        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment, (class_id, attributes)),
+        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment, (class_id, attributes),
+                                           historia_epica(sheet)),
                        "corpo": corpo_do_boneco(sheet)},
         "equipamentoEstado": "definido" if equipment["equipados"] else "nao_definido",
     }
