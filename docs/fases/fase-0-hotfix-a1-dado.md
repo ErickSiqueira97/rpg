@@ -18,10 +18,9 @@ Mais: um comentário no PR respondendo a divergência 32 × 35 da Fase 2 (#287).
 ## Entradas
 
 - Plano Master de Execução (19/12), seção da Fase 0 e regra transversal 10 (caixas aninhadas).
-- `workspace/proactivity/correcao-pos-playtest-19-12/prompt-correcao-completo.md` (PR 1 = A1; item do dado do
-  PR de UX), `relatorio-playtest.md` e `auditoria-caixas.md`: **ainda não lidos** — a pasta não está no
-  repositório nem na pasta do projeto. Pedidos à Sasa em 19/12. Divergência nomeada: a fase seguiu a descrição
-  do próprio plano; antes do merge, o PR é conferido contra o prompt quando ele chegar.
+- Prompt de correção pós-playtest (19/12) — PR 1 (A1) e item 1 do PR 3 (dado) —, relatório do playtest
+  (A1, M1) e auditoria de caixas aninhadas (item 7 = o dado): colados pela Sasa no fio do projeto em 19/12, às
+  10:09–10:15 (a pasta `workspace/proactivity/` não está no repositório). Conferidos contra este PR.
 - Plano da Fase 2 aprovado (Claude Doc "Plano da Fase 2 do RPG") e o corpo do #287.
 
 ## Diagnóstico (lido no main `5f0e80a`)
@@ -53,14 +52,14 @@ Mais: um comentário no PR respondendo a divergência 32 × 35 da Fase 2 (#287).
 ## Passos
 
 1. [x] Ler o plano e o código; abrir o PR com esta doc (rascunho).
-2. [ ] A1 no servidor: teste do fluxo completo (sem aceite → 403 `termo` em missão, duelo e grupo → aceite →
+2. [x] A1 no servidor: teste do fluxo completo (sem aceite → 403 `termo` em missão, duelo e grupo → aceite →
    a mesma ação passa, sem novo login).
-3. [ ] A1 no cliente: `api()` intercepta o `termo`, abre o modal, repete a ação; "Agora não" deixa o aviso com
+3. [x] A1 no cliente: `api()` intercepta o `termo`, abre o modal, repete a ação; "Agora não" deixa o aviso com
    o botão "Ler e aceitar o termo"; teste em `tests/js`.
-4. [ ] Dado peça única: face grande, uma aparição por vez, linha do motor da sua rolagem fora do registro
+4. [x] Dado peça única: face grande, uma aparição por vez, linha do motor da sua rolagem fora do registro
    quando a mesa já a mostrou; teste em `tests/js`.
-5. [ ] Achatar a mesa (sem caixa dentro de caixa).
-6. [ ] Telas em 360×640, 412×892 e 1366×768 (script de tela), anexadas ao PR.
+5. [x] Achatar a mesa (sem caixa dentro de caixa).
+6. [x] Telas em 360×640, 412×892 e 1366×768 (script de tela), anexadas ao PR.
 7. [ ] Comentário da divergência 32 × 35 (#287).
 8. [ ] CI 16/16 → pronto para revisão → merge → conferir deploy e `/api/saude` → registrar no PR.
 
@@ -79,6 +78,9 @@ Troca da imagem do mapa (asset, aprovação visual do Erick).
 
 ## Checkpoint
 
-- **Feito:** passo 1.
-- **Falta:** passos 2 a 8.
-- **Próximo passo exato:** teste de servidor do fluxo completo do termo (passo 2).
+- **Feito:** passos 1 a 6. A1 provado no navegador (`scripts/ux/checar-termo-a1.mjs`, novo passo do CI "termo de
+  conduta (A1)") em 360×640, 412×892 e 1366×768; dado com face grande, uma aparição por vez, palco mais baixo,
+  "Lançar o d20" fora de cena depois do lance e teto de 6 s na animação (`tests/js/fase0-dado-peca-unica.test.mjs`).
+  Local: pytest 3.365 ok, node 258 ok, ruff ok.
+- **Falta:** passo 7 (comentário 32 × 35) e passo 8 (CI, merge, deploy).
+- **Próximo passo exato:** conferir o CI do último push; verde → tirar do rascunho → merge → `/api/saude`.

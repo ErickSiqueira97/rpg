@@ -70,7 +70,8 @@ jobs:
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
       - name: servidor local em modo falso
         run: |
-          DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main > /tmp/servidor.log 2>&1 &
+          # CADASTRO_MAX_POR_IP: os scripts de tela criam mais de 5 contas do mesmo IP (o padrão de produção é 5 por hora).
+          DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=50 python -m app.main > /tmp/servidor.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/saude > /dev/null && break; sleep 1; done
       - name: telas
         # Plano de 14/12, Fase B: axe-core (WCAG 2.1 A e AA) em cada tela; a base fica em docs/acessibilidade.json.
@@ -78,6 +79,9 @@ jobs:
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
+      # Fase 0 (A1): conta sem o aceite do termo age, vê o modal, aceita e joga na mesma sessão (360, 412 e 1366).
+      - name: termo de conduta (A1)
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-termo-a1.mjs /tmp/telas-ci/termo
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log

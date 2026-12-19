@@ -74,7 +74,8 @@ test("resumo usa só os números do motor", () => {
 
 test("placar destaca o número que decide e o veredito em palavra", () => {
   const r = { dados: [17], modo: "normal", natural: 17, total: 22, cd: 15, alvo: "CD", resultado: "sucesso", critico: false };
-  assert.deepEqual(placarDoResumo(r), { numero: 22, contra: "contra CD 15", veredito: "Sucesso", tom: "sucesso", dano: "", d20: "d20 17" });
+  // Fase 0 (dado peça única): o placar leva também a face do dado, que é o número grande.
+  assert.deepEqual(placarDoResumo(r), { numero: 22, face: 17, contra: "contra CD 15", veredito: "Sucesso", tom: "sucesso", dano: "", d20: "d20 17" });
   const ataque = placarDoResumo({ ...r, alvo: "CA", resultado: "falha", total: 9, cd: 12 });
   assert.equal(ataque.veredito, "Erro");
   assert.equal(ataque.tom, "falha");

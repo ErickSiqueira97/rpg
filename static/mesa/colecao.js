@@ -5,7 +5,7 @@
 // não chama o servidor e não consome nada.
 
 // Mesma URL (com a versão) que app.js, duelos.js e grupo.js usam: um só módulo, sem cache velho.
-import { jogarPedido } from "./mesa-jogo.js?v=20";
+import { jogarPedido } from "./mesa-jogo.js?v=21";
 import { APARENCIAS } from "./temas.js";
 
 

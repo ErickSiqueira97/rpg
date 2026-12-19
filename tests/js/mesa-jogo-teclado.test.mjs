@@ -194,7 +194,8 @@ test("faixa do passo: rótulo, conta e valor final; inimigo com o mesmo placar; 
   // Destaque central também nos ataques do inimigo, com o selo do crítico marcado como dele.
   const lobo = destaques.find((d) => d.dataset.lado === "inimigo" && d.dataset.tom === "critico");
   assert.ok(lobo, "crítico do inimigo tem destaque próprio");
-  assert.deepEqual(lobo.children.map((c) => c.textContent), ["22", "20 + 2 = 22", "contra CA 14", "Crítico", "7 de dano · PV 14 → 7"]);
+  // Fase 0 (dado peça única): o número grande é a face do dado (20), o total fica na soma ao lado.
+  assert.deepEqual(lobo.children.map((c) => c.textContent), ["20", "20 + 2 = 22", "contra CA 14", "Crítico", "7 de dano · PV 14 → 7"]);
   // Cartão final em ordem: iniciativa, quem começa, o seu ataque (placar), seu dano, Goblin, Lobo.
   const itens = host.achar("mesa-jogo-lista").children;
   assert.deepEqual(itens.map((c) => c.dataset.quem || c.className), [
