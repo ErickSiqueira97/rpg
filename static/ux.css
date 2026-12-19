@@ -2875,7 +2875,10 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
    linha no computador (no celular seguem na pílula que rola para o lado). */
 .gravura .tecnicas-hub .tec-retrato { border: 0; }
 @media (min-width: 75rem) {
-  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: none; overflow: visible; padding: 0 0 0 1.25rem;
+  /* Ajuste pós-#298: o detalhe preso não pode descer sobre a faixa dos Mestres. A altura fica limitada à
+     própria área da grade (linhas 1–3) e à janela, o que passar disso rola dentro da coluna — sem caixa nova,
+     só o filete à esquerda, e os Mestres ficam sempre livres embaixo. */
+  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: min(100%, calc(100vh - 2rem)); overflow-y: auto; padding: 0 0 0 1.25rem;
     border: 0; border-left: 1px solid var(--filete); background: none; box-shadow: none; }
   .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(0, 1fr); row-gap: var(--espaco-grupo); }
   .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { grid-column: 1; }
