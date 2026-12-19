@@ -491,6 +491,10 @@ def _ponto_do_local(local: object, nos: list[dict]) -> dict | None:
     return (iguais or [n for n in candidatos if n["id"] != "entrada"] or candidatos or [None])[0]
 
 
+# Fase 2, itens 3 e 29: o marco ultrapassado aparece "Pulado" no mapa, não "Concluído".
+_ROTULO_DO_OBJETIVO = {"concluido": "Concluído", "pulado": "Pulado", "disponivel": "Próximo objetivo", "pendente": "Pendente"}
+
+
 def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict | None = None) -> dict | None:
     """Mapa de uma missão. Sem world: a prévia (tudo pendente, ou os marcos de `progresso` já cumpridos,
     para a preparação de uma aventura em andamento). Com world: progresso, onde você está,
@@ -507,20 +511,24 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
     nos = [_no("entrada", "local", entrada["titulo"], entrada["subtitulo"], entrada["x"], entrada["y"], "pendente", "entrada",
                acao={"tipo": "focar", "id": "entrada"}, rotulo_estado="Ponto de partida")]
     arestas, anterior, primeiro_pendente = [], "entrada", None
+    from app.desfecho import foi_pulado
+
     for obj in dados["objetivos"]:
-        feito = bool(progresso.get(obj["marco"]))
-        estado = "concluido" if feito else "pendente"
-        if not feito and primeiro_pendente is None:
+        pulado = foi_pulado(progresso.get(obj["marco"]))
+        feito = bool(progresso.get(obj["marco"])) and not pulado
+        estado = "concluido" if feito else "pulado" if pulado else "pendente"
+        if not feito and not pulado and primeiro_pendente is None:
             primeiro_pendente = "obj-" + obj["marco"]
             estado = "disponivel"
         # Antes de cumprir, um texto neutro ("Investigar o farol"): o rótulo do marco já conta o
         # resultado ("Causa do farol descoberta") e só aparece depois de cumprido.
         titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (obj.get("pendente") or rotulos.get(obj["marco"], obj["marco"]))
-        objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": "concluido" if feito else "pendente"}]
+        objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": estado if estado != "disponivel" else "pendente"}]
         nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
                        {"tipo": "detalhe", "id": "obj-" + obj["marco"]},
-                       rotulo_estado="Concluído" if feito else ("Próximo objetivo" if estado == "disponivel" else "Pendente")))
-        arestas.append({"de": anterior, "para": "obj-" + obj["marco"], "tipo": "progresso", "estado": "aberta" if feito or estado == "disponivel" else "fechada"})
+                       rotulo_estado=_ROTULO_DO_OBJETIVO[estado]))
+        arestas.append({"de": anterior, "para": "obj-" + obj["marco"], "tipo": "progresso",
+                        "estado": "aberta" if estado in {"concluido", "pulado", "disponivel"} else "fechada"})
         anterior = "obj-" + obj["marco"]
     if world:
         # Onde você está: o mesmo ponto de ponto_atual (cabeçalho, mapa e NPCs saem do mesmo estado).
