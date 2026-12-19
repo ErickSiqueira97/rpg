@@ -573,7 +573,7 @@ window.rpgArteIA = {
   "mascara_de_lance": "especiais/mascara-cera",
   "apito_de_vidro": "especiais/sino-de-bolso",
   "flamula_bastiao": "acessorios/lenco-brigada",
-  "martelo_absolvido": "armas/maca",
+  "martelo_absolvido": "armas/maca", "martelo_khorval": "armas/maca",
   "ponteiro_da_meia_noite": "acessorios/engrenagem-engenho",
   "cobertor_do_despertar": "mantos/manto-sereno",
   "sininho_do_sineiro": "especiais/sino-de-bolso",

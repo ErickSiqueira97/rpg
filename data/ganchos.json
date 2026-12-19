@@ -700,6 +700,23 @@
    "proximo": "descida-das-sete-cobrancas",
    "forma": "objeto",
    "ecos": []
+  },
+  "cripta-de-khorval": {
+   "em_jogo": "Pedrasul treme porque a cripta sob o velho moinho é um selo antigo, e a Aranhapétrea que os tremores acordaram guarda o jazigo de Khorval.",
+   "pergunta": "O que os tremores de Pedrasul estão tentando acordar?",
+   "virada": "Khorval forjou a própria prisão: a cripta é um selo contra um mal maior sob a montanha, e as três estátuas são as fechaduras.",
+   "frase": "Pedrasul volta a dormir sobre o selo fechado, e o nome de Khorval some dos lábios da vila — por enquanto.",
+   "proximo": null,
+   "forma": "consequencia",
+   "ecos": [
+    {
+     "id": "eco-martelo-aos-mineiros",
+     "se": "(entreg\\w* o martelo aos mineiros|martelo aos mineiros|martelo para os mineiros)",
+     "frase": "Os mineiros erguem o Martelo de Khorval na praça de Pedrasul, e a Guilda anota o nome de quem o entregou.",
+     "proximo": "grupo-grande-contencao",
+     "narrador": "Eco: em Pedrasul, o herói entregou o Martelo de Khorval aos mineiros, contra a vontade da Guilda. Os mineiros o tratam como um dos deles; a Guilda, nem tanto."
+    }
+   ]
   }
  },
  "rotina": {
