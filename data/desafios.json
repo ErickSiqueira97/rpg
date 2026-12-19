@@ -1,0 +1,971 @@
+{
+ "_leia": "Esqueleto da Fase Desafios (docs/fases/fase-desafios-enigmas.md). Nada aqui é lido pelo motor ainda. Famílias e cartas são [PROPOSTA] até o pacote das 110 cartas entrar no repositório; as cartas com exemplo=true são só formato.",
+ "versao": 0,
+ "status": "desenho",
+ "tabelas": {
+  "cd_por_rank": {
+   "E": 10,
+   "D": 12,
+   "C": 13,
+   "B": 14,
+   "A": 15,
+   "S": 16
+  },
+  "_cd_origem": "CD_FURTIVIDADE de scripts/gerador/entrada.py, estendida ao rank E; missão sem rank usa E",
+  "degraus": {
+   "facil": -2,
+   "normal": 0,
+   "dificil": 2
+  },
+  "_degraus_status": "PROPOSTA (valores a conferir em playtest)",
+  "abordagem_fora_da_lista": 3,
+  "_abordagem_status": "PROPOSTA",
+  "cd_minima": 8,
+  "cd_maxima": 18,
+  "dano_por_rank": {
+   "E": "dano_leve",
+   "D": "dano_leve",
+   "C": "dano_medio",
+   "B": "dano_medio",
+   "A": "dano_grave",
+   "S": "dano_grave"
+  },
+  "_dano_origem": "RISK_DICE de app/engine/acao_comum.py; o degrau sobe ou desce uma faixa, sem passar de grave; piso de 1 PV sempre",
+  "pe_por_rank": {
+   "E": 1,
+   "D": 1,
+   "C": 2,
+   "B": 2,
+   "A": 3,
+   "S": 3
+  },
+  "_pe_status": "PROPOSTA",
+  "condicoes_permitidas": [
+   "caido",
+   "envenenado",
+   "amedrontado",
+   "cego",
+   "surdo",
+   "agarrado",
+   "contido"
+  ],
+  "condicoes_so_a_s": [
+   "atordoado"
+  ],
+  "condicoes_proibidas": [
+   "paralisado",
+   "petrificado",
+   "inconsciente",
+   "exaustao",
+   "invisivel",
+   "enfeiticado"
+  ],
+  "rodadas_condicao": {
+   "min": 1,
+   "max": 3
+  },
+  "efeitos": [
+   "dano",
+   "condicao",
+   "recurso",
+   "alarme"
+  ],
+  "efeitos_por_categoria": {
+   "enigma": [
+    "recurso",
+    "alarme"
+   ],
+   "armadilha": [
+    "dano",
+    "condicao",
+    "recurso",
+    "alarme"
+   ],
+   "desafio": [
+    "dano",
+    "condicao",
+    "recurso"
+   ]
+  },
+  "recursos": [
+   "pe",
+   "consumivel"
+  ],
+  "consumiveis": [
+   "tocha",
+   "corda",
+   "pocao",
+   "racao",
+   "ferramenta"
+  ],
+  "_consumiveis_status": "PROPOSTA; sem o item na mochila, vira perda de PE",
+  "pericias_por_categoria": {
+   "enigma": [
+    "investigacao",
+    "arcano",
+    "historia",
+    "crencas",
+    "natureza",
+    "intuicao",
+    "percepcao"
+   ],
+   "armadilha": [
+    "investigacao",
+    "percepcao",
+    "prestidigitacao"
+   ],
+   "desafio": [
+    "atletismo",
+    "acrobacia",
+    "sobrevivencia",
+    "furtividade",
+    "adestrar_animais"
+   ]
+  },
+  "salvaguardas_armadilha": [
+   "agilidade",
+   "vigor",
+   "percepcao"
+  ],
+  "desafios_por_missao": {
+   "min": 1,
+   "max": 2
+  },
+  "tipos_de_marco": [
+   "enigma",
+   "exploracao"
+  ],
+  "credito": "teste_do_motor",
+  "estados": [
+   "pendente",
+   "aberto",
+   "superado",
+   "superado_com_custo",
+   "contornado",
+   "pulado"
+  ],
+  "imagem": {
+   "proporcao": "2:3",
+   "_proporcao_status": "PROPOSTA",
+   "derivados": {
+    "480": 40960,
+    "640": 65536
+   }
+  }
+ },
+ "lugares": {
+  "ponte": [
+   "travessia"
+  ],
+  "mina": [
+   "jazigo",
+   "subterraneo"
+  ],
+  "cripta": [
+   "charada",
+   "jazigo"
+  ],
+  "floresta": [
+   "mata"
+  ],
+  "masmorra": [
+   "charada",
+   "engrenagem",
+   "subterraneo",
+   "veu"
+  ],
+  "mecanismo": [
+   "charada",
+   "engrenagem"
+  ],
+  "labirinto": [
+   "reflexo"
+  ],
+  "cidade": [
+   "engrenagem",
+   "estante",
+   "mare",
+   "soleira",
+   "veu"
+  ],
+  "casa": [
+   "charada",
+   "engrenagem",
+   "estante",
+   "soleira",
+   "veu"
+  ],
+  "arquivo": [
+   "charada",
+   "estante"
+  ],
+  "estrada": [
+   "brasa_e_areia",
+   "travessia"
+  ],
+  "navio": [
+   "bastiao",
+   "mare"
+  ],
+  "deserto": [
+   "brasa_e_areia",
+   "reflexo"
+  ],
+  "planar": [
+   "travessia",
+   "veu"
+  ],
+  "ermo": [
+   "brasa_e_areia",
+   "charada",
+   "mata",
+   "travessia"
+  ],
+  "caverna": [
+   "brasa_e_areia",
+   "reflexo",
+   "subterraneo"
+  ],
+  "arena": [
+   "bastiao",
+   "reflexo"
+  ],
+  "muralha": [
+   "bastiao"
+  ]
+ },
+ "familias": {
+  "travessia": {
+   "nome": "Travessia",
+   "tem": "pontes, cordas, abismos, correnteza, gelo fino",
+   "categorias": [
+    "desafio",
+    "armadilha"
+   ],
+   "lugares": [
+    "ponte",
+    "ermo",
+    "planar",
+    "estrada"
+   ]
+  },
+  "subterraneo": {
+   "nome": "Subterrâneo",
+   "tem": "desabamento, gás, túnel estreito, trilhos, escuro",
+   "categorias": [
+    "desafio",
+    "armadilha"
+   ],
+   "lugares": [
+    "mina",
+    "caverna",
+    "masmorra"
+   ]
+  },
+  "jazigo": {
+   "nome": "Jazigo",
+   "tem": "sarcófagos, selos, estátuas, ossos, inscrição de túmulo",
+   "categorias": [
+    "enigma",
+    "armadilha"
+   ],
+   "lugares": [
+    "cripta",
+    "mina"
+   ]
+  },
+  "engrenagem": {
+   "nome": "Engrenagem",
+   "tem": "alavancas, pêndulos, trancas, placas de pressão",
+   "categorias": [
+    "enigma",
+    "armadilha"
+   ],
+   "lugares": [
+    "mecanismo",
+    "masmorra",
+    "cidade",
+    "casa"
+   ]
+  },
+  "mata": {
+   "nome": "Mata",
+   "tem": "espinhos, pântano, trilha falsa, laço de caçador, névoa",
+   "categorias": [
+    "desafio",
+    "armadilha"
+   ],
+   "lugares": [
+    "floresta",
+    "ermo"
+   ]
+  },
+  "charada": {
+   "nome": "Charada",
+   "tem": "charadas, palavras, nomes, regras de uma casa",
+   "categorias": [
+    "enigma"
+   ],
+   "lugares": [
+    "casa",
+    "arquivo",
+    "mecanismo",
+    "cripta",
+    "masmorra",
+    "ermo"
+   ]
+  },
+  "reflexo": {
+   "nome": "Reflexo",
+   "tem": "espelhos, ilusões, portas falsas, duplos, andares repetidos",
+   "categorias": [
+    "enigma",
+    "armadilha"
+   ],
+   "lugares": [
+    "labirinto",
+    "caverna",
+    "arena",
+    "deserto"
+   ]
+  },
+  "estante": {
+   "nome": "Estante",
+   "tem": "livros, cofres, cifras, tinta, selo de cera",
+   "categorias": [
+    "enigma"
+   ],
+   "lugares": [
+    "arquivo",
+    "casa",
+    "cidade"
+   ]
+  },
+  "soleira": {
+   "nome": "Soleira",
+   "tem": "fechaduras, alçapões, agulha, sino de alarme, cão de guarda",
+   "categorias": [
+    "armadilha",
+    "desafio"
+   ],
+   "lugares": [
+    "casa",
+    "cidade"
+   ]
+  },
+  "mare": {
+   "nome": "Maré",
+   "tem": "convés, cordame, porão alagado, neblina",
+   "categorias": [
+    "desafio",
+    "armadilha"
+   ],
+   "lugares": [
+    "navio",
+    "cidade"
+   ]
+  },
+  "brasa_e_areia": {
+   "nome": "Brasa e areia",
+   "tem": "chão quente, vapor, areia movediça, tempestade",
+   "categorias": [
+    "desafio",
+    "armadilha"
+   ],
+   "lugares": [
+    "deserto",
+    "estrada",
+    "ermo",
+    "caverna"
+   ]
+  },
+  "veu": {
+   "nome": "Véu",
+   "tem": "runas, portais, gravidade torta, tempo que repete",
+   "categorias": [
+    "enigma",
+    "armadilha"
+   ],
+   "lugares": [
+    "planar",
+    "cidade",
+    "casa",
+    "masmorra"
+   ]
+  },
+  "bastiao": {
+   "nome": "Bastião",
+   "tem": "muralha, seteira, portão, sentinela, guindaste",
+   "categorias": [
+    "desafio",
+    "armadilha"
+   ],
+   "lugares": [
+    "muralha",
+    "arena",
+    "navio"
+   ]
+  }
+ },
+ "cartas": [
+  {
+   "id": "exemplo-tres-estatuas",
+   "exemplo": true,
+   "familia": "jazigo",
+   "categoria": "enigma",
+   "titulo": "(exemplo) As três estátuas",
+   "frase": "(exemplo) Três rostos de pedra olham para a mesma porta, e só um deles diz a verdade.",
+   "pericias": [
+    "investigacao",
+    "historia",
+    "intuicao"
+   ],
+   "falha": {
+    "efeito": "alarme"
+   },
+   "contornos": [
+    "sem_teste",
+    "atletismo"
+   ],
+   "arte": {
+    "status": "aguardando_pacote"
+   }
+  },
+  {
+   "id": "exemplo-corredor-de-reflexos",
+   "exemplo": true,
+   "familia": "reflexo",
+   "categoria": "enigma",
+   "titulo": "(exemplo) O corredor de reflexos",
+   "frase": "(exemplo) O caminho que os olhos veem não é o caminho que existe.",
+   "pericias": [
+    "percepcao",
+    "investigacao",
+    "arcano"
+   ],
+   "falha": {
+    "efeito": "recurso",
+    "recurso": "pe"
+   },
+   "contornos": [
+    "sobrevivencia"
+   ],
+   "arte": {
+    "status": "aguardando_pacote"
+   }
+  },
+  {
+   "id": "exemplo-ponte-de-cordas",
+   "exemplo": true,
+   "familia": "travessia",
+   "categoria": "desafio",
+   "titulo": "(exemplo) A ponte de cordas",
+   "frase": "(exemplo) Metade das tábuas já caiu, e o vento sopra contra.",
+   "pericias": [
+    "acrobacia",
+    "atletismo"
+   ],
+   "falha": {
+    "efeito": "condicao",
+    "condicao": "caido",
+    "rodadas": 1,
+    "dano": true
+   },
+   "contornos": [
+    "sobrevivencia"
+   ],
+   "arte": {
+    "status": "aguardando_pacote"
+   }
+  }
+ ],
+ "casamentos": {
+  "farol-de-vespera": {
+   "rank": null,
+   "lugar_tipo": [
+    "cidade",
+    "casa"
+   ],
+   "familias": [
+    "mare",
+    "soleira"
+   ],
+   "onde_sugerido": "a subida do farol; 1 desafio fácil",
+   "cartas": []
+  },
+  "livro-do-sal": {
+   "rank": "E",
+   "lugar_tipo": [
+    "cidade",
+    "casa"
+   ],
+   "familias": [
+    "estante",
+    "soleira"
+   ],
+   "onde_sugerido": "o cofre aberto sem arrombamento; o armazém alagado",
+   "cartas": []
+  },
+  "contrato-horto-borrado": {
+   "rank": "E",
+   "lugar_tipo": [
+    "ermo"
+   ],
+   "familias": [
+    "mata"
+   ],
+   "onde_sugerido": "os canteiros até a bica rachada",
+   "cartas": []
+  },
+  "contrato-feira-horas-vagas": {
+   "rank": "E",
+   "lugar_tipo": [
+    "estrada",
+    "cidade"
+   ],
+   "familias": [
+    "engrenagem"
+   ],
+   "onde_sugerido": "o Viaduto das Engrenagens",
+   "cartas": []
+  },
+  "travessia-livro-de-contas": {
+   "rank": "E",
+   "lugar_tipo": [
+    "navio"
+   ],
+   "familias": [
+    "mare"
+   ],
+   "onde_sugerido": "o porão com as caixas de Vasco",
+   "cartas": []
+  },
+  "contrato-ninho-raso": {
+   "rank": "D",
+   "lugar_tipo": [
+    "caverna",
+    "masmorra"
+   ],
+   "familias": [
+    "subterraneo",
+    "veu"
+   ],
+   "onde_sugerido": "os degraus que descem enquanto o corpo sobe",
+   "cartas": []
+  },
+  "contrato-estrada-de-brasa": {
+   "rank": "D",
+   "lugar_tipo": [
+    "estrada",
+    "arquivo"
+   ],
+   "familias": [
+    "brasa_e_areia",
+    "estante"
+   ],
+   "onde_sugerido": "o campo de cinza quente; o arquivo desabado",
+   "cartas": []
+  },
+  "missao-urna-da-companhia": {
+   "rank": "D",
+   "lugar_tipo": [
+    "ermo",
+    "ponte"
+   ],
+   "familias": [
+    "travessia",
+    "mata"
+   ],
+   "onde_sugerido": "a ponte que o anão Bento escorou",
+   "cartas": []
+  },
+  "missao-exame-dos-cartografos": {
+   "rank": "D",
+   "lugar_tipo": [
+    "ermo"
+   ],
+   "familias": [
+    "charada",
+    "mata"
+   ],
+   "onde_sugerido": "as etapas do exame (as regras mudam): 2 desafios",
+   "cartas": []
+  },
+  "cripta-de-khorval": {
+   "rank": "D",
+   "lugar_tipo": [
+    "mina",
+    "cripta"
+   ],
+   "familias": [
+    "jazigo",
+    "subterraneo"
+   ],
+   "onde_sugerido": "`tresEstatuas`, o enigma das três estátuas",
+   "cartas": []
+  },
+  "labirinto-dos-espelhos-quebrados": {
+   "rank": "D",
+   "lugar_tipo": [
+    "labirinto"
+   ],
+   "familias": [
+    "reflexo"
+   ],
+   "onde_sugerido": "`caminhoDoReflexo` (já é enigma com `teste_do_motor`)",
+   "cartas": []
+  },
+  "contrato-masmorra-contrapeso": {
+   "rank": "C",
+   "lugar_tipo": [
+    "masmorra",
+    "mecanismo"
+   ],
+   "familias": [
+    "engrenagem"
+   ],
+   "onde_sugerido": "o ritmo do pêndulo: 2 desafios",
+   "cartas": []
+  },
+  "contrato-vale-desbotado": {
+   "rank": "C",
+   "lugar_tipo": [
+    "ermo",
+    "caverna"
+   ],
+   "familias": [
+    "mata",
+    "subterraneo"
+   ],
+   "onde_sugerido": "as trilhas até a gruta",
+   "cartas": []
+  },
+  "contrato-pedagio-da-vila-seca": {
+   "rank": "C",
+   "lugar_tipo": [
+    "ponte",
+    "cidade"
+   ],
+   "familias": [
+    "travessia",
+    "soleira"
+   ],
+   "onde_sugerido": "o casarão da ponte",
+   "cartas": []
+  },
+  "missao-familia-de-rufino": {
+   "rank": "C",
+   "lugar_tipo": [
+    "ermo",
+    "casa"
+   ],
+   "familias": [
+    "mata",
+    "soleira"
+   ],
+   "onde_sugerido": "o moinho abandonado",
+   "cartas": []
+  },
+  "travessia-fruto-que-nao-apodrece": {
+   "rank": "C",
+   "lugar_tipo": [
+    "navio"
+   ],
+   "familias": [
+    "mare"
+   ],
+   "onde_sugerido": "o porão, fora dos dias de viagem",
+   "cartas": []
+  },
+  "missao-estalagem-nomes-riscados": {
+   "rank": "C",
+   "lugar_tipo": [
+    "casa"
+   ],
+   "familias": [
+    "charada",
+    "estante"
+   ],
+   "onde_sugerido": "o livro de hóspedes",
+   "cartas": []
+  },
+  "contrato-poco-segundo": {
+   "rank": "B",
+   "lugar_tipo": [
+    "caverna",
+    "masmorra"
+   ],
+   "familias": [
+    "subterraneo",
+    "reflexo"
+   ],
+   "onde_sugerido": "os andares que se repetem",
+   "cartas": []
+  },
+  "contrato-torres-de-cinza": {
+   "rank": "B",
+   "lugar_tipo": [
+    "muralha",
+    "ermo"
+   ],
+   "familias": [
+    "bastiao",
+    "brasa_e_areia"
+   ],
+   "onde_sugerido": "o campo de cinza até o acampamento dos cinzentos",
+   "cartas": []
+  },
+  "contrato-lote-sem-mundo": {
+   "rank": "B",
+   "lugar_tipo": [
+    "casa",
+    "planar"
+   ],
+   "familias": [
+    "soleira",
+    "veu"
+   ],
+   "onde_sugerido": "a caixa que tiquetaqueia no salão",
+   "cartas": []
+  },
+  "contrato-caderno-de-cinzas": {
+   "rank": "B",
+   "lugar_tipo": [
+    "arquivo"
+   ],
+   "familias": [
+    "estante",
+    "charada"
+   ],
+   "onde_sugerido": "as estantes de cinza; comparar a letra",
+   "cartas": []
+  },
+  "missao-hora-que-se-repete": {
+   "rank": "B",
+   "lugar_tipo": [
+    "cidade",
+    "planar"
+   ],
+   "familias": [
+    "veu",
+    "engrenagem"
+   ],
+   "onde_sugerido": "a volta da hora",
+   "cartas": []
+  },
+  "travessia-imediato-partido": {
+   "rank": "B",
+   "lugar_tipo": [
+    "navio"
+   ],
+   "familias": [
+    "mare",
+    "bastiao"
+   ],
+   "onde_sugerido": "o guindaste das Docas",
+   "cartas": []
+  },
+  "missao-torneio-da-taca-rachada": {
+   "rank": "B",
+   "lugar_tipo": [
+    "arena"
+   ],
+   "familias": [
+    "bastiao",
+    "reflexo"
+   ],
+   "onde_sugerido": "a areia da arena antes da final",
+   "cartas": []
+  },
+  "contrato-fenda-rubra": {
+   "rank": "A",
+   "lugar_tipo": [
+    "caverna",
+    "planar"
+   ],
+   "familias": [
+    "brasa_e_areia",
+    "veu"
+   ],
+   "onde_sugerido": "a pedra quente e o ar que treme",
+   "cartas": []
+  },
+  "contrato-cartas-ao-ontem": {
+   "rank": "A",
+   "lugar_tipo": [
+    "casa",
+    "planar"
+   ],
+   "familias": [
+    "estante",
+    "veu"
+   ],
+   "onde_sugerido": "as cartas com o carimbo de ontem",
+   "cartas": []
+  },
+  "contrato-estalagem-sem-nome": {
+   "rank": "A",
+   "lugar_tipo": [
+    "casa"
+   ],
+   "familias": [
+    "charada",
+    "soleira"
+   ],
+   "onde_sugerido": "a regra da casa e a porta sem chave",
+   "cartas": []
+  },
+  "missao-correio-que-entrega-ontem": {
+   "rank": "A",
+   "lugar_tipo": [
+    "casa",
+    "planar"
+   ],
+   "familias": [
+    "estante",
+    "veu"
+   ],
+   "onde_sugerido": "a caixa velha dos fundos",
+   "cartas": []
+  },
+  "missao-casa-das-criancas-de-ferro": {
+   "rank": "A",
+   "lugar_tipo": [
+    "casa"
+   ],
+   "familias": [
+    "soleira",
+    "engrenagem"
+   ],
+   "onde_sugerido": "o portão de ferro e o fole da forja",
+   "cartas": []
+  },
+  "missao-menina-que-segura-a-tempestade": {
+   "rank": "A",
+   "lugar_tipo": [
+    "deserto"
+   ],
+   "familias": [
+    "brasa_e_areia"
+   ],
+   "onde_sugerido": "a tempestade e o telhado da vidraria",
+   "cartas": []
+  },
+  "missao-homem-que-desfia-os-anos": {
+   "rank": "A",
+   "lugar_tipo": [
+    "ermo",
+    "casa"
+   ],
+   "familias": [
+    "mata",
+    "soleira"
+   ],
+   "onde_sugerido": "a cela mais funda da Casa do Fuso",
+   "cartas": []
+  },
+  "missao-casa-que-anda-sobre-a-tinta": {
+   "rank": "A",
+   "lugar_tipo": [
+    "casa",
+    "planar"
+   ],
+   "familias": [
+    "soleira",
+    "veu"
+   ],
+   "onde_sugerido": "as rachaduras da casa",
+   "cartas": []
+  },
+  "missao-palavra-que-o-comendador-levou": {
+   "rank": "A",
+   "lugar_tipo": [
+    "casa",
+    "cidade"
+   ],
+   "familias": [
+    "charada",
+    "soleira"
+   ],
+   "onde_sugerido": "a última palavra; os sinos do solar",
+   "cartas": []
+  },
+  "missao-tres-que-cavam-a-cinza": {
+   "rank": "A",
+   "lugar_tipo": [
+    "ermo"
+   ],
+   "familias": [
+    "brasa_e_areia",
+    "mata"
+   ],
+   "onde_sugerido": "o caminho tatuado nas costas dos três",
+   "cartas": []
+  },
+  "contrato-cacada-do-rasgo": {
+   "rank": "S",
+   "lugar_tipo": [
+    "planar",
+    "ponte"
+   ],
+   "familias": [
+    "travessia",
+    "veu"
+   ],
+   "onde_sugerido": "a trilha que muda; a última ponte",
+   "cartas": []
+  },
+  "missao-muralha-de-brumal": {
+   "rank": "S",
+   "lugar_tipo": [
+    "muralha",
+    "cidade"
+   ],
+   "familias": [
+    "bastiao",
+    "engrenagem"
+   ],
+   "onde_sugerido": "a alavanca do porão do conselho",
+   "cartas": []
+  },
+  "missao-camaras-do-relogio-que-testa": {
+   "rank": "S",
+   "lugar_tipo": [
+    "mecanismo"
+   ],
+   "familias": [
+    "engrenagem",
+    "charada"
+   ],
+   "onde_sugerido": "as câmaras de prova: 2 desafios",
+   "cartas": []
+  },
+  "missao-escada-que-fura-o-teto-do-rasgo": {
+   "rank": "S",
+   "lugar_tipo": [
+    "masmorra",
+    "planar"
+   ],
+   "familias": [
+    "travessia",
+    "veu",
+    "charada"
+   ],
+   "onde_sugerido": "a prova de um dos andares: 2 desafios",
+   "cartas": []
+  },
+  "missao-pedido-que-vira-vidro": {
+   "rank": "S",
+   "lugar_tipo": [
+    "deserto",
+    "casa"
+   ],
+   "familias": [
+    "reflexo",
+    "brasa_e_areia"
+   ],
+   "onde_sugerido": "o vidro do Paço dos Ponteiros",
+   "cartas": []
+  }
+ }
+}
