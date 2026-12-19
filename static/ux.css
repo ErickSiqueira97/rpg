@@ -617,7 +617,6 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Cartão do herói: XP em barra cheia, como a vida. */
 #lobby .card-personagem .ficha-xp { margin: 0.2rem 0 0; font-size: var(--fs-min); color: var(--tinta-suave); }
 #lobby .card-personagem .barra-xp > span { display: block; height: 100%; background: var(--ouro); }
-@media (max-width: 40rem) { #lobby .card-personagem .ficha-xp { display: none; } }
 
 /* Hub: "Apagar personagem" no menu ⋯ do cabeçalho. */
 #lobby .hub-cabecalho-acoes { display: flex; align-items: center; gap: 0.5rem; }
@@ -1292,7 +1291,7 @@ body > .barra-superior .aparencia > summary::before {
 #lobby .inventario .inv-celula-nome { width: 100%; }
 /* Espaços do boneco: mesma altura, ícone e rótulo centralizados, rótulo inteiro (quebra, não corta). */
 #cidade-inventario .inv-palco .inv-espaco { display: grid; justify-items: center; align-content: center; gap: 0.2rem; box-sizing: border-box; }
-#cidade-inventario .inv-palco .inv-espaco-rotulo { display: block; -webkit-line-clamp: unset; line-clamp: none; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; word-break: normal; hyphens: auto; line-height: 1.1; }
+#cidade-inventario .inv-palco .inv-espaco-rotulo { max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; word-break: normal; hyphens: auto; line-height: 1.1; }
 @media (max-width: 40rem) {
   #cidade-inventario .inv-palco[data-boneco="pe"] { grid-auto-rows: 1fr; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { height: 100%; }
@@ -1956,7 +1955,7 @@ dialog.loja #mesa-encaixes .loja-cartao:not(.loja-conjunto) > .loja-cartao-botoe
 dialog.loja #mesa-encaixes .loja-cartao-abrir { display: grid; gap: 0.35rem; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
   color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
 dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-miniatura { height: auto; aspect-ratio: 1; }
-dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; font-size: var(--fs-base); overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome { display: block; font-size: var(--fs-base); }
 dialog.loja #mesa-encaixes .loja-cartao:not(.loja-conjunto) .loja-cartao-selo { position: absolute; top: 0.6rem; right: 0.6rem; z-index: 1; font-size: var(--fs-xs); }
 dialog.folha-loja .loja-folha-previa:not([hidden]) { margin: 0.5rem 0; }
 dialog.folha-loja .loja-folha-previa .mesa-dados { max-height: 32dvh; }
@@ -1974,7 +1973,7 @@ dialog.folha-loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--c
 .gravura .tecnicas-hub .tec-carta-selos .tec-estado { display: none; }
 .gravura .tecnicas-hub .tec-carta.tec-carta { position: relative; min-height: 0; }
 .gravura .tecnicas-hub .tec-carta-corpo { text-align: center; }
-.gravura .tecnicas-hub .tec-carta-nome { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; font-size: var(--fs-sm); overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+.gravura .tecnicas-hub .tec-carta-nome { display: block; font-size: var(--fs-sm); overflow-wrap: break-word; word-break: normal; hyphens: auto; }
 .gravura .tecnicas-hub .tec-carta-corpo::after { content: attr(data-estado); font: 600 var(--fs-xs)/1.1 var(--texto); letter-spacing: 0.03em; color: var(--tinta-suave); }
 .gravura .tecnicas-hub .tec-mao > .tec-dica { display: none; }
 .gravura .tecnicas-hub .tec-mao-fila { grid-template-columns: repeat(auto-fill, minmax(5.2rem, 6.5rem)); }

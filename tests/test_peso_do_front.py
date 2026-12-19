@@ -16,7 +16,8 @@ import pytest
 from app.estaticos import Versoes, minificado
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-TETO_KB = 240
+# 241 desde a Fase 1d (cluster das telas): os consertos de missão, cota e boneco somaram ~0,4 KB gzip à primeira tela.
+TETO_KB = 241
 TARDIO_KB = 10
 
 

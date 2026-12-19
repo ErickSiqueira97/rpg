@@ -1835,7 +1835,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-qtd { position: absolute; right: -0.35rem; bottom: -0.35rem; min-width: 1.4rem; padding: 0 0.2rem; background: var(--tinta); color: var(--papel); font: 700 var(--fs-min)/1.4 var(--texto); text-align: center; }
 /* Fase 1d, bug 12: o nome sai inteiro (quebra entre palavras, hifeniza se preciso), sem reticências no meio. */
 .gravura .inv-celula-nome {
-  display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible;
+  display: block;
   font: 400 var(--fs-min)/1.2 var(--texto); text-align: center; max-width: 100%; overflow-wrap: break-word; word-break: normal; hyphens: auto;
 }
 
@@ -3045,7 +3045,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-palco[data-boneco="pe"] .inv-coluna { gap: 0.55rem; }
 /* rótulo e nome: 12,5 px, sem versalete; o nome do item sai inteiro, quebrando entre palavras (Fase 1d, bug 12) */
 .gravura .inventario .inv-espaco-rotulo {
-  display: block; -webkit-line-clamp: unset; line-clamp: none; max-width: 100%; overflow: visible; overflow-wrap: break-word; word-break: normal; hyphens: auto;
+  display: block; max-width: 100%; overflow-wrap: break-word; word-break: normal; hyphens: auto;
   font: 600 var(--fs-xs)/1.15 var(--texto); text-transform: none; letter-spacing: 0; color: #c9b48a; text-align: center;
 }
 .gravura .inventario .inv-espaco-rotulo.inv-espaco-item { color: #e7d3a4; font-weight: 500; }

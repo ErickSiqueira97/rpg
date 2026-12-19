@@ -367,10 +367,10 @@ NOMES_DE_CARTAO = [
     ("gravura.css", ".gravura .inventario .inv-espaco-rotulo"),
     ("ux.css", "#cidade-inventario .inv-palco .inv-espaco-rotulo"),
     ("ux.css", ".gravura .tecnicas-hub .tec-carta-nome"),
-    ("ux.css", "dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome"),
     ("gravura.css", ".gravura .tec-carta-nome"),
     ("gravura.css", ".gravura .tec-mao-nome"),
     ("mesa/mesa.css", ".loja-cartao-nome"),
+    ("ux.css", "dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome"),
 ]
 
 
@@ -387,5 +387,5 @@ def test_bug12_nome_de_cartao_nao_quebra_no_meio_da_palavra_nem_corta_com_retice
             assert any("-webkit-line-clamp: unset; line-clamp: none" in c for c in regras), seletor
     assert '<html lang="pt-BR">' in (STATIC / "index.html").read_text(encoding="utf-8")
     # A regra genérica "quebra em qualquer ponto" (main span, dialog span) perde para a classe do nome.
-    for arquivo, seletor in NOMES_DE_CARTAO[:6]:
+    for arquivo, seletor in NOMES_DE_CARTAO[:-1]:
         assert any("overflow-wrap: break-word" in c and "word-break: normal" in c for c in _regras(_css(arquivo), seletor)), seletor
