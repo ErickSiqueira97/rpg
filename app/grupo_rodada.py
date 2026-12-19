@@ -6,6 +6,7 @@ import json
 
 from app import termo_conduta
 from app.engine.equipment import grant_starting_kit
+from app import caca, mesa_escala, mesa_missoes
 from app.engine.resolve import fresh_world
 from app.engine.world import apply_satchel
 from app.grupo_comum import (
@@ -89,7 +90,7 @@ class RodadaDaMesa:
     # ------------------------------------------------------------------ montar um ato
     @staticmethod
     def _herois_da_noite(fichas: dict, ordem: list[str], script, frentes: list[str], herois_antes: dict | None,
-                         manter_local: bool = False) -> dict:
+                         manter_local: bool = False, entrada: str = "") -> dict:
         """Heróis: números cheios a cada noite (descansaram de dia); mochila e equipamento seguem."""
         herois = {}
         for i, uid in enumerate(ordem):
@@ -104,6 +105,8 @@ class RodadaDaMesa:
                     heroi["local"] = herois_antes[uid]["local"]
             if frentes and not heroi.get("local"):
                 heroi["local"] = frentes[i % len(frentes)]
+            elif entrada and not heroi.get("local"):
+                heroi["local"] = entrada  # missão em mesa: todos começam na entrada do mapa, como no solo
             herois[uid] = heroi
         return herois
 
@@ -135,6 +138,10 @@ class RodadaDaMesa:
         from app.narrator import new_saga_world
 
         mundo = new_saga_world(fichas[ordem[0]], script)
+        missao = mesa_missoes.e_missao(campanha)
+        if missao:
+            mesa_missoes.preparar_mundo(mundo, script, fichas[ordem[0]])
+        entrada = str(mundo.get("local") or "") if missao else ""
         for k in VITAIS:
             mundo.pop(k, None)
         # Ecos de ganchos (app/ganchos.py): decisões que qualquer herói da mesa tomou sozinho em outro conteúdo.
@@ -148,10 +155,7 @@ class RodadaDaMesa:
         frentes = [f for f, _nome in ato.frentes]
         n = len(ordem)
         nivel = max(1, round(sum(int((fichas[u].sheet or {}).get("nivel") or 1) for u in ordem) / max(1, n)))
-        # O inimigo final cresce com o grupo (2 heróis = 1,5x; 6 heróis = 3,5x) e fica na frente dele.
         for inimigo in mundo.get("inimigos") or []:
-            vida = int(inimigo.get("vida") or 1) * (n + 1) // 2
-            inimigo["vida"] = inimigo["vidaMax"] = max(int(inimigo.get("vida") or 1), vida)
             if ato.final_frente:
                 inimigo["frente"] = ato.final_frente
             if ato.final_invocador and inimigo.get("final"):
@@ -161,7 +165,12 @@ class RodadaDaMesa:
         for extra in ato.inimigos_frente:
             mundo.setdefault("inimigos", []).append({**afinidades(extra.get("id")), **_copia(extra),
                                                      "vidaMax": extra["vida"], "ativo": False})
-        herois = self._herois_da_noite(fichas, ordem, script, frentes, herois_antes)
+        herois = self._herois_da_noite(fichas, ordem, script, frentes, herois_antes, entrada=entrada)
+        # A escala do tamanho do grupo (Fase 4.2+4.4, app/mesa_escala.py), antes dos Ecos, que já são um por herói.
+        mesa_escala.aplicar(mundo, n, {f: sum(1 for h in herois.values() if h.get("local") == f) for f in frentes},
+                            mesa_missoes.capanga(script.id))
+        for uid, heroi in herois.items():
+            caca.lembrar(self.db, uid, script.id, heroi)
         # Ecos pessoais: cada herói encontra os seus, na frente onde ele começa.
         seq = 0
         if ato.ecos == "pessoais":
@@ -185,7 +194,8 @@ class RodadaDaMesa:
                 mundo["inimigos"].append(_eco(eco["nome"], eco["como"], fichas[uid].name, nivel, frentes[0] if frentes else "", seq))
             dados["aliadosRestantes"] = sum(1 for uid in ordem for e in (dados.get("ecos") or {}).get(uid) or []
                                             if e.get("estado") == "perdoado")
-        mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes]}
+        # "n" fica fixo no ato: quem sai no meio não muda o chefe, os reforços nem o prêmio.
+        mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes], "n": n}
         juntar_diario(mundo, dados.get(CAMPO_DIARIO))
         return mundo
 
@@ -194,9 +204,9 @@ class RodadaDaMesa:
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
         if grupo["host_user_id"] != user.id:
-            raise GrupoErro(403, "anfitriao", "Só quem abriu a mesa começa a campanha.")
+            raise GrupoErro(403, "anfitriao", f"Só quem abriu a mesa começa a {self._que(grupo)}.")
         if grupo["state"] != "lobby":
-            raise GrupoErro(409, "estado", "A campanha já começou.")
+            raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
         aceitos = [m for m in self._membros(grupo_id) if m["state"] == "aceito"]
         campanha = self._campanha(grupo)
         if len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
@@ -213,7 +223,7 @@ class RodadaDaMesa:
             self.db.execute("UPDATE grupos SET state = 'ativo', round = 1, ato = 0, world_json = ?, dados_json = ?, updated_at = ? WHERE id = ?",
                             (json.dumps(mundo, ensure_ascii=False), json.dumps(dados, ensure_ascii=False), now, grupo_id))
             self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado'", (grupo_id,))
-            self._mensagem(grupo_id, 1, "sistema", None, "A campanha começou: " + ", ".join(f.name for f in fichas.values()) + ".", now)
+            self._mensagem(grupo_id, 1, "sistema", None, f"A {self._que(grupo)} começou: " + ", ".join(f.name for f in fichas.values()) + ".", now)
         try:
             await self._narrar(grupo_id, abertura=True)
         except GrupoErro:
@@ -333,7 +343,7 @@ class RodadaDaMesa:
 
     def _barrar_pausada(self, grupo) -> None:
         if json.loads(grupo["dados_json"] or "{}").get(CAMPO_PAUSA):
-            raise GrupoErro(409, "pausada", "A campanha está pausada. Toque em \"Retomar de onde parou\" para seguir.")
+            raise GrupoErro(409, "pausada", f"A {self._que(grupo)} está pausada. Toque em \"Retomar de onde parou\" para seguir.")
 
     async def _rodada_completa(self, grupo_id: str) -> None:
         resultado = await self._narrar(grupo_id)

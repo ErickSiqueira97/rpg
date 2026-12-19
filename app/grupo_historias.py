@@ -212,7 +212,13 @@ HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILA
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
-    return HISTORIAS.get(str(historia_id or ""))
+    """A campanha em grupo, ou qualquer missão embrulhada como mesa de um ato (app/mesa_missoes.py)."""
+    achada = HISTORIAS.get(str(historia_id or ""))
+    if achada is not None or not historia_id:
+        return achada
+    from app.mesa_missoes import embrulhar
+
+    return embrulhar(str(historia_id))
 
 
 def historias_publicas() -> list[dict]:
