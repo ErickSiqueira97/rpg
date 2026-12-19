@@ -57,6 +57,19 @@ CAMPO_CAMPANHAS_PREMIADAS = "campanhasPremiadas"
 class NarracaoDaMesa:
     """Parte do GrupoService (mixin): a narração da rodada (árbitro, motor e narrador), invocados, ecos e a recompensa do ato."""
 
+    def _desbarrar(self, grupo_id: str, rodada: int, acoes: list) -> list | None:
+        """Tira da rodada as ações prontas sem turno pago (de antes do deploy, no teto) e devolve o turno.
+        Devolve as ações que ficam; None quando não sobra nenhuma (a rodada não acontece)."""
+        barradas = [a for a in acoes if not a["turno_dia"] and self._aviso_limite_ia(a["user_id"]) is not None]
+        if not barradas:
+            return acoes
+        for a in barradas:
+            self.store.refund_turn(a["user_id"], a["turno_dia"])
+        with self.store._lock, self.db:
+            self.db.executemany("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                                [(grupo_id, rodada, a["user_id"]) for a in barradas])
+        return [a for a in acoes if a not in barradas] or None
+
     async def _narrar(self, grupo_id: str, abertura: bool = False) -> str:
         if grupo_id in self._ocupado:
             return ""
@@ -67,17 +80,10 @@ class NarracaoDaMesa:
             "SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, rodada))
         # Contador único (Fase 1d): a ação pronta já pagou o turno da rodada (consume_turn no "Marcar pronto"), então
         # jogar solo depois não a tira da rodada. Só sai a ação pronta sem turno pago (de antes do deploy, no teto).
-        barradas = [a for a in acoes if not a["turno_dia"] and self._aviso_limite_ia(a["user_id"]) is not None]
-        if barradas:
-            for a in barradas:
-                self.store.refund_turn(a["user_id"], a["turno_dia"])
-            with self.store._lock, self.db:
-                self.db.executemany("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
-                                    [(grupo_id, rodada, a["user_id"]) for a in barradas])
-            acoes = [a for a in acoes if a not in barradas]
-            if not acoes:
-                self._ocupado.discard(grupo_id)
-                return ""
+        acoes = self._desbarrar(grupo_id, rodada, acoes)
+        if acoes is None:
+            self._ocupado.discard(grupo_id)
+            return ""
         salvo, resultado, sem_ia = False, "", False
         try:
             campanha = self._campanha(grupo)
@@ -287,16 +293,15 @@ class NarracaoDaMesa:
                 from app.bestiario import registrar
 
                 registrar(self.db, list(fichas), mundo, now, luta=grupo_id)  # bestiário (C1): a mesa inteira viu a criatura
-                for uid, heroi in mundo["grupo"]["herois"].items():
-                    caca.registrar(self.db, uid, heroi, now)  # os sinais de caça são de quem percebeu
+                self._registrar_caca(mundo, now)
             salvo = True
             if not abertura:
                 self._depois_da_rodada(grupo_id, dados, por_assento, sem_ia)
             if terminou:
                 self._pagar_a_noite(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
                                     mundo=mundo, rodada=rodada, herois=herois_no_ato)
-            elif caidos and mesa_missoes.e_missao(campanha):
-                mesa_missoes.registrar_derrota(self, grupo_id, fichas, mundo, now)
+            elif caidos:
+                self._registrar_derrota_da_missao(campanha, grupo_id, fichas, mundo, now)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -367,6 +372,16 @@ class NarracaoDaMesa:
         return [r["content"] for r in self._rows(
             "SELECT content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' AND round >= ? ORDER BY id DESC LIMIT 6",
             (grupo_id, rodada_inicio))][::-1]
+
+    def _registrar_caca(self, mundo: dict, now: int) -> None:
+        """Os sinais de caça são de quem percebeu: registra a caça de cada herói da mesa."""
+        for uid, heroi in mundo["grupo"]["herois"].items():
+            caca.registrar(self.db, uid, heroi, now)
+
+    def _registrar_derrota_da_missao(self, campanha, grupo_id: str, fichas: dict, mundo: dict, now: int) -> None:
+        """Mesa que caiu numa missão (não numa campanha) tem a derrota registrada nela."""
+        if mesa_missoes.e_missao(campanha):
+            mesa_missoes.registrar_derrota(self, grupo_id, fichas, mundo, now)
 
     def _motor_da_mesa(self, mundo: dict, ato, dados: dict) -> list[str]:
         """O que o motor resolve depois das ações de todos: a escolta do chefe, o reforço dele e a fuga da mesa."""

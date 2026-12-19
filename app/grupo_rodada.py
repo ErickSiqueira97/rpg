@@ -131,20 +131,9 @@ class RodadaDaMesa:
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo, ensure_ascii=False), grupo_id))
 
-    def _montar_ato(self, campanha: CampanhaGrupo, indice: int, fichas: dict, ordem: list[str], dados: dict,
-                    herois_antes: dict | None = None) -> dict:
-        ato = campanha.atos[indice]
-        script = ato.script
-        from app.narrator import new_saga_world
-
-        mundo = new_saga_world(fichas[ordem[0]], script)
-        missao = mesa_missoes.e_missao(campanha)
-        if missao:
-            mesa_missoes.preparar_mundo(mundo, script, fichas[ordem[0]])
-        entrada = str(mundo.get("local") or "") if missao else ""
-        for k in VITAIS:
-            mundo.pop(k, None)
-        # Ecos de ganchos (app/ganchos.py): decisões que qualquer herói da mesa tomou sozinho em outro conteúdo.
+    @staticmethod
+    def _aplicar_ecos_recebidos(mundo: dict, fichas: dict, ordem: list[str], script) -> None:
+        """Ecos de ganchos que algum herói da mesa traz de outro conteúdo entram no mundo do ato."""
         from app.ganchos import ecos_para
 
         recebidos = list(dict.fromkeys(e for uid in ordem for e in ecos_para(fichas[uid].sheet, script.id)))
@@ -152,6 +141,27 @@ class RodadaDaMesa:
             mundo["ecosRecebidos"] = recebidos
         else:
             mundo.pop("ecosRecebidos", None)
+
+    @staticmethod
+    def _preparar_missao(mundo: dict, campanha: CampanhaGrupo, script, ficha) -> str:
+        """Missão em mesa: prepara o mundo dela e devolve a entrada do mapa ("" se não é missão)."""
+        if not mesa_missoes.e_missao(campanha):
+            return ""
+        mesa_missoes.preparar_mundo(mundo, script, ficha)
+        return str(mundo.get("local") or "")
+
+    def _montar_ato(self, campanha: CampanhaGrupo, indice: int, fichas: dict, ordem: list[str], dados: dict,
+                    herois_antes: dict | None = None) -> dict:
+        ato = campanha.atos[indice]
+        script = ato.script
+        from app.narrator import new_saga_world
+
+        mundo = new_saga_world(fichas[ordem[0]], script)
+        entrada = self._preparar_missao(mundo, campanha, script, fichas[ordem[0]])
+        for k in VITAIS:
+            mundo.pop(k, None)
+        # Ecos de ganchos (app/ganchos.py): decisões que qualquer herói da mesa tomou sozinho em outro conteúdo.
+        self._aplicar_ecos_recebidos(mundo, fichas, ordem, script)
         frentes = [f for f, _nome in ato.frentes]
         n = len(ordem)
         nivel = max(1, round(sum(int((fichas[u].sheet or {}).get("nivel") or 1) for u in ordem) / max(1, n)))
