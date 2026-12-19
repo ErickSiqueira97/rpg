@@ -1809,12 +1809,6 @@ document.addEventListener("keydown", (evento) => {
 });
 
 // O cartão do herói não mostra "Jogar" quando o card de retomada já leva à aventura dele (UX5-02, R6).
-function marcarJogarRepetido() {
-  document.querySelectorAll("#personagens .card-personagem").forEach((card) => {
-    const jogar = card.querySelector(".ficha-jogar");
-    if (jogar) jogar.hidden = Boolean(window.rpgRetomadaHeroi) && card.dataset.id === window.rpgRetomadaHeroi;
-  });
-}
 document.querySelector("#fechar-loja").addEventListener("click", () => lojaDialog.close());
 lojaDialog.addEventListener("click", (event) => {
   if (event.target === lojaDialog) lojaDialog.close(); // clique no fundo fecha
@@ -2038,13 +2032,10 @@ async function carregarFichas() {
       info.append(source);
     }
     card.append(info);
-    // Um botão principal: "Jogar", ou "Manter ativo" quando o plano tem menos vagas que personagens.
-    const jogar = document.createElement("button");
-    jogar.type = "button";
-    jogar.className = "botao-contorno ficha-jogar";
+    // Redesenho de Heróis (19/12): o cartão só escolhe o herói. A missão começa em Aventuras, então o "Jogar"
+    // saiu daqui; fica só "Manter ativo" no herói adormecido (o plano tem menos vagas que personagens).
     const acoes = document.createElement("div");
     acoes.className = "ficha-acoes";
-    acoes.append(jogar);
     if (ficha.adormecido) {
       // Adormecido: aparece bloqueado, com os dados intactos.
       card.classList.add("adormecido");
@@ -2052,30 +2043,27 @@ async function carregarFichas() {
       aviso.className = "ficha-adormecido";
       aviso.textContent = "Adormecido: sem vaga ativa no plano atual. Nada foi apagado.";
       info.append(aviso);
-      jogar.textContent = "Manter ativo";
-      jogar.setAttribute("aria-label", "Manter " + (ficha.rotulo || ficha.nome) + " ativo");
-      jogar.addEventListener("click", (event) => {
+      const manter = document.createElement("button");
+      manter.type = "button";
+      manter.className = "botao-contorno ficha-manter";
+      manter.textContent = "Manter ativo";
+      manter.setAttribute("aria-label", "Manter " + (ficha.rotulo || ficha.nome) + " ativo");
+      manter.addEventListener("click", (event) => {
         event.stopPropagation();
         manterAtivo(ficha).catch((error) => say(error.message));
       });
+      acoes.append(manter);
     } else {
-      jogar.textContent = "Jogar";
-      jogar.setAttribute("aria-label", "Jogar com " + (ficha.rotulo || ficha.nome));
-      jogar.addEventListener("click", (event) => {
-        event.stopPropagation();
-        jogarCom(ficha).catch((error) => say(error.message));
-      });
       card.addEventListener("click", () => {
         selecionarPersonagem(ficha.id);
         mostrarHubNoCelular();
       });
     }
-    card.append(acoes);
+    if (acoes.childElementCount) card.append(acoes);
     grade.append(card);
   });
   destacarSelecionado();
   renderizarHub();
-  marcarJogarRepetido();
   // Boas-vindas só para quem ainda não tem herói (UX5-02, R6): com herói, o card de retomada guia.
   if (fichas.length) document.querySelector("#boas-vindas").hidden = true;
   if (fichas.length) carregarAmigosOnline().catch(() => {});
@@ -2143,12 +2131,6 @@ function irParaPreparacao(porta) {
   if (painel && painel.scrollIntoView) painel.scrollIntoView({ block: "start" });
   const titulo = document.querySelector("#prep-titulo");
   if (titulo) titulo.focus({ preventScroll: true });
-}
-
-async function jogarCom(ficha) {
-  selecionarPersonagem(ficha.id);
-  if (!(await conferirDeck(ficha.id))) return;
-  irParaPreparacao();
 }
 
 // Celular: o hub fica abaixo da lista de heróis. Ao escolher (ou criar) um herói, a rolagem traz o
@@ -2369,17 +2351,6 @@ function renderizarHub() {
   // Faixa da Guilda (D1): sem rank, o botão leva à Prova; com rank, ao quadro de contratos.
   document.querySelector("#guilda-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
   document.querySelector("#guilda-ir").dataset.prova = guilda && !guilda.rank ? "true" : "";
-  // "Próximo passo" (UX5-05, E3): na lista de heróis, o que fazer agora, sem rolar até a faixa da Guilda.
-  const passo = document.querySelector("#proximo-passo");
-  if (passo) {
-    passo.hidden = !guilda;
-    document.querySelector("#proximo-passo-texto").textContent = guilda && guilda.rank
-      ? (ficha.rotulo || ficha.nome) + " tem rank " + guilda.rank + ": escolha um contrato no quadro da Guilda."
-      : "Faça a Prova da Guilda com " + (ficha.rotulo || ficha.nome) + " para abrir os contratos e as campanhas.";
-    document.querySelector("#proximo-passo-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
-    // No computador a faixa da Guilda do herói já está na tela com "Fazer a Prova": o próximo passo sai (CSS).
-    passo.dataset.prova = guilda && !guilda.rank ? "true" : "";
-  }
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
   // Treino contra bot (UX5-02): mora em Duelos, com o herói escolhido em Heróis.
@@ -4898,9 +4869,6 @@ document.querySelectorAll("details.aparencia").forEach((caixa) => {
 });
 
 document.querySelector("#guilda-ir").addEventListener("click", () => {
-  irAGuilda().catch((error) => say(error.message));
-});
-document.querySelector("#proximo-passo-ir").addEventListener("click", () => {
   irAGuilda().catch((error) => say(error.message));
 });
 document.querySelector("#hub-voltar").addEventListener("click", () => {

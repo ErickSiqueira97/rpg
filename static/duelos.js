@@ -106,44 +106,6 @@
     return li;
   }
 
-  // Home (UX-3): a aventura em andamento vira o cartão grande de "Continuar": herói, missão e progresso.
-  // UX5-02 (R6): é o único "card de retomada", com a arte da missão atrás do texto.
-  function itemContinuar(saga) {
-    const li = el("li", { className: "pendencia pendencia-continuar" });
-    const capa = typeof capaDaAventura === "function" ? capaDaAventura(saga) : null;
-    if (capa && window.rpgBanner) {
-      const arte = el("div", { className: "continuar-arte" });
-      arte.setAttribute("aria-hidden", "true");
-      const svg = rpgBanner.desenhar(capa, { titulo: saga.titulo });
-      svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-      arte.append(svg);
-      li.append(arte);
-      li.dataset.arte = "true";
-    }
-    const texto = el("div", { className: "continuar-texto" });
-    texto.append(el("span", { className: "continuar-rotulo", textContent: "Aventura em andamento" }));
-    const titulo = "Aventura em andamento: " + saga.titulo + (saga.personagemNome ? " · " + saga.personagemNome : "");
-    const p = el("p", { title: titulo });
-    p.append(el("strong", { className: "continuar-titulo", textContent: saga.titulo }));
-    if (saga.personagemNome) p.append(el("span", { className: "continuar-heroi", textContent: " · " + saga.personagemNome }));
-    texto.append(p);
-    const marcos = Object.values(saga.marcos || {});
-    if (marcos.length) {
-      const feitos = marcos.filter(Boolean).length;
-      const barra = el("span", { className: "barra-vida continuar-barra" });
-      barra.setAttribute("aria-hidden", "true");
-      const cheio = el("span");
-      cheio.style.width = Math.round((100 * feitos) / marcos.length) + "%";
-      barra.append(cheio);
-      texto.append(el("span", { className: "continuar-progresso", textContent: feitos + " de " + marcos.length + " marcos" }), barra);
-    }
-    const botao = el("button", { type: "button", className: "botao-selo", textContent: "Continuar" });
-    botao.setAttribute("aria-label", "Continuar " + saga.titulo);
-    botao.addEventListener("click", () => abrirSaga(saga.id).catch((e) => say(e.message)));
-    li.append(texto, botao);
-    return li;
-  }
-
   // Sino do topo (UX5-02, R6): sua vez e convites (duelo, grupo e amizade) numa lista só, com badge.
   // O lobby fica só com o card de retomada.
   function irPara(tela) { return () => { $("#avisos").open = false; if (window.irParaTela) window.irParaTela(tela); }; }
@@ -190,12 +152,9 @@
     const lista = $("#pendencias-lista");
     lista.replaceChildren();
     renderizarSino();
-    const recente = sagasLobby[0];
-    if (recente) lista.append(itemContinuar(recente));
+    // Redesenho de Heróis (19/12): o cartão de retomada ("Continuar") saiu do topo de Heróis. Ele abria a missão
+    // direto, pulando o painel; o que está em andamento mora em Aventuras › Em andamento, com o ponto na aba.
     $("#pendencias").hidden = lista.childElementCount === 0;
-    // O cartão do herói não repete "Jogar" quando o card de retomada já leva à aventura dele.
-    window.rpgRetomadaHeroi = recente ? recente.personagemId || "" : "";
-    if (typeof marcarJogarRepetido === "function") marcarJogarRepetido();
     const urgentes = vez.length + convites.length;
     contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
     contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");

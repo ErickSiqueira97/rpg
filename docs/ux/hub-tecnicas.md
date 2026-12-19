@@ -82,3 +82,9 @@ Na folha do celular a imagem carrega na hora (sem observador), para não repetir
 - `alcance` oficial no catálogo (e no motor, se for regra).
 - Animação ao equipar carta.
 - Retratos próprios dos instrutores.
+
+## Redesenho de 19/12
+
+No computador o detalhe virou uma coluna sem caixa (filete à esquerda), a busca ganhou a linha dela e os filtros quebram
+linha. No celular a aba deixou de ser uma tela própria: fica o topo do herói com as abas Mochila e Técnicas, e o
+cabeçalho das Técnicas (o "‹ nome do herói") sai. Ver "Redesenho de Heróis e Técnicas" em `docs/ux/sistema-de-design.md`.

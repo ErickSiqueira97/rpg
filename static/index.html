@@ -198,7 +198,6 @@
       <ul id="pendencias-lista"></ul>
     </section>
     <div role="tabpanel" id="tela-herois" class="lobby-tela" aria-labelledby="tela-tab-herois" data-vista="lista">
-    <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
     <div class="herois-fila">
       <h2 id="sec-personagens">Seus heróis</h2>
       <div id="personagens" class="cards"></div>
@@ -211,17 +210,14 @@
         <div id="jogar-agora" class="jogar-agora" hidden></div>
       </div>
       <p><button type="button" id="abrir-ficha" class="botao-contorno" aria-label="Novo personagem">Novo<span class="abrir-ficha-resto"> personagem</span></button></p>
-      <!-- UX5-05 (E3): o espaço abaixo do herói mostra o próximo passo e os amigos por aí. -->
-      <section id="proximo-passo" class="proximo-passo" aria-labelledby="proximo-passo-titulo" hidden>
-        <h3 id="proximo-passo-titulo">Próximo passo</h3>
-        <p id="proximo-passo-texto"></p>
-        <button type="button" id="proximo-passo-ir" class="botao-selo">Fazer a Prova</button>
-      </section>
+      <!-- Redesenho de Heróis (19/12): abaixo da lista, os amigos por aí e, por último, a recompensa e o convite.
+           O "Próximo passo" saiu: repetia o botão da faixa da Guilda (regra 7), e a missão começa em Aventuras. -->
       <section id="herois-amigos" class="herois-amigos" aria-labelledby="herois-amigos-titulo" hidden>
         <h3 id="herois-amigos-titulo">Amigos online</h3>
         <ul id="herois-amigos-lista" class="herois-amigos-lista"></ul>
         <p id="herois-amigos-vazio" class="muted herois-amigos-vazio">Ninguém online agora. <button type="button" class="botao-contorno" id="herois-amigos-ir">Chamar amigos</button></p>
       </section>
+      <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
     </div>
     <section id="hub" hidden aria-labelledby="hub-nome">
       <button type="button" id="hub-voltar" class="hub-voltar botao-icone" aria-label="Voltar para Seus heróis"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span aria-hidden="true">Heróis</span></button>

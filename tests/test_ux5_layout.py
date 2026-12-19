@@ -52,9 +52,10 @@ def test_tela_do_heroi_no_celular():
 
 def test_proximo_passo_amigos_online_e_aventuras_mais():
     html = _ler("index.html")
-    for id_ in ('id="proximo-passo"', 'id="proximo-passo-ir"', 'id="herois-amigos"', 'id="herois-amigos-lista"',
-                'id="aventuras-mais"'):
+    for id_ in ('id="herois-amigos"', 'id="herois-amigos-lista"', 'id="aventuras-mais"'):
         assert id_ in html, id_
+    # Redesenho de Heróis (19/12): o "Próximo passo" saiu; repetia o botão da faixa da Guilda.
+    assert 'id="proximo-passo"' not in html
     js = _ler("app.js")
     assert "function carregarAmigosOnline(" in js
     assert "atalho-sobra" in js
