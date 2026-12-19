@@ -169,7 +169,7 @@ O arquivo `deploy/litellm.proxy.example.yaml` repete o mesmo desenho para quem q
 
 ## Cota, teste e pagamento
 
-- `TRIAL_DAYS=7`, `TRIAL_TURNS_PER_DAY=40`, `FREE_TURNS_PER_DAY=20`.
+- `TRIAL_DAYS=7`, `TRIAL_TURNS_PER_DAY=40`, `FREE_TURNS_PER_DAY=40`.
 - `PAID_TURNS_PER_DAY=0` significa sem teto diário na rota paga. Um número positivo liga o teto.
 - A compra de Diamantes e do Pro fica desligada até `PAGAMENTOS_GATEWAY=mercadopago` (ou `falso`, para testar sem dinheiro). Variáveis, estados do pedido e estornos: `docs/pagamentos.md`.
 - `POST /api/billing/webhook` é um esboço antigo de assinatura e responde 501. Os avisos do Mercado Pago chegam em `POST /api/diamantes/aviso`.
