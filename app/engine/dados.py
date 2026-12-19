@@ -103,11 +103,9 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
     if origem in {"trespassar", "ligeiro"}:
         golpe = ORIGENS[origem][0]
         return (f"Dano extra ({golpe})" if efeito else golpe), "jogador"
-    if origem == "derrubar":
-        return (f"Salvaguarda de {nome}" if nome else "Salvaguarda do inimigo"), "inimigo"
     if origem == "viagem":
         return (f"Viagem: {nome}" if nome else "Dia de viagem"), "jogador"
-    if origem in {"sair_inimigo", "area"}:
+    if origem in {"derrubar", "sair_inimigo", "area"}:
         return (f"Salvaguarda de {nome}" if nome else "Salvaguarda do inimigo"), "inimigo"
     if origem == "iniciativa":
         # A iniciativa rola sozinha (sem clique): é a ordem do combate, não a ação do jogador.
@@ -143,6 +141,43 @@ def _conta_do_dano(dados: list[dict], dano: dict) -> str:
     return texto + f" ({'dado' if len(valores) == 1 else 'dados'}: {' e '.join(valores)})"
 
 
+def _anotar_grupo(atual: dict, quem: str, origem: str, fase: str, nota: dict) -> None:
+    """O que o motor anotou para o grupo novo: lado, dano, ataque inimigo, PV e a conta da iniciativa."""
+    # Lado de quem rola, para a mesa dar outra cor ao dado do inimigo.
+    if quem == "inimigo" or (origem == "iniciativa" and nota.get("nome")):
+        atual["lado"] = "inimigo"
+    elif quem in {"jogador", "iniciativa", "reacao"}:
+        atual["lado"] = "jogador"
+    dano = nota.get("dano") if fase == "efeito" and isinstance(nota.get("dano"), dict) else None
+    if dano:
+        atual["dano"] = dano
+    # Ataque inimigo: a conta fechada pelo motor (d20 usado + mod contra a CA) e os PV do herói.
+    if quem == "inimigo" and fase == "d20" and isinstance(nota.get("ataque"), dict):
+        atual["ataque"] = dict(nota["ataque"])
+    cura = dano is not None and dano.get("efeito") in {"cura", "temporario"}
+    if (quem == "inimigo" or origem == "recuo" or cura) and fase == "efeito" and isinstance(nota.get("pv"), dict):
+        atual["pv"] = dict(nota["pv"])
+    # Iniciativa: d20 + modificador = total, como o motor ordenou.
+    if origem == "iniciativa" and nota.get("total") is not None:
+        atual["iniciativaConta"] = {"mod": int(nota.get("mod") or 0), "total": int(nota["total"]),
+                                    "atributo": str(nota.get("atributo") or "")}
+
+
+_ROTULO_DO_EFEITO = {"cura": "Sua cura", "temporario": "Seus PV temporários"}
+
+
+def _conta_no_grupo(g: dict, dano: dict) -> None:
+    """A conta do dano (ou da cura) em texto e em campos, para a mesa escrever "d6 + 2 → 5 de dano"."""
+    g["conta"] = _conta_do_dano(g["dados"], dano)
+    # Fase 1d, bug 12: "efeito" diz o que o número é (dano, cura ou PV temporários); a mesa rotula por ele.
+    efeito = str(dano.get("efeito") or "dano")
+    g["danoConta"] = {"mod": int(dano.get("mod") or 0), "bruto": int(dano.get("bruto") or 0),
+                      "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or ""), "efeito": efeito,
+                      **({"fonte": str(dano["fonte"])} if dano.get("fonte") else {})}
+    if g["rotulo"] == "Efeito da técnica" and efeito in _ROTULO_DO_EFEITO:
+        g["rotulo"] = _ROTULO_DO_EFEITO[efeito]
+
+
 def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) -> dict | None:
     """Agrupa os dados rolados na ordem em que o motor rolou.
 
@@ -176,23 +211,7 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
             atual = _grupo(chave, rotulo, quem)
             if golpe and fase == "d20":
                 atual["resumo"] = resumo_mecanico(golpe)
-            # Lado de quem rola, para a mesa dar outra cor ao dado do inimigo.
-            if quem == "inimigo" or (origem == "iniciativa" and nota.get("nome")):
-                atual["lado"] = "inimigo"
-            elif quem in {"jogador", "iniciativa", "reacao"}:
-                atual["lado"] = "jogador"
-            if fase == "efeito" and isinstance(nota.get("dano"), dict):
-                atual["dano"] = nota["dano"]
-            # Ataque inimigo: a conta fechada pelo motor (d20 usado + mod contra a CA) e os PV do herói.
-            if quem == "inimigo" and fase == "d20" and isinstance(nota.get("ataque"), dict):
-                atual["ataque"] = dict(nota["ataque"])
-            cura = isinstance(nota.get("dano"), dict) and nota["dano"].get("efeito") in {"cura", "temporario"}
-            if (quem == "inimigo" or origem == "recuo" or cura) and fase == "efeito" and isinstance(nota.get("pv"), dict):
-                atual["pv"] = dict(nota["pv"])
-            # Iniciativa: d20 + modificador = total, como o motor ordenou.
-            if origem == "iniciativa" and nota.get("total") is not None:
-                atual["iniciativaConta"] = {"mod": int(nota.get("mod") or 0), "total": int(nota["total"]),
-                                            "atributo": str(nota.get("atributo") or "")}
+            _anotar_grupo(atual, quem, origem, fase, nota)
             # Ação: o ataque e o dano do mesmo golpe compartilham a ação (a mesa pode rolá-los juntos).
             atual["acao"] = semente
             grupos.append(atual)
@@ -215,17 +234,7 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         g["acao"] = acoes.setdefault(g["acao"], f"a{len(acoes)}")
         dano = g.pop("dano", None)
         if dano:
-            g["conta"] = _conta_do_dano(g["dados"], dano)
-            # Os mesmos números em campos, para a mesa escrever "d6 + 2 → 5 de dano".
-            # Fase 1d, bug 12: "efeito" diz o que o número é (dano, cura ou PV temporários); a mesa rotula por ele.
-            efeito = str(dano.get("efeito") or "dano")
-            g["danoConta"] = {"mod": int(dano.get("mod") or 0), "bruto": int(dano.get("bruto") or 0),
-                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or ""), "efeito": efeito,
-                              **({"fonte": str(dano["fonte"])} if dano.get("fonte") else {})}
-            if efeito == "cura" and g["rotulo"] == "Efeito da técnica":
-                g["rotulo"] = "Sua cura"
-            elif efeito == "temporario" and g["rotulo"] == "Efeito da técnica":
-                g["rotulo"] = "Seus PV temporários"
+            _conta_no_grupo(g, dano)
     pedido = {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
     if iniciativa and any(g["quem"] == "iniciativa" for g in grupos):
         pedido["iniciativa"] = {
@@ -267,26 +276,35 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         "critico": bool(rolagem.get("critico")),
         "modificadores": [],
     }
+    _extras_do_resumo(rolagem, resumo)
+    if mod is not None:
+        resumo["modificadores"] = _partes_do_modificador(rolagem, int(mod))
+    return resumo
+
+
+def _extras_do_resumo(rolagem: dict, resumo: dict) -> None:
+    """Fontes de vantagem, troca da Inspiração, efeito, dano e o recuo psíquico, quando o motor os mandou."""
     if rolagem.get("lados"):
         # Fase 1d, bug 13: a fonte de cada vantagem e desvantagem ("Desvantagem: envenenado").
         resumo["lados"] = [{"lado": str(d.get("lado") or ""), "fonte": str(d.get("fonte") or "")}
                            for d in rolagem["lados"] if isinstance(d, dict)]
     if isinstance(rolagem.get("inspiracao"), dict):
         resumo["inspiracao"] = dict(rolagem["inspiracao"])  # Fase 1d, bug 5: "d20 2 → 7 (+5)" na mesa
-    if rolagem.get("efeito"):
-        resumo["efeito"] = rolagem["efeito"]
-    if rolagem.get("dano"):
-        resumo["dano"] = rolagem["dano"]
+    for chave in ("efeito", "dano"):
+        if rolagem.get(chave):
+            resumo[chave] = rolagem[chave]
     if rolagem.get("psiquicoD6"):
         resumo["psiquico"] = int(rolagem.get("psiquico") or 0)
         resumo["psiquicoD6"] = int(rolagem["psiquicoD6"])
         if rolagem.get("psiquicoPoupado"):
             resumo["psiquicoPoupado"] = True
-    if mod is None:
-        return resumo
+
+
+def _partes_do_modificador(rolagem: dict, mod: int) -> list[dict]:
+    """O modificador em partes (atributo ou perícia, proficiência, especialização, notas com número e o resto)."""
     atributo = rolagem.get("atributo")
     partes = []
-    restante = int(mod)
+    restante = mod
     if atributo in ATTRIBUTES and rolagem.get("modAtributo") is not None:
         partes.append({"rotulo": _rotulo_do_atributo(atributo, str(rolagem.get("pericia") or "")),
                        "valor": int(rolagem["modAtributo"])})
@@ -305,8 +323,7 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
     if restante or not partes:
         rotulo = "Teto do nível" if tem_teto and restante < 0 else ("Outros bônus" if partes else "Modificador")
         partes.append({"rotulo": rotulo, "valor": restante})
-    resumo["modificadores"] = partes
-    return resumo
+    return partes
 
 
 _NOTA_COM_NUMERO = re.compile(r"^(?P<rotulo>[^:]+?) (?P<sinal>[+−-])(?P<valor>\d+)$")

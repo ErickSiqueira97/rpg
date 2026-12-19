@@ -156,7 +156,7 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     t.target, t.start = None, []
     if t.modo_t in {"ataque", "condicao", "area"} and not t.healing and not t.vigor:
         pergunta = _fora_da_luta_sem_alvo(world, intent, t, action)
-        if pergunta is not None or getattr(t, "objeto", ""):
+        if pergunta is not None or bool(getattr(t, "objeto", None)):
             return pergunta
         t.target, t.start = _combat_target(world, intent, _fold(action))
         if t.target is None:

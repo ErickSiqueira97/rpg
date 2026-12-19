@@ -266,6 +266,14 @@ def _kit_da_criacao(body: dict, sheet: dict) -> tuple[str, dict]:
     return kit_id, trocas
 
 
+def _pericia_da_raca(sheet: dict, pericia_raca: str) -> None:
+    """Fase 1d, bug 7: o Humano ganha +1 perícia (catálogo de raças). Ela fica em "periciasRaca" e entra em "pericias",
+    para o teste somar a proficiência e a folha mostrar a fonte (antes "periciasRaca" nunca era gravada)."""
+    if sheet.get("racaId") == "humano" and pericia_raca in SKILL_NAMES:
+        sheet["periciasRaca"] = [pericia_raca]
+        sheet["pericias"] = list(dict.fromkeys([*(sheet.get("pericias") or []), pericia_raca]))
+
+
 def _build_sheet(
     body: dict,
     origin: str,
@@ -308,12 +316,7 @@ def _build_sheet(
     sheet["classeId"] = class_id
     if body.get("raca"):
         sheet["racaId"] = str(body.get("raca"))
-    # Fase 1d, bug 7: o Humano ganha +1 perícia (catálogo de raças). Ela fica em "periciasRaca" e entra em "pericias",
-    # para o teste somar a proficiência e a folha mostrar a fonte (antes "periciasRaca" nunca era gravada).
-    pericia_raca = str(body.get("periciaRaca") or "")
-    if sheet.get("racaId") == "humano" and pericia_raca in SKILL_NAMES:
-        sheet["periciasRaca"] = [pericia_raca]
-        sheet["pericias"] = list(dict.fromkeys([*(sheet.get("pericias") or []), pericia_raca]))
+    _pericia_da_raca(sheet, str(body.get("periciaRaca") or ""))
     if body.get("variante"):
         sheet["varianteRaca"] = str(body.get("variante"))[:40]
     if body.get("via"):

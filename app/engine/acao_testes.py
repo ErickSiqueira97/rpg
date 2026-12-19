@@ -342,6 +342,27 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str, character
     return {"linhas": lines, "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def _lado_da_atitude(world: dict) -> dict | None:
+    """Influenciar: alvo amigável dá vantagem; hostil (ou herói procurado) dá desvantagem. Com a fonte (bug 13)."""
+    attitude = str(world.get("atitudeAlvo") or "")
+    if attitude == "amigavel":
+        return {"lado": "vantagem", "fonte": "o alvo é amigável"}
+    if attitude == "hostil":
+        return {"lado": "desvantagem", "fonte": "o alvo é hostil"}
+    if not attitude and int(world.get("procurado") or 0) >= 2:
+        return {"lado": "desvantagem", "fonte": "você é procurado"}
+    return None
+
+
+def _notas_da_linha(notes: list[str], lados: list[dict], *, anulam: bool) -> str:
+    """Fase 1d, bug 13: as notas da linha com a fonte de toda vantagem e desvantagem, também a que não vira nota
+    (árbitro, atitude do alvo), e o aviso quando as duas se anulam."""
+    notas = [*notes, *(f"{d['lado']}: {d['fonte']}" for d in lados if d["fonte"] not in notes)]
+    if anulam and lados:
+        notas.append("vantagem e desvantagem se anulam")
+    return (" · " + ", ".join(notas)) if notas else ""
+
+
 def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
     is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
     target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
@@ -397,16 +418,10 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     elif is_influence:
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
-        attitude = str(world.get("atitudeAlvo") or "")
-        if not attitude and int(world.get("procurado") or 0) >= 2:
-            attitude = "hostil"
-        if attitude == "amigavel":
-            advantage = True
-            lados.append({"lado": "vantagem", "fonte": "o alvo é amigável"})
-        elif attitude == "hostil":
-            disadvantage = True
-            lados.append({"lado": "desvantagem", "fonte": "você é procurado" if not world.get("atitudeAlvo")
-                          else "o alvo é hostil"})
+        lado = _lado_da_atitude(world)
+        if lado:
+            advantage, disadvantage = advantage or lado["lado"] == "vantagem", disadvantage or lado["lado"] == "desvantagem"
+            lados.append(lado)
     else:
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
@@ -456,12 +471,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     linha = f"🎲 {rotulo_txt}{modo_txt}: {shown} + {flat} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
     if intent.get("forcado"):
         linha += " · teste obrigatório"
-    # Fase 1d, bug 13: a fonte de toda vantagem e desvantagem aparece, também a que não vira nota (árbitro, atitude).
-    notas_linha = [*notes, *(f"{d['lado']}: {d['fonte']}" for d in lados if d["fonte"] not in notes)]
-    if advantage == disadvantage and lados:
-        notas_linha.append("vantagem e desvantagem se anulam")
-    if notas_linha:
-        linha += " · " + ", ".join(notas_linha)
+    linha += _notas_da_linha(notes, lados, anulam=advantage == disadvantage)
     lines = [linha]
     if insp_line:
         lines.append(insp_line)

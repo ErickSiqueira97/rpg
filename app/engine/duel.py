@@ -115,7 +115,8 @@ def make_profile(
         sides = max(sides, 8 if (estagio >= 1 or level >= 5) else 6)
     if mundo is None:
         ability = attrs.get(spec["atributo"], attrs.get(weapon_attr, 10))
-        arma, qtd, item_dano, item_notas = "", 1, 0, []
+        item_notas: list[str] = []
+        arma, qtd, item_dano = "", 1, 0
     else:
         # A arma de verdade: o atributo dela (acuidade, distância), quantos dados rola e o bônus fixo do item.
         ability = attrs.get(weapon_attr, 10)
@@ -226,6 +227,23 @@ def _quem_ataca(attacker: dict, golpe: int) -> str:
     return f"{attacker['nome']} ({golpe + 1}º ataque, Ataque Extra da classe no nível {attacker.get('nivel') or 1})"
 
 
+def _expressao_do_dano(attacker: dict, dados: str, desarmado: bool, extra: int, oculto: int, tempero: int) -> str:
+    """"1d6 (Adaga)+3+2 (item) + golpe oculto 2d6": a conta do dano do golpe, como a linha mostra."""
+    expressao = dados
+    if attacker.get("arma") and not desarmado:
+        expressao += f" ({attacker['arma']})"
+    if attacker["mod"]:
+        expressao += f"{attacker['mod']:+d}"
+    if extra:
+        notas = ", ".join(attacker.get("danoExtraNotas") or [])
+        expressao += f"{extra:+d}" + (f" ({notas})" if notas else "")
+    if oculto > 0:
+        expressao += f" + golpe oculto {oculto}d6"
+    if tempero > 0:
+        expressao += f" + golpe temperado {tempero}d6"
+    return expressao
+
+
 def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0, tempero: int = 0,
             golpe: int = 0) -> tuple[int, str]:
     ac = defender["ca"] + (2 if defender.get("defesa") else 0)
@@ -268,18 +286,8 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
             defender["vida"] = 1
     kind = "crítico" if crit else "acerto"
     hp = max(0, defender["vida"])
-    damage_expression = f"{base} (desarmado)" if desarmado else f"{len(dice)}d{sides}"
-    if attacker.get("arma") and not desarmado:
-        damage_expression += f" ({attacker['arma']})"
-    if attacker["mod"]:
-        damage_expression += f"{attacker['mod']:+d}"
-    if extra:
-        notas = ", ".join(attacker.get("danoExtraNotas") or [])
-        damage_expression += f"{extra:+d}" + (f" ({notas})" if notas else "")
-    if sneak:
-        damage_expression += f" + golpe oculto {oculto}d6"
-    if fogo:
-        damage_expression += f" + golpe temperado {tempero}d6"
+    damage_expression = _expressao_do_dano(attacker, f"{base} (desarmado)" if desarmado else f"{len(dice)}d{sides}",
+                                           desarmado, extra, oculto, tempero)
     damage_roll = f"🎲 dano {damage_expression} = {rolled_damage}"
     if rolled_damage < 1:
         damage_roll += " (mínimo 1)"
