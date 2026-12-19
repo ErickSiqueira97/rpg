@@ -3,7 +3,7 @@
   background: color-mix(in srgb, var(--papel, #f4ead3) 92%, var(--ouro, #b08a3e)); }
 .rec-titulo { margin: 0 0 0.4rem; font: 400 var(--fs-xl, 1.3rem)/1.2 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
 .rec-numeros { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
-.rec-contador { display: flex; align-items: baseline; gap: 0.4rem; margin: 0; }
+.rec-contador { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; margin: 0; }
 .rec-rotulo { font: 600 var(--fs-sm, 0.9rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.06em; }
 .rec-valor { font: 400 var(--fs-2xl, 1.6rem)/1 var(--titulo, serif); color: var(--ouro-texto, #6e5317); font-variant-numeric: tabular-nums; }
 .rec-origem { font: italic var(--fs-sm, 0.9rem)/1.2 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }

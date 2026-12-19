@@ -6818,7 +6818,7 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
-const RECOMPENSA_JS = "/static/recompensa.js?v=2";
+const RECOMPENSA_JS = "/static/recompensa.js?v=3";
 
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
