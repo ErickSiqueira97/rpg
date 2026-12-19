@@ -281,4 +281,11 @@ ESCOLHAS: dict[str, dict] = {
             "Fingiu aceitar o pedido para ler o contrato.", "leu o contrato do Tutor, achou a cláusula da Grande Ampulheta.",
             pista="O contrato do Tutor diz que cada vidro vira um grão da Grande Ampulheta."),
     )},
+    "cripta-de-khorval": {"pergunta": "Os mineiros de Pedrasul mal falam dos sumidos, de medo. Ganhar a confiança da vila antes de descer ou forçar a entrada da cripta por conta própria?", "opcoes": (
+        _op("ouvir", "Ouvir os mineiros", "Fico na vila e ouço os mineiros antes de descer.", ("ouco os mineiros", "ouvir os mineiros", "falo com os mineiros", "converso com a vila"),
+            "Ouviu os mineiros de Pedrasul antes de descer à cripta.", "ouviu os mineiros, desceu sabendo onde o chão da cripta é firme.",
+            pista="Os mineiros marcam os trechos firmes do chão da cripta: quem desce avisado não acorda a pedra à toa."),
+        _op("forcar", "Forçar a entrada", "Forço a passagem sob o moinho por conta própria.", ("forco a passagem", "forcar a entrada", "desco sozinho", "arrombo a entrada"),
+            "Forçou a passagem sob o velho moinho sem avisar a vila.", "forçou a passagem, o estrondo acordou a Aranhapétrea no meio do sono e ela perdeu o prumo.", vida=2, chefe=0.15),
+    )},
 }
