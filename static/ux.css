@@ -2462,6 +2462,10 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-poderes { grid-area: poderes; }
   .gravura .tecnicas-hub .tec-col-detalhe { grid-area: det; align-self: start; }
   .gravura .tecnicas-hub .tec-mao-fila { grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: 0.4rem; }
+  /* Ajuste pós-#298: no leque do deck o nome comprido ("Impacto Concentrado") perdia a última letra sob a
+     carta seguinte. Fonte um ponto menor e quebra por palavra: o nome usa a carta toda e quebra na palavra,
+     sem cortar letra no meio. */
+  .gravura .tecnicas-hub .tec-mao-nome { font-size: var(--fs-sm); overflow-wrap: break-word; max-width: 100%; }
   /* Aulas dos mestres em linhas curtas: nome e regra (1 linha, o resto no title) à esquerda, botão à direita. */
   .gravura .tecnicas-hub .tec-mestres .tec-aula { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
   .gravura .tecnicas-hub .tec-mestres .tec-aula-textos { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
