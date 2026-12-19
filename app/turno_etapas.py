@@ -325,6 +325,9 @@ def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dic
     if mochila is not None:
         character.satchel = mochila
     world["inventario"] = [*(world.get("inventario") or []), premio["item"]]
+    from app.recompensa import registrar_item
+
+    registrar_item(world, premio["item"], "guardião vencido")  # Fase 2, item 19: entra na revelação do fim
     if isinstance(world.get("mochilaInicial"), dict):
         inicial = dict(world["mochilaInicial"])
         inicial["inventario"] = [*(inicial.get("inventario") or []), premio["item"]]
@@ -349,6 +352,7 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     e_rotina = rotina.eh_rotina(str(world.get("roteiroId") or ""))
     ficha_antes = dict(sheet)
     eventos_antes = len(world.get("eventos") or [])
+    inventario_antes = list(world.get("inventario") or [])
     sheet, premio, rotina_sem_pagamento = _xp_da_conclusao(settings, character, world, memory, saga_id,
                                                            sheet, now, e_rotina)
     sheet = _chamado_da_conclusao(character, world, sheet)
@@ -379,6 +383,12 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
         world["diamantesGanhos"] = {"valor": int(reward["valores"].get("diamantes") or 0),
                                     "origem": ORIGEM_DIAMANTES[tipo_pago], "saldo": int(reward.get("diamantes") or 0)}
     _ganhos_da_conclusao(world, ficha_antes, sheet, eventos_antes, premio, rotina_sem_pagamento)
+    from app.recompensa import montar
+
+    # Fase 2, Frente C: a revelação da tela de recompensas (itens por raridade, contadores e o nível).
+    montar(world, ficha_antes, sheet, {**premio, "runas": int(premio.get("runas") or 0) + runas_achado},
+           inventario_antes=inventario_antes, achado=str(world.get("_achadoNome") or ""), pago=not rotina_sem_pagamento)
+    world.pop("_achadoNome", None)
     if (memory.get("tipo") or "missao") != "saga":
         world["exaustao"] = 0
         world["formas"] = []
@@ -471,6 +481,7 @@ def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dic
         return sheet, 0
     if achado.get("nome"):
         world["inventario"] = [*(world.get("inventario") or []), achado["nome"]]
+        world["_achadoNome"] = achado["nome"]
     anotar_evento(world, achado["linha"])
     return sheet, int(achado.get("runas") or 0)
 

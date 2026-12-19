@@ -1270,7 +1270,8 @@ function mostrarJogador(jogador) {
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
   ritmoMesa = (jogador.preferencias && jogador.preferencias.ritmoMesa) === "rapido" ? "rapido" : "normal";
   const prefsSom = jogador.preferencias || {};
-  somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 60, mudo: prefsSom.somMudo === true };
+  somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 35, mudo: prefsSom.somMudo === true };
+  mostrarBotaoSom();
   mostrarVolumeMesa();
   import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   aplicarPrefsVoz(prefsSom.voz);
@@ -1307,12 +1308,13 @@ var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
 var ritmoMesa; // preferência do perfil: "normal" ou "rapido" (sem valor inicial: ver visualMesa)
 var somMesa; // preferência do perfil: { volume 0-100, mudo }
 function visualDaMesa() {
-  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 60, mudo: false }, aoMudarSom: salvarSomMesa };
+  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa };
 }
 // Som dos dados (volume e mudo) fica no perfil. Nada toca antes do primeiro toque na página.
 function salvarSomMesa(mudanca) {
-  somMesa = { ...(somMesa || { volume: 60, mudo: false }), ...mudanca };
+  somMesa = { ...(somMesa || { volume: 35, mudo: false }), ...mudanca };
   mostrarVolumeMesa();
+  mostrarBotaoSom();
   import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   if (!token) return;
   const corpo = {};
@@ -1321,6 +1323,16 @@ function salvarSomMesa(mudanca) {
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify(corpo) })
     .catch((error) => say("Não foi possível salvar o som dos dados: " + error.message));
 }
+// Fase 2, item 28: silenciar todos os sons do jogo (dados, acerto, crítico, recompensa, nível), lembrado na conta.
+function mostrarBotaoSom() {
+  const b = document.querySelector("#som-alternar");
+  if (!b) return;
+  const mudo = Boolean(somMesa && somMesa.mudo);
+  b.setAttribute("aria-pressed", String(mudo));
+  b.textContent = mudo ? "Ligar os sons" : "Silenciar os sons";
+}
+document.querySelector("#som-alternar").addEventListener("click", () => salvarSomMesa({ mudo: !(somMesa && somMesa.mudo) }));
+window.rpgTom = (nome) => import("/static/mesa/som.js").then((m) => m.tocarTom(nome)).catch(() => false);
 function mostrarVolumeMesa() {
   const campo = document.querySelector("#mesa-volume");
   if (!campo || !somMesa) return;
@@ -1672,7 +1684,7 @@ async function abrirLoja(aba) {
       avisar: say,
       ritmo: () => ritmoMesa || "normal",
       // A prévia respeita o som do perfil, e o botão de som dela salva no perfil.
-      som: () => somMesa || { volume: 60, mudo: false },
+      som: () => somMesa || { volume: 35, mudo: false },
       aoMudarSom: salvarSomMesa,
     });
   } catch (error) {
@@ -1705,7 +1717,7 @@ async function atualizarColecaoLoja() {
           window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
           carregarFichas().catch(() => {});
         }
-      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 60, mudo: false }, aoMudarSom: salvarSomMesa });
+      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa });
   } catch (error) {
     say(error.message);
   }
@@ -6716,6 +6728,8 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
+const RECOMPENSA_JS = "/static/recompensa.js?v=1";
+
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
   const encerrada = missaoEncerrada(mundo);
@@ -6732,7 +6746,26 @@ function atualizarFimMissao(mundo) {
   // O que a conclusão rendeu (XP, Runas, nível com o ganho de PV, Chamado do Poço), uma linha cada.
   const p = document.querySelector("#fim-missao-texto");
   p.textContent = texto;
-  if (status === "concluida") (mundo.ganhosDaConclusao || []).forEach((l) => p.append(no("br"), semEmoji(l)));
+  // Fase 2, Frente C: com a revelação (static/recompensa.js), as linhas de XP, Runas, Diamantes, itens, nível e eco
+  // saem do texto e entram animadas no cartão; o resto (Chamado do Poço, rank) fica no texto.
+  const revela = status === "concluida" && mundo.recompensa;
+  const cobertas = /^(\+\d|▲|Achado|Na mochila|Porque você)/;
+  if (status === "concluida") (mundo.ganhosDaConclusao || []).filter((l) => !revela || !cobertas.test(String(l))).forEach((l) => p.append(no("br"), semEmoji(l)));
+  if (revela) {
+    let host = fim.querySelector("#fim-recompensa");
+    if (!host) {
+      host = document.createElement("section");
+      host.id = "fim-recompensa";
+      host.className = "fim-recompensa";
+      host.setAttribute("aria-live", "polite");
+      p.after(host);
+    }
+    if (host.dataset.chave !== JSON.stringify(mundo.recompensa)) {
+      host.dataset.chave = JSON.stringify(mundo.recompensa);
+      delete host.dataset.revelado;
+      carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa)).catch(() => {});
+    }
+  }
   // Fase 2, item 4: aviso dos Diamantes com a origem, uma vez por conclusão.
   const dg = mundo.diamantesGanhos;
   if (status === "concluida" && dg && dg.valor > 0 && fim.dataset.diamantes !== String(dg.saldo)) {
@@ -6922,6 +6955,22 @@ async function mostrarAberturaGravada(tentativas = 8) {
   return { ok: false, mensagem: "A abertura ainda não ficou pronta. Recarregue a página em instantes." };
 }
 
+// Fase 2, item 20: crítico do herói com selo e som curtos; subida de nível no meio da missão com momento próprio.
+// A tela de fim tem a revelação dela (atualizarFimMissao), então lá não repete.
+function momentosDoTurno(antes, depois, nivelAntes) {
+  const nova = (depois && depois.ultimaRolagem) || null;
+  const velha = (antes && antes.ultimaRolagem) || null;
+  const mudou = nova && JSON.stringify(nova) !== JSON.stringify(velha);
+  const critico = mudou && (nova.critico === true || (nova.tipo === "teste" && Number(nova.usado) === 20 && nova.resultado !== "falha"));
+  const subiu = fichaAtual && nivelAntes && Number(fichaAtual.nivel) > nivelAntes && !missaoEncerrada(depois);
+  if (!critico && !subiu) return;
+  carregarTardio(RECOMPENSA_JS).then(() => {
+    if (!window.rpgRecompensa) return;
+    if (critico) rpgRecompensa.critico(nova.tipo === "ataque" ? "o golpe dobra os dados" : "20 natural");
+    if (subiu) rpgRecompensa.nivel({ para: Number(fichaAtual.nivel), destravou: [] }, fichaAtual.nome);
+  }).catch(() => {});
+}
+
 async function lerEventos(response, atual, acao, contexto = {}) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -6975,11 +7024,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;
         preencherPainel(data.mundo, data.resumo, fichaAtual);
+        const nivelAntes = fichaAtual && Number(fichaAtual.nivel);
         try {
           await atualizarFichaAventura();
         } catch (error) {
           fichaRefreshError = error.message;
         }
+        momentosDoTurno(contexto.mundoAntes, data.mundo, nivelAntes);
         if (data.cota) mostrarCota(Object.assign({ diasDeTeste: cotaAtual && cotaAtual.diasDeTeste }, data.cota));
         if (String((data.mundo || {}).objetivoStatus || "").startsWith("conclu")) atualizarTopo();  // Fase 2, item 9
         document.querySelector("#comecar").hidden = true;

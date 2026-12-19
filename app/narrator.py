@@ -90,7 +90,7 @@ PROTECTED_WORLD = (
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "turnosNaMissao", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
+    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "itensGanhos", "turnosNaMissao", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "aliados", "chamado", "feridoNaLuta", "bencao", "marcaAlvo", "halo", "coragem", "companheiro", "casacaTinta",

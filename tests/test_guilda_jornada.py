@@ -265,4 +265,9 @@ async def test_um_contrato_de_ponta_a_ponta(tmp_path, dados_no_maximo):  # noqa:
             if r["mundo"].get("objetivoStatus") == "concluida":
                 break
         assert r["mundo"]["objetivoStatus"] == "concluida"
+        # Fase 2, Frente C: a conclusão jogada pela API traz a revelação montada pelo servidor.
+        rec = r["mundo"]["recompensa"]
+        assert rec["xp"]["ganho"] > 0 and rec["xp"]["total"] >= rec["xp"]["ganho"] and rec["runas"]["ganho"] > 0
+        assert rec["diamantes"] is None or rec["diamantes"]["origem"]
+        assert all(i["origem"] and i["raridade"] for i in rec["itens"])
     app.state.store.close()
