@@ -254,7 +254,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .loja-cartao { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--filete, #5c5a53); min-width: 0; }
 .loja-cartao[data-em-uso="true"] { border-color: var(--ouro, #d4b06a); box-shadow: 0 0 0 1px var(--ouro, #d4b06a); }
 .loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: var(--ouro, #d4b06a); }
-.loja-cartao-nome { margin: 0; font: 600 var(--fs-lg)/1.25 var(--texto, serif); overflow-wrap: anywhere; }
+.loja-cartao-nome { margin: 0; font: 600 var(--fs-lg)/1.25 var(--texto, serif); overflow-wrap: break-word; word-break: normal; hyphens: auto; }
 .loja-cartao-desc { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--sepia, #a6a39a); }
 .loja-cartao-peso { margin: 0; font-size: var(--fs-xs); letter-spacing: 0.02em; color: var(--sepia, #a6a39a); font-style: italic; }
 .loja-cartao-botoes { display: flex; gap: 0.4rem; margin-top: 0.3rem; }

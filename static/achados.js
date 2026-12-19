@@ -3,15 +3,19 @@
 // o que já caiu vem em cor com o selo "Achado". O servidor manda a lista, a ficha de cada peça e as chances
 // (GET /api/personagens/{id}/achados). Este arquivo só baixa quando o livro abre (a primeira tela não o usa)
 // e monta a própria janela. As peças de desenho vêm do inventario.js (rpgInventario.pecas).
+// No celular a janela da loja vira coluna com overflow escondido e só a .loja-painel rola; o corpo do livro
+// precisa rolar do mesmo jeito, senão o fim da lista e o texto ficavam cortados.
 
 const ESTILO = `
 #achados-dialog .achados-conta { margin: 0; color: var(--sepia); }
 #achados-dialog .achados-como { margin: 0.75rem 0; }
-#achados-dialog .achados-como dl { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; margin: 0.5rem 0; }
+#achados-dialog[open] > .achados-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+#achados-dialog .achados-como dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 0.25rem 1rem; margin: 0.5rem 0; }
+#achados-dialog .achados-como :is(dt, dd) { min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
 #achados-dialog .achados-como dd { margin: 0; text-align: right; }
 #achados-dialog .achados-como ul { margin: 0.5rem 0 0; padding-left: 1.2rem; list-style: disc; }
 #achados-dialog .achados-grupo { margin-top: 1rem; }
-#achados-dialog .achados-grupo h3 { display: flex; align-items: baseline; justify-content: space-between; }
+#achados-dialog .achados-grupo h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; }
 #achados-dialog .achados-grupo h3 small { color: var(--sepia); font-weight: 400; }
 #achados-dialog .inv-celula[data-achado="false"] .inv-medalha { filter: grayscale(1); opacity: 0.55; }
 #achados-dialog .inv-celula[data-achado="false"] .inv-celula-nome { color: var(--sepia); }

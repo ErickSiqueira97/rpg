@@ -1833,9 +1833,10 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
 .gravura .inv-celula .inv-icone { width: 1.8rem; height: 1.8rem; }
 .gravura .inv-qtd { position: absolute; right: -0.35rem; bottom: -0.35rem; min-width: 1.4rem; padding: 0 0.2rem; background: var(--tinta); color: var(--papel); font: 700 var(--fs-min)/1.4 var(--texto); text-align: center; }
+/* Fase 1d, bug 12: o nome sai inteiro (quebra entre palavras, hifeniza se preciso), sem reticências no meio. */
 .gravura .inv-celula-nome {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font: 400 var(--fs-min)/1.2 var(--texto); text-align: center; overflow-wrap: anywhere;
+  display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible;
+  font: 400 var(--fs-min)/1.2 var(--texto); text-align: center; max-width: 100%; overflow-wrap: break-word; word-break: normal; hyphens: auto;
 }
 
 /* ---------- Celular: detalhes numa folha que sobe de baixo ---------- */
@@ -3042,9 +3043,9 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inventario .inv-celula .inv-medalha { width: var(--espaco-lado); height: var(--espaco-lado); }
 .gravura .inventario .inv-espaco { min-height: calc(var(--espaco-lado) + 1.7rem); padding: 0.3rem 0.2rem; gap: 0.25rem; min-width: 0; }
 .gravura .inv-palco[data-boneco="pe"] .inv-coluna { gap: 0.55rem; }
-/* rótulo e nome: 12,5 px, sem versalete; nome do item em até duas linhas, cortado com reticências */
+/* rótulo e nome: 12,5 px, sem versalete; o nome do item sai inteiro, quebrando entre palavras (Fase 1d, bug 12) */
 .gravura .inventario .inv-espaco-rotulo {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; overflow-wrap: anywhere;
+  display: block; -webkit-line-clamp: unset; line-clamp: none; max-width: 100%; overflow: visible; overflow-wrap: break-word; word-break: normal; hyphens: auto;
   font: 600 var(--fs-xs)/1.15 var(--texto); text-transform: none; letter-spacing: 0; color: #c9b48a; text-align: center;
 }
 .gravura .inventario .inv-espaco-rotulo.inv-espaco-item { color: #e7d3a4; font-weight: 500; }
@@ -3258,7 +3259,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-carta-selos .tec-estado { white-space: normal; text-align: right; line-height: 1.15; }
 .gravura .tec-carta-topo > .tec-medalha { flex: none; }
 .gravura .tec-carta-corpo { display: grid; gap: 0.25rem; min-width: 0; }
-.gravura .tec-carta-nome { font: 400 var(--fs-lg)/1.1 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.gravura .tec-carta-nome { font: 400 var(--fs-lg)/1.1 var(--titulo); color: var(--tinta); overflow-wrap: break-word; word-break: normal; hyphens: auto; }
 .gravura .tec-carta-resumo { font: 400 var(--fs-sm)/1.3 var(--texto); color: var(--tinta-suave); }
 .gravura .tec-carta-resumo b, .gravura .tec-det-descricao b, .gravura .tec-regra b { color: var(--tinta); font-weight: 600; }
 
@@ -3276,7 +3277,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-vaga:nth-child(even) .tec-mao-carta { transform: rotate(1.2deg); }
 .gravura .tec-mao-carta .tec-cera { position: absolute; top: -0.45rem; right: -0.35rem; }
 .gravura .tec-mao-carta .tec-medalha { width: 3.4rem; height: 3.4rem; }
-.gravura .tec-mao-nome { font: 400 var(--fs-md)/1.05 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.gravura .tec-mao-nome { font: 400 var(--fs-md)/1.05 var(--titulo); color: var(--tinta); max-width: 100%; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
 .gravura .tec-mao-tipo { font: italic var(--fs-xs)/1.2 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .tec-hub .tec-vaga-livre {
   border: 1.5px dashed color-mix(in srgb, var(--filete) 75%, transparent); color: var(--tinta-suave);
@@ -3429,7 +3430,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .tec-aula { flex-wrap: wrap; }
   /* Selo de estado cabe na carta: menos espaço entre letras e quebra em duas linhas se preciso. */
   .gravura .tec-carta-selos { min-width: 0; }
-  .gravura .tec-carta-selos .tec-estado { max-width: 100%; padding: 0.2rem 0.3rem; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+  .gravura .tec-carta-selos .tec-estado { max-width: 100%; padding: 0.2rem 0.3rem; letter-spacing: 0.04em; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
 }
 
 /* Desktop: a lista de heróis vira uma fileira no topo e o hub usa a largura toda, em três colunas

@@ -292,3 +292,100 @@ def test_bug11_armas_de_fogo_chegam_na_loja_como_novidade_com_desenho_proprio():
     for pid in ("pistola", "mosquete"):
         assert ofertas[pid]["novo"] is True and ofertas[pid]["aba"] == "equipamentos"
     assert not any(o["novo"] for pid, o in ofertas.items() if pid not in {"pistola", "mosquete"})
+
+
+# ------------------------------------------------------------------ bug 12: celular (360×640 e 412×892)
+# Como os outros testes de celular (test_ux5_celular, test_regressao_celular), aqui se prova lendo o CSS: a regra
+# certa existe e nenhuma outra, mais específica, a desfaz.
+
+import re  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+
+def _css(nome):
+    return re.sub(r"/\*.*?\*/", "", (STATIC / nome).read_text(encoding="utf-8"), flags=re.S)
+
+
+def _regras(css, seletor):
+    """Corpos de todas as regras cujo seletor é exatamente `seletor` (dentro ou fora de @media)."""
+    return [m.group(1) for m in re.finditer(r"(?:^|[}{;\n])\s*" + re.escape(seletor) + r"\s*\{([^}]*)\}", css)]
+
+
+def _bloco_media(css, cabeca):
+    inicio = css.index(cabeca)
+    profundidade, i = 0, css.index("{", inicio)
+    while True:
+        profundidade += {"{": 1, "}": -1}.get(css[i], 0)
+        if profundidade == 0:
+            return css[inicio:i]
+        i += 1
+
+
+def test_bug12_livro_dos_achados_rola_por_dentro_e_nao_corta_o_fim_no_celular():
+    js = (STATIC / "achados.js").read_text(encoding="utf-8")
+    # A janela é .loja: no celular vira coluna com overflow escondido e só o painel da loja rolava (gravura.css).
+    assert 'P.html("dialog", "gravura perfil loja")' in js
+    assert "dialog.loja[open] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }" in _css("gravura.css")
+    corpo = re.search(r"#achados-dialog\[open\] > \.achados-corpo \{([^}]*)\}", js).group(1)
+    for parte in ("flex: 1 1 auto", "min-height: 0", "overflow-y: auto", "env(safe-area-inset-bottom)"):
+        assert parte in corpo
+    # As chances (rótulo e valor) quebram entre palavras em vez de empurrar a coluna para fora da tela.
+    assert "grid-template-columns: minmax(0, 1fr) minmax(0, auto)" in js
+    assert "#achados-dialog .achados-como :is(dt, dd) { min-width: 0; overflow-wrap: break-word;" in js
+
+
+def test_bug12_faixa_da_voz_entra_no_fluxo_da_acao_e_nao_cobre_a_narracao_no_celular():
+    css = _css("ux.css")
+    # A ação fica presa embaixo e a coluna reserva a altura dela (medida no app.js) para a última narração.
+    assert "#jogo #acao { position: sticky; bottom: 0; z-index: 15; }" in css
+    assert "scroll-padding-bottom: calc(var(--acao-altura, 7.5rem) + 0.5rem)" in css
+    assert '.observe(document.querySelector("#acao"))' in (STATIC / "app.js").read_text(encoding="utf-8")
+    # No computador ela segue flutuando acima da ação; no celular, a última regra a põe no fluxo.
+    assert "position: absolute" in _regras(css, "#jogo .voz-faixa")[0]
+    celular = [b for b in re.findall(r"@media \(max-width: 59\.99rem\) \{(.*?)\n\}", css, flags=re.S) if "#jogo .voz-faixa {" in b]
+    assert len(celular) == 1 and css.index(celular[0]) > css.index("#jogo .voz-faixa {")
+    assert "position: static" in _regras(celular[0], "#jogo .voz-faixa")[0]
+    assert 'id="voz-faixa"' in (STATIC / "index.html").read_text(encoding="utf-8").split('<form id="acao">')[1].split("</form>")[0]
+
+
+def test_bug12_barra_de_xp_do_lobby_aparece_inteira_no_celular():
+    css = _css("ux.css")
+    # HUD do topo: o bloco do herói encolhe (min-width 0, overflow escondido); a barra não pode ter mínimo maior.
+    assert "body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidden; }" in css
+    xp = _regras(css, ".hud-xp")
+    assert xp and all("min-width: 4rem" not in r for r in xp) and "min-width: 0" in xp[0] and "width: 100%" in xp[0]
+    assert "body > .barra-superior .hud-heroi { grid-template-columns: minmax(0, 1fr); }" in css
+    # Cartão do herói: a barra ocupa a linha inteira (o p.ficha-xp vira bloco no celular e a barra tem 100%).
+    assert "width: 100%; max-width: none" in _regras(css, "#lobby .card-personagem .ficha-xp .barra-xp")[0]
+    assert "flex: 1 0 100%; width: 100%" in _regras(css, "#lobby .card-personagem .ficha-xp")[-1]
+
+
+NOMES_DE_CARTAO = [
+    ("gravura.css", ".gravura .inv-celula-nome"),
+    ("gravura.css", ".gravura .inventario .inv-espaco-rotulo"),
+    ("ux.css", "#cidade-inventario .inv-palco .inv-espaco-rotulo"),
+    ("ux.css", ".gravura .tecnicas-hub .tec-carta-nome"),
+    ("ux.css", "dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome"),
+    ("gravura.css", ".gravura .tec-carta-nome"),
+    ("gravura.css", ".gravura .tec-mao-nome"),
+    ("mesa/mesa.css", ".loja-cartao-nome"),
+]
+
+
+def test_bug12_nome_de_cartao_nao_quebra_no_meio_da_palavra_nem_corta_com_reticencias():
+    for arquivo, seletor in NOMES_DE_CARTAO:
+        regras = _regras(_css(arquivo), seletor)
+        assert regras, (arquivo, seletor)
+        for corpo in regras:
+            # "Concentr ado": a quebra em qualquer ponto ficou de fora; quebra entre palavras e hifeniza (lang pt-BR).
+            assert "overflow-wrap: anywhere" not in corpo and "word-break: break-all" not in corpo, seletor
+            # "Pele de Fe...": nada de recorte em 2 linhas com reticências; text-overflow: clip não desfaz o line-clamp.
+            assert "-webkit-line-clamp: 2" not in corpo and "text-overflow: ellipsis" not in corpo, seletor
+        if any("-webkit-line-clamp" in c for c in regras):
+            assert any("-webkit-line-clamp: unset; line-clamp: none" in c for c in regras), seletor
+    assert '<html lang="pt-BR">' in (STATIC / "index.html").read_text(encoding="utf-8")
+    # A regra genérica "quebra em qualquer ponto" (main span, dialog span) perde para a classe do nome.
+    for arquivo, seletor in NOMES_DE_CARTAO[:6]:
+        assert any("overflow-wrap: break-word" in c and "word-break: normal" in c for c in _regras(_css(arquivo), seletor)), seletor
