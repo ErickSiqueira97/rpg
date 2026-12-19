@@ -23,11 +23,12 @@ def test_tabela_por_rank_e_tipo():
     assert P.recompensa_de_conclusao("B", "missao", 8)["xp"] == 2040
     assert P.recompensa_de_conclusao("A", "missao", 11)["xp"] == 2820
     assert P.recompensa_de_conclusao("S", "missao", 20)["xp"] == 4320
-    # Ato de saga e noite em grupo valem 2 contratos; rotina, meio.
+    # Ato de saga vale 2 contratos; rotina, meio. Fase 4.2+4.4: a noite em grupo vale 1 e o tamanho da mesa soma até
+    # 30% (app/mesa_escala.premiar), no lugar do multiplicador de 2.
     assert P.recompensa_de_conclusao("D", "saga", 3)["xp"] == 960
-    assert P.recompensa_de_conclusao("C", "grupo", 6)["xp"] == 2160
+    assert P.recompensa_de_conclusao("C", "grupo", 6)["xp"] == 1080
     assert P.recompensa_de_conclusao("B", "rotina", 9)["xp"] == 1020
-    # Runas: tabela por rank, ato e grupo 1,5 vez.
+    # Runas: tabela por rank, ato 1,5 vez.
     assert P.recompensa_de_conclusao("E", "missao", 1)["runas"] == 50
     assert P.recompensa_de_conclusao("E", "saga", 1)["runas"] == 75
     assert P.recompensa_de_conclusao("S", "missao", 17)["runas"] == 600
@@ -358,6 +359,7 @@ async def test_api_noite_em_grupo_paga_pelo_nivel_de_cada_heroi(tmp_path):
         fim = await rodada(client, p, gid)
         assert fim["resultado"] == "vitoria"
         ganhos = {n: int(store.get_character(p[n]["uid"], p[n]["c"]).sheet.get("xp") or 0) - antes[n] for n in p}
-        assert ganhos["rizzo"] == ganhos["sasa"] == P.recompensa_de_conclusao("D", "grupo", nivel_antes["rizzo"])["xp"]
-        assert ganhos["teemo"] == P.XP_POR_RANK["D"] * 2 // 4
+        # Mesa de 3 heróis: 20% a mais (estudo da unificação, §3.3).
+        assert ganhos["rizzo"] == ganhos["sasa"] == round(P.recompensa_de_conclusao("D", "grupo", nivel_antes["rizzo"])["xp"] * 1.2)
+        assert ganhos["teemo"] == round(P.XP_POR_RANK["D"] // 4 * 1.2)
     app.state.store.close()

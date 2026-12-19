@@ -54,7 +54,7 @@ async def _post(client, p, quem, caminho, corpo=None):
 async def test_sala_abre_sem_convidado_e_convida_amigo_com_um_clique(sala):
     client, p, _clock, _app = sala
     d = await _abrir(client, p)
-    assert d["estado"] == "lobby" and d["maxJogadores"] == 6 and d["minimo"] == 2
+    assert d["estado"] == "lobby" and d["maxJogadores"] == 8 and d["minimo"] == 2
     assert [j["usuario"] for j in d["jogadores"]] == ["rizzo"]
     # Amizade e convite pelo botão (a tela manda o nome do amigo para a mesma rota de convite).
     await _post(client, p, "rizzo", "/api/amigos/pedidos", {"usuario": "sasa"})
@@ -208,10 +208,10 @@ async def test_codigo_vence_quando_a_sala_comeca_enche_ou_fecha(sala):
     codigo2 = (await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/codigo")).json()["codigo"]
     await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/sair")
     assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo2})).status_code == 404
-    # Cheia: 6 assentos ocupados.
+    # Cheia: 8 assentos ocupados.
     store = app.state.store
     nomes = []
-    for i in range(5):
+    for i in range(7):
         nome = f"extra{i}"
         await client.post("/api/cadastro", json={"usuario": nome, "senha": "segredo"})
         nomes.append(nome)
