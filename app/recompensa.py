@@ -77,7 +77,8 @@ def montar(world: dict, ficha_antes: dict, sheet: dict, premio: dict, *, inventa
     runas = int(premio.get("runas") or 0) if pago else 0
     dg = world.get("diamantesGanhos") if pago else None
     recompensa = {
-        "xp": {"ganho": max(0, xp1 - xp0), "antes": xp0, "total": xp1},
+        # O motivo do corte (teto do dia, repetição, abaixo do nível, turnos): sem ele, "+0" parece erro (19/12).
+        "xp": {"ganho": max(0, xp1 - xp0), "antes": xp0, "total": xp1, "motivo": str(premio.get("motivo") or "") or None},
         "runas": {"ganho": runas, "saldo": int(world.get("runas") or 0)},
         "diamantes": ({"ganho": int(dg.get("valor") or 0), "saldo": int(dg.get("saldo") or 0),
                        "origem": str(dg.get("origem") or "recompensa")} if isinstance(dg, dict) and dg.get("valor") else None),

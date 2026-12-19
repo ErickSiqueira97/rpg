@@ -144,19 +144,19 @@ def test_teto_diario_meio_nivel_por_dia_do_5_ao_10():
     assert xp == 4080 and not motivo and ficha["xpDia"]["nivel"] == 10
 
 
-def test_teto_diario_um_sexto_de_nivel_e_zero_de_excedente_do_11_em_diante():
-    """Fase 1d: do 11 em diante, um sexto de nível por dia (o pedido era um quinto; a simulação ajustou), e o que
-    passa não paga nada."""
+def test_teto_diario_um_sexto_de_nivel_e_dez_por_cento_de_excedente_do_11_em_diante():
+    """Fase 1d: do 11 em diante, um sexto de nível por dia (o pedido era um quinto; a simulação ajustou). O que
+    passa paga 10% (Erick, 19/12; era 0%)."""
     assert P.orcamento_do_dia(11) == 2500 and P.orcamento_do_dia(20) == 8333
-    assert P.faixa_do_teto(10) == (0.5, 0.1) and P.faixa_do_teto(11) == (1 / 6, 0.0)
+    assert P.faixa_do_teto(10) == (0.5, 0.1) and P.faixa_do_teto(11) == (1 / 6, 0.1)
     ficha = {"nivel": 12}
     pagos = []
     for _ in range(3):  # três contratos de rank A (2.820 cada) no mesmo dia
         xp, ficha, motivo = P.aplicar_teto_diario(ficha, 2820, "d")
         pagos.append(xp)
     assert P.orcamento_do_dia(12) == 3333
-    assert pagos == [2820, 3333 - 2820, 0]
-    assert "nível 11 em diante: um sexto de nível" in motivo and "o resto não paga" in motivo
+    assert pagos == [2820, 3333 - 2820 + round((2820 - (3333 - 2820)) * 0.1), 282]
+    assert "nível 11 em diante: um sexto de nível" in motivo and "o resto paga 10%" in motivo
 
 
 def test_teto_diario_nao_vale_no_comeco_do_jogo():
@@ -217,7 +217,7 @@ def test_contador_de_turnos_nasce_na_abertura():
 def test_tabela_publica_vai_para_a_loja():
     t = P.tabela_publica()
     assert t["tetoDiario"]["faixas"] == [{"aPartirDoNivel": 5, "niveisPorDia": 0.5, "excedente": 0.1},
-                                         {"aPartirDoNivel": 11, "niveisPorDia": 1 / 6, "excedente": 0.0}]
+                                         {"aPartirDoNivel": 11, "niveisPorDia": 1 / 6, "excedente": 0.1}]
     assert t["turnosParaCheio"]["missao"] == 8 and t["pisoTurnos"] == 0.25
     assert t["runasPorRank"]["E"] == 50 and t["xpPorRank"]["S"] == 4320 and t["repeticao"] == [1.0, 0.5, 0.1]
 
