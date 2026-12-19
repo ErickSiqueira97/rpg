@@ -162,5 +162,8 @@ roteiro e pagamento por tipo.
   qualidade parava em 62 — as imagens sintéticas eram pequenas demais para revelar. Correção em
   `scripts/gerador/assets.py`: `TETO_BANNER_768` = 40.960 e escada estendida até 32. A arte-02 fecha em
   40.770 B (WebP 30.010 B, q50). Nenhum teste foi alterado.
+- D7 (achado do Caju ao rodar): sem `--force`, o gerador reaproveitava do disco a imagem já preparada da mesma
+  origem, mesmo com `--force`; uma mudança no próprio gerador não chegava às imagens. Agora `--force` prepara
+  as imagens de novo, e o LEIA-ME explica quando usar.
 - Próximo passo exato: aguardar o CI deste push; com 16/16, merge e conferência do deploy (a Missão 02
   aparece em `/api/missoes`).

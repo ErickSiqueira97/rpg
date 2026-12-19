@@ -174,7 +174,7 @@ def _entrada_no_registro(plano: Plano, registro: dict, chave: str, valor, force:
 
 def _assets(plano: Plano, e: dict, raiz: Path, raiz_entrada: Path, anterior: dict) -> dict:
     """Prepara banner e mapa. Reaproveita o arquivo do disco quando a origem e o arquivo não mudaram (idempotência
-    mesmo com outra versão do Pillow)."""
+    mesmo com outra versão do Pillow); com --force, prepara de novo (para valer um ajuste no próprio gerador)."""
     a = e["assets"]
     info: dict = {"banner_status": a["banner_status"]}
     mid = e["id"]
@@ -185,7 +185,7 @@ def _assets(plano: Plano, e: dict, raiz: Path, raiz_entrada: Path, anterior: dic
         sha = _img.sha256(origem)
         destinos = (raiz / "static/art/banners" / f"{mid}.svg", raiz / "static/art/banners" / f"{mid}-768.webp")
         velho = (anterior.get("banner") or {})
-        if velho.get("origem_sha256") == sha and all(d.is_file() for d in destinos):
+        if velho.get("origem_sha256") == sha and all(d.is_file() for d in destinos) and not plano_force(plano):
             textos = [d.read_text(encoding="utf-8") for d in destinos]
             info["banner"] = velho
         else:
@@ -205,7 +205,7 @@ def _assets(plano: Plano, e: dict, raiz: Path, raiz_entrada: Path, anterior: dic
         sha = _img.sha256(origem)
         destino = raiz / "static/img/mapas" / f"{mid}.svg"
         velho = anterior.get("mapa") or {}
-        if velho.get("origem_sha256") == sha and destino.is_file():
+        if velho.get("origem_sha256") == sha and destino.is_file() and not plano_force(plano):
             texto = destino.read_text(encoding="utf-8")
             info["mapa"] = velho
         else:

@@ -108,7 +108,7 @@ def test_mapa_segue_o_molde_e_os_pesos(repo):
     assert mapa["fundo"] == "/static/img/mapas/labirinto-de-teste.svg?v=1"
     assert plano.assets["mapa"]["largura"] == 1600 and plano.assets["mapa"]["webp_bytes"] <= 600_000
     assert (plano.assets["banner"]["largura"], plano.assets["banner"]["altura"]) == (936, 410)
-    assert plano.assets["banner"]["svg_bytes"] <= 140_000 and plano.assets["banner"]["svg_768_bytes"] <= 110_000
+    assert plano.assets["banner"]["svg_bytes"] <= 140_000 and plano.assets["banner"]["svg_768_bytes"] <= 40_960  # MAX_BANNER_LEVE de test_arte_ia
     svg = (raiz / "static/art/banners/labirinto-de-teste-768.webp").read_text(encoding="utf-8")
     assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg" width="768" height="336"')
 

@@ -34,6 +34,9 @@ de `assets.*` na entrada são relativos a ela.
   `data/bestiario.json`, `data/ganchos.json`, `docs/referencias/mapeamento.json` (contagens calculadas),
   `LICENSES-ASSETS.md` e `static/arte-ia.js`. Nenhum arquivo Python muda por missão.
 - Rodar de novo com a mesma entrada não muda nenhum byte.
+- A idempotência é pela entrada e pela imagem de origem: sem `--force`, um banner ou mapa já preparado da mesma
+  origem é reaproveitado do disco. Depois de mudar o próprio gerador (um teto de peso, por exemplo), rode com
+  `--force` para preparar as imagens de novo.
 - Um id já gerado com outro conteúdo **falha** e pede `--force`. Use `--force` só para regravar uma missão que o
   próprio importador gerou. Um id de conteúdo feito à mão nunca é sobrescrito, nem com `--force`.
 - Ele também recusa:
