@@ -18,17 +18,15 @@ def _icone(html: str, tela: str) -> str:
     return m.group(1)
 
 
-def test_seis_icones_na_grade_de_24_com_cabecas_em_circle():
+def test_cinco_icones_na_grade_de_24_com_cabecas_em_circle():
     html = _ler("index.html")
-    # Fase 4.1: a aba Saga saiu (as sagas moram em Aventuras).
-    assert 'id="tela-tab-saga"' not in html
-    for tela in ("herois", "aventuras", "duelos", "grupo", "amigos"):
+    # Fase 4.1: a aba Saga saiu (as sagas moram em Aventuras). Fase 4.2+4.4: a aba Campanha também.
+    assert 'id="tela-tab-saga"' not in html and 'id="tela-tab-grupo"' not in html
+    for tela in ("herois", "aventuras", "duelos", "amigos", "rankings"):
         corpo = _icone(html, tela)
         assert not re.search(r"a[\d.]+ [\d.]+ 0 1 0 0\.01 0", corpo), tela  # nada de cabeça em arco
     assert _icone(html, "herois").count("<circle") == 1
     assert _icone(html, "amigos").count("<circle") == 1
-    campanha = _icone(html, "grupo")
-    assert campanha.count("<circle") == 3 and len(set(re.findall(r'r="([\d.]+)"', campanha))) == 1
     ux = _ler("ux.css")
     assert ".lobby-aba-icone { stroke-width: 1.75; }" in ux
     assert "swords" in (RAIZ / "LICENSES-ASSETS.md").read_text(encoding="utf-8")

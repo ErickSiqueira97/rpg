@@ -54,7 +54,7 @@ async def _post(client, p, quem, caminho, corpo=None):
 async def test_sala_abre_sem_convidado_e_convida_amigo_com_um_clique(sala):
     client, p, _clock, _app = sala
     d = await _abrir(client, p)
-    assert d["estado"] == "lobby" and d["maxJogadores"] == 6 and d["minimo"] == 2
+    assert d["estado"] == "lobby" and d["maxJogadores"] == 8 and d["minimo"] == 2
     assert [j["usuario"] for j in d["jogadores"]] == ["rizzo"]
     # Amizade e convite pelo botão (a tela manda o nome do amigo para a mesma rota de convite).
     await _post(client, p, "rizzo", "/api/amigos/pedidos", {"usuario": "sasa"})
@@ -158,8 +158,11 @@ def test_saguao_mostra_codigo_no_topo_e_motivo_do_comecar_desativado():
     assert html.index('id="saguao-whatsapp"') < html.index('id="saguao-assentos"')
     # O motivo do botão desativado aparece na tela (o title não aparece no toque).
     assert 'id="grupo-iniciar-aviso"' in html and "Precisa de pelo menos" in grupo
-    # O cartão da história (carrossel, Fase 3) abre a sala direto: escolhe a história e chama o mesmo diálogo.
-    assert '"Abrir sala"' in grupo and "aoClicar: () => abrirSalaDa(x.id)" in grupo and "pedirSala();" in grupo
+    # Fase 4.2+4.4: o cartão da campanha, o ato e a missão abrem a mesa pela mesma função.
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    app = Path("static/app.js").read_text(encoding="utf-8")
+    assert "aoClicar: () => abrirMesa(c.id, c.titulo)" in aventuras
+    assert "abrirMesa(ato.roteiroId" in app and "abrirMesa(missao.id, missao.titulo)" in app
 
 
 @pytest.mark.asyncio
@@ -208,10 +211,10 @@ async def test_codigo_vence_quando_a_sala_comeca_enche_ou_fecha(sala):
     codigo2 = (await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/codigo")).json()["codigo"]
     await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/sair")
     assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo2})).status_code == 404
-    # Cheia: 6 assentos ocupados.
+    # Cheia: 8 assentos ocupados.
     store = app.state.store
     nomes = []
-    for i in range(5):
+    for i in range(7):
         nome = f"extra{i}"
         await client.post("/api/cadastro", json={"usuario": nome, "senha": "segredo"})
         nomes.append(nome)
@@ -302,16 +305,17 @@ def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
     css = Path("static/gravura.css").read_text(encoding="utf-8")
     assert 'data-tela="amigos"' in html and 'data-contador="amigos"' in html and 'src="/static/amigos.js' in html
     assert "Você ainda não tem amigos. Convide alguém pelo nome ou pelo código." in html
-    assert 'id="campanha-rolando"' in html and "Sua campanha em grupo está rolando" in html
+    assert 'id="campanha-rolando"' in html and "Sua mesa em grupo está rolando" in html
     assert 'id="saguao-assentos"' in html and 'id="saguao-chat-texto" maxlength="300"' in html
-    assert "Começar campanha" in html and 'id="grupo-fim-amigos"' in html
+    assert '"Começar " + que(d)' in grupo and 'id="grupo-fim-amigos"' in html
     # Só texto: nada de innerHTML (link no chat não vira clicável) e nenhuma notificação push.
     for js in (amigos, grupo):
         assert "innerHTML" not in js and "Notification" not in js and "serviceWorker" not in js
     assert "/api/amigos/avisos" in amigos and "/api/grupos/entrar-codigo" in amigos and "?sala=" in grupo
     assert "/iniciar" in grupo  # começa pela rota que já existia
-    # Barra de baixo do celular com as 6 abas.
-    assert "repeat(6, minmax(0, 1fr))" in css
+    # Barra de baixo do celular com uma coluna por aba.
+    abas = html.split('class="lobby-abas"')[1].split("</div>")[0].count('role="tab"')
+    assert abas == 5 and f"#lobby .lobby-abas {{ display: grid; grid-template-columns: repeat({abas}, minmax(0, 1fr))" in css
 
 
 def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
@@ -320,15 +324,17 @@ def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
     from pathlib import Path
 
     html = Path("static/index.html").read_text(encoding="utf-8")
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    # Fase 4.2+4.4: a mesa abre em Aventuras › Para jogar, e o erro aparece ali.
+    jogar = html.split('id="aventuras-painel-jogar"')[1].split('id="aventuras-painel-andamento"')[0]
+    assert 'id="mesa-erro" class="mesa-erro" role="alert"' in jogar and "Criar sala" not in html
+    erro = aventuras.split("function erroDaMesa")[1].split("\n}\n")[0]
+    assert 'scrollIntoView({ block: "center" })' in erro
+    assert '"mesas_abertas"' in aventuras and "Ir para minha sala aberta" in aventuras
+    # Herói adormecido fica fora da escolha: no "Jogando com" e no convite.
+    assert "!f.adormecido" in aventuras.split("function heroi()")[1].split("\n}\n")[0]
     grupo = Path("static/grupo.js").read_text(encoding="utf-8")
-    form = html[html.index('<form id="grupo-form"'):html.index("</form>", html.index('<form id="grupo-form"'))]
-    # Validação feita no JS (o select de história é oculto: validação nativa falharia calada).
-    assert "novalidate" in form.split(">")[0]
-    # UX5-02 (R10): sem "Criar sala" no formulário; "Abrir sala" do cartão envia o mesmo formulário.
-    assert 'id="grupo-form-erro"' in form and "Criar sala" not in form
-    assert 'role="alert"' in form
-    assert '"mesas_abertas"' in grupo and "Ir para minha sala aberta" in grupo
-    assert "!f.adormecido" in grupo.split("function personagens")[1].split("}")[0]
+    assert "!f.adormecido" in grupo.split("function cartao(m)")[1].split("\n  }\n")[0]
 
 
 @pytest.mark.asyncio
