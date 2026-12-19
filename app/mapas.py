@@ -489,6 +489,28 @@ def _ponto_do_local(local: object, nos: list[dict]) -> dict | None:
     return (iguais or [n for n in candidatos if n["id"] != "entrada"] or candidatos or [None])[0]
 
 
+def _no_do_objetivo(obj: dict, rotulos: dict, estado: str, feito: bool, pulado: bool) -> dict:
+    """O ponto de um objetivo no mapa. Pulado (contornado pela história, app/desfecho.py): o caminho segue aberto,
+    mas o ponto diz que foi pulado e mostra a tarefa, não o resultado (Fase 1d)."""
+    cumprido = feito and not pulado
+    titulo = rotulos.get(obj["marco"], obj["marco"]) if cumprido else (obj.get("pendente") or rotulos.get(obj["marco"], obj["marco"]))
+    objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": "pulado" if pulado else ("concluido" if feito else "pendente")}]
+    no = _no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
+             {"tipo": "detalhe", "id": "obj-" + obj["marco"]},
+             rotulo_estado="Pulado pela história" if pulado else (
+                 "Concluído" if feito else ("Próximo objetivo" if estado == "disponivel" else "Pendente")))
+    if pulado:
+        no["pulado"] = True
+    return no
+
+
+def _resumo_dos_pulados(pulados: int) -> str:
+    """O pedaço do resumo do mapa que conta os objetivos pulados pela história (Fase 1d); vazio sem nenhum."""
+    if not pulados:
+        return ""
+    return f", {pulados} {'pulado' if pulados == 1 else 'pulados'} pela história"
+
+
 def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict | None = None) -> dict | None:
     """Mapa de uma missão. Sem world: a prévia (tudo pendente, ou os marcos de `progresso` já cumpridos,
     para a preparação de uma aventura em andamento). Com world: progresso, onde você está,
@@ -512,22 +534,14 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
         feito = bool(progresso.get(obj["marco"]))
         # Pulado (contornado pela história, app/desfecho.py): o caminho segue aberto, mas o ponto diz que foi pulado.
         pulado = progresso.get(obj["marco"]) == CONTORNADO
-        pulados += 1 if pulado else 0
+        pulados += int(pulado)
         estado = "concluido" if feito else "pendente"
         if not feito and primeiro_pendente is None:
             primeiro_pendente = "obj-" + obj["marco"]
             estado = "disponivel"
         # Antes de cumprir, um texto neutro ("Investigar o farol"): o rótulo do marco já conta o
         # resultado ("Causa do farol descoberta") e só aparece depois de cumprido.
-        cumprido = feito and not pulado
-        titulo = rotulos.get(obj["marco"], obj["marco"]) if cumprido else (obj.get("pendente") or rotulos.get(obj["marco"], obj["marco"]))
-        objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": "pulado" if pulado else ("concluido" if feito else "pendente")}]
-        nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
-                       {"tipo": "detalhe", "id": "obj-" + obj["marco"]},
-                       rotulo_estado="Pulado pela história" if pulado else (
-                           "Concluído" if feito else ("Próximo objetivo" if estado == "disponivel" else "Pendente"))))
-        if pulado:
-            nos[-1]["pulado"] = True
+        nos.append(_no_do_objetivo(obj, rotulos, estado, feito, pulado))
         arestas.append({"de": anterior, "para": "obj-" + obj["marco"], "tipo": "progresso", "estado": "aberta" if feito or estado == "disponivel" else "fechada"})
         anterior = "obj-" + obj["marco"]
     if world:
@@ -558,8 +572,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
         # Quem a cena tem e o herói só conhece pelo nome público (ator com segredo): está onde o herói está.
         from app.engine.npcs import _atores_na_cena_publicos
 
-        for extra in _atores_na_cena_publicos(world, list(world.get("npcs") or [])):
-            alvo["npcs"].append({"nome": extra["nome"], "papel": ""})
+        alvo["npcs"].extend({"nome": extra["nome"], "papel": ""} for extra in _atores_na_cena_publicos(world, list(world.get("npcs") or [])))
         # Objetos de história largados num lugar (o que está com alguém não fica no mapa).
         for objeto in world.get("objetos") or []:
             if isinstance(objeto, dict) and objeto.get("nome") and not objeto.get("portador"):
@@ -590,7 +603,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido" and not n.get("pulado"))
     total = sum(1 for n in nos if n["tipo"] == "objetivo")
     mapa["resumo"] = (f"{objetivos_feitos} de {total} objetivos concluídos"
-                      + (f", {pulados} {'pulado' if pulados == 1 else 'pulados'} pela história" if pulados else "")
+                      + _resumo_dos_pulados(pulados)
                       + (f"; você está em {_nome_do_ponto(alvo)}" if world else ""))
     return _filtrar_segredos(mapa)
 

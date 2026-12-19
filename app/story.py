@@ -460,6 +460,17 @@ def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
     return pistas
 
 
+def _local_do_patch(world: dict, local: object, moved: bool, updates: dict) -> None:
+    """O lugar que a narração diz. O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a
+    muda de novo. A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual. Sem
+    movimento declarado, o lugar narrado só vale se o motor marcar, neste turno, o marco daquele ponto do mapa
+    (apply_engine_updates): a cena e o mapa acompanham o evento (Fase 1d)."""
+    regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
+    if not local or world.get("_movidoPeloMotor") or regiao:
+        return
+    updates["local" if moved else "localNarrado"] = _clip_text(local, 80)
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -483,16 +494,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     aggressive = re.search(ATTACK_WORDS, folded) is not None or re.search(_PROVOKE_WORDS, folded) is not None
     updates: dict = {}
 
-    local = patch.pop("local", None)
-    regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
-    # O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo.
-    # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
-    if local and moved and not world.get("_movidoPeloMotor") and not regiao:
-        updates["local"] = _clip_text(local, 80)
-    elif local and not world.get("_movidoPeloMotor") and not regiao:
-        # Sem movimento declarado, o lugar narrado só vale se o motor marcar, neste turno, o marco daquele ponto
-        # do mapa (apply_engine_updates): a cena e o mapa acompanham o evento (Fase 1d).
-        updates["localNarrado"] = _clip_text(local, 80)
+    _local_do_patch(world, patch.pop("local", None), bool(moved), updates)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
         updates["pistas"] = _pistas_do_turno(clues, progresso or {})
