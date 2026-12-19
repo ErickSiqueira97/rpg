@@ -52,7 +52,7 @@ _PEACEFUL_WORDS = (
 )
 
 
-def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple[str, ...] = ("narrativo", "inimigo", "final")) -> bool:
+def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple[str, ...] = ("narrativo", "inimigo", "fuga", "final")) -> bool:
     """Os marcos exigidos pelo roteiro (dos tipos pedidos) estão cumpridos."""
     progress = progress if progress is not None else (world.get("progressoConclusao") or {})
     return all(bool(progress.get(item["id"])) for item in mission_markers(world) if item.get("tipo") in kinds)
@@ -62,11 +62,11 @@ def pronto_para_decidir(world: dict, progress: dict | None = None) -> bool:
     """A decisão final já pode fechar a missão: os marcos do meio cumpridos, ou o fim liberado porque a história
     contornou os passos narrativos (app/desfecho.py, FIM LIBERADO). O chefe nunca é pulado: ele precisa ter sido
     vencido (morto, rendido ou convencido cara a cara, app/engine/chefe.py)."""
-    if markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+    if markers_satisfied(world, progress, kinds=("narrativo", "inimigo", "fuga")):
         return True
     from app.desfecho import fim_liberado
 
-    return fim_liberado(world) and markers_satisfied(world, progress, kinds=("inimigo",))
+    return fim_liberado(world) and markers_satisfied(world, progress, kinds=("inimigo", "fuga"))
 
 
 def _final_enemy(world: dict) -> dict | None:
@@ -288,6 +288,10 @@ def falta_do_marco(world: dict, item: dict, progress: dict | None = None) -> str
     if tipo == "inimigo":
         final = _final_enemy(world)
         return f"superar {final.get('nome')}" if final else "superar o inimigo final"
+    if tipo == "fuga":
+        from app.engine import fuga
+
+        return fuga.falta(world, chave)
     if tipo == "final":
         return "decidir juntos, depois dos outros marcos"
     if marco_de_chegada(item):

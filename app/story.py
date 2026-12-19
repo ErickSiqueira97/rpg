@@ -227,6 +227,10 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
             from app.engine import viagem
 
             viagem.iniciar(world, mission.viagem)
+        if getattr(mission, "ameaca", None):
+            from app.engine import fuga
+
+            fuga.iniciar(world, mission.ameaca)
     # Equipamento inicial agora vem do kit por classe (app.engine.equipment.grant_starting_kit).
     return world
 
@@ -455,11 +459,11 @@ def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates:
     """Fim liberado (app/desfecho.py) e a decisão final tomada: os passos narrativos que faltam ficam como
     contornados pela história, e a missão fecha com a decisão. O chefe nunca: sem ele vencido, nada fecha."""
     final = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
-    if not final or not progress.get(final["id"]) or markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+    if not final or not progress.get(final["id"]) or markers_satisfied(world, progress, kinds=("narrativo", "inimigo", "fuga")):
         return
     from app.desfecho import CONTORNADO, contornaveis, fim_liberado
 
-    if not fim_liberado(world) or not markers_satisfied(world, progress, kinds=("inimigo",)):
+    if not fim_liberado(world) or not markers_satisfied(world, progress, kinds=("inimigo", "fuga")):
         return
     # Na ordem do evento (Fase 1d): os pulados entram ANTES da decisão final, que veio depois deles na história.
     pulados = {item["id"]: CONTORNADO for item in contornaveis(world, progress)}
@@ -619,13 +623,13 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         # próprio encerramento; o que o motor confirma (inimigo final) precisa ter acontecido:
         # caído em combate, ou ferido/engajado e vencido no desfecho (rendição, fuga, nocaute).
         liberado = pronto_para_decidir(world, progress)
-        if not markers_satisfied(world, progress, kinds=("inimigo",)) and sem_luta:
+        if not markers_satisfied(world, progress, kinds=("inimigo", "fuga")) and sem_luta:
             for item in mission_markers(world):
                 if item.get("tipo") == "inimigo":
                     accepted[item["id"]] = True
             updates["inimigoRendido" if engaged else "inimigoSuperado"] = True
             progress.update(accepted)
-        if markers_satisfied(world, progress, kinds=("inimigo",)) or liberado:
+        if markers_satisfied(world, progress, kinds=("inimigo", "fuga")) or liberado:
             # O desfecho só completa o marco narrativo com progresso real neste turno; a escolha
             # final (uma decisão) vem do próprio encerramento quando o resto já está cumprido.
             if avancou:
@@ -1027,7 +1031,7 @@ def format_world(world: dict) -> str:
             if enemy.get("superado")
             else f"- {enemy.get('nome') or 'Opositor'}: fora de combate ({enemy.get('local') or 'em outro ponto do mapa'}); não age até o protagonista chegar ou provocar"
         )
-        for enemy in (world.get("inimigos") or [])[:4]
+        for enemy in (world.get("inimigos") or [])[:9]  # mesa cheia: o chefe e até 8 comuns
         if int(enemy.get("vida") or 0) > 0
         # NPC com segredo fora de combate não é "inimigo" para o narrador: aparece só no bloco dele.
         and (enemy_engaged(enemy) or ator_do_inimigo(world, enemy) is None)
@@ -1070,6 +1074,7 @@ def format_world(world: dict) -> str:
         *_linhas_decisoes_tomadas(world),
         *[linha for linha in [linha_da_escolha(world)] if linha],
         *_linhas_viagem(world),
+        *_linhas_fuga(world),
         *_linhas_decisao_antecipada(world),
         *_linhas_desfecho(world),
         *_linhas_pontos(world),
@@ -1096,6 +1101,12 @@ def format_world(world: dict) -> str:
         *(quests or ["- nenhuma"]),
     ]
     return "\n".join(lines)
+
+
+def _linhas_fuga(world: dict) -> list[str]:
+    from app.engine.fuga import linhas_narrador
+
+    return linhas_narrador(world)
 
 
 def _linha_golpe(world: dict) -> str:

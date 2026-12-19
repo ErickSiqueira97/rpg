@@ -142,9 +142,9 @@ def em_desfecho(world: dict | None) -> bool:
         return False
     if marco_final_pendente(world) is None:
         return False
-    if markers_satisfied(world, kinds=("narrativo", "inimigo")):
+    if markers_satisfied(world, kinds=("narrativo", "inimigo", "fuga")):
         return True
-    return fim_liberado(world) and markers_satisfied(world, kinds=("inimigo",))
+    return fim_liberado(world) and markers_satisfied(world, kinds=("inimigo", "fuga"))
 
 
 def _em_combate(world: dict) -> bool:
@@ -167,7 +167,7 @@ def contornaveis(world: dict, progresso: dict | None = None) -> list[dict]:
 def meio_pendente(world: dict) -> list[dict]:
     """Os marcos do meio (narrativo e inimigo) que ainda faltam: o que pode travar o fim."""
     progresso = world.get("progressoConclusao") or {}
-    return [m for m in _marcos(world) if m.get("tipo") in {"narrativo", "inimigo"} and not progresso.get(m["id"])]
+    return [m for m in _marcos(world) if m.get("tipo") in {"narrativo", "inimigo", "fuga"} and not progresso.get(m["id"])]
 
 
 def chefe_pendente(world: dict) -> dict | None:

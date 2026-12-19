@@ -21,6 +21,7 @@ def roteiro(dados: dict) -> MissionScript:
         stats = tuple((chave, tuple(inimigo[chave]) if isinstance(inimigo[chave], list) else inimigo[chave])
                       for chave in STATS_DO_INIMIGO if chave in inimigo)
     desfecho = dados.get("desfecho")
+    molde = dados.get("molde") or {}
     return MissionScript(
         id=dados["id"],
         kind="missao",
@@ -41,6 +42,8 @@ def roteiro(dados: dict) -> MissionScript:
         atores=tuple(dados.get("atores") or ()),
         pontos=tuple(dados.get("pontos") or ()),
         abertura=dados.get("abertura") or "",
+        ameaca=dict(molde.get("ameaca") or {}),
+        caca=tuple(molde.get("caca") or ()),
     )
 
 

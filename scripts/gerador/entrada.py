@@ -20,9 +20,9 @@ RANKS = ("E", "D", "C", "B", "A", "S")
 NIVEL_DO_RANK = {"E": (1, 2), "D": (3, 4), "C": (5, 7), "B": (8, 10), "A": (11, 16), "S": (17, 20)}
 TETO_MESA = 8  # decisão do Erick, 19/12 09:14
 
-# Tipo de marco da entrada -> tipo do motor (app/missions.py: narrativo, inimigo, final).
+# Tipo de marco da entrada -> tipo do motor (app/missions.py: narrativo, inimigo, fuga, final).
 TIPOS_MARCO = {"exploracao": "narrativo", "enigma": "narrativo", "social": "narrativo", "combate": "inimigo",
-               "decisao": "final", "fuga": "narrativo"}
+               "decisao": "final", "fuga": "fuga"}
 # Como o motor credita cada marco (nunca "o narrador conta": lição do A2 e do M11 do playtest de 19/12).
 CREDITOS = {
     "pista_identificada": "o motor marca quando as pistas do ator chegam ao limiar (marcoAoIdentificar)",

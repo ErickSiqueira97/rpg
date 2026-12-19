@@ -495,6 +495,16 @@ def _ponto_do_local(local: object, nos: list[dict]) -> dict | None:
 _ROTULO_DO_OBJETIVO = {"concluido": "Concluído", "pulado": "Pulado", "disponivel": "Próximo objetivo", "pendente": "Pendente"}
 
 
+def _marcar_perigo(nos: list[dict], world: dict) -> None:
+    """Cena de fuga: os pontos onde a ameaça está agora, e os vizinhos na rota dela."""
+    from app.engine.fuga import zona_de_perigo
+
+    for lugar in zona_de_perigo(world):
+        ponto = _ponto_do_local(lugar, nos)
+        if ponto is not None:
+            ponto["perigo"] = True
+
+
 def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict | None = None) -> dict | None:
     """Mapa de uma missão. Sem world: a prévia (tudo pendente, ou os marcos de `progresso` já cumpridos,
     para a preparação de uma aventura em andamento). Com world: progresso, onde você está,
@@ -545,6 +555,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                 # Próximo objetivo, ainda não visitado: "Seguir para cá" manda "Sigo para ..." pelo caminho
                 # normal do turno. A cena só muda se o narrador contar a chegada (regra da Fase 0).
                 n["acao"] = {"tipo": "seguir", "id": n["id"], "texto": _texto_de_ir(n, "Sigo para")}
+        _marcar_perigo(nos, world)
         # Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena.
         from app.engine.objetos import local_do_npc
 

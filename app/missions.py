@@ -18,7 +18,7 @@ class MissionScript:
     final_enemy: tuple[str, str, int, int] | None = None
     completion_markers: tuple[str, ...] = ()
     # (chave, rótulo, tipo). tipo: "narrativo" (a IA relata), "inimigo" (o motor confirma
-    # a queda do inimigo final ou a rendição em combate) e "final" (só depois dos outros).
+    # a queda do inimigo final ou a rendição em combate) e "final" (só depois dos outros). "fuga": só o motor marca (app/engine/fuga.py).
     markers: tuple[tuple[str, str, str], ...] = ()
     # NPCs com comportamento e segredo controlados pelo motor (app/engine/npcs.py).
     atores: tuple[dict, ...] = ()
@@ -47,6 +47,10 @@ class MissionScript:
     # achado), alimenta (marco), metodos, pistas (ids das pistas dos atores), equivalentes (outros pontos ou
     # pistas que dão a mesma informação), dica (rumo sem a resposta)}. Sem isso, derivados das pistas.
     pontos: tuple[dict, ...] = field(default=(), hash=False, compare=False)
+    # Ameaça que não se vence (app/engine/fuga.py), com um marco do tipo "fuga" que só o motor marca.
+    ameaca: dict = field(default_factory=dict, hash=False, compare=False)
+    # Sinais de criaturas do bestiário (app/caca.py): {"especie", "pista": {"onde", "tipo", "texto", "condicao"}}.
+    caca: tuple[dict, ...] = field(default=(), hash=False, compare=False)
     # Arcos de docs/referencias que o roteiro usou (ids do mapeamento.json, ex.: "A15"). Só contagem.
     arco_origem: tuple[str, ...] = ()
 
