@@ -411,5 +411,256 @@
   "pista": "Chão tremendo e ossos grandes roídos nas ruínas de Cinzário.",
   "lugar": "cinzario",
   "especialNome": "Bote que Prende"
+ },
+ "bandit": {
+  "id": "salteador",
+  "nome": "Salteador",
+  "lore": "Um ladrão de estrada que vive de emboscar carroças na curva mais escura do caminho.",
+  "pergunta": "Quem paga a ele um pedágio para deixar certas carroças passarem?",
+  "pista": "Cartazes de procurado colados nos postes dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "cultist": {
+  "id": "devoto_da_seita",
+  "nome": "Devoto da Seita",
+  "lore": "Um devoto de uma seita sem nome, que entrega à seita tudo o que rouba.",
+  "pergunta": "O que a seita promete a quem rouba mais?",
+  "pista": "Velas pretas derretidas nas Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "tough": {
+  "id": "brutamontes",
+  "nome": "Brutamontes",
+  "lore": "Um capanga grande que cobra dívidas com os punhos e não faz perguntas.",
+  "pergunta": "Quem é o patrão que nunca aparece, mas sempre recebe?",
+  "pista": "Oficinas quebradas nas engrenagens do Metrônomo, sempre na véspera do pagamento.",
+  "lugar": "metronomo"
+ },
+ "pirate": {
+  "id": "saqueador_fanfarrao",
+  "nome": "Saqueador Fanfarrão",
+  "lore": "Um saqueador de sorriso largo, que encanta a vítima com conversa antes de levar a bolsa.",
+  "pergunta": "Por que as vítimas dele defendem o saqueador depois do roubo?",
+  "pista": "Viajantes nos arredores de Véspera que juram ter dado tudo por vontade própria.",
+  "lugar": "vespera",
+  "especialNome": "Lábia de Saqueador"
+ },
+ "spy": {
+  "id": "espiao_de_aluguel",
+  "nome": "Espião de Aluguel",
+  "lore": "Um espião que vende segredos a quem pagar mais e some antes de ser pego.",
+  "pergunta": "Qual segredo ele ainda não vendeu, e para quem guarda?",
+  "pista": "Bilhetes cifrados escondidos nas engrenagens do Metrônomo.",
+  "lugar": "metronomo"
+ },
+ "bandit-captain": {
+  "id": "chefe_de_salteadores",
+  "nome": "Chefe de Salteadores",
+  "lore": "O chefe de um bando de salteadores, que conhece cada atalho da Estrada Velha.",
+  "pergunta": "Por que o bando nunca ataca carroças da Guilda?",
+  "pista": "Um acampamento que muda de lugar toda semana nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "berserker": {
+  "id": "furioso_das_colinas",
+  "nome": "Furioso das Colinas",
+  "lore": "Um guerreiro das colinas que entra em fúria e não sente os golpes até a luta acabar.",
+  "pergunta": "O que ele grita antes de atacar, que ninguém da cidade entende?",
+  "pista": "Pastores feridos nas ladeiras da Aquarela.",
+  "lugar": "aquarela"
+ },
+ "cultist-fanatic": {
+  "id": "fanatico_da_seita",
+  "nome": "Fanático da Seita",
+  "lore": "O pregador da seita, que prende a vontade dos outros com uma palavra.",
+  "pergunta": "Quem fala pela boca dele quando os olhos ficam brancos?",
+  "pista": "Reuniões à luz de vela no fundo das Galerias do Avesso.",
+  "lugar": "avesso",
+  "especial": {
+   "nome": "Prender a Vontade",
+   "salvaguarda": "percepcao",
+   "cd": 11,
+   "recarga": 3,
+   "condicao": "paralisado",
+   "rodadas": 1
+  }
+ },
+ "druid": {
+  "id": "druida_renegado",
+  "nome": "Druida Renegado",
+  "lore": "Um druida que trocou o cuidado da mata pela vingança contra quem a corta.",
+  "pergunta": "Que árvore derrubada ele jurou vingar?",
+  "pista": "Lenhadores presos por raízes nas ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especial": {
+   "nome": "Enredar",
+   "salvaguarda": "forca",
+   "cd": 12,
+   "recarga": 3,
+   "condicao": "impedido",
+   "rodadas": 2
+  }
+ },
+ "priest": {
+  "id": "sacerdote_corrompido",
+  "nome": "Sacerdote Corrompido",
+  "lore": "Um sacerdote que vende bênçãos falsas e chama fogo sagrado contra quem o denuncia.",
+  "pergunta": "A quem ele reza agora, se o templo antigo o expulsou?",
+  "pista": "Um altar improvisado entre as ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especial": {
+   "nome": "Chama Sagrada",
+   "salvaguarda": "agilidade",
+   "cd": 13,
+   "recarga": 3,
+   "dano": [
+    2,
+    6
+   ],
+   "danoMod": 1,
+   "tipoDano": "radiante"
+  }
+ },
+ "vampire-familiar": {
+  "id": "servo_de_vampiro",
+  "nome": "Servo de Vampiro",
+  "lore": "Um humano que serve a um vampiro em troca da promessa de nunca envelhecer.",
+  "pergunta": "O mestre dele ainda existe, ou ele serve a um caixão vazio?",
+  "pista": "Gado sangrado perto das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "warrior-veteran": {
+  "id": "veterano_desertor",
+  "nome": "Veterano Desertor",
+  "lore": "Um soldado veterano que abandonou o posto e vive de vender a espada na estrada.",
+  "pergunta": "De que batalha ele fugiu, e quem ficou para trás?",
+  "pista": "Um escudo com o brasão raspado nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "knight": {
+  "id": "cavaleiro_caido",
+  "nome": "Cavaleiro Caído",
+  "lore": "Um cavaleiro que quebrou o juramento e agora guarda ruínas que ninguém mandou guardar.",
+  "pergunta": "Que juramento ele quebrou, e por que ainda usa a armadura?",
+  "pista": "Uma armadura polida demais no meio das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "tough-boss": {
+  "id": "chefe_de_bando",
+  "nome": "Chefe de Bando",
+  "lore": "O chefe dos capangas do Metrônomo, que controla quem trabalha e quem passa fome.",
+  "pergunta": "Quem dá ordens a ele por cartas sem assinatura?",
+  "pista": "Trabalhadores com medo de falar nas engrenagens do Metrônomo.",
+  "lugar": "metronomo"
+ },
+ "gladiator": {
+  "id": "gladiador_fugido",
+  "nome": "Gladiador Fugido",
+  "lore": "Um gladiador que fugiu da arena e luta como se o público ainda estivesse olhando.",
+  "pergunta": "Quem abriu a cela dele na noite da fuga?",
+  "pista": "Lutas de rua nas ladeiras da Aquarela, sempre com o mesmo vencedor.",
+  "lugar": "aquarela",
+  "especialNome": "Pancada de Escudo"
+ },
+ "mage": {
+  "id": "mago_renegado",
+  "nome": "Mago Renegado",
+  "lore": "Um mago expulso da academia que testa feitiços proibidos em quem passa.",
+  "pergunta": "Que feitiço ele quer terminar, e quanto falta?",
+  "pista": "Marcas de queimado nas engrenagens do Metrônomo.",
+  "lugar": "metronomo",
+  "especial": {
+   "nome": "Bola de Fogo",
+   "salvaguarda": "agilidade",
+   "cd": 14,
+   "recarga": 3,
+   "dano": [
+    4,
+    6
+   ],
+   "danoMod": 2,
+   "tipoDano": "fogo"
+  }
+ },
+ "pirate-captain": {
+  "id": "capitao_saqueador",
+  "nome": "Capitão Saqueador",
+  "lore": "O capitão de um bando de saqueadores, conhecido pela capa vermelha e pela palavra que sempre cumpre.",
+  "pergunta": "Por que ele devolve metade do que rouba a quem mais precisa?",
+  "pista": "Carroças vazias e bilhetes educados nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "assassin": {
+  "id": "assassino_de_aluguel",
+  "nome": "Assassino de Aluguel",
+  "lore": "Um assassino que mata por encomenda e nunca deixa a mesma marca duas vezes.",
+  "pergunta": "Quem está na próxima linha da lista dele?",
+  "pista": "Mortes sem testemunha nas Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "archmage": {
+  "id": "arquimago_renegado",
+  "nome": "Arquimago Renegado",
+  "lore": "Um arquimago que se trancou no fundo do Avesso para estudar o que ninguém deveria estudar.",
+  "pergunta": "O que ele encontrou no fundo das galerias que o fez fechar a porta?",
+  "pista": "Relâmpagos sem tempestade saindo das Galerias do Avesso.",
+  "lugar": "avesso",
+  "especial": {
+   "nome": "Relâmpago",
+   "salvaguarda": "agilidade",
+   "cd": 17,
+   "recarga": 3,
+   "dano": [
+    6,
+    6
+   ],
+   "danoMod": 4,
+   "tipoDano": "eletrico"
+  }
+ },
+ "wererat-hybrid": {
+  "id": "homem_rato",
+  "nome": "Homem-Rato",
+  "lore": "Um ladrão amaldiçoado que vira rato nas noites de lua e rói o caminho até os cofres.",
+  "pergunta": "Quem o mordeu primeiro, e ainda está nas engrenagens?",
+  "pista": "Cofres roídos por dentro nas engrenagens do Metrônomo.",
+  "lugar": "metronomo",
+  "especialNome": "Mordida Maldita"
+ },
+ "werewolf-hybrid": {
+  "id": "lobisomem",
+  "nome": "Lobisomem",
+  "lore": "Um lenhador amaldiçoado que vira lobo na lua cheia e caça o próprio vilarejo.",
+  "pergunta": "Ele se lembra, de manhã, do que fez à noite?",
+  "pista": "Uivos na lua cheia nos arredores de Véspera.",
+  "lugar": "vespera",
+  "especialNome": "Mordida Maldita"
+ },
+ "wereboar-hybrid": {
+  "id": "homem_javali",
+  "nome": "Homem-Javali",
+  "lore": "Um fazendeiro amaldiçoado que vira javali e destrói as roças dos vizinhos.",
+  "pergunta": "Por que ele só ataca as roças de quem riu dele?",
+  "pista": "Cercas derrubadas e roças reviradas nas ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Presada Maldita"
+ },
+ "weretiger-hybrid": {
+  "id": "homem_tigre",
+  "nome": "Homem-Tigre",
+  "lore": "Um caçador amaldiçoado que vira tigre e caça entre as ruínas por esporte.",
+  "pergunta": "Ele quer se livrar da maldição, ou gosta dela?",
+  "pista": "Presas grandes demais para um tigre comum nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Mordida Maldita"
+ },
+ "werebear-hybrid": {
+  "id": "homem_urso",
+  "nome": "Homem-Urso",
+  "lore": "Um eremita amaldiçoado que vira urso e defende a mata com fúria de bicho.",
+  "pergunta": "O que ele protege, que vale ficar sozinho para sempre?",
+  "pista": "Uma cabana vazia cercada de marcas de garra nos arredores de Véspera.",
+  "lugar": "vespera",
+  "especialNome": "Mordida Maldita"
  }
 }
