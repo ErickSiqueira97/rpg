@@ -185,7 +185,7 @@ async def test_criar_heroi_monta_deck_e_cartao_informa(tmp_path):
 
 def test_jogar_leva_a_preparacao_e_avisa_deck_vazio():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "jogarCom(ficha)" in js and "function irParaPreparacao()" in js
+    assert "jogarCom(ficha)" in js and "function irParaPreparacao(porta)" in js
     assert '"Montei seu deck inicial. Você pode trocar em Técnicas."' in js
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="jogar-aviso-deck"' in html and "Montar deck" in html and "Jogar assim mesmo" in html
