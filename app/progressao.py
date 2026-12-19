@@ -238,9 +238,9 @@ def motivo_do_teto(nivel: int) -> str:
     """A frase do corte, com o orçamento da faixa: "teto do dia na faixa 5–10: meio nível (1.700 XP hoje; ...)"."""
     n = max(int(nivel or 1), TETO_DIARIO_A_PARTIR_DO_NIVEL)
     fracao, excedente = faixa_do_teto(n)
-    faixa = "nível 11 em diante" if n >= TETO_DIARIO_FAIXAS[-1][0] else "níveis 5 a 10"
+    faixa = "do nível 11 em diante" if n >= TETO_DIARIO_FAIXAS[-1][0] else "nos níveis 5 a 10"
     resto = f"o resto paga {int(round(excedente * 100))}%" if excedente > 0 else "o resto não paga"
-    return f"teto do dia nos {faixa}: {_fracao_texto(fracao)} ({orcamento_do_dia(n)} XP hoje; {resto})"
+    return f"teto do dia {faixa}: {_fracao_texto(fracao)} ({orcamento_do_dia(n)} XP hoje; {resto})"
 
 
 def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]:
