@@ -56,13 +56,19 @@ def _concluir(world, patch, texto="entrego a caixa a Maíra", progresso=None):
     return new, updates
 
 
-def test_conclusao_sem_campo_marcos_fecha_quando_o_inimigo_caiu():
+def test_inimigo_caido_nao_fecha_sozinho_o_marco_narrativo_e_a_acao_no_marco_fecha():
+    """Fase 2, item 15 (era test_conclusao_sem_campo_marcos_fecha_quando_o_inimigo_caiu): vencer o Guardião não
+    descobre, de brinde, a causa do farol. A missão segue até o jogador ir atrás da causa; aí ela fecha."""
     world = initial_world(_hero(), STARTER)
     world["inimigos"][0]["vida"] = 0
     world["progressoConclusao"]["guardiaoDerrotado"] = True  # o motor marcou na luta
-    # Combate vencido neste turno é progresso real: o desfecho fecha o marco narrativo.
     done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
                               progresso=CAIU_NO_TURNO)
+    assert done["objetivoStatus"] == "ativa"
+    assert not done["progressoConclusao"]["causaDescoberta"]
+    done, updates = _concluir(done, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
+                              texto="Descubro a causa do farol apagado e entrego a caixa a Maíra",
+                              progresso=_teste_vencido("investigacao"))
     assert done["objetivoStatus"] == "concluida"
     assert done["recompensaElegivel"] is True
     assert done["progressoConclusao"]["causaDescoberta"] is True
@@ -93,6 +99,7 @@ def test_missao_antiga_sem_marcos_novos_ainda_conclui():
     world["progressoConclusao"] = {"causaDescoberta": False, "guardiaoDerrotado": True, "escolhaFinal": "", "caixaAberta": False}
     assert [item["id"] for item in mission_markers(world)] == ["causaDescoberta", "guardiaoDerrotado", "escolhaFinal"]
     done, _updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo escondeu a caixa"},
+                               texto="Descubro a causa do farol e escondo a caixa",  # Fase 2, item 15: a ação cita a causa
                                progresso=_teste_vencido("investigacao"))
     assert done["objetivoStatus"] == "concluida" and markers_satisfied(done)
 
@@ -115,6 +122,7 @@ def test_motor_marca_inimigo_final_vencido_em_qualquer_missao():
 def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
     hero = _hero()
     world = initial_world(hero, SAL)
+    world["pistas"] = ["sal derramado no cais"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     world["npcs"] = [{"nome": "Tico", "presente": True}]
     base = {"intencao": "atacar", "tipo": "ataque", "atributo": "forca", "pericia": "", "dificuldade": "medio",
             "vantagem": "nenhuma", "condicao": "", "falha": "nenhum", "circulo": 1, "via": "", "cobertura": "",

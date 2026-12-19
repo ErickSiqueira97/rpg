@@ -448,7 +448,9 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     _bonus_do_ataque(character, world, sheet, intent, a, action)
     enemy, start_lines = _combat_target(world, intent, _fold(action))
     if enemy is None:
-        return {"linhas": start_lines, "rolagem": None, "mundo": world, "sheet": sheet}
+        # Fase 2, item 16: o aviso do atalho ao chefe não gasta a vez.
+        sem_rodada = any(str(linha).startswith("🧭") for linha in start_lines)
+        return {"linhas": start_lines, "rolagem": None, "mundo": world, "sheet": sheet, **({"semRodada": True} if sem_rodada else {})}
     _surpresa(world, a, enemy, start_lines, action)
     cover = str(intent.get("cobertura") or enemy.get("cobertura") or "")
     a.cover_ac = cover_bonus(cover)

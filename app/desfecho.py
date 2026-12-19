@@ -500,8 +500,10 @@ def marco_da_acao(world: dict, texto: str, candidatos: list[str]) -> str | None:
     """De vários marcos narrativos que o turno poderia cumprir, o único que esta ação cumpre: o que ela cita, senão
     o do lugar onde o herói está; com um só candidato, ele. Sem relação nenhuma, nenhum (playtest da saga, 15/12:
     abrir o baú no cais creditou 3 marcos de uma vez)."""
-    if len(candidatos) <= 1:
-        return candidatos[0] if candidatos else None
+    if not candidatos:
+        return None
+    # Fase 2, item 15: nem com um candidato só o marco vem "de brinde" no fim de outro evento: a ação precisa citar
+    # o marco ou acontecer no lugar dele (descobrir, derrotar, entregar ali).
     palavras = {w[:5] for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4}
     por_id = {m["id"]: m for m in _marcos(world)}
     citados = [c for c in candidatos if c in por_id and raizes_do_marco(world, por_id[c]) & palavras]
@@ -510,7 +512,15 @@ def marco_da_acao(world: dict, texto: str, candidatos: list[str]) -> str | None:
     from app.mapas import ponto_atual
 
     aqui = (ponto_atual(str(world.get("roteiroId") or ""), world) or {}).get("id")
-    return next((c for c in candidatos if aqui == "obj-" + c), None)
+    return next((c for c in candidatos if aqui == "obj-" + c or _no_local_do_marco(world, por_id.get(c))), None)
+
+
+def _no_local_do_marco(world: dict, marco: dict | None) -> bool:
+    """O herói está no lugar do marco: o nome do lugar atual aparece no rótulo ou no objetivo do marco."""
+    if not marco:
+        return False
+    lugar = {w[:5] for w in re.findall(r"\w+", _fold(str(world.get("local") or world.get("lugar") or ""))) if len(w) >= 4}
+    return bool(lugar & raizes_do_marco(world, marco))
 
 
 def marco_descoberto_pela_pista(world: dict, texto: str, pistas_novas: list[str], progresso: dict | None) -> dict | None:

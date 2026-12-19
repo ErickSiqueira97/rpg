@@ -80,7 +80,8 @@ def _fala(roteiro, feitos, i):
             if tipo == "final":
                 # Fase 2, item 10: a decisão final só credita com a escolha dita pelo jogador.
                 return f"Decido: {rotulo.lower()} ({i})."
-            break
+            # Fase 2, item 15: o marco só vem da ação que mira ele (citando o objetivo ou no lugar dele).
+            return f"Convenço quem está aqui a me ajudar: {rotulo.lower()} ({i})."
     return f"Convenço quem está aqui a me ajudar ({i})."
 
 

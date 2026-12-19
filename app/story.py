@@ -667,6 +667,28 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
 
 
+def _ativar_inimigos(world: dict, updates: dict) -> None:
+    """Inimigos que o narrador pôs na luta (só com movimento ou provocação, validate_narrator_patch)."""
+    from app.engine.chefe import exploracao_previa
+    from app.engine.npcs import ator_do_inimigo
+
+    wanted = {_fold_text(item) for item in updates["ativar"]}
+    enemies = [dict(item) for item in (world.get("inimigos") or [])]
+    for enemy in enemies:
+        names = {_fold_text(str(enemy.get("id") or "")), _fold_text(str(enemy.get("nome") or ""))}
+        ator = ator_do_inimigo(world, enemy)
+        if ator is not None and ator.get("estado") != "hostil":
+            continue  # quem decide se esse NPC luta é o comportamento dele, não o narrador
+        if enemy.get("final") and not exploracao_previa(world):
+            continue  # Fase 2, item 16: o narrador não traz o chefe antes de alguma exploração
+        if names & wanted and int(enemy.get("vida") or 0) > 0:
+            enemy["ativo"] = True
+            enemy.pop("recuou", None)
+            enemy["zona"] = enemy.get("zona") or world.get("zona") or "corpo"
+            enemy["local"] = world.get("local") or enemy.get("local") or ""
+    world["inimigos"] = enemies
+
+
 def _creditar_marcos(world: dict, updates: dict) -> None:
     """Credita os marcos do turno e guarda a ordem do evento; o que ficou para trás entra como "pulado" (Fase 2, item 3)."""
     from app.story_progresso import registrar_ordem
@@ -699,21 +721,7 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
                 known.append(danger)
         world["perigosAvisados"] = known[-8:]
     if updates.get("ativar"):
-        from app.engine.npcs import ator_do_inimigo
-
-        wanted = {_fold_text(item) for item in updates["ativar"]}
-        enemies = [dict(item) for item in (world.get("inimigos") or [])]
-        for enemy in enemies:
-            names = {_fold_text(str(enemy.get("id") or "")), _fold_text(str(enemy.get("nome") or ""))}
-            ator = ator_do_inimigo(world, enemy)
-            if ator is not None and ator.get("estado") != "hostil":
-                continue  # quem decide se esse NPC luta é o comportamento dele, não o narrador
-            if names & wanted and int(enemy.get("vida") or 0) > 0:
-                enemy["ativo"] = True
-                enemy.pop("recuou", None)
-                enemy["zona"] = enemy.get("zona") or world.get("zona") or "corpo"
-                enemy["local"] = world.get("local") or enemy.get("local") or ""
-        world["inimigos"] = enemies
+        _ativar_inimigos(world, updates)
     if updates.get("marcos") and isinstance(world.get("progressoConclusao"), dict):
         _creditar_marcos(world, updates)
     if updates.get("inimigoRendido") or updates.get("inimigoSuperado"):
@@ -950,6 +958,13 @@ REGRA_PRESENTES = (
 )
 
 
+
+def linha_da_escolha(world: dict) -> str:
+    """Fase 2, item 17: a escolha consequente em aberto vai ao narrador (que a apresenta, sem decidir)."""
+    from app.escolhas import linha_para_o_narrador
+
+    return linha_para_o_narrador(world)
+
 def _linhas_decisoes_tomadas(world: dict) -> list[str]:
     """Fase 2, item 10: decisão já creditada pelo motor vai ao narrador como fato, para ele não perguntar de novo."""
     from app.desfecho import foi_pulado
@@ -1053,6 +1068,7 @@ def format_world(world: dict) -> str:
             else "não aplicável"
         ),
         *_linhas_decisoes_tomadas(world),
+        *[linha for linha in [linha_da_escolha(world)] if linha],
         *_linhas_viagem(world),
         *_linhas_decisao_antecipada(world),
         *_linhas_desfecho(world),

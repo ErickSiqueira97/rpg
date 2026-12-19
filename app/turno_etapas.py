@@ -444,6 +444,9 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
         linhas.append(nivel)
         anotar_evento(world, nivel)
     linhas += explicar_primeira_vez(linhas, sheet)
+    from app.escolhas import eco
+
+    linhas += eco(world)  # Fase 2, item 17: "Porque você poupou X, Y aconteceu"
     world["ganhosDaConclusao"] = linhas
 
 
@@ -501,6 +504,10 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
                       "motivo": f"limite de {rotina.LIMITE_PAGO_DIA} contratos de rotina pagos por dia"}
         else:
             sheet = rotina.marcar_paga(sheet, hoje)
+    extra = int(world.get("runasDaEscolha") or 0)
+    if extra and int(premio.get("runas") or 0) > 0:
+        # Fase 2, item 17: a escolha consequente soma as Runas dela, só quando a missão ainda paga (sem farm).
+        premio = {**premio, "runas": int(premio["runas"]) + extra}
     return sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento
 
 

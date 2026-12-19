@@ -1120,6 +1120,9 @@ def mundo_publico(world: dict | None) -> dict | None:
     from app.engine.combate_vivo import opcoes_de_combate
 
     publico["opcoesCombate"] = opcoes_de_combate(world)
+    from app.escolhas import aberta
+
+    publico["escolhaAberta"] = aberta(world)  # Fase 2, item 17: chips da escolha consequente
     # Fase 1: recursos do turno, concentração e posição (cobertura, luz, terreno) para a interface.
     from app.engine import concentracao, tatica, turno
 

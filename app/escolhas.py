@@ -1,0 +1,125 @@
+"""Fase 2, itens 17 e 18: a escolha consequente da missão solo.
+
+A escolha (app/escolhas_dados.py) abre no primeiro turno depois da abertura e fica aberta até o jogador escolher
+ou o clímax começar. O motor reconhece a escolha no texto do jogador, aplica o efeito, grava no Diário
+(``escolhasFeitas`` e o registro de eventos) e guarda o eco para a tela de recompensas. Quem julga é o servidor:
+o narrador só conta a cena da escolha que o motor já registrou.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from app.escolhas_dados import ESCOLHAS
+
+RUNAS_MAX = 15
+
+
+def _fold(texto: str) -> str:
+    sem_acento = "".join(c for c in unicodedata.normalize("NFD", str(texto or "")) if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", sem_acento.lower()).strip()
+
+
+def da_missao(world: dict | None) -> dict | None:
+    """A escolha da missão solo do mundo, ou None (grupo, saga, Prova, rotina e duelo não têm)."""
+    if not isinstance(world, dict) or isinstance(world.get("prova"), dict) or world.get("pvp"):
+        return None
+    return ESCOLHAS.get(str(world.get("roteiroId") or ""))
+
+
+def feita(world: dict) -> dict | None:
+    """A escolha consequente já registrada nesta missão, ou None."""
+    return next((e for e in world.get("escolhasFeitas") or [] if isinstance(e, dict) and e.get("tipo") == "consequente"),
+                None)
+
+
+def _em_combate(world: dict) -> bool:
+    return any(isinstance(e, dict) and e.get("ativo") and int(e.get("vida") or 0) > 0 for e in world.get("inimigos") or [])
+
+
+def aberta(world: dict | None) -> dict | None:
+    """A escolha em aberto para a tela e o narrador: pergunta e as opções (rótulo e texto), ou None."""
+    escolha = da_missao(world)
+    if escolha is None or feita(world) or _em_combate(world) or world.get("objetivoStatus") in {"concluida", "falhou"}:
+        return None
+    return {"pergunta": escolha["pergunta"],
+            "opcoes": [{"id": o["id"], "rotulo": o["rotulo"], "texto": o["texto"]} for o in escolha["opcoes"]]}
+
+
+def reconhecer(escolha: dict, texto: str) -> dict | None:
+    """A opção que o texto escolhe. Pergunta, ou texto que cita as duas saídas, não escolhe nenhuma."""
+    dobrado = _fold(texto)
+    if not dobrado or dobrado.endswith("?"):
+        return None
+    achadas = [o for o in escolha["opcoes"]
+               if any(re.search(r"(?<!\w)" + re.escape(p), dobrado) for p in o["palavras"])]
+    return achadas[0] if len(achadas) == 1 else None
+
+
+def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
+    linhas = []
+    custo = int(efeito.get("vida") or 0)
+    if custo:
+        world["vida"] = max(1, int(world.get("vida") or 0) - custo)
+        linhas.append(f"−{custo} PV pela escolha (Vida {world['vida']}/{world.get('vidaMax')}).")
+    pista = efeito.get("pista")
+    if pista and pista not in (world.get("pistas") or []):
+        world["pistas"] = [*(world.get("pistas") or []), pista]
+        linhas.append(f"🔎 Pista: {pista}")
+    fracao = float(efeito.get("chefe") or 0)
+    if fracao:
+        chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
+        if chefe and int(chefe.get("vida") or 0) > 0:
+            perda = max(1, int(int(chefe.get("vidaMax") or chefe.get("vida") or 0) * fracao))
+            chefe["vida"] = max(1, int(chefe["vida"]) - perda)
+            linhas.append(f"{chefe.get('nome') or 'O chefe'} vai chegar à luta com {perda} PV a menos.")
+    runas = min(RUNAS_MAX, int(efeito.get("runas") or 0))
+    if runas:
+        world["runasDaEscolha"] = runas
+        linhas.append(f"+{runas} Runas na conclusão, por esta escolha.")
+    return linhas
+
+
+def registrar(world: dict, texto: str, *, abertura: bool = False) -> list[str]:
+    """Depois da ação: conta o turno, reconhece a escolha feita e devolve as linhas do registro (efeito incluído).
+
+    Também oferece a escolha (uma linha) no primeiro turno em que ela abre, para o tempo até a primeira escolha
+    ficar em até 3 turnos (item 18)."""
+    escolha = da_missao(world)
+    if escolha is None:
+        return []
+    if not abertura:
+        world["turnosNaMissao"] = int(world.get("turnosNaMissao") or 0) + 1
+    if aberta(world) is None:
+        return []
+    opcao = None if abertura else reconhecer(escolha, texto)
+    if opcao is None:
+        if world.get("escolhaOferecida"):
+            return []
+        world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
+        rotulos = " ou ".join(o["rotulo"].lower() for o in escolha["opcoes"])
+        return [f"⚖️ Escolha: {escolha['pergunta']} ({rotulos})"]
+    registro = {"tipo": "consequente", "id": opcao["id"], "rotulo": opcao["rotulo"], "texto": opcao["diario"],
+                "eco": opcao["eco"], "turno": int(world.get("turnosNaMissao") or 0)}
+    world["escolhasFeitas"] = [*(world.get("escolhasFeitas") or []), registro]
+    world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "escolha",
+                                                         "titulo": "Escolha: " + opcao["diario"],
+                                                         "descricao": opcao["diario"]}][-40:]
+    return [f"⚖️ Escolha feita: {opcao['diario']}", *_aplicar_efeito(world, opcao["efeito"])]
+
+
+def eco(world: dict) -> list[str]:
+    """As linhas de eco da tela de recompensas: "Porque você …"."""
+    return [f"Porque você {e['eco']}" for e in world.get("escolhasFeitas") or []
+            if isinstance(e, dict) and e.get("tipo") == "consequente" and e.get("eco")]
+
+
+def linha_para_o_narrador(world: dict) -> str:
+    """A escolha em aberto, para o narrador apresentar na cena sem decidir por ninguém."""
+    escolha = aberta(world)
+    if escolha is None:
+        return ""
+    opcoes = "; ".join(o["rotulo"] for o in escolha["opcoes"])
+    return (f"ESCOLHA EM ABERTO (apresente na cena, com as duas saídas; quem escolhe é o jogador, o motor registra): "
+            f"{escolha['pergunta']} Saídas: {opcoes}.")

@@ -139,11 +139,16 @@ def alvo_da_tecnica(world: dict, intent: dict, folded: str, nome: str, area: boo
     return None, [f"Não há alvo em cena para {rotulo}. Nada foi gasto."]
 
 
-def _start_fight(world: dict, enemy: dict) -> tuple[dict, list[str]]:
+def _start_fight(world: dict, enemy: dict) -> tuple[dict | None, list[str]]:
+    from app.engine.chefe import atalho_ao_chefe
+
+    pode, avisos = atalho_ao_chefe(world, enemy)  # Fase 2, item 16: clímax só depois de explorar, ou com custo
+    if not pode:
+        return None, avisos
     enemy["ativo"] = True
     enemy.pop("recuou", None)  # quem recuou volta à luta se o herói for atrás dele
     enemy.setdefault("zona", str(world.get("zona") or "corpo"))
-    return enemy, [f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
+    return enemy, [*avisos, f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
 
 
 def _ensure_enemy(world: dict) -> dict:

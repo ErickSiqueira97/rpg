@@ -90,7 +90,7 @@ PROTECTED_WORLD = (
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "marcosConclusaoRequeridos", "marcosConclusao",
+    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "turnosNaMissao", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "aliados", "chamado", "feridoNaLuta", "bencao", "marcaAlvo", "halo", "coragem", "companheiro", "casacaTinta",
@@ -647,6 +647,14 @@ class Narrator:
             now=now,
         )
         relogio.fim("motor")
+        # Fase 2, itens 17 e 18: a escolha consequente da missão solo (oferecida cedo, registrada pelo motor).
+        from app import escolhas
+
+        mundo_resolvido = decisao.resolved.get("mundo") or memory["mundo"]
+        linhas_escolha = escolhas.registrar(mundo_resolvido, texto_acao, abertura=abertura)
+        if linhas_escolha:
+            decisao.resolved["linhas"] = [*(decisao.resolved.get("linhas") or []), *linhas_escolha]
+            mundo_resolvido["ultimaLinhas"] = list(decisao.resolved["linhas"])
         with relogio.etapa("banco"):
             self.store.save_roll(saga_id, key, decisao.resolved)
         return decisao

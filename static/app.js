@@ -6561,6 +6561,9 @@ function atualizarAtalhos(mundo) {
     if (desfecho.podeEncerrar(mundo)) {
       ideias.push({ rotulo: "Encerrar a missão agora", nota: "sem gastar turno · sem XP extra", encerrar: true });
     }
+  } else if (!inimigos.length && mundo.escolhaAberta && Array.isArray(mundo.escolhaAberta.opcoes)) {
+    // Fase 2, item 17: a escolha consequente da missão vira chips; o campo livre continua valendo.
+    mundo.escolhaAberta.opcoes.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: "escolha · tem consequência", texto: o.texto }));
   } else if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
     // Combate: o servidor sugere 2 a 3 saídas (atacar, técnica ou poção, fugir ou negociar). Fugir e
     // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
