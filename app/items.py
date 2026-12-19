@@ -149,6 +149,25 @@ _EXTRAS = {
         "origem": ["pacote_inicial"], "mecanica": {}, "preco": {}, "exclusivo": "pacote_inicial",
         "cosmetico": {"encaixe": "aparencia", "visual": "farol_vespera"},
     },
+    # Fase 2, item 27: recompensas de jogo, nunca vendidas. Só visual.
+    "moldura_assiduo": {
+        "nome": "Moldura do Assíduo", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em bronze com sete cravos: sete dias seguidos de volta à Guilda. Só visual.",
+        "origem": ["retorno_diario"], "mecanica": {}, "preco": {}, "exclusivo": "retorno_diario",
+        "cosmetico": {"encaixe": "moldura", "visual": "assiduo"},
+    },
+    "moldura_companheiro": {
+        "nome": "Moldura do Companheiro", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em verde e ouro, com dois elos: de quem trouxe um amigo para a Guilda. Só visual.",
+        "origem": ["convite"], "mecanica": {}, "preco": {}, "exclusivo": "convite",
+        "cosmetico": {"encaixe": "moldura", "visual": "companheiro"},
+    },
+    "dados_companheiro": {
+        "nome": "Dados do Companheiro", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: jade com números em ouro, para quem trouxe ou veio por um amigo. Só visual.",
+        "origem": ["convite"], "mecanica": {}, "preco": {}, "exclusivo": "convite",
+        "cosmetico": {"encaixe": "aparencia", "visual": "companheiro"},
+    },
     # Tabuleiros da mesa de dados (a superfície onde os dados rolam), como as arenas de um auto battler.
     "tabuleiro_taverna": {
         "nome": "Feltro da Taverna", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,

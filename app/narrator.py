@@ -22,7 +22,7 @@ from app.llm import (
     mensagem_ocupado,
     player_failure_text,
 )
-from app import diario_guilda, reputacao
+from app import diario_guilda, reputacao, retorno
 from app.moderation import fade_to_black
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
 from app.missions import format_script, mission_by_id, opening_command
@@ -88,7 +88,7 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
-    "diarioGuilda", "reputacaoHeroi",
+    "diarioGuilda", "reputacaoHeroi", "conviteGuilda",
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
@@ -585,6 +585,8 @@ class Narrator:
             sheet = etapas.pagar_conclusao(self.store, self.settings, user, character, world, memory,
                                            saga_id, sheet, now)
             sheet = reputacao.fama_da_conclusao(sheet, world)
+            # Fase 2, item 27: o amigo convidado concluiu a primeira missão: cosmético para os dois, uma vez.
+            linhas_queda = [*linhas_queda, *retorno.ao_concluir_missao(self.store, user.id, now)]
         reputacao.lembrar_npcs(sheet, world)
         character.sheet = sheet
         # Só a ficha: a mochila volta pela diferença quando a missão termina.
@@ -802,12 +804,19 @@ class Narrator:
             # Prova da Guilda: o rank é calculado e gravado ANTES da narração; o narrador recebe o resultado como fato.
             from app.engine.prova import pontos as pontos_da_prova
             from app.guilda import aplicar_prova
+            from app.guilda import estado as guilda_estado
+            from app.guilda import rotulo_rank as guilda_rotulo
 
             character.sheet, linhas_rank = aplicar_prova(
                 character.sheet or {}, character.attributes, self.store.aventuras_do_personagem(user.id, character.id),
                 pontos=pontos_da_prova(locked_world), cronica=str(locked_world["prova"].get("cronica") or ""), agora=now)
             self.store.update_character_sheet(character)
             locked_world["provaRankAplicado"] = True
+            # Fase 2, item 26: a Prova termina com o convite da Guilda (o rank já gravado) na tela de recompensas.
+            rank = guilda_estado(character.sheet)["rank"]
+            locked_world["conviteGuilda"] = {"rank": rank, "texto": (
+                f"A Guilda do Arremate te recebe como {guilda_rotulo(rank)}. Os contratos do seu rank já estão no "
+                "balcão: escolha o primeiro e volte com uma história.")}
             if linhas_rank:
                 resolved["linhas"] = [*(resolved.get("linhas") or []), *linhas_rank]
                 locked_world["ultimaLinhas"] = list(resolved["linhas"])

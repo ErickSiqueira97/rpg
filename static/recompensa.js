@@ -5,7 +5,7 @@
 // - subida de nível tem um cartão próprio com o que destravou; o eco da escolha fecha a tela.
 // Com movimento reduzido, tudo aparece de uma vez, sem animação. Nenhum som bloqueia a leitura.
 (function () {
-  const CSS = "/static/recompensa.css?v=1";
+  const CSS = "/static/recompensa.css?v=2";
   const reduzido = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function garantirCss() {
@@ -105,6 +105,20 @@
       const eco = el("div", "rec-eco");
       r.eco.forEach((linha) => eco.append(el("p", null, linha)));
       host.append(eco);
+    }
+    if (r.convite) {
+      // Fase 2, item 26: o fim da Prova convida para a Guilda e leva aos contratos.
+      const convite = el("section", "rec-convite");
+      const ir = el("button", "botao-selo", "Ver os contratos da Guilda");
+      ir.type = "button";
+      ir.addEventListener("click", () => {
+        const inicio = document.querySelector("#inicio");
+        if (inicio) inicio.click();
+        const aba = document.querySelector("#tela-tab-aventuras");
+        if (aba) aba.click();
+      });
+      convite.append(el("h4", null, "Convite da Guilda"), el("p", null, r.convite), ir);
+      host.append(convite);
     }
   }
 

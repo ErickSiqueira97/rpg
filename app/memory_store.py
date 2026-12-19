@@ -124,6 +124,26 @@ MEMORY_MIGRATIONS = {
             PRIMARY KEY (user_id, versao)
         );
     """,
+    # Fase 2, item 27: recompensa diária de retorno (uma por conta e dia) e convite de amigo (um por convidado).
+    "retorno_convite_v1": """
+        CREATE TABLE IF NOT EXISTS retorno_diario (
+            user_id TEXT NOT NULL,
+            dia TEXT NOT NULL,
+            sequencia INTEGER NOT NULL,
+            personagem_id TEXT NOT NULL,
+            runas INTEGER NOT NULL,
+            cosmetico TEXT NOT NULL DEFAULT '',
+            em INTEGER NOT NULL,
+            PRIMARY KEY (user_id, dia)
+        );
+        CREATE TABLE IF NOT EXISTS convites (
+            convidado_id TEXT PRIMARY KEY,
+            anfitriao_id TEXT NOT NULL,
+            criado_em INTEGER NOT NULL,
+            recompensado_em INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_convites_anfitriao ON convites(anfitriao_id);
+    """,
 }
 
 FEEDBACK_STATUS = ("novo", "visto", "resolvido")
@@ -209,6 +229,61 @@ class MemoryStoreMixin:
             self._db.execute("INSERT OR IGNORE INTO termos_aceites (user_id, versao, aceito_em) VALUES (?,?,?)",
                              (user_id, versao, int(agora)))
             self._db.commit()
+
+    # ------------------------------------------------------------------ retorno diário e convite (Fase 2, item 27)
+    def retorno_ultimo(self, user_id: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute("SELECT dia, sequencia FROM retorno_diario WHERE user_id = ? ORDER BY dia DESC LIMIT 1",
+                                   (user_id,)).fetchone()
+        return {"dia": row["dia"], "sequencia": int(row["sequencia"])} if row else None
+
+    def retorno_registrar(self, user_id: str, dia: str, sequencia: int, personagem_id: str, runas: int,
+                          cosmetico: str, agora: int) -> bool:
+        """Grava o resgate, as Runas e o cosmético na mesma transação. False se o dia já foi resgatado."""
+        with self.transaction() as db:
+            if db.execute("SELECT 1 FROM retorno_diario WHERE user_id = ? AND dia = ?", (user_id, dia)).fetchone():
+                return False
+            db.execute("INSERT INTO retorno_diario (user_id, dia, sequencia, personagem_id, runas, cosmetico, em) "
+                       "VALUES (?,?,?,?,?,?,?)", (user_id, dia, int(sequencia), personagem_id, int(runas), cosmetico, agora))
+            self._ensure_runas_wallet(db, personagem_id, agora)
+            self._wallet_apply(db, "personagem", personagem_id, "runas", int(runas), reason="Recompensa de retorno",
+                               source_type="retorno_diario", source_id=dia, key=f"retorno:{user_id}:{dia}", now=agora)
+            if cosmetico:
+                db.execute("INSERT OR IGNORE INTO account_cosmetics (user_id, item_id, acquired_at, source) VALUES (?,?,?,?)",
+                           (user_id, cosmetico, agora, "retorno_diario"))
+            return True
+
+    def usuario_id_por_nome(self, username: str) -> str | None:
+        with self._lock:
+            row = self._db.execute("SELECT id FROM users WHERE username = ? COLLATE NOCASE", (username,)).fetchone()
+        return row["id"] if row else None
+
+    def convite_registrar(self, convidado_id: str, anfitriao_id: str, agora: int) -> bool:
+        with self._lock:
+            cursor = self._db.execute("INSERT OR IGNORE INTO convites (convidado_id, anfitriao_id, criado_em) VALUES (?,?,?)",
+                                      (convidado_id, anfitriao_id, agora))
+            self._db.commit()
+        return bool(cursor.rowcount)
+
+    def convite_recompensar(self, convidado_id: str, cosmeticos: list[str], agora: int) -> str | None:
+        """Entrega os cosméticos do convite aos dois, uma vez. Devolve quem convidou, ou None."""
+        with self.transaction() as db:
+            row = db.execute("SELECT anfitriao_id FROM convites WHERE convidado_id = ? AND recompensado_em IS NULL",
+                             (convidado_id,)).fetchone()
+            if not row:
+                return None
+            for dono in (convidado_id, row["anfitriao_id"]):
+                for item in cosmeticos:
+                    db.execute("INSERT OR IGNORE INTO account_cosmetics (user_id, item_id, acquired_at, source) "
+                               "VALUES (?,?,?,?)", (dono, item, agora, "convite"))
+            db.execute("UPDATE convites SET recompensado_em = ? WHERE convidado_id = ?", (agora, convidado_id))
+            return row["anfitriao_id"]
+
+    def convites_do_anfitriao(self, anfitriao_id: str) -> dict:
+        with self._lock:
+            row = self._db.execute("SELECT COUNT(*) AS total, COUNT(recompensado_em) AS concluidos FROM convites "
+                                   "WHERE anfitriao_id = ?", (anfitriao_id,)).fetchone()
+        return {"total": int(row["total"] or 0), "concluidos": int(row["concluidos"] or 0)}
 
     # ------------------------------------------------------------------ gravação (dentro de uma transação)
     def _memory_write(self, db, saga_id: str, registro: dict, now: int) -> dict:

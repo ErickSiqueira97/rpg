@@ -1153,6 +1153,7 @@ async function entrar(path) {
       usuario: document.querySelector("#usuario").value.trim(),
       senha: document.querySelector("#senha").value,
       termo: path === "/api/cadastro" && document.querySelector("#termo-aceite").checked,
+      convite: path === "/api/cadastro" ? new URLSearchParams(location.search).get("convite") || "" : "",
     }),
   });
   token = "1";
@@ -1179,6 +1180,8 @@ function modoAcesso(modo) {
   document.querySelector("#auth-erro").textContent = "";
 }
 document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
+// Fase 2, item 27: quem chega pelo link de convite já cai em "Criar conta".
+if (new URLSearchParams(location.search).get("convite")) modoAcesso("criar");
 // Mesma regra do servidor (app/factory.py, USERNAME): avisa no campo, antes do envio (Fase 0, item 12).
 const USUARIO_VALIDO = /^[A-Za-z0-9_\u00C0-\u024f]{3,24}$/;
 const USUARIO_AVISO = "Use de 3 a 24 letras, números ou _ (sem espaço, hífen ou ponto).";
@@ -1891,6 +1894,26 @@ async function abrirJogo(jogador) {
 }
 
 
+// Fase 2, item 25: sem herói, um toque num herói pronto leva direto à primeira cena (static/jogar-agora.js).
+function mostrarJogarAgora() {
+  carregarTardio("/static/jogar-agora.js?v=1").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
+    api,
+    aoComecar: async (fichaId, missao) => {
+      await carregarFichas();
+      await criarMissao(fichaId, missao);
+    },
+  })).catch(() => {});
+}
+
+// Fase 2, item 27: recompensa diária e convite de amigo (static/retorno.js), no lobby de quem já tem herói.
+function mostrarRetorno() {
+  carregarTardio("/static/jogar-agora.js?v=1")
+    .then(() => carregarTardio("/static/retorno.js?v=1"))
+    .then(() => window.rpgRetorno.montar(document.querySelector("#retorno-diario"), {
+      api, personagemId: () => cidadePersonagemId, aoGanhar: () => carregarCidade().catch(() => {}),
+    })).catch(() => {});
+}
+
 async function carregarFichas() {
   const fichas = await api("/api/personagens");
   fichasAtuais = fichas;
@@ -1901,6 +1924,8 @@ async function carregarFichas() {
   const grade = document.querySelector("#personagens");
   grade.replaceChildren();
   document.querySelector("#herois-vazio").hidden = fichas.length > 0;
+  if (!fichas.length) mostrarJogarAgora();
+  else mostrarRetorno();
   // Personagem adormecido aparece na lista, mas não é escolhido para jogar.
   const ativas = fichas.filter((ficha) => !ficha.adormecido);
   if (!ativas.length) {
@@ -6760,7 +6785,7 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
-const RECOMPENSA_JS = "/static/recompensa.js?v=1";
+const RECOMPENSA_JS = "/static/recompensa.js?v=2";
 
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");

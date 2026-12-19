@@ -84,6 +84,8 @@ def montar(world: dict, ficha_antes: dict, sheet: dict, premio: dict, *, inventa
         "itens": _itens_da_conclusao(world, inventario_antes, achado),
         "nivel": _nivel(ficha_antes, sheet),
         "eco": eco(world),
+        # Fase 2, item 26: fim da Prova (missão guiada) com o convite para a Guilda.
+        "convite": (world.get("conviteGuilda") or {}).get("texto") or None,
     }
     world["recompensa"] = recompensa
     return recompensa

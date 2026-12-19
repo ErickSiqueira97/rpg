@@ -10,7 +10,7 @@ import logging
 import sqlite3
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
-from app import termo_conduta
+from app import retorno, termo_conduta
 from app.admin import eh_admin, nome_reservado
 from app.presenca import onde_do_cliente
 from app.rotas_comum import (
@@ -41,6 +41,8 @@ def _rota_cadastro(app, c) -> None:
         cadastros.criou(ip, agora)
         if body.get("termo") is True:  # Fase 2, item 24: aceite do termo de conduta no cadastro
             await asyncio.to_thread(termo_conduta.aceitar, store, user.id, agora)
+        if body.get("convite"):  # Fase 2, item 27: quem convidou (o nome vem do link de convite)
+            await asyncio.to_thread(retorno.registrar_convite, store, user.id, str(body["convite"])[:40], agora)
         _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
 
@@ -168,6 +170,46 @@ def _rota_termo(app, c) -> None:
             return _erro(409, "termo_versao", "O termo mudou. Leia a versão nova para aceitar.")
         await asyncio.to_thread(termo_conduta.aceitar, store, user.id, clock())
         return _public_user(store, settings, user, clock())
+
+
+def _rota_retorno_e_convite(app, c) -> None:
+    clock, store, settings = c.clock, c.store, c.settings
+
+    def _dia() -> str:
+        from app.plans import day_key
+
+        return day_key(clock(), settings.day_offset_hours)
+
+    @app.get("/api/retorno")
+    async def ver_retorno(request: Request):
+        """Fase 2, item 27: a recompensa diária de hoje (Runas para o herói; cosmético no 7º dia seguido)."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        return retorno.estado(store, user.id, _dia())
+
+    @app.post("/api/retorno")
+    async def pegar_retorno(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        character = store.get_character(user.id, str(body.get("personagemId") or ""))
+        if character is None:
+            return _erro(404, "nao_encontrado", "Escolha um herói para receber as Runas.")
+        resultado = await asyncio.to_thread(retorno.resgatar, store, user.id, character, _dia(), clock())
+        if not resultado["ok"]:
+            return _erro(409, "retorno_feito", resultado["motivo"])
+        return resultado
+
+    @app.get("/api/convite")
+    async def ver_convite(request: Request):
+        """Fase 2, item 27: o link de convite da conta e quantos amigos já concluíram a primeira missão."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        return {"link": "/?convite=" + user.username, "recompensa": "Conjunto do Companheiro (moldura e dados)",
+                **store.convites_do_anfitriao(user.id)}
 
 
 def topo_do_jogador(store, settings, user, character, moment: int) -> dict:
@@ -304,6 +346,7 @@ def instalar(app, c) -> None:
     _rota_eu(app, c)
     _rota_topo(app, c)
     _rota_termo(app, c)
+    _rota_retorno_e_convite(app, c)
     _rota_preferencias(app, c)
     _rota_enviar_feedback(app, c)
 
