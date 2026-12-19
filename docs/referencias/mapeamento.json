@@ -116,7 +116,7 @@
    },
    "missao_solo": {
     "E": 3,
-    "D": 2,
+    "D": 3,
     "C": 3,
     "B": 3,
     "A": 7,
@@ -154,7 +154,7 @@
    },
    "missao_solo": {
     "E": 3,
-    "D": 2,
+    "D": 3,
     "C": 3,
     "B": 3,
     "A": 7,
@@ -2568,6 +2568,25 @@
     "virada": "A examinadora reprova os candidatos com dom para recrutá-los à Liga do Pincel Seco, que quer apagar os mapas da Casa.",
     "proximo": "grupo-cacada-cervo",
     "forma": "objeto"
+   }
+  },
+  {
+   "id": "cripta-de-khorval",
+   "tipo": "missao_solo",
+   "nome": "A Cripta de Khorval",
+   "rank": "D",
+   "rank_no_codigo": "D",
+   "registro": "CATALOG",
+   "nivel": 2,
+   "status": "jogavel",
+   "arcos": [],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Pedrasul treme porque a cripta sob o velho moinho é um selo antigo, e a Aranhapétrea que os tremores acordaram guarda o jazigo de Khorval.",
+    "pergunta": "O que os tremores de Pedrasul estão tentando acordar?",
+    "virada": "Khorval forjou a própria prisão: a cripta é um selo contra um mal maior sob a montanha, e as três estátuas são as fechaduras.",
+    "proximo": "",
+    "forma": "consequencia"
    }
   },
   {
@@ -10017,7 +10036,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 221,
+ "bestiario_hoje": 222,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",
