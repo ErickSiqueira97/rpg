@@ -1107,7 +1107,7 @@ def mundo_publico(world: dict | None) -> dict | None:
     """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
     if not isinstance(world, dict):
         return world
-    publico = {chave: valor for chave, valor in world.items() if chave != "segredos"}
+    publico = {chave: valor for chave, valor in world.items() if chave not in {"segredos", "fuga", "fugaHeroi", "caca"}}
     if isinstance(world.get("npcs"), list):
         # A interface mostra a mesma presença que o motor e o narrador usam (objetos.npcs_presentes).
         from app.engine.objetos import npc_na_cena
@@ -1120,8 +1120,10 @@ def mundo_publico(world: dict | None) -> dict | None:
     from app.engine.combate_vivo import opcoes_de_combate
 
     publico["opcoesCombate"] = opcoes_de_combate(world)
+    from app.engine import fuga
     from app.escolhas import aberta
 
+    publico["fuga"] = fuga.publico(world)  # a cena de fuga: progresso, CD e as ações (None fora dela)
     publico["escolhaAberta"] = aberta(world)  # Fase 2, item 17: chips da escolha consequente
     # Fase 1: recursos do turno, concentração e posição (cobertura, luz, terreno) para a interface.
     from app.engine import concentracao, tatica, turno

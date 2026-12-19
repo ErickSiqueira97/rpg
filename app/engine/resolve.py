@@ -318,6 +318,7 @@ def _resolve_action_padrao(
             res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     if not abertura:
         _npc_hook(res, character=character, action=action, intent=intent, seed=seed)
+        _fuga_e_caca(res, character, action)
     _mark_engine_progress(res.get("mundo") or {})
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
@@ -330,6 +331,20 @@ def _fora_da_luta(res: dict) -> None:
     if res["mundo"].pop("furiaAtiva", None):
         res["linhas"] = [*(res.get("linhas") or []), "🔥 A fúria passa: não há inimigo de pé."]
         res["mundo"]["ultimaLinhas"] = list(res["linhas"])
+
+
+def _fuga_e_caca(res: dict, character, action: str) -> None:
+    """Depois de resolver: o marco de fuga, se o herói escapou (só o motor marca), e os sinais de caça do lugar."""
+    from app import caca
+    from app.engine import fuga
+
+    world = res.get("mundo")
+    if not isinstance(world, dict) or res.get("repetida"):
+        return
+    linhas = [*fuga.conferir_solo(world), *caca.depois_da_acao(character, world, action, res.get("rolagem"))]
+    if linhas:
+        res["linhas"] = [*(res.get("linhas") or []), *linhas]
+        world["ultimaLinhas"] = list(res["linhas"])
 
 
 def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> None:

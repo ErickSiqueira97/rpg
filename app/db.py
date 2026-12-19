@@ -81,7 +81,12 @@ def _registrar_bestiario(db, user_ids, world: dict | None, now: int | None = Non
     `luta` (o id da saga) faz cada vitória contar uma vez só (Bestiário 2)."""
     from app.bestiario import registrar
 
-    registrar(db, user_ids, world, int(now if now is not None else time.time()), luta)
+    quando = int(now if now is not None else time.time())
+    registrar(db, user_ids, world, quando, luta)
+    from app.caca import registrar as registrar_avistadas
+
+    if isinstance(user_ids, str):  # sinais de caça percebidos na missão solo; a mesa grava os de cada herói
+        registrar_avistadas(db, user_ids, world, quando)
 
 
 class AberturaJaGravada(Exception):
@@ -186,6 +191,9 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         self._db.execute("""CREATE TABLE IF NOT EXISTS bestiario_premios (
             user_id TEXT NOT NULL, premio TEXT NOT NULL, personagem_id TEXT NOT NULL, em INTEGER NOT NULL,
             PRIMARY KEY (user_id, premio))""")
+        from app.caca import TABELA as bestiario_avistadas
+
+        self._db.execute(bestiario_avistadas)  # Fase 4.2+4.4: espécies percebidas por sinal, sem encontro
         character_columns = {row[1] for row in self._db.execute("PRAGMA table_info(characters)")}
         if "sheet_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN sheet_json TEXT")

@@ -132,6 +132,24 @@ def _pick_target(world: dict, intent: dict, folded: str) -> dict | None:
 _SEGUE = object()  # a etapa não é desta ação: segue para a próxima
 
 
+def _bonus_de(character, world: dict, sheet: dict):
+    """(pericia, atributo) -> (bônus, vantagem, desvantagem) do herói, para os testes que o motor da cena rola."""
+    def bonus_de(pericia: str, atributo: str) -> tuple[int, bool, bool]:
+        flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
+                                                  proficient=pericia in pericias_proficientes(sheet), skill=pericia)
+        return flat, adv, dis
+
+    return bonus_de
+
+
+def _fonte_fuga(character, world: dict, sheet: dict, folded: str, seed: str):
+    """Esconder-se, distrair ou atacar a ameaça que não se vence (app/engine/fuga.py)."""
+    from app.engine import fuga
+
+    acao = fuga.quer_agir(world, folded, _in_combat(world))
+    return fuga.agir(world, acao, folded, seed, _bonus_de(character, world, sheet)) if acao else _SEGUE
+
+
 def _fonte_viagem(character, world: dict, sheet: dict, folded: str, seed: str):
     """Seguir viagem no navio, se há viagem em curso."""
     from app.engine import viagem
@@ -140,13 +158,7 @@ def _fonte_viagem(character, world: dict, sheet: dict, folded: str, seed: str):
         return _SEGUE
     if _in_combat(world):
         return ["Com inimigos a bordo, o navio não segue: primeiro a luta."]
-
-    def bonus_de(pericia: str, atributo: str) -> tuple[int, bool, bool]:
-        flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
-                                                  proficient=pericia in pericias_proficientes(sheet), skill=pericia)
-        return flat, adv, dis
-
-    return viagem.avancar(world, seed, bonus_de)
+    return viagem.avancar(world, seed, _bonus_de(character, world, sheet))
 
 
 def _fonte_ambicao(character, world: dict, sheet: dict, folded: str, seed: str, mode: str, profile: str):
@@ -291,6 +303,7 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
     # lendo o texto inteiro ("viro o capataz" com a Máscara de Cera).
     sem_nomes = _sem_nomes_da_cena(world, folded)
     etapas = (
+        lambda: _fonte_fuga(character, world, sheet, folded, seed),
         lambda: _fonte_viagem(character, world, sheet, folded, seed),
         lambda: _fonte_forma(world, sheet, sem_nomes),
         lambda: _fonte_ambicao(character, world, sheet, folded, seed, mode, profile),
@@ -790,6 +803,10 @@ def acao_repetida(world: dict, action: str) -> bool:
         return False
     if _AVANCA.search(_fold(action)):
         return False
+    from app.engine.fuga import quer_agir
+
+    if quer_agir(world, _fold(action), False):
+        return False  # na cena de fuga, tentar o trecho de novo é outro teste
     last = str(world.get("ultimaAcao") or "")
     if not last or not mesma_acao(last, action):
         return False
