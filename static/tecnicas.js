@@ -9,10 +9,10 @@
   // ------------------------------------------------------------------ textos fixos
   const SELO_ESTADO = {
     preparada: "No deck", aprendida: "Aprendida", descoberta: "Descoberta",
-    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho",
+    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho", outra_via: "Outra Via",
   };
   const FILTROS = [["todas", "Todas"], ["espadas", "Ataque"], ["paus", "Defesa"], ["ouros", "Magia"], ["copas", "Suporte"]];
-  const ORDEM_ESTADO = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3, sem_pergaminho: 4 };
+  const ORDEM_ESTADO = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3, sem_pergaminho: 4, outra_via: 5 };
   const ABREV = { forca: "For", agilidade: "Agi", vigor: "Vig", percepcao: "Per", intelecto: "Int", essencia: "Ess" };
   const DANO = {
     fogo: "fogo", frio: "frio", eletrico: "elétrico", acido: "ácido", trovao: "trovão", necrotico: "necrótico",
@@ -246,7 +246,16 @@
     return [...(dados.tecnicas || []), ...(dados.semPergaminho || [])];
   }
   function porId(dados, id) {
-    return todas(dados).find((t) => t.id === id) || null;
+    return [...todas(dados), ...(dados.outrasVias || [])].find((t) => t.id === id) || null;
+  }
+  // Custo (Fase 1d, decisão do Erick): o custo base do catálogo; se o herói paga outro valor, a frase vem pronta do
+  // servidor em custoNota ("você paga 1 PE (reserva marcial)"). Ficha antiga sem custoBase: o que paga.
+  function custoBase(t) {
+    return t.custoBase != null ? t.custoBase : t.custoPe || 0;
+  }
+  function textoCusto(t) {
+    const base = custoBase(t);
+    return (base ? base + " PE" : "Grátis") + (t.custoNota ? "; " + t.custoNota : "");
   }
   function noDeck(dados, id) {
     return (dados.deck || []).includes(id);
@@ -271,7 +280,7 @@
       resumo(t).map((p) => p[0]).join("")].join(" ")).normalize("NFD").replace(/[̀-ͯ]/g, "");
   }
   function rotuloAria(t, dados) {
-    const custo = t.custoPe ? "custo " + t.custoPe + " PE" : "truque, sem custo";
+    const custo = (custoBase(t) ? "custo " + custoBase(t) + " PE" : "truque, sem custo") + (t.custoNota ? ", " + t.custoNota : "");
     const estado = noDeck(dados, t.id) ? "no deck" : minusc(SELO_ESTADO[t.estado] || t.estado);
     return [t.nome, minusc(t.tipo), custo, estado].join(", ");
   }
@@ -325,9 +334,10 @@
   }
   function cera(t) {
     const selo = html("span", "tec-cera");
-    selo.dataset.gratis = t.custoPe ? "false" : "true";
+    selo.dataset.gratis = custoBase(t) ? "false" : "true";
     selo.setAttribute("aria-hidden", "true");
-    selo.append(document.createTextNode(String(t.custoPe || 0)), html("small", null, "PE"));
+    if (t.custoNota) selo.title = "Custo " + textoCusto(t);
+    selo.append(document.createTextNode(String(custoBase(t))), html("small", null, "PE"));
     return selo;
   }
   function seloEstado(t, dados) {
@@ -584,7 +594,17 @@
     });
     const corpo = html("div", "tec-grade");
     corpo.setAttribute("role", "list");
-    sec.append(busca, filtros, corpo);
+    // Outras Vias (Fase 1d): toda técnica se acha pelo nome. Cinza e fechada; a busca abre quando acha algo aqui.
+    const outras = dados.outrasVias || [];
+    const sOutras = html("details", "tec-outras");
+    const sOutrasResumo = html("summary", "tec-rotulo");
+    const gOutras = html("div", "tec-grade");
+    gOutras.setAttribute("role", "list");
+    gOutras.style.filter = "grayscale(1)";
+    gOutras.style.opacity = "0.7";
+    sOutras.append(sOutrasResumo, html("p", "tec-det-dica", "Técnicas de outra Via: consulte aqui, mas só a sua Via aprende."), gOutras);
+    sOutras.hidden = !outras.length;
+    sec.append(busca, filtros, corpo, sOutras);
     ctx.preencherGrade = () => {
       const termo = minusc(estado.busca).normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
       const vistas = lista
@@ -592,13 +612,26 @@
         .filter((t) => !termo || textoBusca(t).includes(termo))
         .sort((a, b) => (ORDEM_ESTADO[noDeck(dados, a.id) ? "preparada" : a.estado] - ORDEM_ESTADO[noDeck(dados, b.id) ? "preparada" : b.estado])
           || (a.situacao === "pronto" ? -1 : 0) - (b.situacao === "pronto" ? -1 : 0) || a.circulo - b.circulo || a.nome.localeCompare(b.nome, "pt-BR"));
+      const outrasVistas = outras
+        .filter((t) => estado.filtro === "todas" || t.naipe === estado.filtro)
+        .filter((t) => !termo || textoBusca(t).includes(termo))
+        .sort((a, b) => a.viaNome.localeCompare(b.viaNome, "pt-BR") || a.circulo - b.circulo || a.nome.localeCompare(b.nome, "pt-BR"));
+      sOutrasResumo.textContent = "Outras Vias (" + outrasVistas.length + ")";
+      sOutras.hidden = !outrasVistas.length;
+      if (termo && outrasVistas.length) sOutras.open = true;
+      gOutras.replaceChildren(...outrasVistas.map((t) => {
+        const item = html("div", "tec-grade-item");
+        item.setAttribute("role", "listitem");
+        item.append(carta(t, dados, estado, ctx.abrir));
+        return item;
+      }));
       corpo.replaceChildren();
       if (!lista.length) {
         corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; pergaminhos achados no mundo revelam outras."));
         return;
       }
       if (!vistas.length) {
-        corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca."));
+        corpo.append(html("p", "tec-aviso", outrasVistas.length ? "Nada da sua Via com esse filtro ou busca; veja em Outras Vias." : "Nada com esse filtro ou busca."));
         return;
       }
       vistas.forEach((t) => {
@@ -704,7 +737,7 @@
     if (ctx.fecharDetalhe) topo.append(P().botaoFecharDetalhe(ctx.fecharDetalhe));
     caixa.append(topo);
     const fatos = html("dl", "tec-fatos");
-    [["Custo", t.custoPe ? t.custoPe + " PE" : "Grátis"], ["Tempo", t.tempo], ["Tipo", t.tipo]].concat(t.alcance ? [["Alcance", t.alcance]] : [])
+    [["Custo", textoCusto(t)], ["Tempo", t.tempo], ["Tipo", t.tipo]].concat(t.alcance ? [["Alcance", t.alcance]] : [])
       .forEach(([k, v]) => { const d = html("div"); d.append(html("dt", null, k), html("dd", null, v)); fatos.append(d); });
     caixa.append(fatos);
     // Descrição só quando o catálogo tem uma (as magias); nas outras, o quadro de regra já diz tudo.

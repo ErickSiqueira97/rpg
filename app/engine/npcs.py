@@ -1034,6 +1034,56 @@ def marco_bloqueado(world: dict, chave: str) -> bool:
     return any(a.get("marcoAoIdentificar") == chave and not a.get("revelado") for a in atores(world))
 
 
+def _atores_na_cena_publicos(world: dict, npcs: list) -> list[dict]:
+    """Atores com segredo que estão na cena e não constam em world["npcs"]: só o nome que o herói conhece
+    (o real depois de revelado pelo motor), sem identidade, segredo ou pistas."""
+    from app.engine.objetos import _ator_na_cena
+
+    conhecidos = {_fold(str(n.get("nome") or "")) for n in npcs if isinstance(n, dict)}
+    extras = []
+    for ator in atores(world):
+        if not ator.get("nomePublico") or ator.get("morto") or not _ator_na_cena(ator, world):
+            continue
+        nomes = {_fold(str(ator.get("nomePublico") or "")), _fold(str(ator.get("nomeReal") or ""))} - {""}
+        if nomes & conhecidos:
+            continue
+        nome = _nome(ator)
+        extras.append({"nome": nome, "papel": "", "presente": True})
+        conhecidos.add(_fold(nome))
+    return extras
+
+
+def _somar_atores_da_cena(world: dict, publico: dict) -> None:
+    """Põe na lista pública de NPCs os atores com segredo que estão na cena (só pelo nome público)."""
+    npcs = publico.get("npcs")
+    npcs = npcs if isinstance(npcs, list) else []
+    extras = _atores_na_cena_publicos(world, npcs)
+    if extras:
+        publico["npcs"] = [*npcs, *extras]
+
+
+def _marcos_publicos(world: dict, publico: dict) -> None:
+    """Cada marco leva o objetivo (como aparece antes de cumprido, também em missões salvas antes), o estado (feito,
+    pulado, atual, pendente, na ordem do roteiro; Fase 1d) e o "como" do desfecho. A etapa de agora vem dos marcos,
+    na ordem: o narrador não salta o objetivo (Fase 1d)."""
+    from app.desfecho import estado_dos_marcos, extras_do_marco
+    from app.mapas import objetivo_do_marco
+
+    roteiro = str(world.get("roteiroId") or "")
+    estados = estado_dos_marcos(world)
+
+    def _publico(m: dict) -> dict:
+        chave = str(m.get("id") or "")
+        como = extras_do_marco(world, chave).get("como")
+        return {**m, "objetivo": m.get("objetivo") or objetivo_do_marco(roteiro, chave, str(m.get("rotulo") or "")),
+                "estado": estados.get(chave, "pendente"), **({"como": como} if como else {})}
+
+    publico["marcosConclusao"] = [_publico(m) if isinstance(m, dict) else m for m in world["marcosConclusao"]]
+    atual = next((m for m in publico["marcosConclusao"] if isinstance(m, dict) and m.get("estado") == "atual"), None)
+    if atual and str(world.get("objetivoStatus") or "ativa") in {"ativa", ""}:
+        publico["etapaAtual"] = str(atual.get("objetivo") or "")
+
+
 def mundo_publico(world: dict | None) -> dict | None:
     """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
     if not isinstance(world, dict):
@@ -1061,19 +1111,10 @@ def mundo_publico(world: dict | None) -> dict | None:
 
         publico["mapa"] = mapa_da_missao(str(world["roteiroId"]), world)
     if isinstance(world.get("marcosConclusao"), list):
-        # Cada marco leva o objetivo (como aparece antes de cumprido), também em missões salvas antes.
-        from app.mapas import objetivo_do_marco
-
-        roteiro = str(world.get("roteiroId") or "")
-        from app.desfecho import extras_do_marco
-
-        publico["marcosConclusao"] = [
-            {**m, "objetivo": m.get("objetivo") or objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or "")),
-             **({"como": extras_do_marco(world, str(m.get("id") or "")).get("como")}
-                if extras_do_marco(world, str(m.get("id") or "")).get("como") else {})}
-            if isinstance(m, dict) else m
-            for m in world["marcosConclusao"]
-        ]
+        _marcos_publicos(world, publico)
+    # NPC da cena guardado em segredo (ator com nome público): aparece no painel pelo nome que o herói conhece,
+    # como o motor e o narrador já o contam entre os presentes (objetos.npcs_presentes). Nada do segredo sai.
+    _somar_atores_da_cena(world, publico)
     # Desfecho (só falta a decisão final): chips, aviso e botão de encerrar (app/desfecho.py).
     from app.desfecho import publico as desfecho_publico
 

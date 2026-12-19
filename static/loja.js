@@ -31,7 +31,8 @@
     let lista = ofertas.filter((o) => o.aba === aba);
     const totalDaAba = lista.length;
     if (aba === "equipamentos") {
-      if (estado.minhaClasse) lista = lista.filter((o) => o.permitido !== false);
+      // Novidade (Fase 1d) aparece mesmo fora da classe, marcada como "sua classe não usa".
+      if (estado.minhaClasse) lista = lista.filter((o) => o.permitido !== false || o.novo);
       if (estado.conjunto) lista = lista.filter((o) => (o.conjunto || "") === estado.conjunto);
     }
     const semGenero = lista;
@@ -160,11 +161,12 @@
     b.setAttribute("aria-pressed", estado.sel === o.id ? "true" : "false");
     const conjunto = nomeDoConjunto(vitrine, o);
     b.setAttribute("aria-label", P.rotulo(o.nome) + (conjunto ? ", conjunto " + conjunto : "") + ", " + (o.raridadeNome || "Comum")
-      + ", " + o.preco + " Runas" + (o.permitido === false ? ", sua classe não usa" : ""));
+      + ", " + o.preco + " Runas" + (o.permitido === false ? ", sua classe não usa" : "") + (o.novo ? ", novo" : ""));
     const moldura = P.medalha(item, o.raridade);
     if (o.permitido === false) moldura.append(P.seloEstado("nao"));
     else if (o.comparacao && P.saldoDaTroca(o) > 0) moldura.append(P.seloEstado("melhor"));
     b.append(moldura, P.html("span", "inv-celula-nome", P.rotulo(o.nome)));
+    if (o.novo) b.append(P.html("span", "inv-novo", "Novo"));
     if (conjunto) b.append(P.html("span", "loja-selo-conjunto", conjunto));
     // 3c: o que muda em relação ao que está vestido (setas + palavra, não só cor).
     const resumo = P.resumoDaTroca ? P.resumoDaTroca(o.comparacao) : null;

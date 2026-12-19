@@ -30,10 +30,10 @@ test("só acende o pip do Fragmento que acabou de chegar", () => {
   assert.deepEqual(pipsNovos(null, { chave: "guardiao:1", fragmentos: 1 }), []);
 });
 
-test("chip curto da liga e o texto do rival", () => {
-  assert.equal(textoDoChip({ liga: "guardiao", posicaoNome: "Guardião das Fendas II" }), "Guardião II");
-  assert.equal(textoDoChip({ liga: "lendas", posicaoNome: "Lendas Vivas", fragmentos: 4 }), "Lendas · 4");
-  assert.equal(textoDoChip({ liga: "lendas", posicaoNome: "Trono Vazio", trono: true }), "Trono");
+test("chip da liga (o mesmo nome de todas as telas, Fase 1d) e o texto do rival", () => {
+  assert.equal(textoDoChip({ liga: "guardiao", posicaoNome: "Guardião das Fendas II" }), "Guardião das Fendas II");
+  assert.equal(textoDoChip({ liga: "lendas", posicaoNome: "Lendas Vivas", fragmentos: 4 }), "Lendas Vivas · 4");
+  assert.equal(textoDoChip({ liga: "lendas", posicaoNome: "Trono Vazio", trono: true }), "Trono Vazio");
   assert.equal(textoDoChip({}), "");
   assert.equal(textoDoRival({ usuario: "wendel", faltam: 2 }), "Supere wendel por 2 Fragmentos");
   assert.equal(textoDoRival({ usuario: "wendel", faltam: 1 }), "Supere wendel por 1 Fragmento");

@@ -323,6 +323,7 @@
       var botao = h("button", "carta-acao botao-selo", acao.texto);
       botao.type = "button";
       if (o.status === "bloqueada") botao.dataset.desbloquear = "";
+      else if (acao.precisaTurno) botao.dataset.precisaTurno = ""; // começa aventura nova: app.js liga e desliga pela cota
       botao.addEventListener("click", acao.aoClicar);
       acoes.append(botao);
     }

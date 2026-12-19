@@ -91,8 +91,11 @@ ARTE_PROVISORIA = {
     "mangual": "maca", "maca_estrela": "maca", "martelo_guerra": "maca", "picareta_guerra": "machado-grande",
     "cimitarra": "espada-curta", "tridente": "bordao", "marreta": "maca", "lamina_haste": "bordao",
     "alabarda": "machado-grande", "pique": "bordao", "chicote": "bordao", "zarabatana": "bordao",
-    "besta_mao": "besta-leve", "pistola": "besta-leve", "mosquete": "besta-pesada",
+    "besta_mao": "besta-leve",
 }
+# Armas de fogo (Fase 1d): sem gravura parecida (a da besta confundia), ficam com o desenho próprio de arma de fogo
+# (forma "arma_fogo": ícone e boneco em static/inventario.js) até ganharem arte. Só desenho; nenhuma regra muda.
+FORMA = {"pistola": "arma_fogo", "mosquete": "arma_fogo"}
 
 # Armas, armaduras e escudo que o jogo já tinha: só ganham o rastreio (regra 3, não duplicar).
 JA_EXISTEM = {
@@ -121,5 +124,6 @@ def montar(equipamento: dict) -> dict:
     for pid, srd in JA_EXISTEM.items():
         if pid in equipamento:
             equipamento[pid]["origem_srd"] = f"equipment:{srd}"
-    return {pid: {**arma, "catalogo": {"descricao": _descricao(arma), "arte": "armas/" + ARTE_PROVISORIA[pid]}}
+    return {pid: {**arma, **({"forma": FORMA[pid]} if pid in FORMA else {}),
+                  "catalogo": {"descricao": _descricao(arma), **({"arte": "armas/" + ARTE_PROVISORIA[pid]} if pid in ARTE_PROVISORIA else {})}}
             for pid, arma in ARMAS.items() if pid not in equipamento}

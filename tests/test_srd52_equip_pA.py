@@ -25,7 +25,11 @@ def test_as_25_armas_entram_com_o_formato_do_motor():
         item = ITEMS[pid]
         assert item["categoria"] == "arma" and item["raridade"] == "comum", pid
         assert termos_proibidos(item["nome"] + " " + item["descricao"]) == [], pid
-        assert item["arte"].startswith("armas/"), pid
+        # Fase 1d: as armas de fogo não usam a gravura da besta (confundia); têm desenho próprio (forma arma_fogo).
+        if pid in {"pistola", "mosquete"}:
+            assert "arte" not in item and item["forma"] == "arma_fogo", pid
+        else:
+            assert item["arte"].startswith("armas/"), pid
     assert validar_catalogo() == []
 
 

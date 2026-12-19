@@ -364,6 +364,7 @@
     caixa.hidden = false;
   }
 
+  const posPartidaMostrado = new Set();
   function renderizarFimDuelo(d) {
     const fim = $("#duelo-fim");
     fim.hidden = d.estado !== "encerrado";
@@ -373,7 +374,11 @@
     if (d.voceVenceu) texto = "Vitória" + como + "!" + (d.tipo === "ranqueado" && !d.liga ? " A vitória já conta no ranking de Duelos." : "");
     else if (d.vencedor) texto = "Derrota" + como + ". " + d.vencedor + " venceu desta vez.";
     if (d.liga) texto += " " + d.liga.texto;
-    if (d.liga && d.liga.valeu) window.rpgRankings?.posPartida?.();
+    // O cartão do pós-partida: no fim deste duelo e uma vez só (a tela redesenha o fim a cada consulta).
+    if (d.liga && d.liga.valeu && !posPartidaMostrado.has(d.id)) {
+      posPartidaMostrado.add(d.id);
+      window.rpgRankings?.posPartida?.();
+    }
     $("#duelo-fim-texto").textContent = texto;
     fim.dataset.status = d.voceVenceu ? "bom" : d.vencedor ? "ruim" : "neutro";
   }

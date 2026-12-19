@@ -30,11 +30,15 @@ def chave_item(nome: object) -> str:
     return info["id"] or "nome:" + " ".join(str(nome).casefold().split())
 
 
-def agrupar(nomes: list, para_equipar: list | None = None, classe: tuple[str, dict | None] = ("", None)) -> list[dict]:
+def agrupar(nomes: list, para_equipar: list | None = None, classe: tuple[str, dict | None] = ("", None),
+            sheet: dict | None = None) -> list[dict]:
     """Linhas para a tela: empilháveis somados; não empilháveis um por linha.
 
     `classe` (id da classe, atributos) marca em cada requisito se a ficha atende ("requisitosMarcados").
+    `sheet` (Fase 1d): no pergaminho, o custo em PE que o herói paga e o aviso de Via incompatível.
     """
+    from app.tecnicas_custo import com_o_heroi
+
     linhas: list[dict] = []
     por_chave: dict[str, dict] = {}
     opcoes = {chave_item(item["nome"]): item for item in (para_equipar or [])}
@@ -47,7 +51,7 @@ def agrupar(nomes: list, para_equipar: list | None = None, classe: tuple[str, di
             por_chave[chave]["quantidade"] += 1
             continue
         linha = {
-            **detalhar(nome),
+            **com_o_heroi(detalhar(nome), sheet),
             "requisitosMarcados": marcar_requisitos(nome, *classe),
             "chave": chave,
             "quantidade": 1,
@@ -65,7 +69,7 @@ def agrupar(nomes: list, para_equipar: list | None = None, classe: tuple[str, di
     return linhas
 
 
-def painel(world: dict, equipamento: dict, classe: tuple[str, dict | None] = ("", None)) -> dict:
+def painel(world: dict, equipamento: dict, classe: tuple[str, dict | None] = ("", None), sheet: dict | None = None) -> dict:
     """Pacote único do inventário para a tela (cidade e missão usam o mesmo).
 
     `equipamento` é o resultado de equipment_details para o mesmo mundo. Cada item aparece num
@@ -78,7 +82,7 @@ def painel(world: dict, equipamento: dict, classe: tuple[str, dict | None] = (""
         {"slot": slot, "nome": nome, "item": detalhar(vestidos[slot]["nome"]) if slot in vestidos else None}
         for slot, nome in SLOT_NAMES.items()
     ]
-    mochila = agrupar(list(world.get("inventario") or []), equipamento.get("paraEquipar"), classe)
+    mochila = agrupar(list(world.get("inventario") or []), equipamento.get("paraEquipar"), classe, sheet)
     # Selo "Novo": o que entrou na mochila (recompensa ou fim de missão) até a pessoa abrir a aba.
     novos = {chave_item(nome) for nome in (world.get("novos") or [])}
     for linha in mochila:

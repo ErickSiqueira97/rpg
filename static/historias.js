@@ -86,7 +86,11 @@
         if (a.estado) cabeca.append(h("span", "hist-ato-selo", ESTADOS[a.estado] || a.estado));
         texto.append(cabeca);
         if (a.resumo) texto.append(h("p", "hist-ato-resumo", a.resumo));
-        if (a.botao) texto.append(botao(a.botao.texto, a.botao.aoClicar, "botao-contorno"));
+        if (a.botao) {
+          var jogar = botao(a.botao.texto, a.botao.aoClicar, "botao-contorno");
+          if (a.botao.precisaTurno) jogar.dataset.precisaTurno = ""; // começa aventura nova: app.js liga e desliga pela cota
+          texto.append(jogar);
+        }
         li.append(texto);
         lista.append(li);
       });
