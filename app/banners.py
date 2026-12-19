@@ -13,6 +13,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from app import dados_missoes as _dados_missoes
+
 # Elementos: (id, palavras que o chamam). A ordem decide a prioridade quando há muitos.
 MOTIVOS = (
     ("rasgo", ("rasgo", "rasgos", "ruptura", "fenda", "cicatriz", "multiverso", "mundos")),
@@ -203,6 +205,9 @@ def chave_da_imagem(chave: str) -> str:
         return m.group(1)
     c = _CACADA.match(chave)
     return f"rotina-praga-{c.group(1)}" if c else chave
+# Missões geradas pelo importador (scripts/gerar_missao.py): o banner mora no data/missoes/<id>.json.
+_PREVISTAS.update(_dados_missoes.banners())
+
 # Só entra o que já existe no disco: história sem pintura fica com a gravura gerada.
 IMAGENS: dict[str, str] = {chave: arq for chave, arq in _PREVISTAS.items() if (_DISCO / arq).is_file()}
 

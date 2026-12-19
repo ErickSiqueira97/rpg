@@ -13,6 +13,8 @@ não exige migração. O que é concedido (instrutor, recompensa) fica em `fonte
 
 from __future__ import annotations
 
+from app import dados_missoes as _dados_missoes
+
 TIPOS = ("fonte", "habilidade", "tecnica")
 NIVEIS_TRILHA = (3, 5, 7)
 NIVEL_SUBCLASSE = 3
@@ -204,6 +206,8 @@ RECOMPENSAS_PODER = {
     "ferrugem-ato-5": {"poderes": [], "itens": ["as grevas do fio rubro"]},
     "ferrugem-ato-6": {"poderes": [], "itens": ["a capa do fio rubro"]},
 }
+# Missões geradas pelo importador (scripts/gerar_missao.py): a entrega mora no data/missoes/<id>.json.
+RECOMPENSAS_PODER.update(_dados_missoes.entregas())
 
 
 # Recompensa na hora em que o inimigo final cai ou é superado (missões avulsas): um pouco de XP e um

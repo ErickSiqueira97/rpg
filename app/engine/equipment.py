@@ -574,6 +574,7 @@ from app.engine import itens_srd_raros as _itens_raros  # noqa: E402
 from app.engine import itens_srd_epicos as _itens_epicos  # noqa: E402
 from app.engine import itens_srd_lendarios as _itens_lendarios  # noqa: E402
 from app.engine import itens_srd_armas as _itens_armas  # noqa: E402
+from app import dados_missoes as _dados_missoes  # noqa: E402
 
 EQUIPMENT.update(_itens_srd.montar(EQUIPMENT))
 EQUIPMENT.update(_itens_raros.montar(EQUIPMENT))
@@ -584,6 +585,9 @@ for _pid, _srd in {**_itens_srd.JA_EXISTEM, **_itens_raros.JA_EXISTEM, **_itens_
                    **_itens_lendarios.JA_EXISTEM}.items():
     if _pid in EQUIPMENT:
         EQUIPMENT[_pid]["origem_srd"] = f"magic-items:{_srd}"
+
+# Itens de recompensa das missões geradas pelo importador (data/missoes/<id>.json).
+EQUIPMENT.update(_dados_missoes.itens())
 
 ALIASES: dict[str, Any] = {" ".join(item["nome"].casefold().split()): item_id for item_id, item in EQUIPMENT.items()}
 ALIASES.update({item_id.replace("_", " "): item_id for item_id in EQUIPMENT})
@@ -599,6 +603,7 @@ ALIASES.update({
     "cajado": "bordao",
     "punhal": "adaga",
 })
+ALIASES.update(_dados_missoes.apelidos())
 
 # Kit inicial por classe (inspirado no equipamento inicial do PHB 2024),
 # com o mesmo dado que a classe já usava no combate.
