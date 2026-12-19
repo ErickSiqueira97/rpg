@@ -184,7 +184,7 @@
       $(aba).setAttribute("aria-selected", nome === qual ? "true" : "false");
       $(painel).hidden = nome !== qual;
     });
-    if (qual === "bestiario" && window.rpgBestiario) rpgBestiario.carregar();
+    if (qual === "bestiario" && window.rpgCarregarTardio) rpgCarregarTardio("/static/bestiario.js?v=2").then(() => rpgBestiario.carregar()).catch(() => {});
   }
   Object.keys(ABAS_PERFIL).forEach((nome) => $(ABAS_PERFIL[nome][0]).addEventListener("click", () => abaPerfil(nome)));
 

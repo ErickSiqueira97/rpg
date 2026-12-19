@@ -73,11 +73,15 @@ def _fala(roteiro, feitos, i):
     """O jogador convence quem está na cena; na vez do chefe, luta com ele. O chefe não se pula e só se deixa
     convencer com um 20 natural (app/engine/chefe.py, PR #227): na mesa, quase sempre é na luta, que paga o XP cheio.
     Convencer todos os chefes (25% a menos) não é a conta do balanceamento."""
-    for chave, _rotulo, tipo in roteiro.markers:
+    for chave, rotulo, tipo in roteiro.markers:
         if chave not in feitos:
             if tipo == "inimigo" and getattr(roteiro, "final_enemy", None):
                 return f"Ataco {roteiro.final_enemy} com a espada ({i})."
-            break
+            if tipo == "final":
+                # Fase 2, item 10: a decisão final só credita com a escolha dita pelo jogador.
+                return f"Decido: {rotulo.lower()} ({i})."
+            # Fase 2, item 15: o marco só vem da ação que mira ele (citando o objetivo ou no lugar dele).
+            return f"Convenço quem está aqui a me ajudar: {rotulo.lower()} ({i})."
     return f"Convenço quem está aqui a me ajudar ({i})."
 
 
@@ -261,4 +265,9 @@ async def test_um_contrato_de_ponta_a_ponta(tmp_path, dados_no_maximo):  # noqa:
             if r["mundo"].get("objetivoStatus") == "concluida":
                 break
         assert r["mundo"]["objetivoStatus"] == "concluida"
+        # Fase 2, Frente C: a conclusão jogada pela API traz a revelação montada pelo servidor.
+        rec = r["mundo"]["recompensa"]
+        assert rec["xp"]["ganho"] > 0 and rec["xp"]["total"] >= rec["xp"]["ganho"] and rec["runas"]["ganho"] > 0
+        assert rec["diamantes"] is None or rec["diamantes"]["origem"]
+        assert all(i["origem"] and i["raridade"] for i in rec["itens"])
     app.state.store.close()

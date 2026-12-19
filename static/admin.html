@@ -228,6 +228,34 @@
           </thead>
           <tbody id="narrador"></tbody>
         </table>
+        <h3 class="subtitulo-painel">Tokens por turno</h3>
+        <p class="resumo">Média por chamada que deu certo (no modo de chamada única, uma por turno). "Em cache" é o começo do pedido que o provedor reaproveitou: no Groq, não conta no limite diário. "Conta no limite" = total − em cache.</p>
+        <table class="contas" id="tokens-turno-modelos">
+          <caption>Hoje, por modelo</caption>
+          <thead>
+            <tr>
+              <th scope="col">Modelo</th>
+              <th scope="col" class="num">Turnos</th>
+              <th scope="col" class="num">Total por turno</th>
+              <th scope="col" class="num">Em cache por turno</th>
+              <th scope="col" class="num">Conta no limite por turno</th>
+            </tr>
+          </thead>
+          <tbody id="tokens-turno-hoje"></tbody>
+        </table>
+        <table class="contas" id="tokens-turno-dias-tabela">
+          <caption>Últimos 7 dias (todos os modelos)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Dia</th>
+              <th scope="col" class="num">Turnos</th>
+              <th scope="col" class="num">Total por turno</th>
+              <th scope="col" class="num">Em cache por turno</th>
+              <th scope="col" class="num">Conta no limite por turno</th>
+            </tr>
+          </thead>
+          <tbody id="tokens-turno-dias"></tbody>
+        </table>
         <h3 class="subtitulo-painel">Por slot (provedor:modelo)</h3>
         <p class="resumo">Cada modelo tem cota própria com a mesma chave: a pausa de um slot não pausa os outros.</p>
         <table class="contas" id="narrador-slots-tabela">
@@ -329,6 +357,6 @@
     <p class="muted">Só para ver: nada aqui muda a conta.</p>
     <div id="fichas-corpo"></div>
   </dialog>
-  <script src="/static/admin.js?v=11"></script>
+  <script src="/static/admin.js?v=12"></script>
 </body>
 </html>

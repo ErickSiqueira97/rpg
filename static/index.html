@@ -8,10 +8,10 @@
   <link rel="icon" href="/static/art/moeda-runa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css?v=11">
   <link rel="stylesheet" href="/static/gravura.css?v=110">
-  <link rel="stylesheet" href="/static/mapa.css?v=20" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/mapa.css?v=21" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21" media="print" data-tardio>
   <link rel="stylesheet" href="/static/ux.css?v=10">
-  <link rel="stylesheet" href="/static/celular.css?v=1" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
 <body>
@@ -148,6 +148,7 @@
       <div id="auth-confirmar" hidden>
         <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
+        <label class="auth-termo"><input id="termo-aceite" type="checkbox"> Li e aceito o <button type="button" id="ver-termo" class="botao-link">termo de conduta</button></label>
       </div>
       <details id="auth-esqueci" class="auth-esqueci">
         <summary>Esqueci a senha</summary>
@@ -198,6 +199,7 @@
       <ul id="pendencias-lista"></ul>
     </section>
     <div role="tabpanel" id="tela-herois" class="lobby-tela" aria-labelledby="tela-tab-herois" data-vista="lista">
+    <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
     <div class="herois-fila">
       <h2 id="sec-personagens">Seus heróis</h2>
       <div id="personagens" class="cards"></div>
@@ -207,6 +209,7 @@
           <h3>Nenhum herói no registro</h3>
           <p>Descreva quem você quer ser e a ficha sai pronta em cinco passos. Leva uns dois minutos.</p>
         </div>
+        <div id="jogar-agora" class="jogar-agora" hidden></div>
       </div>
       <p><button type="button" id="abrir-ficha" class="botao-contorno" aria-label="Novo personagem">Novo<span class="abrir-ficha-resto"> personagem</span></button></p>
       <!-- UX5-05 (E3): o espaço abaixo do herói mostra o próximo passo e os amigos por aí. -->
@@ -815,6 +818,7 @@
       <details class="menu-mais jogo-menu">
         <summary aria-label="Mais opções da missão">⋯</summary>
         <div class="menu-mais-lista">
+          <button type="button" id="som-alternar" aria-pressed="false">Silenciar os sons</button>
           <button type="button" id="abandonar" hidden>Abandonar missão</button>
         </div>
       </details>
@@ -847,7 +851,7 @@
         <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
         <div id="bestiario-novidade" class="bestiario-novidade" hidden></div>
         <h2 class="visually-hidden">Narração</h2>
-        <div class="log-moldura"><div id="log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
+        <div class="log-moldura"><div id="log" tabindex="0" role="log" aria-label="Narração da missão" aria-live="polite" aria-relevant="additions"></div></div>
         <div id="fim-missao" class="fim-missao" role="status" hidden>
           <p id="fim-missao-texto"></p>
           <div class="fim-missao-acoes">
@@ -954,6 +958,7 @@
           <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
           <h3 id="painel-abertos-titulo" hidden></h3>
           <ul id="painel-abertos" class="pontos-abertos" hidden></ul>
+          <div id="painel-guilda" hidden></div>
           <h3 id="painel-perguntas-titulo" hidden>Perguntas em aberto</h3>
           <ul id="painel-perguntas" class="perguntas-abertas" hidden></ul>
           <h3>Linha do tempo</h3>
@@ -1345,7 +1350,7 @@
   <script defer src="/static/retrato.js?v=11"></script>
   <script defer src="/static/aviso.js?v=4"></script>
   <script defer src="/static/inventario.js?v=28"></script>
-  <script defer src="/static/mapa.js?v=20"></script>
+  <script defer src="/static/mapa.js?v=21"></script>
   <script defer src="/static/banner.js?v=4"></script>
   <script defer src="/static/historias.js?v=6"></script>
   <script defer src="/static/carrossel.js?v=1"></script>
@@ -1361,7 +1366,6 @@
   <script defer src="/static/grupo.js?v=29"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
-  <script defer src="/static/bestiario.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=8"></script>
 </body>
 </html>

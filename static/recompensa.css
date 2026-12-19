@@ -1,0 +1,41 @@
+/* Fase 2, Frente C: tela de recompensas (static/recompensa.js). Carregado tarde, só quando a missão termina. */
+.fim-recompensa { margin: 0.8rem 0 0.4rem; padding: 0.7rem 0.9rem; border: 1px solid var(--ouro, #b08a3e);
+  background: color-mix(in srgb, var(--papel, #f4ead3) 92%, var(--ouro, #b08a3e)); }
+.rec-titulo { margin: 0 0 0.4rem; font: 400 var(--fs-xl, 1.3rem)/1.2 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
+.rec-numeros { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+.rec-contador { display: flex; align-items: baseline; gap: 0.4rem; margin: 0; }
+.rec-rotulo { font: 600 var(--fs-sm, 0.9rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.06em; }
+.rec-valor { font: 400 var(--fs-2xl, 1.6rem)/1 var(--titulo, serif); color: var(--ouro-texto, #6e5317); font-variant-numeric: tabular-nums; }
+.rec-origem { font: italic var(--fs-sm, 0.9rem)/1.2 var(--texto, serif); color: var(--tinta-suave, #5b4a36); }
+.rec-itens { list-style: none; display: grid; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; }
+.rec-item { padding: 0.4rem 0.6rem; border: 1px solid var(--tinta-suave, #5b4a36); background: var(--papel, #f4ead3); }
+.rec-item p { margin: 0; }
+.rec-item-topo { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; }
+.rec-item-nome { font: 600 var(--fs-md, 1rem)/1.2 var(--texto, serif); }
+.rec-item-raridade { font: 600 var(--fs-min, 0.75rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.08em; }
+.rec-item-origem, .rec-item-muda { font-size: var(--fs-sm, 0.9rem); color: var(--tinta-suave, #5b4a36); }
+/* Destaque crescente: comum discreto, lendário com moldura dupla e brilho. */
+.rec-item[data-raridade="incomum"] { border-color: #3f7a4a; }
+.rec-item[data-raridade="incomum"] .rec-item-raridade { color: #2f6439; }
+.rec-item[data-raridade="raro"] { border: 2px solid #2d5d8a; }
+.rec-item[data-raridade="raro"] .rec-item-raridade { color: #24507a; }
+.rec-item[data-raridade="epico"] { border: 2px solid #6b3f8f; box-shadow: 0 0 0 3px color-mix(in srgb, #6b3f8f 25%, transparent); }
+.rec-item[data-raridade="epico"] .rec-item-raridade { color: #5a3279; }
+.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) { border: 3px double #a86d12; box-shadow: 0 0 14px color-mix(in srgb, #d79a2b 55%, transparent); }
+.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) .rec-item-raridade { color: #7d4f08; }
+.rec-nivel { margin-top: 0.6rem; padding: 0.5rem 0.7rem; border: 2px solid var(--carmim, #8b1e1e); }
+.rec-nivel-titulo { font: 400 var(--fs-2xl, 1.6rem)/1.1 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
+.rec-nivel-lista { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.rec-eco { margin-top: 0.6rem; font-style: italic; }
+.rec-eco p { margin: 0.2rem 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-item { animation: rec-entra 420ms cubic-bezier(.2, 1.2, .4, 1) both; }
+  .rec-item:is([data-raridade="epico"], [data-raridade="lendario"], [data-raridade="mitico"]) { animation-duration: 700ms; }
+  .rec-nivel { animation: rec-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
+}
+@keyframes rec-entra { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* Fase 2, item 26: convite da Guilda no fim da Prova. */
+.rec-convite { margin-top: 0.8rem; padding: 0.7rem 0.9rem; border: 1px solid var(--ouro); }
+.rec-convite h4 { margin: 0 0 0.3rem; font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--ouro); }
+.rec-convite p { margin: 0 0 0.5rem; }

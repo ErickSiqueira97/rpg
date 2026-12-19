@@ -52,7 +52,7 @@ def test_modulo_importado_que_muda_muda_a_versao_de_quem_importa(tmp_path):
 def test_index_html_do_jogo_sai_com_hash_do_app_js():
     versoes = Versoes("static")
     html = versoes.html("index.html").decode()
-    assert "/static/app.js?v=99" not in html
+    assert "/static/app.js?v=99\"" not in html  # a versão escrita à mão saiu; o hash pode começar com 99
     assert _versao(html, "/static/app.js") == versoes.versao("app.js")
 
 

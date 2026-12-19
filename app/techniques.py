@@ -794,8 +794,8 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
             estado = "preparada"
         elif tid in aprendidas_ids:
             estado = "aprendida"
-        elif tid in descobertas:
-            estado = "descoberta"
+        elif tid in descobertas and (via is None or tecnica["via"] in {via, "*"}):
+            estado = "descoberta"  # Fase 2, item 8: descoberta de outra Via vai para "Outras Vias", não para a grade da Via
         elif via is not None and tecnica["via"] == via and tecnica["fonte"] == "via":
             estado = "bloqueada"  # trilha fixa da Via: o jogador vê o que vem pela frente
         else:
@@ -815,7 +815,9 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
     vistas = conhecidas | {t["id"] for t in sem_pergaminho}
     outras_vias = [{**publica(t), "estado": "outra_via", "requisito": requisito_para_aprender(t, sheet),
                     **carta(t, sheet, attributes, "outra_via")}
-                   for t in TECNICAS.values() if via is not None and t["id"] not in vistas]
+                   for t in TECNICAS.values() if via is not None and t["id"] not in vistas and t["via"] not in {via, "*"}]
+    # Fase 2, item 8: agrupadas pela Via da técnica (a tela mostra "Outras Vias · Fé"), depois círculo e nome.
+    outras_vias.sort(key=lambda t: (str(t.get("viaNome") or t.get("via") or ""), int(t.get("circulo") or 0), str(t["nome"])))
     from app.engine import fontes
 
     copia = json.loads(json.dumps(sheet))  # o painel do dia não grava nada na ficha
@@ -1133,8 +1135,11 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
     for tid in preparadas:
         if citada(tid):
             return {"tecnica": TECNICAS[tid], "citada": True}
+    conhecidas = set(aprendidas(sheet))
     for tid in TECNICAS:
         if tid not in preparadas and citada(tid):
+            if tid not in conhecidas:  # Fase 2, item 7
+                return {"erro": f"Você não aprendeu {TECNICAS[tid]['nome']}. Nada foi gasto e a vez continua sua."}
             return {"erro": f"{TECNICAS[tid]['nome']} não está preparada no deck."}
     if re.search(r"\b(vigor|protec|pele de|casca|reforc)", texto):
         quer = {"vigor"}
@@ -1146,3 +1151,30 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
         if TECNICAS[tid]["modo"] in quer:
             return {"tecnica": TECNICAS[tid]}
     return {"erro": "Nenhuma técnica preparada serve para isso (veja o deck na ficha)."}
+
+
+_VERBO_DE_USO = re.compile(r"\b(uso|usar|uso a|conjuro|conjurar|lanco|lancar|invoco|invocar|ativo|ativar|solto|soltar|"
+                           r"disparo|disparar|aplico|aplicar|canalizo|canalizar|faco|fazer)\b")
+
+
+def tecnica_nao_aprendida(sheet: dict, acao: str) -> str:
+    """Fase 2, item 7: o jogador digitou o uso de uma técnica que o herói não aprendeu. Devolve a recusa ("" se não).
+
+    Não consome a vez nem PE. Nome de uma palavra só (Breu, Amparo, Trégua) precisa vir com inicial maiúscula, para
+    "uso o breu para me esconder" continuar sendo uma ação comum."""
+    texto = _fold(acao)
+    if not _VERBO_DE_USO.search(texto):
+        return ""
+    conhecidas = set(aprendidas(sheet or {}))
+    achadas = []
+    for tid, t in TECNICAS.items():
+        nome = str(t["nome"])
+        if tid in conhecidas or not re.search(r"\b" + re.escape(_fold(nome)) + r"\b", texto):
+            continue
+        if " " not in nome.strip() and not re.search(r"\b" + re.escape(nome) + r"\b", acao):
+            continue
+        achadas.append(nome)
+    if not achadas:
+        return ""
+    nome = max(achadas, key=len)
+    return f"Você não aprendeu {nome}. Nada foi gasto e a vez continua sua."

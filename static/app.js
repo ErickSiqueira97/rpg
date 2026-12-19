@@ -1152,6 +1152,8 @@ async function entrar(path) {
     body: JSON.stringify({
       usuario: document.querySelector("#usuario").value.trim(),
       senha: document.querySelector("#senha").value,
+      termo: path === "/api/cadastro" && document.querySelector("#termo-aceite").checked,
+      convite: path === "/api/cadastro" ? new URLSearchParams(location.search).get("convite") || "" : "",
     }),
   });
   token = "1";
@@ -1178,6 +1180,8 @@ function modoAcesso(modo) {
   document.querySelector("#auth-erro").textContent = "";
 }
 document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
+// Fase 2, item 27: quem chega pelo link de convite já cai em "Criar conta".
+if (new URLSearchParams(location.search).get("convite")) modoAcesso("criar");
 // Mesma regra do servidor (app/factory.py, USERNAME): avisa no campo, antes do envio (Fase 0, item 12).
 const USUARIO_VALIDO = /^[A-Za-z0-9_\u00C0-\u024f]{3,24}$/;
 const USUARIO_AVISO = "Use de 3 a 24 letras, números ou _ (sem espaço, hífen ou ponto).";
@@ -1208,6 +1212,10 @@ authForm.addEventListener("submit", (event) => {
   if (criar && !conferirUsuario()) {
     erro.textContent = USUARIO_AVISO;
     document.querySelector("#usuario").focus();
+    return;
+  }
+  if (criar && !document.querySelector("#termo-aceite").checked) {
+    erro.textContent = "Para criar a conta, aceite o termo de conduta.";
     return;
   }
   if (criar && document.querySelector("#senha").value !== document.querySelector("#senha2").value) {
@@ -1270,7 +1278,8 @@ function mostrarJogador(jogador) {
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
   ritmoMesa = (jogador.preferencias && jogador.preferencias.ritmoMesa) === "rapido" ? "rapido" : "normal";
   const prefsSom = jogador.preferencias || {};
-  somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 60, mudo: prefsSom.somMudo === true };
+  somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 35, mudo: prefsSom.somMudo === true };
+  mostrarBotaoSom();
   mostrarVolumeMesa();
   import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   aplicarPrefsVoz(prefsSom.voz);
@@ -1307,12 +1316,13 @@ var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
 var ritmoMesa; // preferência do perfil: "normal" ou "rapido" (sem valor inicial: ver visualMesa)
 var somMesa; // preferência do perfil: { volume 0-100, mudo }
 function visualDaMesa() {
-  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 60, mudo: false }, aoMudarSom: salvarSomMesa };
+  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa };
 }
 // Som dos dados (volume e mudo) fica no perfil. Nada toca antes do primeiro toque na página.
 function salvarSomMesa(mudanca) {
-  somMesa = { ...(somMesa || { volume: 60, mudo: false }), ...mudanca };
+  somMesa = { ...(somMesa || { volume: 35, mudo: false }), ...mudanca };
   mostrarVolumeMesa();
+  mostrarBotaoSom();
   import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   if (!token) return;
   const corpo = {};
@@ -1321,6 +1331,16 @@ function salvarSomMesa(mudanca) {
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify(corpo) })
     .catch((error) => say("Não foi possível salvar o som dos dados: " + error.message));
 }
+// Fase 2, item 28: silenciar todos os sons do jogo (dados, acerto, crítico, recompensa, nível), lembrado na conta.
+function mostrarBotaoSom() {
+  const b = document.querySelector("#som-alternar");
+  if (!b) return;
+  const mudo = Boolean(somMesa && somMesa.mudo);
+  b.setAttribute("aria-pressed", String(mudo));
+  b.textContent = mudo ? "Ligar os sons" : "Silenciar os sons";
+}
+document.querySelector("#som-alternar").addEventListener("click", () => salvarSomMesa({ mudo: !(somMesa && somMesa.mudo) }));
+window.rpgTom = (nome) => import("/static/mesa/som.js").then((m) => m.tocarTom(nome)).catch(() => false);
 function mostrarVolumeMesa() {
   const campo = document.querySelector("#mesa-volume");
   if (!campo || !somMesa) return;
@@ -1615,13 +1635,29 @@ function atualizarSombrasAbasLoja() {
 lojaDialog.querySelector(".loja-abas").addEventListener("scroll", atualizarSombrasAbasLoja, { passive: true });
 window.addEventListener("resize", () => { if (lojaDialog.open) atualizarSombrasAbasLoja(); });
 
+// Fase 2: scripts fora da primeira tela (teto de 240 KB). Baixa uma vez, quando a tela precisa; a falha é engolida
+// por quem chama (o jogo segue sem o enfeite). Usado pelo Bestiário e pelos módulos novos da Fase 2.
+const scriptsTardios = {};
+function carregarTardio(src) {
+  scriptsTardios[src] = scriptsTardios[src] || new Promise((pronto, falhou) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = pronto;
+    script.onerror = () => { delete scriptsTardios[src]; script.remove(); falhou(new Error("Não deu para carregar agora.")); };
+    document.head.append(script);
+  });
+  return scriptsTardios[src];
+}
+window.rpgCarregarTardio = carregarTardio;
+const BESTIARIO_JS = "/static/bestiario.js?v=2";
+
 // O loja.js só baixa quando a Loja abre (plano de 15/12, item 9: a primeira tela não o usa). Sem ele, a janela abre
 // e as abas de Runas mostram o aviso de erro; a aba Visuais (colecao.js) não depende dele.
 let lojaJsCarregando = null;
 function carregarLojaJs() {
   lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/loja.js?v=11";
+    script.src = "/static/loja.js?v=12";
     script.onload = pronto;
     script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
     document.head.append(script);
@@ -1656,7 +1692,7 @@ async function abrirLoja(aba) {
       avisar: say,
       ritmo: () => ritmoMesa || "normal",
       // A prévia respeita o som do perfil, e o botão de som dela salva no perfil.
-      som: () => somMesa || { volume: 60, mudo: false },
+      som: () => somMesa || { volume: 35, mudo: false },
       aoMudarSom: salvarSomMesa,
     });
   } catch (error) {
@@ -1689,7 +1725,7 @@ async function atualizarColecaoLoja() {
           window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
           carregarFichas().catch(() => {});
         }
-      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 60, mudo: false }, aoMudarSom: salvarSomMesa });
+      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 35, mudo: false }, aoMudarSom: salvarSomMesa });
   } catch (error) {
     say(error.message);
   }
@@ -1792,14 +1828,51 @@ function mostrarLobby() {
   document.querySelector("#duelo").hidden = true;
   document.querySelector("#grupo-mesa").hidden = true;
   lobbyEl.hidden = false;
+  atualizarTopo();
 }
+
+// Fase 2, item 9: o topo do lobby e o da mesa vêm da mesma fonte (/api/topo; a mesa em grupo manda o mesmo pedaço
+// a cada rodada): Runas, Diamantes, nível, XP e turnos frescos, sem recarregar a página.
+async function atualizarTopo() {
+  if (!jogadorId) return;
+  try {
+    aplicarTopo(await api("/api/topo" + (cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : "")));
+  } catch { /* o topo fica como estava */ }
+}
+function aplicarTopo(t) {
+  if (!t) return;
+  if (t.cota && cotaAtual) cotaCom(t.cota.usados, t.cota.limite);
+  if (typeof t.diamantes === "number") contarNumero(document.querySelector("#hud-diamantes"), t.diamantes);
+  if (typeof t.runas === "number" && cidadeData && (!t.personagemId || t.personagemId === cidadePersonagemId)) cidadeData.runas = t.runas;
+  const ficha = (fichasAtuais || []).find((f) => f.id === (t.personagemId || cidadePersonagemId));
+  if (ficha && t.nivel) {
+    ficha.nivel = t.nivel;
+    ficha.detalhamento = ficha.detalhamento || {};
+    ficha.detalhamento.progresso = Object.assign({}, ficha.detalhamento.progresso, { xp: t.xp, xpProximoNivel: t.xpProximoNivel });
+    atualizarHudHeroi();
+  }
+  atualizarHudMoedas();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizarTopo(); });
 
 // Bug 11: quem volta do duelo ou da campanha vê nível, XP e PV atuais no saguão, sem recarregar.
 window.atualizarSaguao = () => carregarFichas().then(carregarCidade).catch(() => {});
 
+// Fase 2, item 24: termo de conduta (static/termo.js, tardio). Conta antiga aceita no próximo login.
+const TERMO_JS = "/static/termo.js?v=1";
+async function pedirTermo(termo) {
+  await carregarTardio(TERMO_JS);
+  return window.rpgTermo.pedir(termo, api);
+}
+document.querySelector("#ver-termo").addEventListener("click", async () => {
+  await carregarTardio(TERMO_JS);
+  window.rpgTermo.mostrar(await api("/api/termo"));
+});
+
 async function abrirJogo(jogador) {
   authEl.hidden = true;
   if (!jogador) jogador = await api("/api/eu");
+  if (jogador.termo && jogador.termo.pendente) jogador = await pedirTermo(jogador.termo);
   mostrarJogador(jogador);
   await carregarFichas();
   await carregarMissoes().catch(() => {});
@@ -1821,6 +1894,26 @@ async function abrirJogo(jogador) {
 }
 
 
+// Fase 2, item 25: sem herói, um toque num herói pronto leva direto à primeira cena (static/jogar-agora.js).
+function mostrarJogarAgora() {
+  carregarTardio("/static/jogar-agora.js?v=1").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
+    api,
+    aoComecar: async (fichaId, missao) => {
+      await carregarFichas();
+      await criarMissao(fichaId, missao);
+    },
+  })).catch(() => {});
+}
+
+// Fase 2, item 27: recompensa diária e convite de amigo (static/retorno.js), no lobby de quem já tem herói.
+function mostrarRetorno() {
+  carregarTardio("/static/jogar-agora.js?v=1")
+    .then(() => carregarTardio("/static/retorno.js?v=1"))
+    .then(() => window.rpgRetorno.montar(document.querySelector("#retorno-diario"), {
+      api, personagemId: () => cidadePersonagemId, aoGanhar: () => carregarCidade().catch(() => {}),
+    })).catch(() => {});
+}
+
 async function carregarFichas() {
   const fichas = await api("/api/personagens");
   fichasAtuais = fichas;
@@ -1831,6 +1924,8 @@ async function carregarFichas() {
   const grade = document.querySelector("#personagens");
   grade.replaceChildren();
   document.querySelector("#herois-vazio").hidden = fichas.length > 0;
+  if (!fichas.length) mostrarJogarAgora();
+  else mostrarRetorno();
   // Personagem adormecido aparece na lista, mas não é escolhido para jogar.
   const ativas = fichas.filter((ficha) => !ficha.adormecido);
   if (!ativas.length) {
@@ -2214,16 +2309,7 @@ async function carregarHudDiamantes() {
 window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
 // Fase 1d: a resposta da mesa em grupo traz o topo do seu herói (Runas, PV, nível e o contador único de turnos) e o
 // HUD atualiza a cada rodada, como no solo. Antes o chip do lobby só mudava no solo (o "17/40" velho).
-window.rpgTopoDaMesa = (topo) => {
-  if (!topo) return;
-  if (topo.cota && cotaAtual) cotaCom(topo.cota.usados, topo.cota.limite);
-  if (typeof topo.runas === "number") {
-    if (cidadeData) cidadeData.runas = topo.runas;
-    atualizarHudMoedas();
-  }
-  const nivel = document.querySelector("#hud-heroi-nivel");
-  if (nivel && topo.nivel) nivel.textContent = "nv " + topo.nivel;
-};
+window.rpgTopoDaMesa = (topo) => aplicarTopo(topo);
 
 function renderizarHub() {
   const hub = document.querySelector("#hub");
@@ -3080,6 +3166,8 @@ function renderizarCatalogoMissoes() {
 var missaoFiltro = {};
 function filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi) {
   const RANKS = ["E", "D", "C", "B", "A", "S"];
+  // Fase 2, item 12: rank normalizado ("rank d", "D") antes de comparar.
+  itens.forEach((x) => { x.m.rank = String(x.m.rank || "E").toUpperCase().replace(/^RANK\s*/, "").trim() || "E"; });
   const estado = missaoFiltro[heroi] || (missaoFiltro[heroi] = { rank: RANKS.includes(rankHeroi) ? rankHeroi : "E", verBloqueadas: false, verTodas: false });
   const presentes = RANKS.filter((r) => itens.some((x) => (x.m.rank || "E") === r && x.status !== "bloqueada"));
   if (estado.rank && !presentes.includes(estado.rank)) estado.rank = presentes[0] || null;
@@ -3144,8 +3232,9 @@ function aplicarFiltroMissoes(host) {
   const trilho = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
   const colunas = trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : Infinity;
   const faixas = [...host.querySelectorAll(".carrossel-item")];
-  const noFiltro = faixas.filter((f) => f.dataset.atual != null
-    || !((estado.rank && f.dataset.rank !== estado.rank) || (f.dataset.bloqueada != null && !estado.verBloqueadas)));
+  // Fase 2, item 12: o filtro de rank vale também para o cartão escolhido (antes ele furava o filtro de outro rank).
+  const noFiltro = faixas.filter((f) => !(estado.rank && f.dataset.rank !== estado.rank)
+    && (f.dataset.atual != null || !(f.dataset.bloqueada != null && !estado.verBloqueadas)));
   // O escolhido vem sempre na primeira linha.
   const atual = noFiltro.find((f) => f.dataset.atual != null);
   const ordem = atual ? [atual, ...noFiltro.filter((f) => f !== atual)] : noFiltro;
@@ -4677,7 +4766,8 @@ async function lutar(path) {
     }),
   });
   if (aula) localStorage.setItem(aulaKey, "true");
-  document.querySelector("#treino-log").textContent = (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
+  // Fase 2, item 5: herói nivelado, aviso explícito no topo do registro.
+  document.querySelector("#treino-log").textContent = (data.avisoNivel ? "⚠ " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
   say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
 }
 
@@ -5075,6 +5165,20 @@ function atualizarEstadoMissao(mundo) {
 
 // Diário: linha do tempo curta. Cada linha do resumo vira um passo de até ~140 caracteres (a primeira
 // frase), sem repetir a narração do log palavra por palavra nem as pistas, que têm a seção própria.
+// Fase 2, item 22: o Diário da Guilda (registrado pelo motor) mostra decisões e quem o herói já conhece.
+function desenharDiarioDaGuilda(entradas) {
+  const caixa = document.querySelector("#painel-guilda");
+  const blocos = [["decisao", "Decisões"], ["npc", "Quem você conhece"]].flatMap(([tipo, titulo]) => {
+    const itens = entradas.filter((e) => e.tipo === tipo);
+    if (!itens.length) return [];
+    const lista = document.createElement("ul");
+    lista.append(...itens.map((e) => Object.assign(document.createElement("li"), { textContent: e.texto })));
+    return [Object.assign(document.createElement("h3"), { textContent: titulo }), lista];
+  });
+  caixa.replaceChildren(...blocos);
+  caixa.hidden = !blocos.length;
+}
+
 function linhasDoDiario(resumo, pistas) {
   const narrado = [...document.querySelectorAll("#log .narrador")].map((p) => p.textContent.replace(/\s+/g, " ").trim());
   const jaPistas = new Set((pistas || []).map((p) => String(p).trim()));
@@ -5267,6 +5371,7 @@ function preencherPainel(mundo, resumo, ficha) {
   document.querySelector("#painel-abertos-titulo").textContent = abertos.titulo;
   document.querySelector("#painel-abertos-titulo").hidden = !abertos.titulo;
   abertosLista.hidden = !abertos.itens.length;
+  desenharDiarioDaGuilda(mundo.diarioGuilda || []);
   // A grande pergunta desta história (app/ganchos.py) e as perguntas que outras histórias deixaram.
   const pergunta = (mundo.gancho && mundo.gancho.pergunta) || "";
   document.querySelector("#painel-pergunta").textContent = pergunta;
@@ -5357,6 +5462,8 @@ function preencherVitais(mundo) {
     nota.className = "muted";
     nota.textContent = "Esta missão ainda não tem mapa. O espaço fica reservado para ele.";
     alvoMapa.replaceChildren(titulo, nota);
+    // Fase 2, item 12: sem mapa nesta peça, nada do mapa da peça anterior fica na tela (o "2/3" velho).
+    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = ""; });
     alvoMapa.dataset.reservado = "true";
     delete alvoMapa.dataset.modo;
   }
@@ -5368,11 +5475,21 @@ function preencherVitais(mundo) {
   const lista = (mundo.marcosConclusao && mundo.marcosConclusao.length)
     ? mundo.marcosConclusao
     : (mundo.marcosConclusaoRequeridos || []).filter((marco) => legado[marco]).map((marco) => ({ id: legado[marco], rotulo: MARCOS_ROTULOS[legado[marco]] }));
-  lista.forEach((marco) => {
+  // Fase 2, item 3: os feitos na ordem do evento (marcosOrdem, gravada pelo motor); os que faltam, na do roteiro.
+  const ordem = (mundo.marcosOrdem || []).map((m) => m.id);
+  const posicao = (m) => (progresso[m.id] && ordem.includes(m.id)) ? ordem.indexOf(m.id) : (progresso[m.id] ? ordem.length : ordem.length + 1);
+  lista.slice().sort((a, b) => posicao(a) - posicao(b)).forEach((marco) => {
     const chave = marco.id;
     const item = document.createElement("li");
     const feito = Boolean(progresso[chave]);
+    const pulado = feito && typeof progresso[chave] === "string" && progresso[chave].indexOf("pulado") === 0;
     item.dataset.feito = feito ? "true" : "false";
+    if (pulado) {
+      item.dataset.pulado = "true";
+      item.textContent = (marco.rotulo || MARCOS_ROTULOS[chave] || chave) + ": pulado";
+      marcos.append(item);
+      return;
+    }
     // Cumprido: o resultado no passado (com a marca de feito). Antes: o objetivo, com a caixa vazia.
     const rotuloFeito = marco.rotulo || MARCOS_ROTULOS[chave] || chave;
     // Desfecho ou recusa do motor: "Falta: <rótulo> — <como>" (static/desfecho.js).
@@ -6269,13 +6386,16 @@ function atualizarCena(mundo, resumo) {
   const combate = document.querySelector("#cena-combate");
   const inimigos = inimigosEmCombate(mundo);
   // Bestiário 2: ao começar um combate guarda o retrato das etapas; ao terminar, avisa o que entrou ou subiu.
-  if (window.rpgBestiario) {
+  // Fase 2: o bestiario.js saiu da primeira tela; baixa quando um combate começa ou acaba.
+  {
     const emCombate = inimigos.length > 0;
     if (emCombate && !combateEmCurso) {
       document.querySelector("#bestiario-novidade").hidden = true;
-      rpgBestiario.verificarNovas(null);
+      carregarTardio(BESTIARIO_JS).then(() => rpgBestiario.verificarNovas(null)).catch(() => {});
     }
-    if (!emCombate && combateEmCurso) rpgBestiario.verificarNovas(document.querySelector("#bestiario-novidade"));
+    if (!emCombate && combateEmCurso) {
+      carregarTardio(BESTIARIO_JS).then(() => rpgBestiario.verificarNovas(document.querySelector("#bestiario-novidade"))).catch(() => {});
+    }
     combateEmCurso = emCombate;
   }
   desenharCombate(combate, mundo, inimigos);
@@ -6333,7 +6453,9 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     selo.textContent = estadoI.nome;
     const numeros = document.createElement("p");
     numeros.className = "cena-inimigo-numeros";
-    numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
+    // Fase 2, item 14: quem ataca mais de uma vez por rodada diz isso no cartão ("2 ataques").
+    numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "")
+      + (Number(inimigo.ataques) > 1 ? " · " + inimigo.ataques + " ataques" : "");
     cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
     // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
     if (inimigos.length === 1 && vidaI > 0 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
@@ -6508,6 +6630,9 @@ function atualizarAtalhos(mundo) {
     if (desfecho.podeEncerrar(mundo)) {
       ideias.push({ rotulo: "Encerrar a missão agora", nota: "sem gastar turno · sem XP extra", encerrar: true });
     }
+  } else if (!inimigos.length && mundo.escolhaAberta && Array.isArray(mundo.escolhaAberta.opcoes)) {
+    // Fase 2, item 17: a escolha consequente da missão vira chips; o campo livre continua valendo.
+    mundo.escolhaAberta.opcoes.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: "escolha · tem consequência", texto: o.texto }));
   } else if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
     // Combate: o servidor sugere 2 a 3 saídas (atacar, técnica ou poção, fugir ou negociar). Fugir e
     // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
@@ -6562,10 +6687,10 @@ function atualizarAtalhos(mundo) {
   // Restauração do Poço carregada: em combate (ou ferido), um toque restaura PV e PE (static/chamado.js).
   const restaurar = window.rpgChamado ? rpgChamado.ideiaRestaurar(mundo) : null;
   if (restaurar) ideias.unshift(restaurar);
-  // Fase 1: Inspiração Heroica guardada e um teste que acabou de falhar: um toque rerrola o d20.
+  // Fase 1 e Fase 2 (item 2): Inspiração Heroica guardada e um teste ou ataque que acabou de falhar: um toque rerrola o d20.
   const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
   const ultima = mundo.ultimaRolagem || {};
-  if (inspiracao && inspiracao.disponivel && ultima.tipo === "teste" && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
+  if (inspiracao && inspiracao.disponivel && (ultima.tipo === "teste" || ultima.tipo === "ataque") && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
     ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
   }
   ideias.forEach((ideia) => {
@@ -6660,6 +6785,8 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
+const RECOMPENSA_JS = "/static/recompensa.js?v=2";
+
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
   const encerrada = missaoEncerrada(mundo);
@@ -6676,7 +6803,32 @@ function atualizarFimMissao(mundo) {
   // O que a conclusão rendeu (XP, Runas, nível com o ganho de PV, Chamado do Poço), uma linha cada.
   const p = document.querySelector("#fim-missao-texto");
   p.textContent = texto;
-  if (status === "concluida") (mundo.ganhosDaConclusao || []).forEach((l) => p.append(no("br"), semEmoji(l)));
+  // Fase 2, Frente C: com a revelação (static/recompensa.js), as linhas de XP, Runas, Diamantes, itens, nível e eco
+  // saem do texto e entram animadas no cartão; o resto (Chamado do Poço, rank) fica no texto.
+  const revela = status === "concluida" && mundo.recompensa;
+  const cobertas = /^(\+\d|▲|Achado|Na mochila|Porque você)/;
+  if (status === "concluida") (mundo.ganhosDaConclusao || []).filter((l) => !revela || !cobertas.test(String(l))).forEach((l) => p.append(no("br"), semEmoji(l)));
+  if (revela) {
+    let host = fim.querySelector("#fim-recompensa");
+    if (!host) {
+      host = document.createElement("section");
+      host.id = "fim-recompensa";
+      host.className = "fim-recompensa";
+      host.setAttribute("aria-live", "polite");
+      p.after(host);
+    }
+    if (host.dataset.chave !== JSON.stringify(mundo.recompensa)) {
+      host.dataset.chave = JSON.stringify(mundo.recompensa);
+      delete host.dataset.revelado;
+      carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa)).catch(() => {});
+    }
+  }
+  // Fase 2, item 4: aviso dos Diamantes com a origem, uma vez por conclusão.
+  const dg = mundo.diamantesGanhos;
+  if (status === "concluida" && dg && dg.valor > 0 && fim.dataset.diamantes !== String(dg.saldo)) {
+    fim.dataset.diamantes = String(dg.saldo);
+    if (window.rpgCelebrar) rpgCelebrar("+" + dg.valor + " Diamantes", dg.origem, "compra");
+  }
   // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
   // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.
   document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";
@@ -6860,6 +7012,24 @@ async function mostrarAberturaGravada(tentativas = 8) {
   return { ok: false, mensagem: "A abertura ainda não ficou pronta. Recarregue a página em instantes." };
 }
 
+// Fase 2, item 20: crítico do herói com selo e som curtos; subida de nível no meio da missão com momento próprio.
+// A tela de fim tem a revelação dela (atualizarFimMissao), então lá não repete.
+function momentosDoTurno(antes, depois, nivelAntes) {
+  const nova = (depois && depois.ultimaRolagem) || null;
+  const velha = (antes && antes.ultimaRolagem) || null;
+  const mudou = nova && JSON.stringify(nova) !== JSON.stringify(velha);
+  const critico = mudou && (nova.critico === true || (nova.tipo === "teste" && Number(nova.usado) === 20 && nova.resultado !== "falha"));
+  const subiu = fichaAtual && nivelAntes && Number(fichaAtual.nivel) > nivelAntes && !missaoEncerrada(depois);
+  // Fase 2, item 28: golpe que acertou (sem crítico) tem um tom curto; o crítico e o nível têm o próprio.
+  if (mudou && !critico && ["ataque", "tecnica"].includes(nova.tipo) && nova.resultado === "sucesso") window.rpgTom("acerto");
+  if (!critico && !subiu) return;
+  carregarTardio(RECOMPENSA_JS).then(() => {
+    if (!window.rpgRecompensa) return;
+    if (critico) rpgRecompensa.critico(nova.tipo === "ataque" ? "o golpe dobra os dados" : "20 natural");
+    if (subiu) rpgRecompensa.nivel({ para: Number(fichaAtual.nivel), destravou: [] }, fichaAtual.nome);
+  }).catch(() => {});
+}
+
 async function lerEventos(response, atual, acao, contexto = {}) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -6913,12 +7083,15 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;
         preencherPainel(data.mundo, data.resumo, fichaAtual);
+        const nivelAntes = fichaAtual && Number(fichaAtual.nivel);
         try {
           await atualizarFichaAventura();
         } catch (error) {
           fichaRefreshError = error.message;
         }
+        momentosDoTurno(contexto.mundoAntes, data.mundo, nivelAntes);
         if (data.cota) mostrarCota(Object.assign({ diasDeTeste: cotaAtual && cotaAtual.diasDeTeste }, data.cota));
+        if (String((data.mundo || {}).objetivoStatus || "").startsWith("conclu")) atualizarTopo();  // Fase 2, item 9
         document.querySelector("#comecar").hidden = true;
         // O campo não é limpo aqui: o envioDeAcao limpa só se ainda tiver o texto enviado.
         say(fichaRefreshError

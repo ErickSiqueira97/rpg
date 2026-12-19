@@ -235,8 +235,17 @@ def vitrine(comerciante_id: str = COMERCIANTE_PADRAO, personagem: dict | None = 
     from app.engine.equipment import CONJUNTOS
     from app.engine.sheet import NOMES_CLASSES
 
+    from app.reputacao import fator_de_preco
+    from app.reputacao import preco as preco_com_reputacao
+
     comerciante = COMERCIANTES[comerciante_id]
     ofertas = [_para_personagem(descrever_oferta(item), personagem) for item in comerciante["ofertas"]]
+    ficha = (personagem or {}).get("sheet") or None
+    fator = fator_de_preco(ficha) if ficha else 1.0
+    if fator != 1.0:
+        # Fase 2, item 24: a Guilda lembra do herói. O preço mostrado é o que será cobrado.
+        ofertas = [{**o, "precoBase": o["preco"], "preco": preco_com_reputacao(o["preco"], ficha)}
+                   if o.get("moeda") == "runas" else o for o in ofertas]
     # Uma seção por categoria e, depois do arsenal e das armaduras, uma por conjunto.
     nomes = dict(CATEGORIAS_LOJA)
     ordem = ["arsenal", "armaduras"]
@@ -261,17 +270,25 @@ def vitrine(comerciante_id: str = COMERCIANTE_PADRAO, personagem: dict | None = 
         "generos": [{"id": gid, "nome": nome} for gid, nome in GENEROS if gid in presentes],
         "conjuntos": [{"id": cid, "nome": c["nome"]} for cid, c in CONJUNTOS.items()],
         "recompensas": {**RECOMPENSAS, "porRank": tabela_publica()},
+        "reputacao": ({"fator": fator, "texto": (f"Sua fama baixa os preços em {round((1 - fator) * 100)}%." if fator < 1
+                                                 else f"Sua infâmia sobe os preços em {round((fator - 1) * 100)}%.")}
+                      if fator != 1.0 else None),
     }
 
 
-def comprar(satchel: dict, comerciante_id: str, oferta_id: str, capacidade: int | None = None) -> dict:
-    """Aplica a compra na mochila (que chega com `runas` = saldo). Não grava: quem chama grava."""
+def comprar(satchel: dict, comerciante_id: str, oferta_id: str, capacidade: int | None = None,
+            sheet: dict | None = None) -> dict:
+    """Aplica a compra na mochila (que chega com `runas` = saldo). Não grava: quem chama grava.
+
+    Com a ficha, o preço segue a reputação do herói (Fase 2, item 24: fama baixa, infâmia sobe, de 10% a 25%)."""
+    from app.reputacao import preco as preco_com_reputacao
+
     item = oferta(comerciante_id, str(oferta_id or ""))
     if item is None:
         return {"ok": False, "linhas": ["Esse comerciante não vende isso."]}
     if item["moeda"] != "runas":
         return {"ok": False, "linhas": ["Essa oferta é paga em Diamantes."]}
-    preco = item["preco"]
+    preco = preco_com_reputacao(item["preco"], sheet)
     saldo = int(satchel.get("runas") or 0)
     if item.get("servicoId"):
         servico = SERVICOS[item["servicoId"]]

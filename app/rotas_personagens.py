@@ -181,6 +181,15 @@ def _rota_criar_personagem(app, c) -> None:
         return publico
 
 
+def _rota_herois_prontos(app, c) -> None:
+    @app.get("/api/herois-prontos")
+    async def herois_prontos():
+        """Fase 2, item 25: os três heróis prontos (um por Via) e a primeira missão do "Jogar agora"."""
+        from app.herois_prontos import publico
+
+        return publico()
+
+
 def _rota_retrato(app, c) -> None:
     store, settings = c.store, c.settings
     @app.post("/api/personagens/{character_id}/retrato")
@@ -567,7 +576,7 @@ def _rota_comprar_na_cidade(app, c) -> None:
 
         def comprar(satchel: dict) -> dict:
             # Preço, moeda, limite e espaço vêm do catálogo de ofertas do servidor.
-            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE)
+            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE, sheet=character.sheet or {})
 
         try:
             result = store.spend_runas_on_satchel(user.id, character_id, key, clock(), comprar)
@@ -829,6 +838,7 @@ def instalar(app, c) -> None:
     _rota_guilda_reavaliar(app, c)
     _rota_mochila_vista(app, c)
     _rota_comprar_na_cidade(app, c)
+    _rota_herois_prontos(app, c)
     _rota_bau(app, c)
     _rota_usar_na_cidade_rota(app, c)
     _rota_descartar_na_cidade(app, c)

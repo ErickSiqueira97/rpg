@@ -362,6 +362,7 @@ def test_estado_dos_npcs_persiste_entre_turnos():
 
 def test_ataque_surpresa_contra_alvo_desprevenido():
     world = cais()
+    world["pistas"] = ["a capa encerada pinga água do mar"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     escondido = achar(world, "me esgueiro pelos fundos", pedido("furtividade"), lambda r: grau(r) == "sucesso")["mundo"]
     assert npcs.surpresa(escondido, escondido["inimigos"][0], iniciou=True)["categoria"] == 1
     res = turno(escondido, "ataco o homem de capa encerada pelas costas", ATAQUE)
@@ -389,6 +390,7 @@ def test_quatro_situacoes_de_surpresa():
 
 def test_atacar_alvo_alerta_nao_tem_vantagem():
     world = cais()
+    world["pistas"] = ["a capa encerada pinga água do mar"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     ator(world).update({"estado": "alerta", "suspeita": 6})
     res = turno(world, "ataco o homem de capa encerada", ATAQUE)
     assert res["rolagem"]["modo"] == "normal"
@@ -407,6 +409,7 @@ def test_missao_sem_npcs_do_motor_segue_igual():
 
 def test_esconder_sem_npc_da_vantagem_no_proximo_ataque():
     world = initial_world(heroi(), STARTER)
+    world["pistas"] = ["marcas de botas na escada do farol"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     escondido = achar(world, "me escondo atrás das caixas", pedido("furtividade", alvo="guardas"),
                       lambda r: (r.get("rolagem") or {}).get("resultado") == "sucesso")["mundo"]
     assert escondido["furtivo"]["escondido"] is True

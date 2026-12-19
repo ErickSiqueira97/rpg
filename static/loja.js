@@ -56,6 +56,9 @@
   function topo(P, dados) {
     const caixa = P.html("div", "loja-runas-topo");
     if (dados.personagem) caixa.append(P.html("p", "loja-para", "Comprando para " + dados.personagem));
+    // Fase 2, item 24: a Guilda lembra do herói (fama baixa o preço, infâmia sobe).
+    const rep = dados.vitrine && dados.vitrine.reputacao;
+    if (rep) caixa.append(P.html("p", "loja-reputacao", rep.texto));
     explicarMoedas(P, dados);
     return caixa;
   }

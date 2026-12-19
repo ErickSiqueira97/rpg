@@ -3,7 +3,7 @@
 Etapas, todas confirmadas pelo motor (o narrador só conta a cena):
 1. Chegada ao salão: a primeira ação do jogador fecha a etapa e apresenta o teste.
 2. Teste de atributo: pelo atributo principal da classe, CD 13 visível. Sucesso 2 pontos, falha 0; a Prova segue.
-3. Boneco de Aferição: luta normal do motor, mas não letal. Derrubar o boneco 2 pontos; aguentar 4 rodadas 1;
+3. Boneco de Aferição: luta normal do motor, mas não letal. Derrubar o boneco 2 pontos; aguentar 3 rodadas 1;
    cair a 0 PV 0 (o herói fica de joelhos com 1 PV, sem testes contra a morte).
 4. Decisão: proteger o recruta, cumprir a missão (levar o selo) ou recuar com informação. Cada uma 2 pontos.
 5. Resultado: a missão é concluída pelo motor; o rank é calculado e gravado antes da narração (app/narrator.py).
@@ -19,7 +19,8 @@ from app.missions import MissionScript
 
 PROVA_ID = "prova-da-guilda"
 CD_PROVA = 13
-RODADAS_BONECO = 4
+# Fase 2, item 26: 3 rodadas (eram 4) para a Prova caber em até 6 turnos do jogador, com a recompensa antes de 3 min.
+RODADAS_BONECO = 3
 BONECO_ID = "boneco_afericao"
 BONECO_NOME = "Boneco de Aferição"
 
@@ -101,7 +102,10 @@ def boneco(nivel: int) -> dict:
     n = max(1, min(20, int(nivel or 1)))
     vida = 6 * n + 2  # entre 4n e 10n+2
     return {"id": BONECO_ID, "nome": BONECO_NOME, "vida": vida, "vidaMax": vida, "ca": 11 + n // 2,
-            "ataque": 1 + proficiency(n), "dado": 4 if n < 5 else 6, "danoMod": max(0, n // 4), "tipoDano": "contundente",
+            "ataque": 1 + proficiency(n), "dado": 4 if n < 3 else 6, "danoMod": n // 3, "tipoDano": "contundente",
+            # Fase 2, item 14: aferição não tem golpe de sorte. Sem crítico, a cauda que derrubava o herói de 7 PV some;
+            # a simulação (tests/test_fase2_frente_a.py) mantém a média de PV no fim entre 40% e 80%.
+            "semCritico": True,
             "ativo": False, "final": True, "naoLetal": True, "semFala": True}
 
 

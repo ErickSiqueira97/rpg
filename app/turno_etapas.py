@@ -325,6 +325,9 @@ def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dic
     if mochila is not None:
         character.satchel = mochila
     world["inventario"] = [*(world.get("inventario") or []), premio["item"]]
+    from app.recompensa import registrar_item
+
+    registrar_item(world, premio["item"], "guardião vencido")  # Fase 2, item 19: entra na revelação do fim
     if isinstance(world.get("mochilaInicial"), dict):
         inicial = dict(world["mochilaInicial"])
         inicial["inventario"] = [*(inicial.get("inventario") or []), premio["item"]]
@@ -349,6 +352,7 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     e_rotina = rotina.eh_rotina(str(world.get("roteiroId") or ""))
     ficha_antes = dict(sheet)
     eventos_antes = len(world.get("eventos") or [])
+    inventario_antes = list(world.get("inventario") or [])
     sheet, premio, rotina_sem_pagamento = _xp_da_conclusao(settings, character, world, memory, saga_id,
                                                            sheet, now, e_rotina)
     sheet = _chamado_da_conclusao(character, world, sheet)
@@ -374,12 +378,31 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
                                   tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
                                   runas=premio["runas"] + runas_achado)
         world["runas"] = reward["runas"]
+        # Fase 2, item 4: Diamantes sempre com a linha de origem na tela de recompensas e no aviso.
+        tipo_pago = "saga" if (memory.get("tipo") or "missao") == "saga" else "missao"
+        world["diamantesGanhos"] = {"valor": int(reward["valores"].get("diamantes") or 0),
+                                    "origem": ORIGEM_DIAMANTES[tipo_pago], "saldo": int(reward.get("diamantes") or 0)}
     _ganhos_da_conclusao(world, ficha_antes, sheet, eventos_antes, premio, rotina_sem_pagamento)
+    from app.recompensa import montar
+
+    # Fase 2, Frente C: a revelação da tela de recompensas (itens por raridade, contadores e o nível).
+    montar(world, ficha_antes, sheet, {**premio, "runas": int(premio.get("runas") or 0) + runas_achado},
+           inventario_antes=inventario_antes, achado=str(world.get("_achadoNome") or ""), pago=not rotina_sem_pagamento)
+    world.pop("_achadoNome", None)
     if (memory.get("tipo") or "missao") != "saga":
         world["exaustao"] = 0
         world["formas"] = []
         world["vidaTemp"] = 0
     return sheet
+
+
+# Fase 2, item 4: de onde vieram os Diamantes, na mesma frase em toda tela de fim.
+ORIGEM_DIAMANTES = {"missao": "conclusão de missão", "saga": "conclusão de ato de saga", "grupo": "conclusão da noite"}
+
+
+def linha_diamantes(ganho: dict) -> str:
+    """"+5 Diamantes (conclusão de missão)". Sem origem conhecida, diz "recompensa" (nunca sem origem)."""
+    return f"+{int(ganho.get('valor') or 0)} Diamantes ({ganho.get('origem') or 'recompensa'})"
 
 
 _XP_DO_POCO = re.compile(r" \(\+(\d+) XP\)")
@@ -423,11 +446,17 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
     linhas = [linha for linha in linhas if linha]
     if not rotina_sem_pagamento and int(premio.get("runas") or 0) > 0:
         linhas.insert(1 if linhas else 0, f"+{int(premio['runas'])} Runas (já na carteira: {int(world.get('runas') or 0)})")
+    diamantes = world.get("diamantesGanhos") if not rotina_sem_pagamento else None
+    if isinstance(diamantes, dict) and int(diamantes.get("valor") or 0) > 0:
+        linhas.insert(2 if len(linhas) >= 2 else len(linhas), linha_diamantes(diamantes))
     nivel = linha_de_nivel(ficha_antes, sheet)
     if nivel:
         linhas.append(nivel)
         anotar_evento(world, nivel)
     linhas += explicar_primeira_vez(linhas, sheet)
+    from app.escolhas import eco
+
+    linhas += eco(world)  # Fase 2, item 17: "Porque você poupou X, Y aconteceu"
     world["ganhosDaConclusao"] = linhas
 
 
@@ -452,6 +481,7 @@ def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dic
         return sheet, 0
     if achado.get("nome"):
         world["inventario"] = [*(world.get("inventario") or []), achado["nome"]]
+        world["_achadoNome"] = achado["nome"]
     anotar_evento(world, achado["linha"])
     return sheet, int(achado.get("runas") or 0)
 
@@ -485,6 +515,10 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
                       "motivo": f"limite de {rotina.LIMITE_PAGO_DIA} contratos de rotina pagos por dia"}
         else:
             sheet = rotina.marcar_paga(sheet, hoje)
+    extra = int(world.get("runasDaEscolha") or 0)
+    if extra and int(premio.get("runas") or 0) > 0:
+        # Fase 2, item 17: a escolha consequente soma as Runas dela, só quando a missão ainda paga (sem farm).
+        premio = {**premio, "runas": int(premio["runas"]) + extra}
     return sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento
 
 

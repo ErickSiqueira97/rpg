@@ -186,7 +186,7 @@ def provedor_da_chave(chave: str) -> str:
 
 
 # Campos do contador do dia (painel ADM). O nome é o da API; no banco a coluna usa underscore.
-CAMPOS_USO = ("chamadas", "sucessos", "falhasCota", "falhasTimeout", "falhasFormato", "tokens")
+CAMPOS_USO = ("chamadas", "sucessos", "falhasCota", "falhasTimeout", "falhasFormato", "tokens", "tokensCache")
 
 
 def chave_de_uso(bruta: str) -> str:

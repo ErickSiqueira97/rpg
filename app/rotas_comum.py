@@ -14,6 +14,7 @@ import time
 from collections.abc import AsyncIterator
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from app import termo_conduta
 from app.config import Settings
 from app.db import Store
 from app.limite_ia import limite_unico
@@ -36,7 +37,7 @@ from app.catalog import (
     origin_by_id,
     public_catalog,
 )
-from app.engine.duel import archetype_profile, fight, profile_from_character
+from app.engine.duel import archetype_profile, aviso_de_nivelamento, fight, profile_from_character
 from app.engine.equipment import descrever_proficiencias, equipment_details
 from app.engine.sheet import (
     CLASSES,
@@ -90,6 +91,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         },
         # Boas-vindas no lobby para quem acabou de chegar: some ao fechar ou depois da 1ª missão encerrada.
         "boasVindas": not store.user_prefs(user.id).get("boasVindasFechadas") and not store.terminou_alguma_missao(user.id),
+        # Fase 2, item 24: termo de conduta (versão em vigor e se falta o aceite desta conta).
+        "termo": termo_conduta.publico(store, user.id),
     }
 
 
@@ -196,6 +199,9 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
         "nivel": level,
         "dificuldade": difficulty,
         "oponente": opponent,
+        # Fase 2, item 5: ficha equipada real; nivelada, com o aviso explícito na tela.
+        "nivelReal": int((character.sheet or {}).get("nivel") or 1),
+        "avisoNivel": aviso_de_nivelamento(left),
     }
 
 

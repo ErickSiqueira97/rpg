@@ -612,10 +612,15 @@
       const outras = termo ? (dados.outrasVias || []).filter((t) => (estado.filtro === "todas" || t.naipe === estado.filtro)
         && textoBusca(t).includes(termo)) : [];
       if (!outras.length) return;
-      const titulo = html("p", "tec-rotulo tec-outras-vias", "Outras Vias");
-      titulo.style.gridColumn = "1 / -1";
-      corpo.append(titulo);
+      // Fase 2, item 8: um rótulo por Via ("Outras Vias · Fé"), na ordem que o servidor manda (Via, círculo, nome).
+      let viaAtual = null;
       outras.forEach((t) => {
+        if (t.viaNome !== viaAtual) {
+          viaAtual = t.viaNome;
+          const titulo = html("p", "tec-rotulo tec-outras-vias", "Outras Vias" + (viaAtual ? " · " + viaAtual : ""));
+          titulo.style.gridColumn = "1 / -1";
+          corpo.append(titulo);
+        }
         const item = html("div", "tec-grade-item tec-outra-via");
         item.style.opacity = "0.55";  // em cinza: técnica de outra Via, para achar pelo nome
         item.style.filter = "grayscale(1)";

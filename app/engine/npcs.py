@@ -640,7 +640,11 @@ def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str) -> None:
         enemy["nome"] = ator["nomeReal"]
     marco = ator.get("marcoAoIdentificar")
     if marco and isinstance(world.get("progressoConclusao"), dict):
+        from app.story_progresso import registrar_ordem
+
+        antes = dict(world["progressoConclusao"])
         world["progressoConclusao"][marco] = True
+        registrar_ordem(world, antes)  # Fase 2, item 3: marco na ordem do evento
     if motivo == "pistas":
         linhas.append(f"🧩 As pistas se encaixam: {publico} é {ator.get('nomeReal')}.")
     else:
@@ -1034,6 +1038,56 @@ def marco_bloqueado(world: dict, chave: str) -> bool:
     return any(a.get("marcoAoIdentificar") == chave and not a.get("revelado") for a in atores(world))
 
 
+_TITULOS = {"o", "a", "os", "as", "do", "da", "de", "seu", "sua", "dona", "dom", "mestre", "mestra", "senhor", "senhora",
+            "sr", "sra", "capitao", "capita", "irmao", "irma", "velho", "velha", "tio", "tia"}
+
+
+def chave_npc(nome: str) -> str:
+    """Fase 2, item 11: a mesma pessoa com e sem acento, artigo ou título ("Mestra Zuleica", "a zuleica") é uma só."""
+    palavras = [p for p in re.findall(r"\w+", _fold(nome or "")) if p not in _TITULOS]
+    return " ".join(palavras) or _fold(nome or "")
+
+
+def mesma_pessoa(a: str, b: str) -> bool:
+    ka, kb = chave_npc(a), chave_npc(b)
+    if not ka or not kb:
+        return False
+    return ka == kb or set(ka.split()) <= set(kb.split()) or set(kb.split()) <= set(ka.split())
+
+
+def _sem_duplicados(npcs: list) -> list:
+    """Uma entrada por pessoa no painel; quem está em cena em qualquer das cópias fica em cena."""
+    saida: list = []
+    for npc in npcs:
+        if not isinstance(npc, dict) or not npc.get("nome"):
+            saida.append(npc)
+            continue
+        igual = next((n for n in saida if isinstance(n, dict) and n.get("nome") and mesma_pessoa(n["nome"], npc["nome"])), None)
+        if igual is None:
+            saida.append(dict(npc))
+        elif npc.get("presente") and not igual.get("presente"):
+            igual["presente"] = True
+    return saida
+
+
+def _criaturas_no_painel(world: dict, publico: dict) -> None:
+    """Fase 2, item 11: a criatura em cena (inimigo ativo, também em contrato) aparece no painel, como os NPCs."""
+    from app.engine.acao_comum import _active_enemies
+
+    listados = [str(n.get("nome") or "") for n in publico.get("npcs") or [] if isinstance(n, dict)]
+    novas = []
+    for e in _active_enemies(world):
+        nome = str(e.get("nome") or "")
+        if not nome or any(mesma_pessoa(nome, n) for n in listados):
+            continue
+        novas.append({"nome": nome, "presente": True, "papel": "criatura", "criatura": True})
+        listados.append(nome)
+    if novas:
+        publico["npcs"] = [*(publico.get("npcs") or []), *novas]
+    if isinstance(publico.get("npcs"), list):
+        publico["npcs"] = _sem_duplicados(publico["npcs"])
+
+
 def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
     de NPCs mesmo que o narrador ainda não o tenha listado. Só o nome público; a verdade fica no servidor."""
@@ -1061,10 +1115,14 @@ def mundo_publico(world: dict | None) -> dict | None:
         publico["npcs"] = [{**npc, "presente": npc_na_cena(npc, world)} if isinstance(npc, dict) and npc.get("nome") else npc
                            for npc in world["npcs"]]
     _atores_presentes_no_painel(world, publico)
+    _criaturas_no_painel(world, publico)  # também tira os duplicados do painel
     # Combate: 2 a 3 sugestões curtas para o próximo turno (atacar, técnica/poção, fugir/negociar).
     from app.engine.combate_vivo import opcoes_de_combate
 
     publico["opcoesCombate"] = opcoes_de_combate(world)
+    from app.escolhas import aberta
+
+    publico["escolhaAberta"] = aberta(world)  # Fase 2, item 17: chips da escolha consequente
     # Fase 1: recursos do turno, concentração e posição (cobertura, luz, terreno) para a interface.
     from app.engine import concentracao, tatica, turno
 

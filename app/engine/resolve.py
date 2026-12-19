@@ -256,7 +256,12 @@ def _resolve_action_padrao(
     zona_antes = str(world.get("zona") or "corpo")
     with registrar_dados() as registro:
         init_lines: list[str] = []
-        if not abertura:
+        from app.engine.acao_testes import quer_rerrolar_ataque
+        from app.techniques import tecnica_nao_aprendida
+
+        sem_rodada = quer_rerrolar_ataque(world, character.sheet or {}, action) \
+            or bool(tecnica_nao_aprendida(character.sheet or {}, action))
+        if not abertura and not sem_rodada:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
             world, init_lines = _iniciativa_antes_da_acao(character, world, seed, mode, profile,
@@ -276,7 +281,7 @@ def _resolve_action_padrao(
             extra = _conferir_concentracao(character, res["mundo"], res.get("sheet") or character.sheet or {}, seed + "|concentracao")
             if extra:
                 res["linhas"] = [*(res.get("linhas") or []), *extra]
-        if not abertura and isinstance(res.get("mundo"), dict):
+        if not abertura and isinstance(res.get("mundo"), dict) and not res.get("semRodada"):
             # Combate que começou nesta ação (o herói atacou primeiro): rola a ordem para as próximas
             # rodadas; combate que acabou: limpa a ordem.
             init_lines += _iniciativa_depois_da_acao(character, res["mundo"], seed)
@@ -369,8 +374,22 @@ def _mark_engine_progress(world: dict) -> None:
                     progress[item["id"]] = True
 
 
-def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str) -> dict | None:
+def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, character=None) -> dict | None:
     """Dado de bônus pendente ou o mesmo texto de uma falha: respondem sem abrir rodada."""
+    from app.engine.acao_testes import quer_rerrolar_ataque
+
+    if character is not None:
+        from app.techniques import tecnica_nao_aprendida
+
+        recusa = tecnica_nao_aprendida(sheet, action)
+        if recusa:  # Fase 2, item 7: não abre rodada, inimigo nenhum age
+            return {"linhas": [recusa], "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
+    if character is not None and quer_rerrolar_ataque(world, sheet, action):
+        from app.engine.acao_ataque import rerrolar_ataque
+
+        res = rerrolar_ataque(character, world, sheet, world.get("ultimaRolagem") or {}, seed)
+        res["semRodada"] = True  # Fase 2, item 2: a Inspiração depois do golpe não é ação nova
+        return res
     bonus = _maybe_bonus_die(world, sheet, action, seed)
     if bonus is not None:
         bonus["semRodada"] = True  # dado de bônus não é ação nova: inimigo nenhum age
@@ -746,7 +765,7 @@ def _resolve_action(
     world.pop("opcoesRepeticao", None)  # sugestões da repetição valem só para o turno em que saíram
     if abertura:
         return empty_resolution(world, sheet)
-    cedo = _repeticao_ou_bonus(world, sheet, action, seed)
+    cedo = _repeticao_ou_bonus(world, sheet, action, seed, character)
     if cedo is not None:
         return cedo
     c = SimpleNamespace(character=character, world=world, sheet=sheet, action=action, seed=seed, mode=mode, profile=profile, now=now,

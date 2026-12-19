@@ -203,12 +203,13 @@ class TelaDaMesa:
         mundo = json.loads(grupo["world_json"] or "{}")
         heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user.id) or {}
         sheet = ficha.sheet or {}
-        return {
-            "runas": self.store.wallet_balance("personagem", ficha.id, "runas", self.now()),
-            "vida": heroi.get("vida", sheet.get("vida")), "vidaMax": heroi.get("vidaMax", sheet.get("vidaMax")),
-            "nivel": int(sheet.get("nivel") or 1), "xp": int(sheet.get("xp") or 0),
-            "cota": self._cota_da_mesa(user),
-        }
+        # Fase 2, item 9: o mesmo topo do lobby (/api/topo), mais os PV desta noite.
+        from app.rotas_conta import topo_do_jogador
+
+        dono = self._usuario(user.id) or user
+        topo = topo_do_jogador(self.store, self.settings, dono, ficha, self.now())
+        topo.update({"vida": heroi.get("vida", sheet.get("vida")), "vidaMax": heroi.get("vidaMax", sheet.get("vidaMax"))})
+        return topo
 
     # ------------------------------------------------------------------ saguão (sala de espera)
     def _meu_detalhamento(self, grupo, user_id: str) -> dict | None:
