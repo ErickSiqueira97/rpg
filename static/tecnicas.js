@@ -650,6 +650,9 @@
       linhas.push([["Cura "], [dados + " " + mod, true], [" (" + r.atributoNome + ")."]]);
     } else if (t.modo === "vigor") {
       linhas.push([["Ganha "], [dados + " + " + r.fixo, true], [" PV temporários. PV temporários não somam: fica o maior."]]);
+    } else if (r.rolagem === "leitura") {
+      // Fase 1d, bug 3: a leitura do Folhear o Amanhã é um d20 sem dano; a carta diz o corte que o motor usa.
+      linhas.push([["Leitura: "], ["d20", true], [". Com " + r.leituraClara + " ou mais, a resposta vem clara e verdadeira; abaixo disso, vaga. Sem dano."]]);
     }
     linhas.forEach((l) => box.append(rico("tec-regra-linha", l)));
     if (!linhas.length) box.append(html("p", "tec-regra-linha", "Sem rolagem: o efeito descrito acima acontece."));

@@ -770,3 +770,17 @@ def test_bug13_motivo_da_vantagem_do_arbitro_entra_no_pedido():
     intent = parse_intent('{"teste": {"tipo": "pericia", "pericia": "intuicao", "vantagem": "desvantagem", '
                           '"motivo_vantagem": "barulho da feira"}}')
     assert intent["motivoVantagem"] == "barulho da feira"
+
+
+def test_bug3_folhear_o_amanha_carta_e_motor_dizem_a_mesma_leitura():
+    from app.engine.acao_inimigos import LEITURA_CLARA
+    from app.techniques import TECNICAS, regra
+    from tests.test_bug05_tecnicas import _turno
+
+    r = regra(TECNICAS["magia_adivinhacao"], {"nivel": 3, "viaId": "aura", "reserva": "plena"}, {})
+    assert r["rolagem"] == "leitura" and r["leituraClara"] == LEITURA_CLARA and r["dados"] is None
+    res = _turno("Uso Folhear o Amanhã: a Severina vai me trair?", {"tipo": "tecnica", "intencao": "tecnica"})
+    leitura = next(linha for linha in res["linhas"] if linha.startswith("Leitura: "))
+    valor = int(re.search(r"Leitura: (\d+)", leitura).group(1))
+    assert ("clara" in leitura) == (valor >= LEITURA_CLARA)
+    assert not any("dano" in linha for linha in res["linhas"]), res["linhas"]

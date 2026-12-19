@@ -24,6 +24,9 @@ from app.engine.acao_comum import _active_enemies, _active_enemy, _bonus_and_sid
 from app.engine.acao_vida import _apply_damage, _character_resistances, _conferir_concentracao
 from app.engine.tipos import pe_atual
 
+# Folhear o Amanhã: o d20 da leitura com 8 ou mais dá a resposta clara (a carta da técnica diz o mesmo).
+LEITURA_CLARA = 8
+
 
 def _weak_enemies(world: dict) -> list[dict]:
     return [e for e in _active_enemies(world) if int(e.get("vida") or 0) * 4 <= int(e.get("vidaMax") or e.get("vida") or 1)]
@@ -65,7 +68,7 @@ def _utility_effect(world: dict, sheet: dict, efeito: dict, intent: dict, action
         lines.append("Três perguntas. O morto só conta o que viu em vida.")
     if efeito.get("adivinhacao"):
         _dice, used, _modo = roll_d20(rng, False, False)
-        clara = used >= 8
+        clara = used >= LEITURA_CLARA
         world["leituraDoAmanha"] = "clara" if clara else "vaga"
         lines.append(f"Leitura: {used} — a resposta vem {'clara e verdadeira' if clara else 'vaga, em imagens'}.")
     if efeito.get("forma"):

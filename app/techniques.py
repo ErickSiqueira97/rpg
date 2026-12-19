@@ -996,6 +996,12 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
     elif modo == "utilidade" and efeito.get("salvar"):
         salvar = efeito["salvar"]
         saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES.get(salvar, salvar))
+    elif modo == "utilidade" and efeito.get("adivinhacao"):
+        # Fase 1d, bug 3: Folhear o Amanhã não tem dano; o motor rola um d20 de leitura (acao_inimigos). A carta dizia
+        # "sem rolagem"; agora diz a rolagem e o corte da resposta clara.
+        from app.engine.acao_inimigos import LEITURA_CLARA
+
+        saida.update(rolagem="leitura", leituraClara=LEITURA_CLARA)
     elif modo == "utilidade" and efeito.get("auxilio") and proprios:
         # Cura de utilidade (Palavra que Ergue 2d4 + mod, Roda de Cura 2d8 + mod; as Bagas não somam o mod),
         # como magias_srd._valor_do_auxilio rola.
