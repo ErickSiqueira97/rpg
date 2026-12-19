@@ -240,3 +240,15 @@ async def test_narracao_de_reserva_devolve_o_turno(tmp_path):
             assert store.daily_turns(user.id, dia) == antes
         else:
             assert store.daily_turns(user.id, dia) == antes  # falhou: também não gasta
+
+
+def test_plano_gratis_tem_40_turnos_por_dia_por_padrao():
+    """Erick, 19/12 ("Pode subir o teto para 40"): o grátis sobe de 20 para 40 turnos por dia, igual ao teste de 7
+    dias e ao teto do narrador. Uma FREE_TURNS_PER_DAY definida no ambiente continua mandando."""
+    from app.limite_ia import limite_unico
+
+    assert Settings().free_turns_per_day == 40
+    padrao = load_settings({})
+    assert padrao.free_turns_per_day == 40 == padrao.trial_turns_per_day == padrao.narrador_turnos_ia_dia
+    assert limite_unico(_StoreFalso(), padrao, _usuario(plan="free"), now=1_000) == 40
+    assert load_settings({"FREE_TURNS_PER_DAY": "20"}).free_turns_per_day == 20

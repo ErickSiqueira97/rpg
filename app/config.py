@@ -165,7 +165,7 @@ class Settings:
     paid_api_key: str = ""
     paid_model: str = "groq/openai/gpt-oss-20b"
     paid_api_base: str = ""
-    free_turns_per_day: int = 20
+    free_turns_per_day: int = 40  # Erick, 19/12: o grátis sobe de 20 para 40 turnos por dia (igual ao teste de 7 dias)
     trial_turns_per_day: int = 40
     paid_turns_per_day: int = 0
     # Personagens ativos por plano. Vagas extras avulsas só somam para assinantes, até o teto.
@@ -328,7 +328,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_modelo_simples=get("NARRADOR_MODELO_SIMPLES", "openai/gpt-oss-20b").strip(),
         paid_model=get("LLM_PAID_MODEL", "groq/openai/gpt-oss-20b").strip() or "groq/openai/gpt-oss-20b",
         paid_api_base=get("LLM_PAID_API_BASE").strip(),
-        free_turns_per_day=_int("FREE_TURNS_PER_DAY", get("FREE_TURNS_PER_DAY"), 20),
+        free_turns_per_day=_int("FREE_TURNS_PER_DAY", get("FREE_TURNS_PER_DAY"), 40),
         trial_turns_per_day=_int("TRIAL_TURNS_PER_DAY", get("TRIAL_TURNS_PER_DAY"), 40),
         paid_turns_per_day=_int("PAID_TURNS_PER_DAY", get("PAID_TURNS_PER_DAY"), 0),
         characters_free=_int("CHARACTERS_FREE", get("CHARACTERS_FREE"), 1),
