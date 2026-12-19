@@ -22,7 +22,7 @@ from app.engine import usos
 from app.engine import tatica
 from app.engine.rng import _REGISTRO, anotar, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, proficiency_bonus
-from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration, gastou_inspiracao
+from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration, gastou_inspiracao, lados_do_arbitro
 from app.engine.acao_vida import _combat_target, _finish
 from app.engine.acao_inimigos import _enemy_turn
 
@@ -137,6 +137,8 @@ def _bonus_do_ataque(character, world: dict, sheet: dict, intent: dict, a, actio
     if cut:
         notes.append(f"teto {_signed(attack_bonus_cap(a.level))}")
         flat = capped
+    # Fase 1d, bug 13: a vantagem ou desvantagem do árbitro aparece com a fonte, como as outras.
+    notes.extend(f"{d['lado']}: {d['fonte']}" for d in lados_do_arbitro(intent))
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
     a.aimed = bool(world.pop("miraPaciente", False)) and a.ranged
     if a.aimed:

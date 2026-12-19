@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from app.engine.math import ATTRIBUTES
+from app.engine.math import ATTRIBUTES, SKILL_NAMES, SKILLS
 
 # Origem (sufixo da semente) → rótulo e quem rola. Os títulos dizem de quem é o dado:
 # "Seu ataque" é do jogador; o do inimigo leva o nome dele (ver _rotular).
@@ -236,6 +236,16 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
     return pedido
 
 
+def _rotulo_do_atributo(atributo: str, pericia: str) -> str:
+    """Fase 1d, bug 13: num teste de perícia, o modificador leva o nome da perícia rolada com o atributo dela
+    ("Intuição (Percepção)"). Antes saía só "Percepção", e o jogador que pediu Intuição via outra perícia."""
+    nome_atributo = NOMES_ATRIBUTO[atributo]
+    if pericia in SKILLS and SKILLS[pericia] == atributo:
+        nome = SKILL_NAMES.get(pericia, pericia)
+        return nome if nome.lower() == nome_atributo.lower() else f"{nome} ({nome_atributo})"
+    return nome_atributo
+
+
 def resumo_mecanico(rolagem: dict | None) -> dict | None:
     """Os números do resultado, exatamente como o motor calculou."""
     if not rolagem or not rolagem.get("dados"):
@@ -257,6 +267,10 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         "critico": bool(rolagem.get("critico")),
         "modificadores": [],
     }
+    if rolagem.get("lados"):
+        # Fase 1d, bug 13: a fonte de cada vantagem e desvantagem ("Desvantagem: envenenado").
+        resumo["lados"] = [{"lado": str(d.get("lado") or ""), "fonte": str(d.get("fonte") or "")}
+                           for d in rolagem["lados"] if isinstance(d, dict)]
     if isinstance(rolagem.get("inspiracao"), dict):
         resumo["inspiracao"] = dict(rolagem["inspiracao"])  # Fase 1d, bug 5: "d20 2 → 7 (+5)" na mesa
     if rolagem.get("efeito"):
@@ -274,7 +288,8 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
     partes = []
     restante = int(mod)
     if atributo in ATTRIBUTES and rolagem.get("modAtributo") is not None:
-        partes.append({"rotulo": NOMES_ATRIBUTO[atributo], "valor": int(rolagem["modAtributo"])})
+        partes.append({"rotulo": _rotulo_do_atributo(atributo, str(rolagem.get("pericia") or "")),
+                       "valor": int(rolagem["modAtributo"])})
         restante -= int(rolagem["modAtributo"])
     if rolagem.get("prof"):
         partes.append({"rotulo": "Proficiência", "valor": int(rolagem["prof"])})

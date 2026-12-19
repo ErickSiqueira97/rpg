@@ -92,6 +92,7 @@ def parse_intent(raw: str) -> dict:
         "dificuldade": str(teste.get("dificuldade") or ""),
         "motivoCd": str(teste.get("motivo_cd") or "")[:120],
         "vantagem": vantagem,
+        "motivoVantagem": str(teste.get("motivo_vantagem") or "")[:120] if vantagem != "nenhuma" else "",
         "condicao": condicao,
         "falha": falha,
         "alvo": str(teste.get("alvo") or ""),

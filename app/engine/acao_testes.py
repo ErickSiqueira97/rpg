@@ -23,7 +23,7 @@ from app.engine import testes
 from app.engine.effects import tem_efeito
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
-from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, gastou_inspiracao, troca_do_d20
+from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, lados_do_arbitro, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, gastou_inspiracao, troca_do_d20
 from app.engine.acao_vida import _apply_damage, _finish
 from app.engine.tipos import como_dict
 
@@ -368,6 +368,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         ability = intent.get("atributo") or "vigor"
         label = "Salvaguarda de " + ATTR_NAMES.get(ability, ability) if intent.get("tipo") == "salvaguarda" else ATTR_NAMES.get(ability, ability)
         proficient = ability in set(sheet.get("salvaguardas") or []) if intent.get("tipo") == "salvaguarda" else False
+    lados: list[dict] = []  # Fase 1d, bug 13: a fonte de cada vantagem e desvantagem
     flat, advantage, disadvantage, notes = _bonus_and_sides(
         character,
         sheet,
@@ -376,6 +377,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         ability=ability,
         proficient=proficient,
         skill=intent.get("pericia") or "",
+        lados=lados,
     )
     from app.engine import npcs
 
@@ -387,6 +389,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         if contexto.get("desvantagem"):
             disadvantage = True
             notes.append(contexto["desvantagem"])
+            lados.append({"lado": "desvantagem", "fonte": str(contexto["desvantagem"])})
     elif contexto:
         world["_ctxNpc"] = contexto
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
@@ -399,8 +402,11 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
             attitude = "hostil"
         if attitude == "amigavel":
             advantage = True
+            lados.append({"lado": "vantagem", "fonte": "o alvo é amigável"})
         elif attitude == "hostil":
             disadvantage = True
+            lados.append({"lado": "desvantagem", "fonte": "você é procurado" if not world.get("atitudeAlvo")
+                          else "o alvo é hostil"})
     else:
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
@@ -418,6 +424,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
                 return _challenge_repeat(world, sheet, action, challenge, label)
             # Mesma tentativa, mesma CD: a dificuldade do obstáculo não oscila.
             dc = int(challenge["cd"])
+    lados.extend(lados_do_arbitro(intent))
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
     if flat <= -100:
         linha = f"🛡️ {label}: falha automática"
@@ -449,8 +456,12 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     linha = f"🎲 {rotulo_txt}{modo_txt}: {shown} + {flat} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
     if intent.get("forcado"):
         linha += " · teste obrigatório"
-    if notes:
-        linha += " · " + ", ".join(notes)
+    # Fase 1d, bug 13: a fonte de toda vantagem e desvantagem aparece, também a que não vira nota (árbitro, atitude).
+    notas_linha = [*notes, *(f"{d['lado']}: {d['fonte']}" for d in lados if d["fonte"] not in notes)]
+    if advantage == disadvantage and lados:
+        notas_linha.append("vantagem e desvantagem se anulam")
+    if notas_linha:
+        linha += " · " + ", ".join(notas_linha)
     lines = [linha]
     if insp_line:
         lines.append(insp_line)
@@ -459,6 +470,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)), "notas": list(notes),
+        **({"lados": lados} if lados else {}),
         # Bug 6 (playtest de 15/12): a especialização dobra a proficiência; aparecia como "Outros bônus".
         "especializacao": proficiency_bonus(sheet) if (intent.get("pericia") or ability) in set(sheet.get("especializacao") or []) else 0,
         # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).

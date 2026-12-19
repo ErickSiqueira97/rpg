@@ -373,7 +373,7 @@ def test_bug7_pericia_citada_pelo_arbitro_soma_a_proficiencia():
     assert roll["prof"] == proficiency_bonus(kong.sheet) and roll["rotulo"] == "Furtividade"
     assert roll["mod"] == modifier(14) + proficiency_bonus(kong.sheet)
     partes = {m["rotulo"]: m["valor"] for m in res["mesa"]["resumo"]["modificadores"]}
-    assert partes["Proficiência"] == proficiency_bonus(kong.sheet) and partes["Agilidade"] == modifier(14)
+    assert partes["Proficiência"] == proficiency_bonus(kong.sheet) and partes["Furtividade (Agilidade)"] == modifier(14)
     assert f"+ {roll['mod']} =" in res["linhas"][0]
 
 
@@ -706,3 +706,67 @@ def test_bug12_golpe_continua_rotulado_como_dano():
                  _mundo(inimigos=[rato], emCombate=True))
     contas = [g["danoConta"] for g in res["mesa"]["grupos"] if g.get("danoConta") and g["quem"] == "jogador"]
     assert contas and all(c["efeito"] == "dano" for c in contas)
+
+
+# ---------------------------------------------------------------- bug 13
+def test_bug13_rotulo_da_pericia_rolada_e_nao_so_do_atributo():
+    from app.engine.dados import resumo_mecanico
+    from tests.test_bug05_tecnicas import _turno
+
+    res = _turno("Tento perceber se a Severina mente", {"tipo": "pericia", "pericia": "intuicao", "atributo": "percepcao",
+                                                         "dificuldade": "medio", "intencao": "investigar"})
+    resumo = resumo_mecanico(res["rolagem"])
+    rotulos = [m["rotulo"] for m in resumo["modificadores"]]
+    assert rotulos[0] == "Intuição (Percepção)" and resumo["modificadores"][0]["valor"] == 1, resumo
+    # Perícia com o mesmo nome do atributo não repete a palavra.
+    res = _turno("Olho em volta", {"tipo": "pericia", "pericia": "percepcao", "dificuldade": "medio"})
+    assert resumo_mecanico(res["rolagem"])["modificadores"][0]["rotulo"] == "Percepção"
+
+
+def test_bug13_desvantagem_mostra_a_fonte_na_linha_e_na_mesa():
+    from app.engine.dados import resumo_mecanico
+    from tests.test_bug05_tecnicas import _mundo, _turno
+
+    # Condição do herói.
+    res = _turno("Tento perceber se a Severina mente", {"tipo": "pericia", "pericia": "intuicao", "dificuldade": "medio"},
+                 _mundo(condicoes=["envenenado"]))
+    roll = res["rolagem"]
+    assert roll["modo"] == "desvantagem"
+    assert {"lado": "desvantagem", "fonte": "envenenado"} in resumo_mecanico(roll)["lados"]
+    # Desvantagem dada pelo árbitro: a fonte é o motivo dele, ou a situação da cena.
+    res = _turno("Tento perceber se a Severina mente", {"tipo": "pericia", "pericia": "intuicao", "dificuldade": "medio",
+                                                         "vantagem": "desvantagem", "motivoVantagem": "a sala está escura"})
+    linha = next(linha for linha in res["linhas"] if linha.startswith("🎲"))
+    assert "desvantagem: a sala está escura" in linha, linha
+    assert resumo_mecanico(res["rolagem"])["lados"] == [{"lado": "desvantagem", "fonte": "a sala está escura"}]
+    res = _turno("Tento perceber se a Severina mente", {"tipo": "pericia", "pericia": "intuicao", "dificuldade": "medio",
+                                                         "vantagem": "desvantagem"})
+    assert resumo_mecanico(res["rolagem"])["lados"] == [{"lado": "desvantagem", "fonte": "a situação da cena"}]
+
+
+def test_bug13_toda_vantagem_e_desvantagem_tem_fonte():
+    """Qualquer teste com vantagem ou desvantagem tem pelo menos uma fonte do mesmo lado."""
+    from tests.test_bug05_tecnicas import _mundo, _turno
+
+    casos = [
+        ({"tipo": "pericia", "pericia": "intuicao", "dificuldade": "medio"}, _mundo(condicoes=["amedrontado"])),
+        ({"tipo": "pericia", "pericia": "persuasao", "dificuldade": "medio", "intencao": "influenciar", "alvo": "Severina"},
+         _mundo(atitudeAlvo="hostil")),
+        ({"tipo": "pericia", "pericia": "persuasao", "dificuldade": "medio", "intencao": "influenciar", "alvo": "Severina"},
+         _mundo(atitudeAlvo="amigavel")),
+        ({"tipo": "pericia", "pericia": "atletismo", "dificuldade": "medio", "vantagem": "vantagem"}, _mundo()),
+    ]
+    for intent, mundo in casos:
+        roll = _turno("Tento", intent, mundo)["rolagem"]
+        lados = {d["lado"] for d in roll.get("lados") or []}
+        if roll["modo"] in {"vantagem", "desvantagem"}:
+            assert roll["modo"] in lados, (intent, roll)
+        assert lados, (intent, roll)
+
+
+def test_bug13_motivo_da_vantagem_do_arbitro_entra_no_pedido():
+    from app.engine.resolve import parse_intent
+
+    intent = parse_intent('{"teste": {"tipo": "pericia", "pericia": "intuicao", "vantagem": "desvantagem", '
+                          '"motivo_vantagem": "barulho da feira"}}')
+    assert intent["motivoVantagem"] == "barulho da feira"

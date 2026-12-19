@@ -42,3 +42,14 @@ test("bug 12: a mesa rotula pelo efeito do motor e mostra um número só (dano, 
   assert.equal(partesDoDano(golpe).resultado, "7 de dano");
   assert.equal(rotuloDoEfeito("dano", 3), "3 de dano");
 });
+
+test("bug 13: o resumo da mesa mostra a perícia rolada e a fonte de toda vantagem e desvantagem", async () => {
+  const { linhasDoResumo, linhasDosLados } = await import(new URL("../../static/mesa/mesa-jogo.js", import.meta.url));
+  const r = { dados: [4, 15], modo: "desvantagem", natural: 4, total: 5, cd: 12, alvo: "CD", resultado: "falha",
+    modificadores: [{ rotulo: "Intuição (Percepção)", valor: 1 }], lados: [{ lado: "desvantagem", fonte: "envenenado" }] };
+  const linhas = linhasDoResumo(r);
+  assert.ok(linhas.includes("Intuição (Percepção): +1"));
+  assert.ok(linhas.includes("Desvantagem: envenenado"));
+  assert.deepEqual(linhasDosLados({ lados: [{ lado: "vantagem", fonte: "o alvo é amigável" }, { lado: "desvantagem", fonte: "envenenado" }] }),
+    ["Vantagem: o alvo é amigável", "Desvantagem: envenenado", "Vantagem e desvantagem se anulam: um d20 só"]);
+});

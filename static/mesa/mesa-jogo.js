@@ -97,6 +97,16 @@ export function textoDoPsiquico(r) {
   return `1 natural! -${r.psiquico} de dano psíquico` + (r.psiquicoPoupado ? " (fica com 1 PV)" : "");
 }
 
+// Fase 1d, bug 13: de onde veio cada vantagem e desvantagem ("Desvantagem: envenenado"). Quando as duas
+// aparecem, elas se anulam e o d20 é um só; a tela diz isso em vez de esconder as fontes.
+export function linhasDosLados(r) {
+  const lados = (r && r.lados) || [];
+  const linhas = lados.map((d) => `${d.lado === "vantagem" ? "Vantagem" : "Desvantagem"}: ${d.fonte}`);
+  const tem = (lado) => lados.some((d) => d.lado === lado);
+  if (tem("vantagem") && tem("desvantagem")) linhas.push("Vantagem e desvantagem se anulam: um d20 só");
+  return linhas;
+}
+
 export function linhasDoResumo(r) {
   // Técnica de cura/vigor/utilidade: o d20 não decide nada, então não há conta a mostrar;
   // só o recuo de Rancor, se o 1 natural veio.
@@ -108,6 +118,7 @@ export function linhasDoResumo(r) {
   if (r.inspiracao) linhas.push(`D20: ${r.inspiracao.antes} → ${r.inspiracao.depois} (${sinal(r.inspiracao.depois - r.inspiracao.antes)}), Inspiração Heroica`);
   else if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
   else linhas.push(`D20: ${r.natural}`);
+  linhas.push(...linhasDosLados(r));
   for (const m of r.modificadores || []) linhas.push(`${m.rotulo}: ${sinal(m.valor)}`);
   if (r.total != null) linhas.push(`Total: ${r.total}`);
   if (r.cd != null && !r.efeito) linhas.push(`${r.alvo || "CD"}: ${r.cd}`);
