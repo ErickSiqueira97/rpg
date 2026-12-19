@@ -101,7 +101,10 @@ def boneco(nivel: int) -> dict:
     n = max(1, min(20, int(nivel or 1)))
     vida = 6 * n + 2  # entre 4n e 10n+2
     return {"id": BONECO_ID, "nome": BONECO_NOME, "vida": vida, "vidaMax": vida, "ca": 11 + n // 2,
-            "ataque": 1 + proficiency(n), "dado": 4 if n < 5 else 6, "danoMod": max(0, n // 4), "tipoDano": "contundente",
+            "ataque": 1 + proficiency(n), "dado": 4 if n < 3 else 6, "danoMod": n // 3, "tipoDano": "contundente",
+            # Fase 2, item 14: aferição não tem golpe de sorte. Sem crítico, a cauda que derrubava o herói de 7 PV some;
+            # a simulação (tests/test_fase2_frente_a.py) mantém a média de PV no fim entre 40% e 80%.
+            "semCritico": True,
             "ativo": False, "final": True, "naoLetal": True, "semFala": True}
 
 

@@ -27,7 +27,7 @@ from app.engine import testes
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
 from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration
-from app.engine.acao_vida import _apply_damage, _combat_target, _ensure_enemy, _finish, technique_dc
+from app.engine.acao_vida import _apply_damage, _ensure_enemy, _finish, alvo_da_tecnica, technique_dc
 from app.engine.acao_inimigos import _enemy_turn, _utility_effect, _weak_enemies
 from app.engine.tipos import pe_atual
 
@@ -159,7 +159,8 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     """Alvo de combate para ataque, condição e área. Devolve as linhas do bloqueio quando não há alvo."""
     t.target, t.start = None, []
     if t.modo_t in {"ataque", "condicao", "area"} and not t.healing and not t.vigor:
-        t.target, t.start = _combat_target(world, intent, _fold(action))
+        nome = str((t.tecnica or {}).get("nome") or "")
+        t.target, t.start = alvo_da_tecnica(world, intent, _fold(action), nome, area=t.modo_t == "area")
         if t.target is None:
             return t.start
     if t.via_id == "folego_interior" and set(world.get("condicoes") or []) & {"agarrado", "contido"}:

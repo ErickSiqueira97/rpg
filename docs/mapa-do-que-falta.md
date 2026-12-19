@@ -405,6 +405,14 @@ Depois das 15 peças, a lacuna do alvo fica toda no topo: 2 sagas S, 1 campanha 
 - [ ] Fase 1b: bugs do playtest (lista do plano).
 - [x] Fase 1c: os 24 bugs do playtest pós-deploy de 15/12. Campanha em grupo conclui e paga (com Fragmento na ranqueada); técnicas iguais em toda tela; mapa ao lado da narração em 1920; PV temporários à vista e absorvendo; poção pelo texto e Inspiração no grupo e no duelo; inimigo caído à vista; saguão atualizado ao voltar e PV único; dano nomeado e itemizado; texto sem lacunas nem `<estado>`; NPC que fala entra no painel; falha dá só pista parcial; duelo com Diário, equipamento real e Fúria sem teste; voz com Pausar/Parar no duelo e no grupo. Cada bug com teste próprio; playtest de aceitação nos 4 modos — PR #274.
 - [x] Fase 1d+1e: freio da progressão (XP −40%, teto diário por faixa, XP proporcional aos turnos, simulação no PR), lendários mais raros e uma vez por herói, campanha em grupo que pausa e retoma, contador único de turnos, duelo ranqueado com a ficha real e janela de nível, e os bugs da Frente A com teste próprio; imagens que faltavam e as fora do padrão refeitas — PR #286.
+- Fase 2 (18/12): correção, arco de sessão e nota jogada. Um PR para a fase, frentes na ordem, teste por item.
+  - [x] Frente A (itens 1–14): técnica sem alvo pergunta "em quem?" e nunca puxa inimigo de fora; Inspiração depois do ataque que errou ("2 → 7 (+5)"); marcos na ordem do evento com "pulado"; Diamantes com origem; treino e Arena com a ficha equipada e aviso de nivelamento; "2º ataque" com rolagem própria; "você não aprendeu X" sem gastar a vez; "Outras Vias" agrupadas; topo fresco no lobby; decisão só credita depois da escolha; painel de NPCs sem duplicar e com a criatura em cena; texto sem dicionário bruto nem palavras coladas; registro do duelo coerente (bônus rolado, Fúria +2 e "X → Y (resistência)", número em branco barrado); Prova com caixa compacta em 1366×768, "2 ataques" no cartão e Boneco sem crítico nem o +2 fantasma — PR #PRNUM.
+  - [ ] Frente B (15–18): arco de sessão.
+  - [ ] Frente C (19–21): momento de recompensa.
+  - [ ] Frente D (22–24): Diário da Guilda e narrador coerente.
+  - [ ] Frente E (25–27): onboarding e entrada.
+  - [ ] Frente F (28–29): sensorial mínimo.
+  - [ ] Frente G (30–32): cache e economia do narrador.
 
 ### 7. Obras com ficha estudada (8 de 278) — o resto segue sem ficha
 Com ficha: Black Clover, Jujutsu Kaisen, Hellsing, Naruto, One Piece, Dragon Ball, Bleach, Hunter x Hunter.

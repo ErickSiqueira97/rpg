@@ -154,13 +154,15 @@ def test_marco_final_completa_com_decisao_explicita():
     assert updates["marcos"]["escolhaFinal"]
 
 
-def test_marco_final_completa_com_teste_vencido():
+def test_marco_final_nao_completa_so_com_teste_vencido():
+    """Fase 2, item 10: o marco de decisão só credita com a escolha do jogador. Um teste vencido sem escolha não decide
+    (antes, "estudo o símbolo com cuidado" com teste vencido fechava "Destino da caixa decidido")."""
     from app.story import validate_narrator_patch
 
     _patch, updates = validate_narrator_patch(
         _mundo_farol(), {"marcos": {"escolhaFinal": True}}, "estudo o símbolo com cuidado",
         progresso={"testes": [{"tipo": "teste", "resultado": "sucesso", "pericia": "arcanismo"}], "inimigoCaiu": False})
-    assert updates["marcos"]["escolhaFinal"]
+    assert not (updates.get("marcos") or {}).get("escolhaFinal")
 
 
 def test_decisao_final_explicita_pelo_rotulo_do_marco():

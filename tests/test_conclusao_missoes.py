@@ -174,10 +174,13 @@ def test_missao_do_rizzo_guardiao_ferido_e_inativo_conclui_no_desfecho():
     # Regra nova: render o Guardião ferido pede um teste vencido contra ele no turno.
     done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
                               "intimido o guardião a se render", progresso=_teste_vencido("intimidacao"))
-    assert done["objetivoStatus"] == "concluida"
-    assert done["recompensaElegivel"] is True
     assert done["progressoConclusao"]["guardiaoDerrotado"] is True
     assert done["inimigos"][0]["vida"] == 0
+    # Fase 2, item 10: render o Guardião não decide o destino da caixa; a missão fecha quando o jogador escolhe.
+    assert done["objetivoStatus"] != "concluida"
+    done, _updates = _concluir(done, {"objetivoStatus": "concluida"}, "entrego a caixa a Maíra")
+    assert done["objetivoStatus"] == "concluida"
+    assert done["recompensaElegivel"] is True
 
 
 def test_inimigo_intacto_e_inativo_continua_barrando_o_fim():

@@ -310,3 +310,45 @@ def marcos_por_evento(world: dict, folded: str, avancou: bool, moved: bool, prog
         accepted[chave] = True
     for chave in chegada_pelo_evento(world, folded, moved, {**progress, **accepted}):
         accepted[chave] = True
+
+
+def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
+    """Fase 2, item 3: marcos na ordem do evento, e o marco ultrapassado aparece como "pulado".
+
+    - Cada marco que passou a valer neste turno entra em ``world["marcosOrdem"]`` com o turno e o estado
+      ("cumprido" ou "pulado"); a tela lista os feitos nessa ordem.
+    - Quando o chefe cai ou a decisão final é tomada com passos narrativos ainda abertos, esses passos foram
+      ultrapassados: viram "pulado" na hora (antes do marco que os ultrapassou), nunca em silêncio.
+    Devolve os ids que viraram "pulado" agora.
+    """
+    from app.desfecho import CONTORNADO, foi_pulado
+
+    progresso = world.get("progressoConclusao")
+    if not isinstance(progresso, dict):
+        return []
+    antes = antes or {}
+    marcos = mission_markers(world)
+    novos = [m for m in marcos if progresso.get(m["id"]) and not antes.get(m["id"])]
+    pulados: list[str] = []
+    if any(m.get("tipo") in {"inimigo", "final"} for m in novos):
+        for m in marcos:
+            if m.get("tipo") == "narrativo" and not progresso.get(m["id"]):
+                progresso[m["id"]] = CONTORNADO
+                pulados.append(m["id"])
+    ordem = [dict(item) for item in world.get("marcosOrdem") or [] if isinstance(item, dict)]
+    ja = {item.get("id") for item in ordem}
+    turno = int(world.get("turnoAtual") or 0)
+    por_id = {m["id"]: m for m in marcos}
+    # Os pulados entram antes do marco que os ultrapassou; os outros, na ordem em que valeram.
+    sequencia = [por_id[i] for i in pulados] + [m for m in novos if m["id"] not in pulados]
+    sequencia += [m for m in marcos if progresso.get(m["id"]) and m["id"] not in ja
+                  and m not in sequencia]  # mundos gravados antes desta versão: entram uma vez, na ordem do roteiro
+    for m in sequencia:
+        if m["id"] in ja:
+            continue
+        estado = "pulado" if foi_pulado(progresso.get(m["id"])) else "cumprido"
+        ordem.append({"id": m["id"], "turno": turno, "estado": estado})
+        ja.add(m["id"])
+    world["marcosOrdem"] = ordem
+    world["progressoConclusao"] = progresso
+    return pulados

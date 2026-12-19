@@ -225,10 +225,20 @@ def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, la
 
 
 def pode_rerrolar(sheet: dict, world: dict) -> bool:
-    """Inspiração guardada e um teste que acabou de falhar: a tela oferece "Rerrolar com Inspiração" (todo modo)."""
+    """Inspiração guardada e um teste, salvaguarda ou ataque que acabou de falhar: a tela oferece "Rerrolar com
+    Inspiração" (todo modo). Fase 2, item 2: o ataque que errou entra também."""
     last = (world or {}).get("ultimaRolagem") or {}
-    return bool((sheet or {}).get("inspiracao")) and last.get("tipo") == "teste" and last.get("resultado") == "falha" \
-        and not last.get("bonusAplicado") and not last.get("repetida")
+    return bool((sheet or {}).get("inspiracao")) and last.get("tipo") in {"teste", "ataque"} \
+        and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")
+
+
+def quer_rerrolar_ataque(world: dict, sheet: dict, action: str) -> bool:
+    """O jogador pediu a Inspiração logo depois de um ataque que errou (e não pediu outra ação no mesmo texto)?"""
+    folded = _fold(action)
+    if not re.search(HEROIC_WORDS, folded) or re.search(ATTACK_WORDS, folded) or _tem_outra_acao(folded):
+        return False
+    last = (world or {}).get("ultimaRolagem") or {}
+    return last.get("tipo") == "ataque" and pode_rerrolar(sheet, world)
 
 
 def _tem_outra_acao(folded: str) -> bool:

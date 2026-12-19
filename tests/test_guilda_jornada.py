@@ -73,10 +73,13 @@ def _fala(roteiro, feitos, i):
     """O jogador convence quem está na cena; na vez do chefe, luta com ele. O chefe não se pula e só se deixa
     convencer com um 20 natural (app/engine/chefe.py, PR #227): na mesa, quase sempre é na luta, que paga o XP cheio.
     Convencer todos os chefes (25% a menos) não é a conta do balanceamento."""
-    for chave, _rotulo, tipo in roteiro.markers:
+    for chave, rotulo, tipo in roteiro.markers:
         if chave not in feitos:
             if tipo == "inimigo" and getattr(roteiro, "final_enemy", None):
                 return f"Ataco {roteiro.final_enemy} com a espada ({i})."
+            if tipo == "final":
+                # Fase 2, item 10: a decisão final só credita com a escolha dita pelo jogador.
+                return f"Decido: {rotulo.lower()} ({i})."
             break
     return f"Convenço quem está aqui a me ajudar ({i})."
 

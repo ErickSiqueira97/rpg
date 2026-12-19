@@ -1615,6 +1615,22 @@ function atualizarSombrasAbasLoja() {
 lojaDialog.querySelector(".loja-abas").addEventListener("scroll", atualizarSombrasAbasLoja, { passive: true });
 window.addEventListener("resize", () => { if (lojaDialog.open) atualizarSombrasAbasLoja(); });
 
+// Fase 2: scripts fora da primeira tela (teto de 240 KB). Baixa uma vez, quando a tela precisa; a falha é engolida
+// por quem chama (o jogo segue sem o enfeite). Usado pelo Bestiário e pelos módulos novos da Fase 2.
+const scriptsTardios = {};
+function carregarTardio(src) {
+  scriptsTardios[src] = scriptsTardios[src] || new Promise((pronto, falhou) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = pronto;
+    script.onerror = () => { delete scriptsTardios[src]; script.remove(); falhou(new Error("Não deu para carregar agora.")); };
+    document.head.append(script);
+  });
+  return scriptsTardios[src];
+}
+window.rpgCarregarTardio = carregarTardio;
+const BESTIARIO_JS = "/static/bestiario.js?v=2";
+
 // O loja.js só baixa quando a Loja abre (plano de 15/12, item 9: a primeira tela não o usa). Sem ele, a janela abre
 // e as abas de Runas mostram o aviso de erro; a aba Visuais (colecao.js) não depende dele.
 let lojaJsCarregando = null;
@@ -1792,7 +1808,32 @@ function mostrarLobby() {
   document.querySelector("#duelo").hidden = true;
   document.querySelector("#grupo-mesa").hidden = true;
   lobbyEl.hidden = false;
+  atualizarTopo();
 }
+
+// Fase 2, item 9: o topo do lobby e o da mesa vêm da mesma fonte (/api/topo; a mesa em grupo manda o mesmo pedaço
+// a cada rodada): Runas, Diamantes, nível, XP e turnos frescos, sem recarregar a página.
+async function atualizarTopo() {
+  if (!jogadorId) return;
+  try {
+    aplicarTopo(await api("/api/topo" + (cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : "")));
+  } catch { /* o topo fica como estava */ }
+}
+function aplicarTopo(t) {
+  if (!t) return;
+  if (t.cota && cotaAtual) cotaCom(t.cota.usados, t.cota.limite);
+  if (typeof t.diamantes === "number") contarNumero(document.querySelector("#hud-diamantes"), t.diamantes);
+  if (typeof t.runas === "number" && cidadeData && (!t.personagemId || t.personagemId === cidadePersonagemId)) cidadeData.runas = t.runas;
+  const ficha = (fichasAtuais || []).find((f) => f.id === (t.personagemId || cidadePersonagemId));
+  if (ficha && t.nivel) {
+    ficha.nivel = t.nivel;
+    ficha.detalhamento = ficha.detalhamento || {};
+    ficha.detalhamento.progresso = Object.assign({}, ficha.detalhamento.progresso, { xp: t.xp, xpProximoNivel: t.xpProximoNivel });
+    atualizarHudHeroi();
+  }
+  atualizarHudMoedas();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizarTopo(); });
 
 // Bug 11: quem volta do duelo ou da campanha vê nível, XP e PV atuais no saguão, sem recarregar.
 window.atualizarSaguao = () => carregarFichas().then(carregarCidade).catch(() => {});
@@ -2214,16 +2255,7 @@ async function carregarHudDiamantes() {
 window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
 // Fase 1d: a resposta da mesa em grupo traz o topo do seu herói (Runas, PV, nível e o contador único de turnos) e o
 // HUD atualiza a cada rodada, como no solo. Antes o chip do lobby só mudava no solo (o "17/40" velho).
-window.rpgTopoDaMesa = (topo) => {
-  if (!topo) return;
-  if (topo.cota && cotaAtual) cotaCom(topo.cota.usados, topo.cota.limite);
-  if (typeof topo.runas === "number") {
-    if (cidadeData) cidadeData.runas = topo.runas;
-    atualizarHudMoedas();
-  }
-  const nivel = document.querySelector("#hud-heroi-nivel");
-  if (nivel && topo.nivel) nivel.textContent = "nv " + topo.nivel;
-};
+window.rpgTopoDaMesa = (topo) => aplicarTopo(topo);
 
 function renderizarHub() {
   const hub = document.querySelector("#hub");
@@ -3080,6 +3112,8 @@ function renderizarCatalogoMissoes() {
 var missaoFiltro = {};
 function filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi) {
   const RANKS = ["E", "D", "C", "B", "A", "S"];
+  // Fase 2, item 12: rank normalizado ("rank d", "D") antes de comparar.
+  itens.forEach((x) => { x.m.rank = String(x.m.rank || "E").toUpperCase().replace(/^RANK\s*/, "").trim() || "E"; });
   const estado = missaoFiltro[heroi] || (missaoFiltro[heroi] = { rank: RANKS.includes(rankHeroi) ? rankHeroi : "E", verBloqueadas: false, verTodas: false });
   const presentes = RANKS.filter((r) => itens.some((x) => (x.m.rank || "E") === r && x.status !== "bloqueada"));
   if (estado.rank && !presentes.includes(estado.rank)) estado.rank = presentes[0] || null;
@@ -3144,8 +3178,9 @@ function aplicarFiltroMissoes(host) {
   const trilho = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
   const colunas = trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : Infinity;
   const faixas = [...host.querySelectorAll(".carrossel-item")];
-  const noFiltro = faixas.filter((f) => f.dataset.atual != null
-    || !((estado.rank && f.dataset.rank !== estado.rank) || (f.dataset.bloqueada != null && !estado.verBloqueadas)));
+  // Fase 2, item 12: o filtro de rank vale também para o cartão escolhido (antes ele furava o filtro de outro rank).
+  const noFiltro = faixas.filter((f) => !(estado.rank && f.dataset.rank !== estado.rank)
+    && (f.dataset.atual != null || !(f.dataset.bloqueada != null && !estado.verBloqueadas)));
   // O escolhido vem sempre na primeira linha.
   const atual = noFiltro.find((f) => f.dataset.atual != null);
   const ordem = atual ? [atual, ...noFiltro.filter((f) => f !== atual)] : noFiltro;
@@ -4677,7 +4712,8 @@ async function lutar(path) {
     }),
   });
   if (aula) localStorage.setItem(aulaKey, "true");
-  document.querySelector("#treino-log").textContent = (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
+  // Fase 2, item 5: herói nivelado, aviso explícito no topo do registro.
+  document.querySelector("#treino-log").textContent = (data.avisoNivel ? "⚠ " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
   say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
 }
 
@@ -5357,6 +5393,8 @@ function preencherVitais(mundo) {
     nota.className = "muted";
     nota.textContent = "Esta missão ainda não tem mapa. O espaço fica reservado para ele.";
     alvoMapa.replaceChildren(titulo, nota);
+    // Fase 2, item 12: sem mapa nesta peça, nada do mapa da peça anterior fica na tela (o "2/3" velho).
+    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = ""; });
     alvoMapa.dataset.reservado = "true";
     delete alvoMapa.dataset.modo;
   }
@@ -5368,11 +5406,21 @@ function preencherVitais(mundo) {
   const lista = (mundo.marcosConclusao && mundo.marcosConclusao.length)
     ? mundo.marcosConclusao
     : (mundo.marcosConclusaoRequeridos || []).filter((marco) => legado[marco]).map((marco) => ({ id: legado[marco], rotulo: MARCOS_ROTULOS[legado[marco]] }));
-  lista.forEach((marco) => {
+  // Fase 2, item 3: os feitos na ordem do evento (marcosOrdem, gravada pelo motor); os que faltam, na do roteiro.
+  const ordem = (mundo.marcosOrdem || []).map((m) => m.id);
+  const posicao = (m) => (progresso[m.id] && ordem.includes(m.id)) ? ordem.indexOf(m.id) : (progresso[m.id] ? ordem.length : ordem.length + 1);
+  lista.slice().sort((a, b) => posicao(a) - posicao(b)).forEach((marco) => {
     const chave = marco.id;
     const item = document.createElement("li");
     const feito = Boolean(progresso[chave]);
+    const pulado = feito && typeof progresso[chave] === "string" && progresso[chave].indexOf("pulado") === 0;
     item.dataset.feito = feito ? "true" : "false";
+    if (pulado) {
+      item.dataset.pulado = "true";
+      item.textContent = (marco.rotulo || MARCOS_ROTULOS[chave] || chave) + ": pulado";
+      marcos.append(item);
+      return;
+    }
     // Cumprido: o resultado no passado (com a marca de feito). Antes: o objetivo, com a caixa vazia.
     const rotuloFeito = marco.rotulo || MARCOS_ROTULOS[chave] || chave;
     // Desfecho ou recusa do motor: "Falta: <rótulo> — <como>" (static/desfecho.js).
@@ -6269,13 +6317,16 @@ function atualizarCena(mundo, resumo) {
   const combate = document.querySelector("#cena-combate");
   const inimigos = inimigosEmCombate(mundo);
   // Bestiário 2: ao começar um combate guarda o retrato das etapas; ao terminar, avisa o que entrou ou subiu.
-  if (window.rpgBestiario) {
+  // Fase 2: o bestiario.js saiu da primeira tela; baixa quando um combate começa ou acaba.
+  {
     const emCombate = inimigos.length > 0;
     if (emCombate && !combateEmCurso) {
       document.querySelector("#bestiario-novidade").hidden = true;
-      rpgBestiario.verificarNovas(null);
+      carregarTardio(BESTIARIO_JS).then(() => rpgBestiario.verificarNovas(null)).catch(() => {});
     }
-    if (!emCombate && combateEmCurso) rpgBestiario.verificarNovas(document.querySelector("#bestiario-novidade"));
+    if (!emCombate && combateEmCurso) {
+      carregarTardio(BESTIARIO_JS).then(() => rpgBestiario.verificarNovas(document.querySelector("#bestiario-novidade"))).catch(() => {});
+    }
     combateEmCurso = emCombate;
   }
   desenharCombate(combate, mundo, inimigos);
@@ -6333,7 +6384,9 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     selo.textContent = estadoI.nome;
     const numeros = document.createElement("p");
     numeros.className = "cena-inimigo-numeros";
-    numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
+    // Fase 2, item 14: quem ataca mais de uma vez por rodada diz isso no cartão ("2 ataques").
+    numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "")
+      + (Number(inimigo.ataques) > 1 ? " · " + inimigo.ataques + " ataques" : "");
     cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
     // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
     if (inimigos.length === 1 && vidaI > 0 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
@@ -6562,10 +6615,10 @@ function atualizarAtalhos(mundo) {
   // Restauração do Poço carregada: em combate (ou ferido), um toque restaura PV e PE (static/chamado.js).
   const restaurar = window.rpgChamado ? rpgChamado.ideiaRestaurar(mundo) : null;
   if (restaurar) ideias.unshift(restaurar);
-  // Fase 1: Inspiração Heroica guardada e um teste que acabou de falhar: um toque rerrola o d20.
+  // Fase 1 e Fase 2 (item 2): Inspiração Heroica guardada e um teste ou ataque que acabou de falhar: um toque rerrola o d20.
   const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
   const ultima = mundo.ultimaRolagem || {};
-  if (inspiracao && inspiracao.disponivel && ultima.tipo === "teste" && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
+  if (inspiracao && inspiracao.disponivel && (ultima.tipo === "teste" || ultima.tipo === "ataque") && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
     ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
   }
   ideias.forEach((ideia) => {
@@ -6677,6 +6730,12 @@ function atualizarFimMissao(mundo) {
   const p = document.querySelector("#fim-missao-texto");
   p.textContent = texto;
   if (status === "concluida") (mundo.ganhosDaConclusao || []).forEach((l) => p.append(no("br"), semEmoji(l)));
+  // Fase 2, item 4: aviso dos Diamantes com a origem, uma vez por conclusão.
+  const dg = mundo.diamantesGanhos;
+  if (status === "concluida" && dg && dg.valor > 0 && fim.dataset.diamantes !== String(dg.saldo)) {
+    fim.dataset.diamantes = String(dg.saldo);
+    if (window.rpgCelebrar) rpgCelebrar("+" + dg.valor + " Diamantes", dg.origem, "compra");
+  }
   // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
   // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.
   document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";
@@ -6919,6 +6978,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           fichaRefreshError = error.message;
         }
         if (data.cota) mostrarCota(Object.assign({ diasDeTeste: cotaAtual && cotaAtual.diasDeTeste }, data.cota));
+        if (String((data.mundo || {}).objetivoStatus || "").startsWith("conclu")) atualizarTopo();  // Fase 2, item 9
         document.querySelector("#comecar").hidden = true;
         // O campo não é limpo aqui: o envioDeAcao limpa só se ainda tiver o texto enviado.
         say(fichaRefreshError

@@ -44,6 +44,7 @@ from app.story import (
     separar_nomes_colados,
 )
 from app.wallet import pagar_recompensa
+from app.turno_etapas import ORIGEM_DIAMANTES, linha_diamantes
 
 # Fase 1d: as ações de cada herói nas rodadas narradas do ato em curso (dados da mesa), para o XP proporcional.
 TURNOS_DO_ATO = "turnosAto"
@@ -205,7 +206,7 @@ class NarracaoDaMesa:
             acoes_txt = " ".join(a["texto"] for a in por_assento)
             patch, updates = validate_narrator_patch(mundo, patch, acoes_txt, abertura=abertura,
                                                      progresso=progresso_do_turno(resolvidos_rodada, mundo_antes))
-            protegido = {k: mundo[k] for k in ("inimigos", "progressoConclusao", "marcosConclusao", "marcosConclusaoRequeridos",
+            protegido = {k: mundo[k] for k in ("inimigos", "progressoConclusao", "marcosOrdem", "marcosConclusao", "marcosConclusaoRequeridos",
                                                 "roteiroId", "recompensaElegivel", "grupo") if k in mundo}
             mundo = apply_patch(mundo, patch)
             mundo.update(protegido)
@@ -472,7 +473,7 @@ class NarracaoDaMesa:
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
             diamantes = int((pago.get("valores") or {}).get("diamantes") or 0)
             ganhos = [linha_xp, f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
-                      *([f"+{diamantes} Diamantes (conclusão da noite)"] if diamantes else []),
+                      *([linha_diamantes({"valor": diamantes, "origem": ORIGEM_DIAMANTES["grupo"]})] if diamantes else []),
                       *[i["nome"] for i in itens_heroi], *([achado["nome"]] if achado and achado.get("nome") else [])]
             with self.store._lock, self.db:
                 self._mensagem(grupo_id, rodada, "sistema", None, f"Recompensa de {ficha.name}: " + ", ".join(ganhos) + ".", now)

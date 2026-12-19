@@ -502,6 +502,9 @@ _VAZAMENTO_MECANICO = re.compile(
     r"|\bcai para\s*/|\b\d+\s*/\s*\d+\b"
     r"|\b(?:for|agi|vig|per|int|ess)\s*[+\u2212-]\s*\d"
     r"|\b(?:ca|cd)\s*\d|\b\d+\s*(?:pv|de dano|pontos de vida)\b|\bd(?:4|6|8|10|12|20)\b"
+    # Fase 2, item 13: número em branco ("cai para  PV", "fica com /24", "causa  de dano", "total de , o golpe").
+    r"|(?:^|[\s(])/\s*\d|\b(?:para|com|restam|causa\w*|tira\w*|total de|soma\w*)\s{1,3}(?:pv|de dano|de vida|"
+    r"pontos de vida|[,.;:])"
 )
 # Golpe que errou contado como impacto ("ameaça certeira ao peito" com 6 vs CA 15): erro é narrado como erro.
 _IMPACTO = re.compile(

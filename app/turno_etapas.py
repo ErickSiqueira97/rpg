@@ -374,12 +374,25 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
                                   tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
                                   runas=premio["runas"] + runas_achado)
         world["runas"] = reward["runas"]
+        # Fase 2, item 4: Diamantes sempre com a linha de origem na tela de recompensas e no aviso.
+        tipo_pago = "saga" if (memory.get("tipo") or "missao") == "saga" else "missao"
+        world["diamantesGanhos"] = {"valor": int(reward["valores"].get("diamantes") or 0),
+                                    "origem": ORIGEM_DIAMANTES[tipo_pago], "saldo": int(reward.get("diamantes") or 0)}
     _ganhos_da_conclusao(world, ficha_antes, sheet, eventos_antes, premio, rotina_sem_pagamento)
     if (memory.get("tipo") or "missao") != "saga":
         world["exaustao"] = 0
         world["formas"] = []
         world["vidaTemp"] = 0
     return sheet
+
+
+# Fase 2, item 4: de onde vieram os Diamantes, na mesma frase em toda tela de fim.
+ORIGEM_DIAMANTES = {"missao": "conclusão de missão", "saga": "conclusão de ato de saga", "grupo": "conclusão da noite"}
+
+
+def linha_diamantes(ganho: dict) -> str:
+    """"+5 Diamantes (conclusão de missão)". Sem origem conhecida, diz "recompensa" (nunca sem origem)."""
+    return f"+{int(ganho.get('valor') or 0)} Diamantes ({ganho.get('origem') or 'recompensa'})"
 
 
 _XP_DO_POCO = re.compile(r" \(\+(\d+) XP\)")
@@ -423,6 +436,9 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
     linhas = [linha for linha in linhas if linha]
     if not rotina_sem_pagamento and int(premio.get("runas") or 0) > 0:
         linhas.insert(1 if linhas else 0, f"+{int(premio['runas'])} Runas (já na carteira: {int(world.get('runas') or 0)})")
+    diamantes = world.get("diamantesGanhos") if not rotina_sem_pagamento else None
+    if isinstance(diamantes, dict) and int(diamantes.get("valor") or 0) > 0:
+        linhas.insert(2 if len(linhas) >= 2 else len(linhas), linha_diamantes(diamantes))
     nivel = linha_de_nivel(ficha_antes, sheet)
     if nivel:
         linhas.append(nivel)

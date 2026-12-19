@@ -93,6 +93,52 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
     return None, ["Não há inimigo ativo ao seu alcance. Nada foi rolado."]
 
 
+def _nomeado_no_texto(enemy: dict, folded: str) -> bool:
+    """O jogador escreveu o nome do inimigo (uma palavra de 4+ letras do nome)? O alvo que a IA preencheu não conta."""
+    nome = _fold(str(enemy.get("nome") or ""))
+    return any(palavra in folded for palavra in re.findall(r"\w+", nome) if len(palavra) >= 4)
+
+
+def _em_cena(world: dict, enemy: dict) -> bool:
+    """Inimigo no local atual: sem local gravado, só quando a ficha não diz o contrário."""
+    local = _fold(str(enemy.get("local") or ""))
+    return not local or local == _fold(str(world.get("local") or world.get("lugar") or ""))
+
+
+def alvo_da_tecnica(world: dict, intent: dict, folded: str, nome: str, area: bool = False) -> tuple[dict | None, list[str]]:
+    """Fase 2, item 1: alvo de técnica ofensiva. Nunca escolhe sozinho nem puxa inimigo de outro local ou marco.
+
+    - Em combate: o inimigo ativo citado; com um só ativo, ele; com vários e nenhum citado, pergunta "em quem?".
+    - Fora de combate: só inicia a luta contra um inimigo em cena que o jogador nomeou no próprio texto.
+    - Sem alvo: pergunta com os alvos em cena, ou recusa clara. Nada é gasto (nem PE nem a vez).
+    """
+    rotulo = nome or "a técnica"
+    active = _active_enemies(world)
+    if active:
+        citados = [e for e in active if _nomeado_no_texto(e, folded)]
+        if citados:
+            return citados[0], []
+        if len(active) == 1 or area:  # área pega todos os ativos: não há "em quem" a perguntar
+            return active[0], []
+        nomes = ", ".join(str(e.get("nome") or "inimigo") for e in active)
+        return None, [f"Em quem? Alvos em cena: {nomes}. Diga o alvo de {rotulo}. Nada foi gasto."]
+    from app.engine import intencao
+
+    do_npc = intencao.inimigo_do_npc(world, intent, folded)
+    if do_npc is not None:
+        return do_npc, [f"⚔️ Você inicia o combate contra {do_npc['nome']}."]
+    em_cena = [e for e in (world.get("inimigos") or [])
+               if int(e.get("vida") or 0) > 0 and not e.get("recuou") and _em_cena(world, e)]
+    citados = [e for e in em_cena if _nomeado_no_texto(e, folded)]
+    if citados:
+        return _start_fight(world, citados[0])
+    visiveis = [e for e in em_cena if e.get("visivel") or e.get("presente")]
+    if visiveis:
+        nomes = ", ".join(str(e.get("nome") or "inimigo") for e in visiveis)
+        return None, [f"Em quem? Alvos em cena: {nomes}. Diga o alvo de {rotulo}. Nada foi gasto."]
+    return None, [f"Não há alvo em cena para {rotulo}. Nada foi gasto."]
+
+
 def _start_fight(world: dict, enemy: dict) -> tuple[dict, list[str]]:
     enemy["ativo"] = True
     enemy.pop("recuou", None)  # quem recuou volta à luta se o herói for atrás dele

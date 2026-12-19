@@ -142,4 +142,4 @@ def test_iniciativa_soma_agilidade_e_define_quem_age_primeiro(monkeypatch):
 
     assert result["linhas"][0] == "Iniciativa dano: 🎲 5 + 2 = 7; tanque: 🎲 10 + 0 = 10."
     first_attack = next(line for line in result["linhas"] if line.startswith("⚔️ "))
-    assert first_attack.startswith("⚔️ tanque:")
+    assert first_attack.startswith(("⚔️ tanque:", "⚔️ tanque (1º ataque):"))  # Fase 2, item 6: rótulo por golpe

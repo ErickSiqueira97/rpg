@@ -229,6 +229,8 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "ca": armor_class(attrs, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
         "ataqueOrigem": profile.get("ataqueOrigem", ""),
+        # Fase 2, item 14: com Ataque Extra, o cartão do oponente diz "2 ataques" (eram dois golpes sem aviso).
+        "ataques": int(profile.get("ataques") or 1),
         "dado": profile["dado"],
         "mod": profile["mod"],
         "iniciativa": profile["iniciativa"],
@@ -742,6 +744,7 @@ class DuelService:
                 # Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1 sem origem" do duelo).
                 "ataque": snap.get("ataque") if snap else None,
                 "ataqueOrigem": snap.get("ataqueOrigem", "") if snap else "",
+                "ataques": int(snap.get("ataques") or 1) if snap else 1,
                 "pe": world.get("pe"),
                 "peMax": world.get("peMax"),
                 "vidaTemp": int(world.get("vidaTemp") or 0),

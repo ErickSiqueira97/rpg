@@ -193,7 +193,7 @@
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
     // PV temporários e Fúria no placar (bugs 18 e 19 do playtest de 15/12).
     if (Number(f.vidaTemp) > 0) pv.append(document.createTextNode(" +" + f.vidaTemp + " temp."));
-    if (f.furia) pv.append(document.createTextNode(" · 🔥 Fúria"));
+    if (f.furia) pv.append(document.createTextNode(" · 🔥 Em Fúria"));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
     barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
@@ -208,7 +208,8 @@
     // Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1" do duelo não tinha origem declarada).
     if (f.ataque != null) {
       const sinal = f.ataque >= 0 ? "+" : "";
-      caixa.append(el("p", { className: "placar-extra placar-ataque", textContent: "Ataque " + sinal + f.ataque + (f.ataqueOrigem ? " (" + f.ataqueOrigem + ")" : "") }));
+      caixa.append(el("p", { className: "placar-extra placar-ataque", textContent: "Ataque " + sinal + f.ataque + (f.ataqueOrigem ? " (" + f.ataqueOrigem + ")" : "")
+        + (Number(f.ataques) > 1 ? " · " + f.ataques + " ataques" : "") }));
     }
     if (vez) caixa.append(el("p", { className: "placar-vez", textContent: f.voce ? "Sua vez" : "Na vez" }));
     return caixa;

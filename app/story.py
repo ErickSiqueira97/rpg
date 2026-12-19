@@ -271,8 +271,23 @@ def _linhas_pontos(world: dict) -> list[str]:
     return linhas_narrador(world)
 
 
+_CAMPOS_DE_TEXTO = ("texto", "descricao", "nome", "titulo", "pista", "resumo", "valor", "rotulo")
+
+
+def texto_plano(value: object) -> str:
+    """Fase 2, item 12: o que a IA manda como objeto ({"texto": ...}) vira a frase, nunca o dicionário bruto."""
+    if isinstance(value, dict):
+        for campo in _CAMPOS_DE_TEXTO:
+            if isinstance(value.get(campo), (str, int, float)) and str(value[campo]).strip():
+                return str(value[campo])
+        return "; ".join(texto_plano(v) for v in value.values() if isinstance(v, (str, int, float, dict)) and str(v).strip())
+    if isinstance(value, (list, tuple)):
+        return "; ".join(texto_plano(v) for v in value if v is not None and str(v).strip())
+    return "" if value is None else str(value)
+
+
 def _clip_text(value: object, limit: int) -> str:
-    text = " ".join(str(value).split())
+    text = " ".join(texto_plano(value).split())
     return text[:limit]
 
 
@@ -569,7 +584,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             if item.get("tipo") == "final" and markers.get(item["id"]) and not progress.get(item["id"]):
                 # A escolha final também precisa de progresso real: teste vencido, inimigo caído ou a
                 # decisão dita pelo jogador ("entrego a caixa"). Ação qualquer depois do Guardião não decide.
-                if not (avancou or decisao_final_explicita(world, player_text, item)):
+                if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10: só a escolha dita credita
                     continue
                 if pronto_para_decidir(world, projected):
                     value = markers[item["id"]]
@@ -627,7 +642,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             if pronto_para_decidir(world, progress):
                 for item in mission_markers(world):
                     if not progress.get(item["id"]) and item.get("tipo") == "final":
-                        if not (avancou or decisao_final_explicita(world, player_text, item)):
+                        if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10
                             continue
                         accepted[item["id"]] = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
                 progress.update(accepted)
@@ -650,6 +665,19 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             updates["encerramentoRecusado"] = status
     return patch, updates
 
+
+
+def _creditar_marcos(world: dict, updates: dict) -> None:
+    """Credita os marcos do turno e guarda a ordem do evento; o que ficou para trás entra como "pulado" (Fase 2, item 3)."""
+    from app.story_progresso import registrar_ordem
+
+    progress = dict(world["progressoConclusao"])
+    antes_marcos = dict(progress)
+    progress.update(updates["marcos"])
+    world["progressoConclusao"] = progress
+    pulados = registrar_ordem(world, antes_marcos)
+    if pulados:
+        updates["marcosPulados"] = [*(updates.get("marcosPulados") or []), *pulados]
 
 def apply_engine_updates(world: dict, updates: dict) -> None:
     """Aplica, depois das proteções, o que passou na validação."""
@@ -687,9 +715,7 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
                 enemy["local"] = world.get("local") or enemy.get("local") or ""
         world["inimigos"] = enemies
     if updates.get("marcos") and isinstance(world.get("progressoConclusao"), dict):
-        progress = dict(world["progressoConclusao"])
-        progress.update(updates["marcos"])
-        world["progressoConclusao"] = progress
+        _creditar_marcos(world, updates)
     if updates.get("inimigoRendido") or updates.get("inimigoSuperado"):
         enemies = [dict(item) for item in (world.get("inimigos") or [])]
         for enemy in enemies:
@@ -725,8 +751,10 @@ def apply_patch(world: dict, patch: dict) -> dict:
             signals[_clip_text(key, 40)] = _clip_text(value, 120)
     updated["sinais"] = dict(list(signals.items())[:12])
     if isinstance(patch.get("npcs"), list):
+        from app.engine.npcs import chave_npc, mesma_pessoa
+
         previous = {
-            str(item.get("nome") or "").casefold(): item
+            chave_npc(str(item.get("nome") or "")): item
             for item in updated.get("npcs") or []
             if isinstance(item, dict) and item.get("nome")
         }
@@ -736,11 +764,13 @@ def apply_patch(world: dict, patch: dict) -> dict:
             if not isinstance(item, dict) or not item.get("nome"):
                 continue
             npc = _npc(item)
-            key = npc["nome"].casefold()
+            # Fase 2, item 11: a mesma pessoa com outra grafia ("a Zuleica", "Mestra Zuleica") não duplica no painel.
+            key = next((k for k in [*previous, *seen] if mesma_pessoa(k, npc["nome"])), chave_npc(npc["nome"]))
             if key in seen:
                 continue
             old = previous.pop(key, None)
             if old:
+                npc["nome"] = old.get("nome") or npc["nome"]  # o nome que o jogador já conhece fica
                 if old.get("local"):
                     npc["local"] = old["local"]  # o local é do motor (app.memory.sincronizar_presenca)
                 npc["papel"] = old.get("papel") or npc["papel"]
@@ -920,6 +950,22 @@ REGRA_PRESENTES = (
 )
 
 
+def _linhas_decisoes_tomadas(world: dict) -> list[str]:
+    """Fase 2, item 10: decisão já creditada pelo motor vai ao narrador como fato, para ele não perguntar de novo."""
+    from app.desfecho import foi_pulado
+
+    progresso = world.get("progressoConclusao") or {}
+    feitas = [f"{m.get('rotulo') or m['id']}" + (f": {progresso[m['id']]}" if isinstance(progresso.get(m["id"]), str) else "")
+              for m in mission_markers(world)
+              if m.get("tipo") == "final" and progresso.get(m["id"]) and not foi_pulado(progresso.get(m["id"]))]
+    escolhas = [f"{e.get('pergunta') or e.get('id')}: {e.get('rotulo') or e.get('saida')}"
+                for e in (world.get("escolhasFeitas") or []) if isinstance(e, dict)]
+    todas = feitas + escolhas
+    if not todas:
+        return []
+    return ["DECISÕES JÁ TOMADAS (fato; não pergunte de novo nem ofereça a escolha outra vez): " + "; ".join(todas)]
+
+
 def format_world(world: dict) -> str:
     from app.engine.objetos import npcs_presentes
 
@@ -1006,6 +1052,7 @@ def format_world(world: dict) -> str:
             if mission_markers(world)
             else "não aplicável"
         ),
+        *_linhas_decisoes_tomadas(world),
         *_linhas_viagem(world),
         *_linhas_decisao_antecipada(world),
         *_linhas_desfecho(world),
@@ -1085,7 +1132,16 @@ def separar_nomes_colados(text: str, nomes: list[str]) -> str:
         text = re.sub(rf"(?<!\w)({alvo})(?=[a-zà-öø-ÿ])", r"\1 ", text)
         if termo[:1].isupper():
             text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?!\w)", r" \1", text)
-    return text
+    return separar_frases_coladas(text)
+
+
+def separar_frases_coladas(text: str) -> str:
+    """Fase 2, item 12: "a ponte.Severino" → "a ponte. Severino"; "chega,e" → "chega, e". Números ("1,5", "3.000")
+    e reticências ficam como estão."""
+    if not text:
+        return text
+    text = re.sub(r"(?<=[a-zà-öø-ÿ][.!?;:])(?=[A-ZÀ-ÖØ-Ý])", " ", text)
+    return re.sub(r"(?<=[a-zà-öø-ÿ],)(?=[a-zà-öø-ÿA-ZÀ-ÖØ-Ý])", " ", text)
 
 
 def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:

@@ -36,7 +36,7 @@ from app.catalog import (
     origin_by_id,
     public_catalog,
 )
-from app.engine.duel import archetype_profile, fight, profile_from_character
+from app.engine.duel import archetype_profile, aviso_de_nivelamento, fight, profile_from_character
 from app.engine.equipment import descrever_proficiencias, equipment_details
 from app.engine.sheet import (
     CLASSES,
@@ -196,6 +196,9 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
         "nivel": level,
         "dificuldade": difficulty,
         "oponente": opponent,
+        # Fase 2, item 5: ficha equipada real; nivelada, com o aviso explícito na tela.
+        "nivelReal": int((character.sheet or {}).get("nivel") or 1),
+        "avisoNivel": aviso_de_nivelamento(left),
     }
 
 
