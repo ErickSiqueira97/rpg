@@ -8,35 +8,33 @@ import uuid
 from app.grupo_comum import (
     CONVITE_NEUTRO,
     CONVITE_SEGUNDOS,
-    MAX_JOGADORES,
     MAX_MESAS_ABERTAS,
     PAUSA_CONVITE_SEGUNDOS,
     RECONVITE_SEGUNDOS,
     GrupoErro,
 )
-from app.grupo_historias import historia_por_id, historias_publicas
+from app.grupo_historias import historia_por_id
+from app.mesa_missoes import e_missao
 
 
 class ConvitesDaMesa:
     """Parte do GrupoService (mixin): criar a mesa, convidar, aceitar, sair e jogar sozinho."""
 
     # ------------------------------------------------------------------ criar e convidar
-    def historias(self) -> list[dict]:
-        return historias_publicas()
-
     def criar(self, user, historia_id: str, character_id: str, convidados: list[str]) -> dict:
         campanha = historia_por_id(historia_id)
         if campanha is None:
-            raise GrupoErro(404, "historia", "História de campanha desconhecida.")
-        self._personagem(user.id, character_id, historia_id)
+            raise GrupoErro(404, "historia", "Aventura desconhecida, ou ela não abre mesa.")
+        self._personagem(user.id, character_id, historia_id, abrindo=True)
+        lugares = self._lugares(campanha)
         nomes = []
         for nome in convidados or []:
             nome = " ".join(str(nome or "").split())
             if nome and nome.casefold() not in {n.casefold() for n in nomes} and nome.casefold() != user.username.casefold():
                 nomes.append(nome)
         # Sem convidado vale: a sala abre e o anfitrião chama amigos com 1 clique ou manda o código.
-        if len(nomes) > MAX_JOGADORES - 1:
-            raise GrupoErro(400, "lotada", f"Uma mesa tem até {MAX_JOGADORES} jogadores.")
+        if len(nomes) > lugares - 1:
+            raise GrupoErro(400, "lotada", f"Esta mesa tem até {lugares} jogadores.")
         self._fechar_paradas()
         abertas = self.db.execute(
             "SELECT COUNT(*) FROM grupos WHERE host_user_id = ? AND state = 'lobby'", (user.id,)
@@ -69,7 +67,7 @@ class ConvitesDaMesa:
         if grupo["host_user_id"] != user.id:
             raise GrupoErro(403, "anfitriao", "Só quem abriu a mesa convida.")
         if grupo["state"] != "lobby":
-            raise GrupoErro(409, "estado", "A campanha já começou.")
+            raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
         nome = " ".join(str(nome or "").split())
         alvo = self.store.user_by_username(nome)
         if alvo is None or self._bloqueia(user.id, alvo.id):
@@ -159,7 +157,7 @@ class ConvitesDaMesa:
         saida = []
         for g in rows:
             if self.amigos is None or self.amigos.relacao(user.id, g["host_user_id"]) != "amigo":
-                continue  # convite por nome de quem não é amigo fica só na aba Campanha
+                continue  # convite por nome de quem não é amigo fica só em Aventuras, "Em andamento"
             campanha = historia_por_id(g["script_id"])
             if campanha is None:
                 continue
@@ -173,8 +171,8 @@ class ConvitesDaMesa:
                     continue
                 herois.append({"id": f.id, "nome": f.name, "nivel": int((f.sheet or {}).get("nivel") or 1)})
             saida.append({"id": g["id"], "convite": int(g["convidado_em"]), "anfitriao": host.username if host else "",
-                          "titulo": campanha.title, "rank": campanha.rank_minimo or "",
-                          "naMesa": len(ativos), "maxJogadores": MAX_JOGADORES, "herois": herois})
+                          "titulo": campanha.title, "rank": campanha.rank_minimo or "", "tipo": "missao" if e_missao(campanha) else "campanha",
+                          "naMesa": len(ativos), "maxJogadores": self._lugares(campanha), "herois": herois})
         return {"convites": saida}
 
     def _sentar(self, grupo_id: str, alvo_id: str, visto: bool = False) -> None:
@@ -183,9 +181,10 @@ class ConvitesDaMesa:
         ativos = [m for m in membros if m["state"] in {"convidado", "aceito"}]
         if any(m["user_id"] == alvo_id for m in ativos):
             raise GrupoErro(409, "ja_na_mesa", "Esse jogador já está na mesa.")
-        if len(ativos) >= MAX_JOGADORES:
-            raise GrupoErro(400, "lotada", f"Uma mesa tem até {MAX_JOGADORES} jogadores.")
-        livres = sorted(set(range(MAX_JOGADORES)) - {m["seat"] for m in ativos})
+        lugares = self._lugares(historia_por_id(self._grupo(grupo_id)["script_id"]))
+        if len(ativos) >= lugares:
+            raise GrupoErro(400, "lotada", f"Esta mesa tem até {lugares} jogadores.")
+        livres = sorted(set(range(lugares)) - {m["seat"] for m in ativos})
         now = self.now()
         with self.store._lock, self.db:
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo_id))
@@ -200,7 +199,7 @@ class ConvitesDaMesa:
         grupo = self._grupo(grupo_id)
         membro = self._membro(grupo_id, user.id)
         if grupo["state"] != "lobby":
-            raise GrupoErro(409, "estado", "A campanha já começou.")
+            raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
         if membro["state"] != "convidado":
             raise GrupoErro(409, "estado", "Você já está nesta mesa.")
         self._personagem(user.id, character_id, grupo["script_id"])
@@ -235,7 +234,7 @@ class ConvitesDaMesa:
                     if not restantes:
                         # O último saiu: a campanha termina e sai do contador do painel (não fica "zumbi").
                         self._encerrar_sem_lock(grupo_id, grupo["round"], "abandonada",
-                                                "Todos deixaram a mesa. A campanha foi encerrada.", now)
+                                                f"Todos deixaram a mesa. A {self._que(grupo)} foi encerrada.", now)
                         encerrou = True
                     else:
                         if grupo["host_user_id"] == user.id:  # o anfitrião saiu: o próximo assento assume
@@ -254,6 +253,8 @@ class ConvitesDaMesa:
             self._chat_sistema(grupo_id, f"{user.username} recusou. Esse jogador pode ser convidado daqui a um tempo.")
         if encerrou:
             self._devolver_prontos(grupo_id, int(grupo["round"]))
+        elif grupo["state"] == "ativo":
+            self.fechar_votacao_se_completa(grupo_id)  # o voto que faltava era de quem saiu
         return {"ok": True}
 
     async def depois_de_sair(self, grupo_id: str) -> None:
@@ -279,7 +280,7 @@ class ConvitesDaMesa:
         now = self.now()
         if escolha == "encerrar":
             with self.store._lock, self.db:
-                self._encerrar_sem_lock(grupo_id, grupo["round"], "encerrada", f"{user.username} encerrou a campanha.", now)
+                self._encerrar_sem_lock(grupo_id, grupo["round"], "encerrada", f"{user.username} encerrou a {self._que(grupo)}.", now)
             self._devolver_prontos(grupo_id, int(grupo["round"]))
             return self.ver(user, grupo_id)
         if escolha != "continuar":
@@ -289,7 +290,7 @@ class ConvitesDaMesa:
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET dados_json = ?, host_user_id = ?, updated_at = ? WHERE id = ?",
                             (json.dumps(dados, ensure_ascii=False), user.id, now, grupo_id))
-            self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} segue sozinho na campanha.", now)
+            self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} segue sozinho na {self._que(grupo)}.", now)
         return self.ver(user, grupo_id)
 
     def _encerrar_sem_lock(self, grupo_id: str, rodada: int, resultado: str, texto: str, now: int) -> None:

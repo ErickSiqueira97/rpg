@@ -7,13 +7,14 @@ import time
 from contextlib import asynccontextmanager
 
 from app.moderation import fade_to_black
+from app import caca, mesa_escala, mesa_missoes
+from app.engine import fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
 from app.gate import GateFull, GateTimeout
 from app.grupo_comum import (
     _INVOCADO_SINO,
     GRUPO_NOTA,
-    MAX_INVOCADOS,
     GrupoErro,
     _cena_de_reserva,
     _devolver,
@@ -97,7 +98,7 @@ class NarracaoDaMesa:
             fichas = {uid: self._personagem(uid, m["character_id"]) for uid, m in membros.items()}
             nomes = {uid: f.name for uid, f in fichas.items()}
             nomes_frente = {f: n for f, n in ato.frentes}
-            por_assento = sorted(acoes, key=lambda a: membros.get(a["user_id"], {"seat": 9})["seat"])
+            por_assento = sorted(acoes, key=lambda a: membros.get(a["user_id"], {"seat": mesa_escala.TETO_HEROIS})["seat"])
             now = self.now()
             rota = "free"
             if por_assento:
@@ -142,7 +143,7 @@ class NarracaoDaMesa:
                         visual = mesa_equipada(self.store.user_prefs(uid), self.store.owned_cosmetics(uid))
                         rolagens.append({"id": f"{grupo_id}|{rodada}|{uid}", "userId": uid, "nome": ficha.name,
                                          "mesa": resolvido["mesa"], "visual": visual, "ordem": i})
-                linhas_sino = [] if abertura else self._invocar(mundo, ato, dados)
+                linhas_sino = [] if abertura else self._motor_da_mesa(mundo, ato, dados)
                 historico = self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 10", (grupo_id,))
                 recente = "\n".join(
                     (f"{nomes.get(m['user_id'], 'Jogador')}: " if m["role"] == "jogador" else ("Narrador: " if m["role"] == "narrador" else "Sistema: "))
@@ -209,7 +210,7 @@ class NarracaoDaMesa:
             patch, updates = validate_narrator_patch(mundo, patch, acoes_txt, abertura=abertura,
                                                      progresso=progresso_do_turno(resolvidos_rodada, mundo_antes))
             protegido = {k: mundo[k] for k in ("inimigos", "progressoConclusao", "marcosOrdem", "marcosConclusao", "marcosConclusaoRequeridos",
-                                                "roteiroId", "recompensaElegivel", "grupo") if k in mundo}
+                                                "roteiroId", "recompensaElegivel", "grupo", "fuga", "escolhasFeitas") if k in mundo}
             mundo = apply_patch(mundo, patch)
             mundo.update(protegido)
             apply_engine_updates(mundo, updates)
@@ -228,6 +229,8 @@ class NarracaoDaMesa:
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
             proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
             ordem = [uid for uid in mundo["grupo"].get("ordem") or fichas if uid in fichas]
+            herois_no_ato = int(mundo["grupo"].get("n") or len(ordem))
+            que = self._que(grupo)
             with self.store._lock, self.db:
                 atual = self.db.execute("SELECT state, round, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
                 if atual["state"] != "ativo" or int(atual["round"]) != rodada:
@@ -262,7 +265,7 @@ class NarracaoDaMesa:
                 elif terminou:
                     estado, final = "encerrado", "vitoria"
                     self._liga_fechar(grupo, dados, "vitoria", now)
-                    self._mensagem(grupo_id, rodada, "sistema", None, "Campanha concluída! Cada herói recebe XP e Runas.", now)
+                    self._mensagem(grupo_id, rodada, "sistema", None, f"{que.capitalize()} concluída! Cada herói recebe XP e Runas.", now)
                     from app.ganchos import ficha_do_conteudo, gancho
 
                     fim = gancho(campanha.id) or {}
@@ -274,7 +277,7 @@ class NarracaoDaMesa:
                 elif caidos:
                     estado, final = "encerrado", "derrota"
                     self._liga_fechar(grupo, dados, "derrota", now)
-                    self._mensagem(grupo_id, rodada, "sistema", None, "Todos os heróis caíram. Fim da campanha.", now)
+                    self._mensagem(grupo_id, rodada, "sistema", None, f"Todos os heróis caíram. Fim da {que}.", now)
                     resultado = "fim"
                 self.db.execute(
                     """UPDATE grupos SET world_json = ?, rolagens_json = ?, dados_json = ?, round = ?, ato = ?, state = ?, resultado = ?,
@@ -284,12 +287,16 @@ class NarracaoDaMesa:
                 from app.bestiario import registrar
 
                 registrar(self.db, list(fichas), mundo, now, luta=grupo_id)  # bestiário (C1): a mesa inteira viu a criatura
+                for uid, heroi in mundo["grupo"]["herois"].items():
+                    caca.registrar(self.db, uid, heroi, now)  # os sinais de caça são de quem percebeu
             salvo = True
             if not abertura:
                 self._depois_da_rodada(grupo_id, dados, por_assento, sem_ia)
             if terminou:
                 self._pagar_a_noite(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
-                                    mundo=mundo, rodada=rodada)
+                                    mundo=mundo, rodada=rodada, herois=herois_no_ato)
+            elif caidos and mesa_missoes.e_missao(campanha):
+                mesa_missoes.registrar_derrota(self, grupo_id, fichas, mundo, now)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -361,10 +368,14 @@ class NarracaoDaMesa:
             "SELECT content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' AND round >= ? ORDER BY id DESC LIMIT 6",
             (grupo_id, rodada_inicio))][::-1]
 
+    def _motor_da_mesa(self, mundo: dict, ato, dados: dict) -> list[str]:
+        """O que o motor resolve depois das ações de todos: a escolta do chefe, o reforço dele e a fuga da mesa."""
+        return [*mesa_escala.mover_escolta(mundo), *self._invocar(mundo, ato, dados), *fuga.conferir_mesa(mundo)]
+
     def _invocar(self, mundo: dict, ato, dados: dict) -> list[str]:
         """O invocador (o sino) chama um Eco por rodada até cair. Cada Eco perdoado segura uma chamada."""
         invocador = next((i for i in mundo.get("inimigos") or [] if i.get("invocador") and int(i.get("vida") or 0) > 0), None)
-        if invocador is None or int(dados.get("invocados") or 0) >= MAX_INVOCADOS:
+        if invocador is None or int(dados.get("invocados") or 0) >= mesa_escala.teto_de_invocados(mundo["grupo"].get("n")):
             return []
         if int(dados.get("aliadosRestantes") or 0) > 0:
             dados["aliadosRestantes"] = int(dados["aliadosRestantes"]) - 1
@@ -406,12 +417,19 @@ class NarracaoDaMesa:
     def _pagar_a_noite(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *,
                        ultimo: bool, **kw) -> None:
         """Paga a noite e, se a campanha segue, relê as fichas: a noite nova vale com XP, nível e PV já pagos."""
+        if mesa_missoes.e_missao(campanha):
+            contagem = kw["dados"].get(TURNOS_DO_ATO)
+            linhas = mesa_missoes.pagar(self, grupo_id, campanha, fichas, kw["mundo"], contagem if isinstance(contagem, dict) else None, now)
+            with self.store._lock, self.db:
+                for linha in linhas:
+                    self._mensagem(grupo_id, int(kw["rodada"]), "sistema", None, linha, now)
+            return
         self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=ultimo, **kw)
         if not ultimo:
             self._reler_fichas_da_noite(grupo_id)
 
     def _recompensar(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *, ultimo: bool,
-                     dados: dict, mundo: dict | None = None, rodada: int = 0) -> None:
+                     dados: dict, mundo: dict | None = None, rodada: int = 0, herois: int | None = None) -> None:
         """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por ato (chaves idempotentes).
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
@@ -436,6 +454,7 @@ class NarracaoDaMesa:
             turnos = None if contagem is None else int(contagem.get(uid) or 0)
             premio = recompensa_de_conclusao(rank_ato, "grupo", int((ficha.sheet or {}).get("nivel") or 1),
                                              vezes_concluido(ficha.sheet or {}, chave_ato), pulados, turnos)
+            premio = mesa_escala.premiar(premio, herois)  # bônus de mesa, até ×1,30, antes do teto diário
             # Teto diário por faixa (Fase 1d, app/progressao.py). O motivo do corte agora aparece na mesa.
             xp_pago, sheet, motivo_teto = aplicar_teto_diario(ficha.sheet or {}, premio["xp"],
                                                               day_key(now, self.settings.day_offset_hours))

@@ -31,9 +31,10 @@ RUNAS_POR_RANK = {"E": 50, "D": 80, "C": 150, "B": 250, "A": 400, "S": 600}
 # Maior nível do herói que ainda ganha XP cheio em cada faixa. S não tem teto.
 TETO_DA_FAIXA = {"E": 2, "D": 4, "C": 7, "B": 10, "A": 16, "S": 20}
 
-# Quanto cada tipo de conclusão vale, em contratos.
-MULTIPLICADOR_XP = {"missao": 1.0, "saga": 2.0, "grupo": 2.0, "rotina": 0.5}
-MULTIPLICADOR_RUNAS = {"missao": 1.0, "saga": 1.5, "grupo": 1.5, "rotina": 0.5}
+# Quanto cada tipo de conclusão vale, em contratos. Fase 4.2+4.4: o dobro da campanha em grupo saiu; no lugar dele
+# a mesa soma até ×1,30 pelo número de heróis (app/mesa_escala.PREMIO), em qualquer missão.
+MULTIPLICADOR_XP = {"missao": 1.0, "saga": 2.0, "grupo": 1.0, "rotina": 0.5}
+MULTIPLICADOR_RUNAS = {"missao": 1.0, "saga": 1.5, "grupo": 1.0, "rotina": 0.5}
 
 ABAIXO_DO_NIVEL = 0.25
 REPETICAO = (1.0, 0.5, 0.1)  # 1ª vez, 2ª vez, 3ª vez em diante
