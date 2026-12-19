@@ -44,6 +44,12 @@ PROVAS_1 = MissionScript(
         ("severinoSuperado", "Severino Atalho superado", "inimigo"),
         ("destinoDeNico", "Destino de Nico na prova decidido", "final"),
     ),
+    # Fase 1d (bug 2): quem oferece o atalho é Severino, não a rival. O marco era ligado à identidade de Zuleica e
+    # nunca marcava; agora vale quando o grupo encara, vence ou desmascara Severino (app/desfecho.marcos_por_evento).
+    marcos_extras=(
+        ("atalhoDescoberto", {"inimigo": "severino_atalho",
+                              "como": "encarar, vencer ou desmascarar Severino Atalho, que oferece o atalho aos novatos"}),
+    ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     atores=(
         {
@@ -57,7 +63,6 @@ PROVAS_1 = MissionScript(
             "termos": ["cartao do atalho", "recusou o atalho"],
             "locais": ["mapa", "bosque", "patio", "terreiro"],
             "pistasParaIdentificar": 3,
-            "marcoAoIdentificar": "atalhoDescoberto",
             "pistas": [
                 {"id": "cartao", "metodo": "investigar", "cd": 11, "peso": 2,
                  "texto": "No bolso da rival, um cartão sem selo da Guilda: 'O atalho pega sem prova. Ponte Velha do Relento, depois do torneio.'"},

@@ -161,16 +161,18 @@ async def test_vitoria_paga_1_fragmento_uma_vez_so(liga):
 
 
 @pytest.mark.asyncio
-async def test_cada_noite_e_uma_partida(liga):
+async def test_a_campanha_e_uma_partida_que_fecha_no_ultimo_ato(liga):
+    # Fase 1d (bug 4): antes cada noite fechava a Liga e o diálogo de vitória abria no fim da noite I, com a campanha
+    # ainda no meio. Agora a vitória (e o pós-partida) vem só da conclusão formal, no último ato, uma vez só.
     client, p, _clock, app = liga
     gid = await _comecar(client, p, ("ana", "bia"), historia="grupo-provas-dos-novatos")
-    await _vencer_noite(client, p, app, gid, ("ana", "bia"))
+    meio = await _vencer_noite(client, p, app, gid, ("ana", "bia"))
     _w, dados = _mundo(app, gid)
-    assert dados["liga"]["ato"] == 1  # a segunda noite já abriu como ranqueada
-    assert [r["resultado"] for r in _partidas(app, p["ana"]["uid"])] == ["vitoria"]
+    assert meio["estado"] == "ativo" and dados["liga"]["ato"] == 0  # a noite II segue a partida aberta na I
+    assert _partidas(app) == [] and meio["ligaPendente"] is False
     fim = await _vencer_noite(client, p, app, gid, ("ana", "bia"))
-    assert fim["resultado"] == "vitoria"
-    assert [r["origem_id"] for r in _partidas(app, p["ana"]["uid"])] == [f"mesa:{gid}:0", f"mesa:{gid}:1"]
+    assert fim["resultado"] == "vitoria" and fim["ligaPendente"] is True
+    assert [r["origem_id"] for r in _partidas(app, p["ana"]["uid"])] == [f"mesa:{gid}:0"]
 
 
 @pytest.mark.asyncio
@@ -207,13 +209,16 @@ async def test_quem_sai_leva_abandono_e_quem_fica_sozinho_nao_conta(liga):
 
 
 @pytest.mark.asyncio
-async def test_mesa_parada_30_min_e_derrota_para_quem_estava_sentado(liga):
+async def test_mesa_parada_30_min_pausa_sem_derrota_na_liga(liga):
+    """Fase 1d (bug 7): a mesa parada 30 min fica pausada com tudo salvo; pausa não é derrota na Liga. Antes este
+    teste exigia a derrota de quem estava sentado (a campanha morria)."""
     client, p, clock, app = liga
     gid = await _comecar(client, p, ("ana", "bia"))
     clock.t += 31 * 60
     await client.get("/api/grupos", headers=p["ana"]["h"])
-    await client.get(f"/api/grupos/{gid}", headers=p["ana"]["h"])
-    assert sorted(r["resultado"] for r in _partidas(app)) == ["derrota", "derrota"]
+    ver = (await client.get(f"/api/grupos/{gid}", headers=p["ana"]["h"])).json()
+    assert ver["estado"] == "ativo" and ver["pausada"] and ver["pausa"]["motivo"] == "inativa"
+    assert _partidas(app) == []
 
 
 @pytest.mark.asyncio

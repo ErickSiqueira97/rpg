@@ -552,3 +552,128 @@ def teste_do_marco(world: dict, texto: str, intent: dict) -> dict:
                  "intencao": "teste", "forcado": True, "marcoTentado": marco["id"],
                  "motivoCd": novo.get("motivoCd") or f"rumo ao marco: {marco.get('rotulo')}"})
     return novo
+
+
+# ---------------------------------------------------------------------------
+# Marcos que valem pelo evento (Fase 1d, campanha em grupo "As Provas dos Novatos").
+#
+# "Chegar à Ponte Velha do Relento" só contava quando o narrador mandava o marco E um teste novo vencia na mesma
+# rodada: o grupo chegou à ponte e o marco ficou 18 rodadas aberto, até um teste de Furtividade qualquer. Agora a
+# chegada ao lugar do marco cumpre o marco, sem abordagem escondida. E um marco ligado a um inimigo pelo roteiro
+# (marcos_extras {"inimigo": id}) vale quando o grupo encara, vence ou desmascara esse inimigo.
+# ---------------------------------------------------------------------------
+_CHEGADA = re.compile(r"^\s*(?:chegar|alcancar|atravessar|cruzar)\s+(?:(?:a|ao|aos|as|ate|em|no|na)\s+)?(.+?)\s*\.?$")
+_CHEGADA_ROTULO = re.compile(r"^\s*(?:(?:o|a|os|as)\s+)?(.+?)\s+(?:alcancad|chegad|atravessad|cruzad)[oa]s?\s*$")
+_VAZIAS = {"para", "pela", "pelo", "onde", "com", "antes", "depois", "lugar"}
+# Desmascarar quem está por trás: acusar, denunciar ou entregar o inimigo ligado ao marco, pelo nome.
+_DESMASCARAR = r"\b(acus\w*|denunci\w*|desmascar\w*|desment\w*|entreg\w*|apont\w*|expon\w*|exponho|revel\w*)\b"
+
+
+def _extras_evento(world: dict, chave: str) -> dict:
+    """marcos_extras do roteiro, também nos atos das campanhas em grupo (que não estão em mission_by_id)."""
+    extra = extras_do_marco(world, chave)
+    if extra:
+        return extra
+    roteiro = str(world.get("roteiroId") or "")
+    if not roteiro.startswith("grupo-"):
+        return {}
+    from app.grupo_historias import HISTORIAS
+
+    for campanha in HISTORIAS.values():
+        for ato in campanha.atos:
+            if ato.script.id == roteiro:
+                return next((dict(e) for k, e in ato.script.marcos_extras if k == chave and isinstance(e, dict)), {})
+    return {}
+
+
+def _palavras_do_lugar(texto: str) -> set[str]:
+    return {w for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4 and w not in _VAZIAS}
+
+
+def lugar_de_chegada(world: dict, marco: dict) -> str:
+    """O lugar de um marco de chegada ("Chegar à Ponte Velha do Relento" -> "ponte velha do relento"); "" se o marco
+    não é de chegada. Vem do roteiro (marcos_extras {"chegada": ...}), do objetivo do marco ou do rótulo."""
+    declarado = _extras_evento(world, marco["id"]).get("chegada")
+    if declarado:
+        return _fold(str(declarado))
+    from app.mapas import objetivo_do_marco
+
+    pendente = objetivo_do_marco(str(world.get("roteiroId") or ""), marco["id"], "")
+    achado = _CHEGADA.match(_fold(pendente)) or _CHEGADA_ROTULO.match(_fold(marco.get("rotulo") or ""))
+    return achado.group(1).strip() if achado else ""
+
+
+def mesmo_lugar(lugar: str, alvo: str) -> bool:
+    """"Ponte Velha" (a frente) é a "Ponte Velha do Relento" (o marco): as palavras de um cabem nas do outro."""
+    a, b = _palavras_do_lugar(lugar), _palavras_do_lugar(alvo)
+    return bool(a and b) and (a <= b or b <= a)
+
+
+def _inimigo_encarado(world: dict, inimigo_id: str, texto: str) -> bool:
+    """O inimigo ligado ao marco apareceu para o grupo (entrou na luta), foi ferido, vencido, rendido ou superado,
+    ou foi desmascarado pelo nome numa ação ("acuso Severino diante da turma")."""
+    inimigo = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("id") == inimigo_id), None)
+    if inimigo is None:
+        return False
+    vida, vida_max = int(inimigo.get("vida") or 0), int(inimigo.get("vidaMax") or inimigo.get("vida") or 0)
+    if inimigo.get("ativo") or vida <= 0 or vida < vida_max or inimigo.get("rendido") or inimigo.get("superado"):
+        return True
+    nome = [w for w in re.findall(r"\w+", _fold(inimigo.get("nome") or "")) if len(w) >= 4]
+    dobrado = _fold(texto)
+    return bool(nome) and re.search(r"\b" + re.escape(nome[0]) + r"\b", dobrado) is not None \
+        and re.search(_DESMASCARAR, dobrado) is not None
+
+
+def marcos_por_evento(world: dict, *, lugares: tuple[str, ...] | list[str] = (), texto: str = "") -> list[str]:
+    """Cumpre (em world["progressoConclusao"]) os marcos narrativos que valem pelo evento: o lugar do marco de
+    chegada está entre os ``lugares`` onde o grupo agiu, ou o inimigo ligado ao marco foi encarado. Devolve as
+    chaves cumpridas agora. A travessia de navio continua só do motor da viagem."""
+    progresso = world.get("progressoConclusao")
+    if not isinstance(progresso, dict) or not world.get("roteiroId") or isinstance(world.get("prova"), dict):
+        return []
+    from app.engine import viagem
+
+    novos = []
+    for marco in _marcos(world):
+        chave = marco["id"]
+        if marco.get("tipo") != "narrativo" or progresso.get(chave) or viagem.marco_bloqueado(world, chave):
+            continue
+        alvo = lugar_de_chegada(world, marco)
+        inimigo_id = str(_extras_evento(world, chave).get("inimigo") or "")
+        if (alvo and any(mesmo_lugar(str(lugar or ""), alvo) for lugar in lugares)) or \
+                (inimigo_id and _inimigo_encarado(world, inimigo_id, texto)):
+            progresso[chave] = True
+            novos.append(chave)
+    return novos
+
+
+_NOME_PERICIA = {"investigacao": "Investigação", "percepcao": "Percepção", "sobrevivencia": "Sobrevivência",
+                 "atletismo": "Atletismo", "persuasao": "Persuasão", "furtividade": "Furtividade", "intuicao": "Intuição",
+                 "enganacao": "Enganação", "intimidacao": "Intimidação", "arcanismo": "Arcanismo", "historia": "História"}
+
+
+def abordagem_do_marco(world: dict, marco: dict, nomes_frente: dict[str, str] | None = None) -> str:
+    """O que falta para um marco pendente, dito na tela ("falta: ..."), para o caminho nunca ficar escondido."""
+    tipo, chave = marco.get("tipo"), marco["id"]
+    if tipo == "final":
+        return "decidir em grupo, depois dos outros marcos"
+    if tipo == "inimigo":
+        chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
+        return f"vencer, render ou convencer {chefe.get('nome')}" if chefe and chefe.get("nome") else "vencer o inimigo final"
+    alvo = lugar_de_chegada(world, marco)
+    if alvo:
+        frente = next((n for n in (nomes_frente or {}).values() if mesmo_lugar(n, alvo)), "")
+        return f"um herói chegar à frente {frente}" if frente else "um herói chegar ao lugar"
+    inimigo_id = str(_extras_evento(world, chave).get("inimigo") or "")
+    inimigo = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("id") == inimigo_id), None)
+    if inimigo is not None:
+        return f"encarar ou desmascarar {inimigo.get('nome') or 'quem está por trás'}"
+    from app.engine.npcs import atores
+
+    ator = next((a for a in atores(world) if a.get("marcoAoIdentificar") == chave and not a.get("revelado")), None)
+    if ator is not None:
+        return f"juntar as pistas sobre {ator.get('nomePublico') or 'o suspeito'}"
+    pericia = pericia_do_marco(world, marco)
+    if pericia:
+        return f"vencer um teste de {_NOME_PERICIA.get(pericia, pericia)} mirando o objetivo"
+    return "vencer um teste mirando o objetivo"

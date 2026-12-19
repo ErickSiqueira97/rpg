@@ -36,8 +36,7 @@ def limite_do_jogador(store, settings, user, now: int | None = None) -> int | No
     return limite
 
 
-def mensagem_limite(limite: int, now: int, offset_hours: int) -> tuple[str, int]:
-    """(texto amigável, epoch do reset)."""
+def _quando(now: int, offset_hours: int) -> tuple[str, int]:
     reset = next_reset_at(now, offset_hours)
     faltam = max(0, reset - now)
     if faltam < 3600:
@@ -45,6 +44,48 @@ def mensagem_limite(limite: int, now: int, offset_hours: int) -> tuple[str, int]
     else:
         quando = f"daqui a cerca de {round(faltam / 3600)} h"
     fuso = "horário de Brasília" if offset_hours == -3 else "horário do jogo"
-    texto = (f"Você usou os {limite} turnos com narrador de hoje. Eles renovam à meia-noite ({fuso}), "
-             f"{quando}. Sua ação, seu turno e sua vida não foram gastos.")
+    return f"meia-noite ({fuso}), {quando}", reset
+
+
+def mensagem_limite(limite: int, now: int, offset_hours: int, usados: int | None = None) -> tuple[str, int]:
+    """(texto amigável, epoch do reset). Com ``usados`` (a contagem real do dia), a frase mostra a contagem, não só
+    o teto (Fase 1d, bug 6: a mesa em grupo pode passar do teto com a abertura do ato)."""
+    quando, reset = _quando(now, offset_hours)
+    if usados is None or int(usados) == int(limite):
+        inicio = f"Você usou os {limite} turnos com narrador de hoje."
+    else:
+        inicio = f"Você usou {int(usados)} turnos com narrador hoje, e o limite é {limite}."
+    texto = f"{inicio} Eles renovam à {quando}. Sua ação, seu turno e sua vida não foram gastos."
     return texto, reset
+
+
+def cota_do_jogador(store, settings, user, now: int) -> dict:
+    """A fonte única dos turnos de hoje (Fase 1d, bug 6): os dois contadores, o do plano (daily_turns) e o do
+    narrador (turnos_ia), no mesmo formato que /api/eu manda para o chip do topo (static/cota.js). A mesa em grupo
+    manda isto em cada resposta, então o chip da mesa e o do lobby mostram a mesma conta."""
+    from app.plans import daily_limit, day_key, days_left
+
+    plano = effective_plan(str(user.plan or ""), int(user.trial_ends_at or 0), now, int(getattr(user, "pro_ate", 0) or 0))
+    dia = day_key(now, settings.day_offset_hours)
+    limite_ia = limite_do_jogador(store, settings, user, now)
+    return {"plano": plano, "diasDeTeste": days_left(user.trial_ends_at, now) if plano == "trial" else 0,
+            "usados": store.daily_turns(user.id, dia), "limite": daily_limit(plano, settings),
+            "turnosIa": store.turnos_ia_do_dia(user.id, dia) if limite_ia is not None else None,
+            "turnosIaLimite": limite_ia, "resetEm": next_reset_at(now, settings.day_offset_hours)}
+
+
+def sem_turnos(cota: dict, now: int, offset_hours: int) -> dict | None:
+    """O aviso de quem não tem mais turno hoje, lido da mesma cota que o chip mostra: o do narrador primeiro (o
+    servidor confere ele primeiro), depois o do plano. Nunca barra com a contagem abaixo do teto. None = pode jogar."""
+    limite_ia, usados_ia = cota.get("turnosIaLimite"), cota.get("turnosIa")
+    if limite_ia is not None and int(usados_ia or 0) >= int(limite_ia):
+        texto, reset = mensagem_limite(int(limite_ia), now, offset_hours, int(usados_ia or 0))
+        return {"codigo": "limite_ia", "mensagem": texto, "limite": int(limite_ia), "usados": int(usados_ia or 0),
+                "resetEm": reset}
+    limite, usados = cota.get("limite"), cota.get("usados")
+    if limite is not None and int(usados or 0) >= int(limite):
+        quando, reset = _quando(now, offset_hours)
+        texto = (f"Você usou {int(usados or 0)} de {int(limite)} turnos de hoje. Eles renovam à {quando}. "
+                 "Sua ação e sua vida não foram gastas.")
+        return {"codigo": "cota", "mensagem": texto, "limite": int(limite), "usados": int(usados or 0), "resetEm": reset}
+    return None

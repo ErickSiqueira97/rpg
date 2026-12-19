@@ -4,6 +4,7 @@
 // Usa o que o app.js deixa no escopo global: api(), say(), inimigosEmCombate(), comArtigo(), rpgFichaAventura,
 // rpgInventario, rpgMapa e rpgDesfecho.
 import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=1";
+import { diarioDaCampanha, textoMarco } from "/static/grupo-estado.js?v=1";
 
 const $ = (sel) => document.querySelector(sel);
 let mesa = () => null;
@@ -120,7 +121,10 @@ function abrirMapa() {
 }
 
 // Diário, como o da missão: quem você conhece (e quem está na cena agora) e as pistas achadas pela mesa.
-function diarioDaMesa(mundo) {
+// Fase 1d (bug 9): com o Diário da campanha que o servidor guarda (d.diario), as pessoas e pistas das noites
+// anteriores continuam lá; o mundo desta noite só vale para mesa antiga, sem o diário guardado.
+function diarioDaMesa(mundo, d) {
+  if (d && d.diario) return diarioDaCampanha(d.diario);
   const npcs = (mundo.npcs || []).filter((n) => n && n.nome);
   const pistas = window.rpgPontos ? window.rpgPontos.pistasDoDiario(mundo, true).visiveis : (mundo.pistas || []).map(String);
   return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false ? "" : " · na cena")), pistas };
@@ -129,7 +133,7 @@ function diarioDaMesa(mundo) {
 // Marcos da noite, no painel Missão (como os marcos da missão solo).
 function marcosDaMesa(d) {
   const ul = el("ul", { className: "marcos grupo-marcos-lista" }, (d.marcos || []).map((m) =>
-    el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo : "☐ " + (m.objetivo || m.rotulo) })));
+    el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo : textoMarco(m) })));
   ul.setAttribute("aria-label", "Marcos da campanha");
   return ul;
 }
@@ -179,7 +183,7 @@ export function atualizar(d) {
     inventario: det.inventario,
     mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null, aviso: ativo ? "" : "A campanha acabou." },
     tecnicas: { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
-    diario: diarioDaMesa(mundo),
+    diario: diarioDaMesa(mundo, d),
   });
 }
 

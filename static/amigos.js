@@ -178,7 +178,8 @@
   async function entrarComCodigo(codigo) {
     const d = await post("/api/grupos/entrar-codigo", { codigo });
     if (window.rpgGrupo) await rpgGrupo.abrir(d.id);
-    say("Você entrou na sala. Escolha o herói que vai levar.");
+    // Fase 1d (bug 7): o código de uma campanha pausada leva quem já estava na mesa de volta, de onde ela parou.
+    say(d.estado === "ativo" ? "A campanha voltou de onde parou." : "Você entrou na sala. Escolha o herói que vai levar.");
   }
   $("#amigos-codigo-form").addEventListener("submit", async (evento) => {
     evento.preventDefault();

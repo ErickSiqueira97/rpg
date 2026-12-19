@@ -2219,6 +2219,17 @@ async function carregarHudDiamantes() {
   atualizarHudMoedas();
 }
 window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
+// Fase 1d (bug 15): a mesa em grupo manda o topo em cada resposta (d.topo). Turnos de hoje, Diamantes, Runas e nível
+// do herói mudam no cabeçalho na hora do crédito ou do gasto, sem recarregar o lobby. É só exibição (a conta é do servidor).
+window.rpgTopo = (topo) => {
+  if (!topo) return;
+  if (topo.cota) mostrarCota(topo.cota);
+  if (typeof topo.diamantes === "number") window.rpgHudDiamantes(topo.diamantes);
+  if (!topo.personagemId || topo.personagemId !== cidadePersonagemId) return;
+  if (typeof topo.runas === "number" && cidadeData) { cidadeData.runas = topo.runas; atualizarHudMoedas(); }
+  const ficha = (fichasAtuais || []).find((f) => f.id === topo.personagemId);
+  if (ficha && topo.nivel && ficha.nivel !== topo.nivel) { ficha.nivel = topo.nivel; atualizarHudHeroi(); }
+};
 
 function renderizarHub() {
   const hub = document.querySelector("#hub");

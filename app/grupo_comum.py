@@ -358,3 +358,46 @@ def _teto_narracao(settings) -> int:
     from app.narrator import teto_narracao
 
     return teto_narracao(settings)
+
+
+# Diário da campanha (Fase 1d, bug 9): cada noite monta um mundo novo e só a mochila seguia, então na noite II o
+# Diário ficava vazio e as pistas da noite I sumiam. Quem a mesa conheceu e as pistas achadas ficam em
+# dados_json["diario"], mesclados a cada rodada e a cada noite; a tela lê o Diário daqui.
+DIARIO_PISTAS_MAX, DIARIO_PESSOAS_MAX = 40, 40
+
+
+def mesclar_diario(dados: dict, mundo: dict, noite: int = 0) -> dict:
+    """Junta as pessoas (npcs) e as pistas do mundo desta noite ao diário da campanha. Devolve o diário."""
+    diario = dados.get("diario") if isinstance(dados.get("diario"), dict) else {}
+    pessoas = [p for p in diario.get("pessoas") or [] if isinstance(p, dict) and p.get("nome")]
+    por_nome = {str(p["nome"]).casefold(): p for p in pessoas}
+    for npc in mundo.get("npcs") or []:
+        if not isinstance(npc, dict) or not str(npc.get("nome") or "").strip():
+            continue
+        nome = str(npc["nome"]).strip()[:80]
+        papel = str(npc.get("papel") or "").strip()[:80]
+        atual = por_nome.get(nome.casefold())
+        if atual is None:
+            atual = {"nome": nome, "papel": papel, "noite": noite + 1}
+            por_nome[nome.casefold()] = atual
+            pessoas.append(atual)
+        elif papel:
+            atual["papel"] = papel
+    pistas = [str(p) for p in diario.get("pistas") or [] if str(p or "").strip()]
+    for pista in mundo.get("pistas") or []:
+        texto = str(pista or "").strip()
+        if texto and texto not in pistas:
+            pistas.append(texto[:300])
+    dados["diario"] = {"pessoas": pessoas[-DIARIO_PESSOAS_MAX:], "pistas": pistas[-DIARIO_PISTAS_MAX:]}
+    return dados["diario"]
+
+
+def diario_publico(dados: dict, mundo_visto: dict | None) -> dict:
+    """O Diário da tela: as pessoas da campanha inteira (as que estão na cena agora, marcadas) e todas as pistas."""
+    copia = {"diario": _copia(dados.get("diario") or {})}
+    diario = mesclar_diario(copia, mundo_visto or {}) if mundo_visto else (copia["diario"] or {"pessoas": [], "pistas": []})
+    na_cena = {str(n.get("nome") or "").casefold() for n in (mundo_visto or {}).get("npcs") or []
+               if isinstance(n, dict) and n.get("presente") is not False}
+    pessoas = [p["nome"] + (" · " + p["papel"] if p.get("papel") else "") + (" · na cena" if p["nome"].casefold() in na_cena else "")
+               for p in diario.get("pessoas") or []]
+    return {"pessoas": pessoas, "pistas": list(diario.get("pistas") or [])}
