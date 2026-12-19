@@ -157,6 +157,7 @@
     $("#pendencias").hidden = lista.childElementCount === 0;
     const urgentes = vez.length + convites.length;
     contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
+    contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");
     contarAventurasNaAba();
     // Selo no botão Início das telas de jogo: lembra que há duelo esperando.
     ["#inicio", "#duelo-voltar"].forEach((sel) => {
