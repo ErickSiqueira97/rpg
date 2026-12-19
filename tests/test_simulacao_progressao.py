@@ -1,6 +1,6 @@
 """Fase 1d+1e: a simulação de scripts/simular_progressao.py fica dentro do ritmo-alvo da decisão 1 da Sasa.
 
-Pesado (40 turnos por dia) no nível 20 entre os dias 55 e 75; casual (12 turnos por dia) no nível 7 a 9 aos 30
+Pesado (40 turnos por dia) no nível 20 entre os dias 50 e 75 (era 55; Erick, 19/12); casual (12 turnos por dia) no nível 7 a 9 aos 30
 dias. Se uma regra de XP, teto ou achado mudar e tirar a conta da faixa, este teste avisa."""
 
 import importlib.util
@@ -23,7 +23,9 @@ def test_simulacao_dentro_do_ritmo_alvo():
     linhas = sim.simular_tudo()
     assert sim.dentro_do_alvo(linhas) == []
     pesado = [x for x in linhas if x["perfil"] == "pesado"]
-    assert all(12 <= x["nivel30"] <= 14 for x in pesado), pesado  # o alvo do plano para o pesado aos 30 dias
+    assert all(12 <= x["nivel30"] <= 15 for x in pesado), pesado  # o alvo para o pesado aos 30 dias (Erick, 19/12)
+    # Erick, 19/12: excedente a 10% também do 11 em diante. O pesado chega ao 20 nos dias 51 e 56.
+    assert sorted(x["dia20"] for x in pesado) == [51, 56], pesado
     assert "Tudo dentro." in sim.markdown(linhas)
 
 

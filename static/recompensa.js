@@ -5,7 +5,7 @@
 // - subida de nível tem um cartão próprio com o que destravou; o eco da escolha fecha a tela.
 // Com movimento reduzido, tudo aparece de uma vez, sem animação. Nenhum som bloqueia a leitura.
 (function () {
-  const CSS = "/static/recompensa.css?v=2";
+  const CSS = "/static/recompensa.css?v=3";
   const reduzido = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function garantirCss() {
@@ -72,7 +72,8 @@
     const titulo = el("h3", "rec-titulo", "Recompensas");
     const nums = el("div", "rec-numeros");
     host.append(titulo, nums);
-    const xp = contador("XP");
+    // XP com o motivo do corte quando houve (teto do dia, repetição...): "+0" sem motivo parece erro.
+    const xp = contador("XP", r.xp && r.xp.motivo ? r.xp.motivo : null);
     nums.append(xp.linha);
     const runas = r.runas && r.runas.ganho ? contador("Runas", "saldo " + (r.runas.saldo || 0)) : null;
     if (runas) nums.append(runas.linha);
