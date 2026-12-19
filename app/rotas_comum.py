@@ -14,6 +14,7 @@ import time
 from collections.abc import AsyncIterator
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from app import termo_conduta
 from app.config import Settings
 from app.db import Store
 from app.limite_ia import limite_unico
@@ -90,6 +91,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         },
         # Boas-vindas no lobby para quem acabou de chegar: some ao fechar ou depois da 1ª missão encerrada.
         "boasVindas": not store.user_prefs(user.id).get("boasVindasFechadas") and not store.terminou_alguma_missao(user.id),
+        # Fase 2, item 24: termo de conduta (versão em vigor e se falta o aceite desta conta).
+        "termo": termo_conduta.publico(store, user.id),
     }
 
 

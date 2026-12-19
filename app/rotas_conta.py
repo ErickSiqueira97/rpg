@@ -10,6 +10,7 @@ import logging
 import sqlite3
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
+from app import termo_conduta
 from app.admin import eh_admin, nome_reservado
 from app.presenca import onde_do_cliente
 from app.rotas_comum import (
@@ -38,6 +39,8 @@ def _rota_cadastro(app, c) -> None:
         except sqlite3.IntegrityError:
             return _erro(409, "usuario_existente", "Esse usuário já existe.")
         cadastros.criou(ip, agora)
+        if body.get("termo") is True:  # Fase 2, item 24: aceite do termo de conduta no cadastro
+            await asyncio.to_thread(termo_conduta.aceitar, store, user.id, agora)
         _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
 
@@ -145,6 +148,26 @@ def _rota_eu(app, c) -> None:
         if eh_admin(settings, user.username):
             dados["admin"] = True
         return dados
+
+
+def _rota_termo(app, c) -> None:
+    clock, store, settings = c.clock, c.store, c.settings
+
+    @app.get("/api/termo")
+    async def ler_termo():
+        return {"versao": termo_conduta.VERSAO, "titulo": termo_conduta.TITULO, "texto": list(termo_conduta.TEXTO)}
+
+    @app.post("/api/eu/termo")
+    async def aceitar_termo(request: Request):
+        """Fase 2, item 24: aceite de um toque do termo de conduta (a versão vem do servidor, nunca do cliente)."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        if str(body.get("versao") or "") != termo_conduta.VERSAO:
+            return _erro(409, "termo_versao", "O termo mudou. Leia a versão nova para aceitar.")
+        await asyncio.to_thread(termo_conduta.aceitar, store, user.id, clock())
+        return _public_user(store, settings, user, clock())
 
 
 def topo_do_jogador(store, settings, user, character, moment: int) -> dict:
@@ -280,6 +303,7 @@ def instalar(app, c) -> None:
     _rota_sair_de_todas(app, c)
     _rota_eu(app, c)
     _rota_topo(app, c)
+    _rota_termo(app, c)
     _rota_preferencias(app, c)
     _rota_enviar_feedback(app, c)
 

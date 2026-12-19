@@ -28,6 +28,7 @@ from datetime import date, timedelta
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app import termo_conduta
 from app.pvp import DuelError, DuelService
 
 # (id, título, descrição, raridade, métrica, alvo)
@@ -370,6 +371,7 @@ def install_pvp_routes(app, store, narrator, *, authenticate, error, read_body) 
     @app.post("/api/duelos/{duel_id}/turno")
     async def turno(duel_id: str, request: Request):
         async def act(user):
+            termo_conduta.exigir(duels.store, user.id, DuelError)  # Fase 2, item 24: sem o aceite, nada de turno
             body = await read_body(request)
             return await duels.turn(user, duel_id, str(body.get("texto") or ""))
         return await run(request, act)

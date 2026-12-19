@@ -17,6 +17,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 
 
+from app import termo_conduta
 from app.billing import ACTIVATED, CANCELED, apply_billing_event
 from app.admin import instalar_rotas_admin
 from app.presenca import Presenca
@@ -330,7 +331,8 @@ def create_app(
 
     @app.post("/api/sagas/{saga_id}/turnos")
     async def turno(saga_id: str, request: Request):
-        user = _user(request, store)
+        # Fase 2, item 24: sem o aceite do termo de conduta, a resposta já é a recusa (403, código "termo").
+        user = termo_conduta.barrar(store, _user(request, store))
         if isinstance(user, JSONResponse):
             return user
         body = await _body(request)

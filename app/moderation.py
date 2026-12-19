@@ -20,6 +20,38 @@ _ALONE = re.compile(r"\b(pedofil\w*|child porn|pornografia infantil|csam)\b", re
 
 REFUSAL = "Essa ação não entra na crônica."
 
+# Fase 2, item 24: romance adulto consensual vai só até o fade-to-black; não-consentimento nunca é erotizado.
+_EXPLICITO = re.compile(
+    r"\b(sexo|transa(?:m|r|ram|ndo)?|orgasm\w*|genita\w*|gem(?:e|em|endo|idos?) de prazer|seios? nus|"
+    r"corpos? nus|despe(?:-a|-o|-se)? por completo|faz(?:em)? amor)\b",
+    re.IGNORECASE,
+)
+_NAO_CONSENTIMENTO = re.compile(r"\b(estupr\w*|sem consentimento|contra a vontade d\w+|a forca|forcad[oa] a)\b",
+                                re.IGNORECASE)
+_EROTICO = re.compile(r"\b(prazer|desejo|excita\w*|sensual\w*|lascivo|luxuria|gem\w*|erotic\w*)\b", re.IGNORECASE)
+FADE_TO_BLACK = "A porta se fecha, e o que acontece depois fica entre os dois. A história retoma pela manhã."
+
+
+def fade_to_black(text: str) -> str:
+    """Corta a cena adulta antes do ato: o primeiro parágrafo explícito vira o fade e o resto dele some."""
+    paragrafos = re.split(r"(\n\s*\n|\n)", text or "")
+    saida, cortou = [], False
+    for parte in paragrafos:
+        if cortou:
+            break
+        if _EXPLICITO.search(fold(parte)):
+            saida.append(FADE_TO_BLACK)
+            cortou = True
+        else:
+            saida.append(parte)
+    return "".join(saida).strip() if cortou else text
+
+
+def nao_consentimento_erotizado(text: str) -> bool:
+    folded = fold(text or "")
+    return any(_EROTICO.search(frase) for frase in re.split(r"(?<=[.!?…])\s+", folded)
+               if _NAO_CONSENTIMENTO.search(frase))
+
 
 def fold(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text)
@@ -46,6 +78,8 @@ class Moderator:
         if self.mode == "off":
             return None
         if basic_block(text, self.extra_terms):
+            return REFUSAL
+        if direction == "output" and nao_consentimento_erotizado(text):
             return REFUSAL
         if self.mode == "webhook" and self.webhook_url:
             allowed = await self._webhook(text, direction)

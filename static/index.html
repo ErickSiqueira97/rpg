@@ -148,6 +148,7 @@
       <div id="auth-confirmar" hidden>
         <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
+        <label class="auth-termo"><input id="termo-aceite" type="checkbox"> Li e aceito o <button type="button" id="ver-termo" class="botao-link">termo de conduta</button></label>
       </div>
       <details id="auth-esqueci" class="auth-esqueci">
         <summary>Esqueci a senha</summary>
@@ -955,6 +956,7 @@
           <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
           <h3 id="painel-abertos-titulo" hidden></h3>
           <ul id="painel-abertos" class="pontos-abertos" hidden></ul>
+          <div id="painel-guilda" hidden></div>
           <h3 id="painel-perguntas-titulo" hidden>Perguntas em aberto</h3>
           <ul id="painel-perguntas" class="perguntas-abertas" hidden></ul>
           <h3>Linha do tempo</h3>

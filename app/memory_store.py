@@ -99,6 +99,31 @@ MEMORY_MIGRATIONS = {
         ALTER TABLE feedback ADD COLUMN status TEXT NOT NULL DEFAULT 'novo';
         CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback(status, created_at);
     """,
+    # Fase 2, item 22: Diário da Guilda por mesa (escopo da campanha: os atos de uma saga compartilham).
+    "diario_guilda_v1": """
+        CREATE TABLE IF NOT EXISTS diario_guilda (
+            character_id TEXT NOT NULL,
+            campanha TEXT NOT NULL,
+            chave TEXT NOT NULL,
+            saga_id TEXT NOT NULL,
+            tipo TEXT NOT NULL,
+            texto TEXT NOT NULL,
+            turno INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (character_id, campanha, chave)
+        );
+        CREATE INDEX IF NOT EXISTS idx_diario_guilda ON diario_guilda(character_id, campanha, created_at);
+    """,
+    # Fase 2, item 24: aceite do termo de conduta, por conta e por versão, com a data.
+    "termo_conduta_v1": """
+        CREATE TABLE IF NOT EXISTS termos_aceites (
+            user_id TEXT NOT NULL,
+            versao TEXT NOT NULL,
+            aceito_em INTEGER NOT NULL,
+            PRIMARY KEY (user_id, versao)
+        );
+    """,
 }
 
 FEEDBACK_STATUS = ("novo", "visto", "resolvido")
@@ -139,6 +164,51 @@ class MemoryStoreMixin:
                 self._db.executescript(script)
                 self._db.execute("INSERT OR IGNORE INTO schema_migrations (id, applied_at) VALUES (?, strftime('%s','now'))", (nome,))
                 self._db.commit()
+
+    # ------------------------------------------------------------------ Diário da Guilda (Fase 2, item 22)
+    def diario_guilda(self, character_id: str, campanha: str) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT chave, saga_id, tipo, texto, turno, created_at FROM diario_guilda "
+                "WHERE character_id = ? AND campanha = ? ORDER BY created_at, turno, chave",
+                (character_id, campanha),
+            ).fetchall()
+        return [{k: row[k] for k in ("chave", "saga_id", "tipo", "texto", "turno", "created_at")} for row in rows]
+
+    def diario_guilda_gravar(self, character_id: str, campanha: str, saga_id: str, entrada: dict, turno: int) -> None:
+        import time
+
+        agora = int(time.time() * 1000)
+        with self._lock:
+            atual = self._db.execute(
+                "SELECT chave FROM diario_guilda WHERE character_id = ? AND campanha = ? AND chave = ?",
+                (character_id, campanha, entrada["chave"]),
+            ).fetchone()
+            if atual:
+                self._db.execute(
+                    "UPDATE diario_guilda SET texto = ?, updated_at = ? WHERE character_id = ? AND campanha = ? AND chave = ?",
+                    (entrada["texto"][:300], agora, character_id, campanha, entrada["chave"]),
+                )
+            else:
+                self._db.execute(
+                    "INSERT INTO diario_guilda (character_id, campanha, chave, saga_id, tipo, texto, turno, created_at, "
+                    "updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (character_id, campanha, entrada["chave"], saga_id, entrada["tipo"], entrada["texto"][:300],
+                     int(turno), agora, agora),
+                )
+            self._db.commit()
+
+    # ------------------------------------------------------------------ termo de conduta (Fase 2, item 24)
+    def termo_aceito(self, user_id: str, versao: str) -> bool:
+        with self._lock:
+            return self._db.execute("SELECT 1 FROM termos_aceites WHERE user_id = ? AND versao = ?",
+                                    (user_id, versao)).fetchone() is not None
+
+    def registrar_aceite_termo(self, user_id: str, versao: str, agora: int) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR IGNORE INTO termos_aceites (user_id, versao, aceito_em) VALUES (?,?,?)",
+                             (user_id, versao, int(agora)))
+            self._db.commit()
 
     # ------------------------------------------------------------------ gravação (dentro de uma transação)
     def _memory_write(self, db, saga_id: str, registro: dict, now: int) -> dict:

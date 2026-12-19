@@ -647,14 +647,15 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
 def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) -> list[str]:
     from app.engine.world import add_stars, notice_crime
 
+    from app.echo import alvo_citado
+    from app.reputacao import consequencia_do_crime
+
     text = _fold(action)
-    crime = ""
-    if "homic" in text or re.search(r"\b(mato|matar|assassino)\b", text):
-        crime = "homicidio"
-    elif "assalto" in text or "roubo armado" in text:
-        crime = "roubo"
-    elif "furto" in text or "pungo" in text or "roubo a carteira" in text:
-        crime = "furto"
+    # Fase 2, item 24: o alvo é um NPC da cena (não um inimigo em combate). "Mato o lobo" na luta não é crime.
+    alvo = alvo_citado(world, action)
+    inimigos = {_fold(str(i.get("nome"))) for i in world.get("inimigos") or [] if isinstance(i, dict)}
+    alvo_npc = alvo if alvo and _fold(alvo) not in inimigos else ""
+    crime = _tipo_de_crime(text, bool(alvo_npc))
     if not crime:
         return []
     proficient = "furtividade" in pericias_proficientes(sheet)
@@ -672,9 +673,36 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
     prof = proficiency_bonus(sheet)
     soma = soma_do_teste(used, modifier(character.attributes.get("agilidade", 10)), prof if proficient else 0,
                          prof if "furtividade" in set(sheet.get("especializacao") or []) else 0, flat)
+    consequencia = consequencia_do_crime(world, crime, alvo_npc, noticed)
     if noticed:
-        return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — visto (procurado {stars}★)."]
-    return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — sem testemunhas (pista deixada)."]
+        return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — visto (procurado {stars}★).", *consequencia]
+    return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — sem testemunhas (pista deixada).", *consequencia]
+
+
+_CRIME_EXPLICITO = (
+    ("homicidio", r"\bassassin(?:ar|ei)\b|\bcometo (?:um )?homicidio\b|\bassassino (?:o|a)\s+\w+"),
+    ("roubo", r"\bassalt(?:o|ar|ei)\b|\broubo armado\b"),
+    ("furto", r"\b(?:faco|cometo|tento) (?:o |um )?furto\b|\bfurt(?:o|ar|ei)\s+(?:a|o|um|uma|as|os|sua|seu)\b|"
+              r"\bpungo\b|\broubo a (?:carteira|bolsa)\b|\bsurrupi(?:o|ar|ei)\b|\bafano\b|\bbato a carteira\b"),
+)
+_CRIME_CONTRA_NPC = (
+    ("homicidio", r"\b(?:mato|matar|degolo|degolar|estrangulo|envenen\w*)\b"),
+    ("roubo", r"\b(?:roubo|roubar|tomo a forca|arranco (?:a|o) \w+ d[ae])\b"),
+    ("agressao", r"\b(?:soco|esmurro|agrido|agredir|espanco|espancar|chuto|esbofeteio|bato n[oa])\b"),
+    ("vandalismo", r"\b(?:incendeio|quebro a (?:barraca|banca|vitrine)|depredo)\b"),
+)
+
+
+def _tipo_de_crime(texto: str, contra_npc: bool) -> str:
+    """Crime declarado: palavra explícita (furto, assalto, homicídio) ou ato violento contra um NPC da cena."""
+    for crime, padrao in _CRIME_EXPLICITO:
+        if re.search(padrao, texto):
+            return crime
+    if contra_npc:
+        for crime, padrao in _CRIME_CONTRA_NPC:
+            if re.search(padrao, texto):
+                return crime
+    return ""
 
 
 def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:

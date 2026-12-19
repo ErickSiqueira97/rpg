@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from app import termo_conduta
 from app.engine.equipment import grant_starting_kit
 from app.engine.resolve import fresh_world
 from app.engine.world import apply_satchel
@@ -241,6 +242,7 @@ class RodadaDaMesa:
         now = self.now()
         dia = atual[0]["turno_dia"] if ja_pronto else ""
         if pronto and not ja_pronto:
+            termo_conduta.exigir(self.store, user.id, GrupoErro)  # Fase 2, item 24
             recusa = await self.narrator.moderator.check(texto, "input")
             if recusa:
                 raise GrupoErro(400, "moderacao", recusa)

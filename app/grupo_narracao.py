@@ -6,6 +6,7 @@ import json
 import time
 from contextlib import asynccontextmanager
 
+from app.moderation import fade_to_black
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
 from app.gate import GateFull, GateTimeout
@@ -197,6 +198,7 @@ class NarracaoDaMesa:
                     texto = _cena_de_reserva(travados)
             if not texto:
                 raise GrupoErro(503, "narrador", "O mestre não devolveu a cena. Nada foi gravado; tentem de novo.")
+            texto = fade_to_black(texto)  # Fase 2, item 24: romance adulto só até o fade-to-black
             recusa = await self.narrator.moderator.check(texto, "output")
             if recusa is not None:
                 texto = "A cena se fecha antes de mostrar isso. Tentem outra ação."

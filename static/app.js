@@ -1152,6 +1152,7 @@ async function entrar(path) {
     body: JSON.stringify({
       usuario: document.querySelector("#usuario").value.trim(),
       senha: document.querySelector("#senha").value,
+      termo: path === "/api/cadastro" && document.querySelector("#termo-aceite").checked,
     }),
   });
   token = "1";
@@ -1208,6 +1209,10 @@ authForm.addEventListener("submit", (event) => {
   if (criar && !conferirUsuario()) {
     erro.textContent = USUARIO_AVISO;
     document.querySelector("#usuario").focus();
+    return;
+  }
+  if (criar && !document.querySelector("#termo-aceite").checked) {
+    erro.textContent = "Para criar a conta, aceite o termo de conduta.";
     return;
   }
   if (criar && document.querySelector("#senha").value !== document.querySelector("#senha2").value) {
@@ -1649,7 +1654,7 @@ let lojaJsCarregando = null;
 function carregarLojaJs() {
   lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/loja.js?v=11";
+    script.src = "/static/loja.js?v=12";
     script.onload = pronto;
     script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
     document.head.append(script);
@@ -1850,9 +1855,21 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // Bug 11: quem volta do duelo ou da campanha vê nível, XP e PV atuais no saguão, sem recarregar.
 window.atualizarSaguao = () => carregarFichas().then(carregarCidade).catch(() => {});
 
+// Fase 2, item 24: termo de conduta (static/termo.js, tardio). Conta antiga aceita no próximo login.
+const TERMO_JS = "/static/termo.js?v=1";
+async function pedirTermo(termo) {
+  await carregarTardio(TERMO_JS);
+  return window.rpgTermo.pedir(termo, api);
+}
+document.querySelector("#ver-termo").addEventListener("click", async () => {
+  await carregarTardio(TERMO_JS);
+  window.rpgTermo.mostrar(await api("/api/termo"));
+});
+
 async function abrirJogo(jogador) {
   authEl.hidden = true;
   if (!jogador) jogador = await api("/api/eu");
+  if (jogador.termo && jogador.termo.pendente) jogador = await pedirTermo(jogador.termo);
   mostrarJogador(jogador);
   await carregarFichas();
   await carregarMissoes().catch(() => {});
@@ -5123,6 +5140,20 @@ function atualizarEstadoMissao(mundo) {
 
 // Diário: linha do tempo curta. Cada linha do resumo vira um passo de até ~140 caracteres (a primeira
 // frase), sem repetir a narração do log palavra por palavra nem as pistas, que têm a seção própria.
+// Fase 2, item 22: o Diário da Guilda (registrado pelo motor) mostra decisões e quem o herói já conhece.
+function desenharDiarioDaGuilda(entradas) {
+  const caixa = document.querySelector("#painel-guilda");
+  const blocos = [["decisao", "Decisões"], ["npc", "Quem você conhece"]].flatMap(([tipo, titulo]) => {
+    const itens = entradas.filter((e) => e.tipo === tipo);
+    if (!itens.length) return [];
+    const lista = document.createElement("ul");
+    lista.append(...itens.map((e) => Object.assign(document.createElement("li"), { textContent: e.texto })));
+    return [Object.assign(document.createElement("h3"), { textContent: titulo }), lista];
+  });
+  caixa.replaceChildren(...blocos);
+  caixa.hidden = !blocos.length;
+}
+
 function linhasDoDiario(resumo, pistas) {
   const narrado = [...document.querySelectorAll("#log .narrador")].map((p) => p.textContent.replace(/\s+/g, " ").trim());
   const jaPistas = new Set((pistas || []).map((p) => String(p).trim()));
@@ -5315,6 +5346,7 @@ function preencherPainel(mundo, resumo, ficha) {
   document.querySelector("#painel-abertos-titulo").textContent = abertos.titulo;
   document.querySelector("#painel-abertos-titulo").hidden = !abertos.titulo;
   abertosLista.hidden = !abertos.itens.length;
+  desenharDiarioDaGuilda(mundo.diarioGuilda || []);
   // A grande pergunta desta história (app/ganchos.py) e as perguntas que outras histórias deixaram.
   const pergunta = (mundo.gancho && mundo.gancho.pergunta) || "";
   document.querySelector("#painel-pergunta").textContent = pergunta;

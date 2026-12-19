@@ -567,7 +567,7 @@ def _rota_comprar_na_cidade(app, c) -> None:
 
         def comprar(satchel: dict) -> dict:
             # Preço, moeda, limite e espaço vêm do catálogo de ofertas do servidor.
-            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE)
+            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE, sheet=character.sheet or {})
 
         try:
             result = store.spend_runas_on_satchel(user.id, character_id, key, clock(), comprar)
