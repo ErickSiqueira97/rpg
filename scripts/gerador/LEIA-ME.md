@@ -1,0 +1,61 @@
+# Importador de missões: como rodar um lote
+
+O importador transforma **uma missão já adaptada** (um YAML revisado) em todas as superfícies do jogo, e confere
+tudo antes de devolver. A adaptação criativa (marcos, escolha, textos) continua sendo humana e aprovada pelo
+Erick por lote ou arquétipo. O script cuida da parte mecânica.
+
+## Por missão
+
+1. Copie `entradas/labirinto-dos-espelhos-quebrados.yaml` para `entradas/<id>.yaml` e escreva a adaptação.
+   Os comentários do arquivo explicam cada campo. A carta é só esqueleto: nada de texto corrido da carta,
+   nem de XP, ouro ou números de mesa.
+2. Confira as imagens com os próprios olhos, nunca pelo nome do arquivo:
+   - a arte limpa da carta serve (sem o selo, rosto e sujeito dentro do quadro)?
+   - o mapa casado mostra o lugar? Um casamento `aproximado` só passa com `conferido_visualmente: true`, e só
+     marque isso depois de olhar a imagem nos 4 critérios do estudo do mapa: tipo de local, elemento
+     central, paleta e nenhuma contradição.
+3. Simule, sem escrever nada:
+
+       python scripts/gerar_missao.py scripts/gerador/entradas/<id>.yaml --pacote <pasta do pacote> --dry-run
+
+4. Gere de verdade. A validação embutida roda sozinha (autoconferência mais os testes amarrados, cerca de 10 s):
+
+       python scripts/gerar_missao.py scripts/gerador/entradas/<id>.yaml --pacote <pasta do pacote> --relatorio /tmp/<id>.md
+
+5. Cole o relatório no corpo do PR do lote.
+
+A pasta do pacote nunca entra no repositório. Passe-a com `--pacote` ou com a variável `RPG_PACOTE`. Os caminhos
+de `assets.*` na entrada são relativos a ela.
+
+## O que o script faz e recusa
+
+- Ele escreve `data/missoes/<id>.json` (roteiro, escolha, item, entrega, banner e campos do molde unificado),
+  `data/mapas/missao-<id>.json`, o fundo do mapa e os dois banners em invólucro SVG, e as entradas em
+  `data/bestiario.json`, `data/ganchos.json`, `docs/referencias/mapeamento.json` (contagens calculadas),
+  `LICENSES-ASSETS.md` e `static/arte-ia.js`. Nenhum arquivo Python muda por missão.
+- Rodar de novo com a mesma entrada não muda nenhum byte.
+- Um id já gerado com outro conteúdo **falha** e pede `--force`. Use `--force` só para regravar uma missão que o
+  próprio importador gerou. Um id de conteúdo feito à mão nunca é sobrescrito, nem com `--force`.
+- Ele também recusa:
+  - besta fora da faixa do nível;
+  - vulnerabilidade a dano de arma;
+  - missão sem escolha consequente;
+  - marco sem crédito pelo motor;
+  - `tipo: campanha`;
+  - mesa acima de 8;
+  - falta de `selo_origem`;
+  - número de recompensa na entrada;
+  - banner com o selo da carta (a proporção denuncia);
+  - mapa aproximado sem conferência visual;
+  - forma de gancho repetindo a do vizinho no rank.
+- `--sem-testes` existe só para desenvolvimento. O relatório diz quando a validação não rodou.
+
+## Cronômetro do lote
+
+Registre por missão, no formato do teste de tempo do #289:
+- adaptação (escrever o YAML);
+- geração (o tempo que o relatório mostra);
+- CI;
+- merge e deploy.
+
+Separe trabalho efetivo de espera.

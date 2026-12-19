@@ -67,6 +67,7 @@ Novos:
 - `scripts/gerador/entradas/labirinto-dos-espelhos-quebrados.yaml`: a entrada da Missão 02.
 - `scripts/gerador/LEIA-ME.md`: como o Caju roda um lote, com o formato da entrada comentado.
 - `app/missoes_geradas.py` e `data/missoes/<id>.json`.
+- `tests/test_missoes_geradas.py`: toda missão de `data/missoes/` ocupa todas as superfícies e nasce no molde.
 - `tests/test_gerar_missao.py`: o importador em diretório temporário (gera, roda de novo sem mudança,
   recusa id repetido sem `--force`, recusa besta fora da faixa, recusa aproximado sem conferência, recusa
   missão sem escolha, dry-run não escreve nada) e a Missão 02 conferida no catálogo.
@@ -75,8 +76,13 @@ Editados pelo importador ao gerar a Missão 02: `data/bestiario.json`, `data/gan
 `docs/referencias/mapeamento.json`, `data/mapas/missao-<id>.json`, `static/img/mapas/<id>.svg`,
 `static/art/banners/<id>.svg` e `<id>-768.webp`, `LICENSES-ASSETS.md`, `static/arte-ia.js`.
 
-Editados à mão uma vez: `app/missions.py` (import do módulo), os 3 testes de catálogo (D3),
-`requirements.txt` (PyYAML e Pillow para os testes do importador), `docs/mapa-do-que-falta.md`.
+Editados à mão uma vez:
+- `app/missions.py` (import do módulo) e os quatro registros que somam as missões geradas (`escolhas_dados.py`,
+  `engine/equipment.py`, `poderes_mundo.py`, `banners.py`);
+- os 3 testes de catálogo (D3);
+- `.gitignore` (`!data/missoes/`);
+- `requirements-gerador.txt` (PyYAML e Pillow, instalados só no job de testes do CI, fora da imagem do jogo);
+- `docs/mapa-do-que-falta.md`.
 
 ## Formato da entrada (YAML)
 
@@ -108,14 +114,14 @@ roteiro e pagamento por tipo.
 ## Passos
 
 1. [x] Ler as entradas e o diff do #289; abrir este PR em rascunho com este documento.
-2. [ ] `app/missoes_geradas.py` + `data/missoes/`: o carregador registra uma missão de dados em todos os
+2. [x] `app/missoes_geradas.py` + `data/missoes/`: o carregador registra uma missão de dados em todos os
    registros. Prova: um JSON de teste vira missão jogável no catálogo.
-3. [ ] Leitor e validador da entrada (`scripts/gerador/entrada.py`), com os testes de recusa.
-4. [ ] Superfícies JSON e texto: missão, mapa (posições do molde), bestiário, ganchos, mapeamento (contagens
+3. [x] Leitor e validador da entrada (`scripts/gerador/entrada.py`), com os testes de recusa.
+4. [x] Superfícies JSON e texto: missão, mapa (posições do molde), bestiário, ganchos, mapeamento (contagens
    calculadas), licenças, ícone do item; formatação idêntica à de cada arquivo; idempotência e `--force`.
-5. [ ] Assets: banner 936 px e 768 px, mapa 1600 px ≤ 600 KB, invólucros SVG+base64, pesos e proporção
+5. [x] Assets: banner 936 px e 768 px, mapa 1600 px ≤ 600 KB, invólucros SVG+base64, pesos e proporção
    conferidos.
-6. [ ] Validação embutida: os testes amarrados do #289 mais as autoconferências; relatório final.
+6. [x] Validação embutida: os testes amarrados do #289 mais as autoconferências; relatório final.
 7. [ ] Entrada da Missão 02 e geração pelo script, com o tempo medido. **Bloqueio:** faltam o mapa "Salas
    do espelho encantado" e a arte limpa da carta 02, pedidos à Sasa em 19/12. Sem eles, a missão não sobe
    com arte errada nem inventada.
@@ -144,6 +150,12 @@ roteiro e pagamento por tipo.
 
 ## Checkpoint
 
-- Feito: passo 1.
-- Falta: passos 2 a 8.
-- Próximo passo exato: passo 2, o carregador `app/missoes_geradas.py`.
+- Feito: passos 1 a 6. O importador roda de ponta a ponta com imagens sintéticas: gera as superfícies, a
+  segunda rodada não muda nenhum byte e a validação embutida passa (185 testes amarrados, ~8 s no total).
+  Ela pegou de verdade uma regra do bestiário (vulnerabilidade a dano de arma), que virou checagem da entrada.
+  Também apareceu um `.gitignore` que escondia `data/missoes/`, corrigido.
+- Falta: passo 7 (gerar a Missão 02 com o mapa e a arte reais) e passo 8.
+- Próximo passo exato: receber `mapas/salas-do-espelho-encantado.png` e `artes-limpas/arte-02.png` do pacote,
+  conferir o mapa a olho e marcar `conferido_visualmente: true` na entrada, depois rodar
+  `python scripts/gerar_missao.py scripts/gerador/entradas/labirinto-dos-espelhos-quebrados.yaml --pacote <pasta> --relatorio /tmp/m02.md`
+  e colar o relatório no corpo do PR.

@@ -1,0 +1,220 @@
+# Missão 02 do pacote "+75 Missões Prontas para RPG": a prova do importador (Fase 1 do Plano Master).
+# A carta 02 entra só como esqueleto (a vila sobre o labirinto, o mago preso, o enigma do reflexo, os reflexos
+# sombrios, o Reflexo Faminto e a reviravolta do rosto escondido). Texto, nomes novos e números são do
+# Multiverso: XP e Runas saem da tabela do rank, a besta fica na faixa do nível e o item usa efeitos do motor.
+#
+# Gerar:  python scripts/gerar_missao.py scripts/gerador/entradas/labirinto-dos-espelhos-quebrados.yaml --pacote <pasta>
+# Os caminhos de assets.* são relativos à pasta do pacote (--pacote ou RPG_PACOTE), que nunca entra no repo.
+
+id: labirinto-dos-espelhos-quebrados
+carta: 2
+tipo: missao
+titulo: "O Labirinto dos Espelhos Quebrados"
+lugar: "Calix, a vila dos vidraceiros, e o labirinto embaixo dela"
+rank: D
+nivel: 3
+duracao: "cerca de 12 a 15 turnos"
+objetivo: >-
+  Descobrir de onde vêm os gritos sob Calix, achar o caminho do labirinto de espelhos e decidir o destino
+  do labirinto e de quem o ergueu.
+
+# ---------------------------------------------------------------- molde unificado (Missão × Trilha)
+modos: [solo, mesa]
+herois: {min: 1, max: 4}       # mesa até 8 no sistema; o enigma do reflexo fica confuso com mais de 4
+selo_origem: nenhum            # porta: Missões
+span_estimado: {turnos_solo: "12 a 15", rodadas_mesa: "10 a 12"}
+capangas:
+  - {id: reflexo_sombrio, nome: "Reflexo Sombrio", vida: 7, ca: 12, ataque: 3, dado: 6, qtdDados: 1, danoMod: 1, tipoDano: psiquico}
+recompensa_mesa: {tipo: selo, nome: "Selo do Espelho Inteiro"}
+
+abertura: >-
+  Abra a missão em Calix, ao entardecer, na praça dos vidraceiros. Um grito abafado sobe pelas frestas do
+  calçamento e todas as janelas da vila tremem juntas. A vidraceira Iolanda Brasa espera o herói ao lado do
+  poço seco, com uma lamparina e um caco de espelho na mão. Não decida a ação do protagonista.
+
+cenas:
+  - >-
+    Calix vive de soprar vidro, e há três noites as vidraças da vila racham sozinhas enquanto gritos sobem do
+    chão. Iolanda Brasa, a vidraceira mais velha, contrata a Guilda: quer saber o que grita embaixo da vila
+    antes que alguém desça sozinho.
+  - >-
+    O poço seco da praça desce até um corredor de espelhos que ninguém em Calix construiu. Os espelhos estão
+    quebrados de propósito, em ângulos certos, e o corredor se divide em caminhos que voltam sempre ao mesmo
+    ponto.
+  - >-
+    O caminho certo não aparece de frente: só no reflexo. Quem olha o corredor pelos cacos vê a passagem que os
+    olhos não veem. Reflexos sombrios rondam os corredores e copiam os gestos de quem passa.
+  - >-
+    No centro do labirinto há dois Ostrel: um mago velho preso atrás de um espelho inteiro, pedindo para ser
+    libertado, e outro, idêntico, que jura ser o verdadeiro. Ostrel guarda um segredo sobre o próprio rosto
+    (NPC com segredo).
+  - >-
+    O Reflexo Faminto, o duplo que se alimenta dos rostos de quem se perde, defende o espelho-mãe no coração
+    do labirinto. Só se chega a ele depois de achar o caminho do reflexo e falar com os dois Ostrel.
+  - >-
+    Com o Reflexo superado, o espelho-mãe fica exposto. O destino do labirinto é do herói: libertar Ostrel e
+    deixar o labirinto de pé, quebrar o espelho-mãe e desfazer tudo, ou levar Ostrel a Calix para responder à
+    vila pelas vidraças quebradas.
+
+ambiente: {luz: penumbra, cobertura: parcial}
+
+mapa_lugar: "Labirinto dos espelhos, sob Calix"
+mapa_entrada: {titulo: "Poço seco da praça", subtitulo: "Calix"}
+
+npcs:
+  - id: ostrel
+    perfil: civil
+    nomePublico: "Ostrel, o mago atrás do espelho"
+    referencia: "mago preso no espelho"
+    identidade: "é Ostrel, o mago que ergueu o labirinto sob Calix há trinta anos"
+    segredo: >-
+      Ostrel criou o labirinto para esconder o próprio rosto: um feitiço antigo o fez envelhecer por dentro do
+      espelho, e o Reflexo Faminto nasceu da parte dele que não aceitou a velhice
+    termos: ["rosto de ostrel", "espelho-mae", "feitico do rosto"]
+    locais: ["labirinto", "centro do labirinto", "espelho-mae"]
+    pistasParaIdentificar: 3
+    marcoAoIdentificar: osDoisOstrel
+    pistas:
+      - {id: retratos, metodo: investigar, cd: 12, peso: 2,
+         texto: "Nos cacos do corredor central há o mesmo rosto riscado dezenas de vezes, cada vez mais velho."}
+      - {id: gestos, metodo: observar, cd: 12, peso: 1,
+         texto: "Os dois Ostrel piscam ao mesmo tempo, mas só um deles demora a desviar o olhar do espelho."}
+      - {id: nome, metodo: conversar, cd: 13, peso: 1,
+         texto: "Perguntado sobre Calix, um dos Ostrel lembra os nomes das vidraceiras de trinta anos atrás; o outro, não."}
+      - {id: moldura, metodo: arredores, cd: 11, peso: 1,
+         texto: "A moldura do espelho inteiro tem a assinatura de Ostrel por dentro, como quem fecha uma porta pelo lado certo."}
+
+marcos:
+  - id: entradaDoLabirinto
+    rotulo: "A origem dos gritos sob Calix descoberta"
+    tipo: exploracao
+    credito: local_alcancado
+    lugar: "Poço seco"
+    pendente: "Descobrir de onde vêm os gritos sob a vila"
+  - id: caminhoDoReflexo
+    rotulo: "O caminho do reflexo encontrado"
+    tipo: enigma
+    credito: teste_do_motor
+    lugar: "Corredor dos cacos"
+    pendente: "Achar o caminho certo no labirinto"
+  - id: osDoisOstrel
+    rotulo: "O verdadeiro Ostrel reconhecido"
+    tipo: social
+    credito: pista_identificada
+    lugar: "Centro do labirinto"
+    pendente: "Descobrir qual dos dois Ostrel diz a verdade"
+    escolha:
+      votavel: true
+      pergunta: >-
+        Um dos Ostrel pede que você quebre o espelho inteiro para libertá-lo agora. Quebrar o espelho na hora
+        ou esperar e ouvir os dois antes de tocar em qualquer vidro?
+      opcoes:
+        - id: quebrar
+          rotulo: "Quebrar o espelho"
+          texto: "Quebro o espelho inteiro para libertar Ostrel agora."
+          palavras: ["quebro o espelho", "quebrar o espelho", "estilhaco o espelho", "liberto ostrel agora"]
+          diario: "Quebrou o espelho inteiro sem ouvir os dois Ostrel."
+          eco: "quebrou o espelho na hora, o Reflexo Faminto acordou com fome e sem forma firme."
+          eco_voto: "Você votou por quebrar o espelho na hora."
+          efeito: {vida: 2, chefe: 0.15}
+        - id: ouvir
+          rotulo: "Ouvir os dois"
+          texto: "Espero e ouço os dois Ostrel antes de tocar em qualquer vidro."
+          palavras: ["ouco os dois", "ouvir os dois", "espero", "converso com os dois"]
+          diario: "Ouviu os dois Ostrel antes de tocar em qualquer vidro."
+          eco: "ouviu os dois Ostrel, percebeu qual deles não tinha reflexo e chegou ao espelho-mãe sabendo onde bater."
+          eco_voto: "Você votou por ouvir os dois antes de agir."
+          efeito: {pista: "O Ostrel sem reflexo no chão de vidro é o duplo: o verdadeiro sempre aparece nos cacos."}
+  - id: reflexoSuperado
+    rotulo: "Reflexo Faminto superado"
+    tipo: combate
+    credito: inimigo_superado
+    besta: reflexo_faminto
+    lugar: "Coração do labirinto"
+    pendente: "Enfrentar o que guarda o espelho-mãe"
+  - id: destinoDoLabirinto
+    rotulo: "Destino do labirinto de espelhos decidido"
+    tipo: decisao
+    credito: desfecho_decidido
+    lugar: "Espelho-mãe"
+    pendente: "Decidir o destino do labirinto e de quem o ergueu"
+    desfecho:
+      opcoes:
+        - "Libertar Ostrel e deixar o labirinto de pé"
+        - "Quebrar o espelho-mãe e desfazer o labirinto"
+        - "Levar Ostrel a Calix para responder à vila"
+      como: "diga o que o protagonista faz com o espelho-mãe e com Ostrel"
+
+besta:
+  id: reflexo_faminto
+  nome: "Reflexo Faminto"
+  tipo: aberracao
+  vida: 24
+  ca: 13
+  ataque: 5
+  dado: 8
+  qtdDados: 1
+  danoMod: 2
+  tipoDano: psiquico
+  resistencias: [psiquico]
+  vulnerabilidades: [radiante]
+  imunidades: []
+  lore: "Duplo de vidro que se alimenta dos rostos de quem se perde no labirinto sob Calix; nasceu da vaidade de quem o ergueu."
+  pergunta: "De quem é o rosto que o Reflexo Faminto mais quer roubar?"
+  pista: "Vive no coração do labirinto de espelhos, sob Calix."
+
+recompensa:
+  xp_runas: tabela_do_rank
+  item:
+    id: anel_do_reflexo
+    nome: "o Anel do Reflexo"
+    nome_entrega: "Anel do Reflexo"
+    apelidos: ["anel do reflexo"]
+    slot: acessorio
+    raridade: raro
+    efeitos:
+      - {tipo: pericia, pericia: percepcao, bonus: 2}
+    descricao: "Um aro de vidro escuro tirado do espelho-mãe. Quem o usa percebe o que só aparece no reflexo."
+    icone: "acessorios/anel-giz"
+
+gancho_registro:
+  em_jogo: >-
+    Os gritos sob Calix vêm do labirinto de espelhos que Ostrel ergueu para se esconder, e o Reflexo Faminto
+    que guarda o espelho-mãe é a parte dele que não aceitou envelhecer.
+  pergunta: "O que grita embaixo de Calix quando as vidraças racham?"
+  virada: >-
+    Ostrel criou o labirinto para esconder o próprio rosto, e o Reflexo Faminto nasceu da parte dele que não
+    aceitou a velhice.
+  frase: "Calix volta a soprar vidro em paz, mas um caco do Reflexo escapou pelo poço antes do último golpe."
+  proximo: null
+  forma: criatura_foge
+  ecos:
+    - id: eco-ostrel-em-calix
+      se: "(levo ostrel a calix|levar ostrel a calix|ostrel para calix|responder a vila)"
+      frase: "Ostrel varre a praça dos vidraceiros todas as manhãs, e Calix ainda não decidiu se o perdoa."
+      narrador: "Eco: em Calix, o herói levou Ostrel para responder à vila. Os vidraceiros o vigiam; ele não esconde mais o rosto."
+
+caca:
+  - especie: reflexo_faminto
+    candidata: true
+    motivo: "espécie nova desta missão; entra no bestiário com a ficha desta entrada"
+    habitat: "labirinto subterrâneo de espelhos"
+    pista:
+      tipo: marca
+      onde: caminhoDoReflexo
+      condicao: qualquer
+      texto: "Em todo caco do corredor falta o mesmo pedaço: o lugar onde deveria estar o rosto de quem olha."
+    efeito: avistada
+
+ameaca: null
+
+assets:
+  banner_status: carta
+  carta_no_pacote: "Missão 02/76"
+  arte_origem: "artes-limpas/arte-02.png"
+  mapa:
+    origem: "mapas/salas-do-espelho-encantado.png"
+    nome_no_pacote: "Salas do espelho encantado"
+    casamento: aproximado
+    conferido_visualmente: false   # a Sasa ou o Erick confere a imagem e muda para true antes de gerar
+    posicoes: molde
