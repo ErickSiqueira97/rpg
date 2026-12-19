@@ -796,6 +796,17 @@ def rotulo_reputacao(valor: int) -> str:
     return {1: "bem-visto", 0: "neutro", -1: "malvisto"}.get(valor, "inimigo")
 
 
+def aviso_de_nivel(sugerido: int | None, sheet: dict | None) -> dict:
+    """Fase 1d: o ato acima do nível do herói avisa no cartão, antes de entrar (antes, só se descobria lá dentro)."""
+    if not sheet or not sugerido:
+        return {}
+    nivel = int(sheet.get("nivel") or 1)
+    if int(sugerido) <= nivel:
+        return {}
+    return {"avisoNivel": f"Acima do seu nível: ato para o nível {sugerido}, seu herói está no {nivel}. "
+                          "Os inimigos batem mais forte."}
+
+
 def publica(saga: Saga, sheet: dict | None) -> dict:
     """O que o jogador pode ver da saga (sem a bíblia do mestre nem segredos dos NPCs)."""
     prog = progresso(sheet or {}, saga.id)
@@ -828,6 +839,7 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
                 "estado": estado_do_ato(saga, ato, prog),
                 "roteiroId": ato.script.id if ato.script else None,
                 "nivelSugerido": ato.script.recommended_level if ato.script else None,
+                **aviso_de_nivel(ato.script.recommended_level if ato.script else None, sheet),
                 "banner": banner(f"{saga.id}:{ato.numero}", ato.titulo, ato.resumo,
                                  fechado=estado_do_ato(saga, ato, prog) not in {"disponivel", "concluido"}),
             }

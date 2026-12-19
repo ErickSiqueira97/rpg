@@ -11,6 +11,7 @@ from app.factory import create_app
 from app.missions import CATALOG, format_script, mission_by_id, opening_command
 from app.missoes_c6 import MISSOES_C6
 from app.missoes_c10 import MISSOES_C10
+from app.missoes_geradas import MISSOES_GERADAS
 from app.missoes_topo import MISSOES_TOPO
 from app.travessias import TRAVESSIAS
 from app.sagas import ANACRONTE, ATO_1, ATO_2, CICATRIZ, contexto_campanha, formatar_campanha, publica, registrar_conclusao
@@ -19,10 +20,11 @@ FICHA = {"nome": "Lia", "origem": "Porto", "arquetipo": "Errante", "conceito": "
          "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
 
 MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS, *MISSOES_C10, *MISSOES_TOPO)]  # Fases C6, C8, C10 e plano de 15/12: missões solo e travessias
+GERADAS_IDS = [m.id for m in MISSOES_GERADAS]  # importador de missões (Fase 1 do Plano Master): entram por último no catálogo
 
 
 def test_atos_nao_entram_no_catalogo_de_missoes():
-    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal", *MISSOES_C6_IDS}
+    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal", "cripta-de-khorval", *MISSOES_C6_IDS, *GERADAS_IDS}
     assert mission_by_id("cicatriz-ato-1") is ATO_1  # mas o motor encontra o roteiro
     assert ATO_1.kind == ATO_2.kind == "saga"
 
@@ -60,7 +62,7 @@ async def test_fluxo_pela_api(tmp_path):
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         personagem = (await client.post("/api/personagens", headers=headers, json=FICHA)).json()
         missoes = (await client.get("/api/missoes")).json()["missoes"]
-        assert [m["id"] for m in missoes if not m["id"].startswith("contrato-")] == ["farol-de-vespera", "livro-do-sal", *MISSOES_C6_IDS]
+        assert [m["id"] for m in missoes if not m["id"].startswith("contrato-")] == ["farol-de-vespera", "livro-do-sal", *MISSOES_C6_IDS, "cripta-de-khorval", *GERADAS_IDS]
         sagas = (await client.get(f"/api/campanhas?personagemId={personagem['id']}", headers=headers)).json()["sagas"]
         assert sagas[0]["titulo"] == "A Cicatriz do Multiverso"
         cedo = await client.post("/api/sagas", headers=headers, json={"personagemId": personagem["id"], "roteiroId": ATO_2.id})

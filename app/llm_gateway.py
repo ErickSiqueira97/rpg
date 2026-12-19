@@ -38,6 +38,7 @@ from app.llm_respostas import (
     _valida,
     chunk_finish,
     chunk_model,
+    chunk_cached,
     chunk_usage,
     estimar_tokens,
     extrair_json,
@@ -422,12 +423,12 @@ class LiteLLMGateway:
                 entrada["tokensEntrada"] = piece.prompt_tokens
             if piece.completion_tokens is not None:
                 entrada["tokensSaida"] = piece.completion_tokens
+            if piece.cached_tokens is not None:
+                entrada["tokensCache"] = piece.cached_tokens
         provedor = entrada["provedor"]
         chave = entrada.get("slot") or provedor
         if motivo == "ok":
-            self._contar(chave, "ok")
-            reais = int(entrada.get("tokensEntrada") or 0) + int(entrada.get("tokensSaida") or 0)
-            self._contar(chave, "tokens", reais or int(entrada.get("tokensEstimados") or 0))
+            self._contar_sucesso(chave, entrada)
         elif motivo == "cota":
             self._contar(chave, "cota")
         elif motivo in {"timeout", "timeout_1o_token"}:
@@ -442,6 +443,14 @@ class LiteLLMGateway:
         if exc is not None and motivo in {"cota", "chave", "modelo"}:
             self.fila.registrar_falha(provedor, chave, motivo,
                                       redact(_error_text(exc), self.spec.secrets), _retry_after(exc))
+
+    def _contar_sucesso(self, chave: str, entrada: dict) -> None:
+        """Sucesso no contador do dia: tokens reais (ou estimados) e os de entrada servidos do cache de prompt."""
+        self._contar(chave, "ok")
+        reais = int(entrada.get("tokensEntrada") or 0) + int(entrada.get("tokensSaida") or 0)
+        self._contar(chave, "tokens", reais or int(entrada.get("tokensEstimados") or 0))
+        if entrada.get("tokensCache"):
+            self._contar(chave, "cache", int(entrada["tokensCache"]))
 
     def _contar(self, provedor: str, evento: str, quantidade: int = 1) -> None:
         contador = getattr(self, "contador", None)
@@ -466,7 +475,8 @@ class LiteLLMGateway:
         )
         prompt, completion = chunk_usage(response)
         return Piece(text=message_text(response), model=attempt.model or chunk_model(response),
-                     prompt_tokens=prompt, completion_tokens=completion, finish_reason=chunk_finish(response))
+                     prompt_tokens=prompt, completion_tokens=completion, cached_tokens=chunk_cached(response),
+                     finish_reason=chunk_finish(response))
 
     async def complete_json(
         self,

@@ -7,6 +7,7 @@ import secrets
 
 from app.grupo_comum import (
     CAMPANHA_INATIVA_SEGUNDOS,
+    CAMPO_PAUSA,
     CHAT_GUARDAR,
     CHAT_MAX,
     CHAT_POR_MINUTO,
@@ -21,6 +22,7 @@ from app.grupo_comum import (
     MIN_JOGADORES,
     SALA_INATIVA_SEGUNDOS,
     SALA_TOQUE_SEGUNDOS,
+    TEXTO_PAUSA,
     GrupoErro,
     _visao,
 )
@@ -58,7 +60,9 @@ class TelaDaMesa:
             "rodada": max(1, int(grupo["round"]) - int(dados.get("rodadaInicioAto") or 1) + 1) if grupo["state"] != "lobby" else 0,
             "rodadaGeral": grupo["round"], "resultado": grupo["resultado"], "anfitriao": grupo["host_user_id"] == user.id,
             "anfitriaoNome": nomes.get(grupo["host_user_id"], ""), "meuEstado": eu["state"] if eu else "",
-            "suaVez": grupo["state"] == "ativo" and not pronto,
+            "suaVez": grupo["state"] == "ativo" and not pronto and not dados.get(CAMPO_PAUSA),
+            # Campanha pausada (Fase 1d): a lista mostra "Retomar de onde parou".
+            "pausada": grupo["state"] == "ativo" and bool(dados.get(CAMPO_PAUSA)),
             "ato": {"numero": indice + 1, "total": total,
                     "titulo": (campanha.resumo_atos[indice] if campanha and indice < len(campanha.resumo_atos) else "")},
             "jogadores": [{"usuario": nomes.get(m["user_id"], ""), "estado": m["state"]} for m in membros if m["state"] in {"convidado", "aceito"}],
@@ -99,11 +103,15 @@ class TelaDaMesa:
                 "racaId": str((ficha.sheet or {}).get("racaId") or "") if ficha else "",
                 "corpo": str((ficha.sheet or {}).get("corpo") or "") if ficha else "",
                 "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "vidaTemp": int(h.get("vidaTemp") or 0),
+                "furia": bool(h.get("furiaAtiva")),  # selo "Em Fúria" na campanha (Fase 1d)
                 "pe": h.get("pe"), "peMax": h.get("peMax"),
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
                 # Sem turnos com narrador hoje: a mesa não espera por ele ("Faltam" não o lista).
-                "limiteIa": grupo["state"] == "ativo" and m["state"] == "aceito" and self._aviso_limite_ia(m["user_id"]) is not None,
+                # Quem já marcou pronto pagou o turno desta rodada (contador único, Fase 1d).
+                "limiteIa": (grupo["state"] == "ativo" and m["state"] == "aceito"
+                             and not (acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"])
+                             and self._aviso_limite_ia(m["user_id"]) is not None),
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
                 # Convite que a pessoa ainda não abriu: o saguão mostra "Convite pendente" e "Convidar de novo".
                 "pendente": m["state"] == "convidado" and not m["visto_at"] and m["user_id"] != user.id,
@@ -122,8 +130,12 @@ class TelaDaMesa:
         from app.mapas import objetivo_do_marco
 
         roteiro = str(mundo.get("roteiroId") or "")
+        from app.story_progresso import falta_do_marco
+
+        # "falta": o que o marco aberto pede (Fase 1d): identificar alguém, chegar ao lugar, vencer um teste...
         marcos = [{"rotulo": m.get("rotulo"), "feito": bool(progresso.get(m.get("id"))),
-                   "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or ""))}
+                   "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or "")),
+                   "falta": falta_do_marco(mundo, m, progresso)}
                   for m in mundo.get("marcosConclusao") or []]
         meus_ecos = [{"nome": e["nome"], "como": e["como"], "estado": e.get("estado", "")}
                      for e in (dados.get("ecos") or {}).get(user.id) or []]
@@ -162,12 +174,42 @@ class TelaDaMesa:
             # Sobrou só você na campanha: a tela oferece encerrar ou continuar sozinho (a mesa não trava).
             "sozinho": grupo["state"] == "ativo" and len(aceitos) == 1 and aceitos[0]["voce"],
             "sozinhoDecidido": dados.get("sozinho") == user.id,
+            # Campanha pausada (Fase 1d): o estado está salvo; qualquer jogador sentado retoma de onde parou.
+            "pausa": (dados.get(CAMPO_PAUSA) if grupo["state"] == "ativo" else None),
             # Você usou os turnos com narrador de hoje: o aviso do solo; a mesa segue sem a sua ação.
-            "limiteIa": self._aviso_limite_ia(user.id) if grupo["state"] == "ativo" else None,
+            "limiteIa": (self._aviso_limite_ia(user.id)
+                         if grupo["state"] == "ativo" and not (minha and minha["pronto"]) else None),
+            # Contador único de turnos (Fase 1d): o mesmo número do lobby e da missão, a cada resposta da mesa.
+            "cota": self._cota_da_mesa(user),
+            # Cabeçalho (Fase 1d): saldo, PV, nível e cota atualizam a cada rodada, não só no solo.
+            "meuTopo": self._meu_topo(grupo, user),
             # Liga Ranqueada: há resultado de noite ranqueada que você ainda não viu (a tela abre o pós-partida).
             "ligaPendente": bool(self.liga is not None and self.liga.tem_pendente(user.id)),
             **self._saguao(user, grupo),
         }
+
+    def _cota_da_mesa(self, user) -> dict:
+        from app.limite_ia import turnos_do_dia
+
+        dono = self._usuario(user.id)
+        return turnos_do_dia(self.store, self.settings, dono, self.now()) if dono else {"usados": 0, "limite": None}
+
+    def _meu_topo(self, grupo, user) -> dict | None:
+        """O que o topo da tela mostra do seu herói nesta mesa: Runas da carteira, PV desta noite, nível e cota."""
+        membro = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
+        ficha = self.store.get_character(user.id, membro["character_id"]) if membro and membro["character_id"] else None
+        if ficha is None:
+            return None
+        mundo = json.loads(grupo["world_json"] or "{}")
+        heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user.id) or {}
+        sheet = ficha.sheet or {}
+        # Fase 2, item 9: o mesmo topo do lobby (/api/topo), mais os PV desta noite.
+        from app.rotas_conta import topo_do_jogador
+
+        dono = self._usuario(user.id) or user
+        topo = topo_do_jogador(self.store, self.settings, dono, ficha, self.now())
+        topo.update({"vida": heroi.get("vida", sheet.get("vida")), "vidaMax": heroi.get("vidaMax", sheet.get("vidaMax"))})
+        return topo
 
     # ------------------------------------------------------------------ saguão (sala de espera)
     def _meu_detalhamento(self, grupo, user_id: str) -> dict | None:
@@ -270,34 +312,72 @@ class TelaDaMesa:
 
     def _fechar_paradas(self) -> None:
         """Sala (mesa em lobby) sem atividade por 30 min fecha sozinha; o código e os convites vencem junto.
-        Campanha em jogo sem ninguém na mesa, ou sem nenhuma ação por 30 min, é encerrada (sai do painel)."""
+        Campanha em jogo sem ninguém na mesa é encerrada (sai do painel). Campanha sem nenhuma ação por 30 min
+        pausa (Fase 1d): o estado fica salvo, a Liga não registra derrota e qualquer jogador da mesa retoma de
+        onde parou. A pausa mora no dados_json (sem estado novo na coluna, então sem migração nos dois bancos)."""
         now = self.now()
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET state = 'cancelado', codigo = '' WHERE state = 'lobby' AND updated_at < ?",
                             (now - SALA_INATIVA_SEGUNDOS,))
             paradas = self.db.execute(
-                """SELECT g.id, g.round, g.updated_at,
+                """SELECT g.id, g.round, g.updated_at, g.dados_json,
                           (SELECT COUNT(*) FROM grupo_membros m WHERE m.grupo_id = g.id AND m.state = 'aceito') AS jogando,
                           (SELECT MAX(a.updated_at) FROM grupo_acoes a WHERE a.grupo_id = g.id) AS ultima_acao
                    FROM grupos g WHERE g.state = 'ativo'""").fetchall()
-            encerradas = []
+            mexidas = []
             for g in paradas:
                 if g["id"] in self._ocupado:
                     continue  # o mestre está narrando agora
                 ultima = max(int(g["updated_at"] or 0), int(g["ultima_acao"] or 0))
+                dados = json.loads(g["dados_json"] or "{}")
                 if int(g["jogando"] or 0) == 0:
                     self._encerrar_sem_lock(g["id"], g["round"], "abandonada", "Todos deixaram a mesa. A campanha foi encerrada.", now)
-                elif now - ultima >= CAMPANHA_INATIVA_SEGUNDOS:
-                    self._encerrar_sem_lock(g["id"], g["round"], "inativa",
-                                            "A campanha foi encerrada: 30 minutos sem nenhuma ação na mesa.", now)
-                    # Liga: mesa parada conta como derrota para quem estava sentado (ninguém foge da derrota assim).
-                    parada = self.db.execute("SELECT * FROM grupos WHERE id = ?", (g["id"],)).fetchone()
-                    self._liga_fechar(parada, self._dados(parada), "derrota", now)
-                else:
+                elif dados.get(CAMPO_PAUSA) or now - ultima < CAMPANHA_INATIVA_SEGUNDOS:
                     continue
-                encerradas.append((g["id"], int(g["round"])))
-        for gid, rodada in encerradas:
+                else:
+                    self._pausar_campanha_sem_lock(g["id"], int(g["round"]), dados, "inativa", None, now)
+                mexidas.append((g["id"], int(g["round"])))
+        for gid, rodada in mexidas:
             self._devolver_prontos(gid, rodada)
+
+    def _pausar_campanha_sem_lock(self, grupo_id: str, rodada: int, dados: dict, motivo: str, quem: str | None, now: int) -> None:
+        """Pausa a campanha com o estado salvo. Chame com store._lock e a transação abertos."""
+        dados[CAMPO_PAUSA] = {"desde": now, "motivo": motivo}
+        self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?",
+                        (json.dumps(dados, ensure_ascii=False), now, grupo_id))
+        self._mensagem(grupo_id, rodada, "sistema", None, TEXTO_PAUSA[motivo].format(quem=quem or ""), now)
+
+    def pausar(self, user, grupo_id: str) -> dict:
+        """O anfitrião pausa a campanha (por exemplo, alguém ficou sem turnos hoje e o grupo prefere esperar)."""
+        grupo = self._grupo(grupo_id)
+        if grupo["host_user_id"] != user.id:
+            raise GrupoErro(403, "anfitriao", "Só o anfitrião pode pausar a campanha.")
+        if grupo["state"] != "ativo":
+            raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
+        if grupo_id in self._ocupado:
+            raise GrupoErro(429, "ocupado", "O mestre está narrando a rodada. Pause depois da cena.")
+        dados = self._dados(grupo)
+        if not dados.get(CAMPO_PAUSA):
+            with self.store._lock, self.db:
+                self._pausar_campanha_sem_lock(grupo_id, int(grupo["round"]), dados, "anfitriao", user.username, self.now())
+            self._devolver_prontos(grupo_id, int(grupo["round"]))
+        return self.ver(user, grupo_id)
+
+    def retomar(self, user, grupo_id: str) -> dict:
+        """Qualquer jogador sentado retoma a campanha pausada de onde parou (mesma rodada, mesmo mundo)."""
+        grupo = self._grupo(grupo_id)
+        membro = self._membro(grupo_id, user.id)
+        if grupo["state"] != "ativo" or membro["state"] != "aceito":
+            raise GrupoErro(409, "estado", "Esta campanha não pode ser retomada.")
+        dados = self._dados(grupo)
+        if dados.pop(CAMPO_PAUSA, None):
+            now = self.now()
+            with self.store._lock, self.db:
+                self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?",
+                                (json.dumps(dados, ensure_ascii=False), now, grupo_id))
+                self._mensagem(grupo_id, int(grupo["round"]), "sistema", None,
+                               f"{user.username} retomou a campanha de onde parou.", now)
+        return self.ver(user, grupo_id)
 
     def _bloqueia(self, a: str, b: str) -> bool:
         return bool(self.amigos is not None and self.amigos.bloqueado(a, b))
@@ -433,7 +513,22 @@ class TelaDaMesa:
         if not ja_avisado:
             u = self._usuario(user.id)
             self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo código.")
+        # Convite pendente (Fase 1d): quem entra pelo código já senta com um herói que pode jogar esta campanha (o
+        # primeiro que serve); antes ficava como "convidado" e a sala mostrava um convite pendente. Dá para trocar o herói
+        # no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
+        heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
+        if heroi is not None:
+            return self.aceitar(user, grupo["id"], heroi)
         return self.ver(user, grupo["id"])
+
+    def _heroi_para_a_sala(self, user_id: str, script_id: str) -> str | None:
+        for ficha in self.store.list_characters(user_id):
+            try:
+                self._personagem(user_id, ficha.id, script_id)
+            except GrupoErro:
+                continue
+            return ficha.id
+        return None
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
         grupo = self._grupo(grupo_id)
@@ -464,9 +559,11 @@ class TelaDaMesa:
         ids = list(ids)
         if not ids:
             return set()
-        return {r[0] for r in self._rows(
-            f"""SELECT m.user_id FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
-                WHERE g.state = 'ativo' AND m.state = 'aceito' AND m.user_id IN ({','.join('?' * len(ids))})""", ids)}
+        # A campanha pausada (Fase 1d) não conta como "em campanha" para os amigos.
+        return {r["user_id"] for r in self._rows(
+            f"""SELECT m.user_id, g.dados_json FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
+                WHERE g.state = 'ativo' AND m.state = 'aceito' AND m.user_id IN ({','.join('?' * len(ids))})""", ids)
+                if not json.loads(r["dados_json"] or "{}").get(CAMPO_PAUSA)}
 
     def companheiros(self, user_id: str, desde: int) -> list[tuple[str, str]]:
         """Quem jogou uma campanha em grupo comigo (começada), mais recente primeiro."""
@@ -501,10 +598,17 @@ class TelaDaMesa:
         if not rows:
             return None
         campanha = historia_por_id(rows[0]["script_id"])
-        return {"id": rows[0]["id"], "titulo": campanha.title if campanha else rows[0]["script_id"]}
+        return {"id": rows[0]["id"], "titulo": campanha.title if campanha else rows[0]["script_id"],
+                "pausada": bool(json.loads(rows[0]["dados_json"] or "{}").get(CAMPO_PAUSA))}
 
     def contadores_admin(self) -> dict:
         self._fechar_paradas()
-        contagem = {r["state"]: r["n"] for r in self._rows(
-            "SELECT state, COUNT(*) AS n FROM grupos WHERE state IN ('lobby', 'ativo') GROUP BY state")}
-        return {"salasAbertas": int(contagem.get("lobby", 0)), "campanhasGrupo": int(contagem.get("ativo", 0))}
+        salas = campanhas = pausadas = 0
+        for r in self._rows("SELECT state, dados_json FROM grupos WHERE state IN ('lobby', 'ativo')"):
+            if r["state"] == "lobby":
+                salas += 1
+            elif json.loads(r["dados_json"] or "{}").get(CAMPO_PAUSA):
+                pausadas += 1  # Fase 1d: pausada fica salva, mas não conta como campanha rodando
+            else:
+                campanhas += 1
+        return {"salasAbertas": salas, "campanhasGrupo": campanhas, "campanhasPausadas": pausadas}

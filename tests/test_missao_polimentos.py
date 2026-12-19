@@ -12,8 +12,8 @@ APP = (STATIC / "app.js").read_text(encoding="utf-8")
 
 
 def test_aviso_encosta_na_faixa_da_guilda_no_celular():
-    assert '#hub-tab-missao[aria-selected="true"]):has(.aviso-prova[data-sem-botao="true"]) > .guilda-faixa { margin-bottom: 0; }' in BLOCO
-    assert '#lobby #hub-painel-missao #prep-tecnicas:empty { display: none; }' in BLOCO
+    # Fase 4.1: a preparação mora em Aventuras (sem a faixa da Guilda em cima); o parágrafo vazio continua fora.
+    assert '#lobby #aventuras-preparar #prep-tecnicas:empty { display: none; }' in BLOCO
 
 
 def test_cta_fixo_reserva_a_propria_altura():
@@ -37,8 +37,9 @@ def test_polimentos_reteste_14c5fb7():
     # A confirmação diz quantos turnos restam hoje (o mesmo dado do HUD), só quando há limite.
     assert '"Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje()' in APP
     assert "cotaTurnosHoje = visivel;" in APP and "window.rpgCota.textoConfirmacao(cotaTurnosHoje)" in APP
-    # Saga: o herói vem primeiro na linha pequena, para as reticências não o esconderem.
-    assert '(ativa.personagemNome ? ativa.personagemNome + " · " : "") + nome' in APP
+    # Aventuras em andamento: o herói vem primeiro na linha pequena, para as reticências não o esconderem (o
+    # "Enquanto isso" da antiga aba Saga saiu na Fase 4.1).
+    assert 'antes: [saga.personagemNome || "Personagem", r.data].filter(Boolean).join(" · ")' in APP
     # Duelos no computador: cada cartão com a altura do próprio conteúdo.
     assert "#lobby #duelos .duelos-acoes { align-items: start; }" in UX
 

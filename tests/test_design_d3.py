@@ -40,9 +40,12 @@ def test_setas_do_carrossel_fora_do_cartao():
 def test_aventuras_viram_carrossel_com_o_par_padrao():
     carregar = _funcao(JS, "async function carregarSagas()")
     assert "renderizarAventuras(ativas)" in carregar
-    render = _funcao(JS, "function renderizarAventuras(ativas)")
-    assert "rpgCarrossel.montar(host" in render and 'rotulo: "Aventuras"' in render
-    carta = _funcao(JS, "function cartaCarrosselAventura(saga, abrirDetalhes)")
+    # Fase 4.1: o mesmo carrossel em Em andamento e em Histórico (concluídas), cada um com o seu rótulo.
+    render = _funcao(JS, "function renderizarAventuras(todas)")
+    assert 'rotulo: "Aventuras em andamento"' in render and 'rotulo: "Aventuras concluídas"' in render
+    montar = _funcao(JS, "function montarCarrosselAventuras(lista, sagas, o)")
+    assert "rpgCarrossel.montar(host" in montar and "rotulo: o.rotulo" in montar
+    carta = _funcao(JS, "function cartaCarrosselAventura(saga, abrirDetalhes, detalhesId)")
     for rotulo in ('"Continuar"', '"Recomeçar"', '"Rever"'):
         assert rotulo in carta
     assert "detalhes: abrirDetalhes" in carta and "banner: capaDaAventura(saga)" in carta

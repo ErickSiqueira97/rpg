@@ -155,11 +155,8 @@ for (const [w, h] of TAMANHOS) {
   ok(flH.faixa <= FAIXA_MAX, `${tam} herois: maior faixa vazia ${(flH.faixa * 100).toFixed(0)}% da tela (em y=${flH.onde})`);
   // Reteste do ajuste de 10/12: quando o próximo passo é a Prova, a faixa da Guilda do herói (ao lado) já diz o
   // mesmo, e o cartão sai; com rank, ele aparece na coluna dos heróis.
-  const passo = await p.evaluate(() => ({ vis: document.querySelector("#proximo-passo").checkVisibility(),
-    prova: document.querySelector("#proximo-passo").dataset.prova === "true", faixa: document.querySelector("#guilda-faixa").checkVisibility() }));
-  // No celular a lista de heróis é uma tela só dela: lá o próximo passo continua.
-  ok(passo.prova && !celular ? !passo.vis && passo.faixa : passo.vis,
-    `${tam} "Próximo passo" na coluna dos heróis${passo.prova && !celular ? " (é a Prova: sai, e a faixa da Guilda do herói fica)" : ""}`);
+  // Redesenho de Heróis (19/12): o "Próximo passo" saiu (repetia o botão da faixa da Guilda).
+  ok(!(await p.evaluate(() => document.querySelector("#proximo-passo"))), `${tam} sem "Próximo passo" na coluna dos heróis`);
   await p.screenshot({ path: `${out}/herois-${tam}.png`, fullPage: true });
   if (celular) {
     await p.evaluate(() => document.querySelector("#personagens .card-personagem").click()); await p.waitForTimeout(700);

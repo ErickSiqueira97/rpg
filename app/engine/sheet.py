@@ -11,6 +11,7 @@ from app.engine.math import (
     PACTO_PE,
     PLENA_CIRCLE,
     PLENA_PE,
+    SKILLS,
     level_for_xp,
     modifier,
     proficiency,
@@ -194,6 +195,39 @@ def blank_sheet(
     }
 
 
+# Raças que dão perícia (texto em app/catalog.RACES). O Humano escolhe uma; sem escolha, a primeira desta ordem
+# que a ficha ainda não tem. Fase 1d: a perícia da raça era só texto e nunca entrava na ficha.
+PERICIAS_DA_RACA = {"humano": 1}
+_ORDEM_DA_PERICIA_HUMANA = ("percepcao", "intuicao", "atletismo", "persuasao", "investigacao", "furtividade",
+                            "sobrevivencia", "medicina", "acrobacia", "enganacao", "intimidacao", "historia")
+
+
+def pericias_da_raca(sheet: dict) -> list[str]:
+    """Perícias que a raça dá: a escolhida na criação (`periciasRaca`) ou a padrão, para fichas antigas."""
+    escolhidas = [p for p in sheet.get("periciasRaca") or [] if p in SKILLS]
+    vagas = PERICIAS_DA_RACA.get(str(sheet.get("racaId") or ""), 0)
+    if escolhidas or not vagas:
+        return escolhidas[:vagas] if vagas else []
+    ja_tem = set(sheet.get("pericias") or [])
+    return [p for p in _ORDEM_DA_PERICIA_HUMANA if p not in ja_tem][:vagas]
+
+
+def pericias_proficientes(sheet: dict) -> set[str]:
+    """Classe, origem e raça: tudo que soma proficiência num teste de perícia."""
+    return set(sheet.get("pericias") or []) | set(pericias_da_raca(sheet))
+
+
+def garantir_pericias_da_raca(sheet: dict) -> dict:
+    """Grava a perícia da raça na ficha (criação, respec e fichas antigas)."""
+    da_raca = pericias_da_raca(sheet)
+    if da_raca:
+        sheet["periciasRaca"] = da_raca
+        sheet["pericias"] = list(dict.fromkeys([*(sheet.get("pericias") or []), *da_raca]))
+    else:
+        sheet.pop("periciasRaca", None)
+    return sheet
+
+
 def apply_sheet_traits(sheet: dict, attributes: dict[str, int]) -> dict:
     """Recalcula PV, PE, especialização e restrições após aplicar raça/classe/traço."""
     updated = dict(sheet)
@@ -215,6 +249,7 @@ def apply_sheet_traits(sheet: dict, attributes: dict[str, int]) -> dict:
         updated["inspiracao"] = True
     if updated.get("traco") == "nulo":
         updated["viaId"] = ""
+    garantir_pericias_da_raca(updated)
     return recompute_pe(updated, attributes)
 
 

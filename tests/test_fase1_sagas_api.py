@@ -91,7 +91,8 @@ async def _jogar_saga(tmp_path, saga_id, rota, rank=None, campanhas_antes=None):
 
     rank: o rank da Guilda posto na ficha (sagas das Fases C4 em diante pedem C, B, A ou S).
     campanhas_antes: campanhas já concluídas pelo personagem (os fios entre sagas)."""
-    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off",
+                              trial_turns_per_day=400, narrador_turnos_ia_dia=400))  # a ida a cada marco (item 15) gasta turnos
     narrador = NarradorRoteirizado()
     app.state.narrator.gateway = app.state.gateway = narrador
     respostas = {}
@@ -127,7 +128,12 @@ async def _jogar_saga(tmp_path, saga_id, rota, rank=None, campanhas_antes=None):
             respostas[(script.id, "abertura")] = abertura
             narrativos = [m[0] for m in script.markers if m[2] == "narrativo"]
             # A ação mira o passo: olhar geral ("o que há por aqui") não conta como progresso (Observar a cena).
-            for chave in _INVESTIGA[: len(narrativos)]:
+            # Fase 2, item 15: o marco só vem da ação no lugar dele; o herói vai ao ponto do mapa antes de investigar.
+            for chave, marco in zip(_INVESTIGA, narrativos):
+                ponto = next((p for p in mapas.pontos_da_missao(script.id) if p["id"] == f"obj-{marco}"), None)
+                if ponto:
+                    narrador.roteiro["vou até"] = _passo(estado={"local": ponto["nome"]})
+                    await agir(f"Vou até {ponto['nome']}.")
                 await agir(f"Eu {chave} os detalhes do objetivo.")
             # Quem tem segredo é desmascarado pelas pistas (o narrador não marca isso sozinho).
             for ator in script.atores or ():

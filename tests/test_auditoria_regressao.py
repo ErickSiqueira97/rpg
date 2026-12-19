@@ -173,6 +173,7 @@ def test_ia_nao_move_nem_ativa_inimigo_sem_acao_do_jogador():
 def test_ataque_sem_inimigo_ativo_nao_rola_mas_atacar_o_guardiao_pelo_nome_inicia_combate():
     hero = _hero()
     world = initial_world(hero, STARTER)
+    world["pistas"] = ["marcas de botas na escada do farol"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     nothing = _run(hero, world, "ataco", _intent(tipo="ataque", intencao="atacar"))
     assert nothing["rolagem"] is None
     fight = _run(hero, world, "ataco o guardião", _intent(tipo="ataque", intencao="atacar"))

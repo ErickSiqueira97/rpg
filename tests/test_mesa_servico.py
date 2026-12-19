@@ -139,7 +139,7 @@ def test_tecnica_de_cura_nao_pede_o_d20_que_nao_decide_nada():
         {"origem": "s|tecnica", "lados": 6, "valor": 2},
     ]
     pedido = montar_pedido(registro, "s", {"tipo": "tecnica", "efeito": "cura", "dados": [3], "usado": 3})
-    assert [(g["rotulo"], [d["valor"] for d in g["dados"]]) for g in pedido["grupos"]] == [("Efeito da técnica", [4, 2])]
+    assert [(g["rotulo"], [d["valor"] for d in g["dados"]]) for g in pedido["grupos"]] == [("Cura da técnica", [4, 2])]
 
 
 def test_pocao_mostra_os_dados_da_cura():

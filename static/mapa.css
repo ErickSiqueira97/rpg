@@ -244,3 +244,11 @@
 }
 /* 5 — um dedo arrasta e dois dão pinça sem rolar a página; a miniatura só de leitura rola normalmente. */
 .mp:not([data-leitura="true"]) .mp-svg { touch-action: none; }
+
+/* Fase 2, item 29: o ponto que o motor acabou de confirmar pulsa uma vez (marco cumprido ou chegada). */
+@keyframes mp-recem { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.mp-no[data-recem="concluido"] > :not(title), .mp-no[data-recem="aqui"] > :not(title) {
+  animation: mp-recem 900ms ease-out 2; transform-box: fill-box; transform-origin: center;
+}
+.mp-no[data-estado="pulado"] .mp-marca, .mp-no[data-estado="pulado"] circle { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .mp-no[data-recem] > * { animation: none; } }

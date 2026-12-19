@@ -227,7 +227,7 @@ class EchoStoreMixin:
         if echo.get("relogio") is not None:
             db.execute(
                 "INSERT INTO echo_clock (character_id, turno) VALUES (?, ?) "
-                "ON CONFLICT(character_id) DO UPDATE SET turno = MAX(turno, excluded.turno)",
+                "ON CONFLICT(character_id) DO UPDATE SET turno = MAX(echo_clock.turno, excluded.turno)",
                 (character_id, int(echo["relogio"])),
             )
         return criados

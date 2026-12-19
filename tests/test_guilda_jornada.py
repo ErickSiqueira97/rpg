@@ -73,11 +73,15 @@ def _fala(roteiro, feitos, i):
     """O jogador convence quem está na cena; na vez do chefe, luta com ele. O chefe não se pula e só se deixa
     convencer com um 20 natural (app/engine/chefe.py, PR #227): na mesa, quase sempre é na luta, que paga o XP cheio.
     Convencer todos os chefes (25% a menos) não é a conta do balanceamento."""
-    for chave, _rotulo, tipo in roteiro.markers:
+    for chave, rotulo, tipo in roteiro.markers:
         if chave not in feitos:
             if tipo == "inimigo" and getattr(roteiro, "final_enemy", None):
                 return f"Ataco {roteiro.final_enemy} com a espada ({i})."
-            break
+            if tipo == "final":
+                # Fase 2, item 10: a decisão final só credita com a escolha dita pelo jogador.
+                return f"Decido: {rotulo.lower()} ({i})."
+            # Fase 2, item 15: o marco só vem da ação que mira ele (citando o objetivo ou no lugar dele).
+            return f"Convenço quem está aqui a me ajudar: {rotulo.lower()} ({i})."
     return f"Convenço quem está aqui a me ajudar ({i})."
 
 
@@ -154,7 +158,12 @@ class Jornada:
 
 
 @pytest.mark.asyncio
-async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo):  # noqa: F811
+async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo, monkeypatch):  # noqa: F811
+    # O jogador de mentira fecha cada missão com o mínimo de turnos; um jogador de verdade joga a cena. A conta
+    # aqui é da tabela por rank e do teto diário, não do XP proporcional aos turnos (Fase 1d), que fica de fora.
+    from app import progressao
+
+    monkeypatch.setattr(progressao, "TURNOS_PARA_CHEIO", {k: 1 for k in progressao.TURNOS_PARA_CHEIO})
     j = Jornada(tmp_path)
     await j.entrar(cadastro=True)
     pid = (await j.client.post("/api/personagens", headers=j.h, json=FICHA)).json()["id"]
@@ -206,8 +215,11 @@ async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo):  # noqa: 
         # O contrato S só abre depois do rank S: é o fim de jogo, não o degrau.
         assert "contrato-cacada-do-rasgo" not in feitos
         # Balanceamento (Fases 5 e C2): a conta de docs/guilda-balanceamento.md. Se mudar muito, refazer a conta.
-        assert 30 <= rotinas_ate["A"] <= 80, rotinas_ate
-        assert rotinas_ate["S"] - rotinas_ate["A"] <= 90, rotinas_ate
+        # Fase 1d (18/12): com o XP 40% menor e o teto por faixa, a jornada leva umas 111 rotinas até o A e uns 74
+        # dias até o S (eram até 80 rotinas). O S fica dentro do ritmo-alvo do pesado (nível 20 entre 55 e 75 dias).
+        assert 80 <= rotinas_ate["A"] <= 140, rotinas_ate
+        assert rotinas_ate["S"] - rotinas_ate["A"] <= 130, rotinas_ate
+        assert 45 <= dias_ate["S"] <= 90, dias_ate
     finally:
         await j.client.aclose()
         j.app.state.store.close()
@@ -253,4 +265,9 @@ async def test_um_contrato_de_ponta_a_ponta(tmp_path, dados_no_maximo):  # noqa:
             if r["mundo"].get("objetivoStatus") == "concluida":
                 break
         assert r["mundo"]["objetivoStatus"] == "concluida"
+        # Fase 2, Frente C: a conclusão jogada pela API traz a revelação montada pelo servidor.
+        rec = r["mundo"]["recompensa"]
+        assert rec["xp"]["ganho"] > 0 and rec["xp"]["total"] >= rec["xp"]["ganho"] and rec["runas"]["ganho"] > 0
+        assert rec["diamantes"] is None or rec["diamantes"]["origem"]
+        assert all(i["origem"] and i["raridade"] for i in rec["itens"])
     app.state.store.close()

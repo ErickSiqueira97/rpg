@@ -35,14 +35,12 @@ def test_boas_vindas_cabe_numa_linha_com_fechar():
     assert re.search(r"\.boas-vindas:not\(\[hidden\]\) \{ display: flex", _ler("ux.css"))
 
 
-def test_home_tem_continuar_grande_com_missao_e_progresso():
+def test_heroi_sem_atalho_que_abre_a_missao_direto():
+    # Redesenho de Heróis (19/12): o cartão grande de "Continuar" do topo de Heróis abria a missão direto, pulando o
+    # painel. O que está em andamento mora em Aventuras › Em andamento (com o ponto na aba).
     js = _ler("duelos.js")
-    item = _funcao(js, "function itemContinuar(saga)")
-    for pedaco in ('"pendencia pendencia-continuar"', '"continuar-titulo"', "botao-selo", '"Continuar"'):
-        assert pedaco in item, pedaco
-    assert "barra" in item, "o cartão mostra o progresso da missão"
-    css = _ler("ux.css")
-    assert "#tela-aventuras:not([hidden])) .pendencia-continuar { display: none; }" in css, "não repetir Continuar em Aventuras"
+    assert "function itemContinuar(" not in js and "pendencia-continuar" not in js
+    assert 'contador("aventuras", sagasLobby.length' in js
 
 
 def test_sem_atalhos_da_home_que_repetem_as_abas():

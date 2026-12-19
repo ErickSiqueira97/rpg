@@ -29,7 +29,7 @@ def test_altura_segue_a_tela_visivel_com_o_teclado():
 
 def test_checagem_entra_em_combate_nas_telas_do_celular():
     js = (RAIZ / "scripts" / "ux" / "checar-combate-celular.mjs").read_text(encoding="utf-8")
-    assert "[[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [1440, 900]]" in js
+    assert "[[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [1366, 768], [1440, 900]]" in js
     assert 'roteiroId: "prova-da-guilda"' in js and "#cena-combate:not([hidden])" in js
     assert '"combate-teclado"' in js and '"fora-teclado"' in js and "linhasSugestoes" in js
     for alvo in ('"#acao"', '"#texto"', '"#acao button[type=submit]"'):

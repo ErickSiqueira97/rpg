@@ -19,6 +19,9 @@ class Piece:
     model: str = ""
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    # Tokens de entrada que o provedor serviu do cache de prompt (Groq: usage.prompt_tokens_details.cached_tokens).
+    # No Groq eles não contam no limite diário; o painel ADM mostra o total, o em cache e o que conta.
+    cached_tokens: int | None = None
     finish_reason: str = ""
     # Ao vivo: a tentativa que já mandou texto falhou; quem lê descarta o que recebeu e recomeça.
     reset: bool = False
@@ -117,6 +120,22 @@ def message_text(response: object) -> str:
     return ""
 
 
+def chunk_cached(chunk: object) -> int | None:
+    """Tokens de entrada servidos do cache de prompt, quando o provedor informa (formato OpenAI/Groq:
+    usage.prompt_tokens_details.cached_tokens). None quando não informa."""
+    usage = getattr(chunk, "usage", None)
+    if usage is None and isinstance(chunk, dict):
+        usage = chunk.get("usage")
+    if not usage:
+        return None
+    detalhes = usage.get("prompt_tokens_details") if isinstance(usage, dict) else getattr(
+        usage, "prompt_tokens_details", None)
+    if not detalhes:
+        return None
+    cached = detalhes.get("cached_tokens") if isinstance(detalhes, dict) else getattr(detalhes, "cached_tokens", None)
+    return int(cached) if isinstance(cached, int) else None
+
+
 def _piece_from_chunk(chunk: object) -> Piece:
     prompt_tokens, completion_tokens = chunk_usage(chunk)
     return Piece(
@@ -124,6 +143,7 @@ def _piece_from_chunk(chunk: object) -> Piece:
         model=chunk_model(chunk),
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
+        cached_tokens=chunk_cached(chunk),
         finish_reason=chunk_finish(chunk),
     )
 

@@ -6,14 +6,17 @@ Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve
 from __future__ import annotations
 
 import re
+
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
+from app.engine.math import modifier
+from app.engine.sheet import pericias_proficientes, proficiency_bonus
 from app.engine import usos
 from app.engine import itens_oficio
 from app.engine import tatica, turno
 from app.engine.rng import anotar, roll_d20, roll_die, roller
-from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe
+from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe, soma_do_teste
 from app.engine.acao_inimigos import _enemy_turn
 from app.engine.tipos import como_dict, como_lista, pe_atual
 
@@ -40,7 +43,7 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     if cita_deck and re.search(TECNICA_JA_ATIVA, folded):
         checked.update({"tipo": "nenhum", "intencao": "nenhum", "corrigido": "tecnica_ja_ativa"})
         return checked
-    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo"}:
+    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo", "salvaguarda"}:
         checked.update({"tipo": "tecnica", "intencao": "tecnica"})
     if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not cita_deck and not re.search(TECHNIQUE_WORDS, folded):
         checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"
@@ -140,7 +143,7 @@ def _fonte_viagem(character, world: dict, sheet: dict, folded: str, seed: str):
 
     def bonus_de(pericia: str, atributo: str) -> tuple[int, bool, bool]:
         flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
-                                                  proficient=pericia in (sheet.get("pericias") or []), skill=pericia)
+                                                  proficient=pericia in pericias_proficientes(sheet), skill=pericia)
         return flat, adv, dis
 
     return viagem.avancar(world, seed, bonus_de)
@@ -383,7 +386,7 @@ def _item_action(character, world: dict, sheet: dict, folded: str, seed: str) ->
         if not target:
             return ["A Máscara de Cera só copia o rosto de alguém que você já viu nesta missão."]
         flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability="essencia",
-                                                 proficient="enganacao" in (sheet.get("pericias") or []), skill="enganacao")
+                                                 proficient="enganacao" in pericias_proficientes(sheet), skill="enganacao")
         _dice, used, _modo = roll_d20(roller(seed + "|mascara"), adv, dis)
         ok = used + flat >= 12
         world["disfarce"] = {"como": target, "mantido": ok}
@@ -486,7 +489,7 @@ def _read_opponent(character, world: dict, sheet: dict, seed: str) -> list[str]:
         return [f"Você já leu {enemy.get('nome') or 'o adversário'}."]
     dc = 10 + int(enemy.get("ataque") or 4)
     flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability="percepcao",
-                                             proficient="percepcao" in (sheet.get("pericias") or []), skill="percepcao")
+                                             proficient="percepcao" in pericias_proficientes(sheet), skill="percepcao")
     _dice, used, _modo = roll_d20(roller(seed + "|olho|" + str(enemy.get("id") or "")), adv, dis)
     total = used + flat
     head = f"👁️ Olho de Mestre (Percepção): {used} + {flat} = {total} vs CD {dc}"
@@ -645,19 +648,21 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
 def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) -> list[str]:
     from app.engine.world import add_stars, notice_crime
 
+    from app.echo import alvo_citado
+    from app.reputacao import consequencia_do_crime
+
     text = _fold(action)
-    crime = ""
-    if "homic" in text or re.search(r"\b(mato|matar|assassino)\b", text):
-        crime = "homicidio"
-    elif "assalto" in text or "roubo armado" in text:
-        crime = "roubo"
-    elif "furto" in text or "pungo" in text or "roubo a carteira" in text:
-        crime = "furto"
+    # Fase 2, item 24: o alvo é um NPC da cena (não um inimigo em combate). "Mato o lobo" na luta não é crime.
+    alvo = alvo_citado(world, action)
+    inimigos = {_fold(str(i.get("nome"))) for i in world.get("inimigos") or [] if isinstance(i, dict)}
+    alvo_npc = alvo if alvo and _fold(alvo) not in inimigos else ""
+    crime = _tipo_de_crime(text, bool(alvo_npc))
     if not crime:
         return []
-    proficient = "furtividade" in set(sheet.get("pericias") or [])
+    proficient = "furtividade" in pericias_proficientes(sheet)
+    # Fase 1d: sem `skill`, a especialização em Furtividade (Sombra) ficava fora do teste de crime.
     flat, adv, disadv, _notes = _bonus_and_sides(
-        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient
+        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient, skill="furtividade"
     )
     rng = roller(seed + "|furtividade")
     _dice, used, _modo = roll_d20(rng, adv, disadv)
@@ -666,9 +671,39 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
     noticed = notice_crime(seed, stealth_total, witnesses)
     stars = add_stars(world, crime, noticed)
     world["ultimoCrime"] = {"crime": crime, "furtividade": stealth_total, "visto": noticed, "estrelas": stars}
+    prof = proficiency_bonus(sheet)
+    soma = soma_do_teste(used, modifier(character.attributes.get("agilidade", 10)), prof if proficient else 0,
+                         prof if "furtividade" in set(sheet.get("especializacao") or []) else 0, flat)
+    consequencia = consequencia_do_crime(world, crime, alvo_npc, noticed)
     if noticed:
-        return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — visto (procurado {stars}★)."]
-    return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — sem testemunhas (pista deixada)."]
+        return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — visto (procurado {stars}★).", *consequencia]
+    return [f"👁️ Furtividade no crime: {soma} = {stealth_total} — sem testemunhas (pista deixada).", *consequencia]
+
+
+_CRIME_EXPLICITO = (
+    ("homicidio", r"\bassassin(?:ar|ei)\b|\bcometo (?:um )?homicidio\b|\bassassino (?:o|a)\s+\w+"),
+    ("roubo", r"\bassalt(?:o|ar|ei)\b|\broubo armado\b"),
+    ("furto", r"\b(?:faco|cometo|tento) (?:o |um )?furto\b|\bfurt(?:o|ar|ei)\s+(?:a|o|um|uma|as|os|sua|seu)\b|"
+              r"\bpungo\b|\broubo a (?:carteira|bolsa)\b|\bsurrupi(?:o|ar|ei)\b|\bafano\b|\bbato a carteira\b"),
+)
+_CRIME_CONTRA_NPC = (
+    ("homicidio", r"\b(?:mato|matar|degolo|degolar|estrangulo|envenen\w*)\b"),
+    ("roubo", r"\b(?:roubo|roubar|tomo a forca|arranco (?:a|o) \w+ d[ae])\b"),
+    ("agressao", r"\b(?:soco|esmurro|agrido|agredir|espanco|espancar|chuto|esbofeteio|bato n[oa])\b"),
+    ("vandalismo", r"\b(?:incendeio|quebro a (?:barraca|banca|vitrine)|depredo)\b"),
+)
+
+
+def _tipo_de_crime(texto: str, contra_npc: bool) -> str:
+    """Crime declarado: palavra explícita (furto, assalto, homicídio) ou ato violento contra um NPC da cena."""
+    for crime, padrao in _CRIME_EXPLICITO:
+        if re.search(padrao, texto):
+            return crime
+    if contra_npc:
+        for crime, padrao in _CRIME_CONTRA_NPC:
+            if re.search(padrao, texto):
+                return crime
+    return ""
 
 
 def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:

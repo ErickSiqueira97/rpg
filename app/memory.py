@@ -494,6 +494,48 @@ def narra_ferimento(narrativa: str) -> bool:
     return FERIMENTO.search(_fold(narrativa)) is not None
 
 
+# Fase 1d (narração do duelo e da missão): termos da mesa que vazam para a prosa. A mesa já mostra os números;
+# a narração conta a cena. Pega "é de perfurantes", "cai para /", "12/20", "INT +0", "CA 15", "3 PV", "d20".
+_VAZAMENTO_MECANICO = re.compile(
+    r"\be de (?:perfurante|cortante|contundente|fogo|frio|gelo|necrotico|radiante|psiquico|veneno|acido|eletrico|"
+    r"relampago|trovao|energetico|forca)s?\b"
+    r"|\bcai para\s*/|\b\d+\s*/\s*\d+\b"
+    r"|\b(?:for|agi|vig|per|int|ess)\s*[+\u2212-]\s*\d"
+    r"|\b(?:ca|cd)\s*\d|\b\d+\s*(?:pv|de dano|pontos de vida)\b|\bd(?:4|6|8|10|12|20)\b"
+    # Fase 2, item 13: número em branco ("cai para  PV", "fica com /24", "causa  de dano", "total de , o golpe").
+    r"|(?:^|[\s(])/\s*\d|\b(?:para|com|restam|causa\w*|tira\w*|total de|soma\w*)\s{1,3}(?:pv|de dano|de vida|"
+    r"pontos de vida|[,.;:])"
+)
+# Golpe que errou contado como impacto ("ameaça certeira ao peito" com 6 vs CA 15): erro é narrado como erro.
+_IMPACTO = re.compile(
+    r"\b(?:acerta\w*|atinge|atingiu|atingid[oa]|crava\w*|perfura\w*|rasga\w*|fere|feriu|certeir[oa]s?|em cheio|"
+    r"abre um corte|tira sangue|encontra (?:a carne|o peito|o alvo))\b"
+)
+_ERRO_NA_FRASE = re.compile(r"\b(?:quase|por pouco|raspao|passa (?:rente|longe|perto)|desvia\w*|esquiva\w*|bloqueia\w*|"
+                            r"apara\w*|erra\w*|em vao|no vazio|no ar)\b")
+
+
+def mecanica_na_prosa(narrativa: str, resolved: dict) -> list[str]:
+    """Números e termos da mesa na prosa, e o golpe que errou narrado como impacto."""
+    problemas = []
+    texto = _fold(narrativa)
+    if _VAZAMENTO_MECANICO.search(texto):
+        problemas.append("MECÂNICA: a narração repete números ou termos da mesa (tipo de dano, PV, CA, CD, dado, "
+                         "atributo). Conte a cena sem números: a mesa já mostra o resultado.")
+    roll = resolved.get("rolagem") or {}
+    # Com um inimigo acertando no mesmo turno, o impacto pode ser dele: a conferência do erro fica de fora.
+    inimigo_acertou = any("ataca" in str(linha) and re.search(r"— (?:acerto|crítico)", str(linha))
+                          for linha in resolved.get("linhas") or [])
+    if roll.get("tipo") in {"ataque", "tecnica"} and roll.get("resultado") not in {"sucesso", "critico"} \
+            and not roll.get("efeito") and not inimigo_acertou:
+        for frase in re.split(r"(?<=[.!?…])\s+", texto):
+            if _IMPACTO.search(frase) and not re.search(NEGACAO, frase) and not _ERRO_NA_FRASE.search(frase):
+                problemas.append("MECÂNICA: o golpe ERROU (a mesa mostra o erro). Narre o erro: o golpe passa, é "
+                                 "desviado ou bloqueado; nada de acerto, ferida ou impacto certeiro.")
+                break
+    return problemas
+
+
 def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict | None = None,
             missao_encerra: bool = False, certezas: dict | None = None, vida_antes: int | None = None) -> list[str]:
     """Contradições objetivas entre a prosa e o que o motor/memória confirmam."""
@@ -524,6 +566,12 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
         r"\b(missao|objetivo)\s+(esta\s+|foi\s+)?(concluid[ao]|cumprid[ao]|complet[ao])\b", texto
     ):
         problemas.append("MISSÃO: a narração dá a missão como concluída, mas ela continua ativa.")
+
+    problemas.extend(mecanica_na_prosa(narrativa, resolved))
+    # Fase 2, item 23: alvo, atores, PV, mochila e decisão contra o motor e o Diário.
+    problemas.extend(conferir_alvo_e_atores(narrativa, world, resolved))
+    problemas.extend(conferir_vida_e_mochila(narrativa, world, resolved))
+    problemas.extend(conferir_decisao(narrativa, world))
 
     # INVENTÁRIO e OBJETOS.
     local = world.get("local") or world.get("lugar")
@@ -739,3 +787,100 @@ def transmissoes(store, saga_id: str, world: dict, patch: dict, turno: int) -> l
 def diagnostico(tipo: str, turno: int, dados: dict) -> dict:
     log.info("memoria.%s", tipo, extra={"turno": turno})
     return {"tipo": tipo, "turno": turno, "dados": dados}
+
+
+# --------------------------------------------------------------------------- Fase 2, item 23: conferência ampliada
+# Atores, alvo, resultado, PV, decisão e inventário conferidos contra o evento do motor e o Diário da Guilda.
+_GOLPE_NO_ALVO = (r"(?:acerta\w*|atinge|atingiu|fere|feriu|corta|cortou|rasga|rasgou|perfura|perfurou|crava\w*|"
+                  r"derruba\w*|golpeia|golpeou|abate|abateu)")
+_ATAQUE_DO_ATOR = r"(?:ataca\w*|avanca\w*|investe|golpeia|morde|desfere|arremete\w*|salta sobre|parte para cima)"
+_ILESO = re.compile(r"\bvoce\s+(?:esta|segue|continua|permanece)\s+(?:ainda\s+)?(?:ileso|ilesa|intact[oa]|inteir[oa])\b"
+                    r"|\bsem um (?:unico )?arranhao\b|\bnenhum ferimento em voce\b")
+_QUASE_MORTO = re.compile(r"\b(?:a beira da morte|quase mort[oa]|mal (?:se aguenta|consegue ficar) de pe|"
+                          r"por um fio|ferimentos graves|sangrando muito)\b")
+_BEBE_POCAO = re.compile(r"\bvoce\s+(?:bebe|toma|engole|vira)\s+(?:a |uma |sua |o |seu )?(?:ultima\s+)?"
+                         r"(?:pocao|frasco|elixir|tonico)\b")
+_PERGUNTA_DECISAO = re.compile(r"\b(?:o que (?:voce )?(?:vai )?(?:decide|escolhe|fara)|qual (?:sera a sua|e a sua) "
+                               r"(?:escolha|decisao)|voce (?:decide|escolhe)\s*\?)")
+
+
+def _primeiros_nomes(nome: str) -> list[str]:
+    return [p for p in re.findall(r"\w+", _fold(nome)) if len(p) >= 4]
+
+
+def _cita(frase: str, nome: str) -> bool:
+    return any(re.search(r"\b" + re.escape(p) + r"\b", frase) for p in _primeiros_nomes(nome))
+
+
+def conferir_alvo_e_atores(narrativa: str, world: dict, resolved: dict) -> list[str]:
+    """O golpe narrado cai no alvo que o motor rolou, e inimigo caído não volta a atacar."""
+    problemas: list[str] = []
+    texto = _fold(narrativa)
+    frases = re.split(r"(?<=[.!?…])\s+", texto)
+    roll = resolved.get("rolagem") or {}
+    inimigos = [i for i in world.get("inimigos") or [] if isinstance(i, dict) and i.get("nome")]
+    chave = str(roll.get("alvoChave") or "")
+    if chave and roll.get("tipo") in {"ataque", "tecnica"} and roll.get("resultado") in {"sucesso", "critico"}:
+        alvo = next((i for i in inimigos if _fold(str(i.get("id") or i.get("nome"))) == chave), None)
+        outros = [i for i in inimigos if i is not alvo and not set(_primeiros_nomes(i["nome"]))
+                  & set(_primeiros_nomes((alvo or {}).get("nome") or ""))]
+        for frase in frases:
+            if not re.search(r"\b" + _GOLPE_NO_ALVO + r"\b", frase) or re.search(NEGACAO, frase):
+                continue
+            errado = next((i for i in outros if _cita(frase, i["nome"]) and not (alvo and _cita(frase, alvo["nome"]))), None)
+            if errado:
+                problemas.append(f"ALVO: o motor rolou o golpe contra {alvo['nome'] if alvo else 'outro alvo'}, não "
+                                 f"contra {errado['nome']}. Narre o golpe no alvo certo.")
+                break
+    linhas = " ".join(str(linha) for linha in resolved.get("linhas") or [])
+    golpe_no_turno = roll.get("tipo") in {"ataque", "tecnica"}
+    for inimigo in inimigos:
+        alvo_do_golpe = golpe_no_turno and (not chave or _fold(str(inimigo.get("id") or inimigo.get("nome"))) == chave)
+        if int(inimigo.get("vida") or 0) > 0 or alvo_do_golpe or _cita(_fold(linhas), inimigo["nome"]):
+            continue  # de pé, ou caiu neste turno (a prosa pode contar o último golpe dele)
+        for frase in frases:
+            if _cita(frase, inimigo["nome"]) and re.search(r"\b" + _ATAQUE_DO_ATOR + r"\b", frase) \
+                    and not re.search(NEGACAO, frase):
+                problemas.append(f"ATORES: {inimigo['nome']} já caiu (o motor registrou). Ele não ataca nem avança; "
+                                 "narre só quem está de pé.")
+                break
+    return problemas
+
+
+def conferir_vida_e_mochila(narrativa: str, world: dict, resolved: dict) -> list[str]:
+    """PV dito na prosa bate com o do motor, e poção bebida existe ou foi gasta pelo motor."""
+    problemas: list[str] = []
+    texto = _fold(narrativa)
+    vida, vida_max = int(world.get("vida") or 0), max(1, int(world.get("vidaMax") or 1))
+    if vida > 0 and vida * 2 < vida_max and _ILESO.search(texto):
+        problemas.append(f"VIDA: o herói está ferido ({vida} de {vida_max} PV no motor). Não diga que está ileso.")
+    if vida >= vida_max and _QUASE_MORTO.search(texto):
+        problemas.append("VIDA: o herói está com a Vida cheia no motor. Não diga que está à beira da morte.")
+    if _BEBE_POCAO.search(texto):
+        linhas = _fold(" ".join(str(linha) for linha in resolved.get("linhas") or []))
+        gasta_pelo_motor = re.search(r"\b(pocao|frasco|elixir|tonico|bebe|cura)\b", linhas)
+        tem = any(re.search(r"\b(pocao|frasco|elixir|tonico)\b", _fold(item.get("nome") if isinstance(item, dict) else item))
+                  for item in world.get("inventario") or [])
+        if not gasta_pelo_motor and not tem:
+            problemas.append("INVENTÁRIO: o herói não tem poção na mochila e o motor não gastou nenhuma. "
+                             "Não narre que ele bebe uma.")
+    return problemas
+
+
+def conferir_decisao(narrativa: str, world: dict) -> list[str]:
+    """Decisão já registrada (escolha consequente ou marco de decisão) não volta como pergunta."""
+    if not _PERGUNTA_DECISAO.search(_fold(narrativa)):
+        return []
+    from app.escolhas import da_missao, feita
+    from app.story_progresso import mission_markers
+
+    progresso = world.get("progressoConclusao") or {}
+    finais = [m for m in mission_markers(world) if m.get("tipo") == "final"]
+    final_pendente = any(not progresso.get(m.get("id")) for m in finais)
+    escolha_pendente = bool(da_missao(world)) and not feita(world)
+    algo_decidido = bool(feita(world)) or any(progresso.get(m.get("id")) for m in finais)
+    if algo_decidido and not final_pendente and not escolha_pendente \
+            and (world.get("objetivoStatus") or "ativa") != "concluida":
+        return ["DECISÃO: a decisão desta missão já foi tomada e está no Diário da Guilda. Não pergunte de novo; "
+                "narre a consequência dela."]
+    return []

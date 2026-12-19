@@ -140,7 +140,9 @@ async def test_quem_sai_por_ultimo_a_ficar_pronto_nao_trava_a_rodada(mesa):
 
 
 @pytest.mark.asyncio
-async def test_trinta_minutos_sem_acao_encerra_e_devolve_a_cota(mesa):
+async def test_trinta_minutos_sem_acao_pausa_e_devolve_a_cota(mesa):
+    # Fase 1d: a mesa parada não morre mais. Pausa com o estado salvo, sai do contador de campanhas rodando
+    # e o pronto que não foi narrado volta para a cota.
     client, p, clock, app = mesa
     gid = await _iniciada(client, p)
     await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/acao", {"texto": "Examino o casco", "pronto": True})
@@ -152,8 +154,11 @@ async def test_trinta_minutos_sem_acao_encerra_e_devolve_a_cota(mesa):
     assert _contador(app) == 1  # 29 min: ainda rodando
     clock.t += 120
     assert _contador(app) == 0
+    assert app.state.grupos.contadores_admin()["campanhasPausadas"] == 1
     visto = (await client.get(f"/api/grupos/{gid}", headers=p["novato_solo12"]["h"])).json()
-    assert visto["estado"] == "encerrado" and visto["resultado"] == "inativa"
+    assert visto["estado"] == "ativo" and visto["pausa"]["motivo"] == "inativa" and visto["resultado"] == ""
+    assert any("pausada depois de 30 minutos" in m["texto"] and m["texto"].endswith("da mesma rodada.")
+               for m in visto["mensagens"])  # a mensagem inteira, sem corte
     assert store.daily_turns(uid, dia) == usados - 1  # o pronto que não foi narrado volta
 
 

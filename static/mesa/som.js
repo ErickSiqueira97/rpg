@@ -12,7 +12,7 @@ export const SONS = {
   falha: "/static/mesa/recursos/sons/falha.mp3?v=1",
 };
 
-const estado = { volume: 60, mudo: false, liberado: false, ctx: null, ganho: null, buffers: new Map() };
+const estado = { volume: 35, mudo: false, liberado: false, ctx: null, ganho: null, buffers: new Map() };
 
 // Converte o volume do perfil (0 a 100) no ganho do Web Audio (curva suave, 60 ≈ 0,36).
 export function ganhoDoVolume(volume) {
@@ -89,6 +89,41 @@ export function tocar(nome) {
     fonte.buffer = buffer;
     fonte.connect(estado.ganho);
     fonte.start();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Fase 2, item 28: sons curtos de interface e combate, gerados no aparelho (sem arquivo). Mesmo volume e mudo do
+// perfil, a metade do ganho dos dados; nada toca antes do primeiro toque e nenhum som passa de meio segundo.
+export const TONS = {
+  acerto: [[660, 0.07, "triangle"]],
+  critico: [[523, 0.06, "square"], [659, 0.06, "square"], [784, 0.06, "square"], [1047, 0.12, "square"]],
+  recompensa: [[784, 0.08, "sine"], [1175, 0.14, "sine"]],
+  raro: [[659, 0.07, "sine"], [988, 0.07, "sine"], [1319, 0.16, "sine"]],
+  nivel: [[523, 0.09, "triangle"], [659, 0.09, "triangle"], [784, 0.09, "triangle"], [1047, 0.2, "triangle"]],
+};
+
+export function tocarTom(nome) {
+  const notas = TONS[nome];
+  if (!notas || !estado.liberado || estado.mudo || estado.volume <= 0 || !estado.ctx) return false;
+  try {
+    if (estado.ctx.state === "suspended") estado.ctx.resume();
+    let t = estado.ctx.currentTime;
+    for (const [freq, dur, forma] of notas) {
+      const osc = estado.ctx.createOscillator();
+      const g = estado.ctx.createGain();
+      osc.type = forma;
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g).connect(estado.ganho);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+      t += dur;
+    }
     return true;
   } catch {
     return false;

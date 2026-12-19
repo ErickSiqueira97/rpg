@@ -16,6 +16,8 @@
     mare: { papel: "#cfe3dc", tinta: "#153c44", texto: "#153c44", ouro: "#2f7d86", janela: ["#e7f0ea", "#c3dbd2"], cantos: "onda" },
     estelar: { papel: "#1f2750", tinta: "#0d1230", texto: "#e6e2ff", ouro: "#c3cbff", janela: ["#ece8f7", "#cfc8e6"], cantos: "estrela" },
     ouro_negro: { papel: "#141014", tinta: "#d4af37", texto: "#e9c766", ouro: "#d4af37", janela: ["#efe3c2", "#d8c08a"], cantos: "losango" },
+    assiduo: { papel: "#8a5a2b", tinta: "#2a170a", texto: "#f6e4c2", ouro: "#e0a95a", janela: ["#ecd6ae", "#d2b27f"], cantos: "cravo" },
+    companheiro: { papel: "#24493c", tinta: "#0e2219", texto: "#f1e6c4", ouro: "#d9b85a", janela: ["#e9eedf", "#cbd9c2"], cantos: "losango" },
   };
   var seq = 0;
 

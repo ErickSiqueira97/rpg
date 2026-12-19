@@ -36,6 +36,18 @@ Entraram 2 contratos B (níveis 8 e 10), 2 A (12 e 15) e 1 S (18), em `app/contr
 - **Só contratos e rotina (o teste de jornada):** A com 59 contratos de rotina em 20 dias; S com 113 rotinas em 38 dias, ou seja, 18 dias do A ao S. Os dias contam também os dias em que a cota de turnos grátis acabou no meio de um contrato.
 - **Do nível 11 ao 17 a rotina ainda manda.** Faltam 140.000 XP, e os 3 contratos A dão cerca de 14.000. O resto vem da rotina A (2.350 cada, 3 por dia). Para encurtar, o caminho é mais conteúdo A (sagas e campanhas novas do mapa), não mexer no XP.
 
+## Fase 1d: XP 40% menor e teto diário por faixa (18/12/2026)
+
+O XP por conclusão caiu 40% (E 180, D 480, C 1.080, B 2.040, A 2.820, S 4.320) e o teto diário passou a ser por faixa:
+meio nível por dia do 5 ao 10 (o resto paga 10%) e um quinto de nível do 11 em diante (o resto não paga). Pontos,
+travas e contratos não mudaram.
+
+- **Só contratos e rotina (o teste de jornada):** A com 111 contratos de rotina em 38 dias; S com 214 rotinas em 74
+  dias (eram 59 rotinas em 20 dias até o A e 113 em 38 dias até o S). O teste mede a tabela e o teto; o XP
+  proporcional aos turnos fica de fora ali, porque o jogador de mentira fecha cada missão com o mínimo de turnos.
+- O S em 74 dias fica dentro do ritmo-alvo do jogador pesado (nível 20 entre 55 e 75 dias,
+  `scripts/simular_progressao.py`).
+
 ## Fichas reais na Balança
 
 - Ficha de nível 1 de qualquer arquétipo: 8 a 10 pontos (Espadachim e Furioso não têm técnica no nível 1, por isso ficam 2 abaixo).

@@ -1,5 +1,5 @@
 // Fase 4 (S): testes de tela do CI. Em 375×812 e 1280×800, nos temas claro e escuro, abre login, Heróis,
-// Tela do Herói (Mochila), Saga, Duelos, Loja, Rankings (perfil público e Minha vitrine) e a mesa de uma saga começada, e falha se:
+// Tela do Herói (Mochila), Aventuras, Duelos, Loja, Rankings (perfil público e Minha vitrine) e a mesa de uma saga começada, e falha se:
 //   - a página der erro de JavaScript ou erro no console (fora os pedidos externos, que ficam bloqueados);
 //   - algo vazar para o lado (rolagem horizontal);
 //   - a tela esperada não aparecer.
@@ -30,13 +30,25 @@ async function api(caminho, corpo, token) {
 }
 
 const usuario = "telasci" + Date.now().toString(36);
-const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123" });
+const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123", termo: true });
 const ficha = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
 const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { texto: "Olho em volta do cais." }, token);
 ok(Boolean(token && ficha.id && saga.id), `semente: conta, herói e saga (${saga.id || "sem saga"})`);
+
+// Aventuras › Em andamento: o "Continuar" da aventura começada abre o resumo, e o "Continuar" do resumo abre a mesa.
+async function emAndamento(p) {
+  await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
+  await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector("#aventuras-vista-andamento").click());
+  await p.waitForFunction(() => [...document.querySelectorAll("#aventuras-painel-andamento button")].some((e) => /Continuar/.test(e.textContent) && e.checkVisibility()),
+    null, { timeout: 8000 }).catch(() => {});
+  await p.evaluate(() => [...document.querySelectorAll("#aventuras-painel-andamento button")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
+  await p.waitForSelector("#retomar-dialog[open] [data-retomar=continuar]", { timeout: 5000 }).catch(() => {});
+  await p.evaluate(() => document.querySelector("#retomar-dialog[open] [data-retomar=continuar]")?.click());
+}
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "dark"]) {
@@ -93,7 +105,13 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   erros.length = 0;
   await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
-  await aba("saga"); await tela(p, erros, "saga", "#tela-saga");
+  // Fase 4.1: a aba Saga saiu; sagas, missões e contratos moram em Aventuras (Para jogar, com as portas).
+  await aba("aventuras"); await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
+  await tela(p, erros, "aventuras", "#aventuras-portas");
+  await p.evaluate(() => document.querySelector("#aventuras-vista-andamento")?.click()); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras .carta-carrossel")?.checkVisibility())),
+    `${tag} aventuras: Em andamento mostra a saga começada`);
+  await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
   await p.keyboard.press("Escape");
@@ -106,7 +124,8 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await tela(p, erros, "minha-vitrine", "dialog.rk-vitrine[open] .rk-vitrine-previa");
   await ctx.close();
   const m = await abrir(token);
-  await m.p.evaluate(() => [...document.querySelectorAll("button, a")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
+  // Redesenho de Heróis (19/12): o "Continuar" saiu do topo de Heróis; a aventura continua por Aventuras › Em andamento.
+  await emAndamento(m.p);
   await m.p.waitForTimeout(1200);
   await tela(m.p, m.erros, "mesa", "#jogo");
   await m.ctx.close();
@@ -119,7 +138,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
   await p.goto(BASE + "/"); await p.waitForTimeout(1500);
-  await p.evaluate(() => [...document.querySelectorAll("button, a")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
+  await emAndamento(p);
   await p.waitForTimeout(1800);
   await p.evaluate(() => document.querySelector("#dicas-primeiro-turno-ok")?.click()); await p.waitForTimeout(300);
   const cobertos = await p.evaluate(() => [...document.querySelectorAll("#jogo button")].filter((e) => {

@@ -93,8 +93,9 @@ for (const [w, h] of TAMANHOS) {
     ficha: (document.querySelector("#hub-perfil") || {}).textContent,
   }));
   ok(!lobby.atalhos && !lobby.treino, `${tam} Heróis: sem atalhos Saga/Duelos/Campanha e sem aba Treino no hub`);
-  ok(lobby.retomada && !lobby.boas, `${tam} Heróis: um card de retomada e nenhuma boas-vindas com herói`);
-  ok(lobby.jogarNoHeroi === 0, `${tam} Heróis: o herói da aventura em andamento não repete "Jogar"`);
+  // Redesenho de Heróis (19/12): sem card de retomada nem "Jogar" no herói; a missão começa em Aventuras.
+  ok(!lobby.retomada && !lobby.boas, `${tam} Heróis: sem card de retomada e sem boas-vindas com herói`);
+  ok(lobby.jogarNoHeroi === 0, `${tam} Heróis: nenhum "Jogar" no cartão do herói`);
   ok(lobby.perfis === 1 && lobby.feedbacks === 1 && !lobby.topoSair && lobby.ficha === "Ficha", `${tam} topo: um "Perfil" (menu), um "Feedback", Sair no menu e "Ficha" no herói (${lobby.perfis}/${lobby.feedbacks}/${lobby.ficha})`);
   await tela("menu-conta", () => { document.querySelector("#menu-conta").open = true; });
   const menu = await texto("#menu-conta .menu-conta-lista > :is(button, a)");

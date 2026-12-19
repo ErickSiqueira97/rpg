@@ -587,6 +587,31 @@
     var minuto = p.limiteMinuto ? " · " + p.tokensMinuto + "/" + p.limiteMinuto + " tokens no minuto" : "";
     return "Livre" + minuto;
   }
+  // Fase 2, item 32: tokens por turno (total, em cache e o que conta no limite), por modelo hoje e por dia.
+  function linhaTokens(rotuloColuna, l) {
+    var tr = el("tr");
+    tr.appendChild(celula(rotuloColuna, l.rotulo));
+    tr.appendChild(celula("Turnos", String(l.turnos), "num"));
+    tr.appendChild(celula("Total por turno", String(l.totalPorTurno), "num"));
+    tr.appendChild(celula("Em cache por turno", String(l.cachePorTurno), "num"));
+    tr.appendChild(celula("Conta no limite por turno", String(l.contaPorTurno), "num"));
+    return tr;
+  }
+  function desenharTokensPorTurno(t) {
+    var hoje = $("tokens-turno-hoje");
+    hoje.replaceChildren();
+    if (!t.hoje.length) {
+      var vazio = el("tr");
+      var td = el("td", null, "Nenhum turno com IA hoje.");
+      td.colSpan = 5;
+      vazio.appendChild(td);
+      hoje.appendChild(vazio);
+    }
+    t.hoje.forEach(function (l) { hoje.appendChild(linhaTokens("Modelo", l)); });
+    var dias = $("tokens-turno-dias");
+    dias.replaceChildren();
+    t.dias.forEach(function (l) { dias.appendChild(linhaTokens("Dia", l)); });
+  }
   function atualizarNarrador() {
     api("/api/admin/narrador").then(function (res) {
       if (res.status === 401 || res.status === 403) return restrito();
@@ -607,6 +632,7 @@
         tr.appendChild(celula("Pausa", textoPausa(p)));
         corpo.appendChild(tr);
       });
+      desenharTokensPorTurno(d.tokensPorTurno || { hoje: [], dias: [] });
       var corpoSlots = $("narrador-slots");
       corpoSlots.replaceChildren();
       (d.slots || []).forEach(function (s) {

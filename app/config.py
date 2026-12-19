@@ -147,6 +147,9 @@ class Settings:
     narrador_concorrencia: str = ""
     # Teto de tokens de saída de cada narração (a resposta única leva 2 narrações + o estado).
     narrador_max_saida: int = 400
+    # Fase 2, item 32: modelo do turno simples (ação curta, fala de NPC) no Groq. Cena, marco, escolha e clímax
+    # seguem no melhor modelo da cadeia. Vazio desliga o roteamento (todo turno vai na cadeia normal).
+    narrador_modelo_simples: str = "openai/gpt-oss-20b"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     hf_token: str = ""
@@ -162,7 +165,7 @@ class Settings:
     paid_api_key: str = ""
     paid_model: str = "groq/openai/gpt-oss-20b"
     paid_api_base: str = ""
-    free_turns_per_day: int = 20
+    free_turns_per_day: int = 40  # Erick, 19/12: o grátis sobe de 20 para 40 turnos por dia (igual ao teste de 7 dias)
     trial_turns_per_day: int = 40
     paid_turns_per_day: int = 0
     # Personagens ativos por plano. Vagas extras avulsas só somam para assinantes, até o teto.
@@ -181,6 +184,8 @@ class Settings:
     history_max_tokens: int = 600
     summary_max_tokens: int = 300
     memory_max_tokens: int = 300
+    # Fase 2, item 31: teto do resumo corrido quando o Diário da Guilda já está no contexto (0 desliga).
+    resumo_com_diario_tokens: int = 120
     message_max_tokens: int = 180
     temperature: float = 0.8
     max_output_tokens: int = 700
@@ -320,9 +325,10 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         zai_api_key=one_secret("ZAI_API_KEY", get("ZAI_API_KEY")),
         zai_model=get("LLM_ZAI_MODEL", "glm-4.7-flash").strip() or "glm-4.7-flash",
         paid_api_key=one_secret("LLM_PAID_API_KEY", get("LLM_PAID_API_KEY")),
+        narrador_modelo_simples=get("NARRADOR_MODELO_SIMPLES", "openai/gpt-oss-20b").strip(),
         paid_model=get("LLM_PAID_MODEL", "groq/openai/gpt-oss-20b").strip() or "groq/openai/gpt-oss-20b",
         paid_api_base=get("LLM_PAID_API_BASE").strip(),
-        free_turns_per_day=_int("FREE_TURNS_PER_DAY", get("FREE_TURNS_PER_DAY"), 20),
+        free_turns_per_day=_int("FREE_TURNS_PER_DAY", get("FREE_TURNS_PER_DAY"), 40),
         trial_turns_per_day=_int("TRIAL_TURNS_PER_DAY", get("TRIAL_TURNS_PER_DAY"), 40),
         paid_turns_per_day=_int("PAID_TURNS_PER_DAY", get("PAID_TURNS_PER_DAY"), 0),
         characters_free=_int("CHARACTERS_FREE", get("CHARACTERS_FREE"), 1),
@@ -338,6 +344,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         max_context_tokens=_int("NARRATOR_MAX_TOKENS", get("NARRATOR_MAX_TOKENS"), 2800),
         summary_max_tokens=_int("SUMMARY_MAX_TOKENS", get("SUMMARY_MAX_TOKENS"), 300),
         memory_max_tokens=_int("MEMORY_MAX_TOKENS", get("MEMORY_MAX_TOKENS"), 300),
+        resumo_com_diario_tokens=_int("RESUMO_COM_DIARIO_TOKENS", get("RESUMO_COM_DIARIO_TOKENS"), 120),
         message_max_tokens=_int("MESSAGE_MAX_TOKENS", get("MESSAGE_MAX_TOKENS"), 180),
         temperature=float(get("NARRATOR_TEMPERATURE", "0.8") or "0.8"),
         max_output_tokens=_int("NARRATOR_MAX_OUTPUT_TOKENS", get("NARRATOR_MAX_OUTPUT_TOKENS"), 700),

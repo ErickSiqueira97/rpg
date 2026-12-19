@@ -26,6 +26,13 @@ from app.engine.acao_vida import _apply_damage, _character_resistances, _conferi
 from app.engine.tipos import pe_atual
 
 
+
+def _dano_mod(criatura: dict) -> int:
+    """Modificador de dano da criatura; +2 só quando o roteiro não diz. Fase 2, item 14: o `or 2` trocava um 0
+    declarado (o Boneco da Prova no nível 1, três feras do bestiário) por +2."""
+    valor = criatura.get("danoMod")
+    return 2 if valor is None or valor == "" else int(valor)
+
 def _weak_enemies(world: dict) -> list[dict]:
     return [e for e in _active_enemies(world) if int(e.get("vida") or 0) * 4 <= int(e.get("vidaMax") or e.get("vida") or 1)]
 
@@ -172,7 +179,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         from app.engine.effects import tem_efeito
 
         # Item que tira o crítico (SRD 5.2.1, Etapa 1): o 20 natural acerta, mas não dobra os dados.
-        crit = used == 20 and not tem_efeito(world, "sem_critico")
+        crit = used == 20 and not tem_efeito(world, "sem_critico") and not enemy.get("semCritico")
         hit = used == 20 or (used != 1 and total >= player_ac)
         if hidden:
             head += " (você escondido: desvantagem)"
@@ -198,7 +205,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
                                           "resultado": "critico" if crit else ("acerto" if hit else "erro")})
         if not hit:
             # Com reação: o ataque acertaria a CA, e a reação o desfaz (linha seguinte).
-            fim = "acertaria, mas a sua reação responde." if reaction_lines else "erro."
+            fim = "acertaria, mas a sua reação responde." if reaction_lines else "errou."
             lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {fim}")
             lines.extend(reaction_lines)
             if not reaction_lines:
@@ -209,11 +216,12 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         # Chefe de rank alto rola mais de um dado (qtdDados, do roteiro); o crítico dobra os dados (SRD 5.2).
         qtd = max(1, min(4, int(enemy.get("qtdDados") or 1)))
         rolls = [roll_die(rng, sides) for _ in range(qtd * (2 if crit else 1))]
-        raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2) - magias_m3.dano_menos(enemy, f"{seed}|encolhido|{index}"))
+        raw = max(1, sum(rolls) + _dano_mod(enemy) - magias_m3.dano_menos(enemy, f"{seed}|encolhido|{index}"))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
+        resistido = damage
         damage, halve_lines = _react_halve(world, sheet, damage, enemy)
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
-        anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
+        anotar(f"{seed}|{index}", nome=str(name), dano={"mod": _dano_mod(enemy), "bruto": raw,
                                                         "final": damage, "tipo": dmg_type})
         vida_antes = int(world.get("vida") or 0)
         temp_antes = int(world.get("vidaTemp") or 0)
@@ -226,7 +234,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         tag = "crítico" if crit else "acerto"
         # Bug 7 do playtest de 15/12: o dano que os PV temporários seguraram aparece na linha.
         segurou = f" ({absorvido} nos PV temporários, restam {world.get('vidaTemp') or 0})" if absorvido else ""
-        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}{segurou}. "
+        # Fase 1d (Fúria): a resistência aparece na conta, "27 → 13 (resistência)".
+        resistiu = f"{raw} → " if resistido < raw else ""
+        motivo = " (resistência)" if resistiu else ""
+        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {resistiu}{damage} {dmg_type}{motivo}{segurou}. "
                      f"Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(halve_lines)
         if world.pop("teimosiaAgora", False):
@@ -395,10 +406,10 @@ def _aliado_ataca(ally: dict, target: dict, seed: str) -> str:
     hit = used == 20 or (used != 1 and used + atk >= ac)
     head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
     if not hit:
-        return head + " — erro."
+        return head + " — errou."
     # A Arma do Lume (Lote M3) traz o tipo de dano; o Eco fere com necrótico.
     tipo = str(ally.get("tipoDano") or "necrotico")
-    damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + int(ally.get("danoMod") or 2)), tipo, target)
+    damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + _dano_mod(ally)), tipo, target)
     target["vida"] = max(0, int(target.get("vida") or 0) - damage)
     return head + f" — acerto · {damage} {DANO_NOMES.get(tipo, tipo)}."
 
@@ -417,7 +428,7 @@ def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str)
     hit = crit or (used != 1 and used + atk >= ac)
     head = f"🌑 {nome} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
     if not hit:
-        return [head + " — erro."]
+        return [head + " — errou."]
     damage = apply_resistance(sombras.dano(ally, lider, crit, lambda lados: roll_die(rng, lados)), "necrotico", target)
     target["vida"] = max(0, int(target.get("vida") or 0) - damage)
     return [head + f" — {'crítico' if crit else 'acerto'} · {damage} necrótico."]
@@ -527,7 +538,7 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     hit = used == 20 or (used != 1 and total >= ac)
     head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"
     if not hit:
-        return [head + " — erro."]
+        return [head + " — errou."]
     from app.engine.combat import weapon_dice_count
 
     die = sum(roll_die(rng, sides) for _ in range(weapon_dice_count(world, zone))) if sides else UNARMED_DAMAGE

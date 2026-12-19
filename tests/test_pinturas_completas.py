@@ -15,45 +15,7 @@ PASTA = Path(__file__).resolve().parents[1] / "static" / "art" / "banners"
 # Pendência explícita (decisão da Sasa em 15/12): a cota diária do gerador de imagens acabou com 26 pinturas por fazer (mais as 7 da Descida das Sete Cobranças e as 4 da Praça do Patíbulo, que entraram depois).
 # Os prompts já estão em scripts/arte/banners_d4.py. Quando uma chegar em static/art/banners/, tire a chave daqui;
 # o teste falha nos dois sentidos (pintura nova faltando fora da lista, ou pintura pronta ainda na lista).
-PINTURAS_PENDENTES = {
-    "grupo-praca-do-patibulo",
-    "grupo-patibulo-1",
-    "grupo-patibulo-2",
-    "grupo-patibulo-3",
-    "descida-das-sete-cobrancas",
-    "descida-das-sete-cobrancas:1",
-    "descida-das-sete-cobrancas:2",
-    "descida-das-sete-cobrancas:3",
-    "descida-das-sete-cobrancas:4",
-    "descida-das-sete-cobrancas:5",
-    "descida-das-sete-cobrancas:6",
-    "contrato-pedagio-da-vila-seca",
-    "grupo-bigorna-1",
-    "grupo-bigorna-2",
-    "grupo-bigorna-3",
-    "grupo-festival-1",
-    "grupo-festival-2",
-    "grupo-festival-das-academias",
-    "grupo-fiandeira-1",
-    "grupo-fiandeira-2",
-    "grupo-fiandeira-atras-das-linhas",
-    "grupo-horas-vazias-1",
-    "grupo-horas-vazias-2",
-    "grupo-horas-vazias-3",
-    "grupo-horas-vazias-do-areal",
-    "grupo-provas-2",
-    "grupo-rachadura-na-bigorna",
-    "grupo-saloes-1",
-    "grupo-saloes-2",
-    "grupo-saloes-3",
-    "grupo-saloes-do-avesso",
-    "grupo-semente-1",
-    "grupo-semente-2",
-    "grupo-semente-que-cobra",
-    "grupo-torre-cartas-1",
-    "grupo-torre-cartas-2",
-    "grupo-torre-das-cartas-vivas",
-}
+PINTURAS_PENDENTES: set[str] = set()  # Fase 1d+1e (18/12): as 37 que faltavam foram pintadas
 
 
 def _chaves_das_historias() -> dict[str, str]:

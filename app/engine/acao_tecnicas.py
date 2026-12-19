@@ -28,7 +28,7 @@ from app.engine import testes
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
 from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration
-from app.engine.acao_vida import _apply_damage, _combat_target, _ensure_enemy, _finish, technique_dc
+from app.engine.acao_vida import _apply_damage, _ensure_enemy, _finish, alvo_da_tecnica, technique_dc
 from app.engine.acao_inimigos import _enemy_turn, _utility_effect, _weak_enemies
 from app.engine.tipos import pe_atual
 
@@ -108,6 +108,10 @@ def _escolher_tecnica(world: dict, sheet: dict, intent: dict, action: str):
     if escolha.get("erro"):
         return None, escolha["erro"]
     tecnica = escolha.get("tecnica")
+    if (tecnica and not escolha.get("citada") and tecnica["modo"] in {"ataque", "area", "condicao"}
+            and not _in_combat(world) and not intent.get("alvo")):
+        # Fase 1d: fora de combate, sem técnica nomeada nem alvo, o motor não escolhe sozinho uma de ataque e um alvo.
+        return None, "Em quem, e com qual técnica? Diga o nome da técnica e o alvo (ex.: “uso Raio de Brasa no lobo”). Nada foi gasto."
     vigor = False
     modo_t = "cura" if healing else "ataque"
     if tecnica:
@@ -157,7 +161,8 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     """Alvo de combate para ataque, condição e área. Devolve as linhas do bloqueio quando não há alvo."""
     t.target, t.start = None, []
     if t.modo_t in {"ataque", "condicao", "area"} and not t.healing and not t.vigor:
-        t.target, t.start = _combat_target(world, intent, _fold(action))
+        nome = str((t.tecnica or {}).get("nome") or "")
+        t.target, t.start = alvo_da_tecnica(world, intent, _fold(action), nome, area=t.modo_t == "area")
         if t.target is None:
             return t.start
     if t.via_id == "folego_interior" and set(world.get("condicoes") or []) & {"agarrado", "contido"}:
@@ -168,20 +173,15 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
 
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     """Círculo, custo em PE e tetos do turno; gasta o PE e o uso. Devolve o motivo do bloqueio, ou ""."""
-    from app.engine.sheet import circle_max
-    from app.techniques import custo_pe
+    from app.techniques import circulo_cobrado, custo_pe
 
     t.level = level = int(sheet.get("nivel") or 1)
     circulo = intent.get("circulo")
     circle = int(circulo if circulo is not None else 1)
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
-    max_circle = 5 if mode != "saga" else 5
-    if t.reserva in {"plena", "meia", "pacto"}:
-        max_circle = max(1, circle_max(t.reserva, level))
-    elif t.reserva == "marcial":
-        max_circle = 1
-    t.circle = circle = min(circle, max_circle)
+    # Mesma conta do painel e da carta (techniques.custo_da_tecnica): o círculo cobrado e o custo dele.
+    t.circle = circle = circulo_cobrado(circle, {"reserva": t.reserva, "nivel": level})
     cost = custo_pe(circle, t.reserva)
     if t.by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
@@ -296,10 +296,11 @@ def _tecnica_cura(character, world, sheet, intent, t, linhas, seed, mode, profil
     rolados = sum(roll_die(t.rng, 6) for _ in range(dados_cura))
     if magias_m4.cura_maxima(world):
         rolados = 6 * dados_cura  # Fio de Esperança (Lote M4): a cura sai no máximo
-    healed = rolados + t.mod + t.marco_cura
-    healed = max(1, healed)
+    bruto = healed = max(1, rolados + t.mod + t.marco_cura)
     if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
         healed = max(1, healed // 2)
+    # Fase 1d (mesa de dados): a cura mostra um valor só, o do motor (dados + modificador), não só a soma dos dados.
+    anotar(seed + "|tecnica", dano={"mod": t.mod + t.marco_cura, "bruto": bruto, "final": healed, "tipo": "cura"})
     world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
@@ -467,7 +468,7 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
         )
     else:
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — erro"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — errou"
         )
     if t.side_notes:
         linhas[-1] += " · " + ", ".join(t.side_notes)

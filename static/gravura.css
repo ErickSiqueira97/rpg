@@ -783,7 +783,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 }
 
 /* Preparar missão e treino. */
-#lobby #prep-resumo { font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
 #lobby #prep-objetivo { padding-left: 0.75rem; border-left: 2px solid var(--ouro); }
 #lobby #treino select { max-width: 18rem; }
 #lobby #treino-log:not(:empty) {
@@ -918,6 +917,8 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #jogo .marcos li::before { content: "◇"; position: absolute; left: 0; color: var(--tinta-suave); }
 #jogo .marcos li[data-feito="true"] { color: var(--tinta); }
 #jogo .marcos li[data-feito="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
+#jogo .marcos li[data-pulado="true"] { color: var(--sepia-claro, var(--fixo-sepia-claro)); font-style: italic; }
+#jogo .marcos li[data-pulado="true"]::before { color: var(--sepia-claro, var(--fixo-sepia-claro)); }
 #jogo #painel-pistas li::before { content: "☞ "; color: var(--ouro); }
 
 /* Retrato no ex-libris do lobby. */
@@ -3981,3 +3982,6 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 :is(body, #_ #_) .fechar-x.fechar-x:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--tinta) 6%, var(--papel)); color: var(--carmim); }
 :is(body, #_ #_) .fechar-x.fechar-x[hidden] { display: none; }
 .grupo-ferramentas { display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1 1 100%; grid-column: 1 / -1; }
+/* Fase 2, item 20: o crítico ganha um selo menor, que não cobre a narração nem os controles. */
+.celebracao-selo[data-tipo="critico"] { padding: 0.3rem 1rem; }
+.celebracao-selo[data-tipo="critico"] strong { font-size: var(--fs-xl); color: var(--carmim); }

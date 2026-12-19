@@ -1,4 +1,13 @@
-"""Limite diário de turnos com IA por jogador (preparação para o plano grátis; sem cobrança).
+"""Limite diário de turnos por jogador: o contador único (Fase 1d, 18/12; preparação para o plano grátis; sem cobrança).
+
+Fase 1d: havia dois contadores, a cota do plano (daily_turns, devolvida quando o turno falha ou repete) e os turnos
+com IA (turnos_ia, que só contavam o turno narrado pela IA), com regras de devolução diferentes. O chip do lobby
+mostrava um e a mesa barrava pelo outro (o "17/40" com os turnos esgotados). Agora há um contador só, o daily_turns,
+e um limite só, o menor dos dois tetos (limite_unico). Devolve o turno quando ele falha, repete ou sai pela narração
+de reserva (sem IA). O Pro continua sem teto: o limite do Pro é o do plano pago (PAID_TURNS_PER_DAY, 0 = sem teto)
+e o de NARRADOR_TURNOS_IA_DIA_PRO (0 = sem teto), e o contador unificado nunca passa a limitar quem é Pro.
+
+O que segue é o texto de antes, que continua valendo para o teto de turnos com narrador:
 
 NARRADOR_TURNOS_IA_DIA (padrão 40; 0 = sem limite). Contas de teste (painel ADM) e admins ficam fora.
 Pro ativo (plano pago gravado ou ``pro_ate`` no futuro) usa NARRADOR_TURNOS_IA_DIA_PRO (padrão 0 = sem teto).
@@ -36,6 +45,27 @@ def limite_do_jogador(store, settings, user, now: int | None = None) -> int | No
     return limite
 
 
+def limite_unico(store, settings, user, now: int | None = None) -> int | None:
+    """O teto do contador único de turnos do dia (Fase 1d): o menor entre a cota do plano e o limite de turnos com
+    narrador. None = sem teto. Pro: só os tetos do Pro (os dois 0 por padrão = sem teto)."""
+    from app.plans import daily_limit
+
+    momento = int(time.time()) if now is None else int(now)
+    plano = effective_plan(str(getattr(user, "plan", "") or ""), int(getattr(user, "trial_ends_at", 0) or 0),
+                           momento, int(getattr(user, "pro_ate", 0) or 0))
+    tetos = [t for t in (daily_limit(plano, settings), limite_do_jogador(store, settings, user, momento)) if t is not None]
+    return min(tetos) if tetos else None
+
+
+def turnos_do_dia(store, settings, user, now: int | None = None) -> dict:
+    """O que a mesa, o lobby e a missão mostram do contador único: {"usados", "limite"} (limite None = sem teto)."""
+    from app.plans import day_key
+
+    momento = int(time.time()) if now is None else int(now)
+    dia = day_key(momento, settings.day_offset_hours)
+    return {"usados": store.daily_turns(user.id, dia), "limite": limite_unico(store, settings, user, momento)}
+
+
 def mensagem_limite(limite: int, now: int, offset_hours: int) -> tuple[str, int]:
     """(texto amigável, epoch do reset)."""
     reset = next_reset_at(now, offset_hours)
@@ -45,6 +75,6 @@ def mensagem_limite(limite: int, now: int, offset_hours: int) -> tuple[str, int]
     else:
         quando = f"daqui a cerca de {round(faltam / 3600)} h"
     fuso = "horário de Brasília" if offset_hours == -3 else "horário do jogo"
-    texto = (f"Você usou os {limite} turnos com narrador de hoje. Eles renovam à meia-noite ({fuso}), "
+    texto = (f"Você usou os {limite} turnos de hoje. Eles renovam à meia-noite ({fuso}), "
              f"{quando}. Sua ação, seu turno e sua vida não foram gastos.")
     return texto, reset

@@ -14,10 +14,13 @@
     if (texto != null) n.textContent = texto;
     return n;
   }
-  function botao(texto, aoClicar, classe) {
+  function botao(texto, aoClicar, classe, gastaTurno) {
     var b = h("button", classe || "", texto);
     b.type = "button";
+    // Fase 1d: botão que gasta turno com IA fica desabilitado, com o motivo, quando os turnos do dia acabam.
+    if (gastaTurno) b.dataset.gastaTurno = "true";
     b.addEventListener("click", aoClicar);
+    if (gastaTurno && window.rpgTravarSemTurnos) window.rpgTravarSemTurnos(b);
     return b;
   }
   function arte(banner, titulo) {
@@ -86,7 +89,7 @@
         if (a.estado) cabeca.append(h("span", "hist-ato-selo", ESTADOS[a.estado] || a.estado));
         texto.append(cabeca);
         if (a.resumo) texto.append(h("p", "hist-ato-resumo", a.resumo));
-        if (a.botao) texto.append(botao(a.botao.texto, a.botao.aoClicar, "botao-contorno"));
+        if (a.botao) texto.append(botao(a.botao.texto, a.botao.aoClicar, "botao-contorno", a.botao.gastaTurno));
         li.append(texto);
         lista.append(li);
       });

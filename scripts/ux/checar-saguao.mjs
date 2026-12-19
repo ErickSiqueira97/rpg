@@ -44,7 +44,7 @@ for (const [w, h] of TAMANHOS) {
     ok(sw <= w, `${tam} ${tela} sem rolagem horizontal (${sw} ≤ ${w})`);
   }
 
-  // Home: uma linha de boas-vindas e o "Continuar" grande com o nome da missão.
+  // Home: uma linha de boas-vindas. Redesenho de Heróis (19/12): sem o "Continuar" que abria a missão direto.
   await p.evaluate(() => document.querySelector("#tela-tab-herois").click()); await p.waitForTimeout(500);
   const home = await p.evaluate(() => {
     const c = document.querySelector(".pendencia-continuar");
@@ -52,7 +52,7 @@ for (const [w, h] of TAMANHOS) {
     return { continuar: !!c && c.getBoundingClientRect().height > 0, titulo: c ? c.querySelector(".continuar-titulo").textContent : "",
       botao: c ? c.querySelector("button").textContent.trim() : "", boasVindas: bv && !bv.hidden ? Math.round(bv.getBoundingClientRect().height) : 0 };
   });
-  ok(home.continuar && home.botao === "Continuar" && home.titulo.length > 0, `${tam} Home com "Continuar" grande (${home.titulo})`);
+  ok(!home.continuar, `${tam} Heróis sem o "Continuar" que abria a missão direto (fica em Aventuras › Em andamento)`);
   ok(home.boasVindas > 0 && home.boasVindas <= (w >= 768 ? 70 : 110), `${tam} boas-vindas compacta (${home.boasVindas}px)`);
 
   // Duelos e Campanha com um herói só: sem select, uma frase "Com Taro".

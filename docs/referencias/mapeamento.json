@@ -116,7 +116,7 @@
    },
    "missao_solo": {
     "E": 3,
-    "D": 2,
+    "D": 4,
     "C": 3,
     "B": 3,
     "A": 7,
@@ -154,7 +154,7 @@
    },
    "missao_solo": {
     "E": 3,
-    "D": 2,
+    "D": 4,
     "C": 3,
     "B": 3,
     "A": 7,
@@ -2571,6 +2571,25 @@
    }
   },
   {
+   "id": "cripta-de-khorval",
+   "tipo": "missao_solo",
+   "nome": "A Cripta de Khorval",
+   "rank": "D",
+   "rank_no_codigo": "D",
+   "registro": "CATALOG",
+   "nivel": 2,
+   "status": "jogavel",
+   "arcos": [],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Pedrasul treme porque a cripta sob o velho moinho é um selo antigo, e a Aranhapétrea que os tremores acordaram guarda o jazigo de Khorval.",
+    "pergunta": "O que os tremores de Pedrasul estão tentando acordar?",
+    "virada": "Khorval forjou a própria prisão: a cripta é um selo contra um mal maior sob a montanha, e as três estátuas são as fechaduras.",
+    "proximo": "",
+    "forma": "consequencia"
+   }
+  },
+  {
    "id": "missao-torneio-da-taca-rachada",
    "tipo": "missao_solo",
    "nome": "O torneio da taça rachada",
@@ -3488,6 +3507,25 @@
     "virada": "A Primeira Desejante é a irmã do regente, que pediu ao Tutor que o irmão nunca envelhecesse.",
     "proximo": "grupo-seis-lentes-rasgo",
     "forma": "carta"
+   }
+  },
+  {
+   "id": "labirinto-dos-espelhos-quebrados",
+   "tipo": "missao_solo",
+   "nome": "O Labirinto dos Espelhos Quebrados",
+   "rank": "D",
+   "rank_no_codigo": "D",
+   "registro": "CATALOG",
+   "nivel": 3,
+   "status": "jogavel",
+   "arcos": [],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Os gritos sob Calix vêm do labirinto de espelhos que Ostrel ergueu para se esconder, e o Reflexo Faminto que guarda o espelho-mãe é a parte dele que não aceitou envelhecer.",
+    "pergunta": "O que grita embaixo de Calix quando as vidraças racham?",
+    "virada": "Ostrel criou o labirinto para esconder o próprio rosto, e o Reflexo Faminto nasceu da parte dele que não aceitou a velhice.",
+    "proximo": "",
+    "forma": "criatura_foge"
    }
   },
   {
@@ -10017,7 +10055,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 221,
+ "bestiario_hoje": 223,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

@@ -89,6 +89,20 @@ function selo(p) {
   return null;
 }
 
+// Barra de Fragmentos do cartão (Fase 1d, "barra 0/2"): sem troca de divisão, o cartão já nasce com o saldo
+// creditado (p.depois) e a animação só acende ou racha o Fragmento da partida. Antes desenhava o "antes" e trocava
+// no fim da animação; quem tocava em Continuar cedo (ou com animação reduzida) ficava vendo 0/2.
+export function barraInicial(p) {
+  const mudou = Boolean(p.subiu || p.caiu || p.antes.posicaoNome !== p.depois.posicaoNome);
+  const degrau = mudou ? p.antes : p.depois;
+  let destaque = null;
+  if (!mudou && p.depois.fragmentosPorDivisao) {
+    if (p.fragmentos > 0 && p.depois.fragmentos > 0) destaque = { indice: p.depois.fragmentos - 1, efeito: "acende" };
+    else if (p.fragmentos < 0 && p.depois.fragmentos < p.depois.fragmentosPorDivisao) destaque = { indice: p.depois.fragmentos, efeito: "racha" };
+  }
+  return { mudou, degrau, destaque };
+}
+
 // Um cartão por partida. Devolve uma promessa que resolve quando a pessoa toca em Continuar (ou fecha).
 function cartao(dialogo, p, liga, i, total) {
   const corpo = dialogo.querySelector(".pp-corpo");
@@ -101,8 +115,9 @@ function cartao(dialogo, p, liga, i, total) {
   const h = el("h2", { className: "pp-titulo", id: "pp-titulo", textContent: titulo(p) });
   const palco = el("div", { className: "pp-palco" });
   const marca = emblema(p.antes.liga);
-  const nome = el("p", { className: "pp-posicao", textContent: p.antes.posicaoNome });
-  const barra = pips(p.antes);
+  const nome = el("p", { className: "pp-posicao", textContent: p.antes.posicaoNome });  // muda no fim, se subir ou cair
+  const inicio = barraInicial(p);
+  let barra = pips(inicio.degrau);
   const delta = el("p", { className: "pp-delta" + (ganhou ? " pp-delta-ganho" : perdeu ? " pp-delta-perda" : ""), textContent: frase(p) });
   palco.append(marca, nome, barra);
   const extras = el("div", { className: "pp-extras" });
@@ -133,30 +148,29 @@ function cartao(dialogo, p, liga, i, total) {
     delta.classList.add("pp-entra");
     await esperar(450);
     const pipsEl = barra.querySelectorAll(".pp-pip");
-    if (ganhou && pipsEl.length) {
-      const alvo = pipsEl[Math.min(p.antes.fragmentos, pipsEl.length - 1)];
-      alvo.classList.add("pp-pip-cheio", "pp-pip-acende");
-      barra.querySelector(".pp-conta").textContent = Math.min(p.antes.fragmentos + 1, pipsEl.length) + "/" + pipsEl.length;
+    if (inicio.destaque && pipsEl[inicio.destaque.indice]) {
+      const alvo = pipsEl[inicio.destaque.indice];
+      if (inicio.destaque.efeito === "acende") alvo.classList.add("pp-pip-acende");
+      else {
+        alvo.classList.add("pp-pip-cheio", "pp-pip-racha");
+        await esperar(550);
+        alvo.classList.remove("pp-pip-cheio");
+      }
       await esperar(650);
-    } else if (perdeu && pipsEl.length && p.antes.fragmentos > 0) {
-      const alvo = pipsEl[p.antes.fragmentos - 1];
-      alvo.classList.add("pp-pip-racha");
-      await esperar(550);
-      alvo.classList.remove("pp-pip-cheio");
     } else if (!p.antes.fragmentosPorDivisao && p.fragmentos) {
       barra.classList.add(ganhou ? "pp-lenda-sobe" : "pp-lenda-cai");
       await esperar(300);
     }
-    if (p.subiu || p.caiu || p.antes.posicaoNome !== p.depois.posicaoNome) {
+    if (inicio.mudou) {
       palco.classList.add(p.subiu ? "pp-subindo" : "pp-caindo");
       await esperar(500);
       marca.replaceWith(emblema(p.depois.liga));
       nome.textContent = p.depois.posicaoNome;
-      barra.replaceWith(pips(p.depois));
+      const nova = pips(p.depois);
+      barra.replaceWith(nova);
+      barra = nova;
       palco.classList.remove("pp-subindo", "pp-caindo");
       palco.classList.add(p.subiu ? "pp-subiu" : "pp-caiu");
-    } else {
-      barra.replaceWith(pips(p.depois));
     }
     if (seloEl) seloEl.hidden = false;
     extras.hidden = !extras.childElementCount;
@@ -178,13 +192,17 @@ function cartao(dialogo, p, liga, i, total) {
 }
 
 let aberto = false;
+// Fase 1d: cada partida aparece uma vez só nesta aba, mesmo que uma leitura feita antes do "visto" chegar ao
+// servidor ainda a traga (o fim do duelo pede o pós-partida a cada atualização da tela).
+const jaMostradas = new Set();
 
 // Mostra as partidas não vistas, uma por cartão, e marca como vistas assim que o primeiro cartão aparece
 // (para não abrir de novo noutra tela ou noutro aparelho).
 export async function mostrar(dados) {
-  const partidas = (dados && dados.partidas) || [];
+  const partidas = ((dados && dados.partidas) || []).filter((p) => !jaMostradas.has(p.id));
   if (!partidas.length || aberto) return;
   aberto = true;
+  partidas.forEach((p) => jaMostradas.add(p.id));
   try {
     await carregarCss();
     const dialogo = el("dialog", { className: "pp", ariaLabelledby: "pp-titulo" }, [el("div", { className: "pp-corpo" })]);

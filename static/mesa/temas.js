@@ -44,6 +44,19 @@ export const APARENCIAS = {
     textura: "pedra",
   },
   // Exclusivo do Pacote Inicial: o marfim da carta gravada, números em carmim, filete de ouro.
+  // Fase 2, item 27: recompensa do convite de amigo (nunca vendida).
+  companheiro: {
+    nome: "Companheiro",
+    gratis: false,
+    face: "#1f4a3b",
+    faceBorda: "#4f9a7c",
+    numero: "#e9c97b",
+    contorno: "rgba(10,30,20,.6)",
+    rugosidade: 0.4,
+    metal: 0.1,
+    opacidade: 1,
+    brilho: "#bfe8d2",
+  },
   farol_vespera: {
     nome: "Farol de Véspera",
     gratis: false,

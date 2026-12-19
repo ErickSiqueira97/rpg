@@ -155,6 +155,12 @@ def registrar_feitos(sheet: dict | None, novos: list[dict], agora: int | None = 
     return novo
 
 
+def rotulo_rank(rank: str | None) -> str:
+    """Fase 1d: um formatador só para o rank da Guilda em todas as telas ("Rank E"; sem rank, "Sem rank"). Antes havia
+    "Rank da Guilda: E", "Rank E da Guilda" e "Rank E" para a mesma coisa."""
+    return f"Rank {rank}" if rank else "Sem rank"
+
+
 def feitos_da_missao(world: dict | None, *, rank: str, nome: str = "", tipo_missao: str = "missao") -> list[dict]:
     """Feitos que o motor confirmou numa missão concluída: a missão (ou o ato), o chefe e a vitória sem luta.
 
@@ -170,9 +176,9 @@ def feitos_da_missao(world: dict | None, *, rank: str, nome: str = "", tipo_miss
     marcos = [m.get("id") for m in world.get("marcosConclusao") or [] if isinstance(m, dict) and m.get("tipo") == "inimigo"]
     progresso = world.get("progressoConclusao") or {}
     # Inimigo que a história contornou no fim liberado (app/desfecho.py) não é chefe vencido.
-    from app.desfecho import CONTORNADO
+    from app.desfecho import foi_pulado
 
-    if final and marcos and all(progresso.get(m) and progresso.get(m) != CONTORNADO for m in marcos):
+    if final and marcos and all(progresso.get(m) and not foi_pulado(progresso.get(m)) for m in marcos):
         chefe = str(final.get("id") or final.get("nome") or "")
         if chefe:
             feitos.append({"tipo": "chefe", "id": chefe, "rank": rank, "nome": str(final.get("nome") or chefe)})

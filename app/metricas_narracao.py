@@ -29,7 +29,8 @@ def contar_turno(store, dia: str, reserva: bool) -> None:
     with store.transaction() as db:
         db.execute(
             """INSERT INTO narracoes_dia (dia, turnos, reservas) VALUES (?, 1, ?)
-               ON CONFLICT(dia) DO UPDATE SET turnos = turnos + 1, reservas = reservas + excluded.reservas""",
+               ON CONFLICT(dia) DO UPDATE SET turnos = narracoes_dia.turnos + 1,
+                   reservas = narracoes_dia.reservas + excluded.reservas""",
             (dia, 1 if reserva else 0))
 
 

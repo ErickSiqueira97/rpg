@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sqlite3
 import sys
 from contextlib import closing
 from itertools import zip_longest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
 
 import psycopg
 from psycopg.rows import tuple_row
@@ -162,8 +164,14 @@ def main():
     except ValueError as error:
         sys.exit(f"Importação recusada: {error}")
     except (OSError, sqlite3.Error, psycopg.Error) as error:
+        # A causa é necessária para diagnosticar a importação; nunca expor a DSN.
+        detail = str(error).replace(url, "[DATABASE_URL]")
+        password = urlsplit(url).password
+        if password:
+            detail = detail.replace(password, "[REDACTED]").replace(unquote(password), "[REDACTED]")
+        detail = re.sub(r"(?i)(password\\s*=\\s*)[^\\s]+", r"\\1[REDACTED]", detail)
         code = getattr(error, "sqlstate", None) or type(error).__name__
-        sys.exit(f"Importação interrompida ({code}). Confira a origem e o destino em ambiente restrito.")
+        sys.exit(f"Importação interrompida ({code}): {detail}")
     for table, count in sorted(counts.items()):
         print(f"{table}: {count}")
     print("Dados e carteira verificados. Transação confirmada.")

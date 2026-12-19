@@ -1592,9 +1592,6 @@ body > .barra-superior .menu-conta[open] .avatar-conta { box-shadow: 0 0 0 3px c
 /* Logado, a Aparência abre pelo menu da conta: o "Aparência" solto da barra sai (era o 2º caminho). */
 body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia > summary { display: none; }
 body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia { order: 9; }
-/* No hub da Missão, com rank, a faixa mostra só o rank (os contratos já estão na aba). Sem rank, o "Fazer a Prova"
-   da faixa é o único botão da Prova na tela (reteste do ajuste de 10/12): o aviso da lista só remete a ele. */
-#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir:not([data-prova="true"]) { display: none; }
 /* Sino de avisos no topo: sua vez e convites de duelo, grupo e amizade, numa lista só. */
 body > .barra-superior .avisos { position: relative; margin: 0; flex: none; }
 body > .barra-superior .avisos[hidden] { display: none; }
@@ -2078,13 +2075,11 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   #lobby #tela-herois[data-vista="heroi"] #hub > .guilda-faixa { order: 3; }
   #lobby #tela-herois[data-vista="heroi"] #hub > [role="tabpanel"] { order: 4; }
 }
-/* Próximo passo e amigos online, embaixo da lista de heróis (celular) e na coluna dos heróis (computador). */
-#lobby .herois-fila > .proximo-passo, #lobby .herois-fila > .herois-amigos { grid-column: 1 / -1; margin: var(--espaco) 0 0; padding: 0.75rem 0.9rem;
+/* Amigos online, embaixo da lista de heróis (celular) e na coluna dos heróis (computador). */
+#lobby .herois-fila > .herois-amigos { grid-column: 1 / -1; margin: var(--espaco) 0 0; padding: 0.75rem 0.9rem;
   border: 1px solid var(--filete); background: color-mix(in srgb, #fff 16%, var(--papel)); }
-#lobby .herois-fila > :is(.proximo-passo, .herois-amigos)[hidden] { display: none; }
-#lobby .proximo-passo h3, #lobby .herois-amigos h3 { margin: 0 0 0.35rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
-#lobby .proximo-passo p { margin: 0 0 0.6rem; }
-#lobby .proximo-passo .botao-selo { width: 100%; }
+#lobby .herois-fila > .herois-amigos[hidden] { display: none; }
+#lobby .herois-amigos h3 { margin: 0 0 0.35rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 #lobby .herois-amigos-lista { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 #lobby .herois-amigo { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.6rem; align-items: center; }
 #lobby .herois-amigo > .avatar { grid-row: 1 / 3; }
@@ -2111,9 +2106,9 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 }
 #lobby #tela-amigos:has(#amigos-vazio:not([hidden])) #amigos { width: 100%; max-width: 40rem; margin-inline: auto; display: block; }
 #lobby #amigos .amigos-vazio > p.muted { margin: 0; padding: 0 1rem 1rem; text-align: center; }
-#lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - 15rem); }
-@media (min-width: 48rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) { min-height: calc(100dvh - 14rem); } }
-#lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) #aventuras { width: 100%; max-width: 34rem; margin-inline: auto; }
+#lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - 15rem); }
+@media (min-width: 48rem) { #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]) { min-height: calc(100dvh - 14rem); } }
+#lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]) #aventuras { width: 100%; max-width: 34rem; margin-inline: auto; }
 /* Na tela do Herói, o cartão de retomada fica na lista (ele leva à aventura, não ao herói). */
 @media (max-width: 63.99rem) { #lobby:has(#tela-herois[data-vista="heroi"]:not([hidden])) #pendencias { display: none; } }
 /* Aventuras com poucos cartões: ficam no centro da largura, sem a coluna vazia à direita. */
@@ -2159,15 +2154,15 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby .aventuras-mais h3, #lobby .aventuras-mais p { margin: 0; }
 #lobby .aventuras-mais-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espaco-grupo); }
 @media (min-width: 64rem) {
-  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { display: grid; grid-template-columns: repeat(2, minmax(0, 30rem));
+  #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { display: grid; grid-template-columns: repeat(2, minmax(0, 30rem));
     justify-content: center; align-content: center; align-items: center; column-gap: 2rem; }
-  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > * { grid-column: 1 / -1; }
-  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras { grid-column: 1; grid-row: 1; }
-  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras-mais { grid-column: 2; grid-row: 1; margin: 0; }
+  #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > * { grid-column: 1 / -1; }
+  #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras { grid-column: 1; grid-row: 1; }
+  #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras-mais { grid-column: 2; grid-row: 1; margin: 0; }
 }
 #lobby #tela-aventuras #aventuras .carrossel[data-unico] .carrossel-trilho { padding-inline: 0; }
-@media (min-width: 64rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 34rem)); } }
-@media (min-width: 64rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) { min-height: min(calc(100dvh - 22rem), 40rem); } }
+@media (min-width: 64rem) { #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 34rem)); } }
+@media (min-width: 64rem) { #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]) { min-height: min(calc(100dvh - 22rem), 40rem); } }
 
 /* =====================================================================
    UX5-06: botões e visual de jogo (B1, B2, B5 e B6 da auditoria de 09/12).
@@ -2317,9 +2312,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby .vazio-cta-texto { font-family: var(--texto); font-size: var(--fs-lg); }
 #lobby .carta-capa > .carta-rank { font-family: var(--texto); font-weight: 700; }
 :is(#grupo-mesa, body) .saguao-estado { font-family: var(--texto); letter-spacing: 0; }
-/* Um CTA principal por tela (UX5-06): no computador, com a Missão aberta ao lado, o "Próximo passo" da coluna
-   dos heróis sai, porque o cartão da Prova e o "Preparar e iniciar" já estão à vista. */
-@media (min-width: 64rem) { #lobby #tela-herois:has(#hub-tab-missao[aria-selected="true"]) #proximo-passo { display: none; } }
 .gravura .tec-fatos dd { font-family: var(--texto); font-variant-caps: normal; }
 #duelo .aviso-turno strong { font-family: var(--texto); font-weight: 700; font-size: var(--fs-lg); }
 /* Saguão no celular baixo (UX5-06): "Copiar convite" e "WhatsApp" lado a lado, para o "Começar" seguir sem rolar. */
@@ -2422,9 +2414,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   #lobby #grupo .duelos-acoes:has(> #grupo-form) { grid-template-columns: minmax(0, 1fr); }
   #lobby #grupo[data-modo] .grupo-coluna { display: block; max-width: 40rem; }
 }
-/* 5. Saga no celular: o próximo passo embaixo do carrossel, no lugar do vazio. No computador a grade já ocupa a tela. */
-#lobby .saga-mais { margin-top: var(--espaco); }
-@media (min-width: 64rem) { #lobby #saga-mais { display: none; } }
 /* 7. Técnicas no celular: o voltar leva o nome do herói ao lado da seta ("‹ Taro"), nunca uma seta solta. */
 @media (max-width: 40rem) {
   .gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: 0.3rem; width: auto; margin: 0 0 0 -0.5rem; padding: 0 0.6rem 0 0.25rem; grid-column: 1 / -1; justify-self: start; }
@@ -2438,11 +2427,9 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-mao-fila::-webkit-scrollbar { display: none; }
   .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
 }
-/* 2. Preparar missão sem repetir o herói: nome, nível, classe, raça e XP já estão no cabeçalho do hub, e o título
-   repete a aba (regra 7: fica só para leitor de tela). O aviso da Prova da aba Missão não tem botão: remete à faixa
-   da Guilda, que fica (reteste do ajuste de 10/12, bloco 02 no fim deste arquivo). */
-#lobby #hub-painel-missao :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }
-#lobby #hub-painel-missao > #prep-titulo { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* 2. Preparar missão sem repetir o herói: nome, nível, classe, raça e XP já estão na linha "Jogando com" de
+   Aventuras (Fase 4.1; antes, no cabeçalho do hub). */
+#lobby #aventuras-preparar :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }
 /* 3. Treino contra bot: a diferença entre os dois botões, numa linha. */
 #duelos .treino-diferenca { margin: 0.4rem 0 0; font-size: var(--fs-sm); }
 
@@ -2507,25 +2494,17 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-mestres .tec-mestre { padding: 0.45rem 0.6rem; }
   .gravura .tecnicas-hub .tec-mestres .tec-aulas { margin-top: 0.2rem; }
 }
-/* Celular: uma seta de voltar só. O topo das Técnicas já traz "‹ nome do herói"; o "‹ Heróis" sai. */
-@media (max-width: 40rem) {
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: none; }
-}
+/* Celular: uma seta de voltar só. Desde o redesenho de 19/12 é o "‹ Heróis" da tela do herói (ver o fim do arquivo). */
 
 /* =====================================================================
    Reteste do ajuste de 10/12 · 02 — Prova com um aviso só e o CTA fixo
    ===================================================================== */
 /* 1. Um aviso da Prova por tela. Na tela do herói ele é a faixa "Guilda do Arremate · Fazer a Prova". A aba
-   Missão só remete a ela (sem botão), e no computador o "Próximo passo" da coluna dos heróis sai quando diz o
-   mesmo (a faixa do herói está ao lado). No celular a lista de heróis é outra tela e o "Próximo passo" continua. */
-@media (min-width: 64rem) {
-  #lobby #tela-herois:has(#hub:not([hidden]) #guilda-faixa) #proximo-passo[data-prova="true"] { display: none; }
-}
+   Missão só remete a ela (sem botão). O "Próximo passo" da coluna dos heróis saiu no redesenho de 19/12. */
 .aviso-prova[data-sem-botao="true"] { display: block; }
 .aviso-prova[data-sem-botao="true"] .aviso-prova-texto { margin: 0; }
 /* Sem o segundo botão, a frase fica logo abaixo da faixa, sem o vão do título escondido da preparação. */
-#lobby #hub-painel-missao:has(.aviso-prova[data-sem-botao="true"]) { margin-top: 0.25rem; }
-#lobby #hub-painel-missao:has(.aviso-prova[data-sem-botao="true"]) > #cidade-preparacao { margin-top: 0; padding-top: 0; }
+#lobby #aventuras-preparar:has(.aviso-prova[data-sem-botao="true"]) > #cidade-preparacao { margin-top: 0; padding-top: 0; }
 /* 2. Celular: o "Detalhes" do cartão da missão sobe para a capa, porque o "Preparar e iniciar" fixo cobria o pé do
    cartão no topo da página (360×740: Detalhes em y=663–707, o botão em 605–649). Cartões com ação principal
    (Jogar, Fazer a Prova) mantêm o par embaixo. */
@@ -2536,24 +2515,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   #lobby #prep-catalogo .carta-acoes:not(:has(.carta-acao)) .carta-detalhes { --botao-altura: 2.75rem; min-height: 2.75rem; padding: 0 0.8rem;
     background: color-mix(in srgb, var(--papel) 88%, transparent); box-shadow: 0 0.1rem 0.4rem rgb(0 0 0 / 25%); }
 }
-/* 3. Saga no celular: "Continuar: <aventura>" numa linha só, com reticências. */
-#lobby #saga-mais-continuar[hidden] { display: none; }
-
-/* =====================================================================
-   Reteste do staging (e53992b) · 01 — "Continuar aventura" dentro do bloco
-   ===================================================================== */
-/* O grid do "Enquanto isso" e a linha flex dos botões cresciam até a largura do conteúdo, e um título longo
-   (24+ letras em 360 px) empurrava o botão, o título e "Ver missões" para fora. Agora a trilha do grid e os itens
-   flex podem encolher; o botão "Continuar aventura" ocupa a linha toda, com o título numa segunda linha pequena,
-   cortada com reticências. */
-#lobby #saga-mais { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
-#lobby #saga-mais > * { min-width: 0; }
-#lobby #saga-mais .aventuras-mais-acoes { min-width: 0; flex-wrap: wrap; }
-#lobby #saga-mais .aventuras-mais-acoes > button { min-width: 0; max-width: 100%; }
-#lobby #saga-mais-continuar:not([hidden]) { display: grid; flex: 1 1 100%; justify-items: center; gap: 0.1rem; padding-block: 0.35rem; overflow: hidden; }
-#lobby #saga-mais-continuar > span { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#lobby #saga-mais-continuar .saga-mais-qual { font-size: var(--fs-min, 0.85rem); color: var(--tinta-suave); }
-#lobby #saga-mais-continuar .saga-mais-qual:empty { display: none; }
 
 /* Sete abas (com Rankings) em 360 px: cada uma tem ~51 px; o rótulo encolhe um pouco para caber inteiro. */
 @media (max-width: 26rem) {
@@ -2624,15 +2585,13 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
    Prova…") sobravam ~59 px (margem da faixa, respiro do painel, título só para leitor de tela e o parágrafo vazio
    das técnicas). O aviso remete ao botão de cima, então encosta na faixa: fica a 16–24 px do botão. */
 @media (max-width: 63.99rem) {
-  #lobby #hub:has(#hub-tab-missao[aria-selected="true"]):has(.aviso-prova[data-sem-botao="true"]) > .guilda-faixa { margin-bottom: 0; }
-  #lobby #hub-painel-missao:has(.aviso-prova[data-sem-botao="true"]) { margin-top: 0; padding-top: 0; }
-  #lobby #hub-painel-missao #prep-tecnicas:empty { display: none; }
+  #lobby #aventuras-preparar #prep-tecnicas:empty { display: none; }
 }
 /* 2. O CTA fixo ("Preparar e iniciar") ocupa ~4,5rem no pé da tela. Com a aba Missão aberta, a rolagem por teclado
    e o scrollIntoView param com essa altura de folga, e o fim da lista reserva o mesmo espaço: nenhum "Detalhes"
    fica embaixo do CTA. */
-html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="true"]) { scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
-#lobby #hub-painel-missao #prep-catalogo { scroll-margin-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
+html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden]) #aventuras-preparar:not(:empty)) { scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
+#lobby #aventuras-preparar #prep-catalogo { scroll-margin-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
 
 /* =====================================================================
    Reteste do staging (14c5fb7) · polimentos — Duelos com a altura do conteúdo
@@ -2790,3 +2749,142 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 /* Saguão: convite que a pessoa ainda não abriu fica tracejado ("Convite pendente"). */
 #grupo-mesa .saguao-assento.pendente .saguao-assento-botao { border-style: dashed; }
 #grupo-mesa .saguao-assento.pendente .saguao-estado { color: var(--ouro); }
+
+/* Fase 1d: botão que gasta turno, sem turnos no dia, fica desabilitado e diz por quê. */
+button[data-motivo]:disabled::after { content: attr(data-motivo); display: block; margin-top: .25rem; font: 400 var(--fs-min)/1.3 var(--texto); white-space: normal; }
+
+/* =====================================================================
+   Fase 4.1 (Unificação) — Aventuras, o painel único
+   ===================================================================== */
+/* Regra 10 (nada de caixa dentro de caixa): a tela organiza por espaço, título e filete. Só as folhas têm borda: a
+   porta (botão), o cartão do carrossel e o cartão da campanha. As seções não têm caixa. */
+#lobby .aventuras-vistas { margin-bottom: var(--espaco); }
+#lobby .aventuras-heroi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0 0 0.75rem; }
+#lobby .aventuras-heroi[hidden] { display: none; }
+#lobby .aventuras-heroi .selecao-unica { margin: 0; font-style: italic; color: var(--tinta-suave); }
+#lobby .aventuras-heroi select { max-width: 100%; }
+#lobby .aventuras-portas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin: 0 0 0.75rem; }
+#lobby .aventura-porta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.15rem 0.75rem; min-height: var(--toque, 2.75rem);
+  margin: 0; padding: 0.7rem 0.9rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
+#lobby .aventura-porta .porta-nome { grid-column: 1; font: 400 var(--fs-xl)/1.15 var(--titulo); }
+#lobby .aventura-porta .porta-texto { grid-column: 1; font: italic var(--fs-sm)/1.3 var(--texto); color: var(--tinta-suave); }
+#lobby .aventura-porta .porta-conta { grid-column: 2; grid-row: 1; justify-self: end; font: 600 var(--fs-sm)/1.2 var(--texto); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+#lobby .aventura-porta .porta-selo { grid-column: 2; grid-row: 2; justify-self: end; font: 600 var(--fs-min, 0.8rem)/1.2 var(--texto); color: var(--carmim); white-space: nowrap; }
+#lobby .aventura-porta .porta-selo[hidden] { display: none; }
+#lobby .aventura-porta[aria-pressed="true"] { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
+#lobby .aventura-porta:focus-visible { outline: 2px solid var(--carmim); outline-offset: 2px; }
+#lobby .aventuras-secao { margin: var(--espaco) 0 0; padding: var(--espaco) 0 0; border: 0; border-top: 1px solid var(--filete); background: none; }
+#lobby .aventuras-secao > h3 { margin: 0 0 0.6rem; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
+/* A porta decide o que aparece: Missões e Guilda mostram a preparação; Sagas, as sagas e campanhas; Tudo, ambos. */
+#lobby #aventuras-painel-jogar[data-porta="sagas"] > #aventuras-preparar,
+#lobby #aventuras-painel-jogar:is([data-porta="missoes"], [data-porta="guilda"]) > #aventuras-sagas { display: none; }
+/* Sem herói: só o convite para criar um (as portas e o catálogo dependem do herói). */
+#lobby #aventuras-painel-jogar[data-sem-heroi] > :not(#jogar-vazio) { display: none; }
+/* Dificuldade sem caixa em volta dos chips: filete em cima. */
+#lobby #aventuras-preparar .prep-dificuldade { padding: 0.6rem 0 0; border: 0; border-top: 1px solid var(--filete); }
+#lobby .aventuras-historico-vazio { margin: 0 0 var(--espaco); }
+#lobby #aventuras-painel-historico > #vazias { margin-top: var(--espaco); }
+@media (min-width: 64rem) {
+  /* O "Preparar e iniciar" fixo cobria os cartões no computador (playtest de 19/12): aqui ele fica no fluxo. */
+  #lobby #aventuras-preparar .acao-fixa { position: static; background: none; }
+}
+/* Computador e notebook: as três portas numa linha, e o catálogo embaixo. */
+@media (min-width: 48rem) {
+  #lobby .aventuras-portas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #lobby .aventura-porta { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  #lobby .aventura-porta :is(.porta-conta, .porta-selo) { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+
+/* =====================================================================
+   Redesenho de Heróis e Técnicas (19/12)
+   ===================================================================== */
+/* Heróis. No computador é mestre-detalhe: a coluna "Seus heróis" (cartões, Novo personagem, amigos e, por último,
+   a recompensa e o convite) à esquerda e o herói escolhido à direita, na largura que sobra. A recompensa e o convite
+   eram o primeiro filho da grade e ocupavam a célula da coluna dos heróis: o herói caía para baixo, espremido numa
+   coluna de 21rem, e abria o vão gigante. Agora moram dentro da coluna dos heróis. Nada de missão aqui: o "Jogar" do
+   cartão, o "Continuar" do topo e o "Próximo passo" saíram, porque a missão começa em Aventuras. */
+#lobby .herois-fila > .retorno-diario { grid-column: 1 / -1; max-width: none; margin: var(--espaco) 0 0; padding: 0.75rem 0.9rem; border-color: var(--filete); }
+#lobby .herois-fila > .retorno-diario[hidden] { display: none; }
+#lobby .retorno-diario h3 { margin: 0 0 0.35rem; }
+#lobby .retorno-diario > p { margin: 0 0 var(--espaco-grupo); }
+#lobby .retorno-diario > .botao-selo { width: 100%; margin: 0; }
+/* Os dias da sequência são marcas redondas (peças), não caixinhas dentro da caixa. */
+#lobby .retorno-diario ol { gap: var(--espaco-grupo); margin: 0.2rem 0 var(--espaco-grupo); }
+#lobby .retorno-diario li { flex: 0 0 auto; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 999px;
+  font-variant-numeric: lining-nums; }
+#lobby .retorno-diario li[aria-current="step"] { border-color: var(--carmim); color: var(--carmim); font-weight: 600; }
+/* Convite: título, frase e, numa linha só, o link e "Copiar link". Antes o campo e o botão empilhavam com margens
+   próprias e o bloco ficava alto demais. */
+#lobby .convite-amigo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-grupo); }
+#lobby .retorno-diario > * + .convite-amigo { margin-top: var(--espaco); padding-top: var(--espaco); border-top: 1px solid var(--filete); }
+#lobby .convite-amigo > :is(h3, p) { grid-column: 1 / -1; margin: 0; }
+#lobby .convite-amigo > input { min-width: 0; width: 100%; min-height: var(--botao-altura); margin: 0; text-overflow: ellipsis; }
+#lobby .convite-amigo > .botao-contorno { margin: 0; white-space: nowrap; }
+#lobby .herois-fila > .herois-amigos { padding: 0.75rem 0.9rem; }
+#lobby .herois-amigos-vazio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-grupo); margin: 0; }
+#lobby .herois-amigos-vazio .botao-contorno { margin: 0; }
+
+/* Cartão do herói: um cartão por vez no celular, sem perder nada (classe, nível, vida e XP com as barras). */
+@media (max-width: 40rem) {
+  #lobby .card-personagem { grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: 0.75rem; align-items: start; padding: 0.6rem 0.75rem; }
+  #lobby .card-personagem > .retrato-cartao { width: 3.4rem; }
+  #lobby .card-personagem > .ficha-info { display: grid; gap: 0.2rem; }
+  #lobby .card-personagem .ficha-classe { display: inline; }
+  #lobby .card-personagem .ficha-info .ficha-arquetipo { display: block; margin: 0; }
+  #lobby .card-personagem .ficha-info .ficha-vida { display: grid; gap: 0.2rem; }
+  #lobby .card-personagem .ficha-info .ficha-xp { display: grid; }
+  #lobby .card-personagem .ficha-vida .barra-vida { display: block; width: 100%; max-width: none; }
+  #lobby .card-personagem > .ficha-acoes { grid-column: 1 / -1; grid-row: 2; margin-top: var(--espaco-grupo); }
+  #lobby .card-personagem .ficha-acoes button { width: 100%; }
+  /* Tela do herói: o nome e a classe voltam ao topo, entre o "‹ Heróis" e Ficha/⋯ (antes ficavam só para leitor de tela). */
+  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho { justify-content: space-between; gap: var(--espaco-grupo); min-width: 0; }
+  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho > div:first-child { display: block; position: static; width: auto; height: auto; overflow: visible; clip: auto;
+    white-space: normal; min-width: 0; }
+  #lobby #tela-herois[data-vista="heroi"] #hub #hub-nome { font-size: var(--fs-xl); line-height: 1.1; overflow-wrap: break-word; }
+  #lobby #tela-herois[data-vista="heroi"] #hub #hub-classe { margin: 0; font-size: var(--fs-sm); }
+}
+
+@media (min-width: 64rem) {
+  /* Duas colunas sempre, com a mesma coluna dos heróis em Mochila e em Técnicas. A coluna não fica presa ao rolar:
+     com amigos e convite ela passa da altura da janela, e presa escondia o fim. */
+  #lobby #tela-herois, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) {
+    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  #lobby #tela-herois .herois-fila, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila { position: static; display: block; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: 0.9rem 0 0; font-size: var(--fs-titulo-secao, 1.45rem); }
+  #lobby #tela-herois #personagens, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens {
+    display: grid; grid-template-columns: 1fr; gap: var(--espaco-grupo); overflow: visible; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
+  #lobby #tela-herois .herois-fila #abrir-ficha { width: 100%; }
+  #lobby #tela-herois .herois-fila > p:has(#abrir-ficha) { margin: var(--espaco) 0 0; }
+  #lobby #tela-herois #hub, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub {
+    margin-top: 0.9rem; padding: 0 0 0 1.5rem; border-top: 0; border-left: 1px solid var(--filete); }
+  /* Mochila no computador: o boneco à esquerda e, à direita, o detalhe do item e a mochila embaixo dele. Antes a
+     mochila ficava embaixo do boneco e sobrava meia tela vazia ao lado. */
+  #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; }
+  #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-personagem { grid-column: 1; grid-row: 1 / span 2; }
+  #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-detalhes { grid-column: 2; grid-row: 1; position: static; }
+  #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-mochila { grid-column: 2; grid-row: 2; }
+}
+
+/* Técnicas. Regra 10: o detalhe é uma coluna com filete à esquerda, não uma caixa; as peças dentro dele (selo, fatos
+   e regra) ficam sem caixa em volta. Busca e filtros não cortam mais: a busca tem a linha dela e os filtros quebram
+   linha no computador (no celular seguem na pílula que rola para o lado). */
+.gravura .tecnicas-hub .tec-retrato { border: 0; }
+@media (min-width: 75rem) {
+  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: none; overflow: visible; padding: 0 0 0 1.25rem;
+    border: 0; border-left: 1px solid var(--filete); background: none; box-shadow: none; }
+  .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(0, 1fr); row-gap: var(--espaco-grupo); }
+  .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { grid-column: 1; }
+  .gravura .tecnicas-hub .tec-filtros { flex-wrap: wrap; overflow: visible; }
+}
+/* Técnicas no celular: a mesma tela do herói da Mochila, sem uma tela própria por cima. Fica o topo do herói
+   ("‹ Heróis", nome, Ficha e ⋯) e as abas Mochila e Técnicas; sai o "‹ nome do herói" do topo das Técnicas, que era
+   uma segunda seta de voltar (o vão grande entre a faixa da Guilda e as abas internas vinha dele). A faixa da Guilda
+   fica na Mochila, para a mão aparecer logo. */
+@media (max-width: 40rem) {
+  #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > [role="tablist"] { display: flex; }
+  #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > .guilda-faixa { display: none; }
+  #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: inline-flex; }
+  .gravura .tecnicas-hub .tec-topo { display: none; }
+  .gravura .tecnicas-hub .tec-hub[data-com-topo="true"] > .tec-resumo { display: flex; }
+}

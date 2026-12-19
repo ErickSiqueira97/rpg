@@ -38,8 +38,9 @@ def test_status_pertence_a_tela_em_que_nasceu():
 def test_saga_e_aventuras_vazias_tem_arte_frase_e_um_botao():
     html = _ler("index.html")
     assert "Escolha um personagem para ver a saga." not in html
-    assert '<div class="vazio-cta" id="saga-vazia" hidden>' in html
-    assert "Crie seu herói para começar a Saga." in html and 'data-vazio-acao="criar">Criar herói</button>' in html
+    # Fase 4.1: sagas, missões e contratos moram em Aventuras › Para jogar; sem herói, um vazio só cobre os três.
+    assert '<div class="vazio-cta" id="jogar-vazio" hidden>' in html and 'id="saga-vazia"' not in html
+    assert "Crie seu herói para ver as missões, os contratos e as sagas." in html and 'data-vazio-acao="criar">Criar herói</button>' in html
     assert '<div class="vazio-cta" id="aventuras-vazio" hidden>' in html
     assert "Nenhuma aventura ainda." in html and 'data-vazio-acao="missoes">Ver missões</button>' in html
     app = _ler("app.js")

@@ -217,9 +217,9 @@ def test_chamado_do_poco_um_xp_por_objetivo_por_dia():
 
     sheet = _com_objetivos(ficha(deck=["grimorio_raio_gelo"]), "vencer", "tecnica", "pocao")
     res = turno("lanço Raio de Gelo no guarda", sheet, intent=TECNICA)
-    assert res["sheet"]["xpChamadoPendente"] == chamado.xp_por_objetivo(sheet) == 30  # nível 1: rank E
+    assert res["sheet"]["xpChamadoPendente"] == chamado.xp_por_objetivo(sheet) == 18  # nível 1: rank E
     de_novo = turno("lanço Raio de Gelo no guarda", res["sheet"], world=res["mundo"], intent=TECNICA, seed="z")
-    assert de_novo["sheet"]["xpChamadoPendente"] == 30  # mesmo objetivo, mesmo dia
+    assert de_novo["sheet"]["xpChamadoPendente"] == 18  # mesmo objetivo, mesmo dia
     painel = fontes.chamado_do_dia(de_novo["sheet"])
     assert [o["id"] for o in painel["objetivos"] if o["feito"]] == ["tecnica"]
 

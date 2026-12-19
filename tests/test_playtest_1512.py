@@ -162,6 +162,11 @@ async def test_conclusao_da_prova_mostra_runas_nivel_e_chamado(tmp_path):
         token = (await client.post("/api/cadastro", json={"usuario": "muse_teste", "senha": "segredo"})).json()["token"]
         h = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         pid = (await client.post("/api/personagens", headers=h, json=FICHA)).json()["id"]
+        # Fase 1d: a Prova paga 180 XP (40% a menos); com 150 XP de antes, ela ainda sobe o herói para o nível 2.
+        store = app.state.store
+        heroi = store.get_character(store.user_by_username("muse_teste").id, pid)
+        heroi.sheet = {**(heroi.sheet or {}), "xp": 150}
+        store.update_character_sheet(heroi)
         saga = (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": prova.PROVA_ID})).json()
         url = f"/api/sagas/{saga['id']}/turnos"
         await client.post(url, headers=h, json={"abertura": True})

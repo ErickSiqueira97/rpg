@@ -1,0 +1,63 @@
+"""Fase 4.1 (Unificação): Aventuras é o painel único. Estrutura conferida aqui; a tela de verdade (vistas, portas,
+contagens, campanhas, "Preparar e iniciar" e caixas aninhadas em 360, 412 e 1366) é scripts/ux/checar-aventuras.mjs,
+que roda no CI."""
+
+import re
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+STATIC = RAIZ / "static"
+HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+APP = (STATIC / "app.js").read_text(encoding="utf-8")
+MOD = (STATIC / "aventuras.js").read_text(encoding="utf-8")
+GRUPO = (STATIC / "grupo.js").read_text(encoding="utf-8")
+
+
+def _tela(nome: str) -> str:
+    return HTML.split(f'id="tela-{nome}"')[1].split('<div role="tabpanel" id="tela-')[0]
+
+
+def test_tres_vistas_e_tres_portas():
+    aventuras = _tela("aventuras")
+    for vista in ("jogar", "andamento", "historico"):
+        assert f'id="aventuras-vista-{vista}"' in aventuras and f'id="aventuras-painel-{vista}"' in aventuras
+    portas = re.findall(r'class="aventura-porta" data-porta="(\w+)"', aventuras)
+    assert portas == ["missoes", "guilda", "sagas"]
+    # A preparação da missão e as sagas moram em Para jogar; as campanhas em grupo, dentro da porta Sagas.
+    jogar = aventuras.split('id="aventuras-painel-jogar"')[1].split('id="aventuras-painel-andamento"')[0]
+    for id_ in ("cidade-preparacao", "prep-catalogo", "prep-iniciar", "saga-lista", "aventuras-campanhas"):
+        assert f'id="{id_}"' in jogar, id_
+
+
+def test_aba_saga_e_aba_missao_do_heroi_sairam():
+    assert 'id="tela-tab-saga"' not in HTML and 'id="tela-saga"' not in HTML
+    assert 'id="hub-tab-missao"' not in HTML and 'id="hub-painel-missao"' not in HTML
+    assert 'irParaTela("saga")' not in APP and '"hub-tab-missao"' not in APP
+
+
+def test_porta_da_missao_e_filtro_do_catalogo():
+    assert 'return m && (m.contrato || m.rotina || m.sugerida || m.id === "prova-da-guilda") ? "guilda" : "missoes";' in APP
+    assert '!["missoes", "guilda"].includes(aventurasPorta) || portaDaMissao(m) === aventurasPorta' in APP
+
+
+def test_em_andamento_e_historico_separados():
+    render = APP.split("function renderizarAventuras(todas) {")[1].split("\n}\n")[0]
+    assert '(saga.objetivoStatus || "ativa") !== "concluida"' in render and 'saga.objetivoStatus === "concluida"' in render
+    assert 'document.querySelector("#aventuras-historico")' in render
+
+
+def test_campanhas_vem_da_aba_campanha():
+    assert 'new CustomEvent("rpg:campanhas"' in GRUPO and "window.rpgGrupo = { carregar, personagens, abrir, focar };" in GRUPO
+    assert 'document.addEventListener("rpg:campanhas"' in APP
+    assert 'antes: "Campanha · "' in MOD and "rpgCarrossel.umaLinha(caixa)" in MOD
+
+
+def test_painel_baixa_so_quando_abre():
+    # A primeira tela é Heróis: o módulo das portas não entra no carregamento inicial.
+    assert "aventuras.js" not in HTML
+    assert 'import("/static/aventuras.js?v=1")' in APP
+
+
+def test_ci_roda_o_painel():
+    ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "node scripts/ux/checar-aventuras.mjs /tmp/telas-ci/aventuras" in ci
