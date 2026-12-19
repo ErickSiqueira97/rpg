@@ -149,6 +149,7 @@
   function rotuloAria(no) {
     const partes = [no.titulo, no.subtitulo, no.rotuloEstado || ROTULO_ESTADO[no.estado] || no.estado];
     if (no.progresso) partes.push(no.progresso.atual + "/" + no.progresso.total + " objetivos"); // o mesmo texto do contador visível
+    if (no.perigo) partes.push("zona de perigo: a ameaça está perto"); // cena de fuga
     return partes.filter(Boolean).join(", ");
   }
 
@@ -195,7 +196,7 @@
       const g = s("g", {
         class: "mp-no", "data-x": no.x, "data-y": no.y, transform: `translate(${no.x} ${no.y})`, "data-estado": no.estado, "data-tipo": no.tipo, "data-id": no.id,
         "data-importante": ["disponivel", "atual"].includes(no.estado) || aqui || (no.tipo === "local" && no.estado !== "bloqueado") ? "true" : "false",
-        "data-visitado": no.visitado ? "true" : "false", "data-aqui": aqui ? "true" : "false", "data-recem": recem,
+        "data-visitado": no.visitado ? "true" : "false", "data-aqui": aqui ? "true" : "false", "data-recem": recem, "data-perigo": no.perigo ? "true" : "false",
         role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no) + (aqui ? ", você está aqui" : ""), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
       g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }), marca(no));

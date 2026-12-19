@@ -18,8 +18,8 @@ CSS = Path("static/gravura.css").read_text(encoding="utf-8")
 def test_lobby_tem_abas_reais_e_uma_tela_por_vez():
     lobby = HTML.split('<section id="lobby"', 1)[1].split("\n  </section>", 1)[0]
     telas = re.findall(r'role="tabpanel" id="tela-(\w+)"', lobby)
-    # Fase 4.1: a aba Saga saiu; as sagas moram em Aventuras (porta Sagas).
-    assert telas == ["herois", "aventuras", "duelos", "grupo", "amigos", "rankings"]
+    # Fase 4.1: a aba Saga saiu; as sagas moram em Aventuras (porta Sagas). Fase 4.2+4.4: a aba Campanha também.
+    assert telas == ["herois", "aventuras", "duelos", "amigos", "rankings"]
     for tela in telas:
         assert f'id="tela-tab-{tela}"' in lobby and f'aria-controls="tela-{tela}"' in lobby
     # Só a primeira aparece de início; as outras começam escondidas.

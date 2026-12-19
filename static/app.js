@@ -2483,7 +2483,7 @@ async function carregarSagas() {
 // campanhas ficam em static/aventuras.js, que só baixa quando Aventuras abre (a primeira tela é Heróis).
 // =====================================================================
 var aventurasPorta = "tudo";
-var campanhasDoGrupo = [];
+var mesasDaConta = []; // as mesas em grupo da conta (static/grupo.js, evento "rpg:mesas")
 var modAventuras = null;
 
 function portaDaMissao(m) {
@@ -2492,6 +2492,11 @@ function portaDaMissao(m) {
 
 function painelAventuras() {
   return import("/static/aventuras.js?v=1").then((m) => { modAventuras = m; m.atualizar(); return m; });
+}
+
+// "Abrir mesa" de uma missão, de um ato ou de uma campanha (Fase 4.2+4.4).
+function abrirMesa(roteiroId, titulo) {
+  painelAventuras().then((m) => m.abrirMesa(roteiroId, titulo)).catch((e) => say(e.message));
 }
 
 function irParaAventuras(porta, vista) {
@@ -2504,8 +2509,9 @@ function irParaAventuras(porta, vista) {
 function atualizarPortas() {
   if (modAventuras) modAventuras.atualizar();
 }
-document.addEventListener("rpg:campanhas", (evento) => {
-  campanhasDoGrupo = (evento.detail && evento.detail.historias) || [];
+document.addEventListener("rpg:mesas", (evento) => {
+  mesasDaConta = evento.detail.mesas;
+  contarAventuras();
   atualizarPortas();
 });
 document.querySelector("#tela-tab-aventuras").addEventListener("click", () => painelAventuras().catch((e) => say(e.message)));
@@ -2593,17 +2599,13 @@ function atualizarAventurasVazio(vazio) {
   botao.textContent = semHeroi ? "Criar herói" : "Ver missões";
 }
 document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEventListener("click", () => {
-  // Fase 4.1: sagas e missões moram em Aventuras (portas Sagas e Missões); a campanha em grupo segue na aba Campanha.
+  // Sagas, missões e campanhas moram em Aventuras.
   if (botao.dataset.vazioAcao === "sagas") {
     irParaAventuras("sagas");
     return;
   }
   if (botao.dataset.vazioAcao === "aventuras") {
     irParaAventuras(null, "andamento");
-    return;
-  }
-  if (botao.dataset.vazioAcao === "campanha") {
-    irParaTela("grupo");
     return;
   }
   if (botao.dataset.vazioAcao === "missoes" && cidadePersonagemId) {
@@ -2617,14 +2619,20 @@ document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEvent
 // Fase 4.1: Em andamento mostra o que dá para continuar (em andamento e abandonadas); Histórico, o que foi concluído.
 // O mesmo carrossel nas duas vistas, cada uma com a sua posição e o seu painel de detalhes.
 var historicoCarrosselPos = null;
+var aventurasSolo = { ativas: 0, concluidas: 0 };
+// Em andamento e Histórico somam o que se joga sozinho e as mesas em grupo.
+function contarAventuras() {
+  const encerradas = mesasDaConta.filter((m) => m.estado === "encerrado").length;
+  const ativas = aventurasSolo.ativas + mesasDaConta.length - encerradas;
+  document.querySelector("#aventuras-andamento-conta").textContent = ativas || "";
+  atualizarAventurasVazio(!ativas);
+  document.querySelector("#historico-vazio").hidden = aventurasSolo.concluidas + encerradas > 0;
+}
 function renderizarAventuras(todas) {
   const ativas = todas.filter((saga) => (saga.objetivoStatus || "ativa") !== "concluida");
   const concluidas = todas.filter((saga) => saga.objetivoStatus === "concluida");
-  const conta = document.querySelector("#aventuras-andamento-conta");
-  if (conta) conta.textContent = ativas.length ? String(ativas.length) : "";
-  atualizarAventurasVazio(!ativas.length);
-  const vazioHistorico = document.querySelector("#historico-vazio");
-  if (vazioHistorico) vazioHistorico.hidden = concluidas.length > 0;
+  aventurasSolo = { ativas: ativas.length, concluidas: concluidas.length };
+  contarAventuras();
   // UX5-05 (E3): com 1 ou 2 aventuras, o espaço de baixo sugere a próxima (missão ou saga) em vez de ficar vazio.
   const mais = document.querySelector("#aventuras-mais");
   if (mais) mais.hidden = !(ativas.length > 0 && ativas.length <= 2 && (fichasAtuais || []).length);
@@ -3019,7 +3027,10 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, ato.roteiroId);
         acao.catch((error) => say(error.message));
       });
-      item.append(botao);
+      const mesa = no("button", "saga-jogar saga-mesa botao-contorno", "Abrir mesa");
+      mesa.type = "button";
+      mesa.addEventListener("click", () => abrirMesa(ato.roteiroId, saga.titulo + ", Ato " + ato.numero));
+      item.append(botao, mesa);
     }
     atos.append(item);
   });
@@ -3666,6 +3677,10 @@ function renderizarPreparacao() {
     : "";
   const iniciar = document.querySelector("#prep-iniciar");
   iniciar.disabled = !cidadePersonagemId || bloqueada;
+  const mesa = document.querySelector("#prep-mesa");
+  mesa.hidden = !missao || missao.lugares < 2; // a Prova da Guilda é de um herói só
+  mesa.disabled = iniciar.disabled;
+  mesa.onclick = () => abrirMesa(missao.id, missao.titulo);
   // CTA único (UX5-02, R3): com a missão em andamento, o mesmo botão continua a aventura.
   const emAndamento = missao && !bloqueada ? resumoMissao(missao) : null;
   if (iniciar.dataset.ocupado !== "true") {
@@ -5931,7 +5946,7 @@ function irParaTela(nome) {
 }
 window.irParaTela = irParaTela;
 // Select de herói com uma opção só (UX-3): some, e no lugar fica a frase "Com <herói>".
-// Com duas ou mais opções, volta ao normal. Vale para Duelos (amistoso e ranqueada) e Campanha.
+// Com duas ou mais opções, volta ao normal. Vale para Duelos (amistoso e ranqueada) e Aventuras.
 function selecaoUnica(select) {
   if (!select) return;
   const rotulo = select.id ? document.querySelector(`label[for="${select.id}"]`) : null;
@@ -5955,7 +5970,8 @@ document.querySelectorAll("#lobby .lobby-abas [role=tab]").forEach((aba) => {
   aba.addEventListener("click", () => irParaTela(aba.dataset.tela));
 });
 try {
-  const salva = localStorage.getItem("lobbyTela");
+  // As abas Saga e Campanha moram em Aventuras: quem parou nelas volta para lá.
+  const salva = (localStorage.getItem("lobbyTela") || "").replace(/^(saga|grupo)$/, "aventuras");
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
   if (salva === "aventuras") painelAventuras().catch(() => {});
 } catch (erro) { /* sem armazenamento */ }
@@ -6722,6 +6738,8 @@ function atualizarAtalhos(mundo) {
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
   }
+  // Cena de fuga (app/engine/fuga.py): esconder-se, passar e, na mesa, distrair a ameaça; o motor rola.
+  if (!inimigos.length && mundo.fuga) ideias.unshift(...mundo.fuga.acoes);
   // Pastor de Sombras: "Chamar sombras" e "Erguer sombra" vão na frente (um toque envia; static/sombras.js).
   // "Erguer sombra" também aparece logo depois da luta, para guardar a sombra do último inimigo.
   if (window.rpgSombras) ideias.unshift(...rpgSombras.ideias(mundo));

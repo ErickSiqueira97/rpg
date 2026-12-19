@@ -37,7 +37,7 @@ def test_bestiario_em_abas_segmentadas_e_grade_densa():
     js = _ler("bestiario.js")
     assert 'className: "segmentado bestiario-abas", role: "tablist"' in js
     assert 'className: "bestiario-grade"' in js and "rpgFolha.abrir(" in js
-    assert 'oculta.setAttribute("aria-label", "Ainda não encontrada")' in js
+    assert 'oculta.setAttribute("aria-label", c.avistada ?' in js and ': "Ainda não encontrada");' in js
 
 
 def test_tecnicas_grade_densa_e_mestres_em_carrossel():
@@ -48,19 +48,18 @@ def test_tecnicas_grade_densa_e_mestres_em_carrossel():
     assert "fora.dataset.estado = " in js and '"Mestres, role para o lado"' in js
 
 
-def test_duelos_e_campanha_com_seletor_de_modos_no_celular():
+def test_duelos_com_seletor_de_modos_no_celular():
     html = _ler("index.html")
     assert '<section id="duelos" aria-label="Duelos entre jogadores" data-modo="amistoso">' in html
     assert 'id="duelos-modos" class="segmentado duelos-modos" role="tablist"' in html
-    assert 'id="grupo-modos" class="segmentado grupo-modos" role="tablist"' in html
+    # Fase 4.2+4.4: a Campanha não tem mais aba nem seletor; as vistas de Aventuras fazem esse papel.
+    assert 'id="aventuras-vistas" class="segmentado aventuras-vistas" role="tablist"' in html and 'id="grupo-modos"' not in html
     assert 'id="duelos-agora"' in html and 'id="ranqueada-painel"' in html
     # Fase 1 dos Rankings: a Ranqueada mostra a liga e leva ao painel; a tabela Top 10 (Bronze e gemas) saiu.
     assert 'id="ranqueada-ranking"' not in html and "Vitória vale 1 gema" not in html
     ux = _ler("ux.css")
     assert '#duelos[data-modo="amistoso"] :is(#ranqueada, #treino)' in ux
-    assert '#grupo[data-modo="abrir"] :is(#amigos-codigo-form, #grupo-mesas)' in ux
     assert "window.rpgSeletorDeModos" in _ler("duelos.js")
-    assert "rpgSeletorDeModos(" in _ler("grupo.js")
 
 
 def test_carrossel_com_contador_quando_ha_muitos():

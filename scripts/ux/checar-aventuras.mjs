@@ -3,7 +3,9 @@
 //   - as portas: a contagem de Missões e de Guilda bate com os cartões do catálogo filtrado; Sagas esconde a
 //     preparação e mostra as sagas e as campanhas em grupo (com o selo "Campanha"); "Tudo ×" volta;
 //   - "Preparar e iniciar" a partir de Aventuras cria a aventura e abre a mesa;
-//   - a aba Saga e a aba Missão do herói não existem mais;
+//   - a aba Saga, a aba Missão do herói e a aba Campanha (Fase 4.2+4.4) não existem mais;
+//   - "Abrir mesa" numa missão leva ao saguão de 8 assentos, em linhas cheias; a mesa aparece em Em andamento, e
+//     quem entrou com o código joga a rodada;
 //   - nenhuma caixa dentro de caixa no painel (regra 10): nenhum elemento com borda nos quatro lados dentro de outro
 //     com borda nos quatro lados, fora o miolo do cartão do carrossel (componente comum, fora desta fase) e os
 //     controles (botão, campo, seletor), que são folhas e não contêineres;
@@ -36,6 +38,9 @@ const ficha = await api("/api/personagens", { nome: "Taro", origem: "Porto de V�
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
 const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
+const segundo = await api("/api/cadastro", { usuario: usuario + "b", senha: "senha-de-teste-123", termo: true });
+const amigo = { token: segundo.token, ficha: (await api("/api/personagens", { nome: "Rin", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "segue o Taro",
+  atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, segundo.token)).id };
 ok(Boolean(token && ficha.id && saga.id), "semente: conta, herói e uma aventura começada");
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -50,8 +55,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
   await p.goto(BASE + "/"); await p.waitForTimeout(1500);
 
-  const antigas = await p.evaluate(() => ["#tela-tab-saga", "#tela-saga", "#hub-tab-missao", "#hub-painel-missao"].filter((s) => document.querySelector(s)));
-  ok(!antigas.length, `${tag}: aba Saga e aba Missão do herói fora${antigas.length ? " (" + antigas.join(", ") + ")" : ""}`);
+  const antigas = await p.evaluate(() => ["#tela-tab-saga", "#tela-saga", "#hub-tab-missao", "#hub-painel-missao", "#tela-tab-grupo", "#tela-grupo"].filter((s) => document.querySelector(s)));
+  ok(!antigas.length, `${tag}: aba Saga, aba Campanha e aba Missão do herói fora${antigas.length ? " (" + antigas.join(", ") + ")" : ""}`);
 
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
   await p.waitForFunction(() => /\d/.test(document.querySelector('[data-conta="missoes"]')?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
@@ -83,6 +88,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     campanhas: document.querySelectorAll("#aventuras-campanhas .carta-campanha").length,
     selo: [...document.querySelectorAll("#aventuras-campanhas .carta-campanha")].every((c) => /^Campanha/.test(c.querySelector(".carta-antes")?.textContent || "")),
   }));
+  const caminhos = await p.evaluate(() => [...document.querySelectorAll("#aventuras-campanhas .carta-campanha")].every((c) => c.querySelector(".carta-detalhes")));
+  ok(caminhos, `${tag} porta Sagas: toda campanha tem Detalhes`);
+  await p.evaluate(() => document.querySelector("#aventuras-campanhas .carta-detalhes").click()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.querySelectorAll("#campanha-detalhe .saga-ato").length > 0), `${tag} porta Sagas: Detalhes mostra as noites da campanha`);
   ok(!s.prep && s.sagas > 0 && s.campanhas > 0 && s.selo, `${tag} porta Sagas: ${s.sagas} sagas e ${s.campanhas} campanhas com o selo, sem a preparação`);
   await p.screenshot({ path: `${out}/porta-sagas-${tag}.png` });
   await p.evaluate(() => document.querySelector("#aventuras-filtro-limpar").click()); await p.waitForTimeout(600);
@@ -132,6 +141,48 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const depois = await contarSagas(token);
     ok(depois === antes + 1 && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()),
       `${tag}: "Preparar e iniciar" em Aventuras cria a aventura (${antes} → ${depois}) e abre a mesa`);
+  }
+  // Fase 4.2+4.4: a mesa de uma missão, da porta ao saguão e à primeira rodada.
+  {
+    await p.evaluate(() => mostrarLobby()); await p.waitForTimeout(600);
+    await p.evaluate(() => irParaAventuras("missoes")); await p.waitForTimeout(1200);
+    const acao = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect();
+      const a = r("#prep-iniciar"), b = r("#prep-mesa"); return { vis: document.querySelector("#prep-mesa").checkVisibility(), dif: Math.abs(a.height - b.height) + Math.abs(a.top - b.top), alvo: b.height }; });
+    ok(acao.vis && acao.alvo >= 36 && acao.dif <= 2, `${tag}: "Abrir mesa" ao lado de "Preparar e iniciar", da mesma altura (${acao.alvo}px)`);
+    await p.evaluate(() => document.querySelector("#prep-mesa").click()); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(1500);
+    const linhas = await p.evaluate(() => { const y = {}; document.querySelectorAll("#saguao-assentos > li").forEach((e) => { const t = Math.round(e.getBoundingClientRect().top); y[t] = (y[t] || 0) + 1; }); return Object.values(y); });
+    ok(linhas.reduce((x, y) => x + y, 0) === 8 && new Set(linhas).size === 1, `${tag}: saguão com 8 assentos em linhas cheias (${linhas.join(" + ")})`);
+    const vaza = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    ok(vaza[0] <= vaza[1] + 1, `${tag} saguão: nada vaza para o lado`);
+    await p.screenshot({ path: `${out}/saguao-${tag}.png` });
+    const { mesas } = await api("/api/grupos", null, token);
+    const sala = mesas.find((m) => m.estado === "lobby");
+    const { codigo } = await api(`/api/grupos/${sala.id}/codigo`, {}, token);
+    await api("/api/grupos/entrar-codigo", { codigo }, amigo.token);
+    await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
+    await api(`/api/grupos/${sala.id}/iniciar`, {}, token);
+    await p.waitForTimeout(3800);
+    ok(await p.evaluate(() => document.querySelector("#grupo-acao").checkVisibility() && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2), `${tag}: a missão começa na mesa com 2 heróis`);
+    const vazaMesa = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    ok(vazaMesa[0] <= vazaMesa[1] + 1, `${tag} mesa: nada vaza para o lado`);
+    await p.screenshot({ path: `${out}/mesa-${tag}.png` });
+    // A votação da mesa: o atalho leva até ela, e nenhum botão de voto fica coberto pelo painel da ação.
+    await p.evaluate(() => [...document.querySelectorAll("#grupo-atalhos button")].find((b) => /Votar/.test(b.textContent)).click()); await p.waitForTimeout(900);
+    const votos = await p.evaluate(() => [...document.querySelectorAll(".grupo-voto")].map((b) => { const r = b.getBoundingClientRect();
+      const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { livre: t === b || b.contains(t), altura: r.height }; }));
+    ok(votos.length >= 2 && votos.every((v) => v.livre && v.altura >= 44), `${tag}: os ${votos.length} votos ficam à vista e com 44 px`);
+    await p.screenshot({ path: `${out}/votacao-${tag}.png` });
+    await p.evaluate(() => document.querySelector(".grupo-voto").click()); await p.waitForTimeout(700);
+    ok(await p.evaluate(() => document.querySelector(".grupo-voto").getAttribute("aria-pressed") === "true"), `${tag}: o voto fica marcado`);
+    await p.evaluate(() => document.querySelector("#grupo-voltar").click()); await p.waitForTimeout(1500);
+    const volta = await p.evaluate(() => ({ andamento: document.querySelector("#aventuras-vista-andamento").getAttribute("aria-selected"),
+      linhas: document.querySelectorAll("#grupo-lista .mesa-linha").length, codigo: document.querySelector("#amigos-codigo-form").checkVisibility() }));
+    ok(volta.andamento === "true" && volta.linhas >= 1 && volta.codigo, `${tag}: voltar da mesa cai em Em andamento, com a mesa e o código (${volta.linhas})`);
+    await p.evaluate(() => document.querySelector("#aventuras-mesas").scrollIntoView()); await p.waitForTimeout(300);
+    await p.screenshot({ path: `${out}/mesas-${tag}.png` });
+    await api(`/api/grupos/${sala.id}/sair`, {}, amigo.token);
+    await api(`/api/grupos/${sala.id}/sair`, {}, token);
   }
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();

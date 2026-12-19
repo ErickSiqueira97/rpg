@@ -68,7 +68,7 @@
       if (window.rpgGrupo && $grupoVisivel()) rpgGrupo.carregar().catch(() => {});
     }
   }
-  function $grupoVisivel() { return document.querySelector("#tela-tab-grupo[aria-selected=true]") !== null; }
+  function $grupoVisivel() { return document.querySelector("#tela-tab-aventuras[aria-selected=true]") !== null; }
 
   function mostrar(c, fecharEste) {
     aoFechar = fecharEste || function () {};
@@ -80,8 +80,8 @@
     const meta = el("p", { className: "convite-mesa-meta", textContent: "“" + c.titulo + "”" + (c.rank ? " · rank " + c.rank : "")
       + " · " + c.naMesa + " de " + c.maxJogadores + " na mesa" });
     const fechar = botao("", "convite-mesa-fechar", () => { aoFechar(c); esconder(); });
-    fechar.setAttribute("aria-label", "Fechar aviso (o convite fica na aba Campanha)");
-    fechar.title = "Fechar (o convite fica na aba Campanha)";
+    fechar.setAttribute("aria-label", "Fechar aviso (o convite fica em Aventuras)");
+    fechar.title = "Fechar (o convite fica em Aventuras)";
     fechar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>';
     let escolha = null;
     const corpo = [];
@@ -92,7 +92,7 @@
     } else if (c.herois.length === 1) {
       corpo.push(el("p", { className: "convite-mesa-meta", textContent: "Você vai com " + c.herois[0].nome + " · nível " + c.herois[0].nivel + "." }));
     } else {
-      corpo.push(el("p", { className: "convite-mesa-meta", textContent: "Nenhum herói seu tem o rank desta campanha ainda." }));
+      corpo.push(el("p", { className: "convite-mesa-meta", textContent: "Nenhum herói seu pode entrar nesta mesa ainda." }));
     }
     const aceitar = c.herois.length
       ? botao("Aceitar", "botao-selo", () => responder(async () => {
@@ -104,7 +104,7 @@
       : botao("Ver convite", "botao-selo", () => {
         aoFechar(c);
         esconder();
-        if (window.irParaTela) irParaTela("grupo");
+        irParaAventuras(null, "andamento");
         if (window.rpgGrupo) rpgGrupo.carregar().catch(() => {});
       });
     const recusar = botao("Recusar", "botao-contorno", () => responder(async () => {

@@ -36,5 +36,5 @@ async def test_mesa_lista_traz_a_historia(tmp_path):
         assert r.status_code == 200, r.text
         dados = (await client.get("/api/grupos", headers=h)).json()
         assert [m["historiaId"] for m in dados["mesas"]] == [CORVO.id]
-        assert all({"jogadores", "chefe", "recompensa"} <= set(x) for x in dados["historias"])
+        assert all({"jogadores", "chefe", "recompensa"} <= set(x) for x in (await client.get("/api/aventuras", headers=h)).json()["campanhas"])
     app.state.store.close()

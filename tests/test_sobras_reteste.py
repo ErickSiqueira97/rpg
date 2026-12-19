@@ -37,10 +37,9 @@ def test_treinar_e_arena_dizem_a_diferenca():
     assert '<details class="regra-curta treino-regra">' in HTML and "Nenhum dá XP" in HTML
 
 
-def test_campanha_no_computador_tem_seletor_e_uma_linha():
+def test_campanhas_no_computador_em_uma_linha():
     assert "function umaLinha(" in CARROSSEL and "carrossel-ver-todas" in CARROSSEL
-    assert "rpgCarrossel.umaLinha(caixa)" in (STATIC / "grupo.js").read_text(encoding="utf-8")
-    assert "#grupo #grupo-modos.segmentado.segmentado { display: flex;" in BLOCO
+    assert "rpgCarrossel.umaLinha(caixa)" in (STATIC / "aventuras.js").read_text(encoding="utf-8")
     assert ".carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }" in BLOCO
 
 

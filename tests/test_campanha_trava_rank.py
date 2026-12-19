@@ -28,8 +28,10 @@ async def _cliente(tmp_path):
 
 
 async def _historia(client, h, rank):
-    historias = (await client.get("/api/grupos", headers=h)).json()["historias"]
-    return next(x for x in historias if x["rankMinimo"] == rank)
+    # Fase 4.2+4.4: as campanhas saem do catálogo de Aventuras, já com o que o rank do herói abre.
+    pid = (await client.get("/api/personagens", headers=h)).json()[0]["id"]
+    campanhas = (await client.get(f"/api/aventuras?personagemId={pid}", headers=h)).json()["campanhas"]
+    return next(x for x in campanhas if x["rankMinimo"] == rank)
 
 
 def _tornar_antigo(app, personagem_id):
@@ -48,6 +50,7 @@ async def test_heroi_da_guilda_sem_rank_ve_o_resumo_e_o_servidor_recusa_a_campan
         card = (await client.get("/api/personagens", headers=h)).json()[0]
         assert card["guilda"] == {"rank": None, "semRank": True, "criadoNaGuilda": True, "heroiAntigo": False}
         corvo = await _historia(client, h, "E")
+        assert corvo["liberada"] is False and corvo["faltam"] == ["fazer a Prova da Guilda"]
         r = await client.post("/api/grupos", headers=h, json={"historiaId": corvo["id"], "personagemId": personagem["id"], "convidados": []})
         assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente"
         assert r.json()["mensagem"] == ("Esta campanha pede rank E da Guilda do Arremate, e você ainda não tem rank. "
@@ -66,6 +69,7 @@ async def test_heroi_antigo_mantem_o_acesso_e_o_resumo_diz_isso(tmp_path):
         assert "guilda" not in card["ficha"]  # o formato que o staging mostrou
         assert card["guilda"] == {"rank": None, "semRank": True, "criadoNaGuilda": False, "heroiAntigo": True}
         corvo = await _historia(client, h, "E")
+        assert corvo["liberada"] is True and not corvo["faltam"]
         r = await client.post("/api/grupos", headers=h, json={"historiaId": corvo["id"], "personagemId": personagem["id"], "convidados": []})
         assert r.status_code == 200, r.text
     finally:
@@ -77,8 +81,9 @@ def test_a_tela_le_o_resumo_do_servidor_e_mostra_um_aviso_so():
     from pathlib import Path
 
     static = Path(__file__).resolve().parents[1] / "static"
-    grupo = (static / "grupo.js").read_text(encoding="utf-8")
-    assert "const guilda = ficha ? (ficha.guilda || (ficha.ficha && ficha.ficha.guilda) || null) : null;" in grupo
-    assert "desbloquear: null," in grupo
-    assert '["campanha", "campanhas"]' in grupo
+    aventuras = (static / "aventuras.js").read_text(encoding="utf-8")
+    assert 'if (c.liberada === false) return "bloqueada";' in aventuras  # o servidor diz; a tela não refaz a conta
+    assert "/api/aventuras" in aventuras and "personagemId=" in aventuras
+    assert "desbloquear: null," in aventuras
+    assert '["campanha", "campanhas"]' in aventuras
     assert "window.rpgAvisoDaProva = avisoDaProva;" in (static / "app.js").read_text(encoding="utf-8")
