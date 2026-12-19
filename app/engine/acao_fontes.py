@@ -633,10 +633,11 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
         return [f"Você está {cond.nome(stuck).lower()}: não sai do lugar."]
     world["zona"] = target
     lines = [f"Zona: {before} → {target}.", *tatica.ao_mudar_de_zona(world)]
+    from app.engine import magias_m4
     from app.engine.effects import tem_efeito
 
     disengage = ("desengaj" in folded or intent.get("intencao") == "desengajar" or habs.tem(sheet, "fuga")
-                 or tem_efeito(world, "passo_livre"))
+                 or tem_efeito(world, "passo_livre") or magias_m4.passo_livre(world))
     # Retardar (maestria, Fase C9): inimigo Lento não acompanha quem sai do corpo a corpo.
     living = [e for e in _active_enemies(world) if not cond.tem(e, "lento")]
     if living and opportunity(before, target, disengage):

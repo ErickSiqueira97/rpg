@@ -47,7 +47,7 @@ def test_as_15_magias_existem_com_os_nomes_aprovados_e_sao_validas():
         tecnica = TECNICAS[magia["id"]]
         assert validar_tecnica(tecnica) == [], magia["id"]
         assert "pergaminho_" + magia["id"] in ITEMS  # todas vêm de pergaminho
-        assert publica(tecnica)["efeito"] == magia["descricao"]
+        assert publica(tecnica)["efeito"].startswith(magia["descricao"])  # o Lote M4 completa algumas
 
 
 def test_pergaminhos_das_magias_na_loja():

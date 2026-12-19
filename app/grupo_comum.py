@@ -80,7 +80,8 @@ VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
           "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
-          "sumido", "tamanho", "noAr", "resisteVeneno")
+          "sumido", "tamanho", "noAr", "resisteVeneno", "pulso", "piscante", "paredeVento", "forro", "esperanca", "circulo",
+          "nevoa", "maldicaoSolta")
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -223,7 +224,7 @@ def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:
     for aux in mundo.pop("auxilios", None) or []:
         alvos = _alvos_do_auxilio(aux, herois, nomes, bool((mundo.get("grupo") or {}).get("frentes")))
         fonte = str(aux.get("fonte") or "Auxílio")
-        if not alvos and aux.get("tipo") == "estabilizar":
+        if not alvos and aux.get("tipo") in {"estabilizar", "revive"}:
             linhas.append(f"{fonte}: nenhum aliado caído perto para receber.")
         linhas.extend(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {aplicar_auxilio(herois[alvo], aux)}." for alvo in alvos)
     return linhas
@@ -243,7 +244,7 @@ def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: b
     tipo = str(aux.get("tipo") or "")
     if tipo in _QUEM_RECEBE:
         return _QUEM_RECEBE[tipo](citados, perto, proprio, aux)
-    if tipo != "estabilizar":
+    if tipo not in {"estabilizar", "revive"}:
         return citados[:1] or proprio
     caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
     return caidos[:1]
@@ -259,6 +260,8 @@ _QUEM_RECEBE = {
     "cura_roda": lambda citados, perto, proprio, aux: [*proprio, *(citados or perto)[:2]],
     "sereno": lambda citados, perto, proprio, aux: [*proprio, *perto],
     "sem_rastro": lambda citados, perto, proprio, aux: perto,
+    # Lote M4: Parede de Vento, Fio de Esperança e Círculo de Cinza (quem usou já tem o dele) vão para a frente toda.
+    "estado_m4": lambda citados, perto, proprio, aux: perto,
 }
 
 

@@ -47,6 +47,9 @@ def _character_resistances(sheet: dict, world: dict) -> dict:
     from app.engine.magias_m3 import resistencias
 
     resist.update(resistencias(world))  # Chá de Alívio (Lote M3)
+    from app.engine import magias_m4
+
+    resist.update(magias_m4.resistencias(world))  # Forro Isolante e Corpo de Névoa (Lote M4)
     forma = fontes.dom_ativo(world, sheet)
     if forma:
         resist.add(forma["resistencia"])  # Dom da Forma (Fase C8); molhado, dorme

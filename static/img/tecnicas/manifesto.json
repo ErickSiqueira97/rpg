@@ -1053,6 +1053,174 @@
    "provisorio": "voz_prende",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "aura_pulso_acelerado": {
+   "arte": null,
+   "provisorio": "pulso",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "culinaria_fumaca_panela": {
+   "arte": null,
+   "provisorio": "fumaca_panela",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "engenho_descarga_linha": {
+   "arte": null,
+   "provisorio": "descarga",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_guardas_lume": {
+   "arte": null,
+   "provisorio": "guardas_lume",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "folego_passo_piscante": {
+   "arte": null,
+   "provisorio": "piscante",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "grimorio_areia_relogio": {
+   "arte": null,
+   "provisorio": "areia_relogio",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "rancor_praga_rogada": {
+   "arte": null,
+   "provisorio": "praga",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "sangue_servo_osso": {
+   "arte": null,
+   "provisorio": "servo_osso",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "trans_mato_cerrado": {
+   "arte": null,
+   "provisorio": "mato",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_parede_vento": {
+   "arte": null,
+   "provisorio": "parede_vento",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_colherada_roda": {
+   "arte": null,
+   "provisorio": "colherada",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_marca_armada": {
+   "arte": null,
+   "provisorio": "marca_armada",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_forro_isolante": {
+   "arte": null,
+   "provisorio": "forro",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_fio_esperanca": {
+   "arte": null,
+   "provisorio": "esperanca",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_circulo_cinza": {
+   "arte": null,
+   "provisorio": "circulo_cinza",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_sopro_volta": {
+   "arte": null,
+   "provisorio": "sopro_volta",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_nuvem_raios": {
+   "arte": null,
+   "provisorio": "nuvem_raios",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_corpo_nevoa": {
+   "arte": null,
+   "provisorio": "corpo_nevoa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_nevasca_curta": {
+   "arte": null,
+   "provisorio": "nevasca",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_desfazer_no": {
+   "arte": null,
+   "provisorio": "desfazer_no",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_palavra_engolida": {
+   "arte": null,
+   "provisorio": "engolida",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_espiral_prende": {
+   "arte": null,
+   "provisorio": "espiral",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_pavor_sangue": {
+   "arte": null,
+   "provisorio": "pavor",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_matilha_chamada": {
+   "arte": null,
+   "provisorio": "matilha",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_olho_distante": {
+   "arte": null,
+   "provisorio": "olho_distante",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_pes_agua": {
+   "arte": null,
+   "provisorio": "pes_agua",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_pedra_esconde": {
+   "arte": null,
+   "provisorio": "pedra_esconde",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_sol_bolso": {
+   "arte": null,
+   "provisorio": "sol_bolso",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
   }
  },
  "vias": {
