@@ -717,6 +717,22 @@
      "narrador": "Eco: em Pedrasul, o herói entregou o Martelo de Khorval aos mineiros, contra a vontade da Guilda. Os mineiros o tratam como um dos deles; a Guilda, nem tanto."
     }
    ]
+  },
+  "labirinto-dos-espelhos-quebrados": {
+   "em_jogo": "Os gritos sob Calix vêm do labirinto de espelhos que Ostrel ergueu para se esconder, e o Reflexo Faminto que guarda o espelho-mãe é a parte dele que não aceitou envelhecer.",
+   "pergunta": "O que grita embaixo de Calix quando as vidraças racham?",
+   "virada": "Ostrel criou o labirinto para esconder o próprio rosto, e o Reflexo Faminto nasceu da parte dele que não aceitou a velhice.",
+   "frase": "Calix volta a soprar vidro em paz, mas um caco do Reflexo escapou pelo poço antes do último golpe.",
+   "proximo": null,
+   "forma": "criatura_foge",
+   "ecos": [
+    {
+     "id": "eco-ostrel-em-calix",
+     "se": "(levo ostrel a calix|levar ostrel a calix|ostrel para calix|responder a vila)",
+     "frase": "Ostrel varre a praça dos vidraceiros todas as manhãs, e Calix ainda não decidiu se o perdoa.",
+     "narrador": "Eco: em Calix, o herói levou Ostrel para responder à vila. Os vidraceiros o vigiam; ele não esconde mais o rosto."
+    }
+   ]
   }
  },
  "rotina": {

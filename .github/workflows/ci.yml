@@ -18,7 +18,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - run: pip install -r requirements.txt pytest-cov==7.1.0
+      # requirements-gerador.txt: PyYAML e Pillow, só para o importador de missões e os testes dele (Fase 1 do Plano Master).
+      - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0
       - name: pytest
         run: pytest -q --cov=app --cov-report=
       # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
@@ -119,7 +120,7 @@ jobs:
       - name: pip-audit
         run: |
           set +e
-          pip-audit -r requirements.txt --format markdown > auditoria.md
+          pip-audit -r requirements.txt -r requirements-gerador.txt --format markdown > auditoria.md
           codigo=$?
           echo "## Dependências com falha conhecida" >> "$GITHUB_STEP_SUMMARY"
           cat auditoria.md >> "$GITHUB_STEP_SUMMARY"

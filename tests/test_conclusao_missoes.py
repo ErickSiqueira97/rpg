@@ -13,6 +13,7 @@ from app.factory import create_app
 from app.missions import CATALOG, SAL, STARTER, format_script
 from app.missoes_c6 import MISSOES_C6
 from app.missoes_c10 import MISSOES_C10
+from app.missoes_geradas import MISSOES_GERADAS
 from app.missoes_topo import MISSOES_TOPO
 from app.travessias import TRAVESSIAS
 from app.story import (
@@ -28,7 +29,7 @@ from app.story import (
 
 ATTRS = {"forca": 14, "agilidade": 16, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 10}
 
-MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS, *MISSOES_C10, *MISSOES_TOPO)]  # Fases C6, C8, C10 e plano de 15/12
+MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS, *MISSOES_C10, *MISSOES_TOPO, *MISSOES_GERADAS)]  # Fases C6, C8, C10, plano de 15/12 e importador (Fase 1 do Plano Master)
 
 
 def _hero(classe="cacador"):

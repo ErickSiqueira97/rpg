@@ -1,0 +1,54 @@
+{
+  "id": "missao-labirinto-dos-espelhos-quebrados",
+  "roteiroId": "labirinto-dos-espelhos-quebrados",
+  "lugar": "Labirinto dos espelhos, sob Calix",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/img/mapas/labirinto-dos-espelhos-quebrados.svg?v=1",
+  "entrada": {
+    "id": "entrada",
+    "titulo": "Poço seco da praça",
+    "subtitulo": "Calix",
+    "x": 120,
+    "y": 580
+  },
+  "objetivos": [
+    {
+      "marco": "entradaDoLabirinto",
+      "subtitulo": "Poço seco",
+      "x": 400,
+      "y": 470,
+      "pendente": "Descobrir de onde vêm os gritos sob a vila"
+    },
+    {
+      "marco": "caminhoDoReflexo",
+      "subtitulo": "Corredor dos cacos",
+      "x": 515,
+      "y": 392,
+      "pendente": "Achar o caminho certo no labirinto"
+    },
+    {
+      "marco": "osDoisOstrel",
+      "subtitulo": "Centro do labirinto",
+      "x": 630,
+      "y": 315,
+      "pendente": "Descobrir qual dos dois Ostrel diz a verdade"
+    },
+    {
+      "marco": "reflexoSuperado",
+      "subtitulo": "Coração do labirinto",
+      "x": 745,
+      "y": 238,
+      "pendente": "Enfrentar o que guarda o espelho-mãe"
+    },
+    {
+      "marco": "destinoDoLabirinto",
+      "subtitulo": "Espelho-mãe",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino do labirinto e de quem o ergueu"
+    }
+  ]
+}

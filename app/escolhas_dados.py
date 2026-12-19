@@ -15,6 +15,8 @@ Nada de poder à venda: o efeito vem da escolha jogada, e as Runas são as mesma
 
 from __future__ import annotations
 
+from app import dados_missoes as _dados_missoes
+
 
 def _op(id_: str, rotulo: str, texto: str, palavras: tuple[str, ...], diario: str, eco: str, **efeito) -> dict:
     return {"id": id_, "rotulo": rotulo, "texto": texto, "palavras": palavras, "diario": diario, "eco": eco,
@@ -289,3 +291,6 @@ ESCOLHAS: dict[str, dict] = {
             "Forçou a passagem sob o velho moinho sem avisar a vila.", "forçou a passagem, o estrondo acordou a Aranhapétrea no meio do sono e ela perdeu o prumo.", vida=2, chefe=0.15),
     )},
 }
+
+# Missões geradas pelo importador (scripts/gerar_missao.py): a escolha mora no data/missoes/<id>.json.
+ESCOLHAS.update(_dados_missoes.escolhas())

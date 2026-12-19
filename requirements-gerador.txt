@@ -1,0 +1,3 @@
+# Só do importador de missões (scripts/gerar_missao.py) e dos testes dele; o jogo não usa, a imagem não instala.
+PyYAML==6.0.3
+Pillow==13.0.0

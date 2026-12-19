@@ -172,6 +172,7 @@ import app.travessias  # noqa: E402,F401
 import app.missoes_c10  # noqa: E402,F401
 import app.missoes_topo  # noqa: E402,F401
 import app.missoes_pacote  # noqa: E402,F401
+import app.missoes_geradas  # noqa: E402,F401  (importador de missões, Fase 1 do Plano Master)
 
 
 def mission_by_id(script_id: str | None) -> MissionScript | None:
