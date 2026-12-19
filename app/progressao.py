@@ -194,7 +194,8 @@ def marcar_conclusao(sheet: dict, roteiro_id: str, *, ja_concluido: bool = False
 # --------------------------------------------------------------------------- teto diário
 # Decisão do Erick (15/12, Wendel no nível 10 jogando um ato a cada ~25 minutos): cada conclusão paga o mesmo, mas
 # o XP do dia tem teto. Fase 1d (18/12, decisão 1 da Sasa, opção b): o teto é por faixa. Do nível 5 ao 10, meio
-# nível por dia, e o que passa paga 10%; do 11 em diante, um sexto de nível por dia, e o que passa não paga. O
+# nível por dia, e o que passa paga 10%; do 11 em diante, um sexto de nível por dia, e o que passa também paga 10%
+# (era 0%, ver TETO_DIARIO_FAIXAS). O
 # pedido foi um quinto no 11+; a simulação (scripts/simular_progressao.py) deu o pesado de missões curtas no nível 20
 # no dia 52, fora da faixa de 55 a 75, e um sexto o leva ao dia 58 (61 com missões-sessão). O
 # orçamento é a fração do XP que o nível em que ele começou o dia pede para subir. O dia vira no mesmo horário do
@@ -202,7 +203,10 @@ def marcar_conclusao(sheet: dict, roteiro_id: str, *, ja_concluido: bool = False
 # teto: prender o herói novo ali faria o primeiro dia render pouco.
 TETO_DIARIO_A_PARTIR_DO_NIVEL = 5
 # (primeiro nível da faixa, fração de um nível por dia, quanto paga o que passa do orçamento)
-TETO_DIARIO_FAIXAS = ((5, 0.5, 0.1), (11, 1 / 6, 0.0))
+# Erick, 19/12 ("Deixa os 10%"): do 11 em diante o excedente também paga 10%. Com 0%, o herói rank S que já gastou o
+# orçamento fechava o ato com "XP +0", e jogar mais de uma partida no dia não rendia nada. O pesado passa a chegar ao
+# nível 20 nos dias 51 (missões curtas) e 56 (missões-sessão), antes dos 58 e 61 de antes.
+TETO_DIARIO_FAIXAS = ((5, 0.5, 0.1), (11, 1 / 6, 0.1))
 TETO_DIARIO_EXCEDENTE = TETO_DIARIO_FAIXAS[0][2]  # compatível: o excedente da primeira faixa
 CAMPO_XP_DIA = "xpDia"
 

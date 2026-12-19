@@ -635,9 +635,11 @@ A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão 
 - XP proporcional ao jogado: cada conclusão conta os turnos do herói (missão 8, saga 10, grupo 10, rotina 4 para o
   XP cheio), em escala linear até o piso de 25%. No grupo, contam as ações do herói nas rodadas narradas. Missão sem
   contador (começou antes do deploy) paga cheio. Quando o turno e os marcos contornados dão valores diferentes, vale o menor.
-- Teto diário por faixa: do nível 5 ao 10, meio nível de XP por dia (o excedente entra a 10%); do 11 em diante, um sexto
-  de nível (o excedente não entra). A tela mostra o motivo do corte com o orçamento da faixa, também no grupo.
-- Ritmo-alvo (simulação em `scripts/simular_progressao.py`): o jogador pesado chega ao 20 em 55 a 75 dias; o casual fica
+- Teto diário por faixa: do nível 5 ao 10, meio nível de XP por dia; do 11 em diante, um sexto de nível. Nas duas
+  faixas o excedente entra a 10% (do 11 em diante era 0% até 19/12, decisão do Erick). A tela mostra o motivo do corte
+  com o orçamento da faixa, também no grupo e na tela de recompensas.
+- Ritmo-alvo (simulação em `scripts/simular_progressao.py`): o jogador pesado chega ao 20 em 50 a 75 dias (51 com
+  missões curtas, 56 com missões-sessão); o casual fica
   entre o nível 7 e o 9 aos 30 dias.
 
 ## Contratos de rotina

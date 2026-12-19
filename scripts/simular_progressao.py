@@ -32,8 +32,10 @@ from app.guilda import rank_por_nivel  # noqa: E402
 
 DIAS = 120
 ATOS_POR_SAGA = 5
-ALVO_PESADO_DIA_20 = (55, 75)
-ALVO_PESADO_30_DIAS = (12, 14)
+# Erick, 19/12: com o excedente a 10% também do 11 em diante, o pesado de missões curtas chega ao 20 no dia 51 e ao
+# 15 aos 30 dias. A faixa aceita passou de 55–75 para 50–75 e de 12–14 para 12–15 (era 0%, decisão 1 da Sasa).
+ALVO_PESADO_DIA_20 = (50, 75)
+ALVO_PESADO_30_DIAS = (12, 15)
 ALVO_CASUAL_30_DIAS = (7, 9)
 
 
@@ -124,7 +126,8 @@ def markdown(linhas: list[dict]) -> str:
                    f"{x['dia20'] or 'depois do ' + str(DIAS)} | {x['epicos30']} | {x['lendarios30']} |")
     fora = dentro_do_alvo(linhas)
     out.append("")
-    out.append("Alvo: pesado no nível 20 entre os dias 55 e 75; casual no nível 7 a 9 aos 30 dias. "
+    out.append(f"Alvo: pesado no nível 20 entre os dias {ALVO_PESADO_DIA_20[0]} e {ALVO_PESADO_DIA_20[1]}; casual no "
+               f"nível {ALVO_CASUAL_30_DIAS[0]} a {ALVO_CASUAL_30_DIAS[1]} aos 30 dias. "
                + ("Tudo dentro." if not fora else "Fora: " + "; ".join(fora)))
     return "\n".join(out)
 

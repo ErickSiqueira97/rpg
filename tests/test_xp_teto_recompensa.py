@@ -1,6 +1,6 @@
 """Relato do Erick (19/12): o Cavaleiro Gigante fechou o Ato 6 da Descida (rank S) e a tela mostrou "XP +0" sem
-motivo. Do nível 11 em diante, o que passa do teto do dia não paga (Fase 1d, app/progressao.py); a tela de
-recompensas precisa dizer isso, e do 5 ao 10 o excedente segue pagando 10%."""
+motivo. Do nível 11 em diante, o que passava do teto do dia não pagava. Decisão dele ("Deixa os 10%"): o excedente
+paga 10% em todas as faixas, e a tela de recompensas diz o motivo do corte."""
 
 from pathlib import Path
 
@@ -19,17 +19,17 @@ def _premio_ato6(nivel: int) -> dict:
     return recompensa_de_conclusao(rank, "saga", nivel, 0, [], 20)
 
 
-def test_nivel_11_em_diante_no_teto_paga_zero_e_a_tela_diz_o_motivo():
+def test_nivel_11_em_diante_no_teto_paga_10_por_cento_e_a_tela_diz_o_motivo():
     ficha = _ficha_no_teto(17)
     premio = _premio_ato6(17)
     assert premio["runas"] == 900  # as Runas da captura
     pago, depois, premio = teto_no_premio(ficha, premio, premio["xp"], "d")
-    assert pago == 0
+    assert pago == round(premio["xp"] * 0.1) > 0  # antes desta correção: 0
     depois = {**depois, "xp": ficha["xp"] + pago}
     r = montar({"inventario": []}, ficha, depois, premio, inventario_antes=[])
-    assert r["xp"]["ganho"] == 0
+    assert r["xp"]["ganho"] == pago
     assert r["xp"]["motivo"] == ("teto do dia do nível 11 em diante: um sexto de nível "
-                                 f"({orcamento_do_dia(17)} XP hoje; o resto não paga)")
+                                 f"({orcamento_do_dia(17)} XP hoje; o resto paga 10%)")
 
 
 def test_nivel_5_a_10_no_teto_paga_10_por_cento():
