@@ -6,6 +6,7 @@ from typing import Any
 
 from app.engine.math import (
     ATTRIBUTES,
+    ATTR_NAMES,
     MEIA_CIRCLE,
     MEIA_PE,
     PACTO_PE,
@@ -327,11 +328,16 @@ def apply_asi(attributes: dict[str, int], sheet: dict, choice: dict) -> tuple[di
         name = choice.get("atributo")
         if name not in ATTRIBUTES:
             raise ValueError("Escolha um atributo.")
+        if int(updated[name]) >= 20:
+            raise ValueError(f"{ATTR_NAMES.get(name, name)} já está no máximo (20) — escolha outro atributo.")
         updated[name] = min(20, int(updated[name]) + 2)
     elif mode == "dois":
         names = choice.get("atributos") or []
         if len(names) != 2 or len(set(names)) != 2 or any(name not in ATTRIBUTES for name in names):
             raise ValueError("Escolha dois atributos diferentes.")
+        for name in names:
+            if int(updated[name]) >= 20:
+                raise ValueError(f"{ATTR_NAMES.get(name, name)} já está no máximo (20) — escolha outro atributo.")
         for name in names:
             updated[name] = min(20, int(updated[name]) + 1)
     else:

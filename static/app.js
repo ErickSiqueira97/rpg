@@ -5654,9 +5654,33 @@ function preencherFichaAventura(ficha, mundo) {
     "PE: " + (currentPe || 0) + "/" + (maxPe || 0) + (reserve ? " · reserva " + reserve : "");
   const characterSheet = ficha.ficha || {};
   const pending = Boolean(ficha.pendente);
-  document.querySelector("#subir").hidden = !pending;
-  document.querySelector("#asi").hidden = !pending;
-  document.querySelector("#asi-rotulo").hidden = !pending;
+  const seletorAsi = document.querySelector("#asi");
+  const valoresAsi = {};
+  (detail.atributos || []).forEach((atributo) => { if (atributo.id) valoresAsi[atributo.id] = atributo.total; });
+  Object.entries(ficha.atributos || {}).forEach(([id, valor]) => { valoresAsi[id] = valor; });
+  let primeiroLivreAsi = "";
+  let conhecidosAsi = 0;
+  Array.from(seletorAsi.options).forEach((opcao) => {
+    const valor = Number(valoresAsi[opcao.value]);
+    if (!Number.isFinite(valor)) return;
+    conhecidosAsi += 1;
+    const nomeAsi = opcao.textContent.replace(/\s*\([^)]*\)\s*$/, "");
+    if (valor >= 20) {
+      opcao.disabled = true;
+      opcao.textContent = nomeAsi + " (máx. 20)";
+    } else {
+      opcao.disabled = false;
+      opcao.textContent = nomeAsi + " (" + valor + ")";
+      if (!primeiroLivreAsi) primeiroLivreAsi = opcao.value;
+    }
+  });
+  const todosNoMaximoAsi = pending && conhecidosAsi === seletorAsi.options.length && !primeiroLivreAsi;
+  if (primeiroLivreAsi) seletorAsi.value = primeiroLivreAsi;
+  document.querySelector("#subir").hidden = !pending || todosNoMaximoAsi;
+  seletorAsi.hidden = !pending || todosNoMaximoAsi;
+  document.querySelector("#asi-rotulo").hidden = !pending || todosNoMaximoAsi;
+  const avisoAsiMaximo = document.querySelector("#asi-maximo");
+  if (avisoAsiMaximo) avisoAsiMaximo.hidden = !todosNoMaximoAsi;
   document.querySelector("#rito").hidden = !characterSheet.ritoPronto;
 
   document.querySelector("#ficha-aventura-passado").textContent =
