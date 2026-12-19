@@ -28,3 +28,17 @@ test("bug 5: a conta da mesa mostra a troca da Inspiração com a diferença", a
   assert.equal(linhas[0], "D20: 2 → 7 (+5), Inspiração Heroica");
   assert.ok(linhas.includes("Total: 10"));
 });
+
+test("bug 12: a mesa rotula pelo efeito do motor e mostra um número só (dano, cura, PV temporários)", async () => {
+  const { partesDoDano, linhaDoDano, rotuloDoEfeito } = await import(new URL("../../static/mesa/mesa-jogo.js", import.meta.url));
+  const temp = { rotulo: "Seus PV temporários", dados: [{ tipo: "d4", valor: 3 }, { tipo: "d4", valor: 4 }],
+    danoConta: { mod: 4, bruto: 11, final: 11, tipo: "PV temporários", efeito: "temporario" } };
+  assert.equal(partesDoDano(temp).resultado, "11 PV temporários");
+  assert.doesNotMatch(linhaDoDano(temp), /dano/);
+  const cura = { rotulo: "Sua cura", dados: [{ tipo: "d6", valor: 2 }, { tipo: "d6", valor: 2 }],
+    danoConta: { mod: 3, bruto: 7, final: 7, tipo: "PV de cura", efeito: "cura" }, pv: { antes: 5, depois: 12 } };
+  assert.equal(linhaDoDano(cura), "2d6 + 3 → 7 PV de cura · PV 5 → 12");
+  const golpe = { dados: [{ tipo: "d6", valor: 5 }], danoConta: { mod: 2, bruto: 7, final: 7, tipo: "cortante" } };
+  assert.equal(partesDoDano(golpe).resultado, "7 de dano");
+  assert.equal(rotuloDoEfeito("dano", 3), "3 de dano");
+});

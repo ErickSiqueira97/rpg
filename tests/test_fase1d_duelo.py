@@ -659,3 +659,50 @@ async def test_bug11_duelo_recusa_a_cena_com_atores_trocados(tmp_path):
         cena = next(m["texto"] for m in reversed(jogou["mensagens"]) if m["papel"] == "narrador")
         assert f"golpeia {first.title()}" not in cena
     app.state.store.close()
+
+
+# ---------------------------------------------------------------- bug 12
+def _curandeiro():
+    from app.story import Character as Ch
+
+    deck = ["magia_cura_basica"]
+    sheet = {"classeId": "clerigo", "nivel": 2, "reserva": "plena", "viaId": "fe", "peMax": 6,
+             "tecnicasConcedidas": list(deck), "deck": list(deck)}
+    attrs = {"forca": 10, "agilidade": 10, "vigor": 12, "percepcao": 12, "intelecto": 10, "essencia": 16}
+    return Ch("c", "u", "Lume", "Porto", "Curandeira", "", attrs, sheet)
+
+
+def test_bug12_cura_vai_para_a_mesa_com_o_total_do_motor():
+    from app.engine.resolve import resolve_action
+
+    mundo = {"vida": 5, "vidaMax": 30, "pe": 6, "peMax": 6, "energia": 6, "zona": "corpo", "condicoes": [],
+             "inventario": [], "inimigos": [], "npcs": [], "lugar": "Arquivo"}
+    res = resolve_action(character=_curandeiro(), world=mundo, action="Uso Ponto Firme em mim",
+                         intent={"tipo": "tecnica", "intencao": "tecnica", "cura": True}, seed="cura", mode="missao",
+                         profile="normal", abertura=False, now=0)
+    linha = next(linha for linha in res["linhas"] if " cura " in linha)
+    curado = int(re.search(r"cura (\d+) PV", linha).group(1))
+    grupo = next(g for g in res["mesa"]["grupos"] if g.get("danoConta"))
+    conta = grupo["danoConta"]
+    assert conta["efeito"] == "cura" and conta["final"] == curado, (linha, grupo)
+    assert conta["mod"] == 3 and sum(d["valor"] for d in grupo["dados"]) + 3 == curado
+    assert grupo["rotulo"] == "Sua cura" and grupo["pv"] == {"antes": 5, "depois": res["mundo"]["vida"]}
+    assert "de dano" not in grupo["conta"]
+
+
+def test_bug12_pv_temporarios_sao_rotulados_como_temporarios():
+    from tests.test_bug05_tecnicas import _turno
+
+    res = _turno("Uso Pele de Ferro", {"tipo": "tecnica", "intencao": "tecnica"})
+    grupo = next(g for g in res["mesa"]["grupos"] if g.get("danoConta"))
+    assert grupo["danoConta"]["efeito"] == "temporario" and grupo["rotulo"] == "Seus PV temporários"
+
+
+def test_bug12_golpe_continua_rotulado_como_dano():
+    from tests.test_bug05_tecnicas import _mundo, _turno
+
+    rato = {"nome": "Rato", "vida": 60, "vidaMax": 60, "ca": 1, "zona": "corpo", "ativo": True}
+    res = _turno("Ataco o Rato com os punhos", {"tipo": "ataque", "intencao": "atacar", "alvo": "Rato"},
+                 _mundo(inimigos=[rato], emCombate=True))
+    contas = [g["danoConta"] for g in res["mesa"]["grupos"] if g.get("danoConta") and g["quem"] == "jogador"]
+    assert contas and all(c["efeito"] == "dano" for c in contas)

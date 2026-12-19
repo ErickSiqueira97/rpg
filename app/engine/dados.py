@@ -136,7 +136,8 @@ def _conta_do_dano(dados: list[dict], dano: dict) -> str:
     tipo = str(dano.get("tipo") or "").strip()
     texto += f" = {bruto}"
     if final != bruto:
-        texto += f" → {final} (resistência/vulnerabilidade)"
+        motivo = "metade, pela raça" if dano.get("efeito") == "cura" else "resistência/vulnerabilidade"
+        texto += f" → {final} ({motivo})"
     texto += f" {tipo}" if tipo else ""
     valores = [str(d["valor"]) for d in dados]
     return texto + f" ({'dado' if len(valores) == 1 else 'dados'}: {' e '.join(valores)})"
@@ -185,7 +186,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
             # Ataque inimigo: a conta fechada pelo motor (d20 usado + mod contra a CA) e os PV do herói.
             if quem == "inimigo" and fase == "d20" and isinstance(nota.get("ataque"), dict):
                 atual["ataque"] = dict(nota["ataque"])
-            if (quem == "inimigo" or origem == "recuo") and fase == "efeito" and isinstance(nota.get("pv"), dict):
+            cura = isinstance(nota.get("dano"), dict) and nota["dano"].get("efeito") in {"cura", "temporario"}
+            if (quem == "inimigo" or origem == "recuo" or cura) and fase == "efeito" and isinstance(nota.get("pv"), dict):
                 atual["pv"] = dict(nota["pv"])
             # Iniciativa: d20 + modificador = total, como o motor ordenou.
             if origem == "iniciativa" and nota.get("total") is not None:
@@ -215,9 +217,15 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         if dano:
             g["conta"] = _conta_do_dano(g["dados"], dano)
             # Os mesmos números em campos, para a mesa escrever "d6 + 2 → 5 de dano".
+            # Fase 1d, bug 12: "efeito" diz o que o número é (dano, cura ou PV temporários); a mesa rotula por ele.
+            efeito = str(dano.get("efeito") or "dano")
             g["danoConta"] = {"mod": int(dano.get("mod") or 0), "bruto": int(dano.get("bruto") or 0),
-                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or ""),
+                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or ""), "efeito": efeito,
                               **({"fonte": str(dano["fonte"])} if dano.get("fonte") else {})}
+            if efeito == "cura" and g["rotulo"] == "Efeito da técnica":
+                g["rotulo"] = "Sua cura"
+            elif efeito == "temporario" and g["rotulo"] == "Efeito da técnica":
+                g["rotulo"] = "Seus PV temporários"
     pedido = {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
     if iniciativa and any(g["quem"] == "iniciativa" for g in grupos):
         pedido["iniciativa"] = {

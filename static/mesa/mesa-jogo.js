@@ -232,6 +232,13 @@ export function placarDoInimigo(g) {
   };
 }
 
+// O número do efeito com o nome do que ele é: "5 de dano", "7 PV de cura", "11 PV temporários".
+export function rotuloDoEfeito(efeito, valor) {
+  if (efeito === "cura") return `${valor} PV de cura`;
+  if (efeito === "temporario") return `${valor} PV temporários`;
+  return `${valor} de dano`;
+}
+
 // Dano de um golpe: fórmula "d6 + 2" e resultado "5 de dano · PV 14 → 7" (servidor: danoConta e pv).
 export function partesDoDano(g) {
   const base = formulaDosDados(g.dados);
@@ -241,8 +248,11 @@ export function partesDoDano(g) {
   if (d && d.final != null) {
     formula = comMod(base, Number(d.mod) || 0);
     if (d.fonte) formula = `${d.fonte}: ${formula}`; // bug 12: "Adaga: 2d4 + 3"
-    resultado = `${d.final} de dano`;
-    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} antes da resistência)`;
+    // Fase 1d, bug 12: o rótulo vem do efeito que o motor anotou (antes PV temporários saíam como "dano").
+    resultado = rotuloDoEfeito(d.efeito, d.final);
+    if (d.bruto != null && d.bruto !== d.final) {
+      resultado += d.efeito === "cura" ? ` (metade de ${d.bruto}, pela raça)` : ` (${d.bruto} antes da resistência)`;
+    }
   } else {
     resultado = g.dados.map((x) => x.valor).join(" + ");
   }

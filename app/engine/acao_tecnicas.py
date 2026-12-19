@@ -335,7 +335,8 @@ def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profi
     temp = sum(dados) + bonus
     world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
     # Bug 7 do playtest de 15/12: a mesa mostrava "2d4 = 3 + 4" sem somar. Agora a conta fecha: 2d4 + 4 = 11.
-    anotar(seed + "|tecnica", dano={"mod": bonus, "bruto": temp, "final": temp, "tipo": "PV temporários"})
+    # Fase 1d, bug 12: efeito "temporario" (a mesa escrevia "11 de dano" para PV temporários).
+    anotar(seed + "|tecnica", dano={"mod": bonus, "bruto": temp, "final": temp, "tipo": "PV temporários", "efeito": "temporario"})
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): 2d4 ({' + '.join(map(str, dados))}) + {bonus} = {temp} "
                   f"PV temporários (fica {world['vidaTemp']}).")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
@@ -345,11 +346,18 @@ def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profi
 
 
 def _tecnica_cura(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
-    healed = sum(roll_die(t.rng, 6) for _ in range(max(1, t.circle + 1))) + t.mod + t.marco_cura
-    healed = max(1, healed)
+    origem = str(getattr(t.rng, "origem", ""))
+    fixo = t.mod + t.marco_cura
+    healed = max(1, sum(roll_die(t.rng, 6) for _ in range(max(1, t.circle + 1))) + fixo)
+    bruto = healed
     if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
         healed = max(1, healed // 2)
-    world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
+    vida_antes = int(world.get("vida") or 0)
+    world["vida"] = min(int(world.get("vidaMax") or healed), vida_antes + healed)
+    # Fase 1d, bug 12: a mesa mostrava só os d6 (5) e o motor curava 7. Agora a conta inteira vai anotada, com o
+    # efeito "cura" e os PV antes e depois: a mesa e a linha do motor mostram o mesmo número.
+    anotar(origem, dano={"mod": fixo, "bruto": bruto, "final": healed, "tipo": "PV de cura", "efeito": "cura"},
+           pv={"antes": vida_antes, "depois": int(world["vida"])})
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     roll = {"dados": t.dice, "modo": t.modo, "usado": t.used, "total": t.used + t.atk_bonus, "cd": t.dc, "resultado": "sucesso", "margem": 0,
