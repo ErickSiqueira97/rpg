@@ -124,6 +124,8 @@ RECOMPENSAS_PODER = {
     # Missões avulsas
     "farol-de-vespera": {"poderes": [], "itens": ["Água do Relento", "Pergaminho: Folhear o Amanhã"]},
     "livro-do-sal": {"poderes": ["deducao"], "itens": ["Livro-Caixa"]},
+    # Pacote comprado (19/12/2026): a Missão 01 adaptada entrega o Martelo ao concluir (uma vez por herói).
+    "cripta-de-khorval": {"poderes": [], "itens": ["Martelo de Khorval"]},
     # Saga 1: A Cicatriz do Multiverso (uma Porta por ato a partir do II; o fim dá a lâmina e a bússola)
     "cicatriz-ato-1": {"poderes": [], "itens": ["Chave do Porteiro"]},
     "cicatriz-ato-2": {"poderes": ["ler_adversario"], "itens": ["Primeira Porta"]},

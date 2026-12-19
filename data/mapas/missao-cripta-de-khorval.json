@@ -1,0 +1,47 @@
+{
+  "id": "missao-cripta-de-khorval",
+  "roteiroId": "cripta-de-khorval",
+  "lugar": "Cripta de Khorval, sob Pedrasul",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/img/mapas/cripta-de-khorval.svg?v=1",
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Pedrasul",
+    "x": 120,
+    "y": 580,
+    "titulo": "Velho moinho de Pedrasul"
+  },
+  "objetivos": [
+    {
+      "marco": "fonteDoTremor",
+      "subtitulo": "Entrada da cripta",
+      "x": 400,
+      "y": 470,
+      "pendente": "Achar a entrada da cripta sob o moinho"
+    },
+    {
+      "marco": "tresEstatuas",
+      "subtitulo": "Câmara das três estátuas",
+      "x": 620,
+      "y": 320,
+      "pendente": "Resolver o enigma das três estátuas"
+    },
+    {
+      "marco": "aranhaSuperada",
+      "subtitulo": "Câmara do coração",
+      "x": 830,
+      "y": 190,
+      "pendente": "Enfrentar a Aranhapétrea"
+    },
+    {
+      "marco": "destinoDoMartelo",
+      "subtitulo": "Câmara do coração",
+      "x": 880,
+      "y": 110,
+      "pendente": "Decidir o destino do Martelo de Khorval"
+    }
+  ]
+}

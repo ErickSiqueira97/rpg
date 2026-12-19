@@ -102,6 +102,13 @@ EQUIPMENT: dict[str, Any] = {
                          "efeitos": [{"tipo": "pericia", "pericia": "investigacao", "bonus": 2}]},
     "fita_da_promessa": {"id": "fita_da_promessa", "nome": "a Fita da Promessa", "slot": "acessorio",
                          "efeitos": [{"tipo": "salvaguarda", "atributo": "essencia", "bonus": 1}]},
+    # Pacote de missões comprado (19/12/2026): o prêmio da Cripta de Khorval. Maça +1 pelos efeitos que o
+    # motor já aplica (ataque e dano); o "eco de montanha" é a descrição, não um número novo.
+    "martelo_khorval": {"id": "martelo_khorval", "nome": "o Martelo de Khorval", "slot": "arma",
+                        "categoria": "simples", "dado": 6, "maestria": "enfraquecer", "tipoDano": "contundente", "propriedades": [],
+                        "efeitos": [{"tipo": "bonus_ataque", "bonus": 1}, {"tipo": "bonus_dano", "bonus": 1}],
+                        "catalogo": {"raridade": "raro", "origem": ["recompensa"],
+                                     "descricao": "A maça de Khorval, o ferreiro que se selou sob Pedrasul. Bate como se a montanha empurrasse junto."}},
     "lamina_primeiro_rasgo": {"id": "lamina_primeiro_rasgo", "nome": "a Lâmina do Primeiro Rasgo", "slot": "arma",
                               "categoria": "simples", "dado": 8, "maestria": "acossar", "tipoDano": "cortante", "propriedades": ["acuidade"],
                               "escala": True, "feito": "primeiro_rasgo"},
@@ -593,6 +600,7 @@ ALIASES: dict[str, Any] = {" ".join(item["nome"].casefold().split()): item_id fo
 ALIASES.update({item_id.replace("_", " "): item_id for item_id in EQUIPMENT})
 ALIASES.update({
     "broquel": "broquel",
+    "martelo de khorval": "martelo_khorval",
     # Lâmina inicial antiga do Espadachim: era a espada longa da classe.
     "uma lâmina gasta": "espada_longa",
     "lâmina gasta": "espada_longa",

@@ -38,7 +38,7 @@ def _db():
 
 def test_toda_criatura_tem_dados_completos():
     roteiro = {c.id for c in bestiario.CRIATURAS if c.grupo not in ("rotina", "cacadas")}  # as do SRD: test_srd52_*
-    assert set(DADOS["criaturas"]) == roteiro and len(roteiro) == 201 + len(dados_missoes.bestas())  # + as missões geradas pelo importador (data/missoes); 107 + Fendas (#132) + Provas (#133) + Herdeiros (#136) + Festival (#137) + 9 missões A e S + 6 campanhas do topo + Quatro Mestres + Companhia + Véspera Caiu + Lanternas + Legião + Pedágio da Vila Seca + Descida das Sete Cobranças + Praça do Patíbulo
+    assert set(DADOS["criaturas"]) == roteiro and len(roteiro) == 202 + len(dados_missoes.bestas())  # + as missões geradas pelo importador (data/missoes); 107 + Fendas (#132) + Provas (#133) + Herdeiros (#136) + Festival (#137) + 9 missões A e S + 6 campanhas do topo + Quatro Mestres + Companhia + Véspera Caiu + Lanternas + Legião + Pedágio da Vila Seca + Descida das Sete Cobranças + Praça do Patíbulo + Cripta de Khorval (#289)
     for cid, x in {**DADOS["criaturas"], **DADOS["rotina"]}.items():
         assert x["tipo"] in TIPOS, cid
         assert x["lore"] and x["pista"], cid
