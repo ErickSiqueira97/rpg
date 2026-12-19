@@ -2860,10 +2860,14 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
     margin-top: 0.9rem; padding: 0 0 0 1.5rem; border-top: 0; border-left: 1px solid var(--filete); }
   /* Mochila no computador: o boneco à esquerda e, à direita, o detalhe do item e a mochila embaixo dele. Antes a
      mochila ficava embaixo do boneco e sobrava meia tela vazia ao lado. */
-  #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; }
+  #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; row-gap: 1.25rem; }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-personagem { grid-column: 1; grid-row: 1 / span 2; }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-detalhes { grid-column: 2; grid-row: 1; position: static; }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-mochila { grid-column: 2; grid-row: 2; }
+  /* Ajuste pós-#298: nesta tela a seção da Mochila mora na coluna da direita, longe da aba, e o cabeçalho dela
+     precisa aparecer: o título "Mochila" volta a ser visível (nos outros usos do componente ele segue só para
+     leitor de tela, porque a aba fica logo acima) e a linha da contagem ganha respiro sob a caixa de Detalhes. */
+  #lobby #tela-herois #cidade-inventario .inv-mochila-cab h3 { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; }
 }
 
 /* Técnicas. Regra 10: o detalhe é uma coluna com filete à esquerda, não uma caixa; as peças dentro dele (selo, fatos
