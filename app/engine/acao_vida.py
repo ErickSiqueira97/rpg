@@ -687,6 +687,8 @@ def fresh_world(character, place: str, objective: str) -> dict:
         "perfil": "normal",
         "inimigos": [],
         "eventos": [],
+        # Fase 1e: turnos jogados nesta missão ou ato (app/progressao.py, XP proporcional ao jogado).
+        "turnosHeroi": 0,
     }
 
 

@@ -34,6 +34,7 @@ Entraram 2 contratos B (níveis 8 e 10), 2 A (12 e 15) e 1 S (18), em `app/contr
 
 - **O rank S agora é alcançável.** Ele pede 2 missões A diferentes e 1 chefe A, e existem 3 contratos A. A jornada de `tests/test_guilda_jornada.py` vai de E até S pela API.
 - **Só contratos e rotina (o teste de jornada):** A com 59 contratos de rotina em 20 dias; S com 113 rotinas em 38 dias, ou seja, 18 dias do A ao S. Os dias contam também os dias em que a cota de turnos grátis acabou no meio de um contrato.
+- **Fase 1e (17/12), freio da progressão:** com o XP 40% menor, o teto diário por faixa e o XP proporcional aos turnos, o mesmo teste de jornada chega ao A com 122 rotinas em 42 dias e ao S com 216 rotinas em 75 dias (33 dias do A ao S). É o efeito pedido: o ritmo-alvo agora é de 60 a 90 dias até o nível 20 para o jogador pesado (app/progressao.py).
 - **Do nível 11 ao 17 a rotina ainda manda.** Faltam 140.000 XP, e os 3 contratos A dão cerca de 14.000. O resto vem da rotina A (2.350 cada, 3 por dia). Para encurtar, o caminho é mais conteúdo A (sagas e campanhas novas do mapa), não mexer no XP.
 
 ## Fichas reais na Balança

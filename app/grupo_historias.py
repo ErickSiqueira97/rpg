@@ -261,7 +261,7 @@ def _recompensa_publica(h: CampanhaGrupo) -> dict:
         rank_fim = rank_por_nivel(h.atos[-1].script.recommended_level or h.recommended_level)
         pct = chance("grupo", rank_fim, ultimo=True)
         if pct:
-            saida.update(epico=pct, epicoTexto=(f"Chance de achado épico para cada herói: {por_cento(pct)} no fim da campanha "
-                                                f"e {por_cento(chance('grupo', 'B'))} nas outras noites de rank B ou acima "
-                                                f"({por_cento(chance('grupo', 'A'))} no A e no S)."))
+            saida.update(epico=pct, epicoTexto=(f"Chance de achado épico para cada herói: {por_cento(pct)} no fim da campanha, "
+                                                f"na primeira vez, e {por_cento(chance('grupo', 'B'))} nas outras noites de rank B "
+                                                f"ou acima ({por_cento(chance('grupo', 'A'))} no A e no S)."))
     return saida

@@ -118,9 +118,9 @@ async def test_api_quadro_aceite_pagamento_e_limite(tmp_path):
             mundo = await _concluir(app, client, h, uid, rid, pid)
             xp.append((mundo["xpGanho"], store.wallet_balance("personagem", pid, "runas", 2_000_000_000) - runas_antes))
             assert int(store.get_character(uid, pid).sheet.get("xp") or 0) - antes >= mundo["xpGanho"]
-        # Rank E, meio contrato: 150 XP e 25 Runas, sem freio de repetição; o 4º do dia não paga.
-        # (Do 2º em diante o herói está no nível 2, ainda na faixa E.)
-        assert xp[:3] == [(150, 25)] * 3
+        # Rank E, meio contrato: 90 XP e 25 Runas, sem freio de repetição; o 4º do dia não paga. Fase 1e: o teste
+        # conclui a rotina num turno só (cheio a partir de 4), então paga o piso de 25%: 22 XP. As Runas não mudam.
+        assert xp[:3] == [(22, 25)] * 3
         assert xp[3] == (0, 0)
         sheet = store.get_character(uid, pid).sheet
         # Rotina não vira feito da Guilda.

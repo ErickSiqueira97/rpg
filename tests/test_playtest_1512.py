@@ -177,7 +177,11 @@ async def test_conclusao_da_prova_mostra_runas_nivel_e_chamado(tmp_path):
         assert mundo["objetivoStatus"] == "concluida"
         ganhos = mundo["ganhosDaConclusao"]
         texto = json.dumps(ganhos, ensure_ascii=False)
-        assert "XP" in texto and f"+{mundo['runas']} Runas" in texto and "Nível 2" in texto
+        assert "XP" in texto and f"+{mundo['runas']} Runas" in texto
+        # Fase 1e: com o XP 40% menor e a Prova curta (menos de 8 turnos), a Prova sozinha já não sobe de nível;
+        # quando sobe, a linha do nível aparece.
+        nivel = int(app.state.store.get_character(app.state.store.user_by_token(token).id, pid).sheet.get("nivel") or 1)
+        assert ("Nível 2" in texto) == (nivel >= 2)
         assert mundo["runas"] > 0  # a carteira já tem as Runas na tela de conclusão
         perfil = (await client.get(f"/api/personagens/{pid}/perfil", headers=h)).json()
         assert perfil["estatisticas"]["missoesConcluidas"] == 1

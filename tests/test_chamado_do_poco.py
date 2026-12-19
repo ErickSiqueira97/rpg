@@ -42,8 +42,9 @@ def com_objetivos(sheet, *ids, dia=None):
 
 # ---------------------------------------------------------------- XP por rank
 
-@pytest.mark.parametrize("nivel,xp", [(1, 30), (2, 30), (3, 80), (4, 80), (5, 180), (7, 180), (8, 340), (10, 340),
-                                      (11, 470), (16, 470), (17, 720), (20, 720)])
+# Fase 1e: 10% do contrato do rank, que ficou 40% menor (E 180, D 480, C 1.080, B 2.040, A 2.820, S 4.320).
+@pytest.mark.parametrize("nivel,xp", [(1, 18), (2, 18), (3, 48), (4, 48), (5, 108), (7, 108), (8, 204), (10, 204),
+                                      (11, 282), (16, 282), (17, 432), (20, 432)])
 def test_xp_por_objetivo_e_10_por_cento_do_contrato_do_rank(nivel, xp):
     assert chamado.xp_por_objetivo({"nivel": nivel}) == xp
 
@@ -75,7 +76,7 @@ def test_painel_usa_o_sorteio_e_o_xp_do_rank():
     sheet = ficha(nivel=5)
     p = chamado.painel(sheet, DIA)
     assert [o["id"] for o in p["objetivos"]] == chamado.sortear("2026-12-10", "heroi-1")
-    assert all(o["xp"] == 180 for o in p["objetivos"]) and p["feitos"] == 0 and p["total"] == 3
+    assert all(o["xp"] == 108 for o in p["objetivos"]) and p["feitos"] == 0 and p["total"] == 3
 
 
 # ---------------------------------------------------------------- 3/3, carga e validade
@@ -91,7 +92,7 @@ def test_tres_de_tres_da_uma_carga_e_nao_outra_no_mesmo_dia():
     sheet = ficha()
     linhas = _completar(sheet)
     assert sheet["cargaPoco"] == {"ganha": "2026-12-10", "expira": "2026-12-17"}
-    assert sheet["xpChamadoPendente"] == 90
+    assert sheet["xpChamadoPendente"] == 54  # 3 x 18 (Fase 1e)
     assert any("Restauração do Poço está carregada" in l for l in linhas)
     assert _completar(sheet) == []  # mesmo dia: nada de novo
     assert sheet["cargaPoco"]["ganha"] == "2026-12-10"
@@ -271,7 +272,7 @@ def test_ficha_antiga_do_dia_em_curso_segue_com_25():
     assert chamado.registrar(sheet, "teste", DIA)[0].endswith("(+25 XP). 2/3 hoje.")
     # no dia seguinte, vira o Chamado novo
     novo = chamado.painel(sheet, AMANHA)
-    assert novo["xpPorObjetivo"] == 30 and len(novo["objetivos"]) == 3 and "objetivos" in sheet["chamadoDia"]
+    assert novo["xpPorObjetivo"] == 18 and len(novo["objetivos"]) == 3 and "objetivos" in sheet["chamadoDia"]
 
 
 def test_ficha_lida_do_banco_ganha_semente(tmp_path):
@@ -304,7 +305,7 @@ async def test_api_card_da_aba_tecnicas_e_pocao_conta(tmp_path):
                 "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
         cid = (await client.post("/api/personagens", headers=headers, json=body)).json()["id"]
         aba = (await client.get(f"/api/personagens/{cid}/tecnicas", headers=headers)).json()
-        assert len(aba["chamado"]["objetivos"]) == 3 and aba["chamado"]["xpPorObjetivo"] == 30
+        assert len(aba["chamado"]["objetivos"]) == 3 and aba["chamado"]["xpPorObjetivo"] == 18
         assert aba["chamado"]["carga"] is None
         user = store.user_by_token(token)
         heroi = store.get_character(user.id, cid)
@@ -322,5 +323,5 @@ async def test_api_card_da_aba_tecnicas_e_pocao_conta(tmp_path):
         assert r.status_code == 200, r.text
         assert any("Use uma poção" in l for l in r.json()["linhas"])
         depois = store.get_character(user.id, cid).sheet
-        assert depois["chamadoDia"]["feitos"] == ["pocao"] and int(depois.get("xp") or 0) == xp_antes + 30
+        assert depois["chamadoDia"]["feitos"] == ["pocao"] and int(depois.get("xp") or 0) == xp_antes + 18
     store.close()

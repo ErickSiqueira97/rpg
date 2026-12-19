@@ -85,14 +85,16 @@ def test_encanto_devolvido_so_contra_quem_usa_tecnicas():
 
 
 def test_achado_de_rank_a_e_s_pode_ser_lendario():
+    """Fase 1e: o lendário só cai em momento grande: fim de saga ou campanha (rank A ou S) ou conclusão de rank S."""
     garantia = {achado_epico.CAMPO: {"semAchar": achado_epico.GARANTIA}}
-    vistos = {"A": set(), "S": set(), "B": set()}
+    vistos = {"A": set(), "S": set(), "B": set(), "A-fim": set(), "B-fim": set()}
     for rank in vistos:
-        for i in range(60):
-            _f, achado = achado_epico.sortear(garantia, f"r{i}", 2.0, rank=rank)
+        for i in range(120):
+            _f, achado = achado_epico.sortear(garantia, f"r{i}", 2.0, rank=rank[0], ultimo=rank.endswith("fim"))
             vistos[rank].add(ITEMS[achado["id"]]["raridade"])
-    assert vistos["B"] == {"epico"}
-    assert vistos["A"] == {"epico", "lendario"} and vistos["S"] == {"epico", "lendario"}
+    assert vistos["B"] == {"epico"} and vistos["B-fim"] == {"epico"}
+    assert vistos["A"] == {"epico"}  # achado comum de rank A fica épico
+    assert vistos["A-fim"] == {"epico", "lendario"} and vistos["S"] == {"epico", "lendario"}
     _f, achado = next((achado_epico.sortear(garantia, f"r{i}", 2.0, rank="S") for i in range(60)
                        if ITEMS[achado_epico.sortear(garantia, f"r{i}", 2.0, rank="S")[1]["id"]]["raridade"] == "lendario"))
     assert achado["linha"].startswith("Achado lendário")
@@ -104,5 +106,6 @@ def test_achado_de_rank_a_e_s_pode_ser_lendario():
 
 
 def test_cartao_avisa_do_lendario_no_rank_alto():
-    assert recompensa_publica("x", "S")["epicoTexto"] == "chance de achado épico 3% (1 em 3 vira lendário)"
-    assert recompensa_publica("x", "B")["epicoTexto"] == "chance de achado épico 2%"
+    assert recompensa_publica("x", "S")["epicoTexto"] == "chance de achado épico 1,5% (1 em 6 vira lendário)"
+    assert recompensa_publica("x", "A")["epicoTexto"] == "chance de achado épico 1,5%"  # só no fim de saga ou campanha
+    assert recompensa_publica("x", "B")["epicoTexto"] == "chance de achado épico 1%"

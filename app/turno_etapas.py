@@ -7,6 +7,8 @@ montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardi�
 
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, replace
 
 from app.engine.sheet import grant_xp, recompute_pe
@@ -338,6 +340,7 @@ def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dic
         inicial["inventario"] = [*(inicial.get("inventario") or []), premio["item"]]
         world["mochilaInicial"] = inicial
     world["recompensaGuardiaoPaga"] = True
+    world["xpGuardiao"] = int(premio["xp"])  # entra na linha única de XP da conclusão (Fase 1d)
     anotar_evento(world, premio["linha"])
     return sheet, premio
 
@@ -396,6 +399,12 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
 
     linhas = [str(e.get("titulo") or "") for e in (world.get("eventos") or [])[eventos_antes:] if isinstance(e, dict)]
     linhas = [linha for linha in linhas if linha]
+    # Fase 1d (missão solo de 17/12, +75/+25/+180 em três mensagens): o XP da conclusão sai numa linha só, com as
+    # partes (missão, guardião, Chamado do Poço) itemizadas uma vez. As linhas soltas ficam só no registro.
+    unica = linha_unica_de_xp(world, rotina_sem_pagamento)
+    if unica:
+        linhas = [linha for linha in linhas if not _linha_de_xp(linha)]
+        linhas.insert(0, unica)
     if not rotina_sem_pagamento and int(premio.get("runas") or 0) > 0:
         linhas.insert(1 if linhas else 0, f"+{int(premio['runas'])} Runas (já na carteira: {int(world.get('runas') or 0)})")
     nivel = linha_de_nivel(ficha_antes, sheet)
@@ -404,6 +413,32 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
         anotar_evento(world, nivel)
     linhas += explicar_primeira_vez(linhas, sheet)
     world["ganhosDaConclusao"] = linhas
+
+
+_XP_SOLTO = re.compile(r"^\+\d+ XP \(missão de rank|^Contrato concluído sem pagamento|\(\+\d+ XP\)")
+
+
+def _linha_de_xp(linha: str) -> bool:
+    return bool(_XP_SOLTO.search(linha))
+
+
+def linha_unica_de_xp(world: dict, rotina_sem_pagamento: bool = False) -> str:
+    """"+280 XP: 75 da missão de rank E (reduzido por ...), 25 do guardião e 180 do Chamado do Poço"."""
+    xp = world.get("xpDaConclusao") or {}
+    if rotina_sem_pagamento or not isinstance(xp, dict) or "missao" not in xp:
+        return ""
+    missao = f"{int(xp['missao'])} da missão de rank {xp.get('rank') or 'E'}"
+    if xp.get("motivo"):
+        missao += f" (reduzido por {xp['motivo']})"
+    partes = [missao]
+    if world.get("xpGuardiao"):
+        partes.append(f"{int(world['xpGuardiao'])} do guardião")
+    if xp.get("chamado"):
+        partes.append(f"{int(xp['chamado'])} do Chamado do Poço")
+    total = int(xp["missao"]) + int(world.get("xpGuardiao") or 0) + int(xp.get("chamado") or 0)
+    if len(partes) == 1:
+        return f"+{total} XP da missão de rank {xp.get('rank') or 'E'}" + (f" (reduzido por {xp['motivo']})" if xp.get("motivo") else "")
+    return f"+{total} XP: " + ", ".join(partes[:-1]) + " e " + partes[-1]
 
 
 def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dict, premio: dict, e_rotina: bool,
@@ -416,9 +451,12 @@ def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dic
         return sheet, 0
     roteiro_id = str(world.get("roteiroId") or "")
     tipo = "saga" if memory.get("tipo") == "saga" else ("rotina" if e_rotina else "missao")
-    pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id))
+    ultimo = tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id)
+    # Fase 1e: os freios do XP valem para o sorteio (repetição, herói acima da faixa, fim só na primeira vez).
+    pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=ultimo, vezes_antes=int(premio.get("vezesAntes") or 0),
+                              abaixo=bool(premio.get("abaixoDoNivel")))
     sheet, achado = achado_epico.sortear(sheet, f"epico:{character.id}:{saga_id}:{roteiro_id}", pct,
-                                         achado_epico.ids_que_tem(world), premio.get("rank"))
+                                         achado_epico.ids_que_tem(world), premio.get("rank"), ultimo=ultimo)
     if achado is None:
         return sheet, 0
     if achado.get("nome"):
@@ -434,7 +472,7 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
     Devolve (ficha, prêmio, chave da conclusão, se já fora concluído, se a rotina passou do limite pago)."""
     from app import rotina
     from app.missions import mission_by_id
-    from app.progressao import contornados, rank_do_roteiro, recompensa_de_conclusao, vezes_concluido
+    from app.progressao import contornados, rank_do_roteiro, recompensa_de_conclusao, turnos_do_mundo, vezes_concluido
     from app.sagas import progresso, saga_do_ato
 
     roteiro_id = str(world.get("roteiroId") or "")
@@ -446,7 +484,7 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
     premio = recompensa_de_conclusao(
         rank_do_roteiro(mission_by_id(roteiro_id)), tipo_conclusao, int(sheet.get("nivel") or 1),
         0 if e_rotina else vezes_concluido(sheet, chave_conclusao, ja_concluido=ja_concluido),
-        contornados(world))
+        contornados(world), turnos_do_mundo(world))  # Fase 1e: missão curta demais paga proporcional
     rotina_sem_pagamento = False
     if e_rotina:
         hoje = day_key(now, settings.day_offset_hours)
@@ -468,7 +506,7 @@ def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: st
     sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
         settings, world, memory, saga_id, sheet, now, e_rotina)
     xp_ganho = xp_da_missao(world, premio["xp"])
-    # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
+    # Teto diário por faixa (app/progressao.py): um nível por dia do 5 ao 10, meio nível do 11 em diante.
     xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
     sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
     sheet = recompute_pe(sheet, character.attributes)
@@ -476,6 +514,7 @@ def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: st
     sheet = registrar_eco(sheet, world)  # decisão que ecoa em outro conteúdo (app/ganchos.py)
     world["xpPago"] = True
     world["xpGanho"] = xp_ganho
+    world["xpDaConclusao"] = {"missao": xp_ganho, "rank": premio["rank"], "motivo": premio["motivo"]}
     linha_xp = f"+{xp_ganho} XP (missão de rank {premio['rank']})"
     if rotina_sem_pagamento:
         linha_xp = f"Contrato concluído sem pagamento: {premio['motivo']}."
@@ -494,8 +533,9 @@ def _chamado_da_conclusao(character, world: dict, sheet: dict) -> dict:
     for linha in registrar_chamado(sheet, "concluir"):
         anotar_evento(world, linha)
     if int(sheet.get("xpChamadoPendente") or 0) > 0:
-        sheet = recompute_pe(grant_xp(sheet, int(sheet.pop("xpChamadoPendente")), character.attributes["vigor"]),
-                             character.attributes)
+        chamado = int(sheet.pop("xpChamadoPendente"))
+        world["xpDaConclusao"] = {**(world.get("xpDaConclusao") or {}), "chamado": chamado}
+        sheet = recompute_pe(grant_xp(sheet, chamado, character.attributes["vigor"]), character.attributes)
     return sheet
 
 

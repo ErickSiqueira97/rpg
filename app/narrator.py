@@ -27,6 +27,7 @@ from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
 from app.limite_ia import limite_do_jogador, mensagem_limite
+from app.progressao import contar_turno
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app.wallet import pagar_recompensa
 from app import echo as eco
@@ -102,6 +103,7 @@ PROTECTED_WORLD = (
     "ultimaResolucao", "julgamentoUsado", "custoJulgamento",
     "segredos", "furtivo", "ambiente", "perigosAvisados",
     "amparo", "armaDaVia", "golpeCerto", "auxilios",
+    "turnosHeroi", "xpDaConclusao", "xpGuardiao",
 )
 
 log = logging.getLogger("uvicorn.error")
@@ -464,6 +466,7 @@ class Narrator:
                 texto_jogador=texto_jogador,
                 abertura=abertura, progresso=progresso_turno, protegidos=PROTECTED_WORLD,
             )
+            contar_turno(world, abertura=abertura, repetida=repetida)  # Fase 1e: XP pelos turnos jogados
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,
                                                                   saga_id, now)
             if linhas_queda:

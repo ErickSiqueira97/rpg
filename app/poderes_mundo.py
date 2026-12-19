@@ -229,12 +229,13 @@ def recompensa_publica(roteiro_id: str, rank: str | None = None, tipo: str = "mi
 
         base = recompensa_de_conclusao(rank, tipo, None, 0)
         saida.update(xp=base["xp"], runas=base["runas"])
-        from app.achado_epico import chance_do_roteiro, texto_da_chance
+        from app.achado_epico import chance_do_roteiro, texto_da_chance, ultimo_ato_da_saga
 
-        # Chance de achado épico (app/achado_epico.py): 0 abaixo do rank B, e o cartão não mostra.
+        # Chance de achado épico (app/achado_epico.py): 0 abaixo do rank B, e o cartão não mostra. É a chance da
+        # primeira conclusão; repetir e jogar acima da faixa rolam menos (está no Livro dos Achados).
         pct = chance_do_roteiro(roteiro_id, rank, tipo)
         if pct:
-            saida.update(epico=pct, epicoTexto=texto_da_chance(pct, rank))
+            saida.update(epico=pct, epicoTexto=texto_da_chance(pct, rank, ultimo=ultimo_ato_da_saga(roteiro_id)))
     return saida
 
 

@@ -223,6 +223,9 @@ class NarracaoDaMesa:
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
             proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
+            # Fase 1e: a recompensa lê o mundo da noite que acabou (antes lia o da noite seguinte, e os passos
+            # contornados se perdiam) e os turnos de cada herói desde o começo dela.
+            mundo_da_noite, inicio_da_noite = mundo, int(dados.get("rodadaInicioAto") or 1)
             ordem = [uid for uid in mundo["grupo"].get("ordem") or fichas if uid in fichas]
             with self.store._lock, self.db:
                 atual = self.db.execute("SELECT state, round, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
@@ -288,7 +291,8 @@ class NarracaoDaMesa:
                 self._contar_turnos_ia([grupo["host_user_id"]] if abertura else [a["user_id"] for a in por_assento])
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
-                                  mundo=mundo, rodada=rodada)
+                                  mundo=mundo_da_noite, rodada=rodada,
+                                  turnos=self._turnos_da_noite(grupo_id, inicio_da_noite))
             self._remontar_noite(grupo_id, campanha, proximo, ordem)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
@@ -410,8 +414,16 @@ class NarracaoDaMesa:
                 if e is not None and not e.get("estado"):
                     e["estado"] = "destruido"
 
+    def _turnos_da_noite(self, grupo_id: str, inicio: int) -> dict[str, int]:
+        """Fase 1e: quantas rodadas narradas cada herói jogou na noite (as ações dele gravadas na mesa)."""
+        with self.store._lock:
+            linhas = self.db.execute(
+                "SELECT user_id, COUNT(DISTINCT round) AS n FROM grupo_mensagens WHERE grupo_id = ? AND role = 'jogador' "
+                "AND round >= ? AND user_id IS NOT NULL GROUP BY user_id", (grupo_id, int(inicio))).fetchall()
+        return {str(r["user_id"]): int(r["n"]) for r in linhas}
+
     def _recompensar(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *, ultimo: bool,
-                     dados: dict, mundo: dict | None = None, rodada: int = 0) -> None:
+                     dados: dict, mundo: dict | None = None, rodada: int = 0, turnos: dict | None = None) -> None:
         """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por ato (chaves idempotentes).
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
@@ -432,8 +444,9 @@ class NarracaoDaMesa:
         for uid, ficha in fichas.items():
             # XP e Runas pelo rank da noite (plano de progressão, fase 2), conforme o nível de cada herói.
             premio = recompensa_de_conclusao(rank_ato, "grupo", int((ficha.sheet or {}).get("nivel") or 1),
-                                             vezes_concluido(ficha.sheet or {}, chave_ato), pulados)
-            # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
+                                             vezes_concluido(ficha.sheet or {}, chave_ato), pulados,
+                                             None if turnos is None else int(turnos.get(uid) or 0))
+            # Teto diário por faixa (app/progressao.py): um nível por dia do 5 ao 10, meio nível do 11 em diante.
             xp_pago, sheet, motivo_teto = aplicar_teto_diario(ficha.sheet or {}, premio["xp"],
                                                           day_key(now, self.settings.day_offset_hours))
             sheet = recompute_pe(grant_xp(sheet, xp_pago, ficha.attributes["vigor"]), ficha.attributes)
@@ -452,7 +465,12 @@ class NarracaoDaMesa:
                     if e.get("estado"):
                         memorias.append(f"{campanha.title}: o Eco de {e['nome']} foi {e['estado']}.")
                 sheet["memoriasGrupo"] = memorias[-20:]
-            sheet, achado = _achado_epico_grupo(sheet, f"epico:grupo:{grupo_id}:{uid}{sufixo}", rank_ato, ultimo)
+            sheet, achado = _achado_epico_grupo(sheet, f"epico:grupo:{grupo_id}:{uid}{sufixo}", rank_ato, ultimo, premio)
+            # Fase 1e (auditoria de lendários): o item de história da campanha vem uma vez por herói. Antes só não
+            # repetia se ainda estava na mochila; quem vendesse ou guardasse podia ganhar de novo jogando outra vez.
+            itens_do_heroi = [] if campanha.id in (sheet.get("recompensasCampanha") or []) else itens
+            if itens_do_heroi:
+                sheet["recompensasCampanha"] = [*(sheet.get("recompensasCampanha") or []), campanha.id][-200:]
             ficha.sheet = sheet
             self.store.update_character_sheet(ficha)
             pago = pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="campanha",
@@ -460,7 +478,7 @@ class NarracaoDaMesa:
                                     runas=premio["runas"] + int((achado or {}).get("runas") or 0))
             with self.store._lock, self.db:
                 self._mensagem(grupo_id, rodada, "sistema", None,
-                               _linha_da_recompensa(ficha.name, xp_pago, premio, motivo_teto, pago, achado, itens, ultimo), now)
+                               _linha_da_recompensa(ficha.name, xp_pago, premio, motivo_teto, pago, achado, itens_do_heroi, ultimo), now)
             if achado:
                 with self.store._lock, self.db:
                     self._mensagem(grupo_id, rodada, "sistema", None, f"{ficha.name}: {achado['linha']}", now)
@@ -469,7 +487,7 @@ class NarracaoDaMesa:
 
                 self.store.mutate_satchel(uid, ficha.id, lambda mochila, chave=f"epico:grupo:{grupo_id}:{uid}{sufixo}",
                                           nome=achado["nome"]: entregar_na_mochila(mochila, chave, nome))
-            for item in itens:
+            for item in itens_do_heroi:
                 def entregar(mochila, nome=item["nome"]):
                     inventario = list(mochila.get("inventario") or [])
                     if nome in inventario:
@@ -479,11 +497,16 @@ class NarracaoDaMesa:
                 self.store.mutate_satchel(uid, ficha.id, entregar)
 
 
-def _achado_epico_grupo(sheet: dict, semente: str, rank: str, ultimo: bool) -> tuple[dict, dict | None]:
-    """Achado épico de cada herói no ato de campanha (app/achado_epico.py): 4%, ou 15% no fim da campanha."""
+def _achado_epico_grupo(sheet: dict, semente: str, rank: str, ultimo: bool,
+                        premio: dict | None = None) -> tuple[dict, dict | None]:
+    """Achado épico de cada herói no ato de campanha (app/achado_epico.py): 2%, ou 8% no fim da campanha na primeira
+    vez, com os freios do XP (repetição e herói acima da faixa, do prêmio da noite)."""
     from app import achado_epico
 
-    return achado_epico.sortear(sheet, semente, achado_epico.chance("grupo", rank, ultimo=ultimo), rank=rank)
+    premio = premio or {}
+    pct = achado_epico.chance("grupo", rank, ultimo=ultimo, vezes_antes=int(premio.get("vezesAntes") or 0),
+                              abaixo=bool(premio.get("abaixoDoNivel")))
+    return achado_epico.sortear(sheet, semente, pct, rank=rank, ultimo=ultimo)
 
 
 CHAVES_DA_INSPIRACAO = ("inspiracao", "inspiracaoGanha", "inspiracaoOrigem")

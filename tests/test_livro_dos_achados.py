@@ -34,10 +34,10 @@ def test_livro_lista_todos_e_marca_os_achados():
 def test_livro_diz_as_chances_do_motor():
     livro = achado_epico.livro(None)
     valores = [c["valor"] for c in livro["chances"]]
-    assert valores[:3] == ["1%", "2%", "4%"] and valores[-1] == "15%"
+    assert valores[:3] == ["0,5%", "1%", "2%"] and valores[-1] == "8%"  # Fase 1e: metade da chance de antes
     regras = " ".join(livro["regras"])
     assert "rank B" in regras and "1,5" in regras and f"{achado_epico.GARANTIA} conclusões" in regras
-    assert "1 em 4" in regras and "1 em 3" in regras
+    assert "1 em 10" in regras and "1 em 6" in regras and "fim de uma saga ou campanha" in regras
     assert livro["achados"] == 0
 
 

@@ -3,16 +3,22 @@
 Os épicos (app/engine/itens_srd_epicos.py) não vão para a loja. Cada conclusão elegível sorteia uma chance; a ideia
 é ser difícil, mas não impossível, e dar motivo para jogar depois de subir de nível.
 
-- Só conta conclusão de rank B ou acima. Rotina paga 1%, contrato 2%, ato de saga 4%, ato de campanha de grupo
-  4% para cada herói; o último ato de uma saga e o fim de uma campanha, 15%. Rank A e S somam metade.
-- Repetição conta (o teto diário de turnos e o limite de rotinas pagas seguram o farm).
-- Garantia de azar: depois de GARANTIA conclusões elegíveis sem achado, a próxima garante, e o contador zera.
+Fase 1e (17/12, um jogador juntou 4 a 5 lendários em uma semana): lendário tem que ser evento raro, não farm.
+- Só conta conclusão de rank B ou acima. Rotina 0,5%, contrato 1%, ato de saga 2%, ato de campanha de grupo 2% para
+  cada herói; o último ato de uma saga e o fim de uma campanha, 8%. Rank A e S valem 1,5 vez (o fim vira 12%).
+- Os freios do XP (app/progressao.py) valem para o sorteio: repetir o roteiro rola 50% da chance na segunda vez e
+  10% da terceira em diante; herói acima do teto da faixa rola 25%; os 8% de fim só valem na primeira conclusão
+  daquele roteiro (depois, o fim rola a chance do tipo). Conclusão com chance reduzida ainda conta para a garantia.
+- Garantia de azar: depois de GARANTIA (80) conclusões elegíveis sem achado, a próxima garante, e o contador zera.
 - A semente é a da conclusão: recarregar não muda o resultado.
 - O item vem dos épicos que o herói ainda não achou nem tem; consumível pode repetir. Os amaldiçoados também caem.
   Quem já tem todos recebe RUNAS_SEM_EPICO Runas.
 
-Parte 4 (decisão do Erick): quando o achado cai numa conclusão de rank A, 1 em 4 vira Lendário; no rank S, 1 em 3.
+Lendário (Parte 4, revista na Fase 1e): só quando o achado cai num momento grande, o fim de uma saga ou campanha ou
+uma conclusão de rank S. Aí, no rank A, 1 em 10 vira Lendário; no rank S, 1 em 6. Achado comum de rank A fica épico.
 A peça lendária segue as mesmas regras (uma que o herói ainda não achou nem tem); sem lendário a dar, fica o épico.
+Nenhuma outra fonte entrega lendário de equipamento (auditoria da Fase 1e: a loja não vende, e os prêmios fixos de
+história que eram lendários viraram épicos, app/items.py).
 
 O motor sorteia; o narrador só conta o achado (a linha vai para o registro da missão).
 """
@@ -21,17 +27,20 @@ from __future__ import annotations
 
 from app.engine.rng import roll_die, roller
 
-CHANCE = {"rotina": 1.0, "missao": 2.0, "saga": 4.0, "grupo": 4.0}
-CHANCE_FIM = 15.0
+CHANCE = {"rotina": 0.5, "missao": 1.0, "saga": 2.0, "grupo": 2.0}
+CHANCE_FIM = 8.0
 RANKS_ELEGIVEIS = ("B", "A", "S")
 RANKS_ALTOS = ("A", "S")
 FATOR_RANK_ALTO = 1.5
-GARANTIA = 40
+GARANTIA = 80
+# Os freios do XP no sorteio (app/progressao.py): repetição e herói acima do teto da faixa.
+REPETICAO = (1.0, 0.5, 0.1)
+ABAIXO_DO_NIVEL = 0.25
 RUNAS_SEM_EPICO = 1000
 CAMPO = "achadoEpico"
 MAX_ACHADOS = 100
-# Rank -> 1 em N achados vira lendário (Parte 4).
-UM_EM_LENDARIO = {"A": 4, "S": 3}
+# Rank -> 1 em N achados vira lendário, só em momento grande (fim de saga ou campanha, ou rank S).
+UM_EM_LENDARIO = {"A": 10, "S": 6}
 
 
 def _do_srd(raridade: str) -> dict[str, dict]:
@@ -51,12 +60,23 @@ def lendarios() -> dict[str, dict]:
     return _do_srd("lendario")
 
 
-def chance(tipo: str, rank: str | None, *, ultimo: bool = False) -> float:
-    """Chance em % de uma conclusão (0 se não é elegível)."""
+def chance(tipo: str, rank: str | None, *, ultimo: bool = False, vezes_antes: int = 0, abaixo: bool = False) -> float:
+    """Chance em % de uma conclusão (0 se não é elegível). vezes_antes: quantas vezes o herói já concluiu o roteiro
+    (repetição); abaixo: herói acima do teto da faixa do rank. Os 8% de fim só na primeira conclusão."""
     if rank not in RANKS_ELEGIVEIS or tipo not in CHANCE:
         return 0.0
-    base = CHANCE_FIM if ultimo else CHANCE[tipo]
-    return base * FATOR_RANK_ALTO if rank in RANKS_ALTOS else base
+    vezes = max(0, int(vezes_antes or 0))
+    base = CHANCE_FIM if ultimo and vezes == 0 else CHANCE[tipo]
+    pct = base * FATOR_RANK_ALTO if rank in RANKS_ALTOS else base
+    pct *= REPETICAO[min(vezes, len(REPETICAO) - 1)]
+    if abaixo:
+        pct *= ABAIXO_DO_NIVEL
+    return round(pct, 4)
+
+
+def momento_grande(rank: str | None, *, ultimo: bool = False) -> bool:
+    """Onde o achado pode virar lendário: o fim de uma saga ou campanha, ou qualquer conclusão de rank S."""
+    return rank in RANKS_ELEGIVEIS and (bool(ultimo) or rank == "S")
 
 
 def ultimo_ato_da_saga(roteiro_id: str) -> bool:
@@ -91,9 +111,10 @@ def publico(sheet: dict | None) -> dict:
     return {"faltam": atual["faltam"], "garantia": GARANTIA, "achados": len(atual["achados"]), "texto": texto}
 
 
-def texto_da_chance(pct: float, rank: str | None) -> str:
-    """O texto do cartão: "chance de achado épico 3% (1 em 3 vira lendário)"."""
-    n = UM_EM_LENDARIO.get(str(rank or ""))
+def texto_da_chance(pct: float, rank: str | None, *, ultimo: bool = False) -> str:
+    """O texto do cartão: "chance de achado épico 12% (1 em 10 vira lendário)". O lendário só aparece onde ele pode
+    cair: no fim de saga ou campanha e no rank S."""
+    n = UM_EM_LENDARIO.get(str(rank or "")) if momento_grande(rank, ultimo=ultimo) else None
     return f"chance de achado épico {por_cento(pct)}" + (f" (1 em {n} vira lendário)" if n else "")
 
 
@@ -110,14 +131,16 @@ def _escolher(semente: str, achados: list[str], ja_tem: set[str], todos: dict[st
     return opcoes[roll_die(roller(semente + "|item"), len(opcoes)) - 1]
 
 
-def _lendario(semente: str, rank: str | None) -> bool:
-    n = UM_EM_LENDARIO.get(str(rank or ""))
+def _lendario(semente: str, rank: str | None, grande: bool) -> bool:
+    n = UM_EM_LENDARIO.get(str(rank or "")) if grande else None
     return bool(n) and roll_die(roller(semente + "|lendario"), int(n or 1)) == 1
 
 
-def _peca_do_achado(semente: str, achados: list[str], ja_tem: set[str], rank: str | None) -> tuple[str | None, dict]:
-    """(id, catálogo de onde veio): lendário no rank A e S quando o sorteio manda e ainda há um a dar; senão épico."""
-    if _lendario(semente, rank):
+def _peca_do_achado(semente: str, achados: list[str], ja_tem: set[str], rank: str | None,
+                    grande: bool = False) -> tuple[str | None, dict]:
+    """(id, catálogo de onde veio): lendário só em momento grande (fim ou rank S) quando o sorteio manda e ainda há
+    um a dar; senão épico."""
+    if _lendario(semente, rank, grande):
         pid = _escolher(semente, achados, ja_tem, lendarios())
         if pid:
             return pid, lendarios()
@@ -125,8 +148,9 @@ def _peca_do_achado(semente: str, achados: list[str], ja_tem: set[str], rank: st
 
 
 def sortear(sheet: dict, semente: str, pct: float, ja_tem: set[str] | None = None,
-            rank: str | None = None) -> tuple[dict, dict | None]:
+            rank: str | None = None, *, ultimo: bool = False) -> tuple[dict, dict | None]:
     """Sorteia o achado de uma conclusão. Devolve (ficha atualizada, achado ou None).
+    ultimo: a conclusão é o fim de uma saga ou campanha (momento grande, onde o lendário pode cair).
     Achado: {"id", "nome", "linha"} para um item, ou {"runas", "linha"} para quem já tem todos."""
     if pct <= 0:
         return sheet, None
@@ -135,7 +159,7 @@ def sortear(sheet: dict, semente: str, pct: float, ja_tem: set[str] | None = Non
     caiu = garantido or roll_die(roller(semente + "|chance"), 1000) <= int(round(pct * 10))
     if not caiu:
         return {**sheet, CAMPO: {"semAchar": atual["semAchar"] + 1, "achados": atual["achados"]}}, None
-    pid, catalogo = _peca_do_achado(semente, atual["achados"], set(ja_tem or ()), rank)
+    pid, catalogo = _peca_do_achado(semente, atual["achados"], set(ja_tem or ()), rank, momento_grande(rank, ultimo=ultimo))
     if pid is None:
         linha = f"Achado épico: nada que você ainda não tenha. A Guilda paga {RUNAS_SEM_EPICO} Runas pelo achado."
         return {**sheet, CAMPO: {"semAchar": 0, "achados": atual["achados"]}}, {"runas": RUNAS_SEM_EPICO, "linha": linha}
@@ -182,7 +206,7 @@ def livro(sheet: dict | None) -> dict:
         {"rotulo": "Contrato", "valor": por_cento(CHANCE["missao"])},
         {"rotulo": "Ato de saga", "valor": por_cento(CHANCE["saga"])},
         {"rotulo": "Ato de campanha em grupo", "valor": por_cento(CHANCE["grupo"]) + " para cada herói"},
-        {"rotulo": "Último ato de saga ou fim de campanha", "valor": por_cento(CHANCE_FIM)},
+        {"rotulo": "Último ato de saga ou fim de campanha, na primeira vez", "valor": por_cento(CHANCE_FIM)},
     ]
     return {
         "total": sum(len(g["itens"]) for g in grupos),
@@ -192,8 +216,11 @@ def livro(sheet: dict | None) -> dict:
         "regras": [
             "Só conta conclusão de rank B ou acima. No rank A e S, a chance vale "
             + f"{FATOR_RANK_ALTO:g}".replace(".", ",") + " vez.",
+            "Repetir o mesmo roteiro rola metade da chance na segunda vez e um décimo da terceira em diante. "
+            "Herói acima da faixa do rank rola um quarto.",
             f"Depois de {GARANTIA} conclusões sem achado, a próxima garante um.",
-            "No rank A, 1 em {A} achados vira lendário; no rank S, 1 em {S}.".format(**UM_EM_LENDARIO),
+            ("O lendário só cai no fim de uma saga ou campanha e no rank S: no rank A, 1 em {A} desses achados vira "
+             "lendário; no rank S, 1 em {S}.").format(**UM_EM_LENDARIO),
             "O item é um que o herói ainda não achou nem tem; poções podem repetir.",
         ],
         "garantia": publico(sheet)["texto"],

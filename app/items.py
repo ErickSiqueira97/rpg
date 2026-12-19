@@ -310,7 +310,7 @@ _EXTRAS = {
         "origem": ["campanha_grupo"], "mecanica": {},
     },
     "ponteiro_da_meia_noite": {
-        "nome": "Ponteiro da Meia-Noite", "categoria": "especial", "raridade": "lendario", "empilhavel": False,
+        "nome": "Ponteiro da Meia-Noite", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "O último ponteiro da Escadaria das Doze Horas, frio como metal de poço. Segurado diante de alguém, "
                      "mostra ao herói a hora em que essa pessoa mais teve medo. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
@@ -415,13 +415,13 @@ _EXTRAS = {
         "mecanica": {"cura": None, "colateral": "pe"},
     },
     "bussola_mente": {
-        "nome": "Bússola que Mente", "categoria": "especial", "raridade": "lendario", "empilhavel": False,
+        "nome": "Bússola que Mente", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "Aponta para o que você mais quer, não para o norte. +1 num teste por dia; cada uso deixa uma marca, "
                      "e três marcas mudam a decisão final da saga.",
         "origem": ["historia"], "mecanica": {"uso": "bussola"},
     },
     "carta_respira": {
-        "nome": "Carta que Respira", "categoria": "especial", "raridade": "lendario", "empilhavel": False,
+        "nome": "Carta que Respira", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "Mapa de papel que sobe e desce como um peito. Uma vez por ato, revela um lugar escondido do mapa.",
         "origem": ["historia"], "mecanica": {"uso": "carta"},
     },
@@ -517,8 +517,10 @@ _DESCRICOES_EXTRAS = {
     "lente_relojoeiro": ("incomum", "Lente de aro de bronze que os relojoeiros do Metrônomo prendem no olho para ver o que não encaixa."),
     "fita_da_promessa": ("incomum", "Fita de pano amarrada no pulso no dia de uma promessa. Enquanto não se desfaz, a vontade aguenta mais."),
 }
-# Itens lendários e de história: nunca na loja nem no kit inicial (só vêm da história).
-_LENDARIOS = {"lamina_primeiro_rasgo": ("lendario", "Forjada quando a primeira fenda se abriu. Só aceita quem cumpriu um feito "
+# Itens de história: nunca na loja nem no kit inicial (só vêm da história). Fase 1e (decisão do Erick, 18/12): os
+# quatro prêmios fixos que eram lendários (a Lâmina, a Bússola, a Carta e o Ponteiro) viraram épicos, com o mesmo
+# efeito. Lendário só cai do achado (app/achado_epico.py); quem já tem a peça continua com ela.
+_LENDARIOS = {"lamina_primeiro_rasgo": ("epico", "Forjada quando a primeira fenda se abriu. Só aceita quem cumpriu um feito "
                                                     "e cresce com o dono: d8, d10 no nível 5, d12 no nível 11.")}
 # Equipamento que só vem da história das sagas: raridade e descrição próprias, nunca na loja nem no kit.
 _HISTORIA_SAGAS = {

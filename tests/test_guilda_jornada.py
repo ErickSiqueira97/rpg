@@ -206,8 +206,9 @@ async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo):  # noqa: 
         # O contrato S só abre depois do rank S: é o fim de jogo, não o degrau.
         assert "contrato-cacada-do-rasgo" not in feitos
         # Balanceamento (Fases 5 e C2): a conta de docs/guilda-balanceamento.md. Se mudar muito, refazer a conta.
-        assert 30 <= rotinas_ate["A"] <= 80, rotinas_ate
-        assert rotinas_ate["S"] - rotinas_ate["A"] <= 90, rotinas_ate
+        # Fase 1e (freio da progressão): A com cerca de 122 rotinas e S cerca de 94 depois (antes: 59 e 54).
+        assert 100 <= rotinas_ate["A"] <= 145, rotinas_ate
+        assert rotinas_ate["S"] - rotinas_ate["A"] <= 115, rotinas_ate
     finally:
         await j.client.aclose()
         j.app.state.store.close()

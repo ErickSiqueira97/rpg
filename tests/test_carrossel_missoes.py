@@ -15,8 +15,8 @@ def test_recompensa_publica_tira_das_tabelas_e_nao_inventa():
         assert itens == esperado
     assert recompensa_publica("roteiro-que-nao-existe") == {"itens": []}
     # Com rank: XP e Runas base da tabela (primeira vez, sem freio); saga paga 2× XP e 1,5× Runas.
-    assert recompensa_publica("farol-de-vespera", "D") == {**recompensa_publica("farol-de-vespera"), "xp": 800, "runas": 80}
-    assert recompensa_publica("x", "E", "saga") == {"itens": [], "xp": 600, "runas": 75}
+    assert recompensa_publica("farol-de-vespera", "D") == {**recompensa_publica("farol-de-vespera"), "xp": 480, "runas": 80}
+    assert recompensa_publica("x", "E", "saga") == {"itens": [], "xp": 360, "runas": 75}  # Fase 1e
 
 
 def test_recompensa_publica_devolve_lista_nova():

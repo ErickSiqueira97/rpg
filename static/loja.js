@@ -71,6 +71,7 @@
       : ["Concluindo missões: +" + ((r.missao || {}).runas || 0) + " Runas por missão.",
         "Concluindo atos de saga: +" + ((r.saga || {}).runas || 0) + " Runas por ato."];
     linhas.push("As Runas são de cada personagem e só se ganham jogando: não se compram com Diamantes.");
+    linhas.push(...((r.porRank || {}).comoGanharXp || []));  // Fase 1e: XP, teto do dia e turnos
     lista.replaceChildren(...linhas.map((t) => P.html("li", null, t)));
     const jogando = document.querySelector("#loja-explica-diamantes-jogando");
     if (jogando && r.missao) jogando.textContent = "Também vêm jogando: +" + ((r.missao || {}).diamantes || 0) + " por missão e +"

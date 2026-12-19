@@ -187,12 +187,14 @@ def _uid(store, cid: str) -> str:
 
 # --------------------------------------------------------------------------- achado épico
 def test_chances_por_tipo_e_rank():
-    assert achado_epico.chance("rotina", "B") == 1.0
-    assert achado_epico.chance("missao", "B") == 2.0
-    assert achado_epico.chance("missao", "S") == 3.0
-    assert achado_epico.chance("saga", "A") == 6.0
-    assert achado_epico.chance("grupo", "B") == 4.0
-    assert achado_epico.chance("saga", "B", ultimo=True) == 15.0
+    # Fase 1e: metade da chance de antes (rotina 0,5%, contrato 1%, saga e grupo 2%, fim 8%); A e S, 1,5 vez.
+    assert achado_epico.chance("rotina", "B") == 0.5
+    assert achado_epico.chance("missao", "B") == 1.0
+    assert achado_epico.chance("missao", "S") == 1.5
+    assert achado_epico.chance("saga", "A") == 3.0
+    assert achado_epico.chance("grupo", "B") == 2.0
+    assert achado_epico.chance("saga", "B", ultimo=True) == 8.0
+    assert achado_epico.chance("saga", "A", ultimo=True) == 12.0
     assert achado_epico.chance("missao", "C") == 0.0
     assert achado_epico.chance("missao", None) == 0.0
 
@@ -205,7 +207,7 @@ def test_sorteio_tem_semente_fixa_e_garantia():
         assert (nova, achado) == achado_epico.sortear(ficha, f"s{i}", 4.0)  # recarregar não muda
         caidos += bool(achado)
     assert 3 <= caidos <= 25
-    # Garantia: depois de 40 sem achado, a próxima garante.
+    # Garantia: depois de 80 sem achado (Fase 1e; eram 40), a próxima garante.
     ficha = {achado_epico.CAMPO: {"semAchar": achado_epico.GARANTIA, "achados": []}}
     nova, achado = achado_epico.sortear(ficha, "azar", 0.1)
     assert achado and achado["id"] in achado_epico.epicos() and nova[achado_epico.CAMPO]["semAchar"] == 0
@@ -248,10 +250,10 @@ def test_campanha_de_grupo_sorteia_para_cada_heroi():
 
 def test_cartao_mostra_a_chance_e_o_painel_a_garantia():
     assert "epico" not in recompensa_publica("x", "C")
-    assert recompensa_publica("x", "B")["epicoTexto"] == "chance de achado épico 2%"
-    assert recompensa_publica("x", "A", "rotina")["epicoTexto"].startswith("chance de achado épico 1,5%")
-    assert achado_epico.publico({})["texto"] == "Achado épico garantido em até 41 conclusões de rank B ou acima."
-    assert "próxima" in achado_epico.publico({achado_epico.CAMPO: {"semAchar": 40}})["texto"]
+    assert recompensa_publica("x", "B")["epicoTexto"] == "chance de achado épico 1%"
+    assert recompensa_publica("x", "A", "rotina")["epicoTexto"] == "chance de achado épico 0,75%"
+    assert achado_epico.publico({})["texto"] == "Achado épico garantido em até 81 conclusões de rank B ou acima."
+    assert "próxima" in achado_epico.publico({achado_epico.CAMPO: {"semAchar": 80}})["texto"]
 
 
 def test_epico_traz_a_propria_gravura_fora_da_primeira_tela():
