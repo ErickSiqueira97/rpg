@@ -1,5 +1,5 @@
 // Fase 4 (S): testes de tela do CI. Em 375×812 e 1280×800, nos temas claro e escuro, abre login, Heróis,
-// Tela do Herói (Mochila), Saga, Duelos, Loja, Rankings (perfil público e Minha vitrine) e a mesa de uma saga começada, e falha se:
+// Tela do Herói (Mochila), Aventuras, Duelos, Loja, Rankings (perfil público e Minha vitrine) e a mesa de uma saga começada, e falha se:
 //   - a página der erro de JavaScript ou erro no console (fora os pedidos externos, que ficam bloqueados);
 //   - algo vazar para o lado (rolagem horizontal);
 //   - a tela esperada não aparecer.
@@ -93,7 +93,13 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   erros.length = 0;
   await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
-  await aba("saga"); await tela(p, erros, "saga", "#tela-saga");
+  // Fase 4.1: a aba Saga saiu; sagas, missões e contratos moram em Aventuras (Para jogar, com as portas).
+  await aba("aventuras"); await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
+  await tela(p, erros, "aventuras", "#aventuras-portas");
+  await p.evaluate(() => document.querySelector("#aventuras-vista-andamento")?.click()); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras .carta-carrossel")?.checkVisibility())),
+    `${tag} aventuras: Em andamento mostra a saga começada`);
+  await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
   await p.keyboard.press("Escape");

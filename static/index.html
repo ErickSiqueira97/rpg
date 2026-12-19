@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/gravura.css?v=110">
   <link rel="stylesheet" href="/static/mapa.css?v=21" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=22" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=10">
+  <link rel="stylesheet" href="/static/ux.css?v=11">
   <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
@@ -178,7 +178,6 @@
     <nav class="lobby-nav" aria-label="Telas do lobby">
     <div role="tablist" class="lobby-abas" aria-label="Telas do lobby">
       <button type="button" role="tab" id="tela-tab-herois" aria-controls="tela-herois" aria-selected="true" data-tela="herois"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h1.5A6.25 6.25 0 0 1 19 19.75v.75"/></svg><span class="lobby-aba-rotulo">Heróis</span></button>
-      <button type="button" role="tab" id="tela-tab-saga" aria-controls="tela-saga" aria-selected="false" data-tela="saga"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6.5C9.5 4.75 6.25 4.5 3 5.25v13.5c3.25-.75 6.5-.5 9 1.25 2.5-1.75 5.75-2 9-1.25V5.25c-3.25-.75-6.5-.5-9 1.25Z"/><path d="M12 6.5V20"/></svg><span class="lobby-aba-rotulo">Saga</span></button>
       <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-grupo" aria-controls="tela-grupo" aria-selected="false" data-tela="grupo"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="2.5"/><circle cx="5.5" cy="9.5" r="2.5"/><circle cx="18.5" cy="9.5" r="2.5"/><path d="M7.5 20v-.5a4.5 4.5 0 0 1 9 0v.5"/><path d="M2 18.5v-.25A3.25 3.25 0 0 1 5.25 15h.5c.8 0 1.53.29 2.1.77"/><path d="M22 18.5v-.25A3.25 3.25 0 0 0 18.75 15h-.5c-.8 0-1.53.29-2.1.77"/></svg><span class="lobby-aba-rotulo">Campanha</span> <span class="contador" data-contador="grupo" hidden></span></button>
@@ -257,7 +256,6 @@
       <div role="tablist" class="abas-pilula" aria-label="Hub do personagem">
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Mochila</span></button>
         <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6-6.6-1.9 6.6-1.9Z"/></svg><span class="aba-rotulo">Técnicas</span></button>
-        <button type="button" role="tab" id="hub-tab-missao" aria-controls="hub-painel-missao" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V4"/><path d="M6 4.5h11l-2.2 4 2.2 4H6"/></svg><span class="aba-rotulo">Missão</span></button>
       </div>
       <div role="tabpanel" id="hub-painel-mochila" aria-labelledby="hub-tab-mochila">
         <section id="cidade-inventario" class="inventario" aria-label="Inventário"></section>
@@ -270,8 +268,31 @@
         <p class="muted tecnicas-ajuda">A Via dá técnicas pelo nível; pergaminhos revelam outras. Só as técnicas da sua mão (o deck) entram em missões e duelos.</p>
         <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Técnicas, trilha e mestres"></section>
       </div>
-      <div role="tabpanel" id="hub-painel-missao" aria-labelledby="hub-tab-missao" hidden>
-        <h3 id="prep-titulo" tabindex="-1">Preparar missão</h3>
+    </section>
+    </div>
+    <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
+    <h2 id="sec-aventuras" class="visually-hidden">Aventuras</h2>
+    <!-- Fase 4.1 (Unificação): Aventuras é o painel único. Três vistas; Para jogar tem as portas Missões, Guilda e Sagas. -->
+    <div id="aventuras-vistas" class="segmentado aventuras-vistas" role="tablist" aria-label="Aventuras">
+      <button type="button" role="tab" id="aventuras-vista-jogar" aria-controls="aventuras-painel-jogar" aria-selected="true">Para jogar</button>
+      <button type="button" role="tab" id="aventuras-vista-andamento" aria-controls="aventuras-painel-andamento" aria-selected="false" tabindex="-1">Em andamento <small class="segmentado-conta" id="aventuras-andamento-conta"></small></button>
+      <button type="button" role="tab" id="aventuras-vista-historico" aria-controls="aventuras-painel-historico" aria-selected="false" tabindex="-1">Histórico</button>
+    </div>
+    <div role="tabpanel" id="aventuras-painel-jogar" aria-labelledby="aventuras-vista-jogar" data-porta="tudo">
+      <p id="aventuras-heroi" class="aventuras-heroi" hidden><label for="aventuras-heroi-select">Jogando com</label> <select id="aventuras-heroi-select"></select></p>
+      <div class="vazio-cta" id="jogar-vazio" hidden>
+        <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <p class="vazio-cta-texto">Crie seu herói para ver as missões, os contratos e as sagas.</p>
+        <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
+      </div>
+      <div id="aventuras-portas" class="aventuras-portas" role="group" aria-label="Portas: escolha o que jogar">
+        <button type="button" class="aventura-porta" data-porta="missoes" aria-pressed="false"><span class="porta-nome">Missões</span><span class="porta-texto">Histórias avulsas de uma noite</span><span class="porta-conta" data-conta="missoes"></span><span class="porta-selo" data-selo="missoes" hidden>Em andamento</span></button>
+        <button type="button" class="aventura-porta" data-porta="guilda" aria-pressed="false"><span class="porta-nome">Guilda</span><span class="porta-texto">Contratos do balcão e a Prova</span><span class="porta-conta" data-conta="guilda"></span><span class="porta-selo" data-selo="guilda" hidden>Em andamento</span></button>
+        <button type="button" class="aventura-porta" data-porta="sagas" aria-pressed="false"><span class="porta-nome">Sagas</span><span class="porta-texto">Histórias longas em atos e campanhas</span><span class="porta-conta" data-conta="sagas"></span><span class="porta-selo" data-selo="sagas" hidden>Em andamento</span></button>
+      </div>
+      <p id="aventuras-filtro" class="aventuras-filtro" hidden>Vendo: <strong id="aventuras-filtro-nome"></strong> <button type="button" id="aventuras-filtro-limpar" class="chip-filtro" aria-label="Ver tudo">Tudo <span aria-hidden="true">×</span></button></p>
+      <section id="aventuras-preparar" class="aventuras-secao" aria-labelledby="prep-titulo">
+        <h3 id="prep-titulo" tabindex="-1">Missões e contratos</h3>
         <div id="cidade-preparacao">
           <p id="prep-resumo" class="muted"></p>
           <p id="prep-atributos" class="muted"></p>
@@ -292,50 +313,40 @@
           </fieldset>
           <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo" data-gasta-turno>Preparar e iniciar</button></div>
         </div>
-      </div>
-    </section>
+      </section>
+      <section id="aventuras-sagas" class="aventuras-secao saga-campanha" aria-labelledby="sec-saga">
+        <h3 id="sec-saga" tabindex="-1">Sagas</h3>
+        <div id="saga-lista"></div>
+        <p class="aventuras-ver-todas" hidden><button type="button" class="botao-contorno" data-porta-ir="sagas">Ver todas as sagas</button></p>
+        <h4 id="aventuras-campanhas-titulo" class="aventuras-campanhas-titulo" hidden>Campanhas em grupo</h4>
+        <div id="aventuras-campanhas" class="aventuras-campanhas" role="group" aria-labelledby="aventuras-campanhas-titulo" hidden></div>
+        <p class="aventuras-ver-todas" hidden><button type="button" class="botao-contorno" data-porta-ir="sagas">Ver todas as campanhas</button></p>
+      </section>
     </div>
-    <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
-    <h2 id="sec-saga" class="visually-hidden">Saga</h2>
-    <section id="saga-campanha" class="saga-campanha" aria-labelledby="sec-saga">
-      <div class="vazio-cta" id="saga-vazia" hidden>
-        <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
-        <p class="vazio-cta-texto">Crie seu herói para começar a Saga.</p>
-        <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
+    <div role="tabpanel" id="aventuras-painel-andamento" aria-labelledby="aventuras-vista-andamento" hidden>
+      <div class="vazio-cta" id="aventuras-vazio" hidden>
+        <img src="/static/art/banners/farol-de-vespera-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <p class="vazio-cta-texto">Nenhuma aventura ainda.</p>
+        <button type="button" class="botao-selo" data-vazio-acao="missoes">Ver missões</button>
       </div>
-      <div id="saga-lista"></div>
-      <!-- Reteste 10/12: no celular, o espaço embaixo do carrossel sugere o que fazer a seguir. -->
-      <section id="saga-mais" class="aventuras-mais saga-mais" aria-labelledby="saga-mais-titulo" hidden>
-        <h3 id="saga-mais-titulo">Enquanto isso</h3>
-        <p id="saga-mais-texto">Um contrato da Guilda ou uma campanha com amigos também dão XP e Runas.</p>
+      <div id="aventuras" class="cards"></div>
+      <section id="aventuras-mais" class="aventuras-mais" aria-labelledby="aventuras-mais-titulo" hidden>
+        <h3 id="aventuras-mais-titulo">Próxima aventura</h3>
+        <p>Enquanto esta segue, dá para abrir outra: um contrato da Guilda ou um ato de saga.</p>
         <div class="aventuras-mais-acoes">
-          <button type="button" class="botao-contorno" data-vazio-acao="aventuras" id="saga-mais-continuar" hidden><span class="saga-mais-rotulo">Continuar aventura</span><span id="saga-mais-qual" class="saga-mais-qual"></span></button>
           <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
-          <button type="button" class="botao-contorno" data-vazio-acao="campanha">Campanha</button>
+          <button type="button" class="botao-contorno" data-vazio-acao="sagas">Ver sagas</button>
         </div>
       </section>
-    </section>
     </div>
-    <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
-    <h2 id="sec-aventuras" class="visually-hidden">Suas aventuras</h2>
-    <div class="vazio-cta" id="aventuras-vazio" hidden>
-      <img src="/static/art/banners/farol-de-vespera-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
-      <p class="vazio-cta-texto">Nenhuma aventura ainda.</p>
-      <button type="button" class="botao-selo" data-vazio-acao="missoes">Ver missões</button>
+    <div role="tabpanel" id="aventuras-painel-historico" aria-labelledby="aventuras-vista-historico" hidden>
+      <p id="historico-vazio" class="muted aventuras-historico-vazio" hidden>Nenhuma aventura concluída ainda. O que você terminar aparece aqui, com o herói e a data.</p>
+      <div id="aventuras-historico" class="cards"></div>
+      <details id="vazias">
+        <summary>Missões vazias</summary>
+        <div id="aventuras-vazias" class="cards"></div>
+      </details>
     </div>
-    <div id="aventuras" class="cards"></div>
-    <section id="aventuras-mais" class="aventuras-mais" aria-labelledby="aventuras-mais-titulo" hidden>
-      <h3 id="aventuras-mais-titulo">Próxima aventura</h3>
-      <p>Enquanto esta segue, dá para abrir outra: um contrato da Guilda ou um ato de saga.</p>
-      <div class="aventuras-mais-acoes">
-        <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
-        <button type="button" class="botao-contorno" data-vazio-acao="sagas">Ver sagas</button>
-      </div>
-    </section>
-    <details id="vazias">
-      <summary>Missões vazias</summary>
-      <div id="aventuras-vazias" class="cards"></div>
-    </details>
     <section id="estudio" hidden>
       <h2>Oficina privada</h2>
       <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
@@ -1361,9 +1372,9 @@
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=111"></script>
+  <script defer src="/static/app.js?v=112"></script>
   <script defer src="/static/duelos.js?v=34"></script>
-  <script defer src="/static/grupo.js?v=29"></script>
+  <script defer src="/static/grupo.js?v=30"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=8"></script>

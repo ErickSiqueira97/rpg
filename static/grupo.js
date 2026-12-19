@@ -146,7 +146,30 @@
     const pendentes = dados.mesas.filter((m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
     if (cont) { cont.textContent = String(pendentes); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
+    avisarAventuras();
     return dados;
+  }
+  // Fase 4.1: as campanhas também aparecem em Aventuras (porta Sagas, selo "Campanha"). O status de cada uma é o
+  // mesmo do cartão daqui (em andamento, concluída, bloqueada pelo rank), calculado com o herói escolhido aqui.
+  function avisarAventuras() {
+    const heroi = $("#grupo-personagem") ? $("#grupo-personagem").value : "";
+    const ficha = fichas.find((f) => f.id === heroi);
+    const guilda = ficha ? (ficha.guilda || (ficha.ficha && ficha.ficha.guilda) || null) : null;
+    const lista = historias.map((x) => Object.assign({}, x, resumoHistoria(x, guilda)));
+    document.dispatchEvent(new CustomEvent("rpg:campanhas", { detail: { historias: lista } }));
+  }
+  // "Abrir" a partir de Aventuras: a aba Campanha abre no cartão dessa história (ou direto na mesa já aberta).
+  function focar(id) {
+    const x = historias.find((h) => h.id === id);
+    if (!x) return;
+    const r = resumoHistoria(x, null);
+    if (r.mesa) { acaoMesa(r.mesa.id); return; }
+    carrosselPos.atual = id;
+    if (escolherModoGrupo) escolherModoGrupo("abrir");
+    const host = $("#grupo-catalogo");
+    if (host) host.replaceChildren();
+    catalogo();
+    if (host && host.scrollIntoView) host.scrollIntoView({ block: "start" });
   }
 
   function cartao(m) {
@@ -1042,6 +1065,6 @@
   $("#grupo-fim-voltar").addEventListener("click", () => $("#grupo-voltar").click());
   $("#tela-tab-grupo").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
 
-  window.rpgGrupo = { carregar, personagens, abrir };
+  window.rpgGrupo = { carregar, personagens, abrir, focar };
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();

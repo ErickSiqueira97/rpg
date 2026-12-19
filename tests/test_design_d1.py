@@ -122,7 +122,8 @@ def test_faixa_da_guilda_no_hub_a_um_toque():
     js = _js()
     assert 'document.querySelector("#guilda-ir").addEventListener("click"' in js
     ir = js.split("async function irAGuilda()")[1].split("\n}\n")[0]
-    assert 'ativarAba("hub-tab-missao")' in ir and "missaoDaGuilda(missoesCatalogo)" in ir
+    # Fase 4.1: a Guilda abre em Aventuras, na porta Guilda (a aba Missão do herói saiu).
+    assert 'irParaAventuras("guilda")' in ir and "missaoDaGuilda(missoesCatalogo)" in ir
     escolha = js.split("function missaoDaGuilda(lista)")[1].split("\n}\n")[0]
     assert "m.sugerida" in escolha and "m.contrato" in escolha and "m.liberada !== false" in escolha
 

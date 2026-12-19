@@ -783,7 +783,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 }
 
 /* Preparar missão e treino. */
-#lobby #prep-resumo { font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
 #lobby #prep-objetivo { padding-left: 0.75rem; border-left: 2px solid var(--ouro); }
 #lobby #treino select { max-width: 18rem; }
 #lobby #treino-log:not(:empty) {
