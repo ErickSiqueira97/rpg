@@ -84,6 +84,12 @@ def _hp(class_id: str, vigor: int, level: int, race_id: str = "humano") -> int:
     return total
 
 
+# Fase 2, item 13: o duelo passou a somar o +2 da Fúria (antes ficava de fora e o registro não batia). Para o Furioso
+# voltar à faixa de 35–65% do balanceamento (scripts/balanceamento.py), na arena o +2 entra no primeiro golpe da
+# rodada (como o golpe oculto da Sombra) e a Fúria baixa a guarda 1 ponto a mais que nas missões.
+_GUARDA_DA_FURIA_NA_ARENA = 1
+
+
 def make_profile(
     class_id: str,
     attrs: dict,
@@ -109,7 +115,8 @@ def make_profile(
     sheet = {"classeId": class_id, "racaId": race_id, "nivel": level, "traco": traco, "estagio": estagio}
     marco_ataque, _ = bonus_marco(sheet, "ataque")
     bonus, _cut = clamp(modifier(ability) + proficiency(level) + marco_ataque, attack_bonus_cap(level))
-    ac = min(armor_class_cap(level), armor_class(attrs, sheet, {"furiaAtiva": class_id == "furioso"}) + ca_extra)
+    ac = min(armor_class_cap(level), armor_class(attrs, sheet, {"furiaAtiva": class_id == "furioso"}) + ca_extra
+             - _GUARDA_DA_FURIA_NA_ARENA * (class_id == "furioso"))
     hp = _hp(class_id, attrs.get("vigor", 10), level, race_id)
     return {
         "nome": nome or class_id,
@@ -124,7 +131,7 @@ def make_profile(
         "criticoMin": critico_marco(sheet, 20)[0],
         "danoExtra": bonus_marco(sheet, "dano_arma")[0],
         "furia": class_id == "furioso",
-        # Fase 2, item 13: o +2 da Fúria (SRD 5.2; +3 no 9, +4 no 16) entra no golpe e aparece itemizado no registro.
+        # Fase 2, item 13: o +2 da Fúria (SRD 5.2; +3 no 9, +4 no 16) entra no 1º golpe da rodada, itemizado no registro.
         "danoFuria": (4 if level >= 16 else 3 if level >= 9 else 2) if class_id == "furioso" and not _ranged else 0,
         "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
         "olhoNaBrecha": class_id == "sombra" and level >= 3,
@@ -254,7 +261,8 @@ def _expressao_de_dano(qtd: int, sides: int, mod: int, extra: int, furia: int, o
     texto += f" + golpe temperado {tempero}d6" if tempero else ""
     return texto
 
-def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0, tempero: int = 0) -> tuple[int, str]:
+def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0, tempero: int = 0,
+            com_furia: bool = True) -> tuple[int, str]:
     ac = defender["ca"] + (2 if defender.get("defesa") else 0)
     previous_hp = max(0, defender["vida"])
     rolls = [rng.randint(1, 20)]
@@ -276,7 +284,7 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
     qtd = max(1, int(attacker.get("qtdDados") or 1))
     dice = [rng.randint(1, sides) for _ in range(qtd * (2 if crit else 1))]
     extra = int(attacker.get("danoExtra") or 0)
-    furia = int(attacker.get("danoFuria") or 0)
+    furia = int(attacker.get("danoFuria") or 0) if com_furia else 0
     sneak = [rng.randint(1, 6) for _ in range(oculto)]
     fogo = [rng.randint(1, 6) for _ in range(tempero)]
     rolled_damage = sum(dice) + attacker["mod"] + extra + furia + sum(sneak) + sum(fogo)
@@ -450,7 +458,8 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
                 _damage, line = _strike(rng, attacker, defender, half and attacker is right,
                                         vantagem=vantagem and swing == 0,
                                         oculto=oculto if swing == 0 else 0,
-                                        tempero=int(attacker.get("tempero") or 0) if swing == 0 else 0)
+                                        tempero=int(attacker.get("tempero") or 0) if swing == 0 else 0,
+                                        com_furia=swing == 0)
                 if swings > 1:
                     # Fase 2, item 6: com Ataque Extra, cada golpe tem rótulo ("1º ataque", "2º ataque") e rolagem própria.
                     prefixo = f"⚔️ {attacker['nome']}:"

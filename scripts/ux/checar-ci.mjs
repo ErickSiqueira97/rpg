@@ -30,7 +30,7 @@ async function api(caminho, corpo, token) {
 }
 
 const usuario = "telasci" + Date.now().toString(36);
-const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123" });
+const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123", termo: true });
 const ficha = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
 const saga = await api("/api/sagas", { personagemId: ficha.id }, token);

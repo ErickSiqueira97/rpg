@@ -536,3 +536,19 @@ def test_item14_oponente_do_duelo_com_ataque_extra_leva_o_numero_de_ataques():
                       {"classeId": "espadachim", "racaId": "humano", "nivel": 5, "vidaMax": 44},
                       {"inventario": [], "equipados": {}})
     assert fighter_snapshot(heroi, 5)["ataques"] == 2
+
+
+def test_item13_furia_no_duelo_soma_no_primeiro_golpe_e_o_balanceamento_segue_na_faixa():
+    """O +2 da Fúria entra no 1º golpe da rodada (como o golpe oculto); com ele em todos, o Furioso saía da faixa de
+    35–65% do balanceamento (scripts/balanceamento.py, que roda no CI)."""
+    from app.engine.duel import fight, make_profile
+
+    attrs = {"forca": 18, "agilidade": 12, "vigor": 16, "percepcao": 10, "intelecto": 8, "essencia": 10}
+    furioso = make_profile("furioso", attrs, 11, nome="Brasa")
+    outro = make_profile("espadachim", attrs, 11, nome="Lume")
+    linhas = [linha for s in range(6) for linha in fight(dict(furioso), dict(outro), f"f{s}")["linhas"]]
+    segundos = [linha for linha in linhas if linha.startswith("⚔️ Brasa (2º ataque)")]
+    primeiros = [linha for linha in linhas if linha.startswith("⚔️ Brasa (1º ataque)") and "dano" in linha]
+    assert segundos and primeiros
+    assert all("fúria" not in linha for linha in segundos)
+    assert all("+ fúria 3" in linha for linha in primeiros)  # nível 11: +3
