@@ -424,6 +424,9 @@ def _meus(db, user_id: str) -> dict:
 def visao(db, user_id: str) -> dict:
     """O bestiário do jogador, por etapa: o que ainda está fora de alcance vem só como "?"."""
     meus = _meus(db, user_id)
+    from app.caca import avistadas
+
+    sinais = avistadas(db, user_id)  # percebida por rastro ou sinal numa missão (Fase 4.2+4.4)
     fichas = _fichas_da_conta(db, user_id)
     rank_conta = _rank_da_conta(fichas)
     sombras = _sombras_da_conta(fichas)
@@ -439,9 +442,9 @@ def visao(db, user_id: str) -> dict:
                 itens.append({**c.ficha_por_etapa(e), "encontrada": True, "etapa": e, "encontradaEm": reg[0],
                               "derrotada": e >= 2, "vitorias": reg[2], "sombra": c.id in sombras})
             elif e == 0:
-                itens.append({**c.ficha_por_etapa(0), "encontrada": False, "etapa": 0})
+                itens.append({**c.ficha_por_etapa(0), "encontrada": False, "etapa": 0, **({"avistada": True} if c.id in sinais else {})})
             else:
-                itens.append({"encontrada": False, "etapa": -1})
+                itens.append({"encontrada": False, "etapa": -1, **({"avistada": True} if c.id in sinais else {})})
         grupos.append({"id": gid, "rotulo": rotulo, "itens": itens})
     mundos, familias = _colecao(meus, rank_conta, _premios(db, user_id))
     total = len(CRIATURAS)

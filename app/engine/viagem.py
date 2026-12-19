@@ -188,6 +188,11 @@ def avancar(world: dict, seed: str, bonus_de) -> list[str]:
     if viagem.get("chegou"):
         return [f"O navio já chegou a {ROTAS[viagem['rota']]['destino']}."]
     rota = ROTAS[viagem["rota"]]
+    rodada = world.get("rodadaGrupo")
+    if rodada is not None:  # na mesa, o navio anda um dia por rodada, não um por herói que pede
+        if viagem.get("rodada") == rodada:
+            return ["O navio já seguiu viagem nesta rodada."]
+        viagem["rodada"] = rodada
     viagem["dia"] = int(viagem.get("dia") or 0) + 1
     total_dias = rota["dias"] + int(viagem.get("atraso") or 0)
     if viagem["dia"] >= total_dias:

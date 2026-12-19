@@ -38,6 +38,7 @@ ORIGENS = {
     "ligeiro": ("Corte Ligeiro", "jogador"),
     "derrubar": ("Salvaguarda do inimigo", "inimigo"),
     "viagem": ("Dia de viagem", "jogador"),
+    "fuga": ("Teste de Furtividade", "jogador"),
 }
 
 # Rolagens que nascem dentro de outra (reação do herói no turno do inimigo, eco aliado,
