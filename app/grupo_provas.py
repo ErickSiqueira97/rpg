@@ -4,7 +4,7 @@ Fontes misturadas (só esqueleto e tropos, docs/referencias; o nome da obra fica
 etapas de uma turma de novatos que é atacado no torneio final (arco A06), e a perseguição a um colega que deserta
 atrás de poder fácil, com a equipe se separando para segurar cada perseguidor (arco A07). Teste do disfarce: não
 há aldeias de ninjas, pergaminhos, floresta da morte nem invasor que troca de corpo. Aqui a prova é da Guilda do
-Arremate, o "atalho" é um carimbo de rank vendido por um examinador expulso, e quem guarda a ponte é um bicho que
+Arremate, o "atalho" é um carimbo de fenda vendido por um examinador expulso, e quem guarda a ponte é um bicho que
 cobra passagem.
 """
 
@@ -14,11 +14,11 @@ from app.grupo_base import AtoGrupo, CampanhaGrupo
 from app.missions import MissionScript
 
 _PREMISSA_PROVAS = (
-    "Em Véspera, a Guilda do Arremate reúne uma turma de novatos para a Prova de Turma: três etapas num dia só, com o "
+    "Em Véspera, a Guilda do Arremate reúne uma turma de novatos de rank E para a Prova de Turma, que dá o carimbo de fenda do Posto do Relento (o rank da Balança de Aferição eles já têm): três etapas num dia só, com o "
     "examinador Fausto Régua anotando tudo e sem ajudar ninguém. Na turma estão os heróis, a rival Zuleica Cerca, de "
     "outra turma, e Nico Desgarrado, um novato de família antiga que perde sempre por pouco. Segredo até as pistas: "
     "Severino Atalho, examinador expulso da Guilda por vender aprovação, voltou e oferece aos novatos um 'atalho', "
-    "um carimbo de rank que pega sem prova. Zuleica recebeu a oferta e recusou; Nico ainda não respondeu."
+    "um carimbo de fenda que pega sem prova. Zuleica recebeu a oferta e recusou; Nico ainda não respondeu."
 )
 
 PROVAS_1 = MissionScript(

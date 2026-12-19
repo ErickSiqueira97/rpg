@@ -1,14 +1,14 @@
 {
   "id": "missao-fendas-ato-6",
   "roteiroId": "fendas-ato-6",
-  "lugar": "Boca do Poço",
+  "lugar": "Garganta do Poço",
   "coord": {
     "largura": 1000,
     "altura": 700
   },
   "entrada": {
     "id": "entrada",
-    "subtitulo": "Boca do Poço",
+    "subtitulo": "Garganta do Poço",
     "x": 500,
     "y": 80,
     "titulo": "Escada que desce subindo"
@@ -19,7 +19,7 @@
       "subtitulo": "Salão costurado",
       "x": 300,
       "y": 240,
-      "pendente": "Chegar ao fundo do Poço"
+      "pendente": "Chegar ao fundo da Garganta do Poço"
     },
     {
       "marco": "segundaPortaEntendida",
