@@ -95,6 +95,9 @@ class ParsedTurn:
     narrative: str
     beat: str
     patch: dict
+    # Fase 1d, bug 11: a IA deixou número em branco ("total de ,"). É falha de geração: a cena vai para a reescrita
+    # e, sem reescrita boa, para a narração de reserva com os números do motor (turno_etapas.ConferenciaCena).
+    lacunas: bool = False
 
 
 def estimate_tokens(text: str) -> int:
@@ -1362,9 +1365,13 @@ def _sem_metadados(texto: str) -> str:
 # conserto próprio (preencher_cd_vazia), por isso frase com "CD" fica.
 _LACUNA = re.compile(
     r"(?<![\w\d])d\s*\+|\+\s*=|=\s*(?:[.,;:!?]|$)|\btotal de\s*(?:[.,;:!?]|$)"
-    r"|\b(?:é de|máxima de|mínima de|restam|resta|sobram)\s+(?:PV|PE|pontos de vida)\b", re.IGNORECASE)
-# Lacuna fraca ("é ." ou "de ,"): só conta numa frase que fala de número (dano, rolagem, vida...).
-_LACUNA_FRACA = re.compile(r"\b(?:é|igual a|ficou em|de)\s*[.,;:]")
+    r"|\b(?:é de|máxima de|mínima de|restam|resta|sobram)\s+(?:PV|PE|pontos de vida)\b"
+    # Fase 1d, bug 11: "o dano causado é de perfurantes" (o número sumiu e ficou o tipo) e "causa  de dano".
+    r"|\bé de\s+(?:dano\s+)?(?:perfurant|cortant|contundent|necr[óo]tic|radiant|ps[íi]quic|[áa]cid|el[ée]tric"
+    r"|[íi]gne|congelant|venenos|trovejant|energ[ée]tic|de fogo|de frio)"
+    r"|\b(?:causa|causou|sofre|sofreu|leva|levou|recebe|recebeu|perde|perdeu)\s+de dano\b", re.IGNORECASE)
+# Lacuna fraca ("é ." ou "de ," ou "cai para /"): só conta numa frase que fala de número (dano, rolagem, vida...).
+_LACUNA_FRACA = re.compile(r"\b(?:é|igual a|ficou em|de)\s*[.,;:]|\b(?:para|em|com|de)\s*/|/\s*(?:[.,;:!?]|$)")
 _FALA_DE_NUMERO = re.compile(r"\b(?:dano|rolagem|resultado|total|vida|PV|PE|dados?)\b", re.IGNORECASE)
 
 
@@ -1393,12 +1400,38 @@ def parse_narration(raw: str) -> ParsedTurn:
         narrative = _sem_metadados(narrative_match.group(1))
     else:
         narrative = _sem_metadados(_STATE.sub("", raw))
-    narrative = sem_lacunas(narrative)
+    limpa = sem_lacunas(narrative)
+    lacunas, narrative = limpa != narrative, limpa
     state = _json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else "")
     beat = " ".join(str(state.get("beat") or "").split())[:240]
     if not beat:
         beat = " ".join(narrative.split())[:180]
-    return ParsedTurn(narrative=narrative[:6000], beat=beat, patch=state)
+    return ParsedTurn(narrative=narrative[:6000], beat=beat, patch=state, lacunas=lacunas)
+
+
+_VERBO_DE_GOLPE = r"(ataca|golpeia|acerta|fere|crava|desfere|corta|atinge|lanca|conjura|investe contra)"
+_SOFRE = r"(sofre|e atingid[oa]|e ferid[oa]|leva o golpe|recebe o golpe|sangra)"
+
+
+def atores_trocados(narrativa: str, ator: str, outro: str, *, ator_ferido: bool, outro_agiu: bool) -> bool:
+    """Fase 1d, bug 11: a narração do duelo com quem age e quem sofre trocados.
+
+    Troca é: o oponente "ataca/acerta" quando ele não agiu neste turno (nenhuma linha do motor diz que ele atacou), ou
+    quem agiu "sofre o golpe" quando o motor não lhe tirou PV. Nomes pelo primeiro nome também (Rizzo, Kong)."""
+    from app.engine.acao_comum import _fold
+
+    texto = _fold(narrativa)
+
+    def nomes(nome: str) -> list[str]:
+        partes = [p for p in re.findall(r"\w+", _fold(nome)) if len(p) >= 3]
+        return list(dict.fromkeys([_fold(nome), *partes[:1]]))
+
+    for frase in re.split(r"(?<=[.!?…])\s+", texto):
+        if not outro_agiu and any(re.search(rf"\b{re.escape(n)}\b[^.!?,;]{{0,30}}\b{_VERBO_DE_GOLPE}\b", frase) for n in nomes(outro)):
+            return True
+        if not ator_ferido and any(re.search(rf"\b{re.escape(n)}\b[^.!?,;]{{0,30}}\b{_SOFRE}\b", frase) for n in nomes(ator)):
+            return True
+    return False
 
 
 def _hold(buffer: str, marker: str) -> int:

@@ -60,27 +60,33 @@ def _cd(intent: dict, bonus: int, mode: str, profile: str) -> int:
 
 def _melhor_pericia(character, sheet: dict, world: dict, opcoes: tuple[tuple[str, str], ...]):
     """A perícia que mais ajuda o herói entre as opções (a escolha mais justa para o jogador)."""
+    from app.engine.acao_testes import tem_pericia
     from app.engine.resolve import _bonus_and_sides
 
     melhor = None
     for pericia, atributo in opcoes:
-        proficiente = pericia in set(sheet.get("pericias") or [])
+        proficiente = tem_pericia(sheet, pericia)  # Fase 1d, bug 7: a perícia da raça também conta
+        lados: list[dict] = []
         flat, adv, dis, notas = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
-                                                 proficient=proficiente, skill=pericia)
+                                                 proficient=proficiente, skill=pericia, lados=lados)
         if melhor is None or flat > melhor[2]:
-            melhor = (pericia, atributo, flat, adv, dis, notas, proficiente)
+            melhor = (pericia, atributo, flat, adv, dis, notas, proficiente, lados)
     return melhor
 
 
 def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_escolhida, cd: int,
-           vantagem: bool, intent: dict) -> dict:
+           vantagem: str, intent: dict) -> dict:
+    """vantagem: a fonte da vantagem da situação ("" sem vantagem), Fase 1d, bug 13."""
     from app.engine.resolve import SKILL_NAMES, _merge_advantage, _roll_d20_for
     from app.engine.rng import roller
     from app.engine.math import modifier
     from app.engine.sheet import proficiency_bonus
 
-    pericia, atributo, flat, adv, dis, notas, proficiente = pericia_escolhida
-    adv = adv or vantagem
+    from app.engine.acao_comum import lados_do_arbitro
+
+    pericia, atributo, flat, adv, dis, notas, proficiente, lados = pericia_escolhida
+    lados = [*lados, *([{"lado": "vantagem", "fonte": vantagem}] if vantagem else []), *lados_do_arbitro(intent)]
+    adv = adv or bool(vantagem)
     adv, dis = _merge_advantage(intent.get("vantagem") or "nenhuma", adv, dis)
     dados, usado, modo = _roll_d20_for(sheet, roller(seed + "|" + rotulo), adv, dis)
     total = usado + flat
@@ -88,13 +94,15 @@ def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_
     nome = SKILL_NAMES.get(pericia, pericia)
     modo_txt = f", {modo} [{', '.join(str(n) for n in dados)}]" if modo != "normal" else ""
     linha = f"🎲 {rotulo} — {nome}{modo_txt}: {usado} + {flat} = {total} vs CD {cd} — {'sucesso' if sucesso else 'falha'}"
+    notas = [*notas, *(f"{d['lado']}: {d['fonte']}" for d in lados if d["fonte"] not in notas)]
     if notas:
         linha += " · " + ", ".join(notas)
     rolagem = {
         "dados": dados, "modo": modo, "usado": usado, "mod": flat,
         "prof": proficiency_bonus(sheet) if proficiente else 0, "total": total, "cd": cd,
         "resultado": "sucesso" if sucesso else "falha", "margem": total - cd, "tipo": "teste", "rotulo": nome,
-        "atributo": atributo, "modAtributo": modifier(character.attributes.get(atributo, 10)),
+        "atributo": atributo, "modAtributo": modifier(character.attributes.get(atributo, 10)), "pericia": pericia,
+        **({"lados": lados} if lados else {}),
     }
     if intent.get("motivoCd"):
         rolagem["motivoCd"] = intent["motivoCd"]
@@ -131,7 +139,7 @@ def _fugir(character, world, sheet, intent, folded, action, seed, mode, profile,
     escolha = _melhor_pericia(character, sheet, world, (("atletismo", "forca"), ("acrobacia", "agilidade")))
     cd = _cd(intent, escolha[2], mode, profile)
     linhas = list(prefixo)
-    vantagem = habs.tem(sheet, "fuga")
+    vantagem = "Pés de Corredor" if habs.tem(sheet, "fuga") else ""
     if vantagem:
         linhas.append("Pés de Corredor: vantagem para fugir.")
     teste = _rolar(character, sheet, world, seed, "Fuga", escolha, cd, vantagem, intent)
@@ -167,7 +175,8 @@ def _negociar(character, world, sheet, intent, action, seed, mode, profile, pref
     ferido = int(alvo.get("vida") or 0) <= int(alvo.get("vidaMax") or alvo.get("vida") or 1) // 2
     if ferido:
         linhas.append(f"{alvo.get('nome') or 'O inimigo'} está muito ferido: vantagem para negociar.")
-    teste = _rolar(character, sheet, world, seed, "Negociação", escolha, cd, ferido, intent)
+    teste = _rolar(character, sheet, world, seed, "Negociação", escolha, cd,
+                   f"{alvo.get('nome') or 'o inimigo'} muito ferido" if ferido else "", intent)
     # Com o chefe, só o 20 natural (app/engine/chefe.py); render na luta paga o XP inteiro.
     chefe.ajustar_negociacao(alvo, teste)
     linhas.append(teste["linha"])

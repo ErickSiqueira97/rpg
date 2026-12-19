@@ -282,6 +282,17 @@ def lados_proprios(alvo: dict | None, kind: str) -> tuple[bool, bool, list[str]]
     return vant, desv, notas
 
 
+def fontes_proprias(alvo: dict | None, kind: str) -> list[tuple[str, str]]:
+    """Fase 1d, bug 13: (lado, condição) de cada vantagem/desvantagem que vem das próprias condições."""
+    fontes = []
+    for cid in ativas(alvo):
+        efeito = CONDICOES.get(cid, {})
+        lado = efeito.get("ataque") if kind == "ataque" else (efeito.get("testes") if kind in {"pericia", "atributo"} else None)
+        if lado in {"vantagem", "desvantagem"}:
+            fontes.append((lado, str(efeito.get("nome") or cid).lower()))
+    return fontes
+
+
 def lados_contra(defensor: dict | None, *, dano: str = "", corpo: bool = True,
                  atacante: dict | None = None, chave_defensor: str = "") -> tuple[bool, bool, list[str]]:
     """Vantagem/desvantagem para quem ataca o defensor (condições do defensor e provocação do atacante)."""

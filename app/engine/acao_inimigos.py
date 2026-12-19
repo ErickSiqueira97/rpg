@@ -24,6 +24,9 @@ from app.engine.acao_comum import _active_enemies, _active_enemy, _bonus_and_sid
 from app.engine.acao_vida import _apply_damage, _character_resistances, _conferir_concentracao
 from app.engine.tipos import pe_atual
 
+# Folhear o Amanhã: o d20 da leitura com 8 ou mais dá a resposta clara (a carta da técnica diz o mesmo).
+LEITURA_CLARA = 8
+
 
 def _weak_enemies(world: dict) -> list[dict]:
     return [e for e in _active_enemies(world) if int(e.get("vida") or 0) * 4 <= int(e.get("vidaMax") or e.get("vida") or 1)]
@@ -65,7 +68,7 @@ def _utility_effect(world: dict, sheet: dict, efeito: dict, intent: dict, action
         lines.append("Três perguntas. O morto só conta o que viu em vida.")
     if efeito.get("adivinhacao"):
         _dice, used, _modo = roll_d20(rng, False, False)
-        clara = used >= 8
+        clara = used >= LEITURA_CLARA
         world["leituraDoAmanha"] = "clara" if clara else "vaga"
         lines.append(f"Leitura: {used} — a resposta vem {'clara e verdadeira' if clara else 'vaga, em imagens'}.")
     if efeito.get("forma"):
@@ -223,7 +226,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         tag = "crítico" if crit else "acerto"
         # Bug 7 do playtest de 15/12: o dano que os PV temporários seguraram aparece na linha.
         segurou = f" ({absorvido} nos PV temporários, restam {world.get('vidaTemp') or 0})" if absorvido else ""
-        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}{segurou}. "
+        # Fase 1d, bug 8: a resistência (Fúria, raça, item) aparece na conta: "27 → 13 cortante (resistência)".
+        valor = f"{raw} → {damage} {dmg_type} ({'resistência' if damage < raw else 'vulnerabilidade'})" \
+            if raw != damage and not halve_lines else f"{damage} {dmg_type}"
+        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {valor}{segurou}. "
                      f"Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(halve_lines)
         if world.pop("teimosiaAgora", False):

@@ -19,7 +19,8 @@ test("bug 2: a lista do deck vale para uma partida só", () => {
 test("Usar escreve a técnica pelo nome, com alvo só quando ela ataca", () => {
   assert.equal(textoDaTecnica({ nome: "Raio de Gelo", modo: "ataque" }, "Lobo"), "Uso Raio de Gelo contra Lobo.");
   assert.equal(textoDaTecnica({ nome: "Toque Curativo", modo: "cura" }, "Lobo"), "Uso Toque Curativo.");
-  assert.equal(textoDaTecnica({ nome: "Raio de Gelo", modo: "ataque" }, ""), "Uso Raio de Gelo.");
+  // Fase 1d, bug 9: sem inimigo à vista, o alvo fica para o jogador escrever.
+  assert.equal(textoDaTecnica({ nome: "Raio de Gelo", modo: "ataque" }, ""), "Uso Raio de Gelo em ");
 });
 
 test("bug 4: a sincronização da mesa não redesenha a mochila igual (o detalhe aberto continua aberto)", async () => {

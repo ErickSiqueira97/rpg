@@ -65,6 +65,9 @@ async def test_duelo_amistoso_por_turnos_assincrono(mesa):
     played = await client.post(f"/api/duelos/{duel_id}/turno", headers=p[first]["h"], json={"texto": "ataco com a espada"})
     assert played.status_code == 200, played.text
     body = played.json()
+    if any(f.get("aguardaInspiracao") for f in body["lutadores"]):
+        # Fase 1d, bug 5: com 1 natural e Inspiração guardada, a escolha vem antes de a vez passar.
+        body = (await client.post(f"/api/duelos/{duel_id}/turno", headers=p[first]["h"], json={"texto": "Sigo sem usar a Inspiração."})).json()
     assert body["suaVez"] is False
     assert any(m["papel"] == "narrador" for m in body["mensagens"])
     assert any(m["papel"] == "jogador" and "ataco" in m["texto"] for m in body["mensagens"])
@@ -147,8 +150,9 @@ async def test_ranqueada_pareia_um_por_vez_e_vitoria_da_gema(mesa):
     second = (await client.post("/api/ranqueada/fila", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})).json()
     assert second["duelo"] and second["naFila"] is False
     duel = (await client.get(f"/api/duelos/{second['duelo']}", headers=p["sasa"]["h"])).json()
-    assert duel["tipo"] == "ranqueado" and duel["faixa"] == 5
-    assert all(f["nivel"] == 5 for f in duel["lutadores"])  # faixa de nível 5
+    # Fase 1d, bug 1: o ranqueado não nivela mais pela faixa; cada herói luta no próprio nível (aqui, nível 1).
+    assert duel["tipo"] == "ranqueado" and duel["faixa"] == 1
+    assert all(f["nivel"] == 1 for f in duel["lutadores"])
     busy = await client.post("/api/ranqueada/fila", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
     assert busy.status_code == 409  # já está num ranqueado
     await client.post(f"/api/duelos/{second['duelo']}/render", headers=p["rizzo"]["h"])

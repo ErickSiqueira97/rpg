@@ -109,6 +109,8 @@ class ConferenciaCena:
             achados["memoria"] = memoria_problemas
         if moralizes(cena.narrative):
             achados["sermao"] = True
+        if getattr(cena, "lacunas", False):
+            achados["lacuna"] = True  # Fase 1d, bug 11: número em branco é falha de geração
         return achados
 
     def corrigir(self, parsed, problemas: dict, reescrita_ok: bool):
@@ -116,6 +118,13 @@ class ConferenciaCena:
         if not problemas or reescrita_ok:
             return parsed, True
         narracao_valida = True
+        if problemas.get("lacuna") and not (problemas.get("abertura") or problemas.get("memoria")):
+            # Fase 1d, bug 11: sem reescrita boa, a cena com número em branco dá lugar à narração de reserva, feita só
+            # com o que o motor resolveu (acerto, dano, PV), em vez da prosa com as frases cortadas.
+            from app.memory import narrativa_de_reserva
+
+            parsed = replace(parsed, narrative=narrativa_de_reserva(self.resolved, self.world, self.texto_jogador)
+                             or parsed.narrative)
         if problemas.get("abertura") or problemas.get("memoria"):
             # Não aceita a contradição nem muda o mundo com base nela.
             parsed = replace(parsed, narrative=memoria.narrativa_segura(self.resolved, self.world, self.texto_jogador),

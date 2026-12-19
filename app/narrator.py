@@ -1097,6 +1097,9 @@ def _pedido_de_reescrita(problemas: dict) -> str:
     if problemas.get("sermao"):
         partes.append("- Não repreenda nem moralize o jogador pela linguagem do personagem: "
                       "a reação vem dos NPCs e do mundo, dentro da história.")
+    if problemas.get("lacuna"):
+        partes.append("- A narração deixou números em branco (\"total de ,\", \"d +  =\"). Não escreva conta nem número "
+                      "de dado: a tela já mostra. Descreva o golpe e o efeito em palavras.")
     return "\n".join(partes)
 
 

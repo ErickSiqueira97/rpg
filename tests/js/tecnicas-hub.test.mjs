@@ -218,3 +218,11 @@ test("carga das técnicas falhou: mensagem em português e Tentar de novo", () =
   host.querySelector("button.tec-tentar").click();
   assert.equal(recarregou, 1);
 });
+
+test("Fase 1d, bug 3: a carta do Folhear o Amanhã diz a leitura do d20 e que não tem dano", () => {
+  const q = quadroRegra(tecnica({ id: "magia_adivinhacao", nome: "Folhear o Amanhã", modo: "utilidade", dano: "",
+    regra: { ...regraAtaque, rolagem: "leitura", leituraClara: 8, bonusAtaque: null, dados: null, media: null, somaMod: false } }));
+  assert.match(texto(q), /Leitura: d20\. Com 8 ou mais, a resposta vem clara e verdadeira; abaixo disso, vaga\. Sem dano\./);
+  assert.doesNotMatch(texto(q), /\dd\d+ \+/);
+  assert.equal(q.querySelectorAll("span.tec-dado").length, 0);
+});

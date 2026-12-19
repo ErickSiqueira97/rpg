@@ -26,7 +26,7 @@ from app.engine import concentracao
 from app.engine import testes
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
-from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration
+from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration, gastou_inspiracao
 from app.engine.acao_vida import _apply_damage, _combat_target, _ensure_enemy, _finish, technique_dc
 from app.engine.acao_inimigos import _enemy_turn, _utility_effect, _weak_enemies
 from app.engine.tipos import pe_atual
@@ -155,6 +155,9 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     """Alvo de combate para ataque, condição e área. Devolve as linhas do bloqueio quando não há alvo."""
     t.target, t.start = None, []
     if t.modo_t in {"ataque", "condicao", "area"} and not t.healing and not t.vigor:
+        pergunta = _fora_da_luta_sem_alvo(world, intent, t, action)
+        if pergunta is not None or bool(getattr(t, "objeto", None)):
+            return pergunta
         t.target, t.start = _combat_target(world, intent, _fold(action))
         if t.target is None:
             return t.start
@@ -164,22 +167,70 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     return [fora] if fora else None
 
 
+ALVOS_VAGOS = {"", "ele", "ela", "eles", "elas", "alguem", "inimigo", "o inimigo", "alvo", "o alvo", "opositor", "npc"}
+
+
+def _fora_da_luta_sem_alvo(world: dict, intent: dict, t, action: str) -> list[str] | None:
+    """Fase 1d, bug 9: técnica ofensiva fora da luta, sem inimigo na cena. Sem alvo dito, pergunta "em quem?" sem rolar
+    nem cobrar; com alvo dito, a técnica vai nele (o opositor ganha o nome do alvo). Antes ela criava um "Opositor"
+    genérico e abria uma luta que o jogador não pediu (e a narração punha o NPC da cena no papel dele)."""
+    from app.engine import intencao
+
+    if world.get("pvp") or _active_enemies(world) or any(int(e.get("vida") or 0) > 0 for e in world.get("inimigos") or []):
+        return None
+    folded = _fold(action)
+    if intencao._npc_citado(world, intent, folded):
+        return None  # NPC citado: a confirmação "Isso é um ataque?" cuida (intencao.pedir_confirmacao)
+    alvo = " ".join(str(intent.get("alvo") or "").split())[:40]
+    nome = (t.tecnica or {}).get("nome") or "a técnica"
+    objeto = _objeto_citado(world, alvo, folded)
+    if objeto:
+        t.objeto = objeto  # um objeto não luta nem rola salvaguarda: a técnica vale nele, sem combate
+        return None
+    if _fold(alvo) in ALVOS_VAGOS:
+        return [f"Em quem você usa {nome}? Ninguém está lutando com você agora.",
+                f"Diga o alvo (por exemplo, “Uso {nome} no guarda”). Nada foi rolado e nenhum PE foi gasto."]
+    if not world.get("inimigos"):
+        world["inimigos"] = [{"id": "opositor", "nome": alvo[:1].upper() + alvo[1:], "vida": 11, "vidaMax": 11, "ca": 13,
+                              "zona": str(world.get("zona") or "corpo")}]
+    return None
+
+
+COISAS = r"\b(porta|portao|pedra|rocha|parede|muro|bau|tranca|cadeado|corrente|janela|mesa|caixa|arvore|tronco|grade|estatua|barril|vaso|tabua|ponte|teto|chao)\b"
+
+
+def _objeto_citado(world: dict, alvo: str, folded: str) -> str:
+    """O objeto da cena (ou uma coisa comum: porta, pedra, baú) em que a técnica é usada fora da luta."""
+    from app.engine import objetos
+
+    for obj in objetos.objetos(world):
+        if objetos.citado(obj, folded) or (alvo and objetos.citado(obj, _fold(alvo))):
+            return str(obj.get("nome") or alvo)
+    achou = re.search(COISAS, _fold(alvo)) or (not alvo and re.search(COISAS, folded))
+    return (alvo or achou.group(1)) if achou else ""
+
+
+def _tecnica_num_objeto(world: dict, sheet: dict, t) -> dict:
+    """Fase 1d, bug 9: a técnica usada num objeto fora da luta. Paga o PE e vale como a carta descreve; nada rola."""
+    nome = (t.tecnica or {}).get("nome") or "Técnica"
+    custo = f"-{t.cost} PE" if t.cost else "grátis"
+    linha = (f"✨ Técnica ({nome}, {custo}) em {t.objeto}: fora da luta, um objeto não resiste nem rola salvaguarda. "
+             "O efeito acontece como a carta descreve; nada foi rolado.")
+    world["ultimaLinhas"] = [linha]
+    return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
+
+
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     """Círculo, custo em PE e tetos do turno; gasta o PE e o uso. Devolve o motivo do bloqueio, ou ""."""
-    from app.engine.sheet import circle_max
-    from app.techniques import custo_pe
+    from app.techniques import circulo_cobrado, custo_pe
 
     t.level = level = int(sheet.get("nivel") or 1)
     circulo = intent.get("circulo")
     circle = int(circulo if circulo is not None else 1)
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
-    max_circle = 5 if mode != "saga" else 5
-    if t.reserva in {"plena", "meia", "pacto"}:
-        max_circle = max(1, circle_max(t.reserva, level))
-    elif t.reserva == "marcial":
-        max_circle = 1
-    t.circle = circle = min(circle, max_circle)
+    # Fase 1d, bug 6: o mesmo teto e o mesmo custo da carta e do painel (techniques.custo_da_tecnica).
+    t.circle = circle = circulo_cobrado(circle, t.reserva, level)
     cost = custo_pe(circle, t.reserva)
     if t.by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
@@ -249,7 +300,11 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
     if ataque and _wants_inspiration(action, intent):
         # Fase 1: Inspiração Heroica também rerrola o d20 de uma técnica de ataque (pedida no mesmo texto).
         ca = min(int(t.target.get("ca") or 13), armor_class_cap(t.level) + 2)
+        antes = t.used
         t.used, insp_line = _spend_inspiration(sheet, seed, t.used, lambda d: not (d == 20 or (d != 1 and d + t.atk_bonus >= ca)))
+        if gastou_inspiracao(insp_line):
+            # Fase 1d, bug 5: o d20 que vale é o novo, também na mesa.
+            t.dice, t.modo, t.inspiracao = [t.used], "normal", {"antes": antes, "depois": t.used}
         if insp_line:
             linhas.append(insp_line)
     if t.by_pact:
@@ -280,7 +335,8 @@ def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profi
     temp = sum(dados) + bonus
     world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
     # Bug 7 do playtest de 15/12: a mesa mostrava "2d4 = 3 + 4" sem somar. Agora a conta fecha: 2d4 + 4 = 11.
-    anotar(seed + "|tecnica", dano={"mod": bonus, "bruto": temp, "final": temp, "tipo": "PV temporários"})
+    # Fase 1d, bug 12: efeito "temporario" (a mesa escrevia "11 de dano" para PV temporários).
+    anotar(seed + "|tecnica", dano={"mod": bonus, "bruto": temp, "final": temp, "tipo": "PV temporários", "efeito": "temporario"})
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): 2d4 ({' + '.join(map(str, dados))}) + {bonus} = {temp} "
                   f"PV temporários (fica {world['vidaTemp']}).")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
@@ -290,11 +346,18 @@ def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profi
 
 
 def _tecnica_cura(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
-    healed = sum(roll_die(t.rng, 6) for _ in range(max(1, t.circle + 1))) + t.mod + t.marco_cura
-    healed = max(1, healed)
+    origem = str(getattr(t.rng, "origem", ""))
+    fixo = t.mod + t.marco_cura
+    healed = max(1, sum(roll_die(t.rng, 6) for _ in range(max(1, t.circle + 1))) + fixo)
+    bruto = healed
     if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
         healed = max(1, healed // 2)
-    world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
+    vida_antes = int(world.get("vida") or 0)
+    world["vida"] = min(int(world.get("vidaMax") or healed), vida_antes + healed)
+    # Fase 1d, bug 12: a mesa mostrava só os d6 (5) e o motor curava 7. Agora a conta inteira vai anotada, com o
+    # efeito "cura" e os PV antes e depois: a mesa e a linha do motor mostram o mesmo número.
+    anotar(origem, dano={"mod": fixo, "bruto": bruto, "final": healed, "tipo": "PV de cura", "efeito": "cura"},
+           pv={"antes": vida_antes, "depois": int(world["vida"])})
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     roll = {"dados": t.dice, "modo": t.modo, "usado": t.used, "total": t.used + t.atk_bonus, "cd": t.dc, "resultado": "sucesso", "margem": 0,
@@ -457,8 +520,9 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
         linhas.append(
             f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — erro"
         )
-    if t.side_notes:
-        linhas[-1] += " · " + ", ".join(t.side_notes)
+    notas_foco = list(getattr(t, "notas_foco", []) or [])
+    if notas_foco or t.side_notes:
+        linhas[-1] += " · " + ", ".join([*notas_foco, *t.side_notes])
     linhas.extend(magias_m3.raios_extras(world, t, enemy, seed))  # Riscos de Brasa (Lote M3)
     linhas.extend(getattr(t, "linhas_depois", []))
     if cond.ao_atacar(world):
@@ -470,7 +534,9 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = {"dados": t.dice, "modo": t.modo, "usado": used, "mod": atk_bonus, "total": total, "cd": ac, "resultado": "sucesso" if hit else "falha",
             "margem": total - ac, "dano": damage, "custoPe": t.cost, "tipo": "tecnica", "rotulo": t.rotulo, "atributo": t.ability, "modAtributo": t.mod,
-            "prof": t.prof, "critico": crit}
+            "prof": t.prof, "critico": crit, "notas": notas_foco}
+    if getattr(t, "inspiracao", None):
+        roll["inspiracao"] = t.inspiracao
     return _finish(character, world, sheet, "", linhas, roll, intent, success=hit, seed=seed, mode=mode, profile=profile, damage_already=True)
 
 
@@ -484,15 +550,19 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         return _sem_rolagem(motivo, world, sheet)
     sem_alvo = _alvo_da_tecnica(world, intent, t, action)
     if sem_alvo is not None:
-        return {"linhas": sem_alvo, "rolagem": None, "mundo": world, "sheet": sheet}
+        # Sem alvo não há ação: o turno não corre (nem o inimigo age, nem a rodada passa).
+        return {"linhas": sem_alvo, "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
     motivo = _pagar_tecnica(world, sheet, intent, t, mode)
     if motivo:
         return _sem_rolagem(motivo, world, sheet)
+    if getattr(t, "objeto", ""):
+        return _tecnica_num_objeto(world, sheet, t)
     _numeros_da_tecnica(character, sheet, t)
     magias_srd.ajustar_tecnica(t, action)  # Lote M2: dados próprios, nunca erra e o tipo dito
-    from app.engine.effects import bonus_ataque_tecnica
+    from app.engine.effects import bonus_ataque_tecnica_notas
 
-    t.atk_bonus += bonus_ataque_tecnica(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3
+    foco, t.notas_foco = bonus_ataque_tecnica_notas(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3
+    t.atk_bonus += foco
     t.rng = roller(seed + "|tecnica")
     linhas = _rolar_tecnica(world, sheet, intent, t, seed, action)
     linhas[:0] = magias_m3.ao_lancar(world, t)  # outra técnica desfaz o Sumir de Vista (Lote M3)

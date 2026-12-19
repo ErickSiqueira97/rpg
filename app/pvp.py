@@ -15,22 +15,25 @@ O duelo é separado das missões: vida e itens do duelo não afetam a saga.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import uuid
 
 from app.engine import antimagia
 from app.engine.combat import weapon_profile
 from app.engine.duel import _hp, profile_from_character
-from app.engine.resolve import _character_resistances, format_locked, parse_intent, resolve_action
+from app.engine.resolve import _character_resistances, contradicts, format_locked, parse_intent, resolve_action
 from app.engine.rng import roll_die, roller
 from app.engine.sheet import armor_class, recompute_pe
 from app.inventory import agrupar, usar as usar_item
 from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.plans import daily_limit, day_key, effective_plan, llm_route
-from app.engine.acao_testes import pode_rerrolar
+from app.engine.acao_testes import HEROIC_WORDS, pode_rerrolar
 from app.story import separar_nomes_colados
-from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
+from app.story import Character, atores_trocados, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
+
+log = logging.getLogger(__name__)
 
 TURN_SECONDS = 24 * 3600
 INVITE_SECONDS = 48 * 3600
@@ -138,7 +141,24 @@ ARBITER_DUEL_NOTE = (
 
 
 def bracket_for(level: int) -> int:
+    """Faixa antiga (5/11/17). Fica só para leitura de duelos antigos: a fila agora pareia pelo nível real."""
     return 5 if level <= 10 else (11 if level <= 16 else 17)
+
+
+# Fase 1d, bug 1 (decisão do Erick): o ranqueado luta com a ficha real, então pareia por nível próximo em vez de
+# nivelar todo mundo na faixa (a faixa 5 juntava nível 1 e nível 10). Janela de ±2 níveis: o bônus de proficiência
+# muda a cada 4 níveis, então dois heróis a 2 níveis de distância têm no máximo 1 ponto de diferença no ataque e nas
+# salvaguardas, e o Ataque Extra (nível 5) separa no máximo o par 3×5. A janela abre com a espera, como a de
+# divisão, para a fila assíncrona não travar quem joga num nível com pouca gente.
+LEVEL_WINDOWS = ((0, 2), (6 * 3600, 3), (24 * 3600, 4))
+
+
+def level_window(waited: int) -> int:
+    distance = 0
+    for after, allowed in LEVEL_WINDOWS:
+        if waited >= after:
+            distance = allowed
+    return distance
 
 
 def division_index(gems: int) -> int:
@@ -168,10 +188,13 @@ class DuelError(Exception):
 # ---------------------------------------------------------------------------
 # Ficha de combate do duelo (foto da ficha no início; o duelo não muda a saga)
 # ---------------------------------------------------------------------------
-def fighter_snapshot(character: Character, level: int) -> dict:
+def fighter_snapshot(character: Character, level: int | None = None) -> dict:
+    """A foto da ficha para o duelo. Fase 1d, bug 1: no nível real o duelo usa os PV da ficha (``vidaMax``) e a arma
+    equipada (dado, atributo, quantos dados); o ranqueado não nivela mais o herói pela faixa."""
     attrs = dict(character.attributes)
     sheet = dict(character.sheet or {})
     real = int(sheet.get("nivel") or 1)
+    level = real if level is None else int(level)
     if level != real:
         sheet["nivel"] = level
         sheet = recompute_pe(sheet, attrs)
@@ -180,6 +203,7 @@ def fighter_snapshot(character: Character, level: int) -> dict:
     equipped = dict(((character.satchel or {}) if isinstance(character.satchel, dict) else {}).get("equipados") or {})
     profile = profile_from_character(character, level)
     _sides, damage_type, _ranged, _ability = weapon_profile(class_id, sheet, attrs, "corpo", {"equipados": equipped})
+    vida_ficha = int(sheet.get("vidaMax") or 0) if level == real else 0
     return {
         "userId": character.user_id,
         "characterId": character.id,
@@ -193,10 +217,12 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "nivelReal": real,
         "classeId": class_id,
         "racaId": race_id,
-        "vidaMax": _hp(class_id, int(attrs.get("vigor", 10)), level, race_id),
+        "vidaMax": vida_ficha or _hp(class_id, int(attrs.get("vigor", 10)), level, race_id),
         "ca": armor_class(attrs, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
         "dado": profile["dado"],
+        "qtdDados": profile.get("qtdDados") or 1,
+        "arma": profile.get("arma") or "",
         "mod": profile["mod"],
         "iniciativa": profile["iniciativa"],
         "tipoDano": damage_type,
@@ -241,6 +267,7 @@ def _proxy(other: dict, hp: int | None = None) -> dict:
         "ca": other["ca"],
         "ataque": other["ataque"],
         "dado": other["dado"],
+        "qtdDados": int(other.get("qtdDados") or 1),
         "danoMod": other["mod"],
         "tipoDano": other["tipoDano"],
         "ativo": True,
@@ -392,10 +419,34 @@ class DuelService:
                 ).rowcount
                 if changed:
                     self._message(duel["id"], None, "sistema", "O convite expirou sem resposta.", now)
+        elif duel["state"] == "ativo" and duel["turn_deadline"] and now >= duel["turn_deadline"] \
+                and json.loads(duel["state_json"] or "{}").get("aguardaInspiracao") == int(duel["turn_seat"]):
+            # Fase 1d, bug 5: o prazo da escolha da Inspiração passou: segue sem rerrolar (a ação já valeu, não é W.O.).
+            with self.store._lock, self.db:
+                self._seguir_sem_inspiracao(duel, int(duel["turn_seat"]), now, None)
         elif duel["state"] == "ativo" and duel["turn_deadline"] and now >= duel["turn_deadline"]:
             loser = int(duel["turn_seat"])
             with self.store._lock, self.db:
                 self._finish(duel["id"], 1 - loser, "wo", now, "Prazo do turno esgotado: vitória por W.O.")
+
+    def _seguir_sem_inspiracao(self, duel, seat: int, now: int, texto: str | None) -> None:
+        """Fase 1d, bug 5: quem tinha a Inspiração para rerrolar escolheu seguir sem ela (ou o prazo passou): a vez passa,
+        sem rolar nada e sem gastar turno do dia. Roda dentro da transação do chamador."""
+        state = json.loads(duel["state_json"] or "{}")
+        state.pop("aguardaInspiracao", None)
+        _encerrar_oferta(state, seat)
+        vez, rodada = _passar_vez(duel, state, seat)
+        nome = json.loads(self._seat_by_number(duel["id"], seat)["snapshot_json"])["nome"]
+        if texto:
+            self._message(duel["id"], seat, "jogador", texto, now)
+        self._message(duel["id"], None, "sistema", f"{nome} segue sem usar a Inspiração Heroica. A vez passa.", now)
+        self.db.execute(
+            "UPDATE duels SET state_json = ?, turn_seat = ?, turn_deadline = ?, round = ?, updated_at = ? WHERE id = ?",
+            (json.dumps(state, ensure_ascii=False), vez, now + TURN_SECONDS, rodada, now, duel["id"]),
+        )
+
+    def _seat_by_number(self, duel_id: str, seat: int):
+        return self.db.execute("SELECT * FROM duel_participants WHERE duel_id = ? AND seat = ?", (duel_id, seat)).fetchone()
 
     def _finish(self, duel_id: str, winner_seat: int | None, kind: str, now: int, line: str) -> None:
         """Encerra dentro da transação do chamador. A gema é única por duelo (PK)."""
@@ -576,9 +627,10 @@ class DuelService:
         level = int((character.sheet or {}).get("nivel") or 1)
         divisao = self._divisao_fila(user.id, season["id"], now)
         with self.store._lock, self.db:
+            # A coluna "bracket" guarda o nível real do herói na fila (Fase 1d, bug 1); a fila pareia por ±2 níveis.
             self.db.execute(
                 "INSERT INTO ranked_queue (user_id, character_id, season_id, bracket, division, enqueued_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (user.id, character.id, season["id"], bracket_for(level), divisao, now),
+                (user.id, character.id, season["id"], level, divisao, now),
             )
         self.match(now)
         return self.ranked_status(user)
@@ -589,7 +641,7 @@ class DuelService:
         return self.ranked_status(user)
 
     def match(self, now: int | None = None) -> list[str]:
-        """Pareia a fila: mesma temporada e faixa de nível; a distância de divisão cresce com a espera."""
+        """Pareia a fila: mesma temporada e nível próximo (``level_window``); as distâncias crescem com a espera."""
         now = self.now() if now is None else now
         created: list[str] = []
         with self.store._lock, self.db:
@@ -599,10 +651,11 @@ class DuelService:
                 if a["user_id"] in used:
                     continue
                 window = queue_window(now - int(a["enqueued_at"]))
+                niveis = level_window(now - int(a["enqueued_at"]))
                 for b in queue[i + 1:]:
                     if b["user_id"] in used or b["user_id"] == a["user_id"]:
                         continue
-                    if a["season_id"] != b["season_id"] or a["bracket"] != b["bracket"]:
+                    if a["season_id"] != b["season_id"] or abs(int(a["bracket"]) - int(b["bracket"])) > niveis:
                         continue
                     if abs(int(a["division"]) - int(b["division"])) > window:
                         continue
@@ -615,17 +668,19 @@ class DuelService:
         duel_id = str(uuid.uuid4())
         self.db.execute(
             "INSERT INTO duels (id, kind, state, season_id, bracket, created_by, created_at, updated_at) VALUES (?, 'ranqueado', 'convite', ?, ?, 'fila', ?, ?)",
-            (duel_id, a["season_id"], a["bracket"], now, now),
+            (duel_id, a["season_id"], min(int(a["bracket"]), int(b["bracket"])), now, now),
         )
         for seat, entry in enumerate((a, b)):
             character = self.store.get_character(entry["user_id"], entry["character_id"])
-            snapshot = fighter_snapshot(character, int(entry["bracket"]))
+            # Nível real e ficha real (bug 1): nada de nivelar pela faixa.
+            snapshot = fighter_snapshot(character)
             self.db.execute(
                 "INSERT INTO duel_participants (duel_id, user_id, seat, character_id, snapshot_json, accepted_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (duel_id, entry["user_id"], seat, entry["character_id"], json.dumps(snapshot, ensure_ascii=False), now),
             )
             self.db.execute("DELETE FROM ranked_queue WHERE user_id = ?", (entry["user_id"],))
-        self._message(duel_id, None, "sistema", f"Duelo ranqueado encontrado (faixa de nível {a['bracket']}).", now)
+        self._message(duel_id, None, "sistema",
+                      f"Duelo ranqueado encontrado: nível {a['bracket']} contra nível {b['bracket']}, cada um com a própria ficha.", now)
         self._start(duel_id, now)
         return duel_id
 
@@ -700,7 +755,9 @@ class DuelService:
                 "furia": bool(world.get("furiaAtiva")),
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
-                    "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world)} if p["user_id"] == user_id else {}),
+                    # Fase 1d, bug 5: a oferta só vale na vez de quem rolou (antes aparecia no turno do oponente).
+                    "podeRerrolar": duel["turn_seat"] == p["seat"] and pode_rerrolar((snap or {}).get("sheet") or {}, world),
+                    "aguardaInspiracao": state.get("aguardaInspiracao") == p["seat"]} if p["user_id"] == user_id else {}),
             })
         your_turn = duel["state"] == "ativo" and duel["turn_seat"] == mine["seat"]
         return {
@@ -781,7 +838,8 @@ class DuelService:
                                 (json.dumps(state, ensure_ascii=False), now, duel_id))
         return self.view(user, duel_id)
 
-    async def turn(self, user, duel_id: str, text: str) -> dict:
+    def _pode_jogar(self, user, duel_id: str, text: str):
+        """O texto da jogada e o duelo, se é a vez de quem joga. Devolve (texto, duelo, assento)."""
         player_text = " ".join(str(text or "").split())
         if not player_text:
             raise DuelError(400, "acao_vazia", "Escreva o que seu personagem faz.")
@@ -795,6 +853,10 @@ class DuelService:
             raise DuelError(409, "vez", "Ainda não é a sua vez. O oponente tem até o prazo para responder.")
         if duel_id in self._busy:
             raise DuelError(429, "ocupado", "Esse turno já está sendo resolvido.")
+        return player_text, duel, me
+
+    async def turn(self, user, duel_id: str, text: str) -> dict:
+        player_text, duel, me = self._pode_jogar(user, duel_id, text)
         seat = int(me["seat"])
         other_seat = 1 - seat
         now = self.now()
@@ -804,6 +866,16 @@ class DuelService:
                 self._message(duel_id, seat, "jogador", player_text, now)
                 me_snap = json.loads(me["snapshot_json"])
                 self._finish(duel_id, other_seat, "rendicao", now, f"{me_snap['nome']} se rende. Fim do duelo.")
+            return self.view(user, duel_id)
+
+        if json.loads(duel["state_json"] or "{}").get("aguardaInspiracao") == seat \
+                and (RECUSA_INSPIRACAO.search(_fold(player_text)) or not re.search(HEROIC_WORDS, _fold(player_text))):
+            # Fase 1d, bug 5: a escolha da Inspiração vem antes da vez passar. Outra ação agora seria um turno a mais.
+            if not RECUSA_INSPIRACAO.search(_fold(player_text)):
+                raise DuelError(409, "inspiracao",
+                                "Antes de passar a vez, escolha: rerrolar com a Inspiração Heroica ou seguir sem usar.")
+            with self.store._lock, self.db:
+                self._seguir_sem_inspiracao(duel, seat, now, player_text)
             return self.view(user, duel_id)
 
         refusal = await self.narrator.moderator.check(player_text, "input")
@@ -861,12 +933,9 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = separar_nomes_colados(parse_narration(raw).narrative.strip(),
-                                              [parts[0]["nome"], parts[1]["nome"]])
-            if moralizes(narrative):
-                narrative = strip_moralizing(narrative)
-            if not narrative:
-                raise DuelError(503, "narrador", "O narrador não devolveu a cena. Nada foi gravado; tente de novo.")
+            narrative = cena_conferida(raw, resolved, duel_id, parts[seat]["nome"], parts[other_seat]["nome"],
+                                       vida_antes.get(str(seat), 0), vida_antes.get(str(other_seat), 0),
+                                       state["mundos"][str(other_seat)])
 
             new_world = resolved["mundo"]
             other_world = state["mundos"][str(other_seat)]
@@ -887,6 +956,16 @@ class DuelService:
             }
             lines = [line for line in (resolved.get("linhas") or []) if line]
             vez, next_round = _proxima_vez(resolved, duel, state, seat)
+            # Fase 1d, bug 5: a Inspiração é oferecida antes de a vez passar (teste que falhou ou 1 natural no ataque).
+            # Respondida a oferta (rerrolou), a vez passa; seguir sem usar é _seguir_sem_inspiracao.
+            if state.pop("aguardaInspiracao", None) == seat:
+                vez, next_round = _passar_vez(duel, state, seat)
+            elif vez != seat and pode_rerrolar(resolved.get("sheet") or {}, new_world):
+                vez, next_round = seat, int(duel["round"])
+                state["aguardaInspiracao"] = seat
+                lines.append("✨ Você tem Inspiração Heroica: rerrole o d20 agora ou siga sem usar. A vez passa em seguida.")
+            if vez != seat:
+                _encerrar_oferta(state, seat)
             ficha_nova = _ficha_com_inspiracao(parts[seat], resolved)
             with self.store._lock, self.db:
                 current = self.db.execute("SELECT state, turn_seat FROM duels WHERE id = ?", (duel_id,)).fetchone()
@@ -915,13 +994,77 @@ class DuelService:
         return self.view(user, duel_id)
 
 
+def cena_conferida(raw: str, resolved: dict, duel_id: str, ator: str, outro: str, vida_antes_ator: int,
+                   vida_antes_outro: int, mundo_outro: dict) -> str:
+    """A cena do narrador conferida. Fase 1d, bug 11: número em branco, resultado contradito (a mesma conferência da
+    missão, turno_etapas.ConferenciaCena) ou quem age e quem sofre trocados é falha de geração: a cena não vai para a
+    tela e no lugar dela vai a narração de reserva, com os números do motor."""
+    parsed = parse_narration(raw)
+    narrative = separar_nomes_colados(parsed.narrative.strip(), [ator, outro])
+    if moralizes(narrative):
+        narrative = strip_moralizing(narrative)
+    if not narrative and not parsed.lacunas:
+        raise DuelError(503, "narrador", "O narrador não devolveu a cena. Nada foi gravado; tente de novo.")
+    ator_ferido = int((resolved.get("mundo") or {}).get("vida") or 0) < vida_antes_ator
+    outro_agiu = any(outro in linha and re.search(r"\bataca\b|oportunidade", linha) for linha in resolved.get("linhas") or [])
+    motivo = ("número em branco" if parsed.lacunas or not narrative
+              else "resultado contradito" if contradicts(narrative, resolved)
+              else "atores trocados" if atores_trocados(narrative, ator, outro, ator_ferido=ator_ferido, outro_agiu=outro_agiu)
+              else "")
+    if not motivo:
+        return narrative
+    log.warning("duelo %s: narração recusada (%s); vai a de reserva", duel_id, motivo)
+    # A vida do alvo depois do golpe está no espelho dele dentro do mundo de quem jogou (o mundo do alvo só é
+    # atualizado depois).
+    espelho = ((resolved.get("mundo") or {}).get("inimigos") or [{}])[0]
+    return narracao_de_reserva_do_duelo(resolved, ator, outro, vida_antes_outro,
+                                        {"vida": espelho.get("vida"), "vidaMax": espelho.get("vidaMax") or mundo_outro.get("vidaMax")})
+
+
+def narracao_de_reserva_do_duelo(resolved: dict, ator: str, alvo: str, vida_antes_alvo: int, mundo_alvo: dict) -> str:
+    """Fase 1d, bug 11: a cena do turno feita só com o que o motor resolveu, quando a da IA falhou."""
+    roll = resolved.get("rolagem") or {}
+    tipo, resultado = str(roll.get("tipo") or ""), str(roll.get("resultado") or "")
+    vida, vida_max = max(0, int(mundo_alvo.get("vida") or 0)), int(mundo_alvo.get("vidaMax") or 0)
+    dano = max(0, vida_antes_alvo - vida)
+    if tipo in {"ataque", "tecnica"} and roll.get("efeito") not in {"cura", "vigor", "utilidade"}:
+        golpe = "a técnica de " + ator if tipo == "tecnica" else "o golpe de " + ator
+        if resultado == "sucesso" and dano:
+            frase = f"{golpe[0].upper() + golpe[1:]} acerta {alvo}: {dano} de dano."
+        elif resultado == "sucesso":
+            frase = f"{golpe[0].upper() + golpe[1:]} acerta {alvo}, sem tirar vida."
+        else:
+            frase = f"{ator} ataca, mas {alvo} escapa do golpe."
+        return frase + (f" {alvo} cai." if vida <= 0 else f" {alvo} fica com {vida} de {vida_max} PV.")
+    rotulo = str(roll.get("rotulo") or "").strip()
+    if resultado in {"sucesso", "falha"}:
+        quanto = "consegue" if resultado == "sucesso" else "não consegue"
+        return f"{ator} tenta" + (f" ({rotulo})" if rotulo else "") + f" e {quanto}. {alvo} observa, à espera."
+    return f"{ator} age, e {alvo} observa, à espera da próxima investida."
+
+
 def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int]:
     """De quem é a vez depois do turno. Dado de bônus, Inspiração rerrolada ou pedido sem efeito (semRodada) não são
     ação nova: a vez continua com quem jogou (bug 21, 15/12). Antes o duelo passava a vez mesmo assim."""
     if resolved.get("semRodada"):
         return seat, int(duel["round"])
+    return _passar_vez(duel, state, seat)
+
+
+def _passar_vez(duel, state: dict, seat: int) -> tuple[int, int]:
     other_seat = 1 - seat
     return other_seat, int(duel["round"]) + (1 if other_seat == int(state.get("primeiro", 0)) else 0)
+
+
+RECUSA_INSPIRACAO = re.compile(r"\b(sigo sem|seguir sem|sem usar|sem rerrolar|nao uso|nao vou usar|nao quero usar|dispenso|"
+                               r"guardo a inspiracao|passo a vez|pode passar)\b")
+
+
+def _encerrar_oferta(state: dict, seat: int) -> None:
+    """A vez passou: a falha deste turno não pode mais ser rerrolada no próximo (Fase 1d, bug 5)."""
+    ultima = ((state.get("mundos") or {}).get(str(seat)) or {}).get("ultimaRolagem")
+    if isinstance(ultima, dict):
+        ultima["inspiracaoEncerrada"] = True
 
 
 def _ficha_com_inspiracao(snapshot: dict, resolved: dict) -> dict | None:

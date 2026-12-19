@@ -22,7 +22,7 @@ from app.engine import usos
 from app.engine import tatica
 from app.engine.rng import _REGISTRO, anotar, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, proficiency_bonus
-from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration
+from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration, gastou_inspiracao, lados_do_arbitro
 from app.engine.acao_vida import _combat_target, _finish
 from app.engine.acao_inimigos import _enemy_turn
 
@@ -137,6 +137,8 @@ def _bonus_do_ataque(character, world: dict, sheet: dict, intent: dict, a, actio
     if cut:
         notes.append(f"teto {_signed(attack_bonus_cap(a.level))}")
         flat = capped
+    # Fase 1d, bug 13: a vantagem ou desvantagem do árbitro aparece com a fonte, como as outras.
+    notes.extend(f"{d['lado']}: {d['fonte']}" for d in lados_do_arbitro(intent))
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
     a.aimed = bool(world.pop("miraPaciente", False)) and a.ranged
     if a.aimed:
@@ -222,9 +224,11 @@ def _somar_bonus_de_dano(world: dict, sheet: dict, a, rng, swing: int, damage: i
         damage += roll_die(rng, 6)
         swing_notes.append("ambição de ferro: +1d6, ignora resistências")
     else:
+        a.antes_da_resistencia = damage  # Fase 1d, bug 8: a mesa mostra "27 → 13 (resistência)"
         damage = apply_resistance(damage, a.dmg_type, target)
         swing_notes.extend(filter(None, [resistance_note(a.dmg_type, target)]))
     return damage
+
 
 
 def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
@@ -253,7 +257,9 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano + item_dano)
     if a.marco_dano:
         extra_labels = [*extra_labels, *a.marco_dano_notas]
+    a.antes_da_resistencia = None
     damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)
+    antes_resist = a.antes_da_resistencia
     # Itens raros (SRD 5.2.1, Etapa 1, Parte 2): dano contra um tipo de criatura, no crítico, dreno e ferida.
     golpe_dano, golpe_rotulos, golpe_notas = itens_golpe.no_acerto(world, target, bool(g.crit and sides),
                                                                   lambda lados: roll_die(rng, lados), str(a.dmg_type),
@@ -262,6 +268,7 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     magia_dano, magia_rotulos, magia_notas = magias_srd.no_acerto_arma(world, target, bool(g.crit and sides),
                                                                        lambda lados: roll_die(rng, lados))
     damage += golpe_dano + magia_dano
+    bruto = damage if antes_resist is None else antes_resist + golpe_dano + magia_dano
     # A mesa mostra todos os dados deste dano (arma, golpe oculto, tempero...); o número fixo é o resto.
     soma_dos_dados = sum(int(d.get("valor") or 0) for d in (registro or [])[inicio_dos_dados:] if d.get("lados"))
     extra_labels = [*extra_labels, *golpe_rotulos, *magia_rotulos]
@@ -277,15 +284,19 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
         swing_notes.append("liberação: derrubado")
     fonte = _fonte_do_dano(world, a, sides)
     # Bug 12 (15/12): a linha e a mesa nomeiam a arma (ou o golpe) e mostram os dados já dobrados no crítico.
-    fixo = damage - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano
-    anotar(g.seed, dano={"mod": fixo, "bruto": damage, "final": damage,
+    # Fase 1d, bug 8: "bruto" é o dano antes da resistência do alvo (antes saía igual ao final e a mesa não mostrava
+    # a metade). O fixo fecha a conta dos dados com o bruto.
+    fixo = bruto - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano
+    anotar(g.seed, dano={"mod": fixo, "bruto": bruto, "final": damage,
                          "tipo": str(a.dmg_type), "fonte": fonte})
     dice_label = f"{fonte}: {len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
     extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
+    valor = f"{bruto} → {damage} {a.dmg_type} ({'resistência' if damage < bruto else 'vulnerabilidade'})" \
+        if bruto != damage else f"{damage} {a.dmg_type}"
     if g.crit and g.used == 20:
-        return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+        return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {valor}{extra_txt}"
     crit_tag = "crítico" if g.crit else "acerto"
-    return f"⚔️ Ataque: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+    return f"⚔️ Ataque: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {valor}{extra_txt}"
 
 
 def _fonte_do_dano(world: dict, a, sides: int) -> str:
@@ -345,9 +356,13 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     extra, notas_extra = magias_srd.somar_ataque(world, g.seed)  # Bênção do Lume e Bicho Companheiro (Lote M2)
     g.notes.extend(notas_extra)
     insp_line = None
+    g.inspiracao = None
     if swing == 0 and _wants_inspiration(action, intent):
+        antes = used
         used, insp_line = _spend_inspiration(
             sheet, seed, used, lambda d: not (d >= a.crit_min or (d != 1 and d + a.flat >= g.target_ac)))
+        if gastou_inspiracao(insp_line):
+            dice, modo, g.inspiracao = [used], "normal", {"antes": antes, "depois": used}  # Fase 1d, bug 5
     g.used, g.total = used, used + a.flat + extra
     g.crit = used >= a.crit_min
     g.fumble = used == 1
@@ -363,16 +378,26 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         linhas[-1] += " · " + ", ".join(a.notes)
     if g.notes:
         linhas[-1] += " · " + ", ".join(g.notes)
+    if swing:
+        # Fase 1d, bugs 1 e 4: o golpe a mais é o Ataque Extra da classe, rotulado com o número dele.
+        linhas[-1] = linhas[-1].replace("⚔️ Ataque:", f"⚔️ {rotulo_do_golpe(swing)}:", 1)
     if insp_line:
         linhas.append(insp_line)
     _depois_do_golpe(character, world, sheet, a, g, linhas, seed, mode)
     return {
         "dados": dice, "modo": modo, "usado": used, "mod": a.flat, "total": g.total, "cd": g.target_ac,
         "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage, "critico": g.crit,
-        "tipo": "ataque", "rotulo": "Ataque", "atributo": a.ability,
+        "tipo": "ataque", "rotulo": rotulo_do_golpe(swing), "atributo": a.ability,
         "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
-        "notas": list(a.notes),
+        "notas": list(a.notes) if swing == 0 else [*a.notes, *g.notes], "golpe": swing + 1, "origem": g.seed,
+        **({"inspiracao": g.inspiracao} if g.inspiracao else {}),
+        "alvoChave": _enemy_key(target),
     }
+
+
+def rotulo_do_golpe(swing: int) -> str:
+    """"Ataque" no primeiro golpe; "2º ataque (Ataque Extra)" nos seguintes."""
+    return "Ataque" if swing <= 0 else f"{swing + 1}º ataque (Ataque Extra)"
 
 
 def _attack(character, world, sheet, intent, seed, mode, profile, action: str = "") -> dict:
@@ -397,20 +422,89 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     _golpes_e_critico(world, sheet, a, action)
     linhas = list(start_lines)
     total_damage = 0
-    last_roll = None
-    any_hit = False
+    golpes: list[dict] = []
     for swing in range(a.swings):
         targets = _active_enemies(world)
         if not targets:
             break
-        last_roll = _um_golpe(character, world, sheet, intent, a, swing, targets[0], linhas, seed, mode, action)
-        total_damage += last_roll["dano"]
-        any_hit = any_hit or last_roll["resultado"] == "sucesso"
+        golpe = _um_golpe(character, world, sheet, intent, a, swing, targets[0], linhas, seed, mode, action)
+        golpes.append(golpe)
+        total_damage += golpe["dano"]
+    any_hit = any(g["resultado"] == "sucesso" for g in golpes)
     npcs.depois_do_ataque(world, enemy)
     if cond.ao_atacar(world):
         linhas.append("Você atacou: deixa de estar escondido.")
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
-    roll = last_roll or {"dados": [], "modo": "normal", "usado": 0, "mod": a.flat, "total": 0, "cd": ac, "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
-    roll["dano"] = total_damage
-    roll["resultado"] = "sucesso" if any_hit else "falha"
+    # Fase 1d, bug 4: o resumo era o d20 do último golpe com o resultado e o dano de todos ("Acerto" com total abaixo
+    # da CA, dois críticos somados num só). Agora cada golpe leva os próprios números em "golpes", e o resumo é um
+    # golpe inteiro: o primeiro que acertou (ou o primeiro, se todos erraram). "danoTotal" soma a ação.
+    principal = next((g for g in golpes if g["resultado"] == "sucesso"), golpes[0] if golpes else None)
+    roll = dict(principal) if principal else {"dados": [], "modo": "normal", "usado": 0, "mod": a.flat, "total": 0, "cd": ac,
+                                              "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
+    roll["danoTotal"] = total_damage
+    if len(golpes) > 1:
+        roll["golpes"] = golpes
     return _finish(character, world, sheet, "", linhas, roll, intent, success=any_hit, seed=seed, mode=mode, profile=profile, damage_already=True)
+
+
+def golpe_para_rerrolar(rolagem: dict | None) -> dict | None:
+    """Fase 1d, bug 5: o golpe da última ação de ataque que saiu 1 natural e errou (a Inspiração pode rerrolá-lo)."""
+    rolagem = rolagem or {}
+    if rolagem.get("tipo") != "ataque" or rolagem.get("bonusAplicado") or rolagem.get("repetida"):
+        return None
+    for golpe in rolagem.get("golpes") or [rolagem]:
+        if isinstance(golpe, dict) and int(golpe.get("usado") or 0) == 1 and golpe.get("resultado") == "falha":
+            return golpe
+    return None
+
+
+def rerrolar_golpe(character, world: dict, sheet: dict, seed: str) -> dict | None:
+    """Inspiração Heroica depois de um 1 natural no ataque (SRD 5.2: rerrola o d20 e vale o novo).
+
+    Só o golpe que saiu 1 é refeito, contra o mesmo alvo e com o mesmo bônus; o resto da ação já valeu.
+    Não é ação nova: quem chama marca semRodada. Devolve None se não há golpe para rerrolar.
+    """
+    from types import SimpleNamespace
+
+    last = dict(world.get("ultimaRolagem") or {})
+    golpe = golpe_para_rerrolar(last)
+    if golpe is None or not sheet.get("inspiracao"):
+        return None
+    alvos = _active_enemies(world)
+    target = next((e for e in alvos if _enemy_key(e) == golpe.get("alvoChave")), alvos[0] if alvos else None)
+    if target is None:
+        return None
+    a = SimpleNamespace(level=int(sheet.get("nivel") or 1), class_id=sheet.get("classeId") or "espadachim")
+    _perfil_do_ataque(character, world, sheet, a)
+    a.flat, a.advantage, a.disadvantage = int(golpe.get("mod") or 0), False, False
+    a.notes, a.aimed, a.breath_blow, a.cover_ac = list(golpe.get("notas") or []), False, False, 0
+    _golpes_e_critico(world, sheet, a, "")
+    swing = int(golpe.get("golpe") or 1) - 1
+    sheet["inspiracao"] = False
+    g = SimpleNamespace(swing=swing, target=target, damage=0, notes=[], inspiracao=None)
+    g.target_ac = int(golpe.get("cd") or target.get("ca") or 13)
+    g.seed = f"{seed}|inspiracao"
+    g.rng = roller(g.seed)
+    g.used = roll_die(g.rng, 20)
+    g.total = g.used + a.flat
+    g.crit = g.used >= a.crit_min
+    g.fumble = g.used == 1
+    g.hit = g.crit or (not g.fumble and g.total >= g.target_ac)
+    troca = f"d20 1 → {g.used} ({g.used - 1:+d})"
+    rotulo = rotulo_do_golpe(swing)
+    if g.hit:
+        linha = _dano_do_golpe(character, world, sheet, a, g).replace("⚔️ Ataque:", f"⚔️ {rotulo}:", 1)
+    else:
+        linha = f"⚔️ {rotulo}: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — erro"
+    linhas = [f"✨ Inspiração Heroica no {rotulo.lower()}: {troca}, vale o novo.", linha]
+    novo = {**golpe, "dados": [g.used], "modo": "normal", "usado": g.used, "total": g.total,
+            "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage,
+            "critico": g.crit, "origem": g.seed, "inspiracao": {"antes": 1, "depois": g.used}}
+    golpes = [novo if gg is golpe or gg == golpe else gg for gg in (last.get("golpes") or [])]
+    roll = dict(novo)
+    roll["danoTotal"] = int(last.get("danoTotal") or 0) + g.damage
+    if golpes:
+        roll["golpes"] = golpes
+    roll["bonusAplicado"] = True
+    world["ultimaRolagem"] = roll
+    return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}

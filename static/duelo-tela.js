@@ -154,7 +154,7 @@
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;
     $("#duelo-titulo").textContent = (a.nome || a.usuario) + " × " + (b.nome || b.usuario);
-    let meta = (d.tipo === "ranqueado" ? "Ranqueado · faixa de nível " + d.faixa : "Amistoso") + " · rodada " + d.rodada;
+    let meta = (d.tipo === "ranqueado" ? "Ranqueado · cada herói no próprio nível" : "Amistoso") + " · rodada " + d.rodada;
     if (d.estado === "encerrado") meta += " · " + (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
     $("#duelo-meta").textContent = meta;
     renderizarPlacar(d, eu, ele);
@@ -193,7 +193,8 @@
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
     // PV temporários e Fúria no placar (bugs 18 e 19 do playtest de 15/12).
     if (Number(f.vidaTemp) > 0) pv.append(document.createTextNode(" +" + f.vidaTemp + " temp."));
-    if (f.furia) pv.append(document.createTextNode(" · 🔥 Fúria"));
+    // Fase 1d, bug 8: o selo diz o estado ("Em Fúria"): resistência física, +dano de Força e CA −3.
+    if (f.furia) pv.append(el("span", { className: "selo-furia", textContent: " · 🔥 Em Fúria", title: "Em Fúria: metade do dano contundente, perfurante e cortante, mais dano nos ataques de Força e CA −3." }));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
     barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
@@ -321,19 +322,35 @@
     const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + "." }];
     if (Number(eu.peMax) > 0) {
       const pe = Number(eu.pe || 0);
+      // Fase 1d, bug 2: o atalho escrevia "Uso uma técnica contra ..." sem o nome, e o motor não sabia qual técnica
+      // era (Pele de Ferro virava uma salvaguarda genérica). Agora ele abre a aba Técnicas: cada carta do deck tem o
+      // custo e o "Usar" escreve a técnica pelo nome.
       ideias.push(pe > 0
-        ? { rotulo: "Usar técnica", nota: "custa PE · você tem " + pe, texto: "Uso uma técnica contra " + alvo + "." }
+        ? { rotulo: "Usar técnica", nota: "escolha no deck · você tem " + pe + " PE", abrirTecnicas: true }
         : { rotulo: "Usar técnica", nota: "sem PE agora", texto: "", indisponivel: true });
     }
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
     // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
     if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
+    // Fase 1d, bug 5: a escolha vem antes de a vez passar; enquanto ela espera, só as duas saídas valem.
+    if (eu.aguardaInspiracao) {
+      ideias.length = 0;
+      ideias.push(
+        { rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · depois a vez passa", texto: "Uso minha inspiração." },
+        { rotulo: "Seguir sem rerrolar", nota: "guarda a Inspiração · a vez passa", texto: "Sigo sem usar a Inspiração." },
+      );
+    }
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));
       if (ideia.indisponivel) {
         botao.disabled = true;
         botao.setAttribute("aria-disabled", "true");
+      } else if (ideia.abrirTecnicas) {
+        botao.addEventListener("click", () => {
+          if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir("duelo-tab-tecnicas", $("#duelo"));
+          else if (window.rpgAtivarAba) window.rpgAtivarAba("duelo-tab-tecnicas");
+        });
       } else {
         botao.addEventListener("click", () => {
           const campo = $("#duelo-texto");

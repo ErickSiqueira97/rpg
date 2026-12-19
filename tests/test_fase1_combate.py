@@ -321,7 +321,9 @@ def test_inspiracao_rerrola_tecnica_de_ataque_pedida_no_mesmo_texto():
     mundo = _mundo()
     mundo["inimigos"][0]["ca"] = 40
     res = _turno(heroi, mundo, "lanço Raio de Gelo no lobo e uso minha inspiração", TECNICA)
-    assert _texto(res).startswith("✨ Inspiração Heroica gasta: novo d20")
+    # Fase 1d, bug 5: a troca aparece com a diferença ("d20 8 → 13 (+5)") e a mesa usa o d20 novo.
+    assert _texto(res).startswith("✨ Inspiração Heroica gasta: d20 ")
+    assert res["rolagem"]["dados"] == [res["rolagem"]["usado"]] and res["rolagem"]["inspiracao"]["depois"] == res["rolagem"]["usado"]
     assert "vale o novo" in _texto(res) and res["sheet"]["inspiracao"] is False
 
 

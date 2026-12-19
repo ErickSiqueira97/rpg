@@ -40,7 +40,8 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     if cita_deck and re.search(TECNICA_JA_ATIVA, folded):
         checked.update({"tipo": "nenhum", "intencao": "nenhum", "corrigido": "tecnica_ja_ativa"})
         return checked
-    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo"}:
+    # Fase 1d, bug 2: "Uso Pele de Ferro" vinha do árbitro como salvaguarda (CD 5, sem PV temporários nem PE).
+    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo", "salvaguarda", "teste"}:
         checked.update({"tipo": "tecnica", "intencao": "tecnica"})
     if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not cita_deck and not re.search(TECHNIQUE_WORDS, folded):
         checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"
@@ -534,7 +535,10 @@ def _activate_rage(world: dict, sheet: dict) -> list[str]:
     usos.gastar(world, sheet, "hab:furia", usos_de_furia(int(sheet.get("nivel") or 1)), "descanso_longo")
     world["furiaAtiva"] = True
     resta = furias_restantes(world, sheet)
-    return [f"🔥 Fúria ativada: resistência a dano físico e bônus no corpo a corpo. Usos restantes: {resta}."]
+    # Fase 1d, bug 8: a linha prometia "bônus no corpo a corpo", que o motor não dá (o Dano de Fúria do SRD tira o
+    # furioso da faixa de balanceamento). Agora ela diz o que o motor faz: resistência física e CA −3.
+    return [f"🔥 Fúria ativada: resistência a dano contundente, perfurante e cortante e CA −3 enquanto durar. "
+            f"Usos restantes: {resta}."]
 
 
 FURIA_ESGOTADA = "Fúria: os usos acabaram; voltam no descanso longo (o curto devolve 1)."
@@ -654,9 +658,12 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
         crime = "furto"
     if not crime:
         return []
-    proficient = "furtividade" in set(sheet.get("pericias") or [])
+    from app.engine.acao_testes import tem_pericia
+
+    proficient = tem_pericia(sheet, "furtividade")
+    # Fase 1d, bug 7: sem skill= a Especialização e os bônus de item em Furtividade ficavam de fora.
     flat, adv, disadv, _notes = _bonus_and_sides(
-        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient
+        character, sheet, world, kind="pericia", ability="agilidade", proficient=proficient, skill="furtividade"
     )
     rng = roller(seed + "|furtividade")
     _dice, used, _modo = roll_d20(rng, adv, disadv)

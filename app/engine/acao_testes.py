@@ -23,7 +23,7 @@ from app.engine import testes
 from app.engine.effects import tem_efeito
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
-from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration
+from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, lados_do_arbitro, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration, gastou_inspiracao, troca_do_d20
 from app.engine.acao_vida import _apply_damage, _finish
 from app.engine.tipos import como_dict
 
@@ -224,11 +224,23 @@ def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, la
     return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def tem_pericia(sheet: dict, pericia: str) -> bool:
+    """Treinada pela classe, pela origem ou pela raça (Fase 1d, bug 7: "periciasRaca" não entrava na conta)."""
+    return pericia in {*(sheet.get("pericias") or []), *(sheet.get("periciasRaca") or [])}
+
+
 def pode_rerrolar(sheet: dict, world: dict) -> bool:
-    """Inspiração guardada e um teste que acabou de falhar: a tela oferece "Rerrolar com Inspiração" (todo modo)."""
+    """Inspiração guardada e um teste que acabou de falhar (ou um ataque com 1 natural): a tela oferece
+    "Rerrolar com Inspiração" (todo modo). Fase 1d, bug 5: o ataque com 1 natural também, e a oferta acaba quando a vez
+    passa (no duelo, "inspiracaoEncerrada")."""
+    from app.engine.acao_ataque import golpe_para_rerrolar
+
     last = (world or {}).get("ultimaRolagem") or {}
-    return bool((sheet or {}).get("inspiracao")) and last.get("tipo") == "teste" and last.get("resultado") == "falha" \
-        and not last.get("bonusAplicado") and not last.get("repetida")
+    if not (sheet or {}).get("inspiracao") or last.get("inspiracaoEncerrada"):
+        return False
+    if golpe_para_rerrolar(last) is not None:
+        return True
+    return last.get("tipo") == "teste" and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")
 
 
 def _tem_outra_acao(folded: str) -> bool:
@@ -238,7 +250,7 @@ def _tem_outra_acao(folded: str) -> bool:
     return len(re.sub(r"[^a-z]", "", resto)) >= 4
 
 
-def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict | None:
+def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str, character=None) -> dict | None:
     """Dado de bônus ou Inspiração Heroica aplicados ao último teste que falhou (regras 5e 2024).
 
     Não é uma ação nova: não passa rodada, não vira ataque e inimigo nenhum age.
@@ -249,7 +261,14 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     if not (wants_bonus or wants_reroll) or re.search(ATTACK_WORDS, folded):
         return None
     last = world.get("ultimaRolagem") or {}
-    eligible = last.get("tipo") == "teste" and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")
+    if wants_reroll and character is not None and sheet.get("inspiracao") and not last.get("inspiracaoEncerrada"):
+        from app.engine.acao_ataque import rerrolar_golpe
+
+        refeito = rerrolar_golpe(character, world, sheet, seed)  # Fase 1d, bug 5: 1 natural no ataque
+        if refeito is not None:
+            return refeito
+    eligible = last.get("tipo") == "teste" and last.get("resultado") == "falha" and not last.get("bonusAplicado") \
+        and not last.get("repetida") and not last.get("inspiracaoEncerrada")
     if not eligible:
         if wants_reroll and not wants_bonus and _tem_outra_acao(folded):
             return None  # inspiração para a ação nova do mesmo texto: o fluxo normal cuida
@@ -266,6 +285,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     cd = int(last.get("cd") or 10)
     lines: list[str] = []
     new_total = None
+    mudancas: dict = {}
     pool = list(world.get("dadosBonus") or [])
     if wants_bonus and pool:
         die = pool.pop(0)
@@ -274,7 +294,10 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
         extra = roll_die(rng, sides)
         new_total = int(last.get("total") or 0) + extra
         world["dadosBonus"] = pool
-        lines.append(f"🎲 {source} (d{sides}): +{extra} no teste de {last.get('rotulo') or 'antes'} → {new_total} vs CD {cd}")
+        lines.append(f"🎲 {source} (d{sides}): {int(last.get('total') or 0)} → {new_total} (+{extra}) no teste de "
+                     f"{last.get('rotulo') or 'antes'} vs CD {cd}")
+        # Fase 1d, bug 5: a mesa soma o mesmo valor que a linha mostra (o dado de bônus entra no modificador).
+        mudancas = {"mod": int(last.get("mod") or 0) + extra, "notas": [*(last.get("notas") or []), f"dado de bônus +{extra}"]}
     elif sheet.get("inspiracao") and (wants_reroll or wants_bonus):
         if wants_bonus and not wants_reroll:
             line = (
@@ -283,9 +306,13 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
             )
             return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
         sheet["inspiracao"] = False
-        reroll = roll_die(rng, 20)
+        reroll = roll_die(roller(seed + "|inspiracao"), 20)
         new_total = reroll + base
-        lines.append(f"✨ Inspiração Heroica: novo d20 = {reroll} (antes {last.get('usado')}) → {new_total} vs CD {cd}")
+        antes = int(last.get("usado") or 0)
+        # Fase 1d, bug 5: "d20 2 → 7 (+5)"; o d20 que vale passa a ser o novo também na mesa (antes ela mostrava o
+        # d20 velho com o total do novo).
+        lines.append(f"✨ Inspiração Heroica: d20 {troca_do_d20(antes, reroll)} → {new_total} vs CD {cd}")
+        mudancas = {"usado": reroll, "dados": [reroll], "modo": "normal", "inspiracao": {"antes": antes, "depois": reroll}}
     else:
         line = "Você não tem dado de bônus nem Inspiração Heroica disponível agora. Nada foi rolado."
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -293,6 +320,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     success = new_total >= cd
     lines[-1] += " — sucesso" if success else " — falha"
     roll = dict(last)
+    roll.update(mudancas)
     roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
     if success:
         roll.pop("pista", None)
@@ -314,6 +342,27 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     return {"linhas": lines, "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def _lado_da_atitude(world: dict) -> dict | None:
+    """Influenciar: alvo amigável dá vantagem; hostil (ou herói procurado) dá desvantagem. Com a fonte (bug 13)."""
+    attitude = str(world.get("atitudeAlvo") or "")
+    if attitude == "amigavel":
+        return {"lado": "vantagem", "fonte": "o alvo é amigável"}
+    if attitude == "hostil":
+        return {"lado": "desvantagem", "fonte": "o alvo é hostil"}
+    if not attitude and int(world.get("procurado") or 0) >= 2:
+        return {"lado": "desvantagem", "fonte": "você é procurado"}
+    return None
+
+
+def _notas_da_linha(notes: list[str], lados: list[dict], *, anulam: bool) -> str:
+    """Fase 1d, bug 13: as notas da linha com a fonte de toda vantagem e desvantagem, também a que não vira nota
+    (árbitro, atitude do alvo), e o aviso quando as duas se anulam."""
+    notas = [*notes, *(f"{d['lado']}: {d['fonte']}" for d in lados if d["fonte"] not in notes)]
+    if anulam and lados:
+        notas.append("vantagem e desvantagem se anulam")
+    return (" · " + ", ".join(notas)) if notas else ""
+
+
 def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
     is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
     target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
@@ -328,14 +377,19 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
                 "sheet": sheet,
             }
 
+    # Fase 1d, bug 7: o árbitro às vezes manda {"tipo": "atributo", "pericia": "furtividade"}; a perícia citada
+    # decide o teste (antes ele virava "Agilidade" puro e a proficiência sumia).
+    if intent.get("tipo") != "salvaguarda" and intent.get("pericia") in SKILLS:
+        intent = {**intent, "tipo": "pericia"}
     if intent.get("tipo") == "pericia" and intent.get("pericia"):
         ability = SKILLS[intent["pericia"]]
         label = SKILL_NAMES[intent["pericia"]]
-        proficient = intent["pericia"] in set(sheet.get("pericias") or [])
+        proficient = tem_pericia(sheet, intent["pericia"])
     else:
         ability = intent.get("atributo") or "vigor"
         label = "Salvaguarda de " + ATTR_NAMES.get(ability, ability) if intent.get("tipo") == "salvaguarda" else ATTR_NAMES.get(ability, ability)
         proficient = ability in set(sheet.get("salvaguardas") or []) if intent.get("tipo") == "salvaguarda" else False
+    lados: list[dict] = []  # Fase 1d, bug 13: a fonte de cada vantagem e desvantagem
     flat, advantage, disadvantage, notes = _bonus_and_sides(
         character,
         sheet,
@@ -344,6 +398,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         ability=ability,
         proficient=proficient,
         skill=intent.get("pericia") or "",
+        lados=lados,
     )
     from app.engine import npcs
 
@@ -355,6 +410,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         if contexto.get("desvantagem"):
             disadvantage = True
             notes.append(contexto["desvantagem"])
+            lados.append({"lado": "desvantagem", "fonte": str(contexto["desvantagem"])})
     elif contexto:
         world["_ctxNpc"] = contexto
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
@@ -362,13 +418,10 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     elif is_influence:
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
-        attitude = str(world.get("atitudeAlvo") or "")
-        if not attitude and int(world.get("procurado") or 0) >= 2:
-            attitude = "hostil"
-        if attitude == "amigavel":
-            advantage = True
-        elif attitude == "hostil":
-            disadvantage = True
+        lado = _lado_da_atitude(world)
+        if lado:
+            advantage, disadvantage = advantage or lado["lado"] == "vantagem", disadvantage or lado["lado"] == "desvantagem"
+            lados.append(lado)
     else:
         dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
@@ -386,6 +439,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
                 return _challenge_repeat(world, sheet, action, challenge, label)
             # Mesma tentativa, mesma CD: a dificuldade do obstáculo não oscila.
             dc = int(challenge["cd"])
+    lados.extend(lados_do_arbitro(intent))
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
     if flat <= -100:
         linha = f"🛡️ {label}: falha automática"
@@ -394,8 +448,13 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     rng = roller(seed + "|teste")
     dice, used, modo = _roll_d20_for(sheet, rng, advantage, disadvantage)
     insp_line = None
+    inspirado: dict | None = None
     if _wants_inspiration(action, intent):
+        antes = used
         used, insp_line = _spend_inspiration(sheet, seed, used, lambda d: not chefe.sucesso(d + flat, dc, d, intent))
+        if gastou_inspiracao(insp_line):
+            # Fase 1d, bug 5: o d20 que vale é o novo; a linha e a mesa mostravam o velho com o total do novo.
+            dice, modo, inspirado = [used], "normal", {"antes": antes, "depois": used}
     total = used + flat
     # 20 e 1 naturais não decidem testes nem salvaguardas; a exceção é convencer o chefe (app/engine/chefe.py).
     success = chefe.sucesso(total, dc, used, intent)
@@ -412,8 +471,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     linha = f"🎲 {rotulo_txt}{modo_txt}: {shown} + {flat} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
     if intent.get("forcado"):
         linha += " · teste obrigatório"
-    if notes:
-        linha += " · " + ", ".join(notes)
+    linha += _notas_da_linha(notes, lados, anulam=advantage == disadvantage)
     lines = [linha]
     if insp_line:
         lines.append(insp_line)
@@ -422,6 +480,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)), "notas": list(notes),
+        **({"lados": lados} if lados else {}),
         # Bug 6 (playtest de 15/12): a especialização dobra a proficiência; aparecia como "Outros bônus".
         "especializacao": proficiency_bonus(sheet) if (intent.get("pericia") or ability) in set(sheet.get("especializacao") or []) else 0,
         # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
@@ -429,6 +488,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     }
     if intent.get("motivoCd"):
         roll["motivoCd"] = intent["motivoCd"]
+    if inspirado:
+        roll["inspiracao"] = inspirado
     if not success:
         roll["pista"] = _clue_grade(total - dc)
     if challenge_key:

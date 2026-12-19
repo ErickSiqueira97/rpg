@@ -591,9 +591,13 @@ def lados_do_teste(world: dict, b, *, kind: str, ability: str, skill: str) -> No
     if isinstance(talento, dict) and kind in {"pericia", "atributo"} and talento.get("atributo") == ability:
         b.advantage = True
         b.notes.append(str(talento.get("fonte") or "talento"))
+        if hasattr(b, "lados"):
+            b.lados.append({"lado": "vantagem", "fonte": str(talento.get("fonte") or "talento")})
     if isinstance(world.get("tamanho"), dict) and ability == "forca" and kind in {"pericia", "atributo", "salvaguarda"}:
         b.advantage = True
         b.notes.append("tamanho maior")
+        if hasattr(b, "lados"):
+            b.lados.append({"lado": "vantagem", "fonte": "tamanho maior"})
     rastro = world.get("semRastro")
     if isinstance(rastro, dict) and skill == "furtividade":
         b.flat += int(rastro.get("bonus") or 5)

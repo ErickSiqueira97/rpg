@@ -97,6 +97,16 @@ export function textoDoPsiquico(r) {
   return `1 natural! -${r.psiquico} de dano psíquico` + (r.psiquicoPoupado ? " (fica com 1 PV)" : "");
 }
 
+// Fase 1d, bug 13: de onde veio cada vantagem e desvantagem ("Desvantagem: envenenado"). Quando as duas
+// aparecem, elas se anulam e o d20 é um só; a tela diz isso em vez de esconder as fontes.
+export function linhasDosLados(r) {
+  const lados = (r && r.lados) || [];
+  const linhas = lados.map((d) => `${d.lado === "vantagem" ? "Vantagem" : "Desvantagem"}: ${d.fonte}`);
+  const tem = (lado) => lados.some((d) => d.lado === lado);
+  if (tem("vantagem") && tem("desvantagem")) linhas.push("Vantagem e desvantagem se anulam: um d20 só");
+  return linhas;
+}
+
 export function linhasDoResumo(r) {
   // Técnica de cura/vigor/utilidade: o d20 não decide nada, então não há conta a mostrar;
   // só o recuo de Rancor, se o 1 natural veio.
@@ -104,8 +114,11 @@ export function linhasDoResumo(r) {
   if (r.efeito) return textoDoPsiquico(r) ? [`D20: ${r.natural}`, textoDoPsiquico(r)] : [];
   const linhas = [];
   const dados = r.dados || [];
-  if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
+  // Fase 1d, bug 5: a Inspiração trocou o d20; a conta mostra a troca com a diferença ("2 → 7 (+5)").
+  if (r.inspiracao) linhas.push(`D20: ${r.inspiracao.antes} → ${r.inspiracao.depois} (${sinal(r.inspiracao.depois - r.inspiracao.antes)}), Inspiração Heroica`);
+  else if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
   else linhas.push(`D20: ${r.natural}`);
+  linhas.push(...linhasDosLados(r));
   for (const m of r.modificadores || []) linhas.push(`${m.rotulo}: ${sinal(m.valor)}`);
   if (r.total != null) linhas.push(`Total: ${r.total}`);
   if (r.cd != null && !r.efeito) linhas.push(`${r.alvo || "CD"}: ${r.cd}`);
@@ -140,6 +153,12 @@ export function placarDoResumo(r) {
   const placar = { numero, contra, veredito, tom, dano, d20 };
   if (textoDoPsiquico(r)) placar.psiquico = textoDoPsiquico(r);
   return placar;
+}
+
+// O resumo do golpe que esta etapa rola (Ataque Extra: cada golpe tem o seu), ou null.
+export function resumoDoGolpe(etapa) {
+  const g = etapa && etapa.grupos && etapa.grupos[0];
+  return g && g.resumo ? g.resumo : null;
 }
 
 export function explicaResumo(etapa, resumo) {
@@ -224,6 +243,13 @@ export function placarDoInimigo(g) {
   };
 }
 
+// O número do efeito com o nome do que ele é: "5 de dano", "7 PV de cura", "11 PV temporários".
+export function rotuloDoEfeito(efeito, valor) {
+  if (efeito === "cura") return `${valor} PV de cura`;
+  if (efeito === "temporario") return `${valor} PV temporários`;
+  return `${valor} de dano`;
+}
+
 // Dano de um golpe: fórmula "d6 + 2" e resultado "5 de dano · PV 14 → 7" (servidor: danoConta e pv).
 export function partesDoDano(g) {
   const base = formulaDosDados(g.dados);
@@ -233,8 +259,11 @@ export function partesDoDano(g) {
   if (d && d.final != null) {
     formula = comMod(base, Number(d.mod) || 0);
     if (d.fonte) formula = `${d.fonte}: ${formula}`; // bug 12: "Adaga: 2d4 + 3"
-    resultado = `${d.final} de dano`;
-    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} antes da resistência)`;
+    // Fase 1d, bug 12: o rótulo vem do efeito que o motor anotou (antes PV temporários saíam como "dano").
+    resultado = rotuloDoEfeito(d.efeito, d.final);
+    if (d.bruto != null && d.bruto !== d.final) {
+      resultado += d.efeito === "cura" ? ` (metade de ${d.bruto}, pela raça)` : ` (${d.bruto} antes da resistência)`;
+    }
   } else {
     resultado = g.dados.map((x) => x.valor).join(" + ");
   }
@@ -556,20 +585,25 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     }
   };
 
-  // O seu número (resumo do motor), na lista, no lugar em que aconteceu.
-  const mostrarResumo = (rotulo) => {
-    const linhas = linhasDoResumo(pedido.resumo);
-    if (!linhas.length || !resumo.hidden) return null;
-    resumo.dataset.resultado = pedido.resumo.critico ? "critico" : pedido.resumo.resultado || "";
-    const placar = placarDoResumo(pedido.resumo);
-    const soma = somaDoResumo(pedido.resumo);
-    if (placar) resumo.replaceChildren(placarNo(placar, soma), no("span", "mesa-placar-conta", linhas.join(" · ")));
-    else resumo.textContent = linhas.join(" · ");
-    resumo.hidden = false;
+  // O seu número (resumo do motor), na lista, no lugar em que aconteceu. Fase 1d, bug 4: com Ataque Extra, cada golpe
+  // traz o próprio resumo no grupo (grupo.resumo) e ganha o próprio placar; sem ele, vale o resumo da ação.
+  let resumosDeGolpe = 0;
+  const mostrarResumo = (rotulo, proprio) => {
+    const r = proprio || pedido.resumo;
+    const linhas = linhasDoResumo(r);
+    if (!linhas.length || (!proprio && (!resumo.hidden || resumosDeGolpe))) return null;
+    const alvo = proprio ? no("p", "mesa-jogo-resumo") : resumo;
+    if (proprio) resumosDeGolpe += 1;
+    alvo.dataset.resultado = r.critico ? "critico" : r.resultado || "";
+    const placar = placarDoResumo(r);
+    const soma = somaDoResumo(r);
+    if (placar) alvo.replaceChildren(placarNo(placar, soma), no("span", "mesa-placar-conta", linhas.join(" · ")));
+    else alvo.textContent = linhas.join(" · ");
+    alvo.hidden = false;
     const item = no("li", "mesa-jogo-placar-item");
     item.dataset.quem = "jogador";
     if (rotulo) item.append(no("span", "mesa-placar-quem", rotulo));
-    item.append(resumo);
+    item.append(alvo);
     lista.append(item);
     // O número grande não pode ficar embaixo do HUD preso no alto (celular).
     margemDoHud(caixa);
@@ -634,8 +668,10 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     let indiceEtapa = 0;
     for (const etapa of todasEtapas) {
       numeroPasso += 1;
-      const explica = etapa.clicar && !resumoMostrado && explicaResumo(etapa, pedido.resumo);
-      const texto = textoDoPasso(etapa, pedido.resumo, explica);
+      const proprio = resumoDoGolpe(etapa);
+      const resumoDaEtapa = proprio || pedido.resumo;
+      const explica = etapa.clicar && (proprio ? true : !resumoMostrado) && explicaResumo(etapa, resumoDaEtapa);
+      const texto = textoDoPasso(etapa, resumoDaEtapa, explica);
       const inimigo = !explica && etapa.grupos.some((g) => g.ataque) ? etapa : null;
       tirarDestaque();
       mostrarFaixa({
@@ -661,7 +697,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         tipo: d.tipo, valor: d.valor, lado: d.lado || "",
         destaque: d.tipo === "d20" && etapa.quem === "jogador" && (d.valor === 20 || d.valor === 1),
       }));
-      const momento = explica ? momentoDoResumo(pedido.resumo) : null;
+      const momento = explica ? momentoDoResumo(resumoDaEtapa) : null;
       if (!pulando) tocar(pedidos.length > 1 ? "rolarVarios" : "rolarUm");
       const lance = mesa.lancar(pedidos, { momento });
       if (pulando) mesa.pular();
@@ -675,8 +711,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       mostrarFaixa({ linhas: texto.depois });
       const proxima = todasEtapas[indiceEtapa + 1];
       if (explica) {
-        resumoMostrado = true;
-        const visto = mostrarResumo(etapa.grupos[0].rotulo);
+        if (!proprio) resumoMostrado = true;
+        const visto = mostrarResumo(etapa.grupos[0].rotulo, proprio);
         if (visto) {
           mostrarFaixa({ tom: visto.placar.tom });
           mostrarDestaque(visto.placar, visto.soma, "", momento);
@@ -715,7 +751,10 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     console.warn("Mesa de dados indisponível:", erro);
     let resumoNaLista = false;
     for (const etapa of etapas(pedido.grupos)) {
-      if (!resumoNaLista && etapa.clicar && explicaResumo(etapa, pedido.resumo) && linhasDoResumo(pedido.resumo).length) {
+      const proprio = resumoDoGolpe(etapa);
+      if (proprio && etapa.clicar && explicaResumo(etapa, proprio)) {
+        mostrarResumo(etapa.grupos[0].rotulo, proprio);
+      } else if (!resumoNaLista && etapa.clicar && explicaResumo(etapa, pedido.resumo) && linhasDoResumo(pedido.resumo).length) {
         resumoNaLista = true;
         mostrarResumo(etapa.grupos[0].rotulo);
       } else if (etapa.grupos.some((g) => g.ataque)) {
