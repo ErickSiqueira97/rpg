@@ -1318,19 +1318,23 @@ def assemble_context(
     window = list(recent[-max_recent:])
 
     def build(chosen: list[StoryMessage], memory: str) -> list[dict[str, str]]:
-        blocks = [
-            "MEMÓRIA DA SAGA",
-            memory or "(ainda não há memória)",
+        # Fase 2, item 30: do mais estável ao que muda a cada turno. O prompt de sistema é igual para todos; o
+        # roteiro é o mesmo a missão inteira e a ficha quase nunca muda. Assim o cache de prefixo do provedor
+        # reaproveita também esse começo entre os turnos da mesma mesa. O que muda (memória, mundo) vem depois.
+        blocks = []
+        if script:
+            blocks.extend(["ROTEIRO", script])
+        blocks.extend([
             "FICHA",
             format_sheet(character),
+            "MEMÓRIA DA SAGA",
+            memory or "(ainda não há memória)",
             "MUNDO E NPCS",
             format_world(world),
-        ]
+        ])
         if memory_block:
             # Eventos e fatos persistentes: não somem quando o resumo é compactado.
             blocks.extend(["MEMÓRIA ESTRUTURADA", memory_block])
-        if script:
-            blocks.extend(["ROTEIRO", script])
         canon = "\n\n".join(blocks)
         messages: list[dict[str, str]] = [
             {"role": "system", "content": SYSTEM_PROMPT},

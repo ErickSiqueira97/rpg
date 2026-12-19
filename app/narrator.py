@@ -29,7 +29,9 @@ from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
 from app.limite_ia import limite_unico, mensagem_limite
+from app.llm_provedores import ROTA_SIMPLES
 from app.plans import day_key, effective_plan, llm_route, next_reset_at
+from app.roteamento import rota_do_turno
 from app.wallet import pagar_recompensa
 from app.progressao import contar_turno
 from app import echo as eco
@@ -109,6 +111,15 @@ PROTECTED_WORLD = (
 )
 
 log = logging.getLogger("uvicorn.error")
+
+NOTA_ARBITRO_SAGA = ("Nesta saga, a classificação de risco, a perícia, o atributo, a CD e o dano são decididos pelo "
+                     "código; nunca sugira dano como consequência automática de falha.\n\n")
+
+
+def _nota_do_arbitro(memory: dict) -> str:
+    """A nota da saga do árbitro, no começo da mensagem de usuário (nunca no prompt de sistema, que é fixo)."""
+    return NOTA_ARBITRO_SAGA if memory.get("tipo") == "saga" else ""
+
 
 # Chamadas de IA pedidas pelo narrador no turno em andamento (uma por pedido; as tentativas em outros
 # provedores ficam em USO_DO_TURNO, contadas pelo gateway).
@@ -377,7 +388,10 @@ class Narrator:
         key = turn_key(saga_id, message_count, player_text or action)
         now = self.now()
         plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
-        route = llm_route(plan)
+        # Fase 2, item 32: turno simples no modelo menor, cena no melhor (app/roteamento.py), decidido antes da chamada.
+        route, complexidade = rota_do_turno(llm_route(plan), memory["mundo"], player_text or action,
+                                            abertura=abertura, encerrar=encerrar)
+        relogio.marcar("complexidade", complexidade)
         consumed = False
         saved = False
         premio_guardiao = None
@@ -689,7 +703,7 @@ class Narrator:
         package = assemble_context(
             character=character,
             world=locked_world,
-            summary=memory["resumo"],
+            summary=self._resumo_compacto(character, saga_id, locked_world, memory["resumo"]),
             recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
             action=action + "\n\n" + format_locked(resolved),
             script=script_text,
@@ -831,15 +845,12 @@ class Narrator:
                                                  texto_acao=texto_acao, route=route, uso=uso, relogio=relogio,
                                                  prazo=prazo)
             relogio.marcar("modo", "duas")
-            arbiter_prompt = ARBITER_PROMPT
-            if memory.get("tipo") == "saga":
-                arbiter_prompt += (
-                    "\nNesta saga, a classificação de risco, a perícia, o atributo, a CD e o dano "
-                    "são decididos pelo código; nunca sugira dano como consequência automática de falha."
-                )
+            # Fase 2, item 30: o prompt de sistema do árbitro é sempre o mesmo (cai no cache do provedor); o que varia
+            # (a nota da saga, a ficha, o mundo e a ação) vai na mensagem de usuário, depois do prefixo fixo.
             arbiter = [
-                {"role": "system", "content": arbiter_prompt},
-                {"role": "user", "content": format_sheet(character) + "\n\n" + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
+                {"role": "system", "content": ARBITER_PROMPT},
+                {"role": "user", "content": _nota_do_arbitro(memory) + format_sheet(character) + "\n\n"
+                 + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
             ]
             relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
             intent_raw, uso.model, uso.prompt, uso.completion = await self._gather(
@@ -930,8 +941,9 @@ class Narrator:
         relogio.marcar("reescritaMotivos", ",".join(sorted(problemas_cena)))
         try:
             with relogio.etapa("reescrita"):
+                # A reescrita (a narração divergiu do motor) sobe para o melhor modelo da cadeia.
                 retried, uso.model, uso.prompt, uso.completion = await self._gather(
-                    route, retry, expect="prose", prazo=prazo
+                    "free" if route == ROTA_SIMPLES else route, retry, expect="prose", prazo=prazo
                 )
         except NarratorUnavailable:
             return parsed, False
@@ -972,6 +984,17 @@ class Narrator:
             chamadas.append(expect)
         return self.gateway.stream(route, messages, expect=expect, **kw)
 
+    def _resumo_compacto(self, character, saga_id: str, world: dict, resumo: str) -> str:
+        """Fase 2, item 31: com o Diário da Guilda (pistas, decisões, NPCs e marcos, registrados pelo motor) no
+        contexto, o resumo corrido das cenas antigas encolhe para as linhas mais recentes: o Diário é a fonte do
+        que importa e as últimas mensagens vão íntegras. Economia sem amnésia. Sem Diário, o resumo inteiro."""
+        teto = self.settings.resumo_com_diario_tokens
+        if teto <= 0 or not resumo:
+            return resumo
+        if not diario_guilda.ler(self.store, character_id=character.id, saga_id=saga_id, world=world):
+            return resumo
+        return update_summary(resumo, "", min(teto, self.settings.summary_max_tokens))
+
     def _bloco_de_memoria(self, character, saga_id: str, world: dict, recuperado: dict) -> str:
         """Diário da Guilda (Fase 2, item 22) antes da memória recuperada: o narrador relê a cada turno."""
         diario = diario_guilda.bloco(diario_guilda.ler(self.store, character_id=character.id, saga_id=saga_id,
@@ -991,7 +1014,8 @@ class Narrator:
             orcamento=self.settings.memory_max_tokens, echo_secoes=eco_contexto["secoes"],
         )
         package = assemble_context(
-            character=character, world=world, summary=memory["resumo"],
+            character=character, world=world,
+            summary=self._resumo_compacto(character, memory.get("id") or "", world, memory["resumo"]),
             recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
             action=action, script=script_text, max_recent=self.settings.max_recent,
             max_context_tokens=self.settings.max_context_tokens, history_max_tokens=self.settings.history_max_tokens,

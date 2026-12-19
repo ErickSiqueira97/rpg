@@ -327,6 +327,7 @@ def _rota_admin_narrador(app, c) -> None:
         user = _exigir_admin(c, request)
         if isinstance(user, JSONResponse):
             return user
+        from app.admin_tokens import tokens_por_turno
         from app.fila_provedores import CAMPOS_USO, provedor_da_chave, repartir_uso
         from app.llm import cadeia_do_narrador, provedores_do_painel, slots_do_painel
 
@@ -382,6 +383,7 @@ def _rota_admin_narrador(app, c) -> None:
         total = {k: sum(p[k] for p in provedores) for k in zeros}
         return JSONResponse({"dia": dia, "agora": clock(), "provedores": provedores, "slots": slots, "total": total,
                              "chamadaUnica": settings.narrador_chamada_unica, "falso": fila is None,
+                             "tokensPorTurno": tokens_por_turno(store, settings, clock()),
                              "turnosIaPorJogador": settings.narrador_turnos_ia_dia},
                             headers={"Cache-Control": "no-store"})
 

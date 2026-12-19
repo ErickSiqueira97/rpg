@@ -434,8 +434,28 @@ def cadeia_do_narrador(settings: Settings) -> list[Attempt]:
     return cadeia
 
 
+ROTA_SIMPLES = "simples"
+
+
+def cadeia_simples(settings: Settings) -> list[Attempt]:
+    """Fase 2, item 32: o turno simples vai primeiro ao modelo menor (NARRADOR_MODELO_SIMPLES, no Groq) e, se ele
+    falhar, segue a cadeia normal. Sem o modelo configurado ou sem chave do Groq, é a cadeia normal."""
+    cadeia = cadeia_do_narrador(settings)
+    modelo = _sem_prefixo((settings.narrador_modelo_simples or "").strip(), "groq/")
+    if not modelo:
+        return cadeia
+    menores = [a for a in cadeia if a.provedor == "groq" and a.modelo_id == modelo]
+    if not menores:
+        if not settings.groq_api_key:
+            return cadeia
+        menores = [Attempt("Groq", "groq/" + modelo, settings.groq_api_key, provedor="groq", modelo_id=modelo)]
+    return [*menores, *(a for a in cadeia if a not in menores)]
+
+
 def attempts_for(settings: Settings, route: str) -> list[Attempt]:
     """Ordem de tentativa. Os ids do Gemini usam a mesma chave."""
+    if route == ROTA_SIMPLES:
+        return cadeia_simples(settings)
     if route == "fallback":
         return attempts_for(settings, "free")[1:]
     if route == "paid":

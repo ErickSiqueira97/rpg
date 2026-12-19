@@ -17,8 +17,11 @@ import unicodedata
 
 TIPOS = ("pista", "decisao", "npc", "marco")
 ROTULOS = {"pista": "Pistas", "decisao": "Decisões", "npc": "NPCs conhecidos", "marco": "Marcos"}
-# Teto por tipo no bloco do narrador: as mais recentes ficam (decisões e marcos raramente passam disso).
-TETO_NO_BLOCO = {"pista": 8, "decisao": 8, "npc": 8, "marco": 8}
+# Teto por tipo no bloco do narrador: as mais recentes ficam. Pistas e decisões não têm teto (Fase 2, item 31: o
+# resumo corrido encolhe quando o Diário está no contexto, então nenhuma pista ou decisão pode sair dele); cada
+# linha vai cortada em TEXTO_MAX caracteres.
+TETO_NO_BLOCO: dict[str, int | None] = {"pista": None, "decisao": None, "npc": 8, "marco": 6}
+TEXTO_MAX = 140
 
 
 def _fold(texto: object) -> str:
@@ -152,6 +155,11 @@ def ler(store, *, character_id: str, saga_id: str, world: dict) -> list[dict]:
     return store.diario_guilda(character_id, escopo(world, saga_id))
 
 
+def _curto(texto: str) -> str:
+    texto = " ".join(str(texto or "").split())
+    return texto if len(texto) <= TEXTO_MAX else texto[:TEXTO_MAX - 1].rstrip() + "…"
+
+
 def bloco(entradas: list[dict]) -> str:
     """Bloco do narrador. Vazio quando o Diário ainda não tem nada (nada de cabeçalho sem conteúdo)."""
     if not entradas:
@@ -159,7 +167,10 @@ def bloco(entradas: list[dict]) -> str:
     linhas = ["DIÁRIO DA GUILDA (registrado pelo motor; é cânone: não contradiga, não esqueça e não pergunte "
               "de novo o que já foi decidido)"]
     for tipo in TIPOS:
-        do_tipo = [e["texto"] for e in entradas if e.get("tipo") == tipo][-TETO_NO_BLOCO[tipo]:]
+        do_tipo = [_curto(e["texto"]) for e in entradas if e.get("tipo") == tipo]
+        teto = TETO_NO_BLOCO[tipo]
+        if teto is not None:
+            do_tipo = do_tipo[-teto:]
         if do_tipo:
             linhas.append(f"- {ROTULOS[tipo]}: " + "; ".join(do_tipo))
     return "\n".join(linhas)
