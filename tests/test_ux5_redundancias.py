@@ -33,8 +33,10 @@ def test_missao_cartao_so_seleciona_e_cta_unico():
     cartao = app.split("function cartaCarrosselMissao(")[1].split("\n}\n")[0]
     assert "const acao = null;" in cartao
     assert 'iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";' in app
-    # Reteste do ajuste de 10/12: sem rank, o botão da Prova é o da faixa da Guilda (com rank, a faixa só mostra o rank).
-    assert '#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir:not([data-prova="true"]) { display: none; }' in _ler("ux.css")
+    # Fase 4.1: a aba Missão saiu do herói; a faixa da Guilda fica inteira lá e "Ir à Guilda" abre Aventuras na porta
+    # Guilda (antes a faixa escondia o botão com a aba Missão aberta).
+    assert "hub-tab-missao" not in _ler("ux.css") and "hub-tab-missao" not in _ler("index.html")
+    assert 'irParaAventuras("guilda");' in app
 
 
 def test_treino_em_duelos_e_sem_atualizar():
@@ -55,7 +57,9 @@ def test_loja_campanha_amigos_e_titulos():
     assert 'id="loja-explica"' in html and "só visuais" not in html
     assert '"details", "loja-ajuda"' not in _ler("loja.js")
     assert "Criar sala" not in html and 'id="grupo-convidados"' not in html and "Tem um código de sala?" not in html
-    for titulo in ('id="sec-saga" class="visually-hidden"', 'id="sec-aventuras" class="visually-hidden"',
+    # Fase 4.1: "Sagas" virou o título visível da seção dentro de Aventuras (não repete o nome da aba).
+    assert 'id="sec-saga" tabindex="-1">Sagas</h3>' in html
+    for titulo in ('id="sec-aventuras" class="visually-hidden"',
                    'id="sec-duelos" class="visually-hidden"', 'id="sec-grupo" class="visually-hidden"', 'id="sec-amigos" class="visually-hidden"'):
         assert titulo in html
     assert "<figcaption>" not in html.split('<section id="auth"')[1].split("</section>")[0]

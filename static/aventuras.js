@@ -9,7 +9,7 @@
 // cidadePersonagemId, aventurasPorta, portaDaMissao, resumoMissao, resumoSaga, renderizarCatalogoMissoes,
 // selecionarPersonagem, selecaoUnica e irParaTela.
 
-// O estilo que só serve com o painel aberto (filtro, campanhas e a prévia de uma linha no computador).
+// O estilo que só serve com o painel aberto (o filtro e o título das campanhas).
 const ESTILO = `
 #lobby .aventuras-filtro { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; }
 #lobby .aventuras-filtro[hidden] { display: none; }
@@ -17,12 +17,6 @@ const ESTILO = `
   border-radius: 999px; background: transparent; color: var(--tinta); }
 #lobby #aventuras-sagas > .aventuras-campanhas-titulo { margin: var(--espaco) 0 0.5rem; font: 400 var(--fs-xl)/1.2 var(--titulo); text-transform: none; letter-spacing: 0; }
 #lobby .aventuras-campanhas-titulo[hidden], #lobby .aventuras-campanhas[hidden] { display: none; }
-#lobby .aventuras-ver-todas { display: none; margin: 0.6rem 0 0; }
-@media (min-width: 64rem) {
-  #lobby #aventuras-painel-jogar[data-porta="tudo"] #aventuras-sagas .carrossel[data-grade] .carrossel-item:nth-child(n+4) { display: none; }
-  #lobby #aventuras-painel-jogar[data-porta="tudo"] #aventuras-sagas .aventuras-ver-todas { display: block; }
-  #lobby #aventuras-painel-jogar[data-porta="tudo"] #aventuras-sagas #aventuras-campanhas[hidden] + .aventuras-ver-todas { display: none; }
-}
 `;
 if (!document.querySelector("#aventuras-estilo")) {
   const tag = document.createElement("style");
@@ -63,10 +57,6 @@ document.querySelectorAll("#aventuras-portas .aventura-porta").forEach((botao) =
   if (aventurasPorta !== "tudo") rolarAte(botao.dataset.porta === "sagas" ? "#aventuras-sagas" : "#aventuras-preparar");
 }));
 $("#aventuras-filtro-limpar").addEventListener("click", () => escolherPorta("tudo"));
-document.querySelectorAll("[data-porta-ir]").forEach((botao) => botao.addEventListener("click", () => {
-  escolherPorta(botao.dataset.portaIr);
-  rolarAte("#aventuras-portas");
-}));
 $("#aventuras-heroi-select").addEventListener("change", (evento) => selecionarPersonagem(evento.target.value));
 
 // Tudo o que depende dos dados (catálogo, sagas, campanhas, herói): o app.js chama a cada carga.
@@ -149,6 +139,9 @@ function campanhas() {
       numeros: [c.atos > 1 ? c.atos + " noites" : "1 noite", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : ""],
       acao: item.status === "bloqueada" ? null
         : { texto: item.status === "andamento" ? "Entrar na mesa" : "Abrir sala", aoClicar: abrir(c) },
+      // Bloqueada também tem um caminho (e o cartão à vista sempre tem o que focar): a Prova, se é ela que falta.
+      desbloquear: item.faltam.includes("fazer a Prova da Guilda") && window.rpgIrAGuilda
+        ? { texto: "Ir à Prova", aoClicar: () => rpgIrAGuilda().catch(() => {}) } : { texto: "Ver na Campanha", aoClicar: abrir(c) },
     });
     item.elemento.classList.add("carta-campanha");
   });
@@ -164,4 +157,6 @@ function campanhas() {
     inicio: salvo >= 0 ? salvo : rpgCarrossel.indiceInicial(itens, rankHeroi),
     aoMudar: (i) => { posicaoCampanha = itens[i].c.id; },
   });
+  // No computador a grade mostra uma linha e "Ver todas (21)", como na aba Campanha.
+  if (rpgCarrossel.umaLinha) rpgCarrossel.umaLinha(caixa);
 }

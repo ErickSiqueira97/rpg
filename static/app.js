@@ -2774,6 +2774,8 @@ async function carregarCampanhas() {
     },
   });
   sagaCarrosselPos[heroi] = itens[inicio] ? itens[inicio].saga.id : null;
+  // Fase 4.1: no computador as 16 sagas viravam 6 linhas de grade; agora uma linha e "Ver todas (16)".
+  if (rpgCarrossel.umaLinha) rpgCarrossel.umaLinha(host);
   atualizarPortas();
   avisoDaProva(lista, itens.filter((x) => x.status === "bloqueada" && (x.faltam || []).includes(FALTA_PROVA)).length, ["saga", "sagas"],
     () => irAGuilda().catch((error) => say(error.message)));

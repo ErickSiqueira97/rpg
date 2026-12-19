@@ -83,6 +83,9 @@ jobs:
       # Fase 0 (A1): conta sem o aceite do termo age, vê o modal, aceita e joga na mesma sessão (360, 412 e 1366).
       - name: termo de conduta (A1)
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-termo-a1.mjs /tmp/telas-ci/termo
+      # Fase 4.1 (Unificação): o painel Aventuras (vistas, portas, campanhas, preparar e iniciar, caixas) em 360, 412 e 1366.
+      - name: painel Aventuras (4.1)
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-aventuras.mjs /tmp/telas-ci/aventuras
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log

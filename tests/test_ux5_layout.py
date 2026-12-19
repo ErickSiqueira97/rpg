@@ -44,9 +44,10 @@ def test_tela_do_heroi_no_celular():
     assert 'id="hub-voltar"' in html
     js = _ler("app.js")
     assert "function abrirTelaHeroi(aberta)" in js and "window.rpgAbrirTelaHeroi" in js
-    # O atalho da Guilda abre a Tela do Herói antes de mostrar a Prova.
+    # O atalho da Guilda abre a porta Guilda de Aventuras antes de mostrar a Prova (Fase 4.1: as missões saíram da
+    # Tela do Herói).
     inicio = js.index("async function irAGuilda()")
-    assert "abrirTelaHeroi(true);" in js[inicio:inicio + 400]
+    assert 'irParaAventuras("guilda");' in js[inicio:inicio + 400]
 
 
 def test_proximo_passo_amigos_online_e_aventuras_mais():

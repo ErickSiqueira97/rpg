@@ -79,11 +79,11 @@ Nenhuma das três afeta a 4.1. Elas ficam registradas aqui para a 4.2.
 ## Passos
 
 1. [x] Ler as entradas; abrir este PR em rascunho com este documento.
-2. [ ] Estrutura HTML nova e mudança de lugar da preparação e das sagas; saem as abas antigas.
-3. [ ] Portas-filtro e vistas no `app.js`; atalhos redirecionados; Em andamento e Histórico separados.
-4. [ ] CSS das portas, das vistas e da linha do herói nos três tamanhos, sem caixa aninhada.
-5. [ ] Testes existentes adaptados ao caminho novo; teste de tela novo no CI.
-6. [ ] Conferência em 360×640, 412×892 e 1366×768 com prints anexados ao PR; primeira tela ≤ 240 KB.
+2. [x] Estrutura HTML nova e mudança de lugar da preparação e das sagas; saem as abas antigas.
+3. [x] Portas-filtro e vistas no `app.js`; atalhos redirecionados; Em andamento e Histórico separados.
+4. [x] CSS das portas, das vistas e da linha do herói nos três tamanhos, sem caixa aninhada.
+5. [x] Testes existentes adaptados ao caminho novo; teste de tela novo no CI.
+6. [x] Conferência em 360×640, 412×892 e 1366×768 (o teste de tela guarda as capturas no artefato do CI); primeira tela ≤ 240 KB.
 7. [ ] CI 16/16, merge, `/api/saude`, painel e doc atualizados.
 
 ## Critérios de pronto
@@ -106,8 +106,64 @@ Nenhuma das três afeta a 4.1. Elas ficam registradas aqui para a 4.2.
 - A tela de grupo (`#tela-grupo`) continua sendo a mesa até a 4.2.
 - O mapa em tela cheia (Fase 5) e o resto da tela de Heróis (absorvido aqui, refinado na 4.4).
 
+## O que foi feito (passos 2 a 6)
+
+- `static/index.html`:
+  - Aventuras ganha as três vistas e Para jogar ganha a linha "Jogando com", as portas, o chip do filtro, a
+    preparação (`#cidade-preparacao`, que saiu do herói) e as sagas (`#saga-lista`, que saiu da aba Saga).
+  - As campanhas em grupo entram na porta Sagas (pedido da Sasa em 19/12, 11:41: "campanhas também").
+  - Saem `#tela-tab-saga`, `#tela-saga`, `#hub-tab-missao`, `#hub-painel-missao`, o "Enquanto isso" (`#saga-mais`)
+    e o vazio da Saga (`#saga-vazia`, coberto por um vazio só, `#jogar-vazio`).
+- `static/app.js`:
+  - A porta (`aventurasPorta`, `portaDaMissao`) filtra o catálogo de missões.
+  - `irParaAventuras` / `irParaPreparacao` substituem os caminhos para a aba Missão: "Jogar", a Loja, a Guilda, a
+    Prova e os vazios.
+  - `renderizarAventuras` separa Em andamento e Histórico (`montarCarrosselAventuras`).
+  - Sagas e campanhas mostram uma linha no computador, com "Ver todas (N)" (`rpgCarrossel.umaLinha`, o mesmo da aba
+    Campanha).
+  - O aviso da Prova das missões leva o próprio "Ir à Prova", porque em Aventuras não há a faixa da Guilda em cima.
+- `static/aventuras.js` (novo, baixa só quando Aventuras abre): as portas, a contagem e o selo "Em andamento", a
+  linha do herói e o carrossel das campanhas.
+- `static/grupo.js`: avisa o catálogo de campanhas com o status de cada uma (evento `rpg:campanhas`) e ganha
+  `rpgGrupo.focar(id)`. "Abrir sala" ou "Entrar na mesa" a partir de Aventuras abre a aba Campanha naquela
+  história. A aba Campanha continua sendo a mesa até a 4.2.
+- `static/ux.css`:
+  - Portas, vistas e seções sem caixa (filete em cima).
+  - A dificuldade sem caixa em volta dos chips.
+  - No computador o "Preparar e iniciar" fica no fluxo (não flutua mais sobre os cartões).
+  - As regras da aba Missão e do "Enquanto isso" saíram, e as de Em andamento foram reapontadas.
+- Testes:
+  - `tests/test_fase41_aventuras.py` (novo).
+  - `scripts/ux/checar-aventuras.mjs` (novo, no CI): vistas, contagem das portas = cartões, campanhas com o selo,
+    "Tudo ×", "Preparar e iniciar" criando a aventura, nenhuma caixa dentro de caixa, nada vazando, em 360×640,
+    412×892 e 1366×768.
+  - `scripts/ux/checar-ci.mjs`: a tela "saga" virou "aventuras"; a base de acessibilidade foi renomeada sem ganhar
+    item.
+
+## Divergências nomeadas
+
+- D1. **Testes reescritos para o caminho novo (16).** Cada um ainda confere o mesmo comportamento no lugar novo, ou
+  confere que o bloco removido não volta:
+  - `test_design_d1`, `test_design_d3`, `test_design_jogo` e `test_duelos_treino`. Neste último, o teste de "sem
+    `order:`" passou a casar a propriedade e não o "order:" dentro de "border:".
+  - `test_missao_polimentos`, `test_novato_fluxo`, `test_prova_um_aviso`, `test_sobras_reteste` e `test_ux5_bugs`.
+  - `test_ux5_icones`, `test_ux5_layout`, `test_ux5_redundancias`, `test_ux5_visual` e `test_ajustes_turno_v98`
+    (versão do `app.js`).
+  - Nenhum teste foi pulado nem apagado.
+- D2. **Peso da primeira tela.** Com tudo no `app.js` ela ia a 242 KB (teto 240). A parte que só serve com o painel
+  aberto foi para `static/aventuras.js`, que baixa sob demanda, como os Achados. Também saíram regras e blocos mortos.
+  Resultado: 239,95 KB. A folga é pequena e a próxima fase de frontend vai precisar de espaço.
+- D3. **A checagem de caixas aninhadas não entra no miolo do cartão do carrossel.** O quadro tracejado "Rank X
+  exigido" dentro do cartão é do componente comum, usado em todas as telas, e não foi tocado aqui. Fica registrado
+  para a Fase 2 (auditoria de caixas). Os controles (botões, campos) contam como folhas.
+- D4. **A tela de Heróis no computador** perdeu a coluna da missão (era o "conserto pela unificação"). A estrutura em
+  duas colunas que sobrou (lista + herói) é refinada na 4.4, como diz o prompt.
+- D5. **Os scripts de tela antigos fora do CI** (`checar-c4`, `checar-d1`, `checar-d3`, `checar-sobras` e outros)
+  ainda abrem a aba Saga ou a aba Missão. São registros de playtests passados, não rodam no CI e não foram
+  reescritos.
+
 ## Checkpoint
 
-- Feito: passo 1.
-- Falta: passos 2 a 7.
-- Próximo passo exato: passo 2, a estrutura de `#tela-aventuras` em `static/index.html`.
+- Feito: passos 1 a 6.
+- Falta: passo 7 (CI 16/16 → merge → `/api/saude` → painel).
+- Próximo passo exato: conferir o CI do último push do PR 296 e mergear com 16/16.

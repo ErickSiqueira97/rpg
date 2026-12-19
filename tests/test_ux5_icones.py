@@ -20,7 +20,9 @@ def _icone(html: str, tela: str) -> str:
 
 def test_seis_icones_na_grade_de_24_com_cabecas_em_circle():
     html = _ler("index.html")
-    for tela in ("herois", "saga", "aventuras", "duelos", "grupo", "amigos"):
+    # Fase 4.1: a aba Saga saiu (as sagas moram em Aventuras).
+    assert 'id="tela-tab-saga"' not in html
+    for tela in ("herois", "aventuras", "duelos", "grupo", "amigos"):
         corpo = _icone(html, tela)
         assert not re.search(r"a[\d.]+ [\d.]+ 0 1 0 0\.01 0", corpo), tela  # nada de cabeça em arco
     assert _icone(html, "herois").count("<circle") == 1
