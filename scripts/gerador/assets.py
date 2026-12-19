@@ -1,7 +1,8 @@
 """Preparo das imagens do importador: WebP nos tamanhos do molde, embutido em invólucro SVG+base64.
 
 O invólucro existe porque o canal de push do projeto só leva texto UTF-8 (mesmo padrão do #288 e do #289).
-Alvos da Parte 4 do estudo do mapa: banner 936 px (≤ ~140 KB de invólucro) e 768×336 (≤ ~110 KB), proporção
+Alvos da Parte 4 do estudo do mapa: banner 936 px (≤ ~140 KB de invólucro) e 768×336 (≤ 40 KB de arquivo,
+o teto que o teste da casa cobra de todo banner leve: MAX_BANNER_LEVE em tests/test_arte_ia.py), proporção
 2,28:1 ±5%; mapa 1600 px de largura com WebP ≤ 600 KB. A qualidade desce até caber; se não couber, falha alto.
 """
 
@@ -20,10 +21,10 @@ TOLERANCIA_PROPORCAO = 0.05
 BANNER_LARGURA = 936
 BANNER_768 = (768, 336)
 TETO_BANNER = 140_000
-TETO_BANNER_768 = 110_000
+TETO_BANNER_768 = 40_960
 MAPA_LARGURA = 1600
 TETO_MAPA_WEBP = 600_000
-QUALIDADES = (86, 82, 78, 74, 70, 66, 62)
+QUALIDADES = (86, 82, 78, 74, 70, 66, 62, 56, 50, 44, 38, 32)
 
 
 class AssetInvalido(ValueError):

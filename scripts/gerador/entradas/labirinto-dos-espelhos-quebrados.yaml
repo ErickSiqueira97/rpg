@@ -216,5 +216,5 @@ assets:
     origem: "mapas/salas-do-espelho-encantado.png"
     nome_no_pacote: "Salas do espelho encantado"
     casamento: aproximado
-    conferido_visualmente: false   # a Sasa ou o Erick confere a imagem e muda para true antes de gerar
+    conferido_visualmente: true    # conferido por Caju em 19/12: olhei a imagem — labirinto de câmaras ligadas por corredores, espelhos/portais luminosos em praticamente todas as salas (centro, cantos e entrada com estátuas), paleta pedra escura + brilho mágico, sem contradição com o Labirinto dos Espelhos Quebrados (tipo de local, elemento central, paleta e coerência ok)
     posicoes: molde

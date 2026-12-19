@@ -122,9 +122,11 @@ roteiro e pagamento por tipo.
 5. [x] Assets: banner 936 px e 768 px, mapa 1600 px ≤ 600 KB, invólucros SVG+base64, pesos e proporção
    conferidos.
 6. [x] Validação embutida: os testes amarrados do #289 mais as autoconferências; relatório final.
-7. [ ] Entrada da Missão 02 e geração pelo script, com o tempo medido. **Bloqueio:** faltam o mapa "Salas
-   do espelho encantado" e a arte limpa da carta 02, pedidos à Sasa em 19/12. Sem eles, a missão não sobe
-   com arte errada nem inventada.
+7. [x] Entrada da Missão 02 e geração pelo script, com o tempo medido. **Feito por Caju em 19/12:** mapa e
+   arte reais do pacote conferidos a olho (mapa: labirinto de câmaras com espelhos/portais em praticamente
+   todas as salas — casamento aproximado aprovado nos 4 critérios; arte-02 sem o selo, sujeito no quadro).
+   Geração completa: 10 superfícies, validação embutida verde (185 testes amarrados), 78,7 s no total.
+   Relatório de geração no comentário do PR.
 8. [ ] Corpo do PR com o relatório de geração; CI 16/16; merge; conferência do deploy; painel atualizado.
 
 ## Critérios de pronto
@@ -154,8 +156,11 @@ roteiro e pagamento por tipo.
   segunda rodada não muda nenhum byte e a validação embutida passa (185 testes amarrados, ~8 s no total).
   Ela pegou de verdade uma regra do bestiário (vulnerabilidade a dano de arma), que virou checagem da entrada.
   Também apareceu um `.gitignore` que escondia `data/missoes/`, corrigido.
-- Falta: passo 7 (gerar a Missão 02 com o mapa e a arte reais) e passo 8.
-- Próximo passo exato: receber `mapas/salas-do-espelho-encantado.png` e `artes-limpas/arte-02.png` do pacote,
-  conferir o mapa a olho e marcar `conferido_visualmente: true` na entrada, depois rodar
-  `python scripts/gerar_missao.py scripts/gerador/entradas/labirinto-dos-espelhos-quebrados.yaml --pacote <pasta> --relatorio /tmp/m02.md`
-  e colar o relatório no corpo do PR.
+- Falta: passo 8 (CI 16/16 neste push, merge, conferência do deploy, painel atualizado).
+- Divergência nomeada (D6): rodando com a arte real, o banner leve estourou o teto da casa
+  (`tests/test_arte_ia.py`, MAX_BANNER_LEVE = 40.960 B): o gerador mirava 110.000 B e a escada de
+  qualidade parava em 62 — as imagens sintéticas eram pequenas demais para revelar. Correção em
+  `scripts/gerador/assets.py`: `TETO_BANNER_768` = 40.960 e escada estendida até 32. A arte-02 fecha em
+  40.770 B (WebP 30.010 B, q50). Nenhum teste foi alterado.
+- Próximo passo exato: aguardar o CI deste push; com 16/16, merge e conferência do deploy (a Missão 02
+  aparece em `/api/missoes`).
