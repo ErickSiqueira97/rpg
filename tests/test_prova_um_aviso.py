@@ -22,9 +22,10 @@ def test_missao_remete_a_faixa_da_guilda_sem_segundo_botao():
     assert 'document.querySelector("#guilda-ir").dataset.prova = guilda && !guilda.rank ? "true" : "";' in APP
 
 
-def test_proximo_passo_sai_no_computador_quando_repete_a_prova():
-    assert 'passo.dataset.prova = guilda && !guilda.rank ? "true" : "";' in APP
-    assert '#lobby #tela-herois:has(#hub:not([hidden]) #guilda-faixa) #proximo-passo[data-prova="true"] { display: none; }' in BLOCO
+def test_um_botao_da_prova_na_tela_do_heroi():
+    # Redesenho de Heróis (19/12): o "Próximo passo" da coluna dos heróis saiu de vez (no celular também), então o
+    # botão da Prova em Heróis é só o da faixa da Guilda.
+    assert "#proximo-passo" not in APP and 'id="proximo-passo"' not in (STATIC / "index.html").read_text(encoding="utf-8")
 
 
 def test_detalhes_acima_do_cta_fixo_no_celular():

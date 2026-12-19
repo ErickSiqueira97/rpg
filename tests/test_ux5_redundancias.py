@@ -24,8 +24,11 @@ def test_sino_e_card_de_retomada():
     html = _ler("index.html")
     assert '<details class="avisos" id="avisos" hidden>' in html and 'id="avisos-contador"' in html
     duelos = _ler("duelos.js") + _ler("duelo-tela.js") + _ler("perfis.js")
-    assert "function renderizarSino()" in duelos and "itemContinuar(recente)" in duelos
-    assert "window.rpgRetomadaHeroi" in duelos and "function marcarJogarRepetido()" in _ler("app.js")
+    assert "function renderizarSino()" in duelos
+    # Redesenho de Heróis (19/12): sem o card de retomada no topo de Heróis e sem o "Jogar" no cartão do herói, a
+    # missão começa em Aventuras; o "não repetir Jogar" deixou de ter o que esconder.
+    assert "itemContinuar(" not in duelos and "window.rpgRetomadaHeroi" not in duelos
+    assert "function marcarJogarRepetido()" not in _ler("app.js") and '"botao-contorno ficha-jogar"' not in _ler("app.js")
 
 
 def test_missao_cartao_so_seleciona_e_cta_unico():

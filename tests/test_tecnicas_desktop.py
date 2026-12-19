@@ -24,10 +24,12 @@ def test_coluna_do_heroi_em_grade_com_areas():
 
 
 def test_mestres_e_poderes_compactos_no_computador():
-    assert 'mais.append(html("summary", null, "Mais " + resto.children.length + " aulas"), resto);' in TEC
+    assert 'mais.append(html("summary", null, "Mais " + resto.children.length + (resto.children.length === 1 ? " aula" : " aulas")), resto);' in TEC
     assert 'd.open = !(window.matchMedia && window.matchMedia("(min-width: 75rem)").matches);' in TEC
     assert "regra.title = aula.regra;" in TEC
 
 
 def test_celular_com_uma_seta_so():
-    assert '#lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: none; }' in BLOCO
+    # Redesenho de 19/12: a seta que fica é o "‹ Heróis" da tela do herói; sai o "‹ nome do herói" do topo das Técnicas.
+    assert '#lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: inline-flex; }' in BLOCO
+    assert ".gravura .tecnicas-hub .tec-topo { display: none; }" in BLOCO

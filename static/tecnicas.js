@@ -846,7 +846,7 @@
         mais.className = "tec-aulas-mais";
         const resto = html("ul", "tec-aulas");
         Array.from(aulas.children).slice(3).forEach((x) => resto.append(x));
-        mais.append(html("summary", null, "Mais " + resto.children.length + " aulas"), resto);
+        mais.append(html("summary", null, "Mais " + resto.children.length + (resto.children.length === 1 ? " aula" : " aulas")), resto);
         li.append(mais);
       }
       lista.append(li);
