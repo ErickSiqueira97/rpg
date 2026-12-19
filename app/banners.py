@@ -96,6 +96,9 @@ _PREVISTAS: dict[str, str] = {
     **{f"descida-das-sete-cobrancas:{n}": f"descida-das-sete-cobrancas-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
+    # Pacote comprado (19/12/2026): a arte da carta entra em invólucro SVG (o canal de push só leva texto);
+    # o frontend usa o .svg direto e a versão -768 só é pedida para nomes .webp (banner.js).
+    "cripta-de-khorval": "cripta-de-khorval.svg",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",
     "grupo-grande-contencao": "grupo-grande-contencao.webp",
     **{f"grupo-contencao-{n}": f"grupo-contencao-{n}.webp" for n in range(1, 4)},

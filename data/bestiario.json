@@ -2091,6 +2091,16 @@
    "lore": "Conquistador que veio de outro mundo pelas fendas, com as relíquias de seis mundos penduradas no peito.",
    "pergunta": "O que Ozório Vastidão pediria com as Sete Portas?",
    "pista": "Atravessa a muralha em A Praça do Patíbulo, em Véspera."
+  },
+  "aranhapetrea": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Aranha de pedra viva que tece fios de quartzo no coração da Cripta de Khorval; os tremores de Pedrasul a acordaram.",
+   "pergunta": "O que a Aranhapétrea guarda no coração da cripta?",
+   "pista": "Vive na Cripta de Khorval, sob Pedrasul."
   }
  },
  "rotina": {

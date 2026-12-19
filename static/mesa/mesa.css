@@ -65,14 +65,26 @@
 }
 
 /* Mesa dentro do turno (histórias e duelos) */
+/* Fase 0 (regra transversal: nada de caixa dentro de caixa): a mesa no turno não é uma caixa.
+   Organiza por espaço e tipografia, com um filete em cima; a única peça com moldura é o
+   resultado (o destaque sobre a mesa), e depois dele o item do cartão, que é folha. */
 .mesa-jogo {
   margin: 0.6rem 0 0.9rem;
-  padding: 0.6rem 0.7rem 0.7rem;
-  border: 1px solid var(--border, #5c5a53);
-  border-radius: 12px;
-  background: var(--surface, #30302e);
+  padding: 0.5rem 0 0.2rem;
+  border: 0;
+  border-top: 1px solid var(--filete, var(--border, #5c5a53));
+  border-radius: 0;
+  background: none;
 }
-.mesa-jogo .mesa-dados { margin: 0.4rem 0; max-height: 46vh; }
+/* Item do cartão enquanto o destaque mostra o mesmo resultado: fora da vista, lido pelo leitor de tela. */
+.mesa-placar-espera {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+/* Palco proporcional (Fase 0): a mesa no turno é uma faixa baixa, não um quadrado escuro de 1/3 da tela. */
+.mesa-jogo .mesa-dados { margin: 0.4rem 0; aspect-ratio: 16 / 7; max-height: 30vh; max-height: 30dvh; }
+/* O que sai de cena (o "Lançar o d20" depois do lance, a dica) sai mesmo, seja qual for o estilo do botão. */
+.mesa-jogo [hidden] { display: none !important; }
 .mesa-jogo .mesa-faixa + .mesa-dados { margin-top: 0.3rem; }
 /* Fim da cena: a barra, a faixa e a mesa saem; o cartão fica só com a lista. */
 .mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto, var(--ouro, #d4b06a)); }
@@ -197,15 +209,16 @@
 .mesa-destaque-numero { font: 700 clamp(3rem, 15vw, 4.6rem)/1 Georgia, "Times New Roman", serif; color: var(--tom, #e9c97b); font-variant-numeric: lining-nums; text-shadow: 0 2px 0 #000; }
 .mesa-destaque-soma { font: 600 var(--fs-xl)/1.1 Georgia, serif; font-variant-numeric: lining-nums; }
 .mesa-destaque-contra { font: italic var(--fs-md)/1.2 Georgia, serif; color: #d8ccb0; }
-.mesa-destaque-selo { margin-top: 0.15rem; padding: 0.2rem 0.9rem; border: 2px solid var(--tom, #e9c97b); color: var(--tom, #e9c97b); font: 700 var(--fs-lg)/1.2 Georgia, serif; text-transform: none; letter-spacing: 0.01em; }
-.mesa-destaque[data-tom="critico"] .mesa-destaque-selo { background: var(--tom); color: #2a1a05; }
+/* O selo dentro do destaque é palavra, não outra caixa (o destaque já é a moldura). */
+.mesa-destaque-selo { margin-top: 0.15rem; padding: 0; border: 0; color: var(--tom, #e9c97b); font: 700 var(--fs-lg)/1.2 Georgia, serif; text-transform: none; letter-spacing: 0.02em; }
+.mesa-destaque[data-tom="critico"] .mesa-destaque-selo { background: none; color: var(--tom); }
 /* Ataque do inimigo, do ponto de vista de quem joga: acerto dele é ruim (vermelho),
    erro dele é bom (verde, tracejado). O selo continua dizendo Acerto/Erro/Crítico. */
 .mesa-destaque[data-lado="inimigo"][data-tom="sucesso"] { --tom: #ff7a6b; border-style: solid; }
 .mesa-destaque[data-lado="inimigo"][data-tom="falha"] { --tom: #8fd694; border-style: dashed; }
 /* Crítico do inimigo: vermelho escuro com ouro velho, para não parecer o seu. */
 .mesa-destaque[data-lado="inimigo"][data-tom="critico"] { --tom: #c9902a; background: rgba(60, 8, 10, 0.92); }
-.mesa-destaque[data-lado="inimigo"][data-tom="critico"] .mesa-destaque-selo { background: #7a1418; color: #f0c66b; border-color: #c9902a; }
+.mesa-destaque[data-lado="inimigo"][data-tom="critico"] .mesa-destaque-selo { background: none; color: #f0c66b; }
 .mesa-destaque-dano { font: 600 var(--fs-md)/1.2 Georgia, serif; color: #ffb3a6; }
 @media (prefers-reduced-motion: no-preference) {
   /* Um pulso só (entra, cresce um pouco, assenta): 0,7 s, um flash, sem piscar. */
@@ -224,7 +237,7 @@
   .mesa-destaque-selo { font-size: var(--fs-md); }
   :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: 0.3rem 0.6rem; letter-spacing: 0.06em; }
   /* No celular a mesa fica um pouco mais baixa: barra + faixa + mesa + lançar cabem na crônica. */
-  .mesa-jogo .mesa-dados { aspect-ratio: 16 / 11; min-height: 190px; max-height: 34vh; max-height: 34dvh; }
+  .mesa-jogo .mesa-dados { aspect-ratio: 16 / 9; min-height: 160px; max-height: 26vh; max-height: 26dvh; }
 }
 
 /* Coleção da mesa no painel "Aparência" */
