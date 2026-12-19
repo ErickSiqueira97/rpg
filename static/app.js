@@ -137,12 +137,22 @@ async function carregarBiblioteca() {
   });
 }
 
-async function api(path, options = {}) {
+async function api(path, options = {}, repetida = false) {
   const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
   const response = await fetch(path, Object.assign({}, options, { headers }));
   const type = response.headers.get("content-type") || "";
   if (type.includes("text/event-stream")) return response;
   const data = await response.json().catch(() => ({}));
+  // Fase 0 (A1): ação recusada por falta do aceite do termo de conduta. Em vez de um beco sem
+  // saída, abre o modal na hora, sem recarregar; aceitou, a mesma ação segue (uma vez só).
+  if (response.status === 403 && data.codigo === "termo" && !repetida) {
+    if (await exigirTermo()) {
+      const outra = Object.assign({}, options);
+      // O prazo da ação corria enquanto o jogador lia o termo: a repetição ganha um prazo novo.
+      if (outra.signal && outra.signal.aborted) outra.signal = AbortSignal.timeout(95000);
+      return api(path, outra, true);
+    }
+  }
   if (!response.ok) {
     const error = new Error(data.mensagem || "Falha na requisição.");
     error.data = data;
@@ -1859,11 +1869,29 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.atualizarSaguao = () => carregarFichas().then(carregarCidade).catch(() => {});
 
 // Fase 2, item 24: termo de conduta (static/termo.js, tardio). Conta antiga aceita no próximo login.
-const TERMO_JS = "/static/termo.js?v=1";
+const TERMO_JS = "/static/termo.js?v=2";
 async function pedirTermo(termo) {
   await carregarTardio(TERMO_JS);
   return window.rpgTermo.pedir(termo, api);
 }
+// Fase 0 (A1): o servidor recusou uma ação com o código "termo" (missão, mesa em grupo, duelo).
+// Um modal só, mesmo que várias ações caiam juntas. "Agora não" fecha e deixa o aviso fixo com o
+// botão "Ler e aceitar o termo": nenhum aviso de bloqueio fica sem saída. Devolve true se aceitou.
+let termoEmCurso = null;
+function exigirTermo() {
+  if (!termoEmCurso) {
+    termoEmCurso = (async () => {
+      const termo = await api("/api/termo");
+      await carregarTardio(TERMO_JS);
+      const jogador = await window.rpgTermo.pedir(termo, api, { adiar: true });
+      if (jogador) window.rpgTermo.tirarAviso();
+      else window.rpgTermo.aviso(() => exigirTermo());
+      return Boolean(jogador);
+    })().catch(() => false).finally(() => { termoEmCurso = null; });
+  }
+  return termoEmCurso;
+}
+window.rpgExigirTermo = exigirTermo;
 document.querySelector("#ver-termo").addEventListener("click", async () => {
   await carregarTardio(TERMO_JS);
   window.rpgTermo.mostrar(await api("/api/termo"));
@@ -6050,12 +6078,17 @@ function textoComRealce(texto, nomes) {
 const LINHA_ZONA = /^\s*Zona: (?:corpo|perto|longe) → (?:corpo|perto|longe)\b.*$/u;
 // Linha do teste que a mesa de dados já mostrou no placar ("⚂ Percepção: 18 + 1 + 2 proficiência = 21 vs CD 15 — sucesso").
 const LINHA_TESTE = /^\s*(?:🎲|⚂)\s[^:]+: \d[^=]* = -?\d+ vs CD \d+ — /u;
+// Fase 0 (dado peça única): a linha do seu ataque ("⚔️ Ataque: 14 + 5 = 19 vs CA 15 — acerto · dano …",
+// "⚔️ 2º ataque: …", "⚔️ Ataque: 20 natural — crítico …") também já está no cartão da mesa.
+const LINHA_ATAQUE = /^\s*(?:⚔️|⚔︎|⚔)\s?[^:]+: (?:-?\d+ \+ -?\d+ = -?\d+ vs CA \d+|20 natural) — /u;
+// opcoes.semLinhaDoTeste: quantas linhas da sua rolagem a mesa já mostrou (true vale 1). Saem do
+// registro deste turno ao vivo, para o resultado aparecer uma vez só; no histórico recarregado elas voltam.
 function linhasVisiveis(linhas, opcoes = {}) {
-  let testeOculto = false;
+  let ocultar = opcoes.semLinhaDoTeste === true ? 1 : Number(opcoes.semLinhaDoTeste) || 0;
   return linhas.filter((linha) => {
     if (LINHA_ZONA.test(linha)) return false;
-    if (opcoes.semLinhaDoTeste && !testeOculto && LINHA_TESTE.test(linha)) {
-      testeOculto = true;
+    if (ocultar > 0 && (LINHA_TESTE.test(linha) || LINHA_ATAQUE.test(linha))) {
+      ocultar -= 1;
       return false;
     }
     return true;
@@ -6985,8 +7018,17 @@ async function enviarTurno(payload) {
     const interrompido = error.name === "TimeoutError" || error.name === "AbortError";
     if (playerNode) playerNode.remove();
     const mensagem = interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo." : error.message;
-    mostrarErro(atual, mensagem);
-    return { ok: false, mensagem };
+    const codigo = (error.data && error.data.codigo) || "";
+    // A1: recusa pelo termo aparece uma vez, no aviso da ação (com o botão de aceite), não também no registro.
+    if (codigo === "termo") {
+      lance.remove();
+      // Na mesa, o aviso da ação já traz o botão de aceite: o aviso fixo sairia por cima do campo.
+      if (window.rpgTermo) window.rpgTermo.tirarAviso();
+      say(mensagem);
+    } else {
+      mostrarErro(atual, mensagem);
+    }
+    return { ok: false, mensagem, codigo };
   } finally {
     delete lance.dataset.estado;
   }
@@ -7044,7 +7086,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
       if (event === "dados") {
         // O placar da mesa já mostra a conta do teste: a linha igual no log sai (só neste turno ao vivo).
         const resumo = data.mesa && data.mesa.resumo;
-        contexto.placarDoTeste = Boolean(resumo && resumo.tipo === "teste" && (resumo.dados || []).length);
+        // Fase 0: vale para teste e ataque (uma linha por golpe no Ataque Extra); técnica fica como estava.
+        contexto.placarDoTeste = resumo && (resumo.tipo === "teste" || resumo.tipo === "ataque") && (resumo.dados || []).length
+          ? (Array.isArray(resumo.golpes) && resumo.golpes.length > 1 ? resumo.golpes.length : 1) : 0;
         await mostrarMesaDoTurno(data.mesa, atual, contexto);
       } else if (event === "pensando") {
         // Ainda sem texto: troca "pensando" por "escrevendo" (o "…" animado vem do CSS de .narrando).
@@ -7174,7 +7218,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   const jogo = document.querySelector("#jogo");
   if (jogo && jogo.contains(host)) jogo.dataset.mesaRolando = "";
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=20");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=21");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {

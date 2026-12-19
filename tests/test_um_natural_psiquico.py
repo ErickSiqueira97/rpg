@@ -219,7 +219,7 @@ def test_cliente_mostra_o_psiquico_e_a_versao_do_modulo_mudou():
     assert "1 natural! -${r.psiquico} de dano psíquico" in js
     assert js.count("placar.psiquico") >= 2  # cartão e destaque por cima da mesa
     for nome in ("app.js", "grupo.js", "duelo-tela.js"):
-        assert "mesa-jogo.js?v=20" in (raiz / nome).read_text(encoding="utf-8")
+        assert "mesa-jogo.js?v=21" in (raiz / nome).read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ item 3: proteções de vida

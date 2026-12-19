@@ -54,7 +54,7 @@
       if (alvo > 0) campo.style.height = alvo + "px";
     }
 
-    function mostrar(texto, tipo, tentar) {
+    function mostrar(texto, tipo, tentar, rotuloTentar) {
       aviso.replaceChildren();
       aviso.hidden = !texto;
       aviso.dataset.tipo = tipo || "";
@@ -73,7 +73,7 @@
         const botaoTentar = aviso.ownerDocument.createElement("button");
         botaoTentar.type = "button";
         botaoTentar.className = "acao-tentar";
-        botaoTentar.textContent = "Tentar de novo";
+        botaoTentar.textContent = rotuloTentar || "Tentar de novo";
         botaoTentar.addEventListener("click", tentar);
         aviso.append(botaoTentar);
       }
@@ -118,7 +118,10 @@
         return true;
       }
       const mensagem = (resultado && resultado.mensagem) || "Não foi possível enviar a ação.";
-      mostrar(mensagem, "erro", () => (payload.texto ? enviarDoCampo() : enviar(payload)));
+      // A1 (Fase 0): recusa pelo termo de conduta. O botão diz o que faz: abre o termo e, aceito,
+      // a mesma ação segue (o reenvio passa pelo modal de aceite).
+      const termo = resultado && resultado.codigo === "termo";
+      mostrar(mensagem, "erro", () => (payload.texto ? enviarDoCampo() : enviar(payload)), termo ? "Ler e aceitar o termo" : "");
       return false;
     }
 
