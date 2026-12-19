@@ -1,5 +1,7 @@
 """Fase 1d, cluster duelo e regras do motor: um teste (ou mais) por bug do relatório do Erick."""
 import httpx
+import re
+
 import pytest
 
 from app.config import Settings
@@ -529,3 +531,131 @@ def test_bug10_pocao_aplica_o_efeito_sem_teste_mesmo_com_o_arbitro_pedindo_um():
             assert res["rolagem"] is None, (texto, res["linhas"])
             assert espera in "\n".join(res["linhas"]) and res["mundo"]["inventario"] == []
             assert not any("CD" in linha for linha in res["linhas"])
+
+
+# ---------------------------------------------------------------- bug 11
+from app.engine.resolve import format_locked  # noqa: E402
+from app.story import atores_trocados, parse_narration  # noqa: E402
+
+
+def test_bug11_numero_em_branco_e_falha_de_geracao():
+    assert parse_narration("<narrativa>O golpe entra. O dano é de d +  = . Kong cambaleia.</narrativa>").lacunas
+    assert not parse_narration("<narrativa>O golpe entra. Kong cambaleia.</narrativa>").lacunas
+
+
+def test_bug11_missao_troca_a_cena_com_lacuna_pela_reserva_do_motor():
+    from app.turno_etapas import ConferenciaCena
+
+    resolved = {"rolagem": {"tipo": "ataque", "resultado": "sucesso", "dano": 7},
+                "mundo": {"vida": 10, "inimigos": [{"nome": "Lobo", "vida": 5, "vidaMax": 12}]}}
+    antes = {"vida": 10, "inimigos": [{"nome": "Lobo", "vida": 12, "vidaMax": 12}]}
+    conf = ConferenciaCena(resolved=resolved, world=antes, abertura=False, texto_jogador="Ataco o lobo", progresso={},
+                           conhecimento=None, certezas=None, abertura_gravada="", vida_antes=10)
+    parsed = parse_narration("<narrativa>Você avança. O dano é de d +  = . O lobo uiva.</narrativa>")
+    cena, _valida = conf.corrigir(parsed, {"lacuna": True}, False)
+    assert "Lobo sofre 7 de dano" in cena.narrative
+
+
+def test_bug11_pv_do_alvo_vao_travados():
+    texto = format_locked({"linhas": [], "rolagem": None, "mundo": {"vida": 9, "vidaMax": 20,
+                                                                     "inimigos": [{"nome": "Rizzo", "vida": 4, "vidaMax": 18, "ativo": True}]}})
+    assert '"alvos": [{"nome": "Rizzo", "vida": 4, "vidaMax": 18}]' in texto
+
+
+def test_bug11_atores_trocados():
+    assert atores_trocados("Rizzo avança e golpeia Kong no ombro.", "Kong", "Rizzo", ator_ferido=False, outro_agiu=False)
+    assert atores_trocados("Kong sofre o corte e recua.", "Kong", "Rizzo", ator_ferido=False, outro_agiu=False)
+    assert not atores_trocados("Kong golpeia Rizzo, que recua.", "Kong", "Rizzo", ator_ferido=False, outro_agiu=False)
+    assert not atores_trocados("Rizzo revida e acerta Kong.", "Kong", "Rizzo", ator_ferido=True, outro_agiu=True)
+
+
+@pytest.mark.asyncio
+async def test_bug11_duelo_recusa_a_cena_com_numero_em_branco(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        ids = {}
+        for nome in ("rizzo", "sasa"):
+            token = (await client.post("/api/cadastro", json={"usuario": nome, "senha": "segredo"})).json()["token"]
+            h = {"Authorization": f"Bearer {token}"}
+            ficha = (await client.post("/api/personagens", headers=h, json={**SHEET, "nome": nome.title()})).json()
+            ids[nome] = (h, ficha["id"])
+        duel_id = (await client.post("/api/duelos", headers=ids["rizzo"][0],
+                                     json={"adversario": "sasa", "personagemId": ids["rizzo"][1]})).json()["id"]
+        await client.post(f"/api/duelos/{duel_id}/aceitar", headers=ids["sasa"][0], json={"personagemId": ids["sasa"][1]})
+        views = {n: (await client.get(f"/api/duelos/{duel_id}", headers=ids[n][0])).json() for n in ids}
+        first = next(n for n, v in views.items() if v["suaVez"])
+        narrador = app.state.duels.narrator
+        original = narrador._gather
+
+        async def gather(route, mensagens, expect="prose", **kw):
+            if expect == "prose":
+                return "<narrativa>A rolagem é um total de , e o golpe entra. O dano é de d +  = .</narrativa>", "m", 1, 1
+            return await original(route, mensagens, expect=expect, **kw)
+
+        narrador._gather = gather
+        jogou = (await client.post(f"/api/duelos/{duel_id}/turno", headers=ids[first][0], json={"texto": "Ataco com a espada"})).json()
+        cena = next(m["texto"] for m in reversed(jogou["mensagens"]) if m["papel"] == "narrador")
+        assert "total de ," not in cena and "d +" not in cena
+        assert any(frase in cena for frase in ("de dano.", "escapa do golpe", "sem tirar vida"))
+        # Os números da reserva são os do motor: o dano dito é o que saiu da vida do alvo no placar.
+        alvo = next(n for n in ids if n != first)
+        antes = next(p for p in views[first]["lutadores"] if p["usuario"] == alvo)
+        depois = next(p for p in jogou["lutadores"] if p["usuario"] == alvo)
+        m = re.search(r": (\d+) de dano\.", cena)
+        assert (int(m.group(1)) if m else 0) == int(antes["vida"]) - int(depois["vida"]), cena
+        assert f"fica com {depois['vida']} de {depois['vidaMax']} PV" in cena or "cai." in cena, cena
+    app.state.store.close()
+
+
+def test_bug11_lacunas_do_playtest():
+    from app.story import sem_lacunas
+
+    assert sem_lacunas("Rizzo acerta. O dano causado é de perfurantes. Kong recua.") == "Rizzo acerta. Kong recua."
+    assert sem_lacunas("Rizzo acerta. A vida de kong cai para /. Kong recua.") == "Rizzo acerta. Kong recua."
+    for normal in ("A vida de Kong cai para 12/30.", "O dano é de 7 perfurantes.", "Kong sofre dano perfurante e recua.",
+                   "Ele e/ou ela segue."):
+        assert sem_lacunas(normal) == normal
+
+
+def test_bug11_reserva_do_duelo_usa_os_numeros_do_motor():
+    from app.pvp import narracao_de_reserva_do_duelo
+
+    resolved = {"rolagem": {"tipo": "ataque", "resultado": "sucesso", "dano": 6}}
+    texto = narracao_de_reserva_do_duelo(resolved, "Rizzo", "Kong", 20, {"vida": 14, "vidaMax": 30})
+    assert texto == "O golpe de Rizzo acerta Kong: 6 de dano. Kong fica com 14 de 30 PV."
+    texto = narracao_de_reserva_do_duelo({"rolagem": {"tipo": "ataque", "resultado": "falha"}}, "Rizzo", "Kong", 20,
+                                         {"vida": 20, "vidaMax": 30})
+    assert texto.startswith("Rizzo ataca, mas Kong escapa") and "20 de 30 PV" in texto
+    assert narracao_de_reserva_do_duelo(resolved, "Rizzo", "Kong", 4, {"vida": 0, "vidaMax": 30}).endswith("Kong cai.")
+
+
+@pytest.mark.asyncio
+async def test_bug11_duelo_recusa_a_cena_com_atores_trocados(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        ids = {}
+        for nome in ("rizzo", "kong"):
+            token = (await client.post("/api/cadastro", json={"usuario": nome, "senha": "segredo"})).json()["token"]
+            h = {"Authorization": f"Bearer {token}"}
+            ficha = (await client.post("/api/personagens", headers=h, json={**SHEET, "nome": nome.title()})).json()
+            ids[nome] = (h, ficha["id"])
+        duel_id = (await client.post("/api/duelos", headers=ids["rizzo"][0],
+                                     json={"adversario": "kong", "personagemId": ids["rizzo"][1]})).json()["id"]
+        await client.post(f"/api/duelos/{duel_id}/aceitar", headers=ids["kong"][0], json={"personagemId": ids["kong"][1]})
+        views = {n: (await client.get(f"/api/duelos/{duel_id}", headers=ids[n][0])).json() for n in ids}
+        first = next(n for n, v in views.items() if v["suaVez"])
+        outro = next(n for n in ids if n != first).title()
+        narrador = app.state.duels.narrator
+        original = narrador._gather
+
+        async def gather(route, mensagens, expect="prose", **kw):
+            if expect == "prose":
+                return f"<narrativa>{outro} avança e golpeia {first.title()} no ombro.</narrativa>", "m", 1, 1
+            return await original(route, mensagens, expect=expect, **kw)
+
+        narrador._gather = gather
+        jogou = (await client.post(f"/api/duelos/{duel_id}/turno", headers=ids[first][0],
+                                   json={"texto": "Observo o adversário com calma"})).json()
+        cena = next(m["texto"] for m in reversed(jogou["mensagens"]) if m["papel"] == "narrador")
+        assert f"golpeia {first.title()}" not in cena
+    app.state.store.close()

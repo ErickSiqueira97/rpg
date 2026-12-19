@@ -15,13 +15,14 @@ O duelo é separado das missões: vida e itens do duelo não afetam a saga.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import uuid
 
 from app.engine import antimagia
 from app.engine.combat import weapon_profile
 from app.engine.duel import _hp, profile_from_character
-from app.engine.resolve import _character_resistances, format_locked, parse_intent, resolve_action
+from app.engine.resolve import _character_resistances, contradicts, format_locked, parse_intent, resolve_action
 from app.engine.rng import roll_die, roller
 from app.engine.sheet import armor_class, recompute_pe
 from app.inventory import agrupar, usar as usar_item
@@ -30,7 +31,9 @@ from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_te
 from app.plans import daily_limit, day_key, effective_plan, llm_route
 from app.engine.acao_testes import HEROIC_WORDS, pode_rerrolar
 from app.story import separar_nomes_colados
-from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
+from app.story import Character, atores_trocados, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
+
+log = logging.getLogger(__name__)
 
 TURN_SECONDS = 24 * 3600
 INVITE_SECONDS = 48 * 3600
@@ -925,12 +928,34 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = separar_nomes_colados(parse_narration(raw).narrative.strip(),
-                                              [parts[0]["nome"], parts[1]["nome"]])
+            parsed = parse_narration(raw)
+            narrative = separar_nomes_colados(parsed.narrative.strip(), [parts[0]["nome"], parts[1]["nome"]])
             if moralizes(narrative):
                 narrative = strip_moralizing(narrative)
-            if not narrative:
+            if not narrative and not parsed.lacunas:
                 raise DuelError(503, "narrador", "O narrador não devolveu a cena. Nada foi gravado; tente de novo.")
+            # Fase 1d, bug 11: número em branco ou quem age e quem sofre trocados é falha de geração. A cena não vai
+            # para a tela; no lugar dela, a narração de reserva com os números do motor.
+            outro_nome = parts[other_seat]["nome"]
+            ator_ferido = int((resolved.get("mundo") or {}).get("vida") or 0) < vida_antes.get(str(seat), 0)
+            outro_agiu = any(outro_nome in linha and re.search(r"\bataca\b|oportunidade", linha)
+                             for linha in resolved.get("linhas") or [])
+            # A mesma conferência da missão (turno_etapas.ConferenciaCena): número em branco e resultado contradito;
+            # mais a do duelo, atores trocados.
+            motivo = ("número em branco" if parsed.lacunas or not narrative
+                      else "resultado contradito" if contradicts(narrative, resolved)
+                      else "atores trocados" if atores_trocados(narrative, parts[seat]["nome"], outro_nome,
+                                                                ator_ferido=ator_ferido, outro_agiu=outro_agiu)
+                      else "")
+            if motivo:
+                log.warning("duelo %s: narração recusada (%s); vai a de reserva", duel_id, motivo)
+                # A vida do alvo depois do golpe está no espelho dele dentro do mundo de quem jogou (o mundo do alvo
+                # só é atualizado logo abaixo).
+                espelho = ((resolved.get("mundo") or {}).get("inimigos") or [{}])[0]
+                narrative = narracao_de_reserva_do_duelo(
+                    resolved, parts[seat]["nome"], outro_nome, vida_antes.get(str(other_seat), 0),
+                    {"vida": espelho.get("vida"),
+                     "vidaMax": espelho.get("vidaMax") or state["mundos"][str(other_seat)].get("vidaMax")})
 
             new_world = resolved["mundo"]
             other_world = state["mundos"][str(other_seat)]
@@ -987,6 +1012,28 @@ class DuelService:
             if not saved:
                 self.store.refund_turn(user.id, day)
         return self.view(user, duel_id)
+
+
+def narracao_de_reserva_do_duelo(resolved: dict, ator: str, alvo: str, vida_antes_alvo: int, mundo_alvo: dict) -> str:
+    """Fase 1d, bug 11: a cena do turno feita só com o que o motor resolveu, quando a da IA falhou."""
+    roll = resolved.get("rolagem") or {}
+    tipo, resultado = str(roll.get("tipo") or ""), str(roll.get("resultado") or "")
+    vida, vida_max = max(0, int(mundo_alvo.get("vida") or 0)), int(mundo_alvo.get("vidaMax") or 0)
+    dano = max(0, vida_antes_alvo - vida)
+    if tipo in {"ataque", "tecnica"} and roll.get("efeito") not in {"cura", "vigor", "utilidade"}:
+        golpe = "a técnica de " + ator if tipo == "tecnica" else "o golpe de " + ator
+        if resultado == "sucesso" and dano:
+            frase = f"{golpe[0].upper() + golpe[1:]} acerta {alvo}: {dano} de dano."
+        elif resultado == "sucesso":
+            frase = f"{golpe[0].upper() + golpe[1:]} acerta {alvo}, sem tirar vida."
+        else:
+            frase = f"{ator} ataca, mas {alvo} escapa do golpe."
+        return frase + (f" {alvo} cai." if vida <= 0 else f" {alvo} fica com {vida} de {vida_max} PV.")
+    rotulo = str(roll.get("rotulo") or "").strip()
+    if resultado in {"sucesso", "falha"}:
+        quanto = "consegue" if resultado == "sucesso" else "não consegue"
+        return f"{ator} tenta" + (f" ({rotulo})" if rotulo else "") + f" e {quanto}. {alvo} observa, à espera."
+    return f"{ator} age, e {alvo} observa, à espera da próxima investida."
 
 
 def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int]:

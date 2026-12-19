@@ -121,8 +121,11 @@ def narracao_escolhida(unica: dict, intent: dict, resolved: dict) -> ParsedTurn 
     texto = (texto or "").strip()
     if not texto:
         return None
-    beat = " ".join(str(estado.get("beat") or "").split())[:240] or " ".join(texto.split())[:180]
-    return ParsedTurn(narrative=texto[:6000], beat=beat, patch=estado)
+    from app.story import sem_lacunas
+
+    limpo = sem_lacunas(texto)  # Fase 1d, bug 11: número em branco também aqui é falha de geração
+    beat = " ".join(str(estado.get("beat") or "").split())[:240] or " ".join(limpo.split())[:180]
+    return ParsedTurn(narrative=limpo[:6000], beat=beat, patch=estado, lacunas=limpo != texto)
 
 
 def como_bloco(parsed: ParsedTurn) -> str:
