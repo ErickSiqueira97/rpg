@@ -1383,8 +1383,8 @@ body > .barra-superior .aparencia > summary::before {
 #lobby :is(.carta-titulo, .carta-linha) .sem-quebra { white-space: nowrap; }
 #lobby .carta-titulo { overflow-wrap: normal; hyphens: manual; }
 
-/* Aventuras: o carrossel ocupa a coluna inteira, como na Saga. */
-#lobby #aventuras { display: block; min-width: 0; }
+/* Aventuras (Em andamento e Histórico): o carrossel ocupa a coluna inteira, como na Saga, e não uma coluna da grade .cards. */
+#lobby :is(#aventuras, #aventuras-historico) { display: block; min-width: 0; }
 #lobby .aventura-detalhe .aventura-barra { display: block; max-width: none; height: 0.5rem; margin-top: 0.25rem; }
 #lobby .aventura-detalhe .aventura-barra > span { display: block; height: 100%; background: var(--ouro); }
 
@@ -1495,7 +1495,7 @@ body > .barra-superior .aparencia > summary::before {
 .perfil .medalha-progresso > .medalha-barra { grid-column: 1; }
 .perfil .medalha-progresso > .medalha-conta { grid-column: 2; }
 /* Carrossel com um cartão só (ex.: uma aventura): no computador, o mesmo cartão centrado dos outros. */
-#lobby #tela-aventuras #aventuras { display: block; max-width: none; width: 100%; }
+#lobby #tela-aventuras :is(#aventuras, #aventuras-historico) { display: block; max-width: none; width: 100%; }
 @media (min-width: 48rem) {
   #lobby .carrossel[data-unico] .carrossel-trilho { padding-inline: calc(50% - min(17rem, 35%)); }
 }
@@ -2136,7 +2136,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras { grid-column: 1; grid-row: 1; }
   #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras-mais { grid-column: 2; grid-row: 1; margin: 0; }
 }
-#lobby #tela-aventuras #aventuras .carrossel[data-unico] .carrossel-trilho { padding-inline: 0; }
+#lobby #tela-aventuras #aventuras-historico:has(.carrossel[data-unico]) { max-width: 34rem; margin-inline: auto; }
+#lobby #tela-aventuras :is(#aventuras, #aventuras-historico) .carrossel[data-unico] .carrossel-trilho { padding-inline: 0; }
 @media (min-width: 64rem) { #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 34rem)); } }
 @media (min-width: 64rem) { #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]) { min-height: min(calc(100dvh - 22rem), 40rem); } }
 
