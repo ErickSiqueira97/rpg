@@ -343,7 +343,8 @@
     ideias.push(...atalhosDeTecnica(eu, alvo));
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
     // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
-    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
+    // Fase 2, Prompt 1: com a oferta aberta a vez fica com você; aceitar ou recusar fecha a jogada que falhou.
+    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração." }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração." });
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));

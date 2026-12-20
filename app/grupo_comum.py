@@ -81,7 +81,8 @@ VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
           "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
           "sumido", "tamanho", "noAr", "resisteVeneno",
-          "fugaHeroi", "caca")  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
+          "fugaHeroi", "caca",  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
+          "ofertaInspiracao", "salvaguardaFalhou")  # Fase 2, Prompt 1: a oferta de Inspiração é do herói que rolou
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).

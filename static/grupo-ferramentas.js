@@ -124,7 +124,8 @@ function desenharIdeias(d) {
   }
   const ideias = ideiasDaCena(mundo);
   // Bug 21 (15/12): a rerrolagem com Inspiração aparece na mesa em grupo, como na missão.
-  if (d.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
+  // Fase 2, Prompt 1: a resposta à oferta é resolvida na hora, fora da rodada, sem gastar turno.
+  if (d.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração." }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração." });
   // No celular o painel da ação cobre a votação: o primeiro atalho leva até ela.
   if (d.votacao && !d.votacao.meuVoto && !d.pausa) ideias.unshift({ rotulo: "Votar na decisão", nota: "não gasta turno", votacao: true });
   ideias.forEach((ideia) => {

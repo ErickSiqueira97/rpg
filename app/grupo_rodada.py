@@ -7,7 +7,7 @@ import json
 from app import termo_conduta
 from app.engine.equipment import grant_starting_kit
 from app import caca, mesa_escala, mesa_missoes
-from app.engine.resolve import fresh_world
+from app.engine.resolve import fresh_world, resolve_action
 from app.engine.world import apply_satchel
 from app.grupo_comum import (
     CAMPO_PAUSA,
@@ -256,26 +256,15 @@ class RodadaDaMesa:
             raise GrupoErro(400, "acao_vazia", "Escreva o que seu personagem faz antes de marcar pronto.")
         if frente:
             self._mudar_frente(grupo, user.id, frente)
+        if pronto and self._responder_inspiracao(grupo, user, texto):
+            return self.ver(user, grupo_id)  # Fase 2, Prompt 1: resposta à oferta, fora da rodada e sem gastar turno
         rodada = int(grupo["round"])
         atual = self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?", (grupo_id, rodada, user.id))
         ja_pronto = bool(atual and atual[0]["pronto"])
         now = self.now()
         dia = atual[0]["turno_dia"] if ja_pronto else ""
         if pronto and not ja_pronto:
-            termo_conduta.exigir(self.store, user.id, GrupoErro)  # Fase 2, item 24
-            recusa = await self.narrator.moderator.check(texto, "input")
-            if recusa:
-                raise GrupoErro(400, "moderacao", recusa)
-            # Limite diário de turnos com narrador (opção A): no limite, a ação não entra na rodada, nada é
-            # gasto e a mesa segue sem esperar este jogador (_todos_prontos o deixa de fora).
-            aviso = self._aviso_limite_ia(user.id)
-            if aviso is not None:
-                raise GrupoErro(429, "limite_ia", aviso["mensagem"])
-            dia = day_key(now, self.settings.day_offset_hours)
-            # Contador único (Fase 1d): o mesmo teto da missão e do lobby.
-            permitido, _usados = self.store.consume_turn(user.id, dia, self._limite_ia(user.id))
-            if not permitido:
-                raise GrupoErro(402, "cota", "Seus turnos de hoje acabaram. Eles voltam no próximo reset.")
+            dia = await self._entrar_na_rodada(user, texto, now)
         if not pronto and ja_pronto:
             self.store.refund_turn(user.id, dia)
             dia = ""
@@ -289,6 +278,53 @@ class RodadaDaMesa:
         if pronto and self._todos_prontos(grupo_id, rodada):
             await self._rodada_completa(grupo_id)
         return self.ver(user, grupo_id)
+
+    async def _entrar_na_rodada(self, user, texto: str, now: int) -> str:
+        """A ação marcada como pronta: termo de conduta, moderação, limite do narrador e o turno do dia. Devolve o dia."""
+        termo_conduta.exigir(self.store, user.id, GrupoErro)  # Fase 2, item 24
+        recusa = await self.narrator.moderator.check(texto, "input")
+        if recusa:
+            raise GrupoErro(400, "moderacao", recusa)
+        # Limite diário de turnos com narrador (opção A): no limite, a ação não entra na rodada, nada é
+        # gasto e a mesa segue sem esperar este jogador (_todos_prontos o deixa de fora).
+        aviso = self._aviso_limite_ia(user.id)
+        if aviso is not None:
+            raise GrupoErro(429, "limite_ia", aviso["mensagem"])
+        dia = day_key(now, self.settings.day_offset_hours)
+        # Contador único (Fase 1d): o mesmo teto da missão e do lobby.
+        permitido, _usados = self.store.consume_turn(user.id, dia, self._limite_ia(user.id))
+        if not permitido:
+            raise GrupoErro(402, "cota", "Seus turnos de hoje acabaram. Eles voltam no próximo reset.")
+        return dia
+
+    def _responder_inspiracao(self, grupo, user, texto: str) -> bool:
+        """Fase 2, Prompt 1: "Uso minha inspiração" ou "Mantenho o resultado" logo depois da rolagem que falhou é parte
+        dela, não a ação da próxima rodada: o motor resolve na hora (como a poção da mochila, `usar_item`), sem
+        narrador, sem gastar turno do dia e sem marcar pronto. Devolve se era resposta."""
+        from app.engine.oferta_inspiracao import resposta
+        from app.grupo_narracao import _guardar_inspiracao
+
+        mundo = json.loads(grupo["world_json"] or "{}")
+        heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user.id)
+        membro = self._membro(grupo["id"], user.id)
+        ficha = self.store.get_character(user.id, membro["character_id"]) if membro["character_id"] else None
+        if ficha is None or not isinstance(heroi, dict) or not resposta(heroi, texto):
+            return False
+        frente = heroi.get("local") or ""
+        visao = _visao(mundo, heroi)
+        visao["heroiChave"] = user.id
+        now = self.now()
+        resolvido = resolve_action(character=ficha, world=visao, action=texto, intent={"tipo": "nenhum"},
+                                   seed=f"{grupo['id']}|{grupo['round']}|{user.id}|inspiracao", mode="missao",
+                                   profile="normal", abertura=False, now=now)
+        _guardar_inspiracao(self.store, ficha, resolvido)
+        _devolver(mundo, user.id, resolvido["mundo"], frente)
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET world_json = ?, updated_at = ? WHERE id = ?",
+                            (json.dumps(mundo, ensure_ascii=False), now, grupo["id"]))
+            self._mensagem(grupo["id"], int(grupo["round"]), "sistema", None,
+                           f"{ficha.name}: " + " ".join(resolvido.get("linhas") or []), now)
+        return True
 
     def _mudar_frente(self, grupo, user_id: str, frente: str) -> None:
         mundo = json.loads(grupo["world_json"] or "{}")

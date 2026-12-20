@@ -30,6 +30,7 @@ from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.plans import day_key, effective_plan, llm_route
 from app.engine.acao_testes import pode_rerrolar
+from app.engine.oferta_inspiracao import resposta as resposta_a_inspiracao
 from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
@@ -837,6 +838,53 @@ class DuelService:
                                 (json.dumps(state, ensure_ascii=False), now, duel_id))
         return self.view(user, duel_id)
 
+    def _turno_sem_ia(self, user, duel_id: str, duel, me, player_text: str, now: int) -> dict | None:
+        """Jogadas que o motor responde sem árbitro nem narrador e sem gastar turno do dia: a rendição e a resposta à
+        oferta de Inspiração (Fase 2, Prompt 1). None: turno normal."""
+        seat = int(me["seat"])
+        if SURRENDER.search(_fold(player_text)):
+            with self.store._lock, self.db:
+                self._message(duel_id, seat, "jogador", player_text, now)
+                me_snap = json.loads(me["snapshot_json"])
+                self._finish(duel_id, 1 - seat, "rendicao", now, f"{me_snap['nome']} se rende. Fim do duelo.")
+            return self.view(user, duel_id)
+        state = json.loads(duel["state_json"])
+        if not resposta_a_inspiracao(state["mundos"][str(seat)], player_text):
+            return None
+        return self._responder_inspiracao(user, duel_id, duel, seat, state, player_text, now)
+
+    def _responder_inspiracao(self, user, duel_id: str, duel, seat: int, state: dict, player_text: str, now: int) -> dict:
+        """Aceitar rerrola o d20 que falhou (o dano do acerto vale no oponente); recusar guarda a Inspiração. Os dois
+        fecham a ação original: a vez passa como teria passado sem a oferta (`_proxima_vez`)."""
+        other_seat = 1 - seat
+        parts = {p["seat"]: json.loads(p["snapshot_json"]) for p in self._participants(duel_id)}
+        world = state["mundos"][str(seat)]
+        vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
+        resolved = resolve_action(character=_character_from(parts[seat]), world=world, action=player_text,
+                                  intent={"tipo": "nenhum"}, seed=f"{duel_id}|{duel['round']}|{seat}|inspiracao",
+                                  mode="missao", profile="normal", abertura=False, now=now)
+        _absorver_no_oponente(resolved, state["mundos"][str(other_seat)], parts[other_seat]["nome"])
+        _sincronizar_vidas(state, seat, resolved)
+        state["ultimaRolagem"] = {"id": f"{duel_id}|{duel['round']}|{seat}|inspiracao", "assento": seat,
+                                  "rodada": int(duel["round"]), "mesa": resolved.get("mesa"), "vidaAntes": vida_antes}
+        vez, next_round = _proxima_vez(resolved, duel, state, seat)
+        with self.store._lock, self.db:
+            self._message(duel_id, seat, "jogador", player_text, now)
+            self._message(duel_id, seat, "narrador", "\n".join(line for line in resolved.get("linhas") or [] if line), now)
+            self.db.execute(
+                "UPDATE duels SET state_json = ?, turn_seat = ?, turn_deadline = ?, round = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(state, ensure_ascii=False), vez, now + TURN_SECONDS, next_round, now, duel_id))
+            self._gravar_retrato(duel_id, seat, _ficha_com_inspiracao(parts[seat], resolved))
+            self._fim_por_vida(duel_id, seat, state, parts, now)
+        return self.view(user, duel_id)
+
+    def _fim_por_vida(self, duel_id: str, seat: int, state: dict, parts: dict, now: int) -> None:
+        other_seat = 1 - seat
+        if int(state["mundos"][str(other_seat)].get("vida") or 0) <= 0:
+            self._finish(duel_id, seat, "vitoria", now, f"{parts[other_seat]['nome']} cai. Vitória de {parts[seat]['nome']}.")
+        elif int(state["mundos"][str(seat)].get("vida") or 0) <= 0:
+            self._finish(duel_id, other_seat, "vitoria", now, f"{parts[seat]['nome']} cai. Vitória de {parts[other_seat]['nome']}.")
+
     async def turn(self, user, duel_id: str, text: str) -> dict:
         player_text = " ".join(str(text or "").split())
         if not player_text:
@@ -855,12 +903,9 @@ class DuelService:
         other_seat = 1 - seat
         now = self.now()
 
-        if SURRENDER.search(_fold(player_text)):
-            with self.store._lock, self.db:
-                self._message(duel_id, seat, "jogador", player_text, now)
-                me_snap = json.loads(me["snapshot_json"])
-                self._finish(duel_id, other_seat, "rendicao", now, f"{me_snap['nome']} se rende. Fim do duelo.")
-            return self.view(user, duel_id)
+        sem_ia = self._turno_sem_ia(user, duel_id, duel, me, player_text, now)
+        if sem_ia is not None:
+            return sem_ia
 
         refusal = await self.narrator.moderator.check(player_text, "input")
         if refusal:
@@ -928,14 +973,7 @@ class DuelService:
                 raise DuelError(503, "narrador", "O narrador não devolveu a cena. Nada foi gravado; tente de novo.")
             narrative = conferir_narracao_do_duelo(narrative, resolved, world, player_text)
 
-            new_world = resolved["mundo"]
-            other_world = state["mundos"][str(other_seat)]
-            proxy = (new_world.get("inimigos") or [{}])[0]
-            other_world["vida"] = max(0, int(proxy.get("vida") or 0))
-            if other_world.get("inimigos"):
-                other_world["inimigos"][0]["vida"] = max(0, int(new_world.get("vida") or 0))
-            state["mundos"][str(seat)] = new_world
-            state["mundos"][str(other_seat)] = other_world
+            _sincronizar_vidas(state, seat, resolved)
             # Mesa de dados: o que o motor rolou neste turno, para os dois assentos verem.
             # O id é o mesmo da semente: a tela anima cada rolagem uma vez só.
             state["ultimaRolagem"] = {
@@ -959,10 +997,7 @@ class DuelService:
                     (json.dumps(state, ensure_ascii=False), vez, now + TURN_SECONDS, next_round, now, duel_id),
                 )
                 self._gravar_retrato(duel_id, seat, ficha_nova)
-                if other_world["vida"] <= 0:
-                    self._finish(duel_id, seat, "vitoria", now, f"{parts[other_seat]['nome']} cai. Vitória de {parts[seat]['nome']}.")
-                elif int(new_world.get("vida") or 0) <= 0:
-                    self._finish(duel_id, other_seat, "vitoria", now, f"{parts[seat]['nome']} cai. Vitória de {parts[other_seat]['nome']}.")
+                self._fim_por_vida(duel_id, seat, state, parts, now)
             saved = True
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
@@ -989,10 +1024,24 @@ def conferir_narracao_do_duelo(narrativa: str, resolved: dict, antes: dict, joga
     return narrativa
 
 
+def _sincronizar_vidas(state: dict, seat: int, resolved: dict) -> None:
+    """O mundo de quem jogou volta ao estado e a vida dos dois fica igual nos dois mundos (o oponente é o inimigo)."""
+    new_world = resolved["mundo"]
+    other_world = state["mundos"][str(1 - seat)]
+    proxy = (new_world.get("inimigos") or [{}])[0]
+    other_world["vida"] = max(0, int(proxy.get("vida") or 0))
+    if other_world.get("inimigos"):
+        other_world["inimigos"][0]["vida"] = max(0, int(new_world.get("vida") or 0))
+    state["mundos"][str(seat)] = new_world
+
+
 def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int]:
     """De quem é a vez depois do turno. Dado de bônus, Inspiração rerrolada ou pedido sem efeito (semRodada) não são
-    ação nova: a vez continua com quem jogou (bug 21, 15/12). Antes o duelo passava a vez mesmo assim."""
-    if resolved.get("semRodada"):
+    ação nova: a vez continua com quem jogou (bug 21, 15/12). Antes o duelo passava a vez mesmo assim.
+
+    Fase 2, Prompt 1: com a oferta de Inspiração aberta, a vez fica com quem rolou (a resolução ainda não fechou); a
+    resposta (aceitar ou recusar) fecha a ação original, e a vez passa como teria passado sem a oferta."""
+    if resolved.get("ofertaInspiracao") or (resolved.get("semRodada") and not resolved.get("inspiracaoResposta")):
         return seat, int(duel["round"])
     other_seat = 1 - seat
     return other_seat, int(duel["round"]) + (1 if other_seat == int(state.get("primeiro", 0)) else 0)

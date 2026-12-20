@@ -75,17 +75,28 @@ def usar(character, world: dict, sheet: dict, inimigo: dict, especial: dict, see
     linha = (f"💥 {nome} usa {especial.get('nome') or 'a ação especial'}: salvaguarda de {ATTR_NAMES.get(atributo, atributo)} "
              f"{usado} + {bonus} = {total} vs CD {cd} — {'você resiste' if passou else 'falha'}")
     partes = []
+    devolve = 0
     if especial.get("dano"):
         qtd, lados = (int(v) for v in especial["dano"])
         rng = roller(seed + "|dano")
         bruto = max(1, sum(roll_die(rng, lados) for _ in range(qtd)) + int(especial.get("danoMod") or 0))
         tipo = str(especial.get("tipoDano") or inimigo.get("tipoDano") or "contundente")
         dano = apply_resistance(bruto // 2 if passou else bruto, tipo, _character_resistances(sheet, world))
+        vida_antes = int(world.get("vida") or 0)
         _apply_damage(world, dano, mode=mode, profile=profile, crit=False, sheet=sheet)
+        # Fase 2, Prompt 1: se a Inspiração rerrolar e passar, volta a diferença para a metade (só o que saiu da vida).
+        devolve = min(dano - apply_resistance(bruto // 2, tipo, _character_resistances(sheet, world)),
+                      vida_antes - int(world.get("vida") or 0))
         partes.append(f"{dano} {tipo}")
     if especial.get("condicao") and not passou:
         rodadas = max(1, min(RODADAS_MAX, int(especial.get("rodadas") or 1)))
         if cond.aplicar(world, str(especial["condicao"]), rodadas, cd=cd, salvar=atributo):
             partes.append(f"{cond.nome(str(especial['condicao']))} ({rodadas} rodadas)")
+    if not passou:
+        from app.engine.oferta_inspiracao import guardar_salvaguarda
+
+        guardar_salvaguarda(world, sheet, {"rotulo": f"Salvaguarda de {ATTR_NAMES.get(atributo, atributo)}", "usado": usado,
+                                           "bonus": bonus, "cd": cd, "devolve": max(0, devolve),
+                                           "condicao": str(especial.get("condicao") or "")})
     fim = f" · {', '.join(partes)}" if partes else ""
     return [f"{linha}{fim}. Vida {world.get('vida')}/{world.get('vidaMax')}."]

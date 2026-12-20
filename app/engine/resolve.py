@@ -193,6 +193,40 @@ def resolve_action(
     abertura: bool,
     now: int,
 ) -> dict:
+    """Resolve a ação do jogador (missão, saga, mesa em grupo e duelo).
+
+    Fase 2, Prompt 1: a Inspiração Heroica é oferecida pelo motor no fim da resolução que falhou, e a resposta à
+    oferta (aceitar ou recusar) é resolvida aqui, antes de tudo, sem abrir rodada (app/engine/oferta_inspiracao.py)."""
+    from app.engine import oferta_inspiracao
+
+    if not abertura and isinstance(world, dict) and isinstance(world.get(oferta_inspiracao.CAMPO), dict):
+        world = json.loads(json.dumps(world))
+        sheet = json.loads(json.dumps(character.sheet or {}))
+        with registrar_dados() as registro:
+            resposta = oferta_inspiracao.responder(character, world, sheet, action, seed)
+        if resposta is not None:
+            resposta["mesa"] = montar_pedido(registro, seed, resposta.get("rolagem"))
+            return resposta
+    res = _resolver(character=character, world=world, action=action, intent=intent, seed=seed, mode=mode,
+                    profile=profile, abertura=abertura, now=now)
+    if not abertura:
+        ficha = res.get("sheet")
+        oferta_inspiracao.oferecer(res, ficha if isinstance(ficha, dict) else (character.sheet or {}))
+    return res
+
+
+def _resolver(
+    *,
+    character,
+    world: dict,
+    action: str,
+    intent: dict,
+    seed: str,
+    mode: str,
+    profile: str,
+    abertura: bool,
+    now: int,
+) -> dict:
     """Resolve a ação do jogador. Na Prova da Guilda, as etapas sem luta são do motor da Prova
     (app/engine/prova.py) e a luta contra o Boneco de Aferição é a de sempre, com o não letal depois."""
     from dataclasses import is_dataclass, replace
