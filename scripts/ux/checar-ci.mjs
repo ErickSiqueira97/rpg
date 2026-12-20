@@ -50,6 +50,33 @@ async function emAndamento(p) {
   await p.evaluate(() => document.querySelector("#retomar-dialog[open] [data-retomar=continuar]")?.click());
 }
 
+// Mapa na frente da missão (16/12, PR #275): no computador, o painel (Missão com o mapa, Mochila, Técnicas, Diário) fica
+// na coluna ao lado e nunca cobre a narração nem a ação. Caixa que não aparece é falha, não passe livre.
+const corta = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+async function semSobreposicao(p, tag, largura) {
+  await p.setViewportSize({ width: largura, height: 900 });
+  await p.waitForTimeout(400);
+  for (const aba of ["missao", "inventario", "tecnicas", "diario"]) {
+    await p.evaluate((a) => document.querySelector("#tab-" + a)?.click(), aba);
+    await p.waitForTimeout(250);
+    const r = await p.evaluate((a) => {
+      const caixa = (sel) => { const e = document.querySelector(sel); if (!e || !e.checkVisibility()) return null;
+        const c = e.getBoundingClientRect(); return c.width && c.height ? { x: c.x, y: c.y, w: c.width, h: c.height } : null; };
+      return { aba: caixa("#painel-" + a), log: caixa("#jogo .coluna-log"), painel: caixa("#coluna-painel"), acao: caixa("#acao"),
+        narracao: caixa("#jogo .log-moldura"), mapa: caixa("#missao-mapa .mp-quadro") || caixa("#missao-mapa") };
+    }, aba);
+    const livre = (a) => Boolean(a && r.acao && r.narracao && !corta(a, r.acao) && !corta(a, r.narracao));
+    const lado = Boolean(r.log && r.painel && r.painel.x >= r.log.x + r.log.w - 1);
+    ok(r.aba, `${tag} mesa (${aba}): a aba abre no painel`);
+    ok(lado, `${tag} mesa (${aba}): o painel fica na coluna ao lado da cena` + (lado ? "" : " " + JSON.stringify(r)));
+    ok(livre(r.painel), `${tag} mesa (${aba}): o painel não cobre a narração nem a ação`);
+    if (aba === "missao") ok(livre(r.mapa), `${tag} mesa: o mapa não cobre a narração nem a ação`);
+  }
+  await p.evaluate(() => document.querySelector("#tab-missao")?.click());
+  await p.waitForTimeout(250);
+  await p.screenshot({ path: `${out}/mesa-paineis-${tag}.png` });
+}
+
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "dark"]) {
   const tag = `${w}-${tema}`;
@@ -128,6 +155,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await emAndamento(m.p);
   await m.p.waitForTimeout(1200);
   await tela(m.p, m.erros, "mesa", "#jogo");
+  if (w >= 1280) for (const largura of [1280, 1440]) await semSobreposicao(m.p, `${largura}-${tema}`, largura);
   await m.ctx.close();
 }
 // Bug 3 do playtest de 15/12: em 1920×959 o painel da missão ocupava a largura toda e o mapa cobria a narração e os
