@@ -1,6 +1,6 @@
 # SRD 5.2.1: passagem para quem continuar
 
-> Escrito em 16/12/2026, a pedido do Erick, para outra sessão (ou outra IA) continuar a implantação do SRD 5.2.1
+> Escrito em 16/12/2026 e atualizado em 20/12, a pedido do Erick, para outra sessão (ou outra IA) continuar a implantação do SRD 5.2.1
 > de onde parou. Leia junto com `docs/referencias/prompt-implantar-srd52.md` (o plano e as regras que não se
 > quebram) e `docs/mapa-do-que-falta.md`, seção 5y (o que já entrou, com o PR de cada parte).
 
@@ -11,14 +11,11 @@
 | 0. Atribuição e `origem_srd` | No `main` (PR #257). |
 | 1. Itens mágicos | No `main` (PRs #258 a #262). |
 | 2. Equipamento, venenos e propriedades de arma | No `main` (PRs #268, #269 e #270). |
-| 3. Bestiário | PR inicial (#271) e Lote 1 (#272) no `main`. Lote 2 no PR #276, esperando o "pode subir". Lote 3 pronto e aprovado, abre depois do #276. Lotes 4 a 8 por fazer. |
-| 4. Magias como técnicas | Por fazer. A lista em 7 lotes está em `docs/referencias/srd52-magias-por-lote.md`. |
+| 3. Bestiário | PR inicial (#271), Lote 1 (#272) e Lote 2 (#276) no `main`. Lote 3 no PR deste documento. Lotes 4 a 8 por fazer. |
+| 4. Magias como técnicas | Em andamento em outra sessão: M1 a M3 no `main` (#277, #278, #279) e M4 em PR. Siga o mapa (seção 5y) e os PRs dela; a lista em `docs/referencias/srd52-magias-por-lote.md` é a divisão original. |
 | 5. Talentos, traços e linhagens | Por fazer. |
 | 6. Características de classe | Por fazer. |
 
-Se o Lote 3 não estiver no GitHub, ele está nos arquivos do projeto, em `srd52-etapa3/lote-3.bundle` (um
-`git bundle` com o commit do lote, feito em cima do Lote 2). Para recuperar:
-`git fetch <caminho>/lote-3.bundle lote3-local:lote3-local`.
 
 ## 2. Como trabalhar (o que o Erick já combinou)
 
@@ -105,6 +102,9 @@ Claude Doc e peça o ok num cartão.
 | 8 | Chefes com ação lendária | 20 fichas: aboleth, 10 dragões adultos, 2 anciões, senhor das múmias, 2 esfinges, unicórnio e o vampiro (3 fichas, uma criatura) | Viram chefe pelas regras de `app/engine/chefe.py` (vida no topo, `chefe: true`, convencer só no 20 natural). O conversor já faz isso quando há `legendary_actions`. |
 
 ## 4. Etapa 4: magias como técnicas
+
+> Os lotes M1 a M3 já entraram (PRs #277 a #279) e decidiram na prática quantas técnicas vão para as Vias e quantas
+> viram pergaminho. Siga o que eles fizeram; o que está abaixo é o plano original, útil como referência.
 
 ### O que o jogo já tem
 
