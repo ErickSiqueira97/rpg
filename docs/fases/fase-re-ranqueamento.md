@@ -93,3 +93,22 @@ diff item a item contra a tabela da auditoria, rodou de novo a prova e a vizinha
   `app/saga_ferrugem.py`, `app/saga_herdeiros.py`, `app/saga_mestres.py`, `app/saga_retrato.py`, `app/saga_urdume.py`,
   `app/sagas.py`, `docs/fases/fase-re-ranqueamento.md`, `tests/test_guilda_quadro.py`,
   `tests/test_re_ranqueamento.py`.
+
+## Diagnóstico do CI vermelho no head 733ad5f3 (Caju, 20/12)
+
+A mesa atualizou a branch pra main atual e o CI fechou com **1 falha em `python 3.12`**
+(a outra perna, 3.13, passou no mesmo head). Reprodução local sobre a base atual
+(árvore reconstruída: os 18 arquivos da frente + o conteúdo atual da main, conferido
+arquivo a arquivo por SHA; Python 3.12.3, a versão da perna que falhou):
+
+- Testes da frente + vizinhança (sagas, guilda, aventuras, catálogo, progressão): **302 verdes**.
+- Suíte completa, fora o teste de carga: **3.648 passed, 22 skipped, 0 falhas**.
+- `tests/test_carga.py::test_cem_jogadores_simultaneos` isolado: falha nesta VM com
+  p95 de ~47 s contra o teto de 30 s — **e falha igual, com o mesmo p95, no código da
+  main sem nenhuma mudança desta frente** (conferido duas vezes em 20/12). É a VM local
+  (CPU compartilhada), não a frente.
+
+**Veredito: flaky/ambiental, sem bug do re-ranqueamento.** Nenhum teste determinístico
+falha; a única falha reproduzível é o teste de tempo/carga, cujo modo de falha é o
+ambiente. Este registro sobe pra branch pra re-disparar o CI no head atual como prova
+final. Sem merge — volta pra mesa de merges.
