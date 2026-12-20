@@ -197,13 +197,13 @@ def test_niveis_5_em_diante_nao_mudam_com_a_faixa_inicial():
 
 
 def _concluir(ficha: dict, dia: str, *, xp: int | None = None) -> tuple[int, dict, str]:
-    """Uma conclusão pelas mesmas funções do pagamento do solo: prêmio, teto do dia e XP na ficha.
-    Sem xp, é um contrato de rank E."""
+    """Uma conclusão pelas mesmas funções do pagamento do solo: prêmio, teto do dia, XP na ficha e contador de
+    conclusões, nesta ordem. Sem xp, é um contrato de rank E."""
     from app.engine.sheet import grant_xp
 
     premio = P.recompensa_de_conclusao("E", "missao", ficha["nivel"])
     pago, ficha, premio = P.teto_no_premio(ficha, premio, premio["xp"] if xp is None else xp, dia)
-    return pago, grant_xp(ficha, pago, 0), premio["motivo"]
+    return pago, P.marcar_conclusao(grant_xp(ficha, pago, 0), "missao-de-teste"), premio["motivo"]
 
 
 def _heroi_novo() -> dict:
@@ -223,13 +223,53 @@ def test_aceite_segunda_missao_e_no_mesmo_dia_chega_ao_nivel_2():
     assert (ficha["xp"], ficha["nivel"]) == (306, 2) and "um nível por dia (300 XP hoje" in motivo
 
 
-def test_aceite_conclusao_de_mesa_forte_no_nivel_1_para_no_2():
-    pago, ficha, motivo = _concluir(_heroi_novo(), "d1", xp=4080)
-    assert pago == 300 + 378 == 678
-    assert (ficha["xp"], ficha["nivel"]) == (678, 2) and "teto do dia nos níveis 1 a 4" in motivo
+MOTIVO_PRIMEIRA = "primeira missão: o nível 2 vem a partir da segunda"
 
 
-@pytest.mark.parametrize("ontem", [(180, 180), (4080,)])
+@pytest.mark.parametrize("xp", [300, 306, 318, 480, 4080])  # saga E, contrato D e mesa forte, entre outros
+def test_aceite_primeira_conclusao_para_em_299_no_nivel_1(xp):
+    """Erick, 20/12, regra literal: ninguém sobe de nível na primeira conclusão da vida. O excedente não paga 10%."""
+    pago, ficha, motivo = _concluir(_heroi_novo(), "d1", xp=xp)
+    assert (pago, ficha["xp"], ficha["nivel"], motivo) == (299, 299, 1, MOTIVO_PRIMEIRA)
+    assert ficha["xpDia"]["ganho"] == 299  # o contador do dia guarda o que foi pago
+
+
+def test_primeira_conclusao_que_cabe_em_299_paga_cheio():
+    pago, ficha, motivo = _concluir(_heroi_novo(), "d1", xp=299)
+    assert (pago, ficha["nivel"], motivo) == (299, 1, "")
+
+
+def test_primeira_conclusao_conta_o_xp_que_o_heroi_ja_tinha():
+    """Guardião e Chamado do Poço somam XP antes da conclusão: o limite é do total, não do pagamento."""
+    pago, ficha, motivo = _concluir({**_heroi_novo(), "xp": 43}, "d1", xp=318)
+    assert (pago, ficha["xp"], ficha["nivel"], motivo) == (256, 299, 1, MOTIVO_PRIMEIRA)
+
+
+@pytest.mark.parametrize("primeira, segunda", [(4080, 19), (306, 19), (180, 126)])
+def test_aceite_segunda_conclusao_no_mesmo_dia_sobe_para_o_2(primeira, segunda):
+    _pago, ficha, _motivo = _concluir(_heroi_novo(), "d1", xp=primeira)
+    assert ficha["nivel"] == 1
+    pago, ficha, motivo = _concluir(ficha, "d1", xp=180)
+    assert pago == segunda and ficha["nivel"] == 2  # o resto dos 300 do dia e 10% do que passa
+    assert motivo == P.motivo_do_teto(1)
+
+
+@pytest.mark.parametrize("nivel, xp", [(1, 299), (2, 300), (6, XP_BY_LEVEL[5]), (2, 0)])
+def test_ficha_antiga_sem_contador_nao_perde_na_primeira_conclusao(nivel, xp):
+    """Ficha de antes do contador de conclusões, com XP ou nível acima do começo: só vale o teto do dia."""
+    pago, _ficha, motivo = P.aplicar_teto_diario({"nivel": nivel, "xp": xp}, 4080, "d")
+    orcamento = P.orcamento_do_dia(nivel)
+    assert pago == min(4080, orcamento) + round(max(0, 4080 - orcamento) * 0.1)
+    assert motivo == (P.motivo_do_teto(nivel) if orcamento < 4080 else "")
+
+
+def test_contador_de_conclusoes_vazio_ou_invalido_e_primeira_conclusao():
+    for contador in ({}, None, "lixo"):
+        pago, _ficha, _motivo = P.aplicar_teto_diario({**_heroi_novo(), "conclusoesXp": contador}, 4080, "d")
+        assert pago == 299
+
+
+@pytest.mark.parametrize("ontem", [(180, 180), (4080, 180)])
 def test_aceite_dia_seguinte_no_nivel_2_fecha_o_3_sem_pular(ontem):
     ficha = _heroi_novo()
     for xp in ontem:
@@ -240,6 +280,60 @@ def test_aceite_dia_seguinte_no_nivel_2_fecha_o_3_sem_pular(ontem):
     assert (pago, cheia["xp"], cheia["nivel"], motivo) == (600, antes + 600, 3, "")
     pago, forte, _motivo = _concluir(ficha, "d2", xp=4080)  # nem a mesa forte pula o 3
     assert pago == 600 + 348 and forte["nivel"] == 3
+
+
+# --- o Chamado do Poço na primeira conclusão (Erick, 20/12: fechar o furo)
+
+
+def _concluir_com_chamado(ficha: dict, *, xp: int) -> tuple[dict, str, dict]:
+    """A conclusão do solo e da mesa (app/turno_etapas.pagar_conclusao) até o XP: o prêmio e, logo depois, o objetivo
+    "Conclua uma missão" do Chamado. Devolve a ficha, a linha do Poço e o mundo."""
+    from types import SimpleNamespace
+
+    from app.engine import chamado
+    from app.turno_etapas import _chamado_da_conclusao
+
+    ficha = {**ficha, "chamadoDia": {"dia": chamado.hoje(), "feitos": [], "objetivos": ["concluir", "pocao", "fugir"]}}
+    pago, ficha, _motivo = _concluir(ficha, "d1", xp=xp)
+    mundo: dict = {"eventos": [{"titulo": f"+{pago} XP (missão de rank E)", "descricao": ""}]}
+    heroi = SimpleNamespace(attributes={n: 10 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")})
+    ficha = _chamado_da_conclusao(heroi, mundo, ficha)
+    assert ficha["chamadoDia"]["feitos"] == ["concluir"]  # o objetivo conta para o 3/3 mesmo com o XP cortado
+    assert not ficha.get("xpChamadoPendente")  # o que foi cortado não volta no turno seguinte
+    return ficha, mundo["eventos"][-1]["titulo"], mundo
+
+
+@pytest.mark.parametrize("xp, do_poco", [(4080, 0), (299, 0), (290, 9), (282, 17)])
+def test_chamado_na_primeira_conclusao_para_em_299(xp, do_poco):
+    from app.turno_etapas import uma_linha_de_xp
+
+    ficha, linha, mundo = _concluir_com_chamado(_heroi_novo(), xp=xp)
+    assert (ficha["xp"], ficha["nivel"]) == (299, 1)
+    # A linha anuncia o que foi pago, com o motivo do corte.
+    assert f"cumprido (+{do_poco} XP). 1/3 hoje." in linha and f"reduzido por {MOTIVO_PRIMEIRA}" in linha
+    uma_linha_de_xp(mundo, 0)
+    poco = f" · Chamado do Poço +{do_poco}" if do_poco else ""
+    assert mundo["eventos"][0]["titulo"] == f"+299 XP: missão de rank E +{299 - do_poco}{poco}"
+
+
+def test_chamado_na_primeira_conclusao_que_cabe_em_299_paga_integral():
+    ficha, linha, _mundo = _concluir_com_chamado(_heroi_novo(), xp=281)
+    assert (ficha["xp"], ficha["nivel"]) == (299, 1)
+    assert linha.endswith("cumprido (+18 XP). 1/3 hoje.")
+
+
+@pytest.mark.parametrize("contador", [{"outra-missao": 1}, {"missao-de-teste": 1}])
+def test_chamado_na_segunda_conclusao_paga_integral(contador):
+    """Também quando a segunda repete o roteiro da primeira: o contador segue com uma entrada só, de valor 2."""
+    ficha, linha, _mundo = _concluir_com_chamado({**_heroi_novo(), "conclusoesXp": contador}, xp=290)
+    assert (ficha["xp"], ficha["nivel"]) == (290 + 18, 2)
+    assert linha.endswith("cumprido (+18 XP). 1/3 hoje.")
+
+
+def test_chamado_de_heroi_acima_do_nivel_1_sem_contador_paga_integral():
+    """Ficha antiga, com nível de quem já passou do começo: a primeira conclusão contada não corta o Chamado."""
+    ficha, _linha, _mundo = _concluir_com_chamado({**_heroi_novo(), "nivel": 2, "xp": 300}, xp=180)
+    assert ficha["xp"] == 300 + 180 + 18
 
 
 def test_xp_proporcional_aos_turnos_jogados():
@@ -353,6 +447,42 @@ async def test_api_farol_paga_pelo_rank_e_repetir_paga_metade(tmp_path, dados_no
     app.state.store.close()
 
 
+@pytest.mark.asyncio
+async def test_api_chamado_do_poco_nao_leva_ao_nivel_2_na_primeira_conclusao(tmp_path, dados_no_maximo):  # noqa: F811 (fixture)
+    from app.engine import chamado
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    app.state.narrator.gateway = app.state.gateway = NarradorRoteirizado()
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        h = await _conta(client, "prog_poco")
+        pid = (await client.post("/api/personagens", headers=h, json=FICHA_API)).json()["id"]
+        store = app.state.store
+        uid = store.user_by_username("prog_poco").id
+
+        def preparar(**extra):
+            personagem = store.get_character(uid, pid)
+            personagem.sheet = {**(personagem.sheet or {}), **extra, "chamadoDia": {
+                "dia": chamado.hoje(), "feitos": [], "objetivos": ["concluir", "pocao", "fugir"]}}
+            store.update_character_sheet(personagem)
+
+        preparar(xp=250)
+        sid = await _jogar_farol(client, h, pid)
+        xp1, _runas, sheet = _xp_runas(store, uid, pid)
+        assert (xp1, sheet["nivel"]) == (299, 1) and sheet["chamadoDia"]["feitos"] == ["concluir"]
+        ganhos = store.saga_memory(uid, sid)["mundo"]["ganhosDaConclusao"]
+        assert any("O Poço chama" in g and f"reduzido por {MOTIVO_PRIMEIRA}" in g for g in ganhos)
+        assert not any("Chamado do Poço +" in g for g in ganhos)
+
+        preparar()
+        sid = await _jogar_farol(client, h, pid)  # a segunda, no mesmo roteiro
+        xp2, _runas, sheet = _xp_runas(store, uid, pid)
+        mundo = store.saga_memory(uid, sid)["mundo"]
+        # Além da missão e do Chamado integral, o Guardião paga o dele na luta.
+        assert xp2 - xp1 == mundo["xpGanho"] + 18 + mundo["xpGuardiao"] and sheet["nivel"] == 2
+        assert any("Chamado do Poço +18" in g for g in mundo["ganhosDaConclusao"])
+    app.state.store.close()
+
+
 def _no_nivel_3(store, *herois):
     """Herói do nível da noite de rank D: o prêmio cabe no teto do dia (1.800) e o teste mede só o prêmio."""
     for heroi in herois:
@@ -430,7 +560,7 @@ async def test_api_noite_em_grupo_paga_pelo_nivel_de_cada_heroi(tmp_path):
         teemo = store.get_character(p["teemo"]["uid"], p["teemo"]["c"])
         teemo.sheet = {**(teemo.sheet or {}), "nivel": 6, "xp": XP_BY_LEVEL[5]}
         store.update_character_sheet(teemo)
-        _no_nivel_3(store, p["rizzo"])  # Sasa fica no nível 1: o teto do dia vale também na mesa (Erick, 20/12)
+        _no_nivel_3(store, p["rizzo"])  # Sasa fica no nível 1: a regra da primeira conclusão vale também na mesa
         antes = {n: int(store.get_character(p[n]["uid"], p[n]["c"]).sheet.get("xp") or 0) for n in p}
         nivel_antes = {n: int(store.get_character(p[n]["uid"], p[n]["c"]).sheet.get("nivel") or 1) for n in p}
         gid, _m = await _comecar(client, p)
@@ -446,7 +576,7 @@ async def test_api_noite_em_grupo_paga_pelo_nivel_de_cada_heroi(tmp_path):
         # Mesa de 3 heróis: 20% a mais (estudo da unificação, §3.3).
         cheio = round(P.recompensa_de_conclusao("D", "grupo", nivel_antes["rizzo"])["xp"] * 1.2)
         assert ganhos["rizzo"] == cheio == 576
-        assert nivel_antes["sasa"] == 1 and ganhos["sasa"] == 300 + round((cheio - 300) * 0.1)
-        assert store.get_character(p["sasa"]["uid"], p["sasa"]["c"]).sheet["nivel"] == 2
+        assert nivel_antes["sasa"] == 1 and ganhos["sasa"] == 299  # primeira conclusão da vida: para antes do nível 2
+        assert store.get_character(p["sasa"]["uid"], p["sasa"]["c"]).sheet["nivel"] == 1
         assert ganhos["teemo"] == round(P.XP_POR_RANK["D"] // 4 * 1.2)
     app.state.store.close()

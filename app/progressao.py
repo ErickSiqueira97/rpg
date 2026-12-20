@@ -215,6 +215,7 @@ TETO_DIARIO_A_PARTIR_DO_NIVEL = 1
 TETO_DIARIO_FAIXAS = ((1, 1.0, 0.1), (5, 0.5, 0.1), (11, 1 / 6, 0.1))
 TETO_DIARIO_EXCEDENTE = TETO_DIARIO_FAIXAS[0][2]  # compatível: o excedente da primeira faixa (10% em todas)
 CAMPO_XP_DIA = "xpDia"
+MOTIVO_PRIMEIRA_CONCLUSAO = "primeira missão: o nível 2 vem a partir da segunda"
 
 
 def faixa_do_teto(nivel: int) -> tuple[float, float]:
@@ -260,9 +261,36 @@ def motivo_do_teto(nivel: int) -> str:
     return f"teto do dia {faixa}: {_fracao_texto(fracao)} ({orcamento_do_dia(n)} XP hoje; {resto})"
 
 
+def limite_da_primeira_conclusao(sheet: dict) -> int | None:
+    """Erick, 20/12 (regra literal): ninguém sobe de nível na primeira conclusão da vida do herói. Devolve quanto XP
+    ainda cabe antes do nível 2, ou None quando a regra não vale: já há conclusão no contador, ou a ficha é antiga (sem
+    contador, mas com nível ou XP de quem já passou do começo)."""
+    from app.engine.math import XP_BY_LEVEL
+
+    contagem = sheet.get(CAMPO_CONCLUSOES)
+    if isinstance(contagem, dict) and contagem:
+        return None
+    cabe = XP_BY_LEVEL[1] - 1 - int(sheet.get("xp") or 0)
+    return cabe if cabe > 0 and int(sheet.get("nivel") or 1) <= 1 else None
+
+
+def limite_do_chamado_na_primeira_conclusao(sheet: dict) -> int | None:
+    """Irmã de limite_da_primeira_conclusao para o Chamado do Poço ("Conclua uma missão"), que credita logo depois de
+    marcar_conclusao. Aqui a primeira conclusão já está no contador, por isso a condição é "até 1", e não "vazio".
+    Conta conclusões, não roteiros: repetir a mesma missão deixa uma entrada só, de valor 2, e já é a segunda.
+    Devolve quanto XP ainda cabe antes do nível 2 (0 = nada), ou None quando o Chamado paga integral."""
+    from app.engine.math import XP_BY_LEVEL
+
+    contagem = sheet.get(CAMPO_CONCLUSOES)
+    conclusoes = sum(int(v or 0) for v in contagem.values()) if isinstance(contagem, dict) else 0
+    if conclusoes > 1 or int(sheet.get("nivel") or 1) > 1:
+        return None
+    return max(0, XP_BY_LEVEL[1] - 1 - int(sheet.get("xp") or 0))
+
+
 def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]:
-    """Passa o XP de uma conclusão pelo teto do dia. Devolve o XP pago, a ficha com o contador e o motivo do corte
-    (vazio quando pagou cheio)."""
+    """Passa o XP de uma conclusão pelo teto do dia e pelo limite da primeira conclusão. Devolve o XP pago, a ficha com
+    o contador e o motivo do corte (vazio quando pagou cheio). Chamar antes de grant_xp e de marcar_conclusao."""
     atual = sheet.get(CAMPO_XP_DIA) if isinstance(sheet.get(CAMPO_XP_DIA), dict) else {}
     if atual.get("dia") != dia:
         atual = {"dia": dia, "ganho": 0, "nivel": int(sheet.get("nivel") or 1)}
@@ -273,9 +301,12 @@ def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]
     xp = max(0, int(xp))
     cheio = max(0, min(xp, orcamento - ganho))
     pago = cheio + int(round((xp - cheio) * excedente))
+    motivo = "" if pago == xp else motivo_do_teto(nivel_do_dia)
+    limite = limite_da_primeira_conclusao(sheet)
+    if limite is not None and pago > limite:  # o que passa é cortado, sem os 10%
+        pago, motivo = limite, MOTIVO_PRIMEIRA_CONCLUSAO
     atualizado = dict(sheet)
     atualizado[CAMPO_XP_DIA] = {**atual, "ganho": ganho + pago}
-    motivo = "" if pago == xp else motivo_do_teto(nivel_do_dia)
     return pago, atualizado, motivo
 
 

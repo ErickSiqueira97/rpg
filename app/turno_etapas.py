@@ -554,12 +554,22 @@ def _chamado_da_conclusao(character, world: dict, sheet: dict) -> dict:
     if world.get("pvp") or world.get("treino"):
         return sheet
     from app.engine.chamado import registrar as registrar_chamado
+    from app.progressao import MOTIVO_PRIMEIRA_CONCLUSAO, limite_do_chamado_na_primeira_conclusao
 
-    for linha in registrar_chamado(sheet, "concluir"):
+    linhas = registrar_chamado(sheet, "concluir")
+    pendente = int(sheet.get("xpChamadoPendente") or 0)
+    if pendente > 0:
+        # Erick, 20/12: na primeira conclusão da vida, nem o Chamado leva ao nível 2. O que passa é cortado, e a linha
+        # anuncia só o que foi pago.
+        limite = limite_do_chamado_na_primeira_conclusao(sheet)
+        pago = pendente if limite is None else min(pendente, limite)
+        if pago < pendente and linhas:
+            linhas[0] = (_XP_DO_POCO.sub(f" (+{pago} XP)", linhas[0])
+                         + f" XP do Chamado reduzido por {MOTIVO_PRIMEIRA_CONCLUSAO}.")
+        sheet.pop("xpChamadoPendente")
+        sheet = recompute_pe(grant_xp(sheet, pago, character.attributes["vigor"]), character.attributes)
+    for linha in linhas:
         anotar_evento(world, linha)
-    if int(sheet.get("xpChamadoPendente") or 0) > 0:
-        sheet = recompute_pe(grant_xp(sheet, int(sheet.pop("xpChamadoPendente")), character.attributes["vigor"]),
-                             character.attributes)
     return sheet
 
 
