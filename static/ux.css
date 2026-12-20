@@ -685,22 +685,10 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 .gravura label.chip-escolha:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
 .gravura label.chip-escolha strong { font-weight: 400; }
 
-/* Missão do hub: dificuldade em 2 chips; só a regra da escolhida; botão fixo embaixo. */
+/* Missão do hub: dificuldade em 2 chips; só a regra da escolhida. */
 #lobby .prep-dificuldade .prep-dif-regra { margin: 0; font-size: var(--fs-base); }
 #lobby .prep-dificuldade:has(input[value="normal"]:checked) .prep-dif-regra[data-dif="implacavel"],
 #lobby .prep-dificuldade:has(input[value="implacavel"]:checked) .prep-dif-regra[data-dif="normal"] { display: none; }
-#lobby .acao-fixa {
-  position: sticky; bottom: calc(var(--barra-baixo, 0px) + 0.5rem); z-index: 4; display: flex; gap: 0.6rem; flex-wrap: wrap;
-  margin-top: 0.8rem; padding: 0.6rem 0; background-color: var(--papel); background-image: var(--grao);
-  border-top: 1px solid var(--filete);
-}
-#lobby .acao-fixa > button { margin: 0; min-height: var(--toque-fino); }
-@media (max-width: 40rem) {
-  #lobby .acao-fixa > button { flex: 1 1 auto; }
-  #lobby .prep-acao { flex-wrap: nowrap; }
-  #lobby .prep-acao > button { padding-inline: 0.5rem; letter-spacing: 0.02em; }
-}
-
 /* Treino: três grupos de chips em vez de três selects empilhados. */
 #lobby .treino-escolhas { display: grid; gap: 0.4rem 1.5rem; }
 @media (min-width: 60rem) { #lobby .treino-escolhas { grid-template-columns: auto auto minmax(0, 1fr); } }
@@ -1090,14 +1078,10 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
 
 /* Carrossel de missões (aba Missão do hub): o contêiner deixa de ser grade. */
 #lobby #prep-catalogo { display: block; }
-#lobby .carta-escolhida { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); color: var(--carmim); }
-#lobby .carta-carrossel[data-escolhida] { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
-#lobby .missao-detalhe { margin-top: 0.25rem; }
-#lobby .missao-detalhe .saga-cartao { margin-top: 0; }
 #lobby .missao-etapas { margin-top: 0.6rem; }
 #lobby .missao-etapas .hist-ato { grid-template-columns: 1fr; }
 
-/* Detalhes da campanha em grupo, embaixo do carrossel da porta Sagas. */
+/* Detalhes da campanha em grupo, embaixo do carrossel. */
 #lobby .grupo-detalhe { margin-top: 0.25rem; }
 #lobby .grupo-detalhe .saga-cartao { margin-top: 0; }
 
@@ -2367,16 +2351,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 /* =====================================================================
    Reteste de 10/12 · 04 — Missão no computador e sobras
    ===================================================================== */
-/* 1. Missão na grade (≥64rem): chips de rank filtram os cartões e as bloqueadas ficam num grupo só, recolhido.
-   No celular (carrossel) a barra e o grupo não aparecem, e nenhum cartão é filtrado. */
-#lobby #prep-catalogo > .missao-filtro, #lobby #prep-catalogo > .missao-bloqueadas { display: none; }
-@media (min-width: 64rem) {
-  #lobby #prep-catalogo > .missao-filtro:has(+ .missao-carrossel .carrossel[data-grade]) { display: flex; width: max-content; max-width: 100%; }
-  #lobby #prep-catalogo > .missao-carrossel:has(.carrossel[data-grade]) + .missao-bloqueadas:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo, 0.5rem); justify-content: center; margin: 0.25rem 0 0.75rem; }
-  #lobby #prep-catalogo > .missao-bloqueadas > button { flex: 1 1 14rem; margin: 0; }
-  #lobby #prep-catalogo > .missao-bloqueadas > button[hidden] { display: none; }
-  #lobby #prep-catalogo .carrossel[data-grade] .carrossel-item[data-filtrado] { display: none !important; }
-}
 /* Grade de uma linha (rpgCarrossel.umaLinha): o resto da grade fica atrás de "Ver todas (N)". */
 .carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }
 .carrossel-ver-todas { display: flex; width: 100%; justify-content: center; margin: 0.25rem 0 0.75rem; }
@@ -2394,9 +2368,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-mao-fila::-webkit-scrollbar { display: none; }
   .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
 }
-/* 2. Preparar missão sem repetir o herói: nome, nível, classe, raça e XP já estão na linha "Jogando com" de
-   Aventuras (Fase 4.1; antes, no cabeçalho do hub). */
-#lobby #aventuras-preparar :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }
 /* 3. Treino contra bot: a diferença entre os dois botões, numa linha. */
 #duelos .treino-diferenca { margin: 0.4rem 0 0; font-size: var(--fs-sm); }
 
@@ -2472,21 +2443,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
    ===================================================================== */
 /* 1. Um aviso da Prova por tela. Na tela do herói ele é a faixa "Guilda do Arremate · Fazer a Prova". A aba
    Missão só remete a ela (sem botão). O "Próximo passo" da coluna dos heróis saiu no redesenho de 19/12. */
-.aviso-prova[data-sem-botao="true"] { display: block; }
-.aviso-prova[data-sem-botao="true"] .aviso-prova-texto { margin: 0; }
-/* Sem o segundo botão, a frase fica logo abaixo da faixa, sem o vão do título escondido da preparação. */
-#lobby #aventuras-preparar:has(.aviso-prova[data-sem-botao="true"]) > #cidade-preparacao { margin-top: 0; padding-top: 0; }
-/* 2. Celular: o "Detalhes" do cartão da missão sobe para a capa, porque o "Preparar e iniciar" fixo cobria o pé do
-   cartão no topo da página (360×740: Detalhes em y=663–707, o botão em 605–649). Cartões com ação principal
-   (Jogar, Fazer a Prova) mantêm o par embaixo. */
-@media (max-width: 63.99rem) {
-  #lobby #prep-catalogo .carta-carrossel { position: relative; }
-  #lobby #prep-catalogo .carta-carrossel:has(.carta-acoes:not(:has(.carta-acao))) .carta-status { top: 3.7rem; }
-  #lobby #prep-catalogo .carta-acoes:not(:has(.carta-acao)) { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 2; margin: 0; padding: 0; border: 0; }
-  #lobby #prep-catalogo .carta-acoes:not(:has(.carta-acao)) .carta-detalhes { --botao-altura: 2.75rem; min-height: 2.75rem; padding: 0 0.8rem;
-    background: color-mix(in srgb, var(--papel) 88%, transparent); box-shadow: 0 0.1rem 0.4rem rgb(0 0 0 / 25%); }
-}
-
 /* Sete abas (com Rankings) em 360 px: cada uma tem ~51 px; o rótulo encolhe um pouco para caber inteiro. */
 @media (max-width: 26rem) {
   #lobby .lobby-abas [role="tab"] .lobby-aba-rotulo { font-size: 0.6875rem; letter-spacing: -0.03em; }
@@ -2552,17 +2508,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 /* =====================================================================
    Reteste do staging (e53992b) · 04 — Missão: vão do aviso e o CTA fixo
    ===================================================================== */
-/* 1. Celular: entre o "Fazer a Prova" da faixa da Guilda e o aviso da aba Missão ("N missões com cadeado abrem com a
-   Prova…") sobravam ~59 px (margem da faixa, respiro do painel, título só para leitor de tela e o parágrafo vazio
-   das técnicas). O aviso remete ao botão de cima, então encosta na faixa: fica a 16–24 px do botão. */
-@media (max-width: 63.99rem) {
-  #lobby #aventuras-preparar #prep-tecnicas:empty { display: none; }
-}
-/* 2. O CTA fixo ("Preparar e iniciar") ocupa ~4,5rem no pé da tela. Com a aba Missão aberta, a rolagem por teclado
-   e o scrollIntoView param com essa altura de folga, e o fim da lista reserva o mesmo espaço: nenhum "Detalhes"
-   fica embaixo do CTA. */
-html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden]) #aventuras-preparar:not(:empty)) { scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
-#lobby #aventuras-preparar #prep-catalogo { scroll-margin-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
+/* A rolagem por teclado e o scrollIntoView param acima da barra de baixo. */
+html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 1rem); }
 
 /* =====================================================================
    Reteste do staging (14c5fb7) · polimentos — Duelos com a altura do conteúdo
@@ -2736,44 +2683,22 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
 /* =====================================================================
    Fase 4.1 (Unificação) — Aventuras, o painel único
    ===================================================================== */
-/* Regra 10 (nada de caixa dentro de caixa): a tela organiza por espaço, título e filete. Só as folhas têm borda: a
-   porta (botão), o cartão do carrossel e o cartão da campanha. As seções não têm caixa. */
+/* Regra 10 (nada de caixa dentro de caixa): a tela organiza por espaço, título e filete. Só as folhas têm borda: os
+   cartões do carrossel, os campos e os botões. As seções e o bloco da missão não têm caixa. */
 #lobby .aventuras-vistas { margin-bottom: var(--espaco); }
 #lobby .aventuras-heroi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0 0 0.75rem; }
 #lobby .aventuras-heroi[hidden] { display: none; }
 #lobby .aventuras-heroi .selecao-unica { margin: 0; font-style: italic; color: var(--tinta-suave); }
 #lobby .aventuras-heroi select { max-width: 100%; }
-#lobby .aventuras-portas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin: 0 0 0.75rem; }
-#lobby .aventura-porta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.15rem 0.75rem; min-height: var(--toque, 2.75rem);
-  margin: 0; padding: 0.7rem 0.9rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
-#lobby .aventura-porta .porta-nome { grid-column: 1; font: 400 var(--fs-xl)/1.15 var(--titulo); }
-#lobby .aventura-porta .porta-texto { grid-column: 1; font: italic var(--fs-sm)/1.3 var(--texto); color: var(--tinta-suave); }
-#lobby .aventura-porta .porta-conta { grid-column: 2; grid-row: 1; justify-self: end; font: 600 var(--fs-sm)/1.2 var(--texto); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-#lobby .aventura-porta .porta-selo { grid-column: 2; grid-row: 2; justify-self: end; font: 600 var(--fs-min, 0.8rem)/1.2 var(--texto); color: var(--carmim); white-space: nowrap; }
-#lobby .aventura-porta .porta-selo[hidden] { display: none; }
-#lobby .aventura-porta[aria-pressed="true"] { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
-#lobby .aventura-porta:focus-visible { outline: 2px solid var(--carmim); outline-offset: 2px; }
 #lobby .aventuras-secao { margin: var(--espaco) 0 0; padding: var(--espaco) 0 0; border: 0; border-top: 1px solid var(--filete); background: none; }
 #lobby .aventuras-secao > h3 { margin: 0 0 0.6rem; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
-/* A porta decide o que aparece: Missões e Guilda mostram a preparação; Sagas, as sagas e campanhas; Tudo, ambos. */
-#lobby #aventuras-painel-jogar[data-porta="sagas"] > #aventuras-preparar,
-#lobby #aventuras-painel-jogar:is([data-porta="missoes"], [data-porta="guilda"]) > #aventuras-sagas { display: none; }
-/* Sem herói: só o convite para criar um (as portas e o catálogo dependem do herói). */
+/* Sem herói: só o convite para criar um (o catálogo depende do herói). */
 #lobby #aventuras-painel-jogar[data-sem-heroi] > :not(#jogar-vazio) { display: none; }
-/* Dificuldade sem caixa em volta dos chips: filete em cima. */
-#lobby #aventuras-preparar .prep-dificuldade { padding: 0.6rem 0 0; border: 0; border-top: 1px solid var(--filete); }
+#lobby .aventuras-secao[hidden] { display: none; }
+/* A "Licença SRD" mora no rodapé das outras telas (e dentro da Loja e do Bestiário), não na de jogar. */
+body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display: none; }
 #lobby .aventuras-historico-vazio { margin: 0 0 var(--espaco); }
 #lobby #aventuras-painel-historico > #vazias { margin-top: var(--espaco); }
-@media (min-width: 64rem) {
-  /* O "Preparar e iniciar" fixo cobria os cartões no computador (playtest de 19/12): aqui ele fica no fluxo. */
-  #lobby #aventuras-preparar .acao-fixa { position: static; background: none; }
-}
-/* Computador e notebook: as três portas numa linha, e o catálogo embaixo. */
-@media (min-width: 48rem) {
-  #lobby .aventuras-portas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #lobby .aventura-porta { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  #lobby .aventura-porta :is(.porta-conta, .porta-selo) { grid-column: 1; grid-row: auto; justify-self: start; }
-}
 
 /* =====================================================================
    Redesenho de Heróis e Técnicas (19/12)

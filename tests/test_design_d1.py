@@ -109,9 +109,11 @@ def test_bloqueado_nunca_oferece_jogar_nos_detalhes_da_saga():
     assert "botao: atoJogavel(saga, ato) ?" in saga
     assert 'travadoPeloRank ? "Bloqueado"' in saga
     assert saga.index("if (travadoPeloRank)") < saga.index('"Jogar o Ato "')
-    # UX5-02 (R3): o cartão bloqueado não tem botão; o caminho até a Prova é um aviso único no topo da lista.
+    # UX5-02 (R3): o cartão bloqueado não tem botão; o caminho até a Prova é um aviso único no topo da tela
+    # (static/aventuras.js; eram três, um por seção, até a auditoria de 19/12).
     assert "desbloquear: caminhoParaDestravar(" not in js
-    assert js.count("avisoDaProva(") == 3 and '"Faça a Prova da Guilda para liberar "' in js
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    assert "avisoDaProva(" not in js and aventuras.count('"Faça a Prova da Guilda para liberar "') == 1
 
 
 def test_faixa_da_guilda_no_hub_a_um_toque():
@@ -122,7 +124,7 @@ def test_faixa_da_guilda_no_hub_a_um_toque():
     js = _js()
     assert 'document.querySelector("#guilda-ir").addEventListener("click"' in js
     ir = js.split("async function irAGuilda()")[1].split("\n}\n")[0]
-    # Fase 4.1: a Guilda abre em Aventuras, na porta Guilda (a aba Missão do herói saiu).
+    # Fase 4.1: a Guilda abre em Aventuras, no cartão da Guilda (a aba Missão do herói saiu).
     assert 'irParaAventuras("guilda")' in ir and "missaoDaGuilda(missoesCatalogo)" in ir
     escolha = js.split("function missaoDaGuilda(lista)")[1].split("\n}\n")[0]
     assert "m.sugerida" in escolha and "m.contrato" in escolha and "m.liberada !== false" in escolha

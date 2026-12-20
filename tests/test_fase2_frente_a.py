@@ -394,7 +394,9 @@ def test_item12_narracao_sem_palavras_coladas():
 def test_item12_mapa_e_filtro_de_rank_na_tela():
     js = Path("static/app.js").read_text(encoding="utf-8")
     assert 'document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = ""; });' in js
-    assert "!(estado.rank && f.dataset.rank !== estado.rank)\n    && (f.dataset.atual != null" in js
+    # O filtro vale também para o cartão escolhido: corta o baralho antes de montar, com o rank já normalizado.
+    assert "(!f.rank || (x.rank || \"E\") === f.rank)" in js and "rank: rankDe(m) })" in js
+    assert 'const itens = noFiltro("missoes", todos);' in js
 
 
 # ---------------------------------------------------------------- item 13: registro ranqueado coerente
