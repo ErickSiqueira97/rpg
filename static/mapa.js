@@ -310,6 +310,7 @@
         });
         if (faltam.length > MAX_OBJETIVOS) ul.append(h("li", "mp-mais", "e mais " + (faltam.length - MAX_OBJETIVOS)));
         p.append(ul);
+        faltam.filter((o) => o.dica).forEach((o) => p.append(h("p", "mp-nota", o.dica))); // o que falta (app/desfecho.py)
       } else {
         p.append(h("p", "mp-nota", "Todos os objetivos daqui foram cumpridos."));
       }

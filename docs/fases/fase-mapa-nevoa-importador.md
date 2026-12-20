@@ -68,3 +68,20 @@ commit 4/5; o fechamento abaixo é da revisão do Caju sobre a branch pronta:
   intocado. Primeira tela dentro do teto de 240 KB (peso verde na suíte focada).
 - Suíte Python completa e job de PostgreSQL: ficam para o CI.
 - Push e abertura do PR: pelo Caju, via conector GitHub (a sessão não sobe nada).
+
+## Atualização com a main e o CI vermelho (20/12, revisão do Caju)
+
+O job `python 3.12` do head `9c17eb9a` falhou uma vez. Investigação:
+
+- **A falha era o `test_carga::test_cem_jogadores_simultaneos`** (p95 acima do teto de 30s),
+  que é sensível à carga da máquina: no MESMO head, a outra execução do job passou
+  (17:14:01Z sucesso × 17:14:06Z falha). Localmente, ele falha na branch (42s/47s) e falha
+  PIOR na main atual (50s), com a VM em load 9–10 — o número segue a máquina, não o código.
+  A única mudança da névoa em `app/db.py` é um campo a mais num dicionário.
+- A branch foi **atualizada com a main atual** (merge limpo, sem conflitos) e a suíte focada
+  + vizinhança rodou de novo: **453 verdes**.
+- A atualização achou UMA falha real de interação: `test_chegar_revela_e_continua_revelado...`
+  comparava o mapa público com o mapa puro, e a main passou a enriquecer os objetivos do
+  mundo público com a "dica" do desfecho (`app/desfecho.py`). O teste agora tira a `dica`
+  dos dois lados antes de comparar — a garantia da névoa (o mapa e o que está coberto)
+  segue cobrada inteira.

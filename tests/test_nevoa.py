@@ -74,7 +74,16 @@ def test_chegar_revela_e_continua_revelado_ao_remontar_o_mapa():
     mover_por_texto(world, "Volto ao cais")
     salvo = json.loads(json.dumps(world))
     assert _cobertos(FAROL, salvo) == {"obj-escolhaFinal"}
-    assert mundo_publico(salvo)["mapa"] == mapa_da_missao(FAROL, world)
+    # O mundo público enriquece cada objetivo com a "dica" do desfecho ("Falta: ...", app/desfecho.py), que o
+    # mapa puro não tem; a garantia da névoa é o mapa em si, então a comparação tira o enfeite dos dois lados.
+    def _sem_dica(mapa):
+        mapa = json.loads(json.dumps(mapa))
+        for no in mapa["nos"]:
+            for objetivo in no.get("objetivos") or []:
+                objetivo.pop("dica", None)
+        return mapa
+
+    assert _sem_dica(mundo_publico(salvo)["mapa"]) == _sem_dica(mapa_da_missao(FAROL, world))
 
 
 def test_visitar_todos_os_pontos_nunca_esquece_o_primeiro():
