@@ -43,6 +43,7 @@ const ESTILO = `
 #lobby .aventura-etapas > li[data-estado="travada"] > strong { color: var(--tinta-suave); font-weight: 400; }
 #lobby .prep-acao { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 #lobby .prep-acao > button { flex: 1 1 0; margin: 0; min-height: var(--toque, 2.75rem); padding-inline: 0.5rem; }
+#lobby #prep-queda { font-size: var(--fs-base); }
 @media (min-width: 48rem) {
   #lobby .aventura-bloco { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
   #lobby .aventura-bloco > * { grid-column: 1 / -1; }
@@ -77,6 +78,8 @@ if (!document.querySelector("#aventuras-estilo")) {
 const $ = (sel) => document.querySelector(sel);
 const RANKS = rpgCarrossel.RANKS;
 const FALTA_PROVA = "fazer a Prova da Guilda";
+// Modo único (20/12): a regra da queda, antes de começar uma aventura sozinho.
+const QUEDA = "Cair é perigoso: jogando sozinho, os inimigos seguem atacando você no chão, e cair costuma virar derrota.";
 const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída" };
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
 
@@ -475,6 +478,12 @@ function detalhe(item, vista) {
   if (!item.mapas || item.mapas.length) li.append(blocoDosMapas(item));
   if (item.etapas.length) li.append(blocoDosObjetivos(item));
   const acao = blocoDaAcao(item, vista);
+  // Só quando o botão começa uma partida nova (Iniciar ou Jogar de novo): continuar ou bloqueada não repete o aviso.
+  if (acao && acao.querySelector("#prep-iniciar[data-gasta-turno]")) {
+    const queda = no("p", "muted", QUEDA);
+    queda.id = "prep-queda";
+    li.append(queda);
+  }
   if (acao) li.append(acao);
   const p = item.partidas;
   if (p.length > 1 || (p[0] && p[0].mesa && p[0].mesa.meuEstado === "convidado")) {

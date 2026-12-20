@@ -269,14 +269,14 @@ def test_tela_de_derrota_mostra_a_vida_de_saida_e_nao_o_ultimo_golpe():
 
 
 def test_caido_fora_de_combate_nao_fala_em_fim_da_luta():
-    for implacavel in (False, True):
+    for antiga in ({}, {"dificuldade": "normal"}, {"dificuldade": "implacavel"}):  # mundos novos e antigos
         world = {"vida": 0, "vidaMax": 12, "morte": {"sucessos": 0, "falhas": 1, "estavel": False},
-                 "inimigos": [], "objetivoStatus": "ativa", "dificuldade": "implacavel" if implacavel else "normal"}
+                 "inimigos": [], "objetivoStatus": "ativa", **antiga}
         texto = aviso_caido(world)
         assert texto and "luta" not in texto and "recuam" not in texto, texto
     # Com inimigo de pé, o texto da luta continua.
     world = {"vida": 0, "vidaMax": 12, "morte": {"sucessos": 0, "falhas": 1, "estavel": False}, "objetivoStatus": "ativa",
-             "dificuldade": "implacavel", "inimigos": [{"nome": "G", "vida": 5, "vidaMax": 8, "ativo": True}]}
+             "inimigos": [{"nome": "G", "vida": 5, "vidaMax": 8, "ativo": True}]}
     assert "quando a luta acabar" in aviso_caido(world)
 
 

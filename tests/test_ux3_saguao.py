@@ -143,11 +143,18 @@ def test_tecnicas_sem_runas_tem_um_aviso_so_com_link_para_loja():
     assert "Faltam \" + (menor - saldoRunas) + \" Runas para a aula mais barata" in js
 
 
-def test_dificuldade_fora_de_aventuras_e_em_chips_no_treino():
-    # Aventuras por rank (20/12, decisão do Erick): o detalhe não pergunta a dificuldade. Os chips continuam no treino.
+def test_aventuras_sem_dificuldade_e_com_a_regra_da_queda():
+    # Aventuras por rank (20/12, decisão do Erick): o detalhe não pergunta a dificuldade. Os chips continuam no treino,
+    # como botões (test_treino_usa_chips_e_mora_em_duelos); o chip com rádio, que só a dificuldade da missão usava, saiu.
     assert "prep-dificuldade" not in _ler("index.html") + _ler("aventuras.js") + _ler("ux.css")
-    css = _ler("ux.css")
-    assert ".chips-escolha label.chip-escolha input[type=\"radio\"]" in css, "radio invisível cobrindo o chip, sem estourar a largura"
+    assert "label.chip-escolha" not in _ler("ux.css")
+    # Modo único (20/12): no lugar do seletor, a regra da queda no detalhe da aventura, sem escolha.
+    mod = _ler("aventuras.js")
+    detalhe = mod[mod.index("function detalhe(item, vista) {"):]
+    detalhe = detalhe[:detalhe.index("\n}\n")]
+    assert 'type="radio"' not in mod and "<fieldset" not in mod and "chip-escolha" not in mod
+    assert 'queda.id = "prep-queda"' in detalhe and "no(\"p\", \"muted\", QUEDA)" in detalhe
+    assert "seguem atacando você no chão" in mod[mod.index("const QUEDA = "):].split("\n")[0]
 
 
 def test_treino_usa_chips_e_mora_em_duelos():
