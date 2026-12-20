@@ -389,10 +389,11 @@ async def test_arquiva_aventura_vazia_e_mantem_a_que_tem_turno(tmp_path):
     app.state.store.close()
 
 
-def test_recarregar_reabre_a_cena_sem_pedir_outra_narração():
+def test_recarregar_pousa_no_saguao_sem_pedir_outra_narração():
     source = Path("static/app.js").read_text(encoding="utf-8")
     jogo = source.split("async function abrirJogo")[1].split("async function carregarFichas")[0]
-    assert "escolherSaga(sagas, localStorage.getItem(\"sagaId\"))" in jogo
+    assert "mostrarLobby();" in jogo
+    assert "abrirSaga(" not in jogo
     assert "enviarTurno" not in jogo
     assert "localStorage.setItem(\"sagaId\"" in source
 

@@ -1905,13 +1905,8 @@ async function abrirJogo(jogador) {
   if (oficinaEnabled) await carregarBiblioteca();
   if (window.rpgDuelos) await rpgDuelos.carregar().catch((error) => say(error.message));
   if (window.rpgGrupo) rpgGrupo.carregar().catch(() => {});
-  const sagas = await carregarSagas();
-  const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
-  const salva = localStorage.getItem("sagaId");
-  if (salva && escolhida && escolhida.id === salva) {
-    await abrirSaga(escolhida.id, { retomando: true });
-    return;
-  }
+  await carregarSagas();
+  // A entrada sempre pousa no saguão: a missão salva espera em "Em andamento" e só reabre por toque.
   mostrarLobby();
 }
 
@@ -2368,18 +2363,6 @@ function selecionarPersonagem(id, aba) {
     abrirTelaHeroi(true);
     ativarAba(aba);
   }
-}
-
-function escolherSaga(sagas, salvaId) {
-  if (!sagas || !sagas.length) return null;
-  const unicas = [];
-  const vistas = new Set();
-  sagas.forEach((saga) => {
-    if (vistas.has(saga.id)) return;
-    vistas.add(saga.id);
-    unicas.push(saga);
-  });
-  return unicas.find((saga) => saga.id === salvaId) || unicas[0];
 }
 
 // Aventuras (UX-3): um cartão horizontal por aventura, com estado, progresso e um botão só:
@@ -4893,11 +4876,11 @@ document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
 });
 
 // Voltar a uma missão salva (fechou o jogo ou foi ao Início sem Abandonar): mostra o estado do herói e
-// pergunta Continuar ou Abandonar. Esc ou fechar = Continuar (nada se perde). Abandonar ainda pede a
-// confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
+// pergunta Continuar ou Abandonar. Esc, fechar ou diálogo indisponível = fica no saguão (nada se perde).
+// Abandonar ainda pede a confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
 function perguntarRetomar(retomar) {
   const dialogo = document.querySelector("#retomar-dialog");
-  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("continuar");
+  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("fechar");
   document.querySelector("#retomar-titulo").textContent = retomar.caido ? "Seu herói está caído" : "Missão salva";
   document.querySelector("#retomar-objetivo").textContent = retomar.objetivo ? "Objetivo: " + retomar.objetivo : "";
   const lista = document.querySelector("#retomar-estado");
