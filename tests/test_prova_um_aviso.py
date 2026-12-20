@@ -11,11 +11,12 @@ BLOCO = UX[UX.index("Reteste do ajuste de 10/12 · 02"):]
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
 
 
-def test_missao_remete_a_faixa_da_guilda_sem_segundo_botao():
-    # Fase 4.1: as missões saíram do herói para Aventuras, onde não há a faixa da Guilda em cima. Continua um aviso
-    # só por tela: o das missões leva o próprio "Ir à Prova" (antes remetia ao botão da faixa, logo acima).
-    assert '["missão", "missões"],\n    () => irAGuilda().catch((error) => say(error.message)));' in APP
-    assert 'aviso.dataset.semBotao = irAProva ? "" : "true";' in APP
+def test_um_aviso_da_prova_para_a_tela_toda():
+    # Auditoria de 19/12: missões, sagas e campanhas moram na mesma tela e cada uma tinha o seu aviso com o mesmo
+    # botão. Agora é um só, no topo, que soma as três.
+    aventuras = (STATIC / "aventuras.js").read_text(encoding="utf-8")
+    assert aventuras.count('"Ir à Prova"') == 1 and "irAGuilda().catch((erro) => say(erro.message))" in aventuras
+    assert 'aviso.id = "aventuras-aviso-prova";' in aventuras and "aviso.hidden = !partes.length;" in aventuras
     # A faixa da Guilda continua no herói, e o botão dela fica quando o herói não tem rank.
     assert '> #guilda-faixa { display: none; }' not in UX
     assert 'id="hub-tab-missao"' not in (STATIC / "index.html").read_text(encoding="utf-8")
@@ -28,8 +29,9 @@ def test_um_botao_da_prova_na_tela_do_heroi():
     assert "#proximo-passo" not in APP and 'id="proximo-passo"' not in (STATIC / "index.html").read_text(encoding="utf-8")
 
 
-def test_detalhes_acima_do_cta_fixo_no_celular():
-    assert "#lobby #prep-catalogo .carta-acoes:not(:has(.carta-acao)) { position: absolute; top: 0.5rem; right: 0.5rem;" in BLOCO
+def test_detalhes_no_pe_do_cartao_nunca_sobre_a_arte():
+    # Antes subia para a capa porque o botão fixo cobria o pé do cartão; sem botão fixo, fica no mesmo lugar em todos.
+    assert ".carta-acoes:not(:has(.carta-acao))" not in UX and "position: sticky; bottom: calc(var(--barra-baixo" not in UX
 
 
 def test_aventura_so_com_a_abertura_vira_continuar():

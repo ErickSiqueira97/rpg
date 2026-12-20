@@ -7,6 +7,7 @@ Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve
 from __future__ import annotations
 
 import re
+from app import marco_acao
 from app.engine.math import (
     ATTR_NAMES,
     SKILL_NAMES,
@@ -157,6 +158,8 @@ def _new_approach(folded: str, intent: dict, world: dict, challenge: dict) -> bo
 
 
 def _challenge_record(world: dict, key: str, intent: dict, action: str, label: str, roll: dict) -> None:
+    if not marco_acao.gasta_o_desafio(roll):
+        return  # ir até lá ou só olhar não resolve o obstáculo: a ação de verdade ainda rola (app/marco_acao.py)
     challenges = dict(world.get("desafios") or {}) if isinstance(world.get("desafios"), dict) else {}
     entry = dict(challenges.get(key) or {})
     entry.setdefault("alvo", key.split("|", 1)[0])
@@ -453,6 +456,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         roll["motivoCd"] = intent["motivoCd"]
     if not success:
         roll["pista"] = _clue_grade(total - dc)
+    marco_acao.marcar_rolagem(world, action, roll)
     if challenge_key:
         roll["desafio"] = challenge_key
         _challenge_record(world, challenge_key, intent, action, label, roll)
