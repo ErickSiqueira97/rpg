@@ -139,11 +139,13 @@ async def test_criar_ja_devolve_codigo_de_6_letras(sala):
     # É o mesmo que o saguão mostra e o mesmo que /codigo devolve (reusa gerar_codigo).
     assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["codigo"] == codigo
     assert (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/codigo")).json()["codigo"] == codigo
-    # Com convidados também, e o código já funciona para entrar.
-    d2 = await _abrir(client, p, ["sasa"])
-    assert len(d2["codigo"]) == 6 and d2["codigo"] != codigo
+    # O código já funciona para entrar.
     r = await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo})
     assert r.status_code == 200 and r.json()["id"] == d["id"] and r.json()["codigo"] == ""
+    # Com convidados também nasce com código (mesa única: fecha a primeira sala antes de abrir outra).
+    await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/sair")
+    d2 = await _abrir(client, p, ["sasa"])
+    assert len(d2["codigo"]) == 6 and d2["codigo"] != codigo
 
 
 def test_saguao_mostra_codigo_no_topo_e_motivo_do_comecar_desativado():
@@ -207,6 +209,7 @@ async def test_codigo_vence_quando_a_sala_comeca_enche_ou_fecha(sala):
     await _post(client, p, "rizzo", f"/api/grupos/{gid}/iniciar")
     assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo})).status_code == 404
     # Fechar (anfitrião sai da sala) também vence o código.
+    await _post(client, p, "rizzo", f"/api/grupos/{gid}/sair")  # mesa única: sai da campanha antes de abrir outra sala
     d2 = await _abrir(client, p)
     codigo2 = (await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/codigo")).json()["codigo"]
     await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/sair")
@@ -340,8 +343,7 @@ def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
 @pytest.mark.asyncio
 async def test_limite_de_salas_devolve_codigo_mesas_abertas(sala):
     client, p, _clock, _app = sala
-    for _ in range(3):
-        await _abrir(client, p)
+    await _abrir(client, p)  # mesa única: uma já é o limite (eram 3 salas)
     r = await client.post("/api/grupos", headers=p["rizzo"]["h"],
                           json={"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"], "convidados": []})
     assert r.status_code == 409 and r.json()["codigo"] == "mesas_abertas"

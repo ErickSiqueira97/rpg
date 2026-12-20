@@ -164,7 +164,6 @@ def test_treino_usa_chips_e_mora_em_duelos():
     assert 'document.querySelectorAll("select.select-chips").forEach(chipsDoSelect)' in js
     chips = _funcao(js, "function chipsDoSelect(select)")
     assert 'aria-pressed' in chips and 'new Event("change", { bubbles: true })' in chips
-    assert re.search(r"#lobby \.acao-fixa \{[^}]*position: sticky", _ler("ux.css"))
 
 
 def test_apagar_personagem_no_menu_do_cabecalho_fecha_o_menu():

@@ -86,4 +86,4 @@ def test_a_tela_le_o_resumo_do_servidor_e_mostra_um_aviso_so():
     assert "/api/aventuras" in aventuras and "personagemId=" in aventuras
     assert "desbloquear: null," in aventuras
     assert '["campanha", "campanhas"]' in aventuras
-    assert "window.rpgAvisoDaProva = avisoDaProva;" in (static / "app.js").read_text(encoding="utf-8")
+    assert aventuras.count("function avisoDaProva()") == 1

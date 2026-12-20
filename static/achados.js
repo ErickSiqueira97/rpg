@@ -5,6 +5,14 @@
 // e monta a própria janela. As peças de desenho vêm do inventario.js (rpgInventario.pecas).
 
 const ESTILO = `
+/* O cabeçalho fica preso e só o corpo rola. A janela .loja esconde o que transborda e dá rolagem só ao .loja-painel
+   (mesa.css e gravura.css), que o Livro não usa. A folga do fim fica no último grupo: no corpo, ela soltaria o
+   detalhe preso (sticky) da borda de baixo. */
+#achados-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+#achados-dialog[open] > .achados-corpo { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0.9rem 1.25rem 0;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+#achados-dialog .achados-grupo:nth-last-child(2) { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+@media (max-width: 40rem) { #achados-dialog[open] > .achados-corpo { padding-inline: 1rem; } }
 #achados-dialog .achados-conta { margin: 0; color: var(--sepia); }
 #achados-dialog .achados-como { margin: 0.75rem 0; }
 #achados-dialog .achados-como dl { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; margin: 0.5rem 0; }

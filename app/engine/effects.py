@@ -318,17 +318,34 @@ def bonus_ataque_tecnica(world: dict | None) -> int:
 
 def atributos_com_itens(atributos: dict, world: dict | None) -> dict:
     """Atributos com os itens que fixam um mínimo (19); nunca abaixam nem passam de 20."""
+    return atributos_e_origem(atributos, world)[0]
+
+
+def atributos_e_origem(atributos: dict, world: dict | None) -> tuple[dict, dict[str, list[dict]]]:
+    """Os atributos com itens e, por atributo, o que cada item mudou: {item, tipo, total, delta}.
+
+    Primeiro os itens que fixam um mínimo, depois os que somam (até 20). Item que não muda nada fica fora da origem."""
     saida = dict(atributos or {})
-    for _nome, efeito in efeitos_equipados(world):
-        if efeito["tipo"] == "atributo_minimo":
-            chave = efeito["atributo"]
-            saida[chave] = max(int(saida.get(chave, 10)), int(efeito["valor"]))
-    for _nome, efeito in efeitos_equipados(world):
-        if efeito["tipo"] == "atributo_bonus":
+    origem: dict[str, list[dict]] = {}
+    efeitos = efeitos_equipados(world)
+    for tipo in ("atributo_minimo", "atributo_bonus"):
+        for nome, efeito in efeitos:
+            if efeito["tipo"] != tipo:
+                continue
             chave = efeito["atributo"]
             atual = int(saida.get(chave, 10))
-            saida[chave] = max(atual, min(20, atual + int(efeito["bonus"])))
-    return saida
+            alvo = int(efeito["valor"]) if tipo == "atributo_minimo" else min(20, atual + int(efeito["bonus"]))
+            saida[chave] = max(atual, alvo)
+            if alvo > atual:
+                origem.setdefault(chave, []).append(
+                    {"item": _sem_artigo(nome), "tipo": tipo, "total": alvo, "delta": alvo - atual})
+    return saida, origem
+
+
+def _sem_artigo(nome: str) -> str:
+    """"as Manoplas do Ogro" -> "Manoplas do Ogro" (efeitos_equipados já tira o "um" e o "uma")."""
+    artigo, _espaco, resto = nome.partition(" ")
+    return resto if resto and artigo in {"o", "a", "os", "as"} else nome
 
 
 def aplicar_temporarios(world: dict, nome: str, efeitos: list[dict]) -> list[str]:

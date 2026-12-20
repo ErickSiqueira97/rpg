@@ -651,6 +651,13 @@ def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str) -> None:
         linhas.append(f"🧩 Agora não há dúvida: {publico} é {ator.get('nomeReal')}.")
 
 
+def _fecharia_identidade(ator: dict, pista: dict) -> bool:
+    """A pista de brinde do crítico de observar não fecha a identidade (e o marco dela): uma olhada só entregava o
+    segredo inteiro, somando a pista de observar com a de investigar (relato do Wendel, 20/12)."""
+    peso = sum(int(p.get("peso") or 1) for p in ator.get("pistas") or [] if p.get("revelada") or p is pista)
+    return peso >= int(ator.get("pistasParaIdentificar") or 99)
+
+
 def _liberar_pista(world: dict, ator: dict, pista_id: str, linhas: list[str]) -> bool:
     pista = next((p for p in ator.get("pistas") or [] if p.get("id") == pista_id and not p.get("revelada")), None)
     if pista is None:
@@ -778,7 +785,8 @@ def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: b
             # Olhar geral: o crítico traz mais um detalhe à vista (observar), não o que pede investigar ou conversar.
             metodos = {metodo} if contexto.get("geral") else None
             extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"
-                          and (metodos is None or p.get("metodo") in metodos)), None)
+                          and (metodos is None or p.get("metodo") in metodos)
+                          and not (metodo == "observar" and _fecharia_identidade(alvo, p))), None)
             if extra:
                 _liberar_pista(world, alvo, extra["id"], linhas)
     _investigar_parcial_ou_desastre(alvo, metodo, pista_id, g, vendo, estimulos, linhas)
@@ -832,7 +840,9 @@ NOTA_OLHAR_GERAL = ("Olhar geral da cena: descreva o lugar e o que já está à 
 
 
 def _nota_olhar_geral(roll: dict | None) -> list[str]:
-    return [NOTA_OLHAR_GERAL] if roll and roll.get("olharGeral") else []
+    from app.marco_acao import nota_narrador
+
+    return [NOTA_OLHAR_GERAL] if roll and roll.get("olharGeral") else nota_narrador(roll)
 
 
 def marcar_olhar_geral(contexto: dict | None, folded: str, intent: dict) -> bool:
