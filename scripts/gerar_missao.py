@@ -47,6 +47,7 @@ TESTES_AMARRADOS = (
     "tests/test_banners.py",
     "tests/test_pinturas_completas.py",
     "tests/test_mapas.py",
+    "tests/test_nevoa.py",
     "tests/test_peso_do_front.py",
     "tests/test_arte_ia.py",
     "tests/test_equipamentos.py",
@@ -60,6 +61,7 @@ from pathlib import Path
 from app.missions import CATALOG
 from app.validar_historias import validar_roteiro
 from app.mapas import validar_mapas
+from app.nevoa import conferir as conferir_nevoa
 from app.banners import IMAGENS
 from app.escolhas_dados import ESCOLHAS
 from app.poderes_mundo import RECOMPENSAS_PODER
@@ -71,6 +73,9 @@ if script is None:
 else:
     erros += validar_roteiro(script)
     erros += [e for e in validar_mapas() if mid in e]
+    erros += conferir_nevoa(mid)
+    if not json.loads(Path("data/mapas", "missao-" + mid + ".json").read_text(encoding="utf-8")).get("nevoa"):
+        erros.append("o mapa saiu sem os dados da névoa")
     if mid not in ESCOLHAS:
         erros.append("a escolha consequente não entrou em ESCOLHAS")
     dados = json.loads(Path("data/missoes", mid + ".json").read_text(encoding="utf-8"))

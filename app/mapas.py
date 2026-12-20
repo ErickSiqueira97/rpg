@@ -14,6 +14,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from app import nevoa
 from app.missions import CATALOG
 from app.sagas import ATOS, SAGAS
 from app.sagas import publica as publica_saga
@@ -389,7 +390,7 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
         estado_no_ato[pos["numero"]] = estado
         lugar = (_roteiro(ato["roteiroId"]).place if ato["roteiroId"] else "") or ", ".join(locais[l]["titulo"] for l in pos["locais"])
         if estado in {"bloqueado", "em_breve"}:
-            lugar = "Sob a névoa"
+            lugar = nevoa.SUBTITULO
         feito = andamento.get(ato["roteiroId"]) or {}
         if estado == "concluido":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido"} for m, r in _marcos(ato["roteiroId"])]
@@ -420,8 +421,8 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
         if not visivel:
             incognitas += 1
             # Nome neutro numerado: os pontos sob a névoa não se repetem; a lista os junta num item só.
-            nos_locais.append(_no("local-" + local["id"], "local", f"Terra incógnita {incognitas}", "Sob a névoa", local["x"], local["y"],
-                                  "bloqueado", "nevoa", acao={"tipo": "focar", "id": "local-" + local["id"]},
+            nos_locais.append(_no("local-" + local["id"], "local", nevoa.titulo(incognitas), nevoa.SUBTITULO, local["x"], local["y"],
+                                  "bloqueado", nevoa.ICONE, acao={"tipo": "focar", "id": "local-" + local["id"]},
                                   requisito=f"Conclua o {_ato(local['revelaNoAto'] - 1)}" if local["revelaNoAto"] else ""))
             continue
         estados = [estado_no_ato[n] for n in ligados]
@@ -505,10 +506,18 @@ def _marcar_perigo(nos: list[dict], world: dict) -> None:
             ponto["perigo"] = True
 
 
-def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict | None = None) -> dict | None:
-    """Mapa de uma missão. Sem world: a prévia (tudo pendente, ou os marcos de `progresso` já cumpridos,
-    para a preparação de uma aventura em andamento). Com world: progresso, onde você está,
-    lugares já visitados e quem (NPCs) e o que (objetos largados) está em cada ponto."""
+def _legenda_da_missao(em_andamento: bool, com_nevoa: bool) -> list[dict]:
+    """Na missão nada fica bloqueado: o losango tracejado é o ponto sob a névoa, e sai da legenda quando ela acaba."""
+    legenda = [{"estado": "bloqueado", "rotulo": nevoa.SUBTITULO} if l["estado"] == "bloqueado" else l for l in LEGENDA]
+    return [l for l in legenda if (em_andamento or l["estado"] != "atual") and (com_nevoa or l["estado"] != "bloqueado")]
+
+
+def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict | None = None,
+                   visitados: list[str] | None = None) -> dict | None:
+    """Mapa de uma missão. Sem world: a prévia (tudo pendente, ou os marcos de `progresso` já cumpridos e os
+    pontos `visitados`, para a preparação de uma aventura em andamento). Com world: progresso, onde você está,
+    lugares já visitados e quem (NPCs) e o que (objetos largados) está em cada ponto.
+    O que ainda não foi explorado sai sob a névoa (app/nevoa.py)."""
     dados = _dados(f"missao-{roteiro_id}")
     script = _roteiro(roteiro_id)
     if not dados or not script:
@@ -590,9 +599,10 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
         # "Você está aqui" exatamente sobre o ponto do local atual (antes ficava 34 unidades acima).
         nos.append(_no("jogador", "jogador", "Você está aqui", _nome_do_ponto(alvo), alvo["x"], alvo["y"], "atual", "jogador",
                        rotulo_estado="Você está aqui"))
+    veu = nevoa.cobrir(dados, nos, script, world, visitados or ())  # por último: NPCs e itens já acharam o ponto pelo nome
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
             "fundo": dados.get("fundo") or "/static/art/mapa-local.svg?v=3", "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
-            "leyenda": LEGENDA if world else [l for l in LEGENDA if l["estado"] != "atual"]}
+            "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
     total = sum(1 for n in nos if n["tipo"] == "objetivo")
     mapa["resumo"] = f"{objetivos_feitos} de {total} objetivos concluídos" + (f"; você está em {_nome_do_ponto(alvo)}" if world else "")
@@ -655,12 +665,13 @@ def ponto_atual(roteiro_id: str, world: dict) -> dict | None:
 
 
 def registrar_visita(world: dict) -> None:
-    """Guarda o ponto do mapa onde o herói está (lista de visitados, o último por último)."""
+    """Guarda o ponto do mapa onde o herói está (lista de visitados, o último por último). Sem limite de tamanho: cada
+    ponto entra uma vez só, e esquecer um deles o poria de volta sob a névoa."""
     ponto = ponto_do_local(str(world.get("roteiroId") or ""), world.get("local"))
     if not ponto:
         return
     visitados = [v for v in world.get("locaisVisitados") or [] if v != ponto["id"]]
-    world["locaisVisitados"] = [*visitados, ponto["id"]][-12:]
+    world["locaisVisitados"] = [*visitados, ponto["id"]]
 
 
 # Verbos de deslocamento para outro lugar (não "fico perto", "me afasto"): ir, voltar, subir, descer...

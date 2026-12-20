@@ -8,6 +8,11 @@
 .mp-svg:active { cursor: grabbing; }
 .mp-papel { fill: #e9dbb8; }
 
+/* névoa de exploração (missão): véu de papel sob os caminhos e os marcos, com três faixas de bruma no ponto coberto */
+.mp-veu { fill: var(--mp-papel); opacity: 0.88; }
+.mp-bruma { fill: none; stroke: var(--mp-cinza); stroke-width: 2; stroke-linecap: round; opacity: 0.55; }
+.mp-veu, .mp-bruma { pointer-events: none; }
+
 /* arestas: sólida = aberta; tracejada = fechada; pontilhada = rumor */
 .mp-aresta { stroke: var(--mp-tinta); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; fill: none; opacity: 0.8; }
 .mp-aresta[data-estado="fechada"] { stroke-dasharray: 8 6; opacity: 0.55; }
@@ -38,7 +43,6 @@
 .mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: rgb(140 28 34 / 12%); stroke: var(--mp-carmim); stroke-width: 2.5; }
 
 /* zoom */
-.mp-zoom { position: absolute; right: 0.4rem; top: 0.4rem; display: grid; gap: 0.3rem; }
 .mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #8f7440; background: rgb(18 13 8 / 62%); color: #e3c873; font: 700 var(--fs-xl)/1 Georgia, serif; }
 .mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--foco, #8c1c22); outline-offset: 2px; }
 
@@ -132,10 +136,9 @@
 .mp-no[aria-pressed="true"] .mp-rotulo, .mp-no:focus-visible .mp-rotulo { font-weight: 700; }
 /* Controles de zoom fora da arte: faixa embaixo da carta, junto da legenda. */
 .mp-faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; }
-.mp-zoom.mp-zoom-fora { position: static; display: flex; gap: 0.3rem; margin-left: auto; }
-.mp .mp-zoom-fora .mp-zoom-botao { width: 2.75rem; height: 2.75rem; background: transparent; color: var(--tinta, #2e2014); border-color: var(--filete, #8f7440); font-size: var(--fs-lg); }
-/* Em tela cheia: menores e encostados no canto. */
-.mp-tela-corpo .mp-zoom { top: 0.5rem; right: 0.5rem; gap: 0.25rem; opacity: 0.9; }
+.mp-zoom { display: flex; gap: 0.3rem; margin-left: auto; }
+.mp .mp-zoom-fora .mp-zoom-botao { background: transparent; font-size: var(--fs-lg); }
+.mp-tela-corpo .mp-zoom { gap: 0.25rem; opacity: 0.9; }
 .mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao { width: 2.75rem; height: 2.75rem; font-size: var(--fs-md); }
 /* Prévia da missão (aba Missão do herói): proporção da carta e botão de tela cheia. */
 .prep-mapa .mp-svg { aspect-ratio: 10 / 7; }
