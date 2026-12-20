@@ -76,7 +76,8 @@ def _fala(roteiro, feitos, i):
     for chave, rotulo, tipo in roteiro.markers:
         if chave not in feitos:
             if tipo == "inimigo" and getattr(roteiro, "final_enemy", None):
-                return f"Ataco {roteiro.final_enemy} com a espada ({i})."
+                # Pelo nome, como o jogador escreve (o nome curto da Roca não casava dentro da tupla da ficha).
+                return f"Ataco {roteiro.final_enemy[1]} com a espada ({i})."
             if tipo == "final":
                 # Fase 2, item 10: a decisão final só credita com a escolha dita pelo jogador.
                 return f"Decido: {rotulo.lower()} ({i})."
