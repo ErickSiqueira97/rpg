@@ -21,6 +21,7 @@ import uuid
 from app.engine import antimagia
 from app.engine.combat import weapon_profile
 from app.engine.duel import _hp, profile_from_character
+from app.engine.effects import atributos_com_itens
 from app.engine.resolve import _character_resistances, format_locked, parse_intent, resolve_action
 from app.engine.rng import roll_die, roller
 from app.engine.sheet import armor_class, recompute_pe
@@ -208,7 +209,9 @@ def fighter_snapshot(character: Character, level: int) -> dict:
     race_id = str(sheet.get("racaId") or "humano")
     equipped = dict(((character.satchel or {}) if isinstance(character.satchel, dict) else {}).get("equipados") or {})
     profile = profile_from_character(character, level)
-    _sides, damage_type, _ranged, _ability = weapon_profile(class_id, sheet, attrs, "corpo", {"equipados": equipped})
+    # Só os números da foto levam os itens; `attributes` vai sem eles, porque o motor os aplica a cada turno.
+    efetivos = atributos_com_itens(attrs, {"equipados": equipped})
+    _sides, damage_type, _ranged, _ability = weapon_profile(class_id, sheet, efetivos, "corpo", {"equipados": equipped})
     return {
         "userId": character.user_id,
         "characterId": character.id,
@@ -226,7 +229,7 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         # classe; só sem PV gravado (ficha antiga) ou com nível forçado cai na fórmula.
         "vidaMax": (int(sheet["vidaMax"]) if level == real and int(sheet.get("vidaMax") or 0) > 0
                     else _hp(class_id, int(attrs.get("vigor", 10)), level, race_id)),
-        "ca": armor_class(attrs, sheet, {"equipados": equipped}),
+        "ca": armor_class(efetivos, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
         "ataqueOrigem": profile.get("ataqueOrigem", ""),
         # Fase 2, item 14: com Ataque Extra, o cartão do oponente diz "2 ataques" (eram dois golpes sem aviso).

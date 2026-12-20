@@ -816,9 +816,12 @@ def comparar(world: dict, item: dict, attributes: dict | None = None, sheet: dic
     hipotese = _vestindo(world, item)
     linhas = []
     if sheet is not None and attributes is not None:
+        from app.engine.effects import atributos_com_itens
         from app.engine.sheet import armor_class
 
-        antes, depois = armor_class(attributes, sheet, world), armor_class(attributes, sheet, hipotese)
+        # Cada lado com os itens dele: vestir ou tirar uma peça de Agilidade também muda a CA.
+        antes = armor_class(atributos_com_itens(attributes, world), sheet, world)
+        depois = armor_class(atributos_com_itens(attributes, hipotese), sheet, hipotese)
         if antes != depois or item["slot"] in {"armadura", "escudo"}:
             linhas.append({"rotulo": "CA", "antes": str(antes), "depois": str(depois), "delta": depois - antes})
     if item["slot"] in {"arma", "distancia"}:

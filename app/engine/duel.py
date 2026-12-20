@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.engine.combat import weapon_profile
+from app.engine.effects import atributos_com_itens
 from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
 from app.engine.rng import roller
 from app.engine.sheet import CLASSES, armor_class, extra_attacks, hp_at_level_one, hp_per_level, pe_max
@@ -102,7 +103,10 @@ def make_profile(
     traco: str = "",
     estagio: int = 0,
     via_id: str | None = None,
+    attrs_da_ficha: dict | None = None,
 ) -> dict:
+    """`attrs` são os do combate (com itens). PV e PE saem de `attrs_da_ficha`, sem item, como os máximos da ficha."""
+    attrs_da_ficha = attrs if attrs_da_ficha is None else attrs_da_ficha
     level = max(1, min(20, int(level)))
     spec = CLASSES.get(class_id, CLASSES["espadachim"])
     via_id = via_padrao(class_id) if via_id is None else via_id
@@ -117,7 +121,7 @@ def make_profile(
     bonus, _cut = clamp(modifier(ability) + proficiency(level) + marco_ataque, attack_bonus_cap(level))
     ac = min(armor_class_cap(level), armor_class(attrs, sheet, {"furiaAtiva": class_id == "furioso"}) + ca_extra
              - _GUARDA_DA_FURIA_NA_ARENA * (class_id == "furioso"))
-    hp = _hp(class_id, attrs.get("vigor", 10), level, race_id)
+    hp = _hp(class_id, attrs_da_ficha.get("vigor", 10), level, race_id)
     return {
         "nome": nome or class_id,
         "classe": class_id,
@@ -138,7 +142,7 @@ def make_profile(
         "tempero": tempero_dados(sheet),
         "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco),
         "salvaguardas": _salvaguardas(class_id, attrs, level, sheet),
-        "pe": pe_max(class_id, level, attrs)[0],
+        "pe": pe_max(class_id, level, attrs_da_ficha)[0],
         "raca": race_id,
         "traco": traco,
         "estagio": estagio,
@@ -162,21 +166,23 @@ def profile_from_character(character, level: int | None = None) -> dict:
     sheet = character.sheet or {}
     class_id = sheet.get("classeId") or "espadachim"
     chosen = int(level or sheet.get("nivel") or 1)
-    perfil = _perfil_base(character, sheet, class_id, chosen)
     real = int(sheet.get("nivel") or 1)
     equipados = dict(((character.satchel or {}) if isinstance(getattr(character, "satchel", None), dict) else {}).get("equipados") or {})
+    # Os mesmos atributos da ficha e do turno: Manoplas do Ogro e afins valem no duelo (feedback de 20/12).
+    attrs = atributos_com_itens(character.attributes, {"equipados": equipados})
+    perfil = _perfil_base(character, sheet, class_id, chosen, attrs)
     if chosen != real:
         # Fase 2, item 5: nivelado (Arena no 5, 11 ou 17, ou o nível pedido no Treino), mas com a arma e a armadura
         # equipadas de verdade; só PV e bônus seguem o nível escolhido. A tela avisa (aviso_de_nivelamento).
         perfil["nivelado"] = {"de": real, "para": chosen}
     elif int(sheet.get("vidaMax") or 0) > 0:
         perfil["vida"] = perfil["vidaMax"] = int(sheet["vidaMax"])
-    _ataque_da_ficha(perfil, character, {**sheet, "nivel": chosen}, class_id, chosen, equipados)
+    _ataque_da_ficha(perfil, attrs, {**sheet, "nivel": chosen}, class_id, chosen, equipados)
     if equipados:
-        sides, _tipo, _distancia, _atributo = weapon_profile(class_id, {**sheet, "nivel": chosen}, character.attributes,
+        sides, _tipo, _distancia, _atributo = weapon_profile(class_id, {**sheet, "nivel": chosen}, attrs,
                                                               "corpo", {"equipados": equipados})
         perfil["dado"] = max(int(perfil["dado"]), int(sides)) if class_id == "furioso" else int(sides)
-        perfil["ca"] = min(armor_class_cap(chosen), armor_class(character.attributes, {**sheet, "nivel": chosen},
+        perfil["ca"] = min(armor_class_cap(chosen), armor_class(attrs, {**sheet, "nivel": chosen},
                                                                 {"equipados": equipados, "furiaAtiva": class_id == "furioso"}))
         perfil["equipados"] = equipados
     return perfil
@@ -191,7 +197,7 @@ def aviso_de_nivelamento(perfil: dict) -> str:
             f"{niv['para']}, com a arma e a armadura que você tem equipadas.")
 
 
-def _ataque_da_ficha(perfil: dict, character, sheet: dict, class_id: str, nivel: int, equipados: dict) -> None:
+def _ataque_da_ficha(perfil: dict, attrs: dict, sheet: dict, class_id: str, nivel: int, equipados: dict) -> None:
     """Fase 1d (o "+1 de ataque" do duelo): o perfil somava o atributo da CLASSE (Caçador: Agilidade), e o golpe de
     verdade, pelo motor das missões, soma o atributo da ARMA (Força na arma padrão). A diferença aparecia como um +1
     sem origem. Agora o bônus é o mesmo do motor — atributo da arma + proficiência + marcos + itens — e a origem de
@@ -200,9 +206,9 @@ def _ataque_da_ficha(perfil: dict, character, sheet: dict, class_id: str, nivel:
     from app.engine.math import ATTR_NAMES
 
     mundo = {"equipados": equipados}
-    _lados, _tipo, _distancia, atributo = weapon_profile(class_id, {**sheet, "nivel": nivel}, character.attributes,
+    _lados, _tipo, _distancia, atributo = weapon_profile(class_id, {**sheet, "nivel": nivel}, attrs,
                                                          "corpo", mundo)
-    mod = modifier(int(character.attributes.get(atributo, 10)))
+    mod = modifier(int(attrs.get(atributo, 10)))
     prof = proficiency(nivel)
     marco, _ = bonus_marco({**sheet, "nivel": nivel}, "ataque")
     itens, _adv, _dis, notas_itens = bonus_teste(mundo, kind="ataque", ability=atributo)
@@ -213,10 +219,10 @@ def _ataque_da_ficha(perfil: dict, character, sheet: dict, class_id: str, nivel:
     perfil.update(ataque=total, mod=mod, ataqueOrigem=" · ".join(partes) + (" (teto)" if _corte else ""))
 
 
-def _perfil_base(character, sheet: dict, class_id: str, chosen: int) -> dict:
+def _perfil_base(character, sheet: dict, class_id: str, chosen: int, attrs: dict) -> dict:
     return make_profile(
         class_id,
-        character.attributes,
+        attrs,
         chosen,
         nome=character.name,
         race_id=sheet.get("racaId") or "humano",
@@ -224,6 +230,7 @@ def _perfil_base(character, sheet: dict, class_id: str, chosen: int) -> dict:
         traco=sheet.get("traco") or "",
         estagio=int(sheet.get("estagio") or 0),
         via_id=str(sheet.get("viaId") or ""),
+        attrs_da_ficha=character.attributes,
     )
 
 
