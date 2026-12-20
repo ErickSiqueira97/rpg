@@ -11,7 +11,7 @@
 | 0. Atribuição e `origem_srd` | No `main` (PR #257). |
 | 1. Itens mágicos | No `main` (PRs #258 a #262). |
 | 2. Equipamento, venenos e propriedades de arma | No `main` (PRs #268, #269 e #270). |
-| 3. Bestiário | PR inicial (#271), Lote 1 (#272) e Lote 2 (#276) no `main`. Lote 3 no PR deste documento. Lotes 4 a 8 por fazer. |
+| 3. Bestiário | PR inicial (#271), Lote 1 (#272) e Lote 2 (#276) no `main`. Lote 3 no PR #315. Lotes 4 a 8 por fazer. |
 | 4. Magias como técnicas | Em andamento em outra sessão: M1 a M3 no `main` (#277, #278, #279) e M4 em PR. Siga o mapa (seção 5y) e os PRs dela; a lista em `docs/referencias/srd52-magias-por-lote.md` é a divisão original. |
 | 5. Talentos, traços e linhagens | Por fazer. |
 | 6. Características de classe | Por fazer. |
