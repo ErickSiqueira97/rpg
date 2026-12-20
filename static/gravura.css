@@ -766,24 +766,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby #cidade-saldo { font: italic var(--fs-lg)/1.3 var(--titulo-italico); color: var(--tinta); }
 #lobby #cidade-saldo:not(:empty)::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-style: normal; }
 
-/* Loja: tabela de preços com pontilhado, não cartões. */
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 0.75rem;
-  align-items: baseline;
-  padding: 0.6rem 0;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px dotted var(--filete);
-}
-  grid-column: 2; grid-row: 2 / span 2; justify-self: end; align-self: start;
-  margin: 0; min-height: 2.5rem; padding: 0 0.25rem; border: 0;
-  color: var(--carmim); font: italic var(--fs-base)/1 var(--texto);
-  text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px;
-}
-
-/* Preparar missão e treino. */
-#lobby #prep-objetivo { padding-left: 0.75rem; border-left: 2px solid var(--ouro); }
+/* Treino. */
 #lobby #treino select { max-width: 18rem; }
 #lobby #treino-log:not(:empty) {
   margin-top: 0.75rem;
