@@ -249,6 +249,8 @@ def converter(m: dict, textos: dict, mesmo_nivel: list[dict]) -> dict:
         ficha["nota"] = "Chefe: sempre cara a cara; convencer só no 20 natural."
     if textos.get("nota"):
         ficha["nota"] = textos["nota"]
+    # Ajuste à mão, aprovado no lote, quando a fórmula põe a criatura no topo de tudo (ex.: o Verme Colossal).
+    ficha.update(textos.get("ajuste") or {})
     return {k: v for k, v in ficha.items() if v not in ([], None, "")}
 
 

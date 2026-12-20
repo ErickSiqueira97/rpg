@@ -165,7 +165,8 @@ async def test_conclusao_da_prova_mostra_runas_nivel_e_chamado(tmp_path):
         # Fase 1d: a Prova paga 180 XP (40% a menos); com 150 XP de antes, ela ainda sobe o herói para o nível 2.
         store = app.state.store
         heroi = store.get_character(store.user_by_username("muse_teste").id, pid)
-        heroi.sheet = {**(heroi.sheet or {}), "xp": 150}
+        # Erick, 20/12: na primeira conclusão da vida ninguém sobe de nível; este herói já concluiu outra missão.
+        heroi.sheet = {**(heroi.sheet or {}), "xp": 150, "conclusoesXp": {"farol-de-vespera": 1}}
         store.update_character_sheet(heroi)
         saga = (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": prova.PROVA_ID})).json()
         url = f"/api/sagas/{saga['id']}/turnos"
