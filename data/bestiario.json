@@ -2500,6 +2500,79 @@
    "pergunta": "Por que ele só ataca nas noites em que o sino de Véspera atrasa?",
    "pista": "Rastros finos e compridos perto dos galinheiros dos arredores de Véspera."
   },
+  "arquimago_renegado": {
+   "nome": "Arquimago Renegado",
+   "origem_srd": "monsters:archmage",
+   "nivel": 12,
+   "rank": "A",
+   "lugar": "avesso",
+   "tipo": "humanoide",
+   "vida": 48,
+   "ca": 17,
+   "ataque": 9,
+   "dado": 10,
+   "qtdDados": 2,
+   "danoMod": 6,
+   "tipoDano": "energia",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 2,
+    "vigor": 1,
+    "intelecto": 9,
+    "percepcao": 6,
+    "essencia": 3
+   },
+   "imunidades": [
+    "psiquico"
+   ],
+   "imunesCondicao": [
+    "enfeiticado"
+   ],
+   "lore": "Um arquimago que se trancou no fundo do Avesso para estudar o que ninguém deveria estudar.",
+   "pergunta": "O que ele encontrou no fundo das galerias que o fez fechar a porta?",
+   "pista": "Relâmpagos sem tempestade saindo das Galerias do Avesso.",
+   "especial": {
+    "nome": "Relâmpago",
+    "salvaguarda": "agilidade",
+    "cd": 17,
+    "recarga": 3,
+    "dano": [
+     6,
+     6
+    ],
+    "danoMod": 4,
+    "tipoDano": "eletrico"
+   }
+  },
+  "assassino_de_aluguel": {
+   "nome": "Assassino de Aluguel",
+   "origem_srd": "monsters:assassin",
+   "nivel": 8,
+   "rank": "B",
+   "lugar": "avesso",
+   "tipo": "humanoide",
+   "vida": 43,
+   "ca": 16,
+   "ataque": 6,
+   "dado": 8,
+   "qtdDados": 2,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 6,
+    "vigor": 2,
+    "intelecto": 6,
+    "percepcao": 0,
+    "essencia": 0
+   },
+   "resistencias": [
+    "veneno"
+   ],
+   "lore": "Um assassino que mata por encomenda e nunca deixa a mesma marca duas vezes.",
+   "pergunta": "Quem está na próxima linha da lista dele?",
+   "pista": "Mortes sem testemunha nas Galerias do Avesso."
+  },
   "bode_gigante": {
    "nome": "Bode Gigante",
    "origem_srd": "monsters:giant-goat",
@@ -2526,6 +2599,87 @@
    "pergunta": "Por que ele só investe contra quem veste vermelho?",
    "pista": "Cascos marcados na pedra das ladeiras da Aquarela."
   },
+  "brutamontes": {
+   "nome": "Brutamontes",
+   "origem_srd": "monsters:tough",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "metronomo",
+   "tipo": "humanoide",
+   "vida": 11,
+   "ca": 12,
+   "ataque": 2,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 0,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 1,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 0,
+    "essencia": 0
+   },
+   "lore": "Um capanga grande que cobra dívidas com os punhos e não faz perguntas.",
+   "pergunta": "Quem é o patrão que nunca aparece, mas sempre recebe?",
+   "pista": "Oficinas quebradas nas engrenagens do Metrônomo, sempre na véspera do pagamento."
+  },
+  "capitao_saqueador": {
+   "nome": "Capitão Saqueador",
+   "origem_srd": "monsters:pirate-captain",
+   "nivel": 6,
+   "rank": "C",
+   "lugar": "vespera",
+   "tipo": "humanoide",
+   "vida": 28,
+   "ca": 17,
+   "ataque": 5,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 5,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 5,
+    "essencia": 5
+   },
+   "lore": "O capitão de um bando de saqueadores, conhecido pela capa vermelha e pela palavra que sempre cumpre.",
+   "pergunta": "Por que ele devolve metade do que rouba a quem mais precisa?",
+   "pista": "Carroças vazias e bilhetes educados nos arredores de Véspera."
+  },
+  "cavaleiro_caido": {
+   "nome": "Cavaleiro Caído",
+   "origem_srd": "monsters:knight",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "cinzario",
+   "tipo": "humanoide",
+   "vida": 15,
+   "ca": 15,
+   "ataque": 2,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 0,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 2,
+    "essencia": 2
+   },
+   "imunesCondicao": [
+    "amedrontado"
+   ],
+   "lore": "Um cavaleiro que quebrou o juramento e agora guarda ruínas que ninguém mandou guardar.",
+   "pergunta": "Que juramento ele quebrou, e por que ainda usa a armadura?",
+   "pista": "Uma armadura polida demais no meio das ruínas de Cinzário."
+  },
   "centopeia_gigante": {
    "nome": "Centopeia Gigante",
    "origem_srd": "monsters:giant-centipede",
@@ -2551,6 +2705,58 @@
    "lore": "Uma centopeia comprida como um braço, de veneno que amolece as pernas de quem é picado.",
    "pergunta": "Por que ela sobe pelas paredes sempre na direção do teto que não existe?",
    "pista": "Buracos finos nas paredes das Galerias do Avesso."
+  },
+  "chefe_de_bando": {
+   "nome": "Chefe de Bando",
+   "origem_srd": "monsters:tough-boss",
+   "nivel": 4,
+   "rank": "D",
+   "lugar": "metronomo",
+   "tipo": "humanoide",
+   "vida": 29,
+   "ca": 16,
+   "ataque": 3,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 2,
+    "vigor": 3,
+    "intelecto": 0,
+    "percepcao": 0,
+    "essencia": 2
+   },
+   "lore": "O chefe dos capangas do Metrônomo, que controla quem trabalha e quem passa fome.",
+   "pergunta": "Quem dá ordens a ele por cartas sem assinatura?",
+   "pista": "Trabalhadores com medo de falar nas engrenagens do Metrônomo."
+  },
+  "chefe_de_salteadores": {
+   "nome": "Chefe de Salteadores",
+   "origem_srd": "monsters:bandit-captain",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "vespera",
+   "tipo": "humanoide",
+   "vida": 16,
+   "ca": 14,
+   "ataque": 3,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 0,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 3,
+    "vigor": 2,
+    "intelecto": 2,
+    "percepcao": 2,
+    "essencia": 2
+   },
+   "lore": "O chefe de um bando de salteadores, que conhece cada atalho da Estrada Velha.",
+   "pergunta": "Por que o bando nunca ataca carroças da Guilda?",
+   "pista": "Um acampamento que muda de lugar toda semana nos arredores de Véspera."
   },
   "cobra_constritora": {
    "nome": "Cobra Constritora",
@@ -2712,6 +2918,66 @@
     "rodadas": 2
    }
   },
+  "devoto_da_seita": {
+   "nome": "Devoto da Seita",
+   "origem_srd": "monsters:cultist",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "avesso",
+   "tipo": "humanoide",
+   "vida": 6,
+   "ca": 12,
+   "ataque": 2,
+   "dado": 4,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 1,
+    "vigor": 0,
+    "intelecto": 0,
+    "percepcao": 2,
+    "essencia": 0
+   },
+   "lore": "Um devoto de uma seita sem nome, que entrega à seita tudo o que rouba.",
+   "pergunta": "O que a seita promete a quem rouba mais?",
+   "pista": "Velas pretas derretidas nas Galerias do Avesso."
+  },
+  "druida_renegado": {
+   "nome": "Druida Renegado",
+   "origem_srd": "monsters:druid",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "aquarela",
+   "tipo": "humanoide",
+   "vida": 13,
+   "ca": 13,
+   "ataque": 3,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "radiante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": 1,
+    "percepcao": 3,
+    "essencia": 0
+   },
+   "lore": "Um druida que trocou o cuidado da mata pela vingança contra quem a corta.",
+   "pergunta": "Que árvore derrubada ele jurou vingar?",
+   "pista": "Lenhadores presos por raízes nas ladeiras da Aquarela.",
+   "especial": {
+    "nome": "Enredar",
+    "salvaguarda": "forca",
+    "cd": 12,
+    "recarga": 3,
+    "condicao": "impedido",
+    "rodadas": 2
+   }
+  },
   "elefante": {
    "nome": "Elefante",
    "origem_srd": "monsters:elephant",
@@ -2819,6 +3085,32 @@
     "rodadas": 2
    }
   },
+  "espiao_de_aluguel": {
+   "nome": "Espião de Aluguel",
+   "origem_srd": "monsters:spy",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "metronomo",
+   "tipo": "humanoide",
+   "vida": 11,
+   "ca": 12,
+   "ataque": 2,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 2,
+    "vigor": 0,
+    "intelecto": 1,
+    "percepcao": 2,
+    "essencia": 2
+   },
+   "lore": "Um espião que vende segredos a quem pagar mais e some antes de ser pego.",
+   "pergunta": "Qual segredo ele ainda não vendeu, e para quem guarda?",
+   "pista": "Bilhetes cifrados escondidos nas engrenagens do Metrônomo."
+  },
   "falcao_de_sangue": {
    "nome": "Falcão de Sangue",
    "origem_srd": "monsters:blood-hawk",
@@ -2844,6 +3136,106 @@
    "lore": "Um falcão de penas cor de ferrugem que caça em bando e mergulha sobre quem sangra.",
    "pergunta": "O que a tinta vermelha das ladeiras tem que atrai o bando?",
    "pista": "Círculos de aves no céu das ladeiras da Aquarela, sempre sobre alguém ferido."
+  },
+  "fanatico_da_seita": {
+   "nome": "Fanático da Seita",
+   "origem_srd": "monsters:cultist-fanatic",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "avesso",
+   "tipo": "humanoide",
+   "vida": 13,
+   "ca": 13,
+   "ataque": 2,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 2,
+    "vigor": 1,
+    "intelecto": 0,
+    "percepcao": 2,
+    "essencia": 1
+   },
+   "lore": "O pregador da seita, que prende a vontade dos outros com uma palavra.",
+   "pergunta": "Quem fala pela boca dele quando os olhos ficam brancos?",
+   "pista": "Reuniões à luz de vela no fundo das Galerias do Avesso.",
+   "especial": {
+    "nome": "Prender a Vontade",
+    "salvaguarda": "percepcao",
+    "cd": 11,
+    "recarga": 3,
+    "condicao": "paralisado",
+    "rodadas": 1
+   }
+  },
+  "furioso_das_colinas": {
+   "nome": "Furioso das Colinas",
+   "origem_srd": "monsters:berserker",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "aquarela",
+   "tipo": "humanoide",
+   "vida": 21,
+   "ca": 13,
+   "ataque": 3,
+   "dado": 12,
+   "qtdDados": 1,
+   "danoMod": 0,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 1,
+    "vigor": 3,
+    "intelecto": -1,
+    "percepcao": 0,
+    "essencia": -1
+   },
+   "lore": "Um guerreiro das colinas que entra em fúria e não sente os golpes até a luta acabar.",
+   "pergunta": "O que ele grita antes de atacar, que ninguém da cidade entende?",
+   "pista": "Pastores feridos nas ladeiras da Aquarela."
+  },
+  "gladiador_fugido": {
+   "nome": "Gladiador Fugido",
+   "origem_srd": "monsters:gladiator",
+   "nivel": 5,
+   "rank": "C",
+   "lugar": "aquarela",
+   "tipo": "humanoide",
+   "vida": 42,
+   "ca": 16,
+   "ataque": 4,
+   "dado": 6,
+   "qtdDados": 2,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 4,
+    "vigor": 4,
+    "intelecto": 0,
+    "percepcao": 4,
+    "essencia": 2
+   },
+   "lore": "Um gladiador que fugiu da arena e luta como se o público ainda estivesse olhando.",
+   "pergunta": "Quem abriu a cela dele na noite da fuga?",
+   "pista": "Lutas de rua nas ladeiras da Aquarela, sempre com o mesmo vencedor.",
+   "especial": {
+    "nome": "Pancada de Escudo",
+    "salvaguarda": "forca",
+    "cd": 15,
+    "recarga": 3,
+    "dano": [
+     3,
+     6
+    ],
+    "danoMod": 2,
+    "tipoDano": "contundente",
+    "condicao": "caido",
+    "rodadas": 2
+   }
   },
   "gorila": {
    "nome": "Gorila",
@@ -2963,6 +3355,158 @@
    "pergunta": "Quem tingiu o charco onde ele vive de cor de vinho?",
    "pista": "Bocejos enormes nos charcos das ladeiras da Aquarela."
   },
+  "homem_javali": {
+   "nome": "Homem-Javali",
+   "origem_srd": "monsters:wereboar-hybrid",
+   "nivel": 4,
+   "rank": "D",
+   "lugar": "aquarela",
+   "tipo": "monstruosidade",
+   "vida": 36,
+   "ca": 15,
+   "ataque": 4,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 3,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 0,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 0,
+    "essencia": -1
+   },
+   "lore": "Um fazendeiro amaldiçoado que vira javali e destrói as roças dos vizinhos.",
+   "pergunta": "Por que ele só ataca as roças de quem riu dele?",
+   "pista": "Cercas derrubadas e roças reviradas nas ladeiras da Aquarela.",
+   "especial": {
+    "nome": "Presada Maldita",
+    "salvaguarda": "vigor",
+    "cd": 12,
+    "recarga": 3,
+    "dano": [
+     3,
+     6
+    ],
+    "danoMod": 0,
+    "tipoDano": "perfurante"
+   }
+  },
+  "homem_rato": {
+   "nome": "Homem-Rato",
+   "origem_srd": "monsters:wererat-hybrid",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "metronomo",
+   "tipo": "monstruosidade",
+   "vida": 20,
+   "ca": 13,
+   "ataque": 3,
+   "dado": 4,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 3,
+    "vigor": 1,
+    "intelecto": 0,
+    "percepcao": 0,
+    "essencia": -1
+   },
+   "lore": "Um ladrão amaldiçoado que vira rato nas noites de lua e rói o caminho até os cofres.",
+   "pergunta": "Quem o mordeu primeiro, e ainda está nas engrenagens?",
+   "pista": "Cofres roídos por dentro nas engrenagens do Metrônomo.",
+   "especial": {
+    "nome": "Mordida Maldita",
+    "salvaguarda": "vigor",
+    "cd": 11,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 0,
+    "tipoDano": "perfurante"
+   }
+  },
+  "homem_tigre": {
+   "nome": "Homem-Tigre",
+   "origem_srd": "monsters:weretiger-hybrid",
+   "nivel": 4,
+   "rank": "D",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 41,
+   "ca": 12,
+   "ataque": 4,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 2,
+    "vigor": 3,
+    "intelecto": 0,
+    "percepcao": 1,
+    "essencia": 0
+   },
+   "lore": "Um caçador amaldiçoado que vira tigre e caça entre as ruínas por esporte.",
+   "pergunta": "Ele quer se livrar da maldição, ou gosta dela?",
+   "pista": "Presas grandes demais para um tigre comum nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Mordida Maldita",
+    "salvaguarda": "vigor",
+    "cd": 13,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 3,
+    "tipoDano": "perfurante"
+   }
+  },
+  "homem_urso": {
+   "nome": "Homem-Urso",
+   "origem_srd": "monsters:werebear-hybrid",
+   "nivel": 5,
+   "rank": "C",
+   "lugar": "vespera",
+   "tipo": "monstruosidade",
+   "vida": 50,
+   "ca": 15,
+   "ataque": 4,
+   "dado": 12,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 0,
+    "vigor": 3,
+    "intelecto": 0,
+    "percepcao": 1,
+    "essencia": 1
+   },
+   "lore": "Um eremita amaldiçoado que vira urso e defende a mata com fúria de bicho.",
+   "pergunta": "O que ele protege, que vale ficar sozinho para sempre?",
+   "pista": "Uma cabana vazia cercada de marcas de garra nos arredores de Véspera.",
+   "especial": {
+    "nome": "Mordida Maldita",
+    "salvaguarda": "vigor",
+    "cd": 14,
+    "recarga": 3,
+    "dano": [
+     3,
+     6
+    ],
+    "danoMod": 0,
+    "tipoDano": "perfurante"
+   }
+  },
   "javali_bravo": {
    "nome": "Javali",
    "origem_srd": "monsters:boar",
@@ -3075,6 +3619,44 @@
     "rodadas": 2
    }
   },
+  "lobisomem": {
+   "nome": "Lobisomem",
+   "origem_srd": "monsters:werewolf-hybrid",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "vespera",
+   "tipo": "monstruosidade",
+   "vida": 27,
+   "ca": 15,
+   "ataque": 3,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 2,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 0,
+    "essencia": 0
+   },
+   "lore": "Um lenhador amaldiçoado que vira lobo na lua cheia e caça o próprio vilarejo.",
+   "pergunta": "Ele se lembra, de manhã, do que fez à noite?",
+   "pista": "Uivos na lua cheia nos arredores de Véspera.",
+   "especial": {
+    "nome": "Mordida Maldita",
+    "salvaguarda": "vigor",
+    "cd": 12,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 2,
+    "tipoDano": "perfurante"
+   }
+  },
   "lobo_atroz": {
    "nome": "Lobo Atroz",
    "origem_srd": "monsters:dire-wolf",
@@ -3126,6 +3708,44 @@
    "lore": "Um lobo cinzento que caça em matilha e cerca a presa antes de atacar.",
    "pergunta": "Quem é o lobo de olho branco que a matilha segue sem nunca rosnar?",
    "pista": "Uivos ao entardecer nos arredores de Véspera."
+  },
+  "mago_renegado": {
+   "nome": "Mago Renegado",
+   "origem_srd": "monsters:mage",
+   "nivel": 6,
+   "rank": "C",
+   "lugar": "metronomo",
+   "tipo": "humanoide",
+   "vida": 24,
+   "ca": 15,
+   "ataque": 4,
+   "dado": 8,
+   "qtdDados": 2,
+   "danoMod": 2,
+   "tipoDano": "energia",
+   "salvaguardas": {
+    "forca": -1,
+    "agilidade": 2,
+    "vigor": 0,
+    "intelecto": 4,
+    "percepcao": 4,
+    "essencia": 0
+   },
+   "lore": "Um mago expulso da academia que testa feitiços proibidos em quem passa.",
+   "pergunta": "Que feitiço ele quer terminar, e quanto falta?",
+   "pista": "Marcas de queimado nas engrenagens do Metrônomo.",
+   "especial": {
+    "nome": "Bola de Fogo",
+    "salvaguarda": "agilidade",
+    "cd": 14,
+    "recarga": 3,
+    "dano": [
+     4,
+     6
+    ],
+    "danoMod": 2,
+    "tipoDano": "fogo"
+   }
   },
   "mamute": {
    "nome": "Mamute",
@@ -3521,6 +4141,70 @@
    "pergunta": "O que ele procura, farejando as cinzas o dia todo?",
    "pista": "Pedras rachadas por um chifre nas ruínas de Cinzário."
   },
+  "sacerdote_corrompido": {
+   "nome": "Sacerdote Corrompido",
+   "origem_srd": "monsters:priest",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "cinzario",
+   "tipo": "humanoide",
+   "vida": 10,
+   "ca": 13,
+   "ataque": 3,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "contundente",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 0,
+    "vigor": 1,
+    "intelecto": 1,
+    "percepcao": 3,
+    "essencia": 1
+   },
+   "lore": "Um sacerdote que vende bênçãos falsas e chama fogo sagrado contra quem o denuncia.",
+   "pergunta": "A quem ele reza agora, se o templo antigo o expulsou?",
+   "pista": "Um altar improvisado entre as ruínas de Cinzário.",
+   "especial": {
+    "nome": "Chama Sagrada",
+    "salvaguarda": "agilidade",
+    "cd": 13,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 1,
+    "tipoDano": "radiante"
+   }
+  },
+  "salteador": {
+   "nome": "Salteador",
+   "origem_srd": "monsters:bandit",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "vespera",
+   "tipo": "humanoide",
+   "vida": 7,
+   "ca": 12,
+   "ataque": 2,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 0,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": 0,
+    "percepcao": 0,
+    "essencia": 0
+   },
+   "lore": "Um ladrão de estrada que vive de emboscar carroças na curva mais escura do caminho.",
+   "pergunta": "Quem paga a ele um pedágio para deixar certas carroças passarem?",
+   "pista": "Cartazes de procurado colados nos postes dos arredores de Véspera."
+  },
   "sapo_gigante": {
    "nome": "Sapo Gigante",
    "origem_srd": "monsters:giant-toad",
@@ -3558,6 +4242,40 @@
     "danoMod": 1,
     "tipoDano": "perfurante",
     "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
+  "saqueador_fanfarrao": {
+   "nome": "Saqueador Fanfarrão",
+   "origem_srd": "monsters:pirate",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "vespera",
+   "tipo": "humanoide",
+   "vida": 12,
+   "ca": 13,
+   "ataque": 3,
+   "dado": 4,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 3,
+    "vigor": 1,
+    "intelecto": -1,
+    "percepcao": 1,
+    "essencia": 3
+   },
+   "lore": "Um saqueador de sorriso largo, que encanta a vítima com conversa antes de levar a bolsa.",
+   "pergunta": "Por que as vítimas dele defendem o saqueador depois do roubo?",
+   "pista": "Viajantes nos arredores de Véspera que juram ter dado tudo por vontade própria.",
+   "especial": {
+    "nome": "Lábia de Saqueador",
+    "salvaguarda": "percepcao",
+    "cd": 12,
+    "recarga": 3,
+    "condicao": "enfeiticado",
     "rodadas": 2
    }
   },
@@ -3612,6 +4330,38 @@
    "lore": "Uma serpente longa como uma corda de poço, de presas que queimam como brasa.",
    "pergunta": "O que ela guarda enrolada na cinza, que ninguém conseguiu ver?",
    "pista": "Rastros largos e sinuosos nas cinzas das ruínas de Cinzário."
+  },
+  "servo_de_vampiro": {
+   "nome": "Servo de Vampiro",
+   "origem_srd": "monsters:vampire-familiar",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "cinzario",
+   "tipo": "humanoide",
+   "vida": 22,
+   "ca": 15,
+   "ataque": 3,
+   "dado": 4,
+   "qtdDados": 2,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 3,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 2,
+    "essencia": 2
+   },
+   "resistencias": [
+    "necrotico"
+   ],
+   "imunesCondicao": [
+    "enfeiticado"
+   ],
+   "lore": "Um humano que serve a um vampiro em troca da promessa de nunca envelhecer.",
+   "pergunta": "O mestre dele ainda existe, ou ele serve a um caixão vazio?",
+   "pista": "Gado sangrado perto das ruínas de Cinzário."
   },
   "texugo_gigante": {
    "nome": "Texugo Gigante",
@@ -3866,6 +4616,32 @@
    "lore": "Uma vespa do tamanho de um corvo, de ferrão que paralisa a perna de quem é picado.",
    "pergunta": "Onde fica o ninho, se ela sempre some entre as engrenagens?",
    "pista": "Zumbido forte e casulos de papel nas engrenagens do Metrônomo."
+  },
+  "veterano_desertor": {
+   "nome": "Veterano Desertor",
+   "origem_srd": "monsters:warrior-veteran",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "vespera",
+   "tipo": "humanoide",
+   "vida": 22,
+   "ca": 15,
+   "ataque": 2,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 0,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 1,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 0,
+    "essencia": 0
+   },
+   "lore": "Um soldado veterano que abandonou o posto e vive de vender a espada na estrada.",
+   "pergunta": "De que batalha ele fugiu, e quem ficou para trás?",
+   "pista": "Um escudo com o brasão raspado nos arredores de Véspera."
   }
  }
 }
