@@ -531,7 +531,8 @@ def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: st
     sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
         settings, world, memory, saga_id, sheet, now, e_rotina)
     xp_ganho = xp_da_missao(world, premio["xp"])
-    # Teto diário por faixa (Fase 1d): meio nível por dia do 5 ao 10, um quinto do 11 em diante (app/progressao.py).
+    # Teto diário por faixa, desde o nível 1 (app/progressao.py): um nível por dia do 1 ao 4, meio nível do 5 ao 10,
+    # um sexto de nível do 11 em diante. O que passa do orçamento do dia paga 10%.
     xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
     sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
     sheet = recompute_pe(sheet, character.attributes)

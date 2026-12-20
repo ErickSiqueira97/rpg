@@ -23,7 +23,7 @@
   "app/engine/sheet.py::armor_class_breakdown": 15,
   "app/engine/sombras.py::erguer": 13,
   "app/factory.py::create_app": 35,
-  "app/grupo_narracao.py::_narrar": 35,
+  "app/grupo_narracao.py::_narrar": 34,
   "app/grupo_rodada.py::_montar_ato": 13,
   "app/grupo_rotas.py::instalar_rotas": 36,
   "app/items.py::validar_catalogo": 27,
