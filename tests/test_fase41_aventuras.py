@@ -46,9 +46,11 @@ def test_em_andamento_e_historico_separados():
     assert 'document.querySelector("#aventuras-historico")' in render
 
 
-def test_campanhas_vem_da_aba_campanha():
-    assert 'new CustomEvent("rpg:campanhas"' in GRUPO and "window.rpgGrupo = { carregar, personagens, abrir, focar };" in GRUPO
-    assert 'document.addEventListener("rpg:campanhas"' in APP
+def test_campanhas_vem_do_catalogo_de_aventuras_e_o_andamento_das_mesas():
+    # Fase 4.2+4.4: a aba Campanha saiu; a lista vem de /api/aventuras e o andamento, das mesas da conta.
+    assert 'new CustomEvent("rpg:mesas"' in GRUPO and "window.rpgGrupo = { carregar, personagens, abrir };" in GRUPO
+    assert 'document.addEventListener("rpg:mesas"' in APP and 'api("/api/aventuras"' in MOD
+    assert "export async function abrirMesa(id, titulo)" in MOD
     assert 'antes: "Campanha · "' in MOD and "rpgCarrossel.umaLinha(caixa)" in MOD
 
 

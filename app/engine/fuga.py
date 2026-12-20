@@ -285,13 +285,14 @@ def publico(world: dict | None) -> dict | None:
     fuga = estado(world)
     if fuga is None or world is None or not em_cena(world):
         return None
-    heroi = do_heroi(world)
+    heroi, cd = do_heroi(world), cd_atual(world)
     acoes = [] if heroi["chegou"] else [
-        {"rotulo": ("Esconder-se", "Mover-se nas sombras", "Esperar e passar")[min(heroi["feitos"], 2)],
+        {"nota": f"Furtividade · CD {cd} · trecho {heroi['feitos'] + 1} de {fuga['testes']}",
+         "rotulo": ("Esconder-se", "Mover-se nas sombras", "Esperar e passar")[min(heroi["feitos"], 2)],
          "texto": ("Me escondo e espero a ameaça se afastar.", "Avanço pelas sombras, sem fazer barulho.",
                    "Prendo a respiração até ela passar e sigo escondido.")[min(heroi["feitos"], 2)]}]
     if world.get("heroiChave"):
-        acoes.append({"rotulo": "Distrair a ameaça", "texto": "Chamo a atenção da ameaça para ajudar quem ficou para trás."})
-    return {"ameaca": fuga["nome"], "feitos": heroi["feitos"], "testes": fuga["testes"], "cd": cd_atual(world),
+        acoes.append({"rotulo": "Distrair a ameaça", "nota": f"ajuda um colega · CD {ALIVIO} menor", "texto": "Chamo a atenção da ameaça para ajudar quem ficou para trás."})
+    return {"ameaca": fuga["nome"], "feitos": heroi["feitos"], "testes": fuga["testes"], "cd": cd,
             "chegou": heroi["chegou"], "pontoDeFuga": fuga["ponto"], "perigo": zona_de_perigo(world),
             "rotaAlternativa": fuga["alternativa"] if heroi["alternativa"] else "", "acoes": acoes}

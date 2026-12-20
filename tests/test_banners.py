@@ -35,8 +35,8 @@ async def test_apis_mandam_o_banner(tmp_path):
         missoes = (await client.get("/api/missoes")).json()["missoes"]
         assert all(m["banner"]["motivos"] for m in missoes)
         token = (await client.post("/api/cadastro", json={"usuario": "bia", "senha": "segredo"})).json()["token"]
-        grupos = (await client.get("/api/grupos", headers={"Authorization": f"Bearer {token}"})).json()
-        contencao = next(h for h in grupos["historias"] if h["id"] == "grupo-grande-contencao")
+        aventuras = (await client.get("/api/aventuras", headers={"Authorization": f"Bearer {token}"})).json()
+        contencao = next(h for h in aventuras["campanhas"] if h["id"] == "grupo-grande-contencao")
         assert contencao["banner"] and len(contencao["listaAtos"]) == 3 and contencao["listaAtos"][1]["banner"]["motivos"]
     app.state.store.close()
 
@@ -45,7 +45,7 @@ def test_tela_usa_os_cartoes_com_banner():
     html = Path("static/index.html").read_text(encoding="utf-8")
     app = Path("static/app.js").read_text(encoding="utf-8")
     assert html.index("static/banner.js") < html.index("static/historias.js") < html.index("static/app.js")
-    assert 'id="prep-catalogo"' in html and 'id="grupo-catalogo"' in html
+    assert 'id="prep-catalogo"' in html and 'id="aventuras-campanhas"' in html
     assert "rpgHistorias.cartao" in app and "innerHTML" not in Path("static/banner.js").read_text(encoding="utf-8")
 
 

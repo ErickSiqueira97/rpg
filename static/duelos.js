@@ -131,7 +131,7 @@
     });
     const numero = (nome) => Number((document.querySelector('[data-contador="' + nome + '"]') || {}).textContent || 0) || 0;
     const grupo = numero("grupo");
-    if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", irPara("grupo"), false));
+    if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", () => { $("#avisos").open = false; irParaAventuras(null, "andamento"); }, false));
     const amigos = numero("amigos");
     if (amigos) lista.append(itemPendencia(amigos === 1 ? "1 pedido de amizade" : amigos + " pedidos de amizade", "Ver", irPara("amigos"), false));
     const total = vez.length + convites.length + grupo + amigos;
@@ -143,7 +143,7 @@
   }
   ["grupo", "amigos"].forEach((nome) => {
     const span = document.querySelector('[data-contador="' + nome + '"]');
-    if (span && typeof MutationObserver === "function") new MutationObserver(renderizarSino).observe(span, { childList: true, characterData: true, subtree: true });
+    if (span && typeof MutationObserver === "function") new MutationObserver(() => { renderizarSino(); contarAventurasNaAba(); }).observe(span, { childList: true, characterData: true, subtree: true });
   });
 
   function renderizarPendencias() {
@@ -158,6 +158,7 @@
     const urgentes = vez.length + convites.length;
     contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
     contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");
+    contarAventurasNaAba();
     // Selo no botão Início das telas de jogo: lembra que há duelo esperando.
     ["#inicio", "#duelo-voltar"].forEach((sel) => {
       const botao = $(sel);
@@ -165,6 +166,13 @@
       botao.dataset.pendente = urgentes ? String(urgentes) : "";
       botao.setAttribute("aria-label", urgentes ? "Início, " + urgentes + " duelo(s) esperando você" : "Início");
     });
+  }
+
+  // Aba Aventuras: mesa esperando você (convite ou a sua vez) é ação sua e mostra o número; sem isso, só o ponto.
+  function contarAventurasNaAba() {
+    const mesas = Number((document.querySelector('[data-contador="grupo"]') || {}).textContent || 0) || 0;
+    contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + " mesa(s) esperando você" : sagasLobby.length + " em andamento");
+    if (mesas) document.querySelector('[data-contador="aventuras"]').dataset.urgente = "true";
   }
 
   function contador(nome, valor, rotulo) {

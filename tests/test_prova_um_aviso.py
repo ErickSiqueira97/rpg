@@ -45,4 +45,5 @@ def test_continuar_da_saga_em_uma_linha():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="saga-mais"' not in html and "saga-mais" not in UX
     assert 'id="aventuras-vista-andamento"' in html and 'id="aventuras-andamento-conta"' in html
-    assert 'conta.textContent = ativas.length ? String(ativas.length) : "";' in APP
+    # Fase 4.2+4.4: a contagem soma as mesas em grupo.
+    assert 'document.querySelector("#aventuras-andamento-conta").textContent = ativas || "";' in APP
