@@ -1905,13 +1905,8 @@ async function abrirJogo(jogador) {
   if (oficinaEnabled) await carregarBiblioteca();
   if (window.rpgDuelos) await rpgDuelos.carregar().catch((error) => say(error.message));
   if (window.rpgGrupo) rpgGrupo.carregar().catch(() => {});
-  const sagas = await carregarSagas();
-  const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
-  const salva = localStorage.getItem("sagaId");
-  if (salva && escolhida && escolhida.id === salva) {
-    await abrirSaga(escolhida.id, { retomando: true });
-    return;
-  }
+  await carregarSagas();
+  // A entrada sempre pousa no saguão: a missão salva espera em "Em andamento" e só reabre por toque.
   mostrarLobby();
 }
 
@@ -2368,18 +2363,6 @@ function selecionarPersonagem(id, aba) {
     abrirTelaHeroi(true);
     ativarAba(aba);
   }
-}
-
-function escolherSaga(sagas, salvaId) {
-  if (!sagas || !sagas.length) return null;
-  const unicas = [];
-  const vistas = new Set();
-  sagas.forEach((saga) => {
-    if (vistas.has(saga.id)) return;
-    vistas.add(saga.id);
-    unicas.push(saga);
-  });
-  return unicas.find((saga) => saga.id === salvaId) || unicas[0];
 }
 
 // Aventuras (UX-3): um cartão horizontal por aventura, com estado, progresso e um botão só:
@@ -4893,11 +4876,11 @@ document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
 });
 
 // Voltar a uma missão salva (fechou o jogo ou foi ao Início sem Abandonar): mostra o estado do herói e
-// pergunta Continuar ou Abandonar. Esc ou fechar = Continuar (nada se perde). Abandonar ainda pede a
-// confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
+// pergunta Continuar ou Abandonar. Esc, fechar ou diálogo indisponível = fica no saguão (nada se perde).
+// Abandonar ainda pede a confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
 function perguntarRetomar(retomar) {
   const dialogo = document.querySelector("#retomar-dialog");
-  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("continuar");
+  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("fechar");
   document.querySelector("#retomar-titulo").textContent = retomar.caido ? "Seu herói está caído" : "Missão salva";
   document.querySelector("#retomar-objetivo").textContent = retomar.objetivo ? "Objetivo: " + retomar.objetivo : "";
   const lista = document.querySelector("#retomar-estado");
@@ -5324,7 +5307,9 @@ function preencherVitais(mundo) {
       rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
       alvoMapa.dataset.modo = modo;
     }
-    marcos.hidden = true;
+    // Sob o mapa, só o que falta no objetivo pendente (app/desfecho.py, expor_dica).
+    if (mundo.dicaPendente) marcos.append(itemDaDica(mundo.dicaPendente));
+    marcos.hidden = !mundo.dicaPendente;
     return;
   }
   if (window.rpgMapa) rpgMapa.destruir(alvoMapa);
@@ -5373,7 +5358,15 @@ function preencherVitais(mundo) {
       ? rotuloFeito + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "")
       : (falta || marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
     marcos.append(item);
+    if (!falta && mundo.dicaPendente && mundo.dicaPendente.marco === chave) item.textContent += ". " + mundo.dicaPendente.texto;
   });
+}
+
+function itemDaDica(dica) {
+  const item = document.createElement("li");
+  item.dataset.feito = "false";
+  item.textContent = dica.texto;
+  return item;
 }
 
 function rotuloEstado(estado) {
@@ -6075,10 +6068,15 @@ function consequenciasDoTurno(antes, depois) {
   if (depois.peMax && Number.isFinite(peAntes) && Number.isFinite(peDepois) && peAntes !== peDepois) {
     lista.push({ efeito: "neutro", texto: "PE " + peAntes + " → " + peDepois + "/" + depois.peMax });
   }
+  // Pista é informação: só é sucesso se um marco foi cumprido no turno. Sem isso, vem junto o que falta.
+  const progressoAntes = antes.progressoConclusao || {};
+  const progressoDepois = depois.progressoConclusao || {};
+  const pulado = (id) => /^(pul|cont)/.test(progressoDepois[id]);
+  const cumpriu = Object.keys(progressoDepois).some((id) => progressoDepois[id] && !progressoAntes[id] && !pulado(id));
   const pistasAntes = new Set(antes.pistas || []);
-  (depois.pistas || []).filter((pista) => !pistasAntes.has(pista)).forEach((pista) => {
-    lista.push({ efeito: "bom", texto: "Nova pista: " + pista });
-  });
+  const pistasNovas = (depois.pistas || []).filter((pista) => !pistasAntes.has(pista));
+  pistasNovas.forEach((pista) => lista.push({ efeito: cumpriu ? "bom" : "neutro", texto: "Nova pista: " + pista }));
+  if (pistasNovas.length && !cumpriu && depois.dicaPendente) lista.push({ efeito: "neutro", texto: depois.dicaPendente.texto });
   const itensAntes = (antes.inventario || []).slice();
   (depois.inventario || []).forEach((item) => {
     const indice = itensAntes.indexOf(item);
@@ -6090,11 +6088,9 @@ function consequenciasDoTurno(antes, depois) {
   (depois.condicoes || []).filter((cond) => !condAntes.has(cond)).forEach((cond) => {
     lista.push({ efeito: cond === "escondido" ? "bom" : "ruim", texto: "Condição: " + nomeDaCondicao(cond) });
   });
-  const progressoAntes = antes.progressoConclusao || {};
-  const progressoDepois = depois.progressoConclusao || {};
   (depois.marcosConclusao || []).forEach((marco) => {
     if (progressoDepois[marco.id] && !progressoAntes[marco.id]) {
-      lista.push({ efeito: "bom", texto: "Marco " + (/^(pul|cont)/.test(progressoDepois[marco.id]) ? "pulado: " : "cumprido: ") + (marco.rotulo || marco.id) });
+      lista.push({ efeito: "bom", texto: "Marco " + (pulado(marco.id) ? "pulado: " : "cumprido: ") + (marco.rotulo || marco.id) });
     }
   });
   const inimigosAntes = new Map((antes.inimigos || []).map((inimigo) => [inimigo.id, inimigo]));

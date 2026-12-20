@@ -47,7 +47,7 @@
   "app/pvp.py::turn": 17,
   "app/rankings.py::instalar_rotas": 14,
   "app/rotas_comum.py::_build_sheet": 27,
-  "app/rotas_comum.py::_character_detail": 26,
+  "app/rotas_comum.py::_character_detail": 24,
   "app/sagas.py::aplicar_entrada": 18,
   "app/sagas.py::registrar_conclusao": 17,
   "app/story.py::apply_engine_updates": 15,

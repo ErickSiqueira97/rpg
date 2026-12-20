@@ -37,7 +37,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
 
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
-  // Com a missão salva no aparelho, o jogo reabre direto na mesa (como a aba que já estava jogando).
+  // Com a missão salva no aparelho, a entrada pousa no saguão; a missão é aberta logo depois, de forma explícita.
   await ctx.addInitScript(([t, s]) => { localStorage.setItem("token", t); localStorage.setItem("sagaId", s); localStorage.setItem("mesaQualidade", "2d"); }, [token, saga.id]);
   // A aba aberta antes do deploy: o jogo acha que o termo já foi aceito (nada de modal no login).
   await ctx.route("**/api/eu", async (rota) => {
@@ -54,6 +54,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.goto(BASE + "/"); await p.waitForTimeout(1500);
   p.on("framenavigated", (f) => { if (f === p.mainFrame()) recarregou++; });
   ok(!(await p.locator("dialog.termo[open]").count()), `${tag} entrada: sessão "velha" não vê o modal no login`);
+  const pousou = await p.locator("#lobby").waitFor({ timeout: 8000 }).then(() => true, () => false);
+  ok(pousou && await p.locator("#jogo").isHidden(), `${tag} entrada: com missão salva, pousa no saguão`);
+  await p.evaluate((id) => abrirSaga(id), saga.id);
   await p.waitForTimeout(800);
   await p.evaluate(() => document.querySelector("#dicas-primeiro-turno-ok")?.click());
 

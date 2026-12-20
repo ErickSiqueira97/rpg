@@ -319,7 +319,7 @@
       var o = origens[a.nome];
       if (o) {
         var partes = ["base " + o.base];
-        [["raça", o.raca], ["origem", o.origem], ["classe", o.classe], ["outros", o.outros]].forEach(function (p) {
+        [["raça", o.raca], ["origem", o.origem], ["classe", o.classe], ["outros", o.outros], ["equipamento", o.equipamento]].forEach(function (p) {
           if (p[1]) partes.push(p[0] + " " + sinal(p[1]));
         });
         caixa.appendChild(el("dd", "ficha-origem", partes.join(" · ")));

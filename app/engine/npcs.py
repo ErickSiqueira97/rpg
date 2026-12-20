@@ -1161,6 +1161,7 @@ def mundo_publico(world: dict | None) -> dict | None:
             for m in world["marcosConclusao"]
         ]
     # Desfecho (só falta a decisão final): chips, aviso e botão de encerrar (app/desfecho.py).
+    from app.desfecho import expor_dica
     from app.desfecho import publico as desfecho_publico
 
     # Os campos internos do desfecho ficam no servidor; a tela recebe só "decisaoFinal" (quando há).
@@ -1192,6 +1193,7 @@ def mundo_publico(world: dict | None) -> dict | None:
     decisao_final = desfecho_publico(world)
     if decisao_final:
         publico["decisaoFinal"] = decisao_final
+    expor_dica(world, publico)  # o que falta no objetivo pendente, sem esperar o fim travar
     # Com o que o herói ataca (arma equipada ou punhos): o atalho "Atacar" usa este texto.
     from app.engine.equipment import golpe_do_heroi
 
