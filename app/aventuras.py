@@ -1,0 +1,62 @@
+"""O catálogo único de Aventuras (Fase 4.2+4.4): tudo o que dá para jogar, uma vez só cada coisa.
+
+Missões avulsas, contratos e rotinas da Guilda, a Prova, as sagas com os atos e as campanhas em grupo. Cada item diz
+a porta em que mora (Missões, Guilda ou Sagas), se abre solo, em mesa ou dos dois jeitos, e quantos heróis cabem.
+As campanhas, que tinham aba e lista próprias, saem daqui. tests/test_auditoria_aventuras.py confere este catálogo
+contra o inventário de antes da unificação: nada some, nada duplica.
+"""
+
+from __future__ import annotations
+
+from app import guilda
+from app.grupo_historias import HISTORIAS, historias_publicas
+from app.mesa_missoes import aceita_mesa, maximo_de_herois
+from app.missions import CATALOG, MissionScript
+from app.sagas import SAGAS
+
+PORTAS = ("missoes", "guilda", "sagas")
+
+
+def _mesa(roteiro_id: str) -> dict:
+    if not aceita_mesa(roteiro_id):
+        return {"modos": ["solo"], "lugares": 1}
+    return {"modos": ["solo", "mesa"], "lugares": maximo_de_herois(roteiro_id)}
+
+
+def _missao(script: MissionScript, tipo: str, porta: str) -> dict:
+    return {"id": script.id, "tipo": tipo, "porta": porta, "titulo": script.title,
+            "rank": guilda.rank_de_roteiro(script), **_mesa(script.id)}
+
+
+def itens() -> list[dict]:
+    from app.engine.prova import PROVA
+    from app.rotina import ROTINAS
+
+    saida = [_missao(PROVA, "prova", "guilda")]
+    for script in CATALOG.values():
+        saida.append(_missao(script, "contrato", "guilda") if script.contrato else _missao(script, "missao", "missoes"))
+    saida += [_missao(script, "rotina", "guilda") for script in ROTINAS.values()]
+    for saga in SAGAS.values():
+        saida.append({"id": saga.id, "tipo": "saga", "porta": "sagas", "titulo": saga.titulo, "modos": ["solo", "mesa"],
+                      "atos": [{"id": ato.script.id, "titulo": ato.script.title, **_mesa(ato.script.id)} for ato in saga.atos]})
+    for campanha in HISTORIAS.values():
+        saida.append({"id": campanha.id, "tipo": "campanha", "porta": "sagas", "titulo": campanha.title,
+                      "rank": guilda.rank_por_nivel(campanha.recommended_level), "modos": ["mesa"], "lugares": campanha.maximo,
+                      "atos": [{"id": ato.script.id, "titulo": ato.script.title} for ato in campanha.atos]})
+    return saida
+
+
+def campanhas(character=None) -> list[dict]:
+    """As campanhas em grupo para os cartões da porta Sagas; com herói, se o rank dele abre cada uma."""
+    lista = historias_publicas()
+    if character is None:
+        return lista
+    for item in lista:
+        acesso = guilda.acesso(character.sheet or {}, item["rankMinimo"], attributes=character.attributes, alvo="campanha")
+        item.update(liberada=acesso["liberada"], faltam=acesso["faltam"])
+    return lista
+
+
+def catalogo(character=None) -> dict:
+    todos = itens()
+    return {"portas": {p: sum(1 for i in todos if i["porta"] == p) for p in PORTAS}, "itens": todos, "campanhas": campanhas(character)}
