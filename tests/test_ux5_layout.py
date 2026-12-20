@@ -44,16 +44,17 @@ def test_tela_do_heroi_no_celular():
     assert 'id="hub-voltar"' in html
     js = _ler("app.js")
     assert "function abrirTelaHeroi(aberta)" in js and "window.rpgAbrirTelaHeroi" in js
-    # O atalho da Guilda abre a porta Guilda de Aventuras antes de mostrar a Prova (Fase 4.1: as missões saíram da
-    # Tela do Herói).
+    # O atalho da Guilda abre Aventuras antes de mostrar a Prova (Fase 4.1: as missões saíram da Tela do Herói).
     inicio = js.index("async function irAGuilda()")
-    assert 'irParaAventuras("guilda");' in js[inicio:inicio + 400]
+    assert "irParaAventuras();" in js[inicio:inicio + 400] and ".abrirGuilda();" in js[inicio:inicio + 400]
 
 
 def test_proximo_passo_amigos_online_e_aventuras_mais():
     html = _ler("index.html")
-    for id_ in ('id="herois-amigos"', 'id="herois-amigos-lista"', 'id="aventuras-mais"'):
+    for id_ in ('id="herois-amigos"', 'id="herois-amigos-lista"'):
         assert id_ in html, id_
+    # Aventuras por rank (20/12): "Próxima aventura" saiu de Em andamento; "Para jogar" está no topo da mesma tela.
+    assert 'id="aventuras-mais"' not in html and 'id="aventuras-vista-jogar"' in html
     # Redesenho de Heróis (19/12): o "Próximo passo" saiu; repetia o botão da faixa da Guilda.
     assert 'id="proximo-passo"' not in html
     js = _ler("app.js")

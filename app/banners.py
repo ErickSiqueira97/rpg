@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 
 from app import dados_missoes as _dados_missoes
@@ -215,6 +216,16 @@ _PREVISTAS.update(_dados_missoes.banners())
 IMAGENS: dict[str, str] = {chave: arq for chave, arq in _PREVISTAS.items() if (_DISCO / arq).is_file()}
 
 
+@lru_cache(maxsize=None)
+def versao_da_imagem(arquivo: str) -> str:
+    """Hash do arquivo que o cartão baixa (a versão de 768 px ou, sem ela, o original), igual ao ?v= do app/estaticos.py.
+    Vai na URL da pintura: arte trocada é URL nova, e o navegador nunca mostra a antiga que tinha guardada."""
+    original = _DISCO / arquivo
+    leve = original.with_name(original.stem + "-768.webp")
+    usado = leve if original.suffix == ".webp" and leve.is_file() else original
+    return hashlib.sha256(usado.read_bytes()).hexdigest()[:10]
+
+
 def _fold(texto: str) -> str:
     sem = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode()
     return " " + re.sub(r"[^a-z0-9-]+", " ", sem.lower()) + " "
@@ -240,4 +251,5 @@ def banner(chave: str, *textos: str, fechado: bool = False) -> dict:
     imagem = IMAGENS.get(chave_da_imagem(chave))
     if imagem:
         desc["imagem"] = PASTA_IMAGENS + imagem
+        desc["versao"] = versao_da_imagem(imagem)
     return desc

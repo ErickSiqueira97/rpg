@@ -32,14 +32,13 @@ def test_sino_e_card_de_retomada():
 
 
 def test_missao_cartao_so_seleciona_e_cta_unico():
-    app = _ler("app.js")
-    cartao = app.split("function cartaCarrosselMissao(")[1].split("\n}\n")[0]
-    assert "const acao = null;" in cartao
-    assert 'iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";' in app
-    # Fase 4.1: a aba Missão saiu do herói; a faixa da Guilda fica inteira lá e "Ir à Guilda" abre Aventuras na porta
-    # Guilda (antes a faixa escondia o botão com a aba Missão aberta).
+    # Aventuras por rank (20/12): o cartão do que não começou só abre o detalhe; o "Iniciar" é um só, no fim dele.
+    aventuras = _ler("aventuras.js")
+    assert "const acao = partida && acaoDaPartida(partida);" in aventuras
+    assert aventuras.count("() => iniciar(") == 1 and aventuras.count('id = "prep-iniciar"') == 1
+    # Fase 4.1: a aba Missão saiu do herói; a faixa da Guilda fica inteira lá e "Ir à Guilda" abre Aventuras.
     assert "hub-tab-missao" not in _ler("ux.css") and "hub-tab-missao" not in _ler("index.html")
-    assert 'irParaAventuras("guilda");' in app
+    assert ".abrirGuilda();" in _ler("app.js")
 
 
 def test_treino_em_duelos_e_sem_atualizar():
@@ -60,8 +59,8 @@ def test_loja_campanha_amigos_e_titulos():
     assert 'id="loja-explica"' in html and "só visuais" not in html
     assert '"details", "loja-ajuda"' not in _ler("loja.js")
     assert "Criar sala" not in html and 'id="grupo-convidados"' not in html and "Tem um código de sala?" not in html
-    # Fase 4.1: "Sagas" virou o título visível da seção dentro de Aventuras (não repete o nome da aba).
-    assert 'id="sec-saga" tabindex="-1">Sagas</h3>' in html
+    # Aventuras por rank (20/12): sem seção por tipo; o título visível é o do rank tocado.
+    assert 'id="sec-saga"' not in html and 'id="aventuras-rank-titulo"' in html
     for titulo in ('id="sec-aventuras" class="visually-hidden"',
                    'id="sec-duelos" class="visually-hidden"', 'id="sec-amigos" class="visually-hidden"'):
         assert titulo in html

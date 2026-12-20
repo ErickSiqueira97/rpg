@@ -37,7 +37,8 @@ def itens() -> list[dict]:
         saida.append(_missao(script, "contrato", "guilda") if script.contrato else _missao(script, "missao", "missoes"))
     saida += [_missao(script, "rotina", "guilda") for script in ROTINAS.values()]
     for saga in SAGAS.values():
-        saida.append({"id": saga.id, "tipo": "saga", "porta": "sagas", "titulo": saga.titulo, "modos": ["solo", "mesa"],
+        saida.append({"id": saga.id, "tipo": "saga", "porta": "sagas", "titulo": saga.titulo,
+                      "rank": guilda.rank_de_roteiro(saga.atos[0].script), "modos": ["solo", "mesa"],
                       "atos": [{"id": ato.script.id, "titulo": ato.script.title, **_mesa(ato.script.id)} for ato in saga.atos]})
     for campanha in HISTORIAS.values():
         saida.append({"id": campanha.id, "tipo": "campanha", "porta": "sagas", "titulo": campanha.title,
@@ -55,6 +56,16 @@ def campanhas(character=None) -> list[dict]:
         acesso = guilda.acesso(character.sheet or {}, item["rankMinimo"], attributes=character.attributes, alvo="campanha")
         item.update(liberada=acesso["liberada"], faltam=acesso["faltam"])
     return lista
+
+
+def mapas_da_campanha(campanha_id: str) -> list[dict] | None:
+    """O mapa de cada noite da campanha (a prévia, sem progresso). None se a campanha não existe."""
+    from app.mapas import mapa_da_missao
+
+    campanha = HISTORIAS.get(campanha_id)
+    if campanha is None:
+        return None
+    return [mapa for ato in campanha.atos if (mapa := mapa_da_missao(ato.script.id))]
 
 
 def catalogo(character=None) -> dict:

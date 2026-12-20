@@ -161,8 +161,11 @@ def test_tela_tem_a_mesa_em_aventuras_e_o_botao_do_discord():
     html = Path("static/index.html").read_text(encoding="utf-8")
     js = Path("static/grupo.js").read_text(encoding="utf-8")
     assert 'data-tela="grupo"' not in html and 'id="grupo-mesa"' in html
-    andamento = html.split('id="aventuras-painel-andamento"')[1].split('id="aventuras-painel-historico"')[0]
-    assert 'id="grupo-lista"' in andamento and 'id="grupo-discord"' in andamento and 'id="amigos-codigo-form"' in andamento
+    # Aventuras por rank (20/12): cada mesa está no cartão da aventura dela; o código e o Discord ficam só em Em andamento.
+    mesas = html.split('id="aventuras-mesas"')[1].split("<!-- fim de Aventuras -->")[0]
+    assert 'id="grupo-discord"' in mesas and 'id="amigos-codigo-form"' in mesas and 'id="grupo-lista"' not in html
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    assert '$("#aventuras-mesas").hidden = vista !== "andamento";' in aventuras and "rpgGrupo.linha(p.mesa)" in aventuras
     assert "discordUrl" in js and "innerHTML" not in js and "jogarPedido" in js
 
 
