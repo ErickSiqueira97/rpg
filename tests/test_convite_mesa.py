@@ -78,7 +78,7 @@ async def test_amigo_ve_aviso_e_aceita_com_o_heroi(sala):
     novos = await _novos(client, p, "sasa")
     assert len(novos) == 1
     c = novos[0]
-    assert c["id"] == gid and c["anfitriao"] == "rizzo" and c["naMesa"] == 2 and c["maxJogadores"] == 6
+    assert c["id"] == gid and c["anfitriao"] == "rizzo" and c["naMesa"] == 2 and c["maxJogadores"] == 8
     assert [h["id"] for h in c["herois"]] == [p["sasa"]["c"]]
     aceito = await _post(client, p, "sasa", f"/api/grupos/{gid}/aceitar", {"personagemId": c["herois"][0]["id"]})
     assert aceito.status_code == 200 and _jogador(aceito.json(), "sasa")["estado"] == "aceito"

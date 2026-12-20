@@ -1,11 +1,14 @@
-"""Campanha em grupo: 2 a 6 heróis na mesma história, jogando juntos na call.
+"""Mesa em grupo: 2 a 8 heróis na mesma história, jogando juntos na call.
 
 Ritmo (decisão do jogo): a cada rodada, todos escrevem a ação e marcam "pronto". Quando o último
 fica pronto (ou o anfitrião manda narrar com quem já está pronto), o motor resolve a ação de cada
 herói, na ordem dos assentos, com as rolagens de cada um, e o mestre narra a rodada inteira.
 
-- As histórias são exclusivas do modo (app/grupo_historias.py) e podem ter vários ATOS (noites):
+- As campanhas são exclusivas do modo (app/grupo_historias.py) e podem ter vários ATOS (noites):
   ao concluir um ato, a mesma mesa passa ao próximo com os mesmos heróis.
+- Toda missão também abre como mesa (Fase 4.2+4.4, app/mesa_missoes.py): é a mesma história do solo, num ato só,
+  com os inimigos e o prêmio escalados pelo número de heróis (app/mesa_escala.py) e a escolha da missão decidida
+  por votação (app/grupo_votos.py).
 - FRENTES: num ato com frentes, cada herói está num lugar (cais, salinas, torre...) na mesma rodada.
   O motor resolve cada ação com a visão daquele lugar (só os inimigos daquela frente) e o mestre
   narra em cortes, frente por frente.
@@ -20,9 +23,9 @@ herói, na ordem dos assentos, com as rolagens de cada um, e o mestre narra a ro
 - A tela consulta a mesa a cada poucos segundos (sem SSE), como os duelos.
 
 Plano de melhoria de 15/12, item 4: o módulo foi dividido. As constantes, o esquema e as funções puras estão em
-app/grupo_comum.py, as rotas em app/grupo_rotas.py, e o GrupoService junta quatro partes (mixins): convites
-(app/grupo_convites.py), rodada (app/grupo_rodada.py), narração (app/grupo_narracao.py) e tela
-(app/grupo_mesa.py). Este arquivo reexporta tudo, então `from app.grupo import ...` continua valendo.
+app/grupo_comum.py, as rotas em app/grupo_rotas.py, e o GrupoService junta cinco partes (mixins): convites
+(app/grupo_convites.py), rodada (app/grupo_rodada.py), narração (app/grupo_narracao.py), votação
+(app/grupo_votos.py) e tela (app/grupo_mesa.py). Este arquivo reexporta tudo, então `from app.grupo import ...` continua valendo.
 """
 
 from __future__ import annotations
@@ -66,15 +69,19 @@ from app.grupo_comum import (  # noqa: F401  (importações antigas continuam va
     _sem_repeticao,
     _teto_narracao,
     _visao,
+    migrar_assentos,
 )
 from app.grupo_convites import ConvitesDaMesa
 from app.grupo_mesa import TelaDaMesa
 from app.grupo_narracao import NarracaoDaMesa
 from app.grupo_rodada import RodadaDaMesa
 from app.grupo_rotas import _rotas_aviso_convite, instalar_rota_ranqueado, instalar_rotas  # noqa: F401
+from app.grupo_votos import VotacaoDaMesa
+from app.mesa_missoes import e_missao, recusa
+from app.plans import day_key
 
 
-class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, TelaDaMesa):
+class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, TelaDaMesa):
     def __init__(self, store, narrator, settings, now):
         self.store, self.narrator, self.settings, self.now = store, narrator, settings, now
         self.db = store._db
@@ -98,6 +105,7 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, TelaDaMesa):
             if "visto_at" not in membros:
                 # visto_at: quando o convidado abriu a sala (antes disso o saguão mostra "Convite pendente").
                 self.db.execute("ALTER TABLE grupo_membros ADD COLUMN visto_at INTEGER NOT NULL DEFAULT 0")
+            migrar_assentos(self.db)  # mesa de até 8 (Fase 4.2+4.4)
             self.db.commit()
 
     # ------------------------------------------------------------------ leitura
@@ -114,8 +122,18 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, TelaDaMesa):
     def _campanha(self, grupo) -> CampanhaGrupo:
         campanha = historia_por_id(grupo["script_id"])
         if campanha is None:
-            raise GrupoErro(404, "historia", "História de campanha desconhecida.")
+            raise GrupoErro(404, "historia", "Aventura desconhecida.")
         return campanha
+
+    @staticmethod
+    def _que(grupo) -> str:
+        """Como os avisos chamam esta mesa: "campanha" (feita para grupo) ou "missão"."""
+        return "missão" if e_missao(historia_por_id(grupo["script_id"])) else "campanha"
+
+    @staticmethod
+    def _lugares(campanha: CampanhaGrupo | None) -> int:
+        """Quantos heróis cabem na mesa desta aventura (até 8; a missão pode declarar menos)."""
+        return min(MAX_JOGADORES, campanha.maximo) if campanha is not None else MAX_JOGADORES
 
     def _membros(self, grupo_id: str) -> list:
         return self._rows("SELECT * FROM grupo_membros WHERE grupo_id = ? ORDER BY seat", (grupo_id,))
@@ -130,7 +148,7 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, TelaDaMesa):
         rows = self._rows("SELECT * FROM users WHERE id = ?", (user_id,))
         return self.store._user_from(rows[0]) if rows else None
 
-    def _personagem(self, user_id: str, character_id: str, historia_id: str | None = None):
+    def _personagem(self, user_id: str, character_id: str, historia_id: str | None = None, *, abrindo: bool = False):
         ficha = self.store.get_character(user_id, str(character_id or ""))
         if ficha is None:
             raise GrupoErro(404, "personagem", "Escolha um dos seus personagens.")
@@ -139,7 +157,12 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, TelaDaMesa):
 
             raise GrupoErro(403, "personagem_adormecido", dormant_message())
         campanha = historia_por_id(historia_id) if historia_id else None
-        if campanha is not None:
+        if campanha is not None and e_missao(campanha):
+            # Missão em mesa: o porteiro do solo, por assento (rank, atos anteriores da saga, rotina do dia).
+            barrada = recusa(ficha, campanha.id, abrindo=abrindo, dia=day_key(self.now(), self.settings.day_offset_hours))
+            if barrada is not None:
+                raise GrupoErro(409, *barrada)
+        elif campanha is not None:
             # Guilda: cada membro precisa do rank mínimo da campanha (herói antigo não perde acesso).
             from app.guilda import acesso
 

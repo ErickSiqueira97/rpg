@@ -7,7 +7,7 @@ import re
 
 from app.story import repete_abertura
 
-MIN_JOGADORES, MAX_JOGADORES = 2, 6
+MIN_JOGADORES, MAX_JOGADORES = 2, 8
 
 
 CONVITE_SEGUNDOS = 48 * 3600
@@ -20,7 +20,7 @@ MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo 
 CONVITE_NEUTRO = "Não deu para convidar {nome}. Confira o nome exato do jogador."
 
 
-MAX_INVOCADOS = 5
+MAX_INVOCADOS = 5  # com até 2 heróis; mesa maior chama mais (app/mesa_escala.teto_de_invocados)
 
 
 # O que o sino da Grande Contenção chama a cada rodada (modelo padrão de AtoGrupo.invocado).
@@ -37,9 +37,9 @@ CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 3
 # Campanha pausada (Fase 1d): {"desde": epoch, "motivo": "inativa" | "anfitriao"} no dados_json da mesa.
 CAMPO_PAUSA = "pausa"
 TEXTO_PAUSA = {
-    "inativa": ("A campanha foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
+    "inativa": ("A {que} foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
                 "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),
-    "anfitriao": ("{quem} pausou a campanha. Tudo fica salvo: qualquer jogador da mesa pode tocar em "
+    "anfitriao": ("{quem} pausou a {que}. Tudo fica salvo: qualquer jogador da mesa pode tocar em "
                   "\"Retomar de onde parou\" para seguir da mesma rodada."),
 }
 
@@ -80,7 +80,8 @@ VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
           "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
-          "sumido", "tamanho", "noAr", "resisteVeneno")
+          "sumido", "tamanho", "noAr", "resisteVeneno",
+          "fugaHeroi", "caca")  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -108,7 +109,7 @@ CREATE TABLE IF NOT EXISTS grupos (
 CREATE TABLE IF NOT EXISTS grupo_membros (
     grupo_id TEXT NOT NULL REFERENCES grupos(id),
     user_id TEXT NOT NULL REFERENCES users(id),
-    seat INTEGER NOT NULL CHECK (seat BETWEEN 0 AND 5),
+    seat INTEGER NOT NULL CHECK (seat BETWEEN 0 AND 7),
     character_id TEXT,
     state TEXT NOT NULL CHECK (state IN ('convidado', 'aceito', 'recusado', 'saiu')),
     invited_at INTEGER NOT NULL,
@@ -164,6 +165,41 @@ MESA EM GRUPO
 - No <estado>, "beat" resume a rodada com os nomes. Não mande "local": a frente de cada herói é escolha do jogador.
 - Prosa de 2 a 5 parágrafos curtos, ritmo de mesa ao vivo.
 """
+
+
+# O CHECK do assento de antes da mesa de 8 (Fase 4.2+4.4), como cada banco o escreve.
+_ASSENTO_ANTIGO = "seat BETWEEN 0 AND 5"
+_ASSENTO_PG = "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'grupo_membros_seat_check'"
+
+
+def migrar_assentos(db) -> bool:
+    """Mesa de até 8 heróis: banco criado quando a mesa tinha 6 lugares aceita os assentos 6 e 7, sem mexer em
+    nenhuma linha. Idempotente; devolve se migrou. Chame com store._lock."""
+    if not hasattr(db, "create_function"):  # PostgreSQL (app/db_postgres.py): troca só a regra da coluna
+        regra = db.execute(_ASSENTO_PG).fetchone()
+        if regra is None or "5" not in str(regra[0]):
+            return False
+        db.execute("ALTER TABLE grupo_membros DROP CONSTRAINT grupo_membros_seat_check")
+        db.execute("ALTER TABLE grupo_membros ADD CONSTRAINT grupo_membros_seat_check CHECK (seat BETWEEN 0 AND 7)")
+        return True
+    # SQLite não troca o CHECK de uma tabela: cria a nova, copia as linhas e troca o nome, numa transação só.
+    antiga = db.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'grupo_membros'").fetchone()[0]
+    if _ASSENTO_ANTIGO not in antiga:
+        return False
+    nova = antiga.replace(_ASSENTO_ANTIGO, "seat BETWEEN 0 AND 7").replace("grupo_membros", "grupo_membros_8", 1)
+    db.commit()
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        db.execute(nova)
+        db.execute("INSERT INTO grupo_membros_8 SELECT * FROM grupo_membros")
+        db.execute("DROP TABLE grupo_membros")
+        db.execute("ALTER TABLE grupo_membros_8 RENAME TO grupo_membros")
+        db.execute("CREATE INDEX IF NOT EXISTS grupo_membros_user ON grupo_membros(user_id, state)")
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    return True
 
 
 class GrupoErro(Exception):
@@ -225,8 +261,16 @@ def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:
         fonte = str(aux.get("fonte") or "Auxílio")
         if not alvos and aux.get("tipo") == "estabilizar":
             linhas.append(f"{fonte}: nenhum aliado caído perto para receber.")
-        linhas.extend(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {aplicar_auxilio(herois[alvo], aux)}." for alvo in alvos)
+        linhas.extend(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {_entregar(herois[alvo], aux, aplicar_auxilio)}." for alvo in alvos)
     return linhas
+
+
+def _entregar(heroi: dict, aux: dict, aplicar_auxilio) -> str:
+    if aux.get("tipo") == "fuga_ajuda":  # distrair a ameaça na cena de fuga
+        from app.engine.fuga import receber_ajuda
+
+        return receber_ajuda(heroi, int(aux.get("valor") or 0))
+    return aplicar_auxilio(heroi, aux)
 
 
 def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: bool) -> list[str]:
@@ -241,6 +285,10 @@ def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: b
     citados = [uid for uid in perto if _citado(nomes.get(uid) or "", texto)]
     proprio = [de] if de in herois else []
     tipo = str(aux.get("tipo") or "")
+    if tipo == "fuga_ajuda":
+        from app.engine import fuga
+
+        return fuga.quem_recebe(herois, de, citados, perto)
     if tipo in _QUEM_RECEBE:
         return _QUEM_RECEBE[tipo](citados, perto, proprio, aux)
     if tipo != "estabilizar":

@@ -94,7 +94,7 @@ def test_campanha_registrada_com_noites_frentes_objetivos_e_pinturas(hid):
     rank, nivel, noites, item, _chefe, _vida = NOVAS[hid]
     c = HISTORIAS[hid]
     assert (c.rank_minimo, c.recommended_level, len(c.atos), c.recompensa_item) == (rank, nivel, noites, item)
-    assert len(c.resumo_atos) == noites and c.minimo == 2 and c.maximo == 6
+    assert len(c.resumo_atos) == noites and c.minimo == 2 and c.maximo == 8
     niveis = [a.script.recommended_level for a in c.atos]
     assert niveis == sorted(niveis) and niveis[0] == nivel
     for ato in c.atos:
@@ -133,7 +133,8 @@ async def test_chefe_cresce_com_2_e_com_6_herois(mesa6, hid):
         w, _d, _a = _mundo(app, gid)
         final = next(i for i in w["inimigos"] if i["nome"] == chefe)
         n = len(nomes)
-        assert final["vidaMax"] == vida * (n + 1) // 2
+        # Fase 4.2+4.4: a tabela do estudo (×1,7 com 2 heróis, ×4,8 com 6) no lugar de (n + 1) / 2.
+        assert final["vidaMax"] == round(vida * {2: 1.7, 6: 4.8}[n])
         # Cada herói começa numa frente; a mesa termina para liberar os jogadores para a próxima.
         assert len({h["local"] for h in w["grupo"]["herois"].values()}) == min(n, len(HISTORIAS[hid].atos[0].frentes))
         await client.post(f"/api/grupos/{gid}/sair", headers=p[nomes[0]]["h"])
