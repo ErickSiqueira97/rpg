@@ -341,11 +341,17 @@ def marcos_impossiveis(world: dict) -> list[dict]:
     return impossiveis
 
 
+def _marco_da_dica(world: dict) -> dict | None:
+    """O primeiro marco do meio que falta. Com o fim liberado, os narrativos foram contornados e não se cobram mais."""
+    liberado = bool(world.get("fimLiberado"))
+    return next((m for m in meio_pendente(world) if not (liberado and m.get("tipo") == "narrativo")), None)
+
+
 def dica_do_marco(world: dict) -> str:
     """O caminho concreto do primeiro marco do meio que falta: o que fazer e onde (mapa da missão)."""
     from app.mapas import objetivo_do_marco, pontos_da_missao
 
-    marco = next(iter(meio_pendente(world)), None)
+    marco = _marco_da_dica(world)
     if not marco:
         return ""
     roteiro = str(world.get("roteiroId") or "")
@@ -356,6 +362,22 @@ def dica_do_marco(world: dict) -> str:
     como = extras_do_marco(world, marco["id"]).get("como") or ""
     return ("Falta: " + tarefa[:1].lower() + tarefa[1:] + (f", em {onde}" if onde else "") + "."
             + (f" {como[:1].upper() + como[1:]}." if como else ""))
+
+
+def expor_dica(world: dict, publico: dict) -> None:
+    """Na tela, junto do objetivo pendente (painel Missão e cartão do mapa), em qualquer turno da missão em curso.
+
+    Não é o "dicaDoMarco" do mundo: esse só existe no fim travado e vira o aviso acima do campo."""
+    if not world.get("roteiroId") or isinstance(world.get("prova"), dict) or world.get("derrota") or world.get("morto"):
+        return
+    marco = _marco_da_dica(world)
+    if marco is None or str(world.get("objetivoStatus") or "ativa") not in {"ativa", "desviada"}:
+        return
+    dica = dica_do_marco(world)
+    publico["dicaPendente"] = {"marco": marco["id"], "texto": dica}
+    for no in (publico.get("mapa") or {}).get("nos") or []:
+        if no.get("id") == "obj-" + marco["id"]:
+            no["objetivos"] = [{**o, "dica": dica} for o in no.get("objetivos") or []]
 
 
 def atualizar(world: dict, antes: dict, updates: dict | None = None) -> None:
