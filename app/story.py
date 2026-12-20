@@ -315,9 +315,10 @@ def _marco_pela_pista(world: dict, player_text: str, updates: dict, accepted: di
     # NPC com segredo: a pista nova já entrega a verdade (todas as palavras de um termo secreto). O motor revela
     # o NPC e o marco ligado a ele, em vez de deixar o objetivo travado com a resposta à vista.
     from app.engine.npcs import ator_revelado_pela_pista
+    from app.marco_acao import avanca
 
     ator = ator_revelado_pela_pista(world, pistas_novas)
-    if ator:
+    if ator and avanca(world, str(ator.get("marcoAoIdentificar") or ""), player_text, progresso, mirar=False):
         updates["revelarAtor"] = ator["id"]
         if ator.get("marcoAoIdentificar"):
             accepted[ator["marcoAoIdentificar"]] = True
@@ -361,6 +362,7 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         return
     from app.engine import viagem
     from app.engine.npcs import atores
+    from app.marco_acao import so_movimento
 
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     encerrou = status.startswith("conclu")
@@ -387,8 +389,8 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         if not (pedidos.get(key) or encerrou):
             continue
         bloqueado_por_npc = any(a.get("marcoAoIdentificar") == key and not a.get("revelado") for a in atores(world))
-        if kind == "inimigo" or not bloqueado_por_npc:
-            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula
+        if kind == "inimigo" or not bloqueado_por_npc or so_movimento(world, player_text):
+            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula, e atalho não conta
         contagem[key] = int(antes.get(key) or 0) + 1
         if contagem[key] < INSISTENCIAS_PARA_ACEITAR:
             continue
@@ -507,6 +509,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     - objetivoStatus concluida/falhou numa missão com roteiro: só se os marcos (ou a derrota) confirmarem.
     """
     from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS
+    from app.marco_acao import avanca, so_movimento
 
     patch = dict(patch or {})
     if isinstance(world.get("prova"), dict):
@@ -564,7 +567,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
                 if viagem.marco_bloqueado(world, key):
                     continue  # a chegada do navio é do motor (app/engine/viagem.py)
-                if not chegada_conta(item, moved, folded, avancou):
+                if not chegada_conta(item, moved, folded, avanca(world, item, player_text, progresso)):
                     continue  # ação trivial, sem teste nem combate vencido, não completa marco (chegar é evento)
                 accepted[key] = True
                 narrativos.append(key)
@@ -596,7 +599,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
-    marcos_por_evento(world, folded, avancou, moved, progress, accepted, abertura)
+    marcos_por_evento(world, folded, avancou and not so_movimento(world, player_text), moved, progress, accepted, abertura)
     _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text)
     progress.update(accepted)
 
@@ -638,7 +641,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 from app.engine.npcs import marco_bloqueado
 
                 abertos = [item["id"] for item in mission_markers(world) if not progress.get(item["id"])
-                           and item.get("tipo") == "narrativo" and not marco_bloqueado(world, item["id"])]
+                           and item.get("tipo") == "narrativo" and not marco_bloqueado(world, item["id"])
+                           and avanca(world, item, player_text, progresso)]
                 escolhido = marco_da_acao(world, player_text, abertos)
                 if escolhido:
                     accepted[escolhido] = True

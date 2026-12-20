@@ -1,6 +1,5 @@
 """Reteste do staging e53992b (10/12/2026), prompt 04: polimentos da aba Missão. Só tela: nenhuma regra, cota ou
-narração muda. As medidas reais (vão de 16–24 px no celular, CTA fixo sem cobrir "Detalhes" em 1440) estão em
-scripts/ux/checar-sobras.mjs; a confirmação de "Preparar e iniciar", em scripts/ux/checar-prova-aviso.mjs."""
+narração muda. As medidas reais estão em scripts/ux/checar-aventuras.mjs; a confirmação de "Preparar e iniciar", em scripts/ux/checar-prova-aviso.mjs."""
 
 from pathlib import Path
 
@@ -11,14 +10,14 @@ BLOCO = UX[UX.index("Reteste do staging (e53992b) · 04"):]
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
 
 
-def test_aviso_encosta_na_faixa_da_guilda_no_celular():
-    # Fase 4.1: a preparação mora em Aventuras (sem a faixa da Guilda em cima); o parágrafo vazio continua fora.
-    assert '#lobby #aventuras-preparar #prep-tecnicas:empty { display: none; }' in BLOCO
+def test_preparacao_sem_a_linha_de_tecnicas_do_heroi():
+    # Auditoria de 19/12: as técnicas são do herói (aba Heróis); entre o cartão e o objetivo não vai mais nada.
+    assert "prep-tecnicas" not in APP + UX
 
 
-def test_cta_fixo_reserva_a_propria_altura():
-    assert "scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 6rem)" in BLOCO
-    assert "#prep-catalogo { scroll-margin-bottom: calc(var(--barra-baixo, 0px) + 6rem); }" in BLOCO
+def test_rolagem_para_acima_da_barra_de_baixo():
+    # O "Preparar e iniciar" deixou de ser fixo (19/12: aparecia solto, longe do cartão). A folga é só a da barra.
+    assert "scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 1rem)" in BLOCO
 
 
 def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():

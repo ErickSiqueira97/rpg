@@ -200,7 +200,8 @@
     $("#grupo-meta").textContent = d.estado === "ativo" ? noite + "Rodada " + d.rodada + (d.frentes && d.frentes.length ? "" : (d.lugar ? " · " + d.lugar : "")) : "";
     const disc = $("#grupo-discord-mesa");
     disc.replaceChildren();
-    const b = botaoDiscord(d.discordUrl, "compacto");
+    // Na sala de espera o Discord fica na linha de convites, ao lado do WhatsApp; aqui, só com a partida rolando.
+    const b = d.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto");
     if (b) disc.append(b);
     // Objetivo e marcos
     const marcos = $("#grupo-marcos");
@@ -370,7 +371,7 @@
       ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
       : (eu && eu.estado === "convidado" ? "Escolha o herói que vai levar para entrar na mesa." : "Esperando o anfitrião começar a " + que(d) + ".");
     // Assentos (UX5-04, L6): grade 3×2 de avatares redondos com o nome e "Pronto" ou "Escolhendo". O toque no
-    // assento abre as ações daquela pessoa na folha (passar anfitrião, remover, adicionar amigo); o "+" do
+    // assento abre a ficha do herói na folha, com as ações (passar anfitrião, remover, adicionar amigo); o "+" do
     // assento livre leva ao "Chamar o grupo" (só o anfitrião convida).
     const porAssento = new Map(d.jogadores.map((j) => [j.assento, j]));
     const assentos = [];
@@ -412,7 +413,8 @@
       // Convite que a pessoa ainda não abriu não é "escolhendo": é convite pendente.
       const heroi = j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : (j.pendente ? "Convite pendente" : "Escolhendo herói…");
       const papel = j.anfitriao ? "anfitrião" : (j.voce ? "você" : "");
-      const cartao = el(acoes.length ? "button" : "div", { className: "saguao-assento-botao" }, [
+      const comFicha = j.estado === "aceito";
+      const cartao = el(comFicha || acoes.length ? "button" : "div", { className: "saguao-assento-botao" }, [
         // Avatar do assento: pronto é verde; quem ainda escolhe o herói fica em âmbar.
         window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(j.estado === "aceito" ? { nome: j.nome, retrato: j.retrato, racaId: j.racaId, corpo: j.corpo } : null,
           j.estado === "aceito" ? "online" : (j.pendente ? "offline" : "ocupado")) : null,
@@ -420,12 +422,13 @@
         el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : (j.pendente ? "Convite pendente" : "Escolhendo")) + (papel ? " · " + papel : "") }),
       ]);
       cartao.title = heroi;
-      if (acoes.length) {
+      if (comFicha || acoes.length) {
         cartao.type = "button";
         cartao.setAttribute("aria-haspopup", "dialog");
-        cartao.setAttribute("aria-label", j.usuario + ", " + heroi + (papel ? ", " + papel : "") + ": ver ações");
-        cartao.addEventListener("click", () => rpgFolha.abrir({ titulo: j.usuario, subtitulo: heroi + (papel ? " · " + papel : ""),
-          corpo: [el("div", { className: "saguao-botoes" }, acoes)], classe: "folha-assento" }));
+        cartao.setAttribute("aria-label", j.usuario + ", " + heroi + (papel ? ", " + papel : "") + (comFicha ? ": ver herói" : ": ver ações"));
+        // Com herói na mesa, a ficha dele (static/perfis.js); sem herói ainda, só as ações do convite.
+        cartao.addEventListener("click", () => (comFicha ? rpgDuelos.heroiDaMesa(j, papel, acoes)
+          : rpgFolha.abrir({ titulo: j.usuario, subtitulo: heroi, corpo: [el("div", { className: "saguao-botoes" }, acoes)], classe: "folha-assento" })));
       }
       li.append(cartao);
       assentos.push(li);
@@ -459,6 +462,8 @@
     const aviso = $("#grupo-iniciar-aviso");
     aviso.hidden = iniciar.hidden || !iniciar.disabled;
     aviso.textContent = aviso.hidden ? "" : "Precisa de pelo menos " + (d.minimo || 2) + " prontos para começar (agora: " + aceitos.length + ").";
+    if (d.discordUrl) $("#saguao-discord").href = d.discordUrl;
+    $("#saguao-whatsapp").hidden = !d.anfitriao || !d.codigo;  // o convite leva o código, que só o anfitrião tem
     $("#saguao-codigo").hidden = !d.anfitriao;
     // Chamar o grupo (só o anfitrião): amigos com 1 clique, nome e código.
     $("#saguao-convidar").hidden = !d.anfitriao;

@@ -132,9 +132,9 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   erros.length = 0;
   await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
-  // Fase 4.1: a aba Saga saiu; sagas, missões e contratos moram em Aventuras (Para jogar, com as portas).
+  // Fase 4.1: a aba Saga saiu; sagas, missões e contratos moram em Aventuras (Para jogar, uma seção por tipo).
   await aba("aventuras"); await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
-  await tela(p, erros, "aventuras", "#aventuras-portas");
+  await tela(p, erros, "aventuras", "#aventuras-preparar .achar");
   await p.evaluate(() => document.querySelector("#aventuras-vista-andamento")?.click()); await p.waitForTimeout(500);
   ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras .carta-carrossel")?.checkVisibility())),
     `${tag} aventuras: Em andamento mostra a saga começada`);

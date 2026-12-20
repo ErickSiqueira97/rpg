@@ -108,7 +108,8 @@ def progresso_do_turno(resolvidos: list[dict] | dict | None, antes: dict | None 
         roll = (res or {}).get("rolagem") or {}
         if roll.get("tipo") == "teste" and roll.get("resultado") == "sucesso" and not roll.get("repetida") \
                 and not roll.get("olharGeral"):
-            testes.append(roll)
+            acao = str(((res or {}).get("mundo") or {}).get("ultimaAcao") or "")
+            testes.append({**roll, "acao": acao} if acao else roll)  # de quem rolou: na mesa, cada um tem a sua
     de_pe_antes = {
         str(e.get("id") or e.get("nome")) for e in (antes or {}).get("inimigos") or []
         if isinstance(e, dict) and int(e.get("vida") or 0) > 0
