@@ -187,7 +187,7 @@ def test_jogar_leva_a_preparacao_e_avisa_deck_vazio():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     # Redesenho de Heróis (19/12): o "Jogar" saiu do cartão do herói (a missão começa em Aventuras); o aviso do deck
     # vazio continua antes de "Preparar e iniciar".
-    assert "function irParaPreparacao(porta)" in js and "if (!(await conferirDeck(cidadePersonagemId))) return;" in js
+    assert "function irParaPreparacao()" in js and "if (!(await conferirDeck(cidadePersonagemId))) return;" in js
     assert '"Montei seu deck inicial. Você pode trocar em Técnicas."' in js
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="jogar-aviso-deck"' in html and "Montar deck" in html and "Jogar assim mesmo" in html
