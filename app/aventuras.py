@@ -37,7 +37,8 @@ def itens() -> list[dict]:
         saida.append(_missao(script, "contrato", "guilda") if script.contrato else _missao(script, "missao", "missoes"))
     saida += [_missao(script, "rotina", "guilda") for script in ROTINAS.values()]
     for saga in SAGAS.values():
-        saida.append({"id": saga.id, "tipo": "saga", "porta": "sagas", "titulo": saga.titulo, "modos": ["solo", "mesa"],
+        saida.append({"id": saga.id, "tipo": "saga", "porta": "sagas", "titulo": saga.titulo,
+                      "rank": guilda.rank_da_saga(saga), "modos": ["solo", "mesa"],
                       "atos": [{"id": ato.script.id, "titulo": ato.script.title, **_mesa(ato.script.id)} for ato in saga.atos]})
     for campanha in HISTORIAS.values():
         saida.append({"id": campanha.id, "tipo": "campanha", "porta": "sagas", "titulo": campanha.title,

@@ -204,13 +204,11 @@ def _avaliacao_do(character) -> dict | None:
 
 
 def _com_rank_da_saga(publica: dict, saga, character) -> dict:
-    """Saga e cada ato com rank (do nível sugerido) e rankMinimo (o da saga vale só no Ato 1).
+    """Saga com o rank dela, cada ato com o próprio (do nível sugerido) e rankMinimo (o da saga vale só no Ato 1).
     `liberada` olha só o rank; a ordem dos atos continua em `estado`."""
     av = _avaliacao_do(character)
     scripts = {ato.numero: ato.script for ato in saga.atos}
-    primeiro = scripts.get(1)
-    saida = {**publica, **_campos_rank(guilda.rank_de_roteiro(primeiro) if primeiro else "E", saga.rank_minimo,
-                                       character, avaliacao=av)}
+    saida = {**publica, **_campos_rank(guilda.rank_da_saga(saga), saga.rank_minimo, character, avaliacao=av)}
     saida["atos"] = [
         {**ato, **_campos_rank(guilda.rank_de_roteiro(scripts.get(ato["numero"])) if scripts.get(ato["numero"]) else
                                guilda.rank_por_nivel(ato.get("nivelSugerido")),

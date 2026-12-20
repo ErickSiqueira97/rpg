@@ -197,7 +197,7 @@ async def test_api_quadro_de_missoes_e_sagas_com_rank(tmp_path, monkeypatch):
 
         sagas = {s["id"]: s for s in (await client.get(f"/api/campanhas?personagemId={pid}", headers=h)).json()["sagas"]}
         colmeia = sagas[COLMEIA.id]
-        assert (colmeia["rank"], colmeia["rankMinimo"], colmeia["liberada"]) == ("E", "E", False)
+        assert (colmeia["rank"], colmeia["rankMinimo"], colmeia["liberada"]) == ("C", "E", False)
         assert [(a["rank"], a["rankMinimo"]) for a in colmeia["atos"]] == [
             ("E", "E"), ("E", None), ("D", None), ("D", None), ("D", None), ("C", None)]
         assert colmeia["atos"][0]["liberada"] is False and colmeia["atos"][1]["liberada"] is True
