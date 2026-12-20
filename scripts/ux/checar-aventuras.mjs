@@ -4,8 +4,10 @@
 //     e sem repetir conteúdo, nas quatro visões; o Livro dos Achados abre em cada rank, no rank certo;
 //   - o rank trancado pelo servidor (campo "ranks" de /api/aventuras, simulado aqui) aparece com cadeado e não abre; o E
 //     abre sempre; sem o campo, nenhum cadeado;
-//   - o detalhe abre embaixo do cartão, na ordem objetivo, mapa, objetivos e botão, sem dificuldade; a campanha mostra o
-//     mapa de cada noite;
+//   - o detalhe abre numa JANELA (dialog modal) por cima da lista, nunca no meio dela: capa, nome, rank, objetivo, mapa,
+//     objetivos e, no rodapé preso, as ações, sem dificuldade; a campanha mostra o mapa de cada noite. Abrir e fechar (×,
+//     fundo, Esc, voltar) não mexem na lista (mesmos nós, mesma altura do cartão, mesma rolagem) nem pedem ao servidor; o foco
+//     fica preso na janela e volta ao "Detalhes" do cartão; no celular ela ocupa quase a tela, no desktop fica centrada;
 //   - a busca por nome acha em qualquer rank;
 //   - "Iniciar" cria a aventura; "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
 //     mesa aparece em Em andamento;
@@ -14,7 +16,8 @@
 //     são folhas e não contêineres;
 //   - a arte enche a capa do cartão em todos os ranks, sem faixa vazia (a Cripta de Khorval, 936×410, é o caso de prova);
 //   - os botões dos cartões e "Entrar na sala" têm cor da paleta (nunca cinza) e contraste de leitura, no claro e no escuro;
-//   - "Abandonar" no cartão em andamento pergunta antes, descarta a corrida e devolve a aventura para Para jogar;
+//   - "Abandonar" no cartão e na janela de uma aventura em andamento pergunta antes, descarta a corrida e devolve a aventura
+//     para Para jogar;
 //   - com a rede lenta, a abertura (a frio, a quente e na volta da partida) mostra a espera e depois a lista final: nenhum
 //     cartão ou contagem provisória, e nunca a gravura antiga no lugar da pintura;
 //   - Histórico com concluídas no mesmo desenho de Em andamento, e o Livro dos Achados (aberto do rank) rolando até o
@@ -83,6 +86,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const lista = () => p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, titulo: e.querySelector(".carta-titulo").textContent,
     rank: e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "" })));
 
+  const janelaAberta = () => p.evaluate(() => Boolean(document.querySelector("#aventura-janela")?.open));
+  const fecharJanela = async () => { await p.keyboard.press("Escape"); await p.waitForTimeout(250); };
+  let pedidos = [];
+  p.on("request", (r) => { if (/\/api\//.test(r.url())) pedidos.push(r.url().replace(BASE, "")); });
+
   // O topo: as visões e os 6 ranks, inteiros, sem rolar e sem nada por cima (a barra de baixo incluída).
   const topo = await p.evaluate(() => { const vistas = document.querySelector("#aventuras-vistas").getBoundingClientRect();
     const ranks = [...document.querySelectorAll("#aventuras-ranks > button")].map((e) => { const r = e.getBoundingClientRect();
@@ -145,8 +153,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     ok(total >= 12 && !ruins.length, `${tag}: a arte enche a capa em ${total} cartões, sem faixa vazia e com a versão na URL${ruins.length ? " (" + JSON.stringify(ruins[0]) + ")" : ""}`);
     ok(cripta && cripta.cheia && cripta.cover && cripta.natural === "936×410", `${tag}: a Cripta de Khorval em cover (arte ${cripta?.natural} numa capa ${cripta?.caixa})`);
     await p.evaluate(() => irParaAventuras("cripta-de-khorval", "todas")); await p.waitForTimeout(900);
-    await p.evaluate(() => document.querySelector("#aventuras-lista > li[data-aberto]").scrollIntoView()); await p.waitForTimeout(300);
+    const capa = await p.evaluate(() => { const c = document.querySelector("#aventura-janela[open] .carta-capa"), a = c?.querySelector(":is(img, svg)");
+      return c && a && { cheia: Math.abs(a.getBoundingClientRect().width - c.clientWidth) <= 1 && Math.abs(a.getBoundingClientRect().height - c.clientHeight) <= 1, cover: getComputedStyle(a).objectFit }; });
+    ok(capa && capa.cheia && capa.cover === "cover", `${tag}: a janela da Cripta abre com a capa em cover`);
     await p.screenshot({ path: `${out}/cripta-${tag}.png` });
+    await fecharJanela();
   }
 
   // O livro, dentro do rank.
@@ -157,21 +168,117 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.screenshot({ path: `${out}/livro-${tag}.png` });
   await p.evaluate(() => document.querySelector("#achados-dialog").close());
 
-  // O detalhe, de uma missão, de uma saga e de uma campanha: o mesmo bloco, com o botão por último.
-  for (const [nome, id] of [["missão", "farol-de-vespera"], ["saga", ids.saga], ["campanha", ids.campanha]]) {
+  // O detalhe, de uma missão, de uma saga e de uma campanha: a mesma janela, por cima da lista. Cada uma fecha de um jeito.
+  for (const [nome, id, fechar] of [["missão", "farol-de-vespera", "×"], ["saga", ids.saga, "fundo"], ["campanha", ids.campanha, "voltar"]]) {
     await p.evaluate((x) => irParaAventuras(x), id); await p.waitForTimeout(1500);
-    const d = await p.evaluate(() => { const b = document.querySelector("#aventura-bloco"); if (!b) return null;
-      const y = (q) => { const e = b.querySelector(q); return e ? e.getBoundingClientRect() : null; };
-      const cartao = document.querySelector("#aventuras-lista > li[data-aberto]").getBoundingClientRect(), bloco = b.getBoundingClientRect();
-      const mapas = [...b.querySelectorAll(".prep-mapa")].map((e) => e.getBoundingClientRect()), acao = y(".prep-acao");
-      const dentro = [...b.querySelectorAll(".aventura-etapas > li")];
-      return { vao: Math.round(bloco.top - cartao.bottom), mapas: mapas.length, mapa: mapas[0] && Math.round(mapas[0].width) + "×" + Math.round(mapas[0].height), etapas: dentro.length, cortada: dentro.some((e) => e.scrollWidth > e.clientWidth + 1),
-        abaixo: !acao || (mapas.every((m) => acao.top >= m.bottom) && acao.top >= (y(".aventura-objetivos")?.bottom || 0) - 1), botoes: [...b.querySelectorAll(".prep-acao button")].map((e) => e.textContent), texto: b.textContent }; });
-    ok(d && d.vao >= 0 && d.vao <= 24 && d.mapas > 0 && d.etapas > 0 && !d.cortada, `${tag} ${nome}: o detalhe abre colado no cartão, com ${d?.mapas} mapa(s) (${d?.mapa}) e ${d?.etapas} objetivos (vão ${d?.vao}px)`);
-    ok(d && d.abaixo && !/dificuldade|implacável/i.test(d.texto), `${tag} ${nome}: o botão fica embaixo do mapa e dos objetivos, sem dificuldade (${d?.botoes.join(", ") || "bloqueada para este herói"})`);
-    await p.evaluate(() => document.querySelector("#aventuras-lista > li[data-aberto]").scrollIntoView()); await p.waitForTimeout(200);
-    await p.screenshot({ path: `${out}/detalhe-${nome.replace("ã", "a")}-${tag}.png`, fullPage: false });
-    if (nome === "missão") await p.screenshot({ path: `${out}/detalhe-inteiro-${tag}.png`, fullPage: true });
+    const d = await p.evaluate(({ w, h }) => { const j = document.querySelector("#aventura-janela"); if (!j || !j.open) return null;
+      const r = (e) => e.getBoundingClientRect(), caixa = r(j), corpo = j.querySelector(".aventura-janela-corpo"), rodape = j.querySelector(".aventura-janela-rodape");
+      const mapas = [...j.querySelectorAll(".prep-mapa")].map(r), dentro = [...j.querySelectorAll(".aventura-etapas > li")];
+      const titulo = document.getElementById(j.getAttribute("aria-labelledby"));
+      return { modal: j.matches(":modal"), aria: j.getAttribute("aria-modal"), titulo: titulo && titulo.textContent, rank: j.querySelector(".aventura-janela-topo small").textContent,
+        capa: Boolean(j.querySelector(".aventura-janela-corpo > .carta-capa :is(img, svg)")),
+        fora: caixa.left < 0 || caixa.top < 0 || caixa.right > w + 0.5 || caixa.bottom > h + 0.5, larg: Math.round(caixa.width), alt: Math.round(caixa.height),
+        centro: Math.abs(caixa.left - (w - caixa.right)) <= 2 && Math.abs(caixa.top - (h - caixa.bottom)) <= 2,
+        mapas: mapas.length, mapa: mapas[0] && Math.round(mapas[0].width) + "×" + Math.round(mapas[0].height), etapas: dentro.length, cortada: dentro.some((e) => e.scrollWidth > e.clientWidth + 1),
+        rola: getComputedStyle(corpo).overflowY, ladoCorpo: corpo.scrollWidth - corpo.clientWidth,
+        rodape: !rodape.hidden && r(rodape).bottom <= caixa.bottom + 0.5 && r(rodape).top >= r(corpo).bottom - 0.5,
+        botoes: [...rodape.querySelectorAll("button")].map((e) => e.textContent), texto: j.textContent,
+        noMeio: document.querySelectorAll("#aventuras-lista > li:not([data-conteudo]), #aventuras-lista .aventura-bloco, #aventura-bloco, #aventuras-lista .prep-mapa").length }; }, { w, h });
+    ok(d && d.modal && d.aria === "true" && d.titulo && d.rank.startsWith("Rank ") && d.capa && !d.noMeio,
+      `${tag} ${nome}: o detalhe abre numa janela modal (aria-modal, título "${d?.titulo}", ${d?.rank}, capa), nada entre os cartões`);
+    ok(d && d.mapas > 0 && d.etapas > 0 && !d.cortada && d.rola === "auto" && d.ladoCorpo <= 0,
+      `${tag} ${nome}: a janela tem ${d?.mapas} mapa(s) (${d?.mapa}) e ${d?.etapas} objetivos, e rola por dentro`);
+    ok(d && !/dificuldade|implacável/i.test(d.texto) && (!d.botoes.length || d.rodape),
+      `${tag} ${nome}: ações no rodapé preso da janela, à vista, sem dificuldade (${d?.botoes.join(", ") || "bloqueada para este herói"})`);
+    ok(d && !d.fora && (w < 640 ? d.larg >= w - 20 && d.alt >= h - 20 : d.larg <= 800 && d.larg >= 560 && d.centro),
+      `${tag} ${nome}: ${w < 640 ? "quase a tela toda" : "centrada, largura de leitura"} (${d?.larg}×${d?.alt})`);
+    // Foco preso: o Tab dá a volta dentro da janela, para frente e para trás.
+    const preso = [];
+    for (let i = 0; i < 14; i++) { await p.keyboard.press(i < 7 ? "Tab" : "Shift+Tab"); preso.push(await p.evaluate(() => document.querySelector("#aventura-janela").contains(document.activeElement))); }
+    ok(preso.every(Boolean), `${tag} ${nome}: o foco fica preso na janela (${preso.filter(Boolean).length}/14 Tabs dentro)`);
+    await p.screenshot({ path: `${out}/detalhe-${nome.replace("ã", "a")}-${tag}.png` });
+    await fecharJanela();
+
+    // Pelo cartão: a lista atrás não muda (mesmos nós, mesma altura, mesma rolagem) e nada vai ao servidor; fechar devolve
+    // tudo como estava, com o foco no "Detalhes" do cartão.
+    const foto = () => p.evaluate((x) => { const lis = [...document.querySelectorAll("#aventuras-lista > li")], li = lis.find((e) => e.dataset.conteudo === x);
+      return { y: Math.round(scrollY), n: lis.length, marcados: lis.filter((e) => e.__marca === "antes").length, alturas: lis.map((e) => Math.round(e.getBoundingClientRect().height)).join(),
+        topo: li && Math.round(li.getBoundingClientRect().top + scrollY) }; }, id);
+    await p.evaluate((x) => { const li = [...document.querySelectorAll("#aventuras-lista > li")].find((e) => e.dataset.conteudo === x);
+      document.querySelectorAll("#aventuras-lista > li").forEach((e) => { e.__marca = "antes"; });
+      li.scrollIntoView({ block: "center" }); }, id);
+    await p.waitForTimeout(300);
+    const antes = await foto();
+    pedidos = [];
+    await p.evaluate(([x, alvo]) => [...document.querySelectorAll("#aventuras-lista > li")].find((e) => e.dataset.conteudo === x).querySelector(alvo).click(), [id, nome === "missão" ? ".carta-capa" : ".carta-detalhes"]);
+    await p.waitForTimeout(700);
+    const aberta = await foto(), abriu = await janelaAberta();
+    if (fechar === "×") await p.click("#aventura-janela .aventura-janela-topo .fechar-x");
+    else if (fechar === "fundo") await p.mouse.click(3, Math.round(h / 2));
+    else await p.goBack().catch(() => {});
+    await p.waitForTimeout(500);
+    const depois = await foto();
+    // As cargas que desenham a lista. Fora delas: o mapa da campanha (baixa na 1ª vez que ela abre) e o aviso de convite
+    // novo, que o app consulta sozinho a cada tanto.
+    const extra = pedidos.filter((u) => /^\/api\/(aventuras|sagas|missoes|missoes\/progresso|campanhas|grupos|personagens)(\?|$)/.test(u));
+    const foco = await p.evaluate((x) => { const a = document.activeElement; return a && a.classList.contains("carta-detalhes") && a.closest("li")?.dataset.conteudo === x; }, id);
+    const igual = (f) => f.y === antes.y && f.n === antes.n && f.marcados === antes.n && f.alturas === antes.alturas && f.topo === antes.topo;
+    ok(abriu && igual(aberta), `${tag} ${nome}: tocar no cartão abre a janela e a lista atrás fica intacta (${antes.n} cartões, rolagem ${antes.y} → ${aberta.y})`);
+    ok(!(await janelaAberta()) && igual(depois) && foco && !extra.length && p.url().startsWith(BASE),
+      `${tag} ${nome}: fechar pelo ${fechar} volta à lista igual, na mesma rolagem (${depois.y}), foco no cartão${extra.length ? " (pedidos: " + extra.join(", ") + ")" : ""}`);
+  }
+
+  // A janela nasce animada e completa (adendo do Erick, 20/12): com o movimento ligado, a janela e o fundo entram com a
+  // animação da casa; o que importa (capa, mapa, objetivos, recompensa ou requisitos, a ação) já está visível ao abrir, sem
+  // nada recolhido nem "ver mais"; e o foco, o Esc e a volta do foco seguem valendo no meio da animação. Com a redução de
+  // movimento pedida, nenhuma animação.
+  {
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    const estados = [];
+    for (const [nome, id] of [["missão", "farol-de-vespera"], ["saga", ids.saga], ["campanha", ids.campanha]]) {
+      await p.evaluate(() => irParaAventuras(null, "todas")).catch(() => {}); await p.waitForTimeout(300);
+      // Logo ao abrir (sem esperar a animação acabar): o estado animado e o conteúdo inteiro.
+      const a = await p.evaluate(async (x) => {
+        const quando = performance.now();
+        await irParaAventuras(x, "todas");
+        for (let i = 0; i < 60 && !document.querySelector("#aventura-janela")?.open; i++) await new Promise((f) => setTimeout(f, 50));
+        const j = document.querySelector("#aventura-janela"); if (!j || !j.open) return null;
+        const e = getComputedStyle(j), f = getComputedStyle(j, "::backdrop"), corpo = j.querySelector(".aventura-janela-corpo");
+        const visivel = (s) => [...j.querySelectorAll(s)].filter((n) => n.checkVisibility());
+        const acao = j.querySelector(".aventura-janela-rodape button"), r = acao && acao.getBoundingClientRect(), caixa = j.getBoundingClientRect();
+        return { ms: Math.round(performance.now() - quando), animacao: e.animationName, duracao: e.animationDuration, fundo: f.animationName,
+          rodando: j.getAnimations().map((n) => n.animationName).join(), status: j.dataset.status,
+          capa: visivel(".aventura-janela-corpo > .carta-capa").length, mapas: visivel(".prep-mapa").length, esperaMapa: /Abrindo o mapa/.test(j.textContent),
+          etapas: j.querySelectorAll(".aventura-etapas > li").length, etapasVisiveis: visivel(".aventura-etapas > li").length,
+          recompensa: visivel(".aventura-recompensa").length,
+          // A recompensa que o cartão anuncia também está na janela (uma aventura sem recompensa não tem o que mostrar).
+          temRecompensa: /Recompensa:|Você ganhou:/.test([...document.querySelectorAll("#aventuras-lista > li")].find((li) => li.dataset.conteudo === x)?.textContent || ""), trava: visivel(".aventura-trava").length,
+          acao: acao && acao.checkVisibility() ? acao.textContent : "", acaoNaTela: Boolean(r && r.top >= caixa.top && r.bottom <= caixa.bottom + 0.5),
+          recolhido: j.querySelectorAll("details:not([open]), [aria-expanded=false]").length + [...j.querySelectorAll("button, a")].filter((b) => /ver mais|mostrar mais|ver tudo/i.test(b.textContent)).length,
+          topo: corpo.scrollTop, rolaInteiro: corpo.scrollHeight <= corpo.clientHeight || getComputedStyle(corpo).overflowY === "auto",
+          foco: document.activeElement && document.activeElement.classList.contains("fechar-x") };
+      }, id);
+      if (a) estados.push(a.status);
+      const conteudo = a && a.capa && a.mapas > 0 && !a.esperaMapa && a.etapas > 0 && a.etapasVisiveis === a.etapas && (a.status !== "bloqueada" || a.trava) && a.recompensa >= Number(a.temRecompensa) && !a.recolhido && a.rolaInteiro && a.topo === 0;
+      ok(a && a.animacao === "aventura-janela-entra" && a.fundo === "aventura-fundo-entra" && /aventura-janela-entra/.test(a.rodando) && a.duracao === "0.22s",
+        `${tag} animada ${nome}: a janela nasce animada, com o fundo escurecendo junto (${a?.animacao} ${a?.duracao}, fundo ${a?.fundo}, rodando: ${a?.rodando || "nada"})`);
+      ok(conteudo && (a.status === "bloqueada" || (a.acao && a.acaoNaTela)),
+        `${tag} animada ${nome}: tudo visível ao abrir, sem clique dentro (capa, ${a?.mapas} mapa(s), ${a?.etapasVisiveis}/${a?.etapas} objetivos, ${a?.status === "bloqueada" ? "requisitos" : a?.acao || "sem ação"}; corpo no topo: ${a?.topo === 0 ? "sim" : a?.topo + " px"}; ${a?.recolhido} recolhido(s); ação ${a?.acaoNaTela ? "na tela" : "FORA da tela"}; trava ${a?.trava}, recompensa ${a?.recompensa} (cartão: ${a?.temRecompensa ? "tem" : "não tem"}); abriu em ${a?.ms} ms)`);
+      if (nome === "missão") await p.screenshot({ path: `${out}/janela-animando-${tag}.png` });
+      // No meio da animação: o foco está no ×, o Esc fecha e o foco volta para o cartão da lista.
+      await p.keyboard.press("Escape"); await p.waitForTimeout(250);
+      const fechou = await p.evaluate((x) => ({ aberta: document.querySelector("#aventura-janela").open,
+        foco: document.activeElement?.closest("#aventuras-lista > li")?.dataset.conteudo === x }), id);
+      ok(a && a.foco && !fechou.aberta && fechou.foco, `${tag} animada ${nome}: foco no × ao abrir, o Esc fecha e o foco volta ao cartão`);
+    }
+    // Os requisitos de quem ainda não pode jogar também entram de uma vez: a campanha é bloqueada para este herói.
+    ok(estados.includes("bloqueada") && estados.some((x) => x !== "bloqueada"), `${tag} animada: casos com e sem trava conferidos (${estados.join(", ")})`);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.evaluate(() => irParaAventuras("farol-de-vespera", "todas")); await p.waitForTimeout(600);
+    const parado = await p.evaluate(() => { const j = document.querySelector("#aventura-janela");
+      return j.open && { janela: getComputedStyle(j).animationName, fundo: getComputedStyle(j, "::backdrop").animationName, rodando: j.getAnimations().length }; });
+    ok(parado && parado.janela === "none" && parado.fundo === "none" && !parado.rodando, `${tag}: com a redução de movimento, a janela abre sem animação (${JSON.stringify(parado)})`);
+    await fecharJanela();
   }
 
   // Busca: sem acento, em qualquer rank.
@@ -200,6 +307,21 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     return achados;
   });
   ok(!aninhadas.length, `${tag}: nenhuma caixa dentro de caixa no painel${aninhadas.length ? " (" + aninhadas.slice(0, 4).join("; ") + ")" : ""}`);
+  // A janela é a moldura; dentro dela, a mesma regra.
+  await p.evaluate(() => irParaAventuras("farol-de-vespera")); await p.waitForTimeout(1200);
+  const naJanela = await p.evaluate(() => {
+    const j = document.querySelector("#aventura-janela");
+    const caixa = (e) => { if (!e.checkVisibility()) return false; const c = getComputedStyle(e);
+      return ["Top", "Right", "Bottom", "Left"].every((l) => parseFloat(c["border" + l + "Width"]) > 0 && c["border" + l + "Style"] !== "none"); };
+    const achados = [];
+    j.querySelectorAll("*").forEach((e) => {
+      if (!caixa(e) || e.matches("button, input, select, textarea")) return;
+      for (let pai = e.parentElement; pai && pai !== j; pai = pai.parentElement) if (caixa(pai)) { achados.push((pai.id || pai.className) + " > " + (e.id || e.className)); break; }
+    });
+    return j.open ? achados : ["janela fechada"];
+  });
+  ok(!naJanela.length, `${tag}: nenhuma caixa dentro de caixa na janela do detalhe${naJanela.length ? " (" + naJanela.slice(0, 4).join("; ") + ")" : ""}`);
+  await fecharJanela();
 
   await p.evaluate(() => document.querySelector("#aventuras-vista-andamento").click()); await p.waitForTimeout(600);
   ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras-lista .carta-carrossel")?.checkVisibility())
@@ -293,8 +415,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await p.waitForTimeout(400);
     await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(2500);
     const depois = await contarSagas(token);
-    ok(depois === antes + 1 && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()),
-      `${tag}: "Iniciar" em Aventuras cria a aventura (${antes} → ${depois}) e abre a mesa`);
+    ok(depois === antes + 1 && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()) && !(await janelaAberta()),
+      `${tag}: "Iniciar" na janela cria a aventura (${antes} → ${depois}), fecha a janela e abre a mesa`);
   }
   // Fase 4.2+4.4: a mesa de uma missão, da porta ao saguão e à primeira rodada.
   {
@@ -303,8 +425,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const acao = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect();
       const a = r("#prep-iniciar"), b = r("#prep-mesa"); return { vis: document.querySelector("#prep-mesa").checkVisibility(), dif: Math.abs(a.height - b.height) + Math.abs(a.top - b.top), alvo: b.height }; });
     ok(acao.vis && acao.alvo >= 36 && acao.dif <= 2, `${tag}: "Abrir mesa" ao lado do botão principal, da mesma altura (${acao.alvo}px)`);
+    ok(await p.evaluate(() => ["#prep-iniciar", "#prep-mesa"].every((s) => document.querySelector(s)?.closest("#aventura-janela[open] .aventura-janela-rodape"))), `${tag}: "Iniciar" e "Abrir mesa" moram no rodapé da janela`);
     await p.evaluate(() => document.querySelector("#prep-mesa").click()); await p.waitForTimeout(500);
     await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(1500);
+    ok(!(await janelaAberta()), `${tag}: abrir a mesa fecha a janela antes do saguão`);
     const linhas = await p.evaluate(() => { const y = {}; document.querySelectorAll("#saguao-assentos > li").forEach((e) => { const t = Math.round(e.getBoundingClientRect().top); y[t] = (y[t] || 0) + 1; }); return Object.values(y); });
     ok(linhas.reduce((x, y) => x + y, 0) === 8 && new Set(linhas).size === 1, `${tag}: saguão com 8 assentos em linhas cheias (${linhas.join(" + ")})`);
     const vaza = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
@@ -394,10 +518,20 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.screenshot({ path: `${out}/abandonar-${w}x${h}.png` });
   await responder("nao");
   ok(/^Abandonar .*\?/.test(pergunta) && /volta para Para jogar/.test(pergunta) && await ver(), `${tag}: pergunta antes, e "Voltar" não muda nada`);
-  await pedir(); await responder("sim");
+  // O Abandonar de dentro da janela: pergunta, fecha a janela quando a aventura sai de Em andamento.
+  await p.evaluate((s) => document.querySelector(s + " .carta-detalhes").click(), cartao); await p.waitForTimeout(500);
+  const naJanela = await p.evaluate(() => { const j = document.querySelector("#aventura-janela"); return { aberta: j.open, botoes: [...j.querySelectorAll(".aventura-janela-rodape button")].map((b) => b.textContent) }; });
+  await p.evaluate(() => document.querySelector("#prep-abandonar").click()); await p.waitForTimeout(400);
+  const perguntaJanela = await p.evaluate(() => document.querySelector("dialog.confirmar[open]")?.textContent || "");
+  await p.screenshot({ path: `${out}/abandonar-janela-${w}x${h}.png` });
+  await responder("sim");
+  const fechou = await p.evaluate(() => !document.querySelector("#aventura-janela").open);
+  ok(naJanela.aberta && naJanela.botoes.join() === "Continuar,Abandonar" && /^Abandonar .*\?/.test(perguntaJanela) && fechou,
+    `${tag}: Abandonar dentro da janela (${naJanela.botoes.join(", ")}) pergunta e, feito, fecha a janela`);
   const naLista = (await api("/api/sagas", null, conta.token)).length, some = !(await ver());
   await p.evaluate(() => irParaAventuras("farol-de-vespera", "jogar")); await p.waitForTimeout(1200);
-  const volta = await ver(), iniciar = await p.evaluate(() => document.querySelector("#prep-iniciar")?.textContent);
+  const volta = await ver(), iniciar = await p.evaluate(() => document.querySelector("#aventura-janela[open] #prep-iniciar")?.textContent);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(250);
   ok(some && naLista === 0 && /Etapas 0\//.test(volta?.numeros) && !volta.selo && iniciar === "Iniciar", `${tag}: sai de Em andamento e volta para Para jogar do começo (${volta?.numeros}, ${iniciar})`);
   // A sala de espera aberta por engano: o mesmo botão fecha a sala.
   await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: nilo.id, convidados: [] }, conta.token);
