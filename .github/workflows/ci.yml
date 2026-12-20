@@ -124,6 +124,10 @@ jobs:
       # missão, convite sem vão, Técnicas sem caixa dentro de caixa, em 360, 412 e 1366.
       - name: Heróis e Técnicas
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-herois-tecnicas.mjs /tmp/telas-ci/herois-tecnicas
+      # Sala de espera da mesa (20/12): "Começar" é o maior botão e aparece sem rolar, WhatsApp e Discord lado a lado,
+      # balão na conversa e o toque num herói abre a ficha, em 360, 412 e 1366, claro e escuro.
+      - name: sala de espera da mesa
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-sala-espera.mjs /tmp/telas-ci/sala-espera
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log
