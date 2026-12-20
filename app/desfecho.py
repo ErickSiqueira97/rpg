@@ -528,12 +528,16 @@ def marco_descoberto_pela_pista(world: dict, texto: str, pistas_novas: list[str]
 
     O jogador foi atrás do marco narrativo (a ação cita o objetivo), venceu o teste no turno e o narrador
     revelou uma pista nova: o objetivo está descoberto, mesmo que o narrador esqueça de marcar o campo.
-    Sem teste vencido, ou com uma ação que não mira o objetivo, nada muda (pista solta não fecha marco)."""
+    Sem teste vencido, ou com uma ação que não mira o objetivo, nada muda (pista solta não fecha marco). Andar até o
+    lugar repetindo o objetivo (atalho) ou só olhar (Percepção isolada) também não fecha (app/marco_acao.py)."""
     if not pistas_novas or not (progresso or {}).get("testes"):
         return None
     if not world.get("roteiroId") or isinstance(world.get("prova"), dict):
         return None
-    return marco_citado(world, texto)
+    from app.marco_acao import avanca
+
+    marco = marco_citado(world, texto)
+    return marco if marco and avanca(world, marco, texto, progresso) else None
 
 
 def teste_do_marco(world: dict, texto: str, intent: dict) -> dict:
