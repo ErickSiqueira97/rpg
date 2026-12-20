@@ -13,7 +13,7 @@ MIN_JOGADORES, MAX_JOGADORES = 2, 8
 CONVITE_SEGUNDOS = 48 * 3600
 
 
-MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo tempo
+MAX_MESAS_ABERTAS = 1  # mesas ativas (sala, em jogo ou pausada) em que uma conta participa ao mesmo tempo
 
 
 # Mesma resposta para nome inexistente e para quem não pode ser convidado: não revela se a conta existe.
