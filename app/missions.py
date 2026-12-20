@@ -74,6 +74,8 @@ STARTER = MissionScript(
     ),
     span="cerca de 12 a 15 turnos",
     recommended_level=1,
+    # Portão do jogador novo: a abertura é missão E (exibição e trava alinhadas); app/guilda.py: ID_ABERTURA.
+    rank_minimo="E",
     final_enemy=("guardiao_farol", "Guardião do Farol de Véspera", 8, 12),
     completion_markers=("causa_descoberta", "guardiao_derrotado", "escolha_final"),
     markers=(

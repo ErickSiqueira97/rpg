@@ -18,7 +18,7 @@ from __future__ import annotations
 import hashlib
 
 from app import cacada
-from app.guilda import RANKS, estado as estado_guilda, rank_por_nivel
+from app.guilda import RANKS, estado as estado_guilda, rank_por_nivel, sob_portao
 from app.missions import MissionScript
 from app.validar_historias import faixa_de_ca, faixa_de_vida
 
@@ -206,7 +206,12 @@ def rank_do_heroi(sheet: dict | None) -> str:
 
 
 def oferta_do_dia(personagem_id: str, sheet: dict | None, dia: str) -> list[MissionScript]:
-    """Os 3 contratos de rotina de hoje para este herói, no rank dele, com modelos diferentes."""
+    """Os 3 contratos de rotina de hoje para este herói, no rank dele, com modelos diferentes.
+
+    Herói sob o portão do jogador novo (criado na Guilda, sem rank) não recebe rotina: o quadro dele fica vazio, e
+    isso fecha a lista, o início solo e a mesa (os três conferem a oferta do dia)."""
+    if sob_portao(sheet):
+        return []
     rank = rank_do_heroi(sheet)
     semente = int(hashlib.sha256(f"{personagem_id}|{dia}".encode()).hexdigest(), 16)
     # A Caçada entra no sorteio só quando há criatura do SRD no rank do herói e até o nível dele.

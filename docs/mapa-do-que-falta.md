@@ -32,7 +32,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 | Missão solo | 3 / 3 | 2 / 2 | 3 / 3 | 3 / 3 | 7 / 7 | 4 / 4 | 0 / 2 |
 | Contrato da Guilda | 2 / 2 | 2 / 2 | 2 / 3 | 4 / 4 | 3 / 6 | 1 / 4 | 0 / 2 |
 
-(hoje / alvo; A Cicatriz e O sinal do farol não têm rank no código e contam como E.)
+(hoje / alvo; A Cicatriz não tem rank mínimo no código e conta como E. O sinal do farol tem rank mínimo E desde o portão do jogador novo, PR1.)
 
 ## O que ainda falta — lista fechada
 

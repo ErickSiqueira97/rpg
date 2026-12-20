@@ -5,9 +5,10 @@
 // - cada conteúdo aparece uma vez por visão. Duas partidas da mesma aventura (outro herói, uma mesa) são um cartão só,
 //   e o detalhe lista cada partida;
 // - o detalhe abre embaixo do cartão: objetivo, mapa, objetivos e, por último, o botão de ação.
-// Este arquivo só baixa quando Aventuras abre. O servidor decide tudo (rank, o que está liberado, o progresso).
+// Este arquivo só baixa quando Aventuras abre. O servidor decide tudo (rank, o que está liberado pela régua do portão, o
+// progresso). Sem banner da Prova (régua única, decisão do Erick de 20/12/2026): o cadeado e a sequência mostram o caminho.
 // Usa do app.js: missoesCatalogo, missoesProgresso, sagasLista, sagasDasCampanhas, mesasDaConta, fichasAtuais,
-// cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar, irAGuilda,
+// cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
 // selecionarPersonagem, selecaoUnica, travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
 const ESTILO = `
@@ -76,7 +77,6 @@ if (!document.querySelector("#aventuras-estilo")) {
 
 const $ = (sel) => document.querySelector(sel);
 const RANKS = rpgCarrossel.RANKS;
-const FALTA_PROVA = "fazer a Prova da Guilda";
 const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída" };
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
 
@@ -354,7 +354,7 @@ function cartao(item, vista) {
   const alternar = () => abrirDetalhe(aberto === item.id ? null : item.id);
   const carta = rpgCarrossel.carta({
     titulo: item.titulo, antes, banner: item.banner, status: item.status, rotuloStatus: rotulo,
-    rank: item.rank, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // o caminho até a Prova é o aviso único
+    rank: item.rank, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
     numeros, linhas, acao: acao && { texto: acao.texto, aoClicar: () => Promise.resolve(acao.aoClicar()).catch((erro) => say(erro.message)) },
     detalhes: alternar, detalhesId: "aventura-bloco",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
@@ -513,15 +513,6 @@ function achados(itens, texto) {
   return palavras.length ? itens.filter((x) => palavras.every((p) => semAcento(x.titulo).includes(p))) : null;
 }
 
-// Um aviso só da Prova por tela (UX5-02, R3), somando o que ela libera. Some quando nada espera por ela.
-function avisoDaProva(itens) {
-  const aviso = $("#aventuras-aviso-prova");
-  const n = itens.filter((x) => x.status === "bloqueada" && x.faltam.includes(FALTA_PROVA)).length;
-  aviso.hidden = !n;
-  aviso.querySelector("p").textContent = "Faça a Prova da Guilda para liberar " + plural(n, "aventura", "aventuras") + ".";
-}
-$("#aventuras-ir-prova").addEventListener("click", () => irAGuilda().catch((erro) => say(erro.message)));
-
 // Abertura limpa: enquanto falta uma resposta do servidor para o herói escolhido, a tela diz que está abrindo e não mostra
 // cartão nem contagem. Desenhar com o que já tinha chegado fazia a lista trocar na frente do jogador a cada resposta.
 const chaveDoHeroi = () => {
@@ -544,7 +535,7 @@ function desenharEspera() {
     b.setAttribute("aria-pressed", "false");
     b.querySelector(".rank-conta").replaceChildren("…");
   });
-  ["#aventuras-heroi", "#jogar-vazio", "#aventuras-aviso-prova", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"]
+  ["#aventuras-heroi", "#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"]
     .forEach((s) => { $(s).hidden = true; });
   avisar("Abrindo as aventuras…");
 }
@@ -586,7 +577,6 @@ function desenhar() {
   $("#aventuras-heroi").hidden = !doCatalogo || !(fichasAtuais || []).some((f) => !f.adormecido);
   $("#jogar-vazio").hidden = !(semHeroi && doCatalogo);
   $("#aventuras-achar").hidden = !livres.length;
-  avisoDaProva(doCatalogo ? livres : []);
 
   const secao = $("#aventuras-rank");
   secao.hidden = !busca && !rank;

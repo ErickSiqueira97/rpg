@@ -34,6 +34,17 @@ async def _historia(client, h, rank):
     return next(x for x in campanhas if x["rankMinimo"] == rank)
 
 
+def _descobrir_guilda(app, personagem_id):
+    """Concluiu a primeira missão (feito do Farol gravado): o herói descobriu a Guilda."""
+    from app import guilda
+
+    store = app.state.store
+    (user_id,) = store._db.execute("SELECT user_id FROM characters WHERE id = ?", (personagem_id,)).fetchone()
+    ficha = store.get_character(user_id, personagem_id)
+    ficha.sheet = guilda.registrar_feitos(ficha.sheet, [{"tipo": "missao", "id": "farol-de-vespera", "rank": "E"}], agora=1)
+    store.update_character_sheet(ficha)
+
+
 def _tornar_antigo(app, personagem_id):
     """Herói de antes da Prova: a ficha sem a marca criadoNaGuilda."""
     store = app.state.store
@@ -49,6 +60,14 @@ async def test_heroi_da_guilda_sem_rank_ve_o_resumo_e_o_servidor_recusa_a_campan
     try:
         card = (await client.get("/api/personagens", headers=h)).json()[0]
         assert card["guilda"] == {"rank": None, "semRank": True, "criadoNaGuilda": True, "heroiAntigo": False}
+        # Portão do jogador novo: antes da primeira missão, falta a primeira missão; depois, a Prova.
+        corvo = await _historia(client, h, "E")
+        assert corvo["liberada"] is False and corvo["faltam"] == ["concluir a primeira missão"]
+        r = await client.post("/api/grupos", headers=h, json={"historiaId": corvo["id"], "personagemId": personagem["id"], "convidados": []})
+        assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente"
+        assert r.json()["mensagem"] == ("Esta campanha pede rank E da Guilda do Arremate, e você ainda não tem rank. "
+                                        "Falta: concluir a primeira missão.")
+        _descobrir_guilda(app, personagem["id"])
         corvo = await _historia(client, h, "E")
         assert corvo["liberada"] is False and corvo["faltam"] == ["fazer a Prova da Guilda"]
         r = await client.post("/api/grupos", headers=h, json={"historiaId": corvo["id"], "personagemId": personagem["id"], "convidados": []})
@@ -61,7 +80,8 @@ async def test_heroi_da_guilda_sem_rank_ve_o_resumo_e_o_servidor_recusa_a_campan
 
 
 @pytest.mark.asyncio
-async def test_heroi_antigo_mantem_o_acesso_e_o_resumo_diz_isso(tmp_path):
+async def test_heroi_antigo_sem_rank_segue_o_portao_e_o_resumo_so_informa(tmp_path):
+    # Régua única (emenda de 20/12/2026 19:04): o herói antigo não tem mais exceção; sem rank, o portão.
     app, client, h, personagem = await _cliente(tmp_path)
     try:
         _tornar_antigo(app, personagem["id"])
@@ -69,15 +89,15 @@ async def test_heroi_antigo_mantem_o_acesso_e_o_resumo_diz_isso(tmp_path):
         assert "guilda" not in card["ficha"]  # o formato que o staging mostrou
         assert card["guilda"] == {"rank": None, "semRank": True, "criadoNaGuilda": False, "heroiAntigo": True}
         corvo = await _historia(client, h, "E")
-        assert corvo["liberada"] is True and not corvo["faltam"]
+        assert corvo["liberada"] is False and corvo["faltam"] == ["concluir a primeira missão"]
         r = await client.post("/api/grupos", headers=h, json={"historiaId": corvo["id"], "personagemId": personagem["id"], "convidados": []})
-        assert r.status_code == 200, r.text
+        assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente"
     finally:
         await client.aclose()
         app.state.store.close()
 
 
-def test_a_tela_le_o_resumo_do_servidor_e_mostra_um_aviso_so():
+def test_a_tela_le_o_resumo_do_servidor_e_nao_tem_banner_da_prova():
     from pathlib import Path
 
     static = Path(__file__).resolve().parents[1] / "static"
@@ -87,4 +107,6 @@ def test_a_tela_le_o_resumo_do_servidor_e_mostra_um_aviso_so():
     assert "/api/aventuras" in aventuras and "personagemId=" in aventuras
     assert "desbloquear: null," in aventuras
     assert "acessoRank(" not in aventuras
-    assert aventuras.count("function avisoDaProva(itens)") == 1
+    # Emenda de 20/12/2026 19:04: o banner da Prova (UX5-02) saiu; o cadeado e a sequência mostram o caminho.
+    assert "avisoDaProva" not in aventuras and "aviso-prova" not in aventuras
+    assert "Faça a Prova da Guilda para liberar" not in aventuras

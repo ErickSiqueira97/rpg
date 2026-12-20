@@ -1462,12 +1462,6 @@ button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-
 /* =====================================================================
    UX5-02 — zero redundância e navegação.
    ===================================================================== */
-/* Aviso único do bloqueio pela Prova no topo da lista (missões e sagas). */
-#lobby .aviso-prova { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco, 0.75rem); flex-wrap: wrap;
-  margin: 0 0 var(--espaco, 0.75rem); padding: 0.5rem 0.75rem; border: 1px solid var(--filete); border-left: 3px solid var(--carmim);
-  background: color-mix(in srgb, var(--papel) 90%, var(--papel-fundo)); }
-#lobby .aviso-prova-texto { flex: 1 1 12rem; margin: 0; }
-#lobby .aviso-prova-ir { flex: none; }
 /* O cartão do centro é o selecionado: borda dourada (o CTA fixo age sobre ele). */
 /* Menu da conta: avatar redondo no topo; Perfil, Aparência, Feedback, Novidades e Sair dentro dele. */
 body > .barra-superior .menu-conta { position: relative; margin: 0; flex: none; }
