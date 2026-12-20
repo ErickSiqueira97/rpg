@@ -92,8 +92,20 @@ def test_tela_so_baixa_ao_abrir():
     js = (STATIC / "achados.js").read_text(encoding="utf-8")
     assert 'id="hub-achados"' in html and "Livro dos Achados" in html
     assert "achados.js" not in html  # fora da primeira tela
-    assert 'import("/static/achados.js?v=2")' in app_js
+    assert 'import("/static/achados.js?v=3")' in app_js
     assert "/achados" in js and "export async function abrir" in js
     # Não achado: cinza e com selo em texto (não só cor).
     assert 'data-achado="false"' in js and "grayscale" in js
     assert '"Não achado"' in js and '"Achado"' in js and "ainda não achado" in js
+
+
+def test_corpo_do_livro_rola():
+    # Relato do Wendel (20/12): a janela .loja esconde o que transborda e só dá rolagem ao .loja-painel; sem regra
+    # própria, o corpo do Livro crescia além da janela e os 105 achados ficavam fora do alcance.
+    js = (STATIC / "achados.js").read_text(encoding="utf-8")
+    corpo = js.split("#achados-dialog[open] > .achados-corpo {")[1].split("}")[0]
+    assert "flex: 1 1 auto" in corpo and "min-height: 0" in corpo and "overflow-y: auto" in corpo
+    janela = js.split("#achados-dialog[open] {")[1].split("}")[0]
+    assert "display: flex" in janela and "flex-direction: column" in janela
+    # O detalhe de um achado continua preso embaixo da área que rola.
+    assert "position: sticky; bottom: 0" in js.split("#achados-dialog .achados-detalhe {")[1].split("}")[0]
