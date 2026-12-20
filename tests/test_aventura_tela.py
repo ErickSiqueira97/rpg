@@ -76,3 +76,12 @@ def test_dado_pendente_tem_aviso_acima_do_campo_e_ritmo_vai_para_o_perfil():
     assert "envioDeAcao.dadoPendente(esperando)" in JS
     corpo = _bloco("function salvarRitmoMesa", "\n}\n")
     assert '"/api/eu/preferencias"' in corpo and "ritmoMesa" in corpo
+
+
+def test_seletor_asi_bloqueia_atributo_no_teto():
+    assert 'id="asi-maximo"' in HTML
+    assert "Todos os atributos já estão no máximo (20)" in HTML
+    assert "opcao.disabled = true" in JS
+    assert '" (máx. 20)"' in JS
+    assert "primeiroLivreAsi" in JS
+    assert "todosNoMaximoAsi" in JS

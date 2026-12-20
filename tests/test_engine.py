@@ -11,6 +11,7 @@ from app.engine.math import (
 from app.engine.resolve import apply_death_roll, parse_intent, resolve_action
 from app.engine.rng import roll_d20, roller, turn_key
 from app.engine.sheet import (
+    apply_asi,
     blank_sheet,
     hp_at_level_one,
     migrate_legacy,
@@ -337,3 +338,25 @@ def test_acao_repetida_nao_rola_de_novo():
         first["mundo"]["ultimaAcao"] = "escalo o muro"
     again = resolve_action(character=hero, world=first["mundo"], action="escalo o muro", intent=intent, seed="b", mode="missao", profile="normal", abertura=False, now=0)
     assert "sem nova rolagem" in again["linhas"][0]
+
+
+def test_asi_em_atributo_no_teto_nao_consome_a_pendencia():
+    import pytest
+
+    base = {"forca": 20, "agilidade": 14, "vigor": 14, "percepcao": 10, "intelecto": 10, "essencia": 10}
+    sheet = {"pendente": True, "classeId": "espadachim", "nivel": 4}
+    with pytest.raises(ValueError, match="já está no máximo"):
+        apply_asi(base, sheet, {"modo": "um", "atributo": "forca"})
+    # Sem consumir a pendência nem mexer nos atributos: o erro sai antes de qualquer escrita.
+    assert sheet["pendente"] is True and base["forca"] == 20
+    with pytest.raises(ValueError, match="já está no máximo"):
+        apply_asi(base, sheet, {"modo": "dois", "atributos": ["agilidade", "forca"]})
+    assert sheet["pendente"] is True and base["agilidade"] == 14
+
+
+def test_asi_de_19_para_20_funciona_e_consome_a_pendencia():
+    base = {"forca": 19, "agilidade": 14, "vigor": 14, "percepcao": 10, "intelecto": 10, "essencia": 10}
+    sheet = {"pendente": True, "classeId": "espadachim", "nivel": 4}
+    attrs, nova = apply_asi(dict(base), dict(sheet), {"modo": "um", "atributo": "forca"})
+    assert attrs["forca"] == 20
+    assert nova["pendente"] is False
