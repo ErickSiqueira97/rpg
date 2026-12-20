@@ -150,6 +150,44 @@
     }
   }
 
+  function registroDoHeroi(dl, c) {
+    const e = c.estatisticas;
+    numeros(dl, [
+      ["missao", "Missões", e.missoesConcluidas, e.semLuta ? e.semLuta + " sem lutar" : ""],
+      ["duelo", "Duelos", e.duelos, e.vitorias + " V · " + e.derrotas + " D"],
+      ["vitoria", "Ranqueadas", e.vitoriasRanqueadas, "vitórias"],
+      ["guilda", "Guilda", (c.guilda && c.guilda.rank) || "—", (c.guilda && c.guilda.rank) ? "rank" : "sem rank"],
+    ]);
+  }
+
+  // Herói sentado na sala de espera da mesa: a ficha na folha, com o que a mesa já mostra (nome, classe, retrato) e o
+  // que o perfil público do herói já conta (nível, conceito e registro). As ações do assento ficam embaixo.
+  async function heroiDaMesa(j, papel, acoes) {
+    const fig = el("figure", { className: "retrato retrato-pequeno" });
+    if (window.rpgRetrato) rpgRetrato.mostrar(fig, j.retrato || null, { nome: j.nome, racaId: j.racaId, corpo: j.corpo });
+    const conceito = el("p", { className: "heroi-mesa-conceito" });
+    const registro = el("dl", { className: "stat-tiles" });
+    const dialogo = rpgFolha.abrir({ titulo: j.nome, subtitulo: j.classe || "", classe: "folha-heroi", corpo: [
+      el("div", { className: "heroi-mesa" }, [fig, el("div", {}, [
+        el("p", { textContent: "Jogador: " + j.usuario + (papel ? " · " + papel : "") }), conceito])]),
+      registro, acoes.length ? el("div", { className: "saguao-botoes" }, acoes) : null] });
+    try {
+      const { personagens } = await api("/api/perfil/" + encodeURIComponent(j.usuario));
+      // A mesa não manda o id do herói dos outros. Dois heróis de mesmo nome na conta: melhor não mostrar o errado.
+      const iguais = (personagens || []).filter((c) => (j.personagemId ? c.id === j.personagemId : c.nome === j.nome));
+      if (iguais.length !== 1) return;
+      const c = await api("/api/personagens/" + iguais[0].id + "/perfil");
+      if (!registro.isConnected) return;  // a folha já mostra outra coisa
+      const sub = dialogo.querySelector(".folha-baixo-sub");
+      sub.textContent = [j.classe || c.arquetipo, c.subclasse, "nível " + c.nivel].filter(Boolean).join(" · ");
+      sub.hidden = false;
+      conceito.textContent = c.conceito || "";
+      registroDoHeroi(registro, c);
+    } catch (error) {
+      say(error.message);
+    }
+  }
+
   async function perfilPersonagem(id) {
     try {
       const c = await api("/api/personagens/" + id + "/perfil");
@@ -159,13 +197,7 @@
       $("#pp-dono").textContent = "Jogador: " + c.dono;
       $("#pp-dono").onclick = () => { $("#personagem-perfil-dialog").close(); perfil(c.dono); };
       if (window.rpgRetrato) rpgRetrato.mostrar($("#pp-retrato"), c.retrato || null, { nome: c.nome, racaId: c.racaId, classeId: c.classeId });
-      const e = c.estatisticas;
-      numeros($("#pp-estatisticas"), [
-        ["missao", "Missões", e.missoesConcluidas, e.semLuta ? e.semLuta + " sem lutar" : ""],
-        ["duelo", "Duelos", e.duelos, e.vitorias + " V · " + e.derrotas + " D"],
-        ["vitoria", "Ranqueadas", e.vitoriasRanqueadas, "vitórias"],
-        ["guilda", "Guilda", (c.guilda && c.guilda.rank) || "—", (c.guilda && c.guilda.rank) ? "rank" : "sem rank"],
-      ]);
+      registroDoHeroi($("#pp-estatisticas"), c);
       const cronica = (c.guilda && c.guilda.cronica) || [];
       $("#pp-cronica").replaceChildren(...cronica.map((texto) => el("li", { textContent: texto })));
       $("#pp-cronica-secao").hidden = !cronica.length;
@@ -204,5 +236,5 @@
   $("#perfil-fechar").addEventListener("click", () => $("#perfil-dialog").close());
   $("#pp-fechar").addEventListener("click", () => $("#personagem-perfil-dialog").close());
 
-  window.rpgPerfis = { perfil, perfilPersonagem };
+  window.rpgPerfis = { perfil, perfilPersonagem, heroiDaMesa };
 })();

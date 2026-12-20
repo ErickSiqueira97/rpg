@@ -382,9 +382,13 @@
     return carregarPerfis().then(() => window.rpgPerfis.perfilPersonagem(id)).catch((error) => say(error.message));
   }
 
+  function heroiDaMesa(...dados) {
+    return carregarPerfis().then(() => window.rpgPerfis.heroiDaMesa(...dados)).catch((error) => say(error.message));
+  }
+
   $("#abrir-perfil").addEventListener("click", () => perfil());
 
-  window.rpgDuelos = { carregar, personagens, abrir, perfil, perfilPersonagem, aventuras };
+  window.rpgDuelos = { carregar, personagens, abrir, perfil, perfilPersonagem, heroiDaMesa, aventuras };
   // Se as fichas já chegaram antes deste script, preenche as escolhas agora.
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();

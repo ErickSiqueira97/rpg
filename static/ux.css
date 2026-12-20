@@ -1367,8 +1367,8 @@ body > .barra-superior .aparencia > summary::before {
 #lobby :is(.carta-titulo, .carta-linha) .sem-quebra { white-space: nowrap; }
 #lobby .carta-titulo { overflow-wrap: normal; hyphens: manual; }
 
-/* Aventuras: o carrossel ocupa a coluna inteira, como na Saga. */
-#lobby #aventuras { display: block; min-width: 0; }
+/* Aventuras (Em andamento e Histórico): o carrossel ocupa a coluna inteira, como na Saga, e não uma coluna da grade .cards. */
+#lobby :is(#aventuras, #aventuras-historico) { display: block; min-width: 0; }
 #lobby .aventura-detalhe .aventura-barra { display: block; max-width: none; height: 0.5rem; margin-top: 0.25rem; }
 #lobby .aventura-detalhe .aventura-barra > span { display: block; height: 100%; background: var(--ouro); }
 
@@ -1479,7 +1479,7 @@ body > .barra-superior .aparencia > summary::before {
 .perfil .medalha-progresso > .medalha-barra { grid-column: 1; }
 .perfil .medalha-progresso > .medalha-conta { grid-column: 2; }
 /* Carrossel com um cartão só (ex.: uma aventura): no computador, o mesmo cartão centrado dos outros. */
-#lobby #tela-aventuras #aventuras { display: block; max-width: none; width: 100%; }
+#lobby #tela-aventuras :is(#aventuras, #aventuras-historico) { display: block; max-width: none; width: 100%; }
 @media (min-width: 48rem) {
   #lobby .carrossel[data-unico] .carrossel-trilho { padding-inline: calc(50% - min(17rem, 35%)); }
 }
@@ -1774,8 +1774,8 @@ dialog.folha-baixo .folha-baixo-corpo > :last-child { margin-bottom: 0; }
 .stat-tile .stat-numero { font: 600 var(--fs-xl)/1.1 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--tinta); overflow-wrap: normal; }
 .stat-tile .stat-nota { color: var(--tinta-suave); font: 400 var(--fs-xs)/1.2 var(--texto); font-variant-numeric: lining-nums; }
 .stat-tile .stat-rotulo { grid-area: rotulo; margin: 0; color: var(--tinta-suave); font: 600 var(--fs-xs)/1.2 var(--texto); letter-spacing: 0.02em; }
-#personagem-perfil-dialog .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 30rem) { #personagem-perfil-dialog .stat-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+dialog:is(#personagem-perfil-dialog, .folha-heroi) .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 30rem) { dialog:is(#personagem-perfil-dialog, .folha-heroi) .stat-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Perfil → Conquistas (L1): grade de medalhas com anel de progresso; o detalhe abre na folha. */
 .medalhas-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem 0.4rem; margin: 0; padding: 0; list-style: none; }
@@ -1882,20 +1882,16 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 #grupo-mesa .saguao-assento-botao .saguao-estado { color: var(--tinta-suave); font-size: var(--fs-xs); }
 #grupo-mesa .saguao-assento.pronto .saguao-estado { color: #2f6e3b; }
 #grupo-mesa .saguao-assento.pronto .saguao-estado::before { content: "✓ "; }
-dialog.folha-assento .saguao-botoes { display: grid; gap: 0.5rem; }
-dialog.folha-assento .saguao-botoes > * { width: 100%; min-height: var(--toque); margin: 0; }
+dialog:is(.folha-assento, .folha-heroi) .saguao-botoes { display: grid; gap: 0.5rem; }
+dialog:is(.folha-assento, .folha-heroi) .saguao-botoes > * { width: 100%; min-height: var(--toque); margin: 0; }
 .gaveta > summary { display: flex; align-items: center; gap: 0.5rem; min-height: var(--toque); cursor: pointer; list-style: none; }
 .gaveta > summary::-webkit-details-marker { display: none; }
 .gaveta > summary h3 { margin: 0; }
 .gaveta > summary::after { content: ""; width: 0.55rem; height: 0.55rem; margin-left: auto; border-right: 2px solid var(--tinta-suave); border-bottom: 2px solid var(--tinta-suave); transform: rotate(45deg) translateY(-0.15rem); transition: transform 160ms ease; }
 .gaveta[open] > summary::after { transform: rotate(-135deg) translateY(-0.1rem); }
 @media (max-width: 40rem) { #grupo-preparo .saguao-titulo { font-size: var(--fs-3xl); margin: 0.25rem 0 0; } }
-/* Saguão no celular: a call do Discord numa linha só, para "Começar" caber sem rolar. */
 @media (max-width: 40rem) {
-  #grupo-preparo .saguao-call { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin: 0; }
-  #grupo-preparo .saguao-call > .muted { font-size: var(--fs-sm); }
   #grupo-preparo #grupo-preparo-texto { margin: 0; font-size: var(--fs-base); }
-  #grupo-preparo .saguao-codigo-topo { padding: 0.5rem 0.7rem; }
 }
 #grupo-mesa .saguao-assento-botao .saguao-estado { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Celular baixo (360×740): assentos e código mais enxutos e "Seu herói" numa linha, para "Começar" caber sem rolar. */
@@ -1904,11 +1900,9 @@ dialog.folha-assento .saguao-botoes > * { width: 100%; min-height: var(--toque);
   #grupo-mesa .saguao-assento-botao .avatar, #grupo-mesa .saguao-assento-botao .saguao-mais { width: 2.2rem; height: 2.2rem; }
   #grupo-preparo .saguao-codigo-valor { font-size: var(--fs-2xl); }
   #grupo-preparo #saguao-codigo-validade { font-size: var(--fs-xs); }
-  #grupo-preparo .saguao-codigo-topo .saguao-linha { margin-top: 0.3rem; }
   #grupo-preparo .saguao-meu { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.6rem; }
   #grupo-preparo .saguao-meu > :not(label, select) { grid-column: 1 / -1; }
   #grupo-preparo .saguao-titulo { font-size: var(--fs-2xl); }
-  #grupo-preparo .saguao-call > .muted { display: none; }
 }
 /* Loja → Visuais (L7): grade de 2 colunas no celular (4 no computador) com a prévia quadrada, o nome e o preço;
    testar e comprar ficam na folha do item. */
@@ -2120,7 +2114,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras { grid-column: 1; grid-row: 1; }
   #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras-mais { grid-column: 2; grid-row: 1; margin: 0; }
 }
-#lobby #tela-aventuras #aventuras .carrossel[data-unico] .carrossel-trilho { padding-inline: 0; }
+#lobby #tela-aventuras #aventuras-historico:has(.carrossel[data-unico]) { max-width: 34rem; margin-inline: auto; }
+#lobby #tela-aventuras :is(#aventuras, #aventuras-historico) .carrossel[data-unico] .carrossel-trilho { padding-inline: 0; }
 @media (min-width: 64rem) { #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 34rem)); } }
 @media (min-width: 64rem) { #lobby #aventuras-painel-andamento:not([hidden]):has(#aventuras .carrossel[data-unico]) { min-height: min(calc(100dvh - 22rem), 40rem); } }
 
@@ -2274,11 +2269,35 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(#grupo-mesa, body) .saguao-estado { font-family: var(--texto); letter-spacing: 0; }
 .gravura .tec-fatos dd { font-family: var(--texto); font-variant-caps: normal; }
 #duelo .aviso-turno strong { font-family: var(--texto); font-weight: 700; font-size: var(--fs-lg); }
-/* Saguão no celular baixo (UX5-06): "Copiar convite" e "WhatsApp" lado a lado, para o "Começar" seguir sem rolar. */
+/* Sala de espera (20/12): código e "Copiar convite" numa linha; WhatsApp e Discord lado a lado, iguais e em contorno;
+   "Começar" é o único botão cheio e o maior da sala. */
+#grupo-preparo .saguao-codigo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+#grupo-preparo #saguao-codigo-validade { display: block; }
+#grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+:is(body, #_ #_ #_) .saguao-convites > .botao-marca:is(.botao-whatsapp, .saguao-discord) { justify-content: center; padding: 0.2rem 0.5rem; background: transparent; color: var(--tinta);
+  border-color: var(--fixo-verde); box-shadow: none; font-size: var(--fs-base); line-height: 1.1; text-align: center; }
+:is(body, #_ #_ #_) .saguao-convites > .botao-marca.saguao-discord { border-color: var(--fixo-anil); }
+.saguao-convites > [hidden].botao-marca.botao-whatsapp.botao-marca { display: none; }
+.saguao-convites > [hidden] + a { grid-column: 1 / -1; }
+:is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { width: 100%; min-height: 3.5rem; margin: 0; font-size: var(--fs-2xl); }
 @media (max-width: 30rem) {
-  :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes.saguao-linha { flex-wrap: nowrap; }
-  :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes > :is(button, a) { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0.2rem 0.5rem; font-size: var(--fs-base); line-height: 1.1; white-space: normal; text-align: center; }
+  :is(body, #_ #_ #_) .saguao-convites > .botao-marca:is(.botao-whatsapp, .saguao-discord) { gap: 0.35rem; padding-inline: 0.3rem; font-size: var(--fs-sm); letter-spacing: 0; }
 }
+/* 360×640: o código sem rótulo à vista (o leitor de tela lê) e a sala mais junta, para "Começar" aparecer sem rolar. */
+@media (max-width: 30rem) and (max-height: 42rem) {
+  #grupo-preparo #saguao-codigo-caixa > .muted:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #grupo-mesa:has(#grupo-preparo:not([hidden])) .grupo-marcos { margin: 0; }
+  #grupo-mesa #grupo-preparo { gap: 0.35rem; }
+  #grupo-preparo #grupo-preparo-texto { font-size: var(--fs-sm); line-height: 1.25; }
+  :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { min-height: 3.1rem; }
+}
+#grupo-mesa #grupo-preparo #saguao-chat > summary::before { content: none; display: none; }
+/* Ficha do herói da mesa (static/perfis.js): retrato ao lado do texto, sem moldura em volta. */
+.heroi-mesa > .retrato { width: 100%; margin: 0; }
+.folha-heroi .stat-tiles + .saguao-botoes { margin-top: 0.75rem; }
+.heroi-mesa { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; margin-bottom: 0.9rem; }
+.heroi-mesa p { margin: 0 0 0.4rem; overflow-wrap: anywhere; }
+.heroi-mesa .heroi-mesa-conceito { color: var(--tinta-suave); font-style: italic; }
 
 /* =====================================================================
    Reteste de 10/12 — HUD sem chips sobrepostos
@@ -2581,7 +2600,14 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #perfil-bestiario .bestiario-colecao-lista li { padding: 0.3rem 0; border-bottom: 1px solid var(--filete); font-size: var(--fs-base); overflow-wrap: anywhere; }
 #perfil-bestiario .bestiario-colecao-lista p { margin: 0.2rem 0 0; }
 #jogo .bestiario-novidade[hidden] { display: none; }
-#jogo .bestiario-novidade p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 2px solid var(--ouro); font-size: var(--fs-base); }
+/* Wendel (20/12): selo de uma linha assentado no fio de cima da moldura da narração. Fora do
+   fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
+   (colunaAteOFim) e o toque se perdia. O alvo de 44 px vem do ::after. */
+#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 1.1rem; }
+#jogo .bestiario-aviso { display: flex; gap: 0.35rem; min-width: 0; height: 1.5rem; margin: -0.3rem 0 0; padding: 0 0.6rem; background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
+#jogo .bestiario-aviso span { overflow: hidden; text-overflow: ellipsis; }
+#jogo .bestiario-aviso button { position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
+#jogo .bestiario-aviso button::after { content: ""; position: absolute; inset: 0 -0.6rem -1.25rem; }
 
 /* Voz do narrador (Fase 0 do plano de voz): alto-falante no cabeçalho da missão, no padrão de Ficha e ⋯;
    faixa fina acima do campo de ação com Pausar/Continuar e Parar enquanto o narrador lê. */

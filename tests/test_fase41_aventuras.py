@@ -71,6 +71,14 @@ def test_em_andamento_e_historico_separados():
     assert 'document.querySelector("#aventuras-historico")' in render
 
 
+def test_historico_ocupa_a_mesma_largura_de_em_andamento():
+    # Relato do Wendel (20/12): as duas listas têm a classe .cards (grade de colunas de 14rem). Sem sair dela, o
+    # carrossel do Histórico inteiro cabia só na primeira coluna.
+    ux = (STATIC / "ux.css").read_text(encoding="utf-8")
+    assert "#lobby :is(#aventuras, #aventuras-historico) { display: block; min-width: 0; }" in ux
+    assert "#lobby #tela-aventuras :is(#aventuras, #aventuras-historico) { display: block; max-width: none; width: 100%; }" in ux
+
+
 def test_campanhas_vem_do_catalogo_de_aventuras_e_o_andamento_das_mesas():
     # Fase 4.2+4.4: a aba Campanha saiu; a lista vem de /api/aventuras e o andamento, das mesas da conta.
     assert 'new CustomEvent("rpg:mesas"' in GRUPO and "window.rpgGrupo = { carregar, personagens, abrir };" in GRUPO
