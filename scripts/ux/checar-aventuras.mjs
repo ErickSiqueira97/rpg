@@ -12,6 +12,7 @@
 //   - nenhuma caixa dentro de caixa no painel (regra 10): nenhum elemento com borda nos quatro lados dentro de outro
 //     com borda nos quatro lados, fora o miolo do cartão do carrossel (componente comum, fora desta fase) e os
 //     controles (botão, campo, seletor), que são folhas e não contêineres;
+//   - Histórico com concluídas no mesmo desenho de Em andamento, e o Livro dos Achados rolando até o último item;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
 //   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
@@ -146,6 +147,54 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.evaluate(() => document.querySelector("#aventuras-vista-historico").click()); await p.waitForTimeout(500);
   ok(await p.evaluate(() => document.querySelector("#historico-vazio").checkVisibility()), `${tag}: Histórico sem concluídas diz o que vai aparecer ali`);
   await p.screenshot({ path: `${out}/historico-${tag}.png` });
+
+  // Relato do Wendel: com 1 ou 3 concluídas, o Histórico tem o mesmo desenho de Em andamento. O estado "concluida" é
+  // só desenhado aqui (nada muda no servidor); carregarSagas() devolve a tela ao que o servidor diz.
+  for (const n of [1, 3]) {
+    const m = await p.evaluate((n) => {
+      const base = sagasLista.find((s) => !s.vazia);
+      const lista = (estado) => Array.from({ length: n }, (_, i) => ({ ...base, id: base.id + "-" + i, objetivoStatus: estado }));
+      const medir = (id) => {
+        const c = document.querySelector(id + " .carrossel-item[data-atual] .carta-carrossel").getBoundingClientRect();
+        return { carta: c.width, esq: c.left, dir: document.documentElement.clientWidth - c.right };
+      };
+      renderizarAventuras(lista("ativa"));
+      document.querySelector("#aventuras-vista-andamento").click();
+      const andamento = medir("#aventuras");
+      renderizarAventuras(lista("concluida"));
+      document.querySelector("#aventuras-vista-historico").click();
+      return { andamento, historico: medir("#aventuras-historico") };
+    }, n);
+    ok(Math.abs(m.historico.carta - m.andamento.carta) <= 1,
+      `${tag}: Histórico com ${n}: cartão da largura do de Em andamento (${Math.round(m.historico.carta)} e ${Math.round(m.andamento.carta)})`);
+    if (n === 1) ok(Math.abs(m.historico.esq - m.historico.dir) <= 2, `${tag}: Histórico com 1 fica centrado (${Math.round(m.historico.esq)} e ${Math.round(m.historico.dir)})`);
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: `${out}/historico-${n}-concluidas-${tag}.png` });
+  }
+  await p.evaluate(() => carregarSagas()); await p.waitForTimeout(400);
+
+  // Relato do Wendel: o Livro dos Achados rola até o último item, com o cabeçalho preso e o detalhe à vista.
+  await p.evaluate(() => document.querySelector("#hub-achados").click());
+  await p.waitForSelector("#achados-dialog[open] .inv-celula"); await p.waitForTimeout(300);
+  await p.mouse.move(w / 2, h / 2);
+  for (let i = 0; i < 30; i++) await p.mouse.wheel(0, 600);
+  await p.waitForTimeout(400);
+  const livro = await p.evaluate(() => {
+    const d = document.querySelector("#achados-dialog"), corpo = d.querySelector(".achados-corpo");
+    const r = (e) => e.getBoundingClientRect(), itens = [...d.querySelectorAll(".inv-celula")], x = r(d.querySelector(".fechar-x"));
+    return { total: itens.length, ultimo: r(itens.at(-1)).bottom, fundo: r(d).bottom,
+      preso: x.top >= r(d).top && x.bottom <= r(corpo).top + 1, lado: corpo.scrollWidth - corpo.clientWidth };
+  });
+  ok(livro.total === 105 && livro.ultimo <= livro.fundo && livro.preso && livro.lado <= 0,
+    `${tag}: Livro dos Achados rola até o último dos ${livro.total} (${Math.round(livro.ultimo)} ≤ ${Math.round(livro.fundo)}), com o "×" preso em cima`);
+  await p.screenshot({ path: `${out}/livro-fim-${tag}.png` });
+  await p.evaluate(() => document.querySelectorAll("#achados-dialog .inv-celula")[40].click()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => {
+    const a = document.querySelector("#achados-dialog .achados-detalhe").getBoundingClientRect(), d = document.querySelector("#achados-dialog").getBoundingClientRect();
+    return a.height > 0 && a.top >= d.top && a.bottom <= d.bottom + 1;
+  }), `${tag}: o detalhe de um achado aparece inteiro na janela`);
+  await p.click("#achados-dialog .loja-cabecalho .fechar-x");
+  ok(await p.evaluate(() => !document.querySelector("#achados-dialog").open), `${tag}: o "×" fecha o Livro`);
 
   const largura = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   ok(largura[0] <= largura[1] + 1, `${tag}: nada vaza para o lado (${largura[0]} ≤ ${largura[1]})`);

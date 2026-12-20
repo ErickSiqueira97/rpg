@@ -6,6 +6,7 @@ import json
 import uuid
 
 from app.grupo_comum import (
+    CAMPO_PAUSA,
     CONVITE_NEUTRO,
     CONVITE_SEGUNDOS,
     MAX_MESAS_ABERTAS,
@@ -36,12 +37,6 @@ class ConvitesDaMesa:
         if len(nomes) > lugares - 1:
             raise GrupoErro(400, "lotada", f"Esta mesa tem até {lugares} jogadores.")
         self._fechar_paradas()
-        abertas = self.db.execute(
-            "SELECT COUNT(*) FROM grupos WHERE host_user_id = ? AND state = 'lobby'", (user.id,)
-        ).fetchone()[0]
-        if abertas >= MAX_MESAS_ABERTAS:
-            raise GrupoErro(409, "mesas_abertas",
-                            f"Você já tem {abertas} mesas esperando jogadores. Comece ou feche uma antes de abrir outra.")
         alvos = []
         for nome in nomes:
             alvo = self.store.user_by_username(nome)
@@ -52,6 +47,7 @@ class ConvitesDaMesa:
         now = self.now()
         gid = str(uuid.uuid4())
         with self.store._lock, self.db:
+            self._exigir_mesa_unica(user.id)
             self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at) VALUES (?,?,?,?,?,?)",
                             (gid, user.id, campanha.id, "lobby", now, now))
             self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, character_id, state, invited_at) VALUES (?,?,?,?,?,?)",
@@ -61,6 +57,24 @@ class ConvitesDaMesa:
                                 (gid, alvo.id, i, "convidado", now))
         # O código de 6 letras já nasce com a sala: o anfitrião entra no saguão com ele no topo, sem clique extra.
         return self.gerar_codigo(user, gid)
+
+    def _exigir_mesa_unica(self, user_id: str, grupo_id: str = "") -> None:
+        """O jogador só participa de uma mesa ativa por vez (regra do Erick, 20/12): membro "aceito" em mesa "lobby" ou
+        "ativo", e a pausada segue "ativo". Convite pendente não conta, nem a própria mesa em que ele está entrando
+        (`grupo_id`). Todo caminho que senta alguém passa por aqui, na mesma transação que grava o "aceito"."""
+        ativas = self._rows(
+            """SELECT g.* FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
+               WHERE m.user_id = ? AND m.state = 'aceito' AND g.state IN ('lobby', 'ativo') AND g.id != ?
+               ORDER BY g.updated_at DESC""", (user_id, grupo_id))
+        if len(ativas) < MAX_MESAS_ABERTAS:
+            return
+        atual = ativas[0]
+        campanha = historia_por_id(atual["script_id"])
+        situacao = ("esperando jogadores" if atual["state"] == "lobby"
+                    else "pausada" if self._dados(atual).get(CAMPO_PAUSA) else "em jogo")
+        raise GrupoErro(409, "mesas_abertas",
+                        f"Você já está numa mesa ativa: “{campanha.title if campanha else atual['script_id']}” ({situacao}). "
+                        "Saia da mesa atual para entrar em outra. Ela fica em Aventuras, Em andamento.")
 
     def convidar(self, user, grupo_id: str, nome: str) -> dict:
         grupo = self._grupo(grupo_id)
@@ -195,6 +209,7 @@ class ConvitesDaMesa:
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (now, grupo_id))
 
     def aceitar(self, user, grupo_id: str, character_id: str) -> dict:
+        self._fechar_paradas()  # sala vencida não segura a pessoa
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
         membro = self._membro(grupo_id, user.id)
@@ -204,6 +219,7 @@ class ConvitesDaMesa:
             raise GrupoErro(409, "estado", "Você já está nesta mesa.")
         self._personagem(user.id, character_id, grupo["script_id"])
         with self.store._lock, self.db:
+            self._exigir_mesa_unica(user.id, grupo_id)
             self.db.execute("UPDATE grupo_membros SET state = 'aceito', character_id = ? WHERE grupo_id = ? AND user_id = ?",
                             (str(character_id), grupo_id, user.id))
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))
