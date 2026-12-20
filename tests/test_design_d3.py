@@ -76,7 +76,8 @@ def test_atos_em_algarismos_arabicos():
 def test_botoes_do_cartao_numa_linha_so():
     saga = _funcao(JS, "function cartaCarrosselSaga(item, abrirDetalhes)")
     assert 'texto: "Jogar", aoClicar: () => jogarAto(proximo.roteiroId)' in saga
-    assert '"Abrir sala"' in GRUPO and '"Abrir esta sala",' not in GRUPO
+    campanhas = (RAIZ / "static" / "aventuras.js").read_text(encoding="utf-8")  # Fase 4.2+4.4: o cartão mudou de casa
+    assert '"Abrir mesa"' in campanhas and '"Abrir esta sala",' not in campanhas + GRUPO
 
 
 def test_titulo_com_hifen_nao_quebra_no_hifen():
@@ -87,8 +88,10 @@ def test_titulo_com_hifen_nao_quebra_no_hifen():
 
 
 def test_criar_sala_nao_cobre_o_cartao():
-    regra = D3.split('#grupo-form button[type="submit"] {')[1].split("}")[0]
-    assert "position: static" in regra and "width: 100%" in regra
+    # Fase 4.2+4.4: o formulário (e o botão fixo que cobria o cartão) saiu; quem abre a mesa é o botão do cartão.
+    gravura = (RAIZ / "static" / "gravura.css").read_text(encoding="utf-8")
+    html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
+    assert "#grupo-form" not in D3 + gravura and 'id="grupo-form"' not in html
 
 
 def test_gemas_da_ranqueada_desenhadas_iguais():

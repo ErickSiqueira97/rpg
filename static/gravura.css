@@ -2002,7 +2002,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     background-color: var(--papel); background-image: var(--grao);
     border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
   }
-  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
   #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #lobby .lobby-abas [role="tab"] {
     flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.6rem; padding: 0.3rem 0.1rem;
@@ -2375,7 +2375,7 @@ dialog.loja .loja-saldo::before {
 .hist-ato-resumo { margin: 0.2rem 0 0.3rem; font-size: var(--fs-base); }
 .banner-nevoa { font: italic 30px "IM Fell English", Georgia, serif; fill: #4a4238; }
 @media (min-width: 900px) {
-  #prep-catalogo, #grupo-catalogo { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
+  #prep-catalogo { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
 }
 @media (max-width: 480px) {
   .hist-ato { grid-template-columns: 1fr; }
@@ -3933,30 +3933,11 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 .grupo-limite-ia:not([hidden]) { margin: 0.2rem 0 0.5rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--ouro, var(--fixo-ouro-claro)); overflow-wrap: anywhere; }
 .grupo-sozinho .acao-botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-/* Abrir sala de grupo: "Abrir esta sala" à vista no cartão da história escolhida, "Criar sala" sempre ao
-   alcance enquanto o formulário está na tela (no celular, acima da barra de abas), código no topo do saguão. */
 .hist-acao { padding: 0.6rem 0.9rem 0; }
 .hist-acao button { width: 100%; min-height: 2.75rem; margin: 0; }
-#grupo-form button[type="submit"] {
-  position: sticky; bottom: 0.5rem; z-index: 5; width: 100%; min-height: 2.75rem;
-  background-color: var(--papel); background-image: var(--grao);
-  box-shadow: 0 -0.3rem 1rem rgb(0 0 0 / 18%);
-}
-@media (max-width: 40rem) {
-  /* Celular: barra fixa logo acima das abas (o "sticky" não sobe acima do formulário quando há aviso em cima). */
-  #grupo-form button[type="submit"] {
-    position: fixed; left: 0.75rem; right: 0.75rem; width: auto; z-index: 39;
-    bottom: calc(4.6rem + 0.4rem + env(safe-area-inset-bottom));
-  }
-  #tela-grupo { padding-bottom: 3.8rem; }
-}
 .saguao-codigo-topo { padding: 0.6rem 0.75rem; border: 2px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); }
 .saguao-codigo-topo[hidden] { display: none; }
 .saguao-aviso { margin: 0; font-weight: 600; color: var(--carmim); }
-.grupo-form-erro { display: grid; gap: 0.4rem; justify-items: start; padding: 0.55rem 0.7rem; border: 2px solid var(--carmim); }
-.grupo-form-erro[hidden] { display: none; }
-.grupo-form-erro p { margin: 0; color: var(--carmim); font-weight: 600; }
-.grupo-form-erro button { min-height: 2.75rem; margin: 0; }
 
 /* =====================================================================
    UX5-03, I5: um só jeito de fechar. Todo diálogo, folha e detalhe usa o mesmo × redondo de 44 px

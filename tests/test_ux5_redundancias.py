@@ -63,6 +63,6 @@ def test_loja_campanha_amigos_e_titulos():
     # Fase 4.1: "Sagas" virou o título visível da seção dentro de Aventuras (não repete o nome da aba).
     assert 'id="sec-saga" tabindex="-1">Sagas</h3>' in html
     for titulo in ('id="sec-aventuras" class="visually-hidden"',
-                   'id="sec-duelos" class="visually-hidden"', 'id="sec-grupo" class="visually-hidden"', 'id="sec-amigos" class="visually-hidden"'):
+                   'id="sec-duelos" class="visually-hidden"', 'id="sec-amigos" class="visually-hidden"'):
         assert titulo in html
     assert "<figcaption>" not in html.split('<section id="auth"')[1].split("</section>")[0]
