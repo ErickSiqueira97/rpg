@@ -33,6 +33,16 @@ def _admin_pelo_cadastro(request, monkeypatch):
         monkeypatch.setattr(admin, "RESERVAR_NOME_NO_CADASTRO", False)
 
 
+@pytest.fixture(autouse=True)
+def _termo_aceito(request, monkeypatch):
+    """Testes de antes do termo de conduta (Fase 2, item 24) jogam sem o aceite. Os do termo marcam
+    @pytest.mark.termo e jogam com a regra de produção (sem aceite, o turno é recusado)."""
+    if request.node.get_closest_marker("termo") is None:
+        from app import termo_conduta
+
+        monkeypatch.setattr(termo_conduta, "TERMO_OBRIGATORIO", False)
+
+
 def em_combate(world: dict | None) -> dict | None:
     """Mundo de teste já no meio de um combate, com a iniciativa rolada e o herói na vez.
 

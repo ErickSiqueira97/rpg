@@ -333,7 +333,7 @@ def test_andar_sem_ser_notado_e_furtividade_mesmo_que_o_arbitro_escolha_outra():
     rolagem = res["rolagem"]
     assert rolagem["rotulo"] == "Furtividade"
     assert rolagem["atributo"] == "agilidade"
-    assert resumo_mecanico(rolagem)["modificadores"][0]["rotulo"] == "Agilidade"
+    assert resumo_mecanico(rolagem)["modificadores"][0]["rotulo"] == "Furtividade (Agilidade)"  # Fase 1d: perícia e atributo
     titulo = next(g["rotulo"] for g in res["mesa"]["grupos"] if g["rotulo"].startswith("Teste"))
     assert titulo == "Teste de Furtividade"
 

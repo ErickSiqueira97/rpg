@@ -44,6 +44,9 @@ def _character_resistances(sheet: dict, world: dict) -> dict:
     from app.engine.effects import resistencias as gear_resistances
 
     resist.update(gear_resistances(world))
+    from app.engine.magias_m3 import resistencias
+
+    resist.update(resistencias(world))  # Chá de Alívio (Lote M3)
     forma = fontes.dom_ativo(world, sheet)
     if forma:
         resist.add(forma["resistencia"])  # Dom da Forma (Fase C8); molhado, dorme
@@ -90,11 +93,62 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
     return None, ["Não há inimigo ativo ao seu alcance. Nada foi rolado."]
 
 
-def _start_fight(world: dict, enemy: dict) -> tuple[dict, list[str]]:
+def _nomeado_no_texto(enemy: dict, folded: str) -> bool:
+    """O jogador escreveu o nome do inimigo (uma palavra de 4+ letras do nome)? O alvo que a IA preencheu não conta."""
+    nome = _fold(str(enemy.get("nome") or ""))
+    return any(palavra in folded for palavra in re.findall(r"\w+", nome) if len(palavra) >= 4)
+
+
+def _em_cena(world: dict, enemy: dict) -> bool:
+    """Inimigo no local atual: sem local gravado, só quando a ficha não diz o contrário."""
+    local = _fold(str(enemy.get("local") or ""))
+    return not local or local == _fold(str(world.get("local") or world.get("lugar") or ""))
+
+
+def alvo_da_tecnica(world: dict, intent: dict, folded: str, nome: str, area: bool = False) -> tuple[dict | None, list[str]]:
+    """Fase 2, item 1: alvo de técnica ofensiva. Nunca escolhe sozinho nem puxa inimigo de outro local ou marco.
+
+    - Em combate: o inimigo ativo citado; com um só ativo, ele; com vários e nenhum citado, pergunta "em quem?".
+    - Fora de combate: só inicia a luta contra um inimigo em cena que o jogador nomeou no próprio texto.
+    - Sem alvo: pergunta com os alvos em cena, ou recusa clara. Nada é gasto (nem PE nem a vez).
+    """
+    rotulo = nome or "a técnica"
+    active = _active_enemies(world)
+    if active:
+        citados = [e for e in active if _nomeado_no_texto(e, folded)]
+        if citados:
+            return citados[0], []
+        if len(active) == 1 or area:  # área pega todos os ativos: não há "em quem" a perguntar
+            return active[0], []
+        nomes = ", ".join(str(e.get("nome") or "inimigo") for e in active)
+        return None, [f"Em quem? Alvos em cena: {nomes}. Diga o alvo de {rotulo}. Nada foi gasto."]
+    from app.engine import intencao
+
+    do_npc = intencao.inimigo_do_npc(world, intent, folded)
+    if do_npc is not None:
+        return do_npc, [f"⚔️ Você inicia o combate contra {do_npc['nome']}."]
+    em_cena = [e for e in (world.get("inimigos") or [])
+               if int(e.get("vida") or 0) > 0 and not e.get("recuou") and _em_cena(world, e)]
+    citados = [e for e in em_cena if _nomeado_no_texto(e, folded)]
+    if citados:
+        return _start_fight(world, citados[0])
+    visiveis = [e for e in em_cena if e.get("visivel") or e.get("presente")]
+    if visiveis:
+        nomes = ", ".join(str(e.get("nome") or "inimigo") for e in visiveis)
+        return None, [f"Em quem? Alvos em cena: {nomes}. Diga o alvo de {rotulo}. Nada foi gasto."]
+    return None, [f"Não há alvo em cena para {rotulo}. Nada foi gasto."]
+
+
+def _start_fight(world: dict, enemy: dict) -> tuple[dict | None, list[str]]:
+    from app.engine.chefe import atalho_ao_chefe
+
+    pode, avisos = atalho_ao_chefe(world, enemy)  # Fase 2, item 16: clímax só depois de explorar, ou com custo
+    if not pode:
+        return None, avisos
     enemy["ativo"] = True
     enemy.pop("recuou", None)  # quem recuou volta à luta se o herói for atrás dele
     enemy.setdefault("zona", str(world.get("zona") or "corpo"))
-    return enemy, [f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
+    return enemy, [*avisos, f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
 
 
 def _ensure_enemy(world: dict) -> dict:
@@ -216,6 +270,7 @@ def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bo
         absorbed = min(temp, amount)
         world["vidaTemp"] = temp - absorbed
         amount -= absorbed
+
     hp = int(world.get("vida") or 0)
     if hp <= 0 and amount > 0:
         fails = 2 if crit else 1
@@ -570,13 +625,15 @@ def _short_rest(character, world, sheet, mode, folded: str = "") -> dict:
 def _long_rest(character, world, sheet, mode, now: int) -> dict:
     if mode != "saga":
         return {"linhas": ["Descanso longo só existe em saga, num lugar seguro."], "rolagem": None, "mundo": world, "sheet": sheet}
-    if not (world.get("seguro") or world.get("casa")):
+    # Abrigo Dobrado (Lote M3): a fresta no ar vale como lugar seguro para um descanso longo.
+    if not (world.get("seguro") or world.get("casa") or world.get("abrigoDobrado")):
         return {"linhas": ["O lugar não é seguro. O descanso longo não acontece."], "rolagem": None, "mundo": world, "sheet": sheet}
     last = int(world.get("ultimoDescansoLongo") or 0)
     if last and now - last < 16 * 3600:
         return {"linhas": ["Ainda não se passaram 16 horas desde o último descanso longo."], "rolagem": None, "mundo": world, "sheet": sheet}
     world["vida"] = int(world.get("vidaMax") or 1)
     world["vidaTemp"] = 0
+    world.pop("abrigoDobrado", None)
     world["dadosVida"] = int(sheet.get("dadosVidaMax") or 1)
     _sync_pe(world, sheet, int(world.get("peMax") or sheet.get("peMax") or 0))
     world["recuperacaoArcana"] = False
@@ -593,6 +650,7 @@ def _long_rest(character, world, sheet, mode, now: int) -> dict:
     world["condicaoSalvar"] = {}
     world["condicaoFonte"] = {}
     usos.zerar(world, "descanso_longo")
+    world.pop("casacaTinta", None)  # Casaca de Tinta (Lote M2) dura até o descanso longo
     world["votosQuebrados"] = []
     sheet["inspiracaoGanha"] = False  # o gatilho do sucesso com margem volta a valer
     if sheet.get("racaId") == "humano":
@@ -760,6 +818,12 @@ def format_locked(resolved: dict) -> str:
     }
     if resolved.get("npc"):
         payload["npcs"] = resolved["npc"]
+    # Fase 1d: os PV do alvo também ficam travados (o narrador do duelo dizia "cai para /" sem número nenhum).
+    alvos = [{"nome": e.get("nome"), "vida": max(0, int(e.get("vida") or 0)), "vidaMax": e.get("vidaMax")}
+             for e in (resolved.get("mundo") or {}).get("inimigos") or []
+             if isinstance(e, dict) and e.get("ativo", True) is not False and not e.get("superado")][:3]
+    if alvos:
+        payload["alvos"] = alvos
     estado_morte = estado_contra_a_morte(resolved.get("mundo") or {})
     if estado_morte:
         payload["contraAMorte"] = estado_morte

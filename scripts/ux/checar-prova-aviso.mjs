@@ -74,7 +74,7 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
     const atual = document.querySelector("#prep-catalogo .carrossel-item[data-atual]") || document.querySelector("#prep-catalogo .carrossel-item");
     const det = atual && atual.querySelector(".carta-detalhes");
     return { aviso: aviso && aviso.checkVisibility() ? aviso.textContent : "", avisoBotao: !!(aviso && aviso.querySelector("button")),
-      passo: document.querySelector("#proximo-passo").checkVisibility(), iniciar: document.querySelector("#prep-iniciar").textContent,
+      passo: Boolean(document.querySelector("#proximo-passo")?.checkVisibility()), iniciar: document.querySelector("#prep-iniciar").textContent,
       det: caixa(det), cta: caixa(document.querySelector("#prep-iniciar")), ih: innerHeight, sel: document.querySelector("#prep-missao").value };
   });
   const provas = await botoesProva(p);

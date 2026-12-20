@@ -1,7 +1,7 @@
-"""Limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA) na mesa em grupo, opção A do reteste do #135.
+"""Teto de turnos do dia na mesa em grupo (opção A do reteste do #135), com o contador único da Fase 1d.
 
-Cada rodada narrada com IA conta 1 turno para cada jogador que agiu nela; a abertura do ato conta para o
-anfitrião. Quem está no limite vê o aviso do solo (mensagem_limite), a ação dele não entra e a mesa segue
+Cada ação marcada como pronta gasta 1 turno do contador único (o mesmo da missão e do lobby); a rodada narrada pela
+reserva (sem IA) devolve. A abertura do ato não gasta. Quem está no limite vê o aviso do solo (mensagem_limite), a ação dele não entra e a mesa segue
 sem travar os outros nem perder a rodada. Admin e conta de teste ficam fora.
 Sem IA de verdade: provedores simulados (Roteiro de tests/test_fila_provedores.py).
 """
@@ -37,9 +37,16 @@ async def _mesa(tmp_path, limite=10, **extra):
 
 
 def _turnos_ia(app, clock):
+    """O contador único (daily_turns) de cada jogador hoje."""
     store = app.state.store
     dia = day_key(clock(), -3)
-    return {n: store.turnos_ia_do_dia(store.user_by_username(n).id, dia) for n in ("rizzo", "sasa", "teemo")}
+    return {n: store.daily_turns(store.user_by_username(n).id, dia) for n in ("rizzo", "sasa", "teemo")}
+
+
+def _gastar(app, clock, nome, n=1):
+    store = app.state.store
+    for _ in range(n):
+        store.consume_turn(store.user_by_username(nome).id, day_key(clock(), -3), None)
 
 
 async def _agir(client, p, gid, nome, texto, pronto=True):
@@ -47,21 +54,25 @@ async def _agir(client, p, gid, nome, texto, pronto=True):
 
 
 @pytest.mark.asyncio
-async def test_rodada_conta_um_turno_para_quem_agiu_e_abertura_para_o_anfitriao(tmp_path):
+async def test_rodada_conta_um_turno_para_quem_agiu_e_abertura_nao_gasta(tmp_path):
     app, client, p, clock, _r = await _mesa(tmp_path)
     try:
         gid, _ = await _mesa_iniciada(client, p)
-        assert _turnos_ia(app, clock) == {"rizzo": 1, "sasa": 0, "teemo": 0}  # abertura: o anfitrião
+        assert _turnos_ia(app, clock) == {"rizzo": 0, "sasa": 0, "teemo": 0}  # abertura: ninguém gasta
         await _agir(client, p, gid, "rizzo", "Examino o casco")
         await _agir(client, p, gid, "sasa", "Escuto o mar")
         r = await _agir(client, p, gid, "teemo", "Procuro pegadas")
         assert r.json()["rodada"] == 2
-        assert _turnos_ia(app, clock) == {"rizzo": 2, "sasa": 1, "teemo": 1}
+        assert _turnos_ia(app, clock) == {"rizzo": 1, "sasa": 1, "teemo": 1}
         # O anfitrião narra só com quem ficou pronto: conta só para quem agiu.
         await _agir(client, p, gid, "sasa", "Subo no mastro")
         narrada = await client.post(f"/api/grupos/{gid}/narrar", headers=p["rizzo"]["h"])
         assert narrada.status_code == 200 and narrada.json()["rodada"] == 3, narrada.text[:300]
-        assert _turnos_ia(app, clock) == {"rizzo": 2, "sasa": 2, "teemo": 1}
+        assert _turnos_ia(app, clock) == {"rizzo": 1, "sasa": 2, "teemo": 1}
+        # A mesa mostra o mesmo número do lobby (contador único).
+        eu = (await client.get("/api/eu", headers=p["sasa"]["h"])).json()
+        visto = (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()
+        assert visto["cota"] == {"usados": eu["turnosUsados"], "limite": eu["turnosLimite"]} == {"usados": 2, "limite": 10}
     finally:
         await client.aclose()
         app.state.store.close()
@@ -73,7 +84,7 @@ async def test_no_limite_ve_o_aviso_e_a_mesa_segue_sem_ele(tmp_path):
     try:
         gid, _ = await _mesa_iniciada(client, p)
         store = app.state.store
-        store.contar_turno_ia(store.user_by_username("sasa").id, day_key(clock(), -3))  # sasa: 1 de 1
+        _gastar(app, clock, "sasa")  # sasa: 1 de 1 (jogou solo)
         planos_antes = store.daily_turns(store.user_by_username("sasa").id, day_key(clock(), -3))
         barrado = await _agir(client, p, gid, "sasa", "Escuto o mar")
         assert barrado.status_code == 429
@@ -81,22 +92,25 @@ async def test_no_limite_ve_o_aviso_e_a_mesa_segue_sem_ele(tmp_path):
         assert store.daily_turns(store.user_by_username("sasa").id, day_key(clock(), -3)) == planos_antes  # nada gasto
         visto = (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()
         assert visto["limiteIa"] and "não foram gastos" in visto["limiteIa"]["mensagem"]
-        assert [j["limiteIa"] for j in visto["jogadores"]] == [True, True, False]  # rizzo gastou o 1 na abertura
-        # Rizzo também está no limite (abertura). Só Teemo agindo já fecha a rodada: ninguém espera os barrados.
+        assert [j["limiteIa"] for j in visto["jogadores"]] == [False, True, False]
+        # Sem turnos, Sasa não trava a mesa: Rizzo e Teemo agindo já fecham a rodada.
         chamadas = len(roteiro.chamadas)
+        await _agir(client, p, gid, "rizzo", "Examino o casco")
         r = await _agir(client, p, gid, "teemo", "Procuro pegadas")
         assert r.status_code == 200 and r.json()["rodada"] == 2 and len(roteiro.chamadas) > chamadas
         assert r.json()["limiteIa"]  # com limite 1, Teemo acabou de gastar o dele
         assert _turnos_ia(app, clock) == {"rizzo": 1, "sasa": 1, "teemo": 1}
         rodada_1 = [m for m in r.json()["mensagens"] if m["papel"] == "jogador" and m["rodada"] == 1]
-        assert [m["nome"] for m in rodada_1] == ["Teemo"]
+        assert [m["nome"] for m in rodada_1] == ["Rizzo", "Teemo"]
     finally:
         await client.aclose()
         app.state.store.close()
 
 
 @pytest.mark.asyncio
-async def test_pronto_e_depois_no_limite_sai_da_rodada_e_recebe_o_turno_de_volta(tmp_path):
+async def test_pronto_ja_pagou_o_turno_e_jogar_solo_depois_nao_tira_a_acao(tmp_path):
+    """Contador único (Fase 1d): o "Marcar pronto" já paga o turno da rodada. Antes, a mesa contava o turno com IA só
+    na narração, e quem jogava solo no meio saía da rodada; agora a ação dele, já paga, segue."""
     app, client, p, clock, _r = await _mesa(tmp_path, limite=5)
     try:
         gid, _ = await _mesa_iniciada(client, p)
@@ -104,15 +118,15 @@ async def test_pronto_e_depois_no_limite_sai_da_rodada_e_recebe_o_turno_de_volta
         sasa = store.user_by_username("sasa").id
         dia = day_key(clock(), -3)
         await _agir(client, p, gid, "sasa", "Escuto o mar")
-        planos = store.daily_turns(sasa, dia)
-        for _ in range(5):  # jogou solo até o limite enquanto a mesa esperava
-            store.contar_turno_ia(sasa, dia)
+        _gastar(app, clock, "sasa", 5 - store.daily_turns(sasa, dia))  # jogou solo até o teto enquanto a mesa esperava
+        visto = (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()
+        assert not visto["limiteIa"]  # a ação desta rodada já está paga
         await _agir(client, p, gid, "rizzo", "Examino o casco")
         r = await _agir(client, p, gid, "teemo", "Procuro pegadas")
         assert r.json()["rodada"] == 2
         rodada_1 = [m["nome"] for m in r.json()["mensagens"] if m["papel"] == "jogador" and m["rodada"] == 1]
-        assert rodada_1 == ["Rizzo", "Teemo"]
-        assert store.turnos_ia_do_dia(sasa, dia) == 5 and store.daily_turns(sasa, dia) == planos - 1
+        assert rodada_1 == ["Rizzo", "Sasa", "Teemo"]
+        assert store.daily_turns(sasa, dia) == 5
     finally:
         await client.aclose()
         app.state.store.close()
@@ -133,7 +147,8 @@ async def test_admin_e_conta_de_teste_ficam_fora(tmp_path, como):
             assert r.status_code == 200 and not r.json()["limiteIa"], r.text[:300]
             r = await client.post(f"/api/grupos/{gid}/narrar", headers=p["rizzo"]["h"])
             assert r.status_code == 200, r.text[:300]
-        assert _turnos_ia(app, clock)["sasa"] == 0
+        # Contador único: o turno conta (a cota do plano vale para todos), mas o teto do narrador (1) não barra.
+        assert _turnos_ia(app, clock)["sasa"] == 2
     finally:
         await client.aclose()
         app.state.store.close()

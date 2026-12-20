@@ -27,7 +27,9 @@ from app.engine.sheet import armor_class, recompute_pe
 from app.inventory import agrupar, usar as usar_item
 from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
-from app.plans import daily_limit, day_key, effective_plan, llm_route
+from app.plans import day_key, effective_plan, llm_route
+from app.engine.acao_testes import pode_rerrolar
+from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
 TURN_SECONDS = 24 * 3600
@@ -44,6 +46,9 @@ DIVISIONS = (
 )
 # Jogo assíncrono: a busca abre a faixa de divisão conforme a espera (segundos → distância).
 QUEUE_WINDOWS = ((0, 0), (600, 1), (3600, 2), (6 * 3600, 4), (24 * 3600, len(DIVISIONS)))
+# Pareamento por nível real (Fase 1d, decisão 3): começa com ±1 nível e abre aos poucos se ninguém aparecer.
+# (segundos de espera, diferença de nível aceita). Depois de 10 min vale a faixa inteira (5-10, 11-16, 17-20).
+LEVEL_WINDOWS = ((0, 1), (60, 2), (180, 3), (600, 20))
 SURRENDER = re.compile(r"\b(me rendo|rendo-me|eu desisto|desisto do duelo|me entrego)\b")
 
 DUEL_SCHEMA = """
@@ -147,6 +152,14 @@ def division_name(gems: int) -> str:
     return DIVISIONS[division_index(gems)]
 
 
+def level_window(waited: int) -> int:
+    distance = 0
+    for after, allowed in LEVEL_WINDOWS:
+        if waited >= after:
+            distance = allowed
+    return distance
+
+
 def queue_window(waited: int) -> int:
     distance = 0
     for after, allowed in QUEUE_WINDOWS:
@@ -154,6 +167,24 @@ def queue_window(waited: int) -> int:
             distance = allowed
     return distance
 
+
+
+# Modos de técnica que miram o oponente; os outros (vigor, cura, aura, utilidade) valem para quem usa.
+_MODOS_CONTRA_ALVO = {"ataque", "area", "condicao"}
+
+
+def _tecnicas_do_duelo(sheet: dict) -> list[dict]:
+    """Fase 1d (Pele de Ferro no duelo): o atalho "Usar técnica" mandava "uso uma técnica" sem nome, e o árbitro
+    lia um teste qualquer. Agora cada técnica do deck vira um atalho com o nome e o custo cobrado."""
+    from app.techniques import TECNICAS, custo_da_tecnica, deck
+    from app.engine.tipos import como_dict
+
+    saida = []
+    for tid in deck(sheet):
+        t = como_dict(TECNICAS[tid])
+        saida.append({"id": tid, "nome": t["nome"], "modo": t.get("modo") or "",
+                      "contraAlvo": (t.get("modo") or "") in _MODOS_CONTRA_ALVO, "custoPe": custo_da_tecnica(t, sheet)})
+    return saida
 
 class DuelError(Exception):
     def __init__(self, status: int, code: str, message: str):
@@ -191,9 +222,15 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "nivelReal": real,
         "classeId": class_id,
         "racaId": race_id,
-        "vidaMax": _hp(class_id, int(attrs.get("vigor", 10)), level, race_id),
+        # Fase 1d (decisão 3, opção a): a ficha real. PV da ficha (com itens, talentos e marcos), não da fórmula da
+        # classe; só sem PV gravado (ficha antiga) ou com nível forçado cai na fórmula.
+        "vidaMax": (int(sheet["vidaMax"]) if level == real and int(sheet.get("vidaMax") or 0) > 0
+                    else _hp(class_id, int(attrs.get("vigor", 10)), level, race_id)),
         "ca": armor_class(attrs, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
+        "ataqueOrigem": profile.get("ataqueOrigem", ""),
+        # Fase 2, item 14: com Ataque Extra, o cartão do oponente diz "2 ataques" (eram dois golpes sem aviso).
+        "ataques": int(profile.get("ataques") or 1),
         "dado": profile["dado"],
         "mod": profile["mod"],
         "iniciativa": profile["iniciativa"],
@@ -203,6 +240,19 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "consumiveis": _consumiveis(character.satchel),
         "retrato": sheet.get("retrato"),
     }
+
+
+def _painel_do_duelo(snap: dict | None, world: dict) -> dict | None:
+    """Bug 24 (15/12): a Mochila do duelo com o equipamento real do herói (o do retrato) e os consumíveis que ele
+    levou. Antes a tela montava o painel com a ficha sem mundo e todos os espaços apareciam vazios."""
+    if not snap:
+        return None
+    from app.rotas_comum import _character_detail
+
+    mundo = {"inventario": list(world.get("inventario") or []), "equipados": dict(snap.get("equipados") or {})}
+    detalhe = _character_detail(snap.get("attributes") or {}, snap.get("sheet") or {}, snap.get("arquetipo") or "",
+                                name=snap.get("nome") or "", world=mundo)
+    return detalhe.get("inventario")
 
 
 def _consumiveis(satchel: object) -> list[str]:
@@ -235,6 +285,27 @@ def _proxy(other: dict, hp: int | None = None) -> dict:
         "usaTecnicas": _usa_tecnicas(other["sheet"]),
         **resist,
     }
+
+
+def _dano_no_oponente(other_world: dict, proxy: dict) -> int:
+    """Bug 19 do playtest de 15/12: o dano no oponente passa antes pelos PV temporários dele, como no resto do jogo.
+    O motor feriu o retrato do oponente (proxy); aqui o dano vai para o mundo de verdade. Devolve o absorvido."""
+    antes = int(other_world.get("vida") or 0)
+    dano = max(0, antes - max(0, int(proxy.get("vida") or 0)))
+    temp = int(other_world.get("vidaTemp") or 0)
+    absorvido = min(temp, dano)
+    other_world["vidaTemp"] = temp - absorvido
+    other_world["vida"] = max(0, antes - (dano - absorvido))
+    proxy["vida"] = other_world["vida"]
+    return absorvido
+
+
+def _absorver_no_oponente(resolved: dict, alvo: dict, nome: str) -> None:
+    absorvido = _dano_no_oponente(alvo, (resolved["mundo"].get("inimigos") or [{}])[0])
+    if absorvido:
+        resolved["linhas"] = [*(resolved.get("linhas") or []),
+                              f"🛡️ {nome}: {absorvido} de dano nos PV temporários (restam {alvo.get('vidaTemp') or 0}). "
+                              f"Vida {alvo['vida']}."]
 
 
 def _defesa_do_oponente(world: dict, other: dict, other_world: dict) -> None:
@@ -312,6 +383,12 @@ class DuelService:
             "INSERT INTO duel_messages (id, duel_id, seat, role, content, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (str(uuid.uuid4()), duel_id, seat, role, content, now),
         )
+
+    def _gravar_retrato(self, duel_id: str, seat: int, retrato: dict | None) -> None:
+        """Grava o retrato do duelista quando o turno mudou algo nele (a Inspiração, bug 21)."""
+        if retrato is not None:
+            self.db.execute("UPDATE duel_participants SET snapshot_json = ? WHERE duel_id = ? AND seat = ?",
+                            (json.dumps(retrato, ensure_ascii=False), duel_id, seat))
 
     def _participants(self, duel_id: str) -> list:
         return self._rows("SELECT * FROM duel_participants WHERE duel_id = ? ORDER BY seat", (duel_id,))
@@ -547,11 +624,16 @@ class DuelService:
         return self.ranked_status(user)
 
     def match(self, now: int | None = None) -> list[str]:
-        """Pareia a fila: mesma temporada e faixa de nível; a distância de divisão cresce com a espera."""
+        """Pareia a fila: mesma temporada e faixa de nível; a distância de divisão cresce com a espera, e a de nível
+        real também (Fase 1d: ±1 nível no começo, abrindo até a faixa inteira em 10 minutos)."""
         now = self.now() if now is None else now
         created: list[str] = []
         with self.store._lock, self.db:
             queue = self.db.execute("SELECT * FROM ranked_queue ORDER BY enqueued_at, user_id").fetchall()
+            niveis = {}
+            for entrada in queue:
+                ficha = self.store.get_character(entrada["user_id"], entrada["character_id"])
+                niveis[entrada["user_id"]] = int(((ficha.sheet if ficha else None) or {}).get("nivel") or 1)
             used: set[str] = set()
             for i, a in enumerate(queue):
                 if a["user_id"] in used:
@@ -563,6 +645,10 @@ class DuelService:
                     if a["season_id"] != b["season_id"] or a["bracket"] != b["bracket"]:
                         continue
                     if abs(int(a["division"]) - int(b["division"])) > window:
+                        continue
+                    # A janela de nível é a de quem espera há mais tempo (os dois aceitam a mesma diferença).
+                    espera = now - min(int(a["enqueued_at"]), int(b["enqueued_at"]))
+                    if abs(niveis[a["user_id"]] - niveis[b["user_id"]]) > level_window(espera):
                         continue
                     created.append(self._create_ranked(a, b, now))
                     used.update({a["user_id"], b["user_id"]})
@@ -577,7 +663,8 @@ class DuelService:
         )
         for seat, entry in enumerate((a, b)):
             character = self.store.get_character(entry["user_id"], entry["character_id"])
-            snapshot = fighter_snapshot(character, int(entry["bracket"]))
+            # Decisão 3 (Fase 1d): o duelo ranqueado usa a ficha real, no nível real (antes nivelava pela faixa).
+            snapshot = fighter_snapshot(character, int((character.sheet or {}).get("nivel") or 1))
             self.db.execute(
                 "INSERT INTO duel_participants (duel_id, user_id, seat, character_id, snapshot_json, accepted_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (duel_id, entry["user_id"], seat, entry["character_id"], json.dumps(snapshot, ensure_ascii=False), now),
@@ -600,7 +687,7 @@ class DuelService:
         )
         top = self._rows(
             """SELECT a.user_id, u.username, SUM(a.amount) AS gems FROM ranked_gem_awards a JOIN users u ON u.id = a.user_id
-               WHERE a.season_id = ? GROUP BY a.user_id ORDER BY gems DESC, MIN(a.created_at) LIMIT 10""",
+               WHERE a.season_id = ? GROUP BY a.user_id, u.username ORDER BY gems DESC, MIN(a.created_at) LIMIT 10""",
             (season["id"],),
         )
         return {
@@ -610,6 +697,8 @@ class DuelService:
             "gemasParaSubir": GEMS_PER_DIVISION - gems % GEMS_PER_DIVISION if division_index(gems) < len(DIVISIONS) - 1 else 0,
             "naFila": bool(queued),
             "filaDesde": queued["enqueued_at"] if queued else None,
+            # Fase 1d: até quantos níveis de diferença a fila aceita agora (abre com a espera).
+            "janelaNivel": level_window(now - int(queued["enqueued_at"])) if queued else None,
             "duelo": active["id"] if active else None,
             "ranking": [{"usuario": r["username"], "gemas": int(r["gems"]), "divisao": division_name(int(r["gems"]))} for r in top],
         }
@@ -652,10 +741,19 @@ class DuelService:
                 "vida": world.get("vida", snap["vidaMax"] if snap else None),
                 "vidaMax": snap["vidaMax"] if snap else None,
                 "ca": snap["ca"] if snap else None,
+                # Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1 sem origem" do duelo).
+                "ataque": snap.get("ataque") if snap else None,
+                "ataqueOrigem": snap.get("ataqueOrigem", "") if snap else "",
+                "ataques": int(snap.get("ataques") or 1) if snap else 1,
                 "pe": world.get("pe"),
                 "peMax": world.get("peMax"),
+                "vidaTemp": int(world.get("vidaTemp") or 0),
+                "furia": bool(world.get("furiaAtiva")),
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
-                **({"mochila": agrupar(list(world.get("inventario") or []))} if p["user_id"] == user_id else {}),
+                **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
+                    "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world),
+                    "tecnicas": _tecnicas_do_duelo((snap or {}).get("sheet") or {}),
+                    "inspiracao": bool(((snap or {}).get("sheet") or {}).get("inspiracao"))} if p["user_id"] == user_id else {}),
             })
         your_turn = duel["state"] == "ativo" and duel["turn_seat"] == mine["seat"]
         return {
@@ -768,7 +866,10 @@ class DuelService:
         plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
         route = llm_route(plan)
         day = day_key(now, self.settings.day_offset_hours)
-        allowed, _used = self.store.consume_turn(user.id, day, daily_limit(plan, self.settings))
+        from app.limite_ia import limite_unico
+
+        # Contador único de turnos (Fase 1d): o mesmo teto da missão, da mesa e do lobby.
+        allowed, _used = self.store.consume_turn(user.id, day, limite_unico(self.store, self.settings, user, now))
         if not allowed:
             raise DuelError(402, "cota", "Os turnos de hoje acabaram. Eles voltam no próximo reset.")
         self._busy.add(duel_id)
@@ -795,6 +896,8 @@ class DuelService:
                     character=actor, world=world, action=player_text, intent=parse_intent(intent_raw),
                     seed=f"{duel_id}|{duel['round']}|{seat}", mode="missao", profile="normal", abertura=False, now=now,
                 )
+                # Antes da narração: o narrador e a mesa já veem o dano que os PV temporários seguraram.
+                _absorver_no_oponente(resolved, state["mundos"][str(other_seat)], parts[other_seat]["nome"])
                 # Os dados já estão decididos: os dois veem a rolagem enquanto o narrador escreve.
                 self._ao_vivo[duel_id] = {
                     "assento": seat, "jogada": player_text, "fase": "narrando",
@@ -814,11 +917,13 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = parse_narration(raw).narrative.strip()
+            narrative = separar_nomes_colados(parse_narration(raw).narrative.strip(),
+                                              [parts[0]["nome"], parts[1]["nome"]])
             if moralizes(narrative):
                 narrative = strip_moralizing(narrative)
             if not narrative:
                 raise DuelError(503, "narrador", "O narrador não devolveu a cena. Nada foi gravado; tente de novo.")
+            narrative = conferir_narracao_do_duelo(narrative, resolved, world, player_text)
 
             new_world = resolved["mundo"]
             other_world = state["mundos"][str(other_seat)]
@@ -838,7 +943,8 @@ class DuelService:
                 "vidaAntes": vida_antes,
             }
             lines = [line for line in (resolved.get("linhas") or []) if line]
-            next_round = int(duel["round"]) + (1 if other_seat == int(state.get("primeiro", 0)) else 0)
+            vez, next_round = _proxima_vez(resolved, duel, state, seat)
+            ficha_nova = _ficha_com_inspiracao(parts[seat], resolved)
             with self.store._lock, self.db:
                 current = self.db.execute("SELECT state, turn_seat FROM duels WHERE id = ?", (duel_id,)).fetchone()
                 if current["state"] != "ativo" or current["turn_seat"] != seat:
@@ -847,8 +953,9 @@ class DuelService:
                 self._message(duel_id, seat, "narrador", "\n".join([*lines, "", narrative]).strip(), now)
                 self.db.execute(
                     "UPDATE duels SET state_json = ?, turn_seat = ?, turn_deadline = ?, round = ?, updated_at = ? WHERE id = ?",
-                    (json.dumps(state, ensure_ascii=False), other_seat, now + TURN_SECONDS, next_round, now, duel_id),
+                    (json.dumps(state, ensure_ascii=False), vez, now + TURN_SECONDS, next_round, now, duel_id),
                 )
+                self._gravar_retrato(duel_id, seat, ficha_nova)
                 if other_world["vida"] <= 0:
                     self._finish(duel_id, seat, "vitoria", now, f"{parts[other_seat]['nome']} cai. Vitória de {parts[seat]['nome']}.")
                 elif int(new_world.get("vida") or 0) <= 0:
@@ -863,6 +970,40 @@ class DuelService:
             if not saved:
                 self.store.refund_turn(user.id, day)
         return self.view(user, duel_id)
+
+
+def conferir_narracao_do_duelo(narrativa: str, resolved: dict, antes: dict, jogada: str) -> str:
+    """Fase 1d: o duelo pulava a conferência da missão (narração sem número, ator trocado, erro contado como acerto).
+    Agora passa pela mesma conferência (app/memory.validar, com o filtro de termos da mesa e o do golpe que errou);
+    com problema, a cena cai na narração de reserva, feita só com os números do motor."""
+    from app import memory as memoria
+    from app.engine.resolve import contradicts
+
+    vida_antes = int(antes.get("vida") or 0) + int(antes.get("vidaTemp") or 0)
+    problemas = memoria.validar(narrativa, world=resolved.get("mundo") or antes, resolved=resolved, vida_antes=vida_antes)
+    if problemas or contradicts(narrativa, resolved):
+        return memoria.narrativa_de_reserva(resolved, antes, jogada)
+    return narrativa
+
+
+def _proxima_vez(resolved: dict, duel, state: dict, seat: int) -> tuple[int, int]:
+    """De quem é a vez depois do turno. Dado de bônus, Inspiração rerrolada ou pedido sem efeito (semRodada) não são
+    ação nova: a vez continua com quem jogou (bug 21, 15/12). Antes o duelo passava a vez mesmo assim."""
+    if resolved.get("semRodada"):
+        return seat, int(duel["round"])
+    other_seat = 1 - seat
+    return other_seat, int(duel["round"]) + (1 if other_seat == int(state.get("primeiro", 0)) else 0)
+
+
+def _ficha_com_inspiracao(snapshot: dict, resolved: dict) -> dict | None:
+    """O retrato do duelista com a Inspiração do turno (gasta ou ganha). None se nada mudou. Antes o retrato nunca
+    mudava e a Inspiração voltava a cada turno."""
+    nova = resolved.get("sheet") or {}
+    atual = snapshot.get("sheet") or {}
+    mudou = {k: nova[k] for k in ("inspiracao", "inspiracaoGanha", "inspiracaoOrigem") if k in nova and nova[k] != atual.get(k)}
+    if not mudou:
+        return None
+    return {**snapshot, "sheet": {**atual, **mudou}}
 
 
 def _texto_liga(partida: dict) -> str:

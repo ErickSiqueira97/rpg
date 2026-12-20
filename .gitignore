@@ -7,9 +7,11 @@ data/*
 !data/arquetipos.json
 !data/ganchos.json
 !data/bestiario.json
+!data/desafios.json
 *.sqlite
 *.sqlite-journal
 !data/mapas/
+!data/missoes/
 !data/srd52/
 .coverage
 

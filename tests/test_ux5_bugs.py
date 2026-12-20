@@ -16,12 +16,12 @@ def _ler(nome: str) -> str:
 
 
 def test_campanha_calcula_o_bloqueio_pelo_rank_do_heroi_escolhido():
-    grupo = _ler("grupo.js")
-    assert "rpgCarrossel.acessoRank(guilda, x.rankMinimo)" in grupo
-    assert 'else if (!acesso.liberada) { status = "bloqueada"; faltam = acesso.faltam; }' in grupo
+    # Fase 4.2+4.4: quem calcula é o servidor (/api/aventuras?personagemId=), com o herói de "Jogando com".
+    grupo = _ler("aventuras.js")
+    assert 'if (c.liberada === false) return "bloqueada";' in grupo
     # Reteste 10/12: o "Ir à Prova" saiu do cartão e virou o aviso único no topo (como na Missão).
-    assert 'rpgAvisoDaProva(host, itens.filter((i) => i.status === "bloqueada"' in grupo and '["campanha", "campanhas"]' in grupo
-    assert '$("#grupo-personagem").addEventListener("change", () => catalogo());' in grupo
+    assert 'rpgAvisoDaProva(host, itens.filter((x) => x.status === "bloqueada"' in grupo and '["campanha", "campanhas"]' in grupo
+    assert "if (chave === chaveDaCarga) return;" in grupo  # trocou de herói ou de rank: pede de novo
     assert "window.rpgIrAGuilda = async (heroiId)" in _ler("app.js")
 
 
@@ -31,19 +31,20 @@ def test_status_pertence_a_tela_em_que_nasceu():
     assert "statusEl.dataset.tela = text ? telaAtualDoStatus() : \"\";" in app
     assert "new MutationObserver(limparStatusDeOutraTela)" in app
     # A mensagem da sala nova é do saguão: sai depois de abrir a sala, não antes.
-    grupo = _ler("grupo.js")
-    assert grupo.index("await acao(() => abrir(d.id));") < grupo.index('"Sala aberta. Chame o grupo."')
+    grupo = _ler("aventuras.js")
+    assert grupo.index("await rpgGrupo.abrir(d.id);") < grupo.index('"Sala aberta. Chame o grupo."')
 
 
 def test_saga_e_aventuras_vazias_tem_arte_frase_e_um_botao():
     html = _ler("index.html")
     assert "Escolha um personagem para ver a saga." not in html
-    assert '<div class="vazio-cta" id="saga-vazia" hidden>' in html
-    assert "Crie seu herói para começar a Saga." in html and 'data-vazio-acao="criar">Criar herói</button>' in html
+    # Fase 4.1: sagas, missões e contratos moram em Aventuras › Para jogar; sem herói, um vazio só cobre os três.
+    assert '<div class="vazio-cta" id="jogar-vazio" hidden>' in html and 'id="saga-vazia"' not in html
+    assert "Crie seu herói para ver as missões, os contratos e as sagas." in html and 'data-vazio-acao="criar">Criar herói</button>' in html
     assert '<div class="vazio-cta" id="aventuras-vazio" hidden>' in html
     assert "Nenhuma aventura ainda." in html and 'data-vazio-acao="missoes">Ver missões</button>' in html
     app = _ler("app.js")
-    assert "atualizarAventurasVazio(!ativas.length);" in app
+    assert "atualizarAventurasVazio(!ativas);" in app
 
 
 def test_pro_le_a_regra_de_turnos_do_servidor(tmp_path):

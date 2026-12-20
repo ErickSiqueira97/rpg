@@ -21,7 +21,9 @@ async def _em_luta(app, client, headers, sid, vida=40):
     mundo = store.saga_memory(user.id, sid)["mundo"]
     for inimigo in mundo.get("inimigos") or []:
         if inimigo.get("id") == "guardiao_farol":
-            inimigo.update({"ativo": True, "vida": vida, "vidaMax": vida})
+            # Dado de 1: a vida do herói vem da ficha (9 PV), não dos 99 abaixo, e um crítico do Guardião antes do
+            # ataque derrubava o herói (o turno virava teste contra a morte, às vezes).
+            inimigo.update({"ativo": True, "vida": vida, "vidaMax": vida, "dado": 1})
     mundo.update({"vida": 99, "vidaMax": 99})  # o herói não cai antes de atacar
     store.save_world(user.id, sid, mundo)
     return store, user
@@ -188,7 +190,7 @@ def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     assert "idTurno: idDoEnvio(payload.texto)" in js
     assert 'event === "fechado"' in js
     assert "if (resultado.ok) envioSemConfirmacao = null;" in js
-    assert "/static/app.js?v=104" in (raiz / "index.html").read_text(encoding="utf-8")
+    assert "/static/app.js?v=112" in (raiz / "index.html").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ 3) ação repetida fora de combate
@@ -310,7 +312,7 @@ def test_quadro_da_tecnica_diz_contra_a_ca():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "tecnicas.js").read_text(encoding="utf-8")
     assert '" contra a CA"' in js and '" vs CA"' not in js
-    assert "/static/tecnicas.js?v=6" in (raiz / "app.js").read_text(encoding="utf-8")  # baixa quando o hub abre
+    assert "/static/tecnicas.js?v=7" in (raiz / "app.js").read_text(encoding="utf-8")  # baixa quando o hub abre
 
 
 # ------------------------------------------------------------------ 5) estabilidade

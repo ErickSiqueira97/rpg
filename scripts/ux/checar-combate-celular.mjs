@@ -10,7 +10,7 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/combate-celular";
-const TAMANHOS = [[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [1440, 900]];
+const TAMANHOS = [[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [1366, 768], [1440, 900]];
 const TECLADO = 0.45; // o teclado do celular cobre ~45% da altura
 fs.mkdirSync(out, { recursive: true });
 let falhas = 0;
@@ -50,6 +50,7 @@ function medir() {
     // A última narração aparece (ao menos em parte) entre o topo da narração e o campo.
     ultimaVisivel: !ultima || !logCaixa ? true : ultima.bottom > logCaixa.top && ultima.top < logCaixa.bottom,
     logAlto: logCaixa ? Math.round(logCaixa.height) : 0,
+    combateAlto: (() => { const c = document.querySelector("#cena-combate:not([hidden])"); return c ? Math.round(c.getBoundingClientRect().height) : 0; })(),
   };
 }
 const dentro = (c, m) => c && c.t >= -0.5 && c.b <= m.alto + 0.5 && c.l >= -0.5 && c.r <= m.largo + 0.5;
@@ -88,6 +89,9 @@ for (const [w, h] of TAMANHOS) {
     const m = await p.evaluate(medir);
     const nome = `${w}x${h} ${estado}:`;
     if (estado.startsWith("combate")) ok(m.combate, `${nome} em combate com o Boneco de Aferição`);
+    // Fase 2, item 14: no notebook (~1366×768) a caixa de combate fica compacta e a narração tem espaço.
+    if (estado === "combate" && !celular && h <= 800) ok(m.combateAlto <= h * 0.2 && m.logAlto >= h * 0.3,
+      `${nome} caixa de combate compacta (${m.combateAlto} px) e narração com ${m.logAlto} px`);
     if (estado === "fora" && celular) ok(m.linhasSugestoes >= 2, `${nome} sugestões em ${m.linhasSugestoes} linha(s)`);
     ok(dentro(m.acao, m), `${nome} #acao inteiro na tela (${fmt(m.acao)} de ${Math.round(m.alto)})`);
     ok(dentro(m.texto, m), `${nome} #texto inteiro na tela (${fmt(m.texto)})`);

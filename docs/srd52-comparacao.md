@@ -55,6 +55,142 @@ Constituição, Carisma ou Sabedoria). Os nomes do SRD em português são os da 
 As outras técnicas do jogo (Fôlego, Aura, Engenho, Culinária, Energia e as de círculo alto como Lâmina do Vendaval
 ou Sentença do Rancor) não têm uma magia do SRD que corresponda de perto.
 
+### Lote M1 das magias: os truques do SRD
+
+Os 27 truques do SRD 5.2.1 entraram no jogo. Truque é técnica de círculo 0. Os que cabem numa Via são aprendidos
+sozinhos pela trilha da Via; os que servem a qualquer Via viram pergaminho (100 Runas na loja de conhecimento).
+Cada técnica guarda o truque de origem em `origem_srd`.
+
+| No jogo | No SRD 5.2.1 | O que muda |
+| --- | --- | --- |
+| **Selo da Brasa** (Fôlego): ataque de fogo | *Produce Flame* | Só o ataque; a luz da chama fica com Luzes e Sinais |
+| **Estalo de Aura** (Aura): ataque de trovão | *Sorcerous Burst* | Sem o dado extra que explode |
+| **Sopro de Geada** (Grimório): ataque de frio; quem leva fica Lento por 1 rodada | *Ray of Frost* | Lento no lugar de −3 m de deslocamento |
+| **Escárnio** (Rancor): ataque psíquico; quem leva fica Enfraquecido por 1 rodada | *Vicious Mockery* | Ataque em vez de salvaguarda; Enfraquecido no lugar da desvantagem no próximo ataque |
+| **Palavra de Rumo** (Fé): 1d4 para somar num teste de perícia que falhar | *Guidance* | Não acumula: lançar de novo troca o dado |
+| **Toque de Bobina** (Engenho): ataque elétrico; quem leva fica Lento por 1 rodada | *Shocking Grasp* | Lento no lugar de perder a reação |
+| **Cuspe de Peçonha** (Sangue): ataque de veneno | *Poison Spray* | Igual na ideia |
+| **Madeira Firme** (Transmutação): a arma corpo a corpo usa o atributo da Via e no mínimo d8 por 10 rodadas | *Shillelagh* | Vale para qualquer arma corpo a corpo |
+| **Fagulha de Vigília** (pergaminho, Fé): ataque radiante que tira Invisível e Escondido | *Starry Wisp* | Igual na ideia |
+| **Golpe Certo** (pergaminho): o próximo ataque com arma usa o atributo da Via | *True Strike* | Sem o dano radiante extra |
+| **Amparo** (pergaminho, Fé): +1d4 na próxima salvaguarda | *Resistance* | Vale para qualquer salvaguarda, uma vez |
+| **Gole de Caldo** (pergaminho, Culinária): estabiliza um aliado caído | *Spare the Dying* | Só na campanha em grupo |
+| **Luzes e Sinais** (pergaminho): luz, luzes que dançam, sinais e recado curto | *Light*, *Dancing Lights*, *Thaumaturgy*, *Message* | Quatro truques numa técnica de utilidade |
+| **Mãos de Ofício** (pergaminho): mão que carrega, conserto e pequenos truques | *Mage Hand*, *Mending*, *Prestidigitation* | Três truques numa técnica |
+| **Sopro do Mato** (pergaminho): sinais do tempo, plantas e elementos em escala pequena | *Druidcraft*, *Elementalism* | Dois truques numa técnica |
+
+Seis truques já existiam e só ganharam a ligação com o SRD: Centelha (*Fire Bolt*), Chama Sagrada (*Sacred Flame*),
+Respingo Ácido (*Acid Splash*), Toque do Rancor (*Chill Touch*), Golpe de Energia (*Eldritch Blast*) e Aquarela
+Falsa (*Minor Illusion*; a *Silent Image* da tabela acima fica para o Lote M2).
+
+### Lote M2 das magias: círculo 1
+
+As 56 magias de círculo 1 do SRD 5.2.1 que o filtro deixa entrar estão no jogo (*Comprehend Languages* ficou fora:
+o jogo não tem idiomas). São técnicas de círculo 1 (2 PE). Nove entram na trilha das Vias, as outras viram pergaminho
+(100 Runas). Cada técnica guarda a magia de origem em `origem_srd`; as que juntam magias parecidas guardam as outras
+em `juntaSrd`.
+
+| No jogo | No SRD 5.2.1 | O que muda |
+| --- | --- | --- |
+| **Onda de Aura** (Aura): área, até 2 alvos, 2d8 + mod de trovão, Vigor reduz à metade | *Thunderwave* | O empurrão fica na narração |
+| **Bagas da Partilha** (Culinária): cura 1d4 em você e em cada aliado na mesma frente | *Goodberry* | Cura na hora, sem guardar as bagas |
+| **Graxa de Oficina** (Engenho): área, até 2 alvos, Agilidade ou Caído por 1 rodada | *Grease* | Sem a área que fica no chão |
+| **Bênção do Lume** (Fé): concentração, +1d4 nos ataques e nas salvaguardas; no grupo, também em até 2 aliados citados | *Bless* | Os aliados guardam a bênção mesmo se a concentração cair |
+| **Selo no Golpe** (Fôlego): o próximo acerto com arma soma 1d6 de fogo, e o alvo arde 1d6 por rodada até vencer Vigor | *Searing Smite* | Igual na ideia |
+| **Dardos de Tinta** (Grimório): três dardos de 1d4 + 1 de energia que nunca erram | *Magic Missile* | Os três dardos vão no mesmo alvo |
+| **Mau-Olhado** (Rancor): concentração, o inimigo marcado leva +1d6 necrótico a cada acerto seu | *Hex*, *Hunter's Mark* | Duas magias numa; sem a desvantagem no atributo |
+| **Raio de Náusea** (Sangue): ataque de 2d8 + mod de veneno; acertou, Envenenado por 1 rodada | *Ray of Sickness* | Igual na ideia |
+| **Raízes Presas** (Transmutação): concentração, área, até 2 alvos, Força ou Contido até vencer Força | *Entangle* | No máximo 3 rodadas |
+| **Esfera Furta-Cor** (pergaminho): ataque de 3d8 + mod, do tipo que você disser | *Chromatic Orb* | Sem o salto para outro alvo |
+| **Casaca de Tinta** (pergaminho): sem armadura, CA 13 + Agilidade até o descanso longo | *Mage Armor* | Igual na ideia |
+| **Bicho Companheiro** (pergaminho): um bichinho por 3 rodadas, 1 vez por missão, que dá +1d4 nos ataques e aponta o escondido | *Find Familiar* | Ajuda curta, sem um aliado que fica |
+| **Sussurro Torto** (pergaminho, Rancor): um alvo, 3d6 + mod psíquico, Essência reduz à metade; quem falha fica Amedrontado | *Dissonant Whispers* | Amedrontado no lugar da fuga |
+| **Peso no Ombro** (pergaminho, Rancor): concentração, até 3 inimigos, Essência ou −1d4 nos ataques e salvaguardas | *Bane* | Igual na ideia |
+| **Revide do Rancor** (pergaminho, Rancor): reação, 2d10 de fogo em quem te feriu, Agilidade reduz à metade | *Hellish Rebuke* | Custa 2 PE como as outras reações |
+| **Palavra que Ergue** (pergaminho, Fé): cura 2d4 + mod; no grupo, no aliado citado, mesmo caído | *Healing Word* | Igual na ideia |
+| **Halo de Guarda** (pergaminho, Fé): concentração, +2 na CA por 10 rodadas | *Shield of Faith* | Igual |
+| **Trégua** (pergaminho, Fé): até você atacar, quem te ataca faz Essência ou perde o golpe | *Sanctuary*, *Protection from Evil and Good* | Duas magias numa; acaba também com técnica de área ou de condição |
+| **Golpe Consagrado** (pergaminho, Fé): o próximo acerto com arma soma 2d8 radiante (3d8 contra mortos-vivos e corruptores) | *Divine Smite*, *Divine Favor* | Duas magias numa |
+| **Coragem Acesa** (pergaminho, Aura): concentração, sem medo e PV temporários iguais ao mod a cada rodada | *Heroism* | Igual na ideia |
+| **Gás do Riso** (pergaminho, Engenho): Essência ou perde a próxima ação e fica Caído até vencer Essência | *Hideous Laughter* | Perde só uma ação; o Caído dura até a salvaguarda (no máximo 3 rodadas) |
+| **Golpe de Espinho** (pergaminho, Transmutação): o próximo acerto com arma prende: Força ou Contido e 1d6 perfurante por rodada | *Ensnaring Strike* | Igual na ideia |
+| **Pó de Vaga-lume** (pergaminho, Transmutação): área, até 3 alvos, Agilidade ou brilha (vantagem contra ele, sem Invisível) | *Faerie Fire* | Igual na ideia |
+| **Leque de Fogo** (pergaminho, Fôlego): área, até 2 alvos, 3d6 + mod de fogo, Agilidade reduz à metade | *Burning Hands* | Igual na ideia |
+| **Fôlego de Névoa** (pergaminho, Fôlego): você fica Escondido por 3 rodadas | *Fog Cloud* | Sem a nuvem que tapa todos |
+| **Ler o Oculto** (pergaminho de cena) | *Detect Magic*, *Detect Evil and Good*, *Detect Poison and Disease*, *Identify* | Só narração |
+| **Véu de Tinta** (pergaminho de cena) | *Silent Image*, *Disguise Self*, *Illusory Script* | Só narração |
+| **Criado de Ninguém** (pergaminho de cena) | *Unseen Servant*, *Floating Disk*, *Alarm* | Só narração |
+| **Despensa Limpa** (pergaminho de cena) | *Create or Destroy Water*, *Purify Food and Drink* | Só narração |
+| **Pernas de Lebre** (pergaminho de cena) | *Longstrider*, *Jump*, *Feather Fall*, *Expeditious Retreat* | Só narração |
+| **Conversa de Bicho** (pergaminho de cena) | *Speak with Animals*, *Animal Friendship* | Só narração |
+
+Dez magias já existiam com outro nome e só ganharam a ligação com o SRD: Mãos que Curam (*Cure Wounds*), Vida Falsa
+(*False Life*), Escudo de Tinta (*Shield*), Voz de Bronze (*Command*), Voz Doce (*Charm Person*), Clarão do Lume (*Color Spray*),
+Canção de Ninar (*Sleep*), Lança de Luz (*Guiding Bolt*, agora deixa o alvo brilhando por 1 rodada), Dreno Vital
+(*Inflict Wounds*) e Raio de Gelo (*Ice Knife*).
+
+A **Varinha dos Dardos de Tinta** (*Wand of Magic Missiles*, 300 Runas) entrou com o lote: 3 vezes por missão, 3d4 + 3 de
+energia que nunca erram.
+
+### Lote M3 das magias: círculo 2
+
+As 55 magias de círculo 2 do SRD 5.2.1 que o filtro deixa entrar estão no jogo (*Find Steed* e *Gentle Repose* ficaram
+fora: o jogo não tem montaria nem corpos para guardar). São técnicas de círculo 2 (3 PE), liberadas no nível 3. Nove
+entram na trilha das Vias, as outras viram pergaminho (250 Runas). Efeitos de 1 minuto duram 10 rodadas; os de 1 hora
+ou mais duram até o fim do combate ou da missão.
+
+| No jogo | No SRD 5.2.1 | O que muda |
+| --- | --- | --- |
+| **Brado que Racha** (Aura): área, até 3 alvos, 3d8 + mod de trovão, Vigor reduz à metade | *Shatter* | Igual na ideia |
+| **Caldo de Ânimo** (Culinária): 5 PV temporários; no grupo, em você e em até 2 aliados | *Aid* | PV temporários no lugar do PV máximo |
+| **Rede de Arame** (Engenho): concentração, área, até 3 alvos, Agilidade ou Contido até vencer Força | *Web* | Sem a teia que fica no chão; no máximo 3 rodadas |
+| **Arma do Lume** (Fé): concentração, uma arma de luz que ataca um inimigo na vez deles (1d8 + mod de energia), 10 rodadas | *Spiritual Weapon* | A primeira técnica que chama um aliado; ataca sozinha na vez dos inimigos |
+| **Corpo Turvo** (Fôlego): concentração, quem ataca você tem desvantagem por 10 rodadas | *Blur* | 1 minuto vira 10 rodadas |
+| **Riscos de Brasa** (Grimório): três ataques de 2d6 de fogo, o primeiro com o mod | *Scorching Ray* | Os três raios vão no mesmo alvo |
+| **Nó na Garganta** (Rancor): concentração, um humanoide, Essência ou Paralisado até vencer Essência | *Hold Person* | No máximo 3 rodadas |
+| **Sangria Lenta** (Sangue): concentração, Vigor ou Enfraquecido até vencer Vigor | *Ray of Enfeeblement* | Salvaguarda no lugar do ataque |
+| **Casca de Cerne** (Transmutação): +2 na CA até o fim do combate | *Barkskin* | +2 no lugar de CA 16 fixa, dentro do teto de +2 temporário |
+| **Talento Aceso** (pergaminho): concentração, vantagem nos testes do atributo dito (sem dizer, o da Via) | *Enhance Ability* | Igual na ideia |
+| **Sopro que Empurra** (pergaminho): área, até 3 alvos, Força; se alguém falha, você sai do corpo a corpo | *Gust of Wind* | O empurrão vira sair do corpo a corpo |
+| **Laço de Guarda** (pergaminho): +1 na CA e nas salvaguardas; no grupo, o aliado citado ganha o bônus e você leva metade do dano dele | *Warding Bond* | O laço nunca derruba quem lançou (fica com 1 PV no mínimo) |
+| **Chá de Alívio** (pergaminho): tira Cego, Surdo, Paralisado e Envenenado; quem estava envenenado resiste a veneno até o fim do combate | *Lesser Restoration*, *Protection from Poison* | Duas magias numa |
+| **Chapa em Brasa** (pergaminho): nunca erra, 2d8 de fogo e mais 2d8 por rodada (até 3), Enfraquecido enquanto arde | *Heat Metal* | Pega humanoide, constructo e gigante (quem carrega metal); tipo desconhecido também |
+| **Gume Desperto** (pergaminho): +1 nos ataques e no dano até o fim da missão | *Magic Weapon* | 1 hora vira a missão |
+| **Ânimo Sereno** (pergaminho): num humanoide citado, Essência ou Enfeitiçado; sem alvo, tira o medo de você (no grupo, da frente toda) | *Calm Emotions* | Igual na ideia |
+| **Facho Pálido** (pergaminho): concentração, área de 2d10 radiante e a zona fere a cada rodada | *Moonbeam* | A zona fere a cada rodada, sem mover o facho |
+| **Roda de Cura** (pergaminho): fora de combate, 2d8 + mod em você e em até 2 aliados | *Prayer of Healing* | Igual na ideia |
+| **Golpe Aceso** (pergaminho): o próximo acerto com arma soma 2d6 radiante e o alvo brilha | *Shining Smite* | Sem salvaguarda, como no SRD |
+| **Hálito de Fera** (pergaminho): área, até 2 alvos, 3d6 do tipo dito (fogo, frio, ácido, elétrico ou veneno) | *Dragon's Breath* | Um sopro só, na hora |
+| **Lâmina de Brasa** (pergaminho): ataque de 3d6 de fogo | *Flame Blade* | Um ataque simples, sem a lâmina que fica na mão |
+| **Passo sem Rastro** (pergaminho): concentração, +5 em Furtividade até você sair do lugar; no grupo, a frente toda | *Pass without Trace* | 1 hora vira até sair do lugar |
+| **Pé no Ar** (pergaminho): concentração, você flutua e quem ataca tem desvantagem; num inimigo citado, Vigor ou Flutuando | *Levitate*, *Spider Climb* | Duas magias numa; a desvantagem é do jogo |
+| **Brasa Rolante** (pergaminho): concentração, área de 2d6 de fogo e a zona fere a cada rodada | *Flaming Sphere* | A zona fere a cada rodada, sem mover a esfera |
+| **Agulha na Mente** (pergaminho): um alvo, 3d8 psíquico, Intelecto; quem falha leva 1d8 por rodada até vencer | *Mind Spike*, *Phantasmal Force* | Duas magias numa |
+| **Cópias de Tinta** (pergaminho): três cópias; cada golpe que ia acertar tem metade de chance de cair numa cópia | *Mirror Image* | Igual na ideia |
+| **Véu nos Olhos** (pergaminho): Vigor ou Cego (ou Surdo, se você pedir) até vencer Vigor | *Blindness/Deafness* | Igual na ideia |
+| **Zona Muda** (pergaminho): concentração, até 3 inimigos ficam Silenciados, sem salvaguarda | *Silence* | Silenciado tira a ação especial do inimigo |
+| **Palavra Mansa** (pergaminho): um pedido razoável que o alvo aceita | *Suggestion* | Igual na ideia |
+| **Breu** (pergaminho): concentração, até 3 inimigos ficam Cegos, sem salvaguarda, e você fica Escondido | *Darkness* | Cega todos os alvos, sem a área |
+| **Olhos Abertos** (pergaminho): visão no escuro e vê o invisível até o fim da missão | *Darkvision*, *See Invisibility* | Duas magias numa |
+| **Sumir de Vista** (pergaminho): concentração, Invisível até 10 rodadas; atacar ou usar outra técnica desfaz | *Invisibility* | 1 hora vira 10 rodadas |
+| **Tamanho Trocado** (pergaminho): concentração, você cresce (+1d4 no dano com arma e vantagem em Força); num inimigo citado, Vigor ou Encolhido (−1d4 no dano dele) | *Enlarge/Reduce* | O Encolhido do inimigo não tem desvantagem em Força |
+| **Chão de Espinhos** (pergaminho): concentração, área de 2d4 perfurante sem salvaguarda, e a zona fere a cada rodada | *Spike Growth* | Fere a cada rodada, sem contar o movimento |
+| **Rastro Achado** (pergaminho de cena) | *Locate Object*, *Locate Animals or Plants*, *Find Traps* | Só narração |
+| **Verdade à Mostra** (pergaminho de cena) | *Zone of Truth*, *Detect Thoughts* | Só narração |
+| **Feição Trocada** (pergaminho de cena) | *Alter Self*, *Arcanist's Magic Aura* | Só narração |
+| **Recado Alado** (pergaminho de cena) | *Animal Messenger*, *Magic Mouth* | Só narração |
+| **Tranca e Chave** (pergaminho de cena) | *Arcane Lock*, *Knock* | Só narração |
+| **Abrigo Dobrado** (pergaminho de cena): o próximo descanso longo pode ser feito ali, mesmo fora de um lugar seguro | *Rope Trick* | Vale um descanso longo |
+| **Lume Perene** (pergaminho de cena) | *Continual Flame* | Só narração |
+| **Voz que Prende** (pergaminho de cena) | *Enthrall* | Só narração |
+
+Três magias já existiam com outro nome e só ganharam a ligação com o SRD: Corrosão (*Acid Arrow*, agora o ácido arde
+2d4 na rodada seguinte), Adivinhação (*Augury*) e Teleporte Curto (*Misty Step*).
+
+Com o lote, Grimório passa a ter um ataque de círculo 2 no nível 3. Na arena de treino (só o motor), grimorista e
+invocador sobem de 47% e 48% para 62% e 61% de vitória no rank D, ainda dentro da faixa de 35 a 65%; a base do
+balanceamento foi gravada de novo.
+
 ## Itens
 
 | No jogo | No SRD 5.2.1 | O que muda |

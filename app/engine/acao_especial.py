@@ -37,7 +37,9 @@ def _impedido(world: dict, inimigo: dict) -> bool:
     chave = str(world.get("heroiChave") or "heroi")
     sem_acao = any(cond.CONDICOES.get(cid, {}).get("perdeAcao") for cid in cond.ativas(inimigo))
     provocado = cond.tem(inimigo, "provocado")
-    return int(world.get("vida") or 0) <= 0 or sem_acao or provocado or cond.nao_ataca(inimigo, chave)
+    # Silenciado (Zona Muda, Lote M3): sem som, nada de sopro, grito ou feitiço; segue o ataque normal.
+    calado = any(cond.CONDICOES.get(cid, {}).get("semEspecial") for cid in cond.ativas(inimigo))
+    return int(world.get("vida") or 0) <= 0 or sem_acao or provocado or calado or cond.nao_ataca(inimigo, chave)
 
 
 def separar(character, world: dict, sheet: dict, alvos: list[dict], seed: str, mode: str, profile: str,

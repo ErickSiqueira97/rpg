@@ -96,7 +96,8 @@ def test_caixa_falha_registra_pista_sem_ataque_nem_dano():
     assert res["mundo"]["vida"] == res["mundo"]["vidaMax"]
     assert _sem_ataque(res)
     margin = res["rolagem"]["margem"]
-    expected = "forte" if margin >= -4 else ("parcial" if margin >= -9 else "ambiente")
+    # Bug 14 (decisão da Sasa, 15/12): falha nunca dá pista forte; perto da CD, parcial com custo.
+    expected = "parcial" if margin >= -4 else "ambiente"
     assert res["rolagem"]["pista"] == expected
     assert res["mundo"]["desafios"]  # o obstáculo ficou registrado com CD e tentativa
 
@@ -172,6 +173,7 @@ def test_ia_nao_move_nem_ativa_inimigo_sem_acao_do_jogador():
 def test_ataque_sem_inimigo_ativo_nao_rola_mas_atacar_o_guardiao_pelo_nome_inicia_combate():
     hero = _hero()
     world = initial_world(hero, STARTER)
+    world["pistas"] = ["marcas de botas na escada do farol"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     nothing = _run(hero, world, "ataco", _intent(tipo="ataque", intencao="atacar"))
     assert nothing["rolagem"] is None
     fight = _run(hero, world, "ataco o guardião", _intent(tipo="ataque", intencao="atacar"))

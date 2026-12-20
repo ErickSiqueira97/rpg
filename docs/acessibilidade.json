@@ -8,7 +8,7 @@
   "color-contrast",
   "label-content-name-mismatch"
  ],
- "saga": [
+ "aventuras": [
   "color-contrast",
   "label-content-name-mismatch"
  ],
@@ -31,7 +31,6 @@
  "minha-vitrine": [],
  "mesa": [
   "color-contrast",
-  "label-content-name-mismatch",
-  "scrollable-region-focusable"
+  "label-content-name-mismatch"
  ]
 }

@@ -109,6 +109,9 @@ def lados_do_heroi_defendendo(world: dict, atacante: dict | None) -> tuple[bool,
         notas.append("você borrado")
     if cond.tem(atacante, "invisivel") and tem_efeito(world, "ve_invisivel"):
         notas.append("você o vê")
+    from app.engine import magias_m3
+
+    notas.extend(magias_m3.defesa(world))  # Corpo Turvo, Pé no Ar e Sumir de Vista (Lote M3)
     return bool(notas), notas
 
 

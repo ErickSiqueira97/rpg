@@ -67,7 +67,7 @@ def _spend_inspiration(sheet: dict, seed: str, current_used: int, falhou: Callab
         return current_used, f"✨ Inspiração Heroica guardada: o d20 ({current_used}) já bastou."
     sheet["inspiracao"] = False
     reroll = roll_die(roller(seed + "|inspiracao"), 20)
-    return reroll, f"✨ Inspiração Heroica gasta: novo d20 = {reroll} (antes {current_used}; vale o novo)"
+    return reroll, f"✨ Inspiração Heroica gasta: d20 {current_used} → {reroll} ({reroll - current_used:+d}; vale o novo)"
 
 
 def _roll_dominion(character, world: dict, sheet: dict, seed: str, grade: str, mode: str, *, stacked: bool = False) -> tuple[bool, list[str], dict]:
@@ -143,7 +143,10 @@ def _in_combat(world: dict) -> bool:
 def _save_bonus(character, sheet: dict, world: dict, ability: str) -> tuple[int, bool, bool]:
     proficient = ability in (sheet.get("salvaguardas") or [])
     flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="salvaguarda", ability=ability, proficient=proficient)
-    return flat, adv, dis
+    from app.engine import magias_srd
+
+    # SRD 5.2.1, Etapa 4: o Amparo guardado (gasto aqui) e o 1d4 da Bênção do Lume.
+    return flat + magias_srd.bonus_salvaguarda(world), adv, dis
 
 
 def _roll_d20_for(sheet: dict, rng, advantage: bool, disadvantage: bool) -> tuple[list[int], int, str]:
@@ -227,20 +230,25 @@ def _lados_da_raca(sheet: dict, world: dict, b, *, kind: str, ability: str, skil
     if race_id == "miudo":
         if kind == "salvaguarda" and ability in {"intelecto", "percepcao", "essencia"}:
             b.advantage = True
+            b.notes.append("vantagem: raça Miúdo")
         if kind == "ataque" and ability == "forca" and sheet.get("classeId") in {"espadachim", "furioso"}:
             b.disadvantage = True
             b.notes.append("arma pesada (Miúdo)")
     elif race_id == "meio_gigante" and b.level >= 5 and ability == "forca" and kind in {"pericia", "atributo"}:
         b.advantage = True
+        b.notes.append("vantagem: forma Grande (Meio-Gigante)")
     elif race_id == "noturno" and world.get("solDireto") and (kind == "ataque" or skill == "percepcao"):
         b.disadvantage = True
         b.notes.append("sol direto")
     elif race_id == "morto_andante" and skill == "adestrar_animais":
         b.disadvantage = True
+        b.notes.append("desvantagem: animais temem o Morto-Andante")
     elif race_id == "iluminado" and world.get("brilhoAtivo") and skill == "furtividade":
         b.disadvantage = True
+        b.notes.append("desvantagem: brilho do Iluminado")
     elif race_id == "estelar" and world.get("impetoAtivo") and kind == "ataque":
         b.advantage = True
+        b.notes.append("vantagem: ímpeto do Estelar")
 
 
 def _lados_do_traco_e_do_fardo(world: dict, b, *, skill: str) -> None:
@@ -248,15 +256,19 @@ def _lados_do_traco_e_do_fardo(world: dict, b, *, skill: str) -> None:
     trait_id = b.trait_id
     if trait_id == "olhos_raros" and skill == "percepcao":
         b.advantage = True
+        b.notes.append("vantagem: traço Olhos Raros")
     elif trait_id == "faro_apurado" and skill in {"percepcao", "sobrevivencia"}:
         b.advantage = True
+        b.notes.append("vantagem: traço Faro Apurado")
     elif trait_id == "mutagenico" and skill == "persuasao":
         b.disadvantage = True
+        b.notes.append("desvantagem: traço Mutagênico")
     if world.get("parceiroCaido"):
         from app.engine.world import bond_effect
 
         if any(bond_effect(int((bond or {}).get("nivel") or 0)) == "vantagem_quando_parceiro_cai" for bond in (world.get("lacos") or {}).values()):
             b.advantage = True
+            b.notes.append("vantagem: laço com o parceiro caído")
     if skill in {"furtividade", "acrobacia"}:
         from app.engine.objetos import volumoso_carregado
 
@@ -264,6 +276,24 @@ def _lados_do_traco_e_do_fardo(world: dict, b, *, skill: str) -> None:
         if fardo is not None:
             b.disadvantage = True
             b.notes.append(f"carregando {fardo.get('nome')}")
+
+
+def soma_do_teste(dado: int, mod_atributo: int, prof: int, esp: int, flat: int) -> str:
+    """Fase 1d: "5 + 0 + 2 proficiência" em vez de "5 + 2" — cada parcela do bônus com o nome da fonte.
+    O que sobra do bônus fixo (aura, marcos, itens, exaustão) sai como "outros"; as notas dizem de onde."""
+    def termo(valor: int, nome: str = "") -> str:
+        sinal = "+" if valor >= 0 else "−"
+        return f" {sinal} {abs(valor)}" + (f" {nome}" if nome else "")
+
+    texto = f"{dado}{termo(mod_atributo)}"
+    if prof:
+        texto += termo(prof, "proficiência")
+    if esp:
+        texto += termo(esp, "especialização")
+    outros = flat - mod_atributo - prof - esp
+    if outros:
+        texto += termo(outros, "outros")
+    return texto
 
 
 def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability: str, proficient: bool, skill: str = "") -> tuple[int, bool, bool, list[str]]:
@@ -279,6 +309,9 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     _lados_do_estado(sheet, world, b, kind=kind, skill=skill)
     _lados_da_raca(sheet, world, b, kind=kind, ability=ability, skill=skill)
     _lados_do_traco_e_do_fardo(world, b, skill=skill)
+    from app.engine import magias_m3
+
+    magias_m3.lados_do_teste(world, b, kind=kind, ability=ability, skill=skill)  # Talento Aceso, Tamanho, Passo e Laço
     # Efeitos tipados de equipamento (só o que está equipado; ver app/engine/effects.py).
     gear_flat, gear_adv, gear_dis, gear_notes = bonus_teste(world, kind=kind, ability=ability, skill=skill)
     b.flat += gear_flat
@@ -298,11 +331,20 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     return b.flat, b.advantage, b.disadvantage, b.notes
 
 
-def _merge_advantage(intent_flag: str, advantage: bool, disadvantage: bool) -> tuple[bool, bool]:
+def _merge_advantage(intent_flag: str, advantage: bool, disadvantage: bool,
+                     notes: list[str] | None = None) -> tuple[bool, bool]:
+    """Junta a vantagem da cena (o árbitro lê a situação) com a do motor. Fase 1d: com `notes`, toda vantagem e
+    desvantagem diz de onde veio, inclusive a da cena e a que se anula."""
     if intent_flag == "vantagem":
         advantage = True
+        if notes is not None:
+            notes.append("vantagem: a cena favorece")
     elif intent_flag == "desvantagem":
         disadvantage = True
+        if notes is not None:
+            notes.append("desvantagem: a cena atrapalha")
     if advantage and disadvantage:
+        if notes is not None:
+            notes.append("vantagem e desvantagem se anulam")
         return False, False
     return advantage, disadvantage

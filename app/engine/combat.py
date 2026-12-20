@@ -65,13 +65,17 @@ def resistance_note(damage_type: str, profile: dict) -> str:
 
 
 def enemy_save_bonus(enemy: dict, ability: str) -> int:
-    """Salvaguarda do inimigo: a do roteiro, se houver; senão o ataque dele menos 2 (mínimo 0)."""
+    """Salvaguarda do inimigo: a do roteiro, se houver; senão o ataque dele menos 2 (mínimo 0). Agourado (Peso no
+    Ombro, SRD 5.2.1, Etapa 4, Lote M2) tira 1d4."""
+    from app.engine.magias_srd import penalidade
+
     saves = enemy.get("salvaguardas") or {}
+    agouro = penalidade(enemy)[0]
     if isinstance(saves, dict) and ability in saves:
-        return int(saves[ability])
+        return int(saves[ability]) - agouro
     if enemy.get("salvaguarda") is not None:
-        return int(enemy["salvaguarda"])
-    return max(0, int(enemy.get("ataque") or 4) - 2)
+        return int(enemy["salvaguarda"]) - agouro
+    return max(0, int(enemy.get("ataque") or 4) - 2) - agouro
 
 
 def ranged_disadvantage(zone: str, ranged: bool) -> bool:

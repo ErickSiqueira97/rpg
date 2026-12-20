@@ -193,6 +193,8 @@
 @media (prefers-reduced-motion: reduce) { .mp .mp-aqui { animation: none !important; } }
 .mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-ouro); box-shadow: 0 0 0 2px var(--papel, #eee2c6), 0 0 0 4px var(--mp-ouro-vivo); }
 .mp-no[data-estado="atual"] .mp-anel-externo { display: none; }
+/* Cena de fuga: onde a ameaça está e os vizinhos dela na rota. */
+.mp-no[data-perigo="true"] .mp-alvo { fill: rgb(140 28 34 / 16%); stroke: var(--mp-carmim); stroke-width: 2.5; stroke-dasharray: 5 4; }
 
 /* 1e — plaqueta de pergaminho atrás dos nomes (≥ 13 px na tela; tinta sobre papel ≥ 4,5:1). */
 .mp-plaqueta { fill: rgb(246 236 210 / 86%); stroke: color-mix(in srgb, var(--mp-tinta) 35%, transparent); stroke-width: 1; pointer-events: none; }
@@ -244,3 +246,11 @@
 }
 /* 5 — um dedo arrasta e dois dão pinça sem rolar a página; a miniatura só de leitura rola normalmente. */
 .mp:not([data-leitura="true"]) .mp-svg { touch-action: none; }
+
+/* Fase 2, item 29: o ponto que o motor acabou de confirmar pulsa uma vez (marco cumprido ou chegada). */
+@keyframes mp-recem { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.mp-no[data-recem="concluido"] > :not(title), .mp-no[data-recem="aqui"] > :not(title) {
+  animation: mp-recem 900ms ease-out 2; transform-box: fill-box; transform-origin: center;
+}
+.mp-no[data-estado="pulado"] .mp-marca, .mp-no[data-estado="pulado"] circle { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .mp-no[data-recem] > * { animation: none; } }

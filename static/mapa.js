@@ -4,7 +4,7 @@
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const instancias = new WeakMap();
-  const ROTULO_ESTADO = { concluido: "Concluído", disponivel: "Disponível", atual: "Você está aqui", pendente: "Pendente", bloqueado: "Bloqueado", em_breve: "Em breve" };
+  const ROTULO_ESTADO = { concluido: "Concluído", pulado: "Pulado", disponivel: "Disponível", atual: "Você está aqui", pendente: "Pendente", bloqueado: "Bloqueado", em_breve: "Em breve" };
   const ROTULO_OBJ = { pendente: "Pendente", em_andamento: "Em andamento", concluido: "Concluído", bloqueado: "Bloqueado" };
 
   function s(tag, attrs, filhos) {
@@ -89,7 +89,9 @@
     const t = s("text", { x: dx, y, class: "mp-rotulo", "text-anchor": ancora });
     linhas.forEach((linha, i) => {
       const dy = i ? "1.05em" : acima ? -(linhas.length - 1) * 1.05 + "em" : 0;
-      t.append(s("tspan", { x: dx, dy }, [document.createTextNode(linha)]));
+      // Bug 13 (15/12): espaço no fim de cada linha, para quem lê o texto (leitor de tela, copiar) não ver
+      // "Passar peloGuardião" quando o rótulo quebra em duas linhas.
+      t.append(s("tspan", { x: dx, dy }, [document.createTextNode(i < linhas.length - 1 ? linha + " " : linha)]));
     });
     return t;
   }
@@ -147,6 +149,7 @@
   function rotuloAria(no) {
     const partes = [no.titulo, no.subtitulo, no.rotuloEstado || ROTULO_ESTADO[no.estado] || no.estado];
     if (no.progresso) partes.push(no.progresso.atual + "/" + no.progresso.total + " objetivos"); // o mesmo texto do contador visível
+    if (no.perigo) partes.push("zona de perigo: a ameaça está perto"); // cena de fuga
     return partes.filter(Boolean).join(", ");
   }
 
@@ -186,10 +189,14 @@
         return;
       }
       const aqui = aquiId === no.id;
+      // Fase 2, item 29: o mapa reage ao que o motor confirmou desde o último desenho (marco cumprido, chegada).
+      const antes = inst.estadosAntes && inst.estadosAntes[no.id];
+      const recem = !antes ? "" : (no.estado === "concluido" && antes.estado !== "concluido") ? "concluido"
+        : (aqui && !antes.aqui) ? "aqui" : "";
       const g = s("g", {
         class: "mp-no", "data-x": no.x, "data-y": no.y, transform: `translate(${no.x} ${no.y})`, "data-estado": no.estado, "data-tipo": no.tipo, "data-id": no.id,
         "data-importante": ["disponivel", "atual"].includes(no.estado) || aqui || (no.tipo === "local" && no.estado !== "bloqueado") ? "true" : "false",
-        "data-visitado": no.visitado ? "true" : "false", "data-aqui": aqui ? "true" : "false",
+        "data-visitado": no.visitado ? "true" : "false", "data-aqui": aqui ? "true" : "false", "data-recem": recem, "data-perigo": no.perigo ? "true" : "false",
         role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no) + (aqui ? ", você está aqui" : ""), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
       g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }), marca(no));
@@ -587,9 +594,17 @@
   }
 
   // Redesenha com dados novos mantendo a vista e a seleção (sem recriar o quadro).
+  function estados(dados) {
+    const jogador = dados.nos.find((n) => n.tipo === "jogador");
+    return Object.fromEntries(dados.nos.map((n) => [n.id, {
+      estado: n.estado, aqui: Boolean(jogador && n.tipo !== "jogador" && n.x === jogador.x && n.y === jogador.y),
+    }]));
+  }
+
   function atualizar(alvo, dados) {
     const inst = instancias.get(alvo);
     if (!inst) return null;
+    inst.estadosAntes = inst.dados ? estados(inst.dados) : null;
     inst.dados = dados;
     if (inst.sel && !dados.nos.some((n) => n.id === inst.sel)) inst.sel = null;
     const resumo = inst.alvo.querySelector(".mp-resumo");

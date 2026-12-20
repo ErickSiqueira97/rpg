@@ -48,7 +48,7 @@
   async function encenarRolagem(host, rolagem, comClique, titulo, marca, ator) {
     marcarVista(marca);
     try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=18");
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=21");
       const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
       const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo, ator });
       if (node) cartaoRolagem = { id: rolagem.id, node };
@@ -123,6 +123,13 @@
   }
 
   let vozChave;  // última narração do duelo já entregue à voz
+  // Bug 23 (15/12): no duelo, a mesma faixa da missão (Pausar/Continuar e Parar enquanto o narrador lê) fica acima
+  // da jogada. Antes o único controle era o alto-falante, que desliga a voz de vez.
+  function faixaDaVoz() {
+    const faixa = $("#voz-faixa");
+    const form = $("#duelo-acao");
+    if (faixa && form && faixa.parentElement !== form) form.prepend(faixa);
+  }
   async function abrir(id) {
     const d = await api("/api/duelos/" + id);
     dueloAtual = d;
@@ -131,6 +138,7 @@
     $("#duelo").hidden = false;
     cartaoRolagem = null;
     vozChave = undefined;  // ao abrir, a narração que já está na tela não é lida; só as que chegam depois
+    faixaDaVoz();
     await apresentarDuelo(d);
     agendarEspera();
     $("#duelo-log").focus();
@@ -155,7 +163,7 @@
     const ativo = d.estado === "ativo";
     $("#duelo-acao").hidden = !(ativo && d.suaVez);
     $("#duelo-render").hidden = !ativo;
-    $(".duelo-regras").hidden = !ativo;
+    $("#duelo .duelo-regras").hidden = !ativo; // bug 17: sem o #duelo, pegava o "Sair da mesa" do grupo
     const aviso = $("#duelo-espera");
     aviso.hidden = true;
     renderizarAtalhosDuelo(d, eu, ele);
@@ -183,6 +191,9 @@
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
+    // PV temporários e Fúria no placar (bugs 18 e 19 do playtest de 15/12).
+    if (Number(f.vidaTemp) > 0) pv.append(document.createTextNode(" +" + f.vidaTemp + " temp."));
+    if (f.furia) pv.append(document.createTextNode(" · 🔥 Em Fúria"));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
     barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
@@ -194,6 +205,12 @@
     barra.append(cheio);
     const extra = el("p", { className: "placar-extra", textContent: "CA " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
     caixa.append(retrato, quem, nome, pv, barra, extra);
+    // Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1" do duelo não tinha origem declarada).
+    if (f.ataque != null) {
+      const sinal = f.ataque >= 0 ? "+" : "";
+      caixa.append(el("p", { className: "placar-extra placar-ataque", textContent: "Ataque " + sinal + f.ataque + (f.ataqueOrigem ? " (" + f.ataqueOrigem + ")" : "")
+        + (Number(f.ataques) > 1 ? " · " + f.ataques + " ataques" : "") }));
+    }
     if (vez) caixa.append(el("p", { className: "placar-vez", textContent: f.voce ? "Sua vez" : "Na vez" }));
     return caixa;
   }
@@ -298,6 +315,19 @@
   }
 
   // Ações que o motor resolve num duelo: ataque, técnica (com PE) e furtividade. Render-se tem botão próprio.
+  // Fase 1d: um atalho por técnica do deck, com o nome (antes era "uso uma técnica", sem nome, e o árbitro lia
+  // um teste qualquer). Técnica de ataque mira o oponente; vigor, cura e utilidade valem para você.
+  function atalhosDeTecnica(eu, alvo) {
+    const pe = Number(eu.pe || 0);
+    return (eu.tecnicas || []).map((t) => {
+      const custo = Number(t.custoPe || 0);
+      const texto = t.contraAlvo ? "Uso " + t.nome + " contra " + alvo + "." : "Uso " + t.nome + ".";
+      if (custo > pe) return { rotulo: t.nome, nota: "custa " + custo + " PE · você tem " + pe, texto: "", indisponivel: true };
+      return { rotulo: t.nome, nota: custo ? "custa " + custo + " PE · você tem " + pe : "grátis", texto };
+    });
+  }
+  window.rpgAtalhosDeTecnica = atalhosDeTecnica;
+
   function renderizarAtalhosDuelo(d, eu, ele) {
     const caixa = $("#duelo-atalhos");
     const lista = caixa.querySelector(".atalhos-lista");
@@ -308,13 +338,12 @@
     }
     const alvo = ele.nome || "o oponente";
     const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + "." }];
-    if (Number(eu.peMax) > 0) {
-      const pe = Number(eu.pe || 0);
-      ideias.push(pe > 0
-        ? { rotulo: "Usar técnica", nota: "custa PE · você tem " + pe, texto: "Uso uma técnica contra " + alvo + "." }
-        : { rotulo: "Usar técnica", nota: "sem PE agora", texto: "", indisponivel: true });
-    }
+    // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
+    if (eu.inspiracao && !eu.podeRerrolar) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " usando minha inspiração." });
+    ideias.push(...atalhosDeTecnica(eu, alvo));
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+    // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
+    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));
@@ -334,6 +363,7 @@
     caixa.hidden = false;
   }
 
+  let posPartidaDoDuelo = null;
   function renderizarFimDuelo(d) {
     const fim = $("#duelo-fim");
     fim.hidden = d.estado !== "encerrado";
@@ -343,7 +373,11 @@
     if (d.voceVenceu) texto = "Vitória" + como + "!" + (d.tipo === "ranqueado" && !d.liga ? " A vitória já conta no ranking de Duelos." : "");
     else if (d.vencedor) texto = "Derrota" + como + ". " + d.vencedor + " venceu desta vez.";
     if (d.liga) texto += " " + d.liga.texto;
-    if (d.liga && d.liga.valeu) window.rpgRankings?.posPartida?.();
+    // Fase 1d: o pós-partida da Liga só no fim, uma vez por duelo (o fim é redesenhado a cada atualização).
+    if (d.liga && d.liga.valeu && posPartidaDoDuelo !== d.id) {
+      posPartidaDoDuelo = d.id;
+      window.rpgRankings?.posPartida?.();
+    }
     $("#duelo-fim-texto").textContent = texto;
     fim.dataset.status = d.voceVenceu ? "bom" : d.vencedor ? "ruim" : "neutro";
   }
@@ -481,6 +515,7 @@
     document.title = "RPG Multiverso";
     mostrarLobby();
     window.rpgDuelos.carregar().catch((error) => say(error.message));
+    window.atualizarSaguao();
   });
 
   window.rpgDueloTela = { abrir };

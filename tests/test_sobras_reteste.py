@@ -23,7 +23,8 @@ def test_missao_no_computador_tem_chips_de_rank_e_bloqueadas_recolhidas():
 
 
 def test_preparar_missao_nao_repete_o_heroi_e_tem_um_aviso_so():
-    assert "#lobby #hub-painel-missao :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }" in BLOCO
+    # Fase 4.1: a preparação mudou do herói para Aventuras (a linha "Jogando com" já diz o herói).
+    assert "#lobby #aventuras-preparar :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }" in BLOCO
     # Reteste do ajuste de 10/12: o aviso único é a faixa da Guilda; a lista só remete a ela (test_prova_um_aviso.py).
     assert "> #guilda-faixa { display: none; }" not in BLOCO
 
@@ -36,17 +37,20 @@ def test_treinar_e_arena_dizem_a_diferenca():
     assert '<details class="regra-curta treino-regra">' in HTML and "Nenhum dá XP" in HTML
 
 
-def test_campanha_no_computador_tem_seletor_e_uma_linha():
+def test_campanhas_no_computador_em_uma_linha():
     assert "function umaLinha(" in CARROSSEL and "carrossel-ver-todas" in CARROSSEL
-    assert "rpgCarrossel.umaLinha(caixa)" in (STATIC / "grupo.js").read_text(encoding="utf-8")
-    assert "#grupo #grupo-modos.segmentado.segmentado { display: flex;" in BLOCO
+    assert "rpgCarrossel.umaLinha(caixa)" in (STATIC / "aventuras.js").read_text(encoding="utf-8")
     assert ".carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }" in BLOCO
 
 
 def test_saga_no_celular_sugere_o_proximo_passo():
-    assert 'id="saga-mais"' in HTML and "Enquanto isso" in HTML
-    assert "function atualizarSagaMais(" in APP
-    assert "@media (min-width: 64rem) { #lobby #saga-mais { display: none; } }" in BLOCO
+    # Fase 4.1: o "Enquanto isso" da aba Saga saiu com ela. O próximo passo mora em Aventuras: as portas Missões e
+    # Guilda e a vista Em andamento ficam a um toque das sagas, e "Próxima aventura" segue embaixo de Em andamento.
+    assert 'id="saga-mais"' not in HTML and "function atualizarSagaMais(" not in APP
+    portas = HTML.split('id="aventuras-portas"')[1].split("</div>")[0]
+    assert all('data-porta="%s"' % p in portas for p in ("missoes", "guilda", "sagas"))
+    andamento = HTML.split('id="aventuras-painel-andamento"')[1].split('id="aventuras-painel-historico"')[0]
+    assert 'id="aventuras-mais"' in andamento and 'data-vazio-acao="sagas">Ver sagas</button>' in andamento
 
 
 def test_nome_do_heroi_abre_a_tela_do_heroi():

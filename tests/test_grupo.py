@@ -69,7 +69,9 @@ async def test_convite_aceite_e_inicio(mesa):
     # Quem não está na mesa não vê nada.
     assert (await client.get(f"/api/grupos/{gid}", headers=p["lia"]["h"])).status_code == 404
     lista = (await client.get("/api/grupos", headers=p["sasa"]["h"])).json()
-    assert lista["mesas"][0]["id"] == gid and lista["historias"][0]["id"] == "grupo-corvo-marinho"
+    assert lista["mesas"][0]["id"] == gid and lista["mesas"][0]["historiaId"] == "grupo-corvo-marinho"
+    catalogo = (await client.get("/api/aventuras", headers=p["sasa"]["h"])).json()["campanhas"]
+    assert catalogo[0]["id"] == "grupo-corvo-marinho"
 
 
 @pytest.mark.asyncio
@@ -155,10 +157,12 @@ async def test_anfitriao_narra_com_quem_esta_pronto_e_mesa_tem_ate_6(mesa):
     assert muitos.status_code == 400
 
 
-def test_tela_tem_a_aba_campanha_e_o_botao_do_discord():
+def test_tela_tem_a_mesa_em_aventuras_e_o_botao_do_discord():
     html = Path("static/index.html").read_text(encoding="utf-8")
     js = Path("static/grupo.js").read_text(encoding="utf-8")
-    assert 'data-tela="grupo"' in html and 'id="grupo-mesa"' in html
+    assert 'data-tela="grupo"' not in html and 'id="grupo-mesa"' in html
+    andamento = html.split('id="aventuras-painel-andamento"')[1].split('id="aventuras-painel-historico"')[0]
+    assert 'id="grupo-lista"' in andamento and 'id="grupo-discord"' in andamento and 'id="amigos-codigo-form"' in andamento
     assert "discordUrl" in js and "innerHTML" not in js and "jogarPedido" in js
 
 
@@ -189,7 +193,7 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     assert 'id="grupo-atalhos" class="atalhos"' in html and 'id="grupo-combate" class="cena-combate"' in html
     assert 'import("/static/grupo-ferramentas.js?v=' in (raiz / "grupo.js").read_text(encoding="utf-8")
     js = (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
-    assert 'import { atualizarPainel, montarPainel } from "/static/tela-jogo.js' in js
+    assert 'import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js' in js
     assert 'montarPainel(tela, { prefixo: "grupo"' in js and "usarNaMesa(nome)" in js
     assert '"/api/grupos/" + atual.id + "/usar"' in js and "window.rpgFichaAventura(" in js
     painel = (raiz / "tela-jogo.js").read_text(encoding="utf-8")

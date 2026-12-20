@@ -3,7 +3,7 @@
 // grupo abre (static/grupo.js). O duelo usa a ficha e o painel daqui também.
 // Usa o que o app.js deixa no escopo global: api(), say(), inimigosEmCombate(), comArtigo(), rpgFichaAventura,
 // rpgInventario, rpgMapa e rpgDesfecho.
-import { atualizarPainel, montarPainel } from "/static/tela-jogo.js?v=1";
+import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=1";
 
 const $ = (sel) => document.querySelector(sel);
 let mesa = () => null;
@@ -68,7 +68,49 @@ export function ideiasDaCena(mundo) {
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
   }
+  // Cena de fuga: as ações vêm do motor (app/engine/fuga.py), com a CD e o trecho.
+  if (!inimigos.length && mundo.fuga) ideias.unshift(...mundo.fuga.acoes);
   return ideias;
+}
+
+// Votação da escolha da missão (app/grupo_votos.py): um botão por opção. Votar não gasta turno; o voto de cada um só
+// aparece no Diário depois de fechar. Sem caixa em volta (regra 10): só os botões têm borda.
+function desenharVotacao(d) {
+  let caixa = $("#grupo-votacao");
+  const v = d.estado === "ativo" && !d.pausa ? d.votacao : null;
+  if (!caixa) {
+    if (!v) return;
+    caixa = el("section", { id: "grupo-votacao", className: "grupo-votacao" });
+    caixa.setAttribute("aria-label", "Votação da mesa");
+    $("#grupo-acao").before(caixa);
+  }
+  caixa.hidden = !v;
+  if (!v) return;
+  // O polling de 3 s não troca os botões debaixo do dedo quando nada mudou.
+  const chave = JSON.stringify([v, d.narrando]);
+  if (caixa.dataset.chave === chave) return;
+  caixa.dataset.chave = chave;
+  const enviar = (rota, corpo) => acao(async () => aoMudar(await window.api("/api/grupos/" + d.id + rota, { method: "POST", body: JSON.stringify(corpo || {}) })));
+  const opcoes = el("div", { className: "grupo-votacao-opcoes" }, v.opcoes.map((o) => {
+    const b = el("button", { type: "button", className: "grupo-voto", textContent: o.rotulo, disabled: Boolean(d.narrando) });
+    b.setAttribute("aria-pressed", String(v.meuVoto === o.id));
+    b.addEventListener("click", () => enviar("/votar", { opcao: o.id }));
+    return b;
+  }));
+  opcoes.setAttribute("role", "group");
+  opcoes.setAttribute("aria-label", v.pergunta);
+  const situacao = (v.meuVoto ? "Seu voto está guardado; dá para trocar. " : "") + (v.faltam.length ? "Faltam: " + v.faltam.join(", ") + "." : "");
+  const fechar = v.podeEncerrar && v.faltam.length ? el("button", { type: "button", className: "botao-contorno", textContent: "Encerrar a votação", disabled: Boolean(d.narrando) }) : null;
+  if (fechar) fechar.addEventListener("click", () => enviar("/encerrar-votacao"));
+  caixa.replaceChildren(el("p", { className: "grupo-votacao-pergunta", textContent: "A mesa decide: " + v.pergunta }), opcoes,
+    el("p", { className: "muted", role: "status", textContent: situacao + " Votar não gasta turno; empate vale o voto do anfitrião." }), ...(fechar ? [fechar] : []));
+}
+
+function irAVotacao() {
+  const caixa = $("#grupo-votacao");
+  caixa.scrollIntoView({ block: "start", behavior: "smooth" });
+  const b = caixa.querySelector(".grupo-voto");
+  if (b) b.focus({ preventScroll: true });
 }
 
 function desenharIdeias(d) {
@@ -81,13 +123,17 @@ function desenharIdeias(d) {
     return;
   }
   const ideias = ideiasDaCena(mundo);
+  // Bug 21 (15/12): a rerrolagem com Inspiração aparece na mesa em grupo, como na missão.
+  if (d.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
+  // No celular o painel da ação cobre a votação: o primeiro atalho leva até ela.
+  if (d.votacao && !d.votacao.meuVoto && !d.pausa) ideias.unshift({ rotulo: "Votar na decisão", nota: "não gasta turno", votacao: true });
   ideias.forEach((ideia) => {
     const b = el("button", { type: "button", className: "atalho", title: ideia.rotulo + " (" + ideia.nota + ")" });
     b.setAttribute("aria-label", ideia.rotulo);
     const nota = el("small", { textContent: ideia.nota });
     nota.setAttribute("aria-hidden", "true");
     b.append(el("span", { textContent: ideia.rotulo }), nota);
-    b.addEventListener("click", () => (ideia.mochila ? window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa")) : escreverAcao(ideia.texto)));
+    b.addEventListener("click", () => (ideia.votacao ? irAVotacao() : ideia.mochila ? window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa")) : escreverAcao(ideia.texto)));
     lista.append(b);
   });
   caixa.hidden = !ideias.length;
@@ -127,8 +173,9 @@ function diarioDaMesa(mundo) {
 // Marcos da noite, no painel Missão (como os marcos da missão solo).
 function marcosDaMesa(d) {
   const ul = el("ul", { className: "marcos grupo-marcos-lista" }, (d.marcos || []).map((m) =>
-    el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo : "☐ " + (m.objetivo || m.rotulo) })));
-  ul.setAttribute("aria-label", "Marcos da campanha");
+    el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo
+      : "☐ " + (m.objetivo || m.rotulo) + (m.falta ? " · falta: " + m.falta : "") })));
+  ul.setAttribute("aria-label", "Marcos da partida");
   return ul;
 }
 
@@ -151,11 +198,42 @@ export function ligar(opcoes) {
   if (ligado) return;
   ligado = true;
   $("#grupo-ficha").addEventListener("click", () => abrirFicha());
+  // Partida pausada (Fase 1d): o anfitrião pausa; qualquer jogador sentado retoma de onde parou.
+  const enviar = (rota) => window.api("/api/grupos/" + mesa().id + rota, { method: "POST", body: "{}" });
+  $("#grupo-retomar").addEventListener("click", () => acao(async () => aoMudar(await enviar("/retomar"))));
+  $("#grupo-pausar").addEventListener("click", () => acao(async () => {
+    const ok = await window.rpgConfirmar({
+      titulo: "Pausar a partida?",
+      texto: "Tudo fica salvo: a mesma rodada, as fichas e o mapa. Qualquer jogador da mesa retoma de onde parou, hoje ou outro dia. Quem já marcou pronto recebe o turno de volta.",
+      confirmar: "Pausar",
+      cancelar: "Seguir jogando",
+    });
+    if (ok) aoMudar(await enviar("/pausar"));
+  }));
+}
+
+// Fase 1d: a pausa à vista e o aviso de quem está sem turnos hoje (a rodada segue sem essa ação).
+function pausaEAviso(d) {
+  const ativo = d.estado === "ativo";
+  $("#grupo-pausa").hidden = !(ativo && d.pausa);
+  $("#grupo-pausar").hidden = !ativo || !d.anfitriao || d.narrando || Boolean(d.pausa);
+  if (!ativo || d.narrando || d.pausa) return;
+  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || j.usuario);
+  if (!nomes.length) return;
+  const status = $("#grupo-status");
+  const varios = nomes.length > 1;
+  status.textContent += " " + nomes.join(", ") + (varios ? " estão" : " está") + " sem turnos hoje: a rodada segue sem "
+    + (varios ? "eles" : "essa ação") + (d.anfitriao ? ". Se preferirem esperar, pausem a partida." : ".");
 }
 
 export function atualizar(d) {
+  pausaEAviso(d);
   const emJogo = d.estado === "ativo" || d.estado === "encerrado";
+  // Bug 23 (15/12): Pausar/Continuar e Parar da voz também na mesa em grupo (a faixa da missão vem para cá).
+  const faixa = $("#voz-faixa");
+  if (emJogo && faixa && faixa.parentElement !== $("#grupo-acao")) $("#grupo-acao").prepend(faixa);
   $("#grupo-ficha").hidden = !emJogo || !meuHeroi(d);
+  desenharVotacao(d);
   desenharIdeias(d);
   if (!emJogo || !meuHeroi(d)) return;
   const tela = $("#grupo-mesa");
@@ -167,13 +245,13 @@ export function atualizar(d) {
   const ativo = d.estado === "ativo";
   atualizarPainel(tela, {
     prefixo: "grupo",
-    vitais: { vida: mundo.vida, vidaMax: mundo.vidaMax, pe: mundo.pe, peMax: mundo.peMax, ca: ((det.estatisticas || []).find((e) => e.id === "ca") || {}).valor },
+    vitais: { vida: mundo.vida, vidaMax: mundo.vidaMax, vidaTemp: mundo.vidaTemp, pe: mundo.pe, peMax: mundo.peMax, ca: ((det.estatisticas || []).find((e) => e.id === "ca") || {}).valor },
     mapa: mundo.mapa && window.rpgMapa ? mundo.mapa : null,
     abrirMapa: abrirMapa,
     extraMissao: [marcosDaMesa(d)],
     inventario: det.inventario,
-    mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null, aviso: ativo ? "" : "A campanha acabou." },
-    tecnicas: { personagemId: meuHeroi(d), pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
+    mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null, aviso: ativo ? "" : "A partida acabou." },
+    tecnicas: { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
     diario: diarioDaMesa(mundo),
   });
 }
@@ -183,17 +261,18 @@ const mochilaDoDuelo = new Map();
 export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
   const eu = ((duelo && duelo.lutadores) || []).find((f) => f.voce);
   const tela = $("#duelo");
-  montarPainel(tela, { prefixo: "duelo", rotuloMissao: "Duelo", diario: false, ancora: $("#duelo-turno") });
+  montarPainel(tela, { prefixo: "duelo", rotuloMissao: "Duelo", diario: true, ancora: $("#duelo-turno") });
   if (!eu || !eu.personagemId) return;
   const ele = duelo.lutadores.find((f) => !f.voce) || {};
-  if (!mochilaDoDuelo.has(eu.personagemId)) {
+  if (!eu.inventario && !mochilaDoDuelo.has(eu.personagemId)) {
     try { mochilaDoDuelo.set(eu.personagemId, ((await minhaFicha(eu.personagemId)).detalhamento || {}).inventario || null); } catch (erro) { /* sem ficha */ }
   }
   // Os espaços vestidos vêm da ficha; a mochila é a do duelo (os consumíveis que o herói levou, D&D).
   const daFicha = mochilaDoDuelo.get(eu.personagemId) || {};
   const mochila = eu.mochila || [];
   const presentes = new Set(mochila.map((linha) => linha.grupo));
-  const inventario = { ...daFicha, mochila, grupos: (daFicha.grupos || []).filter((g) => presentes.has(g.id)) };
+  // Bug 24 (15/12): o servidor manda o painel com o equipamento real do herói e a mochila do duelo.
+  const inventario = eu.inventario || { ...daFicha, mochila, grupos: (daFicha.grupos || []).filter((g) => presentes.has(g.id)) };
   const suaVez = duelo.estado === "ativo" && duelo.suaVez;
   const usar = suaVez ? async (nome) => {
     const chave = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
@@ -205,11 +284,12 @@ export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
   } : null;
   atualizarPainel(tela, {
     prefixo: "duelo",
-    vitais: { vida: eu.vida, vidaMax: eu.vidaMax, pe: eu.pe, peMax: eu.peMax, ca: eu.ca },
+    vitais: { vida: eu.vida, vidaMax: eu.vidaMax, vidaTemp: eu.vidaTemp, pe: eu.pe, peMax: eu.peMax, ca: eu.ca },
     mapa: null,
     inventario,
     mochila: { usar, aviso: suaVez ? "Usar um item não passa a vez (ação bônus). A mochila da saga não muda." : "Itens só na sua vez." },
-    tecnicas: { personagemId: eu.personagemId, pe: eu.pe, alvo: ele.nome || "o oponente", escrever, bloqueado: !suaVez },
+    tecnicas: { personagemId: eu.personagemId, partida: "duelo:" + duelo.id, pe: eu.pe, alvo: ele.nome || "o oponente", escrever, bloqueado: !suaVez },
+    diario: diarioDoDuelo(duelo),
   });
 }
 

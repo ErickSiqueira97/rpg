@@ -149,6 +149,25 @@ _EXTRAS = {
         "origem": ["pacote_inicial"], "mecanica": {}, "preco": {}, "exclusivo": "pacote_inicial",
         "cosmetico": {"encaixe": "aparencia", "visual": "farol_vespera"},
     },
+    # Fase 2, item 27: recompensas de jogo, nunca vendidas. Só visual.
+    "moldura_assiduo": {
+        "nome": "Moldura do Assíduo", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em bronze com sete cravos: sete dias seguidos de volta à Guilda. Só visual.",
+        "origem": ["retorno_diario"], "mecanica": {}, "preco": {}, "exclusivo": "retorno_diario",
+        "cosmetico": {"encaixe": "moldura", "visual": "assiduo"},
+    },
+    "moldura_companheiro": {
+        "nome": "Moldura do Companheiro", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em verde e ouro, com dois elos: de quem trouxe um amigo para a Guilda. Só visual.",
+        "origem": ["convite"], "mecanica": {}, "preco": {}, "exclusivo": "convite",
+        "cosmetico": {"encaixe": "moldura", "visual": "companheiro"},
+    },
+    "dados_companheiro": {
+        "nome": "Dados do Companheiro", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: jade com números em ouro, para quem trouxe ou veio por um amigo. Só visual.",
+        "origem": ["convite"], "mecanica": {}, "preco": {}, "exclusivo": "convite",
+        "cosmetico": {"encaixe": "aparencia", "visual": "companheiro"},
+    },
     # Tabuleiros da mesa de dados (a superfície onde os dados rolam), como as arenas de um auto battler.
     "tabuleiro_taverna": {
         "nome": "Feltro da Taverna", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
@@ -587,6 +606,75 @@ def _from_equipment(entry: dict) -> dict:
     return saida
 
 
+# Pergaminhos do SRD 5.2.1 (Etapa 4) que ainda não têm gravura própria: usam a de um pergaminho parecido.
+ARTE_PROVISORIA_PERGAMINHO = {
+    "magia_fagulha_vigilia": "pergaminhos/pergaminho-magia-clarao",
+    "magia_golpe_certo": "pergaminhos/pergaminho-magia-adivinhacao",
+    "magia_amparo": "pergaminhos/pergaminho-magia-barreira",
+    "magia_gole_caldo": "pergaminhos/pergaminho-culinaria-wok",
+    "magia_luzes_sinais": "pergaminhos/pergaminho-magia-ilusao",
+    "magia_maos_oficio": "pergaminhos/pergaminho-engenho-bobina",
+    "magia_sopro_mato": "pergaminhos/pergaminho-magia-metamorfose",
+    # Lote M2 (círculo 1).
+    "magia_esfera_furta_cor": "pergaminhos/pergaminho-magia-area-fogo",
+    "magia_casaca_tinta": "pergaminhos/pergaminho-magia-barreira",
+    "magia_bicho_companheiro": "pergaminhos/pergaminho-magia-metamorfose",
+    "magia_sussurro_torto": "pergaminhos/pergaminho-magia-voz-doce",
+    "magia_peso_ombro": "pergaminhos/pergaminho-rancor-maldicao",
+    "magia_revide_rancor": "pergaminhos/pergaminho-rancor-maldicao",
+    "magia_palavra_ergue": "pergaminhos/pergaminho-magia-cura-basica",
+    "magia_halo_guarda": "pergaminhos/pergaminho-magia-barreira",
+    "magia_tregua": "pergaminhos/pergaminho-fe-juizo",
+    "magia_golpe_consagrado": "pergaminhos/pergaminho-fe-juizo",
+    "magia_coragem_acesa": "pergaminhos/pergaminho-magia-cura-basica",
+    "magia_gas_riso": "pergaminhos/pergaminho-magia-sopro-peste",
+    "magia_golpe_espinho": "pergaminhos/pergaminho-magia-prender",
+    "magia_po_vaga_lume": "pergaminhos/pergaminho-magia-clarao",
+    "magia_leque_fogo": "pergaminhos/pergaminho-magia-area-fogo",
+    "magia_folego_nevoa": "pergaminhos/pergaminho-magia-invisibilidade",
+    "magia_ler_oculto": "pergaminhos/pergaminho-magia-adivinhacao",
+    "magia_veu_tinta": "pergaminhos/pergaminho-magia-ilusao",
+    "magia_criado_ninguem": "pergaminhos/pergaminho-magia-gravidade",
+    "magia_despensa_limpa": "pergaminhos/pergaminho-culinaria-wok",
+    "magia_pernas_lebre": "pergaminhos/pergaminho-magia-teleporte-curto",
+    "magia_conversa_bicho": "pergaminhos/pergaminho-magia-voz-doce",
+    # Lote M3 (círculo 2).
+    "magia_talento_aceso": "pergaminhos/pergaminho-magia-clarao",
+    "magia_sopro_empurra": "pergaminhos/pergaminho-aura-onda",
+    "magia_laco_guarda": "pergaminhos/pergaminho-magia-barreira",
+    "magia_cha_alivio": "pergaminhos/pergaminho-magia-cura-basica",
+    "magia_chapa_brasa": "pergaminhos/pergaminho-magia-area-fogo",
+    "magia_gume_desperto": "pergaminhos/pergaminho-engenho-bobina",
+    "magia_animo_sereno": "pergaminhos/pergaminho-magia-cancao-ninar",
+    "magia_facho_palido": "pergaminhos/pergaminho-fe-juizo",
+    "magia_roda_cura": "pergaminhos/pergaminho-magia-cura-basica",
+    "magia_golpe_aceso": "pergaminhos/pergaminho-fe-juizo",
+    "magia_halito_fera": "pergaminhos/pergaminho-folego-dragao-trovao",
+    "magia_lamina_brasa": "pergaminhos/pergaminho-magia-area-fogo",
+    "magia_passo_sem_rastro": "pergaminhos/pergaminho-magia-invisibilidade",
+    "magia_pe_no_ar": "pergaminhos/pergaminho-magia-gravidade",
+    "magia_brasa_rolante": "pergaminhos/pergaminho-magia-area-fogo",
+    "magia_agulha_mente": "pergaminhos/pergaminho-magia-ordem-mental",
+    "magia_copias_tinta": "pergaminhos/pergaminho-magia-ilusao",
+    "magia_veu_olhos": "pergaminhos/pergaminho-rancor-maldicao",
+    "magia_zona_muda": "pergaminhos/pergaminho-magia-badalada",
+    "magia_palavra_mansa": "pergaminhos/pergaminho-magia-voz-doce",
+    "magia_breu": "pergaminhos/pergaminho-magia-invisibilidade",
+    "magia_olhos_abertos": "pergaminhos/pergaminho-magia-adivinhacao",
+    "magia_sumir_vista": "pergaminhos/pergaminho-magia-invisibilidade",
+    "magia_tamanho_trocado": "pergaminhos/pergaminho-magia-metamorfose",
+    "magia_chao_espinhos": "pergaminhos/pergaminho-magia-prender",
+    "magia_rastro_achado": "pergaminhos/pergaminho-magia-adivinhacao",
+    "magia_verdade_mostra": "pergaminhos/pergaminho-magia-ordem-mental",
+    "magia_feicao_trocada": "pergaminhos/pergaminho-magia-metamorfose",
+    "magia_recado_alado": "pergaminhos/pergaminho-magia-voz-doce",
+    "magia_tranca_chave": "pergaminhos/pergaminho-magia-selamento",
+    "magia_abrigo_dobrado": "pergaminhos/pergaminho-magia-teleporte-curto",
+    "magia_lume_perene": "pergaminhos/pergaminho-magia-clarao",
+    "magia_voz_prende": "pergaminhos/pergaminho-magia-cancao-ninar",
+}
+
+
 def _pergaminhos() -> dict:
     """Um pergaminho por técnica de fonte "pergaminho": estudar = descobrir (não é aprender)."""
     from app.techniques import TECNICAS
@@ -603,6 +691,8 @@ def _pergaminhos() -> dict:
             "origem": ["loja", "recompensa"], "mecanica": {"ensina": tecnica["id"]},
             "origem_srd": "magic-items:spell-scroll",
         }
+        if tecnica["id"] in ARTE_PROVISORIA_PERGAMINHO:
+            saida[key]["arte"] = ARTE_PROVISORIA_PERGAMINHO[tecnica["id"]]
     return saida
 
 
@@ -756,6 +846,28 @@ def id_por_nome(nome: object) -> str:
     return _POR_NOME.get(texto) or equipment_id(texto) or ""
 
 
+# Fase 1e (decisão 2 da Sasa, 18/12): os três lendários que a Cicatriz do Multiverso (rank E, começo do jogo) entrega
+# viram épicos nas recompensas de agora em diante, com o mesmo item e o mesmo efeito. Quem já ganhou mantém o item,
+# o efeito e a raridade: o catálogo segue lendário, e o herói que ganhou depois da regra guarda o id na ficha em
+# CAMPO_HISTORIA_EPICA, que a mochila mostra como épico. O Ponteiro da Meia-Noite segue lendário e as Portas, míticas.
+LENDARIOS_DA_CICATRIZ = ("carta_respira", "bussola_mente", "lamina_primeiro_rasgo")
+CAMPO_HISTORIA_EPICA = "historiaEpica"
+
+
+def historia_epica(sheet: dict | None) -> set[str]:
+    """Os ids dos lendários da Cicatriz que este herói ganhou já como épicos (vazio para quem ganhou antes)."""
+    valor = (sheet or {}).get(CAMPO_HISTORIA_EPICA) if isinstance(sheet, dict) else None
+    return {str(x) for x in valor} if isinstance(valor, list) else set()
+
+
+def como_epico_de_historia(linha: dict, ids: set[str] | None) -> dict:
+    """A linha da tela com a raridade épica, quando o item é um lendário da Cicatriz ganho depois da Fase 1e."""
+    if not ids or linha.get("id") not in ids:
+        return linha
+    epico = next(item for item in RARIDADES if item["id"] == "epico")
+    return {**linha, "raridade": "epico", "raridadeNome": epico["nome"], "ordemRaridade": epico["ordem"]}
+
+
 def raridade(key: str) -> dict:
     rid = (ITEMS.get(key) or {}).get("raridade") or "comum"
     return next(item for item in RARIDADES if item["id"] == rid)
@@ -881,7 +993,7 @@ def _requisitos(mec: dict) -> list[tuple[str, str]]:
 _SUFIXO_REQUISITO = {True: " (você tem)", False: " (você não tem)", None: ""}
 
 
-def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None = None) -> list[dict]:
+def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None = None, sheet: dict | None = None) -> list[dict]:
     """Requisitos do item com "ok": True/False se a ficha atende (None quando não depende da ficha),
     e o texto já dizendo "(você tem)" ou "(você não tem)".
 
@@ -895,6 +1007,13 @@ def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None 
     marcados = []
     for chave, texto in _requisitos(mec):
         ok = requisito_atendido(peca, chave, class_id, attributes) if peca else None
+        if chave == "ensina" and sheet is not None:
+            # Fase 1d (pergaminho): avisa quando a Via do herói não aprende a técnica, com o motivo do motor.
+            from app.techniques import TECNICAS, requisito_para_aprender
+
+            motivo = requisito_para_aprender(TECNICAS[mec["ensina"]], sheet)
+            marcados.append({"texto": texto + (f" (você não tem: {motivo.rstrip('.')})" if motivo else " (você tem)"), "ok": not motivo})
+            continue
         marcados.append({"texto": texto + _SUFIXO_REQUISITO[ok], "ok": ok})
     return marcados
 
@@ -937,6 +1056,15 @@ def detalhar(nome: object) -> dict:
 
         tecnica = publica(TECNICAS[mec["ensina"]])
         atributos.append({"rotulo": "Ensina", "valor": f"{tecnica['nome']} ({tecnica['viaNome']}, círculo {tecnica['circulo']}): {tecnica['efeito']}"})
+        from app.techniques import custo_pe
+
+        # Fase 1d (pergaminho): o custo de PE no detalhe; a reserva marcial paga 1 PE quando o custo base difere.
+        base = custo_pe(int(TECNICAS[mec["ensina"]]["circulo"]))
+        marcial = custo_pe(int(TECNICAS[mec["ensina"]]["circulo"]), "marcial")
+        custo = f"{base} PE" if base else "grátis (truque)"
+        if base and marcial != base:
+            custo += f" (reserva marcial: {marcial} PE)"
+        atributos.append({"rotulo": "Custo", "valor": custo})
     requisitos = [texto for _chave, texto in _requisitos(mec)]
     categoria = info["categoria"]
     grupo = _GRUPO_POR_SLOT.get(slot) or {"consumivel": "consumiveis", "livro": "pergaminhos"}.get(categoria, "outros")

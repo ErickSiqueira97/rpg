@@ -81,7 +81,9 @@
       const oculta = el("div", { className: "bestiario-carta oculta", role: "img" }, [
         el("span", { className: "bestiario-sigilo", ariaHidden: "true" }),
       ]);
-      oculta.setAttribute("aria-label", "Ainda não encontrada");
+      // Fase 4.2+4.4: o sinal percebido numa missão marca a espécie como avistada, antes do encontro.
+      if (c.avistada) oculta.append(el("span", { className: "bestiario-etapa", textContent: "Avistada" }));
+      oculta.setAttribute("aria-label", c.avistada ? "Avistada: você percebeu um sinal dela, mas ainda não a encontrou" : "Ainda não encontrada");
       return el("li", {}, [oculta]);
     }
     const etapa = Math.max(0, Number(c.etapa) || 0);
@@ -89,7 +91,7 @@
     const botao = el("button", { type: "button", className: "bestiario-carta" + (etapa >= 2 ? " vencida" : "") + (etapa === 0 ? " rastro" : "") }, [
       el("span", { className: "bestiario-sigilo", textContent: c.encontrada ? c.nome.replace(/^(o|a)\s+/i, "").charAt(0).toUpperCase() : "?", ariaHidden: "true" }),
       el("span", { className: "bestiario-nome", textContent: nome }),
-      el("span", { className: "bestiario-etapa", textContent: c.sombra ? "Sombra" : SELO_ETAPA[etapa] }),
+      el("span", { className: "bestiario-etapa", textContent: c.sombra ? "Sombra" : c.avistada ? "Avistada" : SELO_ETAPA[etapa] }),
     ]);
     botao.dataset.etapa = String(etapa);
     botao.setAttribute("aria-label", (c.encontrada ? c.nome : "Criatura sem nome, " + (c.mundo || "")) + ": " + SELO_ETAPA[etapa]);

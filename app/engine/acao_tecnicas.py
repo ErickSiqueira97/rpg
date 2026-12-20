@@ -19,13 +19,15 @@ from app.engine import antimagia
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import itens_golpe
+from app.engine import magias_m3
+from app.engine import magias_srd
 from app.engine import usos
 from app.engine import concentracao
 from app.engine import testes
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
 from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration
-from app.engine.acao_vida import _apply_damage, _combat_target, _ensure_enemy, _finish, technique_dc
+from app.engine.acao_vida import _apply_damage, _ensure_enemy, _finish, alvo_da_tecnica, technique_dc
 from app.engine.acao_inimigos import _enemy_turn, _utility_effect, _weak_enemies
 from app.engine.tipos import pe_atual
 
@@ -105,6 +107,10 @@ def _escolher_tecnica(world: dict, sheet: dict, intent: dict, action: str):
     if escolha.get("erro"):
         return None, escolha["erro"]
     tecnica = escolha.get("tecnica")
+    if (tecnica and not escolha.get("citada") and tecnica["modo"] in {"ataque", "area", "condicao"}
+            and not _in_combat(world) and not intent.get("alvo")):
+        # Fase 1d: fora de combate, sem técnica nomeada nem alvo, o motor não escolhe sozinho uma de ataque e um alvo.
+        return None, "Em quem, e com qual técnica? Diga o nome da técnica e o alvo (ex.: “uso Raio de Brasa no lobo”). Nada foi gasto."
     vigor = False
     modo_t = "cura" if healing else "ataque"
     if tecnica:
@@ -136,6 +142,9 @@ def _bloqueio_da_tecnica(world: dict, sheet: dict, t, action: str) -> str:
         return f"{tecnica['nome']} só funciona em luz fraca."
     if efeito.get("lacre") and _in_combat(world) and not _weak_enemies(world):
         return "Nenhuma criatura está fraca o bastante para o lacre (abaixo de 25% da vida). Nenhum PE gasto."
+    so_no_grupo = magias_srd.bloqueio(world, tecnica) or magias_m3.bloqueio(world, t, action)
+    if so_no_grupo:
+        return so_no_grupo
     blocked = cond.cura_bloqueada(world) if t.healing else ""
     if blocked:
         return f"Você está {cond.nome(blocked).lower()}: a cura não pega. Nenhum PE gasto."
@@ -150,30 +159,27 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
     """Alvo de combate para ataque, condição e área. Devolve as linhas do bloqueio quando não há alvo."""
     t.target, t.start = None, []
     if t.modo_t in {"ataque", "condicao", "area"} and not t.healing and not t.vigor:
-        t.target, t.start = _combat_target(world, intent, _fold(action))
+        nome = str((t.tecnica or {}).get("nome") or "")
+        t.target, t.start = alvo_da_tecnica(world, intent, _fold(action), nome, area=t.modo_t == "area")
         if t.target is None:
             return t.start
     if t.via_id == "folego_interior" and set(world.get("condicoes") or []) & {"agarrado", "contido"}:
         return ["Fôlego Interior exige mãos livres: bloqueado por Agarrado/Contido."]
-    return None
+    fora = magias_m3.bloqueio_do_alvo(t)  # Lote M3: Nó na Garganta só em humanoides; Chapa em Brasa só em quem usa metal
+    return [fora] if fora else None
 
 
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     """Círculo, custo em PE e tetos do turno; gasta o PE e o uso. Devolve o motivo do bloqueio, ou ""."""
-    from app.engine.sheet import circle_max
-    from app.techniques import custo_pe
+    from app.techniques import circulo_cobrado, custo_pe
 
     t.level = level = int(sheet.get("nivel") or 1)
     circulo = intent.get("circulo")
     circle = int(circulo if circulo is not None else 1)
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
-    max_circle = 5 if mode != "saga" else 5
-    if t.reserva in {"plena", "meia", "pacto"}:
-        max_circle = max(1, circle_max(t.reserva, level))
-    elif t.reserva == "marcial":
-        max_circle = 1
-    t.circle = circle = min(circle, max_circle)
+    # Mesma conta do painel e da carta (techniques.custo_da_tecnica): o círculo cobrado e o custo dele.
+    t.circle = circle = circulo_cobrado(circle, {"reserva": t.reserva, "nivel": level})
     cost = custo_pe(circle, t.reserva)
     if t.by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
@@ -231,10 +237,14 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
         vs_adv, vs_dis, vs_notes = cond.lados_contra(t.target, dano=t.dmg_type, corpo=str(world.get("zona") or "corpo") == "corpo")
         t_adv, t_dis = t_adv or vs_adv, t_dis or vs_dis
         t.side_notes.extend(vs_notes)
+        extra, notas_extra = magias_srd.somar_ataque(world, seed + "|tecnica")  # Bênção do Lume e Bicho Companheiro
+        t.atk_bonus += extra
+        t.side_notes.extend(notas_extra)
     t.dice, t.used, t.modo = roll_d20(t.rng, t_adv, t_dis)
     from app.techniques import dados_de_dano
 
-    t.dice_count = dados_de_dano(t.circle, int(sheet.get("nivel") or 1))
+    # Lote M2: a magia com dados próprios (Dardos de Tinta 3d4, Esfera Furta-Cor 3d8) não segue os d6 do círculo.
+    t.dice_count = t.dados_proprios or dados_de_dano(t.circle, int(sheet.get("nivel") or 1))
     linhas = []
     if ataque and _wants_inspiration(action, intent):
         # Fase 1: Inspiração Heroica também rerrola o d20 de uma técnica de ataque (pedida no mesmo texto).
@@ -265,9 +275,14 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
 
 def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
     # Vida Falsa (SRD 5.2): 2d4 + 4 PV temporários, +5 por círculo acima do 1º. Não somam: fica o maior.
-    temp = sum(roll_die(t.rng, 4) for _ in range(2)) + 4 + 5 * max(0, t.circle - 1)
+    dados = [roll_die(t.rng, 4) for _ in range(2)]
+    bonus = 4 + 5 * max(0, t.circle - 1)
+    temp = sum(dados) + bonus
     world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
-    linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): {temp} PV temporários (fica {world['vidaTemp']}).")
+    # Bug 7 do playtest de 15/12: a mesa mostrava "2d4 = 3 + 4" sem somar. Agora a conta fecha: 2d4 + 4 = 11.
+    anotar(seed + "|tecnica", dano={"mod": bonus, "bruto": temp, "final": temp, "tipo": "PV temporários"})
+    linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): 2d4 ({' + '.join(map(str, dados))}) + {bonus} = {temp} "
+                  f"PV temporários (fica {world['vidaTemp']}).")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     roll = {"dados": t.dice, "modo": t.modo, "usado": t.used, "total": t.used + t.atk_bonus, "cd": t.dc, "resultado": "sucesso", "margem": 0,
             "custoPe": t.cost, "tipo": "tecnica", "rotulo": t.rotulo, "efeito": "vigor"}
@@ -276,9 +291,11 @@ def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profi
 
 def _tecnica_cura(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
     healed = sum(roll_die(t.rng, 6) for _ in range(max(1, t.circle + 1))) + t.mod + t.marco_cura
-    healed = max(1, healed)
+    bruto = healed = max(1, healed)
     if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
         healed = max(1, healed // 2)
+    # Fase 1d (mesa de dados): a cura mostra um valor só, o do motor (dados + modificador), não só a soma dos dados.
+    anotar(seed + "|tecnica", dano={"mod": t.mod + t.marco_cura, "bruto": bruto, "final": healed, "tipo": "cura"})
     world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
@@ -293,6 +310,7 @@ def _tecnica_utilidade(character, world, sheet, intent, t, linhas, seed, mode, p
     world["utilidadesUsadas"] = [*(world.get("utilidadesUsadas") or []), tecnica["id"]][-20:]
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): {desc}.")
     linhas.extend(_utility_effect(world, sheet, efeito, intent, action, t.rng, t.dc))
+    linhas.extend(magias_srd.utilidade(world, efeito, tecnica["nome"], t.ability, t.rng, action, mod=t.mod, cd=t.dc))
     if concentracao.pede(tecnica["id"]):
         linhas.extend(concentracao.iniciar(world, tecnica))
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
@@ -323,13 +341,15 @@ def _tecnica_condicao(character, world, sheet, intent, t, linhas, seed, mode, pr
         rounds = int(efeito.get("rodadas") or 1)
         cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte=str(world.get("heroiChave") or "heroi"),
                      magica=True)
-        linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()} ({rounds} rodada{'s' if rounds > 1 else ''}).")
+        extras = magias_srd.condicoes_extras(enemy, efeito, rounds, dc, str(world.get("heroiChave") or "heroi"))
+        linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()}{extras} ({rounds} rodada{'s' if rounds > 1 else ''}).")
         if t.tecnica and concentracao.pede(t.tecnica["id"]):
             linhas.extend(concentracao.iniciar(world, t.tecnica, _enemy_key(enemy)))
         if efeito.get("dano"):
             hurt = apply_resistance(max(1, sum(roll_die(t.rng, 6) for _ in range(int(efeito["dano"])))), t.dmg_type, enemy)
             enemy["vida"] = max(0, int(enemy.get("vida") or 0) - hurt)
             linhas.append(f"  {hurt} {t.dmg_type}.")
+    linhas.extend(magias_srd.hostil(world, None))  # a Trégua acaba
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = {**t.base_roll, "total": save_total, "cd": dc, "resultado": "falha" if resisted else "sucesso", "margem": dc - save_total, "efeito": "condicao"}
@@ -338,26 +358,24 @@ def _tecnica_condicao(character, world, sheet, intent, t, linhas, seed, mode, pr
 
 def _area_em_um_alvo(world: dict, t, target: dict, index: int, full: int, save_attr: str, seed: str) -> tuple[int, str]:
     """Salvaguarda e dano da área num alvo. Devolve (dano, linha)."""
-    from app.engine.combat import apply_resistance, enemy_save_bonus, resistance_note
+    from app.engine.combat import apply_resistance, resistance_note
 
     efeito, dmg_type = t.efeito, t.dmg_type
     target["ativo"] = True
-    bonus = enemy_save_bonus(target, save_attr)
-    wet = dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(target)), [])
-    anotar(f"{seed}|area|{index}", nome=str(target.get("nome") or "o inimigo"))
-    _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), antimagia.resiste_tecnica(target), wet)
-    saved = save_used + bonus >= t.dc
+    saved, conta = magias_m3.salvaguarda_da_area(t, target, index, save_attr, seed)  # sem rolagem no semSalvar (Lote M3)
     amount = full // 2 if saved else full
     amount = apply_resistance(amount, dmg_type, target)
     target["vida"] = max(0, int(target.get("vida") or 0) - amount)
     extra = [resistance_note(dmg_type, target)]
     if not saved and efeito.get("condicao"):
-        cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), fonte=str(world.get("heroiChave") or "heroi"), magica=True)
+        cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), cd=t.dc if efeito.get("sair") else 0,
+                     salvar=str(efeito.get("sair") or ""), fonte=str(world.get("heroiChave") or "heroi"), magica=True)
         extra.append(cond.nome(efeito["condicao"]).lower())
+    extra.extend([] if saved else magias_m3.falhou_na_area(t, target))  # empurra e arde (Lote M3)
     note = " · " + ", ".join(filter(None, extra)) if any(extra) else ""
     if efeito.get("semDano"):
-        return amount, f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'resiste' if saved else 'falha'}{note}"
-    return amount, f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}"
+        return amount, f"  {target.get('nome') or 'Alvo'}: {conta} — {'resiste' if saved else ('pega' if efeito.get('semSalvar') else 'falha')}{note}"
+    return amount, f"  {target.get('nome') or 'Alvo'}: {conta} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}"
 
 
 def _tecnica_area(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
@@ -369,18 +387,20 @@ def _tecnica_area(character, world, sheet, intent, t, linhas, seed, mode, profil
     if efeito.get("semDano"):
         # Área sem dano (Canção de Ninar, Fase C7): só a condição em quem falha a salvaguarda.
         full = 0
-        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, salvaguarda de {ATTR_NAMES[save_attr]}; "
-                      f"quem falha fica {cond.nome(efeito['condicao']).lower()}." + nota)
+        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, "
+                      f"{magias_m3.cabecalho_da_area(efeito, save_attr)}." + nota)
     else:
-        rolls = [roll_die(t.rng, 6) for _ in range(t.dice_count)]
-        full = max(1, sum(rolls) + t.mod + t.affinity + t.marco_dano)
-        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, {t.dice_count}d6 + {t.mod + t.marco_dano} = {full} {t.dmg_type}, "
-                      f"salvaguarda de {ATTR_NAMES[save_attr]} para metade." + nota)
+        rolls = [roll_die(t.rng, t.lados) for _ in range(t.dice_count)]
+        full = max(1, sum(rolls) + t.fixo_base + t.affinity + t.marco_dano)
+        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, {t.dice_count}d{t.lados} + {t.fixo_base + t.marco_dano} = {full} {t.dmg_type}, "
+                      f"{magias_m3.cabecalho_da_area(efeito, save_attr)}." + nota)
     total_damage = 0
     for index, target in enumerate(targets):
         amount, linha = _area_em_um_alvo(world, t, target, index, full, save_attr, seed)
         total_damage += amount
         linhas.append(linha)
+    linhas.extend(magias_m3.depois_da_area(world, t))  # empurrão, breu e a zona que fere (Lote M3)
+    linhas.extend(magias_srd.hostil(world, t.tecnica))  # a Trégua acaba; Raízes Presas e Peso no Ombro concentram
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = {**t.base_roll, "total": full, "resultado": "sucesso", "margem": 0, "dano": total_damage, "efeito": "area"}
@@ -391,13 +411,19 @@ def _dano_do_ataque(world: dict, t, enemy: dict, crit: bool) -> int:
     """Dano da técnica de ataque que acertou: dados, afinidade, marcos, resistência e dreno."""
     from app.engine.combat import apply_resistance, resistance_note
 
-    rolls = [roll_die(t.rng, 6) for _ in range(t.dice_count * (2 if crit else 1))]
-    damage = max(1, sum(rolls) + t.mod + t.affinity + t.marco_dano)
+    rolls = [roll_die(t.rng, t.lados) for _ in range(t.dice_count * (2 if crit else 1))]
+    fixo = t.fixo_base + t.affinity + t.marco_dano
+    damage = max(1, sum(rolls) + fixo)
+    antes = damage
+    # Bug 22 (15/12): a conta inteira do dano, com o modificador à vista ("3d6 + 3 = 13"), na linha e na mesa.
+    t.dano_txt = f"{len(rolls)}d{t.lados} {'+' if fixo >= 0 else '-'} {abs(fixo)} = " if fixo else f"{len(rolls)}d{t.lados} = "
     if t.affinity:
         t.side_notes.append(f"afinidade +{t.affinity}")
     t.side_notes.extend(t.marco_dano_notas)
     damage = apply_resistance(damage, t.dmg_type, enemy)
     t.side_notes.extend(filter(None, [resistance_note(t.dmg_type, enemy)]))
+    anotar(str(getattr(t.rng, "origem", "")), dano={"mod": fixo, "bruto": antes, "final": damage, "tipo": str(t.dmg_type),
+                                                  "fonte": str(t.rotulo)})
     enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
     if t.efeito.get("dreno") and damage > 0:
         # Sede do Avesso (Fase C7): cura metade do dano causado; quem não recebe cura não bebe.
@@ -405,6 +431,10 @@ def _dano_do_ataque(world: dict, t, enemy: dict, crit: bool) -> int:
         if bebe:
             world["vida"] = min(int(world.get("vidaMax") or bebe), int(world.get("vida") or 0) + bebe)
             t.side_notes.append(f"dreno +{bebe} PV")
+    # SRD 5.2.1, Etapa 4 (Lote M1): condição posta ou tirada no alvo atingido.
+    t.side_notes.extend(magias_srd.ao_acertar(t.efeito, enemy, str(world.get("heroiChave") or "heroi")))
+    t.side_notes.extend(magias_srd.marca_no_acerto(world, enemy, lambda lados: roll_die(t.rng, lados)))  # Mau-Olhado
+    t.side_notes.extend(magias_m3.no_acerto_tecnica(world, t, enemy))  # Chapa em Brasa e Corrosão (Lote M3)
     return damage
 
 
@@ -414,22 +444,25 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
     used, atk_bonus = t.used, t.atk_bonus
     ac = min(int(enemy.get("ca") or 13), armor_class_cap(t.level) + 2)
     total = used + atk_bonus
-    crit = used == 20
-    fumble = used == 1
-    hit = crit or (not fumble and total >= ac)
+    # Dardos de Tinta (Lote M2) nunca erram: sem crítico e sem 1 natural.
+    crit = used == 20 and not t.nunca_erra
+    fumble = used == 1 and not t.nunca_erra
+    hit = t.nunca_erra or crit or (not fumble and total >= ac)
     damage = 0
     if hit:
         damage = _dano_do_ataque(world, t, enemy, crit)
         # Técnica de ataque rola contra a CA do alvo; a CD da técnica só vale para salvaguardas.
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {t.dmg_type}"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else ('nunca erra' if t.nunca_erra else 'acerto')} · dano {getattr(t, 'dano_txt', '')}{damage} {t.dmg_type}"
         )
     else:
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — erro"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — errou"
         )
     if t.side_notes:
         linhas[-1] += " · " + ", ".join(t.side_notes)
+    linhas.extend(magias_m3.raios_extras(world, t, enemy, seed))  # Riscos de Brasa (Lote M3)
+    linhas.extend(getattr(t, "linhas_depois", []))
     if cond.ao_atacar(world):
         linhas.append("Você atacou: deixa de estar escondido.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, used, seed, mode, profile))
@@ -458,11 +491,13 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     if motivo:
         return _sem_rolagem(motivo, world, sheet)
     _numeros_da_tecnica(character, sheet, t)
+    magias_srd.ajustar_tecnica(t, action)  # Lote M2: dados próprios, nunca erra e o tipo dito
     from app.engine.effects import bonus_ataque_tecnica
 
     t.atk_bonus += bonus_ataque_tecnica(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3
     t.rng = roller(seed + "|tecnica")
     linhas = _rolar_tecnica(world, sheet, intent, t, seed, action)
+    linhas[:0] = magias_m3.ao_lancar(world, t)  # outra técnica desfaz o Sumir de Vista (Lote M3)
     args = (character, world, sheet, intent, t, linhas, seed, mode, profile)
     if t.vigor:
         return _tecnica_vigor(*args)

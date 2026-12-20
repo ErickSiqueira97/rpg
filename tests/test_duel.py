@@ -81,7 +81,7 @@ def test_defesa_concede_dois_pontos_de_ca_contra_ataques():
     damage, line = duel._strike(_SequenceRoller([10]), attacker, defender, False)
 
     assert damage == 0
-    assert "🎲 10 + 5 = 15 vs CA 16 — erro" in line
+    assert "🎲 10 + 5 = 15 vs CA 16 — errou" in line
 
 
 def test_ambos_defendem_abaixo_de_um_quarto_no_maximo_a_cada_duas_rodadas(monkeypatch):
@@ -142,4 +142,4 @@ def test_iniciativa_soma_agilidade_e_define_quem_age_primeiro(monkeypatch):
 
     assert result["linhas"][0] == "Iniciativa dano: 🎲 5 + 2 = 7; tanque: 🎲 10 + 0 = 10."
     first_attack = next(line for line in result["linhas"] if line.startswith("⚔️ "))
-    assert first_attack.startswith("⚔️ tanque:")
+    assert first_attack.startswith(("⚔️ tanque:", "⚔️ tanque (1º ataque):"))  # Fase 2, item 6: rótulo por golpe

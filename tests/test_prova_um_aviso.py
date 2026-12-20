@@ -12,17 +12,20 @@ APP = (STATIC / "app.js").read_text(encoding="utf-8")
 
 
 def test_missao_remete_a_faixa_da_guilda_sem_segundo_botao():
-    assert '["missão", "missões"],\n    null);' in APP
+    # Fase 4.1: as missões saíram do herói para Aventuras, onde não há a faixa da Guilda em cima. Continua um aviso
+    # só por tela: o das missões leva o próprio "Ir à Prova" (antes remetia ao botão da faixa, logo acima).
+    assert '["missão", "missões"],\n    () => irAGuilda().catch((error) => say(error.message)));' in APP
     assert 'aviso.dataset.semBotao = irAProva ? "" : "true";' in APP
-    # A faixa da Guilda não some mais na aba Missão, e o botão dela fica quando o herói não tem rank.
+    # A faixa da Guilda continua no herói, e o botão dela fica quando o herói não tem rank.
     assert '> #guilda-faixa { display: none; }' not in UX
-    assert '#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir:not([data-prova="true"]) { display: none; }' in UX
+    assert 'id="hub-tab-missao"' not in (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'document.querySelector("#guilda-ir").dataset.prova = guilda && !guilda.rank ? "true" : "";' in APP
 
 
-def test_proximo_passo_sai_no_computador_quando_repete_a_prova():
-    assert 'passo.dataset.prova = guilda && !guilda.rank ? "true" : "";' in APP
-    assert '#lobby #tela-herois:has(#hub:not([hidden]) #guilda-faixa) #proximo-passo[data-prova="true"] { display: none; }' in BLOCO
+def test_um_botao_da_prova_na_tela_do_heroi():
+    # Redesenho de Heróis (19/12): o "Próximo passo" da coluna dos heróis saiu de vez (no celular também), então o
+    # botão da Prova em Heróis é só o da faixa da Guilda.
+    assert "#proximo-passo" not in APP and 'id="proximo-passo"' not in (STATIC / "index.html").read_text(encoding="utf-8")
 
 
 def test_detalhes_acima_do_cta_fixo_no_celular():
@@ -36,7 +39,11 @@ def test_aventura_so_com_a_abertura_vira_continuar():
 
 
 def test_continuar_da_saga_em_uma_linha():
-    # Reteste do staging (e53992b): o botão diz "Continuar aventura" e o título vai numa linha pequena embaixo.
-    assert "#lobby #saga-mais-continuar > span { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }" in BLOCO
-    assert "#lobby #saga-mais { grid-template-columns: minmax(0, 1fr);" in BLOCO
-    assert '<span class="saga-mais-rotulo">Continuar aventura</span><span id="saga-mais-qual" class="saga-mais-qual"></span>' in (STATIC / "index.html").read_text(encoding="utf-8")
+    # Reteste do staging (e53992b): o "Continuar aventura" do "Enquanto isso" da aba Saga. Fase 4.1: a aba Saga saiu e
+    # o que dá para continuar mora em Aventuras › Em andamento (com a contagem na própria vista); o bloco antigo não
+    # volta, para não haver dois caminhos para a mesma aventura.
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert 'id="saga-mais"' not in html and "saga-mais" not in UX
+    assert 'id="aventuras-vista-andamento"' in html and 'id="aventuras-andamento-conta"' in html
+    # Fase 4.2+4.4: a contagem soma as mesas em grupo.
+    assert 'document.querySelector("#aventuras-andamento-conta").textContent = ativas || "";' in APP

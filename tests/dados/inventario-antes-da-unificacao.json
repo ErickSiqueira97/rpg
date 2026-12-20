@@ -1,0 +1,441 @@
+{
+ "missoes": [
+  "farol-de-vespera",
+  "livro-do-sal",
+  "missao-urna-da-companhia",
+  "missao-familia-de-rufino",
+  "missao-hora-que-se-repete",
+  "travessia-livro-de-contas",
+  "travessia-fruto-que-nao-apodrece",
+  "travessia-imediato-partido",
+  "missao-estalagem-nomes-riscados",
+  "missao-correio-que-entrega-ontem",
+  "missao-exame-dos-cartografos",
+  "missao-torneio-da-taca-rachada",
+  "missao-muralha-de-brumal",
+  "missao-casa-das-criancas-de-ferro",
+  "missao-menina-que-segura-a-tempestade",
+  "missao-homem-que-desfia-os-anos",
+  "missao-casa-que-anda-sobre-a-tinta",
+  "missao-palavra-que-o-comendador-levou",
+  "missao-tres-que-cavam-a-cinza",
+  "missao-camaras-do-relogio-que-testa",
+  "missao-escada-que-fura-o-teto-do-rasgo",
+  "missao-pedido-que-vira-vidro",
+  "cripta-de-khorval",
+  "labirinto-dos-espelhos-quebrados"
+ ],
+ "contratos": [
+  "contrato-horto-borrado",
+  "contrato-feira-horas-vagas",
+  "contrato-ninho-raso",
+  "contrato-estrada-de-brasa",
+  "contrato-masmorra-contrapeso",
+  "contrato-vale-desbotado",
+  "contrato-pedagio-da-vila-seca",
+  "contrato-poco-segundo",
+  "contrato-torres-de-cinza",
+  "contrato-fenda-rubra",
+  "contrato-lote-sem-mundo",
+  "contrato-caderno-de-cinzas",
+  "contrato-cartas-ao-ontem",
+  "contrato-estalagem-sem-nome",
+  "contrato-cacada-do-rasgo"
+ ],
+ "prova": [
+  "prova-da-guilda"
+ ],
+ "rotinas": [
+  "rotina-praga-vespera-e",
+  "rotina-praga-metronomo-e",
+  "rotina-praga-aquarela-e",
+  "rotina-praga-cinzario-e",
+  "rotina-praga-avesso-e",
+  "rotina-escolta-vespera-e",
+  "rotina-escolta-metronomo-e",
+  "rotina-escolta-aquarela-e",
+  "rotina-escolta-cinzario-e",
+  "rotina-escolta-avesso-e",
+  "rotina-achado-vespera-e",
+  "rotina-achado-metronomo-e",
+  "rotina-achado-aquarela-e",
+  "rotina-achado-cinzario-e",
+  "rotina-achado-avesso-e",
+  "rotina-recado-vespera-e",
+  "rotina-recado-metronomo-e",
+  "rotina-recado-aquarela-e",
+  "rotina-recado-cinzario-e",
+  "rotina-recado-avesso-e",
+  "rotina-praga-vespera-d",
+  "rotina-praga-metronomo-d",
+  "rotina-praga-aquarela-d",
+  "rotina-praga-cinzario-d",
+  "rotina-praga-avesso-d",
+  "rotina-escolta-vespera-d",
+  "rotina-escolta-metronomo-d",
+  "rotina-escolta-aquarela-d",
+  "rotina-escolta-cinzario-d",
+  "rotina-escolta-avesso-d",
+  "rotina-achado-vespera-d",
+  "rotina-achado-metronomo-d",
+  "rotina-achado-aquarela-d",
+  "rotina-achado-cinzario-d",
+  "rotina-achado-avesso-d",
+  "rotina-recado-vespera-d",
+  "rotina-recado-metronomo-d",
+  "rotina-recado-aquarela-d",
+  "rotina-recado-cinzario-d",
+  "rotina-recado-avesso-d",
+  "rotina-praga-vespera-c",
+  "rotina-praga-metronomo-c",
+  "rotina-praga-aquarela-c",
+  "rotina-praga-cinzario-c",
+  "rotina-praga-avesso-c",
+  "rotina-escolta-vespera-c",
+  "rotina-escolta-metronomo-c",
+  "rotina-escolta-aquarela-c",
+  "rotina-escolta-cinzario-c",
+  "rotina-escolta-avesso-c",
+  "rotina-achado-vespera-c",
+  "rotina-achado-metronomo-c",
+  "rotina-achado-aquarela-c",
+  "rotina-achado-cinzario-c",
+  "rotina-achado-avesso-c",
+  "rotina-recado-vespera-c",
+  "rotina-recado-metronomo-c",
+  "rotina-recado-aquarela-c",
+  "rotina-recado-cinzario-c",
+  "rotina-recado-avesso-c",
+  "rotina-praga-vespera-b",
+  "rotina-praga-metronomo-b",
+  "rotina-praga-aquarela-b",
+  "rotina-praga-cinzario-b",
+  "rotina-praga-avesso-b",
+  "rotina-escolta-vespera-b",
+  "rotina-escolta-metronomo-b",
+  "rotina-escolta-aquarela-b",
+  "rotina-escolta-cinzario-b",
+  "rotina-escolta-avesso-b",
+  "rotina-achado-vespera-b",
+  "rotina-achado-metronomo-b",
+  "rotina-achado-aquarela-b",
+  "rotina-achado-cinzario-b",
+  "rotina-achado-avesso-b",
+  "rotina-recado-vespera-b",
+  "rotina-recado-metronomo-b",
+  "rotina-recado-aquarela-b",
+  "rotina-recado-cinzario-b",
+  "rotina-recado-avesso-b",
+  "rotina-praga-vespera-a",
+  "rotina-praga-metronomo-a",
+  "rotina-praga-aquarela-a",
+  "rotina-praga-cinzario-a",
+  "rotina-praga-avesso-a",
+  "rotina-escolta-vespera-a",
+  "rotina-escolta-metronomo-a",
+  "rotina-escolta-aquarela-a",
+  "rotina-escolta-cinzario-a",
+  "rotina-escolta-avesso-a",
+  "rotina-achado-vespera-a",
+  "rotina-achado-metronomo-a",
+  "rotina-achado-aquarela-a",
+  "rotina-achado-cinzario-a",
+  "rotina-achado-avesso-a",
+  "rotina-recado-vespera-a",
+  "rotina-recado-metronomo-a",
+  "rotina-recado-aquarela-a",
+  "rotina-recado-cinzario-a",
+  "rotina-recado-avesso-a",
+  "rotina-praga-vespera-s",
+  "rotina-praga-metronomo-s",
+  "rotina-praga-aquarela-s",
+  "rotina-praga-cinzario-s",
+  "rotina-praga-avesso-s",
+  "rotina-escolta-vespera-s",
+  "rotina-escolta-metronomo-s",
+  "rotina-escolta-aquarela-s",
+  "rotina-escolta-cinzario-s",
+  "rotina-escolta-avesso-s",
+  "rotina-achado-vespera-s",
+  "rotina-achado-metronomo-s",
+  "rotina-achado-aquarela-s",
+  "rotina-achado-cinzario-s",
+  "rotina-achado-avesso-s",
+  "rotina-recado-vespera-s",
+  "rotina-recado-metronomo-s",
+  "rotina-recado-aquarela-s",
+  "rotina-recado-cinzario-s",
+  "rotina-recado-avesso-s",
+  "rotina-caca-vespera-e-alce_de_galhada",
+  "rotina-caca-cinzario-e-alossauro",
+  "rotina-caca-cinzario-d-anquilossauro",
+  "rotina-caca-avesso-e-aranha_gigante",
+  "rotina-caca-avesso-e-aranha_lobo_gigante",
+  "rotina-caca-vespera-e-arminho_gigante",
+  "rotina-caca-aquarela-e-bode_gigante",
+  "rotina-caca-avesso-e-centopeia_gigante",
+  "rotina-caca-aquarela-e-cobra_constritora",
+  "rotina-caca-aquarela-e-cobra_constritora_gigante",
+  "rotina-caca-aquarela-e-crocodilo",
+  "rotina-caca-aquarela-c-crocodilo_gigante",
+  "rotina-caca-cinzario-d-elefante",
+  "rotina-caca-metronomo-e-enxurrada_de_ratos",
+  "rotina-caca-cinzario-d-escorpiao_gigante",
+  "rotina-caca-aquarela-e-falcao_de_sangue",
+  "rotina-caca-vespera-e-gorila",
+  "rotina-caca-vespera-c-gorila_gigante",
+  "rotina-caca-cinzario-e-hiena_gigante",
+  "rotina-caca-aquarela-d-hipopotamo",
+  "rotina-caca-vespera-e-javali_bravo",
+  "rotina-caca-vespera-e-javali_gigante",
+  "rotina-caca-aquarela-e-lagarto_gigante",
+  "rotina-caca-vespera-e-leao_do_capim",
+  "rotina-caca-vespera-e-lobo_atroz",
+  "rotina-caca-vespera-e-lobo_cinzento",
+  "rotina-caca-vespera-c-mamute",
+  "rotina-caca-vespera-e-mastim_sem_dono",
+  "rotina-caca-avesso-e-morcego_gigante",
+  "rotina-caca-cinzario-e-ninho_de_serpentes",
+  "rotina-caca-metronomo-e-nuvem_de_insetos",
+  "rotina-caca-avesso-e-nuvem_de_morcegos",
+  "rotina-caca-vespera-e-pantera_da_mata",
+  "rotina-caca-aquarela-e-pteranodonte",
+  "rotina-caca-aquarela-e-ra_gigante",
+  "rotina-caca-metronomo-e-rato_gigante",
+  "rotina-caca-vespera-e-revoada_de_corvos",
+  "rotina-caca-cinzario-e-rinoceronte",
+  "rotina-caca-aquarela-e-sapo_gigante",
+  "rotina-caca-cinzario-e-serpente_venenosa",
+  "rotina-caca-cinzario-e-serpente_venenosa_gigante",
+  "rotina-caca-vespera-e-texugo_gigante",
+  "rotina-caca-vespera-e-tigre_dentes_de_sabre",
+  "rotina-caca-vespera-e-tigre_listrado",
+  "rotina-caca-cinzario-b-tiranossauro",
+  "rotina-caca-cinzario-c-triceratops",
+  "rotina-caca-vespera-e-urso_branco",
+  "rotina-caca-vespera-e-urso_negro",
+  "rotina-caca-vespera-e-urso_pardo",
+  "rotina-caca-metronomo-e-vespa_gigante"
+ ],
+ "sagas": {
+  "cicatriz-do-multiverso": [
+   "cicatriz-ato-1",
+   "cicatriz-ato-2",
+   "cicatriz-ato-3",
+   "cicatriz-ato-4",
+   "cicatriz-ato-5",
+   "cicatriz-ato-6"
+  ],
+  "colmeia-de-bronze": [
+   "colmeia-ato-1",
+   "colmeia-ato-2",
+   "colmeia-ato-3",
+   "colmeia-ato-4",
+   "colmeia-ato-5",
+   "colmeia-ato-6"
+  ],
+  "cidade-sem-retrato": [
+   "retrato-ato-1",
+   "retrato-ato-2",
+   "retrato-ato-3",
+   "retrato-ato-4",
+   "retrato-ato-5",
+   "retrato-ato-6"
+  ],
+  "cerco-de-urdume": [
+   "urdume-ato-1",
+   "urdume-ato-2",
+   "urdume-ato-3",
+   "urdume-ato-4",
+   "urdume-ato-5",
+   "urdume-ato-6"
+  ],
+  "coroa-de-ferrugem": [
+   "ferrugem-ato-1",
+   "ferrugem-ato-2",
+   "ferrugem-ato-3",
+   "ferrugem-ato-4",
+   "ferrugem-ato-5",
+   "ferrugem-ato-6"
+  ],
+  "herdeiro-da-areia-lenta": [
+   "areal-ato-1",
+   "areal-ato-2",
+   "areal-ato-3",
+   "areal-ato-4",
+   "areal-ato-5",
+   "areal-ato-6"
+  ],
+  "seis-eras-de-vespera": [
+   "eras-ato-1",
+   "eras-ato-2",
+   "eras-ato-3",
+   "eras-ato-4",
+   "eras-ato-5",
+   "eras-ato-6"
+  ],
+  "avesso-da-costura": [
+   "avesso-ato-1",
+   "avesso-ato-2",
+   "avesso-ato-3",
+   "avesso-ato-4",
+   "avesso-ato-5",
+   "avesso-ato-6"
+  ],
+  "fendas-do-chamado": [
+   "fendas-ato-1",
+   "fendas-ato-2",
+   "fendas-ato-3",
+   "fendas-ato-4",
+   "fendas-ato-5",
+   "fendas-ato-6"
+  ],
+  "herdeiros-do-inverno-parado": [
+   "herdeiros-ato-1",
+   "herdeiros-ato-2",
+   "herdeiros-ato-3",
+   "herdeiros-ato-4",
+   "herdeiros-ato-5",
+   "herdeiros-ato-6"
+  ],
+  "quatro-mestres-antes-do-ocaso": [
+   "mestres-ato-1",
+   "mestres-ato-2",
+   "mestres-ato-3",
+   "mestres-ato-4",
+   "mestres-ato-5",
+   "mestres-ato-6"
+  ],
+  "companhia-que-bebe-a-terra": [
+   "seiva-ato-1",
+   "seiva-ato-2",
+   "seiva-ato-3",
+   "seiva-ato-4",
+   "seiva-ato-5",
+   "seiva-ato-6"
+  ],
+  "dia-em-que-vespera-caiu": [
+   "queda-ato-1",
+   "queda-ato-2",
+   "queda-ato-3",
+   "queda-ato-4",
+   "queda-ato-5",
+   "queda-ato-6"
+  ],
+  "pacto-das-lanternas-acesas": [
+   "lanternas-ato-1",
+   "lanternas-ato-2",
+   "lanternas-ato-3",
+   "lanternas-ato-4",
+   "lanternas-ato-5",
+   "lanternas-ato-6"
+  ],
+  "legiao-que-ninguem-conta": [
+   "legiao-ato-1",
+   "legiao-ato-2",
+   "legiao-ato-3",
+   "legiao-ato-4",
+   "legiao-ato-5",
+   "legiao-ato-6"
+  ],
+  "descida-das-sete-cobrancas": [
+   "descida-ato-1",
+   "descida-ato-2",
+   "descida-ato-3",
+   "descida-ato-4",
+   "descida-ato-5",
+   "descida-ato-6"
+  ]
+ },
+ "campanhas": {
+  "grupo-corvo-marinho": [
+   "grupo-corvo-marinho"
+  ],
+  "grupo-grande-contencao": [
+   "grupo-contencao-1",
+   "grupo-contencao-2",
+   "grupo-contencao-3"
+  ],
+  "grupo-leilao-ponteiro": [
+   "grupo-leilao-1",
+   "grupo-leilao-2"
+  ],
+  "grupo-cacada-cervo": [
+   "grupo-cacada-1",
+   "grupo-cacada-2"
+  ],
+  "grupo-cerco-bastiao": [
+   "grupo-bastiao-1",
+   "grupo-bastiao-2",
+   "grupo-bastiao-3"
+  ],
+  "grupo-resgate-da-re": [
+   "grupo-re-1",
+   "grupo-re-2"
+  ],
+  "grupo-escadaria-doze-horas": [
+   "grupo-horas-1",
+   "grupo-horas-2"
+  ],
+  "grupo-caravana-sono-lento": [
+   "grupo-sono-1",
+   "grupo-sono-2"
+  ],
+  "grupo-feira-virou-pedra": [
+   "grupo-feira-1",
+   "grupo-feira-2"
+  ],
+  "grupo-serpe-debaixo-da-prata": [
+   "grupo-serpe-1",
+   "grupo-serpe-2"
+  ],
+  "grupo-viveiro-apagou-vale": [
+   "grupo-viveiro-1",
+   "grupo-viveiro-2"
+  ],
+  "grupo-seis-lentes-rasgo": [
+   "grupo-lentes-1",
+   "grupo-lentes-2"
+  ],
+  "grupo-provas-dos-novatos": [
+   "grupo-provas-1",
+   "grupo-provas-2"
+  ],
+  "grupo-festival-das-academias": [
+   "grupo-festival-1",
+   "grupo-festival-2"
+  ],
+  "grupo-torre-das-cartas-vivas": [
+   "grupo-torre-cartas-1",
+   "grupo-torre-cartas-2"
+  ],
+  "grupo-semente-que-cobra": [
+   "grupo-semente-1",
+   "grupo-semente-2"
+  ],
+  "grupo-saloes-do-avesso": [
+   "grupo-saloes-1",
+   "grupo-saloes-2",
+   "grupo-saloes-3"
+  ],
+  "grupo-horas-vazias-do-areal": [
+   "grupo-horas-vazias-1",
+   "grupo-horas-vazias-2",
+   "grupo-horas-vazias-3"
+  ],
+  "grupo-rachadura-na-bigorna": [
+   "grupo-bigorna-1",
+   "grupo-bigorna-2",
+   "grupo-bigorna-3"
+  ],
+  "grupo-fiandeira-atras-das-linhas": [
+   "grupo-fiandeira-1",
+   "grupo-fiandeira-2"
+  ],
+  "grupo-praca-do-patibulo": [
+   "grupo-patibulo-1",
+   "grupo-patibulo-2",
+   "grupo-patibulo-3"
+  ]
+ }
+}

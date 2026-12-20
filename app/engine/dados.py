@@ -38,6 +38,7 @@ ORIGENS = {
     "ligeiro": ("Corte Ligeiro", "jogador"),
     "derrubar": ("Salvaguarda do inimigo", "inimigo"),
     "viagem": ("Dia de viagem", "jogador"),
+    "fuga": ("Teste de Furtividade", "jogador"),
 }
 
 # Rolagens que nascem dentro de outra (reação do herói no turno do inimigo, eco aliado,
@@ -73,6 +74,15 @@ def _origem(semente: str, base: str) -> str:
     return ""
 
 
+def _numero_do_golpe(semente: str, base: str) -> int:
+    """1 para o primeiro golpe da ação de ataque ("…|ataque"), 2 para "…|ataque|1" e assim por diante."""
+    partes = _partes(semente, base)
+    if "ataque" not in partes:
+        return 0
+    depois = partes[partes.index("ataque") + 1:]
+    return int(depois[0]) + 1 if depois and str(depois[0]).isdigit() else 1
+
+
 def _grupo(chave: str, rotulo: str, quem: str) -> dict:
     return {"chave": chave, "rotulo": rotulo, "quem": quem, "dados": []}
 
@@ -84,7 +94,9 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
         return ("Seu dano" if efeito else "Seu ataque"), "jogador"
     if origem == "tecnica":
         if efeito:
-            return "Efeito da técnica", "jogador"
+            # Fase 1d (mesa de dados): rótulo pelo tipo do efeito; PV temporário não é "dano".
+            return {"cura": "Cura da técnica", "vigor": "PV temporários da técnica"}.get(str(rolagem.get("efeito") or ""),
+                                                                                      "Efeito da técnica"), "jogador"
         return (str(rolagem["rotulo"]) if rolagem.get("rotulo") else "Sua técnica"), "jogador"
     if origem == "inimigos":
         if nome:
@@ -162,6 +174,7 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         nota = notas.get(semente, {})
         fase = "d20" if lados == 20 else "efeito"
         rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem)
+        rotulo = _rotulo_do_golpe(rotulo, semente, base, origem, fase, rolagem)
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:
             atual = _grupo(chave, rotulo, quem)
@@ -206,7 +219,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
             g["conta"] = _conta_do_dano(g["dados"], dano)
             # Os mesmos números em campos, para a mesa escrever "d6 + 2 → 5 de dano".
             g["danoConta"] = {"mod": int(dano.get("mod") or 0), "bruto": int(dano.get("bruto") or 0),
-                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or "")}
+                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or ""),
+                              **({"fonte": str(dano["fonte"])} if dano.get("fonte") else {})}
     pedido = {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
     if iniciativa and any(g["quem"] == "iniciativa" for g in grupos):
         pedido["iniciativa"] = {
@@ -215,6 +229,21 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
             "explicacao": str(iniciativa.get("explicacao") or ""),
         }
     return pedido
+
+
+def _rotulo_do_golpe(rotulo: str, semente: str, base: str, origem: str, fase: str, rolagem: dict) -> str:
+    """Ataque Extra (Fase 1d): "Seu 2º ataque" e "Seu dano (2º ataque)", cada um com os seus dados."""
+    golpe = _numero_do_golpe(semente, base) if origem == "ataque" and rolagem.get("golpes") else 0
+    if not golpe:
+        return rotulo
+    return f"Seu dano ({golpe}º ataque)" if fase == "efeito" else f"Seu {golpe}º ataque"
+
+
+def _resumo_dos_golpes(rolagem: dict, resumo: dict) -> None:
+    """Um resumo por golpe, cada um com os próprios números (o topo é o total da ação)."""
+    if isinstance(rolagem.get("golpes"), list):
+        resumo["golpes"] = [r for r in (resumo_mecanico({k: v for k, v in g.items() if k != "golpes"})
+                                         for g in rolagem["golpes"]) if r]
 
 
 def resumo_mecanico(rolagem: dict | None) -> dict | None:
@@ -242,6 +271,7 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         resumo["efeito"] = rolagem["efeito"]
     if rolagem.get("dano"):
         resumo["dano"] = rolagem["dano"]
+    _resumo_dos_golpes(rolagem, resumo)
     if rolagem.get("psiquicoD6"):
         resumo["psiquico"] = int(rolagem.get("psiquico") or 0)
         resumo["psiquicoD6"] = int(rolagem["psiquicoD6"])
@@ -253,11 +283,15 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
     partes = []
     restante = int(mod)
     if atributo in ATTRIBUTES and rolagem.get("modAtributo") is not None:
-        partes.append({"rotulo": NOMES_ATRIBUTO[atributo], "valor": int(rolagem["modAtributo"])})
+        partes.append({"rotulo": _rotulo_do_atributo(atributo, str(rolagem.get("pericia") or "")),
+                       "valor": int(rolagem["modAtributo"])})
         restante -= int(rolagem["modAtributo"])
     if rolagem.get("prof"):
         partes.append({"rotulo": "Proficiência", "valor": int(rolagem["prof"])})
         restante -= int(rolagem["prof"])
+    if rolagem.get("especializacao"):
+        partes.append({"rotulo": "Especialização", "valor": int(rolagem["especializacao"])})
+        restante -= int(rolagem["especializacao"])
     # "Outros bônus" por origem (plano de 15/12): as notas do motor que trazem número ("aura +2", "exaustão −4").
     for rotulo, valor in _notas_com_numero(rolagem.get("notas")):
         partes.append({"rotulo": rotulo, "valor": valor})
@@ -268,6 +302,15 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         partes.append({"rotulo": rotulo, "valor": restante})
     resumo["modificadores"] = partes
     return resumo
+
+
+def _rotulo_do_atributo(atributo: str, pericia: str) -> str:
+    """Fase 1d: "Intuição (Percepção)" em vez de só "Percepção" num teste de Intuição; sem repetir a palavra."""
+    from app.engine.math import SKILL_NAMES
+
+    nome = NOMES_ATRIBUTO[atributo]
+    da_pericia = SKILL_NAMES.get(pericia, "")
+    return f"{da_pericia} ({nome})" if da_pericia and da_pericia != nome else nome
 
 
 _NOTA_COM_NUMERO = re.compile(r"^(?P<rotulo>[^:]+?) (?P<sinal>[+−-])(?P<valor>\d+)$")

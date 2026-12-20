@@ -8,15 +8,16 @@
   <link rel="icon" href="/static/art/moeda-runa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css?v=11">
   <link rel="stylesheet" href="/static/gravura.css?v=110">
-  <link rel="stylesheet" href="/static/mapa.css?v=20" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=21" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=9">
+  <link rel="stylesheet" href="/static/mapa.css?v=21" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=22" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/ux.css?v=11">
+  <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
 <body>
   <div class="barra-superior">
     <p id="status" role="status"></p>
-    <!-- HUD (UX5-05): herói ativo com nível e XP, moedas e turnos do dia numa barra só de 56 px. -->
+
     <button type="button" id="hud-heroi" class="hud-heroi" hidden><span class="hud-heroi-linha"><span id="hud-heroi-nome" class="hud-heroi-nome"></span> <span id="hud-heroi-nivel" class="hud-heroi-nivel"></span></span><span class="hud-xp" aria-hidden="true"><span id="hud-xp-cheio"></span></span></button>
     <button type="button" id="abrir-loja" class="hud-moedas" hidden aria-label="Loja"><span class="hud-chip" data-moeda="diamantes"><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M9 3l3 18M15 3l-3 18"/></svg><span id="hud-diamantes" class="hud-valor">–</span></span><span class="hud-chip" data-moeda="runas" id="hud-runas-chip" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 7v10M10 7l4 3-4 3 4 4"/></svg><span id="hud-runas" class="hud-valor"></span></span></button>
     <p id="hud-turnos" class="hud-chip hud-turnos" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3v3l4 6-4 6v3M16 3v3l-4 6 4 6v3"/></svg><span id="hud-turnos-valor" class="hud-valor"></span></p>
@@ -147,6 +148,7 @@
       <div id="auth-confirmar" hidden>
         <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
+        <label class="auth-termo"><input id="termo-aceite" type="checkbox"> Li e aceito o <button type="button" id="ver-termo" class="botao-link">termo de conduta</button></label>
       </div>
       <details id="auth-esqueci" class="auth-esqueci">
         <summary>Esqueci a senha</summary>
@@ -176,16 +178,14 @@
     <nav class="lobby-nav" aria-label="Telas do lobby">
     <div role="tablist" class="lobby-abas" aria-label="Telas do lobby">
       <button type="button" role="tab" id="tela-tab-herois" aria-controls="tela-herois" aria-selected="true" data-tela="herois"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h1.5A6.25 6.25 0 0 1 19 19.75v.75"/></svg><span class="lobby-aba-rotulo">Heróis</span></button>
-      <button type="button" role="tab" id="tela-tab-saga" aria-controls="tela-saga" aria-selected="false" data-tela="saga"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6.5C9.5 4.75 6.25 4.5 3 5.25v13.5c3.25-.75 6.5-.5 9 1.25 2.5-1.75 5.75-2 9-1.25V5.25c-3.25-.75-6.5-.5-9 1.25Z"/><path d="M12 6.5V20"/></svg><span class="lobby-aba-rotulo">Saga</span></button>
       <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
-      <button type="button" role="tab" id="tela-tab-grupo" aria-controls="tela-grupo" aria-selected="false" data-tela="grupo"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="2.5"/><circle cx="5.5" cy="9.5" r="2.5"/><circle cx="18.5" cy="9.5" r="2.5"/><path d="M7.5 20v-.5a4.5 4.5 0 0 1 9 0v.5"/><path d="M2 18.5v-.25A3.25 3.25 0 0 1 5.25 15h.5c.8 0 1.53.29 2.1.77"/><path d="M22 18.5v-.25A3.25 3.25 0 0 0 18.75 15h-.5c-.8 0-1.53.29-2.1.77"/></svg><span class="lobby-aba-rotulo">Campanha</span> <span class="contador" data-contador="grupo" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-amigos" aria-controls="tela-amigos" aria-selected="false" data-tela="amigos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9.5" cy="7.5" r="3.5"/><path d="M3 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h.5a6.25 6.25 0 0 1 6.25 6.25v.75"/><path d="M19 8v6M16 11h6"/></svg><span class="lobby-aba-rotulo">Amigos</span> <span class="contador" data-contador="amigos" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-rankings" aria-controls="tela-rankings" aria-selected="false" data-tela="rankings"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4M17 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 14v3M8.5 20.5h7M9.5 20.5 10 17h4l.5 3.5"/></svg><span class="lobby-aba-rotulo">Rankings</span></button>
     </div>
     </nav>
     <section id="campanha-rolando" class="campanha-rolando" role="status" aria-live="polite" hidden>
-      <p><strong>Sua campanha em grupo está rolando.</strong> <span id="campanha-rolando-titulo"></span></p>
+      <p><strong>Sua mesa em grupo está rolando.</strong> <span id="campanha-rolando-titulo"></span></p>
       <button type="button" id="campanha-rolando-voltar" class="botao-selo">Voltar para a mesa</button>
     </section>
     <section id="boas-vindas" class="boas-vindas" aria-labelledby="boas-vindas-titulo" hidden>
@@ -206,19 +206,16 @@
           <h3>Nenhum herói no registro</h3>
           <p>Descreva quem você quer ser e a ficha sai pronta em cinco passos. Leva uns dois minutos.</p>
         </div>
+        <div id="jogar-agora" class="jogar-agora" hidden></div>
       </div>
       <p><button type="button" id="abrir-ficha" class="botao-contorno" aria-label="Novo personagem">Novo<span class="abrir-ficha-resto"> personagem</span></button></p>
-      <!-- UX5-05 (E3): o espaço abaixo do herói mostra o próximo passo e os amigos por aí. -->
-      <section id="proximo-passo" class="proximo-passo" aria-labelledby="proximo-passo-titulo" hidden>
-        <h3 id="proximo-passo-titulo">Próximo passo</h3>
-        <p id="proximo-passo-texto"></p>
-        <button type="button" id="proximo-passo-ir" class="botao-selo">Fazer a Prova</button>
-      </section>
+
       <section id="herois-amigos" class="herois-amigos" aria-labelledby="herois-amigos-titulo" hidden>
         <h3 id="herois-amigos-titulo">Amigos online</h3>
         <ul id="herois-amigos-lista" class="herois-amigos-lista"></ul>
         <p id="herois-amigos-vazio" class="muted herois-amigos-vazio">Ninguém online agora. <button type="button" class="botao-contorno" id="herois-amigos-ir">Chamar amigos</button></p>
       </section>
+      <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
     </div>
     <section id="hub" hidden aria-labelledby="hub-nome">
       <button type="button" id="hub-voltar" class="hub-voltar botao-icone" aria-label="Voltar para Seus heróis"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span aria-hidden="true">Heróis</span></button>
@@ -253,7 +250,6 @@
       <div role="tablist" class="abas-pilula" aria-label="Hub do personagem">
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Mochila</span></button>
         <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6-6.6-1.9 6.6-1.9Z"/></svg><span class="aba-rotulo">Técnicas</span></button>
-        <button type="button" role="tab" id="hub-tab-missao" aria-controls="hub-painel-missao" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V4"/><path d="M6 4.5h11l-2.2 4 2.2 4H6"/></svg><span class="aba-rotulo">Missão</span></button>
       </div>
       <div role="tabpanel" id="hub-painel-mochila" aria-labelledby="hub-tab-mochila">
         <section id="cidade-inventario" class="inventario" aria-label="Inventário"></section>
@@ -266,8 +262,32 @@
         <p class="muted tecnicas-ajuda">A Via dá técnicas pelo nível; pergaminhos revelam outras. Só as técnicas da sua mão (o deck) entram em missões e duelos.</p>
         <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Técnicas, trilha e mestres"></section>
       </div>
-      <div role="tabpanel" id="hub-painel-missao" aria-labelledby="hub-tab-missao" hidden>
-        <h3 id="prep-titulo" tabindex="-1">Preparar missão</h3>
+    </section>
+    </div>
+    <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
+    <h2 id="sec-aventuras" class="visually-hidden">Aventuras</h2>
+
+    <div id="aventuras-vistas" class="segmentado aventuras-vistas" role="tablist" aria-label="Aventuras">
+      <button type="button" role="tab" id="aventuras-vista-jogar" aria-controls="aventuras-painel-jogar" aria-selected="true">Para jogar</button>
+      <button type="button" role="tab" id="aventuras-vista-andamento" aria-controls="aventuras-painel-andamento" aria-selected="false" tabindex="-1">Em andamento <small class="segmentado-conta" id="aventuras-andamento-conta"></small> <span class="contador" data-contador="grupo" hidden></span></button>
+      <button type="button" role="tab" id="aventuras-vista-historico" aria-controls="aventuras-painel-historico" aria-selected="false" tabindex="-1">Histórico</button>
+    </div>
+    <div role="tabpanel" id="aventuras-painel-jogar" aria-labelledby="aventuras-vista-jogar" data-porta="tudo">
+      <p id="aventuras-heroi" class="aventuras-heroi" hidden><label for="aventuras-heroi-select">Jogando com</label> <select id="aventuras-heroi-select"></select></p>
+      <div class="vazio-cta" id="jogar-vazio" hidden>
+        <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <p class="vazio-cta-texto">Crie seu herói para ver as missões, os contratos e as sagas.</p>
+        <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
+      </div>
+      <div id="aventuras-portas" class="aventuras-portas" role="group" aria-label="Portas: escolha o que jogar">
+        <button type="button" class="aventura-porta" data-porta="missoes" aria-pressed="false"><span class="porta-nome">Missões</span><span class="porta-texto">Histórias avulsas de uma noite</span><span class="porta-conta" data-conta="missoes"></span><span class="porta-selo" data-selo="missoes" hidden>Em andamento</span></button>
+        <button type="button" class="aventura-porta" data-porta="guilda" aria-pressed="false"><span class="porta-nome">Guilda</span><span class="porta-texto">Contratos do balcão e a Prova</span><span class="porta-conta" data-conta="guilda"></span><span class="porta-selo" data-selo="guilda" hidden>Em andamento</span></button>
+        <button type="button" class="aventura-porta" data-porta="sagas" aria-pressed="false"><span class="porta-nome">Sagas</span><span class="porta-texto">Histórias longas em atos e campanhas</span><span class="porta-conta" data-conta="sagas"></span><span class="porta-selo" data-selo="sagas" hidden>Em andamento</span></button>
+      </div>
+      <div id="mesa-erro" class="mesa-erro" role="alert" hidden></div>
+      <p id="aventuras-filtro" class="aventuras-filtro" hidden>Vendo: <strong id="aventuras-filtro-nome"></strong> <button type="button" id="aventuras-filtro-limpar" class="chip-filtro" aria-label="Ver tudo">Tudo <span aria-hidden="true">×</span></button></p>
+      <section id="aventuras-preparar" class="aventuras-secao" aria-labelledby="prep-titulo">
+        <h3 id="prep-titulo" tabindex="-1">Missões e contratos</h3>
         <div id="cidade-preparacao">
           <p id="prep-resumo" class="muted"></p>
           <p id="prep-atributos" class="muted"></p>
@@ -286,52 +306,59 @@
             <p class="muted prep-dif-regra" data-dif="normal">Caído e estável, os inimigos recuam e você se levanta com 1 PV.</p>
             <p class="muted prep-dif-regra" data-dif="implacavel">Os inimigos seguem atacando quem está caído (regra do SRD): cair costuma virar derrota.</p>
           </fieldset>
-          <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo">Preparar e iniciar</button></div>
-        </div>
-      </div>
-    </section>
-    </div>
-    <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
-    <h2 id="sec-saga" class="visually-hidden">Saga</h2>
-    <section id="saga-campanha" class="saga-campanha" aria-labelledby="sec-saga">
-      <div class="vazio-cta" id="saga-vazia" hidden>
-        <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
-        <p class="vazio-cta-texto">Crie seu herói para começar a Saga.</p>
-        <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
-      </div>
-      <div id="saga-lista"></div>
-      <!-- Reteste 10/12: no celular, o espaço embaixo do carrossel sugere o que fazer a seguir. -->
-      <section id="saga-mais" class="aventuras-mais saga-mais" aria-labelledby="saga-mais-titulo" hidden>
-        <h3 id="saga-mais-titulo">Enquanto isso</h3>
-        <p id="saga-mais-texto">Um contrato da Guilda ou uma campanha com amigos também dão XP e Runas.</p>
-        <div class="aventuras-mais-acoes">
-          <button type="button" class="botao-contorno" data-vazio-acao="aventuras" id="saga-mais-continuar" hidden><span class="saga-mais-rotulo">Continuar aventura</span><span id="saga-mais-qual" class="saga-mais-qual"></span></button>
-          <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
-          <button type="button" class="botao-contorno" data-vazio-acao="campanha">Campanha</button>
+          <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo" data-gasta-turno>Preparar e iniciar</button><button type="button" id="prep-mesa" class="botao-contorno" hidden>Abrir mesa</button></div>
         </div>
       </section>
-    </section>
+      <section id="aventuras-sagas" class="aventuras-secao saga-campanha" aria-labelledby="sec-saga">
+        <h3 id="sec-saga" tabindex="-1">Sagas</h3>
+        <div id="saga-lista"></div>
+        <h4 id="aventuras-campanhas-titulo" class="aventuras-campanhas-titulo" hidden>Campanhas em grupo</h4>
+        <div id="aventuras-campanhas" class="aventuras-campanhas" role="group" aria-labelledby="aventuras-campanhas-titulo" hidden></div>
+      </section>
     </div>
-    <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
-    <h2 id="sec-aventuras" class="visually-hidden">Suas aventuras</h2>
-    <div class="vazio-cta" id="aventuras-vazio" hidden>
-      <img src="/static/art/banners/farol-de-vespera-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
-      <p class="vazio-cta-texto">Nenhuma aventura ainda.</p>
-      <button type="button" class="botao-selo" data-vazio-acao="missoes">Ver missões</button>
-    </div>
-    <div id="aventuras" class="cards"></div>
-    <section id="aventuras-mais" class="aventuras-mais" aria-labelledby="aventuras-mais-titulo" hidden>
-      <h3 id="aventuras-mais-titulo">Próxima aventura</h3>
-      <p>Enquanto esta segue, dá para abrir outra: um contrato da Guilda ou um ato de saga.</p>
-      <div class="aventuras-mais-acoes">
-        <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
-        <button type="button" class="botao-contorno" data-vazio-acao="sagas">Ver sagas</button>
+    <div role="tabpanel" id="aventuras-painel-andamento" aria-labelledby="aventuras-vista-andamento" hidden>
+      <div class="vazio-cta" id="aventuras-vazio" hidden>
+        <img src="/static/art/banners/farol-de-vespera-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <p class="vazio-cta-texto">Nenhuma aventura ainda.</p>
+        <button type="button" class="botao-selo" data-vazio-acao="missoes">Ver missões</button>
       </div>
-    </section>
-    <details id="vazias">
-      <summary>Missões vazias</summary>
-      <div id="aventuras-vazias" class="cards"></div>
-    </details>
+      <div id="aventuras" class="cards"></div>
+      <section id="aventuras-mais" class="aventuras-mais" aria-labelledby="aventuras-mais-titulo" hidden>
+        <h3 id="aventuras-mais-titulo">Próxima aventura</h3>
+        <p>Enquanto esta segue, dá para abrir outra: um contrato da Guilda ou um ato de saga.</p>
+        <div class="aventuras-mais-acoes">
+          <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
+          <button type="button" class="botao-contorno" data-vazio-acao="sagas">Ver sagas</button>
+        </div>
+      </section>
+      <section id="aventuras-mesas" class="aventuras-secao" aria-labelledby="aventuras-mesas-titulo">
+        <h3 id="aventuras-mesas-titulo">Mesas em grupo</h3>
+        <details class="regra-curta">
+          <summary>De 2 a 8 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
+          <p>Cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
+        </details>
+        <ul id="grupo-lista" class="mesas-lista"></ul>
+        <p id="grupo-vazio" class="muted">Nenhuma mesa aberta. Em Para jogar, toque em "Abrir mesa" numa missão, num ato de saga ou numa campanha.</p>
+        <form id="amigos-codigo-form" class="mesa-codigo">
+          <label for="amigos-codigo">Entrar numa sala com o código (6 letras)</label>
+          <input id="amigos-codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: KRTWMA" required>
+          <button type="submit" class="botao-contorno">Entrar na sala</button>
+        </form>
+        <div id="grupo-discord" class="grupo-discord" hidden></div>
+      </section>
+    </div>
+    <div role="tabpanel" id="aventuras-painel-historico" aria-labelledby="aventuras-vista-historico" hidden>
+      <p id="historico-vazio" class="muted aventuras-historico-vazio" hidden>Nenhuma aventura concluída ainda. O que você terminar aparece aqui, com o herói e a data.</p>
+      <div id="aventuras-historico" class="cards"></div>
+      <section id="historico-mesas" class="aventuras-secao" aria-labelledby="historico-mesas-titulo" hidden>
+        <h3 id="historico-mesas-titulo">Em mesa</h3>
+        <ul id="grupo-historico" class="mesas-lista"></ul>
+      </section>
+      <details id="vazias">
+        <summary>Missões vazias</summary>
+        <div id="aventuras-vazias" class="cards"></div>
+      </details>
+    </div>
     <section id="estudio" hidden>
       <h2>Oficina privada</h2>
       <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
@@ -444,7 +471,7 @@
           <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar</button>
           <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena</button>
         </div>
-        <!-- Ajuste2 · 02: a diferença numa linha curta; o texto inteiro abre no "?" e descreve os dois botões. -->
+
         <details class="regra-curta treino-regra">
           <summary>Nenhum dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>
           <p id="treino-diferenca" class="muted treino-diferenca">Os dois só simulam a luta, sem você jogar, para testar a ficha: o Treino no nível e contra o oponente que você escolher, a Arena com fichas nos níveis 5, 11 e 17. Nenhum dá XP.</p>
@@ -457,50 +484,10 @@
       <p id="duelos-vazio" class="muted">Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
     </section>
     </div>
-    <div role="tabpanel" id="tela-grupo" class="lobby-tela" aria-labelledby="tela-tab-grupo" hidden>
-    <h2 id="sec-grupo" class="visually-hidden">Campanha em grupo</h2>
-    <section id="grupo" aria-label="Campanhas em grupo" data-modo="abrir">
-      <details class="regra-curta">
-        <summary>De 2 a 6 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
-        <p>Cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
-      </details>
-      <div id="grupo-discord" class="grupo-discord" hidden></div>
-      <div id="grupo-modos" class="segmentado grupo-modos" role="tablist" aria-label="Campanha">
-        <button type="button" role="tab" id="grupo-modo-abrir" data-modo="abrir" aria-controls="grupo-form" aria-selected="true">Abrir sala</button>
-        <button type="button" role="tab" id="grupo-modo-codigo" data-modo="codigo" aria-controls="amigos-codigo-form" aria-selected="false" tabindex="-1">Entrar com código</button>
-        <button type="button" role="tab" id="grupo-modo-mesas" data-modo="mesas" aria-controls="grupo-mesas" aria-selected="false" tabindex="-1">Minhas mesas <small class="segmentado-conta" id="grupo-mesas-conta"></small></button>
-      </div>
-      <div class="duelos-acoes">
-        <form id="grupo-form" class="duelo-cartao" novalidate>
-          <h3>Abrir uma sala</h3>
-          <div id="grupo-catalogo" class="hist-grade" role="group" aria-label="Histórias de campanha"></div>
-          <div hidden><label for="grupo-historia">História</label> <select id="grupo-historia" required></select></div>
-          <p id="grupo-historia-info" class="muted"></p>
-          <label for="grupo-personagem">Seu personagem</label>
-          <select id="grupo-personagem" required></select>
-          <p class="muted">"Abrir sala" no cartão abre a sala; lá dentro você chama amigos com 1 toque ou manda o código pelo WhatsApp.</p>
-          <div id="grupo-form-erro" class="grupo-form-erro" role="alert" hidden></div>
-        </form>
-        <div class="grupo-coluna">
-          <form id="amigos-codigo-form" class="duelo-cartao">
-            <h3>Entrar numa sala</h3>
-            <label for="amigos-codigo">Código de convite (6 letras)</label>
-            <input id="amigos-codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: KRTWMA" required>
-            <button type="submit" class="botao-contorno">Entrar na sala</button>
-          </form>
-          <section id="grupo-mesas" class="grupo-mesas" aria-labelledby="grupo-mesas-titulo">
-            <h3 id="grupo-mesas-titulo">Suas mesas</h3>
-            <ul id="grupo-lista" class="duelos-lista"></ul>
-            <p id="grupo-vazio" class="muted">Nenhuma mesa ainda. Abra uma e chame o grupo.</p>
-          </section>
-        </div>
-      </div>
-    </section>
-    </div>
     <div role="tabpanel" id="tela-amigos" class="lobby-tela" aria-labelledby="tela-tab-amigos" hidden>
     <h2 id="sec-amigos" class="visually-hidden">Amigos</h2>
     <section id="amigos" aria-label="Amigos">
-      <p id="amigos-convites" class="amigos-convites" hidden><span id="amigos-convites-texto"></span> <button type="button" id="amigos-ver-convites" class="botao-contorno">Ver na aba Campanha</button></p>
+      <p id="amigos-convites" class="amigos-convites" hidden><span id="amigos-convites-texto"></span> <button type="button" id="amigos-ver-convites" class="botao-contorno">Ver em Aventuras</button></p>
       <div class="duelos-acoes amigos-acoes">
         <form id="amigos-form" class="duelo-cartao">
           <h3>Adicionar amigo</h3>
@@ -520,7 +507,7 @@
       <div id="amigos-vazio" class="vazio-cta amigos-vazio" hidden>
         <img src="/static/art/banners/grupo-corvo-marinho-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
         <p class="vazio-cta-texto">Você ainda não tem amigos. Convide alguém pelo nome ou pelo código.</p>
-        <p class="muted">Amigos aparecem online na aba Heróis e entram na sua campanha com 1 toque.</p>
+        <p class="muted">Amigos aparecem online na aba Heróis e entram na sua mesa com 1 toque.</p>
       </div>
       <section id="amigos-junto-caixa" class="amigos-bloco" hidden>
         <h3>Jogaram com você</h3>
@@ -807,13 +794,14 @@
     <header class="topo">
       <button type="button" id="inicio">Início</button>
       <h1 id="saga-titulo">Crônica</h1>
-      <!-- Voz do narrador (Fase 0): lê a narração com a voz do aparelho. Só aparece se o navegador fala. -->
+
       <button type="button" id="voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <button type="button" id="abrir-ficha-aventura" aria-haspopup="dialog">Ficha</button>
-      <!-- Ação destrutiva fora do caminho: no menu "⋯", e o abandonar pede confirmação. -->
+
       <details class="menu-mais jogo-menu">
         <summary aria-label="Mais opções da missão">⋯</summary>
         <div class="menu-mais-lista">
+          <button type="button" id="som-alternar" aria-pressed="false">Silenciar os sons</button>
           <button type="button" id="abandonar" hidden>Abandonar missão</button>
         </div>
       </details>
@@ -833,9 +821,9 @@
             <ol id="ate-aqui-lista"></ol>
           </details>
         </section>
-        <!-- HUD fora da #cena: assim o "sticky" vale pela coluna inteira, não só pelo cabeçalho da cena. -->
+
         <div id="cena-estado" class="cena-estado" aria-live="polite"></div>
-        <!-- Celular: Mapa, Mochila e Diário abrem a folha de baixo (no computador ficam na coluna ao lado). -->
+
         <nav class="jogo-folhas" aria-label="Painéis da missão">
           <button type="button" class="jogo-folha-botao" id="jogo-abrir-mapa" aria-haspopup="dialog">Mapa <span class="jogo-folha-contador" data-contador-mapa></span></button>
           <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
@@ -846,7 +834,7 @@
         <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
         <div id="bestiario-novidade" class="bestiario-novidade" hidden></div>
         <h2 class="visually-hidden">Narração</h2>
-        <div class="log-moldura"><div id="log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
+        <div class="log-moldura"><div id="log" tabindex="0" role="log" aria-label="Narração da missão" aria-live="polite" aria-relevant="additions"></div></div>
         <div id="fim-missao" class="fim-missao" role="status" hidden>
           <p id="fim-missao-texto"></p>
           <div class="fim-missao-acoes">
@@ -893,7 +881,7 @@
             <button type="button" id="aviso-caido-abandonar" class="botao-secundario">Abandonar missão</button>
           </div>
           <p id="acao-aviso" class="acao-aviso" role="status" aria-live="polite" hidden></p>
-          <!-- Campo como chat: o "Agir" fica dentro do campo, sempre à vista; a regra do motor vira um "?". -->
+
           <div class="acao-campo">
             <label for="texto" class="visually-hidden">Sua ação</label>
             <textarea id="texto" name="texto" rows="1" maxlength="1500" placeholder="O que você faz?" aria-describedby="acao-dica"></textarea>
@@ -953,6 +941,7 @@
           <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
           <h3 id="painel-abertos-titulo" hidden></h3>
           <ul id="painel-abertos" class="pontos-abertos" hidden></ul>
+          <div id="painel-guilda" hidden></div>
           <h3 id="painel-perguntas-titulo" hidden>Perguntas em aberto</h3>
           <ul id="painel-perguntas" class="perguntas-abertas" hidden></ul>
           <h3>Linha do tempo</h3>
@@ -965,8 +954,7 @@
   <section id="grupo-mesa" class="gravura" hidden>
     <header class="topo">
       <button type="button" id="grupo-voltar" class="botao-icone"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Início</span></button>
-      <h1 id="grupo-titulo">Campanha</h1>
-      <!-- Voz do narrador também na mesa em grupo: lê a cena de cada rodada (mesmas preferências da missão). -->
+      <h1 id="grupo-titulo">Mesa em grupo</h1>
       <button type="button" id="grupo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="grupo-meta"></p>
@@ -978,11 +966,11 @@
         <section id="grupo-marcos" class="grupo-marcos" aria-label="Objetivo e marcos"></section>
         <section id="grupo-ecos" class="grupo-ecos" aria-label="Seus Ecos" hidden></section>
         <div id="grupo-combate" class="cena-combate" aria-live="polite" hidden></div>
-        <h2 class="visually-hidden">Crônica da campanha</h2>
+        <h2 class="visually-hidden">Crônica da partida</h2>
         <div class="log-moldura"><div id="grupo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
         <div id="grupo-preparo" class="grupo-preparo" hidden>
           <h2 class="saguao-titulo">Sala de espera</h2>
-          <!-- O código já nasce com a sala: fica no topo, sem clique extra, só para o anfitrião. -->
+
           <div id="saguao-codigo" class="saguao-codigo saguao-codigo-topo" hidden>
             <button type="button" id="saguao-gerar-codigo" class="botao-contorno" hidden>Gerar código da sala</button>
             <p id="saguao-codigo-caixa" hidden><span class="muted">Código da sala:</span> <strong id="saguao-codigo-valor" class="saguao-codigo-valor"></strong> <span id="saguao-codigo-validade" class="muted"></span></p>
@@ -1011,7 +999,7 @@
             </a>
             <span class="muted">Combine a jogada por voz antes de começar.</span>
           </p>
-          <button type="button" id="grupo-iniciar" class="botao-selo" aria-describedby="grupo-iniciar-aviso">Começar campanha</button>
+          <button type="button" id="grupo-iniciar" class="botao-selo" aria-describedby="grupo-iniciar-aviso">Começar</button>
           <p id="grupo-iniciar-aviso" class="saguao-aviso" hidden></p>
           <div class="saguao-lado">
           <section id="saguao-convidar" class="saguao-convidar" aria-labelledby="saguao-convidar-titulo" hidden>
@@ -1036,11 +1024,15 @@
           </div>
         </div>
         <div id="grupo-sozinho" class="grupo-sozinho" role="status" hidden>
-          <p>Os outros jogadores saíram. Você pode encerrar a campanha aqui ou continuar sozinho: a mesa segue a cada ação sua.</p>
+          <p>Os outros jogadores saíram. Você pode encerrar a partida aqui ou continuar sozinho: a mesa segue a cada ação sua.</p>
           <div class="acao-botoes">
             <button type="button" id="grupo-sozinho-continuar" class="botao-selo">Continuar sozinho</button>
-            <button type="button" id="grupo-sozinho-encerrar" class="botao-contorno">Encerrar a campanha</button>
+            <button type="button" id="grupo-sozinho-encerrar" class="botao-contorno">Encerrar a partida</button>
           </div>
+        </div>
+        <div id="grupo-pausa" class="grupo-sozinho" role="status" hidden>
+          <p>A partida está pausada. Tudo ficou salvo: a mesma rodada, as fichas e o mapa.</p>
+          <button type="button" id="grupo-retomar" class="botao-selo">Retomar de onde parou</button>
         </div>
         <form id="grupo-acao" hidden>
           <div id="grupo-frente-caixa" class="grupo-frente-caixa" hidden>
@@ -1059,6 +1051,7 @@
           <div class="acao-botoes">
             <button type="submit" id="grupo-pronto" class="botao-selo">Marcar pronto</button>
             <button type="button" id="grupo-narrar" class="botao-contorno" hidden>Narrar agora</button>
+            <button type="button" id="grupo-pausar" class="botao-contorno" hidden>Pausar</button>
           </div>
         </form>
         <div id="grupo-fim" class="fim-missao" role="status" hidden>
@@ -1078,7 +1071,7 @@
     <header class="topo">
       <button type="button" id="duelo-voltar" class="botao-icone"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Início</span></button>
       <h1 id="duelo-titulo">Duelo</h1>
-      <!-- Voz do narrador também no duelo: lê cada narração nova (mesmas preferências da missão). -->
+
       <button type="button" id="duelo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="duelo-meta"></p>
@@ -1319,6 +1312,7 @@
         <option value="essencia">Essência</option>
       </select>
       <button type="button" id="subir" hidden>Subir de nível (+2)</button>
+      <p id="asi-maximo" class="muted" hidden>Todos os atributos já estão no máximo (20).</p>
       <button type="button" id="rito" hidden>Cumprir rito de estágio</button>
       <ol id="ficha-aventura-trilha" class="milestone-track"></ol>
     </section>
@@ -1339,23 +1333,22 @@
   <script defer src="/static/retrato.js?v=11"></script>
   <script defer src="/static/aviso.js?v=4"></script>
   <script defer src="/static/inventario.js?v=28"></script>
-  <script defer src="/static/mapa.js?v=20"></script>
+  <script defer src="/static/mapa.js?v=21"></script>
   <script defer src="/static/banner.js?v=4"></script>
-  <script defer src="/static/historias.js?v=5"></script>
+  <script defer src="/static/historias.js?v=6"></script>
   <script defer src="/static/carrossel.js?v=1"></script>
-  <script defer src="/static/acao.js?v=5"></script>
+  <script defer src="/static/acao.js?v=6"></script>
   <script defer src="/static/desfecho.js?v=2"></script>
   <script defer src="/static/pontos.js?v=1"></script>
   <script defer src="/static/sombras.js?v=1"></script>
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=104"></script>
-  <script defer src="/static/duelos.js?v=29"></script>
-  <script defer src="/static/grupo.js?v=25"></script>
-  <script defer src="/static/amigos.js?v=1"></script>
+  <script defer src="/static/app.js?v=112"></script>
+  <script defer src="/static/duelos.js?v=34"></script>
+  <script defer src="/static/grupo.js?v=30"></script>
+  <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
-  <script defer src="/static/bestiario.js?v=1"></script>
-  <script defer src="/static/rankings-entrada.js?v=6"></script>
+  <script defer src="/static/rankings-entrada.js?v=8"></script>
 </body>
 </html>

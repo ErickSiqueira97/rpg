@@ -1,4 +1,4 @@
-// Amigos (aba Amigos do lobby), aviso discreto de pedidos/convites e "Sua campanha em grupo está rolando".
+// Amigos (aba Amigos do lobby), aviso discreto de pedidos/convites e "Sua mesa em grupo está rolando".
 // Usa api(), say() e rpgConfirmar() do app.js e rpgGrupo do grupo.js. Sem notificação push: o contador
 // é consultado a cada 45 s enquanto o lobby está aberto e visível.
 (function () {
@@ -140,11 +140,11 @@
       cont.textContent = String(d.total);
       cont.hidden = !d.total;
       cont.dataset.urgente = "true"; // pedido e convite pedem resposta sua
-      cont.setAttribute("aria-label", d.pedidos + " pedido(s) de amizade e " + d.convites + " convite(s) de campanha");
+      cont.setAttribute("aria-label", d.pedidos + " pedido(s) de amizade e " + d.convites + " convite(s) para mesa");
     }
     const conv = $("#amigos-convites");
     conv.hidden = !d.convites;
-    $("#amigos-convites-texto").textContent = d.convites === 1 ? "Você tem 1 convite de campanha." : "Você tem " + d.convites + " convites de campanha.";
+    $("#amigos-convites-texto").textContent = d.convites === 1 ? "Você tem 1 convite para uma mesa." : "Você tem " + d.convites + " convites para mesas.";
     const rolando = $("#campanha-rolando");
     rolando.hidden = !d.campanha;
     if (d.campanha) {
@@ -159,7 +159,7 @@
     if (id && window.rpgGrupo) rpgGrupo.abrir(id).catch((erro) => say(erro.message));
   });
   $("#amigos-ver-convites").addEventListener("click", () => {
-    if (window.irParaTela) irParaTela("grupo");
+    irParaAventuras(null, "andamento");
     if (window.rpgGrupo) rpgGrupo.carregar().catch(() => {});
   });
 
@@ -178,7 +178,8 @@
   async function entrarComCodigo(codigo) {
     const d = await post("/api/grupos/entrar-codigo", { codigo });
     if (window.rpgGrupo) await rpgGrupo.abrir(d.id);
-    say("Você entrou na sala. Escolha o herói que vai levar.");
+    // Fase 1d: o servidor já senta com um herói que serve para a campanha (troca no saguão até começar).
+    say("Você entrou na sala." + (d.meuEstado === "aceito" ? " Dá para trocar o herói até começar." : " Escolha o herói."));
   }
   $("#amigos-codigo-form").addEventListener("submit", async (evento) => {
     evento.preventDefault();

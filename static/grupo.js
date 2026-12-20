@@ -1,4 +1,4 @@
-// Campanha em grupo (aba Campanha do lobby e a mesa ao vivo). Usa api(), say() e mostrarLobby() do app.js.
+// Mesa em grupo: as mesas em Aventuras (Em andamento e Histórico) e a mesa ao vivo, de campanha ou de missão. Usa api(), say() e mostrarLobby() do app.js.
 //
 // Ritmo: todos escrevem a ação e marcam "Pronto"; quando o último fica pronto, o servidor resolve
 // cada ação (com as rolagens de cada um) e o mestre narra a rodada. A tela consulta a mesa a cada
@@ -9,8 +9,6 @@
   let mesaAtual = null;
   let espera = null;
   let fichas = [];
-  let historias = [];
-  let mesasListadas = [];
   let mesaModulo = null;
   let filaDados = Promise.resolve();  // rolagens em ordem, uma mesa de cada vez
   let ultimaMensagem = 0;
@@ -37,6 +35,21 @@
     b.addEventListener("click", aoClicar);
     return b;
   }
+  // "Marcar pronto" (auditoria de 17/12, Fase 1d): o que o botão mostra. Com a voz lendo, ele segue ativo; só
+  // espera enquanto o servidor narra (a ação iria para uma rodada que está fechando) e diz isso no rótulo.
+  function estadoDoPronto(d) {
+    const pronto = Boolean(d && d.minhaAcao && d.minhaAcao.pronto);
+    if (d && d.limiteIa && !pronto) return { habilitado: false, rotulo: "Marcar pronto", motivo: d.limiteIa.mensagem || "" };
+    if (d && d.narrando) {
+      return { habilitado: false, rotulo: "Aguarde a cena",
+        motivo: "O mestre está narrando. Escreva a próxima ação; o botão volta quando a cena chegar." };
+    }
+    return { habilitado: true, rotulo: pronto ? "Desmarcar pronto" : "Marcar pronto", motivo: "" };
+  }
+
+  // Fase 4.2+4.4: a mesa joga uma campanha ou uma missão; os textos seguem isso.
+  function que(d) { return d && d.tipo === "missao" ? "missão" : "campanha"; }
+
   async function acao(fn) {
     try { return await fn(); } catch (erro) { say(erro.message); return null; }
   }
@@ -65,318 +78,71 @@
     return a;
   }
 
-  // ------------------------------------------------------------------ lobby: criar e listar
+  // ------------------------------------------------------------------ lobby: as mesas em Aventuras
   function personagens(lista) {
     fichas = lista || [];
-    const sel = $("#grupo-personagem");
-    if (!sel) return;
-    // Herói adormecido não entra em mesa (o servidor recusa): fica de fora da escolha, como no saguão.
-    sel.replaceChildren(...fichas.filter((f) => !f.adormecido).map((f) => el("option", { value: f.id, textContent: f.nome + " · nível " + (f.nivel || 1) })));
-    if (window.rpgSelecaoUnica) window.rpgSelecaoUnica(sel);
   }
 
-  // Convite com chips dos amigos (online primeiro): tocar põe o nome no campo, sem digitar.
-  async function chipsConvite() {
-    const caixa = $("#grupo-convite-chips");
-    if (!caixa || !window.rpgAmigos || !rpgAmigos.paraConvite) return;
-    let amigos = [];
-    try { amigos = await rpgAmigos.paraConvite(); } catch (e) { amigos = []; }
-    const campo = $("#grupo-convidados");
-    const nomes = () => campo.value.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean);
-    caixa.replaceChildren(...amigos.slice(0, 12).map((a) => {
-      const b = el("button", { type: "button", className: "convite-chip", textContent: a.usuario });
-      b.setAttribute("aria-pressed", nomes().includes(a.usuario) ? "true" : "false");
-      b.addEventListener("click", () => {
-        const atuais = nomes();
-        const novos = atuais.includes(a.usuario) ? atuais.filter((n) => n !== a.usuario) : [...atuais, a.usuario];
-        campo.value = novos.join(", ");
-        b.setAttribute("aria-pressed", novos.includes(a.usuario) ? "true" : "false");
-      });
-      return b;
-    }));
-    caixa.hidden = !amigos.length;
-  }
-
-  const escolherModoGrupo = window.rpgSeletorDeModos ? rpgSeletorDeModos($("#grupo-modos"), $("#grupo")) : null;
-  let modoGrupoDecidido = false;
-
+  // Fase 4.2+4.4: a aba Campanha saiu. As mesas em aberto e os convites ficam em Aventuras, Em andamento; as
+  // encerradas, no Histórico. Abrir mesa é em Para jogar (static/aventuras.js), que recebe as mesas por "rpg:mesas".
   async function carregar() {
-    chipsConvite();
     const dados = await api("/api/grupos");
-    historias = dados.historias || [];
-    $("#grupo-historia").replaceChildren(...historias.map((h) => el("option", { value: h.id, textContent: h.titulo + " · " + h.lugar })));
-    const info = $("#grupo-historia-info");
-    const h = historias[0];
-    info.textContent = h ? h.objetivo + " (" + h.duracao + ")" : "";
-    const antes = $("#grupo-historia").value;
-    $("#grupo-historia").replaceChildren(...historias.map((x) => el("option", { value: x.id,
-      textContent: x.titulo + (x.atos > 1 ? " · " + x.atos + " noites" : "") + " · " + x.lugar })));
-    if (antes && historias.some((x) => x.id === antes)) $("#grupo-historia").value = antes;
     const discord = $("#grupo-discord");
     discord.replaceChildren();
     const b = botaoDiscord(dados.discordUrl);
     if (b) discord.append(el("p", { className: "muted", textContent: "Joguem juntos na call: o mestre narra aqui e vocês conversam lá." }), b);
     discord.hidden = !b;
-    mesasListadas = dados.mesas || [];
-    catalogo(); // depois das mesas: o status do cartão (em andamento, concluída) vem delas
-    // "Suas mesas" não repete a mesa que o cartão da história já leva ("Ir para a sala"/"Entrar na mesa"):
-    // ficam os convites e as mesas fora do catálogo (UX5-02, R10).
-    const noCartao = new Set(historias.map((x) => resumoHistoria(x).mesa).filter(Boolean).map((m) => m.id));
-    const lista = $("#grupo-lista");
-    const outras = dados.mesas.filter((m) => !noCartao.has(m.id));
-    lista.replaceChildren(...outras.map(cartao));
-    $("#grupo-vazio").hidden = outras.length > 0;
-    // Seletor "Abrir sala | Entrar com código | Minhas mesas" (UX5-04, L5): o número de mesas no segmento e,
-    // na primeira carga, uma mesa esperando você abre direto em "Minhas mesas".
-    $("#grupo-mesas-conta").textContent = outras.length ? String(outras.length) : "";
-    const esperando = outras.some((m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez));
-    if (escolherModoGrupo && !modoGrupoDecidido) { modoGrupoDecidido = true; if (esperando) escolherModoGrupo("mesas"); }
-    const pendentes = dados.mesas.filter((m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez)).length;
+    const mesas = dados.mesas || [];
+    const abertas = mesas.filter((m) => m.estado !== "encerrado");
+    const encerradas = mesas.filter((m) => m.estado === "encerrado");
+    const espera = (m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada);
+    abertas.sort((x, y) => espera(y) - espera(x));
+    $("#grupo-lista").replaceChildren(...abertas.map(cartao));
+    $("#grupo-vazio").hidden = abertas.length > 0;
+    $("#grupo-historico").replaceChildren(...encerradas.map(cartao));
+    $("#historico-mesas").hidden = !encerradas.length;
+    const pendentes = abertas.filter(espera).length;
     const cont = document.querySelector('[data-contador="grupo"]');
-    if (cont) { cont.textContent = String(pendentes); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
+    if (cont) { cont.textContent = String(pendentes || ""); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
+    document.dispatchEvent(new CustomEvent("rpg:mesas", { detail: { mesas } }));
     return dados;
   }
 
   function cartao(m) {
-    const li = el("li", { className: "duelo-cartao grupo-cartao" });
+    const li = el("li", { className: "mesa-linha" });
     const noite = m.ato && m.ato.total > 1 ? "Noite " + m.ato.numero + " de " + m.ato.total + " · " : "";
-    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera", ativo: "Em jogo · " + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
-    li.append(el("h4", { textContent: m.titulo }), el("p", { className: "muted", textContent: estados[m.estado] + " · anfitrião: " + m.anfitriaoNome }),
-      el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }));
-    if (m.meuEstado === "convidado") {
-      const sel = el("select", { "aria-label": "Seu personagem" });
-      sel.append(...fichas.map((f) => el("option", { value: f.id, textContent: f.nome })));
-      li.append(sel, botao("Aceitar", () => acao(async () => {
+    const fim = (m.resultado === "vitoria" ? "Concluída" : m.resultado === "derrota" ? "Derrota" : "Encerrada")
+      + (m.atualizada ? " em " + new Date(m.atualizada * 1000).toLocaleDateString("pt-BR") : "");
+    const estados = { lobby: "Na sala de espera", ativo: (m.pausada ? "Pausada · " : "Em jogo · ") + noite + "rodada " + m.rodada, encerrado: fim };
+    const convidado = m.meuEstado === "convidado";
+    const info = el("div", { className: "mesa-linha-info" }, [
+      el("h4", { textContent: m.titulo }),
+      el("p", { className: "muted", textContent: (m.tipo === "missao" ? "Missão em mesa · " : "Campanha · ") + (convidado ? "Convite de " + m.anfitriaoNome : estados[m.estado]) }),
+      el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }),
+    ]);
+    const acoes = el("div", { className: "mesa-linha-acoes" });
+    if (convidado) {
+      const sel = el("select");
+      sel.setAttribute("aria-label", "Seu herói para " + m.titulo);
+      sel.append(...fichas.filter((f) => !f.adormecido).map((f) => el("option", { value: f.id, textContent: f.nome })));
+      acoes.append(sel, botao("Aceitar", () => acao(async () => {
         const d = await api("/api/grupos/" + m.id + "/aceitar", { method: "POST", body: JSON.stringify({ personagemId: sel.value }) });
         await abrir(d.id);
       }), "botao-selo"), botao("Recusar", () => acao(async () => {
         await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
         await carregar();
       }), "botao-contorno"));
+      if (window.rpgSelecaoUnica) window.rpgSelecaoUnica(sel);
     } else {
-      li.append(botao(m.estado === "ativo" ? (m.suaVez ? "Sua ação" : "Entrar na mesa") : "Abrir", () => acao(() => abrir(m.id))));
+      // Fase 1d: a mesa pausada abre com "Retomar de onde parou" (static/grupo-ferramentas.js).
+      const b = botao(m.estado === "encerrado" ? "Rever" : m.estado === "lobby" ? "Ir para a sala" : (m.suaVez && !m.pausada ? "Sua ação" : "Entrar na mesa"),
+        () => acao(() => abrir(m.id)), m.estado === "encerrado" ? "botao-contorno" : "botao-selo");
+      b.setAttribute("aria-label", b.textContent + ": " + m.titulo);
+      acoes.append(b);
     }
+    li.append(info, acoes);
     return li;
   }
-
-  // Histórias de campanha num carrossel (static/carrossel.js), da mais fraca para a mais forte. O cartão mostra
-  // rank, nível, noites, tamanho do grupo, chefe final e recompensa; "Abrir esta sala" escolhe a história e
-  // abre o mesmo "Abrir esta sala?" do formulário, que continua embaixo (herói e convidados).
-  const carrosselPos = {};
-  // Bloqueio único (D1) também aqui: o rank vem do herói escolhido no formulário, com a mesma conta do
-  // servidor (rpgCarrossel.acessoRank). Uma sala já aberta (lobby ou em jogo) segue acessível.
-  function resumoHistoria(x, guilda) {
-    const minhas = mesasListadas.filter((m) => m.historiaId === x.id && m.meuEstado === "aceito");
-    const aberta = minhas.find((m) => m.estado === "lobby" || m.estado === "ativo") || null;
-    const vencida = minhas.some((m) => m.estado === "encerrado" && m.resultado === "vitoria");
-    const acesso = window.rpgCarrossel && rpgCarrossel.acessoRank ? rpgCarrossel.acessoRank(guilda, x.rankMinimo)
-      : { liberada: true, faltam: [] };
-    let status = "disponivel";
-    let faltam = x.faltam || [];
-    if (aberta) status = "andamento";
-    else if (x.liberada === false) status = "bloqueada";
-    else if (!acesso.liberada) { status = "bloqueada"; faltam = acesso.faltam; }
-    else if (vencida) status = "concluida";
-    return { status, rank: x.rank || null, rankMinimo: x.rankMinimo || null, nivel: x.nivel || null, mesa: aberta, faltam };
-  }
-  function textoRecompensa(r, soItens) {
-    r = r || {};
-    const itens = (r.itens || []).filter(Boolean);
-    return (soItens ? itens : [r.xp ? r.xp + " XP" : "", r.runas ? r.runas + " Runas" : "", ...itens]).filter(Boolean).join(" + ");
-  }
-  function catalogo() {
-    const host = $("#grupo-catalogo");
-    if (!host || !window.rpgCarrossel) return;
-    const heroi = $("#grupo-personagem").value;
-    const ficha = fichas.find((f) => f.id === heroi);
-    // Reteste 10/12: a Guilda resumida vem do servidor em cada herói de /api/personagens (rank e herói antigo),
-    // com a mesma conta de app/guilda.acesso. A ficha antiga não traz o bloco "guilda": antes o cartão lia
-    // ficha.ficha.guilda e, sem ele, liberava tudo. O bloco da ficha fica só de reserva.
-    const guilda = ficha ? (ficha.guilda || (ficha.ficha && ficha.ficha.guilda) || null) : null;
-    const rankHeroi = guilda ? guilda.rank : null;
-    const itens = rpgCarrossel.ordenar(historias.map((x, ordem) => ({ x, ordem, ...resumoHistoria(x, guilda) })));
-    const salvo = itens.findIndex((i) => i.x.id === carrosselPos.atual);
-    const inicio = salvo >= 0 ? salvo : rpgCarrossel.indiceInicial(itens, rankHeroi);
-    const caixa = el("div", { className: "grupo-carrossel" });
-    const detalhe = el("div", { className: "grupo-detalhe", id: "grupo-detalhe", hidden: true });
-    host.replaceChildren(caixa, detalhe);
-    let aberto = null;
-    const mostrarDetalhe = (i) => {
-      aberto = i;
-      detalhe.hidden = i == null;
-      host.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
-      if (i == null) { detalhe.replaceChildren(); return; }
-      detalhe.replaceChildren(detalheHistoria(itens[i].x));
-      const b = itens[i].elemento.querySelector(".carta-detalhes");
-      if (b) b.setAttribute("aria-expanded", "true");
-    };
-    itens.forEach((item, i) => {
-      const x = item.x;
-      const recompensa = textoRecompensa(x.recompensa, item.status === "concluida");
-      const jogadores = x.jogadores ? x.jogadores.min + " a " + x.jogadores.max + " jogadores" : "";
-      let acao = null;
-      if (item.status === "andamento") {
-        acao = { texto: item.mesa.estado === "ativo" ? "Entrar na mesa" : "Ir para a sala", aoClicar: () => acaoMesa(item.mesa.id) };
-      } else if (item.status !== "bloqueada") {
-        acao = { texto: item.status === "concluida" ? "Jogar de novo" : "Abrir sala", aoClicar: () => abrirSalaDa(x.id) };
-      }
-      item.titulo = x.titulo;
-      item.elemento = rpgCarrossel.carta({
-        titulo: x.titulo,
-        antes: x.lugar,
-        banner: x.banner,
-        status: item.status,
-        rank: item.rank,
-        rankMinimo: item.rankMinimo,
-        faltam: item.faltam,
-        // Bloqueado: cadeado e "Rank X exigido", sem botão. O caminho até a Prova fica num aviso único no topo.
-        desbloquear: null,
-        numeros: [x.nivel ? "Nível " + x.nivel : "", x.atos > 1 ? x.atos + " noites" : "1 noite", jogadores],
-        linhas: [
-          x.chefe ? "Chefe final: " + x.chefe : "",
-          recompensa ? (item.status === "concluida" ? "Você ganhou: " : "Recompensa: ") + recompensa : "",
-        ],
-        acao,
-        detalhes: () => {
-          if (aberto === i) { mostrarDetalhe(null); return; }
-          mostrarDetalhe(i);
-          detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
-        },
-        detalhesId: "grupo-detalhe",
-      });
-    });
-    rpgCarrossel.montar(caixa, {
-      rotulo: "Histórias de campanha",
-      itens,
-      inicio,
-      aoMudar: (i) => {
-        carrosselPos.atual = itens[i].x.id;
-        if (aberto != null) mostrarDetalhe(i);
-      },
-    });
-    carrosselPos.atual = itens[inicio] ? itens[inicio].x.id : null;
-    // Aviso único (como na Missão): "Faça a Prova da Guilda para liberar N campanhas" + "Ir à Prova".
-    if (window.rpgAvisoDaProva) {
-      rpgAvisoDaProva(host, itens.filter((i) => i.status === "bloqueada" && (i.faltam || []).includes("fazer a Prova da Guilda")).length,
-        ["campanha", "campanhas"], () => (window.rpgIrAGuilda ? rpgIrAGuilda(heroi) : Promise.resolve()).catch((erro) => say(erro.message)));
-    }
-    // Computador (reteste de 10/12): uma linha da grade + "Ver todas (N)", em vez de 2,3 telas de cartões.
-    if (rpgCarrossel.umaLinha) rpgCarrossel.umaLinha(caixa);
-  }
-  // A história do cartão vira a escolhida do formulário e abre o "Abrir esta sala?".
-  function abrirSalaDa(id) {
-    $("#grupo-historia").value = id;
-    $("#grupo-historia").dispatchEvent(new Event("change"));
-    pedirSala();
-  }
-  function acaoMesa(id) {
-    acao(() => abrir(id));
-  }
-  // Detalhes embaixo do carrossel: objetivo, duração e as noites.
-  function detalheHistoria(x) {
-    const card = el("article", { className: "saga-cartao grupo-detalhe-cartao" });
-    card.append(el("h3", { className: "saga-titulo", textContent: x.titulo }));
-    if (x.objetivo) card.append(el("p", { className: "saga-premissa", textContent: x.objetivo }));
-    if (x.duracao) card.append(el("p", { className: "muted", textContent: "Duração: " + x.duracao + "." }));
-    const recompensa = textoRecompensa(x.recompensa, false);
-    if (recompensa) card.append(el("p", { className: "muted", textContent: "Recompensa da primeira vez (somando as noites): " + recompensa + "." }));
-    if (x.recompensa && x.recompensa.epicoTexto) card.append(el("p", { className: "muted", textContent: x.recompensa.epicoTexto }));
-    const noites = el("ol", { className: "saga-atos saga-checklist" });
-    noites.setAttribute("aria-label", "Noites da campanha");
-    (x.listaAtos || []).forEach((a, i) => {
-      const li = el("li", { className: "saga-ato" });
-      li.dataset.estado = "disponivel";
-      const cabeca = el("div", { className: "saga-ato-cabeca" }, [
-        el("span", { className: "saga-ato-numero", textContent: "Noite " + (i + 1) }),
-        el("strong", { className: "saga-ato-titulo", textContent: a.titulo }),
-      ]);
-      li.append(cabeca);
-      if (a.resumo) li.append(el("p", { className: "saga-ato-resumo", textContent: a.resumo }));
-      noites.append(li);
-    });
-    card.append(noites);
-    return card;
-  }
-
-  // Mesmo caminho do botão "Criar sala": valida o formulário (herói escolhido) e abre o diálogo.
-  function pedirSala() {
-    const form = $("#grupo-form");
-    if (form.requestSubmit) form.requestSubmit();
-    else form.dispatchEvent(new Event("submit", { cancelable: true }));
-  }
-
-  $("#grupo-historia").addEventListener("change", () => {
-    const h = historias.find((x) => x.id === $("#grupo-historia").value);
-    $("#grupo-historia-info").textContent = h ? h.objetivo + " (" + h.duracao + ")" : "";
-  });
-  // Trocar o herói refaz os cartões: o rank (e o bloqueio) é o dele.
-  $("#grupo-personagem").addEventListener("change", () => catalogo());
-  // Erro ao abrir a sala: aparece junto do botão, não só na linha de status do topo,
-  // que fica fora da tela quando a pessoa rolou até a história. Antes parecia que "nada acontecia".
-  function erroSala(texto, atalho) {
-    const caixa = $("#grupo-form-erro");
-    caixa.replaceChildren(el("p", { textContent: texto }));
-    if (atalho) caixa.append(botao(atalho.texto, atalho.aoClicar, "botao-contorno"));
-    caixa.hidden = !texto;
-    if (!texto) return;
-    say(texto);
-    // No meio da tela: no celular o "Criar sala" fixo e as abas cobrem a parte de baixo.
-    caixa.scrollIntoView({ block: "center" });
-  }
-
-  // Sala que eu abri e ainda está esperando jogadores (a mais recente primeiro): o atalho do limite de mesas.
-  function minhaSalaAberta() {
-    return mesasListadas.find((m) => m.estado === "lobby" && m.anfitriao) || null;
-  }
-
-  $("#grupo-form").addEventListener("submit", (evento) => {
-    evento.preventDefault();
-    erroSala("");
-    if (!$("#grupo-historia").value) {
-      erroSala("As histórias de campanha ainda não carregaram. Toque na aba Campanha de novo.");
-      carregar().catch(() => {});
-      return;
-    }
-    if (!$("#grupo-personagem").value) {
-      erroSala(fichas.length ? "Seus heróis estão adormecidos. Acorde um na aba Heróis para abrir uma sala."
-        : "Crie um herói na aba Heróis para abrir uma sala.");
-      return;
-    }
-    (async () => {
-      // UX5-02 (R10): um verbo só, "Abrir sala" no cartão; o convite é feito dentro do saguão.
-      const campoConvite = $("#grupo-convidados");
-      const convidados = campoConvite ? campoConvite.value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean) : [];
-      const historia = historias.find((x) => x.id === $("#grupo-historia").value);
-      const ok = await rpgConfirmar({
-        titulo: "Abrir esta sala?",
-        texto: (historia ? "“" + historia.titulo + "”" : "A sala") + (convidados.length ? " com " + convidados.join(", ") + "." : ".")
-          + " Na sala você chama amigos com 1 clique ou manda um código. Sala sem ninguém por 30 minutos fecha sozinha.",
-        confirmar: "Abrir a sala",
-        cancelar: "Voltar",
-      });
-      if (!ok) return;
-      let d;
-      try {
-        d = await api("/api/grupos", { method: "POST", body: JSON.stringify({
-          historiaId: $("#grupo-historia").value, personagemId: $("#grupo-personagem").value, convidados }) });
-      } catch (erro) {
-        const codigo = erro.data && erro.data.codigo;
-        if (codigo === "mesas_abertas") {
-          // Limite de salas esperando: em vez de travar, leva para a sala que já está aberta.
-          await carregar().catch(() => {});
-          const aberta = minhaSalaAberta();
-          erroSala(erro.message, aberta ? { texto: "Ir para minha sala aberta", aoClicar: () => acao(() => abrir(aberta.id)) } : null);
-        } else {
-          erroSala(erro.message || "Não deu para abrir a sala. Tente de novo.");
-        }
-        return;
-      }
-      if (campoConvite) campoConvite.value = "";
-      // Depois de abrir: a mensagem é do saguão (U2), e some ao voltar ao lobby.
-      await acao(() => abrir(d.id));
-      say(convidados.length ? "Sala aberta. Os convidados veem o convite na aba Campanha." : "Sala aberta. Chame o grupo.");
-    })().catch((erro) => erroSala(erro.message || "Não deu para abrir a sala. Tente de novo."));
-  });
 
   // ------------------------------------------------------------------ a mesa
   async function abrir(id) {
@@ -406,8 +172,12 @@
       if ($("#grupo-mesa").hidden || !mesaAtual || document.hidden) return agendar();
       try {
         const pedida = mesaAtual.id;
+        const desenhadaAntes = desenhos;
         const d = await api("/api/grupos/" + pedida);
         if (!mesaAtual || mesaAtual.id !== pedida) return agendar();  // trocou de mesa no meio
+        // Controle de ordem (Fase 1d, "Ponte desmarcada na luta"): se outra resposta (a da sua ação, por exemplo)
+        // foi desenhada enquanto esta consulta viajava, esta é mais velha e não pode desfazer marcos nem PV.
+        if (desenhos !== desenhadaAntes) return agendar();
         mesaAtual = d;
         renderizar(d);
       } catch (e) { /* tenta de novo */ }
@@ -415,7 +185,15 @@
     }, 3000);
   }
 
+  let estadoVisto = "";
+  let desenhos = 0;  // quantas respostas já foram desenhadas (o polling descarta a que ficou para trás)
   function renderizar(d) {
+    desenhos += 1;
+    // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
+    if (d.estado !== estadoVisto) {
+      if (estadoVisto === "lobby") say("");
+      estadoVisto = d.estado;
+    }
     $("#grupo-titulo").textContent = d.titulo;
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
@@ -458,7 +236,8 @@
     // Jogadores: quem está pronto, vida
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
       const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
-      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" : "";
+      // PV temporários à vista (bug 7 do playtest de 15/12).
+      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · 🔥 Em Fúria" : "") : "";
       card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
         el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
@@ -504,19 +283,26 @@
     // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
     if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
     ferramentas(d);
+    // Fase 1d: o topo (Runas, nível e o contador único de turnos) atualiza a cada resposta da mesa.
+    if (d.meuTopo && window.rpgTopoDaMesa) window.rpgTopoDaMesa(d.meuTopo);
     // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
     lobby.hidden = d.estado !== "lobby";
-    form.hidden = d.estado !== "ativo";
+    form.hidden = d.estado !== "ativo" || Boolean(d.pausa);
     $("#grupo-jogadores").hidden = d.estado === "lobby";
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
     if (d.estado === "encerrado") {
-      const fins = { vitoria: "Campanha concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A campanha foi encerrada.",
-        inativa: "A campanha foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A campanha foi encerrada." };
-      $("#grupo-fim-texto").textContent = fins[d.resultado] || "A campanha terminou.";
+      const q = que(d);
+      const fins = { vitoria: q[0].toUpperCase() + q.slice(1) + " concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A " + q + " foi encerrada.",
+        derrota: "Todos os heróis caíram. Fim da " + q + ".",
+        inativa: "A " + q + " foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A " + q + " foi encerrada." };
+      // O que o seu herói ganhou, item por item (bug 1 do playtest de 15/12): a linha "Recompensa de <herói>" do registro.
+      const meu = (d.jogadores || []).find((j) => j.voce) || {};
+      const ganho = [...(d.mensagens || [])].reverse().find((m) => m.papel === "sistema" && meu.nome && m.texto.startsWith("Recompensa de " + meu.nome + ":"));
+      $("#grupo-fim-texto").textContent = (fins[d.resultado] || "A " + q + " terminou.") + (ganho ? " " + ganho.texto : "");
     }
     // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
     if (d.ligaPendente) window.rpgRankings?.posPartida?.();
@@ -533,12 +319,17 @@
       const limite = d.limiteIa;
       $("#grupo-limite-ia").hidden = !limite;
       $("#grupo-limite-ia").textContent = limite ? limite.mensagem + " A mesa segue sem a sua ação nas próximas rodadas." : "";
-      texto.disabled = pronto || d.narrando || Boolean(limite);
-      $("#grupo-pronto").disabled = Boolean(limite) && !pronto;
-      $("#grupo-pronto").textContent = pronto ? "Desmarcar pronto" : "Marcar pronto";
+      // Auditoria de 17/12: enquanto o mestre narra (e a voz lê), dá para escrever a próxima ação; o botão diz
+      // por que espera em vez de só ficar apagado. A voz não trava nada: a narração dela é só leitura.
+      texto.disabled = pronto || Boolean(limite);
+      const estadoPronto = estadoDoPronto(d);
+      $("#grupo-pronto").disabled = !estadoPronto.habilitado;
+      $("#grupo-pronto").textContent = estadoPronto.rotulo;
+      $("#grupo-pronto").title = estadoPronto.motivo;
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
-      $("#grupo-status").textContent = d.narrando ? "O mestre está narrando a rodada…"
+      // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
+      $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
@@ -577,13 +368,13 @@
     const eu = d.jogadores.find((j) => j.voce);
     $("#grupo-preparo-texto").textContent = d.anfitriao
       ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
-      : (eu && eu.estado === "convidado" ? "Escolha o herói que vai levar para entrar na mesa." : "Esperando o anfitrião começar a campanha.");
+      : (eu && eu.estado === "convidado" ? "Escolha o herói que vai levar para entrar na mesa." : "Esperando o anfitrião começar a " + que(d) + ".");
     // Assentos (UX5-04, L6): grade 3×2 de avatares redondos com o nome e "Pronto" ou "Escolhendo". O toque no
     // assento abre as ações daquela pessoa na folha (passar anfitrião, remover, adicionar amigo); o "+" do
     // assento livre leva ao "Chamar o grupo" (só o anfitrião convida).
     const porAssento = new Map(d.jogadores.map((j) => [j.assento, j]));
     const assentos = [];
-    for (let i = 0; i < (d.maxJogadores || 6); i++) {
+    for (let i = 0; i < (d.maxJogadores || 8); i++) {
       const j = porAssento.get(i);
       if (!j) {
         const livre = d.anfitriao
@@ -607,7 +398,7 @@
       if (d.anfitriao && j.pendente) acoes.push(botaoReconvidar(j, () => { if (window.rpgFolha) rpgFolha.fechar(); }));
       if (d.anfitriao && !j.voce) {
         if (j.estado === "aceito") acoes.push(botao("Passar anfitrião", () => acao(async () => {
-          const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: j.usuario + " passa a começar a campanha, convidar e remover.",
+          const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: j.usuario + " passa a começar a partida, convidar e remover.",
             confirmar: "Passar", cancelar: "Voltar" });
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/anfitriao", { usuario: j.usuario })); }
         }), "botao-contorno"));
@@ -640,6 +431,7 @@
       assentos.push(li);
     }
     $("#saguao-assentos").replaceChildren(...assentos);
+    $("#saguao-assentos").dataset.lugares = String(d.maxJogadores || 8);
     // Meu herói: o convidado aceita escolhendo; quem já está pronto pode trocar.
     const meu = $("#saguao-meu");
     if (eu && document.activeElement && document.activeElement.tagName === "SELECT" && meu.contains(document.activeElement)) { /* não redesenha com o seletor aberto */ }
@@ -660,6 +452,7 @@
     liga(d);
     const iniciar = $("#grupo-iniciar");
     iniciar.hidden = !d.anfitriao;
+    iniciar.textContent = "Começar " + que(d);
     iniciar.disabled = aceitos.length < (d.minimo || 2);
     iniciar.title = iniciar.disabled ? "Precisa de pelo menos " + (d.minimo || 2) + " prontos" : "";
     // O title não aparece no toque: o motivo fica escrito na tela.
@@ -714,7 +507,7 @@
   function desenharAmigosConvite(d) {
     const naSala = new Map(d.jogadores.map((j) => [j.usuario.toLowerCase(), j]));
     const pausas = new Map((d.pausasConvite || []).map((p) => [p.usuario.toLowerCase(), p]));
-    const cheia = d.jogadores.length >= (d.maxJogadores || 6);
+    const cheia = d.jogadores.length >= (d.maxJogadores || 8);
     $("#saguao-amigos").replaceChildren(...amigosConvite.map((a) => {
       const j = naSala.get(a.usuario.toLowerCase());
       const pausa = pausas.get(a.usuario.toLowerCase());
@@ -788,7 +581,9 @@
     caixa.replaceChildren(el("p", { className: "inv-bloco-titulo", textContent: "Jogaram com você" }),
       el("ul", { className: "amigos-lista" }, outros.map((j) => el("li", { className: "amigo-cartao" }, [
         el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: j.usuario })]),
-          el("p", { className: "muted", textContent: j.nome || "" })]),
+          // "Jogaram com você: erick" (Fase 1d): o herói do parceiro tinha o nome de quem lia, e a linha parecia
+          // ser você mesmo. A conta vem em destaque e o herói vem rotulado como herói.
+          el("p", { className: "muted", textContent: j.nome ? "herói: " + j.nome : "" })]),
         el("div", { className: "amigo-botoes" }, [rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar)]),
       ]))));
   }
@@ -841,7 +636,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=4").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=6").then((m) => {
       m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
       return m;
     });
@@ -862,7 +657,7 @@
       const mesa = $("#grupo-mesa");
       mesa.dataset.mesaRolando = "";
       try {
-        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=18");
+        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=21");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
         const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
         for (const r of rolagens) {
@@ -927,7 +722,7 @@
         mesaAtual = d;
         renderizar(d);
       } finally {
-        $("#grupo-pronto").disabled = Boolean(mesaAtual && mesaAtual.limiteIa && !mesaAtual.minhaAcao.pronto);
+        $("#grupo-pronto").disabled = Boolean(mesaAtual) && !estadoDoPronto(mesaAtual).habilitado;
       }
     });
   });
@@ -949,8 +744,8 @@
   $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
   $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
     const ok = await rpgConfirmar({
-      titulo: "Encerrar a campanha?",
-      texto: "A campanha termina aqui, sem recompensa desta noite. Seu herói, a ficha e os itens continuam.",
+      titulo: "Encerrar a " + que(mesaAtual) + "?",
+      texto: "Ela termina aqui, sem recompensa desta parte. Seu herói, a ficha e os itens continuam.",
       confirmar: "Encerrar",
       cancelar: "Continuar jogando",
     });
@@ -975,7 +770,7 @@
       cancelar: "Ficar na sala",
     } : {
       titulo: "Sair desta mesa?",
-      texto: "Você não volta para esta campanha depois de sair.",
+      texto: "Você não volta para esta mesa depois de sair.",
       confirmar: "Sair da mesa",
       cancelar: "Ficar na mesa",
     });
@@ -996,11 +791,12 @@
     document.title = "RPG Multiverso";
     $("#grupo-mesa").hidden = true;
     mostrarLobby();
-    if (window.irParaTela) irParaTela("grupo");
+    atualizarSaguao();
+    irParaAventuras(null, "andamento");
     carregar().catch((erro) => say(erro.message));
   });
   $("#grupo-fim-voltar").addEventListener("click", () => $("#grupo-voltar").click());
-  $("#tela-tab-grupo").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
+  $("#tela-tab-aventuras").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
 
   window.rpgGrupo = { carregar, personagens, abrir };
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);

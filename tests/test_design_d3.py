@@ -40,9 +40,12 @@ def test_setas_do_carrossel_fora_do_cartao():
 def test_aventuras_viram_carrossel_com_o_par_padrao():
     carregar = _funcao(JS, "async function carregarSagas()")
     assert "renderizarAventuras(ativas)" in carregar
-    render = _funcao(JS, "function renderizarAventuras(ativas)")
-    assert "rpgCarrossel.montar(host" in render and 'rotulo: "Aventuras"' in render
-    carta = _funcao(JS, "function cartaCarrosselAventura(saga, abrirDetalhes)")
+    # Fase 4.1: o mesmo carrossel em Em andamento e em Histórico (concluídas), cada um com o seu rótulo.
+    render = _funcao(JS, "function renderizarAventuras(todas)")
+    assert 'rotulo: "Aventuras em andamento"' in render and 'rotulo: "Aventuras concluídas"' in render
+    montar = _funcao(JS, "function montarCarrosselAventuras(lista, sagas, o)")
+    assert "rpgCarrossel.montar(host" in montar and "rotulo: o.rotulo" in montar
+    carta = _funcao(JS, "function cartaCarrosselAventura(saga, abrirDetalhes, detalhesId)")
     for rotulo in ('"Continuar"', '"Recomeçar"', '"Rever"'):
         assert rotulo in carta
     assert "detalhes: abrirDetalhes" in carta and "banner: capaDaAventura(saga)" in carta
@@ -73,7 +76,8 @@ def test_atos_em_algarismos_arabicos():
 def test_botoes_do_cartao_numa_linha_so():
     saga = _funcao(JS, "function cartaCarrosselSaga(item, abrirDetalhes)")
     assert 'texto: "Jogar", aoClicar: () => jogarAto(proximo.roteiroId)' in saga
-    assert '"Abrir sala"' in GRUPO and '"Abrir esta sala",' not in GRUPO
+    campanhas = (RAIZ / "static" / "aventuras.js").read_text(encoding="utf-8")  # Fase 4.2+4.4: o cartão mudou de casa
+    assert '"Abrir mesa"' in campanhas and '"Abrir esta sala",' not in campanhas + GRUPO
 
 
 def test_titulo_com_hifen_nao_quebra_no_hifen():
@@ -84,8 +88,10 @@ def test_titulo_com_hifen_nao_quebra_no_hifen():
 
 
 def test_criar_sala_nao_cobre_o_cartao():
-    regra = D3.split('#grupo-form button[type="submit"] {')[1].split("}")[0]
-    assert "position: static" in regra and "width: 100%" in regra
+    # Fase 4.2+4.4: o formulário (e o botão fixo que cobria o cartão) saiu; quem abre a mesa é o botão do cartão.
+    gravura = (RAIZ / "static" / "gravura.css").read_text(encoding="utf-8")
+    html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
+    assert "#grupo-form" not in D3 + gravura and 'id="grupo-form"' not in html
 
 
 def test_gemas_da_ranqueada_desenhadas_iguais():

@@ -109,7 +109,7 @@ def _golpe_extra(rotulo: str, alvo: dict, seed: str, ataque: int, lados: int, da
     total = usado + ataque
     ca = int(alvo.get("ca") or 13)
     if usado == 1 or (usado != 20 and total < ca):
-        return f"{rotulo} contra {alvo.get('nome') or 'o alvo'}: {usado} + {ataque} = {total} vs CA {ca} — erro."
+        return f"{rotulo} contra {alvo.get('nome') or 'o alvo'}: {usado} + {ataque} = {total} vs CA {ca} — errou."
     dano = sum(roll_die(rng, lados) for _ in range(max(1, dados))) if lados else 1
     alvo["vida"] = max(0, int(alvo.get("vida") or 0) - dano)
     alvo["ativo"] = True

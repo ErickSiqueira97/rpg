@@ -120,7 +120,7 @@ As 12 fontes ficam em `app/engine/fontes.py` (registro e regras) e na ficha em `
 | Eco Invocado | "invoco um eco" | 4 PE, 1 por missão | aliado por 3 rodadas: +4 no ataque, 1d8 + 2 necrótico (no Pastor de Sombras, vira uma sombra: veja "Sombras do Pastor de Sombras") |
 | Afinidade | elemento da Via ou `elementoAfinidade` | sem custo | +2 de dano nas técnicas do elemento |
 | Território | "meu território: luz/cobertura/ruído" | 1 por descanso longo (ou por missão) | 2 rodadas com vantagem em ataques e testes |
-| Chamado do Poço | automático; "uso a restauração do Poço" | 3 objetivos por dia, sorteados entre 8 | cada objetivo vale 10% do XP de um contrato do rank do herói (E 30, D 80, C 180, B 340, A 470, S 720); 3/3 carrega a Restauração do Poço (veja "Chamado do Poço e traço Sistema") |
+| Chamado do Poço | automático; "uso a restauração do Poço" | 3 objetivos por dia, sorteados entre 8 | cada objetivo vale 10% do XP de um contrato do rank do herói (E 18, D 48, C 108, B 204, A 282, S 432); 3/3 carrega a Restauração do Poço (veja "Chamado do Poço e traço Sistema") |
 | Rito do Sino | "faço o rito do sino de proteção/comunicação/passagem" fora de combate | sem custo | proteção: nível + 4 PV temporários; comunicação e passagem viram fato travado |
 
 Testes: `tests/test_fontes_de_poder.py` (semente fixa, mais a API da aba Técnicas).

@@ -35,14 +35,12 @@ def test_boas_vindas_cabe_numa_linha_com_fechar():
     assert re.search(r"\.boas-vindas:not\(\[hidden\]\) \{ display: flex", _ler("ux.css"))
 
 
-def test_home_tem_continuar_grande_com_missao_e_progresso():
+def test_heroi_sem_atalho_que_abre_a_missao_direto():
+    # Redesenho de Heróis (19/12): o cartão grande de "Continuar" do topo de Heróis abria a missão direto, pulando o
+    # painel. O que está em andamento mora em Aventuras › Em andamento (com o ponto na aba).
     js = _ler("duelos.js")
-    item = _funcao(js, "function itemContinuar(saga)")
-    for pedaco in ('"pendencia pendencia-continuar"', '"continuar-titulo"', "botao-selo", '"Continuar"'):
-        assert pedaco in item, pedaco
-    assert "barra" in item, "o cartão mostra o progresso da missão"
-    css = _ler("ux.css")
-    assert "#tela-aventuras:not([hidden])) .pendencia-continuar { display: none; }" in css, "não repetir Continuar em Aventuras"
+    assert "function itemContinuar(" not in js and "pendencia-continuar" not in js
+    assert 'contador("aventuras", sagasLobby.length' in js
 
 
 def test_sem_atalhos_da_home_que_repetem_as_abas():
@@ -97,8 +95,8 @@ def test_select_de_personagem_some_com_um_heroi_so():
 
 def test_regras_longas_viram_ajuda_recolhida():
     html = _ler("index.html")
-    duelos = html[html.index('id="tela-duelos"'):html.index('id="tela-grupo"')]
-    grupo = html[html.index('id="tela-grupo"'):html.index('id="tela-amigos"')]
+    duelos = html[html.index('id="tela-duelos"'):html.index('id="tela-amigos"')]
+    grupo = html[html.index('id="aventuras-mesas"'):html.index('id="aventuras-painel-historico"')]
     assert duelos.count('class="regra-curta"') >= 2
     assert grupo.count('class="regra-curta"') >= 1
 
@@ -108,8 +106,8 @@ def test_desafio_sugere_rivais_e_convite_tem_chips_de_amigos():
     assert 'id="desafio-nome"' in html and 'list="desafio-sugestoes"' in html and '<datalist id="desafio-sugestoes">' in html
     assert "async function sugerirRivais(recentes)" in _ler("duelos.js")
     assert 'id="grupo-convite-chips"' not in html, "UX5-02: o convite é feito dentro do saguão"
-    grupo = _ler("grupo.js")
-    assert "async function chipsConvite()" in grupo and "convite-chip" in grupo
+    # Os amigos online primeiro, com convite de 1 toque, dentro do saguão.
+    assert 'id="saguao-amigos"' in html and "/convidar" in _ler("grupo.js")
 
 
 def test_amigos_tem_um_campo_so_para_adicionar():
@@ -118,9 +116,9 @@ def test_amigos_tem_um_campo_so_para_adicionar():
     amigos = amigos[:amigos.index("</div>\n    <div role=\"tabpanel\"") if "</div>\n    <div role=\"tabpanel\"" in amigos else len(amigos)]
     assert 'id="amigos-nome"' in amigos and 'type="search"' in amigos and "busca-linha" in amigos
     assert ">Adicionar<" in amigos
-    # O código de sala mora em Campanha, junto de "Suas mesas".
-    grupo = html[html.index('id="tela-grupo"'):html.index('id="tela-amigos"')]
-    assert 'id="amigos-codigo-form"' in grupo and "grupo-coluna" in grupo
+    # O código de sala mora em Aventuras › Em andamento, junto das mesas.
+    mesas = html[html.index('id="aventuras-mesas"'):html.index('id="aventuras-painel-historico"')]
+    assert 'id="amigos-codigo-form"' in mesas and 'id="amigos-codigo-form"' not in amigos
 
 
 # ------------------------------------------------------------------ Hub do herói
@@ -159,7 +157,7 @@ def test_treino_usa_chips_e_mora_em_duelos():
     for sel in ("treino-nivel", "treino-dif", "treino-tipo"):
         assert re.search(rf'<select id="{sel}"[^>]*class="select-chips"', html), sel
     # UX5-02 (R2): Treino e Arena saíram do hub do herói e viraram o modo "Treino contra bot" em Duelos.
-    duelos = html[html.index('id="tela-duelos"'):html.index('id="tela-grupo"')]
+    duelos = html[html.index('id="tela-duelos"'):html.index('id="tela-amigos"')]
     assert 'id="treino"' in duelos and "Treino contra bot" in duelos and 'class="treino-acoes"' in duelos
     assert "hub-tab-treino" not in html and "hub-painel-treino" not in html
     js = _ler("app.js")

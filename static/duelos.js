@@ -106,44 +106,6 @@
     return li;
   }
 
-  // Home (UX-3): a aventura em andamento vira o cartão grande de "Continuar": herói, missão e progresso.
-  // UX5-02 (R6): é o único "card de retomada", com a arte da missão atrás do texto.
-  function itemContinuar(saga) {
-    const li = el("li", { className: "pendencia pendencia-continuar" });
-    const capa = typeof capaDaAventura === "function" ? capaDaAventura(saga) : null;
-    if (capa && window.rpgBanner) {
-      const arte = el("div", { className: "continuar-arte" });
-      arte.setAttribute("aria-hidden", "true");
-      const svg = rpgBanner.desenhar(capa, { titulo: saga.titulo });
-      svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-      arte.append(svg);
-      li.append(arte);
-      li.dataset.arte = "true";
-    }
-    const texto = el("div", { className: "continuar-texto" });
-    texto.append(el("span", { className: "continuar-rotulo", textContent: "Aventura em andamento" }));
-    const titulo = "Aventura em andamento: " + saga.titulo + (saga.personagemNome ? " · " + saga.personagemNome : "");
-    const p = el("p", { title: titulo });
-    p.append(el("strong", { className: "continuar-titulo", textContent: saga.titulo }));
-    if (saga.personagemNome) p.append(el("span", { className: "continuar-heroi", textContent: " · " + saga.personagemNome }));
-    texto.append(p);
-    const marcos = Object.values(saga.marcos || {});
-    if (marcos.length) {
-      const feitos = marcos.filter(Boolean).length;
-      const barra = el("span", { className: "barra-vida continuar-barra" });
-      barra.setAttribute("aria-hidden", "true");
-      const cheio = el("span");
-      cheio.style.width = Math.round((100 * feitos) / marcos.length) + "%";
-      barra.append(cheio);
-      texto.append(el("span", { className: "continuar-progresso", textContent: feitos + " de " + marcos.length + " marcos" }), barra);
-    }
-    const botao = el("button", { type: "button", className: "botao-selo", textContent: "Continuar" });
-    botao.setAttribute("aria-label", "Continuar " + saga.titulo);
-    botao.addEventListener("click", () => abrirSaga(saga.id).catch((e) => say(e.message)));
-    li.append(texto, botao);
-    return li;
-  }
-
   // Sino do topo (UX5-02, R6): sua vez e convites (duelo, grupo e amizade) numa lista só, com badge.
   // O lobby fica só com o card de retomada.
   function irPara(tela) { return () => { $("#avisos").open = false; if (window.irParaTela) window.irParaTela(tela); }; }
@@ -169,7 +131,7 @@
     });
     const numero = (nome) => Number((document.querySelector('[data-contador="' + nome + '"]') || {}).textContent || 0) || 0;
     const grupo = numero("grupo");
-    if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", irPara("grupo"), false));
+    if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", () => { $("#avisos").open = false; irParaAventuras(null, "andamento"); }, false));
     const amigos = numero("amigos");
     if (amigos) lista.append(itemPendencia(amigos === 1 ? "1 pedido de amizade" : amigos + " pedidos de amizade", "Ver", irPara("amigos"), false));
     const total = vez.length + convites.length + grupo + amigos;
@@ -181,7 +143,7 @@
   }
   ["grupo", "amigos"].forEach((nome) => {
     const span = document.querySelector('[data-contador="' + nome + '"]');
-    if (span && typeof MutationObserver === "function") new MutationObserver(renderizarSino).observe(span, { childList: true, characterData: true, subtree: true });
+    if (span && typeof MutationObserver === "function") new MutationObserver(() => { renderizarSino(); contarAventurasNaAba(); }).observe(span, { childList: true, characterData: true, subtree: true });
   });
 
   function renderizarPendencias() {
@@ -190,15 +152,13 @@
     const lista = $("#pendencias-lista");
     lista.replaceChildren();
     renderizarSino();
-    const recente = sagasLobby[0];
-    if (recente) lista.append(itemContinuar(recente));
+    // Redesenho de Heróis (19/12): o cartão de retomada ("Continuar") saiu do topo de Heróis. Ele abria a missão
+    // direto, pulando o painel; o que está em andamento mora em Aventuras › Em andamento, com o ponto na aba.
     $("#pendencias").hidden = lista.childElementCount === 0;
-    // O cartão do herói não repete "Jogar" quando o card de retomada já leva à aventura dele.
-    window.rpgRetomadaHeroi = recente ? recente.personagemId || "" : "";
-    if (typeof marcarJogarRepetido === "function") marcarJogarRepetido();
     const urgentes = vez.length + convites.length;
     contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
     contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");
+    contarAventurasNaAba();
     // Selo no botão Início das telas de jogo: lembra que há duelo esperando.
     ["#inicio", "#duelo-voltar"].forEach((sel) => {
       const botao = $(sel);
@@ -206,6 +166,13 @@
       botao.dataset.pendente = urgentes ? String(urgentes) : "";
       botao.setAttribute("aria-label", urgentes ? "Início, " + urgentes + " duelo(s) esperando você" : "Início");
     });
+  }
+
+  // Aba Aventuras: mesa esperando você (convite ou a sua vez) é ação sua e mostra o número; sem isso, só o ponto.
+  function contarAventurasNaAba() {
+    const mesas = Number((document.querySelector('[data-contador="grupo"]') || {}).textContent || 0) || 0;
+    contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + " mesa(s) esperando você" : sagasLobby.length + " em andamento");
+    if (mesas) document.querySelector('[data-contador="aventuras"]').dataset.urgente = "true";
   }
 
   function contador(nome, valor, rotulo) {
@@ -323,7 +290,10 @@
       abrirBtn.addEventListener("click", () => abrir(r.duelo).catch((e) => say(e.message)));
       estado.append(abrirBtn);
     } else if (r.naFila) {
-      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido.";
+      // Fase 1d: duelo ranqueado com a sua ficha real; a fila começa com ±1 nível e abre com a espera.
+      const n = r.janelaNivel;
+      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido"
+        + (n == null ? "." : n >= 20 ? ", de qualquer nível." : ", até " + n + " nível(is) de diferença (abre com a espera).");
     } else {
       estado.textContent = "Fora da fila de duelo ranqueado.";
     }
@@ -380,7 +350,7 @@
   function carregarTela() {
     telaCarregando = telaCarregando || new Promise((pronto, falhou) => {
       const script = document.createElement("script");
-      script.src = "/static/duelo-tela.js?v=1";
+      script.src = "/static/duelo-tela.js?v=5";
       script.onload = pronto;
       script.onerror = () => { telaCarregando = null; script.remove(); falhou(new Error("Não deu para abrir o duelo agora. Tente de novo.")); };
       document.head.append(script);

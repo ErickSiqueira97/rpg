@@ -18,7 +18,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - run: pip install -r requirements.txt pytest-cov==7.1.0
+      # requirements-gerador.txt: PyYAML e Pillow, só para o importador de missões e os testes dele (Fase 1 do Plano Master).
+      - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0
       - name: pytest
         run: pytest -q --cov=app --cov-report=
       # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
@@ -70,7 +71,8 @@ jobs:
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
       - name: servidor local em modo falso
         run: |
-          DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main > /tmp/servidor.log 2>&1 &
+          # CADASTRO_MAX_POR_IP: os scripts de tela criam mais de 5 contas do mesmo IP (o padrão de produção é 5 por hora).
+          DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=50 python -m app.main > /tmp/servidor.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/saude > /dev/null && break; sleep 1; done
       - name: telas
         # Plano de 14/12, Fase B: axe-core (WCAG 2.1 A e AA) em cada tela; a base fica em docs/acessibilidade.json.
@@ -78,6 +80,16 @@ jobs:
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
+      # Fase 0 (A1): conta sem o aceite do termo age, vê o modal, aceita e joga na mesma sessão (360, 412 e 1366).
+      - name: termo de conduta (A1)
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-termo-a1.mjs /tmp/telas-ci/termo
+      # Fase 4.1 (Unificação): o painel Aventuras (vistas, portas, campanhas, preparar e iniciar, caixas) em 360, 412 e 1366.
+      - name: painel Aventuras (4.1)
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-aventuras.mjs /tmp/telas-ci/aventuras
+      # Redesenho de Heróis e Técnicas (19/12): mestre-detalhe no computador, um cartão por vez no celular, sem botão de
+      # missão, convite sem vão, Técnicas sem caixa dentro de caixa, em 360, 412 e 1366.
+      - name: Heróis e Técnicas
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-herois-tecnicas.mjs /tmp/telas-ci/herois-tecnicas
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log
@@ -115,7 +127,7 @@ jobs:
       - name: pip-audit
         run: |
           set +e
-          pip-audit -r requirements.txt --format markdown > auditoria.md
+          pip-audit -r requirements.txt -r requirements-gerador.txt --format markdown > auditoria.md
           codigo=$?
           echo "## Dependências com falha conhecida" >> "$GITHUB_STEP_SUMMARY"
           cat auditoria.md >> "$GITHUB_STEP_SUMMARY"
@@ -166,3 +178,31 @@ jobs:
       - name: log do container
         if: always()
         run: docker logs rpg-ci 2>&1 | tail -50
+
+  postgresql:
+    name: PostgreSQL 16 e migração
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rpg
+          POSTGRES_PASSWORD: rpg-ci
+          POSTGRES_DB: rpg_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rpg -d rpg_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RPG_TEST_POSTGRES_URL: postgresql://rpg:rpg-ci@127.0.0.1:5432/rpg_ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py

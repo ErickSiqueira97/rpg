@@ -180,6 +180,31 @@ def _chegar(world: dict, viagem: dict) -> list[str]:
     return [f"⚓ Dia {viagem['dia']}: {NAVIOS[viagem['navio']]['nome'].capitalize()} chega a {rota['destino']}. A travessia acabou."]
 
 
+def _rodada_da_mesa(world: dict, viagem: dict) -> list[str] | None:
+    """Na mesa, o navio anda um dia por rodada, não um por herói que pede: consome a rodada
+    da viagem e devolve a recusa quando ela já andou nesta rodada (None = pode seguir)."""
+    rodada = world.get("rodadaGrupo")
+    if rodada is None:
+        return None
+    if viagem.get("rodada") == rodada:
+        return ["O navio já seguiu viagem nesta rodada."]
+    viagem["rodada"] = rodada
+    return None
+
+
+def _falha_do_encontro(world: dict, viagem: dict, seed: str, falha: dict, cabeca: str) -> list[str]:
+    """A falha do encontro do dia: dano do mar (que não mata) e/ou um dia a mais de viagem."""
+    partes = []
+    if falha.get("dano"):
+        dano = roll_die(roller(f"{seed}|viagem|dano|{viagem['dia']}"), int(falha["dano"]))
+        # O mar machuca, mas não mata: a viagem deixa o herói com 1 PV no pior caso.
+        world["vida"] = max(1, int(world.get("vida") or 1) - dano)
+        partes.append(f"{dano} de dano (vida {world['vida']}/{world.get('vidaMax')})")
+    if _atrasar(viagem, int(falha.get("atraso") or 0)):
+        partes.append("um dia a mais de viagem")
+    return [f"{cabeca} — falha" + (": " + ", ".join(partes) if partes else "") + "."]
+
+
 def avancar(world: dict, seed: str, bonus_de) -> list[str]:
     """Passa um dia de viagem. `bonus_de(pericia, atributo)` devolve (bônus, vantagem, desvantagem) do herói."""
     viagem = estado(world)
@@ -188,6 +213,9 @@ def avancar(world: dict, seed: str, bonus_de) -> list[str]:
     if viagem.get("chegou"):
         return [f"O navio já chegou a {ROTAS[viagem['rota']]['destino']}."]
     rota = ROTAS[viagem["rota"]]
+    repetida = _rodada_da_mesa(world, viagem)
+    if repetida is not None:
+        return repetida
     viagem["dia"] = int(viagem.get("dia") or 0) + 1
     total_dias = rota["dias"] + int(viagem.get("atraso") or 0)
     if viagem["dia"] >= total_dias:
@@ -227,15 +255,7 @@ def avancar(world: dict, seed: str, bonus_de) -> list[str]:
             world["inventario"] = [*(world.get("inventario") or []), encontro["item"]]
             linhas.append(f"Você guarda {encontro['item']} na mochila.")
         return linhas
-    partes = []
-    if falha.get("dano"):
-        dano = roll_die(roller(f"{seed}|viagem|dano|{viagem['dia']}"), int(falha["dano"]))
-        # O mar machuca, mas não mata: a viagem deixa o herói com 1 PV no pior caso.
-        world["vida"] = max(1, int(world.get("vida") or 1) - dano)
-        partes.append(f"{dano} de dano (vida {world['vida']}/{world.get('vidaMax')})")
-    if _atrasar(viagem, int(falha.get("atraso") or 0)):
-        partes.append("um dia a mais de viagem")
-    linhas.append(f"{cabeca} — falha" + (": " + ", ".join(partes) if partes else "") + ".")
+    linhas += _falha_do_encontro(world, viagem, seed, falha, cabeca)
     return linhas
 
 

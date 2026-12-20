@@ -10,13 +10,14 @@ import sqlite3
 import threading
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
 from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
 from app.db_esquema import ESQUEMA_BASE
+from app.db_target import resolve_database_target
 from app.echo_store import EchoStoreMixin
 from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.carteira_store import CarteiraStoreMixin
@@ -80,7 +81,12 @@ def _registrar_bestiario(db, user_ids, world: dict | None, now: int | None = Non
     `luta` (o id da saga) faz cada vitória contar uma vez só (Bestiário 2)."""
     from app.bestiario import registrar
 
-    registrar(db, user_ids, world, int(now if now is not None else time.time()), luta)
+    quando = int(now if now is not None else time.time())
+    registrar(db, user_ids, world, quando, luta)
+    from app.caca import registrar as registrar_avistadas
+
+    if isinstance(user_ids, str):  # sinais de caça percebidos na missão solo; a mesa grava os de cada herói
+        registrar_avistadas(db, user_ids, world, quando)
 
 
 class AberturaJaGravada(Exception):
@@ -107,22 +113,39 @@ class User:
 
 
 class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin):
-    def __init__(self, path: str):
-        if path != ":memory:":
-            Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(path, check_same_thread=False)
-        self._db.row_factory = sqlite3.Row
-        self._db.execute("PRAGMA foreign_keys = ON")
-        self._db.execute("PRAGMA busy_timeout = 5000")
-        if path != ":memory:":
-            self._db.execute("PRAGMA journal_mode = WAL")
+    def __init__(self, path: str, database_url: str | None = None):
+        target = resolve_database_target(path, database_url)
         self._lock = threading.RLock()
-        self._migrate()
-        self._migrate_runas_to_wallets()
-        self._migrate_memory()
-        self._migrate_admin()
-        self._migrate_tempo_jogado()
-        self._migrate_robustez_rochoso()
+        startup = nullcontext()
+        if target.backend == "postgresql":
+            from app.db_postgres import PostgresConnection
+
+            self._db = PostgresConnection(target.location)
+            startup = self._db.startup()
+        else:
+            if path != ":memory:":
+                Path(path).parent.mkdir(parents=True, exist_ok=True)
+            self._db = sqlite3.connect(path, check_same_thread=False)
+            self._db.row_factory = sqlite3.Row
+            self._db.execute("PRAGMA foreign_keys = ON")
+            self._db.execute("PRAGMA busy_timeout = 5000")
+            if path != ":memory:":
+                self._db.execute("PRAGMA journal_mode = WAL")
+        try:
+            with startup:
+                self._migrate()
+                if target.backend == "postgresql":
+                    self._db.commit()
+                self._migrate_runas_to_wallets()
+                self._migrate_memory()
+                if target.backend == "postgresql":
+                    self._db.commit()
+                self._migrate_admin()
+                self._migrate_tempo_jogado()
+                self._migrate_robustez_rochoso()
+        except BaseException:
+            self._db.close()
+            raise
 
     def close(self) -> None:
         with self._lock:
@@ -168,13 +191,16 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         self._db.execute("""CREATE TABLE IF NOT EXISTS bestiario_premios (
             user_id TEXT NOT NULL, premio TEXT NOT NULL, personagem_id TEXT NOT NULL, em INTEGER NOT NULL,
             PRIMARY KEY (user_id, premio))""")
+        from app.caca import TABELA as bestiario_avistadas
+
+        self._db.execute(bestiario_avistadas)  # Fase 4.2+4.4: espécies percebidas por sinal, sem encontro
         character_columns = {row[1] for row in self._db.execute("PRAGMA table_info(characters)")}
         if "sheet_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN sheet_json TEXT")
         if "satchel_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN satchel_json TEXT")
         uso_columns = {row[1] for row in self._db.execute("PRAGMA table_info(narrador_uso)")}
-        for coluna in ("sucessos", "falhas_formato", "tokens"):
+        for coluna in ("sucessos", "falhas_formato", "tokens", "tokens_cache"):
             if coluna not in uso_columns:
                 self._db.execute(f"ALTER TABLE narrador_uso ADD COLUMN {coluna} INTEGER NOT NULL DEFAULT 0")
         user_columns = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
@@ -391,7 +417,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     (hash_token(token), user_id, now),
                 )
                 self._db.execute("COMMIT")
-            except sqlite3.IntegrityError:
+            except BaseException:
                 self._db.execute("ROLLBACK")
                 raise
             row = self._db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -1033,13 +1059,13 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         """Contador do dia do painel ADM por slot (provedor:modelo; linhas antigas: só o provedor): chamadas, sucessos, falhas por cota, timeout e
         formato (JSON/texto inválido) e tokens (reais quando o provedor informa, senão estimados)."""
         coluna = {"chamada": "chamadas", "cota": "falhas_cota", "timeout": "falhas_timeout", "ok": "sucessos",
-                  "formato": "falhas_formato", "tokens": "tokens"}.get(evento)
+                  "formato": "falhas_formato", "tokens": "tokens", "cache": "tokens_cache"}.get(evento)
         if coluna is None:
             return
         with self._lock:
             self._db.execute(
                 f"INSERT INTO narrador_uso (day, provedor, {coluna}) VALUES (?, ?, ?) "
-                f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = {coluna} + excluded.{coluna}",
+                f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = narrador_uso.{coluna} + excluded.{coluna}",
                 (day, (provedor or "?")[:120], max(0, int(quantidade))),
             )
             self._db.commit()
@@ -1047,13 +1073,14 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
     def narrador_uso_do_dia(self, day: str) -> list[dict]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT provedor, chamadas, sucessos, falhas_cota, falhas_timeout, falhas_formato, tokens "
+                "SELECT provedor, chamadas, sucessos, falhas_cota, falhas_timeout, falhas_formato, tokens, tokens_cache "
                 "FROM narrador_uso WHERE day = ? ORDER BY chamadas DESC, provedor",
                 (day,),
             ).fetchall()
         return [{"provedor": r["provedor"], "chamadas": int(r["chamadas"]), "sucessos": int(r["sucessos"]),
                  "falhasCota": int(r["falhas_cota"]), "falhasTimeout": int(r["falhas_timeout"]),
-                 "falhasFormato": int(r["falhas_formato"]), "tokens": int(r["tokens"])} for r in rows]
+                 "falhasFormato": int(r["falhas_formato"]), "tokens": int(r["tokens"]),
+                 "tokensCache": int(r["tokens_cache"] or 0)} for r in rows]
 
     def guardar_pausa_narrador(self, slot: str, ate: float, motivo: str, chave_fp: str = "") -> None:
         """Pausa longa de um slot da fila (cota do dia ou do mês, chave recusada, formato): sobrevive a
@@ -1063,9 +1090,10 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
             self._db.execute(
                 "INSERT INTO narrador_pausa (slot, ate, motivo, chave_fp) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(slot) DO UPDATE SET "
-                "ate = CASE WHEN chave_fp = excluded.chave_fp THEN MAX(ate, excluded.ate) ELSE excluded.ate END, "
-                "motivo = CASE WHEN chave_fp <> excluded.chave_fp OR excluded.ate >= ate "
-                "THEN excluded.motivo ELSE motivo END, chave_fp = excluded.chave_fp",
+                "ate = CASE WHEN narrador_pausa.chave_fp = excluded.chave_fp "
+                "THEN MAX(narrador_pausa.ate, excluded.ate) ELSE excluded.ate END, "
+                "motivo = CASE WHEN narrador_pausa.chave_fp <> excluded.chave_fp OR excluded.ate >= narrador_pausa.ate "
+                "THEN excluded.motivo ELSE narrador_pausa.motivo END, chave_fp = excluded.chave_fp",
                 ((slot or "?")[:120], int(ate), (motivo or "")[:40], (chave_fp or "")[:16]),
             )
             self._db.commit()
@@ -1096,7 +1124,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         with self._lock:
             self._db.execute(
                 "INSERT INTO turnos_ia (user_id, day, turnos) VALUES (?, ?, 1) "
-                "ON CONFLICT(user_id, day) DO UPDATE SET turnos = turnos + 1",
+                "ON CONFLICT(user_id, day) DO UPDATE SET turnos = turnos_ia.turnos + 1",
                 (user_id, day),
             )
             self._db.commit()

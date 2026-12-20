@@ -6,11 +6,13 @@ from typing import Any
 
 from app.engine.math import (
     ATTRIBUTES,
+    ATTR_NAMES,
     MEIA_CIRCLE,
     MEIA_PE,
     PACTO_PE,
     PLENA_CIRCLE,
     PLENA_PE,
+    SKILLS,
     level_for_xp,
     modifier,
     proficiency,
@@ -194,6 +196,39 @@ def blank_sheet(
     }
 
 
+# Raças que dão perícia (texto em app/catalog.RACES). O Humano escolhe uma; sem escolha, a primeira desta ordem
+# que a ficha ainda não tem. Fase 1d: a perícia da raça era só texto e nunca entrava na ficha.
+PERICIAS_DA_RACA = {"humano": 1}
+_ORDEM_DA_PERICIA_HUMANA = ("percepcao", "intuicao", "atletismo", "persuasao", "investigacao", "furtividade",
+                            "sobrevivencia", "medicina", "acrobacia", "enganacao", "intimidacao", "historia")
+
+
+def pericias_da_raca(sheet: dict) -> list[str]:
+    """Perícias que a raça dá: a escolhida na criação (`periciasRaca`) ou a padrão, para fichas antigas."""
+    escolhidas = [p for p in sheet.get("periciasRaca") or [] if p in SKILLS]
+    vagas = PERICIAS_DA_RACA.get(str(sheet.get("racaId") or ""), 0)
+    if escolhidas or not vagas:
+        return escolhidas[:vagas] if vagas else []
+    ja_tem = set(sheet.get("pericias") or [])
+    return [p for p in _ORDEM_DA_PERICIA_HUMANA if p not in ja_tem][:vagas]
+
+
+def pericias_proficientes(sheet: dict) -> set[str]:
+    """Classe, origem e raça: tudo que soma proficiência num teste de perícia."""
+    return set(sheet.get("pericias") or []) | set(pericias_da_raca(sheet))
+
+
+def garantir_pericias_da_raca(sheet: dict) -> dict:
+    """Grava a perícia da raça na ficha (criação, respec e fichas antigas)."""
+    da_raca = pericias_da_raca(sheet)
+    if da_raca:
+        sheet["periciasRaca"] = da_raca
+        sheet["pericias"] = list(dict.fromkeys([*(sheet.get("pericias") or []), *da_raca]))
+    else:
+        sheet.pop("periciasRaca", None)
+    return sheet
+
+
 def apply_sheet_traits(sheet: dict, attributes: dict[str, int]) -> dict:
     """Recalcula PV, PE, especialização e restrições após aplicar raça/classe/traço."""
     updated = dict(sheet)
@@ -215,6 +250,7 @@ def apply_sheet_traits(sheet: dict, attributes: dict[str, int]) -> dict:
         updated["inspiracao"] = True
     if updated.get("traco") == "nulo":
         updated["viaId"] = ""
+    garantir_pericias_da_raca(updated)
     return recompute_pe(updated, attributes)
 
 
@@ -292,11 +328,16 @@ def apply_asi(attributes: dict[str, int], sheet: dict, choice: dict) -> tuple[di
         name = choice.get("atributo")
         if name not in ATTRIBUTES:
             raise ValueError("Escolha um atributo.")
+        if int(updated[name]) >= 20:
+            raise ValueError(f"{ATTR_NAMES.get(name, name)} já está no máximo (20) — escolha outro atributo.")
         updated[name] = min(20, int(updated[name]) + 2)
     elif mode == "dois":
         names = choice.get("atributos") or []
         if len(names) != 2 or len(set(names)) != 2 or any(name not in ATTRIBUTES for name in names):
             raise ValueError("Escolha dois atributos diferentes.")
+        for name in names:
+            if int(updated[name]) >= 20:
+                raise ValueError(f"{ATTR_NAMES.get(name, name)} já está no máximo (20) — escolha outro atributo.")
         for name in names:
             updated[name] = min(20, int(updated[name]) + 1)
     else:
@@ -382,6 +423,9 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         else:
             text += f" (melhor que {armor['nome'].removeprefix('um ').removeprefix('uma ')}, que daria {armor_ac})"
 
+    from app.engine.magias_srd import ca_magica, halo_ca
+
+    base, text = ca_magica(world, base, text, agi, armor)  # Casaca de Tinta (SRD 5.2.1, Etapa 4, Lote M2)
     parts = [text]
     if sheet.get("racaId") == "automato":
         base += 1
@@ -421,7 +465,10 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         temp = max(temp, 2 if grade in {"maior", "suprema"} else 1)
     if world.get("defesa"):
         temp += 2
-    temp = min(2, temp)
+    from app.engine.magias_m3 import ca_extra
+
+    # Halo de Guarda (Lote M2), Casca de Cerne e Laço de Guarda (Lote M3) entram no teto de +2 do bônus temporário.
+    temp = min(2, temp + halo_ca(world) + ca_extra(world))
     if temp:
         parts.append(f"bônus temporário +{temp}")
     total = min(permanent_cap + 2, capped + temp)

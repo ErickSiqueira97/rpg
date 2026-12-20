@@ -13,6 +13,7 @@ from app.factory import create_app
 from app.missions import CATALOG, SAL, STARTER, format_script
 from app.missoes_c6 import MISSOES_C6
 from app.missoes_c10 import MISSOES_C10
+from app.missoes_geradas import MISSOES_GERADAS
 from app.missoes_topo import MISSOES_TOPO
 from app.travessias import TRAVESSIAS
 from app.story import (
@@ -28,7 +29,7 @@ from app.story import (
 
 ATTRS = {"forca": 14, "agilidade": 16, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 10}
 
-MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS, *MISSOES_C10, *MISSOES_TOPO)]  # Fases C6, C8, C10 e plano de 15/12
+MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS, *MISSOES_C10, *MISSOES_TOPO, *MISSOES_GERADAS)]  # Fases C6, C8, C10, plano de 15/12 e importador (Fase 1 do Plano Master)
 
 
 def _hero(classe="cacador"):
@@ -56,13 +57,19 @@ def _concluir(world, patch, texto="entrego a caixa a Maíra", progresso=None):
     return new, updates
 
 
-def test_conclusao_sem_campo_marcos_fecha_quando_o_inimigo_caiu():
+def test_inimigo_caido_nao_fecha_sozinho_o_marco_narrativo_e_a_acao_no_marco_fecha():
+    """Fase 2, item 15 (era test_conclusao_sem_campo_marcos_fecha_quando_o_inimigo_caiu): vencer o Guardião não
+    descobre, de brinde, a causa do farol. A missão segue até o jogador ir atrás da causa; aí ela fecha."""
     world = initial_world(_hero(), STARTER)
     world["inimigos"][0]["vida"] = 0
     world["progressoConclusao"]["guardiaoDerrotado"] = True  # o motor marcou na luta
-    # Combate vencido neste turno é progresso real: o desfecho fecha o marco narrativo.
     done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
                               progresso=CAIU_NO_TURNO)
+    assert done["objetivoStatus"] == "ativa"
+    assert not done["progressoConclusao"]["causaDescoberta"]
+    done, updates = _concluir(done, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
+                              texto="Descubro a causa do farol apagado e entrego a caixa a Maíra",
+                              progresso=_teste_vencido("investigacao"))
     assert done["objetivoStatus"] == "concluida"
     assert done["recompensaElegivel"] is True
     assert done["progressoConclusao"]["causaDescoberta"] is True
@@ -93,6 +100,7 @@ def test_missao_antiga_sem_marcos_novos_ainda_conclui():
     world["progressoConclusao"] = {"causaDescoberta": False, "guardiaoDerrotado": True, "escolhaFinal": "", "caixaAberta": False}
     assert [item["id"] for item in mission_markers(world)] == ["causaDescoberta", "guardiaoDerrotado", "escolhaFinal"]
     done, _updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo escondeu a caixa"},
+                               texto="Descubro a causa do farol e escondo a caixa",  # Fase 2, item 15: a ação cita a causa
                                progresso=_teste_vencido("investigacao"))
     assert done["objetivoStatus"] == "concluida" and markers_satisfied(done)
 
@@ -115,6 +123,7 @@ def test_motor_marca_inimigo_final_vencido_em_qualquer_missao():
 def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
     hero = _hero()
     world = initial_world(hero, SAL)
+    world["pistas"] = ["sal derramado no cais"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     world["npcs"] = [{"nome": "Tico", "presente": True}]
     base = {"intencao": "atacar", "tipo": "ataque", "atributo": "forca", "pericia": "", "dificuldade": "medio",
             "vantagem": "nenhuma", "condicao": "", "falha": "nenhum", "circulo": 1, "via": "", "cobertura": "",
@@ -131,7 +140,7 @@ def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
 
 def test_segunda_missao_no_catalogo_com_marcos_proprios():
     # As duas missões curtas de sempre; o resto do catálogo são os contratos da Guilda (Fase 2b).
-    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal", *MISSOES_C6_IDS}
+    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal", "cripta-de-khorval", *MISSOES_C6_IDS}
     world = initial_world(_hero(), SAL)
     assert world["roteiroId"] == "livro-do-sal"
     assert [item["id"] for item in world["marcosConclusao"]] == ["ladraoIdentificado", "suspeitoVencido", "destinoDoLivro"]
@@ -174,10 +183,13 @@ def test_missao_do_rizzo_guardiao_ferido_e_inativo_conclui_no_desfecho():
     # Regra nova: render o Guardião ferido pede um teste vencido contra ele no turno.
     done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
                               "intimido o guardião a se render", progresso=_teste_vencido("intimidacao"))
-    assert done["objetivoStatus"] == "concluida"
-    assert done["recompensaElegivel"] is True
     assert done["progressoConclusao"]["guardiaoDerrotado"] is True
     assert done["inimigos"][0]["vida"] == 0
+    # Fase 2, item 10: render o Guardião não decide o destino da caixa; a missão fecha quando o jogador escolhe.
+    assert done["objetivoStatus"] != "concluida"
+    done, _updates = _concluir(done, {"objetivoStatus": "concluida"}, "entrego a caixa a Maíra")
+    assert done["objetivoStatus"] == "concluida"
+    assert done["recompensaElegivel"] is True
 
 
 def test_inimigo_intacto_e_inativo_continua_barrando_o_fim():

@@ -9,7 +9,7 @@
   // ------------------------------------------------------------------ textos fixos
   const SELO_ESTADO = {
     preparada: "No deck", aprendida: "Aprendida", descoberta: "Descoberta",
-    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho",
+    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho", outra_via: "Outra Via",
   };
   const FILTROS = [["todas", "Todas"], ["espadas", "Ataque"], ["paus", "Defesa"], ["ouros", "Magia"], ["copas", "Suporte"]];
   const ORDEM_ESTADO = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3, sem_pergaminho: 4 };
@@ -93,6 +93,97 @@
     mao_sombra: "M7 21 L7 12 Q7 10 9 10 L9 5 Q9 3 10.5 3 Q12 3 12 5 L12 9 L12 4 Q12 2.5 13.5 2.5 Q15 2.5 15 4 L15 10 Q17 9 18 11 L16 17 Q15 21 11 21 Z M4 6 Q6 4 8 6 M16 18 Q19 20 21 18",
     aurora: "M2 18 L22 18 M5 18 A7 7 0 0 1 19 18 M12 4 L12 8 M5 8 L7.5 10.5 M19 8 L16.5 10.5 M2 13 L5 13.5 M22 13 L19 13.5",
     sol_julgador: "M12 7 A5 5 0 1 0 12.01 7 Z M12 2 L12 4 M12 20 L12 22 M2 12 L4 12 M20 12 L22 12 M5 5 L6.5 6.5 M17.5 17.5 L19 19 M19 5 L17.5 6.5 M6.5 17.5 L5 19 M12 10 L12 14 M10 12 L14 12",
+    // SRD 5.2.1, Etapa 4, Lote M1 (os truques): glifos provisórios, um por técnica.
+    brasa: "M4 21 L4 15 Q4 12 7 12 L17 12 Q20 12 20 15 L20 21 M12 2 Q16 6 15.5 8.5 Q15 11 12 11 Q9 11 8.5 8.5 Q8 6 10.5 4 Q10.5 7 12 7.5 Q12.5 5 12 2 Z",
+    estalo: "M12 9 A3 3 0 1 0 12.01 9 Z M12 2 L12 6 M12 18 L12 22 M2 12 L6 12 M18 12 L22 12 M5 5 L8 8 M16 16 L19 19 M19 5 L16 8 M8 16 L5 19",
+    geada: "M12 2 L12 22 M3.3 7 L20.7 17 M3.3 17 L20.7 7 M10 4 L12 6 L14 4 M10 20 L12 18 L14 20 M4 10 L6 11 L5 13 M20 14 L18 13 L19 11",
+    escarnio: "M4 4 Q12 1 20 4 Q21 13 12 21 Q3 13 4 4 Z M7 9 L10 8 M14 8 L17 9 M7 14 Q12 18 17 13 Q12 15 7 14 Z",
+    rumo: "M12 2 A10 10 0 1 0 12.01 2 Z M12 5 L14.5 12 L12 19 L9.5 12 Z M9.5 12 L14.5 12",
+    toque_bobina: "M5 21 L5 13 Q5 11 7 11 L7 7 Q7 6 8 6 Q9 6 9 7 L9 11 L13 11 Q15 11 15 13 L15 21 M17 2 L14 7 L18 7 L15 12",
+    peconha: "M4 4 Q8 3 9 7 L10 12 L7 10 Z M12 9 Q15 13 15 15 Q15 17.5 12.5 17.5 Q10 17.5 10 15 Q10 13 12 9 Z M17 13 Q19 16 19 17.5 Q19 19.5 17 19.5 Q15 19.5 15 17.5 Q15 16 17 13 Z M20 6 L22 5 M18 9 L21 9",
+    madeira: "M16 2 L20 6 L8 18 L5 21 L3 19 L6 16 Z M12 10 L14 12 M9 13 L11 15 M15 5 Q13 3 11 5",
+    fagulha: "M12 2 L13.5 10.5 L22 12 L13.5 13.5 L12 22 L10.5 13.5 L2 12 L10.5 10.5 Z M18 4 L19 6 L21 6.5 L19 7 L18 9 L17 7 L15 6.5 L17 6 Z",
+    alvo: "M12 3 A9 9 0 1 0 12.01 3 Z M12 7 A5 5 0 1 0 12.01 7 Z M12 11 A1 1 0 1 0 12.01 11 Z M12 12 L21 3 M18 3 L21 3 L21 6",
+    amparo: "M12 2 L20 5 Q20 15 12 22 Q4 15 4 5 Z M12 8 L12 16 M8 12 L16 12",
+    gole: "M5 9 L17 9 L16 20 Q16 21 15 21 L7 21 Q6 21 6 20 Z M17 11 Q21 11 20.5 14 Q20 17 16.5 17 M9 2 Q8 4 9 6 M12 2 Q11 4 12 6 M15 2 Q14 4 15 6",
+    lanterna: "M9 2 L15 2 M12 2 L12 5 M8 5 L16 5 L17 18 L7 18 Z M7 18 L17 18 L16 21 L8 21 Z M12 9 Q14 11 13.5 13 Q13 15 12 15 Q11 15 10.5 13 Q10 11 12 9 Z",
+    maos_oficio: "M3 21 L11 13 M9 11 L13 15 M14 3 Q19 2 21 6 L18 6 L17 9 L20 10 Q18 14 14 12 L11 15 L9 13 L12 10 Q10 6 14 3 Z",
+    folha: "M4 20 Q4 6 20 4 Q19 18 6 19 Z M4 20 L13 11 M9 15 L9 11 M12 12 L15 12",
+    // SRD 5.2.1, Etapa 4, Lote M2 (círculo 1): glifos provisórios, um por técnica.
+    onda_choque: "M4 10 L8 10 L8 14 L4 14 Z M10 7 Q13 12 10 17 M14 5 Q18 12 14 19 M18 3 Q23 12 18 21",
+    bagas: "M8 11 A3 3 0 1 0 8.01 11 Z M16 11 A3 3 0 1 0 16.01 11 Z M12 17 A3 3 0 1 0 12.01 17 Z M12 8 L12 3 Q16 2 18 5 Q15 7 12 5",
+    graxa: "M4 13 L14 13 L14 21 L4 21 Z M14 15 L19 10 L21 11 L16 17 Z M7 13 L7 10 L11 10 L11 13 M20 14 Q21 16 20.5 17 Q20 18 19.5 17 Q19 16 20 14 Z",
+    lume: "M12 2 Q15 5 14 8 Q13 10 12 10 Q11 10 10 8 Q9 5 12 2 Z M12 10 L12 13 M3 15 Q7 13 12 16 Q17 13 21 15 L19 20 Q12 18 5 20 Z",
+    selo_golpe: "M18 2 L22 2 L22 6 L9 19 L5 15 Z M5 15 L3 17 L7 21 L9 19 M14 7 A3 3 0 1 0 14.01 7 Z M2 21 L4 19",
+    dardos: "M3 7 L15 7 M12 4 L15 7 L12 10 M5 12 L19 12 M16 9 L19 12 L16 15 M3 17 L15 17 M12 14 L15 17 L12 20",
+    olho_torto: "M2 13 Q12 5 22 13 Q12 21 2 13 Z M12 10 A3 3 0 1 0 12.01 10 Z M4 6 L11 8 M13 8 L20 4",
+    nausea: "M2 12 L7 12 M7 12 Q7 6 12 6 Q17 6 17 11 Q17 15 13 15 Q10 15 10 12 Q10 10 12 10 M17 11 L22 11",
+    raizes: "M12 2 L12 12 M12 12 Q6 13 4 20 M12 12 Q18 13 20 20 M12 12 L12 21 M8 15 Q6 16 5 14 M16 15 Q18 16 19 14",
+    esfera: "M12 3 A9 9 0 1 0 12.01 3 Z M4 9 Q12 12 20 9 M3.5 14 Q12 17 20.5 14 M7 5 Q12 7 17 5",
+    casaca: "M8 3 L12 6 L16 3 L21 7 L18 10 L18 21 L6 21 L6 10 L3 7 Z M12 6 L12 21 M10 11 L10.01 11 M10 15 L10.01 15",
+    bicho: "M6 9 L5 3 L9 6 Q12 5 15 6 L19 3 L18 9 Q20 14 12 20 Q4 14 6 9 Z M9 11 L9.01 11 M15 11 L15.01 11 M11 15 L12 16 L13 15",
+    sussurro: "M3 12 Q7 9 11 12 Q7 15 3 12 Z M13 8 Q15 9 14 11 Q13 13 15 14 M17 6 Q20 8 18 11 Q16 14 19 17",
+    peso: "M9 8 A3 3 0 1 1 15 8 M6 10 L18 10 L21 21 L3 21 Z M10 15 L14 15",
+    revide: "M20 7 L8 7 Q3 7 3 12 Q3 17 8 17 L14 17 M17 4 L20 7 L17 10 M16 13 Q19 15 18 18 Q17 21 15 21 Q13 21 13 18 Q13 16 16 13 Z",
+    ergue: "M3 4 L21 4 L21 15 L10 15 L5 20 L6 15 L3 15 Z M12 13 L12 7 M9 10 L12 7 L15 10",
+    halo: "M6 4 Q12 1 18 4 Q12 7 6 4 Z M12 9 L19 11 Q19 18 12 22 Q5 18 5 11 Z",
+    tregua: "M5 2 L5 22 M5 3 Q9 1 12 3 Q15 5 19 3 L19 12 Q15 14 12 12 Q9 10 5 12",
+    consagrado: "M12 2 L14 5 L14 15 L10 15 L10 5 Z M7 15 L17 15 M12 15 L12 21 M4 5 L7 7 M20 5 L17 7 M3 11 L7 11 M21 11 L17 11",
+    coragem: "M12 21 Q3 14 3 8 Q3 4 7 4 Q10 4 12 7 Q14 4 17 4 Q21 4 21 8 Q21 14 12 21 Z M12 10 Q14 12 13.5 14 Q13 16 12 16 Q11 16 10.5 14 Q10 12 12 10 Z",
+    riso: "M10 6 A7 7 0 1 0 10.01 6 Z M6 11 L8 10 L10 11 M10 11 L12 10 L14 11 M6 15 Q10 19 14 15 Z M19 4 A1.5 1.5 0 1 0 19.01 4 Z M21 9 A1 1 0 1 0 21.01 9 Z",
+    espinho: "M3 21 Q8 12 12 12 Q17 12 21 3 M7 15 L5 13 M10 12.5 L9 10 M14 11 L15 13.5 M17 8 L19 9 M18 6 L16 5",
+    vaga_lume: "M6 6 L7 8 L9 9 L7 10 L6 12 L5 10 L3 9 L5 8 Z M16 4 L16.8 5.5 L18.5 6 L16.8 6.5 L16 8 L15.2 6.5 L13.5 6 L15.2 5.5 Z M14 14 L15 16 L17 17 L15 18 L14 20 L13 18 L11 17 L13 16 Z M20 12 L20.01 12 M8 17 L8.01 17",
+    leque: "M12 21 L3 9 Q12 3 21 9 Z M12 21 L8 7 M12 21 L12 6 M12 21 L16 7 M5 7 Q6 4 8 5 M16 5 Q18 4 19 7",
+    nevoa: "M3 9 Q5 6 8 9 Q5 12 3 9 Z M10 6 Q14 4 17 6 Q20 8 22 6 M10 10 Q14 8 17 10 Q20 12 22 10 M10 14 Q14 12 17 14 Q20 16 22 14 M6 18 Q10 16 13 18 Q16 20 19 18",
+    oculto: "M10 3 A7 7 0 1 0 10.01 3 Z M15 15 L21 21 M5 10 Q10 6 15 10 Q10 14 5 10 Z M10 9 L10.01 9",
+    veu: "M12 3 Q19 3 20 12 L20 21 L4 21 L4 12 Q5 3 12 3 Z M8 11 L10 11 M14 11 L16 11 M7 16 Q12 13 17 16",
+    criado: "M3 7 L21 7 M6 7 Q6 4 12 4 Q18 4 18 7 M8 21 L8 14 Q8 12 10 12 L10 9 L12 9 L12 12 L14 12 Q16 12 16 14 L16 21",
+    despensa: "M8 3 L16 3 L15 6 Q19 9 18 15 Q17 21 12 21 Q7 21 6 15 Q5 9 9 6 Z M12 10 Q14 13 14 14.5 Q14 16.5 12 16.5 Q10 16.5 10 14.5 Q10 13 12 10 Z",
+    lebre: "M7 3 L12 3 L12 14 L20 16 L20 21 L5 21 L5 14 Z M12 8 Q17 5 21 6 Q18 8 16 8 Q19 9 20 11 Q16 11 12 10",
+    conversa: "M3 4 L21 4 L21 15 L10 15 L5 20 L6 15 L3 15 Z M12 9 A2 2 0 1 0 12.01 9 Z M8 9 L8.01 9 M16 9 L16.01 9 M10 6.5 L10.01 6.5 M14 6.5 L14.01 6.5",
+    // SRD 5.2.1, Etapa 4, Lote M3 (círculo 2): glifos provisórios, um por técnica.
+    brado: "M3 9 Q6 5 10 9 Q6 13 3 9 Z M12 6 L15 9 L13 11 L17 14 M12 12 L16 17 L14 19 L18 22 M18 3 L20 7 L22 6",
+    caldo: "M3 12 L21 12 Q21 20 12 20 Q3 20 3 12 Z M8 20 L16 20 L15 22 L9 22 Z M8 9 Q7 6 9 4 M12 9 Q11 6 13 4 M16 9 Q15 6 17 4",
+    rede: "M3 3 L21 3 L21 21 L3 21 Z M3 9 L21 9 M3 15 L21 15 M9 3 L9 21 M15 3 L15 21 M9 9 L9.01 9 M15 15 L15.01 15",
+    arma_lume: "M12 2 L14 5 L14 15 L10 15 L10 5 Z M7 15 L17 15 M12 15 L12 19 M5 21 Q12 18 19 21 M4 7 L6 8 M20 7 L18 8",
+    turvo: "M8 4 A2 2 0 1 0 8.01 4 Z M8 7 L8 15 M5 10 L11 10 M8 15 L6 21 M8 15 L10 21 M14 7 L14 15 M17 10 L20 10 M14 15 L16 21 M18 6 L18 16",
+    riscos: "M3 21 L19 5 M3 21 L21 12 M3 21 L12 3 M17 3 L21 5 L19 7 M20 10 L22 13 L19 14 M10 2 L14 3 L12 5",
+    no_garganta: "M8 2 L8 22 M16 2 L16 22 M5 11 Q12 7 19 11 Q12 15 5 11 Z M12 9 L12 13 M10 14 L8 17 M14 14 L16 17",
+    sangria: "M3 6 L15 6 Q19 6 19 10 L19 12 M17 16 Q19 19 19 20 Q19 22 17 22 Q15 22 15 20 Q15 19 17 16 Z M6 6 L6 10 M10 6 L10 10",
+    casca_cerne: "M12 2 L20 5 Q20 15 12 22 Q4 15 4 5 Z M9 6 Q8 11 10 16 M14 5 Q16 10 14 18 M12 8 L12 13",
+    talento: "M12 2 L13.5 5.5 L17 6 L14.5 8.5 L15 12 L12 10 L9 12 L9.5 8.5 L7 6 L10.5 5.5 Z M7 15 L17 15 L17 21 L7 21 Z M10 15 L10 21 M14 15 L14 21",
+    empurra: "M2 8 L14 8 Q18 8 18 5 Q18 3 16 3 M2 12 L19 12 Q22 12 22 15 Q22 17 20 17 M2 16 L12 16 Q15 16 15 19 Q15 21 13 21",
+    laco: "M7 7 A4 4 0 1 0 7.01 7 Z M17 17 A4 4 0 1 0 17.01 17 Z M10 10 Q12 12 14 14",
+    cha: "M4 10 L16 10 L16 15 Q16 20 10 20 Q4 20 4 15 Z M16 12 Q20 12 20 14 Q20 16 16 16 M3 22 L17 22 M10 7 Q9 4 12 2 Q14 5 10 7",
+    chapa: "M4 8 L20 8 L20 18 L4 18 Z M7 8 L7 18 M17 8 L17 18 M9 5 Q8 3 10 2 M13 5 Q12 3 14 2 M9 21 Q8 19 10 18 M15 21 Q14 19 16 18",
+    gume: "M3 21 L17 7 L21 3 L20 9 L6 21 Z M13 11 Q15 9 17 11 Q15 13 13 11 Z M3 21 L5 19",
+    sereno: "M12 3 A9 9 0 1 0 12.01 3 Z M7 10 Q9 12 10 10 M14 10 Q15 12 17 10 M8 15 Q12 17 16 15",
+    facho: "M9 2 L15 2 L19 21 L5 21 Z M12 2 L12 21 M3 21 L21 21 M17 4 L17.01 4 M7 5 L7.01 5",
+    roda_cura: "M12 3 A9 9 0 1 0 12.01 3 Z M12 8 L12 16 M8 12 L16 12 M5 6 L7 8 M19 6 L17 8 M5 18 L7 16 M19 18 L17 16",
+    golpe_aceso: "M4 20 L13 11 M11 9 L15 13 L20 8 L16 4 Z M20 2 L21 4 M22 6 L20 6 M17 1 L17 3",
+    halito: "M3 8 L9 6 L12 9 L12 14 L8 16 L3 14 Z M6 10 L6.01 10 M12 10 Q16 8 21 7 M12 12 Q17 12 22 12 M12 14 Q16 16 21 17",
+    lamina_brasa: "M12 2 Q17 8 14 14 Q13 17 12 18 Q11 17 10 14 Q7 8 12 2 Z M8 18 L16 18 M12 18 L12 22",
+    sem_rastro: "M6 16 Q4 18 6 20 Q8 22 9 19 Q10 16 6 16 Z M10 10 Q8 12 10 14 Q12 15 13 13 Q13 10 10 10 Z M15 5 L15.01 5 M18 3 L18.01 3 M17 7 L17.01 7",
+    pe_no_ar: "M8 4 L12 4 L12 11 L17 12 L17 15 L7 15 Z M3 21 L21 21 M6 18 L8 18 M11 18 L13 18 M16 18 L18 18",
+    brasa_rolante: "M12 9 A6 6 0 1 0 12.01 9 Z M9 13 Q12 10 15 13 M3 15 L6 15 M2 11 L5 11 M4 19 L7 18",
+    agulha_mente: "M12 4 Q19 4 19 11 Q19 16 15 18 L15 21 L8 21 L8 18 Q5 16 5 11 Q5 4 12 4 Z M2 2 L11 11 M11 11 L9 10 M11 11 L10 9",
+    copias: "M5 5 A2 2 0 1 0 5.01 5 Z M5 8 L5 16 M12 5 A2 2 0 1 0 12.01 5 Z M12 8 L12 16 M19 5 A2 2 0 1 0 19.01 5 Z M19 8 L19 16 M3 21 L21 21",
+    veu_olhos: "M2 12 Q12 4 22 12 Q12 20 2 12 Z M2 10 L22 14 M2 14 L22 10",
+    zona_muda: "M6 17 L6 11 Q6 5 12 5 Q18 5 18 11 L18 17 Z M4 17 L20 17 M10 20 L14 20 M3 3 L21 21",
+    palavra_mansa: "M3 4 L21 4 L21 15 L10 15 L5 20 L6 15 L3 15 Z M8 12 Q12 6 17 7 Q14 10 9 11",
+    breu: "M12 3 A9 9 0 1 0 12.01 3 Z M15 7 Q10 9 10 13 Q10 17 15 18 M6 12 L8 12",
+    olhos_abertos: "M2 12 Q12 4 22 12 Q12 20 2 12 Z M12 9 A3 3 0 1 0 12.01 9 Z M12 2 L12 4 M5 4 L6 6 M19 4 L18 6",
+    sumir: "M12 3 L12.01 3 M10 4 L10.01 4 M14 4 L14.01 4 M12 8 L12.01 8 M8 10 L8.01 10 M16 10 L16.01 10 M12 13 L12.01 13 M10 18 L10.01 18 M14 18 L14.01 18 M9 21 L9.01 21 M15 21 L15.01 21",
+    tamanho: "M5 14 A1.5 1.5 0 1 0 5.01 14 Z M5 16 L5 20 M15 3 A3 3 0 1 0 15.01 3 Z M15 7 L15 15 M11 10 L19 10 M15 15 L12 21 M15 15 L18 21",
+    chao_espinhos: "M2 20 L22 20 M3 20 L5 14 L7 20 M8 20 L10 12 L12 20 M13 20 L15 14 L17 20 M18 20 L20 13 L21 20",
+    rastro: "M12 3 A9 9 0 1 0 12.01 3 Z M12 6 L14 12 L12 18 L10 12 Z M12 12 L12.01 12",
+    verdade: "M12 3 L12 21 M4 7 L20 7 M4 7 L2 13 L6 13 Z M20 7 L18 13 L22 13 Z M8 21 L16 21 M12 4 L12.01 4",
+    feicao: "M4 5 Q12 2 20 5 Q20 16 12 21 Q4 16 4 5 Z M12 3 L12 21 M7 10 L10 10 M14 10 L17 10 M7 15 Q9 17 11 15 M13 16 L17 16",
+    recado: "M5 8 L19 8 L19 18 L5 18 Z M5 8 L12 14 L19 8 M5 10 Q1 8 2 4 Q5 6 5 8 M19 10 Q23 8 22 4 Q19 6 19 8",
+    tranca: "M5 11 L15 11 L15 21 L5 21 Z M7 11 L7 7 Q7 3 10 3 Q13 3 13 7 L13 11 M10 15 L10 17 M17 6 A2 2 0 1 0 17.01 6 Z M19 6 L22 6 M21 6 L21 8",
+    abrigo: "M12 2 Q16 12 12 22 Q8 12 12 2 Z M8 17 L12 11 L16 17 Z M12 11 L12 17",
+    lume_perene: "M12 2 Q16 6 14 10 Q13 12 12 12 Q11 12 10 10 Q8 6 12 2 Z M12 6 L12 10 M8 14 L16 14 L14 18 L10 18 Z M7 21 L17 21 M12 18 L12 21",
+    voz_prende: "M8 12 Q12 9 16 12 Q12 15 8 12 Z M3 5 Q2 8 4 9 M21 5 Q22 8 20 9 M3 19 Q2 16 4 15 M21 19 Q22 16 20 15",
 };
 
   // ------------------------------------------------------------------ utilidades
@@ -155,7 +246,11 @@
     return [...(dados.tecnicas || []), ...(dados.semPergaminho || [])];
   }
   function porId(dados, id) {
-    return todas(dados).find((t) => t.id === id) || null;
+    return [...todas(dados), ...(dados.outrasVias || [])].find((t) => t.id === id) || null;
+  }
+  // Decisão 4 da Fase 1d: o catálogo mostra o custo base do círculo e, quando o herói paga outro, diz quanto.
+  function custoBase(t) {
+    return t.custoBase == null ? t.custoPe : t.custoBase;
   }
   function noDeck(dados, id) {
     return (dados.deck || []).includes(id);
@@ -180,7 +275,7 @@
       resumo(t).map((p) => p[0]).join("")].join(" ")).normalize("NFD").replace(/[̀-ͯ]/g, "");
   }
   function rotuloAria(t, dados) {
-    const custo = t.custoPe ? "custo " + t.custoPe + " PE" : "truque, sem custo";
+    const custo = (custoBase(t) ? "custo " + custoBase(t) + " PE" : "truque, sem custo") + (t.custoNota ? ", " + t.custoNota : "");
     const estado = noDeck(dados, t.id) ? "no deck" : minusc(SELO_ESTADO[t.estado] || t.estado);
     return [t.nome, minusc(t.tipo), custo, estado].join(", ");
   }
@@ -234,9 +329,9 @@
   }
   function cera(t) {
     const selo = html("span", "tec-cera");
-    selo.dataset.gratis = t.custoPe ? "false" : "true";
+    selo.dataset.gratis = custoBase(t) ? "false" : "true";
     selo.setAttribute("aria-hidden", "true");
-    selo.append(document.createTextNode(String(t.custoPe || 0)), html("small", null, "PE"));
+    selo.append(document.createTextNode(String(custoBase(t) || 0)), html("small", null, "PE"));
     return selo;
   }
   function seloEstado(t, dados) {
@@ -506,12 +601,29 @@
         corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; pergaminhos achados no mundo revelam outras."));
         return;
       }
-      if (!vistas.length) {
-        corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca."));
-        return;
-      }
+      if (!vistas.length) corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca na sua Via."));
       vistas.forEach((t) => {
         const item = html("div", "tec-grade-item");
+        item.setAttribute("role", "listitem");
+        item.append(carta(t, dados, estado, ctx.abrir));
+        corpo.append(item);
+      });
+      // Decisão 4 da Fase 1d: "Outras Vias", em cinza, aparece na busca pelo nome (Lança de Luz inclusive).
+      const outras = termo ? (dados.outrasVias || []).filter((t) => (estado.filtro === "todas" || t.naipe === estado.filtro)
+        && textoBusca(t).includes(termo)) : [];
+      if (!outras.length) return;
+      // Fase 2, item 8: um rótulo por Via ("Outras Vias · Fé"), na ordem que o servidor manda (Via, círculo, nome).
+      let viaAtual = null;
+      outras.forEach((t) => {
+        if (t.viaNome !== viaAtual) {
+          viaAtual = t.viaNome;
+          const titulo = html("p", "tec-rotulo tec-outras-vias", "Outras Vias" + (viaAtual ? " · " + viaAtual : ""));
+          titulo.style.gridColumn = "1 / -1";
+          corpo.append(titulo);
+        }
+        const item = html("div", "tec-grade-item tec-outra-via");
+        item.style.opacity = "0.55";  // em cinza: técnica de outra Via, para achar pelo nome
+        item.style.filter = "grayscale(1)";
         item.setAttribute("role", "listitem");
         item.append(carta(t, dados, estado, ctx.abrir));
         corpo.append(item);
@@ -610,7 +722,7 @@
     if (ctx.fecharDetalhe) topo.append(P().botaoFecharDetalhe(ctx.fecharDetalhe));
     caixa.append(topo);
     const fatos = html("dl", "tec-fatos");
-    [["Custo", t.custoPe ? t.custoPe + " PE" : "Grátis"], ["Tempo", t.tempo], ["Tipo", t.tipo]].concat(t.alcance ? [["Alcance", t.alcance]] : [])
+    [["Custo", (custoBase(t) ? custoBase(t) + " PE" : "Grátis") + (t.custoNota ? " · " + t.custoNota : "")], ["Tempo", t.tempo], ["Tipo", t.tipo]].concat(t.alcance ? [["Alcance", t.alcance]] : [])
       .forEach(([k, v]) => { const d = html("div"); d.append(html("dt", null, k), html("dd", null, v)); fatos.append(d); });
     caixa.append(fatos);
     // Descrição só quando o catálogo tem uma (as magias); nas outras, o quadro de regra já diz tudo.
@@ -734,7 +846,7 @@
         mais.className = "tec-aulas-mais";
         const resto = html("ul", "tec-aulas");
         Array.from(aulas.children).slice(3).forEach((x) => resto.append(x));
-        mais.append(html("summary", null, "Mais " + resto.children.length + " aulas"), resto);
+        mais.append(html("summary", null, "Mais " + resto.children.length + (resto.children.length === 1 ? " aula" : " aulas")), resto);
         li.append(mais);
       }
       lista.append(li);

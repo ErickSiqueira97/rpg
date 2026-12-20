@@ -2,6 +2,7 @@
 Só tela: nenhuma regra, cota ou narração muda. A medida real (3 colunas, até 1,15 tela, botões de 44 px lado a lado,
 sem rolagem horizontal em 360/390/1440/1920) é scripts/ux/checar-duelos.mjs."""
 
+import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -16,7 +17,8 @@ def test_ordem_do_html_e_a_ordem_das_colunas():
     assert acoes.index('id="desafio-form"') < acoes.index('id="ranqueada"') < acoes.index('id="treino"')
     assert "#lobby #duelos .duelos-acoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }" in BLOCO
     # Nada de order/grid-area: a leitura e o Tab seguem o HTML.
-    assert "order:" not in BLOCO and "grid-area" not in BLOCO
+    # (A propriedade order, não o "order:" dentro de "border:".)
+    assert not re.search(r"(?<![\w-])order:", BLOCO) and "grid-area" not in BLOCO
 
 
 def test_treinar_e_arena_lado_a_lado_com_toque():

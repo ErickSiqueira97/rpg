@@ -25,7 +25,7 @@ from app.engine.world import (
     shop_catalog,
 )
 from app.story import clean_line
-from app.items import ITEMS, descrever, raridade
+from app.items import ITEMS, descrever, historia_epica, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar_na_cidade
 from app.shop import COMERCIANTE_PADRAO, comprar as comprar_oferta, vitrine
 from app.techniques import aprender as aprender_tecnica, estado_tecnicas, estudar, preparar_deck
@@ -179,6 +179,15 @@ def _rota_criar_personagem(app, c) -> None:
         publico = _public_character(character, store)
         publico["deckInicial"] = deck_montado
         return publico
+
+
+def _rota_herois_prontos(app, c) -> None:
+    @app.get("/api/herois-prontos")
+    async def herois_prontos():
+        """Fase 2, item 25: os três heróis prontos (um por Via) e a primeira missão do "Jogar agora"."""
+        from app.herois_prontos import publico
+
+        return publico()
 
 
 def _rota_retrato(app, c) -> None:
@@ -419,9 +428,9 @@ def _cidade_payload(c, character) -> dict:
     reavaliar_ok = bool(rank_guilda) and guilda.reavaliacao_disponivel(
         character.sheet or {}, guilda.avaliar(character.sheet or {}, character.attributes))
     return {
-        # Selo do hub: "Rank da Guilda: E" ou "Sem rank"; com "Reavaliação disponível" quando dá para subir.
+        # Selo do hub: "Rank E" ou "Sem rank" (guilda.rotulo_rank); com "Reavaliação disponível" quando dá para subir.
         "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
-                   "rotulo": (f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank")
+                   "rotulo": guilda.rotulo_rank(rank_guilda)
                    + (" · Reavaliação disponível" if reavaliar_ok else ""),
                    "reavaliacaoDisponivel": reavaliar_ok},
         "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
@@ -430,7 +439,7 @@ def _cidade_payload(c, character) -> dict:
             "mundo": satchel, "classe": str((character.sheet or {}).get("classeId") or ""),
             "atributos": character.attributes, "sheet": {**(character.sheet or {}), "classeId": str((character.sheet or {}).get("classeId") or "")},
         }),
-        "bau": agrupar(list(satchel.get("bau") or [])),
+        "bau": agrupar(list(satchel.get("bau") or []), historia_epica=historia_epica(character.sheet)),
         "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
         "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
         "inventario": satchel["inventario"],
@@ -454,7 +463,9 @@ def _rota_cidade(app, c) -> None:
         # Fase 4: a inatividade é conferida quando o herói volta à cidade.
         if store.guilda_conferir_queda(user.id, character_id):
             character = store.get_character(user.id, character_id)
-        return _cidade_payload(c, character)
+        # JSON direto: a vitrine tem centenas de peças e o jsonable_encoder do FastAPI percorria cada nó
+        # (dobrava o tempo da cidade; o teste de carregamento com turno parado tem teto de 1 s).
+        return JSONResponse(_cidade_payload(c, character))
 
 
 def _rota_guilda_do_heroi(app, c) -> None:
@@ -565,7 +576,7 @@ def _rota_comprar_na_cidade(app, c) -> None:
 
         def comprar(satchel: dict) -> dict:
             # Preço, moeda, limite e espaço vêm do catálogo de ofertas do servidor.
-            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE)
+            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE, sheet=character.sheet or {})
 
         try:
             result = store.spend_runas_on_satchel(user.id, character_id, key, clock(), comprar)
@@ -827,6 +838,7 @@ def instalar(app, c) -> None:
     _rota_guilda_reavaliar(app, c)
     _rota_mochila_vista(app, c)
     _rota_comprar_na_cidade(app, c)
+    _rota_herois_prontos(app, c)
     _rota_bau(app, c)
     _rota_usar_na_cidade_rota(app, c)
     _rota_descartar_na_cidade(app, c)

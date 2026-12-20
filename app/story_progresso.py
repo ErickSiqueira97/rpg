@@ -52,7 +52,7 @@ _PEACEFUL_WORDS = (
 )
 
 
-def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple[str, ...] = ("narrativo", "inimigo", "final")) -> bool:
+def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple[str, ...] = ("narrativo", "inimigo", "fuga", "final")) -> bool:
     """Os marcos exigidos pelo roteiro (dos tipos pedidos) estão cumpridos."""
     progress = progress if progress is not None else (world.get("progressoConclusao") or {})
     return all(bool(progress.get(item["id"])) for item in mission_markers(world) if item.get("tipo") in kinds)
@@ -62,11 +62,11 @@ def pronto_para_decidir(world: dict, progress: dict | None = None) -> bool:
     """A decisão final já pode fechar a missão: os marcos do meio cumpridos, ou o fim liberado porque a história
     contornou os passos narrativos (app/desfecho.py, FIM LIBERADO). O chefe nunca é pulado: ele precisa ter sido
     vencido (morto, rendido ou convencido cara a cara, app/engine/chefe.py)."""
-    if markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+    if markers_satisfied(world, progress, kinds=("narrativo", "inimigo", "fuga")):
         return True
     from app.desfecho import fim_liberado
 
-    return fim_liberado(world) and markers_satisfied(world, progress, kinds=("inimigo",))
+    return fim_liberado(world) and markers_satisfied(world, progress, kinds=("inimigo", "fuga"))
 
 
 def _final_enemy(world: dict) -> dict | None:
@@ -118,7 +118,10 @@ def progresso_do_turno(resolvidos: list[dict] | dict | None, antes: dict | None 
         for e in ((res or {}).get("mundo") or {}).get("inimigos") or []:
             if isinstance(e, dict) and str(e.get("id") or e.get("nome")) in de_pe_antes and int(e.get("vida") or 0) <= 0:
                 caiu = True
-    return {"testes": testes, "inimigoCaiu": caiu}
+    # Bug 14 (15/12): teste que falhou neste turno (e nenhum vencido): a pista da falha é só parcial, com custo.
+    falhou = not testes and any(((res or {}).get("rolagem") or {}).get("tipo") == "teste"
+                                and ((res or {}).get("rolagem") or {}).get("resultado") == "falha" for res in resolvidos)
+    return {"testes": testes, "inimigoCaiu": caiu, **({"falhou": True} if falhou else {})}
 
 
 def _venceu_sem_luta(progresso: dict | None, enemy: dict | None) -> bool:
@@ -187,3 +190,169 @@ def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = 
 def _fold_text(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text.lower())
     return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+# ---------------------------------------------------------------------------
+# Fase 1d+1e (Frente A, campanha em grupo): marco de chegada e marco ligado a um inimigo.
+# ---------------------------------------------------------------------------
+# Marco de chegada ("A Ponte Velha do Relento alcançada"): chegar é um evento, não um teste. Antes ele só contava
+# com um teste novo vencido no mesmo turno; "chego à Ponte" nem pedia teste e o marco travava.
+_CHEGADA_ROTULO = re.compile(r"\b(alcancad[oa]s?|chegad[oa]s?|chegar|alcancar|atingid[oa]s?)\b")
+_CHEGADA_ACAO = re.compile(
+    r"\b(chego|chegamos|chegar|chegando|alcanco|alcancamos|alcancar|atinjo|vou ate|vamos ate|sigo ate|seguimos ate|"
+    r"corro ate|corremos ate|atravesso|atravessamos|entro|entramos|subo|desco|avanco ate|avancamos ate)\b")
+
+
+def marco_de_chegada(item: dict | None) -> bool:
+    return bool(item) and bool(_CHEGADA_ROTULO.search(_fold_text(str((item or {}).get("rotulo") or ""))))
+
+
+def acao_de_chegada(folded: str) -> bool:
+    return bool(_CHEGADA_ACAO.search(folded or ""))
+
+
+# Marco narrativo que pertence a um inimigo (roteiro, marco) -> id do inimigo. "Descobrir quem oferece o atalho"
+# estava ligado à Zuleica, que RECUSA o atalho; quem oferece é o Severino. Agora descobrir, vencer, entregar ou
+# acusar o Severino credita o marco (a pista da Zuleica continua valendo: o cartão dela leva a ele).
+MARCO_DO_INIMIGO = {("grupo-provas-1", "atalhoDescoberto"): "severino_atalho"}
+_ACUSAR = re.compile(r"\b(acuso|acusar|denuncio|denunciar|entrego|entregar|aponto|apontar|desmascaro|desmascarar|"
+                     r"desminto|desmentir|revelo|revelar|descubro|descobrir|identifico|identificar)\b")
+
+
+_LUGAR_AMBIGUO = frozenset({"tarde", "ultimo", "fundo", "centro", "linha", "cidade"})
+_PALAVRAS_DE_LUGAR_VAZIAS = frozenset({"alcancada", "alcancado", "chegada", "chegado", "chegar", "alcancar", "atingida",
+                                        "atingido", "segura", "seguro", "aberta", "aberto"})
+
+
+def chegada_pelo_evento(world: dict, folded: str, moved: bool, progress: dict) -> list[str]:
+    """Marcos de chegada que a ação cumpre sozinha: o jogador diz que vai até o lugar do marco ("chego à Ponte")."""
+    if not (moved or acao_de_chegada(folded)):
+        return []
+    cumpridos = []
+    for item in mission_markers(world):
+        if item.get("tipo") != "narrativo" or progress.get(item["id"]) or not marco_de_chegada(item):
+            continue
+        lugar = [w for w in re.findall(r"[a-z]+", _fold_text(str(item.get("rotulo") or "")))
+                 if len(w) >= 4 and w not in _PALAVRAS_DE_LUGAR_VAZIAS]
+        # O substantivo do lugar ("ponte" em "A Ponte Velha do Relento alcançada"): "Estrada do Relento" não vale.
+        # Lugar ambíguo ("A tarde guardada", "O último patamar", "O fundo do Poço") fica com o narrador.
+        if not lugar or lugar[0] in _LUGAR_AMBIGUO:
+            continue
+        from app.engine import viagem
+        from app.engine.npcs import marco_bloqueado
+
+        if marco_bloqueado(world, item["id"]) or viagem.marco_bloqueado(world, item["id"]):
+            continue  # identidade (pistas) e chegada do navio continuam com o motor
+        if re.search(rf"\b{re.escape(lugar[0])}\b", folded or ""):
+            cumpridos.append(item["id"])
+    return cumpridos
+
+
+def marcos_do_inimigo(world: dict, folded: str, avancou: bool, progress: dict) -> list[str]:
+    """Os marcos de MARCO_DO_INIMIGO que este turno cumpre: o inimigo caiu, foi superado ou rendido, ou o jogador
+    o acusou ou entregou pelo nome (com teste vencido, ou com o verbo de acusar e o nome dele)."""
+    roteiro = str(world.get("roteiroId") or "")
+    cumpridos = []
+    for (rid, marco), inimigo_id in MARCO_DO_INIMIGO.items():
+        if rid != roteiro or progress.get(marco):
+            continue
+        inimigo = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("id") == inimigo_id), None)
+        if inimigo is None:
+            continue
+        vencido = int(inimigo.get("vida") or 0) <= 0 or inimigo.get("superado") or inimigo.get("rendido")
+        nomes = [w for w in _fold_text(str(inimigo.get("nome") or "")).split() if len(w) >= 4]
+        citado = any(re.search(rf"\b{re.escape(w)}\b", folded or "") for w in nomes)
+        if vencido or (citado and (avancou or _ACUSAR.search(folded or ""))):
+            cumpridos.append(marco)
+    return cumpridos
+
+
+def falta_do_marco(world: dict, item: dict, progress: dict | None = None) -> str:
+    """O que falta para um marco aberto, em uma frase curta para a tela ("falta: …"). Vazio se já cumprido."""
+    progress = progress if progress is not None else (world.get("progressoConclusao") or {})
+    chave, tipo = str(item.get("id") or ""), item.get("tipo")
+    if progress.get(chave):
+        return ""
+    inimigo_id = MARCO_DO_INIMIGO.get((str(world.get("roteiroId") or ""), chave))
+    if inimigo_id:
+        inimigo = next((e for e in world.get("inimigos") or [] if e.get("id") == inimigo_id), None)
+        nome = (inimigo or {}).get("nome") or "o responsável"
+        return f"descobrir, vencer ou acusar {nome}"
+    from app.engine.npcs import atores
+
+    for ator in atores(world):
+        if ator.get("marcoAoIdentificar") == chave and not ator.get("revelado"):
+            reveladas = sum(int(p.get("peso") or 1) for p in ator.get("pistas") or [] if p.get("revelada"))
+            precisa = int(ator.get("pistasParaIdentificar") or 1)
+            return f"identificar {ator.get('nomePublico') or 'alguém'} ({min(reveladas, precisa)}/{precisa} pistas)"
+    if tipo == "inimigo":
+        final = _final_enemy(world)
+        return f"superar {final.get('nome')}" if final else "superar o inimigo final"
+    if tipo == "fuga":
+        from app.engine import fuga
+
+        return fuga.falta(world, chave)
+    if tipo == "final":
+        return "decidir juntos, depois dos outros marcos"
+    if marco_de_chegada(item):
+        return "chegar lá (diga que vai até o lugar)"
+    return "vencer um teste ligado a isso"
+
+
+def chegada_conta(item: dict, moved: bool, folded: str, avancou: bool = False) -> bool:
+    """O marco narrativo conta: houve teste ou luta vencida, ou é marco de chegada e o herói se moveu ou a ação diz
+    que chegou (Fase 1d: chegar é evento, sem teste)."""
+    return avancou or (marco_de_chegada(item) and (moved or acao_de_chegada(folded)))
+
+
+def marcos_por_evento(world: dict, folded: str, avancou: bool, moved: bool, progress: dict, accepted: dict,
+                      abertura: bool = False) -> None:
+    """Fase 1d: o marco do inimigo vem do próprio inimigo (Severino) e chegar ao lugar do marco é o evento."""
+    if abertura:
+        return
+    for chave in marcos_do_inimigo(world, folded, avancou, {**progress, **accepted}):
+        accepted[chave] = True
+    for chave in chegada_pelo_evento(world, folded, moved, {**progress, **accepted}):
+        accepted[chave] = True
+
+
+def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
+    """Fase 2, item 3: marcos na ordem do evento, e o marco ultrapassado aparece como "pulado".
+
+    - Cada marco que passou a valer neste turno entra em ``world["marcosOrdem"]`` com o turno e o estado
+      ("cumprido" ou "pulado"); a tela lista os feitos nessa ordem.
+    - Quando o chefe cai ou a decisão final é tomada com passos narrativos ainda abertos, esses passos foram
+      ultrapassados: viram "pulado" na hora (antes do marco que os ultrapassou), nunca em silêncio.
+    Devolve os ids que viraram "pulado" agora.
+    """
+    from app.desfecho import CONTORNADO, foi_pulado
+
+    progresso = world.get("progressoConclusao")
+    if not isinstance(progresso, dict):
+        return []
+    antes = antes or {}
+    marcos = mission_markers(world)
+    novos = [m for m in marcos if progresso.get(m["id"]) and not antes.get(m["id"])]
+    pulados: list[str] = []
+    if any(m.get("tipo") in {"inimigo", "final"} for m in novos):
+        for m in marcos:
+            if m.get("tipo") == "narrativo" and not progresso.get(m["id"]):
+                progresso[m["id"]] = CONTORNADO
+                pulados.append(m["id"])
+    ordem = [dict(item) for item in world.get("marcosOrdem") or [] if isinstance(item, dict)]
+    ja = {item.get("id") for item in ordem}
+    turno = int(world.get("turnoAtual") or 0)
+    por_id = {m["id"]: m for m in marcos}
+    # Os pulados entram antes do marco que os ultrapassou; os outros, na ordem em que valeram.
+    sequencia = [por_id[i] for i in pulados] + [m for m in novos if m["id"] not in pulados]
+    sequencia += [m for m in marcos if progresso.get(m["id"]) and m["id"] not in ja
+                  and m not in sequencia]  # mundos gravados antes desta versão: entram uma vez, na ordem do roteiro
+    for m in sequencia:
+        if m["id"] in ja:
+            continue
+        estado = "pulado" if foi_pulado(progresso.get(m["id"])) else "cumprido"
+        ordem.append({"id": m["id"], "turno": turno, "estado": estado})
+        ja.add(m["id"])
+    world["marcosOrdem"] = ordem
+    world["progressoConclusao"] = progresso
+    return pulados

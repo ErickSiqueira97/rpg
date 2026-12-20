@@ -102,6 +102,16 @@ export function linhasDoResumo(r) {
   // só o recuo de Rancor, se o 1 natural veio.
   if (!r) return [];
   if (r.efeito) return textoDoPsiquico(r) ? [`D20: ${r.natural}`, textoDoPsiquico(r)] : [];
+  // Ataque Extra (Fase 1d, "rolagens fantasma"): uma linha por golpe, cada uma com os próprios números; antes o
+  // resumo mostrava o d20 do último golpe com o resultado e o dano de todos.
+  if (Array.isArray(r.golpes) && r.golpes.length > 1) {
+    const linhas = r.golpes.map((g) => {
+      const res = g.critico ? "Crítico" : g.resultado === "sucesso" ? "Acerto" : "Erro";
+      return `${g.rotulo}: d20 ${g.natural} → ${g.total} contra ${g.alvo || "CA"} ${g.cd} · ${res}` + (g.dano ? ` · dano ${g.dano}` : "");
+    });
+    if (r.dano) linhas.push(`Dano total: ${r.dano}`);
+    return linhas;
+  }
   const linhas = [];
   const dados = r.dados || [];
   if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
@@ -137,9 +147,31 @@ export function placarDoResumo(r) {
   const contra = r.cd != null ? `contra ${r.alvo || "CD"} ${r.cd}` : "";
   const dano = r.dano ? `Dano ${r.dano}` : "";
   const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
-  const placar = { numero, contra, veredito, tom, dano, d20 };
+  // Fase 0 (dado peça única): o número grande é a face do dado; o total vai na soma ao lado.
+  const placar = { numero, face: natural, contra, veredito, tom, dano, d20 };
   if (textoDoPsiquico(r)) placar.psiquico = textoDoPsiquico(r);
   return placar;
+}
+
+// Fase 0 (dado peça única): o que o cartão diz além do placar, sem repetir o resultado.
+// O placar já mostra face, soma, contra e veredito; aqui só entra de onde vem o modificador
+// ("Força +3 · Proficiência +2") e os dois d20 da vantagem/desvantagem.
+export function detalheDoResumo(r) {
+  if (!r || r.efeito) return "";
+  // Ataque Extra: cada golpe com os próprios números (o placar mostra só o golpe explicado na mesa).
+  if (Array.isArray(r.golpes) && r.golpes.length > 1) return linhasDoResumo(r).join(" · ");
+  const partes = [];
+  const dados = r.dados || [];
+  if (dados.length > 1) partes.push(`d20 ${dados.join(" e ")} (${r.modo})`);
+  for (const m of r.modificadores || []) partes.push(`${m.rotulo} ${sinal(m.valor)}`);
+  return partes.join(" · ");
+}
+
+// Soma do placar ao lado da face: "17 + 5 = 22"; sem a conta fechada, "Total 22" (nunca recalculada).
+export function somaAoLado(placar, soma) {
+  const face = placar.face ?? placar.numero;
+  if (soma && soma !== String(face)) return soma;
+  return placar.numero != null && placar.numero !== face ? `Total ${placar.numero}` : "";
 }
 
 export function explicaResumo(etapa, resumo) {
@@ -218,6 +250,7 @@ export function placarDoInimigo(g) {
   const fecha = a.usado != null && a.usado + mod === a.total;
   return {
     numero: a.total,
+    face: a.usado != null ? a.usado : a.total,
     soma: fecha ? (mod ? `${a.usado} ${comEspaco(mod)} = ${a.total}` : `${a.total}`) : "",
     contra: a.ca != null ? `contra CA ${a.ca}` : "",
     veredito, tom, lado: "inimigo",
@@ -232,8 +265,11 @@ export function partesDoDano(g) {
   let resultado;
   if (d && d.final != null) {
     formula = comMod(base, Number(d.mod) || 0);
-    resultado = `${d.final} de dano`;
-    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} antes da resistência)`;
+    if (d.fonte) formula = `${d.fonte}: ${formula}`; // bug 12: "Adaga: 2d4 + 3"
+    // Fase 1d: PV temporário e cura não são "dano"; o valor é o do motor.
+    const tipo = d.tipo === "PV temporários" ? "PV temporários" : d.tipo === "cura" ? "PV de cura" : "de dano";
+    resultado = `${d.final} ${tipo}`;
+    if (d.bruto != null && d.bruto !== d.final) resultado += d.tipo === "cura" ? ` (${d.bruto} antes da metade)` : ` (${d.bruto} antes da resistência)`;
   } else {
     resultado = g.dados.map((x) => x.valor).join(" + ");
   }
@@ -318,8 +354,9 @@ export function quebrarEmDuas(texto, max = 34) {
 function placarNo(placar, soma, extra) {
   const topo = no("span", "mesa-placar");
   if (placar.lado) topo.dataset.lado = placar.lado;
-  topo.append(no("span", "mesa-placar-numero", String(placar.numero)));
-  if (soma && soma !== String(placar.numero)) topo.append(no("span", "mesa-placar-soma", soma));
+  topo.append(no("span", "mesa-placar-numero", String(placar.face ?? placar.numero)));
+  const aoLado = somaAoLado(placar, soma);
+  if (aoLado) topo.append(no("span", "mesa-placar-soma", aoLado));
   if (placar.contra) topo.append(no("span", "mesa-placar-contra", placar.contra));
   if (placar.veredito) {
     const selo = no("span", "mesa-placar-selo", placar.veredito);
@@ -334,6 +371,23 @@ function placarNo(placar, soma, extra) {
 }
 
 let mesasCriadas = 0;
+
+// Fase 0: a animação nunca prende o jogador (playtest de 19/12: travou 2× e só saiu com "Pular").
+// Passado o teto, o lance é encerrado como no Pular (os números são os mesmos); se nem assim a
+// mesa responder, a cena segue mesmo assim.
+export const TETO_DO_LANCE = 6000;
+export async function comTeto(lance, pular, teto = TETO_DO_LANCE) {
+  let relogio;
+  const estourou = new Promise((r) => { relogio = setTimeout(() => r(true), teto); });
+  const fim = await Promise.race([Promise.resolve(lance).then(() => false, () => false), estourou]);
+  clearTimeout(relogio);
+  if (!fim) return false;
+  try { pular(); } catch { /* a mesa já não responde: segue sem ela */ }
+  let folga;
+  await Promise.race([Promise.resolve(lance).catch(() => {}), new Promise((r) => { folga = setTimeout(r, 800); })]);
+  clearTimeout(folga);
+  return true;
+}
 
 // host: elemento onde a mesa entra. pedido: { grupos, resumo, iniciativa? } do servidor.
 // opcoes.titulo: nome da ação (opcional); opcoes.aoEsperar(bool): avisa quando espera o clique.
@@ -526,8 +580,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     // Crítico: um título por cima do número (sem movimento, também é texto e cor). A falha
     // crítica é sóbria: sem título que grite, o selo dela diz "FALHA CRÍTICA" no lugar do "Erro".
     if (momento === "critico") destaque.append(no("span", "mesa-destaque-momento", TEXTO_DO_MOMENTO[momento]));
-    destaque.append(no("span", "mesa-destaque-numero", String(placar.numero)));
-    if (soma && soma !== String(placar.numero)) destaque.append(no("span", "mesa-destaque-soma", soma));
+    destaque.append(no("span", "mesa-destaque-numero", String(placar.face ?? placar.numero)));
+    const aoLado = somaAoLado(placar, soma);
+    if (aoLado) destaque.append(no("span", "mesa-destaque-soma", aoLado));
     if (placar.contra) destaque.append(no("span", "mesa-destaque-contra", placar.contra));
     const selo = momento === "falha" ? TEXTO_DO_MOMENTO.falha : placar.veredito;
     if (selo) destaque.append(no("span", "mesa-destaque-selo", selo));
@@ -536,10 +591,21 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     if (extra) destaque.append(no("span", "mesa-destaque-dano", extra));
     area.append(destaque);
   };
+  // Peça única: enquanto o destaque mostra o resultado, o item dele no cartão espera fora da
+  // vista (continua lido pelo leitor de tela); quando o destaque sai, o item aparece.
+  const emEspera = [];
+  const esperarDestaque = (item) => {
+    item.classList.add("mesa-placar-espera");
+    emEspera.push(item);
+  };
+  const soltarEspera = () => {
+    for (const item of emEspera.splice(0)) item.className = item.className.replace(/\s*mesa-placar-espera/g, "");
+  };
   function tirarDestaque() {
     if (destaque) destaque.remove();
     destaque = null;
     delete area.dataset.momento;
+    soltarEspera();
   }
 
   // Efeitos de tela do momento: tremor (crítico) ou escurecer e tremor curto (falha), em CSS,
@@ -562,7 +628,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     resumo.dataset.resultado = pedido.resumo.critico ? "critico" : pedido.resumo.resultado || "";
     const placar = placarDoResumo(pedido.resumo);
     const soma = somaDoResumo(pedido.resumo);
-    if (placar) resumo.replaceChildren(placarNo(placar, soma), no("span", "mesa-placar-conta", linhas.join(" · ")));
+    const detalhe = detalheDoResumo(pedido.resumo);
+    if (placar) resumo.replaceChildren(placarNo(placar, soma), ...(detalhe ? [no("span", "mesa-placar-conta", detalhe)] : []));
     else resumo.textContent = linhas.join(" · ");
     resumo.hidden = false;
     const item = no("li", "mesa-jogo-placar-item");
@@ -570,6 +637,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     if (rotulo) item.append(no("span", "mesa-placar-quem", rotulo));
     item.append(resumo);
     lista.append(item);
+    if (placar) esperarDestaque(item);
     // O número grande não pode ficar embaixo do HUD preso no alto (celular).
     margemDoHud(caixa);
     if (caixa.scrollIntoView) caixa.scrollIntoView({ block: "nearest" });
@@ -591,6 +659,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     item.dataset.quem = "inimigo";
     item.append(p);
     lista.append(item);
+    esperarDestaque(item);
     return { placar, danos };
   };
 
@@ -664,14 +733,14 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       if (!pulando) tocar(pedidos.length > 1 ? "rolarVarios" : "rolarUm");
       const lance = mesa.lancar(pedidos, { momento });
       if (pulando) mesa.pular();
-      await lance;
+      await comTeto(lance, () => mesa.pular());
       if (momento && !pulando) {
         // Pausa no impacto: o dado parou, a mesa "segura" um instante antes do número.
         marcarMomento(momento);
         await esperar(PAUSA_DO_IMPACTO[momento] * (ritmo === "rapido" ? 0.5 : 1));
       }
-      // O valor final do passo fica na faixa por pelo menos "passo" ms (0,8 s; 0,4 s no Rápido).
-      mostrarFaixa({ linhas: texto.depois });
+      // Peça única (Fase 0): a faixa diz o que se rola (a fórmula e contra o quê) e não repete o
+      // resultado; o resultado aparece uma vez só, no destaque ou no item do cartão.
       const proxima = todasEtapas[indiceEtapa + 1];
       if (explica) {
         resumoMostrado = true;
@@ -729,6 +798,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     opcoes.aoEsperar && opcoes.aoEsperar(false);
     if (opcoes.sinal) opcoes.sinal.removeEventListener?.("abort", pularTudo);
     if (mesa) mesa.fechar();
+    // A área da mesa sai do cartão logo abaixo (com o destaque dentro): o item do cartão aparece.
+    soltarEspera();
     // O cartão fica com o título da ação de quem rolou primeiro ("Seu ataque"), não com o da
     // última etapa (o ataque do inimigo que veio depois); cada dado segue rotulado na lista.
     titulo.textContent = opcoes.titulo || pedido.grupos[0].rotulo;

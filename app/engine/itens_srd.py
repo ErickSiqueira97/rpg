@@ -101,6 +101,11 @@ _CENA = [
           [_uso(3, "um remendo vira um objeto comum (corda, escada curta, lanterna ou adaga)")]),
     _peca("varinha_faro_arcano", "a Varinha do Faro Arcano", "acessorio", "wand-of-magic-detection",
           "Esquenta perto de magia.", [_uso(3, "a varinha esquenta: você sabe o que a cena tem de mágico")]),
+    # SRD 5.2.1, Etapa 4, Lote M2: a varinha dos Dardos de Tinta (a magia magic-missile, 3 vezes por missão).
+    _peca("varinha_dardos_tinta", "a Varinha dos Dardos de Tinta", "acessorio", "wand-of-magic-missiles",
+          "Três dardos de tinta que nunca erram.",
+          [_uso(3, "três dardos de tinta saem da ponta", alvo="inimigo", dano=[3, 4], danoMais=3, tipoDano="energia",
+                nuncaErra=True)]),
 ]
 
 
@@ -254,7 +259,8 @@ PRECOS: dict[str, int] = {
     **{pid: 300 for pid in ("varinha_rangido", "aljava_funda", "amuleto_sem_rastro", "botas_passo_largo", "capa_guelras",
                             "jarra_sem_fundo", "po_leito_seco", "barra_teimosa", "colar_ar_limpo", "anel_salto",
                             "anel_mente_fechada", "anel_nado", "anel_passo_seco", "corda_obediente", "pedras_gemeas",
-                            "sapatilhas_parede", "flauta_ratos", "periapto_sangue_limpo", "varinha_faro_arcano")},
+                            "sapatilhas_parede", "flauta_ratos", "periapto_sangue_limpo", "varinha_faro_arcano",
+                            "varinha_dardos_tinta")},
     **{pid: 450 for pid in ("malha_fio_claro", "espada_longa_tempera", "adaga_tempera", "maca_tempera",
                             "arco_longo_tempera", "broquel_tempera")},
     "manoplas_ogro": 500, "tiara_intelecto": 500, "couraca_inquebravel": 1800,

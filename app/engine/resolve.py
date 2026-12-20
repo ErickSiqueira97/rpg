@@ -13,7 +13,7 @@ from app.engine.math import (
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import usos
-from app.engine import concentracao, tatica, turno
+from app.engine import concentracao, magias_srd, tatica, turno
 from app.engine import testes
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados
@@ -245,13 +245,23 @@ def _resolve_action_padrao(
 
         world = json.loads(json.dumps(world))
         # Ir a um ponto do mapa já visitado troca a cena antes de tudo: quem está lá passa a ouvir.
-        pre_lines = [*mover_por_texto(world, action),
+        from app.engine.acao_comum import _fold as _dobrar
+        from app.engine.intencao import tecnica_citada
+
+        # Bug 5 do playtest de 15/12: conjurar uma técnica do deck não é viajar ("Folhear o Amanhã" levava à Sede).
+        conjura = tecnica_citada(character.sheet or {}, _dobrar(action))
+        pre_lines = [*([] if conjura else mover_por_texto(world, action)),
                      *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action),
                      *ouvidos(world, action)]
     zona_antes = str(world.get("zona") or "corpo")
     with registrar_dados() as registro:
         init_lines: list[str] = []
-        if not abertura:
+        from app.engine.acao_testes import quer_rerrolar_ataque
+        from app.techniques import tecnica_nao_aprendida
+
+        sem_rodada = quer_rerrolar_ataque(world, character.sheet or {}, action) \
+            or bool(tecnica_nao_aprendida(character.sheet or {}, action))
+        if not abertura and not sem_rodada:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
             world, init_lines = _iniciativa_antes_da_acao(character, world, seed, mode, profile,
@@ -271,7 +281,7 @@ def _resolve_action_padrao(
             extra = _conferir_concentracao(character, res["mundo"], res.get("sheet") or character.sheet or {}, seed + "|concentracao")
             if extra:
                 res["linhas"] = [*(res.get("linhas") or []), *extra]
-        if not abertura and isinstance(res.get("mundo"), dict):
+        if not abertura and isinstance(res.get("mundo"), dict) and not res.get("semRodada"):
             # Combate que começou nesta ação (o herói atacou primeiro): rola a ordem para as próximas
             # rodadas; combate que acabou: limpa a ordem.
             init_lines += _iniciativa_depois_da_acao(character, res["mundo"], seed)
@@ -308,6 +318,7 @@ def _resolve_action_padrao(
             res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     if not abertura:
         _npc_hook(res, character=character, action=action, intent=intent, seed=seed)
+        _fuga_e_caca(res, character, action)
     _mark_engine_progress(res.get("mundo") or {})
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
@@ -320,6 +331,20 @@ def _fora_da_luta(res: dict) -> None:
     if res["mundo"].pop("furiaAtiva", None):
         res["linhas"] = [*(res.get("linhas") or []), "🔥 A fúria passa: não há inimigo de pé."]
         res["mundo"]["ultimaLinhas"] = list(res["linhas"])
+
+
+def _fuga_e_caca(res: dict, character, action: str) -> None:
+    """Depois de resolver: o marco de fuga, se o herói escapou (só o motor marca), e os sinais de caça do lugar."""
+    from app import caca
+    from app.engine import fuga
+
+    world = res.get("mundo")
+    if not isinstance(world, dict) or res.get("repetida"):
+        return
+    linhas = [*fuga.conferir_solo(world), *caca.depois_da_acao(character, world, action, res.get("rolagem"))]
+    if linhas:
+        res["linhas"] = [*(res.get("linhas") or []), *linhas]
+        world["ultimaLinhas"] = list(res["linhas"])
 
 
 def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> None:
@@ -364,8 +389,22 @@ def _mark_engine_progress(world: dict) -> None:
                     progress[item["id"]] = True
 
 
-def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str) -> dict | None:
+def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, character=None) -> dict | None:
     """Dado de bônus pendente ou o mesmo texto de uma falha: respondem sem abrir rodada."""
+    from app.engine.acao_testes import quer_rerrolar_ataque
+
+    if character is not None:
+        from app.techniques import tecnica_nao_aprendida
+
+        recusa = tecnica_nao_aprendida(sheet, action)
+        if recusa:  # Fase 2, item 7: não abre rodada, inimigo nenhum age
+            return {"linhas": [recusa], "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
+    if character is not None and quer_rerrolar_ataque(world, sheet, action):
+        from app.engine.acao_ataque import rerrolar_ataque
+
+        res = rerrolar_ataque(character, world, sheet, world.get("ultimaRolagem") or {}, seed)
+        res["semRodada"] = True  # Fase 2, item 2: a Inspiração depois do golpe não é ação nova
+        return res
     bonus = _maybe_bonus_die(world, sheet, action, seed)
     if bonus is not None:
         bonus["semRodada"] = True  # dado de bônus não é ação nova: inimigo nenhum age
@@ -414,7 +453,7 @@ def _abrir_rodada(c) -> None:
     if not _in_combat(world):
         tatica.fim_da_luta(world)
     c.form_lines = [*_round_start(c.character, world, c.sheet, c.seed, c.mode, c.profile), *_tick_forms(c.character, world, c.sheet, c.seed, c.mode),
-                    *concentracao.passar_rodada(world)]
+                    *magias_srd.passar_rodada(world), *concentracao.passar_rodada(world)]
 
 
 def _sem_poder_agir(c) -> dict | None:
@@ -471,7 +510,7 @@ def _confirmar_ataque(c) -> dict | None:
     """Ataque fora da luta contra um NPC que não é inimigo: "Isso é um ataque?", sem rolar nem gastar turno."""
     from app.engine import intencao
 
-    pergunta = intencao.pedir_confirmacao(c.world, c.intent, c.folded)
+    pergunta = intencao.pedir_confirmacao(c.world, c.intent, c.folded, c.sheet)
     if pergunta is None:
         return None
     linhas, botoes = pergunta
@@ -552,12 +591,18 @@ def _mover_e_posicionar(c) -> None:
         world["defesa"] = True
 
 
+# Bug 24 (15/12): "ativo a Fúria", "uso minha Fúria", "Fúria! Ataco" e "fico em fúria" também entram em Fúria
+# (ação bônus sem teste, SRD 5.2). Antes só "entro em fúria" e "ativo fúria" casavam; o resto virava teste de Atletismo.
+FURIA_PEDIDA = (r"\b((entr|fic|cai|vou)\w*\s+(em\s+)?furia|(ativ|us|invoc|despert|solt|liber)\w*\s+(a\s+|minha\s+|meu\s+)?furia)\b"
+                r"|^\W*furia\b")
+
+
 def _acao_bonus(c) -> dict | None:
     """Fúria do furioso e Retomar Fôlego do espadachim (ação bônus); sozinhas, encerram a resposta."""
     world, sheet, folded = c.world, c.sheet, c.folded
     bonus_lines: list[str] = []
     so_bonus = {"linhas": None, "rolagem": None, "mundo": world, "sheet": sheet}
-    if sheet.get("classeId") == "furioso" and re.search(r"\b(entr\w*\s+em\s+furia|ativ\w*\s+furia)\b", folded) and c.ability is None:
+    if sheet.get("classeId") == "furioso" and re.search(FURIA_PEDIDA, folded) and c.ability is None:
         if not world.get("furiaAtiva"):
             if furias_restantes(world, sheet) <= 0:
                 bonus_lines = [FURIA_ESGOTADA]
@@ -575,9 +620,28 @@ def _acao_bonus(c) -> dict | None:
             bonus_lines = _second_wind(world, sheet, c.seed)
         if not re.search(ATTACK_WORDS, folded.replace("retomar folego", " ")):
             return {**so_bonus, "linhas": [*c.form_lines, *c.move_lines, *bonus_lines]}
+    pocao = _beber_pelo_texto(c)
+    if pocao is not None:
+        return pocao
     c.move_lines = [*c.move_lines, *bonus_lines]
     if bonus_lines and re.search(ATTACK_WORDS, folded):
         c.intent = {**c.intent, "tipo": "ataque", "intencao": "atacar"}
+    return None
+
+
+def _beber_pelo_texto(c) -> dict | None:
+    """Bug 8 (15/12): "bebo a Poção" consome e cura pela regra do botão; na luta é ação bônus (SRD 5.2)."""
+    from app.engine import pocao_texto
+
+    nome = pocao_texto.item_citado(c.world, c.folded)
+    if not nome:
+        return None
+    linhas = pocao_texto.beber(c.world, nome, c.seed, _in_combat(c.world))
+    resto = re.sub(pocao_texto.VERBOS_DE_BEBER, " ", c.folded)
+    if not re.search(ATTACK_WORDS, resto) and not re.search(TECHNIQUE_WORDS, resto):
+        return _fim_livre(c, [*c.form_lines, *c.move_lines, *linhas])
+    c.move_lines = [*c.move_lines, *linhas]
+    c.folded = resto
     return None
 
 
@@ -643,12 +707,20 @@ def _testar(c) -> dict:
     return res
 
 
+VEZ_SEM_ACAO = "⏳ Sua vez passou sem ataque nem teste (falar não é uma ação de luta). A rodada segue e o inimigo age."
+
+
 def _sem_teste(c, crime_lines: list[str]) -> dict:
     """Conversar, observar, hesitar, defender-se: o inimigo age."""
     res = empty_resolution(c.world, c.sheet)
     res["vezDoInimigo"] = True
     if c.world.get("defesa"):
         res["linhas"] = ["🛡️ Postura defensiva (+2 CA e Desvantagem nos ataques contra você)."]
+    elif _in_combat(c.world) and not (c.form_lines or c.move_lines or crime_lines):
+        # Adendo da Prova da Guilda: falar na luta gastava a vez em silêncio e o inimigo atacava de novo; o jogador
+        # via dois ataques seguidos do Boneco e achava que ele agiu duas vezes. A linha diz de quem foi a vez.
+        res["linhas"] = [VEZ_SEM_ACAO.replace("A rodada segue e o inimigo age.", "A vez vai para o oponente.")
+                         if c.world.get("pvp") else VEZ_SEM_ACAO]
     elif not (c.form_lines or c.move_lines or crime_lines) and not _in_combat(c.world):
         # Ação só narrada (sem teste): repetir o mesmo texto depois não muda nada (v99, acao_repetida).
         res["mundo"]["ultimaAcao"] = c.action
@@ -708,7 +780,7 @@ def _resolve_action(
     world.pop("opcoesRepeticao", None)  # sugestões da repetição valem só para o turno em que saíram
     if abertura:
         return empty_resolution(world, sheet)
-    cedo = _repeticao_ou_bonus(world, sheet, action, seed)
+    cedo = _repeticao_ou_bonus(world, sheet, action, seed, character)
     if cedo is not None:
         return cedo
     c = SimpleNamespace(character=character, world=world, sheet=sheet, action=action, seed=seed, mode=mode, profile=profile, now=now,

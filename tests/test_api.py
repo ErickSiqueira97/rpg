@@ -269,7 +269,8 @@ async def test_cota_e_plano_pago(client, app):
         json={"texto": "Agora com o plano pago."},
     )
     assert fourth.status_code == 200
-    assert app.state.gateway.calls[-1][0] == "free"  # o mesmo narrador em todos os planos
+    # O mesmo narrador em todos os planos (o turno simples vai ao modelo menor, para qualquer plano: Fase 2, item 32).
+    assert app.state.gateway.calls[-1][0] in {"free", "simples"}
 
     webhook = await client.post("/api/billing/webhook", json={"type": "subscription.activated"})
     assert webhook.status_code == 501

@@ -34,10 +34,10 @@ def test_livro_lista_todos_e_marca_os_achados():
 def test_livro_diz_as_chances_do_motor():
     livro = achado_epico.livro(None)
     valores = [c["valor"] for c in livro["chances"]]
-    assert valores[:3] == ["1%", "2%", "4%"] and valores[-1] == "15%"
+    assert valores[:3] == ["0,5%", "1%", "2%"] and valores[-1] == "8%"
     regras = " ".join(livro["regras"])
     assert "rank B" in regras and "1,5" in regras and f"{achado_epico.GARANTIA} conclusões" in regras
-    assert "1 em 4" in regras and "1 em 3" in regras
+    assert "1 em 10" in regras and "1 em 6" in regras and "metade da chance" in regras
     assert livro["achados"] == 0
 
 
@@ -92,7 +92,7 @@ def test_tela_so_baixa_ao_abrir():
     js = (STATIC / "achados.js").read_text(encoding="utf-8")
     assert 'id="hub-achados"' in html and "Livro dos Achados" in html
     assert "achados.js" not in html  # fora da primeira tela
-    assert 'import("/static/achados.js?v=1")' in app_js
+    assert 'import("/static/achados.js?v=2")' in app_js
     assert "/achados" in js and "export async function abrir" in js
     # Não achado: cinza e com selo em texto (não só cor).
     assert 'data-achado="false"' in js and "grayscale" in js

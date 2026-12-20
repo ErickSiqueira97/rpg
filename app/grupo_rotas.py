@@ -29,6 +29,40 @@ def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
         return await run(request, fn)
 
 
+def _rotas_da_pausa(app, servico: GrupoService, run) -> None:
+    """Fase 1d: o anfitrião pausa a campanha; qualquer jogador sentado retoma de onde parou."""
+
+    @app.post("/api/grupos/{grupo_id}/pausar")
+    async def grupos_pausar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.pausar(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/retomar")
+    async def grupos_retomar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.retomar(user, grupo_id)
+        return await run(request, fn)
+
+
+def _rotas_da_votacao(app, servico: GrupoService, run, read_body) -> None:
+    """Fase 4.2+4.4: a escolha da missão por votação; o anfitrião pode encerrar com os votos que chegaram."""
+
+    @app.post("/api/grupos/{grupo_id}/votar")
+    async def grupos_votar(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.votar(user, grupo_id, str(body.get("opcao") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/encerrar-votacao")
+    async def grupos_encerrar_votacao(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.encerrar_votacao(user, grupo_id)
+        return await run(request, fn)
+
+
 def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
@@ -155,6 +189,9 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         async def fn(user):
             return await servico.chat(user, grupo_id, str(body.get("texto") or ""))
         return await run(request, fn)
+
+    _rotas_da_pausa(app, servico, run)
+    _rotas_da_votacao(app, servico, run, read_body)
 
     @app.post("/api/grupos/{grupo_id}/narrar")
     async def grupos_narrar(grupo_id: str, request: Request):

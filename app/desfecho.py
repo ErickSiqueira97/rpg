@@ -41,7 +41,14 @@ TURNOS_COM_DECISAO = 2
 TURNOS_PARADO_PARA_LIBERAR = 8
 # Valor gravado no marco do meio que a história contornou. Desde 15/12 só passos narrativos; missões salvas antes
 # podem ter o chefe assim (não conta como chefe vencido, app/guilda.py).
-CONTORNADO = "contornado pela história"
+# Fase 1d: o marco que o fim liberado fecha sem ser jogado aparece como "pulado" (antes, "contornado pela história",
+# lido como cumprido). foi_pulado aceita os dois, para os mundos gravados antes.
+CONTORNADO = "pulado (contornado pela história)"
+_CONTORNADO_ANTIGO = "contornado pela história"
+
+
+def foi_pulado(valor: object) -> bool:
+    return valor in (CONTORNADO, _CONTORNADO_ANTIGO)
 
 # Saídas declaradas por rótulo do marco final (os roteiros que se repetem: contratos de rotina).
 OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
@@ -81,7 +88,10 @@ _PERICIA_POR_PALAVRA = (
 # o objeto ("subo a escada do farol" não é tentar descobrir a causa do farol).
 _VERBOS_DA_PERICIA = {
     "investigacao": r"\b(investig|examin|analis|estud|vasculh|revist|procur|busc|interrog|descobr|decifr|compar|confer|inspecion)",
-    "percepcao": r"\b(procur|busc|olh|observ|vasculh|escut|espi|rastei|examin)",
+    # Bug 1 (playtest de 15/12, noite): "pego o diário na cabine" é ir atrás do que se procura. Sem estes verbos,
+    # a ação caía sem teste, o marco "encontrado" nunca fechava e a campanha repetia a entrega sem fim.
+    "percepcao": r"\b(procur|busc|olh|observ|vasculh|escut|espi|rastei|examin|peg[oa]|pegamos|apanh|recolh|resgat|"
+                 r"tir[oa]|tiramos|abr[oe]|abrimos|ach[oa]|achamos|encontr)",
     "sobrevivencia": r"\b(sig[ao]|sigo|segu|rastr|trilh|farej)",
     "atletismo": r"\b(escal|atravess|nad|pul|salt|corr|trep|alcan)",
     "persuasao": r"\b(convenc|persuad|pergunt|convers|interrog|pec[oa]|pe[cç]o|negoci)",
@@ -132,9 +142,9 @@ def em_desfecho(world: dict | None) -> bool:
         return False
     if marco_final_pendente(world) is None:
         return False
-    if markers_satisfied(world, kinds=("narrativo", "inimigo")):
+    if markers_satisfied(world, kinds=("narrativo", "inimigo", "fuga")):
         return True
-    return fim_liberado(world) and markers_satisfied(world, kinds=("inimigo",))
+    return fim_liberado(world) and markers_satisfied(world, kinds=("inimigo", "fuga"))
 
 
 def _em_combate(world: dict) -> bool:
@@ -157,7 +167,7 @@ def contornaveis(world: dict, progresso: dict | None = None) -> list[dict]:
 def meio_pendente(world: dict) -> list[dict]:
     """Os marcos do meio (narrativo e inimigo) que ainda faltam: o que pode travar o fim."""
     progresso = world.get("progressoConclusao") or {}
-    return [m for m in _marcos(world) if m.get("tipo") in {"narrativo", "inimigo"} and not progresso.get(m["id"])]
+    return [m for m in _marcos(world) if m.get("tipo") in {"narrativo", "inimigo", "fuga"} and not progresso.get(m["id"])]
 
 
 def chefe_pendente(world: dict) -> dict | None:
@@ -490,8 +500,10 @@ def marco_da_acao(world: dict, texto: str, candidatos: list[str]) -> str | None:
     """De vários marcos narrativos que o turno poderia cumprir, o único que esta ação cumpre: o que ela cita, senão
     o do lugar onde o herói está; com um só candidato, ele. Sem relação nenhuma, nenhum (playtest da saga, 15/12:
     abrir o baú no cais creditou 3 marcos de uma vez)."""
-    if len(candidatos) <= 1:
-        return candidatos[0] if candidatos else None
+    if not candidatos:
+        return None
+    # Fase 2, item 15: nem com um candidato só o marco vem "de brinde" no fim de outro evento: a ação precisa citar
+    # o marco ou acontecer no lugar dele (descobrir, derrotar, entregar ali).
     palavras = {w[:5] for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4}
     por_id = {m["id"]: m for m in _marcos(world)}
     citados = [c for c in candidatos if c in por_id and raizes_do_marco(world, por_id[c]) & palavras]
@@ -500,7 +512,15 @@ def marco_da_acao(world: dict, texto: str, candidatos: list[str]) -> str | None:
     from app.mapas import ponto_atual
 
     aqui = (ponto_atual(str(world.get("roteiroId") or ""), world) or {}).get("id")
-    return next((c for c in candidatos if aqui == "obj-" + c), None)
+    return next((c for c in candidatos if aqui == "obj-" + c or _no_local_do_marco(world, por_id.get(c))), None)
+
+
+def _no_local_do_marco(world: dict, marco: dict | None) -> bool:
+    """O herói está no lugar do marco: o nome do lugar atual aparece no rótulo ou no objetivo do marco."""
+    if not marco:
+        return False
+    lugar = {w[:5] for w in re.findall(r"\w+", _fold(str(world.get("local") or world.get("lugar") or ""))) if len(w) >= 4}
+    return bool(lugar & raizes_do_marco(world, marco))
 
 
 def marco_descoberto_pela_pista(world: dict, texto: str, pistas_novas: list[str], progresso: dict | None) -> dict | None:

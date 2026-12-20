@@ -73,11 +73,11 @@ class AdminStoreMixin:
         with self._lock:
             row = self._db.execute(
                 f"""
-                SELECT COALESCE(SUM(is_teste = 0), 0) AS total,
-                       COALESCE(SUM(is_teste = 0 AND created_at >= ?), 0) AS hoje,
-                       COALESCE(SUM(is_teste = 0 AND created_at >= ?), 0) AS semana,
-                       COALESCE(SUM(is_teste = 1), 0) AS teste,
-                       COALESCE(SUM({PRO_ATIVO.format(u="users")}), 0) AS pro
+                SELECT COALESCE(SUM(CASE WHEN is_teste = 0 THEN 1 ELSE 0 END), 0) AS total,
+                       COALESCE(SUM(CASE WHEN is_teste = 0 AND created_at >= ? THEN 1 ELSE 0 END), 0) AS hoje,
+                       COALESCE(SUM(CASE WHEN is_teste = 0 AND created_at >= ? THEN 1 ELSE 0 END), 0) AS semana,
+                       COALESCE(SUM(CASE WHEN is_teste = 1 THEN 1 ELSE 0 END), 0) AS teste,
+                       COALESCE(SUM(CASE WHEN {PRO_ATIVO.format(u="users")} THEN 1 ELSE 0 END), 0) AS pro
                 FROM users
                 """,
                 (int(inicio_hoje), int(desde_7_dias), int(agora)),

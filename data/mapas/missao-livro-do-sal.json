@@ -6,6 +6,7 @@
     "largura": 1000,
     "altura": 700
   },
+  "fundo": "/static/img/mapas/mercado-de-sal.svg?v=1",
   "entrada": {
     "id": "entrada",
     "subtitulo": "Mercado de Sal, Porto de Véspera",

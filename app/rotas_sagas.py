@@ -14,6 +14,7 @@ from app.missions import STARTER, mission_by_id
 from app import guilda
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
+from app.mesa_missoes import aceita_mesa, maximo_de_herois
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, objetivo_do_marco, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
 from app.narrator import new_saga_world
@@ -93,6 +94,9 @@ def _mundo_da_saga(c, character, script, body) -> dict:
         # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
         world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
         aplicar_entrada(world, world["campanha"], script.id)
+    from app import caca
+
+    caca.lembrar(store._db, character.user_id, script.id, world)
     apply_satchel(world, character.satchel)
     # Fichas antigas, criadas antes do kit, recebem-no uma única vez na próxima missão.
     grant_starting_kit(world, str((character.sheet or {}).get("classeId") or ""), character.attributes)
@@ -165,6 +169,23 @@ def _rota_campanhas(app, c) -> None:
         }
         return {"sagas": [_com_rank_da_saga({**publica_saga(saga, sheet), "mapa": mapa_da_saga(saga.id, sheet, em_andamento)},
                                             saga, character) for saga in SAGAS.values()]}
+
+
+def _rota_aventuras(app, c) -> None:
+    store = c.store
+    @app.get("/api/aventuras")
+    async def aventuras(request: Request):
+        """Fase 4.2+4.4: o catálogo único (missões, Guilda, sagas e campanhas). ?personagemId= diz o que o rank abre."""
+        from app.aventuras import catalogo
+
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character_id = str(request.query_params.get("personagemId") or "")
+        character = store.get_character(user.id, character_id) if character_id else None
+        if character_id and character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return catalogo(character)
 
 
 def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
@@ -252,6 +273,8 @@ def _rota_missoes_disponiveis(app, c) -> None:
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
                     "sugerida": script is PROVA,
+                    # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
+                    "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
                     # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
                     "rotina": rotina.eh_rotina(script.id),
                     **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
@@ -572,6 +595,9 @@ def _rota_obter_saga(app, c) -> None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         character = store.get_character(user.id, saga["personagemId"])
         if character:
+            from app.turno_etapas import sincronizar_vida_max
+
+            sincronizar_vida_max(saga["mundo"], character.sheet)
             saga["detalhamentoFicha"] = _character_detail(
                 character.attributes,
                 character.sheet or {},
@@ -603,6 +629,7 @@ def instalar(app, c) -> None:
     _rota_criar_saga(app, c)
     _rota_listar_sagas(app, c)
     _rota_campanhas(app, c)
+    _rota_aventuras(app, c)
     _rota_missoes_disponiveis(app, c)
     _rota_missoes_progresso(app, c)
     _rota_abandonar_saga(app, c)

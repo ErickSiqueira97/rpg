@@ -127,3 +127,47 @@ def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mo
     world["inimigosAgiram"] = []
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|chefe|ataque", mode, profile, apenas={chave}))
     return linhas
+
+
+# ---------------------------------------------------------------- Fase 2, item 16: o clímax vem depois da exploração
+def exploracao_previa(world: dict) -> bool:
+    """Há algo registrado antes do clímax: um passo narrativo cumprido, uma pista, uma conversa revelada ou uma escolha.
+
+    Missão sem passo narrativo (rotina, contrato curto) não tem o que explorar: o chefe está liberado."""
+    if not world.get("roteiroId") or isinstance(world.get("prova"), dict) or world.get("atalhoChefePago"):
+        return True
+    marcos = [m for m in world.get("marcosConclusao") or [] if isinstance(m, dict) and m.get("tipo") == "narrativo"]
+    if not marcos:
+        return True
+    progresso = world.get("progressoConclusao") or {}
+    if any(progresso.get(str(m.get("id") or "")) for m in marcos):
+        return True
+    if world.get("pistas") or world.get("escolhasFeitas") or world.get("decisaoAntecipada"):
+        return True
+    return any(isinstance(n, dict) and (n.get("revelado") or n.get("conversou")) for n in world.get("npcs") or [])
+
+
+def custo_do_atalho(world: dict) -> int:
+    """O preço visível de ir direto ao chefe: um quinto da vida máxima (mínimo 1), sem nunca derrubar o herói."""
+    return max(1, int(world.get("vidaMax") or 1) // 5)
+
+
+def atalho_ao_chefe(world: dict, chefe: dict) -> tuple[bool, list[str]]:
+    """Ir direto ao chefe sem pista, conversa nem escolha. Na primeira vez, o motor avisa o custo e nada acontece;
+    repetir aceita o custo: perde PV (à vista) e o primeiro ataque do chefe vem com vantagem. Devolve (pode lutar, linhas)."""
+    if not chefe.get("final") or exploracao_previa(world):
+        return True, []
+    nome = chefe.get("nome") or "o chefe"
+    custo = custo_do_atalho(world)
+    if not world.get("atalhoChefeAvisado"):
+        world["atalhoChefeAvisado"] = True
+        return False, [f"🧭 Atalho direto a {nome}: você ainda não tem pista, conversa nem escolha nesta missão. "
+                       f"Ir agora custa {custo} PV e {nome} te vê chegando (o primeiro ataque dele vem com vantagem). "
+                       "Repita para aceitar o custo, ou explore antes. Nada foi gasto."]
+    world["atalhoChefePago"] = True
+    world.pop("atalhoChefeAvisado", None)
+    world["vida"] = max(1, int(world.get("vida") or 0) - custo)
+    chefe["emboscada"] = True  # o primeiro ataque dele vem com vantagem (app/engine/acao_inimigos.py)
+    world.setdefault("escolhasFeitas", []).append({"tipo": "atalho", "texto": f"foi direto a {nome}, sem explorar"})
+    return True, [f"🧭 Atalho aceito: −{custo} PV no caminho (Vida {world['vida']}/{world.get('vidaMax')}). "
+                  f"{nome} te vê chegando: o primeiro ataque dele vem com vantagem."]

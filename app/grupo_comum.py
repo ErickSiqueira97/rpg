@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 
 from app.story import repete_abertura
 
-MIN_JOGADORES, MAX_JOGADORES = 2, 6
+MIN_JOGADORES, MAX_JOGADORES = 2, 8
 
 
 CONVITE_SEGUNDOS = 48 * 3600
@@ -19,7 +20,7 @@ MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo 
 CONVITE_NEUTRO = "Não deu para convidar {nome}. Confira o nome exato do jogador."
 
 
-MAX_INVOCADOS = 5
+MAX_INVOCADOS = 5  # com até 2 heróis; mesa maior chama mais (app/mesa_escala.teto_de_invocados)
 
 
 # O que o sino da Grande Contenção chama a cada rodada (modelo padrão de AtoGrupo.invocado).
@@ -32,7 +33,15 @@ _INVOCADO_SINO = {"nome": "Eco chamado pelo sino", "vida": 8, "ca": 12, "ataque"
 SALA_INATIVA_SEGUNDOS = 30 * 60
 
 
-CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min é encerrada (não fica "zumbi")
+CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min pausa (Fase 1d; antes era encerrada)
+# Campanha pausada (Fase 1d): {"desde": epoch, "motivo": "inativa" | "anfitriao"} no dados_json da mesa.
+CAMPO_PAUSA = "pausa"
+TEXTO_PAUSA = {
+    "inativa": ("A {que} foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
+                "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),
+    "anfitriao": ("{quem} pausou a {que}. Tudo fica salvo: qualquer jogador da mesa pode tocar em "
+                  "\"Retomar de onde parou\" para seguir da mesma rodada."),
+}
 
 
 SALA_TOQUE_SEGUNDOS = 60  # quem está olhando a sala mantém ela aberta (no máximo 1 gravação por minuto)
@@ -66,9 +75,13 @@ RECONVITE_SEGUNDOS = 60
 
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
-VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
+VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
-          "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local")
+          "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
+          "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
+          "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
+          "sumido", "tamanho", "noAr", "resisteVeneno",
+          "fugaHeroi", "caca")  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -96,7 +109,7 @@ CREATE TABLE IF NOT EXISTS grupos (
 CREATE TABLE IF NOT EXISTS grupo_membros (
     grupo_id TEXT NOT NULL REFERENCES grupos(id),
     user_id TEXT NOT NULL REFERENCES users(id),
-    seat INTEGER NOT NULL CHECK (seat BETWEEN 0 AND 5),
+    seat INTEGER NOT NULL CHECK (seat BETWEEN 0 AND 7),
     character_id TEXT,
     state TEXT NOT NULL CHECK (state IN ('convidado', 'aceito', 'recusado', 'saiu')),
     invited_at INTEGER NOT NULL,
@@ -154,6 +167,41 @@ MESA EM GRUPO
 """
 
 
+# O CHECK do assento de antes da mesa de 8 (Fase 4.2+4.4), como cada banco o escreve.
+_ASSENTO_ANTIGO = "seat BETWEEN 0 AND 5"
+_ASSENTO_PG = "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'grupo_membros_seat_check'"
+
+
+def migrar_assentos(db) -> bool:
+    """Mesa de até 8 heróis: banco criado quando a mesa tinha 6 lugares aceita os assentos 6 e 7, sem mexer em
+    nenhuma linha. Idempotente; devolve se migrou. Chame com store._lock."""
+    if not hasattr(db, "create_function"):  # PostgreSQL (app/db_postgres.py): troca só a regra da coluna
+        regra = db.execute(_ASSENTO_PG).fetchone()
+        if regra is None or "5" not in str(regra[0]):
+            return False
+        db.execute("ALTER TABLE grupo_membros DROP CONSTRAINT grupo_membros_seat_check")
+        db.execute("ALTER TABLE grupo_membros ADD CONSTRAINT grupo_membros_seat_check CHECK (seat BETWEEN 0 AND 7)")
+        return True
+    # SQLite não troca o CHECK de uma tabela: cria a nova, copia as linhas e troca o nome, numa transação só.
+    antiga = db.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'grupo_membros'").fetchone()[0]
+    if _ASSENTO_ANTIGO not in antiga:
+        return False
+    nova = antiga.replace(_ASSENTO_ANTIGO, "seat BETWEEN 0 AND 7").replace("grupo_membros", "grupo_membros_8", 1)
+    db.commit()
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        db.execute(nova)
+        db.execute("INSERT INTO grupo_membros_8 SELECT * FROM grupo_membros")
+        db.execute("DROP TABLE grupo_membros")
+        db.execute("ALTER TABLE grupo_membros_8 RENAME TO grupo_membros")
+        db.execute("CREATE INDEX IF NOT EXISTS grupo_membros_user ON grupo_membros(user_id, state)")
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    return True
+
+
 class GrupoErro(Exception):
     def __init__(self, status: int, codigo: str, mensagem: str):
         super().__init__(mensagem)
@@ -166,7 +214,8 @@ def _copia(valor):
 
 def _visao(mundo: dict, heroi: dict) -> dict:
     """O mundo como o motor vê para um herói: o comum, os números dele e só os inimigos da frente dele."""
-    v = _copia({k: val for k, val in mundo.items() if k != "grupo"})
+    # A última rolagem e a rodada de ações são de cada herói (bug 21, 15/12): a do mundo comum é de antes.
+    v = _copia({k: val for k, val in mundo.items() if k not in {"grupo", "ultimaRolagem", "turno"}})
     v.update(_copia(heroi))
     frente = heroi.get("local") or ""
     if (mundo.get("grupo") or {}).get("frentes"):
@@ -197,6 +246,95 @@ def _devolver(mundo: dict, heroi_id: str, resolvido: dict, frente: str) -> None:
         if k not in VITAIS and k not in {"grupo", "inimigos"}:
             mundo[k] = val
     mundo["inimigos"] = comuns
+
+
+def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:
+    """Palavra de Rumo, Amparo e Gole de Caldo (SRD 5.2.1, Etapa 4) usados nesta ação: o motor deixa o pedido em
+    `auxilios` e aqui ele chega ao herói citado pelo nome na ação. Sem nome: fica com quem usou, ou, no Gole de
+    Caldo, vai para o primeiro aliado caído na mesma frente. Devolve as linhas para a mesa."""
+    from app.engine.magias_srd import aplicar_auxilio
+
+    herois = (mundo.get("grupo") or {}).get("herois") or {}
+    linhas = _dano_do_laco(mundo, herois, nomes)
+    for aux in mundo.pop("auxilios", None) or []:
+        alvos = _alvos_do_auxilio(aux, herois, nomes, bool((mundo.get("grupo") or {}).get("frentes")))
+        fonte = str(aux.get("fonte") or "Auxílio")
+        if not alvos and aux.get("tipo") == "estabilizar":
+            linhas.append(f"{fonte}: nenhum aliado caído perto para receber.")
+        linhas.extend(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {_entregar(herois[alvo], aux, aplicar_auxilio)}." for alvo in alvos)
+    return linhas
+
+
+def _entregar(heroi: dict, aux: dict, aplicar_auxilio) -> str:
+    if aux.get("tipo") == "fuga_ajuda":  # distrair a ameaça na cena de fuga
+        from app.engine.fuga import receber_ajuda
+
+        return receber_ajuda(heroi, int(aux.get("valor") or 0))
+    return aplicar_auxilio(heroi, aux)
+
+
+def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: bool) -> list[str]:
+    """Quem recebe: o citado (sem nome, quem usou); no Gole de Caldo, o primeiro caído; na Bênção do Lume (Lote M2),
+    até N aliados citados (quem usou já tem a dele); nas Bagas da Partilha, quem usou e todos na mesma frente."""
+    from app.story import _fold_text
+
+    de = str(aux.get("de") or "")
+    texto = " " + " ".join(re.findall(r"\w+", _fold_text(str(aux.get("texto") or "")))) + " "
+    local = (herois.get(de) or {}).get("local") or ""
+    perto = [uid for uid in herois if uid != de and (not frentes or (herois[uid].get("local") or "") == local)]
+    citados = [uid for uid in perto if _citado(nomes.get(uid) or "", texto)]
+    proprio = [de] if de in herois else []
+    tipo = str(aux.get("tipo") or "")
+    if tipo == "fuga_ajuda":
+        from app.engine import fuga
+
+        return fuga.quem_recebe(herois, de, citados, perto)
+    if tipo in _QUEM_RECEBE:
+        return _QUEM_RECEBE[tipo](citados, perto, proprio, aux)
+    if tipo != "estabilizar":
+        return citados[:1] or proprio
+    caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
+    return caidos[:1]
+
+
+# Quem recebe cada auxílio: (citados, perto, quem usou, auxílio) -> heróis. Os outros: o citado, ou quem usou.
+_QUEM_RECEBE = {
+    "bencao": lambda citados, perto, proprio, aux: citados[: int(aux.get("aliados") or 2)],
+    "cura_frente": lambda citados, perto, proprio, aux: [*proprio, *perto],
+    # Lote M3: Caldo de Ânimo e Roda de Cura (quem usou e mais 2), Ânimo Sereno (a frente toda) e Passo sem Rastro
+    # (quem usou já tem o dele).
+    "animo": lambda citados, perto, proprio, aux: [*proprio, *(citados or perto)[:2]],
+    "cura_roda": lambda citados, perto, proprio, aux: [*proprio, *(citados or perto)[:2]],
+    "sereno": lambda citados, perto, proprio, aux: [*proprio, *perto],
+    "sem_rastro": lambda citados, perto, proprio, aux: perto,
+}
+
+
+def _dano_do_laco(mundo: dict, herois: dict, nomes: dict[str, str]) -> list[str]:
+    """Laço de Guarda (Lote M3): a metade do dano que o aliado mandou chega a quem lançou o laço. O laço nunca
+    derruba: quem lançou fica com 1 PV no mínimo."""
+    linhas = []
+    for parte in mundo.pop("lacoDano", None) or []:
+        heroi = herois.get(str(parte.get("de") or ""))
+        if not heroi or int(heroi.get("vida") or 0) <= 0:
+            continue
+        antes = int(heroi.get("vida") or 0)
+        heroi["vida"] = max(1, antes - int(parte.get("valor") or 0))
+        quem = nomes.get(str(parte.get("de"))) or "quem lançou o laço"
+        linhas.append(f"{parte.get('fonte') or 'Laço de Guarda'}: {quem} leva {antes - heroi['vida']} pelo laço "
+                      f"(vida {heroi['vida']}/{heroi.get('vidaMax') or heroi['vida']}).")
+    return linhas
+
+
+def _citado(nome: str, texto: str) -> bool:
+    """O nome inteiro ou o primeiro nome (3 letras ou mais) aparece como palavra na ação."""
+    from app.story import _fold_text
+
+    nome = " ".join(re.findall(r"\w+", _fold_text(nome)))
+    if not nome:
+        return False
+    primeiro = nome.split()[0]
+    return f" {nome} " in texto or (len(primeiro) >= 3 and f" {primeiro} " in texto)
 
 
 def _eco(nome: str, como: str, heroi: str, nivel: int, frente: str, seq: int, importancia: int = 3) -> dict:

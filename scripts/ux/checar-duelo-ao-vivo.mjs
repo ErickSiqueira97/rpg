@@ -23,7 +23,7 @@ async function api(caminho, corpo, token) {
 }
 async function conta(prefixo, heroi, classe) {
   const usuario = prefixo + Date.now().toString(36).slice(-5);
-  const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123" });
+  const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123", termo: true });
   const f = await api("/api/personagens", { nome: heroi, origem: "Porto de Véspera", arquetipo: classe, conceito: "duela pelo farol",
     atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
   return { usuario, token, ficha: f.id };
