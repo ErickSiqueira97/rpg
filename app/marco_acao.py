@@ -155,12 +155,17 @@ def avanca(world: dict, marco: dict | str, texto: str, progresso: dict | None, *
     return False
 
 
+# Não marcar não basta: "Pista do relicário seguida (validada)" não marcou nada e o jogador leu como cumprido.
+_NAO_DIZER = (" Também não diga que o passo foi cumprido: a pista conta o que foi descoberto, sem usar o rótulo de marco "
+              "nem selos como \"validada\", \"cumprida\" ou \"concluída\".")
+
 _NOTAS = {
     MOVIMENTO: ("O protagonista só se deslocou rumo ao objetivo: narre a chegada e o que ele encontra no lugar. O passo da "
                 "missão ainda não foi jogado: não o conclua, não entregue a resposta e não marque marcos; mostre algo "
-                "concreto para ele examinar, abrir ou perguntar na próxima ação."),
+                "concreto para ele examinar, abrir ou perguntar na próxima ação." + _NAO_DIZER),
     PERCEPCAO: ("Percepção isolada: conte o que ele nota e, se couber, uma pista. Isso não conclui o passo da missão: não "
-                "entregue a resposta do objetivo e não marque marcos; aponte o que vale examinar de perto ou perguntar."),
+                "entregue a resposta do objetivo e não marque marcos; aponte o que vale examinar de perto ou perguntar."
+                + _NAO_DIZER),
 }
 
 

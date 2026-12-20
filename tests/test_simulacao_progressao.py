@@ -24,8 +24,9 @@ def test_simulacao_dentro_do_ritmo_alvo():
     assert sim.dentro_do_alvo(linhas) == []
     pesado = [x for x in linhas if x["perfil"] == "pesado"]
     assert all(12 <= x["nivel30"] <= 15 for x in pesado), pesado  # o alvo para o pesado aos 30 dias (Erick, 19/12)
-    # Erick, 19/12: excedente a 10% também do 11 em diante. O pesado chega ao 20 nos dias 51 e 56.
-    assert sorted(x["dia20"] for x in pesado) == [51, 56], pesado
+    # Erick, 20/12: teto desde o nível 1. O pesado chega ao 20 nos dias 52 (missões curtas) e 55 (missões-sessão);
+    # com o excedente a 10% do 11 em diante e sem teto até o 4 (19/12), eram 51 e 56.
+    assert {x["conteudo"]: x["dia20"] for x in pesado} == {"missões curtas": 52, "missões-sessão": 55}, pesado
     assert "Tudo dentro." in sim.markdown(linhas)
 
 

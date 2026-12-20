@@ -200,16 +200,22 @@ def marcar_conclusao(sheet: dict, roteiro_id: str, *, ja_concluido: bool = False
 # pedido foi um quinto no 11+; a simulação (scripts/simular_progressao.py) deu o pesado de missões curtas no nível 20
 # no dia 52, fora da faixa de 55 a 75, e um sexto o leva ao dia 58 (61 com missões-sessão). O
 # orçamento é a fração do XP que o nível em que ele começou o dia pede para subir. O dia vira no mesmo horário do
-# limite de turnos (app.plans.day_key). As Runas não mudam. Até o nível 4 (ranks E e D, o começo do jogo) não há
-# teto: prender o herói novo ali faria o primeiro dia render pouco.
-TETO_DIARIO_A_PARTIR_DO_NIVEL = 5
+# limite de turnos (app.plans.day_key). As Runas não mudam.
+# Erick, 20/12 (começo gradual): o teto vale desde o nível 1. Do 1 ao 4, um nível por dia, e o que passa paga 10%.
+# Antes não havia teto até o 4, e uma conclusão de mesa forte levava o herói novo do 1 ao 4 de uma vez.
+# O pesado chega ao nível 20 nos dias 52 (missões curtas) e 55 (missões-sessão); eram 51 e 56.
+TETO_DIARIO_A_PARTIR_DO_NIVEL = 1
 # (primeiro nível da faixa, fração de um nível por dia, quanto paga o que passa do orçamento)
 # Erick, 19/12 ("Deixa os 10%"): do 11 em diante o excedente também paga 10%. Com 0%, o herói rank S que já gastou o
 # orçamento fechava o ato com "XP +0", e jogar mais de uma partida no dia não rendia nada. O pesado passa a chegar ao
 # nível 20 nos dias 51 (missões curtas) e 56 (missões-sessão), antes dos 58 e 61 de antes.
-TETO_DIARIO_FAIXAS = ((5, 0.5, 0.1), (11, 1 / 6, 0.1))
-TETO_DIARIO_EXCEDENTE = TETO_DIARIO_FAIXAS[0][2]  # compatível: o excedente da primeira faixa
+# A faixa inicial entra na frente sem tocar nas outras: quem lê FAIXAS[0] quer "a primeira faixa" (o padrão de
+# faixa_do_teto e os campos soltos de tabela_publica, ao lado de aPartirDoNivel), que agora é a do nível 1. Os níveis
+# 5+ acham a faixa deles pelo início, não pela posição.
+TETO_DIARIO_FAIXAS = ((1, 1.0, 0.1), (5, 0.5, 0.1), (11, 1 / 6, 0.1))
+TETO_DIARIO_EXCEDENTE = TETO_DIARIO_FAIXAS[0][2]  # compatível: o excedente da primeira faixa (10% em todas)
 CAMPO_XP_DIA = "xpDia"
+MOTIVO_PRIMEIRA_CONCLUSAO = "primeira missão: o nível 2 vem a partir da segunda"
 
 
 def faixa_do_teto(nivel: int) -> tuple[float, float]:
@@ -235,22 +241,56 @@ def orcamento_do_dia(nivel: int) -> int:
 
 
 def _fracao_texto(fracao: float) -> str:
-    nomes = {0.5: "meio nível", 0.2: "um quinto de nível", round(1 / 6, 6): "um sexto de nível", 1.0: "um nível"}
+    nomes = {0.5: "meio nível", 0.2: "um quinto de nível", round(1 / 6, 6): "um sexto de nível",
+             1.0: "um nível por dia"}
     return nomes.get(round(fracao, 6), f"{fracao:g} de nível")
 
 
 def motivo_do_teto(nivel: int) -> str:
-    """A frase do corte, com o orçamento da faixa: "teto do dia na faixa 5–10: meio nível (1.700 XP hoje; ...)"."""
+    """A frase do corte, com o orçamento da faixa: "teto do dia nos níveis 1 a 4: um nível por dia (300 XP hoje; ...)"."""
     n = max(int(nivel or 1), TETO_DIARIO_A_PARTIR_DO_NIVEL)
     fracao, excedente = faixa_do_teto(n)
-    faixa = "do nível 11 em diante" if n >= TETO_DIARIO_FAIXAS[-1][0] else "nos níveis 5 a 10"
+    inicial, do_meio, final = (inicio for inicio, _f, _e in TETO_DIARIO_FAIXAS)
+    if n >= final:
+        faixa = f"do nível {final} em diante"
+    elif n >= do_meio:
+        faixa = f"nos níveis {do_meio} a {final - 1}"
+    else:
+        faixa = f"nos níveis {inicial} a {do_meio - 1}"
     resto = f"o resto paga {int(round(excedente * 100))}%" if excedente > 0 else "o resto não paga"
     return f"teto do dia {faixa}: {_fracao_texto(fracao)} ({orcamento_do_dia(n)} XP hoje; {resto})"
 
 
+def limite_da_primeira_conclusao(sheet: dict) -> int | None:
+    """Erick, 20/12 (regra literal): ninguém sobe de nível na primeira conclusão da vida do herói. Devolve quanto XP
+    ainda cabe antes do nível 2, ou None quando a regra não vale: já há conclusão no contador, ou a ficha é antiga (sem
+    contador, mas com nível ou XP de quem já passou do começo)."""
+    from app.engine.math import XP_BY_LEVEL
+
+    contagem = sheet.get(CAMPO_CONCLUSOES)
+    if isinstance(contagem, dict) and contagem:
+        return None
+    cabe = XP_BY_LEVEL[1] - 1 - int(sheet.get("xp") or 0)
+    return cabe if cabe > 0 and int(sheet.get("nivel") or 1) <= 1 else None
+
+
+def limite_do_chamado_na_primeira_conclusao(sheet: dict) -> int | None:
+    """Irmã de limite_da_primeira_conclusao para o Chamado do Poço ("Conclua uma missão"), que credita logo depois de
+    marcar_conclusao. Aqui a primeira conclusão já está no contador, por isso a condição é "até 1", e não "vazio".
+    Conta conclusões, não roteiros: repetir a mesma missão deixa uma entrada só, de valor 2, e já é a segunda.
+    Devolve quanto XP ainda cabe antes do nível 2 (0 = nada), ou None quando o Chamado paga integral."""
+    from app.engine.math import XP_BY_LEVEL
+
+    contagem = sheet.get(CAMPO_CONCLUSOES)
+    conclusoes = sum(int(v or 0) for v in contagem.values()) if isinstance(contagem, dict) else 0
+    if conclusoes > 1 or int(sheet.get("nivel") or 1) > 1:
+        return None
+    return max(0, XP_BY_LEVEL[1] - 1 - int(sheet.get("xp") or 0))
+
+
 def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]:
-    """Passa o XP de uma conclusão pelo teto do dia. Devolve o XP pago, a ficha com o contador e o motivo do corte
-    (vazio quando pagou cheio)."""
+    """Passa o XP de uma conclusão pelo teto do dia e pelo limite da primeira conclusão. Devolve o XP pago, a ficha com
+    o contador e o motivo do corte (vazio quando pagou cheio). Chamar antes de grant_xp e de marcar_conclusao."""
     atual = sheet.get(CAMPO_XP_DIA) if isinstance(sheet.get(CAMPO_XP_DIA), dict) else {}
     if atual.get("dia") != dia:
         atual = {"dia": dia, "ganho": 0, "nivel": int(sheet.get("nivel") or 1)}
@@ -259,13 +299,14 @@ def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]
     excedente = faixa_do_teto(nivel_do_dia)[1]
     ganho = int(atual.get("ganho") or 0)
     xp = max(0, int(xp))
-    if int(sheet.get("nivel") or 1) < TETO_DIARIO_A_PARTIR_DO_NIVEL:
-        orcamento = ganho + xp  # começo do jogo: sem teto (o contador segue, para o dia em que passar do 4)
     cheio = max(0, min(xp, orcamento - ganho))
     pago = cheio + int(round((xp - cheio) * excedente))
+    motivo = "" if pago == xp else motivo_do_teto(nivel_do_dia)
+    limite = limite_da_primeira_conclusao(sheet)
+    if limite is not None and pago > limite:  # o que passa é cortado, sem os 10%
+        pago, motivo = limite, MOTIVO_PRIMEIRA_CONCLUSAO
     atualizado = dict(sheet)
     atualizado[CAMPO_XP_DIA] = {**atual, "ganho": ganho + pago}
-    motivo = "" if pago == xp else motivo_do_teto(nivel_do_dia)
     return pago, atualizado, motivo
 
 
