@@ -2600,7 +2600,14 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #perfil-bestiario .bestiario-colecao-lista li { padding: 0.3rem 0; border-bottom: 1px solid var(--filete); font-size: var(--fs-base); overflow-wrap: anywhere; }
 #perfil-bestiario .bestiario-colecao-lista p { margin: 0.2rem 0 0; }
 #jogo .bestiario-novidade[hidden] { display: none; }
-#jogo .bestiario-novidade p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 2px solid var(--ouro); font-size: var(--fs-base); }
+/* Wendel (20/12): selo de uma linha assentado no fio de cima da moldura da narração. Fora do
+   fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
+   (colunaAteOFim) e o toque se perdia. O alvo de 44 px vem do ::after. */
+#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 1.1rem; }
+#jogo .bestiario-aviso { display: flex; gap: 0.35rem; min-width: 0; height: 1.5rem; margin: -0.3rem 0 0; padding: 0 0.6rem; background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
+#jogo .bestiario-aviso span { overflow: hidden; text-overflow: ellipsis; }
+#jogo .bestiario-aviso button { position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
+#jogo .bestiario-aviso button::after { content: ""; position: absolute; inset: 0 -0.6rem -1.25rem; }
 
 /* Voz do narrador (Fase 0 do plano de voz): alto-falante no cabeçalho da missão, no padrão de Ficha e ⋯;
    faixa fina acima do campo de ação com Pausar/Continuar e Parar enquanto o narrador lê. */

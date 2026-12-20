@@ -38,6 +38,7 @@ from app.catalog import (
     public_catalog,
 )
 from app.engine.duel import archetype_profile, aviso_de_nivelamento, fight, profile_from_character
+from app.engine.effects import atributos_e_origem
 from app.engine.equipment import descrever_proficiencias, equipment_details
 from app.engine.sheet import (
     CLASSES,
@@ -379,6 +380,42 @@ def _build_sheet(
     return attributes, sheet, archetype
 
 
+def _formula_do_atributo(nome: str, base: int, bonus: list[str], total: int, itens: list[dict]) -> str:
+    """A conta do atributo: "Força 8 +2 (Soldado) = 10 → 19 (Manoplas do Ogro) → mod +4". Sem item, só a do herói."""
+    conta = " ".join([f"{nome} {base}", *bonus])
+    somas = [p for p in itens if p["tipo"] == "atributo_bonus"]
+    fixos = [p for p in itens if p["tipo"] == "atributo_minimo"]
+    if fixos:
+        conta += (f" = {total}" if bonus else "") + "".join(f" → {p['total']} ({p['item']})" for p in fixos)
+    conta += "".join(f" {_signed_detail(p['delta'])} ({p['item']})" for p in somas)
+    final = itens[-1]["total"] if itens else total
+    if somas or not fixos:
+        conta += f" = {final}"
+    return f"{conta} → mod {_signed_detail(modifier(final))}"
+
+
+def _com_equipamento(linha: dict, itens: list[dict]) -> dict:
+    """O que os itens equipados somam no atributo. Sem item que mude o atributo, a linha sai como entrou."""
+    if not itens:
+        return linha
+    total = itens[-1]["total"]
+    return {**linha, "equipamento": sum(p["delta"] for p in itens), "total": total, "modificador": modifier(total)}
+
+
+def _formula_dos_pv(max_hp: int, class_id: str, vigor: int, vigor_efetivo: int, level: int) -> str:
+    """A conta do PV com o Vigor que a ficha mostra. Item não aumenta o PV máximo: a diferença sai numa parcela própria."""
+    formula = (
+        f"PV {max_hp} = d{hit_die(class_id)} máximo {hit_die(class_id)} "
+        f"+ Vigor {_signed_detail(modifier(vigor_efetivo))}"
+    )
+    de_item = modifier(vigor_efetivo) - modifier(vigor)
+    if de_item:
+        formula += f" {_signed_detail(-de_item)} (item não conta no PV máximo)"
+    if level > 1:
+        formula += f" + progressão de níveis {_signed_detail(max_hp - hp_at_level_one(class_id, vigor))}"
+    return formula
+
+
 def _character_detail(
     attributes: dict,
     sheet: dict,
@@ -401,6 +438,9 @@ def _character_detail(
         None,
     )
     race_name = race_row["nome"] if race_row else "raça"
+    # O que o motor usa no turno (feedback de 20/12). `attributes` continua o da ficha, sem item: é dele que saem o PV
+    # máximo, a subida de nível e o requisito de Força da armadura.
+    effective, item_steps = atributos_e_origem(attributes, world)
     attribute_details = []
     for key, total in attributes.items():
         base_value = int(base.get(key, total))
@@ -419,12 +459,10 @@ def _character_detail(
             for amount, source in changes
             if amount
         ]
-        formula = f"{ATTR_NAMES.get(key, key)} {base_value}"
-        if bonuses:
-            formula += " " + " ".join(bonuses)
-        formula += f" = {int(total)} → mod {_signed_detail(modifier(total))}"
+        steps = item_steps.get(key, [])
+        formula = _formula_do_atributo(ATTR_NAMES.get(key, key), base_value, bonuses, int(total), steps)
         attribute_details.append(
-            {
+            _com_equipamento({
                 "id": key,
                 "nome": ATTR_NAMES.get(key, key),
                 "base": base_value,
@@ -435,7 +473,7 @@ def _character_detail(
                 "total": int(total),
                 "modificador": modifier(total),
                 "resumo": formula,
-            }
+            }, steps)
         )
 
     class_id = str(sheet.get("classeId") or class_id_for(archetype))
@@ -458,33 +496,26 @@ def _character_detail(
                 "id": skill,
                 "nome": SKILL_NAMES.get(skill, skill),
                 "fontes": sources_for_skill,
-                **_total_da_pericia(skill, sheet, attributes),
+                **_total_da_pericia(skill, sheet, effective),
             }
         )
 
     level = int(sheet.get("nivel") or 1)
     vigor = int(attributes.get("vigor") or 10)
     max_hp = int(sheet.get("vidaMax") or hp_at_level_one(class_id, vigor))
-    starting_hp = hp_at_level_one(class_id, vigor)
-    hp_growth = max_hp - starting_hp
     xp = int(sheet.get("xp") or 0)
     next_level_xp = XP_BY_LEVEL[level] if level < 20 else None
     hp_next_level = max_hp + hp_per_level(class_id, vigor) if level < 20 else max_hp
-    hp_formula = (
-        f"PV {max_hp} = d{hit_die(class_id)} máximo {hit_die(class_id)} "
-        f"+ Vigor {_signed_detail(modifier(vigor))}"
-    )
-    if level > 1:
-        hp_formula += f" + progressão de níveis {_signed_detail(hp_growth)}"
+    hp_formula = _formula_dos_pv(max_hp, class_id, vigor, int(effective.get("vigor") or 10), level)
     from app.engine.math import bonus_de_iniciativa
 
-    agility_mod = bonus_de_iniciativa(attributes)
+    agility_mod = bonus_de_iniciativa(effective)
     prof = proficiency_bonus(sheet)
     equipment = equipment_details(world or {"inventario": [], "equipados": {}}, class_id, attributes, {**sheet, "classeId": class_id})
     # Mesma conta do combate e do duelo (fonte única: armor_class_breakdown).
     sheet_for_ac = dict(sheet)
     sheet_for_ac.setdefault("classeId", class_id)
-    ac_detail = armor_class_breakdown(attributes, sheet_for_ac, world or {"inventario": [], "equipados": {}})
+    ac_detail = armor_class_breakdown(effective, sheet_for_ac, world or {"inventario": [], "equipados": {}})
     ca = ac_detail["total"]
     ca_formula = ac_detail["formula"]
     catalog = public_catalog()

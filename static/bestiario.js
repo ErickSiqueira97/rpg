@@ -251,7 +251,7 @@
     const texto = antes[c.id] === undefined ? "Nova entrada no bestiário: " + c.nome : c.nome + " no bestiário: " + SELO_ETAPA[c.etapa].toLowerCase();
     const botao = el("button", { type: "button", className: "botao-link", textContent: "Ver ficha" });
     botao.addEventListener("click", () => { mostrarFicha(c); aviso.hidden = true; });
-    const aviso = el("p", { className: "bestiario-aviso", role: "status" }, [document.createTextNode(texto + (novas.length > 1 ? " (+" + (novas.length - 1) + ")" : "") + ". "), botao]);
+    const aviso = el("p", { className: "bestiario-aviso", role: "status" }, [el("span", { textContent: texto + (novas.length > 1 ? " (+" + (novas.length - 1) + ")" : "") + ". " }), botao]);
     host.replaceChildren(aviso);
     host.hidden = false;
   }
