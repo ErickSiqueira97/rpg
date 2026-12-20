@@ -162,9 +162,8 @@ def test_saguao_mostra_codigo_no_topo_e_motivo_do_comecar_desativado():
     assert 'id="grupo-iniciar-aviso"' in html and "Precisa de pelo menos" in grupo
     # Fase 4.2+4.4: o cartão da campanha, o ato e a missão abrem a mesa pela mesma função.
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
-    app = Path("static/app.js").read_text(encoding="utf-8")
-    assert "aoClicar: () => abrirMesa(c.id, c.titulo)" in aventuras
-    assert "abrirMesa(ato.roteiroId" in app and "abrirMesa(missao.id, missao.titulo)" in app
+    assert aventuras.count("() => abrirMesa(") == 1 and "() => abrirMesa(item.mesa, item.tituloMesa || item.titulo)" in aventuras
+    assert "mesa: m.lugares >= 2 ? m.id : null" in aventuras and "mesa: proximo && proximo.roteiroId" in aventuras and "mesa: c.id" in aventuras
 
 
 @pytest.mark.asyncio
@@ -328,9 +327,9 @@ def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
 
     html = Path("static/index.html").read_text(encoding="utf-8")
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
-    # Fase 4.2+4.4: a mesa abre em Aventuras › Para jogar, e o erro aparece ali.
-    jogar = html.split('id="aventuras-painel-jogar"')[1].split('id="aventuras-painel-andamento"')[0]
-    assert 'id="mesa-erro" class="mesa-erro" role="alert"' in jogar and "Criar sala" not in html
+    # Fase 4.2+4.4: a mesa abre em Aventuras, e o erro aparece ali.
+    painel = html.split('id="aventuras-painel"')[1].split("<!-- fim de Aventuras -->")[0]
+    assert 'id="mesa-erro" class="mesa-erro" role="alert"' in painel and "Criar sala" not in html
     erro = aventuras.split("function erroDaMesa")[1].split("\n}\n")[0]
     assert 'scrollIntoView({ block: "center" })' in erro
     assert '"mesas_abertas"' in aventuras and "Ir para minha sala aberta" in aventuras

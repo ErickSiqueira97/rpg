@@ -86,8 +86,9 @@ def test_um_renderizador_e_uma_entrada_por_tela():
     assert 'if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta"' in MAPA_JS  # "Terra incógnita" não se repete na carta
     assert 'class: "mp-num"' in MAPA_JS  # cada ponto sob a névoa leva o seu número
     assert "dados.letreiros || []" in MAPA_JS and 'class: "mp-letreiro"' in MAPA_JS  # letreiros da carta, decorativos
-    assert 'id="missao-mapa"' in HTML and 'id="prep-mapa"' in HTML and 'tela-tab-mapa' not in HTML
-    assert APP.count("rpgMapa.montar(") == 3  # saga, missão e prévia: o mesmo componente
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    assert 'id="missao-mapa"' in HTML and '"prep-mapa"' in aventuras and 'tela-tab-mapa' not in HTML
+    assert APP.count("rpgMapa.montar(") == 1 and aventuras.count("rpgMapa.montar(") == 1  # a missão e a prévia: o mesmo componente
     assert HTML.index("static/mapa.js") < HTML.index("static/app.js") and "static/mapa.css" in HTML
 
 

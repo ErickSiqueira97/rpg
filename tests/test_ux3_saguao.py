@@ -58,22 +58,25 @@ def test_cartao_do_heroi_mostra_barra_de_xp():
 
 
 def test_saga_mostra_os_atos_como_checklist_sempre_visivel():
-    js = _ler("app.js")
-    assert '"saga-atos saga-checklist"' in js
-    assert 'preserveAspectRatio", "xMidYMid slice"' in js
-    css = _ler("ux.css")
-    assert ".saga-checklist .saga-ato-cabeca::before" in css
-    assert 'data-estado="concluido"] .saga-ato-cabeca::before { content: "✓"' in css
+    # Aventuras por rank (20/12): os atos são os objetivos do detalhe, na mesma lista numerada das outras aventuras.
+    js = _ler("aventuras.js")
+    saga = _funcao(js, "function daSaga(s)")
+    assert "etapas: atos.map(" in saga and 'a.estado === "concluido" ? "feita"' in saga and '"travada"' in saga
+    assert 'no("ol", "aventura-etapas")' in js and 'feita ? "✓" : String(i + 1)' in js
 
 
-def test_cada_aventura_tem_um_botao_so_conforme_o_estado():
-    js = _ler("app.js")
-    cartao = _funcao(js, "function cartaoAventura(saga, arquivar)")
-    assert cartao.count('document.createElement("button")') == 1
-    for rotulo in ('"Continuar"', '"Recomeçar"', '"Rever"', '"Arquivar"'):
-        assert rotulo in cartao, rotulo
-    assert "abrirSaga(saga.id, { retomando: true })" in cartao
-    assert "aventura-estado" in cartao and "aventura-barra" in cartao
+def test_cada_aventura_tem_um_botao_principal_conforme_o_estado():
+    js = _ler("aventuras.js")
+    acao = _funcao(js, "function acaoDaPartida(p)")
+    for rotulo in ('"Continuar"', '"Rever"', '"Ir para a sala"', '"Sua ação"', '"Entrar na mesa"'):
+        assert rotulo in acao, rotulo
+    assert "abrirSaga(s.id, { retomando: true })" in acao
+    # 20/12: Abandonar, com confirmação, só na partida aberta e nunca no convite. Substitui o "Arquivar" das sem turnos.
+    pode = _funcao(js, "function podeAbandonar(p)")
+    assert "p.aberta" in pode and 'meuEstado === "convidado"' in pode
+    abandonar = _funcao(js, "async function abandonar(p)")
+    assert abandonar.index("rpgConfirmar(") < abandonar.index("if (!ok) return;") < abandonar.index("descartarSaga(")
+    assert '"Arquivar"' not in js and "arquivarSaga" not in js + _ler("app.js")
 
 
 # ------------------------------------------------------------------ Duelos, Campanha e Amigos
@@ -96,7 +99,7 @@ def test_select_de_personagem_some_com_um_heroi_so():
 def test_regras_longas_viram_ajuda_recolhida():
     html = _ler("index.html")
     duelos = html[html.index('id="tela-duelos"'):html.index('id="tela-amigos"')]
-    grupo = html[html.index('id="aventuras-mesas"'):html.index('id="aventuras-painel-historico"')]
+    grupo = html[html.index('id="aventuras-mesas"'):html.index("<!-- fim de Aventuras -->")]
     assert duelos.count('class="regra-curta"') >= 2
     assert grupo.count('class="regra-curta"') >= 1
 
@@ -117,7 +120,7 @@ def test_amigos_tem_um_campo_so_para_adicionar():
     assert 'id="amigos-nome"' in amigos and 'type="search"' in amigos and "busca-linha" in amigos
     assert ">Adicionar<" in amigos
     # O código de sala mora em Aventuras › Em andamento, junto das mesas.
-    mesas = html[html.index('id="aventuras-mesas"'):html.index('id="aventuras-painel-historico"')]
+    mesas = html[html.index('id="aventuras-mesas"'):html.index("<!-- fim de Aventuras -->")]
     assert 'id="amigos-codigo-form"' in mesas and 'id="amigos-codigo-form"' not in amigos
 
 
@@ -140,14 +143,9 @@ def test_tecnicas_sem_runas_tem_um_aviso_so_com_link_para_loja():
     assert "Faltam \" + (menor - saldoRunas) + \" Runas para a aula mais barata" in js
 
 
-def test_dificuldade_da_missao_em_chips_com_uma_regra_por_vez():
-    html = _ler("index.html")
-    dif = html[html.index('id="prep-dificuldade"'):]
-    dif = dif[:dif.index("</fieldset>")]
-    assert re.findall(r'type="radio"[^>]*value="(\w+)"', dif) == ["normal", "implacavel"]
-    assert dif.count('class="chip-escolha"') == 2
-    assert "Implacável · +50% de XP" in dif
-    assert len(re.findall(r'class="muted prep-dif-regra" data-dif="(\w+)"', html)) == 2
+def test_dificuldade_fora_de_aventuras_e_em_chips_no_treino():
+    # Aventuras por rank (20/12, decisão do Erick): o detalhe não pergunta a dificuldade. Os chips continuam no treino.
+    assert "prep-dificuldade" not in _ler("index.html") + _ler("aventuras.js") + _ler("ux.css")
     css = _ler("ux.css")
     assert ".chips-escolha label.chip-escolha input[type=\"radio\"]" in css, "radio invisível cobrindo o chip, sem estourar a largura"
 

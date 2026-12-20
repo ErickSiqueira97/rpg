@@ -44,6 +44,7 @@ export class Elemento {
     });
   }
   append(...nos) { this.childNodes.push(...this._adotar(nos)); }
+  appendChild(no) { this.append(no); return no; }
   prepend(...nos) { this.childNodes.unshift(...this._adotar(nos)); }
   replaceChildren(...nos) { this.childNodes.forEach((n) => { n.parentNode = null; }); this.childNodes = []; this._texto = ""; this.append(...nos); }
   replaceWith(no) {

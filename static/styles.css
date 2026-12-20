@@ -57,7 +57,7 @@
    tests/test_paleta_fixa.py não deixa um hex novo entrar nesses dois arquivos fora daqui. */
 :root {
   --fixo-ouro: #a8822a; --fixo-ouro-claro: #c2a15a; --fixo-ouro-palido: #d1ae5e; --fixo-ouro-areia: #d8b86a;
-  --fixo-ouro-velho: #b08d3c; --fixo-ocre: #8f6a2a; --fixo-bronze: #8f7440; --fixo-terra: #7d6a4c;
+  --fixo-ocre: #8f6a2a; --fixo-bronze: #8f7440; --fixo-terra: #7d6a4c;
   --fixo-canela: #a77b52; --fixo-sepia: #5a3f27; --fixo-sepia-claro: #765a3d; --fixo-filete: #8a6c4c;
   --fixo-tinta: #2b1d12; --fixo-couro: #2e2014; --fixo-couro-claro: #3a2f22; --fixo-breu: #120d08;
   --fixo-noite: #1d160d; --fixo-papel: #eee2c6; --fixo-pergaminho: #eadfc4; --fixo-pergaminho-escuro: #e6d8bb;

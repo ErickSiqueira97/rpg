@@ -56,9 +56,19 @@ function montarJanela() {
   return dialogo;
 }
 
+// Aberto de dentro de um rank de Aventuras, o livro mostra só o que cai nele: épicos no rank B, épicos e lendários no A
+// e no S. Nos ranks E, D e C nada cai: aparecem os épicos, que são os próximos, com o aviso. A regra é do servidor
+// (app/achado_epico.py: RANKS_ELEGIVEIS e pode_ser_lendario).
+export function doRank(livro, rank) {
+  if (!rank) return livro;
+  const grupos = livro.grupos.filter((g) => g.id !== "lendario" || rank === "A" || rank === "S");
+  return { ...livro, grupos, total: grupos.reduce((n, g) => n + g.itens.length, 0), achados: grupos.reduce((n, g) => n + g.achados, 0),
+    aviso: "EDC".includes(rank) ? "No rank " + rank + " ainda não cai achado: os primeiros caem no rank B." : "" };
+}
+
 // "N de M achados" e a garantia do herói.
 function topo(P, livro) {
-  const conta = P.html("p", "achados-conta", livro.achados + " de " + livro.total + " achados por este herói. " + livro.garantia);
+  const conta = P.html("p", "achados-conta", (livro.aviso ? livro.aviso + " " : "") + livro.achados + " de " + livro.total + " achados por este herói. " + livro.garantia);
   conta.setAttribute("aria-live", "polite");
   return conta;
 }
@@ -137,10 +147,11 @@ export function desenhar(corpo, livro) {
 
 let janela = null;
 
-export async function abrir(api, personagemId) {
+export async function abrir(api, personagemId, rank) {
   if (!personagemId) return;
   const livro = await api("/api/personagens/" + encodeURIComponent(personagemId) + "/achados");
   janela = janela || montarJanela();
-  desenhar(janela.querySelector(".achados-corpo"), livro);
+  janela.querySelector("#achados-titulo").textContent = "Livro dos Achados" + (rank ? " · Rank " + rank : "");
+  desenhar(janela.querySelector(".achados-corpo"), doRank(livro, rank));
   if (!janela.open) janela.showModal();
 }

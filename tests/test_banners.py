@@ -43,10 +43,10 @@ async def test_apis_mandam_o_banner(tmp_path):
 
 def test_tela_usa_os_cartoes_com_banner():
     html = Path("static/index.html").read_text(encoding="utf-8")
-    app = Path("static/app.js").read_text(encoding="utf-8")
-    assert html.index("static/banner.js") < html.index("static/historias.js") < html.index("static/app.js")
-    assert 'id="prep-catalogo"' in html and 'id="aventuras-campanhas"' in html
-    assert "rpgHistorias.cartao" in app and "innerHTML" not in Path("static/banner.js").read_text(encoding="utf-8")
+    # Aventuras por rank (20/12): um cartão só para tudo, o de carrossel.js, com o banner na capa.
+    assert html.index("static/banner.js") < html.index("static/carrossel.js") < html.index("static/app.js")
+    assert 'id="aventuras-lista"' in html and "rpgCarrossel.carta({" in Path("static/aventuras.js").read_text(encoding="utf-8")
+    assert "window.rpgBanner.desenhar(o.banner" in Path("static/carrossel.js").read_text(encoding="utf-8") and "innerHTML" not in Path("static/banner.js").read_text(encoding="utf-8")
 
 
 def test_ilustracao_pintada_entra_so_quando_existe_e_nunca_em_ato_fechado():
@@ -59,6 +59,29 @@ def test_ilustracao_pintada_entra_so_quando_existe_e_nunca_em_ato_fechado():
     assert "imagem" not in banner("grupo-grande-contencao", "x", fechado=True)
     assert "imagem" not in banner("historia-sem-pintura", "O sinal do farol")
     assert "b.imagem" in Path("static/banner.js").read_text(encoding="utf-8")
+
+
+def test_pintura_leva_a_versao_do_arquivo_que_o_cartao_baixa(tmp_path, monkeypatch):
+    """Arte trocada é URL nova: sem isto o navegador mostrava a antiga por até uma semana (stale-while-revalidate)."""
+    import hashlib
+
+    from app import banners
+
+    leve = Path("static/art/banners/grupo-grande-contencao-768.webp").read_bytes()
+    assert banner("grupo-grande-contencao", "x")["versao"] == hashlib.sha256(leve).hexdigest()[:10]
+    svg = Path("static/art/banners/cripta-de-khorval.svg").read_bytes()  # .svg: o cartão baixa o próprio arquivo
+    assert banner("cripta-de-khorval", "x")["versao"] == hashlib.sha256(svg).hexdigest()[:10]
+    assert "versao" not in banner("historia-sem-pintura", "O sinal do farol")
+    # Trocar o arquivo troca a versão (no servidor, a cada deploy).
+    monkeypatch.setattr(banners, "_DISCO", tmp_path)
+    banners.versao_da_imagem.cache_clear()
+    (tmp_path / "x.webp").write_bytes(b"cheia")
+    (tmp_path / "x-768.webp").write_bytes(b"antiga")
+    antes = banners.versao_da_imagem("x.webp")
+    (tmp_path / "x-768.webp").write_bytes(b"nova")
+    banners.versao_da_imagem.cache_clear()
+    assert banners.versao_da_imagem("x.webp") != antes
+    banners.versao_da_imagem.cache_clear()
 
 
 # Pendência explícita: estas sagas entraram antes das pinturas (cota do gerador de imagens).

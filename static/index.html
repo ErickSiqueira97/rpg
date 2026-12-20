@@ -7,10 +7,10 @@
   <meta name="description" content="RPG de texto em português: crie seu herói, jogue sagas narradas, monte o equipamento e enfrente outros jogadores em duelos por turnos.">
   <link rel="icon" href="/static/art/moeda-runa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=110">
+  <link rel="stylesheet" href="/static/gravura.css?v=111">
   <link rel="stylesheet" href="/static/mapa.css?v=21" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=22" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=11">
+  <link rel="stylesheet" href="/static/ux.css?v=12">
   <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
@@ -268,92 +268,55 @@
     <h2 id="sec-aventuras" class="visually-hidden">Aventuras</h2>
 
     <div id="aventuras-vistas" class="segmentado aventuras-vistas" role="tablist" aria-label="Aventuras">
-      <button type="button" role="tab" id="aventuras-vista-jogar" aria-controls="aventuras-painel-jogar" aria-selected="true">Para jogar</button>
-      <button type="button" role="tab" id="aventuras-vista-andamento" aria-controls="aventuras-painel-andamento" aria-selected="false" tabindex="-1">Em andamento <small class="segmentado-conta" id="aventuras-andamento-conta"></small> <span class="contador" data-contador="grupo" hidden></span></button>
-      <button type="button" role="tab" id="aventuras-vista-historico" aria-controls="aventuras-painel-historico" aria-selected="false" tabindex="-1">Histórico</button>
+      <button type="button" role="tab" id="aventuras-vista-jogar" aria-controls="aventuras-painel" aria-selected="true">Para jogar</button>
+      <button type="button" role="tab" id="aventuras-vista-andamento" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Em andamento <small class="segmentado-conta" id="aventuras-andamento-conta"></small> <span class="contador" data-contador="grupo" hidden></span></button>
+      <button type="button" role="tab" id="aventuras-vista-historico" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Histórico</button>
+      <button type="button" role="tab" id="aventuras-vista-todas" aria-controls="aventuras-painel" aria-selected="false" tabindex="-1">Todas</button>
     </div>
-    <div role="tabpanel" id="aventuras-painel-jogar" aria-labelledby="aventuras-vista-jogar">
+    <div role="tabpanel" id="aventuras-painel" aria-labelledby="aventuras-vista-jogar">
+      <div id="aventuras-ranks" class="aventuras-ranks" role="group" aria-label="Rank das aventuras">
+        <button type="button" data-rank="E" aria-pressed="false"><span class="visually-hidden">Rank </span><span class="rank-letra">E</span> <span class="rank-conta"></span></button>
+        <button type="button" data-rank="D" aria-pressed="false"><span class="visually-hidden">Rank </span><span class="rank-letra">D</span> <span class="rank-conta"></span></button>
+        <button type="button" data-rank="C" aria-pressed="false"><span class="visually-hidden">Rank </span><span class="rank-letra">C</span> <span class="rank-conta"></span></button>
+        <button type="button" data-rank="B" aria-pressed="false"><span class="visually-hidden">Rank </span><span class="rank-letra">B</span> <span class="rank-conta"></span></button>
+        <button type="button" data-rank="A" aria-pressed="false"><span class="visually-hidden">Rank </span><span class="rank-letra">A</span> <span class="rank-conta"></span></button>
+        <button type="button" data-rank="S" aria-pressed="false"><span class="visually-hidden">Rank </span><span class="rank-letra">S</span> <span class="rank-conta"></span></button>
+      </div>
+      <p id="aventuras-aviso" class="muted aventuras-aviso" role="status"></p>
       <p id="aventuras-heroi" class="aventuras-heroi" hidden><label for="aventuras-heroi-select">Jogando com</label> <select id="aventuras-heroi-select"></select></p>
       <div class="vazio-cta" id="jogar-vazio" hidden>
-        <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
-        <p class="vazio-cta-texto">Crie seu herói para ver as missões, os contratos e as sagas.</p>
+        <img src="/static/art/banners/cicatriz-do-multiverso-768.webp?v=1" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <p class="vazio-cta-texto">Crie seu herói para ver as aventuras de cada rank.</p>
         <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
       </div>
       <div id="mesa-erro" class="mesa-erro" role="alert" hidden></div>
-      <section id="aventuras-preparar" class="aventuras-secao" aria-labelledby="prep-titulo">
-        <h3 id="prep-titulo" tabindex="-1">Missões e contratos</h3>
-        <div id="cidade-preparacao">
-          <div id="prep-catalogo" class="hist-grade" role="group" aria-label="Missões"></div>
-          <p hidden><label for="prep-missao">Missão</label> <select id="prep-missao"></select></p>
-          <div id="prep-bloco" class="carrossel-bloco" role="group" aria-label="Missão escolhida">
-          <p id="prep-objetivo"></p>
-          <div id="missao-detalhe" hidden></div>
-          <div id="prep-mapa" class="prep-mapa" aria-label="Prévia do mapa da missão"></div>
-          <fieldset id="prep-dificuldade" class="prep-dificuldade">
-            <legend>Dificuldade</legend>
-            <div class="chips-escolha">
-              <label class="chip-escolha"><input type="radio" name="prep-dificuldade" value="normal" checked> <strong>Normal</strong></label>
-              <label class="chip-escolha"><input type="radio" name="prep-dificuldade" value="implacavel"> <strong>Implacável · +50% de XP</strong></label>
-            </div>
-            <p class="muted prep-dif-regra" data-dif="normal">Caído e estável, os inimigos recuam e você se levanta com 1 PV.</p>
-            <p class="muted prep-dif-regra" data-dif="implacavel">Os inimigos seguem atacando quem está caído (regra do SRD): cair costuma virar derrota.</p>
-          </fieldset>
-          <div class="prep-acao"><button type="button" id="prep-iniciar" class="botao-selo" data-gasta-turno>Preparar e iniciar</button><button type="button" id="prep-mesa" class="botao-contorno" hidden>Abrir mesa</button></div>
-          </div>
-        </div>
+      <div id="aventuras-aviso-prova" class="aviso-prova" hidden><p class="aviso-prova-texto"></p> <button type="button" id="aventuras-ir-prova" class="botao-contorno aviso-prova-ir">Ir à Prova</button></div>
+      <div id="aventuras-achar" class="aventuras-achar" role="search" aria-label="Aventuras" hidden></div>
+      <section id="aventuras-rank" aria-labelledby="aventuras-rank-titulo" hidden>
+        <div class="aventuras-rank-topo"><h3 id="aventuras-rank-titulo"></h3> <button type="button" id="aventuras-livro" class="botao-contorno">Livro dos Achados</button></div>
+        <ul id="aventuras-lista" class="aventuras-lista"></ul>
+        <p id="aventuras-lista-vazia" class="muted" hidden></p>
       </section>
-      <section id="aventuras-sagas" class="aventuras-secao saga-campanha" aria-labelledby="sec-saga">
-        <h3 id="sec-saga" tabindex="-1">Sagas</h3>
-        <div id="saga-lista"></div>
-      </section>
-      <section id="aventuras-grupo" class="aventuras-secao" aria-labelledby="aventuras-campanhas-titulo" hidden>
-        <h3 id="aventuras-campanhas-titulo" tabindex="-1">Campanhas em grupo</h3>
-        <div id="aventuras-campanhas"></div>
-      </section>
-    </div>
-    <div role="tabpanel" id="aventuras-painel-andamento" aria-labelledby="aventuras-vista-andamento" hidden>
       <div class="vazio-cta" id="aventuras-vazio" hidden>
-        <img src="/static/art/banners/farol-de-vespera-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <img src="/static/art/banners/farol-de-vespera-768.webp?v=1" width="768" height="256" alt="" decoding="async" loading="lazy">
         <p class="vazio-cta-texto">Nenhuma aventura ainda.</p>
-        <button type="button" class="botao-selo" data-vazio-acao="missoes">Ver missões</button>
+        <button type="button" class="botao-selo" data-vazio-acao="aventuras">Ver aventuras</button>
       </div>
-      <div id="aventuras" class="cards"></div>
-      <section id="aventuras-mais" class="aventuras-mais" aria-labelledby="aventuras-mais-titulo" hidden>
-        <h3 id="aventuras-mais-titulo">Próxima aventura</h3>
-        <p>Enquanto esta segue, dá para abrir outra: um contrato da Guilda ou um ato de saga.</p>
-        <div class="aventuras-mais-acoes">
-          <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
-          <button type="button" class="botao-contorno" data-vazio-acao="sagas">Ver sagas</button>
-        </div>
-      </section>
-      <section id="aventuras-mesas" class="aventuras-secao" aria-labelledby="aventuras-mesas-titulo">
-        <h3 id="aventuras-mesas-titulo">Mesas em grupo</h3>
-        <details class="regra-curta">
-          <summary>De 2 a 8 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
-          <p>Cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
-        </details>
-        <ul id="grupo-lista" class="mesas-lista"></ul>
-        <p id="grupo-vazio" class="muted">Nenhuma mesa aberta. Em Para jogar, toque em "Abrir mesa" numa missão, num ato de saga ou numa campanha.</p>
+      <p id="historico-vazio" class="muted" hidden>Nenhuma aventura concluída ainda. O que você terminar aparece aqui, com o herói e a data.</p>
+      <div id="aventuras-mesas" hidden>
         <form id="amigos-codigo-form" class="mesa-codigo">
           <label for="amigos-codigo">Entrar numa sala com o código (6 letras)</label>
           <input id="amigos-codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: KRTWMA" required>
           <button type="submit" class="botao-contorno">Entrar na sala</button>
         </form>
+        <details class="regra-curta">
+          <summary>De 2 a 8 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
+          <p>Cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
+        </details>
         <div id="grupo-discord" class="grupo-discord" hidden></div>
-      </section>
+      </div>
     </div>
-    <div role="tabpanel" id="aventuras-painel-historico" aria-labelledby="aventuras-vista-historico" hidden>
-      <p id="historico-vazio" class="muted aventuras-historico-vazio" hidden>Nenhuma aventura concluída ainda. O que você terminar aparece aqui, com o herói e a data.</p>
-      <div id="aventuras-historico" class="cards"></div>
-      <section id="historico-mesas" class="aventuras-secao" aria-labelledby="historico-mesas-titulo" hidden>
-        <h3 id="historico-mesas-titulo">Em mesa</h3>
-        <ul id="grupo-historico" class="mesas-lista"></ul>
-      </section>
-      <details id="vazias">
-        <summary>Missões vazias</summary>
-        <div id="aventuras-vazias" class="cards"></div>
-      </details>
-    </div>
+    <!-- fim de Aventuras -->
     <section id="estudio" hidden>
       <h2>Oficina privada</h2>
       <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
@@ -500,7 +463,7 @@
       <h3>Seus amigos <span id="amigos-qtd" class="muted"></span></h3>
       <ul id="amigos-lista" class="amigos-lista"></ul>
       <div id="amigos-vazio" class="vazio-cta amigos-vazio" hidden>
-        <img src="/static/art/banners/grupo-corvo-marinho-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <img src="/static/art/banners/grupo-corvo-marinho-768.webp?v=1" width="768" height="256" alt="" decoding="async" loading="lazy">
         <p class="vazio-cta-texto">Você ainda não tem amigos. Convide alguém pelo nome ou pelo código.</p>
         <p class="muted">Amigos aparecem online na aba Heróis e entram na sua mesa com 1 toque.</p>
       </div>
@@ -1327,7 +1290,7 @@
   <script defer src="/static/mapa.js?v=21"></script>
   <script defer src="/static/banner.js?v=4"></script>
   <script defer src="/static/historias.js?v=6"></script>
-  <script defer src="/static/carrossel.js?v=1"></script>
+  <script defer src="/static/carrossel.js?v=2"></script>
   <script defer src="/static/acao.js?v=6"></script>
   <script defer src="/static/desfecho.js?v=2"></script>
   <script defer src="/static/pontos.js?v=1"></script>
@@ -1335,9 +1298,9 @@
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=112"></script>
+  <script defer src="/static/app.js?v=113"></script>
   <script defer src="/static/duelos.js?v=34"></script>
-  <script defer src="/static/grupo.js?v=30"></script>
+  <script defer src="/static/grupo.js?v=31"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=8"></script>

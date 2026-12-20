@@ -779,27 +779,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby #arena { border-color: var(--filete); color: var(--tinta-suave); }
 
 /* Aventuras: sumário do livro (título ··· data · continuar). */
-#lobby #aventuras, #lobby #aventuras-vazias { display: block; }
-#lobby #aventuras .card, #lobby #aventuras-vazias .card {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 0.75rem;
-  align-items: baseline;
-  padding: 0.65rem 0;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px dotted var(--filete);
-}
-#lobby #aventuras .card h3, #lobby #aventuras-vazias .card h3 { grid-column: 1; margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); }
-#lobby #aventuras .card p, #lobby #aventuras-vazias .card p { grid-column: 1; margin: 0.05rem 0 0; color: var(--tinta-suave); font-size: var(--fs-base); }
-#lobby #aventuras .card p:first-of-type, #lobby #aventuras-vazias .card p:first-of-type { font-style: italic; color: var(--tinta); }
-#lobby #aventuras .card button, #lobby #aventuras-vazias .card button {
-  grid-column: 2; grid-row: 1 / span 3; align-self: center;
-  margin: 0; min-height: 2.75rem; padding: 0 0.25rem; border: 0;
-  color: var(--carmim); font: italic var(--fs-md)/1 var(--texto);
-  text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px;
-}
-#lobby #aventuras-vazias .card button { color: var(--tinta-suave); }
 
 /* Oficina (oculta por padrão): mesmo papel, campos em linha de escrita. */
 #lobby #estudio { border: 1px solid var(--filete); background: transparent; }
@@ -1574,8 +1553,6 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome preco" "selo comprar" "desc comprar";
   gap: 0.15rem 1rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px dotted var(--filete);
 }
-@media (max-width: 32rem) {
-}
 
 /* E4a: notas do item (efeitos, comparação de CA, requisito não atendido). */
 .linha-item .item-nota { grid-column: 1 / -1; flex-basis: 100%; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
@@ -1602,25 +1579,9 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 /* =====================================================================
    Saga: campanha em atos, separada das missões.
    ===================================================================== */
-#lobby .saga-cartao { border: 1px solid var(--filete); padding: 1rem 1.1rem 1.1rem; margin: 0.5rem 0 1.5rem; }
-#lobby .saga-genero { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
-#lobby .saga-titulo { margin: 0.2rem 0 0.4rem; font: 400 clamp(1.5rem, 5vw, 2rem)/1.1 var(--titulo); }
-#lobby .saga-premissa { margin: 0 0 0.6rem; font: italic var(--fs-md)/1.5 var(--titulo-italico); color: var(--tinta); max-width: 46rem; }
-#lobby .saga-atos { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
-#lobby .saga-ato { border-top: 1px solid var(--filete); padding: 0.6rem 0 0.2rem; }
-#lobby .saga-ato[data-estado="em_breve"], #lobby .saga-ato[data-estado="travado"] { opacity: 0.6; }
-#lobby .saga-ato-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.7rem; }
-#lobby .saga-ato-numero { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
-#lobby .saga-ato-titulo { font: 400 var(--fs-lg)/1.3 var(--titulo); }
-#lobby .saga-ato-selo { margin-left: auto; font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
-#lobby .saga-ato[data-estado="concluido"] .saga-ato-selo { color: var(--carmim); }
-#lobby .saga-ato-resumo { margin: 0.25rem 0; }
-#lobby .saga-jogar { margin-top: 0.3rem; }
 #lobby .saga-sabido { margin-top: 0.9rem; }
-#lobby .saga-sabido .saga-evento { color: var(--tinta-suave); font-style: italic; }
 #lobby .saga-vinculos { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px dotted var(--filete); }
 #lobby .saga-vinculo { margin: 0; font-size: var(--fs-base); }
-#lobby .saga-grupo { color: var(--ouro-texto); }
 
 /* Relatar ao time */
 .barra-superior .botao-feedback::before { content: "✎ "; }
@@ -2015,12 +1976,6 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 #auth .auth-erro:empty { display: none; }
 #auth .auth-erro { margin: 0.6rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--carmim); color: var(--carmim); }
 #auth #auth-enviar { margin-top: 0.9rem; }
-#lobby .saga-progresso { display: grid; gap: 0.3rem; margin: 0.4rem 0 0.2rem; }
-#lobby .saga-progresso-texto { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
-#lobby .saga-barra { max-width: 16rem; }
-#lobby .saga-barra > span { background: linear-gradient(90deg, color-mix(in srgb, var(--ouro) 80%, var(--tinta)), var(--ouro)); }
-#lobby .saga-regra { margin: 0.2rem 0 0.4rem; font-size: var(--fs-base); }
-#lobby .saga-ato-detalhe > summary { min-height: 2.5rem; display: flex; align-items: center; cursor: pointer; color: var(--tinta-suave); font-size: var(--fs-base); }
 .aviso-detalhe { display: block; margin-top: 0.15rem; color: var(--tinta-suave); font-size: var(--fs-min); }
 footer .credito-srd { margin: 1.5rem 0 0.5rem; font-size: var(--fs-min); line-height: 1.45; color: var(--tinta-suave); }
 footer .credito-srd a { color: inherit; }
@@ -2322,7 +2277,6 @@ dialog.loja .loja-saldo::before {
 }
 
 /* Cartões de história com banner (static/historias.js e static/banner.js) */
-.hist-grade { display: grid; gap: 0.8rem; margin: 0.4rem 0 0.8rem; }
 .hist-cartao { border: 1px solid var(--filete, var(--fixo-filete)); background: color-mix(in srgb, var(--papel, var(--fixo-papel)) 6%, transparent); }
 .hist-cartao.escolhido { border: 2px solid var(--ouro, var(--fixo-ouro)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro, var(--fixo-ouro)) 20%, transparent); }
 /* .hist-cartao na frente: precisa vencer o ".gravura button" (borda, margem e espaçamento faziam um risco sobre o banner). */
@@ -2357,9 +2311,6 @@ dialog.loja .loja-saldo::before {
 .hist-ato[data-estado="travado"] .hist-ato-texto, .hist-ato[data-estado="em_breve"] .hist-ato-texto { opacity: 0.75; } /* o selo da névoa fica nítido */
 .hist-ato-resumo { margin: 0.2rem 0 0.3rem; font-size: var(--fs-base); }
 .banner-nevoa { font: italic 30px "IM Fell English", Georgia, serif; fill: #4a4238; }
-@media (min-width: 900px) {
-  #prep-catalogo { grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
-}
 @media (max-width: 480px) {
   .hist-ato { grid-template-columns: 1fr; }
   .hist-titulo { font-size: var(--fs-lg); }
@@ -3727,19 +3678,6 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 #jogo .fim-missao-acoes > button[hidden] { display: none; }
 
 /* Preparar missão: dificuldade escolhida antes de começar. */
-.prep-dificuldade { margin: 0.8rem 0; padding: 0.5rem 0.75rem 0.7rem; border: 1px solid var(--filete); }
-.prep-dificuldade legend { padding: 0 0.3rem; font: 400 var(--fs-md)/1.2 var(--titulo); color: var(--tinta); }
-.prep-dificuldade label {
-  display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 0.4rem; align-items: start;
-  min-height: 2.75rem; padding: 0.4rem 0; margin: 0; cursor: pointer;
-  font: 400 var(--fs-md)/1.4 var(--texto); text-transform: none; letter-spacing: 0; color: var(--tinta);
-}
-.prep-dificuldade input[type="radio"] {
-  grid-row: 1 / 3; width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0.15rem 0 0; padding: 0;
-  accent-color: var(--carmim); display: inline-block;
-}
-.prep-dificuldade label strong { font: 600 var(--fs-md)/1.3 var(--texto); text-transform: none; letter-spacing: 0; }
-.prep-dificuldade label .muted { grid-column: 2; display: block; font: italic var(--fs-base)/1.4 var(--texto); text-transform: none; letter-spacing: 0; }
 
 /* Login: botões flutuantes da comunidade (Discord e grupo VIP do WhatsApp), no canto inferior direito.
    Ficam dentro de #auth, então somem junto com a tela de login. Lado a lado; se a tela
@@ -3863,8 +3801,7 @@ main :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, blockquote, figcaption, 
   overflow-wrap: anywhere; word-break: break-word;
 }
 /* Cartões e textos de aventura, missão, narração, log da mesa, chat do grupo, heróis e amigos. */
-#lobby .pendencia p, #lobby .pendencia, #lobby #aventuras .card, #lobby #aventuras-vazias .card,
-#lobby #aventuras .card > *, #lobby #aventuras-vazias .card > *, #lobby #hub-nome, #lobby .hub-cabecalho > *,
+#lobby .pendencia p, #lobby .pendencia, #lobby #hub-nome, #lobby .hub-cabecalho > *,
 #jogo #saga-titulo, #jogo #objetivo, #jogo #mundo, #jogo #log, #jogo #log *, #jogo .cena-estado > *,
 #grupo-mesa #grupo-titulo, #grupo-mesa #grupo-meta, #grupo-mesa #grupo-log, #grupo-mesa .grupo-msg, #grupo-mesa .grupo-msg *,
 #grupo-mesa .grupo-heroi, #grupo-mesa .grupo-heroi > *, #grupo-mesa .grupo-objetivo, #grupo-mesa #grupo-marcos li, #grupo-mesa #grupo-status,

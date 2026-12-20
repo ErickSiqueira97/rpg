@@ -422,13 +422,14 @@ async def test_missao_nasce_com_a_dificuldade_escolhida(tmp_path):
     store.close()
 
 
-def test_preparar_missao_escolhe_a_dificuldade():
+def test_recomecar_mantem_a_dificuldade_da_partida():
+    """Aventuras por rank (20/12): a escolha de dificuldade saiu da tela. A missão Implacável já começada segue valendo, e o
+    "Recomeçar" do fim dela repete a mesma dificuldade."""
     from pathlib import Path
 
     static = Path(__file__).resolve().parent.parent / "static"
-    html = (static / "index.html").read_text(encoding="utf-8")
-    assert html.index('id="prep-dificuldade"') < html.index('id="prep-iniciar"')
-    assert 'value="implacavel"' in html and "+50% de XP" in html
+    assert "prep-dificuldade" not in (static / "index.html").read_text(encoding="utf-8")
     js = (static / "app.js").read_text(encoding="utf-8")
-    assert "criarMissao(cidadePersonagemId, roteiroId, dificuldade)" in js
+    assert "async function criarMissao(personagemId, roteiroId, dificuldade) {" in js
     assert "if (dificuldade) body.dificuldade = dificuldade;" in js
+    assert 'await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""), String(mundoAtual.dificuldade || "normal"));' in js

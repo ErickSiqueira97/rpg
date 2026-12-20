@@ -461,9 +461,11 @@ def test_tutorial_diz_que_quem_rola_e_o_motor():
 
 
 def test_preparar_e_iniciar_com_um_clique():
-    js = _app_js()
-    assert 'botao.textContent = "Preparando a missão…";' in js
-    assert 'if (botao.dataset.ocupado === "true") return;' in js
+    from pathlib import Path
+
+    js = Path("static/aventuras.js").read_text(encoding="utf-8")  # 20/12: o "Iniciar" mora no detalhe de Aventuras
+    assert 'b.textContent = "Preparando a aventura…";' in js
+    assert 'if (b.dataset.ocupado === "true" ||' in js and 'b.dataset.ocupado = "true";' in js
 
 
 def test_dica_dispensada_fica_salva_no_aparelho():

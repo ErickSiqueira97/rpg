@@ -9,17 +9,19 @@ STATIC = RAIZ / "static"
 UX = (STATIC / "ux.css").read_text(encoding="utf-8")
 BLOCO = UX[UX.index("Reteste do ajuste de 10/12 · 02"):]
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
+AVENTURAS = (STATIC / "aventuras.js").read_text(encoding="utf-8")
 
 
 def test_um_aviso_da_prova_para_a_tela_toda():
     # Auditoria de 19/12: missões, sagas e campanhas moram na mesma tela e cada uma tinha o seu aviso com o mesmo
-    # botão. Agora é um só, no topo, que soma as três.
-    aventuras = (STATIC / "aventuras.js").read_text(encoding="utf-8")
-    assert aventuras.count('"Ir à Prova"') == 1 and "irAGuilda().catch((erro) => say(erro.message))" in aventuras
-    assert 'aviso.id = "aventuras-aviso-prova";' in aventuras and "aviso.hidden = !partes.length;" in aventuras
+    # botão. Agora é um só, no topo, que soma tudo.
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert html.count(">Ir à Prova</button>") == 1 and html.count('id="aventuras-aviso-prova"') == 1
+    assert "irAGuilda().catch((erro) => say(erro.message))" in AVENTURAS
+    assert 'const aviso = $("#aventuras-aviso-prova");' in AVENTURAS and "aviso.hidden = !n;" in AVENTURAS
     # A faixa da Guilda continua no herói, e o botão dela fica quando o herói não tem rank.
     assert '> #guilda-faixa { display: none; }' not in UX
-    assert 'id="hub-tab-missao"' not in (STATIC / "index.html").read_text(encoding="utf-8")
+    assert 'id="hub-tab-missao"' not in html
     assert 'document.querySelector("#guilda-ir").dataset.prova = guilda && !guilda.rank ? "true" : "";' in APP
 
 
@@ -35,9 +37,9 @@ def test_detalhes_no_pe_do_cartao_nunca_sobre_a_arte():
 
 
 def test_aventura_so_com_a_abertura_vira_continuar():
-    assert 'minhas.find((s) => s.vazia && (s.objetivoStatus || "ativa") === "ativa")' in APP
-    assert 'if (document.querySelector("#prep-missao").value) renderizarPreparacao();' in APP
-    assert 'iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";' in APP
+    # Sem turnos ainda, ela está em andamento: o cartão diz "Continuar" e fica atrás das que já têm história.
+    assert 'if (lista.some((p) => p.aberta)) return "andamento";' in AVENTURAS
+    assert "(p.solo && p.solo.vazia ? 1 : 0)" in AVENTURAS and 'p.solo.vazia ? "Sem turnos"' in AVENTURAS
 
 
 def test_continuar_da_saga_em_uma_linha():
@@ -48,4 +50,5 @@ def test_continuar_da_saga_em_uma_linha():
     assert 'id="saga-mais"' not in html and "saga-mais" not in UX
     assert 'id="aventuras-vista-andamento"' in html and 'id="aventuras-andamento-conta"' in html
     # Fase 4.2+4.4: a contagem soma as mesas em grupo.
-    assert 'document.querySelector("#aventuras-andamento-conta").textContent = ativas || "";' in APP
+    assert '$("#aventuras-andamento-conta").textContent = andamento || "";' in AVENTURAS
+    assert "return [...solo, ...mesas].sort(" in AVENTURAS

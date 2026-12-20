@@ -394,9 +394,9 @@ def test_item12_narracao_sem_palavras_coladas():
 def test_item12_mapa_e_filtro_de_rank_na_tela():
     js = Path("static/app.js").read_text(encoding="utf-8")
     assert 'document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = ""; });' in js
-    # O filtro vale também para o cartão escolhido: corta o baralho antes de montar, com o rank já normalizado.
-    assert "(!f.rank || (x.rank || \"E\") === f.rank)" in js and "rank: rankDe(m) })" in js
-    assert 'const itens = noFiltro("missoes", todos);' in js
+    # Aventuras por rank (20/12): o rank, já normalizado, corta a lista inteira, com o cartão aberto junto.
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    assert "livres.filter((x) => x.rank === rank)" in aventuras and "rank: normalizarRank(m.rank)" in aventuras
 
 
 # ---------------------------------------------------------------- item 13: registro ranqueado coerente
