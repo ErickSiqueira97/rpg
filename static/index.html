@@ -272,31 +272,23 @@
       <button type="button" role="tab" id="aventuras-vista-andamento" aria-controls="aventuras-painel-andamento" aria-selected="false" tabindex="-1">Em andamento <small class="segmentado-conta" id="aventuras-andamento-conta"></small> <span class="contador" data-contador="grupo" hidden></span></button>
       <button type="button" role="tab" id="aventuras-vista-historico" aria-controls="aventuras-painel-historico" aria-selected="false" tabindex="-1">Histórico</button>
     </div>
-    <div role="tabpanel" id="aventuras-painel-jogar" aria-labelledby="aventuras-vista-jogar" data-porta="tudo">
+    <div role="tabpanel" id="aventuras-painel-jogar" aria-labelledby="aventuras-vista-jogar">
       <p id="aventuras-heroi" class="aventuras-heroi" hidden><label for="aventuras-heroi-select">Jogando com</label> <select id="aventuras-heroi-select"></select></p>
       <div class="vazio-cta" id="jogar-vazio" hidden>
         <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
         <p class="vazio-cta-texto">Crie seu herói para ver as missões, os contratos e as sagas.</p>
         <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
       </div>
-      <div id="aventuras-portas" class="aventuras-portas" role="group" aria-label="Portas: escolha o que jogar">
-        <button type="button" class="aventura-porta" data-porta="missoes" aria-pressed="false"><span class="porta-nome">Missões</span><span class="porta-texto">Histórias avulsas de uma noite</span><span class="porta-conta" data-conta="missoes"></span><span class="porta-selo" data-selo="missoes" hidden>Em andamento</span></button>
-        <button type="button" class="aventura-porta" data-porta="guilda" aria-pressed="false"><span class="porta-nome">Guilda</span><span class="porta-texto">Contratos do balcão e a Prova</span><span class="porta-conta" data-conta="guilda"></span><span class="porta-selo" data-selo="guilda" hidden>Em andamento</span></button>
-        <button type="button" class="aventura-porta" data-porta="sagas" aria-pressed="false"><span class="porta-nome">Sagas</span><span class="porta-texto">Histórias longas em atos e campanhas</span><span class="porta-conta" data-conta="sagas"></span><span class="porta-selo" data-selo="sagas" hidden>Em andamento</span></button>
-      </div>
       <div id="mesa-erro" class="mesa-erro" role="alert" hidden></div>
-      <p id="aventuras-filtro" class="aventuras-filtro" hidden>Vendo: <strong id="aventuras-filtro-nome"></strong> <button type="button" id="aventuras-filtro-limpar" class="chip-filtro" aria-label="Ver tudo">Tudo <span aria-hidden="true">×</span></button></p>
       <section id="aventuras-preparar" class="aventuras-secao" aria-labelledby="prep-titulo">
         <h3 id="prep-titulo" tabindex="-1">Missões e contratos</h3>
         <div id="cidade-preparacao">
-          <p id="prep-resumo" class="muted"></p>
-          <p id="prep-atributos" class="muted"></p>
-          <div id="prep-xp" class="xp-trilha" hidden></div>
-          <p id="prep-tecnicas" class="muted"></p>
           <div id="prep-catalogo" class="hist-grade" role="group" aria-label="Missões"></div>
           <p hidden><label for="prep-missao">Missão</label> <select id="prep-missao"></select></p>
-          <p id="prep-objetivo" class="muted"></p>
-        <div id="prep-mapa" class="prep-mapa" aria-label="Prévia do mapa da missão"></div>
+          <div id="prep-bloco" class="carrossel-bloco" role="group" aria-label="Missão escolhida">
+          <p id="prep-objetivo"></p>
+          <div id="missao-detalhe" hidden></div>
+          <div id="prep-mapa" class="prep-mapa" aria-label="Prévia do mapa da missão"></div>
           <fieldset id="prep-dificuldade" class="prep-dificuldade">
             <legend>Dificuldade</legend>
             <div class="chips-escolha">
@@ -306,14 +298,17 @@
             <p class="muted prep-dif-regra" data-dif="normal">Caído e estável, os inimigos recuam e você se levanta com 1 PV.</p>
             <p class="muted prep-dif-regra" data-dif="implacavel">Os inimigos seguem atacando quem está caído (regra do SRD): cair costuma virar derrota.</p>
           </fieldset>
-          <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo" data-gasta-turno>Preparar e iniciar</button><button type="button" id="prep-mesa" class="botao-contorno" hidden>Abrir mesa</button></div>
+          <div class="prep-acao"><button type="button" id="prep-iniciar" class="botao-selo" data-gasta-turno>Preparar e iniciar</button><button type="button" id="prep-mesa" class="botao-contorno" hidden>Abrir mesa</button></div>
+          </div>
         </div>
       </section>
       <section id="aventuras-sagas" class="aventuras-secao saga-campanha" aria-labelledby="sec-saga">
         <h3 id="sec-saga" tabindex="-1">Sagas</h3>
         <div id="saga-lista"></div>
-        <h4 id="aventuras-campanhas-titulo" class="aventuras-campanhas-titulo" hidden>Campanhas em grupo</h4>
-        <div id="aventuras-campanhas" class="aventuras-campanhas" role="group" aria-labelledby="aventuras-campanhas-titulo" hidden></div>
+      </section>
+      <section id="aventuras-grupo" class="aventuras-secao" aria-labelledby="aventuras-campanhas-titulo" hidden>
+        <h3 id="aventuras-campanhas-titulo" tabindex="-1">Campanhas em grupo</h3>
+        <div id="aventuras-campanhas"></div>
       </section>
     </div>
     <div role="tabpanel" id="aventuras-painel-andamento" aria-labelledby="aventuras-vista-andamento" hidden>
