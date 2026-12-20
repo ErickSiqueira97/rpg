@@ -137,7 +137,8 @@ async def test_chefe_cresce_com_2_e_com_6_herois(mesa6, hid):
         assert final["vidaMax"] == round(vida * {2: 1.7, 6: 4.8}[n])
         # Cada herói começa numa frente; a mesa termina para liberar os jogadores para a próxima.
         assert len({h["local"] for h in w["grupo"]["herois"].values()}) == min(n, len(HISTORIAS[hid].atos[0].frentes))
-        await client.post(f"/api/grupos/{gid}/sair", headers=p[nomes[0]]["h"])
+        for nome in nomes:  # mesa única: todos saem, não só o anfitrião
+            await client.post(f"/api/grupos/{gid}/sair", headers=p[nome]["h"])
 
 
 @pytest.mark.asyncio
