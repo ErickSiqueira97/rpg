@@ -13,18 +13,17 @@ HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 CARROSSEL = (STATIC / "carrossel.js").read_text(encoding="utf-8")
 
 
-def test_missao_no_computador_tem_chips_de_rank_e_bloqueadas_recolhidas():
-    assert "function filtroDasMissoes(" in APP
-    assert "function aplicarFiltroMissoes(" in APP
-    assert "missao-ver-bloqueadas" in APP and "missao-mais" in APP
-    assert ".carrossel[data-grade] .carrossel-item[data-filtrado] { display: none !important; }" in BLOCO
-    # No celular (carrossel) nada é filtrado: a barra e o grupo só aparecem com a grade.
-    assert "#lobby #prep-catalogo > .missao-filtro, #lobby #prep-catalogo > .missao-bloqueadas { display: none; }" in BLOCO
+def test_missao_no_computador_em_uma_linha_com_filtro_de_rank():
+    # Auditoria de 19/12: o filtro de rank, que só existia no computador, virou o campo do topo de cada seção (vale no
+    # celular também), e a grade de missões usa a mesma linha única das sagas e campanhas, com "Ver todas (N)".
+    assert "rpgCarrossel.umaLinha(host, { bloco })" in APP
+    assert "missao-filtro" not in APP + UX and "missao-ver-bloqueadas" not in APP + UX
+    assert 'select.dataset.filtro = qual;' in (STATIC / "aventuras.js").read_text(encoding="utf-8")
 
 
 def test_preparar_missao_nao_repete_o_heroi_e_tem_um_aviso_so():
     # Fase 4.1: a preparação mudou do herói para Aventuras (a linha "Jogando com" já diz o herói).
-    assert "#lobby #aventuras-preparar :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }" in BLOCO
+    assert not any(f'id="{i}"' in HTML for i in ("prep-resumo", "prep-atributos", "prep-xp", "prep-tecnicas"))
     # Reteste do ajuste de 10/12: o aviso único é a faixa da Guilda; a lista só remete a ela (test_prova_um_aviso.py).
     assert "> #guilda-faixa { display: none; }" not in BLOCO
 
@@ -39,16 +38,16 @@ def test_treinar_e_arena_dizem_a_diferenca():
 
 def test_campanhas_no_computador_em_uma_linha():
     assert "function umaLinha(" in CARROSSEL and "carrossel-ver-todas" in CARROSSEL
-    assert "rpgCarrossel.umaLinha(caixa)" in (STATIC / "aventuras.js").read_text(encoding="utf-8")
+    assert "rpgCarrossel.umaLinha(caixa, { bloco: detalhe })" in (STATIC / "aventuras.js").read_text(encoding="utf-8")
     assert ".carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }" in BLOCO
 
 
 def test_saga_no_celular_sugere_o_proximo_passo():
-    # Fase 4.1: o "Enquanto isso" da aba Saga saiu com ela. O próximo passo mora em Aventuras: as portas Missões e
-    # Guilda e a vista Em andamento ficam a um toque das sagas, e "Próxima aventura" segue embaixo de Em andamento.
+    # Fase 4.1: o "Enquanto isso" da aba Saga saiu com ela. O próximo passo mora em Aventuras: as missões ficam
+    # na mesma página das sagas, a vista Em andamento a um toque, e "Próxima aventura" segue embaixo de Em andamento.
     assert 'id="saga-mais"' not in HTML and "function atualizarSagaMais(" not in APP
-    portas = HTML.split('id="aventuras-portas"')[1].split("</div>")[0]
-    assert all('data-porta="%s"' % p in portas for p in ("missoes", "guilda", "sagas"))
+    jogar = HTML.split('id="aventuras-painel-jogar"')[1].split('id="aventuras-painel-andamento"')[0]
+    assert 'id="aventuras-preparar"' in jogar and 'id="aventuras-sagas"' in jogar
     andamento = HTML.split('id="aventuras-painel-andamento"')[1].split('id="aventuras-painel-historico"')[0]
     assert 'id="aventuras-mais"' in andamento and 'data-vazio-acao="sagas">Ver sagas</button>' in andamento
 

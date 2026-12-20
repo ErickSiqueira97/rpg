@@ -189,7 +189,7 @@
     // Mouse: clicar e arrastar o trilho. O dedo usa a rolagem nativa (com encaixe pelo CSS).
     var arrasto = null;
     trilho.addEventListener("pointerdown", function (e) {
-      if (e.pointerType !== "mouse" || e.button !== 0 || total < 2) return;
+      if (e.pointerType !== "mouse" || e.button !== 0 || total < 2 || emGrade()) return;
       if (e.target.closest && e.target.closest("button, a, input, select, textarea, summary, label")) return;
       arrasto = { x: e.clientX, inicio: trilho.scrollLeft, moveu: false };
     });
@@ -240,7 +240,7 @@
     proxima.addEventListener("click", function () { ir(atual + 1, true); });
     raiz.addEventListener("keydown", function (e) {
       var t = e.target;
-      if (t && t.closest && t.closest("input, select, textarea, [contenteditable]")) return;
+      if (t && t.closest && t.closest("input, select, textarea, [contenteditable], .carrossel-bloco")) return;
       var alvo = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: total - 1 }[e.key];
       if (alvo === undefined) return;
       e.preventDefault();
@@ -339,15 +339,18 @@
     return art;
   }
 
-  // Grade de uma linha só (reteste de 10/12): no computador, depois de montar(), mostra só a primeira linha da
-  // grade (o cartão escolhido sempre entra nela) e um "Ver todas (N)" logo abaixo. No carrossel não muda nada.
+  // Grade de uma linha só (reteste de 10/12): no computador, depois de montar(), mostra só a linha da grade em que
+  // está o cartão escolhido e um "Ver todas (N)" logo abaixo. No carrossel não muda nada.
+  // o.bloco: o detalhe do cartão escolhido. No carrossel fica logo abaixo dele; na grade, logo abaixo da linha do
+  // cartão (também com todas à vista). Devolve aplicar(), para chamar de novo quando o cartão escolhido muda.
   function umaLinha(host, o) {
-    o = o || {};
-    var botao = host.nextElementSibling && host.nextElementSibling.classList.contains("carrossel-ver-todas") ? host.nextElementSibling : null;
+    var bloco = (o || {}).bloco || null;
+    var botao = host.parentElement.querySelector(":scope > .carrossel-ver-todas[data-de='" + host.id + "']");
     if (!botao) {
       botao = h("button", "carrossel-ver-todas botao-contorno");
       botao.type = "button";
-      host.after(botao);
+      botao.dataset.de = host.id;
+      (bloco || host).after(botao);
       botao.addEventListener("click", function () {
         if (host.dataset.verTodas != null) delete host.dataset.verTodas; else host.dataset.verTodas = "";
         aplicar();
@@ -360,19 +363,26 @@
       var trilho = raiz && raiz.querySelector(".carrossel-trilho");
       var colunas = grade && trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : faixas.length;
       var todas = host.dataset.verTodas != null;
-      var atual = faixas.filter(function (f) { return f.dataset.atual != null; })[0];
-      var primeira = faixas.filter(function (f) { return f !== atual; }).slice(0, atual ? colunas - 1 : colunas);
-      if (atual) primeira.push(atual);
-      faixas.forEach(function (f) {
-        if (grade && !todas && primeira.indexOf(f) < 0) f.dataset.alem = ""; else delete f.dataset.alem;
+      var atual = Math.max(0, faixas.findIndex(function (f) { return f.dataset.atual != null; }));
+      var linha = Math.floor(atual / colunas) * colunas || 0;
+      // A última linha incompleta puxa os cartões de antes, para não sobrar vão (só quando é a única à vista).
+      var de = todas ? 0 : Math.max(0, Math.min(linha, faixas.length - colunas));
+      faixas.forEach(function (f, i) {
+        if (grade && !todas && (i < de || i >= de + colunas)) f.dataset.alem = ""; else delete f.dataset.alem;
       });
+      if (bloco) {
+        bloco.style.setProperty("--coluna", (atual - (todas ? linha : de) + 0.5) / colunas);
+        var fim = faixas[Math.min(faixas.length, (todas ? linha : de) + colunas) - 1];
+        if (grade && fim) { if (fim.nextElementSibling !== bloco) fim.after(bloco); }
+        else if (host.nextElementSibling !== bloco) host.after(bloco);
+      }
       botao.hidden = !grade || faixas.length <= colunas;
       botao.textContent = todas ? "Mostrar só uma linha" : "Ver todas (" + faixas.length + ")";
       botao.setAttribute("aria-expanded", String(todas));
-      host.dataset.colunas = String(colunas);
+      host.dataset.colunas = grade ? String(colunas) : "";
     }
     if (!host.dataset.umaLinha && window.ResizeObserver) {
-      host.dataset.umaLinha = "";
+      host.dataset.umaLinha = "1";
       new ResizeObserver(function () {
         var t = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
         var c = t ? String(getComputedStyle(t).gridTemplateColumns.split(" ").filter(Boolean).length) : "";

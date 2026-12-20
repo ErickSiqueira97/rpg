@@ -1,7 +1,10 @@
 // Fase 4.1 (Unificação): o painel Aventuras no CI. Em 360×640, 412×892 e 1366×768 confere:
 //   - as três vistas (Para jogar, Em andamento, Histórico) e que Em andamento mostra a aventura começada;
-//   - as portas: a contagem de Missões e de Guilda bate com os cartões do catálogo filtrado; Sagas esconde a
-//     preparação e mostra as sagas e as campanhas em grupo (com o selo "Campanha"); "Tudo ×" volta;
+//   - as seções: a contagem do título bate com os cartões; nada de caixa-resumo no topo, um aviso da Prova só e a
+//     "Licença SRD" fora da tela de jogar (continua no rodapé das outras);
+//   - o bloco da missão logo abaixo do cartão, na ordem objetivo, mapa, dificuldade e botão, sem repetir lugar e nível, e
+//     "Detalhes" no pé do cartão, nunca sobre a arte;
+//   - a busca por nome leva ao cartão (mesmo fora do filtro) e aponta a outra seção; o rank estreita o baralho;
 //   - "Preparar e iniciar" a partir de Aventuras cria a aventura e abre a mesa;
 //   - a aba Saga, a aba Missão do herói e a aba Campanha (Fase 4.2+4.4) não existem mais;
 //   - "Abrir mesa" numa missão leva ao saguão de 8 assentos, em linhas cheias; a mesa aparece em Em andamento, e
@@ -60,45 +63,63 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(!antigas.length, `${tag}: aba Saga, aba Campanha e aba Missão do herói fora${antigas.length ? " (" + antigas.join(", ") + ")" : ""}`);
 
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => /\d/.test(document.querySelector('[data-conta="missoes"]')?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => /\d/.test(document.querySelector("#sec-saga .secao-conta")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(800);
   const vistas = await p.evaluate(() => ["jogar", "andamento", "historico"].map((v) => Boolean(document.querySelector("#aventuras-vista-" + v))));
   ok(vistas.every(Boolean), `${tag}: as três vistas (Para jogar, Em andamento, Histórico)`);
-  ok(await p.evaluate(() => document.querySelector("#aventuras-portas").checkVisibility() && document.querySelector("#aventuras-heroi").checkVisibility()),
-    `${tag}: Para jogar mostra a linha do herói e as portas`);
-  await p.screenshot({ path: `${out}/para-jogar-${tag}.png` });
+  const topo = await p.evaluate(() => ({ heroi: document.querySelector("#aventuras-heroi").checkVisibility(), portas: Boolean(document.querySelector("#aventuras-portas, .aventura-porta")),
+    avisos: [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length, srd: document.querySelector("footer .credito-srd-dobra").checkVisibility() }));
+  ok(topo.heroi && !topo.portas && topo.avisos === 1 && !topo.srd, `${tag}: linha do herói, sem caixas-resumo, um aviso da Prova só, sem "Licença SRD" (${JSON.stringify(topo)})`);
+  await p.screenshot({ path: `${out}/para-jogar-${tag}.png`, fullPage: true });
 
-  // Portas Missões e Guilda: a contagem da porta é o número de cartões do catálogo filtrado.
-  for (const porta of ["missoes", "guilda"]) {
-    await p.evaluate((porta) => document.querySelector(`.aventura-porta[data-porta="${porta}"]`).click(), porta); await p.waitForTimeout(600);
-    const r = await p.evaluate((porta) => ({
-      conta: parseInt(document.querySelector(`[data-conta="${porta}"]`).textContent, 10),
-      cartoes: document.querySelectorAll("#prep-catalogo .carrossel-item").length,
-      prep: document.querySelector("#aventuras-preparar").checkVisibility(),
-      sagas: document.querySelector("#aventuras-sagas").checkVisibility(),
-      chip: document.querySelector("#aventuras-filtro").checkVisibility(),
-    }), porta);
-    ok(r.conta > 0 && r.conta === r.cartoes && r.prep && !r.sagas && r.chip,
-      `${tag} porta ${porta}: ${r.cartoes} cartões = contagem ${r.conta}, só a preparação à vista, com o chip do filtro`);
-    await p.screenshot({ path: `${out}/porta-${porta}-${tag}.png` });
-  }
-  await p.evaluate(() => document.querySelector('.aventura-porta[data-porta="sagas"]').click()); await p.waitForTimeout(900);
-  const s = await p.evaluate(() => ({
-    prep: document.querySelector("#aventuras-preparar").checkVisibility(),
-    sagas: document.querySelectorAll("#saga-lista .carrossel-item").length,
-    campanhas: document.querySelectorAll("#aventuras-campanhas .carta-campanha").length,
-    selo: [...document.querySelectorAll("#aventuras-campanhas .carta-campanha")].every((c) => /^Campanha/.test(c.querySelector(".carta-antes")?.textContent || "")),
-  }));
-  const caminhos = await p.evaluate(() => [...document.querySelectorAll("#aventuras-campanhas .carta-campanha")].every((c) => c.querySelector(".carta-detalhes")));
-  ok(caminhos, `${tag} porta Sagas: toda campanha tem Detalhes`);
-  await p.evaluate(() => document.querySelector("#aventuras-campanhas .carta-detalhes").click()); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => document.querySelectorAll("#campanha-detalhe .saga-ato").length > 0), `${tag} porta Sagas: Detalhes mostra as noites da campanha`);
-  ok(!s.prep && s.sagas > 0 && s.campanhas > 0 && s.selo, `${tag} porta Sagas: ${s.sagas} sagas e ${s.campanhas} campanhas com o selo, sem a preparação`);
-  await p.screenshot({ path: `${out}/porta-sagas-${tag}.png` });
-  await p.evaluate(() => document.querySelector("#aventuras-filtro-limpar").click()); await p.waitForTimeout(600);
-  ok(await p.evaluate(() => document.querySelector("#aventuras-painel-jogar").dataset.porta === "tudo"
-    && document.querySelector("#aventuras-preparar").checkVisibility() && document.querySelector("#aventuras-sagas").checkVisibility()),
-  `${tag}: "Tudo ×" volta a mostrar missões e sagas`);
+  const secoes = await p.evaluate(() => [["#prep-titulo", "#prep-catalogo"], ["#sec-saga", "#saga-lista"], ["#aventuras-campanhas-titulo", "#aventuras-campanhas"]]
+    .map(([t, l]) => [parseInt(document.querySelector(t + " .secao-conta").textContent, 10), document.querySelectorAll(l + " .carrossel-item").length]));
+  ok(secoes.every(([conta, cartoes]) => conta > 0 && conta === cartoes), `${tag}: a contagem de cada título é o número de cartões (${secoes.map((x) => x.join("=")).join(", ")})`);
+
+  // O bloco da missão: colado no cartão escolhido, na ordem pedida, sem botão fixo nem solto.
+  const medirBloco = () => p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect();
+    const cartao = document.querySelector("#prep-catalogo .carrossel-item[data-atual] .carta-carrossel"), capa = cartao.querySelector(".carta-capa").getBoundingClientRect();
+    const det = cartao.querySelector(".carta-detalhes").getBoundingClientRect(), texto = document.querySelector("#prep-objetivo").textContent;
+    const ordem = ["#prep-objetivo", "#prep-mapa", "#prep-dificuldade", "#prep-iniciar"].map((q) => document.querySelector(q));
+    return { vao: r("#prep-bloco").top - cartao.getBoundingClientRect().bottom, ordem: ordem.every((e, i) => !i || ordem[i - 1].compareDocumentPosition(e) & 4),
+      tops: ["#prep-objetivo", "#prep-mapa", "#prep-dificuldade", "#prep-iniciar"].map((q) => Math.round(r(q).top)), preso: getComputedStyle(document.querySelector(".prep-acao")).position,
+      detalhes: det.top >= capa.bottom, alvo: det.height, repete: /nível|Objetivo:/i.test(texto) || texto.includes(cartao.querySelector(".carta-antes").textContent.split(" · ")[0]),
+      selos: [...document.querySelectorAll("#prep-mapa :is(.mp-contador-g, .mp-rotulo, .mp-plaqueta)")].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.getAttribute("class")).join() }; });
+  const bl = await medirBloco();
+  ok(bl.vao >= 0 && bl.vao <= 72 && bl.ordem && bl.preso === "static" && (w >= 768 || bl.tops.every((y, i) => !i || y > bl.tops[i - 1])),
+    `${tag}: bloco da missão a ${Math.round(bl.vao)}px do cartão, em ordem (${bl.tops.join(" < ")})`);
+  ok(bl.detalhes && bl.alvo >= 44 && !bl.repete && !bl.selos, `${tag}: Detalhes fora da arte (${bl.alvo}px), objetivo sem repetir o cartão e mapa sem selos (${bl.repete}, ${bl.selos})`);
+
+  // Busca e filtro.
+  const campo = "#aventuras-preparar .achar input";
+  const cartao = () => p.evaluate(() => ({ titulo: document.querySelector("#prep-catalogo [data-atual] .carta-titulo").textContent, sel: document.querySelector("#prep-missao").value,
+    conta: document.querySelector("#prep-titulo .secao-conta").textContent, n: document.querySelectorAll("#prep-catalogo .carrossel-item").length,
+    vista: document.querySelector("#prep-catalogo [data-atual]").checkVisibility(), ranks: [...new Set([...document.querySelectorAll("#prep-catalogo .carta-rank")].map((e) => e.textContent))] }));
+  await p.selectOption('#aventuras-preparar select[data-filtro="rank"]', "E"); await p.waitForTimeout(500);
+  const e = await cartao();
+  ok(e.ranks.join() === "E" && e.conta === `${e.n} de ${secoes[0][0]}`, `${tag}: o filtro de rank estreita o baralho (${e.conta})`);
+  await p.fill(campo, "TORNEIO da taca"); await p.waitForTimeout(700);
+  const t = await cartao();
+  ok(t.titulo === "O torneio da taça rachada" && t.sel === "missao-torneio-da-taca-rachada" && t.vista, `${tag}: a busca leva ao cartão, sem acento e fora do filtro (${t.titulo})`);
+  await p.screenshot({ path: `${out}/busca-${tag}.png` });
+  await p.fill(campo, "estalagem"); await p.waitForTimeout(700);
+  const primeira = (await cartao()).titulo;
+  await p.click("#aventuras-preparar .achar p button"); await p.waitForTimeout(700);
+  ok(/estalagem/i.test(primeira) && /estalagem/i.test((await cartao()).titulo) && (await cartao()).titulo !== primeira, `${tag}: "Próxima" passa ao outro cartão com o nome`);
+  await p.fill(campo, "colmeia"); await p.waitForTimeout(500);
+  await p.click("#aventuras-preparar .achar p button"); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => document.querySelector("#saga-lista [data-atual] .carta-titulo").textContent === "A Colmeia de Bronze"), `${tag}: nome de saga buscado em Missões aponta e abre em Sagas`);
+  await p.selectOption('#aventuras-preparar select[data-filtro="tipo"]', "guilda"); await p.waitForTimeout(500);
+  ok((await cartao()).n < secoes[0][0], `${tag}: o filtro de tipo mostra só os contratos (${(await cartao()).conta})`);
+  await p.selectOption('#aventuras-preparar select[data-filtro="tipo"]', ""); await p.waitForTimeout(500);
+
+  const s = await p.evaluate(() => { const c = [...document.querySelectorAll("#aventuras-campanhas .carta-campanha")];
+    return { n: c.length, selo: c.every((x) => /^Campanha/.test(x.querySelector(".carta-antes")?.textContent || "")), detalhes: c.every((x) => x.querySelector(".carta-detalhes")) }; });
+  ok(s.n > 0 && s.selo && s.detalhes, `${tag}: ${s.n} campanhas com o selo e Detalhes`);
+  await p.evaluate(() => { document.querySelector("#aventuras-campanhas .carta-detalhes").click(); document.querySelector("#saga-lista [data-atual] .carta-detalhes").click(); }); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => document.querySelectorAll("#campanha-detalhe .saga-ato").length > 0), `${tag}: Detalhes mostra as noites da campanha`);
+  await p.evaluate(() => document.querySelector("#prep-catalogo [data-atual] .carta-detalhes").click()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.querySelectorAll("#prep-bloco #missao-detalhe li").length > 0), `${tag}: Detalhes da missão abre as etapas dentro do bloco`);
 
   // Regra 10: nenhuma caixa (borda nos quatro lados) dentro de outra caixa no painel.
   const aninhadas = await p.evaluate(() => {
@@ -182,7 +203,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   if (w === 412) {
     const antes = await contarSagas(token);
     await p.evaluate(() => document.querySelector("#aventuras-vista-jogar").click());
-    await p.evaluate(() => document.querySelector('.aventura-porta[data-porta="guilda"]').click()); await p.waitForTimeout(600);
+    await p.evaluate(() => irAGuilda()); await p.waitForTimeout(900);
     await p.evaluate(() => document.querySelector("#prep-iniciar").click()); await p.waitForTimeout(600);
     await p.evaluate(() => { const d = document.querySelector("#jogar-aviso-deck[open]"); if (d) d.querySelector("[data-jogar-assim]").click(); });
     await p.waitForTimeout(400);
@@ -195,6 +216,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   {
     await p.evaluate(() => mostrarLobby()); await p.waitForTimeout(600);
     await p.evaluate(() => irParaAventuras("missoes")); await p.waitForTimeout(1200);
+    await p.fill(campo, "sinal do farol"); await p.waitForTimeout(700);
     const acao = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect();
       const a = r("#prep-iniciar"), b = r("#prep-mesa"); return { vis: document.querySelector("#prep-mesa").checkVisibility(), dif: Math.abs(a.height - b.height) + Math.abs(a.top - b.top), alvo: b.height }; });
     ok(acao.vis && acao.alvo >= 36 && acao.dif <= 2, `${tag}: "Abrir mesa" ao lado de "Preparar e iniciar", da mesma altura (${acao.alvo}px)`);

@@ -24,6 +24,15 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 - Só o trilho rola para o lado; a página não. "Detalhes" abre embaixo do carrossel o cartão completo de antes
   (atos, mapa, vínculos, o que se sabe), sem crescer o cartão.
 
+## Busca e filtro (auditoria de 19/12)
+
+- Cada seção de Aventuras (Missões e contratos, Sagas, Campanhas em grupo) tem busca por nome e filtro por rank no topo;
+  Missões tem também o tipo (missões ou contratos). A contagem mora no título ("43", ou "10 de 43" com filtro).
+- O filtro estreita o baralho antes de montar o carrossel (`noFiltro`, app.js). A busca não filtra: leva ao cartão, sem
+  diferenciar acento ou maiúscula; com mais de um, "Próxima". Cartão fora do filtro limpa o filtro; nome que só existe em
+  outra seção mostra "Ver em Sagas".
+- `rpgCarrossel.umaLinha(host, { bloco })` põe o detalhe logo abaixo do carrossel ou, na grade, da linha do cartão.
+
 ## Missões (Fase 2)
 
 - `/api/missoes?personagemId=` traz rank, `liberada`, `faltam` e `recompensa` (itens da história, e XP e Runas
@@ -31,8 +40,8 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 - Status: bloqueada (`liberada: false`), em andamento (aventura aberta do herói), concluída (aventura concluída),
   disponível. Concluída mostra "Você ganhou" só com os itens, que são certos.
 - Abre na Prova da Guilda quando o servidor a sugere; senão no primeiro disponível do rank do herói.
-- Arrastar só olha. "Jogar" escolhe a missão e leva a Dificuldade e "Preparar e iniciar", que ficam embaixo;
-  o cartão escolhido mostra "Escolhida para a preparação". "Continuar" retoma a aventura aberta.
+- O cartão do centro é o escolhido: o bloco logo abaixo (objetivo, mapa, dificuldade e "Preparar e iniciar") é o dele.
+  Com a aventura aberta, o botão vira "Continuar missão" e a dificuldade sai; bloqueada, saem os dois.
 
 ## Campanhas em grupo (Fase 3)
 
