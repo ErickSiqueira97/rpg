@@ -733,6 +733,22 @@
      "narrador": "Eco: em Calix, o herói levou Ostrel para responder à vila. Os vidraceiros o vigiam; ele não esconde mais o rosto."
     }
    ]
+  },
+  "caverna-dos-cogumelos-cantores": {
+   "em_jogo": "O canto que leva um aldeão por noite vem da Madre Esporácia, o cogumelo colossal da gruta ao pé de Brejo Claro; a nota que o cala é a última da cantiga de ninar da avó de Ivo Musgo.",
+   "pergunta": "O que canta na gruta de Brejo Claro e chama um aldeão por noite?",
+   "virada": "A Madre não caça ninguém: canta de medo, porque o fungo da gruta está morrendo pela raiz — e quem arranca a raiz, às escondidas, é Ivo, o curandeiro que faz a poção da vila.",
+   "frase": "Brejo Claro volta a dormir a noite inteira, mas nas noites de chuva um zumbido baixo sobe do morro, como quem ensaia.",
+   "proximo": null,
+   "forma": "consequencia",
+   "ecos": [
+    {
+     "id": "eco-fungo-vivo",
+     "se": "(ajudo o fungo|ajudar o fungo|curo a raiz|curar a raiz|salvo a madre|salvar a madre|paro a colheita|parar a colheita)",
+     "frase": "Ivo Musgo agora planta raiz em vez de arrancar, e a poção de Brejo Claro ficou mais fraca e mais honesta.",
+     "narrador": "Eco: em Brejo Claro, o herói ajudou o fungo da gruta a viver. A Madre canta baixo só nas noites de chuva, e ninguém mais anda dormindo."
+    }
+   ]
   }
  },
  "rotina": {

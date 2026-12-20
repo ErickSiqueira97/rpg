@@ -1,0 +1,307 @@
+{
+ "id": "caverna-dos-cogumelos-cantores",
+ "carta": 4,
+ "titulo": "A Caverna dos Cogumelos Cantores",
+ "lugar": "Brejo Claro, a vila das palafitas, e a gruta dos cogumelos ao pé do morro",
+ "objetivo": "Descobrir o que canta na gruta ao pé de Brejo Claro, trazer de volta os aldeões atraídos pelo canto e decidir o destino da Madre Esporácia e do fungo que sustenta a gruta.",
+ "cenas": [
+  "Brejo Claro vive da poção de raiz que o curandeiro vende rio abaixo. Há nove noites um canto sobe da gruta ao pé do morro, e a cada noite um aldeão levanta da rede de olhos abertos e anda até lá, sem acordar. Ninguém que entrou voltou.",
+  "A boca da gruta é guardada por esporos-zumbi: bichos do brejo cobertos de mofo, que andam em fila e soltam pó amarelo quando alguém se aproxima. São lentos e frágeis, mas não deixam ninguém passar cantando outra coisa.",
+  "Lá dentro, cogumelos gigantes da altura de casas brilham em verde e roxo e cantam com bocas abertas no chapéu. Os aldeões levados estão sentados à beira do lago luminoso, ouvindo, e não querem sair: dizem que lá fora ninguém canta para eles.",
+  "Ivo Musgo, o curandeiro da vila, conhece a gruta melhor que ninguém e jura que nunca entrou. Ele guarda um segredo sobre a raiz da poção e sobre uma cantiga antiga da família (NPC com segredo).",
+  "Na ilha do meio do lago fica a Madre Esporácia, o cogumelo colossal de onde nasce o canto. A melodia só para com a nota certa; com ela, a Madre se cala por um instante e fala: canta de medo, porque o fungo inteiro da gruta está morrendo pela raiz, e ela pede ajuda.",
+  "Com a Madre superada ou acalmada, o destino da gruta é do herói: silenciar a Madre de vez e queimar o cogumelo-mãe, ou ajudar o fungo a viver, curando a raiz e fazendo Brejo Claro parar a colheita que o mata."
+ ],
+ "duracao": "cerca de 10 a 12 turnos",
+ "nivel": 2,
+ "rank_minimo": "E",
+ "contrato": false,
+ "abertura": "Abra a missão em Brejo Claro ao cair da noite, quando a névoa sobe do brejo e um canto sem palavras vem do morro, doce demais para ser de gente. A lavadeira Nena Junco espera o herói na ponte das palafitas, com um lampião e a sandália do filho na mão: ele foi o aldeão levado na noite passada. Não decida a ação do protagonista.",
+ "ambiente": {
+  "luz": "penumbra",
+  "cobertura": "parcial"
+ },
+ "atores": [
+  {
+   "id": "ivo_musgo",
+   "perfil": "civil",
+   "nomePublico": "Ivo Musgo, o curandeiro do brejo",
+   "referencia": "curandeiro que vende a poção de raiz",
+   "identidade": "é Ivo Musgo, o curandeiro que colhe às escondidas a raiz da gruta para a poção de Brejo Claro",
+   "segredo": "Ivo arranca há anos, de noite, a raiz do fungo da gruta para fazer a poção que vende rio abaixo, e é essa colheita que está matando a Madre. A avó dele cantava uma cantiga de ninar na boca da gruta em troca da raiz que levava; a nota certa que cala o canto é a última nota dessa cantiga",
+   "termos": [
+    "raiz da gruta",
+    "pocao de raiz",
+    "cantiga da avo"
+   ],
+   "locais": [
+    "gruta",
+    "lago luminoso",
+    "ilha do lago"
+   ],
+   "pistasParaIdentificar": 3,
+   "marcoAoIdentificar": "notaCerta",
+   "pistas": [
+    {
+     "id": "lama",
+     "metodo": "observar",
+     "cd": 11,
+     "peso": 1,
+     "texto": "As botas de Ivo têm a mesma lama roxa e brilhante que só existe na beira do lago da gruta."
+    },
+    {
+     "id": "raiz",
+     "metodo": "investigar",
+     "cd": 12,
+     "peso": 2,
+     "texto": "No fundo da bancada do curandeiro há um cesto de raízes brancas cortadas a faca, ainda pulsando de leve, como coisa viva."
+    },
+    {
+     "id": "cantiga",
+     "metodo": "conversar",
+     "cd": 12,
+     "peso": 1,
+     "texto": "Perguntado sobre o canto, Ivo assobia sem perceber o começo da mesma melodia — e para antes da última nota."
+    },
+    {
+     "id": "avo",
+     "metodo": "arredores",
+     "cd": 10,
+     "peso": 1,
+     "texto": "Na parede da casa de Ivo há um retrato da avó dele sentada na boca da gruta, de boca aberta, cantando para os cogumelos."
+    }
+   ]
+  }
+ ],
+ "pontos": [],
+ "marcos": [
+  {
+   "id": "bocaDaGruta",
+   "rotulo": "A origem do canto localizada",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "esporosDaEntrada",
+   "rotulo": "Os esporos-zumbi da entrada vencidos",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "aldeoesEncantados",
+   "rotulo": "Os aldeões encantados despertados",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "notaCerta",
+   "rotulo": "A nota certa descoberta",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "madreSuperada",
+   "rotulo": "Madre Esporácia superada ou acalmada",
+   "tipo": "inimigo"
+  },
+  {
+   "id": "destinoDaGruta",
+   "rotulo": "Destino da Madre e da gruta decidido",
+   "tipo": "final"
+  }
+ ],
+ "desfecho": {
+  "marco": "destinoDaGruta",
+  "opcoes": [
+   "Silenciar a Madre de vez e queimar o cogumelo-mãe",
+   "Ajudar o fungo a viver: curar a raiz e parar a colheita de Ivo",
+   "Deixar a Madre viva e selar a gruta com os aldeões do lado de fora"
+  ],
+  "como": "diga o que o protagonista faz com a Madre Esporácia e com a raiz do fungo"
+ },
+ "escolha": {
+  "pergunta": "Os aldeões sentados à beira do lago não querem sair e choram quando o canto falha. Cantar junto com eles e ouvir a melodia até o fim, ou tapar os ouvidos deles e levá-los para fora à força?",
+  "opcoes": [
+   {
+    "id": "cantar",
+    "rotulo": "Cantar junto e ouvir",
+    "texto": "Sento com os aldeões, canto junto e ouço a melodia até o fim.",
+    "palavras": [
+     "canto junto",
+     "cantar junto",
+     "ouco a melodia",
+     "ouvir a melodia",
+     "escuto o canto"
+    ],
+    "diario": "Cantou junto com os aldeões encantados e ouviu a melodia até o fim.",
+    "eco": "cantou junto com os aldeões e ouviu que o canto treme sempre no mesmo lugar, como quem chora; os aldeões acordaram devagar, sem medo.",
+    "efeito": {
+     "pista": "A melodia da gruta é uma cantiga de ninar que nunca termina: falta a última nota, e alguém em Brejo Claro ainda a sabe."
+    }
+   },
+   {
+    "id": "arrastar",
+    "rotulo": "Levá-los à força",
+    "texto": "Tapo os ouvidos dos aldeões e levo todos para fora à força.",
+    "palavras": [
+     "levo a forca",
+     "levar a forca",
+     "tapo os ouvidos",
+     "arrasto os aldeoes",
+     "puxo os aldeoes"
+    ],
+    "diario": "Tapou os ouvidos dos aldeões e levou todos para fora à força.",
+    "eco": "levou os aldeões à força; o canto subiu de tom, assustado, e a Madre se fechou em espinhos de mofo.",
+    "efeito": {
+     "vida": 2,
+     "chefe": 0.15
+    }
+   }
+  ]
+ },
+ "inimigo_final": {
+  "id": "madre_esporacia",
+  "nome": "Madre Esporácia",
+  "vida": 20,
+  "ca": 12,
+  "ataque": 4,
+  "dado": 6,
+  "qtdDados": 1,
+  "danoMod": 2,
+  "tipoDano": "psiquico",
+  "resistencias": [
+   "psiquico"
+  ]
+ },
+ "item": {
+  "id": "ampola_de_seiva_cantora",
+  "nome": "a Ampola de Seiva Cantora",
+  "slot": "acessorio",
+  "efeitos": [
+   {
+    "tipo": "pericia",
+    "pericia": "medicina",
+    "bonus": 1
+   }
+  ],
+  "catalogo": {
+   "raridade": "incomum",
+   "origem": [
+    "recompensa"
+   ],
+   "descricao": "Uma ampola de vidro com a seiva clara da gruta, que zumbe baixinho quando alguém por perto sangra. Quem a carrega tem a mão firme para fechar ferida."
+  }
+ },
+ "item_apelidos": [
+  "ampola de seiva cantora",
+  "ampola de seiva",
+  "seiva cantora"
+ ],
+ "entrega": {
+  "poderes": [],
+  "itens": [
+   "Ampola de Seiva Cantora"
+  ]
+ },
+ "banner": "caverna-dos-cogumelos-cantores.svg",
+ "molde": {
+  "modos": [
+   "solo",
+   "mesa"
+  ],
+  "herois": {
+   "min": 1,
+   "max": 4
+  },
+  "selo_origem": "nenhum",
+  "porta": "missoes",
+  "span_estimado": {
+   "turnos_solo": "10 a 12",
+   "rodadas_mesa": "8 a 10"
+  },
+  "marcos": {
+   "bocaDaGruta": {
+    "tipo": "exploracao",
+    "credito": "local_alcancado"
+   },
+   "esporosDaEntrada": {
+    "tipo": "exploracao",
+    "credito": "teste_do_motor"
+   },
+   "aldeoesEncantados": {
+    "tipo": "social",
+    "credito": "teste_do_motor"
+   },
+   "notaCerta": {
+    "tipo": "enigma",
+    "credito": "pista_identificada"
+   },
+   "madreSuperada": {
+    "tipo": "combate",
+    "credito": "inimigo_superado"
+   },
+   "destinoDaGruta": {
+    "tipo": "decisao",
+    "credito": "desfecho_decidido"
+   }
+  },
+  "escolha": {
+   "marco": "aldeoesEncantados",
+   "votavel": true,
+   "eco_voto": {
+    "cantar": "Você votou por cantar junto e ouvir a melodia.",
+    "arrastar": "Você votou por levar os aldeões à força."
+   }
+  },
+  "capangas": [
+   {
+    "id": "esporo_zumbi",
+    "nome": "Esporo-Zumbi",
+    "vida": 5,
+    "ca": 10,
+    "ataque": 2,
+    "dado": 4,
+    "qtdDados": 1,
+    "danoMod": 1,
+    "tipoDano": "veneno"
+   }
+  ],
+  "ameaca": null,
+  "caca": [
+   {
+    "especie": "madre_esporacia",
+    "candidata": true,
+    "motivo": "espécie nova desta missão; entra no bestiário com a ficha desta entrada",
+    "habitat": "gruta de brejo com lago luminoso",
+    "pista": {
+     "tipo": "som",
+     "onde": "bocaDaGruta",
+     "condicao": "qualquer",
+     "texto": "Da boca da gruta sai um canto sem palavras, grave como de um bicho enorme, que falha sempre na mesma nota."
+    },
+    "efeito": "avistada"
+   }
+  ],
+  "recompensa_mesa": {
+   "tipo": "selo",
+   "nome": "Selo da Gruta Cantora"
+  }
+ },
+ "assets": {
+  "banner_status": "carta",
+  "banner": {
+   "origem_sha256": "e6dad38c06c21fb2038d55af4bccb41bac8b3b9777d1955d28e0892d92fb6007",
+   "largura": 936,
+   "altura": 410,
+   "webp_bytes": 101642,
+   "webp_768_bytes": 29710,
+   "svg_bytes": 137334,
+   "svg_768_bytes": 40364
+  },
+  "mapa": {
+   "casamento": "aproximado",
+   "conferido_visualmente": true,
+   "origem_sha256": "80830e0f81d9e36ef271d5095f0ffc0baf07440c54bf0e757de1f34f99280904",
+   "largura": 1600,
+   "altura": 900,
+   "webp_bytes": 293470,
+   "svg_bytes": 395640
+  }
+ }
+}

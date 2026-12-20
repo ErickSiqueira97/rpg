@@ -115,7 +115,7 @@
     "S+": 0
    },
    "missao_solo": {
-    "E": 3,
+    "E": 4,
     "D": 4,
     "C": 3,
     "B": 3,
@@ -153,7 +153,7 @@
     "S+": 1
    },
    "missao_solo": {
-    "E": 3,
+    "E": 4,
     "D": 4,
     "C": 3,
     "B": 3,
@@ -3526,6 +3526,25 @@
     "virada": "Ostrel criou o labirinto para esconder o próprio rosto, e o Reflexo Faminto nasceu da parte dele que não aceitou a velhice.",
     "proximo": "",
     "forma": "criatura_foge"
+   }
+  },
+  {
+   "id": "caverna-dos-cogumelos-cantores",
+   "tipo": "missao_solo",
+   "nome": "A Caverna dos Cogumelos Cantores",
+   "rank": "E",
+   "rank_no_codigo": "E",
+   "registro": "CATALOG",
+   "nivel": 2,
+   "status": "jogavel",
+   "arcos": [],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "O canto que leva um aldeão por noite vem da Madre Esporácia, o cogumelo colossal da gruta ao pé de Brejo Claro; a nota que o cala é a última da cantiga de ninar da avó de Ivo Musgo.",
+    "pergunta": "O que canta na gruta de Brejo Claro e chama um aldeão por noite?",
+    "virada": "A Madre não caça ninguém: canta de medo, porque o fungo da gruta está morrendo pela raiz — e quem arranca a raiz, às escondidas, é Ivo, o curandeiro que faz a poção da vila.",
+    "proximo": "",
+    "forma": "consequencia"
    }
   },
   {
@@ -10055,7 +10074,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 223,
+ "bestiario_hoje": 224,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

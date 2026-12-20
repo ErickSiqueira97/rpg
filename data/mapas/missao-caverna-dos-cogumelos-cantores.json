@@ -1,0 +1,61 @@
+{
+  "id": "missao-caverna-dos-cogumelos-cantores",
+  "roteiroId": "caverna-dos-cogumelos-cantores",
+  "lugar": "Gruta dos cogumelos cantores, ao pé de Brejo Claro",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/img/mapas/caverna-dos-cogumelos-cantores.svg?v=1",
+  "entrada": {
+    "id": "entrada",
+    "titulo": "Boca da gruta",
+    "subtitulo": "Brejo Claro",
+    "x": 120,
+    "y": 580
+  },
+  "objetivos": [
+    {
+      "marco": "bocaDaGruta",
+      "subtitulo": "Boca da gruta",
+      "x": 400,
+      "y": 470,
+      "pendente": "Seguir o canto até a gruta ao pé do morro"
+    },
+    {
+      "marco": "esporosDaEntrada",
+      "subtitulo": "Boca da gruta",
+      "x": 492,
+      "y": 408,
+      "pendente": "Passar pelos esporos-zumbi que guardam a entrada"
+    },
+    {
+      "marco": "aldeoesEncantados",
+      "subtitulo": "Beira do lago luminoso",
+      "x": 584,
+      "y": 346,
+      "pendente": "Convencer os aldeões encantados a sair da gruta"
+    },
+    {
+      "marco": "notaCerta",
+      "subtitulo": "Beira do lago luminoso",
+      "x": 676,
+      "y": 284,
+      "pendente": "Descobrir a nota que faz o canto parar"
+    },
+    {
+      "marco": "madreSuperada",
+      "subtitulo": "Ilha do lago",
+      "x": 768,
+      "y": 222,
+      "pendente": "Enfrentar ou acalmar o que canta na ilha do lago"
+    },
+    {
+      "marco": "destinoDaGruta",
+      "subtitulo": "Ilha do lago",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir se a Madre se cala para sempre ou se o fungo vive"
+    }
+  ]
+}
