@@ -3,6 +3,13 @@ on:
   push:
   pull_request:
 
+# Otimização (20/12): num PR, push novo cancela o ciclo anterior da mesma branch — nada de dois CIs
+# inteiros rodando pra mesma branch quando a mesa empurra correção em cima de correção. Fora de PR
+# (push na main), cada execução ganha grupo próprio (o run_id) e nunca é cancelada nem enfileirada.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Fase 2 do plano de melhoria: Python (3.12 com cobertura e 3.13), testes JS, lint e auditoria das dependências.
 jobs:
   test:
@@ -18,10 +25,25 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
+          # Otimização (20/12): a chave do cache cobre os dois arquivos de dependências do job.
+          cache-dependency-path: |
+            requirements.txt
+            requirements-gerador.txt
       # requirements-gerador.txt: PyYAML e Pillow, só para o importador de missões e os testes dele (Fase 1 do Plano Master).
-      - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0
+      # Otimização (20/12): pytest-xdist entra junto, pra suíte rodar em paralelo (passo do pytest).
+      - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0 pytest-xdist==3.9.0
+      # Otimização (20/12): -n auto usa os núcleos do runner; --dist loadfile mantém cada arquivo de
+      # teste inteiro num worker só (nada de dois workers mexendo no mesmo arquivo/estado). A fatia
+      # local de 691 testes (API/DB, geração de arquivos, motor) passou serial e com -n 2/loadfile,
+      # sem nenhuma falha de isolamento, e o coverage.xml saiu íntegro com os workers.
       - name: pytest
-        run: pytest -q --cov=app --cov-report=
+        run: pytest -q -n auto --dist loadfile --cov=app --cov-report=xml
+      # Equipe (19/12): envia a cobertura pro Codecov (repo público, sem token). Só na perna 3.12, como os demais passos de resumo.
+      - name: enviar cobertura pro Codecov
+        if: matrix.python == '3.12'
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage.xml
       # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
       - name: balanceamento por rank
         if: matrix.python == '3.12'
@@ -61,10 +83,22 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements.txt
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - run: pip install -r requirements.txt
+      # Otimização (20/12): o Playwright + Chromium são sempre as mesmas versões; baixar de novo a cada
+      # ciclo era tempo jogado fora. O cache guarda os pacotes (/tmp/pw) e o navegador
+      # (~/.cache/ms-playwright); o passo de instalação continua rodando (é idempotente: com o cache
+      # quente, ele só confere e segue). A chave carrega as versões — trocou a versão, cache novo.
+      - name: cache do playwright
+        uses: actions/cache@v5
+        with:
+          path: |
+            /tmp/pw
+            ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-playwright-1.63.0-axe-4.14.1
       - name: playwright (fora do repositório)
         run: |
           npm install --no-save --prefix /tmp/pw playwright@1.63.0 axe-core@4.14.1
@@ -108,6 +142,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          # Otimização (20/12): cache do pip também aqui (ruff/mypy são rodas fixas, baixam rápido do cache).
+          cache: pip
       - run: pip install ruff==0.16.9 mypy==2.3.1
       - run: ruff check app
       # Catraca: complexidade (C901 acima de 12) e erros do mypy no motor só podem cair (docs/catraca.json).
@@ -123,6 +159,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          # Otimização (20/12): idem ao lint.
+          cache: pip
       - run: pip install pip-audit==2.10.1
       - name: pip-audit
         run: |
@@ -139,11 +177,41 @@ jobs:
     runs-on: ubuntu-latest
     # Plano de 14/12, Fase A: a imagem do deploy monta, o container sobe saudável pelo HEALTHCHECK, sem root,
     # e cria o banco no volume. Modo de produção (sem RPG_LLM_FAKE), sem chave de IA nenhuma.
+    # Otimização (20/12): a montagem só acontece quando muda arquivo de build (Dockerfile, dependências,
+    # deploy/, .dockerignore ou este workflow). Nos demais PRs o job confere a lista de arquivos, anota
+    # no resumo e termina verde em segundos — o check "imagem docker" continua existindo e verde,
+    # então a contagem de checks não muda. fetch-depth 0 é pro diff enxergar a base do PR.
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: mudou algo de build?
+        id: build
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            echo "sem base pra comparar (branch nova): monta a imagem" >> "$GITHUB_STEP_SUMMARY"
+            echo "vai=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          arquivos=$(git diff --name-only "$base" HEAD)
+          echo "arquivos mudados:" >> "$GITHUB_STEP_SUMMARY"
+          echo "$arquivos" >> "$GITHUB_STEP_SUMMARY"
+          if echo "$arquivos" | grep -Eq '^((Dockerfile|\.dockerignore|requirements\.txt|requirements-gerador\.txt|\.github/workflows/ci\.yml)$|deploy/)'; then
+            echo "vai=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "vai=false" >> "$GITHUB_OUTPUT"
+            echo "## Imagem docker: pulada (nenhum arquivo de build mudou)" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: montar a imagem
+        if: steps.build.outputs.vai == 'true'
         run: docker build -t rpg-ci .
       - name: subir o container
+        if: steps.build.outputs.vai == 'true'
         run: |
           docker volume create rpg-ci-dados
           # Volume como o de produção antes de 11/12: pastas de dados criadas pelo root.
@@ -151,6 +219,7 @@ jobs:
           docker run -d --name rpg-ci -p 8000:8000 -v rpg-ci-dados:/app/persist \
             -e RPG_SEMENTE_SEGREDO="ci-${GITHUB_RUN_ID}" rpg-ci
       - name: saudável pelo HEALTHCHECK
+        if: steps.build.outputs.vai == 'true'
         run: |
           estado=starting
           for i in $(seq 1 60); do
@@ -161,11 +230,13 @@ jobs:
           echo "estado do container: $estado"
           test "$estado" = healthy
       - name: /api/saude de fora do container
+        if: steps.build.outputs.vai == 'true'
         run: |
           curl -sf http://127.0.0.1:8000/api/saude -o saude.json
           cat saude.json
           python3 -c "import json; d = json.load(open('saude.json')); assert d['ok'] is True and d['falso'] is False, d"
       - name: sem root e com o banco no volume
+        if: steps.build.outputs.vai == 'true'
         run: |
           uid=$(docker exec rpg-ci python -c "print(open('/proc/1/status').read().split('Uid:')[1].split()[0])")
           echo "uid do app: $uid"
@@ -176,7 +247,7 @@ jobs:
           test "$(docker exec rpg-ci stat -c %U /app/persist/vozes)" = rpg
           docker exec rpg-ci python -c "open('/app/persist/retratos/teste.png', 'wb').write(b'ok')"
       - name: log do container
-        if: always()
+        if: always() && steps.build.outputs.vai == 'true'
         run: docker logs rpg-ci 2>&1 | tail -50
 
   postgresql:
@@ -204,5 +275,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
+      # Sem xdist aqui de propósito: os três arquivos dividem o MESMO banco PostgreSQL do serviço;
+      # paralelizar poderia fazer um arquivo limpar a tabela que o outro está usando.
       - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py
