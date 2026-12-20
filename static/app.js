@@ -4,6 +4,7 @@ const lobbyEl = document.querySelector("#lobby");
 const jogoEl = document.querySelector("#jogo");
 const logEl = document.querySelector("#log");
 const fichaDialog = document.querySelector("#ficha-dialog");
+const asiEl = document.querySelector("#asi");
 // Sessão em cookie HttpOnly: o navegador manda o cookie sozinho e o JS nunca vê o token. Aqui fica só a
 // marca "há sessão" (localStorage "sessao"). O "token" antigo do localStorage é trocado pelo cookie uma vez.
 let token = localStorage.getItem("sessao") || (localStorage.getItem("token") ? "1" : "");
@@ -4955,7 +4956,7 @@ document.querySelector("#subir").addEventListener("click", async () => {
   try {
     fichaAtual = await api("/api/personagens/" + fichaAtual.id + "/subir", {
       method: "POST",
-      body: JSON.stringify({ modo: "um", atributo: document.querySelector("#asi").value }),
+      body: JSON.stringify({ modo: "um", atributo: asiEl.value }),
     });
     say("Nível atualizado.");
     rpgCelebrar(fichaAtual.nivel ? "Nível " + fichaAtual.nivel : "Novo nível", (fichaAtual.rotulo || fichaAtual.nome || "Seu herói") + " subiu de nível", "nivel");
@@ -5669,9 +5670,31 @@ function preencherFichaAventura(ficha, mundo) {
     "PE: " + (currentPe || 0) + "/" + (maxPe || 0) + (reserve ? " · reserva " + reserve : "");
   const characterSheet = ficha.ficha || {};
   const pending = Boolean(ficha.pendente);
-  document.querySelector("#subir").hidden = !pending;
-  document.querySelector("#asi").hidden = !pending;
-  document.querySelector("#asi-rotulo").hidden = !pending;
+  const valsAsi = {};
+  for (const a of detail.atributos || []) if (a.id) valsAsi[a.id] = a.total;
+  Object.assign(valsAsi, ficha.atributos);
+  let primeiroLivreAsi = "";
+  let okAsi = true;
+  for (const opcao of asiEl.options) {
+    const valor = Number(valsAsi[opcao.value]);
+    if (valor !== valor) { okAsi = false; continue; }
+    const nomeAsi = opcao.textContent.split(" (")[0];
+    if (valor >= 20) {
+      opcao.disabled = true;
+      opcao.textContent = nomeAsi + " (máx. 20)";
+    } else {
+      opcao.disabled = false;
+      opcao.textContent = nomeAsi + " (" + valor + ")";
+      if (!primeiroLivreAsi) primeiroLivreAsi = opcao.value;
+    }
+  }
+  const todosNoMaximoAsi = pending && okAsi && !primeiroLivreAsi;
+  if (primeiroLivreAsi) asiEl.value = primeiroLivreAsi;
+  const someAsi = !pending || todosNoMaximoAsi;
+  document.querySelector("#subir").hidden = someAsi;
+  asiEl.hidden = someAsi;
+  asiEl.labels[0].hidden = someAsi;
+  document.querySelector("#asi-maximo").hidden = !todosNoMaximoAsi;
   document.querySelector("#rito").hidden = !characterSheet.ritoPronto;
 
   document.querySelector("#ficha-aventura-passado").textContent =
