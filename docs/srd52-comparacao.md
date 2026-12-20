@@ -191,6 +191,52 @@ Com o lote, Grimório passa a ter um ataque de círculo 2 no nível 3. Na arena 
 invocador sobem de 47% e 48% para 62% e 61% de vitória no rank D, ainda dentro da faixa de 35 a 65%; a base do
 balanceamento foi gravada de novo.
 
+### Lote M4 das magias: círculo 3
+
+As 39 magias de círculo 3 do SRD 5.2.1 que o filtro deixa entrar estão no jogo (*Create Food and Water*, *Phantom
+Steed* e *Tongues* ficaram fora: o jogo não tem fome, montaria nem idiomas). São técnicas de círculo 3 (5 PE), liberadas
+no nível 5. Nove entram na trilha das Vias, as outras viram pergaminho (250 Runas). Efeitos de 1 minuto duram 10
+rodadas; os de 1 hora ou mais duram até o fim do combate ou da missão.
+
+| No jogo | No SRD 5.2.1 | O que muda |
+| --- | --- | --- |
+| **Pulso Acelerado** (Aura): concentração, +2 na CA e vantagem em Agilidade; quando acaba, você perde a próxima ação | *Haste* | Sem a ação extra; o +2 entra no teto de +2 temporário |
+| **Fumaça de Panela** (Culinária): concentração, área, Vigor ou Envenenado e sem ação; a fumaça pede de novo a cada rodada | *Stinking Cloud* | A zona prende os mesmos alvos, sem mover a nuvem |
+| **Descarga em Linha** (Engenho): área em linha, até 3 alvos, 6d6 + mod elétrico | *Lightning Bolt* | Soma o mod |
+| **Guardas do Lume** (Fé): concentração, até 3 inimigos levam 3d8 + mod radiante agora e a cada rodada | *Spirit Guardians* | Soma o mod; os espíritos ferem os mesmos alvos |
+| **Passo Piscante** (Fôlego): 10 rodadas, metade de chance de nenhum ataque chegar em você na rodada | *Blink* | Sem concentração, como no SRD |
+| **Areia no Relógio** (Grimório): concentração, área, Essência ou Vagaroso (-2 na CA, desvantagem em Agilidade, não troca de zona) | *Slow* | Vagaroso é condição nova |
+| **Praga Rogada** (Rancor): concentração, Essência ou Amaldiçoado e +1d8 necrótico em cada acerto seu | *Bestow Curse* | Uma praga só, a do dano |
+| **Servo de Osso** (Sangue): 1 vez por missão, um inimigo derrubado se ergue e luta até o fim do combate | *Animate Dead* | Sem concentração e sem controlar por dias |
+| **Mato Cerrado** (Transmutação): área, até 3 inimigos ficam Lentos até o fim do combate, sem salvaguarda | *Plant Growth* | Lento no lugar do terreno difícil |
+| **Parede de Vento** (pergaminho): concentração, 4d8 + mod contundente ao subir e desvantagem para quem ataca de longe | *Wind Wall* | Soma o mod; no grupo vale para a frente toda, e os aliados guardam o efeito mesmo se a concentração cair |
+| **Colherada da Roda** (pergaminho): cura 2d4 + mod em você e em até 2 aliados, em combate | *Mass Healing Word* | Até 3 pessoas no lugar de 6 |
+| **Marca Armada** (pergaminho): fora de combate; no primeiro combate no lugar, até 3 inimigos levam 5d8 do tipo dito | *Glyph of Warding* | Só a marca que explode |
+| **Forro Isolante** (pergaminho): concentração, resiste a um tipo de dano até o fim do combate | *Protection from Energy* | No grupo vai para o aliado citado, sem pedir concentração (nem derrubar a que você tem) |
+| **Fio de Esperança** (pergaminho): concentração, vantagem em Essência e curas no máximo (técnica, auxílio, poção, item e fôlego) | *Beacon of Hope* | Fora o descanso curto; no grupo, os aliados guardam o efeito mesmo se a concentração cair |
+| **Círculo de Cinza** (pergaminho): até o fim do combate, um tipo de criatura ataca com desvantagem e não enfeitiça nem amedronta | *Magic Circle* | Sem a prisão do lado de dentro |
+| **Sopro de Volta** (pergaminho): no grupo, um aliado caído neste combate volta com 1 PV | *Revivify* | Não desfaz a morte do Julgamento |
+| **Nuvem de Raios** (pergaminho): concentração, área, até 2 alvos, 3d10 + mod elétrico agora e a cada rodada | *Call Lightning* | Soma o mod; os raios caem sozinhos |
+| **Corpo de Névoa** (pergaminho): concentração, resiste a golpes e troca de zona sem ataque de oportunidade, sem atacar nem usar técnicas | *Gaseous Form* | Igual na ideia |
+| **Nevasca Curta** (pergaminho): concentração, área, Agilidade ou Caído, de novo a cada rodada | *Sleet Storm* | Só a queda |
+| **Desfazer o Nó** (pergaminho): tira as condições de técnica e a Amaldiçoado, solta o item maldito | *Dispel Magic*, *Remove Curse* | Duas magias numa |
+| **Palavra Engolida** (pergaminho): reação contra quem usa técnicas: Vigor ou a ação especial não sai | *Counterspell* | Só contra a ação especial de quem usa técnicas |
+| **Espiral que Prende** (pergaminho): concentração, área, Essência ou Fascinado (sem ação) até levar dano | *Hypnotic Pattern* | Fascinado é condição nova |
+| **Pavor no Sangue** (pergaminho): concentração, área, Essência ou Amedrontado até vencer Essência | *Fear* | Sem a fuga |
+| **Matilha Chamada** (pergaminho): concentração, a matilha ataca até 2 inimigos por rodada (1d8 + mod) | *Conjure Animals* | Técnica que chama um aliado |
+| **Olho Distante** (pergaminho de cena) | *Clairvoyance* | Só narração |
+| **Pés na Água** (pergaminho de cena) | *Water Breathing*, *Water Walk* | Só narração |
+| **Pedra que Esconde** (pergaminho de cena) | *Meld into Stone*, *Nondetection* | Só narração |
+| **Sol de Bolso** (pergaminho de cena): luz forte, desfaz o Breu | *Daylight* | Só narração e o Breu |
+
+Três magias já existiam e só ganharam a ligação com o SRD: Bola de Brasa (*Fireball*), Sede do Avesso (*Vampiric
+Touch*) e Pergunta ao Eco (*Speak with Dead*). Cinco entraram em técnicas que já existiam: Aquarela Falsa (*Major
+Image*), Pé no Ar (*Fly*), Abrigo Dobrado (*Tiny Hut*), Recado Alado (*Sending*) e Conversa de Bicho (*Speak with
+Plants*).
+
+A **Azagaia do Relâmpago** (*Javelin of Lightning*, incomum) entrou com o lote: uma vez por missão, a azagaia vira um
+raio em linha de 4d6 elétrico (Agilidade CD 13 reduz à metade).
+
 ## Itens
 
 | No jogo | No SRD 5.2.1 | O que muda |

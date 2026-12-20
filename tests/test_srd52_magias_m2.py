@@ -64,7 +64,7 @@ def test_tecnicas_novas_validas_com_os_nomes_aprovados():
     for t in TRILHA_M2 + MAGIAS_M2:
         tecnica = TECNICAS[t["id"]]
         assert validar_tecnica(tecnica) == [], t["id"]
-        assert tecnica["circulo"] == 1 and publica(tecnica)["efeito"] == t["descricao"]
+        assert tecnica["circulo"] == 1 and publica(tecnica)["efeito"].startswith(t["descricao"])  # o Lote M4 completa algumas
     assert all(TECNICAS[t["id"]]["fonte"] == "via" for t in TRILHA_M2)
     assert all(TECNICAS[t["id"]]["fonte"] == "pergaminho" for t in MAGIAS_M2)
     assert {tid: TECNICAS[tid]["origem_srd"] for tid in JA_EXISTEM_M2} == JA_EXISTEM_M2

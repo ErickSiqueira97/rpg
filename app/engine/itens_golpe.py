@@ -112,6 +112,9 @@ def lados_do_heroi_defendendo(world: dict, atacante: dict | None) -> tuple[bool,
     from app.engine import magias_m3
 
     notas.extend(magias_m3.defesa(world))  # Corpo Turvo, Pé no Ar e Sumir de Vista (Lote M3)
+    from app.engine import magias_m4
+
+    notas.extend(magias_m4.defesa(world, atacante))  # Parede de Vento e Círculo de Cinza (Lote M4)
     return bool(notas), notas
 
 

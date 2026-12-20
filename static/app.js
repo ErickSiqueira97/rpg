@@ -1676,7 +1676,7 @@ function carregarLojaJs() {
 }
 
 // Livro dos Achados (static/achados.js): só baixa quando abre.
-document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
+document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=2").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
 
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
@@ -2124,9 +2124,14 @@ async function conferirDeck(fichaId) {
 }
 
 // Fase 4.1 (Unificação): preparar uma missão é em Aventuras › Para jogar, não mais na aba Missão do herói.
-function irParaPreparacao() {
-  irParaAventuras("missoes");
-  document.querySelector("#prep-titulo").focus({ preventScroll: true });
+function irParaPreparacao(porta) {
+  const atual = (missoesCatalogo || []).find((m) => m.id === document.querySelector("#prep-missao").value);
+  const alvo = porta || (aventurasPorta === "sagas" || aventurasPorta === "tudo" ? (atual ? portaDaMissao(atual) : "tudo") : aventurasPorta);
+  irParaAventuras(alvo);
+  const painel = document.querySelector("#aventuras-preparar");
+  if (painel && painel.scrollIntoView) painel.scrollIntoView({ block: "start" });
+  const titulo = document.querySelector("#prep-titulo");
+  if (titulo) titulo.focus({ preventScroll: true });
 }
 
 // Celular: o hub fica abaixo da lista de heróis. Ao escolher (ou criar) um herói, a rolagem traz o
@@ -2208,7 +2213,7 @@ function destacarSelecionado() {
     if (nome) nome.setAttribute("aria-pressed", selecionado ? "true" : "false");
   });
   atualizarHudHeroi();
-  atualizarPainel();
+  atualizarPortas();
 }
 
 // HUD (UX5-05): herói ativo, nível e XP numa linha; o toque abre a tela do Herói.
@@ -2472,17 +2477,13 @@ async function carregarSagas() {
 }
 
 // =====================================================================
-// Fase 4.1 (Unificação): Aventuras é o painel único do conteúdo. Três vistas (Para jogar, Em andamento, Histórico) e,
-// em Para jogar, uma seção por tipo (Missões e contratos, Sagas, Campanhas em grupo), cada uma com busca por nome e
-// filtro por rank. Nada muda no motor nem nas rotas. A busca, os filtros, a linha do herói e as campanhas ficam em
-// static/aventuras.js, que só baixa quando Aventuras abre (a primeira tela é Heróis).
+// Fase 4.1 (Unificação): Aventuras é o painel único do conteúdo. Três vistas (Para jogar, Em andamento,
+// Histórico) e, em Para jogar, três portas-filtro sobre o catálogo: Missões (avulsas), Guilda (contratos, rotina e
+// a Prova) e Sagas (sagas e campanhas em grupo, com o selo "Campanha"). A porta organiza a vitrine; Em andamento e
+// Histórico são sempre globais. Nada muda no motor nem nas rotas. As portas, a linha do herói e o carrossel das
+// campanhas ficam em static/aventuras.js, que só baixa quando Aventuras abre (a primeira tela é Heróis).
 // =====================================================================
-var aventurasFiltro = { missoes: {}, sagas: {}, campanhas: {} }; // rank (e tipo, nas missões) que estreita o baralho
-var aventurasBaralho = {}; // seção -> { todos, visiveis, ir(i), guardar(id), desenhar() }: a busca leva direto ao cartão
-function noFiltro(secao, itens) {
-  const f = aventurasFiltro[secao];
-  return itens.filter((x) => (!f.rank || (x.rank || "E") === f.rank) && (!f.tipo || portaDaMissao(x.m) === f.tipo));
-}
+var aventurasPorta = "tudo";
 var mesasDaConta = []; // as mesas em grupo da conta (static/grupo.js, evento "rpg:mesas")
 var modAventuras = null;
 
@@ -2499,20 +2500,20 @@ function abrirMesa(roteiroId, titulo) {
   painelAventuras().then((m) => m.abrirMesa(roteiroId, titulo)).catch((e) => say(e.message));
 }
 
-function irParaAventuras(secao, vista) {
+function irParaAventuras(porta, vista) {
   irParaTela("aventuras");
   ativarAba("aventuras-vista-" + (vista || "jogar"));
-  painelAventuras().then((m) => { if (secao) m.mostrarSecao(secao); }).catch((e) => say(e.message));
+  painelAventuras().then((m) => { if (porta) m.escolherPorta(porta); }).catch((e) => say(e.message));
 }
 
-// Contagens, filtros, linha do herói e campanhas: só redesenham com o painel já baixado.
-function atualizarPainel() {
+// Contagens das portas, linha do herói e campanhas: só redesenham com o painel já baixado.
+function atualizarPortas() {
   if (modAventuras) modAventuras.atualizar();
 }
 document.addEventListener("rpg:mesas", (evento) => {
   mesasDaConta = evento.detail.mesas;
   contarAventuras();
-  atualizarPainel();
+  atualizarPortas();
 });
 document.querySelector("#tela-tab-aventuras").addEventListener("click", () => painelAventuras().catch((e) => say(e.message)));
 
@@ -2609,7 +2610,7 @@ document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEvent
     return;
   }
   if (botao.dataset.vazioAcao === "missoes" && cidadePersonagemId) {
-    irParaPreparacao();
+    irParaPreparacao("missoes");
     return;
   }
   irParaTela("herois");
@@ -2644,7 +2645,7 @@ function renderizarAventuras(todas) {
     rotulo: "Aventuras concluídas", detalheId: "historico-detalhe",
     pos: () => historicoCarrosselPos, guardar: (id) => { historicoCarrosselPos = id; },
   });
-  atualizarPainel();
+  atualizarPortas();
 }
 
 function montarCarrosselAventuras(lista, sagas, o) {
@@ -2707,24 +2708,21 @@ async function carregarCampanhas() {
   const heroi = cidadePersonagemId;
   const data = await api("/api/campanhas?personagemId=" + encodeURIComponent(heroi));
   if (heroi !== cidadePersonagemId) return; // trocou de herói no meio do caminho
+  const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
   const sagas = data.sagas || [];
   const semCapa = !(sagasDasCampanhas || []).length;
   sagasDasCampanhas = sagas;
   if (semCapa && sagas.length) renderizarAventuras((sagasLista || []).filter((s) => !s.vazia));
-  renderizarSagas();
-}
-
-function renderizarSagas() {
-  const lista = document.querySelector("#saga-lista");
-  const heroi = cidadePersonagemId;
-  const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
-  const todos = rpgCarrossel.ordenar(sagasDasCampanhas.map((saga, ordem) => ({ id: saga.id, titulo: saga.titulo, saga, ordem, ...resumoSaga(saga) })));
-  const itens = noFiltro("sagas", todos);
+  if (!window.rpgCarrossel) {
+    lista.replaceChildren(...sagas.map((saga) => cartaoSaga(saga, ficha)));
+    return;
+  }
+  const itens = rpgCarrossel.ordenar(sagas.map((saga, ordem) => ({ saga, ordem, ...resumoSaga(saga) })));
   const salvo = itens.findIndex((x) => x.saga.id === sagaCarrosselPos[heroi]);
   const rankHeroi = ((ficha && ficha.ficha) || {}).guilda ? ficha.ficha.guilda.rank : null;
   const inicio = salvo >= 0 ? salvo : rpgCarrossel.indiceInicial(itens, rankHeroi);
   const host = no("div", "saga-carrossel");
-  const detalhe = no("div", "saga-detalhe carrossel-bloco");
+  const detalhe = no("div", "saga-detalhe");
   detalhe.id = "saga-detalhe";
   detalhe.hidden = true;
   lista.replaceChildren(host, detalhe);
@@ -2739,27 +2737,28 @@ function renderizarSagas() {
     if (botao) botao.setAttribute("aria-expanded", "true");
   };
   itens.forEach((item, i) => {
+    item.titulo = item.saga.titulo;
     item.elemento = cartaCarrosselSaga(item, () => {
       if (aberto === i) { mostrarDetalhe(null); return; }
       mostrarDetalhe(i);
-      detalhe.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
     });
   });
-  const carrossel = rpgCarrossel.montar(host, {
+  rpgCarrossel.montar(host, {
     rotulo: "Sagas",
     itens,
     inicio,
     aoMudar: (i) => {
       sagaCarrosselPos[heroi] = itens[i].saga.id;
       if (aberto != null) mostrarDetalhe(i); // detalhes abertos acompanham o cartão do centro
-      acomodar();
     },
   });
-  if (itens[inicio]) sagaCarrosselPos[heroi] = itens[inicio].id;
-  // No computador, uma linha da grade por vez e "Ver todas (16)"; os detalhes ficam logo abaixo da linha do cartão.
-  const acomodar = rpgCarrossel.umaLinha(host, { bloco: detalhe });
-  aventurasBaralho.sagas = { todos, visiveis: itens, ir: carrossel.ir, guardar: (id) => { sagaCarrosselPos[heroi] = id; }, desenhar: renderizarSagas };
-  atualizarPainel();
+  sagaCarrosselPos[heroi] = itens[inicio] ? itens[inicio].saga.id : null;
+  // Fase 4.1: no computador as 16 sagas viravam 6 linhas de grade; agora uma linha e "Ver todas (16)".
+  if (rpgCarrossel.umaLinha) rpgCarrossel.umaLinha(host);
+  atualizarPortas();
+  avisoDaProva(lista, itens.filter((x) => x.status === "bloqueada" && (x.faltam || []).includes(FALTA_PROVA)).length, ["saga", "sagas"],
+    () => irAGuilda().catch((error) => say(error.message)));
 }
 
 // O que o cartão da saga mostra, tirado só do payload (o servidor decide atos, rank e liberação).
@@ -2831,7 +2830,8 @@ async function irAGuilda() {
   const alvo = missaoDaGuilda(missoesCatalogo);
   if (alvo) missaoCarrosselPos[cidadePersonagemId] = alvo.id;
   // Recomeça o carrossel no cartão da Guilda (montar de novo centraliza o cartão inicial).
-  aventurasFiltro.missoes = {};
+  const host = document.querySelector("#prep-catalogo");
+  if (host) host.replaceChildren();
   renderizarCatalogoMissoes();
   const catalogo = document.querySelector("#prep-catalogo");
   if (catalogo && catalogo.scrollIntoView) catalogo.scrollIntoView({ block: "start" });
@@ -2949,13 +2949,13 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
       })),
     }));
   } else {
-    // Nos detalhes, gênero, título, herói e atos feitos já estão no cartão e no topo da tela.
-    if (!opcoes.semBanner) card.append(no("p", "saga-genero", saga.genero), no("h3", "saga-titulo", saga.titulo));
+    card.append(no("p", "saga-genero", saga.genero));
+    card.append(no("h3", "saga-titulo", saga.titulo));
     card.append(no("p", "saga-premissa", saga.premissa));
   }
   // Banner compacto: a arte preenche a faixa baixa (corta em vez de encolher).
   card.querySelectorAll(".banner-svg").forEach((arte) => arte.setAttribute("preserveAspectRatio", "xMidYMid slice"));
-  if (ficha && !opcoes.semBanner) card.append(no("p", "muted", "Jogando com " + (ficha.rotulo || ficha.nome) + "."));
+  if (ficha) card.append(no("p", "muted", "Jogando com " + (ficha.rotulo || ficha.nome) + "."));
   // Progresso da campanha e a regra de liberação uma vez só (antes repetia em cada ato travado).
   const feitos = saga.atos.filter((a) => a.estado === "concluido").length;
   const progresso = no("div", "saga-progresso");
@@ -2965,7 +2965,7 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
   cheio.style.width = Math.round((100 * feitos) / Math.max(1, saga.atos.length)) + "%";
   barra.append(cheio);
   progresso.append(no("span", "saga-progresso-texto", feitos + " de " + saga.atos.length + " atos concluídos"), barra);
-  if (!opcoes.semBanner) card.append(progresso);
+  card.append(progresso);
   if (saga.atos.some((a) => a.estado === "travado")) card.append(no("p", "muted saga-regra", "Cada ato abre quando o anterior termina."));
   if (saga.mapa && window.rpgMapa) {
     // Celular: miniatura e "Abrir mapa" (tela cheia). Computador: o mapa interativo aqui, e tela cheia opcional.
@@ -3036,7 +3036,7 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
     atos.append(item);
   });
   // Antes do mapa: o que fazer agora aparece primeiro.
-  (card.querySelector(".saga-regra, .saga-progresso") || card.querySelector(".saga-premissa") || card.lastChild).after(atos);
+  (card.querySelector(".saga-regra") || progresso).after(atos);
   if ((saga.relacoes || []).length || (saga.reputacao || []).length) {
     const vinculos = no("div", "saga-vinculos");
     (saga.relacoes || []).forEach((r) => vinculos.append(no("p", "saga-vinculo", r.nome + " · " + r.relacao)));
@@ -3073,11 +3073,13 @@ async function criarMissao(personagemId, roteiroId, dificuldade) {
 
 // Catálogo de missões do herói escolhido: com ?personagemId= o servidor diz rank, liberada e o que falta.
 var missoesHeroi = null;
+var missoesEscolhaPeloJogador = false; // o jogador tocou em "Jogar": a escolha dele vale até trocar de herói
 async function carregarMissoes() {
   const heroi = cidadePersonagemId || "";
   if (missoesCatalogo && missoesHeroi === heroi) return missoesCatalogo;
   const data = await api("/api/missoes" + (heroi ? "?personagemId=" + encodeURIComponent(heroi) : ""));
   if (heroi !== (cidadePersonagemId || "")) return missoesCatalogo; // trocou de herói no meio do caminho
+  if (missoesHeroi !== heroi) missoesEscolhaPeloJogador = false;
   missoesHeroi = heroi;
   missoesCatalogo = data.missoes || [];
   const select = document.querySelector("#prep-missao");
@@ -3141,42 +3143,47 @@ function renderizarCatalogoMissoes() {
   if (!host || !missoesCatalogo) return;
   if (!window.rpgCarrossel) return;
   const heroi = cidadePersonagemId || "";
-  // Fase 2, item 12: rank normalizado ("rank d", "D") antes de comparar.
-  const rankDe = (m) => String(m.rank || "E").toUpperCase().replace(/^RANK\s*/, "").trim() || "E";
-  const todos = rpgCarrossel.ordenar(missoesCatalogo.map((m, ordem) => ({ id: m.id, titulo: m.titulo, m, ordem, ...resumoMissao(m), rank: rankDe(m) })));
-  const itens = noFiltro("missoes", todos);
+  // Fase 4.1: a porta ativa (Missões ou Guilda) filtra o catálogo; Tudo mostra todas.
+  const daPorta = missoesCatalogo.filter((m) => !["missoes", "guilda"].includes(aventurasPorta) || portaDaMissao(m) === aventurasPorta);
+  const itens = rpgCarrossel.ordenar(daPorta.map((m, ordem) => ({ m, ordem, ...resumoMissao(m) })));
   const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
   const rankHeroi = ficha && ficha.ficha && ficha.ficha.guilda ? ficha.ficha.guilda.rank : null;
   const sugerida = itens.findIndex((x) => x.m.sugerida && x.status === "disponivel");
-  const salvo = itens.findIndex((x) => x.id === missaoCarrosselPos[heroi]);
+  const salvo = itens.findIndex((x) => x.m.id === missaoCarrosselPos[heroi]);
   const inicio = salvo >= 0 ? salvo : sugerida >= 0 ? sugerida : rpgCarrossel.indiceInicial(itens, rankHeroi);
-  // O bloco da missão (objetivo, mapa, dificuldade e botão) segue sempre o cartão à vista (D1).
-  if (itens[inicio] && select.value !== itens[inicio].id) {
-    select.value = itens[inicio].id;
+  // A preparação embaixo segue sempre o cartão à vista (D1): objetivo, lugar e mapa são os dele.
+  if (itens[inicio] && select.value !== itens[inicio].m.id) {
+    select.value = itens[inicio].m.id;
     renderizarPreparacao();
   }
-  const bloco = document.querySelector("#prep-bloco");
-  const detalhe = document.querySelector("#missao-detalhe");
-  bloco.hidden = !itens.length;
-  host.after(bloco); // na grade ele mora dentro dela: sai antes de montar de novo
+  let carrosselHost = host.querySelector(".missao-carrossel");
+  let detalhe = host.querySelector("#missao-detalhe");
+  if (!carrosselHost) {
+    carrosselHost = no("div", "missao-carrossel");
+    detalhe = no("div", "missao-detalhe");
+    detalhe.id = "missao-detalhe";
+    detalhe.hidden = true;
+    host.replaceChildren(carrosselHost, detalhe);
+  }
   let aberto = null;
   const mostrarDetalhe = (i) => {
     aberto = i;
     detalhe.hidden = i == null;
     host.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
     if (i == null) { detalhe.replaceChildren(); return; }
-    detalhe.replaceChildren(...detalheMissao(itens[i].m));
+    detalhe.replaceChildren(detalheMissao(itens[i]));
     const botao = itens[i].elemento.querySelector(".carta-detalhes");
     if (botao) botao.setAttribute("aria-expanded", "true");
   };
   itens.forEach((item, i) => {
-    item.elemento = cartaCarrosselMissao(item, () => {
+    item.titulo = item.m.titulo;
+    item.elemento = cartaCarrosselMissao(item, select.value === item.m.id, () => {
       if (aberto === i) { mostrarDetalhe(null); return; }
       mostrarDetalhe(i);
-      detalhe.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
     });
   });
-  const carrossel = rpgCarrossel.montar(host, {
+  rpgCarrossel.montar(carrosselHost, {
     rotulo: "Missões",
     itens,
     inicio,
@@ -3187,28 +3194,163 @@ function renderizarCatalogoMissoes() {
         renderizarPreparacao();
       }
       if (aberto != null) mostrarDetalhe(i);
-      acomodar();
+      aplicarFiltroMissoes(host);
     },
   });
-  if (itens[inicio]) missaoCarrosselPos[heroi] = itens[inicio].id;
-  mostrarDetalhe(null);
-  const acomodar = rpgCarrossel.umaLinha(host, { bloco });
-  aventurasBaralho.missoes = { todos, visiveis: itens, ir: carrossel.ir, guardar: (id) => { missaoCarrosselPos[heroi] = id; }, desenhar: renderizarCatalogoMissoes };
-  atualizarPainel();
+  missaoCarrosselPos[heroi] = itens[inicio] ? itens[inicio].m.id : null;
+  detalhe.hidden = true;
+  detalhe.replaceChildren();
+  filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi);
+  // Um aviso só por tela (reteste do ajuste de 10/12). Fase 4.1: em Aventuras não há a faixa da Guilda acima (ela fica
+  // no herói), então o aviso das missões leva o próprio "Ir à Prova".
+  avisoDaProva(host, itens.filter((x) => x.status === "bloqueada" && (x.m.faltam || []).includes(FALTA_PROVA)).length, ["missão", "missões"],
+    () => irAGuilda().catch((error) => say(error.message)));
+  atualizarPortas();
 }
 
-function cartaCarrosselMissao(item, abrirDetalhes) {
+// Missão no computador (reteste de 10/12): a grade com 31 cartões virava um paredão de 7 telas. Na grade
+// (a partir de 64rem), chips de rank (Todas, E, D, C, B, A, S) filtram os cartões, abrindo no rank do herói (E sem
+// rank), mostram uma linha por vez ("Ver mais N"), e as bloqueadas ficam num grupo só, recolhido ("Ver N bloqueadas").
+// O cartão escolhido nunca some. No
+// celular é o carrossel de sempre, com todos os cartões (o CSS só esconde na grade).
+var missaoFiltro = {};
+function filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi) {
+  const RANKS = ["E", "D", "C", "B", "A", "S"];
+  // Fase 2, item 12: rank normalizado ("rank d", "D") antes de comparar.
+  itens.forEach((x) => { x.m.rank = String(x.m.rank || "E").toUpperCase().replace(/^RANK\s*/, "").trim() || "E"; });
+  const estado = missaoFiltro[heroi] || (missaoFiltro[heroi] = { rank: RANKS.includes(rankHeroi) ? rankHeroi : "E", verBloqueadas: false, verTodas: false });
+  const presentes = RANKS.filter((r) => itens.some((x) => (x.m.rank || "E") === r && x.status !== "bloqueada"));
+  if (estado.rank && !presentes.includes(estado.rank)) estado.rank = presentes[0] || null;
+  itens.forEach((x) => {
+    const faixa = x.elemento.closest(".carrossel-item");
+    if (!faixa) return;
+    faixa.dataset.rank = x.m.rank || "E";
+    if (x.status === "bloqueada") faixa.dataset.bloqueada = ""; else delete faixa.dataset.bloqueada;
+  });
+  let barra = host.querySelector(":scope > .missao-filtro");
+  if (!barra) {
+    barra = no("div", "missao-filtro segmentado");
+    barra.setAttribute("role", "group");
+    barra.setAttribute("aria-label", "Filtrar missões por rank");
+    host.insertBefore(barra, carrosselHost);
+  }
+  barra.replaceChildren(...[null, ...presentes].map((r) => {
+    const b = no("button", "segmentado-opcao", r ? "Rank " + r : "Todas");
+    b.type = "button";
+    b.dataset.rank = r || "";
+    const n = itens.filter((x) => x.status !== "bloqueada" && (!r || (x.m.rank || "E") === r)).length;
+    b.append(no("span", "segmentado-conta", String(n)));
+    b.setAttribute("aria-pressed", String((estado.rank || "") === (r || "")));
+    b.addEventListener("click", () => { estado.rank = r; estado.verTodas = false; filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi); });
+    return b;
+  }));
+  const bloqueadas = itens.filter((x) => x.status === "bloqueada").length;
+  let grupo = host.querySelector(":scope > .missao-bloqueadas");
+  if (!grupo) {
+    grupo = no("div", "missao-bloqueadas");
+    const mais = no("button", "missao-mais botao-contorno");
+    const blq = no("button", "missao-ver-bloqueadas botao-contorno");
+    mais.type = blq.type = "button";
+    grupo.append(mais, blq);
+    carrosselHost.after(grupo);
+    const alternar = (chave) => () => {
+      const e = missaoFiltro[host.dataset.heroiFiltro];
+      if (!e) return;
+      e[chave] = !e[chave];
+      aplicarFiltroMissoes(host);
+    };
+    mais.addEventListener("click", alternar("verTodas"));
+    blq.addEventListener("click", alternar("verBloqueadas"));
+  }
+  grupo.dataset.quantas = String(bloqueadas);
+  host.dataset.heroiFiltro = heroi;
+  // A largura muda (aba aberta, janela, lista de heróis ao lado): refaz a linha quando muda o número de colunas.
+  if (!host.dataset.observado && window.ResizeObserver) {
+    host.dataset.observado = "";
+    new ResizeObserver(() => {
+      const t = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
+      const c = t ? String(getComputedStyle(t).gridTemplateColumns.split(" ").filter(Boolean).length) : "";
+      if (c !== host.dataset.colunas) { host.dataset.colunas = c; aplicarFiltroMissoes(host); }
+    }).observe(host);
+  }
+  aplicarFiltroMissoes(host);
+}
+// Uma linha da grade por vez (o número de colunas vem da própria grade); "Ver mais N" abre o resto do filtro.
+function aplicarFiltroMissoes(host) {
+  const estado = missaoFiltro[host.dataset.heroiFiltro];
+  if (!estado) return;
+  const trilho = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
+  const colunas = trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : Infinity;
+  const faixas = [...host.querySelectorAll(".carrossel-item")];
+  // Fase 2, item 12: o filtro de rank vale também para o cartão escolhido (antes ele furava o filtro de outro rank).
+  const noFiltro = faixas.filter((f) => !(estado.rank && f.dataset.rank !== estado.rank)
+    && (f.dataset.atual != null || !(f.dataset.bloqueada != null && !estado.verBloqueadas)));
+  // O escolhido vem sempre na primeira linha.
+  const atual = noFiltro.find((f) => f.dataset.atual != null);
+  const ordem = atual ? [atual, ...noFiltro.filter((f) => f !== atual)] : noFiltro;
+  const visiveis = new Set(estado.verTodas ? ordem : ordem.slice(0, colunas));
+  faixas.forEach((f) => { if (visiveis.has(f)) delete f.dataset.filtrado; else f.dataset.filtrado = ""; });
+  const grupo = host.querySelector(":scope > .missao-bloqueadas");
+  if (grupo) {
+    const n = Number(grupo.dataset.quantas || 0);
+    const sobra = ordem.length - Math.min(ordem.length, colunas);
+    const mais = grupo.querySelector(".missao-mais");
+    mais.hidden = sobra <= 0;
+    mais.textContent = estado.verTodas ? "Mostrar só uma linha" : "Ver mais " + sobra;
+    mais.setAttribute("aria-expanded", String(!!estado.verTodas));
+    const blq = grupo.querySelector(".missao-ver-bloqueadas");
+    blq.hidden = !n;
+    blq.textContent = estado.verBloqueadas ? "Esconder as bloqueadas" : "Ver " + n + " bloqueada" + (n === 1 ? "" : "s");
+    blq.setAttribute("aria-expanded", String(!!estado.verBloqueadas));
+    grupo.hidden = mais.hidden && blq.hidden;
+  }
+}
+
+// Aviso único do bloqueio pela Prova (UX5-02, R3): uma linha no topo da lista em vez de um "Ir à Prova"
+// em cada cartão bloqueado. Some quando nada espera pela Prova.
+// Sem irAProva (aba Missão do herói): a tela já tem o botão da Prova na faixa da Guilda, então o aviso só remete a
+// ele, sem botão (reteste do ajuste de 10/12: um aviso por tela).
+function avisoDaProva(host, quantas, nome, irAProva) {
+  let aviso = host.parentElement && host.parentElement.querySelector(":scope > .aviso-prova[data-de='" + host.id + "']");
+  if (!quantas) { if (aviso) aviso.remove(); return; }
+  if (!aviso) {
+    aviso = no("div", "aviso-prova");
+    aviso.dataset.de = host.id;
+    aviso.append(no("p", "aviso-prova-texto"));
+    host.before(aviso);
+  }
+  const plural = quantas === 1 ? nome[0] : nome[1];
+  let botao = aviso.querySelector("button");
+  aviso.dataset.semBotao = irAProva ? "" : "true";
+  if (!irAProva) {
+    if (botao) botao.remove();
+    aviso.querySelector("p").textContent = quantas + " " + plural + " com cadeado " + (quantas === 1 ? "abre" : "abrem")
+      + " com a Prova da Guilda (botão acima).";
+    return;
+  }
+  if (!botao) {
+    botao = no("button", "botao-contorno aviso-prova-ir", "Ir à Prova");
+    botao.type = "button";
+    aviso.append(botao);
+  }
+  aviso.querySelector("p").textContent = "Faça a Prova da Guilda para liberar " + quantas + " " + plural + ".";
+  botao.onclick = irAProva;
+}
+
+window.rpgAvisoDaProva = avisoDaProva;
+
+function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
   const { m, status } = item;
   const recompensa = textoRecompensa(m, status === "concluida");
-  // UX5-02 (R3): o cartão só seleciona (fica no centro, com a borda dourada). A ação é uma só, no bloco logo abaixo
-  // ("Preparar e iniciar" ou "Continuar missão"), e o bloqueado diz o rank sem botão: o caminho até a Prova fica
-  // num aviso único no topo da tela.
+  // UX5-02 (R3): o cartão só seleciona (fica no centro, com a borda dourada). A ação é uma só, o CTA fixo
+  // embaixo ("Preparar e iniciar" ou "Continuar missão"), e o bloqueado diz o rank sem botão: o caminho
+  // até a Prova fica num aviso único no topo da lista.
   const acao = null;
   let linha = recompensa ? "Recompensa: " + recompensa : "";
   if (status === "concluida" && recompensa) linha = "Você ganhou: " + recompensa;
   // Chance de achado épico (app/achado_epico.py), com o texto pronto do servidor.
   linha = [linha, (m.recompensa || {}).epicoTexto].filter(Boolean).join(" · ");
-  return cartaCarrossel({
+  const carta = cartaCarrossel({
     titulo: m.titulo,
     antes: [m.lugar, m.sugerida ? "sugerida pela Guilda" : "", m.contrato ? "contrato da Guilda" : "",
       m.rotina ? "rotina do dia (" + (m.rotinaRestantesHoje != null ? m.rotinaRestantesHoje : 0) + " de 3 ainda pagam hoje)" : ""]
@@ -3227,11 +3369,21 @@ function cartaCarrosselMissao(item, abrirDetalhes) {
     detalhes: abrirDetalhes,
     detalhesId: "missao-detalhe",
   });
+  // A preparação segue o cartão à vista: o selo de "escolhida" repetia isso (D1, regra 7).
+  if (escolhida && status !== "bloqueada") carta.dataset.escolhida = "";
+  return carta;
 }
 
-// Detalhes no bloco da missão, só o que o cartão e o objetivo não dizem: duração e as etapas como checklist (a
-// cumprir, caixa vazia e o objetivo; cumprida, com ✓, riscada e o marco no passado).
-function detalheMissao(m) {
+// Detalhes embaixo do carrossel: objetivo, duração e as etapas como checklist (a mesma lista de antes:
+// etapa a cumprir com caixa vazia e o objetivo; cumprida com ✓, riscada e o marco no passado).
+function detalheMissao(item) {
+  const { m } = item;
+  const card = no("article", "saga-cartao missao-detalhe-cartao");
+  card.append(no("h3", "saga-titulo", m.titulo));
+  if (m.objetivo) card.append(no("p", "saga-premissa", m.objetivo));
+  if (m.duracao) card.append(no("p", "muted", "Duração: " + m.duracao + "."));
+  const recompensa = textoRecompensa(m, false);
+  if (recompensa) card.append(no("p", "muted", "Recompensa da primeira vez: " + recompensa + "."));
   const atos = (m.objetivos || []).map((o, i) => {
     const feito = etapaFeita(m.id, o.id);
     return { rotulo: "Etapa " + (i + 1), titulo: feito ? o.titulo : (o.objetivo || "A cumprir: " + o.titulo), caixa: feito ? "feita" : "vazia" };
@@ -3252,7 +3404,8 @@ function detalheMissao(m) {
     li.append(texto);
     lista.append(li);
   });
-  return [m.duracao ? no("p", "muted", "Duração: " + m.duracao + ".") : "", lista];
+  card.append(lista);
+  return card;
 }
 
 // Progresso das missões com aventura em andamento do herói escolhido (etapas feitas e mapa com contador).
@@ -3491,23 +3644,46 @@ function renderizarCidade() {
 }
 
 function renderizarPreparacao() {
+  const detail = cidadeData && cidadeData.detalhamento;
+  const identity = (detail && detail.identidade) || {};
+  const progress = (detail && detail.progresso) || {};
+  const poderes = (detail && detail.poderes) || {};
+  document.querySelector("#prep-resumo").textContent = detail
+    ? [identity.nome, "Nível " + (identity.nivel || 1), identity.classe, identity.raca]
+        .filter(Boolean).join(" · ")
+    : "Escolha um personagem para preparar a missão.";
+  const stats = (detail && detail.estatisticas) || [];
+  const pv = stats.find((stat) => stat.id === "pv");
+  const ca = stats.find((stat) => stat.id === "ca");
+  const xpNext = progress.xpProximoNivel == null ? "nível máximo" : "faltam " + (progress.xpRestante || 0) + " XP";
+  document.querySelector("#prep-atributos").textContent = detail
+    ? "XP " + (progress.xp || 0) + " (" + xpNext + ")"
+      + (pv ? " · PV " + pv.valor : "")
+      + (ca ? " · CA " + ca.valor : "")
+    : "";
+  desenharTrilhaXp(document.querySelector("#prep-xp"), detail ? progress : null);
+  const techniques = ((poderes.tecnicas && poderes.tecnicas.itens) || []);
+  document.querySelector("#prep-tecnicas").textContent = techniques.length
+    ? "Técnicas: " + techniques.map((technique) => technique.nome).join(", ")
+    : "";
   const missao = missoesCatalogo && missoesCatalogo.find(
     (item) => item.id === document.querySelector("#prep-missao").value
   );
-  // Cada missão com o próprio objetivo (D1). Bloqueada: "Preparar e iniciar" desliga e sai (o cartão diz o que falta).
+  // Cada missão com o próprio objetivo (D1). Bloqueada: o motivo vem junto e "Preparar e iniciar" desliga.
   const bloqueada = Boolean(missao && missao.liberada === false);
-  // Só o objetivo: lugar, nível, recompensa e o que falta para abrir já estão no cartão logo acima.
-  document.querySelector("#prep-objetivo").textContent = missao ? missao.objetivo : "";
+  document.querySelector("#prep-objetivo").textContent = missao
+    ? "Objetivo: " + missao.objetivo + " · " + missao.lugar
+      + (missao.nivelSugerido ? " · nível sugerido " + missao.nivelSugerido : "")
+      + (bloqueada ? ". Bloqueada: falta " + ((missao.faltam || []).join(", ") || "subir de rank na Guilda") + "." : "")
+    : "";
   const iniciar = document.querySelector("#prep-iniciar");
   iniciar.disabled = !cidadePersonagemId || bloqueada;
   const mesa = document.querySelector("#prep-mesa");
   mesa.hidden = !missao || missao.lugares < 2; // a Prova da Guilda é de um herói só
   mesa.disabled = iniciar.disabled;
   mesa.onclick = () => abrirMesa(missao.id, missao.titulo);
-  // CTA único (UX5-02, R3), no fim do bloco da missão: com a missão em andamento, o mesmo botão continua a aventura.
+  // CTA único (UX5-02, R3): com a missão em andamento, o mesmo botão continua a aventura.
   const emAndamento = missao && !bloqueada ? resumoMissao(missao) : null;
-  // Bloqueada: sem dificuldade nem botão. Em andamento: a dificuldade já foi escolhida.
-  document.querySelector("#prep-bloco").dataset.estado = bloqueada ? "bloqueada" : (emAndamento && emAndamento.sagaId && emAndamento.status) || "";
   if (iniciar.dataset.ocupado !== "true") {
     iniciar.dataset.sagaId = emAndamento && emAndamento.status === "andamento" && emAndamento.sagaId ? emAndamento.sagaId : "";
     iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";
@@ -6487,6 +6663,8 @@ const NOMES_CONDICAO = {
   provocado: "Provocado", sem_acao: "Sem ação", enfraquecido: "Enfraquecido", lento: "Lento",
   iluminado: "Iluminado", agourado: "Agourado", flutuando: "Flutuando", encolhido: "Encolhido",
   silenciado: "Silenciado",
+  vagaroso: "Vagaroso",
+  fascinado: "Fascinado",
 };
 
 function nomeDaCondicao(cond) {

@@ -13,7 +13,7 @@ MIN_JOGADORES, MAX_JOGADORES = 2, 8
 CONVITE_SEGUNDOS = 48 * 3600
 
 
-MAX_MESAS_ABERTAS = 1  # mesas ativas (sala, em jogo ou pausada) em que uma conta participa ao mesmo tempo
+MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo tempo
 
 
 # Mesma resposta para nome inexistente e para quem não pode ser convidado: não revela se a conta existe.
@@ -76,11 +76,12 @@ RECONVITE_SEGUNDOS = 60
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
-          "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
+          "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "condicaoMagica", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
           "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
-          "sumido", "tamanho", "noAr", "resisteVeneno",
+          "sumido", "tamanho", "noAr", "resisteVeneno", "pulso", "piscante", "paredeVento", "forro", "esperanca", "circulo",
+          "nevoa", "maldicaoSolta",
           "fugaHeroi", "caca")  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
 
 
@@ -259,7 +260,7 @@ def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:
     for aux in mundo.pop("auxilios", None) or []:
         alvos = _alvos_do_auxilio(aux, herois, nomes, bool((mundo.get("grupo") or {}).get("frentes")))
         fonte = str(aux.get("fonte") or "Auxílio")
-        if not alvos and aux.get("tipo") == "estabilizar":
+        if not alvos and aux.get("tipo") in {"estabilizar", "revive"}:
             linhas.append(f"{fonte}: nenhum aliado caído perto para receber.")
         linhas.extend(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {_entregar(herois[alvo], aux, aplicar_auxilio)}." for alvo in alvos)
     return linhas
@@ -291,7 +292,7 @@ def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: b
         return fuga.quem_recebe(herois, de, citados, perto)
     if tipo in _QUEM_RECEBE:
         return _QUEM_RECEBE[tipo](citados, perto, proprio, aux)
-    if tipo != "estabilizar":
+    if tipo not in {"estabilizar", "revive"}:
         return citados[:1] or proprio
     caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
     return caidos[:1]
@@ -307,6 +308,8 @@ _QUEM_RECEBE = {
     "cura_roda": lambda citados, perto, proprio, aux: [*proprio, *(citados or perto)[:2]],
     "sereno": lambda citados, perto, proprio, aux: [*proprio, *perto],
     "sem_rastro": lambda citados, perto, proprio, aux: perto,
+    # Lote M4: Parede de Vento, Fio de Esperança e Círculo de Cinza (quem usou já tem o dele) vão para a frente toda.
+    "estado_m4": lambda citados, perto, proprio, aux: perto,
 }
 
 
