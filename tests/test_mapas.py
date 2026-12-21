@@ -211,3 +211,26 @@ def test_mapa_abre_animado_e_respeita_movimento_reduzido():
     bloco = MAPA_CSS[MAPA_CSS.index("@keyframes mp-abre"):]
     assert "@media (prefers-reduced-motion: no-preference)" in bloco
     assert '.mp-tela-cheia[open][data-movimento="normal"] { animation: mp-abre' in bloco
+
+
+def test_fundo_do_importador_na_proporcao_da_carta():
+    # 21/12/2026: os fundos que o importador gera (static/img/mapas/*.svg) guardavam a arte do pacote em
+    # 1600×900 (16:9) numa carta de 1000×700 (10:7). O navegador encaixa o SVG na moldura com meet, então
+    # sobravam faixas de papel em cima e embaixo na folha de detalhes (print do Erick nas Minas do Rei Sem
+    # Sombra). O gerador recorta a arte na proporção da carta; este teste impede o próximo lote de regredir.
+    import re
+
+    raiz = Path(__file__).resolve().parents[1]
+    for caminho in sorted((raiz / "data" / "mapas").glob("*.json")):
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+        fundo = dados.get("fundo") or ""
+        if not fundo.startswith("/static/img/mapas/"):
+            continue
+        arquivo = raiz / fundo.split("?")[0].lstrip("/")
+        raiz_svg = re.search(r'<svg[^>]*width="(\d+)" height="(\d+)"', arquivo.read_text(encoding="utf-8"))
+        assert raiz_svg, f"{arquivo.name}: invólucro sem width/height"
+        largura, altura = int(raiz_svg.group(1)), int(raiz_svg.group(2))
+        coord = dados["coord"]
+        assert abs(largura / altura - coord["largura"] / coord["altura"]) < 0.01, (
+            f"{arquivo.name}: fundo {largura}×{altura} fora da proporção da carta "
+            f"{coord['largura']}×{coord['altura']} de {dados['id']}")
