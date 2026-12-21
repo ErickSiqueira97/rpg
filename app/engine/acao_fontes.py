@@ -668,12 +668,14 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
     from app.engine.world import add_stars, notice_crime
 
     from app.echo import alvo_citado
+    from app.engine.identidade import nome_unico
     from app.reputacao import consequencia_do_crime
 
     text = _fold(action)
     # Fase 2, item 24: o alvo é um NPC da cena (não um inimigo em combate). "Mato o lobo" na luta não é crime.
     alvo = alvo_citado(world, action)
-    inimigos = {_fold(str(i.get("nome"))) for i in world.get("inimigos") or [] if isinstance(i, dict)}
+    nomes = [str(i.get("nome")) for i in world.get("inimigos") or [] if isinstance(i, dict)]
+    inimigos = {_fold(n) for nome in nomes for n in (nome, nome_unico(world, nome))}  # revelado, o alvo vem pelo nome único
     alvo_npc = alvo if alvo and _fold(alvo) not in inimigos else ""
     crime = _tipo_de_crime(text, bool(alvo_npc))
     if not crime:

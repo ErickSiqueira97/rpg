@@ -721,6 +721,7 @@ def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str) -> None:
         return
     publico = str(ator.get("nomePublico") or "")
     ator["revelado"] = True
+    ator["reveladoPor"] = motivo  # o Diário conta o caminho real (app/diario_guilda.py)
     enemy = _inimigo(world, ator)
     if enemy is not None and ator.get("nomeReal"):
         enemy["nome"] = ator["nomeReal"]
@@ -781,6 +782,9 @@ def sincronizar(world: dict) -> None:
             _atravessar(world, ator, "forca", [])  # quem venceu o guardião passou pelo lugar dele
             if not ator.get("revelado"):
                 _revelar(world, ator, [], "fim")
+    from app.engine.identidade import unificar
+
+    unificar(world)  # codinome e nome real viram uma entrada só
 
 
 # --------------------------------------------------------------------------- coerção (segredo em duas camadas)
@@ -1415,11 +1419,11 @@ def ator_revelado_pela_pista(world: dict, pistas: list[str]) -> dict | None:
     return None
 
 
-def revelar(world: dict, ator_id: str | None) -> None:
-    """Revela pelo motor (nome real, marco ligado) o NPC que a pista do narrador já entregou."""
+def revelar(world: dict, ator_id: str | None, motivo: str = "pistas") -> None:
+    """Revela pelo motor (nome real, marco ligado) o NPC que a pista do narrador já entregou, ou a história insistiu."""
     ator = next((a for a in atores(world) if ator_id and a.get("id") == ator_id), None)
     if ator is not None:
-        _revelar(world, ator, [], "pistas")
+        _revelar(world, ator, [], motivo)
 
 
 def marco_bloqueado(world: dict, chave: str) -> bool:
@@ -1481,10 +1485,15 @@ def _criaturas_no_painel(world: dict, publico: dict) -> None:
 def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
     de NPCs mesmo que o narrador ainda não o tenha listado. Só o nome público; a verdade fica no servidor."""
+    from app.engine.identidade import ator_pelo_nome, caiu, nome_conhecido
+
     listados = {_fold(str(n.get("nome") or "")) for n in publico.get("npcs") or [] if isinstance(n, dict)}
+    pessoas = [a["id"] for n in publico.get("npcs") or [] if isinstance(n, dict) and (a := ator_pelo_nome(world, n.get("nome")))]
     novos = []
     for ator in atores(world):
-        nome = _nome(ator)
+        nome = nome_conhecido(ator) or "alguém"
+        if ator["id"] in pessoas or caiu(world, ator):
+            continue
         if ator.get("fugiu") or nome == "alguém" or _fold(nome) in listados or not em_cena(dict(ator), world):
             continue
         novos.append({"nome": nome, "presente": True})
@@ -1588,10 +1597,25 @@ def mundo_publico(world: dict | None) -> dict | None:
     return publico
 
 
+def _quem_e(ator: dict) -> str:
+    """O nome único do ator. Revelado, o codinome só aparece como a mesma pessoa, nunca como outro personagem."""
+    from app.engine.identidade import nome_conhecido
+
+    nome, publico = nome_conhecido(ator), str(ator.get("nomePublico") or "")
+    if not ator.get("revelado") or nome == publico:
+        return nome
+    return f"{nome} (é a mesma pessoa que \"{publico}\": um personagem só; nunca os trate como dois)"
+
+
 def contexto_narrador(world: dict) -> list[str]:
     """Bloco do <mundo> para o narrador: a verdade marcada como segredo e o comportamento a seguir."""
+    from app.engine.identidade import caiu
+
     linhas = []
     for ator in atores(world):
+        if ator.get("revelado") and caiu(world, ator):
+            linhas.append(f"- {_quem_e(ator)}: caiu em combate. Não fala, não age e não comenta a cena.")
+            continue
         perfil = _perfil(ator)
         presente = "em cena" if em_cena(ator, world) and not ator.get("fugiu") else ("fugiu" if ator.get("fugiu") else "fora de cena")
         reveladas = [p.get("texto") for p in ator.get("pistas") or [] if p.get("revelada")]
@@ -1603,7 +1627,7 @@ def contexto_narrador(world: dict) -> list[str]:
                 f"Chame-o só de \"{ator.get('nomePublico')}\" até o motor revelar"
             )
         linhas.append(
-            f"- {ator.get('nomePublico')} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
+            f"- {_quem_e(ator)} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
             f"Comportamento: {perfil.get('descricao')}. Estado: {ator.get('estado')}; percebe o protagonista: {ator.get('percebe')}. "
             f"Pistas que o jogador já tem sobre ele: {'; '.join(reveladas) or 'nenhuma'}. "
             "Ele só age como o motor decidir; não ataca, não foge e não confessa por conta própria."
