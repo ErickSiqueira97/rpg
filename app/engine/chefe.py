@@ -10,6 +10,9 @@
 - Superação pelo segredo (contratos do Lote 2): o ator ligado ao chefe pode declarar ``superacao`` (perícias e CD).
   Com o segredo dele já descoberto (ator revelado pelas pistas), o teste dessas perícias contra o chefe vale a CD
   declarada, cara a cara ou negociando na luta: a conversa tem matéria. Sem o segredo, segue o 20 natural.
+- Superação generalizada (Classe 4, docs/fases/fase-superacao-generalizada.md): cada rota pode declarar o que o
+  herói precisa saber (``exige``: ator revelado, marco cumprido, pistas do ator), e ``rotas`` extras somam outras
+  perícias e CDs. Vale a rota de menor CD entre as cumpridas; sem nenhuma, segue o 20 natural.
 """
 
 from __future__ import annotations
@@ -58,15 +61,43 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     return chefe
 
 
+def rotas_da_superacao(sup: dict) -> list[dict]:
+    """A rota principal (o formato do #337) e as ``rotas`` extras, cada uma com perícias, CD e ``exige`` próprios."""
+    principal = {k: v for k, v in sup.items() if k != "rotas"}
+    extras = [r for r in sup.get("rotas") or [] if isinstance(r, dict)]
+    return [r for r in (principal, *extras) if r.get("pericias")]
+
+
+def exigencia_cumprida(world: dict, ator: dict, exige: object) -> bool:
+    """O herói já sabe o que a rota exige: o ator revelado, um marco cumprido e/ou pistas do ator reveladas.
+
+    Sem ``exige``, vale o do #337: o ator revelado pelas pistas."""
+    regra: dict = exige if isinstance(exige, dict) else {"revelado": True}
+    if regra.get("revelado") and not ator.get("revelado"):
+        return False
+    marco = str(regra.get("marco") or "")
+    if marco and not (world.get("progressoConclusao") or {}).get(marco):
+        return False
+    reveladas = {str(p.get("id")) for p in ator.get("pistas") or [] if isinstance(p, dict) and p.get("revelada")}
+    exigidas = regra.get("pistas") or []
+    return {str(p) for p in exigidas} <= reveladas
+
+
 def superacao_pelo_segredo(world: dict, chefe: dict | None, pericia: object) -> dict | None:
-    """A ``superacao`` do ator ligado ao chefe, se o segredo já foi descoberto e a perícia é uma das declaradas."""
+    """A rota de ``superacao`` do ator ligado ao chefe que vale para esta perícia: a de menor CD entre as que declaram
+    a perícia e têm o ``exige`` cumprido. Sem rota que sirva (ou sem declaração), None: segue o 20 natural."""
     from app.engine.npcs import ator_do_inimigo
 
     ator = ator_do_inimigo(world, chefe)
     sup = (ator or {}).get("superacao")
-    if not isinstance(sup, dict) or not (ator or {}).get("revelado") or pericia not in (sup.get("pericias") or ()):
+    if ator is None or not isinstance(sup, dict):
         return None
-    return sup
+    validas = [r for r in rotas_da_superacao(sup)
+               if pericia in r["pericias"] and exigencia_cumprida(world, ator, r.get("exige"))]
+    if not validas:
+        return None
+    rota = min(validas, key=lambda r: int(r.get("cd") or 15))
+    return {**rota, "linha": rota.get("linha") or sup.get("linha"), "motivo": rota.get("motivo") or sup.get("motivo")}
 
 
 def intencao_contra(world: dict, chefe: dict, intent: dict) -> dict:
