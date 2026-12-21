@@ -50,5 +50,8 @@
       "y": 160,
       "pendente": "Decidir o destino do labirinto e de quem o ergueu"
     }
-  ]
+  ],
+  "nevoa": {
+    "raio": 118
+  }
 }

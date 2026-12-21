@@ -734,6 +734,22 @@
     }
    ]
   },
+  "minas-do-rei-sem-sombra": {
+   "em_jogo": "As sombras de Ferrofundo foram roubadas pelo Rei Aldrek, o espectro que espera no trono sob a mina para não ser esquecido; o nome dele, apagado por juramento, é a chave do trono.",
+   "pergunta": "O que grita embaixo de Ferrofundo quando as sombras somem?",
+   "virada": "Aldrek não quer um exército de sombras: quer o próprio nome de volta. Ser lembrado o enfraquece — e é a família de Brás que jurou apagá-lo do mundo.",
+   "frase": "Ferrofundo volta a ter sombra ao meio-dia, mas uma delas, pequena, continua apontando para baixo.",
+   "proximo": null,
+   "forma": "npc_volta",
+   "ecos": [
+    {
+     "id": "eco-sombra-pequena",
+     "se": "(selo a mina|selar a mina|fecho a mina|fechar a mina)",
+     "frase": "A sombra pequena de Ferrofundo some no dia em que a Guilda lacra a boca da mina com o selo de pedra.",
+     "narrador": "Eco: em Ferrofundo, o herói devolveu as sombras e selou a mina. A vila trabalha de dia e ninguém desce mais."
+    }
+   ]
+  },
   "caverna-dos-cogumelos-cantores": {
    "em_jogo": "O canto que leva um aldeão por noite vem da Madre Esporácia, o cogumelo colossal da gruta ao pé de Brejo Claro; a nota que o cala é a última da cantiga de ninar da avó de Ivo Musgo.",
    "pergunta": "O que canta na gruta de Brejo Claro e chama um aldeão por noite?",

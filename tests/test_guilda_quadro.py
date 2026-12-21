@@ -22,7 +22,7 @@ FICHA = {"nome": "Lia", "origem": "Porto", "arquetipo": "Errante", "conceito": "
 
 
 def test_rank_minimo_das_missoes_que_ja_existiam():
-    assert CATALOG["farol-de-vespera"].rank_minimo is None  # fluxo de novato livre
+    assert CATALOG["farol-de-vespera"].rank_minimo == "E"  # a abertura do portão do jogador novo
     assert CATALOG["livro-do-sal"].rank_minimo == "E"
     assert CICATRIZ.rank_minimo is None  # Arquivo da Cicatriz
     assert COLMEIA.rank_minimo == "E" and RETRATO.rank_minimo == "E"
@@ -37,7 +37,7 @@ def test_rank_dos_atos_e_dos_chefes_pelo_nivel():
     assert guilda.rank_minimo_de_roteiro("colmeia-ato-1") == ("E", False, 1)
     assert guilda.rank_minimo_de_roteiro("colmeia-ato-3") == ("E", False, 3)
     assert guilda.rank_minimo_de_roteiro("livro-do-sal") == ("E", False, 1)
-    assert guilda.rank_minimo_de_roteiro("farol-de-vespera") == (None, False, 1)
+    assert guilda.rank_minimo_de_roteiro("farol-de-vespera") == ("E", False, 1)
 
 
 # --------------------------------------------------------------------------- regra de acesso
@@ -50,20 +50,26 @@ def _novo(rank=None, **extra):
     return {"nivel": 1, "guilda": bloco, **extra}
 
 
-def test_heroi_antigo_nao_perde_acesso_mas_contrato_trava():
-    antigo = {"nivel": 1}
-    assert guilda.heroi_antigo(antigo)
-    assert guilda.acesso(antigo, "D")["liberada"] is True
-    trava = guilda.acesso(antigo, "D", contrato=True)
-    assert trava["liberada"] is False and trava["faltam"] == ["fazer a Prova da Guilda"]
+def test_sem_a_prova_no_jogo_heroi_sem_rank_so_esbarra_no_contrato():
+    # Regra da Fase 2 (PROVA_DISPONIVEL False, a dos testes legados): sem Prova não há caminho para o rank, então o
+    # herói sem rank (antigo ou novo, a marca não decide mais nada) só esbarra nos contratos da Guilda.
+    for sem_rank in ({"nivel": 1}, _novo()):
+        assert guilda.acesso(sem_rank, "D")["liberada"] is True
+        trava = guilda.acesso(sem_rank, "D", contrato=True)
+        assert trava["liberada"] is False and trava["faltam"] == ["fazer a Prova da Guilda"]
 
 
-def test_heroi_novo_sem_rank_precisa_da_prova():
-    ac = guilda.acesso(_novo(), "E")
-    assert ac["liberada"] is False and ac["rankMinimo"] == "E"
-    assert ac["motivo"] == ("Esta missão pede rank E da Guilda do Arremate, e você ainda não tem rank. "
-                            "Falta: fazer a Prova da Guilda.")
-    assert guilda.acesso(_novo(), None)["liberada"] is True
+@pytest.mark.guilda
+def test_heroi_antigo_ou_novo_sem_rank_precisa_da_prova():
+    # Régua única (emenda de 20/12/2026 19:04): com a Prova no jogo, a marca criadoNaGuilda não decide acesso.
+    for sem_rank in ({"nivel": 1}, _novo()):
+        descobriu = guilda.registrar_feitos(sem_rank, [{"tipo": "missao", "id": "farol-de-vespera", "rank": "E"}], agora=1)
+        ac = guilda.acesso(descobriu, "E")
+        assert ac["liberada"] is False and ac["rankMinimo"] == "E"
+        assert ac["motivo"] == ("Esta missão pede rank E da Guilda do Arremate, e você ainda não tem rank. "
+                                "Falta: fazer a Prova da Guilda.")
+        assert guilda.acesso(descobriu, None)["liberada"] is False  # o portão fecha até o que não pede rank
+        assert guilda.acesso(descobriu, "D", contrato=True)["faltam"] == ["fazer a Prova da Guilda"]
 
 
 def test_rank_igual_ou_maior_libera_e_menor_diz_o_que_falta():
@@ -144,16 +150,19 @@ async def test_api_heroi_novo_da_guilda_e_travado_pelo_rank(tmp_path, monkeypatc
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         h = await _conta(client, "quadro_novo")
         pid = (await client.post("/api/personagens", headers=h, json=FICHA)).json()["id"]
+        # Portão do jogador novo (decisão do Erick, 20/12/2026): antes da primeira missão, só a abertura.
         for roteiro in ("livro-do-sal", "colmeia-ato-1", "retrato-ato-1"):
             r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": roteiro})
             assert r.status_code == 409, roteiro
             assert r.json()["codigo"] == "rank_insuficiente"
-            assert r.json()["rankMinimo"] == "E" and r.json()["faltam"] == ["fazer a Prova da Guilda"]
-        for roteiro in ("farol-de-vespera", "cicatriz-ato-1"):  # livres
-            assert (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": roteiro})).status_code == 200
+            assert r.json()["rankMinimo"] == "E" and r.json()["faltam"] == ["concluir a primeira missão"]
+        r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": "cicatriz-ato-1"})
+        assert r.status_code == 409 and r.json()["faltam"] == ["concluir a primeira missão"]  # None não é passe livre
+        assert (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": "farol-de-vespera"})).status_code == 200
         _gravar_rank(app, "quadro_novo", pid, "E")
-        r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": "livro-do-sal"})
-        assert r.status_code == 200, r.text
+        for roteiro in ("livro-do-sal", "cicatriz-ato-1"):
+            r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": roteiro})
+            assert r.status_code == 200, (roteiro, r.text)
     app.state.store.close()
 
 
@@ -182,13 +191,13 @@ async def test_api_quadro_de_missoes_e_sagas_com_rank(tmp_path, monkeypatch):
         # Sem herói: só rank e rankMinimo, sem trava calculada (rota continua aberta).
         missoes = {m["id"]: m for m in (await client.get("/api/missoes")).json()["missoes"]}
         assert (missoes["livro-do-sal"]["rank"], missoes["livro-do-sal"]["rankMinimo"]) == ("E", "E")
-        assert (missoes["farol-de-vespera"]["rank"], missoes["farol-de-vespera"]["rankMinimo"]) == ("E", None)
+        assert (missoes["farol-de-vespera"]["rank"], missoes["farol-de-vespera"]["rankMinimo"]) == ("E", "E")
         assert "liberada" not in missoes["livro-do-sal"]
 
         h = await _conta(client, "quadro_lista")
         pid = (await client.post("/api/personagens", headers=h, json=FICHA)).json()["id"]
         missoes = {m["id"]: m for m in (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]}
-        assert missoes["livro-do-sal"]["liberada"] is False and missoes["livro-do-sal"]["faltam"] == ["fazer a Prova da Guilda"]
+        assert missoes["livro-do-sal"]["liberada"] is False and missoes["livro-do-sal"]["faltam"] == ["concluir a primeira missão"]
         assert missoes["farol-de-vespera"]["liberada"] is True and missoes["farol-de-vespera"]["faltam"] == []
         client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.get(f"/api/missoes?personagemId={pid}")).status_code == 401
@@ -197,11 +206,12 @@ async def test_api_quadro_de_missoes_e_sagas_com_rank(tmp_path, monkeypatch):
 
         sagas = {s["id"]: s for s in (await client.get(f"/api/campanhas?personagemId={pid}", headers=h)).json()["sagas"]}
         colmeia = sagas[COLMEIA.id]
-        assert (colmeia["rank"], colmeia["rankMinimo"], colmeia["liberada"]) == ("E", "E", False)
+        assert (colmeia["rank"], colmeia["rankMinimo"], colmeia["liberada"]) == ("C", "E", False)
         assert [(a["rank"], a["rankMinimo"]) for a in colmeia["atos"]] == [
             ("E", "E"), ("E", None), ("D", None), ("D", None), ("D", None), ("C", None)]
         assert colmeia["atos"][0]["liberada"] is False and colmeia["atos"][1]["liberada"] is True
-        assert sagas[CICATRIZ.id]["liberada"] is True and sagas[CICATRIZ.id]["rankMinimo"] is None
+        # Cicatriz (trava None deliberada): fechada pro herói sob o portão; abre com rank (abaixo).
+        assert sagas[CICATRIZ.id]["liberada"] is False and sagas[CICATRIZ.id]["rankMinimo"] is None
         # Sem herói: campos sem trava.
         sem = {s["id"]: s for s in (await client.get("/api/campanhas", headers=h)).json()["sagas"]}
         assert "liberada" not in sem[COLMEIA.id] and sem[COLMEIA.id]["rankMinimo"] == "E"
@@ -213,6 +223,8 @@ async def test_api_quadro_de_missoes_e_sagas_com_rank(tmp_path, monkeypatch):
         assert cidade["guilda"]["rotulo"] == "Rank D"  # Fase 1d: um formatador só (guilda.rotulo_rank)
         missoes = {m["id"]: m for m in (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]}
         assert missoes["livro-do-sal"]["liberada"] is True
+        sagas = {s["id"]: s for s in (await client.get(f"/api/campanhas?personagemId={pid}", headers=h)).json()["sagas"]}
+        assert sagas[CICATRIZ.id]["liberada"] is True
     app.state.store.close()
 
 
@@ -225,7 +237,11 @@ async def test_api_grupo_cada_membro_precisa_do_rank(tmp_path, monkeypatch):
         monkeypatch.setattr(guilda, "PROVA_DISPONIVEL", True)
         hb = await _conta(client, "convidado_novo")
         novo = (await client.post("/api/personagens", headers=hb, json=FICHA)).json()["id"]
-        # Herói antigo abre a Grande Contenção (D) sem rank; o novo, sem a Prova, não abre.
+        # Régua única (emenda de 20/12 19:04): o herói antigo sem rank também não abre a Grande Contenção (D);
+        # com rank D, abre. O novo, sem a Prova, não abre.
+        r = await client.post("/api/grupos", headers=ha, json={"historiaId": "grupo-grande-contencao", "personagemId": antigo})
+        assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente"
+        _gravar_rank(app, "anfitriao_antigo", antigo, "D")
         r = await client.post("/api/grupos", headers=hb, json={"historiaId": "grupo-grande-contencao", "personagemId": novo})
         assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente"
         sala = await client.post("/api/grupos", headers=ha, json={

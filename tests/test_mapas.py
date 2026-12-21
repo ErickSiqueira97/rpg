@@ -86,8 +86,9 @@ def test_um_renderizador_e_uma_entrada_por_tela():
     assert 'if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta"' in MAPA_JS  # "Terra incógnita" não se repete na carta
     assert 'class: "mp-num"' in MAPA_JS  # cada ponto sob a névoa leva o seu número
     assert "dados.letreiros || []" in MAPA_JS and 'class: "mp-letreiro"' in MAPA_JS  # letreiros da carta, decorativos
-    assert 'id="missao-mapa"' in HTML and 'id="prep-mapa"' in HTML and 'tela-tab-mapa' not in HTML
-    assert APP.count("rpgMapa.montar(") == 3  # saga, missão e prévia: o mesmo componente
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    assert 'id="missao-mapa"' in HTML and '"prep-mapa"' in aventuras and 'tela-tab-mapa' not in HTML
+    assert APP.count("rpgMapa.montar(") == 1 and aventuras.count("rpgMapa.montar(") == 1  # a missão e a prévia: o mesmo componente
     assert HTML.index("static/mapa.js") < HTML.index("static/app.js") and "static/mapa.css" in HTML
 
 
@@ -166,12 +167,17 @@ def test_2e_2f_missao_marca_visitados_npcs_e_itens_no_ponto():
     assert all(not n["itens"] or n["id"] == "obj-bocaDoPoco" for n in nos.values())
 
 
-def test_tela_cheia_abre_enquadrada_com_controles_fora_da_arte_e_teclado():
+def test_tela_cheia_abre_enquadrada_com_controles_no_mapa_e_teclado():
     # 1c, 2d: enquadrar = a carta inteira cabe (nada de "cobrir" a tela e cortar o título da carta).
     assert "function vistaInteira(inst)" in MAPA_JS and "if (hh < H) { hh = H; w = H / r; }" in MAPA_JS
     assert 'foco: "jogador"' not in APP  # a missão abre enquadrada, não ampliada no herói
-    # 2c, 5: zoom sempre numa faixa embaixo da carta, com "Enquadrar" escrito.
-    assert '"mp-zoom mp-zoom-fora"' in MAPA_JS and '"⤢ Enquadrar"' in MAPA_JS and "quadro.append(zoomUi)" not in MAPA_JS
+    # Ajuste 2 (20/12): os controles ficam DENTRO do mapa, no canto de baixo (antes, numa faixa embaixo da carta, vazavam
+    # por cima de "Ver como lista" em tela cheia); "Enquadrar" escrito no mapa largo, só o ícone no estreito.
+    assert 'h("div", "mp-zoom")' in MAPA_JS and "quadro.append(zoomUi);" in MAPA_JS and "mp-zoom-fora" not in MAPA_JS + MAPA_CSS
+    assert '"Enquadrar o mapa todo"' in MAPA_JS and 'h("span", "mp-zoom-texto", " Enquadrar")' in MAPA_JS
+    assert ".mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem;" in MAPA_CSS
+    # A tela cheia em fluxo: sem a grade 1fr/auto que encolhia a 1ª linha e fazia o zoom vazar sobre a lista.
+    assert "grid-template-rows: minmax(0, 1fr) auto" not in MAPA_CSS
     # 4: foco na carta, atalhos e descrição do estado geral.
     assert 'inst.svg.setAttribute("tabindex", "0")' in MAPA_JS and 'inst.svg.setAttribute("aria-describedby", resumo.id)' in MAPA_JS
     for tecla in ("ArrowLeft", "ArrowUp", '"+"', '"-"', "0:", "Enter"):
@@ -186,3 +192,45 @@ def test_tela_cheia_abre_enquadrada_com_controles_fora_da_arte_e_teclado():
     # 3: moldura, botões e rótulos seguem a tinta ativa.
     for tinta in ("carmim", "violeta", "rosa_antigo"):
         assert f':root[data-tinta="{tinta}"] .mp {{' in MAPA_CSS
+
+
+def test_rotulo_nunca_sai_do_mapa():
+    # Ajuste 2 (20/12): cada rótulo é medido contra a área visível do svg: desliza para dentro, troca de lado ou some
+    # (também quando o próprio ponto está fora da vista); os botões de zoom contam como obstáculo.
+    corpo = MAPA_JS[MAPA_JS.index("function evitarSobreposicao(inst)"):MAPA_JS.index("function ajustarPlaquetas(inst)")]
+    assert "const area = inst.svg.getBoundingClientRect();" in corpo
+    assert "px < area.left || px > area.right || py < area.top || py > area.bottom" in corpo
+    assert "for (const dy of espelho ? [0, espelho] : [0])" in corpo
+    assert "colocadas.push({ left: zoomUi.left - 4" in corpo
+    # O oculto vence o "tela larga mostra todos" (no computador os rótulos ocultos ficavam empilhados).
+    assert '.mp .mp-no .mp-rotulo.mp-rotulo[data-oculto="true"] { display: none; }' in MAPA_CSS
+
+
+def test_mapa_abre_animado_e_respeita_movimento_reduzido():
+    assert 'dialogo.dataset.movimento = op.reduzirMovimento ? "reduzido" : "normal";' in MAPA_JS
+    bloco = MAPA_CSS[MAPA_CSS.index("@keyframes mp-abre"):]
+    assert "@media (prefers-reduced-motion: no-preference)" in bloco
+    assert '.mp-tela-cheia[open][data-movimento="normal"] { animation: mp-abre' in bloco
+
+
+def test_fundo_do_importador_na_proporcao_da_carta():
+    # 21/12/2026: os fundos que o importador gera (static/img/mapas/*.svg) guardavam a arte do pacote em
+    # 1600×900 (16:9) numa carta de 1000×700 (10:7). O navegador encaixa o SVG na moldura com meet, então
+    # sobravam faixas de papel em cima e embaixo na folha de detalhes (print do Erick nas Minas do Rei Sem
+    # Sombra). O gerador recorta a arte na proporção da carta; este teste impede o próximo lote de regredir.
+    import re
+
+    raiz = Path(__file__).resolve().parents[1]
+    for caminho in sorted((raiz / "data" / "mapas").glob("*.json")):
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+        fundo = dados.get("fundo") or ""
+        if not fundo.startswith("/static/img/mapas/"):
+            continue
+        arquivo = raiz / fundo.split("?")[0].lstrip("/")
+        raiz_svg = re.search(r'<svg[^>]*width="(\d+)" height="(\d+)"', arquivo.read_text(encoding="utf-8"))
+        assert raiz_svg, f"{arquivo.name}: invólucro sem width/height"
+        largura, altura = int(raiz_svg.group(1)), int(raiz_svg.group(2))
+        coord = dados["coord"]
+        assert abs(largura / altura - coord["largura"] / coord["altura"]) < 0.01, (
+            f"{arquivo.name}: fundo {largura}×{altura} fora da proporção da carta "
+            f"{coord['largura']}×{coord['altura']} de {dados['id']}")

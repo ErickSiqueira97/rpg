@@ -633,4 +633,5 @@ FERRUGEM = Saga(
     elenco=ELENCO,
     grupos=GRUPOS,
     rank_minimo="B",
+    rank="A",
 )

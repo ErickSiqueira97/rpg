@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app import dados_missoes
+from app import dados_missoes, nevoa
 from app.banners import IMAGENS
 from app.engine.equipment import ALIASES, EQUIPMENT
 from app.escolhas import reconhecer
@@ -57,6 +57,13 @@ def test_missao_gerada_ocupa_todas_as_superficies(mid):
         assert all(ALIASES[a] == item_id for a in dados["item_apelidos"])
         assert ALIASES[" ".join(dados["entrega"]["itens"][0].casefold().split())] == item_id
         assert RECOMPENSAS_PODER[mid]["itens"] == dados["entrega"]["itens"]
+
+
+@pytest.mark.parametrize("mid", list(MISSOES))
+def test_missao_gerada_tem_a_nevoa_funcionando(mid):
+    """Checklist do padrão completo: no começo só a partida e o próximo objetivo estão à vista, e cada chegada revela o
+    ponto de vez. Missão importada sem névoa funcionando reprova aqui e na autoconferência do importador."""
+    assert nevoa.conferir(mid) == []
 
 
 @pytest.mark.parametrize("mid", list(MISSOES))

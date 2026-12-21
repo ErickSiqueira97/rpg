@@ -1,0 +1,305 @@
+{
+ "id": "minas-do-rei-sem-sombra",
+ "carta": 3,
+ "titulo": "As Minas do Rei Sem Sombra",
+ "lugar": "Ferrofundo, a vila mineira, e a mina sob ela",
+ "objetivo": "Descobrir por que os mineiros de Ferrofundo perderam as sombras, chegar à câmara do trono sob a mina e decidir o destino do Rei Sem Sombra e das sombras roubadas.",
+ "cenas": [
+  "Ferrofundo vive da mina há quatro gerações. Há seis dias os mineiros desenterraram uma câmara de pedra trabalhada com um trono no fundo dos túneis — e desde então, um a um, os moradores perdem a sombra. Quem perde a sombra inteira começa a esquecer o próprio nome.",
+  "A boca da mina desce em galerias sustentadas por vigas velhas. Há trechos de desabamento recente e bolsões de gás que apagam lamparinas; os túneis certos são os que ainda têm marcas de giz dos turnos antigos.",
+  "No segundo nível, os mineiros sem sombra trabalham em silêncio, escavando na direção do trono como quem obedece a uma ordem ouvida no sono. Eles não atacam quem passa — até alguém tentar impedi-los.",
+  "Brás, o apontador aposentado que registrou a escavação, é o único da vila que ainda tem sombra. Ele sabe o nome do rei do trono e calou esse nome a vida inteira, por ordem da própria família (NPC com segredo).",
+  "Na câmara do trono, o Rei Aldrek espera sentado há séculos: um espectro sem sombra, porque a dele devorou o reino e depois a si mesma. O trono só aceita ser tocado por quem disser o nome esquecido do rei.",
+  "Com Aldrek superado ou ouvido, as sombras roubadas esperam no fundo da câmara como um lago escuro de pé. O destino delas e do trono é do herói: devolver as sombras e selar a mina, devolvê-las e deixar a mina sob guarda da Guilda, ou tomar o trono e as sombras para si."
+ ],
+ "duracao": "cerca de 18 a 22 turnos",
+ "nivel": 5,
+ "rank_minimo": "C",
+ "contrato": false,
+ "abertura": "Abra a missão em Ferrofundo ao meio-dia, com o sol a pino e nenhuma sombra na vila inteira: nem das casas, nem das pessoas. A capataz Rita Fundição espera o herói na boca da mina, com a lamparina acesa em plena luz do dia, porque lá embaixo a escuridão anda. Não decida a ação do protagonista.",
+ "ambiente": {
+  "luz": "nenhuma",
+  "cobertura": "parcial"
+ },
+ "atores": [
+  {
+   "id": "bras",
+   "perfil": "civil",
+   "nomePublico": "Brás, o apontador aposentado",
+   "referencia": "velho que ainda tem sombra",
+   "identidade": "é Brás Fundição, o apontador que registrou a escavação do trono e guardou o nome do rei",
+   "segredo": "Brás sabe o nome esquecido do Rei Aldrek: a família dele serviu ao rei e jurou apagar o nome do mundo quando o reino caiu, para a sombra do rei nunca achar o caminho de volta ao nome",
+   "termos": [
+    "nome de aldrek",
+    "trono de ferrofundo",
+    "rei sem sombra"
+   ],
+   "locais": [
+    "mina",
+    "camara do trono",
+    "trono"
+   ],
+   "pistasParaIdentificar": 3,
+   "marcoAoIdentificar": "nomeEsquecido",
+   "pistas": [
+    {
+     "id": "registro",
+     "metodo": "investigar",
+     "cd": 13,
+     "peso": 2,
+     "texto": "No livro de ponto da mina, a página da escavação do trono foi arrancada — mas a marca da página ficou, e nela se lê metade de um nome riscado a unha."
+    },
+    {
+     "id": "sombra",
+     "metodo": "observar",
+     "cd": 12,
+     "peso": 1,
+     "texto": "Brás é o único em Ferrofundo cuja sombra aponta para o lado errado ao meio-dia, como se ela quisesse voltar para debaixo da terra."
+    },
+    {
+     "id": "juramento",
+     "metodo": "conversar",
+     "cd": 14,
+     "peso": 1,
+     "texto": "Perguntado sobre o rei, Brás recita de cor um juramento antigo em vez de responder — e juramento nenhum se decora por quem não o fez."
+    },
+    {
+     "id": "ferramentas",
+     "metodo": "arredores",
+     "cd": 12,
+     "peso": 1,
+     "texto": "Na caixa de ferramentas de Brás há uma picareta de prata com iniciais gravadas: A., a mesma letra riscada no livro de ponto."
+    }
+   ]
+  }
+ ],
+ "pontos": [],
+ "marcos": [
+  {
+   "id": "bocaDaMina",
+   "rotulo": "A causa das sombras perdidas localizada",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "tuneisVivos",
+   "rotulo": "Os túneis vivos atravessados",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "mineirosSemSombra",
+   "rotulo": "Os mineiros sem sombra enfrentados ou demovidos",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "nomeEsquecido",
+   "rotulo": "O nome esquecido do rei recuperado",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "reiSemSombra",
+   "rotulo": "Rei Aldrek superado",
+   "tipo": "inimigo"
+  },
+  {
+   "id": "destinoDasSombras",
+   "rotulo": "Destino das sombras de Ferrofundo decidido",
+   "tipo": "final"
+  }
+ ],
+ "desfecho": {
+  "marco": "destinoDasSombras",
+  "opcoes": [
+   "Devolver as sombras à vila e selar a mina",
+   "Devolver as sombras e deixar a mina sob guarda da Guilda",
+   "Tomar o trono e guardar as sombras para si"
+  ],
+  "como": "diga o que o protagonista faz com o trono e com as sombras roubadas"
+ },
+ "escolha": {
+  "pergunta": "Os mineiros sem sombra escavam como sonâmbulos e bloqueiam a galeria. Chamá-los pelos nomes, um a um, tentando acordá-los — ou abrir caminho à força antes que o teto ceda?",
+  "opcoes": [
+   {
+    "id": "chamar",
+    "rotulo": "Chamá-los pelos nomes",
+    "texto": "Chamo pelos nomes os mineiros que a vila me deu, um a um.",
+    "palavras": [
+     "chamo pelos nomes",
+     "chamar pelos nomes",
+     "acordo os mineiros",
+     "falo os nomes"
+    ],
+    "diario": "Chamou os mineiros sem sombra pelos nomes; alguns choraram e saíram do transe.",
+    "eco": "chamou os mineiros pelos nomes e quebrou o transe de parte deles; os que acordaram lembram de um rei pedindo para não ser esquecido.",
+    "efeito": {
+     "pista": "Um mineiro acordado sussurra que o rei repete no sono dos outros um nome que começa com a mesma letra da picareta de Brás."
+    }
+   },
+   {
+    "id": "forcar",
+    "rotulo": "Abrir caminho à força",
+    "texto": "Abro caminho à força entre os mineiros antes que o teto ceda.",
+    "palavras": [
+     "abro caminho a forca",
+     "abrir caminho",
+     "empurro os mineiros",
+     "passo a forca"
+    ],
+    "diario": "Abriu caminho à força entre os mineiros sem sombra.",
+    "eco": "abriu caminho à força; as sombras dos mineiros se grudaram umas nas outras e o rei, lá embaixo, ficou mais desperto e mais forte.",
+    "efeito": {
+     "vida": 2,
+     "chefe": 0.15
+    }
+   }
+  ]
+ },
+ "inimigo_final": {
+  "id": "rei_sem_sombra",
+  "nome": "Rei Aldrek, o Sem Sombra",
+  "vida": 38,
+  "ca": 14,
+  "ataque": 6,
+  "dado": 8,
+  "qtdDados": 1,
+  "danoMod": 3,
+  "tipoDano": "necrotico",
+  "resistencias": [
+   "necrotico"
+  ]
+ },
+ "item": {
+  "id": "pa_da_terra_firme",
+  "nome": "a Pá da Terra Firme",
+  "slot": "acessorio",
+  "efeitos": [
+   {
+    "tipo": "pericia",
+    "pericia": "atletismo",
+    "bonus": 2
+   }
+  ],
+  "catalogo": {
+   "raridade": "epico",
+   "origem": [
+    "recompensa"
+   ],
+   "descricao": "A pá cerimonial dos apontadores de Ferrofundo, de lâmina sempre limpa. Quem a empunha acha chão firme até onde a terra desaba."
+  }
+ },
+ "item_apelidos": [
+  "pá da terra firme",
+  "pa da terra firme",
+  "pa de ferrofundo"
+ ],
+ "entrega": {
+  "poderes": [],
+  "itens": [
+   "Pá da Terra Firme"
+  ]
+ },
+ "banner": "minas-do-rei-sem-sombra.svg",
+ "molde": {
+  "modos": [
+   "solo",
+   "mesa"
+  ],
+  "herois": {
+   "min": 1,
+   "max": 6
+  },
+  "selo_origem": "nenhum",
+  "porta": "missoes",
+  "span_estimado": {
+   "turnos_solo": "18 a 22",
+   "rodadas_mesa": "14 a 18"
+  },
+  "marcos": {
+   "bocaDaMina": {
+    "tipo": "exploracao",
+    "credito": "local_alcancado"
+   },
+   "tuneisVivos": {
+    "tipo": "exploracao",
+    "credito": "teste_do_motor"
+   },
+   "mineirosSemSombra": {
+    "tipo": "social",
+    "credito": "teste_do_motor"
+   },
+   "nomeEsquecido": {
+    "tipo": "enigma",
+    "credito": "pista_identificada"
+   },
+   "reiSemSombra": {
+    "tipo": "combate",
+    "credito": "inimigo_superado"
+   },
+   "destinoDasSombras": {
+    "tipo": "decisao",
+    "credito": "desfecho_decidido"
+   }
+  },
+  "escolha": {
+   "marco": "mineirosSemSombra",
+   "votavel": true,
+   "eco_voto": {
+    "chamar": "Você votou por chamar os mineiros pelos nomes.",
+    "forcar": "Você votou por abrir caminho à força."
+   }
+  },
+  "capangas": [
+   {
+    "id": "sombra_do_mineiro",
+    "nome": "Sombra do Mineiro",
+    "vida": 9,
+    "ca": 12,
+    "ataque": 4,
+    "dado": 6,
+    "qtdDados": 1,
+    "danoMod": 2,
+    "tipoDano": "necrotico"
+   }
+  ],
+  "ameaca": null,
+  "caca": [
+   {
+    "especie": "rei_sem_sombra",
+    "candidata": true,
+    "motivo": "espécie nova desta missão; entra no bestiário com a ficha desta entrada",
+    "habitat": "câmara do trono sob a mina",
+    "pista": {
+     "tipo": "marca",
+     "onde": "tuneisVivos",
+     "condicao": "qualquer",
+     "texto": "Nas vigas do túnel há marcas de dedos longos demais, e nenhuma delas tem sombra projetada na parede."
+    },
+    "efeito": "avistada"
+   }
+  ],
+  "recompensa_mesa": {
+   "tipo": "selo",
+   "nome": "Selo da Sombra Devolvida"
+  }
+ },
+ "assets": {
+  "banner_status": "carta",
+  "banner": {
+   "origem_sha256": "748e10c7f3d7482776cbc41edf7d0b2d3151bffd390d0191479859fcd5249f09",
+   "largura": 936,
+   "altura": 410,
+   "webp_bytes": 83984,
+   "webp_768_bytes": 29168,
+   "svg_bytes": 113547,
+   "svg_768_bytes": 39625
+  },
+  "mapa": {
+   "casamento": "aproximado",
+   "conferido_visualmente": true,
+   "origem_sha256": "6e6d45562dd7f5d4742c55f6156bb3d006db3ffccf19cf54f14fd6554d1c9793",
+   "largura": 1600,
+   "altura": 1120,
+   "webp_bytes": 245614,
+   "svg_bytes": 331186
+  }
+ }
+}

@@ -1,4 +1,4 @@
-// Carrossel horizontal de cartões (sagas, missões e campanhas em grupo): um cartão grande no centro,
+// Carrossel horizontal de cartões (as ligas dos Rankings) e o cartão de aventura (carta), usado em Aventuras: um cartão grande no centro,
 // os vizinhos cortados nas bordas, arrastar para o lado (dedo nativo; mouse com clique e arraste),
 // setas, bolinhas e teclado (setas, Home, End). Regras: docs/ux/carrossel.md.
 // O carrossel só mostra: ordem e estado vêm do que o servidor já decide (rank, liberada, atos).
@@ -38,17 +38,17 @@
     return i < 0 ? 0 : i;
   }
 
-  // Se o herói pode abrir uma história pelo rank, com a mesma regra do servidor (app/guilda.acesso):
-  // sem rank mínimo, livre; herói antigo (criado antes da Guilda), livre; senão compara o rank. Serve
-  // para listas que o servidor não calcula por herói (as campanhas em grupo). O servidor segue juiz.
+  // Se o herói pode abrir uma história em grupo pelo rank, com a régua única do servidor (app/guilda.acesso):
+  // sem rank, fechada (o portão só abre a primeira missão e a Prova, que não são campanhas); com rank, sem
+  // rank mínimo livre, senão compara o rank. Herói antigo não é exceção. O servidor segue juiz (e só ele
+  // sabe da conta ADM).
   function acessoRank(guilda, rankMinimo) {
     var livre = { liberada: true, faltam: [] };
-    if (RANKS.indexOf(rankMinimo) < 0) return livre;
     var g = guilda && typeof guilda === "object" ? guilda : {};
-    if (!g.criadoNaGuilda) return livre;
     var atual = RANKS.indexOf(g.rank) >= 0 ? g.rank : null;
-    if (atual && RANKS.indexOf(atual) >= RANKS.indexOf(rankMinimo)) return livre;
-    return { liberada: false, faltam: [atual ? "chegar ao rank " + rankMinimo : "fazer a Prova da Guilda"] };
+    if (!atual) return { liberada: false, faltam: ["fazer a Prova da Guilda"] };
+    if (RANKS.indexOf(rankMinimo) < 0 || RANKS.indexOf(atual) >= RANKS.indexOf(rankMinimo)) return livre;
+    return { liberada: false, faltam: ["chegar ao rank " + rankMinimo] };
   }
 
   function h(tag, classe, texto) {
@@ -273,7 +273,8 @@
   // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
   // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
   // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
-  //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId, rotuloStatus (troca o texto do selo) }
+  //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId, rotuloStatus (troca o texto do selo),
+  //      abandonar: fn (só no que está em andamento; fica sozinho na linha de baixo) }
   function carta(o) {
     var art = h("article", "carta-carrossel");
     art.dataset.status = o.status;
@@ -281,9 +282,7 @@
     if (o.rank) art.dataset.rank = o.rank;
     var capa = h("div", "carta-capa");
     if (window.rpgBanner && o.banner) {
-      var arte = window.rpgBanner.desenhar(o.banner, { titulo: o.titulo });
-      arte.setAttribute("preserveAspectRatio", "xMidYMid slice");
-      capa.append(arte);
+      capa.append(window.rpgBanner.desenhar(o.banner, { titulo: o.titulo }));
     }
     if (o.rank) {
       var selo = h("span", "carta-rank", o.rank);
@@ -334,64 +333,17 @@
       ver.addEventListener("click", o.detalhes);
       acoes.append(ver);
     }
+    if (o.abandonar) {
+      var sair = h("button", "carta-abandonar botao-contorno", "Abandonar");
+      sair.type = "button";
+      sair.setAttribute("aria-label", "Abandonar: " + o.titulo);
+      sair.addEventListener("click", o.abandonar);
+      acoes.append(sair);
+    }
     corpo.append(acoes);
     art.append(corpo);
     return art;
   }
 
-  // Grade de uma linha só (reteste de 10/12): no computador, depois de montar(), mostra só a linha da grade em que
-  // está o cartão escolhido e um "Ver todas (N)" logo abaixo. No carrossel não muda nada.
-  // o.bloco: o detalhe do cartão escolhido. No carrossel fica logo abaixo dele; na grade, logo abaixo da linha do
-  // cartão (também com todas à vista). Devolve aplicar(), para chamar de novo quando o cartão escolhido muda.
-  function umaLinha(host, o) {
-    var bloco = (o || {}).bloco || null;
-    var botao = host.parentElement.querySelector(":scope > .carrossel-ver-todas[data-de='" + host.id + "']");
-    if (!botao) {
-      botao = h("button", "carrossel-ver-todas botao-contorno");
-      botao.type = "button";
-      botao.dataset.de = host.id;
-      (bloco || host).after(botao);
-      botao.addEventListener("click", function () {
-        if (host.dataset.verTodas != null) delete host.dataset.verTodas; else host.dataset.verTodas = "";
-        aplicar();
-      });
-    }
-    function aplicar() {
-      var raiz = host.querySelector(".carrossel");
-      var faixas = raiz ? Array.prototype.slice.call(raiz.querySelectorAll(".carrossel-item")) : [];
-      var grade = !!(raiz && raiz.dataset.grade != null);
-      var trilho = raiz && raiz.querySelector(".carrossel-trilho");
-      var colunas = grade && trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : faixas.length;
-      var todas = host.dataset.verTodas != null;
-      var atual = Math.max(0, faixas.findIndex(function (f) { return f.dataset.atual != null; }));
-      var linha = Math.floor(atual / colunas) * colunas || 0;
-      // A última linha incompleta puxa os cartões de antes, para não sobrar vão (só quando é a única à vista).
-      var de = todas ? 0 : Math.max(0, Math.min(linha, faixas.length - colunas));
-      faixas.forEach(function (f, i) {
-        if (grade && !todas && (i < de || i >= de + colunas)) f.dataset.alem = ""; else delete f.dataset.alem;
-      });
-      if (bloco) {
-        bloco.style.setProperty("--coluna", (atual - (todas ? linha : de) + 0.5) / colunas);
-        var fim = faixas[Math.min(faixas.length, (todas ? linha : de) + colunas) - 1];
-        if (grade && fim) { if (fim.nextElementSibling !== bloco) fim.after(bloco); }
-        else if (host.nextElementSibling !== bloco) host.after(bloco);
-      }
-      botao.hidden = !grade || faixas.length <= colunas;
-      botao.textContent = todas ? "Mostrar só uma linha" : "Ver todas (" + faixas.length + ")";
-      botao.setAttribute("aria-expanded", String(todas));
-      host.dataset.colunas = grade ? String(colunas) : "";
-    }
-    if (!host.dataset.umaLinha && window.ResizeObserver) {
-      host.dataset.umaLinha = "1";
-      new ResizeObserver(function () {
-        var t = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
-        var c = t ? String(getComputedStyle(t).gridTemplateColumns.split(" ").filter(Boolean).length) : "";
-        if (c !== host.dataset.colunas) aplicar();
-      }).observe(host);
-    }
-    aplicar();
-    return aplicar;
-  }
-
-  window.rpgCarrossel = { umaLinha: umaLinha, montar: montar, carta: carta, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  window.rpgCarrossel = { montar: montar, carta: carta, cadeado: cadeado, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();

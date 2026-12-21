@@ -76,3 +76,16 @@ def no_motor(monkeypatch, nome: str, valor) -> None:
     for modulo in modulos:
         if hasattr(modulo, nome):
             monkeypatch.setattr(modulo, nome, valor)
+
+
+def farol_sem_atores():
+    """O roteiro do farol sem o NPC com segredo, os pontos e o ambiente: uma missão de marcos simples.
+
+    O farol era o exemplo de missão sem NPC do motor até ganhar o Guardião como ator (Onda das Missões). As regras
+    dessas missões (teste vencido credita o marco, o chefe aparece na lista de inimigos...) seguem testadas aqui; o
+    farol de verdade tem os testes dele em test_farol_mecanica_abertura.py."""
+    from dataclasses import replace
+
+    from app.missions import STARTER
+
+    return replace(STARTER, atores=(), pontos=(), ambiente=())

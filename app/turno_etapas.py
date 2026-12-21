@@ -40,6 +40,14 @@ def anotar_evento(world: dict, linha: str, tipo: str = "recompensa") -> None:
 
 
 # --------------------------------------------------------------------------- antes do árbitro
+def resposta_sem_ia(mundo: dict, texto: str) -> bool:
+    """O motor responde sem IA e sem gastar turno: a ação repetida (v99) ou a resposta à oferta de Inspiração
+    (Fase 2, Prompt 1: aceitar ou recusar é parte da rolagem que falhou, não uma ação nova)."""
+    from app.engine.oferta_inspiracao import resposta
+
+    return acao_repetida(mundo, texto) or bool(resposta(mundo, texto))
+
+
 def motivo_para_pular(mundo_antes: dict, texto_acao: str, *, abertura: bool, encerrar: bool) -> tuple[str, bool]:
     """Por que o turno não chama o árbitro ("" = chama). Devolve (motivo, se a narração é curta)."""
     caido = int(mundo_antes.get("vida") or 0) <= 0 and not mundo_antes.get("morto")
@@ -47,7 +55,7 @@ def motivo_para_pular(mundo_antes: dict, texto_acao: str, *, abertura: bool, enc
         return "encerrar", False  # botão "Encerrar a missão agora": nada a rolar
     if abertura:
         return "abertura", False
-    if acao_repetida(mundo_antes, texto_acao):
+    if resposta_sem_ia(mundo_antes, texto_acao):
         return "repetida", False
     if caido:
         return "caido", False
@@ -70,6 +78,11 @@ def cena_de_reserva(parsed, *, repetida: bool, reserva: bool, encerrar: bool, re
         pergunta = next((linha for linha in resolved.get("linhas") or [] if "Isso é um ataque" in str(linha)), "")
         texto = pergunta.replace("⚠️", "").strip() or "Antes de agir: isso é um ataque?"
         return replace(parsed, narrative=texto, beat="Pediu confirmação antes de atacar.", patch={}), True
+    if repetida and not reserva and resolved.get("inspiracaoResposta"):
+        # Fase 2, Prompt 1: a resposta à oferta de Inspiração é a própria linha do motor (rerrolagem ou recusa).
+        texto = " ".join(str(linha).replace("✨", "").strip() for linha in resolved.get("linhas") or [] if linha)
+        return replace(parsed, narrative=texto or "Inspiração Heroica guardada.", beat="Respondeu à oferta de Inspiração.",
+                       patch={}), True
     if repetida and not reserva:
         return cena_repetida(parsed), True
     if not reserva:
@@ -524,16 +537,15 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
 
 def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: str, sheet: dict, now: int,
                      e_rotina: bool) -> tuple[dict, dict, bool]:
-    from app.engine.resolve import xp_da_missao
     from app.ganchos import registrar_eco
     from app.progressao import marcar_conclusao, teto_no_premio
 
     sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
         settings, world, memory, saga_id, sheet, now, e_rotina)
-    xp_ganho = xp_da_missao(world, premio["xp"])
     # Teto diário por faixa, desde o nível 1 (app/progressao.py): um nível por dia do 1 ao 4, meio nível do 5 ao 10,
-    # um sexto de nível do 11 em diante. O que passa do orçamento do dia paga 10%.
-    xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
+    # um sexto de nível do 11 em diante. O que passa do orçamento do dia paga 10%. Modo único: o XP é o do prêmio,
+    # sem multiplicador de dificuldade (xp_da_missao saiu junto com o seletor).
+    xp_ganho, sheet, premio = teto_no_premio(sheet, premio, premio["xp"], day_key(now, settings.day_offset_hours))
     sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
     sheet = recompute_pe(sheet, character.attributes)
     sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)

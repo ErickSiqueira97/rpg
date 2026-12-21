@@ -44,7 +44,7 @@
   "app/poderes_mundo.py::validar": 25,
   "app/poderes_mundo.py::validar_kit_personalizado": 15,
   "app/profiles.py::install_pvp_routes": 33,
-  "app/pvp.py::turn": 17,
+  "app/pvp.py::turn": 14,
   "app/rankings.py::instalar_rotas": 14,
   "app/rotas_comum.py::_build_sheet": 27,
   "app/rotas_comum.py::_character_detail": 24,

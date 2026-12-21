@@ -165,6 +165,8 @@ besta:
 
 recompensa:
   xp_runas: tabela_do_rank
+  # Opcional: um consumível que já existe em app/items.py, entregue na conclusão (1 a 3 unidades).
+  # consumivel: {catalogo: pocao_cura, quantidade: 1}
   item:
     id: anel_do_reflexo
     nome: "o Anel do Reflexo"

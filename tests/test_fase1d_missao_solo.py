@@ -7,17 +7,18 @@ from pathlib import Path
 
 from app.engine.npcs import mundo_publico
 from app.engine.resolve import parse_intent
-from app.missions import SAL, STARTER
+from app.missions import SAL
 from app.story import _local_do_evento, initial_world
 from app.turno_etapas import uma_linha_de_xp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_ajustes_origem_admin_cd_marcos import _hero, _turno  # noqa: E402
+from conftest import farol_sem_atores  # noqa: E402
 
 
 def test_marco_atualiza_no_evento_e_nao_so_no_fim():
     heroi = _hero()
-    mundo = initial_world(heroi, STARTER)
+    mundo = initial_world(heroi, farol_sem_atores())
     intent = parse_intent(json.dumps({"intencao": "teste", "teste": {"tipo": "pericia", "pericia": "investigacao",
                                                                       "dificuldade": "facil", "alvo": "lente"}}))
     mundo, res = _turno(mundo, "Investigo a lente do farol para descobrir a causa da luz azul.", intent,

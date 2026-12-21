@@ -27,6 +27,22 @@ Erick por lote ou arquétipo. O script cuida da parte mecânica.
 A pasta do pacote nunca entra no repositório. Passe-a com `--pacote` ou com a variável `RPG_PACOTE`. Os caminhos
 de `assets.*` na entrada são relativos a ela.
 
+## Consumível na recompensa
+
+Além do `recompensa.item` (equipamento novo, com efeitos do motor), a entrada pode dar um consumível que **já
+existe** no catálogo do jogo:
+
+    recompensa:
+      xp_runas: tabela_do_rank
+      consumivel: {catalogo: pocao_cura, quantidade: 2}
+
+- `catalogo` é o id em `app/items.py` (`ITEMS`) e precisa ter `categoria: consumivel`. Id que não existe, ou que é
+  arma, escudo, acessório ou pergaminho, reprova a entrada.
+- `quantidade` vai de 1 a 3 (1 se omitida). Nome, efeito e raridade vêm do catálogo, e nenhum outro campo entra.
+- O consumível vai para `entrega.itens` pelo nome do catálogo, repetido pela quantidade, depois do item de
+  recompensa. Cai na mochila na conclusão, uma vez por herói, e não vira equipamento.
+- Consumível novo (fora do catálogo) ainda não é gerável.
+
 ## O que o script faz e recusa
 
 - Ele escreve `data/missoes/<id>.json` (roteiro, escolha, item, entrega, banner e campos do molde unificado),
@@ -39,6 +55,9 @@ de `assets.*` na entrada são relativos a ela.
   `--force` para preparar as imagens de novo.
 - Um id já gerado com outro conteúdo **falha** e pede `--force`. Use `--force` só para regravar uma missão que o
   próprio importador gerou. Um id de conteúdo feito à mão nunca é sobrescrito, nem com `--force`.
+- A névoa de exploração já sai pronta, sem passo manual: o mapa leva `"nevoa": {"raio": N}`, o tamanho da clareira de
+  cada ponto, calculado da distância entre eles. No jogo, o ponto não explorado aparece como "Terra incógnita N" e
+  revela quando o herói chega, ou quando vira o próximo objetivo (`app/nevoa.py`).
 - Ele também recusa:
   - besta fora da faixa do nível;
   - vulnerabilidade a dano de arma;
@@ -48,10 +67,24 @@ de `assets.*` na entrada são relativos a ela.
   - mesa acima de 8;
   - falta de `selo_origem`;
   - número de recompensa na entrada;
+  - consumível que não é consumível do catálogo (`app/items.py`), ou quantidade fora de 1 a 3;
   - banner com o selo da carta (a proporção denuncia);
   - mapa aproximado sem conferência visual;
+  - marco com o mesmo lugar da partida ou da região inteira (a névoa não teria o que revelar);
   - forma de gancho repetindo a do vizinho no rank.
 - `--sem-testes` existe só para desenvolvimento. O relatório diz quando a validação não rodou.
+
+## Checklist do padrão completo
+
+A validação embutida só aprova a missão com tudo isto de pé. Cada item tem o seu teste amarrado:
+
+- roteiro, escolha, item, entrega, besta, gancho e mapeamento no jogo (`tests/test_missoes_geradas.py`);
+- banner e mapa dentro dos pesos e fora da primeira tela (`tests/test_arte_ia.py`, `tests/test_peso_do_front.py`);
+- **névoa funcionando**: no começo só a partida e o próximo objetivo estão à vista, cada chegada revela o ponto e ele
+  continua revelado depois que o herói sai (`app/nevoa.py::conferir`, na autoconferência e em
+  `tests/test_missoes_geradas.py`). Missão importada sem isso é reprovada.
+
+Missão antiga, sem o campo `nevoa` no mapa, não é reprovada: o jogo calcula a clareira com a mesma conta.
 
 ## Cronômetro do lote
 

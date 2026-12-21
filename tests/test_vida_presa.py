@@ -41,20 +41,25 @@ def test_tres_sucessos_estabilizam_com_contadores_zerados():
 
 def test_caso_marcos_estavel_com_inimigo_de_pe_nao_fica_preso():
     # Antes: estável + Guardião de pé = sem teste, inimigo parado, herói "agindo" a 0 PV para sempre.
-    res = _agir(_caido(morte={"sucessos": 0, "falhas": 0, "estavel": True}))
-    mundo = res["mundo"]
-    assert mundo["vida"] == 1
-    assert "inconsciente" not in mundo["condicoes"] and "caido" not in mundo["condicoes"]
-    assert mundo["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
-    assert mundo["inimigos"][0]["recuou"] is True
-    assert any("recua" in linha for linha in res["linhas"])
+    # Modo único (20/12): o Guardião não recua mais; golpeia o caído, e a missão segue até levantar ou perder.
+    world = _caido(morte={"sucessos": 0, "falhas": 0, "estavel": True})
+    for i in range(40):
+        res = _agir(world, seed=f"m{i}")
+        world = res["mundo"]
+        assert "recuou" not in world["inimigos"][0]
+        if world["vida"] > 0:
+            break
+    assert world["vida"] > 0 and i < 10
+    assert "inconsciente" not in world["condicoes"] and "caido" not in world["condicoes"]
+    assert world["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
 
 
-def test_terceiro_sucesso_em_luta_levanta_na_hora():
+def test_terceiro_sucesso_em_luta_nao_levanta_com_inimigo_de_pe():
     for i in range(80):
         res = _agir(_caido(morte={"sucessos": 2, "falhas": 0, "estavel": False}), seed=f"t{i}")
-        if res["rolagem"]["usado"] >= 10:
-            assert res["mundo"]["vida"] == 1 and "caido" not in res["mundo"]["condicoes"]
+        if 10 <= res["rolagem"]["usado"] < 20:
+            assert res["mundo"]["vida"] == 0 and "caido" in res["mundo"]["condicoes"]
+            assert res["mundo"]["morte"] == {"sucessos": 0, "falhas": 2, "estavel": False}
             return
     pytest.fail("nenhum sucesso em 80 rolagens")
 
@@ -67,8 +72,10 @@ def test_heroi_a_0_pv_nunca_age_sem_teste():
 
 
 def test_inimigo_que_recuou_volta_se_o_heroi_for_atras():
-    res = _agir(_caido(morte={"sucessos": 0, "falhas": 0, "estavel": True}))
-    res = _agir(res["mundo"], acao="ataco o guardião", intent={"tipo": "ataque", "intencao": "atacar", "alvo": "Guardião"}, seed="x")
+    # "recuou" ainda existe: a fuga do herói (combate_vivo) e as missões salvas antes do modo único.
+    world = _caido(vida=1, condicoes=[])
+    world["inimigos"][0].update(ativo=False, recuou=True)
+    res = _agir(world, acao="ataco o guardião", intent={"tipo": "ataque", "intencao": "atacar", "alvo": "Guardião"}, seed="x")
     assert "recuou" not in res["mundo"]["inimigos"][0]
 
 
@@ -107,7 +114,10 @@ def test_tela_sempre_mostra_a_proxima_acao_do_caido():
 
     aviso = mundo_publico(_caido(morte={"sucessos": 1, "falhas": 2, "estavel": False}))["avisoCaido"]
     assert "sucessos 1/3" in aviso and "falhas 2/3" in aviso and "teste contra a morte" in aviso and "Abandonar" in aviso
-    assert "se levanta com 1 PV" in mundo_publico(_caido(morte={"sucessos": 0, "falhas": 0, "estavel": True}))["avisoCaido"]
+    assert "seguem atacando você no chão" in aviso
+    estavel = {"sucessos": 0, "falhas": 0, "estavel": True}
+    assert "se levanta com 1 PV" in mundo_publico(_caido(morte=estavel, inimigos=[]))["avisoCaido"]
+    assert "seguem atacando você no chão" in mundo_publico(_caido(morte=estavel))["avisoCaido"]
     assert mundo_publico({**_caido(), "vida": 3})["avisoCaido"] == ""
     assert mundo_publico({**_caido(), "derrota": True})["avisoCaido"] == ""
 
@@ -211,9 +221,12 @@ async def test_toda_missao_encerrada_devolve_a_vida_cheia_na_cidade(tmp_path, fi
 
 
 def test_personagem_ja_preso_destrava_na_proxima_acao():
-    # Conta presa antes desta correção: a próxima ação na missão levanta o herói (o Guardião recua).
-    res = _agir(_caido(morte={"sucessos": 3, "falhas": 0, "estavel": True}))
+    # Conta presa antes da correção, sem inimigo de pé: a próxima ação na missão levanta o herói.
+    res = _agir(_caido(morte={"sucessos": 3, "falhas": 0, "estavel": True}, inimigos=[]))
     assert res["mundo"]["vida"] == 1 and res["mundo"]["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
+    # Com inimigo de pé (modo único) também não trava: ele golpeia o caído.
+    res = _agir(_caido(morte={"sucessos": 3, "falhas": 0, "estavel": True}))
+    assert res["mundo"]["morte"]["falhas"] == 2 and not res["mundo"]["morte"]["estavel"]
 
 
 # ------------------------------------------------------------------ item 3: Abandonar missão
@@ -375,21 +388,23 @@ def test_painel_tem_botoes_com_confirmacao():
     assert "/resetar-vida" in js and "/api/admin/resetar-vida-presos" in js
 
 
-# ------------------------------------------------------------------ extra: dificuldade Implacável
+# ------------------------------------------------------------------ extra: regra única (era a dificuldade Implacável)
+# Modo único (20/12): o que era do Implacável vale sempre; o parâmetro de dificuldade saiu da missão.
 
 
-def test_implacavel_inimigos_atacam_o_caido_e_nao_recuam():
-    world = _caido(morte={"sucessos": 0, "falhas": 0, "estavel": True}, dificuldade="implacavel")
+def test_regra_unica_inimigos_atacam_o_caido_e_nao_recuam():
+    world = _caido(morte={"sucessos": 0, "falhas": 0, "estavel": True})
     res = _agir(world)
     mundo = res["mundo"]
     assert "recuou" not in mundo["inimigos"][0]
-    assert any("Implacável: Guardião ataca você caído" in linha for linha in res["linhas"])
+    assert any("Guardião ataca você caído" in linha for linha in res["linhas"])
+    assert not any("Implacável" in linha for linha in res["linhas"])
     # Perdeu a estabilidade com 2 falhas (crítico de perto); a próxima ação volta a ser teste.
     assert mundo["morte"] == {"sucessos": 0, "falhas": 2, "estavel": False}
 
 
-def test_implacavel_cair_costuma_virar_derrota():
-    world = _caido(dificuldade="implacavel")
+def test_regra_unica_cair_costuma_virar_derrota():
+    world = _caido()
     for i in range(6):
         res = _agir(world, seed=f"i{i}")
         world = res["mundo"]
@@ -398,37 +413,37 @@ def test_implacavel_cair_costuma_virar_derrota():
     assert world.get("derrota") or world["vida"] > 0  # nunca fica preso: derrota ou 20 natural
 
 
-def test_xp_da_missao_implacavel_ganha_50_por_cento():
-    from app.engine.resolve import xp_da_missao
+def test_xp_da_missao_sem_bonus_de_dificuldade():
+    # O +50% do Implacável saiu junto com o seletor; o valor base é conferido em test_modo_unico.
+    from app.engine import resolve
 
-    assert xp_da_missao({"dificuldade": "implacavel"}, 300) == 450
-    assert xp_da_missao({"dificuldade": "normal"}, 300) == 300
-    assert xp_da_missao({}, 900) == 900
+    assert not hasattr(resolve, "xp_da_missao") and not hasattr(resolve, "XP_IMPLACAVEL")
 
 
 @pytest.mark.asyncio
-async def test_missao_nasce_com_a_dificuldade_escolhida(tmp_path):
+async def test_missao_nasce_sem_dificuldade_mesmo_se_pedida(tmp_path):
     import httpx
 
     app = _app(tmp_path)
     store = app.state.store
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
         headers, heroi, user_id = await _conta(http, store, "dif")
-        for pedida, gravada in (("implacavel", "implacavel"), ("normal", "normal"), ("inventada", "normal"), (None, "normal")):
+        for pedida in ("implacavel", "normal", "inventada", None):
             corpo = {"personagemId": heroi, **({"dificuldade": pedida} if pedida else {})}
             saga_id = (await http.post("/api/sagas", headers=headers, json=corpo)).json()["id"]
-            assert store.saga_memory(user_id, saga_id)["mundo"]["dificuldade"] == gravada
+            assert "dificuldade" not in store.saga_memory(user_id, saga_id)["mundo"]
             await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers, json={})
     store.close()
 
 
-def test_preparar_missao_escolhe_a_dificuldade():
+def test_recomecar_repete_a_missao_sem_dificuldade():
+    """Aventuras por rank (20/12): a escolha de dificuldade saiu da tela. Modo único (20/12): o "Recomeçar" do fim da
+    missão repete a mesma missão, sem mandar dificuldade; um mundo antigo com o campo joga igual ao novo."""
     from pathlib import Path
 
     static = Path(__file__).resolve().parent.parent / "static"
-    html = (static / "index.html").read_text(encoding="utf-8")
-    assert html.index('id="prep-dificuldade"') < html.index('id="prep-iniciar"')
-    assert 'value="implacavel"' in html and "+50% de XP" in html
+    assert "prep-dificuldade" not in (static / "index.html").read_text(encoding="utf-8")
     js = (static / "app.js").read_text(encoding="utf-8")
-    assert "criarMissao(cidadePersonagemId, roteiroId, dificuldade)" in js
-    assert "if (dificuldade) body.dificuldade = dificuldade;" in js
+    assert "async function criarMissao(personagemId, roteiroId) {" in js
+    assert "body.dificuldade" not in js and "mundoAtual.dificuldade" not in js
+    assert 'await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""));' in js

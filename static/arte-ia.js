@@ -765,7 +765,8 @@ window.rpgArteIA = {
   "pocao_olhar_longe": "consumiveis/tonico",
   "pocao_escuta_muda": "consumiveis/tonico",
   "anel_do_reflexo": "acessorios/anel-giz",
-  "ampola_de_seiva_cantora": "consumiveis/pocao-cura"
+  "ampola_de_seiva_cantora": "consumiveis/pocao-cura",
+  "pa_da_terra_firme": "armas/bordao"
  },
  "lados": [
   64,

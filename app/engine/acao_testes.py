@@ -230,9 +230,13 @@ def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, la
 def pode_rerrolar(sheet: dict, world: dict) -> bool:
     """Inspiração guardada e um teste, salvaguarda ou ataque que acabou de falhar: a tela oferece "Rerrolar com
     Inspiração" (todo modo). Fase 2, item 2: o ataque que errou entra também."""
+    if not (sheet or {}).get("inspiracao"):
+        return False
+    if isinstance((world or {}).get("salvaguardaFalhou"), dict):
+        return True  # Fase 2, Prompt 1: a salvaguarda que o inimigo impôs e falhou (app/engine/oferta_inspiracao.py)
     last = (world or {}).get("ultimaRolagem") or {}
-    return bool((sheet or {}).get("inspiracao")) and last.get("tipo") in {"teste", "ataque"} \
-        and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")
+    return last.get("tipo") in {"teste", "ataque"} and last.get("resultado") == "falha" and not last.get("bonusAplicado") \
+        and not last.get("repetida") and not last.get("inspiracaoRecusada")
 
 
 def quer_rerrolar_ataque(world: dict, sheet: dict, action: str) -> bool:

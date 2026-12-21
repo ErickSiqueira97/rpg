@@ -32,7 +32,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 | Missão solo | 4 / 4 | 2 / 2 | 3 / 3 | 3 / 3 | 7 / 7 | 4 / 4 | 0 / 2 |
 | Contrato da Guilda | 2 / 2 | 2 / 2 | 2 / 3 | 4 / 4 | 3 / 6 | 1 / 4 | 0 / 2 |
 
-(hoje / alvo; A Cicatriz e O sinal do farol não têm rank no código e contam como E.)
+(hoje / alvo; A Cicatriz não tem rank mínimo no código e conta como E. O sinal do farol tem rank mínimo E desde o portão do jogador novo, PR1.)
 
 ## O que ainda falta — lista fechada
 
@@ -154,6 +154,8 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] "Observar a cena" não é atalho (15/12, relato do Wendel, "muito roubada"): o olhar geral da cena (o lugar, em volta, "o que pode me ajudar") rola o teste, mas não conta como progresso da missão: não fecha passo, não marca objetivo pela pista nem encerra. Ainda libera a pista de observar do NPC presente; no crítico, só mais uma de observar. Ação com alvo segue igual — PR #231.
 - [x] Atalho e Percepção isolada não fecham marco (20/12, relato do Wendel): ir até o lugar repetindo o objetivo ("Sigo para X para examinar Y") ou só olhar e escutar não cumpre passo da missão, mesmo com teste vencido; fecha a ação jogada (examinar, interrogar, vasculhar). Marcos em que andar ou ver é o feito seguem iguais (`app/marco_acao.py`) — PR da branch `caju/wendel-acoes-rapidas` (trocar pelo número ao abrir).
 - [x] Pista "validada" não é marco (20/12, relato do Wendel no relicário perdido): o motor estava certo; a pista perde o selo de conclusão e não entra se repetir um marco aberto, o prompt proíbe dizer que marcou, a pista sem crédito de marco aparece neutra e o que falta no objetivo pendente fica no painel Missão e no mapa — branch `caju/pista-marco-comunicacao` (trocar pelo número do PR ao abrir).
+- [x] Chegar ao local final não toma a decisão (21/12, playtest de produção do Farol): o botão do mapa ("Sigo para X para decidir Y") concluía a missão sem apresentar as saídas, nos 366 roteiros com decisão final. Agora a chegada apresenta a escolha e só a saída dita conclui; nome de lugar e "ainda não decidi" também não decidem — PR #346.
+- [x] Inspiração oferecida e rerrolada de verdade (Fase 2, Prompt 1; playtests de 15/12 a 19/12): depois de ataque, teste ou salvaguarda (inclusive a da ação especial do inimigo) que falha, o motor pergunta "Usar Inspiração?" com "Rerrolar com Inspiração" e "Manter o resultado", na missão, no grupo e no duelo; aceitar rerrola e mostra `2 → 7 (+5)` com o bônus exibido igual ao somado (o ataque rerrolado não soma mais o Forjado acumulado nem outra Bênção); responder não abre rodada, não gasta turno do dia nem o contador da missão; no duelo a vez espera a resposta e no grupo ela sai na hora, fora da rodada (`app/engine/oferta_inspiracao.py`) — PR #324.
 
 ### 5j. Plano de melhoria de 11/12 (auditoria do main a21cc7e): Fase 1, um PR por item
 - [x] A: CI verde. O teste das pinturas das sagas pula só As Fendas do Chamado e Os Herdeiros do Inverno Parado, numa lista de pendências explícita (`PINTURAS_PENDENTES` em `tests/test_banners.py`); outro teste falha quando uma delas for pintada, para lembrar de tirar da lista — PR #142.
@@ -314,6 +316,7 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] Parte C: ferramentas, instrumentos, jogos, focos, equipamento de aventura e os 5 venenos de copo — PR #270.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
   - [x] PR inicial: conversão das fichas, a Caçada, a ação especial do inimigo e as lutas por rank — PR #271.
+    - [x] Moldes de rotina (padrão de missão de 20/12): a Caçada ganha rastros em dois tempos — as 111 caçadas declaram em `caca` a própria criatura em duas pistas no marco do rastro (sinais frescos; o rastro esquenta depois do marco), e perceber marca a criatura como avistada antes do encontro. A camada completa (toca no mapa, registrar/enfrentar/adestrar) segue pendente no motor — branch `caju/rotina-cacada-rastros` (trocar pelo número do PR ao abrir).
   - [x] Lote 1: feras e enxames (50 caçáveis; CR 0, montarias e marinhas adiadas), PR #272.
   - [x] Lote 2: humanoides e licantropos (19 foras da lei e 5 licantropos; gente comum e da lei fica fora), PR #276.
   - [ ] Lote 3: monstruosidades e aberrações.
@@ -329,7 +332,9 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
     ligadas ao SRD) e a Varinha dos Dardos de Tinta — PR #278.
   - [x] Lote M3: as 55 magias de círculo 2 (9 técnicas novas nas Vias, 33 pergaminhos, 3 técnicas que já existiam
     ligadas ao SRD; a Arma do Lume é a primeira técnica que chama um aliado) — PR #279.
-  - [ ] Lotes M4 a M7: círculos 3 a 9 (o dardo no M4; as convocações viram técnica que chama um aliado).
+  - [x] Lote M4: as 39 magias de círculo 3 (9 técnicas novas nas Vias, 19 pergaminhos, 3 técnicas que já existiam
+    ligadas ao SRD e 5 juntadas em técnicas de antes) e a Azagaia do Relâmpago — PR #283, reaplicado no PR #318.
+  - [ ] Lotes M5 a M7: círculos 4 a 9 (as convocações viram técnica que chama um aliado).
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
 

@@ -1,6 +1,9 @@
 // Banner das histórias: uma gravura desenhada a partir da descrição que o servidor manda
 // (app/banners.py): cenário, até 3 elementos, a paleta do mundo e uma semente (variação estável).
-// API: window.rpgBanner.desenhar(banner, { titulo, compacto }) -> <svg>
+// História com pintura (banner.imagem) não passa pela gravura: é um <img> em cover, que enche a capa em qualquer proporção.
+// A gravura fica para quem não tem pintura e para a pintura que não carregou. Antes ela era o fundo de espera, e a tela
+// abria com os banners antigos e piscava para as pinturas.
+// API: window.rpgBanner.desenhar(banner, { titulo }) -> <img> ou <svg>
 (function () {
   var NS = "http://www.w3.org/2000/svg";
   function s(tag, attrs, filhos) {
@@ -114,14 +117,39 @@
     return g;
   }
 
-  var seq = 0;
+  // Cartão: a versão de 768 px (o banner aparece com até ~700 px). O ?v= é o hash do arquivo, dado pelo servidor
+  // (app/banners.py): arte trocada é URL nova, e a guardada pelo navegador nunca aparece no lugar dela.
+  var prontas = {}; // as que já carregaram nesta página entram no próprio desenho, sem esperar a rolagem
+  function pintura(b, o) {
+    var v = b.versao ? "?v=" + b.versao : "";
+    var cheia = b.imagem + v, leve = b.imagem.replace(/\.webp$/, "-768.webp") + v;
+    var img = document.createElement("img");
+    img.className = "banner-pintura";
+    img.alt = ""; // o título vem logo abaixo
+    img.draggable = false;
+    var usar = function (src) { img.dataset.src = src; img.src = src; };
+    img.addEventListener("load", function () { prontas[leve] = img.dataset.src; });
+    img.addEventListener("error", function () {
+      if (leve !== cheia && img.dataset.src === leve) usar(cheia);
+      else img.replaceWith(gravura(b, o));
+    });
+    if (prontas[leve]) { img.decoding = "sync"; usar(prontas[leve]); }
+    else if (window.rpgArte && window.rpgArte.adiarImg) window.rpgArte.adiarImg(img, leve);
+    else usar(leve);
+    return img;
+  }
+
   function desenhar(banner, opcoes) {
-    var o = opcoes || {};
     var b = banner || { cena: "campo", motivos: [], paleta: "vespera", semente: 1 };
+    return (b.imagem && !b.fechado ? pintura : gravura)(b, opcoes || {});
+  }
+
+  var seq = 0;
+  function gravura(b, o) {
     var p = PALETAS[b.paleta] || PALETAS.vespera;
     var r = aleatorio(b.semente);
     var uid = "bn" + (++seq).toString(36);
-    var svg = s("svg", { viewBox: "0 0 600 200", class: "banner-svg", role: "img", "aria-label": o.titulo ? "Banner de " + o.titulo : "Banner" });
+    var svg = s("svg", { viewBox: "0 0 600 200", preserveAspectRatio: "xMidYMid slice", class: "banner-svg", role: "img", "aria-label": o.titulo ? "Banner de " + o.titulo : "Banner" });
     svg.appendChild(s("defs", {}, [
       s("linearGradient", { id: uid + "c", x1: 0, y1: 0, x2: 0, y2: 1 }, [s("stop", { offset: 0, "stop-color": p.ceu[0] }), s("stop", { offset: 1, "stop-color": p.ceu[1] })]),
       s("pattern", { id: uid + "h", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(35)" },
@@ -142,20 +170,6 @@
     var vagas = lista.length === 1 ? [[300, hz - 34, 120]] : lista.length === 2 ? [[210, hz - 30, 104], [400, hz - 38, 118]]
       : [[150, hz - 28, 92], [300, hz - 42, 122], [450, hz - 28, 92]];
     lista.forEach(function (id, i) { var m = motivo(id, p, vagas[i][0] + Math.round((r() - 0.5) * 30), vagas[i][1], vagas[i][2]); if (m) svg.appendChild(m); });
-    if (b.imagem && !b.fechado) { // ilustração pintada por cima; se não carregar, a gravura de baixo continua
-      // Cartão: a versão de 768 px (o banner aparece com até ~700 px); a gravura de baixo é o fundo
-      // enquanto a pintura carrega, e fica se ela falhar.
-      var img = s("image", { x: 0, y: 0, width: 600, height: 200, preserveAspectRatio: "xMidYMid slice" });
-      var leve = /\.webp$/.test(b.imagem) ? b.imagem.replace(/\.webp$/, "-768.webp") : b.imagem;
-      img.addEventListener("error", function () {
-        if (img.getAttribute("href") === leve && leve !== b.imagem) img.setAttribute("href", b.imagem);
-        else img.remove();
-      });
-      if (window.rpgArte && window.rpgArte.adiarImagem) window.rpgArte.adiarImagem(img, leve);
-      else img.setAttribute("href", leve);
-      svg.appendChild(img);
-      svg.classList.add("banner-pintado");
-    }
     svg.appendChild(s("rect", { width: 600, height: 200, fill: "url(#" + uid + "v)" }));
     if (b.fechado) svg.appendChild(s("text", { x: 300, y: 108, "text-anchor": "middle", class: "banner-nevoa" }, [document.createTextNode("Sob a névoa")]));
     svg.appendChild(s("rect", { x: 3, y: 3, width: 594, height: 194, fill: "none", stroke: p.tinta, "stroke-width": 2 }));

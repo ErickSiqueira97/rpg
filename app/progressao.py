@@ -8,7 +8,7 @@ Plano aprovado pela Sasa em 07/12/2026 ("Plano de progressão: nível 1 a 20 e r
   entre os dias 55 e 75; o casual (uns 12 turnos por dia), ao 7–9 em 30 dias. Quem segura o pesado é o teto
   diário por faixa (abaixo); quem segura o casual é o XP por conclusão. Conferido por scripts/simular_progressao.py.
 - Freios: herói acima do teto da faixa da missão ganha 25%; repetir o mesmo roteiro paga 50% e, da terceira vez
-  em diante, 10%. A Implacável (+50%) continua por cima, em app.engine.resolve.xp_da_missao.
+  em diante, 10%.
 - Paga pelo que foi jogado (15/12, relato do Wendel no cerco de Pedralva, rank B fechado com 4 testes e uma conversa):
   com o fim liberado (app/desfecho.py), os passos do meio que faltavam fecham como "contornados pela história". Esses
   passos não pagam: cada passo narrativo contornado tira 25% do XP, com piso de 25%. As Runas não mudam.
@@ -139,7 +139,7 @@ def _motivos_jogado(passos: list[dict]) -> list[str]:
 
 def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int | None, vezes_antes: int = 0,
                             passos_contornados: list[dict] | None = None, turnos: int | None = None) -> dict:
-    """XP e Runas de uma conclusão, antes da Implacável. Devolve também os fatores e a frase do motivo.
+    """XP e Runas de uma conclusão. Devolve também os fatores e a frase do motivo.
     passos_contornados (de contornados(world)): os passos do meio que a missão pulou, que não pagam XP.
     turnos (de turnos_do_mundo(world)): os turnos que o herói jogou; None paga cheio."""
     r, t = _rank(rank), _tipo(tipo)

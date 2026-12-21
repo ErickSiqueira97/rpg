@@ -895,6 +895,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                     "roteiroId": row["script_id"],
                     "objetivoStatus": world.get("objetivoStatus") or "ativa",
                     "marcos": world.get("progressoConclusao") or {},  # objetivos já cumpridos (mapa da saga)
+                    "visitados": world.get("locaisVisitados") or [],  # pontos fora da névoa (prévia do mapa da missão)
                     "vida": world.get("vida"),
                     "vidaMax": world.get("vidaMax"),
                     "turnos": turns,

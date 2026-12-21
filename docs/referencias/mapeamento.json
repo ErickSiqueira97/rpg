@@ -117,7 +117,7 @@
    "missao_solo": {
     "E": 4,
     "D": 4,
-    "C": 3,
+    "C": 4,
     "B": 3,
     "A": 7,
     "S": 4,
@@ -155,7 +155,7 @@
    "missao_solo": {
     "E": 4,
     "D": 4,
-    "C": 3,
+    "C": 4,
     "B": 3,
     "A": 7,
     "S": 4,
@@ -3545,6 +3545,25 @@
     "virada": "A Madre não caça ninguém: canta de medo, porque o fungo da gruta está morrendo pela raiz — e quem arranca a raiz, às escondidas, é Ivo, o curandeiro que faz a poção da vila.",
     "proximo": "",
     "forma": "consequencia"
+   }
+  },
+  {
+   "id": "minas-do-rei-sem-sombra",
+   "tipo": "missao_solo",
+   "nome": "As Minas do Rei Sem Sombra",
+   "rank": "C",
+   "rank_no_codigo": "C",
+   "registro": "CATALOG",
+   "nivel": 5,
+   "status": "jogavel",
+   "arcos": [],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "As sombras de Ferrofundo foram roubadas pelo Rei Aldrek, o espectro que espera no trono sob a mina para não ser esquecido; o nome dele, apagado por juramento, é a chave do trono.",
+    "pergunta": "O que grita embaixo de Ferrofundo quando as sombras somem?",
+    "virada": "Aldrek não quer um exército de sombras: quer o próprio nome de volta. Ser lembrado o enfraquece — e é a família de Brás que jurou apagá-lo do mundo.",
+    "proximo": "",
+    "forma": "npc_volta"
    }
   },
   {
@@ -10074,7 +10093,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 224,
+ "bestiario_hoje": 225,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

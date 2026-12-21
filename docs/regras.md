@@ -47,7 +47,7 @@ Regras traduzidas e adaptadas. Este resumo não substitui orientação jurídica
 | Vida e morte | PV temporários | Saem primeiro; não somam (escolhe manter os atuais ou os novos); duram até o descanso longo; não acordam quem está a 0. SRD 5.2, p. 18. | Adotar | Traços e itens. |
 | Vida e morte | Cura | Soma até o máximo; o excesso se perde. SRD 5.2, Healing, p. 17. | Adotar | Servidor aplica. |
 | Vida e morte | Cair a 0 PV | O personagem fica Inconsciente e passa a fazer salvaguardas contra a morte; monstros morrem. SRD 5.2, Dropping to 0 Hit Points, p. 17. | Adotar | NPCs importantes podem seguir a regra dos PJs. |
-| Vida e morte | Salvaguardas contra a morte | No início do turno a 0 PV: d20, 10 ou mais é sucesso. Três sucessos estabiliza, três falhas mata. 1 natural conta duas falhas; 20 natural volta com 1 PV. Dano a 0 PV conta uma falha (crítico, duas). SRD 5.2, Death Saving Throws, p. 17. | Adaptar | Morte real só nas sagas; nas missões, três falhas viram derrota. |
+| Vida e morte | Salvaguardas contra a morte | No início do turno a 0 PV: d20, 10 ou mais é sucesso. Três sucessos estabiliza, três falhas mata. 1 natural conta duas falhas; 20 natural volta com 1 PV. Dano a 0 PV conta uma falha (crítico, duas). SRD 5.2, Death Saving Throws, p. 17. | Adaptar | Morte real só nas sagas; nas missões, três falhas viram derrota. Modo único (20/12): na missão e na saga solo, os inimigos de pé seguem atacando o caído (de perto, 2 falhas; de longe, 1) e não recuam. No duelo e na campanha em grupo, o caído não é golpeado. |
 | Vida e morte | Morte instantânea | Se o dano que sobra depois de 0 PV for igual ou maior que o PV máximo, o personagem morre. SRD 5.2, Instant Death, p. 17. | Adaptar | Só em sagas no perfil Brutal. |
 | Vida e morte | Estabilizar | Ação Ajudar + Medicina CD 10. Estável não rola mais; volta com 1 PV em 1d4 horas. SRD 5.2, p. 17. | Adotar | Sagas em grupo e NPC aliado. |
 | Vida e morte | Nocautear | Ao reduzir a 0 com ataque corpo a corpo, pode deixar em 1 PV e Inconsciente. SRD 5.2, Knocking Out a Creature, p. 17. | Adotar | Permite capturar e interrogar NPCs. |
@@ -630,7 +630,7 @@ A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão 
 - Ato de saga e noite de campanha em grupo: 2× o XP e 1,5× as Runas. Contrato de rotina: 0,5×, sem freio de repetição, e só os 3 primeiros do dia pagam.
 - Herói acima do nível da faixa: 25% do XP (as Runas não mudam).
 - Repetir o mesmo roteiro: 50% na segunda vez, 10% da terceira em diante (XP e Runas). O contador fica na ficha em `conclusoesXp`; ato já concluído em ficha antiga conta como feito.
-- A Implacável (+50%) vale por cima. Guardião, Chamado do Poço e Professor não mudam.
+- Guardião, Chamado do Poço e Professor não mudam.
 - Fase 1d (18/12): o XP por conclusão caiu 40% (a tabela acima já é a nova). As Runas não mudaram.
 - XP proporcional ao jogado: cada conclusão conta os turnos do herói (missão 8, saga 10, grupo 10, rotina 4 para o
   XP cheio), em escala linear até o piso de 25%. No grupo, contam as ações do herói nas rodadas narradas. Missão sem

@@ -83,13 +83,33 @@ def test_falha_continua_dando_so_uma_parcial():
 
 
 def test_barrar_o_texto_nao_tira_o_credito_do_motor():
-    # Teste vencido mirando o marco: o marco fecha como antes, só o texto enganoso não entra no Diário.
+    # Teste vencido mirando um marco narrativo comum: o marco fecha como antes, só o texto enganoso não entra no
+    # Diário. O relicário não serve mais de exemplo aqui: desde a rotina-achado (investigação), o pistaSeguida dele
+    # só fecha quando o motor identifica o guardião (teste abaixo). A praga tem o mesmo molde sem ator.
+    praga = next(s for s in ROTINAS.values() if s.markers[0][0] == "origemAchada")
+    hero = Character("c", "u", "Wendel", "Cinzário", "cacador", "", ATTRS, ensure_level_one_marks(blank_sheet("cacador", ATTRS)))
+    world = initial_world(hero, praga)
+    _, updates = validate_narrator_patch(world, {"pistas": ["Origem da praga encontrada (validada)"]},
+                                         "Sigo os rastros até a origem da praga", progresso=VENCIDO)
+    assert not updates.get("pistas")
+    assert updates["marcos"] == {"origemAchada": True}
+    apply_engine_updates(world, updates)
+    assert world["progressoConclusao"]["origemAchada"] and not world.get("pistas")
+
+
+def test_relicario_so_fecha_a_pista_pela_identificacao_do_guardiao():
+    # Rotina-achado: o pistaSeguida do relicário é marcoAoIdentificar do guardião. Teste vencido genérico não o
+    # fecha (o texto enganoso continua barrado); a identificação pelo motor fecha.
+    from app.engine.npcs import atores, revelar
+
     world = _mundo()
     _, updates = validate_narrator_patch(world, {"pistas": [ROTULO + " (validada)"]}, ACAO, progresso=VENCIDO)
     assert not updates.get("pistas")
-    assert updates["marcos"] == {"pistaSeguida": True}
+    assert not (updates.get("marcos") or {}).get("pistaSeguida")
     apply_engine_updates(world, updates)
-    assert world["progressoConclusao"]["pistaSeguida"] and not world.get("pistas")
+    assert not world["progressoConclusao"].get("pistaSeguida") and not world.get("pistas")
+    revelar(world, atores(world)[0]["id"])
+    assert world["progressoConclusao"]["pistaSeguida"]
 
 
 def test_prompt_proibe_dizer_que_o_marco_foi_cumprido():
@@ -112,7 +132,9 @@ def test_dica_do_marco_pendente_e_servida_fora_do_fim_travado():
     assert "dicaDoMarco" not in world and "decisaoFinal" not in publico  # não está travado
     assert publico["dicaPendente"] == {"marco": "pistaSeguida", "texto": dica}
     assert _no_do_mapa(publico, "pistaSeguida")["objetivos"][0]["dica"] == dica
-    assert "dica" not in _no_do_mapa(publico, "guardiaoVencido")["objetivos"][0]
+    # A dica é só do marco pendente: no nó do outro marco ela não aparece. Com a névoa (#313), o
+    # guardiaoVencido começa coberto e o ponto coberto não carrega objetivos — a garantia é a mesma.
+    assert all("dica" not in objetivo for objetivo in _no_do_mapa(publico, "guardiaoVencido")["objetivos"])
 
 
 def test_dica_passa_para_o_proximo_marco_pendente():

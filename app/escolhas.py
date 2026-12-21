@@ -22,7 +22,8 @@ def _fold(texto: str) -> str:
 
 
 def da_missao(world: dict | None) -> dict | None:
-    """A escolha da missão solo do mundo, ou None (grupo, saga, Prova, rotina e duelo não têm)."""
+    """A escolha da missão do mundo, ou None (Prova e duelo nunca têm; os demais, só os registrados em ESCOLHAS —
+    entre as rotinas, a rota da escolta)."""
     if not isinstance(world, dict) or isinstance(world.get("prova"), dict) or world.get("pvp"):
         return None
     return ESCOLHAS.get(str(world.get("roteiroId") or ""))
@@ -67,6 +68,12 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
     if pista and pista not in (world.get("pistas") or []):
         world["pistas"] = [*(world.get("pistas") or []), pista]
         linhas.append(f"🔎 Pista: {pista}")
+    ator_pista = efeito.get("pistaDoAtor")
+    if ator_pista:
+        # A pista de um NPC da missão, com o peso dela (app/engine/npcs.py): conta para o marco dele.
+        from app.engine.npcs import liberar_pista
+
+        linhas += liberar_pista(world, *ator_pista)
     fracao = float(efeito.get("chefe") or 0)
     if fracao:
         chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)

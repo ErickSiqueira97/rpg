@@ -8,6 +8,7 @@ STATIC = RAIZ / "static"
 UX = (STATIC / "ux.css").read_text(encoding="utf-8")
 BLOCO = UX[UX.index("Reteste do staging (e53992b) · 04"):]
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
+AVENTURAS = (STATIC / "aventuras.js").read_text(encoding="utf-8")
 
 
 def test_preparacao_sem_a_linha_de_tecnicas_do_heroi():
@@ -21,24 +22,24 @@ def test_rolagem_para_acima_da_barra_de_baixo():
 
 
 def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
-    clique = APP[APP.index('document.querySelector("#prep-iniciar").addEventListener("click"'):]
-    clique = clique[:clique.index("\n});")]
-    # "Continuar missão" sai antes da pergunta.
-    assert clique.index("abrirSaga(botao.dataset.sagaId") < clique.index("rpgConfirmar(")
+    clique = AVENTURAS.split("async function iniciar(roteiroId, b) {")[1].split("\n}\n")[0]
+    # "Continuar" abre a partida direto, sem a pergunta.
+    assert '{ texto: "Continuar", aoClicar: () => Promise.resolve(abrirSaga(s.id, { retomando: true })).then(saindo) }' in AVENTURAS
+    assert "abrirSaga(" not in clique
     assert 'titulo: "Começar agora?"' in clique and "Isso gasta 1 turno com IA" in clique
     # Pergunta toda vez que vai criar uma aventura nova (não só na primeira vez no aparelho).
-    assert "missaoIniciarConfirmada" not in clique
+    assert "missaoIniciarConfirmada" not in AVENTURAS + APP
     # A confirmação vem antes de criar a aventura.
-    assert clique.index("rpgConfirmar(") < clique.index("criarMissao(")
+    assert clique.index("rpgConfirmar(") < clique.index("if (!ok) return;") < clique.index("criarMissao(")
 
 
 def test_polimentos_reteste_14c5fb7():
     # A confirmação diz quantos turnos restam hoje (o mesmo dado do HUD), só quando há limite.
-    assert '"Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje()' in APP
+    assert '"Isso gasta 1 turno com IA: o mestre narra a abertura da aventura." + restamTurnosHoje()' in AVENTURAS
     assert "cotaTurnosHoje = visivel;" in APP and "window.rpgCota.textoConfirmacao(cotaTurnosHoje)" in APP
     # Aventuras em andamento: o herói vem primeiro na linha pequena, para as reticências não o esconderem (o
     # "Enquanto isso" da antiga aba Saga saiu na Fase 4.1).
-    assert 'antes: [saga.personagemNome || "Personagem", r.data].filter(Boolean).join(" · ")' in APP
+    assert 'antes = [partida.solo.personagemNome || "Personagem", dia(partida.quando)].filter(Boolean).join(" · ");' in AVENTURAS
     # Duelos no computador: cada cartão com a altura do próprio conteúdo.
     assert "#lobby #duelos .duelos-acoes { align-items: start; }" in UX
 

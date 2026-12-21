@@ -87,14 +87,10 @@ for (const [w, h] of TAMANHOS) {
     if (aba === "mochila") ok(!(await visivel("#hub-painel-mochila .inv-filtros, #hub-painel-mochila .inv-busca")), `${tam} mochila pequena sem busca nem filtros`);
     if (aba === "missao") {
       const m = await p.evaluate(() => {
-        const regras = [...document.querySelectorAll(".prep-dif-regra")].filter((r) => r.getBoundingClientRect().height > 0).length;
-        const imp = document.querySelector('#prep-dificuldade input[value="implacavel"]');
-        imp.closest("label").click();
-        const depois = [...document.querySelectorAll(".prep-dif-regra")].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.dataset.dif);
-        const volta = document.querySelector('#prep-dificuldade input[value="normal"]'); volta.closest("label").click();
-        return { regras, depois, alvo: Math.round(imp.closest("label").getBoundingClientRect().height) };
+        const aviso = document.querySelector("#prep-queda");
+        return { escolhas: document.querySelectorAll("#prep-bloco input[type=radio]").length, borda: getComputedStyle(aviso).borderTopWidth, texto: aviso.textContent };
       });
-      ok(m.regras === 1 && m.depois.join() === "implacavel" && m.alvo >= 44, `${tam} missão: dificuldade em chips, uma regra por vez (alvo ${m.alvo}px)`);
+      ok(m.escolhas === 0 && m.borda === "0px" && m.texto.includes("no chão"), `${tam} missão: sem seletor de dificuldade, aviso da queda sem caixa`);
     }
     if (aba === "treino") {
       const t = await p.evaluate(() => {

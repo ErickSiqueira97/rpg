@@ -10,15 +10,16 @@ UX = (STATIC / "ux.css").read_text(encoding="utf-8")
 BLOCO = UX[UX.index("Reteste de 10/12 · 04"):]
 APP = (STATIC / "app.js").read_text(encoding="utf-8")
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+AVENTURAS = (STATIC / "aventuras.js").read_text(encoding="utf-8")
 CARROSSEL = (STATIC / "carrossel.js").read_text(encoding="utf-8")
 
 
-def test_missao_no_computador_em_uma_linha_com_filtro_de_rank():
-    # Auditoria de 19/12: o filtro de rank, que só existia no computador, virou o campo do topo de cada seção (vale no
-    # celular também), e a grade de missões usa a mesma linha única das sagas e campanhas, com "Ver todas (N)".
-    assert "rpgCarrossel.umaLinha(host, { bloco })" in APP
+def test_missao_no_computador_com_filtro_de_rank():
+    # Aventuras por rank (20/12): o rank deixou de ser um campo de filtro e virou a navegação, igual no celular e no
+    # computador; a lista do rank é uma grade só.
+    assert HTML.count('<button type="button" data-rank="') == 6 and "aventuras-filtro" not in HTML + AVENTURAS
     assert "missao-filtro" not in APP + UX and "missao-ver-bloqueadas" not in APP + UX
-    assert 'select.dataset.filtro = qual;' in (STATIC / "aventuras.js").read_text(encoding="utf-8")
+    assert "livres.filter((x) => x.rank === rank)" in AVENTURAS
 
 
 def test_preparar_missao_nao_repete_o_heroi_e_tem_um_aviso_so():
@@ -36,20 +37,20 @@ def test_treinar_e_arena_dizem_a_diferenca():
     assert '<details class="regra-curta treino-regra">' in HTML and "Nenhum dá XP" in HTML
 
 
-def test_campanhas_no_computador_em_uma_linha():
-    assert "function umaLinha(" in CARROSSEL and "carrossel-ver-todas" in CARROSSEL
-    assert "rpgCarrossel.umaLinha(caixa, { bloco: detalhe })" in (STATIC / "aventuras.js").read_text(encoding="utf-8")
-    assert ".carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }" in BLOCO
+def test_campanhas_no_computador_na_mesma_grade():
+    # A linha única com "Ver todas" era das seções por tipo, que saíram: as campanhas estão na lista do rank delas.
+    assert "umaLinha" not in AVENTURAS + APP and "painel.campanhas.map(daCampanha)" in AVENTURAS
+    # O "dense" era para o detalhe inline ocupar a linha embaixo do cartão; o detalhe virou janela e a grade é só de cartões.
+    assert "#lobby .aventuras-lista { display: grid; grid-template-columns: repeat(auto-fill," in AVENTURAS
+    assert "grid-auto-flow: row dense" not in AVENTURAS
 
 
 def test_saga_no_celular_sugere_o_proximo_passo():
-    # Fase 4.1: o "Enquanto isso" da aba Saga saiu com ela. O próximo passo mora em Aventuras: as missões ficam
-    # na mesma página das sagas, a vista Em andamento a um toque, e "Próxima aventura" segue embaixo de Em andamento.
+    # O próximo ato está no detalhe da saga, e a vista Em andamento fica a um toque, na mesma tela.
     assert 'id="saga-mais"' not in HTML and "function atualizarSagaMais(" not in APP
-    jogar = HTML.split('id="aventuras-painel-jogar"')[1].split('id="aventuras-painel-andamento"')[0]
-    assert 'id="aventuras-preparar"' in jogar and 'id="aventuras-sagas"' in jogar
-    andamento = HTML.split('id="aventuras-painel-andamento"')[1].split('id="aventuras-painel-historico"')[0]
-    assert 'id="aventuras-mais"' in andamento and 'data-vazio-acao="sagas">Ver sagas</button>' in andamento
+    assert '"Próximo: Ato " + proximo.numero + ", " + proximo.titulo' in AVENTURAS
+    vistas = HTML.split('id="aventuras-vistas"')[1].split("</div>")[0]
+    assert vistas.count('role="tab"') == 4 and 'id="aventuras-vista-andamento"' in vistas
 
 
 def test_nome_do_heroi_abre_a_tela_do_heroi():

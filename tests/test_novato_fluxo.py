@@ -187,7 +187,8 @@ def test_jogar_leva_a_preparacao_e_avisa_deck_vazio():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     # Redesenho de Heróis (19/12): o "Jogar" saiu do cartão do herói (a missão começa em Aventuras); o aviso do deck
     # vazio continua antes de "Preparar e iniciar".
-    assert "function irParaPreparacao()" in js and "if (!(await conferirDeck(cidadePersonagemId))) return;" in js
+    aventuras = (STATIC / "aventuras.js").read_text(encoding="utf-8")
+    assert "function irParaPreparacao()" in js and "!(await conferirDeck(cidadePersonagemId))) return;" in aventuras
     assert '"Montei seu deck inicial. Você pode trocar em Técnicas."' in js
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="jogar-aviso-deck"' in html and "Montar deck" in html and "Jogar assim mesmo" in html
@@ -343,7 +344,8 @@ async def test_dicas_do_primeiro_turno_so_na_primeira_missao_e_somem_de_vez(tmp_
 def test_textos_do_primeiro_contato():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "RPG de texto com narrador de IA. Crie um herói em 2 minutos e jogue na hora." in html
+    assert "RPG de texto com um Mestre que narra as suas escolhas. Crie um herói em 2 minutos e jogue na hora." in html
+    assert "narrador de IA" not in html.split('class="auth-pitch"')[1].split("</p>")[0]
     assert "Opcional, mas deixa o narrador mais fiel ao seu herói." in html
     assert html.count("data-conta-letras") == 3 and '"/" + campo.maxLength + " caracteres"' in js
     for dica in ("Escreva o que você faz ou toque numa sugestão.", "Se houver risco, o motor decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.", "O resultado muda a história."):
