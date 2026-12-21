@@ -194,7 +194,7 @@ def depois_da_tentativa(character, res: dict, chefe: dict, seed: str, mode: str,
 
 def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mode: str, profile: str) -> list[str]:
     """O chefe entra na luta, começa a iniciativa e ataca antes da próxima ação do herói."""
-    from app.engine.acao_inimigos import _enemy_turn, _iniciativa_suportada, _rolar_iniciativa
+    from app.engine.acao_inimigos import _enemy_turn, _iniciativa_suportada, _rolar_iniciativa, _veredito_iniciativa
 
     chefe["ativo"] = True
     chefe["zona"] = chefe.get("zona") or world.get("zona") or "corpo"
@@ -203,9 +203,15 @@ def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mo
     chave = _enemy_key(chefe)
     linhas: list[str] = []
     if _iniciativa_suportada(world):
-        # A ordem rolada vale da próxima rodada; nesta, quem começa é o chefe (ele ataca logo abaixo).
+        # A ordem rolada vale da próxima rodada; nesta, quem começa é o chefe (ele ataca logo abaixo). O veredito diz
+        # as duas coisas: o playtest do Farol (21/12, achado 7) viu "herói 16 × Elói 14" e "Elói começa", sem o porquê.
         _rolar_iniciativa(character, world, seed + "|chefe")
-        veredito = f"{chefe.get('nome') or 'O chefe'} começa: a conversa falhou."
+        ordem = world["iniciativa"]["ordem"]
+        depois = _veredito_iniciativa(ordem, False).rstrip(".")
+        depois = depois[:1].lower() + depois[1:] if ordem[0]["heroi"] else depois
+        totais = " × ".join(f"{'Você' if item['heroi'] else item['nome']} {item['valor']}" for item in ordem)
+        veredito = (f"{chefe.get('nome') or 'O chefe'} começa: a conversa falhou e ele ataca antes. "
+                    f"Da próxima rodada em diante, {depois} ({totais}).")
         anotar(seed + "|chefe|iniciativa|heroi", veredito=veredito)
         linhas.append(f"🎲 Iniciativa: {veredito}")
     world["inimigosAgiram"] = []
