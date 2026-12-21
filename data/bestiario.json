@@ -2111,6 +2111,16 @@
    "lore": "Duplo de vidro que se alimenta dos rostos de quem se perde no labirinto sob Calix; nasceu da vaidade de quem o ergueu.",
    "pergunta": "De quem é o rosto que o Reflexo Faminto mais quer roubar?",
    "pista": "Vive no coração do labirinto de espelhos, sob Calix."
+  },
+  "rei_sem_sombra": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Rei espectral de um reino que a própria sombra devorou; sentado há séculos no trono sob Ferrofundo, rouba as sombras dos vivos para não ser esquecido.",
+   "pergunta": "Qual é o nome esquecido do Rei Aldrek, que o trono aceita ouvir?",
+   "pista": "Espera na câmara do trono, no fundo da mina de Ferrofundo."
   }
  },
  "rotina": {

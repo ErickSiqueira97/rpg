@@ -188,6 +188,24 @@ furtividade, como o próprio Astra recomenda.
       - **CI:** as 4 falhas Python do PR são o mesmo job em 2 eventos (push + pull_request) × 2 versões
         (3.12/3.13), não um teste por versão; os logs pedem login (o `gh` não está autenticado nesta conta).
         A VM só tem 3.12: o 3.13 fica para o CI novo depois do push.
+- [x] 7. **Repreparo contra a main `b147239` (#346 + #347)** — merge de `origin/main` sobre `dc48afa` (árvore =
+      `a62674f7`). Sem push (a mesa publica).
+      - **Conflitos (3 arquivos, união dos dois lados em todos):**
+        - `app/engine/chefe.py` (`tentativa`): a branch tinha `distracao_preparada`, a main (#337) `fala_com_testemunha`;
+          ficaram as duas saídas antecipadas.
+        - `app/engine/npcs.py` — docstring: os campos `travessia`/`preparo` (Contrapeso) + `superacao`/
+          `aliadoDoHeroi`/`testemunha` (Lote 2) + `coacao` (#347). `contexto_do_teste`: `cdSegredo` (superação do
+          chefe, decidida antes em `chefe.py`) primeiro, depois `_contexto_de_travar`. `termos_secretos`: o
+          `_nome_secreto` da main e o filtro da branch (termo igual ao nome público não é segredo) juntos.
+        - `tests/test_guilda_contratos.py`: só o comentário (cita Contrapeso e Pedágio com 4 marcos).
+      - **Auto-merge conferido por grep:** `_travessia_as_claras` definido e chamado em `depois_da_acao` (ao lado de
+        `chamar_aliado_do_heroi` e `coacao_no_mundo`); `coacao`/`_coacao_na_cena` presentes; `CONTRAPESO` e `PEDAGIO`
+        em `CONTRATOS`; `app/story_progresso.py` = main (#346, `decisao_final_explicita`/`sem_viagem`) + a linha de
+        `travessia` em `falta_do_marco`.
+      - **Placares:** focados (contrapeso, lote1, lote2, pedágio ×2, horto, ninho, guilda, conclusão escolha final)
+        **177 passed**; vizinhança (npcs_furtividade, story, bug13, chefe cara a cara, conclusão missões) **70 passed**;
+        `ruff check app` limpo; catraca exit 0 (54 acima de 12, mypy 0; 1 ganho não gravado). Suíte completa fica
+        para o CI; a Falha 2 (carga) segue ambiental, não rodada aqui.
 
 ## Desvios e mudanças fora do contrato (declarados)
 

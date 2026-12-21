@@ -26,7 +26,12 @@ export class Elemento {
     this.open = false;
     this.value = "";
     this._texto = "";
-    this.style = {};
+    // Propriedades soltas (el.style.left) e as variáveis CSS do setProperty (mapa.js põe --mp-razao no contêiner).
+    this.style = {
+      setProperty(nome, valor) { this[nome] = String(valor); },
+      getPropertyValue(nome) { return this[nome] || ""; },
+      removeProperty(nome) { const v = this[nome] || ""; delete this[nome]; return v; },
+    };
   }
   get children() { return this.childNodes.filter((n) => n instanceof Elemento); }
   get firstChild() { return this.childNodes[0] || null; }

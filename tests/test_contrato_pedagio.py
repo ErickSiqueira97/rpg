@@ -28,9 +28,10 @@ def test_contrato_c_do_arco_a10_no_formato_dos_outros():
     assert guilda.rank_de_roteiro(PEDAGIO) == guilda.rank_por_nivel(PEDAGIO.recommended_level) == "C"
     assert validar_roteiro(PEDAGIO) == []
     assert len(PEDAGIO.beats) == 5 and "Contrato de rank C." in PEDAGIO.beats[0]
-    assert [k for _c, _r, k in PEDAGIO.markers] == ["narrativo", "inimigo", "final"]
+    # Marco novo paiLocalizado (docs/fases/fase-contratos-pedagio.md): o porão do casarão, antes do chefe.
+    assert [k for _c, _r, k in PEDAGIO.markers] == ["narrativo", "narrativo", "inimigo", "final"]
     mapa = mapa_da_missao(PEDAGIO.id)
-    assert mapa is not None and len([n for n in mapa["nos"] if n["tipo"] == "objetivo"]) == 3
+    assert mapa is not None and len([n for n in mapa["nos"] if n["tipo"] == "objetivo"]) == 4
 
 
 def test_balanceamento_igual_ao_do_outro_contrato_c_do_nivel_6():

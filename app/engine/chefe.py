@@ -7,6 +7,9 @@
 - Fora da luta, a tentativa que falha puxa a luta: o chefe toma a iniciativa e ataca na hora.
 - Convencer o chefe fora da luta pula a luta com ele: o chefe fica marcado "convencido" e a missão paga 25% a menos
   de XP (app/progressao.py). Matar ou render na luta paga cheio.
+- Superação pelo segredo (contratos do Lote 2): o ator ligado ao chefe pode declarar ``superacao`` (perícias e CD).
+  Com o segredo dele já descoberto (ator revelado pelas pistas), o teste dessas perícias contra o chefe vale a CD
+  declarada, cara a cara ou negociando na luta: a conversa tem matéria. Sem o segredo, segue o 20 natural.
 """
 
 from __future__ import annotations
@@ -42,30 +45,66 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     chefe = chefe_de_pe(world)
     if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}"):
         return None
-    from app.engine.npcs import distracao_preparada
+    from app.engine.npcs import distracao_preparada, fala_com_testemunha
 
     if distracao_preparada(world, chefe, folded, intent):
         return None  # distrair o guardião que se engana pelo segredo (o ritmo falso) não é convencê-lo
+    if fala_com_testemunha(world, folded):
+        return None  # perguntar à testemunha sobre o chefe não é falar com ele (pista de testemunha, app/engine/npcs.py)
     return chefe
 
 
+def superacao_pelo_segredo(world: dict, chefe: dict | None, pericia: object) -> dict | None:
+    """A ``superacao`` do ator ligado ao chefe, se o segredo já foi descoberto e a perícia é uma das declaradas."""
+    from app.engine.npcs import ator_do_inimigo
+
+    ator = ator_do_inimigo(world, chefe)
+    sup = (ator or {}).get("superacao")
+    if not isinstance(sup, dict) or not (ator or {}).get("revelado") or pericia not in (sup.get("pericias") or ()):
+        return None
+    return sup
+
+
+def intencao_contra(world: dict, chefe: dict, intent: dict) -> dict:
+    """A intenção do teste contra o chefe: só o 20 natural, ou a CD da superação pelo segredo."""
+    sup = superacao_pelo_segredo(world, chefe, intent.get("pericia"))
+    if sup is None:
+        return {**intent, "contraOChefe": True}
+    return {**intent, "contraOChefe": True, "cdSegredo": int(sup.get("cd") or 15),
+            "motivoCd": str(sup.get("motivo") or "o segredo descoberto abre a conversa")}
+
+
 def sucesso(total: int, cd: int, natural: int, intent: dict) -> bool:
-    """Teste comum: o total contra a CD. Contra o chefe: só o 20 natural."""
-    if intent.get("contraOChefe"):
+    """Teste comum: o total contra a CD. Contra o chefe: só o 20 natural (ou a CD, pelo segredo descoberto)."""
+    if intent.get("contraOChefe") and not intent.get("cdSegredo"):
         return int(natural) == NATURAL
     return total >= cd
 
 
-def ajustar_negociacao(alvo: dict, teste: dict) -> None:
-    """Negociar na luta: com o chefe, só o 20 natural decide; com os outros, a CD de sempre."""
+def ajustar_negociacao(alvo: dict, teste: dict, world: dict | None = None) -> None:
+    """Negociar na luta: com o chefe, só o 20 natural decide (ou a CD, pelo segredo); com os outros, a CD de sempre."""
     if not alvo.get("final"):
         return
     rolagem = teste["rolagem"]
     rolagem["contraOChefe"] = True
+    sup = superacao_pelo_segredo(world or {}, alvo, rolagem.get("pericia"))
+    if sup is not None:
+        _negociacao_pelo_segredo(teste, int(sup.get("cd") or 15), str(sup.get("motivo") or "o segredo abre a conversa"))
+        return
     teste["sucesso"] = int(rolagem.get("usado") or 0) == NATURAL
     rolagem["resultado"] = "sucesso" if teste["sucesso"] else "falha"
     teste["linha"] = re.sub(r"— (sucesso|falha)", "— " + rolagem["resultado"], teste["linha"], count=1)
     teste["linha"] += f" · {alvo.get('nome') or 'o chefe'} só se rende com um 20 natural"
+
+
+def _negociacao_pelo_segredo(teste: dict, cd: int, motivo: str) -> None:
+    rolagem = teste["rolagem"]
+    total = int(rolagem.get("total") or 0)
+    teste["sucesso"] = total >= cd
+    rolagem.update({"cd": cd, "margem": total - cd, "resultado": "sucesso" if teste["sucesso"] else "falha",
+                    "peloSegredo": True})
+    teste["linha"] = re.sub(r"vs CD \d+ — (sucesso|falha)", f"vs CD {cd} — {rolagem['resultado']}", teste["linha"], count=1)
+    teste["linha"] += f" · {motivo}"
 
 
 def foi_convencido(world: dict | None) -> dict | None:
@@ -79,7 +118,7 @@ def foi_convencido(world: dict | None) -> dict | None:
 def convenceu(rolagem: dict | None) -> bool:
     """Teste social contra o chefe vencido com o 20 natural (para app/story_progresso._venceu_sem_luta)."""
     return bool(isinstance(rolagem, dict) and rolagem.get("contraOChefe") and rolagem.get("resultado") == "sucesso"
-                and int(rolagem.get("usado") or 0) == NATURAL)
+                and (int(rolagem.get("usado") or 0) == NATURAL or rolagem.get("peloSegredo")))
 
 
 def _marcar_convencido(world: dict) -> None:
@@ -101,12 +140,18 @@ def depois_da_tentativa(character, res: dict, chefe: dict, seed: str, mode: str,
         return
     rolagem["contraOChefe"] = True
     nome = str(chefe.get("nome") or "O chefe")
+    sup = superacao_pelo_segredo(world, chefe, rolagem.get("pericia"))
+    if sup is not None:
+        rolagem["peloSegredo"] = True
     if rolagem.get("resultado") == "sucesso":
         chefe.update({"ativo": False, "superado": True, "convencido": True})
         _marcar_convencido(world)
-        linhas = [f"👑 20 natural: {nome} se deixa convencer e deixa de ser obstáculo."]
+        linhas = [f"🤝 {sup.get('linha') or nome + ' deixa de ser obstáculo.'}" if sup is not None
+                  else f"👑 20 natural: {nome} se deixa convencer e deixa de ser obstáculo."]
     else:
-        linhas = [f"⚔️ Só um 20 natural convence {nome}. Ele não se deixa convencer e parte para o ataque.",
+        falha = (f"⚔️ {nome} não aceita e parte para o ataque." if sup is not None
+                 else f"⚔️ Só um 20 natural convence {nome}. Ele não se deixa convencer e parte para o ataque.")
+        linhas = [falha,
                   *_puxa_a_luta(character, world, res.get("sheet") or {}, chefe, seed, mode, profile)]
     res["linhas"] = [*(res.get("linhas") or []), *linhas]
     world["ultimaLinhas"] = list(res["linhas"])
