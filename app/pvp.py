@@ -347,6 +347,20 @@ def _character_from(snapshot: dict) -> Character:
     )
 
 
+def _semente_do_turno(duel_id: str, duel, seat: int, world: dict, state: dict) -> str:
+    # Fase 2, Prompt 1: com a oferta de Inspiração aberta, o texto que não é resposta faz a oferta
+    # caducar e a ação nova se resolve — mas a vez e a rodada não andaram, e a semente do duelo é
+    # duel|rodada|assento: a rolagem nova seria o MESMO d20 que falhou, a oferta reabria e o duelo
+    # travava para sempre (o teste de tela ao vivo rodou 60 jogadas sem dano). Cada oferta caduca
+    # ganha um sufixo próprio na semente (e no id da rolagem, que é a mesma semente): a ação nova
+    # rola de verdade, como na missão, onde a semente anda com o turno.
+    semente = f"{duel_id}|{duel['round']}|{seat}"
+    if isinstance(world.get("ofertaInspiracao"), dict):
+        state["ofertasCaducas"] = int(state.get("ofertasCaducas") or 0) + 1
+        semente += f"|caduca{state['ofertasCaducas']}"
+    return semente
+
+
 class DuelService:
     def __init__(self, narrator):
         self.narrator = narrator
@@ -929,16 +943,7 @@ class DuelService:
             actor = _character_from(parts[seat])
             world = state["mundos"][str(seat)]
             _defesa_do_oponente(world, parts[other_seat], state["mundos"][str(other_seat)])
-            # Fase 2, Prompt 1: com a oferta de Inspiração aberta, o texto que não é resposta faz a oferta
-            # caducar e a ação nova se resolve — mas a vez e a rodada não andaram, e a semente do duelo é
-            # duel|rodada|assento: a rolagem nova seria o MESMO d20 que falhou, a oferta reabria e o duelo
-            # travava para sempre (o teste de tela ao vivo rodou 60 jogadas sem dano). Cada oferta caduca
-            # ganha um sufixo próprio na semente (e no id da rolagem, que é a mesma semente): a ação nova
-            # rola de verdade, como na missão, onde a semente anda com o turno.
-            semente = f"{duel_id}|{duel['round']}|{seat}"
-            if isinstance(world.get("ofertaInspiracao"), dict):
-                state["ofertasCaducas"] = int(state.get("ofertasCaducas") or 0) + 1
-                semente += f"|caduca{state['ofertasCaducas']}"
+            semente = _semente_do_turno(duel_id, duel, seat, world, state)
             # Vida dos dois antes do turno: a tela mostra o placar antigo enquanto os dados rolam.
             vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
             history = self._rows(
