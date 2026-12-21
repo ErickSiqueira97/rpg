@@ -1,0 +1,59 @@
+# Fase: cor própria do selo ES + banner do cervo espectral (Grimdale)
+
+Branch `caju/evento-es-cor-banner`, a partir da `main` `1c6fa4c` (pós-#358).
+Ordem do Erick (21/12 20:06): "a cor do ES tem que ser diferente". No mesmo PR, o banner provisório da missão
+(silhueta de cervo em SVG) vira a arte aprovada do chefe (`banner-cervo-v1.png`).
+
+## Checkpoint (fonte da verdade)
+
+- [x] 0. Leitura: `static/styles.css` (variáveis `--rank-*`), `static/ux.css` (cartão, losango, regras antigas por
+  `data-rank`), `static/carrossel.js` (`carta()`), `static/aventuras.js` (`preencherJanela`), `app/mapas.py`
+  (`portal_do_evento`), `static/app.js` (`mostrarEvento`), importador (`scripts/gerador/assets.py`,
+  `superficies.py`, `entrada.py`), `docs/arte/banners.md`.
+- [x] 1. Doc da fase + PR aberto (número abaixo).
+- [ ] 2. Cor do ES: `--evento-cor` em `styles.css`; cartão, topo, losango e "ES · Especial" do detalhe.
+- [ ] 3. Teste da cor (CSS + JS do cartão).
+- [ ] 4. Importador: banner pintado em WebP de verdade (modo novo por dado da entrada).
+- [ ] 5. Banner do cervo: entrada aponta a arte aprovada, missão regerada pela via oficial, provisórios removidos.
+- [ ] 6. Verificação: testes focados + vizinhança + JS + ruff + catraca + checadores nas 3 resoluções com prints.
+- [ ] 7. Corpo do PR atualizado + operação de merge na fila.
+
+## Decisões
+
+### Cor: `--evento-cor` (azul-gelo)
+
+- Onde nasce: `static/styles.css`, ao lado das `--rank-*`. É o único hex novo do PR.
+- Como entra no cartão: `carta()` marca também o `article` com `data-selo` quando há selo de evento. A regra
+  `#lobby .carta-carrossel[data-selo]` (e o próprio `.carta-rank[data-selo]`) troca `--rank-cor` por
+  `var(--evento-cor)`. Por que no `article` e não com `:has()`: a moldura e o topo colorido são do `article`; marcar o
+  dono deixa a regra com a mesma forma das de rank (`[data-rank]`), sem depender de `:has()` em aparelho antigo, e
+  o seletor ganha especificidade igual à das regras de rank, vindo depois delas. O `data-rank` do selo e do cartão
+  continua "E" (o checador de Aventuras lê o rank do `dataset.rank`, correção `a68623f` do #358).
+- Detalhe: o `<small>` do cabeçalho da janela ganha `data-selo` quando o item tem sigla e uma regra pinta o texto com
+  a cor de evento. Item comum: o atributo sai, nada muda.
+
+### Banner: modo `banner_formato: webp` no importador
+
+O importador só sabia embrulhar o banner num SVG (WebP em base64, porque o canal de push antigo só levava texto) na
+proporção da carta (2,28:1). O push agora é git de verdade e o padrão dos banners pintados é 3:1 em WebP. Para
+trocar o banner **pela entrada** e regerar pela via oficial, o importador ganha um modo de dado, não código por
+missão:
+
+- `assets.banner_formato: webp` (padrão `svg`, que não muda nada para as outras missões geradas);
+- `assets.banner_faixa_topo: <y>`: a linha da arte-fonte onde começa a faixa 3:1 (largura toda);
+- saída: `static/art/banners/<id>.webp` (1536×512) e `<id>-768.webp` (768×256, ≤ 40.960 B), binários; o JSON da
+  missão passa a `"banner": "<id>.webp"` e o `banner.js` pede a `-768.webp` no cartão.
+
+## Divergências do plano (nomeadas)
+
+- O importador mudou (Python), porque a entrada não tinha como pedir WebP 3:1. É mudança do importador (vale para
+  qualquer missão futura com banner pintado), não código por missão.
+- A faixa 3:1 na largura toda da arte (2688 px) tem 896 px de altura dos 1536: não cabe o cervo com cascos e reflexo.
+  O recorte (y = 16..912) mantém a galhada inteira, a cabeça e o corpo; as pernas saem do quadro abaixo do peito.
+- Portal no mapa: `app/mapas.py` monta o nó com `"sigla": "ES"`, mas nenhum arquivo de `static/` desenha esse nó
+  hoje (o mapa-múndi da Guilda ainda não existe; o portal aparece como a faixa do topo). A faixa do topo não mostra
+  sigla nem selo. Nos dois lugares não há selo para colorir sem criar componente novo (gate criativo): fica nomeado.
+
+## Verificação
+
+(preenchido a cada passo)
