@@ -73,10 +73,11 @@ def _modelos():
         ("escolta", "Escolta {por}",
          "Levar um carregador da Guilda e sua carga {por}, passar pela emboscada e decidir o destino da carga.",
          ("Na saída, o carregador da Guilda pede pressa: a carga vale mais do que ele pode dizer.",
-          "Há dois caminhos {por}; ler o terreno ou ouvir os moradores mostra o mais seguro.",
+          "Há dois caminhos {por}: o atalho pelo trecho estreito, rápido e exposto, e a volta longa, segura e "
+          "cansativa; ler o terreno ou ouvir os moradores mostra o preço de cada um.",
           "No trecho mais estreito vem a emboscada: {inimigo}. Dá para lutar, enganar, subornar ou dar a volta.",
           "Na chegada, o carregador hesita: entregar a carga ao destinatário, devolvê-la à Guilda ou abri-la."),
-         (("rotaEscolhida", "Rota segura escolhida", "narrativo"),
+         (("rotaEscolhida", "Rota escolhida", "narrativo"),
           ("emboscadaVencida", "Emboscada superada", "inimigo"),
           ("destinoDaCarga", "Destino da carga decidido", "final")),
          ("Escolher a rota", "Passar pela emboscada", "Decidir o destino da carga")),

@@ -294,3 +294,47 @@ ESCOLHAS: dict[str, dict] = {
 
 # Missões geradas pelo importador (scripts/gerar_missao.py): a escolha mora no data/missoes/<id>.json.
 ESCOLHAS.update(_dados_missoes.escolhas())
+
+
+# Rotina, molde da escolta (docs/fases/fase-rotina-escolta.md): o marco rotaEscolhida é esta escolha. A rota curta
+# enfrenta a emboscada inteira, mas a pressa paga Runas e dá uma pista do trecho estreito; a rota longa encontra a
+# emboscada pela metade, ao custo do desgaste da volta e sem o bônus. Uma escolha por contrato (5 lugares × 6 ranks),
+# montada do texto-molde abaixo. Os nomes de bando variam em gênero e número: o sujeito é sempre "a emboscada de".
+# Por rank: (Runas da rota curta, fração da vida da emboscada que a rota longa tira, PV gastos na rota longa).
+_ESCOLTA_POR_RANK = {"E": (5, 0.2, 2), "D": (8, 0.2, 3), "C": (10, 0.2, 4), "B": (12, 0.2, 6), "A": (15, 0.2, 8),
+                     "S": (15, 0.2, 10)}
+_ESCOLTA_PERGUNTA = ("O carregador aponta os dois caminhos {por}: o atalho pelo trecho estreito, território de {bando}, "
+                     "ou a volta longa e segura, que cansa e atrasa a entrega. Qual rota a escolta pega?")
+_ESCOLTA_CURTA = ("curta", "Rota curta, pelo atalho", "Pego a rota curta, pelo atalho do trecho estreito.",
+                  ("rota curta", "atalho", "trecho estreito", "caminho curto"),
+                  "Pegou a rota curta pelo trecho estreito {de}.",
+                  "pegou a rota curta, chegou cedo e o destinatário pagou a pressa em Runas, mas a emboscada de "
+                  "{bando} esperava inteira no atalho.",
+                  "No trecho estreito {de}, a emboscada de {bando} sai do alto das pedras: quem chega cedo vê o "
+                  "bando antes de ser visto.")
+_ESCOLTA_LONGA = ("longa", "Rota longa, pela volta", "Pego a rota longa, dando a volta segura.",
+                  ("rota longa", "volta longa", "volta segura", "caminho longo", "dando a volta"),
+                  "Pegou a rota longa e segura {por} e sentiu o desgaste da volta.",
+                  "pegou a volta longa, a emboscada de {bando} se cansou de esperar e chegou pela metade, mas a "
+                  "caminhada custou fôlego e a gorjeta da pressa.")
+
+
+def _escolhas_da_escolta() -> dict[str, dict]:
+    from app.rotina import LUGARES, PREFIXO
+
+    saida = {}
+    for lugar in LUGARES:
+        campos = {**{k: v for k, v in lugar.items() if isinstance(v, str)}, "bando": lugar["inimigos"]["escolta"]}
+        cid, crot, ctex, cpal, cdia, ceco, cpista = _ESCOLTA_CURTA
+        lid, lrot, ltex, lpal, ldia, leco = _ESCOLTA_LONGA
+        for rank, (runas, chefe, vida) in _ESCOLTA_POR_RANK.items():
+            saida[f"{PREFIXO}escolta-{lugar['id']}-{rank.lower()}"] = {
+                "pergunta": _ESCOLTA_PERGUNTA.format(**campos), "opcoes": (
+                    _op(cid, crot, ctex, cpal, cdia.format(**campos), ceco.format(**campos),
+                        pista=cpista.format(**campos), runas=runas),
+                    _op(lid, lrot, ltex, lpal, ldia.format(**campos), leco.format(**campos), chefe=chefe, vida=vida),
+                )}
+    return saida
+
+
+ESCOLHAS.update(_escolhas_da_escolta())

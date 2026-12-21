@@ -22,7 +22,8 @@ def _fold(texto: str) -> str:
 
 
 def da_missao(world: dict | None) -> dict | None:
-    """A escolha da missão solo do mundo, ou None (grupo, saga, Prova, rotina e duelo não têm)."""
+    """A escolha da missão do mundo, ou None (Prova e duelo nunca têm; os demais, só os registrados em ESCOLHAS —
+    entre as rotinas, a rota da escolta)."""
     if not isinstance(world, dict) or isinstance(world.get("prova"), dict) or world.get("pvp"):
         return None
     return ESCOLHAS.get(str(world.get("roteiroId") or ""))
