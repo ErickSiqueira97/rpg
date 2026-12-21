@@ -77,6 +77,7 @@ if (!document.querySelector("#aventuras-estilo")) {
 
 const $ = (sel) => document.querySelector(sel);
 const RANKS = rpgCarrossel.RANKS;
+const FALTA_PROVA = "fazer a Prova da Guilda";
 const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída" };
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
 

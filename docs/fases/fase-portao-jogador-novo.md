@@ -114,3 +114,69 @@ Commits da emenda: `2c420ea` (guilda/ADM), `39a2c1c` (banner), `fa376d0` (test_u
 
 PR1 + emenda de 19:04 concluídos e commitados. Pronto para o coordenador revisar, rodar a suíte completa no CI,
 empurrar e abrir o PR (sem push daqui).
+
+## Rodada de 21/12: testes de tela vermelhos do PR #328
+
+### Merge da main (`86c54e2`, main `3356093`)
+
+- **Conflito único: `static/aventuras.js`.** A branch tinha tirado `FALTA_PROVA` (o banner da Prova saiu na emenda) e a
+  main acrescentou `QUEDA` (modo único) na linha seguinte. Ficaram os dois comportamentos: sem banner e com o aviso da queda.
+- `app/rotas_sagas.py` mesclou sozinho; conferido: `_roteiro_liberado(..., adm=)` do portão e `_mundo_da_saga` sem `body`
+  da main convivem. `app/rotina.py` e `app/contratos.py` não foram editados nesta rodada.
+
+### As "2 falhas" são uma só, contada duas vezes
+
+No head `1f75cb1`, o único job vermelho é `testes de tela`, que roda duas vezes (evento `push`, job 156434912145, e evento
+`pull_request`, job 156435046868). O conector não dá o log do job, então o passo foi identificado por reprodução.
+
+**Causa: o script `checar-aventuras.mjs` codificava a regra anterior ao portão.** Não é a main nova nem o ambiente.
+
+| Árvore | `checar-aventuras.mjs` |
+|---|---|
+| main limpa `3356093` | 211 OK, 0 falhas |
+| head do CI `1f75cb1` (antes do merge) | 203 OK, **8 falhas** |
+| branch mesclada `86c54e2`, script antigo | **as mesmas 8 falhas** |
+| branch com `9e37a76` | 226 OK, 0 falhas |
+
+As 8 falhas:
+
+1. Seis vezes "rank E ... (faltam prova-da-guilda)" (3 tamanhos x 2 visões): o herói recém-criado não vê a Prova antes do
+   Farol, que é a regra do Erick.
+2. "Iniciar cria a aventura (1 → 1)": o script ia à Guilda iniciar a Prova com esse mesmo herói.
+3. "os 2 votos ficam à vista": cascata da anterior. A captura mostra a folha "Missão salva", aberta pelo "Iniciar",
+   por cima dos botões de voto.
+
+**Divergência nomeada: teste migrado, não afrouxado.** A Prova só é dispensada da lista do herói que ainda não concluiu o
+Farol, e nesse caso o script agora exige que ela NÃO apareça e que só o Farol esteja aberto. Um herói novo, com o Farol
+concluído (gravado no banco local, porque o narrador falso não fecha missão), cobre o resto: todos os ranks completos, Prova em
+primeiro e única aberta, caminho da Guilda e "Iniciar" criando a saga da Prova.
+
+### Falhas intermitentes vistas só localmente
+
+Apareceram com a máquina carregada (carga 5 a 10) e não se repetiram:
+
+- `checar-ci` "#lobby aparece": 2 na branch e **3 na main limpa** (rodadas em paralelo). Provada como ambiental.
+- `checar-aventuras`, nas partes "Iniciar" depois do Farol e "abandonar": uma falha cada, com a carga entre 6 e 19. O script
+  dava um tempo fixo (2,5 s e 0,9 s); agora espera a mesa e o cartão aparecerem, com as mesmas asserções. Uma rodada também caiu
+  por `page.goto` estourar 8 s (carga 19).
+- `checar-duelo-ao-vivo` "aceitar abre a tela do duelo para B" e `checar-aventuras` "saguão com 8 assentos" (412): uma vez cada,
+  só na branch, verdes ao repetir. **Não têm prova na main**; a suspeita é a espera fixa dos scripts. Se voltarem no CI, investigar.
+
+### Publicação: por que `FALTA_PROVA` voltou (`1c7f882`)
+
+O `push-files` cria um commit comum, sem a main como pai. Publicar o resultado do merge assim deixaria o PR em conflito em
+`aventuras.js` (simulado com `git merge-tree`), e o CI de `pull_request` não roda com conflito. A constante volta, **sem uso**,
+à linha onde a main a tem; o banner continua fora. Com isso vão só os 3 arquivos desta frente sobre `1f75cb1`, e o merge simulado
+com a main dá a mesma árvore testada aqui. Limpeza pendente: tirar a constante depois que o PR entrar.
+
+### Placares desta rodada
+
+- **Telas (os 5 scripts do CI, branch mesclada):** `checar-ci` 227 OK, `checar-duelo-ao-vivo` 16, `checar-termo-a1` 33,
+  `checar-aventuras` 226, `checar-herois-tecnicas` 35; 0 falhas.
+- **`checar-aventuras` na versão final do script:** 226 OK e 0 falhas nas duas árvores que o CI vai ver, a mesclada
+  (`pull_request`) e a publicada sobre `1f75cb1` (`push`). Nesta última, `checar-herois-tecnicas` também: 35 OK.
+- **Vizinhança Python (154 arquivos, sem `test_carga`):** 2453 testes, todos verdes, somando as partes (as duas primeiras
+  bateram no limite de 25 min por lentidão da máquina e o restante rodou à parte).
+- `test_jornada_de_e_ate_s_pela_api` leva 799 s aqui e 784 s na main limpa: é a máquina, não o portão.
+- **JS:** 276/276. **`ruff check .`** limpo. **Catraca** exit 0 (55 funções acima de 12, mypy 0).
+- A suíte completa fica para o CI.
