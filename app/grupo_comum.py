@@ -13,7 +13,7 @@ MIN_JOGADORES, MAX_JOGADORES = 2, 8
 CONVITE_SEGUNDOS = 48 * 3600
 
 
-MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo tempo
+MAX_MESAS_ABERTAS = 1  # mesas ativas (sala, em jogo ou pausada) em que uma conta participa ao mesmo tempo
 
 
 # Mesma resposta para nome inexistente e para quem não pode ser convidado: não revela se a conta existe.
@@ -74,6 +74,11 @@ PAUSA_CONVITE_SEGUNDOS = 5 * 60
 RECONVITE_SEGUNDOS = 60
 
 
+# A concentração é de cada herói: cada um sustenta a sua, e perder o foco não derruba a do outro. Só existe no
+# herói: a cópia que mesas antigas guardaram no mundo comum não tem dono (era de quem agiu por último), não vaza
+# para a visão de ninguém e o primeiro _devolver a apaga.
+SO_DO_HEROI = ("concentracao", "_danoConcentracao")
+
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "condicaoMagica", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
@@ -82,7 +87,8 @@ VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax
           "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
           "sumido", "tamanho", "noAr", "resisteVeneno", "pulso", "piscante", "paredeVento", "forro", "esperanca", "circulo",
           "nevoa", "maldicaoSolta",
-          "fugaHeroi", "caca")  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
+          "fugaHeroi", "caca",  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
+          *SO_DO_HEROI)
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -216,7 +222,7 @@ def _copia(valor):
 def _visao(mundo: dict, heroi: dict) -> dict:
     """O mundo como o motor vê para um herói: o comum, os números dele e só os inimigos da frente dele."""
     # A última rolagem e a rodada de ações são de cada herói (bug 21, 15/12): a do mundo comum é de antes.
-    v = _copia({k: val for k, val in mundo.items() if k not in {"grupo", "ultimaRolagem", "turno"}})
+    v = _copia({k: val for k, val in mundo.items() if k not in {"grupo", "ultimaRolagem", "turno", *SO_DO_HEROI}})
     v.update(_copia(heroi))
     frente = heroi.get("local") or ""
     if (mundo.get("grupo") or {}).get("frentes"):
@@ -247,6 +253,8 @@ def _devolver(mundo: dict, heroi_id: str, resolvido: dict, frente: str) -> None:
         if k not in VITAIS and k not in {"grupo", "inimigos"}:
             mundo[k] = val
     mundo["inimigos"] = comuns
+    for k in SO_DO_HEROI:
+        mundo.pop(k, None)
 
 
 def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:

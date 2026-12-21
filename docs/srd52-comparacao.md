@@ -387,6 +387,15 @@ Vontade, Enredar, Chama Sagrada, Bola de Fogo, Relâmpago). Ficam fora, por deci
 da lei (plebeu, guarda, capitão da guarda, nobre, soldado, acólito e batedor) e as outras 10 fichas de forma dos
 licantropos.
 
+**Lote 3, monstruosidades e aberrações, PR #315.** Entram 37 Caçadas. Os monstros da mitologia ficam com o nome
+de sempre (Harpia, Grifo, Hipogrifo, Basilisco, Cocatriz, Mantícora, Quimera, Medusa, Hidra, Roca, Minotauro); os
+inventados para o D&D ganham nome nosso (Rói-Ferro, Arca Faminta, Garra-de-Penas, Verme Colossal e outros). O olhar
+do basilisco e da medusa, passivo no SRD, vira a ação especial (vigor, petrificado por 1 rodada). Dois ajustes à mão,
+no campo `ajuste` dos textos: o Verme Colossal sai do topo de todas as faixas (vida 120, CA 17, +9, 3d8+4; sem isso
+a classe mais fraca venceria 5% das lutas), e o Verme Fervente fica imune só a fogo e resiste a frio, pela regra do
+jogo de no máximo uma imunidade a dano. O Aboleth, que tem ação lendária, entra no Lote 8; o Merrow, marinho, fica
+adiado.
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,

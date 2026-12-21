@@ -43,9 +43,9 @@ async function emAndamento(p) {
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
   await p.waitForTimeout(600);
   await p.evaluate(() => document.querySelector("#aventuras-vista-andamento").click());
-  await p.waitForFunction(() => [...document.querySelectorAll("#aventuras-painel-andamento button")].some((e) => /Continuar/.test(e.textContent) && e.checkVisibility()),
+  await p.waitForFunction(() => [...document.querySelectorAll("#aventuras-painel button")].some((e) => /Continuar/.test(e.textContent) && e.checkVisibility()),
     null, { timeout: 8000 }).catch(() => {});
-  await p.evaluate(() => [...document.querySelectorAll("#aventuras-painel-andamento button")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
+  await p.evaluate(() => [...document.querySelectorAll("#aventuras-painel button")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
   await p.waitForSelector("#retomar-dialog[open] [data-retomar=continuar]", { timeout: 5000 }).catch(() => {});
   await p.evaluate(() => document.querySelector("#retomar-dialog[open] [data-retomar=continuar]")?.click());
 }
@@ -134,10 +134,10 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
   // Fase 4.1: a aba Saga saiu; sagas, missões e contratos moram em Aventuras (Para jogar, uma seção por tipo).
   await aba("aventuras"); await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
-  await tela(p, erros, "aventuras", "#aventuras-preparar .achar");
+  await tela(p, erros, "aventuras", "#aventuras-ranks");
   await p.evaluate(() => document.querySelector("#aventuras-vista-andamento")?.click()); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras .carta-carrossel")?.checkVisibility())),
-    `${tag} aventuras: Em andamento mostra a saga começada`);
+  ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras-lista .carta-carrossel")?.checkVisibility())),
+    `${tag} aventuras: Em andamento mostra a aventura começada`);
   await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");

@@ -12,7 +12,8 @@ from __future__ import annotations
 DICAS: tuple[dict, ...] = (
     {"id": "morte", "titulo": "Caído a 0 PV",
      "texto": "Cada ação agora é um teste contra a morte: no d20, 10 ou mais é sucesso. Com 3 sucessos você se "
-              "levanta com 1 PV; com 3 falhas é derrota, sem recompensa. Se preferir, Abandonar missão "
+              "levanta com 1 PV; com 3 falhas é derrota, sem recompensa. Com inimigo de pé, ele segue atacando "
+              "você no chão, e cada golpe conta falha. Se preferir, Abandonar missão "
               "devolve o herói à cidade com a vida cheia.",
      "quando": "vida chega a 0"},
     {"id": "pocao", "titulo": "Poção de Cura",

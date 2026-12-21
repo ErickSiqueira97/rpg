@@ -151,8 +151,8 @@ def _servo(world: dict, dados: dict, nome: str, mod: int = 0, cd: int = 12, **_k
 def _matilha(world: dict, dados: dict, nome: str, mod: int = 0, cd: int = 12, **_kw) -> list[str]:
     rodadas, alvos = int(dados.get("rodadas") or 10), int(dados.get("alvos") or 2)
     tecnica = str(dados.get("tecnica") or "")
-    outros = [a for a in world.get("aliados") or [] if a.get("tecnica") != tecnica]
-    matilha = _aliado(world, dados, nome, mod=mod, cd=cd, rodadas=rodadas, alvos=alvos)
+    outros = [a for a in world.get("aliados") or [] if not _m3().do_dono(world, a, tecnica)]
+    matilha = {**_aliado(world, dados, nome, mod=mod, cd=cd, rodadas=rodadas, alvos=alvos), "dono": _fonte(world)}
     world["aliados"] = [*outros, matilha]
     return [f"{nome}: por {rodadas} rodadas a matilha ataca até {alvos} inimigos a cada rodada (1d{matilha['dado']} + "
             f"{matilha['danoMod']} de {DANO_NOMES.get(matilha['tipoDano'], matilha['tipoDano'])} em cada um)."]
@@ -305,7 +305,8 @@ def depois_da_area(world: dict, t) -> list[str]:
     if isinstance(zona, dict):
         rodadas = int(zona.get("rodadas") or 10)
         world["zonaCondicao"] = {"condicoes": list(zona.get("condicoes") or []), "salvar": str(efeito.get("salvar") or "vigor"),
-                                 "alvos": int(efeito.get("alvos") or 3), "cd": t.dc, "rodadas": rodadas, "fonte": nome}
+                                 "alvos": int(efeito.get("alvos") or 3), "cd": t.dc, "rodadas": rodadas, "fonte": nome,
+                                 "dono": _fonte(world)}
         linhas.append(f"{nome} fica: a cada rodada pede a salvaguarda de novo ({rodadas} rodadas, enquanto você se "
                       "concentra).")
     vento = efeito.get("paredeVento")

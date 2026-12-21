@@ -96,8 +96,12 @@
     return t;
   }
 
-  // Rótulos que se encostam: o mais importante fica; o outro tenta ir para cima do ponto e,
-  // se ainda bater, some (o nome continua no título do ponto, no painel e na lista).
+  // Rótulos: cada um fica INTEIRO dentro da área do mapa, na vista atual (Ajuste 2, 20/12: com zoom ou deslize o nome
+  // saía pela borda e era cortado). Em ordem de importância, cada rótulo tenta o seu lado (abaixo ou acima do ponto) e o
+  // lado espelhado; em cada um desliza na horizontal para dentro da borda. Fica no primeiro lado que caiba sem sair do
+  // mapa, sem encostar noutro rótulo e sem ficar sob os botões de zoom; se nenhum servir, ou se o próprio ponto está
+  // fora da vista, some (o nome continua no título do ponto, no painel e na lista).
+  const FOLGA_BORDA = 6; // px: a plaqueta passa 5 px do texto
   function evitarSobreposicao(inst) {
     const rotulos = [...inst.svg.querySelectorAll(".mp-no .mp-rotulo")];
     rotulos.forEach((r) => { r.removeAttribute("data-oculto"); r.removeAttribute("data-acima"); r.setAttribute("transform", ""); });
@@ -107,23 +111,48 @@
         + (g.dataset.estado === "disponivel" ? 2 : 0) + (g.dataset.importante === "true" ? 1 : 0);
     };
     const visiveis = rotulos.filter((r) => r.getBoundingClientRect().width > 0).sort((a, b) => peso(b) - peso(a));
+    const area = inst.svg.getBoundingClientRect();
+    const v = inst.vista;
+    // Sem área medida (diálogo ainda fechado), só a colisão entre rótulos.
+    const medida = area.width > 0 && area.height > 0 && v;
+    const lim = medida && { left: area.left + FOLGA_BORDA, right: area.right - FOLGA_BORDA, top: area.top + FOLGA_BORDA, bottom: area.bottom - FOLGA_BORDA };
+    // px da tela → unidades do grupo do ponto (que tem o scale de escalarNos).
+    const pxParaLocal = medida ? (v.w / area.width) / (inst.fator || 1) : 1;
     const colocadas = [];
+    const zoomUi = inst.zoomUi && inst.zoomUi.getBoundingClientRect();
+    if (zoomUi && zoomUi.width > 0) colocadas.push({ left: zoomUi.left - 4, right: zoomUi.right + 4, top: zoomUi.top - 4, bottom: zoomUi.bottom + 4 });
     const bate = (a) => colocadas.some((b) => !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom));
+    // "fora" mede o texto em si (a folga da plaqueta já está em lim); a caixa de colisão tem 2 px a mais.
+    const fora = (c) => lim && (c.left + 2 < lim.left - 0.5 || c.right - 2 > lim.right + 0.5 || c.top + 1 < lim.top - 0.5 || c.bottom - 1 > lim.bottom + 0.5);
     const caixa = (r) => { const c = r.getBoundingClientRect(); return { left: c.left - 2, right: c.right + 2, top: c.top - 1, bottom: c.bottom + 1 }; };
+    // Põe o rótulo no lado pedido (dy local) e o empurra para dentro na horizontal; devolve a caixa final.
+    const colocar = (r, dy) => {
+      r.setAttribute("transform", dy ? `translate(0 ${dy.toFixed(1)})` : "");
+      if (!lim) return caixa(r);
+      const c = r.getBoundingClientRect();
+      const dxPx = c.width > lim.right - lim.left ? 0 : c.left < lim.left ? lim.left - c.left : c.right > lim.right ? lim.right - c.right : 0;
+      if (dxPx) r.setAttribute("transform", `translate(${(dxPx * pxParaLocal).toFixed(1)} ${(dy || 0).toFixed(1)})`);
+      return caixa(r);
+    };
     visiveis.forEach((r) => {
-      let c = caixa(r);
-      if (bate(c)) {
-        // Acima do ponto: espelha a distância do texto em relação ao marco.
-        const altura = r.getBBox().height;
-        const y = Number(r.getAttribute("y")) || 36;
-        // Só o rótulo de baixo tenta subir; o que já está em cima (borda de baixo) não desce de volta.
-        if (y < 0) { r.dataset.oculto = "true"; return; }
-        r.setAttribute("transform", `translate(0 ${-(2 * y + altura - 8)})`);
-        r.dataset.acima = "true";
-        c = caixa(r);
-        if (bate(c)) { r.setAttribute("transform", ""); r.removeAttribute("data-acima"); r.dataset.oculto = "true"; return; }
+      if (medida) {
+        const g = r.closest(".mp-no");
+        const px = area.left + ((Number(g.dataset.x) - v.x) / v.w) * area.width, py = area.top + ((Number(g.dataset.y) - v.y) / v.h) * area.height;
+        if (px < area.left || px > area.right || py < area.top || py > area.bottom) { r.dataset.oculto = "true"; return; }
       }
-      colocadas.push(c);
+      // O outro lado espelha a caixa do texto em relação ao centro do ponto (mesma distância do marco).
+      let espelho = 0;
+      try { const b = r.getBBox(); espelho = -(2 * b.y + b.height); } catch (e) { espelho = 0; }
+      for (const dy of espelho ? [0, espelho] : [0]) {
+        const c = colocar(r, dy);
+        if (!fora(c) && !bate(c)) {
+          if (dy) r.dataset.acima = "true";
+          colocadas.push(c);
+          return;
+        }
+      }
+      r.setAttribute("transform", "");
+      r.dataset.oculto = "true";
     });
     ajustarPlaquetas(inst);
   }
@@ -286,6 +315,7 @@
         });
         if (faltam.length > MAX_OBJETIVOS) ul.append(h("li", "mp-mais", "e mais " + (faltam.length - MAX_OBJETIVOS)));
         p.append(ul);
+        faltam.filter((o) => o.dica).forEach((o) => p.append(h("p", "mp-nota", o.dica))); // o que falta (app/desfecho.py)
       } else {
         p.append(h("p", "mp-nota", "Todos os objetivos daqui foram cumpridos."));
       }
@@ -364,17 +394,19 @@
     const largura = inst.svg.clientWidth || inst.svg.getBoundingClientRect().width;
     if (!largura) return;
     const f = Math.min(8, Math.max(0.35, (inst.vista.w / largura) * ESCALA_NO));
+    inst.fator = f;
     inst.alvo.dataset.largo = largura >= 600 ? "true" : "false"; // tela larga: todos os rótulos cabem
     inst.svg.querySelectorAll(".mp-no[data-id], .mp-contador-g").forEach((g) => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${f.toFixed(3)})`));
     evitarSobreposicao(inst);
   }
-  // Proporção da área de desenho (altura/largura). Embutido, é a da carta; em tela cheia, a da tela.
+  // Proporção da área de desenho (altura/largura), medida. A área tem a proporção da própria carta (montar põe o
+  // aspect-ratio dela no svg, também em tela cheia), então a vista inteira é a carta exata, sem faixa.
   function proporcaoTela(inst) {
     const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
-    return inst.cobrir && inst.svg.clientWidth && inst.svg.clientHeight ? inst.svg.clientHeight / inst.svg.clientWidth : H / W;
+    return inst.svg.clientWidth && inst.svg.clientHeight ? inst.svg.clientHeight / inst.svg.clientWidth : H / W;
   }
-  // Enquadrar (fit to view): a carta INTEIRA cabe na área, centrada; sobra margem dos lados ou em cima
-  // e embaixo, nunca um corte (antes a tela cheia "cobria" a tela e cortava o topo e o título da carta).
+  // Enquadrar (fit to view): a carta INTEIRA cabe na área, centrada, sem zoom além do necessário. Se a área
+  // fugir da proporção da carta (arredondamento), a sobra é mínima e nunca um corte.
   function vistaInteira(inst) {
     const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
     const r = proporcaoTela(inst);
@@ -396,27 +428,13 @@
   }
 
   function enquadrar(inst) {
-    inst.preenchido = false;
     inst.vista = vistaInteira(inst);
     inst.larguraBase = inst.vista.w;
     inst.enquadrado = true;
     aplicarVista(inst);
   }
-  // Tela cheia com a tela em pé (D3): a carta ocupa a altura toda, sem faixas escuras em cima e embaixo,
-  // centrada em "Você está aqui" (ou no ponto disponível); arrastar mostra os lados e "Enquadrar" mostra a carta inteira.
-  function preencherAltura(inst) {
-    const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
-    const r = proporcaoTela(inst);
-    if (W * r <= H * 1.15) return;
-    const w = H / r;
-    const nos = inst.dados.nos || [];
-    const centro = nos.find((n) => n.tipo === "jogador") || nos.find((n) => n.estado === "atual") || nos.find((n) => n.estado === "disponivel");
-    const cx = centro ? centro.x : W / 2;
-    inst.vista = limitar(inst, { x: cx - w / 2, y: 0, w, h: H });
-    inst.enquadrado = false;
-    inst.preenchido = true;
-    aplicarVista(inst);
-  }
+  // (Ajuste 2, 20/12: saiu o preencherAltura da D3. Com a tela em pé ele cortava a carta na altura e mostrava só
+  // 40–55% da largura: era o "zoom excessivo" ao abrir. Agora a área tem a proporção da carta e não há faixa a esconder.)
   function zoom(inst, fator, cx, cy) {
     const v = inst.vista, inteira = vistaInteira(inst);
     const proporcao = inteira.h / inteira.w, maxW = inteira.w;
@@ -424,7 +442,6 @@
     const px = cx == null ? v.x + v.w / 2 : cx, py = cy == null ? v.y + v.h / 2 : cy;
     inst.vista = limitar(inst, { x: px - (px - v.x) * (w / v.w), y: py - (py - v.y) * (hh / v.h), w, h: hh });
     inst.enquadrado = w >= maxW;
-    inst.preenchido = false;
     aplicarVista(inst);
   }
   function mover(inst, fx, fy) {
@@ -521,6 +538,11 @@
     alvo.dataset.movimento = op.reduzirMovimento ? "reduzido" : "normal";
     const quadro = h("div", "mp-quadro");
     inst.svg = s("svg", { class: "mp-svg", role: "group", "aria-label": "Mapa: " + op.dados.titulo + ", " + op.dados.lugar });
+    // A área do mapa tem a proporção da carta (embutido, miniatura e tela cheia): abrir enquadrado = caber tudo, sem
+    // faixa morta. --mp-razao (largura/altura) limita a largura em tela cheia pela altura disponível (mapa.css).
+    const W = op.dados.coord.largura, H = op.dados.coord.altura;
+    inst.svg.style.aspectRatio = W + " / " + H;
+    alvo.style.setProperty("--mp-razao", (W / H).toFixed(4));
     // Descrição curta do estado geral (ex.: "1 de 6 atos disponível"), lida junto com o nome do mapa.
     const resumo = h("p", "mp-resumo", op.dados.resumo || resumoDoMapa(op.dados));
     resumo.id = "mp-resumo-" + (++seqResumo);
@@ -530,18 +552,25 @@
       // A carta recebe foco (anel dourado): setas, + e −, 0 e Enter (ligarTeclado).
       inst.svg.setAttribute("tabindex", "0");
       inst.svg.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight + - 0 Enter");
-      const zoomUi = h("div", "mp-zoom mp-zoom-fora");
-      [["+", "Aproximar", () => zoom(inst, 0.8)], ["−", "Afastar", () => zoom(inst, 1.25)], ["⤢ Enquadrar", "Enquadrar o mapa todo", () => enquadrar(inst)]].forEach(([t, rot, fn]) => {
+      // Ajuste 2 (20/12): os controles ficam DENTRO do mapa, ancorados no canto de baixo à direita (antes, numa faixa
+      // embaixo da carta, vazavam por cima de "Ver como lista" em tela cheia). Os rótulos tratam os botões como
+      // obstáculo (evitarSobreposicao), então nenhum nome fica escondido sob eles.
+      const zoomUi = h("div", "mp-zoom");
+      [["+", "Aproximar", () => zoom(inst, 0.8)], ["−", "Afastar", () => zoom(inst, 1.25)], ["⤢", "Enquadrar o mapa todo", () => enquadrar(inst)]].forEach(([t, rot, fn]) => {
         const b = h("button", "mp-zoom-botao", t);
         b.type = "button";
         b.setAttribute("aria-label", rot);
-        if (rot.startsWith("Enquadrar")) b.classList.add("mp-enquadrar");
+        if (rot.startsWith("Enquadrar")) {
+          // "Enquadrar" escrito quando o mapa é largo; no celular, só o ícone (o nome acessível diz tudo).
+          b.classList.add("mp-enquadrar");
+          b.title = "Enquadrar o mapa todo";
+          b.append(h("span", "mp-zoom-texto", " Enquadrar"));
+        }
         b.addEventListener("click", fn);
         zoomUi.append(b);
       });
-      // Os controles ficam sempre fora da arte, numa faixa embaixo da carta (também em tela cheia),
-      // para nunca cobrir marcadores nem rótulos.
-      inst.zoomFora = zoomUi;
+      quadro.append(zoomUi);
+      inst.zoomUi = zoomUi;
     }
     const legenda = h("ul", "mp-legenda");
     (op.dados.leyenda || []).forEach((l) => {
@@ -555,14 +584,7 @@
     inst.lista = h("details", "mp-detalhes");
     const arranjo = h("div", "mp-arranjo");
     const esquerda = h("div", "mp-esquerda");
-    esquerda.append(quadro);
-    if (inst.zoomFora) {
-      const faixa = h("div", "mp-faixa");
-      faixa.append(legenda, inst.zoomFora);
-      esquerda.append(faixa);
-    } else {
-      esquerda.append(legenda);
-    }
+    esquerda.append(quadro, legenda);
     if (!inst.somenteLeitura) {
       arranjo.append(esquerda, inst.painel);
       alvo.replaceChildren(arranjo, inst.lista);
@@ -572,11 +594,12 @@
     instancias.set(alvo, inst);
     desenhar(inst);
     enquadrar(inst);
-    if (inst.cobrir) preencherAltura(inst);
     if (window.ResizeObserver) {
-      // Se a área mudar (girar o celular, abrir o painel), a carta enquadrada continua inteira.
+      // Se a área mudar (girar o celular, abrir o painel), a carta enquadrada continua inteira; com zoom, a vista
+      // continua dentro da carta e os rótulos são medidos de novo contra a borda.
       const obs = new ResizeObserver(() => {
-        if (inst.preenchido) { enquadrar(inst); preencherAltura(inst); } else if (inst.enquadrado) enquadrar(inst); else escalarNos(inst);
+        if (inst.enquadrado) enquadrar(inst);
+        else { inst.vista = limitar(inst, inst.vista); aplicarVista(inst); }
       });
       obs.observe(inst.svg);
       inst.limpar.push(() => obs.disconnect());
@@ -628,6 +651,9 @@
     fecharTelaCheia(true);
     const dialogo = document.createElement("dialog");
     dialogo.className = "mp-tela-cheia gravura";
+    // Abre animado (a mesma linguagem das outras aberturas) e já enquadrado desde o 1º quadro; parado com movimento
+    // reduzido (mapa.css também respeita prefers-reduced-motion).
+    dialogo.dataset.movimento = op.reduzirMovimento ? "reduzido" : "normal";
     dialogo.setAttribute("aria-label", "Mapa: " + op.dados.titulo);
     const topo = h("header", "mp-tela-topo");
     const textos = h("div");
@@ -641,6 +667,8 @@
     document.body.append(dialogo);
     dialogo.showModal();
     const inst = montar({ ...op, alvo: corpo, cobrir: true });
+    // Os rótulos foram medidos com a carta ainda entrando (escala da animação): medidos de novo quando ela assenta.
+    dialogo.addEventListener("animationend", () => { if (inst && instancias.get(corpo) === inst) escalarNos(inst); });
     // O voltar do celular fecha o mapa em vez de sair da página.
     history.pushState({ rpgMapa: true }, "");
     const aoVoltar = () => fecharTelaCheia(false);

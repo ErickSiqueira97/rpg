@@ -287,6 +287,25 @@ def test_palavra_engolida_e_reacao_contra_quem_usa_tecnicas():
     assert magias_m4.engolir(HEROI, mundo(), sheet, {"nome": "Lobo"}, especial, "x") is None
 
 
+def test_os_5_conjuradores_da_cacada_usam_tecnicas_e_a_palavra_engolida_os_corta():
+    from app import cacada
+    from app.engine.antimagia import usa_tecnicas
+    from app.story import ficha_do_chefe
+    from test_srd52_bestiario_lote2 import CONJURADORES
+
+    marcados = {c["origem_srd"].split(":", 1)[1] for c in cacada.criaturas().values() if c.get("usaTecnicas")}
+    assert marcados == CONJURADORES  # só eles: sopro e mordida não são magia
+    sheet = ficha(via="rancor", deck=["magia_palavra_engolida"], nivel=5)
+    heroi = Character("c", "u", "Lia", "Porto", "Grimorista", "", dict(ATTRS), sheet)
+    for cid, c in cacada.criaturas().items():
+        if c.get("usaTecnicas"):
+            inimigo = {"nome": c["nome"], "vida": c["vida"], **ficha_do_chefe(cacada.ficha_de_luta(c))}
+            assert usa_tecnicas(inimigo) and inimigo["usaTecnicas"] is True, cid  # a marca chega à luta
+            world = mundo()
+            linhas = magias_m4.engolir(heroi, world, sheet, inimigo, inimigo["especial"], cid)
+            assert linhas and world["pe"] == 1, cid
+
+
 def test_desfazer_o_no_tira_condicao_magica_e_solta_o_item_maldito():
     maldito = next(i for i, item in EQUIPMENT.items()
                    if any(e.get("tipo") == "maldicao" for e in item.get("efeitos") or []))

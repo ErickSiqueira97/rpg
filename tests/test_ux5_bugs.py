@@ -18,9 +18,9 @@ def _ler(nome: str) -> str:
 def test_campanha_calcula_o_bloqueio_pelo_rank_do_heroi_escolhido():
     # Fase 4.2+4.4: quem calcula é o servidor (/api/aventuras?personagemId=), com o herói de "Jogando com".
     grupo = _ler("aventuras.js")
-    assert 'if (c.liberada === false) return "bloqueada";' in grupo
+    assert "liberada: c.liberada !== false" in grupo and 'if (!item.liberada) return "bloqueada";' in grupo
     # Reteste 10/12: o "Ir à Prova" saiu do cartão e virou o aviso único no topo (como na Missão).
-    assert '.filter((x) => x.status === "bloqueada" && ' in grupo and '["campanha", "campanhas"]' in grupo
+    assert 'itens.filter((x) => x.status === "bloqueada" && x.faltam.includes(FALTA_PROVA)).length' in grupo
     assert "if (chave === chaveDaCarga) return;" in grupo  # trocou de herói ou de rank: pede de novo
     assert "window.rpgIrAGuilda = async (heroiId)" in _ler("app.js")
 
@@ -40,11 +40,10 @@ def test_saga_e_aventuras_vazias_tem_arte_frase_e_um_botao():
     assert "Escolha um personagem para ver a saga." not in html
     # Fase 4.1: sagas, missões e contratos moram em Aventuras › Para jogar; sem herói, um vazio só cobre os três.
     assert '<div class="vazio-cta" id="jogar-vazio" hidden>' in html and 'id="saga-vazia"' not in html
-    assert "Crie seu herói para ver as missões, os contratos e as sagas." in html and 'data-vazio-acao="criar">Criar herói</button>' in html
+    assert "Crie seu herói para ver as aventuras de cada rank." in html and 'data-vazio-acao="criar">Criar herói</button>' in html
     assert '<div class="vazio-cta" id="aventuras-vazio" hidden>' in html
-    assert "Nenhuma aventura ainda." in html and 'data-vazio-acao="missoes">Ver missões</button>' in html
-    app = _ler("app.js")
-    assert "atualizarAventurasVazio(!ativas);" in app
+    assert "Nenhuma aventura ainda." in html and 'data-vazio-acao="aventuras">Ver aventuras</button>' in html
+    assert '$("#aventuras-vazio").hidden = !(nada && vista === "andamento");' in _ler("aventuras.js")
 
 
 def test_pro_le_a_regra_de_turnos_do_servidor(tmp_path):

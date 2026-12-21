@@ -82,8 +82,9 @@ def test_a_tela_le_o_resumo_do_servidor_e_mostra_um_aviso_so():
 
     static = Path(__file__).resolve().parents[1] / "static"
     aventuras = (static / "aventuras.js").read_text(encoding="utf-8")
-    assert 'if (c.liberada === false) return "bloqueada";' in aventuras  # o servidor diz; a tela não refaz a conta
+    # O servidor diz; a tela não refaz a conta.
+    assert "liberada: c.liberada !== false" in aventuras and 'if (!item.liberada) return "bloqueada";' in aventuras
     assert "/api/aventuras" in aventuras and "personagemId=" in aventuras
     assert "desbloquear: null," in aventuras
-    assert '["campanha", "campanhas"]' in aventuras
-    assert aventuras.count("function avisoDaProva()") == 1
+    assert "acessoRank(" not in aventuras
+    assert aventuras.count("function avisoDaProva(itens)") == 1

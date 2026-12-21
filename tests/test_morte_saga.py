@@ -26,8 +26,8 @@ def test_saga_brutal_continua_matando():
     assert world["morto"] is True
 
 
-def test_saga_implacavel_inimigo_bate_no_caido_ate_a_derrota():
-    world = _caido(dificuldade="implacavel")
+def test_saga_inimigo_bate_no_caido_ate_a_derrota():
+    world = _caido()
     for i in range(6):
         res = _agir_saga(world, seed=f"i{i}")
         world = res["mundo"]

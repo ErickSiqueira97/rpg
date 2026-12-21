@@ -8,11 +8,12 @@ import json
 
 import pytest
 
+from conftest import farol_sem_atores  # noqa: E402
 from app.catalog import ensure_level_one_marks
 from app.engine import npcs
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import blank_sheet
-from app.missions import SAL, STARTER
+from app.missions import SAL
 from app.story import Character, apply_engine_updates, apply_patch, format_world, initial_world, validate_narrator_patch
 
 ATTRS = {"forca": 10, "agilidade": 16, "vigor": 12, "percepcao": 12, "intelecto": 14, "essencia": 10}
@@ -226,7 +227,7 @@ def test_falha_critica_na_investigacao_nao_machuca_nem_aplica_condicao():
 
 
 def test_desastre_sem_npc_tem_consequencia_proporcional():
-    world = initial_world(heroi(), STARTER)
+    world = initial_world(heroi(), farol_sem_atores())
     res = achar(world, "examino o poste marcado", pedido("investigacao"), lambda r: grau(r) == "desastre")
     assert "nenhuma pista" in res["rolagem"]["consequencia"]
     assert "desastre" in format_locked(res) or "consequencia" in format_locked(res)
@@ -401,14 +402,14 @@ def test_atacar_alvo_alerta_nao_tem_vantagem():
 
 
 def test_missao_sem_npcs_do_motor_segue_igual():
-    world = initial_world(heroi(), STARTER)
+    world = initial_world(heroi(), farol_sem_atores())
     assert "segredos" not in world
     res = turno(world, "observo o cais", pedido("percepcao"))
     assert not any(linha.startswith(("🔎", "👁", "🤫")) for linha in res["linhas"])
 
 
 def test_esconder_sem_npc_da_vantagem_no_proximo_ataque():
-    world = initial_world(heroi(), STARTER)
+    world = initial_world(heroi(), farol_sem_atores())
     world["pistas"] = ["marcas de botas na escada do farol"]  # Fase 2, item 16: o chefe vem depois de alguma exploração
     escondido = achar(world, "me escondo atrás das caixas", pedido("furtividade", alvo="guardas"),
                       lambda r: (r.get("rolagem") or {}).get("resultado") == "sucesso")["mundo"]

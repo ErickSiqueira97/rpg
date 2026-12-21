@@ -404,7 +404,7 @@ def _aliado_ataca(ally: dict, target: dict, seed: str) -> str:
     atk = int(ally.get("ataque") or 4)
     ac = cond.ca_de(target)
     hit = used == 20 or (used != 1 and used + atk >= ac)
-    head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+    head = f"{ally.get('icone') or '👻'} {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
     if not hit:
         return head + " — errou."
     # A Arma do Lume (Lote M3) traz o tipo de dano; o Eco fere com necrótico.

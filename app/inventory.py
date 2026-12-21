@@ -198,7 +198,7 @@ _JEITO_DO_FRASCO = {
 }
 
 CAIDO_SEM_ITENS = ("Você está caído e não consegue beber a poção sozinho. Siga com os testes contra a morte: "
-                   "com 3 sucessos fica estável e se levanta com 1 PV. Aí a poção funciona.")
+                   "com 3 sucessos fica estável e, sem luta, se levanta com 1 PV. Aí a poção funciona.")
 
 
 def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:

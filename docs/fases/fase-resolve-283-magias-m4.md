@@ -89,3 +89,51 @@ Verificações refeitas na conferência:
 
 Pendências que NÃO são deste PR: os 2 pontos parados acima (alvos da Palavra Engolida; concentração por
 herói no grupo) e o update desta branch quando o trem de merges #307–#314 pousar.
+
+## Retomada 2 (21/12, conta 3) — checkpoint vivo
+
+Head do PR `7039d250` + main `3356093` → merge `de4cd1c` (feito pela sessão anterior, antes do restart da VM).
+O diagnóstico pausado de 20/12 não chegou a ser gravado neste documento; foi refeito do zero abaixo.
+Python local 3.12 (`venv-verif`; a VM não tem 3.13, o CI roda 3.13).
+
+- [x] (a) `usaTecnicas` nos 5 conjuradores do #276 — `96b81a5`. A marca nasce em
+  `scripts/srd52_bestiario_textos.json` (gerador regravou `data/bestiario.json`) e vai à luta por
+  `cacada.CAMPOS_DE_LUTA` e `story.CAMPOS_FICHA_CHEFE`. `app/rotina.py` não mudou. Teste:
+  `test_os_5_conjuradores_da_cacada_usam_tecnicas_e_a_palavra_engolida_os_corta`.
+- [x] (b) concentração por herói na mesa — `84d09a3`. `concentracao`/`_danoConcentracao` em `VITAIS`
+  (`SO_DO_HEROI`), migração das mesas antigas no `_visao`/`_devolver`, dono nas zonas e aliados do mundo comum.
+  `tests/test_concentracao_mesa.py`: 6 verdes; 5 falham sem a correção (o 6º é o controle do solo).
+  Isso resolve o ponto parado 2. Os desvios 5 e 6 ficam como estão (fora do escopo desta retomada).
+- [x] Diagnóstico do CI vermelho sobre `de4cd1c` (abaixo)
+- [x] Verificação final e registro na fila de publicação (`merge-318-srd-m4`)
+
+### Diagnóstico, falha a falha
+
+Sem acesso de leitura ao CI nesta sessão (gh sem autenticação), o diagnóstico foi feito pela vizinhança local.
+
+| Teste | Onde | Resultado | Classificação e prova |
+| --- | --- | --- | --- |
+| 126 arquivos de vizinhança (SRD, magias, grupo/mesa, técnicas, bestiário, combate, motor, itens, fontes, condições, narrador, UX5, criação, regressão) | `de4cd1c` | **1450 verdes, 2 pulados, 0 falhas** (19m29s, -n 2) | nenhuma falha da branch: o merge com a main `3356093` resolveu o que deixava o CI vermelho no head antigo `7039d250` |
+| Mais 36 arquivos (peso do front, paleta, módulos divididos, balanceamento, raças, inventário, loja, habilidades, rotina, guilda, story, api, novato, duelo, progressão…) | head com (a) e (b) | **1032 verdes, 0 falhas** | nada a corrigir |
+| JS (`node --test tests/js/*.test.mjs`) | head | **276/276** | nada a corrigir |
+| `test_carga.py::test_cem_jogadores_simultaneos` | head e base limpa `3356093` (worktree temporário, já removido) | falha nos dois; na base, 1ª rodada "19 jogadores falharam" (igual ao head), 2ª rodada 100/100 ok com p95 53,2s > 30s | **ambiental** (contenção: load average da VM entre 5 e 13, com outra suíte rodando). Falha igual na base limpa, não é regressão da branch. Não houve janela de VM ociosa para um verde isolado nesta sessão; o fechamento de 20/12 tem o verde isolado (30,6s na branch, 34,2s na base). |
+
+Nenhum bug da branch encontrado, nenhuma falha pré-existente de main fora o `test_carga`, que é ambiental. Nada da main
+foi corrigido aqui.
+
+### Placares finais (head local)
+
+- Focados M1–M4 + magias + condições + grupo + módulos + `test_concentracao_mesa.py`: **202 verdes**.
+- `ruff check .`: limpo. `scripts/catraca.py`: **exit 0** (55 funções acima de 12, mypy do motor 0 erros),
+  `docs/catraca.json` intacto. Gerador do bestiário `--conferir`: 111 criaturas em dia.
+- **Diferença de ambiente:** Python 3.12 (`venv-verif`; a VM não tem 3.13, o CI roda 3.13) e Node 24 (o CI usa 22).
+
+### O que ficou de fora
+
+- Desvios 5 e 6 do Doc do lote (Forro no grupo sem concentração; estados nos aliados que ficam quando a
+  concentração cai): agora dá para corrigi-los, porque a concentração é por herói, mas isso muda regra de M1 a M3 e
+  pede um gate do Erick. Ficaram como estão.
+- `ordemAceita` (Palavra Mansa) e `danoContinuo` (Chapa em Brasa) ficam no mundo comum sem dono: com dois heróis
+  sustentando a mesma técnica ao mesmo tempo, o último sobrescreve. É raro, vem de antes e ficou registrado aqui.
+- `app/grupo_rodada.py` (usar item na mesa) chama `_visao` sem pôr `heroiChave`: a visão herda a do último que agiu.
+  O uso de item não passa pela concentração, então não afeta (b). Ficou registrado aqui, sem mudança.

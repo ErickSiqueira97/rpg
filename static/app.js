@@ -1676,7 +1676,7 @@ function carregarLojaJs() {
 }
 
 // Livro dos Achados (static/achados.js): só baixa quando abre.
-document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=2").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
+document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
 
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
@@ -1905,13 +1905,8 @@ async function abrirJogo(jogador) {
   if (oficinaEnabled) await carregarBiblioteca();
   if (window.rpgDuelos) await rpgDuelos.carregar().catch((error) => say(error.message));
   if (window.rpgGrupo) rpgGrupo.carregar().catch(() => {});
-  const sagas = await carregarSagas();
-  const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
-  const salva = localStorage.getItem("sagaId");
-  if (salva && escolhida && escolhida.id === salva) {
-    await abrirSaga(escolhida.id, { retomando: true });
-    return;
-  }
+  await carregarSagas();
+  // A entrada sempre pousa no saguão: a missão salva espera em "Em andamento" e só reabre por toque.
   mostrarLobby();
 }
 
@@ -1939,8 +1934,6 @@ function mostrarRetorno() {
 async function carregarFichas() {
   const fichas = await api("/api/personagens");
   fichasAtuais = fichas;
-  const aventurasVazio = document.querySelector("#aventuras-vazio");
-  if (aventurasVazio && !aventurasVazio.hidden) atualizarAventurasVazio(true);
   if (window.rpgDuelos) rpgDuelos.personagens(fichas);
   if (window.rpgGrupo) rpgGrupo.personagens(fichas);
   const grade = document.querySelector("#personagens");
@@ -2124,14 +2117,9 @@ async function conferirDeck(fichaId) {
 }
 
 // Fase 4.1 (Unificação): preparar uma missão é em Aventuras › Para jogar, não mais na aba Missão do herói.
-function irParaPreparacao(porta) {
-  const atual = (missoesCatalogo || []).find((m) => m.id === document.querySelector("#prep-missao").value);
-  const alvo = porta || (aventurasPorta === "sagas" || aventurasPorta === "tudo" ? (atual ? portaDaMissao(atual) : "tudo") : aventurasPorta);
-  irParaAventuras(alvo);
-  const painel = document.querySelector("#aventuras-preparar");
-  if (painel && painel.scrollIntoView) painel.scrollIntoView({ block: "start" });
-  const titulo = document.querySelector("#prep-titulo");
-  if (titulo) titulo.focus({ preventScroll: true });
+function irParaPreparacao() {
+  irParaAventuras();
+  document.querySelector("#aventuras-ranks button").focus({ preventScroll: true });
 }
 
 // Celular: o hub fica abaixo da lista de heróis. Ao escolher (ou criar) um herói, a rolagem traz o
@@ -2213,7 +2201,7 @@ function destacarSelecionado() {
     if (nome) nome.setAttribute("aria-pressed", selecionado ? "true" : "false");
   });
   atualizarHudHeroi();
-  atualizarPortas();
+  atualizarPainel();
 }
 
 // HUD (UX5-05): herói ativo, nível e XP numa linha; o toque abre a tela do Herói.
@@ -2375,499 +2363,106 @@ function selecionarPersonagem(id, aba) {
   }
 }
 
-function escolherSaga(sagas, salvaId) {
-  if (!sagas || !sagas.length) return null;
-  const unicas = [];
-  const vistas = new Set();
-  sagas.forEach((saga) => {
-    if (vistas.has(saga.id)) return;
-    vistas.add(saga.id);
-    unicas.push(saga);
-  });
-  return unicas.find((saga) => saga.id === salvaId) || unicas[0];
-}
-
-// Aventuras (UX-3): um cartão horizontal por aventura, com estado, progresso e um botão só:
-// "Continuar" (em andamento), "Recomeçar" (abandonada) ou "Rever" (concluída).
-const ESTADO_AVENTURA = {
-  ativa: "Em andamento", desviada: "Em andamento", abandonada: "Abandonada", concluida: "Concluída",
-};
-function cartaoAventura(saga, arquivar) {
-  const card = document.createElement("article");
-  card.className = "card cartao-aventura";
-  const status = saga.objetivoStatus || "ativa";
-  card.dataset.estado = status;
-  const marca = document.createElement("span");
-  marca.className = "aventura-marca";
-  marca.setAttribute("aria-hidden", "true");
-  marca.textContent = (saga.titulo || "?").replace(/^(O|A|Os|As)\s+/, "").charAt(0).toUpperCase();
-  const corpo = document.createElement("div");
-  corpo.className = "aventura-corpo";
-  const titulo = document.createElement("h3");
-  titulo.textContent = saga.titulo;
-  const quem = document.createElement("p");
-  quem.className = "aventura-quem";
-  const data = saga.atualizadaEm ? new Date(saga.atualizadaEm * 1000).toLocaleDateString("pt-BR") : "";
-  const selo = document.createElement("span");
-  selo.className = "aventura-estado";
-  selo.textContent = arquivar ? "Sem turnos" : ESTADO_AVENTURA[status] || status;
-  quem.append(selo, document.createTextNode(" " + (saga.personagemNome || "Personagem") + (data ? " · " + data : "")));
-  corpo.append(titulo, quem);
-  const marcos = Object.values(saga.marcos || {});
-  if (marcos.length && !arquivar) {
-    const feitos = marcos.filter(Boolean).length;
-    const barra = document.createElement("span");
-    barra.className = "barra-vida aventura-barra";
-    barra.setAttribute("role", "img");
-    barra.setAttribute("aria-label", feitos + " de " + marcos.length + " marcos");
-    const cheio = document.createElement("span");
-    cheio.style.width = Math.round((100 * feitos) / marcos.length) + "%";
-    barra.append(cheio);
-    corpo.append(barra);
-  }
-  card.append(marca, corpo);
-  const botao = document.createElement("button");
-  botao.type = "button";
-  botao.dataset.id = saga.id;
-  if (arquivar) {
-    botao.className = "botao-secundario";
-    botao.textContent = "Arquivar";
-    botao.addEventListener("click", () => arquivarSaga(saga.id).catch((error) => say(error.message)));
-  } else if (status === "abandonada" && saga.roteiroId && saga.personagemId) {
-    botao.className = "botao-contorno";
-    botao.textContent = "Recomeçar";
-    botao.addEventListener("click", () => criarMissao(saga.personagemId, saga.roteiroId).catch((error) => say(error.message)));
-  } else if (status === "concluida") {
-    botao.className = "botao-secundario";
-    botao.textContent = "Rever";
-    botao.addEventListener("click", () => abrirSaga(saga.id).catch((error) => say(error.message)));
-  } else {
-    botao.className = "botao-selo";
-    botao.textContent = "Continuar";
-    botao.addEventListener("click", () => abrirSaga(saga.id, { retomando: true }).catch((error) => say(error.message)));
-  }
-  botao.setAttribute("aria-label", botao.textContent + " " + saga.titulo);
-  card.append(botao);
-  return card;
-}
-
 async function carregarSagas() {
-  const sagas = await api("/api/sagas");
-  const vazias = document.querySelector("#aventuras-vazias");
-  vazias.replaceChildren();
-  const vistas = new Set();
-  const ativas = [];
-  sagas.forEach((saga) => {
-    if (vistas.has(saga.id)) return;
-    vistas.add(saga.id);
-    if (saga.vazia) vazias.append(cartaoAventura(saga, true));
-    else ativas.push(saga);
+  const sagas = await api("/api/sagas").catch((erro) => {
+    aventurasCargas.campanhas = cidadePersonagemId || ""; // elas só são pedidas depois desta
+    chegou("sagas", true);
+    throw erro;
   });
-  document.querySelector("#vazias").hidden = vazias.childElementCount === 0;
   sagasLista = sagas;
-  renderizarAventuras(ativas);
+  aventurasCargas.sagas = true;
   if (window.rpgDuelos) rpgDuelos.aventuras(sagas);
-  renderizarCatalogoMissoes(); // status das missões (em andamento, concluída) vem das aventuras
-  // O CTA fixo ("Preparar e iniciar" ou "Continuar missão") também depende das aventuras: sem isto, uma missão já
-  // começada continuava oferecendo outra aventura nova (reteste do ajuste de 10/12).
-  if (document.querySelector("#prep-missao").value) renderizarPreparacao();
+  atualizarPainel();
   esconderBoasVindasSeJogou(sagas);
   carregarCampanhas().catch((error) => say(error.message));
   return sagas;
 }
 
 // =====================================================================
-// Fase 4.1 (Unificação): Aventuras é o painel único do conteúdo. Três vistas (Para jogar, Em andamento,
-// Histórico) e, em Para jogar, três portas-filtro sobre o catálogo: Missões (avulsas), Guilda (contratos, rotina e
-// a Prova) e Sagas (sagas e campanhas em grupo, com o selo "Campanha"). A porta organiza a vitrine; Em andamento e
-// Histórico são sempre globais. Nada muda no motor nem nas rotas. As portas, a linha do herói e o carrossel das
-// campanhas ficam em static/aventuras.js, que só baixa quando Aventuras abre (a primeira tela é Heróis).
+// Aventuras por rank (20/12): quatro visões (Para jogar, Em andamento, Histórico, Todas), os ranks E a S e, no rank
+// tocado, uma lista só com todo o conteúdo dele. Aqui ficam só as cargas; a lista, o detalhe e "Iniciar" moram em
+// static/aventuras.js, que só baixa quando Aventuras abre (a primeira tela é Heróis).
 // =====================================================================
-var aventurasPorta = "tudo";
 var mesasDaConta = []; // as mesas em grupo da conta (static/grupo.js, evento "rpg:mesas")
 var modAventuras = null;
-
-function portaDaMissao(m) {
-  return m && (m.contrato || m.rotina || m.sugerida || m.id === "prova-da-guilda") ? "guilda" : "missoes";
+// O que já chegou do servidor, e para qual herói: Aventuras só desenha com tudo em mãos (static/aventuras.js, pronto()). Carga
+// que falhou também conta: o erro aparece no aviso e a tela não fica presa esperando.
+var aventurasCargas = {};
+function chegou(nome, valor) {
+  aventurasCargas[nome] = valor;
+  atualizarPainel();
+}
+// Quem volta de uma partida espera os dados novos: a lista de antes não aparece para trocar na frente do jogador.
+function aventurasDeNovo(...nomes) {
+  nomes.forEach((nome) => chegou(nome, null));
+}
+async function cargaDoHeroi(nome, buscar) {
+  const heroi = cidadePersonagemId || "";
+  const vale = () => heroi === (cidadePersonagemId || ""); // não: trocou de herói no meio do caminho
+  try {
+    const data = await buscar(heroi);
+    if (!vale()) return null;
+    aventurasCargas[nome] = heroi;
+    return data;
+  } catch (erro) {
+    if (vale()) chegou(nome, heroi);
+    throw erro;
+  }
 }
 
 function painelAventuras() {
-  return import("/static/aventuras.js?v=1").then((m) => { modAventuras = m; m.atualizar(); return m; });
+  return import("/static/aventuras.js?v=2").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
-// "Abrir mesa" de uma missão, de um ato ou de uma campanha (Fase 4.2+4.4).
-function abrirMesa(roteiroId, titulo) {
-  painelAventuras().then((m) => m.abrirMesa(roteiroId, titulo)).catch((e) => say(e.message));
-}
-
-function irParaAventuras(porta, vista) {
-  irParaTela("aventuras");
+// vista: jogar, andamento, historico ou todas. alvo (opcional): o conteúdo que abre, já no rank dele.
+function irParaAventuras(alvo, vista) {
+  // A vista certa é desenhada antes de a tela aparecer: nada da vista anterior fica à mostra nem por um quadro.
   ativarAba("aventuras-vista-" + (vista || "jogar"));
-  painelAventuras().then((m) => { if (porta) m.escolherPorta(porta); }).catch((e) => say(e.message));
+  atualizarPainel();
+  irParaTela("aventuras");
+  painelAventuras().then((m) => { if (alvo) m.abrirConteudo(alvo); }).catch((e) => say(e.message));
 }
 
-// Contagens das portas, linha do herói e campanhas: só redesenham com o painel já baixado.
-function atualizarPortas() {
+// Só redesenha com o painel já baixado.
+function atualizarPainel() {
   if (modAventuras) modAventuras.atualizar();
 }
 document.addEventListener("rpg:mesas", (evento) => {
   mesasDaConta = evento.detail.mesas;
-  contarAventuras();
-  atualizarPortas();
+  chegou("mesas", true);
 });
 document.querySelector("#tela-tab-aventuras").addEventListener("click", () => painelAventuras().catch((e) => say(e.message)));
 
-// Aventuras (D3): o mesmo carrossel da Saga e da Campanha, da mais recente para a mais antiga. Cada cartão
-// tem a capa da missão ou da saga, o herói, a data, os marcos e o par "Continuar + Detalhes".
-var aventuraCarrosselPos = null; // id da aventura no centro, para voltar à aba no mesmo cartão
-var sagasDasCampanhas = []; // sagas da última carga da aba Saga: dão a capa aos atos jogados
-function capaDaAventura(saga) {
-  const missao = (missoesCatalogo || []).find((m) => m.id === saga.roteiroId);
-  if (missao && missao.banner) return missao.banner;
-  const daSaga = (sagasDasCampanhas || []).find((s) => (s.atos || []).some((a) => a.roteiroId === saga.roteiroId));
-  return daSaga ? daSaga.banner : null;
-}
-
-function resumoAventura(saga) {
-  const estado = saga.objetivoStatus || "ativa";
-  const marcos = Object.values(saga.marcos || {});
-  return {
-    estado,
-    status: estado === "concluida" ? "concluida" : estado === "abandonada" ? "disponivel" : "andamento",
-    rotuloStatus: ESTADO_AVENTURA[estado] || estado,
-    marcos: marcos.length,
-    feitos: marcos.filter(Boolean).length,
-    data: saga.atualizadaEm ? new Date(saga.atualizadaEm * 1000).toLocaleDateString("pt-BR") : "",
-  };
-}
-
-function cartaCarrosselAventura(saga, abrirDetalhes, detalhesId) {
-  const r = resumoAventura(saga);
-  let acao;
-  if (r.estado === "abandonada" && saga.roteiroId && saga.personagemId) {
-    acao = { texto: "Recomeçar", aoClicar: () => criarMissao(saga.personagemId, saga.roteiroId).catch((error) => say(error.message)) };
-  } else if (r.estado === "concluida") {
-    acao = { texto: "Rever", aoClicar: () => abrirSaga(saga.id).catch((error) => say(error.message)) };
-  } else {
-    acao = { texto: "Continuar", aoClicar: () => abrirSaga(saga.id, { retomando: true }).catch((error) => say(error.message)) };
-  }
-  const carta = rpgCarrossel.carta({
-    titulo: saga.titulo,
-    antes: [saga.personagemNome || "Personagem", r.data].filter(Boolean).join(" · "),
-    banner: capaDaAventura(saga),
-    status: r.status,
-    rotuloStatus: r.rotuloStatus,
-    numeros: [
-      r.marcos ? "Marcos " + r.feitos + "/" + r.marcos : "",
-      saga.vida != null && saga.vidaMax ? "Vida " + saga.vida + "/" + saga.vidaMax : "",
-    ],
-    linha: r.estado === "abandonada" ? "Abandonada: recomeçar abre a missão do início." : (r.estado === "concluida" ? "Concluída." : ""),
-    acao,
-    detalhes: abrirDetalhes,
-    detalhesId: detalhesId || "aventura-detalhe",
-  });
-  carta.classList.add("carta-aventura");
-  return carta;
-}
-
-function detalheAventura(saga) {
-  const r = resumoAventura(saga);
-  const card = no("article", "saga-cartao aventura-detalhe-cartao");
-  card.append(no("h3", "saga-titulo", saga.titulo));
-  card.append(no("p", "saga-premissa", r.rotuloStatus + " com " + (saga.personagemNome || "Personagem") + (r.data ? ", última jogada em " + r.data : "") + "."));
-  card.append(no("p", "muted", "Turnos jogados: " + (saga.turnos || 0) + "."));
-  if (r.marcos) {
-    const barra = no("span", "barra-vida aventura-barra");
-    barra.setAttribute("role", "img");
-    barra.setAttribute("aria-label", r.feitos + " de " + r.marcos + " marcos");
-    const cheio = no("span");
-    cheio.style.width = Math.round((100 * r.feitos) / r.marcos) + "%";
-    barra.append(cheio);
-    card.append(no("p", "muted", "Marcos cumpridos: " + r.feitos + " de " + r.marcos + "."), barra);
-  }
-  return card;
-}
-
-// Vazios com caminho (U3): Saga sem herói leva à criação; Aventuras vazia leva às missões do herói
-// (ou à criação, quando ainda não há herói).
-function atualizarAventurasVazio(vazio) {
-  const caixa = document.querySelector("#aventuras-vazio");
-  if (!caixa) return;
-  caixa.hidden = !vazio;
-  const botao = caixa.querySelector("[data-vazio-acao]");
-  const semHeroi = !(fichasAtuais || []).length;
-  botao.dataset.vazioAcao = semHeroi ? "criar" : "missoes";
-  botao.textContent = semHeroi ? "Criar herói" : "Ver missões";
-}
 document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEventListener("click", () => {
-  // Sagas, missões e campanhas moram em Aventuras.
-  if (botao.dataset.vazioAcao === "sagas") {
-    irParaAventuras("sagas");
-    return;
-  }
-  if (botao.dataset.vazioAcao === "aventuras") {
-    irParaAventuras(null, "andamento");
-    return;
-  }
-  if (botao.dataset.vazioAcao === "missoes" && cidadePersonagemId) {
-    irParaPreparacao("missoes");
+  if (botao.dataset.vazioAcao === "aventuras" && cidadePersonagemId) {
+    irParaPreparacao();
     return;
   }
   irParaTela("herois");
   document.querySelector("#abrir-ficha").click();
 }));
 
-// Fase 4.1: Em andamento mostra o que dá para continuar (em andamento e abandonadas); Histórico, o que foi concluído.
-// O mesmo carrossel nas duas vistas, cada uma com a sua posição e o seu painel de detalhes.
-var historicoCarrosselPos = null;
-var aventurasSolo = { ativas: 0, concluidas: 0 };
-// Em andamento e Histórico somam o que se joga sozinho e as mesas em grupo.
-function contarAventuras() {
-  const encerradas = mesasDaConta.filter((m) => m.estado === "encerrado").length;
-  const ativas = aventurasSolo.ativas + mesasDaConta.length - encerradas;
-  document.querySelector("#aventuras-andamento-conta").textContent = ativas || "";
-  atualizarAventurasVazio(!ativas);
-  document.querySelector("#historico-vazio").hidden = aventurasSolo.concluidas + encerradas > 0;
-}
-function renderizarAventuras(todas) {
-  const ativas = todas.filter((saga) => (saga.objetivoStatus || "ativa") !== "concluida");
-  const concluidas = todas.filter((saga) => saga.objetivoStatus === "concluida");
-  aventurasSolo = { ativas: ativas.length, concluidas: concluidas.length };
-  contarAventuras();
-  // UX5-05 (E3): com 1 ou 2 aventuras, o espaço de baixo sugere a próxima (missão ou saga) em vez de ficar vazio.
-  const mais = document.querySelector("#aventuras-mais");
-  if (mais) mais.hidden = !(ativas.length > 0 && ativas.length <= 2 && (fichasAtuais || []).length);
-  montarCarrosselAventuras(document.querySelector("#aventuras"), ativas, {
-    rotulo: "Aventuras em andamento", detalheId: "aventura-detalhe",
-    pos: () => aventuraCarrosselPos, guardar: (id) => { aventuraCarrosselPos = id; },
-  });
-  montarCarrosselAventuras(document.querySelector("#aventuras-historico"), concluidas, {
-    rotulo: "Aventuras concluídas", detalheId: "historico-detalhe",
-    pos: () => historicoCarrosselPos, guardar: (id) => { historicoCarrosselPos = id; },
-  });
-  atualizarPortas();
-}
-
-function montarCarrosselAventuras(lista, sagas, o) {
-  if (!lista) return;
-  if (!window.rpgCarrossel) {
-    lista.replaceChildren(...sagas.map((saga) => cartaoAventura(saga, false)));
-    return;
-  }
-  if (!sagas.length) {
-    lista.replaceChildren();
-    return;
-  }
-  const host = no("div", "aventura-carrossel");
-  const detalhe = no("div", "aventura-detalhe saga-detalhe");
-  detalhe.id = o.detalheId;
-  detalhe.hidden = true;
-  lista.replaceChildren(host, detalhe);
-  let aberto = null;
-  const itens = sagas.map((saga) => ({ saga, titulo: saga.titulo }));
-  const mostrarDetalhe = (i) => {
-    aberto = i;
-    detalhe.hidden = i == null;
-    lista.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
-    if (i == null) { detalhe.replaceChildren(); return; }
-    detalhe.replaceChildren(detalheAventura(itens[i].saga));
-    const botao = itens[i].elemento.querySelector(".carta-detalhes");
-    if (botao) botao.setAttribute("aria-expanded", "true");
-  };
-  itens.forEach((item, i) => {
-    item.elemento = cartaCarrosselAventura(item.saga, () => {
-      if (aberto === i) { mostrarDetalhe(null); return; }
-      mostrarDetalhe(i);
-      detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
-    }, o.detalheId);
-  });
-  const salvo = itens.findIndex((x) => x.saga.id === o.pos());
-  rpgCarrossel.montar(host, {
-    rotulo: o.rotulo,
-    itens,
-    inicio: salvo >= 0 ? salvo : 0,
-    aoMudar: (i) => {
-      o.guardar(itens[i].saga.id);
-      if (aberto != null) mostrarDetalhe(i);
-    },
-  });
-}
-
-// Saga: campanha longa em atos, separada das missões. O servidor diz o que está liberado.
-var sagasLista = []; // var: carregarSagas pode rodar antes desta linha
-// Atos sempre em algarismos arábicos (D3): "Ato 1", como o resto dos números do jogo.
-// Aba Saga: as sagas num carrossel (static/carrossel.js), da mais fraca para a mais forte. O cartão mostra
-// capa, rank, nível, atos e o botão; "Detalhes" abre embaixo o que antes ficava no cartão (atos, mapa, vínculos).
-var sagaCarrosselPos = {}; // herói -> id da saga no centro, para voltar à aba no mesmo cartão
+var sagasLista = []; // as aventuras da conta. var: carregarSagas pode rodar antes desta linha
+var sagasDasCampanhas = []; // as sagas com os atos do herói escolhido; o servidor diz o que está liberado
 async function carregarCampanhas() {
-  const lista = document.querySelector("#saga-lista");
-  if (!cidadePersonagemId) {
-    lista.replaceChildren();
-      return;
-  }
-  const heroi = cidadePersonagemId;
-  const data = await api("/api/campanhas?personagemId=" + encodeURIComponent(heroi));
-  if (heroi !== cidadePersonagemId) return; // trocou de herói no meio do caminho
-  const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
-  const sagas = data.sagas || [];
-  const semCapa = !(sagasDasCampanhas || []).length;
-  sagasDasCampanhas = sagas;
-  if (semCapa && sagas.length) renderizarAventuras((sagasLista || []).filter((s) => !s.vazia));
-  if (!window.rpgCarrossel) {
-    lista.replaceChildren(...sagas.map((saga) => cartaoSaga(saga, ficha)));
-    return;
-  }
-  const itens = rpgCarrossel.ordenar(sagas.map((saga, ordem) => ({ saga, ordem, ...resumoSaga(saga) })));
-  const salvo = itens.findIndex((x) => x.saga.id === sagaCarrosselPos[heroi]);
-  const rankHeroi = ((ficha && ficha.ficha) || {}).guilda ? ficha.ficha.guilda.rank : null;
-  const inicio = salvo >= 0 ? salvo : rpgCarrossel.indiceInicial(itens, rankHeroi);
-  const host = no("div", "saga-carrossel");
-  const detalhe = no("div", "saga-detalhe");
-  detalhe.id = "saga-detalhe";
-  detalhe.hidden = true;
-  lista.replaceChildren(host, detalhe);
-  let aberto = null; // índice da saga cujos detalhes estão abertos
-  const mostrarDetalhe = (i) => {
-    aberto = i;
-    detalhe.hidden = i == null;
-    lista.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
-    if (i == null) { detalhe.replaceChildren(); return; }
-    detalhe.replaceChildren(cartaoSaga(itens[i].saga, ficha, { semBanner: true }));
-    const botao = itens[i].elemento.querySelector(".carta-detalhes");
-    if (botao) botao.setAttribute("aria-expanded", "true");
-  };
-  itens.forEach((item, i) => {
-    item.titulo = item.saga.titulo;
-    item.elemento = cartaCarrosselSaga(item, () => {
-      if (aberto === i) { mostrarDetalhe(null); return; }
-      mostrarDetalhe(i);
-      detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
-  });
-  rpgCarrossel.montar(host, {
-    rotulo: "Sagas",
-    itens,
-    inicio,
-    aoMudar: (i) => {
-      sagaCarrosselPos[heroi] = itens[i].saga.id;
-      if (aberto != null) mostrarDetalhe(i); // detalhes abertos acompanham o cartão do centro
-    },
-  });
-  sagaCarrosselPos[heroi] = itens[inicio] ? itens[inicio].saga.id : null;
-  // Fase 4.1: no computador as 16 sagas viravam 6 linhas de grade; agora uma linha e "Ver todas (16)".
-  if (rpgCarrossel.umaLinha) rpgCarrossel.umaLinha(host);
-  atualizarPortas();
-  avisoDaProva(lista, itens.filter((x) => x.status === "bloqueada" && (x.faltam || []).includes(FALTA_PROVA)).length, ["saga", "sagas"],
-    () => irAGuilda().catch((error) => say(error.message)));
+  const data = await cargaDoHeroi("campanhas", (heroi) => (heroi ? api("/api/campanhas?personagemId=" + encodeURIComponent(heroi)) : {}));
+  if (!data) return;
+  sagasDasCampanhas = data.sagas || [];
+  atualizarPainel();
 }
 
-// O que o cartão da saga mostra, tirado só do payload (o servidor decide atos, rank e liberação).
-function resumoSaga(saga) {
-  const atos = saga.atos || [];
-  const feitos = atos.filter((a) => a.estado === "concluido").length;
-  const andamento = atos.map((a) => ({ ato: a, aventura: aventuraDoAto(a) })).find((x) => x.aventura);
-  const proximo = (andamento && andamento.ato) || atos.find((a) => a.estado === "disponivel") || null;
-  let status = "disponivel";
-  const travaProximo = !andamento && proximo && proximo.liberada === false; // o ato a jogar pede rank maior
-  if (saga.liberada === false || travaProximo) status = "bloqueada";
-  else if (andamento) status = "andamento";
-  else if (atos.length && feitos === atos.length) status = "concluida";
-  const primeiro = atos[0] || {};
-  return {
-    status,
-    rank: saga.rank || primeiro.rank || null,
-    rankMinimo: (travaProximo && proximo.rankMinimo) || saga.rankMinimo || primeiro.rankMinimo || null,
-    faltam: travaProximo ? proximo.faltam : saga.faltam,
-    nivel: (proximo || atos[atos.length - 1] || {}).nivelSugerido || null,
-    feitos,
-    totalAtos: atos.length,
-    proximo,
-    aventura: andamento ? andamento.aventura : null,
-  };
-}
-
-// Aventura em andamento do herói escolhido num ato (a mesma regra da lista de atos).
-function aventuraDoAto(ato) {
-  if (!ato || !ato.roteiroId) return null;
-  return (sagasLista || []).find((s) => s.roteiroId === ato.roteiroId && s.personagemId === cidadePersonagemId
-    && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia) || null;
-}
-
-// Bloqueado pela Prova (D1): no lugar de Jogar, o caminho até a Prova. Outras travas (nível, rank) não
-// têm um botão que resolva na hora; ficam só com "Detalhes".
-const FALTA_PROVA = "fazer a Prova da Guilda";
-function caminhoParaDestravar(faltam) {
-  if (!(faltam || []).includes(FALTA_PROVA)) return null;
-  return { texto: "Ir à Prova", aoClicar: () => irAGuilda().catch((error) => say(error.message)) };
-}
-
-// Um ato só se joga se a ordem dos atos (estado) E o rank da Guilda (liberada) deixam. O servidor é o
-// juiz (recusa o resto); a tela nunca mostra Jogar ativo onde ele recusaria.
-function atoJogavel(saga, ato) {
-  return Boolean(ato && ato.estado === "disponivel" && ato.roteiroId && ato.liberada !== false
-    && !(ato.numero === 1 && saga && saga.liberada === false));
-}
-
-// Caminho até a Guilda (D1): 1 toque a partir do lobby. Abre Herói → Missão no cartão da Prova (sem rank)
-// ou no primeiro contrato liberado do rank do herói.
-function missaoDaGuilda(lista) {
-  const livres = (lista || []).filter((m) => m.liberada !== false);
-  return livres.find((m) => m.sugerida)
-    || livres.find((m) => m.contrato && resumoMissao(m).status === "disponivel")
-    || livres.find((m) => m.contrato)
-    || livres.find((m) => m.id === "prova-da-guilda")
-    || null;
-}
 // "Ir à Prova" de fora do hub (cartão da Campanha): escolhe o herói daquele cartão e abre a Prova dele.
 window.rpgIrAGuilda = async (heroiId) => {
   if (heroiId && heroiId !== cidadePersonagemId) selecionarPersonagem(heroiId);
   await irAGuilda();
 };
+// Caminho até a Guilda (D1), a 1 toque do lobby: abre Aventuras no rank e no detalhe da Prova (sem rank) ou do
+// primeiro contrato liberado.
 async function irAGuilda() {
   if (!cidadePersonagemId) return;
-  irParaAventuras("guilda");
+  irParaAventuras();
   await carregarMissoes();
-  const alvo = missaoDaGuilda(missoesCatalogo);
-  if (alvo) missaoCarrosselPos[cidadePersonagemId] = alvo.id;
-  // Recomeça o carrossel no cartão da Guilda (montar de novo centraliza o cartão inicial).
-  const host = document.querySelector("#prep-catalogo");
-  if (host) host.replaceChildren();
-  renderizarCatalogoMissoes();
-  const catalogo = document.querySelector("#prep-catalogo");
-  if (catalogo && catalogo.scrollIntoView) catalogo.scrollIntoView({ block: "start" });
-}
-
-// Cartão grande do carrossel: static/carrossel.js (rpgCarrossel.carta), o mesmo para sagas, missões e campanhas.
-function cartaCarrossel(o) {
-  return rpgCarrossel.carta(o);
-}
-
-function cartaCarrosselSaga(item, abrirDetalhes) {
-  const { saga, status, proximo, aventura } = item;
-  let acao = null;
-  if (status === "andamento" && aventura) {
-    acao = { texto: "Continuar", aoClicar: () => abrirSaga(aventura.id, { retomando: true }).catch((error) => say(error.message)) };
-  } else if (status === "disponivel" && proximo && proximo.roteiroId) {
-    // "Jogar" só: a linha do cartão já diz qual ato é ("Próximo: Ato 1, ..."), e o botão cabe numa linha (D3).
-    acao = { texto: "Jogar", aoClicar: () => jogarAto(proximo.roteiroId) };
-  }
-  return cartaCarrossel({
-    titulo: saga.titulo,
-    antes: saga.genero,
-    banner: saga.banner,
-    status,
-    rank: item.rank,
-    rankMinimo: item.rankMinimo,
-    faltam: item.faltam,
-    numeros: [
-      item.nivel ? "Nível " + item.nivel : "",
-      "Atos " + item.feitos + "/" + item.totalAtos,
-    ],
-    linha: status === "concluida" ? "Saga concluída." : (proximo ? "Próximo: Ato " + proximo.numero + ", " + proximo.titulo : ""),
-    acao, // bloqueada: só o rank e "Detalhes"; o caminho até a Prova é o aviso único do topo (UX5-02)
-    detalhes: abrirDetalhes,
-    detalhesId: "saga-detalhe",
-  });
+  (await painelAventuras()).abrirGuilda();
 }
 
 // Nome do inimigo com artigo ("o Guardião"), como app/engine/combate_vivo.com_artigo.
@@ -2921,145 +2516,9 @@ function irParaNoMapa(acao) {
   envioDeAcao.enviar({ texto: acao.texto });
 }
 
-// Jogar (ou continuar) um ato pelo roteiro: a mesma regra da lista de atos.
-function jogarAto(roteiroId) {
-  const emAndamento = (sagasLista || []).find((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId
-    && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
-  const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, roteiroId);
-  acao.catch((error) => say(error.message));
-}
-
-function cartaoSaga(saga, ficha, opcoes = {}) {
-  const card = no("article", "saga-cartao");
-  // semBanner: os detalhes embaixo do carrossel (a capa já está no cartão).
-  if (window.rpgHistorias && saga.banner && !opcoes.semBanner) {
-    // Banner da saga: clicar expande para os atos (ato fechado fica sob a névoa).
-    card.append(rpgHistorias.cartao({
-      titulo: saga.titulo,
-      subtitulo: saga.genero,
-      banner: saga.banner,
-      detalhes: [saga.premissa],
-      atos: saga.atos.map((ato) => ({
-        rotulo: "Ato " + ato.numero,
-        titulo: ato.titulo,
-        estado: ato.estado,
-        resumo: ["disponivel", "concluido"].includes(ato.estado) ? ato.resumo : "",
-        banner: ato.banner,
-        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId), gastaTurno: true } : null,
-      })),
-    }));
-  } else {
-    card.append(no("p", "saga-genero", saga.genero));
-    card.append(no("h3", "saga-titulo", saga.titulo));
-    card.append(no("p", "saga-premissa", saga.premissa));
-  }
-  // Banner compacto: a arte preenche a faixa baixa (corta em vez de encolher).
-  card.querySelectorAll(".banner-svg").forEach((arte) => arte.setAttribute("preserveAspectRatio", "xMidYMid slice"));
-  if (ficha) card.append(no("p", "muted", "Jogando com " + (ficha.rotulo || ficha.nome) + "."));
-  // Progresso da campanha e a regra de liberação uma vez só (antes repetia em cada ato travado).
-  const feitos = saga.atos.filter((a) => a.estado === "concluido").length;
-  const progresso = no("div", "saga-progresso");
-  const barra = no("span", "barra-vida saga-barra");
-  barra.setAttribute("aria-hidden", "true");
-  const cheio = no("span");
-  cheio.style.width = Math.round((100 * feitos) / Math.max(1, saga.atos.length)) + "%";
-  barra.append(cheio);
-  progresso.append(no("span", "saga-progresso-texto", feitos + " de " + saga.atos.length + " atos concluídos"), barra);
-  card.append(progresso);
-  if (saga.atos.some((a) => a.estado === "travado")) card.append(no("p", "muted saga-regra", "Cada ato abre quando o anterior termina."));
-  if (saga.mapa && window.rpgMapa) {
-    // Celular: miniatura e "Abrir mapa" (tela cheia). Computador: o mapa interativo aqui, e tela cheia opcional.
-    const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
-    const reduzir = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const alvo = no("div", "saga-mapa");
-    alvo.id = "saga-mapa";
-    card.append(alvo);
-    rpgMapa.montar({ alvo, dados: saga.mapa, somenteLeitura: celular, reduzirMovimento: reduzir, onAcao: (acao) => jogarAto(acao.id) });
-    const abrir = no("button", "botao-contorno mp-abrir", celular ? "Abrir mapa" : "Ver em tela cheia");
-    abrir.type = "button";
-    abrir.addEventListener("click", () => rpgMapa.abrir({
-      dados: saga.mapa, reduzirMovimento: reduzir,
-      onAcao: (acao) => { rpgMapa.fechar(); jogarAto(acao.id); },
-    }));
-    card.append(abrir);
-  }
-  // Objetivos da saga como checklist (UX-3): um ato por linha, sempre à vista, mesmo com o mapa.
-  const atos = no("ol", "saga-atos saga-checklist");
-  atos.setAttribute("aria-label", "Atos da saga");
-  saga.atos.forEach((ato) => {
-    const item = no("li", "saga-ato");
-    item.dataset.estado = ato.estado;
-    const cabeca = no("div", "saga-ato-cabeca");
-    cabeca.append(no("span", "saga-ato-numero", "Ato " + ato.numero));
-    cabeca.append(no("strong", "saga-ato-titulo", ato.titulo));
-    // Disponível na ordem, mas travado pelo rank: "Bloqueado", como o cartão (nunca "Disponível" + trava).
-    const travadoPeloRank = ato.estado === "disponivel" && !atoJogavel(saga, ato) && !aventuraDoAto(ato);
-    if (travadoPeloRank) item.dataset.estado = "bloqueado";
-    const selo = travadoPeloRank ? "Bloqueado"
-      : ({ concluido: "Concluído", disponivel: "Disponível", travado: "Travado", em_breve: "Em breve" }[ato.estado] || ato.estado);
-    cabeca.append(no("span", "saga-ato-selo", selo));
-    item.append(cabeca);
-    // Só o ato jogável mostra o resumo aberto; o concluído guarda num "Resumo"; travado e em breve, só o título.
-    if (ato.estado === "disponivel") item.append(no("p", "saga-ato-resumo", ato.resumo));
-    else if (ato.estado === "concluido" && ato.resumo) {
-      const resumo = no("details", "saga-ato-detalhe");
-      resumo.append(no("summary", null, "Resumo"), no("p", "saga-ato-resumo", ato.resumo));
-      item.append(resumo);
-    }
-    if (travadoPeloRank) {
-      const faltam = ato.faltam && ato.faltam.length ? ato.faltam : saga.faltam;
-      item.append(no("p", "muted saga-ato-trava", "Falta: " + ((faltam || []).join(", ") || "subir de rank na Guilda") + "."));
-      const destravar = caminhoParaDestravar(faltam);
-      if (destravar) {
-        const botao = no("button", "saga-jogar", destravar.texto);
-        botao.type = "button";
-        botao.dataset.desbloquear = "";
-        botao.addEventListener("click", destravar.aoClicar);
-        item.append(botao);
-      }
-    } else if (ato.estado === "disponivel" && ato.roteiroId) {
-      const emAndamento = (sagasLista || []).find((s) => s.roteiroId === ato.roteiroId && s.personagemId === cidadePersonagemId
-        && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
-      const botao = no("button", "saga-jogar", emAndamento ? "Continuar o ato" : "Jogar o Ato " + ato.numero);
-      botao.type = "button";
-      // Fase 1d: acima do nível do herói, o aviso vem antes de entrar (o motor manda o texto em avisoNivel).
-      if (ato.nivelSugerido) item.append(no("p", "muted", ato.avisoNivel || "Nível sugerido: " + ato.nivelSugerido));
-      botao.addEventListener("click", () => {
-        const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, ato.roteiroId);
-        acao.catch((error) => say(error.message));
-      });
-      const mesa = no("button", "saga-jogar saga-mesa botao-contorno", "Abrir mesa");
-      mesa.type = "button";
-      mesa.addEventListener("click", () => abrirMesa(ato.roteiroId, saga.titulo + ", Ato " + ato.numero));
-      item.append(botao, mesa);
-    }
-    atos.append(item);
-  });
-  // Antes do mapa: o que fazer agora aparece primeiro.
-  (card.querySelector(".saga-regra") || progresso).after(atos);
-  if ((saga.relacoes || []).length || (saga.reputacao || []).length) {
-    const vinculos = no("div", "saga-vinculos");
-    (saga.relacoes || []).forEach((r) => vinculos.append(no("p", "saga-vinculo", r.nome + " · " + r.relacao)));
-    (saga.reputacao || []).forEach((r) => vinculos.append(no("p", "saga-vinculo saga-grupo", r.grupo + " · " + r.estado)));
-    card.append(vinculos);
-  }
-  if (saga.revelacoes.length || saga.eventosGlobais.length) {
-    const sabido = no("details", "saga-sabido");
-    sabido.append(no("summary", null, "O que se sabe até agora (" + (saga.revelacoes.length + saga.eventosGlobais.length) + ")"));
-    const ul = no("ul");
-    saga.revelacoes.forEach((r) => ul.append(no("li", null, r)));
-    saga.eventosGlobais.forEach((e) => ul.append(no("li", "saga-evento", e)));
-    saga.decisoes.forEach((d) => ul.append(no("li", "saga-decisao", d)));
-    sabido.append(ul);
-    card.append(sabido);
-  }
-  return card;
-}
-
-async function criarMissao(personagemId, roteiroId, dificuldade) {
+async function criarMissao(personagemId, roteiroId) {
   const body = { personagemId: personagemId };
   if (roteiroId) body.roteiroId = roteiroId;
-  if (dificuldade) body.dificuldade = dificuldade;
   const saga = await api("/api/sagas", {
     method: "POST",
     body: JSON.stringify(body),
@@ -3073,355 +2532,24 @@ async function criarMissao(personagemId, roteiroId, dificuldade) {
 
 // Catálogo de missões do herói escolhido: com ?personagemId= o servidor diz rank, liberada e o que falta.
 var missoesHeroi = null;
-var missoesEscolhaPeloJogador = false; // o jogador tocou em "Jogar": a escolha dele vale até trocar de herói
 async function carregarMissoes() {
-  const heroi = cidadePersonagemId || "";
-  if (missoesCatalogo && missoesHeroi === heroi) return missoesCatalogo;
-  const data = await api("/api/missoes" + (heroi ? "?personagemId=" + encodeURIComponent(heroi) : ""));
-  if (heroi !== (cidadePersonagemId || "")) return missoesCatalogo; // trocou de herói no meio do caminho
-  if (missoesHeroi !== heroi) missoesEscolhaPeloJogador = false;
-  missoesHeroi = heroi;
+  if (missoesCatalogo && missoesHeroi === (cidadePersonagemId || "")) return missoesCatalogo;
+  const data = await cargaDoHeroi("missoes", (heroi) => api("/api/missoes" + (heroi ? "?personagemId=" + encodeURIComponent(heroi) : "")));
+  if (!data) return missoesCatalogo;
+  missoesHeroi = cidadePersonagemId || "";
   missoesCatalogo = data.missoes || [];
-  const select = document.querySelector("#prep-missao");
-  const antes = select.value;
-  select.replaceChildren();
-  missoesCatalogo.forEach((missao) => {
-    const option = document.createElement("option");
-    option.value = missao.id;
-    option.textContent = missao.titulo + " · " + missao.lugar;
-    select.append(option);
-  });
-  if (missoesCatalogo.some((m) => m.id === antes)) select.value = antes;
-  renderizarPreparacao();
-  renderizarCatalogoMissoes();
+  atualizarPainel();
   return missoesCatalogo;
 }
 
-// Aventura do herói escolhido numa missão: a em andamento (para "Continuar") e se já concluiu alguma.
-// Uma aventura que só tem a abertura ("vazia", sem turno do jogador) também está em andamento: a abertura já foi
-// narrada (custou uma chamada à IA). Antes ela não contava, e "Preparar e iniciar" criava outra aventura da mesma
-// missão a cada clique (reteste do ajuste de 10/12). Agora o mesmo botão vira "Continuar missão".
-function aventurasDaMissao(roteiroId) {
-  const minhas = (sagasLista || []).filter((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId);
-  const naoVazias = minhas.filter((s) => !s.vazia);
-  return {
-    andamento: naoVazias.find((s) => (s.objetivoStatus || "ativa") !== "concluida")
-      || minhas.find((s) => s.vazia && (s.objetivoStatus || "ativa") === "ativa") || null,
-    concluida: naoVazias.some((s) => s.objetivoStatus === "concluida"),
-  };
-}
-
-function resumoMissao(m) {
-  const { andamento, concluida } = aventurasDaMissao(m.id);
-  const progresso = missoesProgresso[m.id];
-  let status = "disponivel";
-  if (m.liberada === false) status = "bloqueada";
-  else if (andamento || progresso) status = "andamento";
-  else if (concluida) status = "concluida";
-  const etapas = (m.objetivos || []).length;
-  // Concluída: todas as etapas feitas (o progresso só lista as aventuras em andamento; antes ficava "Etapas 0/4").
-  const feitas = status === "concluida" ? etapas : (m.objetivos || []).filter((o) => etapaFeita(m.id, o.id)).length;
-  return { status, rank: m.rank || null, rankMinimo: m.rankMinimo || null, nivel: m.nivelSugerido || null,
-    etapas, feitas, sagaId: (andamento && andamento.id) || (progresso && progresso.sagaId) || null };
-}
-
-// Recompensa base do cartão (primeira vez, antes dos freios de nível e repetição). Concluída: só os itens,
-// que são certos; o XP pago de verdade dependeu do herói.
-function textoRecompensa(m, soItens) {
-  const r = m.recompensa || {};
-  const itens = (r.itens || []).filter(Boolean);
-  const partes = soItens ? itens : [r.xp ? r.xp + " XP" : "", r.runas ? r.runas + " Runas" : "", ...itens].filter(Boolean);
-  return partes.join(" + ");
-}
-
-// Missões num carrossel (static/carrossel.js), da mais fraca para a mais forte; abre no primeiro
-// disponível do rank do herói (ou na Prova da Guilda, quando o servidor a sugere).
-var missaoCarrosselPos = {};
-function renderizarCatalogoMissoes() {
-  const host = document.querySelector("#prep-catalogo");
-  const select = document.querySelector("#prep-missao");
-  if (!host || !missoesCatalogo) return;
-  if (!window.rpgCarrossel) return;
-  const heroi = cidadePersonagemId || "";
-  // Fase 4.1: a porta ativa (Missões ou Guilda) filtra o catálogo; Tudo mostra todas.
-  const daPorta = missoesCatalogo.filter((m) => !["missoes", "guilda"].includes(aventurasPorta) || portaDaMissao(m) === aventurasPorta);
-  const itens = rpgCarrossel.ordenar(daPorta.map((m, ordem) => ({ m, ordem, ...resumoMissao(m) })));
-  const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
-  const rankHeroi = ficha && ficha.ficha && ficha.ficha.guilda ? ficha.ficha.guilda.rank : null;
-  const sugerida = itens.findIndex((x) => x.m.sugerida && x.status === "disponivel");
-  const salvo = itens.findIndex((x) => x.m.id === missaoCarrosselPos[heroi]);
-  const inicio = salvo >= 0 ? salvo : sugerida >= 0 ? sugerida : rpgCarrossel.indiceInicial(itens, rankHeroi);
-  // A preparação embaixo segue sempre o cartão à vista (D1): objetivo, lugar e mapa são os dele.
-  if (itens[inicio] && select.value !== itens[inicio].m.id) {
-    select.value = itens[inicio].m.id;
-    renderizarPreparacao();
-  }
-  let carrosselHost = host.querySelector(".missao-carrossel");
-  let detalhe = host.querySelector("#missao-detalhe");
-  if (!carrosselHost) {
-    carrosselHost = no("div", "missao-carrossel");
-    detalhe = no("div", "missao-detalhe");
-    detalhe.id = "missao-detalhe";
-    detalhe.hidden = true;
-    host.replaceChildren(carrosselHost, detalhe);
-  }
-  let aberto = null;
-  const mostrarDetalhe = (i) => {
-    aberto = i;
-    detalhe.hidden = i == null;
-    host.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
-    if (i == null) { detalhe.replaceChildren(); return; }
-    detalhe.replaceChildren(detalheMissao(itens[i]));
-    const botao = itens[i].elemento.querySelector(".carta-detalhes");
-    if (botao) botao.setAttribute("aria-expanded", "true");
-  };
-  itens.forEach((item, i) => {
-    item.titulo = item.m.titulo;
-    item.elemento = cartaCarrosselMissao(item, select.value === item.m.id, () => {
-      if (aberto === i) { mostrarDetalhe(null); return; }
-      mostrarDetalhe(i);
-      detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
-  });
-  rpgCarrossel.montar(carrosselHost, {
-    rotulo: "Missões",
-    itens,
-    inicio,
-    aoMudar: (i) => {
-      missaoCarrosselPos[heroi] = itens[i].m.id;
-      if (select.value !== itens[i].m.id) {
-        select.value = itens[i].m.id;
-        renderizarPreparacao();
-      }
-      if (aberto != null) mostrarDetalhe(i);
-      aplicarFiltroMissoes(host);
-    },
-  });
-  missaoCarrosselPos[heroi] = itens[inicio] ? itens[inicio].m.id : null;
-  detalhe.hidden = true;
-  detalhe.replaceChildren();
-  filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi);
-  // Um aviso só por tela (reteste do ajuste de 10/12). Fase 4.1: em Aventuras não há a faixa da Guilda acima (ela fica
-  // no herói), então o aviso das missões leva o próprio "Ir à Prova".
-  avisoDaProva(host, itens.filter((x) => x.status === "bloqueada" && (x.m.faltam || []).includes(FALTA_PROVA)).length, ["missão", "missões"],
-    () => irAGuilda().catch((error) => say(error.message)));
-  atualizarPortas();
-}
-
-// Missão no computador (reteste de 10/12): a grade com 31 cartões virava um paredão de 7 telas. Na grade
-// (a partir de 64rem), chips de rank (Todas, E, D, C, B, A, S) filtram os cartões, abrindo no rank do herói (E sem
-// rank), mostram uma linha por vez ("Ver mais N"), e as bloqueadas ficam num grupo só, recolhido ("Ver N bloqueadas").
-// O cartão escolhido nunca some. No
-// celular é o carrossel de sempre, com todos os cartões (o CSS só esconde na grade).
-var missaoFiltro = {};
-function filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi) {
-  const RANKS = ["E", "D", "C", "B", "A", "S"];
-  // Fase 2, item 12: rank normalizado ("rank d", "D") antes de comparar.
-  itens.forEach((x) => { x.m.rank = String(x.m.rank || "E").toUpperCase().replace(/^RANK\s*/, "").trim() || "E"; });
-  const estado = missaoFiltro[heroi] || (missaoFiltro[heroi] = { rank: RANKS.includes(rankHeroi) ? rankHeroi : "E", verBloqueadas: false, verTodas: false });
-  const presentes = RANKS.filter((r) => itens.some((x) => (x.m.rank || "E") === r && x.status !== "bloqueada"));
-  if (estado.rank && !presentes.includes(estado.rank)) estado.rank = presentes[0] || null;
-  itens.forEach((x) => {
-    const faixa = x.elemento.closest(".carrossel-item");
-    if (!faixa) return;
-    faixa.dataset.rank = x.m.rank || "E";
-    if (x.status === "bloqueada") faixa.dataset.bloqueada = ""; else delete faixa.dataset.bloqueada;
-  });
-  let barra = host.querySelector(":scope > .missao-filtro");
-  if (!barra) {
-    barra = no("div", "missao-filtro segmentado");
-    barra.setAttribute("role", "group");
-    barra.setAttribute("aria-label", "Filtrar missões por rank");
-    host.insertBefore(barra, carrosselHost);
-  }
-  barra.replaceChildren(...[null, ...presentes].map((r) => {
-    const b = no("button", "segmentado-opcao", r ? "Rank " + r : "Todas");
-    b.type = "button";
-    b.dataset.rank = r || "";
-    const n = itens.filter((x) => x.status !== "bloqueada" && (!r || (x.m.rank || "E") === r)).length;
-    b.append(no("span", "segmentado-conta", String(n)));
-    b.setAttribute("aria-pressed", String((estado.rank || "") === (r || "")));
-    b.addEventListener("click", () => { estado.rank = r; estado.verTodas = false; filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi); });
-    return b;
-  }));
-  const bloqueadas = itens.filter((x) => x.status === "bloqueada").length;
-  let grupo = host.querySelector(":scope > .missao-bloqueadas");
-  if (!grupo) {
-    grupo = no("div", "missao-bloqueadas");
-    const mais = no("button", "missao-mais botao-contorno");
-    const blq = no("button", "missao-ver-bloqueadas botao-contorno");
-    mais.type = blq.type = "button";
-    grupo.append(mais, blq);
-    carrosselHost.after(grupo);
-    const alternar = (chave) => () => {
-      const e = missaoFiltro[host.dataset.heroiFiltro];
-      if (!e) return;
-      e[chave] = !e[chave];
-      aplicarFiltroMissoes(host);
-    };
-    mais.addEventListener("click", alternar("verTodas"));
-    blq.addEventListener("click", alternar("verBloqueadas"));
-  }
-  grupo.dataset.quantas = String(bloqueadas);
-  host.dataset.heroiFiltro = heroi;
-  // A largura muda (aba aberta, janela, lista de heróis ao lado): refaz a linha quando muda o número de colunas.
-  if (!host.dataset.observado && window.ResizeObserver) {
-    host.dataset.observado = "";
-    new ResizeObserver(() => {
-      const t = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
-      const c = t ? String(getComputedStyle(t).gridTemplateColumns.split(" ").filter(Boolean).length) : "";
-      if (c !== host.dataset.colunas) { host.dataset.colunas = c; aplicarFiltroMissoes(host); }
-    }).observe(host);
-  }
-  aplicarFiltroMissoes(host);
-}
-// Uma linha da grade por vez (o número de colunas vem da própria grade); "Ver mais N" abre o resto do filtro.
-function aplicarFiltroMissoes(host) {
-  const estado = missaoFiltro[host.dataset.heroiFiltro];
-  if (!estado) return;
-  const trilho = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
-  const colunas = trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : Infinity;
-  const faixas = [...host.querySelectorAll(".carrossel-item")];
-  // Fase 2, item 12: o filtro de rank vale também para o cartão escolhido (antes ele furava o filtro de outro rank).
-  const noFiltro = faixas.filter((f) => !(estado.rank && f.dataset.rank !== estado.rank)
-    && (f.dataset.atual != null || !(f.dataset.bloqueada != null && !estado.verBloqueadas)));
-  // O escolhido vem sempre na primeira linha.
-  const atual = noFiltro.find((f) => f.dataset.atual != null);
-  const ordem = atual ? [atual, ...noFiltro.filter((f) => f !== atual)] : noFiltro;
-  const visiveis = new Set(estado.verTodas ? ordem : ordem.slice(0, colunas));
-  faixas.forEach((f) => { if (visiveis.has(f)) delete f.dataset.filtrado; else f.dataset.filtrado = ""; });
-  const grupo = host.querySelector(":scope > .missao-bloqueadas");
-  if (grupo) {
-    const n = Number(grupo.dataset.quantas || 0);
-    const sobra = ordem.length - Math.min(ordem.length, colunas);
-    const mais = grupo.querySelector(".missao-mais");
-    mais.hidden = sobra <= 0;
-    mais.textContent = estado.verTodas ? "Mostrar só uma linha" : "Ver mais " + sobra;
-    mais.setAttribute("aria-expanded", String(!!estado.verTodas));
-    const blq = grupo.querySelector(".missao-ver-bloqueadas");
-    blq.hidden = !n;
-    blq.textContent = estado.verBloqueadas ? "Esconder as bloqueadas" : "Ver " + n + " bloqueada" + (n === 1 ? "" : "s");
-    blq.setAttribute("aria-expanded", String(!!estado.verBloqueadas));
-    grupo.hidden = mais.hidden && blq.hidden;
-  }
-}
-
-// Aviso único do bloqueio pela Prova (UX5-02, R3): uma linha no topo da lista em vez de um "Ir à Prova"
-// em cada cartão bloqueado. Some quando nada espera pela Prova.
-// Sem irAProva (aba Missão do herói): a tela já tem o botão da Prova na faixa da Guilda, então o aviso só remete a
-// ele, sem botão (reteste do ajuste de 10/12: um aviso por tela).
-function avisoDaProva(host, quantas, nome, irAProva) {
-  let aviso = host.parentElement && host.parentElement.querySelector(":scope > .aviso-prova[data-de='" + host.id + "']");
-  if (!quantas) { if (aviso) aviso.remove(); return; }
-  if (!aviso) {
-    aviso = no("div", "aviso-prova");
-    aviso.dataset.de = host.id;
-    aviso.append(no("p", "aviso-prova-texto"));
-    host.before(aviso);
-  }
-  const plural = quantas === 1 ? nome[0] : nome[1];
-  let botao = aviso.querySelector("button");
-  aviso.dataset.semBotao = irAProva ? "" : "true";
-  if (!irAProva) {
-    if (botao) botao.remove();
-    aviso.querySelector("p").textContent = quantas + " " + plural + " com cadeado " + (quantas === 1 ? "abre" : "abrem")
-      + " com a Prova da Guilda (botão acima).";
-    return;
-  }
-  if (!botao) {
-    botao = no("button", "botao-contorno aviso-prova-ir", "Ir à Prova");
-    botao.type = "button";
-    aviso.append(botao);
-  }
-  aviso.querySelector("p").textContent = "Faça a Prova da Guilda para liberar " + quantas + " " + plural + ".";
-  botao.onclick = irAProva;
-}
-
-window.rpgAvisoDaProva = avisoDaProva;
-
-function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
-  const { m, status } = item;
-  const recompensa = textoRecompensa(m, status === "concluida");
-  // UX5-02 (R3): o cartão só seleciona (fica no centro, com a borda dourada). A ação é uma só, o CTA fixo
-  // embaixo ("Preparar e iniciar" ou "Continuar missão"), e o bloqueado diz o rank sem botão: o caminho
-  // até a Prova fica num aviso único no topo da lista.
-  const acao = null;
-  let linha = recompensa ? "Recompensa: " + recompensa : "";
-  if (status === "concluida" && recompensa) linha = "Você ganhou: " + recompensa;
-  // Chance de achado épico (app/achado_epico.py), com o texto pronto do servidor.
-  linha = [linha, (m.recompensa || {}).epicoTexto].filter(Boolean).join(" · ");
-  const carta = cartaCarrossel({
-    titulo: m.titulo,
-    antes: [m.lugar, m.sugerida ? "sugerida pela Guilda" : "", m.contrato ? "contrato da Guilda" : "",
-      m.rotina ? "rotina do dia (" + (m.rotinaRestantesHoje != null ? m.rotinaRestantesHoje : 0) + " de 3 ainda pagam hoje)" : ""]
-      .filter(Boolean).join(" · "),
-    banner: m.banner,
-    status,
-    rank: item.rank,
-    rankMinimo: item.rankMinimo,
-    faltam: m.faltam,
-    numeros: [
-      item.nivel ? "Nível " + item.nivel : "",
-      item.etapas ? "Etapas " + item.feitas + "/" + item.etapas : "",
-    ],
-    linha,
-    acao,
-    detalhes: abrirDetalhes,
-    detalhesId: "missao-detalhe",
-  });
-  // A preparação segue o cartão à vista: o selo de "escolhida" repetia isso (D1, regra 7).
-  if (escolhida && status !== "bloqueada") carta.dataset.escolhida = "";
-  return carta;
-}
-
-// Detalhes embaixo do carrossel: objetivo, duração e as etapas como checklist (a mesma lista de antes:
-// etapa a cumprir com caixa vazia e o objetivo; cumprida com ✓, riscada e o marco no passado).
-function detalheMissao(item) {
-  const { m } = item;
-  const card = no("article", "saga-cartao missao-detalhe-cartao");
-  card.append(no("h3", "saga-titulo", m.titulo));
-  if (m.objetivo) card.append(no("p", "saga-premissa", m.objetivo));
-  if (m.duracao) card.append(no("p", "muted", "Duração: " + m.duracao + "."));
-  const recompensa = textoRecompensa(m, false);
-  if (recompensa) card.append(no("p", "muted", "Recompensa da primeira vez: " + recompensa + "."));
-  const atos = (m.objetivos || []).map((o, i) => {
-    const feito = etapaFeita(m.id, o.id);
-    return { rotulo: "Etapa " + (i + 1), titulo: feito ? o.titulo : (o.objetivo || "A cumprir: " + o.titulo), caixa: feito ? "feita" : "vazia" };
-  });
-  const lista = no("ol", "hist-atos missao-etapas");
-  lista.setAttribute("aria-label", "Etapas da missão");
-  atos.forEach((a) => {
-    const li = no("li", "hist-ato saga-ato");
-    if (a.caixa === "feita") li.dataset.feito = "";
-    const texto = no("div", "hist-ato-texto");
-    const cabeca = no("p", "hist-ato-cabeca");
-    const caixa = no("span", "hist-ato-caixa");
-    caixa.dataset.caixa = a.caixa;
-    caixa.setAttribute("role", "img");
-    caixa.setAttribute("aria-label", a.caixa === "feita" ? "cumprida" : "a cumprir");
-    cabeca.append(caixa, no("span", "hist-ato-rotulo", a.rotulo + " "), no("strong", null, a.titulo));
-    texto.append(cabeca);
-    li.append(texto);
-    lista.append(li);
-  });
-  card.append(lista);
-  return card;
-}
-
 // Progresso das missões com aventura em andamento do herói escolhido (etapas feitas e mapa com contador).
-var missoesProgresso = {}; // var: o carrossel de missões pode pedir antes desta linha
-function etapaFeita(roteiroId, marco) {
-  const p = missoesProgresso[roteiroId];
-  return Boolean(p && (p.feitos || []).includes(marco));
-}
+var missoesProgresso = {}; // var: o painel pode pedir antes desta linha
 async function carregarProgressoMissoes() {
-  const heroi = cidadePersonagemId;
-  const data = heroi ? await api("/api/missoes/progresso?personagemId=" + encodeURIComponent(heroi)) : { missoes: {} };
-  if (heroi !== cidadePersonagemId) return; // trocou de herói no meio do caminho
+  const data = await cargaDoHeroi("progresso", (heroi) => (heroi ? api("/api/missoes/progresso?personagemId=" + encodeURIComponent(heroi)) : { missoes: {} }));
+  if (!data) return;
   missoesProgresso = data.missoes || {};
-  renderizarPreparacao();
   if (missoesCatalogo && missoesHeroi !== (cidadePersonagemId || "")) carregarMissoes().catch(() => {});
-  else renderizarCatalogoMissoes();
+  else atualizarPainel();
 }
 
 async function carregarCidade() {
@@ -3639,84 +2767,8 @@ function renderizarCidade() {
   document.querySelector("#cidade-bau-vazio").hidden = !temCasa || bau.childElementCount > 0;
   document.querySelector("#cidade-sem-casa").hidden = temCasa || !data;
 
-  renderizarPreparacao();
+  atualizarPainel();
   renderizarHub();
-}
-
-function renderizarPreparacao() {
-  const detail = cidadeData && cidadeData.detalhamento;
-  const identity = (detail && detail.identidade) || {};
-  const progress = (detail && detail.progresso) || {};
-  const poderes = (detail && detail.poderes) || {};
-  document.querySelector("#prep-resumo").textContent = detail
-    ? [identity.nome, "Nível " + (identity.nivel || 1), identity.classe, identity.raca]
-        .filter(Boolean).join(" · ")
-    : "Escolha um personagem para preparar a missão.";
-  const stats = (detail && detail.estatisticas) || [];
-  const pv = stats.find((stat) => stat.id === "pv");
-  const ca = stats.find((stat) => stat.id === "ca");
-  const xpNext = progress.xpProximoNivel == null ? "nível máximo" : "faltam " + (progress.xpRestante || 0) + " XP";
-  document.querySelector("#prep-atributos").textContent = detail
-    ? "XP " + (progress.xp || 0) + " (" + xpNext + ")"
-      + (pv ? " · PV " + pv.valor : "")
-      + (ca ? " · CA " + ca.valor : "")
-    : "";
-  desenharTrilhaXp(document.querySelector("#prep-xp"), detail ? progress : null);
-  const techniques = ((poderes.tecnicas && poderes.tecnicas.itens) || []);
-  document.querySelector("#prep-tecnicas").textContent = techniques.length
-    ? "Técnicas: " + techniques.map((technique) => technique.nome).join(", ")
-    : "";
-  const missao = missoesCatalogo && missoesCatalogo.find(
-    (item) => item.id === document.querySelector("#prep-missao").value
-  );
-  // Cada missão com o próprio objetivo (D1). Bloqueada: o motivo vem junto e "Preparar e iniciar" desliga.
-  const bloqueada = Boolean(missao && missao.liberada === false);
-  document.querySelector("#prep-objetivo").textContent = missao
-    ? "Objetivo: " + missao.objetivo + " · " + missao.lugar
-      + (missao.nivelSugerido ? " · nível sugerido " + missao.nivelSugerido : "")
-      + (bloqueada ? ". Bloqueada: falta " + ((missao.faltam || []).join(", ") || "subir de rank na Guilda") + "." : "")
-    : "";
-  const iniciar = document.querySelector("#prep-iniciar");
-  iniciar.disabled = !cidadePersonagemId || bloqueada;
-  const mesa = document.querySelector("#prep-mesa");
-  mesa.hidden = !missao || missao.lugares < 2; // a Prova da Guilda é de um herói só
-  mesa.disabled = iniciar.disabled;
-  mesa.onclick = () => abrirMesa(missao.id, missao.titulo);
-  // CTA único (UX5-02, R3): com a missão em andamento, o mesmo botão continua a aventura.
-  const emAndamento = missao && !bloqueada ? resumoMissao(missao) : null;
-  if (iniciar.dataset.ocupado !== "true") {
-    iniciar.dataset.sagaId = emAndamento && emAndamento.status === "andamento" && emAndamento.sagaId ? emAndamento.sagaId : "";
-    iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";
-    travarSemTurnos(iniciar);
-  }
-  // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
-  const prevMapa = document.querySelector("#prep-mapa");
-  if (window.rpgMapa && prevMapa) {
-    let abrirPrev = document.querySelector("#prep-mapa-tela");
-    // Aventura em andamento: o mapa com os marcos já cumpridos (o contador sai de 0).
-    const andamento = missao && missoesProgresso[missao.id];
-    const mapa = (andamento && andamento.mapa) || (missao && missao.mapa);
-    if (mapa) {
-      rpgMapa.montar({ alvo: prevMapa, dados: mapa, somenteLeitura: true, reduzirMovimento: true });
-      // Como na aba Saga: a prévia é pequena, a carta inteira abre em tela cheia.
-      if (!abrirPrev) {
-        abrirPrev = document.createElement("button");
-        abrirPrev.type = "button";
-        abrirPrev.id = "prep-mapa-tela";
-        abrirPrev.className = "botao-contorno mp-abrir";
-        prevMapa.after(abrirPrev);
-      }
-      const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
-      abrirPrev.textContent = celular ? "Abrir mapa" : "Ver em tela cheia";
-      abrirPrev.hidden = false;
-      abrirPrev.onclick = () => rpgMapa.abrir({
-        dados: mapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
-      });
-    } else {
-      rpgMapa.destruir(prevMapa);
-      if (abrirPrev) abrirPrev.hidden = true;
-    }
-  }
 }
 
 // Linha de item (cidade e missão): nome ×quantidade, selo de raridade e ações.
@@ -3818,62 +2870,22 @@ async function alterarEquipamentoCidade(action, item) {
   }
 }
 
-document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
 // " Restam 37 de 40 turnos com narrador hoje." / " Resta 1 de 10 turno hoje." Só com limite (o que acaba primeiro,
 // static/cota.js); sem limite não mostra número. É só texto: quem decide se a missão começa é o servidor.
 function restamTurnosHoje() {
   return window.rpgCota.textoConfirmacao(cotaTurnosHoje);
 }
 
-document.querySelector("#prep-iniciar").addEventListener("click", async (evento) => {
-  // Um clique basta (Fase 0, item 14): o botão mostra que está preparando e não aceita um segundo clique.
-  const botao = evento.currentTarget;
-  if (botao.dataset.ocupado === "true") return;
-  if (botao.dataset.sagaId) {
-    abrirSaga(botao.dataset.sagaId, { retomando: true }).catch((error) => say(error.message));
-    return;
-  }
-  const roteiroId = document.querySelector("#prep-missao").value;
-  if (!(await conferirDeck(cidadePersonagemId))) return;
-  // Reteste do staging e53992b (04, item 3): sem aventura desta missão, "Preparar e iniciar" sempre confirma antes de
-  // narrar a abertura, que gasta 1 turno com IA. "Continuar missão" (acima) não pergunta.
-  // Sem turnos restantes a abertura seria barrada pelo servidor: avisa em vez de deixar começar.
-  if (window.rpgCota.esgotado(cotaTurnosHoje)) {
-    await rpgConfirmar({ titulo: "Turnos de hoje acabaram", texto: window.rpgCota.textoEsgotado(cotaTurnosHoje),
-      confirmar: "Entendi", soAviso: true });
-    return;
-  }
-  const ok = await rpgConfirmar({
-    titulo: "Começar agora?",
-    texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje(),
-    confirmar: "Começar a missão",
-    cancelar: "Agora não",
-  });
-  if (!ok) return;
-  const dificuldade = (document.querySelector("input[name=prep-dificuldade]:checked") || {}).value || "normal";
-  const rotulo = botao.textContent;
-  botao.dataset.ocupado = "true";
-  botao.setAttribute("aria-busy", "true");
-  botao.textContent = "Preparando a missão…";
-  try {
-    await criarMissao(cidadePersonagemId, roteiroId, dificuldade);
-  } catch (error) {
-    say(error.message);
-  } finally {
-    botao.dataset.ocupado = "false";
-    botao.removeAttribute("aria-busy");
-    botao.textContent = rotulo;
-  }
-});
-
-async function arquivarSaga(id) {
-  await api("/api/sagas/" + id + "/arquivar", { method: "POST", body: "{}" });
+// Abandonar pela lista de Aventuras: descarta aquela corrida, sem custo nem punição (app/rotas_sagas.py, abandonar_da_lista).
+async function descartarSaga(id) {
+  await api("/api/sagas/" + id + "/abandonar-da-lista", { method: "POST", body: "{}" });
   if (sagaId === id) {
     sagaId = "";
     localStorage.removeItem("sagaId");
   }
+  await carregarProgressoMissoes().catch(() => {});
   await carregarSagas();
-  say("Missão arquivada.");
+  carregarFichas().then(carregarCidade).catch(() => {});
 }
 
 document.querySelector("#abrir-ficha").addEventListener("click", async () => {
@@ -4984,6 +3996,7 @@ document.querySelector("#rito").addEventListener("click", async () => {
 });
 
 document.querySelector("#inicio").addEventListener("click", async () => {
+  aventurasDeNovo("sagas", "campanhas");
   mostrarLobby();
   if (window.rpgDuelos) rpgDuelos.carregar().catch((error) => say(error.message));
   await carregarSagas();
@@ -5069,11 +4082,11 @@ document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
 });
 
 // Voltar a uma missão salva (fechou o jogo ou foi ao Início sem Abandonar): mostra o estado do herói e
-// pergunta Continuar ou Abandonar. Esc ou fechar = Continuar (nada se perde). Abandonar ainda pede a
-// confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
+// pergunta Continuar ou Abandonar. Esc, fechar ou diálogo indisponível = fica no saguão (nada se perde).
+// Abandonar ainda pede a confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
 function perguntarRetomar(retomar) {
   const dialogo = document.querySelector("#retomar-dialog");
-  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("continuar");
+  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("fechar");
   document.querySelector("#retomar-titulo").textContent = retomar.caido ? "Seu herói está caído" : "Missão salva";
   document.querySelector("#retomar-objetivo").textContent = retomar.objetivo ? "Objetivo: " + retomar.objetivo : "";
   const lista = document.querySelector("#retomar-estado");
@@ -5131,7 +4144,7 @@ async function abrirSaga(id, opcoes = {}) {
   document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
   document.querySelector("#acao").prepend(document.querySelector("#voz-faixa")); // volta do duelo ou do grupo (bug 23)
-  document.querySelector("#saga-titulo").textContent = saga.titulo + (saga.mundo && saga.mundo.dificuldade === "implacavel" ? " · Implacável" : "");
+  document.querySelector("#saga-titulo").textContent = saga.titulo;
   mundoAtual = saga.mundo;
   renderizarHistorico(saga.mensagens);
   document.querySelector("#objetivo").textContent = textoObjetivo(saga);
@@ -5378,7 +4391,7 @@ function preencherPainel(mundo, resumo, ficha) {
       inventario,
       bloqueado: missaoEncerrada(mundo),
       // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
-      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV." : "",
+      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e, sem luta, se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       // Bug 16 (15/12): em combate, o detalhe do item diz por que não dá para trocar, em vez de esconder o botão.
       avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
@@ -5500,7 +4513,9 @@ function preencherVitais(mundo) {
       rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
       alvoMapa.dataset.modo = modo;
     }
-    marcos.hidden = true;
+    // Sob o mapa, só o que falta no objetivo pendente (app/desfecho.py, expor_dica).
+    if (mundo.dicaPendente) marcos.append(itemDaDica(mundo.dicaPendente));
+    marcos.hidden = !mundo.dicaPendente;
     return;
   }
   if (window.rpgMapa) rpgMapa.destruir(alvoMapa);
@@ -5549,7 +4564,15 @@ function preencherVitais(mundo) {
       ? rotuloFeito + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "")
       : (falta || marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
     marcos.append(item);
+    if (!falta && mundo.dicaPendente && mundo.dicaPendente.marco === chave) item.textContent += ". " + mundo.dicaPendente.texto;
   });
+}
+
+function itemDaDica(dica) {
+  const item = document.createElement("li");
+  item.dataset.feito = "false";
+  item.textContent = dica.texto;
+  return item;
 }
 
 function rotuloEstado(estado) {
@@ -6251,10 +5274,15 @@ function consequenciasDoTurno(antes, depois) {
   if (depois.peMax && Number.isFinite(peAntes) && Number.isFinite(peDepois) && peAntes !== peDepois) {
     lista.push({ efeito: "neutro", texto: "PE " + peAntes + " → " + peDepois + "/" + depois.peMax });
   }
+  // Pista é informação: só é sucesso se um marco foi cumprido no turno. Sem isso, vem junto o que falta.
+  const progressoAntes = antes.progressoConclusao || {};
+  const progressoDepois = depois.progressoConclusao || {};
+  const pulado = (id) => /^(pul|cont)/.test(progressoDepois[id]);
+  const cumpriu = Object.keys(progressoDepois).some((id) => progressoDepois[id] && !progressoAntes[id] && !pulado(id));
   const pistasAntes = new Set(antes.pistas || []);
-  (depois.pistas || []).filter((pista) => !pistasAntes.has(pista)).forEach((pista) => {
-    lista.push({ efeito: "bom", texto: "Nova pista: " + pista });
-  });
+  const pistasNovas = (depois.pistas || []).filter((pista) => !pistasAntes.has(pista));
+  pistasNovas.forEach((pista) => lista.push({ efeito: cumpriu ? "bom" : "neutro", texto: "Nova pista: " + pista }));
+  if (pistasNovas.length && !cumpriu && depois.dicaPendente) lista.push({ efeito: "neutro", texto: depois.dicaPendente.texto });
   const itensAntes = (antes.inventario || []).slice();
   (depois.inventario || []).forEach((item) => {
     const indice = itensAntes.indexOf(item);
@@ -6266,11 +5294,9 @@ function consequenciasDoTurno(antes, depois) {
   (depois.condicoes || []).filter((cond) => !condAntes.has(cond)).forEach((cond) => {
     lista.push({ efeito: cond === "escondido" ? "bom" : "ruim", texto: "Condição: " + nomeDaCondicao(cond) });
   });
-  const progressoAntes = antes.progressoConclusao || {};
-  const progressoDepois = depois.progressoConclusao || {};
   (depois.marcosConclusao || []).forEach((marco) => {
     if (progressoDepois[marco.id] && !progressoAntes[marco.id]) {
-      lista.push({ efeito: "bom", texto: "Marco " + (/^(pul|cont)/.test(progressoDepois[marco.id]) ? "pulado: " : "cumprido: ") + (marco.rotulo || marco.id) });
+      lista.push({ efeito: "bom", texto: "Marco " + (pulado(marco.id) ? "pulado: " : "cumprido: ") + (marco.rotulo || marco.id) });
     }
   });
   const inimigosAntes = new Map((antes.inimigos || []).map((inimigo) => [inimigo.id, inimigo]));
@@ -7002,7 +6028,7 @@ document.querySelector("#fim-recomecar").addEventListener("click", async (evento
   if (!fichaAtual || !mundoAtual) return;
   botao.disabled = true;
   try {
-    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""), String(mundoAtual.dificuldade || "normal"));
+    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""));
   } catch (error) {
     say(error.message);
   } finally {
@@ -7348,6 +6374,7 @@ async function abandonarMissao() {
     sagaId = "";
     localStorage.removeItem("sagaId");
     say((data.linhas || []).join(" "));
+    aventurasDeNovo("sagas", "campanhas");
     mostrarLobby();
     await carregarSagas();
     await carregarFichas();

@@ -61,7 +61,8 @@ def test_falha_contra_a_morte_e_mesmo_texto_rola_de_novo():
 
 
 def test_tres_sucessos_contra_a_morte_voltam_com_1_pv():
-    world = _caido(ultimaAcao="resisto", ultimaRolagem={"resultado": "falha"})
+    # Sem inimigo de pé: com ele, no modo único, os golpes no chão impedem de levantar (test_modo_unico.py).
+    world = _caido(ultimaAcao="resisto", ultimaRolagem={"resultado": "falha"}, inimigos=[])
     sucessos = 0
     for i in range(200):
         res = _agir(world, acao="resisto", seed=f"s{i}")
@@ -72,7 +73,7 @@ def test_tres_sucessos_contra_a_morte_voltam_com_1_pv():
             if sucessos == 3:
                 break
         else:
-            world = _caido(morte=dict(world["morte"]), ultimaAcao="resisto", ultimaRolagem={"resultado": "falha"})
+            world = _caido(morte=dict(world["morte"]), ultimaAcao="resisto", ultimaRolagem={"resultado": "falha"}, inimigos=[])
     assert sucessos == 3
     assert world["vida"] == 1
     assert "caido" not in world["condicoes"] and "inconsciente" not in world["condicoes"]
@@ -409,7 +410,7 @@ ESTADOS_ANTIGOS = {
                       "ultimaRolagem": {"tipo": "ataque", "resultado": "falha"}},
     # ficha de morte velha, sem a chave "estavel"
     "ficha_sem_estavel": {"morte": {"sucessos": 2, "falhas": 0}},
-    # Implacável estável: o inimigo ataca o caído e a próxima ação volta a ser teste
+    # estável no antigo modo Implacável: o inimigo ataca o caído e a próxima ação volta a ser teste
     "implacavel": {"dificuldade": "implacavel", "morte": {"sucessos": 0, "falhas": 0, "estavel": True}},
 }
 

@@ -11,6 +11,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 STATIC = RAIZ / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 JS = (STATIC / "app.js").read_text(encoding="utf-8")
+AVENTURAS = (STATIC / "aventuras.js").read_text(encoding="utf-8")
 CARROSSEL = (STATIC / "carrossel.js").read_text(encoding="utf-8")
 # A tela do duelo e os perfis baixam à parte (duelo-tela.js e perfis.js), para a primeira tela pesar menos.
 DUELOS = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("duelos.js", "duelo-tela.js", "perfis.js"))
@@ -37,23 +38,18 @@ def test_setas_do_carrossel_fora_do_cartao():
     assert "calc(50% - min(17rem, 35%) - var(--toque) - 0.75rem)" in computador  # no vão ao lado do cartão
 
 
-def test_aventuras_viram_carrossel_com_o_par_padrao():
-    carregar = _funcao(JS, "async function carregarSagas()")
-    assert "renderizarAventuras(ativas)" in carregar
-    # Fase 4.1: o mesmo carrossel em Em andamento e em Histórico (concluídas), cada um com o seu rótulo.
-    render = _funcao(JS, "function renderizarAventuras(todas)")
-    assert 'rotulo: "Aventuras em andamento"' in render and 'rotulo: "Aventuras concluídas"' in render
-    montar = _funcao(JS, "function montarCarrosselAventuras(lista, sagas, o)")
-    assert "rpgCarrossel.montar(host" in montar and "rotulo: o.rotulo" in montar
-    carta = _funcao(JS, "function cartaCarrosselAventura(saga, abrirDetalhes, detalhesId)")
-    for rotulo in ('"Continuar"', '"Recomeçar"', '"Rever"'):
-        assert rotulo in carta
-    assert "detalhes: abrirDetalhes" in carta and "banner: capaDaAventura(saga)" in carta
-    # O selo do cartão mostra o estado da aventura (ex.: "Abandonada"), não só os quatro do catálogo.
+def test_aventuras_usam_um_cartao_so_com_o_par_padrao():
+    # Aventuras por rank (20/12): o carrossel de aventuras deu lugar à lista do rank, com o mesmo cartão para tudo.
+    cartao = _funcao(AVENTURAS, "function cartao(item, vista)")
+    assert "rpgCarrossel.carta({" in cartao and "detalhes: alternar" in cartao and "banner: item.banner" in cartao
+    assert AVENTURAS.count("rpgCarrossel.carta(") == 1
+    acao = _funcao(AVENTURAS, "function acaoDaPartida(p)")
+    for rotulo in ('"Continuar"', '"Rever"'):
+        assert rotulo in acao
+    # "Recomeçar" saiu: a abandonada não fica na lista, volta para Para jogar e começa pelo "Iniciar".
+    assert '"Recomeçar"' not in AVENTURAS and 's.objetivoStatus !== "abandonada"' in _funcao(AVENTURAS, "function partidas()")
     # UX5-06: "Disponível" é o padrão e não tem selo; os outros estados (e o rótulo próprio) aparecem.
     assert 'o.rotuloStatus || (o.status === "disponivel" ? "" : ROTULO_STATUS[o.status] || "")' in CARROSSEL
-    # As vazias continuam na lista de baixo, com "Arquivar".
-    assert "vazias.append(cartaoAventura(saga, true))" in carregar
 
 
 def test_saga_atualiza_ao_criar_o_primeiro_heroi():
@@ -64,9 +60,8 @@ def test_saga_atualiza_ao_criar_o_primeiro_heroi():
 
 
 def test_atos_em_algarismos_arabicos():
-    assert "ROMANOS" not in JS
-    assert '"Jogar o Ato " + ato.numero' in JS
-    assert '"Próximo: Ato " + proximo.numero' in JS
+    assert "ROMANOS" not in JS + AVENTURAS
+    assert '"Próximo: Ato " + proximo.numero' in AVENTURAS and '", Ato " + proximo.numero' in AVENTURAS
     assert _rotulo_ato(1) == "Ato 1" and _rotulo_ato(6) == "Ato 6"
     for arquivo in ("saga_colmeia.py", "saga_retrato.py"):
         texto = (RAIZ / "app" / arquivo).read_text(encoding="utf-8")
@@ -74,10 +69,10 @@ def test_atos_em_algarismos_arabicos():
 
 
 def test_botoes_do_cartao_numa_linha_so():
-    saga = _funcao(JS, "function cartaCarrosselSaga(item, abrirDetalhes)")
-    assert 'texto: "Jogar", aoClicar: () => jogarAto(proximo.roteiroId)' in saga
-    campanhas = (RAIZ / "static" / "aventuras.js").read_text(encoding="utf-8")  # Fase 4.2+4.4: o cartão mudou de casa
-    assert '"Abrir mesa"' in campanhas and '"Abrir esta sala",' not in campanhas + GRUPO
+    # Rótulos de uma palavra ou duas, para o par caber numa linha em 360 px; "Abandonar" ocupa a linha de baixo.
+    assert "#lobby .carta-acoes > .carta-abandonar { flex-basis: 100%; }" in CSS
+    assert '"Jogar de novo" : "Iniciar"' in AVENTURAS
+    assert '"Abrir mesa"' in AVENTURAS and '"Abrir esta sala",' not in AVENTURAS + GRUPO
 
 
 def test_titulo_com_hifen_nao_quebra_no_hifen():
@@ -136,7 +131,14 @@ def test_dado_a_vista_do_lance_ao_fim():
     assert "#jogo .mesa-jogo-controles { justify-content: center;" in D3
 
 
-def test_mapa_em_pe_ocupa_a_altura():
-    assert "function preencherAltura(inst)" in MAPA
-    assert "if (inst.cobrir) preencherAltura(inst);" in MAPA
-    assert '.mp .mp-zoom-fora .mp-enquadrar { width: auto;' in D3
+def test_mapa_em_pe_sem_faixa_morta():
+    # D3 queria a tela cheia em pé sem faixas escuras; o Ajuste 2 (20/12) trocou o preencherAltura (que cortava a carta:
+    # o "zoom excessivo" ao abrir) por uma área na proporção da própria carta, com a largura limitada pela altura.
+    assert "preencherAltura" not in MAPA.replace("saiu o preencherAltura", "")
+    assert 'inst.svg.style.aspectRatio = W + " / " + H;' in MAPA
+    assert 'alvo.style.setProperty("--mp-razao", (W / H).toFixed(4));' in MAPA
+    mapa_css = (STATIC / "mapa.css").read_text(encoding="utf-8")
+    assert ".mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 12.5rem) * var(--mp-razao, 1.4286)));" in mapa_css
+    # "Enquadrar" inteiro: o botão cresce com o texto (mapa.css), e o ux.css não o prende em 48 px no celular.
+    assert ".mp .mp-zoom .mp-enquadrar { width: auto;" in mapa_css
+    assert ".mp .mp-zoom .mp-enquadrar { width: auto; }" in CSS

@@ -39,7 +39,7 @@ from app.engine.world import (
     set_contract,
 )
 from app.engine.npcs import mundo_publico
-from app.engine.resolve import DIFICULDADES, restaurar_vida
+from app.engine.resolve import restaurar_vida
 from app.engine.acao_comum import _in_combat
 from app.inventory import descartar, usar
 from app.wallet import WalletError, chave_unica
@@ -79,17 +79,14 @@ def _roteiro_liberado(c, character, body):
     return script, None
 
 
-def _mundo_da_saga(c, character, script, body) -> dict:
-    """O mundo inicial: prova, dificuldade, fio da campanha, mochila, kit e saldo de runas."""
+def _mundo_da_saga(c, character, script) -> dict:
+    """O mundo inicial: prova, fio da campanha, mochila, kit e saldo de runas."""
     store, clock = c.store, c.clock
     world = new_saga_world(character, script)
     if script.id == guilda.ID_PROVA:
         from app.engine.prova import preparar as preparar_prova
 
         preparar_prova(world, character.sheet or {})
-    # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
-    dificuldade = str(body.get("dificuldade") or "normal")
-    world["dificuldade"] = dificuldade if dificuldade in DIFICULDADES else "normal"
     if script.kind == "saga":
         # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
         world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
@@ -121,7 +118,7 @@ def _rota_criar_saga(app, c) -> None:
         script, recusa = _roteiro_liberado(c, character, body)
         if recusa is not None:
             return recusa
-        world = _mundo_da_saga(c, character, script, body)
+        world = _mundo_da_saga(c, character, script)
         saga = store.create_saga(
             user.id,
             character,
@@ -186,6 +183,19 @@ def _rota_aventuras(app, c) -> None:
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         return catalogo(character)
+
+    @app.get("/api/aventuras/{campanha_id}/mapas")
+    async def mapas_da_aventura(campanha_id: str, request: Request):
+        """Os mapas das noites de uma campanha: pesam 131 KB no total, então só saem quando o detalhe abre."""
+        from app.aventuras import mapas_da_campanha
+
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        mapas = mapas_da_campanha(campanha_id)
+        if mapas is None:
+            return _erro(404, "nao_encontrado", "Aventura não encontrada.")
+        return {"mapas": mapas}
 
 
 def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
@@ -307,11 +317,46 @@ def _rota_missoes_progresso(app, c) -> None:
         for s in store.list_sagas(user.id):
             roteiro = s.get("roteiroId")
             if (s.get("personagemId") != character.id or s.get("vazia") or roteiro not in MISSIONS_CATALOG
-                    or (s.get("objetivoStatus") or "ativa") == "concluida" or roteiro in progresso):
+                    or (s.get("objetivoStatus") or "ativa") in {"concluida", "abandonada"} or roteiro in progresso):
                 continue
             marcos = {k: True for k, v in (s.get("marcos") or {}).items() if v}
             progresso[roteiro] = {"sagaId": s["id"], "feitos": sorted(marcos), "mapa": mapa_da_missao(roteiro, progresso=marcos)}
         return {"missoes": progresso}
+
+
+def _encerrar_abandonada(store, user_id: str, saga_id: str, world: dict) -> None:
+    """Fecha a aventura sem recompensa: o herói sai com a vida cheia (nada de Caído, Inconsciente ou ficha de morte
+    sobra fora da missão) e o que está na mochila volta para a ficha, uma vez só."""
+    world["objetivoStatus"] = "abandonada"
+    restaurar_vida(world)
+    evento = {"estado": "registrado", "tipo": "missao", "estadoObjetivo": "abandonada", "titulo": "Missão abandonada",
+              "descricao": str(world.get("objetivo") or ""), "local": str(world.get("lugar") or ""), "quando": str(world.get("quando") or "")}
+    world["eventos"] = [*(world.get("eventos") or []), evento][-40:]
+    store.save_world(user_id, saga_id, world)
+    store.return_satchel(user_id, saga_id, merge_satchel)
+
+
+def _rota_abandonar_da_lista(app, c) -> None:
+    store = c.store
+    # Não é /descartar: essa é a de jogar fora um item da mochila, na missão.
+    @app.post("/api/sagas/{saga_id}/abandonar-da-lista")
+    async def abandonar_da_lista(saga_id: str, request: Request):
+        """O Abandonar da lista de Aventuras: faxina, não mecânica. Descarta aquela corrida (ela sai da lista e do
+        progresso, e a aventura volta para "Para jogar") sem custo nem punição: nada entra no registro da Guilda.
+        Serve também para a que já estava abandonada ou perdida; a concluída fica no Histórico."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        memory = store.saga_memory(user.id, saga_id)
+        if memory is None:
+            return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        world = memory["mundo"]
+        if world.get("objetivoStatus") == "concluida":
+            return _erro(400, "missao", "Esta aventura já foi concluída e fica no Histórico.")
+        if not mission_terminal(world):
+            _encerrar_abandonada(store, user.id, saga_id, world)
+        store.archive_saga(user.id, saga_id)
+        return {"ok": True}
 
 
 def _rota_abandonar_saga(app, c) -> None:
@@ -327,25 +372,7 @@ def _rota_abandonar_saga(app, c) -> None:
         world = memory["mundo"]
         if mission_terminal(world):
             return _erro(400, "missao", "A missão já está encerrada.")
-        world["objetivoStatus"] = "abandonada"
-        # Abandonar (inclusive caído a 0 PV) encerra sem recompensa e devolve o herói com a vida cheia:
-        # nada de Caído, Inconsciente ou ficha de morte sobra fora da missão.
-        restaurar_vida(world)
-        events = list(world.get("eventos") or [])
-        events.append(
-            {
-                "estado": "registrado",
-                "tipo": "missao",
-                "estadoObjetivo": "abandonada",
-                "titulo": "Missão abandonada",
-                "descricao": str(world.get("objetivo") or ""),
-                "local": str(world.get("lugar") or ""),
-                "quando": str(world.get("quando") or ""),
-            }
-        )
-        world["eventos"] = events[-40:]
-        store.save_world(user.id, saga_id, world)
-        store.return_satchel(user.id, saga_id, merge_satchel)
+        _encerrar_abandonada(store, user.id, saga_id, world)
         # Guilda: abandono feito pelo jogador fica no registro (o destravar do ADM não passa por aqui).
         roteiro_abandono = mission_by_id(str(memory.get("roteiroId") or world.get("roteiroId") or ""))
         if roteiro_abandono is not None and memory.get("personagemId") and not roteiro_abandono.id.startswith("rotina-"):
@@ -633,6 +660,7 @@ def instalar(app, c) -> None:
     _rota_missoes_disponiveis(app, c)
     _rota_missoes_progresso(app, c)
     _rota_abandonar_saga(app, c)
+    _rota_abandonar_da_lista(app, c)
     _rota_loja(app, c)
     _rota_usar_item(app, c)
     _rota_descartar_na_missao(app, c)

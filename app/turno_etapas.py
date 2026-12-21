@@ -524,15 +524,15 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
 
 def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: str, sheet: dict, now: int,
                      e_rotina: bool) -> tuple[dict, dict, bool]:
-    from app.engine.resolve import xp_da_missao
     from app.ganchos import registrar_eco
     from app.progressao import marcar_conclusao, teto_no_premio
 
     sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
         settings, world, memory, saga_id, sheet, now, e_rotina)
-    xp_ganho = xp_da_missao(world, premio["xp"])
-    # Teto diário por faixa (Fase 1d): meio nível por dia do 5 ao 10, um quinto do 11 em diante (app/progressao.py).
-    xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
+    # Teto diário por faixa, desde o nível 1 (app/progressao.py): um nível por dia do 1 ao 4, meio nível do 5 ao 10,
+    # um sexto de nível do 11 em diante. O que passa do orçamento do dia paga 10%. Modo único: o XP é o do prêmio,
+    # sem multiplicador de dificuldade (xp_da_missao saiu junto com o seletor).
+    xp_ganho, sheet, premio = teto_no_premio(sheet, premio, premio["xp"], day_key(now, settings.day_offset_hours))
     sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
     sheet = recompute_pe(sheet, character.attributes)
     sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)
@@ -553,12 +553,22 @@ def _chamado_da_conclusao(character, world: dict, sheet: dict) -> dict:
     if world.get("pvp") or world.get("treino"):
         return sheet
     from app.engine.chamado import registrar as registrar_chamado
+    from app.progressao import MOTIVO_PRIMEIRA_CONCLUSAO, limite_do_chamado_na_primeira_conclusao
 
-    for linha in registrar_chamado(sheet, "concluir"):
+    linhas = registrar_chamado(sheet, "concluir")
+    pendente = int(sheet.get("xpChamadoPendente") or 0)
+    if pendente > 0:
+        # Erick, 20/12: na primeira conclusão da vida, nem o Chamado leva ao nível 2. O que passa é cortado, e a linha
+        # anuncia só o que foi pago.
+        limite = limite_do_chamado_na_primeira_conclusao(sheet)
+        pago = pendente if limite is None else min(pendente, limite)
+        if pago < pendente and linhas:
+            linhas[0] = (_XP_DO_POCO.sub(f" (+{pago} XP)", linhas[0])
+                         + f" XP do Chamado reduzido por {MOTIVO_PRIMEIRA_CONCLUSAO}.")
+        sheet.pop("xpChamadoPendente")
+        sheet = recompute_pe(grant_xp(sheet, pago, character.attributes["vigor"]), character.attributes)
+    for linha in linhas:
         anotar_evento(world, linha)
-    if int(sheet.get("xpChamadoPendente") or 0) > 0:
-        sheet = recompute_pe(grant_xp(sheet, int(sheet.pop("xpChamadoPendente")), character.attributes["vigor"]),
-                             character.attributes)
     return sheet
 
 
