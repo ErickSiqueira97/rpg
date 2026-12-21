@@ -206,6 +206,21 @@ furtividade, como o próprio Astra recomenda.
         **177 passed**; vizinhança (npcs_furtividade, story, bug13, chefe cara a cara, conclusão missões) **70 passed**;
         `ruff check app` limpo; catraca exit 0 (54 acima de 12, mypy 0; 1 ganho não gravado). Suíte completa fica
         para o CI; a Falha 2 (carga) segue ambiental, não rodada aqui.
+- [x] 8. **Repreparo nº 2 contra a main `f46340b` (#328, Portão do jogador novo)** — `origin/main` não andou além
+      de `f46340b`. Merge sobre `599cbe7`. O PR remoto (`096343c0`, árvore igual à local, paternidade diferente
+      por causa do push-files) dava conflito no GitHub em `chefe.py`/`npcs.py`/`test_guilda_contratos.py`
+      (base antiga `0d87769`); localmente a branch já carrega os merges anteriores e o merge foi **limpo, sem
+      conflito**. O #328 só trouxe arquivos que a branch não toca (`app/guilda.py`, `static/aventuras.js`,
+      `app/rotina.py` etc. — todos iguais à main após o merge).
+      - **Conferência por grep:** `_travessia_as_claras` definido e chamado em `depois_da_acao`; `coacao`/
+        `_coacao_na_cena` presentes; `tentativa()` com `distracao_preparada` e `fala_com_testemunha` em sequência;
+        `CONTRAPESO` e `PEDAGIO` em `CONTRATOS`; diff de `app/story_progresso.py` contra a main = só as 2 linhas da
+        `travessia` em `falta_do_marco`; diff de `app/guilda.py`, `static/aventuras.js`, `app/rotina.py` contra a
+        main vazio. Diff total da branch contra a main: os mesmos 11 arquivos de sempre.
+      - **Placares:** focados (mesmo conjunto do checkpoint 7) **177 passed**; vizinhança (os 5 do checkpoint 7 +
+        `test_engine`) **93 passed**; fronteira (`test_fase2_frente_b`, `test_portao_jogador_novo`) **29 passed**;
+        `ruff check app` limpo; catraca exit 0 (54 acima de 12, mypy 0; 1 ganho não gravado). Falha 2 (carga)
+        ambiental, não rodada aqui.
 
 ## Desvios e mudanças fora do contrato (declarados)
 

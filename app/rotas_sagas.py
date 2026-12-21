@@ -47,7 +47,14 @@ from app.wallet import WalletError, chave_unica
 from app.rotas_comum import _body, _character_detail, _erro, _user
 
 
-def _roteiro_liberado(c, character, body):
+def _adm(c, user) -> bool:
+    """A conta logada (dona do herói) é ADM: joga livre, para o playtest (decisão do Erick, 20/12/2026 19:04)."""
+    from app.admin import eh_admin
+
+    return user is not None and eh_admin(c.settings, user.username)
+
+
+def _roteiro_liberado(c, character, body, *, adm: bool = False):
     """O roteiro pedido e o motivo de recusa (ficha travada, rotina fora do quadro, rank, prova feita)."""
     clock, settings = c.clock, c.settings
     requested = str(body.get("roteiroId") or "")
@@ -67,10 +74,10 @@ def _roteiro_liberado(c, character, body):
         hoje = day_key(clock(), settings.day_offset_hours)
         if script.id not in {r.id for r in rotina.oferta_do_dia(character.id, character.sheet, hoje)}:
             return None, _erro(409, "rotina_fora_do_quadro", "Esse contrato de rotina não está no quadro de hoje deste herói.")
-    # Guilda: rank mínimo (saga só no Ato 1; herói antigo só nos contratos).
+    # Guilda: régua única (saga só no Ato 1; sem rank, o portão; conta ADM livre).
     rank_minimo, contrato, numero_ato = guilda.rank_minimo_de_roteiro(script.id)
     acesso_rank = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=numero_ato > 1,
-                                attributes=character.attributes)
+                                attributes=character.attributes, roteiro_id=script.id, adm=adm)
     if not acesso_rank["liberada"]:
         return None, JSONResponse(status_code=409, content={"codigo": "rank_insuficiente", "mensagem": acesso_rank["motivo"],
                                                       "rankMinimo": acesso_rank["rankMinimo"], "faltam": acesso_rank["faltam"]})
@@ -115,7 +122,7 @@ def _rota_criar_saga(app, c) -> None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         if store.character_dormant(user.id, character.id, clock()):
             return _erro(403, "personagem_adormecido", dormant_message())
-        script, recusa = _roteiro_liberado(c, character, body)
+        script, recusa = _roteiro_liberado(c, character, body, adm=_adm(c, user))
         if recusa is not None:
             return recusa
         world = _mundo_da_saga(c, character, script)
@@ -164,8 +171,9 @@ def _rota_campanhas(app, c) -> None:
             if character and s.get("personagemId") == character.id and not s.get("vazia")
             and (s.get("objetivoStatus") or "ativa") != "concluida" and s.get("roteiroId")
         }
+        adm = _adm(c, user)
         return {"sagas": [_com_rank_da_saga({**publica_saga(saga, sheet), "mapa": mapa_da_saga(saga.id, sheet, em_andamento)},
-                                            saga, character) for saga in SAGAS.values()]}
+                                            saga, character, adm=adm) for saga in SAGAS.values()]}
 
 
 def _rota_aventuras(app, c) -> None:
@@ -182,7 +190,7 @@ def _rota_aventuras(app, c) -> None:
         character = store.get_character(user.id, character_id) if character_id else None
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        return catalogo(character)
+        return catalogo(character, adm=_adm(c, user))
 
     @app.get("/api/aventuras/{campanha_id}/mapas")
     async def mapas_da_aventura(campanha_id: str, request: Request):
@@ -199,12 +207,12 @@ def _rota_aventuras(app, c) -> None:
 
 
 def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
-                 avaliacao: dict | None = None) -> dict:
+                 avaliacao: dict | None = None, roteiro_id: str | None = None, adm: bool = False) -> dict:
     """Campos da Guilda num cartão de missão. Sem herói: só rank e rankMinimo (sem trava calculada)."""
     campos = {"rank": rank, "rankMinimo": rank_minimo}
     if character is not None:
         ac = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=comecada,
-                           avaliacao=avaliacao, attributes=character.attributes)
+                           avaliacao=avaliacao, attributes=character.attributes, roteiro_id=roteiro_id, adm=adm)
         campos.update(liberada=ac["liberada"], faltam=ac["faltam"])
     return campos
 
@@ -213,24 +221,40 @@ def _avaliacao_do(character) -> dict | None:
     return guilda.avaliar(character.sheet or {}, character.attributes) if character is not None else None
 
 
-def _com_rank_da_saga(publica: dict, saga, character) -> dict:
+def _com_rank_da_saga(publica: dict, saga, character, *, adm: bool = False) -> dict:
     """Saga e cada ato com rank (do nível sugerido) e rankMinimo (o da saga vale só no Ato 1).
     `liberada` olha só o rank; a ordem dos atos continua em `estado`."""
     av = _avaliacao_do(character)
     scripts = {ato.numero: ato.script for ato in saga.atos}
     primeiro = scripts.get(1)
     saida = {**publica, **_campos_rank(guilda.rank_de_roteiro(primeiro) if primeiro else "E", saga.rank_minimo,
-                                       character, avaliacao=av)}
+                                       character, avaliacao=av, roteiro_id=primeiro.id if primeiro else None, adm=adm)}
     saida["atos"] = [
         {**ato, **_campos_rank(guilda.rank_de_roteiro(scripts.get(ato["numero"])) if scripts.get(ato["numero"]) else
                                guilda.rank_por_nivel(ato.get("nivelSugerido")),
                                saga.rank_minimo if ato["numero"] == 1 else None, character, avaliacao=av,
-                               comecada=ato["numero"] > 1)}
+                               comecada=ato["numero"] > 1, roteiro_id=ato.get("roteiroId"), adm=adm)}
         for ato in publica["atos"]
     ]
     if "mapa" in saida:
         saida["mapa"] = travar_atos_pelo_rank(saida["mapa"], saida["atos"])
     return saida
+
+
+def _roteiros_e_sugerida(character, prova) -> tuple[list, str | None]:
+    """As missões do quadro e a sugerida, na ordem da sequência do herói novo.
+
+    Herói sem rank (sob o portão, antigo ou novo): antes de descobrir a Guilda, a abertura vem primeiro e é a
+    sugerida; depois, a Prova vem primeiro e é a sugerida. Com rank: só o catálogo, sem sugerida."""
+    catalogo = list(MISSIONS_CATALOG.values())
+    if character is None or not guilda.PROVA_DISPONIVEL:
+        return catalogo, None
+    sheet = character.sheet
+    if guilda.sob_portao(sheet) and guilda.liberada_no_portao(sheet) == STARTER.id:
+        return [STARTER, *(s for s in catalogo if s.id != STARTER.id)], STARTER.id
+    if guilda.estado(sheet)["rank"] is None and not guilda.prova_feita(sheet):
+        return [prova, *catalogo], prova.id
+    return catalogo, None
 
 
 def _rota_missoes_disponiveis(app, c) -> None:
@@ -239,6 +263,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
     async def missoes_disponiveis(request: Request):
         # ?personagemId= (opcional, com login): cada missão diz se o herói pode aceitar pelo rank e o que falta.
         character = None
+        adm = False
         character_id = str(request.query_params.get("personagemId") or "")
         if character_id:
             user = _user(request, store)
@@ -247,14 +272,12 @@ def _rota_missoes_disponiveis(app, c) -> None:
             character = store.get_character(user.id, character_id)
             if character is None:
                 return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+            adm = _adm(c, user)
         av = _avaliacao_do(character)
-        # Herói sem rank que ainda não fez a Prova: a Prova vem primeiro, marcada como sugerida.
-        sugerir_prova = guilda.PROVA_DISPONIVEL and character is not None and guilda.estado(character.sheet)["rank"] is None \
-            and not guilda.prova_feita(character.sheet)
         from app.engine.prova import PROVA
         from app.poderes_mundo import recompensa_publica
 
-        roteiros = [PROVA, *MISSIONS_CATALOG.values()] if sugerir_prova else list(MISSIONS_CATALOG.values())
+        roteiros, sugerida = _roteiros_e_sugerida(character, PROVA)
         # Contratos de rotina do dia (plano de progressão, fase 3): só com herói, 3 por dia, no rank dele.
         from app import rotina
 
@@ -266,7 +289,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
             "missoes": [
                 {
                     **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
-                                   contrato=script.contrato, avaliacao=av),
+                                   contrato=script.contrato, avaliacao=av, roteiro_id=script.id, adm=adm),
                     "id": script.id,
                     "titulo": script.title,
                     "tipo": script.kind,
@@ -282,7 +305,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
                                   for m in script.markers],
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
-                    "sugerida": script is PROVA,
+                    "sugerida": script.id == sugerida,
                     # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
                     "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
                     # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
