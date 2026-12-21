@@ -18,8 +18,13 @@ Branch `caju/sistema-eventos`, base `main` `2a14344`. Pedido do Erick (desenho f
 - [x] 2. Liga/desliga sem deploy: `RPG_EVENTOS` em `app/config.py` (variável de ambiente, sem commit).
 - [x] 3. Portal no catálogo da Guilda (`/api/aventuras` → campo `evento`), só no ar; fora do ar o payload é idêntico.
 - [x] 4. Chamada no topo (`/api/topo` → campo `evento`) + faixa plana no saguão e portal na tela de Aventuras.
-- [ ] 5. Testes (registro, janela, liga/desliga, portal só no ar, payload intacto) + vizinhança + JS + lint + catraca.
-- [ ] 6. Telas 360×640, 412×892 e 1366×768 (portal e chamada visíveis, simétricos, sem caixa dentro de caixa).
+- [x] 5. Testes (registro, janela, liga/desliga, portal só no ar, payload intacto) + vizinhança + JS + lint + catraca.
+  `tests/test_eventos.py` 14/14; vizinhança (mapas, aventuras, saguão, topo, estáticos, missões geradas, UX) 254/254;
+  `node --test tests/js` 285/285; `ruff check app` (0.16.9) exit 0; `scripts/catraca.py` exit 0.
+- [x] 6. Telas 360×640, 412×892 e 1366×768 (portal e chamada visíveis, simétricos, sem caixa dentro de caixa).
+  `scripts/ux/checar-evento.mjs` 34/34 OK: sem o campo nenhuma faixa; com o campo (injetado na resposta real, já que
+  hoje está fora da janela) faixa inteira na 1ª tela, mesma coluna do saguão (16|16, 16|16, 23|23), sem borda nos 4
+  lados nem ancestral em caixa, botão 44px que leva ao detalhe da missão em Aventuras.
 - [ ] 7. Corpo do PR + operação na fila de publicação.
 
 ## 0. Diagnóstico
