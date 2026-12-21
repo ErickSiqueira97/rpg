@@ -9,7 +9,9 @@
 //     fundo, Esc, voltar) não mexem na lista (mesmos nós, mesma altura do cartão, mesma rolagem) nem pedem ao servidor; o foco
 //     fica preso na janela e volta ao "Detalhes" do cartão; no celular ela ocupa quase a tela, no desktop fica centrada;
 //   - a busca por nome acha em qualquer rank;
-//   - "Iniciar" cria a aventura; "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
+//   - o portão do jogador novo (20/12), com a resposta real do servidor: antes da primeira missão, só o Farol abre e a Prova
+//     não aparece; depois dela, a Prova vem primeiro no rank E e é a única aberta;
+//   - "Iniciar" cria a aventura (a Prova, com o herói que já concluiu o Farol); "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
 //     mesa aparece em Em andamento;
 //   - nenhuma caixa dentro de caixa no painel (regra 10): nenhum elemento com borda nos quatro lados dentro de outro
 //     com borda nos quatro lados, fora o miolo do cartão (componente comum) e os controles (botão, campo, seletor), que
@@ -26,7 +28,9 @@
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
 //   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   node scripts/ux/checar-aventuras.mjs [pasta-de-capturas]
+// Com o banco em outro lugar, passe o mesmo DATABASE_PATH aqui: o Farol concluído é gravado direto nele.
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 const require = createRequire(path.join(process.cwd(), "noop.js"));
@@ -56,11 +60,28 @@ const amigo = { token: segundo.token, ficha: (await api("/api/personagens", { no
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, segundo.token)).id };
 ok(Boolean(token && ficha.id && saga.id), "semente: conta, herói e uma aventura começada");
 
+// Um terceiro herói, que já concluiu o Farol: o narrador falso não fecha missão, então a conclusão (o contador que o motor
+// grava, app/guilda.descobriu_guilda) entra direto no banco do servidor local. Daí em diante quem decide é o servidor.
+const terceiro = await api("/api/cadastro", { usuario: usuario + "c", senha: "senha-de-teste-123", termo: true });
+const veterano = { token: terceiro.token, ficha: (await api("/api/personagens", { nome: "Lia", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "já viu o farol",
+  atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, terceiro.token)).id };
+execFileSync("python3", ["-c", `import json, os, sqlite3, sys
+if not os.path.exists(sys.argv[1]): sys.exit("banco do servidor não encontrado: " + sys.argv[1])
+c = sqlite3.connect(sys.argv[1], timeout=20)
+ficha = json.loads(c.execute("SELECT sheet_json FROM characters WHERE id = ?", (sys.argv[2],)).fetchone()[0])
+ficha["conclusoesXp"] = {"farol-de-vespera": 1}
+c.execute("UPDATE characters SET sheet_json = ? WHERE id = ?", (json.dumps(ficha, ensure_ascii=False), sys.argv[2]))
+c.commit()`, process.env.DATABASE_PATH || "/tmp/rpg-ci.sqlite", veterano.ficha], { stdio: "inherit" });
+
 // O que o servidor tem, para comparar com a tela: os ids de cada rank (as rotinas mudam todo dia, então só entram se vierem).
 const TIPO = /\b(miss(ão|ões)|contratos?|sagas?|campanhas?|em grupo|rotinas?)\b/i;
 const indice = (await api("/api/aventuras", null, token)).itens;
+const PROVA = "prova-da-guilda", FAROL = "farol-de-vespera";
 const doRank = (r) => indice.filter((x) => x.rank === r && x.tipo !== "rotina").map((x) => x.id);
-const ids = { saga: indice.find((x) => x.tipo === "saga" && x.rank === "E").id, campanha: indice.find((x) => x.tipo === "campanha").id };
+// A saga de referência é a de menor rank presente (a de entrada pela regra de exibição); o rank dela não é asserção.
+const sagaRef = indice.filter((x) => x.tipo === "saga").sort((a, b) => "EDCBAS".indexOf(a.rank) - "EDCBAS".indexOf(b.rank))[0];
+ok(Boolean(sagaRef), `semente: o índice tem uma saga de referência${sagaRef ? " (" + sagaRef.id + ", rank " + sagaRef.rank + ")" : ""}`);
+const ids = { saga: sagaRef?.id, campanha: indice.find((x) => x.tipo === "campanha").id };
 ok(indice.every((x) => "EDCBAS".includes(x.rank)), "semente: o servidor diz o rank de cada aventura");
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -84,7 +105,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const abrirRank = async (r) => { await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150); };
   const abrirVista = async (v) => { await p.evaluate((x) => document.querySelector("#aventuras-vista-" + x).click(), v); await p.waitForTimeout(250); };
   const lista = () => p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, titulo: e.querySelector(".carta-titulo").textContent,
-    rank: e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "" })));
+    rank: e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) })));
 
   const janelaAberta = () => p.evaluate(() => Boolean(document.querySelector("#aventura-janela")?.open));
   const fecharJanela = async () => { await p.keyboard.press("Escape"); await p.waitForTimeout(250); };
@@ -114,7 +135,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     for (const r of "EDCBAS") {
       await abrirRank(r);
       const itens = await lista();
-      const faltam = doRank(r).filter((id) => !itens.some((x) => x.id === id));
+      // O Taro ainda não concluiu a primeira missão: a Prova é a única que o servidor não mostra a ele (conferido abaixo).
+      const faltam = doRank(r).filter((id) => id !== PROVA && !itens.some((x) => x.id === id));
       const conta = await p.evaluate((x) => [parseInt(document.querySelector("#aventuras-rank-titulo small").textContent, 10), parseInt(document.querySelector(`#aventuras-ranks [data-rank="${x}"] .rank-conta`).textContent, 10)], r);
       const livro = await p.evaluate(() => { const l = document.querySelector("#aventuras-livro"); return l.checkVisibility() && l.getBoundingClientRect().height; });
       ok(itens.length > 0 && !faltam.length && itens.every((x) => x.rank === r) && conta.every((n) => n === itens.length) && livro >= 44,
@@ -123,6 +145,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       if (vista === "jogar" && r === "S") await p.screenshot({ path: `${out}/rank-s-${tag}.png` });
     }
     ok(new Set(vistos.map((x) => x.id)).size === vistos.length && new Set(vistos.map((x) => x.titulo)).size === vistos.length, `${tag} ${vista}: ${vistos.length} aventuras, nenhuma repetida`);
+    const abertas = vistos.filter((x) => !x.trancada).map((x) => x.id);
+    ok(abertas.join() === FAROL && !vistos.some((x) => x.id === PROVA), `${tag} ${vista}: antes da primeira missão só o Farol abre e a Prova não aparece (abertas: ${abertas.join(", ")})`);
     const rotulos = vistos.filter((x) => TIPO.test(x.antes) || TIPO.test(x.selo) || /^(rotina|contrato|saga|campanha|missão)\b.*:/i.test(x.titulo));
     ok(!rotulos.length, `${tag} ${vista}: nenhum cartão com rótulo de tipo${rotulos.length ? " (" + rotulos.slice(0, 3).map((x) => x.titulo + " / " + x.antes).join("; ") + ")" : ""}`);
     const secoes = await p.evaluate(() => [...document.querySelectorAll("#tela-aventuras :is(h2, h3, h4)")].filter((e) => e.checkVisibility() && !e.closest(".carta-carrossel")).map((e) => e.textContent.trim()));
@@ -405,18 +429,21 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const largura = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   ok(largura[0] <= largura[1] + 1, `${tag}: nada vaza para o lado (${largura[0]} ≤ ${largura[1]})`);
 
-  // "Iniciar" a partir de Aventuras (só numa largura, porque cria uma aventura).
+  // O botão principal da janela a partir de Aventuras (só numa largura, porque mexe na aventura da semente).
+  // Com o portão do #328, o caminho da Guilda abre o Farol — e a semente já começou o Farol, então o botão da janela
+  // é "Continuar": ele abre o diálogo de retomar e, confirmado, entra na mesa e fecha a janela, sem criar aventura
+  // nova. (Criar do zero pela janela é o que a seção "depois do Farol" confere, com a Prova do herói veterano.)
+  // Antes do portão, este bloco clicava "Iniciar" e contava +1 saga; a premissa expirou com o #328, não com o modal.
   if (w === 412) {
     const antes = await contarSagas(token);
     await p.evaluate(() => document.querySelector("#aventuras-vista-jogar").click());
     await p.evaluate(() => irAGuilda()); await p.waitForTimeout(900);
     await p.evaluate(() => document.querySelector("#prep-iniciar").click()); await p.waitForTimeout(600);
-    await p.evaluate(() => { const d = document.querySelector("#jogar-aviso-deck[open]"); if (d) d.querySelector("[data-jogar-assim]").click(); });
-    await p.waitForTimeout(400);
-    await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(2500);
+    await p.evaluate(() => document.querySelector('#retomar-dialog[open] [data-retomar="continuar"]')?.click());
+    await p.waitForTimeout(2500);
     const depois = await contarSagas(token);
-    ok(depois === antes + 1 && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()) && !(await janelaAberta()),
-      `${tag}: "Iniciar" na janela cria a aventura (${antes} → ${depois}), fecha a janela e abre a mesa`);
+    ok(depois === antes && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()) && !(await janelaAberta()),
+      `${tag}: "Continuar" na janela retoma a aventura (${antes} → ${depois}), fecha a janela e abre a mesa`);
   }
   // Fase 4.2+4.4: a mesa de uma missão, da porta ao saguão e à primeira rodada.
   {
@@ -465,6 +492,46 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();
 }
+// Depois da primeira missão: a Prova entra no rank E, em primeiro e como única aberta, e o caminho da Guilda leva até ela.
+// "Iniciar" a partir de Aventuras (só numa largura, porque cria uma aventura).
+for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
+  const tag = `${w}x${h} depois do Farol`;
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, veterano.token);
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const erros = []; p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(500);
+  const vistos = {};
+  for (const r of "EDCBAS") {
+    await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150);
+    vistos[r] = await p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, trancada: Boolean(e.querySelector(".carta-cadeado")) })));
+  }
+  const faltam = [..."EDCBAS"].flatMap((r) => doRank(r).filter((id) => !vistos[r].some((x) => x.id === id)));
+  const abertas = Object.values(vistos).flat().filter((x) => !x.trancada).map((x) => x.id);
+  ok(!faltam.length && vistos.E[0]?.id === PROVA && abertas.join() === PROVA, `${tag}: os 6 ranks com tudo, a Prova em primeiro no rank E e só ela aberta (abertas: ${abertas.join(", ")}${faltam.length ? "; faltam " + faltam.slice(0, 4).join(", ") : ""})`);
+  await p.evaluate(() => irAGuilda()); await p.waitForTimeout(900);
+  // Com o detalhe em janela (#327), quem guarda o conteúdo aberto é a própria janela (dataset.conteudo do dialog),
+  // não um data-aberto no cartão da lista: a prova lê a janela, com a mesma força de antes.
+  const alvo = await p.evaluate(() => [document.querySelector("#aventura-janela[open]")?.dataset.conteudo, document.querySelector("#prep-iniciar")?.textContent]);
+  ok(alvo[0] === PROVA && alvo[1] === "Iniciar", `${tag}: o caminho da Guilda abre a Prova, pronta para iniciar (${alvo.join(", ")})`);
+  await p.screenshot({ path: `${out}/prova-${w}x${h}.png` });
+  if (w === 412) {
+    const antes = await contarSagas(veterano.token);
+    await p.evaluate(() => document.querySelector("#prep-iniciar").click()); await p.waitForTimeout(600);
+    await p.evaluate(() => { const d = document.querySelector("#jogar-aviso-deck[open]"); if (d) d.querySelector("[data-jogar-assim]").click(); });
+    await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click());
+    await p.waitForFunction(() => document.querySelector("#jogo")?.checkVisibility(), null, { timeout: 15000 }).catch(() => {}); // máquina lenta: espera a mesa, não um tempo fixo
+    const lista = await api("/api/sagas", null, veterano.token), sagas = Array.isArray(lista) ? lista : lista.sagas || [];
+    ok(sagas.length === antes + 1 && sagas.some((x) => x.roteiroId === PROVA) && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()),
+      `${tag}: "Iniciar" em Aventuras cria a aventura (${antes} → ${sagas.length}) e abre a mesa`);
+  }
+  ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros[0] + ")" : ""}`);
+  await ctx.close();
+}
 // Rank trancado: o servidor de hoje ainda não manda "ranks"; aqui a resposta dele ganha o campo.
 for (const [w, h] of [[360, 640], [1366, 768]]) {
   const tag = `${w}x${h} cadeado`;
@@ -506,7 +573,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const erros = []; p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(BASE + "/"); await p.waitForTimeout(1500);
   const cartao = '#aventuras-lista > li[data-conteudo="farol-de-vespera"]';
-  const abrir = async (vista) => { await p.evaluate((v) => irParaAventuras(null, v), vista); await p.waitForTimeout(900); };
+  const abrir = async (vista) => { await p.evaluate((v) => irParaAventuras(null, v), vista); await p.waitForTimeout(900);
+    await p.waitForFunction((s) => document.querySelector(s), cartao, { timeout: 15000 }).catch(() => {}); }; // máquina lenta: espera o cartão chegar
   const responder = async (r) => { await p.evaluate((x) => document.querySelector(`dialog.confirmar[open] [data-resposta="${x}"]`).click(), r); await p.waitForTimeout(1600); };
   const ver = () => p.evaluate((s) => { const li = document.querySelector(s); return li && { botoes: [...li.querySelectorAll(".carta-acoes button")].map((x) => x.textContent), numeros: li.querySelector(".carta-numeros").textContent, selo: li.querySelector(".carta-status")?.textContent || "",
     alvo: li.querySelector(".carta-abandonar")?.getBoundingClientRect().height }; }, cartao);

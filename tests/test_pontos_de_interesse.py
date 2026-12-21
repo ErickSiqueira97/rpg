@@ -6,6 +6,7 @@ import json
 
 import httpx
 import pytest
+from conftest import farol_sem_atores  # noqa: E402
 
 from app import pontos
 from app.catalog import ensure_level_one_marks
@@ -158,13 +159,29 @@ def test_rumo_aparece_com_3_turnos_parados_e_um_a_cada_3():
     assert pontos.rumo_disponivel(world)
 
 
-def test_rumo_sem_ponto_pendente_mostra_o_proximo_marco():
-    from app.missions import STARTER
+def test_rumo_sem_ponto_pendente_mostra_o_proximo_marco(monkeypatch):
+    from app import missions
 
-    world = initial_world(_hero(), STARTER)  # o farol não tem pistas estruturadas
+    # Roteiro sem ator nem ponto. O catálogo também troca: os pontos saem dele, pelo roteiroId do mundo.
+    roteiro = farol_sem_atores()
+    monkeypatch.setitem(missions.CATALOG, roteiro.id, roteiro)
+    world = initial_world(_hero(), roteiro)
     world["turnosSemProgresso"] = 3
     assert pontos.pontos_do_mundo(world) == []
     assert pontos.texto_do_rumo(world) == "Rumo: Investigar o farol."
+
+
+def test_rumo_do_farol_segue_os_pontos_do_roteiro_e_depois_o_proximo_marco():
+    from app.missions import STARTER
+
+    world = initial_world(_hero(), STARTER)
+    assert pontos.pontos_do_mundo(world) == [dict(p) for p in STARTER.pontos]  # declarados, não derivados
+    assert pontos.texto_do_rumo(world) == "Rumo: Vale examinar de perto o símbolo riscado no poste do cais."
+    world = _turno(world, lambda w: _revelar(w, "selo"), "examino o poste")
+    assert world["pontos"]["poste"] == world["pontos"]["caixa"] == "achado"  # é a mesma marca
+    assert pontos.texto_do_rumo(world) == "Rumo: Vale olhar as pegadas nos degraus da escadaria do farol."
+    world["progressoConclusao"]["causaDescoberta"] = True
+    assert pontos.pendentes(world) == [] and "poste" not in pontos.texto_do_rumo(world)
 
 
 @pytest.mark.asyncio

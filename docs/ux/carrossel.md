@@ -40,8 +40,8 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 - Status: bloqueada (`liberada: false`), em andamento (aventura aberta do herói), concluída (aventura concluída),
   disponível. Concluída mostra "Você ganhou" só com os itens, que são certos.
 - Abre na Prova da Guilda quando o servidor a sugere; senão no primeiro disponível do rank do herói.
-- O cartão do centro é o escolhido: o bloco logo abaixo (objetivo, mapa, dificuldade e "Preparar e iniciar") é o dele.
-  Com a aventura aberta, o botão vira "Continuar missão" e a dificuldade sai; bloqueada, saem os dois.
+- O cartão do centro é o escolhido: o bloco logo abaixo (objetivo, mapa, aviso da queda e "Preparar e iniciar") é o dele.
+  Com a aventura aberta, o botão vira "Continuar missão" e o aviso da queda sai; bloqueada, saem os dois.
 
 ## Campanhas em grupo (Fase 3)
 

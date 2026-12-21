@@ -292,7 +292,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   dialog.mp-tela-cheia .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) { bottom: calc(3.6rem + env(safe-area-inset-bottom)); max-height: 55dvh; }
 }
 /* Zoom do mapa com alvo de 48 px. */
-.mp .mp-zoom-botao, .mp .mp-zoom-fora .mp-zoom-botao, .mp-tela-corpo .mp .mp-zoom-botao { width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); }
+.mp .mp-zoom-botao { width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); }
 
 /* =====================================================================
    UX-2 — Criação de personagem: caminho rápido primeiro.
@@ -641,21 +641,17 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Select de herói com uma opção só: vira uma frase. */
 #lobby .selecao-unica { margin: 0.3rem 0 0.6rem; font-style: italic; color: var(--tinta); }
 
-/* Chips de escolha (convite, treino, dificuldade). */
+/* Chips de escolha (convite, treino). */
 .gravura .convite-chips, .gravura .chips-escolha { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.35rem 0 0.5rem; }
 .gravura .convite-chip, .gravura .chip-escolha {
   display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); margin: 0; padding: 0.2rem 0.85rem;
   border: 1px solid var(--filete); border-radius: 999px; background: transparent; color: var(--tinta);
   font: 400 var(--fs-md)/1.2 var(--texto); text-transform: none; letter-spacing: 0; cursor: pointer;
 }
-.gravura .convite-chip[aria-pressed="true"], .gravura button.chip-escolha[aria-pressed="true"], .gravura label.chip-escolha:has(input:checked) {
+.gravura .convite-chip[aria-pressed="true"], .gravura button.chip-escolha[aria-pressed="true"] {
   border-color: var(--carmim); background: color-mix(in srgb, var(--carmim) 10%, transparent); color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
 }
-.gravura label.chip-escolha input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.gravura label.chip-escolha:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
-.gravura label.chip-escolha strong { font-weight: 400; }
 
-/* Missão do hub: dificuldade em 2 chips; só a regra da escolhida. */
 /* Treino: três grupos de chips em vez de três selects empilhados. */
 #lobby .treino-escolhas { display: grid; gap: 0.4rem 1.5rem; }
 @media (min-width: 60rem) { #lobby .treino-escolhas { grid-template-columns: auto auto minmax(0, 1fr); } }
@@ -673,8 +669,6 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Técnicas: um aviso de Runas para todos os mestres. */
 .gravura .tec-aviso-runas { margin: 0.4rem 0 0.7rem; padding: 0.5rem 0.75rem; border: 1px solid var(--ouro); border-left: 3px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); font-size: var(--fs-base); }
 .gravura .tec-aviso-runas .tec-ver-loja { min-height: var(--toque); padding: 0 0.25rem; }
-.gravura .chips-escolha label.chip-escolha { position: relative; }
-.gravura .chips-escolha label.chip-escolha input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 /* Celular: Perfil e o menu ⋯ dividem a coluna da direita na linha de "Seus heróis".
    A linha tem a altura de um toque (2,75rem) e o título não quebra: assim "Novo personagem", Perfil e ⋯
    ficam no mesmo eixo e o ⋯ não desce por cima da fileira de cartões. */
@@ -869,10 +863,8 @@ body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 au
   .gravura details > summary, #jogo details > summary, dialog details > summary { min-height: var(--toque); display: flex; align-items: center; }
   .gravura .chip-escolha, .aparencia-painel .chip-escolha { min-width: var(--toque); justify-content: center; }
   .gravura .tec-srd a, body:has(.changelog-corpo) header.topo a { display: inline-flex; align-items: center; min-height: var(--toque); min-width: var(--toque); }
-  .mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao, .mp .mp-zoom-fora .mp-zoom-botao { width: 3rem; height: 3rem; }
-  .mp-tela-corpo .mp .mp-enquadrar, .mp .mp-zoom-fora .mp-enquadrar { width: auto; }
-  .mp-tela-corpo .mp-faixa { flex-wrap: wrap; }
-  .mp-tela-corpo .mp-zoom.mp-zoom-fora { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+  .mp .mp-zoom-botao { width: 3rem; height: 3rem; }
+  .mp .mp-zoom .mp-enquadrar { width: auto; }
 }
 /* Polegar do volume grande o bastante para o dedo. */
 input[type="range"] { -webkit-appearance: none; appearance: none; min-height: var(--toque); background: transparent; accent-color: var(--carmim); }
@@ -1377,9 +1369,8 @@ body > .barra-superior .aparencia > summary::before {
 #jogo .acao-campo .acao-ajuda { margin-inline: 0.35rem; }
 #jogo #comecar { font: 400 var(--fs-md)/1.2 var(--titulo); letter-spacing: 0.05em; }
 
-/* Mapa em tela cheia: legenda espaçada; "Enquadrar" inteiro. */
+/* Mapa em tela cheia: legenda espaçada; "Enquadrar" inteiro (o botão mora dentro do mapa: mapa.css). */
 .mp-tela-corpo .mp-legenda { gap: 0.45rem 1.25rem; padding: 0.5rem 0.25rem 0.25rem; }
-.mp .mp-zoom-fora .mp-enquadrar { width: auto; min-width: var(--toque); padding: 0 0.75rem; white-space: nowrap; }
 /* Celular baixo: enquanto o dado espera, o painel de combate e o objetivo saem da frente da mesa
    (voltam logo depois do lance). */
 @media (max-height: 48rem) and (max-width: 59.99rem) {
@@ -1462,12 +1453,6 @@ button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-
 /* =====================================================================
    UX5-02 — zero redundância e navegação.
    ===================================================================== */
-/* Aviso único do bloqueio pela Prova no topo da lista (missões e sagas). */
-#lobby .aviso-prova { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco, 0.75rem); flex-wrap: wrap;
-  margin: 0 0 var(--espaco, 0.75rem); padding: 0.5rem 0.75rem; border: 1px solid var(--filete); border-left: 3px solid var(--carmim);
-  background: color-mix(in srgb, var(--papel) 90%, var(--papel-fundo)); }
-#lobby .aviso-prova-texto { flex: 1 1 12rem; margin: 0; }
-#lobby .aviso-prova-ir { flex: none; }
 /* O cartão do centro é o selecionado: borda dourada (o CTA fixo age sobre ele). */
 /* Menu da conta: avatar redondo no topo; Perfil, Aparência, Feedback, Novidades e Sair dentro dele. */
 body > .barra-superior .menu-conta { position: relative; margin: 0; flex: none; }

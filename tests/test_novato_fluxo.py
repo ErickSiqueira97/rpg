@@ -344,7 +344,8 @@ async def test_dicas_do_primeiro_turno_so_na_primeira_missao_e_somem_de_vez(tmp_
 def test_textos_do_primeiro_contato():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "RPG de texto com narrador de IA. Crie um herói em 2 minutos e jogue na hora." in html
+    assert "RPG de texto com um Mestre que narra as suas escolhas. Crie um herói em 2 minutos e jogue na hora." in html
+    assert "narrador de IA" not in html.split('class="auth-pitch"')[1].split("</p>")[0]
     assert "Opcional, mas deixa o narrador mais fiel ao seu herói." in html
     assert html.count("data-conta-letras") == 3 and '"/" + campo.maxLength + " caracteres"' in js
     for dica in ("Escreva o que você faz ou toque numa sugestão.", "Se houver risco, o motor decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.", "O resultado muda a história."):

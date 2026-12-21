@@ -18,9 +18,9 @@ from app.termos import termos_proibidos
 from conftest import em_combate  # noqa: E402
 
 ATTRS = {"forca": 10, "agilidade": 14, "vigor": 12, "percepcao": 14, "intelecto": 10, "essencia": 14}
-# Registros Comum e Incomum que esperam outra etapa (munição, azagaia, tridente; a varinha dos mísseis entrou no Lote M2) e as famílias
+# Registros Comum e Incomum que esperam outra etapa (munição, tridente; a azagaia entrou no Lote M4; a varinha dos mísseis entrou no Lote M2) e as famílias
 # genéricas (o +1 entrou em itens prontos; +2 e +3 vêm nas Partes 2 e 3).
-ESPERAM = {"ammunition", "ammunition-1", "javelin-of-lightning", "trident-of-fish-command",
+ESPERAM = {"ammunition", "ammunition-1", "trident-of-fish-command",
            "weapon", "shield", "wand-of-the-war-mage"}
 
 

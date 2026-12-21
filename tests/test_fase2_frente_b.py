@@ -6,6 +6,7 @@ import re
 import httpx
 import pytest
 
+from conftest import farol_sem_atores  # noqa: E402
 from app.config import Settings
 from app.escolhas import ESCOLHAS, aberta, eco, reconhecer, registrar
 from app.factory import create_app
@@ -26,21 +27,21 @@ VENCEU = {"testes": [{"tipo": "teste", "resultado": "sucesso", "pericia": "inves
 
 # ---------------------------------------------------------------- item 15: marco só pela ação no lugar dele
 def test_item15_teste_vencido_sem_relacao_nao_credita_o_marco_proposto():
-    world = initial_world(_heroi(), STARTER)
+    world = initial_world(_heroi(), farol_sem_atores())
     _p, updates = validate_narrator_patch(world, {"marcos": {"causaDescoberta": True}}, "Pago uma bebida ao taverneiro.",
                                           progresso=VENCEU)
     assert not (updates.get("marcos") or {}).get("causaDescoberta")
 
 
 def test_item15_acao_que_cita_o_marco_credita():
-    world = initial_world(_heroi(), STARTER)
+    world = initial_world(_heroi(), farol_sem_atores())
     _p, updates = validate_narrator_patch(world, {"marcos": {"causaDescoberta": True}},
                                           "Investigo a causa do farol aceso.", progresso=VENCEU)
     assert updates["marcos"]["causaDescoberta"] is True
 
 
 def test_item15_inimigo_caido_nao_credita_passo_narrativo_de_brinde():
-    world = initial_world(_heroi(), STARTER)
+    world = initial_world(_heroi(), farol_sem_atores())
     world["inimigos"][0]["vida"] = 0
     world["progressoConclusao"]["guardiaoDerrotado"] = True
     _p, updates = validate_narrator_patch(world, {"objetivoStatus": "concluida"}, "Respiro fundo.",
@@ -85,7 +86,7 @@ def test_item16_com_pista_ou_escolha_o_chefe_vem_sem_custo():
 
 
 def test_item16_narrador_nao_traz_o_chefe_antes_de_explorar():
-    world = initial_world(_heroi(), STARTER)
+    world = initial_world(_heroi(), farol_sem_atores())
     apply_engine_updates(world, {"ativar": ["Guardião do Farol de Véspera"]})
     assert not world["inimigos"][0].get("ativo")
     world["pistas"] = ["pegadas no farol"]
@@ -102,7 +103,11 @@ def test_item17_toda_missao_solo_do_catalogo_tem_escolha_consequente():
         assert len(escolha["opcoes"]) >= 2, rid
         for o in escolha["opcoes"]:
             assert o["diario"] and o["eco"] and o["efeito"], (rid, o["id"])
-            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas"}, (rid, o["id"])
+            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas", "pistaDoAtor"}, (rid, o["id"])
+            if "pistaDoAtor" in o["efeito"]:  # a pista citada existe no ator da própria missão (Contrapeso)
+                ator_id, pista_id = o["efeito"]["pistaDoAtor"]
+                ator = next(a for a in CATALOG[rid].atores if a["id"] == ator_id)
+                assert any(p["id"] == pista_id for p in ator["pistas"]), (rid, o["id"])
             assert int(o["efeito"].get("runas") or 0) <= 15 and float(o["efeito"].get("chefe") or 0) <= 0.25
             assert reconhecer(escolha, o["texto"]) is o, (rid, o["id"])  # o chip escolhe a própria opção
 

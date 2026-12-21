@@ -3,7 +3,8 @@
 O invólucro existe porque o canal de push do projeto só leva texto UTF-8 (mesmo padrão do #288 e do #289).
 Alvos da Parte 4 do estudo do mapa: banner 936 px (≤ ~140 KB de invólucro) e 768×336 (≤ 40 KB de arquivo,
 o teto que o teste da casa cobra de todo banner leve: MAX_BANNER_LEVE em tests/test_arte_ia.py), proporção
-2,28:1 ±5%; mapa 1600 px de largura com WebP ≤ 600 KB. A qualidade desce até caber; se não couber, falha alto.
+2,28:1 ±5%; mapa recortado na proporção da carta do jogo (1000×700, 10:7) a 1600×1120, com WebP ≤ 600 KB.
+A qualidade desce até caber; se não couber, falha alto.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ BANNER_768 = (768, 336)
 TETO_BANNER = 140_000
 TETO_BANNER_768 = 40_960
 MAPA_LARGURA = 1600
+MAPA_ALTURA = 1120  # 1600 na proporção da carta: coord 1000×700 (10:7) em todos os data/mapas/*.json
 TETO_MAPA_WEBP = 600_000
 QUALIDADES = (86, 82, 78, 74, 70, 66, 62, 56, 50, 44, 38, 32)
 
@@ -97,6 +99,22 @@ def mapa(origem: Path, mid: str, credito: str) -> Preparado:
     img = _abrir(origem)
     if img.width < MAPA_LARGURA:
         raise AssetInvalido(f"mapa {origem.name}: {img.width} px de largura, menos que {MAPA_LARGURA}")
-    img = img.resize((MAPA_LARGURA, round(MAPA_LARGURA * img.height / img.width)), Image.Resampling.LANCZOS)
+    # A carta do jogo é 1000×700 (10:7) em todos os mapas e os fundos nativos são desenhados nessa tela; a arte
+    # do pacote vem em outra proporção (16:9). Sem o recorte, o invólucro SVG guarda o 16:9 e o navegador encaixa
+    # o SVG na moldura com meet: sobram faixas de papel em cima e embaixo na folha de detalhes (visto em produção
+    # em 21/12/2026, na missão das Minas). Recorta o centro na proporção da carta, como o banner faz com a dele.
+    alvo = MAPA_LARGURA / MAPA_ALTURA
+    if img.width / img.height > alvo:
+        corte = round(img.height * alvo)
+        x0 = (img.width - corte) // 2
+        img = img.crop((x0, 0, x0 + corte, img.height))
+    else:
+        corte = round(img.width / alvo)
+        y0 = (img.height - corte) // 2
+        img = img.crop((0, y0, img.width, y0 + corte))
+    if img.width < 1000 or img.height < 700:
+        raise AssetInvalido(f"mapa {origem.name}: recorte na proporção da carta fica {img.width}×{img.height}, "
+                            "menos que a tela de 1000×700")
+    img = img.resize((MAPA_LARGURA, MAPA_ALTURA), Image.Resampling.LANCZOS)
     return _caber(img, None, TETO_MAPA_WEBP, f"Fundo do mapa da missão {mid}: {credito}. WebP embutido em base64 "
                                              "porque o canal de push só transporta texto UTF-8. Gerado por scripts/gerar_missao.py.")

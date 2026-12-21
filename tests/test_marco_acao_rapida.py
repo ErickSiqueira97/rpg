@@ -57,6 +57,14 @@ def jogar_vencendo(world, acao, pericia=""):
     pytest.fail("nenhuma semente venceu o teste")
 
 
+def estrada_sem_ator():
+    """A Estrada como contrato SEM ator, para a regra genérica do marco narrativo comum que o narrador fecha com teste
+    vencido. Desde o lote 2 a Estrada real tem o Brasão e o motivo é do motor (tests/test_contratos_lote2.py)."""
+    world = initial_world(heroi(), ESTRADA)
+    world["segredos"] = {**(world.get("segredos") or {}), "atores": []}
+    return world
+
+
 def creditar(antes, res, acao, patch):
     """O fim do turno como o narrador faz: progresso do motor, validação do patch e aplicação."""
     world = res["mundo"]
@@ -173,7 +181,7 @@ def test_insistencia_do_narrador_nao_vale_em_turno_de_atalho():
 
 def test_depois_de_observar_vasculhar_o_mesmo_alvo_fecha():
     """Sem beco: a Percepção vencida não deixa o alvo "já resolvido" para a ação de verdade."""
-    world = initial_world(heroi(), ESTRADA)
+    world = estrada_sem_ator()
     world = creditar(world, jogar_vencendo(world, "Observo os livros", "percepcao"), "Observo os livros", {})
     acao = "Vasculho os livros da carroça"
     res = jogar_vencendo(world, acao, "percepcao")
@@ -199,7 +207,7 @@ def test_marco_de_ver_continua_fechando_com_percepcao():
 ])
 @pytest.mark.parametrize("patch", [{"pistas": [PISTA]}, {"marcos": {"motivoDoBando": True}}])
 def test_acao_substantiva_vencida_continua_fechando(acao, pericia, patch):
-    world = initial_world(heroi(), ESTRADA)
+    world = estrada_sem_ator()
     _patch, updates = validate_narrator_patch(world, dict(patch), acao, progresso=vencido(pericia))
     assert updates["marcos"] == {"motivoDoBando": True}
 
@@ -215,7 +223,7 @@ def test_na_mesa_o_teste_de_um_nao_fecha_o_marco_citado_pelo_atalho_de_outro():
 
 
 def test_na_mesa_quem_examina_de_verdade_fecha_mesmo_com_o_atalho_do_outro():
-    world = initial_world(heroi(), ESTRADA)
+    world = estrada_sem_ator()
     acao = "Examino os livros abandonados"
     res = jogar_vencendo(world, acao, "investigacao")
     _patch, updates = validate_narrator_patch(world, {"marcos": {"motivoDoBando": True}}, "Vou até a carroça " + acao,

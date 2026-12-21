@@ -12,13 +12,14 @@ APP = (STATIC / "app.js").read_text(encoding="utf-8")
 AVENTURAS = (STATIC / "aventuras.js").read_text(encoding="utf-8")
 
 
-def test_um_aviso_da_prova_para_a_tela_toda():
-    # Auditoria de 19/12: missões, sagas e campanhas moram na mesma tela e cada uma tinha o seu aviso com o mesmo
-    # botão. Agora é um só, no topo, que soma tudo.
+def test_sem_banner_da_prova_na_tela_de_aventuras():
+    # Auditoria de 19/12: missões, sagas e campanhas moram na mesma tela e os três avisos viraram um só no topo.
+    # Emenda do portão (decisão do Erick, 20/12/2026 19:04): esse último banner também saiu; com a régua única,
+    # o cadeado e a sequência mostram o caminho.
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert html.count(">Ir à Prova</button>") == 1 and html.count('id="aventuras-aviso-prova"') == 1
-    assert "irAGuilda().catch((erro) => say(erro.message))" in AVENTURAS
-    assert 'const aviso = $("#aventuras-aviso-prova");' in AVENTURAS and "aviso.hidden = !n;" in AVENTURAS
+    assert ">Ir à Prova</button>" not in html and "aventuras-aviso-prova" not in html
+    assert '"Ir à Prova"' not in AVENTURAS and "aventuras-aviso-prova" not in AVENTURAS
+    assert "avisoDaProva" not in AVENTURAS and ".aviso-prova" not in UX
     # A faixa da Guilda continua no herói, e o botão dela fica quando o herói não tem rank.
     assert '> #guilda-faixa { display: none; }' not in UX
     assert 'id="hub-tab-missao"' not in html

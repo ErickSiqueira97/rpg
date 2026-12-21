@@ -11,6 +11,7 @@ import json
 import httpx
 import pytest
 
+from conftest import farol_sem_atores  # noqa: E402
 from app.catalog import ensure_level_one_marks
 from app.config import Settings
 from app.engine import rng
@@ -408,7 +409,7 @@ def test_nome_de_maira_tem_uma_fonte_so():
 def test_narracao_de_reserva_mantem_a_acao_e_a_cena():
     from app.memory import narrativa_de_reserva
 
-    antes = initial_world(_heroi(), STARTER)
+    antes = initial_world(_heroi(), farol_sem_atores())
     antes["npcs"] = [{"nome": "Maíra", "local": "Cais de Véspera"}]
     res = {"rolagem": {"tipo": "teste", "resultado": "sucesso", "rotulo": "Força"}, "mundo": antes}
     texto = narrativa_de_reserva(res, antes, "Empurro a porta emperrada do farol.")
