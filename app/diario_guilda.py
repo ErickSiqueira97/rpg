@@ -35,6 +35,11 @@ def _chave(tipo: str, *partes: object) -> str:
     return tipo + ":" + hashlib.sha1("|".join(_fold(p) for p in partes).encode()).hexdigest()[:12]
 
 
+def _chave_da_pessoa(ator: dict) -> str:
+    """Pessoa revelada: a chave é o ID do ator, único na campanha, e não o nome."""
+    return _chave("npc", "ator", ator["id"])
+
+
 def _pistas(world: dict) -> list[dict]:
     saida = []
     for pista in world.get("pistas") or []:
@@ -74,14 +79,14 @@ def _decisoes(world: dict) -> list[dict]:
 
 def _npcs(world: dict) -> list[dict]:
     from app.engine import npcs as npcs_engine
-    from app.engine.identidade import ator_pelo_nome
+    from app.engine.identidade import ator_da_entrada
 
     saida, vistos = [], set()
     for npc in world.get("npcs") or []:
         if not isinstance(npc, dict) or not npc.get("nome") or npc.get("oculto"):
             continue
         nome = str(npc["nome"])
-        if _fold(nome) in vistos or ator_pelo_nome(world, nome):  # ator revelado: a entrada única vem abaixo
+        if _fold(nome) in vistos or ator_da_entrada(world, npc):  # ator revelado: a entrada única vem abaixo
             continue
         vistos.add(_fold(nome))
         detalhe = ", ".join(x for x in (npc.get("papel"), npc.get("disposicao")) if x)
@@ -89,8 +94,8 @@ def _npcs(world: dict) -> list[dict]:
                       "texto": nome + (f" ({detalhe})" if detalhe else "")})
     for ator in npcs_engine.atores(world):
         if ator.get("revelado"):
-            nome = str(ator.get("nomeReal") or ator.get("nomePublico") or "")
-            saida.append({"tipo": "npc", "chave": _chave("npc", nome), "texto": _pessoa_revelada(world, ator, nome)})
+            saida.append({"tipo": "npc", "chave": _chave_da_pessoa(ator),
+                          "texto": _pessoa_revelada(world, ator, npcs_engine.identidade_conhecida(ator))})
     return saida
 
 
@@ -155,13 +160,37 @@ def escopo(world: dict, saga_id: str) -> str:
     return campanha_de(world, saga_id)
 
 
-def _com_codinome(world: dict, entradas: list[dict], novas: list[dict]) -> list[str]:
-    """Chaves das entradas de NPC gravadas com o codinome de quem já foi revelado: a pessoa tem uma entrada só."""
-    from app.engine.identidade import ator_pelo_nome
+def _pessoas_da_campanha(world: dict, gravadas: set[str]) -> dict[str, dict]:
+    """Chave da entrada -> ator, de quem já foi revelado: neste mundo e nos outros atos da saga (o ato seguinte é um
+    mundo novo, sem o ator, e a pessoa volta como elenco). Outro ato só conta com a revelação já gravada no Diário."""
+    from app.engine.npcs import atores, identidade_conhecida
+    from app.sagas import saga_do_ato
 
-    valem = {e["chave"] for e in novas}
-    return [e["chave"] for e in entradas if e["tipo"] == "npc" and e["chave"] not in valem
-            and ator_pelo_nome(world, str(e["texto"]).split(" (")[0])]
+    pessoas: dict[str, dict] = {}
+    saga = saga_do_ato(str(world.get("roteiroId") or ""))
+    for ato in saga[0].atos if saga else ():
+        da_entrada = [efeito["ator"] for regra in ato.entrada for efeito in regra["efeitos"] if efeito["tipo"] == "ator"]
+        for ator in [*(ato.script.atores if ato.script else ()), *da_entrada]:
+            # A segunda chave é a de antes da auditoria (o nome real), em Diários já gravados.
+            for chave in (_chave_da_pessoa(ator), _chave("npc", identidade_conhecida(ator))):
+                if chave in gravadas and ator not in pessoas.values():
+                    pessoas[chave] = ator
+    revelados = [a for a in atores(world) if a.get("revelado")]
+    ids = {a["id"] for a in revelados}
+    return {**{c: a for c, a in pessoas.items() if a["id"] not in ids}, **{_chave_da_pessoa(a): a for a in revelados}}
+
+
+def _conciliar(world: dict, gravadas: list[dict]) -> tuple[list[str], list[dict]]:
+    """(chaves a apagar, entradas do mundo): a pessoa revelada fica só com a entrada dela, e nenhuma com outro nome."""
+    from app.engine.identidade import responde_por
+
+    pessoas = _pessoas_da_campanha(world, {e["chave"] for e in gravadas})
+
+    def sobra(entrada: dict) -> bool:
+        nome = str(entrada["texto"]).split(" (")[0]
+        return entrada["tipo"] == "npc" and entrada["chave"] not in pessoas and any(responde_por(a, nome) for a in pessoas.values())
+
+    return [e["chave"] for e in gravadas if sobra(e)], [e for e in entradas_do_mundo(world) if not sobra(e)]
 
 
 # Passagem pacífica afirmada de alguém: "Elói permite que você suba", "o Guardião abre caminho", "ele se rende".
@@ -205,8 +234,8 @@ def sincronizar(store, *, character_id: str, saga_id: str, world: dict, turno: i
     campanha = escopo(world, saga_id)
     atuais = {e["chave"]: e for e in store.diario_guilda(character_id, campanha)}
     novas = []
-    do_mundo = entradas_do_mundo(world)
-    for chave in _com_codinome(world, list(atuais.values()), do_mundo):
+    sobras, do_mundo = _conciliar(world, list(atuais.values()))
+    for chave in sobras:
         store.diario_guilda_apagar(character_id, campanha, chave)
     for entrada in do_mundo:
         antiga = atuais.get(entrada["chave"])
@@ -221,8 +250,8 @@ def sincronizar(store, *, character_id: str, saga_id: str, world: dict, turno: i
 def previa(store, *, character_id: str, saga_id: str, world: dict, turno: int) -> list[dict]:
     """O Diário como ficará depois deste turno, sem gravar nada (a tela recebe antes do turno ser salvo)."""
     atuais = {e["chave"]: dict(e) for e in store.diario_guilda(character_id, escopo(world, saga_id))}
-    do_mundo = entradas_do_mundo(world)
-    for chave in _com_codinome(world, list(atuais.values()), do_mundo):
+    sobras, do_mundo = _conciliar(world, list(atuais.values()))
+    for chave in sobras:
         del atuais[chave]
     for entrada in do_mundo:
         if entrada["chave"] in atuais:

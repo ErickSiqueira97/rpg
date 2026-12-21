@@ -98,7 +98,7 @@ def cena_atual(world: dict) -> str:
 def npc_na_cena(npc: dict, world: dict) -> bool:
     from app.engine.identidade import pessoa_caiu
 
-    if pessoa_caiu(world, npc.get("nome")):
+    if pessoa_caiu(world, npc):
         return False
     local = local_do_npc(npc, world)
     return not local or mesmo_local(local, cena_atual(world))
@@ -120,11 +120,11 @@ def npcs_presentes(world: dict) -> list[str]:
     O motor (diálogo sem alcance), o narrador (bloco do mundo) e a interface usam esta lista.
     NPC conhecido conta pelo local dele; NPC com segredo conta pelo nome público quando está em cena e, depois de
     revelado, pelo nome único dele (app/engine/identidade.py). Quem caiu em combate não ouve nem fala."""
-    from app.engine.identidade import ator_pelo_nome, caiu, nome_conhecido
+    from app.engine.identidade import ator_da_entrada, caiu, nome_conhecido
 
-    nomes = [str(npc["nome"]) for npc in world.get("npcs") or []
-             if isinstance(npc, dict) and npc.get("nome") and npc_na_cena(npc, world)]
-    pessoas = [a["id"] for nome in nomes if (a := ator_pelo_nome(world, nome))]
+    na_cena = [npc for npc in world.get("npcs") or [] if isinstance(npc, dict) and npc.get("nome") and npc_na_cena(npc, world)]
+    nomes = [str(npc["nome"]) for npc in na_cena]
+    pessoas = [a["id"] for npc in na_cena if (a := ator_da_entrada(world, npc))]
     segredos = como_dict(world.get("segredos"))
     for ator in segredos.get("atores") or []:
         if isinstance(ator, dict) and ator.get("nomePublico") and _ator_na_cena(ator, world) \

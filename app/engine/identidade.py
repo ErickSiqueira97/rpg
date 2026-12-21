@@ -27,7 +27,7 @@ def _nome_proprio(nome: object) -> bool:
     return bool(partes) and all(p[:1].isupper() for p in partes)
 
 
-def _responde_por(ator: dict, nome: object) -> bool:
+def responde_por(ator: dict, nome: object) -> bool:
     achadas = _palavras(nome)
     if not achadas:
         return False
@@ -44,7 +44,33 @@ def _responde_por(ator: dict, nome: object) -> bool:
 
 def ator_pelo_nome(world: dict, nome: object) -> dict | None:
     """O ator JÁ REVELADO que atende por este nome, seja o codinome ou o nome real. None antes da revelação."""
-    return next((a for a in npcs.atores(world) if a.get("revelado") and _responde_por(a, nome)), None)
+    return next((a for a in npcs.atores(world) if a.get("revelado") and responde_por(a, nome)), None)
+
+
+def ator_da_entrada(world: dict, npc: dict) -> dict | None:
+    """O ator já revelado desta entrada de NPC: pelo ID que ``unificar`` gravou nela; sem ID, pelo nome."""
+    pelo_id = next((a for a in npcs.atores(world) if a.get("revelado") and a["id"] == npc.get("atorId")), None)
+    return pelo_id or ator_pelo_nome(world, npc.get("nome"))
+
+
+def _codinome_ou_cabeca(ator: dict, nome: object) -> bool:
+    """O jeito curto de citar um ator revelado: parte do codinome ("Batedora") ou a primeira palavra do nome real
+    ("Contrabandista"). "Tácito Rubrica" não é o "Tácito Rubrica de outra linha do tempo"."""
+    cabeca = npcs.chave_npc(_titulo(ator.get("nomeReal"))).split()[:1]
+    return npcs.mesma_pessoa(str(nome or ""), str(ator.get("nomePublico") or "")) or npcs.chave_npc(str(nome or "")).split() == cabeca
+
+
+def mesma_entrada(world: dict, a: dict, b: dict) -> bool:
+    """Duas entradas de NPC são a mesma pessoa? Com ator revelado, quem decide é o ID dele; sem ator, o nome ou o
+    apelido (``aka``) guardado quando a entrada foi renomeada."""
+    ator_a, ator_b = ator_da_entrada(world, a), ator_da_entrada(world, b)
+    id_a, id_b = (ator_a or a).get("id" if ator_a else "atorId"), (ator_b or b).get("id" if ator_b else "atorId")
+    if id_a and id_b:
+        return id_a == id_b
+    if ator_a or ator_b:
+        return _codinome_ou_cabeca(ator_a, b.get("nome")) if ator_a else _codinome_ou_cabeca(ator_b or {}, a.get("nome"))
+    return any(npcs.mesma_pessoa(str(x or ""), str(y or ""))
+               for x in (a.get("nome"), *(a.get("aka") or [])) for y in (b.get("nome"), *(b.get("aka") or [])))
 
 
 def nome_conhecido(ator: dict) -> str:
@@ -93,8 +119,8 @@ def caiu(world: dict, ator: dict) -> bool:
     return enemy is not None and int(enemy.get("vida") or 0) <= 0 and not enemy.get("rendido")
 
 
-def pessoa_caiu(world: dict, nome: object) -> bool:
-    ator = ator_pelo_nome(world, nome)
+def pessoa_caiu(world: dict, npc: dict) -> bool:
+    ator = ator_da_entrada(world, npc)
     return ator is not None and caiu(world, ator)
 
 
@@ -122,25 +148,36 @@ def situacao(world: dict, ator: dict) -> str:
 def _juntar(primeiro: dict, outro: dict) -> None:
     """A mesma pessoa em duas entradas: a primeira manda; a outra só completa o que faltava."""
     for campo, valor in outro.items():
-        if campo != "nome" and valor and not primeiro.get(campo):
+        if campo not in {"nome", "aka"} and valor and not primeiro.get(campo):
             primeiro[campo] = valor
+    _guardar_apelidos(primeiro, outro)
+
+
+def _guardar_apelidos(pessoa: dict, *entradas: dict) -> None:
+    """``aka``: os outros nomes com que a pessoa já esteve na lista (o codinome, quando a revelação a renomeia)."""
+    nomes = [*(pessoa.get("aka") or []), *(n for e in entradas for n in (e.get("nome"), *(e.get("aka") or [])))]
+    apelidos = list(dict.fromkeys(str(n) for n in nomes if n and n != pessoa["nome"]))
+    if apelidos:
+        pessoa["aka"] = apelidos
 
 
 def unificar(world: dict) -> None:
-    """Uma entrada por pessoa em ``world.npcs``. O nome próprio que o jogador já conhecia fica; o codinome sai."""
+    """Uma entrada por pessoa em ``world.npcs``. O nome próprio que o jogador já conhecia fica; o codinome
+    vira apelido (``aka``), e a entrada leva o ID do ator (``atorId``), que é por onde as listas se juntam."""
     if not isinstance(world.get("npcs"), list) or not any(a.get("revelado") for a in npcs.atores(world)):
         return
     saida: list = []
     vistos: dict[str, dict] = {}
     for npc in world["npcs"]:
-        ator = ator_pelo_nome(world, npc.get("nome")) if isinstance(npc, dict) else None
+        ator = ator_da_entrada(world, npc) if isinstance(npc, dict) else None
         if ator is None:
             saida.append(npc)
             continue
         if ator["id"] in vistos:
             _juntar(vistos[ator["id"]], npc)
             continue
-        novo = {**npc, "nome": nome_conhecido(ator)}
+        novo = {**npc, "nome": nome_conhecido(ator), "atorId": ator["id"]}
+        _guardar_apelidos(novo, npc)
         vistos[ator["id"]] = novo
         saida.append(novo)
     world["npcs"] = saida

@@ -776,7 +776,8 @@ def apply_patch(world: dict, patch: dict) -> dict:
             signals[_clip_text(key, 40)] = _clip_text(value, 120)
     updated["sinais"] = dict(list(signals.items())[:12])
     if isinstance(patch.get("npcs"), list):
-        from app.engine.npcs import chave_npc, mesma_pessoa
+        from app.engine.identidade import mesma_entrada
+        from app.engine.npcs import chave_npc
 
         previous = {
             chave_npc(str(item.get("nome") or "")): item
@@ -784,13 +785,13 @@ def apply_patch(world: dict, patch: dict) -> dict:
             if isinstance(item, dict) and item.get("nome")
         }
         current = []
-        seen = set()
+        seen: dict = {}
         for item in patch["npcs"][:6]:
             if not isinstance(item, dict) or not item.get("nome"):
                 continue
             npc = _npc(item)
             # Fase 2, item 11: a mesma pessoa com outra grafia ("a Zuleica", "Mestra Zuleica") não duplica no painel.
-            key = next((k for k in [*previous, *seen] if mesma_pessoa(k, npc["nome"])), chave_npc(npc["nome"]))
+            key = next((k for k, n in [*previous.items(), *seen.items()] if mesma_entrada(updated, n, npc)), chave_npc(npc["nome"]))
             if key in seen:
                 continue
             old = previous.pop(key, None)
@@ -799,11 +800,12 @@ def apply_patch(world: dict, patch: dict) -> dict:
                 if old.get("local"):
                     npc["local"] = old["local"]  # o local é do motor (app.memory.sincronizar_presenca)
                 npc["papel"] = old.get("papel") or npc["papel"]
+                npc.update({campo: old[campo] for campo in DO_MOTOR_NO_NPC if old.get(campo)})
                 for field in ("personalidade", "objetivos", "conhecimentos", "relacoes", "notas"):
                     npc[field] = _merge_canonical_text(old.get(field), npc[field])
             npc["presente"] = True
             current.append(npc)
-            seen.add(key)
+            seen[key] = npc
         for key, old in previous.items():
             old["presente"] = False
             current.append(old)
@@ -851,6 +853,11 @@ def apply_patch(world: dict, patch: dict) -> dict:
                 )
         updated["missoes"] = quests
     return updated
+
+
+# O que o motor grava na entrada do NPC e a narração não apaga nem escreve: o ID e os apelidos do ator revelado
+# (app/engine/identidade.py).
+DO_MOTOR_NO_NPC = ("atorId", "aka")
 
 
 def _npc(item: dict) -> dict:

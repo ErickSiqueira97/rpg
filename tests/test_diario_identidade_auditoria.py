@@ -88,6 +88,116 @@ def test_nenhum_ator_do_jogo_vira_none(roteiro, indice):
                                     ensure_ascii=False)
 
 
+# --------------------------------------------------------------- item 2: junção pelo ID do ator
+
+
+def test_a_matriz_cobre_os_atores_da_auditoria():
+    """A auditoria contou 118; a primeira rodada, 100, porque deixou as campanhas de grupo de fora."""
+    assert len(COM_SEGREDO) >= 118
+    assert {r for r, _ in SEM_NOME_REAL} | set(SO_NO_DIARIO) <= {p.values[0].id for p in COM_SEGREDO}
+
+
+@pytest.mark.parametrize("roteiro,indice", COM_SEGREDO)
+def test_todo_ator_com_segredo_e_uma_pessoa_no_mundo_no_painel_e_no_diario(store, roteiro, indice):
+    world = _mundo(roteiro)
+    ator = npcs.atores(world)[indice]
+    ator["emCena"] = True
+    formas = _formas(ator)
+    world["npcs"] = [{"nome": ator["nomePublico"]}]
+    diario_guilda.sincronizar(store, **CHAVES, world=world, turno=1)
+    world["npcs"] = [{"nome": n} for n in formas]
+    npcs._revelar(world, ator, [], "pistas")
+    npcs.sincronizar(world)
+    world = _narrar(world, {"npcs": [{"nome": n} for n in formas[:6]]})
+    nome = identidade.nome_conhecido(npcs.atores(world)[indice])
+    assert [(n["nome"], n["atorId"]) for n in world["npcs"]] == [(nome, ator["id"])]
+    assert set(world["npcs"][0]["aka"]) == set(formas) - {nome}
+    assert [n["nome"] for n in npcs.mundo_publico(world)["npcs"]] == [nome]
+    diario_guilda.sincronizar(store, **CHAVES, world=world, turno=2)
+    assert len(_diario(store, world)) == 1
+    previa = diario_guilda.previa(store, **CHAVES, world=world, turno=3)
+    assert [e["texto"] for e in previa if e["tipo"] == "npc"] == _diario(store, world)
+
+
+@pytest.mark.parametrize("roteiro_id", SO_NO_DIARIO)
+def test_os_cinco_so_do_diario_fecham_tambem_no_ato_seguinte(store, roteiro_id):
+    """O codinome já era o nome: o painel juntava, o Diário não. A pessoa volta no ato seguinte como elenco."""
+    world = _mundo(ROTEIROS[roteiro_id])
+    saga_id = roteiro_id.rsplit("-ato-", 1)[0]
+    saga = next(s for s in SAGAS.values() if any(a.script and a.script.id == roteiro_id for a in s.atos))
+    world["campanha"] = {"id": saga.id}
+    ator = npcs.atores(world)[0]
+    world["npcs"] = [{"nome": ator["nomePublico"], "papel": "conhecido"}]
+    diario_guilda.sincronizar(store, **CHAVES, world=world, turno=1)
+    assert len(_diario(store, world)) == 1
+    npcs._revelar(world, ator, [], "pistas")
+    npcs.sincronizar(world)
+    diario_guilda.sincronizar(store, **CHAVES, world=world, turno=2)
+    revelada = _diario(store, world)
+    assert revelada == [ator["nomeReal"]]
+    outro = _mundo(next(a.script for a in saga.atos if a.script and a.script.id != roteiro_id))
+    assert saga_id in outro["roteiroId"]
+    outro["campanha"] = {"id": saga.id}
+    outro["npcs"] = [{"nome": ator["nomePublico"], "papel": "conhecido"}]
+    previa = diario_guilda.previa(store, **CHAVES, world=outro, turno=3)
+    diario_guilda.sincronizar(store, **CHAVES, world=outro, turno=3)
+    assert _diario(store, outro) == revelada == [e["texto"] for e in previa if e["tipo"] == "npc"]
+
+
+def test_diario_ja_gravado_com_a_chave_antiga_nao_duplica(store):
+    """Save de antes desta correção: a pessoa revelada foi gravada com a chave do nome real."""
+    roteiro = ROTEIROS["cicatriz-ato-1"]
+    real = roteiro.atores[0]["nomeReal"]
+    antiga = {"tipo": "npc", "chave": diario_guilda._chave("npc", real), "texto": real}
+    campanha = {"id": next(s.id for s in SAGAS.values() if roteiro in [a.script for a in s.atos])}
+    outro = {**_mundo(ROTEIROS["cicatriz-ato-2"]), "campanha": campanha, "npcs": [{"nome": "Lucrécio Dízimo"}]}
+    store.diario_guilda_gravar("h", diario_guilda.escopo(outro, "s"), "s", antiga, 1)
+    diario_guilda.sincronizar(store, **CHAVES, world=outro, turno=2)
+    assert _diario(store, outro) == [real]
+    mesmo = {**_mundo(roteiro), "campanha": campanha}
+    npcs._revelar(mesmo, npcs.atores(mesmo)[0], [], "pistas")
+    diario_guilda.sincronizar(store, **CHAVES, world=mesmo, turno=3)
+    assert _diario(store, mesmo) == [real]
+
+
+@pytest.mark.parametrize("ato,outro", [("cicatriz-ato-3", "Tácito Rubrica"), ("cicatriz-ato-4", "Dom Entrelinha")])
+def test_nome_parecido_de_outra_pessoa_nao_e_fundido(ato, outro):
+    """"Tácito Rubrica de outra linha do tempo" tem as palavras de "Tácito Rubrica", mas o ID é de outra pessoa."""
+    world = _mundo(mission_by_id(ato))
+    ator = npcs.atores(world)[0]
+    world["npcs"] = [{"nome": ator["nomePublico"]}, {"nome": outro}]
+    npcs._revelar(world, ator, [], "pistas")
+    npcs.sincronizar(world)
+    esperado = {identidade.nome_conhecido(ator), outro}
+    assert {n["nome"] for n in npcs.mundo_publico(world)["npcs"]} == esperado
+    novo = apply_patch(world, {"npcs": [{"nome": outro}, {"nome": identidade.nome_conhecido(ator)}]})
+    assert {n["nome"] for n in novo["npcs"]} == esperado and len(novo["npcs"]) == 2
+
+
+def test_apelido_e_id_atravessam_a_noite_da_mesa():
+    """O Diário da mesa leva a pessoa para um mundo sem o ator: o codinome continua sendo dela."""
+    from app.grupo_rodada import guardar_diario, juntar_diario
+
+    world = _mundo(STARTER)
+    ator = npcs.atores(world)[0]
+    world["npcs"] = [{"nome": "Guardião"}]
+    npcs._revelar(world, ator, [], "pistas")
+    npcs.sincronizar(world)
+    dados = {}
+    guardar_diario(dados, world)
+    noite2 = {"npcs": []}
+    juntar_diario(noite2, dados["diario"])
+    novo = apply_patch(noite2, {"npcs": [{"nome": "Guardião", "papel": "vigia"}]})
+    assert [n["nome"] for n in novo["npcs"]] == ["Elói Varela"]
+
+
+def test_antes_da_revelacao_a_lista_nao_leva_id_nem_apelido():
+    world = _mundo(STARTER)
+    world["npcs"] = [{"nome": "Guardião"}]
+    npcs.sincronizar(world)
+    assert world["npcs"] == [{"nome": "Guardião"}]
+
+
 # --------------------------------------------------------------- item 3: o chefe pelos dois nomes
 
 

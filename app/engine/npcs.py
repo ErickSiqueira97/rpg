@@ -1453,14 +1453,16 @@ def mesma_pessoa(a: str, b: str) -> bool:
     return ka == kb or set(ka.split()) <= set(kb.split()) or set(kb.split()) <= set(ka.split())
 
 
-def _sem_duplicados(npcs: list) -> list:
+def _sem_duplicados(world: dict, npcs: list) -> list:
     """Uma entrada por pessoa no painel; quem está em cena em qualquer das cópias fica em cena."""
+    from app.engine.identidade import mesma_entrada
+
     saida: list = []
     for npc in npcs:
         if not isinstance(npc, dict) or not npc.get("nome"):
             saida.append(npc)
             continue
-        igual = next((n for n in saida if isinstance(n, dict) and n.get("nome") and mesma_pessoa(n["nome"], npc["nome"])), None)
+        igual = next((n for n in saida if isinstance(n, dict) and n.get("nome") and mesma_entrada(world, n, npc)), None)
         if igual is None:
             saida.append(dict(npc))
         elif npc.get("presente") and not igual.get("presente"):
@@ -1471,28 +1473,31 @@ def _sem_duplicados(npcs: list) -> list:
 def _criaturas_no_painel(world: dict, publico: dict) -> None:
     """Fase 2, item 11: a criatura em cena (inimigo ativo, também em contrato) aparece no painel, como os NPCs."""
     from app.engine.acao_comum import _active_enemies
+    from app.engine.identidade import mesma_entrada
 
-    listados = [str(n.get("nome") or "") for n in publico.get("npcs") or [] if isinstance(n, dict)]
+    listados = [n for n in publico.get("npcs") or [] if isinstance(n, dict)]
     novas = []
     for e in _active_enemies(world):
         nome = str(e.get("nome") or "")
-        if not nome or any(mesma_pessoa(nome, n) for n in listados):
+        ator = ator_do_inimigo(world, e) or {}
+        criatura = {"nome": nome, **({"atorId": ator["id"]} if ator.get("revelado") else {})}
+        if not nome or any(mesma_entrada(world, criatura, n) for n in listados):
             continue
         novas.append({"nome": nome, "presente": True, "papel": "criatura", "criatura": True})
-        listados.append(nome)
+        listados.append(criatura)
     if novas:
         publico["npcs"] = [*(publico.get("npcs") or []), *novas]
     if isinstance(publico.get("npcs"), list):
-        publico["npcs"] = _sem_duplicados(publico["npcs"])
+        publico["npcs"] = _sem_duplicados(world, publico["npcs"])
 
 
 def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
     de NPCs mesmo que o narrador ainda não o tenha listado. Só o nome público; a verdade fica no servidor."""
-    from app.engine.identidade import ator_pelo_nome, caiu, nome_conhecido
+    from app.engine.identidade import ator_da_entrada, caiu, nome_conhecido
 
     listados = {_fold(str(n.get("nome") or "")) for n in publico.get("npcs") or [] if isinstance(n, dict)}
-    pessoas = [a["id"] for n in publico.get("npcs") or [] if isinstance(n, dict) and (a := ator_pelo_nome(world, n.get("nome")))]
+    pessoas = [a["id"] for n in publico.get("npcs") or [] if isinstance(n, dict) and (a := ator_da_entrada(world, n))]
     novos = []
     for ator in atores(world):
         nome = nome_conhecido(ator) or "alguém"
