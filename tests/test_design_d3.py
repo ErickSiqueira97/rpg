@@ -131,7 +131,14 @@ def test_dado_a_vista_do_lance_ao_fim():
     assert "#jogo .mesa-jogo-controles { justify-content: center;" in D3
 
 
-def test_mapa_em_pe_ocupa_a_altura():
-    assert "function preencherAltura(inst)" in MAPA
-    assert "if (inst.cobrir) preencherAltura(inst);" in MAPA
-    assert '.mp .mp-zoom-fora .mp-enquadrar { width: auto;' in D3
+def test_mapa_em_pe_sem_faixa_morta():
+    # D3 queria a tela cheia em pé sem faixas escuras; o Ajuste 2 (20/12) trocou o preencherAltura (que cortava a carta:
+    # o "zoom excessivo" ao abrir) por uma área na proporção da própria carta, com a largura limitada pela altura.
+    assert "preencherAltura" not in MAPA.replace("saiu o preencherAltura", "")
+    assert 'inst.svg.style.aspectRatio = W + " / " + H;' in MAPA
+    assert 'alvo.style.setProperty("--mp-razao", (W / H).toFixed(4));' in MAPA
+    mapa_css = (STATIC / "mapa.css").read_text(encoding="utf-8")
+    assert ".mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 12.5rem) * var(--mp-razao, 1.4286)));" in mapa_css
+    # "Enquadrar" inteiro: o botão cresce com o texto (mapa.css), e o ux.css não o prende em 48 px no celular.
+    assert ".mp .mp-zoom .mp-enquadrar { width: auto;" in mapa_css
+    assert ".mp .mp-zoom .mp-enquadrar { width: auto; }" in CSS
