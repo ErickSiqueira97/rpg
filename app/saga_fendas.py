@@ -628,4 +628,5 @@ FENDAS = Saga(
     elenco=ELENCO,
     grupos=GRUPOS,
     rank_minimo="D",
+    rank="C",
 )

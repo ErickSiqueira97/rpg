@@ -225,7 +225,7 @@ def feitos_antigos(sheet: dict | None, aventuras: list[dict] | None = None) -> l
         if roteiro == ID_PROVA:
             continue  # a Prova conta pelo próprio feito ("prova"), não como missão
         world = {**world, "roteiroId": roteiro}
-        saida += feitos_da_missao(world, rank=rank_por_nivel(script.recommended_level), nome=script.title,
+        saida += feitos_da_missao(world, rank=rank_de_roteiro(script), nome=script.title,
                                   tipo_missao=script.kind)
     return saida
 
@@ -549,10 +549,22 @@ def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = Fals
 
 
 def rank_de_roteiro(script) -> str:
-    """Rank que a missão (ou o ato) vale em feitos: o do contrato da Guilda, ou pelo nível sugerido."""
+    """Rank que a missão (ou o ato) vale em feitos: o do contrato da Guilda, o declarado no roteiro ou
+    pelo nível sugerido."""
     if getattr(script, "contrato", False) and getattr(script, "rank_minimo", None) in RANKS:
         return script.rank_minimo
+    if getattr(script, "rank", None) in RANKS:
+        return script.rank
     return rank_por_nivel(getattr(script, "recommended_level", None))
+
+
+def rank_da_saga(saga) -> str:
+    """Rank da saga inteira, para exibição e escala: o declarado nela ou, sem ele, o do Ato 1 (E se não há roteiro).
+    A trava de entrada é outra coisa: `Saga.rank_minimo`, lida por `rank_minimo_de_roteiro`."""
+    if saga.rank in RANKS:
+        return saga.rank
+    primeiro = next((ato.script for ato in saga.atos if ato.numero == 1), None)
+    return rank_de_roteiro(primeiro) if primeiro else "E"
 
 
 def rank_minimo_de_roteiro(script_id: str) -> tuple[str | None, bool, int]:

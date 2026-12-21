@@ -75,7 +75,10 @@ const TIPO = /\b(miss(ão|ões)|contratos?|sagas?|campanhas?|em grupo|rotinas?)\
 const indice = (await api("/api/aventuras", null, token)).itens;
 const PROVA = "prova-da-guilda", FAROL = "farol-de-vespera";
 const doRank = (r) => indice.filter((x) => x.rank === r && x.tipo !== "rotina").map((x) => x.id);
-const ids = { saga: indice.find((x) => x.tipo === "saga" && x.rank === "E").id, campanha: indice.find((x) => x.tipo === "campanha").id };
+// A saga de referência é a de menor rank presente (a de entrada pela regra de exibição); o rank dela não é asserção.
+const sagaRef = indice.filter((x) => x.tipo === "saga").sort((a, b) => "EDCBAS".indexOf(a.rank) - "EDCBAS".indexOf(b.rank))[0];
+ok(Boolean(sagaRef), `semente: o índice tem uma saga de referência${sagaRef ? " (" + sagaRef.id + ", rank " + sagaRef.rank + ")" : ""}`);
+const ids = { saga: sagaRef?.id, campanha: indice.find((x) => x.tipo === "campanha").id };
 ok(indice.every((x) => "EDCBAS".includes(x.rank)), "semente: o servidor diz o rank de cada aventura");
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
