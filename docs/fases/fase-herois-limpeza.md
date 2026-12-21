@@ -31,7 +31,7 @@ Fonte da verdade do andamento. Branch `caju/herois-limpeza`, base `c9cf53a` (mai
 5. [x] Item 5 (divisória vertical) + CSS morto do cabeçalho.
 6. [x] Testes e scripts de tela atualizados para a nova realidade.
 7. [x] Verificação: pytest focado, `node --test`, ruff + catraca, telas nas 3 resoluções.
-8. [ ] Push, PR pronto, fila de publicação.
+8. [x] Push, PR #357 com o corpo final, fila de publicação (`merge-357-herois-limpeza`, aguardando CI). Fim da frente: parar aqui.
 
 ## Andamento
 
