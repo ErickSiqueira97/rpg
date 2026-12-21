@@ -372,3 +372,20 @@ def registrar_ordem(world: dict, antes: dict | None) -> list[str]:
     world["marcosOrdem"] = ordem
     world["progressoConclusao"] = progresso
     return pulados
+
+
+def como_creditou(world: dict, aceitos: dict, progresso: dict | None) -> dict[str, str]:
+    """O caminho de cada marco narrativo aceito neste turno, pelo que o motor confirmou: o teste vencido ou a luta."""
+    testes = (progresso or {}).get("testes") or []
+    rotulo = str(testes[0].get("rotulo") or "").strip() if testes else ""
+    como = f"teste de {rotulo}" if rotulo else "em combate" if (progresso or {}).get("inimigoCaiu") and not testes else ""
+    if not como:
+        return {}
+    return {m["id"]: como for m in mission_markers(world) if m.get("tipo") == "narrativo" and aceitos.get(m["id"]) is True}
+
+
+def anotar_caminho(world: dict, como: dict | None) -> None:
+    """Guarda em ``marcosOrdem`` como cada marco foi creditado, para o Diário (app/diario_guilda.py)."""
+    for item in world.get("marcosOrdem") or []:
+        if (como or {}).get(item.get("id")) and item.get("estado") != "pulado":
+            item["como"] = como[item["id"]]

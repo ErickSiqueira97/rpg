@@ -218,6 +218,13 @@ class MemoryStoreMixin:
                 )
             self._db.commit()
 
+    def diario_guilda_apagar(self, character_id: str, campanha: str, chave: str) -> None:
+        """A entrada do codinome sai quando a pessoa é revelada (app/diario_guilda.py)."""
+        with self._lock:
+            self._db.execute("DELETE FROM diario_guilda WHERE character_id = ? AND campanha = ? AND chave = ?",
+                             (character_id, campanha, chave))
+            self._db.commit()
+
     # ------------------------------------------------------------------ termo de conduta (Fase 2, item 24)
     def termo_aceito(self, user_id: str, versao: str) -> bool:
         with self._lock:

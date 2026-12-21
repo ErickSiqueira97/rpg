@@ -401,6 +401,7 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         ator = next((a for a in atores(world) if a.get("marcoAoIdentificar") == key and not a.get("revelado")), None)
         if ator:
             updates["revelarAtor"] = ator["id"]
+            updates["reveladoPor"] = "historia"  # não foram as pistas: o narrador insistiu e o motor aceitou
     if contagem:
         updates["marcosInsistidos"] = {**antes, **contagem}
 
@@ -434,7 +435,7 @@ def _aplicar_extras(world: dict, updates: dict) -> None:
     from app.engine import viagem
     from app.engine.npcs import revelar
 
-    revelar(world, updates.get("revelarAtor"))
+    revelar(world, updates.get("revelarAtor"), str(updates.get("reveladoPor") or "pistas"))
     if updates.get("navioChega"):
         viagem.chegar_pela_historia(world)
     if updates.get("decisaoAntecipada") and not isinstance(world.get("decisaoAntecipada"), dict):
@@ -512,10 +513,12 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     - escolha final: só depois dos outros marcos;
     - objetivoStatus concluida/falhou numa missão com roteiro: só se os marcos (ou a derrota) confirmarem.
     """
+    from app.engine.identidade import unificar_patch
     from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS
     from app.marco_acao import avanca, so_movimento
+    from app.story_progresso import como_creditou
 
-    patch = dict(patch or {})
+    patch = unificar_patch(world, dict(patch or {}))
     if isinstance(world.get("prova"), dict):
         # Prova da Guilda: etapas, conclusão e decisão são só do motor (app/engine/prova.py).
         for chave in ("marcos", "objetivoStatus", "objetivo_status"):
@@ -598,8 +601,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10: só a escolha dita credita
                     continue
                 if pronto_para_decidir(world, projected):
-                    value = markers[item["id"]]
-                    accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
+                    accepted[item["id"]] = _clip_text(player_text, 120)  # a decisão é a frase do jogador, não a da IA
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
@@ -656,11 +658,12 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                     if not progress.get(item["id"]) and item.get("tipo") == "final":
                         if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10
                             continue
-                        accepted[item["id"]] = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
+                        accepted[item["id"]] = _clip_text(player_text, 120)
                 progress.update(accepted)
             _contornar_se_liberado(world, progress, accepted, updates)
     if accepted:
         updates["marcos"] = accepted
+        updates["comoMarcos"] = como_creditou(world, accepted, progresso)
 
     if world.get("roteiroId") and status:
         premature_end = status.startswith("conclu") and not markers_satisfied(world, progress)
@@ -704,13 +707,14 @@ def _ativar_inimigos(world: dict, updates: dict) -> None:
 
 def _creditar_marcos(world: dict, updates: dict) -> None:
     """Credita os marcos do turno e guarda a ordem do evento; o que ficou para trás entra como "pulado" (Fase 2, item 3)."""
-    from app.story_progresso import registrar_ordem
+    from app.story_progresso import anotar_caminho, registrar_ordem
 
     progress = dict(world["progressoConclusao"])
     antes_marcos = dict(progress)
     progress.update(updates["marcos"])
     world["progressoConclusao"] = progress
     pulados = registrar_ordem(world, antes_marcos)
+    anotar_caminho(world, updates.get("comoMarcos"))
     if pulados:
         updates["marcosPulados"] = [*(updates.get("marcosPulados") or []), *pulados]
 

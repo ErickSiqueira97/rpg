@@ -1,5 +1,6 @@
 """Diário da Guilda (Fase 2, item 22): o que a mesa já sabe, registrado pelo motor e relido a cada turno.
 
+Cada marco diz o caminho real (luta, conversa, pistas, teste), e um ator revelado é uma pessoa só, com uma entrada.
 Quatro tipos de entrada: ``pista`` (o que o herói descobriu), ``decisao`` (escolhas e marcos de decisão
 creditados), ``npc`` (quem o herói já conhece, com papel e disposição) e ``marco`` (marcos cumpridos ou
 pulados). O motor escreve; a IA nunca escreve aqui. Cada turno o servidor compara o mundo com o que já está
@@ -13,6 +14,7 @@ lembra da pista e da decisão do ato 1 mesmo com um mundo novo. Missão avulsa t
 from __future__ import annotations
 
 import hashlib
+import re
 import unicodedata
 
 TIPOS = ("pista", "decisao", "npc", "marco")
@@ -72,28 +74,60 @@ def _decisoes(world: dict) -> list[dict]:
 
 def _npcs(world: dict) -> list[dict]:
     from app.engine import npcs as npcs_engine
+    from app.engine.identidade import ator_pelo_nome
 
     saida, vistos = [], set()
     for npc in world.get("npcs") or []:
         if not isinstance(npc, dict) or not npc.get("nome") or npc.get("oculto"):
             continue
         nome = str(npc["nome"])
-        if _fold(nome) in vistos:
+        if _fold(nome) in vistos or ator_pelo_nome(world, nome):  # ator revelado: a entrada única vem abaixo
             continue
         vistos.add(_fold(nome))
         detalhe = ", ".join(x for x in (npc.get("papel"), npc.get("disposicao")) if x)
         saida.append({"tipo": "npc", "chave": _chave("npc", nome),
                       "texto": nome + (f" ({detalhe})" if detalhe else "")})
     for ator in npcs_engine.atores(world):
-        if not ator.get("revelado") or not ator.get("nomeReal"):
-            continue
-        nome = str(ator["nomeReal"])
-        if _fold(nome) in vistos:
-            continue
-        vistos.add(_fold(nome))
-        saida.append({"tipo": "npc", "chave": _chave("npc", nome),
-                      "texto": f"{nome} (era {ator.get('nomePublico')}; desmascarado)"})
+        if ator.get("revelado"):
+            nome = str(ator.get("nomeReal") or ator.get("nomePublico") or "")
+            saida.append({"tipo": "npc", "chave": _chave("npc", nome), "texto": _pessoa_revelada(world, ator, nome)})
     return saida
+
+
+def _pessoa_revelada(world: dict, ator: dict, nome: str) -> str:
+    """Quem é, o codinome como a mesma pessoa (quando difere) e o que o motor resolveu com ela."""
+    from app.engine.identidade import nome_conhecido, situacao
+
+    publico = str(ator.get("nomePublico") or "")
+    outro_nome = f"mesma pessoa que {publico}" if publico and nome_conhecido(ator) != publico else ""
+    detalhe = "; ".join(x for x in (outro_nome, situacao(world, ator)) if x)
+    return nome + (f" ({detalhe})" if detalhe else "")
+
+
+_COMO_O_CHEFE = {"combate": "em combate: {nome} caiu", "rendicao": "sem morte: {nome} se rendeu",
+                 "conversa": "na conversa: {nome} cedeu", "negociacao": "na negociação: {nome} cedeu",
+                 "semluta": "sem luta: {nome} deixou de ser obstáculo"}
+_COMO_A_IDENTIDADE = {"pistas": "pelas pistas: ", "fim": "no confronto: ", "historia": "pela história: "}
+
+
+def _caminho(world: dict, marco: dict) -> str:
+    """Como o motor creditou o marco, lido do estado dele: a identidade, o chefe ou o teste do turno. Vazio quando o
+    motor não registrou (save antigo): o Diário não adivinha."""
+    from app.engine import npcs as npcs_engine
+    from app.engine.identidade import desfecho_do_inimigo, nome_conhecido, nome_unico
+    from app.story_progresso import _final_enemy
+
+    ator = next((a for a in npcs_engine.atores(world) if a.get("marcoAoIdentificar") == marco["id"] and a.get("revelado")), None)
+    if ator is not None:
+        nome, publico = nome_conhecido(ator), str(ator.get("nomePublico") or "")
+        quem = nome if nome == publico else f"{publico} é {nome}"
+        return " " + _COMO_A_IDENTIDADE.get(str(ator.get("reveladoPor")), "com a verdade: ") + quem
+    if marco.get("tipo") == "inimigo":
+        chefe = _final_enemy(world)
+        como = _COMO_O_CHEFE.get(desfecho_do_inimigo(chefe))
+        return " " + como.format(nome=nome_unico(world, str((chefe or {}).get("nome") or "o chefe"))) if como else ""
+    como = next((o.get("como") for o in world.get("marcosOrdem") or [] if isinstance(o, dict) and o.get("id") == marco["id"]), "")
+    return f": {como}" if como else ""
 
 
 def _marcos(world: dict) -> list[dict]:
@@ -106,7 +140,7 @@ def _marcos(world: dict) -> list[dict]:
         valor = progresso.get(marco.get("id"))
         if not valor or marco.get("tipo") == "final":
             continue
-        estado = "pulado" if foi_pulado(valor) else "cumprido"
+        estado = "pulado" if foi_pulado(valor) else "cumprido" + _caminho(world, marco)
         saida.append({"tipo": "marco", "chave": _chave("marco", marco["id"]),
                       "texto": f"{marco.get('rotulo') or marco['id']} ({estado})"})
     return saida
@@ -123,6 +157,48 @@ def escopo(world: dict, saga_id: str) -> str:
     return campanha_de(world, saga_id)
 
 
+def _com_codinome(world: dict, entradas: list[dict], novas: list[dict]) -> list[str]:
+    """Chaves das entradas de NPC gravadas com o codinome de quem já foi revelado: a pessoa tem uma entrada só."""
+    from app.engine.identidade import ator_pelo_nome
+
+    valem = {e["chave"] for e in novas}
+    return [e["chave"] for e in entradas if e["tipo"] == "npc" and e["chave"] not in valem
+            and ator_pelo_nome(world, str(e["texto"]).split(" (")[0])]
+
+
+# Passagem pacífica afirmada de alguém: "Elói permite que você suba", "o Guardião abre caminho", "ele se rende".
+_PASSAGEM = (r"(?:permit(?:e|iu)|autoriz(?:a|ou)|libera(?:ou)? (?:a )?(?:passagem|subida|entrada)|abr(?:e|iu) (?:o )?caminho|"
+             r"ced(?:e|eu) (?:a )?passagem|deix(?:a|ou) (?:que )?(?:voce )?(?:passa|sub|entra|segu|desc)\w*|se rend(?:e|eu)|"
+             r"(?:foi|e|esta) convencid[oa])\b")
+
+
+def passagem_desmentida(world: dict, texto: str) -> bool:
+    """O texto da IA afirma que um inimigo da missão deu passagem, e o motor não o deu por superado nem rendido."""
+    from app.engine.identidade import desfecho_do_inimigo, nomes_da_pessoa
+    from app.engine.npcs import ator_do_inimigo
+
+    dobrado = _fold(texto)
+    for enemy in world.get("inimigos") or []:
+        if not isinstance(enemy, dict) or desfecho_do_inimigo(enemy) not in {"", "combate"}:
+            continue
+        ator = ator_do_inimigo(world, enemy) or {}
+        nomes = [*nomes_da_pessoa(world, str(enemy.get("nome") or "")), str(ator.get("referencia") or "")]
+        for nome in {_fold(n).split(",")[0] for n in nomes if n}:
+            achado = re.search(rf"\b{re.escape(nome)}\b([^.!?;]{{0,40}}?)\b{_PASSAGEM}", dobrado)
+            if achado and not re.search(r"\b(nao|nunca|nem|jamais|se|sem)\b", achado.group(1)):
+                return True
+    return False
+
+
+def linha_do_resumo(beat: str, antes: dict, depois: dict) -> str:
+    """A frase do narrador para o resumo do turno. Se ela afirma uma passagem que o motor desmente, entra no lugar o
+    que o motor creditou neste turno (ou nada, quando não creditou)."""
+    if not passagem_desmentida(depois, beat):
+        return beat
+    ja = {e["texto"] for e in entradas_do_mundo(antes)}
+    return "; ".join(e["texto"] for e in entradas_do_mundo(depois) if e["tipo"] in {"marco", "decisao"} and e["texto"] not in ja)
+
+
 def sincronizar(store, *, character_id: str, saga_id: str, world: dict, turno: int) -> list[dict]:
     """Grava no Diário o que o mundo tem de novo neste turno. Devolve só as entradas novas.
 
@@ -130,7 +206,10 @@ def sincronizar(store, *, character_id: str, saga_id: str, world: dict, turno: i
     campanha = escopo(world, saga_id)
     atuais = {e["chave"]: e for e in store.diario_guilda(character_id, campanha)}
     novas = []
-    for entrada in entradas_do_mundo(world):
+    do_mundo = entradas_do_mundo(world)
+    for chave in _com_codinome(world, list(atuais.values()), do_mundo):
+        store.diario_guilda_apagar(character_id, campanha, chave)
+    for entrada in do_mundo:
         antiga = atuais.get(entrada["chave"])
         if antiga and antiga["texto"] == entrada["texto"]:
             continue
@@ -143,7 +222,10 @@ def sincronizar(store, *, character_id: str, saga_id: str, world: dict, turno: i
 def previa(store, *, character_id: str, saga_id: str, world: dict, turno: int) -> list[dict]:
     """O Diário como ficará depois deste turno, sem gravar nada (a tela recebe antes do turno ser salvo)."""
     atuais = {e["chave"]: dict(e) for e in store.diario_guilda(character_id, escopo(world, saga_id))}
-    for entrada in entradas_do_mundo(world):
+    do_mundo = entradas_do_mundo(world)
+    for chave in _com_codinome(world, list(atuais.values()), do_mundo):
+        del atuais[chave]
+    for entrada in do_mundo:
         if entrada["chave"] in atuais:
             atuais[entrada["chave"]]["texto"] = entrada["texto"]
         else:
