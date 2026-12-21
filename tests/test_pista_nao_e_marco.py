@@ -132,7 +132,9 @@ def test_dica_do_marco_pendente_e_servida_fora_do_fim_travado():
     assert "dicaDoMarco" not in world and "decisaoFinal" not in publico  # não está travado
     assert publico["dicaPendente"] == {"marco": "pistaSeguida", "texto": dica}
     assert _no_do_mapa(publico, "pistaSeguida")["objetivos"][0]["dica"] == dica
-    assert "dica" not in _no_do_mapa(publico, "guardiaoVencido")["objetivos"][0]
+    # A dica é só do marco pendente: no nó do outro marco ela não aparece. Com a névoa (#313), o
+    # guardiaoVencido começa coberto e o ponto coberto não carrega objetivos — a garantia é a mesma.
+    assert all("dica" not in objetivo for objetivo in _no_do_mapa(publico, "guardiaoVencido")["objetivos"])
 
 
 def test_dica_passa_para_o_proximo_marco_pendente():
