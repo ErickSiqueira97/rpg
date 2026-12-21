@@ -174,8 +174,8 @@ def test_outros_moldes_seguem_sem_atores(rid):
 def test_molde_sem_extras_monta_como_antes():
     """_montar com a tupla de 6 itens (sem extras) dá o mesmo roteiro que com extras vazios."""
     for modelo in R.MODELOS:
-        if modelo[0] == "achado":
-            continue
+        if len(modelo) == 7 and modelo[6]:
+            continue  # molde COM extras (achado, praga) está fora da premissa deste teste
         assert len(modelo) == 6
         for lugar in R.LUGARES:
             for rank in R.NIVEL_DO_RANK:
