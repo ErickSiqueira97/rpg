@@ -107,3 +107,50 @@ Fora desta frente:
   continua mostrando o resumo.
 - A tela não foi conferida no navegador: a lista é a mesma, só muda o texto.
 - `app/rotina.py` e `app/contratos.py` não foram tocados.
+
+## Auditoria do Duet — cruzamento
+
+A auditoria de 21/12 achou furos que a primeira rodada não nomeou. Testes em `tests/test_diario_identidade_auditoria.py`.
+
+| Item | Situação | Desfecho |
+|---|---|---|
+| 1. "None" depois da revelação | corrigido aqui | `npcs.identidade_conhecida`: ator sem `nomeReal` atende pelo `nomePublico` no contexto do narrador, na linha de revelação, no painel, no mapa e no Diário. Cripta de Khorval, Labirinto dos Espelhos e `grupo-contencao-2` têm teste próprio. |
+| 2. Cinco casos só do Diário | mesmo ato: já coberto; ato seguinte: corrigido aqui | Na saga, a pessoa volta no ato seguinte sem o ator, e o Diário abria outra linha. Agora a entrada revelada tem a chave do ID do ator, reconhecida nos outros atos. Diário já gravado com a chave antiga não duplica. |
+| 2. Junção pelo ID | corrigido aqui | Painel, presentes, Diário e patch do narrador juntam pelo `atorId`; o codinome fica em `aka`. O nome só decide quando a entrada ainda não tem ID. "Tácito Rubrica" não se funde com o "de outra linha do tempo". |
+| 2. Contagem | corrigido aqui | A matriz enumera todos os atores com segredo, 120 (100 em solo e sagas, 20 nas campanhas de grupo), e cobre os 118 da auditoria. Os 100 da primeira rodada deixavam as campanhas de grupo de fora. |
+| 3. `chefe.citado` com os dois nomes | corrigido aqui | Depois da revelação valem o codinome e o nome real; antes, só o codinome. Farol e `livro-do-sal`. |
+| 4. Disposição narrada | corrigido aqui | `app/disposicao.py`: só o motor grava `npc["confirmado"]` (reputação, elenco da saga, tripulação). O Diário registra só o confirmado; a memória usa a mesma marca. Papel que afirma relação ou estado ("aliado", "vigia rendido") perde essa parte. |
+
+O teste `test_item22` (`tests/test_fase2_frente_d.py`) teve o cenário alterado, não a asserção: "aliada" passou a vir confirmada
+pelo motor, que é a regra nova.
+
+Limites do item 4:
+
+- Na saga, a disposição narrada no fim do ato ainda move a relação do elenco em até 1 ponto (`app/sagas.py::registrar_conclusao`),
+  e o rótulo dessa relação entra como confirmado no ato seguinte. É mecânica de campanha que já existia; mudar é decisão da mesa.
+- A limpeza do papel é por palavras: um estado fora da lista passa.
+- Save anterior perde do Diário a disposição sem marca até o motor confirmar de novo.
+
+Fora desta continuação, registrado para frente própria:
+
+- Ilda Gaveta: "o Sem-Rosto" do `areal-ato-4` volta como ator novo no `areal-ato-5` com o mesmo ID. É correção de conteúdo.
+- Negação nas escolhas consequentes (`escolhas_dados.py`: "Não vou pegar o atalho" gravou "Cortou caminho..."): é da frente
+  de negação em `escolhas.py`.
+
+### Checkpoint da continuação
+
+A sessão anterior caiu sem commitar. O diff que ela deixou foi conferido contra os 4 itens; nada precisou ser revertido.
+
+| Verificação, no código de `e51a246` | Resultado |
+|---|---|
+| Teste da auditoria no motor anterior (`f2efe99`) | 143 de 264 falham |
+| Focados: auditoria, `test_diario_identidade.py` e `test_fase2_frente_d.py` | 411 passaram, 0 falhas |
+| Vizinhança, 205 arquivos | 3.328 passaram, 22 pulados, 0 falhas |
+| Ruff em `app` e nos três testes | sem avisos |
+| Catraca com mypy | passou: 55 funções acima de 12, 0 erros do mypy no motor |
+
+Das 143 falhas, 120 são a matriz, que também cobra os campos novos `atorId` e `aka`: elas não provam 120 duplicações.
+Os testes de JS não rodaram de novo, porque esta continuação não mexe em `static/`. A suíte completa fica para o CI.
+
+Commits: `7ed62e9` (item 1), `c6135c1` (item 3), `c315198` (item 2), `e51a246` (item 4). Head do código: `e51a246`; depois
+dele só há documentação. Push e PR ficam com o coordenador.
