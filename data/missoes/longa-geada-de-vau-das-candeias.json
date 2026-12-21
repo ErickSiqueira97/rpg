@@ -202,7 +202,7 @@
    "Poção de Cura"
   ]
  },
- "banner": "longa-geada-de-vau-das-candeias.svg",
+ "banner": "longa-geada-de-vau-das-candeias.webp",
  "molde": {
   "modos": [
    "solo"
@@ -273,13 +273,13 @@
  "assets": {
   "banner_status": "gerada",
   "banner": {
-   "origem_sha256": "3c5301cb62e7de6e66817c4881c19943b5c513756c9bcd601f2421bdf9de9bd4",
-   "largura": 936,
-   "altura": 410,
-   "webp_bytes": 28470,
-   "webp_768_bytes": 22700,
-   "svg_bytes": 38767,
-   "svg_768_bytes": 30923
+   "origem_sha256": "a7112e8168b342ace74ce71d57c17dc6e6c68ef77e94fdc361bac665b680cde3",
+   "formato": "webp",
+   "faixa_topo": 16,
+   "largura": 1536,
+   "altura": 512,
+   "webp_bytes": 58826,
+   "webp_768_bytes": 19498
   },
   "mapa": {
    "casamento": "gerado",

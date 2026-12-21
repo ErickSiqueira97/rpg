@@ -7,7 +7,7 @@ o teto que o teste da casa cobra de todo banner leve: MAX_BANNER_LEVE em tests/t
 A qualidade desce até caber; se não couber, falha alto.
 
 Banner pintado (assets.banner_formato: webp): o padrão dos banners pintados de docs/arte/banners.md, uma faixa 3:1 na
-largura toda da arte, em WebP de verdade (o push agora é git): 1536×512 e 768×256, qualidade 80 descendo até caber.
+largura toda da arte, em WebP de verdade (o push agora é git): 1536×512 (até 60 KB) e 768×256 (até 40.960 B), qualidade 80 descendo até caber.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ TETO_MAPA_WEBP = 600_000
 QUALIDADES = (86, 82, 78, 74, 70, 66, 62, 56, 50, 44, 38, 32)
 BANNER_PINTADO = (1536, 512)
 BANNER_PINTADO_768 = (768, 256)
-TETO_BANNER_PINTADO = 140_000
+TETO_BANNER_PINTADO = 61_440  # o guia diz 20 a 60 KB; o maior banner pintado do repositório tem 58.708 B
 QUALIDADES_PINTURA = (80, 76, 72, 68, 64, 60, 56, 50, 44, 38, 32)
 
 

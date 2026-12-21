@@ -19,7 +19,13 @@ Ordem do Erick (21/12 20:06): "a cor do ES tem que ser diferente". No mesmo PR, 
   `assets.py`, `_banner_pintado()`/`_banner_svg()` em `superficies.py`, escrita binária, troca da linha de licença),
   LEIA-ME. `tests/test_gerar_missao.py` 48/48 (4 casos novos de recusa + WebP real nos dois tamanhos, idempotência,
   troca svg→webp com `--force`, faixa fora da arte).
-- [ ] 5. Banner do cervo: entrada aponta a arte aprovada, missão regerada pela via oficial, provisórios removidos.
+- [x] 5. Banner do cervo: `banner-cervo-v1.png` copiada para o pacote como `artes/cervo-espectral.png` (sha256
+  `a7112e81…`, idêntica à fonte); entrada com `banner_formato: webp` e `banner_faixa_topo: 16`; regerada com
+  `--force` (autoconferência ok, 635 testes amarrados verdes). Saída: `longa-geada-de-vau-das-candeias.webp`
+  1536×512, 58.826 B (q76) e `-768.webp` 768×256, 19.498 B. As duas imagens conferidas a olho. Segunda rodada sem
+  `--force`: os 10 arquivos "igual" (byte-estável). Removido o `.svg` provisório (nada mais o cita; o `-768.webp`
+  falso foi sobrescrito pelo WebP real). Teto da versão cheia: 60 KB (em q80 dava 72.278 B, o maior banner do
+  repositório; o guia pede 20 a 60 KB). Guarda nova em `tests/test_grimdale_natal.py`. Focados: 595/595.
 - [ ] 6. Verificação: testes focados + vizinhança + JS + ruff + catraca + checadores nas 3 resoluções com prints.
 - [ ] 7. Corpo do PR atualizado + operação de merge na fila.
 

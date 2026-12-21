@@ -218,11 +218,14 @@ caca:
 ameaca: null
 
 assets:
-  # Arte original desenhada por script (fora do repositório, sem asset de pacote): noite de nevasca, a roda de pedras
-  # do Altar de Gelo, o cervo de galhada azul e o lampião de quem sobe. Provisória: o banner é gate criativo do Erick;
-  # trocar é pôr a nova arte em arte_origem e rodar o gerador com --force.
+  # Banner: a arte aprovada do chefe (Erick, 21/12/2026): Rimo-Pardo, o cervo espectral de galhada de cristal, no lago
+  # congelado (banner-cervo-v1.png, 2688×1536, copiada para o pacote como artes/cervo-espectral.png). Banner pintado:
+  # faixa 3:1 na largura toda a partir da linha 16, com a galhada inteira, a cabeça e o corpo (cascos e reflexo não
+  # cabem num 3:1 de largura cheia).
   banner_status: gerada
-  arte_origem: "artes/vau-das-candeias.png"
+  arte_origem: "artes/cervo-espectral.png"
+  banner_formato: webp
+  banner_faixa_topo: 16
   mapa:
     origem: "mapas/serra-gelada.png"
     casamento: gerado

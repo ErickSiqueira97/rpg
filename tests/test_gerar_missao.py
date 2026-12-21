@@ -221,7 +221,7 @@ def test_banner_pintado_sai_em_webp_de_verdade_nos_dois_tamanhos_e_e_idempotente
     nomes = {m.caminho.relative_to(raiz).as_posix() for m in escritas}
     assert {"static/art/banners/labirinto-de-teste.webp", "static/art/banners/labirinto-de-teste-768.webp"} <= nomes
     assert not (raiz / "static/art/banners/labirinto-de-teste.svg").exists()
-    for nome, tamanho, teto in (("labirinto-de-teste.webp", (1536, 512), 140_000), ("labirinto-de-teste-768.webp", (768, 256), 40_960)):
+    for nome, tamanho, teto in (("labirinto-de-teste.webp", (1536, 512), 61_440), ("labirinto-de-teste-768.webp", (768, 256), 40_960)):
         caminho = raiz / "static/art/banners" / nome
         with Image.open(caminho) as img:
             assert (img.format, img.size) == ("WEBP", tamanho)
