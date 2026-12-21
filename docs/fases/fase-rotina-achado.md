@@ -131,7 +131,29 @@ narrado contém a chave do sítio (`pedreira`, `pendulo`, `mirante`, `portao`, `
 livro-do-sal; o mapa da rotina não tem ponto com esse nome, então quem leva o herói até lá é o narrador, guiado pelos
 beats 2 e 3 (que nomeiam o sítio — conferido por teste).
 
+### Etapa 0 — CI vermelho do #333 (python 3.12 e 3.13), 21/12, conta 2
+
+- [x] Suíte completa local com o comando do CI (`pytest -q -n auto --dist loadfile --cov=app`), HEAD `09248b0`:
+  **2 failed, 3993 passed, 22 skipped** (resumo em `fase2-conta2/diag333-falhas.txt`).
+  1. `tests/test_pista_nao_e_marco.py::test_barrar_o_texto_nao_tira_o_credito_do_motor` — `KeyError: 'marcos'`.
+     Isolado: **falha na branch, passa na base limpa `fb3bfb7`** (37 passed). Causada por esta frente.
+  2. `tests/test_carga.py::test_cem_jogadores_simultaneos` — 429 "ocupado" / latência acima do limite. Isolado:
+     **falha igual na base limpa `fb3bfb7`** (assert de latência ~30 s na base, ~31 s na branch), com a máquina
+     dividida com outra suíte. Teste de carga sensível ao ambiente, não é desta branch; sem correção aqui.
+- [x] Causa raiz da falha 1: o teste (de `db81000`, relato do Wendel) usava o relicário como exemplo de "teste
+  vencido fecha o marco narrativo". Na mecânica aprovada desta frente, `pistaSeguida` do relicário é o
+  `marcoAoIdentificar` do guardião e fica bloqueado até o motor identificá-lo; um teste vencido genérico não o fecha
+  mais. O código está certo; a premissa do teste ficou velha.
+- [x] Correção (commit `95cbcf5`, só o teste, sem afrouxar): `test_barrar_o_texto_nao_tira_o_credito_do_motor`
+  mantém as mesmas asserções (texto barrado + marco fechado pelo teste vencido) na **praga** da rotina, que tem o
+  mesmo molde sem ator (`origemAchada`); e o novo `test_relicario_so_fecha_a_pista_pela_identificacao_do_guardiao`
+  fixa o comportamento novo (teste vencido não fecha, texto continua barrado, `npcs.revelar` fecha). Conferido contra
+  a base: o primeiro passa lá também (mesma força), o segundo falha lá (pega a mecânica nova).
+
 ## Desvios
+
+- `tests/test_pista_nao_e_marco.py` (teste existente) mudou de exemplo: o relicário deixou de ser marco narrativo
+  comum nesta frente. Justificativa na Etapa 0 acima.
 
 - Nenhuma correção de código foi necessária: os testes passaram contra a implementação herdada (`afa8edc`). A única
   falha da primeira rodada era do próprio teste novo (procurava `{` no JSON do ator, que sempre tem chaves), corrigida
