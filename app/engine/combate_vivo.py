@@ -171,7 +171,7 @@ def _negociar(character, world, sheet, intent, action, seed, mode, profile, pref
         linhas.append(f"{alvo.get('nome') or 'O inimigo'} está muito ferido: vantagem para negociar.")
     teste = _rolar(character, sheet, world, seed, "Negociação", escolha, cd, ferido, intent)
     # Com o chefe, só o 20 natural (app/engine/chefe.py); render na luta paga o XP inteiro.
-    chefe.ajustar_negociacao(alvo, teste)
+    chefe.ajustar_negociacao(alvo, teste, world)
     linhas.append(teste["linha"])
     nome = str(alvo.get("nome") or "O inimigo")
     if teste["sucesso"]:

@@ -140,3 +140,23 @@ cobrar as duas leituras (mesma garantia, nada afrouxado). Obs.: a catraca precis
   para nascer completa, sem indicador no cartão durante a espera. No local leva < 200 ms. **Ponto para o playtest em 4G.**
 - `?v=3` do `aventuras.js` não subiu de novo: a branch ainda não foi publicada, o `v=3` já é novo para o celular.
 - `docs/mapa-do-que-falta.md`: marcar `[x]` fica para quando o PR tiver número.
+
+## Repreparo da faxina (21/12, conta 3)
+
+A operação deste PR tinha sumido da fila de publicação; o vigia nunca mergearia. Repreparo contra a main em dois
+tempos (2772e1a e depois 8db7995, com #341/#321/#349 mergeando durante o preparo):
+
+- Conflitos do 1º merge: comentário de cabeçalho de `static/aventuras.js` (união: janela do modal + régua do portão
+  do #328) e bloco "Iniciar na janela" de `scripts/ux/checar-aventuras.mjs` (mantido o da branch).
+- A suíte de tela na árvore unida caiu 5×, e a mesma suíte na main limpa passou inteira — as 5 eram da combinação
+  #327×#328, não do ambiente: (a) 3× "caminho da Guilda abre a Prova": a prova do #328 lia `li[data-aberto]`, que é
+  o contrato do detalhe embutido; no desenho deste PR o estado mora na janela (o teste Python da própria frente
+  cobra a AUSÊNCIA de `data-aberto`). A prova passou a ler `#aventura-janela[open]` (`dataset.conteudo`), mesma
+  força, sem tocar no produto. (b) 2× no 412: com o portão, o caminho da Guilda abre o Farol e a semente já tem o
+  Farol começado — o botão da janela é "Continuar" (diálogo de retomar), não "Iniciar"; o bloco foi adaptado e
+  documentado no próprio script (criar do zero pela janela segue coberto pela Prova do veterano). O diálogo de
+  retomar aberto era também a causa da 2ª falha (votos cobertos no `elementFromPoint`).
+- Verificação final na árvore (bee0ede): 101 testes Python focados verdes (incl. `test_detalhe_abre_numa_janela_
+  sobre_a_lista` e os do re-ranqueamento), ruff limpo, catraca exit 0, e `checar-aventuras.mjs` COMPLETO verde:
+  321 OK / 0 falhas (360×640, 412×892, 1366×768). `ci.yml` idêntico ao da main; `?v=` iguais aos da main.
+- Push via push-files e operação `merge-327-modal` registrada na fila; merge é do vigia, com CI verde no head novo.

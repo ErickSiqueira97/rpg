@@ -1,0 +1,61 @@
+{
+  "id": "missao-minas-do-rei-sem-sombra",
+  "roteiroId": "minas-do-rei-sem-sombra",
+  "lugar": "Mina de Ferrofundo e a câmara do trono",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/img/mapas/minas-do-rei-sem-sombra.svg?v=1",
+  "entrada": {
+    "id": "entrada",
+    "titulo": "Boca da mina",
+    "subtitulo": "Ferrofundo",
+    "x": 120,
+    "y": 580
+  },
+  "objetivos": [
+    {
+      "marco": "bocaDaMina",
+      "subtitulo": "Boca da mina",
+      "x": 400,
+      "y": 470,
+      "pendente": "Descobrir o que os mineiros desenterraram sob Ferrofundo"
+    },
+    {
+      "marco": "tuneisVivos",
+      "subtitulo": "Galerias do primeiro nível",
+      "x": 492,
+      "y": 408,
+      "pendente": "Atravessar os túneis sem ficar preso nos desabamentos e no gás"
+    },
+    {
+      "marco": "mineirosSemSombra",
+      "subtitulo": "Segundo nível",
+      "x": 584,
+      "y": 346,
+      "pendente": "Passar pelos mineiros que escavam para o trono"
+    },
+    {
+      "marco": "nomeEsquecido",
+      "subtitulo": "Segundo nível",
+      "x": 676,
+      "y": 284,
+      "pendente": "Descobrir o nome que o trono aceita"
+    },
+    {
+      "marco": "reiSemSombra",
+      "subtitulo": "Câmara do trono",
+      "x": 768,
+      "y": 222,
+      "pendente": "Enfrentar o que espera sentado no trono"
+    },
+    {
+      "marco": "destinoDasSombras",
+      "subtitulo": "Câmara do trono",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino do trono e das sombras roubadas"
+    }
+  ]
+}
