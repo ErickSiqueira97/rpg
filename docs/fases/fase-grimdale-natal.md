@@ -1,0 +1,69 @@
+# Fase: a missão do Grimdale (evento de Natal)
+
+Branch `caju/grimdale-missao`, **empilhada** em `caju/sistema-eventos` (PR1, `docs/fases/fase-sistema-eventos.md`).
+Quando o PR1 mergear, a mesa retargeta este PR para a `main`. Prompt: `prompt-grimdale-eventos.md`, PR2.
+
+## Checkpoint (fonte da verdade)
+
+- [x] 0. Leitura: `padrao-missoes-mecanica-20-12/padrao.md`, `scripts/gerador/LEIA-ME.md`, molde da Missão 04
+  (`entradas/caverna-dos-cogumelos-cantores.yaml`), validação `scripts/gerador/entrada.py`, trava de rank (`app/guilda.acesso`).
+- [ ] 1. Entrada `scripts/gerador/entradas/longa-geada-de-vau-das-candeias.yaml` (rank D, nível 3, solo).
+- [ ] 2. Fundo do mapa original (desenhado por script fora do repositório, nada de pacote) + gerador até limpo
+  (autoconferência, `_nevoa`, testes amarrados).
+- [ ] 3. Ligação com o evento: `data/eventos/grimdale-natal.json` → `"missoes": ["longa-geada-de-vau-das-candeias"]`.
+- [ ] 4. Testes focados + vizinhança + JS + ruff + catraca; telas (mapa da missão e portal) em 360×640, 412×892, 1366×768.
+- [ ] 5. Corpo do PR (`pr-grimdale-missao-corpo.md`) + operação `merge-grimdale-missao` na fila.
+
+## Desenho
+
+**Fonte**: só o esqueleto da jornada de sobrevivência ("inverno tardio → névoa e presas → travessia na neve →
+obstáculo → marcas no chão → chefe"). Nenhum texto, asset ou nome do pacote do Clube dos Taberneiros. Tudo abaixo é
+invenção original. "Grimdale" é só o nome do evento.
+
+- **Missão**: *A Longa Geada de Vau das Candeias* (`longa-geada-de-vau-das-candeias`), rank D, nível 3, solo,
+  porta Missões (`selo_origem: nenhum`), 12 a 15 turnos.
+- **Vila**: Vau das Candeias, que vive de acender velas de sebo para os viajantes da serra. O inverno devia ter
+  partido há um mês e não parte.
+- **NPC com segredo**: Gerlo Cardo, o lenhador que serve de guia. O avô dele roubou do altar da serra o *Lume de
+  Degelo*, uma brasa que nunca apaga, e a vila acende as candeias com ela há quarenta anos. Gerlo sobe toda noite
+  para devolver a brasa e volta sem coragem. As marcas no chão são dele.
+- **Chefe**: Rimo-Pardo, o cervo da geada, espírito da serra. Ele segura o inverno até o Lume voltar.
+
+**Cenas** (o esqueleto): vila sob o inverno que não passa → a bruma e a matilha → a travessia do campo de neve →
+a Garganta Branca (ponte de gelo) → as marcas no chão até o altar → Rimo-Pardo e a decisão.
+
+## Mecânica declarada (padrão de 20/12) e como cada uma é creditada pelo motor
+
+| Mecânica | Marco | Crédito do motor |
+|---|---|---|
+| (c) combate além do chefe: a matilha da bruma | `matilhaRepelida` | `teste_do_motor` (rolado no servidor) |
+| (a) travessia com escolha com consequência | `travessiaEscolhida` | `escolha_resolvida`: lago gelado (rápido: o frio cobra **vida 3** + pista) ou encosta longa (**+10 Runas** de abrigo, mas o chefe chega **+15%** mais forte) |
+| (a) etapa da travessia: o obstáculo | `gargantaVencida` | `teste_do_motor` |
+| marcas no chão (investigação) | `marcasNoChao` | `pista_identificada` (pistas de Gerlo até o limiar) |
+| chefe | `cervoSuperado` | `inimigo_superado` |
+| (d) escolha final explícita | `destinoDoInverno` | `desfecho_decidido`, três saídas apresentadas ao jogador |
+| (b) exploração com névoa | todos | `nevoa.raio` do importador, `_nevoa` limpa (cada marco com lugar próprio) |
+
+## Divergências do plano (nomeadas)
+
+1. **Uma escolha consequente só.** O motor guarda uma escolha por missão, e o importador recusa duas
+   (`entrada._marcos`). A travessia tem uma escolha com preço (a rota). A outra etapa (a ponte de gelo) é um teste
+   do motor, sem segunda escolha.
+2. **Combate além do chefe, no modo solo, é teste do motor e não uma segunda luta por rodadas.** O importador
+   aceita um marco `combate` só (o da besta), e capanga só entra na mesa (`app/mesa_escala.py`). Uma segunda luta
+   de verdade no solo depende do item 2 da auditoria do motor, que está fora desta frente (sem Python novo por
+   missão). A matilha é um marco rolado no servidor, e o narrador o conta como combate.
+3. **Banner provisório (`provisoria_texto`).** A arte do pacote está proibida e não há arte própria aprovada. O
+   banner da missão é gate criativo do Erick, e o jogo mostra a capa de texto até a arte chegar.
+4. **Fundo do mapa desenhado por script** (casamento `gerado`), original, fora do repositório (só o SVG gerado entra).
+5. **Sem colecionável ou título do evento.** A maquinaria de colecionável por missão solo não existe (o
+   `recompensa_mesa` é só da mesa). A recompensa fica em XP e Runas da tabela do rank, item da missão e
+   consumível do catálogo.
+6. **`carta: 0`**: a missão não vem do pacote de 76 cartas. O campo existe para rastreabilidade, e 0 quer dizer
+   "fora do pacote".
+
+## Risco para o evento (franqueza)
+
+- **Rank D trava quem não tem rank D.** `app/guilda.acesso` exige que o rank do herói seja maior ou igual ao da
+  missão, e conta ADM passa. Herói rank E ou sem rank vê o portal, mas a missão fica trancada. A escolha do rank D
+  veio do prompt e foi mantida. Baixar para E é uma linha na entrada mais `--force` no gerador, e a decisão é do Erick.
