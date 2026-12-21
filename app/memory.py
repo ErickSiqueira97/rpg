@@ -18,6 +18,7 @@ import logging
 import re
 import unicodedata
 
+from app.disposicao import confirmada
 from app.engine import npcs as npcs_engine
 from app.engine import objetos as objetos_engine
 
@@ -232,7 +233,7 @@ def fatos_do_mundo(world: dict, turno: int) -> list[dict]:
             fato(f"npc:{_fold(npc['nome'])}", "local", f"{npc['nome']} está em {npc.get('local') or 'lugar desconhecido'}", "npc")
             if npc.get("disposicao"):
                 fato(f"npc:{_fold(npc['nome'])}", "disposicao", f"{npc['nome']}: {npc['disposicao']}", "relacao",
-                     origem="narrador", confianca="narrado")
+                     **({} if confirmada(npc) == npc["disposicao"] else {"origem": "narrador", "confianca": "narrado"}))
     for inimigo in world.get("inimigos") or []:
         estado = "derrotado" if int(inimigo.get("vida") or 0) <= 0 else ("superado" if inimigo.get("superado") else (
             "em combate" if inimigo.get("ativo") else "fora de combate"))

@@ -16,6 +16,7 @@ import hashlib
 import re
 import unicodedata
 
+from app.disposicao import confirmar
 from app.engine.math import ATTR_NAMES, SKILL_NAMES
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 
@@ -140,8 +141,9 @@ def iniciar(world: dict, rota_id: str, marco: str = MARCO) -> dict:
     navio = NAVIOS[rota["navio"]]
     world["viagem"] = {"rota": rota_id, "navio": rota["navio"], "dia": 0, "dias": rota["dias"], "atraso": 0,
                        "marco": marco, "chegou": False, "ajudaram": [], "diario": []}
-    tripulacao = [{"nome": t["nome"], "papel": t["papel"], "disposicao": "amigável", "acompanha": True, "notas": t["ajuda"]}
-                  for t in navio["tripulacao"]]
+    tripulacao = [{"nome": t["nome"], "papel": t["papel"], "acompanha": True, "notas": t["ajuda"]} for t in navio["tripulacao"]]
+    for npc in tripulacao:
+        confirmar(npc, "amigável", npc["papel"])
     world["npcs"] = [*(world.get("npcs") or []), *tripulacao][:8]
     return world["viagem"]
 

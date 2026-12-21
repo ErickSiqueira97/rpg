@@ -78,6 +78,7 @@ def _decisoes(world: dict) -> list[dict]:
 
 
 def _npcs(world: dict) -> list[dict]:
+    from app.disposicao import confirmada, papel_de_fato
     from app.engine import npcs as npcs_engine
     from app.engine.identidade import ator_da_entrada
 
@@ -89,7 +90,7 @@ def _npcs(world: dict) -> list[dict]:
         if _fold(nome) in vistos or ator_da_entrada(world, npc):  # ator revelado: a entrada única vem abaixo
             continue
         vistos.add(_fold(nome))
-        detalhe = ", ".join(x for x in (npc.get("papel"), npc.get("disposicao")) if x)
+        detalhe = ", ".join(x for x in (papel_de_fato(npc), confirmada(npc)) if x)  # o narrado não é fato
         saida.append({"tipo": "npc", "chave": _chave("npc", nome),
                       "texto": nome + (f" ({detalhe})" if detalhe else "")})
     for ator in npcs_engine.atores(world):

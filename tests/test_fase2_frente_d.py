@@ -33,7 +33,8 @@ def test_item22_diario_registra_pista_decisao_npc_e_marco_do_motor():
     world = initial_world(_heroi(), STARTER)
     world["pistas"] = ["Óleo fresco na escada do farol."]
     world["escolhasFeitas"] = [{"tipo": "consequente", "id": "socorrer", "texto": "Socorreu o guarda preso nas pedras."}]
-    world["npcs"] = [{"nome": "Zuleica", "papel": "faroleira", "disposicao": "aliada"}]
+    world["npcs"] = [{"nome": "Zuleica", "papel": "faroleira", "disposicao": "aliada",
+                      "confirmado": {"disposicao": "aliada"}}]  # pelo motor (app/disposicao.py)
     world["progressoConclusao"]["causaDescoberta"] = True
     tipos = {e["tipo"]: e["texto"] for e in diario_guilda.entradas_do_mundo(world)}
     assert tipos["pista"] == "Óleo fresco na escada do farol."

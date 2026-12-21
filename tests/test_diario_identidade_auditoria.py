@@ -214,3 +214,55 @@ def test_chefe_revelado_atende_pelo_codinome_e_pelo_nome_real(roteiro, antigo, n
         assert citado(chefe, f"convenço {nome} a parar", world), nome
         assert tentativa(world, conversa, f"convenco {nome} a parar") is chefe, nome
     assert not citado(chefe, "convenço Maíra a parar", world)
+
+
+# --------------------------------------------------------------- item 4: disposição narrada não é fato
+
+
+def test_disposicao_escrita_pelo_narrador_nao_entra_no_diario():
+    world = _narrar(_mundo(STARTER), {"npcs": [{"nome": "Maíra", "papel": "guia", "disposicao": "grata"},
+                                               {"nome": "Bento", "papel": "aliado", "disposicao": "grato"},
+                                               {"nome": "Rui", "papel": "vigia rendido, pescador", "disposicao": ""}]})
+    assert _textos(world, "npc") == ["Maíra (guia)", "Bento", "Rui (vigia, pescador)"]
+    assert world["npcs"][0]["disposicao"] == "grata"  # o narrador continua com a cor da cena
+
+
+def test_o_playtest_aliado_e_grato_depois_da_luta_nao_vira_fato():
+    from tests.test_diario_identidade import _derrubar
+
+    world = _derrubar(_mundo(STARTER))
+    world = _narrar(world, {"npcs": [{"nome": "Elói Varela", "papel": "aliado", "disposicao": "grato"}]})
+    texto = " ".join(_textos(world, "npc"))
+    assert "Elói Varela" in texto and "caiu em combate" in texto
+    assert "aliado" not in texto and "grato" not in texto
+
+
+def test_disposicao_confirmada_pelo_motor_entra_e_a_narracao_nao_a_apaga():
+    world = _mundo(STARTER)
+    world["npcs"] = [{"nome": "Maíra", "papel": "guia"}]
+    reputacao.consequencia_do_crime(world, "furto", "Maíra", True)
+    assert _textos(world, "npc") == ["Maíra (guia, hostil)"]
+    world = _narrar(world, {"npcs": [{"nome": "Maíra", "disposicao": "grata", "confirmado": {"disposicao": "devota"}}]})
+    assert _textos(world, "npc") == ["Maíra (guia, hostil)"]
+
+
+def test_as_outras_disposicoes_do_motor_sao_fato():
+    lembrado = {"npcs": [{"nome": "Maíra"}]}
+    ficha = {"reputacao": {"npcs": {"maira": {"nome": "Maíra", "disposicao": -3, "motivo": "viu o seu furto"}}}}
+    assert reputacao.lembrar_npcs(ficha, lembrado) == ["Maíra"]
+    assert _textos(lembrado, "npc") == ["Maíra (odeia você)"]
+    navio = {}
+    viagem.iniciar(navio, next(iter(viagem.ROTAS)))
+    assert all("amigável" in t for t in _textos(navio, "npc"))
+    ato = _mundo(ATOS["cicatriz-ato-1"])
+    elenco = {"severina": {"nome": "Severina Prumo", "papel": "mestra", "relacao": 1}}
+    aplicar_entrada(ato, {"id": "cicatriz", "elenco": elenco, "marcas": [], "reputacao": {}}, "cicatriz-ato-1")
+    assert "Severina Prumo (mestra, simpático a você)" in _textos(ato, "npc")
+
+
+def test_a_memoria_e_o_diario_usam_a_mesma_marca_de_origem():
+    world = _mundo(STARTER)
+    world["npcs"] = [{"nome": "Maíra", "disposicao": "grata"}, {"nome": "Bento"}]
+    reputacao.consequencia_do_crime(world, "furto", "Bento", True)
+    marcas = {f["conteudo"]: (f["origem"], f["confianca"]) for f in memory.fatos_do_mundo(world, 1) if f["chave"] == "disposicao"}
+    assert marcas == {"Maíra: grata": ("narrador", "narrado"), "Bento: hostil": ("motor", "confirmado")}

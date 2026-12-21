@@ -856,8 +856,8 @@ def apply_patch(world: dict, patch: dict) -> dict:
 
 
 # O que o motor grava na entrada do NPC e a narração não apaga nem escreve: o ID e os apelidos do ator revelado
-# (app/engine/identidade.py).
-DO_MOTOR_NO_NPC = ("atorId", "aka")
+# (app/engine/identidade.py) e a disposição confirmada (app/disposicao.py).
+DO_MOTOR_NO_NPC = ("atorId", "aka", "confirmado")
 
 
 def _npc(item: dict) -> dict:
