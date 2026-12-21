@@ -33,6 +33,14 @@ Ordem do Erick (21/12 20:06): "a cor do ES tem que ser diferente". No mesmo PR, 
 
 ### Cor: `--evento-cor` (azul-gelo)
 
+- **Tom final: `#4a98b6`** (não o `#6fb6cf` sugerido). Medido e visto no print: o "ES" nata (`--fixo-nata`
+  `#fff8e6`) sobre `#6fb6cf` dá 2,14:1, abaixo de 3:1 até para letra grande, e no print a sigla some no losango
+  claro. `#4a98b6` dá 3,07:1, segue azul-gelo (frio, claro, puxado ao ciano) e fica longe do rank C (`#2f5d8a`, azul
+  marinho, bem mais escuro: 6,49:1 contra a nata), do anil `#4752c4`, do rosa e do dourado. Lado a lado na barra de
+  ranks e no cartão, ES e C não se confundem.
+- "ES · Especial" no detalhe: `color-mix(in srgb, var(--evento-cor) 60%, var(--tinta))` = `#3e6774` no tema claro
+  (≈5:1 no papel) e um gelo claro no escuro; o mesmo token, sem hex novo.
+
 - Onde nasce: `static/styles.css`, ao lado das `--rank-*`. É o único hex novo do PR.
 - Como entra no cartão: `carta()` marca também o `article` com `data-selo` quando há selo de evento. A regra
   `#lobby .carta-carrossel[data-selo]` (e o próprio `.carta-rank[data-selo]`) troca `--rank-cor` por
