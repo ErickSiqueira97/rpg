@@ -18,7 +18,7 @@ aqui se tocar os mesmos arquivos; senão vai em `caju/hud-moedas-desktop` com do
 - [x] 4. Defeito 2 — reproduzir a prévia no navegador e achar onde a névoa se perde
 - [x] 5. Defeito 2 — guarda na camada do payload e da montagem (não havia perda no código; ver Divergência)
 - [x] 6. Verificação: pytest focado, node --test, ruff, catraca, telas (360×640, 412×892, 1366×768)
-- [ ] 7. Corpo do PR e fila de publicação
+- [x] 7. Corpo do PR (`pr-previa-mapa-corpo.md`) e fila de publicação (`merge-previa-mapa-nevoa`, aguardando_pr)
 
 ## Achados
 
