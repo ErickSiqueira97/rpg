@@ -2131,6 +2131,16 @@
    "lore": "Cogumelo colossal do fundo de uma gruta de brejo; o canto dela atrai os vivos para perto, e quando o fungo adoece ela canta mais alto, de medo.",
    "pergunta": "Por que a Madre Esporácia canta mais alto a cada noite?",
    "pista": "Mora na ilha do lago luminoso, na gruta ao pé de Brejo Claro."
+  },
+  "rimo_pardo": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Cervo da geada que guarda um altar de pedra no alto da serra; a galhada de gelo azul segura o inverno, e ele só o solta quando o fogo que acende a primavera volta ao altar.",
+   "pergunta": "Por que o inverno não parte de Vau das Candeias?",
+   "pista": "Vive na clareira do Altar de Gelo, acima da Garganta Branca."
   }
  },
  "rotina": {

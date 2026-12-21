@@ -765,6 +765,22 @@
      "narrador": "Eco: em Brejo Claro, o herói ajudou o fungo da gruta a viver. A Madre canta baixo só nas noites de chuva, e ninguém mais anda dormindo."
     }
    ]
+  },
+  "longa-geada-de-vau-das-candeias": {
+   "em_jogo": "O inverno que não parte de Vau das Candeias é Rimo-Pardo, o cervo da geada do Altar de Gelo, esperando a volta do Lume de Degelo, que o avô de Gerlo Cardo tirou do altar há quarenta anos.",
+   "pergunta": "Por que o inverno não parte de Vau das Candeias?",
+   "virada": "Rimo-Pardo não amaldiçoou a vila: ele só guarda o inverno até o fogo da primavera voltar. Quem segura a primavera longe é Vau das Candeias, que acende as velas com a brasa roubada, e é Gerlo quem a carrega.",
+   "frase": "O rio de Vau das Candeias volta a correr, e na noite mais longa do ano alguém sempre olha para a serra antes de acender a primeira vela.",
+   "proximo": null,
+   "forma": "npc_volta",
+   "ecos": [
+    {
+     "id": "eco-lume-devolvido",
+     "se": "(devolvo o lume|devolver o lume|ponho o lume no altar|entrego a brasa|devolvo a brasa|fazer um pacto|faco um pacto)",
+     "frase": "Gerlo Cardo agora sobe a serra duas vezes por ano, com o Lume no lampião, e volta cantando.",
+     "narrador": "Eco: em Vau das Candeias, o herói devolveu o Lume de Degelo ao altar. O inverno parte na hora certa, e a vila aprendeu a acender as velas com fogo comum."
+    }
+   ]
   }
  },
  "rotina": {

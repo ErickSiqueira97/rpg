@@ -1,0 +1,64 @@
+{
+  "id": "missao-longa-geada-de-vau-das-candeias",
+  "roteiroId": "longa-geada-de-vau-das-candeias",
+  "lugar": "Serra gelada acima de Vau das Candeias",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/img/mapas/longa-geada-de-vau-das-candeias.svg?v=1",
+  "entrada": {
+    "id": "entrada",
+    "titulo": "Casa das candeias",
+    "subtitulo": "Vau das Candeias",
+    "x": 120,
+    "y": 580
+  },
+  "objetivos": [
+    {
+      "marco": "matilhaRepelida",
+      "subtitulo": "Orla do bosque na bruma",
+      "x": 260,
+      "y": 500,
+      "pendente": "Romper o cerco da matilha que desce com a bruma"
+    },
+    {
+      "marco": "travessiaEscolhida",
+      "subtitulo": "Campo de neve funda",
+      "x": 420,
+      "y": 400,
+      "pendente": "Escolher por onde atravessar o campo de neve"
+    },
+    {
+      "marco": "gargantaVencida",
+      "subtitulo": "Ponte de gelo da Garganta Branca",
+      "x": 560,
+      "y": 310,
+      "pendente": "Atravessar a ponte de gelo da Garganta Branca"
+    },
+    {
+      "marco": "marcasNoChao",
+      "subtitulo": "Trilha de cascos acima da garganta",
+      "x": 690,
+      "y": 240,
+      "pendente": "Ler as marcas na neve que levam ao altar"
+    },
+    {
+      "marco": "cervoSuperado",
+      "subtitulo": "Clareira do Altar de Gelo",
+      "x": 800,
+      "y": 180,
+      "pendente": "Enfrentar ou acalmar o que segura o inverno no altar"
+    },
+    {
+      "marco": "destinoDoInverno",
+      "subtitulo": "Pedras do Altar de Gelo",
+      "x": 870,
+      "y": 130,
+      "pendente": "Decidir o que fazer com o Lume de Degelo e com o inverno"
+    }
+  ],
+  "nevoa": {
+    "raio": 90
+  }
+}

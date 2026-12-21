@@ -28,6 +28,8 @@ PACOTE_MISSOES = 'Pacote "+75 Missões Prontas para RPG" comprado pelo Erick em 
 PACOTE_MAPAS = "Pacote de mapas comprado pelo Erick em 18/12/2026"
 RESSALVA = ("Conteúdo comprado; termos comerciais do vendedor pendentes de confirmação — uso interno no jogo, "
             "mesma exceção do piloto do #288")
+# Mapa com casamento "gerado": desenho do próprio projeto, sem termo de vendedor a confirmar.
+RESSALVA_PROPRIA = "Original do projeto RPG Multiverso; uso livre no jogo"
 
 
 @dataclass
@@ -250,8 +252,11 @@ def _licencas(e: dict, info: dict) -> list[str]:
         linhas.append(
             f"| `static/img/mapas/{mid}.svg` | {origem}, reduzido a WebP {m['largura']}×{m['altura']} "
             f"({_milhar(m['webp_bytes'])} B) e embutido em base64 neste SVG, porque o canal de push só transporta "
-            f"texto UTF-8 | {RESSALVA} | {_milhar(m['svg_bytes'])} B | Fundo do mapa da missão {mid} ({e['titulo']}). "
-            f"Casamento {mapa['casamento']} de mapas do pacote, carta {e['carta']:02d}; gerado por scripts/gerar_missao.py. |")
+            f"texto UTF-8 | {RESSALVA if mapa['casamento'] != 'gerado' else RESSALVA_PROPRIA} | {_milhar(m['svg_bytes'])} B | "
+            f"Fundo do mapa da missão {mid} ({e['titulo']}). "
+            + (f"Casamento {mapa['casamento']} de mapas do pacote, carta {e['carta']:02d}" if mapa["casamento"] != "gerado"
+               else "Desenho original do projeto, nenhum asset de pacote")
+            + "; gerado por scripts/gerar_missao.py. |")
     b = info.get("banner") or {}
     if b.get("svg_bytes"):
         origem = (f'{PACOTE_MISSOES}: arte limpa (sem o selo) da carta "{e["assets"].get("carta_no_pacote")}"'
@@ -261,7 +266,8 @@ def _licencas(e: dict, info: dict) -> list[str]:
             f"{b['altura']}), reduzida a WebP ({_milhar(b['webp_bytes'])} B; versão de 768 px: "
             f"{_milhar(b['webp_768_bytes'])} B) e embutida em base64 em invólucro SVG, porque o canal de push só "
             f"transporta texto UTF-8. O arquivo `-768.webp` guarda o mesmo invólucro SVG: a convenção de dois tamanhos "
-            f"pede o nome, e o frontend só pede a versão -768 de nomes `.webp` (banner.js) | {RESSALVA} | "
+            f"pede o nome, e o frontend só pede a versão -768 de nomes `.webp` (banner.js) | "
+            f"{RESSALVA if e['assets']['banner_status'] == 'carta' else RESSALVA_PROPRIA} | "
             f"{_milhar(b['svg_bytes'])} B e {_milhar(b['svg_768_bytes'])} B | Banner da missão {mid}; gerado por "
             f"scripts/gerar_missao.py. |")
     return linhas

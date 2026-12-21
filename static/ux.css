@@ -2070,6 +2070,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   top: 0.45rem; left: 0.45rem; width: 3.2rem; height: 3.2rem; background: none; border: 0; box-shadow: none; isolation: isolate;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 45%)); font-size: var(--fs-2xl); color: var(--fixo-nata); text-shadow: 0 1px 1px rgb(0 0 0 / 40%);
 }
+/* Selo com sigla de duas letras (ES, missão de evento): a mesma moeda, a letra um ponto menor para caber no losango. */
+#lobby .carta-capa > .carta-rank[data-selo] { font-size: var(--fs-lg); letter-spacing: 0.03em; }
 #lobby .carta-capa > .carta-rank::before, #lobby .carta-capa > .carta-rank::after {
   content: ""; position: absolute; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }

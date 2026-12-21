@@ -1,0 +1,294 @@
+{
+ "id": "longa-geada-de-vau-das-candeias",
+ "carta": 0,
+ "titulo": "A Longa Geada de Vau das Candeias",
+ "lugar": "Vau das Candeias, a vila das velas, e a serra gelada acima dela",
+ "objetivo": "Subir a serra atrás do inverno que não parte de Vau das Candeias, atravessar a bruma, a neve e a Garganta Branca, achar o que segura a geada no Altar de Gelo e decidir o destino do inverno e da vila.",
+ "cenas": [
+  "Vau das Candeias vive de acender velas para quem cruza a serra. Há um mês o degelo devia ter chegado e não chegou: o rio continua pedra, a lenha acaba e os velhos dizem que o inverno \"ficou preso lá em cima\".",
+  "Na orla do bosque, a bruma desce da serra e traz a matilha: lobos brancos e magros que só se veem quando já estão perto, de olhos cor de gelo. Eles não caçam para comer; cercam quem sobe e tentam fazê-lo voltar.",
+  "Acima do bosque fica o campo de neve funda, onde o vento apaga as pegadas. Há dois caminhos: o lago gelado, reto e rápido, de gelo fino nas bordas, e a encosta longa, que passa pela cabana de pedra dos pastores.",
+  "A Garganta Branca corta a serra ao meio. A única passagem é uma ponte de gelo que estala com o peso e um corrimão de cordas velhas congeladas no lugar.",
+  "Depois da garganta, a neve guarda marcas: cascos fundos de um cervo enorme e, ao lado, botas de homem que sobem e descem a mesma trilha muitas vezes. Elas levam ao Altar de Gelo, uma clareira de pedras em roda.",
+  "No altar vive Rimo-Pardo, o cervo da geada, com galhada de gelo azul e hálito de nevasca. Ele segura o inverno sobre a vila desde que tiraram do altar o Lume de Degelo, a brasa que acende a primavera. Superado ou acalmado, ele deixa o destino do inverno com o herói."
+ ],
+ "duracao": "cerca de 12 a 15 turnos",
+ "nivel": 1,
+ "rank_minimo": "E",
+ "contrato": false,
+ "abertura": "Abra a missão em Vau das Candeias na véspera da noite mais longa do ano, um mês depois do dia em que o inverno devia ter partido. A neve cobre as janelas até o meio, o sebo das velas está no fim e a serra acima da vila some numa bruma branca que uiva à noite. Gerlo Cardo, o lenhador que conhece a trilha, espera o herói na porta da casa das candeias com dois pares de raquetes de neve e um lampião aceso com uma brasa que não fumega. Não decida a ação do protagonista.",
+ "ambiente": {
+  "luz": "penumbra",
+  "cobertura": "parcial",
+  "ruido": "alto"
+ },
+ "atores": [
+  {
+   "id": "gerlo_cardo",
+   "perfil": "civil",
+   "nomePublico": "Gerlo Cardo, o lenhador-guia",
+   "referencia": "lenhador que guia o herói serra acima",
+   "identidade": "é Gerlo Cardo, o lenhador neto do homem que tirou o Lume de Degelo do Altar de Gelo",
+   "segredo": "O avô de Gerlo tirou do Altar de Gelo, há quarenta anos, o Lume de Degelo, uma brasa que nunca apaga, e a vila acende as candeias com ela desde então. O Lume que Gerlo carrega no lampião é essa brasa. Toda noite ele sobe a serra para devolvê-la e volta sem coragem, porque sem ela Vau das Candeias perde o fogo que a sustenta",
+   "termos": [
+    "lume de degelo",
+    "brasa do lampiao",
+    "avo de gerlo"
+   ],
+   "locais": [
+    "campo de neve",
+    "garganta branca",
+    "altar de gelo"
+   ],
+   "pistasParaIdentificar": 3,
+   "marcoAoIdentificar": "marcasNoChao",
+   "pistas": [
+    {
+     "id": "botas",
+     "metodo": "observar",
+     "cd": 12,
+     "peso": 1,
+     "texto": "As botas de Gerlo têm crosta de gelo azul até o tornozelo, o mesmo gelo que só existe acima da Garganta Branca."
+    },
+    {
+     "id": "pegadas",
+     "metodo": "arredores",
+     "cd": 12,
+     "peso": 2,
+     "texto": "Na neve depois da garganta, as botas de homem ao lado dos cascos têm o mesmo remendo na sola que as de Gerlo, e sobem e descem dezenas de vezes."
+    },
+    {
+     "id": "lampiao",
+     "metodo": "investigar",
+     "cd": 13,
+     "peso": 2,
+     "texto": "A brasa do lampião de Gerlo não consome o pavio nem esquenta o vidro; perto dela, a neve recua um palmo."
+    },
+    {
+     "id": "avo",
+     "metodo": "conversar",
+     "cd": 13,
+     "peso": 1,
+     "texto": "Perguntado sobre o altar, Gerlo diz que o avô \"trouxe a luz da vila lá de cima\" e muda de assunto, apertando o lampião contra o peito."
+    }
+   ]
+  }
+ ],
+ "pontos": [],
+ "marcos": [
+  {
+   "id": "matilhaRepelida",
+   "rotulo": "A matilha da bruma repelida",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "travessiaEscolhida",
+   "rotulo": "O campo de neve atravessado",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "gargantaVencida",
+   "rotulo": "A Garganta Branca atravessada",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "marcasNoChao",
+   "rotulo": "As marcas no chão decifradas",
+   "tipo": "narrativo"
+  },
+  {
+   "id": "cervoSuperado",
+   "rotulo": "Rimo-Pardo superado ou acalmado",
+   "tipo": "inimigo"
+  },
+  {
+   "id": "destinoDoInverno",
+   "rotulo": "Destino do inverno e da vila decidido",
+   "tipo": "final"
+  }
+ ],
+ "desfecho": {
+  "marco": "destinoDoInverno",
+  "opcoes": [
+   "Devolver o Lume de Degelo ao altar: a primavera chega e a vila perde a brasa eterna",
+   "Quebrar a galhada de Rimo-Pardo e acabar com o inverno à força",
+   "Fazer um pacto: a vila devolve o Lume a cada inverno e o leva de volta na primavera"
+  ],
+  "como": "diga o que o protagonista faz com o Lume de Degelo e com Rimo-Pardo"
+ },
+ "escolha": {
+  "pergunta": "O vento apaga as pegadas e o frio morde. Cortar caminho pelo lago gelado, reto e rápido mas de gelo fino nas bordas, ou subir pela encosta longa, com abrigo na cabana dos pastores mas horas a mais na serra?",
+  "opcoes": [
+   {
+    "id": "lago",
+    "rotulo": "Cruzar o lago gelado",
+    "texto": "Atravesso o lago gelado pelo meio, rápido, testando o gelo a cada passo.",
+    "palavras": [
+     "lago gelado",
+     "cruzo o lago",
+     "atravesso o lago",
+     "pelo lago",
+     "corto pelo lago"
+    ],
+    "diario": "Cruzou o lago gelado pelo meio; o gelo cedeu na borda e a água gelada cobrou seu preço.",
+    "eco": "cruzou o lago gelado; a borda cedeu e a água gelada cobrou o preço, mas do meio do lago viu fumaça azul subindo do alto da serra, sempre do mesmo ponto.",
+    "efeito": {
+     "vida": 3,
+     "pista": "Do meio do lago gelado se vê uma fumaça azul subindo sempre do mesmo ponto da serra: é dali que o inverno sopra."
+    }
+   },
+   {
+    "id": "encosta",
+    "rotulo": "Subir pela encosta longa",
+    "texto": "Subo pela encosta longa e paro na cabana dos pastores antes de seguir.",
+    "palavras": [
+     "encosta",
+     "caminho longo",
+     "cabana dos pastores",
+     "subo pela encosta",
+     "vou pela encosta"
+    ],
+    "diario": "Subiu pela encosta longa e se abrigou na cabana dos pastores; achou o que os pastores deixaram, mas a geada teve horas a mais para engrossar.",
+    "eco": "subiu pela encosta longa; na cabana dos pastores achou o pagamento esquecido de um inverno antigo, mas lá em cima a nevasca teve horas a mais para crescer.",
+    "efeito": {
+     "runas": 10,
+     "chefe": 0.15
+    }
+   }
+  ]
+ },
+ "inimigo_final": {
+  "id": "rimo_pardo",
+  "nome": "Rimo-Pardo",
+  "vida": 12,
+  "ca": 12,
+  "ataque": 4,
+  "dado": 6,
+  "qtdDados": 1,
+  "danoMod": 2,
+  "tipoDano": "frio",
+  "resistencias": [
+   "frio"
+  ]
+ },
+ "item": {
+  "id": "lanterna_de_brasa_fria",
+  "nome": "a Lanterna de Brasa Fria",
+  "slot": "acessorio",
+  "efeitos": [
+   {
+    "tipo": "pericia",
+    "pericia": "sobrevivencia",
+    "bonus": 1
+   }
+  ],
+  "catalogo": {
+   "raridade": "incomum",
+   "origem": [
+    "recompensa"
+   ],
+   "descricao": "Uma lanterna de ferro com uma lasca da brasa do altar, que não queima a mão e afasta a neve um palmo. Quem a leva acha o caminho no frio."
+  }
+ },
+ "item_apelidos": [
+  "lanterna de brasa fria",
+  "lanterna de brasa",
+  "brasa fria"
+ ],
+ "entrega": {
+  "poderes": [],
+  "itens": [
+   "Lanterna de Brasa Fria",
+   "Poção de Cura"
+  ]
+ },
+ "banner": "longa-geada-de-vau-das-candeias.svg",
+ "molde": {
+  "modos": [
+   "solo"
+  ],
+  "herois": {
+   "min": 1,
+   "max": 1
+  },
+  "selo_origem": "nenhum",
+  "porta": "missoes",
+  "span_estimado": {
+   "turnos_solo": "12 a 15",
+   "rodadas_mesa": "não se aplica (solo)"
+  },
+  "marcos": {
+   "matilhaRepelida": {
+    "tipo": "exploracao",
+    "credito": "teste_do_motor"
+   },
+   "travessiaEscolhida": {
+    "tipo": "exploracao",
+    "credito": "escolha_resolvida"
+   },
+   "gargantaVencida": {
+    "tipo": "exploracao",
+    "credito": "teste_do_motor"
+   },
+   "marcasNoChao": {
+    "tipo": "enigma",
+    "credito": "pista_identificada"
+   },
+   "cervoSuperado": {
+    "tipo": "combate",
+    "credito": "inimigo_superado"
+   },
+   "destinoDoInverno": {
+    "tipo": "decisao",
+    "credito": "desfecho_decidido"
+   }
+  },
+  "escolha": {
+   "marco": "travessiaEscolhida",
+   "votavel": true,
+   "eco_voto": {
+    "lago": "Você votou por cruzar o lago gelado.",
+    "encosta": "Você votou por subir pela encosta longa."
+   }
+  },
+  "capangas": [],
+  "ameaca": null,
+  "caca": [
+   {
+    "especie": "rimo_pardo",
+    "candidata": true,
+    "motivo": "espécie nova desta missão; entra no bestiário com a ficha desta entrada",
+    "habitat": "altar de pedra no alto de uma serra gelada",
+    "pista": {
+     "tipo": "pegadas",
+     "onde": "marcasNoChao",
+     "condicao": "qualquer",
+     "texto": "Cascos fundos como de um cervo do tamanho de um cavalo, e em volta de cada um a neve virou gelo azul."
+    },
+    "efeito": "avistada"
+   }
+  ],
+  "recompensa_mesa": null
+ },
+ "assets": {
+  "banner_status": "gerada",
+  "banner": {
+   "origem_sha256": "3c5301cb62e7de6e66817c4881c19943b5c513756c9bcd601f2421bdf9de9bd4",
+   "largura": 936,
+   "altura": 410,
+   "webp_bytes": 28470,
+   "webp_768_bytes": 22700,
+   "svg_bytes": 38767,
+   "svg_768_bytes": 30923
+  },
+  "mapa": {
+   "casamento": "gerado",
+   "conferido_visualmente": false,
+   "origem_sha256": "742909eb244340a9213a30284f33fafbabbe18984df059a3659a44f1e593e03a",
+   "largura": 1600,
+   "altura": 1120,
+   "webp_bytes": 90564,
+   "svg_bytes": 122363
+  }
+ }
+}

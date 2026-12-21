@@ -55,6 +55,19 @@ test("disponível: rank em destaque, números e o botão de ação primeiro", ()
   assert.ok(jogou);
 });
 
+test("missão de evento: o losango mostra a sigla ES, com a cor do rank de verdade", () => {
+  const carta = carrossel().carta({
+    titulo: "A Longa Geada de Vau das Candeias", status: "disponivel", rank: "E", selo: "ES",
+    acao: { texto: "Jogar", aoClicar() {} }, detalhes() {},
+  });
+  const selo = carta.querySelector("span.carta-rank");
+  assert.equal(selo.textContent, "ES");
+  assert.equal(selo.dataset.rank, "E");
+  assert.equal(selo.dataset.selo, "ES");
+  assert.equal(selo.getAttribute("aria-label"), "Especial: missão de evento");
+  assert.equal(carta.dataset.rank, "E");
+});
+
 test("sem rank no payload: nenhum selo de rank inventado", () => {
   const carta = carrossel().carta({ titulo: "x", status: "andamento" });
   assert.equal(carta.querySelector("span.carta-rank"), null);

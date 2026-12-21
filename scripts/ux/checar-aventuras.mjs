@@ -105,7 +105,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const abrirRank = async (r) => { await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150); };
   const abrirVista = async (v) => { await p.evaluate((x) => document.querySelector("#aventuras-vista-" + x).click(), v); await p.waitForTimeout(250); };
   const lista = () => p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, titulo: e.querySelector(".carta-titulo").textContent,
-    rank: e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) })));
+    // O rank do cartão é o data-rank do losango, não o texto dele: missão de evento mostra a sigla (ES) no losango,
+    // com a cor e o data-rank do rank de verdade (decisão do Erick, 21/12). Conferir pelo texto reprovaria o desenho.
+    rank: e.querySelector(".carta-rank").dataset.rank || e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) })));
 
   const janelaAberta = () => p.evaluate(() => Boolean(document.querySelector("#aventura-janela")?.open));
   const fecharJanela = async () => { await p.keyboard.press("Escape"); await p.waitForTimeout(250); };
