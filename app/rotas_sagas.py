@@ -39,7 +39,7 @@ from app.engine.world import (
     set_contract,
 )
 from app.engine.npcs import mundo_publico
-from app.engine.resolve import DIFICULDADES, restaurar_vida
+from app.engine.resolve import restaurar_vida
 from app.engine.acao_comum import _in_combat
 from app.inventory import descartar, usar
 from app.wallet import WalletError, chave_unica
@@ -79,17 +79,14 @@ def _roteiro_liberado(c, character, body):
     return script, None
 
 
-def _mundo_da_saga(c, character, script, body) -> dict:
-    """O mundo inicial: prova, dificuldade, fio da campanha, mochila, kit e saldo de runas."""
+def _mundo_da_saga(c, character, script) -> dict:
+    """O mundo inicial: prova, fio da campanha, mochila, kit e saldo de runas."""
     store, clock = c.store, c.clock
     world = new_saga_world(character, script)
     if script.id == guilda.ID_PROVA:
         from app.engine.prova import preparar as preparar_prova
 
         preparar_prova(world, character.sheet or {})
-    # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
-    dificuldade = str(body.get("dificuldade") or "normal")
-    world["dificuldade"] = dificuldade if dificuldade in DIFICULDADES else "normal"
     if script.kind == "saga":
         # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
         world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
@@ -121,7 +118,7 @@ def _rota_criar_saga(app, c) -> None:
         script, recusa = _roteiro_liberado(c, character, body)
         if recusa is not None:
             return recusa
-        world = _mundo_da_saga(c, character, script, body)
+        world = _mundo_da_saga(c, character, script)
         saga = store.create_saga(
             user.id,
             character,

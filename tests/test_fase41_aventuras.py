@@ -49,8 +49,10 @@ def test_busca_por_nome_em_todos_os_ranks():
 
 def test_detalhe_na_ordem_pedida_sem_dificuldade():
     # Aventuras por rank (20/12): objetivo, mapa, objetivos e, por último, o botão. A dificuldade saiu da tela.
+    # Modo único (20/12): o aviso da queda vem logo antes do botão que começa uma partida nova.
     bloco = MOD.split("function detalhe(item, vista) {")[1].split("\n}\n")[0]
-    ordem = [bloco.index(x) for x in ('"aventura-objetivo"', "blocoDosMapas(item)", "blocoDosObjetivos(item)", "blocoDaAcao(item, vista)")]
+    ordem = [bloco.index(x) for x in ('"aventura-objetivo"', "blocoDosMapas(item)", "blocoDosObjetivos(item)", "blocoDaAcao(item, vista)",
+                                      'queda.id = "prep-queda"', "if (acao) li.append(acao);")]
     assert ordem == sorted(ordem)
     assert MOD.count('principal.id = "prep-iniciar"') == 1 and 'id="prep-iniciar"' not in HTML and "acao-fixa" not in HTML + UX
     assert "prep-dificuldade" not in HTML + MOD + UX + APP

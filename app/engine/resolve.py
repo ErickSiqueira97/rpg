@@ -38,7 +38,7 @@ from app.engine.acao_testes import (  # noqa: F401 (o resto do jogo importa daqu
     BONUS_WORDS, HEROIC_WORDS, NEW_APPROACH_WORDS, _STOPWORDS, _approach_marks, _challenge_already_done, _challenge_lookup, _challenge_pass_with_cost, _challenge_record, _challenge_repeat, _challenge_target, _check, _clue_grade, _maybe_bonus_die, _new_approach, _round_start, _tick_conditions,
 )
 from app.engine.acao_vida import (  # noqa: F401 (o resto do jogo importa daqui)
-    DIFICULDADES, XP_IMPLACAVEL, _NUMEROS, _add_condition, _apply_damage, _character_resistances, _combat_target, _conferir_concentracao, _dados_pedidos, _daily_call, _death_fail, _death_save, _ensure_enemy, _fim_da_queda, _finish, _hazard_check, _inimigos_no_caido, _long_rest, _morte_zerada, _resolve_collapse, _risk_damage, _sair_do_chao, _short_rest, _start_fight, _transform, apply_death_roll, attacks_this_turn, aviso_caido, contradicts, ensure_defeated, estado_contra_a_morte, format_locked, fresh_world, implacavel, levantar_se_estavel, normalizar_vida, restaurar_vida, technique_dc, xp_da_missao,
+    _NUMEROS, _add_condition, _apply_damage, _character_resistances, _combat_target, _conferir_concentracao, _dados_pedidos, _daily_call, _death_fail, _death_save, _ensure_enemy, _fim_da_queda, _finish, _hazard_check, _inimigos_no_caido, _long_rest, _morte_zerada, _resolve_collapse, _risk_damage, _sair_do_chao, _short_rest, _start_fight, _transform, apply_death_roll, attacks_this_turn, aviso_caido, contradicts, ensure_defeated, estado_contra_a_morte, format_locked, fresh_world, golpeiam_o_caido, levantar_se_estavel, normalizar_vida, restaurar_vida, technique_dc,
 )
 from app.engine.acao_comum import (  # noqa: F401 (o resto do jogo importa daqui)
     ATTACK_WORDS, MOVE_WORDS, RISK_DICE, SOCIAL, TECHNIQUE_WORDS, _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _in_combat, _merge_advantage, _roll_d20_for, _roll_dominion, _save_bonus, _signed, _spend_inspiration, _sync_pe, _wants_inspiration,
@@ -473,10 +473,10 @@ def _sem_poder_agir(c) -> dict | None:
             res["linhas"] = [*c.form_lines, *res["linhas"]]
         return res
     if int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota"):
-        # Estável a 0 PV na dificuldade Implacável, com inimigo de pé: o herói não age; os inimigos
+        # Estável a 0 PV com inimigo de pé: o herói não age; os inimigos
         # atacam o caído e ele perde a estabilidade (a próxima ação volta a ser teste contra a morte).
         linhas = [*c.form_lines, "Você está estável, mas caído e inconsciente: não consegue agir."]
-        if implacavel(world):
+        if golpeiam_o_caido(world):
             linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
         elif _active_enemies(world):
             linhas.append("Você se levanta com 1 PV quando a luta acabar.")
