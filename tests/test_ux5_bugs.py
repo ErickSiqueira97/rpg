@@ -34,7 +34,7 @@ def test_status_pertence_a_tela_em_que_nasceu():
     assert "new MutationObserver(limparStatusDeOutraTela)" in app
     # A mensagem da sala nova é do saguão: sai depois de abrir a sala, não antes.
     grupo = _ler("aventuras.js")
-    assert grupo.index("await rpgGrupo.abrir(d.id);") < grupo.index('"Sala aberta. Chame o grupo."')
+    assert grupo.index("await rpgGrupo.abrir(d.id);") < grupo.index('"Sala aberta. Mande o link ou chame os amigos."')
 
 
 def test_saga_e_aventuras_vazias_tem_arte_frase_e_um_botao():

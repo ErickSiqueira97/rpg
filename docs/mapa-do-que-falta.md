@@ -224,6 +224,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 
 ### 5q. Pedidos do Erick (13/12): mesas em grupo
 - [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto). O desenho do aviso (`convite-mesa-aviso.js` e `convite-mesa.css`) só baixa quando chega o primeiro convite, para a primeira tela ficar abaixo do teto de 275 KB — PR #193.
+- [x] Pedido do Erick (21/12): sala por link. Sai o código de 6 letras da sala (a caixa do saguão, o "Gerar código", o formulário de entrar por código em Aventuras) e o "Convidar pelo nome"; entra-se pelo link da sala (`/?sala=<token>`, 24 h, até começar ou fechar, Copiar link + WhatsApp + Discord no saguão desde a criação) ou pelo convite de amigo. A grade de assentos segue o total da mesa, sem buraco (2 a 8 lugares) — PR #360. Os duelos por link vêm no PR seguinte (`caju/duelo-link`).
 
 ### 5r. Pedido da Sasa (13/12): todos os modos no padrão da missão
 - [x] Voz do narrador na campanha em grupo e no duelo — PR #197.

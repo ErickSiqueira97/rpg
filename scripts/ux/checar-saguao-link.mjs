@@ -6,6 +6,8 @@
 //   - link de sala que começou e de sala que fechou: aviso claro, sem entrar (o vencido é conferido no pytest);
 //   - a grade de assentos não fabrica buraco: a mesa de 4 numa fileira, e de 2 a 8 lugares com fileiras cheias ou centradas;
 //   - nenhuma tela pede código nem nome para entrar ou convidar; nada vaza para o lado; nenhum erro de JavaScript.
+//   A mesa de 4 (o caso do print, "A Caverna dos Cogumelos Cantores") pede rank que herói novo não tem: a tela é conferida
+//   com a resposta do servidor da sala trocada para maxJogadores 4 (o número do servidor é conferido em tests/test_saguao.py).
 //   DATABASE_PATH=/tmp/rpg-link.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=50 python -m app.main
 //   NODE_PATH=<pasta com playwright>/node_modules node scripts/ux/checar-saguao-link.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
@@ -16,7 +18,7 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/telas-ci/saguao-link";
 fs.mkdirSync(out, { recursive: true });
-const MISSAO = "caverna-dos-cogumelos-cantores";  // rank E, teto de 4 heróis declarado no dado da missão
+const MISSAO = "farol-de-vespera";  // aberta a herói novo, mesa de 8
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
@@ -91,11 +93,13 @@ const ESPERADO = { 2: [2], 3: [3], 4: [4], 5: [3, 2], 6: [3, 3], 7: [4, 3], 8: [
 
 for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   const tag = tam.join("x");
-  const A = await conta("anf", "Taro"), B = await conta("lnk", "Rin"), C = await conta("ami", "Kael"), D = await conta("tar", "Iza");
+  const t = String(tam[0]);  // contas novas a cada tamanho de tela
+  const A = await conta("anf" + t, "Taro"), B = await conta("lnk" + t, "Rin"), C = await conta("ami" + t, "Kael"), D = await conta("tar" + t, "Iza");
   await amizade(A, C);
   // 1) O anfitrião abre a mesa pela porta da missão: o saguão já nasce com o link à mão.
   const a = await abrir(A, tam);
-  await a.p.evaluate((m) => irParaAventuras(m), MISSAO); await a.p.waitForTimeout(1500);
+  await a.p.evaluate((m) => irParaAventuras(m), MISSAO);
+  await a.p.waitForSelector("#prep-mesa", { state: "attached", timeout: 15000 }); await a.p.waitForTimeout(600);
   await a.p.evaluate(() => document.querySelector("#prep-mesa").click()); await a.p.waitForTimeout(500);
   await a.p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await a.p.waitForTimeout(2200);
   ok(await naSala(a.p), `${tag}: abrir a mesa leva o anfitrião à sala de espera`);
@@ -104,22 +108,22 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   const { link: token, maxJogadores } = await api(`/api/grupos/${sala.id}`, null, A.token);
   const esperado = BASE + "/?sala=" + encodeURIComponent(token);
   const bloco = await a.p.evaluate(() => {
-    const r = (q) => { const e = document.querySelector(q); if (!e || !e.checkVisibility()) return null; const c = e.getBoundingClientRect(); return { y: Math.round(c.top), h: Math.round(c.height), w: Math.round(c.width), fim: c.bottom }; };
+    const r = (q) => { const e = document.querySelector(q); if (!e || !e.checkVisibility()) return null; const c = e.getBoundingClientRect(); return { y: Math.round(c.top), h: Math.round(c.height), w: Math.round(c.width), fim: Math.round(c.bottom) }; };
     return { copiar: r("#saguao-copiar-link"), whats: r("#saguao-whatsapp"), discord: r("#saguao-discord"), alto: innerHeight,
       href: document.querySelector("#saguao-whatsapp").href };
   });
   const linha = [bloco.copiar, bloco.whats, bloco.discord];
   ok(linha.every(Boolean) && new Set(linha.map((x) => x.y)).size === 1 && new Set(linha.map((x) => x.w)).size <= 2 && linha.every((x) => x.h >= 44),
     `${tag}: Copiar link, WhatsApp e Discord numa linha, iguais (${JSON.stringify(linha)})`);
-  ok(bloco.copiar && bloco.copiar.fim <= bloco.alto, `${tag}: o link está à vista assim que a sala abre, sem rolar`);
+  ok(bloco.copiar && bloco.copiar.y >= 0 && bloco.copiar.fim <= bloco.alto, `${tag}: o link está à vista assim que a sala abre, sem rolar (${bloco.copiar && bloco.copiar.y}–${bloco.copiar && bloco.copiar.fim} de ${bloco.alto})`);
   ok(bloco.href === "https://wa.me/?text=" + encodeURIComponent(esperado), `${tag}: o WhatsApp leva só o link (${bloco.href.slice(0, 60)}…)`);
   await a.p.evaluate(() => document.querySelector("#saguao-copiar-link").click()); await a.p.waitForTimeout(500);
   const copiado = await a.p.evaluate(() => navigator.clipboard.readText());
   ok(copiado === esperado && token.length >= 24, `${tag}: "Copiar link" copia o link da sala (${copiado.replace(token, "<token>")})`);
   ok((await pedeCodigoOuNome(a.p)).length === 0, `${tag}: a sala não pede código nem nome (${JSON.stringify(await pedeCodigoOuNome(a.p))})`);
   const real = await grade(a.p, 0);
-  ok(maxJogadores === 4 && real.total === 4 && real.fileiras.join() === "4" && real.cheia && real.iguais,
-    `${tag}: a mesa de 4 mostra os 4 assentos numa fileira, sem buraco (${JSON.stringify(real)})`);
+  ok(maxJogadores === 8 && real.total === 8 && real.fileiras.join() === "4,4" && real.cheia && real.iguais,
+    `${tag}: a mesa de 8 mostra os 8 assentos em 4×2 (${JSON.stringify(real)})`);
   for (const n of [2, 3, 4, 5, 6, 7, 8]) {
     const g = await grade(a.p, n);
     ok(g.fileiras.join() === ESPERADO[n].join() && g.centradas && g.iguais, `${tag}: grade de ${n} lugares sem buraco (${g.fileiras.join(" + ")})`);
@@ -154,6 +158,20 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   ok(aceitou && await naSala(c.p), `${tag}: o amigo recebe o convite, aceita e cai na sala`);
   ok(/pronto/.test(await assento(c.p, C.usuario)), `${tag}: o amigo aparece no assento`);
   await c.p.screenshot({ path: `${out}/amigo-aceitou-${tag}.png` });
+
+  // 3b) A mesa de 4 (o caso do print): com o servidor dizendo 4 lugares, os 4 assentos numa fileira, sem buraco.
+  const g4 = await abrir(A, tam);
+  await g4.p.route(new RegExp(`/api/grupos/${sala.id}$`), async (rota) => {
+    const r = await rota.fetch(); const d = await r.json();
+    await rota.fulfill({ response: r, json: { ...d, maxJogadores: 4, jogadores: d.jogadores.slice(0, 3) } });
+  });
+  await g4.p.evaluate((id) => window.rpgGrupo.abrir(id), sala.id); await g4.p.waitForTimeout(1500);
+  const r4 = await grade(g4.p, 0);
+  ok(r4.total === 4 && r4.fileiras.join() === "4" && r4.cheia && r4.iguais, `${tag}: a mesa de 4 mostra os 4 assentos numa fileira, sem buraco (${JSON.stringify(r4)})`);
+  ok(await semVazar(g4.p), `${tag}: a sala de 4 não vaza para o lado`);
+  await g4.p.screenshot({ path: `${out}/mesa-de-4-${tag}.png` });
+  ok(!g4.erros.length, `${tag} mesa de 4: sem erro de JavaScript${g4.erros.length ? " (" + g4.erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  await g4.ctx.close();
 
   // 4) Sala começada e sala fechada: aviso claro, sem entrar.
   await api(`/api/grupos/${sala.id}/iniciar`, {}, A.token);

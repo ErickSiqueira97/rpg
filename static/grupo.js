@@ -172,7 +172,10 @@
     renderizar(d);
     lerCenas = true;
     agendar();
-    $("#grupo-log").focus();
+    // Na sala de espera, o topo (o link da sala para mandar ao grupo) fica à vista: o foco não rola a página.
+    const saguaoAberto = d.estado === "lobby";
+    $("#grupo-log").focus({ preventScroll: saguaoAberto });
+    if (saguaoAberto) window.scrollTo(0, 0);
   }
 
   function agendar() {

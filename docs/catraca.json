@@ -24,7 +24,7 @@
   "app/factory.py::create_app": 35,
   "app/grupo_narracao.py::_narrar": 34,
   "app/grupo_rodada.py::_montar_ato": 13,
-  "app/grupo_rotas.py::instalar_rotas": 36,
+  "app/grupo_rotas.py::instalar_rotas": 32,
   "app/items.py::validar_catalogo": 27,
   "app/llm_gateway.py::_call": 13,
   "app/llm_gateway.py::_stream_attempt": 17,

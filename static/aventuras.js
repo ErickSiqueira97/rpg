@@ -893,23 +893,28 @@ function erroDaMesa(texto, atalho) {
   if (!naJanela) caixa.scrollIntoView({ block: "center" });
 }
 
-// Abre a sala de espera; o convite é feito lá dentro (amigos ou código).
+// Abre a sala de espera; o convite é feito lá dentro (amigos ou o link da sala).
 async function abrirMesa(id, titulo) {
   erroDaMesa("");
   const aberta = mesaAberta(id);
   if (aberta) { await irAMesa(aberta.id); return; }
   const ok = await rpgConfirmar({
     titulo: "Abrir esta mesa?",
-    texto: "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda um código. Sala sem ninguém por 30 minutos fecha sozinha.",
+    texto: "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda o link da sala. Sala sem ninguém por 30 minutos fecha sozinha.",
     confirmar: "Abrir a mesa",
     cancelar: "Voltar",
   });
   if (!ok) return;
   try {
     const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({ historiaId: id, personagemId: cidadePersonagemId, convidados: [] }) });
-    await rpgGrupo.abrir(d.id);
+    // Fechar a janela volta um passo no histórico, e o navegador devolveria a rolagem da lista por cima da sala:
+    // a sala abre no topo, com o link de convite à vista (21/12).
+    const rolagem = history.scrollRestoration;
+    history.scrollRestoration = "manual";
     saindo();
-    say("Sala aberta. Chame o grupo.");
+    await rpgGrupo.abrir(d.id);
+    setTimeout(() => { history.scrollRestoration = rolagem; }, 1500);
+    say("Sala aberta. Mande o link ou chame os amigos.");
   } catch (erro) {
     let atalho = null;
     if (erro.data && erro.data.codigo === "mesas_abertas") {
