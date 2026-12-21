@@ -151,11 +151,12 @@ def nos() -> dict[str, dict]:
 
 
 def caminho_ate(no_id: str, indice: dict[str, dict] | None = None) -> list[str]:
-    """Os nós de pré-requisito até `no_id`, da abertura do galho para cima (sem o próprio nó)."""
+    """Os nós de pré-requisito até `no_id`, da abertura do galho para cima (sem o próprio nó). Pré-requisito que não
+    está no índice (tabela defasada) encerra o caminho ali, em vez de quebrar a migração."""
     indice = indice if indice is not None else nos()
     cadeia: list[str] = []
     atual = indice[no_id].get("preRequisito")
-    while atual and atual not in cadeia:
+    while atual and atual in indice and atual not in cadeia:
         cadeia.append(atual)
         atual = indice[atual].get("preRequisito")
     return list(reversed(cadeia))
