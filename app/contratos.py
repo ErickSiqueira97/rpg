@@ -45,10 +45,13 @@ HORTO = MissionScript(
         _ENTREGA + " O pedido é de Dalva Gamboge, horticultora de Aquarela: os canteiros de cor estão sendo roídos.",
         "No Horto Borrado, as flores perderam a cor em faixas. Coelhos feitos de tinta escorrida saltam entre os "
         "canteiros e deixam pegadas que mancham a terra.",
-        "Seguindo as manchas, a causa aparece: uma bica de tinta crua vazou de um cano rachado e engordou a ninhada. "
-        "Achar a rachadura pede observação, conversa com Dalva ou seguir as pegadas.",
-        "A Lebre Borrão, a maior da ninhada, guarda a bica e ataca quem chega perto. Pode ser vencida, afugentada "
-        "com água limpa ou atraída para longe com cor fresca.",
+        "Uma bica de tinta crua vazou de um cano rachado e engordou a ninhada, e uma coelha grande manchada vigia o "
+        "horto inteiro. Quem ela é e onde fica a bica são do motor: achar a rachadura pede ler as pegadas, examinar "
+        "as faixas roídas dos canteiros, observar a coelha grande ou segui-la sem ser vista. Dalva sabe por onde o "
+        "cano velho passa e aponta o rumo, sem dar a resposta.",
+        "A Lebre Borrão, a maior da ninhada, guarda a bica e ataca quem chega perto. Quem chega à bica sem ser "
+        "percebido ataca de surpresa; atraí-la para longe com cor fresca é distraí-la. Percebido no caminho, ela fica "
+        "alerta, protege a bica e parte para o ataque. Na luta, pode ser vencida ou rendida; água limpa a espanta.",
         "Com a Lebre superada, falta decidir o ninho: lacrar a bica e deixar a ninhada sumir, mudar o ninho para o "
         "riacho de cor fora do horto ou entregar a ninhada aos aquarelistas para estudo.",
     ),
@@ -65,6 +68,53 @@ HORTO = MissionScript(
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     abertura=_abertura("O herói chega ao Horto Borrado com o contrato de Dalva Gamboge na mão."),
+    # Mecânica declarada (docs/fases/fase-contratos-lote1.md): FURTIVIDADE + PONTOS. A coelha grande é a Lebre, vigia
+    # do horto: a percepção passiva dela julga quem se esgueira; as pistas (peso 3) acham a bica e marcam bicaAchada.
+    pontos=(
+        {"id": "pegadas", "rotulo": "As pegadas de tinta", "onde": "horto", "ator": "lebre",
+         "entrega": "Pegadas de tinta crua mais fundas que as outras, do canteiro velho até um cano de barro.",
+         "alimenta": "bicaAchada", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
+         "dica": "Dalva Gamboge diz que as pegadas mais fundas são de uma coelha grande: vale lê-las no chão do horto."},
+        {"id": "canteiros", "rotulo": "Os canteiros roídos em faixa", "onde": "horto", "ator": "lebre",
+         "entrega": "As faixas roídas seguem a linha de um cano enterrado e acabam em terra empapada de tinta.",
+         "alimenta": "bicaAchada", "metodos": ["investigar"], "pistas": ["faixas"], "equivalentes": ["bica"],
+         "dica": "Dalva Gamboge lembra que o cano velho passa debaixo dos canteiros: vale examinar as faixas roídas."},
+        {"id": "coelha", "rotulo": "A coelha grande manchada", "onde": "horto", "ator": "lebre",
+         "entrega": "A coelha grande sempre volta ao mesmo canteiro e bebe de uma poça que brilha como tinta fresca.",
+         "alimenta": "bicaAchada", "metodos": ["observar", "seguir"], "pistas": ["poca", "bica"], "equivalentes": [],
+         "dica": "Vale observar a coelha grande de longe, ou segui-la sem ser visto."},
+    ),
+    atores=(
+        {
+            "id": "lebre",
+            "perfil": "guarda",
+            "percepcao": 3,
+            "hostilidade": 4,
+            "descricao": "vigia o horto de orelhas em pé, vai conferir barulhos, protege a bica e ataca quem chega perto",
+            "nomePublico": "Coelha grande manchada",
+            "referencia": "coelha grande manchada",
+            "identidade": "é a Lebre Borrão, a maior da ninhada, que guarda a bica de tinta crua",
+            "segredo": "a bica sai do cano velho rachado debaixo do canteiro de anil",
+            "locais": ["horto", "canteiro", "bica"],
+            "inimigoId": "lebre_borrao",
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "bicaAchada",
+            "pistas": [
+                {"id": "pegadas", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Entre as pegadas miúdas da ninhada, umas mais fundas e largas vão do canteiro velho até um "
+                          "cano de barro meio enterrado."},
+                {"id": "faixas", "metodo": "investigar", "cd": 12, "peso": 1,
+                 "texto": "Os canteiros foram roídos em faixas retas que seguem a linha de um cano enterrado; onde a "
+                          "faixa acaba, a terra está empapada de tinta crua."},
+                {"id": "poca", "metodo": "observar", "cd": 13, "peso": 1,
+                 "texto": "A coelha grande manchada sempre volta ao canteiro de anil e bebe de uma poça que brilha como "
+                          "tinta fresca."},
+                {"id": "bica", "metodo": "seguir", "cd": 13, "peso": 2,
+                 "texto": "Seguindo-a sem ser visto, você a vê afastar as folhas do canteiro de anil: debaixo delas, o "
+                          "cano velho rachado verte tinta crua."},
+            ],
+        },
+    ),
 )
 
 FEIRA = MissionScript(
@@ -79,9 +129,13 @@ FEIRA = MissionScript(
         "O caminho passa pelo Viaduto das Engrenagens, onde o tempo anda mais devagar. Quem corre demais lá dentro "
         "chega atrasado.",
         "Na feira, duas pessoas dizem ser o destinatário: Lina Corda, neta de Teodoro, e um homem de luvas cinza que "
-        "conhece o lacre bem demais. Descobrir quem mente pede conversa, observação do lacre ou seguir um deles.",
-        "O Ladrão de Minutos, ladrão de feira com um apito que congela os relógios, tenta tomar a encomenda. Pode "
-        "ser vencido, desmascarado diante dos feirantes ou despistado no meio da multidão.",
+        "conhece o lacre bem demais. Quem ele é fica a cargo do motor: descobrir quem mente pede examinar o lacre, "
+        "pôr os dois frente a frente numa conversa e ler quem hesita, observar o homem de luvas ou segui-lo entre as barracas sem ser "
+        "visto. Cada pista vem de um teste; só a soma delas desmascara.",
+        "O Ladrão de Minutos, ladrão de feira com um apito que congela os relógios, tenta tomar a encomenda. Sem "
+        "saber quem ele é, resta o confronto direto. Desmascarado diante dos feirantes, ele foge pela multidão até o "
+        "Viaduto das Engrenagens e fica encurralado; quem o seguiu sem ser visto ataca de surpresa. Pode ser vencido "
+        "ou rendido na luta.",
         "Com o ladrão superado, falta decidir o relógio: entregar a Lina, devolver a Teodoro com a história ou "
         "abrir o lacre para ver o que vale tanto.",
     ),
@@ -98,6 +152,62 @@ FEIRA = MissionScript(
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial"), ("ruido", "alto")),
     abertura=_abertura("O herói sai do balcão com o relógio lacrado de Teodoro Ponteiro."),
+    # Mecânica declarada (docs/fases/fase-contratos-lote1.md): ATORES/PISTAS, no molde do livro-do-sal. O homem de
+    # luvas é o Ladrão disfarçado; só a soma das pistas (peso 3) o desmascara e marca destinatarioCerto.
+    pontos=(
+        {"id": "lacre", "rotulo": "O lacre do relógio", "onde": "barracas da feira", "ator": "homem_luvas",
+         "entrega": "A marca verdadeira de Teodoro no lacre, que o homem de luvas descreveu errado.",
+         "alimenta": "destinatarioCerto", "metodos": ["investigar"], "pistas": ["lacre"], "equivalentes": ["apito"],
+         "dica": "Vale examinar de perto o lacre do relógio e comparar com o que cada um descreveu."},
+        {"id": "frente", "rotulo": "Lina e o homem de luvas, frente a frente", "onde": "barracas da feira",
+         "ator": "homem_luvas", "entrega": "O apelido do relógio, que Lina sabe e o homem de luvas não.",
+         "alimenta": "destinatarioCerto", "metodos": ["conversar"], "pistas": ["apelido"], "equivalentes": [],
+         "dica": "Vale perguntar aos dois algo que só alguém da família de Teodoro saberia."},
+        {"id": "homem", "rotulo": "O homem de luvas cinza", "onde": "barracas da feira", "ator": "homem_luvas",
+         "entrega": "O jeito do homem de luvas: olha para as saídas e guarda um apito de latão no bolso.",
+         "alimenta": "destinatarioCerto", "metodos": ["observar", "seguir"], "pistas": ["saidas", "apito"],
+         "equivalentes": [], "dica": "Vale observar o homem de luvas cinza, ou segui-lo de longe pela feira."},
+        {"id": "barraca", "rotulo": "A barraca onde ele esperava", "onde": "barracas da feira", "ator": "homem_luvas",
+         "entrega": "Marcas de quem passou horas vigiando a estrada do Viaduto, atrás da barraca.",
+         "alimenta": "destinatarioCerto", "metodos": ["arredores"], "pistas": ["vigia"], "equivalentes": [],
+         "dica": "Vale olhar em volta da barraca onde o homem de luvas esperava."},
+    ),
+    atores=(
+        {
+            "id": "homem_luvas",
+            "perfil": "contrabandista",
+            "descricao": "finge ser o destinatário, evita chamar atenção, mente sobre o relógio e foge pela multidão "
+                         "quando desmascarado",
+            "nomePublico": "Homem de luvas cinza",
+            "referencia": "homem de luvas cinza",
+            "identidade": "é o Ladrão de Minutos disfarçado de destinatário, que vigiou a oficina de Teodoro",
+            "segredo": "viu o relógio de longe, nunca o lacre de perto, e leva no bolso o apito que congela os relógios",
+            "locais": ["barraca", "feira"],
+            "inimigoId": "ladrao_minutos",
+            "rotaFuga": "pela multidão da feira, rumo ao Viaduto das Engrenagens",
+            "destinoFuga": ["viaduto"],
+            "rastroFuga": "Relógios parados por um instante marcam o caminho dele pela multidão, até o Viaduto das "
+                          "Engrenagens.",
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "destinatarioCerto",
+            "pistas": [
+                {"id": "saidas", "metodo": "observar", "cd": 12, "peso": 1,
+                 "texto": "O homem de luvas cinza olha mais para as saídas da feira do que para o relógio que diz esperar."},
+                {"id": "apelido", "metodo": "conversar", "cd": 12, "peso": 1,
+                 "texto": "Perguntados pelo apelido do relógio, Lina responde na hora, \"o Velho Teimoso\"; o homem de "
+                          "luvas desconversa."},
+                {"id": "vigia", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Atrás da barraca onde ele esperava, cascas de amendoim e um banquinho virado para a estrada "
+                          "do Viaduto: alguém vigiou o caminho por horas."},
+                {"id": "lacre", "metodo": "investigar", "cd": 13, "peso": 2,
+                 "texto": "De perto, o lacre traz a marca de Teodoro, um ponteiro torto; o homem de luvas descreveu um "
+                          "ponteiro reto."},
+                {"id": "apito", "metodo": "seguir", "cd": 13, "peso": 2,
+                 "texto": "Seguindo-o sem ser visto entre as barracas, você o vê soprar de leve um apito de latão: o "
+                          "relógio de uma barraca para por um instante."},
+            ],
+        },
+    ),
 )
 
 NINHO = MissionScript(
