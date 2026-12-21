@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from conftest import farol_sem_atores  # noqa: E402
 from app.catalog import ensure_level_one_marks
 from app.config import Settings
 from app.engine.resolve import aviso_caido, parse_intent, resolve_action
@@ -129,7 +130,7 @@ def test_prompt_do_arbitro_gradua_o_risco():
 
 
 def test_acoes_triviais_nao_completam_marco_nem_encerram_a_missao():
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     nenhum = {"tipo": "nenhum", "intencao": "nenhum"}
     triviais = ["vou até o cais", "converso com Maíra", "olho o símbolo da caixa", "subo a escada do farol",
                 "pergunto sobre o farol", "abro a porta da torre", "ando até a luz azul", "pego a lanterna"]
@@ -144,7 +145,7 @@ def test_acoes_triviais_nao_completam_marco_nem_encerram_a_missao():
 
 
 def test_teste_vencido_completa_o_marco_narrativo():
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     for n in range(40):
         novo, res = _turno(world, "investigo os registros do faroleiro", _intent(pericia="investigacao", dificuldade="facil"),
                            {"marcos": {"causaDescoberta": True}}, seed=f"inv{n}")
