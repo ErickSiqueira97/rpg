@@ -7,16 +7,16 @@ Documento vivo da frente (fonte da verdade do andamento). Branch `caju/arvore-a1
 Escopo do PR (só isto): tabela de nós gerada do catálogo real, flag, migração pura com relatório e testes. **Nada é
 chamado pelo jogo neste PR**: com a flag desligada (o padrão), o comportamento é o de hoje, byte a byte.
 
-Arquivos: `app/arvore.py` (novo), `data/arvore.json` (novo, gerado), `scripts/gerar_arvore.py` (novo),
+Arquivos: `app/arvore.py` (novo), `app/arvore_nos.json` (novo, gerado), `scripts/gerar_arvore.py` (novo),
 `tests/test_arvore.py` (novo), este documento. Leitura (sem mudança): `app/techniques.py`, `app/tecnicas_m3.py`,
 `app/catalog.py` (`VIAS`), `app/guilda.py` (`RANKS`, `estado`), `app/engine/sheet.py` (`circle_max`).
 
 ## Plano
 
-1. [ ] Doc da fase (este arquivo).
-2. [ ] Gerador da tabela (`app/arvore.py::gerar_tabela` + `scripts/gerar_arvore.py`) e `data/arvore.json`.
-3. [ ] Flag `FEATURE_ARVORE`.
-4. [ ] Migração pura: pontos retroativos, herança + caminho, teto, suspensão, conversão em Runas, herói novo, relatório.
+1. [x] Doc da fase (este arquivo) — commit `00dfed5`.
+2. [x] Gerador da tabela (`app/arvore.py::gerar_tabela` + `scripts/gerar_arvore.py`) e `app/arvore_nos.json` (209 nós, 73 aberturas de galho, caminho mais longo: 4 passos; 61 KB, fora da primeira tela).
+3. [x] Flag `FEATURE_ARVORE` (`app/arvore.py::arvore_ligada`).
+4. [~] Migração pura (código escrito, testes a seguir): pontos retroativos, herança + caminho, teto, suspensão, conversão em Runas, herói novo, relatório.
 5. [ ] Testes do recorte do PR1 (brief §7) + regressão (técnicas/deck/hub) + `ruff check app` + `scripts/catraca.py`.
 6. [ ] Checkpoint final (placar, o que falta, divergências).
 
