@@ -29,7 +29,10 @@ CD_BASE = {"observar": 12, "investigar": 13, "conversar": 13, "seguir": 13}  # r
 DEGRAU = {"E": 0, "D": 0, "C": 1, "B": 2, "A": 3, "S": 4}  # tabela do doc da fase
 
 ACHADOS = sorted(rid for rid in R.ROTINAS if rid.startswith("rotina-achado-"))
-OUTROS = sorted(rid for rid in R.ROTINAS if not rid.startswith("rotina-achado-"))
+# Recado fora da premissa: o perseguidor dele é ator vigilante por desenho (molde de furtividade, com
+# ambiente declarado) — não é vazamento do encanamento do achado. Os demais moldes seguem sem atores.
+OUTROS = sorted(rid for rid in R.ROTINAS
+                if not rid.startswith(("rotina-achado-", "rotina-recado-")))
 
 
 def _heroi():
