@@ -103,7 +103,11 @@ def test_item17_toda_missao_solo_do_catalogo_tem_escolha_consequente():
         assert len(escolha["opcoes"]) >= 2, rid
         for o in escolha["opcoes"]:
             assert o["diario"] and o["eco"] and o["efeito"], (rid, o["id"])
-            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas"}, (rid, o["id"])
+            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas", "pistaDoAtor"}, (rid, o["id"])
+            if "pistaDoAtor" in o["efeito"]:  # a pista citada existe no ator da própria missão (Contrapeso)
+                ator_id, pista_id = o["efeito"]["pistaDoAtor"]
+                ator = next(a for a in CATALOG[rid].atores if a["id"] == ator_id)
+                assert any(p["id"] == pista_id for p in ator["pistas"]), (rid, o["id"])
             assert int(o["efeito"].get("runas") or 0) <= 15 and float(o["efeito"].get("chefe") or 0) <= 0.25
             assert reconhecer(escolha, o["texto"]) is o, (rid, o["id"])  # o chip escolhe a própria opção
 

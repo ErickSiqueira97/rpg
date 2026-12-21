@@ -15,6 +15,14 @@ Separação pedida pelo design:
 - o jogador sabe o que descobriu (``pistas`` e o nome público do NPC);
 - hipóteses do jogador ficam no texto dele; só evidência revela identidade.
 
+Campos opcionais do ator (contrato do Contrapeso, docs/fases/fase-contratos-contrapeso.md):
+- ``travessia``: ``{"marco", "despercebida", "porPouco", "percebida"}``. Esgueirar-se ou seguir diante do ator
+  atravessa o lugar dele: só o motor marca o marco, em qualquer grau, e o grau decide o estado dele (despercebido,
+  por pouco ou percebido e em alerta). Atacá-lo, ou ele cair, também atravessa (à força).
+- ``preparo``: ``{"exige", "distrair", "travar"}``. Sem o marco ``exige`` cumprido, a distração não pega e travar
+  não acha a peça certa; com ele, distrair é a distração de sempre e travar (``padrao``, ``cd``) aplica a
+  ``condicao`` ao inimigo ligado por ``rodadas``.
+
 Campos opcionais do ator (contratos do Lote 2, docs/fases/fase-contratos-lote2.md):
 - ``superacao``: com o segredo descoberto, convencer o chefe vale uma CD (app/engine/chefe.py).
 - ``aliadoDoHeroi``: quem passa a lutar ao lado do herói, chamado na luta, só depois do segredo descoberto.
@@ -479,6 +487,44 @@ def _cd_pista(ator: dict, pista: dict) -> int:
     return max(5, min(cd, 25))
 
 
+# --------------------------------------------------------------------------- preparo (o segredo que abre o caminho)
+
+
+def _preparo(ator: dict | None) -> dict:
+    return como_dict((ator or {}).get("preparo"))
+
+
+def segredo_do_preparo(world: dict, ator: dict | None) -> bool:
+    """O marco que o ``preparo`` do ator exige já está cumprido (sem ``exige``, não há o que exigir)."""
+    exige = str(_preparo(ator).get("exige") or "")
+    return not exige or bool(como_dict(world.get("progressoConclusao")).get(exige))
+
+
+def _sem_segredo_do_preparo(world: dict, ator: dict, metodo: str) -> dict:
+    """Distrair quem só se distrai com o segredo, sem ele: o teste rola, mas a distração não pega."""
+    if metodo == "distrair" and _preparo(ator).get("distrair") and not segredo_do_preparo(world, ator):
+        return {"semSegredo": True}
+    return {}
+
+
+def _contexto_de_travar(world: dict, ator: dict | None, folded: str) -> dict | None:
+    """Travar o ator pela peça certa (``preparo.travar``): a CD é a declarada; sem o segredo, não acha a peça."""
+    travar = como_dict(_preparo(ator).get("travar"))
+    if ator is None or ator.get("travado") or not travar.get("padrao") or not re.search(str(travar["padrao"]), folded):
+        return None
+    enemy = _inimigo(world, ator)
+    if enemy is None or int(enemy.get("vida") or 0) <= 0 or enemy.get("superado"):
+        return None
+    return {"ator": ator["id"], "metodo": "travar", "cd": int(travar.get("cd") or 14), "notas": [],
+            "semSegredo": not segredo_do_preparo(world, ator)}
+
+
+def distracao_preparada(world: dict, chefe: dict | None, folded: str, intent: dict) -> bool:
+    """Distrair o chefe cujo ator declara ``preparo.distrair`` não é tentativa de convencê-lo (app/engine/chefe.py)."""
+    ator = ator_do_inimigo(world, chefe)
+    return bool(_preparo(ator).get("distrair")) and metodo_principal(folded, intent) == "distrair"
+
+
 # --------------------------------------------------------------------------- antes da rolagem
 
 
@@ -493,6 +539,9 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
     if intent.get("cdSegredo"):
         # Convencer o chefe pelo segredo descoberto: a CD é a da superação (app/engine/chefe.py), não a de pista.
         return {"ator": (ator or {}).get("id") or "", "metodo": "superacao", "cd": int(intent["cdSegredo"]), "notas": []}
+    travar = _contexto_de_travar(world, ator, folded)
+    if travar is not None:
+        return travar
     metodo = metodo_principal(folded, intent)
     if ator is None or not metodo:
         return None
@@ -506,6 +555,7 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
         amb = ambiente(world)
         if metodo != "distrair" and amb["luz"] == "claro" and amb["cobertura"] == "nenhuma" and not furtivo(world)["escondido"]:
             contexto["desvantagem"] = "sem onde se esconder"
+        contexto.update(_sem_segredo_do_preparo(world, ator, metodo))
         return contexto
     pista = _proxima_pista(ator, metodo, folded)
     if pista is None:
@@ -714,14 +764,23 @@ def _liberar_pista(world: dict, ator: dict, pista_id: str, linhas: list[str]) ->
     return True
 
 
+def liberar_pista(world: dict, ator_id: str, pista_id: str) -> list[str]:
+    """Libera a pista de um ator por outro caminho do motor (a escolha consequente). Devolve as linhas visíveis."""
+    ator = next((a for a in atores(world) if a.get("id") == ator_id), None)
+    linhas: list[str] = []
+    if ator is not None:
+        _liberar_pista(world, ator, pista_id, linhas)
+    return linhas
+
+
 def sincronizar(world: dict) -> None:
     """Fatos que revelam a identidade sem dedução: o NPC caiu, se rendeu ou foi superado."""
     for ator in atores(world):
         enemy = _inimigo(world, ator)
-        if enemy is not None and not ator.get("revelado") and (
-            int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")
-        ):
-            _revelar(world, ator, [], "fim")
+        if enemy is not None and (int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")):
+            _atravessar(world, ator, "forca", [])  # quem venceu o guardião passou pelo lugar dele
+            if not ator.get("revelado"):
+                _revelar(world, ator, [], "fim")
 
 
 # --------------------------------------------------------------------------- coerção (segredo em duas camadas)
@@ -900,6 +959,133 @@ def _metodo_distrair(alvo: dict, g: str, estimulos: dict[str, str], linhas: list
         linhas.append("🎯 A distração não convence; agora há alguém mais atento.")
 
 
+def _distrair_sem_segredo(alvo: dict, g: str, estimulos: dict[str, str], linhas: list[str]) -> None:
+    """Sem o segredo do ``preparo``, a distração não pega; falhar ainda faz barulho."""
+    linhas.append("🎯 " + str(_preparo(alvo).get("distrair") or "A distração não pega: nada nela engana quem você quer."))
+    if g not in {"sucesso", "critico"}:
+        estimulos[alvo["id"]] = "ruido"
+        _aplicar_estimulo(alvo, "ruido", 2 if g != "desastre" else 4)
+
+
+def _metodo_travar(world: dict, alvo: dict, contexto: dict, g: str, estimulos: dict[str, str],
+                   linhas: list[str]) -> None:
+    """Travar o ator pela peça certa (``preparo.travar``): com o segredo e o teste vencido, a condição no inimigo."""
+    spec = como_dict(_preparo(alvo).get("travar"))
+    enemy = _inimigo(world, alvo)
+    if contexto.get("semSegredo") or g not in {"sucesso", "critico"} or enemy is None:
+        chave = "semSegredo" if contexto.get("semSegredo") else "falha"
+        linhas.append("⚙️ " + str(spec.get(chave) or "A peça escorrega com um estalo e nada trava."))
+        estimulos[alvo["id"]] = "ruido"
+        _aplicar_estimulo(alvo, "ruido", 2 if g != "desastre" else 4)
+        return
+    from app.engine import condicoes
+
+    condicoes.aplicar(enemy, str(spec.get("condicao") or "impedido"), int(spec.get("rodadas") or 2))
+    alvo["travado"] = True
+    linhas.append("⚙️ " + str(spec.get("linha") or "A peça entra no lugar certo e trava o mecanismo."))
+
+
+def _aplicar_metodo(world: dict, alvo: dict, contexto: dict, roll: dict, g: str, situacao: dict,
+                    estimulos: dict[str, str], linhas: list[str], notas: list[str]) -> None:
+    """O efeito da abordagem do jogador sobre o NPC (antes da reação dele)."""
+    metodo = contexto.get("metodo")
+    vendo = not situacao["escondido"]  # o NPC vê o protagonista agindo
+    if metodo in {"furtivo", "seguir"}:
+        _metodo_furtivo(world, alvo, contexto, roll, g, situacao, estimulos, linhas)
+        _travessia(world, alvo, g, linhas)
+    elif metodo == "distrair" and contexto.get("semSegredo"):
+        _distrair_sem_segredo(alvo, g, estimulos, linhas)
+    elif metodo == "distrair":
+        _metodo_distrair(alvo, g, estimulos, linhas)
+    elif metodo == "travar":
+        _metodo_travar(world, alvo, contexto, g, estimulos, linhas)
+    elif metodo in {"investigar", "observar", "arredores", "conversar"}:
+        _metodo_investigar(world, alvo, contexto, g, vendo, estimulos, linhas, notas)
+
+
+# --------------------------------------------------------------------------- travessia (o lugar que o ator guarda)
+
+_RESULTADO_DA_TRAVESSIA = {"critico": "despercebida", "sucesso": "despercebida", "parcial": "porPouco",
+                           "falha": "percebida", "desastre": "percebida"}
+
+
+def _marco_da_travessia(ator: dict) -> str:
+    return str(como_dict(ator.get("travessia")).get("marco") or "")
+
+
+def _atravessar(world: dict, ator: dict, resultado: str, linhas: list[str]) -> None:
+    """Marca o marco da travessia (só o motor) e guarda como foi: despercebida, porPouco, percebida ou forca."""
+    marco = _marco_da_travessia(ator)
+    progresso = world.get("progressoConclusao")
+    if not marco or not isinstance(progresso, dict) or progresso.get(marco):
+        return
+    from app.story_progresso import registrar_ordem
+
+    antes = dict(progresso)
+    progresso[marco] = True
+    registrar_ordem(world, antes)
+    spec = como_dict(ator.get("travessia"))
+    ator["travessia"] = {**spec, "resultado": resultado}
+    texto = spec.get(resultado)
+    if texto:
+        linhas.append("🚪 " + str(texto))
+
+
+def _travessia(world: dict, alvo: dict, g: str, linhas: list[str]) -> None:
+    """Esgueirar-se ou seguir diante do ator com ``travessia`` atravessa o lugar dele. Percebido, ele vem em alerta."""
+    resultado = _RESULTADO_DA_TRAVESSIA.get(g)
+    if not resultado or not _marco_da_travessia(alvo):
+        return
+    if resultado == "percebida":
+        alvo["suspeita"] = max(int(alvo.get("suspeita") or 0), 6)
+    _atravessar(world, alvo, resultado, linhas)
+
+
+# Atravessar, passar, cruzar ou avançar pelo lugar (ou o lugar dito como atravessado): a ação mira a travessia.
+_ATRAVESSAR = re.compile(r"\b(atravess\w*|cruz[oaei]\w*|passo (?:pel[oa]|por)|passar (?:pel[oa]|por)|"
+                         r"avanc\w* (?:pel[oa]|por)|sigo em frente|vou em frente)\b")
+
+
+def _guarda_do_lugar_citado(world: dict, folded: str) -> dict | None:
+    """O ator com ``travessia`` pendente cujo lugar a ação atravessa: em cena, ou com o lugar dele citado."""
+    if not _ATRAVESSAR.search(folded):
+        return None
+    progresso = world.get("progressoConclusao")
+    for ator in atores(world):
+        marco = _marco_da_travessia(ator)
+        if not marco or not isinstance(progresso, dict) or progresso.get(marco) or ator.get("fugiu"):
+            continue
+        lugares = [_fold(item) for item in ator.get("locais") or [] if item]
+        if em_cena(ator, world) or any(lugar and re.search(r"\b" + re.escape(lugar) + r"\b", folded) for lugar in lugares):
+            return ator
+    return None
+
+
+def _travessia_as_claras(world: dict, folded: str, contexto: dict | None, tipo_acao: str,
+                         estimulos: dict[str, str], linhas: list[str]) -> None:
+    """Atravessar o lugar do guarda sem se esconder também atravessa, mas ele vê: vem conferir, em alerta.
+
+    A travessia é só do motor (o narrador não a marca). Sem este caminho, quem só passa pela galeria, ou conversa
+    com o guarda pedindo passagem, nunca a cumpria: a missão travava em loop, a mesma trava que a insistência do
+    narrador (app/story.py) desfaz para o NPC com segredo. Esgueirar-se segue o caminho do teste (``_travessia``);
+    atacar é a travessia à força (``depois_do_ataque``). Com o guarda distraído pelo segredo, passa despercebido.
+    """
+    if tipo_acao == "ataque" or (contexto or {}).get("metodo") in {"furtivo", "seguir"}:
+        return
+    ator = _guarda_do_lugar_citado(world, folded)
+    if ator is None:
+        return
+    ator["emCena"] = True
+    if int(ator.get("distraido") or 0) > 0:
+        _atravessar(world, ator, "despercebida", linhas)
+        return
+    _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+    ator["percebe"] = "localizado"
+    ator["suspeita"] = max(int(ator.get("suspeita") or 0), 6)
+    estimulos.setdefault(ator["id"], "encontrou")
+    _atravessar(world, ator, "percebida", linhas)
+
+
 def _investigar_parcial_ou_desastre(alvo: dict, metodo: str | None, pista_id, g: str, vendo: bool,
                                     estimulos: dict[str, str], linhas: list[str]) -> None:
     """O preço de investigar: parcial chama a atenção, desastre dificulta a pista e expõe."""
@@ -1036,14 +1222,8 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
     situacao = furtivo(world)
 
     if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
-        metodo = contexto.get("metodo")
-        vendo = not situacao["escondido"]  # o NPC vê o protagonista agindo
-        if metodo in {"furtivo", "seguir"}:
-            _metodo_furtivo(world, alvo, contexto, roll, g, situacao, estimulos, linhas)
-        elif metodo == "distrair":
-            _metodo_distrair(alvo, g, estimulos, linhas)
-        elif metodo in {"investigar", "observar", "arredores", "conversar"}:
-            _metodo_investigar(world, alvo, contexto, g, vendo, estimulos, linhas, notas)
+        _aplicar_metodo(world, alvo, contexto, roll, g, situacao, estimulos, linhas, notas)
+    _travessia_as_claras(world, folded, contexto, tipo_acao, estimulos, linhas)
 
     linhas += chamar_aliado_do_heroi(world, folded)
     # Falar com alguém (ou acusá-lo) sai do esconderijo.
@@ -1161,6 +1341,7 @@ def depois_do_ataque(world: dict, enemy: dict | None) -> None:
     if ator is not None:
         ator.update({"percebe": "localizado", "ameaca": True, "suspeita": 10, "investigando": False,
                      "emCena": True, "estado": _perfil(ator).get("aoSerAtacado") or "hostil"})
+        _atravessar(world, ator, "forca", [])  # partir para cima do guardião é atravessar o lugar dele à força
         if ator["estado"] == "hostil" and ator.get("aliado") and not ator.get("aliadoChamado"):
             _executar(world, ator, "chamar_aliado", [], "")
 
@@ -1182,7 +1363,7 @@ def termos_secretos(world: dict) -> list[tuple[str, str]]:
             continue
         publico = str(ator.get("referencia") or ator.get("nomePublico") or "desconhecido")
         for termo in [_nome_secreto(ator), *(ator.get("termos") or [])]:
-            if termo:
+            if termo and _fold(termo) != _fold(ator.get("nomePublico") or ""):  # o nome que todos já sabem não é segredo
                 pares.append((str(termo), publico))
     return sorted(pares, key=lambda par: len(par[0]), reverse=True)
 
@@ -1242,8 +1423,9 @@ def revelar(world: dict, ator_id: str | None) -> None:
 
 
 def marco_bloqueado(world: dict, chave: str) -> bool:
-    """Um marco ligado à identidade só vale depois que o motor a revelou."""
-    return any(a.get("marcoAoIdentificar") == chave and not a.get("revelado") for a in atores(world))
+    """Um marco ligado à identidade só vale depois que o motor a revelou; o da travessia, só o motor marca."""
+    return any((a.get("marcoAoIdentificar") == chave and not a.get("revelado")) or _marco_da_travessia(a) == chave
+               for a in atores(world))
 
 
 _TITULOS = {"o", "a", "os", "as", "do", "da", "de", "seu", "sua", "dona", "dom", "mestre", "mestra", "senhor", "senhora",
