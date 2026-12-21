@@ -205,3 +205,29 @@ async def test_api_de_progresso_leva_os_pontos_visitados_para_a_previa(tmp_path)
     cobertos = {n["id"] for n in dados["missoes"][FAROL]["mapa"]["nos"] if n["icone"] == nevoa.ICONE}
     assert cobertos == {"obj-guardiaoDerrotado"}
     app.state.store.close()
+
+
+# ------------------------------------------------------------------ a prévia do catálogo = o começo da missão (21/12)
+
+IMPORTADAS = ["cripta-de-khorval", "minas-do-rei-sem-sombra", LABIRINTO, "livro-do-sal"]
+
+
+@pytest.mark.asyncio
+async def test_previa_do_catalogo_nasce_sob_a_nevoa_igual_ao_comeco_da_missao(tmp_path):
+    # Decisão do Erick (21/12): a prévia mostra o mapa como ele COMEÇA na missão — só a partida e o próximo objetivo à
+    # vista, o resto sob a névoa. O que /api/missoes entrega tem de ser o mesmo véu do mapa dentro da missão no turno 1.
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        catalogo = {m["id"]: m for m in (await client.get("/api/missoes")).json()["missoes"]}
+    app.state.store.close()
+    for roteiro in IMPORTADAS:
+        previa = catalogo[roteiro]["mapa"]
+        assert previa["nevoa"] and previa["nevoa"]["raio"] > 0, roteiro
+        nos = {n["id"]: n for n in previa["nos"]}
+        proximo = next(i for i, n in nos.items() if n["estado"] == "disponivel")
+        cobertos = {i for i, n in nos.items() if n["icone"] == nevoa.ICONE}
+        assert set(nos) - cobertos == {"entrada", proximo}, roteiro
+        assert all(nos[i]["titulo"].startswith("Terra incógnita") and not nos[i]["objetivos"] for i in cobertos), roteiro
+        world = _mundo(roteiro)
+        world["local"] = pontos_da_missao(roteiro)[0]["nome"]
+        assert _cobertos(roteiro, world) == cobertos, roteiro

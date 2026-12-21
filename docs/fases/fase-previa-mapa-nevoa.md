@@ -15,8 +15,8 @@ aqui se tocar os mesmos arquivos; senão vai em `caju/hud-moedas-desktop` com do
 - [x] 2. Defeito 1 — correção: URL do fundo entregue pela API com a versão do conteúdo do arquivo (4 mapas do importador e o
       fundo padrão), fallback para o declarado sem arquivo; teste de guarda
 - [x] 3. Defeito 1 — `scripts/gerador/assets.py`: o `?v=` do JSON vira só marca (documentado)
-- [ ] 4. Defeito 2 — reproduzir a prévia no navegador e achar onde a névoa se perde
-- [ ] 5. Defeito 2 — correção na camada certa + teste
+- [x] 4. Defeito 2 — reproduzir a prévia no navegador e achar onde a névoa se perde
+- [x] 5. Defeito 2 — guarda na camada do payload e da montagem (não havia perda no código; ver Divergência)
 - [ ] 6. Verificação: pytest focado, node --test, ruff, catraca, telas (360×640, 412×892, 1366×768)
 - [ ] 7. Corpo do PR e fila de publicação
 
@@ -45,3 +45,41 @@ só marca (comentado no código). Regerar o SVG muda a URL sozinho.
 
 Testes: `test_fundo_sai_com_a_versao_do_conteudo_do_arquivo` e `test_mudou_o_svg_do_fundo_muda_a_url_entregue`
 (`tests/test_mapas.py`, 16/16 verde).
+
+Prova na tela: com o SVG de antes do #349 (`b8af038`, 1600×900) servido no lugar do fundo, a prévia da Cripta em
+1366×768 mostra as duas faixas bege em cima e embaixo — o print do Erick. Com o arquivo atual, nenhuma faixa.
+
+### Defeito 2 — prévia sem névoa: o código atual não perde a névoa; a tela do print era de antes do deploy dela
+
+Reprodução (app local, modo falso, Chrome do Playwright, 360×640, 412×892 e 1366×768), camada por camada:
+
+- Payload do catálogo (`/api/missoes`) e de progresso (`/api/missoes/progresso`, aventura em andamento): `nevoa.raio`
+  presente e só a entrada e o próximo objetivo fora da névoa (Cripta: 3 cobertos; Minas: 5).
+- Janela de Aventuras (`aventuras.js`, `rpgMapa.montar` só leitura): `.mp-veu` desenhado, `fill` `rgb(243,231,201)`,
+  `opacity 0.88`, máscara e degradê com id próprio (`mp-veu-N`) no mesmo SVG, bruma nos pontos cobertos. Captura igual ao
+  mapa da missão no turno 1.
+- Produção (GET públicos, só leitura): `/api/missoes` já traz `nevoa` e os ícones `nevoa` nas duas missões; o
+  `mapa.js?v=77a3ccb566` de produção é **byte a byte** o local; não há cache persistente do catálogo no cliente
+  (localStorage/sessionStorage) e o `index.html` sai `no-cache`.
+- Linha do tempo: a névoa (#313) entrou na main às 16:42; o `Last-Modified` dos estáticos de produção é 16:48:03 (o #325),
+  então o deploy com a névoa é de 16:48 em diante; o print é de ~16:55. A página aberta no desktop do Erick quase certamente
+  é de antes desse deploy: o lobby é uma página única, e `app.js`/`aventuras.js`/`mapa.js` (o `mapa.js` antigo ignora o
+  campo `nevoa`) e o catálogo ficam na memória até recarregar.
+
+Guarda (para a névoa não se perder no caminho daqui em diante):
+
+- `tests/test_nevoa.py::test_previa_do_catalogo_nasce_sob_a_nevoa_igual_ao_comeco_da_missao`: pela API, as 4 missões do
+  importador saem com `nevoa`, só entrada + próximo objetivo à vista, cobertos sem nome nem objetivos, e o conjunto coberto
+  é o mesmo do mapa dentro da missão no começo.
+- `tests/js/mapa-nevoa.test.mjs`: duas prévias só leitura na mesma página, cada véu com a máscara e o degradê no próprio SVG
+  e ids diferentes.
+- `scripts/ux/checar-aventuras.mjs` (job de telas do CI): a prévia da Cripta e das Minas nasce sob a névoa e o fundo vem
+  com `?v=<hash>` nas três telas.
+
+### Divergência do plano
+
+- Defeito 2: o plano pedia achar onde a névoa se perde e corrigir a camada. A reprodução provou que nenhuma camada perde a
+  névoa no código atual (= produção); a causa do print é tempo de deploy/aba aberta antes dele. Nada no mapa mudou —
+  o comportamento dentro da missão segue idêntico. Entraram só as guardas acima. Fica como sugestão (fora desta frente):
+  avisar a aba aberta quando sai um deploy novo, para o jogador recarregar.
+- Defeito 1: a URL do fundo é escrita pelo gerador em `scripts/gerador/superficies.py`, não em `assets.py`.

@@ -193,6 +193,20 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     ok(capa && capa.cheia && capa.cover === "cover", `${tag}: a janela da Cripta abre com a capa em cover`);
     await p.screenshot({ path: `${out}/cripta-${tag}.png` });
     await fecharJanela();
+    // A prévia do mapa (21/12): nasce sob a névoa, como o começo da missão, e o fundo vem com a versão do conteúdo
+    // do arquivo (o ?v=1 do JSON preso no cache de um ano deixava a faixa bege na Cripta).
+    for (const id of ["cripta-de-khorval", "minas-do-rei-sem-sombra"]) {
+      await p.evaluate((x) => irParaAventuras(x, "todas"), id); await p.waitForTimeout(900);
+      const m = await p.evaluate(() => { const alvo = document.querySelector("#aventura-janela[open] .prep-mapa"); if (!alvo) return null;
+        const veu = alvo.querySelector(".mp-veu"), mascara = veu && alvo.querySelector(veu.getAttribute("mask").slice(4, -1));
+        const fundo = alvo.querySelector(".mp-camada-fundo image");
+        return { veu: Boolean(veu && mascara) && getComputedStyle(veu).display !== "none" && Number(getComputedStyle(veu).opacity) > 0.5,
+          cobertos: alvo.querySelectorAll(".mp-bruma").length, fundo: fundo?.getAttribute("href") || fundo?.dataset?.href || "" }; });
+      ok(m && m.veu && m.cobertos >= 3 && /\.svg\?v=[0-9a-f]{10}$/.test(m.fundo),
+        `${tag}: a prévia de ${id} nasce sob a névoa (${m?.cobertos} pontos cobertos) e o fundo tem a versão do arquivo (${m?.fundo})`);
+      await p.locator("#aventura-janela[open] .prep-mapa").screenshot({ path: `${out}/previa-${id}-${tag}.png` }).catch(() => {});
+      await fecharJanela();
+    }
   }
 
   // O livro, dentro do rank.
