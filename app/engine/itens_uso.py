@@ -166,9 +166,12 @@ def _curar(world: dict, dados: list[int], seed: str) -> str:
     if cond.cura_bloqueada(world):
         return f"  A cura não pega: você está {cond.nome(cond.cura_bloqueada(world)).lower()}."
     qtd, lados, mod = (dados + [0])[:3]
-    cura = sum(roll_die(roller(seed + "|cura"), lados) for _ in range(qtd)) + mod
+    from app.engine.magias_m4 import cura_rolada
+
+    rolado = sum(roll_die(roller(seed + "|cura"), lados) for _ in range(qtd)) + mod
+    cura, nota = cura_rolada(world, rolado, qtd * lados + mod)  # Fio de Esperança (Lote M4)
     world["vida"] = min(int(world.get("vidaMax") or 0), int(world.get("vida") or 0) + cura)
-    return f"  Você cura {cura} PV. Vida {world['vida']}/{world.get('vidaMax')}."
+    return f"  Você cura {cura} PV{nota}. Vida {world['vida']}/{world.get('vidaMax')}."
 
 
 def _sortear(efeito: dict, seed: str) -> dict:

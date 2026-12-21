@@ -19,7 +19,8 @@ PREFIXO_INIMIGO = "srd_"
 
 # Campos da ficha que viram a ficha do inimigo no mundo (app/story.py, CAMPOS_FICHA_CHEFE).
 CAMPOS_DE_LUTA = ("ataque", "dado", "qtdDados", "danoMod", "tipoDano", "resistencias", "imunidades",
-                  "vulnerabilidades", "imunesCondicao", "salvaguardas", "especial", "tipoCriatura")
+                  "vulnerabilidades", "imunesCondicao", "salvaguardas", "especial", "tipoCriatura",
+                  "usaTecnicas")
 
 
 @lru_cache(maxsize=1)

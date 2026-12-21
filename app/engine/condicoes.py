@@ -23,6 +23,8 @@ Campos de efeito de cada condição:
 - naoAtacaFonte: não ataca quem aplicou a condição (enfeitiçado); sai quando essa fonte o fere
 - danoMenos:     tira 1dN do dano dos golpes dele (encolhido, Lote M3)
 - semEspecial:   não usa a ação especial (silenciado, Lote M3)
+- caMenos:       tira N da CA dele (vagaroso, Lote M4)
+- salvaDesv:     atributos em que ele salva com desvantagem (vagaroso, Lote M4)
 - nota:          texto curto na linha da rolagem
 """
 
@@ -85,6 +87,11 @@ CONDICOES: dict[str, dict] = {
                   "descricao": "Pequeno: tira 1d4 do dano dos golpes."},
     "silenciado": {"nome": "Silenciado", "semEspecial": True,
                    "descricao": "Nenhum som sai dele: não usa a ação especial (sopro, grito, feitiço)."},
+    # Lote M4: Areia no Relógio (vagaroso) e Espiral que Prende (fascinado; quem não age é app/engine/magias_m4.py).
+    "vagaroso": {"nome": "Vagaroso", "semMovimento": True, "caMenos": 2, "salvaDesv": ["agilidade"], "nota": "vagaroso",
+                 "descricao": "O tempo pesa: -2 na CA, desvantagem nas salvaguardas de Agilidade e não troca de zona."},
+    "fascinado": {"nome": "Fascinado", "semEspecial": True,
+                  "descricao": "Preso numa espiral de cores: não age até levar dano ou se soltar."},
 }
 
 NOVAS = ("impedido", "desorientado", "escondido", "exausto", "amaldicoado", "molhado", "provocado", "sem_acao")
@@ -95,7 +102,7 @@ def validar_registro() -> list[str]:
     erros = []
     campos = {"nome", "descricao", "ataque", "atacado", "atacadoCorpo", "atacadoLonge", "testes", "vantagemContra",
               "perdeAcao", "semMovimento", "curaBloqueada", "terminaAoAtacar", "nota", "naoAtacaFonte", "apaga",
-              "penalidade", "danoMenos", "semEspecial"}
+              "penalidade", "danoMenos", "semEspecial", "caMenos", "salvaDesv"}
     for cid, dados in CONDICOES.items():
         extras = set(dados) - campos
         if extras:
@@ -258,6 +265,12 @@ def ao_atacar(alvo: dict) -> list[str]:
 
 def sem_movimento(alvo: dict | None) -> str:
     return next((cid for cid in ativas(alvo) if CONDICOES.get(cid, {}).get("semMovimento")), "")
+
+
+def ca_de(alvo: dict | None) -> int:
+    """A CA do inimigo com o que as condições tiram dela (vagaroso, Lote M4)."""
+    menos = sum(int(CONDICOES.get(cid, {}).get("caMenos") or 0) for cid in ativas(alvo))
+    return int((alvo or {}).get("ca") or 13) - menos
 
 
 def cura_bloqueada(alvo: dict | None) -> str:

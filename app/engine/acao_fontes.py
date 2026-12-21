@@ -461,9 +461,12 @@ def _skill_action(character, world: dict, sheet: dict, folded: str, action: str,
         if not usos.gastar(world, sheet, "hab:segundo_folego", 1, "descanso_longo"):
             return ["Segundo Fôlego já foi usado. Volta no descanso longo."]
         anotar(seed + "|segundo_folego", nome="Segundo Fôlego")
-        cura = roll_die(roller(seed + "|segundo_folego"), 10) + int(sheet.get("nivel") or 1)
+        from app.engine.magias_m4 import cura_rolada
+
+        nivel = int(sheet.get("nivel") or 1)
+        cura, nota = cura_rolada(world, roll_die(roller(seed + "|segundo_folego"), 10) + nivel, 10 + nivel)
         world["vida"] = min(int(world.get("vidaMax") or cura), int(world.get("vida") or 0) + cura)
-        lines = [f"🌬️ Segundo Fôlego: 1d10 + nível = {cura} PV. Vida {world['vida']}/{world['vidaMax']}."]
+        lines = [f"🌬️ Segundo Fôlego: 1d10 + nível = {cura} PV{nota}. Vida {world['vida']}/{world['vidaMax']}."]
         if _in_combat(world):
             lines.extend(_enemy_turn(character, world, sheet, seed + "|folego", mode, profile))
         return lines
@@ -559,9 +562,12 @@ FURIA_ESGOTADA = "Fúria: os usos acabaram; voltam no descanso longo (o curto de
 def _second_wind(world: dict, sheet: dict, seed: str) -> list[str]:
     world["retomarFolegoUsado"] = True
     rng = roller(seed + "|retomar")
-    healed = roll_die(rng, 10) + int(sheet.get("nivel") or 1)
+    from app.engine.magias_m4 import cura_rolada
+
+    nivel = int(sheet.get("nivel") or 1)
+    healed, nota = cura_rolada(world, roll_die(rng, 10) + nivel, 10 + nivel)
     world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
-    return [f"💨 Retomar Fôlego: recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}."]
+    return [f"💨 Retomar Fôlego: recupera {healed} PV{nota}. Vida {world['vida']}/{world['vidaMax']}."]
 
 
 # Habilidades cuja regra é um ataque ou uma técnica: rolam pelo caminho próprio.
@@ -646,10 +652,11 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
         return [f"Você está {cond.nome(stuck).lower()}: não sai do lugar."]
     world["zona"] = target
     lines = [f"Zona: {before} → {target}.", *tatica.ao_mudar_de_zona(world)]
+    from app.engine import magias_m4
     from app.engine.effects import tem_efeito
 
     disengage = ("desengaj" in folded or intent.get("intencao") == "desengajar" or habs.tem(sheet, "fuga")
-                 or tem_efeito(world, "passo_livre"))
+                 or tem_efeito(world, "passo_livre") or magias_m4.passo_livre(world))
     # Retardar (maestria, Fase C9): inimigo Lento não acompanha quem sai do corpo a corpo.
     living = [e for e in _active_enemies(world) if not cond.tem(e, "lento")]
     if living and opportunity(before, target, disengage):
