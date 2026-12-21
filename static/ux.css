@@ -619,11 +619,17 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 #lobby .card-personagem .barra-xp > span { display: block; height: 100%; background: var(--ouro); }
 @media (max-width: 40rem) { #lobby .card-personagem .ficha-xp { display: none; } }
 
-/* Hub: "Apagar personagem" no menu ⋯ do cabeçalho. */
-#lobby .hub-cabecalho-acoes { display: flex; align-items: center; gap: 0.5rem; }
-#lobby .hub-menu > summary { display: inline-grid; place-items: center; width: var(--toque); height: var(--toque); font-size: var(--fs-xl); }
-#lobby .hub-menu .menu-mais-lista { right: 0; left: auto; min-width: 13rem; }
-#lobby .hub-menu .hub-apagar { color: var(--carmim); text-decoration: none; }
+/* Limpeza do herói (21/12): "Apagar" é uma lixeira no canto do cartão de cada herói (saiu o ⋯ do painel). Plana, sem
+   borda (regra 10: a borda é do cartão), com alvo de toque cheio; o nome reserva o canto para não passar por baixo. */
+#lobby .card-personagem > button.ficha-apagar {
+  position: absolute; top: 0.25rem; right: 0.25rem; display: inline-grid; place-items: center; width: var(--toque); height: var(--toque);
+  min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--tinta-suave);
+}
+#lobby .card-personagem > button.ficha-apagar svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+#lobby .card-personagem > button.ficha-apagar:focus-visible { color: var(--carmim); }
+@media (hover: hover) { #lobby .card-personagem > button.ficha-apagar:hover { color: var(--carmim); } }
+#lobby .card-personagem > button.ficha-apagar:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: -3px; }
+#lobby .card-personagem > .ficha-info > h3 { padding-right: var(--toque); }
 
 /* Saga: banner compacto e atos como checklist, antes do mapa. */
 
@@ -669,18 +675,13 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Técnicas: um aviso de Runas para todos os mestres. */
 .gravura .tec-aviso-runas { margin: 0.4rem 0 0.7rem; padding: 0.5rem 0.75rem; border: 1px solid var(--ouro); border-left: 3px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); font-size: var(--fs-base); }
 .gravura .tec-aviso-runas .tec-ver-loja { min-height: var(--toque); padding: 0 0.25rem; }
-/* Celular: Perfil e o menu ⋯ dividem a coluna da direita na linha de "Seus heróis".
-   A linha tem a altura de um toque (2,75rem) e o título não quebra: assim "Novo personagem", Perfil e ⋯
-   ficam no mesmo eixo e o ⋯ não desce por cima da fileira de cartões. */
+/* Celular: a linha de "Seus heróis" tem a altura de um toque (2,75rem) e o título não quebra, com "Novo personagem"
+   no mesmo eixo. (A Ficha e o ⋯ que dividiam essa linha saíram: a Ficha foi para a barra do herói e apagar virou a
+   lixeira do cartão — limpeza do herói, 21/12.) */
 @media (max-width: 40rem) {
   #lobby .herois-fila { grid-template-columns: minmax(0, 1fr) auto 6.2rem; grid-template-rows: var(--toque) auto; row-gap: 0.35rem; }
   #lobby .herois-fila > h2 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #lobby .herois-fila > p:has(#abrir-ficha) { display: flex; align-items: center; }
-  #lobby #hub .hub-cabecalho { top: 0.25rem; height: var(--toque); align-items: center; }
-  #lobby #hub .hub-cabecalho-acoes { gap: 0; flex-wrap: nowrap; align-items: center; }
-  #lobby #hub .hub-cabecalho #hub-perfil { padding: 0 0.3rem; }
-  #lobby #hub .hub-menu { margin: 0; }
-  #lobby #hub .hub-menu > summary { width: 2.75rem; }
   /* Os cartões da fileira têm a mesma altura; o conteúdo do mais baixo fica no meio, não colado no topo. */
   #lobby #tela-herois #personagens > .card-personagem { align-content: center; }
   /* Adormecido: "Manter ativo" desce para baixo do texto, que fica com a largura do cartão. */
@@ -1148,26 +1149,13 @@ body > .barra-superior .aparencia > summary::before {
   #lobby .pendencias .pendencia:not(.pendencia-continuar) p { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
-/* Seus heróis: o título, e à direita Perfil e ⋯ na mesma altura; "Novo personagem" inteiro, no fim da fila. */
+/* Seus heróis: o título e "Novo personagem" inteiro, no fim da fila. */
 #lobby .herois-fila #abrir-ficha .abrir-ficha-resto { display: inline; }
-#lobby #hub .hub-cabecalho-acoes > #hub-perfil, #lobby #hub .hub-cabecalho-acoes > .hub-menu > summary {
-  display: inline-flex; align-items: center; justify-content: center; height: var(--botao-altura); min-height: var(--botao-altura); margin: 0;
-  border: 1px solid var(--carmim); border-radius: var(--botao-raio); background: transparent; color: var(--carmim);
-  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
-  font: 400 var(--fs-base)/1 var(--titulo); letter-spacing: 0.04em; text-decoration: none; font-style: normal;
-}
-#lobby #hub .hub-cabecalho-acoes > #hub-perfil { padding: 0 0.8rem; }
-#lobby #hub .hub-cabecalho-acoes { gap: var(--espaco-grupo); }
-#lobby #hub .hub-menu > summary { width: var(--botao-altura); padding: 0; font-size: var(--fs-xl); box-sizing: border-box; }
-#lobby #hub .hub-cabecalho-acoes > #hub-perfil { box-sizing: border-box; }
 @media (max-width: 40rem) {
   #lobby .herois-fila { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: var(--botao-altura) auto; }
   #lobby .herois-fila > h2 { grid-column: 1; grid-row: 1; white-space: normal; overflow: visible; text-overflow: clip; }
   #lobby .herois-fila > p:has(#abrir-ficha) { grid-column: 1 / -1; grid-row: auto; margin: 0; }
   #lobby .herois-fila #abrir-ficha { width: 100%; min-height: var(--botao-altura); font-size: var(--fs-md); }
-  #lobby #hub .hub-cabecalho-acoes { gap: var(--espaco-grupo); }
-  #lobby #hub .hub-cabecalho #hub-perfil { padding: 0 0.8rem; }
-  #lobby #hub .hub-menu > summary { width: var(--botao-altura); }
 }
 
 /* Cartão do herói: a barra de XP ocupa a largura do texto, como a da vida; o losango no meio da linha do nome. */
@@ -1177,9 +1165,9 @@ body > .barra-superior .aparencia > summary::before {
 #lobby .card-personagem.selecionado .ficha-nome::after { flex: none; display: block; width: 0.55rem; height: 0.55rem; margin: 0; font-size: var(--fs-md); vertical-align: middle; }
 
 /* Abas do hub: vãos iguais entre os rótulos e o sublinhado só na largura do texto. */
-#lobby #hub > [role="tablist"] { display: flex; justify-content: space-between; gap: var(--espaco-grupo); }
-#lobby #hub > [role="tablist"] [role="tab"] { flex: none; margin: 0; padding-left: 0; padding-right: 0; border-bottom: 0; text-decoration: none; }
-#lobby #hub > [role="tablist"] [role="tab"][aria-selected="true"] {
+#lobby #hub > .hub-barra { display: flex; justify-content: space-between; gap: var(--espaco-grupo); }
+#lobby #hub > .hub-barra [role="tab"] { flex: none; margin: 0; padding-left: 0; padding-right: 0; border-bottom: 0; text-decoration: none; }
+#lobby #hub > .hub-barra [role="tab"][aria-selected="true"] {
   border-bottom: 0; text-decoration: underline 2px var(--carmim); text-underline-offset: 0.45em;
 }
 
@@ -1266,9 +1254,7 @@ body > .barra-superior .aparencia > summary::before {
   #lobby .topo h1 { margin-right: var(--espaco); }
   #lobby .topo #meta { flex: 1 1 auto; margin: 0; }
   #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) { margin: 0; }
-  #lobby #hub > [role="tablist"] { justify-content: flex-start; gap: 2.5rem; }
-  #lobby #hub .hub-cabecalho-acoes { align-items: center; }
-  #lobby #hub .hub-cabecalho-acoes > .hub-menu { margin: 0; display: flex; }
+  #lobby #hub > .hub-barra { justify-content: flex-start; gap: 2.5rem; }
 }
 
 /* =====================================================================
@@ -1931,13 +1917,11 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   #lobby #tela-herois[data-vista="lista"] #hub { display: none; }
   #lobby #tela-herois[data-vista="heroi"] .herois-fila { display: none; }
   #lobby #tela-herois[data-vista="heroi"] #hub:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-grupo); margin-top: 0; }
-  #lobby #tela-herois[data-vista="heroi"] #hub > :not(.hub-voltar, .hub-cabecalho) { grid-column: 1 / -1; }
+  #lobby #tela-herois[data-vista="heroi"] #hub > :not(.hub-voltar) { grid-column: 1 / -1; }
   #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; order: 0; min-height: var(--toque);
     margin: 0; padding: 0 0.6rem 0 0.2rem; border: 0; background: none; box-shadow: none; color: var(--carmim); font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0; text-transform: none; }
   #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar > span { font-size: var(--fs-3xl); line-height: 1; }
-  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho { position: static; order: 1; height: auto; margin: 0; display: flex; justify-content: flex-end; align-items: center; }
-  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho > div:first-child { display: none; }
-  #lobby #tela-herois[data-vista="heroi"] #hub > [role="tablist"] { order: 2; position: sticky; top: 0; z-index: 6; margin: 0; padding-top: 0.25rem;
+  #lobby #tela-herois[data-vista="heroi"] #hub > .hub-barra { order: 2; position: sticky; top: 0; z-index: 6; margin: 0; padding-top: 0.25rem;
     background: var(--papel); background-image: var(--grao); box-shadow: 0 6px 8px -8px rgb(0 0 0 / 0.35); }
   #lobby #tela-herois[data-vista="heroi"] #hub > .guilda-faixa { order: 3; }
   #lobby #tela-herois[data-vista="heroi"] #hub > [role="tabpanel"] { order: 4; }
@@ -2098,23 +2082,33 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 
 /* Abas internas em pílula com ícone (B5): hub (Mochila, Técnicas, Missão), Loja e Perfil. */
 .aba-icone { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-#lobby #hub > .abas-pilula[role="tablist"], #loja-dialog .loja-abas.abas-pilula, #perfil-dialog .perfil-abas.abas-pilula {
+#lobby #hub > .abas-pilula.hub-barra, #loja-dialog .loja-abas.abas-pilula, #perfil-dialog .perfil-abas.abas-pilula {
   display: flex; flex-wrap: nowrap; justify-content: stretch; gap: 0.25rem; margin-inline: 0; padding: 0.25rem; overflow: visible;
   border: 1px solid var(--filete); border-radius: 999px; background: color-mix(in srgb, var(--tinta) 5%, var(--papel));
   -webkit-mask-image: none; mask-image: none;
 }
-#lobby #hub > .abas-pilula[role="tablist"] > [role="tab"], #loja-dialog .loja-abas.abas-pilula > [role="tab"], #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] {
+#lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao), #loja-dialog .loja-abas.abas-pilula > [role="tab"], #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] {
   flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; min-height: var(--toque);
   margin: 0; padding: 0 0.6rem; border: 0; border-radius: 999px; background: transparent; box-shadow: none;
   color: var(--tinta-suave); font: 600 var(--fs-base)/1.1 var(--texto); letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap;
 }
-#lobby #hub > .abas-pilula[role="tablist"] > [role="tab"][hidden], #loja-dialog .loja-abas.abas-pilula > [role="tab"][hidden] { display: none; }
-#lobby #hub > .abas-pilula[role="tablist"] > [aria-selected="true"], #loja-dialog .loja-abas.abas-pilula > [aria-selected="true"], #perfil-dialog .perfil-abas.abas-pilula > [aria-selected="true"] {
+#lobby #hub > .abas-pilula.hub-barra [role="tab"][hidden], #loja-dialog .loja-abas.abas-pilula > [role="tab"][hidden] { display: none; }
+#lobby #hub > .abas-pilula.hub-barra [aria-selected="true"], #loja-dialog .loja-abas.abas-pilula > [aria-selected="true"], #perfil-dialog .perfil-abas.abas-pilula > [aria-selected="true"] {
   background: var(--relevo-primario); background-color: var(--carmim); color: var(--carmim-tinta); box-shadow: var(--sombra-botao); text-decoration: none;
 }
-#lobby #hub > .abas-pilula[role="tablist"] > [role="tab"]:focus-visible, #loja-dialog .loja-abas.abas-pilula > [role="tab"]:focus-visible, #perfil-dialog .perfil-abas.abas-pilula > [role="tab"]:focus-visible {
+#lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao):focus-visible, #loja-dialog .loja-abas.abas-pilula > [role="tab"]:focus-visible, #perfil-dialog .perfil-abas.abas-pilula > [role="tab"]:focus-visible {
   outline: 3px solid var(--foco-jogo); outline-offset: 1px;
 }
+/* Limpeza do herói (21/12): a barra do herói tem 3 botões com o mesmo peso, Inventário, Técnicas e Ficha. A Ficha é ação
+   (abre a folha), não aba: fica fora do role="tablist" (as setas do teclado só passam pelas abas), mas na mesma pílula.
+   A lista de abas cresce 2 e a Ficha 1; com a base da lista igual ao vão interno, os três ficam com a mesma largura. */
+#lobby #hub > .abas-pilula.hub-barra > .hub-barra-abas {
+  display: flex; flex: 2 1 0.25rem; flex-wrap: nowrap; gap: 0.25rem; min-width: 0; margin: 0; padding: 0; border: 0;
+}
+/* Sem padding lateral: ele entraria na base do flex e a Ficha sairia mais larga que as abas (o rótulo já é centrado). */
+#lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao) { padding-inline: 0; }
+#lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao { cursor: pointer; }
+@media (hover: hover) { #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao:hover { color: var(--carmim); } }
 /* Loja no celular: as 6 abas à vista, 3 por linha, com o ícone em cima do rótulo (nenhuma cortada). */
 @media (max-width: 40rem) {
   #loja-dialog .loja-abas.abas-pilula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 1rem; }
@@ -2289,7 +2283,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens { display: grid; grid-template-columns: 1fr; overflow: visible; flex: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > p { margin: revert; }
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { padding-left: 1.5rem; border-left: 1px solid var(--filete); border-top: 0; padding-top: 0; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { padding-left: 1.5rem; border-top: 0; padding-top: 0; }
   .gravura .tecnicas-hub .tec-colunas {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(16rem, 19rem);
     grid-template-areas: "mao trilha det" "poderes arq det" "grade grade det" "mestres mestres mestres";
@@ -2668,12 +2662,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   #lobby .card-personagem .ficha-vida .barra-vida { display: block; width: 100%; max-width: none; }
   #lobby .card-personagem > .ficha-acoes { grid-column: 1 / -1; grid-row: 2; margin-top: var(--espaco-grupo); }
   #lobby .card-personagem .ficha-acoes button { width: 100%; }
-  /* Tela do herói: o nome e a classe voltam ao topo, entre o "‹ Heróis" e Ficha/⋯ (antes ficavam só para leitor de tela). */
-  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho { justify-content: space-between; gap: var(--espaco-grupo); min-width: 0; }
-  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho > div:first-child { display: block; position: static; width: auto; height: auto; overflow: visible; clip: auto;
-    white-space: normal; min-width: 0; }
-  #lobby #tela-herois[data-vista="heroi"] #hub #hub-nome { font-size: var(--fs-xl); line-height: 1.1; overflow-wrap: break-word; }
-  #lobby #tela-herois[data-vista="heroi"] #hub #hub-classe { margin: 0; font-size: var(--fs-sm); }
 }
 
 @media (min-width: 64rem) {
@@ -2689,7 +2677,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   #lobby #tela-herois .herois-fila #abrir-ficha { width: 100%; }
   #lobby #tela-herois .herois-fila > p:has(#abrir-ficha) { margin: var(--espaco) 0 0; }
   #lobby #tela-herois #hub, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub {
-    margin-top: 0.9rem; padding: 0 0 0 1.5rem; border-top: 0; border-left: 1px solid var(--filete); }
+    margin-top: 0.9rem; padding: 0 0 0 1.5rem; border-top: 0; }
   /* Mochila no computador: o boneco à esquerda e, à direita, o detalhe do item e a mochila embaixo dele. Antes a
      mochila ficava embaixo do boneco e sobrava meia tela vazia ao lado. */
   #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; row-gap: 1.25rem; }
@@ -2721,7 +2709,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    uma segunda seta de voltar (o vão grande entre a faixa da Guilda e as abas internas vinha dele). A faixa da Guilda
    fica na Mochila, para a mão aparecer logo. */
 @media (max-width: 40rem) {
-  #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > [role="tablist"] { display: flex; }
+  #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > .hub-barra { display: flex; }
   #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > .guilda-faixa { display: none; }
   #lobby #tela-herois[data-vista="heroi"]:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: inline-flex; }
   .gravura .tecnicas-hub .tec-topo { display: none; }

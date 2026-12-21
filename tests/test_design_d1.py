@@ -140,8 +140,12 @@ def test_bloqueado_nunca_oferece_jogar_nos_detalhes_da_saga():
 def test_faixa_da_guilda_no_hub_a_um_toque():
     html = _html()
     hub = html.split('<section id="hub"')[1].split('role="tablist"')[0]
-    assert 'id="guilda-faixa"' in hub and "Guilda do Arremate" in hub
+    # Limpeza do herói (21/12): a faixa não exibe mais o nome da instituição no título (o nome oficial é decisão de
+    # lore pendente); o status e os botões ficam todos, e a seção tem rótulo próprio para o leitor de tela.
+    assert 'id="guilda-faixa"' in hub and 'aria-label="Rank e contratos"' in hub
+    assert "Guilda do Arremate" not in hub and "guilda-faixa-titulo" not in html
     assert 'id="guilda-ir"' in hub and 'id="hub-rank"' in hub and 'id="hub-reavaliar"' in hub
+    assert 'id="hub-liga"' in hub and 'id="hub-achado"' in hub and 'id="hub-achados"' in hub
     js = _js()
     assert 'document.querySelector("#guilda-ir").addEventListener("click"' in js
     ir = js.split("async function irAGuilda()")[1].split("\n}\n")[0]

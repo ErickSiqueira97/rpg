@@ -345,7 +345,8 @@ def test_css_protege_contra_rolagem_horizontal_e_corrige_a_causa():
     # A causa: a lista "Aventura em andamento" era grid com coluna automática (crescia com a palavra).
     assert "#lobby .pendencias ul { grid-template-columns: minmax(0, 1fr); }" in bloco
     assert "img, video, canvas, iframe, table, pre { max-width: 100%; }" in bloco
-    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", "#jogo #log", "#lobby #hub-nome"):
+    # O nome do herói no painel (#hub-nome) saiu na limpeza do herói (21/12); o nome fica no cartão (".card > *").
+    for alvo in ("#grupo-mesa .grupo-msg", "#grupo-mesa [class*=\"chat\"] li", "#amigos .amigo-cartao", "#jogo #log", ".card > *"):
         assert alvo in bloco
     # Sem nowrap no aviso da aventura no celular.
     assert "#lobby .pendencias .pendencia p {\n  white-space: normal;" in bloco

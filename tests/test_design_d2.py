@@ -26,9 +26,11 @@ def test_topo_perfil_sair_changelog_no_padrao_secundario_e_titulo_inteiro():
     assert "white-space: normal; overflow: visible; text-overflow: clip;" in celular
 
 
-def test_novo_personagem_inteiro_e_perfil_do_heroi_na_mesma_altura():
+def test_novo_personagem_inteiro_e_ficha_do_heroi_com_o_peso_das_abas():
     assert "#lobby .herois-fila #abrir-ficha .abrir-ficha-resto { display: inline; }" in D2
-    assert "#lobby #hub .hub-cabecalho-acoes > #hub-perfil, #lobby #hub .hub-cabecalho-acoes > .hub-menu > summary {" in D2
+    # Limpeza do herói (21/12): a Ficha saiu do canto do painel e entrou na barra, com a mesma regra das abas.
+    assert '#lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao), #loja-dialog' in D2
+    assert "hub-cabecalho-acoes" not in D2
     assert "#lobby .herois-fila #abrir-ficha { width: 100%; min-height: var(--botao-altura)" in D2
 
 
@@ -39,7 +41,7 @@ def test_pendencias_sem_reticencias_e_barra_na_largura_do_botao():
 
 
 def test_abas_do_hub_com_vaos_iguais_e_sublinhado_no_texto():
-    assert '#lobby #hub > [role="tablist"] { display: flex; justify-content: space-between;' in D2
+    assert '#lobby #hub > .hub-barra { display: flex; justify-content: space-between;' in D2
     assert "text-decoration: underline 2px var(--carmim)" in D2
 
 

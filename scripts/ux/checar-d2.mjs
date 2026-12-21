@@ -73,7 +73,8 @@ for (const [w, h] of tamanhos) {
   (await p.evaluate(medir, { grupos, raiz: "#lobby" })).forEach((a) => falha(onde + " lobby", a));
   // UX5-05: no celular o hub mora na Tela do Herói; abre ela para medir e volta para a lista.
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true)); await p.waitForTimeout(300);
-  (await p.evaluate(medir, { grupos: { "hub (Perfil do herói, ⋯)": ["#hub-perfil", "#hub .hub-menu > summary"] }, raiz: "#lobby" })).forEach((a) => falha(onde + " lobby", a));
+  // Limpeza do herói (21/12): a Ficha está na barra, com as abas Inventário e Técnicas (o ⋯ virou a lixeira do cartão).
+  (await p.evaluate(medir, { grupos: { "barra do herói (Inventário, Técnicas, Ficha)": ["#hub-tab-mochila", "#hub-tab-tecnicas", "#hub-perfil"] }, raiz: "#lobby" })).forEach((a) => falha(onde + " lobby", a));
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false)); await p.waitForTimeout(300);
   const extra = await p.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
@@ -99,7 +100,7 @@ for (const [w, h] of tamanhos) {
     const lobby = r("#lobby"), largura = document.documentElement.clientWidth;
     if (Math.abs(lobby.left - (largura - lobby.right)) > 1) achados.push(`margens desiguais (${Math.round(lobby.left)} e ${Math.round(largura - lobby.right)})`);
     // Abas do hub: vãos iguais.
-    const abas = [...document.querySelectorAll("#hub > [role=tablist] [role=tab]")].map((e) => e.getBoundingClientRect());
+    const abas = [...document.querySelectorAll("#hub > .hub-barra :is([role=tab], .hub-barra-acao)")].map((e) => e.getBoundingClientRect());
     const vaosAbas = abas.slice(1).map((a, i) => Math.round(a.left - abas[i].right));
     if (Math.max(...vaosAbas) - Math.min(...vaosAbas) > 1) achados.push("abas do hub com vãos diferentes: " + vaosAbas.join(", "));
     return achados;

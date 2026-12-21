@@ -734,8 +734,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 
 /* Hub do personagem: capítulo com abas de livro. */
 #lobby #hub { margin: 1.75rem 0 1.5rem; padding-top: 1rem; border-top: 1px solid var(--filete); }
-#lobby #hub-nome { margin: 0; font: 400 var(--fs-3xl)/1.15 var(--titulo); }
-#lobby #hub-classe { margin: 0.1rem 0 0.75rem; font: italic var(--fs-md)/1.35 var(--titulo-italico); }
 #lobby [role="tabpanel"] { padding-top: 0.5rem; }
 #lobby [role="tabpanel"] h3 { margin: 0.9rem 0 0.35rem; font: 400 var(--fs-xl)/1.2 var(--titulo); }
 #lobby [role="tabpanel"] h4 { margin: 1rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
@@ -1918,15 +1916,13 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 @keyframes tela-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* Heróis: fila de heróis + painel do escolhido. No largo, lado a lado. */
-#lobby .hub-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
-#lobby .hub-cabecalho h2 { margin: 0; }
-#lobby .hub-cabecalho .link { margin: 0; min-height: 2.75rem; }
 #lobby #hub { scroll-margin-top: 4.5rem; }
 @media (min-width: 62rem) {
   #lobby #tela-herois { display: grid; grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
   #lobby #tela-herois .herois-fila { position: sticky; top: 4rem; }
   #lobby #tela-herois #personagens { grid-template-columns: 1fr; gap: 0.6rem; }
-  #lobby #tela-herois #hub { margin-top: 0.9rem; padding-left: 1.5rem; border-left: 1px solid var(--filete); }
+  /* Limpeza do herói (21/12): sem filete vertical entre a lista e o painel; o respiro (padding) separa as colunas. */
+  #lobby #tela-herois #hub { margin-top: 0.9rem; padding-left: 1.5rem; }
 }
 
 /* Card do herói: retrato, nome, classe, barra de vida e um botão principal. */
@@ -2054,7 +2050,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .loja-celula .loja-preco { padding: 0.1rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--ouro) 14%, transparent); }
 
 
-#lobby .lobby-tela > h2::after, #lobby .herois-fila > h2::after, #lobby #hub-nome::after {
+#lobby .lobby-tela > h2::after, #lobby .herois-fila > h2::after {
   content: ""; display: block; width: 7.5rem; height: 0.7rem; margin-top: 0.35rem; background: var(--ouro);
   -webkit-mask: var(--frisao) left center / contain no-repeat; mask: var(--frisao) left center / contain no-repeat; opacity: 0.85;
 }
@@ -3407,8 +3403,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .gravura .tec-topo { display: none; }
 @media (max-width: 40rem) {
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila,
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .hub-cabecalho,
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > [role="tablist"],
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > .hub-barra,
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .tecnicas-ajuda { display: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { margin-top: 0; padding-top: 0; border-top: 0; }
   .gravura .tec-hub[data-com-topo="true"] > .tec-resumo { display: none; }
@@ -3453,16 +3448,13 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .inv-vitrine { max-width: clamp(8rem, calc((100dvh - 34rem) * 0.72), 18rem); }
   #lobby #hub { scroll-margin-top: 0.5rem; }
   /* As quatro abas do herói cabem numa linha até em 360 px. */
-  #lobby #hub > [role="tablist"] { display: flex; flex-wrap: nowrap; }
-  #lobby #hub > [role="tablist"] [role="tab"] { flex: 1 1 0; min-width: 0; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
+  #lobby #hub > .hub-barra { display: flex; flex-wrap: nowrap; }
+  #lobby #hub > .hub-barra :is([role="tab"], .hub-barra-acao) { flex: 1 1 0; min-width: 0; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
   /* Licença SRD das técnicas: no fim da lista, sem disputar a barra. */
   .gravura .tec-srd { position: static; margin: 0.75rem 0 0; }
   /* Recado do topo ("Kael entrou no registro…") ocupa a linha toda em vez de virar uma coluna estreita. */
   body > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.25rem 0 0.4rem; }
 }
-#lobby .hub-rodape { display: flex; justify-content: flex-end; margin: 2.5rem 0 1rem; padding-top: 0.75rem; border-top: 1px dotted var(--filete); }
-#lobby .hub-rodape .hub-apagar { min-height: 2.75rem; color: var(--tinta-suave); font-size: var(--fs-base); }
-#lobby .hub-rodape .hub-apagar:hover, #lobby .hub-rodape .hub-apagar:focus-visible { color: var(--carmim); }
 
 
 /* =====================================================================
@@ -3566,12 +3558,7 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
    (cabeçalho do hub numa linha, abas, botão Ampliar e as duas fileiras de espaços).
    ===================================================================== */
 @media (max-width: 40rem) {
-  #lobby .hub-cabecalho { align-items: center; }
-  #lobby .hub-cabecalho > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; min-width: 0; }
-  #lobby .hub-cabecalho h2 { font-size: var(--fs-2xl); line-height: 1.1; }
-  #lobby #hub-nome::after { display: none; }
-  #lobby .hub-cabecalho #hub-classe { margin: 0; }
-  #lobby #hub > [role="tablist"] { margin-top: 0.25rem; }
+  #lobby #hub > .hub-barra { margin-top: 0.25rem; }
   :root { --boneco-em-volta: 23.5rem; }
   .gravura .inv-figura { max-height: none; }
   .gravura .inv-vitrine { max-width: clamp(7rem, calc((100dvh - var(--barra-baixo) - var(--boneco-em-volta)) * 0.69), 18rem); }
@@ -3636,13 +3623,10 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   #lobby .card-personagem .ficha-info p, #lobby .card-personagem .ficha-vida { display: block; margin: 0; font-size: var(--fs-sm); }
   #lobby .card-personagem .ficha-vida .barra-vida { display: none; }
   #lobby .card-personagem .ficha-acoes button { margin: 0; min-height: 2.75rem; padding: 0 0.8rem; }
-  /* O cartão já diz quem é: do cabeçalho do hub fica só o Perfil do herói, na linha de "Seus heróis". */
   #lobby #hub { position: static; margin-top: 0.4rem; padding-top: 0; border-top: 0; }
-  #lobby #hub .hub-cabecalho { position: absolute; top: 0.4rem; right: 0; }
-  #lobby #hub .hub-cabecalho > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* Mochila em duas colunas: boneco ~40% à esquerda, os 9 espaços em 3x3 à direita. */
   #cidade-inventario .inv-arranjo { margin-top: 0.25rem; }
-  #lobby #hub > [role="tablist"] [role="tab"] { min-height: 2.75rem; padding-top: 0; padding-bottom: 0; }
+  #lobby #hub > .hub-barra :is([role="tab"], .hub-barra-acao) { min-height: 2.75rem; padding-top: 0; padding-bottom: 0; }
   #lobby #hub-painel-mochila { padding-top: 0; margin-top: 0; }
   #cidade-inventario .inv-palco[data-boneco="pe"] { grid-template-columns: minmax(0, 40fr) repeat(3, minmax(0, 20fr)); gap: 0.35rem; align-items: start; padding: 0.4rem; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-coluna { display: contents; }
@@ -3802,7 +3786,7 @@ main :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, blockquote, figcaption, 
   overflow-wrap: anywhere; word-break: break-word;
 }
 /* Cartões e textos de aventura, missão, narração, log da mesa, chat do grupo, heróis e amigos. */
-#lobby .pendencia p, #lobby .pendencia, #lobby #hub-nome, #lobby .hub-cabecalho > *,
+#lobby .pendencia p, #lobby .pendencia,
 #jogo #saga-titulo, #jogo #objetivo, #jogo #mundo, #jogo #log, #jogo #log *, #jogo .cena-estado > *,
 #grupo-mesa #grupo-titulo, #grupo-mesa #grupo-meta, #grupo-mesa #grupo-log, #grupo-mesa .grupo-msg, #grupo-mesa .grupo-msg *,
 #grupo-mesa .grupo-heroi, #grupo-mesa .grupo-heroi > *, #grupo-mesa .grupo-objetivo, #grupo-mesa #grupo-marcos li, #grupo-mesa #grupo-status,
@@ -3815,7 +3799,7 @@ main :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, blockquote, figcaption, 
 /* Containers flex/grid desses cartões: os filhos encolhem em vez de empurrar a página. */
 #lobby .pendencias ul { grid-template-columns: minmax(0, 1fr); }
 .cards { grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); max-width: 100%; }
-#lobby .pendencia > *, #lobby .hub-cabecalho > *, #grupo-mesa > *, #grupo-mesa .grupo-jogadores > *, #amigos > *, #lobby .lobby-tela > * { min-width: 0; max-width: 100%; }
+#lobby .pendencia > *, #grupo-mesa > *, #grupo-mesa .grupo-jogadores > *, #amigos > *, #lobby .lobby-tela > * { min-width: 0; max-width: 100%; }
 #lobby, #jogo, #grupo-mesa, #duelo, #lobby .lobby-tela, #lobby #hub, main#principal { max-width: 100%; min-width: 0; }
 /* "Aventura em andamento" no celular: quebra em até 3 linhas (sem nowrap), o texto completo fica no title. */
 #lobby .pendencias .pendencia p {

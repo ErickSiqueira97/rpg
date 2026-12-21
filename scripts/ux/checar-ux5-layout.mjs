@@ -162,7 +162,7 @@ for (const [w, h] of TAMANHOS) {
     await p.evaluate(() => document.querySelector("#personagens .card-personagem").click()); await p.waitForTimeout(700);
     const tela = await p.evaluate(() => {
       const t = document.querySelector("#tela-herois");
-      const abas = document.querySelector("#hub > [role=tablist]");
+      const abas = document.querySelector("#hub > .hub-barra");
       const antes = abas.getBoundingClientRect().top;
       scrollTo(0, 700);
       const depois = abas.getBoundingClientRect();

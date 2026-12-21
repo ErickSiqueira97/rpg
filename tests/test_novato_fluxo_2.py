@@ -14,8 +14,9 @@ def test_boneco_escala_pela_altura_livre_no_celular():
     # O boneco cabe com os 9 espaços acima da barra: 100dvh menos a barra (com a área segura) e o entorno.
     assert "calc((100dvh - var(--barra-baixo) - var(--boneco-em-volta)) * 0.69)" in bloco
     assert "--barra-baixo: calc(4.6rem + env(safe-area-inset-bottom))" in css
-    # Cabeçalho do hub numa linha (nome e classe) só no celular; desktop continua igual.
-    assert bloco.index("@media (max-width: 40rem)") < bloco.index("#lobby .hub-cabecalho > div:first-child")
+    # A barra do herói encosta no topo só no celular; desktop continua igual. (O cabeçalho com nome e classe saiu na
+    # limpeza do herói, 21/12: o cartão e a barra de cima já nomeiam o herói.)
+    assert bloco.index("@media (max-width: 40rem)") < bloco.index("#lobby #hub > .hub-barra { margin-top: 0.25rem; }")
 
 
 # ------------------------------------------------------------------ item 2: recompensa entra na mochila

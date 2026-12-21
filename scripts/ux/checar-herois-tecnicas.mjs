@@ -6,11 +6,16 @@
 //   - nenhum botão de missão em Heróis (Jogar, Continuar, Preparar…: a missão começa em Aventuras), nem o cartão de
 //     retomada, nem o "Próximo passo", e nenhum botão repetido com o mesmo rótulo;
 //   - Técnicas: no computador a busca e os filtros aparecem inteiros e o detalhe não corta o próprio botão; no celular
-//     há uma seta de voltar só ("‹ Heróis") e as abas Mochila e Técnicas;
+//     há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
 //   - nenhuma caixa dentro de caixa (regra 10) na lista, na Mochila e nas Técnicas. Caixa é um contêiner com borda
 //     nos quatro lados. Não contam: os controles (botão, campo, seletor, resumo de detalhes), que são folhas; peças
 //     redondas (medalhas, marcas e selos com raio de pelo menos 40% do lado menor); e traços finos de menos de 16 px
 //     (barras de vida e de XP);
+//   - Limpeza do herói (21/12): o painel não repete nome e classe; a faixa da Guilda sem título mantém status e
+//     botões; a barra do herói tem exatamente Inventário, Técnicas e Ficha, com a mesma largura e na mesma linha (a
+//     Ficha é ação, fora do tablist, e abre a ficha); nada no canto de cima do painel (sem Ficha nem ⋯ lá); cada cartão
+//     tem uma lixeira que pede confirmação ("Manter" não apaga nem abre o herói); sem filete vertical entre a lista e
+//     o painel no computador, com o respiro mantido;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
 //   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
@@ -106,6 +111,34 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     `${tag}: Heróis sem botão de missão, sem o cartão "Continuar" e sem "Próximo passo"${botoes.missao.length ? " (" + botoes.missao.join(", ") + ")" : ""}`);
   ok(!botoes.repetidos.length, `${tag}: nenhum botão repetido em Heróis${botoes.repetidos.length ? " (" + botoes.repetidos.join(", ") + ")" : ""}`);
 
+  // Lixeira no cartão: visível, com o nome do herói, pede confirmação e "Manter" não apaga nem abre o herói.
+  const lixeira = await p.evaluate(() => {
+    const b = document.querySelector("#personagens .card-personagem .ficha-apagar");
+    if (!b || !b.checkVisibility()) return null;
+    const r = b.getBoundingClientRect();
+    const card = b.closest(".card-personagem").getBoundingClientRect();
+    const noTopo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { rotulo: b.getAttribute("aria-label"), alvo: Math.min(r.width, r.height), dentro: r.left >= card.left && r.right <= card.right + 0.5,
+      clicavel: Boolean(noTopo && noTopo.closest(".ficha-apagar") === b), vista: document.querySelector("#tela-herois").dataset.vista || "" };
+  });
+  ok(lixeira && lixeira.rotulo === "Apagar Taro" && lixeira.alvo >= 43 && lixeira.dentro && lixeira.clicavel,
+    `${tag}: lixeira no cartão ("${lixeira && lixeira.rotulo}"), alvo de ${lixeira ? Math.round(lixeira.alvo) : 0} px, clicável`);
+  if (lixeira) {
+    await p.click("#personagens .card-personagem .ficha-apagar");
+    await p.waitForFunction(() => document.querySelector("dialog.confirmar[open]"), null, { timeout: 4000 }).catch(() => {});
+    const pede = await p.evaluate(() => {
+      const d = document.querySelector("dialog.confirmar[open]");
+      return d ? d.querySelector("#confirmar-titulo").textContent : "";
+    });
+    await p.screenshot({ path: `${out}/lixeira-${tag}.png` });
+    await p.evaluate(() => document.querySelector("dialog.confirmar[open] .botao-secundario")?.click());
+    await p.waitForTimeout(500);
+    const depois = await p.evaluate(() => ({ cartoes: document.querySelectorAll("#personagens .card-personagem").length,
+      aberto: Boolean(document.querySelector("dialog.confirmar[open]")), vista: document.querySelector("#tela-herois").dataset.vista || "" }));
+    ok(pede === "Apagar Taro?" && depois.cartoes === 1 && !depois.aberto && depois.vista === lixeira.vista,
+      `${tag}: a lixeira pede confirmação ("${pede}") e "Manter" mantém o herói sem abrir o painel (vista ${depois.vista || "-"})`);
+  }
+
   // Convite no fim da coluna, logo depois do bloco anterior, com o link e "Copiar link" lado a lado.
   const convite = await p.evaluate(() => {
     const ret = document.querySelector("#retorno-diario");
@@ -147,6 +180,52 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       `${tag}: mestre-detalhe, heróis à esquerda e o herói à direita com ${Math.round(md.largura * 100)}% da largura, topos a ${Math.round(md.topo)} px, cartão de ${Math.round(md.card)} px`);
   }
   await p.screenshot({ path: `${out}/mochila-${tag}.png`, fullPage: true });
+
+  // Painel do herói limpo: sem nome/classe repetidos, faixa sem título com status e botões, barra com 3 botões iguais.
+  const painel = await p.evaluate(() => {
+    const hub = document.querySelector("#hub");
+    const vis = (e) => Boolean(e && e.checkVisibility());
+    const barra = hub.querySelector(":scope > .hub-barra");
+    const itens = barra ? [...barra.querySelectorAll("button")].filter(vis) : [];
+    const caixas = itens.map((e) => e.getBoundingClientRect());
+    const rb = barra ? barra.getBoundingClientRect() : null;
+    const larguras = caixas.map((r) => r.width);
+    const topoBarra = rb ? rb.top : 0;
+    const faixa = hub.querySelector("#guilda-faixa");
+    const topoConteudo = Math.min(...[faixa, barra].filter(vis).map((e) => e.getBoundingClientRect().top));
+    const acima = [...hub.querySelectorAll("button, summary, a")].filter((e) => vis(e) && !e.closest(".hub-voltar")
+      && e.getBoundingClientRect().bottom <= topoConteudo + 1).map((e) => e.id || e.className);
+    return {
+      repetido: [...hub.querySelectorAll("h2, #hub-nome, #hub-classe, .hub-cabecalho, .hub-menu")].filter(vis).length,
+      tituloGuilda: Boolean(document.querySelector("#guilda-faixa-titulo")) || /Guilda do Arremate/.test(faixa ? faixa.textContent : ""),
+      status: vis(hub.querySelector("#hub-rank")) && hub.querySelector("#hub-rank").textContent.trim().length > 0,
+      botoesFaixa: vis(hub.querySelector("#guilda-ir")) && vis(hub.querySelector("#hub-achados")),
+      rotulos: itens.map((e) => e.textContent.replace(/\s+/g, " ").trim()),
+      abas: barra ? [...barra.querySelectorAll("[role=tab]")].map((e) => e.id) : [],
+      fichaForaDoTablist: Boolean(barra && barra.querySelector("#hub-perfil") && !barra.querySelector("#hub-perfil").closest("[role=tablist]")),
+      mesmaLargura: larguras.length ? Math.max(...larguras) - Math.min(...larguras) : 99,
+      mesmaLinha: caixas.length ? Math.max(...caixas.map((r) => r.top)) - Math.min(...caixas.map((r) => r.top)) : 99,
+      dentro: rb ? caixas.every((r) => r.left >= rb.left - 0.5 && r.right <= rb.right + 0.5 && r.top >= topoBarra - 0.5) : false,
+      inteiros: itens.every((e) => { const r = e.querySelector(".aba-rotulo"); return r && r.scrollWidth <= r.clientWidth + 1; }),
+      acima,
+      filete: getComputedStyle(hub).borderLeftWidth, respiro: parseFloat(getComputedStyle(hub).paddingLeft),
+    };
+  });
+  ok(!painel.repetido && !painel.tituloGuilda && painel.status && painel.botoesFaixa,
+    `${tag}: painel sem nome/classe repetidos; a faixa sem o título mantém o status e os botões (${JSON.stringify({ r: painel.repetido, t: painel.tituloGuilda, s: painel.status, b: painel.botoesFaixa })})`);
+  ok(painel.rotulos.join("|") === "Inventário|Técnicas|Ficha" && painel.abas.join("|") === "hub-tab-mochila|hub-tab-tecnicas" && painel.fichaForaDoTablist
+    && painel.mesmaLargura <= 1.5 && painel.mesmaLinha <= 1 && painel.dentro && painel.inteiros,
+    `${tag}: barra com ${painel.rotulos.join(", ")}, mesma largura (±${painel.mesmaLargura.toFixed(1)} px) e mesma linha, Ficha fora do tablist`);
+  ok(!painel.acima.length, `${tag}: canto de cima do painel limpo (nada antes da faixa e da barra${painel.acima.length ? ": " + painel.acima.join(", ") : ""})`);
+  if (!celular) ok(painel.filete === "0px" && painel.respiro >= 16,
+    `${tag}: sem linha vertical entre a lista e o painel (borda ${painel.filete}), respiro de ${painel.respiro} px`);
+  await p.click("#hub-perfil");
+  await p.waitForFunction(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()), null, { timeout: 5000 }).catch(() => {});
+  const fichaAbriu = await p.evaluate(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()));
+  await p.screenshot({ path: `${out}/ficha-${tag}.png` });
+  ok(fichaAbriu, `${tag}: Ficha na barra abre a ficha do herói`);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+  await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   const vazaMochila = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const aninhadasLista = await p.evaluate(caixasAninhadas, ["#tela-herois .herois-fila", "#hub"]);
   ok(!aninhadasLista.length, `${tag}: nenhuma caixa dentro de caixa na lista e na Mochila${aninhadasLista.length ? " (" + aninhadasLista.slice(0, 4).join("; ") + ")" : ""}`);
@@ -164,12 +243,14 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     return {
       cartas: vis(".tecnicas-hub .tec-carta").length,
       setas: vis("#hub .hub-voltar, .tecnicas-hub .tec-voltar").length,
-      abasHeroi: Boolean(document.querySelector("#hub > [role='tablist']")?.checkVisibility()),
+      abasHeroi: Boolean(document.querySelector("#hub > .hub-barra [role='tablist']")?.checkVisibility()),
+      filete: getComputedStyle(document.querySelector("#hub")).borderLeftWidth,
       filtrosInteiros: filtros ? [...filtros.children].every((c) => c.getBoundingClientRect().right <= caixaF.right + 0.5) : false,
       detalheInteiro: !det || !det.checkVisibility() || det.scrollHeight <= det.clientHeight + 1,
     };
   });
-  ok(tec.cartas > 0 && tec.abasHeroi, `${tag}: Técnicas em cartas (${tec.cartas}) com as abas Mochila e Técnicas à vista`);
+  ok(tec.cartas > 0 && tec.abasHeroi, `${tag}: Técnicas em cartas (${tec.cartas}) com a barra Inventário, Técnicas e Ficha à vista`);
+  if (!celular) ok(tec.filete === "0px", `${tag}: Técnicas também sem linha vertical entre a lista e o painel (borda ${tec.filete})`);
   if (celular) ok(tec.setas === 1, `${tag}: uma seta de voltar só nas Técnicas (${tec.setas})`);
   else ok(tec.filtrosInteiros && tec.detalheInteiro, `${tag}: filtros inteiros e o detalhe da técnica sem corte`);
   const aninhadasTec = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);

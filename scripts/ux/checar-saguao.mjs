@@ -73,12 +73,12 @@ for (const [w, h] of TAMANHOS) {
   ok(av.length >= 1 && av.every((a) => a.n === 1 && a.contraste), `${tam} Aventuras: ${av.length} cartão(ões), um botão legível cada (${av.map((a) => a.texto)})`);
   ok(!(await visivel(".pendencia-continuar")), `${tam} Aventuras sem o "Continuar" repetido`);
 
-  // Hub: XP no cartão (desktop), "Apagar" escondido no menu ⋯.
+  // Hub: XP no cartão (desktop); "Apagar" é a lixeira do cartão e pede confirmação (limpeza do herói, 21/12).
   await p.evaluate(() => document.querySelector("#tela-tab-herois").click()); await p.waitForTimeout(500);
-  ok(!(await visivel("#hub-apagar")), `${tam} "Apagar personagem" fora da vista até abrir o menu ⋯`);
-  await p.evaluate(() => document.querySelector(".hub-menu > summary").click()); await p.waitForTimeout(200);
-  ok(await visivel("#hub-apagar"), `${tam} menu ⋯ mostra "Apagar personagem"`);
-  await p.evaluate(() => { document.querySelector(".hub-menu").open = false; });
+  ok(await visivel("#personagens .card-personagem .ficha-apagar"), `${tam} lixeira à vista no cartão do herói`);
+  await p.evaluate(() => document.querySelector("#personagens .card-personagem .ficha-apagar").click()); await p.waitForTimeout(300);
+  ok(await visivel("dialog.confirmar[open]"), `${tam} a lixeira pede confirmação antes de apagar`);
+  await p.evaluate(() => document.querySelector("dialog.confirmar[open] .botao-secundario")?.click()); await p.waitForTimeout(300);
 
   for (const aba of ABAS) {
     await p.evaluate((t) => document.querySelector("#hub-tab-" + t).click(), aba); await p.waitForTimeout(700);

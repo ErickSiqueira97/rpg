@@ -221,26 +221,10 @@
       </section>
       <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
     </div>
-    <section id="hub" hidden aria-labelledby="hub-nome">
+    <section id="hub" hidden aria-label="Herói escolhido">
       <button type="button" id="hub-voltar" class="hub-voltar botao-icone" aria-label="Voltar para Seus heróis"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span aria-hidden="true">Heróis</span></button>
-      <header class="hub-cabecalho">
-        <div>
-          <h2 id="hub-nome"></h2>
-          <p id="hub-classe" class="muted"></p>
-        </div>
-        <div class="hub-cabecalho-acoes">
-          <button type="button" id="hub-perfil" class="botao-contorno" aria-label="Ficha do herói">Ficha</button>
-          <details class="menu-mais hub-menu">
-            <summary aria-label="Mais ações do herói">⋯</summary>
-            <div class="menu-mais-lista">
-              <button type="button" id="hub-apagar" class="link hub-apagar">Apagar personagem</button>
-            </div>
-          </details>
-        </div>
-      </header>
-      <section id="guilda-faixa" class="guilda-faixa" aria-labelledby="guilda-faixa-titulo">
+      <section id="guilda-faixa" class="guilda-faixa" aria-label="Rank e contratos">
         <div class="guilda-faixa-texto">
-          <h3 id="guilda-faixa-titulo">Guilda do Arremate</h3>
           <p id="hub-rank" class="hub-rank" hidden></p>
           <p id="hub-achado" class="muted" hidden></p>
         </div>
@@ -251,9 +235,12 @@
           <button id="hub-achados" type="button" class="botao-contorno">Livro dos Achados</button>
         </div>
       </section>
-      <div role="tablist" class="abas-pilula" aria-label="Hub do personagem">
-        <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Mochila</span></button>
-        <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6-6.6-1.9 6.6-1.9Z"/></svg><span class="aba-rotulo">Técnicas</span></button>
+      <div class="abas-pilula hub-barra">
+        <div role="tablist" class="hub-barra-abas" aria-label="Hub do personagem">
+          <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Inventário</span></button>
+          <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6-6.6-1.9 6.6-1.9Z"/></svg><span class="aba-rotulo">Técnicas</span></button>
+        </div>
+        <button type="button" id="hub-perfil" class="hub-barra-acao" aria-label="Ficha do herói"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.5h7.5L19 8v12.5H7Z"/><path d="M14.5 3.5V8H19"/><path d="M10 12.5h6M10 16h6"/></svg><span class="aba-rotulo">Ficha</span></button>
       </div>
       <div role="tabpanel" id="hub-painel-mochila" aria-labelledby="hub-tab-mochila">
         <section id="cidade-inventario" class="inventario" aria-label="Inventário"></section>

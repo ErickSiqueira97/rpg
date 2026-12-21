@@ -17,7 +17,10 @@ def test_menu_da_conta_tem_cada_item_uma_vez():
     assert html.count('id="abrir-feedback"') == 1 and "abrir-feedback-menu" not in html
     topo = html[html.index('<section id="lobby"'):html.index('<nav class="lobby-nav"')]
     assert "abrir-perfil" not in topo and 'id="sair"' not in topo and "Changelog" not in topo
-    assert 'aria-label="Ficha do herói">Ficha</button>' in html
+    # Limpeza da tela do herói (#357): a Ficha virou botão da barra de ações (ícone + rótulo, como
+    # Inventário e Técnicas) — continua existindo uma vez só, com o mesmo id e aria-label.
+    assert html.count('id="hub-perfil"') == 1
+    assert 'id="hub-perfil" class="hub-barra-acao" aria-label="Ficha do herói">' in html
 
 
 def test_sino_e_card_de_retomada():

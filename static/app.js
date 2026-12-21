@@ -2072,6 +2072,28 @@ async function carregarFichas() {
         mostrarHubNoCelular();
       });
     }
+    // Limpeza do herói (21/12): apagar mora no cartão, numa lixeira por herói (saiu o ⋯ do painel). O fluxo é o
+    // mesmo de antes, apagarPersonagem, que pede confirmação: nunca apaga num toque só.
+    const lixeira = document.createElement("button");
+    lixeira.type = "button";
+    lixeira.className = "ficha-apagar";
+    lixeira.setAttribute("aria-label", "Apagar " + (ficha.rotulo || ficha.nome));
+    lixeira.title = "Apagar " + (ficha.rotulo || ficha.nome);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    ["M4.5 7h15", "M9.5 7V4.5h5V7", "M6.5 7l1 13h9l1-13", "M10.5 11v5.5M13.5 11v5.5"].forEach((d) => {
+      const traco = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      traco.setAttribute("d", d);
+      svg.append(traco);
+    });
+    lixeira.append(svg);
+    lixeira.addEventListener("click", (event) => {
+      event.stopPropagation();
+      apagarPersonagem(ficha).catch((error) => say(error.message));
+    });
+    card.append(lixeira);
     if (acoes.childElementCount) card.append(acoes);
     grade.append(card);
   });
@@ -2169,12 +2191,6 @@ async function manterAtivo(ficha) {
   say((ficha.rotulo || ficha.nome) + " está ativo.");
   await carregarFichas();
 }
-
-document.querySelector("#hub-apagar").addEventListener("click", () => {
-  document.querySelector(".hub-menu").open = false;
-  const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
-  if (ficha) apagarPersonagem(ficha).catch((error) => say(error.message));
-});
 
 async function apagarPersonagem(ficha) {
   const ok = await rpgConfirmar({
@@ -2340,13 +2356,14 @@ function renderizarHub() {
   const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
   hub.hidden = !ficha;
   if (!ficha) return;
-  document.querySelector("#hub-nome").textContent = ficha.rotulo || ficha.nome;
-  const identidade = cidadeData && cidadeData.detalhamento && cidadeData.detalhamento.identidade;
-  document.querySelector("#hub-classe").textContent = (identidade && identidade.classe) || ficha.arquetipo || "";
+  // Limpeza do herói (21/12): o painel não repete o nome e a classe em destaque (o cartão escolhido e a barra de cima
+  // já nomeiam o herói). O nome fica só no rótulo da seção, para o leitor de tela saber de quem é o painel.
+  hub.setAttribute("aria-label", ficha.rotulo || ficha.nome);
   // Selo da Guilda: "Rank E" ou "Sem rank" (o mesmo formatador do motor, guilda.rotulo_rank, em /cidade).
   const selo = document.querySelector("#hub-rank");
   const guilda = cidadeData && cidadeData.guilda;
-  // Na faixa "Guilda do Arremate" o nome já está no título: o selo diz só o rank (sem repetir, regra 7).
+  // A faixa não tem título (o nome oficial da instituição é decisão de lore pendente): o selo diz só o rank, e o
+  // botão ao lado ("Ir à Guilda" / "Fazer a Prova") dá o contexto.
   selo.textContent = !guilda ? "" : guilda.rank ? "Rank " + guilda.rank : guilda.rotulo + " · a Prova abre os contratos";
   selo.hidden = !guilda;
   selo.dataset.rank = (guilda && guilda.rank) || "";

@@ -32,7 +32,10 @@ def test_lobby_tem_abas_reais_e_uma_tela_por_vez():
 
 def test_card_de_heroi_tem_um_botao_principal_e_loja_fica_num_lugar_so():
     corpo = APP.split('card.className = "card card-personagem";', 1)[1].split("grade.append(card);", 1)[0]
-    assert corpo.count('document.createElement("button")') == 2  # seletor (nome) + "Jogar"
+    # Seletor (nome), "Manter ativo" (só no adormecido) e a lixeira (ícone; limpeza do herói, 21/12). O "Jogar" saiu
+    # no redesenho de 19/12: a missão começa em Aventuras.
+    assert corpo.count('document.createElement("button")') == 3
+    assert corpo.count('className = "ficha-apagar"') == 1
     assert '"Jogar"' in corpo and '"Mochila"' not in corpo and '"Nova missão"' not in corpo
     assert HTML.count('id="abrir-loja"') == 1 and "hub-abrir-loja" not in HTML
 

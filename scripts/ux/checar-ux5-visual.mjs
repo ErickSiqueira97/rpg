@@ -55,7 +55,7 @@ const EXCECOES = [
   ".ficha-nome", ".inv-espaco", ".inv-celula", ".inv-ampliar", ".tec-carta", ".tec-mao-carta", ".medalha-tile",
   ".loja-cartao-abrir", ".saguao-assento-botao", ".bestiario-grade *", ".stat-tile", ".amigo-cartao .avatar",
   ".desafio-recentes-lista *", ".regra-curta > summary", ".duelo-oponente *", // cartões, tiles, dicas "?" e o nome no título do duelo
-  ".hub-menu > summary", ".hub-menu *",                                      // menu ⋯ do herói (itens de menu)
+  ".ficha-apagar", ".hub-barra-acao",                                         // lixeira do cartão (ícone) e Ficha (peso de aba)
   ".fechar-x",                                                               // o × padrão (UX5-03), terciário de ícone
   ".placar-retrato", ".atalho",                                              // retrato do placar e cartões de jogada do duelo
 ];
@@ -171,7 +171,7 @@ for (const [w, h] of TAMANHOS) {
   await medirTela(p, "Heróis");
   await p.screenshot({ path: `${out}/herois-${tam}.png` });
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true)); await p.waitForTimeout(500);
-  const hub = await p.evaluate(abasPilula, "#hub > [role=tablist]");
+  const hub = await p.evaluate(abasPilula, "#hub > .hub-barra");
   ok(hub && hub.pilula && hub.icones && !hub.cortadas.length, `${tam} hub: abas em pílula com ícone, nenhuma cortada (${JSON.stringify(hub)})`);
   for (const t of ["mochila", "tecnicas", "missao"]) {
     await p.evaluate((t) => document.querySelector("#hub-tab-" + t).click(), t);
