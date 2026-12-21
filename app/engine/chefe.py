@@ -42,6 +42,10 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     chefe = chefe_de_pe(world)
     if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}"):
         return None
+    from app.engine.npcs import distracao_preparada
+
+    if distracao_preparada(world, chefe, folded, intent):
+        return None  # distrair o guardião que se engana pelo segredo (o ritmo falso) não é convencê-lo
     return chefe
 
 

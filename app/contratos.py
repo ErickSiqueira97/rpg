@@ -177,10 +177,15 @@ CONTRAPESO = MissionScript(
         "abriu debaixo da torre do sino.",
         "Lá dentro, salas que giram como engrenagens e corredores que só ficam abertos enquanto o pêndulo vai. "
         "Quem para no lugar errado é empurrado de volta à entrada.",
-        "Para chegar ao fundo é preciso entender o ritmo: medir o vai e vem, ler as marcas dos antigos relojoeiros "
-        "ou seguir o som do contrapeso.",
-        "O Autômato do Contrapeso, guardião de bronze, protege o pêndulo mestre. Pode ser vencido, travado com uma "
-        "peça na engrenagem certa ou enganado com o ritmo falso.",
+        "Para chegar ao fundo é preciso entender o ritmo, e quem o sabia era o relojoeiro que mantinha a masmorra, "
+        "desaparecido e preso numa das salas que giram. O ritmo é do motor: examinar as marcas de manutenção dele, "
+        "medir o vai e vem do pêndulo, ler as pegadas de graxa em volta da base, seguir o som do contrapeso ou "
+        "falar com ele pela fresta. Cada pista vem de um teste; só a soma delas entrega o ritmo.",
+        "Depois das salas, a galeria do pêndulo, onde o Autômato do Contrapeso, guardião de bronze, patrulha no "
+        "compasso. Atravessá-la é furtividade contra os sentidos dele, que o barulho das engrenagens e a meia-luz "
+        "atrapalham: despercebido, o herói chega pelas costas dele; percebido, o Autômato vem em alerta. Só quem "
+        "entendeu o ritmo o engana com o ritmo falso ou o trava com uma peça na roda de escape; sem o ritmo, resta "
+        "passar no escuro e o confronto direto.",
         "Com o Autômato superado, falta decidir o pêndulo mestre: parar de vez e fechar a masmorra, devolver ao "
         "bairro a hora roubada ou entregar o pêndulo ao Cobrador de Horas, que oferece pagar bem.",
     ),
@@ -193,11 +198,117 @@ CONTRAPESO = MissionScript(
                        ("resistencias", ("perfurante",))),
     markers=(
         ("ritmoEntendido", "Ritmo da masmorra entendido", "narrativo"),
+        ("galeriaAtravessada", "Galeria do pêndulo atravessada", "narrativo"),
         ("automatoSuperado", "Autômato do Contrapeso superado", "inimigo"),
         ("destinoDoPendulo", "Destino do pêndulo mestre decidido", "final"),
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
     abertura=_abertura("O herói desce a escada sob a torre do sino, até a porta da masmorra do Contrapeso."),
+    # Mecânica declarada (docs/fases/fase-contratos-contrapeso.md): INVESTIGAÇÃO + FURTIVIDADE. O relojoeiro preso
+    # guarda o ritmo: só a soma das pistas (peso 4) marca ritmoEntendido. A galeria é furtividade contra a percepção
+    # do Autômato (travessia: só o motor marca galeriaAtravessada) e o ritmo é o que abre o preparo do encontro
+    # (distrair com o ritmo falso, travar pela roda de escape).
+    pontos=(
+        {"id": "marcas", "rotulo": "As marcas de manutenção do relojoeiro", "onde": "salas que giram",
+         "ator": "relojoeiro", "entrega": "O ciclo do pêndulo riscado a buril nas engrenagens e a roda de escape "
+         "marcada de vermelho.", "alimenta": "ritmoEntendido", "metodos": ["investigar"], "pistas": ["marcas"],
+         "equivalentes": [], "dica": "Vale examinar de perto as marcas de manutenção nas engrenagens das salas."},
+        {"id": "vaievem", "rotulo": "O vai e vem do pêndulo", "onde": "salas que giram", "ator": "relojoeiro",
+         "entrega": "O compasso em que os corredores abrem e fecham.", "alimenta": "ritmoEntendido",
+         "metodos": ["observar"], "pistas": ["vaievem"], "equivalentes": [],
+         "dica": "Vale medir com calma o vai e vem do pêndulo e contar as batidas."},
+        {"id": "graxa", "rotulo": "As pegadas de graxa em volta da base", "onde": "salas que giram",
+         "ator": "relojoeiro", "entrega": "Onde o relojoeiro ficou preso.", "alimenta": "ritmoEntendido",
+         "metodos": ["arredores"], "pistas": ["graxa"], "equivalentes": [],
+         "dica": "Vale olhar o chão em volta da base do pêndulo."},
+        {"id": "som", "rotulo": "O som do contrapeso", "onde": "salas que giram", "ator": "relojoeiro",
+         "entrega": "A oficina do relojoeiro, com o compasso escrito na parede.", "alimenta": "ritmoEntendido",
+         "metodos": ["seguir"], "pistas": ["som"], "equivalentes": [],
+         "dica": "Vale seguir o som do contrapeso pelos dutos, escutando até onde ele nasce."},
+        {"id": "fresta", "rotulo": "O relojoeiro preso", "onde": "salas que giram", "ator": "relojoeiro",
+         "entrega": "As batidas contadas pelo próprio relojoeiro.", "alimenta": "ritmoEntendido",
+         "metodos": ["conversar"], "pistas": ["batidas"], "equivalentes": [],
+         "dica": "Vale convencer o relojoeiro preso, pela fresta da sala que gira, a contar o ritmo."},
+        {"id": "galeria", "rotulo": "A galeria do pêndulo", "onde": "galeria do pêndulo", "ator": "automato",
+         "entrega": "A passagem até o Autômato.", "alimenta": "galeriaAtravessada", "metodos": ["furtivo"],
+         "pistas": [], "equivalentes": [],
+         "dica": "Vale atravessar a galeria em silêncio enquanto o Autômato patrulha; com o ritmo, dá para "
+                 "distraí-lo com o ritmo falso ou travá-lo pela roda de escape."},
+    ),
+    atores=(
+        # O Autômato vem primeiro: na galeria, a ação sem nome é com ele (o relojoeiro fica nas salas).
+        {
+            "id": "automato",
+            "perfil": "guarda",
+            "descricao": "guardião de bronze que patrulha a galeria no compasso do pêndulo: vai conferir o que foge "
+                         "do ritmo, protege a passagem e ataca quem encontra",
+            "percepcao": 6,  # constructo de guarda do nível 6: passiva 16, 9 na galeria (meia-luz −5, barulho −2)
+            "nomePublico": "Autômato do Contrapeso",
+            "nomeReal": "Autômato do Contrapeso",
+            "referencia": "o Autômato do Contrapeso",
+            "identidade": "é o guardião de bronze do pêndulo mestre",
+            "segredo": "anda no compasso do pêndulo: só se engana com o ritmo e só trava pela roda de escape",
+            "locais": ["galeria", "sala do automato"],
+            "inimigoId": "automato_contrapeso",
+            "travessia": {
+                "marco": "galeriaAtravessada",
+                "despercebida": "Você atravessa a galeria no intervalo das batidas: o Autômato segue a ronda sem "
+                                "saber que você está atrás dele.",
+                "porPouco": "Você atravessa a galeria, mas um passo seu sai do compasso: o Autômato vira a cabeça "
+                            "e não acha de onde veio.",
+                "percebida": "Você atravessa a galeria, mas o Autômato percebe: para a ronda e vem conferir, em "
+                             "alerta.",
+                "forca": "Você atravessa a galeria lutando com o Autômato.",
+            },
+            "preparo": {
+                "exige": "ritmoEntendido",
+                "distrair": "O Autômato não se vira para barulho fora do compasso: sem entender o ritmo, nada o "
+                            "distrai.",
+                "travar": {
+                    "padrao": r"\b(trav\w*|emperr\w*|calc[oa]\w*|enfio|encaixo|prendo|meto)\b.{0,60}"
+                              r"\b(engrenage\w*|roda|escape|catraca|mecanismo)\b",
+                    "cd": 14, "condicao": "impedido", "rodadas": 2,
+                    "linha": "A peça entra na roda de escape certa e o Autômato trava no meio do passo: impedido "
+                             "por 2 rodadas (quem o ataca tem vantagem).",
+                    "falha": "A peça escorrega da roda de escape com um estalo que ecoa pela galeria.",
+                    "semSegredo": "Sem saber qual engrenagem move o Autômato, a peça entra na roda errada e é "
+                                  "cuspida com um estalo.",
+                },
+            },
+        },
+        {
+            "id": "relojoeiro",
+            "perfil": "civil",
+            "descricao": "relojoeiro que mantinha a masmorra, preso numa sala que gira; fala do ritmo pela fresta e "
+                         "confia em quem entende de engrenagem",
+            "nomePublico": "Relojoeiro desaparecido",
+            "referencia": "o relojoeiro desaparecido",
+            "nomeReal": "Mestre Abílio Balancim",
+            "identidade": "é Mestre Abílio Balancim, que acertava o pêndulo mestre e deu corda ao Autômato",
+            "segredo": "o ritmo da masmorra (oito batidas abertas, uma fechada) e a engrenagem que trava o "
+                       "Autômato: a roda de escape",
+            "locais": ["salas que giram", "sala que gira", "oficina"],
+            "pistasParaIdentificar": 4,
+            "marcoAoIdentificar": "ritmoEntendido",
+            "pistas": [
+                {"id": "graxa", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Em volta da base do pêndulo, pegadas de graxa de relojoeiro param de repente no meio "
+                          "de uma sala que gira: ele ficou preso lá dentro."},
+                {"id": "vaievem", "metodo": "observar", "cd": 13, "peso": 1,
+                 "texto": "Medindo o vai e vem, você vê os corredores abrirem e fecharem no compasso do pêndulo: "
+                          "a cada nove batidas, uma passa fechada."},
+                {"id": "batidas", "metodo": "conversar", "cd": 13, "peso": 1,
+                 "texto": "O relojoeiro, pela fresta da sala que gira, ensina a contar o vai e vem: oito batidas "
+                          "abertas, uma fechada."},
+                {"id": "marcas", "metodo": "investigar", "cd": 14, "peso": 2,
+                 "texto": "Nas engrenagens das salas, as marcas de manutenção a buril contam o ciclo, oito riscos "
+                          "longos e um curto, e só uma roda está marcada de vermelho: a roda de escape."},
+                {"id": "som", "metodo": "seguir", "cd": 14, "peso": 2,
+                 "texto": "Seguindo o som do contrapeso pelos dutos, você chega à oficina do relojoeiro: na parede, "
+                          "o compasso escrito a giz e a roda de escape desenhada com um X, \"aqui o Autômato para\"."},
+            ],
+        },
+    ),
 )
 
 VALE = MissionScript(

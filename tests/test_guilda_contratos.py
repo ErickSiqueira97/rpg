@@ -64,7 +64,10 @@ def test_contratos_passam_no_validador_e_tem_mapa():
         assert validar_roteiro(c) == [], c.id
         mapa = mapa_da_missao(c.id)
         assert mapa is not None
-        assert len([n for n in mapa["nos"] if n["tipo"] == "objetivo"]) == 3, c.id
+        # Um objetivo no mapa por marco (3; o Contrapeso tem 4 com a galeria: docs/fases/fase-contratos-contrapeso.md).
+        objetivos = [n for n in mapa["nos"] if n["tipo"] == "objetivo"]
+        assert len(objetivos) == len(c.markers) >= 3, c.id
+        assert [n["id"] for n in objetivos] == [f"obj-{m[0]}" for m in c.markers], c.id
 
 
 def test_nomes_originais_e_no_maximo_um_em_cinco_com_mar():
