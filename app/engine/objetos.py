@@ -143,7 +143,7 @@ def _npc_presente(world: dict, nome: str) -> bool:
 def _portador_presente(world: dict, objeto: dict, dono: str, local: str) -> bool:
     """Quem carrega o objeto está na cena: pelo painel de NPCs ou, se ele ainda não entrou no painel, onde o objeto está.
 
-    A caixa do Farol começa com Maíra no cais antes de o narrador pôr Maíra no painel."""
+    Um objeto pode começar com um NPC que ainda não entrou no painel (o narrador ainda não o pôs em cena)."""
     conhecido = any(isinstance(n, dict) and _fold(n.get("nome")) == _fold(dono) for n in world.get("npcs") or [])
     if conhecido:
         return _npc_presente(world, dono)

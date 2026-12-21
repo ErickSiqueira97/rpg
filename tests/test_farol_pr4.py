@@ -150,20 +150,29 @@ def _caixa(world):
     return next(o for o in objetos.objetos(world) if o["id"] == "caixa_maira")
 
 
-def test_a_caixa_do_farol_e_objeto_rastreado_com_maira_no_cais():
+def test_a_caixa_do_farol_comeca_com_o_protagonista_desde_a_abertura():
+    """Decisão do Erick (21/12): Maíra entrega a caixa já na abertura. Ela começa com o protagonista, no cais,
+    e o histórico registra a entrega dela — a custódia nunca fica sem dono nem sem rastro."""
     world = initial_world(_heroi(), STARTER)
     caixa = _caixa(world)
-    assert caixa["portador"] == "Maíra" and objetos.mesmo_local(caixa["local"], world["local"])
-    assert "caixa de Maíra: com Maíra" in format_world(world)
+    assert caixa["portador"] == "protagonista" and objetos.mesmo_local(caixa["local"], world["local"])
+    assert caixa["historico"] == [{"turno": 0, "local": "cais", "portador": "Maíra"}]
+    assert "caixa de Maíra: com o protagonista" in format_world(world)
 
 
-def test_receber_a_caixa_de_maira_no_cais_passa_para_o_protagonista_com_historico():
+def test_a_custodia_segue_rastreada_depois_da_entrega_da_abertura():
+    """Da abertura em diante, só o motor muda a caixa de mãos: largar e pegar de novo movem a custódia
+    e cada passagem entra no histórico com o estado anterior."""
     world = initial_world(_heroi(), STARTER)
-    linhas = objetos.processar(world, "Recebo a caixa das mãos de Maíra.", turno=1)
+    linhas = objetos.processar(world, "Deixo a caixa no cais e sigo para a escada.", turno=2)
     caixa = _caixa(world)
-    assert caixa["portador"] == "protagonista", linhas
-    assert caixa["historico"][-1] == {"turno": 1, "local": "cais", "portador": "Maíra"}
-    assert caixa["local"] == world["local"]
+    assert caixa["portador"] == "" and objetos.mesmo_local(caixa["local"], "cais"), linhas
+    assert caixa["historico"][-1] == {"turno": 2, "local": "cais", "portador": "protagonista"}
+    local_da_largada = caixa["local"]
+    objetos.processar(world, "Volto e pego a caixa de novo.", turno=3)
+    caixa = _caixa(world)
+    assert caixa["portador"] == "protagonista"
+    assert caixa["historico"][-1] == {"turno": 3, "local": local_da_largada, "portador": ""}
 
 
 def test_narracao_que_poe_a_caixa_com_outra_pessoa_e_barrada():
@@ -172,14 +181,18 @@ def test_narracao_que_poe_a_caixa_com_outra_pessoa_e_barrada():
     assert any(p.startswith("OBJETOS") and "Maíra" in p for p in problemas), problemas
     problemas = memory.validar("Elói segura a caixa contra o peito.", world=world, resolved={})
     assert any(p.startswith("OBJETOS") for p in problemas), problemas
+    # Desde a abertura a caixa é do protagonista: nem de volta às mãos de Maíra a prosa a move sem o motor.
+    problemas = memory.validar("Maíra segura a caixa contra o peito.", world=world, resolved={})
+    assert any(p.startswith("OBJETOS") for p in problemas), problemas
 
 
 def test_narracao_fiel_ao_portador_passa():
     world = _farol_revelado("Elói Varela")
-    for texto in ("Maíra segura a caixa contra o peito.", "A caixa continua nas mãos de Maíra."):
+    for texto in ("Você carrega a caixa de Maíra contra o peito.", "Elói olha para a caixa que você carrega."):
         assert not [p for p in memory.validar(texto, world=world, resolved={}) if p.startswith("OBJETOS")], texto
-    _caixa(world)["portador"] = "protagonista"
-    texto = "Elói olha para a caixa que você carrega."
+    # Se o motor registrar a entrega de volta a Maíra, a prosa dela com a caixa volta a ser fiel.
+    _caixa(world)["portador"] = "Maíra"
+    texto = "Maíra segura a caixa contra o peito."
     assert not [p for p in memory.validar(texto, world=world, resolved={}) if p.startswith("OBJETOS")]
 
 
@@ -192,12 +205,12 @@ def test_segundo_conteudo_caderno_de_horacia_nao_muda_de_mao_na_prosa():
 
 # --------------------------------------------------------------------------- item 4 (achado 9): texto colado
 def test_nome_de_quem_carrega_o_objeto_tambem_e_separado():
-    """Playtest: "caixa deMaíra". Maíra não está no painel no começo do Farol; está na caixa."""
+    """Playtest: "caixa deMaíra". Maíra não está no painel no começo do Farol; o nome dela chega à cena pelo objeto."""
     world = initial_world(_heroi(), STARTER)
     texto, mudou = texto_da_cena("Ela estende a caixa deMaíra para você.", "Playtest Farol", "caju_playtest",
                                  world, {"mundo": world})
     assert texto == "Ela estende a caixa de Maíra para você." and mudou
-    assert "Maíra" in nomes_da_cena(world)
+    assert any("Maíra" in nome for nome in nomes_da_cena(world))
 
 
 def test_segundo_conteudo_nome_no_objeto_da_saga_e_separado():

@@ -23,6 +23,8 @@ Sem log do playtest (o relatório é a única fonte), cada item foi reproduzido 
 
 Correção: a caixa vira objeto do Farol (começa com Maíra, no cais) e a conferência passa a barrar a narração que
 põe um objeto rastreado nas mãos de quem não está com ele. Segundo conteúdo: o caderno de Horácia (`cicatriz-ato-1`).
+O portador inicial mudou depois, pela decisão do Erick de 21/12 (seção própria no fim): Maíra entrega a caixa ao
+protagonista já na abertura, e o histórico do objeto registra a entrega.
 
 ### Item 2 (achado 6): dano não aplicado — ABERTO (reproduzido)
 
@@ -98,13 +100,21 @@ com os totais. A regra do #227 (o chefe ataca antes) não muda.
    `beat_da_cena` separa o nome do herói no resumo.
 8. [x] Vizinhança, ruff e catraca (placar abaixo).
 9. [x] Checkpoint final, push e fila (head e operação no corpo do PR e na fila).
+10. [x] Decisão do Erick aplicada: a caixa começa com o protagonista (entrega de Maíra na abertura, histórico
+    registrando a entrega); testes de custódia atualizados; placar no corpo do PR.
 
-## Ponto para o Erick (gate criativo, fora deste PR)
+## Decisão do Erick (gate criativo) — APLICADA neste PR
 
-A caixa começa com Maíra, como dizem a abertura e o roteiro. Se o herói sobe ao topo sem recebê-la, o motor agora diz
-ao narrador que a caixa ficou com Maíra no cais, e a escolha final continua valendo. Se o desenho quiser que Maíra
-entregue a caixa logo na abertura, é uma linha no roteiro (`portador: "protagonista"`), mas muda a cena de abertura:
-fica para o Erick decidir.
+O gate era: a caixa começa com Maíra (abertura e roteiro originais) ou Maíra a entrega ao protagonista já na
+abertura? **O Erick decidiu em 21/12 (18:41): Maíra entrega a caixa já na abertura da missão.**
+
+Aplicação (PR próprio, aberto depois do merge do #355 — a vigia mergeou o #355 antes de este commit pousar):
+o objeto `caixa_maira` nasce com
+`portador: "protagonista"` e `historico` registrando a entrega (`{"turno": 0, "local": "cais", "portador": "Maíra"}`);
+o beat 2 do roteiro e o texto de `abertura` mostram a entrega na cena do cais. Da abertura em diante, a guarda é a
+mesma: só o motor muda a caixa de mãos, e a narração que a põe com outra pessoa (inclusive de volta com Maíra) sem
+registro é barrada. Os testes de custódia de `tests/test_farol_pr4.py` foram atualizados para o novo começo. O
+segundo conteúdo (caderno de Horácia, `cicatriz-ato-1`) não muda: a decisão é só sobre a caixa do Farol.
 
 ## Placares
 
