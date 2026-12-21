@@ -45,7 +45,7 @@ def _saldo(client_app, user, pid):
 
 
 @pytest.mark.parametrize("com_inimigo", [False, True], ids=["fora de combate", "em combate"])
-async def test_terceiro_sucesso_contra_a_morte_levanta_com_1_pv(mesa, monkeypatch, com_inimigo):
+async def test_terceiro_sucesso_contra_a_morte_so_levanta_sem_inimigo_de_pe(mesa, monkeypatch, com_inimigo):
     app, client, headers, sid, _pid, user = mesa
     store = app.state.store
     world = _cair(store, user, sid, sucessos=2, falhas=1)
@@ -55,9 +55,14 @@ async def test_terceiro_sucesso_contra_a_morte_levanta_com_1_pv(mesa, monkeypatc
     forcar_morte(monkeypatch, 15)
     await _turno(client, headers, sid)
     depois = store.saga_memory(user.id, sid)["mundo"]
-    assert depois["vida"] >= 1, depois.get("vida")
-    assert "caido" not in depois["condicoes"] and "inconsciente" not in depois["condicoes"]
-    assert depois["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
+    if com_inimigo:  # modo único (20/12): o Guarda não recua; golpeia o caído de perto (2 falhas) e a missão segue
+        assert depois["vida"] == 0 and "caido" in depois["condicoes"]
+        assert depois["inimigos"][0]["ativo"] and "recuou" not in depois["inimigos"][0]
+        assert depois["morte"] == {"sucessos": 0, "falhas": 2, "estavel": False}
+    else:
+        assert depois["vida"] >= 1, depois.get("vida")
+        assert "caido" not in depois["condicoes"] and "inconsciente" not in depois["condicoes"]
+        assert depois["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
     assert depois["objetivoStatus"] == "ativa" and not depois.get("derrota")
 
 

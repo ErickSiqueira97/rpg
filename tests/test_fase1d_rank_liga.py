@@ -19,7 +19,8 @@ def test_um_formatador_so_de_rank():
 def test_ato_acima_do_nivel_avisa_no_cartao_antes_de_entrar():
     assert aviso_de_nivel(5, {"nivel": 2})["avisoNivel"].startswith("Acima do seu nível: ato para o nível 5")
     assert aviso_de_nivel(3, {"nivel": 3}) == {} and aviso_de_nivel(5, None) == {}
-    assert "ato.avisoNivel ||" in (STATIC / "app.js").read_text(encoding="utf-8")
+    # Aventuras por rank (20/12): o aviso do ato da vez está nos fatos do detalhe, acima do "Iniciar".
+    assert "proximo && proximo.avisoNivel]" in (STATIC / "aventuras.js").read_text(encoding="utf-8")
 
 
 def test_pos_partida_da_liga_uma_vez_e_so_no_fim():

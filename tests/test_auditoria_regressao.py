@@ -4,6 +4,7 @@ import json
 
 import httpx
 import pytest
+from conftest import farol_sem_atores  # noqa: E402
 
 from app.catalog import ensure_level_one_marks
 from app.config import Settings
@@ -145,9 +146,10 @@ def test_sem_bonus_disponivel_nada_e_rolado():
 
 # ---------- Teste 4: guardião na entrada, personagem no alto ----------
 
-def test_guardiao_inativo_nao_ataca_e_personagem_nao_se_move():
+@pytest.mark.parametrize("roteiro", [STARTER, farol_sem_atores()], ids=["com-ator", "sem-ator"])
+def test_guardiao_inativo_nao_ataca_e_personagem_nao_se_move(roteiro):
     hero = _hero()
-    world = initial_world(hero, STARTER)
+    world = initial_world(hero, roteiro)
     world["local"] = "alto do farol"
     res = _run(hero, world, "investigo a caixa no alto do farol", _intent(tipo="ataque", intencao="atacar", zona="longe", alvo="caixa"))
     guardiao = res["mundo"]["inimigos"][0]
@@ -156,7 +158,9 @@ def test_guardiao_inativo_nao_ataca_e_personagem_nao_se_move():
     assert _sem_ataque(res)
     # A IA não vê o Guardião como "em combate".
     shown = format_world(res["mundo"])
-    assert "fora de combate" in shown and "em combate" not in shown.replace("fora de combate", "")
+    assert "em combate" not in shown.replace("fora de combate", "")
+    # Sem ator, ele vem na lista de inimigos; com ator, só no bloco dele, que também diz que não ataca sozinho.
+    assert ("não ataca, não foge" if roteiro.atores else "fora de combate") in shown
 
 
 def test_ia_nao_move_nem_ativa_inimigo_sem_acao_do_jogador():

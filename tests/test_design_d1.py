@@ -24,6 +24,10 @@ def _js() -> str:
     return (RAIZ / "static" / "app.js").read_text(encoding="utf-8")
 
 
+def _aventuras() -> str:
+    return (RAIZ / "static" / "aventuras.js").read_text(encoding="utf-8")
+
+
 def _css() -> str:
     return (RAIZ / "static" / "ux.css").read_text(encoding="utf-8")
 
@@ -91,29 +95,27 @@ async def test_api_saga_bloqueada_sem_abrir_ato_no_mapa(tmp_path, monkeypatch):
 
 
 def test_preparacao_segue_o_cartao_a_vista():
-    js = _js()
-    catalogo = js.split("function renderizarCatalogoMissoes()")[1].split("function cartaCarrosselMissao")[0]
-    muda = catalogo.split("aoMudar: (i) => {")[1].split("},")[0]
-    assert "select.value = itens[i].m.id" in muda and "renderizarPreparacao()" in muda
-    assert "!missoesEscolhaPeloJogador && itens[inicio]" not in catalogo
-    prep = js.split("function renderizarPreparacao()")[1].split("\n}\n")[0]
-    assert 'missao.liberada === false' in prep
-    assert "iniciar.disabled = !cidadePersonagemId || bloqueada;" in prep
-    assert "Escolhida para a preparação" not in js  # regra 7: não repetir o que a preparação já mostra
+    # Aventuras por rank (20/12): não há mais uma missão "escolhida" à parte. O detalhe abre embaixo do cartão tocado, com
+    # os dados do mesmo item, e o bloqueado não ganha o botão de começar.
+    mod = _aventuras()
+    assert "x.id === aberto ? [cartaoGuardado(x, vista, novos), detalhe(x, vista)]" in mod
+    acao = mod.split("function blocoDaAcao(item, vista) {")[1].split("\n}\n")[0]
+    assert 'item.status !== "bloqueada" && item.iniciar && comHeroi' in acao and "() => iniciar(item.iniciar, principal)" in acao
+    assert "liberada: m.liberada !== false" in mod and 'if (!item.liberada) return "bloqueada";' in mod
+    assert "Escolhida para a preparação" not in _js() + mod  # regra 7: não repetir o que o detalhe já mostra
 
 
 def test_bloqueado_nunca_oferece_jogar_nos_detalhes_da_saga():
-    js = _js()
-    assert "function atoJogavel(saga, ato)" in js
-    saga = js.split("function cartaoSaga(")[1].split("async function criarMissao")[0]
-    assert "botao: atoJogavel(saga, ato) ?" in saga
-    assert 'travadoPeloRank ? "Bloqueado"' in saga
-    assert saga.index("if (travadoPeloRank)") < saga.index('"Jogar o Ato "')
-    # UX5-02 (R3): o cartão bloqueado não tem botão; o caminho até a Prova é um aviso único no topo da tela
-    # (static/aventuras.js; eram três, um por seção, até a auditoria de 19/12).
-    assert "desbloquear: caminhoParaDestravar(" not in js
-    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
-    assert "avisoDaProva(" not in js and aventuras.count('"Faça a Prova da Guilda para liberar "') == 1
+    mod = _aventuras()
+    # O ato da vez travado pelo rank bloqueia a saga inteira: sem Iniciar nem Abrir mesa no detalhe.
+    saga = mod.split("function daSaga(s) {")[1].split("\n}\n")[0]
+    assert "const travado = Boolean(proximo && proximo.liberada === false);" in saga
+    assert "liberada: s.liberada !== false && !travado" in saga and "faltam: (travado ? proximo.faltam : s.faltam)" in saga
+    acao = mod.split("function blocoDaAcao(item, vista) {")[1].split("\n}\n")[0]
+    assert acao.count('item.status !== "bloqueada"') == 1 and "item.mesa && item.liberada" in acao
+    # UX5-02 (R3): o cartão bloqueado não tem botão; o caminho até a Prova é um aviso único no topo da tela.
+    assert "desbloquear: null" in mod and "caminhoParaDestravar(" not in _js() + mod
+    assert mod.count('"Faça a Prova da Guilda para liberar "') == 1 and "Faça a Prova da Guilda para liberar" not in _js()
 
 
 def test_faixa_da_guilda_no_hub_a_um_toque():
@@ -124,9 +126,9 @@ def test_faixa_da_guilda_no_hub_a_um_toque():
     js = _js()
     assert 'document.querySelector("#guilda-ir").addEventListener("click"' in js
     ir = js.split("async function irAGuilda()")[1].split("\n}\n")[0]
-    # Fase 4.1: a Guilda abre em Aventuras, no cartão da Guilda (a aba Missão do herói saiu).
-    assert 'irParaAventuras("guilda")' in ir and "missaoDaGuilda(missoesCatalogo)" in ir
-    escolha = js.split("function missaoDaGuilda(lista)")[1].split("\n}\n")[0]
+    # Aventuras por rank (20/12): a Guilda abre em Aventuras, já no rank e no detalhe da Prova ou do primeiro contrato livre.
+    assert "irParaAventuras();" in ir and "(await painelAventuras()).abrirGuilda();" in ir
+    escolha = _aventuras().split("export async function abrirGuilda() {")[1].split("\n}\n")[0]
     assert "m.sugerida" in escolha and "m.contrato" in escolha and "m.liberada !== false" in escolha
 
 

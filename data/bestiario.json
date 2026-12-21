@@ -2111,6 +2111,16 @@
    "lore": "Duplo de vidro que se alimenta dos rostos de quem se perde no labirinto sob Calix; nasceu da vaidade de quem o ergueu.",
    "pergunta": "De quem é o rosto que o Reflexo Faminto mais quer roubar?",
    "pista": "Vive no coração do labirinto de espelhos, sob Calix."
+  },
+  "rei_sem_sombra": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Rei espectral de um reino que a própria sombra devorou; sentado há séculos no trono sob Ferrofundo, rouba as sombras dos vivos para não ser esquecido.",
+   "pergunta": "Qual é o nome esquecido do Rei Aldrek, que o trono aceita ouvir?",
+   "pista": "Espera na câmara do trono, no fundo da mina de Ferrofundo."
   }
  },
  "rotina": {
@@ -2336,6 +2346,35 @@
   }
  },
  "srd": {
+  "abutre_gigante": {
+   "nome": "Abutre Gigante",
+   "origem_srd": "monsters:giant-vulture",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 11,
+   "ca": 10,
+   "ataque": 2,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 0,
+    "vigor": 2,
+    "intelecto": -2,
+    "percepcao": 1,
+    "essencia": -2
+   },
+   "resistencias": [
+    "necrotico"
+   ],
+   "lore": "Um abutre enorme que segue os viajantes cansados e espera que caiam.",
+   "pergunta": "Por que ele sempre sabe quem vai cair primeiro?",
+   "pista": "Sombras circulando no céu das ruínas de Cinzário."
+  },
   "alce_de_galhada": {
    "nome": "Alce",
    "origem_srd": "monsters:elk",
@@ -2414,6 +2453,32 @@
    "pergunta": "O que tem dentro da couraça que soa oco quando bate?",
    "pista": "Pedras quebradas por uma cauda nas ruínas de Cinzário."
   },
+  "aranha_fugidia": {
+   "nome": "Aranha Fugidia",
+   "origem_srd": "monsters:phase-spider",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "avesso",
+   "tipo": "monstruosidade",
+   "vida": 12,
+   "ca": 14,
+   "ataque": 3,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 3,
+    "vigor": 1,
+    "intelecto": -2,
+    "percepcao": 0,
+    "essencia": -2
+   },
+   "lore": "Uma aranha que some no ar e reaparece atrás da presa.",
+   "pergunta": "Para onde ela vai quando some?",
+   "pista": "Teias que começam no nada nas Galerias do Avesso."
+  },
   "aranha_gigante": {
    "nome": "Aranha Gigante",
    "origem_srd": "monsters:giant-spider",
@@ -2473,6 +2538,52 @@
    "lore": "Uma aranha que não tece teia: corre atrás da presa pelas galerias, rápida como um cão.",
    "pergunta": "O que ela carrega nas costas que brilha no escuro?",
    "pista": "Marcas de oito patas na poeira das Galerias do Avesso."
+  },
+  "arca_faminta": {
+   "nome": "Arca Faminta",
+   "origem_srd": "monsters:mimic",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "metronomo",
+   "tipo": "monstruosidade",
+   "vida": 18,
+   "ca": 12,
+   "ataque": 3,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 1,
+    "vigor": 2,
+    "intelecto": -3,
+    "percepcao": 1,
+    "essencia": -1
+   },
+   "imunidades": [
+    "acido"
+   ],
+   "imunesCondicao": [
+    "caido"
+   ],
+   "lore": "Uma criatura que se disfarça de baú, porta ou caixote e gruda em quem toca nela.",
+   "pergunta": "O que ela imita quando ninguém está olhando?",
+   "pista": "Um baú que não estava lá ontem nas engrenagens do Metrônomo.",
+   "especial": {
+    "nome": "Pseudópode",
+    "salvaguarda": "forca",
+    "cd": 13,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 1,
+    "tipoDano": "contundente",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
   },
   "arminho_gigante": {
    "nome": "Arminho Gigante",
@@ -2573,6 +2684,66 @@
    "pergunta": "Quem está na próxima linha da lista dele?",
    "pista": "Mortes sem testemunha nas Galerias do Avesso."
   },
+  "ave_talhadeira": {
+   "nome": "Ave-Talhadeira",
+   "origem_srd": "monsters:axe-beak",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "vespera",
+   "tipo": "monstruosidade",
+   "vida": 9,
+   "ca": 11,
+   "ataque": 2,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": -4,
+    "percepcao": 0,
+    "essencia": -3
+   },
+   "lore": "Uma ave alta que não voa, de bico duro como lâmina, que corre atrás de quem invade o ninho.",
+   "pergunta": "Por que ela ataca carroças e deixa os viajantes a pé em paz?",
+   "pista": "Carroças com rasgos fundos nos arredores de Véspera."
+  },
+  "basilisco": {
+   "nome": "Basilisco",
+   "origem_srd": "monsters:basilisk",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 15,
+   "ca": 15,
+   "ataque": 3,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 3,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": -1,
+    "vigor": 2,
+    "intelecto": -4,
+    "percepcao": -1,
+    "essencia": -2
+   },
+   "lore": "Um lagarto de oito patas cujo olhar endurece a carne de quem o encara.",
+   "pergunta": "Quem cobriu os espelhos das ruínas, e para protegê-lo ou se proteger?",
+   "pista": "Estátuas de pessoas assustadas nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Olhar de Pedra",
+    "salvaguarda": "vigor",
+    "cd": 12,
+    "recarga": 3,
+    "condicao": "petrificado",
+    "rodadas": 1
+   }
+  },
   "bode_gigante": {
    "nome": "Bode Gigante",
    "origem_srd": "monsters:giant-goat",
@@ -2625,6 +2796,94 @@
    "pergunta": "Quem é o patrão que nunca aparece, mas sempre recebe?",
    "pista": "Oficinas quebradas nas engrenagens do Metrônomo, sempre na véspera do pagamento."
   },
+  "cao_de_duas_cabecas": {
+   "nome": "Cão de Duas Cabeças",
+   "origem_srd": "monsters:death-dog",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 12,
+   "ca": 12,
+   "ataque": 2,
+   "dado": 4,
+   "qtdDados": 2,
+   "danoMod": 0,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 2,
+    "vigor": 2,
+    "intelecto": -4,
+    "percepcao": 1,
+    "essencia": -2
+   },
+   "imunesCondicao": [
+    "cego",
+    "enfeiticado",
+    "surdo",
+    "amedrontado",
+    "atordoado",
+    "inconsciente"
+   ],
+   "lore": "Um cão magro de duas cabeças, de mordida que deixa doente quem escapa.",
+   "pergunta": "Qual das duas cabeças manda, e o que acontece quando discordam?",
+   "pista": "Uivos em duas vozes nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Mordida Pestilenta",
+    "salvaguarda": "vigor",
+    "cd": 12,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 1,
+    "tipoDano": "perfurante",
+    "condicao": "envenenado",
+    "rodadas": 2
+   }
+  },
+  "capa_de_breu": {
+   "nome": "Capa-de-Breu",
+   "origem_srd": "monsters:darkmantle",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "avesso",
+   "tipo": "aberracao",
+   "vida": 10,
+   "ca": 11,
+   "ataque": 3,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "contundente",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": -4,
+    "percepcao": 0,
+    "essencia": -3
+   },
+   "lore": "Uma criatura que pende do teto como uma capa e cai sobre a presa, apagando toda a luz.",
+   "pergunta": "O que ela come nos meses em que ninguém desce às galerias?",
+   "pista": "Tochas apagadas de repente nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Abraço Escuro",
+    "salvaguarda": "forca",
+    "cd": 13,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 1,
+    "tipoDano": "contundente",
+    "condicao": "cego",
+    "rodadas": 2
+   }
+  },
   "capitao_saqueador": {
    "nome": "Capitão Saqueador",
    "origem_srd": "monsters:pirate-captain",
@@ -2650,6 +2909,32 @@
    "lore": "O capitão de um bando de saqueadores, conhecido pela capa vermelha e pela palavra que sempre cumpre.",
    "pergunta": "Por que ele devolve metade do que rouba a quem mais precisa?",
    "pista": "Carroças vazias e bilhetes educados nos arredores de Véspera."
+  },
+  "cavaleiro_aranha": {
+   "nome": "Cavaleiro-Aranha",
+   "origem_srd": "monsters:drider",
+   "nivel": 6,
+   "rank": "C",
+   "lugar": "avesso",
+   "tipo": "monstruosidade",
+   "vida": 45,
+   "ca": 18,
+   "ataque": 4,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 4,
+   "tipoDano": "veneno",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 4,
+    "vigor": 4,
+    "intelecto": 1,
+    "percepcao": 3,
+    "essencia": 1
+   },
+   "lore": "Metade gente, metade aranha, um condenado que caça nas galerias com arco e veneno.",
+   "pergunta": "Que crime o transformou nisso, e quem deu a sentença?",
+   "pista": "Flechas envenenadas nas Galerias do Avesso."
   },
   "cavaleiro_caido": {
    "nome": "Cavaleiro Caído",
@@ -2835,6 +3120,129 @@
     "danoMod": 1,
     "tipoDano": "contundente",
     "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
+  "cocatriz": {
+   "nome": "Cocatriz",
+   "origem_srd": "monsters:cockatrice",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "aquarela",
+   "tipo": "monstruosidade",
+   "vida": 10,
+   "ca": 11,
+   "ataque": 2,
+   "dado": 4,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": -2,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": -4,
+    "percepcao": 1,
+    "essencia": -3
+   },
+   "imunesCondicao": [
+    "petrificado"
+   ],
+   "lore": "Uma ave feia de cauda de lagarto, cuja bicada deixa a carne dura como pedra.",
+   "pergunta": "De onde vêm as estátuas de bicho espalhadas pelo galinheiro abandonado?",
+   "pista": "Galinhas de pedra nas ladeiras da Aquarela.",
+   "especial": {
+    "nome": "Bicada de Pedra",
+    "salvaguarda": "vigor",
+    "cd": 11,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 0,
+    "tipoDano": "perfurante",
+    "condicao": "petrificado",
+    "rodadas": 1
+   }
+  },
+  "comedor_de_monturo": {
+   "nome": "Comedor de Monturo",
+   "origem_srd": "monsters:otyugh",
+   "nivel": 5,
+   "rank": "C",
+   "lugar": "avesso",
+   "tipo": "aberracao",
+   "vida": 35,
+   "ca": 14,
+   "ataque": 3,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 5,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 0,
+    "vigor": 3,
+    "intelecto": -2,
+    "percepcao": 1,
+    "essencia": -2
+   },
+   "lore": "Uma criatura de três pernas e tentáculos que vive no lixo e come o que ninguém quer.",
+   "pergunta": "Quem joga o lixo no buraco onde ele vive, e o que mais joga junto?",
+   "pista": "Montes de lixo que somem nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Mordida Pestilenta",
+    "salvaguarda": "vigor",
+    "cd": 15,
+    "recarga": 3,
+    "dano": [
+     3,
+     6
+    ],
+    "danoMod": 4,
+    "tipoDano": "perfurante",
+    "condicao": "envenenado",
+    "rodadas": 2
+   }
+  },
+  "couraca_que_salta": {
+   "nome": "Couraça-que-Salta",
+   "origem_srd": "monsters:bulette",
+   "nivel": 5,
+   "rank": "C",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 32,
+   "ca": 17,
+   "ataque": 4,
+   "dado": 12,
+   "qtdDados": 1,
+   "danoMod": 3,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 0,
+    "vigor": 4,
+    "intelecto": -4,
+    "percepcao": 0,
+    "essencia": -3
+   },
+   "lore": "Uma fera de couraça grossa que nada por baixo da terra e salta para esmagar a presa.",
+   "pergunta": "O que faz ela subir à superfície, se lá embaixo tem tanta comida?",
+   "pista": "A terra que treme e se abre nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Salto Esmagador",
+    "salvaguarda": "agilidade",
+    "cd": 15,
+    "recarga": 3,
+    "dano": [
+     3,
+     6
+    ],
+    "danoMod": 3,
+    "tipoDano": "contundente",
+    "condicao": "caido",
     "rodadas": 2
    }
   },
@@ -3045,6 +3453,46 @@
    "pergunta": "Quem os chama com um apito que só eles escutam?",
    "pista": "Um rio de pelos correndo por baixo das engrenagens do Metrônomo."
   },
+  "escavador_de_acido": {
+   "nome": "Escavador de Ácido",
+   "origem_srd": "monsters:ankheg",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 14,
+   "ca": 14,
+   "ataque": 3,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 0,
+    "vigor": 2,
+    "intelecto": -5,
+    "percepcao": 1,
+    "essencia": -2
+   },
+   "lore": "Um inseto enorme que cava por baixo da terra e sobe de repente, cuspindo ácido.",
+   "pergunta": "O que ele procura tão fundo nas cinzas?",
+   "pista": "Buracos que surgem de um dia para outro nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Bote que Prende",
+    "salvaguarda": "forca",
+    "cd": 13,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 2,
+    "tipoDano": "cortante",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
   "escorpiao_gigante": {
    "nome": "Escorpião Gigante",
    "origem_srd": "monsters:giant-scorpion",
@@ -3110,6 +3558,40 @@
    "lore": "Um espião que vende segredos a quem pagar mais e some antes de ser pego.",
    "pergunta": "Qual segredo ele ainda não vendeu, e para quem guarda?",
    "pista": "Bilhetes cifrados escondidos nas engrenagens do Metrônomo."
+  },
+  "estalagmite_viva": {
+   "nome": "Estalagmite Viva",
+   "origem_srd": "monsters:roper",
+   "nivel": 5,
+   "rank": "C",
+   "lugar": "avesso",
+   "tipo": "aberracao",
+   "vida": 29,
+   "ca": 17,
+   "ataque": 4,
+   "dado": 6,
+   "qtdDados": 2,
+   "danoMod": 2,
+   "tipoDano": "contundente",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": -1,
+    "vigor": 3,
+    "intelecto": -2,
+    "percepcao": 3,
+    "essencia": -2
+   },
+   "lore": "Uma criatura que parece uma pedra do teto e lança tentáculos grudentos em quem passa.",
+   "pergunta": "Quantas das pedras da galeria são mesmo pedras?",
+   "pista": "Viajantes puxados para o alto nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Tentáculo",
+    "salvaguarda": "forca",
+    "cd": 14,
+    "recarga": 3,
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
   },
   "falcao_de_sangue": {
    "nome": "Falcão de Sangue",
@@ -3196,6 +3678,72 @@
    "lore": "Um guerreiro das colinas que entra em fúria e não sente os golpes até a luta acabar.",
    "pergunta": "O que ele grita antes de atacar, que ninguém da cidade entende?",
    "pista": "Pastores feridos nas ladeiras da Aquarela."
+  },
+  "gancho_da_rocha": {
+   "nome": "Gancho-da-Rocha",
+   "origem_srd": "monsters:grick",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "avesso",
+   "tipo": "aberracao",
+   "vida": 17,
+   "ca": 14,
+   "ataque": 2,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 3,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 2,
+    "vigor": 0,
+    "intelecto": -4,
+    "percepcao": 2,
+    "essencia": -3
+   },
+   "lore": "Um verme de pele de pedra que espera parado e agarra quem passa com quatro tentáculos.",
+   "pergunta": "Quanto tempo ele aguenta sem se mexer antes de sentir fome?",
+   "pista": "Pedras que parecem se mexer nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Tentáculos",
+    "salvaguarda": "forca",
+    "cd": 12,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 3,
+    "tipoDano": "cortante",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
+  "garra_de_penas": {
+   "nome": "Garra-de-Penas",
+   "origem_srd": "monsters:owlbear",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "vespera",
+   "tipo": "monstruosidade",
+   "vida": 20,
+   "ca": 13,
+   "ataque": 4,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 3,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 1,
+    "vigor": 3,
+    "intelecto": -4,
+    "percepcao": 1,
+    "essencia": -2
+   },
+   "lore": "Um bicho de corpo de urso e cabeça de coruja, que grita na mata e abraça até quebrar.",
+   "pergunta": "Ele nasceu assim, ou alguém o fez?",
+   "pista": "Gritos de coruja grossos demais nos arredores de Véspera."
   },
   "gladiador_fugido": {
    "nome": "Gladiador Fugido",
@@ -3303,6 +3851,114 @@
     "rodadas": 2
    }
   },
+  "grifo": {
+   "nome": "Grifo",
+   "origem_srd": "monsters:griffon",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "aquarela",
+   "tipo": "monstruosidade",
+   "vida": 18,
+   "ca": 12,
+   "ataque": 4,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 2,
+    "vigor": 3,
+    "intelecto": -4,
+    "percepcao": 1,
+    "essencia": -1
+   },
+   "lore": "Metade águia, metade leão, que mergulha do céu e leva a presa nas garras.",
+   "pergunta": "Por que ele protege um ninho que não tem ovos?",
+   "pista": "Cavalos levados pelo ar nas ladeiras da Aquarela.",
+   "especial": {
+    "nome": "Garras que Prendem",
+    "salvaguarda": "forca",
+    "cd": 14,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 3,
+    "tipoDano": "perfurante",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
+  "harpia": {
+   "nome": "Harpia",
+   "origem_srd": "monsters:harpy",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "aquarela",
+   "tipo": "monstruosidade",
+   "vida": 12,
+   "ca": 11,
+   "ataque": 2,
+   "dado": 4,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 1,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": -2,
+    "percepcao": 0,
+    "essencia": 1
+   },
+   "lore": "Uma mulher-ave que canta tão bonito que o viajante sai da trilha para a beira do barranco.",
+   "pergunta": "Que canção ela canta, que ninguém consegue repetir depois?",
+   "pista": "Viajantes perdidos nas ladeiras da Aquarela, falando de uma música.",
+   "especial": {
+    "nome": "Canto que Atrai",
+    "salvaguarda": "percepcao",
+    "cd": 11,
+    "recarga": 3,
+    "condicao": "enfeiticado",
+    "rodadas": 2
+   }
+  },
+  "hidra": {
+   "nome": "Hidra",
+   "origem_srd": "monsters:hydra",
+   "nivel": 8,
+   "rank": "B",
+   "lugar": "aquarela",
+   "tipo": "monstruosidade",
+   "vida": 82,
+   "ca": 15,
+   "ataque": 6,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 3,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 5,
+    "agilidade": 1,
+    "vigor": 5,
+    "intelecto": -4,
+    "percepcao": 0,
+    "essencia": -2
+   },
+   "imunesCondicao": [
+    "cego",
+    "enfeiticado",
+    "surdo",
+    "amedrontado",
+    "atordoado",
+    "inconsciente"
+   ],
+   "lore": "Uma serpente de muitas cabeças que mora no pântano e só cresce quando ferida.",
+   "pergunta": "Quantas cabeças ela tinha quando chegou?",
+   "pista": "Charcos secos e árvores mordidas nas ladeiras da Aquarela."
+  },
   "hiena_gigante": {
    "nome": "Hiena Gigante",
    "origem_srd": "monsters:giant-hyena",
@@ -3328,6 +3984,32 @@
    "lore": "Uma hiena alta como um bezerro, que ri antes de atacar e não larga o que morde.",
    "pergunta": "Do que ela ri, se está sempre sozinha?",
    "pista": "Risadas ao longe nas noites das ruínas de Cinzário."
+  },
+  "hipogrifo": {
+   "nome": "Hipogrifo",
+   "origem_srd": "monsters:hippogriff",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "aquarela",
+   "tipo": "monstruosidade",
+   "vida": 11,
+   "ca": 11,
+   "ataque": 3,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": -4,
+    "percepcao": 1,
+    "essencia": -1
+   },
+   "lore": "Metade águia, metade cavalo, que defende o ninho no alto das ladeiras com bico e casco.",
+   "pergunta": "Quem tentou domar o primeiro, e por que desistiu?",
+   "pista": "Penas grandes e marcas de casco nas ladeiras da Aquarela."
   },
   "hipopotamo": {
    "nome": "Hipopótamo",
@@ -3709,6 +4391,47 @@
    "pergunta": "Quem é o lobo de olho branco que a matilha segue sem nunca rosnar?",
    "pista": "Uivos ao entardecer nos arredores de Véspera."
   },
+  "lobo_da_geada": {
+   "nome": "Lobo da Geada",
+   "origem_srd": "monsters:winter-wolf",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "vespera",
+   "tipo": "monstruosidade",
+   "vida": 29,
+   "ca": 13,
+   "ataque": 4,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 1,
+    "vigor": 2,
+    "intelecto": -2,
+    "percepcao": 1,
+    "essencia": -1
+   },
+   "imunidades": [
+    "frio"
+   ],
+   "lore": "Um lobo de pelo branco que sopra um vento gelado e caça no frio.",
+   "pergunta": "Por que o inverno chega mais cedo onde ele passa?",
+   "pista": "Geada fora de época nos arredores de Véspera.",
+   "especial": {
+    "nome": "Sopro Gelado",
+    "salvaguarda": "vigor",
+    "cd": 12,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 1,
+    "tipoDano": "frio"
+   }
+  },
   "mago_renegado": {
    "nome": "Mago Renegado",
    "origem_srd": "monsters:mage",
@@ -3773,6 +4496,75 @@
    "pergunta": "Por que ele só aparece depois da primeira geada?",
    "pista": "Pelos longos presos nas cercas dos arredores de Véspera."
   },
+  "manticora": {
+   "nome": "Mantícora",
+   "origem_srd": "monsters:manticore",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 25,
+   "ca": 14,
+   "ataque": 3,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 3,
+    "vigor": 3,
+    "intelecto": -2,
+    "percepcao": 1,
+    "essencia": -1
+   },
+   "lore": "Um leão de asas e rosto quase humano, de cauda cheia de espinhos que arremessa.",
+   "pergunta": "Por que ele conversa com a presa antes de atacar?",
+   "pista": "Espinhos cravados nas pedras das ruínas de Cinzário."
+  },
+  "massa_de_bocas": {
+   "nome": "Massa de Bocas",
+   "origem_srd": "monsters:gibbering-mouther",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "avesso",
+   "tipo": "aberracao",
+   "vida": 16,
+   "ca": 10,
+   "ataque": 2,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": -1,
+    "vigor": 2,
+    "intelecto": -4,
+    "percepcao": 0,
+    "essencia": -2
+   },
+   "imunesCondicao": [
+    "caido"
+   ],
+   "lore": "Uma massa de carne cheia de bocas e olhos que balbucia sem parar e cospe luz que cega.",
+   "pergunta": "De quem são as vozes que saem de tantas bocas?",
+   "pista": "Um balbucio sem fim ecoando nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Cuspe que Cega",
+    "salvaguarda": "agilidade",
+    "cd": 10,
+    "recarga": 3,
+    "dano": [
+     2,
+     6
+    ],
+    "danoMod": 0,
+    "tipoDano": "radiante",
+    "condicao": "cego",
+    "rodadas": 2
+   }
+  },
   "mastim_sem_dono": {
    "nome": "Mastim",
    "origem_srd": "monsters:mastiff",
@@ -3799,6 +4591,66 @@
    "pergunta": "De quem era a coleira de couro que ele ainda usa, com um nome raspado?",
    "pista": "Latidos graves na Estrada Velha, perto de uma casa abandonada nos arredores de Véspera."
   },
+  "medusa": {
+   "nome": "Medusa",
+   "origem_srd": "monsters:medusa",
+   "nivel": 6,
+   "rank": "C",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 56,
+   "ca": 15,
+   "ataque": 4,
+   "dado": 4,
+   "qtdDados": 2,
+   "danoMod": 3,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 3,
+    "vigor": 3,
+    "intelecto": 1,
+    "percepcao": 4,
+    "essencia": 2
+   },
+   "lore": "Uma mulher de cabelos de serpente cujo olhar transforma em pedra quem a encara.",
+   "pergunta": "Quem foi a primeira estátua, e ela ainda chora por ela?",
+   "pista": "Um jardim de estátuas nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Olhar que Petrifica",
+    "salvaguarda": "vigor",
+    "cd": 13,
+    "recarga": 3,
+    "condicao": "petrificado",
+    "rodadas": 1
+   }
+  },
+  "minotauro": {
+   "nome": "Minotauro",
+   "origem_srd": "monsters:minotaur-of-baphomet",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 31,
+   "ca": 14,
+   "ataque": 4,
+   "dado": 12,
+   "qtdDados": 1,
+   "danoMod": 0,
+   "tipoDano": "cortante",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 0,
+    "vigor": 3,
+    "intelecto": -2,
+    "percepcao": 3,
+    "essencia": -1
+   },
+   "lore": "Um homem de cabeça de touro que vaga pelos corredores das ruínas e nunca se perde.",
+   "pergunta": "Quem construiu as ruínas em forma de labirinto, e para prender quem?",
+   "pista": "Mugidos ecoando nos corredores das ruínas de Cinzário."
+  },
   "morcego_gigante": {
    "nome": "Morcego Gigante",
    "origem_srd": "monsters:giant-bat",
@@ -3824,6 +4676,49 @@
    "lore": "Um morcego com asas largas como uma capa, que caça no escuro só pelo som.",
    "pergunta": "O que ele ouve nas galerias que faz ele fugir de lá todo mês?",
    "pista": "Um bater de asas grave ecoando nas Galerias do Avesso."
+  },
+  "mortalha_voante": {
+   "nome": "Mortalha Voante",
+   "origem_srd": "monsters:cloaker",
+   "nivel": 8,
+   "rank": "B",
+   "lugar": "avesso",
+   "tipo": "aberracao",
+   "vida": 38,
+   "ca": 14,
+   "ataque": 5,
+   "dado": 6,
+   "qtdDados": 2,
+   "danoMod": 4,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 2,
+    "vigor": 1,
+    "intelecto": 1,
+    "percepcao": 2,
+    "essencia": -2
+   },
+   "imunesCondicao": [
+    "amedrontado"
+   ],
+   "lore": "Uma criatura escura que voa como um pano solto e envolve a presa, cegando-a.",
+   "pergunta": "O que ela sussurra enquanto envolve a vítima?",
+   "pista": "Capas escuras voando sem vento nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Abraço que Cega",
+    "salvaguarda": "forca",
+    "cd": 14,
+    "recarga": 3,
+    "dano": [
+     4,
+     6
+    ],
+    "danoMod": 3,
+    "tipoDano": "perfurante",
+    "condicao": "cego",
+    "rodadas": 2
+   }
   },
   "ninho_de_serpentes": {
    "nome": "Enxame de Serpentes Venenosas",
@@ -3974,6 +4869,52 @@
    "pergunta": "Por que ela deixa a presa viva na porta de quem a caçou antes?",
    "pista": "Arranhões altos nos troncos dos arredores de Véspera."
   },
+  "pincador_do_pantano": {
+   "nome": "Pinçador do Pântano",
+   "origem_srd": "monsters:chuul",
+   "nivel": 4,
+   "rank": "D",
+   "lugar": "aquarela",
+   "tipo": "aberracao",
+   "vida": 26,
+   "ca": 16,
+   "ataque": 4,
+   "dado": 10,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "contundente",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 0,
+    "vigor": 3,
+    "intelecto": -3,
+    "percepcao": 0,
+    "essencia": -3
+   },
+   "imunidades": [
+    "veneno"
+   ],
+   "imunesCondicao": [
+    "envenenado"
+   ],
+   "lore": "Uma criatura de couraça e pinças enormes que guarda tesouros antigos no fundo do pântano.",
+   "pergunta": "De quem eram os tesouros que ele guarda sem saber por quê?",
+   "pista": "Moedas antigas na lama dos charcos das ladeiras da Aquarela.",
+   "especial": {
+    "nome": "Pinça que Prende",
+    "salvaguarda": "forca",
+    "cd": 14,
+    "recarga": 3,
+    "dano": [
+     3,
+     6
+    ],
+    "danoMod": 1,
+    "tipoDano": "contundente",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
   "pteranodonte": {
    "nome": "Pteranodonte",
    "origem_srd": "monsters:pteranodon",
@@ -3999,6 +4940,44 @@
    "lore": "Um réptil voador de crista longa, que plana sobre as ladeiras e desce de bico aberto.",
    "pergunta": "De onde veio o primeiro, se ninguém nunca achou um ovo?",
    "pista": "Sombras grandes passando sobre as ladeiras da Aquarela."
+  },
+  "quimera": {
+   "nome": "Quimera",
+   "origem_srd": "monsters:chimera",
+   "nivel": 6,
+   "rank": "C",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 39,
+   "ca": 14,
+   "ataque": 5,
+   "dado": 12,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "contundente",
+   "salvaguardas": {
+    "forca": 4,
+    "agilidade": 0,
+    "vigor": 4,
+    "intelecto": -4,
+    "percepcao": 2,
+    "essencia": 0
+   },
+   "lore": "Uma fera de três cabeças, leão, bode e dragão, que cospe fogo e briga consigo mesma.",
+   "pergunta": "Qual das três cabeças decide para onde ir?",
+   "pista": "Fogo e balidos nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Sopro de Fogo",
+    "salvaguarda": "agilidade",
+    "cd": 15,
+    "recarga": 3,
+    "dano": [
+     3,
+     6
+    ],
+    "danoMod": 3,
+    "tipoDano": "fogo"
+   }
   },
   "ra_gigante": {
    "nome": "Rã Gigante",
@@ -4141,6 +5120,72 @@
    "pergunta": "O que ele procura, farejando as cinzas o dia todo?",
    "pista": "Pedras rachadas por um chifre nas ruínas de Cinzário."
   },
+  "roca": {
+   "nome": "Roca",
+   "origem_srd": "monsters:roc",
+   "nivel": 11,
+   "rank": "A",
+   "lugar": "vespera",
+   "tipo": "monstruosidade",
+   "vida": 112,
+   "ca": 15,
+   "ataque": 8,
+   "dado": 12,
+   "qtdDados": 1,
+   "danoMod": 7,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 8,
+    "agilidade": 4,
+    "vigor": 5,
+    "intelecto": -4,
+    "percepcao": 4,
+    "essencia": -1
+   },
+   "lore": "Uma ave tão grande que leva um boi nas garras e faz sombra sobre a aldeia inteira.",
+   "pergunta": "Onde fica o ninho, se ninguém nunca viu?",
+   "pista": "Uma sombra enorme passando sobre os arredores de Véspera.",
+   "especial": {
+    "nome": "Garras que Erguem",
+    "salvaguarda": "forca",
+    "cd": 17,
+    "recarga": 3,
+    "dano": [
+     5,
+     6
+    ],
+    "danoMod": 3,
+    "tipoDano": "cortante",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
+  "roi_ferro": {
+   "nome": "Rói-Ferro",
+   "origem_srd": "monsters:rust-monster",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "metronomo",
+   "tipo": "monstruosidade",
+   "vida": 12,
+   "ca": 13,
+   "ataque": 2,
+   "dado": 8,
+   "qtdDados": 1,
+   "danoMod": 0,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 1,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": -4,
+    "percepcao": 1,
+    "essencia": -2
+   },
+   "lore": "Um bicho de antenas compridas que enferruja o metal com um toque e come a ferrugem.",
+   "pergunta": "Por que ele nunca toca nas engrenagens de bronze?",
+   "pista": "Ferramentas viradas pó nas engrenagens do Metrônomo."
+  },
   "sacerdote_corrompido": {
    "nome": "Sacerdote Corrompido",
    "origem_srd": "monsters:priest",
@@ -4279,6 +5324,73 @@
     "rodadas": 2
    }
   },
+  "serpente_alada": {
+   "nome": "Serpente Alada",
+   "origem_srd": "monsters:flying-snake",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "vespera",
+   "tipo": "monstruosidade",
+   "vida": 6,
+   "ca": 13,
+   "ataque": 2,
+   "dado": 4,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "veneno",
+   "salvaguardas": {
+    "forca": -3,
+    "agilidade": 2,
+    "vigor": 0,
+    "intelecto": -4,
+    "percepcao": 1,
+    "essencia": -3
+   },
+   "lore": "Uma cobra pequena de asas coloridas, que voa entre as árvores e morde com veneno.",
+   "pergunta": "Quem as solta, já que nenhuma nasce nos arredores?",
+   "pista": "Escamas brilhantes caídas nos pomares dos arredores de Véspera."
+  },
+  "serpente_trovejante": {
+   "nome": "Serpente Trovejante",
+   "origem_srd": "monsters:behir",
+   "nivel": 11,
+   "rank": "A",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 44,
+   "ca": 17,
+   "ataque": 7,
+   "dado": 12,
+   "qtdDados": 2,
+   "danoMod": 1,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 6,
+    "agilidade": 3,
+    "vigor": 4,
+    "intelecto": -2,
+    "percepcao": 2,
+    "essencia": 1
+   },
+   "imunidades": [
+    "eletrico"
+   ],
+   "lore": "Uma serpente de muitas patas que solta raios pela boca e engole a presa inteira.",
+   "pergunta": "Por que ela odeia tanto os dragões?",
+   "pista": "Pedras queimadas por raio sem tempestade nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Sopro de Raio",
+    "salvaguarda": "agilidade",
+    "cd": 16,
+    "recarga": 3,
+    "dano": [
+     5,
+     6
+    ],
+    "danoMod": 4,
+    "tipoDano": "eletrico"
+   }
+  },
   "serpente_venenosa": {
    "nome": "Serpente Venenosa",
    "origem_srd": "monsters:venomous-snake",
@@ -4362,6 +5474,129 @@
    "lore": "Um humano que serve a um vampiro em troca da promessa de nunca envelhecer.",
    "pergunta": "O mestre dele ainda existe, ou ele serve a um caixão vazio?",
    "pista": "Gado sangrado perto das ruínas de Cinzário."
+  },
+  "sosia_sem_rosto": {
+   "nome": "Sósia Sem Rosto",
+   "origem_srd": "monsters:doppelganger",
+   "nivel": 3,
+   "rank": "D",
+   "lugar": "metronomo",
+   "tipo": "monstruosidade",
+   "vida": 15,
+   "ca": 14,
+   "ataque": 4,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 4,
+   "tipoDano": "contundente",
+   "salvaguardas": {
+    "forca": 0,
+    "agilidade": 4,
+    "vigor": 2,
+    "intelecto": 0,
+    "percepcao": 1,
+    "essencia": 2
+   },
+   "imunesCondicao": [
+    "enfeiticado"
+   ],
+   "lore": "Uma criatura que copia o rosto de qualquer pessoa e toma o lugar dela.",
+   "pergunta": "Qual era o rosto dele antes de copiar o primeiro?",
+   "pista": "Gente que jura ter visto a si mesma nas engrenagens do Metrônomo.",
+   "especial": {
+    "nome": "Rosto Perturbador",
+    "salvaguarda": "percepcao",
+    "cd": 12,
+    "recarga": 3,
+    "condicao": "amedrontado",
+    "rodadas": 2
+   }
+  },
+  "sugadouro": {
+   "nome": "Sugadouro",
+   "origem_srd": "monsters:stirge",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "aquarela",
+   "tipo": "monstruosidade",
+   "vida": 6,
+   "ca": 13,
+   "ataque": 3,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": -3,
+    "agilidade": 3,
+    "vigor": 0,
+    "intelecto": -4,
+    "percepcao": -1,
+    "essencia": -2
+   },
+   "lore": "Um bicho do tamanho de um punho, meio morcego, meio mosquito, que crava o bico e suga até se fartar.",
+   "pergunta": "Por que eles só aparecem depois que a tinta das ladeiras seca?",
+   "pista": "Gado com furinhos no pescoço nas ladeiras da Aquarela."
+  },
+  "tateador_das_grutas": {
+   "nome": "Tateador das Grutas",
+   "origem_srd": "monsters:grimlock",
+   "nivel": 1,
+   "rank": "E",
+   "lugar": "avesso",
+   "tipo": "aberracao",
+   "vida": 7,
+   "ca": 11,
+   "ataque": 3,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 2,
+   "tipoDano": "contundente",
+   "salvaguardas": {
+    "forca": 3,
+    "agilidade": 1,
+    "vigor": 1,
+    "intelecto": -1,
+    "percepcao": -1,
+    "essencia": -2
+   },
+   "lore": "Um caçador sem olhos que vive no escuro e acha a presa pelo cheiro e pelo som.",
+   "pergunta": "O que ele vê, se não tem olhos, quando para e olha para cima?",
+   "pista": "Ossos empilhados com cuidado nas Galerias do Avesso."
+  },
+  "tecelao_rastejante": {
+   "nome": "Tecelão Rastejante",
+   "origem_srd": "monsters:ettercap",
+   "nivel": 2,
+   "rank": "E",
+   "lugar": "avesso",
+   "tipo": "monstruosidade",
+   "vida": 13,
+   "ca": 13,
+   "ataque": 2,
+   "dado": 6,
+   "qtdDados": 1,
+   "danoMod": 3,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 2,
+    "agilidade": 2,
+    "vigor": 1,
+    "intelecto": -2,
+    "percepcao": 1,
+    "essencia": -1
+   },
+   "lore": "Uma criatura de braços finos que tece armadilhas de teia e cuida das aranhas como de um rebanho.",
+   "pergunta": "Para quem ele guarda as presas que não come?",
+   "pista": "Teias arrumadas como cercas nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Fio de Teia",
+    "salvaguarda": "agilidade",
+    "cd": 12,
+    "recarga": 3,
+    "condicao": "impedido",
+    "rodadas": 2
+   }
   },
   "texugo_gigante": {
    "nome": "Texugo Gigante",
@@ -4590,6 +5825,92 @@
    "lore": "Um urso pardo pesado, de garras longas, que defende o território com fúria.",
    "pergunta": "Quem arrancou a garra que falta na pata esquerda dele?",
    "pista": "Troncos arranhados na altura de um homem nos arredores de Véspera."
+  },
+  "verme_colossal": {
+   "nome": "Verme Colossal",
+   "origem_srd": "monsters:purple-worm",
+   "nivel": 15,
+   "rank": "A",
+   "lugar": "avesso",
+   "tipo": "monstruosidade",
+   "vida": 120,
+   "ca": 17,
+   "ataque": 9,
+   "dado": 8,
+   "qtdDados": 3,
+   "danoMod": 4,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 9,
+    "agilidade": -2,
+    "vigor": 10,
+    "intelecto": -5,
+    "percepcao": 4,
+    "essencia": -3
+   },
+   "lore": "Um verme do tamanho de uma rua, que cava galerias novas e engole tudo pelo caminho.",
+   "pergunta": "As Galerias do Avesso foram cavadas por ele?",
+   "pista": "O chão tremendo por horas nas Galerias do Avesso.",
+   "especial": {
+    "nome": "Bocada que Engole",
+    "salvaguarda": "forca",
+    "cd": 17,
+    "recarga": 3,
+    "dano": [
+     6,
+     8
+    ],
+    "danoMod": 3,
+    "tipoDano": "perfurante",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
+  },
+  "verme_fervente": {
+   "nome": "Verme Fervente",
+   "origem_srd": "monsters:remorhaz",
+   "nivel": 11,
+   "rank": "A",
+   "lugar": "cinzario",
+   "tipo": "monstruosidade",
+   "vida": 67,
+   "ca": 17,
+   "ataque": 8,
+   "dado": 10,
+   "qtdDados": 2,
+   "danoMod": 4,
+   "tipoDano": "perfurante",
+   "salvaguardas": {
+    "forca": 7,
+    "agilidade": 1,
+    "vigor": 5,
+    "intelecto": -3,
+    "percepcao": 0,
+    "essencia": -3
+   },
+   "resistencias": [
+    "frio"
+   ],
+   "imunidades": [
+    "fogo"
+   ],
+   "lore": "Um verme enorme de costas em brasa, que derrete o que toca e engole quem chega perto.",
+   "pergunta": "Como algo tão quente sobrevive nas cinzas frias?",
+   "pista": "Cinzas derretidas como vidro nas ruínas de Cinzário.",
+   "especial": {
+    "nome": "Bocada que Prende",
+    "salvaguarda": "forca",
+    "cd": 17,
+    "recarga": 3,
+    "dano": [
+     6,
+     6
+    ],
+    "danoMod": 2,
+    "tipoDano": "perfurante",
+    "condicao": "agarrado",
+    "rodadas": 2
+   }
   },
   "vespa_gigante": {
    "nome": "Vespa Gigante",

@@ -5,6 +5,8 @@ seguidas em contratos do próprio rank, 3 abandonos entre os últimos 10 contrat
 cai por inatividade). Só contratos da Guilda pesam; nunca abaixo de E; nada é apagado.
 """
 
+import time
+
 import httpx
 import pytest
 
@@ -217,6 +219,62 @@ async def test_missao_de_sempre_abandonada_nao_derruba(tmp_path):
             assert (await client.post(f"/api/sagas/{saga['id']}/abandonar", headers=h, json={})).status_code == 200
         g = (await client.get(f"/api/personagens/{pid}/guilda", headers=h)).json()
         assert g["rank"] == "D"
+    finally:
+        await client.aclose()
+        app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_abandonar_pela_lista_descarta_a_corrida_sem_punicao(tmp_path):
+    """Erick, 20/12: o Abandonar de Aventuras é faxina da lista. Três contratos largados por ali não derrubam o rank, a
+    corrida some da lista e do progresso, a mochila volta para a ficha e dá para começar de novo."""
+    app, client, h, pid = await _cliente(tmp_path)
+    try:
+        _mudar(app, pid, lambda s: s.update({"guilda": {"rank": "D", "ultimaAvaliacao": int(time.time()), "historico": []}}))
+        antes = (await client.get(f"/api/personagens/{pid}/guilda", headers=h)).json()
+        runas = (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()["runas"]
+        for _ in range(3):
+            saga = (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": HORTO.id})).json()
+            await client.post(f"/api/sagas/{saga['id']}/turnos", headers=h, json={"abertura": True})
+            r = await client.post(f"/api/sagas/{saga['id']}/abandonar-da-lista", headers=h, json={})
+            assert r.status_code == 200 and r.json() == {"ok": True}, r.text
+            assert (await client.get("/api/sagas", headers=h)).json() == []
+            progresso = (await client.get(f"/api/missoes/progresso?personagemId={pid}", headers=h)).json()
+            assert progresso["missoes"] == {}
+            mundo = (await client.get(f"/api/sagas/{saga['id']}", headers=h)).json()["mundo"]
+            assert mundo["objetivoStatus"] == "abandonada" and mundo["vida"] == mundo["vidaMax"]
+        depois = (await client.get(f"/api/personagens/{pid}/guilda", headers=h)).json()
+        assert depois["rank"] == "D" and depois["historico"] == antes["historico"]
+        assert (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()["runas"] == runas
+        with app.state.store.transaction() as db:
+            ficha = db.execute("SELECT sheet_json FROM characters WHERE id = ?", (pid,)).fetchone()["sheet_json"]
+        assert '"abandono"' not in ficha
+    finally:
+        await client.aclose()
+        app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_descartar_so_o_que_e_seu_e_nunca_a_concluida(tmp_path):
+    app, client, h, pid = await _cliente(tmp_path)
+    try:
+        saga = (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": "farol-de-vespera"})).json()
+        outro = (await client.post("/api/cadastro", json={"usuario": "outra_conta", "senha": "segredo"})).json()["token"]
+        alheia = await client.post(f"/api/sagas/{saga['id']}/abandonar-da-lista", headers={"Authorization": f"Bearer {outro}"}, json={})
+        assert alheia.status_code == 404
+        # A que já foi abandonada dentro da missão também sai da lista pelo mesmo botão.
+        assert (await client.post(f"/api/sagas/{saga['id']}/abandonar", headers=h, json={})).status_code == 200
+        assert (await client.get(f"/api/missoes/progresso?personagemId={pid}", headers=h)).json()["missoes"] == {}
+        assert (await client.post(f"/api/sagas/{saga['id']}/abandonar-da-lista", headers=h, json={})).status_code == 200
+        assert (await client.get("/api/sagas", headers=h)).json() == []
+        feita = (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": "farol-de-vespera"})).json()
+        with app.state.store.transaction() as db:
+            dono = db.execute("SELECT user_id FROM sagas WHERE id = ?", (feita["id"],)).fetchone()["user_id"]
+        mundo = app.state.store.saga_memory(dono, feita["id"])["mundo"]
+        mundo["objetivoStatus"] = "concluida"
+        app.state.store.save_world(dono, feita["id"], mundo)
+        assert (await client.post(f"/api/sagas/{feita['id']}/abandonar-da-lista", headers=h, json={})).status_code == 400
+        assert len((await client.get("/api/sagas", headers=h)).json()) == 1
     finally:
         await client.aclose()
         app.state.store.close()

@@ -392,7 +392,7 @@ def _allies_act(world: dict, seed: str) -> list[str]:
         atk = int(ally.get("ataque") or 4)
         ac = int(target.get("ca") or 13)
         hit = used == 20 or (used != 1 and used + atk >= ac)
-        head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+        head = f"{ally.get('icone') or '👻'} {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
         if not hit:
             lines.append(head + " — errou.")
             continue

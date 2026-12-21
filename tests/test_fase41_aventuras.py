@@ -18,19 +18,16 @@ def _tela(nome: str) -> str:
     return HTML.split(f'id="tela-{nome}"')[1].split('<div role="tabpanel" id="tela-')[0]
 
 
-def test_tres_vistas_e_tres_secoes_sem_caixa_resumo():
+def test_quatro_visoes_e_seis_ranks_numa_lista_so():
+    # Aventuras por rank (20/12): as seções por tipo saíram. Quatro visões, os ranks logo abaixo e uma lista.
     aventuras = _tela("aventuras")
-    for vista in ("jogar", "andamento", "historico"):
-        assert f'id="aventuras-vista-{vista}"' in aventuras and f'id="aventuras-painel-{vista}"' in aventuras
-    # Auditoria de 19/12: as caixas Missões, Guilda e Sagas do topo repetiam as seções logo abaixo. Saíram; a contagem
-    # mora no título de cada seção.
+    assert re.findall(r'role="tab" id="aventuras-vista-(\w+)"', aventuras) == ["jogar", "andamento", "historico", "todas"]
+    assert re.findall(r'<button type="button" data-rank="(\w)"', aventuras) == list("EDCBAS")
+    assert aventuras.index('id="aventuras-vistas"') < aventuras.index('id="aventuras-ranks"') < aventuras.index('id="aventuras-lista"')
+    assert aventuras.count('role="tabpanel"') == 1 and "aventuras-secao" not in HTML + MOD
+    # Auditoria de 19/12: sem as caixas-resumo do topo; a contagem mora em cada rank.
     assert "aventura-porta" not in HTML + MOD + UX and "aventuras-filtro" not in HTML
-    secoes = re.findall(r'<section id="(aventuras-\w+)" class="aventuras-secao', aventuras)
-    assert secoes[:3] == ["aventuras-preparar", "aventuras-sagas", "aventuras-grupo"]
-    assert 's.conta = no("small", "secao-conta");' in MOD
-    jogar = aventuras.split('id="aventuras-painel-jogar"')[1].split('id="aventuras-painel-andamento"')[0]
-    for id_ in ("cidade-preparacao", "prep-catalogo", "prep-iniciar", "saga-lista", "aventuras-campanhas", "prep-bloco"):
-        assert f'id="{id_}"' in jogar, id_
+    assert 'id="aventuras-livro"' in aventuras.split('id="aventuras-rank"')[1].split("</section>")[0]
 
 
 def test_aba_saga_e_aba_missao_do_heroi_sairam():
@@ -39,25 +36,27 @@ def test_aba_saga_e_aba_missao_do_heroi_sairam():
     assert 'irParaTela("saga")' not in APP and '"hub-tab-missao"' not in APP
 
 
-def test_busca_por_nome_e_filtro_por_rank_em_cada_secao():
-    assert 'return m && (m.contrato || m.rotina || m.sugerida || m.id === "prova-da-guilda") ? "guilda" : "missoes";' in APP
-    # O filtro estreita o baralho antes de montar o carrossel, nas três seções.
-    assert "var aventurasFiltro = { missoes: {}, sagas: {}, campanhas: {} };" in APP
-    assert 'noFiltro("missoes", todos)' in APP and 'noFiltro("sagas", todos)' in APP and 'noFiltro("campanhas", todos)' in MOD
-    # A busca vai direto ao cartão; se ele está fora do filtro, o filtro sai da frente.
-    assert "Object.keys(SECOES).forEach(montarBusca);" in MOD
-    ir = MOD.split("function irAoCartao(chave, id) {")[1].split("\n}\n")[0]
-    assert "b.ir(i, true)" in ir and "aventurasFiltro[chave] = {};" in ir
+def test_busca_por_nome_em_todos_os_ranks():
+    desenhar = MOD.split("function desenhar() {")[1].split("\n}\n")[0]
+    # A busca vale para todos os ranks da visão, menos os trancados; tocar num rank limpa a busca.
+    assert "const livres = itens.filter((x) => !trancaDoRank(x.rank, vista));" in desenhar
+    assert "const busca = achados(livres, campoBusca.value);" in desenhar
+    assert "const lista = busca || livres.filter((x) => x.rank === rank);" in desenhar
+    toque = MOD.split('querySelectorAll("#aventuras-ranks > button").forEach((b) => b.addEventListener("click"')[1].split("}));")[0]
+    assert 'campoBusca.value = "";' in toque and "if (tranca) { avisar(tranca); return; }" in toque
+    assert "semAcento(x.titulo).includes(p)" in MOD
 
 
-def test_bloco_da_missao_na_ordem_pedida_sem_repetir_o_cartao():
-    bloco = HTML.split('id="prep-bloco"')[1].split("</section>")[0]
-    ordem = [bloco.index(f'id="{i}"') for i in ("prep-objetivo", "missao-detalhe", "prep-mapa", "prep-dificuldade", "prep-iniciar")]
+def test_detalhe_na_ordem_pedida_sem_dificuldade():
+    # Aventuras por rank (20/12): objetivo, mapa, objetivos e, por último, o botão. A dificuldade saiu da tela.
+    # Modo único (20/12): o aviso da queda vem logo antes do botão que começa uma partida nova.
+    bloco = MOD.split("function detalhe(item, vista) {")[1].split("\n}\n")[0]
+    ordem = [bloco.index(x) for x in ('"aventura-objetivo"', "blocoDosMapas(item)", "blocoDosObjetivos(item)", "blocoDaAcao(item, vista)",
+                                      'queda.id = "prep-queda"', "if (acao) li.append(acao);")]
     assert ordem == sorted(ordem)
-    assert HTML.count('id="prep-iniciar"') == 1 and "acao-fixa" not in HTML + UX  # o botão fica no bloco, não solto na rolagem
-    assert 'textContent = missao ? missao.objetivo : "";' in APP
-    assert "nível sugerido \" + missao.nivelSugerido" not in APP
-    assert "#prep-bloco :is(.mp-contador-g, .mp-rotulo, .mp-plaqueta) { display: none; }" in MOD
+    assert MOD.count('principal.id = "prep-iniciar"') == 1 and 'id="prep-iniciar"' not in HTML and "acao-fixa" not in HTML + UX
+    assert "prep-dificuldade" not in HTML + MOD + UX + APP
+    assert "#lobby .aventura-mapas :is(.mp-contador-g, .mp-rotulo, .mp-plaqueta) { display: none; }" in MOD
 
 
 def test_licenca_srd_fora_da_tela_de_jogar():
@@ -66,33 +65,58 @@ def test_licenca_srd_fora_da_tela_de_jogar():
 
 
 def test_em_andamento_e_historico_separados():
-    render = APP.split("function renderizarAventuras(todas) {")[1].split("\n}\n")[0]
-    assert '(saga.objetivoStatus || "ativa") !== "concluida"' in render and 'saga.objetivoStatus === "concluida"' in render
-    assert 'document.querySelector("#aventuras-historico")' in render
+    vista = MOD.split("function daVista(vista, todos) {")[1].split("\n}\n")[0]
+    assert 'const aberta = vista === "andamento";' in vista and "x.partidas.filter((p) => p.aberta === aberta)" in vista
+    partidas = MOD.split("function partidas() {")[1].split("\n}\n")[0]
+    assert '(s.objetivoStatus || "ativa") !== "concluida"' in partidas and 'm.estado !== "encerrado"' in partidas
 
 
 def test_historico_ocupa_a_mesma_largura_de_em_andamento():
     # Relato do Wendel (20/12): as duas listas têm a classe .cards (grade de colunas de 14rem). Sem sair dela, o
-    # carrossel do Histórico inteiro cabia só na primeira coluna.
-    ux = (STATIC / "ux.css").read_text(encoding="utf-8")
-    assert "#lobby :is(#aventuras, #aventuras-historico) { display: block; min-width: 0; }" in ux
-    assert "#lobby #tela-aventuras :is(#aventuras, #aventuras-historico) { display: block; max-width: none; width: 100%; }" in ux
+    # carrossel do Histórico inteiro cabia só na primeira coluna. Aventuras por rank: não há mais lista própria do
+    # Histórico; as quatro visões desenham a mesma lista, que tem grade própria e não está dentro de .cards.
+    assert 'id="aventuras-historico"' not in HTML and HTML.count('id="aventuras-lista"') == 1
+    assert '<ul id="aventuras-lista" class="aventuras-lista"></ul>' in HTML
+    assert '$("#aventuras-lista").replaceChildren(...nos);' in MOD and MOD.count("#aventuras-lista\").replaceChildren") == 1
+    assert "#lobby .aventuras-lista { display: grid;" in MOD
+    assert "grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr))" in MOD
 
 
 def test_campanhas_vem_do_catalogo_de_aventuras_e_o_andamento_das_mesas():
     # Fase 4.2+4.4: a aba Campanha saiu; a lista vem de /api/aventuras e o andamento, das mesas da conta.
-    assert 'new CustomEvent("rpg:mesas"' in GRUPO and "window.rpgGrupo = { carregar, personagens, abrir };" in GRUPO
+    assert 'new CustomEvent("rpg:mesas"' in GRUPO and "window.rpgGrupo = { carregar, personagens, abrir, abandonar, linha: cartao };" in GRUPO
     assert 'document.addEventListener("rpg:mesas"' in APP and 'api("/api/aventuras"' in MOD
-    assert "export async function abrirMesa(id, titulo)" in MOD
-    assert 'antes: "Campanha · "' in MOD and "rpgCarrossel.umaLinha(caixa, { bloco: detalhe })" in MOD
+    assert "async function abrirMesa(id, titulo)" in MOD and "painel.campanhas.map(daCampanha)" in MOD
+    # Aventuras por rank (20/12): o cartão não diz o tipo.
+    assert '"Campanha · "' not in MOD and "mesa: c.id" in MOD
 
 
 def test_painel_baixa_so_quando_abre():
-    # A primeira tela é Heróis: o módulo das portas não entra no carregamento inicial.
+    # A primeira tela é Heróis: o módulo de Aventuras não entra no carregamento inicial.
     assert "aventuras.js" not in HTML
-    assert 'import("/static/aventuras.js?v=1")' in APP
+    assert 'import("/static/aventuras.js?v=2")' in APP
 
 
 def test_ci_roda_o_painel():
     ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "node scripts/ux/checar-aventuras.mjs /tmp/telas-ci/aventuras" in ci
+
+
+def test_abertura_espera_os_dados_e_nao_troca_na_frente_do_jogador():
+    """Erick, 20/12: a tela abria com os banners antigos e piscava para os atuais. A prova quadro a quadro, com a rede lenta,
+    está em scripts/ux/checar-aventuras.mjs."""
+    desenhar = MOD.split("function desenhar() {")[1].split("\n}\n")[0]
+    assert desenhar.strip().startswith("if (!pronto()) { desenharEspera(); return; }")
+    pronto = MOD.split("const pronto = () =>")[1].split(";\n")[0]
+    for carga in ("sagas", "mesas", "missoes", "campanhas", "progresso"):
+        assert carga in pronto
+    # Carga que falha também libera a tela; a volta da partida pede os dados antes de mostrar a lista.
+    assert "aventurasCargas.campanhas =" in APP and 'chegou("sagas", true);\n    throw erro;' in APP and 'chegou("mesas", true); throw erro;' in GRUPO
+    assert APP.count('aventurasDeNovo("sagas", "campanhas");') == 2 and 'aventurasDeNovo("mesas");' in GRUPO
+
+
+def test_arte_do_cartao_em_cover_e_sem_gravura_de_espera():
+    banner = (STATIC / "banner.js").read_text(encoding="utf-8")
+    assert "return (b.imagem && !b.fechado ? pintura : gravura)(b, opcoes || {});" in banner
+    regra = UX.split("#lobby .carta-capa > :is(.banner-pintura, .banner-svg) { display: block;")[1].split("}")[0]
+    assert "width: 100%; height: 100%;" in regra and "object-fit: cover" in regra
