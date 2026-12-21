@@ -907,12 +907,19 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
 
 /* Criação livre, Fase 4: tela de criação no celular. */
 /* Retrato: o botão cobre a miniatura e o nome inteiros (antes a miniatura de 4,5rem vazava do botão de
-   3,4rem e o contorno carmim ficava atrás de tudo, por cima do corpo do boneco). */
+   3,4rem e o contorno carmim ficava atrás de tudo, por cima do corpo do boneco). Vale na criação (#ficha)
+   e na ficha da aventura, que desde 20/12 mostra também "Sua imagem (em uso)" ao lado do padrão. */
+.gravura#ficha-aventura .retrato-galeria,
 .gravura #ficha .retrato-galeria { align-items: flex-start; }
+.gravura#ficha-aventura .retrato-opcao,
 .gravura #ficha .retrato-opcao { width: 6rem; margin: 0; padding: 0.3rem; overflow: hidden; }
+.gravura#ficha-aventura .retrato-opcao .retrato-svg,
 .gravura #ficha .retrato-opcao .retrato-svg { width: 100%; }
+.gravura#ficha-aventura .retrato-opcao[aria-pressed="true"],
 .gravura #ficha .retrato-opcao[aria-pressed="true"],
+.gravura#ficha-aventura .retrato-opcao:hover,
 .gravura #ficha .retrato-opcao:hover { background: transparent; }
+.gravura#ficha-aventura .retrato-opcao-nome,
 .gravura #ficha .retrato-opcao-nome { width: 100%; overflow-wrap: break-word; hyphens: auto; }
 /* Corpo do boneco: rádio do tamanho normal, rótulo numa linha só, a linha inteira é o alvo de toque. */
 .gravura .corpo-escolha { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.3rem 0.6rem 0.5rem; }
