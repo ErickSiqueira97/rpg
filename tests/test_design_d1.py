@@ -80,14 +80,23 @@ async def test_api_saga_bloqueada_sem_abrir_ato_no_mapa(tmp_path, monkeypatch):
         assert colmeia["liberada"] is False
         ato1 = next(n for n in colmeia["mapa"]["nos"] if n["id"] == "ato-1")
         assert ato1["estado"] == "bloqueado" and ato1["acao"]["tipo"] != "abrirAto"
-        assert "Prova da Guilda" in ato1["requisito"]
+        # Portão do jogador novo: antes da primeira missão, o requisito é a primeira missão (depois, a Prova).
+        assert "concluir a primeira missão" in ato1["requisito"]
         assert not [n for n in colmeia["mapa"]["nos"] if (n.get("acao") or {}).get("tipo") == "abrirAto"]
-        # Saga livre (Cicatriz) continua com o Ato I aberto no mapa.
+        # Saga de trava None (Cicatriz) também fecha pro herói sob o portão, sem "Jogar" no mapa.
         livre = next(n for n in sagas[CICATRIZ.id]["mapa"]["nos"] if n["id"] == "ato-1")
-        assert livre["estado"] == "disponivel" and livre["acao"]["tipo"] == "abrirAto"
+        assert livre["estado"] == "bloqueado" and (livre.get("acao") or {}).get("tipo") != "abrirAto"
         # O servidor continua sendo o juiz: tentar jogar o ato travado é recusado.
         r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": "colmeia-ato-1"})
         assert r.status_code == 409 and r.json()["codigo"] == "rank_insuficiente", r.text
+        # Com rank (passou na Prova), a Cicatriz volta a ter o Ato I aberto no mapa.
+        store = app.state.store
+        ficha = store.get_character(store.user_by_username("d1_saga").id, pid)
+        ficha.sheet = {**(ficha.sheet or {}), "guilda": {**((ficha.sheet or {}).get("guilda") or {}), "rank": "E"}}
+        store.update_character_sheet(ficha)
+        sagas = {s["id"]: s for s in (await client.get(f"/api/campanhas?personagemId={pid}", headers=h)).json()["sagas"]}
+        livre = next(n for n in sagas[CICATRIZ.id]["mapa"]["nos"] if n["id"] == "ato-1")
+        assert livre["estado"] == "disponivel" and livre["acao"]["tipo"] == "abrirAto"
     app.state.store.close()
 
 
@@ -113,9 +122,14 @@ def test_bloqueado_nunca_oferece_jogar_nos_detalhes_da_saga():
     assert "liberada: s.liberada !== false && !travado" in saga and "faltam: (travado ? proximo.faltam : s.faltam)" in saga
     acao = mod.split("function blocoDaAcao(item, vista) {")[1].split("\n}\n")[0]
     assert acao.count('item.status !== "bloqueada"') == 1 and "item.mesa && item.liberada" in acao
-    # UX5-02 (R3): o cartão bloqueado não tem botão; o caminho até a Prova é um aviso único no topo da tela.
+    # UX5-02 (R3): o cartão bloqueado não tem botão. O banner da Prova no topo saiu na emenda do portão (decisão do
+    # Erick, 20/12/2026 19:04): com a régua única, o cadeado e a sequência mostram o caminho; nenhum banner do
+    # modelo antigo convive com o portão.
     assert "desbloquear: null" in mod and "caminhoParaDestravar(" not in _js() + mod
-    assert mod.count('"Faça a Prova da Guilda para liberar "') == 1 and "Faça a Prova da Guilda para liberar" not in _js()
+    for superficie in (_js(), mod, Path("static/index.html").read_text(encoding="utf-8"),
+                       Path("static/ux.css").read_text(encoding="utf-8")):
+        assert "avisoDaProva" not in superficie and "aviso-prova" not in superficie
+        assert "Faça a Prova da Guilda para liberar" not in superficie
 
 
 def test_faixa_da_guilda_no_hub_a_um_toque():

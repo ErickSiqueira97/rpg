@@ -19,6 +19,9 @@ from app.engine.math import ATTRIBUTES, modifier
 
 GUILDA = "Guilda do Arremate"
 ID_PROVA = "prova-da-guilda"
+# A missão de abertura do herói novo (app/missions.py: STARTER). Antes dela, nada mais abre (portão).
+ID_ABERTURA = "farol-de-vespera"
+ETAPA_ABERTURA = "concluir a primeira missão"
 RANKS = ("E", "D", "C", "B", "A", "S")
 TETO_PROVA = "B"
 
@@ -222,7 +225,7 @@ def feitos_antigos(sheet: dict | None, aventuras: list[dict] | None = None) -> l
         if roteiro == ID_PROVA:
             continue  # a Prova conta pelo próprio feito ("prova"), não como missão
         world = {**world, "roteiroId": roteiro}
-        saida += feitos_da_missao(world, rank=rank_por_nivel(script.recommended_level), nome=script.title,
+        saida += feitos_da_missao(world, rank=rank_de_roteiro(script), nome=script.title,
                                   tipo_missao=script.kind)
     return saida
 
@@ -455,30 +458,81 @@ def marcar_heroi_novo(sheet: dict | None) -> dict:
 
 
 def heroi_antigo(sheet: dict | None) -> bool:
+    """Herói de antes da Prova (sem a marca criadoNaGuilda). Só informativo: desde a régua única (decisão do
+    Erick, 20/12/2026 19:04) a marca não decide acesso nenhum."""
     return not estado(sheet)["criadoNaGuilda"]
 
 
 def resumo(sheet: dict | None) -> dict:
     """O pouco que a tela precisa para travar cartões com a mesma conta de `acesso` (vai em cada herói de
-    GET /api/personagens). `heroiAntigo`: herói de antes da Prova (sem a marca criadoNaGuilda), que mantém o acesso
-    a sagas, missões e campanhas; só os contratos da Guilda pedem rank a ele."""
+    GET /api/personagens). `heroiAntigo`: herói de antes da Prova (sem a marca criadoNaGuilda); só informativo,
+    porque a régua é única: com rank, o rank decide; sem rank, o portão (abertura, depois a Prova)."""
     atual = estado(sheet)
     return {"rank": atual["rank"], "semRank": atual["rank"] is None, "criadoNaGuilda": atual["criadoNaGuilda"],
             "heroiAntigo": not atual["criadoNaGuilda"]}
 
 
+def descobriu_guilda(sheet: dict | None) -> bool:
+    """O herói já descobriu a Guilda: fez a Prova ou concluiu alguma missão (feito "missao" ou conclusão paga).
+
+    Sem estado novo: lê o registro de feitos e o contador `conclusoesXp` (app/progressao.py) que o motor já grava.
+    Só a sequência do herói sob o portão usa isto."""
+    if prova_feita(sheet):
+        return True
+    if any(f.get("tipo") == "missao" for f in estado(sheet)["feitos"]):
+        return True
+    contagem = (sheet or {}).get("conclusoesXp")
+    if not isinstance(contagem, dict):
+        return False
+    return sum(v for v in contagem.values() if isinstance(v, int) and not isinstance(v, bool)) >= 1
+
+
+def sob_portao(sheet: dict | None) -> bool:
+    """Herói sem rank (antigo ou novo, sem exceção): joga a abertura, depois a Prova, e nada mais.
+    Com a Prova desligada (PROVA_DISPONIVEL False) não há portão: ninguém fica preso sem caminho para o rank."""
+    return PROVA_DISPONIVEL and estado(sheet)["rank"] is None
+
+
+def liberada_no_portao(sheet: dict | None) -> str:
+    """A única missão aberta para o herói sob o portão: a abertura antes de descobrir a Guilda, depois a Prova."""
+    return ID_PROVA if descobriu_guilda(sheet) else ID_ABERTURA
+
+
+def _acesso_no_portao(sheet: dict | None, base: dict, roteiro_id: str | None, alvo: str) -> dict:
+    """Sequência estrita (decisão do Erick, 20/12/2026): sem o id do conteúdo pedido, bloqueia."""
+    if roteiro_id and roteiro_id == liberada_no_portao(sheet):
+        return base
+    etapa = "fazer a Prova da Guilda" if descobriu_guilda(sheet) else ETAPA_ABERTURA
+    if base["rankMinimo"] is not None:
+        motivo_txt = f"Esta {alvo} pede rank {base['rankMinimo']} da {GUILDA}, e você ainda não tem rank. Falta: {etapa}."
+    else:
+        motivo_txt = f"Esta {alvo} ainda não está aberta para quem não tem rank na {GUILDA}. Falta: {etapa}."
+    return {**base, "liberada": False, "faltam": [etapa], "motivo": motivo_txt}
+
+
 def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = False, comecada: bool = False,
-           avaliacao: dict | None = None, attributes: dict | None = None, alvo: str = "missão") -> dict:
+           avaliacao: dict | None = None, attributes: dict | None = None, alvo: str = "missão",
+           roteiro_id: str | None = None, adm: bool = False) -> dict:
     """Se o herói pode aceitar uma missão pelo rank. Não olha a ordem dos atos (isso é de app/sagas.py).
 
-    - rank_minimo None: livre.
+    Régua única (decisão do Erick, 20/12/2026 19:04), sem exceção de herói antigo:
+    - adm: a CONTA dona do herói é ADM (`app.admin.eh_admin`): libera tudo, para o playtest do dono.
     - comecada: saga já começada (ato 2 em diante) nunca trava no meio.
-    - herói antigo: aceita tudo o que já existia; só os contratos da Guilda pedem rank.
+    - herói sem rank (sob o portão): só a missão de `liberada_no_portao`, pelo `roteiro_id` (a abertura, depois a
+      Prova). Sem `roteiro_id`, bloqueia tudo, inclusive rank_minimo None.
+    - rank_minimo None: livre.
+    - com rank: rank_minimo ≤ rank do herói (contrato ou não).
+    Com a Prova desligada (PROVA_DISPONIVEL False, a regra da Fase 2 que os testes legados usam) não há portão nem
+    caminho para o rank: o herói SEM rank só esbarra nos contratos da Guilda. Quem tem rank segue o rank.
     `faltam` diz o que fazer, em frases curtas; `motivo` é a frase inteira do erro (`alvo`: "missão" ou "campanha")."""
     base = {"rankMinimo": rank_minimo if rank_minimo in RANKS else None, "liberada": True, "faltam": [], "motivo": ""}
-    if base["rankMinimo"] is None or comecada or (heroi_antigo(sheet) and not contrato):
+    if adm or comecada:
         return base
+    if sob_portao(sheet):
+        return _acesso_no_portao(sheet, base, roteiro_id, alvo)
     atual = estado(sheet)["rank"]
+    if base["rankMinimo"] is None or (atual is None and not PROVA_DISPONIVEL and not contrato):
+        return base
     if indice(atual) >= indice(rank_minimo):
         return base
     if atual is None:
@@ -495,10 +549,22 @@ def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = Fals
 
 
 def rank_de_roteiro(script) -> str:
-    """Rank que a missão (ou o ato) vale em feitos: o do contrato da Guilda, ou pelo nível sugerido."""
+    """Rank que a missão (ou o ato) vale em feitos: o do contrato da Guilda, o declarado no roteiro ou
+    pelo nível sugerido."""
     if getattr(script, "contrato", False) and getattr(script, "rank_minimo", None) in RANKS:
         return script.rank_minimo
+    if getattr(script, "rank", None) in RANKS:
+        return script.rank
     return rank_por_nivel(getattr(script, "recommended_level", None))
+
+
+def rank_da_saga(saga) -> str:
+    """Rank da saga inteira, para exibição e escala: o declarado nela ou, sem ele, o do Ato 1 (E se não há roteiro).
+    A trava de entrada é outra coisa: `Saga.rank_minimo`, lida por `rank_minimo_de_roteiro`."""
+    if saga.rank in RANKS:
+        return saga.rank
+    primeiro = next((ato.script for ato in saga.atos if ato.numero == 1), None)
+    return rank_de_roteiro(primeiro) if primeiro else "E"
 
 
 def rank_minimo_de_roteiro(script_id: str) -> tuple[str | None, bool, int]:

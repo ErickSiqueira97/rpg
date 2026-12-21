@@ -148,6 +148,13 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
         rows = self._rows("SELECT * FROM users WHERE id = ?", (user_id,))
         return self.store._user_from(rows[0]) if rows else None
 
+    def _dono_adm(self, user_id: str) -> bool:
+        """A conta dona do herói (o membro da mesa) é ADM: joga livre, para o playtest (decisão do Erick, 20/12)."""
+        from app.admin import eh_admin
+
+        dono = self._usuario(user_id)
+        return dono is not None and eh_admin(self.settings, dono.username)
+
     def _personagem(self, user_id: str, character_id: str, historia_id: str | None = None, *, abrindo: bool = False):
         ficha = self.store.get_character(user_id, str(character_id or ""))
         if ficha is None:
@@ -157,16 +164,19 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
 
             raise GrupoErro(403, "personagem_adormecido", dormant_message())
         campanha = historia_por_id(historia_id) if historia_id else None
+        adm = campanha is not None and self._dono_adm(user_id)
         if campanha is not None and e_missao(campanha):
             # Missão em mesa: o porteiro do solo, por assento (rank, atos anteriores da saga, rotina do dia).
-            barrada = recusa(ficha, campanha.id, abrindo=abrindo, dia=day_key(self.now(), self.settings.day_offset_hours))
+            barrada = recusa(ficha, campanha.id, abrindo=abrindo, dia=day_key(self.now(), self.settings.day_offset_hours),
+                             adm=adm)
             if barrada is not None:
                 raise GrupoErro(409, *barrada)
         elif campanha is not None:
-            # Guilda: cada membro precisa do rank mínimo da campanha (herói antigo não perde acesso).
+            # Guilda: régua única por membro (sem rank, o portão); a conta ADM dona do herói joga livre.
             from app.guilda import acesso
 
-            ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes, alvo="campanha")
+            ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes, alvo="campanha",
+                        roteiro_id=campanha.id, adm=adm)
             if not ac["liberada"]:
                 raise GrupoErro(409, "rank_insuficiente", ac["motivo"])
         return ficha

@@ -293,8 +293,9 @@ def passar_rodada(world: dict) -> list[str]:
                 linhas.append("O Território se desfaz.")
     aliados = []
     for aliado in world.get("aliados") or []:
-        if aliado.get("sombra"):
-            aliados.append(aliado)  # sombra do Pastor: fica até o fim do combate (app/engine/sombras.py)
+        if aliado.get("sombra") or aliado.get("ateOFim"):
+            # sombra do Pastor (app/engine/sombras.py) e Servo de Osso (Lote M4): ficam até o fim do combate
+            aliados.append(aliado)
             continue
         rodadas = int(aliado.get("rodadas") or 0) - 1
         if rodadas > 0:

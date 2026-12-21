@@ -16,9 +16,11 @@ test("acessoRank: a mesma regra do servidor", () => {
   assert.deepEqual(acessoRank(novo("E"), "E"), { liberada: true, faltam: [] });
   assert.deepEqual(acessoRank(novo("D"), "C"), { liberada: false, faltam: ["chegar ao rank C"] });
   assert.deepEqual(acessoRank(novo("S"), "A"), { liberada: true, faltam: [] });
-  assert.equal(acessoRank(novo(null), null).liberada, true, "sem rank mínimo: livre");
-  assert.equal(acessoRank({ rank: null }, "A").liberada, true, "herói antigo (antes da Guilda) não perde acesso");
-  assert.equal(acessoRank(null, "E").liberada, true);
+  assert.deepEqual(acessoRank(novo(null), null), { liberada: false, faltam: ["fazer a Prova da Guilda"] },
+    "sem rank, nem campanha sem rank mínimo abre: o portão só abre a abertura e a Prova, que não são campanhas");
+  assert.equal(acessoRank({ rank: null }, "A").liberada, false,
+    "herói antigo sem rank segue a régua (emenda do Erick, 20/12/2026 19:04): sem exceção");
+  assert.equal(acessoRank(null, "E").liberada, false, "sem ficha da Guilda, o cartão não presume acesso; o servidor é o juiz");
 });
 
 test("campanha bloqueada pela Prova: cadeado, 'Rank E exigido' e 'Ir à Prova', nunca 'Abrir sala'", () => {

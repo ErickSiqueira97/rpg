@@ -38,17 +38,17 @@
     return i < 0 ? 0 : i;
   }
 
-  // Se o herói pode abrir uma história pelo rank, com a mesma regra do servidor (app/guilda.acesso):
-  // sem rank mínimo, livre; herói antigo (criado antes da Guilda), livre; senão compara o rank. Serve
-  // para listas que o servidor não calcula por herói (as campanhas em grupo). O servidor segue juiz.
+  // Se o herói pode abrir uma história em grupo pelo rank, com a régua única do servidor (app/guilda.acesso):
+  // sem rank, fechada (o portão só abre a primeira missão e a Prova, que não são campanhas); com rank, sem
+  // rank mínimo livre, senão compara o rank. Herói antigo não é exceção. O servidor segue juiz (e só ele
+  // sabe da conta ADM).
   function acessoRank(guilda, rankMinimo) {
     var livre = { liberada: true, faltam: [] };
-    if (RANKS.indexOf(rankMinimo) < 0) return livre;
     var g = guilda && typeof guilda === "object" ? guilda : {};
-    if (!g.criadoNaGuilda) return livre;
     var atual = RANKS.indexOf(g.rank) >= 0 ? g.rank : null;
-    if (atual && RANKS.indexOf(atual) >= RANKS.indexOf(rankMinimo)) return livre;
-    return { liberada: false, faltam: [atual ? "chegar ao rank " + rankMinimo : "fazer a Prova da Guilda"] };
+    if (!atual) return { liberada: false, faltam: ["fazer a Prova da Guilda"] };
+    if (RANKS.indexOf(rankMinimo) < 0 || RANKS.indexOf(atual) >= RANKS.indexOf(rankMinimo)) return livre;
+    return { liberada: false, faltam: ["chegar ao rank " + rankMinimo] };
   }
 
   function h(tag, classe, texto) {

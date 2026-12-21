@@ -35,6 +35,7 @@ CRIPTA = MissionScript(
     span="cerca de 12 a 15 turnos",
     recommended_level=2,
     rank_minimo="D",
+    rank="D",  # o nível 2 daria E; a missão é de rank D (re-ranqueamento de 20/12)
     final_enemy=("aranhapetrea", "Aranhapétrea", 18, 13),
     final_enemy_stats=(("ataque", 4), ("dado", 8), ("qtdDados", 1), ("danoMod", 2), ("tipoDano", "perfurante"),
                        ("resistencias", ("veneno",))),

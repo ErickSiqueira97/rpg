@@ -2111,6 +2111,16 @@
    "lore": "Duplo de vidro que se alimenta dos rostos de quem se perde no labirinto sob Calix; nasceu da vaidade de quem o ergueu.",
    "pergunta": "De quem é o rosto que o Reflexo Faminto mais quer roubar?",
    "pista": "Vive no coração do labirinto de espelhos, sob Calix."
+  },
+  "rei_sem_sombra": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Rei espectral de um reino que a própria sombra devorou; sentado há séculos no trono sob Ferrofundo, rouba as sombras dos vivos para não ser esquecido.",
+   "pergunta": "Qual é o nome esquecido do Rei Aldrek, que o trono aceita ouvir?",
+   "pista": "Espera na câmara do trono, no fundo da mina de Ferrofundo."
   }
  },
  "rotina": {
@@ -2643,7 +2653,8 @@
     ],
     "danoMod": 4,
     "tipoDano": "eletrico"
-   }
+   },
+   "usaTecnicas": true
   },
   "assassino_de_aluguel": {
    "nome": "Assassino de Aluguel",
@@ -3374,7 +3385,8 @@
     "recarga": 3,
     "condicao": "impedido",
     "rodadas": 2
-   }
+   },
+   "usaTecnicas": true
   },
   "elefante": {
    "nome": "Elefante",
@@ -3641,7 +3653,8 @@
     "recarga": 3,
     "condicao": "paralisado",
     "rodadas": 1
-   }
+   },
+   "usaTecnicas": true
   },
   "furioso_das_colinas": {
    "nome": "Furioso das Colinas",
@@ -4458,7 +4471,8 @@
     ],
     "danoMod": 2,
     "tipoDano": "fogo"
-   }
+   },
+   "usaTecnicas": true
   },
   "mamute": {
    "nome": "Mamute",
@@ -5212,7 +5226,8 @@
     ],
     "danoMod": 1,
     "tipoDano": "radiante"
-   }
+   },
+   "usaTecnicas": true
   },
   "salteador": {
    "nome": "Salteador",

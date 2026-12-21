@@ -626,4 +626,5 @@ HERDEIROS = Saga(
     elenco=ELENCO,
     grupos=GRUPOS,
     rank_minimo="C",
+    rank="B",
 )

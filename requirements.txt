@@ -1,10 +1,10 @@
-fastapi==0.167.0
-uvicorn==0.56.0
+fastapi==0.168.3
+uvicorn==0.58.0
 httpx==0.29.0
 # Minificam JS e CSS ao servir (app/estaticos.py, RPG_MINIFICAR); Python puro, sem npm.
 rjsmin==1.3.0
 rcssmin==1.3.0
-litellm==1.113.2
+litellm==1.114.1
 pytest==9.2.0
 pytest-asyncio==1.5.0
 # opentelemetry-api 1.46 (dez/2026) mudou get_logger e quebra o fastapi 0.165 em toda requisição.
@@ -13,8 +13,8 @@ opentelemetry-api<1.46
 # edge-tts (LGPL/MIT) usa a rede da Microsoft; kokoro-onnx (Apache) e piper-tts (GPL) rodam em CPU; lameenc faz o MP3.
 edge-tts==7.4.2
 kokoro-onnx==0.6.1
-piper-tts==1.9.1
+piper-tts==1.9.2
 lameenc==1.9.0
 # onnxruntime 1.32 é ~5x mais rápido que o 1.29 no Kokoro em CPU (medido: 1,1 s x 5 s por frase).
 onnxruntime==1.32.0
-psycopg[binary]==3.3.2
+psycopg[binary]==3.3.10
