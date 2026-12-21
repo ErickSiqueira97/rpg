@@ -15,7 +15,7 @@ hoje, byte a byte.
 3. [x] `app/techniques.py`: corpo atual de `aprendidas()` vira `aprendidas_legado()` (único caminho legado);
    `aprendidas(sheet, settings=None)` delega a `arvore.utilizaveis` com a flag ligada. `app/arvore.py`:
    `utilizaveis()` e a migração chamam `aprendidas_legado()` (sem recursão).
-4. [ ] Testes `tests/test_arvore_pr2.py` (Settings, flag desligada idêntica, Wendel-like/Tizatto-like com flag
+4. [x] Testes `tests/test_arvore_pr2.py` (Settings, flag desligada idêntica, Wendel-like/Tizatto-like com flag
    ligada, Ranking de Poder igual, ficha sem Árvore cai no legado).
 5. [ ] Verificação local: testes focados + vizinhança, `ruff check app`, `python scripts/catraca.py`.
 6. [ ] Checkpoint final (arquivos, desenho, placar, o que fica pro PR3, divergências).
