@@ -111,9 +111,11 @@
     return g;
   }
 
+  // A imagem do jogador preenche o arco sem distorcer (slice) e ancorada no topo, como a gravura da raça:
+  // foto de rosto tem a cabeça em cima, e o corte central a decapitava no arco (bug de 20/12/2026).
   function imagem(url) {
     return function () {
-      return el("image", { href: url, x: 30, y: 60, width: 240, height: 340, preserveAspectRatio: "xMidYMid slice" });
+      return el("image", { href: url, x: 30, y: 60, width: 240, height: 340, preserveAspectRatio: "xMidYMin slice" });
     };
   }
 
@@ -198,7 +200,57 @@
     alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto) : estudo, o));
   }
 
+  // Envio (bug de 20/12/2026): a foto da câmera do celular passa de 2 MB e era recusada em silêncio.
+  // Agora o aparelho reduz a foto antes de enviar: lado maior até 1280 px, em JPEG, com fundo de papel
+  // no lugar da transparência. Arquivo pequeno em PNG/JPG/WEBP vai como está.
+  var LIMITE_ENVIO = 2 * 1024 * 1024;
+  var LADOS_ENVIO = [1280, 960];
+  var TIPOS_ENVIO = { "image/png": 1, "image/jpeg": 1, "image/webp": 1 };
+  function precisaReduzir(arquivo) {
+    return !TIPOS_ENVIO[arquivo.type] || arquivo.size > LIMITE_ENVIO;
+  }
+  // Nunca distorce: as duas medidas caem pelo mesmo fator, e só para baixo.
+  function medidaReduzida(largura, altura, lado) {
+    var f = Math.min(1, lado / Math.max(largura, altura));
+    return { largura: Math.max(1, Math.round(largura * f)), altura: Math.max(1, Math.round(altura * f)) };
+  }
+  function lerImagem(arquivo) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(arquivo);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("ilegível")); };
+      img.src = url;
+    });
+  }
+  function emJpeg(img, lado, qualidade) {
+    var m = medidaReduzida(img.naturalWidth, img.naturalHeight, lado);
+    var canvas = document.createElement("canvas");
+    canvas.width = m.largura;
+    canvas.height = m.altura;
+    var c2d = canvas.getContext("2d");
+    c2d.fillStyle = PAPEL;
+    c2d.fillRect(0, 0, m.largura, m.altura);
+    c2d.drawImage(img, 0, 0, m.largura, m.altura);
+    return new Promise(function (resolve) { canvas.toBlob(resolve, "image/jpeg", qualidade); });
+  }
+  function prepararEnvio(arquivo) {
+    if (!precisaReduzir(arquivo)) return Promise.resolve(arquivo);
+    var erro = new Error("Não deu para ler esta imagem. Use uma foto em PNG, JPG ou WEBP.");
+    return lerImagem(arquivo).catch(function () { throw erro; }).then(function (img) {
+      if (!img.naturalWidth || !img.naturalHeight) throw erro;
+      return emJpeg(img, LADOS_ENVIO[0], 0.85).then(function (blob) {
+        return blob && blob.size <= LIMITE_ENVIO ? blob : emJpeg(img, LADOS_ENVIO[1], 0.7);
+      });
+    }).then(function (blob) {
+      if (!blob) throw erro;
+      if (blob.size > LIMITE_ENVIO) throw new Error("Imagem grande demais (máximo 2 MB).");
+      return blob;
+    });
+  }
+
   // Seletor: o estudo (padrão) ou a imagem do jogador. aoEscolher recebe {galeria: id} ou {arquivo: File}.
+  // Com a imagem do jogador em uso, ela aparece ao lado do padrão, marcada, para ninguém achar que não salvou.
   function montarSeletor(alvo, ctx, atual, aoEscolher) {
     alvo.replaceChildren();
     var galeria = document.createElement("div");
@@ -233,10 +285,25 @@
     arquivo.type = "file";
     arquivo.accept = "image/png,image/jpeg,image/webp";
     arquivo.className = "visually-hidden";
+    var emUso = Boolean(atual && atual.tipo === "upload" && atual.url);
+    if (emUso) {
+      // A imagem do jogador em uso: tocar nela abre a escolha de outra.
+      var meu = document.createElement("button");
+      meu.type = "button";
+      meu.className = "retrato-opcao";
+      meu.setAttribute("aria-pressed", "true");
+      meu.appendChild(carta(imagem(atual.url), { compacto: true, rotulo: "Sua imagem" }));
+      var meuNome = document.createElement("span");
+      meuNome.className = "retrato-opcao-nome";
+      meuNome.textContent = "Sua imagem (em uso)";
+      meu.appendChild(meuNome);
+      meu.addEventListener("click", function () { arquivo.click(); });
+      galeria.appendChild(meu);
+    }
     var rotulo = document.createElement("span");
-    rotulo.textContent = "Enviar a imagem do seu herói";
+    rotulo.textContent = emUso ? "Trocar a imagem do seu herói" : "Enviar a imagem do seu herói";
     var dica = document.createElement("small");
-    dica.textContent = "Quem você quiser ser. PNG, JPG ou WEBP, até 2 MB; aparece dentro da carta.";
+    dica.textContent = "Quem você quiser ser. PNG, JPG ou WEBP; foto grande é reduzida no aparelho. Aparece dentro da carta.";
     envio.append(arquivo, rotulo, dica);
     arquivo.addEventListener("change", function () {
       var file = arquivo.files && arquivo.files[0];
@@ -269,5 +336,6 @@
     return caixa;
   }
 
-  window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar };
+  window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar,
+    prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida };
 })();

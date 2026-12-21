@@ -2980,11 +2980,12 @@ document.querySelectorAll('#ficha-corpo input[name="corpo"]').forEach((radio) =>
 
 async function enviarRetrato(personagemId, escolha) {
   if (escolha.arquivo) {
-    if (escolha.arquivo.size > 2 * 1024 * 1024) throw new Error("Imagem grande demais (máximo 2 MB).");
+    // Foto da câmera (vários MB) é reduzida no aparelho antes de ir (bug de 20/12/2026).
+    const corpo = await rpgRetrato.prepararEnvio(escolha.arquivo);
     const response = await fetch("/api/personagens/" + personagemId + "/retrato", {
       method: "POST",
-      headers: { "Content-Type": escolha.arquivo.type || "application/octet-stream" },
-      body: escolha.arquivo,
+      headers: { "Content-Type": corpo.type || "application/octet-stream" },
+      body: corpo,
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.mensagem || "Não foi possível enviar o retrato.");
@@ -4636,14 +4637,18 @@ function preencherFichaAventura(ficha, mundo) {
     };
     const retratoAtual = (ficha.ficha || {}).retrato || null;
     rpgRetrato.mostrar(document.querySelector("#ficha-aventura-retrato"), retratoAtual, ctxRetrato);
+    // O aviso fica dentro da ficha: o #status da página fica atrás do <dialog> modal (bug de 20/12/2026).
+    const avisoRetrato = document.querySelector("#ficha-aventura-retrato-aviso");
+    avisoRetrato.textContent = "";
     rpgRetrato.montarSeletor(document.querySelector("#ficha-aventura-retrato-seletor"), ctxRetrato, retratoAtual, (escolha) => {
+      avisoRetrato.textContent = escolha.arquivo ? "Enviando a imagem…" : "Trocando o retrato…";
       enviarRetrato(ficha.id, escolha)
         .then((atualizada) => {
           fichaAtual = atualizada;
           preencherFichaAventura(atualizada, mundo);
-          say("Retrato atualizado.");
+          avisoRetrato.textContent = "Retrato atualizado.";
         })
-        .catch((error) => say(error.message));
+        .catch((error) => { avisoRetrato.textContent = error.message; });
     });
   }
   // Corpo do boneco do inventário (só visual): troca na hora e redesenha a ficha.
