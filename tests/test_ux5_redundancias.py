@@ -68,3 +68,13 @@ def test_loja_campanha_amigos_e_titulos():
                    'id="sec-duelos" class="visually-hidden"', 'id="sec-amigos" class="visually-hidden"'):
         assert titulo in html
     assert "<figcaption>" not in html.split('<section id="auth"')[1].split("</section>")[0]
+
+
+def test_heroi_escolhido_marcado_so_pela_borda():
+    # Ordem do Erick (21/12): o losango dourado ao lado do nome do herói escolhido repetia a borda dourada de seleção.
+    # A borda fica (é ela que diz qual herói está ativo); o losango não volta por nenhuma folha de estilo.
+    css = _ler("styles.css") + _ler("gravura.css") + _ler("ux.css")
+    for seletor in (".card-personagem.selecionado .ficha-nome::after", ".card-personagem.selecionado h3::after",
+                    ".card-personagem.selecionado .ficha-nome::before", ".card-personagem.selecionado h3::before"):
+        assert seletor not in css, seletor
+    assert "#lobby .card-personagem.selecionado { border-color: var(--ouro);" in css

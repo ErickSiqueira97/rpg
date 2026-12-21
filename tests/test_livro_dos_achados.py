@@ -90,9 +90,11 @@ def test_tela_so_baixa_ao_abrir():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     js = (STATIC / "achados.js").read_text(encoding="utf-8")
-    assert 'id="hub-achados"' in html and "Livro dos Achados" in html
+    # A entrada é a de Aventuras (topo da lista de cada rank); a da faixa da Guilda saiu com a faixa (21/12).
+    assert 'id="aventuras-livro"' in html and 'id="hub-achados"' not in html and "Livro dos Achados" in html
     assert "achados.js" not in html  # fora da primeira tela
-    assert 'import("/static/achados.js?v=3")' in app_js
+    aventuras_js = (STATIC / "aventuras.js").read_text(encoding="utf-8")
+    assert 'import("/static/achados.js?v=3")' in aventuras_js and "achados.js" not in app_js
     assert "/achados" in js and "export async function abrir" in js
     # Não achado: cinza e com selo em texto (não só cor).
     assert 'data-achado="false"' in js and "grayscale" in js

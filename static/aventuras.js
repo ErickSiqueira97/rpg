@@ -818,9 +818,7 @@ $("#aventuras-heroi-select").addEventListener("change", (evento) => { saindo(); 
 function heroi() {
   const select = $("#aventuras-heroi-select");
   const ativas = (fichasAtuais || []).filter((f) => !f.adormecido);
-  // O rank da Guilda mora aqui desde que a faixa saiu da tela do herói (21/12): "Kael · nível 3 · Rank E".
-  const rank = (f) => { const g = f.guilda || (f.ficha && f.ficha.guilda); return g && g.rank ? " · Rank " + g.rank : ""; };
-  select.replaceChildren(...ativas.map((f) => { const o = no("option", "", (f.rotulo || f.nome) + " · nível " + (f.nivel || 1) + rank(f)); o.value = f.id; return o; }));
+  select.replaceChildren(...ativas.map((f) => { const o = no("option", "", (f.rotulo || f.nome) + " · nível " + (f.nivel || 1)); o.value = f.id; return o; }));
   if (cidadePersonagemId) select.value = cidadePersonagemId;
   selecaoUnica(select);
   const frase = select.nextElementSibling;

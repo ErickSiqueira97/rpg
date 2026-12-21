@@ -2368,7 +2368,7 @@ function renderizarHub() {
 // mora no topo de Aventuras, num cartão que só aparece para quem precisa. Sem rank: o status e "Fazer a Prova" (o mesmo
 // irAGuilda, que abre o detalhe da Prova). Trilha de recruta ativa: o progresso da liga (rankings-entrada.js preenche).
 // Balança permitindo subir: "Pedir reavaliação". O Livro dos Achados já tem a entrada de cada rank em Aventuras
-// (#aventuras-livro), "Ir à Guilda" virou a própria tela e o rank fica no "Jogando com"; nada disso se repete aqui.
+// (#aventuras-livro), "Ir à Guilda" virou a própria tela e o rank fica na Ficha do herói; nada disso se repete aqui.
 function atualizarProximoPasso() {
   const cartao = document.querySelector("#aventuras-proximo");
   const guilda = cidadePersonagemId && cidadeData ? cidadeData.guilda : null;

@@ -181,7 +181,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   }
   await p.screenshot({ path: `${out}/mochila-${tag}.png`, fullPage: true });
 
-  // Painel do herói limpo: sem nome/classe repetidos, faixa sem título com status e botões, barra com 3 botões iguais.
+  // Painel do herói limpo: sem nome/classe repetidos, sem a faixa da Guilda (saiu de vez em 21/12: as funções moram no
+  // próximo passo de Aventuras) e sem vão no lugar dela, barra com 3 botões iguais.
   const painel = await p.evaluate(() => {
     const hub = document.querySelector("#hub");
     const vis = (e) => Boolean(e && e.checkVisibility());
@@ -191,15 +192,23 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const rb = barra ? barra.getBoundingClientRect() : null;
     const larguras = caixas.map((r) => r.width);
     const topoBarra = rb ? rb.top : 0;
-    const faixa = hub.querySelector("#guilda-faixa");
-    const topoConteudo = Math.min(...[faixa, barra].filter(vis).map((e) => e.getBoundingClientRect().top));
+    const topoConteudo = barra && vis(barra) ? barra.getBoundingClientRect().top : 0;
+    // Vão entre o começo do painel (ou o "‹ Heróis" do celular) e a barra: a faixa não deixa buraco ao sair.
+    const voltar = hub.querySelector(".hub-voltar");
+    const inicio = vis(voltar) ? voltar.getBoundingClientRect().bottom : hub.getBoundingClientRect().top + parseFloat(getComputedStyle(hub).paddingTop);
+    // O herói escolhido: só a borda dourada marca (o losango ao lado do nome saiu em 21/12).
+    const escolhido = document.querySelector("#personagens .card-personagem.selecionado");
+    const nome = escolhido && escolhido.querySelector(".ficha-nome, h3");
+    const outro = document.querySelector("#personagens .card-personagem:not(.selecionado)");
     const acima = [...hub.querySelectorAll("button, summary, a")].filter((e) => vis(e) && !e.closest(".hub-voltar")
       && e.getBoundingClientRect().bottom <= topoConteudo + 1).map((e) => e.id || e.className);
     return {
       repetido: [...hub.querySelectorAll("h2, #hub-nome, #hub-classe, .hub-cabecalho, .hub-menu")].filter(vis).length,
-      tituloGuilda: Boolean(document.querySelector("#guilda-faixa-titulo")) || /Guilda do Arremate/.test(faixa ? faixa.textContent : ""),
-      status: vis(hub.querySelector("#hub-rank")) && hub.querySelector("#hub-rank").textContent.trim().length > 0,
-      botoesFaixa: vis(hub.querySelector("#guilda-ir")) && vis(hub.querySelector("#hub-achados")),
+      faixa: Boolean(document.querySelector("#guilda-faixa, #hub-rank, #guilda-ir, #hub-liga, #hub-achados, #hub-reavaliar")),
+      guildaNoHeroi: [...hub.querySelectorAll("button, p")].filter((e) => vis(e) && /Prova|Livro dos Achados|reavaliação|Recruta/.test(e.textContent)).map((e) => e.id || e.textContent.trim()),
+      vao: Math.round(topoConteudo - inicio),
+      losango: nome ? ["::after", "::before"].map((x) => getComputedStyle(nome, x).content).filter((c) => c && c !== "none" && c !== "normal") : ["sem cartão escolhido"],
+      borda: escolhido ? getComputedStyle(escolhido).borderTopColor !== (outro ? getComputedStyle(outro).borderTopColor : "") || !outro : false,
       rotulos: itens.map((e) => e.textContent.replace(/\s+/g, " ").trim()),
       abas: barra ? [...barra.querySelectorAll("[role=tab]")].map((e) => e.id) : [],
       fichaForaDoTablist: Boolean(barra && barra.querySelector("#hub-perfil") && !barra.querySelector("#hub-perfil").closest("[role=tablist]")),
@@ -211,12 +220,15 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       filete: getComputedStyle(hub).borderLeftWidth, respiro: parseFloat(getComputedStyle(hub).paddingLeft),
     };
   });
-  ok(!painel.repetido && !painel.tituloGuilda && painel.status && painel.botoesFaixa,
-    `${tag}: painel sem nome/classe repetidos; a faixa sem o título mantém o status e os botões (${JSON.stringify({ r: painel.repetido, t: painel.tituloGuilda, s: painel.status, b: painel.botoesFaixa })})`);
+  ok(!painel.repetido && !painel.faixa && !painel.guildaNoHeroi.length,
+    `${tag}: painel sem nome/classe repetidos e sem a faixa da Guilda (${JSON.stringify({ r: painel.repetido, f: painel.faixa, g: painel.guildaNoHeroi })})`);
+  ok(painel.vao >= 0 && painel.vao <= 24, `${tag}: sem vão no lugar da faixa (${painel.vao} px até a barra)`);
+  ok(!painel.losango.length && painel.borda,
+    `${tag}: herói escolhido sem losango ao lado do nome, marcado pela borda (${JSON.stringify({ l: painel.losango, b: painel.borda })})`);
   ok(painel.rotulos.join("|") === "Inventário|Técnicas|Ficha" && painel.abas.join("|") === "hub-tab-mochila|hub-tab-tecnicas" && painel.fichaForaDoTablist
     && painel.mesmaLargura <= 1.5 && painel.mesmaLinha <= 1 && painel.dentro && painel.inteiros,
     `${tag}: barra com ${painel.rotulos.join(", ")}, mesma largura (±${painel.mesmaLargura.toFixed(1)} px) e mesma linha, Ficha fora do tablist`);
-  ok(!painel.acima.length, `${tag}: canto de cima do painel limpo (nada antes da faixa e da barra${painel.acima.length ? ": " + painel.acima.join(", ") : ""})`);
+  ok(!painel.acima.length, `${tag}: canto de cima do painel limpo (nada antes da barra${painel.acima.length ? ": " + painel.acima.join(", ") : ""})`);
   if (!celular) ok(painel.filete === "0px" && painel.respiro >= 16,
     `${tag}: sem linha vertical entre a lista e o painel (borda ${painel.filete}), respiro de ${painel.respiro} px`);
   await p.click("#hub-perfil");

@@ -137,17 +137,33 @@ def test_bloqueado_nunca_oferece_jogar_nos_detalhes_da_saga():
         assert "Faça a Prova da Guilda para liberar" not in superficie
 
 
-def test_faixa_da_guilda_no_hub_a_um_toque():
+def test_guilda_sem_faixa_no_heroi_e_proximo_passo_em_aventuras():
     html = _html()
     hub = html.split('<section id="hub"')[1].split('role="tablist"')[0]
-    # Limpeza do herói (21/12): a faixa não exibe mais o nome da instituição no título (o nome oficial é decisão de
-    # lore pendente); o status e os botões ficam todos, e a seção tem rótulo próprio para o leitor de tela.
-    assert 'id="guilda-faixa"' in hub and 'aria-label="Rank e contratos"' in hub
-    assert "Guilda do Arremate" not in hub and "guilda-faixa-titulo" not in html
-    assert 'id="guilda-ir"' in hub and 'id="hub-rank"' in hub and 'id="hub-reavaliar"' in hub
-    assert 'id="hub-liga"' in hub and 'id="hub-achado"' in hub and 'id="hub-achados"' in hub
+    # Ordem do Erick (21/12, 19:59): a faixa da Guilda saiu INTEIRA da tela do herói ("aquela notificação encima"),
+    # sem contêiner vazio. Nada some do jogo: cada função tem exatamente uma casa, agora em Aventuras.
+    for velho in ("guilda-faixa", "guilda-ir", "hub-rank", "hub-reavaliar", "hub-liga", "hub-achado", "hub-achados"):
+        assert f'id="{velho}"' not in html, velho
+    assert "Prova" not in hub and "Livro dos Achados" not in hub and "reavaliação" not in hub
+    aventuras = html.split('id="tela-aventuras"')[1]
+    proximo = aventuras.split('<section id="aventuras-proximo"')[1].split("</section>")[0]
+    # No topo de Aventuras, antes das vistas, e escondido até alguém precisar.
+    assert aventuras.index('id="aventuras-proximo"') < aventuras.index('id="aventuras-vistas"')
+    assert proximo.split(">")[0].rstrip().endswith("hidden")
+    assert 'id="aventuras-proximo-texto"' in proximo and 'id="aventuras-prova"' in proximo
+    assert 'id="aventuras-liga"' in proximo and 'id="aventuras-reavaliar"' in proximo
+    # Zero redundância: o Livro dos Achados já tem a entrada de cada rank (#aventuras-livro); não se repete no cartão.
+    assert "Livro dos Achados" not in proximo and html.count(">Livro dos Achados</button>") == 1
+    assert html.count(">Fazer a Prova</button>") == 1 and html.count(">Pedir reavaliação</button>") == 1
     js = _js()
-    assert 'document.querySelector("#guilda-ir").addEventListener("click"' in js
+    assert 'document.querySelector("#aventuras-prova").addEventListener("click"' in js
+    passo = js.split("function atualizarProximoPasso() {")[1].split("\n}\n")[0]
+    # Só pra quem precisa: sem rank (status + Prova), reavaliação disponível; a liga de recruta vem de rankings-entrada.
+    assert "const semRank = Boolean(guilda && !guilda.rank);" in passo
+    assert "guilda.reavaliacaoDisponivel" in passo
+    assert 'cartao.hidden = ![...cartao.querySelectorAll("p, button")].some((x) => !x.hidden);' in passo
+    entrada = (Path("static") / "rankings-entrada.js").read_text(encoding="utf-8")
+    assert 'pilula.hidden = !(liga && liga.recrutaProtegido);' in entrada and "window.rpgProximoPasso()" in entrada
     ir = js.split("async function irAGuilda()")[1].split("\n}\n")[0]
     # Aventuras por rank (20/12): a Guilda abre em Aventuras, já no rank e no detalhe da Prova ou do primeiro contrato livre.
     assert "irParaAventuras();" in ir and "(await painelAventuras()).abrirGuilda();" in ir
