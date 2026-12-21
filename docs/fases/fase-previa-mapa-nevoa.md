@@ -17,7 +17,7 @@ aqui se tocar os mesmos arquivos; senão vai em `caju/hud-moedas-desktop` com do
 - [x] 3. Defeito 1 — `scripts/gerador/assets.py`: o `?v=` do JSON vira só marca (documentado)
 - [x] 4. Defeito 2 — reproduzir a prévia no navegador e achar onde a névoa se perde
 - [x] 5. Defeito 2 — guarda na camada do payload e da montagem (não havia perda no código; ver Divergência)
-- [ ] 6. Verificação: pytest focado, node --test, ruff, catraca, telas (360×640, 412×892, 1366×768)
+- [x] 6. Verificação: pytest focado, node --test, ruff, catraca, telas (360×640, 412×892, 1366×768)
 - [ ] 7. Corpo do PR e fila de publicação
 
 ## Achados
@@ -76,10 +76,22 @@ Guarda (para a névoa não se perder no caminho daqui em diante):
 - `scripts/ux/checar-aventuras.mjs` (job de telas do CI): a prévia da Cripta e das Minas nasce sob a névoa e o fundo vem
   com `?v=<hash>` nas três telas.
 
+### Placar das verificações (local, versões do CI)
+
+- pytest focado + vizinhança (`test_mapas`, `test_nevoa`, `test_cota_estaticos`, `test_peso_do_front`, `test_arte_ia`,
+  `test_gerar_missao`, `test_missoes_geradas`, `test_fase41_aventuras`, `test_aventura_tela`, `test_pista_nao_e_marco`,
+  `test_objetivo_pela_pista`, `test_hud_chips`): **596 passed**.
+- `node --test tests/js/*.test.mjs`: **286/286** (node 24.22 nesta máquina; o CI usa 22).
+- `ruff check app` (0.16.9): limpo. `python scripts/catraca.py`: **exit 0** (1 item melhorou; não gravado).
+- Telas (Chrome do Playwright, 360×640, 412×892, 1366×768): `checar-aventuras.mjs` **309 OK / 0 falha** (com as 6
+  conferências novas da prévia); `checar-mapa.mjs` **39 OK / 0 falha**.
+
 ### Divergência do plano
 
 - Defeito 2: o plano pedia achar onde a névoa se perde e corrigir a camada. A reprodução provou que nenhuma camada perde a
   névoa no código atual (= produção); a causa do print é tempo de deploy/aba aberta antes dele. Nada no mapa mudou —
   o comportamento dentro da missão segue idêntico. Entraram só as guardas acima. Fica como sugestão (fora desta frente):
   avisar a aba aberta quando sai um deploy novo, para o jogador recarregar.
+- `scripts/ux/checar-mapa.mjs` falhava na main (3 falhas, "o detalhe da missão não mostrou Abrir mapa"): procurava o
+  detalhe antigo `#aventura-bloco`, que o #327 trocou pela janela `#aventura-janela`. O seletor aceita os dois agora.
 - Defeito 1: a URL do fundo é escrita pelo gerador em `scripts/gerador/superficies.py`, não em `assets.py`.
