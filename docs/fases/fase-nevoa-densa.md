@@ -56,4 +56,12 @@ Documento vivo desta frente (fonte da verdade). Quem continuar lê este arquivo 
   - Visual: sob a névoa não se lê sala, corredor nem estátua nas 3 telas; clareira, degradê, bruma e losangos
     numerados iguais; a aresta aberta até o próximo objetivo segue; na prévia (O sinal do farol) o tracejado sumiu.
   - Capturas antes/depois e logs: `~/workspace/orquestracao-claude/telas-diag/nevoa-densa/`.
-- [ ] Push, corpo do PR, fila de publicação.
+- [x] Push (SSH), corpo do PR #354 (`~/workspace/orquestracao-claude/pr-nevoa-densa-corpo.md`) e operação
+  `merge-354-nevoa-densa` na fila de publicação (`aguardando_ci`). **Não mergear daqui: quem mergeia é o vigia, com CI verde.**
+- Mapa do que falta: não há item de névoa em `docs/mapa-do-que-falta.md`; nada a marcar.
+
+## Divergências do plano
+
+- `scripts/ux/checar-nevoa.mjs` ganhou `BASE` do ambiente (não estava no plano): necessário para rodar numa porta
+  própria sem derrubar as sessões paralelas. Sem mudança de comportamento na porta padrão.
+- Opacidade final 0.99 (o plano dizia "perto de 1"; 0.97 foi testado e reprovado na captura do desktop).
