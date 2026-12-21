@@ -108,4 +108,9 @@ também rolava. O topo da sala (onde mora o link) ficava fora da tela. Agora a s
   `checar-aventuras` (321 OK, saída 0).
 - [x] 6. `ruff check app` 0, `python scripts/catraca.py` 0 (gravado o ganho: `grupo_rotas.instalar_rotas` 36 → 32),
   `node --test tests/js/*.test.mjs` 286/286.
-- [ ] 7. Suíte Python completa, push, corpo do PR, fila de publicação.
+- [x] 7. Suíte Python completa (`pytest -n 8 --dist loadfile`): 5619 passaram, 25 puladas, 2 falharam. Uma era
+  `tests/test_ux5_visual.py` (lista de botões com o `#saguao-copiar` e o `#grupo-convidar` que saíram), atualizada e
+  verde. A outra é `tests/test_carga.py::test_cem_jogadores_simultaneos` (p95 < 30 s): falha igual na **main limpa**
+  (`ssh/main` 9c70f4f num worktree à parte: 39,7 s) com a máquina carregada (load 5–7 com outras sessões); é ambiente,
+  não o diff. O CI decide.
+- [ ] 8. Push, corpo do PR, fila de publicação.
