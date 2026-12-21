@@ -65,6 +65,16 @@ async def test_duelo_amistoso_por_turnos_assincrono(mesa):
     played = await client.post(f"/api/duelos/{duel_id}/turno", headers=p[first]["h"], json={"texto": "ataco com a espada"})
     assert played.status_code == 200, played.text
     body = played.json()
+    if body["suaVez"]:
+        # Prompt 1 (Inspiração): a rolagem falhou e a oferta segurou a vez de quem rolou, por desenho —
+        # na vista do duelo a oferta aberta é o podeRerrolar de quem jogou. O teste responde mantendo o
+        # resultado; a resposta fecha a jogada original e a vez passa, como os testes da oferta aprovam.
+        eu = next(f for f in body["lutadores"] if f["voce"])
+        assert eu["podeRerrolar"]
+        mantido = await client.post(f"/api/duelos/{duel_id}/turno", headers=p[first]["h"],
+                                    json={"texto": "Mantenho o resultado e guardo a inspiração."})
+        assert mantido.status_code == 200, mantido.text
+        body = mantido.json()
     assert body["suaVez"] is False
     assert any(m["papel"] == "narrador" for m in body["mensagens"])
     assert any(m["papel"] == "jogador" and "ataco" in m["texto"] for m in body["mensagens"])

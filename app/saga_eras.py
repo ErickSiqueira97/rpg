@@ -617,4 +617,5 @@ ERAS = Saga(
     elenco=ELENCO,
     grupos=GRUPOS,
     rank_minimo="A",
+    rank="S",
 )

@@ -48,15 +48,37 @@ def test_busca_por_nome_em_todos_os_ranks():
 
 
 def test_detalhe_na_ordem_pedida_sem_dificuldade():
-    # Aventuras por rank (20/12): objetivo, mapa, objetivos e, por último, o botão. A dificuldade saiu da tela.
+    # Aventuras por rank (20/12): objetivo, mapa, objetivos e, por último, o botão (no rodapé da janela). A dificuldade saiu da tela.
     # Modo único (20/12): o aviso da queda vem logo antes do botão que começa uma partida nova.
     bloco = MOD.split("function detalhe(item, vista) {")[1].split("\n}\n")[0]
     ordem = [bloco.index(x) for x in ('"aventura-objetivo"', "blocoDosMapas(item)", "blocoDosObjetivos(item)", "blocoDaAcao(item, vista)",
-                                      'queda.id = "prep-queda"', "if (acao) li.append(acao);")]
+                                      'queda.id = "prep-queda"', "if (acao) rodape.push(acao);")]
     assert ordem == sorted(ordem)
     assert MOD.count('principal.id = "prep-iniciar"') == 1 and 'id="prep-iniciar"' not in HTML and "acao-fixa" not in HTML + UX
     assert "prep-dificuldade" not in HTML + MOD + UX + APP
     assert "#lobby .aventura-mapas :is(.mp-contador-g, .mp-rotulo, .mp-plaqueta) { display: none; }" in MOD
+
+
+def test_detalhe_abre_numa_janela_sobre_a_lista():
+    # Correção do Erick (20/12, sobre o #322): o detalhe não abre mais no meio da lista, e sim num <dialog> modal por cima
+    # dela. A tela de verdade (lista intacta, rolagem, foco, Esc, fundo, voltar) é conferida em checar-aventuras.mjs.
+    assert "aventura-bloco" not in MOD + UX + HTML and "data-aberto" not in MOD + UX
+    desenho = MOD.split("function desenhar() {")[1].split("\n}\n")[0]
+    # Só cartões na lista; abrir ou fechar não entra na foto do desenho nem na do cartão (não redesenha nada).
+    assert "lista.map((x) => cartaoGuardado(x, vista, novos))" in desenho and "detalhe(" not in desenho
+    assert "aberto" not in desenho.split("const foto = ")[1].split(";")[0]
+    assert "aberto" not in MOD.split("function cartaoGuardado(")[1].split("\n}\n")[0]
+    abrir = MOD.split("function abrirDetalhe(id) {")[1].split("\n}\n")[0]
+    assert "desenhar(" not in abrir and "api(" not in abrir and "showModal()" in abrir and "history.pushState" in abrir
+    fechar = MOD.split("function fecharDetalhe(como = {}) {")[1].split("\n}\n")[0]
+    assert "desenhar(" not in fechar and "api(" not in fechar and "focus({ preventScroll: true })" in fechar
+    janela = MOD.split("function montarJanela() {")[1].split("\n}\n")[0]
+    assert 'setAttribute("aria-modal", "true")' in janela and '"aria-labelledby", "aventura-janela-titulo"' in janela
+    assert '"cancel"' in janela and "fecharDetalhe()" in janela and '$("#tela-aventuras").append(dialogo)' in janela
+    # As ações e o Abandonar ficam no rodapé da janela; quem sai da tela fecha a janela antes.
+    assert 'sair.id = "prep-abandonar"' in MOD and "j.rodape.replaceChildren(" in MOD
+    assert MOD.count(".then(saindo)") >= 3 and "saindo();" in MOD.split("async function iniciar(")[1].split("\n}\n")[0]
+    assert "aria-haspopup" in MOD.split("function cartao(item, vista) {")[1].split("\n}\n")[0]
 
 
 def test_licenca_srd_fora_da_tela_de_jogar():
@@ -94,7 +116,7 @@ def test_campanhas_vem_do_catalogo_de_aventuras_e_o_andamento_das_mesas():
 def test_painel_baixa_so_quando_abre():
     # A primeira tela é Heróis: o módulo de Aventuras não entra no carregamento inicial.
     assert "aventuras.js" not in HTML
-    assert 'import("/static/aventuras.js?v=2")' in APP
+    assert 'import("/static/aventuras.js?v=3")' in APP
 
 
 def test_ci_roda_o_painel():

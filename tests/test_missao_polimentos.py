@@ -24,7 +24,7 @@ def test_rolagem_para_acima_da_barra_de_baixo():
 def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
     clique = AVENTURAS.split("async function iniciar(roteiroId, b) {")[1].split("\n}\n")[0]
     # "Continuar" abre a partida direto, sem a pergunta.
-    assert '{ texto: "Continuar", aoClicar: () => abrirSaga(s.id, { retomando: true }) }' in AVENTURAS
+    assert '{ texto: "Continuar", aoClicar: () => Promise.resolve(abrirSaga(s.id, { retomando: true })).then(saindo) }' in AVENTURAS
     assert "abrirSaga(" not in clique
     assert 'titulo: "Começar agora?"' in clique and "Isso gasta 1 turno com IA" in clique
     # Pergunta toda vez que vai criar uma aventura nova (não só na primeira vez no aparelho).

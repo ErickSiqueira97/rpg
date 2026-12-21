@@ -39,7 +39,7 @@ from app import memory as memoria
 from app import turno_etapas as etapas
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.npcs import ocultar as npc_ocultar
-from app.engine.resolve import acao_repetida, contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
+from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
 from app.engine.explicar import explicar_primeira_vez, linha_de_nivel
@@ -298,7 +298,7 @@ class Narrator:
         # sem IA) e turnos com todos os provedores em pausa (nenhuma chamada: sai o aviso com o tempo real
         # ou a narração de reserva) passam direto, sem esperar vaga nem receber "muitas mesas".
         pula_limitador = encerrar or not fechar_pendente and not abertura and (
-            (self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text or ""))
+            (self.store.get_roll(saga_id, key) is None and etapas.resposta_sem_ia(memory["mundo"], player_text or ""))
             or self._sem_provedor_livre()
         )
         self._busy.add(user.id)
@@ -796,7 +796,7 @@ class Narrator:
         """No teto do dia, a ação repetida (o motor responde sem IA) passa sem gastar turno."""
         if limite is None or self.store.daily_turns(user.id, day) < limite:
             return False
-        return bool(player_text) and self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text)
+        return bool(player_text) and self.store.get_roll(saga_id, key) is None and etapas.resposta_sem_ia(memory["mundo"], player_text)
 
     def _aplicar_fatos_do_motor(self, user, character, memory: dict, resolved: dict, now: int) -> dict:
         """A ficha que o motor resolveu, o XP do Chamado e o rank da Prova, antes da narração. Devolve o mundo travado."""
