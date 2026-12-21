@@ -25,7 +25,7 @@ Branch `caju/sistema-eventos`, base `main` `2a14344`. Pedido do Erick (desenho f
   `scripts/ux/checar-evento.mjs` 34/34 OK: sem o campo nenhuma faixa; com o campo (injetado na resposta real, já que
   hoje está fora da janela) faixa inteira na 1ª tela, mesma coluna do saguão (16|16, 16|16, 23|23), sem borda nos 4
   lados nem ancestral em caixa, botão 44px que leva ao detalhe da missão em Aventuras.
-- [ ] 7. Corpo do PR + operação na fila de publicação.
+- [x] 7. Corpo do PR (`pr-sistema-eventos-corpo.md`) + operação `merge-sistema-eventos` na fila. Push via SSH. **PR1 no checkpoint final; não abrir nem mergear (é da mesa/vigia).**
 
 ## 0. Diagnóstico
 
