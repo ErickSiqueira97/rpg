@@ -153,30 +153,43 @@ _DECISAO_SEM_VOLTA = (r"\b(destru\w*|queim\w*|enterr\w*|afund\w*|sepult\w*|rasg\
 
 # Decisão final explícita: o jogador diz o que faz com o objeto do objetivo (entregar, abrir, queimar...).
 _DECISAO_WORDS = (
-    r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|escond\w*|abr[eoi]\w*|destru\w*|queim\w*|guard\w*|"
+    r"\b(decid(?!ir\b)\w*|escolh(?!er\b)\w*|entreg\w*|devolv\w*|escond\w*|abr[eoi]\w*|destru\w*|queim\w*|guard\w*|"
     r"fico com|levo|levar|jog\w*|quebr\w*|confront\w*|us[oa]r?|prometo|prometer|aceit\w*|recus\w*|"
     r"confi[oa]r?|confiar|libert\w*|lacr\w*|sel[oa]r?|dou|dar|vend\w*|rasg\w*|enterr\w*|afund\w*|defend\w*|proteg\w*)\b"
     r"|" + _COMER
 )
 
 
+# "Ainda não decidi": a escolha segue por fazer.
+_SEM_DECIDIR = re.compile(r"\bnao (?:\w+ )?decid\w*")
+
+
 _PALAVRAS_GENERICAS_MARCO = {"destino", "decidido", "decidida", "decidir", "escolhido", "escolhida", "quem"}
 
 
-def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = None, *, sem_volta: bool = False) -> bool:
+def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = None, *, sem_volta: bool = False,
+                            ignorar: str = "") -> bool:
     """O jogador tomou a decisão final do objetivo com as próprias palavras, citando o objeto dela.
 
     "Entrego a caixa a Maíra" decide "Destino da caixa decidido"; "desligo o mecanismo da lanterna" não.
-    O objeto sai do rótulo do marco final (palavras de 4+ letras, comparadas pelo começo)."""
+    O objeto sai do rótulo do marco final (palavras de 4+ letras, comparadas pelo começo).
+    Viajar não decide: nem a finalidade da viagem ("sigo para o topo para decidir o destino da caixa", o botão do
+    mapa) nem o nome do lugar contam como verbo (playtest do Farol, 21/12). ``ignorar`` é a expressão com o nome do
+    chefe ("Guardião" não é "guardo"); sai só depois da viagem, para não cortar o nome do lugar ("Topo do farol")."""
     folded = _fold_text(player_text or "")
     if folded.rstrip().endswith("?"):
         return False  # "devo entregar a caixa?" é pergunta, não decisão
     from app.desfecho import decisao_no_desfecho
+    from app.marco_acao import _sem_nomes, sem_viagem
 
-    if not sem_volta and decisao_no_desfecho(world, player_text):
+    folded = _SEM_DECIDIR.sub(" ", sem_viagem(world, folded))
+    verbos = _sem_nomes(world, folded)
+    if ignorar:
+        folded, verbos = re.sub(ignorar, " ", folded), re.sub(ignorar, " ", verbos)
+    if not sem_volta and decisao_no_desfecho(world, verbos):
         # Desfecho (só falta a decisão): qualquer verbo forte de decisão basta, sem a palavra do rótulo.
         return True
-    if not folded or re.search(_DECISAO_SEM_VOLTA if sem_volta else _DECISAO_WORDS, folded) is None:
+    if not folded or re.search(_DECISAO_SEM_VOLTA if sem_volta else _DECISAO_WORDS, verbos) is None:
         return False
     if marco is None:
         marco = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
