@@ -30,7 +30,13 @@ Documento vivo desta frente (fonte da verdade). Quem continuar lê este arquivo 
 
 - [x] Diagnóstico e doc da fase.
 - [x] PR aberto: #354 (rascunho, conector GitHub). Servidor de telas desta frente: porta 8793, banco `/tmp/rpg-nevoa-densa/rpg.sqlite`.
-- [ ] Captura ANTES.
+- [x] Captura ANTES (código da main, porta 8793, Minas do Rei Sem Sombra): reproduzido — sob o véu 0.88 lê-se o
+  traçado das galerias e o tracejado da rota até os 5 pontos cobertos; a prévia (O sinal do farol) mostra o mesmo
+  tracejado. Placar ANTES: `checar-nevoa` 1 falha **pré-existente** (360×640, missão toda explorada, cartão do painel —
+  sem véu, fora do escopo); `checar-mapa` 3 falhas **pré-existentes** ("Abrir mapa" no detalhe da missão, botão que saiu
+  da tela em PR anterior; o script não está no CI); `checar-aventuras` 321 OK, 0 falha.
+  `scripts/ux/checar-nevoa.mjs` passa a ler `BASE` do ambiente (como `checar-mapa`/`checar-aventuras`) para rodar
+  numa porta própria sem derrubar as sessões paralelas.
 - [ ] Correção CSS/JS + testes.
 - [ ] Captura DEPOIS + verificações (pytest focado, node --test, ruff, catraca).
 - [ ] Push, corpo do PR, fila de publicação.
