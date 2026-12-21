@@ -10,6 +10,9 @@
 - Superação pelo segredo (contratos do Lote 2): o ator ligado ao chefe pode declarar ``superacao`` (perícias e CD).
   Com o segredo dele já descoberto (ator revelado pelas pistas), o teste dessas perícias contra o chefe vale a CD
   declarada, cara a cara ou negociando na luta: a conversa tem matéria. Sem o segredo, segue o 20 natural.
+- Superação generalizada (Classe 4, docs/fases/fase-superacao-generalizada.md): cada rota pode declarar o que o
+  herói precisa saber (``exige``: ator revelado, marco cumprido, pistas do ator), e ``rotas`` extras somam outras
+  perícias e CDs. Vale a rota de menor CD entre as cumpridas; sem nenhuma, segue o 20 natural.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from __future__ import annotations
 import re
 
 from app.engine.acao_comum import SOCIAL, _active_enemies, _enemy_key, _fold
+from app.engine.npcs import ator_do_inimigo
 from app.engine.rng import anotar
 
 NATURAL = 20
@@ -30,9 +34,12 @@ def chefe_de_pe(world: dict) -> dict | None:
     return chefe
 
 
-def citado(chefe: dict, texto: str) -> bool:
-    """O texto fala com o chefe: uma palavra do nome dele (4 letras ou mais), como em story.validate_narrator_patch."""
-    nome = {w for w in re.findall(r"\w+", _fold(str(chefe.get("nome") or ""))) if len(w) >= 4}
+def citado(chefe: dict, texto: str, world: dict | None = None) -> bool:
+    """O texto fala com o chefe: uma palavra do nome dele (4 letras ou mais), como em story.validate_narrator_patch.
+    Depois da revelação, o nome é o real e o codinome continua valendo: "o homem de capa" é o Contrabandista."""
+    ator = ator_do_inimigo(world or {}, chefe) or {}
+    codinome = ator.get("referencia") or ator.get("nomePublico") or ""
+    nome = {w for w in re.findall(r"\w+", _fold(f"{chefe.get('nome') or ''} {codinome}")) if len(w) >= 4}
     return bool(nome & set(re.findall(r"\w+", _fold(texto))))
 
 
@@ -43,7 +50,7 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     if world.get("pvp") or isinstance(world.get("prova"), dict) or _active_enemies(world):
         return None  # na luta, quem cuida é a negociação (app/engine/combate_vivo.py)
     chefe = chefe_de_pe(world)
-    if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}"):
+    if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}", world):
         return None
     from app.engine.npcs import distracao_preparada, fala_com_testemunha
 
@@ -54,15 +61,43 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     return chefe
 
 
+def rotas_da_superacao(sup: dict) -> list[dict]:
+    """A rota principal (o formato do #337) e as ``rotas`` extras, cada uma com perícias, CD e ``exige`` próprios."""
+    principal = {k: v for k, v in sup.items() if k != "rotas"}
+    extras = [r for r in sup.get("rotas") or [] if isinstance(r, dict)]
+    return [r for r in (principal, *extras) if r.get("pericias")]
+
+
+def exigencia_cumprida(world: dict, ator: dict, exige: object) -> bool:
+    """O herói já sabe o que a rota exige: o ator revelado, um marco cumprido e/ou pistas do ator reveladas.
+
+    Sem ``exige``, vale o do #337: o ator revelado pelas pistas."""
+    regra: dict = exige if isinstance(exige, dict) else {"revelado": True}
+    if regra.get("revelado") and not ator.get("revelado"):
+        return False
+    marco = str(regra.get("marco") or "")
+    if marco and not (world.get("progressoConclusao") or {}).get(marco):
+        return False
+    reveladas = {str(p.get("id")) for p in ator.get("pistas") or [] if isinstance(p, dict) and p.get("revelada")}
+    exigidas = regra.get("pistas") or []
+    return {str(p) for p in exigidas} <= reveladas
+
+
 def superacao_pelo_segredo(world: dict, chefe: dict | None, pericia: object) -> dict | None:
-    """A ``superacao`` do ator ligado ao chefe, se o segredo já foi descoberto e a perícia é uma das declaradas."""
+    """A rota de ``superacao`` do ator ligado ao chefe que vale para esta perícia: a de menor CD entre as que declaram
+    a perícia e têm o ``exige`` cumprido. Sem rota que sirva (ou sem declaração), None: segue o 20 natural."""
     from app.engine.npcs import ator_do_inimigo
 
     ator = ator_do_inimigo(world, chefe)
     sup = (ator or {}).get("superacao")
-    if not isinstance(sup, dict) or not (ator or {}).get("revelado") or pericia not in (sup.get("pericias") or ()):
+    if ator is None or not isinstance(sup, dict):
         return None
-    return sup
+    validas = [r for r in rotas_da_superacao(sup)
+               if pericia in r["pericias"] and exigencia_cumprida(world, ator, r.get("exige"))]
+    if not validas:
+        return None
+    rota = min(validas, key=lambda r: int(r.get("cd") or 15))
+    return {**rota, "linha": rota.get("linha") or sup.get("linha"), "motivo": rota.get("motivo") or sup.get("motivo")}
 
 
 def intencao_contra(world: dict, chefe: dict, intent: dict) -> dict:
@@ -159,7 +194,7 @@ def depois_da_tentativa(character, res: dict, chefe: dict, seed: str, mode: str,
 
 def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mode: str, profile: str) -> list[str]:
     """O chefe entra na luta, começa a iniciativa e ataca antes da próxima ação do herói."""
-    from app.engine.acao_inimigos import _enemy_turn, _iniciativa_suportada, _rolar_iniciativa
+    from app.engine.acao_inimigos import _enemy_turn, _iniciativa_suportada, _rolar_iniciativa, _veredito_iniciativa
 
     chefe["ativo"] = True
     chefe["zona"] = chefe.get("zona") or world.get("zona") or "corpo"
@@ -168,9 +203,15 @@ def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mo
     chave = _enemy_key(chefe)
     linhas: list[str] = []
     if _iniciativa_suportada(world):
-        # A ordem rolada vale da próxima rodada; nesta, quem começa é o chefe (ele ataca logo abaixo).
+        # A ordem rolada vale da próxima rodada; nesta, quem começa é o chefe (ele ataca logo abaixo). O veredito diz
+        # as duas coisas: o playtest do Farol (21/12, achado 7) viu "herói 16 × Elói 14" e "Elói começa", sem o porquê.
         _rolar_iniciativa(character, world, seed + "|chefe")
-        veredito = f"{chefe.get('nome') or 'O chefe'} começa: a conversa falhou."
+        ordem = world["iniciativa"]["ordem"]
+        depois = _veredito_iniciativa(ordem, False).rstrip(".")
+        depois = depois[:1].lower() + depois[1:] if ordem[0]["heroi"] else depois
+        totais = " × ".join(f"{'Você' if item['heroi'] else item['nome']} {item['valor']}" for item in ordem)
+        veredito = (f"{chefe.get('nome') or 'O chefe'} começa: a conversa falhou e ele ataca antes. "
+                    f"Da próxima rodada em diante, {depois} ({totais}).")
         anotar(seed + "|chefe|iniciativa|heroi", veredito=veredito)
         linhas.append(f"🎲 Iniciativa: {veredito}")
     world["inimigosAgiram"] = []

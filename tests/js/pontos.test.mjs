@@ -59,3 +59,21 @@ test("Diário: com objetivos da história, eles substituem os pontos genéricos 
   assert.equal(aberto.itens[1].texto, "Chegar à Boca do Poço (Salinas do Relento)");
   assert.equal(aberto.itens[2].texto, "Decidir o destino do caderno (Boca do Poço do Avesso): entrar, levar ou negociar");
 });
+
+test("Linha do tempo: só marcos cumpridos e decisões do motor, na ordem; o resumo da IA não entra", () => {
+  const mundo = { diarioGuilda: [
+    { tipo: "pista", texto: "Óleo fresco na escada.", turno: 2 },
+    { tipo: "decisao", texto: "Destino da caixa decidido: Escondo a caixa.", turno: 12 },
+    { tipo: "npc", texto: "Maíra (dona da caixa)", turno: 1 },
+    { tipo: "marco", texto: "Guardião superado (cumprido em combate: Elói Varela caiu)", turno: 12 },
+    { tipo: "marco", texto: "Causa do farol descoberta (cumprido pelas pistas)", turno: 5 },
+    { tipo: "marco", texto: "Porta do cais aberta (pulado)", turno: 9 },
+  ] };
+  assert.deepEqual(pontos.linhaDoTempo(mundo), [
+    "Causa do farol descoberta (cumprido pelas pistas)",
+    "Guardião superado (cumprido em combate: Elói Varela caiu)",
+    "Destino da caixa decidido: Escondo a caixa.",
+  ]);
+  assert.deepEqual(pontos.linhaDoTempo({ diarioGuilda: [] }), []);
+  assert.equal(pontos.linhaDoTempo({}), null); // save anterior ao Diário: a tela cai no resumo
+});

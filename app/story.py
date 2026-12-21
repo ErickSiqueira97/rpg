@@ -401,6 +401,7 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         ator = next((a for a in atores(world) if a.get("marcoAoIdentificar") == key and not a.get("revelado")), None)
         if ator:
             updates["revelarAtor"] = ator["id"]
+            updates["reveladoPor"] = "historia"  # não foram as pistas: o narrador insistiu e o motor aceitou
     if contagem:
         updates["marcosInsistidos"] = {**antes, **contagem}
 
@@ -434,7 +435,7 @@ def _aplicar_extras(world: dict, updates: dict) -> None:
     from app.engine import viagem
     from app.engine.npcs import revelar
 
-    revelar(world, updates.get("revelarAtor"))
+    revelar(world, updates.get("revelarAtor"), str(updates.get("reveladoPor") or "pistas"))
     if updates.get("navioChega"):
         viagem.chegar_pela_historia(world)
     if updates.get("decisaoAntecipada") and not isinstance(world.get("decisaoAntecipada"), dict):
@@ -512,10 +513,12 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     - escolha final: só depois dos outros marcos;
     - objetivoStatus concluida/falhou numa missão com roteiro: só se os marcos (ou a derrota) confirmarem.
     """
+    from app.engine.identidade import unificar_patch
     from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS
     from app.marco_acao import avanca, so_movimento
+    from app.story_progresso import como_creditou
 
-    patch = dict(patch or {})
+    patch = unificar_patch(world, dict(patch or {}))
     if isinstance(world.get("prova"), dict):
         # Prova da Guilda: etapas, conclusão e decisão são só do motor (app/engine/prova.py).
         for chave in ("marcos", "objetivoStatus", "objetivo_status"):
@@ -598,8 +601,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10: só a escolha dita credita
                     continue
                 if pronto_para_decidir(world, projected):
-                    value = markers[item["id"]]
-                    accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
+                    accepted[item["id"]] = _clip_text(player_text, 120)  # a decisão é a frase do jogador, não a da IA
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
@@ -656,11 +658,12 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                     if not progress.get(item["id"]) and item.get("tipo") == "final":
                         if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10
                             continue
-                        accepted[item["id"]] = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
+                        accepted[item["id"]] = _clip_text(player_text, 120)
                 progress.update(accepted)
             _contornar_se_liberado(world, progress, accepted, updates)
     if accepted:
         updates["marcos"] = accepted
+        updates["comoMarcos"] = como_creditou(world, accepted, progresso)
 
     if world.get("roteiroId") and status:
         premature_end = status.startswith("conclu") and not markers_satisfied(world, progress)
@@ -704,13 +707,14 @@ def _ativar_inimigos(world: dict, updates: dict) -> None:
 
 def _creditar_marcos(world: dict, updates: dict) -> None:
     """Credita os marcos do turno e guarda a ordem do evento; o que ficou para trás entra como "pulado" (Fase 2, item 3)."""
-    from app.story_progresso import registrar_ordem
+    from app.story_progresso import anotar_caminho, registrar_ordem
 
     progress = dict(world["progressoConclusao"])
     antes_marcos = dict(progress)
     progress.update(updates["marcos"])
     world["progressoConclusao"] = progress
     pulados = registrar_ordem(world, antes_marcos)
+    anotar_caminho(world, updates.get("comoMarcos"))
     if pulados:
         updates["marcosPulados"] = [*(updates.get("marcosPulados") or []), *pulados]
 
@@ -772,7 +776,8 @@ def apply_patch(world: dict, patch: dict) -> dict:
             signals[_clip_text(key, 40)] = _clip_text(value, 120)
     updated["sinais"] = dict(list(signals.items())[:12])
     if isinstance(patch.get("npcs"), list):
-        from app.engine.npcs import chave_npc, mesma_pessoa
+        from app.engine.identidade import mesma_entrada
+        from app.engine.npcs import chave_npc
 
         previous = {
             chave_npc(str(item.get("nome") or "")): item
@@ -780,13 +785,13 @@ def apply_patch(world: dict, patch: dict) -> dict:
             if isinstance(item, dict) and item.get("nome")
         }
         current = []
-        seen = set()
+        seen: dict = {}
         for item in patch["npcs"][:6]:
             if not isinstance(item, dict) or not item.get("nome"):
                 continue
             npc = _npc(item)
             # Fase 2, item 11: a mesma pessoa com outra grafia ("a Zuleica", "Mestra Zuleica") não duplica no painel.
-            key = next((k for k in [*previous, *seen] if mesma_pessoa(k, npc["nome"])), chave_npc(npc["nome"]))
+            key = next((k for k, n in [*previous.items(), *seen.items()] if mesma_entrada(updated, n, npc)), chave_npc(npc["nome"]))
             if key in seen:
                 continue
             old = previous.pop(key, None)
@@ -795,11 +800,12 @@ def apply_patch(world: dict, patch: dict) -> dict:
                 if old.get("local"):
                     npc["local"] = old["local"]  # o local é do motor (app.memory.sincronizar_presenca)
                 npc["papel"] = old.get("papel") or npc["papel"]
+                npc.update({campo: old[campo] for campo in DO_MOTOR_NO_NPC if old.get(campo)})
                 for field in ("personalidade", "objetivos", "conhecimentos", "relacoes", "notas"):
                     npc[field] = _merge_canonical_text(old.get(field), npc[field])
             npc["presente"] = True
             current.append(npc)
-            seen.add(key)
+            seen[key] = npc
         for key, old in previous.items():
             old["presente"] = False
             current.append(old)
@@ -847,6 +853,11 @@ def apply_patch(world: dict, patch: dict) -> dict:
                 )
         updated["missoes"] = quests
     return updated
+
+
+# O que o motor grava na entrada do NPC e a narração não apaga nem escreve: o ID e os apelidos do ator revelado
+# (app/engine/identidade.py) e a disposição confirmada (app/disposicao.py).
+DO_MOTOR_NO_NPC = ("atorId", "aka", "confirmado")
 
 
 def _npc(item: dict) -> dict:
@@ -1189,6 +1200,9 @@ def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:
         nomes.extend(str(n.get("nome")) for n in [*(mundo.get("npcs") or []), *(mundo.get("inimigos") or [])]
                      if isinstance(n, dict) and n.get("nome"))
         nomes.extend(str(mundo.get(k)) for k in ("local", "lugar") if mundo.get(k))
+        # Playtest do Farol (21/12): "caixa deMaíra". Maíra ainda não estava no painel; estava na caixa.
+        nomes.extend(str(o.get(k)) for o in mundo.get("objetos") or [] if isinstance(o, dict)
+                     for k in ("nome", "portador") if o.get(k) and o.get(k) != "protagonista")
     return list(dict.fromkeys(nomes))
 
 
@@ -1467,7 +1481,57 @@ def _sem_metadados(texto: str) -> str:
     corte = re.search(r"<\s*/?\s*estado\b", texto, re.IGNORECASE)
     if corte:
         texto = texto[:corte.start()]
-    return re.sub(r"</?\s*narrativa\s*>", "", texto, flags=re.IGNORECASE).strip()
+    texto = re.sub(r"</?\s*narrativa\s*>", "", texto, flags=re.IGNORECASE).strip()
+    # Furo do narrador (21/12): o eco da jogada ("Sua jogada...") e o rótulo "Narrativa:" não são prosa.
+    # Só o rótulo (colado na fala, com dois-pontos ou sozinho na linha): "Sua jogada ousada..." é prosa e fica.
+    if (eco := _ECO_DA_JOGADA.match(texto)) is not None:
+        texto = texto[eco.end():].strip()
+    return re.sub(r"\Anarrativa\s*:\s*", "", texto, flags=re.IGNORECASE).strip()
+
+
+# Furo do narrador (21/12, Tizatto): um modelo do pool escreveu o raciocínio como <pensamento>...</pensamento> dentro do
+# próprio texto, e o jogador leu os bastidores do motor. Critério em docs/fases/fase-furo-narrador-pensamento.md.
+_TAGS_RACIOCINIO = r"(?:pensamento|thinking|think|racioc[ií]nio|reflex[aã]o)"
+_RACIOCINIO_FECHADO = re.compile(
+    rf"<\s*(?P<tag>{_TAGS_RACIOCINIO})\b[^>]*>.*?<\s*/\s*(?P=tag)\s*>", re.IGNORECASE | re.DOTALL)
+_RACIOCINIO_ABRE = re.compile(rf"<\s*{_TAGS_RACIOCINIO}\b[^>]*>", re.IGNORECASE)
+_RACIOCINIO_FECHA = re.compile(rf"<\s*/\s*{_TAGS_RACIOCINIO}\s*>", re.IGNORECASE)
+# Onde a prosa recomeça depois de um raciocínio aberto: o rótulo "Narrativa:" no começo da linha ou a tag <narrativa>.
+_FIM_DO_RACIOCINIO = re.compile(r"(?:^|\n)[ \t]*narrativa\s*:|<\s*narrativa\s*>", re.IGNORECASE)
+# O que nunca pode chegar ao jogador: se sobrar depois da limpeza, a narração inteira é inutilizável.
+_BASTIDOR = re.compile(
+    rf"<\s*/?\s*(?:{_TAGS_RACIOCINIO}|estado|narrativa)\b|RESULTADO_TRAVADO", re.IGNORECASE)
+
+
+# Ao vivo: o que encerra a transmissão da prosa (abertura de raciocínio ou jargão do motor).
+_BASTIDOR_AO_VIVO = re.compile(rf"<\s*/?\s*{_TAGS_RACIOCINIO}\b|RESULTADO_TRAVADO", re.IGNORECASE)
+# Uma tag que chegou pela metade no fim do buffer ("<pensa"): segura até saber o que é.
+_TAG_PELA_METADE = re.compile(r"<\s*/?\s*[A-Za-zçãíõÇÃÍÕ]{0,12}\Z")
+# O rótulo da bolha do jogador colado na fala (colado, com dois-pontos ou sozinho na linha) e a linha do eco.
+_ECO_DA_JOGADA = re.compile(r"\s*[Ss]ua [Jj]ogada(?:[A-ZÀ-Ý]|[ \t]*[:·—–-]|[ \t]*\n)[^\n]*(?:\n|\Z)")
+
+
+def sem_raciocinio(texto: str) -> str:
+    """O texto sem os blocos de raciocínio do modelo (fechados, de fechamento órfão ou abertos até a prosa)."""
+    texto = _RACIOCINIO_FECHADO.sub("", texto)
+    orfaos = list(_RACIOCINIO_FECHA.finditer(texto))
+    if orfaos:
+        # Abertura que ficou no prompt: tudo até o último fechamento era raciocínio.
+        texto = texto[orfaos[-1].end():]
+    while (abre := _RACIOCINIO_ABRE.search(texto)) is not None:
+        fim = _FIM_DO_RACIOCINIO.search(texto, abre.end())
+        if fim is None:
+            texto = texto[:abre.start()]
+            break
+        # O rótulo "Narrativa:" sai junto; a tag <narrativa> fica, para o parse achá-la.
+        resto = texto[fim.end():] if "<" not in fim.group(0) else texto[fim.start():]
+        texto = texto[:abre.start()] + "\n" + resto
+    return texto
+
+
+def contaminada(narrativa: str) -> bool:
+    """A prosa ainda tem marca de bastidor (raciocínio, <estado>, <narrativa>, RESULTADO_TRAVADO)?"""
+    return _BASTIDOR.search(narrativa or "") is not None
 
 
 # Bug 22 (15/12): o narrador não escreve números (o motor mostra) e às vezes deixa a frase com o buraco: "a rolagem
@@ -1501,12 +1565,16 @@ def sem_lacunas(texto: str) -> str:
 
 
 def parse_narration(raw: str) -> ParsedTurn:
+    raw = sem_raciocinio(raw)
     narrative_match = _NARRATIVE.search(raw)
     if narrative_match:
         narrative = _sem_metadados(narrative_match.group(1))
     else:
         narrative = _sem_metadados(_STATE.sub("", raw))
     narrative = sem_lacunas(narrative)
+    if contaminada(narrative):
+        # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva.
+        narrative = ""
     state = _json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else "")
     beat = " ".join(str(state.get("beat") or "").split())[:240]
     if not beat:
@@ -1532,6 +1600,55 @@ class NarrativeExtractor:
     mode: str = "seek"
     pending: str = ""
 
+    def _seek_raciocinio(self, index: int) -> str:
+        """Furo do narrador (21/12): no modo seek, o raciocínio do modelo nunca vai para a tela, nem ao vivo.
+
+        Devolve "continue" (buffer/modo ajustados, reavaliar), "break" (dentro do raciocínio: segura tudo,
+        sem o atalho dos 240 caracteres) ou "" (nada de raciocínio à vista: seguir a busca normal)."""
+        abre = _RACIOCINIO_ABRE.search(self.buffer)
+        if abre is not None and (index < 0 or abre.start() < index):
+            fecha = _RACIOCINIO_FECHA.search(self.buffer, abre.end())
+            recomeca = _FIM_DO_RACIOCINIO.search(self.buffer, abre.end())
+            if fecha is not None and (recomeca is None or fecha.start() <= recomeca.start()):
+                self.buffer = self.buffer[fecha.end():]  # o bloco sai, e o preâmbulo antes dele também
+                return "continue"
+            if recomeca is not None:
+                # Raciocínio aberto e a prosa recomeça: depois de "Narrativa:" ou na tag <narrativa>.
+                self.buffer = self.buffer[recomeca.start() if "<" in recomeca.group(0) else recomeca.end():]
+                self.mode = "seek" if "<" in recomeca.group(0) else "narr"
+                return "continue"
+            return "break"
+        if _RACIOCINIO_FECHA.search(self.buffer):
+            # Fechamento órfão (a abertura ficou no prompt): tudo antes dele era raciocínio.
+            self.buffer = self.buffer[list(_RACIOCINIO_FECHA.finditer(self.buffer))[-1].end():]
+            return "continue"
+        return ""
+
+    def _empurrar_prosa(self, emitted: list[str]) -> None:
+        """Um passo do modo narr: emite a prosa pronta e segura o rabo que pode virar tag de bastidor."""
+        self.buffer = re.sub(r"<\s*narrativa\s*>", "", self.buffer, flags=re.IGNORECASE)
+        lowered = self.buffer.lower()
+        # Bug 9 (15/12): o modelo às vezes esquece o </narrativa> e escreve o <estado> logo depois da prosa.
+        # O <estado> também encerra a prosa; antes ele ia para a tela ("<estado>{\"beat\": ...").
+        # Furo do narrador (21/12): raciocínio ou jargão do motor no meio da prosa também encerram a
+        # transmissão (o texto que fica é o do parse, que reprova a prosa contaminada).
+        bastidor = _BASTIDOR_AO_VIVO.search(self.buffer)
+        fins = [i for i in (lowered.find("</narrativa>"), lowered.find("<estado"),
+                            bastidor.start() if bastidor else -1) if i >= 0]
+        if fins:
+            index = min(fins)
+            emitted.append(self.buffer[:index])
+            self.buffer = self.buffer[index:]
+            self.mode = "done"
+            return
+        metade = _TAG_PELA_METADE.search(self.buffer)
+        hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"),
+                   _hold(self.buffer, "RESULTADO_TRAVADO"), len(metade.group(0)) if metade else 0)
+        if hold == len(self.buffer):
+            return
+        emitted.append(self.buffer[:-hold] if hold else self.buffer)
+        self.buffer = self.buffer[-hold:] if hold else ""
+
     def push(self, text: str) -> str:
         if self.mode == "done":
             self.buffer += text
@@ -1542,31 +1659,33 @@ class NarrativeExtractor:
             if self.mode == "seek":
                 lowered = self.buffer.lower()
                 index = lowered.find("<narrativa>")
+                passo = self._seek_raciocinio(index)
+                if passo == "continue":
+                    continue
+                if passo == "break":
+                    break
                 if index >= 0:
                     self.buffer = self.buffer[index + len("<narrativa>") :]
                     self.mode = "narr"
                     continue
-                if len(self.buffer) > 240 and "<narr" not in lowered:
+                rotulo = _FIM_DO_RACIOCINIO.search(self.buffer)
+                if rotulo is not None and "<" not in rotulo.group(0):
+                    self.buffer = self.buffer[rotulo.end():]  # "Narrativa:" solto: a prosa vem depois do rótulo
+                    self.mode = "narr"
+                    continue
+                eco = _ECO_DA_JOGADA.match(self.buffer)
+                if eco is not None:
+                    if eco.group(0).endswith("\n"):
+                        self.buffer = self.buffer[eco.end():]  # o eco da jogada não é prosa
+                        continue
+                    break  # espera a linha do eco acabar
+                if len(self.buffer) > 240 and "<narr" not in lowered and not _TAG_PELA_METADE.search(self.buffer):
                     # Sem <narrativa>: a prosa vai direto, mas o <estado> que vier depois continua fora do chat.
                     self.mode = "narr"
                     continue
                 break
             if self.mode == "narr":
-                lowered = self.buffer.lower()
-                # Bug 9 (15/12): o modelo às vezes esquece o </narrativa> e escreve o <estado> logo depois da prosa.
-                # O <estado> também encerra a prosa; antes ele ia para a tela ("<estado>{\"beat\": ...").
-                fins = [i for i in (lowered.find("</narrativa>"), lowered.find("<estado")) if i >= 0]
-                if fins:
-                    index = min(fins)
-                    emitted.append(self.buffer[:index])
-                    self.buffer = self.buffer[index:]
-                    self.mode = "done"
-                    break
-                hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"))
-                if hold == len(self.buffer):
-                    break
-                emitted.append(self.buffer[:-hold] if hold else self.buffer)
-                self.buffer = self.buffer[-hold:] if hold else ""
+                self._empurrar_prosa(emitted)
                 break
             break
         return "".join(emitted)

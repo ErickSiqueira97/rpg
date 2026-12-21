@@ -96,6 +96,10 @@ def cena_atual(world: dict) -> str:
 
 
 def npc_na_cena(npc: dict, world: dict) -> bool:
+    from app.engine.identidade import pessoa_caiu
+
+    if pessoa_caiu(world, npc):
+        return False
     local = local_do_npc(npc, world)
     return not local or mesmo_local(local, cena_atual(world))
 
@@ -114,13 +118,18 @@ def npcs_presentes(world: dict) -> list[str]:
     """Fonte única da verdade: quem está na cena agora, pelo estado do jogo.
 
     O motor (diálogo sem alcance), o narrador (bloco do mundo) e a interface usam esta lista.
-    NPC conhecido conta pelo local dele; NPC com segredo conta pelo nome público quando está em cena."""
-    nomes = [str(npc["nome"]) for npc in world.get("npcs") or []
-             if isinstance(npc, dict) and npc.get("nome") and npc_na_cena(npc, world)]
+    NPC conhecido conta pelo local dele; NPC com segredo conta pelo nome público quando está em cena e, depois de
+    revelado, pelo nome único dele (app/engine/identidade.py). Quem caiu em combate não ouve nem fala."""
+    from app.engine.identidade import ator_da_entrada, caiu, nome_conhecido
+
+    na_cena = [npc for npc in world.get("npcs") or [] if isinstance(npc, dict) and npc.get("nome") and npc_na_cena(npc, world)]
+    nomes = [str(npc["nome"]) for npc in na_cena]
+    pessoas = [a["id"] for npc in na_cena if (a := ator_da_entrada(world, npc))]
     segredos = como_dict(world.get("segredos"))
     for ator in segredos.get("atores") or []:
-        if isinstance(ator, dict) and ator.get("nomePublico") and _ator_na_cena(ator, world):
-            nomes.append(str(ator["nomePublico"]))
+        if isinstance(ator, dict) and ator.get("nomePublico") and _ator_na_cena(ator, world) \
+                and ator.get("id") not in pessoas and not caiu(world, ator):
+            nomes.append(nome_conhecido(ator))
     return list(dict.fromkeys(nomes))
 
 
@@ -129,6 +138,16 @@ def _npc_presente(world: dict, nome: str) -> bool:
         if isinstance(npc, dict) and _fold(npc.get("nome")) == _fold(nome):
             return npc_na_cena(npc, world)
     return False
+
+
+def _portador_presente(world: dict, objeto: dict, dono: str, local: str) -> bool:
+    """Quem carrega o objeto está na cena: pelo painel de NPCs ou, se ele ainda não entrou no painel, onde o objeto está.
+
+    A caixa do Farol começa com Maíra no cais antes de o narrador pôr Maíra no painel."""
+    conhecido = any(isinstance(n, dict) and _fold(n.get("nome")) == _fold(dono) for n in world.get("npcs") or [])
+    if conhecido:
+        return _npc_presente(world, dono)
+    return mesmo_local(objeto.get("local"), local) or _mesmo_ponto(world, objeto.get("local"), local)
 
 
 def processar(world: dict, action: str, turno: int = 0) -> list[str]:
@@ -158,7 +177,7 @@ def processar(world: dict, action: str, turno: int = 0) -> list[str]:
         elif pegar:
             dono = str(objeto.get("portador") or "")
             if dono and dono != "protagonista":
-                if _npc_presente(world, dono) and re.search(r"\b(recebo|receber|aceito|pego|pegar)\b", folded):
+                if _portador_presente(world, objeto, dono, local) and re.search(r"\b(recebo|receber|aceito|pego|pegar)\b", folded):
                     _mover(objeto, local=local, portador="protagonista", turno=turno)
                     linhas.append(f"📦 Você fica com {objeto.get('nome')}, que estava com {dono}.")
                 else:

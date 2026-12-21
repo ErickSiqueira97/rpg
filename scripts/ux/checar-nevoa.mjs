@@ -15,7 +15,7 @@ const out = process.argv[2] || "/tmp/ux-capturas/nevoa";
 const roteiro = process.argv[3] || "labirinto-dos-espelhos-quebrados";
 fs.mkdirSync(out, { recursive: true });
 const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
-const BASE = "http://127.0.0.1:8765";
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const semente = JSON.parse(execFileSync("python", [path.join(repo, "scripts/ux/semear_nevoa.py"), BASE, "nev" + String(Date.now()).slice(-8), roteiro],
   { env: { ...process.env, DATABASE_PATH: process.env.DATABASE_PATH || "/tmp/rpg-ux/rpg.sqlite" } }).toString());
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });

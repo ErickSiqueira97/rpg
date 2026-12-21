@@ -72,15 +72,43 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
     return checked
 
 
+def _nomes_do_inimigo(world: dict, enemy: dict) -> list[str]:
+    """Os nomes por que um inimigo ligado a um ator responde: o codinome e, depois da revelação, o nome real e os termos."""
+    from app.engine.npcs import ator_do_inimigo
+
+    ator = ator_do_inimigo(world, enemy) or {}
+    nomes = [ator.get("nomePublico"), ator.get("referencia")]
+    if ator.get("revelado"):
+        nomes += [str(ator.get("nomeReal") or "").split(",")[0], *(ator.get("termos") or [])]
+    return [str(n) for n in nomes if n and str(n).strip()]
+
+
+def inimigo_pelo_nome(world: dict, nome: object, *, so_vivos: bool = False) -> dict | None:
+    """O inimigo que atende por este nome (playtest do Farol, 21/12, achado 6).
+
+    O painel guarda "Elói Varela" ou "Guardião"; a ficha do inimigo é "Elói Varela, faroleiro e Guardião". Sem isso, o
+    ataque confirmado criava uma cópia de 11 PV e o golpe não chegava ao Guardião, que seguia 8/8 PV."""
+    from app.engine.npcs import mesma_pessoa
+
+    alvo = _fold(str(nome or "")).strip()
+    if not alvo:
+        return None
+    for enemy in world.get("inimigos") or []:
+        if not isinstance(enemy, dict) or (so_vivos and int(enemy.get("vida") or 0) <= 0):
+            continue
+        if alvo == _fold(str(enemy.get("nome") or "")) or any(mesma_pessoa(str(nome), n) for n in _nomes_do_inimigo(world, enemy)):
+            return enemy
+    return None
+
+
 def _npc_citado(world: dict, intent: dict, folded: str) -> str:
     """Nome de um NPC conhecido que não é inimigo, citado no texto ou como alvo."""
-    inimigos = {_fold(str(e.get("nome") or "")) for e in world.get("inimigos") or [] if isinstance(e, dict)}
     alvo = _fold(str(intent.get("alvo") or ""))
     for npc in world.get("npcs") or []:
         if not isinstance(npc, dict) or not npc.get("nome"):
             continue
         nome = _fold(str(npc["nome"]))
-        if nome in inimigos:
+        if inimigo_pelo_nome(world, npc["nome"]) is not None:
             continue
         partes = [p for p in re.findall(r"\w+", nome) if len(p) >= 4]
         if any(re.search(r"\b" + re.escape(p) + r"\b", folded) for p in partes) or (alvo and (alvo in nome or nome in alvo)):

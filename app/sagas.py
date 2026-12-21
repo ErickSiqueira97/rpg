@@ -19,6 +19,7 @@ import json
 import re
 import unicodedata
 
+from app.disposicao import confirmar
 from app.missions import MissionScript
 
 # --------------------------------------------------------------------------- nomes com significado
@@ -921,13 +922,15 @@ def valor_contador(campanha: dict | None, nome: str) -> int:
 
 def _npc_do_elenco(dados: dict, local: str, nota: str = "") -> dict:
     lembra = "; ".join(item["conteudo"] for item in dados.get("sabe") or [])[:170]
-    return {
-        "nome": dados["nome"], "papel": dados["papel"], "disposicao": rotulo_relacao(int(dados.get("relacao") or 0)),
+    npc = {
+        "nome": dados["nome"], "papel": dados["papel"],
         "personalidade": "", "objetivos": "", "conhecimentos": lembra,
         "relacoes": f"com o protagonista: {rotulo_relacao(int(dados.get('relacao') or 0))}",
         # Local fica em aberto até a cena ser definida (o "lugar" da aventura é uma região, não um ponto).
         "notas": nota[:180], "presente": True, "local": local, "recorrente": True,
     }
+    confirmar(npc, rotulo_relacao(int(dados.get("relacao") or 0)), str(dados["papel"] or ""))
+    return npc
 
 
 def aplicar_entrada(world: dict, campanha: dict | None, script_id: str) -> list[str]:

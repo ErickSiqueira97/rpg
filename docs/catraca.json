@@ -18,7 +18,6 @@
   "app/engine/dados.py::montar_pedido": 17,
   "app/engine/maestria.py::no_acerto": 13,
   "app/engine/npcs.py::_executar": 15,
-  "app/engine/npcs.py::depois_da_acao": 14,
   "app/engine/resolve.py::_resolve_action_padrao": 18,
   "app/engine/sheet.py::armor_class_breakdown": 15,
   "app/engine/sombras.py::erguer": 13,

@@ -51,6 +51,7 @@ CD_FURTIVIDADE = {"D": 12, "C": 13, "B": 14, "A": 15, "S": 16}
 BANNER_STATUS = ("carta", "gerada", "provisoria_texto")
 CASAMENTOS = ("direto", "aproximado", "gerado")
 METODOS_PISTA = ("investigar", "conversar", "observar", "arredores")
+SOCIAL = {"persuasao", "enganacao", "intimidacao", "atuacao"}  # as de app/engine/acao_comum.SOCIAL (superacao)
 
 
 def ler(caminho: Path) -> dict:
@@ -143,6 +144,37 @@ def _ator(ator: dict, i: int, chaves: set[str], erros: list[str]) -> None:
             erros.append(f"{onde}.pistas[{j}]: precisa de id, metodo ({', '.join(METODOS_PISTA)}), cd inteira e texto")
         elif not 8 <= p["cd"] <= 20:
             erros.append(f"{onde}.pistas[{j}]: cd {p['cd']} fora de 8 a 20")
+    if "superacao" in ator:
+        _superacao(ator, onde, chaves, erros)
+
+
+def _superacao(ator: dict, onde: str, chaves: set[str], erros: list[str]) -> None:
+    """A rota social declarada (app/engine/chefe.py, docs/fases/fase-superacao-generalizada.md): perícia social, CD
+    de 10 a 20 e um ``exige`` que o herói pode cumprir (o NPC revelado, um marco da missão ou pistas do próprio NPC)."""
+    sup = ator["superacao"]
+    if not isinstance(sup, dict):
+        erros.append(f"{onde}.superacao: precisa ser um objeto")
+        return
+    pistas = {str(p.get("id")) for p in ator.get("pistas") or [] if isinstance(p, dict)}
+    rotas = [("superacao", sup), *((f"superacao.rotas[{k}]", r) for k, r in enumerate(sup.get("rotas") or []))]
+    for nome, rota in rotas:
+        if not isinstance(rota, dict):
+            erros.append(f"{onde}.{nome}: precisa ser um objeto")
+            continue
+        per = rota.get("pericias")
+        if not per or not isinstance(per, list) or not set(per) <= SOCIAL:
+            erros.append(f"{onde}.{nome}: pericias precisa ser uma lista de {', '.join(sorted(SOCIAL))}")
+        if not isinstance(rota.get("cd"), int) or not 10 <= rota["cd"] <= 20:
+            erros.append(f"{onde}.{nome}: cd inteira de 10 a 20")
+        exige = rota.get("exige", {"revelado": True})
+        if not isinstance(exige, dict) or not set(exige) <= {"revelado", "marco", "pistas"} or not any(exige.values()):
+            erros.append(f"{onde}.{nome}: exige com revelado, marco e/ou pistas (sem informação, vale o 20 natural)")
+            continue
+        if exige.get("marco") and exige["marco"] not in chaves:
+            erros.append(f"{onde}.{nome}: exige.marco '{exige['marco']}' não é marco da missão")
+        faltam = sorted(set(map(str, exige.get("pistas") or ())) - pistas)
+        if faltam:
+            erros.append(f"{onde}.{nome}: exige.pistas {', '.join(faltam)} não são pistas deste NPC")
 
 
 def _escolha(marco: dict, erros: list[str]) -> None:

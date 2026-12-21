@@ -493,6 +493,7 @@ class Narrator:
                 narrative = "\n".join([narrative, "", *linhas_queda])
                 yield GameEvent("troca", {"texto": narrative})
             beat = etapas.beat_da_cena(parsed.beat, recusada, character.name, user.username)
+            beat = diario_guilda.linha_do_resumo(beat, memory["mundo"], world)  # o motor decide como acabou
             summary = update_summary(memory["resumo"], beat, self.settings.summary_max_tokens)
             registro = self._registro_do_turno(
                 user, character, saga_id, memory, world, resolved, patch, beat=beat, abertura=abertura,

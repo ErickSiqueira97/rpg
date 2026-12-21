@@ -109,6 +109,12 @@ STARTER = MissionScript(
          "dica": "Vale olhar as pegadas nos degraus da escadaria do farol."},
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    # Playtest de 21/12 (achado 8): sem o objeto, a caixa ia de Maíra no cais para as mãos de Elói na galeria. Com ele,
+    # o motor sabe quem está com ela a cada turno (app/engine/objetos.py) e o narrador lê isso no bloco do mundo.
+    objetos=(
+        {"id": "caixa_maira", "nome": "caixa de Maíra", "termos": ["caixa", "caixa lacrada", "caixa de madeira"],
+         "local": "cais", "portador": "Maíra"},
+    ),
     atores=(
         {
             "id": "guardiao",
@@ -146,6 +152,15 @@ STARTER = MissionScript(
                  "texto": "Seguindo o Guardião sem ser visto, você o vê limpar a lâmpada azul com cuidado de dono. Ao lado "
                           "dela, um lacre partido traz o mesmo símbolo da caixa."},
             ],
+            # Classe 4 (docs/fases/fase-superacao-generalizada.md): descobrir que ele é Elói Varela muda a conversa.
+            # Com a identidade revelada, convencê-lo vale a CD 13 (proposta do Astra para o nível 1); sem ela, o 20
+            # natural de sempre (#227).
+            "superacao": {
+                "pericias": ["persuasao"], "cd": 13, "exige": {"revelado": True},
+                "motivo": "chamá-lo de Elói Varela dá matéria à conversa",
+                "linha": "Chamado pelo nome, Elói Varela abaixa a lanterna azul, conta por que reacendeu o farol e deixa "
+                         "de ser obstáculo.",
+            },
         },
     ),
     abertura=(

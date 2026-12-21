@@ -4247,7 +4247,8 @@ function atualizarEstadoMissao(mundo) {
   }
 }
 
-// Diário: linha do tempo curta. Cada linha do resumo vira um passo de até ~140 caracteres (a primeira
+// Diário: a linha do tempo vem do motor (static/pontos.js::linhaDoTempo). Isto aqui só vale para save sem Diário da
+// Guilda. Linha do tempo curta: cada linha do resumo vira um passo de até ~140 caracteres (a primeira
 // frase), sem repetir a narração do log palavra por palavra nem as pistas, que têm a seção própria.
 // Fase 2, item 22: o Diário da Guilda (registrado pelo motor) mostra decisões e quem o herói já conhece.
 function desenharDiarioDaGuilda(entradas) {
@@ -4464,7 +4465,7 @@ function preencherPainel(mundo, resumo, ficha) {
   carregarPerguntasEmAberto(ficha || fichaAtual, missaoEncerrada(mundo));
   const diario = document.querySelector("#diario");
   diario.replaceChildren();
-  linhasDoDiario(resumo, mundo.pistas || []).forEach((linha, indice) => {
+  (rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || [])).forEach((linha, indice) => {
     const item = document.createElement("li");
     item.dataset.passo = String(indice + 1);
     item.textContent = linha;

@@ -18,6 +18,7 @@ import logging
 import re
 import unicodedata
 
+from app.disposicao import confirmada
 from app.engine import npcs as npcs_engine
 from app.engine import objetos as objetos_engine
 
@@ -123,6 +124,8 @@ def testemunhas(world: dict) -> list[str]:
 def extrair(*, antes: dict, depois: dict, resolved: dict, player_text: str, beat: str, patch: dict,
             narracao_valida: bool, turno: int, personagem: str) -> dict:
     """Transforma o turno confirmado em eventos, fatos e conhecimentos (com idempotência)."""
+    from app.engine.identidade import nome_conhecido
+
     eventos: list[dict] = []
     conhecimentos: list[dict] = []
     local = str(depois.get("local") or depois.get("lugar") or "")
@@ -205,7 +208,7 @@ def extrair(*, antes: dict, depois: dict, resolved: dict, player_text: str, beat
     for ator in npcs_engine.atores(depois):
         antes_ator = next((a for a in npcs_engine.atores(antes) if a.get("id") == ator.get("id")), {})
         if int(ator.get("suspeita") or 0) > int(antes_ator.get("suspeita") or 0):
-            conhecimentos.append({"npc": str(ator.get("nomePublico")), "tipo": "suspeita",
+            conhecimentos.append({"npc": nome_conhecido(ator), "tipo": "suspeita",
                                   "conteudo": f"Desconfia de movimentação perto de {local or 'onde está'}.",
                                   "origem": "percepcao", "turno": turno, "evento_id": None})
 
@@ -230,7 +233,7 @@ def fatos_do_mundo(world: dict, turno: int) -> list[dict]:
             fato(f"npc:{_fold(npc['nome'])}", "local", f"{npc['nome']} está em {npc.get('local') or 'lugar desconhecido'}", "npc")
             if npc.get("disposicao"):
                 fato(f"npc:{_fold(npc['nome'])}", "disposicao", f"{npc['nome']}: {npc['disposicao']}", "relacao",
-                     origem="narrador", confianca="narrado")
+                     **({} if confirmada(npc) == npc["disposicao"] else {"origem": "narrador", "confianca": "narrado"}))
     for inimigo in world.get("inimigos") or []:
         estado = "derrotado" if int(inimigo.get("vida") or 0) <= 0 else ("superado" if inimigo.get("superado") else (
             "em combate" if inimigo.get("ativo") else "fora de combate"))
@@ -285,6 +288,14 @@ def _linha_evento(evento: dict) -> str:
     return f"- [#{evento['ordem']}{onde}; {selo}] {evento['descricao']}"
 
 
+def _saber_da_pessoa(store, saga_id: str, world: dict, nome: str) -> list[dict]:
+    """O que o NPC sabe, também o que foi guardado com o codinome antes da revelação: a pessoa é uma só."""
+    from app.engine.identidade import nomes_da_pessoa
+
+    itens = [i for n in nomes_da_pessoa(world, nome) for i in store.npc_knowledge(saga_id, n)]
+    return sorted(itens, key=lambda i: int(i.get("turno") or 0))
+
+
 def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int = 500,
               echo_secoes: list | None = None) -> dict:
     """Seleciona o que o narrador precisa, por prioridade, dentro do orçamento de tokens."""
@@ -319,7 +330,7 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
     conhecimento: dict[str, list[dict]] = {}
     linhas_npc = []
     for nome in testemunhas(world):
-        itens = store.npc_knowledge(saga_id, nome)
+        itens = _saber_da_pessoa(store, saga_id, world, nome)
         conhecimento[nome] = itens
         if itens:
             partes = [f"{i['tipo']}{' de ' + i['origem'] if i['tipo'] == 'recebido' else ''}: {i['conteudo']}" for i in itens[-5:]]
@@ -584,6 +595,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
             pega = re.search(r"\bvoce\s+(pega|apanha|recolhe|agarra)\s+" + alvo, texto)
             if pega and objeto.get("portador") != "protagonista" and not objetos_engine.mesmo_local(objeto.get("local"), local):
                 problemas.append(f"OBJETOS: {objeto.get('nome')} não está neste local ({objetos_engine.descrever(objeto)}).")
+    problemas.extend(objeto_com_outra_pessoa(narrativa, world))
 
     # PERCEPÇÃO/ALCANCE: NPC fora de cena falando com o protagonista.
     presentes = {_fold(n) for n in testemunhas(world)}
@@ -776,7 +788,7 @@ def transmissoes(store, saga_id: str, world: dict, patch: dict, turno: int) -> l
         sobre = [w for w in re.findall(r"[a-z]{5,}", _fold(item.get("sobre")))]
         if not de or not para or de == para or not sobre:
             continue
-        for saber in store.npc_knowledge(saga_id, de):
+        for saber in _saber_da_pessoa(store, saga_id, world, de):
             if saber["tipo"] in {"presenciado", "recebido", "conhecimento"} and any(w in _fold(saber["conteudo"]) for w in sobre):
                 novos.append({"npc": para, "tipo": "recebido", "conteudo": saber["conteudo"], "evento_id": saber["evento"],
                               "origem": de, "turno": turno})
@@ -865,6 +877,59 @@ def conferir_vida_e_mochila(narrativa: str, world: dict, resolved: dict) -> list
             problemas.append("INVENTÁRIO: o herói não tem poção na mochila e o motor não gastou nenhuma. "
                              "Não narre que ele bebe uma.")
     return problemas
+
+
+_SEGURA = r"(?:segura|seguram|carrega|carregam|leva|levam|traz|trazem|abraca|abracam|guarda|guardam|aperta|apertam|tem)"
+
+
+def _pessoas_da_cena(world: dict) -> list[list[str]]:
+    """Cada pessoa conhecida com os nomes dela: o ator junta codinome e, depois da revelação, nome real e termos."""
+    grupos: list[list[str]] = []
+    for ator in npcs_engine.atores(world):
+        nomes = [ator.get("nomePublico"), ator.get("referencia")]
+        if ator.get("revelado"):
+            nomes += [ator.get("nomeReal"), *(ator.get("termos") or [])]
+        grupos.append([str(n) for n in nomes if n])
+    soltos = [str(item.get("nome")) for item in [*(world.get("npcs") or []), *(world.get("inimigos") or [])]
+              if isinstance(item, dict) and item.get("nome")]
+    for nome in soltos:
+        if not any(npcs_engine.mesma_pessoa(nome, outro) for grupo in grupos for outro in grupo):
+            grupos.append([nome])
+    return grupos
+
+
+def _pessoa_citada(grupos: list[list[str]], palavras: list[str]) -> list[str] | None:
+    citadas = {p for p in palavras if len(p) >= 3 and p not in {"voce", "ela", "ele", "elas", "eles", "que", "quem"}}
+    return next((g for g in grupos if citadas & {w for nome in g for w in npcs_engine.chave_npc(nome).split()}), None)
+
+
+def objeto_com_outra_pessoa(narrativa: str, world: dict) -> list[str]:
+    """Playtest do Farol (21/12, achado 8): a caixa de Maíra apareceu nas mãos de Elói sem o motor ter movido nada.
+
+    A prosa que põe um objeto rastreado nas mãos de uma pessoa conhecida que não é quem está com ele é barrada."""
+    texto = _fold(narrativa)
+    grupos = _pessoas_da_cena(world)
+    problemas: list[str] = []
+    for objeto in objetos_engine.objetos(world):
+        portador = str(objeto.get("portador") or "")
+        for grupo in _quem_segura(texto, objeto, grupos):
+            if portador and portador != "protagonista" and any(npcs_engine.mesma_pessoa(portador, n) for n in grupo):
+                continue
+            problemas.append(f"OBJETOS: a narração põe {objeto.get('nome')} com {grupo[0]}, mas "
+                             f"{objetos_engine.descrever(objeto)}. Só o motor muda um objeto de mãos.")
+            break
+    return problemas
+
+
+def _quem_segura(texto: str, objeto: dict, grupos: list[list[str]]) -> list[list[str]]:
+    """As pessoas conhecidas que a prosa põe segurando o objeto ("nas mãos de Elói", "Elói segura a caixa")."""
+    achados: list[list[str]] = []
+    for termo in objetos_engine.termos(objeto):
+        alvo = re.escape(termo)
+        trechos = [m.group(1) for m in re.finditer(r"\b" + alvo + r"\b[^.!?]{0,40}?\bnas maos d[eoa]s?\s+((?:\w+\s*){1,2})", texto)]
+        trechos += [m.group(1) for m in re.finditer(r"((?:\w+\s+){1,3})" + _SEGURA + r"\s+(?:a |o |as |os |sua |seu )?" + alvo + r"\b", texto)]
+        achados += [g for g in (_pessoa_citada(grupos, t.split()) for t in trechos) if g is not None]
+    return achados
 
 
 def conferir_decisao(narrativa: str, world: dict) -> list[str]:

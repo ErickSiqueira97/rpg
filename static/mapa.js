@@ -229,6 +229,9 @@
     dados.arestas.forEach((a) => {
       const de = porId[a.de], para = porId[a.para];
       if (!de || !para) return;
+      // Com véu (missão e a prévia dela), o caminho fechado até um ponto sob a névoa não se desenha: o traçado da rota
+      // futura entregaria o mapa inexplorado. Sem véu (saga, mapa-múndi), fechada/rumor/pista seguem como informação.
+      if (dados.nevoa && a.estado === "fechada" && (sobNevoa(de) || sobNevoa(para))) return;
       camadas.aresta.append(s("line", { x1: de.x, y1: de.y, x2: para.x, y2: para.y, class: "mp-aresta", "data-estado": a.estado, "data-tipo": a.tipo }));
     });
     dados.nos.forEach((no) => {
