@@ -60,3 +60,38 @@ test("ao revelar, o redesenho tira a névoa; sem o campo nevoa (saga) não há v
   assert.equal(alvo.querySelector(".mp-veu"), null);
   assert.match(ponto("obj-b").querySelector(".mp-rotulo").textContent, /Galeria/);
 });
+
+// Névoa densa (docs/fases/fase-nevoa-densa.md): o inexplorado fica escondido, não só velado.
+const caminhos = (alvo) => alvo.querySelectorAll(".mp-aresta").map((l) => l.getAttribute("x2") + ":" + l.getAttribute("data-estado"));
+const comRotaFutura = (nevoa, extras) => {
+  const d = dados(nevoa, extras);
+  d.arestas.push({ de: "obj-a", para: "obj-b", tipo: "progresso", estado: "fechada" }, { de: "obj-b", para: "obj-c", tipo: "progresso", estado: "fechada" });
+  return d;
+};
+
+test("com véu, o caminho fechado até um ponto sob a névoa não se desenha; o aberto segue", () => {
+  const { alvo } = montar(comRotaFutura({ raio: 120 }, DOIS));
+  assert.deepEqual(caminhos(alvo), ["400:aberta"]);
+});
+
+test("com véu, o caminho fechado entre pontos já revelados segue desenhado", () => {
+  const revelados = [no("obj-b", "objetivo", "Galeria", "pendente", 650, { visitado: true }), coberto("obj-c", 1, 900)];
+  const { alvo } = montar(comRotaFutura({ raio: 120 }, revelados));
+  assert.deepEqual(caminhos(alvo), ["400:aberta", "650:fechada"]);
+});
+
+test("sem véu (saga, mapa-múndi), caminho fechado, rumor e pista seguem como informação", () => {
+  const d = comRotaFutura(null, DOIS);
+  d.arestas.push({ de: "entrada", para: "obj-c", tipo: "pista", estado: "rumor" });
+  const { alvo } = montar(d);
+  assert.deepEqual(caminhos(alvo), ["400:aberta", "650:fechada", "900:fechada", "900:rumor"]);
+});
+
+test("o véu é o mesmo papel, quase opaco: o desenho sob ele não se lê", async () => {
+  const fs = await import("node:fs");
+  const css = fs.readFileSync(new URL("../../static/mapa.css", import.meta.url), "utf8");
+  const regra = css.match(/\.mp-veu\s*\{([^}]*)\}/)[1];
+  assert.match(regra, /fill:\s*var\(--mp-papel\)/);
+  const opacidade = Number(regra.match(/opacity:\s*([\d.]+)/)[1]);
+  assert.ok(opacidade >= 0.96 && opacidade <= 1, "opacidade do véu: " + opacidade);
+});

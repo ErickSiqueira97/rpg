@@ -37,6 +37,8 @@ Documento vivo desta frente (fonte da verdade). Quem continuar lê este arquivo 
   da tela em PR anterior; o script não está no CI); `checar-aventuras` 321 OK, 0 falha.
   `scripts/ux/checar-nevoa.mjs` passa a ler `BASE` do ambiente (como `checar-mapa`/`checar-aventuras`) para rodar
   numa porta própria sem derrubar as sessões paralelas.
-- [ ] Correção CSS/JS + testes.
+- [x] Correção CSS/JS + testes: `.mp-veu` 0.88 → 0.97 (mesmo `var(--mp-papel)`, nenhuma cor nova); em `desenhar()` a
+  aresta `fechada` com uma ponta sob a névoa não se desenha quando `dados.nevoa` existe. 4 testes novos em
+  `tests/js/mapa-nevoa.test.mjs` (3 deles falham no código antigo — conferido revertendo `static/`).
 - [ ] Captura DEPOIS + verificações (pytest focado, node --test, ruff, catraca).
 - [ ] Push, corpo do PR, fila de publicação.
