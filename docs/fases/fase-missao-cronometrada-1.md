@@ -16,7 +16,11 @@ fazer uma missão completa pelo importador, etapa por etapa. Push, PR (etapa 4) 
 - Arte: `artes-limpas/arte-04.png` (conferida: sem selo, sujeito no quadro). Mapa: "Grutas do lago luminoso",
   casamento aproximado, conferido visualmente (gruta natural, ilha no lago luminoso, entrada com tochas, paleta
   turquesa; sem construção que contradiga).
-- Névoa: o gerador desta base não emite `nevoa` (spec do #313 aberto); a missão entra sem o campo.
+- Névoa: com o #313 na main, a missão foi regerada pelo importador atual — o mapa nasce com `nevoa`
+  (raio 94) e passa no `nevoa.conferir`. Correção da validação `_nevoa` (comentário 7896354325 do PR #323):
+  `bocaDaGruta` e `esporosDaEntrada` saíram do lugar da partida ("Boca da gruta") para um lugar próprio,
+  "Primeira câmara da gruta", logo depois da boca — a névoa tem o que revelar na chegada. O fundo do mapa
+  também foi recortado para 1600×1120 (proporção da carta 10:7, padrão do #349).
 
 ## Checkpoint
 

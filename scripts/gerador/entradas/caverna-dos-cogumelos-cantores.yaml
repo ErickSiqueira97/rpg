@@ -90,13 +90,13 @@ marcos:
     rotulo: "A origem do canto localizada"
     tipo: exploracao
     credito: local_alcancado
-    lugar: "Boca da gruta"
+    lugar: "Primeira câmara da gruta"
     pendente: "Seguir o canto até a gruta ao pé do morro"
   - id: esporosDaEntrada
     rotulo: "Os esporos-zumbi da entrada vencidos"
     tipo: exploracao
     credito: teste_do_motor
-    lugar: "Boca da gruta"
+    lugar: "Primeira câmara da gruta"
     pendente: "Passar pelos esporos-zumbi que guardam a entrada"
   - id: aldeoesEncantados
     rotulo: "Os aldeões encantados despertados"

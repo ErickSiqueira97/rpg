@@ -17,14 +17,14 @@
   "objetivos": [
     {
       "marco": "bocaDaGruta",
-      "subtitulo": "Boca da gruta",
+      "subtitulo": "Primeira câmara da gruta",
       "x": 400,
       "y": 470,
       "pendente": "Seguir o canto até a gruta ao pé do morro"
     },
     {
       "marco": "esporosDaEntrada",
-      "subtitulo": "Boca da gruta",
+      "subtitulo": "Primeira câmara da gruta",
       "x": 492,
       "y": 408,
       "pendente": "Passar pelos esporos-zumbi que guardam a entrada"
@@ -57,5 +57,8 @@
       "y": 160,
       "pendente": "Decidir se a Madre se cala para sempre ou se o fungo vive"
     }
-  ]
+  ],
+  "nevoa": {
+    "raio": 94
+  }
 }
