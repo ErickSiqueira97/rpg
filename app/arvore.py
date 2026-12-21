@@ -215,12 +215,14 @@ def suspensao(sheet: dict, no_id: str) -> str:
 
 
 def utilizaveis(sheet: dict) -> list[str]:
-    """O que o herói usa. Sem a Árvore na ficha = `aprendidas()` de hoje, sem mudar nada. Com a Árvore: os nós acesos
-    por herança ou ponto que não estão suspensos, mais as concedidas (kit, recompensa, instrutor), como hoje."""
-    from app.techniques import TECNICAS, _concedidas, aprendidas, requisito_para_aprender, via_da_ficha
+    """O que o herói usa. Sem a Árvore na ficha = `aprendidas_legado()` (o jogo de hoje), sem mudar nada. Com a
+    Árvore: os nós acesos por herança ou ponto que não estão suspensos, mais as concedidas (kit, recompensa,
+    instrutor), como hoje. É o que `techniques.aprendidas()` devolve com a flag ligada; por isso aqui só se chama o
+    legado, nunca `aprendidas()` (sem recursão)."""
+    from app.techniques import TECNICAS, _concedidas, aprendidas_legado, requisito_para_aprender, via_da_ficha
 
     if not tem_arvore(sheet):
-        return aprendidas(sheet)
+        return aprendidas_legado(sheet)
     if via_da_ficha(sheet) is None:
         return []
     acesos = sheet["arvore"].get("nos") or {}
@@ -245,9 +247,9 @@ def _ids_crus(sheet: dict, campo: str) -> list[str]:
 def _candidatas(sheet: dict) -> tuple[list[str], list[str]]:
     """As técnicas que viram herança: o `aprendidas()` de hoje e, depois, as guardadas na ficha que só esperam o
     círculo (mesma Via, ou "*", ou concedida). Devolve (candidatas, ids que o catálogo não conhece)."""
-    from app.techniques import TECNICAS, _concedidas, aprendidas, via_da_ficha
+    from app.techniques import TECNICAS, _concedidas, aprendidas_legado, via_da_ficha
 
-    atuais = aprendidas(sheet)
+    atuais = aprendidas_legado(sheet)
     via = via_da_ficha(sheet)
     concedidas = set(_concedidas(sheet))
     crus = _ids_crus(sheet, "tecnicasAprendidas") + _ids_crus(sheet, "tecnicasConcedidas")
@@ -318,7 +320,7 @@ def migrar(sheet: dict, satchel: dict | None = None, agora: int | None = None,
     - técnica sem nó na tabela vira Runas pelo valor do pergaminho do círculo (a creditar por quem aplica);
     - ficha já migrada volta igual. Campos antigos (deck, tecnicasAprendidas, ...) não são apagados.
     """
-    from app.techniques import TECNICAS, _concedidas, aprendidas, via_da_ficha
+    from app.techniques import TECNICAS, _concedidas, aprendidas_legado, via_da_ficha
 
     nova = json.loads(json.dumps(sheet or {}))
     mochila = json.loads(json.dumps(satchel or {}))
@@ -327,7 +329,7 @@ def migrar(sheet: dict, satchel: dict | None = None, agora: int | None = None,
     pontos = pontos_retroativos(nova)
     arvore = arvore_nova()
     arvore["historico"].append({"tipo": "migracao", "pontos": pontos, "em": int(agora if agora is not None else time.time())})
-    antes = aprendidas(nova)
+    antes = aprendidas_legado(nova)
     if via_da_ficha(nova) is None:
         nova["arvore"] = arvore
         return {"sheet": nova, "satchel": mochila, "relatorio": _relatorio_vazio(nova)}
