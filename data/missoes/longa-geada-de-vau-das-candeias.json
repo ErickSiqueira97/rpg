@@ -13,8 +13,8 @@
   "No altar vive Rimo-Pardo, o cervo da geada, com galhada de gelo azul e hálito de nevasca. Ele segura o inverno sobre a vila desde que tiraram do altar o Lume de Degelo, a brasa que acende a primavera. Superado ou acalmado, ele deixa o destino do inverno com o herói."
  ],
  "duracao": "cerca de 12 a 15 turnos",
- "nivel": 3,
- "rank_minimo": "D",
+ "nivel": 1,
+ "rank_minimo": "E",
  "contrato": false,
  "abertura": "Abra a missão em Vau das Candeias na véspera da noite mais longa do ano, um mês depois do dia em que o inverno devia ter partido. A neve cobre as janelas até o meio, o sebo das velas está no fim e a serra acima da vila some numa bruma branca que uiva à noite. Gerlo Cardo, o lenhador que conhece a trilha, espera o herói na porta da casa das candeias com dois pares de raquetes de neve e um lampião aceso com uma brasa que não fumega. Não decida a ação do protagonista.",
  "ambiente": {
@@ -160,12 +160,12 @@
  "inimigo_final": {
   "id": "rimo_pardo",
   "nome": "Rimo-Pardo",
-  "vida": 30,
-  "ca": 13,
-  "ataque": 5,
-  "dado": 8,
+  "vida": 12,
+  "ca": 12,
+  "ataque": 4,
+  "dado": 6,
   "qtdDados": 1,
-  "danoMod": 3,
+  "danoMod": 2,
   "tipoDano": "frio",
   "resistencias": [
    "frio"

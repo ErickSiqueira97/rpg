@@ -772,7 +772,7 @@
    "virada": "Rimo-Pardo não amaldiçoou a vila: ele só guarda o inverno até o fogo da primavera voltar. Quem segura a primavera longe é Vau das Candeias, que acende as velas com a brasa roubada, e é Gerlo quem a carrega.",
    "frase": "O rio de Vau das Candeias volta a correr, e na noite mais longa do ano alguém sempre olha para a serra antes de acender a primeira vela.",
    "proximo": null,
-   "forma": "consequencia",
+   "forma": "npc_volta",
    "ecos": [
     {
      "id": "eco-lume-devolvido",

@@ -115,8 +115,8 @@
     "S+": 0
    },
    "missao_solo": {
-    "E": 4,
-    "D": 5,
+    "E": 5,
+    "D": 4,
     "C": 4,
     "B": 3,
     "A": 7,
@@ -153,7 +153,7 @@
     "S+": 1
    },
    "missao_solo": {
-    "E": 4,
+    "E": 5,
     "D": 5,
     "C": 4,
     "B": 3,
@@ -3570,10 +3570,10 @@
    "id": "longa-geada-de-vau-das-candeias",
    "tipo": "missao_solo",
    "nome": "A Longa Geada de Vau das Candeias",
-   "rank": "D",
-   "rank_no_codigo": "D",
+   "rank": "E",
+   "rank_no_codigo": "E",
    "registro": "CATALOG",
-   "nivel": 3,
+   "nivel": 1,
    "status": "jogavel",
    "arcos": [],
    "universo": null,
@@ -3582,7 +3582,7 @@
     "pergunta": "Por que o inverno não parte de Vau das Candeias?",
     "virada": "Rimo-Pardo não amaldiçoou a vila: ele só guarda o inverno até o fogo da primavera voltar. Quem segura a primavera longe é Vau das Candeias, que acende as velas com a brasa roubada, e é Gerlo quem a carrega.",
     "proximo": "",
-    "forma": "consequencia"
+    "forma": "npc_volta"
    }
   },
   {

@@ -37,6 +37,8 @@ def test_no_ar_no_natal_com_a_variavel_e_fora_sem_ela():
     guilda = eventos.da_guilda(cfg, natal)
     assert guilda["portal"]["acao"] == {"tipo": "abrirMissao", "id": MISSAO}
     assert guilda["portal"]["titulo"] == "Fenda da Geada Longa"
+    # A marca do evento (decisão do Erick, 21/12): a sigla ES no portal e na chamada.
+    assert guilda["portal"]["sigla"] == "ES" and guilda["sigla"] == "ES"
     assert eventos.do_topo(cfg, natal)["chamada"] == "Participe do evento de Natal"
     # A janela cadastrada: 24/12 a 06/01, em Brasília. Desligado, nada.
     assert eventos.no_ar(cfg, _ts("2026-12-24", "00:00")) and eventos.no_ar(cfg, _ts("2027-01-06", "23:59"))
@@ -44,12 +46,20 @@ def test_no_ar_no_natal_com_a_variavel_e_fora_sem_ela():
     assert eventos.no_ar(Settings(eventos=""), natal) == []
 
 
-def test_rank_d_solo_e_jogavel_fora_do_evento():
+def test_rank_e_solo_e_jogavel_fora_do_evento():
+    # Decisão do Erick (21/12): missão de evento é pra todos — rank E, nível 1, aberta a herói novo.
     d = _dados()
-    assert d["rank_minimo"] == "D" and d["nivel"] == 3
+    assert d["rank_minimo"] == "E" and d["nivel"] == 1
     assert d["molde"]["modos"] == ["solo"]
     # O portal é destaque: a missão não depende do evento para existir no catálogo.
     assert "evento" not in d
+
+
+def test_a_missao_tem_a_marca_es_e_as_comuns_nao():
+    # A sigla ES é da missão de evento (pelo registro, no ar ou não); missão comum não tem sigla nenhuma.
+    assert eventos.SIGLA == "ES"
+    assert eventos.sigla_da_missao(MISSAO) == "ES"
+    assert eventos.sigla_da_missao("farol-de-vespera") is None
 
 
 def test_mecanicas_declaradas_estao_nos_marcos():

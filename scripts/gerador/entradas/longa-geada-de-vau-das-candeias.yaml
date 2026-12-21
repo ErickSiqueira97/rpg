@@ -9,8 +9,8 @@ carta: 0
 tipo: missao
 titulo: "A Longa Geada de Vau das Candeias"
 lugar: "Vau das Candeias, a vila das velas, e a serra gelada acima dela"
-rank: D
-nivel: 3
+rank: E
+nivel: 1
 duracao: "cerca de 12 a 15 turnos"
 objetivo: >-
   Subir a serra atrás do inverno que não parte de Vau das Candeias, atravessar a bruma, a neve e a Garganta
@@ -157,12 +157,12 @@ besta:
   id: rimo_pardo
   nome: "Rimo-Pardo"
   tipo: fada
-  vida: 30
-  ca: 13
-  ataque: 5
-  dado: 8
+  vida: 12
+  ca: 12
+  ataque: 4
+  dado: 6
   qtdDados: 1
-  danoMod: 3
+  danoMod: 2
   tipoDano: frio
   resistencias: [frio]
   vulnerabilidades: [fogo]
@@ -196,7 +196,7 @@ gancho_registro:
     longe é Vau das Candeias, que acende as velas com a brasa roubada, e é Gerlo quem a carrega.
   frase: "O rio de Vau das Candeias volta a correr, e na noite mais longa do ano alguém sempre olha para a serra antes de acender a primeira vela."
   proximo: null
-  forma: consequencia
+  forma: npc_volta
   ecos:
     - id: eco-lume-devolvido
       se: "(devolvo o lume|devolver o lume|ponho o lume no altar|entrego a brasa|devolvo a brasa|fazer um pacto|faco um pacto)"
