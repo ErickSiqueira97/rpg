@@ -887,6 +887,51 @@ def _travessia(world: dict, alvo: dict, g: str, linhas: list[str]) -> None:
     _atravessar(world, alvo, resultado, linhas)
 
 
+# Atravessar, passar, cruzar ou avançar pelo lugar (ou o lugar dito como atravessado): a ação mira a travessia.
+_ATRAVESSAR = re.compile(r"\b(atravess\w*|cruz[oaei]\w*|passo (?:pel[oa]|por)|passar (?:pel[oa]|por)|"
+                         r"avanc\w* (?:pel[oa]|por)|sigo em frente|vou em frente)\b")
+
+
+def _guarda_do_lugar_citado(world: dict, folded: str) -> dict | None:
+    """O ator com ``travessia`` pendente cujo lugar a ação atravessa: em cena, ou com o lugar dele citado."""
+    if not _ATRAVESSAR.search(folded):
+        return None
+    progresso = world.get("progressoConclusao")
+    for ator in atores(world):
+        marco = _marco_da_travessia(ator)
+        if not marco or not isinstance(progresso, dict) or progresso.get(marco) or ator.get("fugiu"):
+            continue
+        lugares = [_fold(item) for item in ator.get("locais") or [] if item]
+        if em_cena(ator, world) or any(lugar and re.search(r"\b" + re.escape(lugar) + r"\b", folded) for lugar in lugares):
+            return ator
+    return None
+
+
+def _travessia_as_claras(world: dict, folded: str, contexto: dict | None, tipo_acao: str,
+                         estimulos: dict[str, str], linhas: list[str]) -> None:
+    """Atravessar o lugar do guarda sem se esconder também atravessa, mas ele vê: vem conferir, em alerta.
+
+    A travessia é só do motor (o narrador não a marca). Sem este caminho, quem só passa pela galeria, ou conversa
+    com o guarda pedindo passagem, nunca a cumpria: a missão travava em loop, a mesma trava que a insistência do
+    narrador (app/story.py) desfaz para o NPC com segredo. Esgueirar-se segue o caminho do teste (``_travessia``);
+    atacar é a travessia à força (``depois_do_ataque``). Com o guarda distraído pelo segredo, passa despercebido.
+    """
+    if tipo_acao == "ataque" or (contexto or {}).get("metodo") in {"furtivo", "seguir"}:
+        return
+    ator = _guarda_do_lugar_citado(world, folded)
+    if ator is None:
+        return
+    ator["emCena"] = True
+    if int(ator.get("distraido") or 0) > 0:
+        _atravessar(world, ator, "despercebida", linhas)
+        return
+    _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+    ator["percebe"] = "localizado"
+    ator["suspeita"] = max(int(ator.get("suspeita") or 0), 6)
+    estimulos.setdefault(ator["id"], "encontrou")
+    _atravessar(world, ator, "percebida", linhas)
+
+
 def _investigar_parcial_ou_desastre(alvo: dict, metodo: str | None, pista_id, g: str, vendo: bool,
                                     estimulos: dict[str, str], linhas: list[str]) -> None:
     """O preço de investigar: parcial chama a atenção, desastre dificulta a pista e expõe."""
@@ -1015,6 +1060,7 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
 
     if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         _aplicar_metodo(world, alvo, contexto, roll, g, situacao, estimulos, linhas, notas)
+    _travessia_as_claras(world, folded, contexto, tipo_acao, estimulos, linhas)
 
     # Falar com alguém (ou acusá-lo) sai do esconderijo.
     if situacao["escondido"] and ({"conversar", "acusar"} & abordagens(folded, intent)):

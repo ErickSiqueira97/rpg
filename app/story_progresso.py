@@ -287,7 +287,7 @@ def falta_do_marco(world: dict, item: dict, progress: dict | None = None) -> str
             precisa = int(ator.get("pistasParaIdentificar") or 1)
             return f"identificar {ator.get('nomePublico') or 'alguém'} ({min(reveladas, precisa)}/{precisa} pistas)"
         if (ator.get("travessia") or {}).get("marco") == chave:
-            return f"passar por {ator.get('nomePublico') or 'quem guarda o lugar'} (Furtividade, ou à força)"
+            return f"passar por {ator.get('nomePublico') or 'quem guarda o lugar'} (Furtividade; às claras, ele vem em alerta; ou à força)"
     if tipo == "inimigo":
         final = _final_enemy(world)
         return f"superar {final.get('nome')}" if final else "superar o inimigo final"

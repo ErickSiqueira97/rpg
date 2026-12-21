@@ -124,7 +124,9 @@ furtividade, como o próprio Astra recomenda.
    (16 −5 penumbra −2 ruído = 9; em alerta, 14). Com o ritmo: "bater o ritmo falso" distrai (−5 por 2
    turnos) e travar a roda de escape (CD 14) deixa o Autômato **impedido** 2 rodadas. Sem o ritmo,
    nada disso pega: é furtividade pura. Atravessar marca **galeriaAtravessada**; despercebido dá o
-   ataque surpresa, percebido traz o Autômato em alerta.
+   ataque surpresa, percebido traz o Autômato em alerta. Atravessar **às claras** (sem se esconder: "passo
+   pela galeria", pedir passagem) também atravessa, sem teste de esconder: o Autômato vê (percebida, alerta,
+   sem surpresa). Com ele distraído pelo ritmo falso, passar às claras é despercebido.
 3. **Autômato** (55 PV, CA 15, inalterado) e **destino do pêndulo** como hoje.
 
 ## Aceite
@@ -154,6 +156,38 @@ furtividade, como o próprio Astra recomenda.
       da escolha, mapas, bug13, conclusão, pedágio, missões geradas/topo, catálogo, carrossel) **256 passed**;
       `ruff check app` limpo; `scripts/catraca.py` exit 0 (54 acima de 12, mypy 0; `depois_da_acao` caiu — não
       gravei o ganho, fica para o Caju decidir com o #337 na fila). Suíte completa não rodou local.
+- [x] 6. **Fechamento do CI vermelho (21/12, conta 3).** Suíte de diagnóstico local: 2 failed / 3695 passed.
+      - **Heads:** o remoto `d9013ca` é o squash dos 6 commits locais (`d2de601..86e0f3b`, árvore idêntica,
+        `git diff` vazio). Os 6 ficaram preservados em `backup/contrapeso-local-86e0f3b` (local); a branch
+        foi alinhada a `d9013ca` para o push seguir fast-forward, sem force.
+      - **Falha 1 — `test_guilda_jornada::test_jornada_de_e_ate_s_pela_api`, bug real.** Causa raiz:
+        `galeriaAtravessada` é só do motor (`marco_bloqueado` barra o narrador), mas o motor só o marcava por
+        Furtividade/seguir contra o Autômato ou atacando-o. Quem só passava pela galeria ou pedia passagem
+        nunca cumpria o passo, e a insistência do narrador (`app/story.py::_insistencia_do_narrador`) só
+        destrava marco de NPC com segredo: trava sem saída. Prova (motor direto, 40 sementes cada, com o
+        ritmo e na galeria): "atravesso a galeria do pêndulo", "passo pela galeria até o fundo" e a fala do
+        jogador genérico → `galeriaAtravessada` False em 40/40, em qualquer grau. Pela API, o jogador genérico
+        ficou 29 turnos em "Convenço…: galeria do pêndulo atravessada" (o `ritmoEntendido` dele veio pela
+        insistência, regra antiga e legítima). Era o ponto que este doc tinha registrado como aceitável.
+      - **Correção** (`613957c`): travessia às claras em `app/engine/npcs.py` (`_travessia_as_claras`): verbo de
+        travessia com o guarda em cena ou o lugar dele citado → marca como `percebida` (guarda localiza,
+        suspeita ≥ 6, reage; sem surpresa). Distraído pelo ritmo falso → `despercebida`. Furtividade e ataque
+        como antes. `falta_do_marco` cita o caminho às claras. +6 testes no arquivo do contrato (26 no total);
+        nenhuma asserção afrouxada. Depois: 40/40 marcam; pela API o genérico conclui em 22 turnos.
+      - **Verificação:** `test_contratos_contrapeso.py` 26 passed; vizinhança (23 arquivos: npcs/furtividade,
+        guilda ×6, pedágio, bug13, pista×marco, marcos, conclusão, farol, frente B, narrador, sagas, Wendel,
+        C8, poderes, herdeiros) **460 passed**; `test_guilda_jornada.py` **3 passed** (730 s, VM carregada);
+        `ruff check .` limpo; catraca exit 0 sem violação (54 acima de 12, mypy 0; 1 ganho não gravado).
+      - **Falha 2 — `test_carga::test_cem_jogadores_simultaneos`, ambiental.** Isolado (sem suíte minha em volta)
+        também falhou, mas a VM de 4 CPUs estava com load 3–9 por suítes de outras sessões, que não são minhas
+        e não parei. Placar isolado: p95 51.018 ms (p50 50.926, max 51.055), 100 ok / 0 falhas. Prova de que não
+        é a branch: a base `0d87769` (worktree temporária, já removida), alternada com a branch sob a mesma
+        carga, **também falha**: base p95 73.111 ms × branch 70.533 / 58.328 ms. p50≈max vem do desenho do
+        teste (100 jogadores num só event loop via `asyncio.gather` + `ASGITransport`: todos terminam juntos;
+        a latência mede o CPU livre da máquina). Sem mudança de código por ele.
+      - **CI:** as 4 falhas Python do PR são o mesmo job em 2 eventos (push + pull_request) × 2 versões
+        (3.12/3.13), não um teste por versão; os logs pedem login (o `gh` não está autenticado nesta conta).
+        A VM só tem 3.12: o 3.13 fica para o CI novo depois do push.
 
 ## Desvios e mudanças fora do contrato (declarados)
 
@@ -180,6 +214,11 @@ furtividade, como o próprio Astra recomenda.
 6. **Ordem dos atores**: o Autômato vem primeiro. `em_cena` é "grudento" (quem já esteve nas salas leva o
    relojoeiro em cena para a galeria); assim, na galeria, a ação sem nome é com o Autômato. Coberto por teste.
 
+7. **Travessia às claras** (fechamento, `613957c`): o desenho previa só "furtividade ou confronto direto"
+   para a galeria. Passar sem se esconder agora também atravessa, como `percebida` (o guarda vem em alerta),
+   porque sem isso o marco só do motor travava a missão. Vale para qualquer ator com `travessia` (hoje só o
+   Autômato).
+
 ## Pontos para o Caju
 
 - **Linha da revelação do ritmo**: sem o campo `revelacao` do #337 (não usei), a linha do motor é "🧩 As pistas
@@ -189,9 +228,9 @@ furtividade, como o próprio Astra recomenda.
   relojoeiro" sozinhos são dispensados como ação comum (sem teste, sem pista). As dicas dos pontos já levam à
   frase que rola ("escutando", "convencer"); o narrador/rumo também. Vale olhar no playtest se a IA pede
   Percepção para "sigo o som" (dispensa) ou Furtividade (rola).
-- "Atravessar a galeria" sem dizer silêncio/escondido também é ação comum: não marca nada; o marco fica
-  pendente até a furtividade ou a luta (atacar atravessa à força). O "falta:" do painel diz
-  "passar por Autômato do Contrapeso (Furtividade, ou à força)".
+- ~~"Atravessar a galeria" sem dizer silêncio/escondido não marca nada~~ — **era a trava que derrubou a
+  jornada no CI; corrigida no fechamento** (checkpoint 6). O "falta:" do painel agora diz "passar por
+  Autômato do Contrapeso (Furtividade; às claras, ele vem em alerta; ou à força)".
 - Fora da v1, como no desenho: relógio de perigos (ciclos do pêndulo), armadilhas persistentes e vitória por
   sabotagem pura. Travar dá `impedido` 2 rodadas (vantagem para quem ataca), não vence o chefe.
 - `tests/test_guilda_contratos.py` tem `import json` sem uso (pré-existente na main; o CI só roda ruff em

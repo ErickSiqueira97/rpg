@@ -341,6 +341,48 @@ def test_contrapeso_com_ritmo_vindo_das_salas_a_acao_sem_nome_e_com_o_automato()
     assert feito(res["mundo"], "galeriaAtravessada") and res["rolagem"]["cd"] == 9
 
 
+@pytest.mark.parametrize("acao,intent", [
+    ("atravesso a galeria do pêndulo", None),
+    ("passo pela galeria até o fundo", "atletismo"),
+    ("peço licença e cruzo a galeria", "persuasao"),
+])
+def test_contrapeso_atravessar_as_claras_marca_percebida_e_traz_o_automato_em_alerta(acao, intent):
+    """Sem se esconder também se atravessa: o motor marca, mas o Autômato vê e vem em alerta (sem surpresa).
+
+    Antes, só a Furtividade ou o ataque abriam a travessia; quem só passava ou pedia passagem travava a missão."""
+    for n in range(40):  # qualquer grau: andar às claras não é teste de esconder
+        res = turno(galeria(), acao, pedido(intent) if intent else parse_intent("{}"), seed=f"claras{n}")
+        mundo = res["mundo"]
+        auto = automato(mundo)
+        assert feito(mundo, "galeriaAtravessada") and auto["travessia"]["resultado"] == "percebida"
+        assert auto["percebe"] == "localizado" and int(auto["suspeita"]) >= 6
+        assert mundo["furtivo"]["escondido"] is False
+        assert npcs.surpresa(mundo, chefe(mundo), iniciou=True)["vantagem"] is False
+        assert not feito(mundo, "automatoSuperado") and chefe(mundo)["vida"] == 55
+        assert any(linha.startswith("🚪") and "percebe" in linha for linha in res["linhas"])
+
+
+def test_contrapeso_pedir_passagem_de_longe_citando_a_galeria_tambem_atravessa():
+    """Da escada, a ação que diz atravessar a galeria vai até ela e atravessa às claras."""
+    mundo = initial_world(heroi(), CONTRAPESO)
+    assert not npcs.em_cena(automato(mundo), mundo)
+    res = turno(mundo, "convenço quem está aqui a me ajudar a atravessar a galeria do pêndulo", pedido("persuasao"))
+    assert feito(res["mundo"], "galeriaAtravessada")
+    assert automato(res["mundo"])["travessia"]["resultado"] == "percebida"
+
+
+def test_contrapeso_olhar_a_galeria_sem_atravessar_nao_marca():
+    mundo = achar(galeria(), "observo a galeria do pêndulo e a ronda do Autômato", pedido("percepcao"), passou)["mundo"]
+    assert not feito(mundo, "galeriaAtravessada")
+
+
+def test_contrapeso_com_o_ritmo_falso_distraindo_passar_as_claras_e_despercebido():
+    mundo = achar(com_ritmo(), DISTRAIR, pedido("enganacao"), sucesso_simples)["mundo"]
+    res = turno(mundo, "atravesso a galeria enquanto ele confere o barulho", parse_intent("{}"))
+    assert feito(res["mundo"], "galeriaAtravessada")
+    assert automato(res["mundo"])["travessia"]["resultado"] == "despercebida"
+
+
 def test_contrapeso_estado_sobrevive_a_retomada():
     mundo = achar(galeria(), "atravesso a galeria em silêncio, nas sombras", pedido("furtividade"), falhou)["mundo"]
     salvo = json.loads(json.dumps(mundo))
