@@ -21,7 +21,7 @@ Quando o PR1 mergear, a mesa retargeta este PR para a `main`. Prompt: `prompt-gr
   (app + scripts/gerador) e catraca exit 0. Ponta a ponta com o servidor real (`RPG_EVENTOS=grimdale-natal@2026-12-21..2027-01-06`):
   `/api/topo` e `/api/aventuras` trazem o evento, a faixa aparece e o portal abre o detalhe da missão nos três
   tamanhos. Herói sem rank D vê "Rank D exigido · concluir a primeira missão" (ver Risco).
-- [ ] 5. Corpo do PR (`pr-grimdale-missao-corpo.md`) + operação `merge-grimdale-missao` na fila.
+- [x] 5. Corpo do PR (`pr-grimdale-missao-corpo.md`) + operação `merge-grimdale-missao` na fila. Push via SSH. **PR2 no checkpoint final; não abrir nem mergear (é da mesa/vigia).**
 
 ## Desenho
 
