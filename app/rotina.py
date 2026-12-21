@@ -81,6 +81,112 @@ _RASTROS_DA_PRAGA = {
     },
 }
 
+# Achado (mandato do Erick, 20/12: toda missão tem mecânica): o guardião do relicário é um ator do motor de NPCs
+# (app/engine/npcs.py), com identidade, segredo e 4 pistas. Estes são os textos dele em cada lugar; o molde
+# (MODELO "achado", extras) monta o ator com eles. O nome do guardião (LUGARES[*]["inimigos"]["achado"]) é a
+# identidade secreta: até o motor revelar, ele aparece pela aparência.
+_GUARDIOES_DO_ACHADO = {
+    "vespera": {
+        "sitio": "a pedreira abandonada", "doSitio": "da pedreira abandonada", "sitioChave": "pedreira",
+        "umGuardiao": "uma estátua rachada que se move", "guardiaoPublico": "Estátua rachada da pedreira",
+        "guardiaoRef": "estátua rachada", "perfil": "guarda", "termo": "sentinela", "luz": "claro", "cobertura": "parcial",
+        "identidade": "é a Sentinela de Pedra Rachada, posta pelos canteiros antigos para vigiar a pedreira, e guarda o "
+                      "relicário desde que o explorador entrou sem permissão",
+        "segredo": "o relicário não ficou na trilha: rolou para a fenda sob o bloco marcado com um martelo; a Sentinela o "
+                   "guarda porque o explorador quebrou o selo dos canteiros ao entrar, e cede a quem recolocar a cunha de "
+                   "ferro no selo",
+        "pistaObservar": "A estátua rachada não tira os olhos de um bloco marcado com um martelo, no fundo da pedreira.",
+        "pistaInvestigar": "Na entrada, o selo de pedra dos antigos canteiros está partido; a cunha de ferro que o travava "
+                           "foi largada ao lado, com a marca de bota do explorador.",
+        "pistaConversar": "Quando você fala do explorador, a estátua range uma única frase gasta: \"selo quebrado, "
+                          "passagem fechada\".",
+        "pistaSeguir": "Seguindo-a de longe na ronda, você a vê parar sobre a fenda sob o bloco marcado e varrer o pó "
+                       "para esconder um brilho de metal.",
+        "rotaFuga": "por trás dos blocos empilhados", "fugaDestino": "blocos",
+        "rastroFuga": "Lascas de pedra recém-caídas marcam o caminho por trás dos blocos empilhados da pedreira.",
+    },
+    "metronomo": {
+        "sitio": "a sala do pêndulo parado", "doSitio": "da sala do pêndulo parado", "sitioChave": "pendulo",
+        "umGuardiao": "um boneco de latão que anda aos trancos", "guardiaoPublico": "Boneco de latão da sala do pêndulo",
+        "guardiaoRef": "boneco de latão", "perfil": "contrabandista", "termo": "autômato", "luz": "penumbra",
+        "cobertura": "parcial",
+        "identidade": "é o Autômato de Corda Partida, o zelador das engrenagens, que perdeu a corda e guardou o relicário "
+                      "como se fosse uma peça sua",
+        "segredo": "o relicário está encaixado no peito do autômato, no lugar da mola que partiu, e é ele que o faz andar; "
+                   "o autômato o esconde por medo de parar de vez, e cede a quem lhe der corda nova pela chave do pêndulo",
+        "pistaObservar": "O boneco de latão anda aos trancos e, a cada passo, uma luz fraca pisca por uma fresta no peito "
+                         "dele.",
+        "pistaInvestigar": "Entre as peças largadas perto do pêndulo há uma mola partida ao meio e um elo da corrente do "
+                           "relicário, preso numa engrenagem.",
+        "pistaConversar": "Perguntado sobre o explorador, o boneco acelera o tique-taque, repete \"peça nova, peça "
+                          "minha\" e cobre o peito com as mãos.",
+        "pistaSeguir": "Seguindo-o pelos eixos, você o vê abrir uma portinhola no peito e conferir, com cuidado de dono, o "
+                       "relicário encaixado no lugar da mola.",
+        "rotaFuga": "pelos eixos das engrenagens", "fugaDestino": "eixos",
+        "rastroFuga": "Pingos de óleo fresco seguem pelos eixos das engrenagens, para cima.",
+    },
+    "aquarela": {
+        "sitio": "o mirante das tintas", "doSitio": "do mirante das tintas", "sitioChave": "mirante",
+        "umGuardiao": "uma figura de tinta empoleirada na balaustrada", "guardiaoPublico": "Figura de tinta do mirante",
+        "guardiaoRef": "figura de tinta", "perfil": "comerciante", "termo": "gárgula", "luz": "claro",
+        "cobertura": "parcial",
+        "identidade": "é a Gárgula de Guache, que se pinta e repinta no mirante e cobra pedágio de quem passa",
+        "segredo": "o relicário caiu na lata de tinta fresca aos pés da gárgula e ela o pintou por cima, como se fosse "
+                   "parte da balaustrada; ela o guarda como a peça mais rara da coleção, e cede em troca de uma cor que "
+                   "ainda não tem",
+        "pistaObservar": "A figura de tinta retoca sempre o mesmo ponto da balaustrada, onde a camada de cor está mais "
+                         "grossa e tem a forma de uma caixinha.",
+        "pistaInvestigar": "Na lata de tinta aos pés da balaustrada, o pincel sai com um fio de corrente dourada preso nas "
+                           "cerdas.",
+        "pistaConversar": "Ela pechincha antes de você pedir qualquer coisa: diz que tudo no mirante tem preço e pergunta, "
+                          "com fome nos olhos, que cores você traz.",
+        "pistaSeguir": "Seguindo-a de longe ao entardecer, você a vê raspar a tinta da balaustrada com a unha, olhar o "
+                       "brilho de metal por baixo e pintar tudo de novo.",
+        "rotaFuga": "pelos telhados da ladeira", "fugaDestino": "telhados",
+        "rastroFuga": "Respingos de tinta fresca sobem pelos telhados da ladeira.",
+    },
+    "cinzario": {
+        "sitio": "o portão queimado", "doSitio": "do portão queimado", "sitioChave": "portao",
+        "umGuardiao": "um vulto de carvão que faz a ronda", "guardiaoPublico": "Vulto de carvão do portão",
+        "guardiaoRef": "vulto de carvão", "perfil": "guarda", "termo": "Vigia de Carvão", "luz": "penumbra",
+        "cobertura": "parcial",
+        "identidade": "é o Vigia de Carvão, o último guarda do rescaldo, que ainda cumpre a ronda do portão depois do "
+                      "incêndio",
+        "segredo": "o relicário não caiu no portão: o vigia o tomou do explorador e o guarda sob as tábuas da guarita; "
+                   "ele acha que o explorador era um saqueador, e cede a quem provar que ele tinha licença da Guilda",
+        "pistaObservar": "O vulto de carvão volta para a guarita depois de cada ronda e fica de costas para a porta, como "
+                         "quem guarda alguma coisa lá dentro.",
+        "pistaInvestigar": "Na cinza da entrada há marcas de luta até a guarita e o selo de licença da Guilda, partido, "
+                           "de um explorador.",
+        "pistaConversar": "Perguntado sobre o explorador, o vulto rosna \"saqueador\" e diz que ninguém leva nada do "
+                          "rescaldo sem licença.",
+        "pistaSeguir": "Seguindo-o na troca de ronda, você o vê esconder um relicário embrulhado em pano chamuscado sob "
+                       "as tábuas da guarita.",
+        "rotaFuga": "pelos escombros atrás da guarita", "fugaDestino": "escombros",
+        "rastroFuga": "Pegadas de cinza seguem pelos escombros atrás da guarita.",
+    },
+    "avesso": {
+        "sitio": "a câmara dos ecos", "doSitio": "da câmara dos ecos", "sitioChave": "camara",
+        "umGuardiao": "uma voz sem dono que repete quem fala", "guardiaoPublico": "Voz sem dono da câmara",
+        "guardiaoRef": "voz sem dono", "perfil": "assassino", "termo": "Eco da Galeria Funda", "luz": "escuro",
+        "cobertura": "parcial",
+        "identidade": "é o Eco da Galeria Funda, o que sobrou da voz de quem se perdeu no Avesso, e imita os vivos para "
+                      "atraí-los",
+        "segredo": "o relicário está aberto no fundo da câmara, onde o explorador o largou ao fugir; a música dele prende "
+                   "o eco ali, que por isso o guarda, e o eco cede se a música calar",
+        "pistaObservar": "A voz sem dono repete as suas palavras com um atraso pequeno e, entre uma frase e outra, se ouve "
+                         "baixinho uma caixinha de música no fundo da câmara.",
+        "pistaInvestigar": "Nas paredes da câmara, riscos de unha repetem a mesma frase: \"não responda a ela\"; logo "
+                           "abaixo, a alça partida de um relicário.",
+        "pistaConversar": "Quando você responde, a voz muda e passa a falar como o explorador, pedindo que você venha "
+                          "buscá-lo lá no fundo.",
+        "pistaSeguir": "Indo atrás do som, rente à parede, você acha o relicário aberto no fundo da câmara, tocando a "
+                       "música que a voz canta junto.",
+        "rotaFuga": "para dentro das paredes da câmara", "fugaDestino": "paredes",
+        "rastroFuga": "A voz se afasta para dentro das paredes; o som some atrás das pedras.",
+    },
+}
+
 # Lugares e quem aparece em cada um. Os textos usam as formas com artigo para concordar em gênero.
 # porModelo: textos que só um molde usa (por id do molde); entram nos campos só do molde dono.
 LUGARES = (
@@ -88,28 +194,28 @@ LUGARES = (
      "de": "dos arredores de Véspera", "praga": "ratos-de-lanterna", "aPraga": "os ratos-de-lanterna",
      "inimigos": {"praga": "Rato-Rei de Lanterna", "escolta": "Salteadores da Estrada Velha",
                   "achado": "Sentinela de Pedra Rachada", "recado": "Cobrador de Capuz Cinza"},
-     "porModelo": {"praga": _RASTROS_DA_PRAGA["vespera"]}},
+"porModelo": {"praga": _RASTROS_DA_PRAGA["vespera"], "achado": _GUARDIOES_DO_ACHADO["vespera"]}},
     {"id": "metronomo", "lugar": "Engrenagens do Metrônomo", "em": "nas engrenagens do Metrônomo",
      "por": "pelas engrenagens do Metrônomo", "de": "das engrenagens do Metrônomo", "praga": "traças-de-engrenagem",
      "aPraga": "as traças-de-engrenagem",
      "inimigos": {"praga": "Traça-Mãe de Engrenagem", "escolta": "Bando dos Ponteiros Soltos",
                   "achado": "Autômato de Corda Partida", "recado": "Relojoeiro Renegado"},
-     "porModelo": {"praga": _RASTROS_DA_PRAGA["metronomo"]}},
+"porModelo": {"praga": _RASTROS_DA_PRAGA["metronomo"], "achado": _GUARDIOES_DO_ACHADO["metronomo"]}},
     {"id": "aquarela", "lugar": "Ladeiras da Aquarela", "em": "nas ladeiras da Aquarela", "por": "pelas ladeiras da Aquarela",
      "de": "das ladeiras da Aquarela", "praga": "coelhos-de-tinta", "aPraga": "os coelhos-de-tinta",
      "inimigos": {"praga": "Lebre Borrada", "escolta": "Borradores da Ladeira",
                   "achado": "Gárgula de Guache", "recado": "Pintor sem Rosto"},
-     "porModelo": {"praga": _RASTROS_DA_PRAGA["aquarela"]}},
+"porModelo": {"praga": _RASTROS_DA_PRAGA["aquarela"], "achado": _GUARDIOES_DO_ACHADO["aquarela"]}},
     {"id": "cinzario", "lugar": "Ruínas de Cinzário", "em": "nas ruínas de Cinzário", "por": "pelas ruínas de Cinzário",
      "de": "das ruínas de Cinzário", "praga": "besouros-de-brasa", "aPraga": "os besouros-de-brasa",
      "inimigos": {"praga": "Besouro-Fornalha", "escolta": "Saqueadores do Rescaldo",
                   "achado": "Vigia de Carvão", "recado": "Arquivista Chamuscado"},
-     "porModelo": {"praga": _RASTROS_DA_PRAGA["cinzario"]}},
+"porModelo": {"praga": _RASTROS_DA_PRAGA["cinzario"], "achado": _GUARDIOES_DO_ACHADO["cinzario"]}},
     {"id": "avesso", "lugar": "Galerias do Avesso", "em": "nas galerias do Avesso", "por": "pelas galerias do Avesso",
      "de": "das galerias do Avesso", "praga": "aranhas-de-avesso", "aPraga": "as aranhas-de-avesso",
      "inimigos": {"praga": "Tecelã do Avesso", "escolta": "Bando da Corda Torta",
                   "achado": "Eco da Galeria Funda", "recado": "Sombra que Sobe"},
-     "porModelo": {"praga": _RASTROS_DA_PRAGA["avesso"]}},
+"porModelo": {"praga": _RASTROS_DA_PRAGA["avesso"], "achado": _GUARDIOES_DO_ACHADO["avesso"]}},
 )
 
 
@@ -159,16 +265,38 @@ def _modelos():
           ("emboscadaVencida", "Emboscada superada", "inimigo"),
           ("destinoDaCarga", "Destino da carga decidido", "final")),
          ("Escolher a rota", "Passar pela emboscada", "Decidir o destino da carga")),
+        # Achado: investigação (sistema de atores e pistas, como o livro-do-sal). O guardião é ator do motor; juntar
+        # as pistas identifica quem ele é e o que sabe do relicário (marco pistaSeguida) antes do confronto.
         ("achado", "O relicário perdido {em}",
-         "Encontrar o relicário que um explorador perdeu {em}, passar por quem o guarda e decidir o destino do relicário.",
-         ("Na Guilda, a irmã do explorador conta onde ele foi visto pela última vez e o que o relicário guarda.",
-          "Marcas, objetos largados e um morador desconfiado levam ao lugar onde o relicário caiu.",
-          "O lugar tem guarda e ninguém passa: {inimigo}. Dá para lutar, convencer ou contornar.",
+         "Encontrar o relicário que um explorador perdeu {em}, descobrir quem o guarda e o que o faz ceder, passar "
+         "pelo guardião e decidir o destino do relicário.",
+         ("Na Guilda, a irmã do explorador conta o que o relicário guarda e que ele foi visto pela última vez a "
+          "caminho {doSitio}.",
+          "Marcas, objetos largados e um morador desconfiado levam até {sitio}, onde o rastro do explorador some.",
+          "Quem vigia {sitio} é {umGuardiao}, e ninguém passa. Quem é de verdade e o que sabe do relicário ficam a "
+          "cargo do motor: observar, examinar o lugar, puxar conversa ou seguir de longe junta as pistas. Enfrentar "
+          "de cara é o atalho caro: dá para lutar, convencer ou contornar sem saber o que faz o guardião ceder.",
           "Com o relicário na mão: devolver à família, entregar à Guilda ou ficar com ele."),
          (("pistaSeguida", "Pista do relicário seguida", "narrativo"),
           ("guardiaoVencido", "Guardião do relicário superado", "inimigo"),
           ("destinoDoRelicario", "Destino do relicário decidido", "final")),
-         ("Seguir a pista", "Passar pelo guardião", "Decidir o destino do relicário")),
+         ("Seguir a pista", "Passar pelo guardião", "Decidir o destino do relicário"),
+         {"ambiente": (("luz", "{luz}"), ("cobertura", "{cobertura}")),
+          "atores": ({
+              "id": "guardiao_relicario", "perfil": "{perfil}", "nomePublico": "{guardiaoPublico}",
+              "referencia": "{guardiaoRef}", "identidade": "{identidade}", "segredo": "{segredo}",
+              "termos": ["{termo}"], "locais": ["{sitioChave}"], "inimigoId": "{inimigoId}",
+              "rotaFuga": "{rotaFuga}", "destinoFuga": ["{fugaDestino}"], "rastroFuga": "{rastroFuga}",
+              # Pesos 1+2+1+2 = 6 para 3: qualquer par com investigar ou seguir identifica.
+              "pistasParaIdentificar": 3, "marcoAoIdentificar": "pistaSeguida",
+              # CD do rank E (a do livro-do-sal); _montar soma o degrau do rank (_degrau_de_cd).
+              "pistas": [
+                  {"id": "jeito", "metodo": "observar", "cd": 12, "peso": 1, "texto": "{pistaObservar}"},
+                  {"id": "vestigio", "metodo": "investigar", "cd": 13, "peso": 2, "texto": "{pistaInvestigar}"},
+                  {"id": "fala", "metodo": "conversar", "cd": 13, "peso": 1, "texto": "{pistaConversar}"},
+                  {"id": "esconderijo", "metodo": "seguir", "cd": 13, "peso": 2, "texto": "{pistaSeguir}"},
+              ],
+          },)}),
         ("recado", "Recado lacrado {em}",
          "Levar um recado lacrado da Guilda {por}, escapar de quem o quer e decidir o destino do recado.",
          ("Quitéria Alinhavo entrega o recado lacrado e um nome: quem deve recebê-lo {em}.",
