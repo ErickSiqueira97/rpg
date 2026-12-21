@@ -2,6 +2,7 @@
 A medida real (coluna dos heróis ao lado, cartão inteiro com nome de 40 letras, menos de 2 telas com 15 técnicas e uma
 seta de voltar só no celular) é feita por scripts/ux/checar-sobras.mjs."""
 
+import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -15,7 +16,9 @@ def test_tecnicas_mantem_a_coluna_dos_herois():
     sel = '#lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"])'
     assert sel + " { grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);" in BLOCO
     assert sel + " #personagens { display: grid; grid-template-columns: 1fr;" in BLOCO
-    assert sel + " #hub { padding-left: 1.5rem; border-left: 1px solid var(--filete);" in BLOCO
+    # Limpeza do herói (21/12): sem o filete vertical entre a lista e o painel; o respiro (padding-left) fica.
+    assert sel + " #hub { padding-left: 1.5rem; border-top: 0;" in BLOCO
+    assert not re.search(r"#tela-herois[^{]*#hub \{[^}]*border-left: 1px", UX + (STATIC / "gravura.css").read_text(encoding="utf-8"))
 
 
 def test_coluna_do_heroi_em_grade_com_areas():

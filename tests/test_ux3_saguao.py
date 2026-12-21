@@ -171,6 +171,11 @@ def test_treino_usa_chips_e_mora_em_duelos():
     assert 'aria-pressed' in chips and 'new Event("change", { bubbles: true })' in chips
 
 
-def test_apagar_personagem_no_menu_do_cabecalho_fecha_o_menu():
+def test_apagar_personagem_pela_lixeira_do_cartao_sem_selecionar_o_heroi():
+    # Limpeza do herói (21/12): o ⋯ do painel saiu; a lixeira do cartão chama o mesmo fluxo e não seleciona o cartão.
     js = _ler("app.js")
-    assert re.search(r'#hub-apagar"\)\.addEventListener\("click"[\s\S]{0,200}hub-menu', js)
+    assert "#hub-apagar" not in js and "hub-menu" not in js
+    cartoes = _funcao(js, "async function carregarFichas()")
+    lixeira = cartoes[cartoes.index('lixeira.className = "ficha-apagar"'):cartoes.index("card.append(lixeira)")]
+    assert 'lixeira.setAttribute("aria-label", "Apagar " + (ficha.rotulo || ficha.nome))' in lixeira
+    assert re.search(r'lixeira\.addEventListener\("click", \(event\) => \{\s*event\.stopPropagation\(\);\s*apagarPersonagem\(ficha\)', lixeira)

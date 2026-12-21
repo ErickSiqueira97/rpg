@@ -14,7 +14,7 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 
 def _bloco_celular():
     css = (STATIC / "ux.css").read_text(encoding="utf-8")
-    inicio = css.index('/* Celular: Perfil e o menu ⋯ dividem a coluna da direita na linha de "Seus heróis".')
+    inicio = css.index('/* Celular: a linha de "Seus heróis" tem a altura de um toque')
     return css[inicio:css.index("\n}\n", inicio)]
 
 
@@ -24,10 +24,13 @@ def test_linha_de_seus_herois_tem_a_altura_de_um_toque_e_o_titulo_nao_quebra():
     assert re.search(r"#lobby \.herois-fila > h2 \{[^}]*margin: 0;[^}]*white-space: nowrap", bloco)
 
 
-def test_perfil_e_menu_do_heroi_ficam_no_eixo_da_linha_sem_descer_sobre_os_cartoes():
-    bloco = _bloco_celular()
-    assert re.search(r"#lobby #hub \.hub-cabecalho \{[^}]*height: var\(--toque\);[^}]*align-items: center", bloco)
-    assert re.search(r"#lobby #hub \.hub-menu \{ margin: 0; \}", bloco), "a margem do <details> empurrava o ⋯ para baixo"
+def test_lixeira_do_cartao_tem_alvo_de_toque_e_nao_desce_sobre_o_nome():
+    # Limpeza do herói (21/12): a Ficha e o ⋯ saíram dessa linha (a Ficha foi para a barra do herói e apagar virou a
+    # lixeira do cartão). A lixeira mora no canto do cartão com o alvo de um toque e o nome reserva esse canto.
+    css = (STATIC / "ux.css").read_text(encoding="utf-8")
+    assert "hub-cabecalho" not in css and "hub-menu" not in css
+    assert re.search(r"#lobby \.card-personagem > button\.ficha-apagar \{[^}]*position: absolute;[^}]*width: var\(--toque\); height: var\(--toque\);", css)
+    assert "#lobby .card-personagem > .ficha-info > h3 { padding-right: var(--toque); }" in css
 
 
 def test_cartao_adormecido_poe_manter_ativo_abaixo_do_texto():

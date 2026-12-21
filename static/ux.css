@@ -675,9 +675,9 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Técnicas: um aviso de Runas para todos os mestres. */
 .gravura .tec-aviso-runas { margin: 0.4rem 0 0.7rem; padding: 0.5rem 0.75rem; border: 1px solid var(--ouro); border-left: 3px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); font-size: var(--fs-base); }
 .gravura .tec-aviso-runas .tec-ver-loja { min-height: var(--toque); padding: 0 0.25rem; }
-/* Celular: Perfil e o menu ⋯ dividem a coluna da direita na linha de "Seus heróis".
-   A linha tem a altura de um toque (2,75rem) e o título não quebra: assim "Novo personagem", Perfil e ⋯
-   ficam no mesmo eixo e o ⋯ não desce por cima da fileira de cartões. */
+/* Celular: a linha de "Seus heróis" tem a altura de um toque (2,75rem) e o título não quebra, com "Novo personagem"
+   no mesmo eixo. (A Ficha e o ⋯ que dividiam essa linha saíram: a Ficha foi para a barra do herói e apagar virou a
+   lixeira do cartão — limpeza do herói, 21/12.) */
 @media (max-width: 40rem) {
   #lobby .herois-fila { grid-template-columns: minmax(0, 1fr) auto 6.2rem; grid-template-rows: var(--toque) auto; row-gap: 0.35rem; }
   #lobby .herois-fila > h2 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

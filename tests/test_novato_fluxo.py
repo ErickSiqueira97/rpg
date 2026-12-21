@@ -126,15 +126,18 @@ def test_conteudo_do_lobby_reserva_a_altura_da_barra_e_a_area_segura():
     assert ".tec-srd { position: static" in bloco
 
 
-def test_apagar_personagem_fica_escondido_no_menu_do_hub():
-    # UX-3: "Apagar personagem" saiu do rodapé do hub e foi para o menu "⋯" do cabeçalho: continua
-    # fora da vista e longe do "Jogar", mas não obriga a rolar a mochila inteira para achar.
+def test_apagar_personagem_e_a_lixeira_do_cartao_e_sempre_pede_confirmacao():
+    # UX-3 tirou "Apagar personagem" do rodapé do hub e pôs no menu "⋯"; a limpeza do herói (21/12) trocou o ⋯ por
+    # uma lixeira em cada cartão. Continua longe de toque acidental: a lixeira só chama apagarPersonagem, que
+    # pergunta antes (rpgConfirmar) e só depois manda o DELETE.
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    cabecalho = html[html.index('<header class="hub-cabecalho">'):html.index("</header>", html.index('<header class="hub-cabecalho">'))]
-    menu = cabecalho[cabecalho.index('<details class="menu-mais hub-menu">'):cabecalho.index("</details>")]
-    assert 'id="hub-apagar"' in menu
-    assert cabecalho.count('id="hub-apagar"') == 1
+    assert 'id="hub-apagar"' not in html and "hub-menu" not in html and "hub-cabecalho" not in html
     assert 'class="hub-rodape"' not in html
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    cartoes = js[js.index("async function carregarFichas()"):js.index("\nfunction ", js.index("async function carregarFichas()"))]
+    assert cartoes.count('className = "ficha-apagar"') == 1 and "apagarPersonagem(ficha)" in cartoes
+    apagar = js[js.index("async function apagarPersonagem(ficha)"):js.index("\n}\n", js.index("async function apagarPersonagem(ficha)"))]
+    assert apagar.index("await rpgConfirmar(") < apagar.index("if (!ok) return;") < apagar.index('method: "DELETE"')
 
 
 # ------------------------------------------------------------------ item 3: deck inicial e Jogar
