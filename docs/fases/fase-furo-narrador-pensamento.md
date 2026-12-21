@@ -57,9 +57,9 @@ Tags de raciocínio: `pensamento`, `think`, `thinking`, `raciocinio`/`raciocíni
 ## Checkpoint vivo
 
 - [x] Diagnóstico confirmado e documentado (este arquivo); PR aberto.
-- [ ] `app/story.py`: limpeza do raciocínio + guarda no `parse_narration`.
-- [ ] `app/story.py`: `NarrativeExtractor` sem raciocínio ao vivo.
-- [ ] Testes de regressão com o raw do incidente (`tests/test_furo_narrador_pensamento.py`).
+- [x] `app/story.py`: limpeza do raciocínio (`sem_raciocinio`) + guarda (`contaminada`) no `parse_narration`.
+- [x] `app/story.py`: `NarrativeExtractor` sem raciocínio ao vivo.
+- [x] Testes de regressão com o raw do incidente (`tests/test_furo_narrador_pensamento.py`): 25 casos verdes + bug 9, bug 22 e `test_story` verdes.
 - [ ] Verificação local (pytest focado + vizinhança, ruff, catraca).
 - [ ] Fila de publicação registrada.
 

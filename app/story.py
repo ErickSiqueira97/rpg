@@ -1467,7 +1467,57 @@ def _sem_metadados(texto: str) -> str:
     corte = re.search(r"<\s*/?\s*estado\b", texto, re.IGNORECASE)
     if corte:
         texto = texto[:corte.start()]
-    return re.sub(r"</?\s*narrativa\s*>", "", texto, flags=re.IGNORECASE).strip()
+    texto = re.sub(r"</?\s*narrativa\s*>", "", texto, flags=re.IGNORECASE).strip()
+    # Furo do narrador (21/12): o eco da jogada ("Sua jogada...") e o rótulo "Narrativa:" não são prosa.
+    # Só o rótulo (colado na fala, com dois-pontos ou sozinho na linha): "Sua jogada ousada..." é prosa e fica.
+    if (eco := _ECO_DA_JOGADA.match(texto)) is not None:
+        texto = texto[eco.end():].strip()
+    return re.sub(r"\Anarrativa\s*:\s*", "", texto, flags=re.IGNORECASE).strip()
+
+
+# Furo do narrador (21/12, Tizatto): um modelo do pool escreveu o raciocínio como <pensamento>...</pensamento> dentro do
+# próprio texto, e o jogador leu os bastidores do motor. Critério em docs/fases/fase-furo-narrador-pensamento.md.
+_TAGS_RACIOCINIO = r"(?:pensamento|thinking|think|racioc[ií]nio|reflex[aã]o)"
+_RACIOCINIO_FECHADO = re.compile(
+    rf"<\s*(?P<tag>{_TAGS_RACIOCINIO})\b[^>]*>.*?<\s*/\s*(?P=tag)\s*>", re.IGNORECASE | re.DOTALL)
+_RACIOCINIO_ABRE = re.compile(rf"<\s*{_TAGS_RACIOCINIO}\b[^>]*>", re.IGNORECASE)
+_RACIOCINIO_FECHA = re.compile(rf"<\s*/\s*{_TAGS_RACIOCINIO}\s*>", re.IGNORECASE)
+# Onde a prosa recomeça depois de um raciocínio aberto: o rótulo "Narrativa:" no começo da linha ou a tag <narrativa>.
+_FIM_DO_RACIOCINIO = re.compile(r"(?:^|\n)[ \t]*narrativa\s*:|<\s*narrativa\s*>", re.IGNORECASE)
+# O que nunca pode chegar ao jogador: se sobrar depois da limpeza, a narração inteira é inutilizável.
+_BASTIDOR = re.compile(
+    rf"<\s*/?\s*(?:{_TAGS_RACIOCINIO}|estado|narrativa)\b|RESULTADO_TRAVADO", re.IGNORECASE)
+
+
+# Ao vivo: o que encerra a transmissão da prosa (abertura de raciocínio ou jargão do motor).
+_BASTIDOR_AO_VIVO = re.compile(rf"<\s*/?\s*{_TAGS_RACIOCINIO}\b|RESULTADO_TRAVADO", re.IGNORECASE)
+# Uma tag que chegou pela metade no fim do buffer ("<pensa"): segura até saber o que é.
+_TAG_PELA_METADE = re.compile(r"<\s*/?\s*[A-Za-zçãíõÇÃÍÕ]{0,12}\Z")
+# O rótulo da bolha do jogador colado na fala (colado, com dois-pontos ou sozinho na linha) e a linha do eco.
+_ECO_DA_JOGADA = re.compile(r"\s*[Ss]ua [Jj]ogada(?:[A-ZÀ-Ý]|[ \t]*[:·—–-]|[ \t]*\n)[^\n]*(?:\n|\Z)")
+
+
+def sem_raciocinio(texto: str) -> str:
+    """O texto sem os blocos de raciocínio do modelo (fechados, de fechamento órfão ou abertos até a prosa)."""
+    texto = _RACIOCINIO_FECHADO.sub("", texto)
+    orfaos = list(_RACIOCINIO_FECHA.finditer(texto))
+    if orfaos:
+        # Abertura que ficou no prompt: tudo até o último fechamento era raciocínio.
+        texto = texto[orfaos[-1].end():]
+    while (abre := _RACIOCINIO_ABRE.search(texto)) is not None:
+        fim = _FIM_DO_RACIOCINIO.search(texto, abre.end())
+        if fim is None:
+            texto = texto[:abre.start()]
+            break
+        # O rótulo "Narrativa:" sai junto; a tag <narrativa> fica, para o parse achá-la.
+        resto = texto[fim.end():] if "<" not in fim.group(0) else texto[fim.start():]
+        texto = texto[:abre.start()] + "\n" + resto
+    return texto
+
+
+def contaminada(narrativa: str) -> bool:
+    """A prosa ainda tem marca de bastidor (raciocínio, <estado>, <narrativa>, RESULTADO_TRAVADO)?"""
+    return _BASTIDOR.search(narrativa or "") is not None
 
 
 # Bug 22 (15/12): o narrador não escreve números (o motor mostra) e às vezes deixa a frase com o buraco: "a rolagem
@@ -1501,12 +1551,16 @@ def sem_lacunas(texto: str) -> str:
 
 
 def parse_narration(raw: str) -> ParsedTurn:
+    raw = sem_raciocinio(raw)
     narrative_match = _NARRATIVE.search(raw)
     if narrative_match:
         narrative = _sem_metadados(narrative_match.group(1))
     else:
         narrative = _sem_metadados(_STATE.sub("", raw))
     narrative = sem_lacunas(narrative)
+    if contaminada(narrative):
+        # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva.
+        narrative = ""
     state = _json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else "")
     beat = " ".join(str(state.get("beat") or "").split())[:240]
     if not beat:
@@ -1542,27 +1596,63 @@ class NarrativeExtractor:
             if self.mode == "seek":
                 lowered = self.buffer.lower()
                 index = lowered.find("<narrativa>")
+                abre = _RACIOCINIO_ABRE.search(self.buffer)
+                if abre is not None and (index < 0 or abre.start() < index):
+                    # Furo do narrador (21/12): o raciocínio nunca vai para a tela, nem ao vivo.
+                    fecha = _RACIOCINIO_FECHA.search(self.buffer, abre.end())
+                    recomeca = _FIM_DO_RACIOCINIO.search(self.buffer, abre.end())
+                    if fecha is not None and (recomeca is None or fecha.start() <= recomeca.start()):
+                        self.buffer = self.buffer[fecha.end():]  # o bloco sai, e o preâmbulo antes dele também
+                        continue
+                    if recomeca is not None:
+                        # Raciocínio aberto e a prosa recomeça: depois de "Narrativa:" ou na tag <narrativa>.
+                        self.buffer = self.buffer[recomeca.start() if "<" in recomeca.group(0) else recomeca.end():]
+                        self.mode = "seek" if "<" in recomeca.group(0) else "narr"
+                        continue
+                    break  # dentro do raciocínio: segura tudo (sem o atalho dos 240 caracteres)
+                if _RACIOCINIO_FECHA.search(self.buffer):
+                    # Fechamento órfão (a abertura ficou no prompt): tudo antes dele era raciocínio.
+                    self.buffer = self.buffer[list(_RACIOCINIO_FECHA.finditer(self.buffer))[-1].end():]
+                    continue
                 if index >= 0:
                     self.buffer = self.buffer[index + len("<narrativa>") :]
                     self.mode = "narr"
                     continue
-                if len(self.buffer) > 240 and "<narr" not in lowered:
+                rotulo = _FIM_DO_RACIOCINIO.search(self.buffer)
+                if rotulo is not None and "<" not in rotulo.group(0):
+                    self.buffer = self.buffer[rotulo.end():]  # "Narrativa:" solto: a prosa vem depois do rótulo
+                    self.mode = "narr"
+                    continue
+                eco = _ECO_DA_JOGADA.match(self.buffer)
+                if eco is not None:
+                    if eco.group(0).endswith("\n"):
+                        self.buffer = self.buffer[eco.end():]  # o eco da jogada não é prosa
+                        continue
+                    break  # espera a linha do eco acabar
+                if len(self.buffer) > 240 and "<narr" not in lowered and not _TAG_PELA_METADE.search(self.buffer):
                     # Sem <narrativa>: a prosa vai direto, mas o <estado> que vier depois continua fora do chat.
                     self.mode = "narr"
                     continue
                 break
             if self.mode == "narr":
+                self.buffer = re.sub(r"<\s*narrativa\s*>", "", self.buffer, flags=re.IGNORECASE)
                 lowered = self.buffer.lower()
                 # Bug 9 (15/12): o modelo às vezes esquece o </narrativa> e escreve o <estado> logo depois da prosa.
                 # O <estado> também encerra a prosa; antes ele ia para a tela ("<estado>{\"beat\": ...").
-                fins = [i for i in (lowered.find("</narrativa>"), lowered.find("<estado")) if i >= 0]
+                # Furo do narrador (21/12): raciocínio ou jargão do motor no meio da prosa também encerram a
+                # transmissão (o texto que fica é o do parse, que reprova a prosa contaminada).
+                bastidor = _BASTIDOR_AO_VIVO.search(self.buffer)
+                fins = [i for i in (lowered.find("</narrativa>"), lowered.find("<estado"),
+                                    bastidor.start() if bastidor else -1) if i >= 0]
                 if fins:
                     index = min(fins)
                     emitted.append(self.buffer[:index])
                     self.buffer = self.buffer[index:]
                     self.mode = "done"
                     break
-                hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"))
+                metade = _TAG_PELA_METADE.search(self.buffer)
+                hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"),
+                           _hold(self.buffer, "RESULTADO_TRAVADO"), len(metade.group(0)) if metade else 0)
                 if hold == len(self.buffer):
                     break
                 emitted.append(self.buffer[:-hold] if hold else self.buffer)
