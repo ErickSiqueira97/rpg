@@ -68,7 +68,7 @@ STARTER = MissionScript(
     ),
     beats=(
         "Noite de névoa. O protagonista desperta entre os destroços de um naufrágio, na praia colada ao cais de Véspera, e a primeira coisa que vê é o farol aceso ao longe, com uma luz azul. Todo mundo ali sabe que aquele farol devia estar apagado.",
-        "Maíra desce do cais e ajuda o protagonista a se levantar. Ela traz uma caixa de madeira lacrada, marcada por um símbolo, e não sabe o que há dentro. Dois guardas observam de longe e não interferem, a menos que o protagonista os provoque.",
+        "Maíra desce do cais e ajuda o protagonista a se levantar. Ela traz uma caixa de madeira lacrada, marcada por um símbolo, e a entrega ao protagonista assim que ele se põe de pé: não sabe o que há dentro, só que devia chegar às mãos de quem a costa devolvesse. Dois guardas observam de longe e não interferem, a menos que o protagonista os provoque.",
         "O mesmo símbolo está riscado num poste do cais e aponta o caminho do farol. Na névoa, entre o cais e a escada da torre, ronda uma figura de lanterna azul que Véspera chama de Guardião do Farol. A investigação começa aqui e anda por pistas do motor: o poste, a caixa, os degraus do farol, a própria figura.",
         "O passado do farol (quem cuidava dele, por que se apagou, quem o acendeu de novo) aparece pelas pistas sobre o Guardião, um pedaço de cada vez. Não o conte antes de o motor liberar a pista.",
         "No alto, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem. Ele guarda a torre, não é um monstro: pode ser enfrentado ou convencido. Com quem já descobriu quem ele é, a conversa é outra: ele responde pelo nome, reconhece o símbolo da caixa e diz por que acendeu a luz. A névoa permite rondá-lo sem ser visto e chegar com vantagem; um ruído o põe em alerta. Escondido ou não, o protagonista só passa depois de resolver a questão cara a cara.",
@@ -111,9 +111,12 @@ STARTER = MissionScript(
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
     # Playtest de 21/12 (achado 8): sem o objeto, a caixa ia de Maíra no cais para as mãos de Elói na galeria. Com ele,
     # o motor sabe quem está com ela a cada turno (app/engine/objetos.py) e o narrador lê isso no bloco do mundo.
+    # Decisão do Erick (21/12): Maíra entrega a caixa ao protagonista já na abertura. Ela começa com ele; o histórico
+    # registra a entrega dela no cais, e daí em diante só o motor muda a caixa de mãos.
     objetos=(
         {"id": "caixa_maira", "nome": "caixa de Maíra", "termos": ["caixa", "caixa lacrada", "caixa de madeira"],
-         "local": "cais", "portador": "Maíra"},
+         "local": "cais", "portador": "protagonista",
+         "historico": [{"turno": 0, "local": "cais", "portador": "Maíra"}]},
     ),
     atores=(
         {
@@ -168,8 +171,10 @@ STARTER = MissionScript(
         "de um naufrágio, na praia colada ao cais: frio, sal na boca, madeira partida em volta. Ao longe, um farol que "
         "devia estar apagado está aceso, com uma luz azul: é o primeiro mistério, e quem o vê do cais se espanta. "
         "Maíra desce do cais com uma lanterna, ajuda o protagonista a se levantar e traz debaixo do braço uma caixa de "
-        "madeira lacrada, marcada por um símbolo. Mostre o mundo pela cena e pela fala dela; não explique regras, ranks "
-        "nem organizações, e não diga quem acendeu o farol. Termine com a luz pulsando e Maíra esperando uma resposta. "
+        "madeira lacrada, marcada por um símbolo: ela a entrega ao protagonista assim que ele se põe de pé, sem saber o "
+        "que há dentro. Mostre o mundo e a entrega pela cena e pela fala dela; não explique regras, ranks "
+        "nem organizações, e não diga quem acendeu o farol. Termine com a luz pulsando, a caixa nas mãos do protagonista "
+        "e Maíra esperando uma resposta. "
         "Não decida a ação do protagonista. Siga o roteiro que está no contexto."
     ),
 )
