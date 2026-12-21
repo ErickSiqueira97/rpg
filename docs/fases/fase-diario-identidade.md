@@ -46,8 +46,8 @@ São 100 atores com segredo no jogo. Dois têm inimigo ligado: o Farol e `livro-
 ## Passos
 
 1. [x] Diagnóstico e documento da fase.
-2. [ ] Testes de regressão (Farol, `livro-do-sal` e um ato de saga), falhando antes da correção.
-3. [ ] Identidade única no motor.
-4. [ ] Diário fiel: caminho do marco, decisão, pista, resumo e linha do tempo da tela.
-5. [ ] Vizinhança, ruff e catraca.
+2. [x] Testes de regressão (Farol, `livro-do-sal` e todos os atores com segredo), falhando antes da correção.
+3. [x] Identidade única no motor.
+4. [x] Diário fiel: caminho do marco, decisão, pista, resumo e linha do tempo da tela.
+5. [ ] Vizinhança rodando no código final; ruff e catraca limpos.
 6. [ ] Checkpoint final.
