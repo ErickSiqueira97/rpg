@@ -149,6 +149,11 @@ beats 2 e 3 (que nomeiam o sítio — conferido por teste).
   mesmo molde sem ator (`origemAchada`); e o novo `test_relicario_so_fecha_a_pista_pela_identificacao_do_guardiao`
   fixa o comportamento novo (teste vencido não fecha, texto continua barrado, `npcs.revelar` fecha). Conferido contra
   a base: o primeiro passa lá também (mesma força), o segundo falha lá (pega a mecânica nova).
+- [x] Pós-correção: `test_pista_nao_e_marco` 38 passed; vizinhança (rotina, achado, npcs, missões, marcos, pistas,
+  pontos, desfecho; 22 arquivos) **833 passed**; `ruff check app` limpo; `scripts/catraca.py` exit 0 (55 acima de 12,
+  mypy 0, teto igual). Suíte completa de novo: **1 failed, 3995 passed, 22 skipped** — a única falha é o
+  `test_carga` (latência, máquina dividida), que falha igual na base limpa.
+- Próximo: a mesa sobe pelo conector e confere o CI; se o `test_carga` falhar lá também, é da main (pré-existente).
 
 ## Desvios
 
