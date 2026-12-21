@@ -17,9 +17,9 @@ quem expõe a ação é o PR4/PR5. `app/arvore_nos.json` e o gerador **não muda
 3. [x] Mestres: tabela `MESTRES` (C2/C4/C5, 3/6/9 nós próprios, taxa), `concluir_mestre()`.
 4. [x] Ação de aprender `aprender_no()` (pré-condições, dip, portão de Mestre, histórico, atomicidade).
 5. [x] Pergaminhos guardados: item de herança no gerador de pergaminhos (`app/items.py`), `materializar_pergaminhos()`
-   idempotente e o estudo acendendo o nó sem ponto.
-6. [ ] A13: fixtures `wendel_like`/`tizatto_like` nos casos oficiais (regressão nomeada).
-7. [ ] Testes novos `tests/test_arvore_pr3.py` + vizinhança, `ruff check app`, `python scripts/catraca.py`.
+   idempotente e o estudo acendendo o nó sem ponto. (2–5: `67b8274`)
+6. [x] A13: fixtures `wendel_like`/`tizatto_like` nos casos oficiais (regressão nomeada) — `1ec9834`.
+7. [~] Testes novos `tests/test_arvore_pr3.py` (39/39, `b2d7ec5`) + vizinhança (rodando), `ruff check app`, `python scripts/catraca.py`.
 8. [ ] Checkpoint final (arquivos, resultados, divergências).
 
 ## Desenho (leituras exatas implementadas)
