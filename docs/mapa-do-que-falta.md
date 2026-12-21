@@ -315,6 +315,7 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] Parte C: ferramentas, instrumentos, jogos, focos, equipamento de aventura e os 5 venenos de copo — PR #270.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
   - [x] PR inicial: conversão das fichas, a Caçada, a ação especial do inimigo e as lutas por rank — PR #271.
+    - [x] Moldes de rotina (padrão de missão de 20/12): a Caçada ganha rastros em dois tempos — as 111 caçadas declaram em `caca` a própria criatura em duas pistas no marco do rastro (sinais frescos; o rastro esquenta depois do marco), e perceber marca a criatura como avistada antes do encontro. A camada completa (toca no mapa, registrar/enfrentar/adestrar) segue pendente no motor — branch `caju/rotina-cacada-rastros` (trocar pelo número do PR ao abrir).
   - [x] Lote 1: feras e enxames (50 caçáveis; CR 0, montarias e marinhas adiadas), PR #272.
   - [x] Lote 2: humanoides e licantropos (19 foras da lei e 5 licantropos; gente comum e da lei fica fora), PR #276.
   - [x] Lote 3: monstruosidades e aberrações (37; Aboleth vai ao Lote 8, Merrow adiado), PR #315.
