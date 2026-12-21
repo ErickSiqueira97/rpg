@@ -140,16 +140,52 @@ ROTINAS: dict[str, MissionScript] = {
 # no rank e no lugar dela. Os 4 modelos de cima não mudam.
 MODELO_CACADA = (
     "caca", "Caçada {em}",
-    "Seguir o rastro de {inimigo} {em}, enfrentar a criatura e decidir o destino do covil.",
-    ("Na Guilda, um morador {de} conta o que viu: {inimigo} anda por perto e ninguém sai depois do escuro.",
-     "Pegadas, restos e marcas levam ao covil; um teste de rastreio ou de conhecimento diz o que esperar.",
-     "No covil está {inimigo}. Dá para enfrentar, atrair para uma armadilha ou espantar com astúcia.",
+    "Seguir os rastros de {inimigo} {em} até o covil, enfrentar a criatura e decidir o destino do covil.",
+    ("Na Guilda, um morador {de} conta o que viu: {inimigo} anda por perto e ninguém sai depois do escuro. "
+     "A Guilda paga pelo rastro, não pelo boato.",
+     "Rastrear é o contrato: os sinais frescos {em} dizem por onde a criatura passou e quando. Olho bom lê sozinho; "
+     "quem não lê investiga, com um teste de rastreio, sobrevivência ou conhecimento, até achar a trilha.",
+     "Achada a trilha, o rastro esquenta perto do covil e a criatura já não é surpresa: {inimigo}. Quem leu os "
+     "sinais escolhe o terreno: enfrentar, atrair para uma armadilha ou espantar com astúcia.",
      "Superada a criatura, resta o covil: queimar, selar a entrada ou deixar como está e avisar a Guilda."),
     (("rastroAchado", "Rastro da criatura encontrado", "narrativo"),
      ("criaturaVencida", "Criatura da caçada superada", "inimigo"),
      ("destinoDoCovil", "Destino do covil decidido", "final")),
     ("Seguir o rastro", "Enfrentar a criatura", "Decidir o destino do covil"),
 )
+
+# A mecânica da caçada (app/caca.py): a própria criatura do contrato em duas pistas no marco do rastro. Os textos
+# não nomeiam a criatura: a pista é o sinal. (frescor dos sinais, sinais perto do covil) por tipo de criatura.
+SINAIS_POR_TIPO = {
+    "besta": ("O cheiro de bicho ainda está no ar e a terra revirada não secou.",
+              "Pelos presos nos galhos, ossos roídos e o cheiro forte de toca: o covil está a poucos passos."),
+    "monstruosidade": ("Nada que ande por aqui deixa marca assim, e estas são de hoje.",
+                       "As marcas se amontoam, umas por cima das outras, e o silêncio em volta é de bicho que caça: "
+                       "o covil está logo adiante."),
+    "humanoide": ("Cinza ainda morna de uma fogueira pequena e passos de quem pisa com cuidado.",
+                  "Restos de comida, uma trilha de vigia batida e um abrigo mal escondido: o acampamento está logo "
+                  "ali."),
+    "aberracao": ("O ar em volta parece torto, como se o lugar lembrasse de algo que não devia, e a sensação é recente.",
+                  "As sombras não batem com as coisas e um zumbido baixo cresce a cada passo: o covil está logo "
+                  "adiante."),
+}
+MARCO_DO_RASTRO = "rastroAchado"
+
+
+def _pistas_da_cacada(cid: str, c: dict, lugar: dict) -> tuple[dict, ...]:
+    """Rastros em dois tempos, da criatura do contrato. A ordem importa: o motor percebe a espécie uma vez e pula a
+    que já viu, e os sinais frescos continuam valendo depois do marco; com o rastro que esquenta antes, cada tempo
+    tem o seu texto (antes do marco, os frescos; depois, se ela ainda não foi avistada, o que esquenta)."""
+    fresco, quente = SINAIS_POR_TIPO.get(str(c.get("tipo") or ""), SINAIS_POR_TIPO["besta"])
+    especie = cacada.inimigo_id(cid)
+    sinal = str(c.get("pista") or f"Pegadas e restos {lugar['em']}.").strip()
+    return (
+        {"especie": especie, "pista": {"onde": MARCO_DO_RASTRO, "tipo": "rastro",
+                                       "condicao": f"apos_marco:{MARCO_DO_RASTRO}",
+                                       "texto": f"Perto do covil, {lugar['em']}, os sinais ficam inequívocos. {quente}"}},
+        {"especie": especie, "pista": {"onde": MARCO_DO_RASTRO, "tipo": "pegadas", "condicao": "qualquer",
+                                       "texto": f"{sinal} {fresco}"}},
+    )
 
 
 def _montar_cacada(cid: str, c: dict) -> MissionScript | None:
@@ -170,6 +206,7 @@ def _montar_cacada(cid: str, c: dict) -> MissionScript | None:
         final_enemy=(cacada.inimigo_id(cid), c["nome"], int(c["vida"]), int(c["ca"])),
         final_enemy_stats=cacada.ficha_de_luta(c),
         markers=marcos,
+        caca=_pistas_da_cacada(cid, c, lugar),
     )
 
 
