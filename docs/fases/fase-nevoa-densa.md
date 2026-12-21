@@ -29,7 +29,7 @@ Documento vivo desta frente (fonte da verdade). Quem continuar lê este arquivo 
 ## Checkpoint
 
 - [x] Diagnóstico e doc da fase.
-- [ ] PR aberto.
+- [x] PR aberto: #354 (rascunho, conector GitHub). Servidor de telas desta frente: porta 8793, banco `/tmp/rpg-nevoa-densa/rpg.sqlite`.
 - [ ] Captura ANTES.
 - [ ] Correção CSS/JS + testes.
 - [ ] Captura DEPOIS + verificações (pytest focado, node --test, ruff, catraca).
