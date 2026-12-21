@@ -40,7 +40,9 @@ def test_treinar_e_arena_dizem_a_diferenca():
 def test_campanhas_no_computador_na_mesma_grade():
     # A linha única com "Ver todas" era das seções por tipo, que saíram: as campanhas estão na lista do rank delas.
     assert "umaLinha" not in AVENTURAS + APP and "painel.campanhas.map(daCampanha)" in AVENTURAS
-    assert "#lobby .aventuras-lista { display: grid; grid-auto-flow: row dense; grid-template-columns: repeat(auto-fill," in AVENTURAS
+    # O "dense" era para o detalhe inline ocupar a linha embaixo do cartão; o detalhe virou janela e a grade é só de cartões.
+    assert "#lobby .aventuras-lista { display: grid; grid-template-columns: repeat(auto-fill," in AVENTURAS
+    assert "grid-auto-flow: row dense" not in AVENTURAS
 
 
 def test_saga_no_celular_sugere_o_proximo_passo():

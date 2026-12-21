@@ -104,10 +104,15 @@ async def test_api_saga_bloqueada_sem_abrir_ato_no_mapa(tmp_path, monkeypatch):
 
 
 def test_preparacao_segue_o_cartao_a_vista():
-    # Aventuras por rank (20/12): não há mais uma missão "escolhida" à parte. O detalhe abre embaixo do cartão tocado, com
-    # os dados do mesmo item, e o bloqueado não ganha o botão de começar.
+    # Aventuras por rank (20/12): não há mais uma missão "escolhida" à parte. O detalhe abre numa janela por cima da lista
+    # (correção do Erick, 20/12), com os dados do mesmo item do cartão tocado, e o bloqueado não ganha o botão de começar.
     mod = _aventuras()
-    assert "x.id === aberto ? [cartaoGuardado(x, vista, novos), detalhe(x, vista)]" in mod
+    abrir = mod.split("async function abrirDetalhe(id) {")[1].split("\n}\n")[0]
+    # O item é o da visão atual; depois da espera do mapa da campanha ele é lido de novo (a visão pode ter mudado).
+    assert "let item = itemDaVista(id);" in abrir and "    item = itemDaVista(id);\n" in abrir
+    assert "preencherJanela(item, vistaAtual());" in abrir and "showModal()" in abrir
+    assert "const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id) || null;" in mod
+    assert "const d = detalhe(item, vista);" in mod.split("function preencherJanela(item, vista) {")[1].split("\n}\n")[0]
     acao = mod.split("function blocoDaAcao(item, vista) {")[1].split("\n}\n")[0]
     assert 'item.status !== "bloqueada" && item.iniciar && comHeroi' in acao and "() => iniciar(item.iniciar, principal)" in acao
     assert "liberada: m.liberada !== false" in mod and 'if (!item.liberada) return "bloqueada";' in mod
