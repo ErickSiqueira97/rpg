@@ -221,6 +221,18 @@ furtividade, como o próprio Astra recomenda.
         `test_engine`) **93 passed**; fronteira (`test_fase2_frente_b`, `test_portao_jogador_novo`) **29 passed**;
         `ruff check app` limpo; catraca exit 0 (54 acima de 12, mypy 0; 1 ganho não gravado). Falha 2 (carga)
         ambiental, não rodada aqui.
+      - **Push (push-files):** passou → head remoto `cddc883` (pai `096343c0`), `git diff` contra o local `ec510a0`
+        vazio (árvore igual).
+      - **BLOQUEIO estrutural — o PR segue dirty:** `merge-tree` do head remoto × `origin/main` ainda conflita nos
+        mesmos 3 arquivos (`chefe.py`, `npcs.py`, `test_guilda_contratos.py`). Causa: o push-files grava um commit
+        com **um só pai** (o head remoto anterior), então a merge-base no GitHub continua `0d87769`, e contra ela os
+        dois lados mudaram as mesmas linhas de formas diferentes (a branch tem a união; a main, só o lado dela).
+        Republicar a árvore pelo push-files não resolve nunca. A história local faz merge limpo (`ec510a0` tem a
+        main `f46340b` como pai; `merge-tree` exit 0, merge-base `f46340b`). Saídas (decisão da mesa/Erick):
+        (a) `git push --force-with-lease=caju/contratos-contrapeso:<head remoto> origin HEAD:caju/contratos-contrapeso`
+        da história local, com credencial git (árvore idêntica, só a paternidade muda); (b) resolver os 3 conflitos
+        no editor de conflitos do GitHub (união dos dois lados, como no checkpoint 7). O `update_pull_request_branch`
+        não serve: ele calcula o mesmo merge e cai no mesmo conflito.
 
 ## Desvios e mudanças fora do contrato (declarados)
 
