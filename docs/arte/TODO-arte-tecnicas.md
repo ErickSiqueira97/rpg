@@ -9,7 +9,7 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 
 - **Gravura própria (3):** Centelha, Raio de Gelo, Vida Falsa.
 - **Pergaminho do site (30):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
-- **Sem arte (148):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
+- **Sem arte (176):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
 
 ## Precisam de ícone gravado
 
@@ -163,6 +163,34 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 | Abrigo Dobrado | `magia_abrigo_dobrado` | Qualquer Via | Magia (ouros) | `abrigo` | fresta no ar com uma tenda dentro |
 | Lume Perene | `magia_lume_perene` | Qualquer Via | Magia (ouros) | `lume_perene` | chama fria num castiçal |
 | Voz que Prende | `magia_voz_prende` | Qualquer Via | Magia (ouros) | `voz_prende` | boca falando com ouvidos em volta |
+| Pulso Acelerado | `aura_pulso_acelerado` | Aura | Magia (ouros) | `pulso` | coração com linhas de velocidade |
+| Fumaça de Panela | `culinaria_fumaca_panela` | Culinária de Batalha | Ataque (espadas) | `fumaca_panela` | panela soltando fumaça grossa |
+| Descarga em Linha | `engenho_descarga_linha` | Engenho | Ataque (espadas) | `descarga` | raio reto saindo de uma bobina |
+| Guardas do Lume | `fe_guardas_lume` | Fé | Ataque (espadas) | `guardas_lume` | três chamas em roda de uma figura |
+| Passo Piscante | `folego_passo_piscante` | Fôlego Interior | Magia (ouros) | `piscante` | figura pela metade, pontilhada |
+| Areia no Relógio | `grimorio_areia_relogio` | Grimório | Ataque (espadas) | `areia_relogio` | ampulheta com areia caindo devagar |
+| Praga Rogada | `rancor_praga_rogada` | Rancor | Magia (ouros) | `praga` | dedo apontando com uma gota escura |
+| Servo de Osso | `sangue_servo_osso` | Sangue | Magia (ouros) | `servo_osso` | osso de pé com uma mão erguida |
+| Mato Cerrado | `trans_mato_cerrado` | Transmutação | Ataque (espadas) | `mato` | capim alto e embolado |
+| Parede de Vento | `magia_parede_vento` | Aura | Ataque (espadas) | `parede_vento` | parede de linhas de vento subindo |
+| Colherada da Roda | `magia_colherada_roda` | Culinária de Batalha | Magia (ouros) | `colherada` | colher com uma cruz em cima |
+| Marca Armada | `magia_marca_armada` | Engenho | Magia (ouros) | `marca_armada` | símbolo riscado no chão com faíscas |
+| Forro Isolante | `magia_forro_isolante` | Engenho | Magia (ouros) | `forro` | manto dobrado com uma chama barrada |
+| Fio de Esperança | `magia_fio_esperanca` | Fé | Magia (ouros) | `esperanca` | fio de luz subindo de uma mão |
+| Círculo de Cinza | `magia_circulo_cinza` | Fé | Magia (ouros) | `circulo_cinza` | círculo pontilhado de cinza no chão |
+| Sopro de Volta | `magia_sopro_volta` | Fé | Magia (ouros) | `sopro_volta` | boca soprando sobre uma figura deitada |
+| Nuvem de Raios | `magia_nuvem_raios` | Fôlego Interior | Ataque (espadas) | `nuvem_raios` | nuvem com dois raios caindo |
+| Corpo de Névoa | `magia_corpo_nevoa` | Fôlego Interior | Magia (ouros) | `corpo_nevoa` | silhueta se desfazendo em névoa |
+| Nevasca Curta | `magia_nevasca_curta` | Grimório | Ataque (espadas) | `nevasca` | flocos de neve em vento forte |
+| Desfazer o Nó | `magia_desfazer_no` | Grimório | Magia (ouros) | `desfazer_no` | nó se soltando em dois fios |
+| Palavra Engolida | `magia_palavra_engolida` | Rancor | Defesa (paus) | `engolida` | boca fechada com um risco por cima |
+| Espiral que Prende | `magia_espiral_prende` | Rancor | Ataque (espadas) | `espiral` | espiral de cores com um olho |
+| Pavor no Sangue | `magia_pavor_sangue` | Sangue | Ataque (espadas) | `pavor` | rosto assustado com uma gota |
+| Matilha Chamada | `magia_matilha_chamada` | Transmutação | Magia (ouros) | `matilha` | três cabeças de lobo em fila |
+| Olho Distante | `magia_olho_distante` | Qualquer Via | Magia (ouros) | `olho_distante` | olho dentro de uma luneta |
+| Pés na Água | `magia_pes_agua` | Qualquer Via | Magia (ouros) | `pes_agua` | pés sobre linhas de água |
+| Pedra que Esconde | `magia_pedra_esconde` | Qualquer Via | Magia (ouros) | `pedra_esconde` | rosto saindo de uma parede de pedra |
+| Sol de Bolso | `magia_sol_bolso` | Qualquer Via | Magia (ouros) | `sol_bolso` | sol pequeno saindo de um bolso |
 
 ## Pergaminhos que ganhariam um ícone do efeito
 

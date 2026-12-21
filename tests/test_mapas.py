@@ -167,12 +167,17 @@ def test_2e_2f_missao_marca_visitados_npcs_e_itens_no_ponto():
     assert all(not n["itens"] or n["id"] == "obj-bocaDoPoco" for n in nos.values())
 
 
-def test_tela_cheia_abre_enquadrada_com_controles_fora_da_arte_e_teclado():
+def test_tela_cheia_abre_enquadrada_com_controles_no_mapa_e_teclado():
     # 1c, 2d: enquadrar = a carta inteira cabe (nada de "cobrir" a tela e cortar o título da carta).
     assert "function vistaInteira(inst)" in MAPA_JS and "if (hh < H) { hh = H; w = H / r; }" in MAPA_JS
     assert 'foco: "jogador"' not in APP  # a missão abre enquadrada, não ampliada no herói
-    # 2c, 5: zoom sempre numa faixa embaixo da carta, com "Enquadrar" escrito.
-    assert '"mp-zoom mp-zoom-fora"' in MAPA_JS and '"⤢ Enquadrar"' in MAPA_JS and "quadro.append(zoomUi)" not in MAPA_JS
+    # Ajuste 2 (20/12): os controles ficam DENTRO do mapa, no canto de baixo (antes, numa faixa embaixo da carta, vazavam
+    # por cima de "Ver como lista" em tela cheia); "Enquadrar" escrito no mapa largo, só o ícone no estreito.
+    assert 'h("div", "mp-zoom")' in MAPA_JS and "quadro.append(zoomUi);" in MAPA_JS and "mp-zoom-fora" not in MAPA_JS + MAPA_CSS
+    assert '"Enquadrar o mapa todo"' in MAPA_JS and 'h("span", "mp-zoom-texto", " Enquadrar")' in MAPA_JS
+    assert ".mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem;" in MAPA_CSS
+    # A tela cheia em fluxo: sem a grade 1fr/auto que encolhia a 1ª linha e fazia o zoom vazar sobre a lista.
+    assert "grid-template-rows: minmax(0, 1fr) auto" not in MAPA_CSS
     # 4: foco na carta, atalhos e descrição do estado geral.
     assert 'inst.svg.setAttribute("tabindex", "0")' in MAPA_JS and 'inst.svg.setAttribute("aria-describedby", resumo.id)' in MAPA_JS
     for tecla in ("ArrowLeft", "ArrowUp", '"+"', '"-"', "0:", "Enter"):
@@ -187,3 +192,22 @@ def test_tela_cheia_abre_enquadrada_com_controles_fora_da_arte_e_teclado():
     # 3: moldura, botões e rótulos seguem a tinta ativa.
     for tinta in ("carmim", "violeta", "rosa_antigo"):
         assert f':root[data-tinta="{tinta}"] .mp {{' in MAPA_CSS
+
+
+def test_rotulo_nunca_sai_do_mapa():
+    # Ajuste 2 (20/12): cada rótulo é medido contra a área visível do svg: desliza para dentro, troca de lado ou some
+    # (também quando o próprio ponto está fora da vista); os botões de zoom contam como obstáculo.
+    corpo = MAPA_JS[MAPA_JS.index("function evitarSobreposicao(inst)"):MAPA_JS.index("function ajustarPlaquetas(inst)")]
+    assert "const area = inst.svg.getBoundingClientRect();" in corpo
+    assert "px < area.left || px > area.right || py < area.top || py > area.bottom" in corpo
+    assert "for (const dy of espelho ? [0, espelho] : [0])" in corpo
+    assert "colocadas.push({ left: zoomUi.left - 4" in corpo
+    # O oculto vence o "tela larga mostra todos" (no computador os rótulos ocultos ficavam empilhados).
+    assert '.mp .mp-no .mp-rotulo.mp-rotulo[data-oculto="true"] { display: none; }' in MAPA_CSS
+
+
+def test_mapa_abre_animado_e_respeita_movimento_reduzido():
+    assert 'dialogo.dataset.movimento = op.reduzirMovimento ? "reduzido" : "normal";' in MAPA_JS
+    bloco = MAPA_CSS[MAPA_CSS.index("@keyframes mp-abre"):]
+    assert "@media (prefers-reduced-motion: no-preference)" in bloco
+    assert '.mp-tela-cheia[open][data-movimento="normal"] { animation: mp-abre' in bloco

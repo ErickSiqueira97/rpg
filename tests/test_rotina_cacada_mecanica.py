@@ -50,8 +50,11 @@ def test_os_dois_tempos_na_ordem_que_o_motor_precisa():
 
 
 def test_nenhuma_outra_rotina_ganha_caca_por_acidente():
-    outras = [s for s in ROTINAS.values() if not s.id.startswith("rotina-caca-")]
-    assert len(outras) == 120
+    # A Caçada é o molde da caça; a Praga ganhou caça com rastros DE PROPÓSITO
+    # no #339 (mergeado na main) — os dois são desenho, o resto é acidente.
+    outras = [s for s in ROTINAS.values()
+              if not s.id.startswith(("rotina-caca-", "rotina-praga-"))]
+    assert len(outras) == 90
     assert [s.id for s in outras if s.caca] == []
 
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 import hashlib
 
 from app import cacada
-from app.guilda import RANKS, estado as estado_guilda, rank_por_nivel
+from app.guilda import RANKS, estado as estado_guilda, rank_por_nivel, sob_portao
 from app.missions import MissionScript
 from app.validar_historias import faixa_de_ca, faixa_de_vida
 
@@ -30,46 +30,231 @@ CAMPO_DIA = "rotinaDia"
 # Nível de cada rank para montar o contrato (meio da faixa do rank).
 NIVEL_DO_RANK = {"E": 1, "D": 3, "C": 6, "B": 9, "A": 13, "S": 18}
 
+# Praga (mandato do Erick, 20/12: toda missão tem mecânica): rastros de caça (app/caca.py). Cada lugar tem os
+# sinais da praga no caminho até a origem e o que o ninho aberto mostra depois do maior da praga; o molde (MODELO
+# "praga", extras) monta o campo caca com eles. Os textos não nomeiam a espécie: quem a nomeia é o bestiário, quando o motor a registra.
+_RASTROS_DA_PRAGA = {
+    "vespera": {
+        "sinaisDaPraga": "pegadas miúdas em fila e fios de cera de lanterna pelo chão",
+        "tipoSinais": "pegadas",
+        "pistaSinais": "Na poeira do celeiro, pegadinhas miúdas em fila e um fio de cera derretida: {aPraga} passaram "
+                       "arrastando pavio aceso, todos na mesma direção.",
+        "tipoNinho": "marca",
+        "pistaNinho": "No fundo do ninho, entre tocos de vela roídos, a ninhada dorme enrolada em pavios; cada filhote "
+                       "tem na ponta da cauda a mesma chama miúda que deixava cera pelo caminho.",
+    },
+    "metronomo": {
+        "sinaisDaPraga": "correias roídas e um pó de latão que brilha no chão",
+        "tipoSinais": "marca",
+        "pistaSinais": "As correias das engrenagens estão roídas em renda fina e um pó de latão brilha no chão: "
+                       "{aPraga} comeram o couro e deixaram o metal.",
+        "tipoNinho": "marca",
+        "pistaNinho": "Dentro do ninho, os casulos estão presos às engrenagens com fios de latão mastigado; dos que se "
+                       "abriram saíram {praga} ainda moles, de asas cor de cobre.",
+    },
+    "aquarela": {
+        "sinaisDaPraga": "pegadas de tinta fresca e hortas que perderam a cor",
+        "tipoSinais": "pegadas",
+        "pistaSinais": "Pegadas de tinta fresca, em pares compridos, cruzam a ladeira, e as hortas em volta perderam a "
+                       "cor onde {aPraga} morderam.",
+        "tipoNinho": "pegadas",
+        "pistaNinho": "A toca está forrada de tinta seca em camadas, uma cor por noite, e os filhotes deixaram "
+                       "pegadinhas de todas elas no barro da entrada.",
+    },
+    "cinzario": {
+        "sinaisDaPraga": "vigas furadas de borda chamuscada e cascas pretas ainda mornas",
+        "tipoSinais": "marca",
+        "pistaSinais": "Nas vigas que sobraram há buracos redondos de borda chamuscada e uma casca preta ainda morna: "
+                       "{aPraga} furaram a madeira queimada por dentro.",
+        "tipoNinho": "marca",
+        "pistaNinho": "O ninho é uma câmara de cinza quente cheia de ovos que brilham como brasa; as cascas abertas são "
+                       "iguais às que {aPraga} largavam pelas vigas.",
+    },
+    "avesso": {
+        "sinaisDaPraga": "teias costuradas do avesso e casulos vazios nas paredes",
+        "tipoSinais": "marca",
+        "pistaSinais": "Fios de teia costurados de dentro para fora prendem as pedras da galeria; os casulos vazios "
+                       "mostram por onde {aPraga} passaram.",
+        "tipoNinho": "som",
+        "pistaNinho": "Com a guardiã fora do caminho, a teia do ninho ainda vibra: os casulos pendurados batem uns nos "
+                       "outros num tique miúdo, e dá para ouvir {aPraga} novas se mexendo lá dentro.",
+    },
+}
+
+# Achado (mandato do Erick, 20/12: toda missão tem mecânica): o guardião do relicário é um ator do motor de NPCs
+# (app/engine/npcs.py), com identidade, segredo e 4 pistas. Estes são os textos dele em cada lugar; o molde
+# (MODELO "achado", extras) monta o ator com eles. O nome do guardião (LUGARES[*]["inimigos"]["achado"]) é a
+# identidade secreta: até o motor revelar, ele aparece pela aparência.
+_GUARDIOES_DO_ACHADO = {
+    "vespera": {
+        "sitio": "a pedreira abandonada", "doSitio": "da pedreira abandonada", "sitioChave": "pedreira",
+        "umGuardiao": "uma estátua rachada que se move", "guardiaoPublico": "Estátua rachada da pedreira",
+        "guardiaoRef": "estátua rachada", "perfil": "guarda", "termo": "sentinela", "luz": "claro", "cobertura": "parcial",
+        "identidade": "é a Sentinela de Pedra Rachada, posta pelos canteiros antigos para vigiar a pedreira, e guarda o "
+                      "relicário desde que o explorador entrou sem permissão",
+        "segredo": "o relicário não ficou na trilha: rolou para a fenda sob o bloco marcado com um martelo; a Sentinela o "
+                   "guarda porque o explorador quebrou o selo dos canteiros ao entrar, e cede a quem recolocar a cunha de "
+                   "ferro no selo",
+        "pistaObservar": "A estátua rachada não tira os olhos de um bloco marcado com um martelo, no fundo da pedreira.",
+        "pistaInvestigar": "Na entrada, o selo de pedra dos antigos canteiros está partido; a cunha de ferro que o travava "
+                           "foi largada ao lado, com a marca de bota do explorador.",
+        "pistaConversar": "Quando você fala do explorador, a estátua range uma única frase gasta: \"selo quebrado, "
+                          "passagem fechada\".",
+        "pistaSeguir": "Seguindo-a de longe na ronda, você a vê parar sobre a fenda sob o bloco marcado e varrer o pó "
+                       "para esconder um brilho de metal.",
+        "rotaFuga": "por trás dos blocos empilhados", "fugaDestino": "blocos",
+        "rastroFuga": "Lascas de pedra recém-caídas marcam o caminho por trás dos blocos empilhados da pedreira.",
+    },
+    "metronomo": {
+        "sitio": "a sala do pêndulo parado", "doSitio": "da sala do pêndulo parado", "sitioChave": "pendulo",
+        "umGuardiao": "um boneco de latão que anda aos trancos", "guardiaoPublico": "Boneco de latão da sala do pêndulo",
+        "guardiaoRef": "boneco de latão", "perfil": "contrabandista", "termo": "autômato", "luz": "penumbra",
+        "cobertura": "parcial",
+        "identidade": "é o Autômato de Corda Partida, o zelador das engrenagens, que perdeu a corda e guardou o relicário "
+                      "como se fosse uma peça sua",
+        "segredo": "o relicário está encaixado no peito do autômato, no lugar da mola que partiu, e é ele que o faz andar; "
+                   "o autômato o esconde por medo de parar de vez, e cede a quem lhe der corda nova pela chave do pêndulo",
+        "pistaObservar": "O boneco de latão anda aos trancos e, a cada passo, uma luz fraca pisca por uma fresta no peito "
+                         "dele.",
+        "pistaInvestigar": "Entre as peças largadas perto do pêndulo há uma mola partida ao meio e um elo da corrente do "
+                           "relicário, preso numa engrenagem.",
+        "pistaConversar": "Perguntado sobre o explorador, o boneco acelera o tique-taque, repete \"peça nova, peça "
+                          "minha\" e cobre o peito com as mãos.",
+        "pistaSeguir": "Seguindo-o pelos eixos, você o vê abrir uma portinhola no peito e conferir, com cuidado de dono, o "
+                       "relicário encaixado no lugar da mola.",
+        "rotaFuga": "pelos eixos das engrenagens", "fugaDestino": "eixos",
+        "rastroFuga": "Pingos de óleo fresco seguem pelos eixos das engrenagens, para cima.",
+    },
+    "aquarela": {
+        "sitio": "o mirante das tintas", "doSitio": "do mirante das tintas", "sitioChave": "mirante",
+        "umGuardiao": "uma figura de tinta empoleirada na balaustrada", "guardiaoPublico": "Figura de tinta do mirante",
+        "guardiaoRef": "figura de tinta", "perfil": "comerciante", "termo": "gárgula", "luz": "claro",
+        "cobertura": "parcial",
+        "identidade": "é a Gárgula de Guache, que se pinta e repinta no mirante e cobra pedágio de quem passa",
+        "segredo": "o relicário caiu na lata de tinta fresca aos pés da gárgula e ela o pintou por cima, como se fosse "
+                   "parte da balaustrada; ela o guarda como a peça mais rara da coleção, e cede em troca de uma cor que "
+                   "ainda não tem",
+        "pistaObservar": "A figura de tinta retoca sempre o mesmo ponto da balaustrada, onde a camada de cor está mais "
+                         "grossa e tem a forma de uma caixinha.",
+        "pistaInvestigar": "Na lata de tinta aos pés da balaustrada, o pincel sai com um fio de corrente dourada preso nas "
+                           "cerdas.",
+        "pistaConversar": "Ela pechincha antes de você pedir qualquer coisa: diz que tudo no mirante tem preço e pergunta, "
+                          "com fome nos olhos, que cores você traz.",
+        "pistaSeguir": "Seguindo-a de longe ao entardecer, você a vê raspar a tinta da balaustrada com a unha, olhar o "
+                       "brilho de metal por baixo e pintar tudo de novo.",
+        "rotaFuga": "pelos telhados da ladeira", "fugaDestino": "telhados",
+        "rastroFuga": "Respingos de tinta fresca sobem pelos telhados da ladeira.",
+    },
+    "cinzario": {
+        "sitio": "o portão queimado", "doSitio": "do portão queimado", "sitioChave": "portao",
+        "umGuardiao": "um vulto de carvão que faz a ronda", "guardiaoPublico": "Vulto de carvão do portão",
+        "guardiaoRef": "vulto de carvão", "perfil": "guarda", "termo": "Vigia de Carvão", "luz": "penumbra",
+        "cobertura": "parcial",
+        "identidade": "é o Vigia de Carvão, o último guarda do rescaldo, que ainda cumpre a ronda do portão depois do "
+                      "incêndio",
+        "segredo": "o relicário não caiu no portão: o vigia o tomou do explorador e o guarda sob as tábuas da guarita; "
+                   "ele acha que o explorador era um saqueador, e cede a quem provar que ele tinha licença da Guilda",
+        "pistaObservar": "O vulto de carvão volta para a guarita depois de cada ronda e fica de costas para a porta, como "
+                         "quem guarda alguma coisa lá dentro.",
+        "pistaInvestigar": "Na cinza da entrada há marcas de luta até a guarita e o selo de licença da Guilda, partido, "
+                           "de um explorador.",
+        "pistaConversar": "Perguntado sobre o explorador, o vulto rosna \"saqueador\" e diz que ninguém leva nada do "
+                          "rescaldo sem licença.",
+        "pistaSeguir": "Seguindo-o na troca de ronda, você o vê esconder um relicário embrulhado em pano chamuscado sob "
+                       "as tábuas da guarita.",
+        "rotaFuga": "pelos escombros atrás da guarita", "fugaDestino": "escombros",
+        "rastroFuga": "Pegadas de cinza seguem pelos escombros atrás da guarita.",
+    },
+    "avesso": {
+        "sitio": "a câmara dos ecos", "doSitio": "da câmara dos ecos", "sitioChave": "camara",
+        "umGuardiao": "uma voz sem dono que repete quem fala", "guardiaoPublico": "Voz sem dono da câmara",
+        "guardiaoRef": "voz sem dono", "perfil": "assassino", "termo": "Eco da Galeria Funda", "luz": "escuro",
+        "cobertura": "parcial",
+        "identidade": "é o Eco da Galeria Funda, o que sobrou da voz de quem se perdeu no Avesso, e imita os vivos para "
+                      "atraí-los",
+        "segredo": "o relicário está aberto no fundo da câmara, onde o explorador o largou ao fugir; a música dele prende "
+                   "o eco ali, que por isso o guarda, e o eco cede se a música calar",
+        "pistaObservar": "A voz sem dono repete as suas palavras com um atraso pequeno e, entre uma frase e outra, se ouve "
+                         "baixinho uma caixinha de música no fundo da câmara.",
+        "pistaInvestigar": "Nas paredes da câmara, riscos de unha repetem a mesma frase: \"não responda a ela\"; logo "
+                           "abaixo, a alça partida de um relicário.",
+        "pistaConversar": "Quando você responde, a voz muda e passa a falar como o explorador, pedindo que você venha "
+                          "buscá-lo lá no fundo.",
+        "pistaSeguir": "Indo atrás do som, rente à parede, você acha o relicário aberto no fundo da câmara, tocando a "
+                       "música que a voz canta junto.",
+        "rotaFuga": "para dentro das paredes da câmara", "fugaDestino": "paredes",
+        "rastroFuga": "A voz se afasta para dentro das paredes; o som some atrás das pedras.",
+    },
+}
+
 # Lugares e quem aparece em cada um. Os textos usam as formas com artigo para concordar em gênero.
+# porModelo: textos que só um molde usa (por id do molde); entram nos campos só do molde dono.
 LUGARES = (
     {"id": "vespera", "lugar": "Arredores de Véspera", "em": "nos arredores de Véspera", "por": "pelos arredores de Véspera",
      "de": "dos arredores de Véspera", "praga": "ratos-de-lanterna", "aPraga": "os ratos-de-lanterna",
      "inimigos": {"praga": "Rato-Rei de Lanterna", "escolta": "Salteadores da Estrada Velha",
-                  "achado": "Sentinela de Pedra Rachada", "recado": "Cobrador de Capuz Cinza"}},
+                  "achado": "Sentinela de Pedra Rachada", "recado": "Cobrador de Capuz Cinza"},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["vespera"], "achado": _GUARDIOES_DO_ACHADO["vespera"]}},
     {"id": "metronomo", "lugar": "Engrenagens do Metrônomo", "em": "nas engrenagens do Metrônomo",
      "por": "pelas engrenagens do Metrônomo", "de": "das engrenagens do Metrônomo", "praga": "traças-de-engrenagem",
      "aPraga": "as traças-de-engrenagem",
      "inimigos": {"praga": "Traça-Mãe de Engrenagem", "escolta": "Bando dos Ponteiros Soltos",
-                  "achado": "Autômato de Corda Partida", "recado": "Relojoeiro Renegado"}},
+                  "achado": "Autômato de Corda Partida", "recado": "Relojoeiro Renegado"},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["metronomo"], "achado": _GUARDIOES_DO_ACHADO["metronomo"]}},
     {"id": "aquarela", "lugar": "Ladeiras da Aquarela", "em": "nas ladeiras da Aquarela", "por": "pelas ladeiras da Aquarela",
      "de": "das ladeiras da Aquarela", "praga": "coelhos-de-tinta", "aPraga": "os coelhos-de-tinta",
      "inimigos": {"praga": "Lebre Borrada", "escolta": "Borradores da Ladeira",
-                  "achado": "Gárgula de Guache", "recado": "Pintor sem Rosto"}},
+                  "achado": "Gárgula de Guache", "recado": "Pintor sem Rosto"},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["aquarela"], "achado": _GUARDIOES_DO_ACHADO["aquarela"]}},
     {"id": "cinzario", "lugar": "Ruínas de Cinzário", "em": "nas ruínas de Cinzário", "por": "pelas ruínas de Cinzário",
      "de": "das ruínas de Cinzário", "praga": "besouros-de-brasa", "aPraga": "os besouros-de-brasa",
      "inimigos": {"praga": "Besouro-Fornalha", "escolta": "Saqueadores do Rescaldo",
-                  "achado": "Vigia de Carvão", "recado": "Arquivista Chamuscado"}},
+                  "achado": "Vigia de Carvão", "recado": "Arquivista Chamuscado"},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["cinzario"], "achado": _GUARDIOES_DO_ACHADO["cinzario"]}},
     {"id": "avesso", "lugar": "Galerias do Avesso", "em": "nas galerias do Avesso", "por": "pelas galerias do Avesso",
      "de": "das galerias do Avesso", "praga": "aranhas-de-avesso", "aPraga": "as aranhas-de-avesso",
      "inimigos": {"praga": "Tecelã do Avesso", "escolta": "Bando da Corda Torta",
-                  "achado": "Eco da Galeria Funda", "recado": "Sombra que Sobe"}},
+                  "achado": "Eco da Galeria Funda", "recado": "Sombra que Sobe"},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["avesso"], "achado": _GUARDIOES_DO_ACHADO["avesso"]}},
 )
 
 
 def _modelos():
-    """Cada modelo: (id, título, objetivo, cenas, marcos, pendentes do mapa). Os textos evitam concordar com o
-    nome do inimigo (que pode ser masculino, feminino ou um bando)."""
+    """Cada modelo: (id, título, objetivo, cenas, marcos, pendentes do mapa[, extras]). Os textos evitam concordar
+    com o nome do inimigo (que pode ser masculino, feminino ou um bando).
+
+    extras (opcional): campos do MissionScript além dos textos (atores, ambiente, pontos, caca...), com os mesmos
+    {campos} dos textos, mais os de LUGARES[*]["porModelo"][id] e {inimigoId}. Ver _extras."""
     return (
+        # Praga: caça com rastros (app/caca.py). A espécie é o inimigo final da instância (a espécie comum do
+        # bestiário); perceber os sinais (marco origemAchada) a registra como avistada no bestiário e no Diário antes
+        # do confronto do ninho. O ninho aberto (marco pragaVencida) é a segunda chance de quem não leu os sinais.
+        # O mapa da rotina não dá nome próprio aos pontos, então a pista vale quando o marco dela está cumprido.
+        # O motor registra uma vez por espécie e confere as pistas em ordem: a do ninho vem primeiro para o texto
+        # dela valer lá (antes de a praga ser superada ela não está no lugar). A espécie é a comum do lugar (a mesma ficha
+        # do inimigo de todos os ranks): é o id que o bestiário grava como avistada e devolve como "conhecida".
         ("praga", "Praga de {praga}",
-         "Achar de onde vêm {aPraga} que andam {em}, enfrentar o maior da praga e decidir o destino do ninho.",
+         "Seguir os rastros que {aPraga} deixam {em} até o ninho, enfrentar o maior da praga e decidir o destino do "
+         "ninho.",
          ("Um morador {de} mostra o estrago: {aPraga} roeram o que havia de mais útil e voltam toda noite.",
-          "Rastros e restos levam até a origem da praga; um teste de busca ou de conhecimento acha o ninho.",
-          "No ninho, a ninhada tem guarda: {inimigo}. Dá para enfrentar, afugentar ou atrair para longe com astúcia.",
-          "Superado o maior da praga, resta o ninho: queimar, selar a entrada ou levar os ovos para a Guilda estudar."),
+          "O caminho até a origem é o rastro: {sinaisDaPraga}. Quem percebe os sinais é o motor, pela Percepção "
+          "passiva ou por investigar com teste, e a espécie vai para o bestiário e o Diário antes do ninho.",
+          "No ninho, onde o rastro termina, a ninhada tem guarda: {inimigo}. Dá para enfrentar, afugentar ou atrair "
+          "para longe com astúcia.",
+          "Superado o maior da praga, resta o ninho, que mostra a ninhada a quem ainda não tinha lido os sinais: "
+          "queimar, selar a entrada ou levar os ovos para a Guilda estudar."),
          (("origemAchada", "Origem da praga encontrada", "narrativo"),
           ("pragaVencida", "Maior da praga superado", "inimigo"),
           ("destinoDoNinho", "Destino do ninho decidido", "final")),
-         ("Seguir os rastros", "Enfrentar o maior da praga", "Decidir o destino do ninho")),
+         ("Seguir os rastros", "Enfrentar o maior da praga", "Decidir o destino do ninho"),
+         {"caca": (
+             {"especie": "rotina_praga_{id}", "efeito": "avistada",
+              "pista": {"tipo": "{tipoNinho}", "onde": "pragaVencida", "condicao": "apos_marco:origemAchada",
+                        "texto": "{pistaNinho}"}},
+             {"especie": "rotina_praga_{id}", "efeito": "avistada",
+              "pista": {"tipo": "{tipoSinais}", "onde": "origemAchada", "condicao": "qualquer",
+                        "texto": "{pistaSinais}"}},
+         )}),
         ("escolta", "Escolta {por}",
          "Levar um carregador da Guilda e sua carga {por}, passar pela emboscada e decidir o destino da carga.",
          ("Na saída, o carregador da Guilda pede pressa: a carga vale mais do que ele pode dizer.",
@@ -80,16 +265,38 @@ def _modelos():
           ("emboscadaVencida", "Emboscada superada", "inimigo"),
           ("destinoDaCarga", "Destino da carga decidido", "final")),
          ("Escolher a rota", "Passar pela emboscada", "Decidir o destino da carga")),
+        # Achado: investigação (sistema de atores e pistas, como o livro-do-sal). O guardião é ator do motor; juntar
+        # as pistas identifica quem ele é e o que sabe do relicário (marco pistaSeguida) antes do confronto.
         ("achado", "O relicário perdido {em}",
-         "Encontrar o relicário que um explorador perdeu {em}, passar por quem o guarda e decidir o destino do relicário.",
-         ("Na Guilda, a irmã do explorador conta onde ele foi visto pela última vez e o que o relicário guarda.",
-          "Marcas, objetos largados e um morador desconfiado levam ao lugar onde o relicário caiu.",
-          "O lugar tem guarda e ninguém passa: {inimigo}. Dá para lutar, convencer ou contornar.",
+         "Encontrar o relicário que um explorador perdeu {em}, descobrir quem o guarda e o que o faz ceder, passar "
+         "pelo guardião e decidir o destino do relicário.",
+         ("Na Guilda, a irmã do explorador conta o que o relicário guarda e que ele foi visto pela última vez a "
+          "caminho {doSitio}.",
+          "Marcas, objetos largados e um morador desconfiado levam até {sitio}, onde o rastro do explorador some.",
+          "Quem vigia {sitio} é {umGuardiao}, e ninguém passa. Quem é de verdade e o que sabe do relicário ficam a "
+          "cargo do motor: observar, examinar o lugar, puxar conversa ou seguir de longe junta as pistas. Enfrentar "
+          "de cara é o atalho caro: dá para lutar, convencer ou contornar sem saber o que faz o guardião ceder.",
           "Com o relicário na mão: devolver à família, entregar à Guilda ou ficar com ele."),
          (("pistaSeguida", "Pista do relicário seguida", "narrativo"),
           ("guardiaoVencido", "Guardião do relicário superado", "inimigo"),
           ("destinoDoRelicario", "Destino do relicário decidido", "final")),
-         ("Seguir a pista", "Passar pelo guardião", "Decidir o destino do relicário")),
+         ("Seguir a pista", "Passar pelo guardião", "Decidir o destino do relicário"),
+         {"ambiente": (("luz", "{luz}"), ("cobertura", "{cobertura}")),
+          "atores": ({
+              "id": "guardiao_relicario", "perfil": "{perfil}", "nomePublico": "{guardiaoPublico}",
+              "referencia": "{guardiaoRef}", "identidade": "{identidade}", "segredo": "{segredo}",
+              "termos": ["{termo}"], "locais": ["{sitioChave}"], "inimigoId": "{inimigoId}",
+              "rotaFuga": "{rotaFuga}", "destinoFuga": ["{fugaDestino}"], "rastroFuga": "{rastroFuga}",
+              # Pesos 1+2+1+2 = 6 para 3: qualquer par com investigar ou seguir identifica.
+              "pistasParaIdentificar": 3, "marcoAoIdentificar": "pistaSeguida",
+              # CD do rank E (a do livro-do-sal); _montar soma o degrau do rank (_degrau_de_cd).
+              "pistas": [
+                  {"id": "jeito", "metodo": "observar", "cd": 12, "peso": 1, "texto": "{pistaObservar}"},
+                  {"id": "vestigio", "metodo": "investigar", "cd": 13, "peso": 2, "texto": "{pistaInvestigar}"},
+                  {"id": "fala", "metodo": "conversar", "cd": 13, "peso": 1, "texto": "{pistaConversar}"},
+                  {"id": "esconderijo", "metodo": "seguir", "cd": 13, "peso": 2, "texto": "{pistaSeguir}"},
+              ],
+          },)}),
         ("recado", "Recado lacrado {em}",
          "Levar um recado lacrado da Guilda {por}, escapar de quem o quer e decidir o destino do recado.",
          ("Quitéria Alinhavo entrega o recado lacrado e um nome: quem deve recebê-lo {em}.",
@@ -112,12 +319,48 @@ def _inimigo(nivel: int) -> tuple[int, int]:
     return (vmin + vmax) // 2, (cmin + cmax) // 2
 
 
+def _degrau_de_cd(nivel: int) -> int:
+    """Quanto a CD das pistas sobe no rank: o bônus de proficiência do nível menos o do nível 1 (E e D +0, C +1,
+    B +2, A +3, S +4). O herói sobe no mesmo passo, então a chance contra a pista fica parecida em todo rank."""
+    return (max(1, nivel) - 1) // 4
+
+
+def _resolver(valor, campos: dict):
+    """Extras do molde (atores, ambiente, pontos...) com os campos da instância: .format em toda string, cópia nova
+    de cada dict, lista e tupla (nada é compartilhado entre instâncias); número e booleano passam direto."""
+    if isinstance(valor, str):
+        return valor.format(**campos)
+    if isinstance(valor, dict):
+        return {k: _resolver(v, campos) for k, v in valor.items()}
+    if isinstance(valor, (list, tuple)):
+        return type(valor)(_resolver(v, campos) for v in valor)
+    return valor
+
+
+def _extras(modelo, campos: dict, nivel: int) -> dict:
+    """O 7º item opcional do molde: campos extras do MissionScript. A CD escrita nas pistas dos atores é a do rank E;
+    aqui ela sobe com o rank (_degrau_de_cd). Molde sem extras: {} (monta como sempre)."""
+    if len(modelo) < 7 or not modelo[6]:
+        return {}
+    extras = _resolver(dict(modelo[6]), campos)
+    for ator in extras.get("atores") or ():
+        for pista in ator.get("pistas") or ():
+            pista["cd"] = int(pista["cd"]) + _degrau_de_cd(nivel)
+    return extras
+
+
 def _montar(modelo, lugar: dict, rank: str) -> MissionScript:
-    mid, titulo, objetivo, cenas, marcos, _pendentes = modelo
+    mid, titulo, objetivo, cenas, marcos, _pendentes = modelo[:6]
     nome_inimigo = lugar["inimigos"][mid]
     campos = {**{k: v for k, v in lugar.items() if isinstance(v, str)}, "inimigo": nome_inimigo}
     nivel = NIVEL_DO_RANK[rank]
     vida, ca = _inimigo(nivel)
+    inimigo_id = f"rotina_{mid}_{lugar['id']}_{rank.lower()}"
+    # Textos só deste molde (LUGARES[*]["porModelo"]) e o id do inimigo final, para os extras ligarem o ator a ele.
+    # Os textos do molde podem usar os campos do lugar ({praga}, {aPraga}...): passam por um .format antes.
+    proprios = (lugar.get("porModelo") or {}).get(mid, {})
+    campos.update({**{k: v.format(**campos) if isinstance(v, str) else v for k, v in proprios.items()},
+                   "inimigoId": inimigo_id})
     return MissionScript(
         id=f"{PREFIXO}{mid}-{lugar['id']}-{rank.lower()}",
         kind="missao",
@@ -127,8 +370,9 @@ def _montar(modelo, lugar: dict, rank: str) -> MissionScript:
         beats=tuple(c.format(**campos) for c in cenas),
         span="cerca de 6 a 10 turnos",
         recommended_level=nivel,
-        final_enemy=(f"rotina_{mid}_{lugar['id']}_{rank.lower()}", nome_inimigo, vida, ca),
+        final_enemy=(inimigo_id, nome_inimigo, vida, ca),
         markers=marcos,
+        **_extras(modelo, campos, nivel),
     )
 
 
@@ -243,7 +487,12 @@ def rank_do_heroi(sheet: dict | None) -> str:
 
 
 def oferta_do_dia(personagem_id: str, sheet: dict | None, dia: str) -> list[MissionScript]:
-    """Os 3 contratos de rotina de hoje para este herói, no rank dele, com modelos diferentes."""
+    """Os 3 contratos de rotina de hoje para este herói, no rank dele, com modelos diferentes.
+
+    Herói sob o portão do jogador novo (criado na Guilda, sem rank) não recebe rotina: o quadro dele fica vazio, e
+    isso fecha a lista, o início solo e a mesa (os três conferem a oferta do dia)."""
+    if sob_portao(sheet):
+        return []
     rank = rank_do_heroi(sheet)
     semente = int(hashlib.sha256(f"{personagem_id}|{dia}".encode()).hexdigest(), 16)
     # A Caçada entra no sorteio só quando há criatura do SRD no rank do herói e até o nível dele.

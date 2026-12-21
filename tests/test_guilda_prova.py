@@ -58,7 +58,18 @@ async def test_prova_de_ponta_a_ponta_pela_api(tmp_path, dados_no_maximo):  # no
     app, client, h, personagem = await _cliente(tmp_path)
     pid = personagem["id"]
     try:
-        # Herói novo: sem rank, a Prova vem primeiro e sugerida; contratos E ficam travados até a Prova.
+        # Herói novo (portão): antes da primeira missão, a abertura vem primeiro e sugerida, e a Prova não abre.
+        quadro = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()
+        lista = quadro if isinstance(quadro, list) else quadro.get("missoes") or quadro.get("itens")
+        assert lista[0]["id"] == "farol-de-vespera" and lista[0]["sugerida"] is True
+        assert all(m["sugerida"] is False for m in lista[1:]) and prova.PROVA_ID not in {m["id"] for m in lista}
+        r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": prova.PROVA_ID})
+        assert r.status_code == 409 and r.json()["faltam"] == ["concluir a primeira missão"]
+        # Concluiu a primeira missão (descobriu a Guilda): a Prova vem primeiro e sugerida; o resto fica travado.
+        store = app.state.store
+        ficha = store.get_character(store.user_by_username("brisa_teste").id, pid)
+        ficha.sheet = guilda.registrar_feitos(ficha.sheet, [{"tipo": "missao", "id": "farol-de-vespera", "rank": "E"}], agora=1)
+        store.update_character_sheet(ficha)
         quadro = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()
         lista = quadro if isinstance(quadro, list) else quadro.get("missoes") or quadro.get("itens")
         assert lista[0]["id"] == prova.PROVA_ID and lista[0]["sugerida"] is True
