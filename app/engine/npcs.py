@@ -15,10 +15,10 @@ Separação pedida pelo design:
 - o jogador sabe o que descobriu (``pistas`` e o nome público do NPC);
 - hipóteses do jogador ficam no texto dele; só evidência revela identidade.
 
-Campos opcionais do ator (contratos do Lote 2, docs/fases/fase-contratos-lote2.md):
-- ``superacao``: com o segredo descoberto, convencer o chefe vale uma CD (app/engine/chefe.py).
-- ``aliadoDoHeroi``: quem passa a lutar ao lado do herói, chamado na luta, só depois do segredo descoberto.
-- ``testemunha`` (na pista): a pista de conversa vem de outra pessoa, não do ator; só falando com ela.
+Campo opcional ``coacao`` do ator (segredo em duas camadas, docs/fases/fase-contratos-pedagio.md): as pistas
+revelam que ele colabora com o vilão; a coerção por trás (``marco`` ou ``pistas`` próprias) decide o confronto.
+Sem saber da coerção, confrontá-lo é ameaça (foge e ``avisa`` outro ator); sabendo, ele vira aliado, confessa e
+``entrega`` uma pista; aliado e com o ``marco``, a ``vila`` deixa o outro ator sem o ``aliado`` dele.
 
 Regras de 5e reaproveitadas, sem bônus inventado:
 - Percepção passiva = 10 + modificador; desvantagem passiva = −5 (meia-luz, névoa).
@@ -445,23 +445,8 @@ def _alvo(world: dict, folded: str) -> dict | None:
     return presentes[0] if len(presentes) == 1 else (presentes[0] if presentes else None)
 
 
-def _da_testemunha(pista: dict, folded: str) -> bool:
-    """Pista de testemunha só sai falando com ela (a chave dela no texto da ação)."""
-    testemunha = pista.get("testemunha")
-    if not isinstance(testemunha, dict):
-        return True
-    return bool(folded) and _fold(testemunha.get("chave") or testemunha.get("nome") or "") in folded
-
-
-def fala_com_testemunha(world: dict, folded: str) -> bool:
-    """A ação fala com uma testemunha de pista (o carroceiro), mesmo que seja sobre o chefe: não é falar com ele."""
-    return any(isinstance(p.get("testemunha"), dict) and _da_testemunha(p, folded)
-               for ator in atores(world) for p in ator.get("pistas") or [])
-
-
-def _proxima_pista(ator: dict, metodo: str, folded: str = "") -> dict | None:
-    candidatas = [p for p in ator.get("pistas") or [] if not p.get("revelada") and p.get("metodo") == metodo
-                  and (metodo != "conversar" or _da_testemunha(p, folded))]
+def _proxima_pista(ator: dict, metodo: str) -> dict | None:
+    candidatas = [p for p in ator.get("pistas") or [] if not p.get("revelada") and p.get("metodo") == metodo]
     return min(candidatas, key=lambda p: int(p.get("cd") or 12)) if candidatas else None
 
 
@@ -485,9 +470,6 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
     if not tem_atores(world) or world.get("pvp"):
         return None
     ator = _alvo(world, folded)
-    if intent.get("cdSegredo"):
-        # Convencer o chefe pelo segredo descoberto: a CD é a da superação (app/engine/chefe.py), não a de pista.
-        return {"ator": (ator or {}).get("id") or "", "metodo": "superacao", "cd": int(intent["cdSegredo"]), "notas": []}
     metodo = metodo_principal(folded, intent)
     if ator is None or not metodo:
         return None
@@ -502,18 +484,10 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
         if metodo != "distrair" and amb["luz"] == "claro" and amb["cobertura"] == "nenhuma" and not furtivo(world)["escondido"]:
             contexto["desvantagem"] = "sem onde se esconder"
         return contexto
-    pista = _proxima_pista(ator, metodo, folded)
+    pista = _proxima_pista(ator, metodo)
     if pista is None:
-        contexto = {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
-        ouvida = next((p for p in ator.get("pistas") or [] if metodo == "conversar"
-                       and isinstance(p.get("testemunha"), dict) and _da_testemunha(p, folded)), None)
-        if ouvida is not None:
-            contexto["testemunha"] = str(ouvida["testemunha"].get("nome") or "a testemunha")
-        return contexto
-    contexto = {"ator": ator["id"], "metodo": metodo, "cd": _cd_pista(ator, pista), "pista": pista["id"], "notas": []}
-    if isinstance(pista.get("testemunha"), dict):
-        contexto["testemunha"] = str(pista["testemunha"].get("nome") or "a testemunha")
-    return contexto
+        return {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
+    return {"ator": ator["id"], "metodo": metodo, "cd": _cd_pista(ator, pista), "pista": pista["id"], "notas": []}
 
 
 # --------------------------------------------------------------------------- graus de resultado
@@ -676,10 +650,7 @@ def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str) -> None:
         antes = dict(world["progressoConclusao"])
         world["progressoConclusao"][marco] = True
         registrar_ordem(world, antes)  # Fase 2, item 3: marco na ordem do evento
-    if ator.get("revelacao"):
-        # O segredo não é o nome (ator conhecido pelo nome): a linha diz o que as pistas provaram.
-        linhas.append("🧩 " + str(ator["revelacao"]))
-    elif motivo == "pistas":
+    if motivo == "pistas":
         linhas.append(f"🧩 As pistas se encaixam: {publico} é {ator.get('nomeReal')}.")
     else:
         linhas.append(f"🧩 Agora não há dúvida: {publico} é {ator.get('nomeReal')}.")
@@ -717,6 +688,121 @@ def sincronizar(world: dict) -> None:
             int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")
         ):
             _revelar(world, ator, [], "fim")
+
+
+# --------------------------------------------------------------------------- coerção (segredo em duas camadas)
+
+
+def _coacao(ator: dict) -> dict:
+    return como_dict(ator.get("coacao"))
+
+
+def _ator_por_id(world: dict, ator_id: object) -> dict | None:
+    return next((a for a in atores(world) if ator_id and a.get("id") == ator_id), None)
+
+
+def _marco_feito(world: dict, marco: object) -> bool:
+    return bool(marco) and bool(como_dict(world.get("progressoConclusao")).get(str(marco)))
+
+
+def coacao_sabida(world: dict, ator: dict) -> bool:
+    """O herói sabe da coerção: o marco que a prova foi feito, ou saiu a pista certa do próprio ator."""
+    spec = _coacao(ator)
+    if _marco_feito(world, spec.get("marco")):
+        return True
+    certas = set(spec.get("pistas") or [])
+    return any(p.get("revelada") and p.get("id") in certas for p in ator.get("pistas") or [])
+
+
+def _citado(ator: dict, folded: str) -> bool:
+    nomes = [ator.get("nomePublico"), ator.get("nomeReal") if ator.get("revelado") else ""]
+    return any(p in folded for nome in nomes for p in re.findall(r"\w+", _fold(nome)) if len(p) >= 5)
+
+
+def _virar_aliada(world: dict, ator: dict, linhas: list[str]) -> None:
+    """Sabendo da coerção, o ator confessa (o motor revela e marca o marco dele) e entrega o que sabe."""
+    spec = _coacao(ator)
+    ator.update({"aliada": True, "estado": "normal", "suspeita": 0, "ameaca": False, "investigando": False,
+                 "fugiu": False, "encurralado": False, "emCena": True, "percebe": "localizado"})
+    if not ator.get("revelado"):
+        _revelar(world, ator, linhas, "fim")
+    linhas.append("🤝 " + str(spec.get("aliada") or f"{_nome(ator)} passa para o seu lado."))
+    entrega = como_dict(spec.get("entrega"))
+    outro = _ator_por_id(world, entrega.get("ator"))
+    if outro is not None and entrega.get("pista"):
+        _liberar_pista(world, outro, str(entrega["pista"]), linhas)
+
+
+def _coacao_na_cena(world: dict, ator: dict, alvo, *, intent: dict, folded: str, linhas: list[str]) -> bool:
+    """Aliado não reage como suspeito. Falar com ele (ou acusá-lo) sabendo da coerção o faz virar aliado; sem
+    saber, segue a regra de sempre (acusação com prova é ameaça). Devolve True quando a reação comum não vale."""
+    if ator.get("aliada"):
+        return True
+    dirigido = ator is alvo or _citado(ator, folded)
+    fala = bool({"conversar", "acusar"} & abordagens(folded, intent)) or intent.get("pericia") == "intimidacao"
+    if not (dirigido and fala and coacao_sabida(world, ator)):
+        return False
+    _virar_aliada(world, ator, linhas)
+    return True
+
+
+def _avisar(world: dict, ator: dict, spec: dict, linhas: list[str]) -> None:
+    """Fugiu sem o herói saber da coerção: corre para o vilão e põe em alerta quem guarda o segredo dele."""
+    ator["avisou"] = True
+    outro = _ator_por_id(world, spec.get("avisa"))
+    if outro is None:
+        return
+    _aplicar_estimulo(outro, "suspeita", 6)
+    outro["estado"] = _novo_estado(outro)
+    if spec.get("aviso"):
+        linhas.append("👁 " + str(spec["aviso"]))
+
+
+def _parar_a_vila(world: dict, spec: dict, linhas: list[str]) -> None:
+    """Aliado e com o marco da coerção: a vila para de pagar e o outro ator perde o aliado (quem estava na luta sai)."""
+    vila = como_dict(spec.get("vila"))
+    flag = str(vila.get("flag") or "")
+    if not flag or world.get(flag):
+        return
+    world[flag] = True
+    outro = _ator_por_id(world, vila.get("ator"))
+    aliado = como_dict(outro.pop("aliado", None)) if outro is not None else {}
+    for inimigo in world.get("inimigos") or []:
+        if aliado.get("id") and inimigo.get("id") == aliado["id"] and int(inimigo.get("vida") or 0) > 0:
+            inimigo.update({"ativo": False, "superado": True, "recuou": True})
+    if vila.get("texto"):
+        linhas.append("🔔 " + str(vila["texto"]))
+
+
+def coacao_no_mundo(world: dict, linhas: list[str]) -> None:
+    """Depois de cada ação: quem fugiu sem a coerção sabida avisa; o marco da coerção vira o ator e para a vila."""
+    for ator in atores(world):
+        spec = _coacao(ator)
+        if not spec:
+            continue
+        if ator.get("fugiu") and not ator.get("aliada") and not ator.get("avisou") and not coacao_sabida(world, ator):
+            _avisar(world, ator, spec, linhas)
+        if not _marco_feito(world, spec.get("marco")):
+            continue
+        if not ator.get("aliada"):
+            _virar_aliada(world, ator, linhas)
+        _parar_a_vila(world, spec, linhas)
+
+
+def _nota_coacao(world: dict, ator: dict) -> str:
+    """A camada certa para o narrador: a coerção segue segredo até o motor confirmar."""
+    spec = _coacao(ator)
+    if not spec:
+        return ""
+    if ator.get("aliada"):
+        vila = como_dict(spec.get("vila"))
+        parada = f" {vila.get('nota')}" if vila.get("flag") and world.get(str(vila["flag"])) and vila.get("nota") else ""
+        return f" ALIADA do protagonista: {spec.get('notaAliada') or 'ajuda e não foge'}.{parada}"
+    if coacao_sabida(world, ator):
+        return (f" O protagonista já sabe da coerção ({spec.get('coercao')}); ela ainda não confessou. "
+                "Se ele falar com ela, o motor decide a virada.")
+    return (f" Camada de baixo, SEGREDO até o motor confirmar (não revele nem insinue): {spec.get('coercao')}. "
+            "Confrontada, ela nega e diz que faz por gosto.")
 
 
 # --------------------------------------------------------------------------- depois da ação
@@ -823,12 +909,6 @@ def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: b
                           and not (metodo == "observar" and _fecharia_identidade(alvo, p))), None)
             if extra:
                 _liberar_pista(world, alvo, extra["id"], linhas)
-    if contexto.get("testemunha"):
-        # Quem fala é a testemunha: o ator não está na conversa, não desconfia e não responde por ela.
-        notas.append(f"Quem responde é {contexto['testemunha']}, que conta o que viu; {_nome(alvo)} não está na conversa.")
-        if contexto.get("semPista"):
-            notas.append(f"{contexto['testemunha']} já contou o que sabia; nada de novo por essa conversa.")
-        return
     _investigar_parcial_ou_desastre(alvo, metodo, pista_id, g, vendo, estimulos, linhas)
     if metodo == "conversar":
         estado = str(alvo.get("estado") or "normal")
@@ -845,11 +925,12 @@ def _reacao_do_ator(world: dict, ator: dict, alvo, *, intent: dict, folded: str,
     enemy = _inimigo(world, ator)
     if enemy is not None and (int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")):
         return  # caiu, se rendeu ou deixou de ser obstáculo: não reage mais
+    if ator.get("coacao") and _coacao_na_cena(world, ator, alvo, intent=intent, folded=folded, linhas=linhas):
+        return  # aliado do herói, ou acabou de virar: não reage como suspeito
     # Violência diante do NPC, ou acusação/intimidação com evidência: ameaça concreta.
     tem_prova = ator.get("revelado") or any(p.get("revelada") for p in ator.get("pistas") or [])
     acusou = bool(re.search(PADROES["acusar"], folded)) and tem_prova
-    intimidou = (str(intent.get("pericia") or "") == "intimidacao" and ator is alvo and tem_prova
-                 and not (contexto or {}).get("testemunha"))
+    intimidou = str(intent.get("pericia") or "") == "intimidacao" and ator is alvo and tem_prova
     if tipo_acao == "ataque" or acusou or intimidou:
         _aplicar_estimulo(ator, "ameaca", 10)
         ator["percebe"] = "localizado"
@@ -923,7 +1004,6 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         elif metodo in {"investigar", "observar", "arredores", "conversar"}:
             _metodo_investigar(world, alvo, contexto, g, vendo, estimulos, linhas, notas)
 
-    linhas += chamar_aliado_do_heroi(world, folded)
     # Falar com alguém (ou acusá-lo) sai do esconderijo.
     if situacao["escondido"] and ({"conversar", "acusar"} & abordagens(folded, intent)):
         _set_furtivo(world, escondido=False, posicaoFavoravel=False)
@@ -937,6 +1017,7 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         _reacao_do_ator(world, ator, alvo, intent=intent, folded=folded, contexto=contexto,
                         tipo_acao=tipo_acao, seed=seed, estimulos=estimulos, linhas=linhas)
     sincronizar(world)
+    coacao_no_mundo(world, linhas)
     for ator in atores(world):
         if em_cena(ator, world) or ator.get("fugiu"):
             notas.append(_nota_ator(ator))
@@ -944,33 +1025,6 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         notas.append("Grau do teste: " + GRAU_ROTULO[g] + ".")
     notas += _nota_olhar_geral(roll)
     return {"linhas": linhas, "narrador": notas, "grau": g}
-
-
-def chamar_aliado_do_heroi(world: dict, folded: str) -> list[str]:
-    """O herói pede ajuda a quem o ator declara em ``aliadoDoHeroi`` (os carroceiros da Estrada de Brasa).
-
-    Só com o segredo do ator descoberto eles se arriscam; só na luta eles entram (em ``world["aliados"]``, que agem
-    antes dos inimigos, app/engine/acao_inimigos._allies_act) e fecham o cerco: o chefe fica encurralado, sem fuga.
-    """
-    from app.engine.acao_comum import _active_enemies
-
-    for ator in atores(world):
-        spec = ator.get("aliadoDoHeroi")
-        if not isinstance(spec, dict) or ator.get("aliadoDoHeroiChamado") or not spec.get("chamado"):
-            continue
-        if not re.search(str(spec["chamado"]), folded):
-            continue
-        if not ator.get("revelado"):
-            return ["🤝 " + str(spec.get("recusa") or "Ninguém se arrisca por você ainda.")]
-        if not _active_enemies(world):
-            return ["🤝 " + str(spec.get("espera") or "Eles esperam o seu sinal: chame-os quando a luta começar.")]
-        ator.update({"aliadoDoHeroiChamado": True, "encurralado": True})
-        campos = ("nome", "ataque", "dado", "danoMod", "tipoDano", "rodadas", "icone")
-        aliado = {k: spec[k] for k in campos if k in spec}
-        aliado.setdefault("rodadas", 3)
-        world["aliados"] = [*(world.get("aliados") or []), aliado]
-        return ["🤝 " + str(spec.get("chega") or f"{aliado.get('nome') or 'Ajuda'} entra na luta ao seu lado.")]
-    return []
 
 
 def _nota_ator(ator: dict) -> str:
@@ -1045,12 +1099,6 @@ def depois_do_ataque(world: dict, enemy: dict | None) -> None:
 # --------------------------------------------------------------------------- segredo e saída
 
 
-def _nome_secreto(ator: dict) -> str:
-    """O nome real só é segredo se for outro que o público (o Brasão é conhecido; o segredo dele é o motivo)."""
-    real = str(ator.get("nomeReal") or "")
-    return "" if _fold(real) == _fold(ator.get("nomePublico") or "") else real
-
-
 def termos_secretos(world: dict) -> list[tuple[str, str]]:
     """(termo, substituto) de identidades ainda não reveladas, do mais longo ao mais curto."""
     pares = []
@@ -1058,7 +1106,7 @@ def termos_secretos(world: dict) -> list[tuple[str, str]]:
         if ator.get("revelado"):
             continue
         publico = str(ator.get("referencia") or ator.get("nomePublico") or "desconhecido")
-        for termo in [_nome_secreto(ator), *(ator.get("termos") or [])]:
+        for termo in [ator.get("nomeReal"), *(ator.get("termos") or [])]:
             if termo:
                 pares.append((str(termo), publico))
     return sorted(pares, key=lambda par: len(par[0]), reverse=True)
@@ -1104,7 +1152,7 @@ def ator_revelado_pela_pista(world: dict, pistas: list[str]) -> dict | None:
             continue
         for pista in pistas:
             raizes = {w[:5] for w in re.findall(r"\w+", _fold(pista)) if len(w) >= 4}
-            for termo in [*(ator.get("termos") or []), _nome_secreto(ator)]:
+            for termo in [*(ator.get("termos") or []), ator.get("nomeReal")]:
                 palavras = [w[:5] for w in re.findall(r"\w+", _fold(termo)) if len(w) >= 4 and w not in _PALAVRAS_VAZIAS]
                 if palavras and all(p in raizes for p in palavras):
                     return ator
@@ -1302,5 +1350,6 @@ def contexto_narrador(world: dict) -> list[str]:
             f"Comportamento: {perfil.get('descricao')}. Estado: {ator.get('estado')}; percebe o protagonista: {ator.get('percebe')}. "
             f"Pistas que o jogador já tem sobre ele: {'; '.join(reveladas) or 'nenhuma'}. "
             "Ele só age como o motor decidir; não ataca, não foge e não confessa por conta própria."
+            f"{_nota_coacao(world, ator)}"
         )
     return linhas

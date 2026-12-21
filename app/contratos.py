@@ -45,14 +45,10 @@ HORTO = MissionScript(
         _ENTREGA + " O pedido é de Dalva Gamboge, horticultora de Aquarela: os canteiros de cor estão sendo roídos.",
         "No Horto Borrado, as flores perderam a cor em faixas. Coelhos feitos de tinta escorrida saltam entre os "
         "canteiros e deixam pegadas que mancham a terra.",
-        "A causa é uma bica de tinta crua, que vazou de um cano rachado e engordou a ninhada. Achar a rachadura anda "
-        "por pistas do motor: as pegadas, os canteiros roídos, os próprios coelhos e Dalva, que sabe do encanamento "
-        "velho, tem vergonha do descuido e só conta se alguém pedir com jeito. Não conte a origem antes de o motor "
-        "liberar as pistas.",
-        "A Lebre Borrão, a maior da ninhada, guarda a bica, e os coelhos são a vigia dela. Quem chega escondido entre "
-        "os canteiros a pega desprevenida; cor fresca derramada longe distrai a ninhada e abre caminho. Quem faz "
-        "barulho ouve os coelhos assobiarem, e a Lebre responde de dentro do cano e ataca. Ela pode ser vencida ou, "
-        "com muita sorte, afugentada com água limpa. Escondido ou não, a questão com ela se resolve cara a cara.",
+        "Seguindo as manchas, a causa aparece: uma bica de tinta crua vazou de um cano rachado e engordou a ninhada. "
+        "Achar a rachadura pede observação, conversa com Dalva ou seguir as pegadas.",
+        "A Lebre Borrão, a maior da ninhada, guarda a bica e ataca quem chega perto. Pode ser vencida, afugentada "
+        "com água limpa ou atraída para longe com cor fresca.",
         "Com a Lebre superada, falta decidir o ninho: lacrar a bica e deixar a ninhada sumir, mudar o ninho para o "
         "riacho de cor fora do horto ou entregar a ninhada aos aquarelistas para estudo.",
     ),
@@ -67,67 +63,7 @@ HORTO = MissionScript(
         ("lebreSuperada", "Lebre Borrão superada", "inimigo"),
         ("destinoDoNinho", "Destino do ninho decidido", "final"),
     ),
-    marcos_extras=(
-        ("destinoDoNinho", {
-            "opcoes": ("Lacrar a bica e deixar a ninhada sumir", "Mudar o ninho para o riacho de cor fora do horto",
-                       "Entregar a ninhada aos aquarelistas para estudo"),
-            "como": "diga o que o protagonista faz com o ninho",
-        }),
-    ),
-    # A dica de Dalva diz "pedir": conversa comum não rola teste (app/engine/testes.py), e sem teste não há pista.
-    # Dois pontos quaisquer somam o peso que acha a bica: quem segue só os rumos chega lá.
-    pontos=(
-        {"id": "pegadas", "rotulo": "As pegadas de tinta", "onde": "canteiros", "ator": "ninhada",
-         "entrega": "As pegadas engrossam na direção do muro baixo, onde a terra está encharcada de cor.",
-         "alimenta": "bicaAchada", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
-         "dica": "Vale olhar as pegadas de tinta no chão, entre os canteiros."},
-        {"id": "canteiros", "rotulo": "Os canteiros roídos em faixa", "onde": "canteiros", "ator": "ninhada",
-         "entrega": "A faixa sem cor é reta e acompanha algo enterrado sob os canteiros.",
-         "alimenta": "bicaAchada", "metodos": ["investigar"], "pistas": ["faixa"], "equivalentes": [],
-         "dica": "Vale examinar de perto os canteiros roídos em faixa."},
-        {"id": "dalva", "rotulo": "Dalva Gamboge: uma conversa", "onde": "portão do horto", "ator": "ninhada",
-         "entrega": "Dalva sabe por onde passa o encanamento velho e o que mudou nele.",
-         "alimenta": "bicaAchada", "metodos": ["conversar"], "pistas": ["encanamento"], "equivalentes": [],
-         "dica": "Vale pedir a Dalva Gamboge que conte o que passa por baixo do horto."},
-    ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
-    atores=(
-        {
-            "id": "ninhada",
-            # Perfil de bicho que espreita, muda de lugar e salta: as reações visíveis dele não falam em arma.
-            "perfil": "assassino",
-            "coragem": 4,
-            "percepcao": 2,
-            "descricao": ("ninhada de coelhos de tinta que vigia a bica: são bichos, não falam (numa conversa, quem "
-                          "responde é Dalva); erguem as orelhas, espiam entre as folhas e assobiam para chamar a Lebre"),
-            "nomePublico": "Ninhada de tinta",
-            "referencia": "ninhada de tinta",
-            "nomeReal": "Cria da bica rachada",
-            "identidade": "é a cria de uma bica de tinta crua, que vazou de um cano rachado junto ao muro baixo do horto",
-            "segredo": "os coelhos bebem na rachadura do cano, e é lá que a Lebre Borrão faz guarda",
-            "locais": ["horto", "canteiro", "cano", "ninho"],
-            # Sem inimigoId: a Lebre mantém nome e ficha, e vencê-la não revela a bica. Como aliado, é ela (a mesma
-            # do final_enemy, pelo id) que a ninhada chama quando o barulho a deixa hostil.
-            "aliado": {"id": "lebre_borrao", "nome": "Lebre Borrão"},
-            "pistasParaIdentificar": 3,
-            "marcoAoIdentificar": "bicaAchada",
-            "pistas": [
-                {"id": "pegadas", "metodo": "arredores", "cd": 11, "peso": 2,
-                 "texto": "As pegadas de tinta engrossam na direção do muro baixo. Lá a terra está encharcada de cor, e "
-                          "nenhuma pegada seca."},
-                {"id": "faixa", "metodo": "investigar", "cd": 12, "peso": 1,
-                 "texto": "A faixa roída é reta demais para bicho: acompanha um cano enterrado sob os canteiros."},
-                {"id": "encanamento", "metodo": "conversar", "cd": 12, "peso": 2,
-                 "texto": "Dalva conta que o cano velho da tinta crua passa rente ao muro baixo, e que a pressão caiu na "
-                          "semana em que os coelhos apareceram."},
-                {"id": "focinhos", "metodo": "observar", "cd": 11, "peso": 1,
-                 "texto": "Os coelhos têm o focinho molhado de tinta crua, sem mistura: não é cor de flor, é cor de cano."},
-                {"id": "bebedouro", "metodo": "seguir", "cd": 13, "peso": 2,
-                 "texto": "Seguindo os coelhos sem ser visto, você os vê beber em fila num cano rachado, aos pés da "
-                          "Lebre Borrão."},
-            ],
-        },
-    ),
     abertura=_abertura("O herói chega ao Horto Borrado com o contrato de Dalva Gamboge na mão."),
 )
 
@@ -143,13 +79,9 @@ FEIRA = MissionScript(
         "O caminho passa pelo Viaduto das Engrenagens, onde o tempo anda mais devagar. Quem corre demais lá dentro "
         "chega atrasado.",
         "Na feira, duas pessoas dizem ser o destinatário: Lina Corda, neta de Teodoro, e um homem de luvas cinza que "
-        "conhece o lacre bem demais. Quem ele é fica a cargo do motor: descobrir quem mente pede examinar o lacre, "
-        "pôr os dois frente a frente numa conversa e ler quem hesita, observar o homem de luvas ou segui-lo entre as barracas sem ser "
-        "visto. Cada pista vem de um teste; só a soma delas desmascara.",
-        "O Ladrão de Minutos, ladrão de feira com um apito que congela os relógios, tenta tomar a encomenda. Sem "
-        "saber quem ele é, resta o confronto direto. Desmascarado diante dos feirantes, ele foge pela multidão até o "
-        "Viaduto das Engrenagens e fica encurralado; quem o seguiu sem ser visto ataca de surpresa. Pode ser vencido "
-        "ou rendido na luta.",
+        "conhece o lacre bem demais. Descobrir quem mente pede conversa, observação do lacre ou seguir um deles.",
+        "O Ladrão de Minutos, ladrão de feira com um apito que congela os relógios, tenta tomar a encomenda. Pode "
+        "ser vencido, desmascarado diante dos feirantes ou despistado no meio da multidão.",
         "Com o ladrão superado, falta decidir o relógio: entregar a Lina, devolver a Teodoro com a história ou "
         "abrir o lacre para ver o que vale tanto.",
     ),
@@ -166,62 +98,6 @@ FEIRA = MissionScript(
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial"), ("ruido", "alto")),
     abertura=_abertura("O herói sai do balcão com o relógio lacrado de Teodoro Ponteiro."),
-    # Mecânica declarada (docs/fases/fase-contratos-lote1.md): ATORES/PISTAS, no molde do livro-do-sal. O homem de
-    # luvas é o Ladrão disfarçado; só a soma das pistas (peso 3) o desmascara e marca destinatarioCerto.
-    pontos=(
-        {"id": "lacre", "rotulo": "O lacre do relógio", "onde": "barracas da feira", "ator": "homem_luvas",
-         "entrega": "A marca verdadeira de Teodoro no lacre, que o homem de luvas descreveu errado.",
-         "alimenta": "destinatarioCerto", "metodos": ["investigar"], "pistas": ["lacre"], "equivalentes": ["apito"],
-         "dica": "Vale examinar de perto o lacre do relógio e comparar com o que cada um descreveu."},
-        {"id": "frente", "rotulo": "Lina e o homem de luvas, frente a frente", "onde": "barracas da feira",
-         "ator": "homem_luvas", "entrega": "O apelido do relógio, que Lina sabe e o homem de luvas não.",
-         "alimenta": "destinatarioCerto", "metodos": ["conversar"], "pistas": ["apelido"], "equivalentes": [],
-         "dica": "Vale perguntar aos dois algo que só alguém da família de Teodoro saberia."},
-        {"id": "homem", "rotulo": "O homem de luvas cinza", "onde": "barracas da feira", "ator": "homem_luvas",
-         "entrega": "O jeito do homem de luvas: olha para as saídas e guarda um apito de latão no bolso.",
-         "alimenta": "destinatarioCerto", "metodos": ["observar", "seguir"], "pistas": ["saidas", "apito"],
-         "equivalentes": [], "dica": "Vale observar o homem de luvas cinza, ou segui-lo de longe pela feira."},
-        {"id": "barraca", "rotulo": "A barraca onde ele esperava", "onde": "barracas da feira", "ator": "homem_luvas",
-         "entrega": "Marcas de quem passou horas vigiando a estrada do Viaduto, atrás da barraca.",
-         "alimenta": "destinatarioCerto", "metodos": ["arredores"], "pistas": ["vigia"], "equivalentes": [],
-         "dica": "Vale olhar em volta da barraca onde o homem de luvas esperava."},
-    ),
-    atores=(
-        {
-            "id": "homem_luvas",
-            "perfil": "contrabandista",
-            "descricao": "finge ser o destinatário, evita chamar atenção, mente sobre o relógio e foge pela multidão "
-                         "quando desmascarado",
-            "nomePublico": "Homem de luvas cinza",
-            "referencia": "homem de luvas cinza",
-            "identidade": "é o Ladrão de Minutos disfarçado de destinatário, que vigiou a oficina de Teodoro",
-            "segredo": "viu o relógio de longe, nunca o lacre de perto, e leva no bolso o apito que congela os relógios",
-            "locais": ["barraca", "feira"],
-            "inimigoId": "ladrao_minutos",
-            "rotaFuga": "pela multidão da feira, rumo ao Viaduto das Engrenagens",
-            "destinoFuga": ["viaduto"],
-            "rastroFuga": "Relógios parados por um instante marcam o caminho dele pela multidão, até o Viaduto das "
-                          "Engrenagens.",
-            "pistasParaIdentificar": 3,
-            "marcoAoIdentificar": "destinatarioCerto",
-            "pistas": [
-                {"id": "saidas", "metodo": "observar", "cd": 12, "peso": 1,
-                 "texto": "O homem de luvas cinza olha mais para as saídas da feira do que para o relógio que diz esperar."},
-                {"id": "apelido", "metodo": "conversar", "cd": 12, "peso": 1,
-                 "texto": "Perguntados pelo apelido do relógio, Lina responde na hora, \"o Velho Teimoso\"; o homem de "
-                          "luvas desconversa."},
-                {"id": "vigia", "metodo": "arredores", "cd": 12, "peso": 1,
-                 "texto": "Atrás da barraca onde ele esperava, cascas de amendoim e um banquinho virado para a estrada "
-                          "do Viaduto: alguém vigiou o caminho por horas."},
-                {"id": "lacre", "metodo": "investigar", "cd": 13, "peso": 2,
-                 "texto": "De perto, o lacre traz a marca de Teodoro, um ponteiro torto; o homem de luvas descreveu um "
-                          "ponteiro reto."},
-                {"id": "apito", "metodo": "seguir", "cd": 13, "peso": 2,
-                 "texto": "Seguindo-o sem ser visto entre as barracas, você o vê soprar de leve um apito de latão: o "
-                          "relógio de uma barraca para por um instante."},
-            ],
-        },
-    ),
 )
 
 NINHO = MissionScript(
@@ -235,14 +111,10 @@ NINHO = MissionScript(
         "um palmo por noite.",
         "Na entrada, os degraus descem e o corpo sente que sobe. Bichos de sal cristalizado guardam os corredores e "
         "fogem da luz.",
-        "No meio do ninho, uma rachadura pulsa. Entender por que a masmorra cresce anda por pistas do motor: os "
-        "cristais das paredes, a rachadura e o caminho dos bichos de sal. Não conte a causa nem o compasso da "
-        "rachadura antes de o motor liberar as pistas.",
-        "A Matriarca de Sal Torto, uma criatura de cristal do tamanho de um cavalo, defende o núcleo, e os bichos são "
-        "a vigia dela. Quem cruza a penumbra pelo teto de cristal sem ser visto a pega desprevenida; luz acesa "
-        "denuncia quem chega, e barulho repetido faz os bichos chamarem a Matriarca. Ela pode ser vencida ou, com "
-        "muita sorte, acalmada no mesmo ritmo da rachadura: só ofereça essa saída a quem já tem a pista do ritmo. "
-        "Se a tentativa falha, ela ataca. Escondido ou não, a questão com ela se resolve cara a cara.",
+        "No meio do ninho, uma rachadura pulsa. Entender por que a masmorra cresce pede investigar os cristais, "
+        "ouvir o ritmo da rachadura ou seguir os bichos até a fonte.",
+        "A Matriarca de Sal Torto, uma criatura de cristal do tamanho de um cavalo, defende o núcleo. Pode ser "
+        "vencida, contornada pelo teto de cristal ou acalmada com o mesmo ritmo da rachadura.",
         "Com a Matriarca superada, falta decidir o núcleo: quebrar e fechar a masmorra, lacrar para a Ordem do "
         "Limiar estudar ou levar um fragmento para a Guilda.",
     ),
@@ -257,74 +129,7 @@ NINHO = MissionScript(
         ("matriarcaSuperada", "Matriarca de Sal Torto superada", "inimigo"),
         ("destinoDoNucleo", "Destino do núcleo decidido", "final"),
     ),
-    marcos_extras=(
-        # Vira dica na tela só depois da causa (app/desfecho.py), e quem tem a causa tem o ritmo (ver as pistas).
-        ("matriarcaSuperada", {
-            "como": ("lute com ela ou, com o ritmo da rachadura descoberto, tente acalmá-la com Atuação ou Persuasão: só um "
-                     "20 natural consegue, e se falhar ela ataca"),
-        }),
-        ("destinoDoNucleo", {
-            "opcoes": ("Quebrar e fechar a masmorra", "Lacrar para a Ordem do Limiar estudar",
-                       "Levar um fragmento para a Guilda"),
-            "como": "diga o que o protagonista faz com o núcleo",
-        }),
-    ),
-    # A dica dos bichos diz "sem ser visto": só andar atrás deles é ação comum, que não rola teste
-    # (app/engine/testes.py), e sem teste não há pista.
-    pontos=(
-        {"id": "cristais", "rotulo": "Os cristais das paredes", "onde": "boca do ninho", "ator": "bichos_de_sal",
-         "entrega": "Os cristais crescem em anéis, um por noite, e o mais novo ainda está úmido.",
-         "alimenta": "causaDoNinho", "metodos": ["investigar"], "pistas": ["aneis"], "equivalentes": [],
-         "dica": "Vale examinar de perto os cristais de sal das paredes."},
-        {"id": "rachadura", "rotulo": "A rachadura que pulsa", "onde": "rachadura", "ator": "bichos_de_sal",
-         "entrega": "A rachadura pulsa num compasso certo, e o núcleo responde a ele.",
-         "alimenta": "causaDoNinho", "metodos": ["observar"], "pistas": ["ritmo"], "equivalentes": ["descarga"],
-         "dica": "Vale observar a rachadura com calma, de ouvido colado na parede."},
-        {"id": "bichos", "rotulo": "Os bichos de sal: para onde vão", "onde": "corredores", "ator": "bichos_de_sal",
-         "entrega": "Os bichos carregam sal para o meio do ninho e voltam vazios.",
-         "alimenta": "causaDoNinho", "metodos": ["seguir", "arredores"], "pistas": ["descarga", "trilha"],
-         "equivalentes": [], "dica": "Vale seguir um bicho de sal carregado, sem ser visto."},
-    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
-    atores=(
-        {
-            "id": "bichos_de_sal",
-            # Perfil que espreita, muda de lugar e salta: as reações visíveis dele não falam em arma.
-            "perfil": "assassino",
-            "coragem": 4,
-            "descricao": ("bando de bichos de sal cristalizado que vigia os corredores: são bichos, não falam; fogem da "
-                          "luz, somem nas frestas, carregam sal nas costas e estalam para chamar a Matriarca"),
-            "nomePublico": "Bando de bichos de sal",
-            "referencia": "bando de bichos de sal",
-            "nomeReal": "Cortejo do núcleo",
-            "identidade": ("é o cortejo que alimenta o núcleo: a masmorra cresce porque o núcleo pulsa no ritmo da "
-                           "rachadura e os bichos levam sal novo para ela"),
-            "segredo": ("o compasso da rachadura é de duas batidas curtas e uma longa; na longa o núcleo engole o sal, e o "
-                        "mesmo compasso acalma a Matriarca"),
-            "locais": ["ninho", "corredor", "rachadura", "cristal", "nucleo"],
-            # Sem inimigoId: a Matriarca mantém nome e ficha, e vencê-la não entrega a causa. Como aliada, é ela (a
-            # mesma do final_enemy, pelo id) que os bichos chamam quando o barulho os deixa hostis.
-            "aliado": {"id": "matriarca_sal_torto", "nome": "Matriarca de Sal Torto"},
-            "pistasParaIdentificar": 3,
-            "marcoAoIdentificar": "causaDoNinho",
-            # Só "ritmo" e "descarga" contam o compasso, e sem uma delas o peso para em 2: causa descoberta é ritmo
-            # descoberto. "trilha" vem logo depois de "aneis" para o crítico de uma não fechar a causa sozinho.
-            "pistas": [
-                {"id": "aneis", "metodo": "investigar", "cd": 12, "peso": 1,
-                 "texto": "Os cristais crescem em anéis, como tronco de árvore: um anel por noite, de um palmo. O mais novo "
-                          "ainda está úmido, feito de sal que não é desta parede."},
-                {"id": "trilha", "metodo": "arredores", "cd": 12, "peso": 1,
-                 "texto": "Riscos de sal fresco marcam o chão dos corredores. Os que vão para o meio do ninho são fundos, de "
-                          "bicho carregado; os que voltam mal arranham a pedra."},
-                {"id": "ritmo", "metodo": "observar", "cd": 13, "peso": 2,
-                 "texto": "A rachadura pulsa num compasso certo: duas batidas curtas e uma longa. Na longa, algo lá no fundo "
-                          "responde igual, e as paredes estalam."},
-                {"id": "descarga", "metodo": "seguir", "cd": 14, "peso": 2,
-                 "texto": "Seguindo os bichos sem ser visto, você os vê despejar sal novo na rachadura, no compasso dela: "
-                          "duas batidas curtas e uma longa. Na longa, o sal some e a parede avança um dedo."},
-            ],
-        },
-    ),
     abertura=_abertura("O herói chega à boca do Ninho Raso, nas Salinas do Relento."),
 )
 
@@ -338,15 +143,11 @@ ESTRADA = MissionScript(
         _ENTREGA + " Vesta Rescaldo, bibliotecária de Cinzário, manda dizer que as caravanas de livros estão "
         "sendo roubadas na Estrada de Brasa.",
         "A estrada atravessa um campo de cinza quente. As carroças queimadas mostram que os salteadores só levam "
-        "livros e deixam o resto. Do alto do campo de cinza, Brasão Varreira e o bando vigiam quem mexe nas "
-        "carroças.",
-        "O esconderijo fica num arquivo desabado. Por que o bando quer livros é do motor: interrogar um carroceiro, "
-        "examinar os volumes abandonados ou seguir as pegadas de cinza. O depoimento do carroceiro sozinho só "
-        "levanta suspeita; a prova pede uma segunda evidência.",
-        "Brasão Varreira, chefe do bando, defende o arquivo com uma corrente em brasa. Pode ser vencido; com o "
-        "motivo descoberto, também convencido ou cercado com ajuda dos carroceiros, que só se arriscam se souberem "
-        "o motivo e entram na luta quando chamados. Sem o motivo, resta o confronto. Apertado, ele foge pelo campo "
-        "de cinza até o arquivo e deixa rastro.",
+        "livros e deixam o resto.",
+        "O esconderijo fica num arquivo desabado. Descobrir por que o bando quer livros pede interrogar um "
+        "carroceiro, examinar os volumes abandonados ou seguir as pegadas de cinza.",
+        "Brasão Varreira, chefe do bando, defende o arquivo com uma corrente em brasa. Pode ser vencido, convencido "
+        "(o bando rouba livros para trocar por comida) ou cercado com ajuda dos carroceiros.",
         "Com Brasão superado, falta decidir o bando: entregar à guarda de Cinzário, deixar que troquem trabalho "
         "por comida na biblioteca de Vesta ou expulsá-los da estrada.",
     ),
@@ -363,75 +164,6 @@ ESTRADA = MissionScript(
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     abertura=_abertura("O herói chega à primeira carroça queimada da Estrada de Brasa."),
-    # Mecânica declarada (docs/fases/fase-contratos-lote2.md): ATORES/PISTAS + ALIADOS. O segredo do Brasão é o
-    # motivo, não o nome: só a soma das pistas (peso 3, duas evidências) o prova e marca motivoDoBando. Com o motivo,
-    # convencer vale CD (superacao) e os carroceiros entram na luta (aliadoDoHeroi); o carroceiro é testemunha.
-    pontos=(
-        {"id": "carroceiro", "rotulo": "O carroceiro da primeira carroça", "onde": "primeira carroça queimada",
-         "ator": "brasao", "entrega": "O que o carroceiro viu dos salteadores: magros, só atrás de livros, perguntando "
-         "onde se troca livro velho.", "alimenta": "motivoDoBando", "metodos": ["conversar"], "pistas": ["depoimento"],
-         "equivalentes": [], "dica": "Vale interrogar o carroceiro sobre o que os salteadores levaram e disseram."},
-        {"id": "volumes", "rotulo": "Os volumes abandonados", "onde": "primeira carroça queimada", "ator": "brasao",
-         "entrega": "Os preços de troca riscados a carvão nos livros que o bando deixou cair.",
-         "alimenta": "motivoDoBando", "metodos": ["investigar"], "pistas": ["volumes"], "equivalentes": [],
-         "dica": "Vale examinar de perto os volumes largados na beira da estrada."},
-        {"id": "pegadas", "rotulo": "As pegadas de cinza", "onde": "campo de cinza quente", "ator": "brasao",
-         "entrega": "O rastro do bando até o arquivo, passando pelo acampamento sem comida.",
-         "alimenta": "motivoDoBando", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
-         "dica": "Vale ler as pegadas de cinza no chão e ver por onde o bando passa."},
-    ),
-    atores=(
-        {
-            "id": "brasao",
-            "perfil": "contrabandista",
-            "descricao": "chefe de um bando faminto: vigia a estrada de longe, esconde o que leva, foge para o arquivo "
-                         "quando apertado e luta quando encurralado",
-            "coragem": 3, "hostilidade": 2, "percepcao": 3,
-            "nomePublico": "Brasão Varreira",
-            "nomeReal": "Brasão Varreira",
-            "referencia": "o chefe dos salteadores",
-            "identidade": "é o chefe do bando de salteadores da Estrada de Brasa",
-            "segredo": "o bando passa fome: rouba só livros para trocar por comida com um receptador do Cinzário",
-            "termos": ["livros por comida"],
-            "revelacao": "As pistas se encaixam: o bando de Brasão passa fome e rouba livros para trocar por comida.",
-            "locais": ["carroca", "estrada", "cinza", "arquivo"],
-            "inimigoId": "brasao_varreira",
-            "rotaFuga": "pelo campo de cinza, rumo ao arquivo desabado",
-            "destinoFuga": ["arquivo"],
-            "rastroFuga": "Pegadas de cinza ainda quente saem da estrada e seguem até o arquivo desabado.",
-            "pistasParaIdentificar": 3,
-            "marcoAoIdentificar": "motivoDoBando",
-            "pistas": [
-                # O depoimento sozinho (peso 2) é suspeita; qualquer segunda evidência fecha o motivo.
-                {"id": "depoimento", "metodo": "conversar", "cd": 13, "peso": 2,
-                 "testemunha": {"nome": "o carroceiro", "chave": "carroceir"},
-                 "texto": "O carroceiro conta que os salteadores eram magros demais, mal aguentavam os caixotes de "
-                          "livros, deixaram o pão e a prata, e um deles perguntou onde se troca livro velho no Cinzário."},
-                {"id": "volumes", "metodo": "investigar", "cd": 12, "peso": 2,
-                 "texto": "Nos volumes largados na beira da estrada, cada livro tem um preço riscado a carvão na guarda, "
-                          "como nas bancas de troca do Cinzário: um saco de farinha, meio queijo, três pães."},
-                {"id": "pegadas", "metodo": "arredores", "cd": 12, "peso": 1,
-                 "texto": "As pegadas de cinza vão até o arquivo desabado e passam por um acampamento com panelas "
-                          "raspadas até o fundo e nenhuma comida."},
-            ],
-            "superacao": {
-                "pericias": ["persuasao"], "cd": 14,
-                "motivo": "o motivo descoberto (a fome do bando) dá matéria à conversa",
-                "linha": "Brasão Varreira ouve a proposta de comida em troca de trabalho, não de livros, baixa a "
-                         "corrente em brasa e deixa de ser obstáculo.",
-            },
-            "aliadoDoHeroi": {
-                "nome": "Carroceiros da estrada", "icone": "🛞",
-                "chamado": r"\bcarroceir\w*\b.*\b(ajud\w*|cerc\w*|cerqu\w*|venham|agora)\b|"
-                           r"\b(chamo|chamar|grito|peco ajuda|pedir ajuda|sinal|assobio)\b.*\bcarroceir\w*",
-                "ataque": 4, "dado": 6, "danoMod": 1, "tipoDano": "contundente", "rodadas": 3,
-                "chega": "Os carroceiros fecham o cerco com forcados e lanternas: Brasão Varreira fica sem rota de "
-                         "fuga pelo campo de cinza.",
-                "recusa": "Os carroceiros balançam a cabeça: ninguém enfrenta o bando sem saber por que eles atacam.",
-                "espera": "Os carroceiros aceitam ajudar e esperam o seu sinal: chame-os quando a luta começar.",
-            },
-        },
-    ),
 )
 
 CONTRAPESO = MissionScript(
@@ -788,13 +520,17 @@ PEDAGIO = MissionScript(
         _ENTREGA + " A Vila Seca, na serra do Gume, paga pedágio em ferro ao Senhor Bráulio Pedágio desde que ele "
         "tomou a única ponte da estrada. A vila já derreteu panelas e enxadas para pagar, e o ferro some. "
         "Contrato de rank C.",
-        "Rosália Tento, escriturária da vila, acompanha o herói com o caderno de cobranças. Conhece cada capanga "
-        "pelo nome, e os mastins de ferro de Bráulio abanam o rabo quando ela passa.",
-        "Para chegar a Bráulio é preciso entender o pedágio: seguir as carroças de ferro até o casarão da ponte, "
-        "ler os recibos que ele assina ou descobrir por que Rosália trabalha para ele às escondidas, com o pai "
-        "preso no porão do casarão.",
-        "Bráulio Pedágio defende a ponte com o machado grande e a pele dura como ferro batido. Pode ser vencido, "
-        "desafiado diante da vila inteira ou deixado sem capangas, se a vila parar de pagar no mesmo dia.",
+        "Rosália Tento, escriturária da vila, acompanha o herói com o caderno de cobranças e conhece cada capanga "
+        "pelo nome. O que ela sabe do pedágio fica a cargo do motor: as pistas vêm dos recibos, dos mastins de "
+        "ferro, do rastro das carroças, de uma conversa com ela ou de segui-la de longe. A soma das pistas mostra "
+        "só o que ela faz, não por quê; não conte o motivo dela antes de o motor confirmar.",
+        "O ferro some no casarão da ponte, vigiado por um capataz de chapéu de couro e pelos mastins. O que o "
+        "casarão esconde no porão também é do motor: entrar pelos fundos sem ser visto, seguir o capataz, "
+        "distraí-lo, interrogá-lo ou examinar os fundos. Visto, o capataz fica alerta e, hostil, chama os "
+        "capangas de Bráulio.",
+        "Bráulio Pedágio defende a ponte com o machado grande e a pele dura como ferro batido. Pode ser vencido "
+        "ou desafiado diante da vila inteira. Se a vila parar de pagar, os capangas largam a cancela e ele luta "
+        "sozinho; senão, quem guarda o casarão chama os capangas para a luta.",
         "Com Bráulio superado, falta decidir o pedágio: derrubar a cancela e abrir a ponte para todos, deixar a "
         "vila cobrar o pedágio para refazer o que derreteu ou entregar a ponte e os recibos à Guilda.",
     ),
@@ -807,12 +543,143 @@ PEDAGIO = MissionScript(
                        ("resistencias", ("cortante",))),
     markers=(
         ("ferroRastreado", "Destino do ferro do pedágio descoberto", "narrativo"),
+        ("paiLocalizado", "Segredo do porão do casarão descoberto", "narrativo"),
         ("braulioSuperado", "Bráulio Pedágio superado", "inimigo"),
         ("destinoDoPedagio", "Destino do pedágio decidido", "final"),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     abertura=_abertura("O herói chega à cancela da ponte da Vila Seca, onde uma fila de moradores espera para "
                        "pagar em ferro."),
+    # Mecânica declarada (docs/fases/fase-contratos-pedagio.md): INVESTIGAÇÃO com testemunha comprometida +
+    # INFILTRAÇÃO. Rosália em duas camadas (campo `coacao` de app/engine/npcs.py): as pistas dela revelam a
+    # colaboração (ferroRastreado); a coerção só com a pista `noite` ou com o porão (paiLocalizado), achado
+    # pelo capataz do casarão (furtividade/seguir, interrogatório, distração ou exame dos fundos).
+    pontos=(
+        {"id": "recibos", "rotulo": "Os recibos do pedágio", "onde": "cancela da ponte", "ator": "rosalia",
+         "entrega": "Os recibos de Bráulio têm a letra miúda do caderno de Rosália.",
+         "alimenta": "ferroRastreado", "metodos": ["investigar"], "pistas": ["recibos"], "equivalentes": [],
+         "dica": "Vale examinar de perto os recibos que Bráulio assina e comparar com o caderno de cobranças."},
+        {"id": "mastins", "rotulo": "Os mastins de ferro", "onde": "cancela da ponte", "ator": "rosalia",
+         "entrega": "Os mastins de Bráulio tratam Rosália como gente da casa.",
+         "alimenta": "ferroRastreado", "metodos": ["observar"], "pistas": ["mastins"], "equivalentes": [],
+         "dica": "Vale observar como os mastins de ferro reagem a quem passa pela cancela."},
+        {"id": "carrocas", "rotulo": "O rastro das carroças de ferro", "onde": "rua das carroças", "ator": "rosalia",
+         "entrega": "As carroças de ferro vão para o casarão da ponte, na hora que o caderno de Rosália marca.",
+         "alimenta": "ferroRastreado", "metodos": ["arredores"], "pistas": ["carrocas"], "equivalentes": [],
+         "dica": "Vale olhar os sulcos das rodas na rua das carroças e para onde eles vão."},
+        {"id": "rosalia", "rotulo": "Rosália, a escriturária", "onde": "vila", "ator": "rosalia",
+         "entrega": "O jeito de Rosália quando o assunto é o casarão, e aonde ela vai à noite.",
+         "alimenta": "ferroRastreado", "metodos": ["conversar", "seguir"], "pistas": ["silencio", "noite"],
+         "equivalentes": [], "dica": "Vale conversar com Rosália sobre o casarão, ou segui-la de longe à noite."},
+        {"id": "capataz", "rotulo": "O capataz de chapéu de couro", "onde": "casarão da ponte", "ator": "capataz",
+         "entrega": "O caminho do capataz até o porão, e o que ele leva para lá.",
+         "alimenta": "paiLocalizado", "metodos": ["seguir", "observar", "conversar"],
+         "pistas": ["porao", "chave", "bebida"], "equivalentes": [],
+         "dica": "Vale seguir o capataz sem ser visto, observar o que ele carrega ou puxar conversa com ele."},
+        {"id": "fundos", "rotulo": "Os fundos do casarão", "onde": "casarão da ponte", "ator": "capataz",
+         "entrega": "A grade rente ao chão nos fundos do casarão, e a hora em que os mastins comem.",
+         "alimenta": "paiLocalizado", "metodos": ["investigar", "arredores"], "pistas": ["grade", "troca"],
+         "equivalentes": [], "dica": "Vale examinar os fundos do casarão, longe da porta da frente."},
+    ),
+    atores=(
+        {
+            # Primeiro na lista: no casarão, a ação sem nome mira quem guarda o lugar, não quem acompanha o herói.
+            "id": "capataz",
+            "perfil": "guarda",
+            "hostilidade": 4,  # sozinho com os mastins no casarão: suspeita alta vira luta, com os capangas
+            "percepcao": 3,  # os mastins farejam junto: passiva 13, 18 procurando
+            "descricao": "vigia o casarão com os mastins, desce à cozinha duas vezes por dia com pão e água, confere "
+                         "barulhos e chama os capangas de Bráulio quando vê um intruso",
+            "nomePublico": "Capataz de chapéu de couro",
+            "referencia": "capataz",
+            "nomeReal": "o carcereiro do porão do casarão",
+            "identidade": "é o carcereiro de Anselmo Tento, pai de Rosália, preso no porão do casarão para obrigá-la "
+                          "a escrever os recibos de Bráulio",
+            "segredo": "o porão fica sob a cozinha; a grade de respiro dá para os fundos, rente ao chão",
+            "termos": ["Anselmo"],
+            "locais": ["casarao", "porao", "fundos", "cozinha"],
+            "inimigoId": "capangas_braulio",
+            "aliado": {"id": "capangas_braulio", "nome": "Capangas de Bráulio", "vida": 14, "ca": 13, "ataque": 4,
+                       "dado": 6, "danoMod": 2, "tipoDano": "contundente"},
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "paiLocalizado",
+            "pistas": [
+                {"id": "chave", "metodo": "observar", "cd": 13, "peso": 1,
+                 "texto": "O capataz leva no cinto uma chave grande que não abre nenhuma porta da frente, e desce à "
+                          "cozinha com pão e uma caneca d'água."},
+                {"id": "troca", "metodo": "arredores", "cd": 13, "peso": 1,
+                 "texto": "Ao meio-dia os mastins comem nos fundos e o capataz sobe para a cancela: os fundos ficam "
+                          "sem vigia por um bom tempo."},
+                {"id": "bebida", "metodo": "conversar", "cd": 14, "peso": 2,
+                 "texto": "Solto na conversa, o capataz ri: \"o velho lá de baixo é a coleira da escriturária; "
+                          "enquanto ele come, ela escreve\"."},
+                {"id": "grade", "metodo": "investigar", "cd": 15, "peso": 2,
+                 "texto": "Nos fundos, uma grade de respiro rente ao chão dá para um porão sob a cozinha. Lá dentro, "
+                          "uma caneca de lata e alguém que tosse baixinho."},
+                {"id": "porao", "metodo": "seguir", "cd": 14, "peso": 3,
+                 "texto": "Seguindo o capataz sem ser visto pela porta dos fundos, você o vê descer ao porão sob a "
+                          "cozinha. Acorrentado lá embaixo, um velho magro pergunta pela filha: é Anselmo Tento, o "
+                          "pai de Rosália."},
+            ],
+        },
+        {
+            "id": "rosalia",
+            # Contrabandista: desconversa com meias-verdades e, acusada, foge (evasivo só tem "fugir"; o civil
+            # sorteava entre fugir e pedir ajuda, e a fuga para o casarão é a consequência declarada).
+            "perfil": "contrabandista",
+            "percepcao": 1,
+            "descricao": "acompanha o herói com o caderno de cobranças, ajuda no que pode, desconversa sobre o "
+                         "casarão e foge para lá se for acusada",
+            "nomePublico": "Rosália, a escriturária",
+            "referencia": "Rosália",
+            "nomeReal": "Rosália Tento, informante às escondidas",
+            "identidade": "trabalha para Bráulio às escondidas: escreve os recibos dele e marca no caderno a hora "
+                          "das carroças de ferro que levam o pedágio para o casarão da ponte",
+            "segredo": "a letra dos recibos é a dela, e ela sabe para onde vai cada carroça de ferro",
+            "termos": ["informante"],
+            "locais": ["cancela", "vila", "carroca", "rua"],
+            "rotaFuga": "pela ponte, para dentro do casarão de Bráulio",
+            "destinoFuga": ["casarao"],
+            "rastroFuga": "Pegadas leves e uma folha caída do caderno de cobranças levam pela ponte até o casarão "
+                          "de Bráulio.",
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "ferroRastreado",
+            "coacao": {
+                "marco": "paiLocalizado",
+                "pistas": ["noite"],
+                "coercao": "o pai dela, Anselmo Tento, está preso no porão do casarão; ela trabalha para Bráulio "
+                           "para que ele continue vivo",
+                "avisa": "capataz",
+                "aviso": "Do outro lado da ponte, os mastins do casarão latem e as tochas da cancela se acendem.",
+                "aliada": "Rosália desaba: o pai está preso no porão do casarão, e cada recibo é o preço da vida "
+                          "dele. Daqui em diante, ela está do seu lado.",
+                "notaAliada": "conta o que sabe do casarão, guia o herói pela vila e não foge nem o trai",
+                "entrega": {"ator": "capataz", "pista": "troca"},
+                "vila": {"ator": "capataz", "flag": "vilaParouDePagar",
+                         "texto": "Rosália corre a vila com a notícia do porão: ninguém paga o pedágio hoje. Sem o "
+                                  "ferro, os capangas de Bráulio largam a cancela.",
+                         "nota": "A vila parou de pagar: Bráulio está sem capangas e pode ser desafiado diante da "
+                                 "vila inteira."},
+            },
+            "pistas": [
+                {"id": "mastins", "metodo": "observar", "cd": 12, "peso": 1,
+                 "texto": "Os mastins de ferro de Bráulio, que rosnam para a vila inteira, abanam o rabo para Rosália "
+                          "como para gente da casa."},
+                {"id": "silencio", "metodo": "conversar", "cd": 13, "peso": 1,
+                 "texto": "Quando o assunto é o casarão, Rosália fecha o caderno, muda de assunto e jura que só faz "
+                          "as contas da vila."},
+                {"id": "recibos", "metodo": "investigar", "cd": 14, "peso": 2,
+                 "texto": "Os recibos que Bráulio assina têm a mesma letra miúda do caderno de cobranças: é Rosália "
+                          "quem os escreve."},
+                {"id": "carrocas", "metodo": "arredores", "cd": 14, "peso": 1,
+                 "texto": "Os sulcos das carroças de ferro vão da vila ao casarão da ponte, e o caderno de Rosália "
+                          "marca a hora exata de cada uma."},
+                {"id": "noite", "metodo": "seguir", "cd": 15, "peso": 1,
+                 "texto": "Seguindo Rosália de longe à noite, você a vê ajoelhar nos fundos do casarão e passar pão "
+                          "por uma grade rente ao chão. Uma voz de velho responde lá de baixo: \"filha\"."},
+            ],
+        },
+    ),
 )
 
 CONTRATOS: tuple[MissionScript, ...] = (HORTO, FEIRA, NINHO, ESTRADA, CONTRAPESO, VALE, PEDAGIO, POCO, TORRES, FENDA,
