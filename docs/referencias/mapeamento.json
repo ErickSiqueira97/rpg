@@ -116,7 +116,7 @@
    },
    "missao_solo": {
     "E": 4,
-    "D": 4,
+    "D": 5,
     "C": 4,
     "B": 3,
     "A": 7,
@@ -154,7 +154,7 @@
    },
    "missao_solo": {
     "E": 4,
-    "D": 4,
+    "D": 5,
     "C": 4,
     "B": 3,
     "A": 7,
@@ -3564,6 +3564,25 @@
     "virada": "Aldrek não quer um exército de sombras: quer o próprio nome de volta. Ser lembrado o enfraquece — e é a família de Brás que jurou apagá-lo do mundo.",
     "proximo": "",
     "forma": "npc_volta"
+   }
+  },
+  {
+   "id": "longa-geada-de-vau-das-candeias",
+   "tipo": "missao_solo",
+   "nome": "A Longa Geada de Vau das Candeias",
+   "rank": "D",
+   "rank_no_codigo": "D",
+   "registro": "CATALOG",
+   "nivel": 3,
+   "status": "jogavel",
+   "arcos": [],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "O inverno que não parte de Vau das Candeias é Rimo-Pardo, o cervo da geada do Altar de Gelo, esperando a volta do Lume de Degelo, que o avô de Gerlo Cardo tirou do altar há quarenta anos.",
+    "pergunta": "Por que o inverno não parte de Vau das Candeias?",
+    "virada": "Rimo-Pardo não amaldiçoou a vila: ele só guarda o inverno até o fogo da primavera voltar. Quem segura a primavera longe é Vau das Candeias, que acende as velas com a brasa roubada, e é Gerlo quem a carrega.",
+    "proximo": "",
+    "forma": "consequencia"
    }
   },
   {
@@ -10093,7 +10112,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 225,
+ "bestiario_hoje": 226,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",
