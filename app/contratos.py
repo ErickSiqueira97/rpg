@@ -111,10 +111,14 @@ NINHO = MissionScript(
         "um palmo por noite.",
         "Na entrada, os degraus descem e o corpo sente que sobe. Bichos de sal cristalizado guardam os corredores e "
         "fogem da luz.",
-        "No meio do ninho, uma rachadura pulsa. Entender por que a masmorra cresce pede investigar os cristais, "
-        "ouvir o ritmo da rachadura ou seguir os bichos até a fonte.",
-        "A Matriarca de Sal Torto, uma criatura de cristal do tamanho de um cavalo, defende o núcleo. Pode ser "
-        "vencida, contornada pelo teto de cristal ou acalmada com o mesmo ritmo da rachadura.",
+        "No meio do ninho, uma rachadura pulsa. Entender por que a masmorra cresce anda por pistas do motor: os "
+        "cristais das paredes, a rachadura e o caminho dos bichos de sal. Não conte a causa nem o compasso da "
+        "rachadura antes de o motor liberar as pistas.",
+        "A Matriarca de Sal Torto, uma criatura de cristal do tamanho de um cavalo, defende o núcleo, e os bichos são "
+        "a vigia dela. Quem cruza a penumbra pelo teto de cristal sem ser visto a pega desprevenida; luz acesa "
+        "denuncia quem chega, e barulho repetido faz os bichos chamarem a Matriarca. Ela pode ser vencida ou, com "
+        "muita sorte, acalmada no mesmo ritmo da rachadura: só ofereça essa saída a quem já tem a pista do ritmo. "
+        "Se a tentativa falha, ela ataca. Escondido ou não, a questão com ela se resolve cara a cara.",
         "Com a Matriarca superada, falta decidir o núcleo: quebrar e fechar a masmorra, lacrar para a Ordem do "
         "Limiar estudar ou levar um fragmento para a Guilda.",
     ),
@@ -129,7 +133,74 @@ NINHO = MissionScript(
         ("matriarcaSuperada", "Matriarca de Sal Torto superada", "inimigo"),
         ("destinoDoNucleo", "Destino do núcleo decidido", "final"),
     ),
+    marcos_extras=(
+        # Vira dica na tela só depois da causa (app/desfecho.py), e quem tem a causa tem o ritmo (ver as pistas).
+        ("matriarcaSuperada", {
+            "como": ("lute com ela ou, com o ritmo da rachadura descoberto, tente acalmá-la com Atuação ou Persuasão: só um "
+                     "20 natural consegue, e se falhar ela ataca"),
+        }),
+        ("destinoDoNucleo", {
+            "opcoes": ("Quebrar e fechar a masmorra", "Lacrar para a Ordem do Limiar estudar",
+                       "Levar um fragmento para a Guilda"),
+            "como": "diga o que o protagonista faz com o núcleo",
+        }),
+    ),
+    # A dica dos bichos diz "sem ser visto": só andar atrás deles é ação comum, que não rola teste
+    # (app/engine/testes.py), e sem teste não há pista.
+    pontos=(
+        {"id": "cristais", "rotulo": "Os cristais das paredes", "onde": "boca do ninho", "ator": "bichos_de_sal",
+         "entrega": "Os cristais crescem em anéis, um por noite, e o mais novo ainda está úmido.",
+         "alimenta": "causaDoNinho", "metodos": ["investigar"], "pistas": ["aneis"], "equivalentes": [],
+         "dica": "Vale examinar de perto os cristais de sal das paredes."},
+        {"id": "rachadura", "rotulo": "A rachadura que pulsa", "onde": "rachadura", "ator": "bichos_de_sal",
+         "entrega": "A rachadura pulsa num compasso certo, e o núcleo responde a ele.",
+         "alimenta": "causaDoNinho", "metodos": ["observar"], "pistas": ["ritmo"], "equivalentes": ["descarga"],
+         "dica": "Vale observar a rachadura com calma, de ouvido colado na parede."},
+        {"id": "bichos", "rotulo": "Os bichos de sal: para onde vão", "onde": "corredores", "ator": "bichos_de_sal",
+         "entrega": "Os bichos carregam sal para o meio do ninho e voltam vazios.",
+         "alimenta": "causaDoNinho", "metodos": ["seguir", "arredores"], "pistas": ["descarga", "trilha"],
+         "equivalentes": [], "dica": "Vale seguir um bicho de sal carregado, sem ser visto."},
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "bichos_de_sal",
+            # Perfil que espreita, muda de lugar e salta: as reações visíveis dele não falam em arma.
+            "perfil": "assassino",
+            "coragem": 4,
+            "descricao": ("bando de bichos de sal cristalizado que vigia os corredores: são bichos, não falam; fogem da "
+                          "luz, somem nas frestas, carregam sal nas costas e estalam para chamar a Matriarca"),
+            "nomePublico": "Bando de bichos de sal",
+            "referencia": "bando de bichos de sal",
+            "nomeReal": "Cortejo do núcleo",
+            "identidade": ("é o cortejo que alimenta o núcleo: a masmorra cresce porque o núcleo pulsa no ritmo da "
+                           "rachadura e os bichos levam sal novo para ela"),
+            "segredo": ("o compasso da rachadura é de duas batidas curtas e uma longa; na longa o núcleo engole o sal, e o "
+                        "mesmo compasso acalma a Matriarca"),
+            "locais": ["ninho", "corredor", "rachadura", "cristal", "nucleo"],
+            # Sem inimigoId: a Matriarca mantém nome e ficha, e vencê-la não entrega a causa. Como aliada, é ela (a
+            # mesma do final_enemy, pelo id) que os bichos chamam quando o barulho os deixa hostis.
+            "aliado": {"id": "matriarca_sal_torto", "nome": "Matriarca de Sal Torto"},
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "causaDoNinho",
+            # Só "ritmo" e "descarga" contam o compasso, e sem uma delas o peso para em 2: causa descoberta é ritmo
+            # descoberto. "trilha" vem logo depois de "aneis" para o crítico de uma não fechar a causa sozinho.
+            "pistas": [
+                {"id": "aneis", "metodo": "investigar", "cd": 12, "peso": 1,
+                 "texto": "Os cristais crescem em anéis, como tronco de árvore: um anel por noite, de um palmo. O mais novo "
+                          "ainda está úmido, feito de sal que não é desta parede."},
+                {"id": "trilha", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Riscos de sal fresco marcam o chão dos corredores. Os que vão para o meio do ninho são fundos, de "
+                          "bicho carregado; os que voltam mal arranham a pedra."},
+                {"id": "ritmo", "metodo": "observar", "cd": 13, "peso": 2,
+                 "texto": "A rachadura pulsa num compasso certo: duas batidas curtas e uma longa. Na longa, algo lá no fundo "
+                          "responde igual, e as paredes estalam."},
+                {"id": "descarga", "metodo": "seguir", "cd": 14, "peso": 2,
+                 "texto": "Seguindo os bichos sem ser visto, você os vê despejar sal novo na rachadura, no compasso dela: "
+                          "duas batidas curtas e uma longa. Na longa, o sal some e a parede avança um dedo."},
+            ],
+        },
+    ),
     abertura=_abertura("O herói chega à boca do Ninho Raso, nas Salinas do Relento."),
 )
 
