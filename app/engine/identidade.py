@@ -59,6 +59,13 @@ def nome_conhecido(ator: dict) -> str:
     return real if e_nome and not npcs.mesma_pessoa(real, _titulo(publico)) else publico
 
 
+def partes_do_nome(ator: dict) -> list[str]:
+    """"Elói" e "Varela", de "Elói Varela": só depois da revelação e quando o nome real é nome próprio."""
+    if not ator.get("revelado") or not _nome_proprio(ator.get("nomeReal")):
+        return []
+    return [p for p in _titulo(ator.get("nomeReal")).split() if len(p) >= 4]
+
+
 def descoberta(ator: dict) -> str:
     """A pessoa e o que se descobriu dela, numa frase só: "Guardião do Farol de Véspera é Elói Varela"."""
     publico, real = str(ator.get("nomePublico") or ""), _titulo(ator.get("nomeReal"))

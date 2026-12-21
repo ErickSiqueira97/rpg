@@ -154,6 +154,15 @@ def test_pista_e_resumo_nao_guardam_passagem_que_o_motor_nao_deu(roteiro, lugar,
     assert diario_guilda.linha_do_resumo(mentira, world, novo) == mentira
 
 
+@pytest.mark.parametrize("frase", [
+    MENTIRA, "Elói deixa você subir.", "O Guardião abre caminho até a lâmpada.", "Varela, cansado, se rende."])
+def test_as_formas_da_mentira_do_playtest_nao_passam(frase):
+    world = _mundo(STARTER, "Topo do farol")
+    _identificar(world)
+    world = _derrubar(world)
+    assert "em combate: Elói Varela caiu" in diario_guilda.linha_do_resumo(frase, _mundo(STARTER), world)
+
+
 def test_frase_que_nao_afirma_passagem_continua_valendo():
     world = _mundo(STARTER)
     _identificar(world)

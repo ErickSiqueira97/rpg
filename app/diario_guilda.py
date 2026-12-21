@@ -172,7 +172,7 @@ _PASSAGEM = (r"(?:permit(?:e|iu)|autoriz(?:a|ou)|libera(?:ou)? (?:a )?(?:passage
 
 def passagem_desmentida(world: dict, texto: str) -> bool:
     """O texto da IA afirma que um inimigo da missão deu passagem, e o motor não o deu por superado nem rendido."""
-    from app.engine.identidade import desfecho_do_inimigo, nomes_da_pessoa
+    from app.engine.identidade import desfecho_do_inimigo, nomes_da_pessoa, partes_do_nome
     from app.engine.npcs import ator_do_inimigo
 
     dobrado = _fold(texto)
@@ -180,7 +180,8 @@ def passagem_desmentida(world: dict, texto: str) -> bool:
         if not isinstance(enemy, dict) or desfecho_do_inimigo(enemy) not in {"", "combate"}:
             continue
         ator = ator_do_inimigo(world, enemy) or {}
-        nomes = [*nomes_da_pessoa(world, str(enemy.get("nome") or "")), str(ator.get("referencia") or "")]
+        nomes = [*nomes_da_pessoa(world, str(enemy.get("nome") or "")), str(ator.get("referencia") or ""),
+                 *partes_do_nome(ator)]
         for nome in {_fold(n).split(",")[0] for n in nomes if n}:
             achado = re.search(rf"\b{re.escape(nome)}\b([^.!?;]{{0,40}}?)\b{_PASSAGEM}", dobrado)
             if achado and not re.search(r"\b(nao|nunca|nem|jamais|se|sem)\b", achado.group(1)):
