@@ -778,7 +778,7 @@ CADERNO = MissionScript(
         ("escribaSuperado", "Escriba Sem Sombra superado", "inimigo"),
         ("destinoDoCaderno", "Destino do caderno decidido", "final"),
     ),
-    ambiente=(("luz", "penumbra"), ("cobertura", "total")),
+    ambiente=(("luz", "penumbra"), ("cobertura", "densa")),
     abertura=_abertura("O herói empurra a porta do Arquivo Queimado, e a cinza das estantes sobe no ar parado."),
 )
 
@@ -849,7 +849,7 @@ ESTALAGEM = MissionScript(
         ("estalajadeiraSuperada", "Estalajadeira de Mil Chaves superada", "inimigo"),
         ("destinoDaEstalagem", "Destino da estalagem decidido", "final"),
     ),
-    ambiente=(("luz", "penumbra"), ("cobertura", "total")),
+    ambiente=(("luz", "penumbra"), ("cobertura", "densa")),
     abertura=_abertura("O herói para diante da Estalagem das Mil Chaves, onde a tinta das paredes ainda escorre."),
 )
 
