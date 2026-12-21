@@ -1840,7 +1840,10 @@ function mostrarLobby() {
 async function atualizarTopo() {
   if (!jogadorId) return;
   try {
-    aplicarTopo(await api("/api/topo" + (cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : "")));
+    const topo = await api("/api/topo" + (cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : ""));
+    aplicarTopo(topo);
+    // Só o /api/topo do lobby traz o evento: o topo da mesa (rpgTopoDaMesa) não mexe na faixa.
+    if (topo) mostrarEvento(topo.evento);
   } catch { /* o topo fica como estava */ }
 }
 function aplicarTopo(t) {
@@ -1857,6 +1860,22 @@ function aplicarTopo(t) {
   }
   atualizarHudMoedas();
 }
+// Evento sazonal no ar (app/eventos.py): a chamada do topo e a entrada do portal, uma faixa só. Quem decide se está no
+// ar é o servidor: sem o campo "evento" em /api/topo ou /api/aventuras, a faixa some.
+let eventoNoAr = null;
+function mostrarEvento(evento) {
+  const faixa = document.querySelector("#evento-chamada");
+  eventoNoAr = evento && evento.missaoId ? evento : null;
+  faixa.hidden = !eventoNoAr;
+  if (!eventoNoAr) return;
+  document.querySelector("#evento-chamada-titulo").textContent = eventoNoAr.titulo;
+  document.querySelector("#evento-chamada-texto").textContent = eventoNoAr.chamada;
+  document.querySelector("#evento-chamada-ate").textContent = eventoNoAr.ate || "";
+}
+window.rpgMostrarEvento = mostrarEvento;
+document.querySelector("#evento-chamada-ir").addEventListener("click", () => {
+  if (eventoNoAr) irParaAventuras(eventoNoAr.missaoId);
+});
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizarTopo(); });
 
 // Bug 11: quem volta do duelo ou da campanha vê nível, XP e PV atuais no saguão, sem recarregar.

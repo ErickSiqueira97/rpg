@@ -12,7 +12,9 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
   fundo: "/static/art/mapa.svg?v=2" | "/static/art/mapa-local.svg?v=2", // carta gravada (saga) ou papel da missão
   letreiros: [{ texto, x, y, estilo: "titulo" | "subtitulo" | "mar" | "terra" | "escala", rot? }], // textos da gravura, na fonte da página
   nos: [{
-    id, tipo: "ato" | "local" | "objetivo" | "jogador",
+    id, tipo: "ato" | "local" | "objetivo" | "jogador" | "portal",
+                             // portal: evento sazonal no ar (app/mapas.portal_do_evento, docs/fases/fase-sistema-eventos.md);
+                             // acao abrirMissao, campo extra "evento" com o id; some quando o evento sai do ar
     titulo, subtitulo /* o LUGAR */, x, y,
     estado: "concluido" | "disponivel" | "atual" | "pendente" | "bloqueado" | "em_breve",
     icone, progresso: { atual, total } | null,

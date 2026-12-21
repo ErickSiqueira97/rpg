@@ -293,6 +293,22 @@ def _no(id_, tipo, titulo, subtitulo, x, y, estado, icone, objetivos=None, acao=
     }
 
 
+def portal_do_evento(evento: dict) -> dict:
+    """O portal sazonal de um evento no ar (app/eventos.py), no contrato de nó do mapa (tipo "portal").
+
+    Leva à primeira missão do evento. O mapa-múndi da Guilda, quando existir, consome este nó como está; hoje ele sai
+    no catálogo da Guilda (/api/aventuras, campo "evento"). Posição opcional (portal.x/y) no espaço do mapa."""
+    missao = evento["missoes"][0]
+    script = CATALOG.get(missao)
+    portal = evento.get("portal") or {}
+    subtitulo = str(portal.get("subtitulo") or (script.place if script else "") or "")
+    no = _no(f"portal-{evento['id']}", "portal", str(portal["titulo"]), subtitulo, portal.get("x"), portal.get("y"),
+             "disponivel", "portal", acao={"tipo": "abrirMissao", "id": missao},
+             rotulo_estado="Evento: " + str(evento["titulo"]))
+    no.pop("segredo", None)
+    return {**no, "evento": evento["id"]}
+
+
 def _ato(numero: int) -> str:
     return f"Ato {numero}"  # D3: algarismos arábicos, como na tela
 

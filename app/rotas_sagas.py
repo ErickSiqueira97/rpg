@@ -190,7 +190,14 @@ def _rota_aventuras(app, c) -> None:
         character = store.get_character(user.id, character_id) if character_id else None
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        return catalogo(character, adm=_adm(c, user))
+        saida = catalogo(character, adm=_adm(c, user))
+        # Evento sazonal no ar (app/eventos.py): o portal no catálogo da Guilda. Fora do ar, o campo nem existe.
+        from app.eventos import da_guilda
+
+        evento = da_guilda(c.settings, c.clock())
+        if evento is not None:
+            saida["evento"] = evento
+        return saida
 
     @app.get("/api/aventuras/{campanha_id}/mapas")
     async def mapas_da_aventura(campanha_id: str, request: Request):

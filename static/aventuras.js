@@ -840,6 +840,8 @@ function carregarPainel() {
   api("/api/aventuras" + (ficha ? "?personagemId=" + encodeURIComponent(ficha.id) : "")).then((d) => {
     if (chave !== chaveDaCarga) return; // trocou de herói enquanto a resposta viajava
     painel = { itens: d.itens || [], campanhas: d.campanhas || [], ranks: d.ranks };
+    // Portal do evento sazonal no catálogo da Guilda (app/eventos.py): a mesma faixa da chamada do topo.
+    if (window.rpgMostrarEvento) window.rpgMostrarEvento(d.evento);
     painelDe = chave;
     desenhar();
   }).catch((erro) => {

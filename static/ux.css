@@ -2727,3 +2727,12 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   .gravura .tecnicas-hub .tec-topo { display: none; }
   .gravura .tecnicas-hub .tec-hub[data-com-topo="true"] > .tec-resumo { display: flex; }
 }
+
+/* Evento sazonal no ar (app/eventos.py, docs/fases/fase-sistema-eventos.md): a chamada no topo do lobby e a entrada do
+   portal. Nasce plana (regra 10): só um filete à esquerda, sem caixa; o botão é a única folha com borda. */
+#lobby .evento-chamada { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  margin: 0.75rem 0; padding: 0.25rem 0 0.25rem 0.9rem; border-left: 3px solid var(--ouro); }
+#lobby .evento-chamada[hidden] { display: none; }
+#lobby .evento-chamada p { margin: 0; min-width: 0; }
+#lobby .evento-chamada small { color: var(--tinta-suave); white-space: nowrap; }
+#lobby .evento-chamada .botao-selo { margin: 0; min-height: 2.75rem; }

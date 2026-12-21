@@ -12,6 +12,7 @@ data/*
 *.sqlite-journal
 !data/mapas/
 !data/missoes/
+!data/eventos/
 !data/srd52/
 .coverage
 
