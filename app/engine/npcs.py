@@ -218,7 +218,12 @@ def tem_atores(world: dict) -> bool:
 
 
 def _nome(ator: dict) -> str:
-    return str(ator.get("nomeReal") if ator.get("revelado") else ator.get("nomePublico") or "alguém")
+    return identidade_conhecida(ator) if ator.get("revelado") else str(ator.get("nomePublico") or "alguém")
+
+
+def identidade_conhecida(ator: dict) -> str:
+    """O nome real com a descrição. Ator sem ``nomeReal`` (Brum, Ostrel, o sineiro) atende pelo nome público."""
+    return str(ator.get("nomeReal") or ator.get("nomePublico") or "alguém")
 
 
 def _inimigo(world: dict, ator: dict) -> dict | None:
@@ -735,10 +740,9 @@ def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str) -> None:
     if ator.get("revelacao"):
         # O segredo não é o nome (ator conhecido pelo nome): a linha diz o que as pistas provaram.
         linhas.append("🧩 " + str(ator["revelacao"]))
-    elif motivo == "pistas":
-        linhas.append(f"🧩 As pistas se encaixam: {publico} é {ator.get('nomeReal')}.")
     else:
-        linhas.append(f"🧩 Agora não há dúvida: {publico} é {ator.get('nomeReal')}.")
+        verdade = f"{publico} é {ator['nomeReal']}" if ator.get("nomeReal") else f"você sabe quem é {identidade_conhecida(ator)}"
+        linhas.append(f"🧩 {'As pistas se encaixam' if motivo == 'pistas' else 'Agora não há dúvida'}: {verdade}.")
 
 
 def _fecharia_identidade(ator: dict, pista: dict) -> bool:
@@ -1620,7 +1624,7 @@ def contexto_narrador(world: dict) -> list[str]:
         presente = "em cena" if em_cena(ator, world) and not ator.get("fugiu") else ("fugiu" if ator.get("fugiu") else "fora de cena")
         reveladas = [p.get("texto") for p in ator.get("pistas") or [] if p.get("revelada")]
         if ator.get("revelado"):
-            identidade = f"identidade já descoberta pelo jogador: {ator.get('nomeReal')}"
+            identidade = f"identidade já descoberta pelo jogador: {identidade_conhecida(ator)}"
         else:
             identidade = (
                 f"SEGREDO (o jogador NÃO sabe; não revele, não insinue o nome nem a profissão): {ator.get('identidade')}. "
