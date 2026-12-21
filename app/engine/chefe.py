@@ -45,8 +45,10 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     chefe = chefe_de_pe(world)
     if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}"):
         return None
-    from app.engine.npcs import fala_com_testemunha
+    from app.engine.npcs import distracao_preparada, fala_com_testemunha
 
+    if distracao_preparada(world, chefe, folded, intent):
+        return None  # distrair o guardião que se engana pelo segredo (o ritmo falso) não é convencê-lo
     if fala_com_testemunha(world, folded):
         return None  # perguntar à testemunha sobre o chefe não é falar com ele (pista de testemunha, app/engine/npcs.py)
     return chefe

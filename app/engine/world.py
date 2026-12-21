@@ -318,9 +318,12 @@ def consumable_effect(world: dict, cura: tuple | None, colateral: str, seed: str
     if cura:
         count, sides, bonus = cura
         rng = roller(seed + "|pocao")
-        healed = sum(rng.randint(1, sides) for _ in range(count)) + bonus
+        from app.engine.magias_m4 import cura_rolada
+
+        rolado = sum(rng.randint(1, sides) for _ in range(count)) + bonus
+        healed, nota = cura_rolada(world, rolado, count * sides + bonus)  # Fio de Esperança (Lote M4)
         world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
-        lines.append(f"Cura {healed}. Vida {world['vida']}/{world['vidaMax']}.")
+        lines.append(f"Cura {healed}{nota}. Vida {world['vida']}/{world['vidaMax']}.")
     if colateral == "veneno":
         roll = roller(seed + "|veneno").randint(1, 20) + modifier(10)
         if roll < 12:

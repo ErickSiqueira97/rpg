@@ -45,7 +45,10 @@ def _impedido(world: dict, inimigo: dict) -> bool:
 def separar(character, world: dict, sheet: dict, alvos: list[dict], seed: str, mode: str, profile: str,
             *, oportunidade: bool = False) -> tuple[list[dict], list[str]]:
     """(inimigos que ainda atacam normalmente, linhas de quem usou a ação especial)."""
-    if oportunidade:
+    from app.engine import magias_m4
+
+    # Passo Piscante (Lote M4): você sumiu nesta rodada; a ação especial espera e o ataque normal acha o vazio.
+    if oportunidade or magias_m4.piscou(world, f"{seed}|m4"):
         return alvos, []
     atacam, linhas = [], []
     for i, inimigo in enumerate(alvos):
@@ -60,6 +63,17 @@ def separar(character, world: dict, sheet: dict, alvos: list[dict], seed: str, m
 
 def usar(character, world: dict, sheet: dict, inimigo: dict, especial: dict, seed: str, mode: str,
          profile: str) -> list[str]:
+    from app.engine import magias_m4
+
+    engolida = magias_m4.engolir(character, world, sheet, inimigo, especial, seed + "|engolir")  # Lote M4
+    if engolida and engolida[-1].endswith("não sai."):
+        return engolida
+    return [*(engolida or []), *_resolver(character, world, sheet, inimigo, especial, seed, mode, profile)]
+
+
+def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict, seed: str, mode: str,
+              profile: str) -> list[str]:
+    from app.engine import antimagia, magias_m4
     from app.engine.acao_comum import _save_bonus
     from app.engine.acao_vida import _apply_damage, _character_resistances
     from app.engine.combat import apply_resistance
@@ -83,9 +97,12 @@ def usar(character, world: dict, sheet: dict, inimigo: dict, especial: dict, see
         dano = apply_resistance(bruto // 2 if passou else bruto, tipo, _character_resistances(sheet, world))
         _apply_damage(world, dano, mode=mode, profile=profile, crit=False, sheet=sheet)
         partes.append(f"{dano} {tipo}")
-    if especial.get("condicao") and not passou:
+    barrada = magias_m4.condicao_barrada(world, inimigo, str(especial.get("condicao") or ""))  # Círculo de Cinza
+    if especial.get("condicao") and not passou and not barrada:
         rodadas = max(1, min(RODADAS_MAX, int(especial.get("rodadas") or 1)))
-        if cond.aplicar(world, str(especial["condicao"]), rodadas, cd=cd, salvar=atributo):
+        # A condição de quem usa técnicas é mágica (o Desfazer o Nó, Lote M4, tira).
+        if cond.aplicar(world, str(especial["condicao"]), rodadas, cd=cd, salvar=atributo,
+                        magica=antimagia.usa_tecnicas(inimigo)):
             partes.append(f"{cond.nome(str(especial['condicao']))} ({rodadas} rodadas)")
     fim = f" · {', '.join(partes)}" if partes else ""
     return [f"{linha}{fim}. Vida {world.get('vida')}/{world.get('vidaMax')}."]
