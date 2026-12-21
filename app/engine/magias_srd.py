@@ -63,9 +63,12 @@ def bloqueio(world: dict, tecnica: dict | None) -> str:
 
 def utilidade(world: dict, efeito: dict, nome: str, atributo: str, rng, texto: str, *, mod: int = 0,
               cd: int = 0) -> list[str]:
-    """O efeito das utilidades dos Lotes M1, M2 e M3. Técnica sem nenhuma dessas chaves devolve []."""
-    from app.engine import magias_m3
+    """O efeito das utilidades dos Lotes M1 a M4. Técnica sem nenhuma dessas chaves devolve []."""
+    from app.engine import magias_m3, magias_m4
 
+    do_m4 = magias_m4.utilidade(world, efeito, nome, atributo, rng, texto, mod=mod, cd=cd)
+    if do_m4 is not None:
+        return do_m4
     do_m3 = magias_m3.utilidade(world, efeito, nome, atributo, rng, texto, mod=mod, cd=cd)
     if do_m3 is not None:
         return do_m3
@@ -93,6 +96,8 @@ _DESTINO_NO_GRUPO = {
     "animo": "vai para você e até 2 aliados que você citou (sem nome, os 2 primeiros na mesma frente)",
     "cura_roda": "cura você e até 2 aliados que você citou (sem nome, os 2 primeiros na mesma frente)",
     "sereno": "acalma você e cada aliado na mesma frente",
+    # Lote M4
+    "revive": "vai para o aliado caído que você citou (sem nome, o primeiro caído perto de você)",
 }
 
 
@@ -100,6 +105,9 @@ def _auxilio(world: dict, efeito: dict, nome: str, rng, texto: str, mod: int = 0
     tipo = str(efeito["auxilio"])
     dado = int(efeito.get("dado") or 4)
     aux = {"tipo": tipo, "dado": dado, "valor": _valor_do_auxilio(efeito, rng, mod), "fonte": nome}
+    if tipo in _CURAS and efeito.get("dados"):
+        qtd, lados = efeito["dados"]
+        aux["maximo"] = int(qtd) * int(lados) + (mod if tipo in {"cura", "cura_roda"} else 0)  # Fio de Esperança
     chave = world.get("heroiChave")
     if not chave:
         return [f"{nome}: você {aplicar_auxilio(world, aux)}."]
@@ -121,11 +129,19 @@ def _valor_do_auxilio(efeito: dict, rng, mod: int) -> int:
     return max(1, rolado + (mod if tipo in {"cura", "cura_roda"} else 0)) if qtd else 0
 
 
+_CURAS = {"cura", "cura_frente", "cura_roda"}
+
+
 def aplicar_auxilio(heroi: dict, aux: dict) -> str:
     """Põe o auxílio no herói (o próprio, no solo; o citado, no grupo). Devolve o que aconteceu, sem sujeito."""
-    from app.engine import magias_m3
+    from app.engine import magias_m3, magias_m4
 
     tipo, fonte = aux.get("tipo"), str(aux.get("fonte") or "auxílio")
+    if tipo in _CURAS and aux.get("maximo") and magias_m4.cura_maxima(heroi):
+        aux = {**aux, "valor": max(int(aux.get("valor") or 0), int(aux["maximo"]))}  # Fio de Esperança (Lote M4)
+    do_m4 = magias_m4.aplicar(heroi, aux)  # Lote M4: Sopro de Volta, Desfazer o Nó, Forro Isolante, estados da frente
+    if do_m4:
+        return do_m4
     do_m3 = magias_m3.aplicar(heroi, aux)  # Lote M3: Caldo de Ânimo, Roda de Cura, Chá de Alívio, Laço de Guarda...
     if do_m3:
         return do_m3
@@ -201,9 +217,10 @@ _FIM_DO_ESTADO = {
 def passar_rodada(world: dict) -> list[str]:
     """Começo da rodada: Madeira Firme e os estados do Lote M2 perdem uma rodada e se apagam no fim (os do Lote M3
     estão em app/engine/magias_m3.py)."""
-    from app.engine import magias_m3
+    from app.engine import magias_m3, magias_m4
 
-    linhas = [*_coragem_da_rodada(world), *_companheiro_aponta(world), *magias_m3.passar_rodada(world)]
+    linhas = [*_coragem_da_rodada(world), *_companheiro_aponta(world), *magias_m3.passar_rodada(world),
+              *magias_m4.passar_rodada(world)]
     for chave, fim in _FIM_DO_ESTADO.items():
         estado = world.get(chave)
         if not isinstance(estado, dict):
@@ -339,8 +356,8 @@ def hostil(world: dict, tecnica: dict | None) -> list[str]:
 
     world.pop("tregua", None)
     dados = tecnica or {}
-    # A zona que fere (Lote M3) concentra como a área que prende.
-    if concentracao.TECNICAS.get(str(dados.get("id") or "")) not in {"condicao_em_area", "estado:zonaFere"}:
+    # A zona que fere (Lote M3), a zona que prende e a Parede de Vento (Lote M4) concentram como a área que prende.
+    if not concentracao.pede(str(dados.get("id") or "")):
         return []
     return concentracao.iniciar(world, dados, _fonte(world))
 
@@ -403,12 +420,13 @@ def no_acerto_arma(world: dict, alvo: dict, critico: bool, rolar) -> tuple[int, 
     from app.engine.combat import apply_resistance
     from app.engine.itens_golpe import tipo_criatura
 
-    from app.engine import magias_m3
+    from app.engine import magias_m3, magias_m4
 
     dano_marca, notas = _marca(world, alvo, rolar)
     crescido, notas_tamanho = magias_m3.dano_arma(world, rolar)  # Tamanho Trocado (Lote M3)
-    dano_marca += crescido
-    notas = [*notas_tamanho, *notas]
+    praga, notas_praga = magias_m4.dano_praga(world, alvo, rolar, critico)  # Praga Rogada (Lote M4)
+    dano_marca += crescido + praga
+    notas = [*notas_tamanho, *notas_praga, *notas]
     golpe = world.pop("proximoGolpe", None)
     if not isinstance(golpe, dict):
         return dano_marca, [], notas

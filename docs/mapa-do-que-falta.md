@@ -32,7 +32,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 | Missão solo | 3 / 3 | 2 / 2 | 3 / 3 | 3 / 3 | 7 / 7 | 4 / 4 | 0 / 2 |
 | Contrato da Guilda | 2 / 2 | 2 / 2 | 2 / 3 | 4 / 4 | 3 / 6 | 1 / 4 | 0 / 2 |
 
-(hoje / alvo; A Cicatriz e O sinal do farol não têm rank no código e contam como E.)
+(hoje / alvo; A Cicatriz não tem rank mínimo no código e conta como E. O sinal do farol tem rank mínimo E desde o portão do jogador novo, PR1.)
 
 ## O que ainda falta — lista fechada
 
@@ -330,7 +330,9 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
     ligadas ao SRD) e a Varinha dos Dardos de Tinta — PR #278.
   - [x] Lote M3: as 55 magias de círculo 2 (9 técnicas novas nas Vias, 33 pergaminhos, 3 técnicas que já existiam
     ligadas ao SRD; a Arma do Lume é a primeira técnica que chama um aliado) — PR #279.
-  - [ ] Lotes M4 a M7: círculos 3 a 9 (o dardo no M4; as convocações viram técnica que chama um aliado).
+  - [x] Lote M4: as 39 magias de círculo 3 (9 técnicas novas nas Vias, 19 pergaminhos, 3 técnicas que já existiam
+    ligadas ao SRD e 5 juntadas em técnicas de antes) e a Azagaia do Relâmpago — PR #283, reaplicado no PR #318.
+  - [ ] Lotes M5 a M7: círculos 4 a 9 (as convocações viram técnica que chama um aliado).
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
 

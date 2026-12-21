@@ -445,10 +445,15 @@ CONTRAPESO = MissionScript(
         "abriu debaixo da torre do sino.",
         "Lá dentro, salas que giram como engrenagens e corredores que só ficam abertos enquanto o pêndulo vai. "
         "Quem para no lugar errado é empurrado de volta à entrada.",
-        "Para chegar ao fundo é preciso entender o ritmo: medir o vai e vem, ler as marcas dos antigos relojoeiros "
-        "ou seguir o som do contrapeso.",
-        "O Autômato do Contrapeso, guardião de bronze, protege o pêndulo mestre. Pode ser vencido, travado com uma "
-        "peça na engrenagem certa ou enganado com o ritmo falso.",
+        "Para chegar ao fundo é preciso entender o ritmo, e quem o sabia era o relojoeiro que mantinha a masmorra, "
+        "desaparecido e preso numa das salas que giram. O ritmo é do motor: examinar as marcas de manutenção dele, "
+        "medir o vai e vem do pêndulo, ler as pegadas de graxa em volta da base, seguir o som do contrapeso ou "
+        "falar com ele pela fresta. Cada pista vem de um teste; só a soma delas entrega o ritmo.",
+        "Depois das salas, a galeria do pêndulo, onde o Autômato do Contrapeso, guardião de bronze, patrulha no "
+        "compasso. Atravessá-la é furtividade contra os sentidos dele, que o barulho das engrenagens e a meia-luz "
+        "atrapalham: despercebido, o herói chega pelas costas dele; percebido, o Autômato vem em alerta. Só quem "
+        "entendeu o ritmo o engana com o ritmo falso ou o trava com uma peça na roda de escape; sem o ritmo, resta "
+        "passar no escuro e o confronto direto.",
         "Com o Autômato superado, falta decidir o pêndulo mestre: parar de vez e fechar a masmorra, devolver ao "
         "bairro a hora roubada ou entregar o pêndulo ao Cobrador de Horas, que oferece pagar bem.",
     ),
@@ -461,11 +466,117 @@ CONTRAPESO = MissionScript(
                        ("resistencias", ("perfurante",))),
     markers=(
         ("ritmoEntendido", "Ritmo da masmorra entendido", "narrativo"),
+        ("galeriaAtravessada", "Galeria do pêndulo atravessada", "narrativo"),
         ("automatoSuperado", "Autômato do Contrapeso superado", "inimigo"),
         ("destinoDoPendulo", "Destino do pêndulo mestre decidido", "final"),
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
     abertura=_abertura("O herói desce a escada sob a torre do sino, até a porta da masmorra do Contrapeso."),
+    # Mecânica declarada (docs/fases/fase-contratos-contrapeso.md): INVESTIGAÇÃO + FURTIVIDADE. O relojoeiro preso
+    # guarda o ritmo: só a soma das pistas (peso 4) marca ritmoEntendido. A galeria é furtividade contra a percepção
+    # do Autômato (travessia: só o motor marca galeriaAtravessada) e o ritmo é o que abre o preparo do encontro
+    # (distrair com o ritmo falso, travar pela roda de escape).
+    pontos=(
+        {"id": "marcas", "rotulo": "As marcas de manutenção do relojoeiro", "onde": "salas que giram",
+         "ator": "relojoeiro", "entrega": "O ciclo do pêndulo riscado a buril nas engrenagens e a roda de escape "
+         "marcada de vermelho.", "alimenta": "ritmoEntendido", "metodos": ["investigar"], "pistas": ["marcas"],
+         "equivalentes": [], "dica": "Vale examinar de perto as marcas de manutenção nas engrenagens das salas."},
+        {"id": "vaievem", "rotulo": "O vai e vem do pêndulo", "onde": "salas que giram", "ator": "relojoeiro",
+         "entrega": "O compasso em que os corredores abrem e fecham.", "alimenta": "ritmoEntendido",
+         "metodos": ["observar"], "pistas": ["vaievem"], "equivalentes": [],
+         "dica": "Vale medir com calma o vai e vem do pêndulo e contar as batidas."},
+        {"id": "graxa", "rotulo": "As pegadas de graxa em volta da base", "onde": "salas que giram",
+         "ator": "relojoeiro", "entrega": "Onde o relojoeiro ficou preso.", "alimenta": "ritmoEntendido",
+         "metodos": ["arredores"], "pistas": ["graxa"], "equivalentes": [],
+         "dica": "Vale olhar o chão em volta da base do pêndulo."},
+        {"id": "som", "rotulo": "O som do contrapeso", "onde": "salas que giram", "ator": "relojoeiro",
+         "entrega": "A oficina do relojoeiro, com o compasso escrito na parede.", "alimenta": "ritmoEntendido",
+         "metodos": ["seguir"], "pistas": ["som"], "equivalentes": [],
+         "dica": "Vale seguir o som do contrapeso pelos dutos, escutando até onde ele nasce."},
+        {"id": "fresta", "rotulo": "O relojoeiro preso", "onde": "salas que giram", "ator": "relojoeiro",
+         "entrega": "As batidas contadas pelo próprio relojoeiro.", "alimenta": "ritmoEntendido",
+         "metodos": ["conversar"], "pistas": ["batidas"], "equivalentes": [],
+         "dica": "Vale convencer o relojoeiro preso, pela fresta da sala que gira, a contar o ritmo."},
+        {"id": "galeria", "rotulo": "A galeria do pêndulo", "onde": "galeria do pêndulo", "ator": "automato",
+         "entrega": "A passagem até o Autômato.", "alimenta": "galeriaAtravessada", "metodos": ["furtivo"],
+         "pistas": [], "equivalentes": [],
+         "dica": "Vale atravessar a galeria em silêncio enquanto o Autômato patrulha; com o ritmo, dá para "
+                 "distraí-lo com o ritmo falso ou travá-lo pela roda de escape."},
+    ),
+    atores=(
+        # O Autômato vem primeiro: na galeria, a ação sem nome é com ele (o relojoeiro fica nas salas).
+        {
+            "id": "automato",
+            "perfil": "guarda",
+            "descricao": "guardião de bronze que patrulha a galeria no compasso do pêndulo: vai conferir o que foge "
+                         "do ritmo, protege a passagem e ataca quem encontra",
+            "percepcao": 6,  # constructo de guarda do nível 6: passiva 16, 9 na galeria (meia-luz −5, barulho −2)
+            "nomePublico": "Autômato do Contrapeso",
+            "nomeReal": "Autômato do Contrapeso",
+            "referencia": "o Autômato do Contrapeso",
+            "identidade": "é o guardião de bronze do pêndulo mestre",
+            "segredo": "anda no compasso do pêndulo: só se engana com o ritmo e só trava pela roda de escape",
+            "locais": ["galeria", "sala do automato"],
+            "inimigoId": "automato_contrapeso",
+            "travessia": {
+                "marco": "galeriaAtravessada",
+                "despercebida": "Você atravessa a galeria no intervalo das batidas: o Autômato segue a ronda sem "
+                                "saber que você está atrás dele.",
+                "porPouco": "Você atravessa a galeria, mas um passo seu sai do compasso: o Autômato vira a cabeça "
+                            "e não acha de onde veio.",
+                "percebida": "Você atravessa a galeria, mas o Autômato percebe: para a ronda e vem conferir, em "
+                             "alerta.",
+                "forca": "Você atravessa a galeria lutando com o Autômato.",
+            },
+            "preparo": {
+                "exige": "ritmoEntendido",
+                "distrair": "O Autômato não se vira para barulho fora do compasso: sem entender o ritmo, nada o "
+                            "distrai.",
+                "travar": {
+                    "padrao": r"\b(trav\w*|emperr\w*|calc[oa]\w*|enfio|encaixo|prendo|meto)\b.{0,60}"
+                              r"\b(engrenage\w*|roda|escape|catraca|mecanismo)\b",
+                    "cd": 14, "condicao": "impedido", "rodadas": 2,
+                    "linha": "A peça entra na roda de escape certa e o Autômato trava no meio do passo: impedido "
+                             "por 2 rodadas (quem o ataca tem vantagem).",
+                    "falha": "A peça escorrega da roda de escape com um estalo que ecoa pela galeria.",
+                    "semSegredo": "Sem saber qual engrenagem move o Autômato, a peça entra na roda errada e é "
+                                  "cuspida com um estalo.",
+                },
+            },
+        },
+        {
+            "id": "relojoeiro",
+            "perfil": "civil",
+            "descricao": "relojoeiro que mantinha a masmorra, preso numa sala que gira; fala do ritmo pela fresta e "
+                         "confia em quem entende de engrenagem",
+            "nomePublico": "Relojoeiro desaparecido",
+            "referencia": "o relojoeiro desaparecido",
+            "nomeReal": "Mestre Abílio Balancim",
+            "identidade": "é Mestre Abílio Balancim, que acertava o pêndulo mestre e deu corda ao Autômato",
+            "segredo": "o ritmo da masmorra (oito batidas abertas, uma fechada) e a engrenagem que trava o "
+                       "Autômato: a roda de escape",
+            "locais": ["salas que giram", "sala que gira", "oficina"],
+            "pistasParaIdentificar": 4,
+            "marcoAoIdentificar": "ritmoEntendido",
+            "pistas": [
+                {"id": "graxa", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Em volta da base do pêndulo, pegadas de graxa de relojoeiro param de repente no meio "
+                          "de uma sala que gira: ele ficou preso lá dentro."},
+                {"id": "vaievem", "metodo": "observar", "cd": 13, "peso": 1,
+                 "texto": "Medindo o vai e vem, você vê os corredores abrirem e fecharem no compasso do pêndulo: "
+                          "a cada nove batidas, uma passa fechada."},
+                {"id": "batidas", "metodo": "conversar", "cd": 13, "peso": 1,
+                 "texto": "O relojoeiro, pela fresta da sala que gira, ensina a contar o vai e vem: oito batidas "
+                          "abertas, uma fechada."},
+                {"id": "marcas", "metodo": "investigar", "cd": 14, "peso": 2,
+                 "texto": "Nas engrenagens das salas, as marcas de manutenção a buril contam o ciclo, oito riscos "
+                          "longos e um curto, e só uma roda está marcada de vermelho: a roda de escape."},
+                {"id": "som", "metodo": "seguir", "cd": 14, "peso": 2,
+                 "texto": "Seguindo o som do contrapeso pelos dutos, você chega à oficina do relojoeiro: na parede, "
+                          "o compasso escrito a giz e a roda de escape desenhada com um X, \"aqui o Autômato para\"."},
+            ],
+        },
+    ),
 )
 
 VALE = MissionScript(
@@ -788,13 +899,17 @@ PEDAGIO = MissionScript(
         _ENTREGA + " A Vila Seca, na serra do Gume, paga pedágio em ferro ao Senhor Bráulio Pedágio desde que ele "
         "tomou a única ponte da estrada. A vila já derreteu panelas e enxadas para pagar, e o ferro some. "
         "Contrato de rank C.",
-        "Rosália Tento, escriturária da vila, acompanha o herói com o caderno de cobranças. Conhece cada capanga "
-        "pelo nome, e os mastins de ferro de Bráulio abanam o rabo quando ela passa.",
-        "Para chegar a Bráulio é preciso entender o pedágio: seguir as carroças de ferro até o casarão da ponte, "
-        "ler os recibos que ele assina ou descobrir por que Rosália trabalha para ele às escondidas, com o pai "
-        "preso no porão do casarão.",
-        "Bráulio Pedágio defende a ponte com o machado grande e a pele dura como ferro batido. Pode ser vencido, "
-        "desafiado diante da vila inteira ou deixado sem capangas, se a vila parar de pagar no mesmo dia.",
+        "Rosália Tento, escriturária da vila, acompanha o herói com o caderno de cobranças e conhece cada capanga "
+        "pelo nome. O que ela sabe do pedágio fica a cargo do motor: as pistas vêm dos recibos, dos mastins de "
+        "ferro, do rastro das carroças, de uma conversa com ela ou de segui-la de longe. A soma das pistas mostra "
+        "só o que ela faz, não por quê; não conte o motivo dela antes de o motor confirmar.",
+        "O ferro some no casarão da ponte, vigiado por um capataz de chapéu de couro e pelos mastins. O que o "
+        "casarão esconde no porão também é do motor: entrar pelos fundos sem ser visto, seguir o capataz, "
+        "distraí-lo, interrogá-lo ou examinar os fundos. Visto, o capataz fica alerta e, hostil, chama os "
+        "capangas de Bráulio.",
+        "Bráulio Pedágio defende a ponte com o machado grande e a pele dura como ferro batido. Pode ser vencido "
+        "ou desafiado diante da vila inteira. Se a vila parar de pagar, os capangas largam a cancela e ele luta "
+        "sozinho; senão, quem guarda o casarão chama os capangas para a luta.",
         "Com Bráulio superado, falta decidir o pedágio: derrubar a cancela e abrir a ponte para todos, deixar a "
         "vila cobrar o pedágio para refazer o que derreteu ou entregar a ponte e os recibos à Guilda.",
     ),
@@ -807,12 +922,143 @@ PEDAGIO = MissionScript(
                        ("resistencias", ("cortante",))),
     markers=(
         ("ferroRastreado", "Destino do ferro do pedágio descoberto", "narrativo"),
+        ("paiLocalizado", "Segredo do porão do casarão descoberto", "narrativo"),
         ("braulioSuperado", "Bráulio Pedágio superado", "inimigo"),
         ("destinoDoPedagio", "Destino do pedágio decidido", "final"),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     abertura=_abertura("O herói chega à cancela da ponte da Vila Seca, onde uma fila de moradores espera para "
                        "pagar em ferro."),
+    # Mecânica declarada (docs/fases/fase-contratos-pedagio.md): INVESTIGAÇÃO com testemunha comprometida +
+    # INFILTRAÇÃO. Rosália em duas camadas (campo `coacao` de app/engine/npcs.py): as pistas dela revelam a
+    # colaboração (ferroRastreado); a coerção só com a pista `noite` ou com o porão (paiLocalizado), achado
+    # pelo capataz do casarão (furtividade/seguir, interrogatório, distração ou exame dos fundos).
+    pontos=(
+        {"id": "recibos", "rotulo": "Os recibos do pedágio", "onde": "cancela da ponte", "ator": "rosalia",
+         "entrega": "Os recibos de Bráulio têm a letra miúda do caderno de Rosália.",
+         "alimenta": "ferroRastreado", "metodos": ["investigar"], "pistas": ["recibos"], "equivalentes": [],
+         "dica": "Vale examinar de perto os recibos que Bráulio assina e comparar com o caderno de cobranças."},
+        {"id": "mastins", "rotulo": "Os mastins de ferro", "onde": "cancela da ponte", "ator": "rosalia",
+         "entrega": "Os mastins de Bráulio tratam Rosália como gente da casa.",
+         "alimenta": "ferroRastreado", "metodos": ["observar"], "pistas": ["mastins"], "equivalentes": [],
+         "dica": "Vale observar como os mastins de ferro reagem a quem passa pela cancela."},
+        {"id": "carrocas", "rotulo": "O rastro das carroças de ferro", "onde": "rua das carroças", "ator": "rosalia",
+         "entrega": "As carroças de ferro vão para o casarão da ponte, na hora que o caderno de Rosália marca.",
+         "alimenta": "ferroRastreado", "metodos": ["arredores"], "pistas": ["carrocas"], "equivalentes": [],
+         "dica": "Vale olhar os sulcos das rodas na rua das carroças e para onde eles vão."},
+        {"id": "rosalia", "rotulo": "Rosália, a escriturária", "onde": "vila", "ator": "rosalia",
+         "entrega": "O jeito de Rosália quando o assunto é o casarão, e aonde ela vai à noite.",
+         "alimenta": "ferroRastreado", "metodos": ["conversar", "seguir"], "pistas": ["silencio", "noite"],
+         "equivalentes": [], "dica": "Vale conversar com Rosália sobre o casarão, ou segui-la de longe à noite."},
+        {"id": "capataz", "rotulo": "O capataz de chapéu de couro", "onde": "casarão da ponte", "ator": "capataz",
+         "entrega": "O caminho do capataz até o porão, e o que ele leva para lá.",
+         "alimenta": "paiLocalizado", "metodos": ["seguir", "observar", "conversar"],
+         "pistas": ["porao", "chave", "bebida"], "equivalentes": [],
+         "dica": "Vale seguir o capataz sem ser visto, observar o que ele carrega ou puxar conversa com ele."},
+        {"id": "fundos", "rotulo": "Os fundos do casarão", "onde": "casarão da ponte", "ator": "capataz",
+         "entrega": "A grade rente ao chão nos fundos do casarão, e a hora em que os mastins comem.",
+         "alimenta": "paiLocalizado", "metodos": ["investigar", "arredores"], "pistas": ["grade", "troca"],
+         "equivalentes": [], "dica": "Vale examinar os fundos do casarão, longe da porta da frente."},
+    ),
+    atores=(
+        {
+            # Primeiro na lista: no casarão, a ação sem nome mira quem guarda o lugar, não quem acompanha o herói.
+            "id": "capataz",
+            "perfil": "guarda",
+            "hostilidade": 4,  # sozinho com os mastins no casarão: suspeita alta vira luta, com os capangas
+            "percepcao": 3,  # os mastins farejam junto: passiva 13, 18 procurando
+            "descricao": "vigia o casarão com os mastins, desce à cozinha duas vezes por dia com pão e água, confere "
+                         "barulhos e chama os capangas de Bráulio quando vê um intruso",
+            "nomePublico": "Capataz de chapéu de couro",
+            "referencia": "capataz",
+            "nomeReal": "o carcereiro do porão do casarão",
+            "identidade": "é o carcereiro de Anselmo Tento, pai de Rosália, preso no porão do casarão para obrigá-la "
+                          "a escrever os recibos de Bráulio",
+            "segredo": "o porão fica sob a cozinha; a grade de respiro dá para os fundos, rente ao chão",
+            "termos": ["Anselmo"],
+            "locais": ["casarao", "porao", "fundos", "cozinha"],
+            "inimigoId": "capangas_braulio",
+            "aliado": {"id": "capangas_braulio", "nome": "Capangas de Bráulio", "vida": 14, "ca": 13, "ataque": 4,
+                       "dado": 6, "danoMod": 2, "tipoDano": "contundente"},
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "paiLocalizado",
+            "pistas": [
+                {"id": "chave", "metodo": "observar", "cd": 13, "peso": 1,
+                 "texto": "O capataz leva no cinto uma chave grande que não abre nenhuma porta da frente, e desce à "
+                          "cozinha com pão e uma caneca d'água."},
+                {"id": "troca", "metodo": "arredores", "cd": 13, "peso": 1,
+                 "texto": "Ao meio-dia os mastins comem nos fundos e o capataz sobe para a cancela: os fundos ficam "
+                          "sem vigia por um bom tempo."},
+                {"id": "bebida", "metodo": "conversar", "cd": 14, "peso": 2,
+                 "texto": "Solto na conversa, o capataz ri: \"o velho lá de baixo é a coleira da escriturária; "
+                          "enquanto ele come, ela escreve\"."},
+                {"id": "grade", "metodo": "investigar", "cd": 15, "peso": 2,
+                 "texto": "Nos fundos, uma grade de respiro rente ao chão dá para um porão sob a cozinha. Lá dentro, "
+                          "uma caneca de lata e alguém que tosse baixinho."},
+                {"id": "porao", "metodo": "seguir", "cd": 14, "peso": 3,
+                 "texto": "Seguindo o capataz sem ser visto pela porta dos fundos, você o vê descer ao porão sob a "
+                          "cozinha. Acorrentado lá embaixo, um velho magro pergunta pela filha: é Anselmo Tento, o "
+                          "pai de Rosália."},
+            ],
+        },
+        {
+            "id": "rosalia",
+            # Contrabandista: desconversa com meias-verdades e, acusada, foge (evasivo só tem "fugir"; o civil
+            # sorteava entre fugir e pedir ajuda, e a fuga para o casarão é a consequência declarada).
+            "perfil": "contrabandista",
+            "percepcao": 1,
+            "descricao": "acompanha o herói com o caderno de cobranças, ajuda no que pode, desconversa sobre o "
+                         "casarão e foge para lá se for acusada",
+            "nomePublico": "Rosália, a escriturária",
+            "referencia": "Rosália",
+            "nomeReal": "Rosália Tento, informante às escondidas",
+            "identidade": "trabalha para Bráulio às escondidas: escreve os recibos dele e marca no caderno a hora "
+                          "das carroças de ferro que levam o pedágio para o casarão da ponte",
+            "segredo": "a letra dos recibos é a dela, e ela sabe para onde vai cada carroça de ferro",
+            "termos": ["informante"],
+            "locais": ["cancela", "vila", "carroca", "rua"],
+            "rotaFuga": "pela ponte, para dentro do casarão de Bráulio",
+            "destinoFuga": ["casarao"],
+            "rastroFuga": "Pegadas leves e uma folha caída do caderno de cobranças levam pela ponte até o casarão "
+                          "de Bráulio.",
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "ferroRastreado",
+            "coacao": {
+                "marco": "paiLocalizado",
+                "pistas": ["noite"],
+                "coercao": "o pai dela, Anselmo Tento, está preso no porão do casarão; ela trabalha para Bráulio "
+                           "para que ele continue vivo",
+                "avisa": "capataz",
+                "aviso": "Do outro lado da ponte, os mastins do casarão latem e as tochas da cancela se acendem.",
+                "aliada": "Rosália desaba: o pai está preso no porão do casarão, e cada recibo é o preço da vida "
+                          "dele. Daqui em diante, ela está do seu lado.",
+                "notaAliada": "conta o que sabe do casarão, guia o herói pela vila e não foge nem o trai",
+                "entrega": {"ator": "capataz", "pista": "troca"},
+                "vila": {"ator": "capataz", "flag": "vilaParouDePagar",
+                         "texto": "Rosália corre a vila com a notícia do porão: ninguém paga o pedágio hoje. Sem o "
+                                  "ferro, os capangas de Bráulio largam a cancela.",
+                         "nota": "A vila parou de pagar: Bráulio está sem capangas e pode ser desafiado diante da "
+                                 "vila inteira."},
+            },
+            "pistas": [
+                {"id": "mastins", "metodo": "observar", "cd": 12, "peso": 1,
+                 "texto": "Os mastins de ferro de Bráulio, que rosnam para a vila inteira, abanam o rabo para Rosália "
+                          "como para gente da casa."},
+                {"id": "silencio", "metodo": "conversar", "cd": 13, "peso": 1,
+                 "texto": "Quando o assunto é o casarão, Rosália fecha o caderno, muda de assunto e jura que só faz "
+                          "as contas da vila."},
+                {"id": "recibos", "metodo": "investigar", "cd": 14, "peso": 2,
+                 "texto": "Os recibos que Bráulio assina têm a mesma letra miúda do caderno de cobranças: é Rosália "
+                          "quem os escreve."},
+                {"id": "carrocas", "metodo": "arredores", "cd": 14, "peso": 1,
+                 "texto": "Os sulcos das carroças de ferro vão da vila ao casarão da ponte, e o caderno de Rosália "
+                          "marca a hora exata de cada uma."},
+                {"id": "noite", "metodo": "seguir", "cd": 15, "peso": 1,
+                 "texto": "Seguindo Rosália de longe à noite, você a vê ajoelhar nos fundos do casarão e passar pão "
+                          "por uma grade rente ao chão. Uma voz de velho responde lá de baixo: \"filha\"."},
+            ],
+        },
+    ),
 )
 
 CONTRATOS: tuple[MissionScript, ...] = (HORTO, FEIRA, NINHO, ESTRADA, CONTRAPESO, VALE, PEDAGIO, POCO, TORRES, FENDA,

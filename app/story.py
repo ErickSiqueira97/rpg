@@ -142,7 +142,9 @@ CAMPOS_FICHA_CHEFE = {"ataque": int, "dado": int, "qtdDados": int, "danoMod": in
                       "resistencias": list,
                       # SRD 5.2.1, Etapa 3 (criaturas da Caçada, app/cacada.py).
                       "imunidades": list, "vulnerabilidades": list, "imunesCondicao": list, "salvaguardas": dict,
-                      "especial": dict, "tipoCriatura": str}
+                      "especial": dict, "tipoCriatura": str,
+                      # Conjurador do SRD (a ação especial é magia; app/engine/antimagia.py).
+                      "usaTecnicas": bool}
 
 
 def ficha_do_chefe(stats) -> dict:
