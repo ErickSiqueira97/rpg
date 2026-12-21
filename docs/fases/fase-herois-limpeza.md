@@ -24,15 +24,24 @@ Fonte da verdade do andamento. Branch `caju/herois-limpeza`, base `c9cf53a` (mai
 
 ## Plano
 
-1. [ ] Documento da fase + PR aberto.
-2. [ ] Itens 1 e 2 (HTML + app.js + acessibilidade por `aria-label`).
-3. [ ] Item 3 (barra com Inventário/Técnicas/Ficha; Ficha fora do tablist de setas).
-4. [ ] Item 4 (lixeira no cartão, ⋯ removido).
-5. [ ] Item 5 (divisória vertical) + CSS morto do cabeçalho.
+1. [x] Documento da fase + PR aberto.
+2. [x] Itens 1 e 2 (HTML + app.js + acessibilidade por `aria-label`).
+3. [x] Item 3 (barra com Inventário/Técnicas/Ficha; Ficha fora do tablist de setas).
+4. [x] Item 4 (lixeira no cartão, ⋯ removido).
+5. [x] Item 5 (divisória vertical) + CSS morto do cabeçalho.
 6. [ ] Testes e scripts de tela atualizados para a nova realidade.
 7. [ ] Verificação: pytest focado, `node --test`, ruff + catraca, telas nas 3 resoluções.
 8. [ ] Push, PR pronto, fila de publicação.
 
 ## Andamento
 
-(atualizado a cada passo)
+- PR #357 aberto (rascunho) com este documento.
+- Itens 1–5 no código (`static/index.html`, `static/app.js`, `static/ux.css`, `static/gravura.css`, `static/styles.css`).
+  - Ficha: a barra virou `div.abas-pilula.hub-barra` com um `div[role=tablist].hub-barra-abas` (Inventário, Técnicas) e o
+    botão `#hub-perfil.hub-barra-acao` ao lado. As regras `#hub > [role="tablist"]` passaram a `#hub > .hub-barra`.
+  - Larguras iguais: padding lateral zerado nos 3 itens (o padding entrava na base do flex e a Ficha saía 19 px maior).
+  - Lixeira: `button.ficha-apagar` absoluto no canto do cartão, SVG por `createElementNS` (o projeto não usa
+    `innerHTML`), `stopPropagation` e `apagarPersonagem(ficha)`.
+  - Divisória: saiu de 3 regras (gravura ≥62rem, ux Técnicas, ux ≥64rem); o `padding-left` (24 px) ficou.
+- `scripts/ux/checar-herois-tecnicas.mjs` ganhou as conferências dos 5 itens: 55/55 OK nas 3 telas.
+- Próximo: testes Python e demais scripts de tela que liam o cabeçalho/⋯/`#hub > [role=tablist]`.
