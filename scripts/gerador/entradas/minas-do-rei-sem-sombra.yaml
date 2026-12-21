@@ -1,0 +1,225 @@
+# Missão 03 do pacote "+75 Missões Prontas para RPG": teste do importador rodado pelo Caju (19/12).
+# A carta 03 entra só como esqueleto (a mina de Ferrofundo, o trono desenterrado, as sombras roubadas,
+# os mineiros sem sombra, o nome esquecido e o rei que quer ser lembrado). Texto, nomes novos e números
+# são do Multiverso: XP e Runas saem da tabela do rank, a besta fica na faixa do nível e o item usa
+# efeitos do motor.
+
+id: minas-do-rei-sem-sombra
+carta: 3
+tipo: missao
+titulo: "As Minas do Rei Sem Sombra"
+lugar: "Ferrofundo, a vila mineira, e a mina sob ela"
+rank: C
+nivel: 5
+duracao: "cerca de 18 a 22 turnos"
+objetivo: >-
+  Descobrir por que os mineiros de Ferrofundo perderam as sombras, chegar à câmara do trono sob a mina
+  e decidir o destino do Rei Sem Sombra e das sombras roubadas.
+
+# ---------------------------------------------------------------- molde unificado (Missão × Trilha)
+modos: [solo, mesa]
+herois: {min: 1, max: 6}
+selo_origem: nenhum            # porta: Missões
+span_estimado: {turnos_solo: "18 a 22", rodadas_mesa: "14 a 18"}
+capangas:
+  - {id: sombra_do_mineiro, nome: "Sombra do Mineiro", vida: 9, ca: 12, ataque: 4, dado: 6, qtdDados: 1, danoMod: 2, tipoDano: necrotico}
+recompensa_mesa: {tipo: selo, nome: "Selo da Sombra Devolvida"}
+
+abertura: >-
+  Abra a missão em Ferrofundo ao meio-dia, com o sol a pino e nenhuma sombra na vila inteira: nem das
+  casas, nem das pessoas. A capataz Rita Fundição espera o herói na boca da mina, com a lamparina acesa
+  em plena luz do dia, porque lá embaixo a escuridão anda. Não decida a ação do protagonista.
+
+cenas:
+  - >-
+    Ferrofundo vive da mina há quatro gerações. Há seis dias os mineiros desenterraram uma câmara de
+    pedra trabalhada com um trono no fundo dos túneis — e desde então, um a um, os moradores perdem a
+    sombra. Quem perde a sombra inteira começa a esquecer o próprio nome.
+  - >-
+    A boca da mina desce em galerias sustentadas por vigas velhas. Há trechos de desabamento recente e
+    bolsões de gás que apagam lamparinas; os túneis certos são os que ainda têm marcas de giz dos turnos
+    antigos.
+  - >-
+    No segundo nível, os mineiros sem sombra trabalham em silêncio, escavando na direção do trono como
+    quem obedece a uma ordem ouvida no sono. Eles não atacam quem passa — até alguém tentar impedi-los.
+  - >-
+    Brás, o apontador aposentado que registrou a escavação, é o único da vila que ainda tem sombra. Ele
+    sabe o nome do rei do trono e calou esse nome a vida inteira, por ordem da própria família (NPC com
+    segredo).
+  - >-
+    Na câmara do trono, o Rei Aldrek espera sentado há séculos: um espectro sem sombra, porque a dele
+    devorou o reino e depois a si mesma. O trono só aceita ser tocado por quem disser o nome esquecido
+    do rei.
+  - >-
+    Com Aldrek superado ou ouvido, as sombras roubadas esperam no fundo da câmara como um lago escuro
+    de pé. O destino delas e do trono é do herói: devolver as sombras e selar a mina, devolvê-las e
+    deixar a mina sob guarda da Guilda, ou tomar o trono e as sombras para si.
+
+ambiente: {luz: nenhuma, cobertura: parcial}
+
+mapa_lugar: "Mina de Ferrofundo e a câmara do trono"
+mapa_entrada: {titulo: "Boca da mina", subtitulo: "Ferrofundo"}
+
+npcs:
+  - id: bras
+    perfil: civil
+    nomePublico: "Brás, o apontador aposentado"
+    referencia: "velho que ainda tem sombra"
+    identidade: "é Brás Fundição, o apontador que registrou a escavação do trono e guardou o nome do rei"
+    segredo: >-
+      Brás sabe o nome esquecido do Rei Aldrek: a família dele serviu ao rei e jurou apagar o nome do
+      mundo quando o reino caiu, para a sombra do rei nunca achar o caminho de volta ao nome
+    termos: ["nome de aldrek", "trono de ferrofundo", "rei sem sombra"]
+    locais: ["mina", "camara do trono", "trono"]
+    pistasParaIdentificar: 3
+    marcoAoIdentificar: nomeEsquecido
+    pistas:
+      - {id: registro, metodo: investigar, cd: 13, peso: 2,
+         texto: "No livro de ponto da mina, a página da escavação do trono foi arrancada — mas a marca da página ficou, e nela se lê metade de um nome riscado a unha."}
+      - {id: sombra, metodo: observar, cd: 12, peso: 1,
+         texto: "Brás é o único em Ferrofundo cuja sombra aponta para o lado errado ao meio-dia, como se ela quisesse voltar para debaixo da terra."}
+      - {id: juramento, metodo: conversar, cd: 14, peso: 1,
+         texto: "Perguntado sobre o rei, Brás recita de cor um juramento antigo em vez de responder — e juramento nenhum se decora por quem não o fez."}
+      - {id: ferramentas, metodo: arredores, cd: 12, peso: 1,
+         texto: "Na caixa de ferramentas de Brás há uma picareta de prata com iniciais gravadas: A., a mesma letra riscada no livro de ponto."}
+
+marcos:
+  - id: bocaDaMina
+    rotulo: "A causa das sombras perdidas localizada"
+    tipo: exploracao
+    credito: local_alcancado
+    lugar: "Boca da mina"
+    pendente: "Descobrir o que os mineiros desenterraram sob Ferrofundo"
+  - id: tuneisVivos
+    rotulo: "Os túneis vivos atravessados"
+    tipo: exploracao
+    credito: teste_do_motor
+    lugar: "Galerias do primeiro nível"
+    pendente: "Atravessar os túneis sem ficar preso nos desabamentos e no gás"
+  - id: mineirosSemSombra
+    rotulo: "Os mineiros sem sombra enfrentados ou demovidos"
+    tipo: social
+    credito: teste_do_motor
+    lugar: "Segundo nível"
+    pendente: "Passar pelos mineiros que escavam para o trono"
+    escolha:
+      votavel: true
+      pergunta: >-
+        Os mineiros sem sombra escavam como sonâmbulos e bloqueiam a galeria. Chamá-los pelos nomes, um
+        a um, tentando acordá-los — ou abrir caminho à força antes que o teto ceda?
+      opcoes:
+        - id: chamar
+          rotulo: "Chamá-los pelos nomes"
+          texto: "Chamo pelos nomes os mineiros que a vila me deu, um a um."
+          palavras: ["chamo pelos nomes", "chamar pelos nomes", "acordo os mineiros", "falo os nomes"]
+          diario: "Chamou os mineiros sem sombra pelos nomes; alguns choraram e saíram do transe."
+          eco: "chamou os mineiros pelos nomes e quebrou o transe de parte deles; os que acordaram lembram de um rei pedindo para não ser esquecido."
+          eco_voto: "Você votou por chamar os mineiros pelos nomes."
+          efeito: {pista: "Um mineiro acordado sussurra que o rei repete no sono dos outros um nome que começa com a mesma letra da picareta de Brás."}
+        - id: forcar
+          rotulo: "Abrir caminho à força"
+          texto: "Abro caminho à força entre os mineiros antes que o teto ceda."
+          palavras: ["abro caminho a forca", "abrir caminho", "empurro os mineiros", "passo a forca"]
+          diario: "Abriu caminho à força entre os mineiros sem sombra."
+          eco: "abriu caminho à força; as sombras dos mineiros se grudaram umas nas outras e o rei, lá embaixo, ficou mais desperto e mais forte."
+          eco_voto: "Você votou por abrir caminho à força."
+          efeito: {vida: 2, chefe: 0.15}
+  - id: nomeEsquecido
+    rotulo: "O nome esquecido do rei recuperado"
+    tipo: enigma
+    credito: pista_identificada
+    lugar: "Segundo nível"
+    pendente: "Descobrir o nome que o trono aceita"
+  - id: reiSemSombra
+    rotulo: "Rei Aldrek superado"
+    tipo: combate
+    credito: inimigo_superado
+    besta: rei_sem_sombra
+    lugar: "Câmara do trono"
+    pendente: "Enfrentar o que espera sentado no trono"
+  - id: destinoDasSombras
+    rotulo: "Destino das sombras de Ferrofundo decidido"
+    tipo: decisao
+    credito: desfecho_decidido
+    lugar: "Câmara do trono"
+    pendente: "Decidir o destino do trono e das sombras roubadas"
+    desfecho:
+      opcoes:
+        - "Devolver as sombras à vila e selar a mina"
+        - "Devolver as sombras e deixar a mina sob guarda da Guilda"
+        - "Tomar o trono e guardar as sombras para si"
+      como: "diga o que o protagonista faz com o trono e com as sombras roubadas"
+
+besta:
+  id: rei_sem_sombra
+  nome: "Rei Aldrek, o Sem Sombra"
+  tipo: morto_vivo
+  vida: 38
+  ca: 14
+  ataque: 6
+  dado: 8
+  qtdDados: 1
+  danoMod: 3
+  tipoDano: necrotico
+  resistencias: [necrotico]
+  vulnerabilidades: [radiante]
+  imunidades: []
+  lore: "Rei espectral de um reino que a própria sombra devorou; sentado há séculos no trono sob Ferrofundo, rouba as sombras dos vivos para não ser esquecido."
+  pergunta: "Qual é o nome esquecido do Rei Aldrek, que o trono aceita ouvir?"
+  pista: "Espera na câmara do trono, no fundo da mina de Ferrofundo."
+
+recompensa:
+  xp_runas: tabela_do_rank
+  item:
+    id: pa_da_terra_firme
+    nome: "a Pá da Terra Firme"
+    nome_entrega: "Pá da Terra Firme"
+    apelidos: ["pá da terra firme", "pa da terra firme", "pa de ferrofundo"]
+    slot: acessorio
+    raridade: epico
+    efeitos:
+      - {tipo: pericia, pericia: atletismo, bonus: 2}
+    descricao: "A pá cerimonial dos apontadores de Ferrofundo, de lâmina sempre limpa. Quem a empunha acha chão firme até onde a terra desaba."
+    icone: "armas/bordao"
+
+gancho_registro:
+  em_jogo: >-
+    As sombras de Ferrofundo foram roubadas pelo Rei Aldrek, o espectro que espera no trono sob a mina
+    para não ser esquecido; o nome dele, apagado por juramento, é a chave do trono.
+  pergunta: "O que grita embaixo de Ferrofundo quando as sombras somem?"
+  virada: >-
+    Aldrek não quer um exército de sombras: quer o próprio nome de volta. Ser lembrado o enfraquece —
+    e é a família de Brás que jurou apagá-lo do mundo.
+  frase: "Ferrofundo volta a ter sombra ao meio-dia, mas uma delas, pequena, continua apontando para baixo."
+  proximo: null
+  forma: npc_volta
+  ecos:
+    - id: eco-sombra-pequena
+      se: "(selo a mina|selar a mina|fecho a mina|fechar a mina)"
+      frase: "A sombra pequena de Ferrofundo some no dia em que a Guilda lacra a boca da mina com o selo de pedra."
+      narrador: "Eco: em Ferrofundo, o herói devolveu as sombras e selou a mina. A vila trabalha de dia e ninguém desce mais."
+
+caca:
+  - especie: rei_sem_sombra
+    candidata: true
+    motivo: "espécie nova desta missão; entra no bestiário com a ficha desta entrada"
+    habitat: "câmara do trono sob a mina"
+    pista:
+      tipo: marca
+      onde: tuneisVivos
+      condicao: qualquer
+      texto: "Nas vigas do túnel há marcas de dedos longos demais, e nenhuma delas tem sombra projetada na parede."
+    efeito: avistada
+
+ameaca: null
+
+assets:
+  banner_status: carta
+  carta_no_pacote: "Missão 03/76"
+  arte_origem: "artes-limpas/arte-03.png"
+  mapa:
+    origem: "mapas/templo-subterraneo.png"
+    nome_no_pacote: "Templo subterrâneo"
+    casamento: aproximado
+    conferido_visualmente: true   # conferido por Caju em 19/12: complexo subterrâneo de pedra trabalhada com câmara de trono/altar ao norte, estátuas guardiãs na entrada e rede de corredores — a câmara enterrada que os mineiros desenterraram; tipo de local, elemento central (trono) e paleta ok, sem contradição com a câmara do trono sob Ferrofundo
+    posicoes: molde

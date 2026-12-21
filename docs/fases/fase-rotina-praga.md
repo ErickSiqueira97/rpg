@@ -124,3 +124,14 @@ Perceber não paga XP/Runas, não trava a missão e não credita marco (regra do
    uma diferença: os textos de `porModelo` passam por `.format(**campos)`. Convergência no merge em comboio fica com a mesa.
 4. **Limite declarado da camada de caça** (ver seção acima): rastros → avistada é o que o motor sustenta hoje;
    toca no mapa, registrar, enfrentar como caça e adestrar não existem e não foram tentados.
+
+## Checkpoint — reparo contra a main 3356093 (#335–#343)
+
+- Base: head remoto `8a26c56` (linha canônica). A linha local antiga (`b669ee0`, backup em
+  `caju/praga-linha-local-backup`) é subconjunto dela: doc e `tests/test_rotina_praga_mecanica.py` idênticos e o
+  `app/rotina.py` remoto = o local + o achado do #333. Nada portado.
+- Conflitos: `app/rotina.py` (os `_RASTROS_DA_PRAGA` ficam ao lado de `_GUARDIOES_DO_ACHADO`; `porModelo` de cada
+  lugar com `praga` e `achado`, indentação corrigida; `_montar` mantém o `.format` dos textos do molde) e
+  `tests/test_rotina_achado_mecanica.py` (o teste do molde sem extras pula todo molde COM extras, achado e praga).
+- Verificação local: família `test_rotina*`, bestiário SRD (usa `app.caca`), contratos, guilda, npcs/farol/pista:
+  687 passed. `ruff check app` limpo; `scripts/catraca.py` exit 0. Push e PR ficam com a mesa.

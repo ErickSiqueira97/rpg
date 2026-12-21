@@ -41,7 +41,7 @@ jobs:
       # Equipe (19/12): envia a cobertura pro Codecov (repo público, sem token). Só na perna 3.12, como os demais passos de resumo.
       - name: enviar cobertura pro Codecov
         if: matrix.python == '3.12'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           files: coverage.xml
       # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
@@ -93,7 +93,7 @@ jobs:
       # (~/.cache/ms-playwright); o passo de instalação continua rodando (é idempotente: com o cache
       # quente, ele só confere e segue). A chave carrega as versões — trocou a versão, cache novo.
       - name: cache do playwright
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             /tmp/pw
