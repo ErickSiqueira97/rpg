@@ -265,3 +265,55 @@ def test_fundo_da_missao_do_evento_e_mapa_pintado():
     gradiente = float((np.abs(np.diff(a, axis=1)).mean() + np.abs(np.diff(a, axis=0)).mean()) / 2)
     assert lisos <= 0.30, f"fundo chapado demais ({lisos:.0%} de blocos lisos): parece esquema, não pintura"
     assert gradiente >= 6.0, f"fundo sem textura (gradiente {gradiente:.1f}): parece esquema, não pintura"
+
+
+def test_fundo_sai_com_a_versao_do_conteudo_do_arquivo():
+    # 21/12/2026: o #349 trocou o conteúdo dos 4 fundos do importador (1600×900 → 1600×1120) sem mudar a URL
+    # ("...svg?v=1", escrita no JSON do mapa). Todo /static/...?v= sai com cache de um ano (immutable), e a URL do
+    # fundo vem da API, não de um HTML/JS/CSS que o app/estaticos.py reescreve: quem já tinha o arquivo velho ficou
+    # com ele, e a prévia da Cripta mostrava a faixa bege. O ?v= que sai para o navegador é o hash do arquivo.
+    import hashlib
+
+    raiz = Path(__file__).resolve().parents[1]
+    vistos = 0
+    for caminho in sorted((raiz / "data" / "mapas").glob("missao-*.json")):
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+        mapa = mapa_da_missao(dados.get("roteiroId") or dados["id"][len("missao-"):])
+        if not mapa:
+            continue
+        declarado = dados.get("fundo") or "/static/art/mapa-local.svg?v=3"
+        arquivo = raiz / declarado.split("?")[0].lstrip("/")
+        esperado = hashlib.sha256(arquivo.read_bytes()).hexdigest()[:10]
+        assert mapa["fundo"] == declarado.split("?")[0] + "?v=" + esperado, (caminho.name, mapa["fundo"])
+        vistos += 1
+    assert vistos >= 4
+    for saga_id in ("cicatriz-do-multiverso", "colmeia-de-bronze"):
+        fundo = (mapa_da_saga(saga_id, None) or {}).get("fundo")
+        if fundo:
+            assert not fundo.endswith("?v=3") and "?v=" in fundo, (saga_id, fundo)
+
+
+def test_mudou_o_svg_do_fundo_muda_a_url_entregue(tmp_path, monkeypatch):
+    import shutil
+
+    from app import mapas
+    from app.estaticos import Versoes
+
+    raiz = Path(__file__).resolve().parents[1]
+    copia = tmp_path / "static"
+    (copia / "img" / "mapas").mkdir(parents=True)
+    svg = copia / "img" / "mapas" / "cripta-de-khorval.svg"
+    shutil.copy(raiz / "static" / "img" / "mapas" / "cripta-de-khorval.svg", svg)
+    monkeypatch.setattr(mapas, "_ESTATICOS", Versoes(copia))
+
+    antes = mapa_da_missao("cripta-de-khorval")["fundo"]
+    assert antes.startswith("/static/img/mapas/cripta-de-khorval.svg?v=") and not antes.endswith("?v=1")
+    assert mapa_da_missao("cripta-de-khorval")["fundo"] == antes  # mesmo arquivo, mesma URL: o cache vale
+    svg.write_text(svg.read_text(encoding="utf-8").replace('viewBox="0 0 1600 1120"', 'viewBox="0 0 1600 900"'), encoding="utf-8")
+    depois = mapa_da_missao("cripta-de-khorval")["fundo"]
+    assert depois != antes and depois.startswith("/static/img/mapas/cripta-de-khorval.svg?v=")
+    # Sem o arquivo em disco, sai o fundo como foi declarado no JSON.
+    svg.unlink()
+    assert mapa_da_missao("cripta-de-khorval")["fundo"] == "/static/img/mapas/cripta-de-khorval.svg?v=1"
+    assert mapas.fundo_versionado("https://exemplo.invalido/x.svg?v=1") == "https://exemplo.invalido/x.svg?v=1"
+    assert mapas.fundo_versionado(None) is None

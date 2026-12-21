@@ -114,6 +114,19 @@ class Versoes:
     def versao(self, relativo: str) -> str:
         return self.conteudo(self.raiz / relativo)[1]
 
+    def url(self, endereco: str) -> str:
+        """Uma URL avulsa de /static com o ?v= trocado pela versão do conteúdo do arquivo.
+
+        Para as URLs que não passam por HTML, JS ou CSS servidos, como o fundo dos mapas, que mora em
+        data/mapas/*.json e sai pela API: sem isto, o ?v= escrito à mão nunca muda, e trocar o arquivo deixa o
+        navegador com a cópia antiga do cache de um ano (o fundo da Cripta, 21/12/2026). Arquivo que não existe
+        (ou fora de /static) devolve a URL como veio."""
+        caminho = endereco.split("?", 1)[0].split("#", 1)[0]
+        alvo = self._arquivo(caminho, self.raiz) if caminho.startswith("/static/") else None
+        if alvo is None:
+            return endereco
+        return f"{caminho}?v={self.conteudo(alvo)[1]}"
+
     def html(self, relativo: str) -> bytes:
         return self.conteudo(self.raiz / relativo)[0]
 
