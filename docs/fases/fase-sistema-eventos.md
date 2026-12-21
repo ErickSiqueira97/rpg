@@ -8,10 +8,16 @@ Branch `caju/sistema-eventos`, base `main` `2a14344`. Pedido do Erick (desenho f
 ## Checkpoint (fonte da verdade)
 
 - [x] 0. Diagnóstico: onde o "mapa da Guilda" é montado e por onde o portal e a chamada entram (abaixo).
-- [ ] 1. Registro de eventos orientado a dados (`data/eventos/*.json` → `app/eventos.py`), janela em horário de Brasília.
-- [ ] 2. Liga/desliga sem deploy: `RPG_EVENTOS` em `app/config.py` (variável de ambiente, sem commit).
-- [ ] 3. Portal no catálogo da Guilda (`/api/aventuras` → campo `evento`), só no ar; fora do ar o payload é idêntico.
-- [ ] 4. Chamada no topo (`/api/topo` → campo `evento`) + faixa plana no saguão e portal na tela de Aventuras.
+- [x] **Retomada pós-restart (21/12), diff herdado revisado.** A sessão anterior morreu com os passos 1–4 e os testes
+  escritos mas não commitados. Revisão: tudo coerente com o desenho, FICA. Faltava/corrigido na retomada:
+  (a) **`data/eventos/` estava ignorado pelo git** (`data/*` no `.gitignore`): o registro nunca chegaria ao CI nem ao
+  servidor — exceção `!data/eventos/` + teste de guarda; (b) arquivo de evento inválido derrubaria `/api/topo` e
+  `/api/aventuras` com 500 — agora fica de fora com erro no log (o teste do registro real ainda o pega no CI).
+  Testes focados: 14/14 verdes.
+- [x] 1. Registro de eventos orientado a dados (`data/eventos/*.json` → `app/eventos.py`), janela em horário de Brasília.
+- [x] 2. Liga/desliga sem deploy: `RPG_EVENTOS` em `app/config.py` (variável de ambiente, sem commit).
+- [x] 3. Portal no catálogo da Guilda (`/api/aventuras` → campo `evento`), só no ar; fora do ar o payload é idêntico.
+- [x] 4. Chamada no topo (`/api/topo` → campo `evento`) + faixa plana no saguão e portal na tela de Aventuras.
 - [ ] 5. Testes (registro, janela, liga/desliga, portal só no ar, payload intacto) + vizinhança + JS + lint + catraca.
 - [ ] 6. Telas 360×640, 412×892 e 1366×768 (portal e chamada visíveis, simétricos, sem caixa dentro de caixa).
 - [ ] 7. Corpo do PR + operação na fila de publicação.

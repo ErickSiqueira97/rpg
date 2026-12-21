@@ -241,7 +241,15 @@ def _rota_topo(app, c) -> None:
             return user
         pid = str(request.query_params.get("personagemId") or "")
         character = store.get_character(user.id, pid) if pid else None
-        return topo_do_jogador(store, settings, user, character, clock())
+        agora = clock()
+        topo = topo_do_jogador(store, settings, user, character, agora)
+        # Evento sazonal no ar (app/eventos.py): a chamada do topo. Fora do ar, o campo nem existe.
+        from app.eventos import do_topo
+
+        evento = do_topo(settings, agora)
+        if evento is not None:
+            topo["evento"] = evento
+        return topo
 
 
 def _visuais(body: dict, mudancas: dict) -> JSONResponse | None:

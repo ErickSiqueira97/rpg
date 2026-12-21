@@ -226,6 +226,9 @@ class Settings:
     semente_segredo: str = ""
     # Liga Ranqueada (app/liga.py): início da Temporada 1, em segundos. 0: a liga ainda não começou.
     liga_inicio: int = 0
+    # Eventos sazonais no ar (app/eventos.py): ids de data/eventos separados por vírgula, cada um com a janela
+    # opcional "id@AAAA-MM-DD..AAAA-MM-DD". Vazio: nenhum evento. Trocar é só variável + reinício, sem deploy.
+    eventos: str = ""
     # IPs do proxy reverso em que o uvicorn confia para ler X-Forwarded-For (IP real do jogador).
     proxy_ips: str = "127.0.0.1"
     # Contas novas por IP por hora. 0 desliga (padrão dos testes); o .env de produção usa 5.
@@ -374,6 +377,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         admin_usuarios=admin_usuarios(get("ADMIN_USUARIOS")),
         semente_segredo=get("RPG_SEMENTE_SEGREDO").strip(),
         liga_inicio=_liga_inicio(get("RPG_LIGA_INICIO")),
+        eventos=get("RPG_EVENTOS").strip(),
         proxy_ips=get("RPG_PROXY_IPS", "127.0.0.1").strip() or "127.0.0.1",
         cadastro_max_por_ip=_int("CADASTRO_MAX_POR_IP", get("CADASTRO_MAX_POR_IP"), 5),
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
