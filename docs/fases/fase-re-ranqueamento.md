@@ -112,3 +112,51 @@ arquivo a arquivo por SHA; Python 3.12.3, a versão da perna que falhou):
 falha; a única falha reproduzível é o teste de tempo/carga, cujo modo de falha é o
 ambiente. Este registro sobe pra branch pra re-disparar o CI no head atual como prova
 final. Sem merge — volta pra mesa de merges.
+
+## Falha determinística do job `telas` — `checar-aventuras.mjs` (21/12)
+
+**Sintoma.** No head b0df6f18 (árvore local 382608c), `scripts/ux/checar-aventuras.mjs`
+quebrava em ~2 s na linha 60 com `TypeError: Cannot read properties of undefined (reading 'id')`:
+o `indice.find((x) => x.tipo === "saga" && x.rank === "E")` não achava nenhuma saga.
+
+**Ranks das 16 sagas em `/api/aventuras`:**
+
+| Rank | main 54be14e5 | esta branch |
+|------|---------------|-------------|
+| E    | 3 (cicatriz-do-multiverso, colmeia-de-bronze, cidade-sem-retrato) | 0 |
+| D    | — | 0 |
+| C    | — | 4 (as 3 acima entre elas) |
+| B    | — | 2 |
+| A    | — | 5 |
+| S    | — | 5 |
+
+(— na coluna da main = não medido na sonda; só a contagem em E foi conferida lá.)
+
+**Causa.** É o desenho do PR: `app/aventuras.py` passou a exibir `guilda.rank_da_saga(saga)`
+(o rank declarado da saga), separando o rank de exibição da trava de entrada. As três sagas
+que a main mostrava em E agora mostram C. O produto está certo; desatualizada estava a
+**semente** do script de tela, que pressupunha existir uma saga em E.
+
+**Por que a correção é no teste, e não no produto.** `ids.saga` só serve para abrir o
+detalhe de *uma* saga e conferir a estrutura do bloco (mapa, objetivos, botão embaixo, sem
+dificuldade). Nenhuma asserção depende do rank E. Rebaixar sagas para E só para o teste
+passar desfaria a mudança central da frente. Nenhuma asserção foi enfraquecida.
+
+**Correção (commit separado, só `scripts/ux/checar-aventuras.mjs`).** A saga de referência
+passa a ser a de **menor rank presente** no índice (ordem E,D,C,B,A,S), a de entrada pela
+regra de exibição atual, e ganhou um `ok(...)` explícito de que existe, para uma ausência
+futura falhar como FALHA legível e não como TypeError. `ids.campanha` ficou igual. O
+cabeçalho do script não afirmava nada sobre saga em E (o "o E abre sempre" fala da trava),
+então não mudou.
+
+**Verificação.** `rodar-telas.sh … pr321-corrigido`, os 5 scripts:
+
+| Script | rc | duração |
+|--------|----|---------|
+| checar-ci | 0 | 142 s |
+| duelo | 0 | 70 s |
+| termo-a1 | 0 | 18 s |
+| aventuras | 0 | 259 s (212 OK, 0 FALHA; saga de referência: cicatriz-do-multiverso, rank C) |
+| herois-tecnicas | 0 | 21 s |
+
+Nenhuma FALHA em nenhum log; nenhum script precisou ser rodado de novo.

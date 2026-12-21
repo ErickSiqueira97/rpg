@@ -19,8 +19,10 @@ def test_campanha_calcula_o_bloqueio_pelo_rank_do_heroi_escolhido():
     # Fase 4.2+4.4: quem calcula é o servidor (/api/aventuras?personagemId=), com o herói de "Jogando com".
     grupo = _ler("aventuras.js")
     assert "liberada: c.liberada !== false" in grupo and 'if (!item.liberada) return "bloqueada";' in grupo
-    # Reteste 10/12: o "Ir à Prova" saiu do cartão e virou o aviso único no topo (como na Missão).
-    assert 'itens.filter((x) => x.status === "bloqueada" && x.faltam.includes(FALTA_PROVA)).length' in grupo
+    # Reteste 10/12: o "Ir à Prova" saiu do cartão e virou o aviso único no topo. Emenda do portão (decisão do
+    # Erick, 20/12/2026 19:04): o aviso do topo também saiu; o cartão da campanha segue só com o cadeado.
+    assert '.filter((x) => x.status === "bloqueada" && ' not in grupo and "avisoDaProva" not in grupo
+    assert '"Ir à Prova"' not in grupo
     assert "if (chave === chaveDaCarga) return;" in grupo  # trocou de herói ou de rank: pede de novo
     assert "window.rpgIrAGuilda = async (heroiId)" in _ler("app.js")
 
