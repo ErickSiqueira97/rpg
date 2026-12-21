@@ -43,12 +43,17 @@ Documento vivo desta frente (fonte da verdade). Quem continuar lê este arquivo 
   Ajuste com evidência: 0.97 ainda deixava o contorno das salas legível no desktop. Desvio-padrão da luminância numa
   área sob a névoa (desktop, tela cheia, começo, canto superior esquerdo da carta): 0.88 → 4,81 (faixa 203–224);
   0.97 → 1,26 (223–229); **0.99 → 0,50 (228–230)**. Ficou 0.99; o teste cobra 0.98–1.
-- [~] Captura DEPOIS + verificações (pytest focado, node --test, ruff, catraca).
+- [x] Captura DEPOIS + verificações (pytest focado, node --test, ruff, catraca).
   - pytest (venv-verif, TMPDIR=tmp-testes) `test_nevoa`, `test_mapas` + vizinhança que lê `mapa.js`/`mapa.css`
     (balanceamento, design_d3, fase2_frente_f, gerar_missao, peso_do_front, tela_jogo_desktop, ux1_jogo,
     ux5_celular, ux5_icones, ux5_visual): **573 passed**.
   - `node --test tests/js/*.test.mjs`: **289/289**.
   - `ruff check app`: exit 0. `python scripts/catraca.py`: exit 0 (avisa "1 item melhorou"; não gravei a base —
     não é desta frente).
-  - `checar-nevoa` (Minas, 0.99): 86 OK, 1 falha — a mesma pré-existente do ANTES (360×640, explorado, painel).
+  - `checar-nevoa` (Minas, 0.99): 86 OK, 1 falha — a mesma pré-existente do ANTES (360×640, explorado, painel: o
+    rótulo do próximo objetivo divide o ponto da câmara do trono com "Rei Aldrek superado"; sem véu, fora do escopo).
+  - `checar-mapa`: 36 OK, 3 falhas — as mesmas pré-existentes do ANTES ("Abrir mapa"). `checar-aventuras`: 321 OK, 0.
+  - Visual: sob a névoa não se lê sala, corredor nem estátua nas 3 telas; clareira, degradê, bruma e losangos
+    numerados iguais; a aresta aberta até o próximo objetivo segue; na prévia (O sinal do farol) o tracejado sumiu.
+  - Capturas antes/depois e logs: `~/workspace/orquestracao-claude/telas-diag/nevoa-densa/`.
 - [ ] Push, corpo do PR, fila de publicação.
