@@ -7,11 +7,20 @@ Quando o PR1 mergear, a mesa retargeta este PR para a `main`. Prompt: `prompt-gr
 
 - [x] 0. Leitura: `padrao-missoes-mecanica-20-12/padrao.md`, `scripts/gerador/LEIA-ME.md`, molde da Missão 04
   (`entradas/caverna-dos-cogumelos-cantores.yaml`), validação `scripts/gerador/entrada.py`, trava de rank (`app/guilda.acesso`).
-- [ ] 1. Entrada `scripts/gerador/entradas/longa-geada-de-vau-das-candeias.yaml` (rank D, nível 3, solo).
-- [ ] 2. Fundo do mapa original (desenhado por script fora do repositório, nada de pacote) + gerador até limpo
-  (autoconferência, `_nevoa`, testes amarrados).
-- [ ] 3. Ligação com o evento: `data/eventos/grimdale-natal.json` → `"missoes": ["longa-geada-de-vau-das-candeias"]`.
-- [ ] 4. Testes focados + vizinhança + JS + ruff + catraca; telas (mapa da missão e portal) em 360×640, 412×892, 1366×768.
+- [x] 1. Entrada `scripts/gerador/entradas/longa-geada-de-vau-das-candeias.yaml` (rank D, nível 3, solo).
+- [x] 2. Fundo do mapa original (desenhado por script fora do repositório, nada de pacote) + gerador até limpo
+  (autoconferência, `_nevoa`, testes amarrados). Gerador: autoconferência ok, **635 testes amarrados verdes**,
+  idempotente (segunda rodada sem mudar byte). Os desenhistas ficam em `orquestracao-claude/grimdale-arte/`
+  (`desenhar_mapa.py`, `desenhar_banner.py`). Banner `gerada` em vez de `provisoria_texto`: o teste
+  `test_pinturas_completas` exige pintura, e pôr a missão em `PINTURAS_PENDENTES` seria afrouxar o teste.
+  Importador: a licença de asset próprio (`gerado`/`gerada`) deixou de sair como "Conteúdo comprado… carta 00".
+- [x] 3. Ligação com o evento: `data/eventos/grimdale-natal.json` → `"missoes": ["longa-geada-de-vau-das-candeias"]`.
+- [x] 4. Testes focados + vizinhança + JS + ruff + catraca; telas (mapa da missão e portal) em 360×640, 412×892, 1366×768.
+  `tests/test_grimdale_natal.py` 7/7 + `test_eventos` 14/14; vizinhança (gerador, missões geradas, mapas, névoa,
+  arte, peso do front, banners, pinturas, bestiário, ganchos, aventuras, estáticos) **727/727**; node 285/285; ruff
+  (app + scripts/gerador) e catraca exit 0. Ponta a ponta com o servidor real (`RPG_EVENTOS=grimdale-natal@2026-12-21..2027-01-06`):
+  `/api/topo` e `/api/aventuras` trazem o evento, a faixa aparece e o portal abre o detalhe da missão nos três
+  tamanhos. Herói sem rank D vê "Rank D exigido · concluir a primeira missão" (ver Risco).
 - [ ] 5. Corpo do PR (`pr-grimdale-missao-corpo.md`) + operação `merge-grimdale-missao` na fila.
 
 ## Desenho
@@ -53,8 +62,9 @@ a Garganta Branca (ponte de gelo) → as marcas no chão até o altar → Rimo-P
    aceita um marco `combate` só (o da besta), e capanga só entra na mesa (`app/mesa_escala.py`). Uma segunda luta
    de verdade no solo depende do item 2 da auditoria do motor, que está fora desta frente (sem Python novo por
    missão). A matilha é um marco rolado no servidor, e o narrador o conta como combate.
-3. **Banner provisório (`provisoria_texto`).** A arte do pacote está proibida e não há arte própria aprovada. O
-   banner da missão é gate criativo do Erick, e o jogo mostra a capa de texto até a arte chegar.
+3. **Banner original desenhado por script (`gerada`), provisório.** A arte do pacote está proibida e não há
+   pintura própria aprovada. O banner é gate criativo do Erick: trocar é pôr a arte nova em `arte_origem` e rodar
+   `--force`.
 4. **Fundo do mapa desenhado por script** (casamento `gerado`), original, fora do repositório (só o SVG gerado entra).
 5. **Sem colecionável ou título do evento.** A maquinaria de colecionável por missão solo não existe (o
    `recompensa_mesa` é só da mesa). A recompensa fica em XP e Runas da tabela do rank, item da missão e
