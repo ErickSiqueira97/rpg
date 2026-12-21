@@ -1,0 +1,2872 @@
+{
+ "versao": 1,
+ "geradoPor": "scripts/gerar_arvore.py (app.arvore.gerar_tabela)",
+ "total": 209,
+ "portoes": {
+  "2": 12,
+  "3": 14,
+  "4": 15,
+  "5": 16
+ },
+ "nos": [
+  {
+   "id": "folego_lamina_vento",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "folego_selo_fogo",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "folego_lamina_vento",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "folego_respiracao_calma",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "folego_dragao_trovao",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "folego_lamina_vento",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "aura_punho",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "aura_impacto",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "aura_punho",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "aura_pele_ferro",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "aura_onda",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "aura_punho",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "grimorio_centelha",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "grimorio_raio_gelo",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "grimorio_centelha",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "grimorio_vida_falsa",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "grimorio_relampago",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "grimorio_raio_gelo",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "trans_respingo_acido",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "trans_lanca_pedra",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "trans_respingo_acido",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "trans_remendo",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "trans_corrosao",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "trans_lanca_pedra",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "rancor_toque",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "rancor_grito",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "rancor_toque",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "rancor_casca",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "rancor_maldicao",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "rancor_grito",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_chama_sagrada",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "fe_lanca_luz",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "fe_chama_sagrada",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "fe_maos_curam",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "fe_juizo",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "fe_lanca_luz",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "engenho_disparo",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "engenho_granada",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "engenho_disparo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "engenho_placa",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "engenho_bobina",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "engenho_granada",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "sangue_garra",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "sangue_dreno",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "sangue_garra",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "sangue_regeneracao",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "sangue_frenesi",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "sangue_garra",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "culinaria_tempero",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "culinaria_caldo",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "culinaria_prato_forte",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "culinaria_wok",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "culinaria_tempero",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "energia_golpe",
+   "tronco": "",
+   "troncoNome": "Energia (sem Via)",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "energia_explosao",
+   "tronco": "",
+   "troncoNome": "Energia (sem Via)",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "energia_golpe",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_area_fogo",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_raio_linha",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_barreira",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "reacao",
+   "galhoNome": "Reflexo",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_cura_basica",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_teleporte_curto",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_parar_tempo",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_prender",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_ilusao",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_ordem_mental",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_eco_dos_mortos",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "rancor_mau_olhado",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_raio_linha",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_prender",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_invisibilidade",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_adivinhacao",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_golpe_certo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_metamorfose",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_selamento",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "rancor_mau_olhado",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_gravidade",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_clarao",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_badalada",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_gravidade",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_cancao_ninar",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_raio_linha",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_sopro_peste",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_voz_doce",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_sede_avesso",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "sangue_dreno",
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "folego_selo_tempestade",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_halito_fera",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "folego_lamina_vendaval",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "magia_lamina_brasa",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "folego_selo_sol",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "folego_selo_tempestade",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "aura_punho_partemuros",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "aura_impacto",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "aura_couraca",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "aura_pele_ferro",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "aura_onda_sismica",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "magia_parede_vento",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "grimorio_bola_brasa",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_area_fogo",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "grimorio_muralha_gelo",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "magia_parar_tempo",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "grimorio_cadeia_relampagos",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "grimorio_bola_brasa",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "trans_pele_pedra",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "trans_chao_engole",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "trans_dissolucao",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "trans_estilhaco_cristal",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "rancor_peso_culpa",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "rancor_no_garganta",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "rancor_coro_lamentos",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "magia_espiral_prende",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "rancor_sentenca",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "rancor_mao_ressentimento",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_bencao_restauradora",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "fe_maos_curam",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_coluna_luz",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "fe_guardas_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_milagre",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "fe_bencao_restauradora",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "engenho_torreta",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "engenho_bobina",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "engenho_escudo_bobinas",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "engenho_placa",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "engenho_bombarda",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "engenho_descarga_linha",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "sangue_sede_rubra",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_sede_avesso",
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "sangue_coracao_incansavel",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "sangue_regeneracao",
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "sangue_furia_escarlate",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "sangue_sede_rubra",
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "culinaria_banquete",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "cura",
+   "galhoNome": "Restauração",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "culinaria_caldo",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "culinaria_pimenta_dragao",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": "culinaria_fumaca_panela",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "culinaria_prato_mestre",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "culinaria_prato_forte",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "energia_rajada",
+   "tronco": "",
+   "troncoNome": "Energia (sem Via)",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "energia_explosao",
+   "portao": {
+    "atributo": "sem_via",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "energia_barreira",
+   "tronco": "",
+   "troncoNome": "Energia (sem Via)",
+   "galho": "vigor",
+   "galhoNome": "Guarda",
+   "camada": 4,
+   "camadaNome": "V — Lenda menor",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "sem_via",
+    "minimo": 15
+   },
+   "custo": 1
+  },
+  {
+   "id": "energia_torrente",
+   "tronco": "",
+   "troncoNome": "Energia (sem Via)",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "sem_via",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "trans_estilhaco_cristal",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "trans_corrosao",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "rancor_mao_ressentimento",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "rancor_maldicao",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_lanca_aurora",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "fe_juizo",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_sol_julgador",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 5,
+   "camadaNome": "VI — Ápice",
+   "preRequisito": "fe_lanca_aurora",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 16
+   },
+   "custo": 1
+  },
+  {
+   "id": "folego_selo_brasa",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "aura_estalo",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "grimorio_sopro_geada",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "rancor_escarnio",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "fe_palavra_rumo",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "engenho_toque_bobina",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "sangue_cuspe_peconha",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "trans_madeira_firme",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_fagulha_vigilia",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_golpe_certo",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_amparo",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_gole_caldo",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_luzes_sinais",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_maos_oficio",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_sopro_mato",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 0,
+   "camadaNome": "I — Entrada",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "aura_onda_choque",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "culinaria_bagas_partilha",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_gole_caldo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "engenho_graxa",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "fe_bencao_lume",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "fe_palavra_rumo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "folego_selo_golpe",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "grimorio_dardos_tinta",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "grimorio_centelha",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "rancor_mau_olhado",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "sangue_raio_nausea",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "sangue_garra",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "trans_raizes_presas",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_esfera_furta_cor",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "grimorio_centelha",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_casaca_tinta",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_bicho_companheiro",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_sussurro_torto",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_peso_ombro",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_revide_rancor",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "reacao",
+   "galhoNome": "Reflexo",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_palavra_ergue",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "fe_palavra_rumo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_halo_guarda",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "fe_palavra_rumo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_tregua",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "fe_palavra_rumo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_golpe_consagrado",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "fe_palavra_rumo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_coragem_acesa",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_gas_riso",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_golpe_espinho",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "trans_madeira_firme",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_po_vaga_lume",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_leque_fogo",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_folego_nevoa",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": null,
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_ler_oculto",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_golpe_certo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_veu_tinta",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_golpe_certo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_criado_ninguem",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_golpe_certo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_despensa_limpa",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_golpe_certo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_pernas_lebre",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_golpe_certo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "magia_conversa_bicho",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 1,
+   "camadaNome": "II — Fundamento",
+   "preRequisito": "magia_golpe_certo",
+   "portao": null,
+   "custo": 1
+  },
+  {
+   "id": "aura_brado_racha",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "aura_onda_choque",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "culinaria_caldo_animo",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "culinaria_bagas_partilha",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "engenho_rede_arame",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "engenho_graxa",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_arma_lume",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "fe_bencao_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "folego_corpo_turvo",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "folego_selo_golpe",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "grimorio_riscos_brasa",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "grimorio_raio_gelo",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "rancor_no_garganta",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_voz_doce",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "sangue_sangria_lenta",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_sopro_peste",
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "trans_casca_cerne",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_golpe_espinho",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_talento_aceso",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_coragem_acesa",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_sopro_empurra",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "aura_onda_choque",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_laco_guarda",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_coragem_acesa",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_cha_alivio",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "culinaria_bagas_partilha",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_chapa_brasa",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "engenho_granada",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_gume_desperto",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_animo_sereno",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "fe_bencao_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_facho_palido",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_roda_cura",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "fe_bencao_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_golpe_aceso",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "fe_bencao_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_halito_fera",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_leque_fogo",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_lamina_brasa",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "ataque",
+   "galhoNome": "Golpe",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "folego_selo_fogo",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_passo_sem_rastro",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "folego_selo_golpe",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_pe_no_ar",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "folego_selo_golpe",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_brasa_rolante",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_raio_linha",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_agulha_mente",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_raio_linha",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_copias_tinta",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_ilusao",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_veu_olhos",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_voz_doce",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_zona_muda",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_sussurro_torto",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_palavra_mansa",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "rancor_mau_olhado",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_breu",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_olhos_abertos",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_sumir_vista",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_tamanho_trocado",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_golpe_espinho",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_chao_espinhos",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "trans_raizes_presas",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_rastro_achado",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_verdade_mostra",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_feicao_trocada",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_recado_alado",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_tranca_chave",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_abrigo_dobrado",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_lume_perene",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_voz_prende",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 2,
+   "camadaNome": "III — Maestria inicial",
+   "preRequisito": "magia_adivinhacao",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 12
+   },
+   "custo": 1
+  },
+  {
+   "id": "aura_pulso_acelerado",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_talento_aceso",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "culinaria_fumaca_panela",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": null,
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "engenho_descarga_linha",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "engenho_rede_arame",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "fe_guardas_lume",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_facho_palido",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "folego_passo_piscante",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "folego_corpo_turvo",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "grimorio_areia_relogio",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_area_fogo",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "rancor_praga_rogada",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "condicao",
+   "galhoNome": "Domínio",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "rancor_no_garganta",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "sangue_servo_osso",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_metamorfose",
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "trans_mato_cerrado",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_chao_espinhos",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_parede_vento",
+   "tronco": "aura",
+   "troncoNome": "Aura",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "aura_brado_racha",
+   "portao": {
+    "atributo": "forca",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_colherada_roda",
+   "tronco": "culinaria",
+   "troncoNome": "Culinária de Batalha",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "culinaria_caldo_animo",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_marca_armada",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_gume_desperto",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_forro_isolante",
+   "tronco": "engenho",
+   "troncoNome": "Engenho",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_gume_desperto",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_fio_esperanca",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "fe_arma_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_circulo_cinza",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "fe_arma_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_sopro_volta",
+   "tronco": "fe",
+   "troncoNome": "Fé",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "fe_arma_lume",
+   "portao": {
+    "atributo": "percepcao",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_nuvem_raios",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_halito_fera",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_corpo_nevoa",
+   "tronco": "folego_interior",
+   "troncoNome": "Fôlego Interior",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "folego_corpo_turvo",
+   "portao": {
+    "atributo": "agilidade",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_nevasca_curta",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_area_fogo",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_desfazer_no",
+   "tronco": "grimorio",
+   "troncoNome": "Grimório",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_copias_tinta",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_palavra_engolida",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "reacao",
+   "galhoNome": "Reflexo",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_revide_rancor",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_espiral_prende",
+   "tronco": "rancor",
+   "troncoNome": "Rancor",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_zona_muda",
+   "portao": {
+    "atributo": "essencia",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_pavor_sangue",
+   "tronco": "sangue",
+   "troncoNome": "Sangue",
+   "galho": "area",
+   "galhoNome": "Devastação",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_breu",
+   "portao": {
+    "atributo": "vigor",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_matilha_chamada",
+   "tronco": "transmutacao",
+   "troncoNome": "Transmutação",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "trans_casca_cerne",
+   "portao": {
+    "atributo": "intelecto",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_olho_distante",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_rastro_achado",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_pes_agua",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_rastro_achado",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_pedra_esconde",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_rastro_achado",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 14
+   },
+   "custo": 1
+  },
+  {
+   "id": "magia_sol_bolso",
+   "tronco": "*",
+   "troncoNome": "Qualquer Via",
+   "galho": "utilidade",
+   "galhoNome": "Ofício",
+   "camada": 3,
+   "camadaNome": "IV — Assinatura",
+   "preRequisito": "magia_rastro_achado",
+   "portao": {
+    "atributo": "via_do_heroi",
+    "minimo": 14
+   },
+   "custo": 1
+  }
+ ]
+}
