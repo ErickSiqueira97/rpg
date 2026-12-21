@@ -147,7 +147,7 @@ mesa conferir antes de ligar, com o relatório).
 - `tests/test_arvore.py`: **36/36** verdes (gerador, cobertura 209/209, pré-requisitos, portões, flag, compatibilidade
   de save, pontos 15/A = 19 e 20/S = 25, herói novo, paridade do utilizável, teto nos dois lados do max, Wendel-like,
   Tizatto-like, suspensão e des-suspensão, sem Via/reserva, Energia, sem nó → Runas, preço da Loja, id desconhecido).
-- Regressão de técnicas/deck/hub/poderes/guilda/rankings (21 arquivos): **280/280** verdes.
+- Regressão de técnicas/deck/hub/poderes/guilda/rankings (23 arquivos): **280/280** verdes.
 - Testes que varrem o repo (termos proibidos, SRD, segurança, fontes, peso do front, design, pausa): **46/46**.
 - `ruff check app` (0.16.9): limpo. `python scripts/catraca.py`: código 0.
 - `TMPDIR=~/workspace/orquestracao-claude/tmp-testes`, venv `~/workspace/orquestracao-claude/venv-verif`.
