@@ -118,6 +118,12 @@ class Jornada:
         assert r.status_code == 200, r.text
         return r.json()
 
+    async def abertura(self, pid):
+        """Portão do jogador novo: a primeira missão (o Farol) vem antes da Prova."""
+        r = await self.jogar(pid, "farol-de-vespera")
+        self.narrador.roteiro = None
+        return r
+
     async def prova(self, pid):
         self.narrador.roteiro = None
         saga = (await self.client.post("/api/sagas", headers=self.h,
@@ -169,6 +175,7 @@ async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo, monkeypatc
     await j.entrar(cadastro=True)
     pid = (await j.client.post("/api/personagens", headers=j.h, json=FICHA)).json()["id"]
     try:
+        await j.abertura(pid)
         await j.prova(pid)
         g = (await j.client.get(f"/api/personagens/{pid}/guilda", headers=j.h)).json()
         assert g["rank"] == "E"

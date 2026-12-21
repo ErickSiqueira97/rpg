@@ -154,3 +154,20 @@ foi corrigido aqui.
   Suíte completa fica pro CI fresco do head novo, como manda a casa.
 - Republicação via push-files do conector e op `merge-318-srd-m4` atualizada na fila com o head
   novo; merge só com CI verde no head relido na hora. Pós-merge: fechar o #283 apontando pro #318.
+
+## Retomada 4 (21/12, conta 3) — repreparo nº 2 do dia, contra a main `f46340b1`
+
+- `origin/main` relida: `f46340b1` (#328 Portão no topo; antes #347 `b147239c` e #346 `54be14e5`), sem
+  avanço além disso. Merge sobre `6f725c7`: **zero conflitos** (o #328/#347 tocaram aventuras, portão,
+  contratos — sem sobreposição com o lote).
+- Conferência pós-merge por grep/JSON: os 5 conjuradores com `usaTecnicas: true` (Arquimago, Druida e
+  Mago Renegados, Fanático da Seita, Sacerdote Corrompido); `heroiChave` presente e usado em
+  `app/engine/concentracao.py` (`_dono`); `git diff origin/main -- static/aventuras.js
+  scripts/ux/checar-aventuras.mjs app/aventuras.py` **vazio** (conteúdo do #328 íntegro).
+- Verificação local (`venv-verif`): focados = **69 verdes**; vizinhança (mesma lista da retomada 3:
+  desfecho, conclusão, marco, grupo, bestiário lote 3, morte de saga, furtividade, pista/marco,
+  regressão, trava de rank, v97 — mais `test_portao_jogador_novo.py` e `test_contratos_pedagio.py`
+  que chegaram com a main, 37 testes) = **450 verdes**. Total **519, 0 falhas**. `ruff check app`
+  limpo; `scripts/catraca.py` **exit 0** (mypy do motor 0 erros).
+- Republicação via push-files na branch remota `caju/srd-m4-reaplicacao`; op `merge-318-srd-m4` da fila
+  atualizada. Merge só com CI verde no head novo; depois fechar o #283 apontando pro #318.
