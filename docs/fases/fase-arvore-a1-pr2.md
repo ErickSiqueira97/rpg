@@ -11,7 +11,7 @@ hoje, byte a byte.
 ## Plano
 
 1. [x] Doc da fase (este arquivo).
-2. [ ] `app/config.py`: `feature_arvore: bool = False` + `FEATURE_ARVORE` no `load_settings`.
+2. [x] `app/config.py`: `feature_arvore: bool = False` + `FEATURE_ARVORE` no `load_settings`.
 3. [ ] `app/techniques.py`: corpo atual de `aprendidas()` vira `aprendidas_legado()` (único caminho legado);
    `aprendidas(sheet, settings=None)` delega a `arvore.utilizaveis` com a flag ligada. `app/arvore.py`:
    `utilizaveis()` e a migração chamam `aprendidas_legado()` (sem recursão).
