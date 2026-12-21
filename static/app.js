@@ -1675,9 +1675,6 @@ function carregarLojaJs() {
   return lojaJsCarregando;
 }
 
-// Livro dos Achados (static/achados.js): só baixa quando abre.
-document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
-
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
   await carregarLojaJs().catch((error) => say(error.message));
@@ -2359,29 +2356,31 @@ function renderizarHub() {
   // Limpeza do herói (21/12): o painel não repete o nome e a classe em destaque (o cartão escolhido e a barra de cima
   // já nomeiam o herói). O nome fica só no rótulo da seção, para o leitor de tela saber de quem é o painel.
   hub.setAttribute("aria-label", ficha.rotulo || ficha.nome);
-  // Selo da Guilda: "Rank E" ou "Sem rank" (o mesmo formatador do motor, guilda.rotulo_rank, em /cidade).
-  const selo = document.querySelector("#hub-rank");
-  const guilda = cidadeData && cidadeData.guilda;
-  // A faixa não tem título (o nome oficial da instituição é decisão de lore pendente): o selo diz só o rank, e o
-  // botão ao lado ("Ir à Guilda" / "Fazer a Prova") dá o contexto.
-  selo.textContent = !guilda ? "" : guilda.rank ? "Rank " + guilda.rank : guilda.rotulo + " · a Prova abre os contratos";
-  selo.hidden = !guilda;
-  selo.dataset.rank = (guilda && guilda.rank) || "";
-  // Achado épico (app/achado_epico.py): do rank B para cima, quantas conclusões faltam para a garantia.
-  const achado = document.querySelector("#hub-achado");
-  achado.textContent = guilda && "BAS".includes(guilda.rank || "-") && ficha.achadoEpico ? ficha.achadoEpico.texto : "";
-  achado.hidden = !achado.textContent;
-  // Reavaliação no balcão (Guilda, Fase 4): só aparece quando a Balança já permite subir.
-  document.querySelector("#hub-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
-  // Faixa da Guilda (D1): sem rank, o botão leva à Prova; com rank, ao quadro de contratos.
-  document.querySelector("#guilda-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
-  document.querySelector("#guilda-ir").dataset.prova = guilda && !guilda.rank ? "true" : "";
+  atualizarProximoPasso();
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
   // Treino contra bot (UX5-02): mora em Duelos, com o herói escolhido em Heróis.
   const heroiTreino = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
   document.querySelector("#treino-heroi").textContent = heroiTreino ? "Com " + heroiTreino.nome : "Escolha um herói em Heróis para treinar.";
 }
+
+// Próximo passo na Guilda (21/12, ordem do Erick): a faixa da Guilda saiu da tela do herói e o que só alguns precisam
+// mora no topo de Aventuras, num cartão que só aparece para quem precisa. Sem rank: o status e "Fazer a Prova" (o mesmo
+// irAGuilda, que abre o detalhe da Prova). Trilha de recruta ativa: o progresso da liga (rankings-entrada.js preenche).
+// Balança permitindo subir: "Pedir reavaliação". O Livro dos Achados já tem a entrada de cada rank em Aventuras
+// (#aventuras-livro), "Ir à Guilda" virou a própria tela e o rank fica no "Jogando com"; nada disso se repete aqui.
+function atualizarProximoPasso() {
+  const cartao = document.querySelector("#aventuras-proximo");
+  const guilda = cidadePersonagemId && cidadeData ? cidadeData.guilda : null;
+  const semRank = Boolean(guilda && !guilda.rank);
+  const texto = document.querySelector("#aventuras-proximo-texto");
+  texto.textContent = semRank ? guilda.rotulo + " · a Prova abre os contratos" : "";
+  texto.hidden = !semRank;
+  document.querySelector("#aventuras-prova").hidden = !semRank;
+  document.querySelector("#aventuras-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
+  cartao.hidden = ![...cartao.querySelectorAll("p, button")].some((x) => !x.hidden);
+}
+window.rpgProximoPasso = atualizarProximoPasso;
 
 function selecionarPersonagem(id, aba) {
   if (!id) return;
@@ -2863,7 +2862,7 @@ async function acaoCidade(caminho, corpo) {
 
 async function pedirReavaliacao() {
   if (!cidadePersonagemId) return;
-  const botao = document.querySelector("#hub-reavaliar");
+  const botao = document.querySelector("#aventuras-reavaliar");
   botao.disabled = true;
   try {
     const data = await api("/api/personagens/" + cidadePersonagemId + "/guilda/reavaliar", { method: "POST", body: "{}" });
@@ -3933,7 +3932,7 @@ document.querySelectorAll("details.aparencia").forEach((caixa) => {
   else document.addEventListener("rpg:aparencia-aba", () => { if (caixa.open) medir(); });
 });
 
-document.querySelector("#guilda-ir").addEventListener("click", () => {
+document.querySelector("#aventuras-prova").addEventListener("click", () => {
   irAGuilda().catch((error) => say(error.message));
 });
 document.querySelector("#hub-voltar").addEventListener("click", () => {
@@ -3971,7 +3970,7 @@ async function carregarAmigosOnline() {
 }
 window.rpgCarregarAmigosOnline = carregarAmigosOnline;
 document.querySelector("#herois-amigos-ir").addEventListener("click", () => irParaTela("amigos"));
-document.querySelector("#hub-reavaliar").addEventListener("click", () => {
+document.querySelector("#aventuras-reavaliar").addEventListener("click", () => {
   pedirReavaliacao().catch(() => {});
 });
 document.querySelector("#treinar").addEventListener("click", () => {

@@ -717,7 +717,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby .card-personagem p { margin: 0.1rem 0; color: var(--tinta-suave); }
 #lobby .card-personagem p:nth-of-type(1) { font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta); }
 #lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: none; }
-#lobby .card-personagem.selecionado h3::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 0.75em; }
 #lobby .card-personagem:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
 #lobby .card-personagem > button:not(.mochila-btn) { margin-top: 0.6rem; }
 #lobby .mochila-btn {
@@ -1125,8 +1124,6 @@ body > .barra-superior { margin: 0 0 0.25rem; }
 #lobby .card-personagem .ficha-vida { margin: 0.1rem 0 0; color: var(--tinta-suave); font-variant-numeric: lining-nums; }
 #lobby .card-personagem .ficha-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 #lobby .card-personagem .ficha-acoes .link { margin-left: auto; }
-#lobby .card-personagem.selecionado .ficha-nome::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 0.75em; }
-#lobby .card-personagem.selecionado h3::after { content: none; }
 #lobby .card-personagem:focus-within { outline: 2px solid var(--foco); outline-offset: 3px; }
 #lobby .card-personagem > .mochila-btn, #lobby .perfil-btn { position: static; }
 
