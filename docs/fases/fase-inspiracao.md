@@ -94,3 +94,26 @@ exit 0 com mypy do motor em 0 e `pvp.turn` travado em 14 (era 17); peso do front
    35 → 34, que não veio daqui; deixei para quem é dono dessa frente, para não colidir.
 9. Aceite jogável (replay com 1 natural, tempo até a 1ª escolha consequente, "quer jogar outra?") é do Caju: não
    rodei navegador nesta sessão.
+
+## Correção do CI (21/12) — teste de duelo aprende a oferta
+
+- **Causa:** `tests/test_duelos.py::test_duelo_amistoso_por_turnos_assincrono` afirmava
+  `suaVez is False` logo após jogar. Com esta frente, se o ataque falha e o herói tem
+  Inspiração, a oferta abre e segura a vez de quem rolou — por desenho (é o que os testes
+  desta frente aprovam). O teste antigo não conhecia a oferta. As outras 2 falhas do
+  diagnóstico da suíte completa são ambientais provadas (test_carga; narrador sob xdist),
+  fora desta correção.
+- **O que mudou (só no teste):** se `suaVez` continua `True` após jogar, o teste afirma que
+  é a oferta aberta e responde "Mantenho o resultado e guardo a inspiração.", passando a
+  usar o corpo da resposta; as afirmações originais seguem intactas depois disso. Se o
+  golpe acerta (sem oferta), o fluxo é o original. Nenhuma afirmação foi afrouxada e o
+  motor não foi tocado.
+- **Divergência nomeada:** o wrapper da correção previa afirmar `body["ofertaInspiracao"]`,
+  mas a vista do duelo NÃO expõe essa chave (sonda rodada no head exato): a oferta aberta
+  no duelo é `lutadores[voce].podeRerrolar is True` — o mesmo sinal que
+  `test_api_duelo_oferta_segura_a_vez_e_a_resposta_a_passa_sem_gastar_turno` já usa. A
+  asserção nova usa `podeRerrolar`.
+- **Resultados (head 2ba26db + esta correção):** teste corrigido 6× serial verde;
+  `tests/test_duelos.py` + `tests/test_fase2_inspiracao_oferta.py` serial: 28 passed;
+  `tests/test_duelos.py` sob `-n 2 --dist loadfile`: 9 passed; `ruff check app
+  tests/test_duelos.py` limpo; `scripts/catraca.py` exit 0.
