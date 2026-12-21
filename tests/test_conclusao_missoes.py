@@ -5,6 +5,7 @@ import json
 import httpx
 import pytest
 
+from conftest import farol_sem_atores  # noqa: E402
 from app.catalog import ensure_level_one_marks
 from app.config import Settings
 from app.engine.resolve import resolve_action
@@ -60,7 +61,7 @@ def _concluir(world, patch, texto="entrego a caixa a Maíra", progresso=None):
 def test_inimigo_caido_nao_fecha_sozinho_o_marco_narrativo_e_a_acao_no_marco_fecha():
     """Fase 2, item 15 (era test_conclusao_sem_campo_marcos_fecha_quando_o_inimigo_caiu): vencer o Guardião não
     descobre, de brinde, a causa do farol. A missão segue até o jogador ir atrás da causa; aí ela fecha."""
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     world["inimigos"][0]["vida"] = 0
     world["progressoConclusao"]["guardiaoDerrotado"] = True  # o motor marcou na luta
     done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
@@ -94,7 +95,7 @@ def test_rendicao_em_combate_conta_como_inimigo_vencido():
 
 
 def test_missao_antiga_sem_marcos_novos_ainda_conclui():
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     world.pop("marcosConclusao")
     world["marcosConclusaoRequeridos"] = ["causa_descoberta", "guardiao_derrotado", "escolha_final", "caixa_fechada"]
     world["progressoConclusao"] = {"causaDescoberta": False, "guardiaoDerrotado": True, "escolhaFinal": "", "caixaAberta": False}
@@ -202,7 +203,7 @@ def test_inimigo_intacto_e_inativo_continua_barrando_o_fim():
 # ---------- Superar o inimigo sem luta (5e) ----------
 
 def test_guardiao_superado_sem_luta_ao_mostrar_a_caixa():
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     done, updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mostro a caixa ao guardião e peço passagem",
                               progresso=_teste_vencido("persuasao"))
     assert done["progressoConclusao"]["guardiaoDerrotado"] is True

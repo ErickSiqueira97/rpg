@@ -30,9 +30,8 @@ HEROIS = (
 
 
 def publico() -> dict:
-    """Os três heróis e a missão que o "Jogar agora" abre (a Prova da Guilda, ou o Farol sem a Guilda ligada)."""
-    from app import guilda
-    from app.engine.prova import PROVA_ID
+    """Os três heróis e a missão que o "Jogar agora" abre: a abertura (o Farol). Herói recém-criado está sob o
+    portão do jogador novo (app/guilda.py: liberada_no_portao), e a Prova só abre depois da primeira missão."""
     from app.missions import STARTER
 
-    return {"herois": [dict(h) for h in HEROIS], "missao": PROVA_ID if guilda.PROVA_DISPONIVEL else STARTER.id}
+    return {"herois": [dict(h) for h in HEROIS], "missao": STARTER.id}

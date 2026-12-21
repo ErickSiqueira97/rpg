@@ -27,6 +27,22 @@ Erick por lote ou arquétipo. O script cuida da parte mecânica.
 A pasta do pacote nunca entra no repositório. Passe-a com `--pacote` ou com a variável `RPG_PACOTE`. Os caminhos
 de `assets.*` na entrada são relativos a ela.
 
+## Consumível na recompensa
+
+Além do `recompensa.item` (equipamento novo, com efeitos do motor), a entrada pode dar um consumível que **já
+existe** no catálogo do jogo:
+
+    recompensa:
+      xp_runas: tabela_do_rank
+      consumivel: {catalogo: pocao_cura, quantidade: 2}
+
+- `catalogo` é o id em `app/items.py` (`ITEMS`) e precisa ter `categoria: consumivel`. Id que não existe, ou que é
+  arma, escudo, acessório ou pergaminho, reprova a entrada.
+- `quantidade` vai de 1 a 3 (1 se omitida). Nome, efeito e raridade vêm do catálogo, e nenhum outro campo entra.
+- O consumível vai para `entrega.itens` pelo nome do catálogo, repetido pela quantidade, depois do item de
+  recompensa. Cai na mochila na conclusão, uma vez por herói, e não vira equipamento.
+- Consumível novo (fora do catálogo) ainda não é gerável.
+
 ## O que o script faz e recusa
 
 - Ele escreve `data/missoes/<id>.json` (roteiro, escolha, item, entrega, banner e campos do molde unificado),
@@ -51,6 +67,7 @@ de `assets.*` na entrada são relativos a ela.
   - mesa acima de 8;
   - falta de `selo_origem`;
   - número de recompensa na entrada;
+  - consumível que não é consumível do catálogo (`app/items.py`), ou quantidade fora de 1 a 3;
   - banner com o selo da carta (a proporção denuncia);
   - mapa aproximado sem conferência visual;
   - marco com o mesmo lugar da partida ou da região inteira (a névoa não teria o que revelar);

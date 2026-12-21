@@ -816,9 +816,12 @@ def comparar(world: dict, item: dict, attributes: dict | None = None, sheet: dic
     hipotese = _vestindo(world, item)
     linhas = []
     if sheet is not None and attributes is not None:
+        from app.engine.effects import atributos_com_itens
         from app.engine.sheet import armor_class
 
-        antes, depois = armor_class(attributes, sheet, world), armor_class(attributes, sheet, hipotese)
+        # Cada lado com os itens dele: vestir ou tirar uma peça de Agilidade também muda a CA.
+        antes = armor_class(atributos_com_itens(attributes, world), sheet, world)
+        depois = armor_class(atributos_com_itens(attributes, hipotese), sheet, hipotese)
         if antes != depois or item["slot"] in {"armadura", "escudo"}:
             linhas.append({"rotulo": "CA", "antes": str(antes), "depois": str(depois), "delta": depois - antes})
     if item["slot"] in {"arma", "distancia"}:
@@ -901,7 +904,7 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     anterior = equipped_item(world, slot)
     from app.engine.effects import item_maldito
 
-    if anterior is not None and item_maldito(anterior):
+    if anterior is not None and item_maldito(anterior) and slot not in (world.get("maldicaoSolta") or []):
         return {"ok": False, "linhas": [f"{anterior['nome'][0].upper()}{anterior['nome'][1:]} não sai: é maldito."]}
     bruto = equipped.get(slot)
     if anterior is None and bruto:
@@ -911,6 +914,7 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     inventory.remove(matching)
     if anterior:
         inventory.append(anterior["nome"])
+    _maldicao_usada(world, slot)
     equipped[slot] = {"id": item["id"], "nome": item["nome"]}
     world["inventario"] = inventory
     world["equipados"] = equipped
@@ -922,6 +926,15 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     return {"ok": True, "linhas": [linha], "trocou": anterior["nome"] if anterior else ""}
 
 
+def _maldicao_usada(world: dict, slot: str) -> None:
+    """Desfazer o Nó (Lote M4) solta o item maldito do espaço uma vez: tirado, a folga acaba."""
+    soltos = [s for s in world.get("maldicaoSolta") or [] if s != slot]
+    if soltos:
+        world["maldicaoSolta"] = soltos
+    else:
+        world.pop("maldicaoSolta", None)
+
+
 def unequip_item(world: dict, slot: object) -> dict:
     slot_id = str(slot or "").strip().casefold()
     item = equipped_item(world, slot_id)
@@ -929,9 +942,10 @@ def unequip_item(world: dict, slot: object) -> dict:
         return {"ok": False, "linhas": ["Não há equipamento válido nesse espaço."]}
     from app.engine.effects import item_maldito
 
-    if item_maldito(item):
+    if item_maldito(item) and slot_id not in (world.get("maldicaoSolta") or []):
         return {"ok": False, "linhas": [f"{item['nome'][0].upper()}{item['nome'][1:]} não sai: é maldito."]}
 
+    _maldicao_usada(world, slot_id)
     equipped = dict(world.get("equipados") or {})
     equipped.pop(slot_id)
     inventory = list(world.get("inventario") or [])

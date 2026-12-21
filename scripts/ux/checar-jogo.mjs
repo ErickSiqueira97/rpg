@@ -61,6 +61,8 @@ async function abrir(ctx) {
   if (await p.$("#retomar-dialog[open]")) { await p.click("#retomar-dialog [data-retomar=continuar]"); await p.waitForTimeout(800); }
   ok(await p.inputValue("#texto") === "Rascunho que não pode sumir", "rascunho sobrevive a Início e voltar");
   await p.reload(); await p.waitForTimeout(1500);
+  ok(await p.$("#lobby:not([hidden])") && await p.$("#jogo[hidden]"), "recarregar com missão salva pousa no saguão");
+  await p.evaluate((id) => { abrirSaga(id, { retomando: true }); }, seed.saga); await p.waitForTimeout(1200);
   const d = await p.$("#retomar-dialog[open] [data-retomar=continuar]"); if (d) { await d.click(); await p.waitForTimeout(800); }
   ok(await p.inputValue("#texto") === "Rascunho que não pode sumir", "rascunho sobrevive a recarregar");
   // diário
@@ -107,6 +109,8 @@ for (const [w,h] of [[360,640],[412,892],[768,1024]]) {
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   const p = await ctx.newPage(); p.setDefaultTimeout(6000);
   await p.goto("http://127.0.0.1:8765/"); await p.waitForTimeout(1500);
+  ok(!(await p.$("#retomar-dialog[open]")) && await p.$("#jogo[hidden]"), "entrar com missão salva pousa no saguão, sem pergunta");
+  await p.evaluate((id) => { abrirSaga(id, { retomando: true }); }, seed.saga); await p.waitForTimeout(1200);
   const x = await p.$("#retomar-dialog[open] [data-retomar=fechar]");
   if (x) {
     await p.screenshot({ path: `${out}/missao-salva-360x640.png` });
@@ -114,7 +118,7 @@ for (const [w,h] of [[360,640],[412,892],[768,1024]]) {
     ok(r.l >= 0 && r.r <= 360, "'Missão salva' cabe em 360 px");
     await x.click(); await p.waitForTimeout(600);
     ok(await p.$("#lobby:not([hidden])") && await p.$("#jogo[hidden]"), "× fecha sem abandonar e fica no saguão");
-  } else console.log("     (diálogo Missão salva não abriu ao carregar)");
+  } else console.log("     (diálogo Missão salva não abriu ao continuar)");
   await ctx.close();
 }
 await b.close();

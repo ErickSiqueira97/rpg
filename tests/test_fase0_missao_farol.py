@@ -11,6 +11,7 @@ import json
 import httpx
 import pytest
 
+from conftest import farol_sem_atores  # noqa: E402
 from app.catalog import ensure_level_one_marks
 from app.config import Settings
 from app.engine import rng
@@ -408,7 +409,7 @@ def test_nome_de_maira_tem_uma_fonte_so():
 def test_narracao_de_reserva_mantem_a_acao_e_a_cena():
     from app.memory import narrativa_de_reserva
 
-    antes = initial_world(_heroi(), STARTER)
+    antes = initial_world(_heroi(), farol_sem_atores())
     antes["npcs"] = [{"nome": "Maíra", "local": "Cais de Véspera"}]
     res = {"rolagem": {"tipo": "teste", "resultado": "sucesso", "rotulo": "Força"}, "mundo": antes}
     texto = narrativa_de_reserva(res, antes, "Empurro a porta emperrada do farol.")
@@ -461,9 +462,11 @@ def test_tutorial_diz_que_quem_rola_e_o_motor():
 
 
 def test_preparar_e_iniciar_com_um_clique():
-    js = _app_js()
-    assert 'botao.textContent = "Preparando a missão…";' in js
-    assert 'if (botao.dataset.ocupado === "true") return;' in js
+    from pathlib import Path
+
+    js = Path("static/aventuras.js").read_text(encoding="utf-8")  # 20/12: o "Iniciar" mora no detalhe de Aventuras
+    assert 'b.textContent = "Preparando a aventura…";' in js
+    assert 'if (b.dataset.ocupado === "true" ||' in js and 'b.dataset.ocupado = "true";' in js
 
 
 def test_dica_dispensada_fica_salva_no_aparelho():

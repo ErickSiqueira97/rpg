@@ -156,7 +156,7 @@ for (const tam of tamArg.split(",")) {
       if (e.jogo) {
         // Redesenho de Heróis (19/12): a aventura em andamento continua por Aventuras › Em andamento.
         await p.evaluate(() => { document.querySelector("#tela-tab-aventuras").click(); document.querySelector("#aventuras-vista-andamento").click(); }); await p.waitForTimeout(1200);
-        await p.evaluate(() => { const c = document.querySelector("#aventuras .carta-acao"); c && c.click(); }); await p.waitForTimeout(2200);
+        await p.evaluate(() => { const c = document.querySelector("#aventuras-lista .carta-acao"); c && c.click(); }); await p.waitForTimeout(2200);
         const d = await p.$("#retomar-dialog[open] [data-retomar=continuar]"); if (d) { await d.click(); await p.waitForTimeout(800); }
         const dic = await p.$("#tutorial-dica:not([hidden]) #tutorial-dica-pular"); if (dic) { await dic.click(); await p.waitForTimeout(300); }
       }

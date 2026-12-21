@@ -480,22 +480,21 @@ def test_um_sucesso_vai_ao_narrador_como_nao_estavel(monkeypatch):
     assert res["mundo"]["vida"] == 0
     travado = json.loads(format_locked(res).split("\n", 1)[1])
     morte = travado["contraAMorte"]
-    assert morte == {**morte, "sucessos": 1, "falhas": 0, "estavel": False, "consciente": False}
+    assert morte == {**morte, "sucessos": 1, "falhas": 2, "estavel": False, "consciente": False}  # 2: golpe no chão
     assert "NÃO está estável" in morte["regra"] and "1 de 3 sucessos" in morte["regra"]
 
 
 def test_tres_sucessos_estavel_e_20_natural_volta_com_1_pv(monkeypatch):
     from app.engine.resolve import estado_contra_a_morte
 
-    # 3º sucesso: estável; pela regra da casa (SRD 5.2, decisão da Sasa) o inimigo recua e o herói
-    # levanta com 1 PV. Aí, sim, a prosa pode dizer que ele desperta.
-    res = _salvaguarda(_caido(sucessos=2), 12, monkeypatch)
+    # 3º sucesso sem luta: estável, e o herói levanta com 1 PV. Aí, sim, a prosa pode dizer que ele desperta.
+    res = _salvaguarda(_caido(sucessos=2, inimigos=[]), 12, monkeypatch)
     assert "estável" in res["linhas"][0] and res["mundo"]["vida"] == 1
     assert estado_contra_a_morte(res["mundo"]) is None
-    # Implacável: estável, mas o inimigo segue ali e o herói fica caído e inconsciente.
-    duro = _salvaguarda(_caido(sucessos=2, dificuldade="implacavel"), 12, monkeypatch)
-    if duro["mundo"]["vida"] == 0 and (duro["mundo"].get("morte") or {}).get("estavel"):
-        assert "Não desperta" in estado_contra_a_morte(duro["mundo"])["regra"]
+    # Com inimigo de pé (modo único), o golpe no chão tira a estabilidade: segue caído e inconsciente.
+    duro = _salvaguarda(_caido(sucessos=2), 12, monkeypatch)
+    assert duro["mundo"]["vida"] == 0 and "NÃO está estável" in estado_contra_a_morte(duro["mundo"])["regra"]
+    assert "Não desperta" in estado_contra_a_morte(_caido(estavel=True))["regra"]
     vinte = _salvaguarda(_caido(), 20, monkeypatch)
     assert vinte["mundo"]["vida"] == 1 and estado_contra_a_morte(vinte["mundo"]) is None
 
