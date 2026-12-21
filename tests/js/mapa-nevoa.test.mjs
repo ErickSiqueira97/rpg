@@ -93,5 +93,5 @@ test("o véu é o mesmo papel, quase opaco: o desenho sob ele não se lê", asyn
   const regra = css.match(/\.mp-veu\s*\{([^}]*)\}/)[1];
   assert.match(regra, /fill:\s*var\(--mp-papel\)/);
   const opacidade = Number(regra.match(/opacity:\s*([\d.]+)/)[1]);
-  assert.ok(opacidade >= 0.96 && opacidade <= 1, "opacidade do véu: " + opacidade);
+  assert.ok(opacidade >= 0.98 && opacidade <= 1, "opacidade do véu: " + opacidade);
 });

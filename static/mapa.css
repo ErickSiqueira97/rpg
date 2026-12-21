@@ -11,7 +11,7 @@
 /* névoa de exploração (missão): véu de papel sob os marcos, com três faixas de bruma no ponto coberto. Denso: o que
    não foi explorado fica escondido (sala, corredor, estátua ilegíveis), não só velado; a clareira da máscara (mapa.js,
    veu()) segue abrindo a arte em volta dos pontos revelados. */
-.mp-veu { fill: var(--mp-papel); opacity: 0.97; }
+.mp-veu { fill: var(--mp-papel); opacity: 0.99; }
 .mp-bruma { fill: none; stroke: var(--mp-cinza); stroke-width: 2; stroke-linecap: round; opacity: 0.55; }
 .mp-veu, .mp-bruma { pointer-events: none; }
 

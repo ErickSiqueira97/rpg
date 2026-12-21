@@ -37,8 +37,11 @@ Documento vivo desta frente (fonte da verdade). Quem continuar lê este arquivo 
   da tela em PR anterior; o script não está no CI); `checar-aventuras` 321 OK, 0 falha.
   `scripts/ux/checar-nevoa.mjs` passa a ler `BASE` do ambiente (como `checar-mapa`/`checar-aventuras`) para rodar
   numa porta própria sem derrubar as sessões paralelas.
-- [x] Correção CSS/JS + testes: `.mp-veu` 0.88 → 0.97 (mesmo `var(--mp-papel)`, nenhuma cor nova); em `desenhar()` a
+- [x] Correção CSS/JS + testes: `.mp-veu` 0.88 → 0.99 (mesmo `var(--mp-papel)`, nenhuma cor nova); em `desenhar()` a
   aresta `fechada` com uma ponta sob a névoa não se desenha quando `dados.nevoa` existe. 4 testes novos em
   `tests/js/mapa-nevoa.test.mjs` (3 deles falham no código antigo — conferido revertendo `static/`).
+  Ajuste com evidência: 0.97 ainda deixava o contorno das salas legível no desktop. Desvio-padrão da luminância numa
+  área sob a névoa (desktop, tela cheia, começo, canto superior esquerdo da carta): 0.88 → 4,81 (faixa 203–224);
+  0.97 → 1,26 (223–229); **0.99 → 0,50 (228–230)**. Ficou 0.99; o teste cobra 0.98–1.
 - [ ] Captura DEPOIS + verificações (pytest focado, node --test, ruff, catraca).
 - [ ] Push, corpo do PR, fila de publicação.
