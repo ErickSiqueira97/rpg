@@ -405,7 +405,7 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         updates["marcosInsistidos"] = {**antes, **contagem}
 
 
-def _decisao_antecipada(world: dict, player_text: str, sem_nome: str, progress: dict, accepted: dict, updates: dict,
+def _decisao_antecipada(world: dict, player_text: str, chefe: str, progress: dict, accepted: dict, updates: dict,
                         abertura: bool) -> None:
     """Decisão final tomada antes da hora (relato do Wendel: comeu os frutos no navio, antes de Cinzário).
 
@@ -419,7 +419,7 @@ def _decisao_antecipada(world: dict, player_text: str, sem_nome: str, progress: 
         return
     guardada = world.get("decisaoAntecipada") if isinstance(world.get("decisaoAntecipada"), dict) else None
     if guardada is None and not pronto_para_decidir(world, progress) \
-            and decisao_final_explicita(world, sem_nome, final, sem_volta=True):
+            and decisao_final_explicita(world, player_text, final, sem_volta=True, ignorar=chefe):
         updates["decisaoAntecipada"] = {"marco": final["id"], "rotulo": final.get("rotulo") or "",
                                         "texto": _clip_text(player_text, 120)}
         return
@@ -443,12 +443,12 @@ def _aplicar_extras(world: dict, updates: dict) -> None:
         world["marcosInsistidos"] = dict(updates["marcosInsistidos"])
 
 
-def _decisao_do_jogador(world: dict, player_text: str, sem_nome: str, antes: dict, progress: dict, accepted: dict,
+def _decisao_do_jogador(world: dict, player_text: str, chefe: str, antes: dict, progress: dict, accepted: dict,
                         updates: dict) -> None:
     """A decisão final dita pelo jogador: fecha quando já pode (marcos do meio cumpridos ou fim liberado); antes
     da hora, conta como sinal de fim travado (app/desfecho.py)."""
     finais = [m for m in mission_markers(world) if m.get("tipo") == "final" and not progress.get(m["id"])]
-    decididos = [m for m in finais if decisao_final_explicita(world, sem_nome, m)]
+    decididos = [m for m in finais if decisao_final_explicita(world, player_text, m, ignorar=chefe)]
     if not decididos:
         return
     if not pronto_para_decidir(world, antes):
@@ -614,11 +614,11 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # da caixa") não decide, no mesmo gesto, o destino da caixa. O nome do inimigo ("Guardião") não
     # conta como verbo de decisão ("guardo").
     antes = dict(world.get("progressoConclusao") or {})
-    sem_nome = re.sub(r"\b(" + "|".join(re.escape(w) for w in _fold_text(str((enemy or {}).get("nome") or "")).split()
-                                         if len(w) >= 4) + r")\b", " ", folded) if enemy else folded
-    _decisao_antecipada(world, player_text, sem_nome, progress, accepted, updates, abertura)
+    nomes = [re.escape(w) for w in _fold_text(str((enemy or {}).get("nome") or "")).split() if len(w) >= 4]
+    chefe = r"\b(" + "|".join(nomes) + r")\b" if nomes else ""
+    _decisao_antecipada(world, player_text, chefe, progress, accepted, updates, abertura)
     if world.get("roteiroId") and not abertura:
-        _decisao_do_jogador(world, player_text, sem_nome, antes, progress, accepted, updates)
+        _decisao_do_jogador(world, player_text, chefe, antes, progress, accepted, updates)
     _contornar_se_liberado(world, progress, accepted, updates)
     if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
         patch["objetivoStatus"] = "concluida"

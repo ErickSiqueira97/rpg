@@ -137,3 +137,20 @@ foi corrigido aqui.
   sustentando a mesma técnica ao mesmo tempo, o último sobrescreve. É raro, vem de antes e ficou registrado aqui.
 - `app/grupo_rodada.py` (usar item na mesa) chama `_visao` sem pôr `heroiChave`: a visão herda a do último que agiu.
   O uso de item não passa pela concentração, então não afeta (b). Ficou registrado aqui, sem mudança.
+
+## Retomada 3 (21/12, conta 3) — repreparo contra a main `54be14e5`
+
+- Merge de `origin/main` (`54be14e5`, #346 no topo) sobre `ea86170`: **zero conflitos** — o #346
+  tocou só `app/desfecho.py`, `app/grupo_narracao.py`, `app/marco_acao.py`, `app/story.py`,
+  `app/story_progresso.py` + doc/teste novos, sem sobreposição com as peças do lote.
+- Peças do lote conferidas intactas pós-merge: os 5 conjuradores com `usaTecnicas: true` em
+  `data/bestiario.json` (Arquimago Renegado, Druida Renegado, Fanático da Seita, Mago Renegado,
+  Sacerdote Corrompido) e a concentração por herói (`heroiChave` em `app/engine/concentracao.py`).
+- Verificação local (Python 3.12, `venv-verif`): focados `test_srd52_magias_m4.py` +
+  `test_concentracao_mesa.py` + `test_conclusao_escolha_final.py` = **69 verdes**; vizinhança
+  (desfecho, conclusão, marco, grupo, bestiário lote 3, morte de saga, furtividade, pista/marco,
+  auditoria de regressão, trava de rank, bugs v97) = **380 verdes**. Total **449, 0 falhas**.
+  `ruff check app`: limpo. `scripts/catraca.py`: **exit 0** (mypy do motor 0 erros).
+  Suíte completa fica pro CI fresco do head novo, como manda a casa.
+- Republicação via push-files do conector e op `merge-318-srd-m4` atualizada na fila com o head
+  novo; merge só com CI verde no head relido na hora. Pós-merge: fechar o #283 apontando pro #318.
