@@ -117,3 +117,55 @@ depois inteira, em 360×640, 412×892 e 1366×768.
     `tmp-testes/pw/node_modules`).
 - Pendente para o coordenador: push, abrir o PR, conferir CI 16/16 (inclui o modo PostgreSQL do teste novo) e
   playtest no celular com uma foto real da câmera.
+
+## Rodada de 21/12/2026 — CI vermelho em Python 3.12/3.13 (PR #325, head `cf765f6`)
+
+### Diagnóstico
+
+Nos dois ciclos do CI só o passo `pytest` falhou (3.12 e 3.13); JS, telas, lint, PostgreSQL e docker verdes. O log
+bruto do Actions exige admin (403), então o nome do teste veio da reprodução local, não do log: os 128 arquivos de
+teste que leem o front ou o retrato, no head do PR → **1 falha, 1361 passed, 3 skipped**.
+
+| Teste | Erro | Classificação |
+| --- | --- | --- |
+| `tests/test_criacao_livre_celular.py::test_botao_do_retrato_cobre_a_miniatura` | `assert None` na busca por `#ficha .retrato-opcao {… overflow: hidden` em `ux.css` | **bug da branch** |
+
+**Causa:** para a regra do botão valer também na ficha da aventura, o passo 3 trocou `.gravura #ficha .retrato-opcao`
+por `:is(.gravura #ficha, .gravura#ficha-aventura) .retrato-opcao`. O estilo calculado era o mesmo, mas a regra
+literal da criação, que o teste cobra, sumiu do arquivo. O arquivo de teste não estava na lista de vizinhança da
+rodada anterior, por isso passou despercebido.
+
+**Prova de que não é ambiental:** o mesmo arquivo passa (3 passed) nas bases limpas `fb3bfb7` e `3356093`, e o CI das
+duas está verde em 3.12 e 3.13. Nenhuma falha ambiental encontrada.
+
+### Atualização contra a main
+
+Merge de `origin/main` em `8db7995` (a main andou além de `3356093`: entraram #346, #347, #328, #318, #340, #339,
+#341, #321 e #349). **Nenhum conflito**, nada resolvido à mão. A atualização **não resolveu** a falha: ela persistiu igual
+depois do merge.
+
+### Correção
+
+`static/ux.css`: os seis `:is(...)` viraram listas de seletores por extenso (mesma especificidade, mesmas
+propriedades). Nenhum teste foi alterado. `app/rotina.py` e `app/contratos.py` não foram tocados pela correção.
+
+### Divergências desta rodada
+
+- **Publicação sem o merge da main:** o merge local arrasta 187 arquivos, entre eles `ci.yml` (o conector dá 403) e um
+  `.webp` (o `push-files` só aceita UTF-8). Vai só `static/ux.css` + este documento, aplicados sobre `cf765f6`. O merge
+  simulado dessa versão com a main `8db7995` deu a mesma árvore testada aqui (`c4b6781c`, antes deste documento).
+- O PR continua "behind" até alguém usar "Update branch" no GitHub.
+- **Pendência antiga do `ci.yml`:** `tests/test_retrato_upload.py` ainda não está na lista do job PostgreSQL. No CI ele
+  roda só com SQLite; o modo PostgreSQL segue sem execução.
+
+### Placares locais (árvore com a main `8db7995`)
+
+- pytest, 130 arquivos que leem o front ou o retrato (`-n 4 --dist loadfile`): **1466 passed, 3 skipped** (os 3 = modo
+  PostgreSQL). Na versão publicável, sem a main: 396 passed, 3 skipped nos arquivos de `ux.css`/retrato.
+- `node --test tests/js/*.test.mjs`: **282/282**. `ruff check app` limpo. `scripts/catraca.py` exit 0 (54 funções
+  acima de 12, mypy 0). `scripts/ux/checar-ci.mjs`: "Tudo certo".
+- Suíte completa e Python 3.13: só no CI.
+
+### Pendente para a mesa
+
+CI verde no head novo, "Update branch" se o merge exigir, tirar o PR de draft e o playtest com foto real da câmera.
