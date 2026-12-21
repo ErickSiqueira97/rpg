@@ -11,6 +11,7 @@ from app.arvore import arvore_ligada, arvore_nova, migrar, utilizaveis
 from app.config import Settings, load_settings
 from app.guilda import _pontos_ficha, avaliar
 from app.techniques import TECNICAS, aprendidas, aprendidas_legado
+from tests import test_arvore as _casos
 
 ATRIBUTOS = {"FOR": 10, "DES": 12, "CON": 14, "INT": 16, "SAB": 12, "CAR": 10}
 
@@ -26,18 +27,23 @@ def pergaminhos_de(*vias, circulo_max=5):
             if t["fonte"] == "pergaminho" and t["via"] in vias and int(t["circulo"]) <= circulo_max]
 
 
-def wendel_like():
-    """Veterano de rank alto (o mesmo caso-modelo do PR1)."""
+def veterano_sintetico():
+    """Veterano sintético de rank alto com técnicas (o antigo "wendel_like" do PR1; o caso oficial é o de baixo)."""
     return ficha(nivel=15, guilda={"rank": "A"},
                  tecnicasAprendidas=pergaminhos_de("grimorio")[:6] + pergaminhos_de("*")[:6],
                  tecnicasConcedidas=["fe_lanca_luz", "aura_pele_ferro"])
 
 
-def tizatto_like():
-    """Invocador nível 10 rank B (o mesmo caso-modelo do PR1)."""
+def invocador_sintetico():
+    """Invocador sintético nível 10 rank B (o antigo "tizatto_like" do PR1; o caso oficial é o de baixo)."""
     return {"classeId": "invocador", "nivel": 10, "reserva": "plena", "viaId": "fe", "guilda": {"rank": "B"},
             "tecnicasAprendidas": pergaminhos_de("fe")[:5] + ["magia_conversa_bicho", "magia_criado_ninguem"],
             "tecnicasConcedidas": ["magia_bicho_companheiro"]}
+
+
+# Casos OFICIAIS (A13): os mesmos de tests/test_arvore.py, uma fonte só.
+wendel_like = _casos.wendel_like
+tizatto_like = _casos.tizatto_like
 
 
 # As fichas do PR1 (tests/test_arvore.py) e as dos casos-modelo, todas ainda sem Árvore.
@@ -57,8 +63,12 @@ FICHAS_SEM_ARVORE = [
     {},
     wendel_like(),
     tizatto_like(),
+    veterano_sintetico(),
+    invocador_sintetico(),
 ]
-CASOS_MODELO = [pytest.param(wendel_like, id="wendel-like"), pytest.param(tizatto_like, id="tizatto-like")]
+CASOS_MODELO = [pytest.param(wendel_like, id="wendel-oficial"), pytest.param(tizatto_like, id="tizatto-oficial"),
+                pytest.param(veterano_sintetico, id="veterano-sintetico"),
+                pytest.param(invocador_sintetico, id="invocador-sintetico")]
 
 
 class Ligada:

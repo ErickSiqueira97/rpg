@@ -245,24 +245,59 @@ def test_excedente_da_trilha_da_via_fica_guardado_na_arvore():
     assert excedente and all(d["destino"] == "guardado" for d in destino if TECNICAS[d["id"]]["fonte"] == "via")
 
 
-def test_wendel_like_veterano_de_rank_alto_nao_perde_nada():
-    sheet = ficha(nivel=15, guilda={"rank": "A"},
-                  tecnicasAprendidas=pergaminhos_de("grimorio")[:6] + pergaminhos_de("*")[:6],
-                  tecnicasConcedidas=["fe_lanca_luz", "aura_pele_ferro"])
-    rel = migrar(sheet)["relatorio"]
-    assert rel["pontosRetroativos"] == 19 and rel["teto"] == 30
-    assert rel["perdidas"] == [] and rel["pergaminhos"] == [] and rel["runas"] == 0
-    assert rel["utilizaveisDepois"] == rel["utilizaveisAntes"]
+# Casos OFICIAIS (A13, decisão do Erick 21/12 19:05): reproduções fiéis das fichas reais do dump de produção de
+# 21/12 (apagado depois; só os números e a forma da ficha foram guardados). Regressão nomeada: não afrouxar.
+WENDEL_HABILIDADES = ["contra_ataque", "golpe_carregado", "ataque_furtivo", "provocar", "comando", "combo",
+                      "ler_adversario", "fuga", "labia", "deducao", "desfazer", "esquiva_instinto", "segundo_folego"]
 
 
-def test_tizatto_like_invocador_nivel_10_rank_b_nao_perde_nada():
-    sheet = {"classeId": "invocador", "nivel": 10, "reserva": "plena", "viaId": "fe", "guilda": {"rank": "B"},
-             "tecnicasAprendidas": pergaminhos_de("fe")[:5] + ["magia_conversa_bicho", "magia_criado_ninguem"],
-             "tecnicasConcedidas": ["magia_bicho_companheiro"]}
-    rel = migrar(sheet)["relatorio"]
+def wendel_like():
+    """Wendel (Cavaleiro Gigante): Furioso, sem Via, reserva nenhuma, nível 16, rank A. Zero técnicas de Árvore; o
+    poder dele são 13 habilidades de classe/kit, fora da Árvore."""
+    return {"classeId": "furioso", "nivel": 16, "reserva": "nenhuma", "viaId": "", "guilda": {"rank": "A"},
+            "habilidades": list(WENDEL_HABILIDADES)}
+
+
+def tizatto_like():
+    """Tizatto (Invocador de Sombras): Grimório, nível 10, rank B. A trilha da Via (9 no dump + `grimorio_areia_relogio`,
+    que entrou no catálogo depois e vem sozinha pelo legado), 7 pergaminhos estudados e 2 técnicas de Rancor
+    concedidas; com o caminho, a herança é exatamente o teto (24)."""
+    return {"classeId": "invocador", "nivel": 10, "reserva": "plena", "viaId": "grimorio", "guilda": {"rank": "B"},
+            "tecnicasAprendidas": ["magia_agulha_mente", "magia_area_fogo", "magia_barreira", "magia_pernas_lebre",
+                                   "magia_tranca_chave", "magia_veu_tinta", "magia_voz_prende"],
+            "tecnicasConcedidas": ["rancor_escarnio", "rancor_mau_olhado"]}
+
+
+def test_caso_oficial_wendel_nivel_16_rank_a_zero_tecnicas_13_habilidades_preservadas():
+    from app.poderes_mundo import poderes_da_ficha
+
+    sheet = wendel_like()
+    assert aprendidas(sheet) == []  # zero técnicas de Árvore hoje
+    saida = migrar(sheet)
+    nova, rel = saida["sheet"], saida["relatorio"]
+    assert rel["pontosRetroativos"] == 20 and rel["teto"] == 31
+    assert rel["nosDeHeranca"] == 0 and rel["heranca"] == [] and rel["caminho"] == []
+    assert rel["pergaminhos"] == [] and rel["perdidas"] == [] and rel["runas"] == 0
+    assert nova["arvore"]["nos"] == {} and saldo(nova) == 20
+    # As 13 habilidades de classe/kit ficam fora da Árvore e intactas.
+    assert nova["habilidades"] == WENDEL_HABILIDADES
+    assert poderes_da_ficha(nova)["habilidade"] == poderes_da_ficha(sheet)["habilidade"] == WENDEL_HABILIDADES
+    assert not set(WENDEL_HABILIDADES) & set(TECNICAS)
+
+
+def test_caso_oficial_tizatto_nivel_10_rank_b_24_nos_de_heranca_excesso_zero():
+    sheet = tizatto_like()
+    antes = aprendidas(sheet)
+    assert len(antes) == 19
+    saida = migrar(sheet)
+    nova, rel = saida["sheet"], saida["relatorio"]
     assert rel["pontosRetroativos"] == 13 and rel["teto"] == 24
-    assert rel["perdidas"] == [] and rel["pergaminhos"] == []
-    assert rel["utilizaveisDepois"] == rel["utilizaveisAntes"]
+    assert rel["nosDeHeranca"] == 24 == len(nova["arvore"]["nos"])
+    assert len(rel["heranca"]) == 19 and len(rel["caminho"]) == 5
+    assert rel["pergaminhos"] == [] and nova["arvore"]["pergaminhosGuardados"] == []  # excesso 0
+    assert rel["perdidas"] == [] and rel["utilizaveisDepois"] == rel["utilizaveisAntes"] == sorted(antes)
+    assert saldo(nova) == 13
+    _confere_caminhos(nova)
 
 
 def test_tecnica_acima_da_camada_nasce_suspensa_e_des_suspende_ao_subir():

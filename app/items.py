@@ -72,7 +72,8 @@ CAMPOS_MECANICOS = {
                    "arremesso", "lamina",
                    # Etapa 2, Parte C: veneno no copo de alguém da cena, fora da luta.
                    "copo"},
-    "livro": {"ensina", "uso", "sobeAtributo"},
+    # Árvore A1 (PR3): `heranca` = pergaminho de herança (excedente da migração), que acende o nó sem ponto.
+    "livro": {"ensina", "uso", "sobeAtributo", "heranca"},
     "material": {"forja"},
     "especial": {"uso"},
     "reliquia": {"reliquia"},
@@ -713,6 +714,41 @@ def _pergaminhos() -> dict:
         }
         if tecnica["id"] in ARTE_PROVISORIA_PERGAMINHO:
             saida[key]["arte"] = ARTE_PROVISORIA_PERGAMINHO[tecnica["id"]]
+    saida.update(_pergaminhos_de_heranca())
+    return saida
+
+
+# Gravura provisória do pergaminho de herança: a de um pergaminho já existente da mesma Via (no item, fora da primeira
+# tela, como ARTE_PROVISORIA_PERGAMINHO). Energia e Qualquer Via usam a do pergaminho de clarão.
+ARTE_PERGAMINHO_HERANCA = {
+    "folego_interior": "pergaminhos/pergaminho-folego-dragao-trovao", "aura": "pergaminhos/pergaminho-aura-onda",
+    "grimorio": "pergaminhos/pergaminho-grimorio-relampago", "transmutacao": "pergaminhos/pergaminho-trans-corrosao",
+    "rancor": "pergaminhos/pergaminho-rancor-maldicao", "fe": "pergaminhos/pergaminho-fe-juizo",
+    "engenho": "pergaminhos/pergaminho-engenho-bobina", "sangue": "pergaminhos/pergaminho-sangue-frenesi",
+    "culinaria": "pergaminhos/pergaminho-culinaria-wok",
+}
+ARTE_PERGAMINHO_HERANCA_PADRAO = "pergaminhos/pergaminho-magia-clarao"
+
+
+def _pergaminhos_de_heranca() -> dict:
+    """Árvore A1 (PR3): a técnica da trilha da Via que não coube no teto da migração fica em
+    `arvore.pergaminhosGuardados`; materializada, vira este pergaminho (mesmo molde do de cima). Nunca é vendido nem
+    sorteado: só nasce da herança (`arvore.materializar_pergaminhos`) e, estudado, acende o nó sem ponto."""
+    from app.arvore import PREFIXO_PERGAMINHO_HERANCA
+    from app.techniques import TECNICAS
+
+    saida = {}
+    for tecnica in TECNICAS.values():
+        if tecnica["fonte"] != "via":
+            continue
+        key = PREFIXO_PERGAMINHO_HERANCA + tecnica["id"]
+        saida[key] = {
+            "id": key, "nome": f"Pergaminho de herança: {tecnica['nome']}", "categoria": "livro",
+            "raridade": "incomum" if tecnica["circulo"] <= 1 else "raro", "empilhavel": False,
+            "descricao": "O que você já sabia antes da Árvore. Estudar devolve a técnica à sua Árvore, sem gastar ponto.",
+            "origem": ["heranca"], "mecanica": {"ensina": tecnica["id"], "heranca": True},
+            "arte": ARTE_PERGAMINHO_HERANCA.get(tecnica["via"], ARTE_PERGAMINHO_HERANCA_PADRAO),
+        }
     return saida
 
 
