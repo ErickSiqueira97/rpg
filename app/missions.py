@@ -65,12 +65,12 @@ STARTER = MissionScript(
         "e decidir o destino da caixa lacrada de Maíra."
     ),
     beats=(
-        "O protagonista chega ao cais sob a névoa. Maíra espera com uma caixa de madeira marcada por um símbolo.",
-        "Dois guardas observam de longe e não interferem, a menos que o protagonista os provoque.",
-        "O símbolo da caixa também está riscado num poste do cais e aponta o caminho do farol.",
-        "No caminho, um detalhe do passado do farol (quem o apagou, ou por quê) aparece por um NPC ou por um objeto.",
-        "Diante do farol, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem. Ele guarda a torre, não é um monstro: pode ser enfrentado, convencido (por exemplo, reconhecendo o símbolo da caixa) ou contornado com astúcia.",
-        "Depois de superar o Guardião (lutando ou não), o desfecho cabe em poucos gestos: entregar a caixa a quem a espera, escondê-la, abri-la ou confrontar quem reacendeu o farol. Abrir a caixa é uma escolha válida e tem consequências na história.",
+        "Noite de névoa. O protagonista desperta entre os destroços de um naufrágio, na praia colada ao cais de Véspera, e a primeira coisa que vê é o farol aceso ao longe, com uma luz azul. Todo mundo ali sabe que aquele farol devia estar apagado.",
+        "Maíra desce do cais e ajuda o protagonista a se levantar. Ela traz uma caixa de madeira lacrada, marcada por um símbolo, e não sabe o que há dentro. Dois guardas observam de longe e não interferem, a menos que o protagonista os provoque.",
+        "O mesmo símbolo está riscado num poste do cais e aponta o caminho do farol. Na névoa, entre o cais e a escada da torre, ronda uma figura de lanterna azul que Véspera chama de Guardião do Farol. A investigação começa aqui e anda por pistas do motor: o poste, a caixa, os degraus do farol, a própria figura.",
+        "O passado do farol (quem cuidava dele, por que se apagou, quem o acendeu de novo) aparece pelas pistas sobre o Guardião, um pedaço de cada vez. Não o conte antes de o motor liberar a pista.",
+        "No alto, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem. Ele guarda a torre, não é um monstro: pode ser enfrentado ou convencido. Com quem já descobriu quem ele é, a conversa é outra: ele responde pelo nome, reconhece o símbolo da caixa e diz por que acendeu a luz. A névoa permite rondá-lo sem ser visto e chegar com vantagem; um ruído o põe em alerta. Escondido ou não, o protagonista só passa depois de resolver a questão cara a cara.",
+        "Com o Guardião superado (lutando ou não), o destino da caixa cabe em poucos gestos: entregá-la a quem a espera, escondê-la, abri-la ou usá-la para confrontar quem reacendeu o farol. Abrir a caixa é uma escolha válida e tem consequências na história. Seja qual for a escolha, o fim dá nome ao símbolo: é o selo da Guilda do Arremate, que fica na cidade, recruta quem sobrevive à costa e vai querer saber que a luz voltou. Mostre isso por um gesto, um objeto ou uma fala, sem explicar a Guilda.",
     ),
     span="cerca de 12 a 15 turnos",
     recommended_level=1,
@@ -80,6 +80,78 @@ STARTER = MissionScript(
         ("causaDescoberta", "Causa do farol descoberta", "narrativo"),
         ("guardiaoDerrotado", "Guardião superado", "inimigo"),
         ("escolhaFinal", "Destino da caixa decidido", "final"),
+    ),
+    marcos_extras=(
+        ("escolhaFinal", {
+            "opcoes": ("Entregar a caixa a quem a espera", "Esconder a caixa", "Abrir a caixa",
+                       "Usar a caixa para confrontar quem reacendeu o farol"),
+            "como": "diga o que o protagonista faz com a caixa de Maíra",
+        }),
+    ),
+    # O poste e a caixa trazem a mesma marca: examinar uma das duas mostra a outra. Poste e degraus bastam para
+    # identificar o Guardião (2 + 1), então quem segue só os rumos chega à causa.
+    pontos=(
+        {"id": "poste", "rotulo": "O poste riscado do cais", "onde": "cais", "ator": "guardiao",
+         "entrega": "O símbolo do poste é o mesmo da caixa de Maíra, e o corte na madeira é recente.",
+         "alimenta": "causaDescoberta", "metodos": ["investigar"], "pistas": ["selo"], "equivalentes": [],
+         "dica": "Vale examinar de perto o símbolo riscado no poste do cais."},
+        {"id": "caixa", "rotulo": "A caixa de Maíra, vista de perto", "onde": "cais", "ator": "guardiao",
+         "entrega": "A marca da caixa é um selo, e a figura da lanterna azul a reconhece.",
+         "alimenta": "causaDescoberta", "metodos": ["observar"], "pistas": ["olhar"], "equivalentes": ["selo"],
+         "dica": "Vale observar a marca de Maíra na madeira, e quem mais olha para ela."},
+        {"id": "degraus", "rotulo": "Os degraus do farol", "onde": "escadaria", "ator": "guardiao",
+         "entrega": "Um só par de pegadas sobe e desce a escada do farol, sem errar o degrau quebrado.",
+         "alimenta": "causaDescoberta", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
+         "dica": "Vale olhar as pegadas nos degraus da escadaria do farol."},
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "guardiao",
+            "perfil": "guarda",
+            # Vigia sozinho: não tem colegas a chamar, então suspeita alta vira hostilidade (e não pedido de reforço).
+            "hostilidade": 4,
+            "descricao": "vigia o farol sozinho, ronda da torre ao cais com uma lanterna azul, confere barulhos e barra quem sobe",
+            "nomePublico": "Guardião do Farol de Véspera",
+            "referencia": "Guardião",
+            # Mantém a palavra "Guardião": é pelo nome que o motor sabe que o jogador fala com ele.
+            "nomeReal": "Elói Varela, faroleiro e Guardião",
+            "identidade": "é Elói Varela, o antigo faroleiro de Véspera, tido como desaparecido desde a noite em que o farol se apagou",
+            "segredo": ("foi ele quem reacendeu o farol, com a lâmpada azul que a Guilda do Arremate tinha selado na torre; "
+                        "o símbolo da caixa e do poste é o selo da Guilda, e ele o reconhece"),
+            "termos": ["Elói Varela", "Varela"],
+            # O cais entra porque as duas primeiras pistas estão lá: o motor só libera pista de quem está em cena.
+            "locais": ["cais", "escada", "galeria", "lanterna", "topo do farol", "torre"],
+            "inimigoId": "guardiao_farol",
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "causaDescoberta",
+            "pistas": [
+                {"id": "selo", "metodo": "investigar", "cd": 11, "peso": 2,
+                 "texto": "O símbolo do poste e o da caixa de Maíra são o mesmo selo, traço por traço. No poste, o corte é recente, "
+                          "feito por mão que conhece o desenho de cor."},
+                {"id": "olhar", "metodo": "observar", "cd": 11, "peso": 1,
+                 "texto": "A figura da lanterna azul não vigia o mar: olha para a marca da caixa de Maíra, como quem reconhece "
+                          "uma dívida antiga."},
+                {"id": "pegadas", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Um só par de pegadas sobe e desce os degraus do farol. Pula o degrau quebrado mesmo no escuro: é "
+                          "alguém que fez esse caminho a vida inteira."},
+                {"id": "sumico", "metodo": "conversar", "cd": 12, "peso": 1,
+                 "texto": "No porto se conta que o homem que cuidava da luz sumiu na noite em que o farol se apagou. Ninguém "
+                          "achou o corpo, e ninguém procurou muito."},
+                {"id": "lampada", "metodo": "seguir", "cd": 13, "peso": 2,
+                 "texto": "Seguindo o Guardião sem ser visto, você o vê limpar a lâmpada azul com cuidado de dono. Ao lado "
+                          "dela, um lacre partido traz o mesmo símbolo da caixa."},
+            ],
+        },
+    ),
+    abertura=(
+        "Abra a missão «O sinal do farol» agora. É noite de névoa em Véspera e o protagonista desperta entre os destroços "
+        "de um naufrágio, na praia colada ao cais: frio, sal na boca, madeira partida em volta. Ao longe, um farol que "
+        "devia estar apagado está aceso, com uma luz azul: é o primeiro mistério, e quem o vê do cais se espanta. "
+        "Maíra desce do cais com uma lanterna, ajuda o protagonista a se levantar e traz debaixo do braço uma caixa de "
+        "madeira lacrada, marcada por um símbolo. Mostre o mundo pela cena e pela fala dela; não explique regras, ranks "
+        "nem organizações, e não diga quem acendeu o farol. Termine com a luz pulsando e Maíra esperando uma resposta. "
+        "Não decida a ação do protagonista. Siga o roteiro que está no contexto."
     ),
 )
 

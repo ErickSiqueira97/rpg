@@ -61,6 +61,64 @@ A mesma que sustenta as 23 missões solo bem avaliadas da auditoria (molde: `liv
 ## Checkpoint
 
 - [x] Desenho fechado (este documento) — Caju, 20/12 ~21:35.
-- [ ] Implementação na sessão Sasa.
+- [x] Implementação na sessão Sasa (`e997b7a`): STARTER em `app/missions.py` e testes novos.
+- [x] Bateria focada, vizinhança e testes ajustados (ver Desfecho) — Sasa, 21/12.
 - [ ] Revisão do diff + testes focados pelo Caju.
 - [ ] Push + PR draft (mesa do Caju mergeia; sem merge nesta frente).
+
+## Desfecho (21/12)
+
+### A mecânica como ficou
+
+- **Ator:** `guardiao`, perfil `guarda`, `hostilidade` 4 (vigia sozinho: suspeita alta vira luta, não pedido de reforço).
+  Nome público "Guardião do Farol de Véspera"; em segredo, Elói Varela, o antigo faroleiro, que reacendeu o farol com a
+  lâmpada azul selada pela Guilda do Arremate. `inimigoId: guardiao_farol`, `marcoAoIdentificar: causaDescoberta`,
+  `pistasParaIdentificar: 3`.
+- **Pistas (peso):** `selo` investigar CD 11 (2), `olhar` observar CD 11 (1), `pegadas` arredores CD 12 (1), `sumico`
+  conversar CD 12 (1), `lampada` seguir CD 13 (2). Nenhuma é obrigatória.
+- **Pontos:** `poste` (cais), `caixa` (cais) e `degraus` (escadaria), todos alimentando `causaDescoberta`. O poste também
+  dá a caixa como achada (`equivalentes`). Seguir só os rumos basta para descobrir a causa.
+- **Ambiente e furtividade:** penumbra e cobertura parcial; percepção passiva dele 7 (12 − 5). Passar escondido dá
+  vantagem no ataque; ruído repetido o deixa hostil.
+- **Abertura e gancho:** naufrágio na praia, farol aceso ao longe, Maíra com a caixa. O nome da Guilda só aparece no beat
+  final: o símbolo é o selo dela, e ela recruta quem sobrevive à costa. `escolhaFinal` tem as quatro saídas da caixa.
+
+### Testes ajustados
+
+O farol era a cobaia dos testes de regra para missão **sem** NPC com segredo. Dezessete testes desse tipo, em 7 arquivos,
+passaram a usar `farol_sem_atores()` (`tests/conftest.py`): o mesmo roteiro sem ator, pontos e ambiente. Doze deles
+falhavam; os outros cinco continuavam verdes por outro motivo (o ator ou o marco preso a ele respondia antes da regra). Nenhum assert foi afrouxado.
+
+- `test_pontos_de_interesse.py`: `test_rumo_sem_ponto_pendente_mostra_o_proximo_marco` usa o roteiro sintético, também no
+  catálogo (os pontos saem dele). O teste novo `test_rumo_do_farol_segue_os_pontos_do_roteiro_e_depois_o_proximo_marco`
+  confere o caminho estruturado. Os pontos **derivados das pistas** já tinham teste próprio (40+ roteiros), sem mudança.
+- `test_auditoria_regressao.py`: o teste do Guardião parado roda com e sem ator.
+- `test_farol_mecanica_abertura.py`: mais testes para o que muda no farol (queda, insistência, ativação, desfecho).
+
+### Divergências e efeitos do motor (nomeados, sem mexer no motor)
+
+1. **Contornar não supera o Guardião.** Desde 15/12 o chefe sempre aparece: a furtividade dá aproximação e vantagem, mas o
+   marco `guardiaoDerrotado` pede luta ou conversa (20 natural). O beat 5 diz isso ao narrador; o desenho falava em
+   contornar como saída.
+2. **Vencer o Guardião descobre a causa.** Cair, se render ou ceder revela a identidade (`npcs.sincronizar`) e fecha
+   `causaDescoberta`. Antes, no farol, a luta não dava a causa de brinde (Fase 2, item 15). É consequência direta de
+   `marcoAoIdentificar` + `inimigoId`, igual ao `livro-do-sal`; quem luta direto pula a investigação. **Pede o olhar do Caju.**
+   **Decisão do Caju (20/12): ACEITA.** Paridade com o `livro-do-sal` (a missão-modelo do sistema): a causa se revela no
+   desfecho do confronto (a torre vencida se reviste: lâmpada, lacre partido). A investigação continua sendo a rota
+   sinalizada pelos rumos/pontos e a mais segura pro nível 1 — lutar de frente é a escolha mais arriscada, não um atalho
+   grátis. A mecânica exigida pelo padrão está jogável nos marcos; a luta direta é opção legítima do jogador.
+3. **Teste vencido não credita mais a causa sozinho;** só as pistas. Exceção: se o narrador insiste no marco em dois
+   turnos, o motor aceita (válvula contra loop, em toda missão com ator).
+4. **Ação sem teste não vira teste.** "Examino o mecanismo do farol", se o árbitro não pedir teste, não rola mais sozinha,
+   porque o marco é das pistas. O rumo cobre quem travar.
+5. **O narrador perde a linha "superado sem luta"** (`format_world` não lista ator como inimigo). Ele ainda recebe
+   "Guardião superado=True" nos marcos. Vale para toda missão com ator.
+6. **Partidas já abertas** não ganham o ator: seguem a regra antiga dos marcos. Os três pontos aparecem nelas e só somem
+   quando a causa é descoberta.
+
+### Resultados
+
+- Bateria focada (8 arquivos): **273 passaram**, nenhuma falha. Na retomada eram 8 falhas em 267.
+- Vizinhança que cita o farol ou o catálogo (61 arquivos): **1069 passaram**. Antes dos ajustes, 14 falhas em 1062.
+- Demais testes que montam mundo ou abrem saga (111 arquivos): **1533 passaram**.
+- `ruff check app` e os testes tocados: limpos. `scripts/catraca.py`: sem piora. A suíte completa fica com o CI.
