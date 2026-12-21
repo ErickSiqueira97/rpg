@@ -8,14 +8,15 @@ Algumas técnicas duram enquanto o herói se concentra. Regras:
 - Cair a 0 PV (inconsciente) encerra a concentração.
 - Quando o efeito termina sozinho (rodadas acabam, o alvo se solta), a concentração some.
 
-Estado em ``world["concentracao"]``: {"tecnica", "nome", "alvo"} ou ausente.
+Estado em ``world["concentracao"]``: {"tecnica", "nome", "alvo"} ou ausente. Na mesa é de cada herói
+(app/grupo_comum.VITAIS): cada um sustenta a sua, e perder o foco só desfaz o que ele mesmo pôs (``_dono``).
 O dano sofrido fica em ``world["_danoConcentracao"]`` (lista) até o motor rolar a salvaguarda.
 """
 
 from __future__ import annotations
 
 from app.engine import condicoes as cond
-from app.engine import magias_m3
+from app.engine import magias_m3, magias_m4
 
 # Técnicas que pedem concentração e como desfazer o efeito de cada uma.
 TECNICAS = {
@@ -49,10 +50,42 @@ TECNICAS = {
     "magia_chao_espinhos": "estado:zonaFere",
     "magia_pe_no_ar": "dupla:noAr:flutuando",
     "magia_tamanho_trocado": "dupla:tamanho:encolhido",
+    # Lote M4 (círculo 3): app/engine/magias_m4.py. "estado:pulso" cobra a próxima ação quando acaba.
+    "aura_pulso_acelerado": "estado:pulso",
+    "culinaria_fumaca_panela": "estado:zonaCondicao",
+    "fe_guardas_lume": "estado:zonaFere",
+    "grimorio_areia_relogio": "condicao_em_area",
+    "rancor_praga_rogada": "condicao_no_alvo",
+    "magia_parede_vento": "estado:paredeVento",
+    "magia_forro_isolante": "estado:forro",
+    "magia_fio_esperanca": "estado:esperanca",
+    "magia_nuvem_raios": "estado:zonaFere",
+    "magia_corpo_nevoa": "estado:nevoa",
+    "magia_nevasca_curta": "estado:zonaCondicao",
+    "magia_espiral_prende": "condicao_em_area",
+    "magia_pavor_sangue": "condicao_em_area",
+    "magia_matilha_chamada": "aliado",
 }
 CONDICAO_DO_ALVO = {"magia_prender": "impedido", "trans_raizes_presas": "contido", "magia_peso_ombro": "agourado",
                     "engenho_rede_arame": "contido", "magia_zona_muda": "silenciado", "magia_breu": "cego",
-                    "rancor_no_garganta": "paralisado", "sangue_sangria_lenta": "enfraquecido"}
+                    "rancor_no_garganta": "paralisado", "sangue_sangria_lenta": "enfraquecido",
+                    "grimorio_areia_relogio": "vagaroso", "rancor_praga_rogada": "amaldicoado",
+                    "magia_espiral_prende": "fascinado", "magia_pavor_sangue": "amedrontado"}
+
+
+def _dono(world: dict) -> str:
+    """Quem sustenta: o herói da mesa (heroiChave) ou o do solo. Os efeitos que ficam no mundo comum da mesa (zona,
+    aliado, condição num inimigo) guardam quem os pôs, para a concentração de um herói não sustentar nem desfazer
+    o efeito de outro."""
+    return str(world.get("heroiChave") or "heroi")
+
+
+def _e_meu(world: dict, efeito: object) -> bool:
+    return not isinstance(efeito, dict) or efeito.get("dono", _dono(world)) == _dono(world)
+
+
+def _posta_por_mim(world: dict, alvo: dict, cid: str) -> bool:
+    return (alvo.get("condicaoFonte") or {}).get(cid, _dono(world)) == _dono(world)
 
 
 def pede(tecnica_id: str) -> bool:
@@ -87,12 +120,14 @@ def _efeito_vivo(world: dict, dados: dict) -> bool:
     if do_m3 is not None:
         return do_m3
     if tipo.startswith("estado:"):
-        return bool(world.get(tipo.removeprefix("estado:")))
+        valor = world.get(tipo.removeprefix("estado:"))
+        return bool(valor) and _e_meu(world, valor)
     if tipo == "condicao_em_area":
         return bool(_presos_na_area(world, dados))
     if tipo == "condicao_no_alvo":
         alvo = _alvo(world, str(dados.get("alvo") or ""))
-        return alvo is not None and int(alvo.get("vida") or 0) > 0 and cond.tem(alvo, CONDICAO_DO_ALVO[dados["tecnica"]])
+        cid = CONDICAO_DO_ALVO[dados["tecnica"]]
+        return alvo is not None and int(alvo.get("vida") or 0) > 0 and cond.tem(alvo, cid) and _posta_por_mim(world, alvo, cid)
     if tipo == "escondido":
         return cond.tem(world, "escondido")
     if tipo == "pele":
@@ -104,10 +139,12 @@ def _efeito_vivo(world: dict, dados: dict) -> bool:
 
 def _desfazer(world: dict, dados: dict) -> None:
     tipo = TECNICAS.get(str(dados.get("tecnica")), "")
-    if magias_m3.desfazer(world, tipo, dados):
+    if magias_m4.desfazer(world, tipo, dados) or magias_m3.desfazer(world, tipo, dados):
         return
     if tipo.startswith("estado:"):
-        world.pop(tipo.removeprefix("estado:"), None)
+        chave = tipo.removeprefix("estado:")
+        if _e_meu(world, world.get(chave)):
+            world.pop(chave, None)
         return
     if tipo == "condicao_em_area":
         for inimigo in _presos_na_area(world, dados):
@@ -115,7 +152,7 @@ def _desfazer(world: dict, dados: dict) -> None:
         return
     if tipo == "condicao_no_alvo":
         alvo = _alvo(world, str(dados.get("alvo") or ""))
-        if alvo:
+        if alvo and _posta_por_mim(world, alvo, CONDICAO_DO_ALVO[dados["tecnica"]]):
             cond.remover(alvo, CONDICAO_DO_ALVO[dados["tecnica"]])
     elif tipo == "escondido":
         cond.remover(world, "escondido")

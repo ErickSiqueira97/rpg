@@ -537,16 +537,15 @@ def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, shee
 
 def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: str, sheet: dict, now: int,
                      e_rotina: bool) -> tuple[dict, dict, bool]:
-    from app.engine.resolve import xp_da_missao
     from app.ganchos import registrar_eco
     from app.progressao import marcar_conclusao, teto_no_premio
 
     sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
         settings, world, memory, saga_id, sheet, now, e_rotina)
-    xp_ganho = xp_da_missao(world, premio["xp"])
     # Teto diário por faixa, desde o nível 1 (app/progressao.py): um nível por dia do 1 ao 4, meio nível do 5 ao 10,
-    # um sexto de nível do 11 em diante. O que passa do orçamento do dia paga 10%.
-    xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
+    # um sexto de nível do 11 em diante. O que passa do orçamento do dia paga 10%. Modo único: o XP é o do prêmio,
+    # sem multiplicador de dificuldade (xp_da_missao saiu junto com o seletor).
+    xp_ganho, sheet, premio = teto_no_premio(sheet, premio, premio["xp"], day_key(now, settings.day_offset_hours))
     sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
     sheet = recompute_pe(sheet, character.attributes)
     sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)

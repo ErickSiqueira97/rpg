@@ -2516,11 +2516,9 @@ function irParaNoMapa(acao) {
   envioDeAcao.enviar({ texto: acao.texto });
 }
 
-// dificuldade: só o "Recomeçar" do fim da missão manda (a mesma da partida que acabou); Aventuras não pergunta.
-async function criarMissao(personagemId, roteiroId, dificuldade) {
+async function criarMissao(personagemId, roteiroId) {
   const body = { personagemId: personagemId };
   if (roteiroId) body.roteiroId = roteiroId;
-  if (dificuldade) body.dificuldade = dificuldade;
   const saga = await api("/api/sagas", {
     method: "POST",
     body: JSON.stringify(body),
@@ -4146,7 +4144,7 @@ async function abrirSaga(id, opcoes = {}) {
   document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
   document.querySelector("#acao").prepend(document.querySelector("#voz-faixa")); // volta do duelo ou do grupo (bug 23)
-  document.querySelector("#saga-titulo").textContent = saga.titulo + (saga.mundo && saga.mundo.dificuldade === "implacavel" ? " · Implacável" : "");
+  document.querySelector("#saga-titulo").textContent = saga.titulo;
   mundoAtual = saga.mundo;
   renderizarHistorico(saga.mensagens);
   document.querySelector("#objetivo").textContent = textoObjetivo(saga);
@@ -4393,7 +4391,7 @@ function preencherPainel(mundo, resumo, ficha) {
       inventario,
       bloqueado: missaoEncerrada(mundo),
       // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
-      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV." : "",
+      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e, sem luta, se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       // Bug 16 (15/12): em combate, o detalhe do item diz por que não dá para trocar, em vez de esconder o botão.
       avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
@@ -5691,6 +5689,8 @@ const NOMES_CONDICAO = {
   provocado: "Provocado", sem_acao: "Sem ação", enfraquecido: "Enfraquecido", lento: "Lento",
   iluminado: "Iluminado", agourado: "Agourado", flutuando: "Flutuando", encolhido: "Encolhido",
   silenciado: "Silenciado",
+  vagaroso: "Vagaroso",
+  fascinado: "Fascinado",
 };
 
 function nomeDaCondicao(cond) {
@@ -6031,7 +6031,7 @@ document.querySelector("#fim-recomecar").addEventListener("click", async (evento
   if (!fichaAtual || !mundoAtual) return;
   botao.disabled = true;
   try {
-    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""), String(mundoAtual.dificuldade || "normal"));
+    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""));
   } catch (error) {
     say(error.message);
   } finally {

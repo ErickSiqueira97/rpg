@@ -62,9 +62,10 @@ OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
                                       "Entregar o relicário à Guilda"),
 }
 
-# Verbos fortes de decisão: no desfecho, decidem sem a palavra do rótulo.
+# Verbos fortes de decisão: no desfecho, decidem sem a palavra do rótulo. "Decidir" e "escolher" no infinitivo dizem
+# que a escolha está por fazer ("preciso decidir", "antes de escolher"): não decidem.
 _DECISAO_FORTE = (
-    r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|destru\w*|queim\w*|aceit\w*|recus\w*|libert\w*|solt[oa]r?|"
+    r"\b(decid(?!ir\b)\w*|escolh(?!er\b)\w*|entreg\w*|devolv\w*|destru\w*|queim\w*|aceit\w*|recus\w*|libert\w*|solt[oa]r?|"
     r"lacr\w*|espalh\w*|sepult\w*|vend\w*|rasg\w*|enterr\w*|afund\w*|encerr\w*|termin\w*|perdo\w*|poup\w*|prometo|confio|"
     r"fico com|deixo (?:\w+ ){0,3}(?:com|em paz|partir|ir|ficar|escolher)|fecho o caso|conto a|conto ao|conto tudo|"
     r"defend\w*|proteg\w*|fujo com|fugimos|fugir com|levo (?:\w+ ){0,3}(?:de volta|comigo|embora))\b"

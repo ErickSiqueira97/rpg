@@ -171,3 +171,82 @@ def test_banner_com_o_selo_da_carta_e_recusado_pela_proporcao(repo, tmp_path):
     _imagem(pacote / "artes-limpas/arte-02.png", 936, 478)  # a carta com o selo tem 936×478
     with pytest.raises(AssetInvalido, match="proporção"):
         S.planejar(e, raiz, pacote)
+
+
+# Item 3a da lapidação: um consumível do catálogo (app/items.py) na recompensa, entregue como item de mochila.
+
+def _missao_gerada(raiz, e):
+    return json.loads((raiz / "data/missoes" / f"{e['id']}.json").read_text(encoding="utf-8"))
+
+
+def test_consumivel_do_catalogo_passa_e_entra_na_entrega_depois_do_item(repo):
+    raiz, pacote, e = repo
+    e["recompensa"]["consumivel"] = {"catalogo": "pocao_cura", "quantidade": 2}
+    bestiario = json.loads((RAIZ / "data/bestiario.json").read_text(encoding="utf-8"))
+    assert E.validar(e, pacote, bestiario) == []  # o catálogo vem do próprio jogo quando não é passado
+    _gerar(raiz, pacote, e)
+    dados = _missao_gerada(raiz, e)
+    assert dados["entrega"]["itens"] == ["Anel do Reflexo", "Poção de Cura", "Poção de Cura"]
+    assert dados["item"]["id"] == "anel_de_teste"  # o item de recompensa segue sendo o único equipamento
+    assert "pocao_cura" not in json.dumps(dados) and "consumivel" not in json.dumps(dados["molde"])
+
+
+def test_consumivel_sem_item_de_recompensa_gera_so_a_entrega(repo):
+    raiz, pacote, e = repo
+    e["recompensa"].pop("item")
+    e["recompensa"]["consumivel"] = {"catalogo": "pocao_cura"}  # quantidade omitida vale 1
+    assert E.validar(e, pacote, {"criaturas": {"reflexo_de_teste": {}}}) == []
+    _gerar(raiz, pacote, e)
+    dados = _missao_gerada(raiz, e)
+    assert "item" not in dados and "item_apelidos" not in dados
+    assert dados["entrega"] == {"poderes": [], "itens": ["Poção de Cura"]}
+
+
+def test_consumivel_entregue_cai_na_mochila_como_a_pocao_do_catalogo(repo, monkeypatch):
+    from app import poderes_mundo
+    from app.engine.equipment import EQUIPMENT
+    from app.items import ITEMS, id_por_nome
+
+    raiz, pacote, e = repo
+    e["recompensa"]["consumivel"] = {"catalogo": "pocao_cura", "quantidade": 2}
+    _gerar(raiz, pacote, e)
+    entrega = _missao_gerada(raiz, e)["entrega"]
+    monkeypatch.setitem(poderes_mundo.RECOMPENSAS_PODER, e["id"], entrega)
+    ficha, mundo = {}, {"inventario": ["Poção de Cura"]}
+    assert poderes_mundo.conceder_recompensas(ficha, mundo, e["id"])
+    assert mundo["inventario"].count("Poção de Cura") == 3
+    assert id_por_nome("Poção de Cura") == "pocao_cura" and ITEMS["pocao_cura"]["categoria"] == "consumivel"
+    assert "pocao_cura" not in EQUIPMENT
+    assert poderes_mundo.conceder_recompensas(ficha, mundo, e["id"]) == []  # uma vez por herói
+
+
+@pytest.mark.parametrize("consumivel, trecho", [
+    ({"catalogo": "pocao_que_nao_existe"}, "'pocao_que_nao_existe' não existe em app/items.py"),
+    ({"catalogo": "espada_longa"}, "'espada_longa' é arma, não consumível"),
+    ({"catalogo": "Poção de Cura"}, "o id snake_case de um consumível"),
+    ({}, "o id snake_case de um consumível"),
+    ({"catalogo": "pocao_cura", "quantidade": 0}, "quantidade: inteiro de 1 a 3"),
+    ({"catalogo": "pocao_cura", "quantidade": 4}, "quantidade: inteiro de 1 a 3"),
+    ({"catalogo": "pocao_cura", "quantidade": "2"}, "quantidade: inteiro de 1 a 3"),
+    ({"catalogo": "pocao_cura", "bonus": 2}, "recompensa.consumivel.bonus: só catalogo e quantidade"),
+    ("pocao_cura", "recompensa.consumivel: um mapa"),
+])
+def test_consumivel_que_nao_e_do_catalogo_e_recusado(repo, consumivel, trecho):
+    raiz, pacote, e = repo
+    e["recompensa"]["consumivel"] = consumivel
+    erros = E.validar(e, pacote, {"criaturas": {}})
+    assert any(trecho in x for x in erros), erros
+
+
+def test_o_gerador_reprova_a_entrada_com_consumivel_que_nao_e_consumivel(repo, tmp_path, capsys):
+    import yaml
+
+    from scripts import gerar_missao
+
+    raiz, pacote, e = repo
+    e["recompensa"]["consumivel"] = {"catalogo": "broquel", "quantidade": 1}
+    caminho = tmp_path / "entrada.yaml"
+    caminho.write_text(yaml.safe_dump(e, allow_unicode=True), encoding="utf-8")
+    assert gerar_missao.main([str(caminho), "--pacote", str(pacote), "--dry-run"]) == 1
+    saida = capsys.readouterr().err
+    assert "ENTRADA REPROVADA" in saida and "'broquel' é escudo, não consumível" in saida

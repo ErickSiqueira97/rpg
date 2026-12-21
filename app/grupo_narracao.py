@@ -30,6 +30,7 @@ from app.grupo_historias import CampanhaGrupo
 from app.grupo_rodada import guardar_diario
 from app.items import item_por_id
 from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, mensagem_ocupado, player_failure_text, resumo_da_ia
+from app.marco_acao import juntar_acoes
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
 from app.story import (
@@ -212,7 +213,7 @@ class NarracaoDaMesa:
             patch = dict(parsed.patch if recusa is None else {})
             self._registrar_ecos(patch.pop("ecos", None), mundo, dados)
             patch.pop("local", None)
-            acoes_txt = " ".join(a["texto"] for a in por_assento)
+            acoes_txt = juntar_acoes([a["texto"] for a in por_assento])
             patch, updates = validate_narrator_patch(mundo, patch, acoes_txt, abertura=abertura,
                                                      progresso=progresso_do_turno(resolvidos_rodada, mundo_antes))
             protegido = {k: mundo[k] for k in ("inimigos", "progressoConclusao", "marcosOrdem", "marcosConclusao", "marcosConclusaoRequeridos",
