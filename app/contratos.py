@@ -143,9 +143,13 @@ FEIRA = MissionScript(
         "O caminho passa pelo Viaduto das Engrenagens, onde o tempo anda mais devagar. Quem corre demais lá dentro "
         "chega atrasado.",
         "Na feira, duas pessoas dizem ser o destinatário: Lina Corda, neta de Teodoro, e um homem de luvas cinza que "
-        "conhece o lacre bem demais. Descobrir quem mente pede conversa, observação do lacre ou seguir um deles.",
-        "O Ladrão de Minutos, ladrão de feira com um apito que congela os relógios, tenta tomar a encomenda. Pode "
-        "ser vencido, desmascarado diante dos feirantes ou despistado no meio da multidão.",
+        "conhece o lacre bem demais. Quem ele é fica a cargo do motor: descobrir quem mente pede examinar o lacre, "
+        "pôr os dois frente a frente numa conversa e ler quem hesita, observar o homem de luvas ou segui-lo entre as barracas sem ser "
+        "visto. Cada pista vem de um teste; só a soma delas desmascara.",
+        "O Ladrão de Minutos, ladrão de feira com um apito que congela os relógios, tenta tomar a encomenda. Sem "
+        "saber quem ele é, resta o confronto direto. Desmascarado diante dos feirantes, ele foge pela multidão até o "
+        "Viaduto das Engrenagens e fica encurralado; quem o seguiu sem ser visto ataca de surpresa. Pode ser vencido "
+        "ou rendido na luta.",
         "Com o ladrão superado, falta decidir o relógio: entregar a Lina, devolver a Teodoro com a história ou "
         "abrir o lacre para ver o que vale tanto.",
     ),
@@ -162,6 +166,62 @@ FEIRA = MissionScript(
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial"), ("ruido", "alto")),
     abertura=_abertura("O herói sai do balcão com o relógio lacrado de Teodoro Ponteiro."),
+    # Mecânica declarada (docs/fases/fase-contratos-lote1.md): ATORES/PISTAS, no molde do livro-do-sal. O homem de
+    # luvas é o Ladrão disfarçado; só a soma das pistas (peso 3) o desmascara e marca destinatarioCerto.
+    pontos=(
+        {"id": "lacre", "rotulo": "O lacre do relógio", "onde": "barracas da feira", "ator": "homem_luvas",
+         "entrega": "A marca verdadeira de Teodoro no lacre, que o homem de luvas descreveu errado.",
+         "alimenta": "destinatarioCerto", "metodos": ["investigar"], "pistas": ["lacre"], "equivalentes": ["apito"],
+         "dica": "Vale examinar de perto o lacre do relógio e comparar com o que cada um descreveu."},
+        {"id": "frente", "rotulo": "Lina e o homem de luvas, frente a frente", "onde": "barracas da feira",
+         "ator": "homem_luvas", "entrega": "O apelido do relógio, que Lina sabe e o homem de luvas não.",
+         "alimenta": "destinatarioCerto", "metodos": ["conversar"], "pistas": ["apelido"], "equivalentes": [],
+         "dica": "Vale perguntar aos dois algo que só alguém da família de Teodoro saberia."},
+        {"id": "homem", "rotulo": "O homem de luvas cinza", "onde": "barracas da feira", "ator": "homem_luvas",
+         "entrega": "O jeito do homem de luvas: olha para as saídas e guarda um apito de latão no bolso.",
+         "alimenta": "destinatarioCerto", "metodos": ["observar", "seguir"], "pistas": ["saidas", "apito"],
+         "equivalentes": [], "dica": "Vale observar o homem de luvas cinza, ou segui-lo de longe pela feira."},
+        {"id": "barraca", "rotulo": "A barraca onde ele esperava", "onde": "barracas da feira", "ator": "homem_luvas",
+         "entrega": "Marcas de quem passou horas vigiando a estrada do Viaduto, atrás da barraca.",
+         "alimenta": "destinatarioCerto", "metodos": ["arredores"], "pistas": ["vigia"], "equivalentes": [],
+         "dica": "Vale olhar em volta da barraca onde o homem de luvas esperava."},
+    ),
+    atores=(
+        {
+            "id": "homem_luvas",
+            "perfil": "contrabandista",
+            "descricao": "finge ser o destinatário, evita chamar atenção, mente sobre o relógio e foge pela multidão "
+                         "quando desmascarado",
+            "nomePublico": "Homem de luvas cinza",
+            "referencia": "homem de luvas cinza",
+            "identidade": "é o Ladrão de Minutos disfarçado de destinatário, que vigiou a oficina de Teodoro",
+            "segredo": "viu o relógio de longe, nunca o lacre de perto, e leva no bolso o apito que congela os relógios",
+            "locais": ["barraca", "feira"],
+            "inimigoId": "ladrao_minutos",
+            "rotaFuga": "pela multidão da feira, rumo ao Viaduto das Engrenagens",
+            "destinoFuga": ["viaduto"],
+            "rastroFuga": "Relógios parados por um instante marcam o caminho dele pela multidão, até o Viaduto das "
+                          "Engrenagens.",
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "destinatarioCerto",
+            "pistas": [
+                {"id": "saidas", "metodo": "observar", "cd": 12, "peso": 1,
+                 "texto": "O homem de luvas cinza olha mais para as saídas da feira do que para o relógio que diz esperar."},
+                {"id": "apelido", "metodo": "conversar", "cd": 12, "peso": 1,
+                 "texto": "Perguntados pelo apelido do relógio, Lina responde na hora, \"o Velho Teimoso\"; o homem de "
+                          "luvas desconversa."},
+                {"id": "vigia", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Atrás da barraca onde ele esperava, cascas de amendoim e um banquinho virado para a estrada "
+                          "do Viaduto: alguém vigiou o caminho por horas."},
+                {"id": "lacre", "metodo": "investigar", "cd": 13, "peso": 2,
+                 "texto": "De perto, o lacre traz a marca de Teodoro, um ponteiro torto; o homem de luvas descreveu um "
+                          "ponteiro reto."},
+                {"id": "apito", "metodo": "seguir", "cd": 13, "peso": 2,
+                 "texto": "Seguindo-o sem ser visto entre as barracas, você o vê soprar de leve um apito de latão: o "
+                          "relógio de uma barraca para por um instante."},
+            ],
+        },
+    ),
 )
 
 NINHO = MissionScript(
