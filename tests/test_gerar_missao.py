@@ -184,6 +184,11 @@ def test_dry_run_nao_escreve(repo):
     (lambda e: e["caca"][0].update(candidata=False), "fora do bestiário"),
     (lambda e: e.update(ameaca={"invencivel": True}), "exatamente um marco de fuga"),
     (lambda e: e["assets"].update(banner_status="provisoria_texto"), "banner provisório exige o motivo"),
+    (lambda e: e["assets"].update(banner_formato="png"), "assets.banner_formato: um de"),
+    (lambda e: e["assets"].update(banner_faixa_topo=10), "só com banner_formato: webp"),
+    (lambda e: e["assets"].update(banner_formato="webp", banner_faixa_topo=-1), "um inteiro ≥ 0"),
+    (lambda e: e["assets"].update(banner_formato="webp", banner_status="provisoria_texto", banner_motivo="x"),
+     "webp pede uma arte de origem"),
 ])
 def test_entrada_que_nao_fecha_e_recusada(repo, mexer, trecho):
     raiz, pacote, e = repo
@@ -196,6 +201,57 @@ def test_banner_com_o_selo_da_carta_e_recusado_pela_proporcao(repo, tmp_path):
     raiz, pacote, e = repo
     _imagem(pacote / "artes-limpas/arte-02.png", 936, 478)  # a carta com o selo tem 936×478
     with pytest.raises(AssetInvalido, match="proporção"):
+        S.planejar(e, raiz, pacote)
+
+
+# Banner pintado (assets.banner_formato: webp): faixa 3:1 em WebP de verdade, como os banners de docs/arte/banners.md.
+
+def _pintado(repo, topo=100):
+    raiz, pacote, e = repo
+    _imagem(pacote / "artes-limpas/pintura.png", 2688, 1536)  # a arte aprovada do cervo tem esse tamanho (16:7)
+    e["assets"].update(arte_origem="artes-limpas/pintura.png", banner_formato="webp", banner_faixa_topo=topo)
+    return raiz, pacote, e
+
+
+def test_banner_pintado_sai_em_webp_de_verdade_nos_dois_tamanhos_e_e_idempotente(repo):
+    raiz, pacote, e = _pintado(repo)
+    bestiario = json.loads((RAIZ / "data/bestiario.json").read_text(encoding="utf-8"))
+    assert E.validar(e, pacote, bestiario) == []
+    plano, escritas = _gerar(raiz, pacote, e)
+    nomes = {m.caminho.relative_to(raiz).as_posix() for m in escritas}
+    assert {"static/art/banners/labirinto-de-teste.webp", "static/art/banners/labirinto-de-teste-768.webp"} <= nomes
+    assert not (raiz / "static/art/banners/labirinto-de-teste.svg").exists()
+    for nome, tamanho, teto in (("labirinto-de-teste.webp", (1536, 512), 140_000), ("labirinto-de-teste-768.webp", (768, 256), 40_960)):
+        caminho = raiz / "static/art/banners" / nome
+        with Image.open(caminho) as img:
+            assert (img.format, img.size) == ("WEBP", tamanho)
+        assert caminho.stat().st_size <= teto
+    missao = _missao_gerada(raiz, e)
+    assert missao["banner"] == "labirinto-de-teste.webp"
+    assert missao["assets"]["banner"]["formato"] == "webp" and missao["assets"]["banner"]["faixa_topo"] == 100
+    licencas = (raiz / "LICENSES-ASSETS.md").read_text(encoding="utf-8")
+    assert licencas.count("`static/art/banners/labirinto-de-teste.webp` e `static/art/banners/labirinto-de-teste-768.webp`") == 1
+    antes = {p: p.read_bytes() for p in raiz.rglob("*") if p.is_file()}
+    plano2, escritas2 = _gerar(raiz, pacote, e)
+    assert escritas2 == [] and {m.tipo for m in plano2.mudancas} == {"igual"}
+    assert antes == {p: p.read_bytes() for p in raiz.rglob("*") if p.is_file()}
+
+
+def test_trocar_o_banner_de_svg_para_pintado_pede_force_e_troca_a_linha_da_licenca(repo):
+    raiz, pacote, e = repo
+    _gerar(raiz, pacote, e)
+    raiz, pacote, e = _pintado((raiz, pacote, e))
+    assert S.planejar(e, raiz, pacote).conflitos  # sem --force, nada se sobrescreve em silêncio
+    _gerar(raiz, pacote, e, force=True)
+    licencas = (raiz / "LICENSES-ASSETS.md").read_text(encoding="utf-8")
+    assert "`static/art/banners/labirinto-de-teste.svg`" not in licencas
+    assert licencas.count("`static/art/banners/labirinto-de-teste.webp`") == 1
+    assert _missao_gerada(raiz, e)["banner"] == "labirinto-de-teste.webp"
+
+
+def test_faixa_pintada_fora_da_arte_e_recusada(repo):
+    raiz, pacote, e = _pintado(repo, topo=700)  # 2688/3 = 896 linhas; 700 + 896 passa das 1536
+    with pytest.raises(AssetInvalido, match="sai da arte"):
         S.planejar(e, raiz, pacote)
 
 

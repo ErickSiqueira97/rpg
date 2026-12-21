@@ -15,7 +15,10 @@ Ordem do Erick (21/12 20:06): "a cor do ES tem que ser diferente". No mesmo PR, 
   do detalhe (`data-selo` no `<small>`, cor puxada para a tinta do tema). Tom final decidido no passo 6 pelo print.
 - [x] 3. Teste da cor: `tests/test_ux5_visual.py::test_selo_de_evento_com_cor_propria` + `tests/js/carrossel-carta.test.mjs`
   (cartão de evento com `data-selo`, cartão comum sem). 11/11 + 7/7.
-- [ ] 4. Importador: banner pintado em WebP de verdade (modo novo por dado da entrada).
+- [x] 4. Importador: `banner_formato: webp` + `banner_faixa_topo` (validação em `entrada.py`, `banner_pintado()` em
+  `assets.py`, `_banner_pintado()`/`_banner_svg()` em `superficies.py`, escrita binária, troca da linha de licença),
+  LEIA-ME. `tests/test_gerar_missao.py` 48/48 (4 casos novos de recusa + WebP real nos dois tamanhos, idempotência,
+  troca svg→webp com `--force`, faixa fora da arte).
 - [ ] 5. Banner do cervo: entrada aponta a arte aprovada, missão regerada pela via oficial, provisórios removidos.
 - [ ] 6. Verificação: testes focados + vizinhança + JS + ruff + catraca + checadores nas 3 resoluções com prints.
 - [ ] 7. Corpo do PR atualizado + operação de merge na fila.

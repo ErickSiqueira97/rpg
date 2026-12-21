@@ -35,8 +35,8 @@ RESSALVA_PROPRIA = "Original do projeto RPG Multiverso; uso livre no jogo"
 @dataclass
 class Mudanca:
     caminho: Path
-    novo: str
-    atual: str | None
+    novo: str | bytes  # bytes: o banner pintado em WebP de verdade
+    atual: str | bytes | None
 
     @property
     def tipo(self) -> str:
@@ -54,8 +54,10 @@ class Plano:
     assets: dict = field(default_factory=dict)
 
 
-def _ler(caminho: Path) -> str | None:
-    return caminho.read_text(encoding="utf-8") if caminho.is_file() else None
+def _ler(caminho: Path, binario: bool = False) -> str | bytes | None:
+    if not caminho.is_file():
+        return None
+    return caminho.read_bytes() if binario else caminho.read_text(encoding="utf-8")
 
 
 def _json(valor, indent: int) -> str:
@@ -145,7 +147,7 @@ def missao_json(e: dict, info_assets: dict) -> dict:
     if entregues:
         dados["entrega"] = {"poderes": list((e.get("recompensa") or {}).get("poderes") or []), "itens": entregues}
     if info_assets.get("banner"):
-        dados["banner"] = f"{e['id']}.svg"
+        dados["banner"] = f"{e['id']}.{info_assets['banner'].get('formato', 'svg')}"
     dados["molde"] = {
         "modos": list(e.get("modos") or ["solo", "mesa"]),
         "herois": dict(e.get("herois") or {"min": 1, "max": 8}),
@@ -178,8 +180,8 @@ def mapa_json(e: dict, com_fundo: bool) -> dict:
     return dados
 
 
-def _arquivo(plano: Plano, caminho: Path, novo: str, force: bool, nome: str) -> None:
-    atual = _ler(caminho)
+def _arquivo(plano: Plano, caminho: Path, novo: str | bytes, force: bool, nome: str) -> None:
+    atual = _ler(caminho, binario=isinstance(novo, bytes))
     if atual is not None and atual != novo and not force:
         plano.conflitos.append(f"{nome} já existe com outro conteúdo ({caminho.name})")
     plano.mudancas.append(Mudanca(caminho, novo, atual))
@@ -191,6 +193,48 @@ def _entrada_no_registro(plano: Plano, registro: dict, chave: str, valor, force:
     registro[chave] = valor
 
 
+def _banner_svg(plano: Plano, a: dict, pasta: Path, raiz_entrada: Path, mid: str, velho: dict) -> dict:
+    """Banner na proporção da carta (2,28:1), WebP embutido em invólucro SVG: <id>.svg e <id>-768.webp (texto)."""
+    origem = raiz_entrada / a["arte_origem"]
+    sha = _img.sha256(origem)
+    destinos = (pasta / f"{mid}.svg", pasta / f"{mid}-768.webp")
+    if (velho.get("origem_sha256") == sha and "formato" not in velho and all(d.is_file() for d in destinos)
+            and not plano_force(plano)):
+        textos = [d.read_text(encoding="utf-8") for d in destinos]
+        info = velho
+    else:
+        credito = (f'arte limpa da carta "{a.get("carta_no_pacote")}" do {PACOTE_MISSOES}' if a["banner_status"] == "carta"
+                   else "arte gerada para o projeto (bíblia de estilo, aprovação do Erick por arquétipo)")
+        cheio, leve = _img.banner(origem, mid, credito)
+        textos = [cheio.svg, leve.svg]
+        info = {"origem_sha256": sha, "largura": cheio.largura, "altura": cheio.altura,
+                "webp_bytes": cheio.webp_bytes, "webp_768_bytes": leve.webp_bytes,
+                "svg_bytes": len(cheio.svg.encode()), "svg_768_bytes": len(leve.svg.encode())}
+    for destino, texto in zip(destinos, textos):
+        _arquivo(plano, destino, texto, plano_force(plano), f"banner {destino.name}")
+    return info
+
+
+def _banner_pintado(plano: Plano, a: dict, pasta: Path, raiz_entrada: Path, mid: str, velho: dict) -> dict:
+    """Banner pintado (banner_formato: webp): faixa 3:1 em WebP de verdade, <id>.webp (1536×512) e <id>-768.webp."""
+    origem = raiz_entrada / a["arte_origem"]
+    sha = _img.sha256(origem)
+    topo = int(a.get("banner_faixa_topo", 0))
+    destinos = (pasta / f"{mid}.webp", pasta / f"{mid}-768.webp")
+    if (velho.get("origem_sha256") == sha and velho.get("formato") == "webp" and velho.get("faixa_topo") == topo
+            and all(d.is_file() for d in destinos) and not plano_force(plano)):
+        conteudos = [d.read_bytes() for d in destinos]
+        info = velho
+    else:
+        cheio, leve = _img.banner_pintado(origem, topo)
+        conteudos = [cheio.webp, leve.webp]
+        info = {"origem_sha256": sha, "formato": "webp", "faixa_topo": topo, "largura": cheio.largura,
+                "altura": cheio.altura, "webp_bytes": len(cheio.webp), "webp_768_bytes": len(leve.webp)}
+    for destino, conteudo in zip(destinos, conteudos):
+        _arquivo(plano, destino, conteudo, plano_force(plano), f"banner {destino.name}")
+    return info
+
+
 def _assets(plano: Plano, e: dict, raiz: Path, raiz_entrada: Path, anterior: dict) -> dict:
     """Prepara banner e mapa. Reaproveita o arquivo do disco quando a origem e o arquivo não mudaram (idempotência
     mesmo com outra versão do Pillow); com --force, prepara de novo (para valer um ajuste no próprio gerador)."""
@@ -200,23 +244,8 @@ def _assets(plano: Plano, e: dict, raiz: Path, raiz_entrada: Path, anterior: dic
     if a.get("banner_motivo"):
         info["banner_motivo"] = a["banner_motivo"]
     if a["banner_status"] in ("carta", "gerada"):
-        origem = raiz_entrada / a["arte_origem"]
-        sha = _img.sha256(origem)
-        destinos = (raiz / "static/art/banners" / f"{mid}.svg", raiz / "static/art/banners" / f"{mid}-768.webp")
-        velho = (anterior.get("banner") or {})
-        if velho.get("origem_sha256") == sha and all(d.is_file() for d in destinos) and not plano_force(plano):
-            textos = [d.read_text(encoding="utf-8") for d in destinos]
-            info["banner"] = velho
-        else:
-            credito = (f'arte limpa da carta "{a.get("carta_no_pacote")}" do {PACOTE_MISSOES}' if a["banner_status"] == "carta"
-                       else "arte gerada para o projeto (bíblia de estilo, aprovação do Erick por arquétipo)")
-            cheio, leve = _img.banner(origem, mid, credito)
-            textos = [cheio.svg, leve.svg]
-            info["banner"] = {"origem_sha256": sha, "largura": cheio.largura, "altura": cheio.altura,
-                              "webp_bytes": cheio.webp_bytes, "webp_768_bytes": leve.webp_bytes,
-                              "svg_bytes": len(cheio.svg.encode()), "svg_768_bytes": len(leve.svg.encode())}
-        for destino, texto in zip(destinos, textos):
-            _arquivo(plano, destino, texto, plano_force(plano), f"banner {destino.name}")
+        preparar = _banner_pintado if a.get("banner_formato") == "webp" else _banner_svg
+        info["banner"] = preparar(plano, a, raiz / "static/art/banners", raiz_entrada, mid, anterior.get("banner") or {})
     mapa = a["mapa"]
     info["mapa"] = {"casamento": mapa["casamento"], "conferido_visualmente": bool(mapa.get("conferido_visualmente"))}
     if mapa.get("origem"):
@@ -258,6 +287,15 @@ def _licencas(e: dict, info: dict) -> list[str]:
                else "Desenho original do projeto, nenhum asset de pacote")
             + "; gerado por scripts/gerar_missao.py. |")
     b = info.get("banner") or {}
+    if b.get("formato") == "webp":
+        origem = (f'{PACOTE_MISSOES}: arte limpa (sem o selo) da carta "{e["assets"].get("carta_no_pacote")}"'
+                  if e["assets"]["banner_status"] == "carta" else "Arte gerada para o projeto")
+        linhas.append(
+            f"| `static/art/banners/{mid}.webp` e `static/art/banners/{mid}-768.webp` | {origem}: faixa 3:1 na largura "
+            f"toda a partir da linha {b['faixa_topo']}, reduzida a WebP {b['largura']}×{b['altura']} e 768×256 | "
+            f"{RESSALVA if e['assets']['banner_status'] == 'carta' else RESSALVA_PROPRIA} | "
+            f"{_milhar(b['webp_bytes'])} B e {_milhar(b['webp_768_bytes'])} B | Banner pintado da missão {mid}; gerado por "
+            f"scripts/gerar_missao.py. |")
     if b.get("svg_bytes"):
         origem = (f'{PACOTE_MISSOES}: arte limpa (sem o selo) da carta "{e["assets"].get("carta_no_pacote")}"'
                   if e["assets"]["banner_status"] == "carta" else "Arte gerada para o projeto")
@@ -277,6 +315,13 @@ def _texto_licencas(atual: str, e: dict, linhas: list[str], plano: Plano, force:
     ancora = "\nNão entraram no repositório:"
     if ancora not in atual:
         raise ValueError("LICENSES-ASSETS.md: não achei o fim da tabela de assets")
+    # O banner mudou de formato (svg -> webp): a linha do formato antigo sai da tabela.
+    banners = {f"| `static/art/banners/{e['id']}.{ext}` e `static/art/banners/{e['id']}-768.webp`" for ext in ("svg", "webp")}
+    vigentes = {linha.split(" | ", 1)[0] for linha in linhas}
+    for velha in [x for x in atual.split("\n") if x.split(" | ", 1)[0] in banners - vigentes]:
+        if not force:
+            plano.conflitos.append(f"LICENSES-ASSETS.md: o banner de {e['id']} mudou de formato (use --force)")
+        atual = atual.replace(velha + "\n", "")
     for linha in linhas:
         prefixo = linha.split(" | ", 1)[0]
         existente = next((x for x in atual.split("\n") if x.split(" | ", 1)[0] == prefixo), None)
@@ -412,7 +457,10 @@ def aplicar(plano: Plano) -> list[Mudanca]:
     escritas = [m for m in plano.mudancas if m.tipo != "igual"]
     for m in escritas:
         m.caminho.parent.mkdir(parents=True, exist_ok=True)
-        m.caminho.write_text(m.novo, encoding="utf-8")
+        if isinstance(m.novo, bytes):
+            m.caminho.write_bytes(m.novo)
+        else:
+            m.caminho.write_text(m.novo, encoding="utf-8")
     return escritas
 
 

@@ -43,6 +43,22 @@ existe** no catálogo do jogo:
   recompensa. Cai na mochila na conclusão, uma vez por herói, e não vira equipamento.
 - Consumível novo (fora do catálogo) ainda não é gerável.
 
+## Banner pintado (WebP de verdade)
+
+Por padrão o banner sai na proporção da carta (2,28:1), em invólucro SVG. Para uma arte pintada no padrão de
+`docs/arte/banners.md` (faixa 3:1, 1536×512 e 768×256 em WebP), declare na entrada:
+
+    assets:
+      banner_status: gerada
+      arte_origem: "artes/<arte>.png"
+      banner_formato: webp
+      banner_faixa_topo: 16   # linha da arte onde começa a faixa 3:1 (largura toda)
+
+O importador escreve `static/art/banners/<id>.webp` e `<id>-768.webp` (binários, a 768 até 40.960 B), o JSON
+passa a `"banner": "<id>.webp"` e o `banner.js` pede a versão leve no cartão. Olhe as duas imagens antes do PR:
+cabeça ou sujeito cortado = mude a faixa. Trocar o formato de uma missão já gerada pede `--force`; a linha antiga
+da licença sai sozinha, e os arquivos `.svg` antigos se apagam à mão depois de conferir que nada os cita.
+
 ## O que o script faz e recusa
 
 - Ele escreve `data/missoes/<id>.json` (roteiro, escolha, item, entrega, banner e campos do molde unificado),
