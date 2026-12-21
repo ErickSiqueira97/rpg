@@ -1,5 +1,5 @@
 {
- "_sobre": "SRD 5.2.1, Etapa 3: textos escritos à mão de cada criatura do SRD que entra no jogo, por índice do SRD. Cada lote aprovado pelo Erick acrescenta as suas. Campos: id, nome, lore, pergunta, pista; opcionais: lugar, especial (\"auto\", null ou a ação escrita), especialNome (o nome em português da ação automática), nota. Depois de editar, rode python scripts/srd52_bestiario.py.",
+ "_sobre": "SRD 5.2.1, Etapa 3: textos escritos à mão de cada criatura do SRD que entra no jogo, por índice do SRD. Cada lote aprovado pelo Erick acrescenta as suas. Campos: id, nome, lore, pergunta, pista; opcionais: lugar, especial (\"auto\", null ou a ação escrita), especialNome (o nome em português da ação automática), nota, usaTecnicas (true: a ação especial é magia; liga a anti-magia, app/engine/antimagia.py), ajuste (campos da ficha trocados à mão, aprovados no lote). Depois de editar, rode python scripts/srd52_bestiario.py.",
  "giant-weasel": {
   "id": "arminho_gigante",
   "nome": "Arminho Gigante",
@@ -483,7 +483,8 @@
    "recarga": 3,
    "condicao": "paralisado",
    "rodadas": 1
-  }
+  },
+  "usaTecnicas": true
  },
  "druid": {
   "id": "druida_renegado",
@@ -499,7 +500,8 @@
    "recarga": 3,
    "condicao": "impedido",
    "rodadas": 2
-  }
+  },
+  "usaTecnicas": true
  },
  "priest": {
   "id": "sacerdote_corrompido",
@@ -519,7 +521,8 @@
    ],
    "danoMod": 1,
    "tipoDano": "radiante"
-  }
+  },
+  "usaTecnicas": true
  },
  "vampire-familiar": {
   "id": "servo_de_vampiro",
@@ -580,7 +583,8 @@
    ],
    "danoMod": 2,
    "tipoDano": "fogo"
-  }
+  },
+  "usaTecnicas": true
  },
  "pirate-captain": {
   "id": "capitao_saqueador",
@@ -616,7 +620,8 @@
    ],
    "danoMod": 4,
    "tipoDano": "eletrico"
-  }
+  },
+  "usaTecnicas": true
  },
  "wererat-hybrid": {
   "id": "homem_rato",
@@ -662,5 +667,355 @@
   "pista": "Uma cabana vazia cercada de marcas de garra nos arredores de Véspera.",
   "lugar": "vespera",
   "especialNome": "Mordida Maldita"
+ },
+ "stirge": {
+  "id": "sugadouro",
+  "nome": "Sugadouro",
+  "lore": "Um bicho do tamanho de um punho, meio morcego, meio mosquito, que crava o bico e suga até se fartar.",
+  "pergunta": "Por que eles só aparecem depois que a tinta das ladeiras seca?",
+  "pista": "Gado com furinhos no pescoço nas ladeiras da Aquarela.",
+  "lugar": "aquarela"
+ },
+ "flying-snake": {
+  "id": "serpente_alada",
+  "nome": "Serpente Alada",
+  "lore": "Uma cobra pequena de asas coloridas, que voa entre as árvores e morde com veneno.",
+  "pergunta": "Quem as solta, já que nenhuma nasce nos arredores?",
+  "pista": "Escamas brilhantes caídas nos pomares dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "axe-beak": {
+  "id": "ave_talhadeira",
+  "nome": "Ave-Talhadeira",
+  "lore": "Uma ave alta que não voa, de bico duro como lâmina, que corre atrás de quem invade o ninho.",
+  "pergunta": "Por que ela ataca carroças e deixa os viajantes a pé em paz?",
+  "pista": "Carroças com rasgos fundos nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "grimlock": {
+  "id": "tateador_das_grutas",
+  "nome": "Tateador das Grutas",
+  "lore": "Um caçador sem olhos que vive no escuro e acha a presa pelo cheiro e pelo som.",
+  "pergunta": "O que ele vê, se não tem olhos, quando para e olha para cima?",
+  "pista": "Ossos empilhados com cuidado nas Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "cockatrice": {
+  "id": "cocatriz",
+  "nome": "Cocatriz",
+  "lore": "Uma ave feia de cauda de lagarto, cuja bicada deixa a carne dura como pedra.",
+  "pergunta": "De onde vêm as estátuas de bicho espalhadas pelo galinheiro abandonado?",
+  "pista": "Galinhas de pedra nas ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Bicada de Pedra"
+ },
+ "darkmantle": {
+  "id": "capa_de_breu",
+  "nome": "Capa-de-Breu",
+  "lore": "Uma criatura que pende do teto como uma capa e cai sobre a presa, apagando toda a luz.",
+  "pergunta": "O que ela come nos meses em que ninguém desce às galerias?",
+  "pista": "Tochas apagadas de repente nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Abraço Escuro"
+ },
+ "rust-monster": {
+  "id": "roi_ferro",
+  "nome": "Rói-Ferro",
+  "lore": "Um bicho de antenas compridas que enferruja o metal com um toque e come a ferrugem.",
+  "pergunta": "Por que ele nunca toca nas engrenagens de bronze?",
+  "pista": "Ferramentas viradas pó nas engrenagens do Metrônomo.",
+  "lugar": "metronomo"
+ },
+ "death-dog": {
+  "id": "cao_de_duas_cabecas",
+  "nome": "Cão de Duas Cabeças",
+  "lore": "Um cão magro de duas cabeças, de mordida que deixa doente quem escapa.",
+  "pergunta": "Qual das duas cabeças manda, e o que acontece quando discordam?",
+  "pista": "Uivos em duas vozes nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Mordida Pestilenta"
+ },
+ "harpy": {
+  "id": "harpia",
+  "nome": "Harpia",
+  "lore": "Uma mulher-ave que canta tão bonito que o viajante sai da trilha para a beira do barranco.",
+  "pergunta": "Que canção ela canta, que ninguém consegue repetir depois?",
+  "pista": "Viajantes perdidos nas ladeiras da Aquarela, falando de uma música.",
+  "lugar": "aquarela",
+  "especialNome": "Canto que Atrai"
+ },
+ "hippogriff": {
+  "id": "hipogrifo",
+  "nome": "Hipogrifo",
+  "lore": "Metade águia, metade cavalo, que defende o ninho no alto das ladeiras com bico e casco.",
+  "pergunta": "Quem tentou domar o primeiro, e por que desistiu?",
+  "pista": "Penas grandes e marcas de casco nas ladeiras da Aquarela.",
+  "lugar": "aquarela"
+ },
+ "giant-vulture": {
+  "id": "abutre_gigante",
+  "nome": "Abutre Gigante",
+  "lore": "Um abutre enorme que segue os viajantes cansados e espera que caiam.",
+  "pergunta": "Por que ele sempre sabe quem vai cair primeiro?",
+  "pista": "Sombras circulando no céu das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "ankheg": {
+  "id": "escavador_de_acido",
+  "nome": "Escavador de Ácido",
+  "lore": "Um inseto enorme que cava por baixo da terra e sobe de repente, cuspindo ácido.",
+  "pergunta": "O que ele procura tão fundo nas cinzas?",
+  "pista": "Buracos que surgem de um dia para outro nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Bote que Prende"
+ },
+ "ettercap": {
+  "id": "tecelao_rastejante",
+  "nome": "Tecelão Rastejante",
+  "lore": "Uma criatura de braços finos que tece armadilhas de teia e cuida das aranhas como de um rebanho.",
+  "pergunta": "Para quem ele guarda as presas que não come?",
+  "pista": "Teias arrumadas como cercas nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Fio de Teia"
+ },
+ "gibbering-mouther": {
+  "id": "massa_de_bocas",
+  "nome": "Massa de Bocas",
+  "lore": "Uma massa de carne cheia de bocas e olhos que balbucia sem parar e cospe luz que cega.",
+  "pergunta": "De quem são as vozes que saem de tantas bocas?",
+  "pista": "Um balbucio sem fim ecoando nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Cuspe que Cega"
+ },
+ "grick": {
+  "id": "gancho_da_rocha",
+  "nome": "Gancho-da-Rocha",
+  "lore": "Um verme de pele de pedra que espera parado e agarra quem passa com quatro tentáculos.",
+  "pergunta": "Quanto tempo ele aguenta sem se mexer antes de sentir fome?",
+  "pista": "Pedras que parecem se mexer nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Tentáculos"
+ },
+ "griffon": {
+  "id": "grifo",
+  "nome": "Grifo",
+  "lore": "Metade águia, metade leão, que mergulha do céu e leva a presa nas garras.",
+  "pergunta": "Por que ele protege um ninho que não tem ovos?",
+  "pista": "Cavalos levados pelo ar nas ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Garras que Prendem"
+ },
+ "mimic": {
+  "id": "arca_faminta",
+  "nome": "Arca Faminta",
+  "lore": "Uma criatura que se disfarça de baú, porta ou caixote e gruda em quem toca nela.",
+  "pergunta": "O que ela imita quando ninguém está olhando?",
+  "pista": "Um baú que não estava lá ontem nas engrenagens do Metrônomo.",
+  "lugar": "metronomo",
+  "especialNome": "Pseudópode"
+ },
+ "basilisk": {
+  "id": "basilisco",
+  "nome": "Basilisco",
+  "lore": "Um lagarto de oito patas cujo olhar endurece a carne de quem o encara.",
+  "pergunta": "Quem cobriu os espelhos das ruínas, e para protegê-lo ou se proteger?",
+  "pista": "Estátuas de pessoas assustadas nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especial": {
+   "nome": "Olhar de Pedra",
+   "salvaguarda": "vigor",
+   "cd": 12,
+   "recarga": 3,
+   "condicao": "petrificado",
+   "rodadas": 1
+  }
+ },
+ "doppelganger": {
+  "id": "sosia_sem_rosto",
+  "nome": "Sósia Sem Rosto",
+  "lore": "Uma criatura que copia o rosto de qualquer pessoa e toma o lugar dela.",
+  "pergunta": "Qual era o rosto dele antes de copiar o primeiro?",
+  "pista": "Gente que jura ter visto a si mesma nas engrenagens do Metrônomo.",
+  "lugar": "metronomo",
+  "especialNome": "Rosto Perturbador"
+ },
+ "manticore": {
+  "id": "manticora",
+  "nome": "Mantícora",
+  "lore": "Um leão de asas e rosto quase humano, de cauda cheia de espinhos que arremessa.",
+  "pergunta": "Por que ele conversa com a presa antes de atacar?",
+  "pista": "Espinhos cravados nas pedras das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "minotaur-of-baphomet": {
+  "id": "minotauro",
+  "nome": "Minotauro",
+  "lore": "Um homem de cabeça de touro que vaga pelos corredores das ruínas e nunca se perde.",
+  "pergunta": "Quem construiu as ruínas em forma de labirinto, e para prender quem?",
+  "pista": "Mugidos ecoando nos corredores das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "owlbear": {
+  "id": "garra_de_penas",
+  "nome": "Garra-de-Penas",
+  "lore": "Um bicho de corpo de urso e cabeça de coruja, que grita na mata e abraça até quebrar.",
+  "pergunta": "Ele nasceu assim, ou alguém o fez?",
+  "pista": "Gritos de coruja grossos demais nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "phase-spider": {
+  "id": "aranha_fugidia",
+  "nome": "Aranha Fugidia",
+  "lore": "Uma aranha que some no ar e reaparece atrás da presa.",
+  "pergunta": "Para onde ela vai quando some?",
+  "pista": "Teias que começam no nada nas Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "winter-wolf": {
+  "id": "lobo_da_geada",
+  "nome": "Lobo da Geada",
+  "lore": "Um lobo de pelo branco que sopra um vento gelado e caça no frio.",
+  "pergunta": "Por que o inverno chega mais cedo onde ele passa?",
+  "pista": "Geada fora de época nos arredores de Véspera.",
+  "lugar": "vespera",
+  "especialNome": "Sopro Gelado"
+ },
+ "chuul": {
+  "id": "pincador_do_pantano",
+  "nome": "Pinçador do Pântano",
+  "lore": "Uma criatura de couraça e pinças enormes que guarda tesouros antigos no fundo do pântano.",
+  "pergunta": "De quem eram os tesouros que ele guarda sem saber por quê?",
+  "pista": "Moedas antigas na lama dos charcos das ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Pinça que Prende"
+ },
+ "bulette": {
+  "id": "couraca_que_salta",
+  "nome": "Couraça-que-Salta",
+  "lore": "Uma fera de couraça grossa que nada por baixo da terra e salta para esmagar a presa.",
+  "pergunta": "O que faz ela subir à superfície, se lá embaixo tem tanta comida?",
+  "pista": "A terra que treme e se abre nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Salto Esmagador"
+ },
+ "otyugh": {
+  "id": "comedor_de_monturo",
+  "nome": "Comedor de Monturo",
+  "lore": "Uma criatura de três pernas e tentáculos que vive no lixo e come o que ninguém quer.",
+  "pergunta": "Quem joga o lixo no buraco onde ele vive, e o que mais joga junto?",
+  "pista": "Montes de lixo que somem nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Mordida Pestilenta"
+ },
+ "roper": {
+  "id": "estalagmite_viva",
+  "nome": "Estalagmite Viva",
+  "lore": "Uma criatura que parece uma pedra do teto e lança tentáculos grudentos em quem passa.",
+  "pergunta": "Quantas das pedras da galeria são mesmo pedras?",
+  "pista": "Viajantes puxados para o alto nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Tentáculo"
+ },
+ "chimera": {
+  "id": "quimera",
+  "nome": "Quimera",
+  "lore": "Uma fera de três cabeças, leão, bode e dragão, que cospe fogo e briga consigo mesma.",
+  "pergunta": "Qual das três cabeças decide para onde ir?",
+  "pista": "Fogo e balidos nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Sopro de Fogo"
+ },
+ "drider": {
+  "id": "cavaleiro_aranha",
+  "nome": "Cavaleiro-Aranha",
+  "lore": "Metade gente, metade aranha, um condenado que caça nas galerias com arco e veneno.",
+  "pergunta": "Que crime o transformou nisso, e quem deu a sentença?",
+  "pista": "Flechas envenenadas nas Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "medusa": {
+  "id": "medusa",
+  "nome": "Medusa",
+  "lore": "Uma mulher de cabelos de serpente cujo olhar transforma em pedra quem a encara.",
+  "pergunta": "Quem foi a primeira estátua, e ela ainda chora por ela?",
+  "pista": "Um jardim de estátuas nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especial": {
+   "nome": "Olhar que Petrifica",
+   "salvaguarda": "vigor",
+   "cd": 13,
+   "recarga": 3,
+   "condicao": "petrificado",
+   "rodadas": 1
+  }
+ },
+ "cloaker": {
+  "id": "mortalha_voante",
+  "nome": "Mortalha Voante",
+  "lore": "Uma criatura escura que voa como um pano solto e envolve a presa, cegando-a.",
+  "pergunta": "O que ela sussurra enquanto envolve a vítima?",
+  "pista": "Capas escuras voando sem vento nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Abraço que Cega"
+ },
+ "hydra": {
+  "id": "hidra",
+  "nome": "Hidra",
+  "lore": "Uma serpente de muitas cabeças que mora no pântano e só cresce quando ferida.",
+  "pergunta": "Quantas cabeças ela tinha quando chegou?",
+  "pista": "Charcos secos e árvores mordidas nas ladeiras da Aquarela.",
+  "lugar": "aquarela"
+ },
+ "behir": {
+  "id": "serpente_trovejante",
+  "nome": "Serpente Trovejante",
+  "lore": "Uma serpente de muitas patas que solta raios pela boca e engole a presa inteira.",
+  "pergunta": "Por que ela odeia tanto os dragões?",
+  "pista": "Pedras queimadas por raio sem tempestade nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Sopro de Raio"
+ },
+ "remorhaz": {
+  "id": "verme_fervente",
+  "nome": "Verme Fervente",
+  "lore": "Um verme enorme de costas em brasa, que derrete o que toca e engole quem chega perto.",
+  "pergunta": "Como algo tão quente sobrevive nas cinzas frias?",
+  "pista": "Cinzas derretidas como vidro nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Bocada que Prende",
+  "ajuste": {
+   "imunidades": [
+    "fogo"
+   ],
+   "resistencias": [
+    "frio"
+   ]
+  }
+ },
+ "roc": {
+  "id": "roca",
+  "nome": "Roca",
+  "lore": "Uma ave tão grande que leva um boi nas garras e faz sombra sobre a aldeia inteira.",
+  "pergunta": "Onde fica o ninho, se ninguém nunca viu?",
+  "pista": "Uma sombra enorme passando sobre os arredores de Véspera.",
+  "lugar": "vespera",
+  "especialNome": "Garras que Erguem"
+ },
+ "purple-worm": {
+  "id": "verme_colossal",
+  "nome": "Verme Colossal",
+  "lore": "Um verme do tamanho de uma rua, que cava galerias novas e engole tudo pelo caminho.",
+  "pergunta": "As Galerias do Avesso foram cavadas por ele?",
+  "pista": "O chão tremendo por horas nas Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Bocada que Engole",
+  "ajuste": {
+   "vida": 120,
+   "ca": 17,
+   "ataque": 9,
+   "qtdDados": 3,
+   "dado": 8,
+   "danoMod": 4
+  }
  }
 }

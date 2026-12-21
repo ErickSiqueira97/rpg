@@ -83,25 +83,18 @@
     fichas = lista || [];
   }
 
-  // Fase 4.2+4.4: a aba Campanha saiu. As mesas em aberto e os convites ficam em Aventuras, Em andamento; as
-  // encerradas, no Histórico. Abrir mesa é em Para jogar (static/aventuras.js), que recebe as mesas por "rpg:mesas".
+  // As mesas moram em Aventuras, no cartão da aventura delas: static/aventuras.js as recebe por "rpg:mesas" e usa
+  // linha(mesa) no detalhe (convite com a escolha do herói, entrar, rever) e abandonar(mesa) no cartão.
   async function carregar() {
-    const dados = await api("/api/grupos");
+    const dados = await api("/api/grupos").catch((erro) => { chegou("mesas", true); throw erro; });
     const discord = $("#grupo-discord");
     discord.replaceChildren();
     const b = botaoDiscord(dados.discordUrl);
     if (b) discord.append(el("p", { className: "muted", textContent: "Joguem juntos na call: o mestre narra aqui e vocês conversam lá." }), b);
     discord.hidden = !b;
     const mesas = dados.mesas || [];
-    const abertas = mesas.filter((m) => m.estado !== "encerrado");
-    const encerradas = mesas.filter((m) => m.estado === "encerrado");
     const espera = (m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada);
-    abertas.sort((x, y) => espera(y) - espera(x));
-    $("#grupo-lista").replaceChildren(...abertas.map(cartao));
-    $("#grupo-vazio").hidden = abertas.length > 0;
-    $("#grupo-historico").replaceChildren(...encerradas.map(cartao));
-    $("#historico-mesas").hidden = !encerradas.length;
-    const pendentes = abertas.filter(espera).length;
+    const pendentes = mesas.filter((m) => m.estado !== "encerrado" && espera(m)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
     if (cont) { cont.textContent = String(pendentes || ""); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
     document.dispatchEvent(new CustomEvent("rpg:mesas", { detail: { mesas } }));
@@ -116,8 +109,8 @@
     const estados = { lobby: "Na sala de espera", ativo: (m.pausada ? "Pausada · " : "Em jogo · ") + noite + "rodada " + m.rodada, encerrado: fim };
     const convidado = m.meuEstado === "convidado";
     const info = el("div", { className: "mesa-linha-info" }, [
-      el("h4", { textContent: m.titulo }),
-      el("p", { className: "muted", textContent: (m.tipo === "missao" ? "Missão em mesa · " : "Campanha · ") + (convidado ? "Convite de " + m.anfitriaoNome : estados[m.estado]) }),
+      el("strong", { textContent: m.titulo }),
+      el("p", { className: "muted", textContent: (convidado ? "Convite de " + m.anfitriaoNome : estados[m.estado]) }),
       el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }),
     ]);
     const acoes = el("div", { className: "mesa-linha-acoes" });
@@ -142,6 +135,22 @@
     }
     li.append(info, acoes);
     return li;
+  }
+
+  // "Abandonar" no cartão de Aventuras: o mesmo sair da mesa. Nada se perde além da partida, fora a Liga, que tem a regra dela.
+  async function abandonar(m) {
+    const fechar = m.estado === "lobby" && m.anfitriao;
+    const ok = await rpgConfirmar({
+      titulo: "Abandonar " + m.titulo + "?",
+      texto: fechar ? "A sala fecha: os convites e o código param de valer."
+        : m.estado === "lobby" ? "Você sai da sala de espera. A aventura volta para Para jogar."
+          : "Você sai da mesa e não volta para ela; a aventura volta para Para jogar, do começo. Se a noite vale pela Liga Ranqueada, sair no meio tira 1 Fragmento.",
+      confirmar: "Abandonar", cancelar: "Voltar",
+    });
+    if (!ok) return;
+    await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
+    await carregar();
+    say("Aventura abandonada. Ela está de novo em Para jogar.");
   }
 
   // ------------------------------------------------------------------ a mesa
@@ -795,6 +804,7 @@
     if (window.rpgAmigos) setTimeout(() => rpgAmigos.avisos(), 0);
     document.title = "RPG Multiverso";
     $("#grupo-mesa").hidden = true;
+    aventurasDeNovo("mesas");
     mostrarLobby();
     atualizarSaguao();
     irParaAventuras(null, "andamento");
@@ -803,6 +813,6 @@
   $("#grupo-fim-voltar").addEventListener("click", () => $("#grupo-voltar").click());
   $("#tela-tab-aventuras").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
 
-  window.rpgGrupo = { carregar, personagens, abrir };
+  window.rpgGrupo = { carregar, personagens, abrir, abandonar, linha: cartao };
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();

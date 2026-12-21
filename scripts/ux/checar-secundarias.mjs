@@ -141,7 +141,7 @@ for (const [w, h] of TAMANHOS) {
     const { ctx, p } = await abrir(true);
     // Redesenho de Heróis (19/12): a aventura em andamento continua por Aventuras › Em andamento.
     await p.evaluate(() => { document.querySelector("#tela-tab-aventuras").click(); document.querySelector("#aventuras-vista-andamento").click(); }); await p.waitForTimeout(1200);
-    await p.evaluate(() => document.querySelector("#aventuras .carta-acao").click()); await p.waitForTimeout(2500);
+    await p.evaluate(() => document.querySelector("#aventuras-lista .carta-acao").click()); await p.waitForTimeout(2500);
     await p.evaluate(() => document.querySelector("#abrir-ficha-aventura").click()); await p.waitForTimeout(1200);
     await semRolagem(p, "ficha");
     const fi = await p.evaluate(() => {

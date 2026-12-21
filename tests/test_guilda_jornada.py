@@ -76,7 +76,8 @@ def _fala(roteiro, feitos, i):
     for chave, rotulo, tipo in roteiro.markers:
         if chave not in feitos:
             if tipo == "inimigo" and getattr(roteiro, "final_enemy", None):
-                return f"Ataco {roteiro.final_enemy} com a espada ({i})."
+                # Pelo nome, como o jogador escreve (o nome curto da Roca não casava dentro da tupla da ficha).
+                return f"Ataco {roteiro.final_enemy[1]} com a espada ({i})."
             if tipo == "final":
                 # Fase 2, item 10: a decisão final só credita com a escolha dita pelo jogador.
                 return f"Decido: {rotulo.lower()} ({i})."
@@ -116,6 +117,12 @@ class Jornada:
             r = await self.client.post(url, headers=self.h, json=corpo)
         assert r.status_code == 200, r.text
         return r.json()
+
+    async def abertura(self, pid):
+        """Portão do jogador novo: a primeira missão (o Farol) vem antes da Prova."""
+        r = await self.jogar(pid, "farol-de-vespera")
+        self.narrador.roteiro = None
+        return r
 
     async def prova(self, pid):
         self.narrador.roteiro = None
@@ -168,6 +175,7 @@ async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo, monkeypatc
     await j.entrar(cadastro=True)
     pid = (await j.client.post("/api/personagens", headers=j.h, json=FICHA)).json()["id"]
     try:
+        await j.abertura(pid)
         await j.prova(pid)
         g = (await j.client.get(f"/api/personagens/{pid}/guilda", headers=j.h)).json()
         assert g["rank"] == "E"

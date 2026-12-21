@@ -97,7 +97,8 @@ async def test_ficha_congelada_a_noite_seguinte_usa_a_ficha_ja_paga(mesa):
     client, p, _clock, app = mesa
     for nome in ("ana", "bia"):
         f = _ficha(app, p, nome)
-        f.sheet = {**f.sheet, "xp": 290, "nivel": 1}
+        # Erick, 20/12: na primeira conclusão da vida ninguém sobe de nível; estes heróis já concluíram outra missão.
+        f.sheet = {**f.sheet, "xp": 290, "nivel": 1, "conclusoesXp": {"farol-de-vespera": 1}}
         app.state.store.update_character_sheet(f)
     gid = await _comecar(client, p)
     await _vencer_noite(client, p, app, gid)

@@ -60,6 +60,13 @@ async def test_item26_prova_termina_com_recompensa_e_convite_da_guilda(tmp_path)
     j = Jornada(tmp_path)
     await j.entrar(cadastro=True)
     pid = (await j.client.post("/api/personagens", headers=j.h, json=FICHA)).json()["id"]
+    # Portão do jogador novo: a Prova só abre depois da primeira missão (feito do Farol gravado).
+    from app import guilda
+
+    store = j.app.state.store
+    ficha = store.get_character(store.user_by_username("lume_teste").id, pid)
+    ficha.sheet = guilda.registrar_feitos(ficha.sheet, [{"tipo": "missao", "id": "farol-de-vespera", "rank": "E"}], agora=1)
+    store.update_character_sheet(ficha)
     j.narrador.roteiro = None
     saga = (await j.client.post("/api/sagas", headers=j.h, json={"personagemId": pid, "roteiroId": prova.PROVA_ID})).json()
     url = f"/api/sagas/{saga['id']}/turnos"

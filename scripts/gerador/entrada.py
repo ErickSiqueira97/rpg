@@ -45,6 +45,7 @@ DADOS = (4, 6, 8, 10, 12)
 ARMAS = {"contundente", "cortante", "perfurante"}
 SLOTS = ("acessorio", "arma", "armadura", "cabeca", "distancia", "escudo", "manto", "maos", "pes")  # slots de equipment.py
 EFEITOS_ITEM = ("pericia", "bonus_ataque", "bonus_dano", "salvaguarda", "ca", "iniciativa")
+QTD_CONSUMIVEL = (1, 3)  # quantas unidades de um consumível do catálogo a entrega pode dar
 PISTAS_CACA = ("rastro", "pegadas", "som", "sonho", "relato", "marca")
 CD_FURTIVIDADE = {"D": 12, "C": 13, "B": 14, "A": 15, "S": 16}
 BANNER_STATUS = ("carta", "gerada", "provisoria_texto")
@@ -284,13 +285,52 @@ def _besta(e: dict, marcos: list[dict], erros: list[str]) -> None:
             erros.append(f"capangas[{i}]: id do motor e vida menor que a da besta (o motor soma corpos na mesa)")
 
 
-def _recompensa(e: dict, erros: list[str]) -> None:
+def consumiveis_do_jogo() -> dict[str, dict]:
+    """O catálogo de itens do jogo (app/items.py ITEMS), lido só quando a entrada declara um consumível."""
+    import sys
+
+    raiz = str(Path(__file__).resolve().parents[2])
+    if raiz not in sys.path:
+        sys.path.insert(0, raiz)
+    from app.items import ITEMS
+
+    return ITEMS
+
+
+def _consumivel(c: object, catalogo: dict | None, erros: list[str]) -> None:
+    """recompensa.consumivel: {catalogo: <id em app/items.py>, quantidade}. Só item que já existe e é consumível:
+    ele entra na entrega da missão pelo nome do catálogo, como a Poção de Cura do guardião, e nunca vira equipamento."""
+    if not isinstance(c, dict):
+        erros.append("recompensa.consumivel: um mapa {catalogo: <id de app/items.py>, quantidade}")
+        return
+    for campo in set(c) - {"catalogo", "quantidade"}:
+        erros.append(f"recompensa.consumivel.{campo}: só catalogo e quantidade (nome, efeito e raridade vêm do catálogo)")
+    cid = c.get("catalogo")
+    if not isinstance(cid, str) or not ID_MOTOR.match(cid):
+        erros.append("recompensa.consumivel.catalogo: o id snake_case de um consumível de app/items.py (ex.: pocao_cura)")
+    else:
+        catalogo = consumiveis_do_jogo() if catalogo is None else catalogo
+        item = catalogo.get(cid)
+        if item is None:
+            erros.append(f"recompensa.consumivel.catalogo: '{cid}' não existe em app/items.py (ITEMS)")
+        elif item.get("categoria") != "consumivel":
+            erros.append(f"recompensa.consumivel.catalogo: '{cid}' é {item.get('categoria') or 'sem categoria'}, "
+                         "não consumível (equipamento vai em recompensa.item)")
+    qtd = c.get("quantidade", 1)
+    lo, hi = QTD_CONSUMIVEL
+    if isinstance(qtd, bool) or not isinstance(qtd, int) or not lo <= qtd <= hi:
+        erros.append(f"recompensa.consumivel.quantidade: inteiro de {lo} a {hi}")
+
+
+def _recompensa(e: dict, erros: list[str], consumiveis: dict | None = None) -> None:
     rec = e.get("recompensa") or {}
     if rec.get("xp_runas") != "tabela_do_rank":
         erros.append("recompensa.xp_runas: 'tabela_do_rank' (nunca o XP ou o ouro da carta)")
     for proibido in ("xp", "runas", "po", "ouro", "diamantes"):
         if proibido in rec:
             erros.append(f"recompensa.{proibido}: número de recompensa não entra; sai da tabela do rank")
+    if "consumivel" in rec:
+        _consumivel(rec["consumivel"], consumiveis, erros)
     item = rec.get("item")
     if not item:
         return
@@ -412,8 +452,9 @@ def _assets(e: dict, raiz_entrada: Path, erros: list[str]) -> None:
         erros.append("assets.carta_no_pacote: o nome da carta no pacote, para a licença")
 
 
-def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None) -> list[str]:
-    """Todos os problemas da entrada. raiz_entrada resolve os caminhos dos assets; bestiario é o data/bestiario.json."""
+def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None, consumiveis: dict | None = None) -> list[str]:
+    """Todos os problemas da entrada. raiz_entrada resolve os caminhos dos assets; bestiario é o data/bestiario.json;
+    consumiveis é o catálogo de itens (app/items.py ITEMS), lido do jogo quando não vem e a entrada declara um."""
     erros: list[str] = []
     _cabecalho(e, erros)
     _mesa(e, erros)
@@ -425,7 +466,7 @@ def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None) -> list[
         erros.append("npcs: pelo menos um NPC com segredo")
     _nevoa(e, marcos, erros)
     _besta(e, marcos, erros)
-    _recompensa(e, erros)
+    _recompensa(e, erros, consumiveis)
     _gancho(e, erros)
     _ameaca(e, marcos, erros)
     _caca(e, chaves, (bestiario or {}).get("criaturas", {}), erros)

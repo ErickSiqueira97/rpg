@@ -93,6 +93,49 @@ def so_movimento(world: dict, texto: str) -> bool:
     return True in lidos and False not in lidos
 
 
+# "Decido subir ao topo": o verbo de decidir só escolhe o caminho. Fugir, partir e ir embora são saídas de verdade.
+_DECIDE_IR = re.compile(r"^(?:decido|decidimos|resolvo|resolvemos|escolho|escolhemos)\s+"
+                        r"(?!fugir\b|partir\b|ir embora\b)(?=(?:" + _INFINITIVO_DE_IR + r")\b.*\blugar\b)")
+_ENTRE_TRECHOS = re.compile(r"([.;:!?\n]+|,(?!\s*(?:para|pra|a fim de)\b)|\s+e\s+)")
+
+
+def _trecho_sem_viagem(world: dict, trecho: str) -> str:
+    """Se o trecho só anda, tira a finalidade ("para decidir o destino da caixa"): é intenção, ainda não foi feita."""
+    lido = _sem_nomes(world, trecho.strip())
+    sem_verbo = _DECIDE_IR.sub("", lido)
+    if not _movimento_do_trecho(sem_verbo):
+        return trecho
+    if sem_verbo != lido:
+        trecho = trecho.strip().partition(" ")[2]
+    return _FINALIDADE.sub("", trecho)
+
+
+def sem_viagem(world: dict, texto: str) -> str:
+    """A ação sem o que é só viagem, para o motor procurar a decisão final (app/story_progresso.py).
+
+    O botão do mapa manda "Sigo para Topo do farol para decidir o destino da caixa.": chegar apresenta a escolha, não
+    a toma. "Subo ao topo e abro a caixa" continua com o "abro a caixa"."""
+    from app.mapas import objetivo_do_marco, pontos_da_missao
+
+    roteiro = str(world.get("roteiroId") or "")
+    dobrado = _fold(texto).strip()
+    for marco in _marcos(world):
+        objetivo = _fold(objetivo_do_marco(roteiro, marco["id"], "")).strip()
+        dobrado = dobrado.replace(" para " + objetivo, " ") if objetivo else dobrado
+    for nome in {_fold(n) for p in pontos_da_missao(roteiro) for n in p["nomes"]}:
+        if _ENTRE_TRECHOS.search(nome):  # "Vila Seca, Gume" não pode partir a frase ao meio
+            dobrado = dobrado.replace(nome, "lugar")
+    partes = _ENTRE_TRECHOS.split(dobrado)
+    return "".join(p if i % 2 else _trecho_sem_viagem(world, p) for i, p in enumerate(partes)).strip()
+
+
+def juntar_acoes(textos: list[str]) -> str:
+    """As ações da rodada da mesa num texto só, cada uma na sua frase: sem o ponto, "Subo ao topo para ver a luz"
+    engolia o "Entrego a caixa" do colega."""
+    limpos = [t for t in (str(t or "").strip() for t in textos) if t]
+    return " ".join(t if t[-1] in ".!?;:" else t + "." for t in limpos)
+
+
 def _marco_de_andar(world: dict, marco: dict) -> bool:
     """O feito do marco é o próprio deslocamento: chegar, descer, atravessar, seguir a trilha."""
     from app.mapas import objetivo_do_marco
@@ -155,12 +198,17 @@ def avanca(world: dict, marco: dict | str, texto: str, progresso: dict | None, *
     return False
 
 
+# Não marcar não basta: "Pista do relicário seguida (validada)" não marcou nada e o jogador leu como cumprido.
+_NAO_DIZER = (" Também não diga que o passo foi cumprido: a pista conta o que foi descoberto, sem usar o rótulo de marco "
+              "nem selos como \"validada\", \"cumprida\" ou \"concluída\".")
+
 _NOTAS = {
     MOVIMENTO: ("O protagonista só se deslocou rumo ao objetivo: narre a chegada e o que ele encontra no lugar. O passo da "
                 "missão ainda não foi jogado: não o conclua, não entregue a resposta e não marque marcos; mostre algo "
-                "concreto para ele examinar, abrir ou perguntar na próxima ação."),
+                "concreto para ele examinar, abrir ou perguntar na próxima ação." + _NAO_DIZER),
     PERCEPCAO: ("Percepção isolada: conte o que ele nota e, se couber, uma pista. Isso não conclui o passo da missão: não "
-                "entregue a resposta do objetivo e não marque marcos; aponte o que vale examinar de perto ou perguntar."),
+                "entregue a resposta do objetivo e não marque marcos; aponte o que vale examinar de perto ou perguntar."
+                + _NAO_DIZER),
 }
 
 
