@@ -929,6 +929,16 @@ class DuelService:
             actor = _character_from(parts[seat])
             world = state["mundos"][str(seat)]
             _defesa_do_oponente(world, parts[other_seat], state["mundos"][str(other_seat)])
+            # Fase 2, Prompt 1: com a oferta de Inspiração aberta, o texto que não é resposta faz a oferta
+            # caducar e a ação nova se resolve — mas a vez e a rodada não andaram, e a semente do duelo é
+            # duel|rodada|assento: a rolagem nova seria o MESMO d20 que falhou, a oferta reabria e o duelo
+            # travava para sempre (o teste de tela ao vivo rodou 60 jogadas sem dano). Cada oferta caduca
+            # ganha um sufixo próprio na semente (e no id da rolagem, que é a mesma semente): a ação nova
+            # rola de verdade, como na missão, onde a semente anda com o turno.
+            semente = f"{duel_id}|{duel['round']}|{seat}"
+            if isinstance(world.get("ofertaInspiracao"), dict):
+                state["ofertasCaducas"] = int(state.get("ofertasCaducas") or 0) + 1
+                semente += f"|caduca{state['ofertasCaducas']}"
             # Vida dos dois antes do turno: a tela mostra o placar antigo enquanto os dados rolam.
             vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
             history = self._rows(
@@ -942,14 +952,14 @@ class DuelService:
                 intent_raw, *_rest = await self.narrator._gather(route, arbiter, expect="json", temperature=0.2)
                 resolved = resolve_action(
                     character=actor, world=world, action=player_text, intent=parse_intent(intent_raw),
-                    seed=f"{duel_id}|{duel['round']}|{seat}", mode="missao", profile="normal", abertura=False, now=now,
+                    seed=semente, mode="missao", profile="normal", abertura=False, now=now,
                 )
                 # Antes da narração: o narrador e a mesa já veem o dano que os PV temporários seguraram.
                 _absorver_no_oponente(resolved, state["mundos"][str(other_seat)], parts[other_seat]["nome"])
                 # Os dados já estão decididos: os dois veem a rolagem enquanto o narrador escreve.
                 self._ao_vivo[duel_id] = {
                     "assento": seat, "jogada": player_text, "fase": "narrando",
-                    "rolagem": {"id": f"{duel_id}|{duel['round']}|{seat}", "assento": seat, "rodada": int(duel["round"]),
+                    "rolagem": {"id": semente, "assento": seat, "rodada": int(duel["round"]),
                                 "mesa": resolved.get("mesa"), "vidaAntes": vida_antes},
                 }
                 recent = "\n".join(
@@ -977,7 +987,7 @@ class DuelService:
             # Mesa de dados: o que o motor rolou neste turno, para os dois assentos verem.
             # O id é o mesmo da semente: a tela anima cada rolagem uma vez só.
             state["ultimaRolagem"] = {
-                "id": f"{duel_id}|{duel['round']}|{seat}",
+                "id": semente,
                 "assento": seat,
                 "rodada": int(duel["round"]),
                 "mesa": resolved.get("mesa"),
