@@ -285,9 +285,15 @@
       capa.append(window.rpgBanner.desenhar(o.banner, { titulo: o.titulo }));
     }
     if (o.rank) {
-      var selo = h("span", "carta-rank", o.rank);
+      // Missão de evento (o.selo, ex.: "ES"): o losango mostra a sigla; a cor e a moldura seguem o rank de verdade.
+      var selo = h("span", "carta-rank", o.selo || o.rank);
       selo.dataset.rank = o.rank;
-      selo.setAttribute("aria-label", "Rank " + o.rank);
+      if (o.selo) {
+        selo.dataset.selo = o.selo;
+        selo.setAttribute("aria-label", "Especial: missão de evento");
+      } else {
+        selo.setAttribute("aria-label", "Rank " + o.rank);
+      }
       capa.append(selo);
     }
     // UX5-06: estar disponível é o padrão; o selo só aparece para Em andamento, Concluída ou Bloqueada.

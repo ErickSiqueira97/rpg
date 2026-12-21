@@ -24,6 +24,9 @@ PASTA = Path(__file__).resolve().parents[1] / "data" / "eventos"
 FUSO_HORAS = -3
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _CAMPOS = ("id", "titulo", "chamada", "inicio", "fim", "missoes", "portal")
+# A marca das missões de evento (decisão do Erick, 21/12): ES, de Especial, no lugar da letra do rank onde ela
+# aparece para a missão (o losango do cartão em Aventuras, o portal) e no nome do ranking do evento (Ranking ES).
+SIGLA = "ES"
 log = logging.getLogger(__name__)
 
 
@@ -103,6 +106,14 @@ def ligados(valor: str) -> dict[str, tuple[str, str] | None]:
     return saida
 
 
+def sigla_da_missao(missao_id: str) -> str | None:
+    """A sigla ES se algum evento do registro lista a missão; None para as missões comuns.
+
+    Vale pelo registro, o evento no ar ou não: a marca é da missão (ela é a missão do evento), não do destaque
+    do momento. O rank dela continua existindo por baixo (trava e equilíbrio); o ES é o que o jogador vê."""
+    return SIGLA if any(missao_id in e["missoes"] for e in registro().values()) else None
+
+
 def _missoes_no_catalogo(evento: dict) -> list[str]:
     from app.missions import CATALOG
 
@@ -130,7 +141,7 @@ def _data_curta(dia: str) -> str:
 
 def chamada(evento: dict) -> dict:
     """A chamada do topo do jogo ("Participe do evento de Natal"), com a missão que o toque abre."""
-    return {"id": evento["id"], "titulo": evento["titulo"], "chamada": evento["chamada"],
+    return {"id": evento["id"], "titulo": evento["titulo"], "chamada": evento["chamada"], "sigla": SIGLA,
             "missaoId": evento["missoes"][0], "fim": evento["fim"], "ate": "até " + _data_curta(evento["fim"])}
 
 

@@ -159,7 +159,9 @@ async def test_api_com_evento_no_ar_tem_portal_e_chamada(tmp_path, com_teste):
     aventuras, topo, _ = await _payloads(_base(tmp_path, "no-ar", "teste-natal"), _ts("2026-12-25"), tmp_path)
     assert aventuras["evento"]["portal"]["acao"] == {"tipo": "abrirMissao", "id": MISSAO}
     assert topo["evento"] == {"id": "teste-natal", "titulo": "Teste", "chamada": "Participe do evento de teste",
-                              "missaoId": MISSAO, "fim": "2027-01-06", "ate": "até 06/01"}
+                              "sigla": "ES", "missaoId": MISSAO, "fim": "2027-01-06", "ate": "até 06/01"}
+    # O portal também carrega a marca do evento.
+    assert aventuras["evento"]["portal"]["sigla"] == "ES" and aventuras["evento"]["sigla"] == "ES"
     # A missão do evento é uma aventura normal do catálogo (o portal não a duplica nem a tira de lá).
     assert sum(1 for i in aventuras["itens"] if i["id"] == MISSAO) == 1
 

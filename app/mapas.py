@@ -306,7 +306,10 @@ def portal_do_evento(evento: dict) -> dict:
              "disponivel", "portal", acao={"tipo": "abrirMissao", "id": missao},
              rotulo_estado="Evento: " + str(evento["titulo"]))
     no.pop("segredo", None)
-    return {**no, "evento": evento["id"]}
+    # A marca do evento (app/eventos.py): o portal se apresenta com a sigla ES, como o cartão da missão.
+    from app.eventos import SIGLA
+
+    return {**no, "evento": evento["id"], "sigla": SIGLA}
 
 
 def _ato(numero: int) -> str:

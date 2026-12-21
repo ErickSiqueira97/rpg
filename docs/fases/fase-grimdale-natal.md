@@ -23,14 +23,38 @@ Quando o PR1 mergear, a mesa retargeta este PR para a `main`. Prompt: `prompt-gr
   tamanhos. Herói sem rank D vê "Rank D exigido · concluir a primeira missão" (ver Risco).
 - [x] 5. Corpo do PR (`pr-grimdale-missao-corpo.md`) + operação `merge-grimdale-missao` na fila. Push via SSH. **PR2 no checkpoint final; não abrir nem mergear (é da mesa/vigia).**
 
+## Decisões do Erick (21/12 18:12–18:13, aplicadas antes do merge)
+
+- [x] 6. **Missão de evento é pra todos.** O risco abaixo se confirmou e o Erick decidiu abrir: a entrada virou
+  `rank: E, nivel: 1` e a besta foi reajustada à faixa do nível 1 (Rimo-Pardo: vida 30→12, CA 13→12, ataque 5→4,
+  dado 8→6, danoMod 3→2). Missão regerada com `--force`; o diff gerado é só rank/nível/besta (mais a forma do
+  gancho, abaixo) — mapa, banner, marcos, textos e recompensa não mudaram. Herói novo, recém-saído da criação,
+  agora entra no evento: evento de Natal é celebração aberta, não conteúdo de progressão.
+  - Consequência mecânica da mudança de rank: a forma do gancho `consequencia` colidia com a da Caverna dos
+    Cogumelos Cantores, vizinha no rank E (o importador exige forma distinta por rank). A forma do Grimdale virou
+    `npc_volta` — é o Gerlo, que sobe e desce a serra e volta no eco da missão.
+- [x] 7. **Sigla dos eventos: ES (Especial).** A missão de evento se marca com ES onde as missões comuns mostram a
+  letra do rank, e o ranking do evento se chama **Ranking ES** (o ranking em si é o próximo passo desenhado na
+  fase do sistema de eventos; aqui entra a marca). Escopo mínimo aplicado:
+  - `app/eventos.py`: `SIGLA = "ES"` + `sigla_da_missao(id)` (pelo registro, o evento no ar ou não) e o campo
+    `sigla` na chamada (`/api/topo` e `/api/aventuras`).
+  - `app/mapas.py`: o nó do portal sai com `"sigla": "ES"`.
+  - `app/rotas_sagas.py`: `/api/missoes` ganha `"sigla": "ES"` nas missões de evento.
+  - `static/aventuras.js` + `static/carrossel.js`: o losango do cartão mostra **ES** (a cor e a moldura seguem o
+    rank de verdade, E) e o cabeçalho do detalhe mostra "ES · Especial"; `static/ux.css` ganha a regra da letra
+    um ponto menor para a sigla de duas letras caber no losango (sem cor nova).
+  - Testes: `test_grimdale_natal.py` (marca ES da missão, sigla no portal e na chamada, rank E/nível 1),
+    `test_eventos.py` (payload exato com a sigla) e `tests/js/carrossel-carta.test.mjs` (o selo ES no cartão).
+
 ## Desenho
 
 **Fonte**: só o esqueleto da jornada de sobrevivência ("inverno tardio → névoa e presas → travessia na neve →
 obstáculo → marcas no chão → chefe"). Nenhum texto, asset ou nome do pacote do Clube dos Taberneiros. Tudo abaixo é
 invenção original. "Grimdale" é só o nome do evento.
 
-- **Missão**: *A Longa Geada de Vau das Candeias* (`longa-geada-de-vau-das-candeias`), rank D, nível 3, solo,
-  porta Missões (`selo_origem: nenhum`), 12 a 15 turnos.
+- **Missão**: *A Longa Geada de Vau das Candeias* (`longa-geada-de-vau-das-candeias`), rank E, nível 1, solo,
+  porta Missões (`selo_origem: nenhum`), 12 a 15 turnos. (Nasceu rank D, nível 3; a abertura para todos é a
+  decisão do Erick registrada acima.)
 - **Vila**: Vau das Candeias, que vive de acender velas de sebo para os viajantes da serra. O inverno devia ter
   partido há um mês e não parte.
 - **NPC com segredo**: Gerlo Cardo, o lenhador que serve de guia. O avô dele roubou do altar da serra o *Lume de
@@ -72,8 +96,8 @@ a Garganta Branca (ponte de gelo) → as marcas no chão até o altar → Rimo-P
 6. **`carta: 0`**: a missão não vem do pacote de 76 cartas. O campo existe para rastreabilidade, e 0 quer dizer
    "fora do pacote".
 
-## Risco para o evento (franqueza)
+## Risco para o evento (franqueza) — RESOLVIDO em 21/12
 
 - **Rank D trava quem não tem rank D.** `app/guilda.acesso` exige que o rank do herói seja maior ou igual ao da
-  missão, e conta ADM passa. Herói rank E ou sem rank vê o portal, mas a missão fica trancada. A escolha do rank D
-  veio do prompt e foi mantida. Baixar para E é uma linha na entrada mais `--force` no gerador, e a decisão é do Erick.
+  missão, e conta ADM passa. Herói rank E ou sem rank via o portal, mas a missão ficava trancada. O Erick decidiu
+  abrir (item 6 acima): a missão é rank E, nível 1, e o evento é pra todos.

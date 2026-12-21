@@ -287,6 +287,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
         roteiros, sugerida = _roteiros_e_sugerida(character, PROVA)
         # Contratos de rotina do dia (plano de progressão, fase 3): só com herói, 3 por dia, no rank dele.
         from app import rotina
+        from app.eventos import sigla_da_missao
 
         hoje = day_key(clock(), settings.day_offset_hours)
         rotinas_hoje = rotina.oferta_do_dia(character.id, character.sheet, hoje) if character is not None else []
@@ -320,6 +321,8 @@ def _rota_missoes_disponiveis(app, c) -> None:
                     **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
                     # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
                     "contrato": bool(script.contrato),
+                    # Missão de evento (app/eventos.py): o cartão mostra a sigla ES no lugar da letra do rank.
+                    **({"sigla": s} if (s := sigla_da_missao(script.id)) else {}),
                     # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
                     "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script),
                                                     "rotina" if rotina.eh_rotina(script.id) else "missao"),
