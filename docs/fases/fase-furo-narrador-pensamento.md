@@ -61,7 +61,7 @@ Tags de raciocínio: `pensamento`, `think`, `thinking`, `raciocinio`/`raciocíni
 - [x] `app/story.py`: `NarrativeExtractor` sem raciocínio ao vivo.
 - [x] Testes de regressão com o raw do incidente (`tests/test_furo_narrador_pensamento.py`): 25 casos verdes + bug 9, bug 22 e `test_story` verdes.
 - [x] Verificação local (pytest focado + vizinhança, ruff, catraca).
-- [ ] Fila de publicação registrada.
+- [x] Fila de publicação registrada (op merge-350-furo-narrador, aguardando CI; PR #350).
 
 ## Placar da verificação local
 
