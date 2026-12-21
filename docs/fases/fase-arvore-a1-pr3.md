@@ -19,8 +19,8 @@ quem expõe a ação é o PR4/PR5. `app/arvore_nos.json` e o gerador **não muda
 5. [x] Pergaminhos guardados: item de herança no gerador de pergaminhos (`app/items.py`), `materializar_pergaminhos()`
    idempotente e o estudo acendendo o nó sem ponto. (2–5: `67b8274`)
 6. [x] A13: fixtures `wendel_like`/`tizatto_like` nos casos oficiais (regressão nomeada) — `1ec9834`.
-7. [~] Testes novos `tests/test_arvore_pr3.py` (39/39, `b2d7ec5`) + vizinhança (rodando), `ruff check app`, `python scripts/catraca.py`.
-8. [ ] Checkpoint final (arquivos, resultados, divergências).
+7. [x] Testes novos `tests/test_arvore_pr3.py` (39/39, `b2d7ec5`) + vizinhança, `ruff check app`, `python scripts/catraca.py`.
+8. [x] Checkpoint final (arquivos, resultados, divergências).
 
 ## Desenho (leituras exatas implementadas)
 
@@ -113,10 +113,78 @@ legível + o que a auditoria §8–10 põe na sequência; a mesa confere o texto
   A14 (caminho × utilizável na tela), A15/A16 (concedidas no orçamento / herói novo pela migração), A18/A19
   (motor sem deck / reações), A20 (relatório de mudança de pré-requisitos).
 
+## Arquivos tocados
+
+- `app/arvore.py` — A17 (`subidas_de_rank` pelo maior degrau, `pontos_totais` com teto 25, `_creditar_degrau`,
+  `arvore_nova` com `mestres`/`subidasCreditadas`, a migração grava o degrau); PR3 no fim do módulo: `MESTRES`,
+  `troncos_proprios`, `de_outra_via`, `nos_proprios`, `mestres_concluidos`, `concluir_mestre`, `aprender_no`,
+  `materializar_pergaminhos`, `estudar_heranca`, `item_pergaminho_heranca`.
+- `app/items.py` — `_pergaminhos_de_heranca()` no mesmo gerador de pergaminhos (98 itens `pergaminho_heranca_*`,
+  origem `heranca`, gravura provisória da Via no próprio item: `ARTE_PERGAMINHO_HERANCA`, fora da primeira tela);
+  `livro` aceita o campo mecânico `heranca`.
+- `app/techniques.py` — `estudar()`: pergaminho de herança vai para `arvore.estudar_heranca` (gasta o item só se der
+  certo). O resto de `estudar()`/`aprender()` não mudou.
+- `tests/test_arvore.py` — casos oficiais `wendel_like()`/`tizatto_like()` + 2 testes nomeados (A13), no lugar dos
+  dois testes sintéticos.
+- `tests/test_arvore_pr2.py` — os casos-modelo passam a ser os oficiais (importados de `tests/test_arvore.py`, uma
+  fonte só); os antigos sintéticos ficam como `veterano_sintetico`/`invocador_sintetico` (sem perder cobertura).
+- `tests/test_arvore_pr3.py` (novo, 39 testes) e este documento.
+- **Não mudaram:** `app/arvore_nos.json`, `scripts/gerar_arvore.py`, `app/guilda.py`, rotas, `static/`.
+
+## Casos oficiais (A13)
+
+- **Wendel** (Cavaleiro Gigante): Furioso, `viaId` vazio, reserva `nenhuma`, nível 16, rank A → PR 20, teto 31,
+  0 nós, 0 técnicas de Árvore, saldo 20; as 13 habilidades (`sheet.habilidades`) idênticas antes/depois e nenhuma é
+  id do catálogo de técnicas.
+- **Tizatto** (Invocador de Sombras): Grimório, nível 10, rank B → PR 13, teto 24, **24 nós de herança, excesso 0**
+  (19 técnicas + 5 caminho), nada perdido. Fidelidade: o dump de 21/12 (apagado) tinha 9 da trilha + 7 pergaminhos
+  + 2 concedidas de Rancor + 6 caminho; no catálogo de hoje a trilha do Grimório no nível 10 tem 10 (a
+  `grimorio_areia_relogio` entrou depois e vem sozinha pelo legado), e os pais do gerador dão 5 nós de caminho. Os
+  ids dos 7 pergaminhos e das 2 de Rancor não sobreviveram ao dump: escolhi um conjunto real do catálogo com a mesma
+  forma que fecha exatamente 24. Se a mesa tiver a lista original, é trocar duas listas no fixture.
+
 ## Divergências (nomear no corpo do PR)
 
-- (preencher ao fechar)
+- **Emenda cortada no disco:** `prompt-arvore-a1-pr3-aprovado.md` termina em "…[truncated 1962 chars]" no meio do
+  corte de escopo. Implementei as 5 decisões (legíveis inteiras) e registrei o corte só até onde se lê; a mesa
+  confere o resto.
+- **Taxa dos Mestres = 75/350/750** (tabela por camada do brief §4 / economia §3.2, a da camada que o portão abre).
+  A emenda cita "§3.3", que na economia é a prova. A auditoria sugere 1:2:3 missões; a tabela dá ~1:4,7:10. O C3 deixa
+  de ter taxa própria (fica atrás do 1º Mestre). Número é constante (`MESTRES`): ajustar é uma linha.
+- **`concluir_mestre()` é uma segunda função pública** além de `aprender_no()`: é o que torna o 1º Mestre concluível
+  sem camada (A12); a ação de aprender usa a mesma cobrança quando cruza o portão.
+- **Pergaminho de herança acende sem ponto** (prompt do PR3) — o brief §6.3 dizia "respeitando ponto/camada/
+  atributo/caminho". Segui o prompt: é herança (o herói já sabia), como a migração. Sem portão de atributo (leitura 4
+  do PR1); a camada suspende na hora. O caminho que faltar acende como `caminho`. Nota: isso deixa o excedente voltar
+  à Árvore acima do teto de herança — o teto vira "quanto entra de uma vez", não um limite permanente.
+- **Item novo no catálogo, não sistema novo:** 98 `pergaminho_heranca_*` no gerador existente (`/api/itens` cresce
+  ~40 KB sem gzip; o front não busca essa rota, a primeira tela não muda). Gravura: a de um pergaminho da mesma Via
+  (`test_arte_ia` exige gravura em todo item não cosmético).
+- **A17 muda o relatório da migração** para quem já caiu de rank: `pontosRetroativos` passa a contar o maior degrau
+  do histórico da Guilda (era o rank atual). É o que a decisão pede.
+- **Nó de `caminho` pode ser comprado** pelo custo normal (vira `ponto`). Leitura 5 do PR1 segue aberta para o
+  Erick (mudar = uma linha em `_ja_tem`).
+- **Veterano com herança em C2+ e sem Mestre** paga o 1º Mestre na primeira compra de C2+ (a migração não concede
+  Mestres). Decisão para o PR6: conceder os Mestres de quem já tem herança na camada? Não decidi aqui.
+- **A08 parcial:** a ficha com Via e reserva `nenhuma` ainda passa no teste de camada C0–C1 (`circulo_maximo` de
+  hoje); o bloqueio de nó inutilizável é do PR5 (tiers), como a emenda manda.
+- `docs/mapa-do-que-falta.md` não tem item da Árvore: nada a marcar.
 
-## Placar
+## Placar (21/12, base `76075e7`)
 
-- (preencher ao fechar)
+- `tests/test_arvore_pr3.py`: **39/39**; com PR1 + PR2: **131/131**.
+- Vizinhança (229 arquivos que tocam técnicas, itens, loja, mochila, Runas, guilda/rank, pergaminhos, termos, design,
+  segurança, peso do front; `pytest -n auto`, 21 min): **3842 verdes, 1 falha** — `test_arte_ia::
+  test_mapa_do_front_aponta_para_arquivos_e_ids_reais` (pergaminho de herança sem gravura). Corrigida a causa
+  (gravura no item); rodada de novo nos 104 arquivos de itens/arte: **1324 verdes, 24 skipped, 0 falhas**.
+- `ruff check app tests/test_arvore*.py`: limpo. `python scripts/catraca.py`: código 0 (54 funções acima de 12, nenhuma
+  nova; mypy no motor: 0 erros).
+- `TMPDIR=~/workspace/orquestracao-claude/tmp-testes`, venv `~/workspace/orquestracao-claude/venv-verif`.
+- Sem push nem PR (a mesa publica).
+
+## O que fica pros PRs seguintes
+
+- PR4 (tela): expor `aprender_no`/`concluir_mestre` pela `store.spend_runas_on_character` (mesmo contrato do
+  instrutor) e `materializar_pergaminhos` no carregamento da ficha migrada; mostrar o motivo de cada bloqueio.
+- PR5: tiers de círculo por reserva (A07/A08), motor sem deck.
+- PR6: migração real; decidir Mestres de veteranos e a leitura 5.

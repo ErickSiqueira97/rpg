@@ -718,6 +718,18 @@ def _pergaminhos() -> dict:
     return saida
 
 
+# Gravura provisória do pergaminho de herança: a de um pergaminho já existente da mesma Via (no item, fora da primeira
+# tela, como ARTE_PROVISORIA_PERGAMINHO). Energia e Qualquer Via usam a do pergaminho de clarão.
+ARTE_PERGAMINHO_HERANCA = {
+    "folego_interior": "pergaminhos/pergaminho-folego-dragao-trovao", "aura": "pergaminhos/pergaminho-aura-onda",
+    "grimorio": "pergaminhos/pergaminho-grimorio-relampago", "transmutacao": "pergaminhos/pergaminho-trans-corrosao",
+    "rancor": "pergaminhos/pergaminho-rancor-maldicao", "fe": "pergaminhos/pergaminho-fe-juizo",
+    "engenho": "pergaminhos/pergaminho-engenho-bobina", "sangue": "pergaminhos/pergaminho-sangue-frenesi",
+    "culinaria": "pergaminhos/pergaminho-culinaria-wok",
+}
+ARTE_PERGAMINHO_HERANCA_PADRAO = "pergaminhos/pergaminho-magia-clarao"
+
+
 def _pergaminhos_de_heranca() -> dict:
     """Árvore A1 (PR3): a técnica da trilha da Via que não coube no teto da migração fica em
     `arvore.pergaminhosGuardados`; materializada, vira este pergaminho (mesmo molde do de cima). Nunca é vendido nem
@@ -735,6 +747,7 @@ def _pergaminhos_de_heranca() -> dict:
             "raridade": "incomum" if tecnica["circulo"] <= 1 else "raro", "empilhavel": False,
             "descricao": "O que você já sabia antes da Árvore. Estudar devolve a técnica à sua Árvore, sem gastar ponto.",
             "origem": ["heranca"], "mecanica": {"ensina": tecnica["id"], "heranca": True},
+            "arte": ARTE_PERGAMINHO_HERANCA.get(tecnica["via"], ARTE_PERGAMINHO_HERANCA_PADRAO),
         }
     return saida
 
