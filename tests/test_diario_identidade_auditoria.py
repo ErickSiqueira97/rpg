@@ -86,3 +86,21 @@ def test_nenhum_ator_do_jogo_vira_none(roteiro, indice):
     npcs._executar(world, ator, "investigar_ruido", linhas, "s")
     assert "None" not in json.dumps([linhas, npcs.contexto_narrador(world), diario_guilda.entradas_do_mundo(world)],
                                     ensure_ascii=False)
+
+
+# --------------------------------------------------------------- item 3: o chefe pelos dois nomes
+
+
+@pytest.mark.parametrize("roteiro,antigo,novos", [
+    (STARTER, "Guardião", ["Elói", "Varela"]), (SAL, "homem de capa encerada", ["contrabandista"])], ids=["farol", "livro-do-sal"])
+def test_chefe_revelado_atende_pelo_codinome_e_pelo_nome_real(roteiro, antigo, novos):
+    world = _mundo(roteiro)
+    chefe = next(e for e in world["inimigos"] if e.get("final"))
+    conversa = {"tipo": "pericia", "pericia": "persuasao"}
+    assert citado(chefe, f"convenço o {antigo} a parar", world)
+    assert not any(citado(chefe, f"convenço {n} a parar", world) for n in novos)  # antes da revelação, segredo
+    npcs._revelar(world, npcs.atores(world)[0], [], "pistas")
+    for nome in [antigo, *novos]:
+        assert citado(chefe, f"convenço {nome} a parar", world), nome
+        assert tentativa(world, conversa, f"convenco {nome} a parar") is chefe, nome
+    assert not citado(chefe, "convenço Maíra a parar", world)
