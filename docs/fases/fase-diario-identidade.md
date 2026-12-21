@@ -154,3 +154,11 @@ Os testes de JS não rodaram de novo, porque esta continuação não mexe em `st
 
 Commits: `7ed62e9` (item 1), `c6135c1` (item 3), `c315198` (item 2), `e51a246` (item 4). Head do código: `e51a246`; depois
 dele só há documentação. Push e PR ficam com o coordenador.
+
+### Publicação (21/12)
+
+- Branch rebaseada sobre a main `2a14344`; ajuste de auditoria `30aa62e` (Rosália, #347, já em cena no painel).
+- Verificação no head `30aa62e`: focados (`test_diario_identidade.py`, `test_diario_identidade_auditoria.py`,
+  `test_mapas.py`, `test_painel_provedores.py`) 444 passaram, 0 falhas; `ruff check app` (0.16.9) sem avisos; catraca
+  passou (54 funções acima de 12, 0 erros do mypy no motor).
+- PR #351 aberto; merge em squash fica com o vigia depois do CI verde.
