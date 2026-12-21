@@ -28,7 +28,13 @@ def _hero():
 
 
 def _estrada():
-    return initial_world(_hero(), ESTRADA)
+    """A Estrada como contrato SEM ator: é a regra genérica do marco narrativo comum (o relato do Wendel).
+
+    Desde o lote 2 a Estrada real tem o Brasão e o motivo é do motor (marco ligado à identidade, com a válvula de
+    insistência de NPC com segredo): isso é coberto em tests/test_contratos_lote2.py."""
+    world = initial_world(_hero(), ESTRADA)
+    world["segredos"] = {**(world.get("segredos") or {}), "atores": []}
+    return world
 
 
 @pytest.mark.parametrize("acao", [

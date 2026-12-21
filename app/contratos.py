@@ -338,11 +338,15 @@ ESTRADA = MissionScript(
         _ENTREGA + " Vesta Rescaldo, bibliotecária de Cinzário, manda dizer que as caravanas de livros estão "
         "sendo roubadas na Estrada de Brasa.",
         "A estrada atravessa um campo de cinza quente. As carroças queimadas mostram que os salteadores só levam "
-        "livros e deixam o resto.",
-        "O esconderijo fica num arquivo desabado. Descobrir por que o bando quer livros pede interrogar um "
-        "carroceiro, examinar os volumes abandonados ou seguir as pegadas de cinza.",
-        "Brasão Varreira, chefe do bando, defende o arquivo com uma corrente em brasa. Pode ser vencido, convencido "
-        "(o bando rouba livros para trocar por comida) ou cercado com ajuda dos carroceiros.",
+        "livros e deixam o resto. Do alto do campo de cinza, Brasão Varreira e o bando vigiam quem mexe nas "
+        "carroças.",
+        "O esconderijo fica num arquivo desabado. Por que o bando quer livros é do motor: interrogar um carroceiro, "
+        "examinar os volumes abandonados ou seguir as pegadas de cinza. O depoimento do carroceiro sozinho só "
+        "levanta suspeita; a prova pede uma segunda evidência.",
+        "Brasão Varreira, chefe do bando, defende o arquivo com uma corrente em brasa. Pode ser vencido; com o "
+        "motivo descoberto, também convencido ou cercado com ajuda dos carroceiros, que só se arriscam se souberem "
+        "o motivo e entram na luta quando chamados. Sem o motivo, resta o confronto. Apertado, ele foge pelo campo "
+        "de cinza até o arquivo e deixa rastro.",
         "Com Brasão superado, falta decidir o bando: entregar à guarda de Cinzário, deixar que troquem trabalho "
         "por comida na biblioteca de Vesta ou expulsá-los da estrada.",
     ),
@@ -359,6 +363,75 @@ ESTRADA = MissionScript(
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     abertura=_abertura("O herói chega à primeira carroça queimada da Estrada de Brasa."),
+    # Mecânica declarada (docs/fases/fase-contratos-lote2.md): ATORES/PISTAS + ALIADOS. O segredo do Brasão é o
+    # motivo, não o nome: só a soma das pistas (peso 3, duas evidências) o prova e marca motivoDoBando. Com o motivo,
+    # convencer vale CD (superacao) e os carroceiros entram na luta (aliadoDoHeroi); o carroceiro é testemunha.
+    pontos=(
+        {"id": "carroceiro", "rotulo": "O carroceiro da primeira carroça", "onde": "primeira carroça queimada",
+         "ator": "brasao", "entrega": "O que o carroceiro viu dos salteadores: magros, só atrás de livros, perguntando "
+         "onde se troca livro velho.", "alimenta": "motivoDoBando", "metodos": ["conversar"], "pistas": ["depoimento"],
+         "equivalentes": [], "dica": "Vale interrogar o carroceiro sobre o que os salteadores levaram e disseram."},
+        {"id": "volumes", "rotulo": "Os volumes abandonados", "onde": "primeira carroça queimada", "ator": "brasao",
+         "entrega": "Os preços de troca riscados a carvão nos livros que o bando deixou cair.",
+         "alimenta": "motivoDoBando", "metodos": ["investigar"], "pistas": ["volumes"], "equivalentes": [],
+         "dica": "Vale examinar de perto os volumes largados na beira da estrada."},
+        {"id": "pegadas", "rotulo": "As pegadas de cinza", "onde": "campo de cinza quente", "ator": "brasao",
+         "entrega": "O rastro do bando até o arquivo, passando pelo acampamento sem comida.",
+         "alimenta": "motivoDoBando", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
+         "dica": "Vale ler as pegadas de cinza no chão e ver por onde o bando passa."},
+    ),
+    atores=(
+        {
+            "id": "brasao",
+            "perfil": "contrabandista",
+            "descricao": "chefe de um bando faminto: vigia a estrada de longe, esconde o que leva, foge para o arquivo "
+                         "quando apertado e luta quando encurralado",
+            "coragem": 3, "hostilidade": 2, "percepcao": 3,
+            "nomePublico": "Brasão Varreira",
+            "nomeReal": "Brasão Varreira",
+            "referencia": "o chefe dos salteadores",
+            "identidade": "é o chefe do bando de salteadores da Estrada de Brasa",
+            "segredo": "o bando passa fome: rouba só livros para trocar por comida com um receptador do Cinzário",
+            "termos": ["livros por comida"],
+            "revelacao": "As pistas se encaixam: o bando de Brasão passa fome e rouba livros para trocar por comida.",
+            "locais": ["carroca", "estrada", "cinza", "arquivo"],
+            "inimigoId": "brasao_varreira",
+            "rotaFuga": "pelo campo de cinza, rumo ao arquivo desabado",
+            "destinoFuga": ["arquivo"],
+            "rastroFuga": "Pegadas de cinza ainda quente saem da estrada e seguem até o arquivo desabado.",
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "motivoDoBando",
+            "pistas": [
+                # O depoimento sozinho (peso 2) é suspeita; qualquer segunda evidência fecha o motivo.
+                {"id": "depoimento", "metodo": "conversar", "cd": 13, "peso": 2,
+                 "testemunha": {"nome": "o carroceiro", "chave": "carroceir"},
+                 "texto": "O carroceiro conta que os salteadores eram magros demais, mal aguentavam os caixotes de "
+                          "livros, deixaram o pão e a prata, e um deles perguntou onde se troca livro velho no Cinzário."},
+                {"id": "volumes", "metodo": "investigar", "cd": 12, "peso": 2,
+                 "texto": "Nos volumes largados na beira da estrada, cada livro tem um preço riscado a carvão na guarda, "
+                          "como nas bancas de troca do Cinzário: um saco de farinha, meio queijo, três pães."},
+                {"id": "pegadas", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "As pegadas de cinza vão até o arquivo desabado e passam por um acampamento com panelas "
+                          "raspadas até o fundo e nenhuma comida."},
+            ],
+            "superacao": {
+                "pericias": ["persuasao"], "cd": 14,
+                "motivo": "o motivo descoberto (a fome do bando) dá matéria à conversa",
+                "linha": "Brasão Varreira ouve a proposta de comida em troca de trabalho, não de livros, baixa a "
+                         "corrente em brasa e deixa de ser obstáculo.",
+            },
+            "aliadoDoHeroi": {
+                "nome": "Carroceiros da estrada", "icone": "🛞",
+                "chamado": r"\bcarroceir\w*\b.*\b(ajud\w*|cerc\w*|cerqu\w*|venham|agora)\b|"
+                           r"\b(chamo|chamar|grito|peco ajuda|pedir ajuda|sinal|assobio)\b.*\bcarroceir\w*",
+                "ataque": 4, "dado": 6, "danoMod": 1, "tipoDano": "contundente", "rodadas": 3,
+                "chega": "Os carroceiros fecham o cerco com forcados e lanternas: Brasão Varreira fica sem rota de "
+                         "fuga pelo campo de cinza.",
+                "recusa": "Os carroceiros balançam a cabeça: ninguém enfrenta o bando sem saber por que eles atacam.",
+                "espera": "Os carroceiros aceitam ajudar e esperam o seu sinal: chame-os quando a luta começar.",
+            },
+        },
+    ),
 )
 
 CONTRAPESO = MissionScript(
