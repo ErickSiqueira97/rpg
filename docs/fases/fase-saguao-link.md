@@ -113,4 +113,5 @@ também rolava. O topo da sala (onde mora o link) ficava fora da tela. Agora a s
   verde. A outra é `tests/test_carga.py::test_cem_jogadores_simultaneos` (p95 < 30 s): falha igual na **main limpa**
   (`ssh/main` 9c70f4f num worktree à parte: 39,7 s) com a máquina carregada (load 5–7 com outras sessões); é ambiente,
   não o diff. O CI decide.
-- [ ] 8. Push, corpo do PR, fila de publicação.
+- [x] 8. Push (head `807b18f`), corpo do PR #360 (`~/workspace/orquestracao-claude/pr-saguao-link-corpo.md`), fila
+  `merge-360-saguao-link`. Próximo: PR 2, `caju/duelo-link` (doc em `docs/fases/fase-duelo-link.md`).
