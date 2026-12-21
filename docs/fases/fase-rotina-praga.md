@@ -135,3 +135,11 @@ Perceber não paga XP/Runas, não trava a missão e não credita marco (regra do
   `tests/test_rotina_achado_mecanica.py` (o teste do molde sem extras pula todo molde COM extras, achado e praga).
 - Verificação local: família `test_rotina*`, bestiário SRD (usa `app.caca`), contratos, guilda, npcs/farol/pista:
   687 passed. `ruff check app` limpo; `scripts/catraca.py` exit 0. Push e PR ficam com a mesa.
+
+## Checkpoint — repreparo contra a main 54be14e (#346)
+
+- Base: `9732499` (árvore idêntica ao head remoto `badca72d`). `git merge origin/main` sem conflitos: o #346 só
+  tocou `app/marco_acao.py`, `app/story_progresso.py`, `app/desfecho.py`, `app/story.py`, `app/grupo_narracao.py`,
+  doc e `tests/test_conclusao_escolha_final.py`, nenhum arquivo deste PR. Praga e achado intactos em `app/rotina.py`.
+- Verificação local: focados (`test_rotina*`, `test_livro_dos_achados`) 380 passed; vizinhança (conclusão/escolha
+  final, contratos, guilda) 214 passed. Ruff limpo nos arquivos tocados; `scripts/catraca.py` exit 0. Push fica com a mesa.
