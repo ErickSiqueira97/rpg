@@ -12,7 +12,7 @@ hoje, byte a byte.
 
 1. [x] Doc da fase (este arquivo).
 2. [x] `app/config.py`: `feature_arvore: bool = False` + `FEATURE_ARVORE` no `load_settings`.
-3. [ ] `app/techniques.py`: corpo atual de `aprendidas()` vira `aprendidas_legado()` (único caminho legado);
+3. [x] `app/techniques.py`: corpo atual de `aprendidas()` vira `aprendidas_legado()` (único caminho legado);
    `aprendidas(sheet, settings=None)` delega a `arvore.utilizaveis` com a flag ligada. `app/arvore.py`:
    `utilizaveis()` e a migração chamam `aprendidas_legado()` (sem recursão).
 4. [ ] Testes `tests/test_arvore_pr2.py` (Settings, flag desligada idêntica, Wendel-like/Tizatto-like com flag

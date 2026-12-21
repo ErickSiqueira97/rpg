@@ -697,8 +697,22 @@ def _ids_validos(valores) -> list[str]:
     return saida
 
 
-def aprendidas(sheet: dict) -> list[str]:
-    """Desbloqueadas pela progressão + aprendidas no mundo (que ainda cumprem os requisitos)."""
+def aprendidas(sheet: dict, settings: object | None = None) -> list[str]:
+    """O que o herói sabe usar: o ponto único de verdade do motor, do narrador, do deck e do Ranking de Poder.
+
+    Flag da Árvore desligada (o padrão): `aprendidas_legado()`, o jogo de hoje. Ligada: `arvore.utilizaveis()` (nós
+    acesos utilizáveis e não suspensos + concedidas; a ficha ainda sem Árvore cai no mesmo `aprendidas_legado()`).
+    `settings` é opcional: sem ele, `arvore_ligada` lê `FEATURE_ARVORE`, a mesma variável do `load_settings`."""
+    from app.arvore import arvore_ligada, utilizaveis
+
+    if arvore_ligada(settings):
+        return utilizaveis(sheet)
+    return aprendidas_legado(sheet)
+
+
+def aprendidas_legado(sheet: dict) -> list[str]:
+    """O único caminho legado (antes da Árvore): desbloqueadas pela progressão + aprendidas no mundo (que ainda
+    cumprem os requisitos) + concedidas. Não chama a Árvore, então `arvore.utilizaveis` pode usá-lo sem recursão."""
     via = via_da_ficha(sheet)
     if via is None:
         return []
