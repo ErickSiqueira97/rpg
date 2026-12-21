@@ -60,9 +60,19 @@ Tags de raciocínio: `pensamento`, `think`, `thinking`, `raciocinio`/`raciocíni
 - [x] `app/story.py`: limpeza do raciocínio (`sem_raciocinio`) + guarda (`contaminada`) no `parse_narration`.
 - [x] `app/story.py`: `NarrativeExtractor` sem raciocínio ao vivo.
 - [x] Testes de regressão com o raw do incidente (`tests/test_furo_narrador_pensamento.py`): 25 casos verdes + bug 9, bug 22 e `test_story` verdes.
-- [ ] Verificação local (pytest focado + vizinhança, ruff, catraca).
+- [x] Verificação local (pytest focado + vizinhança, ruff, catraca).
 - [ ] Fila de publicação registrada.
 
 ## Placar da verificação local
 
-(preenchido ao fim)
+- Regressão do incidente (`tests/test_furo_narrador_pensamento.py`) + `tests/test_story.py`: 32 verdes
+  (re-rodados depois do ajuste da catraca, sem mudança de comportamento).
+- Focado + vizinhança, lote 1 (furo, story, narrador_v99, grupo_narrador_reserva, llm,
+  ajustes_narrador): **89 passed**.
+- Focado + vizinhança, lote 2 (grupo, metricas_narracao, fase1d_narracao_duelo, narrador_testes,
+  grupo_limite_ia): **49 passed**.
+- `ruff check app` (0.16.9): All checks passed.
+- `python scripts/catraca.py`: exit 0. No primeiro passe, `NarrativeExtractor.push` bateu 16 de
+  complexidade (novo; teto 12) por causa dos ramos do raciocínio; a mesa extraiu dois métodos
+  (`_seek_raciocinio` e `_empurrar_prosa`), sem mudar o comportamento, e o `--gravar` travou o ganho
+  em `docs/catraca.json` (push saiu da lista de funções acima de 12). mypy no motor: 0 erros.

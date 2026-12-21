@@ -1586,6 +1586,55 @@ class NarrativeExtractor:
     mode: str = "seek"
     pending: str = ""
 
+    def _seek_raciocinio(self, index: int) -> str:
+        """Furo do narrador (21/12): no modo seek, o raciocínio do modelo nunca vai para a tela, nem ao vivo.
+
+        Devolve "continue" (buffer/modo ajustados, reavaliar), "break" (dentro do raciocínio: segura tudo,
+        sem o atalho dos 240 caracteres) ou "" (nada de raciocínio à vista: seguir a busca normal)."""
+        abre = _RACIOCINIO_ABRE.search(self.buffer)
+        if abre is not None and (index < 0 or abre.start() < index):
+            fecha = _RACIOCINIO_FECHA.search(self.buffer, abre.end())
+            recomeca = _FIM_DO_RACIOCINIO.search(self.buffer, abre.end())
+            if fecha is not None and (recomeca is None or fecha.start() <= recomeca.start()):
+                self.buffer = self.buffer[fecha.end():]  # o bloco sai, e o preâmbulo antes dele também
+                return "continue"
+            if recomeca is not None:
+                # Raciocínio aberto e a prosa recomeça: depois de "Narrativa:" ou na tag <narrativa>.
+                self.buffer = self.buffer[recomeca.start() if "<" in recomeca.group(0) else recomeca.end():]
+                self.mode = "seek" if "<" in recomeca.group(0) else "narr"
+                return "continue"
+            return "break"
+        if _RACIOCINIO_FECHA.search(self.buffer):
+            # Fechamento órfão (a abertura ficou no prompt): tudo antes dele era raciocínio.
+            self.buffer = self.buffer[list(_RACIOCINIO_FECHA.finditer(self.buffer))[-1].end():]
+            return "continue"
+        return ""
+
+    def _empurrar_prosa(self, emitted: list[str]) -> None:
+        """Um passo do modo narr: emite a prosa pronta e segura o rabo que pode virar tag de bastidor."""
+        self.buffer = re.sub(r"<\s*narrativa\s*>", "", self.buffer, flags=re.IGNORECASE)
+        lowered = self.buffer.lower()
+        # Bug 9 (15/12): o modelo às vezes esquece o </narrativa> e escreve o <estado> logo depois da prosa.
+        # O <estado> também encerra a prosa; antes ele ia para a tela ("<estado>{\"beat\": ...").
+        # Furo do narrador (21/12): raciocínio ou jargão do motor no meio da prosa também encerram a
+        # transmissão (o texto que fica é o do parse, que reprova a prosa contaminada).
+        bastidor = _BASTIDOR_AO_VIVO.search(self.buffer)
+        fins = [i for i in (lowered.find("</narrativa>"), lowered.find("<estado"),
+                            bastidor.start() if bastidor else -1) if i >= 0]
+        if fins:
+            index = min(fins)
+            emitted.append(self.buffer[:index])
+            self.buffer = self.buffer[index:]
+            self.mode = "done"
+            return
+        metade = _TAG_PELA_METADE.search(self.buffer)
+        hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"),
+                   _hold(self.buffer, "RESULTADO_TRAVADO"), len(metade.group(0)) if metade else 0)
+        if hold == len(self.buffer):
+            return
+        emitted.append(self.buffer[:-hold] if hold else self.buffer)
+        self.buffer = self.buffer[-hold:] if hold else ""
+
     def push(self, text: str) -> str:
         if self.mode == "done":
             self.buffer += text
@@ -1596,24 +1645,11 @@ class NarrativeExtractor:
             if self.mode == "seek":
                 lowered = self.buffer.lower()
                 index = lowered.find("<narrativa>")
-                abre = _RACIOCINIO_ABRE.search(self.buffer)
-                if abre is not None and (index < 0 or abre.start() < index):
-                    # Furo do narrador (21/12): o raciocínio nunca vai para a tela, nem ao vivo.
-                    fecha = _RACIOCINIO_FECHA.search(self.buffer, abre.end())
-                    recomeca = _FIM_DO_RACIOCINIO.search(self.buffer, abre.end())
-                    if fecha is not None and (recomeca is None or fecha.start() <= recomeca.start()):
-                        self.buffer = self.buffer[fecha.end():]  # o bloco sai, e o preâmbulo antes dele também
-                        continue
-                    if recomeca is not None:
-                        # Raciocínio aberto e a prosa recomeça: depois de "Narrativa:" ou na tag <narrativa>.
-                        self.buffer = self.buffer[recomeca.start() if "<" in recomeca.group(0) else recomeca.end():]
-                        self.mode = "seek" if "<" in recomeca.group(0) else "narr"
-                        continue
-                    break  # dentro do raciocínio: segura tudo (sem o atalho dos 240 caracteres)
-                if _RACIOCINIO_FECHA.search(self.buffer):
-                    # Fechamento órfão (a abertura ficou no prompt): tudo antes dele era raciocínio.
-                    self.buffer = self.buffer[list(_RACIOCINIO_FECHA.finditer(self.buffer))[-1].end():]
+                passo = self._seek_raciocinio(index)
+                if passo == "continue":
                     continue
+                if passo == "break":
+                    break
                 if index >= 0:
                     self.buffer = self.buffer[index + len("<narrativa>") :]
                     self.mode = "narr"
@@ -1635,28 +1671,7 @@ class NarrativeExtractor:
                     continue
                 break
             if self.mode == "narr":
-                self.buffer = re.sub(r"<\s*narrativa\s*>", "", self.buffer, flags=re.IGNORECASE)
-                lowered = self.buffer.lower()
-                # Bug 9 (15/12): o modelo às vezes esquece o </narrativa> e escreve o <estado> logo depois da prosa.
-                # O <estado> também encerra a prosa; antes ele ia para a tela ("<estado>{\"beat\": ...").
-                # Furo do narrador (21/12): raciocínio ou jargão do motor no meio da prosa também encerram a
-                # transmissão (o texto que fica é o do parse, que reprova a prosa contaminada).
-                bastidor = _BASTIDOR_AO_VIVO.search(self.buffer)
-                fins = [i for i in (lowered.find("</narrativa>"), lowered.find("<estado"),
-                                    bastidor.start() if bastidor else -1) if i >= 0]
-                if fins:
-                    index = min(fins)
-                    emitted.append(self.buffer[:index])
-                    self.buffer = self.buffer[index:]
-                    self.mode = "done"
-                    break
-                metade = _TAG_PELA_METADE.search(self.buffer)
-                hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"),
-                           _hold(self.buffer, "RESULTADO_TRAVADO"), len(metade.group(0)) if metade else 0)
-                if hold == len(self.buffer):
-                    break
-                emitted.append(self.buffer[:-hold] if hold else self.buffer)
-                self.buffer = self.buffer[-hold:] if hold else ""
+                self._empurrar_prosa(emitted)
                 break
             break
         return "".join(emitted)
