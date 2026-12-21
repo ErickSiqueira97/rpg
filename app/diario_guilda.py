@@ -96,10 +96,10 @@ def _npcs(world: dict) -> list[dict]:
 
 def _pessoa_revelada(world: dict, ator: dict, nome: str) -> str:
     """Quem é, o codinome como a mesma pessoa (quando difere) e o que o motor resolveu com ela."""
-    from app.engine.identidade import nome_conhecido, situacao
+    from app.engine.identidade import descoberta, situacao
 
     publico = str(ator.get("nomePublico") or "")
-    outro_nome = f"mesma pessoa que {publico}" if publico and nome_conhecido(ator) != publico else ""
+    outro_nome = f"mesma pessoa que {publico}" if publico and descoberta(ator) != publico else ""
     detalhe = "; ".join(x for x in (outro_nome, situacao(world, ator)) if x)
     return nome + (f" ({detalhe})" if detalhe else "")
 
@@ -114,14 +114,12 @@ def _caminho(world: dict, marco: dict) -> str:
     """Como o motor creditou o marco, lido do estado dele: a identidade, o chefe ou o teste do turno. Vazio quando o
     motor não registrou (save antigo): o Diário não adivinha."""
     from app.engine import npcs as npcs_engine
-    from app.engine.identidade import desfecho_do_inimigo, nome_conhecido, nome_unico
+    from app.engine.identidade import descoberta, desfecho_do_inimigo, nome_unico
     from app.story_progresso import _final_enemy
 
     ator = next((a for a in npcs_engine.atores(world) if a.get("marcoAoIdentificar") == marco["id"] and a.get("revelado")), None)
     if ator is not None:
-        nome, publico = nome_conhecido(ator), str(ator.get("nomePublico") or "")
-        quem = nome if nome == publico else f"{publico} é {nome}"
-        return " " + _COMO_A_IDENTIDADE.get(str(ator.get("reveladoPor")), "com a verdade: ") + quem
+        return " " + _COMO_A_IDENTIDADE.get(str(ator.get("reveladoPor")), "com a verdade: ") + descoberta(ator)
     if marco.get("tipo") == "inimigo":
         chefe = _final_enemy(world)
         como = _COMO_O_CHEFE.get(desfecho_do_inimigo(chefe))

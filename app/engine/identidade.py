@@ -49,12 +49,20 @@ def ator_pelo_nome(world: dict, nome: object) -> dict | None:
 
 def nome_conhecido(ator: dict) -> str:
     """O nome único da pessoa: o codinome até a revelação, o nome real depois. Quem já usava o próprio nome
-    ("Horácia Vau", revelada como "Horácia, que sabe o preço...") continua com ele."""
+    ("Horácia Vau", revelada como "Horácia, que sabe o preço...") continua com ele, e também quem a revelação só
+    descreve ("Capitão Rufino Ameia", o "capitão pago em anos para fechar os portões")."""
     publico = str(ator.get("nomePublico") or "")
     if not ator.get("revelado"):
         return publico
     real = _titulo(ator.get("nomeReal"))
-    return publico if not real or npcs.mesma_pessoa(real, _titulo(publico)) else real
+    e_nome = re.sub(r"^(?:o|a|os|as)\s+", "", real)[:1].isupper()
+    return real if e_nome and not npcs.mesma_pessoa(real, _titulo(publico)) else publico
+
+
+def descoberta(ator: dict) -> str:
+    """A pessoa e o que se descobriu dela, numa frase só: "Guardião do Farol de Véspera é Elói Varela"."""
+    publico, real = str(ator.get("nomePublico") or ""), _titulo(ator.get("nomeReal"))
+    return publico if not real or npcs.mesma_pessoa(real, _titulo(publico)) else f"{publico} é {real}"
 
 
 def nome_unico(world: dict, nome: str) -> str:

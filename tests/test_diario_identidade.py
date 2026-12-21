@@ -275,6 +275,15 @@ def test_parente_ou_patrao_citado_no_nome_nao_e_a_mesma_pessoa():
         assert identidade.ator_pelo_nome(world, outro) is None
 
 
+def test_descricao_nao_toma_o_lugar_do_nome():
+    world = _mundo(mission_by_id("urdume-ato-5"))
+    ator = npcs.atores(world)[0]
+    npcs._revelar(world, ator, [], "pistas")
+    assert identidade.nome_conhecido(ator) == "Capitão Rufino Ameia"
+    assert _textos(world, "npc") == [
+        "capitão pago em anos para fechar os portões (mesma pessoa que Capitão Rufino Ameia)"]
+
+
 def test_o_que_a_pessoa_viu_com_o_codinome_segue_com_ela():
     from app import memory
 
