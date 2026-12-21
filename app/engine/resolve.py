@@ -696,7 +696,7 @@ def _testar(c) -> dict:
 
     # Convencer o chefe cara a cara: só o 20 natural; falhou, ele toma a iniciativa e ataca (app/engine/chefe.py).
     alvo = chefe.tentativa(c.world, c.intent, c.folded)
-    intent = {**c.intent, "contraOChefe": True} if alvo else c.intent
+    intent = chefe.intencao_contra(c.world, alvo, c.intent) if alvo else c.intent
     res = _check(c.character, c.world, c.sheet, intent, c.seed, c.mode, c.profile, c.action, c.now)
     if _in_combat(c.world):
         _gastar_acao(res, "teste")

@@ -15,6 +15,11 @@ Separação pedida pelo design:
 - o jogador sabe o que descobriu (``pistas`` e o nome público do NPC);
 - hipóteses do jogador ficam no texto dele; só evidência revela identidade.
 
+Campos opcionais do ator (contratos do Lote 2, docs/fases/fase-contratos-lote2.md):
+- ``superacao``: com o segredo descoberto, convencer o chefe vale uma CD (app/engine/chefe.py).
+- ``aliadoDoHeroi``: quem passa a lutar ao lado do herói, chamado na luta, só depois do segredo descoberto.
+- ``testemunha`` (na pista): a pista de conversa vem de outra pessoa, não do ator; só falando com ela.
+
 Regras de 5e reaproveitadas, sem bônus inventado:
 - Percepção passiva = 10 + modificador; desvantagem passiva = −5 (meia-luz, névoa).
 - Atacante não visto tem vantagem; surpresa (5.2) só afeta a iniciativa.
@@ -440,8 +445,23 @@ def _alvo(world: dict, folded: str) -> dict | None:
     return presentes[0] if len(presentes) == 1 else (presentes[0] if presentes else None)
 
 
-def _proxima_pista(ator: dict, metodo: str) -> dict | None:
-    candidatas = [p for p in ator.get("pistas") or [] if not p.get("revelada") and p.get("metodo") == metodo]
+def _da_testemunha(pista: dict, folded: str) -> bool:
+    """Pista de testemunha só sai falando com ela (a chave dela no texto da ação)."""
+    testemunha = pista.get("testemunha")
+    if not isinstance(testemunha, dict):
+        return True
+    return bool(folded) and _fold(testemunha.get("chave") or testemunha.get("nome") or "") in folded
+
+
+def fala_com_testemunha(world: dict, folded: str) -> bool:
+    """A ação fala com uma testemunha de pista (o carroceiro), mesmo que seja sobre o chefe: não é falar com ele."""
+    return any(isinstance(p.get("testemunha"), dict) and _da_testemunha(p, folded)
+               for ator in atores(world) for p in ator.get("pistas") or [])
+
+
+def _proxima_pista(ator: dict, metodo: str, folded: str = "") -> dict | None:
+    candidatas = [p for p in ator.get("pistas") or [] if not p.get("revelada") and p.get("metodo") == metodo
+                  and (metodo != "conversar" or _da_testemunha(p, folded))]
     return min(candidatas, key=lambda p: int(p.get("cd") or 12)) if candidatas else None
 
 
@@ -465,6 +485,9 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
     if not tem_atores(world) or world.get("pvp"):
         return None
     ator = _alvo(world, folded)
+    if intent.get("cdSegredo"):
+        # Convencer o chefe pelo segredo descoberto: a CD é a da superação (app/engine/chefe.py), não a de pista.
+        return {"ator": (ator or {}).get("id") or "", "metodo": "superacao", "cd": int(intent["cdSegredo"]), "notas": []}
     metodo = metodo_principal(folded, intent)
     if ator is None or not metodo:
         return None
@@ -479,10 +502,18 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
         if metodo != "distrair" and amb["luz"] == "claro" and amb["cobertura"] == "nenhuma" and not furtivo(world)["escondido"]:
             contexto["desvantagem"] = "sem onde se esconder"
         return contexto
-    pista = _proxima_pista(ator, metodo)
+    pista = _proxima_pista(ator, metodo, folded)
     if pista is None:
-        return {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
-    return {"ator": ator["id"], "metodo": metodo, "cd": _cd_pista(ator, pista), "pista": pista["id"], "notas": []}
+        contexto = {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
+        ouvida = next((p for p in ator.get("pistas") or [] if metodo == "conversar"
+                       and isinstance(p.get("testemunha"), dict) and _da_testemunha(p, folded)), None)
+        if ouvida is not None:
+            contexto["testemunha"] = str(ouvida["testemunha"].get("nome") or "a testemunha")
+        return contexto
+    contexto = {"ator": ator["id"], "metodo": metodo, "cd": _cd_pista(ator, pista), "pista": pista["id"], "notas": []}
+    if isinstance(pista.get("testemunha"), dict):
+        contexto["testemunha"] = str(pista["testemunha"].get("nome") or "a testemunha")
+    return contexto
 
 
 # --------------------------------------------------------------------------- graus de resultado
@@ -645,7 +676,10 @@ def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str) -> None:
         antes = dict(world["progressoConclusao"])
         world["progressoConclusao"][marco] = True
         registrar_ordem(world, antes)  # Fase 2, item 3: marco na ordem do evento
-    if motivo == "pistas":
+    if ator.get("revelacao"):
+        # O segredo não é o nome (ator conhecido pelo nome): a linha diz o que as pistas provaram.
+        linhas.append("🧩 " + str(ator["revelacao"]))
+    elif motivo == "pistas":
         linhas.append(f"🧩 As pistas se encaixam: {publico} é {ator.get('nomeReal')}.")
     else:
         linhas.append(f"🧩 Agora não há dúvida: {publico} é {ator.get('nomeReal')}.")
@@ -789,6 +823,12 @@ def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: b
                           and not (metodo == "observar" and _fecharia_identidade(alvo, p))), None)
             if extra:
                 _liberar_pista(world, alvo, extra["id"], linhas)
+    if contexto.get("testemunha"):
+        # Quem fala é a testemunha: o ator não está na conversa, não desconfia e não responde por ela.
+        notas.append(f"Quem responde é {contexto['testemunha']}, que conta o que viu; {_nome(alvo)} não está na conversa.")
+        if contexto.get("semPista"):
+            notas.append(f"{contexto['testemunha']} já contou o que sabia; nada de novo por essa conversa.")
+        return
     _investigar_parcial_ou_desastre(alvo, metodo, pista_id, g, vendo, estimulos, linhas)
     if metodo == "conversar":
         estado = str(alvo.get("estado") or "normal")
@@ -808,7 +848,8 @@ def _reacao_do_ator(world: dict, ator: dict, alvo, *, intent: dict, folded: str,
     # Violência diante do NPC, ou acusação/intimidação com evidência: ameaça concreta.
     tem_prova = ator.get("revelado") or any(p.get("revelada") for p in ator.get("pistas") or [])
     acusou = bool(re.search(PADROES["acusar"], folded)) and tem_prova
-    intimidou = str(intent.get("pericia") or "") == "intimidacao" and ator is alvo and tem_prova
+    intimidou = (str(intent.get("pericia") or "") == "intimidacao" and ator is alvo and tem_prova
+                 and not (contexto or {}).get("testemunha"))
     if tipo_acao == "ataque" or acusou or intimidou:
         _aplicar_estimulo(ator, "ameaca", 10)
         ator["percebe"] = "localizado"
@@ -882,6 +923,7 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         elif metodo in {"investigar", "observar", "arredores", "conversar"}:
             _metodo_investigar(world, alvo, contexto, g, vendo, estimulos, linhas, notas)
 
+    linhas += chamar_aliado_do_heroi(world, folded)
     # Falar com alguém (ou acusá-lo) sai do esconderijo.
     if situacao["escondido"] and ({"conversar", "acusar"} & abordagens(folded, intent)):
         _set_furtivo(world, escondido=False, posicaoFavoravel=False)
@@ -902,6 +944,33 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         notas.append("Grau do teste: " + GRAU_ROTULO[g] + ".")
     notas += _nota_olhar_geral(roll)
     return {"linhas": linhas, "narrador": notas, "grau": g}
+
+
+def chamar_aliado_do_heroi(world: dict, folded: str) -> list[str]:
+    """O herói pede ajuda a quem o ator declara em ``aliadoDoHeroi`` (os carroceiros da Estrada de Brasa).
+
+    Só com o segredo do ator descoberto eles se arriscam; só na luta eles entram (em ``world["aliados"]``, que agem
+    antes dos inimigos, app/engine/acao_inimigos._allies_act) e fecham o cerco: o chefe fica encurralado, sem fuga.
+    """
+    from app.engine.acao_comum import _active_enemies
+
+    for ator in atores(world):
+        spec = ator.get("aliadoDoHeroi")
+        if not isinstance(spec, dict) or ator.get("aliadoDoHeroiChamado") or not spec.get("chamado"):
+            continue
+        if not re.search(str(spec["chamado"]), folded):
+            continue
+        if not ator.get("revelado"):
+            return ["🤝 " + str(spec.get("recusa") or "Ninguém se arrisca por você ainda.")]
+        if not _active_enemies(world):
+            return ["🤝 " + str(spec.get("espera") or "Eles esperam o seu sinal: chame-os quando a luta começar.")]
+        ator.update({"aliadoDoHeroiChamado": True, "encurralado": True})
+        campos = ("nome", "ataque", "dado", "danoMod", "tipoDano", "rodadas", "icone")
+        aliado = {k: spec[k] for k in campos if k in spec}
+        aliado.setdefault("rodadas", 3)
+        world["aliados"] = [*(world.get("aliados") or []), aliado]
+        return ["🤝 " + str(spec.get("chega") or f"{aliado.get('nome') or 'Ajuda'} entra na luta ao seu lado.")]
+    return []
 
 
 def _nota_ator(ator: dict) -> str:
@@ -976,6 +1045,12 @@ def depois_do_ataque(world: dict, enemy: dict | None) -> None:
 # --------------------------------------------------------------------------- segredo e saída
 
 
+def _nome_secreto(ator: dict) -> str:
+    """O nome real só é segredo se for outro que o público (o Brasão é conhecido; o segredo dele é o motivo)."""
+    real = str(ator.get("nomeReal") or "")
+    return "" if _fold(real) == _fold(ator.get("nomePublico") or "") else real
+
+
 def termos_secretos(world: dict) -> list[tuple[str, str]]:
     """(termo, substituto) de identidades ainda não reveladas, do mais longo ao mais curto."""
     pares = []
@@ -983,7 +1058,7 @@ def termos_secretos(world: dict) -> list[tuple[str, str]]:
         if ator.get("revelado"):
             continue
         publico = str(ator.get("referencia") or ator.get("nomePublico") or "desconhecido")
-        for termo in [ator.get("nomeReal"), *(ator.get("termos") or [])]:
+        for termo in [_nome_secreto(ator), *(ator.get("termos") or [])]:
             if termo:
                 pares.append((str(termo), publico))
     return sorted(pares, key=lambda par: len(par[0]), reverse=True)
@@ -1029,7 +1104,7 @@ def ator_revelado_pela_pista(world: dict, pistas: list[str]) -> dict | None:
             continue
         for pista in pistas:
             raizes = {w[:5] for w in re.findall(r"\w+", _fold(pista)) if len(w) >= 4}
-            for termo in [*(ator.get("termos") or []), ator.get("nomeReal")]:
+            for termo in [*(ator.get("termos") or []), _nome_secreto(ator)]:
                 palavras = [w[:5] for w in re.findall(r"\w+", _fold(termo)) if len(w) >= 4 and w not in _PALAVRAS_VAZIAS]
                 if palavras and all(p in raizes for p in palavras):
                     return ator
