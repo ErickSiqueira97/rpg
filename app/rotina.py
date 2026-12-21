@@ -30,6 +30,57 @@ CAMPO_DIA = "rotinaDia"
 # Nível de cada rank para montar o contrato (meio da faixa do rank).
 NIVEL_DO_RANK = {"E": 1, "D": 3, "C": 6, "B": 9, "A": 13, "S": 18}
 
+# Praga (mandato do Erick, 20/12: toda missão tem mecânica): rastros de caça (app/caca.py). Cada lugar tem os
+# sinais da praga no caminho até a origem e o que o ninho aberto mostra depois do maior da praga; o molde (MODELO
+# "praga", extras) monta o campo caca com eles. Os textos não nomeiam a espécie: quem a nomeia é o bestiário, quando o motor a registra.
+_RASTROS_DA_PRAGA = {
+    "vespera": {
+        "sinaisDaPraga": "pegadas miúdas em fila e fios de cera de lanterna pelo chão",
+        "tipoSinais": "pegadas",
+        "pistaSinais": "Na poeira do celeiro, pegadinhas miúdas em fila e um fio de cera derretida: {aPraga} passaram "
+                       "arrastando pavio aceso, todos na mesma direção.",
+        "tipoNinho": "marca",
+        "pistaNinho": "No fundo do ninho, entre tocos de vela roídos, a ninhada dorme enrolada em pavios; cada filhote "
+                       "tem na ponta da cauda a mesma chama miúda que deixava cera pelo caminho.",
+    },
+    "metronomo": {
+        "sinaisDaPraga": "correias roídas e um pó de latão que brilha no chão",
+        "tipoSinais": "marca",
+        "pistaSinais": "As correias das engrenagens estão roídas em renda fina e um pó de latão brilha no chão: "
+                       "{aPraga} comeram o couro e deixaram o metal.",
+        "tipoNinho": "marca",
+        "pistaNinho": "Dentro do ninho, os casulos estão presos às engrenagens com fios de latão mastigado; dos que se "
+                       "abriram saíram {praga} ainda moles, de asas cor de cobre.",
+    },
+    "aquarela": {
+        "sinaisDaPraga": "pegadas de tinta fresca e hortas que perderam a cor",
+        "tipoSinais": "pegadas",
+        "pistaSinais": "Pegadas de tinta fresca, em pares compridos, cruzam a ladeira, e as hortas em volta perderam a "
+                       "cor onde {aPraga} morderam.",
+        "tipoNinho": "pegadas",
+        "pistaNinho": "A toca está forrada de tinta seca em camadas, uma cor por noite, e os filhotes deixaram "
+                       "pegadinhas de todas elas no barro da entrada.",
+    },
+    "cinzario": {
+        "sinaisDaPraga": "vigas furadas de borda chamuscada e cascas pretas ainda mornas",
+        "tipoSinais": "marca",
+        "pistaSinais": "Nas vigas que sobraram há buracos redondos de borda chamuscada e uma casca preta ainda morna: "
+                       "{aPraga} furaram a madeira queimada por dentro.",
+        "tipoNinho": "marca",
+        "pistaNinho": "O ninho é uma câmara de cinza quente cheia de ovos que brilham como brasa; as cascas abertas são "
+                       "iguais às que {aPraga} largavam pelas vigas.",
+    },
+    "avesso": {
+        "sinaisDaPraga": "teias costuradas do avesso e casulos vazios nas paredes",
+        "tipoSinais": "marca",
+        "pistaSinais": "Fios de teia costurados de dentro para fora prendem as pedras da galeria; os casulos vazios "
+                       "mostram por onde {aPraga} passaram.",
+        "tipoNinho": "som",
+        "pistaNinho": "Com a guardiã fora do caminho, a teia do ninho ainda vibra: os casulos pendurados batem uns nos "
+                       "outros num tique miúdo, e dá para ouvir {aPraga} novas se mexendo lá dentro.",
+    },
+}
+
 # Achado (mandato do Erick, 20/12: toda missão tem mecânica): o guardião do relicário é um ator do motor de NPCs
 # (app/engine/npcs.py), com identidade, segredo e 4 pistas. Estes são os textos dele em cada lugar; o molde
 # (MODELO "achado", extras) monta o ator com eles. O nome do guardião (LUGARES[*]["inimigos"]["achado"]) é a
@@ -143,28 +194,28 @@ LUGARES = (
      "de": "dos arredores de Véspera", "praga": "ratos-de-lanterna", "aPraga": "os ratos-de-lanterna",
      "inimigos": {"praga": "Rato-Rei de Lanterna", "escolta": "Salteadores da Estrada Velha",
                   "achado": "Sentinela de Pedra Rachada", "recado": "Cobrador de Capuz Cinza"},
-     "porModelo": {"achado": _GUARDIOES_DO_ACHADO["vespera"]}},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["vespera"], "achado": _GUARDIOES_DO_ACHADO["vespera"]}},
     {"id": "metronomo", "lugar": "Engrenagens do Metrônomo", "em": "nas engrenagens do Metrônomo",
      "por": "pelas engrenagens do Metrônomo", "de": "das engrenagens do Metrônomo", "praga": "traças-de-engrenagem",
      "aPraga": "as traças-de-engrenagem",
      "inimigos": {"praga": "Traça-Mãe de Engrenagem", "escolta": "Bando dos Ponteiros Soltos",
                   "achado": "Autômato de Corda Partida", "recado": "Relojoeiro Renegado"},
-     "porModelo": {"achado": _GUARDIOES_DO_ACHADO["metronomo"]}},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["metronomo"], "achado": _GUARDIOES_DO_ACHADO["metronomo"]}},
     {"id": "aquarela", "lugar": "Ladeiras da Aquarela", "em": "nas ladeiras da Aquarela", "por": "pelas ladeiras da Aquarela",
      "de": "das ladeiras da Aquarela", "praga": "coelhos-de-tinta", "aPraga": "os coelhos-de-tinta",
      "inimigos": {"praga": "Lebre Borrada", "escolta": "Borradores da Ladeira",
                   "achado": "Gárgula de Guache", "recado": "Pintor sem Rosto"},
-     "porModelo": {"achado": _GUARDIOES_DO_ACHADO["aquarela"]}},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["aquarela"], "achado": _GUARDIOES_DO_ACHADO["aquarela"]}},
     {"id": "cinzario", "lugar": "Ruínas de Cinzário", "em": "nas ruínas de Cinzário", "por": "pelas ruínas de Cinzário",
      "de": "das ruínas de Cinzário", "praga": "besouros-de-brasa", "aPraga": "os besouros-de-brasa",
      "inimigos": {"praga": "Besouro-Fornalha", "escolta": "Saqueadores do Rescaldo",
                   "achado": "Vigia de Carvão", "recado": "Arquivista Chamuscado"},
-     "porModelo": {"achado": _GUARDIOES_DO_ACHADO["cinzario"]}},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["cinzario"], "achado": _GUARDIOES_DO_ACHADO["cinzario"]}},
     {"id": "avesso", "lugar": "Galerias do Avesso", "em": "nas galerias do Avesso", "por": "pelas galerias do Avesso",
      "de": "das galerias do Avesso", "praga": "aranhas-de-avesso", "aPraga": "as aranhas-de-avesso",
      "inimigos": {"praga": "Tecelã do Avesso", "escolta": "Bando da Corda Torta",
                   "achado": "Eco da Galeria Funda", "recado": "Sombra que Sobe"},
-     "porModelo": {"achado": _GUARDIOES_DO_ACHADO["avesso"]}},
+     "porModelo": {"praga": _RASTROS_DA_PRAGA["avesso"], "achado": _GUARDIOES_DO_ACHADO["avesso"]}},
 )
 
 
@@ -175,16 +226,35 @@ def _modelos():
     extras (opcional): campos do MissionScript além dos textos (atores, ambiente, pontos, caca...), com os mesmos
     {campos} dos textos, mais os de LUGARES[*]["porModelo"][id] e {inimigoId}. Ver _extras."""
     return (
+        # Praga: caça com rastros (app/caca.py). A espécie é o inimigo final da instância (a espécie comum do
+        # bestiário); perceber os sinais (marco origemAchada) a registra como avistada no bestiário e no Diário antes
+        # do confronto do ninho. O ninho aberto (marco pragaVencida) é a segunda chance de quem não leu os sinais.
+        # O mapa da rotina não dá nome próprio aos pontos, então a pista vale quando o marco dela está cumprido.
+        # O motor registra uma vez por espécie e confere as pistas em ordem: a do ninho vem primeiro para o texto
+        # dela valer lá (antes de a praga ser superada ela não está no lugar). A espécie é a comum do lugar (a mesma ficha
+        # do inimigo de todos os ranks): é o id que o bestiário grava como avistada e devolve como "conhecida".
         ("praga", "Praga de {praga}",
-         "Achar de onde vêm {aPraga} que andam {em}, enfrentar o maior da praga e decidir o destino do ninho.",
+         "Seguir os rastros que {aPraga} deixam {em} até o ninho, enfrentar o maior da praga e decidir o destino do "
+         "ninho.",
          ("Um morador {de} mostra o estrago: {aPraga} roeram o que havia de mais útil e voltam toda noite.",
-          "Rastros e restos levam até a origem da praga; um teste de busca ou de conhecimento acha o ninho.",
-          "No ninho, a ninhada tem guarda: {inimigo}. Dá para enfrentar, afugentar ou atrair para longe com astúcia.",
-          "Superado o maior da praga, resta o ninho: queimar, selar a entrada ou levar os ovos para a Guilda estudar."),
+          "O caminho até a origem é o rastro: {sinaisDaPraga}. Quem percebe os sinais é o motor, pela Percepção "
+          "passiva ou por investigar com teste, e a espécie vai para o bestiário e o Diário antes do ninho.",
+          "No ninho, onde o rastro termina, a ninhada tem guarda: {inimigo}. Dá para enfrentar, afugentar ou atrair "
+          "para longe com astúcia.",
+          "Superado o maior da praga, resta o ninho, que mostra a ninhada a quem ainda não tinha lido os sinais: "
+          "queimar, selar a entrada ou levar os ovos para a Guilda estudar."),
          (("origemAchada", "Origem da praga encontrada", "narrativo"),
           ("pragaVencida", "Maior da praga superado", "inimigo"),
           ("destinoDoNinho", "Destino do ninho decidido", "final")),
-         ("Seguir os rastros", "Enfrentar o maior da praga", "Decidir o destino do ninho")),
+         ("Seguir os rastros", "Enfrentar o maior da praga", "Decidir o destino do ninho"),
+         {"caca": (
+             {"especie": "rotina_praga_{id}", "efeito": "avistada",
+              "pista": {"tipo": "{tipoNinho}", "onde": "pragaVencida", "condicao": "apos_marco:origemAchada",
+                        "texto": "{pistaNinho}"}},
+             {"especie": "rotina_praga_{id}", "efeito": "avistada",
+              "pista": {"tipo": "{tipoSinais}", "onde": "origemAchada", "condicao": "qualquer",
+                        "texto": "{pistaSinais}"}},
+         )}),
         ("escolta", "Escolta {por}",
          "Levar um carregador da Guilda e sua carga {por}, passar pela emboscada e decidir o destino da carga.",
          ("Na saída, o carregador da Guilda pede pressa: a carga vale mais do que ele pode dizer.",
@@ -287,7 +357,10 @@ def _montar(modelo, lugar: dict, rank: str) -> MissionScript:
     vida, ca = _inimigo(nivel)
     inimigo_id = f"rotina_{mid}_{lugar['id']}_{rank.lower()}"
     # Textos só deste molde (LUGARES[*]["porModelo"]) e o id do inimigo final, para os extras ligarem o ator a ele.
-    campos.update({**(lugar.get("porModelo") or {}).get(mid, {}), "inimigoId": inimigo_id})
+    # Os textos do molde podem usar os campos do lugar ({praga}, {aPraga}...): passam por um .format antes.
+    proprios = (lugar.get("porModelo") or {}).get(mid, {})
+    campos.update({**{k: v.format(**campos) if isinstance(v, str) else v for k, v in proprios.items()},
+                   "inimigoId": inimigo_id})
     return MissionScript(
         id=f"{PREFIXO}{mid}-{lugar['id']}-{rank.lower()}",
         kind="missao",
