@@ -101,3 +101,16 @@ a Garganta Branca (ponte de gelo) → as marcas no chão até o altar → Rimo-P
 - **Rank D trava quem não tem rank D.** `app/guilda.acesso` exige que o rank do herói seja maior ou igual ao da
   missão, e conta ADM passa. Herói rank E ou sem rank via o portal, mas a missão ficava trancada. O Erick decidiu
   abrir (item 6 acima): a missão é rank E, nível 1, e o evento é pra todos.
+
+## Correção do CI do PR2 (21/12, mesa)
+
+- O job "testes de tela" falhou nas duas runs do PR #358 no passo `checar-aventuras.mjs`: 6 falhas, a mesma
+  asserção nas 3 resoluções × 2 vistas — "rank E com 9 aventuras numa lista só". Causa raiz provada por sonda
+  na tela: o checador lia o rank do cartão pelo **texto** do losango (`.carta-rank`), e o cartão da Geada mostra
+  "ES" por desenho (decisão do Erick); o rank de verdade do cartão é "E" (`data-rank="E"`, a cor segue o rank).
+  As contagens do cabeçalho e do botão do rank batiam (9 = 9); só a comparação texto × letra reprovava.
+- Correção mínima, sem tocar no desenho: `scripts/ux/checar-aventuras.mjs` passou a ler o rank do cartão de
+  `dataset.rank` (com o texto como reserva) — a guarda continua provando que todo cartão da lista é do rank
+  aberto, agora pela fonte legível por máquina que a própria tela carimba no losango.
+- Verificação local pós-correção: os 5 checadores do job verdes (aventuras 321 OK), focados+vizinhança Python
+  148/148, JS 286/286, ruff 0, catraca exit 0.
