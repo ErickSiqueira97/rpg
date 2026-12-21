@@ -190,6 +190,13 @@ marcado OU uma das `pistas` dela (`noite`) revelada. O motor decide:
   - `ruff check app`: limpo. `scripts/catraca.py`: exit 0 (55 funções acima de 12, mypy 0), teto intocado.
   - Suíte completa: fica com o CI. `docs/mapa-do-que-falta.md` não tem item deste retrofit (o contrato já
     está `[x]` no #242); nada a marcar.
+- [x] 4b. CI vermelho no PR #347 (snapshot da base antiga `0d87769`, antes do #334–#337): `git merge
+  origin/main` (`54be14e`) — commit `a7d1133`. Conflito único no docstring de `app/engine/npcs.py`, os dois
+  blocos mantidos (campos do Lote 2 + `coacao`); `contratos.py` mesclou sozinho (Horto, Feira, Ninho, Estrada
+  e Pedágio presentes). Verificação (conta 3, 21/12): focados (9 arquivos: Pedágio ×2, guilda, lotes 1/2,
+  Horto, Ninho, chefe cara a cara, furtividade) **162 passed**; vizinhança (36 arquivos: sagas, grupo,
+  conclusão/escolha final, rotina, pistas, desfecho, bug13/14) **742 passed**; `ruff check app` limpo;
+  catraca exit 0 (55 acima de 12, mypy 0).
 - [ ] 5. Push e PR — com o Caju.
 
 ### Desvios da implementação (além dos já declarados)
