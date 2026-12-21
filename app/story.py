@@ -1189,6 +1189,9 @@ def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:
         nomes.extend(str(n.get("nome")) for n in [*(mundo.get("npcs") or []), *(mundo.get("inimigos") or [])]
                      if isinstance(n, dict) and n.get("nome"))
         nomes.extend(str(mundo.get(k)) for k in ("local", "lugar") if mundo.get(k))
+        # Playtest do Farol (21/12): "caixa deMaíra". Maíra ainda não estava no painel; estava na caixa.
+        nomes.extend(str(o.get(k)) for o in mundo.get("objetos") or [] if isinstance(o, dict)
+                     for k in ("nome", "portador") if o.get(k) and o.get(k) != "protagonista")
     return list(dict.fromkeys(nomes))
 
 

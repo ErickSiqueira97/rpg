@@ -131,6 +131,16 @@ def _npc_presente(world: dict, nome: str) -> bool:
     return False
 
 
+def _portador_presente(world: dict, objeto: dict, dono: str, local: str) -> bool:
+    """Quem carrega o objeto está na cena: pelo painel de NPCs ou, se ele ainda não entrou no painel, onde o objeto está.
+
+    A caixa do Farol começa com Maíra no cais antes de o narrador pôr Maíra no painel."""
+    conhecido = any(isinstance(n, dict) and _fold(n.get("nome")) == _fold(dono) for n in world.get("npcs") or [])
+    if conhecido:
+        return _npc_presente(world, dono)
+    return mesmo_local(objeto.get("local"), local) or _mesmo_ponto(world, objeto.get("local"), local)
+
+
 def processar(world: dict, action: str, turno: int = 0) -> list[str]:
     """Pegar ou largar objetos citados na ação. Devolve as linhas do motor."""
     folded = _fold(action)
@@ -158,7 +168,7 @@ def processar(world: dict, action: str, turno: int = 0) -> list[str]:
         elif pegar:
             dono = str(objeto.get("portador") or "")
             if dono and dono != "protagonista":
-                if _npc_presente(world, dono) and re.search(r"\b(recebo|receber|aceito|pego|pegar)\b", folded):
+                if _portador_presente(world, objeto, dono, local) and re.search(r"\b(recebo|receber|aceito|pego|pegar)\b", folded):
                     _mover(objeto, local=local, portador="protagonista", turno=turno)
                     linhas.append(f"📦 Você fica com {objeto.get('nome')}, que estava com {dono}.")
                 else:

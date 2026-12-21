@@ -109,6 +109,12 @@ STARTER = MissionScript(
          "dica": "Vale olhar as pegadas nos degraus da escadaria do farol."},
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    # Playtest de 21/12 (achado 8): sem o objeto, a caixa ia de Maíra no cais para as mãos de Elói na galeria. Com ele,
+    # o motor sabe quem está com ela a cada turno (app/engine/objetos.py) e o narrador lê isso no bloco do mundo.
+    objetos=(
+        {"id": "caixa_maira", "nome": "caixa de Maíra", "termos": ["caixa", "caixa lacrada", "caixa de madeira"],
+         "local": "cais", "portador": "Maíra"},
+    ),
     atores=(
         {
             "id": "guardiao",

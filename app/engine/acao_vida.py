@@ -81,14 +81,17 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
             return None, ["Não há inimigo de pé para atacar."]
         return _ensure_enemy(world), []
     wanted = _fold(str(intent.get("alvo") or ""))
+    pelo_nome = intencao.inimigo_pelo_nome(world, intent.get("alvo"), so_vivos=True)  # "Elói" é o Guardião revelado
     for enemy in enemies:
         name = _fold(str(enemy.get("nome") or ""))
         words = [word for word in re.findall(r"\w+", name) if len(word) >= 5]
-        if any(word in folded for word in words) or (wanted and wanted in name):
+        if any(word in folded for word in words) or (wanted and wanted in name) or enemy is pelo_nome:
             return _start_fight(world, enemy)
     # Ataque com alvo ("ataco a criatura", "ataco ele") e um único inimigo possível:
     # o jogador escolheu lutar. Ataque sem alvo nenhum, ou contra um NPC conhecido, não acorda ninguém.
-    npc_names = {_fold(str(npc.get("nome") or "")) for npc in world.get("npcs") or [] if isinstance(npc, dict)}
+    # O NPC do painel que é o próprio inimigo (codinome, nome real) não conta como "outra pessoa".
+    npc_names = {_fold(str(npc.get("nome") or "")) for npc in world.get("npcs") or []
+                 if isinstance(npc, dict) and intencao.inimigo_pelo_nome(world, npc.get("nome")) is None}
     has_target = bool(wanted) or re.search(ATTACK_WORDS + r"\s+(\w+\s+)?\w{2,}", folded) is not None
     targets_npc = bool(wanted) and any(wanted in name or name in wanted for name in npc_names if name)
     if len(enemies) == 1 and has_target and not targets_npc:

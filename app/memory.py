@@ -584,6 +584,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
             pega = re.search(r"\bvoce\s+(pega|apanha|recolhe|agarra)\s+" + alvo, texto)
             if pega and objeto.get("portador") != "protagonista" and not objetos_engine.mesmo_local(objeto.get("local"), local):
                 problemas.append(f"OBJETOS: {objeto.get('nome')} não está neste local ({objetos_engine.descrever(objeto)}).")
+    problemas.extend(objeto_com_outra_pessoa(narrativa, world))
 
     # PERCEPÇÃO/ALCANCE: NPC fora de cena falando com o protagonista.
     presentes = {_fold(n) for n in testemunhas(world)}
@@ -865,6 +866,59 @@ def conferir_vida_e_mochila(narrativa: str, world: dict, resolved: dict) -> list
             problemas.append("INVENTÁRIO: o herói não tem poção na mochila e o motor não gastou nenhuma. "
                              "Não narre que ele bebe uma.")
     return problemas
+
+
+_SEGURA = r"(?:segura|seguram|carrega|carregam|leva|levam|traz|trazem|abraca|abracam|guarda|guardam|aperta|apertam|tem)"
+
+
+def _pessoas_da_cena(world: dict) -> list[list[str]]:
+    """Cada pessoa conhecida com os nomes dela: o ator junta codinome e, depois da revelação, nome real e termos."""
+    grupos: list[list[str]] = []
+    for ator in npcs_engine.atores(world):
+        nomes = [ator.get("nomePublico"), ator.get("referencia")]
+        if ator.get("revelado"):
+            nomes += [ator.get("nomeReal"), *(ator.get("termos") or [])]
+        grupos.append([str(n) for n in nomes if n])
+    soltos = [str(item.get("nome")) for item in [*(world.get("npcs") or []), *(world.get("inimigos") or [])]
+              if isinstance(item, dict) and item.get("nome")]
+    for nome in soltos:
+        if not any(npcs_engine.mesma_pessoa(nome, outro) for grupo in grupos for outro in grupo):
+            grupos.append([nome])
+    return grupos
+
+
+def _pessoa_citada(grupos: list[list[str]], palavras: list[str]) -> list[str] | None:
+    citadas = {p for p in palavras if len(p) >= 3 and p not in {"voce", "ela", "ele", "elas", "eles", "que", "quem"}}
+    return next((g for g in grupos if citadas & {w for nome in g for w in npcs_engine.chave_npc(nome).split()}), None)
+
+
+def objeto_com_outra_pessoa(narrativa: str, world: dict) -> list[str]:
+    """Playtest do Farol (21/12, achado 8): a caixa de Maíra apareceu nas mãos de Elói sem o motor ter movido nada.
+
+    A prosa que põe um objeto rastreado nas mãos de uma pessoa conhecida que não é quem está com ele é barrada."""
+    texto = _fold(narrativa)
+    grupos = _pessoas_da_cena(world)
+    problemas: list[str] = []
+    for objeto in objetos_engine.objetos(world):
+        portador = str(objeto.get("portador") or "")
+        for grupo in _quem_segura(texto, objeto, grupos):
+            if portador and portador != "protagonista" and any(npcs_engine.mesma_pessoa(portador, n) for n in grupo):
+                continue
+            problemas.append(f"OBJETOS: a narração põe {objeto.get('nome')} com {grupo[0]}, mas "
+                             f"{objetos_engine.descrever(objeto)}. Só o motor muda um objeto de mãos.")
+            break
+    return problemas
+
+
+def _quem_segura(texto: str, objeto: dict, grupos: list[list[str]]) -> list[list[str]]:
+    """As pessoas conhecidas que a prosa põe segurando o objeto ("nas mãos de Elói", "Elói segura a caixa")."""
+    achados: list[list[str]] = []
+    for termo in objetos_engine.termos(objeto):
+        alvo = re.escape(termo)
+        trechos = [m.group(1) for m in re.finditer(r"\b" + alvo + r"\b[^.!?]{0,40}?\bnas maos d[eoa]s?\s+((?:\w+\s*){1,2})", texto)]
+        trechos += [m.group(1) for m in re.finditer(r"((?:\w+\s+){1,3})" + _SEGURA + r"\s+(?:a |o |as |os |sua |seu )?" + alvo + r"\b", texto)]
+        achados += [g for g in (_pessoa_citada(grupos, t.split()) for t in trechos) if g is not None]
+    return achados
 
 
 def conferir_decisao(narrativa: str, world: dict) -> list[str]:

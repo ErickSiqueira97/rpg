@@ -80,21 +80,41 @@ com os totais. A regra do #227 (o chefe ataca antes) não muda.
 ## Passos
 
 1. [x] Diagnóstico e documento da fase.
-2. [ ] PR aberto com o documento.
-3. [ ] Testes de regressão (falhando no `main`).
-4. [ ] Item 2 (dano no alvo certo).
-5. [ ] Item 3 (iniciativa explicada).
-6. [ ] Item 1 (custódia da caixa).
-7. [ ] Item 4 (texto colado).
-8. [ ] Vizinhança, ruff e catraca.
-9. [ ] Checkpoint final, push e fila.
+2. [x] PR #355 aberto com o documento (`25acd68`).
+3. [x] Testes de regressão em `tests/test_farol_pr4.py`: 18 testes, 16 falhavam no `main` e 2 passavam (o NPC de
+   verdade, que não pode mudar, e o nome do herói no texto da cena, já resolvido).
+   No diagnóstico, o `livro-do-sal` não reproduz o dano (lá a ficha do chefe já leva o codinome e o ator não tem nome
+   real). O segundo conteúdo do dano é a rotina ACHADO (`rotina-achado-vespera-a`): com "Estátua rachada" no painel,
+   o golpe ia para uma cópia de 11 PV e o chefe de 92 PV seguia inteiro.
+4. [x] Item 2: `intencao.inimigo_pelo_nome` (codinome do ator ligado ao inimigo; revelado, também nome real e termos).
+   `_npc_citado` não trata esse NPC como outra pessoa, e `acao_vida._combat_target` puxa a luta com a ficha certa.
+5. [x] Item 3: `chefe._puxa_a_luta` diz "X começa: a conversa falhou e ele ataca antes. Da próxima rodada em diante,
+   você começa (Você 8 × X 5)." A linha do registro e a mesa mostram o mesmo veredito. Segundo conteúdo: `livro-do-sal`.
+6. [x] Item 1: a caixa de Maíra é objeto do Farol (`caixa_maira`, com Maíra, no cais). Quem carrega o objeto e ainda
+   não está no painel conta como presente onde o objeto está (`objetos._portador_presente`), então "Recebo a caixa de
+   Maíra" funciona no cais. `memory.objeto_com_outra_pessoa` barra a prosa que põe o objeto com outra pessoa conhecida
+   ("nas mãos de Elói", "Elói segura a caixa"). Segundo conteúdo: o caderno de Horácia (`cicatriz-ato-1`).
+7. [x] Item 4: `nomes_da_cena` inclui os objetos e quem os carrega ("caixa deMaíra", "caderno deHorácia");
+   `beat_da_cena` separa o nome do herói no resumo.
+8. [x] Vizinhança, ruff e catraca (placar abaixo).
+9. [x] Checkpoint final, push e fila (head e operação no corpo do PR e na fila).
+
+## Ponto para o Erick (gate criativo, fora deste PR)
+
+A caixa começa com Maíra, como dizem a abertura e o roteiro. Se o herói sobe ao topo sem recebê-la, o motor agora diz
+ao narrador que a caixa ficou com Maíra no cais, e a escolha final continua valendo. Se o desenho quiser que Maíra
+entregue a caixa logo na abertura, é uma linha no roteiro (`portador: "protagonista"`), mas muda a cena de abertura:
+fica para o Erick decidir.
 
 ## Placares
 
 | Verificação | Resultado |
 |---|---|
-| Regressão antes da correção | (a preencher) |
-| Testes novos no código final | (a preencher) |
-| Vizinhança | (a preencher) |
-| `ruff check app` | (a preencher) |
-| `scripts/catraca.py` | (a preencher) |
+| Regressão antes da correção | 16 de 18 falhavam no `main` (`2a14344`); os 2 que passavam são o NPC de verdade (não pode mudar) e o nome do herói no texto da cena (já resolvido) |
+| `tests/test_farol_pr4.py` no código final | 18 passam |
+| Vizinhança: 167 arquivos de teste que citam intenção, alvo, chefe, objetos, memória, nomes da cena, Farol ou iniciativa (`-n 6`) | 3.474 passaram, 22 pulados, 0 falhas |
+| `ruff check app` (venv-verif) | exit 0 |
+| `python scripts/catraca.py` | exit 0: 54 funções acima de 12, 0 erros do mypy no motor |
+
+A catraca avisa "1 item melhorou" também no `main` sem estas mudanças: não é deste PR, e o `--gravar` ficou de fora
+para não mexer em `docs/catraca.json`, que o #350 também muda. A suíte completa e os outros jobs do CI não rodaram aqui.
