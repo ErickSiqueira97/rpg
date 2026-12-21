@@ -64,18 +64,23 @@ CRIME_TIPO = {"furto": "furto", "roubo": "roubo", "homicidio": "homicidio", "van
 
 def _nomes_npcs(world: dict) -> list[str]:
     nomes = [n["nome"] for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome")]
-    nomes += [str(a.get("nomeReal") if a.get("revelado") else a.get("nomePublico")) for a in npcs_engine.atores(world)]
+    from app.engine.identidade import nome_conhecido
+
+    nomes += [nome_conhecido(a) for a in npcs_engine.atores(world)]
     return [n for n in dict.fromkeys(nomes) if n]
 
 
 def alvo_citado(world: dict, texto: str) -> str:
     """O NPC ou inimigo que a ação cita pelo nome (primeiro nome basta)."""
+    from app.engine.identidade import ator_pelo_nome, nome_unico
+
     folded = _fold(texto)
     candidatos = _nomes_npcs(world) + [str(i.get("nome")) for i in world.get("inimigos") or [] if i.get("nome")]
     for nome in candidatos:
-        partes = [p for p in re.findall(r"\w+", _fold(nome)) if len(p) >= 4]
+        codinome = (ator_pelo_nome(world, nome) or {}).get("referencia") or ""  # "o Guardião" continua sendo Elói
+        partes = [p for p in re.findall(r"\w+", _fold(f"{nome} {codinome}")) if len(p) >= 4]
         if partes and any(re.search(r"\b" + re.escape(p) + r"\b", folded) for p in partes):
-            return nome
+            return nome_unico(world, nome)
     return ""
 
 
@@ -93,13 +98,16 @@ def classificar_escolhas(*, antes: dict, depois: dict, resolved: dict, player_te
     alvo = alvo_citado(depois, texto)
     narrado = beat if narracao_valida else ""
 
+    from app.engine.identidade import nome_conhecido, nome_unico
+
     def escolha(tipo, *, resultado, estado, executado, alvo_=None, vitima="", importancia=3, evidencias=(), intencao=""):
+        quem = nome_unico(depois, alvo if alvo_ is None else alvo_)
         escolhas.append({
             "tipo": tipo, "turno": turno, "local": local, "declarado": texto[:300], "intencao": intencao or tipo,
-            "alvo": alvo if alvo_ is None else alvo_, "vitima": vitima, "resultado": resultado, "estado": estado,
+            "alvo": quem, "vitima": vitima, "resultado": resultado, "estado": estado,
             "executado": executado[:300], "narrado": narrado[:300], "importancia": importancia,
-            "evidencias": list(evidencias), "envolvidos": [personagem, *([alvo if alvo_ is None else alvo_] if (alvo if alvo_ is None else alvo_) else [])],
-            "dedup": f"t{turno}|{tipo}|{_hash(alvo if alvo_ is None else alvo_, vitima)}",
+            "evidencias": list(evidencias), "envolvidos": [personagem, *([quem] if quem else [])],
+            "dedup": f"t{turno}|{tipo}|{_hash(quem, vitima)}",
         })
 
     # Crime (motor: app/engine/resolve.py::_maybe_crime grava mundo.ultimoCrime).
@@ -152,7 +160,7 @@ def classificar_escolhas(*, antes: dict, depois: dict, resolved: dict, player_te
     for ator in npcs_engine.atores(depois):
         anterior = next((a for a in npcs_engine.atores(antes) if a.get("id") == ator.get("id")), {})
         if ator.get("revelado") and not anterior.get("revelado"):
-            escolha("desmascarar", resultado="confirmado", estado="confirmada", alvo_=str(ator.get("nomeReal")),
+            escolha("desmascarar", resultado="confirmado", estado="confirmada", alvo_=nome_conhecido(ator),
                     executado=f"{personagem} desmascarou {ator.get('nomePublico')}", importancia=4)
 
     # Atos de fala: valem como declarados (foram ditos), não como cumpridos.
@@ -179,11 +187,12 @@ def percepcao(world: dict) -> dict[str, str]:
     Reaproveita o sistema existente: presença e local (Memory Engine), furtividade (mundo.furtivo),
     o que cada NPC da missão percebe (npcs.percebe) e se está distraído. Estar no local não basta.
     """
+    from app.engine.identidade import nome_conhecido
     from app.memory import testemunhas
 
     escondido = bool((world.get("furtivo") or {}).get("escondido"))
     resultado: dict[str, str] = {}
-    atores = {str(a.get("nomePublico")): a for a in npcs_engine.atores(world)}
+    atores = {nome_conhecido(a): a for a in npcs_engine.atores(world)}
     for nome in testemunhas(world):
         npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome") == nome), {})
         if npc.get("consciente") is False or _fold(npc.get("estado")) in {"dormindo", "inconsciente", "desacordado"}:
@@ -207,8 +216,10 @@ def percepcao(world: dict) -> dict[str, str]:
 
 def temperamento(world: dict, nome: str) -> str:
     """honesto, corrupto ou neutro, pelos dados persistidos do NPC (papel, personalidade, perfil)."""
+    from app.engine.identidade import nome_conhecido
+
     npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome") == nome), {})
-    ator = next((a for a in npcs_engine.atores(world) if str(a.get("nomePublico")) == nome), {})
+    ator = next((a for a in npcs_engine.atores(world) if nome_conhecido(a) == nome), {})
     texto = _fold(" ".join(str(npc.get(k) or "") for k in ("papel", "personalidade", "notas", "objetivos")))
     if ator.get("perfil") in {"contrabandista", "assassino"} or re.search(r"\b(corrupt\w*|ganancios\w*|venal|suborn\w*|receptador|contrabandist\w*|chantag\w*)\b", texto):
         return "corrupto"
@@ -536,23 +547,35 @@ def _tipo_da_escolha(dedup: str | None) -> str:
     return partes[1] if len(partes) > 1 else ""
 
 
+def _relacao_da_pessoa(relacoes: dict[str, dict], nomes: list[str]) -> dict:
+    """As relações guardadas com cada nome da pessoa, somadas."""
+    soma: dict = {}
+    for nome in nomes:
+        for dim, valor in relacoes.get(chave_npc(nome), {}).items():
+            if dim != "nome" and isinstance(valor, (int, float)):
+                soma[dim] = soma.get(dim, 0) + valor
+    return soma
+
+
 def contexto(store, *, character_id: str, personagem: str, saga_id: str, world: dict) -> dict:
     """Seções do ECHO para a MEMÓRIA ESTRUTURADA e o mapa de certezas de cada NPC presente.
 
     Poucas consultas e limitadas: relações em uma consulta; memória por NPC presente (até 6);
     facções da região; consequências ativas (até 6).
     """
+    from app.engine.identidade import nomes_da_pessoa
     from app.memory import testemunhas
 
     campanha = campanha_de(world, saga_id)
     regiao = regiao_de(world)
     presentes = testemunhas(world)[:6]
-    relacoes = store.echo_relations(character_id, campanha, [chave_npc(n) for n in presentes])
+    nomes = {n: nomes_da_pessoa(world, n) for n in presentes}  # o que foi guardado com o codinome é da mesma pessoa
+    relacoes = store.echo_relations(character_id, campanha, [chave_npc(n) for todos in nomes.values() for n in todos])
     linhas_npc: list[str] = []
     certezas: dict[str, dict[str, int]] = {}
     for nome in presentes:
-        memorias = store.npc_memories(character_id, campanha, nome, limite=8)
-        rel = _resumo_relacao(relacoes.get(chave_npc(nome), {}))
+        memorias = [m for n in reversed(nomes[nome]) for m in store.npc_memories(character_id, campanha, n, limite=8)]
+        rel = _resumo_relacao(_relacao_da_pessoa(relacoes, nomes[nome]))
         certezas[nome] = {}
         for m in memorias:
             tipo = _tipo_da_escolha(m.get("escolha"))

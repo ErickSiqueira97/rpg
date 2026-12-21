@@ -46,7 +46,18 @@
     return { rotulo: "Pedir um rumo", nota: "grátis · sem gastar turno", rumo: true };
   }
 
-  const api = { pistasDoDiario, emAberto, ideiaRumo, ULTIMAS };
+  // Linha do tempo do Diário: só o que o motor registrou (marcos cumpridos e decisões), na ordem do turno. O resumo é
+  // frase da IA e podia contar o que não aconteceu. Sem Diário no save (anterior a ele), devolve null.
+  function linhaDoTempo(mundo) {
+    const entradas = mundo && mundo.diarioGuilda;
+    if (!Array.isArray(entradas)) return null;
+    const peso = { marco: 0, decisao: 1 }; // no mesmo turno, a decisão vem depois do que a liberou
+    return entradas.filter((e) => e.tipo in peso && !/\(pulado\)$/.test(e.texto))
+      .sort((a, b) => (a.turno || 0) - (b.turno || 0) || peso[a.tipo] - peso[b.tipo])
+      .map((e) => e.texto);
+  }
+
+  const api = { linhaDoTempo, pistasDoDiario, emAberto, ideiaRumo, ULTIMAS };
   raiz.rpgPontos = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

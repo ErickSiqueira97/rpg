@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 
 from app.engine.acao_comum import SOCIAL, _active_enemies, _enemy_key, _fold
+from app.engine.npcs import ator_do_inimigo
 from app.engine.rng import anotar
 
 NATURAL = 20
@@ -30,9 +31,12 @@ def chefe_de_pe(world: dict) -> dict | None:
     return chefe
 
 
-def citado(chefe: dict, texto: str) -> bool:
-    """O texto fala com o chefe: uma palavra do nome dele (4 letras ou mais), como em story.validate_narrator_patch."""
-    nome = {w for w in re.findall(r"\w+", _fold(str(chefe.get("nome") or ""))) if len(w) >= 4}
+def citado(chefe: dict, texto: str, world: dict | None = None) -> bool:
+    """O texto fala com o chefe: uma palavra do nome dele (4 letras ou mais), como em story.validate_narrator_patch.
+    Depois da revelação, o nome é o real e o codinome continua valendo: "o homem de capa" é o Contrabandista."""
+    ator = ator_do_inimigo(world or {}, chefe) or {}
+    codinome = ator.get("referencia") or ator.get("nomePublico") or ""
+    nome = {w for w in re.findall(r"\w+", _fold(f"{chefe.get('nome') or ''} {codinome}")) if len(w) >= 4}
     return bool(nome & set(re.findall(r"\w+", _fold(texto))))
 
 
@@ -43,7 +47,7 @@ def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
     if world.get("pvp") or isinstance(world.get("prova"), dict) or _active_enemies(world):
         return None  # na luta, quem cuida é a negociação (app/engine/combate_vivo.py)
     chefe = chefe_de_pe(world)
-    if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}"):
+    if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}", world):
         return None
     from app.engine.npcs import distracao_preparada, fala_com_testemunha
 

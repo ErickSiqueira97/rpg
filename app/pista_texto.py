@@ -47,11 +47,23 @@ def _textos_dos_marcos(world: dict) -> set[tuple[str, ...]]:
     return {_chave(t) for m in abertos for t in (m.get("rotulo"), objetivo_do_marco(roteiro, m["id"], ""))}
 
 
+def _com_desfecho(world: dict, updates: dict) -> dict:
+    """O mundo com o chefe já superado ou rendido, quando é este turno que o resolve (story.apply_engine_updates)."""
+    campo = "rendido" if updates.get("inimigoRendido") else "superado" if updates.get("inimigoSuperado") else ""
+    if not campo:
+        return world
+    return {**world, "inimigos": [{**e, campo: True} if e.get("final") else e for e in world.get("inimigos") or []]}
+
+
 def barrar(world: dict, updates: dict) -> None:
     """Tira das pistas aceitas a que repete um marco aberto ou afirma conclusão. Roda no fim da validação: a pista
     barrada ainda vale como relato para o motor creditar o marco com teste vencido, como antes."""
     if not updates.get("pistas"):
         return
+    from app.diario_guilda import passagem_desmentida
+
     marcos = _textos_dos_marcos(world)
+    depois = _com_desfecho(world, updates)
     updates["pistas"] = [p for p in updates["pistas"]
-                         if _chave(p) and _chave(p) not in marcos and not _AFIRMA.search(_corpo(p))]
+                         if _chave(p) and _chave(p) not in marcos and not _AFIRMA.search(_corpo(p))
+                         and not passagem_desmentida(depois, p)]

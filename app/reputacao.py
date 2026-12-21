@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import unicodedata
 
+from app.disposicao import confirmar
+
 INFAMIA_DO_CRIME = {"furto": 1, "agressao": 2, "roubo": 2, "homicidio": 3, "vandalismo": 1}
 CONSEQUENCIA_DO_CRIME = {"furto": "recusa", "vandalismo": "recusa", "agressao": "fuga", "roubo": "guarda",
                          "homicidio": "recompensa"}
@@ -74,12 +76,14 @@ def consequencia_do_crime(world: dict, crime: str, alvo: str, visto: bool) -> li
         linha = (f"⚖️ {alvo} viu o {nome_crime} e se recusa a negociar ou ajudar você daqui em diante." if alvo
                  else f"⚖️ O {nome_crime} foi visto: os mercadores de {onde} não negociam mais com você.")
         if npc is not None:
-            npc.update({"disposicao": "hostil", "recusa": True})
+            confirmar(npc, "hostil")
+            npc["recusa"] = True
     elif tipo == "fuga":
         linha = (f"⚖️ {alvo} foge apavorado e vai contar a todos o que você fez." if alvo
                  else f"⚖️ Quem viu a agressão fugiu e vai espalhar a notícia por {onde}.")
         if npc is not None:
-            npc.update({"disposicao": "apavorado", "local": "fugiu", "fugiu": True})
+            confirmar(npc, "apavorado")
+            npc.update({"local": "fugiu", "fugiu": True})
     elif tipo == "guarda":
         world["guardaAlerta"] = True
         linha = f"⚖️ A guarda de {onde} foi chamada: há guardas atrás de você."
@@ -139,7 +143,7 @@ def lembrar_npcs(sheet: dict, world: dict) -> list[str]:
         if not lembranca or npc.get("lembra") == lembranca.get("motivo"):
             continue
         disposicao = max(-3, min(3, int(lembranca.get("disposicao") or 0)))
-        npc["disposicao"] = DISPOSICOES[disposicao]
+        confirmar(npc, DISPOSICOES[disposicao])
         npc["lembra"] = lembranca.get("motivo") or ""
         if disposicao <= -2:
             npc["recusa"] = True

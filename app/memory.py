@@ -18,6 +18,7 @@ import logging
 import re
 import unicodedata
 
+from app.disposicao import confirmada
 from app.engine import npcs as npcs_engine
 from app.engine import objetos as objetos_engine
 
@@ -123,6 +124,8 @@ def testemunhas(world: dict) -> list[str]:
 def extrair(*, antes: dict, depois: dict, resolved: dict, player_text: str, beat: str, patch: dict,
             narracao_valida: bool, turno: int, personagem: str) -> dict:
     """Transforma o turno confirmado em eventos, fatos e conhecimentos (com idempotência)."""
+    from app.engine.identidade import nome_conhecido
+
     eventos: list[dict] = []
     conhecimentos: list[dict] = []
     local = str(depois.get("local") or depois.get("lugar") or "")
@@ -205,7 +208,7 @@ def extrair(*, antes: dict, depois: dict, resolved: dict, player_text: str, beat
     for ator in npcs_engine.atores(depois):
         antes_ator = next((a for a in npcs_engine.atores(antes) if a.get("id") == ator.get("id")), {})
         if int(ator.get("suspeita") or 0) > int(antes_ator.get("suspeita") or 0):
-            conhecimentos.append({"npc": str(ator.get("nomePublico")), "tipo": "suspeita",
+            conhecimentos.append({"npc": nome_conhecido(ator), "tipo": "suspeita",
                                   "conteudo": f"Desconfia de movimentação perto de {local or 'onde está'}.",
                                   "origem": "percepcao", "turno": turno, "evento_id": None})
 
@@ -230,7 +233,7 @@ def fatos_do_mundo(world: dict, turno: int) -> list[dict]:
             fato(f"npc:{_fold(npc['nome'])}", "local", f"{npc['nome']} está em {npc.get('local') or 'lugar desconhecido'}", "npc")
             if npc.get("disposicao"):
                 fato(f"npc:{_fold(npc['nome'])}", "disposicao", f"{npc['nome']}: {npc['disposicao']}", "relacao",
-                     origem="narrador", confianca="narrado")
+                     **({} if confirmada(npc) == npc["disposicao"] else {"origem": "narrador", "confianca": "narrado"}))
     for inimigo in world.get("inimigos") or []:
         estado = "derrotado" if int(inimigo.get("vida") or 0) <= 0 else ("superado" if inimigo.get("superado") else (
             "em combate" if inimigo.get("ativo") else "fora de combate"))
@@ -285,6 +288,14 @@ def _linha_evento(evento: dict) -> str:
     return f"- [#{evento['ordem']}{onde}; {selo}] {evento['descricao']}"
 
 
+def _saber_da_pessoa(store, saga_id: str, world: dict, nome: str) -> list[dict]:
+    """O que o NPC sabe, também o que foi guardado com o codinome antes da revelação: a pessoa é uma só."""
+    from app.engine.identidade import nomes_da_pessoa
+
+    itens = [i for n in nomes_da_pessoa(world, nome) for i in store.npc_knowledge(saga_id, n)]
+    return sorted(itens, key=lambda i: int(i.get("turno") or 0))
+
+
 def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int = 500,
               echo_secoes: list | None = None) -> dict:
     """Seleciona o que o narrador precisa, por prioridade, dentro do orçamento de tokens."""
@@ -319,7 +330,7 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
     conhecimento: dict[str, list[dict]] = {}
     linhas_npc = []
     for nome in testemunhas(world):
-        itens = store.npc_knowledge(saga_id, nome)
+        itens = _saber_da_pessoa(store, saga_id, world, nome)
         conhecimento[nome] = itens
         if itens:
             partes = [f"{i['tipo']}{' de ' + i['origem'] if i['tipo'] == 'recebido' else ''}: {i['conteudo']}" for i in itens[-5:]]
@@ -776,7 +787,7 @@ def transmissoes(store, saga_id: str, world: dict, patch: dict, turno: int) -> l
         sobre = [w for w in re.findall(r"[a-z]{5,}", _fold(item.get("sobre")))]
         if not de or not para or de == para or not sobre:
             continue
-        for saber in store.npc_knowledge(saga_id, de):
+        for saber in _saber_da_pessoa(store, saga_id, world, de):
             if saber["tipo"] in {"presenciado", "recebido", "conhecimento"} and any(w in _fold(saber["conteudo"]) for w in sobre):
                 novos.append({"npc": para, "tipo": "recebido", "conteudo": saber["conteudo"], "evento_id": saber["evento"],
                               "origem": de, "turno": turno})
