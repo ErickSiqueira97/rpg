@@ -142,7 +142,7 @@
     const fechar = m.estado === "lobby" && m.anfitriao;
     const ok = await rpgConfirmar({
       titulo: "Abandonar " + m.titulo + "?",
-      texto: fechar ? "A sala fecha: os convites e o código param de valer."
+      texto: fechar ? "A sala fecha: os convites e o link param de valer."
         : m.estado === "lobby" ? "Você sai da sala de espera. A aventura volta para Para jogar."
           : "Você sai da mesa e não volta para ela; a aventura volta para Para jogar, do começo. Se a noite vale pela Liga Ranqueada, sair no meio tira 1 Fragmento.",
       confirmar: "Abandonar", cancelar: "Voltar",
@@ -396,7 +396,7 @@
             const caixa = $("#saguao-convidar");
             if (caixa.tagName === "DETAILS") caixa.open = true;
             caixa.scrollIntoView({ block: "start", behavior: "smooth" });
-            const alvo = caixa.querySelector("#saguao-amigos button:not([disabled]), #saguao-nome");
+            const alvo = caixa.querySelector("#saguao-amigos button:not([disabled])") || $("#saguao-copiar-link");
             if (alvo) alvo.focus({ preventScroll: true });
           });
         } else livre.setAttribute("aria-label", "Assento livre");
@@ -413,7 +413,7 @@
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/anfitriao", { usuario: j.usuario })); }
         }), "botao-contorno"));
         acoes.push(botao("Remover", () => acao(async () => {
-          const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo código.",
+          const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo link.",
             confirmar: "Remover", cancelar: "Voltar" });
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/remover", { usuario: j.usuario })); }
         }), "botao-contorno"));
@@ -472,9 +472,8 @@
     aviso.hidden = iniciar.hidden || !iniciar.disabled;
     aviso.textContent = aviso.hidden ? "" : "Precisa de pelo menos " + (d.minimo || 2) + " prontos para começar (agora: " + aceitos.length + ").";
     if (d.discordUrl) $("#saguao-discord").href = d.discordUrl;
-    $("#saguao-whatsapp").hidden = !d.anfitriao || !d.codigo;  // o convite leva o código, que só o anfitrião tem
-    $("#saguao-codigo").hidden = !d.anfitriao;
-    // Chamar o grupo (só o anfitrião): amigos com 1 clique, nome e código.
+    linkDaSala(d);
+    // Chamar o grupo (só o anfitrião): os amigos, com 1 clique. Quem não é amigo entra pelo link.
     $("#saguao-convidar").hidden = !d.anfitriao;
     if (d.anfitriao) {
       avisarRecusas(d);
@@ -483,7 +482,6 @@
         amigosPedidoEm = Date.now();
         rpgAmigos.paraConvite().then((lista) => { amigosConvite = lista; if (mesaAtual && mesaAtual.estado === "lobby") desenharAmigosConvite(mesaAtual); }).catch(() => {});
       }
-      codigo(d);
     }
     chat(d);
   }
@@ -545,27 +543,17 @@
     $("#saguao-amigos-vazio").hidden = amigosConvite.length > 0;
   }
 
-  function linkConvite(cod) {
-    return location.origin + "/?sala=" + encodeURIComponent(cod);
-  }
-  // Sala que ficou sem código (passaram o anfitrião para você ou o código venceu): gera sozinho uma vez.
-  let codigoPedidoPara = "";
-  function codigo(d) {
-    const tem = Boolean(d.codigo);
-    if (!tem && codigoPedidoPara !== d.id) {
-      codigoPedidoPara = d.id;
-      post("/codigo").then((r) => { if (r && mesaAtual && mesaAtual.id === r.id) aplicar(r); }).catch(() => {});
-    }
-    $("#saguao-gerar-codigo").hidden = tem;
-    $("#saguao-codigo-caixa").hidden = !tem;
-    $("#saguao-codigo-acoes").hidden = !tem;
-    if (!tem) return;
-    $("#saguao-codigo-valor").textContent = d.codigo;
-    const horas = Math.max(1, Math.round((d.codigoExpira - Date.now() / 1000) / 3600));
-    $("#saguao-codigo-validade").textContent = "vale por " + horas + " h, até a sala começar ou fechar";
-    const texto = "Bora jogar comigo no RPG Multiverso? Entre na minha sala com o código " + d.codigo + ": " + linkConvite(d.codigo);
-    $("#saguao-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(texto);
-    $("#saguao-copiar").dataset.texto = texto;
+  // Link da sala (21/12, no lugar do código de 6 letras): só o anfitrião tem; vale 24 h, até a sala começar ou fechar.
+  // Copiar link, WhatsApp e Discord numa linha; o WhatsApp leva só o link.
+  function linkDaSala(d) {
+    const link = d.anfitriao && d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
+    $("#saguao-copiar-link").hidden = !link;
+    $("#saguao-whatsapp").hidden = !link;
+    $("#saguao-copiar-link").dataset.link = link;
+    if (!link) return;
+    $("#saguao-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(link);
+    const horas = Math.max(1, Math.round(((d.linkExpira || 0) - Date.now() / 1000) / 3600));
+    $("#saguao-copiar-link").title = "O link vale por " + horas + " h, até a sala começar ou fechar";
   }
 
   function chat(d) {
@@ -614,21 +602,10 @@
     if (mesaAtual) aplicar(await api("/api/grupos/" + mesaAtual.id));
   }
 
-  $("#saguao-nome-form").addEventListener("submit", (evento) => {
-    evento.preventDefault();
-    const nome = $("#saguao-nome").value.trim();
-    if (!nome || !mesaAtual) return;
-    acao(async () => {
-      aplicar(await post("/convidar", { usuario: nome }));
-      $("#saguao-nome").value = "";
-      say("Convite enviado para " + nome + ".");
-    });
-  });
-  $("#saguao-gerar-codigo").addEventListener("click", () => acao(async () => aplicar(await post("/codigo"))));
-  $("#saguao-copiar").addEventListener("click", () => acao(async () => {
-    const texto = $("#saguao-copiar").dataset.texto || "";
-    try { await navigator.clipboard.writeText(texto); say("Convite copiado. Cole no WhatsApp do grupo."); }
-    catch (e) { say("Não deu para copiar. O código é " + $("#saguao-codigo-valor").textContent + "."); }
+  $("#saguao-copiar-link").addEventListener("click", () => acao(async () => {
+    const link = $("#saguao-copiar-link").dataset.link || "";
+    try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
+    catch (e) { say("Não deu para copiar. O link da sala é " + link); }
   }));
   // UX5-05 (E3): no computador a conversa fica aberta na coluna da direita do saguão; no celular é uma gaveta.
   const chatLargo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
@@ -779,7 +756,7 @@
     const fechar = mesaAtual.estado === "lobby" && mesaAtual.anfitriao;
     const ok = await rpgConfirmar(fechar ? {
       titulo: "Fechar a sala?",
-      texto: "Os convites e o código param de valer. Para sair sem fechar, passe o papel de anfitrião antes.",
+      texto: "Os convites e o link da sala param de valer. Para sair sem fechar, passe o papel de anfitrião antes.",
       confirmar: "Fechar a sala",
       cancelar: "Ficar na sala",
     } : {

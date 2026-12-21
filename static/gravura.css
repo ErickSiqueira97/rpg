@@ -3767,9 +3767,6 @@ body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
 .saguao-linha { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0; }
 .saguao-linha input { flex: 1 1 10rem; min-width: 0; min-height: 2.75rem; margin: 0; }
 .saguao-linha button { min-height: 2.75rem; margin: 0; }
-.saguao-codigo { display: grid; gap: 0.4rem; justify-items: start; }
-.saguao-codigo p { margin: 0; }
-.saguao-codigo-valor { font: 400 var(--fs-3xl)/1 var(--titulo); letter-spacing: 0.22em; color: var(--carmim); user-select: all; }
 .botao-whatsapp {
   display: inline-flex; align-items: center; padding: 0 0.9rem; border: 1px solid var(--tinta); color: var(--tinta);
   text-decoration: none; font: 400 var(--fs-md)/1 var(--titulo);
@@ -3843,7 +3840,6 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 
 .hist-acao { padding: 0.6rem 0.9rem 0; }
 .hist-acao button { width: 100%; min-height: 2.75rem; margin: 0; }
-.saguao-codigo-topo[hidden] { display: none; }
 .saguao-aviso { margin: 0; font-weight: 600; color: var(--carmim); }
 
 /* =====================================================================

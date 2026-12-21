@@ -106,11 +106,11 @@ async def test_abrir_a_sala_tira_o_pendente_e_o_aviso(sala):
 
 
 @pytest.mark.asyncio
-async def test_entrar_pelo_codigo_nao_fica_pendente(sala):
+async def test_entrar_pelo_link_nao_fica_pendente(sala):
     client, p, _clock = sala
     r = await _post(client, p, "rizzo", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"], "convidados": []})
-    gid, codigo = r.json()["id"], r.json()["codigo"]
-    assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo})).status_code == 200
+    gid, link = r.json()["id"], r.json()["link"]
+    assert (await _post(client, p, "teemo", "/api/salas/entrar", {"token": link})).status_code == 200
     host = (await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])).json()
     assert _jogador(host, "teemo")["pendente"] is False
 

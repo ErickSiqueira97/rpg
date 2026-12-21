@@ -139,14 +139,11 @@ async function coberturaDoCta(p) {
     const topos = new Set(vis.map((f) => Math.round(f.getBoundingClientRect().top)));
     const ver = document.querySelector("#grupo-catalogo .carrossel-ver-todas");
     return { modos: modos.checkVisibility(), linhas: topos.size, vis: vis.length, ver: ver && ver.checkVisibility() ? ver.textContent : "",
-      codigo: document.querySelector("#amigos-codigo-form").checkVisibility(), telas: document.documentElement.scrollHeight / innerHeight };
+      codigo: Boolean(document.querySelector("#amigos-codigo-form")), telas: document.documentElement.scrollHeight / innerHeight };
   });
   ok(c.modos && !c.codigo, "1440x900 Campanha com o seletor Abrir sala | Entrar com código | Minhas mesas, um modo por vez");
   ok(c.linhas === 1 && /^Ver todas \(\d+\)$/.test(c.ver), `1440x900 Campanha: 1 linha (${c.vis} cartões) + "${c.ver}" · ${c.telas.toFixed(2)} telas`);
   await p.screenshot({ path: `${out}/campanha-1440.png`, fullPage: true });
-  await p.evaluate(() => document.querySelector("#grupo-modo-codigo").click()); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => document.querySelector("#amigos-codigo-form").checkVisibility() && !document.querySelector("#grupo-form").checkVisibility()),
-    "1440x900 \"Entrar com código\" mostra só o código");
   await ctx.close();
 }
 

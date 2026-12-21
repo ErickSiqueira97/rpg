@@ -1,12 +1,14 @@
-"""Saguão do grupo (a mesa em lobby): sala sem convidado, convite por amigo e por código, assentos,
+"""Saguão do grupo (a mesa em lobby): sala sem convidado, convite por amigo e pelo link da sala, assentos,
 remover e passar anfitrião, só o anfitrião começa com 2+ prontos, chat com limites e sala parada fecha."""
+
+import re
 
 import httpx
 import pytest
 
 from app.config import Settings
 from app.factory import create_app
-from app.grupo import CHAT_GUARDAR, CODIGO_SEGUNDOS, SALA_INATIVA_SEGUNDOS
+from app.grupo import CHAT_GUARDAR, LINK_SEGUNDOS, SALA_INATIVA_SEGUNDOS
 
 SHEET = {
     "nome": "", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
@@ -128,35 +130,39 @@ async def test_trocar_heroi_na_sala(sala):
     assert alheio.status_code == 404
 
 
+async def _entrar(client, p, quem, token):
+    return await _post(client, p, quem, "/api/salas/entrar", {"token": token})
+
+
 @pytest.mark.asyncio
-async def test_criar_ja_devolve_codigo_de_6_letras(sala):
-    """Sala aberta sozinho (sem convite) já nasce com o código: o anfitrião não precisa clicar para gerar."""
+async def test_criar_ja_devolve_o_link_da_sala(sala):
+    """Sala aberta sozinho (sem convite) já nasce com o link: o anfitrião não precisa clicar para gerar."""
     client, p, _clock, _app = sala
     d = await _abrir(client, p)
-    codigo = d["codigo"]
-    assert len(codigo) == 6 and codigo.isalpha() and codigo.isupper()
-    assert d["codigoExpira"] > 0
-    # É o mesmo que o saguão mostra e o mesmo que /codigo devolve (reusa gerar_codigo).
-    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["codigo"] == codigo
-    assert (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/codigo")).json()["codigo"] == codigo
-    # O código já funciona para entrar.
-    r = await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo})
-    assert r.status_code == 200 and r.json()["id"] == d["id"] and r.json()["codigo"] == ""
-    # Com convidados também nasce com código (mesa única: fecha a primeira sala antes de abrir outra).
+    token = d["link"]
+    # Token longo e aleatório (não é mais o código de 6 letras digitável): não dá para adivinhar nem varrer.
+    assert len(token) >= 24 and re.fullmatch(r"[A-Za-z0-9_-]+", token)
+    assert d["linkExpira"] > 0 and "codigo" not in d and "codigoExpira" not in d
+    # É o mesmo que o saguão mostra.
+    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == token
+    # O link já funciona para entrar.
+    r = await _entrar(client, p, "teemo", token)
+    assert r.status_code == 200 and r.json()["sala"] == "mesa" and r.json()["id"] == d["id"] and r.json()["link"] == ""
+    # Com convidados também nasce com link, e cada sala tem o seu (mesa única: fecha a primeira antes).
     await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/sair")
     d2 = await _abrir(client, p, ["sasa"])
-    assert len(d2["codigo"]) == 6 and d2["codigo"] != codigo
+    assert d2["link"] and d2["link"] != token
 
 
-def test_saguao_mostra_codigo_no_topo_e_motivo_do_comecar_desativado():
+def test_saguao_mostra_o_link_no_topo_e_motivo_do_comecar_desativado():
     from pathlib import Path
 
     html = Path("static/index.html").read_text(encoding="utf-8")
     grupo = Path("static/grupo.js").read_text(encoding="utf-8")
-    # Código logo abaixo de "Sala de espera", antes dos assentos e do "Começar campanha".
+    # O bloco do link logo abaixo de "Sala de espera", antes dos assentos e do "Começar campanha".
     i_titulo = html.index('class="saguao-titulo">Sala de espera')
-    i_codigo = html.index('id="saguao-codigo"')
-    assert i_titulo < i_codigo < html.index('id="saguao-assentos"') < html.index('id="grupo-iniciar"')
+    i_link = html.index('id="saguao-copiar-link"')
+    assert i_titulo < i_link < html.index('id="saguao-assentos"') < html.index('id="grupo-iniciar"')
     assert html.index('id="saguao-whatsapp"') < html.index('id="saguao-assentos"')
     # O motivo do botão desativado aparece na tela (o title não aparece no toque).
     assert 'id="grupo-iniciar-aviso"' in html and "Precisa de pelo menos" in grupo
@@ -166,84 +172,126 @@ def test_saguao_mostra_codigo_no_topo_e_motivo_do_comecar_desativado():
     assert "mesa: m.lugares >= 2 ? m.id : null" in aventuras and "mesa: proximo && proximo.roteiroId" in aventuras and "mesa: c.id" in aventuras
 
 
+def test_nenhuma_tela_pede_codigo_nem_nome_para_entrar_ou_convidar():
+    """Direção do Erick (21/12): entra-se na sala pelo link ou pelo convite de amigo; nada de código nem de nome digitado."""
+    from pathlib import Path
+
+    html = Path("static/index.html").read_text(encoding="utf-8")
+    js = {n: Path(f"static/{n}").read_text(encoding="utf-8") for n in ("grupo.js", "amigos.js", "aventuras.js")}
+    for some in ("saguao-codigo", "saguao-gerar-codigo", "saguao-nome", "amigos-codigo", "mesa-codigo", "Código da sala",
+                 "Convidar pelo nome", "Entrar numa sala com o código"):
+        assert some not in html, some
+        assert all(some not in fonte for fonte in js.values()), some
+    assert "/entrar-codigo" not in js["amigos.js"] and '"/codigo"' not in js["grupo.js"]
+    # O WhatsApp leva só o link da sala.
+    assert '"https://wa.me/?text=" + encodeURIComponent(link)' in js["grupo.js"]
+    assert "/api/salas/entrar" in js["amigos.js"]
+
+
 @pytest.mark.asyncio
-async def test_codigo_da_sala_entra_e_expira(sala):
+async def test_rotas_do_codigo_sairam(sala):
+    client, p, _clock, _app = sala
+    d = await _abrir(client, p)
+    assert (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/codigo")).status_code in {404, 405}
+    assert (await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": "ABCDEF"})).status_code in {404, 405}
+
+
+@pytest.mark.asyncio
+async def test_link_da_sala_entra_e_vence(sala):
     client, p, clock, _app = sala
     d = await _abrir(client, p)
-    gid = d["id"]
-    assert (await _post(client, p, "sasa", f"/api/grupos/{gid}/codigo")).status_code == 403  # só o anfitrião
-    codigo = (await _post(client, p, "rizzo", f"/api/grupos/{gid}/codigo")).json()["codigo"]
-    assert len(codigo) == 6 and codigo.isalpha() and codigo.isupper()
-    # Gerar de novo enquanto vale devolve o mesmo código.
-    assert (await _post(client, p, "rizzo", f"/api/grupos/{gid}/codigo")).json()["codigo"] == codigo
+    gid, token = d["id"], d["link"]
+    # Só o anfitrião vê o link.
+    await _entrar(client, p, "sasa", token)
+    assert (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()["link"] == ""
+    await _post(client, p, "sasa", f"/api/grupos/{gid}/sair")
     # Precisa estar logado.
     client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
-    assert (await client.post("/api/grupos/entrar-codigo", json={"codigo": codigo})).status_code == 401
-    # Entra (minúsculas e espaço valem) e já senta com o herói que serve (Fase 1d: antes ficava como convite pendente).
-    r = await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": " " + codigo.lower()})
-    assert r.status_code == 200 and r.json()["id"] == gid and r.json()["codigo"] == ""  # só o anfitrião vê o código
-    assert r.json()["meuEstado"] == "aceito"
-    assert next(j for j in r.json()["jogadores"] if j["usuario"] == "sasa")["estado"] == "aceito"
-    # Entrar de novo não duplica.
-    again = await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": codigo})
-    assert [j["usuario"] for j in again.json()["jogadores"]] == ["rizzo", "sasa"]
-    # Código errado: mensagem neutra.
-    errado = await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": "ZZZZZZ"})
-    assert errado.status_code == 404 and errado.json()["codigo"] == "codigo"
-    # Vence em 24 h (a sala continua aberta porque alguém está nela).
-    for _ in range(int(CODIGO_SEGUNDOS // (20 * 60)) + 1):
+    assert (await client.post("/api/salas/entrar", json={"token": token})).status_code == 401
+    # Entra e já senta com o herói que serve.
+    r = await _entrar(client, p, "lia", token)
+    assert r.status_code == 200 and r.json()["id"] == gid and r.json()["meuEstado"] == "aceito"
+    assert next(j for j in r.json()["jogadores"] if j["usuario"] == "lia")["estado"] == "aceito"
+    assert sum("entrou pelo link" in m["texto"] for m in r.json()["chat"]) == 2
+    # Abrir o link de novo não duplica nem repete o recado.
+    again = await _entrar(client, p, "lia", token)
+    assert [j["usuario"] for j in again.json()["jogadores"]] == ["rizzo", "lia"]
+    assert sum("lia entrou pelo link" in m["texto"] for m in again.json()["chat"]) == 1
+    # Link que não existe: mensagem neutra.
+    errado = await _entrar(client, p, "teemo", "x" * 24)
+    assert errado.status_code == 404 and errado.json()["codigo"] == "link"
+    # Vence em 24 h (a sala continua aberta porque alguém está nela): mensagem clara, sem entrar.
+    for _ in range(int(LINK_SEGUNDOS // (20 * 60)) + 1):
         clock.t += 20 * 60
-        await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])
-    vencido = await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo})
-    assert vencido.status_code == 404
+        await client.get(f"/api/grupos/{gid}", headers=p["lia"]["h"])
+    vencido = await _entrar(client, p, "teemo", token)
+    assert vencido.status_code == 410 and vencido.json()["codigo"] == "link_vencido" and "venceu" in vencido.json()["mensagem"]
+    # O saguão do anfitrião ganha um link novo, que vale.
+    novo = (await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])).json()["link"]
+    assert novo and novo != token
+    assert (await _entrar(client, p, "teemo", novo)).json()["meuEstado"] == "aceito"
 
 
 @pytest.mark.asyncio
-async def test_codigo_vence_quando_a_sala_comeca_enche_ou_fecha(sala):
+async def test_link_nao_entra_quando_a_sala_comeca_enche_ou_fecha(sala):
     client, p, _clock, app = sala
     d = await _abrir(client, p, ["sasa"])
-    gid = d["id"]
-    codigo = (await _post(client, p, "rizzo", f"/api/grupos/{gid}/codigo")).json()["codigo"]
+    gid, token = d["id"], d["link"]
     await _post(client, p, "sasa", f"/api/grupos/{gid}/aceitar", {"personagemId": p["sasa"]["c"]})
     await _post(client, p, "rizzo", f"/api/grupos/{gid}/iniciar")
-    assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo})).status_code == 404
-    # Fechar (anfitrião sai da sala) também vence o código.
+    comecou = await _entrar(client, p, "teemo", token)
+    assert comecou.status_code == 409 and comecou.json()["codigo"] == "link_comecou" and "começou" in comecou.json()["mensagem"]
+    assert all(j["usuario"] != "teemo" for j in (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()["jogadores"])
+    # Quem já está na mesa e abre o link de novo vai para a mesa.
+    voltou = await _entrar(client, p, "sasa", token)
+    assert voltou.status_code == 200 and voltou.json()["id"] == gid and voltou.json()["estado"] == "ativo"
+    # Fechar (anfitrião sai da sala) também tira o valor do link.
     await _post(client, p, "rizzo", f"/api/grupos/{gid}/sair")  # mesa única: sai da campanha antes de abrir outra sala
     d2 = await _abrir(client, p)
-    codigo2 = (await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/codigo")).json()["codigo"]
     await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/sair")
-    assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo2})).status_code == 404
+    fechou = await _entrar(client, p, "teemo", d2["link"])
+    assert fechou.status_code == 410 and fechou.json()["codigo"] == "link_fechou" and "fechou" in fechou.json()["mensagem"]
     # Cheia: 8 assentos ocupados.
-    store = app.state.store
     nomes = []
     for i in range(7):
         nome = f"extra{i}"
         await client.post("/api/cadastro", json={"usuario": nome, "senha": "segredo"})
         nomes.append(nome)
     d3 = await _abrir(client, p, nomes)
-    codigo3 = (await _post(client, p, "rizzo", f"/api/grupos/{d3['id']}/codigo")).json()["codigo"]
-    cheia = await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo3})
-    assert cheia.status_code == 409 and store is not None
+    cheia = await _entrar(client, p, "teemo", d3["link"])
+    assert cheia.status_code == 409 and cheia.json()["codigo"] == "lotada" and app.state.store is not None
 
 
 @pytest.mark.asyncio
-async def test_removido_nao_volta_pelo_mesmo_codigo(sala):
+async def test_passar_anfitriao_mantem_o_link(sala):
+    client, p, _clock, _app = sala
+    d = await _abrir(client, p, ["sasa"])
+    await _post(client, p, "sasa", f"/api/grupos/{d['id']}/aceitar", {"personagemId": p["sasa"]["c"]})
+    await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/anfitriao", {"usuario": "sasa"})
+    # O novo anfitrião vê o mesmo link; o antigo não vê mais.
+    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["sasa"]["h"])).json()["link"] == d["link"]
+    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == ""
+    assert (await _entrar(client, p, "teemo", d["link"])).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_removido_nao_volta_pelo_mesmo_link(sala):
     client, p, _clock, _app = sala
     d = await _abrir(client, p)
-    codigo = (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/codigo")).json()["codigo"]
-    await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": codigo})
+    await _entrar(client, p, "sasa", d["link"])
     await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/remover", {"usuario": "sasa"})
-    assert (await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": codigo})).status_code == 404
-    # O anfitrião pode chamar de volta pelo nome.
+    r = await _entrar(client, p, "sasa", d["link"])
+    assert r.status_code == 404 and r.json()["codigo"] == "link"  # neutro: não revela a sala
+    # O anfitrião pode chamar de volta (convite de amigo).
     assert (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/convidar", {"usuario": "sasa"})).status_code == 200
 
 
 @pytest.mark.asyncio
-async def test_muitas_tentativas_de_codigo_param(sala):
+async def test_muitos_links_que_nao_valem_param(sala):
     client, p, _clock, _app = sala
     for _ in range(10):
-        assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": "QWERTY"})).status_code == 404
-    assert (await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": "QWERTY"})).status_code == 429
+        assert (await _entrar(client, p, "teemo", "Q" * 24)).status_code == 404
+    assert (await _entrar(client, p, "teemo", "Q" * 24)).status_code == 429
 
 
 @pytest.mark.asyncio
@@ -306,14 +354,14 @@ def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
     grupo = Path("static/grupo.js").read_text(encoding="utf-8")
     css = Path("static/gravura.css").read_text(encoding="utf-8")
     assert 'data-tela="amigos"' in html and 'data-contador="amigos"' in html and 'src="/static/amigos.js' in html
-    assert "Você ainda não tem amigos. Convide alguém pelo nome ou pelo código." in html
+    assert "Você ainda não tem amigos. Adicione alguém pelo nome ou jogue junto pelo link de uma sala." in html
     assert 'id="campanha-rolando"' in html and "Sua mesa em grupo está rolando" in html
     assert 'id="saguao-assentos"' in html and 'id="saguao-chat-texto" maxlength="300"' in html
     assert '"Começar " + que(d)' in grupo and 'id="grupo-fim-amigos"' in html
     # Só texto: nada de innerHTML (link no chat não vira clicável) e nenhuma notificação push.
     for js in (amigos, grupo):
         assert "innerHTML" not in js and "Notification" not in js and "serviceWorker" not in js
-    assert "/api/amigos/avisos" in amigos and "/api/grupos/entrar-codigo" in amigos and "?sala=" in grupo
+    assert "/api/amigos/avisos" in amigos and "/api/salas/entrar" in amigos and "?sala=" in grupo
     assert "/iniciar" in grupo  # começa pela rota que já existia
     # Barra de baixo do celular com uma coluna por aba.
     abas = html.split('class="lobby-abas"')[1].split("</div>")[0].count('role="tab"')

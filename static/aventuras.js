@@ -92,11 +92,7 @@ const ESTILO = `
 #lobby .mesa-linha-info > * { margin: 0; overflow-wrap: anywhere; }
 #lobby .mesa-linha-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 #lobby .mesa-linha-acoes > * { flex: 1 1 auto; margin: 0; min-height: 2.75rem; }
-#lobby .mesa-codigo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.5rem; margin: 1rem 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
-#lobby .mesa-codigo label { grid-column: 1 / -1; margin: 0; }
-#lobby .mesa-codigo :is(input, button) { margin: 0; min-height: 2.75rem; width: 100%; }
 @media (max-width: 40rem) { #lobby .mesa-linha-acoes { flex: 1 1 100%; } }
-@media (min-width: 48rem) { #lobby .mesa-codigo { max-width: 30rem; } }
 #lobby .mesa-erro { margin: 0 0 0.75rem; color: var(--carmim-texto, var(--carmim)); text-align: center; }
 #lobby .mesa-erro[hidden] { display: none; }
 #lobby .mesa-erro p { margin: 0 0 0.5rem; }
