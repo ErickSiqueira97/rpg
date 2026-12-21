@@ -88,6 +88,18 @@ def posicoes(e: dict) -> list[tuple[int, int]]:
     return out
 
 
+def consumiveis_entregues(e: dict, catalogo: dict | None = None) -> list[str]:
+    """recompensa.consumivel vira nomes na entrega (uma vez por herói, na conclusão): o nome do catálogo, repetido
+    pela quantidade, como a mochila guarda pilhas. Não vira equipamento nem item de bônus fixo."""
+    c = (e.get("recompensa") or {}).get("consumivel")
+    if not c:
+        return []
+    from scripts.gerador.entrada import consumiveis_do_jogo
+
+    nome = (consumiveis_do_jogo() if catalogo is None else catalogo)[c["catalogo"]]["nome"]
+    return [nome] * int(c.get("quantidade", 1))
+
+
 def missao_json(e: dict, info_assets: dict) -> dict:
     """O arquivo data/missoes/<id>.json que app/missoes_geradas.py carrega."""
     from scripts.gerador.entrada import TIPOS_MARCO
@@ -126,7 +138,10 @@ def missao_json(e: dict, info_assets: dict) -> dict:
         dados["item"] = {**{k: item[k] for k in CAMPOS_ITEM if k in item},
                          "catalogo": {"raridade": item["raridade"], "origem": ["recompensa"], "descricao": item["descricao"]}}
         dados["item_apelidos"] = list(item.get("apelidos") or [])
-        dados["entrega"] = {"poderes": list((e.get("recompensa") or {}).get("poderes") or []), "itens": [item["nome_entrega"]]}
+    entregues = [item["nome_entrega"]] if item else []
+    entregues += consumiveis_entregues(e)
+    if entregues:
+        dados["entrega"] = {"poderes": list((e.get("recompensa") or {}).get("poderes") or []), "itens": entregues}
     if info_assets.get("banner"):
         dados["banner"] = f"{e['id']}.svg"
     dados["molde"] = {

@@ -32,7 +32,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 | Missão solo | 3 / 3 | 2 / 2 | 3 / 3 | 3 / 3 | 7 / 7 | 4 / 4 | 0 / 2 |
 | Contrato da Guilda | 2 / 2 | 2 / 2 | 2 / 3 | 4 / 4 | 3 / 6 | 1 / 4 | 0 / 2 |
 
-(hoje / alvo; A Cicatriz e O sinal do farol não têm rank no código e contam como E.)
+(hoje / alvo; A Cicatriz não tem rank mínimo no código e conta como E. O sinal do farol tem rank mínimo E desde o portão do jogador novo, PR1.)
 
 ## O que ainda falta — lista fechada
 
@@ -150,9 +150,11 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] Relato do Wendel, parte 3 (13/12): loop na decisão final da Urna. "Sigo/espero o Joaquim" não leva mais o herói à cena antiga pelo local velho do NPC; o motor aceita, na segunda insistência do narrador, o marco de NPC com segredo (revela o NPC) e o do inimigo que a história contornou; o recado da recusa não manda voltar a cenas antigas; "espalho/sepulto" decidem no desfecho — PR #194.
 - [x] Fim liberado (14/12, relato do Wendel nos Herdeiros, Ato 1): regra geral para qualquer missão. Duas recusas de encerramento, duas decisões antes da hora, decisão sem volta parada ou 8 turnos sem marco (fora de combate e de viagem) liberam o fim; os marcos do meio que faltam ficam "contornados pela história" e a decisão fecha a missão. Chips da decisão saem do próprio roteiro; mesa em grupo passa a ter desfecho — PR #222.
 - [x] XP pelo que foi jogado (15/12, relato do Wendel no cerco de Pedralva, rank B fechado com 4 testes e uma conversa): passo do meio "contornado pela história" pelo fim liberado não paga XP. Cada passo narrativo contornado tira 25%, com piso de 25%; Runas não mudam. O chefe nunca é pulado: o fim liberado fecha só os passos de história e traz o chefe cara a cara. Convencer o chefe só com 20 natural (fora da luta ou negociando na luta); se a conversa fora da luta falha, ele começa a iniciativa e ataca. Convencer fora da luta tira 25% do XP; matar ou render na luta paga cheio (save antigo com chefe contornado: 50%). Vale no solo e na mesa em grupo — PR #227.
-- [x] Teto diário de XP (15/12, decisão do Erick: Wendel no nível 10 jogando um ato a cada ~25 minutos): cada conclusão paga o mesmo, mas a partir do nível 5 o herói sobe no máximo um nível por dia; o excedente paga 10%. Solo e mesa em grupo; Runas não mudam — PR #232.
+- [x] Teto diário de XP (15/12, decisão do Erick: Wendel no nível 10 jogando um ato a cada ~25 minutos): cada conclusão paga o mesmo, mas a partir do nível 5 o herói sobe no máximo um nível por dia; o excedente paga 10%. Solo e mesa em grupo; Runas não mudam — PR #232. Estendido em 20/12 (decisão do Erick, começo gradual): o teto vale desde o nível 1, com um nível por dia do 1 ao 4.
 - [x] "Observar a cena" não é atalho (15/12, relato do Wendel, "muito roubada"): o olhar geral da cena (o lugar, em volta, "o que pode me ajudar") rola o teste, mas não conta como progresso da missão: não fecha passo, não marca objetivo pela pista nem encerra. Ainda libera a pista de observar do NPC presente; no crítico, só mais uma de observar. Ação com alvo segue igual — PR #231.
 - [x] Atalho e Percepção isolada não fecham marco (20/12, relato do Wendel): ir até o lugar repetindo o objetivo ("Sigo para X para examinar Y") ou só olhar e escutar não cumpre passo da missão, mesmo com teste vencido; fecha a ação jogada (examinar, interrogar, vasculhar). Marcos em que andar ou ver é o feito seguem iguais (`app/marco_acao.py`) — PR da branch `caju/wendel-acoes-rapidas` (trocar pelo número ao abrir).
+- [x] Pista "validada" não é marco (20/12, relato do Wendel no relicário perdido): o motor estava certo; a pista perde o selo de conclusão e não entra se repetir um marco aberto, o prompt proíbe dizer que marcou, a pista sem crédito de marco aparece neutra e o que falta no objetivo pendente fica no painel Missão e no mapa — branch `caju/pista-marco-comunicacao` (trocar pelo número do PR ao abrir).
+- [x] Chegar ao local final não toma a decisão (21/12, playtest de produção do Farol): o botão do mapa ("Sigo para X para decidir Y") concluía a missão sem apresentar as saídas, nos 366 roteiros com decisão final. Agora a chegada apresenta a escolha e só a saída dita conclui; nome de lugar e "ainda não decidi" também não decidem — PR #346.
 
 ### 5j. Plano de melhoria de 11/12 (auditoria do main a21cc7e): Fase 1, um PR por item
 - [x] A: CI verde. O teste das pinturas das sagas pula só As Fendas do Chamado e Os Herdeiros do Inverno Parado, numa lista de pendências explícita (`PINTURAS_PENDENTES` em `tests/test_banners.py`); outro teste falha quando uma delas for pintada, para lembrar de tirar da lista — PR #142.
@@ -315,7 +317,7 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] PR inicial: conversão das fichas, a Caçada, a ação especial do inimigo e as lutas por rank — PR #271.
   - [x] Lote 1: feras e enxames (50 caçáveis; CR 0, montarias e marinhas adiadas), PR #272.
   - [x] Lote 2: humanoides e licantropos (19 foras da lei e 5 licantropos; gente comum e da lei fica fora), PR #276.
-  - [ ] Lote 3: monstruosidades e aberrações.
+  - [x] Lote 3: monstruosidades e aberrações (37; Aboleth vai ao Lote 8, Merrow adiado), PR #315.
   - [ ] Lote 4: mortos-vivos, limos, plantas e constructos.
   - [ ] Lote 5: fadas, elementais e gigantes.
   - [ ] Lote 6: celestiais e corruptores.
@@ -328,7 +330,9 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
     ligadas ao SRD) e a Varinha dos Dardos de Tinta — PR #278.
   - [x] Lote M3: as 55 magias de círculo 2 (9 técnicas novas nas Vias, 33 pergaminhos, 3 técnicas que já existiam
     ligadas ao SRD; a Arma do Lume é a primeira técnica que chama um aliado) — PR #279.
-  - [ ] Lotes M4 a M7: círculos 3 a 9 (o dardo no M4; as convocações viram técnica que chama um aliado).
+  - [x] Lote M4: as 39 magias de círculo 3 (9 técnicas novas nas Vias, 19 pergaminhos, 3 técnicas que já existiam
+    ligadas ao SRD e 5 juntadas em técnicas de antes) e a Azagaia do Relâmpago — PR #283, reaplicado no PR #318.
+  - [ ] Lotes M5 a M7: círculos 4 a 9 (as convocações viram técnica que chama um aliado).
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
 

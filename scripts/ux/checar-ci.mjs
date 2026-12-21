@@ -43,11 +43,38 @@ async function emAndamento(p) {
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
   await p.waitForTimeout(600);
   await p.evaluate(() => document.querySelector("#aventuras-vista-andamento").click());
-  await p.waitForFunction(() => [...document.querySelectorAll("#aventuras-painel-andamento button")].some((e) => /Continuar/.test(e.textContent) && e.checkVisibility()),
+  await p.waitForFunction(() => [...document.querySelectorAll("#aventuras-painel button")].some((e) => /Continuar/.test(e.textContent) && e.checkVisibility()),
     null, { timeout: 8000 }).catch(() => {});
-  await p.evaluate(() => [...document.querySelectorAll("#aventuras-painel-andamento button")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
+  await p.evaluate(() => [...document.querySelectorAll("#aventuras-painel button")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
   await p.waitForSelector("#retomar-dialog[open] [data-retomar=continuar]", { timeout: 5000 }).catch(() => {});
   await p.evaluate(() => document.querySelector("#retomar-dialog[open] [data-retomar=continuar]")?.click());
+}
+
+// Mapa na frente da missão (16/12, PR #275): no computador, o painel (Missão com o mapa, Mochila, Técnicas, Diário) fica
+// na coluna ao lado e nunca cobre a narração nem a ação. Caixa que não aparece é falha, não passe livre.
+const corta = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+async function semSobreposicao(p, tag, largura) {
+  await p.setViewportSize({ width: largura, height: 900 });
+  await p.waitForTimeout(400);
+  for (const aba of ["missao", "inventario", "tecnicas", "diario"]) {
+    await p.evaluate((a) => document.querySelector("#tab-" + a)?.click(), aba);
+    await p.waitForTimeout(250);
+    const r = await p.evaluate((a) => {
+      const caixa = (sel) => { const e = document.querySelector(sel); if (!e || !e.checkVisibility()) return null;
+        const c = e.getBoundingClientRect(); return c.width && c.height ? { x: c.x, y: c.y, w: c.width, h: c.height } : null; };
+      return { aba: caixa("#painel-" + a), log: caixa("#jogo .coluna-log"), painel: caixa("#coluna-painel"), acao: caixa("#acao"),
+        narracao: caixa("#jogo .log-moldura"), mapa: caixa("#missao-mapa .mp-quadro") || caixa("#missao-mapa") };
+    }, aba);
+    const livre = (a) => Boolean(a && r.acao && r.narracao && !corta(a, r.acao) && !corta(a, r.narracao));
+    const lado = Boolean(r.log && r.painel && r.painel.x >= r.log.x + r.log.w - 1);
+    ok(r.aba, `${tag} mesa (${aba}): a aba abre no painel`);
+    ok(lado, `${tag} mesa (${aba}): o painel fica na coluna ao lado da cena` + (lado ? "" : " " + JSON.stringify(r)));
+    ok(livre(r.painel), `${tag} mesa (${aba}): o painel não cobre a narração nem a ação`);
+    if (aba === "missao") ok(livre(r.mapa), `${tag} mesa: o mapa não cobre a narração nem a ação`);
+  }
+  await p.evaluate(() => document.querySelector("#tab-missao")?.click());
+  await p.waitForTimeout(250);
+  await p.screenshot({ path: `${out}/mesa-paineis-${tag}.png` });
 }
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -107,10 +134,10 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
   // Fase 4.1: a aba Saga saiu; sagas, missões e contratos moram em Aventuras (Para jogar, uma seção por tipo).
   await aba("aventuras"); await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
-  await tela(p, erros, "aventuras", "#aventuras-preparar .achar");
+  await tela(p, erros, "aventuras", "#aventuras-ranks");
   await p.evaluate(() => document.querySelector("#aventuras-vista-andamento")?.click()); await p.waitForTimeout(500);
-  ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras .carta-carrossel")?.checkVisibility())),
-    `${tag} aventuras: Em andamento mostra a saga começada`);
+  ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras-lista .carta-carrossel")?.checkVisibility())),
+    `${tag} aventuras: Em andamento mostra a aventura começada`);
   await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
@@ -128,6 +155,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await emAndamento(m.p);
   await m.p.waitForTimeout(1200);
   await tela(m.p, m.erros, "mesa", "#jogo");
+  if (w >= 1280) for (const largura of [1280, 1440]) await semSobreposicao(m.p, `${largura}-${tema}`, largura);
   await m.ctx.close();
 }
 // Bug 3 do playtest de 15/12: em 1920×959 o painel da missão ocupava a largura toda e o mapa cobria a narração e os

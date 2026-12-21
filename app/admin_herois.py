@@ -136,7 +136,8 @@ def extras_ficha(character, d: dict) -> dict:
     return {
         "via": ident.get("via") or "", "traco": ident.get("traco") or "",
         "rank": guilda.estado(sheet)["rank"], "faixa": guilda.rank_por_nivel(nivel),
-        "origemAtributos": [{k: a[k] for k in ("nome", "base", "raca", "origem", "classe", "outros")}
+        "origemAtributos": [{**{k: a[k] for k in ("nome", "base", "raca", "origem", "classe", "outros")},
+                             "equipamento": a.get("equipamento", 0)}
                             for a in d.get("atributos") or []],
         "trilha": _trilha(d),
         **_tecnicas(character),

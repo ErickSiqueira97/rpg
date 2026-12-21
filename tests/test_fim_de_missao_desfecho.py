@@ -7,13 +7,14 @@ import json
 import httpx
 import pytest
 
+from conftest import farol_sem_atores  # noqa: E402
 from app import desfecho
 from app.catalog import ensure_level_one_marks
 from app.config import Settings
 from app.engine.resolve import resolve_action
 from app.engine.sheet import blank_sheet
 from app.factory import create_app
-from app.missions import SAL, STARTER
+from app.missions import SAL
 from app.story import Character, format_world, initial_world, validate_narrator_patch
 
 ATTRS = {"forca": 14, "agilidade": 16, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 10}
@@ -281,7 +282,7 @@ def _resolver(world, acao):
 
 
 def test_marco_narrativo_citado_sem_teste_ganha_o_teste_da_pericia():
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     res = _resolver(world, "Examino o mecanismo do farol procurando a causa")
     rolagem = res["rolagem"] or {}
     assert rolagem.get("tipo") == "teste" and rolagem.get("pericia") == "investigacao"
@@ -289,11 +290,11 @@ def test_marco_narrativo_citado_sem_teste_ganha_o_teste_da_pericia():
 
 @pytest.mark.parametrize("acao", ["subo a escada do farol", "o que causa a luz do farol?", "olho em volta"])
 def test_acao_que_so_cita_o_objeto_ou_pergunta_nao_vira_teste(acao):
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     assert _resolver(world, acao)["rolagem"] is None
 
 
 def test_marco_cumprido_ou_em_combate_nao_forca_teste():
-    world = initial_world(_hero(), STARTER)
+    world = initial_world(_hero(), farol_sem_atores())
     world["progressoConclusao"]["causaDescoberta"] = True
     assert _resolver(world, "Examino o mecanismo do farol procurando a causa")["rolagem"] is None

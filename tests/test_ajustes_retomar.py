@@ -92,8 +92,10 @@ async def test_voltar_com_dados_ja_rolados_avisa_e_devolve_a_acao(mesa):
 def test_a_tela_pergunta_ao_voltar_e_nao_ao_criar():
     app = Path("static/app.js").read_text(encoding="utf-8")
     jogo = app.split("async function abrirJogo")[1].split("async function carregarFichas")[0]
-    assert "abrirSaga(escolhida.id, { retomando: true })" in jogo
-    assert 'abrirSaga(saga.id, { retomando: true })' in app  # cartão "Continuar" do lobby
+    assert "abrirSaga(" not in jogo  # entrar no site pousa no saguão; a missão só reabre por toque
+    assert jogo.split("\n}\n")[0].rstrip().endswith("mostrarLobby();")
+    aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
+    assert '{ texto: "Continuar", aoClicar: () => abrirSaga(s.id, { retomando: true }) }' in aventuras  # cartão "Continuar" do painel de Aventuras
     criar = app.split("async function criarMissao")[1].split("\n}\n")[0] if "async function criarMissao" in app else ""
     assert "retomando" not in criar
     html = Path("static/index.html").read_text(encoding="utf-8")
