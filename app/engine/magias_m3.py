@@ -46,6 +46,11 @@ def _fonte(world: dict) -> str:
     return str(world.get("heroiChave") or "heroi")
 
 
+def do_dono(world: dict, aliado: dict, tecnica: object) -> bool:
+    """O aliado chamado por esta técnica e por este herói (na mesa, cada herói tem os seus; sem dono: de antes)."""
+    return aliado.get("tecnica") == tecnica and aliado.get("dono", _fonte(world)) == _fonte(world)
+
+
 def _inimigos_de_pe(world: dict) -> list[dict]:
     from app.engine.acao_comum import _active_enemies
 
@@ -173,9 +178,10 @@ def _contra_inimigo(world: dict, contra: dict, alvo: dict, nome: str, rng, cd: i
 def _arma_lume(world: dict, dados: dict, nome: str, mod: int = 0, cd: int = 12, **_kw) -> list[str]:
     rodadas, dado = int(dados.get("rodadas") or 10), int(dados.get("dado") or 8)
     tipo = str(dados.get("tipo") or "energia")
-    outros = [a for a in world.get("aliados") or [] if a.get("tecnica") != "fe_arma_lume"]
+    outros = [a for a in world.get("aliados") or [] if not do_dono(world, a, "fe_arma_lume")]
     world["aliados"] = [*outros, {"nome": nome, "rodadas": rodadas, "ataque": max(2, cd - 8), "dado": dado,
-                                  "danoMod": max(0, mod), "tipoDano": tipo, "tecnica": "fe_arma_lume"}]
+                                  "danoMod": max(0, mod), "tipoDano": tipo, "tecnica": "fe_arma_lume",
+                                  "dono": _fonte(world)}]
     return [f"{nome}: por {rodadas} rodadas ela ataca um inimigo a cada rodada (1d{dado} + {max(0, mod)} de "
             f"{DANO_NOMES.get(tipo, tipo)})."]
 
@@ -339,7 +345,7 @@ def _um_raio(t, alvo: dict, origem: str, numero: int) -> str:
     rng = roller(origem)
     adv, dis, _notas = cond.lados_contra(alvo, dano=t.dmg_type, corpo=False)
     _dados, usado, _modo = roll_d20(rng, adv, dis)
-    ca = min(int(alvo.get("ca") or 13), armor_class_cap(t.level) + 2)
+    ca = min(cond.ca_de(alvo), armor_class_cap(t.level) + 2)
     total = usado + t.atk_bonus
     crit = usado == 20
     head = f"  Risco {numero} em {quem}: {usado} + {t.atk_bonus} = {total} contra CA {ca}"
@@ -395,6 +401,12 @@ def no_acerto_tecnica(world: dict, t, alvo: dict) -> list[str]:
 
 # ------------------------------------------------------------------------------- técnica de área
 
+def _m4():
+    from app.engine import magias_m4
+
+    return magias_m4
+
+
 def salvaguarda_da_area(t, alvo: dict, indice: int, salvar: str, seed: str) -> tuple[bool, str]:
     """A salvaguarda de um alvo da área: (salvou, conta). ``semSalvar``: pega sem rolagem."""
     from app.engine import antimagia
@@ -404,6 +416,7 @@ def salvaguarda_da_area(t, alvo: dict, indice: int, salvar: str, seed: str) -> t
         return False, "sem salvaguarda"
     bonus = enemy_save_bonus(alvo, salvar)
     molhado = t.dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(alvo)), [])
+    molhado = molhado or _m4().salva_com_desvantagem(alvo, salvar)  # Vagaroso (Lote M4)
     anotar(f"{seed}|area|{indice}", nome=str(alvo.get("nome") or "o inimigo"))
     _dados, usado, _modo = roll_d20(roller(f"{seed}|area|{indice}"), antimagia.resiste_tecnica(alvo), molhado)
     return usado + bonus >= t.dc, f"{usado} + {bonus} = {usado + bonus}"
@@ -450,7 +463,7 @@ def depois_da_area(world: dict, t) -> list[str]:
         world["zonaFere"] = {"dados": t.dice_count, "lados": t.lados, "fixo": t.fixo_base, "tipo": t.dmg_type,
                              "salvar": "" if efeito.get("semSalvar") else str(efeito.get("salvar") or ""),
                              "alvos": int(efeito.get("alvos") or 2), "cd": t.dc, "rodadas": rodadas,
-                             "fonte": str((t.tecnica or {}).get("nome") or "A zona")}
+                             "fonte": str((t.tecnica or {}).get("nome") or "A zona"), "dono": _fonte(world)}
         linhas.append(f"A zona continua ferindo a cada rodada ({rodadas} rodadas, enquanto você se concentra).")
     return linhas
 
@@ -642,7 +655,7 @@ def vivo(world: dict, tipo: str, dados: dict) -> bool | None:
     - ``continuo_no_alvo``: o alvo ainda arde (Chapa em Brasa);
     - ``dupla:<estado>:<condição>``: o estado no herói ou a condição num inimigo (Pé no Ar, Tamanho Trocado)."""
     if tipo == "aliado":
-        return any(a.get("tecnica") == dados.get("tecnica") for a in world.get("aliados") or [])
+        return any(do_dono(world, a, dados.get("tecnica")) for a in world.get("aliados") or [])
     if tipo == "continuo_no_alvo":
         alvo = _alvo(world, str(dados.get("alvo") or ""))
         return alvo is not None and int(alvo.get("vida") or 0) > 0 and isinstance(alvo.get("danoContinuo"), dict)
@@ -655,7 +668,7 @@ def vivo(world: dict, tipo: str, dados: dict) -> bool | None:
 def desfazer(world: dict, tipo: str, dados: dict) -> bool:
     """Desfaz o efeito de um tipo do Lote M3 (e o Sumir de Vista, que também tira o Invisível). False para os outros."""
     if tipo == "aliado":
-        world["aliados"] = [a for a in world.get("aliados") or [] if a.get("tecnica") != dados.get("tecnica")]
+        world["aliados"] = [a for a in world.get("aliados") or [] if not do_dono(world, a, dados.get("tecnica"))]
     elif tipo == "continuo_no_alvo":
         alvo = _alvo(world, str(dados.get("alvo") or "")) or {}
         arde = alvo.pop("danoContinuo", None)

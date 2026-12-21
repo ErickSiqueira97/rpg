@@ -8,7 +8,8 @@ Campos de cada opção:
 - palavras: trechos (sem acento, minúsculos) que reconhecem a escolha no texto livre do jogador.
 - diario: o fato que vai ao Diário; eco: a linha da tela de recompensas, depois de "Porque você ".
 - efeito: o que o motor muda. pista (texto que entra nas pistas), chefe (fração da vida do chefe que ele perde
-  antes da luta), vida (PV gastos agora, nunca abaixo de 1) e runas (Runas a mais na conclusão, no máximo 15).
+  antes da luta), vida (PV gastos agora, nunca abaixo de 1), runas (Runas a mais na conclusão, no máximo 15) e
+  pistaDoAtor ((ator, pista): a pista de um NPC da missão, com o peso dela no marco dele; app/engine/npcs.py).
 
 Nada de poder à venda: o efeito vem da escolha jogada, e as Runas são as mesmas que a missão já paga.
 """
@@ -69,7 +70,7 @@ ESCOLHAS: dict[str, dict] = {
     "contrato-masmorra-contrapeso": {"pergunta": "Um relojoeiro antigo está preso numa sala que gira. Parar o pêndulo da sala para soltá-lo, mesmo arriscando o ritmo, ou deixá-lo e seguir?", "opcoes": (
         _op("soltar", "Soltar o relojoeiro", "Paro o pêndulo da sala e solto o relojoeiro.", ("solto o relojoeiro", "paro o pendulo", "libero o relojoeiro"),
             "Soltou o relojoeiro preso na sala giratória.", "soltou o relojoeiro, ele te ensinou a medir o vai e vem.",
-            vida=2, pista="O relojoeiro ensina a contar o vai e vem: oito batidas abertas, uma fechada."),
+            vida=2, pistaDoAtor=("relojoeiro", "batidas")),
         _op("seguir", "Seguir em frente", "Deixo o relojoeiro e sigo pelo corredor aberto.", ("deixo o relojoeiro", "sigo pelo corredor", "sigo em frente"),
             "Deixou o relojoeiro e seguiu no ritmo.", "seguiu sem parar o ritmo, o Autômato ainda não tinha dado corda.", chefe=0.15),
     )},

@@ -95,7 +95,8 @@ def test_a_tela_pergunta_ao_voltar_e_nao_ao_criar():
     assert "abrirSaga(" not in jogo  # entrar no site pousa no saguão; a missão só reabre por toque
     assert jogo.split("\n}\n")[0].rstrip().endswith("mostrarLobby();")
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
-    assert '{ texto: "Continuar", aoClicar: () => abrirSaga(s.id, { retomando: true }) }' in aventuras  # cartão "Continuar" do painel de Aventuras
+    # cartão "Continuar" do painel de Aventuras (e da janela do detalhe, que fecha ao sair da tela)
+    assert '{ texto: "Continuar", aoClicar: () => Promise.resolve(abrirSaga(s.id, { retomando: true })).then(saindo) }' in aventuras
     criar = app.split("async function criarMissao")[1].split("\n}\n")[0] if "async function criarMissao" in app else ""
     assert "retomando" not in criar
     html = Path("static/index.html").read_text(encoding="utf-8")

@@ -4,10 +4,12 @@
 //   tudo é aventura daquele rank, com o mesmo cartão e sem rótulo de tipo;
 // - cada conteúdo aparece uma vez por visão. Duas partidas da mesma aventura (outro herói, uma mesa) são um cartão só,
 //   e o detalhe lista cada partida;
-// - o detalhe abre embaixo do cartão: objetivo, mapa, objetivos e, por último, o botão de ação.
-// Este arquivo só baixa quando Aventuras abre. O servidor decide tudo (rank, o que está liberado, o progresso).
+// - o detalhe abre numa janela por cima da lista (correção do Erick, 20/12): capa, nome, rank, objetivo, mapa, objetivos e,
+//   no rodapé preso, as ações. A lista fica atrás, intacta: abrir e fechar a janela não redesenham nada nem pedem ao servidor.
+// Este arquivo só baixa quando Aventuras abre. O servidor decide tudo (rank, o que está liberado pela régua do portão, o
+// progresso). Sem banner da Prova (régua única, decisão do Erick de 20/12/2026): o cadeado e a sequência mostram o caminho.
 // Usa do app.js: missoesCatalogo, missoesProgresso, sagasLista, sagasDasCampanhas, mesasDaConta, fichasAtuais,
-// cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar, irAGuilda,
+// cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
 // selecionarPersonagem, selecaoUnica, travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
 const ESTILO = `
@@ -17,18 +19,53 @@ const ESTILO = `
 #lobby .aventuras-rank-topo > h3 { margin: 0; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
 #lobby .aventuras-rank-topo small { color: var(--tinta-suave); font: 600 var(--fs-md)/1 var(--texto); letter-spacing: 0; }
 #lobby .aventuras-rank-topo > button { margin: 0; min-height: var(--toque, 2.75rem); padding-inline: 0.9rem; }
-/* dense: o detalhe ocupa a linha inteira logo abaixo do cartão, e os cartões seguintes completam a linha de cima. */
-#lobby .aventuras-lista { display: grid; grid-auto-flow: row dense; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+#lobby .aventuras-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 #lobby .aventuras-lista > li { display: flex; min-width: 0; margin: 0; }
 /* Com um cartão só na lista (ex.: Histórico com 1 concluída), ele ocupa a largura de uma coluna e fica centrado, não encostado na esquerda. */
 @media (min-width: 700px) and (max-width: 989px) { #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) > li { grid-column: 1 / -1; } #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) .carta-carrossel { flex: none; margin-inline: auto; width: calc((100% - 1rem) / 2); } }
 @media (min-width: 990px) and (max-width: 1309px) { #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) > li { grid-column: 1 / -1; } #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) .carta-carrossel { flex: none; margin-inline: auto; width: calc((100% - 2rem) / 3); } }
 @media (min-width: 1310px) { #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) > li { grid-column: 1 / -1; } #lobby .aventuras-lista:has(> li[data-conteudo]:only-child) .carta-carrossel { flex: none; margin-inline: auto; width: calc((100% - 3rem) / 4); } }
 #lobby .aventuras-lista .carta-capa { cursor: pointer; }
-#lobby .aventuras-lista > li[data-aberto] > .carta-carrossel { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro); }
-#lobby .aventuras-lista > .aventura-bloco { grid-column: 1 / -1; display: grid; gap: 0.75rem; padding: 0.25rem 0 1rem; border-bottom: 2px solid var(--ouro); }
-#lobby .aventura-bloco > * { margin: 0; min-width: 0; max-width: none; }
-#lobby .aventura-bloco h4 { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); text-transform: none; letter-spacing: 0; }
+/* O detalhe é uma janela por cima da lista (correção do Erick, 20/12): cabeçalho com o nome e o ×, corpo que rola sozinho
+   e rodapé preso com as ações, sempre na zona do polegar. A janela é a única moldura: dentro dela nada tem caixa. */
+#aventura-janela[open] { display: flex; flex-direction: column; box-sizing: border-box; width: min(46rem, calc(100vw - 2rem)); max-width: none;
+  height: auto; max-height: calc(100dvh - 3rem); margin: auto; padding: 0; overflow: hidden; }
+#aventura-janela .aventura-janela-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; flex: none;
+  padding: 0.6rem 0.75rem 0.6rem 1.25rem; border-bottom: 1px solid var(--filete); }
+#aventura-janela .aventura-janela-topo h2 { margin: 0; min-width: 0; font: 400 var(--fs-2xl)/1.15 var(--titulo); overflow-wrap: break-word; }
+#aventura-janela .aventura-janela-topo small { display: block; color: var(--tinta-suave); font: 600 var(--fs-md)/1.3 var(--texto); letter-spacing: 0; }
+#aventura-janela .aventura-janela-topo > .fechar-x { outline-offset: -4px; }
+/* max-content: com a janela mais baixa que o conteúdo, nenhuma linha encolhe (a capa e o mapa escondem o que transborda e
+   encolheriam até zero); o corpo rola. */
+#aventura-janela .aventura-janela-corpo { display: grid; grid-auto-rows: max-content; align-content: start; gap: 0.75rem; flex: 1 1 auto; min-height: 0; margin: 0; padding: 0 1.25rem 1.25rem;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+#aventura-janela .aventura-janela-corpo > * { margin: 0; min-width: 0; max-width: none; }
+#aventura-janela .aventura-janela-corpo > .carta-capa { margin-inline: -1.25rem; height: auto; aspect-ratio: 3 / 1; }
+#aventura-janela .aventura-janela-corpo h3 { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); text-transform: none; letter-spacing: 0; }
+#aventura-janela .aventura-janela-rodape { flex: none; margin: 0; padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--filete); }
+#aventura-janela .aventura-janela-rodape[hidden] { display: none; }
+#aventura-janela .aventura-trava { display: grid; gap: 0.25rem; color: var(--tinta-suave); }
+#aventura-janela .aventura-trava > * { margin: 0; }
+#aventura-janela .aventura-trava > strong { display: flex; align-items: center; gap: 0.4rem; color: var(--tinta); }
+#aventura-janela .aventura-trava ul { margin: 0; padding-left: 1.2rem; }
+/* A janela nasce como a mochila (adendo do Erick, 20/12): a mesma curva da folha da mochila e do painel do jogo (220 ms,
+   ease-out), subindo de leve e crescendo até o lugar, com o fundo escurecendo junto. Ela entra inteira, de uma vez: o
+   conteúdo já está montado quando abre, e nada dentro dela entra depois nem fica atrás de um clique. Fechar é seco. */
+#aventura-janela[open] { animation: aventura-janela-entra 220ms ease-out; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 35%); }
+#aventura-janela[open]::backdrop { animation: aventura-fundo-entra 220ms ease-out; }
+@keyframes aventura-janela-entra { from { opacity: 0; transform: translateY(1rem) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes aventura-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #aventura-janela[open], #aventura-janela[open]::backdrop { animation: none; } }
+#aventura-janela .saga-sabido > ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+/* Celular: a janela ocupa quase a tela toda, com uma fresta da lista à volta para lembrar que ela está atrás. */
+@media (max-width: 40rem) {
+  #aventura-janela[open] { position: fixed; inset: 0; width: calc(100vw - 1rem); height: calc(100dvh - 1rem); max-height: none; margin: auto;
+    border: 1px solid var(--filete); }
+  #aventura-janela .aventura-janela-topo { padding-left: 1rem; }
+  #aventura-janela .aventura-janela-corpo { padding-inline: 1rem; }
+  #aventura-janela .aventura-janela-corpo > .carta-capa { margin-inline: -1rem; }
+  #aventura-janela .aventura-janela-rodape { padding-inline: 1rem; }
+}
 #lobby .aventura-objetivo { font: italic var(--fs-lg)/1.45 var(--titulo-italico); }
 #lobby .aventura-mapas { display: grid; gap: 0.75rem; }
 #lobby .aventura-mapas .prep-mapa { max-width: none; margin: 0; }
@@ -45,12 +82,8 @@ const ESTILO = `
 #lobby .prep-acao > button { flex: 1 1 0; margin: 0; min-height: var(--toque, 2.75rem); padding-inline: 0.5rem; }
 #lobby #prep-queda { font-size: var(--fs-base); }
 @media (min-width: 48rem) {
-  #lobby .aventura-bloco { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
-  #lobby .aventura-bloco > * { grid-column: 1 / -1; }
-  #lobby .aventura-bloco > .aventura-mapas { grid-column: 1; }
-  #lobby .aventura-bloco > .aventura-objetivos { grid-column: 2; }
-  #lobby .aventura-bloco > .aventura-objetivos:not(.aventura-mapas + *) { grid-column: 1 / -1; }
   #lobby .prep-acao > button { flex: 0 0 auto; min-width: 12rem; padding-inline: 1.4rem; }
+  #lobby .prep-acao > #prep-abandonar { margin-left: auto; min-width: 0; }
   #lobby .aventuras-achar { max-width: 24rem; }
 }
 #lobby .mesas-lista { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -87,7 +120,7 @@ let painel = { itens: [], campanhas: [] }; // /api/aventuras: o índice de tudo 
 let chaveDaCarga = null; // herói e rank da última carga
 let painelDe = null; // herói e rank do índice que está em mãos
 const rankDaVista = {}; // visão -> rank tocado
-let aberto = null; // id do conteúdo com o detalhe aberto
+let aberto = null; // id do conteúdo com a janela de detalhe aberta
 let desenhado = ""; // o que o último desenho mostrava: só desenha de novo quando muda
 const mapasDaCampanha = {}; // id -> mapas das noites, pedidos só quando o detalhe abre
 
@@ -248,7 +281,7 @@ document.querySelectorAll("#aventuras-ranks > button").forEach((b) => b.addEvent
   if (tranca) { avisar(tranca); return; }
   rankDaVista[vista] = b.dataset.rank;
   campoBusca.value = "";
-  aberto = null;
+  saindo();
   desenhar();
   const topo = $("#aventuras-rank");
   if (!topo.hidden && topo.getBoundingClientRect().top > window.innerHeight * 0.6) topo.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -258,7 +291,7 @@ function avisar(texto) { $("#aventuras-aviso").textContent = texto || ""; }
 
 // ------------------------------------------------------------------ ações
 function irAMesa(id) {
-  return rpgGrupo.abrir(id).catch((erro) => say(erro.message));
+  return rpgGrupo.abrir(id).then(saindo).catch((erro) => say(erro.message));
 }
 
 // O que o botão de uma partida faz. Convite: escolher o herói e aceitar é no detalhe (a linha vem de grupo.js).
@@ -269,8 +302,8 @@ function acaoDaPartida(p) {
     return { texto: !p.aberta ? "Rever" : m.estado === "lobby" ? "Ir para a sala" : p.urgente ? "Sua ação" : "Entrar na mesa", aoClicar: () => irAMesa(m.id) };
   }
   const s = p.solo;
-  if (!p.aberta) return { texto: "Rever", aoClicar: () => abrirSaga(s.id) };
-  return { texto: "Continuar", aoClicar: () => abrirSaga(s.id, { retomando: true }) };
+  if (!p.aberta) return { texto: "Rever", aoClicar: () => Promise.resolve(abrirSaga(s.id)).then(saindo) };
+  return { texto: "Continuar", aoClicar: () => Promise.resolve(abrirSaga(s.id, { retomando: true })).then(saindo) };
 }
 
 // Abandonar: a faxina da lista. Só a partida aberta, e nunca um convite (esse se recusa na linha dele).
@@ -320,6 +353,7 @@ async function iniciar(roteiroId, b) {
   b.textContent = "Preparando a aventura…";
   try {
     await criarMissao(cidadePersonagemId, roteiroId);
+    saindo();
   } finally {
     b.dataset.ocupado = "false";
     b.removeAttribute("aria-busy");
@@ -354,24 +388,34 @@ function cartao(item, vista) {
       [recompensa ? (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa : "", (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ")];
   }
   const acao = partida && acaoDaPartida(partida);
-  const alternar = () => abrirDetalhe(aberto === item.id ? null : item.id);
+  const ver = () => abrirDetalhe(item.id);
   const carta = rpgCarrossel.carta({
     titulo: item.titulo, antes, banner: item.banner, status: item.status, rotuloStatus: rotulo,
-    rank: item.rank, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // o caminho até a Prova é o aviso único
+    rank: item.rank, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
     numeros, linhas, acao: acao && { texto: acao.texto, aoClicar: () => Promise.resolve(acao.aoClicar()).catch((erro) => say(erro.message)) },
-    detalhes: alternar, detalhesId: "aventura-bloco",
+    detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
   });
-  carta.querySelector(".carta-capa").addEventListener("click", alternar);
-  carta.querySelector(".carta-detalhes").setAttribute("aria-expanded", String(aberto === item.id));
+  carta.querySelector(".carta-capa").addEventListener("click", ver);
+  const detalhes = carta.querySelector(".carta-detalhes");
+  detalhes.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar
+  detalhes.setAttribute("aria-haspopup", "dialog");
   const li = no("li");
   li.dataset.conteudo = item.id;
-  if (aberto === item.id) li.dataset.aberto = "";
   li.append(carta);
   return li;
 }
 
-// ------------------------------------------------------------------ detalhe: objetivo, mapa, objetivos e, por último, a ação
+// ------------------------------------------------------------------ detalhe: objetivo, mapa, objetivos e, no rodapé, a ação
+// Os mapas das noites de uma campanha, uma vez por campanha (dois pedidos ao mesmo tempo viram um).
+const buscandoMapas = {};
+function buscarMapas(id) {
+  buscandoMapas[id] = buscandoMapas[id] || api("/api/aventuras/" + encodeURIComponent(id) + "/mapas")
+    .then((d) => { mapasDaCampanha[id] = d.mapas; return d.mapas; })
+    .finally(() => { delete buscandoMapas[id]; });
+  return buscandoMapas[id];
+}
+
 function blocoDosMapas(item) {
   const caixa = no("div", "aventura-mapas");
   const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -381,14 +425,14 @@ function blocoDosMapas(item) {
     alvo.setAttribute("role", "group");
     rpgMapa.montar({ alvo, dados: mapa, somenteLeitura: true, reduzirMovimento: true });
     const abrir = botao("botao-contorno mp-abrir", mapas.length > 1 ? "Abrir mapa " + (i + 1) : "Abrir mapa", () => rpgMapa.abrir({ dados: mapa, reduzirMovimento: reduzir,
-      onAcao: item.mapaJoga ? (acao) => { rpgMapa.fechar(); $("#prep-iniciar")?.scrollIntoView({ block: "center" }); if (acao.id === item.iniciar) $("#prep-iniciar")?.click(); } : undefined }));
+      onAcao: item.mapaJoga ? (acao) => { rpgMapa.fechar(); if (acao.id === item.iniciar) $("#prep-iniciar")?.click(); } : undefined }));
     return [alvo, abrir];
   }));
   if (item.mapas) montar(item.mapas);
   else {
+    // Só quando o mapa demorou mais que a espera da abertura (abrirDetalhe): ele entra assim que chegar.
     caixa.append(no("p", "muted", "Abrindo o mapa…"));
-    api("/api/aventuras/" + encodeURIComponent(item.id) + "/mapas").then((d) => { mapasDaCampanha[item.id] = d.mapas; montar(d.mapas); })
-      .catch(() => caixa.remove());
+    buscarMapas(item.id).then(montar).catch(() => caixa.remove());
   }
   return caixa;
 }
@@ -407,7 +451,7 @@ function blocoDosObjetivos(item) {
     if (e.resumo && !feita) li.append(no("p", "", e.resumo));
     lista.append(li);
   });
-  caixa.append(no("h4", "", "Objetivos"), lista);
+  caixa.append(no("h3", "", "Objetivos"), lista);
   return caixa;
 }
 
@@ -429,6 +473,13 @@ function blocoDaAcao(item, vista) {
     const mesa = botao(principal ? "botao-contorno" : "botao-selo", "Abrir mesa", () => abrirMesa(item.mesa, item.tituloMesa || item.titulo));
     mesa.id = "prep-mesa";
     acoes.append(mesa);
+  }
+  // Abandonar a partida do botão de cima, ao lado dele. Com várias partidas, cada linha tem o seu.
+  if (p && item.partidas.length === 1 && podeAbandonar(p)) {
+    const sair = botao("botao-contorno", "Abandonar", () => abandonar(p));
+    sair.id = "prep-abandonar";
+    sair.setAttribute("aria-label", "Abandonar: " + p.titulo);
+    acoes.append(sair);
   }
   return acoes.childElementCount ? acoes : null;
 }
@@ -461,49 +512,188 @@ function blocoDoQueSeSabe(saga) {
   const nos = [];
   if (vinculos.length) { const d = no("div", "saga-vinculos"); d.append(...vinculos.map((t) => no("p", "saga-vinculo", t))); nos.push(d); }
   if (sabido.length) {
-    const d = no("details", "saga-sabido"), ul = no("ul");
+    // Aberto de uma vez, como o resto da janela: nada de "clique para ver".
+    const d = no("section", "saga-sabido"), ul = no("ul");
     ul.append(...[...sabido, ...(saga.decisoes || [])].map((t) => no("li", "", t)));
-    d.append(no("summary", "", "O que se sabe até agora (" + sabido.length + ")"), ul);
+    d.append(no("h3", "", "O que se sabe até agora"), ul);
     nos.push(d);
   }
   return nos;
 }
 
+// O que o cartão diz da trava (rank exigido e o que falta) e da recompensa, repetido na janela.
+function blocoDaTrava(item) {
+  const caixa = no("div", "aventura-trava");
+  const titulo = no("strong");
+  titulo.append(rpgCarrossel.cadeado(), document.createTextNode(item.rankMinimo ? "Rank " + item.rankMinimo + " exigido" : "Ainda sob a névoa"));
+  caixa.append(titulo);
+  if (item.faltam.length) { const ul = no("ul"); ul.append(...item.faltam.map((f) => no("li", "", f))); caixa.append(ul); }
+  return caixa;
+}
+
+// O corpo da janela: capa, objetivo, trava, mapa, objetivos, recompensa, as partidas e o que se sabe. A ação vai à parte, no
+// rodapé preso.
 function detalhe(item, vista) {
-  const li = no("li", "aventura-bloco");
-  li.id = "aventura-bloco";
+  const nos = [];
+  const capa = no("div", "carta-capa");
+  if (window.rpgBanner && item.banner) capa.append(window.rpgBanner.desenhar(item.banner, { titulo: item.titulo }));
+  if (capa.childElementCount) nos.push(capa);
   const fatos = item.fatos.filter(Boolean);
-  li.append(no("p", "aventura-objetivo", item.texto || "Esta aventura saiu do quadro. O que você jogou continua aqui."));
-  if (fatos.length) li.append(no("p", "muted", fatos.map((f) => f.replace(/\.$/, "")).join(". ") + "."));
-  if (!item.mapas || item.mapas.length) li.append(blocoDosMapas(item));
-  if (item.etapas.length) li.append(blocoDosObjetivos(item));
+  nos.push(no("p", "aventura-objetivo", item.texto || "Esta aventura saiu do quadro. O que você jogou continua aqui."));
+  if (fatos.length) nos.push(no("p", "muted", fatos.map((f) => f.replace(/\.$/, "")).join(". ") + "."));
+  if (item.aviso) nos.push(no("p", "muted", item.aviso));
+  if (item.status === "bloqueada") nos.push(blocoDaTrava(item));
+  if (!item.mapas || item.mapas.length) nos.push(blocoDosMapas(item));
+  if (item.etapas.length) nos.push(blocoDosObjetivos(item));
+  const soItens = item.status === "concluida";
+  const recompensa = [textoRecompensa(item.recompensa, soItens), (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ");
+  if (recompensa) nos.push(no("p", "aventura-recompensa", (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa));
   const acao = blocoDaAcao(item, vista);
-  // Só quando o botão começa uma partida nova (Iniciar ou Jogar de novo): continuar ou bloqueada não repete o aviso.
+  const rodape = [];
+  // Modo único (20/12): só quando o botão começa uma partida nova (Iniciar ou Jogar de novo), o aviso da queda vai
+  // no rodapé, logo antes dele; continuar ou bloqueada não repete o aviso.
   if (acao && acao.querySelector("#prep-iniciar[data-gasta-turno]")) {
     const queda = no("p", "muted", QUEDA);
     queda.id = "prep-queda";
-    li.append(queda);
+    rodape.push(queda);
   }
-  if (acao) li.append(acao);
+  if (acao) rodape.push(acao);
   const p = item.partidas;
   if (p.length > 1 || (p[0] && p[0].mesa && p[0].mesa.meuEstado === "convidado")) {
     const ul = no("ul", "mesas-lista");
     ul.setAttribute("aria-label", "Partidas desta aventura");
     ul.append(...p.map(linhaDaPartida));
-    li.append(ul);
+    nos.push(ul);
   }
-  if (item.saga) li.append(...blocoDoQueSeSabe(item.saga));
-  return li;
+  if (item.saga) nos.push(...blocoDoQueSeSabe(item.saga));
+  return { corpo: nos, acao: rodape };
 }
 
-function abrirDetalhe(id) {
-  aberto = id;
-  desenhar();
-  const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
-  if (!li) return;
-  li.querySelector(".carta-detalhes").focus({ preventScroll: true }); // o redesenho trocou o botão tocado
-  $("#aventura-bloco").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+// ------------------------------------------------------------------ a janela do detalhe
+// Um <dialog> só, aberto com showModal(): fica na camada de cima, o fundo fica inerte, o Esc fecha e o foco-modal.js prende o
+// Tab dentro dela. Mora no fim de #tela-aventuras para o estilo "#lobby …" (mapa, linhas de mesa, #prep-iniciar) valer.
+let janela = null;
+let janelaFoto = ""; // o item que a janela mostra: ela só remonta quando ele muda
+function montarJanela() {
+  const dialogo = no("dialog", "gravura perfil aventura-janela");
+  dialogo.id = "aventura-janela";
+  dialogo.setAttribute("aria-labelledby", "aventura-janela-titulo");
+  dialogo.setAttribute("aria-modal", "true");
+  const topo = no("header", "aventura-janela-topo");
+  const nome = no("div");
+  const rank = no("small");
+  const titulo = no("h2");
+  titulo.id = "aventura-janela-titulo";
+  nome.append(rank, titulo);
+  const fechar = botao("fechar-dialogo fechar-x", "×", () => fecharDetalhe());
+  fechar.setAttribute("aria-label", "Fechar os detalhes e voltar à lista");
+  topo.append(nome, fechar);
+  const corpo = no("div", "aventura-janela-corpo");
+  const rodape = no("footer", "aventura-janela-rodape");
+  dialogo.append(topo, corpo, rodape);
+  // Toque no fundo escuro (fora da janela) fecha. O clique dentro dela tem outro alvo ou cai dentro do retângulo.
+  dialogo.addEventListener("click", (evento) => {
+    if (evento.target !== dialogo) return;
+    const r = dialogo.getBoundingClientRect();
+    if (evento.clientX < r.left || evento.clientX > r.right || evento.clientY < r.top || evento.clientY > r.bottom) fecharDetalhe();
+  });
+  dialogo.addEventListener("cancel", (evento) => { evento.preventDefault(); fecharDetalhe(); }); // Esc
+  dialogo.addEventListener("close", () => { if (aberto) fecharDetalhe(); });
+  $("#tela-aventuras").append(dialogo);
+  // Um modal aberto numa tela escondida deixaria o resto do app inerte: se Aventuras sai de cena, a janela fecha.
+  const vigia = new MutationObserver(() => { if (dialogo.open && !dialogo.checkVisibility()) fecharDetalhe({ semFoco: true }); });
+  ["#lobby", "#tela-aventuras"].forEach((s) => vigia.observe($(s), { attributes: true, attributeFilter: ["hidden"] }));
+  janela = { dialogo, rank, titulo, corpo, rodape };
+  return janela;
 }
+
+// Põe o item na janela. Na remontagem (o item mudou com ela aberta), a rolagem do corpo e o foco ficam onde estavam.
+function preencherJanela(item, vista) {
+  const j = janela || montarJanela();
+  const rolagem = j.corpo.scrollTop;
+  const focado = j.dialogo.contains(document.activeElement) && document.activeElement.id;
+  j.dialogo.querySelectorAll(".prep-mapa").forEach((m) => rpgMapa.destruir(m));
+  const d = detalhe(item, vista);
+  j.rank.textContent = "Rank " + item.rank;
+  j.titulo.textContent = item.titulo;
+  j.dialogo.dataset.conteudo = item.id;
+  j.dialogo.dataset.status = item.status;
+  j.corpo.replaceChildren(...d.corpo);
+  j.rodape.replaceChildren(...d.acao);
+  j.rodape.hidden = !d.acao.length;
+  j.corpo.scrollTop = rolagem;
+  if (focado && document.getElementById(focado)) document.getElementById(focado).focus({ preventScroll: true });
+  janelaFoto = JSON.stringify([vista, item, window.rpgCota.esgotado(cotaTurnosHoje)]);
+}
+
+const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id) || null;
+
+// Abre a janela de um conteúdo da visão atual. Não toca na lista: nem redesenho, nem rolagem, nem pedido ao servidor (fora
+// o mapa de uma campanha, na primeira vez que ela abre).
+let voltarDoHistorico = null;
+let abrindo = 0; // o último pedido de abertura: um toque em outro cartão durante a espera do mapa vence
+const ESPERA_DO_MAPA = 2500; // ms: depois disso a janela abre e o mapa entra quando chegar
+async function abrirDetalhe(id) {
+  let item = itemDaVista(id);
+  if (!item) return;
+  // A janela nasce completa (adendo do Erick): o mapa de uma campanha baixa na primeira vez e a janela espera por ele, em
+  // vez de abrir com "Abrindo o mapa…" e crescer depois.
+  if (item.mapas == null && !(janela && janela.dialogo.open)) {
+    const pedido = ++abrindo;
+    await Promise.race([buscarMapas(id).catch(() => null), new Promise((pronto) => setTimeout(pronto, ESPERA_DO_MAPA))]);
+    if (pedido !== abrindo) return;
+    item = itemDaVista(id);
+    if (!item) return;
+  } else abrindo++;
+  aberto = id;
+  preencherJanela(item, vistaAtual());
+  if (!janela.dialogo.open) {
+    janela.dialogo.showModal();
+    // Voltar do celular fecha a janela em vez de sair da tela: um passo no histórico enquanto ela está aberta.
+    if (window.history && history.pushState) {
+      history.pushState({ rpgAventura: id }, "");
+      // O mapa em tela cheia, aberto da janela, tem o passo dele por cima: voltar dele fecha só o mapa.
+      voltarDoHistorico = () => { if (!(history.state && history.state.rpgAventura)) fecharDetalhe({ peloVoltar: true }); };
+      window.addEventListener("popstate", voltarDoHistorico);
+    }
+  }
+  // Depois do showModal: com a janela fechada o corpo não é desenhado e o zero não pega; ela reabriria rolada onde a
+  // anterior ficou, com a capa e o objetivo escondidos em cima.
+  janela.corpo.scrollTop = 0;
+  janela.dialogo.querySelector(".fechar-x").focus({ preventScroll: true });
+}
+
+// Fecha e devolve o foco ao "Detalhes" do cartão que abriu, sem rolar a lista.
+function fecharDetalhe(como = {}) {
+  const id = aberto;
+  aberto = null;
+  janelaFoto = "";
+  if (voltarDoHistorico) {
+    window.removeEventListener("popstate", voltarDoHistorico);
+    voltarDoHistorico = null;
+    if (!como.peloVoltar && history.state && history.state.rpgAventura) history.back();
+  }
+  if (!janela) return;
+  if (janela.dialogo.open) janela.dialogo.close();
+  janela.dialogo.querySelectorAll(".prep-mapa").forEach((m) => rpgMapa.destruir(m));
+  if (como.semFoco || id == null) return;
+  const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
+  // O cartão saiu da lista (Abandonar em Em andamento): o foco vai ao rank escolhido.
+  const volta = (li && li.querySelector(".carta-detalhes")) || $("#aventuras-ranks > [aria-pressed=true]");
+  if (volta) volta.focus({ preventScroll: true });
+}
+
+// Depois de um desenho da lista: a janela aberta acompanha o item (uma mesa que mudou, o fim de um Abandonar) e fecha se
+// ele saiu da visão.
+function acompanharJanela() {
+  if (!aberto || !janela || !janela.dialogo.open) return;
+  const item = itemDaVista(aberto);
+  if (!item) { fecharDetalhe(); return; }
+  if (JSON.stringify([vistaAtual(), item, window.rpgCota.esgotado(cotaTurnosHoje)]) !== janelaFoto) preencherJanela(item, vistaAtual());
+}
+
+// Quem sai da tela pela janela (Continuar, Iniciar, entrar na mesa) fecha a janela antes.
+function saindo() { abrindo++; if (aberto) fecharDetalhe({ semFoco: true }); } // abrindo++: uma abertura à espera do mapa desiste
 
 // ------------------------------------------------------------------ a tela
 const campoBusca = no("input");
@@ -513,7 +703,7 @@ campoBusca.setAttribute("aria-label", "Buscar aventura pelo nome, em todos os ra
 campoBusca.autocomplete = "off";
 campoBusca.enterKeyHint = "search";
 let espera = null;
-campoBusca.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(() => { aberto = null; desenhar(); }, 200); });
+campoBusca.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(() => { saindo(); desenhar(); }, 200); });
 campoBusca.addEventListener("keydown", (evento) => { if (evento.key === "Enter") { evento.preventDefault(); campoBusca.blur(); } });
 $("#aventuras-achar").append(campoBusca);
 
@@ -521,15 +711,6 @@ function achados(itens, texto) {
   const palavras = semAcento(texto).split(/\s+/).filter(Boolean);
   return palavras.length ? itens.filter((x) => palavras.every((p) => semAcento(x.titulo).includes(p))) : null;
 }
-
-// Um aviso só da Prova por tela (UX5-02, R3), somando o que ela libera. Some quando nada espera por ela.
-function avisoDaProva(itens) {
-  const aviso = $("#aventuras-aviso-prova");
-  const n = itens.filter((x) => x.status === "bloqueada" && x.faltam.includes(FALTA_PROVA)).length;
-  aviso.hidden = !n;
-  aviso.querySelector("p").textContent = "Faça a Prova da Guilda para liberar " + plural(n, "aventura", "aventuras") + ".";
-}
-$("#aventuras-ir-prova").addEventListener("click", () => irAGuilda().catch((erro) => say(erro.message)));
 
 // Abertura limpa: enquanto falta uma resposta do servidor para o herói escolhido, a tela diz que está abrindo e não mostra
 // cartão nem contagem. Desenhar com o que já tinha chegado fazia a lista trocar na frente do jogador a cada resposta.
@@ -553,7 +734,7 @@ function desenharEspera() {
     b.setAttribute("aria-pressed", "false");
     b.querySelector(".rank-conta").replaceChildren("…");
   });
-  ["#aventuras-heroi", "#jogar-vazio", "#aventuras-aviso-prova", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"]
+  ["#aventuras-heroi", "#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"]
     .forEach((s) => { $(s).hidden = true; });
   avisar("Abrindo as aventuras…");
 }
@@ -561,7 +742,7 @@ function desenharEspera() {
 // O cartão que não mudou é o mesmo elemento no desenho seguinte: a arte dele não recarrega nem pisca.
 let cartoes = new Map();
 function cartaoGuardado(item, vista, novos) {
-  const foto = JSON.stringify([vista, aberto === item.id, item]);
+  const foto = JSON.stringify([vista, item]);
   const antes = cartoes.get(item.id);
   const vale = antes && antes.foto === foto ? antes : { foto, li: cartao(item, vista) };
   novos.set(item.id, vale);
@@ -582,7 +763,7 @@ function desenhar() {
   const lista = busca || livres.filter((x) => x.rank === rank);
   const andamento = vista === "andamento" ? itens.length : daVista("andamento", todos).length;
 
-  const foto = JSON.stringify([vista, rank, aberto, semHeroi, campoBusca.value, andamento, painel.ranks, window.rpgCota.esgotado(cotaTurnosHoje),
+  const foto = JSON.stringify([vista, rank, semHeroi, campoBusca.value, andamento, painel.ranks, window.rpgCota.esgotado(cotaTurnosHoje),
     itens.map((x) => [x.id, x.rank, x.status, x.faltam, x.aviso, x.etapas.map((e) => e.estado), x.partidas.map((p) => p.mesa || p.solo)])]);
   if (foto === desenhado) return;
   desenhado = foto;
@@ -595,7 +776,6 @@ function desenhar() {
   $("#aventuras-heroi").hidden = !doCatalogo || !(fichasAtuais || []).some((f) => !f.adormecido);
   $("#jogar-vazio").hidden = !(semHeroi && doCatalogo);
   $("#aventuras-achar").hidden = !livres.length;
-  avisoDaProva(doCatalogo ? livres : []);
 
   const secao = $("#aventuras-rank");
   secao.hidden = !busca && !rank;
@@ -605,9 +785,8 @@ function desenhar() {
   livro.hidden = Boolean(busca) || semHeroi;
   livro.onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId, rank)).catch((erro) => say(erro.message));
   const novos = new Map();
-  const nos = lista.flatMap((x) => (x.id === aberto ? [cartaoGuardado(x, vista, novos), detalhe(x, vista)] : [cartaoGuardado(x, vista, novos)]));
+  const nos = lista.map((x) => cartaoGuardado(x, vista, novos)); // só cartões: o detalhe mora na janela
   cartoes = novos;
-  document.querySelectorAll("#aventuras-lista .prep-mapa").forEach((m) => rpgMapa.destruir(m));
   $("#aventuras-lista").replaceChildren(...nos);
   const vazia = $("#aventuras-lista-vazia");
   vazia.hidden = lista.length > 0;
@@ -621,19 +800,20 @@ function desenhar() {
   ver.textContent = criar ? "Criar herói" : "Ver aventuras";
   $("#historico-vazio").hidden = !(nada && vista === "historico");
   $("#aventuras-mesas").hidden = vista !== "andamento";
+  acompanharJanela();
   const esperando = aoFicarPronto;
   aoFicarPronto = [];
   esperando.forEach((seguir) => seguir());
 }
 
 document.querySelectorAll("#aventuras-vistas > [role=tab]").forEach((tab) => tab.addEventListener("click", () => {
-  aberto = null;
+  saindo();
   campoBusca.value = "";
   desenhar();
 }));
 
 // "Jogando com <herói>": o catálogo e o progresso são do herói escolhido; trocar aqui é escolher na lista de Heróis.
-$("#aventuras-heroi-select").addEventListener("change", (evento) => { aberto = null; selecionarPersonagem(evento.target.value); atualizar(); });
+$("#aventuras-heroi-select").addEventListener("change", (evento) => { saindo(); selecionarPersonagem(evento.target.value); atualizar(); });
 function heroi() {
   const select = $("#aventuras-heroi-select");
   const ativas = (fichasAtuais || []).filter((f) => !f.adormecido);
@@ -679,7 +859,10 @@ export async function abrirConteudo(id) {
   if (!item || trancaDoRank(item.rank, vista)) return;
   campoBusca.value = "";
   rankDaVista[vista] = item.rank;
-  abrirDetalhe(id);
+  desenhar(); // a lista atrás da janela é a do rank do conteúdo, com o cartão dele à vista
+  const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
+  if (li) li.scrollIntoView({ block: "nearest" });
+  return abrirDetalhe(id);
 }
 
 // A Prova (herói sem rank) ou o primeiro contrato liberado e ainda não feito.
@@ -698,14 +881,20 @@ function mesaAberta(id) {
 }
 
 // O erro aparece na página, no meio da tela: a linha de status do topo fica fora da vista de quem rolou.
+// Com a janela aberta, o erro aparece nela, em cima das ações: a lista atrás não rola.
 function erroDaMesa(texto, atalho) {
-  const caixa = $("#mesa-erro");
+  const naJanela = Boolean(aberto && janela && janela.dialogo.open);
+  let caixa = $("#mesa-erro");
+  if (naJanela) {
+    caixa = janela.rodape.querySelector(".mesa-erro");
+    if (!caixa) { caixa = no("div", "mesa-erro"); caixa.setAttribute("role", "alert"); janela.rodape.prepend(caixa); }
+  }
   caixa.replaceChildren(no("p", "", texto));
   if (atalho) caixa.append(botao("botao-contorno", atalho.texto, atalho.aoClicar));
   caixa.hidden = !texto;
   if (!texto) return;
   say(texto);
-  caixa.scrollIntoView({ block: "center" });
+  if (!naJanela) caixa.scrollIntoView({ block: "center" });
 }
 
 // Abre a sala de espera; o convite é feito lá dentro (amigos ou código).
@@ -723,6 +912,7 @@ async function abrirMesa(id, titulo) {
   try {
     const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({ historiaId: id, personagemId: cidadePersonagemId, convidados: [] }) });
     await rpgGrupo.abrir(d.id);
+    saindo();
     say("Sala aberta. Chame o grupo.");
   } catch (erro) {
     let atalho = null;

@@ -764,7 +764,8 @@ window.rpgArteIA = {
   "pocao_nevoa": "consumiveis/tonico",
   "pocao_olhar_longe": "consumiveis/tonico",
   "pocao_escuta_muda": "consumiveis/tonico",
-  "anel_do_reflexo": "acessorios/anel-giz"
+  "anel_do_reflexo": "acessorios/anel-giz",
+  "pa_da_terra_firme": "armas/bordao"
  },
  "lados": [
   64,

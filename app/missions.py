@@ -34,6 +34,8 @@ class MissionScript:
     rank_minimo: str | None = None
     # Contrato da Guilda (Fase 2b): a trava de rank vale também para herói antigo.
     contrato: bool = False
+    # Rank do roteiro quando ele difere do rank pelo nível (app/guilda.rank_de_roteiro). None = pelo nível. Não é trava.
+    rank: str | None = None
     # Ficha do inimigo final além de vida e CA: (chave, valor) com ataque, dado, qtdDados, danoMod,
     # tipoDano e resistencias. Sem isso o motor usa +4 e 1d6+2 (o guarda do porto).
     final_enemy_stats: tuple[tuple[str, object], ...] = ()
@@ -74,6 +76,8 @@ STARTER = MissionScript(
     ),
     span="cerca de 12 a 15 turnos",
     recommended_level=1,
+    # Portão do jogador novo: a abertura é missão E (exibição e trava alinhadas); app/guilda.py: ID_ABERTURA.
+    rank_minimo="E",
     final_enemy=("guardiao_farol", "Guardião do Farol de Véspera", 8, 12),
     completion_markers=("causa_descoberta", "guardiao_derrotado", "escolha_final"),
     markers=(

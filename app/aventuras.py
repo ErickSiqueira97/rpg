@@ -38,7 +38,7 @@ def itens() -> list[dict]:
     saida += [_missao(script, "rotina", "guilda") for script in ROTINAS.values()]
     for saga in SAGAS.values():
         saida.append({"id": saga.id, "tipo": "saga", "porta": "sagas", "titulo": saga.titulo,
-                      "rank": guilda.rank_de_roteiro(saga.atos[0].script), "modos": ["solo", "mesa"],
+                      "rank": guilda.rank_da_saga(saga), "modos": ["solo", "mesa"],
                       "atos": [{"id": ato.script.id, "titulo": ato.script.title, **_mesa(ato.script.id)} for ato in saga.atos]})
     for campanha in HISTORIAS.values():
         saida.append({"id": campanha.id, "tipo": "campanha", "porta": "sagas", "titulo": campanha.title,
@@ -47,13 +47,15 @@ def itens() -> list[dict]:
     return saida
 
 
-def campanhas(character=None) -> list[dict]:
-    """As campanhas em grupo para os cartões da porta Sagas; com herói, se o rank dele abre cada uma."""
+def campanhas(character=None, *, adm: bool = False) -> list[dict]:
+    """As campanhas em grupo para os cartões da porta Sagas; com herói, se o rank dele abre cada uma.
+    `adm`: a conta dona do herói é ADM (playtest): tudo liberado."""
     lista = historias_publicas()
     if character is None:
         return lista
     for item in lista:
-        acesso = guilda.acesso(character.sheet or {}, item["rankMinimo"], attributes=character.attributes, alvo="campanha")
+        acesso = guilda.acesso(character.sheet or {}, item["rankMinimo"], attributes=character.attributes, alvo="campanha",
+                               roteiro_id=item.get("id"), adm=adm)
         item.update(liberada=acesso["liberada"], faltam=acesso["faltam"])
     return lista
 
@@ -68,6 +70,6 @@ def mapas_da_campanha(campanha_id: str) -> list[dict] | None:
     return [mapa for ato in campanha.atos if (mapa := mapa_da_missao(ato.script.id))]
 
 
-def catalogo(character=None) -> dict:
+def catalogo(character=None, *, adm: bool = False) -> dict:
     todos = itens()
-    return {"portas": {p: sum(1 for i in todos if i["porta"] == p) for p in PORTAS}, "itens": todos, "campanhas": campanhas(character)}
+    return {"portas": {p: sum(1 for i in todos if i["porta"] == p) for p in PORTAS}, "itens": todos, "campanhas": campanhas(character, adm=adm)}

@@ -353,7 +353,7 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     from app.engine import maestria
 
     g = SimpleNamespace(swing=swing, target=target, damage=0)
-    g.target_ac = min(int(target.get("ca") or 13) + a.cover_ac, armor_class_cap(a.level) + 2)
+    g.target_ac = min(cond.ca_de(target) + a.cover_ac, armor_class_cap(a.level) + 2)
     g.seed = seed + "|ataque" if swing == 0 else f"{seed}|ataque|{swing}"
     g.rng = roller(g.seed)
     # Condições do alvo (caído, impedido, molhado...) dão vantagem ou desvantagem a quem ataca.
@@ -364,9 +364,11 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         g.notes.append("acossar: vantagem")
     if d20_forcado is None:
         dice, used, modo = _roll_d20_for(sheet, g.rng, a.advantage or vs_adv or vexed, a.disadvantage or vs_dis)
+        extra, notas_extra = magias_srd.somar_ataque(world, g.seed)  # Bênção do Lume e Bicho Companheiro (Lote M2)
     else:  # Fase 2, item 2: rerrolagem com Inspiração depois do golpe que errou (o d20 novo vale, mesmo se pior)
+        # Fase 2, Prompt 1: só o d20 muda; o bônus é o do golpe original (a.flat), sem rolar a Bênção de novo.
         dice, used, modo = [d20_forcado], d20_forcado, "normal"
-    extra, notas_extra = magias_srd.somar_ataque(world, g.seed)  # Bênção do Lume e Bicho Companheiro (Lote M2)
+        extra, notas_extra = 0, []
     g.notes.extend(notas_extra)
     insp_line = None
     if swing == 0 and d20_forcado is None and _wants_inspiration(action, intent):
@@ -421,8 +423,10 @@ def rerrolar_ataque(character, world: dict, sheet: dict, last: dict, seed: str) 
                 "rolagem": None, "mundo": world, "sheet": sheet}
     a = SimpleNamespace(level=int(sheet.get("nivel") or 1), class_id=sheet.get("classeId") or "espadachim")
     _perfil_do_ataque(character, world, sheet, a)
-    _bonus_do_ataque(character, world, sheet, {}, a, "")
-    a.cover_ac = 0
+    # Fase 2, Prompt 1: o bônus é o que o golpe original somou. Recalcular depois da falha somava o Forjado na Luta
+    # já acumulado ("Forjado: +1"), rolava outra Bênção e gastava de novo a mira paciente: o total não batia com o d20.
+    a.flat, a.advantage, a.disadvantage, a.notes = int(errado.get("mod") or 0), False, False, []
+    a.aimed, a.breath_blow, a.cover_ac = False, False, 0
     _golpes_e_critico(world, sheet, a, "")
     sheet["inspiracao"] = False
     novo = roll_die(roller(seed + "|inspiracao-ataque"), 20)
@@ -431,6 +435,8 @@ def rerrolar_ataque(character, world: dict, sheet: dict, last: dict, seed: str) 
     swing = int(errado.get("golpe") or 0)
     roll = _um_golpe(character, world, sheet, {}, a, swing, alvo, linhas, seed + "|insp", "missao", "", d20_forcado=novo)
     roll.update({"bonusAplicado": True, "inspiracao": {"antes": antes, "depois": novo}})
+    if roll["resultado"] == "sucesso" and sheet.get("traco") == "forjado_na_luta":
+        world["forjadoAcumulo"] = 0  # o golpe acertou: o acúmulo da falha some (acao_vida._finish)
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = list(linhas)
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
@@ -443,6 +449,11 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     from app.engine import npcs
     from app.engine.combat import cover_bonus
 
+    from app.engine import magias_m4
+
+    nevoa = magias_m4.sem_ataque(world)  # Corpo de Névoa (Lote M4)
+    if nevoa:
+        return {"linhas": [nevoa], "rolagem": None, "mundo": world, "sheet": sheet}
     a = SimpleNamespace(level=int(sheet.get("nivel") or 1), class_id=sheet.get("classeId") or "espadachim")
     _perfil_do_ataque(character, world, sheet, a)
     _bonus_do_ataque(character, world, sheet, intent, a, action)
@@ -456,7 +467,7 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     a.cover_ac = cover_bonus(cover)
     if a.cover_ac is None:
         return {"linhas": ["Alvo em cobertura total: não pode ser atingido diretamente."], "rolagem": None, "mundo": world, "sheet": sheet}
-    ac = min(int(enemy.get("ca") or 13) + a.cover_ac, armor_class_cap(a.level) + 2)
+    ac = min(cond.ca_de(enemy) + a.cover_ac, armor_class_cap(a.level) + 2)
     _golpes_e_critico(world, sheet, a, action)
     linhas = list(start_lines)
     total_damage = 0

@@ -121,5 +121,22 @@ def montar(equipamento: dict) -> dict:
     for pid, srd in JA_EXISTEM.items():
         if pid in equipamento:
             equipamento[pid]["origem_srd"] = f"equipment:{srd}"
-    return {pid: {**arma, "catalogo": {"descricao": _descricao(arma), "arte": "armas/" + ARTE_PROVISORIA[pid]}}
-            for pid, arma in ARMAS.items() if pid not in equipamento}
+    novas = {pid: {**arma, "catalogo": {"descricao": _descricao(arma), "arte": "armas/" + ARTE_PROVISORIA[pid]}}
+             for pid, arma in ARMAS.items() if pid not in equipamento}
+    azagaia = equipamento.get("azagaia") or novas.get("azagaia")
+    if azagaia and "azagaia_relampago" not in equipamento:
+        novas["azagaia_relampago"] = _azagaia_relampago(azagaia)
+    return novas
+
+
+def _azagaia_relampago(base: dict) -> dict:
+    """A Azagaia do Relâmpago (javelin-of-lightning, SRD 5.2.1, Etapa 4, Lote M4): a azagaia do jogo que, uma vez
+    por missão, vira um raio em linha (o mesmo raio da Descarga em Linha, mais fraco)."""
+    copia = {k: v for k, v in base.items() if k not in {"id", "nome", "catalogo", "origem_srd", "efeitos"}}
+    raio = {"tipo": "uso_por_missao", "usos": 1, "descricao": "a azagaia vira um raio em linha", "alvo": "inimigos",
+            "dano": [4, 6], "tipoDano": "eletrico", "cd": 13, "salvaguarda": "agilidade"}
+    return {**copia, "id": "azagaia_relampago", "nome": "a Azagaia do Relâmpago", "efeitos": [*(base.get("efeitos") or []), raio],
+            "catalogo": {"raridade": "incomum", "origem": ["loja"], "arte": "armas/" + ARTE_PROVISORIA["azagaia"],
+                         "descricao": "Azagaia que guarda um raio. Uma vez por missão, lançada, vira um raio em linha: "
+                                      "4d6 de dano elétrico nos inimigos à frente (Agilidade CD 13 reduz à metade)."},
+            "origem_srd": "magic-items:javelin-of-lightning"}

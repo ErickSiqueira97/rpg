@@ -1,5 +1,5 @@
 {
- "_sobre": "SRD 5.2.1, Etapa 3: textos escritos à mão de cada criatura do SRD que entra no jogo, por índice do SRD. Cada lote aprovado pelo Erick acrescenta as suas. Campos: id, nome, lore, pergunta, pista; opcionais: lugar, especial (\"auto\", null ou a ação escrita), especialNome (o nome em português da ação automática), nota, ajuste (campos da ficha trocados à mão, aprovados no lote). Depois de editar, rode python scripts/srd52_bestiario.py.",
+ "_sobre": "SRD 5.2.1, Etapa 3: textos escritos à mão de cada criatura do SRD que entra no jogo, por índice do SRD. Cada lote aprovado pelo Erick acrescenta as suas. Campos: id, nome, lore, pergunta, pista; opcionais: lugar, especial (\"auto\", null ou a ação escrita), especialNome (o nome em português da ação automática), nota, usaTecnicas (true: a ação especial é magia; liga a anti-magia, app/engine/antimagia.py), ajuste (campos da ficha trocados à mão, aprovados no lote). Depois de editar, rode python scripts/srd52_bestiario.py.",
  "giant-weasel": {
   "id": "arminho_gigante",
   "nome": "Arminho Gigante",
@@ -483,7 +483,8 @@
    "recarga": 3,
    "condicao": "paralisado",
    "rodadas": 1
-  }
+  },
+  "usaTecnicas": true
  },
  "druid": {
   "id": "druida_renegado",
@@ -499,7 +500,8 @@
    "recarga": 3,
    "condicao": "impedido",
    "rodadas": 2
-  }
+  },
+  "usaTecnicas": true
  },
  "priest": {
   "id": "sacerdote_corrompido",
@@ -519,7 +521,8 @@
    ],
    "danoMod": 1,
    "tipoDano": "radiante"
-  }
+  },
+  "usaTecnicas": true
  },
  "vampire-familiar": {
   "id": "servo_de_vampiro",
@@ -580,7 +583,8 @@
    ],
    "danoMod": 2,
    "tipoDano": "fogo"
-  }
+  },
+  "usaTecnicas": true
  },
  "pirate-captain": {
   "id": "capitao_saqueador",
@@ -616,7 +620,8 @@
    ],
    "danoMod": 4,
    "tipoDano": "eletrico"
-  }
+  },
+  "usaTecnicas": true
  },
  "wererat-hybrid": {
   "id": "homem_rato",

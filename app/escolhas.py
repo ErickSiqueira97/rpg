@@ -68,6 +68,12 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
     if pista and pista not in (world.get("pistas") or []):
         world["pistas"] = [*(world.get("pistas") or []), pista]
         linhas.append(f"🔎 Pista: {pista}")
+    ator_pista = efeito.get("pistaDoAtor")
+    if ator_pista:
+        # A pista de um NPC da missão, com o peso dela (app/engine/npcs.py): conta para o marco dele.
+        from app.engine.npcs import liberar_pista
+
+        linhas += liberar_pista(world, *ator_pista)
     fracao = float(efeito.get("chefe") or 0)
     if fracao:
         chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)

@@ -2411,7 +2411,7 @@ async function cargaDoHeroi(nome, buscar) {
 }
 
 function painelAventuras() {
-  return import("/static/aventuras.js?v=2").then((m) => { modAventuras = m; m.atualizar(); return m; });
+  return import("/static/aventuras.js?v=3").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
 // vista: jogar, andamento, historico ou todas. alvo (opcional): o conteúdo que abre, já no rank dele.
@@ -5689,6 +5689,8 @@ const NOMES_CONDICAO = {
   provocado: "Provocado", sem_acao: "Sem ação", enfraquecido: "Enfraquecido", lento: "Lento",
   iluminado: "Iluminado", agourado: "Agourado", flutuando: "Flutuando", encolhido: "Encolhido",
   silenciado: "Silenciado",
+  vagaroso: "Vagaroso",
+  fascinado: "Fascinado",
 };
 
 function nomeDaCondicao(cond) {
@@ -5798,7 +5800,10 @@ function atualizarAtalhos(mundo) {
   // Fase 1 e Fase 2 (item 2): Inspiração Heroica guardada e um teste ou ataque que acabou de falhar: um toque rerrola o d20.
   const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
   const ultima = mundo.ultimaRolagem || {};
-  if (inspiracao && inspiracao.disponivel && (ultima.tipo === "teste" || ultima.tipo === "ataque") && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
+  // Fase 2, Prompt 1: a oferta do motor ("Usar Inspiração?") traz os dois botões, rerrolar e manter o resultado.
+  const oferta = mundo.ofertaInspiracao;
+  if (oferta && oferta.botoes) ideias.unshift(...oferta.botoes);
+  else if (inspiracao && inspiracao.disponivel && (ultima.tipo === "teste" || ultima.tipo === "ataque") && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida && !ultima.inspiracaoRecusada) {
     ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
   }
   ideias.forEach((ideia) => {
