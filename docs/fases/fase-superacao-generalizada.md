@@ -81,10 +81,11 @@ próprio NPC). Missão nova declara a rota social como dado, sem código Python.
 
 - [x] Worktree e branch criados a partir de `ssh/main` (2a14344).
 - [x] Desenho escrito (este documento).
-- [ ] PR aberto com o documento.
-- [ ] Motor (`exige` + `rotas`).
-- [ ] Farol declarado.
-- [ ] Importador valida `superacao`.
-- [ ] Testes novos.
-- [ ] Verificação local (pytest focado + vizinhança, ruff, catraca).
+- [x] PR aberto com o documento (#353).
+- [x] Motor (`exige` + `rotas`).
+- [x] Farol declarado.
+- [x] Importador valida `superacao`.
+- [x] Testes novos.
+- [x] Verificação local: pytest focado + vizinhança 1070 passed (27 arquivos); `ruff check app` 0; `python scripts/catraca.py` 0 (mypy do motor 0 erros; 2 erros de tipo do primeiro rascunho corrigidos antes do commit).
+- [x] Mapa do que falta: item entregue marcado (#353) e o lote seguinte aberto.
 - [ ] Fila de publicação registrada.
