@@ -222,6 +222,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 4: foto de perfil na Minha vitrine, perfil público como vitrine — PR #192.
 - [x] Fase 5: paleta única celular/computador, barra inferior e cabeçalho — PR #195.
 - [x] Aparência em abas (Visual, Dados e som, Voz) e escolha do estilo dos Rankings, roxo e dourado ou clássico — PR #195.
+- [x] Pedido do Erick (21/12): as 3 imagens da tela de Duelos. Amistoso (cavaleiros no pátio, pintura a óleo), Ranqueada (a arena à noite, a v1 que ele escolheu) e Treino (herói e bonecos ao entardecer) abrem cada um o próprio cartão com a pintura aprovada, encostada nas bordas e sem caixa nova; versão leve de 768 px (`static/art/banners/duelo-*`) — PR #365.
 
 ### 5q. Pedidos do Erick (13/12): mesas em grupo
 - [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto). O desenho do aviso (`convite-mesa-aviso.js` e `convite-mesa.css`) só baixa quando chega o primeiro convite, para a primeira tela ficar abaixo do teto de 275 KB — PR #193.
