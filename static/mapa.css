@@ -8,6 +8,11 @@
 .mp-svg:active { cursor: grabbing; }
 .mp-papel { fill: #e9dbb8; }
 
+/* névoa de exploração (missão): véu de papel sob os caminhos e os marcos, com três faixas de bruma no ponto coberto */
+.mp-veu { fill: var(--mp-papel); opacity: 0.88; }
+.mp-bruma { fill: none; stroke: var(--mp-cinza); stroke-width: 2; stroke-linecap: round; opacity: 0.55; }
+.mp-veu, .mp-bruma { pointer-events: none; }
+
 /* arestas: sólida = aberta; tracejada = fechada; pontilhada = rumor */
 .mp-aresta { stroke: var(--mp-tinta); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; fill: none; opacity: 0.8; }
 .mp-aresta[data-estado="fechada"] { stroke-dasharray: 8 6; opacity: 0.55; }

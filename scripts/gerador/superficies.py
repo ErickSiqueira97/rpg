@@ -16,6 +16,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app import nevoa
 from scripts.gerador import assets as _img
 
 MOLDE_ENTRADA = (120, 580)
@@ -171,6 +172,7 @@ def mapa_json(e: dict, com_fundo: bool) -> dict:
                         "subtitulo": entrada.get("subtitulo") or e["lugar"], "x": MOLDE_ENTRADA[0], "y": MOLDE_ENTRADA[1]}
     dados["objetivos"] = [{"marco": m["id"], "subtitulo": m["lugar"], "x": x, "y": y, "pendente": m["pendente"]}
                           for m, (x, y) in zip(e["marcos"], posicoes(e))]
+    dados["nevoa"] = {"raio": nevoa.raio(dados)}  # toda missão importada nasce com a névoa de exploração
     return dados
 
 

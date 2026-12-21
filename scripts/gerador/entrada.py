@@ -222,6 +222,18 @@ def _marcos(e: dict, erros: list[str]) -> list[dict]:
     return marcos
 
 
+def _nevoa(e: dict, marcos: list[dict], erros: list[str]) -> None:
+    """A névoa do mapa revela o ponto quando o herói chega ao lugar dele. Um marco no lugar da partida nasceria
+    revelado, e um na região inteira nunca teria chegada (o motor lê a região como a partida)."""
+    partida = (e.get("mapa_entrada") or {}).get("titulo") or e.get("lugar")
+    regiao = e.get("mapa_lugar") or e.get("lugar")
+    for m in marcos:
+        lugar = str(m.get("lugar") or "").casefold().strip()
+        if lugar and lugar in {str(partida).casefold().strip(), str(regiao).casefold().strip()}:
+            erros.append(f"marco {m.get('id')}: o lugar '{m['lugar']}' é a partida ou a região inteira; dê um lugar próprio, "
+                         "senão a névoa do mapa não tem o que revelar")
+
+
 def _besta(e: dict, marcos: list[dict], erros: list[str]) -> None:
     combates = [m for m in marcos if m.get("tipo") == "combate"]
     besta = e.get("besta")
@@ -452,6 +464,7 @@ def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None, consumiv
         _ator(ator, i, chaves, erros)
     if not e.get("npcs"):
         erros.append("npcs: pelo menos um NPC com segredo")
+    _nevoa(e, marcos, erros)
     _besta(e, marcos, erros)
     _recompensa(e, erros, consumiveis)
     _gancho(e, erros)

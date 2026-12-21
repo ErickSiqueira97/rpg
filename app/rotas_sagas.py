@@ -343,7 +343,8 @@ def _rota_missoes_progresso(app, c) -> None:
                     or (s.get("objetivoStatus") or "ativa") in {"concluida", "abandonada"} or roteiro in progresso):
                 continue
             marcos = {k: True for k, v in (s.get("marcos") or {}).items() if v}
-            progresso[roteiro] = {"sagaId": s["id"], "feitos": sorted(marcos), "mapa": mapa_da_missao(roteiro, progresso=marcos)}
+            progresso[roteiro] = {"sagaId": s["id"], "feitos": sorted(marcos),
+                                  "mapa": mapa_da_missao(roteiro, progresso=marcos, visitados=s.get("visitados"))}
         return {"missoes": progresso}
 
 

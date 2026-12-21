@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
+from app import nevoa
 from scripts.gerador import entrada as E
 from scripts.gerador import superficies as S
 from scripts.gerador.assets import AssetInvalido
@@ -113,6 +114,29 @@ def test_mapa_segue_o_molde_e_os_pesos(repo):
     assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg" width="768" height="336"')
 
 
+def test_missao_gerada_sai_com_a_nevoa_e_a_checklist_confere(repo, monkeypatch):
+    from app import mapas
+    from scripts import gerar_missao
+
+    raiz, pacote, e = repo
+    _gerar(raiz, pacote, e)
+    mapa = json.loads((raiz / "data/mapas/missao-labirinto-de-teste.json").read_text(encoding="utf-8"))
+    assert nevoa.RAIO_MIN <= mapa["nevoa"]["raio"] <= nevoa.RAIO_MAX
+    # A missão recém-gerada, carregada no jogo: a névoa cobre e revela sem passo manual.
+    dados = mapas._dados
+    monkeypatch.setattr(mapas, "_dados", lambda nome: mapa if nome == "missao-labirinto-de-teste" else dados(nome))
+    monkeypatch.setitem(mapas.CATALOG, "labirinto-de-teste", mapas.CATALOG["labirinto-dos-espelhos-quebrados"])
+    assert nevoa.conferir("labirinto-de-teste") == []
+    # A validação embutida do importador roda essa conferência e exige os dados no mapa.
+    assert "tests/test_nevoa.py" in gerar_missao.TESTES_AMARRADOS
+    assert "erros += conferir_nevoa(mid)" in gerar_missao.AUTOCONFERENCIA and '.get("nevoa")' in gerar_missao.AUTOCONFERENCIA
+
+
+def test_o_mapa_da_missao_02_no_repositorio_e_o_que_o_gerador_escreve():
+    texto = S._json(S.mapa_json(E.ler(ENTRADA), True), 2)
+    assert (RAIZ / "data/mapas/missao-labirinto-dos-espelhos-quebrados.json").read_text(encoding="utf-8") == texto
+
+
 def test_id_ja_gerado_com_outro_conteudo_pede_force(repo):
     raiz, pacote, e = repo
     _gerar(raiz, pacote, e)
@@ -155,6 +179,8 @@ def test_dry_run_nao_escreve(repo):
     (lambda e: e["marcos"][3].update(credito="local_alcancado"), "marco de combate credita por inimigo_superado"),
     (lambda e: e["marcos"][0].update(credito="o narrador conta"), "credito precisa ser um de"),
     (lambda e: e.update(title="x"), "use o nome em português"),
+    (lambda e: e["marcos"][1].update(lugar="Poço seco da praça"), "é a partida ou a região inteira"),
+    (lambda e: e["marcos"][1].update(lugar=e.get("mapa_lugar") or e["lugar"]), "é a partida ou a região inteira"),
     (lambda e: e["caca"][0].update(candidata=False), "fora do bestiário"),
     (lambda e: e.update(ameaca={"invencivel": True}), "exatamente um marco de fuga"),
     (lambda e: e["assets"].update(banner_status="provisoria_texto"), "banner provisório exige o motivo"),

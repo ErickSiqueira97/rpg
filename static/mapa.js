@@ -20,6 +20,26 @@
     return n;
   }
 
+  // Sob a névoa (saga e missão): o servidor manda o ícone "nevoa" no ponto ainda não explorado.
+  const sobNevoa = (no) => no.icone === "nevoa";
+  // O véu da missão: papel por cima do desenho, com uma clareira em cada ponto revelado (menor no próximo objetivo).
+  // Fica abaixo dos caminhos, marcos e rótulos, do tamanho da carta: não cobre o rumo nem mexe no enquadramento.
+  let seqVeu = 0;
+  function veu({ nevoa, nos, coord }) {
+    if (!nevoa) return [];
+    const id = "mp-veu-" + (++seqVeu), tudo = { x: 0, y: 0, width: coord.largura, height: coord.altura };
+    const parada = (offset, opacidade) => s("stop", { offset, "stop-color": "#000", "stop-opacity": opacidade });
+    const abertos = nos.filter((n) => ["local", "objetivo"].includes(n.tipo) && !sobNevoa(n));
+    return [
+      s("radialGradient", { id: id + "-g" }, [parada(0.45, 1), parada(1, 0)]),
+      s("mask", { id, maskUnits: "userSpaceOnUse", ...tudo }, [s("rect", { ...tudo, fill: "#fff" }),
+        ...abertos.map((n) => s("circle", { cx: n.x, cy: n.y, r: nevoa.raio * (n.visitado || n.estado !== "disponivel" ? 1 : 0.7), fill: `url(#${id}-g)` }))]),
+      s("rect", { ...tudo, class: "mp-veu", mask: `url(#${id})` }),
+      ...nos.filter(sobNevoa).map((n) => s("path", { class: "mp-bruma", transform: `translate(${n.x} ${n.y})`,
+        d: "M-62 -30q16 -12 32 0t32 0t32 0M-76 2q16 -12 32 0M34 2q16 -12 32 0M-40 34q16 -12 32 0t32 0t32 0" })),
+    ];
+  }
+
   // Forma por estado (forma + padrão + texto, nunca só cor).
   function marca(no) {
     const g = s("g", { class: "mp-marca" });
@@ -35,7 +55,7 @@
       return g;
     }
     if (no.estado === "atual") g.append(s("circle", { r: r + 9, class: "mp-aqui" })); // ato da aventura aberta do herói
-    switch (no.estado) {
+    switch (sobNevoa(no) ? "bloqueado" : no.estado) {
       case "concluido":
         g.append(s("circle", { r, class: "mp-anel" }), s("path", { d: `M${-r * 0.45} 0 L${-r * 0.1} ${r * 0.38} L${r * 0.5} ${-r * 0.4}`, class: "mp-selo" }));
         break;
@@ -107,7 +127,7 @@
     rotulos.forEach((r) => { r.removeAttribute("data-oculto"); r.removeAttribute("data-acima"); r.setAttribute("transform", ""); });
     const peso = (r) => {
       const g = r.closest(".mp-no");
-      return (g.getAttribute("aria-pressed") === "true" ? 4 : 0) + (g.dataset.estado === "atual" ? 3 : 0)
+      return (g.getAttribute("aria-pressed") === "true" ? 4 : 0) + (g.dataset.estado === "atual" || g.dataset.aqui === "true" ? 3 : 0)
         + (g.dataset.estado === "disponivel" ? 2 : 0) + (g.dataset.importante === "true" ? 1 : 0);
     };
     const visiveis = rotulos.filter((r) => r.getBoundingClientRect().width > 0).sort((a, b) => peso(b) - peso(a));
@@ -200,6 +220,7 @@
       if (l.rot) at.transform = `rotate(${l.rot} ${l.x} ${l.y})`;
       camadas.fundo.append(s("text", at, [document.createTextNode(l.texto)]));
     });
+    camadas.regiao.append(...veu(dados));
     const porId = Object.fromEntries(dados.nos.map((n) => [n.id, n]));
     // O ponto onde o herói está (o "Você está aqui" da missão fica centrado sobre ele).
     const jogador = dados.nos.find((n) => n.tipo === "jogador");
@@ -229,7 +250,7 @@
         role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no) + (aqui ? ", você está aqui" : ""), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
       g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }), marca(no));
-      if (no.tipo === "local" && no.estado === "bloqueado") {
+      if (sobNevoa(no)) {
         // Terra incógnita numerada: cada ponto sob a névoa é distinto (o número está no nome acessível).
         const n = (String(no.titulo).match(/(\d+)\s*$/) || [])[1];
         if (n) g.append(s("text", { y: 4, class: "mp-num", "text-anchor": "middle", "aria-hidden": "true" }, [document.createTextNode(n)]));
@@ -257,7 +278,9 @@
       const rot = rotuloDoNo(no, dados.coord.largura, dados.coord.altura);
       // Lugar sob a névoa não escreve nada na carta: o marco tracejado e o número bastam (o nome acessível é "Terra incógnita N").
       // Plaqueta de pergaminho atrás do nome, para ele não se perder na gravura (tamanho em ajustarPlaquetas).
-      if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta", rx: 4, "aria-hidden": "true" }), rot);
+      // O objetivo sob a névoa (missão) segue a mesma regra.
+      if (!sobNevoa(no))
+        if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta", rx: 4, "aria-hidden": "true" }), rot);
       if (!inst.somenteLeitura) {
         const escolher = () => selecionar(inst, no.id);
         g.addEventListener("click", escolher);
@@ -298,6 +321,7 @@
     if (jogador && jogador.x === no.x && jogador.y === no.y) notas.push("Você está aqui.");
     else if (no.estado === "atual" && no.tipo === "ato") notas.push("Você está aqui: a sua aventura está neste ato.");
     if (no.visitado) notas.push("Já visitado.");
+    if (sobNevoa(no) && inst.dados.tipo === "missao") notas.push("A névoa abre conforme você explora.");
     if (notas.length) p.append(h("p", "mp-nota", notas.join(" ")));
     if (no.requisito) p.append(h("p", "mp-requisito", no.requisito + "."));
     if (no.objetivos && no.objetivos.length) {
@@ -355,7 +379,7 @@
     d.replaceChildren(h("summary", "botao-contorno", "Ver como lista"));
     const ol = h("ol", "mp-lista");
     const nos = inst.dados.nos.filter((n) => n.tipo !== "jogador");
-    const nevoa = nos.filter((n) => n.tipo === "local" && n.estado === "bloqueado");
+    const nevoa = nos.filter(sobNevoa);
     nos.filter((n) => !nevoa.includes(n)).forEach((n) => {
       const estado = n.rotuloEstado || ROTULO_ESTADO[n.estado] || n.estado;
       const lugar = n.subtitulo && n.subtitulo !== n.titulo ? " — " + n.subtitulo : "";
