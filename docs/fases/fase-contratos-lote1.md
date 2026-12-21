@@ -215,3 +215,17 @@ insistência. É desenho declarado do motor (relato do Wendel), vale para todos 
 | `test_horto_chegar_a_bica_escondido_da_a_surpresa` | seguir escondido acha a bica e dá ataque surpresa |
 | `test_horto_percebido_no_caminho_ela_fica_alerta_e_ataca_sem_vantagem` | falha furtiva → vai conferir o barulho, encontra, alerta (+2 CD), hostil ataca, sem surpresa |
 | `test_horto_atrair_com_cor_fresca_distrai_a_vigia` | enganação = `distrair`: −5 na passiva |
+
+---
+
+## Decisão da mesa (20/12, executada em 21/12)
+
+A mesa comparou os dois Hortos (este PR × PR #334 da Sasa) e decidiu:
+**fica o desenho da Sasa** (ninhada como ator vigia + Lebre como
+aliada/chefe separada, 5 pistas, estados de chegada, correção das opções
+do destinoDoNinho). O retrofit do `contrato-horto-borrado` foi REMOVIDO
+deste PR (bloco do HORTO em `app/contratos.py` revertido ao estado da
+main; testes do Horto fora de `tests/test_contratos_lote1.py`). **Este PR
+segue só com a Feira das Horas Vagas** (atores/pistas), aprovada no
+desenho e intacta. Branch atualizada contra a main `0d87769` no mesmo
+passo (merge `9943af4`).

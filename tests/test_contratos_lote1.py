@@ -3,8 +3,8 @@
 - contrato-feira-horas-vagas: ATORES/PISTAS. O homem de luvas cinza é o Ladrão de Minutos disfarçado; só a soma das
   pistas o desmascara e marca destinatarioCerto. Identificar muda o confronto (acusar com prova o faz fugir para o
   Viaduto; segui-lo escondido dá a surpresa); sem identificar, só o confronto direto avança.
-- contrato-horto-borrado: FURTIVIDADE + PONTOS. A coelha grande manchada é a Lebre Borrão, vigia do horto; as pistas
-  acham a bica e marcam bicaAchada. Chegar escondido dá a surpresa; percebido, ela fica alerta e ataca sem vantagem.
+
+O Horto Borrado saiu deste lote por decisão da mesa (20/12): fica o desenho da Sasa, no #334.
 
 Desenho e aceite: docs/fases/fase-contratos-lote1.md.
 """
@@ -15,7 +15,7 @@ import pytest
 
 from app import pontos
 from app.catalog import ensure_level_one_marks
-from app.contratos import FEIRA, HORTO
+from app.contratos import FEIRA
 from app.engine import npcs
 from app.engine.resolve import parse_intent, resolve_action
 from app.engine.sheet import blank_sheet
@@ -80,10 +80,6 @@ def feira():
     return world
 
 
-def horto():
-    return initial_world(heroi(), HORTO)
-
-
 def narrador_marca(world, marco):
     limpo, updates = validate_narrator_patch(world, {"marcos": {marco: True}}, "examino tudo com cuidado")
     novo = apply_patch(world, limpo)
@@ -94,11 +90,9 @@ def narrador_marca(world, marco):
 # --------------------------------------------------------------------------- o retrofit não reescreve o contrato
 
 
-@pytest.mark.parametrize("roteiro,marcos,chefe_id", [
-    (FEIRA, ["destinatarioCerto", "ladraoSuperado", "destinoDoRelogio"], "ladrao_minutos"),
-    (HORTO, ["bicaAchada", "lebreSuperada", "destinoDoNinho"], "lebre_borrao"),
-])
-def test_contrato_mantem_identidade_e_declara_a_mecanica(roteiro, marcos, chefe_id):
+def test_feira_mantem_identidade_e_declara_a_mecanica():
+    roteiro, chefe_id = FEIRA, "ladrao_minutos"
+    marcos = ["destinatarioCerto", "ladraoSuperado", "destinoDoRelogio"]
     assert roteiro.rank_minimo == "E" and roteiro.recommended_level == 2 and roteiro.contrato
     assert [m[0] for m in roteiro.markers] == marcos
     assert roteiro.final_enemy[0] == chefe_id and roteiro.span == "cerca de 8 a 12 turnos"
@@ -211,79 +205,3 @@ def test_feira_seguir_usa_a_percepcao_dele_com_o_barulho_da_feira():
     res = turno(world, "sigo o homem de luvas entre as barracas, sem ser visto", pedido("furtividade"))
     assert res["rolagem"]["cd"] == 13  # a CD da pista de seguir vence a percepção passiva (11)
 
-
-# --------------------------------------------------------------------------- Horto: furtividade e pontos
-
-
-def test_horto_coelha_vigia_o_horto_desde_a_entrada():
-    world = horto()
-    lebre = ator(world)
-    assert npcs.em_cena(lebre, world) is True and chefe(world)["nome"] == "Coelha grande manchada"
-    pp, _ = npcs.percepcao_passiva(lebre, world)
-    assert pp == 13  # orelhas de lebre, no claro
-    lebre["estado"] = "alerta"
-    assert npcs.percepcao_passiva(lebre, world)[0] == 18
-
-
-def test_horto_narrador_nao_acha_a_bica_sem_as_pistas():
-    novo = narrador_marca(horto(), "bicaAchada")
-    assert novo["progressoConclusao"]["bicaAchada"] is False
-
-
-def test_horto_pistas_acumulam_ate_achar_a_bica():
-    world = horto()
-    passo1 = achar(world, "leio as pegadas de tinta no chão do horto", pedido("sobrevivencia"), sucesso_simples)["mundo"]
-    assert reveladas(passo1) == {"pegadas"}
-    passo2 = achar(passo1, "examino as faixas roídas dos canteiros", pedido("investigacao"), sucesso_simples)["mundo"]
-    assert reveladas(passo2) == {"pegadas", "faixas"} and passo2["progressoConclusao"]["bicaAchada"] is False
-    passo3 = achar(passo2, "observo a coelha grande manchada de longe", pedido("percepcao"), sucesso_simples)
-    mundo = passo3["mundo"]
-    assert ator(mundo)["revelado"] is True and chefe(mundo)["nome"] == "Lebre Borrão"
-    assert mundo["progressoConclusao"]["bicaAchada"] is True
-    assert all(v == "achado" for v in pontos.estados(mundo).values())
-
-
-def test_horto_chegar_a_bica_escondido_da_a_surpresa():
-    world = horto()
-    passo1 = achar(world, "examino as faixas roídas dos canteiros", pedido("investigacao"), sucesso_simples)["mundo"]
-    res = achar(passo1, "sigo a coelha grande sem ser visto até a bica", pedido("furtividade"),
-                lambda r: passou(r) and "bica" in reveladas(r["mundo"]))
-    mundo = res["mundo"]
-    assert mundo["progressoConclusao"]["bicaAchada"] is True
-    assert mundo["furtivo"]["escondido"] is True and ator(mundo)["percebe"] == "nada"
-    assert npcs.surpresa(mundo, chefe(mundo), iniciou=True)["categoria"] == 1
-    ataque = turno(mundo, "ataco a Lebre Borrão pelas costas", ATAQUE)
-    assert ataque["rolagem"]["modo"] == "vantagem" and any("Ataque surpresa" in linha for linha in ataque["linhas"])
-
-
-def test_horto_percebido_no_caminho_ela_fica_alerta_e_ataca_sem_vantagem():
-    world = horto()
-    res = achar(world, "me esgueiro entre os canteiros até a bica", pedido("furtividade"),
-                lambda r: grau(r) == "falha" and ator(r["mundo"])["investigando"])
-    assert any("direção do barulho" in linha for linha in res["linhas"])  # a vigia vai conferir o ruído
-    lebre = ator(res["mundo"])
-    assert lebre["estado"] == "alerta" and lebre["suspeita"] >= 3
-    # Quem não se escondeu de novo é encontrado: sem esconderijo, o ataque sai sem vantagem.
-    seguinte = turno(res["mundo"], "abro caminho entre as folhas do canteiro", parse_intent("{}"))
-    mundo = seguinte["mundo"]
-    lebre = ator(mundo)
-    assert lebre["percebe"] == "localizado" and mundo["furtivo"]["escondido"] is False
-    assert any("encontra você" in linha for linha in seguinte["linhas"])
-    assert npcs.surpresa(mundo, chefe(mundo), iniciou=True)["vantagem"] is False
-    # Em alerta, ela protege a bica: a investigação fica mais difícil.
-    faixas = next(p for p in lebre["pistas"] if p["id"] == "faixas")
-    lebre["estado"] = "alerta"
-    assert npcs._cd_pista(lebre, faixas) == faixas["cd"] + 2
-    # Hostil, ela parte para o ataque: o confronto direto.
-    npcs._aplicar_estimulo(lebre, "suspeita", 5)
-    assert npcs.reagir(mundo, lebre, "y", linhas=[]) == "atacar"
-    assert lebre["estado"] == "hostil" and chefe(mundo)["ativo"] is True
-
-
-def test_horto_atrair_com_cor_fresca_distrai_a_vigia():
-    world = horto()
-    res = achar(world, "distraio a coelha grande jogando cor fresca longe da bica", pedido("enganacao"), passou)
-    lebre = ator(res["mundo"])
-    assert lebre["distraido"] >= 1
-    pp, notas = npcs.percepcao_passiva(lebre, res["mundo"])
-    assert any("distraído" in n for n in notas) and pp <= 13 - 5 + 1

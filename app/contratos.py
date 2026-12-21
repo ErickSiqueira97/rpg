@@ -45,13 +45,10 @@ HORTO = MissionScript(
         _ENTREGA + " O pedido é de Dalva Gamboge, horticultora de Aquarela: os canteiros de cor estão sendo roídos.",
         "No Horto Borrado, as flores perderam a cor em faixas. Coelhos feitos de tinta escorrida saltam entre os "
         "canteiros e deixam pegadas que mancham a terra.",
-        "Uma bica de tinta crua vazou de um cano rachado e engordou a ninhada, e uma coelha grande manchada vigia o "
-        "horto inteiro. Quem ela é e onde fica a bica são do motor: achar a rachadura pede ler as pegadas, examinar "
-        "as faixas roídas dos canteiros, observar a coelha grande ou segui-la sem ser vista. Dalva sabe por onde o "
-        "cano velho passa e aponta o rumo, sem dar a resposta.",
-        "A Lebre Borrão, a maior da ninhada, guarda a bica e ataca quem chega perto. Quem chega à bica sem ser "
-        "percebido ataca de surpresa; atraí-la para longe com cor fresca é distraí-la. Percebido no caminho, ela fica "
-        "alerta, protege a bica e parte para o ataque. Na luta, pode ser vencida ou rendida; água limpa a espanta.",
+        "Seguindo as manchas, a causa aparece: uma bica de tinta crua vazou de um cano rachado e engordou a ninhada. "
+        "Achar a rachadura pede observação, conversa com Dalva ou seguir as pegadas.",
+        "A Lebre Borrão, a maior da ninhada, guarda a bica e ataca quem chega perto. Pode ser vencida, afugentada "
+        "com água limpa ou atraída para longe com cor fresca.",
         "Com a Lebre superada, falta decidir o ninho: lacrar a bica e deixar a ninhada sumir, mudar o ninho para o "
         "riacho de cor fora do horto ou entregar a ninhada aos aquarelistas para estudo.",
     ),
@@ -68,53 +65,6 @@ HORTO = MissionScript(
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     abertura=_abertura("O herói chega ao Horto Borrado com o contrato de Dalva Gamboge na mão."),
-    # Mecânica declarada (docs/fases/fase-contratos-lote1.md): FURTIVIDADE + PONTOS. A coelha grande é a Lebre, vigia
-    # do horto: a percepção passiva dela julga quem se esgueira; as pistas (peso 3) acham a bica e marcam bicaAchada.
-    pontos=(
-        {"id": "pegadas", "rotulo": "As pegadas de tinta", "onde": "horto", "ator": "lebre",
-         "entrega": "Pegadas de tinta crua mais fundas que as outras, do canteiro velho até um cano de barro.",
-         "alimenta": "bicaAchada", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
-         "dica": "Dalva Gamboge diz que as pegadas mais fundas são de uma coelha grande: vale lê-las no chão do horto."},
-        {"id": "canteiros", "rotulo": "Os canteiros roídos em faixa", "onde": "horto", "ator": "lebre",
-         "entrega": "As faixas roídas seguem a linha de um cano enterrado e acabam em terra empapada de tinta.",
-         "alimenta": "bicaAchada", "metodos": ["investigar"], "pistas": ["faixas"], "equivalentes": ["bica"],
-         "dica": "Dalva Gamboge lembra que o cano velho passa debaixo dos canteiros: vale examinar as faixas roídas."},
-        {"id": "coelha", "rotulo": "A coelha grande manchada", "onde": "horto", "ator": "lebre",
-         "entrega": "A coelha grande sempre volta ao mesmo canteiro e bebe de uma poça que brilha como tinta fresca.",
-         "alimenta": "bicaAchada", "metodos": ["observar", "seguir"], "pistas": ["poca", "bica"], "equivalentes": [],
-         "dica": "Vale observar a coelha grande de longe, ou segui-la sem ser visto."},
-    ),
-    atores=(
-        {
-            "id": "lebre",
-            "perfil": "guarda",
-            "percepcao": 3,
-            "hostilidade": 4,
-            "descricao": "vigia o horto de orelhas em pé, vai conferir barulhos, protege a bica e ataca quem chega perto",
-            "nomePublico": "Coelha grande manchada",
-            "referencia": "coelha grande manchada",
-            "identidade": "é a Lebre Borrão, a maior da ninhada, que guarda a bica de tinta crua",
-            "segredo": "a bica sai do cano velho rachado debaixo do canteiro de anil",
-            "locais": ["horto", "canteiro", "bica"],
-            "inimigoId": "lebre_borrao",
-            "pistasParaIdentificar": 3,
-            "marcoAoIdentificar": "bicaAchada",
-            "pistas": [
-                {"id": "pegadas", "metodo": "arredores", "cd": 12, "peso": 1,
-                 "texto": "Entre as pegadas miúdas da ninhada, umas mais fundas e largas vão do canteiro velho até um "
-                          "cano de barro meio enterrado."},
-                {"id": "faixas", "metodo": "investigar", "cd": 12, "peso": 1,
-                 "texto": "Os canteiros foram roídos em faixas retas que seguem a linha de um cano enterrado; onde a "
-                          "faixa acaba, a terra está empapada de tinta crua."},
-                {"id": "poca", "metodo": "observar", "cd": 13, "peso": 1,
-                 "texto": "A coelha grande manchada sempre volta ao canteiro de anil e bebe de uma poça que brilha como "
-                          "tinta fresca."},
-                {"id": "bica", "metodo": "seguir", "cd": 13, "peso": 2,
-                 "texto": "Seguindo-a sem ser visto, você a vê afastar as folhas do canteiro de anil: debaixo delas, o "
-                          "cano velho rachado verte tinta crua."},
-            ],
-        },
-    ),
 )
 
 FEIRA = MissionScript(
