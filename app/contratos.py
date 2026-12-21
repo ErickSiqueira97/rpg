@@ -45,10 +45,14 @@ HORTO = MissionScript(
         _ENTREGA + " O pedido é de Dalva Gamboge, horticultora de Aquarela: os canteiros de cor estão sendo roídos.",
         "No Horto Borrado, as flores perderam a cor em faixas. Coelhos feitos de tinta escorrida saltam entre os "
         "canteiros e deixam pegadas que mancham a terra.",
-        "Seguindo as manchas, a causa aparece: uma bica de tinta crua vazou de um cano rachado e engordou a ninhada. "
-        "Achar a rachadura pede observação, conversa com Dalva ou seguir as pegadas.",
-        "A Lebre Borrão, a maior da ninhada, guarda a bica e ataca quem chega perto. Pode ser vencida, afugentada "
-        "com água limpa ou atraída para longe com cor fresca.",
+        "A causa é uma bica de tinta crua, que vazou de um cano rachado e engordou a ninhada. Achar a rachadura anda "
+        "por pistas do motor: as pegadas, os canteiros roídos, os próprios coelhos e Dalva, que sabe do encanamento "
+        "velho, tem vergonha do descuido e só conta se alguém pedir com jeito. Não conte a origem antes de o motor "
+        "liberar as pistas.",
+        "A Lebre Borrão, a maior da ninhada, guarda a bica, e os coelhos são a vigia dela. Quem chega escondido entre "
+        "os canteiros a pega desprevenida; cor fresca derramada longe distrai a ninhada e abre caminho. Quem faz "
+        "barulho ouve os coelhos assobiarem, e a Lebre responde de dentro do cano e ataca. Ela pode ser vencida ou, "
+        "com muita sorte, afugentada com água limpa. Escondido ou não, a questão com ela se resolve cara a cara.",
         "Com a Lebre superada, falta decidir o ninho: lacrar a bica e deixar a ninhada sumir, mudar o ninho para o "
         "riacho de cor fora do horto ou entregar a ninhada aos aquarelistas para estudo.",
     ),
@@ -63,7 +67,67 @@ HORTO = MissionScript(
         ("lebreSuperada", "Lebre Borrão superada", "inimigo"),
         ("destinoDoNinho", "Destino do ninho decidido", "final"),
     ),
+    marcos_extras=(
+        ("destinoDoNinho", {
+            "opcoes": ("Lacrar a bica e deixar a ninhada sumir", "Mudar o ninho para o riacho de cor fora do horto",
+                       "Entregar a ninhada aos aquarelistas para estudo"),
+            "como": "diga o que o protagonista faz com o ninho",
+        }),
+    ),
+    # A dica de Dalva diz "pedir": conversa comum não rola teste (app/engine/testes.py), e sem teste não há pista.
+    # Dois pontos quaisquer somam o peso que acha a bica: quem segue só os rumos chega lá.
+    pontos=(
+        {"id": "pegadas", "rotulo": "As pegadas de tinta", "onde": "canteiros", "ator": "ninhada",
+         "entrega": "As pegadas engrossam na direção do muro baixo, onde a terra está encharcada de cor.",
+         "alimenta": "bicaAchada", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
+         "dica": "Vale olhar as pegadas de tinta no chão, entre os canteiros."},
+        {"id": "canteiros", "rotulo": "Os canteiros roídos em faixa", "onde": "canteiros", "ator": "ninhada",
+         "entrega": "A faixa sem cor é reta e acompanha algo enterrado sob os canteiros.",
+         "alimenta": "bicaAchada", "metodos": ["investigar"], "pistas": ["faixa"], "equivalentes": [],
+         "dica": "Vale examinar de perto os canteiros roídos em faixa."},
+        {"id": "dalva", "rotulo": "Dalva Gamboge: uma conversa", "onde": "portão do horto", "ator": "ninhada",
+         "entrega": "Dalva sabe por onde passa o encanamento velho e o que mudou nele.",
+         "alimenta": "bicaAchada", "metodos": ["conversar"], "pistas": ["encanamento"], "equivalentes": [],
+         "dica": "Vale pedir a Dalva Gamboge que conte o que passa por baixo do horto."},
+    ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "ninhada",
+            # Perfil de bicho que espreita, muda de lugar e salta: as reações visíveis dele não falam em arma.
+            "perfil": "assassino",
+            "coragem": 4,
+            "percepcao": 2,
+            "descricao": ("ninhada de coelhos de tinta que vigia a bica: são bichos, não falam (numa conversa, quem "
+                          "responde é Dalva); erguem as orelhas, espiam entre as folhas e assobiam para chamar a Lebre"),
+            "nomePublico": "Ninhada de tinta",
+            "referencia": "ninhada de tinta",
+            "nomeReal": "Cria da bica rachada",
+            "identidade": "é a cria de uma bica de tinta crua, que vazou de um cano rachado junto ao muro baixo do horto",
+            "segredo": "os coelhos bebem na rachadura do cano, e é lá que a Lebre Borrão faz guarda",
+            "locais": ["horto", "canteiro", "cano", "ninho"],
+            # Sem inimigoId: a Lebre mantém nome e ficha, e vencê-la não revela a bica. Como aliado, é ela (a mesma
+            # do final_enemy, pelo id) que a ninhada chama quando o barulho a deixa hostil.
+            "aliado": {"id": "lebre_borrao", "nome": "Lebre Borrão"},
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "bicaAchada",
+            "pistas": [
+                {"id": "pegadas", "metodo": "arredores", "cd": 11, "peso": 2,
+                 "texto": "As pegadas de tinta engrossam na direção do muro baixo. Lá a terra está encharcada de cor, e "
+                          "nenhuma pegada seca."},
+                {"id": "faixa", "metodo": "investigar", "cd": 12, "peso": 1,
+                 "texto": "A faixa roída é reta demais para bicho: acompanha um cano enterrado sob os canteiros."},
+                {"id": "encanamento", "metodo": "conversar", "cd": 12, "peso": 2,
+                 "texto": "Dalva conta que o cano velho da tinta crua passa rente ao muro baixo, e que a pressão caiu na "
+                          "semana em que os coelhos apareceram."},
+                {"id": "focinhos", "metodo": "observar", "cd": 11, "peso": 1,
+                 "texto": "Os coelhos têm o focinho molhado de tinta crua, sem mistura: não é cor de flor, é cor de cano."},
+                {"id": "bebedouro", "metodo": "seguir", "cd": 13, "peso": 2,
+                 "texto": "Seguindo os coelhos sem ser visto, você os vê beber em fila num cano rachado, aos pés da "
+                          "Lebre Borrão."},
+            ],
+        },
+    ),
     abertura=_abertura("O herói chega ao Horto Borrado com o contrato de Dalva Gamboge na mão."),
 )
 
