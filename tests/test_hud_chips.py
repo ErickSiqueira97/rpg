@@ -31,6 +31,30 @@ def test_um_hud_so_no_lobby_no_saguao_e_na_aventura():
 
 def test_checagem_de_sobreposicao_cobre_as_larguras_do_celular():
     js = (RAIZ / "scripts" / "ux" / "checar-hud.mjs").read_text(encoding="utf-8")
-    assert "[320, 360, 390, 412, 1440]" in js
+    assert "[320, 360, 390, 412, 1366, 1440]" in js
     assert '"9999"' in js and '"99999"' in js and '"40/40"' in js
     assert "getBoundingClientRect" in js and '"lobby", "saguao", "jogo"' in js
+
+
+def test_moedas_aparecem_antes_das_preferencias_da_conta():
+    # 21/12 (relato do Erick): as moedas sumiam no desktop. O botão nasce hidden e só o mostrarJogador o mostra; ele vinha
+    # depois de cota, tinta, som e voz, e uma falha em qualquer um deles deixava o HUD todo escondido.
+    app = (RAIZ / "static" / "app.js").read_text(encoding="utf-8")
+    corpo = app[app.index("function mostrarJogador(jogador) {"):]
+    corpo = corpo[:corpo.index("\n}\n")]
+    mostrar = corpo.index('document.querySelector("#abrir-loja").hidden = false;')
+    for depois in ("mostrarCota(", "carregarHudDiamantes(", "rpgTema.aplicarTinta", "mostrarBotaoSom(", "aplicarPrefsVoz("):
+        assert mostrar < corpo.index(depois), depois
+    assert corpo.index('document.querySelector("#menu-conta").hidden = false;') < corpo.index("mostrarCota(")
+    assert corpo.count('document.querySelector("#abrir-loja").hidden = false;') == 1
+
+
+def test_chips_das_moedas_maiores_no_celular_e_no_computador():
+    # 21/12: "estão muito pequenos". Computador: chip de 34 px, texto de 16 px e ícone de 19 px; celular: 30 px, 14 px e
+    # ícone de 17 px. O botão segue com o toque de 44 px e a barra com 3.5rem.
+    assert "gap: 0.35rem; height: 2.125rem; margin: 0; padding: 0 0.7rem;" in UX
+    assert "font: 600 var(--fs-md)/1 var(--texto);" in UX[UX.index(".hud-chip { display: inline-flex;"):]
+    assert ".hud-icone { flex: none; width: 1.2rem; height: 1.2rem;" in UX
+    assert "  .hud-chip { height: 1.875rem; padding: 0 0.15rem; border-color: transparent; background: none; }" in UX
+    assert "  .hud-icone { width: 1.05rem; height: 1.05rem; }" in BLOCO
+    assert "body > .barra-superior .hud-moedas { display: inline-flex; align-items: center; gap: 0.3rem; min-height: var(--toque);" in UX

@@ -1,11 +1,13 @@
 // Reteste de 10/12/2026: os chips do HUD (Diamantes, Runas, Turnos) se sobrepunham no celular (regressão do UX5-05).
-// Em 320, 360, 390 e 412 px de largura (e 1440 no computador), com um herói de nome de 40 letras e valores grandes
+// Em 320, 360, 390 e 412 px de largura (e 1366 e 1440 no computador), com um herói de nome de 40 letras e valores grandes
 // (9999 ◆, 99999 Runas, 40/40 turnos), no lobby, no saguão da Campanha e na aventura:
 //   - nenhum elemento da barra de cima (avatar, herói, chips, turnos, sino) se sobrepõe a outro;
 //   - tudo cabe na largura da tela e a página não rola de lado;
 //   - o nome do herói corta com reticências e ocupa no máximo 35% da largura no celular;
 //   - moedas, turnos e sino ficam encostados à direita, o avatar à esquerda, na mesma linha (centro a ±2 px);
-//   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar.
+//   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar;
+//   - as moedas (Diamantes e Runas) aparecem em toda largura, do celular ao computador, e com o tamanho de 21/12
+//     (chip de 30 px no celular e 34 px do tablet em diante), dentro de um toque de 44 px.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-hud.mjs [pasta-de-capturas]
@@ -13,7 +15,7 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/hud";
-const LARGURAS = [320, 360, 390, 412, 1440];
+const LARGURAS = [320, 360, 390, 412, 1366, 1440];
 const NOME = "Aurelianna Valquíria de Montenegro Silva"; // 40 letras, o máximo do formulário
 const VALORES = { "#hud-diamantes": "9999", "#hud-runas": "99999", "#hud-turnos-valor": "40/40" };
 fs.mkdirSync(out, { recursive: true });
@@ -27,22 +29,12 @@ async function api(caminho, corpo, token) {
 }
 
 // Conta com herói que já fez a Prova (rank E ou mais), para poder abrir a sala do Corvo-Marinho (rank E).
-const { token } = await api("/api/cadastro", { usuario: "hud" + Date.now().toString(36), senha: "senha-de-teste-123" });
+const { token } = await api("/api/cadastro", { usuario: "hud" + Date.now().toString(36), senha: "senha-de-teste-123", termo: true });
 const ficha = await api("/api/personagens", { nome: NOME, origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
 ok(!!ficha.id, `herói de ${NOME.length} letras criado${ficha.id ? "" : " (" + (ficha.mensagem || "") + ")"}`);
-const prova = await api("/api/sagas", { personagemId: ficha.id, roteiroId: "prova-da-guilda" }, token);
-const agir = (texto) => api(`/api/sagas/${prova.id}/turnos`, texto ? { texto } : { abertura: true }, token);
-await agir(null);
-await agir("Cumprimento Quitéria e olho o quadro de contratos.");
-await agir("Faço a tentativa com cuidado.");
-for (let i = 0; i < 6; i++) {
-  const r = await agir("Ataco o Boneco de Aferição com a espada.");
-  if (r.mundo && r.mundo.progressoConclusao && r.mundo.progressoConclusao.provaCombate) break;
-}
-await agir("Levanto a viga e protejo o recruta primeiro.");
-const { historias = [] } = await api("/api/grupos", null, token);
-const grupo = await api("/api/grupos", { historiaId: (historias.find((x) => x.rankMinimo === "E") || historias[0]).id, personagemId: ficha.id, convidados: [] }, token);
+// A mesa do Farol (a primeira missão, aberta para todo herói) leva ao saguão, como em checar-sala-espera.mjs.
+const grupo = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: ficha.id, convidados: [] }, token);
 ok(!!grupo.id, `sala aberta para o saguão (${grupo.id ? "ok" : grupo.mensagem})`);
 const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
@@ -57,10 +49,13 @@ function medir(valores) {
     .map((sel) => ({ sel, el: document.querySelector(sel) }))
     .filter(({ el }) => el && el.checkVisibility() && el.getBoundingClientRect().width > 0)
     .map(({ sel, el }) => { const r = el.getBoundingClientRect(); return { sel, l: r.left, r: r.right, t: r.top, b: r.bottom, meio: (r.top + r.bottom) / 2 }; });
+  const moedas = [...document.querySelectorAll("#abrir-loja .hud-chip")].map((c) => ({ moeda: c.dataset.moeda, visivel: c.checkVisibility(),
+    altura: c.getBoundingClientRect().height, icone: c.querySelector(".hud-icone").getBoundingClientRect().width }));
+  const loja = document.querySelector("#abrir-loja");
   const nome = document.querySelector("#hud-heroi-nome");
   const heroi = document.querySelector("#hud-heroi");
   return {
-    pecas, vw: innerWidth, sw: document.documentElement.scrollWidth,
+    pecas, moedas, loja: { visivel: loja.checkVisibility(), altura: loja.getBoundingClientRect().height }, vw: innerWidth, sw: document.documentElement.scrollWidth,
     barra: barra.getBoundingClientRect().right,
     heroiLargura: heroi && heroi.checkVisibility() ? heroi.getBoundingClientRect().width : 0,
     nomeCorta: nome ? getComputedStyle(nome).textOverflow === "ellipsis" && nome.scrollWidth > nome.clientWidth : null,
@@ -88,6 +83,9 @@ for (const w of LARGURAS) {
       const a = m.pecas[i], c = m.pecas[j];
       if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 0.5 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 0.5) sobre.push(`${a.sel} × ${c.sel}`);
     }
+    const chipMin = w <= 480 ? 30 : 34;
+    ok(m.loja.visivel && m.loja.altura >= 44 && m.moedas.length === 2 && m.moedas.every((c) => c.visivel && c.altura >= chipMin - 0.5 && c.icone >= 16),
+      `${nome} Diamantes e Runas à vista, chip ≥ ${chipMin} px num toque de 44 px (${m.moedas.map((c) => c.moeda + " " + Math.round(c.altura) + " px").join(", ")})`);
     ok(sobre.length === 0, `${nome} nenhum elemento do HUD sobre outro${sobre.length ? " (" + sobre.join(", ") + ")" : ""}`);
     ok(m.pecas.every((x) => x.l >= 0 && x.r <= m.vw) && m.sw <= m.vw, `${nome} tudo dentro da tela (${m.sw} ≤ ${m.vw})`);
     const meios = m.pecas.map((x) => x.meio);
