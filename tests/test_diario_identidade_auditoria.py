@@ -112,7 +112,12 @@ def test_todo_ator_com_segredo_e_uma_pessoa_no_mundo_no_painel_e_no_diario(store
     nome = identidade.nome_conhecido(npcs.atores(world)[indice])
     assert [(n["nome"], n["atorId"]) for n in world["npcs"]] == [(nome, ator["id"])]
     assert set(world["npcs"][0]["aka"]) == set(formas) - {nome}
-    assert [n["nome"] for n in npcs.mundo_publico(world)["npcs"]] == [nome]
+    # Outro ator do roteiro que já está em cena (a Rosália acompanha o herói no Pedágio da Vila Seca, #347) é
+    # outra pessoa e pode estar no painel; deste ator, só uma entrada, com o nome único e nenhum apelido.
+    outros = {identidade.nome_conhecido(a) for i, a in enumerate(npcs.atores(world)) if i != indice}
+    painel = [n["nome"] for n in npcs.mundo_publico(world)["npcs"]]
+    assert [n for n in painel if n not in outros] == [nome]
+    assert len(painel) == len(set(painel))
     diario_guilda.sincronizar(store, **CHAVES, world=world, turno=2)
     assert len(_diario(store, world)) == 1
     previa = diario_guilda.previa(store, **CHAVES, world=world, turno=3)
