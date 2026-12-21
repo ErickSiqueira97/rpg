@@ -1104,6 +1104,15 @@ def estudar(sheet: dict, satchel: dict, item_nome: str) -> dict:
     if indice is None:
         return {"ok": False, "linhas": ["O pergaminho não está na mochila."]}
     tecnica = TECNICAS[ensina]
+    if definicao["mecanica"].get("heranca"):
+        # Árvore A1 (PR3): o pergaminho de herança acende o nó sem ponto; com a flag desligada não ensina nada.
+        from app.arvore import estudar_heranca
+
+        resultado = estudar_heranca(sheet, ensina)
+        if resultado["ok"]:
+            mochila.pop(indice)
+            satchel["inventario"] = mochila
+        return resultado
     if ensina in aprendidas(sheet) or ensina in _ids_validos(sheet.get("tecnicasDescobertas")):
         return {"ok": False, "linhas": [f"{tecnica['nome']} já é conhecida."]}
     mochila.pop(indice)

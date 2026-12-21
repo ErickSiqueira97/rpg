@@ -12,11 +12,11 @@ quem expõe a ação é o PR4/PR5. `app/arvore_nos.json` e o gerador **não muda
 
 ## Plano
 
-1. [ ] Doc da fase (este arquivo).
-2. [ ] A17: `pontos_totais()`/`saldo()` creditando cada promoção uma vez (maior degrau já conquistado), teto 25.
-3. [ ] Mestres: tabela `MESTRES` (C2/C4/C5, 3/6/9 nós próprios, taxa), `concluir_mestre()`.
-4. [ ] Ação de aprender `aprender_no()` (pré-condições, dip, portão de Mestre, histórico, atomicidade).
-5. [ ] Pergaminhos guardados: item de herança no gerador de pergaminhos (`app/items.py`), `materializar_pergaminhos()`
+1. [x] Doc da fase (este arquivo) — `92c5869`.
+2. [x] A17: `pontos_totais()`/`saldo()` creditando cada promoção uma vez (maior degrau já conquistado), teto 25.
+3. [x] Mestres: tabela `MESTRES` (C2/C4/C5, 3/6/9 nós próprios, taxa), `concluir_mestre()`.
+4. [x] Ação de aprender `aprender_no()` (pré-condições, dip, portão de Mestre, histórico, atomicidade).
+5. [x] Pergaminhos guardados: item de herança no gerador de pergaminhos (`app/items.py`), `materializar_pergaminhos()`
    idempotente e o estudo acendendo o nó sem ponto.
 6. [ ] A13: fixtures `wendel_like`/`tizatto_like` nos casos oficiais (regressão nomeada).
 7. [ ] Testes novos `tests/test_arvore_pr3.py` + vizinhança, `ruff check app`, `python scripts/catraca.py`.
