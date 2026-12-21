@@ -14,7 +14,7 @@ só `static/ux.css`, `static/app.js`, `scripts/ux/checar-hud.mjs` e `tests/test_
 - [x] 3. Chips maiores, com a barra simétrica (min-height 3.5rem, toque 44 px, nada sobreposto)
 - [x] 4. `checar-hud.mjs` de volta a funcionar (semente desatualizada) e com 1366
 - [x] 5. Verificação: pytest focado, node --test, ruff, catraca, telas
-- [ ] 6. Corpo do PR e fila de publicação
+- [x] 6. Corpo do PR e fila de publicação
 
 ## Achados
 
@@ -57,6 +57,7 @@ mas **não foi provado** no aparelho do Erick: fica como endurecimento, nomeado 
 - `ruff check app` (0.16.9): limpo. `python scripts/catraca.py`: **exit 0**.
 - `checar-hud.mjs` (320, 360, 390, 412, 1366 e 1440 px × lobby, saguão e missão; nome de 40 letras, 9999 ◆, 99999 Runas,
   40/40): **132 OK / 0 falha**. Chip medido: 32 px no celular, 36 px no computador; nada sobreposto, uma linha só.
+- `checar-ci.mjs` (o job de telas do CI, com axe): **227 OK / 0 falha**.
 
 ### Divergência do plano
 
