@@ -616,6 +616,7 @@ function preencherJanela(item, vista) {
   j.dialogo.querySelectorAll(".prep-mapa").forEach((m) => rpgMapa.destruir(m));
   const d = detalhe(item, vista);
   j.rank.textContent = item.sigla ? item.sigla + " · Especial" : "Rank " + item.rank;
+  if (item.sigla) j.rank.dataset.selo = item.sigla; else delete j.rank.dataset.selo; // "ES · Especial" na cor de evento
   j.titulo.textContent = item.titulo;
   j.dialogo.dataset.conteudo = item.id;
   j.dialogo.dataset.status = item.status;

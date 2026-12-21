@@ -10,9 +10,11 @@ Ordem do Erick (21/12 20:06): "a cor do ES tem que ser diferente". No mesmo PR, 
   `data-rank`), `static/carrossel.js` (`carta()`), `static/aventuras.js` (`preencherJanela`), `app/mapas.py`
   (`portal_do_evento`), `static/app.js` (`mostrarEvento`), importador (`scripts/gerador/assets.py`,
   `superficies.py`, `entrada.py`), `docs/arte/banners.md`.
-- [x] 1. Doc da fase + PR aberto (número abaixo).
-- [ ] 2. Cor do ES: `--evento-cor` em `styles.css`; cartão, topo, losango e "ES · Especial" do detalhe.
-- [ ] 3. Teste da cor (CSS + JS do cartão).
+- [x] 1. Doc da fase + PR aberto: **#364**.
+- [x] 2. Cor do ES: `--evento-cor` em `styles.css`; cartão (`data-selo` no `article`), topo, losango e "ES · Especial"
+  do detalhe (`data-selo` no `<small>`, cor puxada para a tinta do tema). Tom final decidido no passo 6 pelo print.
+- [x] 3. Teste da cor: `tests/test_ux5_visual.py::test_selo_de_evento_com_cor_propria` + `tests/js/carrossel-carta.test.mjs`
+  (cartão de evento com `data-selo`, cartão comum sem). 11/11 + 7/7.
 - [ ] 4. Importador: banner pintado em WebP de verdade (modo novo por dado da entrada).
 - [ ] 5. Banner do cervo: entrada aponta a arte aprovada, missão regerada pela via oficial, provisórios removidos.
 - [ ] 6. Verificação: testes focados + vizinhança + JS + ruff + catraca + checadores nas 3 resoluções com prints.

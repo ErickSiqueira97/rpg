@@ -76,6 +76,26 @@ def test_cartoes_por_rank_sem_selo_disponivel():
     assert "border-top: 4px solid var(--rank-cor)" in ux
 
 
+
+def test_selo_de_evento_com_cor_propria():
+    """Ordem do Erick (21/12 20:06): o ES (Especial, missão de evento) tem cor própria, não a do rank E."""
+    tokens = _ler("styles.css")
+    cor = re.search(r"--evento-cor:\s*(#[0-9a-f]{6});", tokens)
+    assert cor, "--evento-cor"
+    ranks = dict(re.findall(r"--rank-([edcbas]):\s*(#[0-9a-f]{6});", tokens))
+    assert len(ranks) == 6 and cor.group(1) not in ranks.values()
+    ux = _ler("ux.css")
+    # O cartão de evento (moldura, topo e losango) troca --rank-cor pela de evento; o hex só existe no token.
+    regra = "#lobby .carta-carrossel[data-selo], #lobby .carta-rank[data-selo] { --rank-cor: var(--evento-cor); }"
+    assert regra in ux
+    assert ux.index(regra) > ux.index('#lobby .carta-rank[data-rank="E"] { --rank-cor: var(--rank-e); }')  # vence pela ordem
+    assert cor.group(1) not in ux.lower()
+    assert "#lobby .aventura-janela-topo small[data-selo] { color: color-mix(in srgb, var(--evento-cor)" in ux
+    js = _ler("carrossel.js")
+    assert "if (o.rank && o.selo) art.dataset.selo = o.selo;" in js
+    assert "selo.dataset.rank = o.rank;" in js  # o checador de Aventuras lê o rank de verdade daqui
+    assert "if (item.sigla) j.rank.dataset.selo = item.sigla; else delete j.rank.dataset.selo;" in _ler("aventuras.js")
+
 def test_abas_internas_em_pilula_com_icone():
     html = _ler("index.html")
     # Fase 4.1: a aba Missão do herói saiu (preparar missão é em Aventuras).

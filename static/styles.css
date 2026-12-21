@@ -132,6 +132,7 @@
   --sombra-cartao: 0 1px 2px rgb(40 25 10 / 14%), 0 8px 20px rgb(40 25 10 / 14%);
   --foco-jogo: #c99a2e;
   --rank-e: #686c71; --rank-d: #3f7a3a; --rank-c: #2f5d8a; --rank-b: #6a3f8f; --rank-a: #b08a2e; --rank-s: #9b1b2a;
+  --evento-cor: #6fb6cf;          /* selo ES (missão de evento): azul-gelo, longe do azul do rank C e do anil */
   --dur-curta: 140ms;
   --dur-media: 240ms;
 }

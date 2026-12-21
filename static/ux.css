@@ -2062,6 +2062,10 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby .carta-carrossel[data-rank="A"], #lobby .carta-rank[data-rank="A"] { --rank-cor: var(--rank-a); }
 #lobby .carta-carrossel[data-rank="S"], #lobby .carta-rank[data-rank="S"] { --rank-cor: var(--rank-s); }
 #lobby .carta-rank[data-rank="E"] { --rank-cor: var(--rank-e); }
+/* Missão de evento (data-selo="ES"): cor própria, azul-gelo, no lugar da do rank. O data-rank segue o rank de verdade. */
+#lobby .carta-carrossel[data-selo], #lobby .carta-rank[data-selo] { --rank-cor: var(--evento-cor); }
+/* "ES · Especial" no topo da janela de detalhe: a mesma cor de evento, puxada para a tinta do tema para ler no papel. */
+#lobby .aventura-janela-topo small[data-selo] { color: color-mix(in srgb, var(--evento-cor) 60%, var(--tinta)); font-weight: 600; }
 #lobby .aventuras-lista .carta-carrossel {
   border: 1px solid color-mix(in srgb, var(--rank-cor) 55%, var(--filete)); border-top: 4px solid var(--rank-cor);
   border-radius: var(--cartao-raio); overflow: hidden; box-shadow: var(--sombra-cartao);
