@@ -29,8 +29,8 @@ Fonte da verdade do andamento. Branch `caju/herois-limpeza`, base `c9cf53a` (mai
 3. [x] Item 3 (barra com Inventário/Técnicas/Ficha; Ficha fora do tablist de setas).
 4. [x] Item 4 (lixeira no cartão, ⋯ removido).
 5. [x] Item 5 (divisória vertical) + CSS morto do cabeçalho.
-6. [ ] Testes e scripts de tela atualizados para a nova realidade.
-7. [ ] Verificação: pytest focado, `node --test`, ruff + catraca, telas nas 3 resoluções.
+6. [x] Testes e scripts de tela atualizados para a nova realidade.
+7. [x] Verificação: pytest focado, `node --test`, ruff + catraca, telas nas 3 resoluções.
 8. [ ] Push, PR pronto, fila de publicação.
 
 ## Andamento
@@ -44,4 +44,15 @@ Fonte da verdade do andamento. Branch `caju/herois-limpeza`, base `c9cf53a` (mai
     `innerHTML`), `stopPropagation` e `apagarPersonagem(ficha)`.
   - Divisória: saiu de 3 regras (gravura ≥62rem, ux Técnicas, ux ≥64rem); o `padding-left` (24 px) ficou.
 - `scripts/ux/checar-herois-tecnicas.mjs` ganhou as conferências dos 5 itens: 55/55 OK nas 3 telas.
-- Próximo: testes Python e demais scripts de tela que liam o cabeçalho/⋯/`#hub > [role=tablist]`.
+- Testes Python atualizados para a nova realidade (cada um confere o que existe agora, não só a ausência):
+  `test_design_d1` (faixa sem o nome, com rótulo e todos os botões), `test_design_d2` (Ficha com a regra das abas),
+  `test_design_jogo` (3 botões no cartão: nome, Manter ativo, lixeira), `test_novato_fluxo` (lixeira → confirmação
+  antes do DELETE), `test_novato_fluxo_2`, `test_saguao_tela_estreita` (alvo de toque da lixeira),
+  `test_tecnicas_desktop` (sem filete, com respiro), `test_ux3_saguao` (stopPropagation + apagarPersonagem),
+  `test_ajustes_lobby_responsivo` (`#hub-nome` saiu da lista de proteção de texto longo, o cartão segue coberto).
+- Scripts fora do CI ajustados: `checar-d2`, `checar-saguao`, `checar-ux5-layout`, `checar-ux5-visual`.
+- Placar local: pytest focado 254/254 (28 arquivos da vizinhança), `node --test` 286/286, ruff 0, catraca 0,
+  `checar-herois-tecnicas` 55/55, `checar-ci` (com axe) 227 OK e "Tudo certo".
+- Divergência: `checar-saguao.mjs` (fora do CI) já quebrava antes da frente (clica em abas que saíram, ex. Saga);
+  o trecho dele sobre apagar foi atualizado, mas o script inteiro não roda — fica nomeado no PR.
+- `mapa-do-que-falta.md`: item marcado com o PR #357.
