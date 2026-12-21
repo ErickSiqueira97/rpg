@@ -292,7 +292,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   dialog.mp-tela-cheia .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) { bottom: calc(3.6rem + env(safe-area-inset-bottom)); max-height: 55dvh; }
 }
 /* Zoom do mapa com alvo de 48 px. */
-.mp .mp-zoom-botao, .mp .mp-zoom-fora .mp-zoom-botao, .mp-tela-corpo .mp .mp-zoom-botao { width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); }
+.mp .mp-zoom-botao { width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); }
 
 /* =====================================================================
    UX-2 — Criação de personagem: caminho rápido primeiro.
@@ -863,10 +863,8 @@ body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 au
   .gravura details > summary, #jogo details > summary, dialog details > summary { min-height: var(--toque); display: flex; align-items: center; }
   .gravura .chip-escolha, .aparencia-painel .chip-escolha { min-width: var(--toque); justify-content: center; }
   .gravura .tec-srd a, body:has(.changelog-corpo) header.topo a { display: inline-flex; align-items: center; min-height: var(--toque); min-width: var(--toque); }
-  .mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao, .mp .mp-zoom-fora .mp-zoom-botao { width: 3rem; height: 3rem; }
-  .mp-tela-corpo .mp .mp-enquadrar, .mp .mp-zoom-fora .mp-enquadrar { width: auto; }
-  .mp-tela-corpo .mp-faixa { flex-wrap: wrap; }
-  .mp-tela-corpo .mp-zoom.mp-zoom-fora { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+  .mp .mp-zoom-botao { width: 3rem; height: 3rem; }
+  .mp .mp-zoom .mp-enquadrar { width: auto; }
 }
 /* Polegar do volume grande o bastante para o dedo. */
 input[type="range"] { -webkit-appearance: none; appearance: none; min-height: var(--toque); background: transparent; accent-color: var(--carmim); }
@@ -1371,9 +1369,8 @@ body > .barra-superior .aparencia > summary::before {
 #jogo .acao-campo .acao-ajuda { margin-inline: 0.35rem; }
 #jogo #comecar { font: 400 var(--fs-md)/1.2 var(--titulo); letter-spacing: 0.05em; }
 
-/* Mapa em tela cheia: legenda espaçada; "Enquadrar" inteiro. */
+/* Mapa em tela cheia: legenda espaçada; "Enquadrar" inteiro (o botão mora dentro do mapa: mapa.css). */
 .mp-tela-corpo .mp-legenda { gap: 0.45rem 1.25rem; padding: 0.5rem 0.25rem 0.25rem; }
-.mp .mp-zoom-fora .mp-enquadrar { width: auto; min-width: var(--toque); padding: 0 0.75rem; white-space: nowrap; }
 /* Celular baixo: enquanto o dado espera, o painel de combate e o objetivo saem da frente da mesa
    (voltam logo depois do lance). */
 @media (max-height: 48rem) and (max-width: 59.99rem) {
