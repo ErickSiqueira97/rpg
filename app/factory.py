@@ -39,6 +39,7 @@ from app.engine.rng import definir_segredo
 from app.gateway_pagamento import GatewayFalso
 from app.grupo import GrupoService
 from app.grupo import instalar_rota_ranqueado
+from app.link_sala import Tentativas as LinkTentativas, instalar_rota as instalar_rota_link
 from app.grupo import instalar_rotas as instalar_rotas_grupo
 from app.amigos import AmigosService
 from app.amigos import instalar_rotas as instalar_rotas_amigos
@@ -308,6 +309,10 @@ def create_app(
     app.state.rankings = RankingService(store, app.state.liga, app.state.profiles, app.state.amigos, settings, clock)
     instalar_rotas_rankings(app, app.state.rankings, authenticate=_user, error=_erro, read_body=_body)
     instalar_rota_ranqueado(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
+    # Link de sala (app/link_sala.py): uma rota só para entrar por link em qualquer sala que espera gente.
+    app.state.link_resolvedores = [app.state.grupos.entrar_link]
+    instalar_rota_link(app, app.state.link_resolvedores, LinkTentativas(clock), store=store,
+                       authenticate=_user, error=_erro, read_body=_body)
     app.state.now = clock
     app.state.providers = providers
 

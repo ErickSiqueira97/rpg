@@ -294,11 +294,6 @@
       </div>
       <p id="historico-vazio" class="muted" hidden>Nenhuma aventura concluída ainda. O que você terminar aparece aqui, com o herói e a data.</p>
       <div id="aventuras-mesas" hidden>
-        <form id="amigos-codigo-form" class="mesa-codigo">
-          <label for="amigos-codigo">Entrar numa sala com o código (6 letras)</label>
-          <input id="amigos-codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: KRTWMA" required>
-          <button type="submit" class="botao-contorno">Entrar na sala</button>
-        </form>
         <details class="regra-curta">
           <summary>De 2 a 8 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
           <p>Cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
@@ -454,7 +449,7 @@
       <ul id="amigos-lista" class="amigos-lista"></ul>
       <div id="amigos-vazio" class="vazio-cta amigos-vazio" hidden>
         <img src="/static/art/banners/grupo-corvo-marinho-768.webp?v=1" width="768" height="256" alt="" decoding="async" loading="lazy">
-        <p class="vazio-cta-texto">Você ainda não tem amigos. Convide alguém pelo nome ou pelo código.</p>
+        <p class="vazio-cta-texto">Você ainda não tem amigos. Adicione alguém pelo nome ou jogue junto pelo link de uma sala.</p>
         <p class="muted">Amigos aparecem online na aba Heróis e entram na sua mesa com 1 toque.</p>
       </div>
       <section id="amigos-junto-caixa" class="amigos-bloco" hidden>
@@ -919,16 +914,10 @@
         <div id="grupo-preparo" class="grupo-preparo" hidden>
           <h2 class="saguao-titulo">Sala de espera</h2>
 
-          <div id="saguao-codigo" class="saguao-codigo saguao-codigo-topo" hidden>
-            <button type="button" id="saguao-gerar-codigo" class="botao-contorno" hidden>Gerar código da sala</button>
-            <p id="saguao-codigo-caixa" hidden><span class="muted">Código da sala:</span> <strong id="saguao-codigo-valor" class="saguao-codigo-valor"></strong> <span id="saguao-codigo-validade" class="muted"></span></p>
-            <p id="saguao-codigo-acoes" class="saguao-linha" hidden>
-              <button type="button" id="saguao-copiar" class="botao-contorno">Copiar convite</button>
-            </p>
-          </div>
           <p id="saguao-convites" class="saguao-convites">
-            <a id="saguao-whatsapp" class="botao-whatsapp botao-marca" target="_blank" rel="noopener noreferrer"><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 19.05 4.9 9.83 9.83 0 0 0 12.04 2Zm0 18.16h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.39c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.17c-.25-.12-1.47-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.76-1.84-.2-.49-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg><span>Mandar no WhatsApp</span></a>
-            <a class="saguao-discord botao-marca" id="saguao-discord" href="https://discord.gg/CQ2ncYJWU" target="_blank" rel="noopener noreferrer" aria-label="Entrar no canal do Discord (abre em nova aba)"><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg><span>Entrar no canal do Discord</span></a>
+            <button type="button" id="saguao-copiar-link" class="botao-contorno saguao-copiar-link" aria-label="Copiar o link da sala" hidden><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copiar link</span></button>
+            <a id="saguao-whatsapp" class="botao-whatsapp botao-marca" target="_blank" rel="noopener noreferrer" aria-label="Mandar o link da sala no WhatsApp (abre em nova aba)" hidden><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 19.05 4.9 9.83 9.83 0 0 0 12.04 2Zm0 18.16h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.39c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.17c-.25-.12-1.47-.72-1.69-.8-.23-.09-.39-.13-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.76-1.84-.2-.49-.41-.42-.56-.43h-.48a.92.92 0 0 0-.66.31c-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29Z"/></svg><span>WhatsApp</span></a>
+            <a class="saguao-discord botao-marca" id="saguao-discord" href="https://discord.gg/CQ2ncYJWU" target="_blank" rel="noopener noreferrer" aria-label="Entrar no canal do Discord (abre em nova aba)"><svg class="botao-marca-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg><span>Discord</span></a>
           </p>
           <p id="grupo-preparo-texto"></p>
           <ol id="saguao-assentos" class="saguao-assentos" aria-label="Assentos da sala"></ol>
@@ -950,11 +939,6 @@
             <h3 id="saguao-convidar-titulo">Chamar o grupo</h3>
             <ul id="saguao-amigos" class="amigos-lista"></ul>
             <p id="saguao-amigos-vazio" class="muted" hidden>Seus amigos aparecem aqui, os online primeiro.</p>
-            <form id="saguao-nome-form" class="saguao-linha">
-              <label for="saguao-nome" class="visually-hidden">Convidar pelo nome</label>
-              <input id="saguao-nome" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Convidar pelo nome">
-              <button type="submit" id="grupo-convidar" class="botao-contorno">Convidar</button>
-            </form>
           </section>
           <details class="saguao-chat gaveta" id="saguao-chat">
             <summary><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11h-9l-5 4v-4H4ZM8 9h8M8 12h5"/></svg><h3 id="saguao-chat-titulo">Conversa da sala</h3> <span id="saguao-chat-conta" class="segmentado-conta"></span></summary>

@@ -359,13 +359,13 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       const tela = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
       const rgb = (cor) => { tela.clearRect(0, 0, 1, 1); tela.fillStyle = cor; tela.fillRect(0, 0, 1, 1); return [...tela.getImageData(0, 0, 1, 1).data]; };
       const luz = (c) => { const [r, g, b] = c.map((x) => { const v = x / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      return [...document.querySelectorAll("#aventuras-lista .carta-acoes > button, #aventuras-mesas .mesa-codigo button")].filter((b) => b.checkVisibility()).map((b) => {
+      return [...document.querySelectorAll("#aventuras-lista .carta-acoes > button")].filter((b) => b.checkVisibility()).map((b) => {
         const e = getComputedStyle(b), f = rgb(e.backgroundColor), t = rgb(e.color), [x, y] = [luz(f), luz(t)].sort((m, n) => n - m);
         return { texto: b.textContent, cor: Math.max(...f.slice(0, 3)) - Math.min(...f.slice(0, 3)), opaco: f[3], contraste: (x + 0.05) / (y + 0.05) }; });
     });
     const cinzas = botoes.filter((x) => x.cor < 20 || x.opaco < 250 || x.contraste < 4.5);
-    ok(["Detalhes", "Abandonar", "Entrar na sala"].every((t) => botoes.some((x) => x.texto === t)) && !cinzas.length,
-      `${tag} ${tema}: botões dos cartões e "Entrar na sala" com cor da paleta, nenhum cinza (menor contraste ${Math.min(...botoes.map((x) => x.contraste)).toFixed(1)}:1)${cinzas.length ? " (" + JSON.stringify(cinzas[0]) + ")" : ""}`);
+    ok(["Detalhes", "Abandonar"].every((t) => botoes.some((x) => x.texto === t)) && !cinzas.length,
+      `${tag} ${tema}: botões dos cartões com cor da paleta, nenhum cinza (menor contraste ${Math.min(...botoes.map((x) => x.contraste)).toFixed(1)}:1)${cinzas.length ? " (" + JSON.stringify(cinzas[0]) + ")" : ""}`);
     await p.screenshot({ path: `${out}/botoes-${tema}-${tag}.png` });
   }
   await p.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
@@ -465,8 +465,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await p.screenshot({ path: `${out}/saguao-${tag}.png` });
     const { mesas } = await api("/api/grupos", null, token);
     const sala = mesas.find((m) => m.estado === "lobby");
-    const { codigo } = await api(`/api/grupos/${sala.id}/codigo`, {}, token);
-    await api("/api/grupos/entrar-codigo", { codigo }, amigo.token);
+    // 21/12: o amigo entra pelo link da sala (o código de 6 letras saiu).
+    const { link } = await api(`/api/grupos/${sala.id}`, null, token);
+    await api("/api/salas/entrar", { token: link }, amigo.token);
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
     await api(`/api/grupos/${sala.id}/iniciar`, {}, token);
     await p.waitForTimeout(3800);
@@ -484,8 +485,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     ok(await p.evaluate(() => document.querySelector(".grupo-voto").getAttribute("aria-pressed") === "true"), `${tag}: o voto fica marcado`);
     await p.evaluate(() => document.querySelector("#grupo-voltar").click()); await p.waitForTimeout(1500);
     const volta = await p.evaluate(() => ({ andamento: document.querySelector("#aventuras-vista-andamento").getAttribute("aria-selected"),
-      linhas: [...document.querySelectorAll("#aventuras-lista .carta-acao")].filter((e) => /mesa|Sua ação|sala/.test(e.textContent)).length, codigo: document.querySelector("#amigos-codigo-form").checkVisibility() }));
-    ok(volta.andamento === "true" && volta.linhas >= 1 && volta.codigo, `${tag}: voltar da mesa cai em Em andamento, com a mesa e o código (${volta.linhas})`);
+      linhas: [...document.querySelectorAll("#aventuras-lista .carta-acao")].filter((e) => /mesa|Sua ação|sala/.test(e.textContent)).length, semCodigo: !document.querySelector("#amigos-codigo-form, #amigos-codigo") }));
+    ok(volta.andamento === "true" && volta.linhas >= 1 && volta.semCodigo, `${tag}: voltar da mesa cai em Em andamento, com a mesa e sem campo de código (${volta.linhas})`);
     await p.evaluate(() => document.querySelector("#aventuras-mesas").scrollIntoView()); await p.waitForTimeout(300);
     await p.screenshot({ path: `${out}/mesas-${tag}.png` });
     await api(`/api/grupos/${sala.id}/sair`, {}, amigo.token);

@@ -119,9 +119,8 @@ def test_amigos_tem_um_campo_so_para_adicionar():
     amigos = amigos[:amigos.index("</div>\n    <div role=\"tabpanel\"") if "</div>\n    <div role=\"tabpanel\"" in amigos else len(amigos)]
     assert 'id="amigos-nome"' in amigos and 'type="search"' in amigos and "busca-linha" in amigos
     assert ">Adicionar<" in amigos
-    # O código de sala mora em Aventuras › Em andamento, junto das mesas.
-    mesas = html[html.index('id="aventuras-mesas"'):html.index("<!-- fim de Aventuras -->")]
-    assert 'id="amigos-codigo-form"' in mesas and 'id="amigos-codigo-form"' not in amigos
+    # 21/12: não há mais código de sala para digitar, nem em Amigos nem em Aventuras (entra-se pelo link).
+    assert 'id="amigos-codigo-form"' not in html
 
 
 # ------------------------------------------------------------------ Hub do herói

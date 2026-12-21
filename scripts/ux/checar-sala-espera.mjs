@@ -1,5 +1,6 @@
 // Sala de espera da mesa (walkthrough do Erick, 20/12): em 360×640, 412×892 e 1366×768, claro e escuro, confere que
-//   - WhatsApp e Discord ficam na mesma linha, do mesmo tamanho, e há um Discord só na sala;
+//   - Copiar link, WhatsApp e Discord ficam na mesma linha, do mesmo tamanho (21/12: no lugar do código), e há um
+//     Discord só na sala;
 //   - "Começar" é o maior botão e aparece sem rolar no celular;
 //   - a conversa tem o balão de fala;
 //   - o toque num herói abre a ficha (retrato, nome, classe, nível e registro), para o anfitrião e para o convidado;
@@ -37,11 +38,10 @@ const C = await conta("pendente", "Kael", "ainda não chegou");
 // Missão de rank E: herói novo, sem rank, pode abrir a mesa.
 const sala = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: A.ficha, convidados: [] }, A.token);
 ok(Boolean(sala.id), `semente: sala aberta (${sala.id ? sala.titulo : sala.mensagem})`);
-const { codigo } = await api(`/api/grupos/${sala.id}/codigo`, {}, A.token);
 await api(`/api/grupos/${sala.id}/chat`, { texto: "Bora? Estou pronto." }, A.token);
 // B só entra depois das medidas: a sala começa com um herói pronto e o "Começar" ainda desligado.
 const entrarB = async () => {
-  await api("/api/grupos/entrar-codigo", { codigo }, B.token);
+  await api("/api/salas/entrar", { token: sala.link }, B.token);
   await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: B.ficha }, B.token);
 };
 await api(`/api/grupos/${sala.id}/convidar`, { usuario: C.usuario }, A.token);
@@ -63,7 +63,7 @@ const semVazar = (p) => p.evaluate(() => document.documentElement.scrollWidth <=
 const medir = (p) => p.evaluate(() => {
   const r = (e) => { if (!e || !e.checkVisibility()) return null; const c = e.getBoundingClientRect(); return { x: c.x, y: c.y, w: c.width, h: c.height, fim: c.bottom + scrollY, fonte: parseFloat(getComputedStyle(e).fontSize) }; };
   const discords = [...document.querySelectorAll("#grupo-mesa a")].filter((e) => /Discord/.test(e.textContent) && e.checkVisibility());
-  return { whats: r(document.querySelector("#saguao-whatsapp")), discord: r(discords[0]), quantos: discords.length, texto: discords[0]?.textContent.trim(),
+  return { copiar: r(document.querySelector("#saguao-copiar-link")), whats: r(document.querySelector("#saguao-whatsapp")), discord: r(discords[0]), quantos: discords.length, texto: discords[0]?.textContent.trim(),
     comecar: r(document.querySelector("#grupo-iniciar")), balao: r(document.querySelector("#saguao-chat > summary svg")), alto: innerHeight };
 });
 async function fichaDe(p, nome, usuario, tag) {
@@ -82,9 +82,10 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) for (const tema of ["li
   await p.screenshot({ path: `${out}/sala-${tag}.png` });
   await p.screenshot({ path: `${out}/sala-inteira-${tag}.png`, fullPage: true });
   const m = await medir(p);
-  ok(m.quantos === 1 && m.texto === "Entrar no canal do Discord", `${tag}: um Discord só na sala (${m.quantos}, "${m.texto}")`);
-  ok(m.whats && m.discord && Math.abs(m.whats.y - m.discord.y) <= 1 && Math.abs(m.whats.w - m.discord.w) <= 1 && Math.abs(m.whats.h - m.discord.h) <= 1 && m.discord.x > m.whats.x && m.discord.h >= 44,
-    `${tag}: WhatsApp e Discord lado a lado, do mesmo tamanho (${JSON.stringify([m.whats, m.discord])})`);
+  ok(m.quantos === 1 && m.texto === "Discord", `${tag}: um Discord só na sala (${m.quantos}, "${m.texto}")`);
+  const iguais = (x, y) => x && y && Math.abs(x.y - y.y) <= 1 && Math.abs(x.w - y.w) <= 1 && Math.abs(x.h - y.h) <= 1;
+  ok(iguais(m.copiar, m.whats) && iguais(m.whats, m.discord) && m.copiar.x < m.whats.x && m.whats.x < m.discord.x && m.discord.h >= 44,
+    `${tag}: Copiar link, WhatsApp e Discord lado a lado, do mesmo tamanho (${JSON.stringify([m.copiar, m.whats, m.discord])})`);
   ok(m.comecar && m.comecar.w > m.discord?.w && m.comecar.h > m.discord.h && m.comecar.fonte > m.discord.fonte, `${tag}: "Começar" é o maior botão (${JSON.stringify(m.comecar)})`);
   ok(m.comecar.fim <= m.alto, `${tag}: "Começar" aparece sem rolar (${Math.round(m.comecar.fim)} ≤ ${m.alto})`);
   ok(Boolean(m.balao), `${tag}: a conversa tem o balão`);
@@ -104,7 +105,7 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) for (const tema of ["li
 
   const g = await abrir(B, tam, tema);
   const mg = await medir(g.p);
-  ok(mg.quantos === 1 && !mg.whats && !mg.comecar && mg.discord.w > m.discord.w * 1.9, `${tag} convidado: só o Discord, na linha inteira`);
+  ok(mg.quantos === 1 && !mg.copiar && !mg.whats && !mg.comecar && mg.discord.w > m.discord.w * 1.9, `${tag} convidado: só o Discord, na linha inteira`);
   ok(await semVazar(g.p), `${tag} convidado: nada vaza para o lado`);
   await g.p.screenshot({ path: `${out}/convidado-${tag}.png` });
   const deA = await fichaDe(g.p, "Taro", A.usuario, `${tag} convidado`);

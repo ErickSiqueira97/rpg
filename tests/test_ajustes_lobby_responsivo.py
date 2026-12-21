@@ -244,22 +244,22 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
     assert 'nome + " (" + usuario + ")"' in js and "map((j) => quem(j.nome, j.usuario))" in js
 
 
-# --------------------------------------------------------------------------- 5) entrar duas vezes pelo código
+# --------------------------------------------------------------------------- 5) entrar duas vezes pelo link
 
 
 @pytest.mark.asyncio
-async def test_entrar_duas_vezes_pelo_codigo_avisa_uma_vez(mesa):
+async def test_entrar_duas_vezes_pelo_link_avisa_uma_vez(mesa):
     client, p, _clock, _app = mesa
     sala = (await _post(client, p, "novato_solo11", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["novato_solo11"]["c"]})).json()
-    codigo = (await _post(client, p, "novato_solo11", f"/api/grupos/{sala['id']}/codigo")).json()["codigo"]
+    link = sala["link"]
     for _ in range(3):
-        r = await _post(client, p, "lia", "/api/grupos/entrar-codigo", {"codigo": codigo.lower()})
+        r = await _post(client, p, "lia", "/api/salas/entrar", {"token": link})
         assert r.status_code == 200
-    # Saiu e voltou pelo mesmo código: também não repete o recado.
+    # Saiu e voltou pelo mesmo link: também não repete o recado.
     await _post(client, p, "lia", f"/api/grupos/{sala['id']}/sair")
-    assert (await _post(client, p, "lia", "/api/grupos/entrar-codigo", {"codigo": codigo})).status_code == 200
+    assert (await _post(client, p, "lia", "/api/salas/entrar", {"token": link})).status_code == 200
     chat = (await client.get(f"/api/grupos/{sala['id']}", headers=p["novato_solo11"]["h"])).json()["chat"]
-    assert [c["texto"] for c in chat if c["sistema"]].count("lia entrou pelo código.") == 1
+    assert [c["texto"] for c in chat if c["sistema"]].count("lia entrou pelo link.") == 1
 
 
 # --------------------------------------------------------------------------- 7) provedor, modelo e motivo

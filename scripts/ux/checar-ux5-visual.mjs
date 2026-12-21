@@ -109,7 +109,7 @@ function versaleteFora() {
     .filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
     // Títulos de cartão em <p> também são títulos: o oponente do duelo, o pacote de Diamantes, o mestre, a aula e o
     // placar do duelo (nomes, PV e "VS", que funcionam como título da tela).
-    .filter((e) => !e.closest("h1, h2, h3, h4, h5, legend, button, summary, [role=tab], .botao-marca, .carta-titulo, .duelo-oponente, .dia-titulo, .dia-nome, .tec-mestre-nome, .tec-aula-nome, .tec-poder-nome, .placar, .visually-hidden, .saguao-codigo-valor, .hud-heroi, svg"))
+    .filter((e) => !e.closest("h1, h2, h3, h4, h5, legend, button, summary, [role=tab], .botao-marca, .carta-titulo, .duelo-oponente, .dia-titulo, .dia-nome, .tec-mestre-nome, .tec-aula-nome, .tec-poder-nome, .placar, .visually-hidden, .hud-heroi, svg"))
     .filter((e) => { const cs = getComputedStyle(e); return /IM Fell English SC/.test(cs.fontFamily.split(",")[0]) || cs.fontVariantCaps === "small-caps"; })
     .map((e) => e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "") + " «" + e.textContent.trim().slice(0, 20) + "»");
 }

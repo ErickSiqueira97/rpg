@@ -1280,9 +1280,9 @@ body > .barra-superior .aparencia > summary::before {
 #lobby :is(.carta-titulo, .carta-linha) .sem-quebra { white-space: nowrap; }
 #lobby .carta-titulo { overflow-wrap: normal; hyphens: manual; }
 
-/* Botões de envio dos cartões de Duelos e do código da sala: largura inteira no celular, nada encostado num lado. */
+/* Botões de envio dos cartões de Duelos: largura inteira no celular, nada encostado num lado. */
 @media (max-width: 40rem) {
-  #lobby :is(#desafio-form, #amigos-codigo-form) > button[type="submit"],
+  #lobby #desafio-form > button[type="submit"],
   #lobby #ranqueada-entrar, #lobby #ranqueada-sair { display: block; width: 100%; margin-inline: 0; }
 }
 
@@ -1763,9 +1763,15 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 .ranking-top .ranking-gemas, .ranking-top th:last-child { text-align: right; }
 .ranking-top tr[data-voce="true"] td { color: var(--carmim); font-weight: 600; }
 @media (max-width: 30rem) { .segmentado.segmentado > [role="tab"], .segmentado.segmentado > button { flex: 1 1 auto; padding: 0 0.55rem; font-size: var(--fs-sm); } }
-/* Saguão (L6): assentos em grade 4×2 (mesa de 8) ou 3×2 de avatares redondos; "+" no assento livre; conversa numa gaveta. */
-#grupo-mesa .saguao-assentos.saguao-assentos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
-#grupo-mesa .saguao-assentos.saguao-assentos[data-lugares="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Saguão (L6): assentos de avatares redondos; "+" no assento livre; conversa numa gaveta.
+   A grade segue o total da mesa (data-lugares) e nunca fabrica buraco (21/12): 2, 3 e 4 numa fileira; 6 em 3×2;
+   8 em 4×2; 5 e 7 com a fileira de baixo centrada. Cada assento ocupa 2 trilhas, para dar o meio-passo do centro. */
+#grupo-mesa .saguao-assentos.saguao-assentos { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.4rem; }
+#grupo-mesa .saguao-assentos.saguao-assentos > .saguao-assento { grid-column: span 2; }
+#grupo-mesa .saguao-assentos.saguao-assentos[data-lugares="2"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#grupo-mesa .saguao-assentos.saguao-assentos:is([data-lugares="3"], [data-lugares="5"], [data-lugares="6"]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#grupo-mesa .saguao-assentos.saguao-assentos[data-lugares="5"] > .saguao-assento:nth-child(4),
+#grupo-mesa .saguao-assentos.saguao-assentos[data-lugares="7"] > .saguao-assento:nth-child(5) { grid-column: 2 / span 2; }
 #grupo-mesa .saguao-assento.saguao-assento { display: block; padding: 0; border: 0; background: none; }
 #grupo-mesa .saguao-assento-botao { display: grid; justify-items: center; align-content: start; gap: 0.2rem; box-sizing: border-box; width: 100%; min-height: 5.4rem; margin: 0;
   padding: 0.5rem 0.25rem; border: 1px solid var(--filete); border-radius: 0.6rem; background: color-mix(in srgb, var(--ouro) 5%, var(--papel)); box-shadow: none;
@@ -1793,12 +1799,10 @@ dialog:is(.folha-assento, .folha-heroi) .saguao-botoes > * { width: 100%; min-he
   #grupo-preparo #grupo-preparo-texto { margin: 0; font-size: var(--fs-base); }
 }
 #grupo-mesa .saguao-assento-botao .saguao-estado { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Celular baixo (360×740): assentos e código mais enxutos e "Seu herói" numa linha, para "Começar" caber sem rolar. */
+/* Celular baixo (360×740): assentos mais enxutos e "Seu herói" numa linha, para "Começar" caber sem rolar. */
 @media (max-width: 30rem) and (max-height: 50rem) {
   #grupo-mesa .saguao-assento-botao { min-height: 3.9rem; padding-block: 0.25rem; gap: 0.1rem; }
   #grupo-mesa .saguao-assento-botao .avatar, #grupo-mesa .saguao-assento-botao .saguao-mais { width: 2.2rem; height: 2.2rem; }
-  #grupo-preparo .saguao-codigo-valor { font-size: var(--fs-2xl); }
-  #grupo-preparo #saguao-codigo-validade { font-size: var(--fs-xs); }
   #grupo-preparo .saguao-meu { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.6rem; }
   #grupo-preparo .saguao-meu > :not(label, select) { grid-column: 1 / -1; }
   #grupo-preparo .saguao-titulo { font-size: var(--fs-2xl); }
@@ -2152,23 +2156,23 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(#grupo-mesa, body) .saguao-estado { font-family: var(--texto); letter-spacing: 0; }
 .gravura .tec-fatos dd { font-family: var(--texto); font-variant-caps: normal; }
 #duelo .aviso-turno strong { font-family: var(--texto); font-weight: 700; font-size: var(--fs-lg); }
-/* Sala de espera (20/12): código e "Copiar convite" numa linha; WhatsApp e Discord lado a lado, iguais e em contorno;
-   "Começar" é o único botão cheio e o maior da sala. */
-#grupo-preparo .saguao-codigo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-#grupo-preparo #saguao-codigo-validade { display: block; }
-#grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
-:is(body, #_ #_ #_) .saguao-convites > .botao-marca:is(.botao-whatsapp, .saguao-discord) { justify-content: center; padding: 0.2rem 0.5rem; background: transparent; color: var(--tinta);
-  border-color: var(--fixo-verde); box-shadow: none; font-size: var(--fs-base); line-height: 1.1; text-align: center; }
+/* Sala de espera (21/12): no lugar do código, uma linha só com Copiar link, WhatsApp e Discord, iguais e em contorno
+   (o anfitrião vê os três; o convidado, só o Discord, na linha inteira). "Começar" é o único botão cheio e o maior. */
+#grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+:is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; box-sizing: border-box; min-height: var(--botao-altura); margin: 0;
+  padding: 0.2rem 0.5rem; background: transparent; color: var(--tinta); border-color: var(--fixo-verde); box-shadow: none;
+  font-size: var(--fs-base); line-height: 1.1; text-align: center; }
 :is(body, #_ #_ #_) .saguao-convites > .botao-marca.saguao-discord { border-color: var(--fixo-anil); }
-.saguao-convites > [hidden].botao-marca.botao-whatsapp.botao-marca { display: none; }
-.saguao-convites > [hidden] + a { grid-column: 1 / -1; }
+:is(body, #_ #_ #_) .saguao-convites > .botao-contorno.saguao-copiar-link { border-color: var(--tinta); font-family: var(--titulo); letter-spacing: 0.04em; text-transform: none; }
+.saguao-convites > [hidden]:is(.botao-marca.botao-whatsapp, .botao-contorno.saguao-copiar-link) { display: none; }
+.saguao-convites > [hidden] + [hidden] + a { grid-column: 1 / -1; }
 :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { width: 100%; min-height: 3.5rem; margin: 0; font-size: var(--fs-2xl); }
 @media (max-width: 30rem) {
-  :is(body, #_ #_ #_) .saguao-convites > .botao-marca:is(.botao-whatsapp, .saguao-discord) { gap: 0.35rem; padding-inline: 0.3rem; font-size: var(--fs-sm); letter-spacing: 0; }
+  :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) { gap: 0.35rem; padding-inline: 0.3rem; font-size: var(--fs-sm); letter-spacing: 0; }
 }
-/* 360×640: o código sem rótulo à vista (o leitor de tela lê) e a sala mais junta, para "Começar" aparecer sem rolar. */
+/* 360×640: a sala mais junta, para "Começar" aparecer sem rolar. */
 @media (max-width: 30rem) and (max-height: 42rem) {
-  #grupo-preparo #saguao-codigo-caixa > .muted:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #grupo-mesa:has(#grupo-preparo:not([hidden])) .grupo-marcos { margin: 0; }
   #grupo-mesa #grupo-preparo { gap: 0.35rem; }
   #grupo-preparo #grupo-preparo-texto { font-size: var(--fs-sm); line-height: 1.25; }

@@ -12,8 +12,10 @@ from app.grupo_comum import (
     MAX_MESAS_ABERTAS,
     PAUSA_CONVITE_SEGUNDOS,
     RECONVITE_SEGUNDOS,
+    LINK_SEGUNDOS,
     GrupoErro,
 )
+from app.link_sala import novo_token
 from app.grupo_historias import historia_por_id
 from app.mesa_missoes import e_missao
 
@@ -33,7 +35,7 @@ class ConvitesDaMesa:
             nome = " ".join(str(nome or "").split())
             if nome and nome.casefold() not in {n.casefold() for n in nomes} and nome.casefold() != user.username.casefold():
                 nomes.append(nome)
-        # Sem convidado vale: a sala abre e o anfitrião chama amigos com 1 clique ou manda o código.
+        # Sem convidado vale: a sala abre e o anfitrião chama amigos com 1 clique ou manda o link.
         if len(nomes) > lugares - 1:
             raise GrupoErro(400, "lotada", f"Esta mesa tem até {lugares} jogadores.")
         self._fechar_paradas()
@@ -48,15 +50,15 @@ class ConvitesDaMesa:
         gid = str(uuid.uuid4())
         with self.store._lock, self.db:
             self._exigir_mesa_unica(user.id)
-            self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at) VALUES (?,?,?,?,?,?)",
-                            (gid, user.id, campanha.id, "lobby", now, now))
+            # O link da sala já nasce com ela (24 h): o anfitrião entra no saguão com ele à mão, sem clique extra.
+            self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at, codigo, codigo_expira) "
+                            "VALUES (?,?,?,?,?,?,?,?)", (gid, user.id, campanha.id, "lobby", now, now, novo_token(), now + LINK_SEGUNDOS))
             self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, character_id, state, invited_at) VALUES (?,?,?,?,?,?)",
                             (gid, user.id, 0, str(character_id), "aceito", now))
             for i, alvo in enumerate(alvos, start=1):
                 self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at) VALUES (?,?,?,?,?)",
                                 (gid, alvo.id, i, "convidado", now))
-        # O código de 6 letras já nasce com a sala: o anfitrião entra no saguão com ele no topo, sem clique extra.
-        return self.gerar_codigo(user, gid)
+        return self.ver(user, gid)
 
     def _exigir_mesa_unica(self, user_id: str, grupo_id: str = "") -> None:
         """O jogador só participa de uma mesa ativa por vez (regra do Erick, 20/12): membro "aceito" em mesa "lobby" ou
@@ -190,7 +192,7 @@ class ConvitesDaMesa:
         return {"convites": saida}
 
     def _sentar(self, grupo_id: str, alvo_id: str, visto: bool = False) -> None:
-        """Põe a conta como convidada no primeiro assento livre (convite por nome, por amigo ou por código)."""
+        """Põe a conta como convidada no primeiro assento livre (convite de amigo ou link da sala)."""
         membros = self._membros(grupo_id)
         ativos = [m for m in membros if m["state"] in {"convidado", "aceito"}]
         if any(m["user_id"] == alvo_id for m in ativos):
