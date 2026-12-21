@@ -1,0 +1,36 @@
+# Fase Névoa densa: o inexplorado fica escondido, não só velado
+
+Documento vivo desta frente (fonte da verdade). Quem continuar lê este arquivo e segue do **Checkpoint**.
+
+- Branch: `caju/nevoa-densa`. Base: `2a14344` (main do remoto em 21/12/2026, conferida com `git fetch` via SSH).
+- Pedido: Erick, 21/12 17:36, print do mapa em missão com fundo claro (templo/água): pela névoa lê-se o mapa
+  inteiro, salas, corredores, estátuas e o traçado das rotas futuras.
+
+## Causa (conferida no código)
+
+1. **Véu ralo:** `.mp-veu` em `static/mapa.css` é `fill: var(--mp-papel)` com `opacity: 0.88`. 12% da arte
+   atravessa; num fundo claro o contraste do traço basta para ler o layout.
+2. **Rota futura por cima do véu:** `desenhar()` em `static/mapa.js` põe as camadas na ordem
+   fundo → regiao (véu) → aresta → no. A aresta `fechada` (tracejada, opacity 0.55) é desenhada acima do véu e
+   aponta para os pontos cobertos: o traçado do caminho ainda não explorado fica legível.
+
+## Plano
+
+1. Véu denso: `opacity` do `.mp-veu` perto de 1, mesma cor de papel (nada de cor nova; catraca de paleta).
+   Clareira e degradê da máscara (`veu()`) intocados.
+2. Aresta que leva a ponto sob a névoa, num mapa **com véu** (missão), não é desenhada. Limites:
+   - só quando `dados.nevoa` existe (a saga e o mapa-múndi não têm véu: rumor/pista/fechada seguem como hoje);
+   - só aresta `fechada` com uma ponta sob a névoa (`icone === "nevoa"`): aresta entre pontos já revelados segue.
+   - Vale igual para a missão e a prévia (mesmo `rpgMapa.montar`).
+3. Teste JS em `tests/js/mapa-nevoa.test.mjs` (aresta escondida na missão, mantida na saga, mantida entre
+   revelados) e teste de densidade do véu.
+4. Evidência de tela antes/depois nas 3 telas, com o mapa das Minas do Rei Sem Sombra (fundo claro).
+
+## Checkpoint
+
+- [x] Diagnóstico e doc da fase.
+- [ ] PR aberto.
+- [ ] Captura ANTES.
+- [ ] Correção CSS/JS + testes.
+- [ ] Captura DEPOIS + verificações (pytest focado, node --test, ruff, catraca).
+- [ ] Push, corpo do PR, fila de publicação.
