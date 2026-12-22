@@ -227,3 +227,4 @@ assets:
     origem: "mapas/serra-gelada.png"
     casamento: gerado
     posicoes: entrada
+    conferido_visualmente: true   # conferido por Caju em 21/12 (correção do mapa): a base é PINTURA raster (pintar_mapa.py, fora do repo) — serra de picos nevados ao norte, a Garganta Branca com a ponte de gelo no ponto do marco, o lago gelado com rachaduras sob o marco da travessia, o bosque na orla do marco da matilha, a vila com o cais na entrada e a roda de pedras do Altar de Gelo nos marcos finais; substitui o desenho vetorial em pergaminho que o Erick reprovou na prévia ("mapa não produzido")
