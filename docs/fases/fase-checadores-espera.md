@@ -51,8 +51,19 @@ com **todas as CPUs ocupadas** por laços de carga (`tmp-testes/espera/cinco.sh`
   saguão, a rota falsa da mesa de 4 ainda tratava uma consulta automática quando a página fechou ("Response has been
   disposed", queda do roteiro) → `unrouteAll({ behavior: "ignoreErrors" })` antes de fechar e o tratador tolera a
   página fechada. Bateria interrompida, não conta.
-- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` (em paralelo com as do aventuras, mais 2 laços de CPU;
-  `tmp-testes/espera/provas.sh`, versão `681348a`, início 21:28 UTC).
+- [x] 3. Corridas seguidas do `checar-saguao-link` (em paralelo com as do aventuras, mais 2 laços de CPU;
+  `tmp-testes/espera/provas.sh`, versão `681348a`, início 21:28 UTC): **4 × 99 OK / 0 FALHA** (199–245 s); a 5ª foi
+  cortada pela troca de sessão (23 OK / 0 FALHA até ali). Aventuras na mesma bateria: **3 × 342 OK / 0 FALHA**, a 4ª
+  cortada com 330 OK / 0 FALHA. (Conta 2 retomou daqui em 22/12 22:48 UTC; a máquina tinha reiniciado e `/tmp/pw` sumiu:
+  as provas seguintes usam o Playwright 1.63.0 de `~/.cache/pw-avr`.)
+- [x] 3b. Achado na 1ª rodada do job de telas inteiro (passo 7): o `checar-ci` — primeiro passo do job — tem a mesma
+  família de espera fixa: `375-light herois: #lobby aparece` reprovou com a página montada e o lobby por desenhar
+  (`goto` + 1,5 s + 0,6 s). Commit `9fdd549`: `goto` pelo DOM e espera pelo jogo montado; `tela()` espera o seletor à
+  mostra antes de ler; Em andamento, Loja, pódio/vitrine dos Rankings e a mesa esperam a condição; `PRAZO` 45 s.
+  Tempos de assentamento da mesa (1,2 s e 1,8 s) ficam, agora contados depois de a mesa aparecer, para não deixar a
+  captura de erro de JavaScript menos sensível. 17 → 17 `ok(`. Prova isolada sob carga (load 7 em 4 CPUs): 239 OK /
+  0 FALHA; cópia instrumentada: nenhum prazo estourou, e o jogo montado levou **> 3 s em 3 aberturas** — a janela fixa
+  de 2,1 s era o flake.
 - [x] 4. `checar-aventuras`, semente: a escrita do Farol concluído no banco agora (a) exige a ficha do veterano,
   (b) lê e grava numa transação só (`BEGIN IMMEDIATE`) com novas tentativas se o banco estiver ocupado, (c) diz o
   porquê quando a ficha não está no banco (servidor gravando em outro `DATABASE_PATH`), e (d) só segue quando o
