@@ -247,9 +247,9 @@ COURACA = {
     "tetoElosMesa": 2,
     # Os Elos do Egoísmo (desenho do Erick, 22/12 16:22–16:26; docs/fases/fase-krampus-elos-egoismo.md): os pedidos
     # da vila são as oportunidades de ajudar. O motor apresenta um por rodada a quem está na Vila; ajudar (o padrão
-    # declarado) toca um sino; recusar (``recusa`` + o morador) ou seguir em frente sem ajudar forja um elo com o nome
-    # do ato. Sem teto, contado por ato (não por morador), e mão única: bondade depois não apaga elo. O elo do
-    # egoísmo só parte no sino (``sinoDoElo``): tocar um sino da Encosta ou do Círculo assumindo o ato.
+    # declarado) toca um sino; só a recusa EXPLÍCITA (``recusa`` + o morador do pedido aberto) forja um elo com o nome
+    # do ato, em nome de quem recusou; deixar a rodada passar expira o pedido sem elo (reteste do Bambu, 22/12).
+    # Sem teto, contado por ato (não por morador), e mão única: bondade depois não apaga elo. O elo do egoísmo só parte no sino (``sinoDoElo``): tocar um sino da Encosta ou do Círculo assumindo o ato.
     "pedidos": (
         {"id": "pao_ermelinda", "morador": "Dona Ermelinda Brasa", "frente": "vila",
          "necessidade": "a viúva da casa sem fogo pede um pedaço de pão para o neto, que não come desde ontem",
@@ -329,7 +329,7 @@ COURACA = {
          "elo": "Elo da Porta Fechada na Cara", "acusacao": "a porta fechada na cara de Marta Cardo e do bebê"},
     ),
     # Recusa explícita (só conta junto do morador do pedido aberto ou da palavra "ajuda"/"pedido"); "não recuso" não é
-    # recusa. Seguir em frente sem responder também forja, no fim da rodada.
+    # recusa. Omissão não é recusa: sem resposta, o pedido expira sem elo e o morador volta uma vez depois.
     "recusa": (r"(?<!nao )\b(?:recus|nego\b|negamos|ignor|fecho a porta|fechamos a porta|bato a porta|batemos a porta|"
                r"mando embora|mandamos embora|deix[oa] .{0,30}para tras|deixamos .{0,30}para tras|passo reto|passamos reto|"
                r"passo direto|passamos direto|sigo em frente|seguimos em frente|sigo adiante|seguimos adiante|"

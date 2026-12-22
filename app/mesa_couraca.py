@@ -315,18 +315,38 @@ def _forjar_egoismo(est: dict, pedido: dict, uid: str) -> list[str]:
     return [f"⛓ Longe, uma corrente arrasta mais perto e fica mais pesada: o ato forjou o {pedido['elo']}."]
 
 
+def _nome_do_morador(pedido: dict) -> str:
+    """O nome próprio do morador, dos dados (``morador``), sem os tratamentos: "Dona Ermelinda Brasa" →
+    ``ermelinda|brasa``. Serve para saber a QUEM a recusa se dirige."""
+    palavras = [p for p in re.findall(r"\w+", _fold(str(pedido.get("morador") or ""))) if p not in ("dona", "seu")]
+    return r"\b(?:" + "|".join(palavras) + r")\b" if palavras else "$^"
+
+
+def _recusou_o_aberto(spec: dict, pedido: dict, folded: str) -> bool:
+    """Recusa EXPLÍCITA ao morador do pedido aberto (reteste do Bambu, 22/12): o padrão de recusa do roteiro e a
+    citação do pedido. Se a ação nomeia outro morador, a recusa só vale para o aberto numa oração que junte a recusa
+    e o aberto sem nomear o outro ("não posso ajudar, Dona Ermelinda" com o Tobias aberto é recusa à Ermelinda)."""
+    chaves = str(pedido.get("chaves") or r"pedido|ajuda")
+    if not (re.search(chaves, folded) and _casa(spec.get("recusa"), folded)):
+        return False
+    outros = {_nome_do_morador(p) for p in spec.get("pedidos") or () if p.get("morador") != pedido.get("morador")}
+    if not any(re.search(o, folded) for o in outros):
+        return True
+    return any(_casa(spec.get("recusa"), oracao) and re.search(chaves, oracao) and not any(re.search(o, oracao) for o in outros)
+               for oracao in re.split(r"[,.;:!?]|\s(?:mas|porem|depois)\s", folded))
+
+
 def _responder_pedido(mundo: dict, spec: dict, est: dict, uid: str, frente: str, folded: str,
                       nomes: dict[str, str]) -> tuple[list[str], bool]:
-    """A resposta de um herói ao pedido aberto, na frente dele. Recusa explícita = um elo na hora (um por herói por
-    pedido: cada ato conta); ajuda = fecha o pedido e toca um sino (teste falhado ainda é ajuda). Ajudar depois de
-    uma recusa não apaga o elo."""
+    """A resposta de um herói ao pedido aberto, na frente dele. Recusa explícita ao morador do pedido = um elo na hora,
+    em nome de quem recusou (um por herói por pedido: cada ato conta); ajuda = fecha o pedido e toca um sino (teste
+    falhado ainda é ajuda). Ajudar depois de uma recusa não apaga o elo. Qualquer outra coisa não é resposta."""
     pedido = _pedido(spec, str(est.get("pedidoAberto") or ""))
     if pedido is None or frente != pedido.get("frente", "vila") or est.get("caida"):
         return [], False
     if _quebra_fixo(mundo, spec, est, frente, folded):
         return [], False
-    citou = bool(re.search(str(pedido.get("chaves") or r"pedido|ajuda"), folded))
-    if citou and _casa(spec.get("recusa"), folded):
+    if _recusou_o_aberto(spec, pedido, folded):
         if uid in est["pedidoRecusas"]:
             return [], True
         est["pedidoRecusas"].append(uid)
@@ -343,29 +363,33 @@ def _responder_pedido(mundo: dict, spec: dict, est: dict, uid: str, frente: str,
 
 
 def _fechar_pedido(spec: dict, est: dict) -> list[str]:
-    """Fim da rodada seguinte à apresentação: quem pediu e não foi ajudado fica para trás. Sem recusa explícita, a
-    mesa seguiu em frente: um elo coletivo. Com recusa, os elos já foram forjados por ato."""
+    """Fim da rodada seguinte à apresentação. Com recusa explícita, os elos já foram forjados por ato, na hora. Sem
+    recusa e sem ajuda, o pedido EXPIRA sem elo (omissão nunca é egoísmo: reteste do Bambu, 22/12) e o morador volta
+    uma vez no fim da fila; se expirar de novo, fica esquecido. Sem punição nos dois casos."""
     pedido = _pedido(spec, str(est.get("pedidoAberto") or ""))
     if pedido is None:
         est["pedidoAberto"] = ""
         return []
-    linhas = []
-    if not est["pedidoRecusas"]:
-        linhas = [f"🕯 Ninguém responde. {pedido['morador']} fica para trás na neve, e a rua escura o engole.",
-                  *_forjar_egoismo(est, pedido, "")]
-    est["pedidosFeitos"][pedido["id"]] = "recusou"
+    feitos = est["pedidosFeitos"]
+    if est["pedidoRecusas"]:
+        feitos[pedido["id"]] = "recusou"
+    else:
+        feitos[pedido["id"]] = "esquecido" if feitos.get(pedido["id"]) == "expirou" else "expirou"
     est["pedidoAberto"], est["pedidoRodadas"], est["pedidoRecusas"] = "", 0, []
-    return linhas
+    return []
 
 
 def _abrir_pedido(mundo: dict, spec: dict, est: dict) -> list[str]:
     """Fim da rodada: com algum herói de pé na frente dos pedidos e a couraça de pé, o próximo morador pede ajuda
-    (um por rodada, na ordem; o retorno só depois do primeiro pedido do mesmo morador)."""
+    (um por rodada, na ordem; o retorno só depois do primeiro pedido do mesmo morador). Os que expiraram sem resposta
+    voltam uma vez, depois dos inéditos."""
     if est.get("caida") or est.get("pedidoAberto"):
         return []
     feitos = est["pedidosFeitos"]
-    for pedido in spec.get("pedidos") or ():
-        if pedido["id"] in feitos or (pedido.get("depois") and pedido["depois"] not in feitos):
+    pedidos = spec.get("pedidos") or ()
+    fila = [p for p in pedidos if p["id"] not in feitos] + [p for p in pedidos if feitos.get(p["id"]) == "expirou"]
+    for pedido in fila:
+        if pedido.get("depois") and pedido["depois"] not in feitos:
             continue
         frente = pedido.get("frente", "vila")
         if not any(isinstance(h, dict) and h.get("local") == frente and int(h.get("vida") or 0) > 0 and u not in est["saco"]
