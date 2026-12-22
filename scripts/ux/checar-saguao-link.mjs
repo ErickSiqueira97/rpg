@@ -66,7 +66,8 @@ async function abrir(quem, [w, h], url = "/") {
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
-  await p.goto(BASE + url);
+  // Sem esperar o "load" (todas as artes): sob carga ele passava dos 10 s. A prontidão é a condição logo abaixo.
+  await p.goto(BASE + url, { waitUntil: "domcontentloaded", timeout: PRAZO });
   // O jogo montado: logado, o lobby à mostra; sem login, o formulário de entrar.
   await esperar(p, () => document.querySelector("#lobby")?.hidden === false || document.querySelector("#auth-form")?.checkVisibility() === true);
   return { ctx, p, erros };
