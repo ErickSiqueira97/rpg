@@ -36,15 +36,40 @@ Branch `caju/topo-foto-heroi`, base `main` em `0e5dca8` (pós-#371).
 
 ## Passos
 
-- [ ] 1. Doc da fase + PR aberto
-- [ ] 2. Inventário da varredura (acima)
-- [ ] 3. Avatar do topo = retrato do herói ativo (app.js + index/ux.css), com a cadeia foto → gravura → inicial do herói
-- [ ] 4. Troca de foto na Ficha reflete no topo sem reload (sincroniza `fichasAtuais` + `atualizarHudHeroi()`)
-- [ ] 5. Linha "Jogando com" fora de Aventuras (HTML, JS, CSS órfão) + guarda de teste atualizada
-- [ ] 6. Treino sem o "Com \<herói\>" quando há herói ativo
-- [ ] 7. Checador novo `scripts/ux/checar-topo-heroi.mjs` (3 resoluções) + teste JS do ajudante de retrato
-- [ ] 8. Verificação local: pytest focado + vizinhança, JS, ruff, catraca
-- [ ] 9. Push, corpo do PR, op de merge na fila
+- [x] 1. Doc da fase + PR aberto
+- [x] 2. Inventário da varredura (acima)
+- [x] 3. Avatar do topo = retrato do herói ativo (app.js + index/ux.css), com a cadeia foto → gravura → inicial do herói
+- [x] 4. Troca de foto na Ficha reflete no topo sem reload (sincroniza `fichasAtuais` + `atualizarHudHeroi()`)
+- [x] 5. Linha "Jogando com" fora de Aventuras (HTML, JS, CSS órfão) + guarda de teste atualizada
+- [x] 6. Treino sem o "Com \<herói\>" quando há herói ativo
+- [x] 7. Checador novo `scripts/ux/checar-topo-heroi.mjs` (3 resoluções) + teste JS do ajudante de retrato
+- [x] 8. Verificação local: pytest focado + vizinhança, JS, ruff, catraca
+- [x] 9. Push, corpo do PR, op de merge na fila
+
+## Fecho (retomada de 21/12, sessão original interrompida)
+
+A sessão original morreu com a implementação pronta no worktree, sem commit e sem o checador. A retomada
+inventariou o que havia (app.js, aventuras.js, index.html, retrato.js, ux.css, test_saguao.py e o teste JS
+do ajudante — tudo conferido contra o desenho acima), escreveu o checador que faltava e fechou a frente:
+
+- `checar-topo-heroi.mjs`: **tudo certo (40 verificações)** em 360×640, 412×892 e 1440×900 — três heróis
+  na mesma conta (foto enviada, gravura masculina, gravura feminina), o topo seguindo cada troca sem
+  reload (marca na janela), nome/nível do HUD acompanhando, menu da conta abrindo pelo círculo, Aventuras
+  sem a linha e Treino sem o anúncio. Divergência nomeada: a semente original do checador criava o terceiro
+  herói "sem raça" esperando a inicial do herói, mas o servidor dá `humano` por padrão a quem nasce sem
+  raça — e toda raça do catálogo tem gravura, então o ramo "inicial do herói" não nasce pela API; ele é
+  coberto pelo teste JS do `temImagem` (sem foto e sem gravura → falso). No navegador, a conta sem nenhum
+  herói prova o ramo de texto que existe de verdade: a inicial da conta.
+- A semente do checador manda `termo: true` no cadastro (sem o aceite, a conta nova para na tela do
+  termo e a lista não carrega) e o servidor precisa nascer com `CHARACTERS_FREE=3` pros três heróis
+  ficarem ativos no plano grátis.
+- pytest: `test_saguao.py` 19/19; vizinhança (saguao, sobras, ux5_bugs, aventura_tela, retrato_upload,
+  fase41, ux5_redundancias, saguao_tela_estreita, bug11, ux3_saguao) 80 passados + 3 skipped, com a
+  guarda de versão do módulo de Aventuras acompanhando o `?v=4` desta frente.
+- JS: 300/300 (`node --test tests/js/*.test.mjs`, incluindo os 3 novos do `temImagem`).
+- ruff `check app` limpo; `scripts/catraca.py` exit 0.
+- O checador de Aventuras do CI (`checar-aventuras.mjs`, que cobre a tela mexida) segue verde: 321 OK,
+  0 falhas, contra esta branch.
 
 ## Decisões de implementação
 
