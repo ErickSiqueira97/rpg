@@ -381,8 +381,11 @@ def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
     erro = aventuras.split("function erroDaMesa")[1].split("\n}\n")[0]
     assert 'scrollIntoView({ block: "center" })' in erro
     assert '"mesas_abertas"' in aventuras and "Ir para minha sala aberta" in aventuras
-    # Herói adormecido fica fora da escolha: no "Jogando com" e no convite.
-    assert "!f.adormecido" in aventuras.split("function heroi()")[1].split("\n}\n")[0]
+    # Herói adormecido fica fora da escolha para jogar: na lista de Heróis (a escolha que vale, desde que a
+    # linha "Jogando com" saiu de Aventuras por ordem do Erick em 21/12) e no convite.
+    app = Path("static/app.js").read_text(encoding="utf-8")
+    assert "!ficha.adormecido" in app.split("async function carregarFichas()")[1].split("\n}\n")[0]
+    assert 'id="aventuras-heroi"' not in html and "aventuras-heroi-select" not in aventuras and "function heroi()" not in aventuras
     grupo = Path("static/grupo.js").read_text(encoding="utf-8")
     assert "!f.adormecido" in grupo.split("function cartao(m)")[1].split("\n  }\n")[0]
 

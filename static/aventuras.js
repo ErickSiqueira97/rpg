@@ -10,7 +10,7 @@
 // progresso). Sem banner da Prova (régua única, decisão do Erick de 20/12/2026): o cadeado e a sequência mostram o caminho.
 // Usa do app.js: missoesCatalogo, missoesProgresso, sagasLista, sagasDasCampanhas, mesasDaConta, fichasAtuais,
 // cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
-// selecionarPersonagem, selecaoUnica, travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
+// travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
 const ESTILO = `
 #lobby .aventuras-achar { margin: 0 0 0.75rem; }
@@ -732,7 +732,7 @@ function desenharEspera() {
     b.setAttribute("aria-pressed", "false");
     b.querySelector(".rank-conta").replaceChildren("…");
   });
-  ["#aventuras-heroi", "#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"]
+  ["#jogar-vazio", "#aventuras-achar", "#aventuras-rank", "#aventuras-vazio", "#historico-vazio", "#aventuras-mesas"]
     .forEach((s) => { $(s).hidden = true; });
   avisar("Abrindo as aventuras…");
 }
@@ -775,7 +775,6 @@ function desenhar() {
   desenharRanks(vista, itens, rank);
   avisar(semHeroi && doCatalogo ? "" : busca ? plural(busca.length, "aventura", "aventuras") + " com esse nome."
     : !rank && livres.length ? "Escolha um rank para ver as aventuras dele." : "");
-  $("#aventuras-heroi").hidden = !doCatalogo || !(fichasAtuais || []).some((f) => !f.adormecido);
   $("#jogar-vazio").hidden = !(semHeroi && doCatalogo);
   $("#aventuras-achar").hidden = !rank || !doRank.length;
 
@@ -814,21 +813,11 @@ document.querySelectorAll("#aventuras-vistas > [role=tab]").forEach((tab) => tab
   desenhar();
 }));
 
-// "Jogando com <herói>": o catálogo e o progresso são do herói escolhido; trocar aqui é escolher na lista de Heróis.
-$("#aventuras-heroi-select").addEventListener("change", (evento) => { saindo(); selecionarPersonagem(evento.target.value); atualizar(); });
-function heroi() {
-  const select = $("#aventuras-heroi-select");
-  const ativas = (fichasAtuais || []).filter((f) => !f.adormecido);
-  select.replaceChildren(...ativas.map((f) => { const o = no("option", "", (f.rotulo || f.nome) + " · nível " + (f.nivel || 1)); o.value = f.id; return o; }));
-  if (cidadePersonagemId) select.value = cidadePersonagemId;
-  selecaoUnica(select);
-  const frase = select.nextElementSibling;
-  if (frase && frase.classList.contains("selecao-unica") && select.options.length === 1) frase.textContent = "Jogando com " + select.options[0].textContent;
-}
+// A tela não escolhe herói: o catálogo e o progresso são do herói ativo, que o topo mostra (foto, nome e
+// nível). A linha "Jogando com" saiu daqui por ordem do Erick (21/12) — trocar de herói é na lista de Heróis.
 
 // Tudo o que depende dos dados: o app.js chama a cada carga.
 export function atualizar() {
-  heroi();
   desenhar();
   carregarPainel();
 }
