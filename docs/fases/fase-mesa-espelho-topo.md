@@ -47,3 +47,13 @@ Prints locais (servidor em modo falso, mesma conta, missão solo e mesa ativa co
 
 - 360×640: o link fixo "Licença SRD" (rodapé fixo de 21/12, não mexido aqui) fica por cima do botão "Pausar"
   na barra de ação da mesa. Pede decisão de design (subir o link acima da barra da mesa ou escondê-lo como na missão).
+
+## Rebase sobre a cura dos checadores (conta 2, 22/12 23:30 UTC)
+
+- Branch `conta2/mesa-espelho-sobre-cura` = os 4 commits do #403 (`caju/mesa-espelho-topo` no GitHub, head `5c45f72`)
+  rebaseados sobre a ponta de `caju/checadores-espera` (cura com o RESUMO). **Sem conflito**: o #403 mexe no topo da mesa (static/,
+  tests/, `checar-mesa-topo.mjs`) e a cura só nos checadores do job de telas; nenhum arquivo em comum.
+- Provas: testes focados da mesa e vizinhos (13 arquivos, `test_csp_estilo` incluso) **172 passaram**; `ruff check .`
+  limpo; `scripts/catraca.py` rc 0. `checar-mesa-topo` com banco fresco: **87 OK / 0 FALHA**, duas vezes.
+- Sem push. Base continua `1841c52`: a main andou até `18c7a34` e o #403 conflita com ela (ver
+  `docs/fases/fase-checadores-espera.md`, RESUMO, e a branch `conta2/mesa-espelho-sobre-main`).
