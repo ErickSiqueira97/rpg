@@ -802,6 +802,15 @@
   $("#grupo-fim-voltar").addEventListener("click", () => $("#grupo-voltar").click());
   $("#tela-tab-aventuras").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
 
+  // No celular a barra de ação é fixa e muda de altura (atalhos, frente, avisos): a página reserva no fim a altura dela
+  // de verdade, para a última linha e a "Licença SRD" pararem acima dela (gravura.css, --grupo-acao-altura).
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const altura = $("#grupo-acao").offsetHeight;
+      if (altura) document.body.style.setProperty("--grupo-acao-altura", altura + "px");
+    }).observe($("#grupo-acao"));
+  }
+
   window.rpgGrupo = { carregar, personagens, abrir, abandonar, linha: cartao };
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();

@@ -2261,7 +2261,8 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
   #grupo-mesa .topo h1 { flex: 1 1 100%; order: -1; margin: 0; font-size: var(--fs-2xl); line-height: 1.15; }
   #grupo-mesa .topo button { min-height: 2.5rem; padding: 0.3rem 0.8rem; }
   #grupo-mesa .topo p { flex: 1 1 100%; margin: 0; font-size: var(--fs-sm); }
-  #grupo-mesa:not([hidden]) { padding-bottom: 13rem; }
+  /* A reserva da barra de ação fica no fim da página, depois do rodapé: assim o link da licença para acima dela. */
+  body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: calc(var(--grupo-acao-altura, 13rem) + 0.5rem); }
   #grupo-acao:not([hidden]) {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0;
     padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
@@ -2284,7 +2285,6 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 @media (max-width: 700px) {
   #grupo-acao .grupo-frente-caixa { grid-template-columns: auto 1fr; align-items: center; }
   #grupo-acao .grupo-frente-caixa label { display: block; font-size: var(--fs-min); }
-  #grupo-mesa:not([hidden]) { padding-bottom: 15rem; }
 }
 
 /* Cartões de história com banner (static/historias.js e static/banner.js) */
