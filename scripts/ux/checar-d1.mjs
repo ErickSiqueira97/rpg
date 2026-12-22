@@ -2,7 +2,7 @@
 //   1. Sugestões da cena inteiras dentro da tela, todas com a mesma altura.
 //   2. Cada missão do carrossel com o próprio objetivo na preparação (nenhum repetido).
 //   3. Bloqueado nunca oferece Jogar (cartão, detalhes da saga, preparação) e a Guilda fica a 1 toque do lobby.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-d1.mjs [pasta-de-capturas] [360x640,412x892,1280x800]
 import { chromium } from "playwright-core";
