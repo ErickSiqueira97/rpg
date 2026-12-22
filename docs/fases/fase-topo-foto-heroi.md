@@ -68,8 +68,8 @@ do ajudante — tudo conferido contra o desenho acima), escreveu o checador que 
   guarda de versão do módulo de Aventuras acompanhando o `?v=4` desta frente.
 - JS: 300/300 (`node --test tests/js/*.test.mjs`, incluindo os 3 novos do `temImagem`).
 - ruff `check app` limpo; `scripts/catraca.py` exit 0.
-- O checador de Aventuras do CI (`checar-aventuras.mjs`, que cobre a tela mexida) segue verde: 321 OK,
-  0 falhas, contra esta branch.
+- O checador de Aventuras do CI (`checar-aventuras.mjs`, que cobre a tela mexida) segue verde: 336 OK,
+  0 falhas, contra esta branch já rebaseada na main atual (pós-#379, que também mexia em Aventuras).
 
 ## Decisões de implementação
 
