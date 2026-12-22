@@ -4784,7 +4784,7 @@ function preencherFichaAventura(ficha, mundo) {
     // O aviso fica dentro da ficha: o #status da página fica atrás do <dialog> modal (bug de 20/12/2026).
     const avisoRetrato = document.querySelector("#ficha-aventura-retrato-aviso");
     avisoRetrato.textContent = "";
-    // Na Ficha, só "✎ Editar foto" (e a volta à gravura): a imagem atual já é a carta do cabeçalho.
+    // Na Ficha, só "Editar foto" (e a volta à gravura): a imagem atual já é a carta do cabeçalho.
     rpgRetrato.montarEditarFoto(document.querySelector("#ficha-aventura-retrato-seletor"), ctxRetrato, retratoAtual, (escolha) => {
       avisoRetrato.textContent = escolha.arquivo ? "Enviando a imagem…" : "Trocando o retrato…";
       enviarRetrato(ficha.id, escolha)
