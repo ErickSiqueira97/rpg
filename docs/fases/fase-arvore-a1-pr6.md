@@ -83,3 +83,23 @@ líquida do estágio em que cada reserva destrava:
 | Vizinhança das técnicas (27 arquivos que tocam técnica/flag: `test_tecnicas*`, `test_magias`, `test_srd52_magias_m1..m4`, `test_hub_tecnicas`, `test_balanceamento_motor`, `test_novato_fluxo`, `test_poderes_no_mundo`, …) | **809 verdes** |
 | `ruff check app` + os `.py` tocados pelo PR | limpo |
 | `python scripts/catraca.py` | exit 0 (54 funções acima de 12 — sem subir; mypy do motor 0 erros) |
+
+### CI do head `8213c5e`: job "testes de tela" vermelho → corrigido (22/12)
+
+O vigia mediu 3 falhas em 16 (as duas pernas de "testes de tela" + "imagem docker", que é intermitente e já
+conhecido). Reproduzido localmente no modo do CI (servidor falso, `/tmp/rpg-ci.sqlite`, porta 8765, Árvore no
+padrão = ligada):
+
+| Checador | Falha | Causa provada | Classe | Correção |
+|---|---|---|---|---|
+| `checar-ci.mjs` (1º passo do job: ao falhar, os seguintes nem rodam) | `técnicas: o hub baixa o tecnicas.js e mostra a mão` ×4 | com a virada, a aba abre a teia (`arvore.js`), não o deck | checador desatualizado | repin: o `arvore.js` **não** vem antes de abrir a aba (conferido antes do clique, régua nova), baixa ao abrir e desenha a teia com nós e sem a mão |
+| `checar-herois-tecnicas.mjs` | `uma seta de voltar só (2)` em 360 e 412 | a teia põe o próprio "‹ Heróis" e o hub já tem o `.hub-voltar` (só se escondia em ≥64rem) | **defeito da virada** | `static/arvore.css`: a seta da Árvore some dentro do `#hub` (só o hub passa `voltar`) |
+| idem | `filtros inteiros` em 1366 | a linha das 12 Vias rolava de lado e cortava o último chip | **defeito da virada** | `static/arvore.css`: no hub, ≥64rem, Vias e galhos quebram a linha (a teia da missão não muda) |
+| idem | `Técnicas em cartas (0)`, `detalhe sem corte` | seletores do deck (`.tec-carta`, `.tec-col-detalhe`, abas Trilha/Mestres) | checador desatualizado | repin com a mesma régua: nós da teia + deck ausente; carta de um nó pronto, com o botão, inteira, sem caixa dentro de caixa e sem vazar (agora nas 3 resoluções) |
+
+Commits: `4554dab` (CSS), `fbc0960` (repin herois-tecnicas), `09f475f` (repin checar-ci). O repin foi provado
+contra o CSS antigo: 3 falhas (as 2 setas + os filtros), ou seja, a régua pega o defeito.
+
+Placar local depois da correção (servidor e banco novos, ordem do CI): `checar-ci` 231/0, `duelo-ao-vivo` 18/0,
+`termo-a1` 33/0, `aventuras` 342/0, `saguao-link` 99/0, `herois-tecnicas` 63/0; `checar-arvore` 96/96 (servidor à
+parte em `/tmp/rpg-ux`); `ruff` limpo; `catraca` exit 0. Sem push: o veredito é o CI do head novo.
