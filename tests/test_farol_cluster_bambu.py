@@ -14,6 +14,7 @@ com o d20 travado e, onde o relato pede, a API inteira com um narrador roteiriza
    com o segredo, a CD mostrada é a que decide.
 5. Custódia da caixa: entregar nunca larga a caixa no chão; o Elói ainda obstáculo não a recebe; depois dele superado,
    recebe "sem abrir"; o narrador não marca a caixa aberta sem o jogador abrir.
+6. Técnica acesa na Árvore e fora do deck, citada pelo nome, rola ataque e dano (a Fagulha da Vigília do Bambu).
 """
 
 import json
@@ -456,6 +457,55 @@ def test_o_narrador_so_marca_a_caixa_aberta_quando_o_jogador_abre(texto, abriu):
     _clean, updates = validate_narrator_patch(world, {"marcos": {"caixaAberta": True}}, texto,
                                               progresso={"testes": [], "inimigoCaiu": False})
     assert bool((updates.get("marcos") or {}).get("caixaAberta")) is abriu, updates
+
+
+# ======================================================================== item 6: a Fagulha da Vigília na luta
+
+TECNICA = {"tipo": "tecnica", "intencao": "tecnica", "atributo": "", "pericia": "", "dificuldade": "medio",
+           "vantagem": "nenhuma"}
+FAGULHA = [pytest.param(TECNICA, id="tecnica"), pytest.param(ATAQUE, id="ataque"), pytest.param(SEM_TESTE, id="sem-teste"),
+           pytest.param(_p("crencas", "intelecto"), id="crencas")]
+
+
+def _com_fagulha_na_arvore():
+    """A ficha do Bambu: a Árvore acesa com a Fagulha (1 ponto), o deck antigo sem ela."""
+    from app.arvore import ORIGEM_PONTO, migrar
+    from app.techniques import aprendidas, deck
+
+    heroina = _heroina()
+    heroina.sheet["deck"] = ["fe_chama_sagrada", "fe_lanca_luz"]
+    sheet = migrar(heroina.sheet)["sheet"]
+    sheet["arvore"]["nos"]["magia_fagulha_vigilia"] = {"origem": ORIGEM_PONTO, "em": 0}
+    heroina.sheet = sheet
+    assert "magia_fagulha_vigilia" in aprendidas(sheet) and "magia_fagulha_vigilia" not in deck(sheet)
+    return heroina
+
+
+@pytest.mark.parametrize("intent", FAGULHA)
+def test_fagulha_acesa_fora_do_deck_rola_ataque_e_dano(d20, intent):
+    """15:18 do relato: a Fagulha na luta não gerou rolagem nem dano (Guardião 8/8, PE 4/4). Fora do deck, o motor
+    rebaixava a intenção para "nenhum" e a vez passava ("falar não é uma ação de luta") com o Elói atacando."""
+    d20(15)
+    world = _na_galeria()
+    _guardiao(world)["ativo"] = True
+    pe = world.get("pe")
+    res = _agir(world, "Uso a Fagulha da Vigília no Guardião.", intent, heroi=_com_fagulha_na_arvore())
+    linhas = " ".join(res["linhas"])
+    assert res["rolagem"]["tipo"] == "tecnica" and res["rolagem"]["resultado"] == "sucesso", res["linhas"]
+    assert "Fagulha da Vigília" in linhas and "Sua vez passou" not in linhas
+    assert _guardiao(res["mundo"])["vida"] < 8, res["linhas"]
+    assert res["mundo"].get("pe") == pe  # truque: grátis
+    rotulos = [g["rotulo"] for g in res["mesa"]["grupos"] if g["quem"] == "jogador"]
+    assert any("Fagulha" in r or "técnica" in r.lower() for r in rotulos), rotulos
+
+
+def test_tecnica_nao_aprendida_segue_recusada_sem_gastar_a_vez(d20):
+    d20(15)
+    world = _na_galeria()
+    _guardiao(world)["ativo"] = True
+    res = _agir(world, "Uso o Sopro de Geada no Guardião.", TECNICA, heroi=_com_fagulha_na_arvore())
+    assert res["linhas"] == ["Você não aprendeu Sopro de Geada. Nada foi gasto e a vez continua sua."]
+    assert _guardiao(res["mundo"])["vida"] == 8
 
 
 # --------------------------------------------------------------- ponta a ponta: o recomeço do Bambu pela API

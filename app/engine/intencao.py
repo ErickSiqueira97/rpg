@@ -117,10 +117,10 @@ def _npc_citado(world: dict, intent: dict, folded: str) -> str:
 
 
 def tecnica_citada(sheet: dict | None, folded: str) -> dict | None:
-    """A técnica do deck que o texto cita pelo nome (a mais longa, se duas casarem)."""
-    from app.techniques import TECNICAS, deck
+    """A técnica que o texto cita pelo nome, do deck ou acesa na Árvore (a mais longa, se duas casarem)."""
+    from app.techniques import TECNICAS, citaveis
 
-    citadas = [TECNICAS[tid] for tid in deck(sheet or {})
+    citadas = [TECNICAS[tid] for tid in citaveis(sheet or {})
                if re.search(r"\b" + re.escape(_fold(str(TECNICAS[tid]["nome"]))) + r"\b", folded)]
     return max(citadas, key=lambda t: len(str(t["nome"])), default=None)
 

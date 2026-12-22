@@ -33,10 +33,11 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
         checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
         checked["corrigido"] = "ataque_sem_pedido"
     # Citar pelo nome uma técnica preparada no deck é pedir a técnica (F3).
-    from app.techniques import TECNICAS, deck
+    from app.techniques import TECNICAS, citaveis
 
     cita_deck = any(
-        re.search(r"\b" + re.escape(_fold(str(como_dict(TECNICAS[tid])["nome"]))) + r"\b", folded) for tid in deck(sheet or {})
+        re.search(r"\b" + re.escape(_fold(str(como_dict(TECNICAS[tid])["nome"]))) + r"\b", folded)
+        for tid in citaveis(sheet or {})
     )
     # Bug 5 do playtest de 15/12: "mantenho Pele de Ferro ativa" fala de uma técnica que já está valendo. Não conjura
     # de novo nem cobra PE outra vez.

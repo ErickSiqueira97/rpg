@@ -801,6 +801,22 @@ def deck(sheet: dict) -> list[str]:
     return [tid for tid in _ids_validos(sheet.get("deck")) if tid in validas]
 
 
+def citaveis(sheet: dict) -> list[str]:
+    """O que o herói conjura ao citar pelo nome: o deck primeiro e, com a Árvore ligada, todo nó aceso.
+
+    Reteste do Bambu (22/12): a Fagulha da Vigília aprendida na Árvore e fora do deck. A aba Técnicas já não mostra o
+    deck (PR6) e a decisão do Erick é "Loadout nenhum: na missão vale tudo que está aceso" (app/arvore.py); o motor
+    ainda lia só o deck, a intenção virava "nenhum" e a vez passava sem rolagem. Esta é a fatia do A18 (motor sem
+    deck) para a técnica citada pelo nome; sem citar, o motor segue escolhendo do deck. Ficha ainda sem Árvore
+    (legado) segue com o deck: lá "não está preparada no deck" vale (Fase 2, item 7)."""
+    from app.arvore import arvore_ligada, tem_arvore
+
+    preparadas = deck(sheet)
+    if not arvore_ligada() or not tem_arvore(sheet):
+        return preparadas
+    return [*preparadas, *(tid for tid in aprendidas(sheet) if tid not in preparadas)]
+
+
 def dados_de_dano(circulo: int, nivel: int = 1) -> int:
     """Dados de dano (d6) de uma técnica de ataque ou de área. Fonte única para o motor, a carta, o duelo
     e as réguas de balanceamento.
@@ -1212,17 +1228,17 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
     - Não cita nenhuma: usa a primeira preparada do modo pedido (cura/vigor ou ataque).
     """
     preparadas = deck(sheet)
-    if not preparadas:
-        return {}
     texto = _fold(acao)
 
     def citada(tid: str) -> bool:
         nome = _fold(TECNICAS[tid]["nome"])
         return bool(re.search(r"\b" + re.escape(nome) + r"\b", texto))
 
-    for tid in preparadas:
+    for tid in citaveis(sheet):
         if citada(tid):
             return {"tecnica": TECNICAS[tid], "citada": True}
+    if not preparadas:
+        return {}
     conhecidas = set(aprendidas(sheet))
     for tid in TECNICAS:
         if tid not in preparadas and citada(tid):
