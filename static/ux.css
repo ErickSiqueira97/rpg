@@ -2208,10 +2208,13 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao) { padding-inline: 0; }
 #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao { cursor: pointer; }
 @media (hover: hover) { #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao:hover { color: var(--carmim); } }
-/* Loja no celular: as 6 abas à vista, 3 por linha, com o ícone em cima do rótulo (nenhuma cortada). */
+/* Loja no celular: as 7 abas à vista com o ícone em cima do rótulo (nenhuma cortada). Compactas (QA do Erick, 22/12):
+   eram 3 por linha em 3 linhas de 50 px (167 px de bloco, "Diamantes" sozinha embaixo); agora 4 + 3 em 2 linhas da
+   altura do toque. Cada aba cresce a partir do próprio rótulo e tem no mínimo 1/5 da linha: nunca cabem 5, então
+   as linhas são 4 + 3 do 360 ao 640; no 360 a primeira linha pede ~309 de 318 px. */
 @media (max-width: 40rem) {
-  #loja-dialog .loja-abas.abas-pilula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 1rem; }
-  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex-direction: column; gap: 0.15rem; min-height: 3.1rem; padding: 0.2rem; border-radius: 0.75rem; font-size: var(--fs-sm); white-space: normal; }
+  #loja-dialog .loja-abas.abas-pilula { flex-wrap: wrap; border-radius: 1rem; }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; flex-direction: column; gap: 0.1rem; min-width: calc((100% - 4 * 0.25rem) / 5 + 1px); min-height: var(--toque); padding: 0.2rem 0.2rem; border-radius: 0.75rem; font-size: var(--fs-sm); white-space: nowrap; }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] { padding: 0 0.3rem; font-size: var(--fs-sm); }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] .aba-icone { display: none; }
 }
