@@ -59,9 +59,9 @@ push e sem PR: a publicação é da mesa.
 ## Andamento
 
 - [x] Doc da fase (este arquivo).
-- [ ] Store: `torre_encerrar_subida` com `pv_saida`, `perda` e `recorde` na mesma transação.
-- [ ] `app/torre_saida.py`: cair, recuar, concluir, a regra da metade, a leitura da saída; conclusão automática no
-      `agir`.
+- [x] Store: `torre_encerrar_subida` com `pv_saida`, `perda` e `recorde` na mesma transação; `torre_ultima_saida`.
+- [x] `app/torre_saida.py`: cair, recuar, concluir, a regra da metade, a leitura da saída; conclusão automática no
+      `agir`. Torre ×5 antiga verde no SQLite (79 verdes) depois da mudança.
 - [ ] Testes novos (SQLite e PG).
 - [ ] Vizinhança verde, `ruff`, catraca.
 - [ ] RESUMO.md e checkpoint final.
