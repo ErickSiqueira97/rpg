@@ -2,6 +2,7 @@
 
 Amistoso, Ranqueada e Treino têm cada um a sua arte (a Ranqueada é a v1, a arena à noite). O HTML pede a versão leve
 (-768), como as outras imagens estáticas da página; a cheia fica ao lado pela convenção dos dois tamanhos.
+Desde a grade de modos (21/12), o cartão é o <article class="duelo-modo"> e a pintura abre o botão dele.
 """
 
 import re
@@ -13,9 +14,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 HTML = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
 PASTA = RAIZ / "static" / "art" / "banners"
 CARTOES = {
-    '<form id="desafio-form" class="duelo-cartao">': "duelo-amistoso",
-    '<section id="ranqueada" class="duelo-cartao" aria-labelledby="ranqueada-titulo">': "duelo-ranqueada",
-    '<section id="treino" class="duelo-cartao treino-cartao" aria-labelledby="treino-titulo">': "duelo-treino",
+    '<article class="duelo-modo" data-modo="amistoso" data-aberto="false">': "duelo-amistoso",
+    '<article class="duelo-modo" data-modo="ranqueada" data-aberto="false">': "duelo-ranqueada",
+    '<article class="duelo-modo" data-modo="treino" data-aberto="false">': "duelo-treino",
 }
 MAX_BANNER_LEVE = 40 * 1024  # regra da casa (o mesmo teto de test_arte_ia)
 
@@ -23,8 +24,8 @@ MAX_BANNER_LEVE = 40 * 1024  # regra da casa (o mesmo teto de test_arte_ia)
 def test_cada_modo_abre_com_a_sua_pintura():
     for abertura, slug in CARTOES.items():
         depois = HTML.split(abertura, 1)[1]
-        primeira = re.search(r"<(\w+)[^>]*>", depois)
-        assert primeira and primeira.group(1) == "img", (slug, "a pintura é o primeiro filho do cartão")
+        primeira = re.search(r"<img[^>]*>", depois)
+        assert primeira, (slug, "o cartão abre com a pintura")
         tag = primeira.group(0)
         assert 'class="duelo-capa"' in tag, tag
         assert f'src="/static/art/banners/{slug}-768.webp?v=1"' in tag, tag

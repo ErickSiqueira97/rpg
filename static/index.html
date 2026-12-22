@@ -329,20 +329,22 @@
     </div>
     <div role="tabpanel" id="tela-duelos" class="lobby-tela" aria-labelledby="tela-tab-duelos" hidden>
     <h2 id="sec-duelos" class="visually-hidden">Duelos</h2>
-    <section id="duelos" aria-label="Duelos entre jogadores" data-modo="amistoso">
+    <section id="duelos" aria-label="Duelos entre jogadores">
       <section id="duelos-agora" class="duelos-agora" aria-labelledby="duelos-agora-titulo" hidden>
         <h3 id="duelos-agora-titulo">Sua vez e convites</h3>
         <ul id="duelos-agora-lista" class="faixa-rolante" aria-label="Duelos esperando você"></ul>
       </section>
-      <div id="duelos-modos" class="segmentado duelos-modos" role="tablist" aria-label="Modos de duelo">
-        <button type="button" role="tab" id="duelos-modo-amistoso" data-modo="amistoso" aria-controls="desafio-form" aria-selected="true">Amistoso</button>
-        <button type="button" role="tab" id="duelos-modo-ranqueada" data-modo="ranqueada" aria-controls="ranqueada" aria-selected="false" tabindex="-1">Ranqueada</button>
-        <button type="button" role="tab" id="duelos-modo-treino" data-modo="treino" aria-controls="treino" aria-selected="false" tabindex="-1">Treino</button>
-      </div>
-      <div class="duelos-acoes">
+      <div class="duelos-acoes" data-tem-aberto="false">
+        <article class="duelo-modo" data-modo="amistoso" data-aberto="false">
+          <h3 class="duelo-modo-titulo">
+            <button type="button" class="duelo-modo-botao" id="duelo-modo-amistoso" aria-expanded="false" aria-controls="duelo-corpo-amistoso">
+              <img class="duelo-capa" src="/static/art/banners/duelo-amistoso-768.webp?v=1" width="768" height="256" alt="Pintura a óleo: dois cavaleiros de armadura e tabardo vermelho cruzam as espadas num pátio de terra, sob a luz que entra entre as casas." decoding="async" loading="lazy">
+              <span class="duelo-modo-nome">Desafiar um jogador</span>
+            </button>
+          </h3>
+          <div class="duelo-modo-corpo" id="duelo-corpo-amistoso" role="region" aria-labelledby="duelo-modo-amistoso" inert hidden>
+            <div class="duelo-modo-miolo">
         <form id="desafio-form" class="duelo-cartao">
-          <img class="duelo-capa" src="/static/art/banners/duelo-amistoso-768.webp?v=1" width="768" height="256" alt="Pintura a óleo: dois cavaleiros de armadura e tabardo vermelho cruzam as espadas num pátio de terra, sob a luz que entra entre as casas." decoding="async" loading="lazy">
-          <h3>Desafiar um jogador</h3>
           <details class="regra-curta">
             <summary>Por turnos, 24 h por jogada <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver regras</span></summary>
             <p>Cada um joga quando puder (prazo de 24 h por jogada). Até 5 amistosos abertos. O convite fica 24 h esperando a resposta. Use o nome de usuário de quem quer desafiar (o que aparece no perfil, não o do herói).</p>
@@ -359,9 +361,20 @@
             <p id="desafio-recentes-vazio" class="muted">Ainda não há adversários recentes.</p>
           </div>
         </form>
-        <section id="ranqueada" class="duelo-cartao" aria-labelledby="ranqueada-titulo">
-          <img class="duelo-capa" src="/static/art/banners/duelo-ranqueada-768.webp?v=1" width="768" height="256" alt="Dois guerreiros de armadura prateada se enfrentam numa arena à noite, diante da arquibancada lotada e dos estandartes." decoding="async" loading="lazy">
-          <h3 id="ranqueada-titulo">Ranqueada</h3>
+            </div>
+          </div>
+        </article>
+        <article class="duelo-modo" data-modo="ranqueada" data-aberto="false">
+          <h3 class="duelo-modo-titulo">
+            <button type="button" class="duelo-modo-botao" id="duelo-modo-ranqueada" aria-expanded="false" aria-controls="duelo-corpo-ranqueada">
+              <img class="duelo-capa" src="/static/art/banners/duelo-ranqueada-768.webp?v=1" width="768" height="256" alt="Dois guerreiros de armadura prateada se enfrentam numa arena à noite, diante da arquibancada lotada e dos estandartes." decoding="async" loading="lazy">
+              <span class="duelo-modo-nome">Ranqueada</span>
+              <span class="duelo-modo-resumo" id="ranqueada-resumo-curto"></span>
+            </button>
+          </h3>
+          <div class="duelo-modo-corpo" id="duelo-corpo-ranqueada" role="region" aria-labelledby="duelo-modo-ranqueada" inert hidden>
+            <div class="duelo-modo-miolo">
+        <section id="ranqueada" class="duelo-cartao">
           <div id="ranqueada-resumo" class="placa-ranqueada" aria-live="polite"></div>
           <details class="regra-curta">
             <summary>Como funciona a liga <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver regras</span></summary>
@@ -375,9 +388,20 @@
           <button type="button" id="ranqueada-sair" class="botao-contorno" hidden>Sair da fila</button>
           <button type="button" id="ranqueada-painel" class="botao-contorno">Ver painel de rankings</button>
         </section>
-        <section id="treino" class="duelo-cartao treino-cartao" aria-labelledby="treino-titulo">
-          <img class="duelo-capa" src="/static/art/banners/duelo-treino-768.webp?v=1" width="768" height="256" alt="Ao entardecer, um herói de armadura escura estende a espada diante de bonecos de treino de madeira num pátio." decoding="async" loading="lazy">
-          <h3 id="treino-titulo">Treino contra bot</h3>
+            </div>
+          </div>
+        </article>
+        <article class="duelo-modo" data-modo="treino" data-aberto="false">
+          <h3 class="duelo-modo-titulo">
+            <button type="button" class="duelo-modo-botao" id="duelo-modo-treino" aria-expanded="false" aria-controls="duelo-corpo-treino">
+              <img class="duelo-capa" src="/static/art/banners/duelo-treino-768.webp?v=1" width="768" height="256" alt="Ao entardecer, um herói de armadura escura estende a espada diante de bonecos de treino de madeira num pátio." decoding="async" loading="lazy">
+              <span class="duelo-modo-nome">Treino contra bot</span>
+              <span class="duelo-modo-resumo" id="treino-resumo-curto"></span>
+            </button>
+          </h3>
+          <div class="duelo-modo-corpo" id="duelo-corpo-treino" role="region" aria-labelledby="duelo-modo-treino" inert hidden>
+            <div class="duelo-modo-miolo">
+        <section id="treino" class="duelo-cartao treino-cartao">
           <p id="treino-heroi" class="selecao-unica"></p>
           <div class="treino-escolhas">
           <div class="treino-campo">
@@ -423,6 +447,9 @@
         </details>
         <pre id="treino-log" aria-live="polite"></pre>
         </section>
+            </div>
+          </div>
+        </article>
       </div>
       <h3>Seus duelos</h3>
       <ul id="duelos-lista" class="duelos-lista"></ul>

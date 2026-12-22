@@ -48,18 +48,26 @@ def test_tecnicas_grade_densa_e_mestres_em_carrossel():
     assert "fora.dataset.estado = " in js and '"Mestres, role para o lado"' in js
 
 
-def test_duelos_com_seletor_de_modos_no_celular():
+def test_duelos_em_cartoes_de_modo():
     html = _ler("index.html")
-    assert '<section id="duelos" aria-label="Duelos entre jogadores" data-modo="amistoso">' in html
-    assert 'id="duelos-modos" class="segmentado duelos-modos" role="tablist"' in html
+    assert '<section id="duelos" aria-label="Duelos entre jogadores">' in html
+    # 21/12 (ordem do Erick): o seletor segmentado de modos saiu; cada modo é um cartão da grade que abre no
+    # toque (padrão das missões), com botão próprio, corpo próprio e os dois ligados por aria-controls.
+    assert 'id="duelos-modos"' not in html
+    for modo in ("amistoso", "ranqueada", "treino"):
+        assert f'class="duelo-modo" data-modo="{modo}" data-aberto="false"' in html
+        assert f'id="duelo-modo-{modo}" aria-expanded="false" aria-controls="duelo-corpo-{modo}"' in html
+        assert f'id="duelo-corpo-{modo}" role="region" aria-labelledby="duelo-modo-{modo}"' in html
     # Fase 4.2+4.4: a Campanha não tem mais aba nem seletor; as vistas de Aventuras fazem esse papel.
     assert 'id="aventuras-vistas" class="segmentado aventuras-vistas" role="tablist"' in html and 'id="grupo-modos"' not in html
     assert 'id="duelos-agora"' in html and 'id="ranqueada-painel"' in html
     # Fase 1 dos Rankings: a Ranqueada mostra a liga e leva ao painel; a tabela Top 10 (Bronze e gemas) saiu.
     assert 'id="ranqueada-ranking"' not in html and "Vitória vale 1 gema" not in html
     ux = _ler("ux.css")
-    assert '#duelos[data-modo="amistoso"] :is(#ranqueada, #treino)' in ux
-    assert "window.rpgSeletorDeModos" in _ler("duelos.js")
+    assert '#duelos[data-modo=' not in ux  # o filtro de modos por data-modo saiu junto do seletor
+    assert ".duelo-modo-corpo { display: grid; grid-template-rows: 0fr;" in ux
+    js = _ler("duelos.js")
+    assert "modosEmCartoes()" in js and "window.rpgSeletorDeModos" in js
 
 
 def test_carrossel_com_contador_quando_ha_muitos():

@@ -1845,13 +1845,27 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 #lobby .carrossel[data-muitos] .carrossel-bolinhas { display: none; }
 #lobby .carrossel[data-muitos] .carrossel-contador { display: flex; }
 @media (min-width: 48rem) { #lobby .carrossel[data-muitos] .carrossel-contador { min-height: 0; margin-top: var(--espaco-compacto); } }
-/* Duelos (L4): no celular, um modo por vez pelo seletor; no computador, lado a lado (sem seletor). */
-@media (max-width: 47.99rem) {
-  #duelos[data-modo="amistoso"] :is(#ranqueada, #treino),
-  #duelos[data-modo="ranqueada"] :is(#desafio-form, #treino),
-  #duelos[data-modo="treino"] :is(#desafio-form, #ranqueada) { display: none; }
+/* Duelos em cartões de modo (21/12, padrão das missões): o corpo do cartão abre e fecha com animação — a
+   grade de linhas cresce de 0 até o conteúdo inteiro de uma vez, sem "ver mais" nem abertura em etapas.
+   Fechado de verdade, o corpo sai do fluxo (hidden, aplicado pelo JS ao fim da animação de fechar): conteúdo
+   só recolhido pela grade continuaria contando na altura da página. Com movimento reduzido, abre e fecha
+   de uma vez, sem transição. O conteúdo fechado fica inerte (fora do Tab). */
+#lobby .duelo-modo-corpo { display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows 0.38s ease; }
+#lobby .duelo-modo[data-aberto="true"] .duelo-modo-corpo { grid-template-rows: 1fr; }
+#lobby .duelo-modo-corpo[hidden] { display: none; }
+#lobby .duelo-modo-miolo { overflow: hidden; min-height: 0; }
+@media (prefers-reduced-motion: reduce) {
+  #lobby .duelo-modo-corpo { transition: none; }
+  #lobby .duelo-modo-botao::after { transition: none; }
 }
-@media (min-width: 48rem) { #duelos-modos { display: none; } }
+/* Celular: a pintura do cartão fechado entra recortada na faixa central (a cena é centrada) e o bloco do nome
+   aperta, para os três cartões pesarem menos na tela e sobrar espaço para o resto da aba. */
+@media (max-width: 47.99rem) {
+  #lobby .duelo-modo-botao .duelo-capa { aspect-ratio: 4.5 / 1; }
+  #lobby .duelo-modo-botao { padding-bottom: var(--espaco); }
+  #lobby .duelo-modo-botao::after { bottom: var(--espaco-grupo); }
+  #lobby .duelo-modo-nome { margin-top: var(--espaco-grupo); }
+}
 /* "Sua vez e convites": faixa que rola para o lado, um cartão por vez à vista, com os botões. */
 .duelos-agora { margin: 0 0 var(--espaco); }
 .duelos-agora > h3 { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-lg)/1.2 var(--titulo); }
@@ -2506,15 +2520,18 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 /* =====================================================================
    Reteste do staging (e53992b) · 02 — Duelos sem vão e Treino lado a lado
    ===================================================================== */
-/* (a) Computador: os três cartões numa grade de 3 colunas, na ordem do HTML (Desafiar, Ranqueada, Treino), então a
-   leitura e o Tab seguem da esquerda para a direita. Entre 52 e 75rem o Treino ocupa a linha inteira, sem vão. */
-@media (min-width: 52rem) and (max-width: 74.99rem) {
-  #lobby #duelos .duelos-acoes > #treino { grid-column: 1 / -1; }
+/* (a) Computador: os cartões de modo dividem a linha (2 colunas; 3 em tela bem larga), na ordem do HTML
+   (Desafiar, Ranqueada, Treino), então a leitura e o Tab seguem da esquerda para a direita. O cartão aberto
+   ocupa a largura inteira e os fechados sobem para a primeira linha (grid-auto-flow: dense), sem buraco:
+   com um aberto em tela larga a grade cai para 2 colunas, para os dois fechados encherem a linha de cima. */
+@media (min-width: 52rem) {
+  #lobby #duelos .duelos-acoes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+  #lobby #duelos .duelo-modo[data-aberto="true"] { grid-column: 1 / -1; }
 }
 @media (min-width: 75rem) {
   #lobby #duelos .duelos-acoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #lobby #duelos .duelos-acoes[data-tem-aberto="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #lobby #duelos .duelos-acoes > * { min-width: 0; }
-  #lobby #duelos .treino-escolhas { grid-template-columns: minmax(0, 1fr); }
 }
 /* (b) Treinar e Arena lado a lado em todo tamanho; o rótulo pode quebrar em duas linhas, o botão não encolhe abaixo
    do toque. A diferença vira uma linha curta ("Arena não dá XP") com o "?" que abre o texto inteiro. */

@@ -38,6 +38,7 @@
   async function carregar() {
     const [lista, ranq, eu] = await Promise.all([api("/api/duelos"), api("/api/ranqueada"), api("/api/rankings/eu").catch(() => null)]);
     renderizarRanqueada(ranq, eu);
+    resumoTreino();
     const ul = $("#duelos-lista");
     ul.replaceChildren();
     // UX5-04 (L4): "Sua vez" e os convites para você ficam no topo, numa faixa que rola para o lado, com
@@ -335,12 +336,66 @@
     }
     filhos.push(estado);
     placa.replaceChildren(...filhos);
+    // Resumo na cara do cartão fechado da Ranqueada: o posto e o que falta (ou o estado da fila/do duelo).
+    const curto = $("#ranqueada-resumo-curto");
+    if (curto) {
+      curto.textContent = r.duelo ? "Duelo ranqueado em andamento"
+        : r.naFila ? "Na fila da ranqueada"
+        : liga ? liga.posicaoNome + " · " + (liga.faltam == null ? liga.fragmentos + " Fragmentos" : liga.faltam === 1 ? "falta 1 Fragmento" : "faltam " + liga.faltam + " Fragmentos")
+        : "A liga ainda não começou";
+    }
     $("#ranqueada-entrada").hidden = r.naFila || Boolean(r.duelo);
     $("#ranqueada-sair").hidden = !r.naFila;
   }
   $("#ranqueada-painel").addEventListener("click", () => window.rpgRankings && window.rpgRankings.abrirPainel());
 
-  // Seletor segmentado dos modos (L4): no celular mostra um modo por vez; no computador os três ficam lado a lado.
+  // Cartões de modo (21/12, ordem do Erick): Duelos segue o padrão das missões — a grade mostra um cartão por
+  // modo, com a pintura e o resumo na cara; apertou, o cartão abre com animação e mostra o formulário inteiro,
+  // sem "ver mais". Um aberto por vez: abrir um fecha o que estava aberto; tocar no aberto fecha. Modo novo
+  // que chegar (mata-mata, equipe, duelo por link) entra como cartão novo na grade, sem redesenho.
+  function modosEmCartoes() {
+    const cartoes = [...document.querySelectorAll("#duelos .duelo-modo")];
+    const grade = document.querySelector("#duelos .duelos-acoes");
+    const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const definir = (cartao, aberto) => {
+      const corpo = cartao.querySelector(".duelo-modo-corpo");
+      cartao.querySelector(".duelo-modo-botao").setAttribute("aria-expanded", aberto ? "true" : "false");
+      if (aberto) {
+        corpo.hidden = false;
+        corpo.removeAttribute("inert");
+        // Dois quadros: o primeiro tira o hidden com a grade em 0, o segundo abre — é o que faz a animação correr.
+        requestAnimationFrame(() => requestAnimationFrame(() => { cartao.dataset.aberto = "true"; }));
+      } else {
+        cartao.dataset.aberto = "false";
+        corpo.setAttribute("inert", "");
+        // Ao fim da animação de fechar, o corpo sai do fluxo (hidden): só recolhido, ele contaria na página.
+        if (semMovimento) corpo.hidden = true;
+        else setTimeout(() => { if (cartao.dataset.aberto !== "true") corpo.hidden = true; }, 420);
+      }
+    };
+    cartoes.forEach((cartao) => {
+      definir(cartao, false);
+      cartao.querySelector(".duelo-modo-botao").addEventListener("click", () => {
+        const vaiAbrir = cartao.dataset.aberto !== "true";
+        cartoes.forEach((c) => definir(c, c === cartao && vaiAbrir));
+        if (grade) grade.dataset.temAberto = cartoes.some((c) => c.dataset.aberto === "true") ? "true" : "false";
+        resumoTreino();
+      });
+    });
+  }
+
+  // Resumo do Treino na cara do cartão fechado: a configuração atual (herói, nível, dificuldade e oponente).
+  function resumoTreino() {
+    const curto = $("#treino-resumo-curto");
+    if (!curto) return;
+    const texto = (sel) => { const s = $(sel); return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].textContent : ""; };
+    const heroi = ($("#treino-heroi")?.textContent || "").trim();
+    curto.textContent = [heroi.startsWith("Com ") ? heroi : "", "Nível " + ($("#treino-nivel")?.value || ""), texto("#treino-dif"), texto("#treino-tipo")].filter(Boolean).join(" · ");
+  }
+  ["#treino-nivel", "#treino-dif", "#treino-tipo"].forEach((sel) => $(sel)?.addEventListener("change", resumoTreino));
+  resumoTreino();
+
+  // Seletor segmentado genérico (L4): segue exportado para outras telas; os modos de Duelos viraram cartões.
   function seletorDeModos(tablist, host) {
     const abas = [...tablist.querySelectorAll("[role=tab]")];
     const escolher = (aba, focar) => {
@@ -360,7 +415,7 @@
     return (modo) => { const aba = abas.find((a) => a.dataset.modo === modo); if (aba) escolher(aba); };
   }
   window.rpgSeletorDeModos = seletorDeModos;
-  seletorDeModos($("#duelos-modos"), $("#duelos"));
+  modosEmCartoes();
 
   $("#desafio-form").addEventListener("submit", (event) => {
     event.preventDefault();

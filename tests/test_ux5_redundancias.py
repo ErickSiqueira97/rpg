@@ -46,7 +46,7 @@ def test_missao_cartao_so_seleciona_e_cta_unico():
 
 def test_treino_em_duelos_e_sem_atualizar():
     html = _ler("index.html")
-    assert "hub-tab-treino" not in html and 'id="treino-titulo">Treino contra bot</h3>' in html
+    assert "hub-tab-treino" not in html and '<span class="duelo-modo-nome">Treino contra bot</span>' in html
     assert "duelo-atualizar" not in html and "grupo-atualizar" not in html and html.count('class="ao-vivo"') == 2
 
 
