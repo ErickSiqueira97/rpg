@@ -1852,7 +1852,10 @@ dialog:is(.folha-assento, .folha-heroi) .saguao-botoes > * { width: 100%; min-he
 @media (max-width: 40rem) {
   #grupo-preparo #grupo-preparo-texto { margin: 0; font-size: var(--fs-base); }
 }
-#grupo-mesa .saguao-assento-botao .saguao-estado { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* O estado do assento sai inteiro: com 4 assentos por linha no celular (~78 px cada) "Pronto · anfitrião" e
+   "Convite pendente" não cabem numa linha, então quebram entre palavras (equilibrado) em vez de virar reticências.
+   A grade estica a linha inteira de assentos junto, então os cartões vizinhos seguem com a mesma altura. */
+#grupo-mesa .saguao-assento-botao .saguao-estado { display: block; max-width: 100%; white-space: normal; text-wrap: balance; }
 /* Celular baixo (360×740): assentos mais enxutos e "Seu herói" numa linha, para "Começar" caber sem rolar. */
 @media (max-width: 30rem) and (max-height: 50rem) {
   #grupo-mesa .saguao-assento-botao { min-height: 3.9rem; padding-block: 0.25rem; gap: 0.1rem; }

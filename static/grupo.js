@@ -432,7 +432,8 @@
         window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(j.estado === "aceito" ? { nome: j.nome, retrato: j.retrato, racaId: j.racaId, corpo: j.corpo } : null,
           j.estado === "aceito" ? "online" : (j.pendente ? "offline" : "ocupado")) : null,
         el("span", { className: "saguao-quem" }, [el("strong", { textContent: j.usuario })]),
-        el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : (j.pendente ? "Convite pendente" : "Escolhendo")) + (papel ? " · " + papel : "") }),
+        el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : (j.pendente ? "Convite pendente" : "Escolhendo")) + (papel ? "\u00a0· " + papel : "") }),
+        // \u00a0: no assento estreito o estado quebra em duas linhas; o "·" fica no fim da primeira, não abre a segunda.
       ]);
       cartao.title = heroi;
       if (comFicha || acoes.length) {
