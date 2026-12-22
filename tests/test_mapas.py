@@ -234,3 +234,33 @@ def test_fundo_do_importador_na_proporcao_da_carta():
         assert abs(largura / altura - coord["largura"] / coord["altura"]) < 0.01, (
             f"{arquivo.name}: fundo {largura}×{altura} fora da proporção da carta "
             f"{coord['largura']}×{coord['altura']} de {dados['id']}")
+
+
+def test_fundo_da_missao_do_evento_e_mapa_pintado():
+    # 21/12/2026 (noite): a missão do evento de Natal entrou com o fundo como esquema vetorial sobre
+    # pergaminho (desenho chapado, sem textura) e a prévia no modal leu "mapa não produzido" no print
+    # do Erick — sob a névoa densa, só aparecia papel bege com marcadores flutuando. O fundo virou
+    # pintura raster (grimdale-arte/pintar_mapa.py, fora do repo). Este teste mede a pintura, não o
+    # gosto: blocos quase lisos (preenchimento chapado) e o gradiente médio de luz. O esquema antigo
+    # marcava 38% de blocos lisos e gradiente 4,8; a pintura marca 17% e 8,0; os battlemaps pintados
+    # do pacote ficam abaixo de 1% de lisos e acima de 10 de gradiente.
+    import base64
+    import io
+    import re
+
+    import numpy as np
+    from PIL import Image
+
+    raiz = Path(__file__).resolve().parents[1]
+    missao = json.loads((raiz / "data" / "missoes" / "longa-geada-de-vau-das-candeias.json").read_text(encoding="utf-8"))
+    assert missao["assets"]["mapa"]["conferido_visualmente"] is True
+    dados = json.loads((raiz / "data" / "mapas" / "missao-longa-geada-de-vau-das-candeias.json").read_text(encoding="utf-8"))
+    arquivo = raiz / dados["fundo"].split("?")[0].lstrip("/")
+    webp = base64.b64decode(re.search(r"base64,([A-Za-z0-9+/\n=]+)", arquivo.read_text(encoding="utf-8")).group(1))
+    img = Image.open(io.BytesIO(webp)).convert("L").resize((320, 224))
+    a = np.asarray(img, dtype=np.float32)
+    blocos = a.reshape(28, 8, 40, 8).transpose(0, 2, 1, 3).reshape(28 * 40, 64)
+    lisos = float((blocos.std(axis=1) < 3.0).mean())
+    gradiente = float((np.abs(np.diff(a, axis=1)).mean() + np.abs(np.diff(a, axis=0)).mean()) / 2)
+    assert lisos <= 0.30, f"fundo chapado demais ({lisos:.0%} de blocos lisos): parece esquema, não pintura"
+    assert gradiente >= 6.0, f"fundo sem textura (gradiente {gradiente:.1f}): parece esquema, não pintura"

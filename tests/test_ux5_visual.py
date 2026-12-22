@@ -29,14 +29,15 @@ def test_tokens_novos_do_sistema():
 def test_botoes_da_auditoria_usam_o_sistema():
     html = _ler("index.html")
     esperado = {
-        "grupo-voltar": "botao-icone", "saguao-copiar": "botao-contorno", "grupo-iniciar": "botao-selo",
-        "grupo-convidar": "botao-contorno", "grupo-sair": "botao-contorno", "ranqueada-entrar": "botao-contorno",
+        "grupo-voltar": "botao-icone", "saguao-copiar-link": "botao-contorno", "grupo-iniciar": "botao-selo",
+        "grupo-sair": "botao-contorno", "ranqueada-entrar": "botao-contorno",
         "missao-mapa-tela": "botao-contorno", "duelo-render": "botao-contorno", "hub-voltar": "botao-icone",
     }
     for id_, classe in esperado.items():
         assert classe in _botao(html, id_), id_
     assert '<button type="submit" class="botao-selo">Enviar desafio</button>' in html
-    assert '<button type="submit" class="botao-contorno">Entrar na sala</button>' in html
+    # 21/12: o "Convidar" pelo nome e o "Entrar na sala" pelo código saíram (entra-se pelo link da sala).
+    assert 'id="grupo-convidar"' not in html and ">Entrar na sala</button>" not in html
     assert '<button type="submit" class="botao-selo">Adicionar</button>' in html
     # Render-se saiu do meio do parágrafo das regras.
     assert '<p class="duelo-render-linha"><button type="button" id="duelo-render" class="botao-contorno">Render-se</button></p>' in html

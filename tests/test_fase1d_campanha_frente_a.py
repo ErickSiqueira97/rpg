@@ -148,15 +148,15 @@ async def test_recompensa_mostra_o_motivo_do_xp_menor_e_os_diamantes_da_noite(me
 
 
 @pytest.mark.asyncio
-async def test_quem_saiu_da_sala_volta_pelo_codigo_ja_sentado(mesa):
+async def test_quem_saiu_da_sala_volta_pelo_link_ja_sentado(mesa):
     client, p, _clock, _app = mesa
-    gid = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
-        "historiaId": "grupo-provas-dos-novatos", "personagemId": p["ana"]["c"], "convidados": []})).json()["id"]
-    codigo = (await client.post(f"/api/grupos/{gid}/codigo", headers=p["ana"]["h"])).json()["codigo"]
-    entrou = (await client.post("/api/grupos/entrar-codigo", headers=p["bia"]["h"], json={"codigo": codigo})).json()
+    sala = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
+        "historiaId": "grupo-provas-dos-novatos", "personagemId": p["ana"]["c"], "convidados": []})).json()
+    gid, link = sala["id"], sala["link"]
+    entrou = (await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})).json()
     assert entrou["meuEstado"] == "aceito"
     await client.post(f"/api/grupos/{gid}/sair", headers=p["bia"]["h"])
-    voltou = (await client.post("/api/grupos/entrar-codigo", headers=p["bia"]["h"], json={"codigo": codigo})).json()
+    voltou = (await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})).json()
     assert voltou["meuEstado"] == "aceito"
     assert [j["estado"] for j in voltou["jogadores"]] == ["aceito", "aceito"]
 

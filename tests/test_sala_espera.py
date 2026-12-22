@@ -19,13 +19,16 @@ def _sala():
     return html[html.index('<div id="grupo-preparo"'):html.index('id="grupo-sozinho"')]
 
 
-def test_whatsapp_e_discord_na_mesma_linha_de_convites():
+def test_copiar_link_whatsapp_e_discord_na_mesma_linha_de_convites():
     sala = _sala()
     linha = re.search(r'<p id="saguao-convites".*?</p>', sala, re.S).group(0)
-    assert linha.index('id="saguao-whatsapp"') < linha.index('id="saguao-discord"')
-    assert "<span>Entrar no canal do Discord</span>" in linha
-    # Fora do bloco do código, que só o anfitrião vê: o convidado também precisa do Discord.
-    assert sala.index('id="saguao-codigo-acoes"') < sala.index('id="saguao-convites"') < sala.index('id="saguao-assentos"')
+    # 21/12: no lugar da caixa do código, a linha do link: Copiar link, WhatsApp e Discord.
+    assert linha.index('id="saguao-copiar-link"') < linha.index('id="saguao-whatsapp"') < linha.index('id="saguao-discord"')
+    assert "<span>Copiar link</span>" in linha and "<span>WhatsApp</span>" in linha and "<span>Discord</span>" in linha
+    assert 'aria-label="Entrar no canal do Discord (abre em nova aba)"' in linha
+    # Antes dos assentos; o convidado também precisa do Discord (o link e o WhatsApp são só do anfitrião).
+    assert sala.index('class="saguao-titulo"') < sala.index('id="saguao-convites"') < sala.index('id="saguao-assentos"')
+    assert 'id="saguao-codigo' not in sala
     assert sala.count("discord.gg") == 1
     # O botão do topo só volta com a partida rolando: nunca dois Discords na sala.
     assert 'd.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto")' in _ler("grupo.js")

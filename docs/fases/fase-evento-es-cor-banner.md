@@ -24,9 +24,11 @@ Ordem do Erick (21/12 20:06): "a cor do ES tem que ser diferente". No mesmo PR, 
   `--force` (autoconferência ok, 635 testes amarrados verdes). Saída: `longa-geada-de-vau-das-candeias.webp`
   1536×512, 58.826 B (q76) e `-768.webp` 768×256, 19.498 B. As duas imagens conferidas a olho. Segunda rodada sem
   `--force`: os 10 arquivos "igual" (byte-estável). Removido o `.svg` provisório (nada mais o cita; o `-768.webp`
-  falso foi sobrescrito pelo WebP real). Teto da versão cheia: 60 KB (em q80 dava 72.278 B, o maior banner do
-  repositório; o guia pede 20 a 60 KB). Guarda nova em `tests/test_grimdale_natal.py`. Focados: 595/595.
-- [~] 6. Verificação: focados, JS, ruff, catraca, checadores e prints feitos (abaixo); suíte completa rodando de novo.
+  falso foi sobrescrito pelo WebP real). Teto da versão cheia: 60 KB (em q80 dava 72.278 B, acima dos 20 a 60 KB
+  do guia `docs/arte/banners.md`). Guarda nova em `tests/test_grimdale_natal.py`. Focados: 595/595.
+- [~] 6. Verificação: focados, JS, ruff, catraca, checadores e prints feitos (abaixo). `main` andou (#360, #363, #366,
+  #365): mesclada na branch, conflito só em `LICENSES-ASSETS.md` (linhas vizinhas: mapa do #366 + banner daqui +
+  duelos do #365), resolvido; gerador em dry-run na árvore mesclada = 10/10 "igual". Suíte completa na árvore mesclada.
 - [ ] 7. Corpo do PR atualizado + operação de merge na fila.
 
 ## Decisões

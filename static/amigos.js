@@ -175,25 +175,20 @@
     } catch (erro) { say(erro.message); }
   });
 
-  async function entrarComCodigo(codigo) {
-    const d = await post("/api/grupos/entrar-codigo", { codigo });
-    if (window.rpgGrupo) await rpgGrupo.abrir(d.id);
-    // Fase 1d: o servidor já senta com um herói que serve para a campanha (troca no saguão até começar).
-    say("Você entrou na sala." + (d.meuEstado === "aceito" ? " Dá para trocar o herói até começar." : " Escolha o herói."));
+  // Entrar numa sala pelo link (/?sala=<token>): a mesa em grupo ou, quando houver, a sala de duelo.
+  // Quem não está logado entra primeiro; o token espera na URL. Não existe mais código digitado.
+  async function entrarPorLink(token) {
+    const d = await post("/api/salas/entrar", { token });
+    if (d.sala === "mesa") {
+      if (window.rpgGrupo) await rpgGrupo.abrir(d.id);
+      // O servidor já senta com um herói que serve para a aventura (troca no saguão até começar).
+      say("Você entrou na sala." + (d.meuEstado === "aceito" ? " Dá para trocar o herói até começar." : " Escolha o herói."));
+    }
+    return d;
   }
-  $("#amigos-codigo-form").addEventListener("submit", async (evento) => {
-    evento.preventDefault();
-    const codigo = $("#amigos-codigo").value.trim();
-    if (!codigo) return;
-    try {
-      await entrarComCodigo(codigo);
-      $("#amigos-codigo").value = "";
-    } catch (erro) { say(erro.message); }
-  });
 
-  // Link do WhatsApp: /?sala=CODIGO. Quem não está logado entra primeiro; o código espera na URL.
-  function codigoDaUrl() {
-    try { return (new URLSearchParams(location.search).get("sala") || "").replace(/[^A-Za-z]/g, "").slice(0, 6); } catch (e) { return ""; }
+  function tokenDaUrl() {
+    try { return (new URLSearchParams(location.search).get("sala") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64); } catch (e) { return ""; }
   }
   function limparUrl() {
     try {
@@ -202,17 +197,18 @@
       history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
     } catch (e) { /* sem history: fica na URL */ }
   }
-  let codigoPendente = codigoDaUrl();
+  let tokenPendente = tokenDaUrl();
 
   function aoAbrirLobby() {
     if ($("#lobby").hidden) return;
     avisos();
     if (document.querySelector("#tela-tab-amigos[aria-selected=true]")) carregar().catch(() => {});
-    if (codigoPendente) {
-      const codigo = codigoPendente;
-      codigoPendente = "";
+    if (tokenPendente) {
+      const token = tokenPendente;
+      tokenPendente = "";
       limparUrl();
-      entrarComCodigo(codigo).catch((erro) => say(erro.message));
+      // Link vencido, sala que começou ou fechou: o aviso diz o porquê, sem entrar.
+      entrarPorLink(token).catch((erro) => (window.rpgAviso ? rpgAviso.mostrar(erro.message, "erro") : say(erro.message)));
     }
   }
   new MutationObserver(aoAbrirLobby).observe($("#lobby"), { attributes: true, attributeFilter: ["hidden"] });
@@ -221,5 +217,5 @@
   $("#tela-tab-amigos").addEventListener("click", () => atualizarTudo().catch((erro) => say(erro.message)));
   aoAbrirLobby();
 
-  window.rpgAmigos = { carregar, avisos, paraConvite, botaoAdicionar, entrarComCodigo, ultimo: () => ultimo };
+  window.rpgAmigos = { carregar, avisos, paraConvite, botaoAdicionar, entrarPorLink, ultimo: () => ultimo };
 })();

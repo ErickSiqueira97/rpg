@@ -136,9 +136,9 @@ async def test_bloquear_desfaz_amizade_e_impede_pedido_e_convite(jogo):
     # Quem bloqueou também não convida o bloqueado (vale para os dois lados).
     sala2 = (await _post(client, p, "sasa", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["sasa"]["c"]})).json()
     assert (await _post(client, p, "sasa", f"/api/grupos/{sala2['id']}/convidar", {"usuario": "rizzo"})).status_code == 400
-    # Nem pelo código da sala de quem bloqueou.
-    codigo = (await _post(client, p, "sasa", f"/api/grupos/{sala2['id']}/codigo")).json()["codigo"]
-    assert (await _post(client, p, "rizzo", "/api/grupos/entrar-codigo", {"codigo": codigo})).status_code == 404
+    # Nem pelo link da sala de quem bloqueou (mensagem neutra: não revela a sala).
+    pelo_link = await _post(client, p, "rizzo", "/api/salas/entrar", {"token": sala2["link"]})
+    assert pelo_link.status_code == 404 and pelo_link.json()["codigo"] == "link"
     # Desbloquear volta ao normal.
     await _post(client, p, "sasa", "/api/amigos/desbloquear", {"usuario": "rizzo"})
     assert (await _post(client, p, "rizzo", "/api/amigos/pedidos", {"usuario": "sasa"})).status_code == 200

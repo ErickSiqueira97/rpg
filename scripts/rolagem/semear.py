@@ -42,8 +42,7 @@ c.post("/api/amigos/pedidos", headers=b["h"], json={"usuario": "novato_solo11"})
 
 # Sala (lobby) com chat longo
 sala = c.post("/api/grupos", headers=a["h"], json={"historiaId": "grupo-corvo-marinho", "personagemId": a["ficha"], "convidados": []}).json()
-cod = c.post(f"/api/grupos/{sala['id']}/codigo", headers=a["h"]).json()["codigo"]
-c.post("/api/grupos/entrar-codigo", headers=b["h"], json={"codigo": cod})
+c.post("/api/salas/entrar", headers=b["h"], json={"token": sala["link"]})
 c.post(f"/api/grupos/{sala['id']}/chat", headers=a["h"], json={"texto": LONGO + LONGO[:80]})
 
 # Mesa em grupo ativa com textos longos

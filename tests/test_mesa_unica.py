@@ -114,17 +114,17 @@ async def test_com_mesa_ativa_nao_aceita_convite_de_outra(jogo):
 
 
 @pytest.mark.asyncio
-async def test_com_mesa_ativa_nao_entra_por_codigo(jogo):
+async def test_com_mesa_ativa_nao_entra_pelo_link(jogo):
     await jogo.sala("ana")
     outra = await jogo.sala("caio")
-    _bloqueada(await jogo.post("ana", "/api/grupos/entrar-codigo", {"codigo": outra["codigo"]}), "esperando jogadores")
+    _bloqueada(await jogo.post("ana", "/api/salas/entrar", {"token": outra["link"]}), "esperando jogadores")
     vista = (await jogo.client.get(f"/api/grupos/{outra['id']}", headers=jogo.p["caio"]["h"])).json()
     assert [x["usuario"] for x in vista["jogadores"]] == ["caio"]
-    assert not any("entrou pelo código" in m["texto"] for m in vista["chat"])
+    assert not any("entrou pelo link" in m["texto"] for m in vista["chat"])
 
 
 @pytest.mark.asyncio
-async def test_sair_libera_na_hora_aceitar_criar_e_codigo(jogo):
+async def test_sair_libera_na_hora_aceitar_criar_e_link(jogo):
     gid = await jogo.em_jogo("ana", "bia")
     outra = await jogo.sala("caio", ["bia"])
     assert (await jogo.aceitar("bia", outra["id"])).status_code == 409
@@ -133,7 +133,7 @@ async def test_sair_libera_na_hora_aceitar_criar_e_codigo(jogo):
     await jogo.sair("bia", outra["id"])
     nova = await jogo.sala("bia")
     await jogo.sair("bia", nova["id"])  # o anfitrião fecha a sala
-    r = await jogo.post("bia", "/api/grupos/entrar-codigo", {"codigo": outra["codigo"]})
+    r = await jogo.post("bia", "/api/salas/entrar", {"token": outra["link"]})
     assert r.status_code == 200 and r.json()["meuEstado"] == "aceito"
 
 
@@ -150,11 +150,11 @@ async def test_reentrar_na_propria_mesa_nunca_bloqueia(jogo):
     sala = await jogo.sala("ana", ["bia"])
     gid = sala["id"]
     assert (await jogo.aceitar("bia", gid)).status_code == 200
-    for quem in ("ana", "bia"):  # o código da própria sala leva de volta a ela
-        r = await jogo.post(quem, "/api/grupos/entrar-codigo", {"codigo": sala["codigo"]})
+    for quem in ("ana", "bia"):  # o link da própria sala leva de volta a ela
+        r = await jogo.post(quem, "/api/salas/entrar", {"token": sala["link"]})
         assert r.status_code == 200 and r.json()["id"] == gid
     await jogo.sair("bia", gid)  # saiu e voltou para a mesma sala
-    r = await jogo.post("bia", "/api/grupos/entrar-codigo", {"codigo": sala["codigo"]})
+    r = await jogo.post("bia", "/api/salas/entrar", {"token": sala["link"]})
     assert r.status_code == 200 and r.json()["meuEstado"] == "aceito"
     assert (await jogo.post("ana", f"/api/grupos/{gid}/iniciar")).status_code == 200
     assert (await jogo.client.get(f"/api/grupos/{gid}", headers=jogo.p["bia"]["h"])).json()["estado"] == "ativo"

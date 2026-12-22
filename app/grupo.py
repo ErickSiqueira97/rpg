@@ -36,17 +36,12 @@ from app.grupo_comum import (  # noqa: F401  (importações antigas continuam va
     CHAT_GUARDAR,
     CHAT_MAX,
     CHAT_POR_MINUTO,
-    CODIGO_JANELA,
-    CODIGO_LETRAS,
-    CODIGO_NEUTRO,
-    CODIGO_SEGUNDOS,
-    CODIGO_TAMANHO,
-    CODIGO_TENTATIVAS,
     CONVITE_NEUTRO,
     CONVITE_SEGUNDOS,
     ECOS_RESERVA,
     GRUPO_NOTA,
     GrupoErro,
+    LINK_SEGUNDOS,
     MAX_INVOCADOS,
     MAX_JOGADORES,
     MAX_MESAS_ABERTAS,
@@ -88,7 +83,6 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
         self._ocupado: set[str] = set()
         self.amigos = None  # AmigosService (app/amigos.py) liga isto: bloqueio no convite e "Adicionar amigo"
         self.liga = None  # LigaService (app/liga.py) liga isto: modo ranqueado, Fragmentos no fim de cada noite
-        self._erros_codigo: dict[str, list[int]] = {}
         with store._lock:
             self.db.executescript(SCHEMA)
             colunas = {r[1] for r in self.db.execute("PRAGMA table_info(grupos)").fetchall()}

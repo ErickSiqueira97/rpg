@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 
+from app.link_sala import LINK_SEGUNDOS as _LINK_SEGUNDOS, LinkErro
 from app.story import repete_abertura
 
 MIN_JOGADORES, MAX_JOGADORES = 2, 8
@@ -29,7 +30,7 @@ _INVOCADO_SINO = {"nome": "Eco chamado pelo sino", "vida": 8, "ca": 12, "ataque"
                   "chamada": "um Eco"}
 
 
-# Saguão (a mesa em lobby): sala parada fecha sozinha; código de convite para mandar no WhatsApp; chat curto.
+# Saguão (a mesa em lobby): sala parada fecha sozinha; link da sala para mandar no WhatsApp; chat curto.
 SALA_INATIVA_SEGUNDOS = 30 * 60
 
 
@@ -47,19 +48,9 @@ TEXTO_PAUSA = {
 SALA_TOQUE_SEGUNDOS = 60  # quem está olhando a sala mantém ela aberta (no máximo 1 gravação por minuto)
 
 
-CODIGO_SEGUNDOS = 24 * 3600
-
-
-CODIGO_LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # sem I e O, que confundem com 1 e 0
-
-
-CODIGO_TAMANHO = 6
-
-
-CODIGO_TENTATIVAS, CODIGO_JANELA = 10, 600  # erros de código por conta a cada 10 min
-
-
-CODIGO_NEUTRO = "Código inválido ou expirado. Peça um novo para quem abriu a sala."
+# A sala se entra por link (app/link_sala.py): o token mora nas colunas grupos.codigo / grupos.codigo_expira, que
+# antes guardavam o código de 6 letras (sem migração nos dois bancos). O código digitado não existe mais.
+LINK_SEGUNDOS = _LINK_SEGUNDOS
 
 
 CHAT_MAX, CHAT_POR_MINUTO, CHAT_GUARDAR = 300, 5, 50
@@ -210,10 +201,8 @@ def migrar_assentos(db) -> bool:
     return True
 
 
-class GrupoErro(Exception):
-    def __init__(self, status: int, codigo: str, mensagem: str):
-        super().__init__(mensagem)
-        self.status, self.codigo, self.mensagem = status, codigo, mensagem
+class GrupoErro(LinkErro):
+    """Erro da mesa (status HTTP, código curto, mensagem). Herda do erro do link: a rota /api/salas/entrar o mostra."""
 
 
 def _copia(valor):

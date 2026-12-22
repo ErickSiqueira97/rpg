@@ -144,14 +144,6 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
             return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")), str(body.get("frente") or ""))
         return await run(request, fn)
 
-    @app.post("/api/grupos/entrar-codigo")
-    async def grupos_entrar_codigo(request: Request):
-        body = await read_body(request)
-
-        async def fn(user):
-            return servico.entrar_codigo(user, str(body.get("codigo") or ""))
-        return await run(request, fn)
-
     @app.post("/api/grupos/{grupo_id}/remover")
     async def grupos_remover(grupo_id: str, request: Request):
         body = await read_body(request)
@@ -174,12 +166,6 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
 
         async def fn(user):
             return servico.trocar_heroi(user, grupo_id, str(body.get("personagemId") or ""))
-        return await run(request, fn)
-
-    @app.post("/api/grupos/{grupo_id}/codigo")
-    async def grupos_codigo(grupo_id: str, request: Request):
-        async def fn(user):
-            return servico.gerar_codigo(user, grupo_id)
         return await run(request, fn)
 
     @app.post("/api/grupos/{grupo_id}/chat")

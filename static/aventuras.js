@@ -92,11 +92,7 @@ const ESTILO = `
 #lobby .mesa-linha-info > * { margin: 0; overflow-wrap: anywhere; }
 #lobby .mesa-linha-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 #lobby .mesa-linha-acoes > * { flex: 1 1 auto; margin: 0; min-height: 2.75rem; }
-#lobby .mesa-codigo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.5rem; margin: 1rem 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
-#lobby .mesa-codigo label { grid-column: 1 / -1; margin: 0; }
-#lobby .mesa-codigo :is(input, button) { margin: 0; min-height: 2.75rem; width: 100%; }
 @media (max-width: 40rem) { #lobby .mesa-linha-acoes { flex: 1 1 100%; } }
-@media (min-width: 48rem) { #lobby .mesa-codigo { max-width: 30rem; } }
 #lobby .mesa-erro { margin: 0 0 0.75rem; color: var(--carmim-texto, var(--carmim)); text-align: center; }
 #lobby .mesa-erro[hidden] { display: none; }
 #lobby .mesa-erro p { margin: 0 0 0.5rem; }
@@ -901,23 +897,28 @@ function erroDaMesa(texto, atalho) {
   if (!naJanela) caixa.scrollIntoView({ block: "center" });
 }
 
-// Abre a sala de espera; o convite é feito lá dentro (amigos ou código).
+// Abre a sala de espera; o convite é feito lá dentro (amigos ou o link da sala).
 async function abrirMesa(id, titulo) {
   erroDaMesa("");
   const aberta = mesaAberta(id);
   if (aberta) { await irAMesa(aberta.id); return; }
   const ok = await rpgConfirmar({
     titulo: "Abrir esta mesa?",
-    texto: "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda um código. Sala sem ninguém por 30 minutos fecha sozinha.",
+    texto: "“" + titulo + "”. Na sala você chama amigos com 1 clique ou manda o link da sala. Sala sem ninguém por 30 minutos fecha sozinha.",
     confirmar: "Abrir a mesa",
     cancelar: "Voltar",
   });
   if (!ok) return;
   try {
     const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({ historiaId: id, personagemId: cidadePersonagemId, convidados: [] }) });
-    await rpgGrupo.abrir(d.id);
+    // Fechar a janela volta um passo no histórico, e o navegador devolveria a rolagem da lista por cima da sala:
+    // a sala abre no topo, com o link de convite à vista (21/12).
+    const rolagem = history.scrollRestoration;
+    history.scrollRestoration = "manual";
     saindo();
-    say("Sala aberta. Chame o grupo.");
+    await rpgGrupo.abrir(d.id);
+    setTimeout(() => { history.scrollRestoration = rolagem; }, 1500);
+    say("Sala aberta. Mande o link ou chame os amigos.");
   } catch (erro) {
     let atalho = null;
     if (erro.data && erro.data.codigo === "mesas_abertas") {

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import secrets
 
 from app.grupo_comum import (
     CAMPANHA_INATIVA_SEGUNDOS,
@@ -11,13 +10,8 @@ from app.grupo_comum import (
     CHAT_GUARDAR,
     CHAT_MAX,
     CHAT_POR_MINUTO,
-    CODIGO_JANELA,
-    CODIGO_LETRAS,
-    CODIGO_NEUTRO,
-    CODIGO_SEGUNDOS,
-    CODIGO_TAMANHO,
-    CODIGO_TENTATIVAS,
     CONVITE_SEGUNDOS,
+    LINK_SEGUNDOS,
     MAX_JOGADORES,
     MIN_JOGADORES,
     SALA_INATIVA_SEGUNDOS,
@@ -27,6 +21,7 @@ from app.grupo_comum import (
     _visao,
 )
 from app.grupo_historias import historia_por_id
+from app.link_sala import LINK_COMECOU, LINK_FECHOU, LINK_NEUTRO, LINK_VENCIDO, novo_token
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.mesa_missoes import e_missao
 
@@ -266,9 +261,9 @@ class TelaDaMesa:
 
     def _saguao(self, user, grupo) -> dict:
         campanha = historia_por_id(grupo["script_id"])
-        codigo = ""
-        if grupo["state"] == "lobby" and grupo["host_user_id"] == user.id and int(grupo["codigo_expira"] or 0) > self.now():
-            codigo = grupo["codigo"]
+        link, link_expira = "", 0
+        if grupo["state"] == "lobby" and grupo["host_user_id"] == user.id:
+            link, link_expira = self._garantir_link(grupo)
         nomes = {}
         chat = []
         for r in self._rows("SELECT * FROM grupo_chat WHERE grupo_id = ? ORDER BY id DESC LIMIT ?", (grupo["id"], CHAT_GUARDAR))[::-1]:
@@ -280,8 +275,9 @@ class TelaDaMesa:
         return {
             "maxJogadores": self._lugares(campanha),
             "minimo": max(MIN_JOGADORES, campanha.minimo if campanha else MIN_JOGADORES),
-            "codigo": codigo,
-            "codigoExpira": int(grupo["codigo_expira"] or 0) if codigo else 0,
+            # O link da sala (só o anfitrião vê, como o antigo código): a tela monta /?sala=<link>.
+            "link": link,
+            "linkExpira": link_expira,
             "chat": chat,
             "fechaEm": int(grupo["updated_at"]) + SALA_INATIVA_SEGUNDOS if grupo["state"] == "lobby" else 0,
             "ranqueado": self._liga_saguao(user, grupo, campanha),
@@ -328,13 +324,14 @@ class TelaDaMesa:
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (self.now(), grupo_id))
 
     def _fechar_paradas(self) -> None:
-        """Sala (mesa em lobby) sem atividade por 30 min fecha sozinha; o código e os convites vencem junto.
+        """Sala (mesa em lobby) sem atividade por 30 min fecha sozinha; o link e os convites vencem junto (o token fica
+        gravado para quem abrir o link ouvir "Essa sala fechou").
         Campanha em jogo sem ninguém na mesa é encerrada (sai do painel). Campanha sem nenhuma ação por 30 min
         pausa (Fase 1d): o estado fica salvo, a Liga não registra derrota e qualquer jogador da mesa retoma de
         onde parou. A pausa mora no dados_json (sem estado novo na coluna, então sem migração nos dois bancos)."""
         now = self.now()
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupos SET state = 'cancelado', codigo = '' WHERE state = 'lobby' AND updated_at < ?",
+            self.db.execute("UPDATE grupos SET state = 'cancelado' WHERE state = 'lobby' AND updated_at < ?",
                             (now - SALA_INATIVA_SEGUNDOS,))
             paradas = self.db.execute(
                 """SELECT g.id, g.script_id, g.round, g.updated_at, g.dados_json,
@@ -443,7 +440,7 @@ class TelaDaMesa:
         if alvo.id == user.id:
             raise GrupoErro(400, "anfitriao", "Para sair, feche a sala ou passe o papel de anfitrião antes.")
         dados = self._dados(grupo)
-        dados["removidos"] = sorted(set(dados.get("removidos") or []) | {alvo.id})  # o mesmo código não serve mais
+        dados["removidos"] = sorted(set(dados.get("removidos") or []) | {alvo.id})  # o mesmo link não serve mais
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupo_membros SET state = 'saiu' WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo.id))
             self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?", (json.dumps(dados), self.now(), grupo_id))
@@ -461,8 +458,8 @@ class TelaDaMesa:
             return self.ver(user, grupo_id)
         now = self.now()
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupos SET host_user_id = ?, codigo = '', codigo_expira = 0, updated_at = ? WHERE id = ?",
-                            (alvo.id, now, grupo_id))
+            # O link da sala continua o mesmo: quem já recebeu ainda entra, e o novo anfitrião o vê no saguão.
+            self.db.execute("UPDATE grupos SET host_user_id = ?, updated_at = ? WHERE id = ?", (alvo.id, now, grupo_id))
         self._chat_sistema(grupo_id, f"{alvo.username} agora é o anfitrião.")
         return self.ver(user, grupo_id)
 
@@ -478,49 +475,42 @@ class TelaDaMesa:
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))
         return self.ver(user, grupo_id)
 
-    def gerar_codigo(self, user, grupo_id: str) -> dict:
-        """Código de 6 letras (24 h) para mandar no WhatsApp. Gera de novo só se o atual venceu ou se pedirem novo."""
-        grupo = self._anfitriao_em_lobby(user, grupo_id, "gerar o código da sala")
+    def _garantir_link(self, grupo) -> tuple[str, int]:
+        """O link da sala em lobby: nasce com a sala e vale 24 h; vencido com a sala ainda aberta, nasce outro."""
         now = self.now()
-        if grupo["codigo"] and int(grupo["codigo_expira"] or 0) > now:
-            return self.ver(user, grupo_id)
-        for _ in range(20):
-            codigo = "".join(secrets.choice(CODIGO_LETRAS) for _ in range(CODIGO_TAMANHO))
-            if not self._rows("SELECT 1 FROM grupos WHERE codigo = ? AND codigo_expira > ?", (codigo, now)):
-                break
+        token, expira = str(grupo["codigo"] or ""), int(grupo["codigo_expira"] or 0)
+        if token and expira > now:
+            return token, expira
+        token, expira = novo_token(), now + LINK_SEGUNDOS
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupos SET codigo = ?, codigo_expira = ?, updated_at = ? WHERE id = ?",
-                            (codigo, now + CODIGO_SEGUNDOS, now, grupo_id))
-        return self.ver(user, grupo_id)
+            self.db.execute("UPDATE grupos SET codigo = ?, codigo_expira = ? WHERE id = ? AND state = 'lobby'",
+                            (token, expira, grupo["id"]))
+        return token, expira
 
-    def _erro_codigo(self, user_id: str) -> None:
-        now = self.now()
-        lista = [t for t in self._erros_codigo.get(user_id, []) if now - t < CODIGO_JANELA] + [now]
-        self._erros_codigo[user_id] = lista
-
-    def entrar_codigo(self, user, codigo: str) -> dict:
-        """Entra na sala pelo código (precisa estar logado). Depois escolhe o herói com /aceitar."""
-        now = self.now()
-        erros = [t for t in self._erros_codigo.get(user.id, []) if now - t < CODIGO_JANELA]
-        if len(erros) >= CODIGO_TENTATIVAS:
-            raise GrupoErro(429, "codigo_tentativas", "Muitas tentativas de código. Espere alguns minutos.")
-        codigo = "".join(ch for ch in str(codigo or "").upper() if ch.isalnum())
+    def entrar_link(self, user, token: str) -> dict | None:
+        """Entra na sala pelo link (app/link_sala.py; precisa estar logado). None: o token não é de mesa nenhuma."""
         self._fechar_paradas()
-        rows = self._rows("SELECT * FROM grupos WHERE codigo = ? AND codigo_expira > ? AND state = 'lobby'", (codigo, now)) \
-            if len(codigo) == CODIGO_TAMANHO else []
-        grupo = rows[0] if rows else None
-        if grupo is None or self._bloqueia(user.id, grupo["host_user_id"]) or user.id in (self._dados(grupo).get("removidos") or []):
-            self._erro_codigo(user.id)
-            raise GrupoErro(404, "codigo", CODIGO_NEUTRO)
+        rows = self._rows("SELECT * FROM grupos WHERE codigo = ? ORDER BY updated_at DESC LIMIT 1", (token,))
+        if not rows:
+            return None
+        grupo = rows[0]
+        if self._bloqueia(user.id, grupo["host_user_id"]) or user.id in (self._dados(grupo).get("removidos") or []):
+            raise GrupoErro(404, "link", LINK_NEUTRO)
         membro = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
-        if membro is not None and membro["state"] in {"convidado", "aceito"}:
-            return self.ver(user, grupo["id"])
+        if membro is not None and membro["state"] in {"convidado", "aceito"} and grupo["state"] in {"lobby", "ativo"}:
+            return self._pelo_link(user, grupo["id"])  # já está na mesa: o link leva até ela
+        if grupo["state"] == "ativo" or grupo["state"] == "encerrado":
+            raise GrupoErro(409, "link_comecou", LINK_COMECOU)
+        if grupo["state"] != "lobby":
+            raise GrupoErro(410, "link_fechou", LINK_FECHOU)
+        if int(grupo["codigo_expira"] or 0) <= self.now():
+            raise GrupoErro(410, "link_vencido", LINK_VENCIDO)
         ativos = [m for m in self._membros(grupo["id"]) if m["state"] in {"convidado", "aceito"}]
         if len(ativos) >= self._lugares(historia_por_id(grupo["script_id"])):
             raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
         self._exigir_mesa_unica(user.id, grupo["id"])  # antes de sentar: não deixa convite nem recado para trás
         self._sentar(grupo["id"], user.id, visto=True)  # entrou sozinho: já está escolhendo o herói
-        # "Entrou pelo código" aparece uma vez por pessoa nesta sala: entrar de novo (duas abas, link
+        # "Entrou pelo link" aparece uma vez por pessoa nesta sala: entrar de novo (duas abas, link
         # aberto duas vezes, voltar depois de sair) não repete o recado no chat.
         with self.store._lock, self.db:
             atual = self.db.execute("SELECT dados_json FROM grupos WHERE id = ?", (grupo["id"],)).fetchone()
@@ -531,14 +521,17 @@ class TelaDaMesa:
                 self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo["id"]))
         if not ja_avisado:
             u = self._usuario(user.id)
-            self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo código.")
-        # Convite pendente (Fase 1d): quem entra pelo código já senta com um herói que pode jogar esta campanha (o
-        # primeiro que serve); antes ficava como "convidado" e a sala mostrava um convite pendente. Dá para trocar o herói
-        # no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
+            self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo link.")
+        # Quem entra pelo link já senta com um herói que pode jogar esta aventura (o primeiro que serve); dá para
+        # trocar o herói no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
         heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         if heroi is not None:
-            return self.aceitar(user, grupo["id"], heroi)
-        return self.ver(user, grupo["id"])
+            self.aceitar(user, grupo["id"], heroi)
+        return self._pelo_link(user, grupo["id"])
+
+    def _pelo_link(self, user, grupo_id: str) -> dict:
+        """A resposta da rota do link para a mesa: que sala é ("sala": "mesa") e a mesa como a tela vê."""
+        return {"sala": "mesa", **self.ver(user, grupo_id)}
 
     def _heroi_para_a_sala(self, user_id: str, script_id: str) -> str | None:
         for ficha in self.store.list_characters(user_id):

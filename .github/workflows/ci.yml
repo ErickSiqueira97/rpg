@@ -105,8 +105,9 @@ jobs:
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
       - name: servidor local em modo falso
         run: |
-          # CADASTRO_MAX_POR_IP: os scripts de tela criam mais de 5 contas do mesmo IP (o padrão de produção é 5 por hora).
-          DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=50 python -m app.main > /tmp/servidor.log 2>&1 &
+          # CADASTRO_MAX_POR_IP: os scripts de tela criam mais de 5 contas do mesmo IP (o padrão de produção é 5 por hora);
+          # a sala por link (21/12) soma 12 contas (4 por tamanho de tela), então o teto do CI subiu de 50 para 100.
+          DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main > /tmp/servidor.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/saude > /dev/null && break; sleep 1; done
       - name: telas
         # Plano de 14/12, Fase B: axe-core (WCAG 2.1 A e AA) em cada tela; a base fica em docs/acessibilidade.json.
@@ -120,6 +121,10 @@ jobs:
       # Fase 4.1 (Unificação): o painel Aventuras (vistas, portas, campanhas, preparar e iniciar, caixas) em 360, 412 e 1366.
       - name: painel Aventuras (4.1)
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-aventuras.mjs /tmp/telas-ci/aventuras
+      # Sala por link (21/12): o anfitrião copia o link, outra conta sem login abre, entra e senta; o convite de amigo;
+      # sala começada e fechada avisam; a grade de assentos sem buraco de 2 a 8 lugares, em 360, 412 e 1366.
+      - name: sala por link
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-saguao-link.mjs /tmp/telas-ci/saguao-link
       # Redesenho de Heróis e Técnicas (19/12): mestre-detalhe no computador, um cartão por vez no celular, sem botão de
       # missão, convite sem vão, Técnicas sem caixa dentro de caixa, em 360, 412 e 1366.
       - name: Heróis e Técnicas

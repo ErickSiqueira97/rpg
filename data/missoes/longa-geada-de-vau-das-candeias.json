@@ -283,12 +283,12 @@
   },
   "mapa": {
    "casamento": "gerado",
-   "conferido_visualmente": false,
-   "origem_sha256": "742909eb244340a9213a30284f33fafbabbe18984df059a3659a44f1e593e03a",
+   "conferido_visualmente": true,
+   "origem_sha256": "2b2af86f8fa38bf88504f2d2678dfa5f1edb30ddee01258f772dee8093efd711",
    "largura": 1600,
    "altura": 1120,
-   "webp_bytes": 90564,
-   "svg_bytes": 122363
+   "webp_bytes": 241956,
+   "svg_bytes": 326238
   }
  }
 }
