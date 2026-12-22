@@ -12,7 +12,7 @@
 //   - Loja → Visuais: 2 colunas no celular, prévia quadrada, o toque abre a folha do item;
 //   - Ficha da aventura: atributos derivados em tiles e numeração dos fólios em algarismos (1, 2, 3);
 //   - Altura em 390×844: Perfil, Bestiário, Técnicas (da barra de abas dela), Duelos e Campanha cabem em até 1,5 tela.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   [SAGUAO_TOKEN=… SAGUAO_SALA=…] node scripts/ux/checar-ux5-listagens.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";

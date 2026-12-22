@@ -6,7 +6,7 @@
 //   - voltar algo que este PR tirou: atalhos da Home, aba Treino no hub, "Criar sala", "Atualizar",
 //     dois "Perfil", dois "Feedback", "Inventário", os cartões grandes dos lutadores, "Como ganhar Runas"
 //     repetido, boas-vindas com herói, "Jogar" no herói com o card de retomada, títulos que repetem a aba.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-ux5-redundancias.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";

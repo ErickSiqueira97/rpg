@@ -8,7 +8,7 @@
 //   - fechar: em todo diálogo e folha, o mesmo × redondo de 44 px, com aria-label, no canto de cima à direita,
 //     e nenhum "Fechar", "Fechar loja" ou "Fechar mapa" escrito;
 //   - tira print da barra com contadores 1 e 12.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-ux5-icones.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";
