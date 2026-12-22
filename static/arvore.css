@@ -13,7 +13,9 @@
   --via-fe: var(--fixo-ouro-areia);
   --via-aura: color-mix(in srgb, var(--fixo-vermelho) 82%, var(--fixo-neve));
   --via-folego_interior: var(--fixo-verde-claro);
-  --via-sangue: var(--fixo-rosa);
+  /* rubi (decisão do Erick, 22/12/2026): o carmim do emblema clareado com o rosa, que tem o mesmo matiz.
+     A neve puxaria pro laranja e acinzentaria; assim fica rubi e lê como a Aura sobre o breu e o noite. */
+  --via-sangue: color-mix(in srgb, var(--fixo-carmim) 45%, var(--fixo-rosa));
   --via-rancor: color-mix(in srgb, var(--fixo-anil) 55%, var(--fixo-neve));
   --via-transmutacao: color-mix(in srgb, var(--fixo-verde-mata) 55%, var(--fixo-neve));
   --via-engenho: var(--fixo-canela);
