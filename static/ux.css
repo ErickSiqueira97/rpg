@@ -765,10 +765,11 @@ footer .credito-srd-dobra[open] .credito-srd {
   body:has(#auth:not([hidden])) > footer { padding-bottom: 0; }
   body:has(#lobby:not([hidden])) #lobby { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
-/* Aparência: tinta em amostras, dados em chips; o painel abre empurrando a página (nunca cobre "Sair"). */
-body:has(.barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura, 0px) + 0.6rem); }
-body:has(#principal):has(.barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura, 0px) + 0.6rem); }
-.aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: 0.5rem; }
+/* Aparência: tinta em amostras, dados em chips; o painel é uma camada sobre a página — abre sem
+   empurrar nada para baixo: o fundo fica travado e a rolagem é dentro do painel (correção de
+   21/12/2026; antes ele empurrava o site pela altura do painel e a página "descendo" era o defeito). */
+html:has(.barra-superior .aparencia[open]), html:has(.barra-superior .aparencia[open]) body { overflow: hidden; }
+.aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: 0.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; }
 .aparencia-painel .chips-escolha { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .aparencia-painel .chip-escolha {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--toque); margin: 0; padding: 0.2rem 0.8rem;
@@ -1578,10 +1579,14 @@ body:is(:has(#jogo:not([hidden])), :has(#lobby:not([hidden])), :has(#duelo:not([
 /* O painel do sino fica dentro da tela mesmo com o sino longe da borda direita. */
 .avisos-painel { position: fixed; top: 3.25rem; right: 0.5rem; }
 .avisos-painel, .menu-conta-lista { box-sizing: border-box; max-width: calc(100vw - 1rem); }
-/* Aberta pelo menu da conta, a Aparência desce logo abaixo da barra de cima, sem cobrir o avatar. */
-body > .barra-superior:has(.menu-conta:not([hidden])) { position: relative; }
-body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia { position: static; }
-body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
+/* A Aparência ancora SEMPRE na barra de cima, e não no <details>: a barra é o bloco posicionado e
+   o painel desce logo abaixo dela, encostado à direita. O <details> é estreito (a largura do
+   "Aparência") e muda de lugar conforme a tela; quando ele era a âncora, as contas do painel
+   (right: 0 no computador, a fórmula de centrar no celular) resolviam contra a caixinha dele e o
+   painel abria cortado, para fora da tela (correção de 21/12/2026). */
+body > .barra-superior { position: relative; }
+body > .barra-superior .aparencia { position: static; }
+body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 
 /* =====================================================================
    UX5-03: ícones e barra de baixo.
@@ -2638,9 +2643,11 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 /* Na aba Voz a aba já diz o assunto: a legenda fica só para leitor de tela. */
 .aparencia-secao .voz-ajustes { margin: 0; }
 .aparencia-secao .voz-ajustes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Celular: o painel fica no meio da tela, com a mesma folga dos dois lados (a barra é centrada na tela). */
+/* Celular: o painel ocupa a largura da tela, com a mesma folga dos dois lados. As contas são
+   contra a barra (que vai de fora a fora na página, a 1rem de cada borda): -0.5rem dos dois lados
+   deixa o painel a 0.5rem das bordas da tela. */
 @media (max-width: 47.99rem) {
-  body > .barra-superior .aparencia-painel, body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia-painel { right: calc(50% - min(12rem, 50vw - 0.5rem)); }
+  body > .barra-superior .aparencia-painel { left: -0.5rem; right: -0.5rem; width: auto; }
 }
 @media (min-width: 48rem) {
   .aparencia-painel { width: min(38rem, calc(100vw - 2rem)); grid-template-columns: 9.5rem minmax(0, 1fr); column-gap: 1.25rem; }

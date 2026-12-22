@@ -4013,18 +4013,12 @@ function chipsDoSelect(select) {
   marcar();
 }
 document.querySelectorAll("select.select-chips").forEach(chipsDoSelect);
-// A Aparência abre empurrando a página para baixo, em vez de cobrir "Perfil" e "Sair" (UX-4).
+// A Aparência é uma camada sobre a página: abre sem empurrar nada (o fundo travado e a rolagem
+// interna são regras do ux.css). Abrir ou trocar de aba só reacende os chips certos de cada select.
 document.querySelectorAll("details.aparencia").forEach((caixa) => {
-  const painel = caixa.querySelector(".aparencia-painel");
-  const medir = () => {
-    document.body.style.setProperty("--aparencia-altura", caixa.open && painel ? painel.offsetHeight + "px" : "0px");
-    caixa.querySelectorAll(".chips-escolha").forEach((g) => g.marcar && g.marcar());
-  };
-  caixa.addEventListener("toggle", medir);
-  window.addEventListener("resize", () => { if (caixa.open) medir(); });
-  // Trocar de aba (Visual, Dados e som, Voz) ou a voz mostrar um campo muda a altura do painel: a página acompanha.
-  if (painel && window.ResizeObserver) new ResizeObserver(() => { if (caixa.open) medir(); }).observe(painel);
-  else document.addEventListener("rpg:aparencia-aba", () => { if (caixa.open) medir(); });
+  const marcarChips = () => caixa.querySelectorAll(".chips-escolha").forEach((g) => g.marcar && g.marcar());
+  caixa.addEventListener("toggle", marcarChips);
+  document.addEventListener("rpg:aparencia-aba", () => { if (caixa.open) marcarChips(); });
 });
 
 document.querySelector("#hub-voltar").addEventListener("click", () => {
