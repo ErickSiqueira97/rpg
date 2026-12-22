@@ -16,7 +16,7 @@ Caju/Bambu. Aqui se declara o cluster coberto por teste.
 | # | defeito (relato) | causa raiz | conserto | teste |
 |---|---|---|---|---|
 | 1 | Marcos não avançam no recomeço (socorro + investigação, Mapa 0/3; passagem narrada e o marco não vira) | (a) a pista saía pela perícia do narrador, não pelo ponto citado: "Investigo o símbolo do poste" classificado Percepção/Intuição virava método "observar" e soltava pistas de outros pontos (até as pegadas da escadaria, no cais); o selo nunca saía. (b) "sem teste" num ponto não rolava nada. (c) "Tento passar pelo Guardião" não tinha resposta do motor e o narrador narrava a passagem | `pontos.ponto_citado`/`teste_do_ponto` (verbo de exame + ponto no lugar + pista existente); `npcs.metodo_principal` deixa o verbo do jogador vencer a perícia de olhar; `npcs._pista_do_ponto`; `chefe.passagem_barrada` (linha 🚧 na tela) + `PASSAGEM BARRADA` nas linhas do narrador; `termos` nos pontos do Farol | `test_farol_cluster_bambu.py` item 1 (4 classificações × poste/pegadas, API ponta a ponta) |
-| 2 | Conversa vira luta: iniciativa empatada dá o 1º ataque ao Elói; "Seu ataque" aplica o dano do Elói na heroína | – | – | – |
+| 2 | Conversa vira luta: iniciativa empatada dá o 1º ataque ao Elói; "Seu ataque" aplica o dano do Elói na heroína | (a) `chefe._puxa_a_luta` fazia o chefe atacar sempre, qualquer que fosse a iniciativa rolada (regra do #227), e a mesa mostrava "no empate, você começa"; mesmo sem esse golpe, `_testar` marcava `vezDoInimigo` e `combate_vivo.pressao_do_inimigo` atacava logo depois. (b) A semente do golpe do chefe terminava em `\|chefe\|ataque` e `dados._origem` lia "ataque" = "Seu ataque"; a da pressão (`\|pressao`) saía "Rolagem" do jogador | Quem vence a iniciativa age primeiro (empate = herói): herói na frente, o chefe só entra na luta, `vezDoHeroi` corta a pressão neste turno e a linha diz "A próxima ação é sua."; chefe na frente, ataca. Semente `\|chefe\|inimigos`; `pressao` vira origem de inimigo na mesa | item 2 (empate/chefe na frente × persuasão/intuição/sem teste; pressão na luta). **Divergência**: `test_chefe_cara_a_cara` e `test_farol_pr4` fixavam "o chefe sempre ataca primeiro"; viraram 3 ramos (chefe na frente, empate, herói na frente) com asserções de vida, `inimigosAgiram` e linha |
 | 3 | Rerrolagem com Inspiração sem efeito; inconsciente segue em combate, salvaguarda falha, Elói ataca → "Missão falhou" | – | – | – |
 | 4 | Persuasão 17×CD 13 rotulada "Falha" + regra oculta "só se rende com 20 natural" | – | – | – |
 | 5 | Entregar "sem abrir" narrado como "abre a caixa"; caixa fica na Escadaria e começa combate | – | – | – |
@@ -27,7 +27,7 @@ Caju/Bambu. Aqui se declara o cluster coberto por teste.
 
 - [ ] PR aberto com este doc
 - [x] Item 1 (commit "item 1")
-- [ ] Item 2
+- [x] Item 2 (commit "item 2")
 - [ ] Item 3
 - [ ] Item 4
 - [ ] Item 5

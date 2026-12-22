@@ -4,7 +4,8 @@
 - Vale vencê-lo matando, rendendo na luta ou convencendo na frente dele. Convencer (persuadir, enganar, intimidar
   ou atuar) só com um 20 natural no d20: a CD e o bônus não decidem. Na luta, a negociação com o chefe segue a mesma
   regra (app/engine/combate_vivo.py).
-- Fora da luta, a tentativa que falha puxa a luta: o chefe toma a iniciativa e ataca na hora.
+- Fora da luta, a tentativa que falha puxa a luta: rola a iniciativa; se o chefe tirar mais, ataca na hora; se o herói
+  tirar mais ou empatar, a próxima ação é do herói (reteste do Bambu, 22/12).
 - Convencer o chefe fora da luta pula a luta com ele: o chefe fica marcado "convencido" e a missão paga 25% a menos
   de XP (app/progressao.py). Matar ou render na luta paga cheio.
 - Superação pelo segredo (contratos do Lote 2): o ator ligado ao chefe pode declarar ``superacao`` (perícias e CD).
@@ -203,19 +204,28 @@ def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mo
     chave = _enemy_key(chefe)
     linhas: list[str] = []
     if _iniciativa_suportada(world):
-        # A ordem rolada vale da próxima rodada; nesta, quem começa é o chefe (ele ataca logo abaixo). O veredito diz
-        # as duas coisas: o playtest do Farol (21/12, achado 7) viu "herói 16 × Elói 14" e "Elói começa", sem o porquê.
+        # Reteste do Bambu (22/12, 15:13): a iniciativa empatou 6 = 6 ("no empate, você começa") e mesmo assim o chefe
+        # atacou primeiro. A conversa falha puxa a luta (#227), mas quem age primeiro é quem a iniciativa disser: se
+        # for o herói (empate incluído), o chefe só entra na luta e a próxima ação é dele; se for o chefe, ele ataca.
         _rolar_iniciativa(character, world, seed + "|chefe")
         ordem = world["iniciativa"]["ordem"]
-        depois = _veredito_iniciativa(ordem, False).rstrip(".")
-        depois = depois[:1].lower() + depois[1:] if ordem[0]["heroi"] else depois
         totais = " × ".join(f"{'Você' if item['heroi'] else item['nome']} {item['valor']}" for item in ordem)
-        veredito = (f"{chefe.get('nome') or 'O chefe'} começa: a conversa falhou e ele ataca antes. "
-                    f"Da próxima rodada em diante, {depois} ({totais}).")
+        nome = chefe.get("nome") or "O chefe"
+        if ordem[0]["heroi"]:
+            quem = _veredito_iniciativa(ordem, False).rstrip(".")
+            veredito = f"a conversa falhou e {nome} parte para a luta, mas {quem[:1].lower() + quem[1:]} ({totais})."
+            anotar(seed + "|chefe|iniciativa|heroi", veredito=veredito[:1].upper() + veredito[1:])
+            linhas.append(f"🎲 Iniciativa: {veredito[:1].upper() + veredito[1:]} A próxima ação é sua.")
+            world["inimigosAgiram"] = []
+            world["vezDoHeroi"] = True  # resolve._testar: sem a vez do inimigo (combate_vivo.pressao) neste turno
+            return linhas
+        veredito = f"{nome} começa: a conversa falhou e ele tirou mais na iniciativa ({totais})."
         anotar(seed + "|chefe|iniciativa|heroi", veredito=veredito)
         linhas.append(f"🎲 Iniciativa: {veredito}")
     world["inimigosAgiram"] = []
-    linhas.extend(_enemy_turn(character, world, sheet, seed + "|chefe|ataque", mode, profile, apenas={chave}))
+    # A semente termina em "inimigos": a mesa de dados (app/engine/dados._origem) lê o sufixo para dizer de quem é o
+    # dado. Com "|chefe|ataque" o golpe do chefe saía rotulado "Seu ataque" (reteste do Bambu, 22/12, 15:14).
+    linhas.extend(_enemy_turn(character, world, sheet, seed + "|chefe|inimigos", mode, profile, apenas={chave}))
     return linhas
 
 

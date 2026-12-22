@@ -1,7 +1,8 @@
 """O chefe sempre cara a cara (pedido do Erick, 15/12, PR #227).
 
 - Convencer o chefe fora da luta só com um 20 natural; passar na CD não basta.
-- Se a tentativa falha, o chefe toma a iniciativa e ataca primeiro.
+- Se a tentativa falha, a luta começa: quem vence a iniciativa age primeiro (empate, o herói). O chefe só ataca na
+  hora se tirar mais (reteste do Bambu, 22/12: empate 6 = 6 e o Elói atacou mesmo assim).
 - Na luta, negociar com o chefe também pede o 20 natural.
 Sem rede e sem IA: motor puro, com o d20 travado num valor."""
 
@@ -20,8 +21,9 @@ PERSUADIR = {"tipo": "pericia", "intencao": "influenciar", "atributo": "essencia
              "dificuldade": "facil", "vantagem": "nenhuma"}
 
 
-def _hero():
-    return Character("c", "u", "Rizzo", "Porto", "cacador", "", ATTRS, ensure_level_one_marks(blank_sheet("cacador", ATTRS)))
+def _hero(attrs=None):
+    attrs = attrs or ATTRS
+    return Character("c", "u", "Rizzo", "Porto", "cacador", "", attrs, ensure_level_one_marks(blank_sheet("cacador", attrs)))
 
 
 @pytest.fixture
@@ -42,8 +44,8 @@ def d20(monkeypatch):
     return lambda valor: estado.update(valor=valor)
 
 
-def _agir(world, texto, intent=PERSUADIR, seed="s"):
-    return resolve_action(character=_hero(), world=world, action=texto, intent=dict(intent), seed=seed,
+def _agir(world, texto, intent=PERSUADIR, seed="s", heroi=None):
+    return resolve_action(character=heroi or _hero(), world=world, action=texto, intent=dict(intent), seed=seed,
                           mode="missao", profile="normal", abertura=False, now=0)
 
 
@@ -64,10 +66,12 @@ def test_20_natural_convence_o_chefe_e_tira_25_por_cento(d20):
     assert [(m["id"], m["como"], m["corte"]) for m in contornados(world)] == [("guardiaoDerrotado", "convencido", 0.25)]
 
 
-def test_sucesso_sem_20_natural_nao_convence_e_o_chefe_ataca_primeiro(d20):
+@pytest.mark.parametrize("agilidade, chefe_primeiro", [(8, True), (10, False), (16, False)],
+                         ids=["chefe-tira-mais", "empate", "heroi-tira-mais"])
+def test_sucesso_sem_20_natural_nao_convence_e_a_iniciativa_decide_quem_age(d20, agilidade, chefe_primeiro):
     d20(19)  # 19 + essência 18 passa folgado na CD fácil, mas contra o chefe não basta
     world = initial_world(_hero(), STARTER)
-    res = _agir(world, "Baixo a arma e proponho um acordo ao Guardião.")
+    res = _agir(world, "Baixo a arma e proponho um acordo ao Guardião.", heroi=_hero({**ATTRS, "agilidade": agilidade}))
     world = res["mundo"]
     guardiao = _guardiao(world)
     linhas = " ".join(res["linhas"])
@@ -76,11 +80,19 @@ def test_sucesso_sem_20_natural_nao_convence_e_o_chefe_ataca_primeiro(d20):
     assert guardiao.get("ativo") is True
     assert world["progressoConclusao"]["guardiaoDerrotado"] is False
     assert "Só um 20 natural" in linhas and "parte para o ataque" in linhas
-    # O chefe começa: ataca já neste turno, e a luta segue com a iniciativa rolada, na vez do herói.
-    assert "começa: a conversa falhou" in linhas
-    assert linhas.index("começa: a conversa falhou") < linhas.index("ataca:")
-    assert world["inimigosAgiram"] == ["0:guardiao_farol"]
+    # A luta segue com a iniciativa rolada, na vez do herói, em qualquer ramo.
     assert world["iniciativa"]["ativa"] and world["iniciativa"]["vez"] == "heroi"
+    assert world["iniciativa"]["ordem"][0]["heroi"] is not chefe_primeiro
+    if chefe_primeiro:
+        # O chefe tirou mais: ataca já neste turno.
+        assert "começa: a conversa falhou" in linhas
+        assert linhas.index("começa: a conversa falhou") < linhas.index("ataca:")
+        assert world["inimigosAgiram"] == ["0:guardiao_farol"]
+    else:
+        # Empate ou herói na frente: o chefe só entra na luta; nenhum golpe dele neste turno.
+        assert "A próxima ação é sua." in linhas and "ataca:" not in linhas
+        assert world["inimigosAgiram"] == []
+        assert world["vida"] == world["vidaMax"]
 
 
 def test_persuadir_outra_pessoa_segue_a_cd_de_sempre(d20):

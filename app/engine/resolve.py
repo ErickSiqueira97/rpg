@@ -757,8 +757,10 @@ def _testar(c) -> dict:
         _gastar_acao(res, "teste")
     if alvo:
         chefe.depois_da_tentativa(c.character, res, alvo, c.seed, c.mode, c.profile)
-    # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo).
-    res["vezDoInimigo"] = True
+    # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo). Exceção: a conversa com o
+    # chefe falhou e a heroína venceu a iniciativa (ou empatou): a luta começa e a próxima ação é dela.
+    mundo = res.get("mundo") if isinstance(res.get("mundo"), dict) else c.world
+    res["vezDoInimigo"] = not mundo.pop("vezDoHeroi", False)
     return res
 
 

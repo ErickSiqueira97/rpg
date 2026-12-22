@@ -6,6 +6,8 @@ com o d20 travado e, onde o relato pede, a API inteira com um narrador roteiriza
 
 1. Marcos que não avançam: a pista sai pelo ponto citado, não pela perícia; "sem teste" num ponto pede o teste; o
    Guardião segue barrando a passagem (na tela e para o narrador).
+2. Conversa que falha vira luta pela iniciativa rolada: empate ou herói na frente, a vez é do herói; o golpe do chefe
+   sai na mesa como "Ataque de <chefe>", nunca "Seu ataque".
 """
 
 import json
@@ -182,6 +184,63 @@ def test_barrado_so_com_o_guardiao_no_lugar_e_sendo_o_passo_da_vez(d20):
     res = _agir(world, "Tento passar pelo Guardião.", SEM_TESTE)
     assert not any("passagem segue barrada" in linha for linha in res["linhas"])
     assert "PASSAGEM BARRADA" not in " ".join(desfecho.linhas_narrador(res["mundo"]))
+
+
+# ======================================================================== item 2: conversa que vira luta
+
+# Classificações do narrador para a conversa cara a cara com o Elói: social direto, intuição e sem teste (o motor
+# converte a abordagem pelo nome em Persuasão contra o chefe, app/engine/chefe.abordagem_ao_chefe).
+CONVERSA = [pytest.param(PERSUASAO, id="persuasao"), pytest.param(INTUICAO, id="intuicao"),
+            pytest.param(SEM_TESTE, id="sem-teste")]
+
+
+@pytest.mark.parametrize("intent", CONVERSA)
+def test_iniciativa_empatada_depois_da_conversa_da_a_vez_a_heroina(d20, intent):
+    """15:13 do relato: Persuasão 11 × CD 13, iniciativa 6 = 6 ("no empate, você começa") e o Elói atacou antes."""
+    d20([9, 6, 6])  # Persuasão 9 + 2 = 11 × CD 13 (pelo segredo), iniciativa da heroína (Agilidade 10: +0), iniciativa do Guardião (+0)
+    res = _agir(_na_galeria(), "Falo com Elói Varela e peço passagem.", intent)
+    world = res["mundo"]
+    assert res["rolagem"]["contraOChefe"] and res["rolagem"]["resultado"] == "falha", res["linhas"]
+    assert _guardiao(world)["ativo"] and world["iniciativa"]["ordem"][0]["heroi"]
+    assert world["vida"] == world["vidaMax"], res["linhas"]
+    assert not any("ataca:" in linha for linha in res["linhas"]), res["linhas"]
+    assert any(linha.endswith("A próxima ação é sua.") for linha in res["linhas"]), res["linhas"]
+    assert world["iniciativa"]["vez"] == "heroi"
+    # A mesa não mostra golpe nenhum: só o teste e a iniciativa.
+    rotulos = [g["rotulo"] for g in res["mesa"]["grupos"]]
+    assert not any("Ataque" in r or "ataque" in r for r in rotulos), rotulos
+
+
+@pytest.mark.parametrize("intent", CONVERSA)
+def test_chefe_que_tira_mais_ataca_e_a_mesa_diz_que_o_golpe_e_dele(d20, intent):
+    """15:14 do relato: o passo rotulado "Seu ataque" aplicou o dano do Elói na Luna (Vida 7 → 0). A semente do golpe
+    terminava em "|chefe|ataque" e a mesa lia "ataque" como o ataque do jogador."""
+    d20([9, 5, 12, 15])  # Persuasão falha; heroína 5 × Guardião 12; o golpe do Guardião acerta
+    res = _agir(_na_galeria(), "Falo com Elói Varela e peço passagem.", intent)
+    world = res["mundo"]
+    assert not world["iniciativa"]["ordem"][0]["heroi"]
+    assert world["vida"] < world["vidaMax"], res["linhas"]
+    grupos = res["mesa"]["grupos"]
+    assert not any(g["rotulo"].startswith(("Seu ataque", "Seu dano")) for g in grupos), [g["rotulo"] for g in grupos]
+    golpe = [g for g in grupos if g["quem"] == "inimigo"]
+    nome = _guardiao(world)["nome"]
+    assert [g["rotulo"] for g in golpe] == [f"Ataque de {nome}", f"Dano de {nome}"], [g["rotulo"] for g in grupos]
+    assert all(g["lado"] == "inimigo" for g in golpe)
+    # Os PV na mesa são os da heroína depois do golpe: o dano é do chefe e cai nela.
+    assert golpe[1]["pv"]["antes"] == world["vidaMax"] and golpe[1]["pv"]["depois"] == world["vida"]
+
+
+def test_vez_do_inimigo_depois_de_um_teste_na_luta_e_do_inimigo_na_mesa(d20):
+    """Na luta, o teste social do herói passa a vez (combate_vivo.pressao_do_inimigo, semente "|pressao"). O golpe
+    que vinha depois saía na mesa como "Rolagem" do jogador."""
+    d20(9)
+    world = _na_galeria()
+    _guardiao(world)["ativo"] = True
+    res = _agir(world, "Respiro fundo e rezo em voz baixa.", _p("crencas", "intelecto"))
+    nome = _guardiao(res["mundo"])["nome"]
+    rotulos = [(g["rotulo"], g["quem"]) for g in res["mesa"]["grupos"]]
+    assert (f"Ataque de {nome}", "inimigo") in rotulos and (f"Dano de {nome}", "inimigo") in rotulos, rotulos
+    assert not any(r == "Rolagem" for r, _q in rotulos), rotulos
 
 
 # --------------------------------------------------------------- ponta a ponta: o recomeço do Bambu pela API
