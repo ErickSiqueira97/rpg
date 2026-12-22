@@ -30,17 +30,20 @@ async function conta(prefixo, nome) {
     atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
   return { usuario, token, ficha: ficha.id };
 }
-const A = await conta("licA", "Taro"), B = await conta("licB", "Rin");
+const A = await conta("licA", "Taro"), B = await conta("licB", "Rin"), C = await conta("licC", "Kael");
 const saga = await api("/api/sagas", { personagemId: A.ficha }, A.token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, A.token);
-// Duas mesas em grupo: uma parada na sala de espera, outra começada (é nela que mora o "Pausar").
-async function mesa(historiaId) {
-  const m = await api("/api/grupos", { historiaId, personagemId: A.ficha, convidados: [B.usuario] }, A.token);
-  await api(`/api/grupos/${m.id}/aceitar`, { personagemId: B.ficha }, B.token);
+// Duas mesas da mesma missão (aberta a herói novo): uma começada, que é onde mora o "Pausar", e outra na sala de espera.
+// O jogo deixa uma mesa ativa por jogador: a sala de espera é da terceira conta.
+async function mesa(X) {
+  const m = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: X.ficha, convidados: [B.usuario] }, X.token);
+  if (!m.id) console.log("  mesa recusada: " + JSON.stringify(m));
   return m.id;
 }
-const sala = await mesa("grupo-provas-dos-novatos"), rodando = await mesa("grupo-corvo-marinho");
+const rodando = await mesa(A);
+await api(`/api/grupos/${rodando}/aceitar`, { personagemId: B.ficha }, B.token);
 await api(`/api/grupos/${rodando}/iniciar`, {}, A.token);
+const sala = await mesa(C);
 await api("/api/duelos", { adversario: B.usuario, personagemId: A.ficha }, A.token);
 const lista = await api("/api/duelos", null, B.token);
 const duelo = (lista.duelos || lista).find?.((d) => d.estado === "convite")?.id;
@@ -155,12 +158,15 @@ await Promise.all([[360, 640], [412, 892], [1366, 768]].map(async ([w, h]) => {
     await p.evaluate(() => rpgArvoreCheia.fechar());
   } else await conferir(p, "arvore", "#hub-painel-tecnicas");
 
-  await p.evaluate((id) => rpgGrupo.abrir(id), sala);
-  await conferir(p, "mesa-sala-de-espera", "#grupo-preparo");
+  const espera = await abrir(C.token);
+  await espera.goto(BASE + "/");
+  await espera.waitForSelector("#lobby", { state: "visible" });
+  await espera.evaluate((id) => rpgGrupo.abrir(id), sala);
+  await conferir(espera, "mesa-sala-de-espera", "#grupo-preparo");
   await p.evaluate((id) => rpgGrupo.abrir(id), rodando);
   await conferir(p, "mesa-em-grupo", "#grupo-pausar");
   await p.evaluate(() => { document.querySelector("#grupo-mesa").hidden = true; });
-  await p.evaluate((id) => rpgDueloTela.abrir(id), duelo);
+  await p.evaluate((id) => rpgDuelos.abrir(id), duelo);
   await conferir(p, "duelo", "#duelo-placar");
   await p.evaluate(() => { document.querySelector("#duelo").hidden = true; });
   await p.evaluate((id) => abrirSaga(id), saga.id);
