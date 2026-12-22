@@ -31,11 +31,11 @@ Documento vivo da frente (fonte da verdade). Branch local `caju/arvore-ajuste-qa
 - [x] 4. `arvore.js`/`arvore.css`: sem filtros; faixa fina; teia em tela inteira; selos no começo dos galhos com
       emblema; foto no centro; pergaminho lateral animado; caminho aceso até o nó; vista que desvia do pergaminho.
 - [x] 5. Conferência do computador (tela cheia nas duas telas) e correção do que faltar.
-- [ ] 6b. Item 9 — dons do herói: `dons` no estado da Árvore e no `/tecnicas`; selos em volta da foto; pergaminho do
+- [x] 6b. Item 9 — dons do herói: `dons` no estado da Árvore e no `/tecnicas`; selos em volta da foto; pergaminho do
       dom; botão "Dons" na faixa com a lista (missão e herói); lista na reserva sem flag.
-- [ ] 6. Checadores: `checar-arvore-responsiva` (centragem medida, paleta, foto, selos/emblemas, peso), `checar-arvore`
+- [x] 6. Checadores: `checar-arvore-responsiva` (centragem medida, paleta, foto, selos/emblemas, peso), `checar-arvore`
       e `checar-herois-tecnicas` sem os filtros.
-- [ ] 7. pytest focado + `test_csp_estilo`, `ruff`, `python scripts/catraca.py`; RESUMO.
+- [x] 7. pytest focado + `test_csp_estilo`, `ruff`, `python scripts/catraca.py`; RESUMO.
 
 ## Andamento
 
@@ -47,4 +47,47 @@ Documento vivo da frente (fonte da verdade). Branch local `caju/arvore-ajuste-qa
 - `dc9198e` arvore.js/css: itens 1–8 (sem filtros, faixa fina, foto, selos no começo com emblema, pergaminho).
 - `555cd19` checador responsivo. 1ª rodada: 371 OK, 2 falhas no herói/computador — o checador apertava um ESC só com
   o pergaminho aberto (pela especificação, o 1º ESC recolhe o pergaminho). Checador corrigido para provar os 2 passos.
-- PRÓXIMO: item 9 (dons), depois rodar checadores + pytest + ruff + catraca e o RESUMO.
+- `ebebf95` servidor: `dons` (= `habilidades.publicas`) no estado da Árvore e no `/tecnicas`; teste com o Golpe Pleno.
+- `ac29cd4` teia: selos dos dons em volta da foto, pergaminho do dom, botão "Dons do herói" com a lista; lista na
+  reserva sem flag (`tela-jogo.js`); "Refazer" volta a ter toque de 44 px (a faixa fina o tinha deixado com 36 px).
+- `6008e52` versões: `app.js?v=119` (pin do teste acompanha), `tela-jogo.js?v=3`, `grupo-ferramentas.js?v=8`.
+- `74a6651` checadores: responsivo com os dons; `checar-arvore` sem busca/chips (Enter no nó); Heróis e Técnicas
+  (CI) prova "teia cobre a janela, sem filtros" no lugar de "filtros inteiros"; semente com o Golpe Pleno.
+
+## RESUMO (fechamento, 22/12)
+
+Branch local `caju/arvore-ajuste-qa` (sem push, sem PR: a mesa publica). Base `e880623` (#421).
+
+| Item | O que foi feito |
+|---|---|
+| 1. Centralizada | A vista nasce no meio dos nós do círculo inicial da Via do herói (centro geométrico dos nós, não da caixa com rótulos); refeita quando o palco muda de tamanho sem o jogador ter mexido. O checador MEDE: 0 px, 0 px do meio do palco nas 2 telas × 360×640, 412×892 (em pé e virado), paisagem e 1366×768. |
+| 2. Paleta | Pergaminho escuro (sépia/couro com bordas de ouro, rolos dourados), texto claro, acentos da Via. Checador mede a luminância do fundo (< 0,20) e do texto (> 0,60). |
+| 3. Selos no começo | Selo de cada Via no começo do galho, entre a foto e o 1º anel; as raízes saem do selo. Checador: cada selo mais perto do centro que qualquer nó da Via. |
+| 4. Foto no centro | Medalhão "GUILDA" virou a foto do herói (envio dele → gravura da raça → inicial), aro de ouro, acompanha a troca de foto (evento `rpg-retrato`). Servidor manda `heroi` no estado. |
+| 5. Paisagem | Faixa fina no topo (≤ 60 px: título, Pontos/Círculo/PE/Runas, Refazer, ×); teia de borda a borda até o pé; pergaminho por cima. |
+| 6. Sem filtros | Chips de Via, de galho e busca removidos das duas telas, com o JS/CSS morto. Checadores atualizados (exigência nova: nenhum filtro). |
+| 7. Pergaminho no toque | Fechado por padrão; desliza da lateral (de baixo no celular em pé) com animação; × / ESC / toque fora recolhem; trocar de nó troca o conteúdo sem fechar; a vista desliza para o nó não ficar atrás; caminho até o nó aceso. |
+| 8. Emblemas | 10 WebP 256×256 (8–13 KB) em `static/img/vias/`; reserva desenhada se a imagem falhar; "Qualquer Via" sem emblema. Peso servido da Árvore: 137 KB (emblemas 112 KB). |
+| 9. Dons | Habilidades sem PE como selos em volta da foto (só leitura), pergaminho com nome, origem, o que faz, como usar, sem Aprender nem custo; botão "Dons do herói" lista todos (herói e missão); lista também na reserva sem flag. Motor intocado. Caso do Wendel (Golpe Pleno) provado no checador nas 10 vistas. |
+| Conferência desktop | Achado: dois caminhos deixavam a Árvore EMBUTIDA no computador — (a) outra tela tomava o lugar por código com a Árvore aberta e Técnicas ficava escolhida por baixo; (b) Técnicas tocada antes do `/api/saude` ligar a flag. Corrigido nos dois (`static/app.js`); checador `semEmbutir` prova. |
+
+Provas (local, 22/12):
+- `checar-arvore-responsiva`: **429/429** (10 vistas + não roubar + nunca embutida).
+- `checar-arvore`: **93/93**. `checar-herois-tecnicas` (CI): **65/65**. `checar-ci` com axe (CI): **239/239** (o aviso
+  "já não aparece, tire de docs/acessibilidade.json" é da base antiga de contraste, de fora desta frente).
+- pytest focado (Árvore, técnicas, tela de jogo, CSP, cota de estáticos, retrato, pins): **363 passed, 3 skipped**.
+- `ruff check .`: limpo. `python scripts/catraca.py`: rc 0.
+
+Divergências do plano (para o corpo do PR):
+- `/api/personagens/{id}/tecnicas` com a flag DESLIGADA ganhou a chave `dons`. O teste
+  `test_flag_desligada_rotas_nao_existem_e_saude_e_tecnicas_iguais` continua exigindo as técnicas idênticas às de antes
+  e nada da Árvore (`arvore`, `heroi`); só aceita a chave nova `dons`, conferida contra `habilidades.publicas`.
+- Checadores mudaram de exigência (não enfraqueceram): saldo da faixa "5/8" (antes "5 de 8"); o 1º ESC com o
+  pergaminho aberto recolhe só ele e o 2º fecha a tela cheia; Heróis e Técnicas troca "filtros inteiros" por "teia
+  cobre a janela, sem filtros"; `checar-arvore` abre nós por Enter no lugar da busca.
+- O botão "Dons do herói" fica flutuando no canto de baixo à direita da teia (a faixa de 360 px não comportava mais
+  um botão); no celular estreito a legenda "Arraste…" cede o lugar.
+- `docs/mapa-do-que-falta.md` não tem item da Árvore para marcar.
+
+O que fica: prova em aparelho real (giro físico e Safari) — o Chromium do checador simula; escolha de gravura de cada
+dom é por regra simples (reação, cura, campanha, corpo/arma, estrela) e pode ganhar arte própria depois.
