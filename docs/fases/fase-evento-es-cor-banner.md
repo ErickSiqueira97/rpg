@@ -96,4 +96,10 @@ missão:
   sessão, o caso 1366 "no ar" estourou a espera fixa de 2,5 s; repetido sem mudança de código, passou);
   `checar-aventuras.mjs` **321/321** sem evento e **321/321** com o Grimdale no ar; prints do cartão ES e do detalhe
   nas 3 resoluções conferidos a olho.
+- **Árvore mesclada com a `main` (`c632fe4`):** focados **599/599** (com `test_duelos_banners`), JS **291/291**, ruff
+  limpo, catraca exit 0, gerador em dry-run 10/10 "igual". Suíte completa (`pytest -n 4 --dist loadfile`, 31 min):
+  **5.777 passaram, 25 pularam, 1 falhou**: `tests/test_carga.py::test_cem_jogadores_simultaneos` (p95 de 39 s contra o
+  teto de 30 s). É ambiente: a `main` pura, num worktree descartável, falha igual aqui (p95 38,6 s), esta frente não
+  muda nenhum arquivo de `app/`, e no CI deste mesmo head o teste passa. **CI do PR no head `c632fe4`: 16/16 verde**
+  (+ CodeRabbit pulado).
 - Mapa do que falta: não há item desta frente em `docs/mapa-do-que-falta.md` (nada a marcar).
