@@ -5,9 +5,14 @@ jogo), sintetiza cada frase com a voz do próprio jogo e toca na ordem — a cal
 narrador, sem ninguém precisar compartilhar a tela.
 
 Comandos (no chat de texto do servidor):
-    !narrar          entra na call e narra a mesa do .env (ou a indicada: !narrar <id-da-mesa>)
+    !narrar          entra na call e narra a mesa do .env (ou a indicada: !narrar <código-da-sala>)
     !calar           para de narrar, limpa a fila e sai da call
     !status          diz o que o bot está fazendo
+
+O código da sala é o que vem no link do saguão (botão "Copiar link": ``.../?sala=<código>``). Dá para
+colar o link inteiro ou só o código; o id interno da mesa (``MESA_ID`` no .env) também segue valendo.
+O código vale enquanto o link vale (24 h); ao ligar, o bot troca o código pelo id da mesa e acompanha
+por ele, então a partida não emudece quando o link vence.
 
 Configuração: tudo no .env ao lado deste arquivo (ver .env.example). Sem token, ele nem liga.
 """
@@ -121,11 +126,22 @@ async def _acompanhar_mesa() -> None:
         await asyncio.sleep(INTERVALO)
 
 
-async def ligar(mesa_id: str | None = None) -> str:
-    if mesa_id:
-        estado.mesa_id = mesa_id.strip()
-    if not estado.mesa_id:
-        return "Falta o id da mesa: use !narrar <id-da-mesa> ou preencha MESA_ID no .env."
+AJUDA_NARRAR = ("use !narrar <código-da-sala> — é o código do link da sala, no topo do saguão "
+                "(botão \"Copiar link\"); pode colar o link inteiro.")
+
+
+async def ligar(codigo: str | None = None) -> str:
+    pedido = (codigo or "").strip() or estado.mesa_id
+    if not pedido:
+        return "Falta o código da sala: " + AJUDA_NARRAR
+    if pedido != estado.mesa_id or not estado.narrando:
+        mesa_id = await jogo.resolver_mesa(pedido)
+        if mesa_id is None:
+            return ("Não achei essa sala (o código pode ter vencido: o link vale 24 h). "
+                    "Confira o código e " + AJUDA_NARRAR)
+        if mesa_id != estado.mesa_id and estado.narrando:
+            await calar()  # outra mesa: a fila da anterior não toca por cima
+        estado.mesa_id = mesa_id
     if estado.voz is None or not estado.voz.is_connected():
         canal = cliente.get_channel(CANAL_VOZ_ID)
         if not isinstance(canal, discord.VoiceChannel):
@@ -136,7 +152,7 @@ async def ligar(mesa_id: str | None = None) -> str:
         estado.ultimo_id = await jogo.ultimo_id(estado.mesa_id)
         estado.narrando = True
         estado.tarefas = [asyncio.create_task(_acompanhar_mesa()), asyncio.create_task(_tocar_fila())]
-    return f"Narrando a mesa {estado.mesa_id} na call. Bom jogo!"
+    return "Narrando a sala na call. Bom jogo!"
 
 
 async def calar() -> str:
@@ -179,8 +195,8 @@ async def on_message(mensagem: discord.Message) -> None:
         elif comando == "!calar":
             resposta = await calar()
         elif comando == "!status":
-            resposta = (f"Narrando a mesa {estado.mesa_id} (última narração: {estado.ultimo_id})."
-                        if estado.narrando else "O narrador está calado. Use !narrar para ligar.")
+            resposta = (f"Narrando a sala (última narração: {estado.ultimo_id})."
+                        if estado.narrando else "O narrador está calado: " + AJUDA_NARRAR)
         else:
             return
     except Exception:  # noqa: BLE001 - o comando responde o erro em vez de derrubar o bot

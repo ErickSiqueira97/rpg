@@ -214,6 +214,20 @@ class TelaDaMesa:
                     "SELECT id, round, content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador'"
                     " AND id > ? ORDER BY id LIMIT 20", (grupo_id, max(0, int(desde))))]
 
+    def resolver_mesa(self, identificador: str) -> str | None:
+        """O id da mesa que o bot do Discord pediu (app/rotas_bot.py): o próprio id, se a mesa existe, ou o
+        código da sala — o token do link do saguão (``grupos.codigo``), ainda válido, com a mesa em lobby ou em
+        jogo. Diferente da entrada pelo link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida
+        com a partida rolando. None: não é mesa nenhuma."""
+        identificador = (identificador or "").strip()
+        if not identificador:
+            return None
+        if self._rows("SELECT id FROM grupos WHERE id = ?", (identificador,)):
+            return identificador
+        rows = self._rows("SELECT id FROM grupos WHERE codigo = ? AND codigo_expira > ? AND state IN ('lobby', 'ativo')"
+                          " ORDER BY updated_at DESC LIMIT 1", (identificador, self.now()))
+        return rows[0]["id"] if rows else None
+
     def _cota_da_mesa(self, user) -> dict:
         from app.limite_ia import turnos_do_dia
 
