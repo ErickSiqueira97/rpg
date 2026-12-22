@@ -1,5 +1,5 @@
 // Painel de Rankings (Fase 1): a aba Rankings em 360×640, 412×892 e 1280×800, claro e escuro. Falha se:
-//   - algo vazar para o lado, ou um rótulo das 7 abas do lobby ficar cortado;
+//   - algo vazar para o lado, ou um rótulo das 5 abas do lobby ficar cortado;
 //   - faltar o carrossel das ligas (7 cartões), Minha posição, as 6 abas ou os 4 recortes;
 //   - houver <select> ou <table> no painel, ou palavra da divisão antiga (Bronze, gemas);
 //   - a minha linha, fora da tela, não ficar presa no pé da lista (e não sumir quando aparece);
@@ -33,7 +33,7 @@ const sufixo = Date.now().toString(36).slice(-5);
 // 14 contas com herói: a minha (a última) fica no fim do ranking de Nível, fora da tela no celular.
 let meu = "";
 for (let i = 0; i < 14; i++) {
-  const { token } = await api("/api/cadastro", { usuario: "rk" + i + sufixo, senha: "senha-de-teste-123" });
+  const { token } = await api("/api/cadastro", { usuario: "rk" + i + sufixo, senha: "senha-de-teste-123", termo: true });
   await api("/api/personagens", { nome: "Herói " + i, origem: "Porto de Véspera", arquetipo: "Errante", conceito: "anda", atributos: ATRIBUTOS }, token);
   meu = token;
 }
@@ -83,7 +83,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     };
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
-  ok(m.abasLobby === 7 && !m.cortados.length, `${tag}: 7 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
+  ok(m.abasLobby === 5 && !m.cortados.length, `${tag}: 5 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
   if (w < 768) ok(m.rotulosOcultos && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e rótulo só na aba ativa`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
@@ -213,7 +213,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
 // do herói e some (a Balança não libera duas seguidas). A ficha pronta entra direto no banco do servidor
 // local, como o Farol concluído do checar-aventuras; daí em diante quem decide é o servidor.
 {
-  const fim = await api("/api/cadastro", { usuario: "rkfim" + sufixo, senha: "senha-de-teste-123" });
+  const fim = await api("/api/cadastro", { usuario: "rkfim" + sufixo, senha: "senha-de-teste-123", termo: true });
   const heroiFim = await api("/api/personagens", { nome: "Herói Fim", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "anda", atributos: ATRIBUTOS }, fim.token);
   ok(Boolean(fim.token && heroiFim.id), "guilda: conta e herói da reavaliação");
   execFileSync("python3", ["-c", `import json, os, sqlite3, sys
