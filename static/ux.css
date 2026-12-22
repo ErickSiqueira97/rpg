@@ -950,7 +950,7 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
 /* Criação livre, Fase 4: tela de criação no celular. */
 /* Retrato: o botão cobre a miniatura e o nome inteiros (antes a miniatura de 4,5rem vazava do botão de
    3,4rem e o contorno carmim ficava atrás de tudo, por cima do corpo do boneco). Só na criação (#ficha):
-   desde 22/12 a ficha da aventura não tem mais as miniaturas, só "✎ Editar foto". */
+   desde 22/12 a ficha da aventura não tem mais as miniaturas, só "Editar foto". */
 .gravura #ficha .retrato-galeria { align-items: flex-start; }
 .gravura #ficha .retrato-opcao { width: 6rem; margin: 0; padding: 0.3rem; overflow: hidden; }
 .gravura #ficha .retrato-opcao .retrato-svg { width: 100%; }
@@ -965,7 +965,7 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
 .gravura .corpo-escolha input[type="radio"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
   margin: 0; padding: 0; border: 0; background: none; accent-color: var(--carmim); }
 /* Ficha do herói (22/12): a carta de tarô inteira no cabeçalho (moldura, numeral do nível e placa do nome),
-   "✎ Editar foto" no lugar do seletor e o corpo do boneco numa pílula segmentada (o visual das abas-pilula:
+   "Editar foto" no lugar do seletor e o corpo do boneco numa pílula segmentada (o visual das abas-pilula:
    borda só na pílula, a opção escolhida acesa; os rádios de verdade ficam por baixo, para o teclado e o leitor). */
 #ficha-aventura .retrato.retrato-ficha { width: clamp(6.25rem, 27vw, 7.5rem); }
 #ficha-aventura-retrato-seletor { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0.5rem 0 0; }
@@ -974,7 +974,6 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
   border: 1px solid var(--filete); border-radius: 999px; background: transparent; box-shadow: none;
   color: var(--carmim); font: 600 var(--fs-base)/1.1 var(--texto); letter-spacing: 0; text-transform: none; cursor: pointer;
 }
-#ficha-aventura .retrato-editar > span { font-size: 1.15em; }
 #ficha-aventura .retrato-voltar { min-height: var(--toque); margin: 0; padding: 0 0.25rem; border: 0; background: transparent; box-shadow: none; }
 #ficha-aventura :is(.retrato-editar, .retrato-voltar):focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 1px; }
 #ficha-aventura .corpo-segmentado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin: 0.6rem 0 0; }
@@ -996,6 +995,12 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
   background: var(--relevo-primario); background-color: var(--carmim); color: var(--carmim-tinta); box-shadow: var(--sombra-botao);
 }
 #ficha-aventura .pilula-segmentada label:has(input:focus-visible) { outline: 3px solid var(--foco-jogo); outline-offset: 1px; }
+/* "Retrato e corpo" (QA do Erick, 22/12): o bloco inteiro ao centro da folha, nas três vistas, e sem ícone genérico
+   (nem o ◆ dos details, só deste título; nem a canetinha do botão). As outras seções da ficha seguem como estão. */
+#ficha-aventura details.retrato-trocar { text-align: center; }
+#ficha-aventura details.retrato-trocar > summary { justify-content: center; }
+#ficha-aventura details.retrato-trocar > summary::before { content: none; display: none; }
+#ficha-aventura details.retrato-trocar :is(#ficha-aventura-retrato-seletor, .corpo-segmentado) { justify-content: center; }
 /* Raça, origem e traço no celular: as duas fileiras com a mesma altura e os cartões do mesmo tamanho. */
 @media (max-width: 40rem) {
   .gravura #ficha :is([data-picker-for="raca"], [data-picker-for="origem-id"], [data-picker-for="traco"]) .catalog-options {
