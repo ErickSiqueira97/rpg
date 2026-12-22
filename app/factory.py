@@ -55,6 +55,7 @@ from app import rotas_personagens
 from app import rotas_arvore
 from app import rotas_sagas
 from app import rotas_voz
+from app import rotas_bot
 from app import rotas_loja
 from app import rotas_mesa
 from app.seguranca import LimiteCadastro, TentativasLogin
@@ -337,6 +338,9 @@ def create_app(
     rotas_sagas.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings, narrator=narrator))
 
     rotas_voz.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
+
+    # Bot do Discord: lê a narração da mesa e sintetiza com a voz do jogo (segredo no cabeçalho).
+    rotas_bot.instalar(app, SimpleNamespace(settings=settings, grupos=app.state.grupos))
 
     @app.post("/api/sagas/{saga_id}/turnos")
     async def turno(saga_id: str, request: Request):

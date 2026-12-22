@@ -205,6 +205,15 @@ class TelaDaMesa:
                 return rows[0]
         return self._membro(grupo["id"], user_id)
 
+    def narracao_desde(self, grupo_id: str, desde: int) -> list[dict]:
+        """As narrações da mesa depois do id dado, em ordem (bot do Discord, app/rotas_bot.py): só a prosa do
+        narrador, sem as linhas dos jogadores e do sistema — a mesma fonte que a tela lê em ``ver``."""
+        self._grupo(grupo_id)
+        return [{"id": r["id"], "rodada": r["round"], "texto": r["content"]}
+                for r in self._rows(
+                    "SELECT id, round, content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador'"
+                    " AND id > ? ORDER BY id LIMIT 20", (grupo_id, max(0, int(desde))))]
+
     def _cota_da_mesa(self, user) -> dict:
         from app.limite_ia import turnos_do_dia
 
