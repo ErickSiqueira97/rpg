@@ -32,7 +32,7 @@ não lista ninguém como "Na mesa".
 - [x] Vizinhança + `ruff check` + `scripts/catraca.py`.
 - [x] Checador UX `scripts/ux/checar-sala-fecha.mjs` (360×640, 412×892, 1366×768), prints em
       `~/workspace/orquestracao-claude/prints-sala-fecha/`.
-- [ ] Push, PR, fila de publicação.
+- [x] Push, PR (#370), fila de publicação.
 
 ## Divergência NOMEADA (não implementada)
 
@@ -57,4 +57,8 @@ transferência no ativo é decisão de desenho separada, a levar pro Erick. Nada
     sozinho pro fim pelo polling, lista escondida, 0 selos "Na mesa", aviso certo, sem caixa dentro de caixa, sem
     vazar, sem erro de JS; anfitrião lê "Você fechou a sala."). 12 prints em `~/workspace/orquestracao-claude/prints-sala-fecha/`.
   - Paleta: nenhuma cor nova (só JS e texto).
-- Próximo passo: push, PR, fila.
+- 22/12: push por SSH (conferido com `git ls-remote`), PR #370 aberto (não-draft) pelo conector, corpo em
+  `~/workspace/orquestracao-claude/pr-sala-fecha-corpo.md`. Op `merge-370-sala-fecha` na fila
+  (`aguardando_ci`); quem mergeia é o vigia, em squash, com o CI 16/16 verde no head relido.
+- **Checkpoint final:** frente concluída do lado da sessão. Nada pendente além do CI e do merge pelo vigia.
+  A divergência do ativo (transferência do anfitrião no meio da campanha) fica pra decisão do Erick.
