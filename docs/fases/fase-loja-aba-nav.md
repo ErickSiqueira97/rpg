@@ -53,6 +53,19 @@ navegação logo depois de Rankings e escreveu "loja?" — a Loja vira aba da ba
   `checar-rankings`, `checar-hud`, `checar-herois-tecnicas`, `checar-aventuras` verdes;
   ruff e catraca exit 0. Detalhe e pins × #391 no `RESUMO.md` do worktree da cura.
 
+## Segunda cura — "falha real em testes de tela" depois da main nova (22/12, rebase na main `4511be3`)
+
+- Os vermelhos registrados pelo vigia (run pull_request de `a3599c3`, passo `telas`) rodaram com a main
+  ainda em `59c3473`, a mesma árvore do run de push que passou: vermelho e verde na MESMA árvore → intermitente,
+  não regressão do PR nem da main nova.
+- Rebase sem conflito de texto, mas com **colisão silenciosa de pins**: a main tomou `gravura.css?v=115` (#386),
+  `app.js?v=116` (#376) e depois `app.js?v=117` (#418); o git absorveu as trocas iguais de número. Commit de pins:
+  **`app.js?v=118`** e **`gravura.css?v=116`** (index, admin, changelog, `test_ajustes_turno_v98`).
+- Job de telas fiel ao `ci.yml`: `checar-ci` verde (o passo que caía), duelo, termo, aventuras, heróis verdes.
+  `checar-saguao-link` teve falhas intermitentes de espera fixa (comportamento certo nas capturas) que também
+  aparecem na #396 e foram registradas na main pelo #406 — fora deste PR.
+- Pytest focado 118 verdes, ruff limpo, catraca exit 0.
+
 ## Aceite
 
 - Desktop: clicar em Loja abre a Loja; fechar devolve à aba de origem, com a navegação íntegra.
