@@ -12,6 +12,9 @@
 
 Flag desligada: as três nem são registradas (`instalar` não faz nada), então respondem como qualquer rota que não
 existe — nada do jogo de hoje muda. Recusa do motor = 400 `arvore` com o motivo dele, sem mutar a ficha nem a carteira.
+
+PR6 (a virada): toda rota passa pela porta `garantir_arvore` — com a Árvore ligada, o herói sem Árvore migra
+na primeira visita (herança com teto max(PR + 11, 14); técnica sem nó vira Runas na carteira, uma vez só).
 """
 
 from __future__ import annotations
@@ -27,6 +30,41 @@ def _fechada() -> JSONResponse:
     return _erro(404, "nao_encontrado", "Rota não encontrada.")
 
 
+def garantir_arvore(c, user_id: str, character) -> None:
+    """A porta da virada (PR6): com a Árvore ligada, o herói que ainda não tem Árvore migra na primeira vez
+    que encosta numa rota dela — uma vez só. A conferência roda DENTRO da transação da casa
+    (`store.mutate_character`): quem já migrou não remigra. As Runas das técnicas sem nó na tabela são
+    creditadas na carteira com chave de idempotência (`migracao-arvore:<heroi>`), então nem uma corrida
+    entre dois pedidos paga duas vezes. Herói novo passa pela mesma porta: nasce com a Árvore apagada e os
+    pontos retroativos pra escolher."""
+    from app import arvore
+
+    if not c.settings.feature_arvore or character is None:
+        return
+    if arvore.tem_arvore(character.sheet or {}):
+        return
+    relatorio: dict = {}
+
+    def mudar(sheet, satchel):
+        if arvore.tem_arvore(sheet):
+            return {"ok": False}
+        resultado = arvore.migrar(sheet, satchel, c.clock())
+        sheet.clear()
+        sheet.update(resultado["sheet"])
+        satchel.clear()
+        satchel.update(resultado["satchel"])
+        relatorio.update(resultado["relatorio"])
+        return {"ok": True}
+
+    c.store.mutate_character(user_id, character.id, mudar)
+    runas = int(relatorio.get("runas") or 0)
+    if runas > 0:
+        c.store.wallet_apply("personagem", character.id, "runas", runas,
+                             reason="Migração para a Árvore de Habilidades: técnica sem nó virou Runas",
+                             source_type="migracao_arvore", source_id=character.id,
+                             key=f"migracao-arvore:{character.id}", now=c.clock())
+
+
 def _heroi(c, request: Request, character_id: str):
     """(usuário, personagem) ou a resposta de erro pronta. Flag desligada = a rota não existe."""
     if not c.settings.feature_arvore:
@@ -37,6 +75,7 @@ def _heroi(c, request: Request, character_id: str):
     character = c.store.get_character(user.id, character_id)
     if character is None:
         return None, _erro(404, "nao_encontrado", "Ficha não encontrada.")
+    garantir_arvore(c, user.id, character)
     return (user, character), None
 
 
