@@ -63,3 +63,21 @@ o 400 antes, com o alvo já certo) e por `tests/test_retrato_galeria.py`.
 - [x] `ruff check` limpo; `python scripts/catraca.py` **exit 0**.
 - [x] Push SSH, PR não-draft (corpo em linguagem de jogador, relação com o #376 nomeada),
   op na fila.
+
+## Cura 22/12/2026 — rebase na main `59c3473`
+
+- [x] Rebase dos dois commits da frente sobre a main `59c3473`; o bump velho `app.js ?v=115`
+  (a main já está em 115) foi descartado.
+- [x] Conflito único em `static/index.html` (bloco "Retrato e corpo"): a main (#369) trocou o
+  `fieldset` do corpo pela pílula segmentada. União: fica a pílula da main e entra o
+  `<p id="ficha-aventura-corpo-aviso">` desta frente logo abaixo. `app.js` e `portraits.py`
+  mesclaram sem conflito.
+- [x] Pin: `app.js ?v=116` (esta frente muda o conteúdo do app.js) em `index.html` e em
+  `tests/test_ajustes_turno_v98.py`. O #376 e o #391 curados também nascem 116 — quem mergear
+  depois sobe.
+- [x] Checador adaptado à Ficha da main: o seletor `.retrato-opcao` saiu da Ficha (#369 —
+  agora é "✎ Editar foto" + "Usar a gravura da raça"). O passo do retrato agora envia uma
+  foto no herói exibido e depois volta à gravura — que manda `raca:humano-feminino`, o id com
+  sufixo de corpo que o `is_gallery_id` desta frente aceita (provado ponta a ponta). Mesmas
+  asserções de antes (aviso dentro da ficha, fichaAtual intacto) + 4 novas: **TUDO OK 31/31**.
+- [x] pytest da área **84 passed + 3 skipped**; `ruff check` limpo; `catraca.py` **exit 0**.

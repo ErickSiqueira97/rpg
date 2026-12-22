@@ -70,7 +70,8 @@ async function lerHeroi(token, id) {
   const lista = await api("/api/personagens", null, token);
   const f = (lista || []).find((x) => x.id === id) || {};
   return { forca: (f.atributos || {}).forca, pendente: Boolean(f.pendente), corpo: f.corpo || "",
-    nome: f.nome || "", retratoTipo: ((f.ficha || {}).retrato || {}).tipo || "" };
+    nome: f.nome || "", retratoTipo: ((f.ficha || {}).retrato || {}).tipo || "",
+    retratoId: ((f.ficha || {}).retrato || {}).id || "" };
 }
 const CORPO = { origem: "Órfão de Guerra", origemId: "orfao_de_guerra", arquetipo: "Espadachim", classe: "espadachim",
   raca: "humano", atributos: { forca: 15, agilidade: 14, vigor: 13, percepcao: 12, intelecto: 10, essencia: 8 },
@@ -192,12 +193,28 @@ const avisoDe = (p, sel) => p.evaluate((s) => (document.querySelector(s) || { te
   ok(/corpo do boneco atualizado/i.test(avisoCorpo), `corpo: a confirmação aparece dentro da ficha ("${avisoCorpo}")`);
   ok((await fichaAtualId(p)) === heroiA.id, "corpo: o fichaAtual continua sendo o herói A (não trocou em silêncio)");
 
-  // ---- retrato na mesa: idem
-  await p.evaluate(() => { document.querySelector("#ficha-aventura-retrato-seletor .retrato-opcao").click(); });
-  await p.waitForTimeout(2000);
+  // ---- retrato na mesa: idem. Na Ficha da main (#369) o controle é "✎ Editar foto" (envio de arquivo)
+  // e, com a foto do jogador em uso, "Usar a gravura da raça" — que manda o id com sufixo de corpo
+  // (raca:<raca>-feminino quando a arte só existe no outro corpo), o caso que o is_gallery_id aceita.
+  await p.setInputFiles("#ficha-aventura-retrato-seletor input[type=file]", path.resolve("static/art/banners/avesso-da-costura-1-768.webp"));
+  await p.waitForTimeout(2500);
   const avisoRetrato = await avisoDe(p, "#ficha-aventura-retrato-aviso");
   ok(/retrato atualizado/i.test(avisoRetrato), `retrato: a confirmação aparece dentro da ficha ("${avisoRetrato}")`);
+  ok((await lerHeroi(tokenA, heroiB.id)).retratoTipo === "upload", "retrato: a foto foi para o EXIBIDO (B)");
   ok((await fichaAtualId(p)) === heroiA.id, "retrato: o fichaAtual continua sendo o herói A (não trocou em silêncio)");
+  const idVolta = await p.evaluate(() => {
+    const b = document.querySelector("#ficha-aventura-retrato-seletor .retrato-voltar");
+    if (!b) return null;
+    b.click();
+    return b.dataset.galeria;
+  });
+  ok(idVolta !== null, `retrato: com a foto em uso, a ficha oferece voltar à gravura (${idVolta})`);
+  await p.waitForTimeout(2000);
+  const avisoVolta = await avisoDe(p, "#ficha-aventura-retrato-aviso");
+  const bVolta = await lerHeroi(tokenA, heroiB.id);
+  ok(/retrato atualizado/i.test(avisoVolta) && bVolta.retratoTipo === "galeria" && bVolta.retratoId === idVolta,
+    `retrato: a volta à gravura é aceita pelo servidor ("${avisoVolta}", ${bVolta.retratoTipo} ${bVolta.retratoId})`);
+  ok((await fichaAtualId(p)) === heroiA.id, "retrato: depois da volta, o fichaAtual continua sendo o herói A");
   await p.screenshot({ path: path.join(out, "nivel-mesa-depois.png") });
   ok(erros.length === 0, "mesa: nenhum erro de JavaScript" + (erros.length ? " — " + erros.join(" ;; ") : ""));
   await ctx.close();
