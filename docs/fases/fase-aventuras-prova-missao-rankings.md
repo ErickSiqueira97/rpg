@@ -15,6 +15,9 @@ Branch `caju/aventuras-prova-missao-rankings`, base `main` em `39f1dee` (pós-#3
       sugerida e liberada pro herói sem rank que descobriu a Guilda; o portão não muda)
 - [ ] 4. Recruta e "Pedir reavaliação" na aba Rankings (progresso da liga em Minha posição; bloco da Guilda com
       o botão, via pontes do app.js)
+- [ ] 4b. Item novo do Erick (21/12 22:15): o "Buscar pelo nome" só aparece dentro de um rank aberto — na vista
+      dos cartões de rank o campo some (não há lista pra filtrar); com o rank aberto, filtra só a lista dele;
+      ao voltar pros ranks, some de novo
 - [ ] 5. Guardas (pytest e checadores de tela) atualizados para a nova realidade
 - [ ] 6. Verificação local: pytest focado + vizinhança, JS, ruff, catraca, telas nas 3 resoluções
 - [ ] 7. Push, PR pronto, op de merge na fila

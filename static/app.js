@@ -2427,7 +2427,7 @@ async function cargaDoHeroi(nome, buscar) {
 }
 
 function painelAventuras() {
-  return import("/static/aventuras.js?v=3").then((m) => { modAventuras = m; m.atualizar(); return m; });
+  return import("/static/aventuras.js?v=4").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
 // vista: jogar, andamento, historico ou todas. alvo (opcional): o conteúdo que abre, já no rank dele.

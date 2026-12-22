@@ -36,12 +36,15 @@ def test_aba_saga_e_aba_missao_do_heroi_sairam():
     assert 'irParaTela("saga")' not in APP and '"hub-tab-missao"' not in APP
 
 
-def test_busca_por_nome_em_todos_os_ranks():
+def test_busca_por_nome_so_dentro_do_rank_aberto():
     desenhar = MOD.split("function desenhar() {")[1].split("\n}\n")[0]
-    # A busca vale para todos os ranks da visão, menos os trancados; tocar num rank limpa a busca.
+    # Decisão do Erick (21/12, 22:15): na vista dos cartões de rank não há lista para filtrar, então o campo
+    # nem aparece; com um rank aberto, a busca filtra só a lista dele. Tocar num rank limpa a busca.
     assert "const livres = itens.filter((x) => !trancaDoRank(x.rank, vista));" in desenhar
-    assert "const busca = achados(livres, campoBusca.value);" in desenhar
-    assert "const lista = busca || livres.filter((x) => x.rank === rank);" in desenhar
+    assert 'if (!rank) campoBusca.value = "";' in desenhar
+    assert "const busca = achados(doRank, campoBusca.value);" in desenhar
+    assert "const lista = busca || doRank;" in desenhar
+    assert '$("#aventuras-achar").hidden = !rank || !doRank.length;' in desenhar
     toque = MOD.split('querySelectorAll("#aventuras-ranks > button").forEach((b) => b.addEventListener("click"')[1].split("}));")[0]
     assert 'campoBusca.value = "";' in toque and "if (tranca) { avisar(tranca); return; }" in toque
     assert "semAcento(x.titulo).includes(p)" in MOD
@@ -116,7 +119,7 @@ def test_campanhas_vem_do_catalogo_de_aventuras_e_o_andamento_das_mesas():
 def test_painel_baixa_so_quando_abre():
     # A primeira tela é Heróis: o módulo de Aventuras não entra no carregamento inicial.
     assert "aventuras.js" not in HTML
-    assert 'import("/static/aventuras.js?v=3")' in APP
+    assert 'import("/static/aventuras.js?v=4")' in APP
 
 
 def test_ci_roda_o_painel():
