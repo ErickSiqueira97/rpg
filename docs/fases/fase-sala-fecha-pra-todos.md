@@ -62,3 +62,20 @@ transferência no ativo é decisão de desenho separada, a levar pro Erick. Nada
   (`aguardando_ci`); quem mergeia é o vigia, em squash, com o CI 16/16 verde no head relido.
 - **Checkpoint final:** frente concluída do lado da sessão. Nada pendente além do CI e do merge pelo vigia.
   A divergência do ativo (transferência do anfitrião no meio da campanha) fica pra decisão do Erick.
+
+## Correção pós-CI (mesa de reparos, 21/12 22:5x)
+
+O CI do PR #370 caiu nos jobs python 3.12/3.13; a verificação local da frente (arquivo novo + vizinhança)
+não pegou porque a falha mora num teste antigo: `test_saguao.py::test_sala_parada_fecha_em_30_min`.
+**Causa provada:** a limpeza nova marca os membros da sala fechada como `saiu`; as rotas que resolvem o
+membro ANTES de olhar o estado da sala (`_membro` levanta 404 para `saiu`) passaram a responder 404 a quem
+estava na mesa, onde o contrato antigo respondia pelo estado (409) — no teste, o `aceitar` da convidada
+após o fechamento por inatividade: 404 em vez de 409.
+**Correção:** as sete rotas nesse formato (aceitar, adiar, sair e sozinho em `grupo_convites.py`; retomar,
+trocar_heroi e chat em `grupo_mesa.py`) resolvem o membro por `_membro_ou_fechou` — o mesmo caminho que a
+frente já tinha criado para o `ver()`. Fora de sala `cancelado`, o comportamento é idêntico ao de antes
+(cai no `_membro` comum); quem nunca esteve na mesa segue com 404.
+**Regressão:** `test_sala_fechada_responde_pelo_estado_nao_por_404` no arquivo de testes da frente cobre
+aceitar/adiar/chat (409), o 404 de quem nunca esteve na mesa e o sair (200) após o fechamento.
+Verificação: saguao + sala_fecha + mesa_unica + convite_mesa = 48/48; lote da família grupo/mesa (46
+arquivos) re-rodado verde; ruff limpo; catraca exit 0.

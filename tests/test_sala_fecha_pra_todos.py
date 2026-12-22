@@ -129,6 +129,34 @@ async def test_sala_parada_30_min_fecha_pra_todos(jogo):
 
 
 @pytest.mark.asyncio
+async def test_sala_fechada_responde_pelo_estado_nao_por_404(jogo):
+    """Regressão do CI (mesa de reparos, 21/12): a faxina marca os membros 'saiu', e as rotas que resolvem o
+    membro ANTES de olhar o estado da sala passaram a responder 404 a quem estava na mesa — o contrato antigo
+    era responder pelo estado (409). Quem estava na sala no fechamento (fechamentoMesa) volta a receber a
+    resposta do estado em aceitar/adiar/chat, sem perder o aviso do fim."""
+    # Sala que fecha por inatividade com o convidado ainda sem aceitar (o caso do test_saguao).
+    r = await jogo.post("erick", "/api/grupos", {"historiaId": HISTORIA, "personagemId": jogo.p["erick"]["c"],
+                                                 "convidados": ["rizzo"]})
+    assert r.status_code == 200, r.text
+    gid = r.json()["id"]
+    jogo.clock.t += SALA_INATIVA_SEGUNDOS + 1
+    assert (await jogo.ver("rizzo", gid)).json()["estado"] == "cancelado"  # a visita roda a faxina
+    assert (await jogo.post("rizzo", f"/api/grupos/{gid}/aceitar", {"personagemId": jogo.p["rizzo"]["c"]})).status_code == 409
+    assert (await jogo.post("rizzo", f"/api/grupos/{gid}/adiar")).status_code == 409
+    assert (await jogo.post("rizzo", f"/api/grupos/{gid}/chat", {"texto": "ainda estão aí?"})).status_code == 409
+    # Quem nunca esteve na mesa segue com 404 nessas mesmas rotas.
+    assert (await jogo.post("caio", f"/api/grupos/{gid}/aceitar", {"personagemId": jogo.p["caio"]["c"]})).status_code == 404
+
+    # Sala fechada pelo anfitrião com o convidado sentado: o sair dele responde ok (200), não um 404 —
+    # e a tela que ele abre em seguida é a do fim, com o aviso.
+    gid = await jogo.sala_com("erick", "rizzo")
+    assert (await jogo.post("erick", f"/api/grupos/{gid}/sair")).status_code == 200
+    r = await jogo.post("rizzo", f"/api/grupos/{gid}/sair")
+    assert r.status_code == 200 and r.json()["ok"] is True, r.text
+    assert (await jogo.ver("rizzo", gid)).json()["estado"] == "cancelado"
+
+
+@pytest.mark.asyncio
 async def test_desconexao_breve_nao_tira_ninguem_da_mesa(jogo):
     """Sem sair(), dentro dos 30 min: a sala segue aberta e todos sentados. Quem olha a sala a mantém viva."""
     gid = await jogo.sala_com("erick", "rizzo")
