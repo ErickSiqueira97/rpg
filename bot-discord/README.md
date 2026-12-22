@@ -34,7 +34,7 @@ bot para o `start` definitivo é um host com saída direta — o natural é o **
    `RPG_BOT_SEGREDO` configurado no painel do jogo — lado do Caju;
 2. Criar e iniciar o **app do bot no EasyPanel** a partir deste repositório (ver a seção
    **Deploy no EasyPanel** abaixo) — passo do Caju no navegador;
-3. `MESA_ID` da sessão — ou `!narrar <id-da-mesa>` ao vivo no dia.
+3. `MESA_ID` da sessão — ou `!narrar <código-da-sala>` ao vivo no dia.
 
 ## Como ele funciona
 
@@ -67,7 +67,7 @@ EasyPanel**. O pacote está pronto nesta pasta:
    `bot-discord/` é a raiz do app); nenhum domínio/porta precisa ser exposto — o bot só faz saída;
 2. Preencher as variáveis de ambiente do app (tabela abaixo) e dar deploy/start;
 3. Conferir no log do app a linha `bot ligado como RPG Multiverso Narrador#0189`;
-4. Prova de presença: com a sessão aberta, `!narrar <id-da-mesa>` num chat de texto do servidor
+4. Prova de presença: com a sessão aberta, `!narrar <código-da-sala>` num chat de texto do servidor
    e o bot entra no canal **Jogos** e narra.
 
 **Variáveis do app no painel:**
@@ -79,7 +79,7 @@ EasyPanel**. O pacote está pronto nesta pasta:
 | `DISCORD_GUILD_ID` | `1578766210970034410` (servidor RPG Multiverso) |
 | `DISCORD_CANAL_VOZ_ID` | `1578766211955564570` (canal **Jogos**; o **Lobby** é `1578766211955564569`) |
 | `JOGO_URL` | `https://rpgmultiverso.com.br` (é o padrão do código; pode omitir) |
-| `MESA_ID` | Opcional — o id da mesa da sessão; sem ele, `!narrar <id>` na hora |
+| `MESA_ID` | Opcional — o código da sala (ou o id da mesa); sem ele, `!narrar <código-da-sala>` na hora |
 | `AUTO_LIGAR` | Opcional — `1` (com `MESA_ID` preenchido) faz ele entrar narrando ao subir |
 | `VOZ_MOTOR`, `VOZ_NOME`, `VOZ_VELOCIDADE`, `INTERVALO_SEGUNDOS`, `BOT_DONO_DISCORD_ID` | Opcionais — padrões do código servem (voz `santa_narrador`) |
 
@@ -97,7 +97,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # uma vez s
 
 E no chat de texto do servidor do Discord:
 
-- `!narrar` — entra na call e narra a mesa do `.env` (ou `!narrar <id-da-mesa>` para outra mesa);
+- `!narrar` — entra na call e narra a mesa do `.env` (ou `!narrar <código-da-sala>` para outra mesa).
+  O código da sala é o do link do saguão (botão **Copiar link**: `.../?sala=<código>`); dá para colar o
+  link inteiro. Vale com a sala esperando gente ou com a partida já rolando, enquanto o link vale (24 h);
+  ao ligar, o bot passa a seguir a mesa pelo id interno, então a narração não para quando o link vence;
 - `!calar` — para de narrar, limpa a fila e sai da call;
 - `!status` — diz o que ele está fazendo.
 
@@ -112,7 +115,7 @@ Copie `.env.example` para `.env` e preencha. Situação dos campos (detalhes na 
 | `DISCORD_TOKEN` | O aplicativo/bot criado no portal do Discord (Caju, pelo cofre) | Preenchido |
 | `DISCORD_GUILD_ID`, `DISCORD_CANAL_VOZ_ID` | IDs do servidor e do canal de voz (ou `descoberta.py`) | Preenchidos (servidor RPG Multiverso, canal Jogos) |
 | `JOGO_BOT_SEGREDO` | O mesmo valor do `RPG_BOT_SEGREDO` no servidor do jogo (gerado pelo Caju) | Preenchido aqui; falta o par no painel do jogo |
-| `MESA_ID` | O id da mesa da sessão (aparece na tela/endereço da mesa) | Preencher no dia (ou `!narrar <id>`) |
+| `MESA_ID` | O código da sala (link do saguão) ou o id da mesa | Opcional (no dia, `!narrar <código-da-sala>`) |
 
 O bot também precisa ser **convidado** para o servidor com as permissões de ver canal, conectar e
 falar no canal de voz.

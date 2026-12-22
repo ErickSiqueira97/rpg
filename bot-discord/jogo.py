@@ -6,11 +6,24 @@ cabeçalho X-Chave-Bot — o mesmo valor do RPG_BOT_SEGREDO no servidor e do JOG
 
 from __future__ import annotations
 
+from urllib.parse import parse_qs, quote, urlsplit
+
 import aiohttp
 
 
 class JogoErro(Exception):
     pass
+
+
+def codigo_da_sala(texto: str) -> str:
+    """O código da sala dentro do que foi digitado: o código puro ou o link do saguão colado inteiro
+    (``https://.../?sala=<código>``; o Discord às vezes embrulha o link em ``<...>``)."""
+    texto = (texto or "").strip().strip("<>").strip()
+    if "sala=" in texto:
+        valores = parse_qs(urlsplit(texto).query).get("sala") or parse_qs(texto.split("?", 1)[-1]).get("sala")
+        if valores:
+            return valores[0].strip()
+    return texto
 
 
 class ClienteJogo:
@@ -30,10 +43,27 @@ class ClienteJogo:
         if self._sessao is not None and not self._sessao.closed:
             await self._sessao.close()
 
+    async def resolver_mesa(self, codigo: str) -> str | None:
+        """O id interno da mesa a partir do que o anfitrião tem: o código da sala, o link inteiro colado
+        (``.../?sala=<código>``) ou o próprio id. None: o jogo não reconhece (código errado ou vencido).
+        Daí em diante o bot acompanha pelo id, que não vence junto com o link da sala (24 h)."""
+        codigo = codigo_da_sala(codigo)
+        if not codigo:
+            return None
+        http = await self._http()
+        async with http.get(f"{self.base}/api/bot/mesas/{quote(codigo, safe='')}/narracao",
+                            params={"desde": "0"}) as resposta:
+            if resposta.status == 404:
+                return None
+            if resposta.status != 200:
+                raise JogoErro(f"narracao respondeu {resposta.status} (sala {codigo[:6]}…)")
+            dados = await resposta.json()
+        return str(dados.get("mesa") or codigo)
+
     async def narracoes_novas(self, mesa_id: str, desde: int) -> tuple[list[dict], int]:
         """As narrações da mesa depois do id dado: (mensagens, ultimoId)."""
         http = await self._http()
-        async with http.get(f"{self.base}/api/bot/mesas/{mesa_id}/narracao",
+        async with http.get(f"{self.base}/api/bot/mesas/{quote(mesa_id, safe='')}/narracao",
                             params={"desde": str(desde)}) as resposta:
             if resposta.status != 200:
                 raise JogoErro(f"narracao respondeu {resposta.status} (mesa {mesa_id})")
