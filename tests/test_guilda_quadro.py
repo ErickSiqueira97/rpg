@@ -258,12 +258,13 @@ async def test_api_grupo_cada_membro_precisa_do_rank(tmp_path, monkeypatch):
 
 
 def test_selo_do_rank_fora_do_hub():
-    # A faixa da Guilda saiu da tela do herói (21/12). "Sem rank · a Prova abre os contratos" mora no próximo passo de
-    # Aventuras; o rank de quem já tem fica na Ficha do herói (registro "Guilda", perfis.js), sem segunda casa.
+    # A faixa da Guilda saiu da tela do herói (21/12) e os botões do topo de Aventuras saíram na decisão das
+    # 22:04: "Sem rank · a Prova abre os contratos" mora no bloco da Guilda da aba Rankings (rankings.js,
+    # alimentado pela ponte do app.js); o rank de quem já tem fica na Ficha do herói (perfis.js), sem 2ª casa.
     html = Path("static/index.html").read_text(encoding="utf-8")
     js = Path("static/app.js").read_text(encoding="utf-8")
     perfis = Path("static/perfis.js").read_text(encoding="utf-8")
-    assert 'id="hub-rank"' not in html and 'id="aventuras-proximo-texto"' in html
-    passo = js.split("function atualizarProximoPasso()")[1].split("function selecionarPersonagem")[0]
-    assert "#aventuras-proximo-texto" in passo and "guilda.rotulo" in passo
+    rk = Path("static/rankings.js").read_text(encoding="utf-8")
+    assert 'id="hub-rank"' not in html and 'id="aventuras-proximo-texto"' not in html
+    assert "Sem rank · a Prova da Guilda abre os contratos" in rk and "window.rpgGuildaDoHeroi" in js
     assert '["guilda", "Guilda", (c.guilda && c.guilda.rank) || "—"' in perfis

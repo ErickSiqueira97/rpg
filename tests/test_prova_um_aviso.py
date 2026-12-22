@@ -20,12 +20,12 @@ def test_sem_banner_da_prova_na_tela_de_aventuras():
     assert ">Ir à Prova</button>" not in html and "aventuras-aviso-prova" not in html
     assert '"Ir à Prova"' not in AVENTURAS and "aventuras-aviso-prova" not in AVENTURAS
     assert "avisoDaProva" not in AVENTURAS and ".aviso-prova" not in UX
-    # A faixa da Guilda saiu da tela do herói (21/12); o botão da Prova mora no próximo passo do topo de Aventuras,
-    # só para o herói sem rank, e é o único botão "Fazer a Prova" do jogo.
+    # A faixa da Guilda saiu da tela do herói (21/12) e, na decisão das 22:04, o botão "Fazer a Prova" saiu do
+    # jogo: a Prova se alcança pelo cartão de missão dela no rank E, como qualquer missão (a sugerida do quadro).
     assert "guilda-faixa" not in UX and 'id="guilda-faixa"' not in html
     assert 'id="hub-tab-missao"' not in html
-    assert 'document.querySelector("#aventuras-prova").hidden = !semRank;' in APP
-    assert html.count(">Fazer a Prova</button>") == 1
+    assert 'id="aventuras-prova"' not in html and ">Fazer a Prova</button>" not in html
+    assert "m.sugerida" in AVENTURAS  # abrirGuilda segue abrindo o detalhe da missão sugerida (a Prova)
 
 
 def test_um_botao_da_prova_na_tela_do_heroi():

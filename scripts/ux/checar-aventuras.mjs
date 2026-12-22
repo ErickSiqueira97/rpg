@@ -8,9 +8,12 @@
 //     objetivos e, no rodapé preso, as ações, sem dificuldade; a campanha mostra o mapa de cada noite. Abrir e fechar (×,
 //     fundo, Esc, voltar) não mexem na lista (mesmos nós, mesma altura do cartão, mesma rolagem) nem pedem ao servidor; o foco
 //     fica preso na janela e volta ao "Detalhes" do cartão; no celular ela ocupa quase a tela, no desktop fica centrada;
-//   - a busca por nome acha em qualquer rank;
+//   - a busca por nome só existe dentro de um rank aberto (decisão do Erick, 21/12 22:15): na vista dos cartões
+//     de rank o campo não aparece; com o rank aberto, ele filtra só a lista daquele rank;
 //   - o portão do jogador novo (20/12), com a resposta real do servidor: antes da primeira missão, só o Farol abre e a Prova
 //     não aparece; depois dela, a Prova vem primeiro no rank E e é a única aberta;
+//   - sem o cartão dos botões no topo de Aventuras (decisão do Erick, 21/12 22:04): nada de "Fazer a Prova",
+//     Recruta ou reavaliação ali — a Prova é o cartão de missão do rank E e o resto mora em Rankings;
 //   - "Iniciar" cria a aventura (a Prova, com o herói que já concluiu o Farol); "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
 //     mesa aparece em Em andamento;
 //   - nenhuma caixa dentro de caixa no painel (regra 10): nenhum elemento com borda nos quatro lados dentro de outro
@@ -98,6 +101,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
 
   const antigas = await p.evaluate(() => ["#tela-tab-saga", "#tela-saga", "#hub-tab-missao", "#hub-painel-missao", "#tela-tab-grupo", "#tela-grupo"].filter((s) => document.querySelector(s)));
   ok(!antigas.length, `${tag}: aba Saga, aba Campanha e aba Missão do herói fora${antigas.length ? " (" + antigas.join(", ") + ")" : ""}`);
+  const cartaoBotoes = await p.evaluate(() => ["#aventuras-proximo", "#aventuras-prova", "#aventuras-liga", "#aventuras-reavaliar"].filter((s) => document.querySelector(s)));
+  ok(!cartaoBotoes.length, `${tag}: Aventuras sem o cartão dos botões no topo — abre direto nas vistas e nos ranks${cartaoBotoes.length ? " (" + cartaoBotoes.join(", ") + ")" : ""}`);
 
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
   await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
@@ -128,6 +133,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(Math.max(...larguras) - Math.min(...larguras) <= 1 && 6 % colunas === 0 && Math.min(...topo.ranks.map((r) => r.h)) >= 88, `${tag}: ranks grandes e iguais, em linhas cheias (${colunas} por linha, ${larguras[0]}×${topo.ranks[0].h})`);
   ok(topo.avisos <= 1 && !topo.srd, `${tag}: no máximo um aviso da Prova e sem "Licença SRD" na tela de jogar`);
   ok(!(await p.evaluate(() => document.querySelector("#aventuras-ranks [data-bloqueado], #aventuras-ranks [aria-disabled]"))), `${tag}: sem o campo do servidor, nenhum rank com cadeado`);
+  ok(!(await p.evaluate(() => document.querySelector("#aventuras-achar").checkVisibility())),
+    `${tag}: na vista dos cartões de rank, o "Buscar pelo nome" não aparece — ele só existe dentro de um rank aberto`);
   await p.screenshot({ path: `${out}/ranks-${tag}.png` });
 
   // Cada rank: uma lista só, com tudo o que o servidor tem naquele rank, sem repetir. Para jogar e Todas.
@@ -143,6 +150,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       const livro = await p.evaluate(() => { const l = document.querySelector("#aventuras-livro"); return l.checkVisibility() && l.getBoundingClientRect().height; });
       ok(itens.length > 0 && !faltam.length && itens.every((x) => x.rank === r) && conta.every((n) => n === itens.length) && livro >= 44,
         `${tag} ${vista}: rank ${r} com ${itens.length} aventuras numa lista só, com o Livro dos Achados${faltam.length ? " (faltam " + faltam.slice(0, 4).join(", ") + ")" : ""}`);
+      if (vista === "jogar" && r === "E") ok(await p.evaluate(() => document.querySelector("#aventuras-achar").checkVisibility()),
+        `${tag} ${vista}: com o rank E aberto, o campo de busca aparece`);
       vistos.push(...itens);
       if (vista === "jogar" && r === "S") await p.screenshot({ path: `${out}/rank-s-${tag}.png` });
     }
@@ -307,13 +316,25 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await fecharJanela();
   }
 
-  // Busca: sem acento, em qualquer rank.
+  // Busca: só dentro do rank aberto, filtrando a lista dele; sem acento. O torneio mora num rank só:
+  // acha o rank dele abrindo um por um, e a busca roda lá dentro.
   const campo = "#aventuras-achar input";
+  await abrirVista("jogar");
+  let rankDoTorneio = null;
+  for (const r of "EDCBAS") { await abrirRank(r); if ((await lista()).some((x) => x.titulo === "O torneio da taça rachada")) { rankDoTorneio = r; break; } }
+  ok(Boolean(rankDoTorneio), `${tag}: o torneio da taça rachada está na lista do rank ${rankDoTorneio}`);
   await p.fill(campo, "TORNEIO da taca"); await p.waitForTimeout(600);
   const t = await lista();
-  ok(t.length === 1 && t[0].titulo === "O torneio da taça rachada", `${tag}: a busca acha pelo nome, sem acento e em qualquer rank (${t.map((x) => x.titulo).join(", ")})`);
+  ok(t.length === 1 && t[0].titulo === "O torneio da taça rachada", `${tag}: dentro do rank ${rankDoTorneio}, a busca acha pelo nome, sem acento (${t.map((x) => x.titulo).join(", ")})`);
   await p.screenshot({ path: `${out}/busca-${tag}.png` });
   await p.fill(campo, ""); await p.waitForTimeout(500);
+  // De volta à vista dos cartões de rank (página recarregada, nenhum rank escolhido): o campo some de novo.
+  await p.reload(); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(500);
+  ok(!(await p.evaluate(() => document.querySelector("#aventuras-achar").checkVisibility())),
+    `${tag}: de volta aos cartões de rank, o campo de busca some de novo`);
 
   // Regra 10: nenhuma caixa (borda nos quatro lados) dentro de outra caixa no painel.
   const aninhadas = await p.evaluate(() => {

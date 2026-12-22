@@ -697,7 +697,7 @@ function saindo() { abrindo++; if (aberto) fecharDetalhe({ semFoco: true }); } /
 const campoBusca = no("input");
 campoBusca.type = "search";
 campoBusca.placeholder = "Buscar pelo nome";
-campoBusca.setAttribute("aria-label", "Buscar aventura pelo nome, em todos os ranks");
+campoBusca.setAttribute("aria-label", "Buscar aventura pelo nome no rank aberto");
 campoBusca.autocomplete = "off";
 campoBusca.enterKeyHint = "search";
 let espera = null;
@@ -757,8 +757,12 @@ function desenhar() {
   const itens = semHeroi && doCatalogo ? [] : naVista;
   const livres = itens.filter((x) => !trancaDoRank(x.rank, vista));
   const rank = rankEscolhido(vista, itens);
-  const busca = achados(livres, campoBusca.value);
-  const lista = busca || livres.filter((x) => x.rank === rank);
+  // A busca só existe dentro de um rank aberto (decisão do Erick, 21/12 22:15): na vista dos cartões de rank
+  // não há lista para filtrar, então o campo nem aparece — e, com o rank aberto, filtra só a lista dele.
+  if (!rank) campoBusca.value = "";
+  const doRank = livres.filter((x) => x.rank === rank);
+  const busca = achados(doRank, campoBusca.value);
+  const lista = busca || doRank;
   const andamento = vista === "andamento" ? itens.length : daVista("andamento", todos).length;
 
   const foto = JSON.stringify([vista, rank, semHeroi, campoBusca.value, andamento, painel.ranks, window.rpgCota.esgotado(cotaTurnosHoje),
@@ -768,17 +772,17 @@ function desenhar() {
   $("#aventuras-painel").removeAttribute("aria-busy");
 
   $("#aventuras-andamento-conta").textContent = andamento || "";
-  desenharRanks(vista, itens, busca ? null : rank);
+  desenharRanks(vista, itens, rank);
   avisar(semHeroi && doCatalogo ? "" : busca ? plural(busca.length, "aventura", "aventuras") + " com esse nome."
     : !rank && livres.length ? "Escolha um rank para ver as aventuras dele." : "");
   $("#aventuras-heroi").hidden = !doCatalogo || !(fichasAtuais || []).some((f) => !f.adormecido);
   $("#jogar-vazio").hidden = !(semHeroi && doCatalogo);
-  $("#aventuras-achar").hidden = !livres.length;
+  $("#aventuras-achar").hidden = !rank || !doRank.length;
 
   const secao = $("#aventuras-rank");
-  secao.hidden = !busca && !rank;
+  secao.hidden = !rank;
   const titulo = $("#aventuras-rank-titulo");
-  titulo.replaceChildren(busca ? "Busca" : "Rank " + rank, " ", no("small", "secao-conta", String(lista.length)));
+  titulo.replaceChildren("Rank " + rank, " ", no("small", "secao-conta", String(lista.length)));
   const livro = $("#aventuras-livro");
   livro.hidden = Boolean(busca) || semHeroi;
   livro.onclick = () => import("/static/achados.js?v=3").then((m) => m.abrir(api, cidadePersonagemId, rank)).catch((erro) => say(erro.message));
@@ -788,7 +792,7 @@ function desenhar() {
   $("#aventuras-lista").replaceChildren(...nos);
   const vazia = $("#aventuras-lista-vazia");
   vazia.hidden = lista.length > 0;
-  vazia.textContent = busca ? "Nenhuma aventura com esse nome nesta visão." : VAZIO[vista] + " no rank " + rank + ".";
+  vazia.textContent = busca ? "Nenhuma aventura com esse nome no rank " + rank + "." : VAZIO[vista] + " no rank " + rank + ".";
 
   const nada = !itens.length && !doCatalogo;
   $("#aventuras-vazio").hidden = !(nada && vista === "andamento");

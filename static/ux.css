@@ -1070,21 +1070,6 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
 /* Abandonar (só em andamento): sozinho na linha de baixo, longe do Continuar. */
 #lobby .carta-acoes > .carta-abandonar { flex-basis: 100%; }
 
-/* Próximo passo na Guilda, no topo de Aventuras (21/12: a faixa da Guilda saiu da tela do herói). Plano, pela Regra 10:
-   sem moldura nem fundo; a borda é só dos botões. Só aparece para quem precisa (sem rank, recruta, reavaliação). */
-#lobby .aventuras-proximo {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-grupo) var(--espaco);
-  margin: 0 0 var(--espaco);
-}
-#lobby .aventuras-proximo[hidden], #lobby .aventuras-proximo [hidden] { display: none; }
-#lobby .aventuras-proximo-texto { min-width: 0; margin: 0; color: var(--tinta-suave); }
-#lobby .aventuras-proximo-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); }
-#lobby .aventuras-proximo-acoes > button { margin: 0; }
-@media (max-width: 40rem) {
-  #lobby .aventuras-proximo { flex-direction: column; align-items: stretch; }
-  #lobby .aventuras-proximo-acoes > button { flex: 1 1 0; }
-}
-
 /* Regra 5 nas sugestões da cena: no celular, uma coluna de largura total, todas inteiras e da mesma
    altura (antes a fileira estourava a tela e a 3ª sugestão ficava invisível). No computador, lado a
    lado, quebrando linha quando falta espaço. */
