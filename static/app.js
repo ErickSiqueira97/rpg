@@ -1689,7 +1689,7 @@ let lojaJsCarregando = null;
 function carregarLojaJs() {
   lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/loja.js?v=12";
+    script.src = "/static/loja.js?v=13";
     script.onload = pronto;
     script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
     document.head.append(script);
@@ -1764,7 +1764,7 @@ let diamantesCarregando = null;
 function carregarDiamantes() {
   diamantesCarregando = diamantesCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/diamantes.js?v=8";
+    script.src = "/static/diamantes.js?v=9";
     script.onload = pronto;
     script.onerror = () => { diamantesCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a compra de Diamantes agora. Tente de novo.")); };
     document.head.append(script);
