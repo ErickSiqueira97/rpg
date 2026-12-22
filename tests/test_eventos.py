@@ -159,8 +159,12 @@ def _base(tmp_path: Path, nome: str, eventos_env: str) -> Settings:
 async def test_api_com_evento_no_ar_tem_portal_e_chamada(tmp_path, com_teste):
     aventuras, topo, _ = await _payloads(_base(tmp_path, "no-ar", "teste-natal"), _ts("2026-12-25"), tmp_path)
     assert aventuras["evento"]["portal"]["acao"] == {"tipo": "abrirMissao", "id": MISSAO}
+    from app.missions import CATALOG
+
     assert topo["evento"] == {"id": "teste-natal", "titulo": "Teste", "chamada": "Participe do evento de teste",
-                              "sigla": "ES", "missaoId": MISSAO, "fim": "2027-01-06", "ate": "até 06/01"}
+                              "sigla": "ES", "missaoId": MISSAO,
+                              "missoes": [{"id": MISSAO, "titulo": CATALOG[MISSAO].title}],
+                              "fim": "2027-01-06", "ate": "até 06/01"}
     # A lista do sininho (todos os eventos no ar) acompanha a chamada: é ela que o painel do sino mostra.
     assert topo["eventos"] == [topo["evento"]]
     # O portal também carrega a marca do evento.

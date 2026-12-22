@@ -113,18 +113,23 @@
     const lista = $("#avisos-lista");
     if (!lista) return;
     // Eventos no ar (app/eventos.py; desenho do Erick, 21/12): a lista mora aqui, no painel do sino — cada
-    // evento com nome, chamada, prazo e o "Entrar no portal"; eles entram na conta do selo e o sino pulsa
-    // (a classe com-evento, posta pelo app.js). Sem evento no ar, a seção some e o sino fica quieto.
+    // MISSÃO do evento com nome, chamada, prazo e o "Entrar no portal" (o evento pode ter mais de uma: a
+    // missão solo e a mesa, como o cervo e o Krampus no Grimdale); eles entram na conta do selo e o sino
+    // pulsa (a classe com-evento, posta pelo app.js). Sem evento no ar, a seção some e o sino fica quieto.
     const eventos = (window.rpgEventosNoAr || []).filter((e) => e && e.missaoId);
     const secaoEventos = $("#avisos-eventos");
     const listaEventos = $("#avisos-eventos-lista");
     if (secaoEventos && listaEventos) {
       listaEventos.replaceChildren();
       eventos.forEach((e) => {
-        listaEventos.append(itemPendencia(
-          e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : ""),
-          "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(e.missaoId); }, true,
-        ));
+        const destinos = (e.missoes && e.missoes.length) ? e.missoes : [{ id: e.missaoId, titulo: "" }];
+        destinos.forEach((m, i) => {
+          listaEventos.append(itemPendencia(
+            i === 0 ? e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : "")
+                    : e.titulo + " · " + (m.titulo || m.id) + (e.ate ? " · " + e.ate : ""),
+            "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(m.id); }, true,
+          ));
+        });
       });
       secaoEventos.hidden = !eventos.length;
     }
