@@ -632,17 +632,48 @@ def _fold(texto: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", str(texto).casefold()) if not unicodedata.combining(c))
 
 
-def circulo_maximo(sheet: dict) -> int:
-    """Mesmo teto de círculo que o motor usa em `_technique`."""
-    from app.engine.sheet import circle_max
+# Tiers de círculo por reserva (Árvore A1 PR5; Decisão 1 da Missão 7 do Astra, aprovada pelo Erick):
+# o nível em que cada círculo abre, por reserva. Plena e pacto dividem a escada; a meia abre os mesmos
+# círculos 6–8 níveis depois; marcial e sem reserva param no 1º círculo. A elegibilidade
+# (`circulo_maximo`) e a execução (`circulo_cobrado`) leem ESTA tabela — uma decisão só, nos dois
+# lugares (antes a escada vivia espalhada: PLENA_CIRCLE/MEIA_CIRCLE no motor, os ramos marcial e
+# "nenhuma" escritos à mão aqui, e a cobrança tratando "nenhuma" como teto 5).
+TIERS_CIRCULO = {
+    "plena": {0: 1, 1: 1, 2: 3, 3: 5, 4: 7, 5: 9},
+    "pacto": {0: 1, 1: 1, 2: 3, 3: 5, 4: 7, 5: 9},
+    "meia": {0: 1, 1: 1, 2: 5, 3: 9, 4: 13, 5: 17},
+    "marcial": {0: 1, 1: 1},
+    "nenhuma": {0: 1, 1: 1},
+}
 
-    reserva = str(sheet.get("reserva") or "nenhuma")
-    nivel = int(sheet.get("nivel") or 1)
-    if reserva in {"plena", "meia", "pacto"}:
-        return max(1, circle_max(reserva, nivel))
-    if reserva == "marcial":
-        return 1
-    return 1 if sheet.get("viaId") else 0
+
+def nivel_do_tier(reserva: str, circulo: int) -> int | None:
+    """O nível em que o círculo abre para a reserva, pela tabela (None = essa reserva nunca alcança).
+
+    É a leitura crua da tabela; a resposta para uma ficha concreta (que considera a Via) é
+    `nivel_do_circulo`."""
+    return TIERS_CIRCULO.get(str(reserva or "nenhuma"), {}).get(int(circulo))
+
+
+def tier_da_ficha(sheet: dict) -> int:
+    """O círculo mais alto que a ficha alcança (o tier dela), pela tabela explícita por reserva.
+
+    Marcial para no 1º para sempre: a execução dele cobra 1 PE por técnica, então aprender acima
+    disso seria poder que o motor cobra diferente do que a carta diz. Sem reserva, idem quando a
+    ficha tem Via; sem Via, 0 (a ficha não usa técnicas). Reserva desconhecida cai na régua de
+    sem reserva, como o `circulo_maximo` de antes fazia."""
+    reserva = str((sheet or {}).get("reserva") or "nenhuma")
+    if reserva not in TIERS_CIRCULO:
+        reserva = "nenhuma"
+    if reserva == "nenhuma" and not (sheet or {}).get("viaId"):
+        return 0
+    nivel = int((sheet or {}).get("nivel") or 1)
+    return max(c for c, abre in TIERS_CIRCULO[reserva].items() if nivel >= abre)
+
+
+def circulo_maximo(sheet: dict) -> int:
+    """Mesmo teto de círculo que o motor usa em `_technique`: o tier da ficha."""
+    return tier_da_ficha(sheet)
 
 
 def atributo_sem_via(sheet: dict, attributes: dict | None = None) -> str:
@@ -735,22 +766,33 @@ def limite_deck(sheet: dict, attributes: dict) -> int:
 
 
 def circulo_cobrado(circulo: int, sheet: dict) -> int:
-    """O círculo que o motor cobra: limitado pela reserva (plena/meia/pacto pelo nível, marcial no 1º)."""
-    from app.engine.sheet import circle_max
+    """O círculo que o motor cobra: o da técnica, limitado pelo tier da ficha — a mesma tabela que a
+    elegibilidade consulta (antes, ficha sem reserva era cobrada como se alcançasse o círculo 5)."""
+    return min(int(circulo), tier_da_ficha(sheet))
 
-    c = int(circulo)
-    reserva = str((sheet or {}).get("reserva") or "")
-    if reserva in {"plena", "meia", "pacto"}:
-        return min(c, max(1, circle_max(reserva, int((sheet or {}).get("nivel") or 1))))
-    if reserva == "marcial":
-        return min(c, 1)
-    return min(c, 5)
+
+# Área ofensiva paga +1 PE (Árvore A1 PR5; Decisão 6 da Missão 7 do Astra, aprovada pelo Erick):
+# acertar vários inimigos de uma vez custa um ponto a mais de fôlego.
+SOBRETAXA_AREA = 1
+
+
+def area_ofensiva(tecnica: dict) -> bool:
+    """Área que causa dano: modo área com tipo de dano. Área sem dano (condição, ex.: Canção de
+    Ninar) fica fora da sobretaxa, como a decisão manda."""
+    return str((tecnica or {}).get("modo") or "") == "area" and bool((tecnica or {}).get("dano"))
 
 
 def custo_da_tecnica(tecnica: dict, sheet: dict) -> int:
     """Fase 1d ("custo de PE do painel"): uma conta só para o painel, a carta e a cobrança. O painel usava o círculo
-    da técnica e o motor cobrava o círculo limitado; agora os três usam o círculo cobrado."""
-    return custo_pe(circulo_cobrado(int(tecnica["circulo"]), sheet), str((sheet or {}).get("reserva") or ""))
+    da técnica e o motor cobrava o círculo limitado; agora os três usam o círculo cobrado.
+    Área ofensiva soma a sobretaxa — menos a reserva marcial, cuja execução é "círculo 1 a 1 PE"
+    pela Decisão 1 da Missão 7: a sobretaxa é da tabela padrão de PE (C1 2→3, C2 3→4, C3 5→6,
+    C4 6→7, C5 7→8). Truque (custo 0) não é sobretaxado."""
+    reserva = str((sheet or {}).get("reserva") or "")
+    custo = custo_pe(circulo_cobrado(int(tecnica["circulo"]), sheet), reserva)
+    if custo > 0 and reserva != "marcial" and area_ofensiva(tecnica):
+        custo += SOBRETAXA_AREA
+    return custo
 
 
 def deck(sheet: dict) -> list[str]:
