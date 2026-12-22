@@ -18,6 +18,8 @@ class AtoGrupo:
     # O que o inimigo final chama por rodada quando é invocador ({nome, vida, ca, ataque, dado, danoMod, tipoDano,
     # anuncio com "{onde}"}). Vazio: o Eco do sino da Grande Contenção.
     invocado: dict = field(default_factory=dict)
+    # Chefe que não cai no dano até a mesa resolver um puzzle declarado (app/mesa_couraca.py; a mesa do Krampus).
+    couraca: dict = field(default_factory=dict, hash=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -39,3 +41,7 @@ class CampanhaGrupo:
     rank_minimo: str | None = None
     # Arcos de docs/referencias que o roteiro usou (ids do mapeamento.json, ex.: "A15"). Só contagem.
     arco_origem: tuple[str, ...] = ()
+    # Exclusivo de mesa no fim da campanha (selo ou título, nunca poder), como o das missões em mesa.
+    selo_mesa: dict = field(default_factory=dict, hash=False, compare=False)
+    # O texto do fim quando todos caem (vazio: "Todos os heróis caíram").
+    derrota: str = ""

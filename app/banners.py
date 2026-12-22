@@ -181,6 +181,8 @@ _PREVISTAS: dict[str, str] = {
     "grupo-patibulo-1": "grupo-patibulo-1.webp",
     "grupo-patibulo-2": "grupo-patibulo-2.webp",
     "grupo-patibulo-3": "grupo-patibulo-3.webp",
+    # Evento Grimdale, batida 2: a mesa do Krampus (banner-krampus-v2, aprovado; docs/fases/fase-grimdale-krampus-mesa.md).
+    "grupo-krampus": "grupo-krampus.webp",
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (

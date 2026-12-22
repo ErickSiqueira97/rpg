@@ -110,7 +110,7 @@
     "D": 3,
     "C": 3,
     "B": 3,
-    "A": 5,
+    "A": 6,
     "S": 5,
     "S+": 0
    },
@@ -148,7 +148,7 @@
     "D": 3,
     "C": 3,
     "B": 3,
-    "A": 5,
+    "A": 6,
     "S": 5,
     "S+": 1
    },
@@ -3583,6 +3583,25 @@
     "virada": "Rimo-Pardo não amaldiçoou a vila: ele só guarda o inverno até o fogo da primavera voltar. Quem segura a primavera longe é Vau das Candeias, que acende as velas com a brasa roubada, e é Gerlo quem a carrega.",
     "proximo": "",
     "forma": "npc_volta"
+   }
+  },
+  {
+   "id": "grupo-krampus",
+   "tipo": "campanha_grupo",
+   "nome": "Os Sinos da Noite Longa",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "HISTORIAS",
+   "nivel": 15,
+   "status": "jogavel",
+   "arcos": [],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A corrente que segura a morte do Krampus foi forjada pelos atos antigos de Vau das Candeias: o sino que não tocou, o pão negado, a porteira fechada, a menina sem nome e a vigília quebrada. Cada ato desfeito quebra um elo.",
+    "pergunta": "Quem forjou, elo a elo, a corrente que segura a morte do Krampus?",
+    "virada": "O Krampus não trouxe a corrente: a vila a forjou com os próprios atos, um elo por inverno. Ele só cobra o que a vila fez — e a única voz que ele respeita é a do sino, tocado de verdade.",
+    "proximo": "",
+    "forma": "objeto"
    }
   },
   {
@@ -10112,7 +10131,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 226,
+ "bestiario_hoje": 228,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

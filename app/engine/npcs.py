@@ -460,6 +460,11 @@ def _alvo(world: dict, folded: str) -> dict | None:
         palavras = [p for nome in nomes for p in re.findall(r"\w+", _fold(nome)) if len(p) >= 5]
         if any(p in folded for p in palavras):
             return ator
+    for ator in presentes:
+        # ``chaves``: o que aponta para este ator na ação além do nome (a Noite Longa tem cinco atores na mesma
+        # frente, e "examino o livro da capela" é do elo do sino, não do primeiro ator em cena).
+        if any(re.search(r"\b" + re.escape(_fold(c)), folded) for c in ator.get("chaves") or [] if str(c).strip()):
+            return ator
     return presentes[0] if len(presentes) == 1 else (presentes[0] if presentes else None)
 
 

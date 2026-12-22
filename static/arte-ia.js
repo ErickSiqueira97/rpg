@@ -584,6 +584,7 @@ window.rpgArteIA = {
   "semente_domada": "acessorios/contas-serenas",
   "medalha_devolvida": "acessorios/simbolo-lume",
   "ampulheta_de_amalia": "acessorios/saco-contador",
+  "sino_da_noite_longa": "especiais/sino-de-bolso",
   "plano_em_sete_dobras": "especiais/livro-caixa",
   "fuso_da_ultima_fiandeira": "acessorios/chaveiro-limiar",
   "aldrava_do_patibulo": "especiais/chave-porteiro",
