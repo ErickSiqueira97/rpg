@@ -167,10 +167,14 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
                 raise GrupoErro(409, *barrada)
         elif campanha is not None:
             # Guilda: régua única por membro (sem rank, o portão); a conta ADM dona do herói joga livre.
+            # Mesa de evento NO AR: abre para todos os ranks enquanto o evento está no ar (decisão do
+            # Erick, 22/12/2026) — vale para o anfitrião e para o convidado, que passam os dois por aqui.
+            from app.eventos import missao_de_evento_no_ar
             from app.guilda import acesso
 
             ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes, alvo="campanha",
-                        roteiro_id=campanha.id, adm=adm)
+                        roteiro_id=campanha.id, adm=adm,
+                        evento_no_ar=missao_de_evento_no_ar(self.settings, self.now(), campanha.id))
             if not ac["liberada"]:
                 raise GrupoErro(409, "rank_insuficiente", ac["motivo"])
         return ficha

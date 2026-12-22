@@ -512,11 +512,14 @@ def _acesso_no_portao(sheet: dict | None, base: dict, roteiro_id: str | None, al
 
 def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = False, comecada: bool = False,
            avaliacao: dict | None = None, attributes: dict | None = None, alvo: str = "missão",
-           roteiro_id: str | None = None, adm: bool = False) -> dict:
+           roteiro_id: str | None = None, adm: bool = False, evento_no_ar: bool = False) -> dict:
     """Se o herói pode aceitar uma missão pelo rank. Não olha a ordem dos atos (isso é de app/sagas.py).
 
     Régua única (decisão do Erick, 20/12/2026 19:04), sem exceção de herói antigo:
     - adm: a CONTA dona do herói é ADM (`app.admin.eh_admin`): libera tudo, para o playtest do dono.
+    - evento_no_ar: o conteúdo é de um evento sazonal NO AR (app.eventos.missao_de_evento_no_ar): a mesa do
+      evento abre para todos os ranks enquanto o evento está no ar (decisão do Erick, 22/12/2026 — a sessão
+      de Natal é da comunidade inteira); fora da janela do evento, a trava de rank volta a valer como antes.
     - comecada: saga já começada (ato 2 em diante) nunca trava no meio.
     - herói sem rank (sob o portão): só a missão de `liberada_no_portao`, pelo `roteiro_id` (a abertura, depois a
       Prova). Sem `roteiro_id`, bloqueia tudo, inclusive rank_minimo None.
@@ -526,7 +529,7 @@ def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = Fals
     caminho para o rank: o herói SEM rank só esbarra nos contratos da Guilda. Quem tem rank segue o rank.
     `faltam` diz o que fazer, em frases curtas; `motivo` é a frase inteira do erro (`alvo`: "missão" ou "campanha")."""
     base = {"rankMinimo": rank_minimo if rank_minimo in RANKS else None, "liberada": True, "faltam": [], "motivo": ""}
-    if adm or comecada:
+    if adm or comecada or evento_no_ar:
         return base
     if sob_portao(sheet):
         return _acesso_no_portao(sheet, base, roteiro_id, alvo)

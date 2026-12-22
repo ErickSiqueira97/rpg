@@ -142,10 +142,35 @@ def _data_curta(dia: str) -> str:
     return f"{dia[8:10]}/{dia[5:7]}"
 
 
+def _titulo_da_missao(missao_id: str) -> str:
+    """O título de uma missão do evento: o do catálogo solo ou o da campanha em grupo; sem nenhum dos dois, o id."""
+    from app.grupo_historias import HISTORIAS
+    from app.missions import CATALOG
+
+    script = CATALOG.get(missao_id)
+    if script is not None:
+        return script.title
+    campanha = HISTORIAS.get(missao_id)
+    return campanha.title if campanha is not None else missao_id
+
+
 def chamada(evento: dict) -> dict:
-    """A chamada do topo do jogo ("Participe do evento de Natal"), com a missão que o toque abre."""
+    """A chamada do topo do jogo ("Participe do evento de Natal"), com TODAS as missões que o portal abre.
+
+    `missaoId` segue sendo a primeira (a entrada principal, compatibilidade); `missoes` é a lista inteira, com
+    títulos — o sino desenha uma entrada por missão. Antes a mesa do Krampus (a 2ª do Grimdale) não aparecia
+    em nenhum lugar do evento: o payload só carregava a primeira missão."""
     return {"id": evento["id"], "titulo": evento["titulo"], "chamada": evento["chamada"], "sigla": SIGLA,
-            "missaoId": evento["missoes"][0], "fim": evento["fim"], "ate": "até " + _data_curta(evento["fim"])}
+            "missaoId": evento["missoes"][0],
+            "missoes": [{"id": m, "titulo": _titulo_da_missao(m)} for m in evento["missoes"]],
+            "fim": evento["fim"], "ate": "até " + _data_curta(evento["fim"])}
+
+
+def missao_de_evento_no_ar(settings, agora: int, missao_id: str) -> bool:
+    """A missão é de um evento NO AR agora? É o selo ES com a janela aberta — a condição da abertura de rank
+    das mesas de evento (decisão do Erick, 22/12/2026): enquanto o evento está no ar, a mesa do evento abre
+    para todos os ranks; fora da janela, volta a trava de sempre."""
+    return any(missao_id in evento["missoes"] for evento in no_ar(settings, agora))
 
 
 def do_topo(settings, agora: int) -> dict | None:

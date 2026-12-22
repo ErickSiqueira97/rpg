@@ -47,15 +47,20 @@ def itens() -> list[dict]:
     return saida
 
 
-def campanhas(character=None, *, adm: bool = False) -> list[dict]:
+def campanhas(character=None, *, adm: bool = False, settings=None, agora: int | None = None) -> list[dict]:
     """As campanhas em grupo para os cartões da porta Sagas; com herói, se o rank dele abre cada uma.
-    `adm`: a conta dona do herói é ADM (playtest): tudo liberado."""
+    `adm`: a conta dona do herói é ADM (playtest): tudo liberado. Com `settings`/`agora`, a campanha de um
+    evento NO AR abre para todos os ranks (decisão do Erick, 22/12/2026; app/eventos.py)."""
     lista = historias_publicas()
     if character is None:
         return lista
+    from app.eventos import missao_de_evento_no_ar
+
     for item in lista:
         acesso = guilda.acesso(character.sheet or {}, item["rankMinimo"], attributes=character.attributes, alvo="campanha",
-                               roteiro_id=item.get("id"), adm=adm)
+                               roteiro_id=item.get("id"), adm=adm,
+                               evento_no_ar=settings is not None and agora is not None
+                               and missao_de_evento_no_ar(settings, agora, item.get("id") or ""))
         item.update(liberada=acesso["liberada"], faltam=acesso["faltam"])
     return lista
 
@@ -70,6 +75,7 @@ def mapas_da_campanha(campanha_id: str) -> list[dict] | None:
     return [mapa for ato in campanha.atos if (mapa := mapa_da_missao(ato.script.id))]
 
 
-def catalogo(character=None, *, adm: bool = False) -> dict:
+def catalogo(character=None, *, adm: bool = False, settings=None, agora: int | None = None) -> dict:
     todos = itens()
-    return {"portas": {p: sum(1 for i in todos if i["porta"] == p) for p in PORTAS}, "itens": todos, "campanhas": campanhas(character, adm=adm)}
+    return {"portas": {p: sum(1 for i in todos if i["porta"] == p) for p in PORTAS}, "itens": todos,
+            "campanhas": campanhas(character, adm=adm, settings=settings, agora=agora)}

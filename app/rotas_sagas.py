@@ -190,7 +190,7 @@ def _rota_aventuras(app, c) -> None:
         character = store.get_character(user.id, character_id) if character_id else None
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        saida = catalogo(character, adm=_adm(c, user))
+        saida = catalogo(character, adm=_adm(c, user), settings=c.settings, agora=c.clock())
         # Evento sazonal no ar (app/eventos.py): o portal no catálogo da Guilda. Fora do ar, o campo nem existe.
         from app.eventos import da_guilda
 
