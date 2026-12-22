@@ -121,6 +121,21 @@ def test_bestiario_rebalanceado_depois_de_congelar_nao_muda_a_luta(store, monkey
     assert "vs CA 13" in linhas and "vs CA 20" not in linhas
 
 
+def test_invocador_congela_o_reforco_mas_o_solo_nao_o_chama(store):
+    lia = heroi(store, "lia", nivel=8)
+    subida_id = solo(store, lia, andar=10)["id"]
+    guardiao = abrir_andar(store, subida_id, now=NOW)["combate"]["guardiao"]
+    assert guardiao["id"] == "juiz_mor" and guardiao["invocador"] is True
+    assert guardiao["reforco"]["vida"] > 0 and guardiao["reforco"]["nome"]
+    assert "reforco" not in montar_guardiao(9, "piloto-1")
+    for i in range(3):
+        r = agir(store, subida_id, lia["personagem_id"], ATAQUE, now=NOW + i + 1)
+        mundo = r["subida"]["combate"].get("mundo")
+        if mundo is None:
+            break
+        assert [e["id"] for e in mundo["inimigos"]] == ["juiz_mor"]  # nenhum reforço entrou na luta
+
+
 def test_impressao_da_escada_diferente_recusa_abrir_o_andar(store):
     lia = heroi(store, "lia")
     subida = solo(store, lia, impressao="0000000000000000")
