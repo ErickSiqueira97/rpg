@@ -123,11 +123,16 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true));
   await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());
   await tela(p, erros, "mochila", "#hub");
-  // Plano de 14/12, Fase B: o tecnicas.js não vem na primeira tela; o hub de técnicas o baixa e desenha a mão.
+  // Plano de 14/12, Fase B: o módulo das técnicas não vem na primeira tela; o hub de técnicas o baixa ao abrir. Desde a
+  // virada da Árvore (A1, PR6) o módulo é o arvore.js e o que ele desenha é a teia (nós), não a mão do deck.
+  const baixado = () => performance.getEntriesByType("resource").some((r) => r.name.includes("/static/arvore.js"));
+  ok(!(await p.evaluate(baixado)), `${tag} técnicas: o arvore.js não vem antes de abrir a aba`);
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas")?.click());
-  await p.waitForFunction(() => window.rpgTecnicas && document.querySelector("#tecnicas-hub .tec-mao"), null, { timeout: 8000 }).catch(() => {});
-  ok(await p.evaluate(() => Boolean(window.rpgTecnicas && document.querySelector("#tecnicas-hub .tec-mao")?.checkVisibility())),
-    `${tag} técnicas: o hub baixa o tecnicas.js e mostra a mão`);
+  await p.waitForFunction(() => document.querySelector("#tecnicas-hub .arv-no[data-no]"), null, { timeout: 10000 }).catch(() => {});
+  const teia = await p.evaluate(() => ({ visivel: Boolean(document.querySelector("#tecnicas-hub .arvore")?.checkVisibility()),
+    nos: document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length, mao: Boolean(document.querySelector("#tecnicas-hub .tec-mao")) }));
+  ok((await p.evaluate(baixado)) && teia.visivel && teia.nos > 0 && !teia.mao,
+    `${tag} técnicas: o hub baixa o arvore.js e mostra a teia, sem a mão do deck (${teia.nos} nós)`);
   ok(!erros.length, `${tag} técnicas: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   erros.length = 0;
   await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());

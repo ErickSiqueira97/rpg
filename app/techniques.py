@@ -731,8 +731,9 @@ def _ids_validos(valores) -> list[str]:
 def aprendidas(sheet: dict, settings: object | None = None) -> list[str]:
     """O que o herói sabe usar: o ponto único de verdade do motor, do narrador, do deck e do Ranking de Poder.
 
-    Flag da Árvore desligada (o padrão): `aprendidas_legado()`, o jogo de hoje. Ligada: `arvore.utilizaveis()` (nós
-    acesos utilizáveis e não suspensos + concedidas; a ficha ainda sem Árvore cai no mesmo `aprendidas_legado()`).
+    Flag da Árvore desligada (só pela válvula `FEATURE_ARVORE=0`): `aprendidas_legado()`, o jogo de antes.
+    Ligada (o padrão desde a virada, PR6): `arvore.utilizaveis()` (nós acesos utilizáveis e não suspensos +
+    concedidas; a ficha ainda sem Árvore cai no mesmo `aprendidas_legado()`).
     `settings` é opcional: sem ele, `arvore_ligada` lê `FEATURE_ARVORE`, a mesma variável do `load_settings`."""
     from app.arvore import arvore_ligada, utilizaveis
 

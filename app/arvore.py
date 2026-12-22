@@ -2,8 +2,9 @@
 Mestres (taxa + investimento), a contabilidade de pontos sem dívida e os pergaminhos de herança (PR3, no fim).
 
 Neste PR nada do jogo chama este módulo: a tela, a ação de aprender e a troca do motor são os PRs seguintes do
-lote. Tudo fica atrás da flag `FEATURE_ARVORE` (desligada = o jogo de hoje) e a migração é uma função pura,
-que devolve a ficha nova e o relatório sem gravar nada.
+lote. Tudo fica atrás da flag `FEATURE_ARVORE` — que o PR6 virou: ligada por padrão, desligar é explícito
+(`FEATURE_ARVORE=0` devolve o jogo de antes) — e a migração é uma função pura, que devolve a ficha nova e o
+relatório sem gravar nada (quem aplica é a porta `rotas_arvore.garantir_arvore`, do PR6).
 
 Estrutura (Fase A, sobre o catálogo real de `app/techniques.py`):
 - tronco = Via da técnica ("*" = Qualquer Via, "" = Energia sem Via); galho = modo; camada = círculo (I = C0 … VI = C5).
@@ -65,11 +66,48 @@ REGRA_DIP = {
 # Mestres do A1 (decisão do Erick, 21/12 19:05): portões de transição para C2, C4 e C5. Cada um pede investimento na
 # própria Via (nós próprios utilizáveis) e a taxa em Runas da camada que ele abre (brief §4 / economia §3.2). Provas
 # jogáveis ficam para o lote seguinte. O 1º Mestre se conclui na formação (A12); o final é a passagem C4→C5 (A10).
+# O `runas` de cada Mestre é a taxa da reserva plena (a de referência); a taxa que vale para um herói concreto é a
+# da reserva dele, em TAXAS_MESTRES — motor e tela leem de `taxa_do_mestre`, nunca do valor solto.
 MESTRES = (
     {"id": "1", "nome": "1º Mestre", "camada": 2, "nosProprios": 3, "runas": 75},
-    {"id": "2", "nome": "2º Mestre", "camada": 4, "nosProprios": 6, "runas": 350},
+    {"id": "2", "nome": "2º Mestre", "camada": 4, "nosProprios": 6, "runas": 300},
     {"id": "3", "nome": "Mestre final", "camada": 5, "nosProprios": 9, "runas": 750},
 )
+
+# Taxas dos Mestres por reserva (CALIBRADAS E APROVADAS pelo Erick em 21/12 20:14, substituindo os provisórios
+# 75/350/750): a régua é 1×/2×/3× da recompensa líquida do estágio em que cada reserva destrava. Marcial e sem
+# reserva param no círculo 1 (tiers do PR5): só têm o 1º Mestre — os Mestres 2 e final não existem para eles.
+TAXAS_MESTRES = {
+    "plena": (75, 300, 750),
+    "pacto": (75, 300, 750),
+    "meia": (150, 800, 1800),
+    "marcial": (75,),
+    "nenhuma": (75,),
+}
+
+
+def reserva_do_heroi(sheet: dict) -> str:
+    """A reserva da ficha, normalizada como em `techniques.tier_da_ficha`: desconhecida cai em \"nenhuma\"."""
+    reserva = str((sheet or {}).get("reserva") or "nenhuma")
+    return reserva if reserva in TAXAS_MESTRES else "nenhuma"
+
+
+def taxa_do_mestre(sheet: dict, mestre: dict) -> int | None:
+    """A taxa do Mestre para ESTE herói, pela reserva dele. None = esse Mestre não existe para a reserva
+    (marcial e sem reserva só têm o 1º). É a conta única: concluir, o portão do aprender e a tela leem daqui."""
+    taxas = TAXAS_MESTRES[reserva_do_heroi(sheet)]
+    indice = [m["id"] for m in MESTRES].index(mestre["id"])
+    return taxas[indice] if indice < len(taxas) else None
+
+
+def mestres_do_heroi(sheet: dict) -> list[dict]:
+    """Os Mestres que existem para a reserva do herói, cada um com o `runas` já resolvido para ele."""
+    saida = []
+    for mestre in MESTRES:
+        taxa = taxa_do_mestre(sheet, mestre)
+        if taxa is not None:
+            saida.append({**mestre, "runas": taxa})
+    return saida
 
 # Loadout (decisão fechada do Erick): nenhum. O deck morre no lote; na missão vale tudo que está aceso e o PE é o
 # limitador. A troca do motor é o PR seguinte; este módulo não lê nem grava o deck.
@@ -90,10 +128,14 @@ def _bool(valor: object) -> bool:
 
 def arvore_ligada(settings: object | None = None) -> bool:
     """A flag da Árvore. Lê `settings.feature_arvore` quando existir; senão a variável `FEATURE_ARVORE`.
-    Desligada por padrão."""
+    Desde a virada (PR6), sem variável (ou com ela vazia) a Árvore está LIGADA; desligar é explícito
+    (`FEATURE_ARVORE=0`, `false`, `nao`, `off`) — é a válvula de escape que devolve o jogo de antes."""
     if settings is not None and hasattr(settings, "feature_arvore"):
         return bool(getattr(settings, "feature_arvore"))
-    return _bool(os.environ.get(FLAG_ENV))
+    bruto = os.environ.get(FLAG_ENV)
+    if bruto is None or not str(bruto).strip():
+        return True
+    return _bool(bruto)
 
 
 # ------------------------------------------------------------------ tabela de nós
@@ -453,7 +495,7 @@ def _mestre(mestre_id: str) -> dict | None:
 def _falta_para_o_mestre(sheet: dict, mestre: dict) -> str:
     """O que falta (fora as Runas) para concluir um Mestre: o anterior e o investimento. "" = pode concluir."""
     feitos = mestres_concluidos(sheet)
-    anterior = next((m for m in reversed(MESTRES) if m["camada"] < mestre["camada"]), None)
+    anterior = next((m for m in reversed(mestres_do_heroi(sheet)) if m["camada"] < mestre["camada"]), None)
     if anterior and anterior["id"] not in feitos:
         return f"Antes, conclua o {anterior['nome']}."
     tem = len(nos_proprios(sheet))
@@ -485,6 +527,12 @@ def concluir_mestre(sheet: dict, satchel: dict, mestre_id: str, agora: int | Non
     mestre = _mestre(mestre_id)
     if not motivo and mestre is None:
         motivo = "Esse Mestre não existe."
+    if not motivo and mestre is not None:
+        taxa = taxa_do_mestre(sheet, mestre)
+        if taxa is None:
+            motivo = f"O {mestre['nome']} não existe para a sua reserva: ela fica no 1º círculo."
+        else:
+            mestre = {**mestre, "runas": taxa}
     if not motivo and mestre["id"] in mestres_concluidos(sheet):
         motivo = f"O {mestre['nome']} já foi concluído."
     motivo = motivo or _falta_para_o_mestre(sheet, mestre) or _sem_runas(satchel, mestre)
@@ -577,7 +625,7 @@ def _barrado_pelo_caminho(sheet: dict, no: dict, attributes: dict | None, indice
 
 def _portao_de_mestre(sheet: dict, satchel: dict, camada: int) -> tuple[str, dict | None]:
     """O Mestre que esta camada pede e ainda não foi concluído (None = nenhum), ou o motivo de não dar."""
-    pendentes = [m for m in MESTRES if m["camada"] <= camada and m["id"] not in mestres_concluidos(sheet)]
+    pendentes = [m for m in mestres_do_heroi(sheet) if m["camada"] <= camada and m["id"] not in mestres_concluidos(sheet)]
     if not pendentes:
         return "", None
     mestre = pendentes[-1]

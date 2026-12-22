@@ -182,8 +182,12 @@
     border-radius: var(--cartao-raio); box-shadow: none; align-content: start; }
   .arvore .arv-carta[data-vazia] { display: grid; }
 }
+/* No hub do herói o "‹ Heróis" já existe (#hub .hub-voltar, abaixo de 64rem; acima, a lista fica ao lado): a seta da
+   Árvore seria a segunda. Só o hub passa `voltar`, então ela não aparece em lugar nenhum. */
+#hub .arvore .arv-cabeca .tec-voltar { display: none; }
+/* No computador, na tela do herói, as Vias e os galhos aparecem inteiros (quebram a linha em vez de rolar de lado). */
 @media (min-width: 64rem) {
-  .arvore .arv-cabeca .tec-voltar { display: none; }
+  #hub .arvore .arv-troncos, #hub .arvore .arv-galhos { flex-wrap: wrap; overflow-x: visible; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arvore .arv-fio[data-alvo], .arvore .arv-no[data-falta] .arv-pulso, .arvore .arv-estouro { animation: none; }
