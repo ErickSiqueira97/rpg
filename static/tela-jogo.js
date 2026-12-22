@@ -31,17 +31,44 @@ export function textoDaTecnica(tecnica, alvo) {
   return "Uso " + tecnica.nome + (semAlvo ? "." : " contra " + alvo + ".");
 }
 
+// Os dons do herói (item 9 do QA, 22/12): as habilidades sem PE, com o que fazem e como usar — na missão é onde elas
+// são usadas. A origem segue a regra de static/arvore.js (origemDoDom).
+function origemDoDom(dom) {
+  const o = String((dom && dom.origem) || "").trim();
+  if (!o || o === "neutro") return "Dom de classe";
+  if (o.startsWith("neutro:")) return "Dom de classe (" + o.slice(7).trim() + ")";
+  return "Dom de " + o;
+}
+export function listaDeDons(dons) {
+  if (!dons || !dons.length) return null;
+  const secao = el("section", { className: "tj-dons" });
+  secao.setAttribute("aria-label", "Dons do herói");
+  secao.append(el("h3", { textContent: "Dons do herói" }), el("p", { className: "muted", textContent: "Sempre seus, sem custo de PE." }));
+  const lista = el("ul", { className: "tj-tecnicas-lista" });
+  dons.forEach((dom) => {
+    const li = el("li", { className: "tj-tecnica tj-dom" });
+    li.dataset.dom = dom.id;
+    li.append(el("p", { className: "tj-tecnica-nome" }, [el("strong", { textContent: dom.nome }), el("small", { textContent: " · " + origemDoDom(dom) })]),
+      el("p", { className: "tj-tecnica-efeito", textContent: dom.regra || "" }),
+      el("p", { className: "muted tj-tecnica-nota" }, [el("b", { textContent: "Como usar: " }), document.createTextNode(dom.comoUsar || "")]));
+    lista.append(li);
+  });
+  secao.append(lista);
+  return secao;
+}
+
 // Lista as técnicas do deck com custo, efeito e "Usar". Sem PE para o custo, o botão fica desligado e diz o motivo.
 export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
   const porId = Object.fromEntries(((dados && dados.tecnicas) || []).map((t) => [t.id, t]));
   const deck = ((dados && dados.deck) || []).map((id) => porId[id]).filter(Boolean);
   const caixa = el("div", { className: "tj-tecnicas" });
+  const dons = listaDeDons(dados && dados.dons);
   if (!dados || !dados.usaTecnicas) {
-    caixa.append(el("p", { className: "muted", textContent: "Este herói não usa técnicas (sem Via). Os golpes da classe e as habilidades estão na Ficha." }));
+    caixa.append(el("p", { className: "muted", textContent: "Este herói não usa técnicas (sem Via). Os golpes da classe estão na Ficha." }), ...(dons ? [dons] : []));
     return caixa;
   }
   if (!deck.length) {
-    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }));
+    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
     return caixa;
   }
   const lista = el("ul", { className: "tj-tecnicas-lista" });
@@ -64,7 +91,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     }
     lista.append(li);
   });
-  caixa.append(lista);
+  caixa.append(lista, ...(dons ? [dons] : []));
   return caixa;
 }
 

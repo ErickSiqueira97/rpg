@@ -8,6 +8,7 @@
 // é a foto do herói, o selo de cada Via fica no começo do galho e a técnica abre num pergaminho que desenrola da lateral.
 //   montar(host, { personagemId, modo, pe, alvo, escrever, bloqueado, voltar, avisar, aoMudar }) → Promise
 //   desenharSelo(spec, raio) → <g> SVG do selo (a teia e a carta usam o mesmo desenho)
+//   origemDoDom(dom) → "Dom de classe (corpo)", etc. (static/tela-jogo.js, na lista sem a flag, segue a mesma regra)
 
 const NS = "http://www.w3.org/2000/svg";
 const TOQUE_MUNDO = 49; // raio de toque em unidades de mundo: metade do espaço mínimo entre nós (100) − 1
@@ -34,6 +35,10 @@ const ESTADOS = {
   aceso: "Aceso — é sua", heranca: "Herança — você já sabia", caminho: "Caminho de herança",
   suspenso: "Suspensa", concedida: "Concedida (kit ou recompensa)", disponivel: "Disponível — pronta para aprender", travado: "Bloqueada",
 };
+// Os dons do herói (item 9 do QA, 22/12): as habilidades sem PE ficam em volta da foto, só leitura.
+const RAIO_DOM = 18; // selo de cada dom (unidades de mundo); o toque é maior (TOQUE_DOM)
+const TOQUE_DOM = 26;
+const ANEL_DOS_DONS = 110; // entre a foto (74) e os selos das Vias (a partir de ~140)
 const TIPOS_FALTA = { ponto: "Ponto", dip: "Outra Via", caminho: "Caminho", atributo: "Atributo", camada: "Camada", mestre: "Mestre", taxa: "Taxa" };
 
 // ---------------------------------------------------------------- gravuras das famílias (24×24, traço)
@@ -176,12 +181,28 @@ export function desenharSelo(spec, r) {
   return g;
 }
 
+// A origem do dom em palavras do jogador: "neutro" é dom de classe; o resto é o lugar ou o caminho de onde veio.
+export function origemDoDom(dom) {
+  const o = String((dom && dom.origem) || "").trim();
+  if (!o || o === "neutro") return "Dom de classe";
+  if (o.startsWith("neutro:")) return "Dom de classe (" + o.slice(7).trim() + ")";
+  return "Dom de " + o;
+}
+function gravuraDoDom(dom) {
+  const regra = String(dom.regra || "");
+  if (/^Reação/.test(regra)) return "reflexo";
+  if (/PV/.test(regra) && /Recupera|fica com 1 PV/.test(regra)) return "cura";
+  if (/^Na campanha/.test(regra)) return "guarda";
+  if (/corpo|arma/.test(String(dom.origem || ""))) return "impacto";
+  return "estrela";
+}
+
 // ---------------------------------------------------------------- carga
 let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=4" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=5" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -267,6 +288,13 @@ class Teia {
     mais.addEventListener("click", () => this.zoomNoCentro(1.25));
     this.palco.append(this.svg, h("p", { className: "arv-legenda", textContent: "Arraste para mover · pinça para aproximar" }),
       h("div", { className: "arv-zooms" }, [mais, menos]));
+    // Os dons do herói em lista (item 9 do QA): na missão é onde eles são usados; aqui também, para achar todos de uma vez.
+    if ((d.dons || []).length) {
+      const dons = h("button", { type: "button", className: "arv-dons-botao" }, [h("span", { textContent: "Dons do herói" }), h("b", { textContent: String(d.dons.length) })]);
+      dons.setAttribute("aria-label", "Dons do herói: " + d.dons.length);
+      dons.addEventListener("click", () => this.selecionar("dons"));
+      this.palco.append(dons);
+    }
     // O pergaminho: um objeto do mundo (papel escuro entre dois rolos), não uma caixa branca. O papel rola por dentro.
     this.carta = h("aside", { className: "arv-carta" });
     this.carta.dataset.vazia = "";
@@ -389,7 +417,7 @@ class Teia {
       this.elNos[n.id] = g;
     });
     const clip = s("clipPath", { id: this.uid + "-roda", clipPathUnits: "objectBoundingBox" }, [s("circle", { cx: 0.5, cy: 0.5, r: 0.5 })]);
-    mundo.append(s("defs", {}, [clip]), fundo, fios, this.medalhao(), this.selos(), this.portoes(), nos);
+    mundo.append(s("defs", {}, [clip]), fundo, fios, this.medalhao(), this.dons(), this.selos(), this.portoes(), nos);
     this.efeitos = s("g", { class: "arv-efeitos" });
     mundo.append(this.efeitos);
     this.marcarCaminho();
@@ -481,6 +509,35 @@ class Teia {
       this.pintarMedalhao();
     };
     document.addEventListener("rpg-retrato", ouvir);
+  }
+
+  // Os dons do herói (item 9 do QA): selos fixos num anel em volta da foto, só leitura. Até 5, num arco por cima da
+  // foto; mais que isso, a volta inteira. Tocar abre o mesmo pergaminho das técnicas, sem Aprender nem custo.
+  posicoesDosDons() {
+    const dons = this.dados.dons || [];
+    const n = dons.length;
+    const passo = n > 5 ? (2 * Math.PI) / n : 0.62;
+    const inicio = -Math.PI / 2 - (passo * (n - 1)) / 2;
+    return dons.map((dom, i) => ({ dom, x: ANEL_DOS_DONS * Math.cos(inicio + i * passo), y: ANEL_DOS_DONS * Math.sin(inicio + i * passo) }));
+  }
+
+  dons() {
+    const g = s("g", { class: "arv-dons" });
+    this.elDons = {};
+    this.posDons = {};
+    this.posicoesDosDons().forEach(({ dom, x, y }) => {
+      const dg = s("g", { class: "arv-dom", transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, "data-dom": dom.id, role: "button", tabindex: "0",
+        "aria-label": `Dom do herói: ${dom.nome}` });
+      const t = s("text", { class: "arv-dom-nome", y: (RAIO_DOM + 14).toFixed(1) });
+      t.textContent = dom.nome;
+      dg.append(s("circle", { class: "arv-toque", r: TOQUE_DOM }), s("circle", { class: "arv-dom-aura", r: RAIO_DOM + 5 }),
+        s("circle", { class: "arv-dom-fundo", r: RAIO_DOM }), gravura(gravuraDoDom(dom), RAIO_DOM * 1.1, 0, 0, { class: "arv-dom-gravura" }), t);
+      dg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.selecionar("dom:" + dom.id); } });
+      g.append(dg);
+      this.elDons[dom.id] = dg;
+      this.posDons[dom.id] = { x, y };
+    });
+    return g;
   }
 
   // Onde fica o selo de cada Via: no começo do galho, encostado no centro (entre o medalhão e o primeiro anel).
@@ -739,7 +796,7 @@ class Teia {
     svg.addEventListener("pointerdown", (e) => {
       ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
       arrasto = 0;
-      alvoDoToque = e.target.closest("[data-no], [data-mestre]");
+      alvoDoToque = e.target.closest("[data-no], [data-mestre], [data-dom]");
       try { svg.setPointerCapture(e.pointerId); } catch (_) { /* sem captura: segue sem ela */ }
     });
     svg.addEventListener("pointermove", (e) => {
@@ -772,7 +829,7 @@ class Teia {
       if (e.type !== "pointerup" || !toque) return;
       const alvo = alvoDoToque;
       alvoDoToque = null;
-      if (tocou) this.selecionar(alvo.dataset.no || "mestre:" + alvo.dataset.mestre);
+      if (tocou) this.selecionar(alvo.dataset.no || (alvo.dataset.dom ? "dom:" + alvo.dataset.dom : "mestre:" + alvo.dataset.mestre));
       else if (this.selecionado) this.fechar(); // tocar fora de um nó recolhe o pergaminho
     };
     svg.addEventListener("pointerup", fim);
@@ -802,12 +859,14 @@ class Teia {
     this.selecionado = id;
     Object.values(this.elNos).forEach((el) => delete el.dataset.selecionado);
     Object.values(this.elPortoes || {}).forEach((el) => delete el.dataset.selecionado);
+    Object.values(this.elDons || {}).forEach((el) => delete el.dataset.selecionado);
     if (this.elNos[id]) this.elNos[id].dataset.selecionado = "";
     if (id.startsWith("mestre:") && this.elPortoes[id.slice(7)]) this.elPortoes[id.slice(7)].dataset.selecionado = "";
+    if (id.startsWith("dom:") && this.elDons[id.slice(4)]) this.elDons[id.slice(4)].dataset.selecionado = "";
     if (this.caminho && this.caminho.alvo !== id) { this.caminho = null; this.marcarCaminho(); }
     this.marcarTrilha();
     this.mostrarCarta(trocou);
-    const n = this.porId[id] || (id.startsWith("mestre:") ? this.pontoDoPortao(id.slice(7)) : null);
+    const n = this.porId[id] || (id.startsWith("mestre:") ? this.pontoDoPortao(id.slice(7)) : null) || (id.startsWith("dom:") ? this.posDons[id.slice(4)] : null);
     if (n) this.desviarDoPergaminho(n);
   }
 
@@ -823,13 +882,16 @@ class Teia {
     const id = this.selecionado;
     const n = id && !id.startsWith("mestre:") ? this.porId[id] : null;
     const mestre = id && id.startsWith("mestre:") ? this.dados.mestres.find((m) => m.id === id.slice(7)) : null;
-    if (!n && !mestre) {
+    const dom = id && id.startsWith("dom:") ? (this.dados.dons || []).find((x) => x.id === id.slice(4)) : null;
+    const lista = id === "dons" && (this.dados.dons || []).length;
+    if (!n && !mestre && !dom && !lista) {
       carta.dataset.vazia = "";
       carta.inert = true;
       return;
     }
-    const conteudo = n ? this.conteudoDaCarta(n) : this.conteudoDoMestre(mestre);
+    const conteudo = n ? this.conteudoDaCarta(n) : mestre ? this.conteudoDoMestre(mestre) : dom ? this.conteudoDoDom(dom) : this.conteudoDosDons();
     carta.dataset.via = n ? n.tronco : (this.troncoDoHeroi() ?? "");
+    if (dom || lista) carta.dataset.dom = ""; else delete carta.dataset.dom;
     this.papel.replaceChildren(...conteudo);
     this.papel.scrollTop = 0;
     if (trocou && carta.dataset.vazia === undefined) {
@@ -845,6 +907,7 @@ class Teia {
     this.selecionado = null;
     Object.values(this.elNos).forEach((el) => delete el.dataset.selecionado);
     Object.values(this.elPortoes || {}).forEach((el) => delete el.dataset.selecionado);
+    Object.values(this.elDons || {}).forEach((el) => delete el.dataset.selecionado);
     this.marcarTrilha();
     this.mostrarCarta();
   }
@@ -955,6 +1018,38 @@ class Teia {
     return partes;
   }
 
+  // O pergaminho de um dom: o mesmo papel das técnicas, só leitura — nome, origem, o que faz e como usar.
+  arteDoDom(dom) {
+    const caixa = h("div", { className: "arv-carta-arte arv-carta-arte-dom" });
+    caixa.append(s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" }, [s("g", { class: "arv-dom" }, [
+      s("circle", { class: "arv-dom-fundo", r: 30 }), gravura(gravuraDoDom(dom), 34, 0, 0, { class: "arv-dom-gravura" })])]));
+    return caixa;
+  }
+
+  detalheDoDom(dom) {
+    return [
+      h("p", { className: "arv-carta-efeito", textContent: dom.regra || "" }),
+      h("p", { className: "arv-carta-uso" }, [h("b", { textContent: "Como usar: " }), dom.comoUsar || ""]),
+    ];
+  }
+
+  conteudoDoDom(dom) {
+    const estado = h("p", { className: "arv-carta-estado", textContent: "Dom do herói — sempre seu, sem custo de PE" });
+    estado.dataset.estado = "dom";
+    return [this.topoDaCarta(this.arteDoDom(dom), dom.nome, origemDoDom(dom)), estado, ...this.detalheDoDom(dom),
+      h("p", { className: "arv-carta-nota", textContent: "Vem da classe, da subclasse, do nível ou do kit: não se aprende na Árvore e não gasta pontos." })];
+  }
+
+  conteudoDosDons() {
+    const dons = this.dados.dons || [];
+    const arte = h("div", { className: "arv-carta-arte arv-carta-arte-dom" });
+    arte.append(s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" }, [s("g", { class: "arv-dom" }, [
+      s("circle", { class: "arv-dom-fundo", r: 30 }), gravura("estrela", 34, 0, 0, { class: "arv-dom-gravura" })])]));
+    const lista = h("ul", { className: "arv-dons-lista" }, dons.map((dom) => h("li", { className: "arv-dom-item" }, [
+      h("h4", {}, [dom.nome, h("small", { textContent: " · " + origemDoDom(dom) })]), ...this.detalheDoDom(dom)])));
+    return [this.topoDaCarta(arte, "Dons do herói", dons.length + (dons.length === 1 ? " dom" : " dons") + " · sem custo de PE"), lista];
+  }
+
   // -------------------------------------------------------------- ações
   async acenderCaminho(id) {
     try {
@@ -1047,6 +1142,7 @@ class Teia {
     if (!dados) return;
     // O estado que volta das ações (aprender, Mestre, refazer) não repete o herói: o centro fica com o que tinha.
     if (!dados.heroi && this.dados.heroi) dados.heroi = this.dados.heroi;
+    if (!dados.dons && this.dados.dons) dados.dons = this.dados.dons;
     this.dados = dados;
     const cam = this.cam;
     const sel = this.selecionado;
@@ -1058,8 +1154,9 @@ class Teia {
     this.mexeu = true; // a câmera do jogador fica, mesmo que o palco mude de tamanho depois
     this.aplicarCamera();
     this.selecionado = sel;
-    if (sel && (this.porId[sel] || sel.startsWith("mestre:"))) {
+    if (sel && (this.porId[sel] || sel.startsWith("mestre:") || sel.startsWith("dom:") || sel === "dons")) {
       if (this.elNos[sel]) this.elNos[sel].dataset.selecionado = "";
+      if (sel.startsWith("dom:") && this.elDons[sel.slice(4)]) this.elDons[sel.slice(4)].dataset.selecionado = "";
       this.marcarTrilha();
       this.mostrarCarta();
     } else this.fechar();
