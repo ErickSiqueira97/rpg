@@ -39,8 +39,10 @@ publicação é da mesa.
 
 - [x] Leitura: CLAUDE.local, RESUMOs 01–04, desenho, checklist, `torre_store`/`torre_motor`/`torre_catalogo`,
   `carteira_store` (`_wallet_apply`), `profiles.py`/`vitrine.py` (títulos), `db_postgres` (trava de escrita).
-- [ ] `app/torre_marcos.py` + liquidação transacional no store.
-- [ ] Motor: alcance depois da vitória e antes do encerramento.
-- [ ] Testes.
-- [ ] Vizinhança, `ruff`, `scripts/catraca.py`.
-- [ ] RESUMO.md.
+- [x] `app/torre_marcos.py` + liquidação transacional no store (`65b572c`).
+- [x] Motor: alcance depois da vitória, ao abrir o andar e antes do encerramento (`598f443`).
+- [x] Testes: `tests/test_torre_marcos.py`, 12 casos × SQLite/PG + 1 do motor (`598f443`).
+- [x] Conferência contra o brief depois do restart do ambiente: nenhuma peça faltando.
+- [x] Verificação refeita depois do restart (22/12/2026), com PG 16 descartável: marcos 25, Torre ×4 83,
+  economia/pagamentos 69 (tudo verde, 0 pulados); `ruff` limpo; `scripts/catraca.py` exit 0.
+- [x] RESUMO.md reescrito para esta frente. **Checkpoint: frente concluída**, aguardando a mesa (sem push, sem PR).
