@@ -59,6 +59,6 @@ rotinas, contratos e atos de saga.
 
 - [x] Reprodução e causa raiz
 - [x] Consertos no motor
-- [ ] Testes novos (marco do Guardião + conclusão com escolha final marcada pelo narrador)
+- [x] Testes novos: `tests/test_farol_conclusao_bambu.py` (25; sem o conserto do story.py caem 5, sem a ligação no resolve.py cai o ponta a ponta)
 - [ ] Prova de aceite (herói novo joga o Farol do zero → concluída, recompensa, Diário, Prova da Guilda destrava)
 - [ ] Vizinhança de missões/mesas, ruff, catraca
