@@ -146,9 +146,9 @@ class NarracaoDaMesa:
                     _guardar_inspiracao(self.store, ficha, resolvido)
                     _devolver(mundo, uid, resolvido["mundo"], frente)
                     avisos.extend(entregar_auxilios(mundo, nomes))  # Palavra de Rumo, Amparo e Gole de Caldo no aliado
-                    if mesa_couraca.ativa(ato):  # o chefe de couraça (app/mesa_couraca.py): guarda e Julgamento por ação
-                        motor_extra += mesa_couraca.apos_acao(mundo, dados, ato, uid, nomes, acao["texto"], intent,
-                                                              resolvido, rodada)
+                    # o chefe de couraça (app/mesa_couraca.py): guarda e Julgamento por ação; nada fora desse ato
+                    motor_extra += mesa_couraca.apos_acao(mundo, dados, ato, uid, nomes, acao["texto"], intent, resolvido,
+                                                          rodada)
                     onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
                     travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
                     if resolvido.get("mesa"):
@@ -177,8 +177,7 @@ class NarracaoDaMesa:
                 roteiro = (f"ROTEIRO: {historia.title} ({historia.place})\nObjetivo: {historia.objective}\n"
                            + "\n".join(f"{n}. {b}" for n, b in enumerate(historia.beats, 1))
                            + (f"\n\n{historia.lore}" if historia.lore else ""))  # a bíblia do mestre, como no solo
-                if mesa_couraca.ativa(ato):
-                    inimigos_txt += "\n\n" + mesa_couraca.contexto(ato, dados, nomes, rodada)
+                inimigos_txt = "\n\n".join(filter(None, [inimigos_txt, mesa_couraca.contexto(ato, dados, nomes, rodada)]))
                 if abertura:
                     pedido = f"<abertura>\n{historia.abertura or 'Abra a cena com a chegada do grupo.'}\n</abertura>"
                 else:
@@ -240,8 +239,7 @@ class NarracaoDaMesa:
             from app.memory import sincronizar_presenca
 
             sincronizar_presenca(mundo, str(mundo_antes.get("local") or mundo_antes.get("lugar") or ""), patch, acoes_txt)
-            if mesa_couraca.ativa(ato):
-                mesa_couraca.depois_do_patch(mundo, dados, ato, nomes)  # o narrador não fura a couraça nem o Saco
+            mesa_couraca.depois_do_patch(mundo, dados, ato, nomes)  # o narrador não fura a couraça nem o Saco
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
             proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
@@ -397,8 +395,8 @@ class NarracaoDaMesa:
     def _motor_da_mesa(self, mundo: dict, ato, dados: dict, nomes: dict | None = None, rodada: int = 0) -> list[str]:
         """O que o motor resolve depois das ações de todos: a regra do ato (a Caçada e a couraça do Krampus), a escolta
         do chefe, o reforço dele e a fuga da mesa."""
-        regra = mesa_couraca.apos_rodada(mundo, dados, ato, nomes or {}, rodada) if mesa_couraca.ativa(ato) else []
-        return [*regra, *mesa_escala.mover_escolta(mundo), *self._invocar(mundo, ato, dados), *fuga.conferir_mesa(mundo)]
+        return [*mesa_couraca.apos_rodada(mundo, dados, ato, nomes or {}, rodada), *mesa_escala.mover_escolta(mundo),
+                *self._invocar(mundo, ato, dados), *fuga.conferir_mesa(mundo)]
 
     def _invocar(self, mundo: dict, ato, dados: dict) -> list[str]:
         """O invocador (o sino) chama um Eco por rodada até cair. Cada Eco perdoado segura uma chamada."""

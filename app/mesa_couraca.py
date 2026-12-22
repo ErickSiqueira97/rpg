@@ -301,6 +301,8 @@ def conferir_queda(mundo: dict, spec: dict, est: dict) -> list[str]:
 def apos_acao(mundo: dict, dados: dict, ato, uid: str, nomes: dict[str, str], texto: str, intent: dict | None,
               resolvido: dict | None, rodada: int = 0) -> list[str]:
     """Depois da ação de um herói (já devolvida ao mundo comum): guarda, resgate, Julgamento, queda e o Saco."""
+    if not ativa(ato):
+        return []
     spec = ato.couraca
     est = estado(dados)
     heroi = _herois(mundo).get(uid) or {}
@@ -369,6 +371,8 @@ def _fuga_com_pista(mundo: dict, spec: dict) -> list[str]:
 
 def apos_rodada(mundo: dict, dados: dict, ato, nomes: dict[str, str], rodada: int = 0) -> list[str]:
     """Fim da rodada (antes do narrador): o relógio da Caçada, a levada no nível 3 e o Saco."""
+    if not ativa(ato):
+        return []
     spec = ato.couraca
     est = estado(dados)
     linhas = guardar(mundo, spec, est)
@@ -395,6 +399,8 @@ def apos_rodada(mundo: dict, dados: dict, ato, nomes: dict[str, str], rodada: in
 
 def depois_do_patch(mundo: dict, dados: dict, ato, nomes: dict[str, str]) -> None:
     """O narrador não fura a regra: depois do patch, a guarda de novo e os marcos que só o motor marca."""
+    if not ativa(ato):
+        return
     spec = ato.couraca
     est = estado(dados)
     guardar(mundo, spec, est)
@@ -413,6 +419,9 @@ _CACADA_SOM = ("longe: sinos pequenos respondendo na encosta", "perto: a corrent
 
 
 def contexto(ato, dados: dict, nomes: dict[str, str], rodada: int = 0) -> str:
+    """O bloco da corrente no contexto do narrador ("" fora do ato de couraça)."""
+    if not ativa(ato):
+        return ""
     spec = ato.couraca
     est = estado(dados)
     nomes_elos = {e["id"]: e["nome"] for e in (*(spec.get("elos") or ()), *(spec.get("elosMesa") or ()))}
