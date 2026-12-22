@@ -171,6 +171,8 @@ def mapa_json(e: dict, com_fundo: bool) -> dict:
     dados: dict = {"id": f"missao-{e['id']}", "roteiroId": e["id"], "lugar": e.get("mapa_lugar") or e["lugar"],
                    "coord": {"largura": 1000, "altura": 700}}
     if com_fundo:
+        # O "?v=1" é só marca: o servidor troca pelo hash do arquivo ao entregar o mapa (app.mapas.fundo_versionado).
+        # Regerar o SVG com o mesmo nome muda a URL sozinho; não precisa (nem adianta) subir o número aqui.
         dados["fundo"] = f"/static/img/mapas/{e['id']}.svg?v=1"
     dados["entrada"] = {"id": "entrada", "titulo": entrada.get("titulo") or e["lugar"],
                         "subtitulo": entrada.get("subtitulo") or e["lugar"], "x": MOLDE_ENTRADA[0], "y": MOLDE_ENTRADA[1]}

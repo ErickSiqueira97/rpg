@@ -15,11 +15,21 @@ from functools import lru_cache
 from pathlib import Path
 
 from app import nevoa
+from app.estaticos import Versoes
 from app.missions import CATALOG
 from app.sagas import ATOS, SAGAS
 from app.sagas import publica as publica_saga
 
 PASTA = Path(__file__).resolve().parent.parent / "data" / "mapas"
+FUNDO_PADRAO = "/static/art/mapa-local.svg?v=3"
+# O fundo sai pela API com a versão do CONTEÚDO do arquivo (o ?v= do JSON é só marca): trocou o SVG, muda a URL e o
+# navegador não fica com a cópia do cache de um ano (a faixa bege na Cripta, 21/12/2026). Ver app/estaticos.py.
+_ESTATICOS = Versoes(Path(__file__).resolve().parent.parent / "static")
+
+
+def fundo_versionado(fundo: str | None) -> str | None:
+    """A URL do fundo com ?v= = hash do arquivo em disco; sem o arquivo, o fundo como foi declarado."""
+    return _ESTATICOS.url(fundo) if fundo else fundo
 LEGENDA = [
     {"estado": "concluido", "rotulo": "Concluído"},
     {"estado": "disponivel", "rotulo": "Disponível"},
@@ -475,7 +485,7 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
     # "Você está aqui" só aparece na legenda quando o herói escolhido tem uma aventura aberta na saga.
     legenda = [l for l in LEGENDA if l["estado"] != "atual" or atual]
     mapa = {"id": dados["id"], "titulo": saga.titulo, "tipo": "saga", "lugar": dados["lugar"], "coord": dados["coord"],
-            "fundo": dados.get("fundo"), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": legenda,
+            "fundo": fundo_versionado(dados.get("fundo")), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": legenda,
             "resumo": resumo}
     return _filtrar_segredos(mapa)
 
@@ -620,7 +630,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                        rotulo_estado="Você está aqui"))
     veu = nevoa.cobrir(dados, nos, script, world, visitados or ())  # por último: NPCs e itens já acharam o ponto pelo nome
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
-            "fundo": dados.get("fundo") or "/static/art/mapa-local.svg?v=3", "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
+            "fundo": fundo_versionado(dados.get("fundo") or FUNDO_PADRAO), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
     total = sum(1 for n in nos if n["tipo"] == "objetivo")

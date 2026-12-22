@@ -95,3 +95,29 @@ test("o véu é o mesmo papel, quase opaco: o desenho sob ele não se lê", asyn
   const opacidade = Number(regra.match(/opacity:\s*([\d.]+)/)[1]);
   assert.ok(opacidade >= 0.98 && opacidade <= 1, "opacidade do véu: " + opacidade);
 });
+
+test("prévia da janela de Aventuras (só leitura): véu próprio em cada mapa da página, máscara no mesmo SVG", () => {
+  // 21/12: a prévia nasce sob a névoa, como o começo da missão. Duas prévias na mesma página (as noites de uma campanha)
+  // não podem dividir a máscara nem o degradê: cada véu aponta para a máscara do próprio SVG.
+  const { window, document } = montarTela(require, ["../../static/mapa.js"]);
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const previas = [0, 1].map(() => {
+    const alvo = document.createElement("div");
+    document.body.append(alvo);
+    const d = dados({ raio: 90 }, DOIS);
+    d.nos = d.nos.filter((n) => n.tipo !== "jogador");
+    window.rpgMapa.montar({ alvo, dados: d, somenteLeitura: true, reduzirMovimento: true });
+    return alvo;
+  });
+  const ids = previas.map((alvo) => {
+    const veu = alvo.querySelector(".mp-veu");
+    assert.ok(veu, "a prévia desenha o véu");
+    const id = veu.getAttribute("mask").slice(5, -1);
+    const mascara = alvo.querySelectorAll("mask").find((m) => m.getAttribute("id") === id);
+    assert.ok(mascara, "a máscara do véu mora no mesmo SVG");
+    assert.ok(alvo.querySelectorAll("radialGradient").some((g) => g.getAttribute("id") === id + "-g"));
+    assert.equal(alvo.querySelectorAll(".mp-bruma").length, 2);
+    return id;
+  });
+  assert.notEqual(ids[0], ids[1]);
+});
