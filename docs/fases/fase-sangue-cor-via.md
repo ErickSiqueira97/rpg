@@ -46,3 +46,12 @@ Um rubi que dá pra ler no fundo escuro cai a 5° da Aura (`#c3656a` contra `#c5
 quase não se distinguem. O nome no chip e os selos continuam diferentes. Se precisar separar mais:
 (a) aceitar como está; (b) puxar a Aura pra brasa/laranja (frente própria); (c) um rubi mais escuro, como carmim 60%
 + rosa (`#b45156`, 3,6:1 no noite): serve pra traço e bolinha (≥ 3:1), mas o rótulo fica abaixo de 4,5:1.
+
+## Rebase na main (comboio de 22/12)
+
+- Rebase em `a47e55f` (#424). A main já tinha subido os pins da Árvore (#418: `arvore.js?v=4`, `arvore.css?v=3`),
+  então os pins desta frente seguem a sequência: `arvore.css?v=4` (em `arvore.js`) e `arvore.js?v=5` (em `app.js`
+  e `tela-jogo.js`); o teste dos pins acompanha. A cor (`#c3656a`, carmim 45% + rosa) ficou intacta.
+- Verificação pós-rebase: 254 testes focados (Árvore, cota de estáticos, pin do app.js, tela de jogo, entrega da
+  mesa) passam, ruff limpo, catraca exit 0.
+- Como no PR original, o pin do `app.js` no `index.html` e o de `tela-jogo.js` não sobem nesta frente.
