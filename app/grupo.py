@@ -73,6 +73,7 @@ from app.grupo_rodada import RodadaDaMesa
 from app.grupo_rotas import _rotas_aviso_convite, instalar_rota_ranqueado, instalar_rotas  # noqa: F401
 from app.grupo_votos import VotacaoDaMesa
 from app.mesa_missoes import e_missao, recusa
+from app import torre_mesa
 from app.plans import day_key
 
 
@@ -83,6 +84,7 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
         self._ocupado: set[str] = set()
         self.amigos = None  # AmigosService (app/amigos.py) liga isto: bloqueio no convite e "Adicionar amigo"
         self.liga = None  # LigaService (app/liga.py) liga isto: modo ranqueado, Fragmentos no fim de cada noite
+        self.torre = None  # TorreService (app/torre_servico.py) liga isto: a mesa da Torre começa pela subida
         with store._lock:
             self.db.executescript(SCHEMA)
             colunas = {r[1] for r in self.db.execute("PRAGMA table_info(grupos)").fetchall()}
@@ -159,7 +161,12 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
             raise GrupoErro(403, "personagem_adormecido", dormant_message())
         campanha = historia_por_id(historia_id) if historia_id else None
         adm = campanha is not None and self._dono_adm(user_id)
-        if campanha is not None and e_missao(campanha):
+        if campanha is not None and torre_mesa.e_torre(campanha.id):
+            # Torre Infinita (PR 11): o porteiro é o da Torre (nível mínimo), não o das missões nem o da Guilda.
+            motivo = torre_mesa.porteiro(ficha)
+            if motivo:
+                raise GrupoErro(409, "torre_nivel", motivo)
+        elif campanha is not None and e_missao(campanha):
             # Missão em mesa: o porteiro do solo, por assento (rank, atos anteriores da saga, rotina do dia).
             barrada = recusa(ficha, campanha.id, abrindo=abrindo, dia=day_key(self.now(), self.settings.day_offset_hours),
                              adm=adm)

@@ -217,6 +217,10 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
     achada = HISTORIAS.get(str(historia_id or ""))
     if achada is not None or not historia_id:
         return achada
+    from app import torre_mesa
+
+    if torre_mesa.e_torre(historia_id):
+        return torre_mesa.CAMPANHA  # Torre Infinita (PR 11): a mesa abre a subida, sem atos nem narrador
     from app.mesa_missoes import embrulhar
 
     return embrulhar(str(historia_id))

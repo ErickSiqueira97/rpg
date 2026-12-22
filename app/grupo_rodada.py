@@ -219,6 +219,8 @@ class RodadaDaMesa:
             raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
         aceitos = [m for m in self._membros(grupo_id) if m["state"] == "aceito"]
         campanha = self._campanha(grupo)
+        if self._torre_no_iniciar(user, grupo, campanha, aceitos):
+            return self.ver(user, grupo_id)
         if len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
             raise GrupoErro(400, "poucos", f"Precisa de pelo menos {max(MIN_JOGADORES, campanha.minimo)} jogadores que aceitaram.")
         fichas = {m["user_id"]: self._personagem(m["user_id"], m["character_id"]) for m in aceitos}
@@ -239,6 +241,30 @@ class RodadaDaMesa:
         except GrupoErro:
             pass  # sem a abertura, a mesa segue: a primeira rodada abre a cena
         return self.ver(user, grupo_id)
+
+    def _torre_no_iniciar(self, user, grupo, campanha, aceitos) -> bool:
+        """Torre Infinita (PR 11). A mesa da Torre começa pela subida (o serviço da Torre), e não pelo motor das mesas:
+        devolve True quando ela começou. Numa mesa comum, herói com subida ativa na Torre não começa outra aventura
+        (a mochila dele está registrada na subida, PR 04): 409 com o nome dele."""
+        from app import torre_mesa
+
+        if torre_mesa.e_torre(campanha.id):
+            if self.torre is None:
+                raise GrupoErro(409, "torre", "A Torre não está aberta neste servidor.")
+            from app.torre_servico import TorreServicoErro
+
+            try:
+                self.torre.subir_mesa(user, grupo["id"])
+            except TorreServicoErro as exc:
+                raise GrupoErro(exc.status, exc.codigo, exc.mensagem) from exc
+            return True
+        for m in aceitos:
+            if m["character_id"] and self.store.torre_subida_ativa_do_heroi(str(m["character_id"])):
+                ficha = self.store.get_character(m["user_id"], m["character_id"])
+                nome = ficha.name if ficha else "Um herói da mesa"
+                raise GrupoErro(409, "torre_ocupado", f"{nome} está numa subida da Torre Infinita. Ela acaba quando ele "
+                                "recua entre andares ou cai; até lá, ele não começa outra aventura.")
+        return False
 
     # ------------------------------------------------------------------ rodada
     async def acao(self, user, grupo_id: str, texto: str, pronto: bool, frente: str = "") -> dict:

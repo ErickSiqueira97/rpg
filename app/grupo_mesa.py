@@ -149,6 +149,8 @@ class TelaDaMesa:
         aceitos = [j for j in jogadores if j["estado"] == "aceito"]
         return {
             **self._resumo(user, grupo),
+            # Torre Infinita (PR 11): a mesa da Torre mostra a subida que nasceu dela (a tela vai para a Torre).
+            "torre": self._torre_da_mesa(grupo),
             "lugar": mundo.get("local") or mundo.get("lugar") or "",
             "objetivo": mundo.get("objetivo") or "",
             "marcos": marcos,
@@ -278,6 +280,14 @@ class TelaDaMesa:
         visao["heroiChave"] = user_id  # na mesa, a cena de fuga oferece distrair a ameaça por um colega
         no_mundo_do_heroi(visao, user_id, rotulos_de_voto(str(mundo.get("roteiroId") or "")))
         return mundo_publico(visao)
+
+    def _torre_da_mesa(self, grupo) -> dict | None:
+        from app import torre_mesa
+
+        if not torre_mesa.e_torre(grupo["script_id"]):
+            return None
+        ativa = self.store.torre_subida_ativa_da_mesa(grupo["id"])
+        return {"subidaId": ativa["id"] if ativa else None, "nivelMinimo": torre_mesa.NIVEL_MINIMO}
 
     def _saguao(self, user, grupo) -> dict:
         campanha = historia_por_id(grupo["script_id"])
