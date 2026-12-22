@@ -62,6 +62,7 @@ push e sem PR: a publicação é da mesa.
 - [x] Store: `torre_encerrar_subida` com `pv_saida`, `perda` e `recorde` na mesma transação; `torre_ultima_saida`.
 - [x] `app/torre_saida.py`: cair, recuar, concluir, a regra da metade, a leitura da saída; conclusão automática no
       `agir`. Torre ×5 antiga verde no SQLite (79 verdes) depois da mudança.
-- [ ] Testes novos (SQLite e PG).
+- [x] Testes novos (`tests/test_torre_saida.py`): **34 verdes** (17 casos × SQLite e PG, 0 pulados). Mutação: sem a
+      perda → 7 caem; recuo liberado na luta → 1 cai; sem o 1 PV da saída → 4 caem.
 - [ ] Vizinhança verde, `ruff`, catraca.
 - [ ] RESUMO.md e checkpoint final.
