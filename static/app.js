@@ -10,6 +10,11 @@ const asiEl = document.querySelector("#asi");
 let token = localStorage.getItem("sessao") || (localStorage.getItem("token") ? "1" : "");
 let sagaId = "";
 let fichaAtual = null;
+// O diálogo da ficha (#ficha-aventura) também abre para o herói da mesa em grupo e do duelo
+// (rpgFichaAventura), que não é o fichaAtual do fluxo solo: as ações do diálogo miram o herói
+// EXIBIDO, guardado a cada preencherFichaAventura.
+let fichaAventuraId = "";
+let fichaAventuraMundo = null;
 let mundoAtual = null;
 let pistasTodasAbertas = false; // Diário: "Ver todas" as pistas achadas
 let resumoSagaAtual = "";
@@ -4106,16 +4111,27 @@ document.querySelector("#subir").addEventListener("click", async () => {
 });
 
 document.querySelector("#rito").addEventListener("click", async () => {
-  if (!fichaAtual) return;
+  // O rito é do herói EXIBIDO no diálogo (na mesa em grupo e no duelo, não é o fichaAtual solo).
+  const alvoId = fichaAventuraId || (fichaAtual && fichaAtual.id);
+  if (!alvoId) return;
+  const avisoRito = document.querySelector("#ficha-aventura-rito-aviso");
   try {
-    fichaAtual = await api("/api/personagens/" + fichaAtual.id + "/rito", { method: "POST", body: "{}" });
-    say("Estágio " + (fichaAtual.estagio || (fichaAtual.ficha && fichaAtual.ficha.estagio)));
-    if (sagaId) {
+    const atualizada = await api("/api/personagens/" + alvoId + "/rito", { method: "POST", body: "{}" });
+    if (fichaAtual && fichaAtual.id === alvoId) fichaAtual = atualizada;
+    // O diálogo redesenha com a ficha nova (o botão some: o rito foi cumprido) em qualquer contexto.
+    preencherFichaAventura(atualizada, fichaAventuraMundo);
+    const estagio = atualizada.estagio || (atualizada.ficha && atualizada.ficha.estagio);
+    if (sagaId && fichaAtual && fichaAtual.id === alvoId) {
       const saga = await api("/api/sagas/" + sagaId);
       if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
       preencherPainel(saga.mundo, saga.resumo, fichaAtual);
     }
+    // O aviso vai por último (o refresh do painel repinta a ficha) e dentro dela:
+    // o #status da página fica atrás do diálogo modal.
+    if (avisoRito) avisoRito.textContent = "Rito cumprido: estágio " + estagio + ".";
+    say("Estágio " + estagio);
   } catch (error) {
+    if (avisoRito) avisoRito.textContent = error.message;
     say(error.message);
   }
 });
@@ -4744,6 +4760,10 @@ function textoCampo(field, label) {
 }
 
 function preencherFichaAventura(ficha, mundo) {
+  fichaAventuraId = ficha.id || "";
+  fichaAventuraMundo = mundo || null;
+  const avisoRito = document.querySelector("#ficha-aventura-rito-aviso");
+  if (avisoRito) avisoRito.textContent = "";
   const detail = ficha.detalhamento || {};
   const identity = detail.identidade || {};
   const progress = detail.progresso || {};
