@@ -9,6 +9,9 @@ Comandos (no chat de texto do servidor):
     !calar           para de narrar, limpa a fila e sai da call
     !status          diz o que o bot está fazendo
 
+Vale com espaço depois da exclamação e em qualquer capitalização ("! narrar", "!NARRAR"); um comando
+com "!" que o bot não conhece ganha uma linha de guia (ver comandos.py).
+
 O código da sala é o que vem no link do saguão (botão "Copiar link": ``.../?sala=<código>``). Dá para
 colar o link inteiro ou só o código; o id interno da mesa (``MESA_ID`` no .env) também segue valendo.
 O código vale enquanto o link vale (24 h); ao ligar, o bot troca o código pelo id da mesa e acompanha
@@ -29,6 +32,7 @@ from pathlib import Path
 import discord
 from dotenv import load_dotenv
 
+from comandos import guia, interpretar
 from frases import frases_para_falar
 from jogo import ClienteJogo, JogoErro
 
@@ -186,19 +190,20 @@ async def on_message(mensagem: discord.Message) -> None:
         return
     if DONO_ID and mensagem.author.id != DONO_ID:
         return
-    partes = mensagem.content.split(maxsplit=1)
-    comando = partes[0].lower()
-    argumento = partes[1] if len(partes) > 1 else ""
+    pedido = interpretar(mensagem.content)
+    if pedido is None:
+        return
+    comando, argumento = pedido.nome, pedido.argumento
     try:
-        if comando == "!narrar":
+        if comando == "narrar":
             resposta = await ligar(argumento or None)
-        elif comando == "!calar":
+        elif comando == "calar":
             resposta = await calar()
-        elif comando == "!status":
+        elif comando == "status":
             resposta = (f"Narrando a sala (última narração: {estado.ultimo_id})."
                         if estado.narrando else "O narrador está calado: " + AJUDA_NARRAR)
         else:
-            return
+            resposta = guia(mensagem.content)
     except Exception:  # noqa: BLE001 - o comando responde o erro em vez de derrubar o bot
         log.exception("comando %s falhou", comando)
         resposta = "Algo falhou aqui dentro; o Caju foi avisado pelo log."

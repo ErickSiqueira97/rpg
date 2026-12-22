@@ -104,6 +104,10 @@ E no chat de texto do servidor do Discord:
 - `!calar` — para de narrar, limpa a fila e sai da call;
 - `!status` — diz o que ele está fazendo.
 
+Dá para digitar com espaço depois da exclamação (`! narrar CODIGO`) e com qualquer capitalização
+(`!Narrar`, `!NARRAR`). Um comando com `!` que o bot não conhece (`!narra`, `!narrar2`) ganha uma linha
+com o comando certo; mensagem que não começa com `!` continua sem resposta.
+
 Com `AUTO_LIGAR=1` no `.env`, ele entra e narra sozinho assim que liga (bom para o dia da sessão).
 
 ## Configuração (.env)
