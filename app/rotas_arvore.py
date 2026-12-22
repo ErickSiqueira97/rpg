@@ -22,6 +22,7 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.engine import habilidades
 from app.rotas_comum import _body, _erro, _missao_ativa, _user
 from app.wallet import WalletError, chave_unica
 
@@ -90,6 +91,9 @@ def payload_arvore(c, user_id: str, character_id: str, alvo: str | None = None) 
     # gravura da raça ou, sem nenhuma, a inicial do nome (static/retrato.js decide, como no topo).
     estado["heroi"] = {"nome": character.name, "retrato": sheet.get("retrato"),
                        "racaId": str(sheet.get("racaId") or ""), "corpo": str(sheet.get("corpo") or "")}
+    # Os dons do herói (item 9 do QA, 22/12): as habilidades sem PE (classe, subclasse, nível, kit) ficam à vista em
+    # volta da foto, só leitura — nome, origem, o que faz e como usar. Não viram nó: o motor delas não muda.
+    estado["dons"] = habilidades.publicas(sheet)
     return estado
 
 
