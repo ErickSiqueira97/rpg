@@ -582,13 +582,16 @@ class TorreStoreMixin:
         (``_wallet_apply``, chave única por temporada + herói + marco), sem multiplicador de mesa. O ``UPDATE``
         condicional e a chave da carteira fecham as duas portas do pagamento duplo; a transação fecha a queda do
         processo no meio (ou tudo grava, ou nada)."""
-        abertos = db.execute(
-            """SELECT temporada, marco, runas FROM torre_marcos WHERE subida_id = ? AND personagem_id = ?
-               AND estado IN ('alcancado', 'pendente') ORDER BY marco""", (subida_id, personagem_id)).fetchall()
+        todos = db.execute(
+            """SELECT temporada, marco, runas, estado FROM torre_marcos WHERE subida_id = ? AND personagem_id = ?
+               ORDER BY marco""", (subida_id, personagem_id)).fetchall()
+        abertos = [r for r in todos if r["estado"] in ("alcancado", "pendente")]
         perder = {int(m) for m in perder}
-        if perder - {int(r["marco"]) for r in abertos}:
-            raise TorreErro("Só se perde marco ainda não liquidado desta subida: "
-                            + ", ".join(map(str, sorted(perder - {int(r["marco"]) for r in abertos}))))
+        # Perder o que já está perdido é o mesmo pedido repetido (nada a fazer); perder o que já foi pago ou o que
+        # não é desta subida, não.
+        invalidos = perder - {int(r["marco"]) for r in todos if r["estado"] != "liquidado"}
+        if invalidos:
+            raise TorreErro("Só se perde marco ainda não liquidado desta subida: " + ", ".join(map(str, sorted(invalidos))))
         liquidados, perdidos, total = [], [], 0
         for r in abertos:
             destino = "perdido" if int(r["marco"]) in perder else "liquidado"
