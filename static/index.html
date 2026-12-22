@@ -25,6 +25,10 @@
       <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" data-urgente="true" hidden></span></summary>
       <div class="avisos-painel">
         <h2 class="avisos-titulo">Avisos</h2>
+        <section id="avisos-eventos" class="avisos-eventos" aria-labelledby="avisos-eventos-titulo" hidden>
+          <h3 id="avisos-eventos-titulo" class="avisos-subtitulo">Eventos no ar</h3>
+          <ul id="avisos-eventos-lista" class="avisos-lista"></ul>
+        </section>
         <ul id="avisos-lista" class="avisos-lista"></ul>
         <p id="avisos-vazio" class="muted">Nada esperando você.</p>
       </div>
@@ -187,10 +191,6 @@
     <section id="campanha-rolando" class="campanha-rolando" role="status" aria-live="polite" hidden>
       <p><strong>Sua mesa em grupo está rolando.</strong> <span id="campanha-rolando-titulo"></span></p>
       <button type="button" id="campanha-rolando-voltar" class="botao-selo">Voltar para a mesa</button>
-    </section>
-    <section id="evento-chamada" class="evento-chamada" aria-labelledby="evento-chamada-titulo" hidden>
-      <p><strong id="evento-chamada-titulo"></strong> <span id="evento-chamada-texto"></span> <small id="evento-chamada-ate"></small></p>
-      <button type="button" id="evento-chamada-ir" class="botao-selo">Entrar no portal</button>
     </section>
     <section id="boas-vindas" class="boas-vindas" aria-labelledby="boas-vindas-titulo" hidden>
       <p><strong id="boas-vindas-titulo">Boas-vindas ao RPG Multiverso!</strong> <span>Comece pela primeira missão: crie ou escolha seu herói e toque em Jogar.</span></p>
@@ -1264,7 +1264,7 @@
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
   <script defer src="/static/app.js?v=114"></script>
-  <script defer src="/static/duelos.js?v=34"></script>
+  <script defer src="/static/duelos.js?v=35"></script>
   <script defer src="/static/grupo.js?v=32"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>

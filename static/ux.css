@@ -2723,14 +2723,17 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   .gravura .tecnicas-hub .tec-hub[data-com-topo="true"] > .tec-resumo { display: flex; }
 }
 
-/* Evento sazonal no ar (app/eventos.py, docs/fases/fase-sistema-eventos.md): a chamada no topo do lobby e a entrada do
-   portal. Nasce plana (regra 10): só um filete à esquerda, sem caixa; o botão é a única folha com borda. */
-#lobby .evento-chamada { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
-  margin: 0.75rem 0; padding: 0.25rem 0 0.25rem 0.9rem; border-left: 3px solid var(--ouro); }
-#lobby .evento-chamada[hidden] { display: none; }
-#lobby .evento-chamada p { margin: 0; min-width: 0; }
-#lobby .evento-chamada small { color: var(--tinta-suave); white-space: nowrap; }
-#lobby .evento-chamada .botao-selo { margin: 0; min-height: 2.75rem; }
+/* Evento sazonal no ar (app/eventos.py, docs/fases/fase-eventos-sininho.md): sem faixa na tela — o sininho do
+   topo pulsa enquanto houver evento no ar (a classe com-evento, posta pelo app.js) e a lista de eventos mora
+   no painel dele, acima dos avisos. Sem evento, o sino fica quieto, sem selo de evento. */
+@media (prefers-reduced-motion: no-preference) {
+  body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
+}
+@keyframes sino-pulsa { 0%, 55%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 22% { transform: rotate(-12deg); }
+  34% { transform: rotate(7deg); } 44% { transform: rotate(-4deg); } }
+.avisos-subtitulo { margin: 0 0 0.2rem; font: 400 var(--fs-md)/1.2 var(--titulo); }
+.avisos-eventos { margin-bottom: 0.4rem; }
+.avisos-eventos .pendencia:first-child { border-top: 0; padding-top: 0.1rem; }
 
 /* Painel direito integrado (itens 13 e 5 do Erick, 21/12): sai a borda esquerda dura que corria a
    altura inteira da mesa (gravura.css, ≥52rem) — a separação fica pelo respiro e pelas abas, sem a
