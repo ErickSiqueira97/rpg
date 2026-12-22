@@ -2561,7 +2561,7 @@ let telaJogoModulo = null;
 function desenharTecnicasDaMissao(mundo, ficha) {
   if (!ficha || !ficha.id) return;
   const inimigos = inimigosEmCombate(mundo || {});
-  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=1");
+  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=2");
   telaJogoModulo.then((m) => m.desenharTecnicas(document.querySelector("#painel-tecnicas"), {
     personagemId: ficha.id, partida: "saga:" + sagaId, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
     bloqueado: missaoEncerrada(mundo),
@@ -2701,7 +2701,7 @@ function controleVoto(data, tecnica) {
 let arvoreModulo = null;
 let arvoreDoHeroi = "";
 function carregarArvoreJs() {
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=3").catch((erro) => { arvoreModulo = null; throw erro; });
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=4").catch((erro) => { arvoreModulo = null; throw erro; });
   return arvoreModulo;
 }
 function ligarArvore(ligada) {
@@ -4410,6 +4410,7 @@ function abrirFolha(abaId, tela = jogoEl) {
   if (fechar && fechar.offsetParent !== null) fechar.focus({ preventScroll: true });
 }
 function fecharFolha(tela = jogoEl) {
+  if (arvoreCheia && tela && tela.contains(arvoreCheia.painel)) fecharArvoreCheia(true);
   if (!tela || tela.dataset.folha !== "aberta") return;
   delete tela.dataset.folha;
   tela.querySelector(".folha-fundo").hidden = true;
@@ -5100,6 +5101,7 @@ function ativarAba(id) {
   // Várias abas podem mostrar o mesmo painel (as quatro de Runas da Loja): o painel aparece se a
   // aba escolhida apontar para ele.
   const abas = [...lista.querySelectorAll("[role=tab]")];
+  const anterior = abas.find((tab) => tab.getAttribute("aria-selected") === "true") || null;
   const alvo = escolhida ? escolhida.getAttribute("aria-controls") : "";
   abas.forEach((tab) => tab.setAttribute("aria-selected", tab.id === id ? "true" : "false"));
   abas.forEach((tab) => {
@@ -5107,7 +5109,91 @@ function ativarAba(id) {
     painel.hidden = painel.id !== alvo;
     if (painel.id === alvo) painel.setAttribute("aria-labelledby", id);
   });
+  arvoreDepoisDaAba(escolhida, anterior);
 }
+
+// Árvore em tela cheia (QA do Erick, 22/12; docs/fases/fase-arvore-responsiva.md). Abrir Técnicas — no herói, na
+// missão, na mesa em grupo e no duelo, todas passam por aqui — põe a aba da teia por cima de tudo: tela cheia do
+// navegador (requestFullscreen, no toque do jogador) e, no celular, a tela travada em paisagem
+// (screen.orientation.lock, que o Chromium só aceita já em tela cheia). Fechar (o × da Árvore, o ESC, o voltar
+// do Android ou trocar de aba) destrava, sai só da tela cheia que a Árvore pediu e devolve a aba, a folha e a
+// rolagem de antes. Onde o navegador recusa (iPhone, rotação travada, sem a API), a mesma vista cobre a janela
+// pelo CSS ([data-arvore-cheia], static/arvore.css) na orientação que houver, sem aviso nenhum.
+let arvoreCheia = null;
+function painelDaArvore(aba) {
+  if (!window.rpgArvoreLigada || !aba || !/(^|-)tab-tecnicas$/.test(aba.id)) return null;
+  return document.getElementById(aba.getAttribute("aria-controls"));
+}
+function celularDeToque() {
+  return Boolean(window.matchMedia && matchMedia("(pointer: coarse)").matches && window.screen && Math.min(screen.width, screen.height) < 768);
+}
+function arvoreDepoisDaAba(escolhida, anterior) {
+  const e = arvoreCheia;
+  if (e && e.aba !== escolhida && escolhida && escolhida.closest("[role=tablist]") === e.aba.closest("[role=tablist]")) fecharArvoreCheia(false);
+  const painel = painelDaArvore(escolhida);
+  if (painel) abrirArvoreCheia(escolhida, painel, anterior !== escolhida ? anterior : null);
+}
+function abrirArvoreCheia(aba, painel, anterior) {
+  if (arvoreCheia && arvoreCheia.painel === painel) return;
+  if (arvoreCheia) fecharArvoreCheia(false);
+  const tela = painel.closest(".tela-jogo");
+  const e = { aba, painel, anterior, tela, folhaAberta: Boolean(tela && tela.dataset.folha === "aberta"),
+    rolagem: [window.scrollX, window.scrollY], pediu: false, dentro: false, travou: false };
+  arvoreCheia = e;
+  painel.dataset.arvoreCheia = "";
+  document.documentElement.dataset.arvoreAberta = "";
+  const travar = () => {
+    if (!celularDeToque() || !screen.orientation || typeof screen.orientation.lock !== "function") return;
+    screen.orientation.lock("landscape").then(() => {
+      if (arvoreCheia === e) e.travou = true; else screen.orientation.unlock();
+    }).catch(() => { /* recusou (iPhone, rotação travada): a teia segue na orientação que houver */ });
+  };
+  // Já em tela cheia por outro motivo: não toma a tela cheia de ninguém, só gira (o CSS cobre a janela).
+  if (document.fullscreenElement) { travar(); return; }
+  if (!document.fullscreenEnabled || typeof painel.requestFullscreen !== "function") return;
+  e.pediu = true;
+  painel.requestFullscreen({ navigationUI: "hide" }).then(() => {
+    if (arvoreCheia !== e) { if (document.fullscreenElement === painel) document.exitFullscreen().catch(() => {}); return; }
+    travar();
+  }).catch(() => { e.pediu = false; });
+}
+function fecharArvoreCheia(voltar = true) {
+  const e = arvoreCheia;
+  if (!e) return;
+  arvoreCheia = null;
+  delete e.painel.dataset.arvoreCheia;
+  delete document.documentElement.dataset.arvoreAberta;
+  if (e.travou && screen.orientation && typeof screen.orientation.unlock === "function") {
+    try { screen.orientation.unlock(); } catch (_) { /* nada travado */ }
+  }
+  if (e.pediu && document.fullscreenElement === e.painel) document.exitFullscreen().catch(() => {});
+  if (voltar) {
+    const volta = e.anterior || (e.aba.id === "hub-tab-tecnicas" ? document.getElementById(abaAntesDasTecnicas) : e.aba.closest("[role=tablist]").querySelector("[role=tab]"));
+    if (volta && volta !== e.aba) ativarAba(volta.id);
+    if (e.tela && !e.folhaAberta) fecharFolha(e.tela);
+    if (volta && volta.checkVisibility && volta.checkVisibility()) volta.focus({ preventScroll: true });
+  }
+  // A página volta para onde estava (sair da tela cheia e desvirar mexem no tamanho da janela).
+  const rolar = () => window.scrollTo(e.rolagem[0], e.rolagem[1]);
+  rolar();
+  requestAnimationFrame(rolar);
+  setTimeout(rolar, 350);
+}
+document.addEventListener("fullscreenchange", () => {
+  const e = arvoreCheia;
+  if (!e || !e.pediu) return;
+  if (document.fullscreenElement === e.painel) { e.dentro = true; return; }
+  // Saiu da tela cheia pelo navegador (ESC, voltar do Android): a Árvore fecha junto.
+  if (e.dentro) fecharArvoreCheia(true);
+});
+document.addEventListener("keydown", (evento) => {
+  // Sem a tela cheia do navegador (recusada), o ESC fecha a Árvore do mesmo jeito; o ESC da busca e dos diálogos é deles.
+  if (evento.key !== "Escape" || !arvoreCheia || evento.defaultPrevented) return;
+  if (document.querySelector("dialog[open]") || (evento.target.matches && evento.target.matches("input, textarea, select"))) return;
+  fecharArvoreCheia(true);
+});
+document.addEventListener("arvore-fechar", () => fecharArvoreCheia(true));
+window.rpgArvoreCheia = { fechar: () => fecharArvoreCheia(true), aberta: () => Boolean(arvoreCheia) };
 
 document.querySelectorAll("[role=tab]").forEach((tab) => {
   tab.addEventListener("click", () => ativarAba(tab.id));
@@ -5119,6 +5205,7 @@ let abaAntesDasTecnicas = "hub-tab-mochila";
 document.querySelectorAll("#hub [role=tab]").forEach((tab) => {
   tab.addEventListener("click", () => {
     if (tab.id !== "hub-tab-tecnicas") { abaAntesDasTecnicas = tab.id; return; }
+    if (arvoreCheia) return; // a Árvore abre por cima de tudo: a página atrás não rola
     if (window.matchMedia && window.matchMedia("(max-width: 40rem)").matches) {
       const painel = document.querySelector("#hub-painel-tecnicas");
       if (painel) painel.scrollIntoView({ block: "start" });
@@ -5177,7 +5264,7 @@ try {
 } catch (erro) { /* sem armazenamento */ }
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {
-  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=6").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
+  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=7").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
 });
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {

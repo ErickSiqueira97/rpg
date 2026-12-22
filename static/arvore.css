@@ -187,33 +187,76 @@
 /* No hub do herói o "‹ Heróis" já existe (#hub .hub-voltar, abaixo de 64rem; acima, a lista fica ao lado): a seta da
    Árvore seria a segunda. Só o hub passa `voltar`, então ela não aparece em lugar nenhum. */
 #hub .arvore .arv-cabeca .tec-voltar { display: none; }
-/* No computador, na tela do herói, as Vias e os galhos aparecem inteiros (quebram a linha em vez de rolar de lado). */
+/* Fora da tela cheia (não acontece no fluxo normal: abrir Técnicas já cobre a tela), no computador, na tela do herói,
+   a régua do PR6 segue: Vias e galhos quebram a linha, alinhados à esquerda. */
 @media (min-width: 64rem) {
-  #hub .arvore .arv-troncos, #hub .arvore .arv-galhos { justify-content: flex-start; }
+  #hub-painel-tecnicas:not([data-arvore-cheia]) .arvore :is(.arv-troncos, .arv-galhos) { justify-content: flex-start; }
 }
 
-/* ---------------------------------------------------------------- tela cheia no celular (QA do Erick, 22/12)
-   Tela do herói: a teia sangra até as bordas da tela (sem a moldura do hub) e o palco ocupa a altura útil — a tela
-   menos a barra de baixo e a fileira da busca, que fica à vista logo acima dele para rolar a página de volta. */
-@media (max-width: 40rem) {
-  #hub .arvore { margin-inline: calc(50% - 50vw); border-radius: 0; padding-inline: 0.5rem; }
-  #hub .arvore .arv-palco { border-radius: 0; height: max(20rem, calc(100dvh - 4.6rem - env(safe-area-inset-bottom) - var(--toque) - 1.25rem)); }
+/* ---------------------------------------------------------------- tela cheia (QA do Erick, 22/12)
+   Abrir Técnicas (no herói, na missão, na mesa e no duelo) põe a aba da teia por cima de tudo: static/app.js marca o
+   painel com [data-arvore-cheia], pede a tela cheia do navegador e, no celular, trava a paisagem. Onde o navegador
+   recusa, este CSS sozinho cobre a janela. A teia fica com todo o espaço que sobra dos filtros. */
+.arvore .arv-lateral { display: contents; }
+.arvore .arv-fechar { display: none; }
+html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
+[data-arvore-cheia] {
+  position: fixed !important; inset: 0 !important; z-index: 1000; display: flex !important; flex-direction: column;
+  width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
+  overflow: hidden; border: 0 !important; border-radius: 0 !important; transform: none !important; background: var(--fixo-breu);
 }
-/* Painel "Suas técnicas" na missão (celular e tablet, onde o painel é a folha de baixo): com a teia aberta, a folha
-   vira tela cheia, sem o respiro lateral, e o palco estica até o fim dela. O × fica por cima, no canto do cabeçalho. */
-@media (max-width: 59.99rem) {
-  .tela-jogo .coluna-painel:has(> [role="tabpanel"]:not([hidden]) > .arvore) {
-    display: flex; flex-direction: column; height: 100dvh; max-height: 100dvh; padding: 0 0 env(safe-area-inset-bottom);
-    border-top: 0; background: var(--fixo-breu);
+[data-arvore-cheia]::backdrop { background: var(--fixo-breu); }
+[data-arvore-cheia] > :not(.arvore, #tecnicas-hub) { display: none !important; }
+[data-arvore-cheia] > #tecnicas-hub { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; }
+[data-arvore-cheia] .arvore {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; margin: 0; border-radius: 0;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: max(0.35rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0.5rem, env(safe-area-inset-left));
+}
+[data-arvore-cheia] .arvore .arv-lateral { display: grid; gap: 0.4rem; }
+[data-arvore-cheia] .arvore .arv-cabeca { padding-right: calc(var(--toque) + 0.25rem); }
+[data-arvore-cheia] .arvore :is(.arv-troncos, .arv-galhos) { justify-content: center; }
+[data-arvore-cheia] .arvore .arv-fechar {
+  display: grid; place-items: center; position: absolute; z-index: 7; top: max(0.25rem, env(safe-area-inset-top)); right: max(0.25rem, env(safe-area-inset-right));
+  width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: 50%; background: var(--arv-fundo-2);
+  color: var(--arv-ouro-forte); font: 400 1.7rem/1 var(--titulo); cursor: pointer;
+}
+[data-arvore-cheia] .arvore .arv-fechar:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
+/* Em pé (o aparelho não girou: iPhone, rotação travada): a teia ocupa a altura toda, logo abaixo da busca; os filtros
+   ficam por cima dela, a um gesto de rolagem (a Árvore abre já rolada até a teia, ver arvore.js). */
+[data-arvore-cheia] .arvore .arv-corpo { flex: 0 0 auto; }
+[data-arvore-cheia] .arvore .arv-palco { height: calc(100dvh - var(--toque) - 1.2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 14rem; border-radius: 0; }
+/* Telas altas (computador, tablet): tudo cabe sem rolar — os filtros em cima e a teia com o resto da altura. */
+@media (min-height: 40rem) and (min-width: 48rem) {
+  [data-arvore-cheia] .arvore { overflow: hidden; }
+  [data-arvore-cheia] .arvore .arv-ferramentas { width: min(100%, 44rem); margin-inline: auto; }
+  [data-arvore-cheia] .arvore .arv-corpo { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); padding-bottom: 0.5rem; }
+  [data-arvore-cheia] .arvore .arv-palco { height: auto; min-height: 0; }
+}
+@container arvore (min-width: 56rem) {
+  [data-arvore-cheia] .arvore .arv-palco { margin: 0; border-radius: var(--cartao-raio); }
+  [data-arvore-cheia] .arvore .arv-carta { max-height: none; overflow-y: auto; }
+}
+/* Deitado (celular girado): os filtros viram a coluna da esquerda, que rola sozinha; a teia fica com o resto da tela,
+   de cima a baixo, e a carta da técnica abre à direita, por cima da teia, sem empurrar nada. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  [data-arvore-cheia] .arvore {
+    display: grid; grid-template-columns: minmax(12.5rem, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; overflow: hidden;
+    padding: 0 env(safe-area-inset-right) 0 max(0.4rem, env(safe-area-inset-left));
   }
-  .tela-jogo .coluna-painel:has(> [role="tabpanel"]:not([hidden]) > .arvore) > .folha-fechar {
-    position: absolute; top: 0.25rem; right: 0.25rem; margin: 0; float: none; z-index: 6;
+  [data-arvore-cheia] .arvore .arv-lateral {
+    grid-column: 1; grid-row: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start;
+    padding: max(0.35rem, env(safe-area-inset-top)) 0.45rem calc(0.6rem + env(safe-area-inset-bottom)) 0;
   }
-  .tela-jogo .coluna-painel > [role="tabpanel"]:not([hidden]):has(> .arvore) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore { flex: 1 1 auto; min-height: 0; grid-template-rows: auto auto auto minmax(16rem, 1fr); border-radius: 0; padding-top: 0.25rem; }
-  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore .arv-cabeca { padding-right: calc(var(--toque-fino) + 0.25rem); }
-  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore .arv-corpo { min-height: 0; }
-  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore .arv-palco { height: auto; min-height: 16rem; border-radius: 0; }
+  [data-arvore-cheia] .arvore .arv-cabeca { padding-right: 0; justify-content: center; }
+  [data-arvore-cheia] .arvore .arv-titulo { flex-basis: 100%; text-align: center; font-size: var(--fs-md); }
+  [data-arvore-cheia] .arvore .arv-corpo { grid-column: 2; grid-row: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  [data-arvore-cheia] .arvore .arv-palco { height: auto; min-height: 0; margin: 0; }
+  [data-arvore-cheia] .arvore .arv-carta {
+    left: auto; right: 0; top: calc(var(--toque) + 0.5rem); bottom: 0; width: min(19rem, 64%); max-height: none;
+    border-top: 0; border-left: 3px solid var(--c, var(--arv-ouro)); border-radius: var(--cartao-raio) 0 0 0; box-shadow: -10px 0 30px rgb(0 0 0 / 50%);
+  }
+  [data-arvore-cheia] .arvore .arv-legenda { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

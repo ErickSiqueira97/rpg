@@ -171,7 +171,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=2" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=3" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -241,10 +241,17 @@ class Teia {
     raiz.dataset.modo = this.o.modo;
     raiz.setAttribute("aria-label", "Árvore de Habilidades");
     this.raiz = raiz;
-    // Filtros em cima, a busca colada no palco (os resultados abrem por cima da teia).
-    raiz.append(this.cabeca(), this.troncos());
-    if (this.o.modo === "progredir") raiz.append(this.galhos());
-    raiz.append(this.ferramentas());
+    // Filtros em cima, a busca colada no palco (os resultados abrem por cima da teia). Em paisagem na tela cheia
+    // (arvore.css), esse bloco vira a coluna da esquerda e a teia fica com o resto da tela.
+    const lateral = h("div", { className: "arv-lateral" });
+    lateral.append(this.cabeca(), this.troncos());
+    if (this.o.modo === "progredir") lateral.append(this.galhos());
+    lateral.append(this.ferramentas());
+    // Fechar a tela cheia (static/app.js ouve o evento): só aparece com a Árvore por cima de tudo.
+    const fechar = h("button", { type: "button", className: "arv-fechar", textContent: "×" });
+    fechar.setAttribute("aria-label", "Fechar a Árvore");
+    fechar.addEventListener("click", () => raiz.dispatchEvent(new CustomEvent("arvore-fechar", { bubbles: true })));
+    raiz.append(lateral, fechar);
     const corpo = h("div", { className: "arv-corpo" });
     this.palco = h("div", { className: "arv-palco" });
     this.svg = s("svg", { role: "group", "aria-label": "Teia da Árvore: arraste para mover, pinça ou roda para aproximar" });
@@ -260,6 +267,7 @@ class Teia {
     this.desenharMundo();
     this.ligarCamera();
     this.enquadrar();
+    this.rolarAteATeia();
     this.observarTamanho();
     this.mostrarCarta();
     if (!d.usaTecnicas) this.aviso("Este herói não usa técnicas (sem Via nem reserva de energia). A teia fica só para ler.");
@@ -310,7 +318,7 @@ class Teia {
     linha.setAttribute("aria-label", "Troncos: filtro por Via e progresso");
     const todos = h("button", { type: "button", className: "arv-chip", textContent: "Toda a Árvore" });
     todos.setAttribute("aria-pressed", "true");
-    todos.addEventListener("click", () => { this.filtroVia = null; this.marcar(linha, todos); this.aplicarFiltros(); this.enquadrar(true); this.mexeu = true; });
+    todos.addEventListener("click", () => { this.filtroVia = null; this.marcar(linha, todos); this.aplicarFiltros(); this.enquadrar(true); this.mexeu = true; this.trazerPalco(); });
     linha.append(todos);
     const meu = this.troncoDoHeroi();
     const ordem = [...this.dados.progresso].sort((a, b) => (a.tronco === meu ? -1 : b.tronco === meu ? 1 : 0));
@@ -608,21 +616,35 @@ class Teia {
       const agora = this.medida();
       this.ultimaMedida = agora;
       if (!agora.w || !agora.h || (agora.w === antes.w && agora.h === antes.h)) return;
-      if (!this.mexeu || !antes.w || !antes.h) { this.enquadrar(this.vistaTudo); return; }
+      if (!this.mexeu || !antes.w || !antes.h) { this.enquadrar(this.vistaTudo); this.rolarAteATeia(); return; }
       this.cam.x += (agora.w - antes.w) / 2;
       this.cam.y += (agora.h - antes.h) / 2;
       this.aplicarCamera();
     }).observe(this.palco);
+  }
+  // Tela cheia em pé (arvore.css): a Árvore rola por dentro, com os filtros acima da teia. Ela abre já rolada até a
+  // busca, com a teia ocupando o resto da tela; os filtros ficam a um gesto para cima.
+  rolarAteATeia(sempre) {
+    const r = this.raiz;
+    if ((this.mexeu && !sempre) || r.scrollHeight <= r.clientHeight + 1 || getComputedStyle(r).overflowY === "visible") return;
+    const busca = r.querySelector(".arv-ferramentas");
+    r.scrollTop = Math.max(0, busca.getBoundingClientRect().top - r.getBoundingClientRect().top + r.scrollTop - 4);
   }
   focarSetor(tronco) {
     const c = this.dados.mundo.camadas;
     const p = this.pontoDoSetor(tronco, (c[0].de + c[2].ate) / 2);
     this.centrarEm(p.x, p.y, Math.max(this.zoomMin(), 0.5));
     this.mexeu = true;
+    this.trazerPalco();
+  }
+  // O palco pode estar fora da vista (em pé, abaixo dos filtros): traz a teia antes de mostrar o que mudou nela.
+  // Na tela cheia a Árvore rola por dentro (e a página atrás não se mexe); fora dela, rola a página.
+  trazerPalco() {
+    if (getComputedStyle(this.raiz).overflowY !== "visible") this.rolarAteATeia(true);
+    else if (this.palco.scrollIntoView) this.palco.scrollIntoView({ block: "center" });
   }
   focarNo(n) {
-    // No celular o palco pode estar abaixo da dobra: traz a teia para a tela antes de centrar no nó.
-    if (this.palco.scrollIntoView) this.palco.scrollIntoView({ block: "center" });
+    this.trazerPalco();
     this.centrarEm(n.x, n.y, Math.max(this.cam.k, 1));
     this.mexeu = true;
   }
