@@ -86,9 +86,14 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
     return;
   }
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=2");
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=4");
   const m = await arvoreModulo;
-  const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever, bloqueado,
+  // Usar escreve a jogada no campo: a Árvore em tela cheia (static/app.js) fecha antes, para o campo ficar à vista.
+  const usar = (texto) => {
+    if (window.rpgArvoreCheia && window.rpgArvoreCheia.aberta()) window.rpgArvoreCheia.fechar();
+    if (escrever) escrever(texto);
+  };
+  const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever: usar, bloqueado,
     avisar: (texto) => window.say && window.say(texto) });
   teias.set(host, { chave, teia });
 }

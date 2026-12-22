@@ -639,7 +639,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=6").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=7").then((m) => {
       m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
       return m;
     });
