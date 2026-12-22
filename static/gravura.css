@@ -926,11 +926,17 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 /* Tela do duelo: mesma página emoldurada da aventura. */
 #duelo.gravura { color: var(--tinta); font: 400 var(--fs-lg)/1.6 var(--texto); }
 #duelo .topo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.5rem; padding-bottom: 0.6rem; border-bottom: 3px double var(--filete); }
-#duelo .topo h1 { grid-column: 2; grid-row: 1; margin: 0; text-align: center; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.1 var(--titulo); overflow-wrap: anywhere; }
+/* O confronto tem linha própria, de ponta a ponta, embaixo dos botões (22/12: dividindo a linha com eles, saía uma
+   letra por linha no celular). Quem não cabe encurta com reticências; o nome curto e o "×" ficam inteiros. */
+#duelo .topo h1 {
+  grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: minmax(0, max-content) auto minmax(0, max-content); justify-content: center; column-gap: 0.3em;
+  margin: 0; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.2 var(--titulo); white-space: nowrap;
+}
+#duelo .duelo-titulo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #duelo .topo > button { grid-row: 1; margin: 0; padding: 0.3rem 0.6rem; border-color: var(--filete); color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; }
 #duelo #duelo-voltar { grid-column: 1; }
 #duelo .topo > .ao-vivo { grid-column: 3; grid-row: 1; }
-#duelo #duelo-meta { grid-column: 1 / -1; margin: 0; text-align: center; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+#duelo #duelo-meta { grid-column: 1 / -1; grid-row: 3; margin: 0; text-align: center; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
 #duelo .mesa { margin-top: 1rem; gap: 1.5rem; }
 #duelo #duelo-log {
   border: 0; outline: 1px solid var(--filete); outline-offset: -0.35rem;

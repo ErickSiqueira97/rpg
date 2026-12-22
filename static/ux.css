@@ -2605,9 +2605,10 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 :is(#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar) svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .voz-alternar[aria-pressed="false"] .voz-onda, .voz-alternar[aria-pressed="true"] .voz-mudo { display: none; }
 :is(#jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar)[aria-pressed="true"] { background: var(--carmim); color: var(--papel); }
-#duelo .topo { grid-template-columns: auto 1fr auto auto; }
+#duelo .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
 #jogo .topo > #voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }
 #duelo .topo > .ao-vivo { grid-column: 4; }
+#duelo .topo > #duelo-ficha { grid-column: 5; }
 /* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
 @media (min-width: 60rem) { #jogo #acao { position: relative; } }
 #jogo .voz-faixa {
