@@ -58,6 +58,7 @@ from app import rotas_voz
 from app import rotas_bot
 from app import rotas_loja
 from app import rotas_mesa
+from app import creditos
 from app import rotas_pwa
 from app.seguranca import LimiteCadastro, TentativasLogin
 from app.rotas_comum import (  # noqa: F401 (testes e admin.py importam alguns daqui)
@@ -407,6 +408,9 @@ def create_app(
 
     # PWA na raiz (manifesto, sw.js, ícones): passo 1 do app Android por TWA.
     rotas_pwa.instalar(app)
+
+    # Créditos do jogo (menu da conta): nomes em app/dados/creditos.json.
+    creditos.instalar(app, store)
 
     @app.get("/changelog")
     async def changelog():
