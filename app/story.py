@@ -923,13 +923,14 @@ def linha_genero(sheet: dict | None) -> str:
 
 def format_sheet(character: Character) -> str:
     from app.engine.sheet import armor_class
+    from app.genero import classe_no_genero
 
     attrs = character.attributes
     sheet = character.sheet or {}
     lines = [
         f"Nome: {character.name}",
         f"Origem: {character.origin}",
-        f"Arquétipo: {character.archetype}",
+        f"Arquétipo: {classe_no_genero(character.archetype, sheet)}",
         f"Conceito: {character.concept or 'não declarado'}",
         (
             f"Força {attrs['forca']} · Agilidade {attrs['agilidade']} · Vigor {attrs['vigor']} · "

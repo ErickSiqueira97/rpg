@@ -15,6 +15,8 @@ com o d20 travado e, onde o relato pede, a API inteira com um narrador roteiriza
 5. Custódia da caixa: entregar nunca larga a caixa no chão; o Elói ainda obstáculo não a recebe; depois dele superado,
    recebe "sem abrir"; o narrador não marca a caixa aberta sem o jogador abrir.
 6. Técnica acesa na Árvore e fora do deck, citada pelo nome, rola ataque e dano (a Fagulha da Vigília do Bambu).
+7. Heroína no feminino: "Devota" na ficha e no bloco do narrador, o roteiro lido como "a protagonista", as linhas do
+   motor e a prosa concordando com ela ("ataca você caída"), sem tocar o que é de outra pessoa.
 """
 
 import json
@@ -506,6 +508,79 @@ def test_tecnica_nao_aprendida_segue_recusada_sem_gastar_a_vez(d20):
     res = _agir(world, "Uso o Sopro de Geada no Guardião.", TECNICA, heroi=_com_fagulha_na_arvore())
     assert res["linhas"] == ["Você não aprendeu Sopro de Geada. Nada foi gasto e a vez continua sua."]
     assert _guardiao(res["mundo"])["vida"] == 8
+
+
+# ======================================================================== item 7: a heroína no feminino
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("🗡️ Elói ataca você caído e acerta (1 falha)", "🗡️ Elói ataca você caída e acerta (1 falha)"),
+    ("Você está estável, mas segue caído e inconsciente.", "Você está estável, mas segue caída e inconsciente."),
+    ("Você atacou: deixa de estar escondido.", "Você atacou: deixa de estar escondida."),
+    ("Você fica com 1 PV, ferido mas consciente.", "Você fica com 1 PV, ferida mas consciente."),
+    ("Você está caído e não consegue beber a poção sozinho.", "Você está caída e não consegue beber a poção sozinha."),
+    ("Maíra entrega a caixa ao protagonista; o herói agradece.", "Maíra entrega a caixa à protagonista; a heroína agradece."),
+    # O que é de outra pessoa fica como está.
+    ("Você vê o guarda ferido no chão.", "Você vê o guarda ferido no chão."),
+    ("O guarda está ferido e você o ajuda.", "O guarda está ferido e você o ajuda."),
+    ("Você nota que o guarda está cansado.", "Você nota que o guarda está cansado."),
+])
+def test_concordancia_so_no_que_e_da_heroina(texto, esperado):
+    from app.genero import ajustar
+
+    assert ajustar(texto, {"corpo": "feminino"}) == esperado
+    assert ajustar(texto, {"corpo": "masculino"}) == texto
+    assert ajustar(texto, {}) == texto
+
+
+def test_classe_no_feminino_e_no_bloco_do_narrador():
+    from app.genero import classe_no_genero
+    from app.story import format_sheet
+
+    heroina = _heroina()
+    assert classe_no_genero("Devoto", heroina.sheet) == "Devota"
+    assert classe_no_genero("Sentinela", heroina.sheet) == "Sentinela"
+    assert classe_no_genero("Devoto", {"corpo": "masculino"}) == "Devoto"
+    assert "Arquétipo: Devota" in format_sheet(heroina)
+
+
+@pytest.mark.parametrize("intent", [pytest.param(ATAQUE, id="ataque"), pytest.param(SEM_TESTE, id="sem-teste"),
+                                    pytest.param(PERSUASAO, id="persuasao")])
+def test_linhas_do_motor_com_a_heroina_caida_no_feminino(d20, intent):
+    d20(15)
+    world = _na_galeria()
+    _guardiao(world)["ativo"] = True
+    world["vida"] = 0
+    world["morte"] = {"sucessos": 0, "falhas": 0, "estavel": False}
+    res = _agir(world, "Tento me levantar.", intent)
+    texto = " ".join(res["linhas"])
+    assert "caído" not in texto and "caída" in texto, res["linhas"]
+    assert res["mundo"]["ultimaLinhas"] == res["linhas"]
+
+
+def test_a_prosa_do_narrador_passa_pela_concordancia():
+    from app.turno_etapas import texto_da_cena
+
+    texto, mudou = texto_da_cena("A névoa sobe. Você está cansado e molhado.", "Luna Bambu", "bambu1", {},
+                                 {"sheet": {"corpo": "feminino"}, "linhas": []})
+    assert texto.endswith("Você está cansada e molhada.") and mudou
+    texto, mudou = texto_da_cena("Você está cansado.", "Rizzo", "rizzo", {}, {"sheet": {"corpo": "masculino"}})
+    assert texto == "Você está cansado." and not mudou
+
+
+@pytest.mark.asyncio
+async def test_api_ficha_devota_e_roteiro_lido_no_feminino(tmp_path, d20):
+    d20(15)
+    app, client, agir, personagem = await _jogo(tmp_path, [])
+    assert personagem["arquetipo"] == "Devota"
+    await agir({"abertura": True})
+    gateway = app.state.narrator.gateway
+    lidas = " ".join(str(m.get("content") or "") for _rota, mensagens in gateway.calls for m in mensagens)
+    assert "Arquétipo: Devota" in lidas
+    # O roteiro do Farol ("ajuda o protagonista a se levantar") chega ao narrador no feminino.
+    assert "ajuda a protagonista a se levantar" in lidas and "ajuda o protagonista a se levantar" not in lidas
+    await client.aclose()
+    app.state.store.close()
 
 
 # --------------------------------------------------------------- ponta a ponta: o recomeço do Bambu pela API

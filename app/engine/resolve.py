@@ -206,12 +206,24 @@ def resolve_action(
             resposta = oferta_inspiracao.responder(character, world, sheet, action, seed)
         if resposta is not None:
             resposta["mesa"] = montar_pedido(registro, seed, resposta.get("rolagem"))
-            return resposta
+            return _no_genero(resposta, character)
     res = _resolver(character=character, world=world, action=action, intent=intent, seed=seed, mode=mode,
                     profile=profile, abertura=abertura, now=now)
     if not abertura:
         ficha = res.get("sheet")
         oferta_inspiracao.oferecer(res, ficha if isinstance(ficha, dict) else (character.sheet or {}))
+    return _no_genero(res, character)
+
+
+def _no_genero(res: dict, character) -> dict:
+    """As linhas do motor no gênero do corpo escolhido ("ataca você caída"; reteste do Bambu, 22/12)."""
+    from app.genero import ajustar, feminino
+
+    sheet = character.sheet or {}
+    if feminino(sheet) and isinstance(res.get("linhas"), list):
+        res["linhas"] = [ajustar(linha, sheet) for linha in res["linhas"]]
+        if isinstance(res.get("mundo"), dict) and isinstance(res["mundo"].get("ultimaLinhas"), list):
+            res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     return res
 
 

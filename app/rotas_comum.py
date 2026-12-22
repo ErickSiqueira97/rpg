@@ -774,13 +774,15 @@ def _signed_detail(value: int) -> str:
 
 
 def _public_character(character, store: Store | None = None) -> dict:
+    from app.genero import classe_no_genero
+
     sheet = character.sheet or {}
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
     return {
         "id": character.id,
         "nome": character.name,
         "origem": character.origin,
-        "arquetipo": character.archetype,
+        "arquetipo": classe_no_genero(character.archetype, sheet),  # "Devota" (reteste do Bambu, 22/12)
         "conceito": character.concept,
         "atributos": character.attributes,
         "vida": vida_max,

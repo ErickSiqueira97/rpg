@@ -156,7 +156,12 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     """O nome do personagem no lugar do usuário, nomes colados separados e as linhas do motor no topo.
 
     Devolve (texto, se mudou algo que pede trocar o que já foi mostrado)."""
-    narrative = use_character_name(narrative, personagem, usuario)
+    from app.genero import ajustar
+
+    sheet = resolved.get("sheet") if isinstance(resolved.get("sheet"), dict) else None
+    no_genero = ajustar(narrative, sheet)  # reteste do Bambu (22/12): a heroína no feminino também na prosa
+    genero_corrigido = no_genero != narrative
+    narrative = use_character_name(no_genero, personagem, usuario)
     separado = separar_nomes_colados(narrative, nomes_da_cena(locked_world, resolved.get("mundo") or {}, extras=(personagem,)))
     cd = cd_do_turno(resolved) or ((locked_world.get("prova") or {}).get("cd") if isinstance(
         locked_world.get("prova"), dict) else None)
@@ -166,7 +171,7 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     linhas = [line for line in (resolved.get("linhas") or []) if line]
     if linhas:
         narrative = "\n".join([*linhas, "", narrative])
-    return narrative, bool(linhas) or espacos_corrigidos
+    return narrative, bool(linhas) or espacos_corrigidos or genero_corrigido
 
 
 def beat_da_cena(beat: str, recusada: bool, personagem: str, usuario: str) -> str:
