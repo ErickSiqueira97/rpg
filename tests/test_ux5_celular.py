@@ -70,7 +70,7 @@ def test_hud_desliza_e_respeita_menos_movimento():
     reduzido = css[css.index("@media (prefers-reduced-motion: reduce)"):]
     assert "transition: none" in reduzido.split("}")[0]
     js = _ler("app.js")
-    corpo = js[js.index("const anterior = hudAnterior[tipo];"):js.index("const hudAnterior = {};")]
+    corpo = js[js.index("const anterior = memoria[tipo];"):js.index("const hudAnterior = {};")]  # memoria = hudAnterior na missão
     assert "anterior / Math.max(1, maximo)" in corpo
     assert "requestAnimationFrame(() => requestAnimationFrame(" in corpo
 
