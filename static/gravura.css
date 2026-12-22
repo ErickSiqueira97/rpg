@@ -2168,13 +2168,14 @@ dialog.loja .loja-saldo::before {
 .gravura .dia-fechado { margin: 0; padding: 0.7rem 0.9rem; border: 1px dashed var(--filete, var(--fixo-filete)); font-style: italic; }
 /* Cartão do pacote (QA do Erick, 22/12): arte grande com cantos arredondados e respiro em volta, nome, quantidade
    e o botão que É o preço. 2 colunas já no 360 (antes 1, com a arte de 44 px); auto-fit: no computador os 4 lado a lado. */
-.gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.8rem; margin: 0; padding: 0; list-style: none; align-items: start; }
-.gravura .dia-pacote { display: grid; justify-items: center; gap: 0.3rem; padding: 0.9rem; border: 1px solid var(--filete, var(--fixo-filete)); border-radius: 0.75rem; text-align: center; }
+.gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: 0.3rem; padding: 0.9rem; border: 1px solid var(--filete, var(--fixo-filete)); border-radius: 0.75rem; text-align: center; }
 .gravura .dia-pacote p { margin: 0; }
 .gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 0.45rem; border-radius: 0.75rem; object-fit: cover; }
 .gravura .dia-nome { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-lg); line-height: 1.2; }
-.gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); }
-.gravura .dia-pacote > .dia-preco { width: 100%; margin-top: 0.45rem; padding-inline: 0.5rem; font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap; }
+/* A quantidade numa linha só (no 360 "1.200 Diamantes" quebrava e desalinhava o botão do vizinho). */
+.gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-base); white-space: nowrap; }
+.gravura .dia-pacote > .dia-preco { align-self: end; width: 100%; margin-top: 0.45rem; padding-inline: 0.5rem; font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap; }
 .gravura .dia-letra { margin: 0; font-size: var(--fs-min); color: var(--sepia, var(--fixo-sepia)); }
 .gravura .dia-campo { display: grid; gap: 0.3rem; }
 /* A caixa de maioridade não herda a largura de 100% dos campos de texto. */
