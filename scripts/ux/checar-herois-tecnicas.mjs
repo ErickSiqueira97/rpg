@@ -5,8 +5,9 @@
 //   - o convite fica no fim da coluna, logo depois do bloco anterior, com o link e "Copiar link" na mesma linha;
 //   - nenhum botão de missão em Heróis (Jogar, Continuar, Preparar…: a missão começa em Aventuras), nem o cartão de
 //     retomada, nem o "Próximo passo", e nenhum botão repetido com o mesmo rótulo;
-//   - Técnicas: no computador a busca e os filtros aparecem inteiros e o detalhe não corta o próprio botão; no celular
-//     há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
+//   - Técnicas (desde a virada da Árvore, PR6: a teia, não a lista-deck): no computador a busca e os filtros (Vias e
+//     galhos) aparecem inteiros; a carta do nó (o detalhe) não corta o próprio botão; no celular há uma seta de voltar
+//     só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
 //   - nenhuma caixa dentro de caixa (regra 10) na lista, na Mochila e nas Técnicas. Caixa é um contêiner com borda
 //     nos quatro lados. Não contam: os controles (botão, campo, seletor, resumo de detalhes), que são folhas; peças
 //     redondas (medalhas, marcas e selos com raio de pelo menos 40% do lado menor); e traços finos de menos de 16 px
@@ -242,41 +243,63 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const aninhadasLista = await p.evaluate(caixasAninhadas, ["#tela-herois .herois-fila", "#hub"]);
   ok(!aninhadasLista.length, `${tag}: nenhuma caixa dentro de caixa na lista e na Mochila${aninhadasLista.length ? " (" + aninhadasLista.slice(0, 4).join("; ") + ")" : ""}`);
 
-  // Técnicas.
+  // Técnicas. Árvore A1, PR6 (a virada): a Árvore nasce ligada, então a aba abre a TEIA (static/arvore.js), não a
+  // lista-deck. A régua é a mesma do redesenho: barra do herói à vista, uma seta de voltar só no celular, filtros
+  // inteiros no computador, o detalhe (a carta do nó) sem corte, nenhuma caixa dentro de caixa, nada vazando.
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click());
-  await p.waitForFunction(() => document.querySelector(".tecnicas-hub .tec-carta"), null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0, null, { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/tecnicas-${tag}.png`, fullPage: true });
   const tec = await p.evaluate(() => {
     const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.checkVisibility());
-    const filtros = document.querySelector(".tecnicas-hub .tec-filtros");
-    const caixaF = filtros ? filtros.getBoundingClientRect() : null;
-    const det = document.querySelector(".tecnicas-hub .tec-col-detalhe");
+    // Cada linha de filtro (Vias, galhos, busca) mostra todos os filhos sem rolar de lado nem cortar.
+    const inteira = (linha) => {
+      if (!linha || !linha.checkVisibility()) return false;
+      const c = linha.getBoundingClientRect();
+      return linha.scrollWidth <= linha.clientWidth + 1
+        && [...linha.children].filter((f) => f.checkVisibility()).every((f) => { const r = f.getBoundingClientRect(); return r.left >= c.left - 0.5 && r.right <= c.right + 0.5; });
+    };
     return {
-      cartas: vis(".tecnicas-hub .tec-carta").length,
-      setas: vis("#hub .hub-voltar, .tecnicas-hub .tec-voltar").length,
+      nos: vis("#tecnicas-hub .arv-no[data-no]").length,
+      deck: document.querySelectorAll("#tecnicas-hub .tec-carta, #tecnicas-hub .tec-mao").length,
+      setas: vis("#hub .hub-voltar, #tecnicas-hub .tec-voltar").length,
       abasHeroi: Boolean(document.querySelector("#hub > .hub-barra [role='tablist']")?.checkVisibility()),
       filete: getComputedStyle(document.querySelector("#hub")).borderLeftWidth,
-      filtrosInteiros: filtros ? [...filtros.children].every((c) => c.getBoundingClientRect().right <= caixaF.right + 0.5) : false,
-      detalheInteiro: !det || !det.checkVisibility() || det.scrollHeight <= det.clientHeight + 1,
+      filtrosInteiros: [".arv-troncos", ".arv-galhos", ".arv-ferramentas"].map((s) => inteira(document.querySelector("#tecnicas-hub " + s))),
     };
   });
-  ok(tec.cartas > 0 && tec.abasHeroi, `${tag}: Técnicas em cartas (${tec.cartas}) com a barra Inventário, Técnicas e Ficha à vista`);
+  ok(tec.nos > 0 && !tec.deck && tec.abasHeroi, `${tag}: Técnicas abre a Árvore (${tec.nos} nós, deck ${tec.deck}) com a barra Inventário, Técnicas e Ficha à vista`);
   if (!celular) ok(tec.filete === "0px", `${tag}: Técnicas também sem linha vertical entre a lista e o painel (borda ${tec.filete})`);
   if (celular) ok(tec.setas === 1, `${tag}: uma seta de voltar só nas Técnicas (${tec.setas})`);
-  else ok(tec.filtrosInteiros && tec.detalheInteiro, `${tag}: filtros inteiros e o detalhe da técnica sem corte`);
+  else ok(tec.filtrosInteiros.every(Boolean), `${tag}: filtros inteiros (Vias, galhos, busca: ${tec.filtrosInteiros.join(", ")})`);
   const aninhadasTec = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);
   ok(!aninhadasTec.length, `${tag}: nenhuma caixa dentro de caixa nas Técnicas${aninhadasTec.length ? " (" + aninhadasTec.slice(0, 4).join("; ") + ")" : ""}`);
-  if (celular) {
-    for (const [i, nome] of [[1, "trilha"], [2, "mestres"]]) {
-      await p.evaluate((i) => document.querySelectorAll(".tecnicas-hub .tec-aba")[i]?.click(), i);
-      await p.waitForTimeout(500);
-      await p.screenshot({ path: `${out}/tecnicas-${nome}-${tag}.png`, fullPage: true });
-      const an = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);
-      const vaza = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      ok(!an.length && vaza <= 0, `${tag}: aba ${nome} sem caixa dentro de caixa e sem vazar${an.length ? " (" + an.slice(0, 4).join("; ") + ")" : ""}`);
-    }
-  }
+  // O detalhe: a carta de um nó pronto para aprender (com o botão), inteira, sem caixa dentro de caixa e sem vazar.
+  const abriu = await p.evaluate(() => {
+    const g = document.querySelector('#tecnicas-hub .arv-no[data-estado="disponivel"]') || document.querySelector("#tecnicas-hub .arv-no[data-no]");
+    g?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return g ? g.dataset.estado : null;
+  });
+  await p.waitForFunction(() => document.querySelector("#tecnicas-hub .arv-carta:not([data-vazia]) .arv-carta-acoes"), null, { timeout: 5000 }).catch(() => {});
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `${out}/tecnicas-carta-${tag}.png`, fullPage: true });
+  const carta = await p.evaluate(() => {
+    const c = document.querySelector("#tecnicas-hub .arv-carta:not([data-vazia])");
+    if (!c || !c.checkVisibility()) return null;
+    const r = c.getBoundingClientRect();
+    const botoes = [...c.querySelectorAll(".arv-carta-acoes button")].filter((b) => b.checkVisibility());
+    return {
+      botoes: botoes.length,
+      semCorte: c.scrollHeight <= c.clientHeight + 1 && botoes.every((b) => { const x = b.getBoundingClientRect(); return x.top >= r.top - 0.5 && x.bottom <= r.bottom + 0.5; }),
+      naTela: r.left >= -1 && r.right <= innerWidth + 1,
+    };
+  });
+  const anCarta = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);
+  const vazaCarta = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(carta && carta.botoes > 0 && carta.semCorte && carta.naTela && vazaCarta <= 0,
+    `${tag}: a carta da técnica (nó ${abriu}) abre inteira, com o botão, sem corte e sem vazar (${JSON.stringify(carta)}, vaza ${vazaCarta})`);
+  ok(!anCarta.length, `${tag}: carta da técnica sem caixa dentro de caixa${anCarta.length ? " (" + anCarta.slice(0, 4).join("; ") + ")" : ""}`);
+  await p.evaluate(() => document.querySelector("#tecnicas-hub .arv-carta-fechar")?.click());
   const vazaTec = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(vazaMochila <= 0 && vazaTec <= 0, `${tag}: nada vaza para o lado (Mochila ${vazaMochila}, Técnicas ${vazaTec})`);
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
