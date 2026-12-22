@@ -5140,6 +5140,12 @@ function abrirArvoreCheia(aba, painel, anterior) {
   const e = { aba, painel, anterior, tela, folhaAberta: Boolean(tela && tela.dataset.folha === "aberta"),
     rolagem: [window.scrollX, window.scrollY], pediu: false, dentro: false, travou: false };
   arvoreCheia = e;
+  // Outra tela tomou o lugar por código (a missão abriu, o lobby voltou): a Árvore fecha junto, sem prender a
+  // rolagem da página nem a tela cheia num painel escondido.
+  e.vigia = new MutationObserver(() => {
+    if (arvoreCheia === e && (!painel.isConnected || (painel.checkVisibility && !painel.checkVisibility()))) fecharArvoreCheia(false);
+  });
+  e.vigia.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   painel.dataset.arvoreCheia = "";
   document.documentElement.dataset.arvoreAberta = "";
   const travar = () => {
@@ -5161,6 +5167,7 @@ function fecharArvoreCheia(voltar = true) {
   const e = arvoreCheia;
   if (!e) return;
   arvoreCheia = null;
+  e.vigia.disconnect();
   delete e.painel.dataset.arvoreCheia;
   delete document.documentElement.dataset.arvoreAberta;
   if (e.travou && screen.orientation && typeof screen.orientation.unlock === "function") {
