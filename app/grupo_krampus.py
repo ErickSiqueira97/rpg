@@ -28,7 +28,9 @@ LORE = """BÍBLIA DO MESTRE: OS SINOS DA NOITE LONGA (terror, padrão de narraç
 REGISTRO: terror de verdade, por implicação e som. Frases curtas na tensão. O SOM VEM ANTES DA IMAGEM: sinos ao longe, a corrente arrastando na neve, o silêncio errado da vila (nenhum cão late, nenhuma porta range). Frio, respiração, escuridão, o sino que toca uma vez só. Medo do que não se vê. Sem gore.
 O KRAMPUS: até o clímax, só partes e sinais — o som dos sinos presos ao corpo, a corrente, um casco na neve, a silhueta entre os pinheiros, o hálito que congela a vela. INTEIRO só no Círculo de Correntes, quando a mesa chega lá. Ele não fala muito; quando fala, é curto, e sempre sabe o que a vila fez.
 A CORRENTE QUE SEGURA A MORTE: enquanto a couraça de elos estiver de pé (ver A CORRENTE DO KRAMPUS no contexto), os golpes ENTRAM e ferem de verdade, e a mesa deve achar que está ganhando. Mas ele não pode cair: quando devia cair, os elos estalam, a corrente o segura de pé e ele volta inteiro, sem pressa, olhando para quem deu o golpe. Não explique o porquê; deixe a mesa entender que alguma coisa da vila segura a morte dele. Depois que a couraça rompe, ele cai como qualquer coisa viva.
-O JULGAMENTO É SOM, NUNCA PLACAR: ato generoso da mesa = um sino toca limpo, mais perto; ato egoísta = a corrente arrasta mais perto e fica mais pesada. Elo quebrado = um estalo seco na noite, a corrente perde um elo que todos OUVEM. Não diga números de elos ou sinos.
+O JULGAMENTO É SOM, NUNCA PLACAR: ato generoso da mesa = um sino toca limpo, mais perto; ato egoísta = a corrente arrasta mais perto e fica mais pesada. Elo quebrado = um estalo seco na noite, a corrente perde um elo que todos OUVEM. Não diga números de elos ou sinos — a única exceção é o CLÍMAX, quando o motor entrega a contagem e os atos que ele recita.
+OS PEDIDOS DA VILA: quando o motor apresenta um morador pedindo ajuda, dê voz a ele em poucas linhas, com medo contido. Nunca diga que é um teste nem o que acontece se recusarem. Recusa ou indiferença = a corrente arrasta mais perto; ajuda = um sino limpo. Antes do clímax, NUNCA liste os atos egoístas da mesa nem os moradores negados.
+O CLÍMAX: no Círculo, ele chega ARRASTANDO a corrente, e o tamanho dela é o que o motor disser (a das lendas, ou maior, gigante, de tantos elos). Ele joga na cara da mesa, curto, cada ato que a própria mesa forjou, exatamente os que o motor listar.
 GANCHOS DE DADO NO TEMA: crítico = o sino toca limpo e perto; sucesso = um sino ao longe responde; falha = a corrente arrasta mais perto; falha crítica = a corrente para de arrastar (e o silêncio é pior).
 AS LENDAS: os moradores contam versões contraditórias, exageradas, de taverna. Cada lenda esconde uma pista verdadeira no meio do exagero (ver as pistas dos elos). Deixe a mesa separar verdade de exagero; nunca entregue a resposta pronta.
 A LEVADA (cena de palco, quando o motor avisa): a mesa presencia uma criança sendo levada e NÃO consegue impedir — chega meio minuto tarde demais (porta acorrentada por fora, ponte de gelo cedendo, a distância e a neve). O GRITO É O CENTRO: a criança grita o caminho inteiro, o grito se afasta entre as árvores; por baixo, o sino batendo a cada passo dele e a corrente arrastando; depois o SILÊNCIO de repente, pior que o grito. Visual só em silhueta e distância: galhos quebrando, neve caindo dos galhos onde ele passou, o rastro que some na mata. NUNCA violência gráfica contra criança: o terror é o grito que se afasta e a impotência. A criança levada é uma agregada, criada de favor, que a vila já tratava como menos sua.
@@ -230,18 +232,113 @@ COURACA = {
                   "linha": "A Caçada aperta: Abílio e Dorvalino se encontram no meio da praça, cada um fugindo para um lado, e começam a gritar a mesma noite antiga."}},
     ),
     "elosMesa": (
-        {"id": "saque", "nome": "Elo do Saque",
+        {"id": "saque", "nome": "Elo do Saque", "acusacao": "o que vocês saquearam das casas vazias dos levados",
          "ato": (r"saque|saquei|saqueamos|saqueio|roub|furt|pilh",),
          "desfazer": (r"devolv|reponh|repomos|restitu", r"saque|roub|furt|pilh|o que (?:peguei|pegamos|tirei|tiramos)|casa")},
-        {"id": "ameaca", "nome": "Elo da Ameaça", "pericia": "intimidacao",
+        {"id": "ameaca", "nome": "Elo da Ameaça", "pericia": "intimidacao", "acusacao": "a verdade que vocês arrancaram na ameaça",
          "ato": (r"ameac|intimid|tortur|coag|arranco a verdade",),
          "desfazer": (r"desculp|perdao|retrat|me arrependo|nos arrependemos|repar",)},
-        {"id": "porta", "nome": "Elo da Porta Fechada",
+        {"id": "porta", "nome": "Elo da Porta Fechada", "acusacao": "o abrigo que vocês negaram a quem pedia",
          "ato": (r"recus|nego abrigo|negamos abrigo|fecho a porta|fechamos a porta|bato a porta|abandon|expuls|mando embora|deixo .{0,30}(?:fora|na neve|para tras)",
                  r"viuva|herdeiro|mae|crianca|ancia|velh|moleir|morador|aldea|abrigo|ajuda|celeste|bento|rui|benedita"),
          "desfazer": (r"abro a porta|abrimos a porta|acolh|dou abrigo|damos abrigo|abrig|volto para buscar|voltamos para buscar",)},
     ),
     "tetoElosMesa": 2,
+    # Os Elos do Egoísmo (desenho do Erick, 22/12 16:22–16:26; docs/fases/fase-krampus-elos-egoismo.md): os pedidos
+    # da vila são as oportunidades de ajudar. O motor apresenta um por rodada a quem está na Vila; ajudar (o padrão
+    # declarado) toca um sino; recusar (``recusa`` + o morador) ou seguir em frente sem ajudar forja um elo com o nome
+    # do ato. Sem teto, contado por ato (não por morador), e mão única: bondade depois não apaga elo. O elo do
+    # egoísmo só parte no sino (``sinoDoElo``): tocar um sino da Encosta ou do Círculo assumindo o ato.
+    "pedidos": (
+        {"id": "pao_ermelinda", "morador": "Dona Ermelinda Brasa", "frente": "vila",
+         "necessidade": "a viúva da casa sem fogo pede um pedaço de pão para o neto, que não come desde ontem",
+         "chaves": r"ermelinda|brasa|viuva|velha|neto|pao|comida|pedido|ajuda",
+         "linha": "Na soleira da casa sem fogo, Dona Ermelinda Brasa segura o neto enrolado num xale e estende a mão "
+                  "aberta: — Um pedaço de pão, pelo que é sagrado. Ele não come desde ontem.",
+         "ajudar": (r"\b(?:dou|damos|da\b|entreg|divid|repart|ofere|pass[oa]|alimen|deix[oa]|deixamos|tiro|tiramos|cedo|cedemos)",
+                    r"pao|paes|comida|racao|racoes|comer|mantiment|provis|biscoit|carne|queijo|sopa|caldo|bolacha|fruta"),
+         "agradece": "Dona Ermelinda parte o pão em dois e dá a metade maior ao neto. Não diz obrigada: aperta a mão de "
+                     "quem deu, e fica olhando a rua escura.",
+         "elo": "Elo do Prato Vazio", "acusacao": "o pão negado a Dona Ermelinda e ao neto"},
+        {"id": "carroca_tobias", "morador": "Tobias Carreiro", "frente": "vila",
+         "necessidade": "a carroça de lenha dele atolou na ladeira da praça, com a filha pequena em cima, e ele não "
+                        "tira a roda sozinho",
+         "chaves": r"tobias|carreiro|carroca|roda|lenha|ladeira|filha|pedido|ajuda",
+         "linha": "Na ladeira da praça, uma carroça de lenha está atolada até o eixo, com uma menina encolhida em cima "
+                  "das toras. Tobias Carreiro empurra sozinho e escorrega: — Me ajudem com a roda, pelo amor de Deus. "
+                  "Não deixo a menina aqui fora esta noite.",
+         "ajudar": (r"\b(?:empurr|pux|levant|desatol|ajud|tir[oa]|tiramos|calc|escor|segur|ergu|desencalh)",
+                    r"carroca|roda|eixo|tobias|lenha|atolad|filha|menina|toras"),
+         "agradece": "A roda sai do buraco com um estalo de gelo. Tobias pega a filha no colo e puxa a carroça para "
+                     "dentro do quintal sem olhar para trás.",
+         "elo": "Elo da Roda Atolada", "acusacao": "a roda que vocês deixaram atolada, com a filha de Tobias no frio"},
+        {"id": "caminho_quirino", "morador": "Seu Quirino Pavio", "frente": "vila",
+         "necessidade": "o velho de vista fraca tem medo de atravessar sozinho o beco sem candeia até a casa dele",
+         "chaves": r"quirino|pavio|velho|beco|cego|vista|pedido|ajuda",
+         "linha": "No começo do beco sem candeia, Seu Quirino Pavio tateia a parede com a bengala. A voz dele treme: — "
+                  "Alguém me leva até a porta de casa? São trinta passos. Eu não enxergo o escuro, e o escuro hoje "
+                  "tem barulho.",
+         "ajudar": (r"\b(?:acompanh|lev[oa]|levamos|escolt|gui[oa]|guiamos|conduz|vou com|vamos com|dou o braco|damos o braco|"
+                    r"seguro|seguramos|ajud|ando com|andamos com)",
+                    r"quirino|velho|casa|beco|porta|braco|mao|bengala|ele"),
+         "agradece": "Trinta passos no escuro, a mão dele apertando o braço de quem foi. Na porta, Seu Quirino demora a "
+                     "soltar.",
+         "elo": "Elo do Caminho Escuro", "acusacao": "o velho Quirino deixado sozinho na boca do beco escuro"},
+        {"id": "cobertor_ermelinda", "morador": "Dona Ermelinda Brasa", "frente": "vila", "depois": "pao_ermelinda",
+         "necessidade": "a viúva volta: o neto treme de febre e ela pede um cobertor ou uma capa para cobri-lo",
+         "chaves": r"ermelinda|brasa|viuva|velha|neto|cobert|manta|pedido|ajuda",
+         "linha": "Dona Ermelinda Brasa aparece de novo, agora correndo pela neve, o neto mole no colo: — Ele está "
+                  "queimando de febre e tremendo. Um cobertor, uma capa, qualquer pano. Eu não tenho mais nada.",
+         "ajudar": (r"\b(?:dou|damos|entreg|empresto|emprestamos|cedo|cedemos|cubr|cobrimos|enrol|tiro|tiramos|ofere|aquec|deix[oa]|deixamos|pass[oa])",
+                    r"cobert|manta|capa|manto|pele|agasalh|casaco|xale|pano|neto|ermelinda|menino"),
+         "agradece": "O neto some dentro do pano. Dona Ermelinda o aperta contra o peito e, pela primeira vez na noite, "
+                     "chora.",
+         "elo": "Elo do Cobertor Negado", "acusacao": "o cobertor negado ao neto febril de Dona Ermelinda, na volta dela"},
+        {"id": "telhado_joana", "morador": "Joana Telheira", "frente": "vila",
+         "necessidade": "o telhado do estábulo dela está cedendo sob a neve, com os filhos dormindo embaixo",
+         "chaves": r"joana|telheira|telhado|estabulo|viga|filhos|pedido|ajuda",
+         "linha": "Uma viga range alto no estábulo dos Telheira. Joana sai à porta, com neve até os joelhos: — O "
+                  "telhado está cedendo, e os meninos dormem lá embaixo. Segurem essa viga comigo, eu imploro.",
+         "ajudar": (r"\b(?:escor|segur|sustent|tir[oa]|tiramos|limp|rasp|levant|consert|ajud|ergu|empurr|calc)",
+                    r"telhado|viga|neve|joana|teto|filhos|meninos|criancas|estabulo"),
+         "agradece": "A viga aguenta. Joana tira os meninos dormindo, um em cada braço, e o telhado cede vazio atrás dela.",
+         "elo": "Elo do Telhado Cedido", "acusacao": "o telhado de Joana Telheira, que vocês deixaram cair sobre os filhos"},
+        {"id": "candeia_anacleto", "morador": "Frei Anacleto", "frente": "vila",
+         "necessidade": "o frade da capela pede um pouco de óleo ou uma vela para a candeia da vigília, que está se apagando",
+         "chaves": r"anacleto|frei|frade|capela|candeia|vigilia|oleo|vela|pedido|ajuda",
+         "linha": "Na escada da capela, Frei Anacleto protege com a mão a última candeia acesa da vila: — Um pouco de "
+                  "óleo, uma vela, um toco de sebo. Se esta chama apagar, a vila fica sem nenhuma luz esta noite.",
+         "ajudar": (r"\b(?:dou|damos|divid|repart|empresto|emprestamos|cedo|cedemos|entreg|acend|ofere|deix[oa]|deixamos|pass[oa]|"
+                    r"complet|ench)",
+                    r"oleo|vela|candeia|sebo|pavio|azeite|chama|tocha|lampiao"),
+         "agradece": "A chama da candeia se endireita e cresce. Frei Anacleto a ergue, e por um instante a escada da "
+                     "capela tem sombra de gente.",
+         "elo": "Elo da Candeia Negada", "acusacao": "a última candeia da vila, que vocês deixaram apagar na mão do frei"},
+        {"id": "porta_marta", "morador": "Marta Cardo", "frente": "vila",
+         "necessidade": "a mãe com um bebê bate na porta onde o grupo se abriga e pede para entrar e se esquentar",
+         "chaves": r"marta|cardo|mae|bebe|porta|entrar|abrigo|pedido|ajuda",
+         "linha": "Batem na porta onde o grupo se abriga, com força e depois fraco. É Marta Cardo, um bebê enrolado no "
+                  "peito, as pestanas brancas de gelo: — Deixem a gente entrar. Só até o fogo. Lá fora tem corrente "
+                  "arrastando.",
+         "ajudar": (r"\b(?:abr[oi]|abrimos|acolh|abrig|deix[oa] entrar|deixamos entrar|tr[ao]go para dentro|trazemos|pux[oa] para dentro|"
+                    r"dou lugar|damos lugar|cedo|cedemos|aquec|recebo|recebemos)",
+                    r"porta|marta|bebe|mae|dentro|fogo|lareira|abrigo|lugar|entrar"),
+         "agradece": "Marta entra trazendo o frio junto. Senta no chão, perto do fogo, e não tira os olhos da porta "
+                     "fechada.",
+         "elo": "Elo da Porta Fechada na Cara", "acusacao": "a porta fechada na cara de Marta Cardo e do bebê"},
+    ),
+    # Recusa explícita (só conta junto do morador do pedido aberto ou da palavra "ajuda"/"pedido"); "não recuso" não é
+    # recusa. Seguir em frente sem responder também forja, no fim da rodada.
+    "recusa": (r"(?<!nao )\b(?:recus|nego\b|negamos|ignor|fecho a porta|fechamos a porta|bato a porta|batemos a porta|"
+               r"mando embora|mandamos embora|deix[oa] .{0,30}para tras|deixamos .{0,30}para tras|passo reto|passamos reto|"
+               r"passo direto|passamos direto|sigo em frente|seguimos em frente|sigo adiante|seguimos adiante|"
+               r"nao (?:dou|damos|ajudo|ajudamos|temos tempo|tenho tempo|abro|abrimos|empresto|emprestamos|divido|dividimos|"
+               r"posso ajudar|podemos ajudar|vou ajudar|vamos ajudar)|sem tempo para|nao e problema (?:meu|nosso)|se vir[ae])",),
+    "sinoDoElo": {"frentes": ("encosta", "circulo"),
+                  "padrao": (r"sino|sinos|badal",
+                             r"\b(?:toc|badal|bat[oie]|batemos|fa[cz]o soar|fazemos soar|sacud|balanc)",
+                             r"assum|confess|admit|reconhe|culpa|a gente neg|nos neg|eu neg|neguei|negamos|recusei|"
+                             r"recusamos|o que fiz|o que fizemos|meu ato|nosso ato|deixei|deixamos")},
     "sino": (r"ajud|proteg|poup|cumpr|consol|abrig|acolh|divid|repart|cuid|cur[oae]|aquec|esquent|escolt|acompanh|carreg|salv|reconfort|dou |damos ",
              r"vila|morador|aldea|mae|crianca|viuva|herdeiro|ancia|velh|famil|vizinh|moleir|taverneir|gente|celeste|bento|rui|benedita|abilio|dorvalino"),
     "cacada": {"rodadas": 3, "emboscada": _CORRENTADO,

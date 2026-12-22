@@ -29,7 +29,8 @@
       "y": 300,
       "pendente": "Chegar à orla do Círculo de Correntes",
       "pendenteRevelado": "Descobrir que atos da vila forjaram a corrente e desfazê-los",
-      "revelaQuando": "correnteRevelada"
+      "revelaQuando": "correnteRevelada",
+      "contador": "correnteElos"
     },
     {
       "marco": "krampusSuperado",
