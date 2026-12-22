@@ -1261,6 +1261,7 @@ document.querySelector("#sair").addEventListener("click", () => {
 
 // Nome do plano para o jogador. O Pro comprado tem validade; a 3 dias do fim, o topo lembra de renovar.
 let proAteAtual = 0;
+let inicialDaConta = "?"; // fallback do círculo do topo quando não há herói ativo (ver atualizarAvatarTopo)
 // cota = { usados, limite, turnosIa, turnosIaLimite }: a parte dos turnos mostra o limite que acaba primeiro
 // (o do plano ou o de turnos com narrador, static/cota.js).
 function textoPlano(plano, cota, diasDeTeste) {
@@ -1301,7 +1302,8 @@ function mostrarJogador(jogador) {
   aplicarPrefsVoz(prefsSom.voz);
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   const nomeConta = String(jogador.usuario || "");
-  document.querySelector("#avatar-conta").textContent = (nomeConta.charAt(0) || "?").toUpperCase();
+  inicialDaConta = (nomeConta.charAt(0) || "?").toUpperCase();
+  atualizarAvatarTopo();
   document.querySelector("#menu-conta-nome").textContent = nomeConta;
   // Link do painel: só a conta admin recebe "admin" no /api/eu (o servidor confere de novo no /api/admin/*).
   document.querySelector("#link-admin").hidden = jogador.admin !== true;
@@ -2257,6 +2259,7 @@ function atualizarHudHeroi() {
   if (!botao) return;
   const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
   botao.hidden = !ficha;
+  atualizarAvatarTopo(ficha);
   if (!ficha) return;
   const progresso = (ficha.detalhamento && ficha.detalhamento.progresso) || {};
   document.querySelector("#hud-heroi-nome").textContent = ficha.nome;
@@ -2265,6 +2268,30 @@ function atualizarHudHeroi() {
   document.querySelector("#hud-xp-cheio").style.width = pct + "%";
   botao.setAttribute("aria-label", ficha.nome + ", nível " + (ficha.nivel || 1)
     + (progresso.xpProximoNivel == null ? ", nível máximo" : ", XP " + (progresso.xp || 0) + " de " + progresso.xpProximoNivel) + ": abrir o herói");
+}
+
+// O círculo do topo é o HERÓI ATIVO (ordem do Erick, 21/12: "ele vai se orientar conforme a foto de perfil;
+// se ele tem vários personagens, ele muda conforme"): a foto que o jogador subiu, a gravura da raça dele ou,
+// em último caso, a inicial DO HERÓI — nunca a inicial da conta. O clique segue abrindo o menu da conta.
+// Sem herói ativo (conta nova), o círculo volta à inicial da conta: não há herói para mostrar.
+function atualizarAvatarTopo(ficha) {
+  const caixa = document.querySelector("#avatar-conta");
+  if (!caixa) return;
+  const ativo = ficha || (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  if (!ativo || !window.rpgRetrato) {
+    caixa.classList.remove("com-retrato");
+    caixa.textContent = inicialDaConta;
+    return;
+  }
+  const retrato = (ativo.ficha || {}).retrato || null;
+  const ctx = { nome: ativo.rotulo || ativo.nome || "", racaId: ativo.racaId || "", corpo: ativo.corpo || "" };
+  if (!rpgRetrato.temImagem(retrato, ctx)) {
+    caixa.classList.remove("com-retrato");
+    caixa.textContent = (ctx.nome.charAt(0) || "?").toUpperCase();
+    return;
+  }
+  caixa.replaceChildren(rpgRetrato.avatar({ retrato, nome: ctx.nome, racaId: ctx.racaId, corpo: ctx.corpo }));
+  caixa.classList.add("com-retrato");
 }
 
 // HUD: turnos do dia num chip; o plano por extenso vai no menu do avatar e no rótulo do chip.
@@ -2374,8 +2401,12 @@ function renderizarHub() {
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
   // Treino contra bot (UX5-02): mora em Duelos, com o herói escolhido em Heróis.
+  // A linha não anuncia o herói (o topo já diz quem joga — a mesma redundância da linha "Jogando com" de
+  // Aventuras, ordem do Erick de 21/12): ela só aparece sem herói ativo, com o aviso de escolher um.
   const heroiTreino = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
-  document.querySelector("#treino-heroi").textContent = heroiTreino ? "Com " + heroiTreino.nome : "Escolha um herói em Heróis para treinar.";
+  const treinoHeroi = document.querySelector("#treino-heroi");
+  treinoHeroi.hidden = Boolean(heroiTreino);
+  treinoHeroi.textContent = heroiTreino ? "" : "Escolha um herói em Heróis para treinar.";
 }
 
 function selecionarPersonagem(id, aba) {
@@ -4681,6 +4712,12 @@ function preencherFichaAventura(ficha, mundo) {
           fichaAtual = atualizada;
           atualizarGeneroDaVoz(); // trocou o corpo, a voz do narrador acompanha
           preencherFichaAventura(atualizada, mundo);
+          // A foto nova vale também no topo, sem reload: a ficha da lista ganha a folha atualizada e o HUD redesenha.
+          const daLista = (fichasAtuais || []).find((f) => f.id === atualizada.id);
+          if (daLista && atualizada.ficha) {
+            daLista.ficha = atualizada.ficha;
+            atualizarHudHeroi();
+          }
           avisoRetrato.textContent = "Retrato atualizado.";
         })
         .catch((error) => { avisoRetrato.textContent = error.message; });
