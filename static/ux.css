@@ -2817,3 +2817,26 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 @media (min-width: 52rem) {
   #jogo .coluna-painel { border-left: 0; padding-right: 0.75rem; scrollbar-gutter: stable; }
 }
+
+/* Loja com respiro (QA do Erick, 22/12, 2 prints anotados):
+   - sem a linha dupla sob o cabeçalho (vinha do mesa.css, .loja-cabecalho): a pílula de abas já separa;
+   - no computador o painel cresce até as 7 abas e as 8 sub-abas de Visuais caberem cada uma numa linha
+     (~955 px de sub-abas, fonte igual): 66rem menos 2 × 1,5rem de respiro dá ~1008 px de conteúdo.
+     A grade de Visuais fica presa em 4 colunas (critério do Erick): a largura extra vira cartão maior;
+   - respiro lateral igual para cabeçalho, pílula, painel e rodapé; no celular a pílula deixa de colar
+     nas bordas e alinha com o resto (1rem, o mesmo do gravura.css).
+   Seletores pelo id: o mesa.css carrega por último e define dialog.loja/.loja-cabecalho por classe. */
+#loja-dialog { --loja-respiro: 1rem; }
+#loja-dialog > .loja-cabecalho { border-bottom: 0; }
+#loja-dialog > .loja-cabecalho h2 { flex: none; white-space: nowrap; }
+#loja-dialog .loja-abas.abas-pilula { margin-inline: var(--loja-respiro); }
+@media (min-width: 40.01rem) {
+  #loja-dialog { --loja-respiro: 1.5rem; }
+  #loja-dialog > .loja-cabecalho { padding-inline: var(--loja-respiro); }
+  #loja-dialog > :is(.loja-explica, .loja-aviso-aventura, .credito-srd-dobra) { margin-inline: var(--loja-respiro); }
+  #loja-dialog > .loja-painel { padding-inline: var(--loja-respiro); }
+}
+@media (min-width: 64rem) {
+  dialog#loja-dialog { width: min(66rem, calc(100vw - 2rem)); }
+  #loja-dialog #mesa-encaixes.loja-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
