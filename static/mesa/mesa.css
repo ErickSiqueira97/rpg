@@ -257,7 +257,6 @@ dialog.loja { width: min(52rem, calc(100vw - 1rem)); height: min(44rem, calc(100
 dialog.loja[open] { display: flex; }
 .loja-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 0.6rem; border-bottom: 3px double var(--filete, #5c5a53); }
 .loja-cabecalho h2 { margin: 0; font: 400 clamp(1.6rem, 6vw, 2.2rem)/1.05 var(--titulo, serif); }
-.loja-saldo { margin: 0.2rem 0 0; color: var(--ouro-texto, var(--ouro, #d4b06a)); font-variant-numeric: lining-nums; }
 .loja-cabecalho > button { margin: 0; min-height: 2.75rem; background: transparent; border-color: transparent; color: var(--sepia, #a6a39a); text-decoration: underline; text-underline-offset: 0.2em; }
 dialog.loja .loja-abas { display: flex; gap: 0.25rem; padding: 0.5rem 1.25rem 0; border-bottom: 1px solid var(--filete, #5c5a53); overflow-x: auto; overflow-y: hidden; }
 dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white-space: nowrap; }

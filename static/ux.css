@@ -1948,15 +1948,30 @@ body > .barra-superior .hud-moedas::before { content: none; }
   background: color-mix(in srgb, #fff 22%, var(--papel)); color: var(--tinta); font: 700 var(--fs-lg)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .hud-chip[hidden] { display: none; }
 .hud-icone { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-/* Moeda de jogo, não botão de formulário (21/12 23:19, QA do Erick no computador): as moedas são a porta da Loja,
-   então cada uma tem a placa na sua cor — violeta dos Diamantes, ouro das Runas — com ícone e número grandes;
-   os Turnos dividem a mesma altura, o mesmo raio e o mesmo tipo, para o conjunto do topo ser um HUD só. */
-.hud-chip[data-moeda="diamantes"] { border-color: color-mix(in srgb, var(--mitico) 55%, var(--filete)); background: color-mix(in srgb, var(--mitico) 13%, var(--papel)); }
-.hud-chip[data-moeda="runas"] { border-color: color-mix(in srgb, var(--ouro) 55%, var(--filete)); background: color-mix(in srgb, var(--ouro) 13%, var(--papel)); }
-.hud-chip[data-moeda="diamantes"] .hud-icone { color: var(--mitico); }
-.hud-chip[data-moeda="runas"] .hud-icone { color: var(--ouro-texto); }
 .hud-turnos .hud-icone { color: var(--tinta-suave); }
-body > .barra-superior .hud-moedas:hover .hud-chip, body > .barra-superior .hud-moedas:focus-visible .hud-chip { border-color: var(--carmim); }
+/* Saldo de moeda — UM componente para o topo e para a Loja (22/12, QA do Erick: o topo "ainda está como botão" e
+   "o da Loja é mais bonito"). Marcação: <span class="moeda-saldo" data-moeda="diamantes|runas"> com o número em
+   .moeda-saldo-valor e, na Loja, o nome em .moeda-saldo-nome. A arte rica (gema facetada e moeda de runa, de
+   static/art/moeda-*.svg) vem do ::before, numa pílula de bronze sobre noite. Ajuste de ícone ou tamanho é aqui. */
+.moeda-saldo { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0; padding: 0 1rem 0 0.35rem; border-radius: 999px;
+  border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu)); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
+  color: var(--fixo-pergaminho-escuro); font: 400 var(--fs-md)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.moeda-saldo[hidden] { display: none; }
+.moeda-saldo::before { content: ""; flex: none; width: 2rem; height: 2rem; background: var(--moeda-arte) center / contain no-repeat; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%)); }
+.moeda-saldo[data-moeda="diamantes"] { --moeda-arte: url("/static/art/moeda-diamante.svg"); }
+.moeda-saldo[data-moeda="runas"] { --moeda-arte: url("/static/art/moeda-runa.svg"); }
+body > .barra-superior .hud-moedas:hover .moeda-saldo, body > .barra-superior .hud-moedas:focus-visible .moeda-saldo { box-shadow: 0 0 0 2px var(--ouro), inset 0 1px 0 rgb(255 236 190 / 10%); }
+@media (max-width: 32rem) {
+  /* Celular: pílula mais baixa e o nome da moeda some da vista (o ícone diz qual é; o leitor de tela continua lendo). */
+  .moeda-saldo { gap: 0.35rem; min-height: 2.25rem; padding-right: 0.7rem; font-size: var(--fs-base); }
+  .moeda-saldo::before { width: 1.6rem; height: 1.6rem; }
+  .moeda-saldo-nome { display: none; }
+}
+@media (max-width: 30rem) {
+  /* Barra de cima no celular: a mesma pílula, mais justa, para o nome do herói não sumir (Fase 5 dos Rankings). */
+  body > .barra-superior .moeda-saldo { gap: 0.2rem; min-height: 1.875rem; padding: 0 0.45rem 0 0.12rem; font-size: var(--fs-sm); }
+  body > .barra-superior .moeda-saldo::before { width: 1.4rem; height: 1.4rem; }
+}
 /* Fora do lobby (missão, duelo, mesa do grupo) o herói e os turnos já estão na própria tela. */
 body:not(:has(#lobby:not([hidden]))) > .barra-superior :is(#hud-heroi, #hud-turnos),
 body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { display: none; }
@@ -1969,8 +1984,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   .hud-heroi-nome { font-size: var(--fs-base); }
   body > .barra-superior .hud-moedas { gap: 0.1rem; }
   .hud-chip { height: 1.875rem; padding: 0 0.15rem; border-color: transparent; background: none; }
-  .hud-chip[data-moeda] { border-color: transparent; background: none; }
-  body > .barra-superior .hud-moedas:hover .hud-chip, body > .barra-superior .hud-moedas:focus-visible .hud-chip { border-color: transparent; text-decoration: underline; }
 }
 /* Computador (E1): o lobby vai até ~1600 px e, a partir de 1024 px, Saga, Missões, Aventuras e Campanha mostram os
    cartões em grade de 3–4 por linha (carrossel.js põe data-grade); setas, bolinhas e contador ficam para o celular. */
@@ -2212,7 +2225,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   /* Cartão escolhido com brilho dourado. */
   #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
   /* Recompensa: o chip brilha quando o número sobe. */
-  .hud-chip[data-brilho], .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
+  .moeda-saldo[data-brilho], .hud-chip[data-brilho], .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
   /* Sininho do evento no ar (fase-eventos-sininho): pulsa só para quem aceita movimento. */
   body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
