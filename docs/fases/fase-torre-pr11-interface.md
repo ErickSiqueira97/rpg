@@ -47,13 +47,19 @@ e sem PR**: a publicação é da mesa. O checkpoint de cada etapa também fica e
 ## Andamento
 
 - [x] Leitura dos RESUMOs 03–10, do desenho, do GOAL e do checklist.
-- [ ] Etapa 1: serviço e rotas + testes.
-- [ ] Etapa 2: solo na tela.
-- [ ] Etapa 3: grupo.
-- [ ] Etapa 4: painel.
+- [x] Etapa 1: serviço e rotas + testes (`17a2514`).
+- [x] Etapa 2: solo na tela (`63d284b`) — o painel público (quadros Solo/Grupo, temporada/histórico) entrou junto.
+- [x] Etapa 3: grupo (`054c666`).
+- [x] Etapa 4: direitos dos marcos como conquista derivada (commit "Torre PR 11: direitos dos marcos...").
 - [ ] Etapa 5: checador nos 3 tamanhos.
 - [ ] RESUMO.md.
 
 ## Divergências e leituras (nomeadas)
 
-(preenchidas a cada etapa)
+- **Exibição dos direitos (PR 05):** caminho escolhido = **conquista derivada** em `profiles.ACHIEVEMENTS`
+  (`torre_marco_10` «Vigia do 10º Andar», RARA; `torre_marco_20` «Troféu do 20º Andar», EPICA), com a métrica
+  `torre_marco_<andar>` contando marcos **liquidados** dos heróis da conta. Marco alcançado e ainda em risco não
+  desbloqueia; recuar (ou cair com o marco guardado) desbloqueia. Sem sistema novo de título; a vitrine e o perfil
+  leem pelo caminho de hoje. A conquista é da **conta** (como as outras), não do herói.
+- **Painel antes da etapa 4:** o painel foi escrito junto da tela solo (mesmo arquivo `static/torre.js`), então a
+  etapa 4 ficou só com os direitos.

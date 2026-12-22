@@ -131,3 +131,32 @@ def direitos(store, personagem_id: str, temporada: str | None = None) -> list[di
         saida.append({"temporada": m["temporada"], "marco": m["marco"], "runas": m["runas"],
                       "modalidade": m["modalidade"], "extra": extra, **_premio(extra)})
     return saida
+
+
+# ------------------------------------------------------------------ PR 11: os direitos como conquista derivada
+def conquistas_do_catalogo(versao: str | None = None) -> tuple:
+    """Os marcos com prêmio além das Runas (o título do 10, o troféu do 20) como conquistas derivadas da casa
+    (``profiles.ACHIEVEMENTS``: id, título, descrição, raridade, métrica, alvo). A métrica é ``torre_marco_<andar>``:
+    quantos marcos daquele andar a conta tem LIQUIDADOS (em qualquer temporada). Assim o título e o troféu entram no
+    perfil e na vitrine pelo caminho de hoje, sem sistema novo de título."""
+    saida = []
+    for m in torre_catalogo.catalogo(versao).marcos:
+        premio = _premio(m.extra)
+        if premio["titulo"]:
+            saida.append((f"torre_marco_{m.andar}", premio["titulo"],
+                          f"Guardar o marco do {m.andar}º andar da Torre Infinita (sair da subida com ele guardado).",
+                          "RARA", f"torre_marco_{m.andar}", 1))
+        elif premio["trofeu"]:
+            saida.append((f"torre_marco_{m.andar}", f"Troféu do {m.andar}º Andar",
+                          f"Guardar o marco do {m.andar}º andar da Torre Infinita: o troféu de andar da casa.",
+                          "EPICA", f"torre_marco_{m.andar}", 1))
+    return tuple(saida)
+
+
+def metricas_da_conta(store, user_id: str) -> dict[str, int]:
+    """``torre_marco_<andar>``: marcos daquele andar liquidados pelos heróis da conta (a conquista é da conta)."""
+    with store._lock:
+        rows = store._db.execute(
+            """SELECT m.marco, COUNT(*) AS n FROM torre_marcos m JOIN characters c ON c.id = m.personagem_id
+               WHERE c.user_id = ? AND m.estado = 'liquidado' GROUP BY m.marco""", (user_id,)).fetchall()
+    return {f"torre_marco_{int(r['marco'])}": int(r["n"]) for r in rows}

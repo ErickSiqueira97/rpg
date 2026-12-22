@@ -11,7 +11,7 @@
 import httpx
 import pytest
 
-from app import torre_grupo, torre_motor
+from app import torre_grupo, torre_marcos, torre_motor
 from app.config import Settings
 from app.engine.sheet import blank_sheet
 from app.factory import create_app
@@ -322,3 +322,38 @@ async def test_mesa_da_torre_recusa_heroi_abaixo_do_nivel(jogo):
     lu = await conta(client, app, "luna", nivel=2)
     r = await post(client, lu, "/api/grupos", {"historiaId": "torre-infinita", "personagemId": lu["c"]}, status=409)
     assert r["codigo"] == "torre_nivel"
+
+
+# ------------------------------------------------------------------ direitos: conquista derivada
+@pytest.mark.asyncio
+async def test_titulo_do_10_e_trofeu_do_20_viram_conquistas_da_casa(jogo):
+    """Os direitos dos marcos (PR 05) entram no perfil pelo caminho da casa: conquista derivada da métrica
+    ``torre_marco_<andar>`` (marco LIQUIDADO). Alcançado em risco não conta; guardado conta."""
+    client, app = jogo
+    mila = await conta(client, app, "milena")
+    perfil = await get(client, mila, "/api/perfil")
+    torre = {c["id"]: c for c in perfil["conquistas"] if c["id"].startswith("torre_")}
+    assert set(torre) == {"torre_marco_10", "torre_marco_20"} and not any(c["desbloqueada"] for c in torre.values())
+    assert torre["torre_marco_10"]["titulo"] == "Vigia do 10º Andar"
+
+    s = (await post(client, mila, "/api/torre/subir", {"personagemId": mila["c"]}))["subida"]
+    store = app.state.store
+    sub = store.torre_subida(s["id"])
+    # A subida chega ao intervalo depois de vencer o 10 (estado forçado, como nos testes do motor; o alcance é o
+    # mesmo que a vitória chamaria).
+    store.torre_atualizar_subida(s["id"], revisao=sub["revisao"], now=INICIO + 5000, andar_atual=11, andar_maximo=10,
+                                 etapa="intervalo", combate={**sub["combate"], "estado": "vitoria"})
+    torre_marcos.alcancar(store, s["id"], now=INICIO + 5001)
+    e = await get(client, mila, "/api/torre")
+    em_risco = e["subida"]["intervalo"]["recuar"]["guarda"]
+    assert [m["andar"] for m in em_risco] == [5, 10] and e["subida"]["intervalo"]["runasEmRisco"] == 75
+    assert [m["andar"] for m in e["subida"]["intervalo"]["seguir"]["emRisco"]] == [10]  # a queda levaria o maior
+    perfil = await get(client, mila, "/api/perfil")
+    assert not next(c for c in perfil["conquistas"] if c["id"] == "torre_marco_10")["desbloqueada"]  # ainda em risco
+
+    await post(client, mila, f"/api/torre/subidas/{s['id']}/recuar", {"personagemId": mila["c"]})
+    perfil = await get(client, mila, "/api/perfil")
+    torre = {c["id"]: c for c in perfil["conquistas"] if c["id"].startswith("torre_")}
+    assert torre["torre_marco_10"]["desbloqueada"] and not torre["torre_marco_20"]["desbloqueada"]
+    e = await get(client, mila, "/api/torre")
+    assert [(d["marco"], d["titulo"]) for d in e["direitos"] if d["titulo"]] == [(10, "Vigia do 10º Andar")]

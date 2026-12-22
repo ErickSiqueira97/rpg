@@ -28,7 +28,7 @@ from datetime import date, timedelta
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from app import termo_conduta
+from app import termo_conduta, torre_marcos
 from app.pvp import DuelError, DuelService
 
 # (id, título, descrição, raridade, métrica, alvo)
@@ -39,6 +39,12 @@ def _titulos_do_bestiario() -> tuple:
     return tuple((f"bestiario_{tipo}", titulo, f"Estudar todas as criaturas do tipo {tipo.replace('_', '-')} no bestiário.",
                   "EPICA" if totais[tipo] >= 5 else "RARA", f"bestiario_{tipo}", totais[tipo])
                  for tipo, titulo in TITULOS.items() if totais.get(tipo))
+
+
+def _titulos_da_torre() -> tuple:
+    from app.torre_marcos import conquistas_do_catalogo
+
+    return conquistas_do_catalogo()
 
 
 ACHIEVEMENTS = (
@@ -58,6 +64,8 @@ ACHIEVEMENTS = (
     ("dias30", "Devoção", "Jogar trinta dias seguidos.", "LENDARIA", "dias", 30),
     # Bestiário 2 (Fase 3): estudar todas as criaturas de um tipo dá o título daquele tipo.
     *_titulos_do_bestiario(),
+    # Torre Infinita (PR 11): o título «Vigia do 10º Andar» e o troféu do 20 (os direitos dos marcos do PR 05).
+    *_titulos_da_torre(),
 )
 FRAMES = ("simples", "ouro", "carmim")
 BIO_MAX = 160
@@ -148,6 +156,7 @@ class ProfileService:
             "dias": best_streak,
             "dias_atual": current_streak,
             **{f"bestiario_{tipo}": n for tipo, n in self.store.bestiario_por_tipo(user_id).items()},
+            **torre_marcos.metricas_da_conta(self.store, user_id),
         }
 
     # ----------------------------------------------------------- conquistas

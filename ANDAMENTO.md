@@ -9,5 +9,13 @@ Checkpoint curto para retomar depois de um restart. O detalhe é `docs/fases/fas
   Vizinhança depois: Torre ×11 + mesas + rankings/liga (SQLite) **392 verdes**.
 - [x] Etapa 2 — tela solo (`63d284b`): `torre-entrada.js`, `torre.js`, `torre.css`, aba 1ª do `lobby-abas` (grade 6
   colunas), `grupo.js` manda a mesa da Torre para a aba Torre; testes da casa (5→6 abas) atualizados.
-- [ ] Etapa 3 — grupo na tela (luta com ação por herói, votação) — conferir com a semente `scripts/ux/semear_torre.py`.
-- Servidor local desta sessão: porta 8791, banco `/tmp/torre11/db/rpg.sqlite`.
+- [x] Etapa 3 — grupo na tela (`054c666`): seguir explica a votação aberta; conferido com a semente
+  `scripts/ux/semear_torre.py` em 412×892.
+- [x] Etapa 4 — painel + direitos: o painel (quadros Solo/Grupo, temporada/histórico) já entrou na tela da etapa 2;
+  os direitos do PR 05 viram **conquista derivada** (`torre_marcos.conquistas_do_catalogo` + `metricas_da_conta`,
+  métrica `torre_marco_<andar>` = marco LIQUIDADO). Teste novo: `tests/test_torre_servico.py` 9 verdes.
+  Vizinhança (Torre + grupo/mesa/liga/rankings/economia/perfil, SQLite): **540 verdes, 94 skips (PG)**; ruff limpo;
+  catraca exit 0.
+- [ ] Etapa 5 — `scripts/ux/checar-torre.mjs` nos 3 tamanhos (não começado; retomada da conta 2 parou antes dele).
+- [ ] RESUMO.md da PR 11 (o RESUMO.md da raiz ainda é o do PR 10).
+- Servidor local da sessão anterior: porta 8791, banco `/tmp/torre11/db/rpg.sqlite` (pode não existir mais).
