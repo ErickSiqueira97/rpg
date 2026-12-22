@@ -35,7 +35,8 @@ camada de leitura: nada de tela, HTML ou rota (a tela é do PR 11). Commits loca
 ## Andamento
 
 - [x] Leitura do desenho, do checklist, dos RESUMOs 02/06/08/09 e dos rankings da casa.
-- [ ] `app/torre_ranking.py`.
-- [ ] Testes (SQLite + PG).
+- [x] `app/torre_ranking.py` (`817e176`).
+- [x] Testes (SQLite + PG): `tests/test_torre_ranking.py`, 22 verdes, 0 pulados (`80c1024`).
+- [ ] Mutações.
 - [ ] Vizinhança, `ruff`, catraca.
 - [ ] RESUMO.md.
