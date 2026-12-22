@@ -34,7 +34,11 @@ com **todas as CPUs ocupadas** por laços de carga (`tmp-testes/espera/cinco.sh`
   saguão desenhado com o bloco do link, área de transferência preenchida, sentado com o herói, token fora da URL, amigo
   na lista com "Convidar", "Aceitar" à vista, mesa de 4 redesenhada, aviso do link ou sala, painel Em andamento
   baixado). Sem carga: **99 OK / 0 FALHA em 64 s** (antes, ~100 s).
-- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` sob carga.
+- [x] 2b. Achado na 1ª bateria (carga dupla): o `page.goto` esperava o evento `load` (todas as artes) no prazo padrão
+  de 10 s e estourou — mesma família de espera fixa. Nos dois checadores a navegação passa a esperar o DOM
+  (`domcontentloaded`, prazo 20 s); a prontidão de verdade é a condição seguinte (lobby à mostra ou formulário de entrar).
+  A bateria interrompida não conta (as corridas seguintes pegariam o arquivo novo); refeita do zero no passo 3.
+- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` sob carga (em paralelo com as do aventuras, `provas.sh`).
 - [x] 4. `checar-aventuras`, semente: a escrita do Farol concluído no banco agora (a) exige a ficha do veterano,
   (b) lê e grava numa transação só (`BEGIN IMMEDIATE`) com novas tentativas se o banco estiver ocupado, (c) diz o
   porquê quando a ficha não está no banco (servidor gravando em outro `DATABASE_PATH`), e (d) só segue quando o
@@ -42,7 +46,8 @@ com **todas as CPUs ocupadas** por laços de carga (`tmp-testes/espera/cinco.sh`
 - [x] 5. `checar-aventuras`, corpo: esperas trocadas por condição onde a leitura depende de servidor ou de janela
   (jogo montado, janela aberta com o conteúdo certo e sem "Abrindo o mapa", janela fechada, Livro aberto, Em andamento
   com a contagem, Continuar/Iniciar até a mesa, saguão, mesa começada com 2 heróis, voto marcado, volta da mesa,
-  perguntas do Abandonar e o efeito do "sim").
+  perguntas do Abandonar e o efeito do "sim"). Uma corrida sob carga dupla: **342 OK / 0 FALHA** (654 s).
+  Nenhuma linha com `ok(` mudou nos dois arquivos (24 → 24 e 77 → 77 chamadas, `git diff 1841c52`).
 - [ ] 6. Cinco corridas seguidas do `checar-aventuras` sob carga.
 - [ ] 7. Suíte de telas do CI local (os seis do job, em sequência, um servidor só).
 - [ ] 8. RESUMO.
