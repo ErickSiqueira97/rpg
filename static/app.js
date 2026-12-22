@@ -1376,14 +1376,22 @@ const VOZ_SUPORTADA = "speechSynthesis" in window && "SpeechSynthesisUtterance" 
 // Vozes do servidor (edge-tts, Kokoro, Piper) tocam num <audio>: funcionam até sem Web Speech.
 const vozDoServidor = () => Boolean(vozPrefs.fonte && vozPrefs.fonte !== "navegador");
 const vozPossivel = () => VOZ_SUPORTADA || vozDoServidor();
+// O corpo do herói ativo manda no gênero da voz do narrador (voz.js): herói feminino, voz
+// feminina; masculino, voz masculina. Sem corpo gravado, "" e o módulo usa o automático antigo.
+const corpoDoHeroiAtual = () => (fichaAtual && fichaAtual.corpo) || "";
+function atualizarGeneroDaVoz() {
+  if (vozModulo) vozModulo.then((m) => m.generoDoHeroi(corpoDoHeroiAtual())).catch(() => {});
+}
 function carregarVoz() {
-  vozModulo = vozModulo || import("/static/voz.js?v=1").then(async (m) => {
+  vozModulo = vozModulo || import("/static/voz.js?v=2").then(async (m) => {
     await m.iniciar({
       prefs: vozPrefs,
+      genero: corpoDoHeroiAtual(),
       ehMecanica: (linha) => ehLinhaMecanica(linha) || LINHA_ZONA.test(linha),
       salvar: salvarPrefsVoz,
       aviso: say,
     });
+    m.generoDoHeroi(corpoDoHeroiAtual());
     return m;
   });
   return vozModulo;
@@ -1456,6 +1464,7 @@ function alternarVoz(ligada) {
   if (ligada) {
     carregarVoz().then((m) => {
       m.configurar(vozPrefs);
+      m.generoDoHeroi(corpoDoHeroiAtual());
       // Ligou no meio da missão: lê a última narração já na tela.
       const ultimo = jogoEl.hidden ? null : [...document.querySelectorAll("#log .lance")].pop();
       let falas = ultimo ? [...ultimo.querySelectorAll(".narrador")].map((p) => p.textContent).join("\n") : "";
@@ -4174,6 +4183,7 @@ async function abrirSaga(id, opcoes = {}) {
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await api("/api/personagens")).find((item) => item.id === saga.personagemId) || null;
+  atualizarGeneroDaVoz(); // a voz do narrador segue o herói que entrou na missão
   if (fichaAtual && saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
   authEl.hidden = true;
   lobbyEl.hidden = true;
@@ -4224,6 +4234,7 @@ async function atualizarFichaAventura() {
   const characterId = fichaAtual.id;
   const fichas = await api("/api/personagens");
   fichaAtual = fichas.find((item) => item.id === characterId) || fichaAtual;
+  atualizarGeneroDaVoz();
   if (sagaId) {
     const saga = await api("/api/sagas/" + sagaId);
     if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
@@ -4681,6 +4692,7 @@ function preencherFichaAventura(ficha, mundo) {
       enviarRetrato(ficha.id, escolha)
         .then((atualizada) => {
           fichaAtual = atualizada;
+          atualizarGeneroDaVoz(); // trocou o corpo, a voz do narrador acompanha
           preencherFichaAventura(atualizada, mundo);
           avisoRetrato.textContent = "Retrato atualizado.";
         })
@@ -4696,6 +4708,7 @@ function preencherFichaAventura(ficha, mundo) {
       api("/api/personagens/" + ficha.id + "/corpo", { method: "POST", body: JSON.stringify({ corpo: radio.value }) })
         .then((atualizada) => {
           fichaAtual = atualizada;
+          atualizarGeneroDaVoz(); // trocou o corpo, a voz do narrador acompanha
           preencherFichaAventura(atualizada, mundo);
           // Inventários já desenhados (missão e cidade) trocam de corpo sem esperar outro pedido.
           ["#inventario-missao", "#cidade-inventario"].forEach((seletor) => rpgInventario.trocarCorpo(document.querySelector(seletor), atualizada.corpo));
