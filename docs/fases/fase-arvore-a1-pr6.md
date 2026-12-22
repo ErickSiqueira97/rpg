@@ -1,6 +1,7 @@
 # Árvore de Habilidades — Lote A1, PR6: A VIRADA (flag ligada pra todos + taxas dos Mestres aprovadas)
 
-Documento vivo da frente (fonte da verdade do andamento). Branch `caju/arvore-a1-pr6-virada`, **empilhada na
+Documento vivo da frente (fonte da verdade do andamento). **Atualização 22/12: rebaseada na `main` (`59c3473`),
+ver o placar no fim.** Branch `caju/arvore-a1-pr6-virada`, nasceu **empilhada na
 branch do PR5** (`caju/arvore-a1-pr5-tiers-area`, PR #387) — mergeia **só depois do #373 (PR4b, respec) e do
 #387 (PR5, tiers + área)**, com rebase final na `main` e a base trocada pra `main` antes do merge.
 Referências: pacote da Missão 7 do Astra aprovado pelo Erick em 21/12 19:05 ("pode meter bala"); **taxas dos
@@ -65,4 +66,20 @@ líquida do estágio em que cada reserva destrava:
 
 ## Placar da verificação
 
-(preencher ao fechar)
+### Rebase na `main` (22/12)
+
+- Branch rebaseada de `aa1ab6e` (head antigo do PR5) para a `main` em `59c3473` (#399, Krampus sem spoiler) —
+  agora a base é a `main`, não mais a branch do PR5. **Rebase limpo, zero conflitos** (5 commits reaplicados).
+- Commit novo antes do rebase: o teste `test_virada_o_app_padrao_serve_a_arvore_e_migra` (estava pendente no
+  worktree) — prova a virada pelo **padrão do `Settings`**, sem passar `feature_arvore`: `/api/saude` responde
+  `arvore: true` e o herói legado (caso Tizatto) migra pela porta com os 209 nós na teia.
+- Head do código pós-rebase: `22f48a8` (este placar vem no commit de doc logo acima dele).
+
+### Local (a suíte completa é veredito do CI)
+
+| O que rodou | Resultado |
+|---|---|
+| Família da Árvore + vizinhança: `test_arvore`, `_pr2`, `_pr3`, `_pr5`, `_pr6`, `_respec`, `_tela`, `test_saga_mestres`, `test_fruto_loop_wendel`, `test_krampus_sem_spoiler` (#399), `test_evento_krampus_aberto` (#397), `test_grupo_krampus`, `test_eventos`, `test_postgresql_migration` | **277 verdes, 1 pulado** (o PostgreSQL descartável, que só roda no CI) |
+| Vizinhança das técnicas (27 arquivos que tocam técnica/flag: `test_tecnicas*`, `test_magias`, `test_srd52_magias_m1..m4`, `test_hub_tecnicas`, `test_balanceamento_motor`, `test_novato_fluxo`, `test_poderes_no_mundo`, …) | **809 verdes** |
+| `ruff check app` + os `.py` tocados pelo PR | limpo |
+| `python scripts/catraca.py` | exit 0 (54 funções acima de 12 — sem subir; mypy do motor 0 erros) |
