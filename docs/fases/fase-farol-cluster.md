@@ -20,9 +20,19 @@ Caju/Bambu. Aqui se declara o cluster coberto por teste.
 | 3 | Rerrolagem com Inspiração sem efeito; inconsciente segue em combate, salvaguarda falha, Elói ataca → "Missão falhou" | A rerrolagem (`acao_testes._maybe_bonus_die`) só trocava `ultimaRolagem`; a consequência da falha contra o chefe (luta puxada, golpe que levou a Luna a 0) já estava aplicada e ninguém a desfazia. Além disso, contra o chefe sem o segredo a rerrolagem usava total ≥ CD em vez do 20 natural | `chefe.guardar_antes_da_luta`: com Inspiração para rerrolar, o mundo de antes da luta fica em `antesDaLutaComOChefe` (fora do `mundo_publico`: leva os segredos) só enquanto a oferta está aberta; `oferta_inspiracao.responder` sempre o tira; a rerrolagem que vence devolve o mundo, convence o chefe e marca o marco (linha "↩️ … a luta não chega a começar"). Sem o segredo, a rerrolagem pede o 20 natural. A queda/salvaguarda/morte depois era consequência: com a rerrolagem valendo, a cadeia não começa | item 3 (vence × 3 classificações; sem segredo pede 20; recusar descarta; sem Inspiração nada guardado; segredos fora da tela) |
 | 4 | Persuasão 17×CD 13 rotulada "Falha" + regra oculta "só se rende com 20 natural" | A regra do #227 (chefe sem o segredo só com 20 natural) era aplicada depois de montar a linha "17 vs CD 13" e a mesa/voz liam a `cd` da rolagem; a sugestão "Negociar" dizia "teste com CD" | Decisão: a regra do 20 natural fica (é do Erick, #227) e passa a ser o que a tela mostra **antes e depois**: `chefe.so_natural` reescreve a linha ("d20 15 · Elói só se rende com um 20 natural (bônus e CD não contam) — falha"), a rolagem leva `soNatural`/`cd: 20`, `dados.resumo_mecanico` manda o d20 contra 20, a mesa escreve "Precisa: 20 natural", a voz não lê CD, e a sugestão "Negociar" com o chefe traz a nota da regra (20 natural, ou a CD do segredo). Com o segredo, a CD mostrada é a que decide | item 4 (negociação na luta × 4 classificações com e sem segredo; conversa fora da luta × 3) + `tests/js/chefe-so-natural.test.mjs` |
 | 4 | Persuasão 17×CD 13 rotulada "Falha" + regra oculta "só se rende com 20 natural" | – | – | – |
-| 5 | Entregar "sem abrir" narrado como "abre a caixa"; caixa fica na Escadaria e começa combate | – | – | – |
+| 5 | Entregar "sem abrir" narrado como "abre a caixa"; caixa fica na Escadaria e começa combate | (a) `objetos.processar` só reconhecia a entrega com **uma** palavra entre o verbo e quem recebe ("entrego caixa ao X"); "Entrego a caixa ao Elói" caía no ramo de largar e a caixa ficava no chão (reproduzido nas 4 classificações). (b) O narrador marcava `caixaAberta` e o motor aceitava sem olhar o texto do jogador. (c) O combate vem da classificação social contra o chefe (regra do #227, agora com a iniciativa do item 2) | `objetos._entregar`: quem recebe sai do texto em qualquer ordem ("entrego a caixa ao Elói", "entrego ao Elói a caixa"); presente recebe (linha diz "sem abrir" quando o jogador disse); ausente ou sem nome, a caixa **segue com você**; o chefe ainda obstáculo não recebe (depois de superado, recebe: é a escolha final). Só verbo de largar deixa no chão. `story._jogador_abriu` + `objetos.abriu`: `caixaAberta` só com o jogador abrindo ("sem abrir", "lacrada", "não abro" não abrem) | item 5 (2 lugares × 4 classificações; 3 frases com o Elói superado; ausente/sem nome; largar; 5 frases para `caixaAberta`) |
 | 6 | Fagulha da Vigília em combate não rola ataque nem dano | – | – | – |
 | 7 | Gênero da heroína ("Devoto" na mochila, frases no masculino) | – | – | – |
+
+## Notas de passagem
+
+- Catraca: `_check`, `_maybe_bonus_die`, `resumo_mecanico` e `contexto_do_teste` (este do item 1) passaram de 12;
+  viraram helpers (`chefe.linha_do_teste`, `chefe.rerrolagem_so_natural`, `dados._resumo_com_modificadores`,
+  `npcs._pista_procurada`). Resultado: 54 funções acima de 12 (antes 57), mypy do motor 0.
+- Regressão do item 1 achada pela bateria ampla: `_pista_do_ponto` pegava a 1ª pista pendente do ponto, não a do
+  método do verbo (`test_contratos_pedagio`: "examino os fundos" dava a troca de turno, não a grade). Corrigido.
+- `test_modo_unico::test_chefe_toma_a_iniciativa_em_qualquer_mundo` usa herói lento (o chefe vence a iniciativa);
+  os dois ramos ficam em `test_chefe_cara_a_cara`.
 
 ## Checkpoint
 
@@ -31,7 +41,7 @@ Caju/Bambu. Aqui se declara o cluster coberto por teste.
 - [x] Item 2 (commit "item 2")
 - [x] Item 3 (commit "itens 3 e 4": mesmas funções de chefe/acao_testes)
 - [x] Item 4
-- [ ] Item 5
+- [x] Item 5 (commit "item 5")
 - [ ] Item 6
 - [ ] Item 7
 - [ ] Suíte do #421 + suíte nova verdes; ruff; catraca

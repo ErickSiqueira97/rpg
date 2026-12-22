@@ -580,7 +580,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     sem_luta = _venceu_sem_luta(progresso, enemy) and (engaged or peaceful or citado)
     narrativos: list[str] = []
     if isinstance(markers, dict):
-        if markers.get("caixaAberta"):
+        if markers.get("caixaAberta") and _jogador_abriu(world, player_text):
+            # Reteste do Bambu (22/12): "entrego sem abrir" narrado como "abre a caixa". Abrir é do jogador.
             accepted["caixaAberta"] = True
         for item in mission_markers(world):
             key, kind = item["id"], item.get("tipo")
@@ -1027,6 +1028,16 @@ def _linhas_decisoes_tomadas(world: dict) -> list[str]:
     if not todas:
         return []
     return ["DECISÕES JÁ TOMADAS (fato; não pergunte de novo nem ofereça a escolha outra vez): " + "; ".join(todas)]
+
+
+def _jogador_abriu(world: dict, texto: str) -> bool:
+    """O jogador disse que abre o objeto da missão (a caixa), sem negar ("sem abrir", "lacrada")."""
+    from app.engine import objetos
+
+    lista = objetos.objetos(world)
+    if not lista:
+        return True  # missão sem objeto rastreado: segue o narrador, como antes
+    return any(objetos.abriu(objeto, texto) for objeto in lista)
 
 
 def format_world(world: dict) -> str:

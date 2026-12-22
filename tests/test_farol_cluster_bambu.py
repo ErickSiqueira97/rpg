@@ -12,9 +12,12 @@ com o d20 travado e, onde o relato pede, a API inteira com um narrador roteiriza
    contra o chefe sem o segredo, a rerrolagem segue a regra do 20 natural.
 4. Sem o segredo, o 20 natural é o que a tela mostra (linha, mesa, sugestão de negociar), nunca "17 vs CD 13 — falha";
    com o segredo, a CD mostrada é a que decide.
+5. Custódia da caixa: entregar nunca larga a caixa no chão; o Elói ainda obstáculo não a recebe; depois dele superado,
+   recebe "sem abrir"; o narrador não marca a caixa aberta sem o jogador abrir.
 """
 
 import json
+import re
 
 import httpx
 import pytest
@@ -378,6 +381,81 @@ def test_a_dica_do_marco_ja_dizia_a_regra_antes(d20):
     from app.engine.chefe import como_superar
 
     assert "só um 20 natural convence" in como_superar(_na_galeria(revelado=False))
+
+
+# ======================================================================== item 5: custódia da caixa
+
+ATAQUE = {"tipo": "ataque", "intencao": "atacar", "atributo": "", "pericia": "", "dificuldade": "medio",
+          "vantagem": "nenhuma"}
+ENTREGA = [pytest.param(SEM_TESTE, id="sem-teste"), pytest.param(PERSUASAO, id="persuasao"),
+           pytest.param(INTUICAO, id="intuicao"), pytest.param(ATAQUE, id="ataque")]
+
+
+def _caixa(world):
+    from app.engine import objetos
+
+    return next(o for o in objetos.objetos(world) if o["id"] == "caixa_maira")
+
+
+@pytest.mark.parametrize("local", ["Escadaria do farol", "Galeria da lanterna"])
+@pytest.mark.parametrize("intent", ENTREGA)
+def test_entregar_a_caixa_ao_eloi_ainda_obstaculo_nao_a_larga(d20, intent, local):
+    """15:19 do relato: "sem abrir" narrado como "abre a caixa", e a caixa ficou na Escadaria. A regra da entrega pedia
+    uma palavra só entre o verbo e quem recebe ("entrego caixa ao X"); "entrego a caixa ao Elói" virava largar."""
+    d20([12, 15, 2])
+    world = _na_galeria()
+    world["local"] = local
+    res = _agir(world, "Entrego a caixa ao Elói sem abrir.", intent)
+    caixa = _caixa(res["mundo"])
+    assert caixa["portador"] == "protagonista", res["linhas"]
+    assert not any("Você deixa" in linha for linha in res["linhas"]), res["linhas"]
+    assert any("Elói Varela não recebe a caixa de Maíra" in linha and "ela segue com você" in linha
+               for linha in res["linhas"]), res["linhas"]
+
+
+@pytest.mark.parametrize("texto", ["Entrego a caixa ao Elói sem abrir.", "Entrego ao Elói a caixa, lacrada.",
+                                   "Entrego a caixa de Maíra para o Elói."])
+def test_com_o_eloi_superado_ele_recebe_a_caixa_lacrada(d20, texto):
+    d20(15)
+    world = _na_galeria()
+    _guardiao(world).update({"superado": True, "convencido": True})
+    world["progressoConclusao"]["guardiaoDerrotado"] = True
+    res = _agir(world, texto, SEM_TESTE)
+    caixa = _caixa(res["mundo"])
+    assert caixa["portador"].startswith("Elói Varela"), res["linhas"]
+    assert caixa["historico"][-1]["portador"] == "protagonista"
+    linha = next(linha for linha in res["linhas"] if linha.startswith("📦"))
+    assert linha.startswith("📦 Você entrega a caixa de Maíra") and "Elói Varela" in linha
+    assert ("sem abrir" in linha) is bool(re.search("sem abrir|lacrada", texto))
+
+
+def test_entregar_a_quem_nao_esta_ou_sem_dizer_a_quem_mantem_a_caixa(d20):
+    d20(15)
+    res = _agir(_na_galeria(), "Entrego a caixa à Maíra.", SEM_TESTE)  # Maíra ficou no cais
+    assert _caixa(res["mundo"])["portador"] == "protagonista", res["linhas"]
+    assert any("Ninguém com esse nome está aqui" in linha for linha in res["linhas"]), res["linhas"]
+    res = _agir(_na_galeria(), "Entrego a caixa.", SEM_TESTE)
+    assert _caixa(res["mundo"])["portador"] == "protagonista"
+    assert any("Entregar a caixa de Maíra a quem?" in linha for linha in res["linhas"]), res["linhas"]
+
+
+def test_largar_de_verdade_continua_deixando_no_chao(d20):
+    d20(15)
+    res = _agir(_na_galeria(), "Deixo a caixa no chão da galeria.", SEM_TESTE)
+    caixa = _caixa(res["mundo"])
+    assert caixa["portador"] == "" and caixa["local"] == "Galeria da lanterna"
+
+
+@pytest.mark.parametrize("texto, abriu", [("Abro a caixa de Maíra.", True), ("Entrego a caixa sem abrir.", False),
+                                          ("Não abro a caixa: entrego lacrada.", False),
+                                          ("Arrombo a caixa com a faca.", True), ("Abro a porta da galeria.", False)])
+def test_o_narrador_so_marca_a_caixa_aberta_quando_o_jogador_abre(texto, abriu):
+    from app.story import validate_narrator_patch
+
+    world = _na_galeria()
+    _clean, updates = validate_narrator_patch(world, {"marcos": {"caixaAberta": True}}, texto,
+                                              progresso={"testes": [], "inimigoCaiu": False})
+    assert bool((updates.get("marcos") or {}).get("caixaAberta")) is abriu, updates
 
 
 # --------------------------------------------------------------- ponta a ponta: o recomeço do Bambu pela API
