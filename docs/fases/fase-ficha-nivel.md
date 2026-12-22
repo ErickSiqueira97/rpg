@@ -23,27 +23,43 @@ O servidor está são nos dois endpoints: `/subir` e `/rito` são do dono
 
 ## Correção (padrão do #376)
 
-- [ ] Globais `fichaAventuraId`/`fichaAventuraMundo` guardados a cada
+- [x] Globais `fichaAventuraId`/`fichaAventuraMundo` guardados a cada
   `preencherFichaAventura` (linhas idênticas às do #376 — padrão irmão, base sem ele).
-- [ ] `#subir`: mira `fichaAventuraId || fichaAtual.id`; `fichaAtual` só é atualizado se
+- [x] `#subir`: mira `fichaAventuraId || fichaAtual.id`; `fichaAtual` só é atualizado se
   for o mesmo herói; o diálogo redesenha com a ficha nova; painel solo só refresca quando
   o alvo é o `fichaAtual` (e há `sagaId`); aviso **dentro** da ficha
-  (`#ficha-aventura-subir-aviso`), escrito por último; erro idem.
-- [ ] Corpo: guarda no `fichaAtual = atualizada`; sucesso/erro também **dentro** da ficha
+  (`#ficha-aventura-subir-aviso`), escrito por último; erro idem. A celebração comemora o
+  herói que subiu de verdade.
+- [x] Corpo: guarda no `fichaAtual = atualizada`; sucesso/erro também **dentro** da ficha
   (`#ficha-aventura-corpo-aviso`).
-- [ ] Retrato: guarda no `fichaAtual = atualizada`.
-- [ ] `index.html`: os dois avisos novos + bump de `app.js?v=113` → `?v=114`.
+- [x] Retrato: guarda no `fichaAtual = atualizada`.
+- [x] `index.html`: os dois avisos novos + bump de `app.js?v=113` → `?v=114`.
 
-## Verificação
+## Achado extra da varredura (na mesma ação do retrato)
 
-- [ ] Checador novo `scripts/ux/checar-ficha-nivel.mjs` (modelo do `checar-rito.mjs`):
-  solo (sobe, aviso dentro, ficha redesenha, gravado confere), mesa positivo (ficha de B
-  exibida, A é o `fichaAtual`: quem sobe é B, A intacto), mesa negativo (ficha de outra
-  conta: 404 dentro da ficha, ninguém muda), corpo e retrato na mesa (alvo certo e
-  `fichaAtual` não troca). Rodado **antes** da correção (prova) e depois (verde).
-- [ ] Testes do endpoint `tests/test_subir_nivel.py` (o `/subir` só tinha o caso 403 de
-  personagem adormecido): sobe +2 e desarma; sem pendente → 400; atributo no teto → 400;
-  outro dono → 404; atributo inválido → 400.
-- [ ] pytest focado + vizinhança, `ruff check`, `python scripts/catraca.py` — exit 0.
-- [ ] Push SSH, PR não-draft (corpo em linguagem de jogador, relação com o #376 nomeada),
+O seletor de retrato monta o id da gravura com o corpo do herói (`racaComArte` →
+`"humano-feminino"`), mas o servidor (`app/portraits.py::is_gallery_id`) só aceitava o id
+puro — **herói de corpo diferente do da arte da raça recebia 400 "Retrato da galeria
+inválido." ao aplicar a gravura da própria raça**. A leitura/desenho sempre aceitou o
+sufixo; a escrita passou a aceitar o mesmo contrato (base precisa ser raça de verdade;
+sufixo só `masculino`/`feminino`). Provado pelo checador (o clique na gravura falhava com
+o 400 antes, com o alvo já certo) e por `tests/test_retrato_galeria.py`.
+
+## Verificação (placar final)
+
+- [x] Checador novo `scripts/ux/checar-ficha-nivel.mjs` (modelo do `checar-rito.mjs`):
+  **antes da correção: 9 FALHA(S)** (na mesa, quem subia era o herói A do fluxo solo; o
+  diálogo trocava de ficha sozinho; nenhum aviso dentro da ficha; a gravura dava 400).
+  **Depois: TUDO OK — 27/27** em 360×640, 412×892 e 1366×768 (solo, mesa positivo com
+  segundo herói do mesmo dono, mesa negativo com ficha de outra conta, corpo e retrato).
+  Prints em `~/workspace/orquestracao-claude/prints-ficha-nivel/`.
+  Semente: o plano de teste só tem 1 vaga — o segundo herói entra como cópia da linha no
+  banco e a conta vira Pro (`pro_ate` futuro), o estado real de quem tem 2+ heróis ativos;
+  sem isso ele nasce "adormecido" e o servidor recusa as escritas (403).
+- [x] Testes do endpoint: `tests/test_subir_nivel.py` **6/6** (o `/subir` só tinha o caso
+  403 de personagem adormecido) e `tests/test_retrato_galeria.py` **12/12**.
+- [x] Vizinhança: pytest **208 passed + 3 skipped** (ficha/personagens/retrato/grupo/
+  duelo/mesa/inventário); JS `node --test tests/js/*.test.mjs` **297/297**.
+- [x] `ruff check` limpo; `python scripts/catraca.py` **exit 0**.
+- [x] Push SSH, PR não-draft (corpo em linguagem de jogador, relação com o #376 nomeada),
   op na fila.
