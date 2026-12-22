@@ -5106,6 +5106,9 @@ function ativarAba(id) {
   abas.forEach((tab) => tab.setAttribute("aria-selected", tab.id === id ? "true" : "false"));
   abas.forEach((tab) => {
     const painel = document.getElementById(tab.getAttribute("aria-controls"));
+    // Um <dialog> (a Loja, controlada pela aba Loja do lobby) aparece e some por showModal/close;
+    // pôr `hidden` nele deixaria a Loja aberta invisível na próxima vez (modal sem nada à vista).
+    if (painel.tagName === "DIALOG") return;
     painel.hidden = painel.id !== alvo;
     if (painel.id === alvo) painel.setAttribute("aria-labelledby", id);
   });
@@ -5270,6 +5273,29 @@ try {
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
   if (salva === "aventuras") painelAventuras().catch(() => {});
 } catch (erro) { /* sem armazenamento */ }
+// Aba Loja (pedido do Erick, 22/12): mora na barra do lobby como as irmãs, mas não é uma tela —
+// abre a Loja por cima da tela atual e, ao fechar a Loja, a aba de origem volta a ficar ativa.
+// O clique é capturado na barra (fase de captura) e não segue para o ouvinte geral das abas: o
+// ativarAba esconderia os painéis do lobby, e a tela atual tem de continuar desenhada por baixo.
+// Aqui só a marcação muda (Loja selecionada); ao fechar, a aba de origem volta pelo ativarAba.
+let abaAntesDaLoja = null;
+document.querySelector("#lobby .lobby-abas").addEventListener("click", (event) => {
+  const loja = event.target.closest && event.target.closest("#tela-tab-loja");
+  if (!loja) return;
+  event.stopPropagation();
+  const abas = [...loja.closest("[role=tablist]").querySelectorAll("[role=tab]")];
+  const ativa = abas.find((tab) => tab !== loja && tab.getAttribute("aria-selected") === "true");
+  if (ativa) abaAntesDaLoja = ativa.id;
+  else if (!abaAntesDaLoja) abaAntesDaLoja = "tela-tab-herois";
+  abas.forEach((tab) => tab.setAttribute("aria-selected", tab === loja ? "true" : "false"));
+  abrirLoja();
+}, true);
+lojaDialog.addEventListener("close", () => {
+  if (!abaAntesDaLoja) return;
+  const voltar = abaAntesDaLoja;
+  abaAntesDaLoja = null;
+  ativarAba(voltar);
+});
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {
   if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=7").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
