@@ -22,8 +22,9 @@ A Torre consome a maquinaria das mesas e não muda nada nela (missões de grupo 
 - **Vitória**: a mesa inteira avança; PV/PE/consumíveis/ficha/estado que atravessa de CADA herói seguem como
   terminaram (PR 04 por participante), gravados juntos na transação da subida.
 - **Ganchos** (sem antecipar regra): herói a 0 PV fica com a queda PENDENTE individual (``quedas_pendentes``): não age
-  mais e a mesa segue; todos a 0 PV é a derrota do andar. Aplicar a queda (1 PV, metade dos marcos, sair) é do PR 08;
-  o descanso por votação, do PR 09; o recorde/ranking de grupo, do PR 10.
+  mais e a mesa segue; todos a 0 PV é a derrota do andar. Aplicar a queda (1 PV, metade dos marcos, sair), o recuo
+  individual e a conclusão no topo são do PR 08 (``app/torre_grupo_saida.py``); o descanso por votação, do PR 09; o
+  ranking de grupo, do PR 10.
 """
 
 from __future__ import annotations
@@ -129,10 +130,12 @@ def de_pe(subida: dict) -> list[dict]:
 
 
 def quedas_pendentes(subida: dict) -> list[str]:
-    """Gancho do PR 08: os heróis que caíram a 0 PV numa luta deste andar e cuja queda (1 PV, metade dos marcos,
-    sair da subida) ainda não foi aplicada. Eles seguem ``ativo`` na store até lá."""
+    """Os heróis que caíram a 0 PV numa luta deste andar e cuja queda (1 PV, metade dos marcos, sair da subida) ainda
+    não foi aplicada: eles seguem ``ativo`` na store até lá. PR 08: quem já saiu pela queda (``torre_grupo_saida``)
+    fica em ``combate.caidos`` (é a história do andar), mas não está mais pendente."""
     combate = subida.get("combate") or {}
-    return list(combate.get("caidos") or [])
+    ativos = {p["personagem_id"] for p in de_pe(subida)}
+    return [pid for pid in combate.get("caidos") or [] if pid in ativos]
 
 
 # ------------------------------------------------------------------ escala congelada
@@ -351,7 +354,15 @@ def rodada(store, subida_id: str, acoes: dict[str, str], *, now: int) -> dict:
     # (senão quem caiu NESTE andar ganharia o marco dele: ele ainda está ``ativo`` na store).
     vale_alcance = estado == VITORIA and not quedas_pendentes(subida)
     marcos = torre_marcos.alcancar(store, subida_id, now=now) if vale_alcance else []
-    return {"estado": estado, "linhas": linhas, "subida": subida, "marcos": marcos, "caidos": novos}
+    saida = {"estado": estado, "linhas": linhas, "subida": subida, "marcos": marcos, "caidos": novos}
+    if vale_alcance and int(subida["andar_maximo"]) >= torre_motor._catalogo_da_subida(subida).topo:
+        # PR 08: vencer o topo sem queda pendente conclui a mesa (100% para quem está de pé, recorde da mesa). Com
+        # queda pendente, a conclusão vem quando a última queda é aplicada (``torre_grupo_saida.cair``).
+        from app import torre_grupo_saida
+
+        saida["conclusao"] = torre_grupo_saida.concluir(store, subida_id, now=now)
+        saida["subida"] = saida["conclusao"]["subida"]
+    return saida
 
 
 def _nomes(store, subida: dict) -> dict[str, str]:
