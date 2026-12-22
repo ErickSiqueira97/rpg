@@ -1,129 +1,133 @@
-# RESUMO: Torre Infinita, PR 06 (queda e recuo: o fim da subida solo)
+# RESUMO: Torre Infinita, PR 07 (subida em grupo: entrada e escala)
 
-Branch `caju/torre-pr06-queda-recuo`, empilhada no head do PR 05 (`39ababb`, com a pilha 01–05 inteira).
-Commits locais, **sem push e sem PR**: a publicação é da mesa. Documento da fase:
-`docs/fases/fase-torre-pr06-queda-recuo.md`. Checkpoint: frente concluída.
+Branch `caju/torre-pr07-grupo`, empilhada no head do PR 06 (`9a73db4`, com a pilha 01–06 inteira). Commits locais,
+**sem push e sem PR**: a publicação é da mesa. Documento da fase: `docs/fases/fase-torre-pr07-grupo.md`. Checkpoint:
+frente concluída.
 
-Commits: `88fce98` (doc da fase), `41f6a9b` (`app/torre_saida.py` e a saída numa transação da store), `9b5380b`
-(testes), mais o commit deste RESUMO.
+Commits: `c33f6f5` (doc da fase), `901f7dd` (`app/torre_grupo.py` e a escala na transação da abertura), `9dafd8b`
+(testes), `265f79c` (teste reforçado pela mutação), `bdcc0d5` (checkpoint: leituras e ganchos), mais o commit deste
+RESUMO.
 
 ## Arquivos
 
-- **Novos:** `app/torre_saida.py`, `tests/test_torre_saida.py` e `docs/fases/fase-torre-pr06-queda-recuo.md`.
+- **Novos:** `app/torre_grupo.py`, `tests/test_torre_grupo.py` e `docs/fases/fase-torre-pr07-grupo.md`.
 - **Mudaram:**
-  - `app/torre_store.py`: `torre_encerrar_subida` ganhou `pv_saida`, `perda` e `recorde`, todos na mesma
-    transação. Entraram também `torre_ultima_saida` e `_torre_recorde_db`, este último extraído de
-    `torre_gravar_recorde` sem mudar o comportamento.
-  - `app/torre_motor.py`: `encerrar` repassa as opções da saída, e `agir` conclui a escada na vitória do topo.
-- Nada fora da Torre mudou.
+  - `app/torre_store.py`:
+    - `torre_abrir_subida(..., escala=)` grava o `escala_json` na mesma transação da abertura, e na trilha
+      `abertura`. Só é aceito no grupo.
+    - `torre_atualizar_subida(recursos=)` aceita a lista de participantes, gravados juntos com a subida.
+  - `app/torre_motor.py`: a construção do participante saiu para `participante_da_ficha`. O comportamento do solo
+    não mudou.
+- **A maquinaria das mesas não mudou**: `grupo_*`, `mesa_escala` e `mesa_couraca` estão intocados. A Torre só lê a
+  mesa e usa as peças que já existem.
 
 ## Como funciona
 
-Cada saída é **uma transação só** (`torre_encerrar_subida`). Ela já trazia a mochila do PR 04 e os marcos do
-PR 05, e agora leva também o PV de saída, a perda e o recorde. Se o processo cai no meio, nada grava: a subida
-continua ativa com a queda pendente, e a chamada seguinte refaz tudo.
+- **Entrada** (`abrir_subida_grupo(store, mesa_id, temporada=, now=)`):
+  - A mesa é lida das tabelas da maquinaria (`grupos`/`grupo_membros`). Precisa estar em `lobby`, com os membros
+    `aceito` com herói (na ordem dos assentos), o anfitrião sentado e de 2 a 8 heróis. Convite pendente não sobe.
+  - Cada herói entra com a ficha real, PV/PE cheios e o retrato dos consumíveis da própria mochila (a regra do PR 04,
+    por participante).
+  - A escala é a linha da tabela da casa para n heróis (`escala_da_mesa(n)`: vida do chefe ×, CA +, dano +, capangas
+    a mais, vida do capanga ×, teto de reforços). Ela é gravada uma vez, na mesma transação.
+  - A trava do PR 02 vale cruzada: herói numa subida solo ativa barra a abertura inteira (`ParticipacaoAtiva`, nada
+    gravado), e o contrário também.
+- **Andar** (`abrir_andar`):
+  - O guardião é montado como no solo e escalado com os **números gravados** (`escalar_guardiao`), nunca com quem
+    está de pé agora nem com a tabela viva.
+  - Os capangas da escala entram, e as escoltas do roteiro continuam fora (R16).
+  - O `n` da mesa fica o da entrada, como o `n` fixo do ato nas mesas.
+  - Cada herói de pé entra com o PV/PE, os consumíveis, a ficha da luta e o estado que atravessa do andar anterior,
+    cada um com o seu.
+- **Rodada** (`rodada(store, subida_id, {personagem_id: texto}, now=)`), como a rodada das mesas, sem LLM:
+  - Cada herói age na ordem dos assentos, pelo motor das missões, com a visão comum mais os números dele
+    (`_visao`/`_devolver`) e os auxílios entre quem está de pé.
+  - No fim da rodada entram a escolta (`mover_escolta`) e o reforço do invocador (`NarracaoDaMesa._invocar`).
+  - Fuga, descanso por texto e ação de quem não está na luta recusam a rodada inteira, sem gravar nada.
+  - Os consumíveis de cada um só encolhem.
+- **Vitória**: a mesa inteira avança. PV/PE/consumíveis de cada participante são gravados como terminaram, todos na
+  transação da subida. O andar seguinte abre com eles.
+- **R13**: o mundo da luta não tem roteiro. O teste vence o Vasco Ferrolho (andar 9, chefe de missão) em grupo e
+  confere linha a linha que nenhuma tabela fora da `torre_*` mudou, nem a da mesa.
 
-- **Queda** (`torre_saida.cair`): só vale com `queda_pendente`.
-  - O herói sai com **1 PV** e estado `caido`. Não há morte: a ficha persistida não muda.
-  - A perda é escolhida **dentro** da transação (`perda=a_perder`), sobre os marcos abertos lidos ali mesmo. Assim
-    nenhum marco escapa entre a leitura e a gravação. Os escolhidos vão para `perdido` e o resto liquida, com as
-    Runas lançadas pela carteira.
-  - O recorde é gravado na mesma transação.
-- **Recuo** (`torre_saida.recuar`): só na etapa `intervalo`.
-  - É recusado no meio da luta (R06) e com a queda pendente ("quem caiu já caiu").
-  - O herói guarda 100%, pela liquidação do PR 05, que já recusa perda no recuo.
-  - Sai com o PV/PE com que estava, e o recorde é gravado.
-  - Quem já venceu o topo conclui em vez de recuar. Isso cobre a retomada de uma vitória no 20 cuja conclusão não
-    chegou a gravar.
-- **Conclusão** (`torre_saida.concluir`): o `agir` chama sozinho na vitória do andar 20. Ela também é pública, para a
-  retomada. Paga 100% (as 250 Runas do piloto) e grava o recorde 20.
-- **Abandono:** **não mudou**. Continua em `torre_motor.encerrar(motivo="abandono")`, que estaciona os marcos em
-  `pendente` sem pagar nem perder e não grava recorde.
-- **Idempotência:**
-  - Repetir uma saída numa subida já encerrada pelo mesmo motivo devolve o mesmo retrato (`resultado`) e não grava
-    nada.
-  - Numa chamada dupla ao mesmo tempo, a transação de escrita é exclusiva nos dois bancos (`BEGIN IMMEDIATE` /
-    advisory lock): um pedido encerra, e o outro lê o encerrado e devolve o mesmo.
-  - Se a subida foi encerrada por outro motivo, a saída é recusada.
-- **Interceptar o 0 PV antes das salvaguardas** (Astra): o PR 03 já fecha a luta no fim da ação que leva o herói a 0
-  PV. Depois da derrota, `agir` é recusado, então não há teste contra a morte, estabilização nem 20 natural numa
-  rodada seguinte. Aqui só se aplica a queda.
+## O que é PROVISÓRIO (decisões do Erick)
 
-## O que é PROVISÓRIO (decisões do Erick; constantes em `app/torre_saida.py`)
+1. **Decisão aberta nº 5 (unidade dos turnos em grupo):** `TURNOS_EM_GRUPO = "rodada"`. Uma rodada da mesa em que
+   alguém agiu soma 1 turno da subida.
+   - É a leitura do store: `torre_subidas.turnos` é um contador da subida, e o turno de combate do solo é a rodada.
+   - As duas contagens ficam gravadas (`rodadas`, `acoes`) no combate e na trilha.
+   - A alternativa `"acoes"` é a constante, e está testada.
+2. **Dano e CA do chefe sobem pela tabela** (`DANO_CHEFE` de 0 a +4, `CA_CHEFE` de 0 a +2); o bônus de ataque não
+   muda (testado). O Astra leu isso como dentro de "escala a dificuldade, não o ataque". Fica nomeado para o Erick
+   confirmar.
 
-1. **Decisão aberta nº 2 (a metade com número ímpar):** o desenho não diz, então usei a leitura conservadora
-   (`QUEDA_ARREDONDAMENTO = "teto"`): o herói **perde o teto da metade e guarda o piso**.
-   - Exemplos: com 3 abertos, perde 2; com 1 aberto, perde 1.
-   - É o mesmo sentido do piso dos 25% do PR 04: o que o herói ganha arredonda para baixo. E ele nunca guarda mais
-     que os 50% do lote piloto.
-2. **Quais marcos se perdem** (`QUEDA_PERDE = "maiores"`): os **andares mais altos**, que são os de mais Runas e os
-   últimos alcançados. Também é a leitura conservadora: o que ficou em risco por último é o que a queda leva.
-   - Exemplo: quem cai no 16–20 com 5/10/15 abertos perde o 10 e o 15 e guarda o 5 (25 Runas).
-   - Trocar é uma constante: `"menores"` faz a queda levar os andares mais baixos, e há teste das duas.
-   - **Atenção, para a mesa:** isso se soma ao provisório nº 3 do PR 05 (marco perdido bloqueia a temporada). Então
-     quem cai perde o «Vigia do 10º Andar» até a próxima temporada. É a combinação mais dura das leituras
-     conservadoras, e vale levar as duas juntas ao Erick.
-3. **Decisão aberta nº 10 ("a ficha fora da Torre reflete 1 PV"):** **não dá para cumprir ao pé da letra sem mudar o
-   jogo fora da Torre.** O jogo não guarda PV atual fora das missões: toda aventura nasce com o PV máximo
-   (`fresh_world`, `admin.ficha_admin`).
-   - Gravar 1 PV na ficha pediria que as aventuras o lessem, e isso está fora dos limites deste passo.
-   - O que foi feito: o participante sai com `pv = 1` e estado `caido` (nunca morte), a ficha persistida não muda, e
-     `torre_saida.saida_do_heroi` (lê `torre_ultima_saida`) expõe o PV/PE e o motivo da última saída.
-   - Hoje nada fora da Torre lê esse valor. Levá-lo às aventuras é a decisão nº 10.
-4. **O "andar alcançado" do recorde é o mais alto vencido** (`andar_maximo`), o mesmo critério do alcance dos marcos
-   do PR 05. Exemplos: quem cai no 7 fica com recorde 6; quem recua depois de vencer o 9 fica com 9.
-   - Subida sem nenhum andar vencido não grava recorde.
-   - O recorde só substitui um resultado melhor (regra do PR 02).
+## Ganchos (sem antecipar a regra dos PRs 08–11)
 
-## Decisão aberta, nomeada de novo (não decidida)
+- **Queda individual (PR 08):**
+  - Herói a 0 PV entra em `combate.caidos` (`quedas_pendentes`), com trilha `queda_pendente`. Ele segue `ativo` com
+    0 PV, não age mais, e a mesa segue. Todos a 0 PV é a derrota do andar.
+  - `abrir_andar` recusa o próximo andar enquanto houver queda pendente.
+  - Na vitória com queda pendente, o alcance dos marcos espera a queda ser aplicada. Senão, quem caiu **neste** andar,
+    ainda `ativo`, ganharia o marco dele.
+  - **Atenção, PR 08:** `torre_sair_participante` grava `andar_saida = andar_atual`, que depois da vitória já é N+1,
+    e `alcance_do_heroi` daria o marco N a quem caiu no N. A saída de quem caiu precisa gravar o andar da queda.
+- **Topo em grupo:** vencer o 20 não conclui, porque `torre_saida.concluir` recusa grupo. A subida fica no intervalo
+  do andar 21, e a conclusão e o recorde da mesa ficam para os PRs 08/10.
+- **Descanso por votação (PR 09):** `torre_motor.descansar` recusa a subida de grupo (testado).
+- **Entrada pela interface (PR 11):** falta decidir três coisas:
+  - a aventura própria da Torre no saguão (hoje a entrada lê o saguão de qualquer aventura);
+  - travar o `iniciar` de uma mesa com subida ativa;
+  - o fechamento da sala parada (`SALA_INATIVA_SEGUNDOS`). A subida não depende da mesa depois da entrada, mas a sala
+    pode fechar sozinha.
 
-- **Abandono conta como recuo (100%) ou como queda (metade)?** Continua **estacionado**: marcos em `pendente`, nada
-  pago, nada perdido, **sem recorde** e sem 1 PV. Há teste disso.
-  - Não há caminho de abandono no `torre_saida`. Quando o Erick decidir, ele vira um `abandonar()` que chama
-    `cair`/`recuar` (ou a regra própria) e passa a liquidar os pendentes estacionados.
-  - O Astra lembra: "fechar a aba não equivale a recuo". A subida pausa entre sessões, então o abandono é uma saída
-    explícita, não um timeout.
+## Leituras e divergências (detalhe no doc da fase)
 
-## Divergências e observações
-
-- **O `torre_motor.encerrar` continua sendo o caminho de baixo, sem regras.** Os testes dos PRs 04/05 o chamam com
-  recuo/conclusão/queda direto, e não mexi neles. Quem chama de fora (a rota do PR 11) deve usar `torre_saida.*`
-  para queda, recuo e conclusão, e `encerrar` só para o abandono. Ficou escrito na docstring.
-- A queda pelo `encerrar` direto (sem `perda`) segue estacionando, como no PR 05. A metade só se aplica por
-  `torre_saida.cair`.
-- O erro no meio da transação é provado com uma exceção no último passo dela (o recorde), que desfaz a mochila, os
-  marcos e a saída já feitos ali. O `os._exit` em subprocesso do PR 05 já provou o mesmo mecanismo de transação
-  para a liquidação.
-- **Grupo fica de fora:** `cair`/`recuar`/`concluir` recusam subida em grupo, e o recorde da saída recusa a
-  modalidade grupo (a do grupo é da mesa, PRs 07–09).
+- **O guardião abre `ativo`**, e a luta começa na abertura (o mesmo que o `_start_fight` faria no 1º golpe). Com os
+  capangas da escala na sala, "ataco o guardião" sem o nome não acharia alvo. No solo, nada mudou.
+- **O reforço do invocador é chamado no grupo** (é o que a mesa faz). No solo continua sem chamar: a divergência do
+  PR 03 está intacta.
+- **As marcas que atravessam o andar** (`retomarFolegoUsado`, `surtoUsado`...) são de cada herói. A mesa as deixaria
+  no mundo comum, então a Torre as devolve ao herói.
+- **Achado fora do escopo, para a mesa (R07, solo):** a Restauração do Poço (`chamado.restaurar`, PV e PE cheios)
+  **não é barrada na subida solo**.
+  - Ela vale uma vez por subida, porque o uso `missao` atravessa os andares.
+  - Basta o herói ter a carga, que pode vir de fora ou ser ganha dentro da própria Torre, porque o Chamado do Poço
+    marca objetivos nas lutas.
+  - No grupo ela já é barrada pela maquinaria das mesas (`heroiChave`), e há teste.
+  - Não corrigi o solo aqui, porque é o motor dos PRs 03/04. A correção é estender o filtro `_pede_descanso` com
+    `chamado.RESTAURAR`.
+- **Observação para o PR 11:** a luta da Torre (solo e grupo) mostra a linha "🕳️ O Poço chama: … (+108 XP)", mas
+  nada é pago, porque a ficha da luta nunca é persistida (o R13 prova). A interface deve filtrar essa linha.
+- O `ci.yml` não lista os arquivos da Torre no job PG (como desde o PR 02, isso vai pelo lote web de workflows). No
+  CI, só o lado SQLite roda; o lado PG foi provado localmente.
 - Não há item da Torre no `docs/mapa-do-que-falta.md`, então não há `[x]` para marcar.
 
 ## Verificação
 
-Ambiente: `../venv-verif/bin` no PATH e PostgreSQL 16 descartável (pgserver, UTF8) em `RPG_TEST_POSTGRES_URL`. Os
-casos PG **rodaram**, com 0 pulados.
+Ambiente: `../venv-verif/bin` e PostgreSQL 16 descartável (pgserver, UTF8) em `RPG_TEST_POSTGRES_URL`.
 
-- `pytest tests/test_torre_saida.py`: **34 verdes** (17 casos × SQLite e PG). Cobrem:
-  - a regra da metade (teto, os maiores) e a troca pelas constantes;
-  - a queda com 3, 2 e 1 marcos abertos: sai com 1 PV e `caido`, a ficha fica idêntica, perde a metade, liquida o
-    resto, e o recorde e a trilha ficam certos;
-  - a queda sem marco nem andar vencido;
-  - a mochila reconciliada uma vez, e a queda repetida sem mudar nada;
-  - o erro no meio da transação desfaz tudo, e a retomada cai uma vez só;
-  - a queda dupla ao mesmo tempo (duas conexões, com barreira) encerra uma vez;
-  - a queda sem queda pendente é recusada;
-  - o recuo depois de uma vitória real guarda o PV/PE;
-  - o recuo guarda 100% (150 Runas), é idempotente e recusa a queda depois;
-  - o recuo é recusado no meio da luta (antes e depois de um golpe, sem gravar) e com a queda pendente;
-  - vencer o 20 de verdade conclui com 250 Runas e recorde 20, e isso é idempotente;
-  - a conclusão é recusada antes do topo, e o recuo no topo conclui;
-  - o abandono estaciona sem pagar, perder nem gravar recorde;
-  - a subida em grupo é recusada.
-- **Mutação**, tirando uma peça de cada vez: sem a perda, 7 testes caem; com o recuo liberado na luta, 1 cai; sem o
-  1 PV da saída, 4 caem.
-- Torre ×5 (`catalogo`, `store`, `motor`, `continuidade`, `marcos`), SQLite + PG: **108 verdes**.
-- Mesas e economia (`grupo`, `grupo_c10`, `grupo_krampus`, `mesa_servico`, `concentracao_mesa`,
-  `fase1d_marcos_grupo`, `grupo_provas`, `economia`, `pagamentos` ×4), SQLite: **152 verdes**.
-- `ruff check .`: limpo. `python scripts/catraca.py`: **exit 0** (54 funções acima de 12, nenhuma nova; mypy do
-  motor com 0 erros).
+- `pytest tests/test_torre_grupo.py`: **33 verdes, 0 pulados**. Cobrem:
+  - a entrada de 2, 3 e 8 grava participantes, retratos e a escala da tabela uma vez, e reescrever é recusado;
+  - a mesa fora do saguão, com menos de 2 sentados ou inexistente é recusada, e o convite pendente não conta;
+  - a mesa não abre duas subidas;
+  - a escala congelada quando alguém sai de `ativo` (saída simulada pelo estado) e quando a tabela da casa muda;
+  - a vitória preserva PV/PE/consumíveis de cada um (a poção do 2º assento sai só dele) e o andar seguinte abre com
+    eles;
+  - os turnos por rodada e a constante;
+  - o R13 em grupo;
+  - a trava cruzada solo × grupo, e os motores não se misturam;
+  - a queda pendente individual (a mesa segue, quem caiu não age, os marcos esperam, o próximo andar é recusado);
+  - a derrota com todos a 0 PV;
+  - fuga e descanso por texto recusados sem gravar;
+  - a ação de quem não está na luta;
+  - o Poço barrado na mesa.
+- **Mutação**, tirando uma peça de cada vez:
+  - escalar pelos que estão de pé derruba 1 teste;
+  - gravar só os recursos do 1º assento derruba 1;
+  - abrir sem gravar a escala derruba 13.
+- Torre ×7, SQLite + PG: **175 verdes** (114 + 61), 0 pulados. Na 1ª rodada o servidor PG local caiu no meio
+  (`Connection refused`, ambiente), e a metade PG foi refeita inteira com ele de pé.
+- Mesas e Krampus (11 arquivos, SQLite): **108 verdes**.
+- `ruff check .`: limpo. `python scripts/catraca.py`: **exit 0** (54 funções acima de 12, nenhuma nova; mypy do motor
+  com 0 erros).
 - A suíte completa não foi rodada: o veredito completo é o CI.
