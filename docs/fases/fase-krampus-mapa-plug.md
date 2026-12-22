@@ -21,8 +21,9 @@ névoa aberta no Círculo de Correntes. Antes disso, sempre "sem ele". Persiste 
 - [x] 2. Artes convertidas (SVG + WebP embutido) em `static/img/mapas/`
 - [x] 3. JSON do mapa: coord, fundo, paradas reposicionadas, `revelacao`
 - [x] 4. Servidor + front da troca e da clareira
-- [ ] 5. Testes novos + vizinhança
-- [ ] 6. ruff, catraca, RESUMO.md
+- [x] 5. Testes novos + vizinhança (599 passed; JS do mapa 14/14)
+- [x] 6. ruff, catraca, RESUMO.md (catraca reprovou a complexidade de `mapa_da_missao`/`validar_mapas`;
+  corrigido em `2a51a47` com `_fundo_com_revelacao` e `_erros_da_revelacao`, exit 0)
 
 ### Feito até aqui
 
@@ -31,3 +32,5 @@ névoa aberta no Círculo de Correntes. Antes disso, sempre "sem ele". Persiste 
 - Paradas (coord 1000×563): entrada (215, 389); Encosta (539, 248); Orla (664, 215); Círculo (757, 142);
   Pedra (889, 66). Clareira da revelação (757, 142) raio 150 (o anel tem raio ≈ 94).
 - `app/mapas.py::revelacao_ativa` + validação em `validar_mapas`; `static/mapa.js` desenha `nevoa.clareiras`.
+- Verificação final (sessão de continuação): paradas conferidas visualmente sobre as duas artes; `docs/mapa-do-que-falta.md`
+  não tem item do Krampus (nada a marcar). Fase pronta para a mesa publicar (sem push/PR daqui).
