@@ -5187,9 +5187,10 @@ document.addEventListener("fullscreenchange", () => {
   if (e.dentro) fecharArvoreCheia(true);
 });
 document.addEventListener("keydown", (evento) => {
-  // Sem a tela cheia do navegador (recusada), o ESC fecha a Árvore do mesmo jeito; o ESC da busca e dos diálogos é deles.
+  // Sem a tela cheia do navegador (recusada, ou o ESC chegou à página), o ESC fecha a Árvore do mesmo jeito; o ESC
+  // dos diálogos e da busca com texto (que limpa a busca) é deles.
   if (evento.key !== "Escape" || !arvoreCheia || evento.defaultPrevented) return;
-  if (document.querySelector("dialog[open]") || (evento.target.matches && evento.target.matches("input, textarea, select"))) return;
+  if (document.querySelector("dialog[open]") || (evento.target.matches && evento.target.matches("input, textarea, select") && evento.target.value)) return;
   fecharArvoreCheia(true);
 });
 document.addEventListener("arvore-fechar", () => fecharArvoreCheia(true));

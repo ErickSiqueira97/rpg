@@ -55,9 +55,10 @@
 /* troncos: filtro por Via que também é o progresso (acesos/total). QA do Erick (22/12): nada de fileira rolando de
    lado com chip cortado na borda — os chips quebram a linha e ficam centrados (no computador, na tela do herói, a
    régua do PR6 segue: alinhados à esquerda, ver o fim do arquivo). */
-.arvore .arv-troncos, .arvore .arv-galhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
+.arvore .arv-troncos, .arvore .arv-galhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 0.6rem; }
+/* margin 0: o estilo geral de botão dá margem à direita, e a linha centrada ficava 8 px torta para a esquerda. */
 .arvore .arv-chip {
-  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); padding: 0 0.7rem;
+  flex: 0 0 auto; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); padding: 0 0.7rem;
   border: 1px solid color-mix(in srgb, var(--c, var(--arv-ouro)) 45%, transparent); border-radius: 999px;
   background: var(--arv-fundo-2); color: var(--arv-texto); font: inherit; font-size: var(--fs-sm); cursor: pointer;
 }
@@ -216,8 +217,9 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
 [data-arvore-cheia] .arvore .arv-lateral { display: grid; gap: 0.4rem; }
 [data-arvore-cheia] .arvore .arv-cabeca { padding-right: calc(var(--toque) + 0.25rem); }
 [data-arvore-cheia] .arvore :is(.arv-troncos, .arv-galhos) { justify-content: center; }
+/* O × fica preso no canto da tela (fixed: em pé a Árvore rola por dentro e ele não pode ir junto). */
 [data-arvore-cheia] .arvore .arv-fechar {
-  display: grid; place-items: center; position: absolute; z-index: 7; top: max(0.25rem, env(safe-area-inset-top)); right: max(0.25rem, env(safe-area-inset-right));
+  display: grid; place-items: center; position: fixed; z-index: 7; top: max(0.25rem, env(safe-area-inset-top)); right: max(0.25rem, env(safe-area-inset-right));
   width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: 50%; background: var(--arv-fundo-2);
   color: var(--arv-ouro-forte); font: 400 1.7rem/1 var(--titulo); cursor: pointer;
 }
@@ -225,11 +227,12 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
 /* Em pé (o aparelho não girou: iPhone, rotação travada): a teia ocupa a altura toda, logo abaixo da busca; os filtros
    ficam por cima dela, a um gesto de rolagem (a Árvore abre já rolada até a teia, ver arvore.js). */
 [data-arvore-cheia] .arvore .arv-corpo { flex: 0 0 auto; }
+[data-arvore-cheia] .arvore .arv-ferramentas { padding-right: calc(var(--toque) + 0.25rem); }
 [data-arvore-cheia] .arvore .arv-palco { height: calc(100dvh - var(--toque) - 1.2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 14rem; border-radius: 0; }
 /* Telas altas (computador, tablet): tudo cabe sem rolar — os filtros em cima e a teia com o resto da altura. */
 @media (min-height: 40rem) and (min-width: 48rem) {
   [data-arvore-cheia] .arvore { overflow: hidden; }
-  [data-arvore-cheia] .arvore .arv-ferramentas { width: min(100%, 44rem); margin-inline: auto; }
+  [data-arvore-cheia] .arvore .arv-ferramentas { width: min(100%, 44rem); margin-inline: auto; padding-right: 0; }
   [data-arvore-cheia] .arvore .arv-corpo { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); padding-bottom: 0.5rem; }
   [data-arvore-cheia] .arvore .arv-palco { height: auto; min-height: 0; }
 }
@@ -250,6 +253,13 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
   }
   [data-arvore-cheia] .arvore .arv-cabeca { padding-right: 0; justify-content: center; }
   [data-arvore-cheia] .arvore .arv-titulo { flex-basis: 100%; text-align: center; font-size: var(--fs-md); }
+  [data-arvore-cheia] .arvore .arv-numeros { flex-wrap: wrap; justify-content: center; gap: 0.25rem 0.9rem; text-align: center; }
+  [data-arvore-cheia] .arvore .arv-numeros > div { white-space: nowrap; }
+  /* A busca sobe para logo abaixo do cabeçalho (os resultados abrem com espaço) e ganha a linha inteira. */
+  [data-arvore-cheia] .arvore .arv-ferramentas { order: 1; flex-wrap: wrap; justify-content: center; padding-right: 0; }
+  [data-arvore-cheia] .arvore .arv-busca { flex-basis: 100%; }
+  [data-arvore-cheia] .arvore .arv-troncos { order: 2; }
+  [data-arvore-cheia] .arvore .arv-galhos { order: 3; }
   [data-arvore-cheia] .arvore .arv-corpo { grid-column: 2; grid-row: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   [data-arvore-cheia] .arvore .arv-palco { height: auto; min-height: 0; margin: 0; }
   [data-arvore-cheia] .arvore .arv-carta {

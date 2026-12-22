@@ -369,7 +369,13 @@ class Teia {
       });
       lista.hidden = !achados.length;
     });
-    busca.addEventListener("keydown", (e) => { if (e.key === "Escape") { lista.hidden = true; busca.value = ""; } });
+    // ESC com texto limpa a busca (e só isso); com a busca vazia, o ESC segue e fecha a tela cheia (static/app.js).
+    busca.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || (!busca.value && lista.hidden)) return;
+      e.preventDefault();
+      lista.hidden = true;
+      busca.value = "";
+    });
     const menos = h("button", { type: "button", className: "arv-zoom", textContent: "−" });
     menos.setAttribute("aria-label", "Afastar");
     menos.addEventListener("click", () => this.zoomNoCentro(0.8));
@@ -599,12 +605,20 @@ class Teia {
       this.centrarEm(0, 0, this.zoomMin());
       return;
     }
-    // Abre centrada no começo da Via, no zoom de abertura (toque > 44 px, nome legível) ou no que fizer o começo
-    // caber inteiro, sem nó nem rótulo cortado na borda.
-    let caixa = this.caixaDosNos([...comeco.raizes, ...comeco.filhos]);
-    if (!comeco.filhos.length || this.zoomQueCabe(caixa) < ZOOM_ROTULOS) caixa = this.caixaDosNos(comeco.raizes);
+    // Abre centrada no começo da Via (o meio das raízes), no zoom de abertura (toque > 44 px, nome legível) ou no que
+    // fizer o começo caber inteiro, sem nó nem rótulo cortado na borda; se couber com o nome legível, o primeiro
+    // passo da trilha (os filhos das raízes) entra na vista também, sem tirar as raízes do centro.
+    const raizes = this.caixaDosNos(comeco.raizes);
+    let caixa = this.caixaEmVolta(raizes, this.caixaDosNos([...comeco.raizes, ...comeco.filhos]));
+    if (!comeco.filhos.length || this.zoomQueCabe(caixa) < ZOOM_ROTULOS) caixa = raizes;
     const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(caixa));
-    this.centrarEm(caixa.cx, caixa.cy, k);
+    this.centrarEm(raizes.cx, raizes.cy, k);
+  }
+  // A menor caixa centrada no centro de `meio` que contém `tudo`.
+  caixaEmVolta(meio, tudo) {
+    const w = 2 * Math.max(meio.cx - (tudo.cx - tudo.w / 2), tudo.cx + tudo.w / 2 - meio.cx);
+    const alt = 2 * Math.max(meio.cy - (tudo.cy - tudo.h / 2), tudo.cy + tudo.h / 2 - meio.cy);
+    return { cx: meio.cx, cy: meio.cy, w, h: alt };
   }
   // O palco muda de tamanho (painel que abre, aba que aparece, celular que gira): sem o jogador ter mexido, a vista
   // inicial é refeita no tamanho novo; depois que ele mexeu, o ponto do centro fica no centro.
@@ -628,7 +642,9 @@ class Teia {
     const r = this.raiz;
     if ((this.mexeu && !sempre) || r.scrollHeight <= r.clientHeight + 1 || getComputedStyle(r).overflowY === "visible") return;
     const busca = r.querySelector(".arv-ferramentas");
-    r.scrollTop = Math.max(0, busca.getBoundingClientRect().top - r.getBoundingClientRect().top + r.scrollTop - 4);
+    const alvo = Math.max(0, busca.getBoundingClientRect().top - r.getBoundingClientRect().top + r.scrollTop - 4);
+    const fim = r.scrollHeight - r.clientHeight;
+    r.scrollTop = fim - alvo < 12 ? fim : alvo; // perto do fim, encosta nele: o pé da teia não fica 1 px fora da tela
   }
   focarSetor(tronco) {
     const c = this.dados.mundo.camadas;
