@@ -35,7 +35,7 @@ def test_botao_do_discord_ao_lado_do_whatsapp_e_abre_em_nova_aba():
     m = re.search(r'<a class="auth-grupo-flutuante auth-grupo-discord botao-marca"[^>]*>', grupo)
     assert m, "o botão do Discord fica no mesmo grupo do botão do WhatsApp"
     tag = m.group(0)
-    assert 'href="https://discord.gg/CQ2ncYJWU"' in tag
+    assert 'href="https://discord.gg/GfQUvEndq"' in tag
     assert 'target="_blank"' in tag and "noopener" in tag
     assert "nova aba" in tag
     assert 'class="auth-grupo-flutuante auth-grupo-whatsapp botao-marca"' in grupo  # o do WhatsApp continua junto
@@ -47,5 +47,5 @@ def test_saguao_tem_botao_da_call_do_discord_para_todos():
     m = re.search(r'<a class="saguao-discord botao-marca"[^>]*>', saguao)
     assert m, "o botão da call fica no saguão, antes de Começar campanha e fora do bloco só do anfitrião"
     tag = m.group(0)
-    assert 'href="https://discord.gg/CQ2ncYJWU"' in tag
+    assert 'href="https://discord.gg/GfQUvEndq"' in tag
     assert 'target="_blank"' in tag and "noopener" in tag and "nova aba" in tag
