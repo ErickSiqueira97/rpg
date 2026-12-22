@@ -355,15 +355,17 @@ async def test_concluir_mestre_pela_rota_e_atributo_baixo_recusa(tmp_path, ligad
 
 
 @pytest.mark.asyncio
-async def test_ficha_sem_arvore_recusa_aprender_com_o_motivo_e_camada_alta_recusa(tmp_path, ligada):
+async def test_porta_migra_o_heroi_novo_no_primeiro_aprender_e_camada_alta_recusa(tmp_path, ligada):
+    # Desde a virada (PR6), não existe mais "ficha sem Árvore" nas rotas: a porta migra o herói no
+    # primeiro contato — a Centelha, que ele já usava pela trilha, nasce acesa de herança.
     app = _app(tmp_path, True)
     store = app.state.store
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         h, cid, _ = await _heroi_api(client, store)
         r = await client.post(f"/api/personagens/{cid}/arvore/aprender", headers=h, json={"no": "grimorio_centelha"})
-        assert r.status_code == 400 and r.json()["mensagem"] == "Esta ficha ainda não tem Árvore."
+        assert r.status_code == 400 and r.json()["mensagem"] == "Essa técnica já está acesa na sua Árvore."
         estado = (await client.get(f"/api/personagens/{cid}/arvore", headers=h)).json()
-        assert estado["temArvore"] is False
+        assert estado["temArvore"] is True
         acesos = {t: {"origem": "ponto"} for t in ("grimorio_centelha", "grimorio_sopro_geada", "grimorio_vida_falsa",
                                                     "grimorio_raio_gelo")}
         ficha = _ficha(store, cid)

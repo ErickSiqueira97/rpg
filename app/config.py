@@ -197,7 +197,7 @@ class Settings:
     allow_dev_plan_toggle: bool = False
     feature_oficina: bool = False
     # Árvore de Habilidades (Lote A1): desligada = o jogo de hoje; app/arvore.py::arvore_ligada lê este campo.
-    feature_arvore: bool = False
+    feature_arvore: bool = True  # a virada (Árvore A1 PR6): a Árvore é o jogo; False só como válvula de escape
     host: str = "127.0.0.1"
     port: int = 8000
     # Keep-alive do uvicorn (s). O padrão dele é 5 s, menor que o tempo ocioso do proxy (Traefik do
@@ -364,7 +364,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         billing_checkout_url=get("BILLING_CHECKOUT_URL").strip(),
         allow_dev_plan_toggle=_bool(get("ALLOW_DEV_PLAN_TOGGLE")),
         feature_oficina=_bool(get("FEATURE_OFICINA")),
-        feature_arvore=_bool(get("FEATURE_ARVORE")),
+        feature_arvore=_bool(get("FEATURE_ARVORE") or "1"),  # a virada (Árvore A1 PR6): ligada por padrão; desligar é explícito (FEATURE_ARVORE=0)
         host=get("HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=_int("PORT", get("PORT"), 8000),
         keep_alive_seconds=_int("KEEP_ALIVE_SECONDS", get("KEEP_ALIVE_SECONDS"), 75),

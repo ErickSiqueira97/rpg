@@ -40,7 +40,8 @@ def ligada(monkeypatch):
 
 @pytest.fixture
 def desligada(monkeypatch):
-    monkeypatch.delenv("FEATURE_ARVORE", raising=False)
+    # Desde a virada (PR6), sem a variável a Árvore está ligada: desligada é com o valor explícito.
+    monkeypatch.setenv("FEATURE_ARVORE", "0")
 
 
 def heroi(nivel=1, rank=None, acesos=(), mestres=(), gastos=None, **extra):

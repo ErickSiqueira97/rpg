@@ -2,8 +2,9 @@
 Mestres (taxa + investimento), a contabilidade de pontos sem dívida e os pergaminhos de herança (PR3, no fim).
 
 Neste PR nada do jogo chama este módulo: a tela, a ação de aprender e a troca do motor são os PRs seguintes do
-lote. Tudo fica atrás da flag `FEATURE_ARVORE` (desligada = o jogo de hoje) e a migração é uma função pura,
-que devolve a ficha nova e o relatório sem gravar nada.
+lote. Tudo fica atrás da flag `FEATURE_ARVORE` — que o PR6 virou: ligada por padrão, desligar é explícito
+(`FEATURE_ARVORE=0` devolve o jogo de antes) — e a migração é uma função pura, que devolve a ficha nova e o
+relatório sem gravar nada (quem aplica é a porta `rotas_arvore.garantir_arvore`, do PR6).
 
 Estrutura (Fase A, sobre o catálogo real de `app/techniques.py`):
 - tronco = Via da técnica ("*" = Qualquer Via, "" = Energia sem Via); galho = modo; camada = círculo (I = C0 … VI = C5).
@@ -127,10 +128,14 @@ def _bool(valor: object) -> bool:
 
 def arvore_ligada(settings: object | None = None) -> bool:
     """A flag da Árvore. Lê `settings.feature_arvore` quando existir; senão a variável `FEATURE_ARVORE`.
-    Desligada por padrão."""
+    Desde a virada (PR6), sem variável (ou com ela vazia) a Árvore está LIGADA; desligar é explícito
+    (`FEATURE_ARVORE=0`, `false`, `nao`, `off`) — é a válvula de escape que devolve o jogo de antes."""
     if settings is not None and hasattr(settings, "feature_arvore"):
         return bool(getattr(settings, "feature_arvore"))
-    return _bool(os.environ.get(FLAG_ENV))
+    bruto = os.environ.get(FLAG_ENV)
+    if bruto is None or not str(bruto).strip():
+        return True
+    return _bool(bruto)
 
 
 # ------------------------------------------------------------------ tabela de nós

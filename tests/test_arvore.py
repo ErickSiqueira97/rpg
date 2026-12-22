@@ -106,13 +106,20 @@ def test_portoes_por_camada():
 
 
 def test_flag_desligada_nao_muda_nada(monkeypatch):
-    monkeypatch.delenv("FEATURE_ARVORE", raising=False)
+    # Desde a virada (PR6), desligar é explícito: sem a variável, a Árvore está ligada.
+    monkeypatch.setenv("FEATURE_ARVORE", "0")
     sheet, satchel = ficha(nivel=5), {"inventario": ["Poção de Cura"]}
     copia = json.loads(json.dumps(sheet))
     assert arvore_ligada() is False
     saida = migrar_se_ligada(sheet, satchel)
     assert saida["sheet"] is sheet and saida["satchel"] is satchel and saida["relatorio"] is None
     assert sheet == copia and "arvore" not in sheet
+
+
+def test_flag_ligada_por_padrao_desde_a_virada(monkeypatch):
+    monkeypatch.delenv("FEATURE_ARVORE", raising=False)
+    assert arvore_ligada() is True
+    assert migrar_se_ligada(ficha(), {})["relatorio"]["usaTecnicas"] is True
 
 
 def test_flag_ligada_pelo_ambiente_ou_pelas_configuracoes(monkeypatch):
