@@ -25,8 +25,9 @@ def test_missao_no_computador_com_filtro_de_rank():
 def test_preparar_missao_nao_repete_o_heroi_e_tem_um_aviso_so():
     # Fase 4.1: a preparação mudou do herói para Aventuras (a linha "Jogando com" já diz o herói).
     assert not any(f'id="{i}"' in HTML for i in ("prep-resumo", "prep-atributos", "prep-xp", "prep-tecnicas"))
-    # Reteste do ajuste de 10/12: o aviso único é a faixa da Guilda; a lista só remete a ela (test_prova_um_aviso.py).
-    assert "> #guilda-faixa { display: none; }" not in BLOCO
+    # Reteste do ajuste de 10/12: um aviso só da Prova. Desde 21/12 ele mora no próximo passo de Aventuras, não mais
+    # numa faixa da Guilda no herói (test_prova_um_aviso.py).
+    assert "guilda-faixa" not in BLOCO
 
 
 def test_treinar_e_arena_dizem_a_diferenca():

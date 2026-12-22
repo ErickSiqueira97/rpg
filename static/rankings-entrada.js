@@ -29,18 +29,21 @@
     talvezMontar();
   }
 
-  // Pílula da liga no hub do herói, ao lado da Guilda: "Guardião das Fendas II · 1/3". Abre o painel.
-  // Só busca quando a faixa aparece na tela (e no máximo uma vez por minuto).
-  var pilula = document.getElementById("hub-liga");
-  var faixa = document.getElementById("guilda-faixa");
+  // Progresso da trilha de recruta no cartão "próximo passo" do topo de Aventuras: "Recruta da Guilda II · 1/3".
+  // Abre o painel. Só aparece enquanto a liga é a de Recruta (nas outras, a casa da liga é a aba Rankings), e só busca
+  // quando Aventuras aparece na tela (e no máximo uma vez por minuto). A faixa da Guilda do herói saiu em 21/12.
+  var pilula = document.getElementById("aventuras-liga");
+  var aventuras = document.getElementById("tela-aventuras");
+  var hub = document.getElementById("hub");
   var ultimaBusca = 0;
   function atualizarPilula() {
     if (!pilula || typeof api !== "function" || Date.now() - ultimaBusca < 60000) return;
     ultimaBusca = Date.now();
     api("/api/rankings/eu").then(function (eu) {
       var liga = eu && eu.liga;
-      pilula.hidden = !liga;
-      if (!liga) return;
+      pilula.hidden = !(liga && liga.recrutaProtegido);
+      if (typeof window.rpgProximoPasso === "function") window.rpgProximoPasso();
+      if (pilula.hidden) return;
       var parte = liga.fragmentosPorDivisao ? liga.fragmentos + "/" + liga.fragmentosPorDivisao : liga.fragmentos + " Fragmentos";
       pilula.textContent = liga.posicaoNome + " · " + parte;
       pilula.setAttribute("aria-label", "Liga: " + liga.posicaoNome + ", " + parte + ". Abrir o painel de rankings");
@@ -56,10 +59,15 @@
     }).catch(function () {});
   }
 
-  if (pilula && faixa && typeof IntersectionObserver === "function") {
-    new IntersectionObserver(function (entradas) {
-      if (entradas.some(function (e) { return e.isIntersecting; })) { atualizarPilula(); posPartida(); }
-    }).observe(faixa);
+  if (pilula && aventuras && hub && typeof IntersectionObserver === "function") {
+    var aVista = function (fazer) {
+      return new IntersectionObserver(function (entradas) {
+        if (entradas.some(function (e) { return e.isIntersecting; })) fazer();
+      });
+    };
+    aVista(atualizarPilula).observe(aventuras);
+    // O pós-partida aparece quando a tela do herói volta à vista (antes era a faixa da Guilda, dentro dela).
+    aVista(posPartida).observe(hub);
     pilula.addEventListener("click", function () { if (typeof window.irParaTela === "function") window.irParaTela("rankings"); });
   }
 

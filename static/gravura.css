@@ -717,7 +717,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby .card-personagem p { margin: 0.1rem 0; color: var(--tinta-suave); }
 #lobby .card-personagem p:nth-of-type(1) { font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta); }
 #lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: none; }
-#lobby .card-personagem.selecionado h3::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 0.75em; }
 #lobby .card-personagem:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
 #lobby .card-personagem > button:not(.mochila-btn) { margin-top: 0.6rem; }
 #lobby .mochila-btn {
@@ -1127,8 +1126,6 @@ body > .barra-superior { margin: 0 0 0.25rem; }
 #lobby .card-personagem .ficha-vida { margin: 0.1rem 0 0; color: var(--tinta-suave); font-variant-numeric: lining-nums; }
 #lobby .card-personagem .ficha-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 #lobby .card-personagem .ficha-acoes .link { margin-left: auto; }
-#lobby .card-personagem.selecionado .ficha-nome::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 0.75em; }
-#lobby .card-personagem.selecionado h3::after { content: none; }
 #lobby .card-personagem:focus-within { outline: 2px solid var(--foco); outline-offset: 3px; }
 #lobby .card-personagem > .mochila-btn, #lobby .perfil-btn { position: static; }
 
@@ -2055,6 +2052,13 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 #lobby .lobby-tela > h2::after, #lobby .herois-fila > h2::after {
   content: ""; display: block; width: 7.5rem; height: 0.7rem; margin-top: 0.35rem; background: var(--ouro);
   -webkit-mask: var(--frisao) left center / contain no-repeat; mask: var(--frisao) left center / contain no-repeat; opacity: 0.85;
+}
+/* Tela do herói (Erick, 21/12 20:38): o título "Seus heróis" fica sem o frisão — sai a divisória
+   com o losango no meio. O ::after continua como espaçador invisível do mesmo tamanho (0.35 + 0.7rem),
+   então o respiro não muda em nenhum layout. No celular o frisão já não aparecia (display:none no
+   bloco de 40rem); nas outras telas do lobby o frisão fica. */
+#lobby #tela-herois > h2::after, #lobby #tela-herois .herois-fila > h2::after {
+  background: none; -webkit-mask: none; mask: none;
 }
 .vinheta-frisao { display: block; width: 9rem; height: 0.8rem; margin: 0.6rem auto; background: var(--ouro);
   -webkit-mask: var(--frisao) center / contain no-repeat; mask: var(--frisao) center / contain no-repeat; }

@@ -7,7 +7,7 @@
   <meta name="description" content="RPG de texto em português: crie seu herói, jogue sagas narradas, monte o equipamento e enfrente outros jogadores em duelos por turnos.">
   <link rel="icon" href="/static/art/moeda-runa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=111">
+  <link rel="stylesheet" href="/static/gravura.css?v=113">
   <link rel="stylesheet" href="/static/mapa.css?v=22" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=22" media="print" data-tardio>
   <link rel="stylesheet" href="/static/ux.css?v=13">
@@ -223,18 +223,6 @@
     </div>
     <section id="hub" hidden aria-label="Herói escolhido">
       <button type="button" id="hub-voltar" class="hub-voltar botao-icone" aria-label="Voltar para Seus heróis"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span aria-hidden="true">Heróis</span></button>
-      <section id="guilda-faixa" class="guilda-faixa" aria-label="Rank e contratos">
-        <div class="guilda-faixa-texto">
-          <p id="hub-rank" class="hub-rank" hidden></p>
-          <p id="hub-achado" class="muted" hidden></p>
-        </div>
-        <div class="guilda-faixa-acoes">
-          <button id="guilda-ir" type="button" class="botao-contorno">Ir à Guilda</button>
-          <button id="hub-liga" type="button" class="botao-contorno hub-liga" hidden></button>
-          <button id="hub-reavaliar" type="button" class="botao-contorno" hidden>Pedir reavaliação</button>
-          <button id="hub-achados" type="button" class="botao-contorno">Livro dos Achados</button>
-        </div>
-      </section>
       <div class="abas-pilula hub-barra">
         <div role="tablist" class="hub-barra-abas" aria-label="Hub do personagem">
           <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Inventário</span></button>
@@ -257,6 +245,14 @@
     </div>
     <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
     <h2 id="sec-aventuras" class="visually-hidden">Aventuras</h2>
+    <section id="aventuras-proximo" class="aventuras-proximo" aria-label="Próximo passo na Guilda" hidden>
+      <p id="aventuras-proximo-texto" class="aventuras-proximo-texto" hidden></p>
+      <div class="aventuras-proximo-acoes">
+        <button id="aventuras-prova" type="button" class="botao-contorno" hidden>Fazer a Prova</button>
+        <button id="aventuras-liga" type="button" class="botao-contorno" hidden></button>
+        <button id="aventuras-reavaliar" type="button" class="botao-contorno" hidden>Pedir reavaliação</button>
+      </div>
+    </section>
 
     <div id="aventuras-vistas" class="segmentado aventuras-vistas" role="tablist" aria-label="Aventuras">
       <button type="button" role="tab" id="aventuras-vista-jogar" aria-controls="aventuras-painel" aria-selected="true">Para jogar</button>
