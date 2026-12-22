@@ -34,8 +34,10 @@ interface e sem rota pública (a entrada é o PR 11). Sem push e sem PR: a publi
 
 - [x] Leitura: CLAUDE.local, RESUMOs 04/07/08, desenho, checklist, `torre_grupo`, `torre_grupo_saida`,
   `torre_motor.descansar`.
-- [ ] Módulo e ganchos.
-- [ ] Testes.
+- [x] Módulo e ganchos (`4539e8e`).
+- [x] Testes: `tests/test_torre_grupo_descanso.py`, 30 verdes (8 da regra + 11 × SQLite e PG), 0 pulados
+  (`8f9fbcb`). Os heróis dos testes são grimoristas: o espadachim tem `peMax` 0 e o +2 PE não apareceria.
+- [ ] Mutações.
 - [ ] Vizinhança (Torre ×9, mesas), `ruff`, `scripts/catraca.py`.
 - [ ] RESUMO.md.
 
