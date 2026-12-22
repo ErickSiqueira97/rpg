@@ -320,3 +320,19 @@ def test_condicoes_e_usos_gastos_atravessam_e_vida_temporaria_nao(store):
     assert seguinte["retomarFolegoUsado"] is True
     assert seguinte["usos"].get("tec:golpe") == {"periodo": "missao", "usados": 1} and "tec:giro" not in seguinte["usos"]
     assert seguinte["vidaTemp"] == 0 and seguinte["descansoCurto"] is True
+
+
+def test_equipamento_fica_o_do_primeiro_andar(store):
+    uid, pid = heroi(store, "lara", [])
+    subida_id = subir(store, uid, pid)
+    primeiro = abrir_andar(store, subida_id, now=NOW)["combate"]["mundo"]
+    assert "equipados" not in primeiro  # nada vestido: o motor usa a arma padrão da classe
+    assert lutar(store, subida_id, pid) == "vitoria"
+
+    def vestir(satchel):
+        satchel["equipados"] = {"arma": {"nome": "Espada Longa"}}
+        return {"ok": True}
+
+    store.mutate_satchel(uid, pid, vestir)  # trocou de equipamento fora da Torre, no intervalo
+    seguinte = abrir_andar(store, subida_id, now=NOW + 100)["combate"]["mundo"]
+    assert seguinte["equipados"] is None  # continua como no 1º andar (e None, não {}: {} seria mãos nuas)
