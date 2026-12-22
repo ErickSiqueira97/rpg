@@ -9,7 +9,7 @@
   // ------------------------------------------------------------------ textos fixos
   const SELO_ESTADO = {
     preparada: "No deck", aprendida: "Aprendida", descoberta: "Descoberta",
-    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho", outra_via: "Outra Via",
+    bloqueada: "Bloqueada", sem_pergaminho: "Não aprendida", outra_via: "Outra Via",
   };
   const FILTROS = [["todas", "Todas"], ["espadas", "Ataque"], ["paus", "Defesa"], ["ouros", "Magia"], ["copas", "Suporte"]];
   const ORDEM_ESTADO = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3, sem_pergaminho: 4 };
@@ -535,8 +535,8 @@
       const base = no.id ? porId(dados, no.id) : null;
       const alvo = base || { id: "", nome: no.nome, raridade: no.raridade, naipe: no.naipe, arte: null, situacao: no.situacao };
       const nivel = no.situacao === "pronto" ? "nível " + (no.nivel || 1) + " · pronta"
-        : no.situacao === "sem_pergaminho" ? "pergaminho" : "nível " + (no.nivel || 1);
-      const estadoFalado = { feito: "feita", pronto: "pronta para aprender", bloqueado: "bloqueada até o nível " + (no.nivel || 1), sem_pergaminho: "sem pergaminho" }[no.situacao];
+        : no.situacao === "sem_pergaminho" ? "na Árvore" : "nível " + (no.nivel || 1);
+      const estadoFalado = { feito: "feita", pronto: "pronta para aprender", bloqueado: "bloqueada até o nível " + (no.nivel || 1), sem_pergaminho: "não aprendida" }[no.situacao];
       const dentro = html(base ? "button" : "span", "tec-no-alvo");
       if (base) {
         dentro.type = "button";
@@ -627,7 +627,7 @@
           || (a.situacao === "pronto" ? -1 : 0) - (b.situacao === "pronto" ? -1 : 0) || a.circulo - b.circulo || a.nome.localeCompare(b.nome, "pt-BR"));
       corpo.replaceChildren();
       if (!lista.length) {
-        corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; pergaminhos achados no mundo revelam outras."));
+        corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; as outras se aprendem na Árvore."));
         return;
       }
       if (!vistas.length) corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca na sua Via."));
@@ -732,7 +732,7 @@
     }
     if (t.fonte === "pergaminho") {
       const estudado = t.estado !== "sem_pergaminho";
-      item(estudado, estudado ? "Pergaminho estudado" : "Pergaminho ainda não achado");
+      item(estudado, estudado ? "Já descoberta" : "Só se aprende na Árvore");
     }
     return ul;
   }
@@ -765,7 +765,7 @@
     }
     caixa.append(html("h4", "tec-rotulo", "Fonte"));
     caixa.append(html("p", "tec-det-texto", t.fonte === "pergaminho"
-      ? "Pergaminho: " + t.nome + (t.estado === "sem_pergaminho" ? " (ache e estude na mochila)" : " · já estudado")
+      ? "Árvore de Habilidades. O pergaminho dela é de uso único em missão e não ensina."
       : "Trilha da Via" + (t.viaNome ? " · " + t.viaNome : "")));
     const voto = ctx.controleVoto ? ctx.controleVoto(t) : null;
     if (voto) caixa.append(voto);

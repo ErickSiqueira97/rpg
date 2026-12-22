@@ -219,7 +219,7 @@ def test_teto_pequeno_piso_14_excedente_vira_pergaminho_na_mochila():
     nova, mochila, rel = saida["sheet"], saida["satchel"], saida["relatorio"]
     assert rel["teto"] == 14 and rel["nosDeHeranca"] == 14 and len(nova["arvore"]["nos"]) == 14
     _confere_caminhos(nova)
-    # Nada some: o que não coube está na mochila como pergaminho, e o pergaminho ensina a mesma técnica.
+    # Nada some: o que não coube está na mochila como pergaminho de herança, que ensina a mesma técnica.
     perdidas = set(rel["perdidas"])
     assert perdidas and perdidas == {p["id"] for p in rel["pergaminhos"]}
     assert set(utilizaveis(nova)) | perdidas == set(antes)
@@ -227,7 +227,7 @@ def test_teto_pequeno_piso_14_excedente_vira_pergaminho_na_mochila():
     for pergaminho in rel["pergaminhos"]:
         assert pergaminho["destino"] == "mochila" and pergaminho["item"] in mochila["inventario"]
         definicao = item_por_id(descrever(pergaminho["item"])["id"])
-        assert definicao["mecanica"]["ensina"] == pergaminho["id"]
+        assert definicao["mecanica"] == {"ensina": pergaminho["id"], "heranca": True}
 
 
 def test_teto_grande_pr_mais_11():

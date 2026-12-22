@@ -251,7 +251,8 @@ export function atualizar(d) {
     abrirMapa: abrirMapa,
     extraMissao: [marcosDaMesa(d)],
     inventario: det.inventario,
-    mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null, aviso: ativo ? "" : "A partida acabou." },
+    mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null,
+      ler: ativo ? (linha) => escreverAcao(window.rpgInventario.textoDeLeitura(linha, alvo)) : null, aviso: ativo ? "" : "A partida acabou." },
     tecnicas: { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
     diario: diarioDaMesa(mundo),
   });

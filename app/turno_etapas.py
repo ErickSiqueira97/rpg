@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 
+from app.engine import pergaminhos
 from app.engine.sheet import grant_xp, recompute_pe
 from app.plans import day_key
 from app.sagas import nomes_do_elenco, registrar_conclusao
@@ -59,6 +60,8 @@ def motivo_para_pular(mundo_antes: dict, texto_acao: str, *, abertura: bool, enc
         return "repetida", False
     if caido:
         return "caido", False
+    if pergaminhos.citado(mundo_antes, texto_acao):
+        return "pergaminho", False  # o motor já sabe qual técnica resolver: não há intenção a decidir
     if acao_sem_risco(mundo_antes, texto_acao):
         return "sem_risco", True
     return "", False

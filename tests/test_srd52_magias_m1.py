@@ -101,7 +101,7 @@ def test_pergaminhos_novos_na_loja_a_100_runas_e_fora_da_trilha():
     ofertas = {o["id"]: o for o in COMERCIANTES["porto_vespera"]["ofertas"] if isinstance(o, dict)}
     for magia in MAGIAS_M1:
         chave = "pergaminho_" + magia["id"]
-        assert chave in ITEMS and ITEMS[chave]["mecanica"]["ensina"] == magia["id"]
+        assert chave in ITEMS and ITEMS[chave]["mecanica"]["conjura"] == magia["id"]
         assert ofertas[chave]["preco"] == 100
     sheet = ficha(via="fe", nivel=3)
     assert "magia_amparo" not in aprendidas(sheet)  # pergaminho: só depois de estudar e aprender
