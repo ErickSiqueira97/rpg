@@ -1908,8 +1908,10 @@ dialog.folha-loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--c
 /* =====================================================================
    UX5-05 — layout do desktop e espaços (auditoria de UX de 09/12/2026)
    ===================================================================== */
-/* HUD (E2): uma barra de 56 px. Avatar (menu) à esquerda, herói ativo com nível e XP fina, e à direita os chips
-   de Diamantes, Runas e turnos do dia e o sino. Substitui "RPG Multiverso", a linha do plano e o botão "Loja". */
+/* HUD (E2): uma barra de 56 px. Avatar (menu) à esquerda, herói ativo com nível e XP fina, e o sino à direita.
+   Substitui "RPG Multiverso", a linha do plano e o botão "Loja". Os saldos e os turnos NÃO moram mais no topo
+   (22/12, pedido do Erick: o #383 os tinha virado placas-botão e ele mandou remover): Diamantes e Runas ficam
+   no título da Loja e os turnos do dia no menu da conta. */
 body:has(#lobby:not([hidden])) > .barra-superior { justify-content: flex-start; gap: 0 0.4rem; min-height: 3.5rem; margin: 0 auto 0.25rem; padding: 0; }
 /* Um recado (#status) vai para uma linha só dele, embaixo do HUD, sem empurrar os chips. */
 body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
@@ -1917,8 +1919,6 @@ body:has(#lobby:not([hidden])) > .barra-superior #status:not(:empty) { order: 9;
 body:has(#lobby:not([hidden])) > .barra-superior #status:empty { display: none; }
 body > .barra-superior .menu-conta { order: 1; }
 body > .barra-superior .hud-heroi { order: 2; }
-body > .barra-superior .hud-moedas { order: 3; margin-left: auto; }
-body > .barra-superior .hud-turnos { order: 4; }
 body > .barra-superior .avisos { order: 5; }
 body > .barra-superior #status { order: 6; }
 body > .barra-superior .menu-conta .menu-conta-lista { left: 0; right: auto; }
@@ -1932,37 +1932,14 @@ body > .barra-superior .hud-heroi[hidden] { display: none; }
 .hud-heroi-nivel { flex: none; font: 600 var(--fs-xs)/1 var(--texto); color: var(--tinta-suave); font-variant-numeric: lining-nums; }
 .hud-xp { display: block; width: 100%; min-width: 4rem; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--tinta) 15%, transparent); overflow: hidden; }
 .hud-xp > span { display: block; height: 100%; background: var(--ouro); }
-body > .barra-superior .hud-moedas { display: inline-flex; align-items: center; gap: 0.3rem; min-height: var(--toque); margin-block: 0; padding: 0; border: 0; background: none; box-shadow: none;
-  text-transform: none; letter-spacing: 0; cursor: pointer; }
-body > .barra-superior .hud-moedas[hidden] { display: none; }
-body > .barra-superior .hud-moedas::before { content: none; }
-.hud-chip { display: inline-flex; align-items: center; gap: 0.45rem; height: 2.625rem; margin: 0; padding: 0 0.85rem; border: 1px solid var(--filete); border-radius: 0.55rem;
-  background: color-mix(in srgb, #fff 22%, var(--papel)); color: var(--tinta); font: 700 var(--fs-lg)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-.hud-chip[hidden] { display: none; }
-.hud-icone { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-/* Moeda de jogo, não botão de formulário (21/12 23:19, QA do Erick no computador): as moedas são a porta da Loja,
-   então cada uma tem a placa na sua cor — violeta dos Diamantes, ouro das Runas — com ícone e número grandes;
-   os Turnos dividem a mesma altura, o mesmo raio e o mesmo tipo, para o conjunto do topo ser um HUD só. */
-.hud-chip[data-moeda="diamantes"] { border-color: color-mix(in srgb, var(--mitico) 55%, var(--filete)); background: color-mix(in srgb, var(--mitico) 13%, var(--papel)); }
-.hud-chip[data-moeda="runas"] { border-color: color-mix(in srgb, var(--ouro) 55%, var(--filete)); background: color-mix(in srgb, var(--ouro) 13%, var(--papel)); }
-.hud-chip[data-moeda="diamantes"] .hud-icone { color: var(--mitico); }
-.hud-chip[data-moeda="runas"] .hud-icone { color: var(--ouro-texto); }
-.hud-turnos .hud-icone { color: var(--tinta-suave); }
-body > .barra-superior .hud-moedas:hover .hud-chip, body > .barra-superior .hud-moedas:focus-visible .hud-chip { border-color: var(--carmim); }
-/* Fora do lobby (missão, duelo, mesa do grupo) o herói e os turnos já estão na própria tela. */
-body:not(:has(#lobby:not([hidden]))) > .barra-superior :is(#hud-heroi, #hud-turnos),
-body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { display: none; }
+/* Fora do lobby (missão, duelo, mesa do grupo) o herói já está na própria tela. */
+body:not(:has(#lobby:not([hidden]))) > .barra-superior #hud-heroi,
+body:has(#jogo:not([hidden])) > .barra-superior #hud-heroi { display: none; }
 @media (max-width: 30rem) {
   body:has(#lobby:not([hidden])) > .barra-superior { gap: 0 0.25rem; }
-  .hud-chip { padding: 0 0.4rem; gap: 0.25rem; font-size: var(--fs-sm); font-weight: 600; }
-  /* Rankings com cara de jogo, Fase 5: o nome do herói vem antes das moedas. Ele cresce com o espaço que sobrar
-     e os saldos perdem a pílula (ficam só ícone e número), para o nome não virar "Herói e…". */
+  /* Rankings com cara de jogo, Fase 5: o nome do herói cresce com o espaço que sobrar, para não virar "Herói e…". */
   body > .barra-superior .hud-heroi { flex: 1 1 auto; max-width: none; }
   .hud-heroi-nome { font-size: var(--fs-base); }
-  body > .barra-superior .hud-moedas { gap: 0.1rem; }
-  .hud-chip { height: 1.875rem; padding: 0 0.15rem; border-color: transparent; background: none; }
-  .hud-chip[data-moeda] { border-color: transparent; background: none; }
-  body > .barra-superior .hud-moedas:hover .hud-chip, body > .barra-superior .hud-moedas:focus-visible .hud-chip { border-color: transparent; text-decoration: underline; }
 }
 /* Computador (E1): o lobby vai até ~1600 px e, a partir de 1024 px, Saga, Missões, Aventuras e Campanha mostram os
    cartões em grade de 3–4 por linha (carrossel.js põe data-grade); setas, bolinhas e contador ficam para o celular. */
@@ -2204,7 +2181,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   /* Cartão escolhido com brilho dourado. */
   #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
   /* Recompensa: o chip brilha quando o número sobe. */
-  .hud-chip[data-brilho], .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
+  .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
   /* Sininho do evento no ar (fase-eventos-sininho): pulsa só para quem aceita movimento. */
   body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
@@ -2256,27 +2233,20 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 .heroi-mesa .heroi-mesa-conceito { color: var(--tinta-suave); font-style: italic; }
 
 /* =====================================================================
-   Reteste de 10/12 — HUD sem chips sobrepostos
+   Reteste de 10/12 — HUD sem sobreposição (atualizado em 22/12: sem moedas no topo)
    ===================================================================== */
-/* A regra antiga `body > .barra-superior > * { min-width: 0 }` (gravura.css) deixava o botão das moedas encolher
-   até menos que os chips dentro dele, e os chips de Runas e Turnos passavam um por cima do outro. Agora só o
-   nome do herói cede espaço (com reticências, até 35% da largura no celular); moedas, turnos, sino e avatar
-   ficam com a largura do conteúdo. */
-body > .barra-superior > :is(.menu-conta, .hud-moedas, .hud-turnos, .avisos) { flex: none; min-width: max-content; margin-inline: 0; }
-body > .barra-superior .hud-moedas { margin-left: auto; }
-body > .barra-superior .hud-moedas { gap: 0.3rem; }
+/* A regra antiga `body > .barra-superior > * { min-width: 0 }` (gravura.css) deixava os elementos da barra
+   encolherem até passarem um por cima do outro. Agora só o nome do herói cede espaço (com reticências, até
+   35% da largura no celular); sino e avatar ficam com a largura do conteúdo. Os chips de moedas e de turnos
+   saíram do topo em 22/12 (pedido do Erick) — os turnos moram no menu da conta em qualquer largura. */
+body > .barra-superior > .menu-conta { flex: none; min-width: max-content; margin-inline: 0; }
+body > .barra-superior > .avisos { flex: none; min-width: max-content; margin-right: 0; }
+/* Sem as moedas, quem encosta o sino na direita é a margem automática dele (a da Aparência continua valendo). */
+body > .barra-superior .avisos { margin-left: auto; }
 body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .hud-heroi-linha { overflow: hidden; }
 @media (max-width: 30rem) {
   body > .barra-superior .hud-heroi { max-width: 35%; }
-  body > .barra-superior .hud-moedas { gap: 0.2rem; }
-  .hud-chip { padding: 0 0.35rem; gap: 0.2rem; }
-  .hud-icone { width: 1.05rem; height: 1.05rem; }
-}
-/* Tela estreita (até 21rem, 336 px): os turnos do dia saem da barra e ficam só no menu do avatar
-   (#menu-conta-plano já diz "N de M turnos hoje"). Assim nada se sobrepõe nem com 9999 ◆ e 99999 Runas. */
-@media (max-width: 21rem) {
-  body > .barra-superior .hud-turnos { display: none; }
 }
 /* Um HUD só, alinhado, em toda tela de quem entrou (lobby, saguão da Campanha, aventura, duelo): avatar à
    esquerda, herói (só no lobby) e, encostados à direita, moedas, turnos e sino. Um recado (#status) vai para

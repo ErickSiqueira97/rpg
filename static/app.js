@@ -1252,7 +1252,6 @@ document.querySelector("#sair").addEventListener("click", () => {
   jogoEl.hidden = true;
   lobbyEl.hidden = true;
   authEl.hidden = false;
-  document.querySelector("#abrir-loja").hidden = true;
   document.querySelector("#menu-conta").hidden = true;
   document.querySelector("#avisos").hidden = true;
   document.querySelector("#link-admin").hidden = true;
@@ -1279,16 +1278,14 @@ function textoPlano(plano, cota, diasDeTeste) {
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
   proAteAtual = jogador.proAte || 0;
-  // O HUD de quem entrou (moedas, avatar e sino) aparece antes de tudo: as preferências abaixo (cota, tinta, som, voz)
-  // mexem em módulos à parte, e uma falha em qualquer uma delas deixava as moedas escondidas (relato do Erick, 21/12).
-  document.querySelector("#abrir-loja").hidden = false;
+  // O HUD de quem entrou (avatar e sino) aparece antes de tudo: as preferências abaixo (cota, tinta, som, voz)
+  // mexem em módulos à parte, e uma falha em qualquer uma delas deixava o topo escondido (relato do Erick, 21/12).
   document.querySelector("#menu-conta").hidden = false;
   document.querySelector("#avisos").hidden = false;
   mostrarCota({
     plano: jogador.plano, diasDeTeste: jogador.diasDeTeste, usados: jogador.turnosUsados, limite: jogador.turnosLimite,
     turnosIa: jogador.turnosIa, turnosIaLimite: jogador.turnosIaLimite,
   });
-  carregarHudDiamantes();
   // A tinta salva na conta vale em qualquer aparelho.
   if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
@@ -1737,7 +1734,6 @@ lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEve
 lojaDialog.addEventListener("cancel", (event) => {
   if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
 });
-document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 // Aba Diamantes: compra com Pix (static/diamantes.js). O saldo da Loja se atualiza quando o servidor credita.
 async function atualizarColecaoLoja() {
   if (!colecaoModulo) return;
@@ -1863,7 +1859,6 @@ async function atualizarTopo() {
 function aplicarTopo(t) {
   if (!t) return;
   if (t.cota && cotaAtual) cotaCom(t.cota.usados, t.cota.limite);
-  if (typeof t.diamantes === "number") contarNumero(document.querySelector("#hud-diamantes"), t.diamantes);
   if (typeof t.runas === "number" && cidadeData && (!t.personagemId || t.personagemId === cidadePersonagemId)) cidadeData.runas = t.runas;
   const ficha = (fichasAtuais || []).find((f) => f.id === (t.personagemId || cidadePersonagemId));
   if (ficha && t.nivel) {
@@ -1872,7 +1867,6 @@ function aplicarTopo(t) {
     ficha.detalhamento.progresso = Object.assign({}, ficha.detalhamento.progresso, { xp: t.xp, xpProximoNivel: t.xpProximoNivel });
     atualizarHudHeroi();
   }
-  atualizarHudMoedas();
 }
 // Evento sazonal no ar (app/eventos.py): nada de faixa na tela (desenho do Erick, 21/12) — quem avisa é o sininho
 // do topo, que pulsa e entra na conta do selo; a lista de eventos mora no painel dele, desenhada pelo
@@ -2342,17 +2336,11 @@ function travarBotoesSemTurnos() {
 function atualizarHudTurnos(texto, visivel) {
   cotaTurnosHoje = visivel;
   travarBotoesSemTurnos();
-  const chip = document.querySelector("#hud-turnos");
-  if (!chip) return;
-  chip.hidden = false;
-  document.querySelector("#hud-turnos-valor").textContent = window.rpgCota.valorChip(visivel);
-  chip.setAttribute("aria-label", texto);
-  chip.title = texto;
+  // Os turnos do dia moram no menu da conta: o chip saiu do topo (22/12, pedido do Erick).
   document.querySelector("#menu-conta-plano").textContent = texto;
 }
 
-// HUD: Diamantes da conta (o mesmo saldo da Loja) e Runas do herói ativo.
-// UX5-06: o número do HUD sobe até o valor novo (contador) e o chip brilha quando é ganho; com
+// UX5-06: contador dos saldos — o número sobe até o valor novo e o chip da Loja brilha quando é ganho; com
 // prefers-reduced-motion o valor troca na hora, sem brilho. O valor final fica em data-valor.
 function contarNumero(el, alvo) {
   if (!el) return;
@@ -2373,25 +2361,9 @@ function contarNumero(el, alvo) {
 }
 window.rpgContarNumero = contarNumero;
 
-function atualizarHudMoedas() {
-  const runas = cidadeData && typeof cidadeData.runas === "number" ? cidadeData.runas : null;
-  const chipRunas = document.querySelector("#hud-runas-chip");
-  if (chipRunas) {
-    chipRunas.hidden = runas == null;
-    if (runas != null) contarNumero(document.querySelector("#hud-runas"), runas);
-  }
-  const elDiamantes = document.querySelector("#hud-diamantes");
-  const diamantes = elDiamantes.dataset.valor != null ? elDiamantes.dataset.valor : elDiamantes.textContent;
-  document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + runas + " Runas" : ""));
-}
-async function carregarHudDiamantes() {
-  try {
-    const dados = await api("/api/mesa/cosmeticos");
-    if (dados && typeof dados.diamantes === "number") contarNumero(document.querySelector("#hud-diamantes"), dados.diamantes);
-  } catch { /* o chip fica com o traço */ }
-  atualizarHudMoedas();
-}
-window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
+// Sem moedas no topo (22/12, pedido do Erick): o #383 tinha virado os saldos em botões no canto superior
+// direito e ele mandou tirar — a ordem era remover, não enfeitar. Diamantes e Runas moram no título da
+// Loja, que lê os próprios saldos; os turnos do dia ficam no menu da conta (#menu-conta-plano).
 // Fase 1d: a resposta da mesa em grupo traz o topo do seu herói (Runas, PV, nível e o contador único de turnos) e o
 // HUD atualiza a cada rodada, como no solo. Antes o chip do lobby só mudava no solo (o "17/40" velho).
 window.rpgTopoDaMesa = (topo) => aplicarTopo(topo);
