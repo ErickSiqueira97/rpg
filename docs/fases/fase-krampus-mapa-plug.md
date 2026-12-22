@@ -18,8 +18,16 @@ névoa aberta no Círculo de Correntes. Antes disso, sempre "sem ele". Persiste 
 ## Checkpoint
 
 - [x] 1. Doc da fase
-- [ ] 2. Artes convertidas (SVG + WebP embutido) em `static/img/mapas/`
-- [ ] 3. JSON do mapa: coord, fundo, paradas reposicionadas, `revelacao`
-- [ ] 4. Servidor + front da troca e da clareira
+- [x] 2. Artes convertidas (SVG + WebP embutido) em `static/img/mapas/`
+- [x] 3. JSON do mapa: coord, fundo, paradas reposicionadas, `revelacao`
+- [x] 4. Servidor + front da troca e da clareira
 - [ ] 5. Testes novos + vizinhança
 - [ ] 6. ruff, catraca, RESUMO.md
+
+### Feito até aqui
+
+- Artes: `static/img/mapas/grupo-krampus-vau.svg` (sem ele) e `grupo-krampus-vau-revelado.svg` (com ele), WebP
+  1600×901 q78 embutido (~467 KB cada). `grupo-krampus.svg` antigo removido (sem referência).
+- Paradas (coord 1000×563): entrada (215, 389); Encosta (539, 248); Orla (664, 215); Círculo (757, 142);
+  Pedra (889, 66). Clareira da revelação (757, 142) raio 150 (o anel tem raio ≈ 94).
+- `app/mapas.py::revelacao_ativa` + validação em `validar_mapas`; `static/mapa.js` desenha `nevoa.clareiras`.

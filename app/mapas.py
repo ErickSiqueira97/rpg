@@ -284,6 +284,21 @@ def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | Non
     return str(obj.get("pendente") or "")
 
 
+def revelacao_ativa(dados: dict, progresso: dict | None = None) -> dict | None:
+    """A revelação do mapa (campo "revelacao" do JSON): no momento em que o marco dela é CUMPRIDO (não pulado),
+    o mapa troca de fundo (a arte com a figura revelada) e a névoa se abre na clareira declarada. Ex.: a mesa do
+    Krampus troca a arte "sem ele" pela "com ele" quando `krampusSuperado` é atingido, no Círculo de Correntes.
+    Sai do `progressoConclusao`, que persiste no mundo e não volta atrás: recarregar a página não desfaz a troca.
+    Antes do marco, None: nem a URL da arte revelada sai para o navegador."""
+    from app.desfecho import foi_pulado
+
+    revelacao = dados.get("revelacao")
+    if not isinstance(revelacao, dict):
+        return None
+    marca = (progresso or {}).get(str(revelacao.get("marco") or ""))
+    return revelacao if marca and not foi_pulado(marca) else None
+
+
 def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str, progresso: dict | None = None,
                       mundo: dict | None = None) -> str:
     """Como um marco aparece ANTES de cumprido: um objetivo ("Investigar o farol"), não o resultado
@@ -650,8 +665,12 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
         nos.append(_no("jogador", "jogador", "Você está aqui", _nome_do_ponto(alvo), alvo["x"], alvo["y"], "atual", "jogador",
                        rotulo_estado="Você está aqui"))
     veu = nevoa.cobrir(dados, nos, script, world, visitados or ())  # por último: NPCs e itens já acharam o ponto pelo nome
+    revelacao = revelacao_ativa(dados, progresso)
+    if veu is not None and revelacao and revelacao.get("clareira"):
+        veu["clareiras"] = [dict(revelacao["clareira"])]  # a névoa se abre onde a figura aparece (static/mapa.js)
+    fundo = (revelacao or {}).get("fundo") or dados.get("fundo") or FUNDO_PADRAO
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
-            "fundo": fundo_versionado(dados.get("fundo") or FUNDO_PADRAO), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
+            "fundo": fundo_versionado(fundo), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
     total = sum(1 for n in nos if n["tipo"] == "objetivo")
@@ -856,4 +875,12 @@ def validar_mapas() -> list[str]:
         no_mapa = {o["marco"] for o in dados["objetivos"]}
         if marcos != no_mapa:
             erros.append(f"missão {rid}: marcos {sorted(marcos ^ no_mapa)} fora do mapa")
+        revelacao = dados.get("revelacao")
+        if revelacao is not None:
+            clareira = revelacao.get("clareira") or {}
+            if revelacao.get("marco") not in no_mapa or not revelacao.get("fundo"):
+                erros.append(f"missão {rid}: revelacao sem marco do mapa ou sem fundo")
+            elif clareira and not (0 <= clareira.get("x", -1) <= dados["coord"]["largura"]
+                                   and 0 <= clareira.get("y", -1) <= dados["coord"]["altura"] and clareira.get("raio", 0) > 0):
+                erros.append(f"missão {rid}: clareira da revelacao fora da carta")
     return erros
