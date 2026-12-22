@@ -64,6 +64,19 @@ com **todas as CPUs ocupadas** por laços de carga (`tmp-testes/espera/cinco.sh`
   captura de erro de JavaScript menos sensível. 17 → 17 `ok(`. Prova isolada sob carga (load 7 em 4 CPUs): 239 OK /
   0 FALHA; cópia instrumentada: nenhum prazo estourou, e o jogo montado levou **> 3 s em 3 aberturas** — a janela fixa
   de 2,1 s era o flake.
+- [x] 3c. Mesma 1ª rodada: `checar-herois-tecnicas` reprovou 2 em 360×640 (lixeira "null", cartão sem classe/vida/XP):
+  o cartão já existia no DOM com o lobby escondido, e a captura mostra a tela vazia. Commit `32b3a33`: espera pelo
+  lobby à mostra com o cartão visível; diálogos, hub, Árvore e carta com `PRAZO`. 25 → 25 `ok(`. Prova instrumentada:
+  63 OK / 0 FALHA, nenhum prazo estourado, lobby a 3,4 s.
+- [x] 3d. Os outros dois do job, `checar-duelo-ao-vivo` e `checar-termo-a1`, passaram na 1ª rodada mas tinham a mesma
+  família (`goto` + 1,5 s; o jogo montado chegou a **6 s** na prova instrumentada). Commit `c9286d1`: `goto` pelo DOM,
+  jogo montado, convite espiado no servidor, Aceitar/Abrir da lista nova, tela do duelo à mostra; termo e narração com
+  `PRAZO`; laços de espiar do duelo (12/10/30/10 s) até 45 s, parando cedo. 13 → 13 e 11 → 11 `ok(`.
+  **Tropeço no caminho, corrigido antes do commit:** a 1ª versão esperava "um item na lista de duelos" para A abrir o
+  duelo, e a lista velha (o convite "Aguardando aceitar") já satisfazia a condição na hora → "A abre o duelo pela
+  lista" reprovou. A condição certa é o botão de abrir o duelo ativo, que só existe na lista nova. Lição: a condição
+  tem de ser algo que **só a resposta nova** desenha. A 2ª rodada do job pegou a versão quebrada e não conta.
+  Instrumentado depois do conserto: 22 OK / 0 FALHA (duelo), 33 OK / 0 FALHA (termo), nenhum prazo estourado.
 - [x] 4. `checar-aventuras`, semente: a escrita do Farol concluído no banco agora (a) exige a ficha do veterano,
   (b) lê e grava numa transação só (`BEGIN IMMEDIATE`) com novas tentativas se o banco estiver ocupado, (c) diz o
   porquê quando a ficha não está no banco (servidor gravando em outro `DATABASE_PATH`), e (d) só segue quando o
