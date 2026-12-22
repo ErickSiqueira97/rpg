@@ -38,7 +38,7 @@ trás do texto. Achado menor no mesmo print: o painel do sininho aberto cobre pa
 2. `static/mesa/mesa.css`: a Loja declara o próprio fundo pela regra do id dela
    (`#loja-dialog`, com as reservas que o arquivo já usa) — pelo id, como a janela, para a
    garantia não depender de ordem de cascata. Sobe `mesa.css?v=22` → `?v=23` em
-   `static/index.html`.
+   `static/index.html` e `static/mesa-prototipo.html` (régua de versão única por estático).
 3. Confirmações/termo: nomeados, sem mudança neste PR — a regra própria e a emprestada
    moram no mesmo arquivo (`gravura.css`), sem a divergência entre arquivos que atinge a
    janela e a Loja (cada uma com folha de estilo própria, carregada tarde e versionada à
@@ -78,3 +78,16 @@ barra, painel dentro da tela, fecha ao clicar fora) para não regredir em silên
   `checar-aventuras.mjs` com a falha pré-existente do "abandonar" (controle na main pura
   reproduz — não é regressão desta fase).
 - [x] PR #396 aberto e operação `merge-396-dialogo-fundo-solido` registrada na fila de publicação.
+
+## Cura do CI vermelho (22/12, rebase na main `59c3473`)
+
+- Causa do vermelho: **duas falhas determinísticas do próprio PR**, reproduzidas local em 3.13
+  (não era flake nem dependência de ordem/ambiente):
+  - `test_fase41_aventuras::test_painel_baixa_so_quando_abre` ainda exigia `aventuras.js?v=4`
+    (o PR subiu para v=5) → repinado em v=5, mesmo contrato.
+  - `test_arte_ia::test_paginas_usam_a_mesma_versao_dos_estaticos`: `mesa-prototipo.html`
+    ficou em `mesa.css?v=22` enquanto o `index.html` subiu para 23 → a página acompanha (23).
+- Rebase sem conflitos; a main trouxe `sigla` em `aventuras.js` (#397) — preservada junto do fundo.
+- Pós-rebase: vizinhança 1452 passed, JS 314/314, `checar-dialogo-fundo.mjs` 43/43 TUDO CERTO,
+  `catraca.py` exit 0.
+- [x] Cura aplicada; publicação com a mesa.
