@@ -1450,6 +1450,9 @@ body > .barra-superior .menu-conta > summary { display: grid; place-items: cente
 body > .barra-superior .menu-conta > summary::-webkit-details-marker { display: none; }
 .avatar-conta { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 2px solid var(--ouro);
   background: var(--carmim); color: var(--papel); font: 400 var(--fs-lg)/1 var(--titulo); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+/* Com o retrato do herói ativo, o círculo é o rosto dele: a moldura é a do rosto (.avatar-rosto), sem a borda da conta. */
+.avatar-conta.com-retrato { border: 0; background: none; box-shadow: none; }
+.avatar-conta > .avatar { width: 2.25rem; height: 2.25rem; }
 body > .barra-superior .menu-conta[open] .avatar-conta { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 45%, transparent); }
 .menu-conta-lista { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; display: grid; min-width: 12rem; padding: 0.35rem 0;
   border: 1px solid var(--filete); background: var(--papel); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
@@ -2600,10 +2603,6 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
    cartões, os ranks, os campos e os botões. A lista e o detalhe não têm caixa. */
 #lobby .aventuras-vistas { margin-bottom: var(--espaco); }
 @media (max-width: 30rem) { #lobby .aventuras-vistas { gap: 0; } #lobby .aventuras-vistas > [role="tab"] { gap: 0.2rem; padding: 0 0.4rem; } }
-#lobby .aventuras-heroi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0 0 0.75rem; }
-#lobby .aventuras-heroi[hidden] { display: none; }
-#lobby .aventuras-heroi .selecao-unica { margin: 0; font-style: italic; color: var(--tinta-suave); }
-#lobby .aventuras-heroi select { max-width: 100%; }
 /* Os ranks (20/12): a primeira coisa da tela, 3 por linha no celular e 6 no computador. Trancado: cinza, com o cadeado e
    "Bloqueado" por escrito; o toque só diz o motivo. */
 #lobby .aventuras-ranks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0 0 0.75rem; }
