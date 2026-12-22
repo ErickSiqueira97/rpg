@@ -22,4 +22,14 @@ mora nas mesmas colunas `grupos.codigo`/`grupos.codigo_expira`, gravadas por `_g
 - [x] 2. Rota `GET /api/bot/mesas/{id}/narracao` resolve antes; sem match = mesmo 404 neutro; docstring.
 - [x] 3. Bot: `!narrar <código-da-sala>` (token ou link), textos de ajuda/erro/status, docstring, README/.env.example.
 - [x] 4. Testes: código em lobby, código em ativo, UUID, inexistente, expirado, sem segredo.
-- [ ] 5. Verificação local: testes focados, `ruff check`, `scripts/catraca.py`; `RESUMO.md`.
+- [x] 5. Verificação local: testes focados, `ruff check`, `scripts/catraca.py`; `RESUMO.md`.
+
+## Verificação local (22/12)
+
+- `pytest tests/test_bot_discord.py tests/test_sala_espera.py tests/test_saguao.py tests/test_sala_fecha_pra_todos.py`:
+  37 passaram.
+- `ruff check` nos arquivos tocados: limpo. `python scripts/catraca.py`: limpo (54 acima de 12, igual à base; mypy 0).
+- O teste antigo `test_narracao_so_do_narrador_em_ordem_e_com_cursor` comparava o corpo exato da resposta: ganhou o
+  campo novo `mesa` (contrato ampliado, mesma exigência de igualdade — não foi afrouxado).
+
+Estado: pronto para a mesa publicar (sem push/PR por esta sessão, conforme o pedido).
