@@ -162,7 +162,9 @@
     v.pacotes.filter((p) => (p.tipo || "diamantes") === "diamantes").forEach((p) => {
       const li = h("li", "dia-pacote");
       const icone = document.createElement("img");
-      icone.src = "/static/art/moeda-diamante.svg";
+      // Arte própria de cada pacote (aprovada pelo Erick em 21/12): variante leve 88×88 do master.
+      const arte = { punhado: "pacote-punhado", bolsa: "pacote-bolsa", bau: "pacote-bau", tesouro: "pacote-tesouro" }[p.id];
+      icone.src = arte ? "/static/art/" + arte + ".webp" : "/static/art/moeda-diamante.svg";
       icone.alt = "";
       icone.width = 44;
       icone.height = 44;
