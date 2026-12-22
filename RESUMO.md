@@ -6,7 +6,7 @@ Checkpoint: **etapas 1–4 concluídas; etapa 5 (o checador `checar-torre.mjs`) 
 fica no histórico (`774fa09`) e no worktree `rpg-torre-pr10`.
 
 Commits: `b9d549b` (doc da fase), `17a2514` (serviço e rotas), `63d284b` (tela solo + painel), `054c666` (grupo na
-tela), `e6f50d7` (direitos como conquista), mais o commit deste RESUMO (que leva junto o ajuste do pin do `grupo.js`).
+tela), `e6f50d7` (direitos como conquista), `55315cc` (este RESUMO + o pin do `grupo.js`) e o commit da barra por CSSOM (CSP).
 
 ## O que entrou, por etapa
 
@@ -56,7 +56,15 @@ tela), `e6f50d7` (direitos como conquista), mais o commit deste RESUMO (que leva
   falha** encontrada e corrigida. `test_sala_fecha_pra_todos` conferia `grupo.js?v=32`, mas a etapa 2 mudou o
   `grupo.js` e subiu o pin para 33, como manda a régua. O teste passou a conferir o pin exato novo (`?v=33`); a
   conferência não foi afrouxada. Nenhum outro teste prendia pin antigo do `index.html`.
-- Suíte inteira: ver o fim deste arquivo.
+- **Suíte inteira** (`pytest -n 12 tests/`, SQLite): **6061 verdes, 119 pulados, 2 falhas**:
+  - `test_csp_estilo::test_nenhum_atributo_style_no_markup`: **bug real da etapa 2**. A barra de PV/PE do
+    `torre.js` punha `style="width:…"` por atributo, e a CSP da casa barra isso (no aparelho a barra ficaria sem
+    largura). Corrigido: a largura agora vai por CSSOM (`span.style.width`). O teste passou. O pin `torre.js?v=1`
+    fica, porque o arquivo nasce neste PR e nunca foi servido.
+  - `test_carga::test_cem_jogadores_simultaneos`: 100/100 ok, 0 falhas, mas p95 ≈ 46,7 s contra um teto de 30 s.
+    **Já vinha de antes e é do ambiente:** a base do PR 10 (`774fa09`), rodada na mesma hora num worktree
+    temporário, deu p95 46,6 s, a mesma falha. A máquina estava com load 5–8 (outras sessões). Não tem a ver com a
+    Torre, e o teste ficou como estava.
 - `ruff check .`: limpo. `python scripts/catraca.py`: **exit 0** (complexidade 54 acima de 12, mypy no motor 0 erros).
 
 ## O que falta
@@ -73,3 +81,5 @@ tela), `e6f50d7` (direitos como conquista), mais o commit deste RESUMO (que leva
 - O painel foi escrito na etapa 2 (mesmo arquivo da tela), não numa etapa 4 separada. A etapa 4 ficou só com os
   direitos.
 - O pin do `grupo.js` em `test_sala_fecha_pra_todos.py` foi atualizado (32 → 33), como explicado nas provas.
+- A barra de PV/PE passou de atributo `style` para CSSOM (a CSP da casa barra o atributo). A suíte inteira achou o
+  problema, que a rodada focada não cobria.

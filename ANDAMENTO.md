@@ -19,5 +19,6 @@ Checkpoint curto para retomar depois de um restart. O detalhe é `docs/fases/fas
 - [ ] Etapa 5 — `scripts/ux/checar-torre.mjs` nos 3 tamanhos (não começado; retomada da conta 2 parou antes dele).
 - [x] RESUMO.md do PR 11 escrito (etapa 5 nomeada como pendente). Pin `grupo.js?v=33` corrigido em
   `tests/test_sala_fecha_pra_todos.py` (a etapa 2 subiu o pin; o teste prendia o 32).
-- Suíte inteira: rodando na hora deste commit (o placar vai no fim do RESUMO).
+- Suíte inteira: 6061 verdes / 119 pulados / 2 falhas. A da CSP (barra do `torre.js` com atributo style) foi
+  corrigida por CSSOM. A de carga (p95 46,7 s > 30 s) também falha na base do PR 10 com 46,6 s, então é do ambiente.
 - Servidor local da sessão anterior: porta 8791, banco `/tmp/torre11/db/rpg.sqlite` (pode não existir mais).

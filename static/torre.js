@@ -110,10 +110,12 @@ function escada(atual, maximo) {
 
 function barra(rotulo, valor, maximo, tipo) {
   const pct = maximo > 0 ? Math.max(0, Math.min(100, Math.round((100 * valor) / maximo))) : 0;
+  const cheio = el("span");
+  cheio.style.width = pct + "%"; // CSSOM: o atributo style é barrado pela CSP da casa
   return el("div", { class: "torre-barra", dataset: { tipo } },
     txt("span", "torre-barra-rotulo", rotulo + " " + valor + "/" + maximo),
     el("span", { class: "torre-barra-trilho", role: "meter", "aria-valuemin": "0", "aria-valuemax": String(maximo),
-      "aria-valuenow": String(valor), "aria-label": rotulo }, el("span", { style: "width:" + pct + "%" })));
+      "aria-valuenow": String(valor), "aria-label": rotulo }, cheio));
 }
 
 // ------------------------------------------------------------------ a subida

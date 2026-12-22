@@ -65,3 +65,5 @@ e sem PR**: a publicação é da mesa. O checkpoint de cada etapa também fica e
   etapa 4 ficou só com os direitos.
 - **Pin do `grupo.js`:** a etapa 2 subiu `grupo.js?v=32` → `33`; `tests/test_sala_fecha_pra_todos.py` prendia o 32 e
   passou a conferir o 33 (o teste continua exato).
+- **CSP:** a barra de PV/PE do `torre.js` usava atributo `style`, que a CSP barra, e a suíte inteira pegou. Agora
+  usa CSSOM (`span.style.width`).
