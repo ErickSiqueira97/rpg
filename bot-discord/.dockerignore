@@ -1,0 +1,13 @@
+.env
+.venv
+__pycache__
+audio
+bot.log
+bot.pid
+prova
+prova.py
+descoberta.py
+bot.sh
+README.md
+Dockerfile
+.dockerignore
