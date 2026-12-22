@@ -49,6 +49,7 @@ QTD_CONSUMIVEL = (1, 3)  # quantas unidades de um consumível do catálogo a ent
 PISTAS_CACA = ("rastro", "pegadas", "som", "sonho", "relato", "marca")
 CD_FURTIVIDADE = {"D": 12, "C": 13, "B": 14, "A": 15, "S": 16}
 BANNER_STATUS = ("carta", "gerada", "provisoria_texto")
+BANNER_FORMATOS = ("svg", "webp")  # webp: banner pintado, faixa 3:1 em WebP de verdade (docs/arte/banners.md)
 CASAMENTOS = ("direto", "aproximado", "gerado")
 METODOS_PISTA = ("investigar", "conversar", "observar", "arredores")
 SOCIAL = {"persuasao", "enganacao", "intimidacao", "atuacao"}  # as de app/engine/acao_comum.SOCIAL (superacao)
@@ -482,6 +483,14 @@ def _assets(e: dict, raiz_entrada: Path, erros: list[str]) -> None:
         erros.append("assets.mapa.nome_no_pacote: o nome do arquivo no pacote, para a licença")
     if status == "carta" and not a.get("carta_no_pacote"):
         erros.append("assets.carta_no_pacote: o nome da carta no pacote, para a licença")
+    formato = a.get("banner_formato", "svg")
+    if formato not in BANNER_FORMATOS:
+        erros.append(f"assets.banner_formato: um de {', '.join(BANNER_FORMATOS)}")
+    if formato == "webp" and status not in ("carta", "gerada"):
+        erros.append("assets.banner_formato: webp pede uma arte de origem (banner_status carta ou gerada)")
+    topo = a.get("banner_faixa_topo")
+    if topo is not None and (formato != "webp" or not isinstance(topo, int) or isinstance(topo, bool) or topo < 0):
+        erros.append("assets.banner_faixa_topo: um inteiro ≥ 0, só com banner_formato: webp")
 
 
 def validar(e: dict, raiz_entrada: Path, bestiario: dict | None = None, consumiveis: dict | None = None) -> list[str]:

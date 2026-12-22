@@ -280,12 +280,14 @@
     art.dataset.status = o.status;
     // UX5-06: moldura pela cor do rank (E ferro, D verde, C azul, B roxo, A ouro, S carmim).
     if (o.rank) art.dataset.rank = o.rank;
+    // Missão de evento: o cartão inteiro (moldura, topo e losango) troca a cor do rank pela de evento (--evento-cor).
+    if (o.rank && o.selo) art.dataset.selo = o.selo;
     var capa = h("div", "carta-capa");
     if (window.rpgBanner && o.banner) {
       capa.append(window.rpgBanner.desenhar(o.banner, { titulo: o.titulo }));
     }
     if (o.rank) {
-      // Missão de evento (o.selo, ex.: "ES"): o losango mostra a sigla; a cor e a moldura seguem o rank de verdade.
+      // Missão de evento (o.selo, ex.: "ES"): o losango mostra a sigla; o data-rank continua o rank de verdade.
       var selo = h("span", "carta-rank", o.selo || o.rank);
       selo.dataset.rank = o.rank;
       if (o.selo) {

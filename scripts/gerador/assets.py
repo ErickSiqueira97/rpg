@@ -5,6 +5,9 @@ Alvos da Parte 4 do estudo do mapa: banner 936 px (≤ ~140 KB de invólucro) e 
 o teto que o teste da casa cobra de todo banner leve: MAX_BANNER_LEVE em tests/test_arte_ia.py), proporção
 2,28:1 ±5%; mapa recortado na proporção da carta do jogo (1000×700, 10:7) a 1600×1120, com WebP ≤ 600 KB.
 A qualidade desce até caber; se não couber, falha alto.
+
+Banner pintado (assets.banner_formato: webp): o padrão dos banners pintados de docs/arte/banners.md, uma faixa 3:1 na
+largura toda da arte, em WebP de verdade (o push agora é git): 1536×512 (até 60 KB) e 768×256 (até 40.960 B), qualidade 80 descendo até caber.
 """
 
 from __future__ import annotations
@@ -27,6 +30,10 @@ MAPA_LARGURA = 1600
 MAPA_ALTURA = 1120  # 1600 na proporção da carta: coord 1000×700 (10:7) em todos os data/mapas/*.json
 TETO_MAPA_WEBP = 600_000
 QUALIDADES = (86, 82, 78, 74, 70, 66, 62, 56, 50, 44, 38, 32)
+BANNER_PINTADO = (1536, 512)
+BANNER_PINTADO_768 = (768, 256)
+TETO_BANNER_PINTADO = 61_440  # docs/arte/banners.md: "em torno de 20 a 60 KB"
+QUALIDADES_PINTURA = (80, 76, 72, 68, 64, 60, 56, 50, 44, 38, 32)
 
 
 class AssetInvalido(ValueError):
@@ -92,6 +99,37 @@ def banner(origem: Path, mid: str, credito: str) -> tuple[Preparado, Preparado]:
     menor = img.resize(BANNER_768, Image.Resampling.LANCZOS)
     leve = _caber(menor, TETO_BANNER_768, None, f"Versão de 768 px do banner da missão {mid}, no mesmo invólucro SVG. "
                                                 "O nome termina em -768.webp pela convenção de dois tamanhos (banner.js).")
+    return cheio, leve
+
+
+@dataclass(frozen=True)
+class Pintado:
+    webp: bytes
+    largura: int
+    altura: int
+    qualidade: int
+
+
+def _caber_webp(img: Image.Image, teto: int) -> Pintado:
+    for q in QUALIDADES_PINTURA:
+        webp = _webp(img, q)
+        if len(webp) <= teto:
+            return Pintado(webp, img.width, img.height, q)
+    raise AssetInvalido(f"não coube em {teto} B nem com qualidade {QUALIDADES_PINTURA[-1]} ({img.width}×{img.height})")
+
+
+def banner_pintado(origem: Path, faixa_topo: int) -> tuple[Pintado, Pintado]:
+    """(1536×512, 768×256) em WebP: a faixa 3:1 na largura toda da arte, a partir da linha faixa_topo."""
+    img = _abrir(origem)
+    altura = round(img.width / 3)
+    if img.width < BANNER_PINTADO[0]:
+        raise AssetInvalido(f"banner {origem.name}: {img.width} px de largura, menos que {BANNER_PINTADO[0]}")
+    if faixa_topo < 0 or faixa_topo + altura > img.height:
+        raise AssetInvalido(f"banner {origem.name}: a faixa 3:1 ({altura} px) a partir da linha {faixa_topo} sai da arte "
+                            f"({img.height} px de altura)")
+    faixa = img.crop((0, faixa_topo, img.width, faixa_topo + altura))
+    cheio = _caber_webp(faixa.resize(BANNER_PINTADO, Image.Resampling.LANCZOS), TETO_BANNER_PINTADO)
+    leve = _caber_webp(faixa.resize(BANNER_PINTADO_768, Image.Resampling.LANCZOS), TETO_BANNER_768)
     return cheio, leve
 
 

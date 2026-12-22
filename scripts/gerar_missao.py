@@ -129,7 +129,8 @@ def _relatorio(plano: _superficies.Plano, e: dict, segundos: float, validacao: s
     linhas.append("|---|---|---|")
     for m in plano.mudancas:
         rel = m.caminho.relative_to(RAIZ)
-        linhas.append(f"| `{rel}` | {m.tipo} | {len(m.novo.encode('utf-8')):,} B |".replace(",", "."))
+        tamanho = len(m.novo) if isinstance(m.novo, bytes) else len(m.novo.encode("utf-8"))
+        linhas.append(f"| `{rel}` | {m.tipo} | {tamanho:,} B |".replace(",", "."))
     d = plano.contagens.get("distribuicao") or {}
     bh = plano.contagens.get("bestiario_hoje") or ("?", "?")
     bj = plano.contagens.get("bestiario_json") or ("?", "?")

@@ -50,12 +50,14 @@ test("disponível: rank em destaque, números e o botão de ação primeiro", ()
   const selo = carta.querySelector("span.carta-rank");
   assert.equal(selo.textContent, "D");
   assert.equal(selo.getAttribute("aria-label"), "Rank D");
+  assert.equal(carta.dataset.selo, undefined); // missão comum: nada de cor de evento
+  assert.equal(selo.dataset.selo, undefined);
   assert.deepEqual(textos(carta, "p.carta-numeros span"), ["Nível 1", "Etapas 0/3"]);
   carta.querySelector("button.carta-acao").click();
   assert.ok(jogou);
 });
 
-test("missão de evento: o losango mostra a sigla ES, com a cor do rank de verdade", () => {
+test("missão de evento: o losango mostra a sigla ES e o cartão se marca como evento (cor própria); o rank de verdade fica no data-rank", () => {
   const carta = carrossel().carta({
     titulo: "A Longa Geada de Vau das Candeias", status: "disponivel", rank: "E", selo: "ES",
     acao: { texto: "Jogar", aoClicar() {} }, detalhes() {},
@@ -66,6 +68,7 @@ test("missão de evento: o losango mostra a sigla ES, com a cor do rank de verda
   assert.equal(selo.dataset.selo, "ES");
   assert.equal(selo.getAttribute("aria-label"), "Especial: missão de evento");
   assert.equal(carta.dataset.rank, "E");
+  assert.equal(carta.dataset.selo, "ES"); // o CSS troca --rank-cor por --evento-cor no cartão inteiro
 });
 
 test("sem rank no payload: nenhum selo de rank inventado", () => {

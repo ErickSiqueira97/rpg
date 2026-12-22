@@ -107,3 +107,23 @@ def test_nomes_originais_sem_nada_do_pacote_de_referencia():
         texto = arquivo.read_text(encoding="utf-8").lower()
         for nome in PROIBIDOS:
             assert nome not in texto, f"{nome} em {arquivo.name}"
+
+
+def test_banner_e_a_arte_aprovada_do_cervo_em_webp_de_verdade():
+    """Ordem do Erick (21/12 20:06): o banner provisório (silhueta em SVG) virou a arte aprovada do chefe, um banner
+    pintado no padrão de docs/arte/banners.md (faixa 3:1, 1536×512 e 768×256 em WebP), gerado pela entrada."""
+    from PIL import Image
+
+    from app.banners import IMAGENS
+
+    dados = _dados()
+    assert dados["banner"] == f"{MISSAO}.webp" and IMAGENS[MISSAO] == f"{MISSAO}.webp"
+    assert dados["assets"]["banner"]["formato"] == "webp"
+    pasta = RAIZ / "static" / "art" / "banners"
+    for nome, tamanho, teto in ((f"{MISSAO}.webp", (1536, 512), 61_440), (f"{MISSAO}-768.webp", (768, 256), 40_960)):
+        with Image.open(pasta / nome) as img:
+            assert (img.format, img.size) == ("WEBP", tamanho), nome
+        assert (pasta / nome).stat().st_size <= teto, nome
+    assert not (pasta / f"{MISSAO}.svg").exists()  # o provisório saiu
+    entrada = (RAIZ / "scripts" / "gerador" / "entradas" / f"{MISSAO}.yaml").read_text(encoding="utf-8")
+    assert "banner_formato: webp" in entrada and 'arte_origem: "artes/cervo-espectral.png"' in entrada
