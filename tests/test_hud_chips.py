@@ -50,11 +50,24 @@ def test_moedas_aparecem_antes_das_preferencias_da_conta():
 
 
 def test_chips_das_moedas_maiores_no_celular_e_no_computador():
-    # 21/12: "estão muito pequenos". Computador: chip de 34 px, texto de 16 px e ícone de 19 px; celular: 30 px, 14 px e
-    # ícone de 17 px. O botão segue com o toque de 44 px e a barra com 3.5rem.
-    assert "gap: 0.35rem; height: 2.125rem; margin: 0; padding: 0 0.7rem;" in UX
-    assert "font: 600 var(--fs-md)/1 var(--texto);" in UX[UX.index(".hud-chip { display: inline-flex;"):]
-    assert ".hud-icone { flex: none; width: 1.2rem; height: 1.2rem;" in UX
+    # 21/12: "estão muito pequenos" e, às 23:19, "ainda estão em botões no desktop, e pequenas". Computador: chip de
+    # 42 px, texto de ~18 px em negrito e ícone de 24 px; celular fica como estava: 30 px, 14 px e ícone de 17 px.
+    # O botão segue com o toque de 44 px e a barra com 3.5rem.
+    assert "gap: 0.45rem; height: 2.625rem; margin: 0; padding: 0 0.85rem;" in UX
+    assert "font: 700 var(--fs-lg)/1 var(--texto);" in UX[UX.index(".hud-chip { display: inline-flex;"):]
+    assert ".hud-icone { flex: none; width: 1.5rem; height: 1.5rem;" in UX
     assert "  .hud-chip { height: 1.875rem; padding: 0 0.15rem; border-color: transparent; background: none; }" in UX
     assert "  .hud-icone { width: 1.05rem; height: 1.05rem; }" in BLOCO
     assert "body > .barra-superior .hud-moedas { display: inline-flex; align-items: center; gap: 0.3rem; min-height: var(--toque);" in UX
+
+
+def test_moedas_com_placa_de_hud_e_nao_botao_de_formulario():
+    # 21/12 23:19: as moedas levam à Loja, então se apresentam como moeda de jogo: placa de canto curto (não a pílula
+    # 999px de botão), fundo e borda na cor de cada moeda e o ícone dos Diamantes pelo token --mitico (vale nos dois
+    # temas). Os Turnos usam o mesmo .hud-chip, então dividem altura, raio e tipo com as moedas.
+    assert "border-radius: 0.55rem;" in UX[UX.index(".hud-chip { display: inline-flex;"):]
+    assert '.hud-chip[data-moeda="diamantes"] { border-color: color-mix(in srgb, var(--mitico) 55%, var(--filete));' in UX
+    assert '.hud-chip[data-moeda="runas"] { border-color: color-mix(in srgb, var(--ouro) 55%, var(--filete));' in UX
+    assert '.hud-chip[data-moeda="diamantes"] .hud-icone { color: var(--mitico); }' in UX
+    # No celular a placa some (só ícone e número, como decidido na Fase 5 dos Rankings) — inclusive a cor por moeda.
+    assert "  .hud-chip[data-moeda] { border-color: transparent; background: none; }" in UX

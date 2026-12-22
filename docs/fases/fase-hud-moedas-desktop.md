@@ -1,10 +1,18 @@
-# HUD: pílulas de moeda em todas as telas e um pouco maiores
+# HUD: moedas em todas as telas, maiores e com cara de moeda de jogo
 
 Origem: relato do Erick (dono), 21/12 16:56, desktop em produção: os botões das moedas da barra superior (Diamantes e
 Runas, `#abrir-loja.hud-moedas`) só aparecem no celular; no desktop não saem. E pede aumentar um pouco (estão pequenos).
 
-Branch: `caju/hud-moedas-desktop`, a partir da main `77b593c1`. Frente separada da `caju/previa-mapa-nevoa` (prévia do mapa):
-só `static/ux.css`, `static/app.js`, `scripts/ux/checar-hud.mjs` e `tests/test_hud_chips.py`.
+Requisito novo do mesmo dia, 23:19, no QA dele do desktop já com a tela no ar: "as moedas ainda estão em botões no
+desktop, e pequenas, elas levam o jogador a loja". Ou seja: não basta crescer um pouco — como as moedas são a porta da
+Loja, elas precisam se apresentar como moeda de jogo (placa com presença de HUD), não como botãozinhos de formulário.
+O clique pra Loja se mantém.
+
+Branch: `caju/hud-moedas-desktop`, rebaseada na main `b72d956` (#374). Frente separada da `caju/previa-mapa-nevoa`
+(prévia do mapa): só `static/ux.css`, `static/app.js`, `scripts/ux/checar-hud.mjs` e `tests/test_hud_chips.py`.
+Coordenação com a frente irmã das caixas vazias (#381, `caju/ux-caixas-vazias`, que caça o chip de turnos vazio): esta
+frente não muda a lógica nem o HTML do chip de turnos — só o tamanho/tipo que ele divide com as moedas via `.hud-chip`.
+Se o #381 editar as mesmas regras do `ux.css`, quem mergear depois rebaseia; a ordem sugerida é este PR primeiro.
 
 ## Passos (checkpoint vivo)
 
@@ -47,17 +55,44 @@ mas **não foi provado** no aparelho do Erick: fica como endurecimento, nomeado 
   também 1366 e confere Diamantes e Runas à vista com o tamanho novo.
 - `tests/test_hud_chips.py`: ordem do `mostrarJogador` (HUD antes das preferências) e os tamanhos novos.
 
+### Requisito das 23:19 — a placa de HUD (por cima do aumento anterior)
+
+O aumento da primeira leva (chip de 34 px, pílula 999px com borda cinza) não bastava: a pílula continuava lendo como
+botão de formulário. A placa nova, só no computador/tablet (acima de 30rem):
+
+- chip de 2.125rem → **2.625rem** (medido 44 px na barra, dentro do toque de 44 px), número em **700 --fs-lg**
+  (~17,6 px), ícone de 1.2rem → **1.5rem** (medido 24 px);
+- o raio cai de 999px (pílula de botão) para **0.55rem** (placa);
+- cada moeda ganha a placa **na sua cor**: Diamantes com fundo e borda em violeta (`--mitico`), Runas em ouro
+  (`--ouro`/`--ouro-texto`) — misturas com `--papel`/`--filete`, então vale nos temas claro e escuro e nas tintas;
+- o ícone dos Diamantes sai do hex solto `#6f4aa8` e passa a `var(--mitico)`, que no tema escuro é o violeta claro
+  (`#b99be6`) — antes o ícone ficava escuro demais sobre o fundo escuro;
+- os **Turnos** usam o mesmo `.hud-chip`, então dividem altura, raio e tipo com as moedas (placa neutra, ampulheta em
+  `--tinta-suave`): o conjunto do topo é um HUD só, sem chip miúdo ao lado de chip grande. O `∞` dos turnos ilimitados
+  segue legível no tamanho novo (print com 125/320/∞).
+- no celular (≤ 30rem) **nada muda**: a placa por moeda é desligada com a mesma especificidade
+  (`.hud-chip[data-moeda] { border-color: transparent; background: none; }`), o peso volta a 600 e valem os tamanhos
+  da primeira leva (chip medido 32 px, ícone 17 px, texto 14 px) — só ícone e número, como decidido nos Rankings
+  Fase 5. Medido nos prints de 360×640 e 412×892: idêntico ao comportamento anterior.
+
 ### Placar das verificações (local, versões do CI)
 
-- pytest da vizinhança (`test_hud_chips`, `test_ajustes_lobby_responsivo`, `test_design_d2`, `test_design_jogo`,
-  `test_loja_tela`, `test_novato_fluxo`, `test_ux1_jogo`, `test_ux4_secundarias`, `test_ux5_celular`, `test_ux5_layout`,
-  `test_cota_estaticos`, `test_peso_do_front`, `test_tela_jogo`, `test_tela_jogo_desktop`, `test_saguao_tela_estreita`):
-  **153 passed**.
-- `node --test tests/js/*.test.mjs`: **285/285** (node 24.22 nesta máquina; o CI usa 22).
+Primeira leva (base `77b593c`): pytest da vizinhança **153 passed**; `node --test` **285/285**; ruff limpo; catraca
+exit 0; `checar-hud.mjs` **132 OK / 0 falha** (chip 32 px no celular, 36 px no computador); `checar-ci.mjs`
+**227 OK / 0 falha**.
+
+Leva do requisito das 23:19 (base `b72d956`, após o rebase):
+
+- pytest da vizinhança (a lista da primeira leva + `test_ux5_visual` e `test_ux5_icones`): **168 passed**.
+- `node --test tests/js/*.test.mjs`: **299/299** (node 24.22 nesta máquina; o CI usa 22).
 - `ruff check app` (0.16.9): limpo. `python scripts/catraca.py`: **exit 0**.
-- `checar-hud.mjs` (320, 360, 390, 412, 1366 e 1440 px × lobby, saguão e missão; nome de 40 letras, 9999 ◆, 99999 Runas,
-  40/40): **132 OK / 0 falha**. Chip medido: 32 px no celular, 36 px no computador; nada sobreposto, uma linha só.
-- `checar-ci.mjs` (o job de telas do CI, com axe): **227 OK / 0 falha**.
+- `checar-hud.mjs` (320, 360, 390, 412, 1366 e 1440 px × lobby, saguão e missão; nome de 40 letras, 9999 ◆, 99999
+  Runas, 40/40): **tudo certo, 0 falha** — com a régua nova (chip ≥ 42 px e ícone ≥ 22 px fora do celular).
+  Medido: chip de 44 px e ícone de 24 px no computador; 32/17 px no celular.
+- Prints com os valores reais do QA (125 ◆, 320 Runas, turnos ∞) em `~/workspace/orquestracao-claude/prints-hud-moedas/`:
+  360×640, 412×892 e 1366×768 (escuro) e 1366×768 (claro). No computador as três placas têm a mesma altura (44 px):
+  Diamantes violeta, Runas ouro, Turnos neutra; no celular segue só ícone e número, sem placa.
+- Clique nas moedas abre a Loja, provado por script nos três tamanhos (1366×768, 412×892, 360×640).
 
 ### Divergência do plano
 

@@ -7,7 +7,7 @@
 //   - moedas, turnos e sino ficam encostados à direita, o avatar à esquerda, na mesma linha (centro a ±2 px);
 //   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar;
 //   - as moedas (Diamantes e Runas) aparecem em toda largura, do celular ao computador, e com o tamanho de 21/12
-//     (chip de 30 px no celular e 34 px do tablet em diante), dentro de um toque de 44 px.
+//     (chip de 30 px no celular e 42 px do tablet em diante, com ícone de 24 px), dentro de um toque de 44 px.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-hud.mjs [pasta-de-capturas]
@@ -83,8 +83,9 @@ for (const w of LARGURAS) {
       const a = m.pecas[i], c = m.pecas[j];
       if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 0.5 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 0.5) sobre.push(`${a.sel} × ${c.sel}`);
     }
-    const chipMin = w <= 480 ? 30 : 34;
-    ok(m.loja.visivel && m.loja.altura >= 44 && m.moedas.length === 2 && m.moedas.every((c) => c.visivel && c.altura >= chipMin - 0.5 && c.icone >= 16),
+    const chipMin = w <= 480 ? 30 : 42;
+    const iconeMin = w <= 480 ? 16 : 22;
+    ok(m.loja.visivel && m.loja.altura >= 44 && m.moedas.length === 2 && m.moedas.every((c) => c.visivel && c.altura >= chipMin - 0.5 && c.icone >= iconeMin),
       `${nome} Diamantes e Runas à vista, chip ≥ ${chipMin} px num toque de 44 px (${m.moedas.map((c) => c.moeda + " " + Math.round(c.altura) + " px").join(", ")})`);
     ok(sobre.length === 0, `${nome} nenhum elemento do HUD sobre outro${sobre.length ? " (" + sobre.join(", ") + ")" : ""}`);
     ok(m.pecas.every((x) => x.l >= 0 && x.r <= m.vw) && m.sw <= m.vw, `${nome} tudo dentro da tela (${m.sw} ≤ ${m.vw})`);
