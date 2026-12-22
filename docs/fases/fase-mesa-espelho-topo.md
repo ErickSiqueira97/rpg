@@ -31,9 +31,19 @@ Prints locais (servidor em modo falso, mesma conta, missão solo e mesa ativa co
 ## Checkpoint
 
 - [x] Diagnóstico com prints (antes) — `/tmp/mesa-espelho/antes/`
-- [ ] HTML do topo
-- [ ] CSS (seletores alargados)
-- [ ] JS (HUD, foto, ⋯ som, sem rolar ao abrir)
-- [ ] Testes
-- [ ] Verificação 360×640, 412×892, 1366×768
-- [ ] RESUMO.md
+- [x] HTML do topo — commit b917e82
+- [x] CSS (seletores alargados; mesa ativa sem o limite de 64rem) — b917e82
+- [x] JS (HUD, foto, ⋯ som, sem rolar ao abrir) — b917e82
+- [x] Testes pytest (test_mesa_espelho_topo.py novo; âncoras de test_ux5_visual/test_ux5_celular e pinos de ?v=) — b917e82
+- [x] Barra de cima (foto, moedas, sino) com as regras da missão também na mesa — commit 7cca1c5
+  (sem ela a barra da mesa fica 22 px mais baixa e o Início 3 px mais largo: 21 falhas no checador)
+- [x] Âncora de test_design_d3 no seletor alargado — 7cca1c5
+- [x] Checador de tela scripts/ux/checar-mesa-topo.mjs — 79/79 OK
+- [x] Verificação 360×640, 412×892, 1366×768 — topo e botões idênticos à missão (±0 px), HUD sem rolar
+- [x] Testes da área + vizinhança: 1041 passaram; ruff e catraca limpos
+- [x] RESUMO.md (na raiz do worktree, fora do commit)
+
+## Observação fora do escopo
+
+- 360×640: o link fixo "Licença SRD" (rodapé fixo de 21/12, não mexido aqui) fica por cima do botão "Pausar"
+  na barra de ação da mesa. Pede decisão de design (subir o link acima da barra da mesa ou escondê-lo como na missão).
