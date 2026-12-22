@@ -1,0 +1,48 @@
+# Checadores de tela: espera pela condição, não pelo relógio
+
+Fonte da verdade do andamento. Worktree `rpg-checadores`, branch `caju/checadores-espera`, base `1841c52` (main).
+Sem push e sem PR: a mesa publica.
+
+## O problema
+
+`checar-saguao-link` e `checar-aventuras` reprovam de vez em quando **na main**, sem PR nenhum envolvido, e deixaram o
+#401 (mapa do Krampus) e o #403 vermelhos. Os dois esperam tempos fixos (`waitForTimeout`) e leem a tela em seguida;
+sob carga, a resposta do servidor ainda não chegou e a asserção reprova à toa.
+
+## Regra do conserto
+
+- Cada espera fixa que antecede uma leitura dependente do servidor (ou de uma janela abrir/fechar) vira
+  `waitForFunction` com a condição que a leitura precisa, prazo de 20 s e polling de 100 ms.
+- Prazo estourado não reprova sozinho nem pula nada: o roteiro segue e a asserção de sempre decide.
+- **Nenhuma asserção muda** (mesmo texto, mesma condição, mesma contagem de OKs).
+- Esperas de 150–300 ms depois de desenho local e síncrono (trocar rank, trocar tema) ficam: não leem servidor.
+- Na "rede lenta" do aventuras, o tempo fixo é a janela em que o filme procura uma piscada: fica, mas passa a
+  contar só depois que a lista chegou ao filme.
+
+## Como foi provado
+
+Servidor deste worktree, `DATABASE_PATH=../tmp-testes/espera/rpg.sqlite RPG_LLM_FAKE=1 PORT=8781 CADASTRO_MAX_POR_IP=5000`
+(a 8765 estava ocupada por outra sessão), Playwright 1.63.0 de `/tmp/pw` (o mesmo do CI). As corridas de prova rodam
+com **todas as CPUs ocupadas** por laços de carga (`tmp-testes/espera/cinco.sh`), carga pior que a do runner do CI.
+
+## Passos
+
+- [x] 1. Reproduzir o `checar-saguao-link` original sob carga: **93 OK / 6 FALHA** — login (4,5 s fixos) e os dois
+  avisos de link ("começou" e "fechou", lidos a 800 ms com texto vazio). Causa: o aviso do link chega depois do
+  `POST /api/salas/entrar` e some em 4 s (`static/aviso.js`, `DURACAO`); 800 ms fixos leem antes de ele chegar.
+- [x] 2. `checar-saguao-link`: todas as 15 esperas fixas trocadas por condição (jogo montado, janela da missão, pergunta,
+  saguão desenhado com o bloco do link, área de transferência preenchida, sentado com o herói, token fora da URL, amigo
+  na lista com "Convidar", "Aceitar" à vista, mesa de 4 redesenhada, aviso do link ou sala, painel Em andamento
+  baixado). Sem carga: **99 OK / 0 FALHA em 64 s** (antes, ~100 s).
+- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` sob carga.
+- [x] 4. `checar-aventuras`, semente: a escrita do Farol concluído no banco agora (a) exige a ficha do veterano,
+  (b) lê e grava numa transação só (`BEGIN IMMEDIATE`) com novas tentativas se o banco estiver ocupado, (c) diz o
+  porquê quando a ficha não está no banco (servidor gravando em outro `DATABASE_PATH`), e (d) só segue quando o
+  servidor confirma o efeito: a Prova liberada para o veterano em `/api/missoes?personagemId=`.
+- [x] 5. `checar-aventuras`, corpo: esperas trocadas por condição onde a leitura depende de servidor ou de janela
+  (jogo montado, janela aberta com o conteúdo certo e sem "Abrindo o mapa", janela fechada, Livro aberto, Em andamento
+  com a contagem, Continuar/Iniciar até a mesa, saguão, mesa começada com 2 heróis, voto marcado, volta da mesa,
+  perguntas do Abandonar e o efeito do "sim").
+- [ ] 6. Cinco corridas seguidas do `checar-aventuras` sob carga.
+- [ ] 7. Suíte de telas do CI local (os seis do job, em sequência, um servidor só).
+- [ ] 8. RESUMO.
