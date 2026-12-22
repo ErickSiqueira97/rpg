@@ -2701,7 +2701,7 @@ function controleVoto(data, tecnica) {
 let arvoreModulo = null;
 let arvoreDoHeroi = "";
 function carregarArvoreJs() {
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=4").catch((erro) => { arvoreModulo = null; throw erro; });
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=5").catch((erro) => { arvoreModulo = null; throw erro; });
   return arvoreModulo;
 }
 function ligarArvore(ligada) {
@@ -2712,6 +2712,12 @@ function ligarArvore(ligada) {
   const aba = document.querySelector("#hub-tab-tecnicas");
   if (aba) new MutationObserver(() => montarArvoreHub(false)).observe(aba, { attributes: true, attributeFilter: ["aria-selected"] });
   montarArvoreHub(true);
+  // A flag chegou com Técnicas já escolhida (toque antes do /api/saude responder): a Árvore cobre a tela do mesmo
+  // jeito (sem gesto, sem a tela cheia do navegador: o CSS cobre a janela), nunca embutida na página.
+  document.querySelectorAll('[role=tab][aria-selected="true"]').forEach((escolhida) => {
+    const painel = painelDaArvore(escolhida);
+    if (painel && painel.checkVisibility && painel.checkVisibility()) abrirArvoreCheia(escolhida, painel, null);
+  });
 }
 async function montarArvoreHub(forcar) {
   const host = document.querySelector("#tecnicas-hub");
@@ -4469,9 +4475,10 @@ window.addEventListener("resize", acompanharTeclado);
 document.addEventListener("focusin", acompanharTeclado);
 document.addEventListener("focusout", () => setTimeout(acompanharTeclado, 50));
 document.addEventListener("keydown", (evento) => {
-  // As três telas de jogo (missão, mesa em grupo, duelo) fecham o painel do herói com Esc.
+  // As três telas de jogo (missão, mesa em grupo, duelo) fecham o painel do herói com Esc. O Esc que alguém já usou
+  // (o pergaminho da Árvore recolhendo, static/arvore.js) não fecha a folha junto.
   const telaAberta = document.querySelector('.tela-jogo[data-folha="aberta"]');
-  if (evento.key === "Escape" && telaAberta && !document.querySelector("dialog[open]")) fecharFolha(telaAberta);
+  if (evento.key === "Escape" && !evento.defaultPrevented && telaAberta && !document.querySelector("dialog[open]")) fecharFolha(telaAberta);
 });
 
 function preencherPainel(mundo, resumo, ficha) {
@@ -5138,15 +5145,17 @@ function arvoreDepoisDaAba(escolhida, anterior) {
 }
 function abrirArvoreCheia(aba, painel, anterior) {
   if (arvoreCheia && arvoreCheia.painel === painel) return;
-  if (arvoreCheia) fecharArvoreCheia(false);
+  if (arvoreCheia) fecharArvoreCheia("aba");
   const tela = painel.closest(".tela-jogo");
   const e = { aba, painel, anterior, tela, folhaAberta: Boolean(tela && tela.dataset.folha === "aberta"),
     rolagem: [window.scrollX, window.scrollY], pediu: false, dentro: false, travou: false };
   arvoreCheia = e;
   // Outra tela tomou o lugar por código (a missão abriu, o lobby voltou): a Árvore fecha junto, sem prender a
-  // rolagem da página nem a tela cheia num painel escondido.
+  // rolagem da página nem a tela cheia num painel escondido — e a aba de antes volta, em silêncio. QA do Erick
+  // (22/12, print 2): sem isso, Técnicas ficava escolhida por baixo e, ao voltar à tela, a Árvore aparecia
+  // embutida na página do computador, fora da tela cheia.
   e.vigia = new MutationObserver(() => {
-    if (arvoreCheia === e && (!painel.isConnected || (painel.checkVisibility && !painel.checkVisibility()))) fecharArvoreCheia(false);
+    if (arvoreCheia === e && (!painel.isConnected || (painel.checkVisibility && !painel.checkVisibility()))) fecharArvoreCheia("aba");
   });
   e.vigia.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   painel.dataset.arvoreCheia = "";
@@ -5166,6 +5175,8 @@ function abrirArvoreCheia(aba, painel, anterior) {
     travar();
   }).catch(() => { e.pediu = false; });
 }
+// voltar: true = fechar pelo jogador (a aba de antes, a folha, o foco); "aba" = só devolve a aba de antes, sem foco
+// nem folha (a Árvore saiu de cena por código); false = nada (outra aba da mesma fileira já foi escolhida).
 function fecharArvoreCheia(voltar = true) {
   const e = arvoreCheia;
   if (!e) return;
@@ -5179,7 +5190,8 @@ function fecharArvoreCheia(voltar = true) {
   if (e.pediu && document.fullscreenElement === e.painel) document.exitFullscreen().catch(() => {});
   if (voltar) {
     const volta = e.anterior || (e.aba.id === "hub-tab-tecnicas" ? document.getElementById(abaAntesDasTecnicas) : e.aba.closest("[role=tablist]").querySelector("[role=tab]"));
-    if (volta && volta !== e.aba) ativarAba(volta.id);
+    if (volta && volta !== e.aba && e.aba.getAttribute("aria-selected") === "true") ativarAba(volta.id);
+    if (voltar === "aba") return;
     if (e.tela && !e.folhaAberta) fecharFolha(e.tela);
     if (volta && volta.checkVisibility && volta.checkVisibility()) volta.focus({ preventScroll: true });
   }
