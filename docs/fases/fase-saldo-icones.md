@@ -34,7 +34,7 @@ Fora do escopo: os "?" da Loja, os Turnos (seguem `.hud-chip`), valores e regras
 
 - [~] 1. PR aberto — **BLOQUEADO**: esta sessão não tem credencial de push (`git push` pede usuário; `gh` sem login;
   o MCP do GitHub sem permissão). Os commits estão só no worktree `rpg-saldo-icones`, branch `caju/saldo-icones-loja`.
-  Próximo passo de quem tiver acesso: `git push -u origin caju/saldo-icones-loja` e abrir o PR com o corpo abaixo.
+  Próximo passo de quem tiver acesso: `git push -u origin caju/saldo-icones-loja` e abrir o PR contra a `main` usando as seções "Defeito", "Provas" e "Divergências" deste documento como corpo.
 - [x] 2. Componente `.moeda-saldo[data-moeda]` em `static/ux.css` (um bloco só): pílula de bronze sobre noite, arte no
   `::before` por `--moeda-arte`. Celular (≤ 32rem) com a pílula baixa da Loja; barra de cima no celular (≤ 30rem) com a
   mesma pílula mais justa (1.875rem, ícone 1.4rem) para o nome do herói não sumir.
