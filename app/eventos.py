@@ -151,6 +151,11 @@ def do_topo(settings, agora: int) -> dict | None:
     return chamada(eventos[0]) if eventos else None
 
 
+def lista_do_topo(settings, agora: int) -> list[dict]:
+    """Todos os eventos no ar, na forma da chamada: é a lista que o sininho do topo mostra."""
+    return [chamada(evento) for evento in no_ar(settings, agora)]
+
+
 def da_guilda(settings, agora: int) -> dict | None:
     """O evento no catálogo da Guilda: a chamada mais o portal, no contrato de nó do mapa (app/mapas.py)."""
     from app.mapas import portal_do_evento

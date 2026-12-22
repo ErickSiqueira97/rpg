@@ -243,12 +243,14 @@ def _rota_topo(app, c) -> None:
         character = store.get_character(user.id, pid) if pid else None
         agora = clock()
         topo = topo_do_jogador(store, settings, user, character, agora)
-        # Evento sazonal no ar (app/eventos.py): a chamada do topo. Fora do ar, o campo nem existe.
-        from app.eventos import do_topo
+        # Evento sazonal no ar (app/eventos.py): a chamada do topo e a lista do sininho.
+        # Fora do ar, os campos nem existem.
+        from app.eventos import do_topo, lista_do_topo
 
         evento = do_topo(settings, agora)
         if evento is not None:
             topo["evento"] = evento
+            topo["eventos"] = lista_do_topo(settings, agora)
         return topo
 
 

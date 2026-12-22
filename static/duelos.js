@@ -112,6 +112,22 @@
   function renderizarSino() {
     const lista = $("#avisos-lista");
     if (!lista) return;
+    // Eventos no ar (app/eventos.py; desenho do Erick, 21/12): a lista mora aqui, no painel do sino — cada
+    // evento com nome, chamada, prazo e o "Entrar no portal"; eles entram na conta do selo e o sino pulsa
+    // (a classe com-evento, posta pelo app.js). Sem evento no ar, a seção some e o sino fica quieto.
+    const eventos = (window.rpgEventosNoAr || []).filter((e) => e && e.missaoId);
+    const secaoEventos = $("#avisos-eventos");
+    const listaEventos = $("#avisos-eventos-lista");
+    if (secaoEventos && listaEventos) {
+      listaEventos.replaceChildren();
+      eventos.forEach((e) => {
+        listaEventos.append(itemPendencia(
+          e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : ""),
+          "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(e.missaoId); }, true,
+        ));
+      });
+      secaoEventos.hidden = !eventos.length;
+    }
     const vez = duelosLobby.filter((d) => d.suaVez);
     const convites = duelosLobby.filter((d) => d.aguardandoAceite);
     lista.replaceChildren();
@@ -134,13 +150,16 @@
     if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", () => { $("#avisos").open = false; irParaAventuras(null, "andamento"); }, false));
     const amigos = numero("amigos");
     if (amigos) lista.append(itemPendencia(amigos === 1 ? "1 pedido de amizade" : amigos + " pedidos de amizade", "Ver", irPara("amigos"), false));
-    const total = vez.length + convites.length + grupo + amigos;
+    const total = vez.length + convites.length + grupo + amigos + eventos.length;
     const badge = $("#avisos-contador");
     badge.hidden = !total;
     badge.textContent = total ? String(total) : "";
     $("#avisos-vazio").hidden = total > 0;
-    $("#avisos-sino").setAttribute("aria-label", total ? "Avisos: " + total : "Avisos: nenhum");
+    const rotuloEventos = eventos.length === 1 ? "1 evento no ar" : eventos.length + " eventos no ar";
+    $("#avisos-sino").setAttribute("aria-label",
+      total ? "Avisos: " + total + (eventos.length ? " (" + rotuloEventos + ")" : "") : "Avisos: nenhum");
   }
+  window.rpgRenderizarSino = renderizarSino;
   ["grupo", "amigos"].forEach((nome) => {
     const span = document.querySelector('[data-contador="' + nome + '"]');
     if (span && typeof MutationObserver === "function") new MutationObserver(() => { renderizarSino(); contarAventurasNaAba(); }).observe(span, { childList: true, characterData: true, subtree: true });

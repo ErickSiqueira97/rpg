@@ -1,12 +1,11 @@
-// Sistema de eventos (docs/fases/fase-sistema-eventos.md): a faixa do evento sazonal no saguão, em 360×640, 412×892 e
-// 1366×768. Confere:
-//   - sem o campo "evento" no /api/topo e no /api/aventuras (o caso de hoje, fora do ar), a faixa não aparece;
-//   - com o campo (simulado aqui: quem decide "no ar" é o servidor, coberto em tests/test_eventos.py), a faixa aparece no
-//     topo do saguão, com título, chamada e "até dd/mm", inteira na primeira tela, sem rolagem lateral;
-//   - simetria: a faixa tem a mesma largura e as mesmas margens do conteúdo do saguão logo abaixo dela;
-//   - regra 10: a faixa não tem borda nos quatro lados (só o filete à esquerda) e nenhum ancestral dela tem; o botão é a folha;
-//   - o botão "Entrar no portal" tem alvo de toque ≥ 44px e leva à tela de Aventuras;
-//   - nenhum erro de JavaScript. Guarda as capturas na pasta pedida.
+// Sistema de eventos (docs/fases/fase-eventos-sininho.md): a entrada do evento pelo SININHO do topo, em 360×640,
+// 412×892 e 1366×768. Confere:
+//   - fora do ar (sem os campos "evento"/"eventos" nas respostas, o caso de hoje), nenhuma faixa de evento em
+//     tela nenhuma, o sino sem a classe do pulso, sem selo e com a seção de eventos do painel escondida;
+//   - no ar (simulado aqui: quem decide "no ar" é o servidor, coberto em tests/test_eventos.py), o sino pulsa
+//     (classe com-evento) e o selo conta o evento; o toque no sino abre o painel com a listinha de eventos
+//     (nome, chamada e "até dd/mm") e o botão "Entrar no portal" com alvo ≥ 44px, que leva à tela de Aventuras
+//     e fecha o painel; sem rolagem lateral; nenhum erro de JavaScript.
 // Servidor local, modo falso:
 //   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-evento.mjs [pasta-de-capturas]
@@ -44,11 +43,16 @@ for (const [w, h] of TAMANHOS) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
     await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
     if (noAr) {
-      // Só acrescenta o campo que o servidor manda com o evento no ar; o resto da resposta é a real.
+      // Só acrescenta os campos que o servidor manda com o evento no ar; o resto da resposta é a real.
       await ctx.route(/\/api\/(topo|aventuras)(\?|$)/, async (rota) => {
         const resp = await rota.fetch();
         const corpo = await resp.json();
-        corpo.evento = rota.request().url().includes("/api/aventuras") ? { ...EVENTO, portal: { tipo: "portal" } } : EVENTO;
+        if (rota.request().url().includes("/api/aventuras")) {
+          corpo.evento = { ...EVENTO, portal: { tipo: "portal" } };
+        } else {
+          corpo.evento = EVENTO;
+          corpo.eventos = [EVENTO];
+        }
         await rota.fulfill({ response: resp, json: corpo });
       });
     }
@@ -56,45 +60,48 @@ for (const [w, h] of TAMANHOS) {
     const p = await ctx.newPage(); p.setDefaultTimeout(8000);
     p.on("pageerror", (e) => { falhas++; console.log("FALHA pageerror", e.message); });
     await p.goto(BASE + "/"); await p.waitForTimeout(2500);
-    const medida = await p.evaluate(() => {
-      const f = document.querySelector("#evento-chamada");
-      const vis = !!f && !f.hidden && f.getBoundingClientRect().height > 0;
-      if (!vis) return { vis, sw: document.documentElement.scrollWidth };
-      const r = f.getBoundingClientRect();
-      // O vizinho de baixo: a primeira tela do saguão à mostra (mesma coluna de conteúdo).
-      const tela = [...document.querySelectorAll("#lobby > .lobby-tela")].find((t) => !t.hidden && t.getBoundingClientRect().height > 0);
-      const v = tela ? tela.getBoundingClientRect() : null;
-      const quatro = (el) => { const s = getComputedStyle(el);
-        return ["Top", "Right", "Bottom", "Left"].every((l) => parseFloat(s["border" + l + "Width"]) > 0 && s["border" + l + "Style"] !== "none"); };
-      let caixaAcima = false;
-      for (let a = f.parentElement; a && a !== document.body; a = a.parentElement) if (quatro(a)) caixaAcima = true;
-      const bt = document.querySelector("#evento-chamada-ir").getBoundingClientRect();
-      return { vis, sw: document.documentElement.scrollWidth, top: r.top, bottom: r.bottom, left: r.left, right: r.right,
-        vLeft: v && v.left, vRight: v && v.right, quatro: quatro(f), caixaAcima, btH: bt.height, btW: bt.width,
-        btDentro: bt.left >= r.left - 0.5 && bt.right <= r.right + 0.5,
-        texto: f.textContent.replace(/\s+/g, " ").trim(), vw: innerWidth, vh: innerHeight };
+    const sino = () => p.evaluate(() => {
+      const sinoEl = document.querySelector("#avisos");
+      const selo = document.querySelector("#avisos-contador");
+      const secao = document.querySelector("#avisos-eventos");
+      return { faixa: Boolean(document.querySelector("#evento-chamada")),
+        pulsa: Boolean(sinoEl && sinoEl.classList.contains("com-evento")),
+        sinoVisivel: Boolean(sinoEl && !sinoEl.hidden),
+        seloVisivel: Boolean(selo && !selo.hidden), selo: selo ? selo.textContent.trim() : "",
+        secaoEscondida: !secao || secao.hidden,
+        sw: document.documentElement.scrollWidth };
     });
-    ok(medida.sw <= w, `${tam} sem rolagem horizontal (${medida.sw} ≤ ${w})`);
+    const antes = await sino();
+    ok(antes.sw <= w, `${tam} sem rolagem horizontal (${antes.sw} ≤ ${w})`);
+    ok(!antes.faixa, `${tam} nenhuma faixa de evento na tela`);
     if (!noAr) {
-      ok(!medida.vis, `${tam} sem o campo "evento", nenhuma faixa`);
+      ok(antes.sinoVisivel && !antes.pulsa, `${tam} sino quieto, sem pulso`);
+      ok(!antes.seloVisivel, `${tam} sem selo no sino`);
+      ok(antes.secaoEscondida, `${tam} seção de eventos do painel escondida`);
     } else {
-      ok(medida.vis, `${tam} faixa do evento visível`);
-      if (medida.vis) {
-        ok(medida.texto.includes("Grimdale") && medida.texto.includes("Participe do evento de Natal") && medida.texto.includes("até 06/01"),
-          `${tam} título, chamada e prazo ("${medida.texto}")`);
-        ok(medida.top >= 0 && medida.bottom <= medida.vh, `${tam} inteira na primeira tela (${Math.round(medida.top)}–${Math.round(medida.bottom)} de ${medida.vh})`);
-        ok(medida.vLeft !== null && Math.abs(medida.left - medida.vLeft) <= 1 && Math.abs(medida.right - medida.vRight) <= 1,
-          `${tam} simétrica com o saguão (faixa ${Math.round(medida.left)}–${Math.round(medida.right)}, conteúdo ${Math.round(medida.vLeft)}–${Math.round(medida.vRight)})`);
-        ok(Math.abs(medida.left - (medida.vw - medida.right)) <= 1 + (w >= 768 ? 20 : 0),
-          `${tam} margens laterais iguais (${Math.round(medida.left)} | ${Math.round(medida.vw - medida.right)})`);
-        ok(!medida.quatro && !medida.caixaAcima, `${tam} regra 10: sem caixa (faixa ${medida.quatro ? "com" : "sem"} borda nos 4 lados; ancestral em caixa: ${medida.caixaAcima})`);
-        ok(medida.btH >= 44 && medida.btDentro, `${tam} botão com alvo ≥ 44px (${Math.round(medida.btH)}px) dentro da faixa`);
-        await p.screenshot({ path: path.join(out, `evento-${w}x${h}.png`) });
-        await p.click("#evento-chamada-ir"); await p.waitForTimeout(1500);
-        const naGuilda = await p.evaluate(() => !document.querySelector("#tela-aventuras").hidden);
-        ok(naGuilda, `${tam} "Entrar no portal" leva à tela de Aventuras`);
-        await p.screenshot({ path: path.join(out, `evento-${w}x${h}-portal.png`) });
-      }
+      ok(antes.pulsa, `${tam} sino pulsando com evento no ar`);
+      ok(antes.seloVisivel && Number(antes.selo) >= 1, `${tam} selo contando o evento ("${antes.selo}")`);
+      await p.click("#avisos-sino"); await p.waitForTimeout(600);
+      const aberto = await p.evaluate(() => {
+        const secao = document.querySelector("#avisos-eventos");
+        const item = document.querySelector("#avisos-eventos-lista .pendencia");
+        const bt = item ? item.querySelector("button") : null;
+        const r = bt ? bt.getBoundingClientRect() : null;
+        return { painelAberto: document.querySelector("#avisos").open,
+          secaoVisivel: Boolean(secao && !secao.hidden),
+          texto: item ? item.textContent.replace(/\s+/g, " ").trim() : "",
+          btH: r ? r.height : 0, btRotulo: bt ? bt.textContent.trim() : "" };
+      });
+      ok(aberto.painelAberto && aberto.secaoVisivel, `${tam} toque no sino abre o painel com a lista de eventos`);
+      ok(aberto.texto.includes("Grimdale") && aberto.texto.includes("Participe do evento de Natal") && aberto.texto.includes("até 06/01"),
+        `${tam} nome, chamada e prazo na lista ("${aberto.texto}")`);
+      ok(aberto.btRotulo === "Entrar no portal" && aberto.btH >= 44, `${tam} botão "Entrar no portal" com alvo ≥ 44px (${Math.round(aberto.btH)}px)`);
+      await p.screenshot({ path: path.join(out, `evento-${w}x${h}.png`) });
+      await p.click("#avisos-eventos-lista .pendencia button"); await p.waitForTimeout(1500);
+      const depois = await p.evaluate(() => ({ aventuras: !document.querySelector("#tela-aventuras").hidden,
+        painelAberto: document.querySelector("#avisos").open }));
+      ok(depois.aventuras && !depois.painelAberto, `${tam} "Entrar no portal" leva a Aventuras e fecha o painel`);
+      await p.screenshot({ path: path.join(out, `evento-${w}x${h}-portal.png`) });
     }
     await ctx.close();
   }

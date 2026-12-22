@@ -1850,8 +1850,8 @@ async function atualizarTopo() {
   try {
     const topo = await api("/api/topo" + (cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : ""));
     aplicarTopo(topo);
-    // Só o /api/topo do lobby traz o evento: o topo da mesa (rpgTopoDaMesa) não mexe na faixa.
-    if (topo) mostrarEvento(topo.evento);
+    // Só o /api/topo do lobby traz o evento: o topo da mesa (rpgTopoDaMesa) não mexe no sininho.
+    if (topo) mostrarEvento(topo.eventos || []);
   } catch { /* o topo fica como estava */ }
 }
 function aplicarTopo(t) {
@@ -1868,22 +1868,26 @@ function aplicarTopo(t) {
   }
   atualizarHudMoedas();
 }
-// Evento sazonal no ar (app/eventos.py): a chamada do topo e a entrada do portal, uma faixa só. Quem decide se está no
-// ar é o servidor: sem o campo "evento" em /api/topo ou /api/aventuras, a faixa some.
-let eventoNoAr = null;
-function mostrarEvento(evento) {
-  const faixa = document.querySelector("#evento-chamada");
-  eventoNoAr = evento && evento.missaoId ? evento : null;
-  faixa.hidden = !eventoNoAr;
-  if (!eventoNoAr) return;
-  document.querySelector("#evento-chamada-titulo").textContent = eventoNoAr.titulo;
-  document.querySelector("#evento-chamada-texto").textContent = eventoNoAr.chamada;
-  document.querySelector("#evento-chamada-ate").textContent = eventoNoAr.ate || "";
+// Evento sazonal no ar (app/eventos.py): nada de faixa na tela (desenho do Erick, 21/12) — quem avisa é o sininho
+// do topo, que pulsa e entra na conta do selo; a lista de eventos mora no painel dele, desenhada pelo
+// renderizarSino (duelos.js), e o "Entrar no portal" de cada item abre a missão do evento. Quem decide se está
+// no ar é o servidor: sem os campos "evento"/"eventos" nas respostas, o sino fica quieto.
+let eventosNoAr = [];
+function mostrarEvento(entrada) {
+  // O /api/topo manda a lista inteira ("eventos"): ela é a foto do momento e substitui a anterior.
+  // O /api/aventuras manda o evento em destaque ("evento", um só, o mesmo do portal da Guilda): ele entra
+  // na lista sem apagar os demais que o topo já mostrou.
+  if (Array.isArray(entrada)) {
+    eventosNoAr = entrada.filter((e) => e && e.missaoId);
+  } else if (entrada && entrada.missaoId) {
+    eventosNoAr = [...eventosNoAr.filter((e) => e.id !== entrada.id), entrada];
+  }
+  window.rpgEventosNoAr = eventosNoAr;
+  const sino = document.querySelector("#avisos");
+  if (sino) sino.classList.toggle("com-evento", eventosNoAr.length > 0);
+  if (window.rpgRenderizarSino) window.rpgRenderizarSino();
 }
 window.rpgMostrarEvento = mostrarEvento;
-document.querySelector("#evento-chamada-ir").addEventListener("click", () => {
-  if (eventoNoAr) irParaAventuras(eventoNoAr.missaoId);
-});
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") atualizarTopo(); });
 
 // Bug 11: quem volta do duelo ou da campanha vê nível, XP e PV atuais no saguão, sem recarregar.
