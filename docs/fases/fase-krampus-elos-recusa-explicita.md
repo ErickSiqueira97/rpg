@@ -79,6 +79,7 @@ Ermelinda com o pedido do Tobias aberto forjava o "Elo da Roda Atolada" (caso 1)
   2 recusas = 2 elos com mão única, e o recap com o motivo real, sem a anfitriã e sem o pedido expirado.
 - Suíte focada do Krampus (`test_grupo_krampus`, `test_krampus_elos_egoismo`, `test_krampus_elos_recusa_explicita`,
   `test_krampus_escala_nivel`, `test_krampus_sem_spoiler`, `test_evento_krampus_aberto`): **87 passed**.
+- Testes de mesa, grupo e couraça (`pytest tests -k "grupo or mesa or couraca"`): **429 passed, 4 skipped**.
 - `ruff check app tests scripts`: limpo. `python scripts/catraca.py`: exit 0 (mypy no motor 0 erros).
 - Commits: `ef68107` (doc + testes vermelhos), correção + testes antigos reescritos, este checkpoint. Sem push, sem
   PR.
