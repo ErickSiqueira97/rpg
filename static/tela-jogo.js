@@ -86,7 +86,7 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
     return;
   }
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=2");
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=3");
   const m = await arvoreModulo;
   const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever, bloqueado,
     avisar: (texto) => window.say && window.say(texto) });

@@ -52,8 +52,10 @@
 .arvore .arv-refazer { min-height: var(--toque); }
 .arvore .arv-aviso { margin: 0; font-size: var(--fs-sm); color: var(--arv-ouro); }
 
-/* troncos: filtro por Via que também é o progresso (acesos/total) */
-.arvore .arv-troncos, .arvore .arv-galhos { display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.15rem; }
+/* troncos: filtro por Via que também é o progresso (acesos/total). QA do Erick (22/12): nada de fileira rolando de
+   lado com chip cortado na borda — os chips quebram a linha e ficam centrados (no computador, na tela do herói, a
+   régua do PR6 segue: alinhados à esquerda, ver o fim do arquivo). */
+.arvore .arv-troncos, .arvore .arv-galhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
 .arvore .arv-chip {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); padding: 0 0.7rem;
   border: 1px solid color-mix(in srgb, var(--c, var(--arv-ouro)) 45%, transparent); border-radius: 999px;
@@ -187,8 +189,33 @@
 #hub .arvore .arv-cabeca .tec-voltar { display: none; }
 /* No computador, na tela do herói, as Vias e os galhos aparecem inteiros (quebram a linha em vez de rolar de lado). */
 @media (min-width: 64rem) {
-  #hub .arvore .arv-troncos, #hub .arvore .arv-galhos { flex-wrap: wrap; overflow-x: visible; }
+  #hub .arvore .arv-troncos, #hub .arvore .arv-galhos { justify-content: flex-start; }
 }
+
+/* ---------------------------------------------------------------- tela cheia no celular (QA do Erick, 22/12)
+   Tela do herói: a teia sangra até as bordas da tela (sem a moldura do hub) e o palco ocupa a altura útil — a tela
+   menos a barra de baixo e a fileira da busca, que fica à vista logo acima dele para rolar a página de volta. */
+@media (max-width: 40rem) {
+  #hub .arvore { margin-inline: calc(50% - 50vw); border-radius: 0; padding-inline: 0.5rem; }
+  #hub .arvore .arv-palco { border-radius: 0; height: max(20rem, calc(100dvh - 4.6rem - env(safe-area-inset-bottom) - var(--toque) - 1.25rem)); }
+}
+/* Painel "Suas técnicas" na missão (celular e tablet, onde o painel é a folha de baixo): com a teia aberta, a folha
+   vira tela cheia, sem o respiro lateral, e o palco estica até o fim dela. O × fica por cima, no canto do cabeçalho. */
+@media (max-width: 59.99rem) {
+  .tela-jogo .coluna-painel:has(> [role="tabpanel"]:not([hidden]) > .arvore) {
+    display: flex; flex-direction: column; height: 100dvh; max-height: 100dvh; padding: 0 0 env(safe-area-inset-bottom);
+    border-top: 0; background: var(--fixo-breu);
+  }
+  .tela-jogo .coluna-painel:has(> [role="tabpanel"]:not([hidden]) > .arvore) > .folha-fechar {
+    position: absolute; top: 0.25rem; right: 0.25rem; margin: 0; float: none; z-index: 6;
+  }
+  .tela-jogo .coluna-painel > [role="tabpanel"]:not([hidden]):has(> .arvore) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore { flex: 1 1 auto; min-height: 0; grid-template-rows: auto auto auto minmax(16rem, 1fr); border-radius: 0; padding-top: 0.25rem; }
+  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore .arv-cabeca { padding-right: calc(var(--toque-fino) + 0.25rem); }
+  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore .arv-corpo { min-height: 0; }
+  .tela-jogo .coluna-painel > [role="tabpanel"] > .arvore .arv-palco { height: auto; min-height: 16rem; border-radius: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arvore .arv-fio[data-alvo], .arvore .arv-no[data-falta] .arv-pulso, .arvore .arv-estouro { animation: none; }
 }

@@ -11,6 +11,11 @@ const NS = "http://www.w3.org/2000/svg";
 const TOQUE_MUNDO = 49; // raio de toque em unidades de mundo: metade do espaço mínimo entre nós (100) − 1
 const ZOOM_ABERTURA = 0.85; // ≥ 0,45 deixa o toque com 44 px; 0,85 abre com o nome de cada nó legível
 const ZOOM_ROTULOS = 0.8;
+const ZOOM_TOQUE = 0.45; // abaixo disto o toque de um nó cai sob 44 px: a vista inicial nunca abre mais longe
+const FOLGA_ROTULO_X = 40; // meia largura do rótulo (13 letras) além do raio do nó, em unidades de mundo
+const FOLGA_CIMA = 16; // anel do ápice e insígnia acima do nó
+const FOLGA_BAIXO = 40; // rótulo de 2 linhas abaixo do nó
+const MARGEM_PX = 12; // respiro entre o começo da Via e a borda do palco
 const ZOOM_MAX = 2.4;
 const GALHOS = [["ataque", "Golpe"], ["area", "Devastação"], ["condicao", "Domínio"], ["vigor", "Guarda"],
   ["cura", "Restauração"], ["utilidade", "Ofício"], ["reacao", "Reflexo"]];
@@ -166,7 +171,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=1" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=2" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -236,8 +241,10 @@ class Teia {
     raiz.dataset.modo = this.o.modo;
     raiz.setAttribute("aria-label", "Árvore de Habilidades");
     this.raiz = raiz;
-    raiz.append(this.cabeca(), this.troncos(), this.ferramentas());
+    // Filtros em cima, a busca colada no palco (os resultados abrem por cima da teia).
+    raiz.append(this.cabeca(), this.troncos());
     if (this.o.modo === "progredir") raiz.append(this.galhos());
+    raiz.append(this.ferramentas());
     const corpo = h("div", { className: "arv-corpo" });
     this.palco = h("div", { className: "arv-palco" });
     this.svg = s("svg", { role: "group", "aria-label": "Teia da Árvore: arraste para mover, pinça ou roda para aproximar" });
@@ -253,6 +260,7 @@ class Teia {
     this.desenharMundo();
     this.ligarCamera();
     this.enquadrar();
+    this.observarTamanho();
     this.mostrarCarta();
     if (!d.usaTecnicas) this.aviso("Este herói não usa técnicas (sem Via nem reserva de energia). A teia fica só para ler.");
     else if (!d.temArvore) this.aviso("Sua Árvore abre quando a ficha migrar: por enquanto, a teia é só para ler.");
@@ -302,7 +310,7 @@ class Teia {
     linha.setAttribute("aria-label", "Troncos: filtro por Via e progresso");
     const todos = h("button", { type: "button", className: "arv-chip", textContent: "Toda a Árvore" });
     todos.setAttribute("aria-pressed", "true");
-    todos.addEventListener("click", () => { this.filtroVia = null; this.marcar(linha, todos); this.aplicarFiltros(); this.enquadrar(true); });
+    todos.addEventListener("click", () => { this.filtroVia = null; this.marcar(linha, todos); this.aplicarFiltros(); this.enquadrar(true); this.mexeu = true; });
     linha.append(todos);
     const meu = this.troncoDoHeroi();
     const ordem = [...this.dados.progresso].sort((a, b) => (a.tronco === meu ? -1 : b.tronco === meu ? 1 : 0));
@@ -509,9 +517,15 @@ class Teia {
   }
 
   // -------------------------------------------------------------- câmera: arrastar, pinça, roda
-  tamanho() {
+  medida() {
     const r = this.svg.getBoundingClientRect();
-    return { w: r.width || 360, h: r.height || 400 };
+    return { w: r.width, h: r.height };
+  }
+  tamanho() {
+    // Palco ainda oculto (painel da missão fechado, aba escondida): um tamanho de reserva; o observarTamanho
+    // refaz a vista quando o palco ganha tamanho de verdade.
+    const { w, h: alt } = this.medida();
+    return { w: w || 360, h: alt || 400 };
   }
   aplicarCamera() {
     const c = this.cam;
@@ -529,6 +543,7 @@ class Teia {
     c.x = cx - (cx - c.x) * f;
     c.y = cy - (cy - c.y) * f;
     c.k = k;
+    this.mexeu = true;
     this.aplicarCamera();
   }
   zoomNoCentro(fator) {
@@ -544,26 +559,72 @@ class Teia {
     const a = this.dados.centros[tronco];
     return { x: raio * Math.cos(a), y: raio * Math.sin(a) };
   }
-  enquadrar(tudo) {
+  // Onde a Árvore começa para o herói: os nós da camada I (círculo inicial) do tronco dele — as raízes da Via.
+  // Se couber com o nome legível, entram também os filhos diretos dessas raízes (o primeiro passo da trilha).
+  comecoDoHeroi() {
     const meu = this.troncoDoHeroi();
-    if (tudo || meu === null) {
+    if (meu === null) return null;
+    const doTronco = this.dados.nos.filter((n) => n.tronco === meu);
+    if (!doTronco.length) return null;
+    const primeira = Math.min(...doTronco.map((n) => n.camada));
+    const raizes = doTronco.filter((n) => n.camada === primeira);
+    const ids = new Set(raizes.map((n) => n.id));
+    const filhos = this.dados.nos.filter((n) => ids.has(n.preRequisito));
+    return { raizes, filhos };
+  }
+  // Caixa em unidades de mundo de um grupo de nós, com folga para a moldura (em cima) e o rótulo de 2 linhas (embaixo).
+  caixaDosNos(nos) {
+    const xs = nos.flatMap((n) => [n.x - n.r - FOLGA_ROTULO_X, n.x + n.r + FOLGA_ROTULO_X]);
+    const ys = nos.flatMap((n) => [n.y - n.r - FOLGA_CIMA, n.y + n.r + FOLGA_BAIXO]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+  }
+  zoomQueCabe(caixa) {
+    const { w, h: alt } = this.tamanho();
+    return Math.min(ZOOM_ABERTURA, (w - 2 * MARGEM_PX) / caixa.w, (alt - 2 * MARGEM_PX) / caixa.h);
+  }
+  enquadrar(tudo) {
+    this.vistaTudo = Boolean(tudo);
+    this.mexeu = false;
+    const comeco = tudo ? null : this.comecoDoHeroi();
+    if (!comeco) {
       this.centrarEm(0, 0, this.zoomMin());
       return;
     }
-    // Abre na Via do herói, no zoom em que o toque passa de 44 px e o nome se lê: a densidade se resolve com o zoom.
-    const c = this.dados.mundo.camadas;
-    const p = this.pontoDoSetor(meu, (c[0].de + c[1].de) / 2);
-    this.centrarEm(p.x, p.y, ZOOM_ABERTURA);
+    // Abre centrada no começo da Via, no zoom de abertura (toque > 44 px, nome legível) ou no que fizer o começo
+    // caber inteiro, sem nó nem rótulo cortado na borda.
+    let caixa = this.caixaDosNos([...comeco.raizes, ...comeco.filhos]);
+    if (!comeco.filhos.length || this.zoomQueCabe(caixa) < ZOOM_ROTULOS) caixa = this.caixaDosNos(comeco.raizes);
+    const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(caixa));
+    this.centrarEm(caixa.cx, caixa.cy, k);
+  }
+  // O palco muda de tamanho (painel que abre, aba que aparece, celular que gira): sem o jogador ter mexido, a vista
+  // inicial é refeita no tamanho novo; depois que ele mexeu, o ponto do centro fica no centro.
+  observarTamanho() {
+    if (!window.ResizeObserver) return;
+    this.ultimaMedida = this.medida();
+    new ResizeObserver(() => {
+      const antes = this.ultimaMedida;
+      const agora = this.medida();
+      this.ultimaMedida = agora;
+      if (!agora.w || !agora.h || (agora.w === antes.w && agora.h === antes.h)) return;
+      if (!this.mexeu || !antes.w || !antes.h) { this.enquadrar(this.vistaTudo); return; }
+      this.cam.x += (agora.w - antes.w) / 2;
+      this.cam.y += (agora.h - antes.h) / 2;
+      this.aplicarCamera();
+    }).observe(this.palco);
   }
   focarSetor(tronco) {
     const c = this.dados.mundo.camadas;
     const p = this.pontoDoSetor(tronco, (c[0].de + c[2].ate) / 2);
     this.centrarEm(p.x, p.y, Math.max(this.zoomMin(), 0.5));
+    this.mexeu = true;
   }
   focarNo(n) {
     // No celular o palco pode estar abaixo da dobra: traz a teia para a tela antes de centrar no nó.
     if (this.palco.scrollIntoView) this.palco.scrollIntoView({ block: "center" });
     this.centrarEm(n.x, n.y, Math.max(this.cam.k, 1));
+    this.mexeu = true;
   }
   ligarCamera() {
     const svg = this.svg;
@@ -587,6 +648,7 @@ class Teia {
         if (arrasto < 6) return;
         this.cam.x += agora.x - antes.x;
         this.cam.y += agora.y - antes.y;
+        this.mexeu = true;
         this.aplicarCamera();
       } else if (ponteiros.size === 2) {
         const [a, b] = [...ponteiros.values()];
@@ -774,6 +836,7 @@ class Teia {
         const altura = Math.max(...ys) - Math.min(...ys) + 220;
         const k = Math.max(this.zoomMin(), Math.min(1, w / larg, alt / altura));
         this.centrarEm((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2, k);
+        this.mexeu = true;
       }
       if (this.o.avisar && this.caminho) {
         const faltam = this.caminho.faltam.length;
@@ -857,6 +920,7 @@ class Teia {
     this.caminho = null;
     this.desenharMundo();
     this.cam = cam;
+    this.mexeu = true; // a câmera do jogador fica, mesmo que o palco mude de tamanho depois
     this.aplicarCamera();
     this.selecionado = null;
     if (sel) this.selecionar(sel);
