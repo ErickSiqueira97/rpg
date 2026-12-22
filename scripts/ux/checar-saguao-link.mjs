@@ -65,7 +65,7 @@ async function abrir(quem, [w, h], url = "/", pronto = null) {
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   if (quem) await ctx.addInitScript(([t]) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, [quem.token]);
-  const p = await ctx.newPage(); p.setDefaultTimeout(10000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
@@ -190,8 +190,11 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   // 3b) A mesa de 4 (o caso do print): com o servidor dizendo 4 lugares, os 4 assentos numa fileira, sem buraco.
   const g4 = await abrir(A, tam);
   await g4.p.route(new RegExp(`/api/grupos/${sala.id}$`), async (rota) => {
-    const r = await rota.fetch(); const d = await r.json();
-    await rota.fulfill({ response: r, json: { ...d, maxJogadores: 4, jogadores: d.jogadores.slice(0, 3) } });
+    // O app consulta a sala sozinho: uma consulta pode estar no meio quando a página fecha (sob carga, aconteceu).
+    try {
+      const r = await rota.fetch(); const d = await r.json();
+      await rota.fulfill({ response: r, json: { ...d, maxJogadores: 4, jogadores: d.jogadores.slice(0, 3) } });
+    } catch { /* página fechada no meio da consulta: nada a trocar */ }
   });
   await g4.p.evaluate((id) => window.rpgGrupo.abrir(id), sala.id);
   // A sala redesenhada com a resposta trocada (4 lugares) — antes disso a grade ainda é a de 8.
@@ -202,6 +205,7 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   ok(await semVazar(g4.p), `${tag}: a sala de 4 não vaza para o lado`);
   await g4.p.screenshot({ path: `${out}/mesa-de-4-${tag}.png` });
   ok(!g4.erros.length, `${tag} mesa de 4: sem erro de JavaScript${g4.erros.length ? " (" + g4.erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  await g4.p.unrouteAll({ behavior: "ignoreErrors" });
   await g4.ctx.close();
 
   // 4) Sala começada e sala fechada: aviso claro, sem entrar.

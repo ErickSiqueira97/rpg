@@ -152,7 +152,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
@@ -164,7 +164,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(!cartaoBotoes.length, `${tag}: Aventuras sem o cartão dos botões no topo — abre direto nas vistas e nos ranks${cartaoBotoes.length ? " (" + cartaoBotoes.join(", ") + ")" : ""}`);
 
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(800);
   const abrirRank = async (r) => { await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150); };
   const abrirVista = async (v) => { await p.evaluate((x) => document.querySelector("#aventuras-vista-" + x).click(), v); await p.waitForTimeout(250); };
@@ -407,7 +407,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   // De volta à vista dos cartões de rank (página recarregada, nenhum rank escolhido): o campo some de novo.
   await p.reload(IR); await esperar(p, LOBBY);
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(500);
   ok(!(await p.evaluate(() => document.querySelector("#aventuras-achar").checkVisibility())),
     `${tag}: de volta aos cartões de rank, o campo de busca some de novo`);
@@ -615,11 +615,11 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   const tag = `${w}x${h} depois do Farol`;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, veterano.token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = []; p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(500);
   const vistos = {};
   for (const r of "EDCBAS") {
@@ -643,7 +643,7 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
     await p.evaluate(() => { const d = document.querySelector("#jogar-aviso-deck[open]"); if (d) d.querySelector("[data-jogar-assim]").click(); });
     await esperar(p, () => Boolean(document.querySelector("dialog.confirmar[open]")) || document.querySelector("#jogo")?.checkVisibility());
     await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click());
-    await p.waitForFunction(() => document.querySelector("#jogo")?.checkVisibility(), null, { timeout: 15000 }).catch(() => {}); // máquina lenta: espera a mesa, não um tempo fixo
+    await p.waitForFunction(() => document.querySelector("#jogo")?.checkVisibility(), null, { timeout: PRAZO }).catch(() => {}); // máquina lenta: espera a mesa, não um tempo fixo
     const lista = await api("/api/sagas", null, veterano.token), sagas = Array.isArray(lista) ? lista : lista.sagas || [];
     ok(sagas.length === antes + 1 && sagas.some((x) => x.roteiroId === PROVA) && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()),
       `${tag}: "Iniciar" em Aventuras cria a aventura (${antes} → ${sagas.length}) e abre a mesa`);
@@ -659,11 +659,11 @@ for (const [w, h] of [[360, 640], [1366, 768]]) {
   await ctx.route(/\/api\/aventuras(\?|$)/, async (rota) => { const r = await rota.fetch(); const d = await r.json();
     d.ranks = { E: { liberado: false }, D: { liberado: true }, C: { liberado: false, motivo: "Conclua mais 3 aventuras do rank D para abrir o rank C." }, B: { liberado: false }, A: { liberado: false }, S: { liberado: false } };
     await rota.fulfill({ response: r, json: d }); });
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = []; p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => document.querySelector("#aventuras-ranks [data-bloqueado]"), null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => document.querySelector("#aventuras-ranks [data-bloqueado]"), null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(500);
   const trancas = await p.evaluate(() => [...document.querySelectorAll("#aventuras-ranks > button")].map((e) => e.dataset.rank + (e.querySelector(".carta-cadeado")?.checkVisibility() && /Bloqueado/.test(e.textContent) && e.getAttribute("aria-disabled") === "true" ? "x" : "")).join(" "));
   ok(trancas === "E D Cx Bx Ax Sx", `${tag}: C a S à vista com cadeado e "Bloqueado"; E e D livres (${trancas})`);
@@ -688,14 +688,14 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await api(`/api/sagas/${corrida.id}/turnos`, { abertura: true }, conta.token);
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, conta.token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = []; p.on("pageerror", (e) => erros.push(e.message));
   await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
   const cartao = '#aventuras-lista > li[data-conteudo="farol-de-vespera"]';
   const abrir = async (vista) => { await p.evaluate((v) => irParaAventuras(null, v), vista);
     await esperar(p, (v) => document.querySelector("#aventuras-vista-" + v)?.getAttribute("aria-selected") === "true"
       && /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""), vista);
-    await p.waitForFunction((s) => document.querySelector(s), cartao, { timeout: 15000 }).catch(() => {}); }; // máquina lenta: espera o cartão chegar
+    await p.waitForFunction((s) => document.querySelector(s), cartao, { timeout: PRAZO }).catch(() => {}); }; // máquina lenta: espera o cartão chegar
   // Responder espera a pergunta fechar e, no "sim", o servidor confirmar: o cartão some de Em andamento (ou a janela fecha).
   const responder = async (r) => { await p.evaluate((x) => document.querySelector(`dialog.confirmar[open] [data-resposta="${x}"]`).click(), r);
     await esperar(p, () => !document.querySelector("dialog.confirmar[open]"));
@@ -754,8 +754,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
         if (!ult || ult.foto !== foto || ult.gravura !== gravura) window.filme.push({ foto, gravura, contas, n: cartoes.length }); }
       window.filmando = requestAnimationFrame(quadro); }; quadro(); };
     window.filmar(); }, token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(15000);
-  const assentar = async () => { await p.waitForFunction(() => /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(3500); };
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
+  const assentar = async () => { await p.waitForFunction(() => /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""), null, { timeout: PRAZO }).catch(() => {}); await p.waitForTimeout(3500); };
   // Aqui o tempo fixo é de propósito: é a janela em que o filme procura uma piscada. O que muda (22/12) é que ela só
   // começa quando a lista já chegou ao filme; sob carga, 3 s contados do toque acabavam antes de a lista aparecer.
   const LISTA_NO_FILME = () => (window.filme || []).some((q) => !/^[… ]*$/.test(q.contas) || q.n);
