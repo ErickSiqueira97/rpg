@@ -46,7 +46,7 @@ async function amizade(a, b) {
 // Espera pela condição, nunca por relógio (22/12): sob carga o tempo fixo lia a tela antes da resposta do servidor
 // (o aviso do link some em 4 s e era lido a 800 ms com texto vazio). Espera até a condição valer ou o prazo estourar;
 // estourado, segue e a asserção de sempre reprova. Nenhuma asserção muda: a espera só decide QUANDO ler.
-const PRAZO = 20000;
+const PRAZO = 45000;  // generoso: só pesa quando algo está errado (sob carga pesada o servidor passou de 20 s)
 const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
 const NA_SALA = () => document.querySelector("#grupo-preparo")?.checkVisibility() === true;
 // (As condições rodam dentro da página: cada uma se basta, sem chamar as outras.)
@@ -57,7 +57,10 @@ const AVISO_OU_SALA = (re) => document.querySelector("#grupo-preparo")?.checkVis
   || [...document.querySelectorAll("[popover], .aviso, .rpg-aviso")].some((e) => e.checkVisibility() && new RegExp(re).test(e.textContent));
 
 const navegador = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-async function abrir(quem, [w, h], url = "/") {
+// `pronto`: a condição que diz que a página está pronta para ser lida (padrão: o jogo montado). Para o link de sala
+// começada ou fechada é o próprio aviso, esperado desde o carregamento: ele vive só 4 s (aviso.js) e chega logo que o
+// lobby monta, então esperar primeiro o lobby podia deixar a janela dele passar.
+async function abrir(quem, [w, h], url = "/", pronto = null) {
   const ctx = await navegador.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
@@ -69,7 +72,8 @@ async function abrir(quem, [w, h], url = "/") {
   // Sem esperar o "load" (todas as artes): sob carga ele passava dos 10 s. A prontidão é a condição logo abaixo.
   await p.goto(BASE + url, { waitUntil: "domcontentloaded", timeout: PRAZO });
   // O jogo montado: logado, o lobby à mostra; sem login, o formulário de entrar.
-  await esperar(p, () => document.querySelector("#lobby")?.hidden === false || document.querySelector("#auth-form")?.checkVisibility() === true);
+  if (pronto) await esperar(p, ...pronto);
+  else await esperar(p, () => document.querySelector("#lobby")?.hidden === false || document.querySelector("#auth-form")?.checkVisibility() === true);
   return { ctx, p, erros };
 }
 const semVazar = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -202,8 +206,7 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
 
   // 4) Sala começada e sala fechada: aviso claro, sem entrar.
   await api(`/api/grupos/${sala.id}/iniciar`, {}, A.token);
-  const d1 = await abrir(D, tam, "/?sala=" + encodeURIComponent(token));
-  await esperar(d1.p, AVISO_OU_SALA, "já começou");
+  const d1 = await abrir(D, tam, "/?sala=" + encodeURIComponent(token), [AVISO_OU_SALA, "já começou"]);
   const comecou = await aviso(d1.p);
   ok(/já começou/.test(comecou) && !(await naSala(d1.p)), `${tag}: link de sala que começou avisa e não entra ("${comecou.trim().slice(0, 80)}")`);
   await d1.p.screenshot({ path: `${out}/link-comecou-${tag}.png` });
@@ -211,8 +214,7 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   for (const q of [B, C, A]) await api(`/api/grupos/${sala.id}/sair`, {}, q.token);
   const outra = await api("/api/grupos", { historiaId: MISSAO, personagemId: A.ficha, convidados: [] }, A.token);
   await api(`/api/grupos/${outra.id}/sair`, {}, A.token);
-  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link));
-  await esperar(d2.p, AVISO_OU_SALA, "fechou");
+  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link), [AVISO_OU_SALA, "fechou"]);
   const fechou = await aviso(d2.p);
   ok(/fechou/.test(fechou) && !(await naSala(d2.p)), `${tag}: link de sala fechada avisa e não entra ("${fechou.trim().slice(0, 80)}")`);
   await d2.p.screenshot({ path: `${out}/link-fechou-${tag}.png` });

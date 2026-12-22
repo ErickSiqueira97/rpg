@@ -49,7 +49,7 @@ const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + "
 // Espera pela condição, nunca por relógio (22/12): sob carga o tempo fixo lia a tela antes da resposta do servidor.
 // Espera até a condição valer ou o prazo estourar; estourado, segue e a asserção de sempre reprova. Nenhuma asserção
 // muda: a espera só decide QUANDO ler. (As condições rodam dentro da página: cada uma se basta.)
-const PRAZO = 20000;
+const PRAZO = 45000;  // generoso: só pesa quando algo está errado (sob carga pesada o servidor passou de 20 s)
 const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
 // O jogo montado, com o lobby à mostra.
 const LOBBY = () => document.querySelector("#lobby")?.hidden === false;
@@ -234,7 +234,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
         const lis = [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].filter((li, i) => i < 4 || li.dataset.conteudo === "cripta-de-khorval");
         for (const li of lis) { li.scrollIntoView({ block: "center" });
           const img = li.querySelector(".carta-capa > img");
-          for (let i = 0; img && i < 40 && !img.naturalWidth; i++) await new Promise((f) => setTimeout(f, 50));
+          // Espera a arte decodificar (antes: 2 s fixos, que sob carga acabavam com a Cripta em 0×0). Para cedo se a imagem
+          // quebrou (baixou e não decodificou): aí a asserção reprova como sempre.
+          for (let i = 0; img && i < 450 && !img.naturalWidth && !(img.complete && img.currentSrc); i++) await new Promise((f) => setTimeout(f, 100));
           const arte = li.querySelector(".carta-capa > :is(img, svg)"), capa = li.querySelector(".carta-capa"), a = arte.getBoundingClientRect();
           const c = { w: capa.clientWidth, h: capa.clientHeight }, e = getComputedStyle(arte);
           saida.push({ id: li.dataset.conteudo, cheia: Math.abs(a.width - c.w) <= 1 && Math.abs(a.height - c.h) <= 1,
