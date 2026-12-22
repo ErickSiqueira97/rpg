@@ -47,3 +47,11 @@ versão de estático que a frente subiu numa página e esqueceu de acompanhar no
    páginas não podem pedir o mesmo arquivo com versões diferentes). Changelog alinhado para `?v=14`.
 
 Verificação da correção: test_arte_ia + test_ajustes_turno_v98 + test_eventos = 44/44 verdes locais.
+3. (achada na segunda rodada do CI) `test_ux5_visual.py::test_microanimacao_respeita_movimento_reduzido`:
+   o teste lê o ÚLTIMO bloco `@media (prefers-reduced-motion: no-preference)` do `ux.css` esperando o bloco
+   das microanimações da casa (aba-entra, brilho-ouro, brilho-recompensa). A frente criou um bloco NOVO com
+   essa mídia só para o pulso do sino, no fim do arquivo — e o teste passou a ler o bloco errado. Correção
+   no CSS, não no teste: a regra do sino entrou no bloco de movimento permitido que já existia, junto das
+   demais microanimações, e o bloco duplicado saiu (o `@keyframes sino-pulsa` ficou). Verificação:
+   test_ux5_visual + test_eventos + test_arte_ia = 31/31; e o subconjunto de 121 arquivos que leem os
+   estáticos/endpoints tocados rodou 1500 verdes com só essa falha antes da correção.

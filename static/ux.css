@@ -2137,6 +2137,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   /* Recompensa: o chip brilha quando o número sobe. */
   .hud-chip[data-brilho], .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
+  /* Sininho do evento no ar (fase-eventos-sininho): pulsa só para quem aceita movimento. */
+  body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 }
 @keyframes aba-entra { from { opacity: 0; transform: translateX(0.75rem); } to { opacity: 1; transform: none; } }
 @keyframes brilho-ouro {
@@ -2724,11 +2726,8 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 }
 
 /* Evento sazonal no ar (app/eventos.py, docs/fases/fase-eventos-sininho.md): sem faixa na tela — o sininho do
-   topo pulsa enquanto houver evento no ar (a classe com-evento, posta pelo app.js) e a lista de eventos mora
-   no painel dele, acima dos avisos. Sem evento, o sino fica quieto, sem selo de evento. */
-@media (prefers-reduced-motion: no-preference) {
-  body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
-}
+   topo pulsa enquanto houver evento no ar (a animação mora no bloco de movimento permitido, junto das demais
+   microanimações) e a lista de eventos mora no painel dele, acima dos avisos. Sem evento, o sino fica quieto. */
 @keyframes sino-pulsa { 0%, 55%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 22% { transform: rotate(-12deg); }
   34% { transform: rotate(7deg); } 44% { transform: rotate(-4deg); } }
 .avisos-subtitulo { margin: 0 0 0.2rem; font: 400 var(--fs-md)/1.2 var(--titulo); }
