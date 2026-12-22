@@ -64,3 +64,20 @@ critérios nos três tamanhos. Só a Aparência falhava — em 33 das 312 mediç
   junto, como manda a casa).
 - A frente da Loja (#381) é dona do dialog.loja: a Loja foi MEDIDA aqui (dentro da tela nos
   três tamanhos) e não foi alterada.
+
+## Rebase na main 59c3473 (22/12/2026, cura do #389)
+
+- Base nova: `59c3473` (main com #381, #387, #369, #382, #397, #398, #399 e o bot do Discord).
+- Conflitos e resolução (união das intenções, nada da main apagado):
+  - `static/ux.css` — o bloco da Licença no canto inferior direito (rodapé fixo, da main) fica
+    inteiro; logo depois entra a Aparência como camada (sem as duas regras de `margin-bottom`
+    com `--aparencia-altura`, que este PR aboliu; com `max-height` + rolagem interna e o fundo
+    travado por `html:has(...)`).
+  - `static/index.html` — `duelos.js?v=36` da main.
+  - `static/changelog.html` — `gravura.css?v=114` da main.
+  - O commit "Teste: acompanha o app.js?v=115" saiu vazio (a main já tem o mesmo pin).
+- Pins `?v=`: ficam os da main — `ux.css?v=15`, `app.js?v=115` (index.html e changelog.html).
+  Sem bump novo: o servidor troca todo `?v=` pelo hash do conteúdo na entrega
+  (`app/estaticos.py`), então o número escrito à mão não é o que derruba o cache.
+- Re-verificação: pytest de aparência/abas, ux4_secundarias, ajustes_turno_v98, cota_estaticos e
+  grupo_topo — 62 passed; ruff limpo; catraca exit 0; `checar-paineis.mjs` — 279 OK, 0 falhas.
