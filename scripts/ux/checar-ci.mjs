@@ -147,6 +147,26 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
   await p.keyboard.press("Escape");
+  // Aba Loja da barra (#394): abre a Loja por cima de Duelos sem esconder a tela de trás e, ao
+  // fechar, devolve a aba de origem. A Loja tem de continuar abrindo visível depois disso.
+  await p.evaluate(() => document.querySelector("#tela-tab-loja")?.click());
+  await p.waitForFunction(() => document.querySelector("#loja-dialog")?.open, null, { timeout: 8000 }).catch(() => {});
+  const pelaAba = await p.evaluate(() => ({
+    loja: Boolean(document.querySelector("#loja-dialog")?.checkVisibility()),
+    marcada: document.querySelector("#tela-tab-loja")?.getAttribute("aria-selected") === "true",
+    atras: !document.querySelector("#tela-duelos")?.hidden,
+  }));
+  ok(pelaAba.loja && pelaAba.marcada && pelaAba.atras, `${tag} aba Loja: abre a Loja visível, marcada, com Duelos por baixo (${JSON.stringify(pelaAba)})`);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  const depois = await p.evaluate(() => ({
+    duelos: document.querySelector("#tela-tab-duelos")?.getAttribute("aria-selected") === "true" && !document.querySelector("#tela-duelos")?.hidden,
+    fechada: !document.querySelector("#loja-dialog")?.open,
+  }));
+  await p.evaluate(() => document.querySelector("#abrir-loja")?.click());
+  await p.waitForFunction(() => document.querySelector("#loja-dialog")?.open, null, { timeout: 8000 }).catch(() => {});
+  depois.reaberta = await p.evaluate(() => Boolean(document.querySelector("#loja-dialog")?.checkVisibility()));
+  ok(depois.duelos && depois.fechada && depois.reaberta, `${tag} aba Loja: fechar volta a Duelos e a Loja reabre visível (${JSON.stringify(depois)})`);
+  await p.keyboard.press("Escape");
   // Painel de Rankings (Fase 1): a aba, o perfil público (folha) e Minha vitrine.
   await aba("rankings"); await p.waitForTimeout(900); await tela(p, erros, "rankings", "#tela-rankings .rk-abas");
   await p.evaluate(() => document.querySelector("#rk-aba-nivel")?.click()); await p.waitForTimeout(700);
