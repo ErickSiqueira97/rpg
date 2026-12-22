@@ -7,10 +7,10 @@
   <meta name="description" content="RPG de texto em português: crie seu herói, jogue sagas narradas, monte o equipamento e enfrente outros jogadores em duelos por turnos.">
   <link rel="icon" href="/static/art/moeda-runa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=113">
+  <link rel="stylesheet" href="/static/gravura.css?v=114">
   <link rel="stylesheet" href="/static/mapa.css?v=22" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=22" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=14">
+  <link rel="stylesheet" href="/static/ux.css?v=15">
   <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
@@ -1146,7 +1146,7 @@
   </dialog>
   <dialog id="ficha-aventura" class="sheet-drawer gravura" aria-labelledby="ficha-aventura-titulo">
     <header class="sheet-drawer-header">
-      <figure id="ficha-aventura-retrato" class="retrato retrato-pequeno"></figure>
+      <figure id="ficha-aventura-retrato" class="retrato retrato-ficha"></figure>
       <div>
         <h2 id="ficha-aventura-titulo">Ficha</h2>
         <p id="ficha-aventura-identidade" class="muted"></p>
@@ -1160,11 +1160,13 @@
       <summary>Retrato e corpo</summary>
       <div id="ficha-aventura-retrato-seletor"></div>
       <p id="ficha-aventura-retrato-aviso" class="retrato-aviso" role="status"></p>
-      <fieldset class="corpo-escolha" id="ficha-aventura-corpo">
-        <legend>Corpo do boneco no inventário</legend>
-        <label><input type="radio" name="corpo-aventura" value="masculino"> Masculino</label>
-        <label><input type="radio" name="corpo-aventura" value="feminino"> Feminino</label>
-      </fieldset>
+      <div class="corpo-segmentado" id="ficha-aventura-corpo" role="radiogroup" aria-labelledby="ficha-aventura-corpo-rotulo">
+        <span id="ficha-aventura-corpo-rotulo" class="corpo-segmentado-rotulo">Corpo do boneco no inventário</span>
+        <span class="pilula-segmentada">
+          <label><input type="radio" name="corpo-aventura" value="masculino"> Masculino</label>
+          <label><input type="radio" name="corpo-aventura" value="feminino"> Feminino</label>
+        </span>
+      </div>
     </details>
     <section>
       <h3>Atributos</h3>
@@ -1247,7 +1249,7 @@
   <script defer src="/static/arte-ia.js?v=10"></script>
   <script defer src="/static/arte.js?v=7"></script>
   <script defer src="/static/cosmeticos.js?v=2"></script>
-  <script defer src="/static/retrato.js?v=12"></script>
+  <script defer src="/static/retrato.js?v=13"></script>
   <script defer src="/static/aviso.js?v=4"></script>
   <script defer src="/static/inventario.js?v=28"></script>
   <script defer src="/static/mapa.js?v=22"></script>
@@ -1261,7 +1263,7 @@
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=114"></script>
+  <script defer src="/static/app.js?v=115"></script>
   <script defer src="/static/duelos.js?v=35"></script>
   <script defer src="/static/grupo.js?v=32"></script>
   <script defer src="/static/amigos.js?v=3"></script>

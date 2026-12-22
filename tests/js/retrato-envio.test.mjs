@@ -70,3 +70,67 @@ test("a foto do jogador preenche o arco sem distorcer e ancorada no topo, como a
   assert.equal(img.getAttribute("preserveAspectRatio"), "xMidYMin slice");
   assert.deepEqual(["x", "y", "width", "height"].map((a) => Number(img.getAttribute(a))), [30, 60, 240, 340]);
 });
+
+// Ficha do herói (21/12/2026): na Ficha, o seletor virou "✎ Editar foto"; a imagem atual é a carta do cabeçalho.
+test("na Ficha, sem foto do jogador: só '✎ Editar foto', sem miniatura nem texto de instrução", () => {
+  const { R, document } = retrato();
+  const alvo = document.createElement("div");
+  const escolhas = [];
+  R.montarEditarFoto(alvo, CTX, null, (e) => escolhas.push(e));
+  const botoes = alvo.querySelectorAll("button");
+  assert.deepEqual(botoes.map((b) => b.textContent.trim()), ["✎ Editar foto"]);
+  assert.equal(alvo.querySelectorAll("svg").length, 0, "nada de miniatura na seção");
+  assert.doesNotMatch(alvo.textContent, /Quem você quiser ser|padrão\)|em uso/);
+  const arquivo = alvo.querySelector("input");
+  assert.equal(arquivo.accept, "image/png,image/jpeg,image/webp");
+  let abriu = false;
+  arquivo.click = () => { abriu = true; };
+  botoes[0].click();
+  assert.ok(abriu, "o lápis abre a escolha de arquivo");
+  arquivo.files = [{ type: "image/jpeg", size: 3 * MB }];
+  arquivo.dispatch("change");
+  assert.equal(escolhas.length, 1);
+  assert.equal(escolhas[0].arquivo.size, 3 * MB);
+});
+
+test("na Ficha, com foto do jogador em uso: aparece 'Usar a gravura da raça' (ou o estudo)", () => {
+  const { R, document } = retrato();
+  const alvo = document.createElement("div");
+  const escolhas = [];
+  R.montarEditarFoto(alvo, CTX, { tipo: "upload", url: "/api/retratos/abc.jpg" }, (e) => escolhas.push(e));
+  const voltar = alvo.querySelector("button.retrato-voltar");
+  assert.equal(voltar.textContent, "Usar o estudo padrão");
+  voltar.click();
+  assert.deepEqual(escolhas, [{ galeria: "neutro" }]);
+});
+
+test("a imagem do herói é uma só: atualizar redesenha todas as figuras daquele herói", () => {
+  const { R, document } = retrato();
+  document.querySelectorAll = (sel) => document.body.querySelectorAll(sel);
+  const lista = document.createElement("figure");
+  lista.classList.add("retrato", "retrato-cartao");
+  const ficha = document.createElement("figure");
+  ficha.classList.add("retrato", "retrato-ficha");
+  const outro = document.createElement("figure");
+  document.body.append(lista, ficha, outro);
+  R.mostrar(lista, null, { ...CTX, personagemId: "h1" });
+  R.mostrar(ficha, null, { ...CTX, personagemId: "h1", nivel: 3 });
+  R.mostrar(outro, null, { ...CTX, personagemId: "h2" });
+  R.atualizar("h1", { tipo: "upload", url: "/api/retratos/novo.jpg" });
+  const usa = (fig) => fig.querySelectorAll("image").some((i) => i.getAttribute("href") === "/api/retratos/novo.jpg");
+  assert.ok(usa(lista) && usa(ficha), "lista e ficha mostram a foto nova");
+  assert.ok(!usa(outro), "outro herói não muda");
+  assert.ok(ficha.classList.contains("retrato-em-carta"), "a ficha continua carta completa");
+  assert.ok(!lista.classList.contains("retrato-em-carta"), "o cartão da lista continua compacto");
+});
+
+test("a figura da Ficha (sem retrato-pequeno) é a carta completa: moldura, numeral e placa", () => {
+  const { R, document } = retrato();
+  const fig = document.createElement("figure");
+  fig.classList.add("retrato", "retrato-ficha");
+  R.mostrar(fig, null, { ...CTX, nivel: 4 });
+  const svg = fig.querySelector("svg");
+  assert.ok(svg.classList.contains("retrato-carta"));
+  const textos = fig.querySelectorAll("text").map((t) => t.textContent);
+  assert.deepEqual(textos, ["IV", "Lia"]);
+});
