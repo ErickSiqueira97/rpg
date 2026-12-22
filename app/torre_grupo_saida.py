@@ -10,7 +10,8 @@ As regras do desenho aprovado (modo grupo, (b)) sobre os ganchos do PR 07, com a
   segue com um a menos e o chefe NÃO reescala (a escala gravada na entrada vale até o fim, R08). Quem fica não é
   tocado: nem PV/PE, nem consumíveis, nem mochila, nem marcos.
 - **Recuo individual** (``recuar``): só entre andares (R06), nunca com queda pendente na mesa; guarda 100% dos marcos
-  dele e sai com o PV/PE com que estava. Quem caiu não recua (já saiu pela queda). A mesa segue sem ele.
+  dele e sai com o PV/PE com que estava. Quem caiu não recua (já saiu pela queda). A mesa segue sem ele. Com a
+  votação do descanso aberta (PR 09), o voto dele deixa de contar e ela é apurada se os que ficaram já votaram.
 - **O último a sair encerra a subida** na mesma transação da saída dele (``encerrar_se_vazia``), com o recorde da
   mesa: se foi queda, motivo ``queda``; se foi recuo, ``recuo``. É o "encerramento só sem ativos" do Astra: a mesa
   segue com 1 sobrevivente, e a saída do anfitrião é uma saída como as outras (R12).
@@ -175,7 +176,13 @@ def recuar(store, subida_id: str, personagem_id: str, *, now: int) -> dict:
         concluir(store, subida_id, now=now)
         return resultado(store, store.torre_subida(subida_id), personagem_id)
     torre_marcos.alcancar(store, subida_id, now=now)  # o marco do andar que ele acabou de vencer vem junto
-    return _sair(store, subida_id, personagem_id, "recuar", now)
+    saida = _sair(store, subida_id, personagem_id, "recuar", now)
+    # PR 09: o voto de quem recuou deixa de contar; se os que ficaram já votaram, a votação do descanso fecha.
+    from app import torre_grupo_descanso
+
+    if torre_grupo_descanso.apurar(store, subida_id, now=now) is not None:
+        saida = resultado(store, store.torre_subida(subida_id), personagem_id)
+    return saida
 
 
 def concluir(store, subida_id: str, *, now: int) -> dict:
