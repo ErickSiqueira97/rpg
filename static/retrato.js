@@ -2,7 +2,7 @@
 // A moldura é do jogo; o rosto é do jogador: dentro do arco vai a imagem que ele enviar (quem ele
 // quiser ser). Sem imagem, um estudo de proporção em traço renascentista, neutro de propósito:
 // não impõe raça, classe nem cara. O numeral é o nível; a placa, o nome do herói.
-// API: window.rpgRetrato {desenhar, mostrar, montarSeletor}.
+// API: window.rpgRetrato {desenhar, mostrar, montarSeletor, avatar, temImagem}.
 (function () {
   var A = window.rpgArte;
   var el = A.el;
@@ -200,6 +200,13 @@
     alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto) : estudo, o));
   }
 
+  // Há imagem de verdade (a foto do jogador ou a gravura da raça)? Quem só tem o estudo de proporção
+  // responde não — é assim que o topo decide entre o rosto e a inicial do herói (fase-topo-foto-heroi).
+  function temImagem(retrato, ctx) {
+    if (retrato && retrato.tipo === "upload" && retrato.url) return true;
+    return Boolean(racaDe(retrato, ctx));
+  }
+
   // Envio (bug de 20/12/2026): a foto da câmera do celular passa de 2 MB e era recusada em silêncio.
   // Agora o aparelho reduz a foto antes de enviar: lado maior até 1280 px, em JPEG, com fundo de papel
   // no lugar da transparência. Arquivo pequeno em PNG/JPG/WEBP vai como está.
@@ -337,5 +344,5 @@
   }
 
   window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar,
-    prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida };
+    temImagem: temImagem, prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida };
 })();
