@@ -26,7 +26,7 @@ Ordem do Erick (21/12 20:06): "a cor do ES tem que ser diferente". No mesmo PR, 
   `--force`: os 10 arquivos "igual" (byte-estável). Removido o `.svg` provisório (nada mais o cita; o `-768.webp`
   falso foi sobrescrito pelo WebP real). Teto da versão cheia: 60 KB (em q80 dava 72.278 B, o maior banner do
   repositório; o guia pede 20 a 60 KB). Guarda nova em `tests/test_grimdale_natal.py`. Focados: 595/595.
-- [ ] 6. Verificação: testes focados + vizinhança + JS + ruff + catraca + checadores nas 3 resoluções com prints.
+- [~] 6. Verificação: focados, JS, ruff, catraca, checadores e prints feitos (abaixo); suíte completa rodando de novo.
 - [ ] 7. Corpo do PR atualizado + operação de merge na fila.
 
 ## Decisões
@@ -75,4 +75,23 @@ missão:
 
 ## Verificação
 
-(preenchido a cada passo)
+- Focados (eventos, grimdale, banners, arte, pinturas, peso, paleta, ux5, gerador, carrossel, aventuras, mapas,
+  névoa, ganchos, estáticos): **595/595**.
+- JS (`node --test tests/js/*.test.mjs`, o passo do CI): **291/291**.
+- `ruff check app` (0.16.9, a do CI) limpo, e também nos arquivos de `scripts/gerador` e testes tocados;
+  `python scripts/catraca.py` exit 0 (54 funções acima de 12, como antes; mypy do motor 0).
+- Suíte completa (`pytest -n 6 --dist loadfile`), primeira rodada: 5.710 passaram e 24 pularam, nenhuma falha, mas o
+  meu `timeout` de 25 min cortou em 99%. Repetida no fim (abaixo).
+- Prints (servidor com `RPG_EVENTOS=grimdale-natal@2026-12-21..2027-01-06`, herói com o Farol e a Prova feitos pela
+  `app.guilda.aplicar_prova`): cartão ES com `--rank-cor` `#4a98b6` e topo `rgb(74,152,182)`, cartão comum E com o
+  ferro `rgb(104,108,113)`, selo com `data-rank="E"`, capa com a `-768.webp` nova (768×256), detalhe "ES · Especial"
+  com `data-selo`, nos três tamanhos, sem erro de JS.
+- **Armadilha do ambiente:** outras sessões na mesma VM (worktrees `rpg-grimdale-mapa` e outros) derrubam o que
+  estiver na 8766 e sobem servidor na 8765. Isso derrubou os meus servidores no meio de uma rodada. A rodada final
+  usa portas exclusivas (8841 sem evento, 8842 com evento) e registra pid e cwd do servidor medido.
+- Checadores na árvore final, em portas exclusivas (pid e cwd do servidor conferidos = este worktree):
+  `checar-evento.mjs` **34/34** em duas rodadas seguidas (numa rodada anterior, com a VM em carga 8 por pytest de outra
+  sessão, o caso 1366 "no ar" estourou a espera fixa de 2,5 s; repetido sem mudança de código, passou);
+  `checar-aventuras.mjs` **321/321** sem evento e **321/321** com o Grimdale no ar; prints do cartão ES e do detalhe
+  nas 3 resoluções conferidos a olho.
+- Mapa do que falta: não há item desta frente em `docs/mapa-do-que-falta.md` (nada a marcar).
