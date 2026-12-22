@@ -5,6 +5,10 @@
   carteira (a taxa do Mestre, quando a camada cruza um portão, sai das Runas do herói junto com o ponto);
 - `POST /api/personagens/{id}/arvore/mestre` `{"mestre": "1"|"2"|"3", "chave"?}` — `arvore.concluir_mestre` (A12: o
   1º Mestre se conclui na formação, sem camada; é o que abre o dip para o marcial).
+- `POST /api/personagens/{id}/arvore/respec/previa` — `arvore.previa_respec`: pontos que voltam, custo, o que apaga e os
+  Mestres que deixam de valer. Não muda nada (PR4b);
+- `POST /api/personagens/{id}/arvore/respec` `{"chave"?}` — `arvore.respec`: só fora de missão (409 `em_missao` se o
+  herói tem aventura em andamento, o mesmo sinal de `rotas_comum._missao_ativa`); 1º grátis, depois Runas (PR4b).
 
 Flag desligada: as três nem são registradas (`instalar` não faz nada), então respondem como qualquer rota que não
 existe — nada do jogo de hoje muda. Recusa do motor = 400 `arvore` com o motivo dele, sem mutar a ficha nem a carteira.
@@ -15,7 +19,7 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from app.rotas_comum import _body, _erro, _user
+from app.rotas_comum import _body, _erro, _missao_ativa, _user
 from app.wallet import WalletError, chave_unica
 
 
@@ -103,6 +107,38 @@ def _rota_mestre(app, c) -> None:
         return await _acao(c, request, character_id, "Árvore: Mestre", acao)
 
 
+def _rota_respec_previa(app, c) -> None:
+    from app.arvore import previa_respec
+
+    @app.post("/api/personagens/{character_id}/arvore/respec/previa")
+    async def arvore_respec_previa(character_id: str, request: Request):
+        achado, erro = _heroi(c, request, character_id)
+        if erro is not None:
+            return erro
+        user, character = achado
+        runas = c.store.wallet_balance("personagem", character_id, "runas", c.clock())
+        em_missao = _missao_ativa(c.store, user.id, character_id) is not None
+        return previa_respec(character.sheet or {}, {"runas": runas}, em_missao=em_missao, settings=c.settings)
+
+
+def _rota_respec(app, c) -> None:
+    from app.arvore import respec
+
+    @app.post("/api/personagens/{character_id}/arvore/respec")
+    async def arvore_respec(character_id: str, request: Request):
+        achado, erro = _heroi(c, request, character_id)
+        if erro is not None:
+            return erro
+        user, _character = achado
+        if _missao_ativa(c.store, user.id, character_id) is not None:
+            return _erro(409, "em_missao", "Refazer a Árvore só fora da missão.")
+
+        def acao(sheet, satchel, _attributes, _body):
+            return respec(sheet, satchel, agora=c.clock(), settings=c.settings)
+
+        return await _acao(c, request, character_id, "Árvore: refazer", acao)
+
+
 def instalar(app, c) -> None:
     """Flag desligada: nenhuma rota é registrada (o jogo de hoje, byte a byte)."""
     if not c.settings.feature_arvore:
@@ -110,3 +146,5 @@ def instalar(app, c) -> None:
     _rota_estado(app, c)
     _rota_aprender(app, c)
     _rota_mestre(app, c)
+    _rota_respec_previa(app, c)
+    _rota_respec(app, c)

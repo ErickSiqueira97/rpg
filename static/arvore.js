@@ -283,6 +283,12 @@ class Teia {
     numeros.append(par("PE", pe + "/" + d.pe.max, "pe"));
     if (this.o.modo === "progredir") numeros.append(par("Runas", String(d.runas), "runas"));
     cab.append(numeros);
+    if (this.o.modo === "progredir" && d.temArvore) {
+      // PR4b: respec mínimo. A prévia diz o que volta e o que apaga antes de qualquer mudança.
+      const refazer = h("button", { type: "button", className: "botao-contorno arv-refazer", textContent: "Refazer a Árvore" });
+      refazer.addEventListener("click", () => this.refazer(refazer));
+      cab.append(refazer);
+    }
     return cab;
   }
 
@@ -798,6 +804,30 @@ class Teia {
     botao.disabled = true;
     try {
       const r = await pedir("/api/personagens/" + this.o.personagemId + "/arvore/mestre", { mestre: m.id, chave: "mestre-" + m.id + "-" + Date.now() });
+      this.atualizar(r.arvore);
+      if (this.o.avisar) this.o.avisar((r.linhas || []).join(" "));
+      if (this.o.aoMudar) this.o.aoMudar(r);
+    } catch (erro) {
+      botao.disabled = false;
+      if (this.o.avisar) this.o.avisar(erro.message, "erro");
+    }
+  }
+
+  async refazer(botao) {
+    const base = "/api/personagens/" + this.o.personagemId + "/arvore/respec";
+    try {
+      const previa = await pedir(base + "/previa", {});
+      if (!previa.podeFazer) { if (this.o.avisar) this.o.avisar(previa.motivo, "erro"); return; }
+      const nomes = (lista) => lista.map((x) => x.nome).join(", ");
+      const partes = ["Voltam " + previa.pontosDevolvidos + " ponto(s)."];
+      if (previa.apagam.length) partes.push("Apagam: " + nomes(previa.apagam) + ".");
+      if (previa.voltamACaminho.length) partes.push("Voltam a ser caminho de herança: " + nomes(previa.voltamACaminho) + ".");
+      if (previa.mestresPerdidos.length) partes.push("Deixam de valer: " + nomes(previa.mestresPerdidos) + ".");
+      partes.push("Herança, caminho de herança e técnicas do kit ficam.");
+      const preco = previa.custo ? previa.custo + " Runas" : "grátis (o primeiro)";
+      if (!(await this.confirmar("Refazer a Árvore?", partes.join(" ") + " Custo: " + preco + ".", "Refazer · " + preco))) return;
+      botao.disabled = true;
+      const r = await pedir(base, { chave: "respec-" + Date.now() });
       this.atualizar(r.arvore);
       if (this.o.avisar) this.o.avisar((r.linhas || []).join(" "));
       if (this.o.aoMudar) this.o.aoMudar(r);

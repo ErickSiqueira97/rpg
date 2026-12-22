@@ -682,3 +682,119 @@ def estudar_heranca(sheet: dict, tid: str, agora: int | None = None, settings: o
     if suspensao(sheet, tid):
         linhas.append(suspensao(sheet, tid))
     return {"ok": True, "linhas": linhas}
+
+
+# ------------------------------------------------------------------ PR4b: respec mínimo
+#
+# Pacote aprovado pelo Erick (Missão 7 do Astra, decisão 4): apagar SÓ os nós comprados com ponto, devolver os pontos
+# pagos inteiros, deixar herança, caminho de herança e concedidas intocados, revalidar os Mestres pelo investimento
+# que sobra e contar os respecs na ficha. O 1º é grátis; os seguintes custam a recompensa líquida mediana de um
+# contrato solo do rank atual (calibração aprovada em 21/12). Só fora de missão (quem sabe disso é a rota).
+
+CUSTO_RESPEC = {"E": 50, "D": 80, "C": 150, "B": 250, "A": 400, "S": 600}
+
+
+def respecs_feitos(sheet: dict) -> int:
+    return int(((sheet.get("arvore") or {}).get("respecs")) or 0)
+
+
+def custo_respec(sheet: dict) -> int:
+    """0 no primeiro; depois, as Runas do rank atual (sem rank = E)."""
+    from app.guilda import estado
+
+    if respecs_feitos(sheet) == 0:
+        return 0
+    return CUSTO_RESPEC[estado(sheet)["rank"] or "E"]
+
+
+def _plano_respec(sheet: dict) -> dict:
+    """O que o respec faria, sem mudar nada: os nós que apagam, os que voltam a ser caminho de herança (comprados por
+    cima de um caminho que uma herança ainda usa), os pontos devolvidos e os Mestres que deixam de valer."""
+    indice = nos()
+    arvore = sheet["arvore"]
+    acesos = dict(arvore.get("nos") or {})
+    comprados = [tid for tid, no in acesos.items() if no.get("origem") == ORIGEM_PONTO]
+    caminhos = {passo for tid, no in acesos.items() if no.get("origem") == ORIGEM_HERANCA and tid in indice
+                for passo in caminho_ate(tid, indice)}
+    voltam = [tid for tid in comprados if tid in caminhos]
+    apagam = [tid for tid in comprados if tid not in caminhos]
+    novos = {tid: no for tid, no in acesos.items() if tid not in apagam}
+    novos.update({tid: {"origem": ORIGEM_CAMINHO} for tid in voltam})
+    pagos = sum(int(indice[tid]["custo"]) if tid in indice else CUSTO_NO for tid in comprados)
+    devolvidos = min(pagos, int(arvore.get("gastos") or 0))
+    depois = {**sheet, "arvore": {**arvore, "nos": novos}}
+    feitos = mestres_concluidos(sheet)
+    mantidos: dict = {}
+    proprios = len(nos_proprios(depois, indice))
+    for mestre in MESTRES:
+        anterior = next((m for m in reversed(MESTRES) if m["camada"] < mestre["camada"]), None)
+        if (mestre["id"] in feitos and proprios >= mestre["nosProprios"]
+                and (anterior is None or anterior["id"] in mantidos)):
+            mantidos[mestre["id"]] = feitos[mestre["id"]]
+    perdidos = [m["id"] for m in MESTRES if m["id"] in feitos and m["id"] not in mantidos]
+    return {"nos": novos, "apagam": apagam, "voltam": voltam, "devolvidos": devolvidos, "mestres": mantidos,
+            "perdidos": perdidos}
+
+
+def _motivo_respec(sheet: dict, satchel: dict, em_missao: bool, settings: object | None) -> str:
+    motivo = _sem_arvore(sheet, settings)
+    if motivo:
+        return motivo
+    if em_missao:
+        return "Refazer a Árvore só fora da missão."
+    if not any(no.get("origem") == ORIGEM_PONTO for no in (sheet["arvore"].get("nos") or {}).values()):
+        return "Nada para refazer: nenhuma técnica foi comprada com ponto."
+    custo = custo_respec(sheet)
+    runas = int(satchel.get("runas") or 0)
+    if runas < custo:
+        return f"Refazer a Árvore de novo custa {custo} Runas; você tem {runas}."
+    return ""
+
+
+def previa_respec(sheet: dict, satchel: dict, em_missao: bool = False, settings: object | None = None) -> dict:
+    """Quantos pontos voltam, o custo e o que muda — sem mudar nada (nem a ficha, nem as Runas)."""
+    from app.techniques import TECNICAS
+
+    motivo = _motivo_respec(sheet, satchel, em_missao, settings)
+    base = {"ok": True, "podeFazer": not motivo, "motivo": motivo, "respecsFeitos": respecs_feitos(sheet),
+            "custo": custo_respec(sheet) if tem_arvore(sheet) else 0, "runas": int(satchel.get("runas") or 0),
+            "pontosDevolvidos": 0, "apagam": [], "voltamACaminho": [], "mestresPerdidos": []}
+    if not tem_arvore(sheet) or _sem_arvore(sheet, settings):
+        return base
+    plano = _plano_respec(sheet)
+
+    def nome(tid: str) -> dict:
+        return {"id": tid, "nome": TECNICAS[tid]["nome"] if tid in TECNICAS else tid}
+
+    return {**base, "pontosDevolvidos": plano["devolvidos"], "apagam": [nome(t) for t in plano["apagam"]],
+            "voltamACaminho": [nome(t) for t in plano["voltam"]],
+            "mestresPerdidos": [{"id": m, "nome": _mestre(m)["nome"]} for m in plano["perdidos"]]}
+
+
+def respec(sheet: dict, satchel: dict, em_missao: bool = False, agora: int | None = None,
+           settings: object | None = None) -> dict:
+    """Executa o respec: tudo ou nada, no mesmo contrato do `aprender_no` (`satchel["runas"]` é o saldo)."""
+    motivo = _motivo_respec(sheet, satchel, em_missao, settings)
+    if motivo:
+        return _erro(motivo)
+    plano = _plano_respec(sheet)
+    custo = custo_respec(sheet)
+    quando = _agora(agora)
+    arvore = sheet["arvore"]
+    _creditar_degrau(arvore, sheet)
+    arvore["nos"] = plano["nos"]
+    arvore["gastos"] = max(0, int(arvore.get("gastos") or 0) - plano["devolvidos"])
+    arvore["mestres"] = plano["mestres"]
+    arvore["respecs"] = respecs_feitos(sheet) + 1
+    arvore["historico"] = [*(arvore.get("historico") or []),
+                           {"tipo": "respec", "pontos": plano["devolvidos"], "runas": custo, "apagados": plano["apagam"],
+                            "voltaramACaminho": plano["voltam"], "mestresPerdidos": plano["perdidos"], "em": quando}]
+    if custo:
+        satchel["runas"] = int(satchel.get("runas") or 0) - custo
+    linhas = [f"Árvore refeita: {plano['devolvidos']} ponto(s) de volta"
+              + (f" (-{custo} Runas)." if custo else " (o primeiro é grátis).")]
+    if plano["perdidos"]:
+        linhas.append("Deixaram de valer: " + ", ".join(_mestre(m)["nome"] for m in plano["perdidos"])
+                      + " (o investimento na Via caiu abaixo do pedido).")
+    return {"ok": True, "linhas": linhas, "runasCobradas": custo, "pontosDevolvidos": plano["devolvidos"],
+            "apagados": plano["apagam"], "mestresPerdidos": plano["perdidos"]}
