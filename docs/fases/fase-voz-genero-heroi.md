@@ -65,4 +65,4 @@ jogo (`corpo_do_boneco` → "masculino"), o mesmo da gravura.
 - [x] Testes Python de voz sem regressão: **21/21** (`test_voz_narrador.py` +
       `test_vozes_servidor.py`). O diff não toca Python.
 - [x] `ruff check` limpo e `python scripts/catraca.py` **exit 0**.
-- [ ] Push SSH, PR aberto, op na fila.
+- [x] Push SSH conferido, PR **#377** aberto (não-draft), op `merge-377-voz-genero` na fila.
