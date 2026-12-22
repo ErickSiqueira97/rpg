@@ -2141,6 +2141,24 @@
    "lore": "Cervo da geada que guarda um altar de pedra no alto da serra; a galhada de gelo azul segura o inverno, e ele só o solta quando o fogo que acende a primavera volta ao altar.",
    "pergunta": "Por que o inverno não parte de Vau das Candeias?",
    "pista": "Vive na clareira do Altar de Gelo, acima da Garganta Branca."
+  },
+  "krampus": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Punidor antigo da noite mais longa: desce da serra com sinos presos ao corpo e uma corrente comprida para cobrar os atos que a vila preferiu esquecer. A corrente foi forjada elo a elo pelos invernos de egoísmo de Vau das Candeias — e é ela que o segura de pé quando o golpe devia derrubá-lo.",
+   "pergunta": "O que segura o Krampus de pé quando o golpe devia derrubá-lo?",
+   "pista": "Ele espera no Círculo de Correntes, na encosta acima de Vau das Candeias; quando ele se move, os sinos pendurados na mata respondem."
+  },
+  "correntado": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Um dos levados de invernos antigos, que nunca voltou para casa: o Krampus o mantém acorrentado a seu serviço, e ele arrasta as correntes pela encosta sem lembrar o próprio nome.",
+   "pergunta": "Quem era o correntado antes de a corrente o tomar?",
+   "pista": "Sai do escuro perto do Círculo de Correntes; a corrente arrasta na neve antes de ele aparecer."
   }
  },
  "rotina": {
