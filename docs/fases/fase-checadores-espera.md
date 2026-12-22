@@ -38,7 +38,16 @@ com **todas as CPUs ocupadas** por laços de carga (`tmp-testes/espera/cinco.sh`
   de 10 s e estourou — mesma família de espera fixa. Nos dois checadores a navegação passa a esperar o DOM
   (`domcontentloaded`, prazo 20 s); a prontidão de verdade é a condição seguinte (lobby à mostra ou formulário de entrar).
   A bateria interrompida não conta (as corridas seguintes pegariam o arquivo novo); refeita do zero no passo 3.
-- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` sob carga (em paralelo com as do aventuras, `provas.sh`).
+- [x] 2c. Achados na 2ª bateria (os dois em paralelo + carga cheia + outra sessão na máquina), também da família:
+  o aviso "já começou" chegou **depois** de 20 s (a captura mostra o texto certo logo após a leitura vazia) → prazo
+  sobe para **45 s** (só pesa quando algo está errado); o aviso vive 4 s, então para os links de sala começada/fechada
+  a espera por ele começa já no carregamento, não depois do lobby; e dois laços dentro da página do aventuras tinham
+  prazo fixo — a arte da capa (40 × 50 ms = 2 s; a Cripta saiu 0×0) e a janela animada (60 × 50 ms = 3 s) — agora
+  até 45 s, parando cedo se a imagem quebrar (a asserção reprova como sempre). Bateria interrompida, não conta.
+  No meio dela o `/tmp` (tmpfs de 512 MB) encheu com o `pytest-of-root` de outra sessão (não apagado); as provas
+  passam a usar `TMPDIR=../tmp-testes/espera/tmp`.
+- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` sob carga (em paralelo com as do aventuras, `provas.sh`,
+  versão `87debfc`).
 - [x] 4. `checar-aventuras`, semente: a escrita do Farol concluído no banco agora (a) exige a ficha do veterano,
   (b) lê e grava numa transação só (`BEGIN IMMEDIATE`) com novas tentativas se o banco estiver ocupado, (c) diz o
   porquê quando a ficha não está no banco (servidor gravando em outro `DATABASE_PATH`), e (d) só segue quando o
