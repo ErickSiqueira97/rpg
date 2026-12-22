@@ -858,9 +858,8 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 .gravura .retrato-envio small { margin-top: 0.15rem; font: 400 var(--fs-min)/1.2 var(--texto); color: var(--tinta-suave); }
 .gravura .retrato-envio:focus-within span { outline: 2px solid var(--foco); outline-offset: 2px; }
 
-/* Na gaveta da ficha: retrato menor ao lado do nome. */
+/* Na gaveta da ficha: a carta do herói ao lado do nome (tamanho em ux.css, .retrato-ficha). */
 #ficha-aventura .sheet-drawer-header { display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: start; }
-#ficha-aventura .retrato-pequeno { width: 5.25rem; }
 #ficha-aventura .retrato-trocar { margin: 0.5rem 0 0; }
 #ficha-aventura .retrato-trocar > summary { font-style: italic; color: var(--tinta-suave); }
 /* Aviso do envio do retrato, dentro da ficha (o #status da página fica atrás do modal). Só texto, sem caixa. */
