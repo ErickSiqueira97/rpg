@@ -45,6 +45,12 @@ fixa a porta 8765 no código: rodou uma cópia com a porta trocada, nada mais).
   (não se afrouxa); o conserto do CSS é outra frente.
 - [ ] 4. `checar-campanha-rank`: reescrito com o repin (ver o cabeçalho do arquivo). 1ª corrida: 360×740 inteiro OK
   até o `ENOSPC`. Falta: duas corridas verdes.
-- [ ] 5. `checar-prova-aviso`
+- [x] 5. `checar-prova-aviso`: reescrito pelo caminho novo (A: Prova só com a abertura; B: Prova com um turno; C: herói
+  novo) e repinado: "um botão da Prova por tela" → nenhum botão/aviso da Prova fora do cartão dela e a Prova num cartão só
+  no rank E (#368/#379); CTA "Continuar missão"/"Preparar e iniciar" → `#prep-iniciar` da janela ("Continuar"/"Iniciar",
+  #357); "Detalhes acima do CTA fixo" → corpo da janela acima do rodapé preso e CTA à vista sem rolar; "Enquanto isso" →
+  cartão em Em andamento com os 7 títulos (título agora inteiro, sem corte). Achado no conserto: o `api()` que espalha o
+  JSON num objeto zerava a contagem de `GET /api/sagas` (lista) e "Agora não não cria" passava por acaso; corrigido, e a
+  contagem exige a lista. **Duas corridas: 70 OK / 0 FALHA.**
 - [ ] 6. `checar-sobras`
 - [ ] 7. `RESUMO.md` com a tabela e os placares.
