@@ -10,9 +10,8 @@ aqui ficam só as rotas, no mesmo padrão do ``/favicon.ico``.
   navegação falha sem internet.
 - ``/pwa-register.js``: registra o sw.js.
 - ``/icons/<nome>.png``: só os quatro ícones do manifesto; qualquer outro nome é 404.
-
-O ``/.well-known/assetlinks.json`` fica de fora de propósito: o fingerprint só existe depois da primeira
-subida no Play Console.
+- ``/.well-known/assetlinks.json``: o Digital Asset Links com o SHA-256 do certificado de assinatura do app
+  no Google Play — é ele que faz o TWA abrir em tela cheia, sem a barra do navegador.
 """
 
 from __future__ import annotations
@@ -37,6 +36,10 @@ def instalar(app) -> None:
     @app.api_route("/pwa-register.js", methods=["GET", "HEAD"], include_in_schema=False)
     async def registro():
         return FileResponse(f"{PWA}/pwa-register.js", media_type="application/javascript", headers=SEM_CACHE)
+
+    @app.api_route("/.well-known/assetlinks.json", methods=["GET", "HEAD"], include_in_schema=False)
+    async def assetlinks():
+        return FileResponse(f"{PWA}/assetlinks.json", media_type="application/json", headers=SEM_CACHE)
 
     @app.api_route("/icons/{nome}", methods=["GET", "HEAD"], include_in_schema=False)
     async def icone(nome: str):

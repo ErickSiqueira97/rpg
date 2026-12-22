@@ -102,5 +102,14 @@ async def test_pagina_base_referencia_manifesto_tema_icones_e_registro(client):
 
 
 @pytest.mark.asyncio
-async def test_assetlinks_fica_de_fora_ate_existir_o_fingerprint(client):
-    assert (await client.get("/.well-known/assetlinks.json")).status_code == 404
+async def test_assetlinks_servido_com_o_fingerprint_de_assinatura_do_play(client):
+    r = await client.get("/.well-known/assetlinks.json")
+    assert r.status_code == 200
+    (entrada,) = r.json()
+    assert entrada["relation"] == ["delegate_permission/common.handle_all_urls"]
+    alvo = entrada["target"]
+    assert alvo["namespace"] == "android_app"
+    assert alvo["package_name"] == "br.com.rpgmultiverso"
+    assert alvo["sha256_cert_fingerprints"] == [
+        "35:D3:FA:2C:EC:41:D5:D6:AD:74:E3:70:FE:FC:8F:74:9C:5A:BE:07:95:71:43:90:D9:FA:19:52:E2:2F:BF:2D"
+    ]
