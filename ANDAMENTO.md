@@ -125,8 +125,23 @@ idêntica. 360 e 412 verdes (cadastros 4 e 5). Determinística com banco novo.
 1. Receita do cabeçalho com `CADASTRO_MAX_POR_IP=100` (o mesmo do ci.yml; padrão já usado por checar-pos-partida,
    checar-rankings, checar-saguao-link etc.). Regra de produção (`LimiteCadastro`, 5/h) intocada.
 2. `cadastrar()`: todo cadastro do roteiro passa por ele; sem token → `FALHA semente: o servidor recusou o cadastro de X
-   ({"erro":"muitos_cadastros",...}) — suba o servidor com CADASTRO_MAX_POR_IP=100` e sai 1 na hora. Nunca mais um
+   ({"codigo":"muitos_cadastros",...}) — suba o servidor com CADASTRO_MAX_POR_IP=100` e sai 1 na hora. Nunca mais um
    "(undefined)" disfarçado de defeito de tela.
 Escolha: NÃO reduzi as contas (reusar uma conta nos 3 tamanhos do abandonar caberia em 4 < 5 só com banco novo; com
 banco reusado na mesma hora quebraria igual) — o ambiente certo é o do CI, e o erro alto cobre o resto.
 Próximo: controle negativo (TETO=5 → falha alta na semente) + ≥5 verdes com teto 100 (sequência fiel do CI incluída).
+
+## Validação (depois da correção)
+- 602 controle negativo (TETO=5, checador corrigido): `FALHA semente: o servidor recusou o cadastro de ...d1366
+  ({"codigo":"muitos_cadastros",...})`, rc=1 — o mesmo estado agora se nomeia. ✔
+- Laço A `repetir.sh 611 615 8791` (teto 100, banco novo, 2 laços em paralelo, load 3–5): **5/5 verdes** (365–419 s),
+  18/18 asserções do abandonar OK em cada.
+- Laço B `sequencia-ci.sh 2` e `3` (fiel ao CI, um servidor/banco): 25 cadastros, **0 × 429**; abandonar 18/18 OK nas duas.
+  ci-2: aventuras, saguão-link e heróis-técnicas verdes. ci-3: aventuras com 1 falha de OUTRA família (abaixo), saguão-link
+  com 1 falha ("link de sala fechada avisa e não entra"), heróis verde. checar-ci: "#lobby aparece" (375-light / 1280-dark)
+  nas 3 sequências — local, fora do alvo.
+- Outra família no mesmo checador (NÃO corrigida aqui, fica nomeada): espera fixa onde devia esperar a condição.
+  (a) busca do rank: `p.fill` + 600 ms contra debounce de 200 ms + redesenho (static/aventuras.js:705) → ci-3, 1366, lista
+  ainda sem filtrar; (b) "Livro dos Achados abre no rank tocado (undefined, 0 grupo)" — 6 vezes em ~25 corridas sob carga.
+  Nada no jogo limpa a busca sozinho (só toque em rank/vista e abrirConteudo).
+FECHADO: RESUMO.md + docs/fases/fase-checador-aventuras.md.
