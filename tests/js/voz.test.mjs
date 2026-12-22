@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   limparParaFala, dividirFrases, frasesParaFalar, separarFalas, dramatizar, escolherVoz, vozesPtBr, normalizarPrefs, criarNarrador,
-  criarServidorSynth, FalaServidor,
+  criarServidorSynth, FalaServidor, ganchoDoDado,
 } from "../../static/voz.js";
 
 class FalaFalsa {
@@ -94,6 +94,64 @@ test("vozes: prefere pt-BR, aceita a salva pelo nome e nunca o português de Por
   assert.equal(escolherVoz(VOZES, "").name, "Google português do Brasil");
   assert.equal(escolherVoz(VOZES, "Voz de outro celular").name, "Google português do Brasil");
   assert.equal(escolherVoz([{ name: "Portugal", lang: "pt-PT" }, { name: "English", lang: "en-US" }], ""), null);
+});
+
+test("vozes: sem nome salvo, a voz de rede ganha da local marcada como padrão", () => {
+  const vozes = [
+    { name: "Voz compacta do aparelho", lang: "pt-BR", localService: true, default: true },
+    { name: "Português (Brasil)", lang: "pt-BR", localService: false },
+  ];
+  assert.equal(escolherVoz(vozes, "").name, "Português (Brasil)");
+  // Mas a salva pelo nome continua mandando.
+  assert.equal(escolherVoz(vozes, "Voz compacta do aparelho").name, "Voz compacta do aparelho");
+});
+
+test("gancho do dado: os números do motor viram frase de narrador, com o tema na pontuação", () => {
+  const teste = { tipo: "teste", rotulo: "Percepção", dados: [18], modo: "normal", natural: 18, total: 21, cd: 15, alvo: "CD", resultado: "sucesso", critico: false };
+  assert.equal(ganchoDoDado(teste), "Teste de Percepção. O dado rolou 18. Total 21 contra CD 15. Sucesso!");
+  const critico = { ...teste, natural: 20, total: 24, resultado: "sucesso", critico: true };
+  assert.equal(ganchoDoDado(critico), "Teste de Percepção. O dado rolou 20. Total 24 contra CD 15. Vinte natural! É um crítico!");
+  const falhaCritica = { ...teste, natural: 1, total: 4, resultado: "falha" };
+  assert.equal(ganchoDoDado(falhaCritica), "Teste de Percepção. O dado rolou 1. Total 4 contra CD 15. Um no dado… Falha crítica.");
+  const ataque = { tipo: "ataque", rotulo: "Ataque", dados: [14], modo: "vantagem", natural: 14, total: 19, cd: 15, alvo: "CA", resultado: "acerto", critico: false };
+  assert.equal(ganchoDoDado(ataque), "Ataque. O dado rolou 14, com vantagem. Total 19 contra CA 15. Acerto!");
+  // Sem rolagem de teste/ataque, ou sem dados, não há gancho.
+  assert.equal(ganchoDoDado(null), "");
+  assert.equal(ganchoDoDado({ tipo: "tecnica", dados: [10] }), "");
+  assert.equal(ganchoDoDado({ tipo: "teste", dados: [] }), "");
+});
+
+test("gancho do dado: ataque extra ganha um gancho por golpe", () => {
+  const golpe = (natural, total, resultado) => ({ tipo: "ataque", rotulo: "Ataque", dados: [natural], modo: "normal", natural, total, cd: 15, alvo: "CA", resultado, critico: false });
+  const resumo = { ...golpe(14, 19, "acerto"), golpes: [golpe(14, 19, "acerto"), golpe(3, 8, "errou")] };
+  const gancho = ganchoDoDado(resumo);
+  assert.ok(gancho.startsWith("Primeiro golpe: Ataque."));
+  assert.ok(gancho.includes("Segundo golpe: Ataque."));
+  assert.ok(gancho.includes("Errou."));
+});
+
+test("dado no narrador: o gancho sai antes da prosa e o final não repete nem corta o gancho", () => {
+  const { n, synth } = narradorLigado();
+  n.dado({ tipo: "teste", rotulo: "Atletismo", dados: [19], modo: "normal", natural: 19, total: 24, cd: 13, alvo: "CD", resultado: "sucesso", critico: false });
+  assert.deepEqual(synth.faladas, ["Teste de Atletismo."]);
+  n.rascunho("Você cruza o lago. O gelo ");
+  synth.terminarTudo();
+  n.final("Você cruza o lago. O gelo cede na borda.");
+  synth.terminarTudo();
+  assert.deepEqual(synth.faladas, [
+    "Teste de Atletismo.", "O dado rolou 19.", "Total 24 contra classe de dificuldade 13.", "Sucesso!",
+    "Você cruza o lago.", "O gelo cede na borda.",
+  ]);
+  assert.equal(n.estado(), "parado");
+});
+
+test("dado com a voz desligada não enfileira nada", () => {
+  const synth = synthFalso();
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth, Utterance: FalaFalsa, prefs: { ligada: false } });
+  n.usarVozes(VOZES);
+  n.dado({ tipo: "teste", rotulo: "Furtividade", dados: [10], natural: 10, total: 12, cd: 12, alvo: "CD", resultado: "sucesso" });
+  n.final("A cena segue.");
+  assert.deepEqual(synth.faladas, []);
 });
 
 test("preferências: velocidade e tom dentro da faixa, desligada por padrão", () => {
@@ -247,7 +305,8 @@ test("servidor: toca frase a frase no mesmo <audio> e já pede a próxima", asyn
   n.final("Um. Dois. Três.");
   await espera();
   assert.deepEqual(audio.tocados, ["blob:Um."]);
-  assert.deepEqual(pedidos, ["kokoro/pf_dora/1.1:Um.", "kokoro/pf_dora/1.1:Dois."]); // a 2ª já foi pedida
+  // A fila se aquece com até 3 frases: a 2ª e a 3ª já foram pedidas enquanto a 1ª toca.
+  assert.deepEqual(pedidos, ["kokoro/pf_dora/1.1:Um.", "kokoro/pf_dora/1.1:Dois.", "kokoro/pf_dora/1.1:Três."]);
   audio.terminar(); await espera();
   audio.terminar(); await espera();
   assert.deepEqual(audio.tocados, ["blob:Um.", "blob:Dois.", "blob:Três."]);
@@ -255,6 +314,16 @@ test("servidor: toca frase a frase no mesmo <audio> e já pede a próxima", asyn
   audio.terminar(); await espera();
   assert.equal(n.estado(), "parado");
   assert.deepEqual(reserva.faladas, []);
+});
+
+test("servidor: frase curta não espera a síntese da seguinte (janela de 3 já a pediu)", async () => {
+  const { n, audio, pedidos } = narradorServidor();
+  n.final("Um. Dois. Três. Quatro.");
+  await espera();
+  // Antes de a 1ª acabar, as três seguintes já entraram em pedido: nenhuma espera a sua vez.
+  assert.deepEqual(pedidos.map((p) => p.split(":")[1]), ["Um.", "Dois.", "Três.", "Quatro."]);
+  audio.terminar(); await espera();
+  assert.deepEqual(audio.tocados, ["blob:Um.", "blob:Dois."]);
 });
 
 test("servidor falhou (modelo baixando): a frase sai na voz do aparelho e avisa uma vez", async () => {
