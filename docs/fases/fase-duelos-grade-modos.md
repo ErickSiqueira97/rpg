@@ -63,3 +63,14 @@ No computador e no 412×892 a aba inteira — cartões + "Seus duelos" — cabe 
   `selecaoUnica`, anterior a esta frente) — o checador aceita um dos dois à vista.
 - Os `?v=` de `gravura.css`/`ux.css` no index.html foram adiantados à mão; a camada de estáticos
   (`app/estaticos.py`) reescreve a versão pelo conteúdo no deploy, então o número é só convenção local.
+
+## Rebase sobre a main 59c3473 (cura do #385, 22/12)
+
+- Conflitos só de pin `?v=` (`ux.css` no index e no changelog); ficou o pin da main em cada passo. O commit
+  que só subia os pins nas páginas ficou vazio frente à main e saiu do histórico.
+- `duelos.js`, `gravura.css`, `ux.css` e o HTML fundiram sozinhos: a main (#372/#397/#399 e vizinhas) mexeu
+  no sino/eventos e em outras telas, sem tocar nos blocos de Duelos.
+- Pins re-aplicados num commit próprio sobre a main: `gravura.css ?v=115`, `ux.css ?v=16`,
+  `duelos.js ?v=37` (o duelos.js não tinha bump no PR original; entra porque o conteúdo muda).
+- Re-verificação: 53 testes de Duelos/guardas (incl. `test_fase41_aventuras`) + 813 da vizinhança que lê
+  esses estáticos, verdes; ruff limpo; `scripts/catraca.py` exit 0. O veredito completo é o CI do head novo.
