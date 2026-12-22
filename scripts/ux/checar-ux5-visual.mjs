@@ -50,7 +50,7 @@ await api(`/api/duelos/${duelo.id}/aceitar`, { personagemId: B.ficha }, B.token)
 const EXCECOES = [
   "[role=tab]", "[role=tablist] *", ".segmentado *",                       // abas e seletor segmentado
   ".chip-escolha", ".tec-filtro", ".loja-filtro", ".inv-filtro", ".loja-mais-filtros *", // chips de filtro
-  ".hud-heroi", ".hud-moedas", ".avisos > summary", "#menu-conta > summary", ".menu-conta-lista *", // HUD e menu da conta
+  ".hud-heroi", ".avisos > summary", "#menu-conta > summary", ".menu-conta-lista *", // HUD e menu da conta
   ".carrossel-bolinha", ".carrossel-seta",                                   // navegação do carrossel (setas e bolinhas)
   ".ficha-nome", ".inv-espaco", ".inv-celula", ".inv-ampliar", ".tec-carta", ".tec-mao-carta", ".medalha-tile",
   ".loja-cartao-abrir", ".saguao-assento-botao", ".bestiario-grade *", ".stat-tile", ".amigo-cartao .avatar",
@@ -179,17 +179,8 @@ for (const [w, h] of TAMANHOS) {
   }
   const animaAba = await p.evaluate(() => getComputedStyle(document.querySelector("#hub-painel-missao")).animationName);
   ok(animaAba === "aba-entra", `${tam} troca de aba desliza (${animaAba})`);
-  const brilho = await p.evaluate(async () => {
-    const el = document.querySelector("#hud-diamantes"); const antes = Number(el.dataset.valor || el.textContent) || 0;
-    window.rpgHudDiamantes(antes + 7);
-    await new Promise((r) => setTimeout(r, 120));
-    const meio = { brilho: el.closest(".hud-chip").hasAttribute("data-brilho"), texto: el.textContent };
-    await new Promise((r) => setTimeout(r, 900));
-    const fim = el.textContent;
-    window.rpgHudDiamantes(antes);
-    return { ...meio, fim, alvo: String(antes + 7) };
-  });
-  ok(brilho.brilho && brilho.fim === brilho.alvo, `${tam} HUD: o número sobe até ${brilho.alvo} com brilho (meio "${brilho.texto}", fim "${brilho.fim}")`);
+  // O contador animado dos Diamantes morava no chip do topo; com as moedas fora do topo (22/12), a
+  // animação de saldo é assunto do título da Loja, conferida pela frente da Loja.
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
 
   // ------------------------------------------------------------------ Saga e Aventuras (cartões por rank)
@@ -219,7 +210,7 @@ for (const [w, h] of TAMANHOS) {
   await medirTela(p, "Amigos");
 
   // ------------------------------------------------------------------ Loja (6 abas) e Perfil
-  await p.evaluate(() => document.querySelector("#abrir-loja").click()); await p.waitForTimeout(900);
+  await p.evaluate(() => window.abrirLoja()); await p.waitForTimeout(900);
   const loja = await p.evaluate(abasPilula, "#loja-dialog .loja-abas");
   ok(loja && loja.pilula && loja.icones && loja.n === 6 && !loja.cortadas.length, `${tam} Loja: 6 abas em pílula com ícone, nenhuma cortada (${JSON.stringify(loja)})`);
   const filtros = await p.evaluate(() => { const f = [...document.querySelectorAll("#mesa-filtros > button")].filter((b) => b.checkVisibility());

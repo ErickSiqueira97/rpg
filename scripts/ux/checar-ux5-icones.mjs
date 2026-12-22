@@ -155,7 +155,7 @@ for (const [w, h] of TAMANHOS) {
   await p.screenshot({ path: `${out}/amigos-${tam}.png` });
 
   // ---------------------------------------------------------------- I5: fechar, em todo diálogo
-  await p.evaluate(() => document.querySelector("#abrir-loja").click()); await p.waitForTimeout(900);
+  await p.evaluate(() => window.abrirLoja()); await p.waitForTimeout(900);
   await fechar("loja", "#loja-dialog");
   await p.evaluate(() => document.querySelector("#fechar-loja").click()); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector("#abrir-perfil").click()); await p.waitForTimeout(900);

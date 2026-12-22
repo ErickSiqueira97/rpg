@@ -37,7 +37,9 @@ def test_card_de_heroi_tem_um_botao_principal_e_loja_fica_num_lugar_so():
     assert corpo.count('document.createElement("button")') == 3
     assert corpo.count('className = "ficha-apagar"') == 1
     assert '"Jogar"' in corpo and '"Mochila"' not in corpo and '"Nova missão"' not in corpo
-    assert HTML.count('id="abrir-loja"') == 1 and "hub-abrir-loja" not in HTML
+    # A Loja é uma janela só, aberta pelos caminhos contextuais (window.abrirLoja): o botão de moedas do
+    # topo saiu em 22/12, a pedido do Erick — o topo é só herói e sino.
+    assert 'id="abrir-loja"' not in HTML and "hub-abrir-loja" not in HTML
 
 
 def test_semantica_main_e_descricao():

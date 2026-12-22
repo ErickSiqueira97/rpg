@@ -29,7 +29,7 @@ for (const [w, h] of tamanhos) {
   p.on("pageerror", (e) => falha(onde, String(e)));
   await p.goto(BASE + "/"); await p.waitForTimeout(2500);
   if (await p.evaluate(() => !document.querySelector("#jogo").hidden)) { await p.click("#inicio"); await p.waitForTimeout(1200); }
-  await p.evaluate(() => document.querySelector("#abrir-loja").click());
+  await p.evaluate(() => window.abrirLoja());
   await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelector("#loja-tab-equipamentos").click());
   await p.waitForTimeout(800);

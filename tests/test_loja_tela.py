@@ -24,9 +24,12 @@ def test_loja_e_uma_janela_com_abas_e_grade():
     # Uma loja só: as cinco abas de Runas dividem um painel e a cidade não tem mais lista própria.
     for aba in ("equipamentos", "pocoes", "pergaminhos", "aventura", "servicos"):
         assert f'data-aba="{aba}"' in janela and f'id="loja-tab-{aba}"' in janela
-    assert 'id="cidade-loja"' not in HTML and 'id="hub-tab-loja"' not in HTML and 'id="hub-abrir-loja"' not in HTML  # Loja num lugar só: o botão do topo
+    assert 'id="cidade-loja"' not in HTML and 'id="hub-tab-loja"' not in HTML and 'id="hub-abrir-loja"' not in HTML  # Loja num lugar só: a janela
     assert "loja-ir-cidade" not in HTML and "loja-ir-cidade" not in APP
-    assert 'id="abrir-loja"' in HTML.split('<div class="barra-superior">', 1)[1].split("</div>", 1)[0]
+    # O botão das moedas do topo saiu (22/12, pedido do Erick): a barra superior não abre a Loja; quem abre
+    # é window.abrirLoja, chamado dos caminhos contextuais (Técnicas, fluxo Pro).
+    assert 'id="abrir-loja"' not in HTML.split('<div class="barra-superior">', 1)[1].split("</div>", 1)[0]
+    assert "async function abrirLoja(" in APP
 
 
 def test_colecao_carrega_so_ao_abrir_e_libera_a_previa():

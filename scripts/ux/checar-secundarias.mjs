@@ -74,12 +74,12 @@ for (const [w, h] of TAMANHOS) {
     await semRolagem(p, "aparência aberta");
     const a = await p.evaluate(() => {
       const r = (s) => { const el = document.querySelector(s); if (!el || !el.checkVisibility()) return null; const x = el.getBoundingClientRect(); return { left: x.left, right: x.right, top: x.top, bottom: x.bottom }; };
-      return { painel: r(".aparencia-painel"), avatar: r("#menu-conta > summary"), loja: r("#abrir-loja"),
+      return { painel: r(".aparencia-painel"), avatar: r("#menu-conta > summary"), sino: r("#avisos-sino"),
         amostras: document.querySelectorAll(".aparencia-painel .amostra-cor").length,
         qualidade: document.querySelectorAll("#mesa-qualidade + .chips-escolha .chip-escolha").length };
     });
     ok(a.amostras === 4 && a.qualidade === 5, `${tam} aparência: ${a.amostras} amostras de tinta e ${a.qualidade} chips de dados`);
-    ok(a.painel && a.avatar && a.loja && !cruza(a.painel, a.avatar) && !cruza(a.painel, a.loja), `${tam} aparência: abre pelo menu da conta e não cobre o avatar nem a Loja`);
+    ok(a.painel && a.avatar && a.sino && !cruza(a.painel, a.avatar) && !cruza(a.painel, a.sino), `${tam} aparência: abre pelo menu da conta e não cobre o avatar nem o sino`);
     const t = await p.evaluate(() => { document.querySelector('.amostra-cor[data-tinta="violeta"]').click(); const v = document.documentElement.dataset.tinta;
       document.querySelector('.amostra-cor[data-tinta="sepia"]').click(); return v; });
     ok(t === "violeta", `${tam} aparência: tocar a amostra troca a tinta (${t})`);

@@ -206,7 +206,7 @@ for (const [w, h] of TAMANHOS) {
   }
 
   // ---------------------------------------------------------------- Loja → Visuais
-  await p.evaluate(() => document.querySelector("#abrir-loja").click()); await p.waitForTimeout(1500);
+  await p.evaluate(() => window.abrirLoja()); await p.waitForTimeout(1500);
   const colLoja = await p.evaluate(colunas, "#mesa-encaixes");
   const quadrada = await p.evaluate(() => { const m = document.querySelector("#mesa-encaixes .loja-cartao-abrir .loja-miniatura"); if (!m) return false; const r = m.getBoundingClientRect(); return Math.abs(r.width - r.height) <= 2; });
   ok(celular ? colLoja === 2 : colLoja >= 4, `${tam} Loja → Visuais: ${colLoja} colunas`);

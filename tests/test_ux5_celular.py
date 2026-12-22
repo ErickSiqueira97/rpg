@@ -75,10 +75,17 @@ def test_hud_desliza_e_respeita_menos_movimento():
     assert "requestAnimationFrame(() => requestAnimationFrame(" in corpo
 
 
-def test_status_do_jogo_ganha_linha_propria_no_topo():
-    css = _ux5()
-    assert "body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css
-    assert re.search(r"#status:not\(:empty\) \{ flex: 1 0 100%; order: 3;", css)
+def test_status_do_jogo_e_notificacao_no_canto_inferior():
+    # 22/12 (QA do Erick no computador): o recado do jogo não ganha mais uma linha no topo — é a
+    # notificação fixa do canto inferior direito, que some sozinha em 5 s. No celular com o lobby
+    # aberto ela nasce acima da barra fixa de abas. O canto é UMA constante no app.js.
+    css = _ler("gravura.css")
+    assert "#status { position: fixed; bottom: 1rem;" in css
+    assert '#status[data-canto="direita"] { right: 1rem; }' in css
+    assert "body:has(#lobby:not([hidden])) #status { bottom: calc(4.6rem" in css
+    js = _ler("app.js")
+    assert 'const STATUS_CANTO = "direita";' in js and "const STATUS_DURACAO_MS = 5000;" in js
+    assert "statusTimer = setTimeout(() => say(\"\"), STATUS_DURACAO_MS);" in js
 
 
 def test_verificador_de_celular_cobre_as_telas_e_as_duas_resolucoes():

@@ -14,20 +14,21 @@ def _ler(nome: str) -> str:
 
 def test_barra_de_cima_e_hud_de_jogo():
     html = _ler("index.html")
-    for id_ in ('id="hud-heroi"', 'id="hud-xp-cheio"', 'id="hud-diamantes"', 'id="hud-runas"', 'id="hud-turnos"',
-                'id="hud-turnos-valor"', 'id="menu-conta-plano"'):
+    for id_ in ('id="hud-heroi"', 'id="hud-xp-cheio"', 'id="menu-conta-plano"'):
         assert id_ in html, id_
-    assert 'id="abrir-loja" class="hud-moedas"' in html or 'class="hud-moedas"' in html
+    # Sem moedas no topo (22/12, pedido do Erick): os chips de Diamantes/Runas/Turnos e o botão da Loja
+    # saíram da barra; os saldos moram no título da Loja e os turnos no menu da conta.
+    for id_ in ('id="hud-diamantes"', 'id="hud-runas"', 'id="hud-turnos"', 'id="hud-turnos-valor"', 'id="abrir-loja"'):
+        assert id_ not in html, id_
     js = _ler("app.js")
-    for fn in ("function atualizarHudHeroi(", "function atualizarHudTurnos(", "function atualizarHudMoedas(",
-               "function carregarHudDiamantes("):
+    for fn in ("function atualizarHudHeroi(", "function atualizarHudTurnos("):
         assert fn in js, fn
-    assert "window.rpgHudDiamantes" in js
-    assert "rpgHudDiamantes" in _ler("mesa/colecao.js")
+    for fn in ("function atualizarHudMoedas(", "function carregarHudDiamantes(", "window.rpgHudDiamantes"):
+        assert fn not in js, fn
     ux = _ler("ux.css")
-    assert ".hud-chip {" in ux and ".hud-heroi-nome {" in ux
-    # Na aventura o herói e os turnos já estão na própria tela.
-    assert "body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { display: none; }" in ux
+    assert ".hud-heroi-nome {" in ux and ".hud-chip" not in ux
+    # Na aventura o herói já está na própria tela.
+    assert "body:has(#jogo:not([hidden])) > .barra-superior #hud-heroi { display: none; }" in ux
 
 
 def test_lobby_largo_e_carrossel_em_grade_no_computador():

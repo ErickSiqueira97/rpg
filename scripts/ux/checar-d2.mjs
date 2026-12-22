@@ -66,9 +66,9 @@ for (const [w, h] of tamanhos) {
   await p.goto(BASE + "/"); await p.waitForTimeout(2000);
   const grupos = {
     // UX5-02: Perfil, Sair, Novidades, Feedback e Aparência moram no menu da conta (avatar); a barra
-    // de cima tem Loja, o sino e o avatar.
-    // UX5-05: a barra virou HUD (herói, moedas, turnos, sino, avatar).
-    "barra de cima (herói, moedas, sino, avatar)": ["#hud-heroi", "#abrir-loja", "#avisos > summary", "#menu-conta > summary"],
+    // de cima tem o sino e o avatar.
+    // UX5-05: a barra virou HUD (herói, sino, avatar). As moedas saíram do topo em 22/12 (pedido do Erick).
+    "barra de cima (herói, sino, avatar)": ["#hud-heroi", "#avisos > summary", "#menu-conta > summary"],
   };
   (await p.evaluate(medir, { grupos, raiz: "#lobby" })).forEach((a) => falha(onde + " lobby", a));
   // UX5-05: no celular o hub mora na Tela do Herói; abre ela para medir e volta para a lista.
@@ -79,10 +79,9 @@ for (const [w, h] of tamanhos) {
   const extra = await p.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const achados = [];
-    // Barra de cima (HUD, UX5-05): herói à esquerda; moedas, sino e avatar no mesmo eixo, sino e avatar
-    // com o mesmo vão do grupo da direita.
-    // O avatar abre a barra à esquerda, colado ao herói; nenhum item encosta no vizinho.
-    const itens = ["#hud-heroi", "#abrir-loja", "#avisos > summary", "#menu-conta > summary"].map((s) => document.querySelector(s));
+    // Barra de cima (HUD, UX5-05): herói à esquerda; sino e avatar no mesmo eixo, com o mesmo vão do
+    // grupo da direita. O avatar abre a barra à esquerda, colado ao herói; nenhum item encosta no vizinho.
+    const itens = ["#hud-heroi", "#avisos > summary", "#menu-conta > summary"].map((s) => document.querySelector(s));
     const q = itens.map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
     q.slice(1).forEach((r, i) => { if (r.left < q[i].right - 0.5) achados.push("itens da barra de cima se sobrepõem"); });
     const meios = q.map((r) => Math.round(r.top + r.height / 2));

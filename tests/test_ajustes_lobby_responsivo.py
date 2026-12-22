@@ -357,4 +357,6 @@ def test_avisos_nao_cobrem_a_navegacao():
     js = (RAIZ / "static" / "aviso.js").read_text(encoding="utf-8")
     assert "--aviso-baixo" in css and "--aviso-topo" in css and "safe-area-inset-bottom" in css
     assert "body > .barra-superior summary" in js and "function posicionar()" in js
-    assert ".barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css
+    # O recado do jogo (#status) não quebra mais a linha da barra: é a notificação fixa do canto inferior
+    # direito, fora do fluxo do topo (22/12, pedido do Erick).
+    assert "#status { position: fixed;" in css and '#status[data-canto="direita"] { right: 1rem; }' in css

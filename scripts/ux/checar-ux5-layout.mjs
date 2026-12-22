@@ -117,12 +117,13 @@ for (const [w, h] of TAMANHOS) {
       && e.getBoundingClientRect().width > 2 && !e.closest(".visually-hidden, dialog:not([open]), details:not([open]) > :not(summary)"));
     const tela = document.querySelector("#lobby .lobby-tela:not([hidden])");
     const primeiro = [...tela.children].find((c) => c.checkVisibility() && c.getBoundingClientRect().height > 0);
-    return { altura: barra.height, heroi: vis("#hud-heroi"), moedas: vis("#abrir-loja .hud-chip[data-moeda='diamantes']"), turnos: vis("#hud-turnos"), sino: vis("#avisos-sino"),
+    return { altura: barra.height, heroi: vis("#hud-heroi"), moedas: vis("#abrir-loja"), turnos: vis("#hud-turnos"), sino: vis("#avisos-sino"),
       avatar: vis("#avatar-conta"), titulo: textoVisivel(/^RPG Multiverso$/), plano: textoVisivel(/^Plano .*turnos hoje/), loja: textoVisivel(/^Loja$/),
       conteudo: primeiro ? primeiro.getBoundingClientRect().top : 9999 };
   });
   ok(hud.altura >= 44 && hud.altura <= 60, `${tam} HUD numa barra de ${Math.round(hud.altura)} px`);
-  ok(hud.heroi && hud.moedas && hud.turnos && hud.sino && hud.avatar, `${tam} HUD com avatar, herói, Diamantes, turnos e sino`);
+  ok(hud.heroi && hud.sino && hud.avatar, `${tam} HUD com avatar, herói e sino`);
+  ok(!hud.moedas && !hud.turnos, `${tam} HUD sem moedas e sem chip de turnos no topo (22/12)`);
   ok(!hud.titulo && !hud.plano && !hud.loja, `${tam} sem "RPG Multiverso", sem a linha do plano e sem o "Loja" escrito`);
   if (celular) ok(hud.conteudo <= 120, `${tam} o conteúdo da aba começa em y=${Math.round(hud.conteudo)} (≤ 120)`);
   await p.screenshot({ path: `${out}/hud-${tam}.png`, clip: { x: 0, y: 0, width: w, height: Math.min(h, 200) } });

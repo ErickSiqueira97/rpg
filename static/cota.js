@@ -1,4 +1,5 @@
-// Turnos de hoje que o jogador vê (chip ⌛ do HUD, menu da conta e confirmação de "Preparar e iniciar").
+// Turnos de hoje que o jogador vê (menu da conta e confirmação de "Preparar e iniciar"; o chip ⌛ do topo
+// saiu em 22/12, a pedido do Erick — os saldos e os turnos não moram mais na barra superior).
 // Fase 1d: o servidor manda um contador só (turnosUsados/turnosLimite; null = sem teto), o mesmo na mesa, no
 // lobby e na missão, e turnosIa/turnosIaLimite chegam null. A escolha entre os dois limites fica para respostas
 // antigas (uma aba aberta antes do deploy): o jogador vê o que acaba primeiro, o de menor restante.

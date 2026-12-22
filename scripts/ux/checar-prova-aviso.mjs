@@ -124,7 +124,8 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
   ok(rotulo === "Preparar e iniciar" && c1 && c1.titulo === "Começar agora?" && /1 turno com IA/.test(c1.texto),
     `1440x900 "Preparar e iniciar" confirma ("${c1 ? c1.titulo + " " + c1.texto : "sem confirmação"}")`);
   // Polimento (reteste 14c5fb7): com limite de turnos, a confirmação diz quantos restam hoje, como o HUD.
-  const hud = await p.evaluate(() => document.querySelector("#hud-turnos-valor")?.textContent || "");
+  // Os turnos do dia moram no menu da conta desde 22/12 (o chip ⌛ saiu do topo): o "N/M" vem da linha do plano.
+  const hud = await p.evaluate(() => (document.querySelector("#menu-conta-plano")?.textContent || "").match(/(\d+)\/(\d+)/)?.[0] || "");
   const [usadosHud, limiteHud] = hud.split("/").map(Number);
   const resta = limiteHud ? limiteHud - usadosHud : null;
   const esperado = !limiteHud ? "" : resta === 0 ? `Não restam turnos hoje (0 de ${limiteHud})`

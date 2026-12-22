@@ -140,7 +140,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
     `${tag} aventuras: Em andamento mostra a aventura começada`);
   await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
-  await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
+  await p.evaluate(() => window.abrirLoja && window.abrirLoja()); await tela(p, erros, "loja", "#loja-dialog");
   await p.keyboard.press("Escape");
   // Painel de Rankings (Fase 1): a aba, o perfil público (folha) e Minha vitrine.
   await aba("rankings"); await p.waitForTimeout(900); await tela(p, erros, "rankings", "#tela-rankings .rk-abas");
