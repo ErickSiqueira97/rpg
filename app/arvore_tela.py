@@ -238,6 +238,7 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
     return {
         "id": no["id"], "nome": tecnica["nome"], "tronco": no["tronco"], "troncoNome": no["troncoNome"],
         "galho": no["galho"], "galhoNome": no["galhoNome"], "camada": no["camada"], "camadaNome": no["camadaNome"],
+        "circulo": no["camada"],
         "preRequisito": no.get("preRequisito"), "portao": no.get("portao"), "custo": no["custo"],
         "custoPe": custo_da_tecnica(tecnica, sheet), "modo": tecnica["modo"], "modoNome": pub["modoNome"],
         "efeito": pub["efeito"], "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
@@ -250,7 +251,7 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
     """O estado completo da teia para o herói. `runas` = saldo da carteira (a taxa dos Mestres)."""
     from app import arvore
     from app.arvore_selos import selo
-    from app.techniques import TECNICAS, _concedidas, via_da_ficha
+    from app.techniques import TECNICAS, _concedidas, circulo_maximo, nivel_do_circulo, via_da_ficha
 
     sheet = sheet or {}
     via = via_da_ficha(sheet)
@@ -258,6 +259,10 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
     indice = arvore.nos()
     lay = layout()
     pe_max = int(sheet.get("peMax") or 0)
+    # Tier do herói (PR5): o círculo que a reserva dele alcança hoje e quando o próximo abre —
+    # a mesma tabela que o motor usa pra aprender e cobrar (techniques.TIERS_CIRCULO).
+    tier = circulo_maximo(sheet)
+    proximo_nivel = nivel_do_circulo(sheet, tier + 1) if tier < 5 else None
     cabecalho = {
         "usaTecnicas": via is not None, "temArvore": arvore.tem_arvore(sheet), "viaId": via or "",
         "troncosProprios": sorted(arvore.troncos_proprios(sheet)),
@@ -266,6 +271,8 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
         "gastos": int(((sheet.get("arvore") or {}).get("gastos")) or 0),
         "pe": {"atual": pe_max, "max": pe_max}, "runas": satchel["runas"],
         "nivel": int(sheet.get("nivel") or 1),
+        "tier": {"circulo": tier, "nome": arvore.CAMADAS.get(tier),
+                 "proximoCirculo": tier + 1 if proximo_nivel else None, "proximoNivel": proximo_nivel},
         "mundo": {k: lay[k] for k in ("camadas", "portoes", "raio", "espaco", "toquePx", "medalhao")},
         "centros": {t: round(a, 4) for t, a in lay["centros"].items()},
         "larguras": {t: round(a, 4) for t, a in lay["larguras"].items()},
