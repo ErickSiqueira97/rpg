@@ -75,7 +75,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 
 #jogo .topo {
-  flex: none; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 0.5rem; padding: 0.15rem 0 0.4rem;
+  flex: none; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 0.5rem; padding: 0.15rem 0 0.6rem;
 }
 #jogo .topo h1, #jogo .topo #saga-titulo {
   grid-column: 2; text-align: left; font-size: clamp(1.1rem, 1.2rem + 0.6vw, 1.7rem);
@@ -85,7 +85,9 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo #abrir-ficha-aventura { grid-column: 3; }
 #jogo .jogo-menu { grid-column: 4; grid-row: 1; }
 #jogo #meta-jogo {
-  grid-column: 1 / -1; text-align: left; font-size: var(--fs-min); line-height: 1.3;
+  /* Respiro do bloco título+subtítulo (item 11 do Erick, 21/12): o subtítulo ficava colado no
+     título e na divisória do cabeçalho; ganha margem acima e o padding de baixo do .topo. */
+  grid-column: 1 / -1; text-align: left; font-size: var(--fs-min); line-height: 1.3; margin-top: 0.2rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
@@ -138,6 +140,11 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 /* Narração: a única área que rola. */
 #jogo .log-moldura { flex: 1 1 auto; min-height: 7rem; display: flex; flex-direction: column; }
 #jogo .log-moldura > #log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+/* Narração ancorada embaixo (item 6 do Erick, 21/12): com poucos turnos, o texto ficava no topo da
+   moldura e sobrava uma faixa vazia grossa no meio da tela até a área de ação espremida no fundo.
+   Como numa conversa, o texto fica junto da ação; o espaço que sobra fica no topo da moldura. */
+#jogo .log-moldura > #log { display: flex; flex-direction: column; }
+#jogo .log-moldura > #log > :first-child { margin-top: auto; }
 #jogo .cena-combate:not([hidden]) { flex: none; max-height: 30dvh; overflow-y: auto; }
 #jogo .fim-missao { flex: none; }
 
@@ -151,6 +158,12 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo #acao {
   flex: none; margin: 0; padding: 0.45rem 0 calc(0.45rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--filete); background-color: var(--papel);
+}
+@media (min-width: 60rem) {
+  /* Sem a linha sobre a ação no computador (item 9 do Erick, 21/12): a moldura da narração e a
+     caixa de ação, já emoldurada, separam as duas áreas — a border-top era a segunda linha do
+     mesmo par. No celular a ação é fixa ao rolar e a linha separa de verdade: fica. */
+  #jogo #acao { border-top: 0; }
 }
 #jogo .atalhos:not([hidden]) {
   display: flex; flex-wrap: nowrap; gap: 0.4rem; margin: 0 0 0.4rem; overflow-x: auto; overscroll-behavior-x: contain;
@@ -170,6 +183,10 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
   position: relative; display: flex; align-items: flex-end; gap: 0.35rem; padding: 0.25rem 0.25rem 0.25rem 0.6rem;
   border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 70%, #fff);
 }
+/* Tema escuro: nada de misturar o papel com branco — virava um cinza chapado fora da paleta na
+   caixa de ação (item 7 do Erick, 21/12). No escuro o campo é o papel escurecido, o mesmo padrão
+   dos campos do login (gravura.css, #auth-form no tema escuro). */
+:root[data-theme="dark"] #jogo .acao-campo { background: color-mix(in srgb, var(--papel) 85%, #000); }
 #jogo .acao-campo:focus-within { border-color: var(--foco); box-shadow: 0 0 0 1px var(--foco); }
 #jogo .acao-campo textarea, #jogo .acao-campo textarea:focus-visible {
   flex: 1 1 auto; min-width: 0; min-height: var(--toque); height: var(--toque); max-height: 7rem; margin: 0; padding: 0.55rem 0;
@@ -2440,7 +2457,12 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 .tec-poder-sombras { margin: 0.25rem 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* Chamado do Poço: linha discreta no HUD e o card da aba Técnicas (static/chamado.js). */
-#jogo .hud-chamado { grid-column: 1 / -1; margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
+/* Chamado do Poço na grade das barras (item 12 do Erick, 21/12): era uma linha inteira sozinha
+   sob Vida/PE/XP (grid-column: 1 / -1); agora é um item da mesma grade, alinhado aos medidores.
+   E o XP ocupa a largura de dois medidores fora do celular: o texto que vai dentro da barra
+   ("1358 /2700 · até o nível 9") cabe inteiro, sem cortar na borda. */
+#jogo .hud-chamado { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--tinta-suave); }
+@media (min-width: 32.01rem) { #jogo .hud-medidor[data-tipo="xp"] { grid-column: span 2; } }
 .tec-chamado-titulo { margin: 0.25rem 0 0; font-weight: 600; }
 .tec-chamado-carga, .tec-chamado-extra { margin: 0.25rem 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
@@ -2724,3 +2746,12 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #lobby .evento-chamada p { margin: 0; min-width: 0; }
 #lobby .evento-chamada small { color: var(--tinta-suave); white-space: nowrap; }
 #lobby .evento-chamada .botao-selo { margin: 0; min-height: 2.75rem; }
+
+/* Painel direito integrado (itens 13 e 5 do Erick, 21/12): sai a borda esquerda dura que corria a
+   altura inteira da mesa (gravura.css, ≥52rem) — a separação fica pelo respiro e pelas abas, sem a
+   caixa em volta do painel. E o texto do painel ganha respiro da direita: ele encostava na
+   borda/barra de rolagem do painel (que é quem rola) e era cortado; a calha da rolagem fica
+   reservada sempre, apareça a barra ou não. */
+@media (min-width: 52rem) {
+  #jogo .coluna-painel { border-left: 0; padding-right: 0.75rem; scrollbar-gutter: stable; }
+}
