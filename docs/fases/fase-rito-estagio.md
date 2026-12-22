@@ -57,6 +57,15 @@ o erro.
       `playwright-core` não resolve fora do layout do CI); roda no CI. A trilha e o
       layout do diálogo, que ele confere, não foram tocados por esta frente.
 
+## Rebase na main 59c3473 (22/12)
+
+- Os 3 commits da frente aplicaram sem conflito. O bump `app.js ?v=115` conflitou
+  (a main já estava em 115, com `duelos.js?v=36`) e foi descartado; no lugar, um
+  commit sobe `app.js` para **?v=116** em `static/index.html` (única página que o
+  referencia) e no pin de `tests/test_ajustes_turno_v98.py`. Demais pins = os da main.
+- Reverificado: rito + progressão + admin_fichas + ajustes_turno + ficha_atributo +
+  proficiências + missão solo = **110 passed**; ruff limpo; catraca exit 0.
+
 ## Divergências nomeadas
 
 - `#subir` (melhoria de atributo), no mesmo diálogo e com o mesmo desenho (global
