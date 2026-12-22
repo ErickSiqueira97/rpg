@@ -212,9 +212,23 @@ class TorreStoreMixin:
             for nome, script in TORRE_MIGRATIONS.items():
                 if nome in feitas:
                     continue
+                if isinstance(self._db, sqlite3.Connection):
+                    self._migrate_torre_sqlite(nome, script)
+                    continue
                 self._db.executescript(script)
                 self._db.execute("INSERT OR IGNORE INTO schema_migrations (id, applied_at) VALUES (?, strftime('%s','now'))", (nome,))
                 self._db.commit()
+
+    def _migrate_torre_sqlite(self, nome: str, script: str) -> None:
+        """No SQLite, a migração e o registro dela entram numa transação só: tudo ou nada, e um fsync só."""
+        try:
+            self._db.executescript(
+                f"BEGIN IMMEDIATE; {script}\nINSERT OR IGNORE INTO schema_migrations (id, applied_at) "
+                f"VALUES ('{nome}', strftime('%s','now')); COMMIT;")
+        except BaseException:
+            if self._db.in_transaction:
+                self._db.rollback()
+            raise
 
     # ------------------------------------------------------------------ subidas
     def torre_abrir_subida(self, *, modalidade: str, anfitriao_user_id: str, catalogo_versao: str,
