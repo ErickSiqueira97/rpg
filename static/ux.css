@@ -753,6 +753,7 @@ body:has(#jogo:not([hidden])) > footer { display: none; }
 footer .credito-srd-dobra { position: relative; margin: 0; }
 footer .credito-srd-dobra[open] .credito-srd {
   position: absolute; right: 0; bottom: calc(100% + 0.4rem); width: min(26rem, calc(100vw - 2rem));
+  box-sizing: border-box;
   margin: 0; padding: 0.8rem 0.9rem; text-align: left;
   background-color: var(--papel); background-image: var(--grao);
   border: 1px solid var(--filete); box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 35%);
