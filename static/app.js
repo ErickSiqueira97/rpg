@@ -2835,7 +2835,6 @@ document.querySelector("#cidade-inventario").addEventListener("click", (evento) 
 
 function renderizarCidade() {
   const data = cidadeData;
-  atualizarHudMoedas();
   if (lojaDialog.open) renderizarLojaRunas();
   // Inventário: o mesmo componente da missão, com as ações da cidade (rotas do motor).
   if (window.rpgInventario && data && data.detalhamento && data.detalhamento.inventario) {
@@ -6355,7 +6354,6 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         if (missaoEncerrada(mundoAtual)) {
           missoesHeroi = null; // o quadro (cadeados da Prova, concluídas) é pedido de novo
           carregarCidade().catch(() => {});
-          carregarHudDiamantes();
         }
       } else if (event === "fechado") {
         // Os dados da ação anterior já tinham rolado: o servidor fechou aquele turno com o resultado
