@@ -312,14 +312,52 @@ def abordagem_ao_chefe(world: dict, texto: str, intent: dict) -> dict:
     return novo if tentativa(world, novo, dobrado) is not None else intent
 
 
+# Reteste do Bambu (22/12, 15:12): "Tento passar pelo Guardião" foi narrado como "ele não bloqueia seu caminho" e o
+# marco não virou (nem podia: só conversa cara a cara ou luta superam o chefe). O motor diz que a passagem segue
+# barrada, na tela e ao narrador, para a cena não contradizer o Mapa.
+PASSAR = (r"\b(passo|passar|passando|atravess\w*|subo|subir|sigo em frente|avanco|avancar|contorn\w*|"
+          r"desvio dele|deixo ele para tras)\b")
+
+
+def _nome_do_chefe(world: dict, chefe: dict) -> str:
+    ator = ator_do_inimigo(world, chefe) or {}
+    return (str(ator.get("nomeReal") or "").split(",")[0] if ator.get("revelado") else "") \
+        or ator.get("referencia") or chefe.get("nome") or "o chefe"
+
+
+def barra_a_passagem(world: dict) -> dict | None:
+    """O chefe é o passo da vez, de pé, fora da luta e no lugar onde o herói está: devolve o chefe, ou None."""
+    from app.desfecho import _marco_da_dica
+    from app.engine.objetos import _ator_na_cena
+
+    if not world.get("roteiroId") or _active_enemies(world) or int(world.get("vida") or 0) <= 0:
+        return None
+    chefe = chefe_de_pe(world)
+    proximo = _marco_da_dica(world) if chefe else None
+    if not proximo or proximo.get("tipo") != "inimigo":
+        return None
+    ator = ator_do_inimigo(world, chefe)
+    return chefe if ator is None or _ator_na_cena(ator, world) else None
+
+
+def passagem_barrada(world: dict, texto: str, rolagem: dict | None) -> str:
+    """Linha do motor quando o jogador tenta passar pelo chefe sem conversa nem luta ("Tento passar pelo Guardião")."""
+    if isinstance(rolagem, dict) and rolagem.get("contraOChefe"):
+        return ""  # houve a tentativa de verdade: o resultado já está na tela
+    chefe = barra_a_passagem(world)
+    dobrado = _fold(texto or "")
+    if chefe is None or re.search(PASSAR, dobrado) is None or not citado(chefe, dobrado, world):
+        return ""
+    return f"🚧 A passagem segue barrada. Para passar, {como_superar(world)}."
+
+
 def como_superar(world: dict) -> str:
     """Para a dica do marco do chefe (app/desfecho.dica_do_marco): o que o jogador faz, sem jargão de regra."""
     chefe = chefe_de_pe(world)
     if chefe is None:
         return ""
     ator = ator_do_inimigo(world, chefe) or {}
-    nome = (str(ator.get("nomeReal") or "").split(",")[0] if ator.get("revelado") else "") \
-        or ator.get("referencia") or chefe.get("nome") or "o chefe"
+    nome = _nome_do_chefe(world, chefe)
     rotas = [r for r in rotas_da_superacao(ator.get("superacao") or {}) if exigencia_cumprida(world, ator, r.get("exige"))]
     if rotas:
         return f"fale com {nome} cara a cara para convencê-lo, ou vença-o em luta"

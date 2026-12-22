@@ -98,6 +98,83 @@ def pontos_do_mundo(world: dict) -> list[dict]:
     return derivar(_atores(world))
 
 
+# Palavras do rótulo que não apontam para um ponto ("O poste riscado do cais" é o poste, não o cais).
+_VAZIAS_DO_ROTULO = frozenset({"perto", "longe", "vista", "visto", "outro", "outra", "sobre", "entre", "quem", "mais",
+                               "olha", "olhar", "marca", "lugar"})
+
+
+def termos_do_ponto(world: dict, ponto: dict) -> list[str]:
+    """Como o jogador chama o ponto: os ``termos`` declarados e as palavras fortes do rótulo (5+ letras), menos as
+    do título e do lugar da missão ("farol" em "Os degraus do farol" é a missão inteira, não os degraus)."""
+    roteiro = _roteiro(world)
+    da_missao = set(re.findall(r"\w+", _fold(f"{getattr(roteiro, 'title', '')} {getattr(roteiro, 'place', '')}")))
+    do_rotulo = [w for w in re.findall(r"\w+", _fold(ponto.get("rotulo") or ""))
+                 if len(w) >= 5 and w not in da_missao and w not in _VAZIAS_DO_ROTULO]
+    declarados = [_fold(t) for t in ponto.get("termos") or [] if str(t).strip()]
+    return list(dict.fromkeys([*declarados, *do_rotulo]))
+
+
+def ponto_citado(world: dict, folded_acao: str) -> dict | None:
+    """O ponto de interesse que a ação cita, no lugar onde o herói está, com pista ainda por revelar.
+
+    Reteste do Bambu (22/12): "Investigo o símbolo riscado no poste do cais" classificado pelo narrador como
+    Percepção ou Intuição caía no método "observar" e soltava as pistas de outros pontos (até as pegadas da
+    escadaria, ainda no cais); a do poste (o selo) nunca saía e o Mapa ficava em 0/3. O ponto citado diz qual
+    pista a ação procura, seja qual for a perícia que o narrador escolheu."""
+    if not folded_acao or not world.get("roteiroId"):
+        return None
+    local = _fold(world.get("local") or "")
+    reveladas = _pistas_reveladas(world)
+    # Só pistas que existem nos atores do mundo: um roteiro sem atores não tem pista a soltar.
+    existentes = {str(p.get("id")) for a in _atores(world) for p in a.get("pistas") or [] if isinstance(p, dict)}
+    melhor, acertos = None, 0
+    for ponto in pontos_do_mundo(world):
+        pendentes = [p for p in ponto.get("pistas") or [] if p in existentes and p not in reveladas]
+        onde = _fold(ponto.get("onde") or "")
+        if not pendentes or (onde and local and onde not in local and local not in onde):
+            continue
+        n = sum(1 for t in termos_do_ponto(world, ponto) if re.search(r"\b" + re.escape(t) + r"s?\b", folded_acao))
+        if n > acertos:
+            melhor, acertos = {**ponto, "pistasPendentes": pendentes}, n
+    return melhor
+
+
+_PERICIA_DO_METODO = {"investigar": "investigacao", "observar": "percepcao", "arredores": "percepcao"}
+# O motor só pede o teste quando o jogador EXAMINA: verbo de olhar/procurar. "Mostro a caixa ao Guardião" cita a
+# caixa (palavra do método investigar) mas é gesto social, não exame.
+EXAMINAR = (r"\b(investig\w*|examin\w*|vasculh\w*|procur\w*|revist\w*|inspecion\w*|observ\w*|olho|olhar|analis\w*|"
+            r"estud\w*|verific\w*|reparo|confiro|conferir|sigo as pegadas|sigo o rastro)\b")
+
+
+def teste_do_ponto(world: dict, texto: str, intent: dict) -> dict:
+    """O jogador examina um ponto de interesse com pista pendente e o narrador não pediu teste: o motor pede.
+
+    Reteste do Bambu (22/12): "Investigo o símbolo" classificado "sem teste" não rolava, não soltava pista nenhuma e
+    o Mapa ficava em 0/3. Mesma regra do teste_do_marco (app/desfecho.py): fora da luta, de pé, sem pergunta; a CD é a
+    da pista (app/engine/npcs.contexto_do_teste)."""
+    if not isinstance(intent, dict) or str(intent.get("tipo") or "nenhum") != "nenhum" or intent.get("marcoTentado"):
+        return intent
+    dobrado = _fold(texto).strip()
+    if not dobrado or dobrado.endswith("?") or isinstance(world.get("prova"), dict) or int(world.get("vida") or 0) <= 0:
+        return intent
+    if _em_combate(world):
+        return intent
+    from app.engine.npcs import PADROES
+
+    metodos = [m for m in ("investigar", "arredores", "observar") if re.search(PADROES[m], dobrado)]
+    ponto = ponto_citado(world, dobrado) if metodos and re.search(EXAMINAR, dobrado) else None
+    if ponto is None:
+        return intent
+    pericia = _PERICIA_DO_METODO[metodos[0]]
+    from app.engine.math import SKILLS
+
+    novo = dict(intent)
+    novo.pop("dispensado", None)
+    novo.update({"tipo": "pericia", "intencao": "teste", "pericia": pericia, "atributo": SKILLS[pericia],
+                 "dificuldade": "medio", "corrigido": "ponto_citado"})
+    return novo
+
+
 def _pistas_reveladas(world: dict) -> set[str]:
     return {str(p.get("id")) for a in _atores(world) for p in a.get("pistas") or [] if p.get("revelada")}
 

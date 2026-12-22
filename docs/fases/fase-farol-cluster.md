@@ -15,7 +15,7 @@ Caju/Bambu. Aqui se declara o cluster coberto por teste.
 
 | # | defeito (relato) | causa raiz | conserto | teste |
 |---|---|---|---|---|
-| 1 | Marcos não avançam no recomeço (socorro + investigação, Mapa 0/3; passagem narrada e o marco não vira) | – | – | – |
+| 1 | Marcos não avançam no recomeço (socorro + investigação, Mapa 0/3; passagem narrada e o marco não vira) | (a) a pista saía pela perícia do narrador, não pelo ponto citado: "Investigo o símbolo do poste" classificado Percepção/Intuição virava método "observar" e soltava pistas de outros pontos (até as pegadas da escadaria, no cais); o selo nunca saía. (b) "sem teste" num ponto não rolava nada. (c) "Tento passar pelo Guardião" não tinha resposta do motor e o narrador narrava a passagem | `pontos.ponto_citado`/`teste_do_ponto` (verbo de exame + ponto no lugar + pista existente); `npcs.metodo_principal` deixa o verbo do jogador vencer a perícia de olhar; `npcs._pista_do_ponto`; `chefe.passagem_barrada` (linha 🚧 na tela) + `PASSAGEM BARRADA` nas linhas do narrador; `termos` nos pontos do Farol | `test_farol_cluster_bambu.py` item 1 (4 classificações × poste/pegadas, API ponta a ponta) |
 | 2 | Conversa vira luta: iniciativa empatada dá o 1º ataque ao Elói; "Seu ataque" aplica o dano do Elói na heroína | – | – | – |
 | 3 | Rerrolagem com Inspiração sem efeito; inconsciente segue em combate, salvaguarda falha, Elói ataca → "Missão falhou" | – | – | – |
 | 4 | Persuasão 17×CD 13 rotulada "Falha" + regra oculta "só se rende com 20 natural" | – | – | – |
@@ -26,7 +26,7 @@ Caju/Bambu. Aqui se declara o cluster coberto por teste.
 ## Checkpoint
 
 - [ ] PR aberto com este doc
-- [ ] Item 1
+- [x] Item 1 (commit "item 1")
 - [ ] Item 2
 - [ ] Item 3
 - [ ] Item 4

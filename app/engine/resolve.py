@@ -353,10 +353,23 @@ def _resolve_action_padrao(
     if not abertura:
         _npc_hook(res, character=character, action=action, intent=intent, seed=seed)
         _fuga_e_caca(res, character, action)
+        _passagem_barrada(res, action)
     _mark_engine_progress(res.get("mundo") or {})
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
+
+
+def _passagem_barrada(res: dict, action: str) -> None:
+    """Tentou passar pelo chefe sem conversa nem luta: o motor diz que ele segue barrando (app/engine/chefe.py)."""
+    from app.engine.chefe import passagem_barrada
+
+    if not isinstance(res.get("mundo"), dict):
+        return
+    linha = passagem_barrada(res["mundo"], action, res.get("rolagem"))
+    if linha:
+        res["linhas"] = [*(res.get("linhas") or []), linha]
+        res["mundo"]["ultimaLinhas"] = list(res["linhas"])
 
 
 def _fora_da_luta(res: dict) -> None:
@@ -531,6 +544,10 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     intent = _sanity_intent(intent, c.folded, c.sheet)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
+    # Ponto de interesse examinado "sem teste": o motor pede o teste da pista (app/pontos.py, reteste do Bambu).
+    from app.pontos import teste_do_ponto
+
+    c.intent = teste_do_ponto(world, c.action, c.intent)
     # O chefe é o passo da vez e o jogador fala com ele: é a tentativa de convencê-lo (app/engine/chefe.py).
     from app.engine.chefe import abordagem_ao_chefe
 

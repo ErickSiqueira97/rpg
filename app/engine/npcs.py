@@ -435,6 +435,12 @@ def metodo_principal(folded: str, intent: dict) -> str:
     """Qual tipo de pista a ação procura. Ordem: o mais específico vence."""
     achadas = abordagens(folded, intent)
     pericia = str(intent.get("pericia") or "")
+    # Reteste do Bambu (22/12): o verbo do jogador vence a perícia de olhar que o narrador escolheu. "Investigo o
+    # símbolo" classificado como Percepção era "observar"; "observo a figura" classificado como Investigação, "investigar".
+    do_texto = {nome for nome in ("investigar", "observar", "arredores") if re.search(PADROES[nome], folded)}
+    if pericia in _PERICIAS_DE_OLHAR | {"intuicao"} and len(do_texto) == 1 and not achadas & {"seguir", "furtivo",
+                                                                                                 "distrair", "conversar"}:
+        return next(iter(do_texto))
     if "seguir" in achadas:
         return "seguir"
     if pericia == "furtividade" or ("furtivo" in achadas and not pericia):
@@ -486,6 +492,18 @@ def _proxima_pista(ator: dict, metodo: str, folded: str = "") -> dict | None:
     candidatas = [p for p in ator.get("pistas") or [] if not p.get("revelada") and p.get("metodo") == metodo
                   and (metodo != "conversar" or _da_testemunha(p, folded))]
     return min(candidatas, key=lambda p: int(p.get("cd") or 12)) if candidatas else None
+
+
+def _pista_do_ponto(world: dict, ator: dict, folded: str) -> dict | None:
+    """A pista do ponto de interesse que a ação cita (app/pontos.ponto_citado), se for deste ator e de olhar."""
+    from app.pontos import ponto_citado
+
+    ponto = ponto_citado(world, folded)
+    if ponto is None or ponto.get("ator") not in {None, "", ator.get("id")}:
+        return None
+    pendentes = set(ponto.get("pistasPendentes") or [])
+    return next((p for p in ator.get("pistas") or [] if p.get("id") in pendentes and not p.get("revelada")
+                 and p.get("metodo") in {"investigar", "observar", "arredores"}), None)
 
 
 def _cd_pista(ator: dict, pista: dict) -> int:
@@ -568,6 +586,9 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
         contexto.update(_sem_segredo_do_preparo(world, ator, metodo))
         return contexto
     pista = _proxima_pista(ator, metodo, folded)
+    do_ponto = _pista_do_ponto(world, ator, folded) if metodo in {"investigar", "observar", "arredores"} else None
+    if do_ponto is not None:
+        pista, metodo = do_ponto, str(do_ponto.get("metodo") or metodo)
     if pista is None:
         contexto = {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
         ouvida = next((p for p in ator.get("pistas") or [] if metodo == "conversar"
