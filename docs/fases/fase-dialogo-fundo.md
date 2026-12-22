@@ -91,3 +91,14 @@ barra, painel dentro da tela, fecha ao clicar fora) para não regredir em silên
 - Pós-rebase: vizinhança 1452 passed, JS 314/314, `checar-dialogo-fundo.mjs` 43/43 TUDO CERTO,
   `catraca.py` exit 0.
 - [x] Cura aplicada; publicação com a mesa.
+
+## Segunda cura — "falha real em testes de tela" depois da main nova (22/12, rebase na main `4511be3`)
+
+- O vermelho registrado pelo vigia (run pull_request de `761be88`, passo `painel Aventuras (4.1)`) rodou com a
+  main ainda em `59c3473`, a mesma árvore do run de push que passou: intermitente. A causa da família foi provada e
+  curada na main pelo #406 (`checar-aventuras`: teto de cadastro e esperas), que este rebase traz.
+- Rebase sem conflitos; pins sem colisão (`mesa.css` 22→23 e `aventuras.js` 4→5 continuam livres na main).
+- Job de telas fiel ao `ci.yml`: aventuras verde (o passo que caía), `checar-ci`, duelo, termo, heróis verdes.
+  `checar-saguao-link` teve falhas intermitentes de espera fixa (comportamento certo nas capturas), as mesmas do
+  #394 e já registradas na main pelo #406 — fora deste PR.
+- Pytest focado 118 verdes, ruff limpo, catraca exit 0.
