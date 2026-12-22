@@ -444,7 +444,8 @@ class TorreStoreMixin:
         PR 06, tudo na MESMA transação da saída (a mochila do PR 04 e os marcos do PR 05 já estão nela):
         ``pv_saida`` é o PV com que quem estava de pé sai (1 na queda); ``perda`` (só na queda) recebe os marcos
         abertos do herói nesta subida, lidos aqui dentro, e devolve os que se perdem (o resto liquida); ``recorde``
-        grava o recorde solo (andar mais alto vencido + turnos). Ou a saída inteira grava, ou nada grava."""
+        grava o recorde (andar mais alto vencido + turnos; PR 08: no grupo, o da mesa). Ou a saída inteira grava, ou
+        nada grava. PR 08: quem caiu sai no andar da queda (``_andar_de_saida``), por herói."""
         if motivo not in MOTIVOS:
             raise TorreErro(f"Motivo desconhecido: {motivo}")
         if perda is not None and motivo != "queda":
