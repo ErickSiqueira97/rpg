@@ -24,6 +24,6 @@ ranking ou interface (PRs 02–12).
 ## Andamento
 
 - [x] Leitura do desenho, do lote e do checklist; os 20 chefes do lote resolvem no bestiário real.
-- [ ] Catálogo + validação.
-- [ ] Testes.
+- [x] Catálogo + validação (`app/torre_catalogo.py`, versão `piloto-1`, impressão `766d89973b4ba692`).
+- [x] Testes (`tests/test_torre_catalogo.py`, 22 casos).
 - [ ] Verificação (testes da vizinhança, ruff, catraca) e RESUMO.md.
