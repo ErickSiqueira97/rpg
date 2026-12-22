@@ -52,6 +52,7 @@ from app import metricas_narracao
 from app.cabecalhos import CabecalhosDeSeguranca
 from app import rotas_conta
 from app import rotas_personagens
+from app import rotas_arvore
 from app import rotas_sagas
 from app import rotas_voz
 from app import rotas_loja
@@ -162,6 +163,8 @@ async def _resposta_saude(settings: Settings, store: Store, providers: list[str]
         "rotaPaga": (not settings.fake and build_spec(settings).paid_entry is not None) or settings.fake,
         "oficina": settings.feature_oficina,
     }
+    if settings.feature_arvore:  # só com a flag ligada: desligada, a resposta de hoje não ganha campo
+        payload["arvore"] = True
     try:
         await asyncio.wait_for(asyncio.to_thread(_consultar_banco_saude, settings, store), timeout=2.5)
     except Exception:
@@ -327,6 +330,7 @@ def create_app(
     rotas_loja.instalar(app, SimpleNamespace(store=store, clock=clock, gateway_pagamento=gateway_pagamento, settings=settings))
 
     rotas_personagens.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
+    rotas_arvore.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))  # só com a flag ligada
 
     rotas_mesa.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
 

@@ -1,0 +1,1288 @@
+{
+ "versao": 1,
+ "geradoPor": "scripts/gerar_selos.py (app.arvore_selos.gerar_selos)",
+ "total": 209,
+ "familias": {
+  "acido": "Ácido",
+  "alquimia": "Alquimia",
+  "arcano": "Arcano",
+  "aura": "Aura",
+  "caldeirao": "Caldeirão",
+  "cura": "Cura",
+  "engrenagem": "Engrenagem",
+  "estrela": "Estrela",
+  "flecha": "Flecha",
+  "fogo": "Fogo",
+  "gelo": "Gelo",
+  "guarda": "Guarda",
+  "impacto": "Impacto",
+  "lamina": "Lâmina",
+  "luz": "Luz",
+  "mente": "Mente",
+  "raio": "Raio",
+  "reflexo": "Reflexo",
+  "sangue": "Sangue",
+  "sombra": "Sombra",
+  "tempo": "Tempo",
+  "terra": "Terra",
+  "trovao": "Trovão",
+  "veneno": "Veneno",
+  "vento": "Vento"
+ },
+ "selos": {
+  "folego_lamina_vento": {
+   "familia": "lamina",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "folego_selo_fogo": {
+   "familia": "fogo",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "folego_respiracao_calma": {
+   "familia": "cura",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "folego_dragao_trovao": {
+   "familia": "trovao",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "aura_punho": {
+   "familia": "aura",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "aura_impacto": {
+   "familia": "impacto",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "aura_pele_ferro": {
+   "familia": "guarda",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "aura_onda": {
+   "familia": "trovao",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "grimorio_centelha": {
+   "familia": "fogo",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "grimorio_raio_gelo": {
+   "familia": "gelo",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "grimorio_vida_falsa": {
+   "familia": "guarda",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "grimorio_relampago": {
+   "familia": "raio",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "trans_respingo_acido": {
+   "familia": "acido",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "trans_lanca_pedra": {
+   "familia": "flecha",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "trans_remendo": {
+   "familia": "cura",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "trans_corrosao": {
+   "familia": "acido",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "rancor_toque": {
+   "familia": "sombra",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "rancor_grito": {
+   "familia": "mente",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "rancor_casca": {
+   "familia": "guarda",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "rancor_maldicao": {
+   "familia": "sombra",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "fe_chama_sagrada": {
+   "familia": "luz",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "fe_lanca_luz": {
+   "familia": "luz",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "fe_maos_curam": {
+   "familia": "cura",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "fe_juizo": {
+   "familia": "trovao",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "engenho_disparo": {
+   "familia": "flecha",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "engenho_granada": {
+   "familia": "fogo",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "engenho_placa": {
+   "familia": "guarda",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "engenho_bobina": {
+   "familia": "raio",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "sangue_garra": {
+   "familia": "lamina",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "sangue_dreno": {
+   "familia": "sombra",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "sangue_regeneracao": {
+   "familia": "cura",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "sangue_frenesi": {
+   "familia": "flecha",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "culinaria_tempero": {
+   "familia": "fogo",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "culinaria_caldo": {
+   "familia": "cura",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "culinaria_prato_forte": {
+   "familia": "guarda",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "culinaria_wok": {
+   "familia": "fogo",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "energia_golpe": {
+   "familia": "aura",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "energia_explosao": {
+   "familia": "aura",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_area_fogo": {
+   "familia": "fogo",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_barreira": {
+   "familia": "reflexo",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_cura_basica": {
+   "familia": "cura",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_teleporte_curto": {
+   "familia": "vento",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_parar_tempo": {
+   "familia": "arcano",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_ilusao": {
+   "familia": "arcano",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_ordem_mental": {
+   "familia": "mente",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_eco_dos_mortos": {
+   "familia": "tempo",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_raio_linha": {
+   "familia": "raio",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_prender": {
+   "familia": "gelo",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_invisibilidade": {
+   "familia": "vento",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_adivinhacao": {
+   "familia": "vento",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_metamorfose": {
+   "familia": "guarda",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_selamento": {
+   "familia": "sombra",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_gravidade": {
+   "familia": "impacto",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_clarao": {
+   "familia": "luz",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_badalada": {
+   "familia": "trovao",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_cancao_ninar": {
+   "familia": "vento",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_sopro_peste": {
+   "familia": "veneno",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_voz_doce": {
+   "familia": "mente",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_sede_avesso": {
+   "familia": "sombra",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "folego_selo_tempestade": {
+   "familia": "trovao",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "folego_lamina_vendaval": {
+   "familia": "lamina",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "octogono"
+  },
+  "folego_selo_sol": {
+   "familia": "fogo",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "coroa"
+  },
+  "aura_punho_partemuros": {
+   "familia": "impacto",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "aura_couraca": {
+   "familia": "guarda",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "octogono"
+  },
+  "aura_onda_sismica": {
+   "familia": "trovao",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "coroa"
+  },
+  "grimorio_bola_brasa": {
+   "familia": "fogo",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "grimorio_muralha_gelo": {
+   "familia": "gelo",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "octogono"
+  },
+  "grimorio_cadeia_relampagos": {
+   "familia": "raio",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "coroa"
+  },
+  "trans_pele_pedra": {
+   "familia": "guarda",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "trans_chao_engole": {
+   "familia": "impacto",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "octogono"
+  },
+  "trans_dissolucao": {
+   "familia": "acido",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "coroa"
+  },
+  "rancor_peso_culpa": {
+   "familia": "mente",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "rancor_coro_lamentos": {
+   "familia": "mente",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "octogono"
+  },
+  "rancor_sentenca": {
+   "familia": "sombra",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "coroa"
+  },
+  "fe_bencao_restauradora": {
+   "familia": "cura",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "fe_coluna_luz": {
+   "familia": "luz",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "octogono"
+  },
+  "fe_milagre": {
+   "familia": "cura",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "coroa"
+  },
+  "engenho_torreta": {
+   "familia": "flecha",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "engenho_escudo_bobinas": {
+   "familia": "guarda",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "octogono"
+  },
+  "engenho_bombarda": {
+   "familia": "fogo",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "coroa"
+  },
+  "sangue_sede_rubra": {
+   "familia": "sombra",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "sangue_coracao_incansavel": {
+   "familia": "cura",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "octogono"
+  },
+  "sangue_furia_escarlate": {
+   "familia": "lamina",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "coroa"
+  },
+  "culinaria_banquete": {
+   "familia": "cura",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "culinaria_pimenta_dragao": {
+   "familia": "fogo",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "octogono"
+  },
+  "culinaria_prato_mestre": {
+   "familia": "guarda",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "coroa"
+  },
+  "energia_rajada": {
+   "familia": "aura",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "energia_barreira": {
+   "familia": "guarda",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "octogono"
+  },
+  "energia_torrente": {
+   "familia": "aura",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "coroa"
+  },
+  "trans_estilhaco_cristal": {
+   "familia": "flecha",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "rancor_mao_ressentimento": {
+   "familia": "sombra",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "fe_lanca_aurora": {
+   "familia": "luz",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "fe_sol_julgador": {
+   "familia": "luz",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "coroa"
+  },
+  "folego_selo_brasa": {
+   "familia": "fogo",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "anel"
+  },
+  "aura_estalo": {
+   "familia": "trovao",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "anel"
+  },
+  "grimorio_sopro_geada": {
+   "familia": "gelo",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "rancor_escarnio": {
+   "familia": "mente",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "fe_palavra_rumo": {
+   "familia": "mente",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "anel"
+  },
+  "engenho_toque_bobina": {
+   "familia": "raio",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "sangue_cuspe_peconha": {
+   "familia": "veneno",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "trans_madeira_firme": {
+   "familia": "alquimia",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "magia_fagulha_vigilia": {
+   "familia": "luz",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "anel"
+  },
+  "magia_golpe_certo": {
+   "familia": "estrela",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "magia_amparo": {
+   "familia": "luz",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "anel"
+  },
+  "magia_gole_caldo": {
+   "familia": "caldeirao",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "magia_luzes_sinais": {
+   "familia": "luz",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "anel"
+  },
+  "magia_maos_oficio": {
+   "familia": "estrela",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "magia_sopro_mato": {
+   "familia": "vento",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "anel"
+  },
+  "aura_onda_choque": {
+   "familia": "trovao",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "culinaria_bagas_partilha": {
+   "familia": "caldeirao",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "engenho_graxa": {
+   "familia": "engrenagem",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "fe_bencao_lume": {
+   "familia": "luz",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "folego_selo_golpe": {
+   "familia": "vento",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "grimorio_dardos_tinta": {
+   "familia": "aura",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "rancor_mau_olhado": {
+   "familia": "sombra",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "sangue_raio_nausea": {
+   "familia": "veneno",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "trans_raizes_presas": {
+   "familia": "terra",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_esfera_furta_cor": {
+   "familia": "fogo",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_casaca_tinta": {
+   "familia": "arcano",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_bicho_companheiro": {
+   "familia": "arcano",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_sussurro_torto": {
+   "familia": "mente",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_peso_ombro": {
+   "familia": "sombra",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_revide_rancor": {
+   "familia": "fogo",
+   "forma": "unica",
+   "detalhe": "par",
+   "moldura": "anel_duplo"
+  },
+  "magia_palavra_ergue": {
+   "familia": "mente",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_halo_guarda": {
+   "familia": "guarda",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_tregua": {
+   "familia": "luz",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_golpe_consagrado": {
+   "familia": "luz",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_coragem_acesa": {
+   "familia": "aura",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_gas_riso": {
+   "familia": "engrenagem",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_golpe_espinho": {
+   "familia": "alquimia",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_po_vaga_lume": {
+   "familia": "alquimia",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_leque_fogo": {
+   "familia": "fogo",
+   "forma": "dupla",
+   "detalhe": "par",
+   "moldura": "anel_duplo"
+  },
+  "magia_folego_nevoa": {
+   "familia": "vento",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_ler_oculto": {
+   "familia": "estrela",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_veu_tinta": {
+   "familia": "estrela",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_criado_ninguem": {
+   "familia": "estrela",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_despensa_limpa": {
+   "familia": "estrela",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "anel_duplo"
+  },
+  "magia_pernas_lebre": {
+   "familia": "estrela",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "magia_conversa_bicho": {
+   "familia": "estrela",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "anel_duplo"
+  },
+  "aura_brado_racha": {
+   "familia": "trovao",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "culinaria_caldo_animo": {
+   "familia": "caldeirao",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "engenho_rede_arame": {
+   "familia": "engrenagem",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "fe_arma_lume": {
+   "familia": "luz",
+   "forma": "unica",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "folego_corpo_turvo": {
+   "familia": "vento",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "grimorio_riscos_brasa": {
+   "familia": "fogo",
+   "forma": "orbe",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "rancor_no_garganta": {
+   "familia": "sombra",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "sangue_sangria_lenta": {
+   "familia": "sangue",
+   "forma": "unica",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "trans_casca_cerne": {
+   "familia": "alquimia",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_talento_aceso": {
+   "familia": "aura",
+   "forma": "dupla",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_sopro_empurra": {
+   "familia": "vento",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_laco_guarda": {
+   "familia": "guarda",
+   "forma": "unica",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_cha_alivio": {
+   "familia": "cura",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_chapa_brasa": {
+   "familia": "fogo",
+   "forma": "espelho",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_gume_desperto": {
+   "familia": "engrenagem",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_animo_sereno": {
+   "familia": "luz",
+   "forma": "dupla",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_facho_palido": {
+   "familia": "luz",
+   "forma": "orbe",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_roda_cura": {
+   "familia": "cura",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_golpe_aceso": {
+   "familia": "luz",
+   "forma": "espelho",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_halito_fera": {
+   "familia": "fogo",
+   "forma": "inclinada",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_lamina_brasa": {
+   "familia": "fogo",
+   "forma": "tripla",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_passo_sem_rastro": {
+   "familia": "vento",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_pe_no_ar": {
+   "familia": "vento",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_brasa_rolante": {
+   "familia": "fogo",
+   "forma": "unica",
+   "detalhe": "trio",
+   "moldura": "entalhe"
+  },
+  "magia_agulha_mente": {
+   "familia": "mente",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_copias_tinta": {
+   "familia": "arcano",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_veu_olhos": {
+   "familia": "sombra",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_zona_muda": {
+   "familia": "sombra",
+   "forma": "unica",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_palavra_mansa": {
+   "familia": "mente",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_breu": {
+   "familia": "sangue",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_olhos_abertos": {
+   "familia": "sangue",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_sumir_vista": {
+   "familia": "sangue",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_tamanho_trocado": {
+   "familia": "alquimia",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_chao_espinhos": {
+   "familia": "flecha",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "entalhe"
+  },
+  "magia_rastro_achado": {
+   "familia": "estrela",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_verdade_mostra": {
+   "familia": "estrela",
+   "forma": "espelho",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_feicao_trocada": {
+   "familia": "estrela",
+   "forma": "inclinada",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_recado_alado": {
+   "familia": "estrela",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "magia_tranca_chave": {
+   "familia": "estrela",
+   "forma": "unica",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_abrigo_dobrado": {
+   "familia": "estrela",
+   "forma": "dupla",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_lume_perene": {
+   "familia": "estrela",
+   "forma": "orbe",
+   "detalhe": "par",
+   "moldura": "entalhe"
+  },
+  "magia_voz_prende": {
+   "familia": "mente",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "entalhe"
+  },
+  "aura_pulso_acelerado": {
+   "familia": "aura",
+   "forma": "orbe",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "culinaria_fumaca_panela": {
+   "familia": "vento",
+   "forma": "tripla",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "engenho_descarga_linha": {
+   "familia": "raio",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "fe_guardas_lume": {
+   "familia": "luz",
+   "forma": "inclinada",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "folego_passo_piscante": {
+   "familia": "vento",
+   "forma": "unica",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "grimorio_areia_relogio": {
+   "familia": "terra",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "rancor_praga_rogada": {
+   "familia": "veneno",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "sangue_servo_osso": {
+   "familia": "sombra",
+   "forma": "dupla",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "trans_mato_cerrado": {
+   "familia": "alquimia",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_parede_vento": {
+   "familia": "impacto",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_colherada_roda": {
+   "familia": "caldeirao",
+   "forma": "espelho",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_marca_armada": {
+   "familia": "engrenagem",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_forro_isolante": {
+   "familia": "luz",
+   "forma": "tripla",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "magia_fio_esperanca": {
+   "familia": "luz",
+   "forma": "unica",
+   "detalhe": "trio",
+   "moldura": "estrela"
+  },
+  "magia_circulo_cinza": {
+   "familia": "luz",
+   "forma": "dupla",
+   "detalhe": "trio",
+   "moldura": "estrela"
+  },
+  "magia_sopro_volta": {
+   "familia": "vento",
+   "forma": "dupla",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "magia_nuvem_raios": {
+   "familia": "raio",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "magia_corpo_nevoa": {
+   "familia": "vento",
+   "forma": "orbe",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "magia_nevasca_curta": {
+   "familia": "arcano",
+   "forma": "tripla",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_desfazer_no": {
+   "familia": "arcano",
+   "forma": "unica",
+   "detalhe": "ponto",
+   "moldura": "estrela"
+  },
+  "magia_palavra_engolida": {
+   "familia": "reflexo",
+   "forma": "dupla",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_espiral_prende": {
+   "familia": "sombra",
+   "forma": "orbe",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "magia_pavor_sangue": {
+   "familia": "sangue",
+   "forma": "inclinada",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_matilha_chamada": {
+   "familia": "fogo",
+   "forma": "dupla",
+   "detalhe": "trio",
+   "moldura": "estrela"
+  },
+  "magia_olho_distante": {
+   "familia": "estrela",
+   "forma": "espelho",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "magia_pes_agua": {
+   "familia": "estrela",
+   "forma": "inclinada",
+   "detalhe": "par",
+   "moldura": "estrela"
+  },
+  "magia_pedra_esconde": {
+   "familia": "terra",
+   "forma": "orbe",
+   "detalhe": "nenhum",
+   "moldura": "estrela"
+  },
+  "magia_sol_bolso": {
+   "familia": "luz",
+   "forma": "orbe",
+   "detalhe": "trio",
+   "moldura": "estrela"
+  }
+ }
+}

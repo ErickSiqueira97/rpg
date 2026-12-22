@@ -13,16 +13,16 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
 
 ## Plano (PR4a)
 
-1. [ ] Doc da fase (este arquivo) + PR aberto antes de codar.
-2. [ ] Motor sem regra nova: `_barrado_pelo_caminho` partido em três conferências (caminho, atributo, camada) para a
+1. [x] Doc da fase (este arquivo) + PR aberto antes de codar.
+2. [x] Motor sem regra nova: `_barrado_pelo_caminho` partido em três conferências (caminho, atributo, camada) para a
    carta itemizar o que falta — mesmo texto, mesma ordem (PR3 segue verde).
-3. [ ] Selos por técnica: `app/arvore_selos.py` (gerador) → `app/arvore_selos.json` (mapa versionado id → família,
+3. [x] Selos por técnica: `app/arvore_selos.py` (gerador) → `app/arvore_selos.json` (mapa versionado id → família,
    forma, detalhe, moldura) + `scripts/gerar_selos.py --conferir`; testes de cobertura (todo id de
    `arvore_nos.json`) e unicidade (nenhum id com a especificação completa de outro).
-4. [ ] Estado da teia: `app/arvore_tela.py` — posições calculadas (tronco × galho × camada, espaçamento mínimo
+4. [x] Estado da teia: `app/arvore_tela.py` — posições calculadas (tronco × galho × camada, espaçamento mínimo
    garantido e testado), estado por nó (aceso / herança / caminho de herança / suspenso / disponível / travado com
    motivo e o que falta itemizado), saldo, pontos, PE, progresso por tronco, Mestres por portão, caminho até um alvo.
-5. [ ] Rotas (`app/rotas_arvore.py`): `GET /api/personagens/{id}/arvore[?alvo=]`, `POST …/arvore/aprender`
+5. [x] Rotas (`app/rotas_arvore.py`): `GET /api/personagens/{id}/arvore[?alvo=]`, `POST …/arvore/aprender`
    (`aprender_no` pela `store.spend_runas_on_character`), `POST …/arvore/mestre` (`concluir_mestre`). Flag
    desligada: 404 `nao_encontrado`. `/api/saude` ganha `arvore: true` só com a flag ligada.
 6. [ ] Tela do hub: aba Técnicas → teia (`static/arvore.js` + `static/arvore.css`, módulo baixado só ao abrir a aba).
@@ -36,11 +36,26 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
 
 ## Checkpoint
 
-- (vazio — atualizado a cada passo)
+- 22/12 — passo 1: doc + PR **#367** aberto (`35c8a62`).
+- 22/12 — passos 2–5 (backend): `falta_ponto/falta_caminho/falta_atributo/falta_camada` no motor (mesmo texto e ordem;
+  PR1–PR3 131/131); `app/arvore_selos.py` + `app/arvore_selos.json` (209 selos, 25 famílias, maior família 21 < 48
+  combinações forma × detalhe: nem o miolo se repete); `app/arvore_tela.py` (layout: distância mínima 100,3 unidades
+  entre centros, mundo de raio 1.792, portões C2/C4/C5 em anel livre); `app/rotas_arvore.py` (estado, aprender,
+  mestre). Flag desligada: as rotas **não são registradas** (resposta idêntica à de rota inexistente) e `/api/saude`
+  não ganha campo. `tests/test_arvore_tela.py` 24/24; ruff limpo; catraca 0.
+- Próximo: passo 6 (tela do hub, `static/arvore.js`).
 
 ## Divergências (nomear no corpo do PR)
 
-- (a preencher)
+- **`POST …/arvore/mestre` é uma rota a mais** que o prompt não lista: expõe `concluir_mestre()` (existe desde o PR3).
+  Sem ela, o 1º Mestre só se conclui cruzando para C2 — e o marcial preso no C1 nunca destravaria o dip (A12).
+- **Flag desligada = rotas não registradas** (em vez de 404 próprio): a resposta é byte a byte a de qualquer rota
+  inexistente. `/api/saude` só ganha `arvore: true` com a flag ligada (é como o front sabe que abre a teia).
+- **Ficha sem `arvore` (todo herói de hoje):** a teia abre só para leitura, com o motivo do motor ("Esta ficha ainda
+  não tem Árvore.") em cada nó. Nenhuma ficha ganha Árvore neste PR: a migração real é o PR6 e o herói novo
+  nascendo com `arvore_nova()` (A16) não foi atribuído a este PR. O checador semeia o herói com Árvore direto no banco.
+- **PE atual = PE máximo fora da missão** (a ficha não guarda o PE corrente; ele vive no mundo da partida). No modo
+  uso, a tela mostra o PE da partida, que o painel já recebe do mundo.
 
 ## PR4b — respec mínimo (seção do PR empilhado)
 
