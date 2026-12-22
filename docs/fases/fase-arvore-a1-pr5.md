@@ -72,22 +72,32 @@ execução (círculo cobrado) consultam — **a mesma decisão nos dois lugares*
 
 ## Plano
 
-1. [ ] Doc da fase (este arquivo) + PR aberto antes de codar.
-2. [ ] Tiers no motor: `TIERS_CIRCULO`, `tier_da_ficha`, `nivel_do_tier`; `circulo_maximo`/`circulo_cobrado`
+1. [x] Doc da fase (este arquivo) — ele já veio pronto na branch do PR4; o PR abre com o código (ver checkpoint).
+2. [x] Tiers no motor: `TIERS_CIRCULO`, `tier_da_ficha`, `nivel_do_tier`; `circulo_maximo`/`circulo_cobrado`
    lendo o tier; testes de paridade e do alinhamento da cobrança.
-3. [ ] Tier na tela: cabeçalho de `estado_arvore` + campo `circulo` por nó + exibição no cabeçalho da teia e na
-   carta (`static/arvore.js`).
-4. [ ] Área +1 PE: `area_ofensiva` + sobretaxa em `custo_da_tecnica`; `_pagar_tecnica` e `duel.py` na mesma
+3. [x] Tier na tela: cabeçalho de `estado_arvore` + campo `circulo` por nó + exibição no cabeçalho da teia e na
+   carta (`static/arvore.js`, importado como `?v=2`).
+4. [x] Área +1 PE: `area_ofensiva` + sobretaxa em `custo_da_tecnica`; `_pagar_tecnica` e `duel.py` na mesma
    conta; teste da garantia sem fogo amigo.
-5. [ ] Testes focados + vizinhança (árvore, técnicas, motor, duelo/pvp); `ruff check`;
+5. [x] Testes focados + vizinhança (árvore, técnicas, motor, duelo/pvp); `ruff check`;
    `python scripts/catraca.py`; `scripts/ux/checar-arvore.mjs` nas 3 resoluções (a tela mudou).
-6. [ ] Conferência dos casos-modelo (Wendel nv 16/A e Tizatto nv 10/B): suítes da Árvore com as fixtures
+6. [x] Conferência dos casos-modelo (Wendel nv 16/A e Tizatto nv 10/B): suítes da Árvore com as fixtures
    oficiais + paridade de tier — ninguém perde acesso nem custo de aprendizado.
-7. [ ] Corpo do PR, push, fila (op com a dependência #367 → #373 → este), checkpoint final.
+7. [x] Corpo do PR, push, fila (op com a dependência #367 → #373 → este), checkpoint final.
 
 ## Checkpoint
 
-- 22/12 — passo 1: doc + PR aberto (branch empilhada na do #367, head do doc).
+- 22/12 — doc da fase encontrado pronto na branch do PR4 (passo 1 cumprido por ele); código em 5 commits
+  pequenos na branch empilhada. Verificação: `tests/test_arvore_pr5.py` 11/11 (paridade da escada contra
+  `circle_max` nos níveis 1–20 das três reservas de PE; tier marcial/nenhuma; cobrança alinhada; sobretaxa na
+  tabela, no motor e no catálogo; sem fogo amigo com aliado em cena; tier no estado da tela); vizinhança
+  497 + 87 testes verdes (árvore, magias, hub, liga, duelo/pvp, mesa/grupo); `ruff check` limpo;
+  `scripts/catraca.py` verde (mypy do motor: 0 erros); `scripts/ux/checar-arvore.mjs` "Tudo certo" em
+  360×640, 412×892 e 1366×768 — o cabeçalho mostra "IV · Círculo · próx. no nv 7" e a carta mostra
+  "Círculo II de VI" (conferido no print de 360×640). Teste antigo ajustado pela regra nova:
+  `test_chuva_de_brasa_area_com_nota_do_ambiente` (a Chuva de Brasa passa de 3 para 4 PE — é a Decisão 6).
+  Casos-modelo: a paridade de tier garante Wendel e Tizatto com o mesmo acesso e o mesmo custo de
+  aprendizado; o único preço que muda é o da área ofensiva em combate, pela decisão aprovada.
 
 ## Divergências (nomear no corpo do PR)
 
