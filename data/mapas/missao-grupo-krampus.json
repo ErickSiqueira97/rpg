@@ -27,7 +27,9 @@
       "subtitulo": "Orla do Círculo de Correntes",
       "x": 635,
       "y": 300,
-      "pendente": "Descobrir que atos da vila forjaram a corrente e desfazê-los"
+      "pendente": "Chegar à orla do Círculo de Correntes",
+      "pendenteRevelado": "Descobrir que atos da vila forjaram a corrente e desfazê-los",
+      "revelaQuando": "correnteRevelada"
     },
     {
       "marco": "krampusSuperado",
@@ -41,7 +43,9 @@
       "subtitulo": "Pedra do Sino da Noite Longa",
       "x": 865,
       "y": 140,
-      "pendente": "Decidir o destino do Krampus e do sino"
+      "pendente": "A Pedra do Sino, no fim da noite",
+      "pendenteRevelado": "Decidir o destino do Krampus e do sino",
+      "revelaQuando": "couracaRompida"
     }
   ],
   "nevoa": {

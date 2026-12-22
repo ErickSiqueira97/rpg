@@ -43,8 +43,8 @@ ROTEIRO = MissionScript(
     title="Os Sinos da Noite Longa",
     place="Vau das Candeias e a encosta acima da vila, na noite mais longa da Longa Geada",
     objective=(
-        "Atravessar a noite mais longa de Vau das Candeias, descobrir que atos forjaram a corrente do Krampus, "
-        "desfazê-los até a couraça cair, tirar os levados do Saco e decidir, juntos, o destino do Krampus e do sino."
+        "Atravessar a noite mais longa de Vau das Candeias: seguir os sinos que dobram sozinhos, descobrir para "
+        "onde vão os levados e trazer as crianças de volta antes do amanhecer."
     ),
     beats=(
         _PREMISSA + " O grupo chega à vila ao anoitecer: portas trancadas, candeias apagadas, e o sino da capela calado. "
@@ -262,8 +262,8 @@ KRAMPUS = CampanhaGrupo(
     id=ID,
     title=ROTEIRO.title,
     place="Vau das Candeias, na noite mais longa",
-    objective=("Na noite mais longa da geada, as crianças de Vau das Candeias somem. O Krampus não cai no dano: "
-               "descubram que atos forjaram a corrente dele, desfaçam-nos e tirem os levados do Saco."),
+    objective=("Na noite mais longa da geada, os sinos de Vau das Candeias dobram sozinhos e as crianças somem. "
+               "Dizem que ferro não o fere e que ele sempre volta; a vila só sabe rezar para a noite acabar."),
     span="1 noite (uma sessão), 12 a 16 rodadas",
     recommended_level=15,
     rank_minimo="A",

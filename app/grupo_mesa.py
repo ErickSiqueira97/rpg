@@ -140,7 +140,7 @@ class TelaDaMesa:
 
         # "falta": o que o marco aberto pede (Fase 1d): identificar alguém, chegar ao lugar, vencer um teste...
         marcos = [{"rotulo": m.get("rotulo"), "feito": bool(progresso.get(m.get("id"))),
-                   "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or "")),
+                   "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or ""), progresso, mundo),
                    "falta": falta_do_marco(mundo, m, progresso)}
                   for m in mundo.get("marcosConclusao") or []]
         meus_ecos = [{"nome": e["nome"], "como": e["como"], "estado": e.get("estado", "")}

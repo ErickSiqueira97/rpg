@@ -270,14 +270,30 @@ OBJETIVOS_SEM_MAPA = {
 }
 
 
-def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str) -> str:
+def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | None = None) -> str:
+    """O texto de um objetivo do mapa ANTES de cumprido. A maioria dos nós só tem o "pendente". Um nó que
+    guarda uma descoberta declara também "pendenteRevelado": o texto de verdade só sai quando a condição
+    "revelaQuando" se cumpre — uma flag do mundo (ex.: mundo["correnteRevelada"], a cena de observação da
+    mesa do Krampus) ou um marco já cumprido em progresso. Até lá vale o "pendente" neutro: um lugar ou um
+    gancho, nunca a solução."""
+    revelado = str(obj.get("pendenteRevelado") or "")
+    if revelado:
+        condicao = str(obj.get("revelaQuando") or "")
+        if condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)):
+            return revelado
+    return str(obj.get("pendente") or "")
+
+
+def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str, progresso: dict | None = None,
+                      mundo: dict | None = None) -> str:
     """Como um marco aparece ANTES de cumprido: um objetivo ("Investigar o farol"), não o resultado
-    ("Causa do farol descoberta"). Vem do mapa da missão (campo "pendente") ou da tabela acima;
-    sem nenhum dos dois, um texto legível que não soa como feito."""
+    ("Causa do farol descoberta"). Vem do mapa da missão (campo "pendente", com a revelação progressiva
+    de pendente_visivel quando progresso/mundo são passados) ou da tabela acima; sem nenhum dos dois,
+    um texto legível que não soa como feito."""
     dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
     for obj in (dados or {}).get("objetivos") or []:
         if obj.get("marco") == chave and obj.get("pendente"):
-            return str(obj["pendente"])
+            return pendente_visivel(obj, progresso, mundo)
     return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or f"A cumprir: {rotulo or chave}"
 
 
@@ -575,7 +591,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             estado = "disponivel"
         # Antes de cumprir, um texto neutro ("Investigar o farol"): o rótulo do marco já conta o
         # resultado ("Causa do farol descoberta") e só aparece depois de cumprido.
-        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (obj.get("pendente") or rotulos.get(obj["marco"], obj["marco"]))
+        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (pendente_visivel(obj, progresso, world) or rotulos.get(obj["marco"], obj["marco"]))
         objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": estado if estado != "disponivel" else "pendente"}]
         nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
                        {"tipo": "detalhe", "id": "obj-" + obj["marco"]},
