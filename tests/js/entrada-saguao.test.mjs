@@ -78,6 +78,7 @@ function montar({ dialogo = null, espiarAbrirSaga = false } = {}) {
     ${recortar("retomarJaPerguntado")}
     ${recortar("marcarRetomarPerguntado")}
     ${espiarAbrirSaga ? "const abrirSaga = espiao;" : recortar("abrirSaga")}
+    ${recortar("ligarArvore")}
     ${recortar("abrirJogo")}
     return { abrirJogo, abrirSaga, perguntarRetomar };
   `;
