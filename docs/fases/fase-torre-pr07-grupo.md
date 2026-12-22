@@ -50,12 +50,61 @@ interface e sem rota pública (PR 11). Sem push e sem PR: a publicação é da m
 
 ## Leituras (com a fonte)
 
-_(preenchido conforme o código fica pronto)_
+1. **A mesa é lida, não marcada.** `ler_mesa` lê `grupos`/`grupo_membros` (mesa em `lobby`, membros `aceito` com
+   herói, por assento, anfitrião sentado; convite pendente não sobe). A Torre não escreve nada na mesa: ela segue no
+   saguão, igual (provado: a foto das tabelas fora da Torre, mesa inclusive, não muda). Fonte: brief ("a maquinaria
+   de mesas é a dona das mesas; a Torre não inventa outra"; "compor por fora").
+2. **A escala gravada é a linha da tabela** (`escala_da_mesa(n)`: fator de vida do chefe, CA +, dano +, capangas a
+   mais, fator de vida do capanga, teto de reforços) e é **aplicada com os números gravados**, não com a tabela viva:
+   mudar `mesa_escala` depois não muda a subida em curso (testado). Fonte: R08 + desenho (b) "o chefe não reescala
+   pra baixo".
+3. **Capangas da escala entram; escoltas do roteiro, não.** O lote piloto diz "vida do chefe e capangas"
+   (`app/mesa_escala.py`). O modelo é o `CAPANGA_PADRAO` da tabela (o guardião da Torre não vem com a missão dele, e o
+   R16 do PR 01 segue: nunca escolta nem inimigo de frente do roteiro). Os capangas entram ao lado do guardião e fogem
+   quando ele cai (`mover_escolta`).
+4. **"Escala a dificuldade, não o ataque"**: o bônus de ataque do guardião não muda (testado). A tabela da casa
+   também sobe o **dano** do chefe (`DANO_CHEFE`, 0 a +4) e a **CA** (0 a +2); o Astra leu isso como dentro da régua
+   ("bônus de ataque 0 em toda a tabela — atende"). Fica nomeado para a mesa.
+5. **Iniciativa = ordem dos assentos**, como nas mesas: com `heroiChave` o motor não rola iniciativa
+   (`acao_inimigos._iniciativa_suportada`). Cada herói age com a visão comum + os números dele
+   (`grupo_comum._visao`/`_devolver`), e o inimigo responde a quem agiu.
+6. **A luta do andar começa na abertura** (o guardião abre `ativo`, o mesmo que o `_start_fight` do motor faria no
+   1º golpe). Sem isso, com capangas na sala, "ataco o guardião" sem o nome dele não acha alvo.
+7. **Turnos (decisão aberta nº 5, PROVISÓRIO):** `TURNOS_EM_GRUPO = "rodada"`: uma rodada da mesa em que alguém agiu
+   = 1 turno de combate da subida. Leitura do store: `torre_subidas.turnos` é um contador da subida, e no solo o
+   turno de combate é a rodada. As duas contagens ficam no combate e na trilha (`rodadas`, `acoes`); `"acoes"` é a
+   alternativa, numa constante (testada).
+8. **O guardião cai no meio da rodada**: quem ainda não agiu não age nem gasta (a luta acabou).
+9. **Reforço do invocador**: no grupo ele é chamado (`NarracaoDaMesa._invocar`, com o `n` da entrada e o modelo
+   congelado no guardião), como nas mesas. No solo continua sem chamar (divergência do PR 03, intacta).
+10. **O que é de cada herói**: os `VITAIS` da mesa **e** as marcas que atravessam o andar (PR 04) que a mesa deixaria
+    no mundo comum (`retomarFolegoUsado`, `surtoUsado`, `recuperacaoArcana`...). Na Torre elas são de cada um.
+11. **Auxílios entre aliados** (Palavra de Rumo, Amparo...) só entre quem está de pé: resgatar herói caído durante
+    a subida está "pra depois" no lote piloto.
+12. **R07 em grupo**: fuga e descanso por texto recusados (rodada inteira, nada gravado); a Restauração do Poço já é
+    barrada pela maquinaria das mesas (`chamado.bloqueio`: "Na campanha em grupo, o Poço não responde") e há teste.
+
+## Ganchos (nomeados, sem antecipar regra)
+
+- **Queda individual (PR 08):** herói a 0 PV entra em `combate.caidos` (`quedas_pendentes`), com trilha
+  `queda_pendente`. Ele segue `ativo` com 0 PV, não age mais, e a mesa segue. Todos a 0 PV = derrota do andar
+  (`quedaPendente`). `abrir_andar` recusa o próximo andar enquanto houver queda pendente.
+- **Marcos com queda pendente:** na vitória, o alcance (`torre_marcos.alcancar`) espera a queda ser aplicada; senão
+  quem caiu NESTE andar, ainda `ativo`, ganharia o marco dele. **Atenção, PR 08:** `torre_sair_participante` grava
+  `andar_saida = andar_atual`; depois da vitória esse andar já é N+1 e `alcance_do_heroi` daria o marco N a quem caiu
+  no N. A saída de quem caiu precisa gravar o andar da queda.
+- **Topo em grupo:** vencer o 20 em grupo não conclui (`torre_saida.concluir` recusa grupo): a subida fica no
+  intervalo com o andar 21, e `abrir_andar` recusa. Conclusão e recorde da mesa: PRs 08/10.
+- **Descanso por votação (PR 09):** `torre_motor.descansar` recusa a subida de grupo (testado).
+- **Entrada pela interface (PR 11):** a mesa da Torre (aventura própria no saguão), travar o `iniciar` de uma mesa
+  com subida ativa, e o fechamento da sala parada (`SALA_INATIVA_SEGUNDOS`): a subida não depende da mesa depois da
+  entrada (os participantes estão na store), mas a sala pode fechar sozinha no saguão.
 
 ## Andamento
 
 - [x] Doc da fase (este arquivo).
-- [ ] Store: `escala` na abertura e `recursos` de vários participantes na mesma transação.
-- [ ] `app/torre_grupo.py`: entrada, escala, abertura do andar, rodada, vitória e ganchos.
-- [ ] Testes (SQLite + PG) e vizinhança.
+- [x] Store: `escala` na abertura e `recursos` de vários participantes na mesma transação (`901f7dd`).
+- [x] `app/torre_grupo.py`: entrada, escala, abertura do andar, rodada, vitória e ganchos (`901f7dd`).
+- [x] Testes (SQLite + PG): `tests/test_torre_grupo.py`, 33 verdes, 0 pulados (`9dafd8b`, `265f79c`).
+- [ ] Vizinhança (Torre ×7, mesas, Krampus), `ruff`, catraca.
 - [ ] RESUMO e checkpoint final.
