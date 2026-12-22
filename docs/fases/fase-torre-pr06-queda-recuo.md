@@ -64,5 +64,6 @@ push e sem PR: a publicação é da mesa.
       `agir`. Torre ×5 antiga verde no SQLite (79 verdes) depois da mudança.
 - [x] Testes novos (`tests/test_torre_saida.py`): **34 verdes** (17 casos × SQLite e PG, 0 pulados). Mutação: sem a
       perda → 7 caem; recuo liberado na luta → 1 cai; sem o 1 PV da saída → 4 caem.
-- [ ] Vizinhança verde, `ruff`, catraca.
-- [ ] RESUMO.md e checkpoint final.
+- [x] Vizinhança verde: Torre ×5 (SQLite + PG) **108 verdes**; mesas e economia **152 verdes**. `ruff check .` limpo;
+      `python scripts/catraca.py` exit 0 (54 acima de 12, nenhuma nova; mypy do motor 0).
+- [x] RESUMO.md e checkpoint final. **Frente concluída**: sem push e sem PR (a publicação é da mesa).
