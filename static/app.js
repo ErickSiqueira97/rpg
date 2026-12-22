@@ -1591,7 +1591,11 @@ function atualizarMoedasLoja() {
   chip.hidden = !temSaldo;
   if (!temSaldo) return;
   const antes = runas.dataset.valor;
-  runas.textContent = cidadeData.runas + " Runas";
+  // O nome da moeda fica num span: no celular ele some da vista (o ícone diz qual é) e o leitor de tela continua lendo.
+  const nomeRunas = document.createElement("span");
+  nomeRunas.className = "loja-moeda-nome";
+  nomeRunas.textContent = " Runas";
+  runas.replaceChildren(String(cidadeData.runas), nomeRunas);
   runas.dataset.valor = String(cidadeData.runas);
   chip.setAttribute("aria-label", cidadeData.runas + " Runas de " + ficha.nome + ", ganhas jogando");
   if (antes != null && antes !== String(cidadeData.runas)) {

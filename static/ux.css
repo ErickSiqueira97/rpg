@@ -1514,6 +1514,10 @@ dialog.loja .loja-moeda-ajuda[aria-expanded="true"] { border-color: var(--carmim
 dialog.loja .loja-explica { margin: 0 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
 dialog.loja .loja-explica h3 { margin: 0 0 0.35rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 dialog.loja .loja-explica ul { margin: 0; padding-left: 1.1rem; }
+/* A section interna herdava de `.perfil section` um padding de 0.75rem e um
+   border-bottom: com um painel só aberto, a borda pendurava no fim da lista com
+   uma faixa vazia embaixo — a "faixa morta" sob o "Como ganhar Runas" (21/12). */
+dialog.loja .loja-explica section { padding: 0; border-bottom: 0; }
 /* Logado, a Aparência abre pelo menu da conta também na missão, na sala e no duelo. */
 body:is(:has(#jogo:not([hidden])), :has(#lobby:not([hidden])), :has(#duelo:not([hidden])), :has(#grupo-mesa:not([hidden]))) > .barra-superior:has(.menu-conta:not([hidden])) .aparencia > summary { display: none; }
 /* O painel do sino fica dentro da tela mesmo com o sino longe da borda direita. */
