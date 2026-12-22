@@ -273,18 +273,83 @@ export function vozesPtBr(vozes) {
   return br.length ? br : lista.filter((v) => idioma(v) === "pt");
 }
 
-// A voz salva (pelo nome) se existir neste aparelho; senão a melhor pt-BR que houver. As vozes de
-// rede (Google/Microsoft online, localService === false) são as menos robóticas do aparelho: vêm
-// antes da voz local marcada como padrão, que costuma ser a compacta e metálica.
-export function escolherVoz(vozes, nome) {
+// ---------------------------------------------------------------------------------------------
+// Gênero da voz: quem narra segue o corpo do herói ativo (a ficha guarda "masculino"/"feminino").
+// Herói feminino ouve voz feminina; masculino, voz masculina. A voz que o jogador escolheu
+// nominalmente nos ajustes é escolha explícita dele e continua mandando: o gênero governa o
+// automático.
+
+export function normalizarGenero(valor) {
+  return valor === "feminino" || valor === "masculino" ? valor : null;
+}
+
+// Nomes de vozes pt-BR de gênero conhecido (Microsoft, Google, Samsung e motores locais). Voz
+// fora da lista e sem marcador no nome fica sem gênero: é reserva, nunca passa à frente de uma
+// voz do gênero do herói.
+const VOZES_FEMININAS = ["maria", "francisca", "luciana", "camila", "fernanda", "thalita", "dora", "bruna", "leticia", "raquel", "vitoria", "mariana", "juliana", "beatriz", "larissa", "gabriela", "aline", "carla", "patricia", "helena", "joana"];
+const VOZES_MASCULINAS = ["daniel", "felipe", "ricardo", "antonio", "bruno", "jorge", "alex", "rafael", "lucas", "luciano", "pedro", "tiago", "thiago", "cadu", "faber", "jeff", "marcos", "paulo", "carlos", "fernando", "rodrigo", "gustavo", "leonardo", "henrique"];
+
+function semAcento(texto) {
+  return String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+// O gênero de uma voz pelo nome: marcador explícito ("feminino", "female", "mulher"), o prefixo
+// dos ids do Kokoro (pf_/pm_), a voz do Google (a pt-BR dela é feminina) ou um nome conhecido.
+export function generoDaVoz(voz) {
+  const nome = semAcento(voz && voz.name);
+  if (!nome) return null;
+  if (/feminin|female|mulher/.test(nome)) return "feminino";
+  if (/masculin|male|homem/.test(nome)) return "masculino";
+  const prefixo = /^p([fm])_/.exec(nome);
+  if (prefixo) return prefixo[1] === "f" ? "feminino" : "masculino";
+  if (/^google\b/.test(nome)) return "feminino";
+  const tokens = nome.split(/[^a-z]+/).filter(Boolean);
+  if (tokens.some((t) => VOZES_FEMININAS.includes(t))) return "feminino";
+  if (tokens.some((t) => VOZES_MASCULINAS.includes(t))) return "masculino";
+  return null;
+}
+
+// A voz salva (pelo nome) se existir neste aparelho: escolha explícita do jogador, manda sempre.
+// Sem ela, o gênero do herói filtra primeiro e o ranking de qualidade decide dentro do gênero:
+// as vozes de rede (Google/Microsoft online, localService === false) são as menos robóticas do
+// aparelho e vêm antes da voz local marcada como padrão, que costuma ser a compacta e metálica.
+// Sem voz do gênero no aparelho, lê a melhor de gênero desconhecido; sem nenhuma, a melhor pt-BR.
+export function escolherVoz(vozes, nome, genero) {
   const pt = vozesPtBr(vozes);
   if (!pt.length) return null;
-  return pt.find((v) => v.name === nome)
-    || pt.find((v) => /natural|neural/i.test(v.name))
-    || pt.find((v) => /google/i.test(v.name))
-    || pt.find((v) => v.localService === false)
-    || pt.find((v) => v.default)
-    || pt[0];
+  const salva = pt.find((v) => v.name === nome);
+  if (salva) return salva;
+  let candidatas = pt;
+  const alvo = normalizarGenero(genero);
+  if (alvo) {
+    const doGenero = pt.filter((v) => generoDaVoz(v) === alvo);
+    const semGenero = pt.filter((v) => generoDaVoz(v) === null);
+    candidatas = doGenero.length ? doGenero : (semGenero.length ? semGenero : pt);
+  }
+  return candidatas.find((v) => /natural|neural/i.test(v.name))
+    || candidatas.find((v) => /google/i.test(v.name))
+    || candidatas.find((v) => v.localService === false)
+    || candidatas.find((v) => v.default)
+    || candidatas[0];
+}
+
+// Vozes do servidor: cada motor tem o seu par de narrador (a feminina e a masculina) e o
+// automático troca dentro do par conforme o herói; uma voz fora do par, escolhida nominalmente,
+// fica como o jogador pôs. Gêneros pelo catálogo (app/voz_servidor.py): Francisca, Thalita e
+// Dora (pf_dora) são femininas; Antônio, Alex e a Santa narrador (mistura de pm_santa com
+// am_onyx, ambos masculinos) são masculinas. O Piper pt-BR do catálogo só tem vozes masculinas
+// (Faber, Cadu, Jeff): sem par feminino, a voz escolhida fica.
+export const VOZ_SERVIDOR_DO_GENERO = {
+  kokoro: { feminino: "pf_dora", masculino: "santa_narrador" },
+  edge: { feminino: "pt-BR-FranciscaNeural", masculino: "pt-BR-AntonioNeural" },
+  piper: { masculino: "pt_BR-faber-medium" },
+};
+
+export function vozServidorDoGenero(fonte, vozAtual, genero) {
+  const par = VOZ_SERVIDOR_DO_GENERO[fonte];
+  const alvo = par && par[normalizarGenero(genero) || ""];
+  if (!alvo || vozAtual === alvo) return vozAtual;
+  return Object.values(par).includes(vozAtual) ? alvo : vozAtual;
 }
 
 function limitar(valor, faixa) {
@@ -392,8 +457,9 @@ const normal = (f) => f.replace(/\s+/g, " ").trim().toLowerCase();
 
 const esperarPadrao = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
 
-export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, ehMecanica = () => false, aoMudar = () => {}, esperar = esperarPadrao } = {}) {
+export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, genero = null, ehMecanica = () => false, aoMudar = () => {}, esperar = esperarPadrao } = {}) {
   let config = normalizarPrefs(prefs);
+  let generoHeroi = normalizarGenero(genero); // corpo do herói ativo: a voz automática o segue
   let vozes = [];
   let frases = []; // frases do turno atual, na ordem (já limpas)
   let prefixo = 0; // frases do gancho do dado, à frente da prosa (a prosa é a cauda da lista)
@@ -404,7 +470,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
   let forcar = false; // "Ouvir exemplo": fala mesmo com a voz desligada
 
   const usaServidor = () => Boolean(servidor && config.fonte !== "navegador" && config.vozServidor);
-  const vozDoAparelho = () => (synth && Utterance ? escolherVoz(vozes, config.voz) : null);
+  const vozDoAparelho = () => (synth && Utterance ? escolherVoz(vozes, config.voz, generoHeroi) : null);
 
   const estado = () => (pausado ? "pausado" : falando >= 0 || proxima < frases.length ? "falando" : "parado");
   let ultimoEstado = "parado";
@@ -422,9 +488,12 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     try { if (servidor) servidor.synth.cancel(); } catch (erro) { /* nada a fazer */ }
   }
 
-  function vozDoPersonagem() {
-    if (config.vozFalas === "mesma") return config.vozServidor;
-    if (config.vozFalas === "auto") return VOZ_DAS_FALAS[config.vozServidor] || config.vozServidor;
+  // A voz do narrador já com o gênero do herói aplicado (fonte servidor).
+  const vozNarradorServidor = () => vozServidorDoGenero(config.fonte, config.vozServidor, generoHeroi);
+
+  function vozDoPersonagem(base) {
+    if (config.vozFalas === "mesma") return base;
+    if (config.vozFalas === "auto") return VOZ_DAS_FALAS[base] || base;
     return config.vozFalas;
   }
 
@@ -434,12 +503,13 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     let tom = d.tom;
     const rate = limitar(config.velocidade * d.velocidade, VELOCIDADE);
     if (usaServidor()) {
-      const vozId = d.fala && config.dramatizar ? vozDoPersonagem() : config.vozServidor;
+      const vozNarrador = vozNarradorServidor();
+      const vozId = d.fala && config.dramatizar ? vozDoPersonagem(vozNarrador) : vozNarrador;
       // Kokoro e Piper mudam o tom reamostrando, o que soa como fita acelerada: lá a dramatização mexe
       // só no ritmo e nas pausas. Na Microsoft, o tom é da própria voz e pode variar.
       if (config.fonte !== "edge") tom = 1;
       // Na mesma voz, o personagem se distingue do narrador pelo tom um pouco mais alto (só na Microsoft).
-      else if (d.fala && config.dramatizar && vozId === config.vozServidor) tom *= 1.08;
+      else if (d.fala && config.dramatizar && vozId === vozNarrador) tom *= 1.08;
       const fala = new servidor.Utterance(d.texto);
       Object.assign(fala, { motor: config.fonte, vozId, rate, pitch: limitar(config.tom * tom, TOM), reserva: vozDoAparelho() });
       return { fala, alvo: servidor.synth, pausa: d.pausa };
@@ -587,6 +657,12 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     falar();
   }
 
+  // Trocou o herói (ou o corpo dele na Ficha): a próxima frase já sai na voz do gênero novo.
+  // A frase em curso termina como começou; a fila monta cada fala na hora de sair.
+  function usarGenero(g) {
+    generoHeroi = normalizarGenero(g);
+  }
+
   // "Ouvir exemplo": lê o trecho de exemplo (narração e uma fala) com os ajustes da vez, mesmo com a
   // voz desligada.
   function exemplo() {
@@ -601,9 +677,10 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
   }
 
   return {
-    rascunho, final, dado, parar, pausar, continuar, configurar, usarVozes, exemplo, estado,
+    rascunho, final, dado, parar, pausar, continuar, configurar, usarVozes, usarGenero, exemplo, estado,
     temVoz: () => usaServidor() || Boolean(vozDoAparelho()),
     get config() { return { ...config }; },
+    get genero() { return generoHeroi; },
     get frases() { return frases.slice(); },
   };
 }
@@ -614,6 +691,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
 let narrador = null;
 let opcoesApp = {};
 let vozesAparelho = [];
+let generoAtual = null; // corpo do herói ativo, informado pelo app.js (a voz automática o segue)
 let motoresServidor = null; // resposta de /api/voz/motores (baixada ao abrir os ajustes)
 
 function el(id) {
@@ -699,15 +777,16 @@ function preencherAjustes() {
   let quantas = 0;
   if (config.fonte === "navegador") {
     const vozes = vozesPtBr(vozesAparelho);
-    const escolhida = escolherVoz(vozesAparelho, config.voz);
+    const escolhida = escolherVoz(vozesAparelho, config.voz, generoAtual);
     seletor.replaceChildren(...vozes.map((v) => opcao(v.name,
       v.name.replace(/^(Microsoft|Google)\s+/i, "").replace(/\s*\(.*\)\s*$/, "") || v.name, escolhida && v.name === escolhida.name)));
     quantas = vozes.length;
   } else {
     const motor = (motoresServidor || []).find((m) => m.id === config.fonte);
     const vozes = motor ? motor.vozes : [];
+    const efetiva = vozServidorDoGenero(config.fonte, config.vozServidor, generoAtual);
     seletor.replaceChildren(...vozes.map((v) => opcao(v.id, v.nome + (motor.instalado ? "" : " (não instalada no servidor)"),
-      v.id === config.vozServidor, !motor.instalado)));
+      v.id === efetiva, !motor.instalado)));
     quantas = motor && motor.instalado ? vozes.length : 0;
   }
   seletor.disabled = !quantas;
@@ -730,7 +809,7 @@ function preencherFalas(config) {
   if (!falas) return;
   const motor = (motoresServidor || []).find((m) => m.id === config.fonte);
   const vozes = config.fonte !== "navegador" && motor ? motor.vozes : [];
-  const automatica = vozes.find((v) => v.id === VOZ_DAS_FALAS[config.vozServidor]);
+  const automatica = vozes.find((v) => v.id === VOZ_DAS_FALAS[vozServidorDoGenero(config.fonte, config.vozServidor, generoAtual)]);
   falas.replaceChildren(
     opcao("auto", "Automática" + (automatica ? ` (${automatica.nome})` : ""), config.vozFalas === "auto"),
     opcao("mesma", "A mesma do narrador", config.vozFalas === "mesma"),
@@ -797,7 +876,8 @@ export async function iniciar(opcoes = {}) {
     Utterance: FalaServidor,
     synth: criarServidorSynth({ buscar: opcoes.buscar || buscarAudio, audio, reserva: synth, ReservaUtterance: Utterance, aviso }),
   } : null;
-  narrador = criarNarrador({ synth, Utterance, servidor, prefs: opcoes.prefs, ehMecanica: opcoes.ehMecanica, aoMudar: mostrarFaixa });
+  generoAtual = normalizarGenero(opcoes.genero);
+  narrador = criarNarrador({ synth, Utterance, servidor, prefs: opcoes.prefs, genero: generoAtual, ehMecanica: opcoes.ehMecanica, aoMudar: mostrarFaixa });
   if (typeof document !== "undefined") ligarControles();
   vozesAparelho = await carregarVozes(synth);
   narrador.usarVozes(vozesAparelho);
@@ -814,6 +894,15 @@ export function rascunho(texto) { if (narrador) narrador.rascunho(texto); }
 export function final(texto) { if (narrador) narrador.final(texto); }
 export function dado(resumo) { if (narrador) narrador.dado(resumo); }
 export function parar() { if (narrador) narrador.parar(); }
+// O app.js avisa quando o herói ativo muda (ou o corpo dele, na Ficha): a voz automática passa a
+// seguir o gênero novo da próxima frase em diante.
+export function generoDoHeroi(corpo) {
+  generoAtual = normalizarGenero(corpo);
+  if (narrador) {
+    narrador.usarGenero(generoAtual);
+    preencherAjustes();
+  }
+}
 export function configurar(prefs) {
   if (!narrador) return;
   narrador.configurar(prefs);
