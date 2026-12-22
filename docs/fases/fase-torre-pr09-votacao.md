@@ -37,9 +37,22 @@ interface e sem rota pública (a entrada é o PR 11). Sem push e sem PR: a publi
 - [x] Módulo e ganchos (`4539e8e`).
 - [x] Testes: `tests/test_torre_grupo_descanso.py`, 30 verdes (8 da regra + 11 × SQLite e PG), 0 pulados
   (`8f9fbcb`). Os heróis dos testes são grimoristas: o espadachim tem `peMax` 0 e o +2 PE não apareceria.
-- [ ] Mutações.
-- [ ] Vizinhança (Torre ×9, mesas), `ruff`, `scripts/catraca.py`.
-- [ ] RESUMO.md.
+- [x] Mutações: 9 peças tiradas uma de cada vez, todas derrubam pelo menos 1 teste (detalhe em Resultados).
+- [x] Vizinhança (Torre ×9, mesas), `ruff`, `scripts/catraca.py`.
+- [x] RESUMO.md na raiz do worktree. **Checkpoint: frente pronta para a mesa publicar (sem push, sem PR).**
+
+## Resultados
+
+- `tests/test_torre_grupo_descanso.py`: **30 verdes** (8 casos da regra + 11 × SQLite e PG), 0 pulados.
+- Mutações (SQLite, árvore limpa depois de cada uma): empate segue (7 caem); apurar antes de todos votarem (10);
+  o voto de quem saiu conta (2); descanso sem os tetos (4); votar com queda pendente (1); votação fechada reabre (1);
+  voto dado muda (1); `abrir_andar` com a votação aberta (1); o recuo não apura (1).
+- Torre ×9 (`tests/test_torre*.py`), SQLite + PG 16 (pgserver, UTF8): **229 verdes**, 0 pulados (o PR 08 tinha 199;
+  +30 deste).
+- Mesas e Krampus (`tests/test_*mesa*.py`, `tests/test_*krampus*.py`, 14 arquivos, SQLite): **121 verdes**.
+- `ruff check .`: limpo. `python scripts/catraca.py`: **exit 0** (54 funções acima de 12, nenhuma nova; mypy do motor
+  0 erros). A suíte completa não foi rodada: o veredito completo é o CI.
+- `docs/mapa-do-que-falta.md` não tem item da Torre: não há `[x]` para marcar.
 
 ## Leituras (para a mesa)
 
