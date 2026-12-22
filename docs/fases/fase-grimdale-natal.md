@@ -114,3 +114,26 @@ a Garganta Branca (ponte de gelo) → as marcas no chão até o altar → Rimo-P
   aberto, agora pela fonte legível por máquina que a própria tela carimba no losango.
 - Verificação local pós-correção: os 5 checadores do job verdes (aventuras 321 OK), focados+vizinhança Python
   148/148, JS 286/286, ruff 0, catraca exit 0.
+
+## Correção do mapa do evento (21/12 à noite, print do Erick na prévia)
+
+- **O defeito:** na prévia da missão no modal, o mapa aparecia como um pergaminho bege vazio com os
+  marcadores flutuando — o Erick: "a agente não produziu o mapa do evento". Causa provada por reprodução
+  local (servidor + o componente real): o asset existia e estava registrado (`data/mapas` → fundo
+  `longa-geada-de-vau-das-candeias.svg`), carregava (200) e renderizava — mas a arte era o **desenho
+  vetorial chapado** de `grimdale-arte/desenhar_mapa.py` (formas planas sobre papel bege, registrado na
+  entrada com `conferido_visualmente: false`). Sob a névoa densa da prévia (véu 0,99 do #354), o que
+  sobrava visível era o papel: leitura de "mapa não produzido". Não era cache, URL nem proporção (a
+  família do #349 foi descartada por medição: payload, rede e render conferidos um a um).
+- **A correção:** a base do mapa virou **pintura raster** no padrão de arte de 21/12 (battlemap pintado,
+  nível Cripta/Minas), gerada por script próprio novo (`grimdale-arte/pintar_mapa.py`, fora do repo,
+  semente fixa — nenhum asset de pacote): serra de picos nevados ao norte, a Garganta Branca com a ponte
+  de gelo no ponto do marco, o lago gelado rachado sob o marco da travessia, o bosque na orla do marco
+  da matilha, a vila com o cais na entrada e a roda de pedras do Altar de Gelo nos marcos finais — os 7
+  pontos caem nos lugares pintados. Plugado pelo importador (nova origem em
+  `pacote/mapas/serra-gelada.png`, gerador com `--force`; regerar não muda nenhum byte) e a entrada marca
+  `conferido_visualmente: true` com a conferência registrada. O banner provisório NÃO foi tocado (é da
+  frente paralela do selo ES).
+- **Guarda nova:** `tests/test_mapas.py::test_fundo_da_missao_do_evento_e_mapa_pintado` mede a pintura
+  do fundo (blocos lisos ≤ 30% e gradiente ≥ 6,0; o esquema antigo marcava 38% e 4,8) — a missão do
+  evento não volta a passar com fundo esquemático.
