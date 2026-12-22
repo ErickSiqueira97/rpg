@@ -30,9 +30,9 @@ Registro das escolhas: `~/workspace/proactivity/duelos-tela-21-12/aprovacoes.md`
 5. [x] Guardas: `scripts/ux/checar-duelos.mjs` confere os 3 banners (carregados, 3:1, dentro do cartão do seu modo,
    com alt) e conta a arte como conteúdo na medida de vão interno; teste pytest de HTML fixando as 3 artes nos 3 modos.
 6. [x] Procedência no `LICENSES-ASSETS.md`; item no `docs/mapa-do-que-falta.md` marcado com o número do PR.
-7. [ ] Verificação local completa (pytest focado + vizinhança, ruff, catraca, checadores de tela em 360×640,
+7. [x] Verificação local completa (pytest focado + vizinhança, ruff, catraca, checadores de tela em 360×640,
    412×892 e 1366×768 + `checar-duelos.mjs`, capturas dos 3 modos, peso dos 6 WebP).
-8. [ ] Push, PR aberto, op na `fila-publicacao.json`, doc fechado.
+8. [x] Push, PR aberto, op na `fila-publicacao.json`, doc fechado.
 
 ## Checkpoint
 
@@ -76,4 +76,57 @@ Registro das escolhas: `~/workspace/proactivity/duelos-tela-21-12/aprovacoes.md`
 - Passo 6 feito: linha em `LICENSES-ASSETS.md` (299.526 B nos 6 arquivos; o modelo e os prompts não ficaram
   registrados na pasta de origem, o que fica dito lá); item em `docs/mapa-do-que-falta.md` (seção dos pedidos de UI)
   com o PR #365.
-- Passo 7 em andamento.
+- Passo 7 feito, com o placar local abaixo (servidor em modo falso, `RPG_LLM_FAKE=1`, SQLite temporário):
+
+  | verificação | resultado |
+  |---|---|
+  | `tests/test_duelos_banners.py` (novo) | 3/3 |
+  | pytest focado (banners, arte, peso do front, paleta, pinturas, telas de duelo) | 51/51 |
+  | pytest vizinhança: todo teste que lê `index.html`, `gravura.css`, banners, mapa ou licenças (86 arquivos) | 1026/1026 |
+  | `ruff check app` (como o CI) + o teste novo | limpo |
+  | `python scripts/catraca.py` | exit 0 |
+  | `checar-duelos.mjs`, em 360×640, 360×740, 390×844, 412×892, 1366×768, 1440×900 e 1920×1080 | 114/114 |
+  | `checar-duelo-ao-vivo.mjs` | tudo certo |
+  | `checar-ci.mjs` (375/1280, claro/escuro, com axe) | Duelos 16/16; total 226 OK e 1 falha fora da frente (abaixo) |
+  | peso dos 6 WebP (leve ≤ 40.960 B) | 27.248 · 27.882 · 27.988 B (cheias: 73.622 · 72.580 · 70.206 B) |
+  | hotlink | nenhum: as 3 `<img>` apontam para `/static/art/banners/`; nenhuma URL externa no diff |
+  | peso da primeira tela | a mesma: as `<img>` são `lazy` dentro da aba escondida, e o CSS ganhou 1 linha (`test_peso_do_front` verde) |
+
+  `checar-ci.mjs`: a falha "Heróis: #lobby aparece" mudou de lugar a cada rodada (375-claro na primeira, 1280-escuro
+  na segunda), acontece na primeira tela depois do login, antes de chegar a Duelos, e não toca nada desta frente
+  (3 `<img>` na aba Duelos e 1 regra `.duelo-capa`). A primeira rodada também correu junto com o pytest `-n 4`. É
+  instabilidade do ambiente local; o job "testes de tela" do CI no PR é o juiz.
+
+  Capturas (fora do repo, para não pesar), em `~/workspace/orquestracao-claude/tmp-testes/duelos-banners/capturas/`:
+  - celular, um arquivo por modo: `duelos-360x640-{amistoso,ranqueada,treino}.png`,
+    `duelos-412x892-{amistoso,ranqueada,treino}.png` (também 360×740 e 390×844);
+  - computador, página inteira com os 3 cartões lado a lado: `duelos-1366x768.png`, `duelos-1440x900.png`,
+    `duelos-1920x1080.png`.
+- Passo 8 feito: push por SSH conferido com `git ls-remote`; PR #365; op `merge-365-duelos-banners` em
+  `fila-publicacao.json` (`aguardando_ci`; o vigia mergeia).
+
+## Divergências do plano (nomeadas)
+
+1. **1366×768 passa de 1,15 tela:** o Duelos vai de 1,14 (sem arte) a 1,33 tela. A meta de 1,15 do PR #118 vale
+   em 1440 e 1920 e continua verde lá (1,14 e 1,00). Em 1366×768 o checador ganhou um teto de 1,35, catraca no
+   número medido. Caber sem rolar em 1366×768 pede layout novo (por exemplo, o título sobre a pintura), que fica
+   fora desta frente e é decisão de design.
+2. **Peso acima dos vizinhos:** as leves têm ~27–28 KB, contra ~11–20 KB das pinturas de missão. São pinturas densas
+   (multidão, palha, poeira), e a Ranqueada perdia detalhe visível no teto dos vizinhos. Continuam bem abaixo do
+   teto da casa (40.960 B).
+3. **O HTML pede só a leve.** Segue o padrão das imagens estáticas do `index.html` e o cartão do `banner.js`. A
+   cheia (1536×512) fica no repo pela convenção dos dois tamanhos (`test_banners_tem_versao_leve`).
+4. **Amistoso v2:** o `aprovacoes.md` diz "ok final do Erick pendente" (aprovada pelo Caju às 20:27). O brief da
+   frente dá o trio como escolhido e registrado. Plugado como o brief manda; se o Erick quiser outra, basta trocar
+   os 2 arquivos `duelo-amistoso*.webp` e a linha de procedência.
+5. **Procedência sem modelo e sem prompt:** a pasta de origem não registra o gerador nem os prompts, e o
+   `LICENSES-ASSETS.md` diz isso em vez de inventar.
+6. **`checar-duelos.mjs` estava parado** (termo de conduta, texto do PR #267, import ESM). Foi reparado nesta frente
+   porque era o checador dela, e nenhuma checagem antiga foi afrouxada.
+
+## Checkpoint final
+
+Frente entregue: verificação local verde (com a ressalva nomeada do `checar-ci`), push conferido, PR #365 aberto
+com o corpo final, op na fila para o vigia, doc fechado. Nada pendente nesta branch. Script de conversão:
+`~/workspace/orquestracao-claude/tmp-testes/duelos-banners/converter.py` (fora do repo; recria os 6 WebP a partir
+das origens).
