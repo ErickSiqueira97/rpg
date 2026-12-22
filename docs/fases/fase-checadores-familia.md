@@ -52,5 +52,11 @@ fixa a porta 8765 no código: rodou uma cópia com a porta trocada, nada mais).
   cartão em Em andamento com os 7 títulos (título agora inteiro, sem corte). Achado no conserto: o `api()` que espalha o
   JSON num objeto zerava a contagem de `GET /api/sagas` (lista) e "Agora não não cria" passava por acaso; corrigido, e a
   contagem exige a lista. **Duas corridas: 70 OK / 0 FALHA.**
-- [ ] 6. `checar-sobras`
+- [x] 6. `checar-sobras`: reescrito pelo caminho novo e repinado para Aventuras (#306/#322/#357): entrada ≤ 2 telas com
+  visões e ranks na 1ª tela; bloqueadas juntas no fim e com cadeado; o rank abre a lista inteira (sem "Ver mais",
+  decisão de 20/12); a janela não repete o herói (#375); nenhum botão/aviso da Prova (#368/#379); o que fica fixo (a
+  barra de navegação) não cobre "Detalhes"; Treino/Arena sem XP (c81a3a2); Campanha = visões de Aventuras + cartão no
+  rank. Técnicas: o voltar foi **endurecido** (o original aceitava `null`; hoje é um voltar só e sempre com rótulo) e a
+  grade normalizada para exatamente 15 técnicas, como a meta diz (o catálogo de hoje tem 29; com 29 a tela mede 2,01
+  telas em 1440×900, informado no RESUMO). **Duas corridas: 81 OK / 0 FALHA.**
 - [ ] 7. `RESUMO.md` com a tabela e os placares.
