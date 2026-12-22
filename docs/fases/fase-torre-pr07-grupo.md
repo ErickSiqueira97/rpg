@@ -106,5 +106,20 @@ interface e sem rota pública (PR 11). Sem push e sem PR: a publicação é da m
 - [x] Store: `escala` na abertura e `recursos` de vários participantes na mesma transação (`901f7dd`).
 - [x] `app/torre_grupo.py`: entrada, escala, abertura do andar, rodada, vitória e ganchos (`901f7dd`).
 - [x] Testes (SQLite + PG): `tests/test_torre_grupo.py`, 33 verdes, 0 pulados (`9dafd8b`, `265f79c`).
-- [ ] Vizinhança (Torre ×7, mesas, Krampus), `ruff`, catraca.
-- [ ] RESUMO e checkpoint final.
+- [x] Vizinhança (Torre ×7, mesas, Krampus), `ruff`, catraca (placares abaixo).
+- [x] RESUMO e checkpoint final. **Frente concluída.**
+
+## Verificação
+
+Ambiente: `../venv-verif/bin` e PostgreSQL 16 descartável (pgserver, UTF8) em `RPG_TEST_POSTGRES_URL`.
+
+- `tests/test_torre_grupo.py`: **33 verdes, 0 pulados** (16 casos × SQLite e PG + o R13 no SQLite).
+- **Mutação:** escalar pelos que estão de pé (e não pela entrada) derruba 1 teste; gravar só os recursos do 1º
+  assento derruba 1 (o teste foi reforçado para isso, `265f79c`); abrir sem gravar a escala derruba 13.
+- Torre ×7 (`catalogo`, `store`, `motor`, `continuidade`, `marcos`, `saida`, `grupo`): **175 verdes** (114 SQLite +
+  61 PG), 0 pulados. Na 1ª rodada o servidor PG local caiu no meio (`Connection refused`, ambiente); a metade PG foi
+  refeita inteira com o servidor de pé: 61 verdes.
+- Mesas e Krampus (`grupo`, `grupo_c10`, `grupo_krampus`, `mesa_servico`, `concentracao_mesa`, `fase1d_marcos_grupo`,
+  `grupo_provas`, `krampus_sem_spoiler`, `evento_krampus_aberto`, `mesa_unica`, `muitas_mesas`): **108 verdes**.
+- `ruff check .`: limpo. `python scripts/catraca.py`: **exit 0** (54 acima de 12, nenhuma nova; mypy do motor 0).
+- A suíte completa não foi rodada: o veredito completo é o CI.
