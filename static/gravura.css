@@ -2051,6 +2051,13 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
   content: ""; display: block; width: 7.5rem; height: 0.7rem; margin-top: 0.35rem; background: var(--ouro);
   -webkit-mask: var(--frisao) left center / contain no-repeat; mask: var(--frisao) left center / contain no-repeat; opacity: 0.85;
 }
+/* Tela do herói (Erick, 21/12 20:38): o título "Seus heróis" fica sem o frisão — sai a divisória
+   com o losango no meio. O ::after continua como espaçador invisível do mesmo tamanho (0.35 + 0.7rem),
+   então o respiro não muda em nenhum layout. No celular o frisão já não aparecia (display:none no
+   bloco de 40rem); nas outras telas do lobby o frisão fica. */
+#lobby #tela-herois > h2::after, #lobby #tela-herois .herois-fila > h2::after {
+  background: none; -webkit-mask: none; mask: none;
+}
 .vinheta-frisao { display: block; width: 9rem; height: 0.8rem; margin: 0.6rem auto; background: var(--ouro);
   -webkit-mask: var(--frisao) center / contain no-repeat; mask: var(--frisao) center / contain no-repeat; }
 
