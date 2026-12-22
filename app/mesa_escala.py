@@ -241,8 +241,8 @@ def nivelar_novo(mundo: dict, inimigo: dict) -> None:
 
 
 def aplicar_nivel(mundo: dict, niveis: list[int], referencia: int, teto_golpe: float = 0.0) -> dict:
-    """Eixo nível do ato recém-montado (depois da escala por quantidade). Devolve o que vai em
-    mundo["grupo"]["escalaNivel"] (vazio sem referência: não toca em nada). O teto vai no mundo comum, que a visão
+    """Eixo nível do ato recém-montado (depois da escala por quantidade). Devolve o que entra em mundo["grupo"]
+    ({"escalaNivel": ...}; vazio sem referência, e aí não toca em nada). O teto vai no mundo comum, que a visão
     de cada herói copia: vale para todo inimigo da mesa, inclusive os que chegam depois."""
     if teto_golpe:
         mundo["tetoGolpe"] = float(teto_golpe)
@@ -252,7 +252,7 @@ def aplicar_nivel(mundo: dict, niveis: list[int], referencia: int, teto_golpe: f
     for inimigo in mundo.get("inimigos") or []:
         if isinstance(inimigo, dict) and not inimigo.get("eco"):
             nivelar_chefe(inimigo, nivel, referencia) if inimigo.get("final") else nivelar_comum(inimigo, nivel, referencia)
-    return {"nivel": nivel, "referencia": int(referencia), "fator": fator_de_nivel(nivel, referencia)}
+    return {"escalaNivel": {"nivel": nivel, "referencia": int(referencia), "fator": fator_de_nivel(nivel, referencia)}}
 
 
 def delta_de_furia(mundo: dict, delta: int) -> int:

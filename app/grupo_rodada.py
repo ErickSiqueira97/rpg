@@ -208,9 +208,8 @@ class RodadaDaMesa:
             dados["aliadosRestantes"] = sum(1 for uid in ordem for e in (dados.get("ecos") or {}).get(uid) or []
                                             if e.get("estado") == "perdoado")
         # "n" fica fixo no ato: quem sai no meio não muda o chefe, os reforços nem o prêmio.
-        mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes], "n": n}
-        if escala_nivel:
-            mundo["grupo"]["escalaNivel"] = escala_nivel
+        mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes], "n": n,
+                          **escala_nivel}
         juntar_diario(mundo, dados.get(CAMPO_DIARIO))
         return mundo
 

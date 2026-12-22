@@ -68,3 +68,29 @@ herói de PV 10. A escala de `app/mesa_escala.py` só conta JOGADORES; faltava o
 - [x] Teto em `_enemy_turn` e `acao_especial`
 - [x] Testes `tests/test_krampus_escala_nivel.py` (20) — commit do motor
 - [ ] Verificação ampla (suíte, ruff, catraca)
+
+## Corpo do PR (para a mesa publicar, empilhado atrás dos Elos)
+
+**Título:** Krampus: o perigo anda com o nível da mesa e nenhum golpe tira mais que 60% do PV
+
+Reteste do Bambu (6 heróis nível 1): o Krampus acertou 35 num herói de PV 10. A escala da mesa só contava jogadores.
+
+- **O Krampus não encolhe:** PV, CA e ataque seguem só a escala por quantidade (mesa de 6: 528 PV, CA 21, +11).
+- **O dano anda com o nível da mesa** (`round((média + máximo)/2)`), com o 15 como referência: fator
+  `(nível+5)/20` entre 0,30 e 1,25. Krampus na mesa de 6: nível 1 = 1d10+2, nível 8 = 2d10+6, nível 15 = 3d10+10
+  (o de hoje), nível 20 = 4d10+11. Os dados continuam de verdade e a conta na mesa continua honesta.
+- **Correntados** (os da frente, os invocados e os da emboscada) recalibram dano, PV, CA e ataque.
+- **Teto anti-one-shot:** `mesa_escala.TETO_GOLPE = 0.6` por golpe de inimigo (ataque, crítico, oportunidade, ação
+  especial), na linha aparece "(teto do golpe)". A flag é da missão (`AtoGrupo.nivel_referencia` / `teto_golpe`);
+  as outras mesas não mudam.
+
+**Divergências nomeadas:** (1) o ataque dos Correntados escala junto com a CA (o pedido citava dano, PV e CA); o do
+Krampus fica intacto. (2) A fórmula do nível da mesa (média com o máximo) é escolha minha em cima de "médio/máximo".
+(3) A Fúria da couraça (±2) escala pelo mesmo fator (nível 1: ±1).
+
+**Provas:** `tests/test_krampus_escala_nivel.py` (20): mesas de nível 1/8/15/20, PV/CA do Krampus intactos, no 15 o
+ato é idêntico ao da flag desligada (mesas de 2, 3 e 8 com escolta), Correntados nos 3 caminhos, teto em crítico
+máximo e na ação especial, sem flag não tem teto, e 300 rodadas do reteste do Bambu sem one-shot (pior golpe = 6 de 10).
+ruff e catraca verdes (a catraca pegou `_montar_ato` subindo de 13 para 14; tirei o ramo, sem mexer na catraca).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
