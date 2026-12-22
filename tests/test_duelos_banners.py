@@ -14,9 +14,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 HTML = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
 PASTA = RAIZ / "static" / "art" / "banners"
 CARTOES = {
-    '<article class="duelo-modo" data-modo="amistoso" data-aberto="false">': "duelo-amistoso",
-    '<article class="duelo-modo" data-modo="ranqueada" data-aberto="false">': "duelo-ranqueada",
-    '<article class="duelo-modo" data-modo="treino" data-aberto="false">': "duelo-treino",
+    '<article class="duelo-modo" data-modo="amistoso" data-duelo-aberto="false">': "duelo-amistoso",
+    '<article class="duelo-modo" data-modo="ranqueada" data-duelo-aberto="false">': "duelo-ranqueada",
+    '<article class="duelo-modo" data-modo="treino" data-duelo-aberto="false">': "duelo-treino",
 }
 MAX_BANNER_LEVE = 40 * 1024  # regra da casa (o mesmo teto de test_arte_ia)
 

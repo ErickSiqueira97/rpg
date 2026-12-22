@@ -1851,7 +1851,7 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
    só recolhido pela grade continuaria contando na altura da página. Com movimento reduzido, abre e fecha
    de uma vez, sem transição. O conteúdo fechado fica inerte (fora do Tab). */
 #lobby .duelo-modo-corpo { display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows 0.38s ease; }
-#lobby .duelo-modo[data-aberto="true"] .duelo-modo-corpo { grid-template-rows: 1fr; }
+#lobby .duelo-modo[data-duelo-aberto="true"] .duelo-modo-corpo { grid-template-rows: 1fr; }
 #lobby .duelo-modo-corpo[hidden] { display: none; }
 #lobby .duelo-modo-miolo { overflow: hidden; min-height: 0; }
 @media (prefers-reduced-motion: reduce) {
@@ -2526,7 +2526,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
    com um aberto em tela larga a grade cai para 2 colunas, para os dois fechados encherem a linha de cima. */
 @media (min-width: 52rem) {
   #lobby #duelos .duelos-acoes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
-  #lobby #duelos .duelo-modo[data-aberto="true"] { grid-column: 1 / -1; }
+  #lobby #duelos .duelo-modo[data-duelo-aberto="true"] { grid-column: 1 / -1; }
 }
 @media (min-width: 75rem) {
   #lobby #duelos .duelos-acoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -884,7 +884,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #lobby .duelo-modo .duelo-modo-titulo { margin: 0; }
 #lobby .duelo-modo-botao { position: relative; display: block; width: 100%; margin: 0; padding: 0 0 var(--espaco-amplo); border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 #lobby .duelo-modo-botao::after { content: "▾"; position: absolute; right: var(--espaco-amplo); bottom: var(--espaco); color: var(--tinta-suave); font-size: var(--fs-lg); line-height: 1; transition: transform 0.35s ease; }
-#lobby .duelo-modo[data-aberto="true"] .duelo-modo-botao::after { transform: rotate(180deg); }
+#lobby .duelo-modo[data-duelo-aberto="true"] .duelo-modo-botao::after { transform: rotate(180deg); }
 #lobby .duelo-modo-botao .duelo-capa { display: block; width: 100%; max-width: none; height: auto; aspect-ratio: 3 / 1; object-fit: cover; }
 #lobby .duelo-modo-nome { display: block; margin: var(--espaco) var(--espaco-amplo) 0; font: 400 var(--fs-xl)/1.2 var(--titulo); color: var(--tinta); }
 #lobby .duelo-modo-resumo { display: block; margin: var(--espaco-minimo) var(--espaco-amplo) 0; padding-right: var(--espaco-largo); font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta-suave); }

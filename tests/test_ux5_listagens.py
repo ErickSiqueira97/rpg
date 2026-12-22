@@ -55,7 +55,7 @@ def test_duelos_em_cartoes_de_modo():
     # toque (padrão das missões), com botão próprio, corpo próprio e os dois ligados por aria-controls.
     assert 'id="duelos-modos"' not in html
     for modo in ("amistoso", "ranqueada", "treino"):
-        assert f'class="duelo-modo" data-modo="{modo}" data-aberto="false"' in html
+        assert f'class="duelo-modo" data-modo="{modo}" data-duelo-aberto="false"' in html
         assert f'id="duelo-modo-{modo}" aria-expanded="false" aria-controls="duelo-corpo-{modo}"' in html
         assert f'id="duelo-corpo-{modo}" role="region" aria-labelledby="duelo-modo-{modo}"' in html
     # Fase 4.2+4.4: a Campanha não tem mais aba nem seletor; as vistas de Aventuras fazem esse papel.

@@ -364,21 +364,21 @@
         corpo.hidden = false;
         corpo.removeAttribute("inert");
         // Dois quadros: o primeiro tira o hidden com a grade em 0, o segundo abre — é o que faz a animação correr.
-        requestAnimationFrame(() => requestAnimationFrame(() => { cartao.dataset.aberto = "true"; }));
+        requestAnimationFrame(() => requestAnimationFrame(() => { cartao.dataset.dueloAberto = "true"; }));
       } else {
-        cartao.dataset.aberto = "false";
+        cartao.dataset.dueloAberto = "false";
         corpo.setAttribute("inert", "");
         // Ao fim da animação de fechar, o corpo sai do fluxo (hidden): só recolhido, ele contaria na página.
         if (semMovimento) corpo.hidden = true;
-        else setTimeout(() => { if (cartao.dataset.aberto !== "true") corpo.hidden = true; }, 420);
+        else setTimeout(() => { if (cartao.dataset.dueloAberto !== "true") corpo.hidden = true; }, 420);
       }
     };
     cartoes.forEach((cartao) => {
       definir(cartao, false);
       cartao.querySelector(".duelo-modo-botao").addEventListener("click", () => {
-        const vaiAbrir = cartao.dataset.aberto !== "true";
+        const vaiAbrir = cartao.dataset.dueloAberto !== "true";
         cartoes.forEach((c) => definir(c, c === cartao && vaiAbrir));
-        if (grade) grade.dataset.temAberto = cartoes.some((c) => c.dataset.aberto === "true") ? "true" : "false";
+        if (grade) grade.dataset.temAberto = cartoes.some((c) => c.dataset.dueloAberto === "true") ? "true" : "false";
         resumoTreino();
       });
     });

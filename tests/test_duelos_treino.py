@@ -19,7 +19,7 @@ def test_ordem_do_html_e_a_ordem_das_colunas():
     # Cartões de modo (21/12): fechados dividem a linha (2 colunas; 3 em tela bem larga); o aberto ocupa a
     # largura inteira e, com um aberto em tela larga, a grade cai para 2 colunas sem buraco.
     assert "#lobby #duelos .duelos-acoes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }" in BLOCO
-    assert "#lobby #duelos .duelo-modo[data-aberto=\"true\"] { grid-column: 1 / -1; }" in BLOCO
+    assert "#lobby #duelos .duelo-modo[data-duelo-aberto=\"true\"] { grid-column: 1 / -1; }" in BLOCO
     assert "#lobby #duelos .duelos-acoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }" in BLOCO
     assert "#lobby #duelos .duelos-acoes[data-tem-aberto=\"true\"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }" in BLOCO
     # Nada de order/grid-area: a leitura e o Tab seguem o HTML.
