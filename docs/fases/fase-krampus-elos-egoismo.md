@@ -71,7 +71,7 @@ na corrente**, sem teto, contado por ato (não por morador), e mão única (bond
 - [x] Couraça não cai com elo do egoísmo inteiro; cai depois de tocar o sino assumindo o ato
 - [x] Clímax: corrente escala com o total, recap com atos e autor; sem motivos antes
 - [x] Anti-spoiler: nada de método/motivo no público e no contexto antes da hora
-- [ ] ruff + catraca + suíte focada (krampus, couraça, grupo)
+- [x] ruff + catraca + suíte focada (krampus, couraça, grupo)
 
 ## Checkpoint (vivo)
 
@@ -80,5 +80,31 @@ na corrente**, sem teto, contado por ato (não por morador), e mão única (bond
 - [x] Motor em `app/mesa_couraca.py` (pedidos, elos do egoísmo, quebra pelo sino, queda, clímax, contexto)
 - [x] Contador no mapa (`app/mapas.py` + JSON)
 - [x] Testes `tests/test_krampus_elos_egoismo.py`
-- [ ] Verificação (pytest focado + vizinhança, ruff, catraca)
-- [ ] Commit final; push bloqueado no ambiente → head local entregue no RESUMO
+- [x] Verificação: `ruff check app tests scripts` limpo; catraca ok (54 funções acima de 12, nenhuma nova; mypy do
+  motor 0); focados 53/53 (`test_krampus_elos_egoismo` 22, `test_grupo_krampus`, `test_krampus_sem_spoiler`); suíte
+  inteira `-n 4`: 6035 passaram, 25 pulados, 1 falhou — `test_carga.py::test_cem_jogadores_simultaneos` (429
+  "ocupado" com a máquina carregada), que **falha igual na `main` `1841c52`** num worktree limpo: ambiente, não
+  esta mudança. Não há checador de tela da mesa a rodar (nada em `static/` mudou).
+- [x] Commits na branch local `caju/krampus-elos`. Push bloqueado no ambiente (HTTPS sem credencial, SSH cortado
+  pelo proxy): o head local vai no RESUMO para a mesa publicar e abrir o PR. **Não mergear** (a mesa playtesta).
+
+## Corpo do PR (para a mesa abrir)
+
+Título: Krampus, Elos do Egoísmo: cada recusa na vila é um elo a mais, sem teto, e o Krampus cobra no clímax
+
+- 7 pedidos de ajuda na Vila como dados em `COURACA["pedidos"]` (Dona Ermelinda Brasa duas vezes, Tobias Carreiro,
+  Seu Quirino Pavio, Joana Telheira, Frei Anacleto, Marta Cardo): comida, força, companhia no escuro, dividir óleo,
+  abrigo. O motor apresenta um por rodada a quem está na Vila e decide por padrões declarados.
+- Recusar = +1 elo na hora, com autor; seguir em frente sem responder = +1 elo coletivo no fim da rodada seguinte.
+  Por ato, sem teto, mão única. A couraça não cai com elo do egoísmo inteiro.
+- Clímax: na primeira rodada com alguém no Círculo depois da levada, a chegada escala com o total da corrente e o
+  recap recita os atos (e o autor). O narrador não recebe motivos antes disso.
+- Mapa: "(faltam N de M elos)" no nó da corrente depois da cena de observação.
+- **Divergências nomeadas:** (1) como o elo do egoísmo quebra: tocar um sino da Encosta/Círculo assumindo o ato,
+  depois da observação (leitura de "o sino do elo"; a mesa confirma ou troca); (2) elos do egoísmo entram na balança
+  da fúria; (3) o regex do "Elo da Porta Fechada" segue fora dos pedidos; (4) item 5 (solo) não se aplica: a solo não
+  tem corrente; (5) `test_krampus_sem_spoiler` passou a conferir o título com o contador (mais estrito).
+- Provas: `tests/test_krampus_elos_egoismo.py` (0/1/3, todas → 12, mesmo morador → 2, sem atos, recusou um e ajudou
+  o resto → 6, sino do elo, clímax 5/6/8/12, anti-spoiler, mapa).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
