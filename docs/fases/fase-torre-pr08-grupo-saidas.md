@@ -92,6 +92,12 @@ pública (PR 11). Sem push e sem PR: a publicação é da mesa.
 - [x] `torre_marcos.alcance_do_heroi` com a queda pendente (`2db2e88`).
 - [x] `app/torre_grupo_saida.py` e os ajustes em `torre_grupo` (`7756aef`).
 - [x] Testes (SQLite + PG): `tests/test_torre_grupo_saida.py`, 22 verdes, 0 pulados (`87a011d`).
-- [ ] Mutações (andar da queda, perda, último encerra, alcance com queda pendente).
-- [ ] Vizinhança (Torre ×7, mesas, Krampus), `ruff`, catraca.
-- [ ] RESUMO e checkpoint final.
+- [x] Docstring do `torre_encerrar_subida` (resto não commitado antes do restart do ambiente, conferido: `ad9ead8`).
+- [x] Mutações, refeitas depois do restart (SQLite, `tests/test_torre_grupo_saida.py`):
+  - andar da queda = `andar_atual` derruba 2;
+  - perda ignorada na saída individual derruba 5;
+  - o último a sair não encerra derruba 2;
+  - alcance sem a queda pendente derruba 1.
+- [x] Vizinhança refeita depois do restart: Torre ×8 (as 7 + esta) com **199 verdes** (127 SQLite + 72 PG, 0
+  pulados); mesas e Krampus com **121 verdes**; `ruff check .` limpo; catraca exit 0.
+- [x] RESUMO e checkpoint final. **Frente concluída.**
