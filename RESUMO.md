@@ -1,131 +1,129 @@
-# RESUMO: Torre Infinita, PR 05 (marcos e pagamento sazonal)
+# RESUMO: Torre Infinita, PR 06 (queda e recuo: o fim da subida solo)
 
-Branch `caju/torre-pr05-marcos`, empilhada no head do PR 04 (`8ec05dc`, com a pilha 01 + 02 + 03 + 04 inteira).
+Branch `caju/torre-pr06-queda-recuo`, empilhada no head do PR 05 (`39ababb`, com a pilha 01–05 inteira).
 Commits locais, **sem push e sem PR**: a publicação é da mesa. Documento da fase:
-`docs/fases/fase-torre-pr05-marcos.md`. Checkpoint: frente concluída.
+`docs/fases/fase-torre-pr06-queda-recuo.md`. Checkpoint: frente concluída.
 
-Commits da frente: `a22d11f` (doc da fase), `65b572c` (`app/torre_marcos.py` + liquidação transacional na store),
-`598f443` (motor alcança o marco; testes SQLite e PG), mais o commit deste RESUMO. Depois de um restart do
-ambiente, conferi os 3 commits contra o brief e **refiz toda a verificação** (placares abaixo). Nenhuma peça faltava.
+Commits: `88fce98` (doc da fase), `41f6a9b` (`app/torre_saida.py` e a saída numa transação da store), `9b5380b`
+(testes), mais o commit deste RESUMO.
 
 ## Arquivos
 
-- **Novos:** `app/torre_marcos.py`, `tests/test_torre_marcos.py` e `docs/fases/fase-torre-pr05-marcos.md`.
-- **Mudaram:** `app/torre_store.py` (liquidação e estacionamento dentro da transação de saída) e `app/torre_motor.py`
-  (3 chamadas a `torre_marcos.alcancar`). Nada fora da Torre mudou: a carteira é usada pelo `_wallet_apply` que já
-  existe, sem alteração.
+- **Novos:** `app/torre_saida.py`, `tests/test_torre_saida.py` e `docs/fases/fase-torre-pr06-queda-recuo.md`.
+- **Mudaram:**
+  - `app/torre_store.py`: `torre_encerrar_subida` ganhou `pv_saida`, `perda` e `recorde`, todos na mesma
+    transação. Entraram também `torre_ultima_saida` e `_torre_recorde_db`, este último extraído de
+    `torre_gravar_recorde` sem mudar o comportamento.
+  - `app/torre_motor.py`: `encerrar` repassa as opções da saída, e `agir` conclui a escada na vitória do topo.
+- Nada fora da Torre mudou.
 
 ## Como funciona
 
-- **Alcançar** (`torre_marcos.alcancar`): para cada herói da subida, os marcos do catálogo **da subida** (R14) com
-  andar ≤ o alcance dele viram registro `alcancado` (`torre_registrar_marco`, PK temporada + herói + marco, **sem
-  modalidade**). O alcance é derivado de estado gravado (`andar_maximo` da subida e `andar_saida` de quem já saiu).
-  - Isso o torna idempotente e recuperável. O motor chama depois de cada vitória, ao abrir o andar e antes de
-    encerrar. Se o processo cair entre a vitória e o alcance, a chamada seguinte recupera.
-  - **Uma vez por temporada:** repetir a subida, ou cruzar o mesmo andar em grupo depois de solo (ou o contrário),
-    não registra nada novo, porque o registro já existe (R02).
-- **Liquidar** (o pagamento), na **transação da store que tira o herói de `ativo`** (`torre_encerrar_subida` e
-  `torre_sair_participante`):
-  - Recuo e conclusão **liquidam**. A transação faz o `UPDATE` condicional para `liquidado`, lança as Runas pela
-    carteira (`_wallet_apply`, `source_type="torre_marco"`, chave `torre:marco:<temporada>:<herói>:<marco>`) e
-    grava a trilha `marcos`. Tudo ou nada.
-  - Queda e abandono **estacionam** em `pendente`: nada é pago e nada é perdido.
-  - **Duas portas contra o pagamento duplo:** o `UPDATE ... WHERE estado IN (alcancado, pendente)` (só uma chamada
-    vence) e a chave única da carteira. A transação cobre a queda do processo no meio.
-  - **Sem multiplicador de mesa:** paga as Runas do registro (as do catálogo). O `premiar()` de `mesa_escala` não
-    entra.
-- **Perder** (`torre_marcos.liquidar(..., perder=[...])` → `torre_liquidar_marcos`): só depois da saída.
-  - Na queda e no abandono, `perder` é obrigatório (mesmo vazio). Os escolhidos vão para `perdido` e o resto é
-    liquidado, na mesma transação.
-  - No recuo e na conclusão, `perder` é recusado: o herói guarda 100%.
-  - Perder um marco já pago ou de outra subida é recusado. Repetir o mesmo pedido não faz nada.
-- **Abertos** (`torre_marcos.abertos`): os marcos `alcancado`/`pendente` do herói nesta subida, ou seja, o que a
-  queda pode tirar (insumo do PR 06).
-- **Direitos** (`torre_marcos.direitos`): os marcos **liquidados**, com o prêmio além das Runas lido do catálogo da
-  subida de origem: «Vigia do 10º Andar» (título) no 10 e o troféu de andar no 20.
+Cada saída é **uma transação só** (`torre_encerrar_subida`). Ela já trazia a mochila do PR 04 e os marcos do
+PR 05, e agora leva também o PV de saída, a perda e o recorde. Se o processo cai no meio, nada grava: a subida
+continua ativa com a queda pendente, e a chamada seguinte refaz tudo.
 
-## Leituras do desenho (com a fonte)
+- **Queda** (`torre_saida.cair`): só vale com `queda_pendente`.
+  - O herói sai com **1 PV** e estado `caido`. Não há morte: a ficha persistida não muda.
+  - A perda é escolhida **dentro** da transação (`perda=a_perder`), sobre os marcos abertos lidos ali mesmo. Assim
+    nenhum marco escapa entre a leitura e a gravação. Os escolhidos vão para `perdido` e o resto liquida, com as
+    Runas lançadas pela carteira.
+  - O recorde é gravado na mesma transação.
+- **Recuo** (`torre_saida.recuar`): só na etapa `intervalo`.
+  - É recusado no meio da luta (R06) e com a queda pendente ("quem caiu já caiu").
+  - O herói guarda 100%, pela liquidação do PR 05, que já recusa perda no recuo.
+  - Sai com o PV/PE com que estava, e o recorde é gravado.
+  - Quem já venceu o topo conclui em vez de recuar. Isso cobre a retomada de uma vitória no 20 cuja conclusão não
+    chegou a gravar.
+- **Conclusão** (`torre_saida.concluir`): o `agir` chama sozinho na vitória do andar 20. Ela também é pública, para a
+  retomada. Paga 100% (as 250 Runas do piloto) e grava o recorde 20.
+- **Abandono:** **não mudou**. Continua em `torre_motor.encerrar(motivo="abandono")`, que estaciona os marcos em
+  `pendente` sem pagar nem perder e não grava recorde.
+- **Idempotência:**
+  - Repetir uma saída numa subida já encerrada pelo mesmo motivo devolve o mesmo retrato (`resultado`) e não grava
+    nada.
+  - Numa chamada dupla ao mesmo tempo, a transação de escrita é exclusiva nos dois bancos (`BEGIN IMMEDIATE` /
+    advisory lock): um pedido encerra, e o outro lê o encerrado e devolve o mesmo.
+  - Se a subida foi encerrada por outro motivo, a saída é recusada.
+- **Interceptar o 0 PV antes das salvaguardas** (Astra): o PR 03 já fecha a luta no fim da ação que leva o herói a 0
+  PV. Depois da derrota, `agir` é recusado, então não há teste contra a morte, estabilização nem 20 natural numa
+  rodada seguinte. Aqui só se aplica a queda.
 
-1. **Momento da liquidação: na saída do herói, não no alcance.** Fonte: o desenho aprovado (21/12/2026, 22:39).
-   - Item 5: "entre andares, o jogador pode **encerrar a subida e guardar as recompensas**"; "morrer encerra a
-     subida com **metade das recompensas de marco**".
-   - Grupo, regra (b): "recuar sozinho e **guardar 100% dos marcos** dele".
-   - Brief: a queda tira metade dos "**ainda não liquidados**" da subida.
-   - Se pagasse no alcance, a queda não teria o que tirar. Por isso o marco alcançado fica **em risco** até a saída.
-   - O checklist do Astra (item 5: "liquidação transacional"; item 6: "perda de metade dos marcos, recuo só entre
-     andares com 100%") não fixa o momento e não contradiz o desenho. **Não há divergência** desenho × checklist
-     neste ponto.
-2. **Marcos individuais, únicos na temporada, somando os dois modos.** Fonte: desenho, grupo (c): "chegar ao 10
-   sozinho e depois em grupo não paga duas vezes". A unicidade está na PK do banco (PR 02). Aqui fica a regra de
-   negócio que a usa.
-3. **Valores do piloto:** 5/10/15/20 → 25/50/75/100 Runas (250 no total), do catálogo do PR 01 (`torre_catalogo`).
-   O desenho, no texto geral, cita "marcos de andar (10, 20, 30...)". O lote piloto aprovado e o catálogo usam
-   marco a cada 5, e eu segui o catálogo.
-4. **Alcance de quem saiu:** quem recuou no intervalo depois de vencer N saiu em N+1 e alcança até N. Quem caiu
-   lutando no N alcança até N−1 (`alcance_do_heroi`).
+## O que é PROVISÓRIO (decisões do Erick; constantes em `app/torre_saida.py`)
 
-## O que é PROVISÓRIO (decisões do Erick)
+1. **Decisão aberta nº 2 (a metade com número ímpar):** o desenho não diz, então usei a leitura conservadora
+   (`QUEDA_ARREDONDAMENTO = "teto"`): o herói **perde o teto da metade e guarda o piso**.
+   - Exemplos: com 3 abertos, perde 2; com 1 aberto, perde 1.
+   - É o mesmo sentido do piso dos 25% do PR 04: o que o herói ganha arredonda para baixo. E ele nunca guarda mais
+     que os 50% do lote piloto.
+2. **Quais marcos se perdem** (`QUEDA_PERDE = "maiores"`): os **andares mais altos**, que são os de mais Runas e os
+   últimos alcançados. Também é a leitura conservadora: o que ficou em risco por último é o que a queda leva.
+   - Exemplo: quem cai no 16–20 com 5/10/15 abertos perde o 10 e o 15 e guarda o 5 (25 Runas).
+   - Trocar é uma constante: `"menores"` faz a queda levar os andares mais baixos, e há teste das duas.
+   - **Atenção, para a mesa:** isso se soma ao provisório nº 3 do PR 05 (marco perdido bloqueia a temporada). Então
+     quem cai perde o «Vigia do 10º Andar» até a próxima temporada. É a combinação mais dura das leituras
+     conservadoras, e vale levar as duas juntas ao Erick.
+3. **Decisão aberta nº 10 ("a ficha fora da Torre reflete 1 PV"):** **não dá para cumprir ao pé da letra sem mudar o
+   jogo fora da Torre.** O jogo não guarda PV atual fora das missões: toda aventura nasce com o PV máximo
+   (`fresh_world`, `admin.ficha_admin`).
+   - Gravar 1 PV na ficha pediria que as aventuras o lessem, e isso está fora dos limites deste passo.
+   - O que foi feito: o participante sai com `pv = 1` e estado `caido` (nunca morte), a ficha persistida não muda, e
+     `torre_saida.saida_do_heroi` (lê `torre_ultima_saida`) expõe o PV/PE e o motivo da última saída.
+   - Hoje nada fora da Torre lê esse valor. Levá-lo às aventuras é a decisão nº 10.
+4. **O "andar alcançado" do recorde é o mais alto vencido** (`andar_maximo`), o mesmo critério do alcance dos marcos
+   do PR 05. Exemplos: quem cai no 7 fica com recorde 6; quem recua depois de vencer o 9 fica com 9.
+   - Subida sem nenhum andar vencido não grava recorde.
+   - O recorde só substitui um resultado melhor (regra do PR 02).
 
-1. **Decisão aberta nº 3 do Astra: um marco perdido pode ser recuperado na mesma temporada?** **Não decidi.** O
-   código segue a leitura conservadora do PR 02: **o marco perdido bloqueia um novo registro na temporada** (o
-   `INSERT OR IGNORE` não reabre o registro).
-   - A regra está nomeada na constante `torre_marcos.PERDIDO_BLOQUEIA_NA_TEMPORADA = True` e coberta por teste:
-     depois de perder o 10, uma nova subida na mesma temporada que cruza o 10 só registra o 15.
-   - Se o Erick disser que o marco volta, a mudança é uma transição `perdido → alcancado` na store, mais essa
-     constante.
-2. **Decisão aberta nº 2** (arredondamento da metade com número ímpar) e **quais** marcos se perdem: ficam com o
-   PR 06. Aqui só existe a transição.
-3. **Abandono estaciona em `pendente`**, como a queda: nada é pago e nada é perdido até alguém decidir. O desenho
-   não diz se abandonar conta como recuo (100%) ou como queda (metade). Fica para o PR 06/10 e para a mesa.
-4. **Decisão aberta nº 7:** a temporada do marco é a gravada na abertura da subida (herdada do PR 02).
+## Decisão aberta, nomeada de novo (não decidida)
 
-## O que falta para outros PRs
-
-- **Título e troféu (PR 11):** o jogo não tem um caminho para conceder título de fora das conquistas derivadas
-  (`profiles.ACHIEVEMENTS`, calculadas de métricas). Também não tem troféu de casa. Não inventei um sistema novo.
-  O direito fica no marco liquidado (`torre_marcos.direitos`), e o PR 11 precisa de uma destas duas coisas:
-  - (a) uma conquista derivada que leia `torre_marcos` (por exemplo, `torre_vigia_10`), para o título entrar na
-    vitrine/perfil pelo caminho de hoje;
-  - (b) uma vitrine própria da Torre.
-- **PR 06 (queda):** chama `torre_marcos.abertos` → escolhe a metade → `torre_marcos.liquidar(..., perder=[...])`.
-- Não há item da Torre no `docs/mapa-do-que-falta.md`, então não há `[x]` para marcar.
+- **Abandono conta como recuo (100%) ou como queda (metade)?** Continua **estacionado**: marcos em `pendente`, nada
+  pago, nada perdido, **sem recorde** e sem 1 PV. Há teste disso.
+  - Não há caminho de abandono no `torre_saida`. Quando o Erick decidir, ele vira um `abandonar()` que chama
+    `cair`/`recuar` (ou a regra própria) e passa a liquidar os pendentes estacionados.
+  - O Astra lembra: "fechar a aba não equivale a recuo". A subida pausa entre sessões, então o abandono é uma saída
+    explícita, não um timeout.
 
 ## Divergências e observações
 
-- Não há divergência entre desenho e checklist no momento da liquidação (veja a leitura 1).
-- Desenho × catálogo nos andares de marco (10/20/30 no texto geral × a cada 5 no piloto): segui o catálogo/lote
-  aprovado (leitura 3).
-- O alcance é chamado em 3 pontos do motor (vitória, abrir andar, encerrar), e não só na vitória. É de propósito,
-  para recuperar uma queda do processo entre gravar a vitória e registrar o marco.
-- Observação de passagem, fora desta frente: o lote piloto (linha 67) diz "PE regenera 1 por andar vencido" e
-  "mochila travada". O PR 04 deixou os dois nomeados como não implementados (itens 4 e 5 do RESUMO dele), e
-  continuam assim.
-- Não fiz teste de mutação nesta frente.
+- **O `torre_motor.encerrar` continua sendo o caminho de baixo, sem regras.** Os testes dos PRs 04/05 o chamam com
+  recuo/conclusão/queda direto, e não mexi neles. Quem chama de fora (a rota do PR 11) deve usar `torre_saida.*`
+  para queda, recuo e conclusão, e `encerrar` só para o abandono. Ficou escrito na docstring.
+- A queda pelo `encerrar` direto (sem `perda`) segue estacionando, como no PR 05. A metade só se aplica por
+  `torre_saida.cair`.
+- O erro no meio da transação é provado com uma exceção no último passo dela (o recorde), que desfaz a mochila, os
+  marcos e a saída já feitos ali. O `os._exit` em subprocesso do PR 05 já provou o mesmo mecanismo de transação
+  para a liquidação.
+- **Grupo fica de fora:** `cair`/`recuar`/`concluir` recusam subida em grupo, e o recorde da saída recusa a
+  modalidade grupo (a do grupo é da mesa, PRs 07–09).
+- Não há item da Torre no `docs/mapa-do-que-falta.md`, então não há `[x]` para marcar.
 
-## Verificação (refeita em 22/12/2026, depois do restart do ambiente)
+## Verificação
 
-Ambiente: `../venv-verif/bin` no PATH. PostgreSQL 16 descartável (pgserver, cluster UTF8) em
-`RPG_TEST_POSTGRES_URL`, então os casos PG **rodaram** (0 pulados em todos os conjuntos).
+Ambiente: `../venv-verif/bin` no PATH e PostgreSQL 16 descartável (pgserver, UTF8) em `RPG_TEST_POSTGRES_URL`. Os
+casos PG **rodaram**, com 0 pulados.
 
-- `pytest tests/test_torre_marcos.py`: **25 verdes** (12 casos × SQLite e PG + 1 do motor). Cobrem:
-  - os valores do catálogo piloto: 25/50/75/100 = 250;
-  - o alcance uma vez só: repetir a subida não duplica;
-  - Solo × Grupo no mesmo marco: um alcance e um pagamento;
-  - a mesa de 8 paga o mesmo que o solo (75 ao chegar ao 10), sem multiplicador;
-  - liquidar de novo não paga de novo, e o herói de pé não liquida;
-  - **chamada dupla simultânea** (duas conexões, com barreira): paga uma vez;
-  - **queda do processo** (`os._exit` depois do lançamento e antes do commit) seguida de retomada: nada ficou
-    gravado, e a retomada paga uma vez;
-  - um erro no meio desfaz tudo, inclusive a saída;
-  - o alcance perdido numa queda do processo é recuperado;
-  - a transição para `perdido` e o bloqueio provisório na temporada;
-  - o recuo guarda tudo e recusa perda;
-  - os direitos de título e troféu;
-  - o motor: a vitória no 5 alcança, e só a saída paga.
-- Torre ×4 (`test_torre_catalogo`, `test_torre_store`, `test_torre_motor`, `test_torre_continuidade`): **83
-  verdes**.
-- Vizinhança (`test_economia`, `test_pagamentos`, `test_pagamentos_cartao`, `test_pagamentos_estorno`,
-  `test_pagamentos_mercadopago`): **69 verdes**.
-- `ruff check .`: limpo.
-- `python scripts/catraca.py`: **exit 0** (54 funções acima de 12, nenhuma nova; mypy do motor com 0 erros).
+- `pytest tests/test_torre_saida.py`: **34 verdes** (17 casos × SQLite e PG). Cobrem:
+  - a regra da metade (teto, os maiores) e a troca pelas constantes;
+  - a queda com 3, 2 e 1 marcos abertos: sai com 1 PV e `caido`, a ficha fica idêntica, perde a metade, liquida o
+    resto, e o recorde e a trilha ficam certos;
+  - a queda sem marco nem andar vencido;
+  - a mochila reconciliada uma vez, e a queda repetida sem mudar nada;
+  - o erro no meio da transação desfaz tudo, e a retomada cai uma vez só;
+  - a queda dupla ao mesmo tempo (duas conexões, com barreira) encerra uma vez;
+  - a queda sem queda pendente é recusada;
+  - o recuo depois de uma vitória real guarda o PV/PE;
+  - o recuo guarda 100% (150 Runas), é idempotente e recusa a queda depois;
+  - o recuo é recusado no meio da luta (antes e depois de um golpe, sem gravar) e com a queda pendente;
+  - vencer o 20 de verdade conclui com 250 Runas e recorde 20, e isso é idempotente;
+  - a conclusão é recusada antes do topo, e o recuo no topo conclui;
+  - o abandono estaciona sem pagar, perder nem gravar recorde;
+  - a subida em grupo é recusada.
+- **Mutação**, tirando uma peça de cada vez: sem a perda, 7 testes caem; com o recuo liberado na luta, 1 cai; sem o
+  1 PV da saída, 4 caem.
+- Torre ×5 (`catalogo`, `store`, `motor`, `continuidade`, `marcos`), SQLite + PG: **108 verdes**.
+- Mesas e economia (`grupo`, `grupo_c10`, `grupo_krampus`, `mesa_servico`, `concentracao_mesa`,
+  `fase1d_marcos_grupo`, `grupo_provas`, `economia`, `pagamentos` ×4), SQLite: **152 verdes**.
+- `ruff check .`: limpo. `python scripts/catraca.py`: **exit 0** (54 funções acima de 12, nenhuma nova; mypy do
+  motor com 0 erros).
 - A suíte completa não foi rodada: o veredito completo é o CI.
