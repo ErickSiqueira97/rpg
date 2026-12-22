@@ -3,7 +3,7 @@
 // chip some), Diário com "Pistas achadas" (3 + "Ver todas") e os objetivos da história, sem rolagem horizontal, e
 // "Ataco Brígida" (NPC que não é inimiga) pergunta "Isso é um ataque?" com os dois botões, sem rolar.
 // Não roda no pytest. Cada tela usa uma semente nova (o rumo gasta o intervalo).
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-pontos.mjs [pasta-de-capturas]
 // Sai com código 1 se alguma conferência falhar.
 import { chromium } from "playwright-core";
