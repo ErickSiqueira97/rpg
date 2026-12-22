@@ -77,7 +77,7 @@ def test_hud_desliza_e_respeita_menos_movimento():
 
 def test_status_do_jogo_ganha_linha_propria_no_topo():
     css = _ux5()
-    assert "body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css
+    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css  # mesa espelho: a mesma barra na mesa
     assert re.search(r"#status:not\(:empty\) \{ flex: 1 0 100%; order: 3;", css)
 
 

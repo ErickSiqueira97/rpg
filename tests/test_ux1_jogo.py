@@ -108,7 +108,7 @@ def test_abandonar_no_menu_mais_e_navegacao_igual_ao_saguao():
     topo = html.split('<section id="jogo"', 1)[1].split("</header>", 1)[0]
     menu = topo.split('<details class="menu-mais jogo-menu">', 1)[1]
     assert 'id="abandonar"' in menu
-    assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in _ux()
+    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in _ux()  # mesa espelho: a mesma barra na mesa
 
 
 def test_missao_salva_tem_x_e_nao_reaparece_ao_voltar_pelo_inicio():

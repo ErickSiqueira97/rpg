@@ -65,17 +65,20 @@ body:has(#jogo:not([hidden])) {
   padding-top: 0; padding-bottom: 0;
 }
 body:has(#jogo:not([hidden])) > footer { display: none; }
-body:has(#jogo:not([hidden])) > .barra-superior { flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: 0 1rem; margin: 0; min-height: 2.5rem; align-items: center; }
-body:has(#jogo:not([hidden])) > .barra-superior #status:empty { display: none; }
-body:has(#jogo:not([hidden])) > .barra-superior > * { align-self: center; margin-top: 0; margin-bottom: 0; }
-body:has(#jogo:not([hidden])) > .barra-superior .aparencia { margin-left: 0; }
-body:has(#jogo:not([hidden])) > .barra-superior > button:not([hidden]), body:has(#jogo:not([hidden])) > .barra-superior .aparencia > summary { display: inline-flex; align-items: center; min-height: var(--toque); white-space: nowrap; }
+/* Mesa espelho (22/12): a mesa em grupo usa a MESMA barra de cima da missão (foto, moedas e sininho no mesmo
+   lugar, sem respiro acima); a mesa segue rolando a página, só a barra é a mesma. */
+body:has(#grupo-mesa:not([hidden])) { padding-top: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: 0 1rem; margin: 0; min-height: 2.5rem; align-items: center; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:empty { display: none; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > * { align-self: center; margin-top: 0; margin-bottom: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia { margin-left: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > button:not([hidden]), body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia > summary { display: inline-flex; align-items: center; min-height: var(--toque); white-space: nowrap; }
 @media (max-width: 30rem) {
-  body:has(#jogo:not([hidden])) > .barra-superior { gap: 0 0.6rem; }
-  body:has(#jogo:not([hidden])) > .barra-superior > button, body:has(#jogo:not([hidden])) > .barra-superior .aparencia > summary { letter-spacing: 0.04em; }
+  body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { gap: 0 0.6rem; }
+  body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > button, body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia > summary { letter-spacing: 0.04em; }
 }
 /* Navegação igual à do saguão: Feedback, Loja e Aparência nos dois lugares. */
-body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }
 body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #jogo:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 
@@ -928,8 +931,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--foco); outline-offs
 }
 /* Aviso de status ("O narrador está escrevendo…") ganha linha própria no topo, em vez de cair por cima
    de Feedback, Loja e Aparência. */
-body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
-body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.15rem 0 0.25rem; min-width: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.15rem 0 0.25rem; min-width: 0; }
 @media (max-width: 40rem) {
   /* Criação: os cinco passos do topo e o bônus de origem com alvo de dedo. */
   #ficha-dialog .etapas-progresso button { min-width: var(--toque); min-height: var(--toque); }
@@ -2118,7 +2121,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   margin: 0; padding: 0 0.5rem; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none;
   color: var(--tinta); font: 400 var(--fs-md)/1 var(--titulo); text-decoration: none; cursor: pointer;
 }
-:is(body, #_ #_ #_) :is(#grupo-voltar, #duelo-voltar, .amigo-mais > summary.botao-icone):not([hidden]) { display: inline-flex; }
+:is(body, #_ #_ #_) :is(#duelo-voltar, .amigo-mais > summary.botao-icone):not([hidden]) { display: inline-flex; }
 :is(body, #_ #_ #_) .botao-icone:not(.fechar-x):hover:not(:disabled) { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
 .botao-icone-svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Pressionado e foco: a mesma regra nos três. */
@@ -2145,7 +2148,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(body, #_ #_ #_) #lobby .carta-acoes > :is(.botao-selo, .botao-contorno) { border-radius: var(--botao-raio); }
 /* "‹ Heróis", "‹ Início": terciário com a seta desenhada. */
 #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar > span { font-size: var(--fs-md); line-height: 1; }
-:is(body, #_ #_ #_) :is(#grupo-voltar, #duelo-voltar) { justify-self: start; padding-right: 0.8rem; }
+/* O Início da mesa saiu daqui (mesa espelho, 22/12): é o mesmo botão de texto do Início da missão. */
+:is(body, #_ #_ #_) #duelo-voltar { justify-self: start; padding-right: 0.8rem; }
 /* Render-se: botão secundário isolado, fora do parágrafo das regras. */
 .duelo-render-linha { margin: 0.5rem 0 0; }
 /* "Chamar amigos" (Heróis, ninguém online): uma frase e o botão embaixo. */
@@ -2322,6 +2326,7 @@ body:has(#menu-conta:not([hidden])) > .barra-superior #status:not(:empty) { orde
 body:has(#menu-conta:not([hidden])) > .barra-superior > .aparencia { margin-left: 0; }
 /* Na aventura a barra segue baixa (cada pixel de altura conta para o campo de texto no celular). */
 body:has(#jogo:not([hidden])) > .barra-superior { min-height: 2.5rem; }
+body:has(#grupo-mesa:not([hidden])) > .barra-superior { min-height: 2.5rem; }  /* mesa espelho: a mesma altura */
 
 /* =====================================================================
    Reteste de 10/12 · 02 — campo de ação sempre inteiro na tela (celular)
