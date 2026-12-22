@@ -948,7 +948,16 @@
           // Sem "Usar" de mentira: diz por que não dá agora (ex.: herói caído a 0 PV).
           botoes.append(html("p", "inv-aviso-usar", dados.avisoUsar));
         }
-        if (acoes.estudar && linha.categoria === "livro") botoes.append(botao("Estudar", "botao-secundario", () => acoes.estudar(linha.nome)));
+        if (linha.leitura) {
+          // Pergaminho de uso único: lido na missão, dispara a técnica uma vez e some. Na cidade, só o aviso.
+          if (acoes.ler) {
+            const ler = botao("Ler", "botao-selo", () => acoes.ler(linha));
+            ler.setAttribute("aria-label", "Ler " + rotulo(linha.nome));
+            botoes.append(ler);
+          } else {
+            botoes.append(html("p", "inv-aviso-usar", dados.avisoUsar || "Uso único em missão: leve na mochila e leia durante a aventura."));
+          }
+        } else if (acoes.estudar && linha.categoria === "livro") botoes.append(botao("Estudar", "botao-secundario", () => acoes.estudar(linha.nome)));
         if (acoes.guardar) {
           const guardar = botao("Guardar no baú", "botao-secundario", () => { selecionar(null, true); acoes.guardar(linha.nome); });
           guardar.setAttribute("aria-label", "Guardar " + rotulo(linha.nome) + " no baú");
@@ -1359,6 +1368,7 @@
         return () => { selecionar({ tipo: "slot", valor: l.equipar.slot }, true); acoes.equipar(l.nome); };
       }
       if (l.usavel && acoes.usar && (!acoes.usarSoCura || l.cura)) return () => acoes.usar(l.nome);
+      if (l.leitura && acoes.ler) return () => acoes.ler(l);
       return null;
     };
     const atualizarGrade = () => {
@@ -1398,8 +1408,13 @@
   }
 
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
+  // A ação que o "Ler" escreve no campo; o alvo entra só quando a técnica do pergaminho pede um.
+  function textoDeLeitura(linha, alvo) {
+    return "Leio o Pergaminho: " + linha.leitura.tecnica + (linha.leitura.contraAlvo && alvo ? " contra " + alvo : "") + ".";
+  }
+
   window.rpgInventario = {
-    renderizar, ESPACOS, bonecoDePe, textoDoBoneco, trocarCorpo,
+    renderizar, textoDeLeitura, ESPACOS, bonecoDePe, textoDoBoneco, trocarCorpo,
     pecas: { aroRaridade, blocoDescartar, contagemMochila, botaoFecharDetalhe, resumoDaTroca, rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();
