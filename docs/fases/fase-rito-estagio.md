@@ -43,12 +43,19 @@ o erro.
 
 ## Verificação
 
-- [ ] `tests/test_rito_estagio.py` (novo): a matriz do endpoint (portões, sem pronto,
-      último estágio, repetido, outro dono) — hoje o endpoint não tinha NENHUM teste.
-- [ ] `scripts/ux/checar-rito.mjs` (novo): navegador — solo (botão aparece, clica,
+- [x] `tests/test_rito_estagio.py` (novo): a matriz do endpoint (portões, sem pronto,
+      último estágio, repetido, outro dono) — hoje o endpoint não tinha NENHUM teste. **6/6.**
+- [x] `scripts/ux/checar-rito.mjs` (novo): navegador — solo (botão aparece, clica,
       estágio sobe, botão some) e o caminho da mesa (diálogo exibindo outra ficha:
       o clique NÃO toca o herói do `fichaAtual`; o aviso aparece dentro da ficha).
-- [ ] Vizinhança: testes de personagens/progressão; ruff; `scripts/catraca.py`.
+      **16/16 com a correção; 4 FALHAs no código da main (39f1dee)** — na mesa: a ficha
+      trocava pra "Limiar", o herói do `fichaAtual` era tocado e nenhum aviso aparecia.
+- [x] Vizinhança: `test_progressao` + `test_admin_fichas` + o novo = **58 passed**;
+      ruff limpo; `scripts/catraca.py` exit 0. Prints em
+      `~/workspace/orquestracao-claude/prints-rito-estagio/`.
+- [ ] `checar-secundarias.mjs` (vizinho do diálogo) não roda nesta VM (import ESM
+      `playwright-core` não resolve fora do layout do CI); roda no CI. A trilha e o
+      layout do diálogo, que ele confere, não foram tocados por esta frente.
 
 ## Divergências nomeadas
 
