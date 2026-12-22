@@ -200,6 +200,11 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 
 /* ---------- abas (3×2 no celular, uma linha no computador) e recortes */
 .rk-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); }
+/* Sem a linha sob as abas: ela vinha da regra genérica de [role="tablist"] do
+   gravura.css — uma divisória costurada entre as pílulas e os recortes, sem separar
+   nada que o espaçamento já não separe (relato do Erick, 21/12: "olha o tanto de
+   linha" + a faixa sob as abas). As pílulas têm a própria borda. */
+#tela-rankings .rk-abas { border-bottom: 0; }
 .gravura .rk-abas [role="tab"], .gravura .rk-pilula {
   min-height: var(--toque); margin: 0; padding: 0.3rem 0.6rem; border: 1px solid var(--filete); border-radius: 999px;
   background: var(--papel); color: var(--tinta); font: 400 var(--fs-base)/1.1 var(--texto); box-shadow: none; cursor: pointer;

@@ -739,6 +739,32 @@ footer .credito-srd-dobra > summary, .credito-srd-local > summary { display: inl
 footer .credito-srd-dobra > summary::-webkit-details-marker, .credito-srd-local > summary::-webkit-details-marker { display: none; }
 footer .credito-srd-dobra > summary::before, .credito-srd-local > summary::before { content: none !important; display: none !important; }
 footer .credito-srd-dobra .credito-srd, .credito-srd-local .credito-srd { margin-top: 0.3rem; }
+/* Licença no canto inferior direito (pedido do Erick, 21/12 23:59): o rodapé SAI do
+   fluxo de todas as telas — nada de faixa própria, linha divisória ou conteúdo
+   empurrado. O link "Licença SRD" fica fixo, pequeno e discreto, no canto inferior
+   direito; no celular, acima da barra de navegação. Aberto, o texto legal sobe numa
+   cartela flutuante sobre a tela (o destino e o texto são os mesmos de sempre).
+   Na missão o link some: lá o canto é da caixa de ação e do botão Agir. */
+body > footer {
+  position: fixed; right: 0.75rem; bottom: calc(0.6rem + env(safe-area-inset-bottom)); z-index: 40;
+  margin: 0; padding: 0; text-align: right;
+}
+body:has(#jogo:not([hidden])) > footer { display: none; }
+footer .credito-srd-dobra { position: relative; margin: 0; }
+footer .credito-srd-dobra[open] .credito-srd {
+  position: absolute; right: 0; bottom: calc(100% + 0.4rem); width: min(26rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  margin: 0; padding: 0.8rem 0.9rem; text-align: left;
+  background-color: var(--papel); background-image: var(--grao);
+  border: 1px solid var(--filete); box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 35%);
+}
+@media (max-width: 40rem) {
+  /* Acima da barra de navegação (4.6rem + safe-area, a medida que o rodapé em fluxo
+     reservava); a reserva de rolagem que era do rodapé passa pro saguão. */
+  body:has(#lobby:not([hidden])) > footer { bottom: calc(4.6rem + env(safe-area-inset-bottom) + 0.35rem); padding-bottom: 0; }
+  body:has(#auth:not([hidden])) > footer { padding-bottom: 0; }
+  body:has(#lobby:not([hidden])) #lobby { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+}
 /* Aparência: tinta em amostras, dados em chips; o painel abre empurrando a página (nunca cobre "Sair"). */
 body:has(.barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura, 0px) + 0.6rem); }
 body:has(#principal):has(.barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura, 0px) + 0.6rem); }
