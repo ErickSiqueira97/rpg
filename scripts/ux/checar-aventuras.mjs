@@ -28,8 +28,10 @@
 //   - Histórico com concluídas no mesmo desenho de Em andamento, e o Livro dos Achados (aberto do rank) rolando até o
 //     último item;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
-// Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+// Servidor local, modo falso (nenhum turno de IA real) e banco temporário, com o teto de cadastro do CI (ci.yml): o
+// roteiro cria 6 contas do mesmo IP e o teto de produção é 5 por hora, contado no banco — sem ele, a 6ª (a do
+// "abandonar" em 1366) toma 429, e com banco reusado na mesma hora o corte chega antes:
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-aventuras.mjs [pasta-de-capturas]
 // Com o banco em outro lugar, passe o mesmo DATABASE_PATH aqui: o Farol concluído é gravado direto nele.
 import { createRequire } from "node:module";
@@ -50,22 +52,32 @@ async function api(caminho, corpo, token) {
   const texto = await r.text();
   try { return JSON.parse(texto); } catch { return {}; }
 }
+// Conta nova ou nada: o api() devolve {} no erro, e um cadastro recusado (429 muitos_cadastros, o teto por IP) viraria
+// uma página deslogada e um "(undefined)" passos depois. Aqui ele para o roteiro com o motivo do servidor.
+async function cadastrar(nome) {
+  const r = await api("/api/cadastro", { usuario: nome, senha: "senha-de-teste-123", termo: true });
+  if (!r.token) {
+    console.log(`FALHA semente: o servidor recusou o cadastro de ${nome} (${JSON.stringify(r)}) — suba o servidor com CADASTRO_MAX_POR_IP=100, como o ci.yml`);
+    process.exit(1);
+  }
+  return r;
+}
 const contarSagas = async (t) => { const l = await api("/api/sagas", null, t); return Array.isArray(l) ? l.length : (l.sagas || []).length; };
 
 const usuario = "aventuras" + Date.now().toString(36);
-const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123", termo: true });
+const { token } = await cadastrar(usuario);
 const ficha = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
 const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
-const segundo = await api("/api/cadastro", { usuario: usuario + "b", senha: "senha-de-teste-123", termo: true });
+const segundo = await cadastrar(usuario + "b");
 const amigo = { token: segundo.token, ficha: (await api("/api/personagens", { nome: "Rin", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "segue o Taro",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, segundo.token)).id };
 ok(Boolean(token && ficha.id && saga.id), "semente: conta, herói e uma aventura começada");
 
 // Um terceiro herói, que já concluiu o Farol: o narrador falso não fecha missão, então a conclusão (o contador que o motor
 // grava, app/guilda.descobriu_guilda) entra direto no banco do servidor local. Daí em diante quem decide é o servidor.
-const terceiro = await api("/api/cadastro", { usuario: usuario + "c", senha: "senha-de-teste-123", termo: true });
+const terceiro = await cadastrar(usuario + "c");
 const veterano = { token: terceiro.token, ficha: (await api("/api/personagens", { nome: "Lia", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "já viu o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, terceiro.token)).id };
 execFileSync("python3", ["-c", `import json, os, sqlite3, sys
@@ -600,7 +612,7 @@ for (const [w, h] of [[360, 640], [1366, 768]]) {
 // Abandonar, numa conta só para isto: a aventura some de Em andamento e volta para Para jogar do começo, sem marca no herói.
 for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const tag = `${w}x${h} abandonar`;
-  const conta = await api("/api/cadastro", { usuario: usuario + "d" + w, senha: "senha-de-teste-123", termo: true });
+  const conta = await cadastrar(usuario + "d" + w);
   const nilo = await api("/api/personagens", { nome: "Nilo", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "desiste fácil",
     atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, conta.token);
   const corrida = await api("/api/sagas", { personagemId: nilo.id }, conta.token);
