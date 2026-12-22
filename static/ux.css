@@ -1517,6 +1517,10 @@ dialog.loja .loja-moeda-ajuda[aria-expanded="true"] { border-color: var(--carmim
 dialog.loja .loja-explica { margin: 0 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
 dialog.loja .loja-explica h3 { margin: 0 0 0.35rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 dialog.loja .loja-explica ul { margin: 0; padding-left: 1.1rem; }
+/* A section interna herdava de `.perfil section` um padding de 0.75rem e um
+   border-bottom: com um painel só aberto, a borda pendurava no fim da lista com
+   uma faixa vazia embaixo — a "faixa morta" sob o "Como ganhar Runas" (21/12). */
+dialog.loja .loja-explica section { padding: 0; border-bottom: 0; }
 /* Logado, a Aparência abre pelo menu da conta também na missão, na sala e no duelo. */
 body:is(:has(#jogo:not([hidden])), :has(#lobby:not([hidden])), :has(#duelo:not([hidden])), :has(#grupo-mesa:not([hidden]))) > .barra-superior:has(.menu-conta:not([hidden])) .aparencia > summary { display: none; }
 /* O painel do sino fica dentro da tela mesmo com o sino longe da borda direita. */
@@ -1807,13 +1811,17 @@ dialog:is(.folha-assento, .folha-heroi) .saguao-botoes > * { width: 100%; min-he
 }
 /* Loja → Visuais (L7): grade de 2 colunas no celular (4 no computador) com a prévia quadrada, o nome e o preço;
    testar e comprar ficam na folha do item. */
-dialog.loja #mesa-encaixes.loja-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+dialog.loja #mesa-encaixes.loja-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; align-items: start; }
 @media (min-width: 40rem) { dialog.loja #mesa-encaixes.loja-grade { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); } }
 dialog.loja #mesa-encaixes .loja-cartao:not(.loja-conjunto) { padding: 0.4rem; gap: 0.25rem; }
 dialog.loja #mesa-encaixes .loja-cartao:not(.loja-conjunto) > .loja-cartao-botoes { display: none; }
 dialog.loja #mesa-encaixes .loja-cartao-abrir { display: grid; gap: 0.35rem; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
   color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
 dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-miniatura { height: auto; aspect-ratio: 1; }
+/* A prévia enche o cartão de borda a borda (21/12): a miniatura vaza o padding do
+   cartão e a superfície da mesa vira a cara do cartão; o cartão recorta os cantos. */
+dialog.loja #mesa-encaixes .loja-cartao:not(.loja-conjunto) { overflow: hidden; }
+dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-miniatura { margin: -0.4rem -0.4rem 0; }
 dialog.loja #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--fs-base); }
 dialog.loja #mesa-encaixes .loja-cartao:not(.loja-conjunto) .loja-cartao-selo { position: absolute; top: 0.6rem; right: 0.6rem; z-index: 1; font-size: var(--fs-xs); }
 dialog.folha-loja .loja-folha-previa:not([hidden]) { margin: 0.5rem 0; }

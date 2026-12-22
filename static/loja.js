@@ -366,7 +366,11 @@
     lado.append(filtros(P, dados, estado, dados.aba, semGenero, redesenhar), resultadosAtuais);
     const arranjo = P.html("div", "loja-arranjo");
     const escolhida = ofertas.find((o) => o.id === estado.sel);
-    arranjo.append(lado, detalhe(P, dados, escolhida, estado, () => escolher("")));
+    // Sem seleção, o detalhe NÃO entra no DOM: o painel vazio com o aviso "Toque num
+    // item..." era a coluna/barra morta que empurrava a grade (relato do Erick, 21/12).
+    // O detalhe nasce no toque e some no fechar; a grade usa a largura inteira.
+    arranjo.append(lado);
+    if (escolhida) arranjo.append(detalhe(P, dados, escolhida, estado, () => escolher("")));
     host.classList.add("loja-runas");
     host.dataset.selecionado = escolhida ? "true" : "false";
     host._fecharDetalhe = escolhida ? () => escolher("") : null;

@@ -279,7 +279,10 @@ export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, ao
   const caixaPrevia = raiz.querySelector("#mesa-previa");
 
   const desenhar = (dados) => {
-    saldo.textContent = `${dados.diamantes} Diamantes`;
+    const nome = document.createElement("span");
+    nome.className = "loja-moeda-nome";
+    nome.textContent = " Diamantes";
+    saldo.replaceChildren(String(dados.diamantes), nome);
     if (window.rpgHudDiamantes) window.rpgHudDiamantes(dados.diamantes);
     aoMudar && aoMudar(dados.emUso);
     const abas = [...dados.encaixes, ...(dados.conjuntos && dados.conjuntos.length ? [{ id: "conjuntos", nome: "Conjuntos" }] : [])];
