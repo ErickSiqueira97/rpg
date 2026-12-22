@@ -32,3 +32,18 @@ quando vai e o botão de entrar no portal). Sem evento ativo: sino normal, sem s
   do topo (menu da conta), um padrão só.
 - **Dois eventos ao mesmo tempo**: a lista do sino mostra todos os que o `/api/topo` mandar; o destaque do
   catálogo da Guilda (e o portal do mapa) continua sendo o primeiro, como já era no desenho do sistema.
+
+## Correção pós-CI (mesa de reparos, 21/12 22:1x)
+
+O CI do PR #372 caiu nos jobs python 3.12/3.13 com falhas que a verificação local da frente não pegou
+(a frente rodou test_eventos + vizinhança, não a suíte inteira). Causas provadas, as duas do mesmo tipo —
+versão de estático que a frente subiu numa página e esqueceu de acompanhar no resto:
+
+1. `static/index.html` subiu o `app.js` para `?v=114`, mas o pin de `tests/test_ajustes_turno_v98.py`
+   continuou esperando `?v=113` → pin atualizado para 114 (o teste existe justamente para obrigar o
+   registro da troca de versão; quem estava desatualizado era o pin, não o código).
+2. O `ux.css` subiu para `?v=14` no `index.html`, mas o `changelog.html` continuou pedindo `?v=13` →
+   `test_arte_ia.py::test_paginas_usam_a_mesma_versao_dos_estaticos` (o navegador guarda `?v=` por um ano:
+   páginas não podem pedir o mesmo arquivo com versões diferentes). Changelog alinhado para `?v=14`.
+
+Verificação da correção: test_arte_ia + test_ajustes_turno_v98 + test_eventos = 44/44 verdes locais.
