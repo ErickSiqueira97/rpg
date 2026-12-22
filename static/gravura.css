@@ -1071,8 +1071,10 @@ body > .barra-superior { margin: 0 0 0.25rem; }
   display: flex; gap: 0.25rem 1.25rem; overflow-x: auto; scrollbar-width: none;
   margin: 0.5rem 0 0; padding: 0.25rem 0;
   background-color: var(--papel); background-image: var(--grao);
-  border-bottom: 1px solid var(--filete);
+  /* Sem a linha de largura inteira sob as abas (22/12, pedido do Erick — mesmo padrão da caça às linhas
+     de Rankings). A regra genérica de [role=tablist] também desenhava uma: desligada aqui embaixo. */
 }
+#lobby .lobby-abas { border-bottom: 0; }
 #lobby .lobby-nav::-webkit-scrollbar { display: none; }
 #lobby .lobby-nav a {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; white-space: nowrap;
@@ -1707,7 +1709,8 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 
 /* ---------- Detalhes ---------- */
 .gravura .inv-detalhes { position: relative; padding: 0.75rem 0.85rem; border: 1px solid var(--filete); background: var(--papel); }
-.gravura .inv-detalhes[data-vazio="true"] { border-style: dashed; padding: 0.6rem 0.8rem; }
+/* Sem seleção, a área de detalhes é só espaço limpo: sem borda tracejada e sem fundo (22/12, pedido do Erick). */
+.gravura .inv-detalhes[data-vazio="true"] { border: 0; background: transparent; padding: 0; }
 .gravura .inv-dica { margin: 0; font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .inventario .inv-fechar {
   position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent;

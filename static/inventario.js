@@ -856,8 +856,9 @@
     const bloqueado = Boolean(dados.bloqueado);
     const sel = estado.sel;
     if (!sel) {
+      // Sem seleção, a área de detalhes nasce limpa (22/12, pedido do Erick): nada de caixa tracejada com
+      // aviso permanente — o conteúdo só aparece quando um espaço ou item é escolhido.
       painel.dataset.vazio = "true";
-      painel.append(html("p", "inv-dica", "Escolha um espaço do personagem ou um item da mochila para ver os detalhes."));
       return painel;
     }
     const fechar = botaoFecharDetalhe(() => selecionar(null));
@@ -915,7 +916,6 @@
       const linha = mochila.find((l) => l.chaveTela === sel.valor);
       if (!linha) {
         painel.dataset.vazio = "true";
-        painel.append(html("p", "inv-dica", "Escolha um espaço do personagem ou um item da mochila para ver os detalhes."));
         return painel;
       }
       corpo.append(cabecalhoItem(linha, "Na mochila"), ...corpoItem(linha, dados.inventario.conjuntos));
