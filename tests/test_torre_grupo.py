@@ -237,7 +237,11 @@ def test_vitoria_em_grupo_preserva_os_recursos_de_cada_um(store, mesas):
     store.torre_atualizar_participante(sid, ana["personagem_id"], pv=20, now=NOW)
     store.torre_atualizar_participante(sid, bia["personagem_id"], pv=30, now=NOW)
     abrir_andar(store, sid, now=NOW)
-    r = lutar(store, sid, **{ana["personagem_id"]: f"bebo a {CURA.lower()}"})
+    # 1ª rodada: a Bia (2º assento) bebe uma poção; os outros só observam. Depois, todos atacam.
+    primeira = rodada(store, sid, {ana["personagem_id"]: "observo o guardião", bia["personagem_id"]:
+                                   f"bebo a {CURA.lower()}", caio["personagem_id"]: "observo o guardião"}, now=NOW)
+    assert primeira["estado"] == "em_curso"
+    r = lutar(store, sid)
     assert r["estado"] == "vitoria"
     subida = r["subida"]
     assert (subida["andar_atual"], subida["andar_maximo"], subida["etapa"]) == (2, 1, "intervalo")
@@ -248,10 +252,10 @@ def test_vitoria_em_grupo_preserva_os_recursos_de_cada_um(store, mesas):
         assert p[pid]["estado"] == "ativo"
         assert (p[pid]["pv"], p[pid]["pe"], p[pid]["consumiveis"]) == (
             fechado["herois"][pid]["pv"], fechado["herois"][pid]["pe"], fechado["herois"][pid]["consumiveis"])
-    # A poção da Ana saiu só do registro dela; a Bia e o Caio seguem com o que levaram.
-    assert p[ana["personagem_id"]]["consumiveis"] == [] and p[ana["personagem_id"]]["pv"] > 20
-    assert p[bia["personagem_id"]]["consumiveis"] == [CURA, CURA]
-    assert p[ana["personagem_id"]]["consumiveis_entrada"] == [CURA]
+    # A Bia (2º assento) bebeu: uma poção saiu só do registro dela; a Ana e o Caio seguem com o que levaram.
+    assert p[bia["personagem_id"]]["consumiveis"] == [CURA] and p[bia["personagem_id"]]["pv"] > 30
+    assert p[ana["personagem_id"]]["consumiveis"] == [CURA] and p[caio["personagem_id"]]["consumiveis"] == []
+    assert p[bia["personagem_id"]]["consumiveis_entrada"] == [CURA, CURA]
     # Nada se recupera entre andares: o andar 2 abre com o PV/PE/consumíveis do fim do 1, herói a herói.
     herois2 = abrir_andar(store, sid, now=NOW + 100)["combate"]["mundo"]["grupo"]["herois"]
     for h in (ana, bia, caio):
@@ -259,7 +263,7 @@ def test_vitoria_em_grupo_preserva_os_recursos_de_cada_um(store, mesas):
         assert (herois2[pid]["vida"], herois2[pid]["pe"], herois2[pid]["inventario"]) == (
             p[pid]["pv"], p[pid]["pe"], p[pid]["consumiveis"])
     # A mochila real não muda no meio da subida (a reconciliação é na saída, PR 04/08).
-    assert store.get_character(ana["user_id"], ana["personagem_id"]).satchel["inventario"] == [CURA]
+    assert store.get_character(bia["user_id"], bia["personagem_id"]).satchel["inventario"] == [CURA, CURA]
     # Turnos: uma rodada da mesa = 1 turno da subida (PROVISÓRIO, decisão aberta nº 5); as ações ficam contadas.
     (vitoria,) = [a["detalhe"] for a in store.torre_acoes(sid) if a["tipo"] == "vitoria"]
     assert subida["turnos"] == vitoria["turnosSubida"] == fechado["rodadas"] == vitoria["rodadas"]
