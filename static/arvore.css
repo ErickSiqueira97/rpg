@@ -49,6 +49,7 @@
 .arvore .arv-numeros dd, .arvore .arv-numeros dt { margin: 0; }
 .arvore .arv-numeros b { display: block; font-size: var(--fs-lg); color: var(--arv-ouro-forte); font-family: var(--titulo); line-height: 1.1; }
 .arvore .arv-numeros span { display: block; color: var(--arv-apagado); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.arvore .arv-refazer { min-height: var(--toque); }
 .arvore .arv-aviso { margin: 0; font-size: var(--fs-sm); color: var(--arv-ouro); }
 
 /* troncos: filtro por Via que também é o progresso (acesos/total) */
