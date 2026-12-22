@@ -196,7 +196,7 @@ def test_camada_alem_do_alcance_nao_se_aprende_para_ficar_suspensa(ligada):
 
 
 def test_mestres_registrados_como_decididos():
-    assert [(m["camada"], m["nosProprios"], m["runas"]) for m in MESTRES] == [(2, 3, 75), (4, 6, 350), (5, 9, 750)]
+    assert [(m["camada"], m["nosProprios"], m["runas"]) for m in MESTRES] == [(2, 3, 75), (4, 6, 300), (5, 9, 750)]
 
 
 def test_primeiro_mestre_cobrado_ao_cruzar_o_portao_uma_vez_so(ligada):
