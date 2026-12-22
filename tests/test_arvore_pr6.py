@@ -174,6 +174,19 @@ async def test_porta_migra_o_wendel_sem_tocar_nas_habilidades(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_virada_o_app_padrao_serve_a_arvore_e_migra(tmp_path):
+    # Sem passar feature_arvore: o padrão do Settings É a Árvore ligada (a virada).
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        saude = (await client.get("/api/saude")).json()
+        assert saude["arvore"] is True
+        h, cid = await _heroi_legado(client, store, _casos.tizatto_like())
+        estado = (await client.get(f"/api/personagens/{cid}/arvore", headers=h)).json()
+        assert estado["temArvore"] is True and len(estado["nos"]) == 209
+
+
+@pytest.mark.asyncio
 async def test_porta_credita_as_runas_da_tecnica_sem_no_uma_unica_vez(tmp_path, monkeypatch):
     migrar_real = arvore.migrar
 
