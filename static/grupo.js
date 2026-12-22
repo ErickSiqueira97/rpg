@@ -303,7 +303,8 @@
     const form = $("#grupo-acao");
     lobby.hidden = d.estado !== "lobby";
     form.hidden = d.estado !== "ativo" || Boolean(d.pausa);
-    $("#grupo-jogadores").hidden = d.estado === "lobby";
+    // Sala fechada: ninguém está "Na mesa"; só o painel do fim aparece (regra do Erick, 21/12).
+    $("#grupo-jogadores").hidden = d.estado === "lobby" || d.estado === "cancelado";
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
@@ -321,7 +322,7 @@
     if (d.ligaPendente) window.rpgRankings?.posPartida?.();
     // Sobrou só você: encerrar ou continuar sozinho (a mesa não trava esperando quem saiu).
     $("#grupo-sozinho").hidden = !(d.estado === "ativo" && d.sozinho && !d.sozinhoDecidido);
-    if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = "Esta sala fechou (o anfitrião fechou ou ficou 30 minutos parada).";
+    if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = avisoSalaFechada(d);
     fimAmigos(d);
     if (d.estado === "lobby") saguao(d);
     if (d.estado === "ativo") {
@@ -577,6 +578,13 @@
   }
 
   // Fim da campanha: "Adicionar amigo" para quem jogou junto e ainda não é amigo.
+  // O aviso da sala fechada, por audiência: quem fechou, quem foi retirado da mesa ou a sala parada 30 min.
+  function avisoSalaFechada(d) {
+    if (d.fechamento === "inatividade") return "A sala fechou por ficar 30 minutos parada.";
+    if (d.fechamento === "anfitriao") return d.anfitriao ? "Você fechou a sala." : "O anfitrião encerrou a mesa.";
+    return "Esta sala fechou.";
+  }
+
   function fimAmigos(d) {
     const caixa = $("#grupo-fim-amigos");
     const outros = d.estado === "encerrado" && window.rpgAmigos

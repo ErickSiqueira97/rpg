@@ -67,6 +67,8 @@ class TelaDaMesa:
             "suaVez": grupo["state"] == "ativo" and not pronto and not dados.get(CAMPO_PAUSA),
             # Campanha pausada (Fase 1d): a lista mostra "Retomar de onde parou".
             "pausada": grupo["state"] == "ativo" and bool(dados.get(CAMPO_PAUSA)),
+            # Sala fechada: "anfitriao" ou "inatividade" (a tela escolhe o aviso); sala antiga sem o campo, "".
+            "fechamento": str(dados.get("fechamento") or "") if grupo["state"] == "cancelado" else "",
             "ato": {"numero": indice + 1, "total": total,
                     "titulo": (campanha.resumo_atos[indice] if campanha and indice < len(campanha.resumo_atos) else "")},
             "jogadores": [{"usuario": nomes.get(m["user_id"], ""), "estado": m["state"]} for m in membros if m["state"] in {"convidado", "aceito"}],
@@ -76,7 +78,7 @@ class TelaDaMesa:
         self._fechar_paradas()
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
-        eu_membro = self._membro(grupo_id, user.id)
+        eu_membro = self._membro_ou_fechou(grupo, user.id)
         if eu_membro["state"] == "convidado" and not eu_membro["visto_at"]:
             with self.store._lock, self.db:  # abriu a sala: no saguão deixa de ser "Convite pendente"
                 self.db.execute("UPDATE grupo_membros SET visto_at = ? WHERE grupo_id = ? AND user_id = ?", (self.now(), grupo_id, user.id))
@@ -193,6 +195,15 @@ class TelaDaMesa:
             "ligaPendente": bool(self.liga is not None and self.liga.tem_pendente(user.id)),
             **self._saguao(user, grupo),
         }
+
+    def _membro_ou_fechou(self, grupo, user_id: str):
+        """O membro que abre a sala. Sala fechada (`cancelado`): todos saíram da mesa, mas quem estava nela no
+        fechamento (`fechamentoMesa`) ainda abre a sala para ler o aviso do fim (o polling do convidado vira sozinho)."""
+        if grupo["state"] == "cancelado" and user_id in (self._dados(grupo).get("fechamentoMesa") or []):
+            rows = self._rows("SELECT * FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo["id"], user_id))
+            if rows:
+                return rows[0]
+        return self._membro(grupo["id"], user_id)
 
     def _cota_da_mesa(self, user) -> dict:
         from app.limite_ia import turnos_do_dia
@@ -331,8 +342,9 @@ class TelaDaMesa:
         onde parou. A pausa mora no dados_json (sem estado novo na coluna, então sem migração nos dois bancos)."""
         now = self.now()
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupos SET state = 'cancelado' WHERE state = 'lobby' AND updated_at < ?",
-                            (now - SALA_INATIVA_SEGUNDOS,))
+            for g in self.db.execute("SELECT id FROM grupos WHERE state = 'lobby' AND updated_at < ?",
+                                     (now - SALA_INATIVA_SEGUNDOS,)).fetchall():
+                self._cancelar_sala_sem_lock(g["id"], "inatividade", now)  # fecha pra todos, como o anfitrião
             paradas = self.db.execute(
                 """SELECT g.id, g.script_id, g.round, g.updated_at, g.dados_json,
                           (SELECT COUNT(*) FROM grupo_membros m WHERE m.grupo_id = g.id AND m.state = 'aceito') AS jogando,
@@ -381,7 +393,7 @@ class TelaDaMesa:
     def retomar(self, user, grupo_id: str) -> dict:
         """Qualquer jogador sentado retoma a campanha pausada de onde parou (mesma rodada, mesmo mundo)."""
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", f"Esta {self._que(grupo)} não pode ser retomada.")
         dados = self._dados(grupo)
@@ -465,7 +477,7 @@ class TelaDaMesa:
 
     def trocar_heroi(self, user, grupo_id: str, character_id: str) -> dict:
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "lobby" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", "Só dá para trocar o herói na sala, antes de começar.")
         self._personagem(user.id, character_id, grupo["script_id"], abrindo=grupo["host_user_id"] == user.id)
@@ -544,7 +556,7 @@ class TelaDaMesa:
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
         grupo = self._grupo(grupo_id)
-        self._membro(grupo_id, user.id)
+        self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] not in {"lobby", "ativo"}:
             raise GrupoErro(409, "estado", "Esta sala já fechou.")
         texto = " ".join(str(texto or "").split())
