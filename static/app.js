@@ -2356,31 +2356,12 @@ function renderizarHub() {
   // Limpeza do herói (21/12): o painel não repete o nome e a classe em destaque (o cartão escolhido e a barra de cima
   // já nomeiam o herói). O nome fica só no rótulo da seção, para o leitor de tela saber de quem é o painel.
   hub.setAttribute("aria-label", ficha.rotulo || ficha.nome);
-  atualizarProximoPasso();
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
   // Treino contra bot (UX5-02): mora em Duelos, com o herói escolhido em Heróis.
   const heroiTreino = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
   document.querySelector("#treino-heroi").textContent = heroiTreino ? "Com " + heroiTreino.nome : "Escolha um herói em Heróis para treinar.";
 }
-
-// Próximo passo na Guilda (21/12, ordem do Erick): a faixa da Guilda saiu da tela do herói e o que só alguns precisam
-// mora no topo de Aventuras, num cartão que só aparece para quem precisa. Sem rank: o status e "Fazer a Prova" (o mesmo
-// irAGuilda, que abre o detalhe da Prova). Trilha de recruta ativa: o progresso da liga (rankings-entrada.js preenche).
-// Balança permitindo subir: "Pedir reavaliação". O Livro dos Achados já tem a entrada de cada rank em Aventuras
-// (#aventuras-livro), "Ir à Guilda" virou a própria tela e o rank fica na Ficha do herói; nada disso se repete aqui.
-function atualizarProximoPasso() {
-  const cartao = document.querySelector("#aventuras-proximo");
-  const guilda = cidadePersonagemId && cidadeData ? cidadeData.guilda : null;
-  const semRank = Boolean(guilda && !guilda.rank);
-  const texto = document.querySelector("#aventuras-proximo-texto");
-  texto.textContent = semRank ? guilda.rotulo + " · a Prova abre os contratos" : "";
-  texto.hidden = !semRank;
-  document.querySelector("#aventuras-prova").hidden = !semRank;
-  document.querySelector("#aventuras-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
-  cartao.hidden = ![...cartao.querySelectorAll("p, button")].some((x) => !x.hidden);
-}
-window.rpgProximoPasso = atualizarProximoPasso;
 
 function selecionarPersonagem(id, aba) {
   if (!id) return;
@@ -2860,10 +2841,13 @@ async function acaoCidade(caminho, corpo) {
   }
 }
 
-async function pedirReavaliacao() {
+// Pedir reavaliação mora na aba Rankings (decisão do Erick, 21/12 22:04: os botões saíram do topo de
+// Aventuras; o Recruta e a reavaliação vivem onde a liga e o rank se veem). O painel de Rankings é preguiçoso
+// e chama por estas pontes: a situação da Guilda do herói escolhido e o pedido de sempre (o mesmo POST, o
+// mesmo recarregar da cidade). O botão que chamou se desabilita durante o pedido.
+async function pedirReavaliacao(botao) {
   if (!cidadePersonagemId) return;
-  const botao = document.querySelector("#aventuras-reavaliar");
-  botao.disabled = true;
+  if (botao) botao.disabled = true;
   try {
     const data = await api("/api/personagens/" + cidadePersonagemId + "/guilda/reavaliar", { method: "POST", body: "{}" });
     avisarItem((data.linhas || []).join(" "), data.mudou ? "ok" : "erro");
@@ -2871,9 +2855,11 @@ async function pedirReavaliacao() {
   } catch (erro) {
     avisarItem(erro.message, "erro");
   } finally {
-    botao.disabled = false;
+    if (botao) botao.disabled = false;
   }
 }
+window.rpgGuildaDoHeroi = () => (cidadePersonagemId && cidadeData ? cidadeData.guilda || null : null);
+window.rpgPedirReavaliacao = (botao) => pedirReavaliacao(botao);
 
 async function comprarNaCidade(item) {
   if (!cidadePersonagemId) return;
@@ -3932,9 +3918,6 @@ document.querySelectorAll("details.aparencia").forEach((caixa) => {
   else document.addEventListener("rpg:aparencia-aba", () => { if (caixa.open) medir(); });
 });
 
-document.querySelector("#aventuras-prova").addEventListener("click", () => {
-  irAGuilda().catch((error) => say(error.message));
-});
 document.querySelector("#hub-voltar").addEventListener("click", () => {
   abrirTelaHeroi(false);
   const card = document.querySelector("#personagens .card-personagem.selecionado");
@@ -3970,9 +3953,6 @@ async function carregarAmigosOnline() {
 }
 window.rpgCarregarAmigosOnline = carregarAmigosOnline;
 document.querySelector("#herois-amigos-ir").addEventListener("click", () => irParaTela("amigos"));
-document.querySelector("#aventuras-reavaliar").addEventListener("click", () => {
-  pedirReavaliacao().catch(() => {});
-});
 document.querySelector("#treinar").addEventListener("click", () => {
   lutar("/api/professor").catch((error) => say(error.message));
 });

@@ -29,6 +29,7 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk { display: grid; gap: var(--espaco-grupo-largo, 1rem); min-width: 0; }
 .rk h2, .rk h3 { margin: 0; }
 .rk-coluna-liga, .rk-area-lista { display: grid; gap: var(--espaco); min-width: 0; align-content: start; }
+.rk-lado { display: grid; gap: var(--espaco); min-width: 0; align-content: start; }
 .rk-carregando { text-align: center; }
 
 /* ---------- lasca e trono */
@@ -155,6 +156,11 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-minha-topo h3 .rk-var { font: var(--fs-sm)/1 var(--texto); }
 .rk-minha-rotulo { margin: 0; color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); }
 .rk-minha-sub, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
+/* A Guilda do herói (21/12 22:04): rank e "Pedir reavaliação" sob Minha posição, separados por uma linha —
+   sem segundo cartão em volta (Regra 10). */
+.rk-guilda { display: grid; gap: 0.5rem; padding: var(--espaco); border-top: 1px solid var(--ouro); }
+.rk-guilda-rank { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
+.rk-guilda-reavaliar { justify-self: start; margin: 0; }
 .rk-minha-linha { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--espaco-grupo); }
 .rk-minha-bloco { display: grid; align-content: start; gap: 0.3rem; min-width: 0; }
 .rk-minha-bloco small { font-size: var(--fs-xs); color: var(--tinta-suave); }
@@ -421,7 +427,7 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
   .rk { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); align-items: start; gap: 1.25rem 1.5rem; }
   .rk-coluna-liga { display: contents; }
   .rk-temporada, .rk-ligas { grid-column: 1 / -1; }
-  .rk-minha { grid-column: 1; grid-row: 3; position: sticky; top: 4rem; }
+  .rk-lado { grid-column: 1; grid-row: 3; position: sticky; top: 4rem; }
   .rk-area-lista { grid-column: 2; grid-row: 3; }
   #lobby .rk-ligas .carrossel[data-grade] .carrossel-trilho { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.6rem; }
   #lobby .rk-ligas .carrossel[data-grade] .carrossel-item:last-child { grid-column: span 2; }

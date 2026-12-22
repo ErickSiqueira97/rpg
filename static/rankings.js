@@ -51,7 +51,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=6" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=7" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -317,7 +317,9 @@ export function minhaPosicao(eu) {
       el("div", { className: "rk-minha-quem" }, [
         el("p", { className: "rk-minha-rotulo", textContent: "Minha posição" }),
         el("h3", {}, [document.createTextNode(geral && geral.posicao ? geral.posicao + "º" : "Sem posição ainda"), geral && geral.posicao ? variacao({ variacao: geral.variacao }) : null]),
-        el("p", { className: "rk-minha-sub", textContent: liga.posicaoNome + " · " + (liga.totalTemporada > 0 ? "+" : "") + liga.totalTemporada + " na temporada" }),
+        el("p", { className: "rk-minha-sub", textContent: liga.posicaoNome
+          + (liga.fragmentosPorDivisao ? " · " + liga.fragmentos + "/" + liga.fragmentosPorDivisao + " Fragmentos" : "")
+          + " · " + (liga.totalTemporada > 0 ? "+" : "") + liga.totalTemporada + " na temporada" }),
       ]),
     ]),
     duelo(eu),
@@ -513,6 +515,30 @@ async function trocarRecorte(valor) {
   await desenharLista().catch((e) => window.say && window.say(e.message));
 }
 
+// A Guilda do herói escolhido (decisão do Erick, 21/12 22:04): o rank da Guilda e o "Pedir reavaliação" moram
+// aqui, junto da liga — os botões saíram do topo de Aventuras. Quem sabe do herói é o app.js, pelas pontes
+// window.rpgGuildaDoHeroi/rpgPedirReavaliacao; sem ponte ou sem herói escolhido, o bloco não nasce.
+export function blocoGuilda() {
+  if (typeof window.rpgGuildaDoHeroi !== "function" || typeof window.rpgPedirReavaliacao !== "function") return null;
+  if (!window.rpgGuildaDoHeroi()) return null;
+  const caixa = el("section", { className: "rk-guilda", ariaLabel: "Guilda do herói" });
+  const desenhar = () => {
+    const g = window.rpgGuildaDoHeroi();
+    if (!g) { caixa.replaceChildren(); return; }
+    const filhos = [el("h3", { textContent: "Guilda" }),
+      el("p", { className: "rk-guilda-rank", textContent: g.rank ? "Rank " + g.rank + " da Guilda do Arremate"
+        : "Sem rank · a Prova da Guilda abre os contratos" })];
+    if (g.reavaliacaoDisponivel) {
+      const botao = el("button", { type: "button", className: "botao-contorno rk-guilda-reavaliar", textContent: "Pedir reavaliação" });
+      botao.addEventListener("click", async () => { await window.rpgPedirReavaliacao(botao); desenhar(); });
+      filhos.push(botao);
+    }
+    caixa.replaceChildren(...filhos);
+  };
+  desenhar();
+  return caixa;
+}
+
 export async function montar(host) {
   carregarCss();
   if (!estado.raiz || !host.contains(estado.raiz)) {
@@ -525,7 +551,9 @@ export async function montar(host) {
   estado.eu = eu;
   estado.ligas = ligas;
   const host_ligas = el("div", { className: "rk-ligas" });
-  const coluna = el("div", { className: "rk-coluna-liga" }, [cabecalho(info.temporada, eu && eu.liga), host_ligas, minhaPosicao(eu)]);
+  // Minha posição e a Guilda andam juntas: no computador, o par é a peça presa da coluna esquerda.
+  const lado = el("div", { className: "rk-lado" }, [minhaPosicao(eu), blocoGuilda()]);
+  const coluna = el("div", { className: "rk-coluna-liga" }, [cabecalho(info.temporada, eu && eu.liga), host_ligas, lado]);
   const area = el("div", { className: "rk-area-lista" });
   raiz.replaceChildren(coluna, area);
   carrosselLigas(host_ligas, ligas);

@@ -11,6 +11,8 @@
 //   - a busca por nome acha em qualquer rank;
 //   - o portão do jogador novo (20/12), com a resposta real do servidor: antes da primeira missão, só o Farol abre e a Prova
 //     não aparece; depois dela, a Prova vem primeiro no rank E e é a única aberta;
+//   - sem o cartão dos botões no topo de Aventuras (decisão do Erick, 21/12 22:04): nada de "Fazer a Prova",
+//     Recruta ou reavaliação ali — a Prova é o cartão de missão do rank E e o resto mora em Rankings;
 //   - "Iniciar" cria a aventura (a Prova, com o herói que já concluiu o Farol); "Abrir mesa" leva ao saguão de 8 assentos, quem entrou com o código joga a rodada e a
 //     mesa aparece em Em andamento;
 //   - nenhuma caixa dentro de caixa no painel (regra 10): nenhum elemento com borda nos quatro lados dentro de outro
@@ -98,6 +100,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
 
   const antigas = await p.evaluate(() => ["#tela-tab-saga", "#tela-saga", "#hub-tab-missao", "#hub-painel-missao", "#tela-tab-grupo", "#tela-grupo"].filter((s) => document.querySelector(s)));
   ok(!antigas.length, `${tag}: aba Saga, aba Campanha e aba Missão do herói fora${antigas.length ? " (" + antigas.join(", ") + ")" : ""}`);
+  const cartaoBotoes = await p.evaluate(() => ["#aventuras-proximo", "#aventuras-prova", "#aventuras-liga", "#aventuras-reavaliar"].filter((s) => document.querySelector(s)));
+  ok(!cartaoBotoes.length, `${tag}: Aventuras sem o cartão dos botões no topo — abre direto nas vistas e nos ranks${cartaoBotoes.length ? " (" + cartaoBotoes.join(", ") + ")" : ""}`);
 
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
   await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});

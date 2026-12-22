@@ -3,11 +3,15 @@
 //   - faltar o carrossel das ligas (7 cartões), Minha posição, as 6 abas ou os 4 recortes;
 //   - houver <select> ou <table> no painel, ou palavra da divisão antiga (Bronze, gemas);
 //   - a minha linha, fora da tela, não ficar presa no pé da lista (e não sumir quando aparece);
-//   - o perfil público ou Minha vitrine não abrirem, ou a prévia da vitrine não mudar ao tocar num banner.
+//   - o perfil público ou Minha vitrine não abrirem, ou a prévia da vitrine não mudar ao tocar num banner;
+//   - a casa do Recruta e da Guilda ser aqui (decisão do Erick, 21/12 22:04): Minha posição com o progresso
+//     da liga (Fragmentos x/y), o bloco da Guilda com a situação do herói e o "Pedir reavaliação" funcionando
+//     de ponta a ponta quando a Balança libera (e ausente quando não libera).
 // Servidor local, modo falso, banco temporário e a liga ligada:
 //   DATABASE_PATH=/tmp/rpg-rk.sqlite RPG_LLM_FAKE=1 PORT=8765 RPG_LIGA_INICIO=2026-12-01 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-rankings.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 const require = createRequire(path.join(process.cwd(), "noop.js"));
@@ -71,6 +75,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
       setas: [...painel.querySelectorAll(".rk-ligas .carrossel-seta")].filter((s) => { const r = s.getBoundingClientRect(); return r.width >= 40 && r.right <= innerWidth && r.left >= 0; }).length,
       seloVoce: painel.querySelectorAll(".rk-liga-carta[data-atual] .rk-fita-voce").length,
       jogar: !!painel.querySelector(".rk-minha .rk-jogar"), pipsNaMinha: !!painel.querySelector(".rk-minha .rk-pips"),
+      minhaSub: painel.querySelector(".rk-minha-sub")?.textContent || "",
+      guilda: painel.querySelector(".rk-guilda .rk-guilda-rank")?.textContent || "",
+      guildaBotao: !!painel.querySelector(".rk-guilda .rk-guilda-reavaliar"),
       vazioLiga: painel.querySelector(".rk-lista-corpo .rk-vazio") ? !!painel.querySelector(".rk-vazio .rk-vazio-emblema") &&
         /Seja o primeiro da liga/.test(painel.querySelector(".rk-vazio").textContent) && !!painel.querySelector(".rk-vazio .rk-jogar") : null,
     };
@@ -87,6 +94,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     ok(m.bolinhas === 7 && m.setas === 2, `${tag}: 7 pontos e as 2 setas à vista (${m.bolinhas}, ${m.setas})`);
   }
   ok(m.jogar && !m.pipsNaMinha, `${tag}: Minha posição com "Jogar ranqueada" e sem repetir os pips do carrossel`);
+  // Decisão do Erick (21/12, 22:04): o Recruta e a Guilda moram aqui — Minha posição mostra o progresso da
+  // liga (posição · Fragmentos x/y) e o bloco da Guilda mostra a situação do herói, sem botão fora de hora.
+  ok(/Recruta da Guilda III · 0\/\d+ Fragmentos/.test(m.minhaSub), `${tag}: Minha posição com o progresso da liga ("${m.minhaSub}")`);
+  ok(m.guilda === "Sem rank · a Prova da Guilda abre os contratos" && !m.guildaBotao,
+    `${tag}: bloco da Guilda com o herói sem rank e sem "Pedir reavaliação" (veio: "${m.guilda}")`);
   if (m.vazioLiga !== null) ok(m.vazioLiga, `${tag}: liga vazia com emblema apagado, "Seja o primeiro da liga" e "Jogar agora"`);
   ok(m.abas === 6 && m.recortes === 4, `${tag}: 6 abas de ranking e 4 recortes`);
   ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
@@ -195,6 +207,42 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   ok(classico === "none" && liga.includes("gradient"), `${tag}: "Estilo dos Rankings" troca entre clássico e roxo e dourado`);
   await p.evaluate(() => { document.querySelector("details.aparencia").open = false; });
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  await ctx.close();
+}
+// A Guilda com a reavaliação liberada: o botão mora em Rankings e funciona de ponta a ponta — sobe o rank
+// do herói e some (a Balança não libera duas seguidas). A ficha pronta entra direto no banco do servidor
+// local, como o Farol concluído do checar-aventuras; daí em diante quem decide é o servidor.
+{
+  const fim = await api("/api/cadastro", { usuario: "rkfim" + sufixo, senha: "senha-de-teste-123" });
+  const heroiFim = await api("/api/personagens", { nome: "Herói Fim", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "anda", atributos: ATRIBUTOS }, fim.token);
+  ok(Boolean(fim.token && heroiFim.id), "guilda: conta e herói da reavaliação");
+  execFileSync("python3", ["-c", `import json, os, sqlite3, sys
+if not os.path.exists(sys.argv[1]): sys.exit("banco do servidor não encontrado: " + sys.argv[1])
+c = sqlite3.connect(sys.argv[1], timeout=20)
+ficha = json.loads(c.execute("SELECT sheet_json FROM characters WHERE id = ?", (sys.argv[2],)).fetchone()[0])
+ficha["nivel"] = 3
+ficha["guilda"] = {"rank": "E", "ultimaAvaliacao": 1, "historico": [], "feitos": [{"tipo": "missao", "id": "m" + str(i), "rank": "E", "em": 1} for i in range(3)]}
+c.execute("UPDATE characters SET sheet_json = ? WHERE id = ?", (json.dumps(ficha, ensure_ascii=False), sys.argv[2]))
+c.commit()`, process.env.DATABASE_PATH || "/tmp/rpg-rk.sqlite", heroiFim.id], { stdio: "inherit" });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 892 }, reducedMotion: "reduce", isMobile: true, hasTouch: true });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, fim.token);
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const erros = [];
+  p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector("#tela-tab-rankings").click());
+  await p.waitForSelector(".rk-guilda .rk-guilda-reavaliar", { timeout: 8000 }).catch(() => {});
+  const antes = await p.evaluate(() => document.querySelector(".rk-guilda .rk-guilda-rank")?.textContent || "");
+  ok(antes === "Rank E da Guilda do Arremate", `guilda: o bloco mostra o rank E do herói (veio: "${antes}")`);
+  await p.click(".rk-guilda .rk-guilda-reavaliar");
+  await p.waitForFunction(() => (document.querySelector(".rk-guilda .rk-guilda-rank")?.textContent || "").includes("Rank D"), null, { timeout: 8000 }).catch(() => {});
+  const depois = await p.evaluate(() => ({ rank: document.querySelector(".rk-guilda .rk-guilda-rank")?.textContent || "",
+    botao: !!document.querySelector(".rk-guilda .rk-guilda-reavaliar") }));
+  ok(depois.rank === "Rank D da Guilda do Arremate" && !depois.botao,
+    `guilda: "Pedir reavaliação" em Rankings subiu o herói para D e o botão saiu (veio: "${depois.rank}")`);
+  ok(!erros.length, `guilda: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  await p.screenshot({ path: `${out}/guilda-reavaliacao.png` });
   await ctx.close();
 }
 await b.close();
