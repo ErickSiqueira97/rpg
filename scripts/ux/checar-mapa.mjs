@@ -3,8 +3,8 @@
 //   (a) ao abrir, algum marco fica fora da área do mapa ou da janela, a vista não é a carta inteira (±2%) ou a área do
 //       mapa não tem a proporção da carta (faixa morta em cima/embaixo ou dos lados);
 //   (b) com zoom (médio e máximo) e deslizando até o extremo em cada direção, algum rótulo visível sai da área do mapa;
-//   (c) os botões + / − / Enquadrar não estão dentro do retângulo do mapa, ou sobrepõem a legenda, o painel do ponto ou
-//       "Ver como lista" (com o corpo rolado para cima e para baixo);
+//   (c) os botões + / − / Enquadrar não estão dentro do retângulo do mapa, ou sobrepõem a legenda ou o painel do
+//       ponto (com o corpo rolado para cima e para baixo);
 //   (d) a abertura não é animada (ou é animada com movimento reduzido), ou a vista do 1º quadro não é a carta inteira.
 // No computador confere também o mapa embutido da aba Missão, e em todas as telas o "Abrir mapa" do detalhe de
 // Aventuras (a mesma tela cheia, aberta de outro contêiner).
@@ -44,7 +44,7 @@ function medir(raiz) {
   const rotulos = [...svg.querySelectorAll(".mp-no .mp-rotulo")].filter((r) => getComputedStyle(r).display !== "none" && q(r).width > 0);
   const rotulosFora = rotulos.filter((r) => !dentro(q(r), area, 1)).map((r) => r.textContent.trim().slice(0, 28));
   const zoom = q(mp.querySelector(".mp-zoom"));
-  const vizinhos = [".mp-legenda", ".mp-painel", ".mp-detalhes"].map((s) => [s, q(mp.querySelector(s))]);
+  const vizinhos = [".mp-legenda", ".mp-painel"].map((s) => [s, q(mp.querySelector(s))]);
   return {
     W, H, vista: [vx, vy, vw, vh], area: [area.width, area.height].map(Math.round),
     vistaInteira: Math.abs(vx) <= W * 0.02 && Math.abs(vy) <= H * 0.02 && Math.abs(vw - W) <= W * 0.02 && Math.abs(vh - H) <= H * 0.02,
@@ -95,9 +95,9 @@ for (const [w, h] of TELAS) {
     await p.evaluate(() => { for (const s of ["#tutorial-dica-pular", "#dicas-primeiro-turno-ok"]) { const e = document.querySelector(s); if (e && e.checkVisibility()) e.click(); } });
     await p.waitForTimeout(300);
 
-    // Abre pela tela da missão (aba Mapa no celular; "Ver em tela cheia" no computador) e mede no 1º quadro.
+    // Abre pela tela da missão (aba Mapa no celular; botão de expandir dos controles do mapa no computador) e mede no 1º quadro.
     const primeiro = await p.evaluate(() => new Promise((ok) => {
-      (innerWidth < 960 ? document.querySelector("#jogo-abrir-mapa") : document.querySelector("#missao-mapa-tela")).click();
+      (innerWidth < 960 ? document.querySelector("#jogo-abrir-mapa") : document.querySelector("#missao-mapa .mp-expandir")).click();
       const d = document.querySelector("dialog.mp-tela-cheia");
       const vb = d && d.querySelector(".mp-svg").getAttribute("viewBox");
       ok({ vb, animacao: d ? getComputedStyle(d).animationName : "", carta: d ? getComputedStyle(d.querySelector(".mp-quadro")).animationName : "" });
@@ -116,13 +116,14 @@ for (const [w, h] of TELAS) {
     ok(a && a.vistaInteira && a.proporcao && a.areaNaJanela, `${tag} (a): abre com a carta inteira, sem faixa morta (vista ${a?.vista.map(Math.round).join(" ")}, área ${a?.area.join("×")}, carta ${a?.W}×${a?.H})`);
     ok(a && !a.marcosFora.length, `${tag} (a): todos os marcos à vista na abertura${a?.marcosFora.length ? " (fora: " + a.marcosFora.join(", ") + ")" : ""}`);
     ok(a && !a.rotulosFora.length, `${tag} (b): nenhum rótulo fora do mapa na abertura${a?.rotulosFora.length ? " (" + a.rotulosFora.join(" | ") + ")" : ""}`);
-    ok(a && a.zoomDentro && !a.zoomSobre.length && !a.enquadrarCortado, `${tag} (c): + / − / Enquadrar dentro do mapa, sem cobrir a legenda, o painel nem a lista${a?.zoomSobre.length ? " (cobre " + a.zoomSobre.join(", ") + ")" : ""}`);
-    // (c) com o corpo da tela cheia rolado até embaixo (e com a lista aberta, que cresce o conteúdo).
-    await p.evaluate(() => { const d = document.querySelector("dialog.mp-tela-cheia .mp-detalhes"); d.open = true; const c = document.querySelector(".mp-tela-corpo"); c.scrollTop = c.scrollHeight; });
+    ok(a && a.zoomDentro && !a.zoomSobre.length && !a.enquadrarCortado, `${tag} (c): + / − / Enquadrar dentro do mapa, sem cobrir a legenda nem o painel${a?.zoomSobre.length ? " (cobre " + a.zoomSobre.join(", ") + ")" : ""}`);
+    ok(!(await p.$("dialog.mp-tela-cheia .mp-detalhes")) && !(await p.$("dialog.mp-tela-cheia .mp-fechar")), `${tag}: sem "Ver como lista" e sem X no painel do ponto (um X só, o do mapa)`);
+    // (c) com o corpo da tela cheia rolado até embaixo.
+    await p.evaluate(() => { const c = document.querySelector(".mp-tela-corpo"); c.scrollTop = c.scrollHeight; });
     await p.waitForTimeout(150);
     const rolado = await p.evaluate(medir, raiz);
-    ok(rolado && rolado.zoomDentro && !rolado.zoomSobre.length, `${tag} (c): rolado até embaixo com a lista aberta, os controles continuam no mapa${rolado?.zoomSobre.length ? " (cobre " + rolado.zoomSobre.join(", ") + ")" : ""}`);
-    await p.evaluate(() => { const d = document.querySelector("dialog.mp-tela-cheia .mp-detalhes"); d.open = false; document.querySelector(".mp-tela-corpo").scrollTop = 0; });
+    ok(rolado && rolado.zoomDentro && !rolado.zoomSobre.length, `${tag} (c): rolado até embaixo, os controles continuam no mapa${rolado?.zoomSobre.length ? " (cobre " + rolado.zoomSobre.join(", ") + ")" : ""}`);
+    await p.evaluate(() => { document.querySelector(".mp-tela-corpo").scrollTop = 0; });
     await p.screenshot({ path: `${out}/tela-cheia-${tag}.png` });
     const varre = await varrerRotulos(p, "dialog.mp-tela-cheia .mp", "tela-cheia-" + tag);
     ok(!varre.ruins.length && varre.vistos > 0, `${tag} (b): zoom 2 e máximo, deslize ao extremo nas 4 direções: nenhum rótulo fora do mapa (${varre.vistos} rótulos medidos)${varre.ruins.length ? " — " + varre.ruins.join("; ") : ""}`);
@@ -141,6 +142,7 @@ for (const [w, h] of TELAS) {
       const e = await p.evaluate(medir, "#missao-mapa.mp");
       ok(e && e.vistaInteira && e.proporcao && !e.marcosFora.length && !e.rotulosFora.length, `${tag} embutido: carta inteira, todos os marcos e rótulos dentro (área ${e?.area.join("×")})`);
       ok(e && e.zoomDentro && !e.zoomSobre.length, `${tag} embutido: os controles dentro do mapa${e?.zoomSobre.length ? " (cobre " + e.zoomSobre.join(", ") + ")" : ""}`);
+      ok(!(await p.$("#missao-mapa .mp-detalhes")) && !!(await p.$("#missao-mapa .mp-expandir")), `${tag} embutido: sem "Ver como lista"; a tela cheia abre pelo botão de expandir do mapa`);
       const ve = await varrerRotulos(p, "#missao-mapa.mp", "embutido-" + tag);
       ok(!ve.ruins.length && ve.vistos > 0, `${tag} embutido (b): nenhum rótulo fora do mapa com zoom e deslize (${ve.vistos} medidos)${ve.ruins.length ? " — " + ve.ruins.join("; ") : ""}`);
       await p.screenshot({ path: `${out}/embutido-${tag}.png` });

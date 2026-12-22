@@ -1,6 +1,6 @@
-// UX-1: viajar pelo mapa da missão em 1 toque. O mesmo botão aparece no card do ponto, em cada
-// linha de "Ver como lista" e no mapa em tela cheia: "Ir para cá" (ponto já visitado) e
-// "Seguir para cá" (o próximo objetivo). Pontos sem viagem (pendentes) não ganham botão.
+// UX-1: viajar pelo mapa da missão em 1 toque. O mesmo botão aparece no card do ponto e no mapa
+// em tela cheia: "Ir para cá" (ponto já visitado) e "Seguir para cá" (o próximo objetivo).
+// Pontos sem viagem (pendentes) não ganham botão. (O "Ver como lista" saiu em 21/12.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -72,17 +72,51 @@ test("card do ponto: 'Seguir para cá' no próximo objetivo e 'Ir para cá' no v
   assert.equal(botoesDeViagem(alvo.querySelector(".mp-painel")).length, 0, "objetivo pendente não ganha viagem");
 });
 
-test("'Ver como lista': cada linha com viagem tem o mesmo botão do card", () => {
+test("painel sem X próprio; Esc e toque no fundo fecham o painel, não o mapa", () => {
   const { window, document } = carregar();
   const alvo = document.createElement("section");
   document.body.append(alvo);
-  const acoes = [];
-  window.rpgMapa.montar({ alvo, dados: dadosDaMissao(), onAcao: (acao) => acoes.push(acao) });
-  const lista = alvo.querySelector(".mp-lista");
-  const botoes = botoesDeViagem(lista);
-  assert.deepEqual(botoes.map((b) => b.textContent), ["Ir para cá", "Seguir para cá"]);
-  botoes[1].click();
-  assert.equal(acoes.at(-1).texto, "Sigo para Escadaria do farol.");
+  window.rpgMapa.montar({ alvo, dados: dadosDaMissao(), onAcao: () => {} });
+  const painel = alvo.querySelector(".mp-painel");
+  const svg = alvo.querySelector(".mp-svg");
+  selecionarNo(alvo, "obj-causaDescoberta");
+  assert.equal(painel.dataset.vazio, "false");
+  assert.equal(alvo.querySelector(".mp-fechar"), null, "o painel não tem X: o único X é o de fechar o mapa");
+  svg.dispatch("keydown", { key: "Escape", preventDefault() {} });
+  assert.equal(painel.dataset.vazio, "true", "Esc fecha o painel");
+  selecionarNo(alvo, "obj-causaDescoberta");
+  assert.equal(painel.dataset.vazio, "false");
+  svg.setPointerCapture = () => {};
+  svg.dispatch("pointerdown", { clientX: 10, clientY: 10 });
+  svg.dispatch("pointerup", { clientX: 11, clientY: 10 });
+  assert.equal(painel.dataset.vazio, "true", "toque seco no fundo fecha o painel");
+});
+
+test("um caminho só pra tela cheia: o expandir do cluster, quando quem monta oferece", () => {
+  const { window, document } = carregar();
+  const alvo = document.createElement("section");
+  document.body.append(alvo);
+  let abriu = 0;
+  window.rpgMapa.montar({ alvo, dados: dadosDaMissao(), onAcao: () => {}, onTelaCheia: () => abriu++ });
+  const expandir = alvo.querySelector(".mp-expandir");
+  assert.ok(expandir, "com onTelaCheia, o cluster tem o botão de tela cheia");
+  assert.equal(alvo.querySelector(".mp-enquadrar"), null, "e o 'Enquadrar' não divide o lugar com ele");
+  expandir.click();
+  assert.equal(abriu, 1);
+  const alvo2 = document.createElement("section");
+  document.body.append(alvo2);
+  window.rpgMapa.montar({ alvo: alvo2, dados: dadosDaMissao(), onAcao: () => {} });
+  assert.ok(alvo2.querySelector(".mp-enquadrar"), "sem a oferta, o cluster mantém o 'Enquadrar'");
+  assert.equal(alvo2.querySelector(".mp-expandir"), null);
+});
+
+test("sem 'Ver como lista': a tela do mapa é só mapa (Erick, 21/12)", () => {
+  const { window, document } = carregar();
+  const alvo = document.createElement("section");
+  document.body.append(alvo);
+  window.rpgMapa.montar({ alvo, dados: dadosDaMissao(), onAcao: () => {} });
+  assert.equal(alvo.querySelector(".mp-lista"), null);
+  assert.equal(alvo.querySelector(".mp-detalhes"), null);
 });
 
 test("tela cheia: o mesmo card com 'Ir para cá' e 'Seguir para cá'", () => {
@@ -100,6 +134,6 @@ test("tela cheia: o mesmo card com 'Ir para cá' e 'Seguir para cá'", () => {
   assert.ok(seguir, "tela cheia tem 'Seguir para cá'");
   seguir.click();
   assert.equal(acoes.at(-1).tipo, "seguir");
-  assert.equal(botoesDeViagem(corpo.querySelector(".mp-lista")).length, 2, "lista da tela cheia também tem as viagens");
+  assert.equal(corpo.querySelector(".mp-lista"), null, "tela cheia também não tem lista");
   window.rpgMapa.fechar();
 });

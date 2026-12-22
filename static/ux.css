@@ -210,10 +210,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .diario-linha > li::before { content: ""; position: absolute; left: calc(-1.2rem - 6px); top: 0.85rem; width: 10px; height: 10px; border-radius: 50%; background: var(--ouro); }
 #jogo #painel-diario li, #jogo #painel-pistas li { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 
-/* Mapa: botão de viagem no card e em cada linha da lista. */
-.mp-lista > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
-.mp-lista-texto { flex: 1 1 12rem; min-width: 0; }
-.mp-lista-ir { min-height: var(--toque); margin: 0; }
+/* Mapa: botão de viagem no card do ponto. */
 .mp-ir { min-height: var(--toque); }
 
 /* Atalhos de folha (só no celular): Mapa, Missão, Mochila, Diário. */
@@ -1624,7 +1621,6 @@ body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia-painel { top: c
 dialog.feedback > form { position: relative; }
 dialog.feedback > form > .fechar-x { position: absolute; top: -0.4rem; right: -0.4rem; }
 dialog.feedback > form > .fechar-x + h2 { padding-right: 2.75rem; }
-.mp .mp-fechar.fechar-x { position: absolute; top: 0.3rem; right: 0.3rem; }
 /* Mapa em tela cheia no celular: o título fica embaixo (perto do polegar), mas o × sobe para o canto de cima. */
 @media (max-width: 40rem) {
   dialog.mp-tela-cheia .mp-tela-fechar.fechar-x { position: fixed; z-index: 6; top: max(0.5rem, env(safe-area-inset-top)); right: 0.5rem; }

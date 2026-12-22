@@ -140,7 +140,8 @@ def test_mapa_em_pe_sem_faixa_morta():
     assert 'inst.svg.style.aspectRatio = W + " / " + H;' in MAPA
     assert 'alvo.style.setProperty("--mp-razao", (W / H).toFixed(4));' in MAPA
     mapa_css = (STATIC / "mapa.css").read_text(encoding="utf-8")
-    assert ".mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 12.5rem) * var(--mp-razao, 1.4286)));" in mapa_css
+    # A reserva encolheu em 21/12 com a saída do "Ver como lista": 12.5rem → 9.5rem, e o mapa cresceu esse tanto.
+    assert ".mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 9.5rem) * var(--mp-razao, 1.4286)));" in mapa_css
     # "Enquadrar" inteiro: o botão cresce com o texto (mapa.css), e o ux.css não o prende em 48 px no celular.
     assert ".mp .mp-zoom .mp-enquadrar { width: auto;" in mapa_css
     assert ".mp .mp-zoom .mp-enquadrar { width: auto; }" in CSS

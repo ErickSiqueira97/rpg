@@ -197,7 +197,7 @@ for (const [w, h] of tamanhos) {
 
   // Mapa em tela cheia: no celular, a carta ocupa a altura toda (sem faixa escura em cima e embaixo).
   await p.evaluate(() => { for (const s of ["#tutorial-dica-pular", "#dicas-primeiro-turno-ok"]) { const e = document.querySelector(s); if (e && e.checkVisibility()) e.click(); } });
-  await p.evaluate(() => (innerWidth < 960 ? document.querySelector("#jogo-abrir-mapa") : document.querySelector("#missao-mapa-tela")).click());
+  await p.evaluate(() => (innerWidth < 960 ? document.querySelector("#jogo-abrir-mapa") : document.querySelector("#missao-mapa .mp-expandir")).click());
   await p.waitForTimeout(1500);
   const mapa = await p.evaluate(() => {
     const achados = [];

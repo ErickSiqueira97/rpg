@@ -45,7 +45,7 @@ def test_botoes_da_auditoria_usam_o_sistema():
     assert 'className: "botao-selo", textContent: "Aceitar"' in duelos
     assert 'className: "botao-contorno", textContent: "Recusar"' in duelos
     assert 'el("summary", { className: "botao-icone", textContent: "⋯"' in _ler("amigos.js")
-    assert 'h("summary", "botao-contorno", "Ver como lista")' in _ler("mapa.js")
+    assert "Ver como lista" not in _ler("mapa.js")  # removido a pedido do Erick (21/12): a tela do mapa é só mapa
 
 
 def test_botoes_de_marca_com_o_mesmo_tamanho():

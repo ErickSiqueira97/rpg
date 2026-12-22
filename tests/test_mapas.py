@@ -172,11 +172,11 @@ def test_tela_cheia_abre_enquadrada_com_controles_no_mapa_e_teclado():
     assert "function vistaInteira(inst)" in MAPA_JS and "if (hh < H) { hh = H; w = H / r; }" in MAPA_JS
     assert 'foco: "jogador"' not in APP  # a missão abre enquadrada, não ampliada no herói
     # Ajuste 2 (20/12): os controles ficam DENTRO do mapa, no canto de baixo (antes, numa faixa embaixo da carta, vazavam
-    # por cima de "Ver como lista" em tela cheia); "Enquadrar" escrito no mapa largo, só o ícone no estreito.
+    # por cima do conteúdo de baixo em tela cheia); "Enquadrar" escrito no mapa largo, só o ícone no estreito.
     assert 'h("div", "mp-zoom")' in MAPA_JS and "quadro.append(zoomUi);" in MAPA_JS and "mp-zoom-fora" not in MAPA_JS + MAPA_CSS
     assert '"Enquadrar o mapa todo"' in MAPA_JS and 'h("span", "mp-zoom-texto", " Enquadrar")' in MAPA_JS
     assert ".mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem;" in MAPA_CSS
-    # A tela cheia em fluxo: sem a grade 1fr/auto que encolhia a 1ª linha e fazia o zoom vazar sobre a lista.
+    # A tela cheia em fluxo: sem a grade 1fr/auto que encolhia a 1ª linha e fazia o zoom vazar sobre o conteúdo.
     assert "grid-template-rows: minmax(0, 1fr) auto" not in MAPA_CSS
     # 4: foco na carta, atalhos e descrição do estado geral.
     assert 'inst.svg.setAttribute("tabindex", "0")' in MAPA_JS and 'inst.svg.setAttribute("aria-describedby", resumo.id)' in MAPA_JS
@@ -184,8 +184,9 @@ def test_tela_cheia_abre_enquadrada_com_controles_no_mapa_e_teclado():
         assert tecla in MAPA_JS, tecla
     # 1g: arrastar não seleciona texto; foco por teclado em anel dourado.
     assert "user-select: none" in MAPA_CSS and ".mp-svg:focus { outline: none; }" in MAPA_CSS
-    # 1d: a lista em texto junta os pontos sob a névoa num item só.
-    assert "regiões ainda inexploradas" in MAPA_JS
+    # 1d (revisto em 21/12): o "Ver como lista" saiu a pedido do Erick — a tela do mapa é só mapa; os
+    # pontos sob a névoa são os losangos numerados na própria carta, sem a lista em texto.
+    assert "Ver como lista" not in MAPA_JS and "mp-lista" not in MAPA_JS + MAPA_CSS
     # 1f: ato fechado ganha o selo "sob a névoa" no lugar da miniatura apagada.
     historias = Path("static/historias.js").read_text(encoding="utf-8")
     assert "seloNevoa(" in historias and "Disponível após o Ato anterior" in historias

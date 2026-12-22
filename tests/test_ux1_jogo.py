@@ -68,7 +68,7 @@ def test_cliente_envia_seguir_e_ir_para_e_mostra_chips_de_viagem():
     assert "function atualizarViagens(mundo, emCombate)" in js
     mapa = (STATIC / "mapa.js").read_text(encoding="utf-8")
     assert 'seguir: "Seguir para cá"' in mapa and 'irPara: "Ir para cá"' in mapa
-    assert 'botaoDaAcao(inst, n, "botao-contorno mp-ir mp-lista-ir")' in mapa  # cada linha da lista
+    assert 'botaoDaAcao(inst, no, "botao-contorno mp-ir")' in mapa  # o botão de viagem do card do ponto
 
 
 # ------------------------------------------------------------------ fundação: largura fluida

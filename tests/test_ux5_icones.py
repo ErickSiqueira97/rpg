@@ -76,7 +76,7 @@ def test_um_so_fechar_em_todos_os_dialogos():
     assert 'id="pp-fechar">Fechar<' not in html and 'aria-label="Fechar ficha">Fechar<' not in html
     mapa = _ler("mapa.js")
     assert '"mp-tela-fechar", "Fechar mapa"' not in mapa and 'h("button", "mp-tela-fechar fechar-x", "×")' in mapa
-    assert 'h("button", "mp-fechar fechar-x", "×")' in mapa
+    assert 'h("button", "mp-fechar fechar-x", "×")' not in mapa  # o painel do ponto perdeu o X (21/12): um X só, o de fechar o mapa
     assert 'botao("", "fechar-detalhe fechar-x", acao)' in _ler("inventario.js")
     gravura = _ler("gravura.css")
     assert ":is(body, #_ #_) .fechar-x.fechar-x {" in gravura and "width: 2.75rem; height: 2.75rem;" in gravura

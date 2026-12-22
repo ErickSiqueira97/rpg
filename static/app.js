@@ -4541,14 +4541,15 @@ function preencherVitais(mundo) {
     bussola.hidden = false;
     rpgMapa.atualizarTelaCheia(mundo.mapa);
     // Celular: miniatura só de leitura (não briga com a rolagem da página) e "Abrir mapa" em tela cheia.
-    // Computador: o mapa interativo aqui, com os controles fora da arte, e "Ver em tela cheia".
+    // Computador: o mapa interativo aqui; quem abre a tela cheia é o botão de expandir dos controles do
+    // próprio mapa (onTelaCheia) — um caminho só, sem o botão solto embaixo repetindo a mesma coisa.
     const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
-    document.querySelector("#missao-mapa-tela").textContent = celular ? "Abrir mapa" : "Ver em tela cheia";
+    document.querySelector("#missao-mapa-tela").textContent = "Abrir mapa";
     const modo = celular ? "leitura" : "interativo";
-    document.querySelector("#missao-mapa-tela").hidden = false;
+    document.querySelector("#missao-mapa-tela").hidden = !celular;
     if (alvoMapa.dataset.reservado) { delete alvoMapa.dataset.reservado; delete alvoMapa.dataset.modo; alvoMapa.replaceChildren(); }
     if (alvoMapa.dataset.modo !== modo || !rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
-      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, onAcao: irParaNoMapa, onTelaCheia: abrirMapaMissao, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
       alvoMapa.dataset.modo = modo;
     }
     // Sob o mapa, só o que falta no objetivo pendente (app/desfecho.py, expor_dica).
