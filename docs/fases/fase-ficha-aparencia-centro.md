@@ -53,3 +53,14 @@ são `section > h3` e não têm o ◆; seguem como estavam.
 - Prints conferidos a olho: `ficha-com-foto-1366x768.png` e `ficha-corpo-360x640.png`.
 - `node --test tests/js/*.test.mjs`: 314/314. Pytest focado (retrato, CSP, cota/peso/paleta, ficha, telas): 71 passou,
   3 pulados. `ruff check .` limpo. `python scripts/catraca.py`: saída 0 (nenhum Python tocado).
+- Suíte inteira (`pytest -n 12 tests/`): 5948 passaram, 25 pulados, **1 falhou**: `test_carga::test_cem_jogadores_simultaneos`
+  (p95 de 53 s na suíte e de 36 a 45 s sozinho, contra um limite de 30 s). Na main `6b1d522`, num worktree limpo, falha
+  igual (40 s): é a máquina, não esta frente, que só mexe em CSS/JS da ficha. O CI deve confirmar.
+
+## Para abrir o PR (pendente: precisa de alguém com acesso ao GitHub)
+
+- Título: `Ficha do herói: "Retrato e corpo" centrado e sem ícones genéricos`
+- Corpo: o resumo de "Andamento", "Achado registrado" e "Provas" acima. Divergência do plano: nenhuma no código; o
+  único desvio de protocolo é que o PR não foi aberto antes de codar (sem login no `gh` e sem permissão para a
+  ferramenta do GitHub nesta sessão). A branch foi publicada primeiro, com este documento.
+- Não mergear: a mesa publica.
