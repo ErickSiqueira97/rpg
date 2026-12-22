@@ -57,9 +57,12 @@ jogo (`corpo_do_boneco` → "masculino"), o mesmo da gravura.
 
 ## Verificação
 
-- [ ] Testes JS novos: `generoDaVoz`, `escolherVoz` por gênero (incl. o caso da regressão
+- [x] Testes JS novos: `generoDaVoz`, `escolherVoz` por gênero (incl. o caso da regressão
       do #371 e o nome salvo vencendo), troca de herói no meio da sessão (navegador),
       pares do servidor (Kokoro/Edge), voz fora do par respeitada, Piper sem feminina.
-- [ ] Suíte JS de voz verde; testes Python de voz sem regressão.
-- [ ] `ruff check` e `python scripts/catraca.py` exit 0.
+      `tests/js/voz.test.mjs`: **43/43**; suíte JS completa: **304/304** (o harness de
+      `entrada-saguao.test.mjs` ganhou o stub de `atualizarGeneroDaVoz`).
+- [x] Testes Python de voz sem regressão: **21/21** (`test_voz_narrador.py` +
+      `test_vozes_servidor.py`). O diff não toca Python.
+- [x] `ruff check` limpo e `python scripts/catraca.py` **exit 0**.
 - [ ] Push SSH, PR aberto, op na fila.
