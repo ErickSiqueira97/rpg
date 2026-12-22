@@ -36,7 +36,53 @@ pública (PR 11). Sem push e sem PR: a publicação é da mesa.
 
 ## Leituras (com a fonte)
 
-(preenchidas conforme o código fecha)
+1. **Item 0 como filtro irmão, não dentro do `_pede_descanso`** (divergência pequena do brief, nomeada):
+   o brief diz "estender o filtro `_pede_descanso` com `chamado.RESTAURAR`". O `_pede_descanso` também é usado
+   pela rodada do grupo (`torre_grupo._conferir_pedidos`). Estendê-lo ali faria o grupo recusar a rodada inteira, em
+   vez de deixar a maquinaria das mesas responder "Na campanha em grupo, o Poço não responde". Isso mudaria o
+   comportamento e o teste do PR 07, e o brief diz "não mexa no que já funciona". Por isso o critério entrou como
+   `_pede_restauracao`, chamado no mesmo ponto do solo (`_resolver`), logo depois do `_pede_descanso`. Efeito no
+   solo: o mesmo da extensão.
+2. **O andar da queda, na causa (store):** `_andar_de_saida` devolve o `andar` do `combate_json` quando o herói está
+   em `combate.caidos` (grupo) ou o combate marca `quedaPendente` (solo). Senão, devolve o `andar_atual`, como
+   antes. Vale para `torre_sair_participante` e `torre_encerrar_subida`, por herói. Saída direta pela store sem luta
+   gravada (os testes dos PRs 02/05) continua no `andar_atual`. No solo nada muda: a queda é sempre no `andar_atual`.
+3. **Defesa em profundidade no alcance:** `alcance_do_heroi` de quem está `ativo` mas em `combate.caidos` vai até o
+   andar da queda − 1. Assim nenhum caminho de alcance (abrir o andar, encerrar, retomada) dá o marco N a quem caiu
+   no N, mesmo antes de a queda ser aplicada. A espera do PR 07 na `rodada` continua.
+4. **Quando a queda é aplicada:** é explícita, como no solo (`torre_saida.cair`). A chamada é
+   `torre_grupo_saida.cair(subida, herói)` ou `aplicar_quedas(subida)`, todas as pendentes. Ela vale no meio da luta
+   (o herói sai na hora e a mesa segue) e depois do fim do andar. O serviço do PR 11 chama `aplicar_quedas` depois de
+   cada rodada com `caidos`. `quedas_pendentes` passa a contar só quem ainda está `ativo`. `combate.caidos` fica como
+   a história do andar, e quem já saiu continua sem agir nele.
+5. **O último a sair encerra a subida** na mesma transação da saída dele (`encerrar_se_vazia`). A pergunta "sobrou
+   alguém de pé?" é lida dentro da transação, então duas saídas ao mesmo tempo não deixam a subida ativa sem ninguém.
+   O motivo é o da última saída (`queda` ou `recuo`). A mesa segue com 1 sobrevivente (o "continuidade com 1" do
+   Astra).
+6. **Derrota de todos:** `aplicar_quedas` com todos os de pé com queda pendente encerra numa transação só
+   (`torre_motor.encerrar` → `torre_encerrar_subida`, motivo `queda`, `pv_saida=1`, `perda=a_perder` por herói,
+   `recorde=True`). Aplicar queda a queda (`cair` em cada um) chega ao mesmo fim, e a última queda encerra.
+7. **O recorde da mesa** (o caminho do PR 02, `torre_recordes` com modalidade `grupo`):
+   - `dono_id` = a mesa (`mesa_id`), como no teste do PR 02;
+   - elenco = **todos os que começaram**, por assento, inclusive quem caiu ou recuou (desenho: "a mesa identificada
+     pelos heróis dela, elenco que começou a subida");
+   - andar = o mais alto vencido (`andar_maximo`, o critério do PR 06): a derrota no 20 grava 19, a conclusão grava 20;
+   - turnos = os da subida.
+   Nunca entra no quadro Solo. A ordem do ranking e a decisão aberta nº 4 (grupo completo × cada participante) são do
+   PR 10.
+8. **Recuo com queda pendente na mesa é recusado** (como `abrir_andar` e `concluir`): a queda é aplicada antes. Isso
+   deixa a ordem dos marcos simples, e o serviço aplica as quedas logo depois da rodada. Quem caiu e tenta recuar
+   recebe "quem caiu já caiu", e quem já saiu pela queda recebe "já saiu pela queda".
+9. **Conclusão no 20:** a `rodada` conclui sozinha quando não há queda pendente (como o `agir` do solo). Com queda
+   pendente, a conclusão vem quando a última queda é aplicada (`_depois_da_saida`). Quem está de pé conclui com 100%.
+   `recuar` no topo conclui a mesa inteira (como o solo: quem venceu o topo conclui, não recua).
+10. **Saída do anfitrião (R12):** a subida não depende do anfitrião depois da entrada. Ele cai ou recua como qualquer
+    um, e a mesa segue (testado: o fraco é o anfitrião).
+11. **Decisão aberta nº 9 (chefe e último herói caem juntos), no grupo:** fica a leitura do PR 07 (vitória da mesa).
+    Quem caiu nesse andar sai pela queda, no andar da queda, sem o marco dele. Se ninguém fica de pé, a subida
+    encerra por queda e o recorde fica com o andar vencido.
+12. **Mesa recua junta:** não há chamada própria. Cada um recua, e o último encerra com motivo `recuo`. Uma
+    `recuar_mesa` seria só açúcar para o PR 11.
 
 ## Andamento
 
