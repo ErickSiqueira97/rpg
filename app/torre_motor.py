@@ -52,13 +52,25 @@ def montar_guardiao(numero: int, versao: str) -> dict:
     if andar is None or origem is None or not origem[0]:
         raise TorreErro(f"O andar {numero} não existe na escada {versao}")
     (inimigo_id, nome, vida, ca), stats, _invocador = origem
-    return {
+    guardiao = {
         "id": inimigo_id, "nome": nome, "vida": int(vida), "vidaMax": int(vida), "ca": int(ca),
         "ativo": False, "final": True, **ficha_do_chefe(stats), **afinidades(inimigo_id),
-        # Instância da Torre, não o chefe da missão dele (R13). O invocador fica anotado; chamar reforço é da
-        # maquinaria das mesas (grupo_narracao) e não entra no solo deste PR.
+        # Instância da Torre, não o chefe da missão dele (R13).
         "torre": True, "andar": numero, "invocador": bool(andar.invocador),
     }
+    if andar.invocador:
+        # O reforço que ele chama fica congelado junto. Chamar o reforço é da maquinaria das mesas
+        # (grupo_narracao._invocar), fora do motor compartilhado: no solo deste PR ele NÃO é chamado.
+        guardiao["reforco"] = _reforco(andar)
+    return guardiao
+
+
+def _reforco(andar: torre_catalogo.Andar) -> dict:
+    from app.grupo_comum import _INVOCADO_SINO
+    from app.grupo_historias import HISTORIAS
+
+    ato = HISTORIAS[andar.roteiro].atos[andar.noite - 1]
+    return copy.deepcopy(dict(ato.invocado or _INVOCADO_SINO))
 
 
 # ------------------------------------------------------------------ leitura e conferência
