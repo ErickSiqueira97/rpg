@@ -37,6 +37,19 @@ camada de leitura: nada de tela, HTML ou rota (a tela é do PR 11). Commits loca
 - [x] Leitura do desenho, do checklist, dos RESUMOs 02/06/08/09 e dos rankings da casa.
 - [x] `app/torre_ranking.py` (`817e176`).
 - [x] Testes (SQLite + PG): `tests/test_torre_ranking.py`, 22 verdes, 0 pulados (`80c1024`).
-- [ ] Mutações.
-- [ ] Vizinhança, `ruff`, catraca.
-- [ ] RESUMO.md.
+- [x] Mutações (SQLite): 9 peças tiradas uma por vez, todas derrubam pelo menos 1 teste (tabela no RESUMO).
+- [x] Vizinhança: Torre ×10 SQLite + PG **251 verdes**; rankings/liga do jogo **55 verdes**; `ruff check .` limpo;
+  `python scripts/catraca.py` exit 0.
+- [x] RESUMO.md na raiz do worktree. **Checkpoint: frente concluída (sem push, sem PR).**
+
+## Divergências e leituras (nomeadas)
+
+1. **Sem rota.** A Torre não tem serviço nem rota ainda; as funções ficam prontas e a rota (no molde de
+   `app/rankings.py`) é do PR 11.
+2. **Quarto desempate** pelo `dono_id`, só para a ordem não mudar entre leituras (o desenho tem três).
+3. **Decisão nº 7:** a subida vale pela temporada em que abriu (o que a store grava). O PR 11 tem que abrir a subida
+   com o id da temporada da liga (`temporada_corrente`).
+4. **Decisão nº 4:** o quadro Grupo é da mesa, com o elenco. A leitura por participante está pronta, sem exibição.
+5. **Faltas de fonte / furos da gravação, não corrigidos:** a ficha é a atual (o recorde guarda só ids); "empurrou"
+   não existe; a data é o fim da subida, não a chegada ao andar; o dono do grupo é o `mesa_id`, não o elenco. Detalhe
+   no RESUMO.
