@@ -31,9 +31,20 @@ fixa a porta 8765 no código: rodou uma cópia com a porta trocada, nada mais).
 ## Passos
 
 - [x] 1. Vereditos crus dos 5 (acima).
-- [ ] 2. `checar-caixas-vazias`
-- [ ] 3. `checar-celular`
-- [ ] 4. `checar-campanha-rank`
+- [ ] 2. `checar-caixas-vazias`: conserto escrito (semente pelo Farol → Prova → rank E → sala, conferida; espera pelo
+  saguão e pela tela em vez de 1,5 s fixos; o pulo silencioso do saguão saiu). Com o saguão medido de novo apareceu
+  `span.avatar-status` (bolinha de status do avatar, 12×12): entrou em `INTENCIONAIS` com o porquê (decisão nomeada
+  no RESUMO). Falta: as duas corridas verdes (a 1ª morreu por `ENOSPC`: o `/tmp` é tmpfs de 512 MB, compartilhado e
+  cheio por outras sessões — banco e capturas desta frente agora ficam em `tmp-testes/fam/`).
+- [x] 3. `checar-celular`: 4 contas pelo caminho novo (termo no cadastro; Farol; dona da sala e conta do combate com
+  Farol concluído e Prova); saga/grupo/missao repinados para Aventuras; falha se o termo cobre a tela; tela repinada
+  precisa abrir. O `grupo` mede o "Abrir mesa" numa 2ª campanha de rank E (`grupo-provas-dos-novatos`): na de entrada a
+  dona já tem sala e a janela mostra "Ir para a sala". **Duas corridas: 107 OK / 2 FALHA, idênticas.** As 2 FALHAs são
+  defeito real do produto, revelado porque o saguão voltou a ser medido: `grupo-mesa` em 360×640 e 412×892 corta
+  `span.saguao-estado` ("✓ Pronto · a…", "Convite pen…"; `static/ux.css:1855`, `nowrap` + reticências). Fica acusado
+  (não se afrouxa); o conserto do CSS é outra frente.
+- [ ] 4. `checar-campanha-rank`: reescrito com o repin (ver o cabeçalho do arquivo). 1ª corrida: 360×740 inteiro OK
+  até o `ENOSPC`. Falta: duas corridas verdes.
 - [ ] 5. `checar-prova-aviso`
 - [ ] 6. `checar-sobras`
 - [ ] 7. `RESUMO.md` com a tabela e os placares.
