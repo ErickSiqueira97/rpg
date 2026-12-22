@@ -299,6 +299,15 @@ def revelacao_ativa(dados: dict, progresso: dict | None = None) -> dict | None:
     return revelacao if marca and not foi_pulado(marca) else None
 
 
+def _fundo_com_revelacao(dados: dict, progresso: dict | None, veu: dict | None) -> str:
+    """O fundo do mapa da missão: o da revelação quando ela está ativa (e, havendo véu, a névoa se abre na clareira
+    dela, `static/mapa.js`); senão o fundo normal do mapa."""
+    revelacao = revelacao_ativa(dados, progresso)
+    if veu is not None and revelacao and revelacao.get("clareira"):
+        veu["clareiras"] = [dict(revelacao["clareira"])]  # a névoa se abre onde a figura aparece
+    return (revelacao or {}).get("fundo") or dados.get("fundo") or FUNDO_PADRAO
+
+
 def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str, progresso: dict | None = None,
                       mundo: dict | None = None) -> str:
     """Como um marco aparece ANTES de cumprido: um objetivo ("Investigar o farol"), não o resultado
@@ -665,10 +674,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
         nos.append(_no("jogador", "jogador", "Você está aqui", _nome_do_ponto(alvo), alvo["x"], alvo["y"], "atual", "jogador",
                        rotulo_estado="Você está aqui"))
     veu = nevoa.cobrir(dados, nos, script, world, visitados or ())  # por último: NPCs e itens já acharam o ponto pelo nome
-    revelacao = revelacao_ativa(dados, progresso)
-    if veu is not None and revelacao and revelacao.get("clareira"):
-        veu["clareiras"] = [dict(revelacao["clareira"])]  # a névoa se abre onde a figura aparece (static/mapa.js)
-    fundo = (revelacao or {}).get("fundo") or dados.get("fundo") or FUNDO_PADRAO
+    fundo = _fundo_com_revelacao(dados, progresso, veu)
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
             "fundo": fundo_versionado(fundo), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
@@ -875,12 +881,18 @@ def validar_mapas() -> list[str]:
         no_mapa = {o["marco"] for o in dados["objetivos"]}
         if marcos != no_mapa:
             erros.append(f"missão {rid}: marcos {sorted(marcos ^ no_mapa)} fora do mapa")
-        revelacao = dados.get("revelacao")
-        if revelacao is not None:
-            clareira = revelacao.get("clareira") or {}
-            if revelacao.get("marco") not in no_mapa or not revelacao.get("fundo"):
-                erros.append(f"missão {rid}: revelacao sem marco do mapa ou sem fundo")
-            elif clareira and not (0 <= clareira.get("x", -1) <= dados["coord"]["largura"]
-                                   and 0 <= clareira.get("y", -1) <= dados["coord"]["altura"] and clareira.get("raio", 0) > 0):
-                erros.append(f"missão {rid}: clareira da revelacao fora da carta")
+        erros += _erros_da_revelacao(rid, dados, no_mapa)
     return erros
+
+
+def _erros_da_revelacao(rid: str, dados: dict, no_mapa: set) -> list[str]:
+    """Confere o campo opcional "revelacao" do mapa da missão: marco do mapa, fundo e clareira dentro da carta."""
+    revelacao = dados.get("revelacao")
+    if revelacao is None:
+        return []
+    clareira = revelacao.get("clareira") or {}
+    if revelacao.get("marco") not in no_mapa or not revelacao.get("fundo"):
+        return [f"missão {rid}: revelacao sem marco do mapa ou sem fundo"]
+    dentro = (0 <= clareira.get("x", -1) <= dados["coord"]["largura"]
+              and 0 <= clareira.get("y", -1) <= dados["coord"]["altura"] and clareira.get("raio", 0) > 0)
+    return [f"missão {rid}: clareira da revelacao fora da carta"] if clareira and not dentro else []
