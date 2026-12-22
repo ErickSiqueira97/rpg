@@ -21,8 +21,8 @@ combate, interface, rotas públicas ou comportamento visível ao jogador (PRs 03
 2. Tabelas `torre_subidas`, `torre_participantes`, `torre_marcos`, `torre_recordes` e `torre_acoes`.
 3. Travas no banco (não na memória): índice único parcial de participação ativa por herói e de subida ativa por
    mesa; chave única de marco temporada + herói + marco.
-4. Testes `tests/test_torre_store.py`, parametrizados SQLite × PostgreSQL (o PG só no job do CI, que ganha o
-   arquivo novo na lista).
+4. Testes `tests/test_torre_store.py`, parametrizados SQLite × PostgreSQL (o lado PG roda no job PG do CI
+   quando o arquivo entrar na lista dele pelo lote web de workflows, pendente; ver Divergências, item 2).
 
 ## Andamento
 
@@ -136,9 +136,13 @@ individual e encerramento entram sozinhos, na mesma transação. Triggers `torre
 
 1. **Sem push e sem PR**, como pediu a frente (a publicação é da mesa). A regra da casa "PR primeiro" fica para
    a mesa. O documento da fase foi o primeiro commit da branch.
-2. **`.github/workflows/ci.yml`**: `tests/test_torre_store.py` entrou na lista do job "PostgreSQL 16 e migração".
-   Sem isso, o lado PG dos testes nunca rodaria no CI. Não cria job novo (continua 16/16). A base do PG do arquivo
-   é própria (`<db>_torre`, `<db>_torre_migracao`), e o job segue sem xdist.
+2. **`.github/workflows/ci.yml` NÃO muda nesta branch** (decisão da mesa, 22/12): arquivo de workflow não viaja
+   em branch de PR (o app do conector não tem a permissão Workflows). A inclusão de `tests/test_torre_store.py`
+   na lista do job "PostgreSQL 16 e migração" vai pelo **lote web de workflows (pendente)**, na sessão do dono.
+   Até lá, no CI o arquivo roda só no lado SQLite (17 verdes) e os casos PG pulam sem URL, como os irmãos. O lado
+   PG foi provado localmente num PG 16 descartável (**34 verdes**, ver Resultados). Quando a linha entrar, não cria
+   job novo (continua 16/16): a base do PG do arquivo é própria (`<db>_torre`, `<db>_torre_migracao`), e o job
+   segue sem xdist. A linha a acrescentar no último `run` do job `postgresql`: `tests/test_torre_store.py`.
 3. **`app/db.py`**: três linhas (import, herança do mixin e a chamada `_migrate_torre()`). Nenhuma store
    existente mudou de comportamento: a única diferença é que as tabelas novas passam a existir.
 4. Sem `[x]` no `docs/mapa-do-que-falta.md`: lá não há item da Torre (o PR 01 viu o mesmo). Fica para a mesa
