@@ -531,6 +531,10 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     intent = _sanity_intent(intent, c.folded, c.sheet)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
+    # O chefe é o passo da vez e o jogador fala com ele: é a tentativa de convencê-lo (app/engine/chefe.py).
+    from app.engine.chefe import abordagem_ao_chefe
+
+    c.intent = abordagem_ao_chefe(world, c.action, c.intent)
     confirmar = _confirmar_ataque(c)
     if confirmar is not None:
         return confirmar

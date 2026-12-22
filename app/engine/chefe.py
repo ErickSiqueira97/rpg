@@ -261,3 +261,66 @@ def atalho_ao_chefe(world: dict, chefe: dict) -> tuple[bool, list[str]]:
     world.setdefault("escolhasFeitas", []).append({"tipo": "atalho", "texto": f"foi direto a {nome}, sem explorar"})
     return True, [f"🧭 Atalho aceito: −{custo} PV no caminho (Vida {world['vida']}/{world.get('vidaMax')}). "
                   f"{nome} te vê chegando: o primeiro ataque dele vem com vantagem."]
+
+
+# ---------------------------------------------------------------- relato do Bambu (22/12): falar com o chefe é a tentativa
+# Só o narrador decidia se a conversa com o chefe era um teste social. Quando ele classificava "Falo com Elói Varela e
+# peço passagem" como sem teste (ou como Intuição), o motor nunca testava contra o chefe, o marco do inimigo nunca virava
+# e a missão ficava em "Falta: passar pelo Guardião" para sempre. Com o chefe como o passo da vez, a abordagem cara a
+# cara dita pelo jogador é a tentativa de convencê-lo, com a regra de sempre (20 natural, ou a CD pelo segredo).
+ABORDAGEM = (
+    r"\b(falo com|falar com|falando com|convers\w*|convenc\w*|persuad\w*|negoci\w*|proponho|propor|acordo|tregua|"
+    r"acalm\w*|explico|explicar|chamo \w+ pelo nome|peco passagem|pedir passagem|"
+    r"(?:peco|pedir|pedindo|implor\w*|suplic\w*)\b[^.!?]{0,40}\b(?:passar|passagem)|deix\w* (?:me )?passar)\b"
+)
+# Ler, examinar ou se esconder dele não é conversa: fica com a perícia que o narrador escolheu.
+_NAO_E_CONVERSA = (r"\b(examin\w*|investig\w*|analis\w*|observo|observar|vasculh\w*|procur\w*|me escond\w*|"
+                   r"furtiv\w*|sorrateir\w*|ataco|atacar|golpe\w*|luto|lutar)\b")
+
+
+def abordagem_ao_chefe(world: dict, texto: str, intent: dict) -> dict:
+    """A conversa cara a cara com o chefe que é o passo da vez vira o teste social contra ele.
+
+    Só quando: a missão espera o chefe agora (é o primeiro marco do meio que falta), fora da luta, o jogador se dirige
+    a ele pelo nome com uma abordagem de conversa, e o narrador não pediu teste social. Pergunta ("?"), exame,
+    esconderijo, ataque e fala com outra pessoa ficam como estão. Mentir é Enganação; ameaçar é Intimidação."""
+    from app.engine import intencao
+
+    if not isinstance(intent, dict) or intent.get("pericia") in SOCIAL or intent.get("tipo") in {"ataque", "tecnica"}:
+        return intent
+    if intent.get("tipo") not in {None, "", "nenhum", "pericia", "atributo"} or intent.get("marcoTentado"):
+        return intent
+    dobrado = _fold(texto or "").strip()
+    if not dobrado or dobrado.endswith("?") or not world.get("roteiroId") or int(world.get("vida") or 0) <= 0:
+        return intent
+    if re.search(ABORDAGEM, dobrado) is None or re.search(_NAO_E_CONVERSA, dobrado):
+        return intent
+    from app.desfecho import _marco_da_dica
+
+    proximo = _marco_da_dica(world)
+    if not proximo or proximo.get("tipo") != "inimigo":
+        return intent
+    if intencao._npc_citado(world, {}, dobrado):
+        return intent  # fala com outra pessoa da cena (sobre o chefe, talvez): não é a conversa com ele
+    pericia = ("enganacao" if re.search(intencao.MENTIRA, dobrado)
+               else "intimidacao" if re.search(intencao.AMEACA, dobrado) else "persuasao")
+    from app.engine.math import SKILLS
+
+    novo = {**intent, "tipo": "pericia", "intencao": "teste", "pericia": pericia, "atributo": SKILLS[pericia],
+            "dificuldade": intent.get("dificuldade") or "medio", "corrigido": "conversa_com_o_chefe"}
+    novo.pop("dispensado", None)
+    return novo if tentativa(world, novo, dobrado) is not None else intent
+
+
+def como_superar(world: dict) -> str:
+    """Para a dica do marco do chefe (app/desfecho.dica_do_marco): o que o jogador faz, sem jargão de regra."""
+    chefe = chefe_de_pe(world)
+    if chefe is None:
+        return ""
+    ator = ator_do_inimigo(world, chefe) or {}
+    nome = (str(ator.get("nomeReal") or "").split(",")[0] if ator.get("revelado") else "") \
+        or ator.get("referencia") or chefe.get("nome") or "o chefe"
+    rotas = [r for r in rotas_da_superacao(ator.get("superacao") or {}) if exigencia_cumprida(world, ator, r.get("exige"))]
+    if rotas:
+        return f"fale com {nome} cara a cara para convencê-lo, ou vença-o em luta"
+    return f"vença {nome} em luta, ou tente convencê-lo cara a cara (só um 20 natural convence)"

@@ -361,6 +361,11 @@ def dica_do_marco(world: dict) -> str:
         tarefa = str(marco.get("rotulo") or marco["id"])
     onde = next((p["nome"] for p in pontos_da_missao(roteiro) if p["id"] == "obj-" + marco["id"]), "")
     como = extras_do_marco(world, marco["id"]).get("como") or ""
+    if not como and marco.get("tipo") == "inimigo":
+        # Relato do Bambu (22/12): "Falta: passar pelo Guardião" sem o como; ir até lá não basta.
+        from app.engine.chefe import como_superar
+
+        como = como_superar(world)
     return ("Falta: " + tarefa[:1].lower() + tarefa[1:] + (f", em {onde}" if onde else "") + "."
             + (f" {como[:1].upper() + como[1:]}." if como else ""))
 
