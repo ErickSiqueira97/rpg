@@ -234,7 +234,7 @@ class ConvitesDaMesa:
         encerrou = recusou = False
         with self.store._lock, self.db:
             if grupo["host_user_id"] == user.id and grupo["state"] == "lobby":
-                self.db.execute("UPDATE grupos SET state = 'cancelado', updated_at = ? WHERE id = ?", (now, grupo_id))
+                self._cancelar_sala_sem_lock(grupo_id, "anfitriao", now)  # a sala fecha pra todos (Erick, 21/12)
             else:
                 novo = "recusado" if membro["state"] == "convidado" else "saiu"
                 recusou = novo == "recusado" and grupo["state"] == "lobby"
@@ -316,6 +316,21 @@ class ConvitesDaMesa:
         self.db.execute("UPDATE grupos SET state = 'encerrado', resultado = ?, updated_at = ? WHERE id = ? AND state = 'ativo'",
                         (resultado, now, grupo_id))
         self._mensagem(grupo_id, rodada, "sistema", None, texto, now)
+
+    def _cancelar_sala_sem_lock(self, grupo_id: str, motivo: str, now: int) -> None:
+        """Fecha a sala (mesa em lobby) pra todos: ninguém fica "Na mesa" (regra do Erick, 21/12). Caminho único do
+        anfitrião que fecha (`motivo` "anfitriao") e da sala parada 30 min ("inatividade"). Quem estava sentado ou
+        convidado fica gravado em `fechamentoMesa`, para ainda abrir a sala e ler o aviso do fim.
+        Chame com store._lock e a transação abertos."""
+        row = self.db.execute("SELECT dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
+        dados = json.loads((row["dados_json"] if row else "") or "{}")
+        dados["fechamento"] = motivo
+        dados["fechamentoMesa"] = [r["user_id"] for r in self.db.execute(
+            "SELECT user_id FROM grupo_membros WHERE grupo_id = ? AND state IN ('convidado', 'aceito')", (grupo_id,)).fetchall()]
+        self.db.execute("UPDATE grupos SET state = 'cancelado', dados_json = ?, updated_at = ? WHERE id = ?",
+                        (json.dumps(dados, ensure_ascii=False), now, grupo_id))
+        self.db.execute("UPDATE grupo_membros SET state = 'saiu' WHERE grupo_id = ? AND state IN ('convidado', 'aceito')",
+                        (grupo_id,))
 
     def _devolver_prontos(self, grupo_id: str, rodada: int) -> None:
         """Campanha encerrada sem narrar a rodada: a cota de quem já tinha marcado pronto volta."""
