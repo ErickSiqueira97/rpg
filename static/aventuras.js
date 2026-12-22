@@ -28,8 +28,12 @@ const ESTILO = `
 #lobby .aventuras-lista .carta-capa { cursor: pointer; }
 /* O detalhe é uma janela por cima da lista (correção do Erick, 20/12): cabeçalho com o nome e o ×, corpo que rola sozinho
    e rodapé preso com as ações, sempre na zona do polegar. A janela é a única moldura: dentro dela nada tem caixa. */
+/* O fundo é da própria janela, declarado aqui: ela não pega o fundo emprestado do dialog.perfil (gravura.css).
+   Quando a regra compartilhada não pinta — folha de estilo velha/divergente no cache, como no #388 — a janela
+   ficava sem fundo nenhum e os cartões da lista apareciam por trás do texto (conferência de produção, 22/12). */
 #aventura-janela[open] { display: flex; flex-direction: column; box-sizing: border-box; width: min(46rem, calc(100vw - 2rem)); max-width: none;
-  height: auto; max-height: calc(100dvh - 3rem); margin: auto; padding: 0; overflow: hidden; }
+  height: auto; max-height: calc(100dvh - 3rem); margin: auto; padding: 0; overflow: hidden;
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta); }
 #aventura-janela .aventura-janela-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; flex: none;
   padding: 0.6rem 0.75rem 0.6rem 1.25rem; border-bottom: 1px solid var(--filete); }
 #aventura-janela .aventura-janela-topo h2 { margin: 0; min-width: 0; font: 400 var(--fs-2xl)/1.15 var(--titulo); overflow-wrap: break-word; }
@@ -52,7 +56,7 @@ const ESTILO = `
    ease-out), subindo de leve e crescendo até o lugar, com o fundo escurecendo junto. Ela entra inteira, de uma vez: o
    conteúdo já está montado quando abre, e nada dentro dela entra depois nem fica atrás de um clique. Fechar é seco. */
 #aventura-janela[open] { animation: aventura-janela-entra 220ms ease-out; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 35%); }
-#aventura-janela[open]::backdrop { animation: aventura-fundo-entra 220ms ease-out; }
+#aventura-janela[open]::backdrop { background: rgb(27 18 10 / 65%); animation: aventura-fundo-entra 220ms ease-out; }
 @keyframes aventura-janela-entra { from { opacity: 0; transform: translateY(1rem) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes aventura-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #aventura-janela[open], #aventura-janela[open]::backdrop { animation: none; } }
