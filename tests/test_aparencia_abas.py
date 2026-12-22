@@ -44,4 +44,7 @@ def test_estilo_dos_rankings_salvo_e_aplicado_antes_de_pintar():
 def test_voz_do_menu_da_conta_abre_na_aba_voz():
     app = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'window.rpgTema.abaAparencia("voz")' in app
-    assert "new ResizeObserver(() => { if (caixa.open) medir(); }).observe(painel)" in app
+    # O painel é uma camada sobre a página (correção de 21/12/2026): nada de medir a altura dele
+    # para empurrar o site para baixo; abrir só reacende os chips de cada select.
+    assert "--aparencia-altura" not in app
+    assert 'caixa.addEventListener("toggle", marcarChips);' in app
