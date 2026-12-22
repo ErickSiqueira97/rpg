@@ -1278,6 +1278,11 @@ function textoPlano(plano, cota, diasDeTeste) {
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
   proAteAtual = jogador.proAte || 0;
+  // O HUD de quem entrou (moedas, avatar e sino) aparece antes de tudo: as preferências abaixo (cota, tinta, som, voz)
+  // mexem em módulos à parte, e uma falha em qualquer uma delas deixava as moedas escondidas (relato do Erick, 21/12).
+  document.querySelector("#abrir-loja").hidden = false;
+  document.querySelector("#menu-conta").hidden = false;
+  document.querySelector("#avisos").hidden = false;
   mostrarCota({
     plano: jogador.plano, diasDeTeste: jogador.diasDeTeste, usados: jogador.turnosUsados, limite: jogador.turnosLimite,
     turnosIa: jogador.turnosIa, turnosIaLimite: jogador.turnosIaLimite,
@@ -1295,9 +1300,6 @@ function mostrarJogador(jogador) {
   import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   aplicarPrefsVoz(prefsSom.voz);
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
-  document.querySelector("#abrir-loja").hidden = false;
-  document.querySelector("#menu-conta").hidden = false;
-  document.querySelector("#avisos").hidden = false;
   const nomeConta = String(jogador.usuario || "");
   document.querySelector("#avatar-conta").textContent = (nomeConta.charAt(0) || "?").toUpperCase();
   document.querySelector("#menu-conta-nome").textContent = nomeConta;
