@@ -14,7 +14,7 @@ body {
 .aparencia-painel button,
 body > footer { font-family: var(--texto); color: var(--tinta-suave); }
 .aparencia-painel button { background: transparent; border: 1px solid var(--filete); color: var(--tinta-suave); border-radius: 0; }
-/* Sem border-top nem margin-top: desde o #381 o rodapé é só o link "Licença SRD" fixo no canto inferior
+/* Sem border-top nem margin-top: desde o PR 381 o rodapé é só o link "Licença SRD" fixo no canto inferior
    direito, e a borda antiga virava um filete solto logo acima do link (QA do Erick, 22/12 01:32). */
 body > footer { font-size: var(--fs-min); }
 
