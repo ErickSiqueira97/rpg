@@ -26,6 +26,8 @@ Janela do evento: 24/12/2026–06/01/2027 (sigla ES). Prazo: merges+deploy até 
 ### 1. Invulnerabilidade de verdade (regra do servidor)
 O Krampus começa **invulnerável**: arma e magia resvalam (dano **zerado pelo servidor** enquanto as flags do puzzle não fecham — nunca dependente da boa vontade do narrador; a narração só mostra o resvale). Ele só passa a receber dano quando a couraça de elos cai (peça 3).
 
+> **Substituído pelo adendo do Erick (21/12 22:06), o BAIT DA VIDA:** o dano entra e a barra desce, mas a vida que chegaria a zero restaura cheia até o puzzle; depois do puzzle a restauração desliga pra sempre. Ver "Implementação" abaixo e o adendo no fim de `puzzle-grimdale-krampus.md`.
+
 ### 2. A Caçada não para durante a investigação
 Enquanto a mesa procura pistas e desfaz os atos, **ele caça ativamente**: o relógio da Caçada roda nesta fase (emboscadas e pressão; reusar a maquinaria de caçada/relógio que o motor já tem, no menor encaixe). Investigar não é fase segura.
 
@@ -101,16 +103,21 @@ Como o desenho do puzzle vira motor, sem sistema genérico novo além dos gancho
   exagero da lenda); falhar um deixa os outros dois. Ganho mínimo no motor: o ator pode declarar `chaves` (palavras
   que apontam para ele na ação), porque com 5 atores na mesma frente "examino o livro da capela" precisava cair no
   elo certo.
-- **Couraça como regra do servidor:** `app/mesa_couraca.py` com uma guarda única depois de CADA ação de herói e de
-  novo depois do patch do narrador: enquanto a couraça está de pé, a vida do Krampus volta ao máximo e rendição,
-  convencimento e o marco dele são desfeitos (resvale). Um ponto só cobre os ~15 caminhos de dano do motor (arma,
-  magia, técnica, item, maestria, Ambição de Ferro) e a negociação do 20 natural.
+- **Couraça como regra do servidor — o BAIT DA VIDA (adendo do Erick, 21/12 22:06, que SUBSTITUIU o "dano zerado"):**
+  `app/mesa_couraca.py` com uma guarda única depois de CADA ação de herói e de novo depois do patch do narrador.
+  Antes do puzzle o dano é real e a barra desce (a mesa acha que está ganhando); quando a vida chegaria a zero, ela
+  restaura CHEIA, quantas vezes for, com sinal narrativo ("devia cair, e não cai: os elos o seguram"). Rendição,
+  convencimento, fuga e o marco dele também são desfeitos. Quem deu o golpe que o "derrubou" sente a corrente
+  revidar (20% da vida máxima) e a Caçada sobe um nível inteiro. Couraça caída: `caida` é permanente nos dados da
+  mesa e a restauração desliga pra sempre (nada rearma: fúria, Caçada, Saco, retomada — testado). Um ponto só cobre
+  os ~15 caminhos de dano do motor (arma, magia, técnica, item, maestria, Ambição de Ferro) e a negociação do 20
+  natural.
 - **Quebrar elo:** elo descoberto (ator revelado) + ação na frente certa citando o desfazer declarado + o teste da
   ação (se houve) não falhou + não é só movimento. Elo da mesa: forjado pelo ato egoísta declarado (saque, ameaça —
   inclusive Intimidação contra um dos NPCs dos elos —, recusar abrigo), máx. +2; quebrado pelo desfazer dele.
   Sino: ato generoso declarado dirigido à vila (1 por ação). Couraça cai com quebrados ≥ max(3, L − ⌊sinos/2⌋).
-- **Caçada:** relógio em `dados` da mesa: 3 rodadas sem elo quebrado = +1 nível; cada resvale (bater na couraça)
-  conta como uma rodada a mais e a corrente revida no atacante. Nível 1: emboscada de correntado; nível 2: um NPC
+- **Caçada:** relógio em `dados` da mesa: 3 rodadas sem elo quebrado = +1 nível; a restauração pelo golpe de um
+  herói (o golpe que o "derrubaria") sobe um nível inteiro. Nível 1: emboscada de correntado; nível 2: um NPC
   em fuga entrega uma pista de um elo ainda não descoberto (`liberar_pista`); nível 3: a levada.
 - **A levada (ponto fixo):** dispara no nível 3 da Caçada OU quando o 2º elo quebra (o que vier antes) — garante a
   cena também para a mesa rápida, sempre antes de a couraça cair (mínimo 3). Entrega o elo central (Nome Negado) e
@@ -128,11 +135,11 @@ Como o desenho do puzzle vira motor, sem sistema genérico novo além dos gancho
 ## Publicação
 
 - [x] Doc da fase commitado (este arquivo) — 1º commit da branch
-- [ ] Campanha + mecânica completa (invulnerabilidade, Caçada, Elos/Julgamento, fúria, Saco) com testes de cada regra
-- [ ] Diretivas de terror declaradas + teste de contexto do narrador
-- [ ] Banner convertido e registrado
-- [ ] Mapa pintado + ponte em `app/mapas.py` + JSON do mapa
-- [ ] Registro no evento + pontes (eventos/historias_publicas/front) com testes
+- [x] Campanha + mecânica completa (invulnerabilidade, Caçada, Elos/Julgamento, fúria, Saco) com testes de cada regra
+- [x] Diretivas de terror declaradas + teste de contexto do narrador
+- [x] Banner convertido e registrado
+- [x] Mapa pintado + ponte em `app/mapas.py` + JSON do mapa
+- [x] Registro no evento + pontes (eventos/historias_publicas/front) com testes
 - [ ] Verificação local completa (pytest focado + vizinhança, ruff, catraca, checadores de tela nas 3 resoluções com prints)
 - [ ] Push por git SSH + PR aberto (não-draft) + op na fila de publicação
 - [ ] (Pós-merge) Playtest de turnos reais: registro de terror + julgamento — 23–24/12

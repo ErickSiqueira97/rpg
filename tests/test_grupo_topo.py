@@ -48,8 +48,12 @@ def test_campanha_registrada(hid, monkeypatch):
 
 
 def test_fecha_o_alvo_de_campanhas_no_b_no_a_e_no_s():
-    """Alvo do mapeamento: 3 campanhas no B, 5 no A e 5 no S (a quinta é A Praça do Patíbulo, da segunda rodada)."""
-    ranks = [h.rank_minimo for h in HISTORIAS.values()]
+    """Alvo do mapeamento: 3 campanhas no B, 5 no A e 5 no S (a quinta é A Praça do Patíbulo, da segunda rodada).
+    As campanhas de evento (a mesa do Krampus, no Grimdale) ficam fora do alvo do mapeamento e são contadas à parte."""
+    from app.eventos import sigla_da_missao
+
+    assert [h.id for h in HISTORIAS.values() if sigla_da_missao(h.id)] == ["grupo-krampus"]
+    ranks = [h.rank_minimo for h in HISTORIAS.values() if not sigla_da_missao(h.id)]
     assert (ranks.count("B"), ranks.count("A"), ranks.count("S")) == (3, 5, 5)
     assert {c.id for c in GRUPO_TOPO} == set(TOPO)
 

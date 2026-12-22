@@ -27,7 +27,8 @@ def _dados() -> dict:
 
 
 def test_o_registro_lista_a_missao_e_ela_esta_no_catalogo():
-    assert eventos.registro()["grimdale-natal"]["missoes"] == [MISSAO]
+    # A missão solo abre a lista (a chamada e o portal levam a ela); a mesa do Krampus (batida 2) vem depois.
+    assert eventos.registro()["grimdale-natal"]["missoes"] == [MISSAO, "grupo-krampus"]
     assert MISSAO in CATALOG
 
 

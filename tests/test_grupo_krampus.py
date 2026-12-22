@@ -416,3 +416,48 @@ def test_historias_publicas_marcam_a_mesa_com_es():
     publica = next(h for h in historias_publicas() if h["id"] == ID)
     assert publica["sigla"] == "ES" and publica["rankMinimo"] == "A" and publica["banner"]["imagem"].endswith("grupo-krampus.webp")
     assert all(h.get("sigla") is None for h in historias_publicas() if h["id"] != ID)
+
+
+# --------------------------------------------------------------------------- o mapa pintado e o evento
+
+
+def test_mapa_pintado_da_mesa_com_nevoa_e_os_lugares_das_frentes():
+    from app.mapas import _dados, mapa_da_missao, ponto_atual, validar_mapas
+
+    previa = mapa_da_missao(ID)
+    assert previa["fundo"].startswith("/static/img/mapas/grupo-krampus.svg") and previa["nevoa"] is not None
+    objetivos = [n for n in previa["nos"] if n["tipo"] == "objetivo"]
+    assert [n["id"] for n in objetivos] == [f"obj-{k}" for k, _r, _t in ROTEIRO.markers]
+    assert all(0 < n["x"] < 1000 and 0 < n["y"] < 700 for n in previa["nos"])
+    # A frente do herói é um lugar do mapa: a vila é a entrada; a encosta e o círculo, os pontos deles.
+    assert ponto_atual(ID, {"roteiroId": ID, "local": "vila"})["id"] == "entrada"
+    assert ponto_atual(ID, {"roteiroId": ID, "local": "encosta"})["id"] == "obj-levadaTestemunhada"
+    assert ponto_atual(ID, {"roteiroId": ID, "local": "circulo"})["id"].startswith("obj-")
+    # As outras campanhas seguem com o mapa montado dos marcos (a ponte só lê arquivo que existe).
+    assert _dados("missao-grupo-corvo-marinho")["entrada"]["titulo"] == "Chegada do grupo"
+    assert not [e for e in validar_mapas() if "krampus" in e]
+    from pathlib import Path
+
+    svg = Path(__file__).resolve().parents[1] / "static" / "img" / "mapas" / "grupo-krampus.svg"
+    assert svg.stat().st_size < 600_000 and "data:image/webp;base64," in svg.read_text(encoding="utf-8")
+
+
+def test_evento_aceita_a_campanha_em_grupo_e_a_chamada_segue_na_missao_solo():
+    from app import eventos
+
+    cfg = Settings(eventos="grimdale-natal")
+    natal = 1_798_210_800  # 25/12/2026 ao meio-dia, em Brasília
+    no_ar = eventos.no_ar(cfg, natal)
+    assert no_ar and no_ar[0]["missoes"] == ["longa-geada-de-vau-das-candeias", ID]
+    assert eventos.do_topo(cfg, natal)["missaoId"] == "longa-geada-de-vau-das-candeias"
+    assert eventos.sigla_da_missao(ID) == "ES"
+    # O evento continua exigindo missão que existe: id inventado não entra.
+    assert eventos._missoes_no_catalogo({"missoes": ["grupo-que-nao-existe", ID]}) == [ID]
+
+
+def test_cartao_da_campanha_em_aventuras_leva_a_sigla():
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parents[1] / "static" / "aventuras.js").read_text(encoding="utf-8")
+    campanha = js[js.index("function daCampanha"):js.index("function conteudos")]
+    assert "sigla: c.sigla || null" in campanha
