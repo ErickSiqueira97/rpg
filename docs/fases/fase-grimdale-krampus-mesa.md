@@ -89,6 +89,42 @@ Hoje o mapa de campanha em grupo é montado sem arte (`app/mapas.py::_mapa_do_gr
 
 Maquinaria de mesa existente (`app/mesa_escala.premiar` + exclusivo de mesa = selo/título, padrão de `app/mesa_missoes.py`). Item/título originais desta mesa.
 
+## Implementação (decisões da sessão, 22/12)
+
+Como o desenho do puzzle vira motor, sem sistema genérico novo além dos ganchos declarativos:
+
+- **Campanha:** `app/grupo_krampus.py` (CampanhaGrupo de 1 ato, roteiro `grupo-krampus`) + registro em `HISTORIAS`.
+  O puzzle fica **declarado** no ato (`AtoGrupo.couraca`: os 5 elos da vila, os 3 elos da mesa, os sinos, os números).
+- **Descobrir o ato de cada elo = ator com pistas** (o mecanismo de pistas do motor, `app/engine/npcs.py`): cada elo
+  da vila é um ator com 3 pistas, uma por caminho (conversar = social, investigar = registros, arredores =
+  exploração), peso 1 cada, `pistasParaIdentificar: 2` — dois caminhos de três se confirmam (separar a verdade do
+  exagero da lenda); falhar um deixa os outros dois. Ganho mínimo no motor: o ator pode declarar `chaves` (palavras
+  que apontam para ele na ação), porque com 5 atores na mesma frente "examino o livro da capela" precisava cair no
+  elo certo.
+- **Couraça como regra do servidor:** `app/mesa_couraca.py` com uma guarda única depois de CADA ação de herói e de
+  novo depois do patch do narrador: enquanto a couraça está de pé, a vida do Krampus volta ao máximo e rendição,
+  convencimento e o marco dele são desfeitos (resvale). Um ponto só cobre os ~15 caminhos de dano do motor (arma,
+  magia, técnica, item, maestria, Ambição de Ferro) e a negociação do 20 natural.
+- **Quebrar elo:** elo descoberto (ator revelado) + ação na frente certa citando o desfazer declarado + o teste da
+  ação (se houve) não falhou + não é só movimento. Elo da mesa: forjado pelo ato egoísta declarado (saque, ameaça —
+  inclusive Intimidação contra um dos NPCs dos elos —, recusar abrigo), máx. +2; quebrado pelo desfazer dele.
+  Sino: ato generoso declarado dirigido à vila (1 por ação). Couraça cai com quebrados ≥ max(3, L − ⌊sinos/2⌋).
+- **Caçada:** relógio em `dados` da mesa: 3 rodadas sem elo quebrado = +1 nível; cada resvale (bater na couraça)
+  conta como uma rodada a mais e a corrente revida no atacante. Nível 1: emboscada de correntado; nível 2: um NPC
+  em fuga entrega uma pista de um elo ainda não descoberto (`liberar_pista`); nível 3: a levada.
+- **A levada (ponto fixo):** dispara no nível 3 da Caçada OU quando o 2º elo quebra (o que vier antes) — garante a
+  cena também para a mesa rápida, sempre antes de a couraça cair (mínimo 3). Entrega o elo central (Nome Negado) e
+  marca `levadaTestemunhada` (marco só do motor).
+- **Depois da couraça:** marco `couracaRompida` (só do motor); fúria pela balança sinos − elos da mesa forjados:
+  contida (dano −2, sem invocação) × total (dano +2 e invoca correntados até o teto da escala).
+- **O Saco:** herói a 0 PV vai para o Saco (sem testes de morte, sem morrer); fica fora da rodada; resgate por ação
+  própria no Círculo ("rasgo o saco", "liberto X do saco") com o teste não falhado → volta com 1/4 da vida. Mesa
+  inteira no Saco = derrota narrada como captura.
+- **Conclusão:** só no marco `final` (decisão dita da mesa, como em todas as campanhas de grupo), depois do Krampus
+  superado — e ele só pode ser superado depois da couraça.
+- **Narrador:** a mesa passa a mandar o `lore` do roteiro (bíblia do mestre) e o bloco do estado da corrente (em som,
+  nunca placar) no contexto. Hoje o `lore` só ia para o solo (`format_script`); a ponte é uma linha.
+
 ## Publicação
 
 - [x] Doc da fase commitado (este arquivo) — 1º commit da branch
