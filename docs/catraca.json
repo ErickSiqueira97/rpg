@@ -52,7 +52,7 @@
   "app/story.py::apply_engine_updates": 15,
   "app/story.py::apply_patch": 21,
   "app/story.py::assemble_context": 14,
-  "app/story.py::validate_narrator_patch": 41,
+  "app/story.py::validate_narrator_patch": 40,
   "app/vitrine.py::salvar": 14
  },
  "mypy": {}

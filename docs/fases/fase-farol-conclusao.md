@@ -55,10 +55,39 @@ O rótulo do botão é o objetivo do ponto do mapa; o que faltava era o motor re
 Motor: vale para todo roteiro com marco `final` (escolha) e todo roteiro com chefe (`final_enemy`) — missões, mesas,
 rotinas, contratos e atos de saga.
 
+## Prova de aceite (22/12)
+
+App real (`create_app`) servido por uvicorn na 8792, banco novo, termo aceito pela API, **dados reais**, narrador
+roteirizado que NUNCA pede teste social para a conversa com Elói e marca `escolhaFinal` na entrega (o pior caso do
+relato). Roteiro em `/tmp/farol-serve/prova.py` + `/tmp/farol-serve/srv/servidor.py` (fora do repo).
+Tentativa 1: a Persuasão (agora pedida pelo motor) falhou, Elói atacou e a heroína de nível 1 caiu — regra do jogo.
+Tentativa 2 (herói novo), placar:
+
+```
+ANTES  liberadas: ['farol-de-vespera']
+T01 abertura                                         | 0/3 ativa
+T02 Desço nas pedras e socorro o guarda preso.       | 0/3 ativa      | Atletismo 12 vs CD 10 — sucesso
+T03 Examino o símbolo riscado no poste do cais.      | 1/3 ativa      | Investigação 20 vs CD 11 — sucesso
+      dica: Falta: passar pelo Guardião, em Galeria da lanterna. Fale com Elói Varela cara a cara para convencê-lo, ou vença-o em luta.
+T04 Sigo para Galeria da lanterna para passar pelo Guardião. | 1/3 ativa
+T05 Tento passar pelo Guardião.                      | 1/3 ativa      | Intuição 18 vs CD 13 — sucesso (não supera o chefe)
+T06 Falo com Elói Varela e peço que me deixe passar. | 2/3 ativa      | Persuasão 19 vs CD 13 — sucesso · chefe superado
+T07 Entrego a caixa a Elói Varela.                   | 3/3 concluida
+FINAL  status: concluida | xpPago: True | escolha: Entrego a caixa a Elói Varela.
+ganhos: +153 XP (rank E +135 · Chamado do Poço +18, −25% por chefe convencido) · +60 Runas · +5 Diamantes ·
+        Na mochila: Água do Relento, Pergaminho: Folhear o Amanhã · eco do guarda socorrido
+diário: … · Guardião superado (cumprido na conversa: Elói Varela cedeu) · Destino da caixa decidido: Entrego a caixa a Elói Varela.
+DEPOIS liberadas: ['prova-da-guilda'] | sugerida: prova-da-guilda
+iniciar a Prova: 200
+```
+
+Achado à parte (não é desta frente): o narrador falso do servidor (`RPG_LLM_FAKE=1`) nunca pede teste, e o
+`causaDescoberta` do Farol só abre por pistas com teste; com ele o Farol não passa da investigação. Só afeta preview.
+
 ## Checkpoint
 
 - [x] Reprodução e causa raiz
 - [x] Consertos no motor
 - [x] Testes novos: `tests/test_farol_conclusao_bambu.py` (25; sem o conserto do story.py caem 5, sem a ligação no resolve.py cai o ponta a ponta)
-- [ ] Prova de aceite (herói novo joga o Farol do zero → concluída, recompensa, Diário, Prova da Guilda destrava)
+- [x] Prova de aceite por HTTP (abaixo)
 - [ ] Vizinhança de missões/mesas, ruff, catraca

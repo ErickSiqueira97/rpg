@@ -444,6 +444,19 @@ def _aplicar_extras(world: dict, updates: dict) -> None:
         world["marcosInsistidos"] = dict(updates["marcosInsistidos"])
 
 
+def _fechar_se_decidido(world: dict, patch: dict, updates: dict, progress: dict, antes: dict, abertura: bool) -> None:
+    """A decisão final reconhecida neste turno, com tudo cumprido, conclui a missão. Mundo gravado antes do conserto do
+    relato do Bambu (todos os marcos cumpridos e a missão "ativa") fecha no turno seguinte."""
+    if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
+        patch["objetivoStatus"] = "concluida"
+    elif _preso_com_tudo_cumprido(world, antes, abertura):
+        patch["objetivoStatus"] = "concluida"
+        updates["conclusaoRecuperada"] = True
+    else:
+        return
+    patch.pop("objetivo_status", None)
+
+
 def _preso_com_tudo_cumprido(world: dict, antes: dict, abertura: bool) -> bool:
     """Missão de roteiro com todos os marcos já cumpridos e ainda "ativa" (relato do Bambu, 22/12)."""
     if abertura or not world.get("roteiroId") or isinstance(world.get("prova"), dict):
@@ -635,14 +648,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     if world.get("roteiroId") and not abertura:
         _decisao_do_jogador(world, player_text, chefe, antes, progress, accepted, updates)
     _contornar_se_liberado(world, progress, accepted, updates)
-    if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
-        patch["objetivoStatus"] = "concluida"
-        patch.pop("objetivo_status", None)
-    elif _preso_com_tudo_cumprido(world, antes, abertura):
-        # Mundo gravado antes do conserto acima: todos os marcos cumpridos e a missão "ativa". Fecha agora.
-        patch["objetivoStatus"] = "concluida"
-        patch.pop("objetivo_status", None)
-        updates["conclusaoRecuperada"] = True
+    _fechar_se_decidido(world, patch, updates, progress, antes, abertura)
 
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     if world.get("roteiroId") and status.startswith("conclu") and mission_markers(world):
