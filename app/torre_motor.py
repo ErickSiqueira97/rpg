@@ -33,6 +33,9 @@ PR 04 (continuidade de recursos e descanso):
 - Descanso enxuto (``descansar``): no intervalo depois de uma vitória, uma vez por intervalo, +25% do PV máximo
   (piso, PROVISÓRIO: decisão aberta nº 1 do Astra) e +2 PE, com os tetos. Descanso curto/longo por texto é
   recusado na luta (R07), e o mundo da luta já entra com o descanso curto gasto.
+
+PR 05 (marcos): vencer um andar de marco o alcança (``torre_marcos.alcancar``, também ao abrir o andar e antes de
+encerrar, para cobrir uma queda do processo); a liquidação (Runas) é na saída do herói, dentro do store.
 """
 
 from __future__ import annotations
@@ -42,7 +45,7 @@ import re
 from collections import Counter
 from dataclasses import replace
 
-from app import torre_catalogo
+from app import torre_catalogo, torre_marcos
 from app.torre_store import TorreErro
 
 FORMATO = 1  # versão do desenho do combate_json
@@ -246,6 +249,7 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
     if subida["etapa"] != "intervalo":
         raise AcaoRecusada("Já há uma luta neste andar" + (" (queda pendente)" if queda_pendente(subida) else ""))
     subida = _reconciliar(store, subida, now)
+    torre_marcos.alcancar(store, subida_id, now=now)  # PR 05: recupera um alcance que a queda do processo perdeu
     cat = _catalogo_da_subida(subida)
     numero = int(subida["andar_atual"])
     if numero > cat.topo:
@@ -331,7 +335,9 @@ def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> d
             "ficha": res["sheet"] if isinstance(res.get("sheet"), dict) else combate["ficha"]}
     estado = _desfecho(mundo)
     subida = _gravar(store, subida, novo, estado, gastou, now)
-    return {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida}
+    # PR 05: vencer um andar de marco o alcança (uma vez por temporada). Pago só na saída do herói.
+    marcos = torre_marcos.alcancar(store, subida_id, now=now) if estado == VITORIA else []
+    return {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida, "marcos": marcos}
 
 
 # ------------------------------------------------------------------ gravação do desfecho
@@ -429,9 +435,12 @@ def descansar(store, subida_id: str, personagem_id: str, *, now: int) -> dict:
 # ------------------------------------------------------------------ encerramento (PR 04: a mochila volta certa)
 def encerrar(store, subida_id: str, *, motivo: str, now: int) -> dict:
     """Encerra a subida (o motivo é do PR 06/10). Antes, o participante volta a espelhar o combate (consumíveis só
-    encolhem); na transação do encerramento, a mochila real perde o que foi gasto na Torre e mais nada."""
+    encolhem) e os marcos cruzados são alcançados; na transação do encerramento, a mochila real perde o que foi gasto
+    na Torre e mais nada, e os marcos são liquidados (recuo/conclusão) ou estacionados (queda/abandono, PR 05)."""
     subida = store.torre_subida(subida_id)
     if subida is not None and subida["estado"] == "ativa" and subida["modalidade"] == "solo" and any(
             p["estado"] == "ativo" for p in subida["participantes"]):
         _reconciliar(store, subida, now)
+    if subida is not None and subida["estado"] == "ativa":
+        torre_marcos.alcancar(store, subida_id, now=now)  # PR 05: nada cruzado fica de fora da liquidação
     return store.torre_encerrar_subida(subida_id, motivo=motivo, now=now)
