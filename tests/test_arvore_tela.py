@@ -281,6 +281,12 @@ async def test_flag_ligada_estado_aprender_e_cada_recusa(tmp_path, ligada):
         estado = (await client.get(f"/api/personagens/{cid}/arvore?alvo=grimorio_raio_gelo", headers=h)).json()
         assert estado["temArvore"] and estado["saldo"] == 3 and len(estado["nos"]) == 209
         assert estado["caminho"]["ids"] == ["grimorio_centelha", "grimorio_raio_gelo"]
+        # O centro da teia é o retrato do herói (QA do Erick, 22/12): nome, retrato, raça e corpo vêm no estado.
+        assert estado["heroi"] == {"nome": "Lis", "retrato": None, "racaId": "longevo", "corpo": _ficha(store, cid).sheet.get("corpo") or ""}
+        ficha = _ficha(store, cid)
+        ficha.sheet = {**ficha.sheet, "retrato": {"tipo": "upload", "url": "/api/retratos/x.jpg"}}
+        store.update_character(ficha)
+        assert (await client.get(f"/api/personagens/{cid}/arvore", headers=h)).json()["heroi"]["retrato"] == {"tipo": "upload", "url": "/api/retratos/x.jpg"}
 
         async def aprender(no):
             return await client.post(f"/api/personagens/{cid}/arvore/aprender", headers=h, json={"no": no})

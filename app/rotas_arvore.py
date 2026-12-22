@@ -84,7 +84,13 @@ def payload_arvore(c, user_id: str, character_id: str, alvo: str | None = None) 
 
     character = c.store.get_character(user_id, character_id)
     runas = c.store.wallet_balance("personagem", character_id, "runas", c.clock())
-    return estado_arvore(character.sheet or {}, character.attributes, runas, alvo)
+    sheet = character.sheet or {}
+    estado = estado_arvore(sheet, character.attributes, runas, alvo)
+    # O centro da teia é o retrato do herói (QA do Erick, 22/12): a mesma foto do topo da ficha — o envio dele, a
+    # gravura da raça ou, sem nenhuma, a inicial do nome (static/retrato.js decide, como no topo).
+    estado["heroi"] = {"nome": character.name, "retrato": sheet.get("retrato"),
+                       "racaId": str(sheet.get("racaId") or ""), "corpo": str(sheet.get("corpo") or "")}
+    return estado
 
 
 def _rota_estado(app, c) -> None:
