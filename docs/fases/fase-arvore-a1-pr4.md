@@ -24,13 +24,13 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
    motivo e o que falta itemizado), saldo, pontos, PE, progresso por tronco, Mestres por portão, caminho até um alvo.
 5. [x] Rotas (`app/rotas_arvore.py`): `GET /api/personagens/{id}/arvore[?alvo=]`, `POST …/arvore/aprender`
    (`aprender_no` pela `store.spend_runas_on_character`), `POST …/arvore/mestre` (`concluir_mestre`). Flag
-   desligada: 404 `nao_encontrado`. `/api/saude` ganha `arvore: true` só com a flag ligada.
-6. [ ] Tela do hub: aba Técnicas → teia (`static/arvore.js` + `static/arvore.css`, módulo baixado só ao abrir a aba).
+   desligada: rotas não registradas. `/api/saude` ganha `arvore: true` só com a flag ligada.
+6. [x] Tela do hub: aba Técnicas → teia (`static/arvore.js` + `static/arvore.css`, módulo baixado só ao abrir a aba).
    Pan, pinça, busca, filtro por Via e galho, carta da técnica, "Acender o caminho", Aprender sem reload,
    cabeçalho (saldo, PE, progresso por tronco), A14 (caminho tracejado, sem gravura), selo de herança, suspensão.
-7. [ ] Painel de uso na missão: a aba Técnicas da partida abre a MESMA teia em modo uso (aceso → Usar, custo de PE).
+7. [x] Painel de uso na missão: a aba Técnicas da partida abre a MESMA teia em modo uso (aceso → Usar, custo de PE).
 8. [ ] Testes pytest focados + vizinhança; `ruff check`; `python scripts/catraca.py`.
-9. [ ] `scripts/ux/checar-arvore.mjs` (360×640, 412×892, 1366×768) + prints em
+9. [x] `scripts/ux/checar-arvore.mjs` (360×640, 412×892, 1366×768) + prints em
    `~/workspace/orquestracao-claude/prints-arvore-pr4/`.
 10. [ ] Corpo do PR, push, fila, checkpoint final.
 
@@ -43,7 +43,13 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
   entre centros, mundo de raio 1.792, portões C2/C4/C5 em anel livre); `app/rotas_arvore.py` (estado, aprender,
   mestre). Flag desligada: as rotas **não são registradas** (resposta idêntica à de rota inexistente) e `/api/saude`
   não ganha campo. `tests/test_arvore_tela.py` 24/24; ruff limpo; catraca 0.
-- Próximo: passo 6 (tela do hub, `static/arvore.js`).
+- 22/12 — passos 6, 7 e 9 (front): `static/arvore.js` (módulo ES baixado só ao abrir a aba; teia SVG, selos pela
+  mesma função na teia e na carta, câmera por pointer events, busca, filtros, carta, Acender o caminho, Aprender e
+  Concluir Mestre sem recarregar, modo uso) + `static/arvore.css` (só tokens da paleta; container query, então a
+  coluna estreita da missão usa o layout do celular). `static/app.js`: `ligarArvore`/`montarArvoreHub` (só rodam com
+  `/api/saude` dizendo `arvore: true`); `static/tela-jogo.js`: `desenharTecnicas` desvia para a teia em modo uso com a
+  flag. `scripts/ux/semear_arvore.py` + `scripts/ux/checar-arvore.mjs`: **verde nas 3 resoluções**.
+- Próximo: vizinhança pytest (flag desligada), peso da primeira tela, prints finais, corpo do PR.
 
 ## Divergências (nomear no corpo do PR)
 
@@ -54,6 +60,19 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
 - **Ficha sem `arvore` (todo herói de hoje):** a teia abre só para leitura, com o motivo do motor ("Esta ficha ainda
   não tem Árvore.") em cada nó. Nenhuma ficha ganha Árvore neste PR: a migração real é o PR6 e o herói novo
   nascendo com `arvore_nova()` (A16) não foi atribuído a este PR. O checador semeia o herói com Árvore direto no banco.
+- **O botão "Habilidades" da missão é a aba/folha "Técnicas"** (não existe botão chamado Habilidades na tela de jogo):
+  foi ela que virou a teia em modo uso, na missão solo, na campanha em grupo e no duelo (todos passam por
+  `tela-jogo.desenharTecnicas`).
+- **Motor ainda resolve só o que está no deck (`techniques.deck()`), não "tudo que está aceso".** O prompt supõe que o
+  motor já lê `aprendidas()`; ele lê `deck()` (filtrado por `aprendidas()`), em `acao_fontes`, `intencao`, `resolve` e
+  `reacoes`. Com a flag ligada, um nó aceso fora do deck aparece com "Usar" e escreve o texto, mas o motor só o
+  resolve depois do A18 (motor sem deck, PR5). Não mexi no motor (o prompt proíbe regra nova além do respec).
+- **Teia na primeira tela? Não:** `arvore.js`/`arvore.css` só baixam ao abrir a aba (o checador confere). O que sobe
+  na primeira tela são as poucas linhas de gancho em `app.js` e `tela-jogo.js` (este nem é da primeira tela).
+- **`renderizarTecnicas` ganhou uma linha de guarda no topo** (com a flag ligada, redesenha a teia em vez da lista);
+  com a flag desligada o corpo dela é o mesmo e roda igual.
+- **Checador fora do CI:** `checar-arvore.mjs` precisa de um servidor com `FEATURE_ARVORE=1`; o CI sobe o servidor com
+  a flag desligada (o jogo de hoje). Rodado localmente; ligar no CI = um passo com outro servidor (fica pro PR5/PR6).
 - **PE atual = PE máximo fora da missão** (a ficha não guarda o PE corrente; ele vive no mundo da partida). No modo
   uso, a tela mostra o PE da partida, que o painel já recebe do mundo.
 

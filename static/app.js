@@ -1919,6 +1919,7 @@ async function abrirJogo(jogador) {
   await carregarMissoes().catch(() => {});
   await carregarCidade().catch((error) => say(error.message));
   const features = await api("/api/saude");
+  ligarArvore(Boolean(features.arvore));
   const oficinaEnabled = Boolean(features.oficina);
   document.querySelector("#estudio").hidden = !oficinaEnabled;
   if (oficinaEnabled) await carregarBiblioteca();
@@ -2627,6 +2628,7 @@ function carregarTecnicasJs() {
 }
 
 async function carregarTecnicas() {
+  if (window.rpgArvoreLigada) return montarArvoreHub(false);
   if (!cidadePersonagemId) return;
   const [data] = await Promise.all([api("/api/personagens/" + cidadePersonagemId + "/tecnicas"), carregarTecnicasJs()]);
   tecnicasData = data;
@@ -2657,7 +2659,54 @@ function controleVoto(data, tecnica) {
   return rotulo;
 }
 
+// Árvore de Habilidades (Lote A1, PR4; docs/fases/fase-arvore-a1-pr4.md): com a flag ligada (/api/saude diz
+// "arvore": true), a aba Técnicas do herói vira a teia (static/arvore.js, baixado só quando a aba abre) e a lista,
+// o deck e a trilha não aparecem. Flag desligada: nada disto roda e o hub é o de sempre.
+let arvoreModulo = null;
+let arvoreDoHeroi = "";
+function carregarArvoreJs() {
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=1").catch((erro) => { arvoreModulo = null; throw erro; });
+  return arvoreModulo;
+}
+function ligarArvore(ligada) {
+  if (!ligada) return;
+  window.rpgArvoreLigada = true;
+  const ajuda = document.querySelector("#hub-painel-tecnicas .tecnicas-ajuda");
+  if (ajuda) ajuda.textContent = "Cada nível e cada rank dão um ponto de Árvore. Acenda o caminho da sua Via: na missão, vale tudo o que está aceso, e o PE é o freio.";
+  const aba = document.querySelector("#hub-tab-tecnicas");
+  if (aba) new MutationObserver(() => montarArvoreHub(false)).observe(aba, { attributes: true, attributeFilter: ["aria-selected"] });
+  montarArvoreHub(true);
+}
+async function montarArvoreHub(forcar) {
+  const host = document.querySelector("#tecnicas-hub");
+  const aba = document.querySelector("#hub-tab-tecnicas");
+  if (!window.rpgArvoreLigada || !host) return;
+  if (!cidadePersonagemId) { host.replaceChildren(); arvoreDoHeroi = ""; return; }
+  if (!aba || aba.getAttribute("aria-selected") !== "true") { if (arvoreDoHeroi !== cidadePersonagemId) host.replaceChildren(); return; }
+  if (!forcar && arvoreDoHeroi === cidadePersonagemId && host.querySelector(".arvore")) return;
+  const heroi = cidadePersonagemId;
+  arvoreDoHeroi = heroi;
+  try {
+    const m = await carregarArvoreJs();
+    if (heroi !== cidadePersonagemId) return;
+    await m.montar(host, {
+      personagemId: heroi, modo: "progredir", avisar: (texto, tipo) => avisarItem(texto, tipo),
+      voltar: () => {
+        ativarAba(abaAntesDasTecnicas);
+        const volta = document.getElementById(abaAntesDasTecnicas);
+        if (volta) volta.focus({ preventScroll: true });
+      },
+      // Aprender com Mestre gasta Runas: a moeda do topo acompanha, sem redesenhar a teia.
+      aoMudar: () => api("/api/personagens/" + heroi + "/cidade").then((d) => { if (heroi === cidadePersonagemId) { cidadeData = d; renderizarCidade(); } }).catch(() => {}),
+    });
+  } catch (erro) {
+    arvoreDoHeroi = "";
+    host.replaceChildren(no("p", "muted", (erro && erro.message) || "A Árvore não abriu agora. Tente de novo."));
+  }
+}
+
 function renderizarTecnicas(data) {
+  if (window.rpgArvoreLigada) { montarArvoreHub(true); return; }
   const host = document.querySelector("#tecnicas-hub");
   if (!host || !window.rpgTecnicas) return;
   const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
