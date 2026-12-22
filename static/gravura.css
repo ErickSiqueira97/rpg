@@ -612,12 +612,21 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
    Elementos comuns da página (fora das telas): links, status, abas.
    ===================================================================== */
 body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-.barra-superior #status:not(:empty) {
-  margin: 0.5rem 0;
-  padding: 0.35rem 0 0.35rem 0.75rem;
-  border-left: 2px solid var(--ouro);
-  font: italic var(--fs-md)/1.4 var(--titulo-italico);
-  color: var(--tinta-suave);
+/* Recado do jogo (say(), app.js): notificação no canto inferior da tela, some sozinha em 5 s (22/12, QA do
+   Erick: antes morava no topo, sobre a barra, e ficava lá para sempre). O canto vem do data-canto, gravado
+   pelo app.js a partir da constante STATUS_CANTO — "direita" por padrão, o mesmo canto da licença. */
+#status { position: fixed; bottom: 1rem; z-index: 60; max-width: min(26rem, calc(100vw - 2rem)); margin: 0;
+  padding: 0.6rem 0.9rem; border: 1px solid var(--filete); border-left: 3px solid var(--ouro); border-radius: 0.5rem;
+  background: var(--papel); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+  font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta-suave); }
+#status:empty { display: none; }
+#status[data-canto="direita"] { right: 1rem; }
+#status[data-canto="esquerda"] { left: 1rem; }
+/* No celular, o canto continua embaixo, mas o recado nasce acima do que ocupa o rodapé: a barra fixa de
+   abas do lobby e a barra de ação da missão. */
+@media (max-width: 48rem) {
+  body:has(#lobby:not([hidden])) #status { bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px) + 0.75rem); }
+  body:has(#jogo:not([hidden])) #status { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
 }
 .gravura [role="tablist"] { gap: 0; border-bottom: 1px solid var(--filete); }
 .gravura [role="tab"] {
@@ -3472,8 +3481,6 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   #lobby #hub > .hub-barra :is([role="tab"], .hub-barra-acao) { flex: 1 1 0; min-width: 0; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
   /* Licença SRD das técnicas: no fim da lista, sem disputar a barra. */
   .gravura .tec-srd { position: static; margin: 0.75rem 0 0; }
-  /* Recado do topo ("Kael entrou no registro…") ocupa a linha toda em vez de virar uma coluna estreita. */
-  body > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.25rem 0 0.4rem; }
 }
 
 
@@ -3834,8 +3841,6 @@ main :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, blockquote, figcaption, 
   .aviso-rapido { top: auto; bottom: max(var(--aviso-baixo, 4.75rem), calc(1rem + env(safe-area-inset-bottom, 0px))); }
   .aviso-rapido[data-lado="oposto"] { top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); bottom: auto; }
 }
-/* Recado do topo ("Missão abandonada…") no lobby: quebra a linha em vez de empurrar "Aparência" para fora. */
-body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
 /* Sobrou 1 jogador na campanha em grupo: encerrar ou continuar sozinho. */
 .grupo-sozinho:not([hidden]) { margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--ouro, var(--fixo-ouro-claro)); border-left-width: 3px; }
 .grupo-sozinho p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }

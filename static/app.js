@@ -38,9 +38,19 @@ function telaAtualDoStatus() {
   const aba = document.querySelector('#lobby [id^="tela-tab-"][aria-selected="true"]');
   return "lobby:" + (aba ? aba.id : "");
 }
+// Notificações (22/12, QA do Erick no computador): o recado nasce no canto inferior da tela e some sozinho
+// em 5 s — antes ele morava no topo, sobre a barra, e ficava lá para sempre. O canto é UMA constante: a seta
+// do print dele apontava para o canto inferior DIREITO (o mesmo da licença), mas o texto dele dizia "inferior
+// esquerdo"; se ele corrigir, a virada é trocar esta linha — o CSS posiciona pelo data-canto.
+const STATUS_CANTO = "direita";
+const STATUS_DURACAO_MS = 5000;
+statusEl.dataset.canto = STATUS_CANTO;
+let statusTimer = null;
 function say(text) {
   statusEl.textContent = text || "";
   statusEl.dataset.tela = text ? telaAtualDoStatus() : "";
+  if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+  if (text) statusTimer = setTimeout(() => say(""), STATUS_DURACAO_MS);
 }
 function limparStatusDeOutraTela() {
   if (statusEl.textContent && statusEl.dataset.tela !== telaAtualDoStatus()) say("");

@@ -920,10 +920,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--foco); outline-offs
   .barra-vida > span, .barra-xp > span, .barra-pequena > span { transition: none; }
   dialog.confirmar[open] { animation: none; }
 }
-/* Aviso de status ("O narrador está escrevendo…") ganha linha própria no topo, em vez de cair por cima
-   de Feedback, Loja e Aparência. */
-body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
-body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.15rem 0 0.25rem; min-width: 0; }
+/* O aviso de status (#status) não mora mais na barra: é a notificação fixa do canto inferior (gravura.css). */
 @media (max-width: 40rem) {
   /* Criação: os cinco passos do topo e o bônus de origem com alvo de dedo. */
   #ficha-dialog .etapas-progresso button { min-width: var(--toque); min-height: var(--toque); }
@@ -1913,14 +1910,9 @@ dialog.folha-loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--c
    (22/12, pedido do Erick: o #383 os tinha virado placas-botão e ele mandou remover): Diamantes e Runas ficam
    no título da Loja e os turnos do dia no menu da conta. */
 body:has(#lobby:not([hidden])) > .barra-superior { justify-content: flex-start; gap: 0 0.4rem; min-height: 3.5rem; margin: 0 auto 0.25rem; padding: 0; }
-/* Um recado (#status) vai para uma linha só dele, embaixo do HUD, sem empurrar os chips. */
-body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
-body:has(#lobby:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 0.25rem; }
-body:has(#lobby:not([hidden])) > .barra-superior #status:empty { display: none; }
 body > .barra-superior .menu-conta { order: 1; }
 body > .barra-superior .hud-heroi { order: 2; }
 body > .barra-superior .avisos { order: 5; }
-body > .barra-superior #status { order: 6; }
 body > .barra-superior .menu-conta .menu-conta-lista { left: 0; right: auto; }
 .menu-conta-plano { margin: 0; padding: 0.35rem 0.9rem 0.45rem; border-bottom: 1px solid var(--filete); font: 400 var(--fs-sm)/1.25 var(--texto); }
 .menu-conta-plano:empty { display: none; }
@@ -2249,13 +2241,10 @@ body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidd
   body > .barra-superior .hud-heroi { max-width: 35%; }
 }
 /* Um HUD só, alinhado, em toda tela de quem entrou (lobby, saguão da Campanha, aventura, duelo): avatar à
-   esquerda, herói (só no lobby) e, encostados à direita, moedas, turnos e sino. Um recado (#status) vai para
-   uma linha só dele, embaixo, sem empurrar os chips. */
+   esquerda, herói (só no lobby) e o sino encostado à direita. O recado (#status) é fixo no canto inferior
+   da tela e não empurra nada da barra. */
 body:has(#menu-conta:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0 0.4rem; min-height: 3.5rem; }
 body:has(#menu-conta:not([hidden])) > .barra-superior > :not(#status) { align-self: center; margin-block: 0; }
-body:has(#menu-conta:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
-body:has(#menu-conta:not([hidden])) > .barra-superior #status:empty { display: none; }
-body:has(#menu-conta:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 0.25rem; }
 @media (max-width: 30rem) { body:has(#menu-conta:not([hidden])) > .barra-superior { gap: 0 0.25rem; } }
 /* O "Aparência" solto (sem largura quando logado) não divide a margem automática com as moedas. */
 body:has(#menu-conta:not([hidden])) > .barra-superior > .aparencia { margin-left: 0; }

@@ -151,9 +151,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 [hidden] { display: none !important; }
 footer p { overflow-wrap: anywhere; } /* URLs longas do crédito do SRD estouravam a largura no celular */
 a { color: var(--link); }
-/* Barra do topo: mensagens à esquerda, "Aparência" (tinta e tema) recolhida à direita. */
+/* Barra do topo: herói e conta à esquerda, sino e "Aparência" (tinta e tema) à direita. As mensagens
+   (#status) são a notificação fixa do canto inferior (gravura.css), fora do fluxo da barra. */
 .barra-superior { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; }
-.barra-superior #status { flex: 1; margin: 0; }
 .aparencia { position: relative; margin-left: auto; }
 .aparencia > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; list-style: none; padding: 0 0.5rem; }
 .aparencia > summary::-webkit-details-marker { display: none; }
