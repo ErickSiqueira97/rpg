@@ -78,4 +78,16 @@ PR: não abrir — a mesa publica pela fila.
 - [x] 3. Abas compactas
 - [x] 4. Linha duplicada
 - [x] 5. Cartão novo
-- [x] 6. Provas (pytest amplo dos 112 arquivos que leem os estáticos tocados: ver abaixo)
+- [x] 6. Provas (pytest amplo dos arquivos que leem os estáticos tocados: ver abaixo)
+
+## Retomada (pós-restart, 22/12)
+
+A sessão anterior morreu com o item 6 marcado e o resultado do pytest amplo ainda por escrever. Conferido em `60ed785`:
+
+- pytest amplo: os **110** arquivos de `tests/` que citam `ux.css`, `gravura.css`, `diamantes.js`, `loja.js`, `app.js`,
+  `index.html`, `admin.html`, `changelog` ou `art/pacote` → **1293 passaram, 3 pulados, 0 falhas** (25 min).
+- `checar-loja-diamantes.mjs` rodado de novo num servidor local falso (`RPG_LLM_FAKE=1 PAGAMENTOS_GATEWAY=falso`):
+  **100 OK, "Tudo certo"** nas 3 vistas, com o clique em "R$ 11,90" abrindo a compra da Bolsa em todas.
+  Observação: sem `PAGAMENTOS_GATEWAY=falso` a loja de Diamantes fica fechada e o checador só anota "clique não testado".
+- ruff: limpo.
+- Nada de código mudou na retomada; só este registro.
