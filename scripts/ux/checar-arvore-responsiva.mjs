@@ -15,6 +15,9 @@
 // paleta: nada de caixa clara), sem esconder o nó tocado, com o caminho até ele aceso; trocar de nó troca o conteúdo
 // sem fechar; fechar pelo ×, pelo ESC e pelo toque fora; (e) o peso servido da tela (módulo, CSS, emblemas, foto);
 // (f) no computador, a Árvore nunca fica embutida: se outra tela toma o lugar por código, Técnicas não fica escolhida.
+// (g) os DONS do herói (item 9, caso do Wendel: "Golpe Pleno"): selos em volta da foto, mais perto do centro que os
+// selos das Vias; tocar abre o mesmo pergaminho, com nome, origem, o que faz e como usar, sem Aprender nem custo; o
+// botão "Dons do herói" lista todos (na missão e no herói).
 // E o ciclo inteiro: abrir → girar → mover, aproximar, pergaminho, Aprender/Usar → fechar → desvirar, com a página,
 // a aba, a folha da missão e a rolagem voltando como estavam.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 CADASTRO_MAX_POR_IP=100 PORT=8765 python -m app.main
@@ -51,6 +54,9 @@ const primeira = Math.min(...doTronco.map((n) => n.camada));
 const RAIZES = doTronco.filter((n) => n.camada === primeira).map((n) => n.id);
 const ACESOS = dados.nos.filter((n) => ["aceso", "heranca", "concedida", "suspenso", "caminho"].includes(n.estado)).map((n) => n.id + ":" + n.estado).sort();
 const SEGUNDO = RAIZES[1] || dados.nos.find((n) => n.preRequisito === RAIZES[0]).id;
+const DONS = (dados.dons || []).map((d) => d.id);
+const GOLPE = (dados.dons || []).find((d) => d.id === "golpe_carregado");
+if (!GOLPE) { console.log("FALHA a semente não tem o dom Golpe Pleno (scripts/ux/semear_arvore.py)"); process.exit(1); }
 console.log(`começo da Via do herói (${meu}, camada ${primeira}): ${RAIZES.join(", ")}`);
 
 // Espiões: registram os pedidos de tela cheia e de orientação e repassam ao navegador. `aparelho` decide o giro:
@@ -117,7 +123,7 @@ function medir([painelSel, raizes]) {
   const cx = (Math.min(...cxs) + Math.max(...cxs)) / 2, cy = (Math.min(...cys) + Math.max(...cys)) / 2;
   const dx = cx - (p.left + p.width / 2), dy = cy - (p.top + p.height / 2);
   // Controles da faixa: inteiros na tela, sem se cobrirem; nenhum filtro nem busca em lugar nenhum.
-  const controles = [...arv.querySelectorAll(".arv-cabeca button, .arv-cabeca .arv-numeros > div, .arv-zoom")].filter((c) => c.checkVisibility());
+  const controles = [...arv.querySelectorAll(".arv-cabeca button, .arv-cabeca .arv-numeros > div, .arv-zoom, .arv-dons-botao, .arv-legenda")].filter((c) => c.checkVisibility());
   const foraDaTela = controles.filter((c) => { const r = R(c); return r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5; }).length;
   let sobrepostos = 0;
   controles.forEach((a, i) => controles.slice(i + 1).forEach((b) => { if (cruza(R(a), R(b))) sobrepostos++; }));
@@ -133,8 +139,12 @@ function medir([painelSel, raizes]) {
     const img = g.querySelector("image.arv-via-emblema");
     return { via, emblema: g.dataset.emblema, href: img ? img.getAttribute("href") : "", noComeco: doGalho.length > 0 && ds < Math.min(...doGalho) };
   });
+  const raioVias = Math.min(...[...arv.querySelectorAll(".arv-via-selo .arv-via-aro")].map((a) => dist(meio(R(a)))));
+  const dons = [...arv.querySelectorAll(".arv-dom[data-dom]")].map((g) => ({ id: g.dataset.dom, perto: dist(meio(R(g.querySelector(".arv-dom-fundo")))) < raioVias }));
+  const db = arv.querySelector(".arv-dons-botao");
   const carta = arv.querySelector(".arv-carta");
   return {
+    dons: { ids: dons.map((d) => d.id).sort(), perto: dons.every((d) => d.perto), botao: Boolean(db && db.checkVisibility()) },
     tela: { cheia: painel.hasAttribute("data-arvore-cheia"), fullscreen: document.fullscreenElement === painel,
       cobre: (() => { const c = R(painel); return Math.abs(c.left) < 1 && Math.abs(c.top) < 1 && Math.abs(c.width - vw) < 1 && Math.abs(c.height - vh) < 1; })() },
     comeco: { inteiros: nos.every((n) => n.inteiro), rotulos: nos.every((n) => n.rotulo), dx: Math.round(dx), dy: Math.round(dy),
@@ -167,6 +177,8 @@ function conferirVista(m, tag, grupo) {
     `${tag}: o centro é a foto do herói (${m.foto.estado}: ${(m.foto.href || "").split("?")[0]})`, grupo);
   const comEmblema = m.selos.filter((s) => s.emblema === "imagem" && /\/static\/img\/vias\/.+-256\.webp/.test(s.href));
   ok(m.selos.length === 10 && comEmblema.length === 10, `${tag}: os 10 selos das Vias com o emblema ilustrado à vista na teia (${comEmblema.length}/${m.selos.length})`, grupo);
+  ok(m.dons.ids.join() === [...DONS].sort().join() && m.dons.perto && m.dons.botao,
+    `${tag}: os ${DONS.length} dons do herói em volta da foto (mais perto que os selos das Vias) e o botão "Dons do herói" à vista`, grupo);
   const foraDoComeco = m.selos.filter((s) => !s.noComeco).map((s) => s.via || "energia");
   ok(!foraDoComeco.length, `${tag}: cada selo no começo do seu galho, perto do centro${foraDoComeco.length ? " (fora: " + foraDoComeco.join(", ") + ")" : ""}`, grupo);
 }
@@ -202,7 +214,7 @@ const pontoVazio = (p, sel) => p.evaluate((s) => {
   for (let yy = pr.top + 30; yy < pr.bottom - 20; yy += 17) {
     for (let xx = pr.left + 70; xx < pr.right - 70; xx += 19) {
       const e = document.elementFromPoint(xx, yy);
-      if (e && arv.contains(e) && e.closest("svg") && !e.closest("[data-no], [data-mestre], .arv-via-selo, .arv-medalhao")) return { x: xx, y: yy };
+      if (e && arv.contains(e) && e.closest("svg") && !e.closest("[data-no], [data-mestre], [data-dom], .arv-via-selo, .arv-medalhao")) return { x: xx, y: yy };
     }
   }
   return null;
@@ -225,17 +237,18 @@ const lerPergaminho = (p, sel, id) => p.evaluate(([s, i]) => {
   const ps = getComputedStyle(papel);
   const fundo = [...cores(ps.backgroundImage), ...cores(ps.backgroundColor)];
   const texto = cores(ps.color);
-  const no = i && arv.querySelector(`.arv-no[data-no="${i}"] .arv-miolo`);
+  const no = i && (i.startsWith("dom:") ? arv.querySelector(`.arv-dom[data-dom="${i.slice(4)}"] .arv-dom-fundo`) : arv.querySelector(`.arv-no[data-no="${i}"] .arv-miolo`));
   const nr = no && no.getBoundingClientRect();
   const cobreNo = Boolean(nr && aberto && nr.left + nr.width / 2 > r.left && nr.left + nr.width / 2 < r.right && nr.top + nr.height / 2 > r.top && nr.top + nr.height / 2 < r.bottom);
   const pr = arv.querySelector(".arv-palco").getBoundingClientRect();
   const noNaTela = Boolean(nr && nr.left >= pr.left && nr.right <= pr.right && nr.top >= pr.top && nr.bottom <= pr.bottom);
-  const g = i && arv.querySelector(`.arv-no[data-no="${i}"]`);
+  const g = i && (i.startsWith("dom:") ? arv.querySelector(`.arv-dom[data-dom="${i.slice(4)}"]`) : arv.querySelector(`.arv-no[data-no="${i}"]`));
   return {
     aberto, texto: papel.innerText, inteiro: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
     fundoMax: fundo.length ? Math.max(...fundo) : 1, nCores: fundo.length, textoLum: texto.length ? texto[0] : 0,
     cobreNo, noNaTela, selecionado: Boolean(g && g.hasAttribute("data-selecionado")),
     trilha: arv.querySelectorAll(".arv-fio[data-trilha]").length, seloAceso: Boolean(arv.querySelector(".arv-via-selo[data-trilha]")),
+    botoes: [...c.querySelectorAll(".arv-carta-acoes button, .arv-aprender, .arv-acender")].length,
     lado: r.height >= pr.height * 0.75 ? "lateral" : "baixo", cheia: document.querySelector(s).hasAttribute("data-arvore-cheia"),
   };
 }, [sel, id]);
@@ -280,6 +293,25 @@ async function conferirPergaminho(p, sel, tag, grupo, celular, { primeiro, segun
   await p.waitForTimeout(350);
   const c3 = await lerPergaminho(p, sel, null);
   ok(Boolean(vazio) && !c3.aberto && c3.cheia, `${tag}: tocar fora de um nó recolhe o pergaminho`, grupo);
+}
+
+// Os dons do herói (item 9): o botão lista todos; o selo do Golpe Pleno abre o pergaminho dele (Enter, como um nó).
+async function conferirDons(p, sel, tag, grupo, celular) {
+  if (celular) await p.tap(`${sel} .arv-dons-botao`); else await p.click(`${sel} .arv-dons-botao`);
+  await p.waitForTimeout(450);
+  const l = await lerPergaminho(p, sel, null);
+  ok(l.aberto && l.inteiro && DONS.length && (dados.dons || []).every((d) => l.texto.includes(d.nome)) && l.texto.includes(GOLPE.regra) && l.texto.includes(GOLPE.comoUsar) && !l.botoes,
+    `${tag}: "Dons do herói" desenrola a lista (${DONS.length}), com o Golpe Pleno, o que faz e como usar, sem botão de aprender`, grupo);
+  ok(l.fundoMax < 0.2 && l.textoLum > 0.6, `${tag}: a lista dos dons no mesmo pergaminho escuro`, grupo);
+  await p.evaluate((s) => { const g = document.querySelector(s + ' .arv-dom[data-dom="golpe_carregado"]'); g.focus(); g.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); }, sel);
+  await p.waitForTimeout(500);
+  const d = await lerPergaminho(p, sel, "dom:golpe_carregado");
+  ok(d.aberto && d.selecionado && /Golpe Pleno/.test(d.texto) && d.texto.includes(GOLPE.regra) && /Como usar/.test(d.texto) && /Dom de classe/.test(d.texto) && /sem custo/.test(d.texto) && !d.botoes && !/Aprender ·|Usar ·/.test(d.texto),
+    `${tag}: o selo do Golpe Pleno abre o pergaminho dele — origem, o que faz, como usar, sem Aprender nem custo`, grupo);
+  ok(!d.cobreNo && d.noNaTela, `${tag}: o selo do dom fica à vista, fora do pergaminho`, grupo);
+  await p.screenshot({ path: `${out}/${sel === "#hub-painel-tecnicas" ? "heroi" : "missao"}-dom-${tag.replace(/[^\w×]+/g, "-")}.png` });
+  await p.evaluate((s) => document.querySelector(s + " .arv-carta-fechar").click(), sel);
+  await p.waitForTimeout(350);
 }
 
 // Uma tela (herói ou missão) num aparelho. Devolve nada; registra no placar do grupo.
@@ -374,6 +406,7 @@ async function rodarTela(b, { tela, aparelho, w, h, gira }) {
   }
   // O pergaminho, na vista que acabou de abrir (a de pé, no iPhone).
   await conferirPergaminho(p, painelSel, tag, grupo, celular, { primeiro: RAIZES[0], segundo: SEGUNDO });
+  await conferirDons(p, painelSel, tag, grupo, celular);
   // Usar a teia em tela cheia: mover e aproximar (+/−) — sem filtro nem busca, a navegação é esta.
   ok(await arrastar(p, painelSel), `${tag}: arrastar move a teia`, grupo);
   const k0 = await escala(p, painelSel);
