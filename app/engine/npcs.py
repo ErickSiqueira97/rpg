@@ -497,9 +497,9 @@ def _proxima_pista(ator: dict, metodo: str, folded: str = "") -> dict | None:
 def _pista_do_ponto(world: dict, ator: dict, folded: str, metodo: str = "") -> dict | None:
     """A pista do ponto de interesse que a ação cita (app/pontos.ponto_citado), se for deste ator e de olhar. Com mais
     de uma pendente no ponto, a do método do verbo vem antes ("examino os fundos": a grade, não a troca de turno)."""
-    from app.pontos import ponto_citado
+    from app.pontos import ponto_citado, tem_pontos_declarados
 
-    ponto = ponto_citado(world, folded)
+    ponto = ponto_citado(world, folded) if tem_pontos_declarados(world) else None
     if ponto is None or ponto.get("ator") not in {None, "", ator.get("id")}:
         return None
     pendentes = set(ponto.get("pistasPendentes") or [])

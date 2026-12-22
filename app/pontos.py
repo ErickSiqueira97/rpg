@@ -98,6 +98,12 @@ def pontos_do_mundo(world: dict) -> list[dict]:
     return derivar(_atores(world))
 
 
+def tem_pontos_declarados(world: dict) -> bool:
+    """O roteiro declara os pontos (o Farol): só aí o ponto citado escolhe a pista. Os derivados das pistas (rotinas)
+    repetem as palavras do lugar e trocariam o método do verbo ("examino o selo da pedreira" virava "observar")."""
+    return bool(isinstance(world, dict) and world.get("roteiroId") and getattr(_roteiro(world), "pontos", ()))
+
+
 # Palavras do rótulo que não apontam para um ponto ("O poste riscado do cais" é o poste, não o cais).
 _VAZIAS_DO_ROTULO = frozenset({"perto", "longe", "vista", "visto", "outro", "outra", "sobre", "entre", "quem", "mais",
                                "olha", "olhar", "marca", "lugar"})
