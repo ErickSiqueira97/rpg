@@ -111,7 +111,7 @@ Branch `caju/arvore-a1-pr4b-respec` (worktree `rpg-arvore-pr4b`), empilhada sobr
 3. [x] Tela: botão "Refazer a Árvore" no cabeçalho da teia (só fora da missão e com Árvore). Abre a prévia numa
    confirmação (o que volta, o que apaga, Mestres que deixam de valer, custo) e redesenha sem recarregar.
 4. [x] Testes: `tests/test_arvore_respec.py` (18) + seção respec no `checar-arvore.mjs` (9 conferências, 360×640).
-5. [x] Corpo do PR, push, PR aberto, fila.
+5. [x] Corpo do PR, push, PR **#373** aberto (base `caju/arvore-a1-pr4-tela`), fila (`merge-373-arvore-a1-pr4b`).
 
 ### Checkpoint
 
@@ -121,6 +121,9 @@ Branch `caju/arvore-a1-pr4b-respec` (worktree `rpg-arvore-pr4b`), empilhada sobr
   - `ruff check .` limpo; `python scripts/catraca.py` exit 0 (54 acima de 12, mypy 0, sem teto novo).
   - `checar-arvore.mjs`: **96/96** (87 do PR4a + 9 do respec).
   - Prints `respec-em-missao/previa/feito-360x640.png` em `prints-arvore-pr4/`.
+- 22/12 — fecho: PR **#373** aberto (empilhado no #367) e op `merge-373-arvore-a1-pr4b` na fila. Ordem de merge: o
+  #367 primeiro; depois o #373 é rebaseado na `main` (o squash do #367 muda os shas) e o CI tem de ser verde de novo.
+  Frente PR4 (a + b) fechada; próximo da sequência: PR5 (A18, motor sem deck).
 
 ### Divergências (nomear no corpo do PR4b)
 
