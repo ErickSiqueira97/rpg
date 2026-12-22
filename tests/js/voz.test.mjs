@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   limparParaFala, dividirFrases, frasesParaFalar, separarFalas, dramatizar, escolherVoz, vozesPtBr, normalizarPrefs, criarNarrador,
-  criarServidorSynth, FalaServidor, ganchoDoDado,
+  criarServidorSynth, FalaServidor, ganchoDoDado, generoDaVoz, vozServidorDoGenero, normalizarGenero,
 } from "../../static/voz.js";
 
 class FalaFalsa {
@@ -36,7 +36,7 @@ function narradorLigado(opcoes = {}) {
   const synth = synthFalso();
   const estados = [];
   const n = criarNarrador({ esperar: (ms, fn) => fn(),
-    synth, Utterance: FalaFalsa, prefs: { ligada: true, ...(opcoes.prefs || {}) },
+    synth, Utterance: FalaFalsa, prefs: { ligada: true, ...(opcoes.prefs || {}) }, genero: opcoes.genero || null,
     ehMecanica: (linha) => /^\s*(?:⚔️|🎲|◈)/u.test(linha), aoMudar: (e) => estados.push(e),
   });
   n.usarVozes(opcoes.vozes || VOZES);
@@ -440,4 +440,119 @@ test("Kokoro e Piper: a dramatização não mexe no tom (soaria como fita aceler
   n.final("Corra! Quem está aí?");
   await espera();
   assert.ok(tons.length >= 1 && tons.every((t) => t === 0.9));
+});
+
+// ---------------------------------------------------------------------------------------------
+// Gênero da voz: a voz automática segue o corpo do herói ativo (relato do Erick, 21/12: herói
+// feminino narrado com voz masculina).
+
+test("gênero da voz: nome conhecido, marcador no nome, prefixo do Kokoro e a voz do Google", () => {
+  assert.equal(generoDaVoz({ name: "Microsoft Francisca" }), "feminino");
+  assert.equal(generoDaVoz({ name: "Microsoft Antonio" }), "masculino");
+  assert.equal(generoDaVoz({ name: "Microsoft Antônio" }), "masculino"); // acento não atrapalha
+  assert.equal(generoDaVoz({ name: "Luciana" }), "feminino");
+  assert.equal(generoDaVoz({ name: "Daniel" }), "masculino");
+  assert.equal(generoDaVoz({ name: "Português (Brasil) Feminino" }), "feminino");
+  assert.equal(generoDaVoz({ name: "Voz Masculina do aparelho" }), "masculino");
+  assert.equal(generoDaVoz({ name: "Female Voice" }), "feminino"); // "female" antes de "male"
+  assert.equal(generoDaVoz({ name: "pf_dora" }), "feminino");
+  assert.equal(generoDaVoz({ name: "pm_alex" }), "masculino");
+  assert.equal(generoDaVoz({ name: "Google português do Brasil" }), "feminino");
+  assert.equal(generoDaVoz({ name: "Voz compacta do aparelho" }), null);
+  assert.equal(generoDaVoz({ name: "" }), null);
+  assert.equal(generoDaVoz(null), null);
+  assert.equal(normalizarGenero("feminino"), "feminino");
+  assert.equal(normalizarGenero("outro"), null);
+});
+
+test("vozes: o gênero do herói filtra antes do ranking de qualidade (regressão do #371)", () => {
+  // Aparelho do relato: a voz feminina do Google vem antes na lista e há vozes naturais dos
+  // dois gêneros. Sem gênero, o ranking do #371 escolhe a primeira natural (a masculina, pela
+  // ordem da lista); com o herói feminino, quem fala é uma voz feminina.
+  const vozes = [
+    { name: "Google português do Brasil", lang: "pt-BR", localService: false },
+    { name: "Microsoft Antonio Natural", lang: "pt-BR", localService: false },
+    { name: "Microsoft Francisca Natural", lang: "pt-BR", localService: false },
+  ];
+  assert.equal(escolherVoz(vozes, "").name, "Microsoft Antonio Natural"); // o ranking puro do #371
+  assert.equal(escolherVoz(vozes, "", "feminino").name, "Microsoft Francisca Natural");
+  assert.equal(escolherVoz(vozes, "", "masculino").name, "Microsoft Antonio Natural");
+  // A salva pelo nome é a escolha explícita do jogador: vence o gênero do herói.
+  assert.equal(escolherVoz(vozes, "Microsoft Antonio Natural", "feminino").name, "Microsoft Antonio Natural");
+  assert.equal(escolherVoz(vozes, "", "sem-corpo").name, "Microsoft Antonio Natural"); // gênero inválido = sem filtro
+});
+
+test("vozes: sem voz do gênero no aparelho, a melhor disponível lê (teto do aparelho)", () => {
+  const vozes = [
+    { name: "Daniel", lang: "pt-BR", localService: true, default: true },
+    { name: "Microsoft Antonio Natural", lang: "pt-BR", localService: false },
+  ];
+  // Herói feminino num aparelho que só tem vozes masculinas conhecidas: não fica mudo.
+  assert.equal(escolherVoz(vozes, "", "feminino").name, "Microsoft Antonio Natural");
+  // Uma voz de gênero desconhecido vem antes de uma do gênero contrário.
+  const comNeutra = [...vozes, { name: "Português (Brasil)", lang: "pt-BR", localService: false }];
+  assert.equal(escolherVoz(comNeutra, "", "feminino").name, "Português (Brasil)");
+});
+
+test("narrador do aparelho: trocou de herói, a próxima frase já sai na voz do gênero novo", () => {
+  const vozes = [
+    { name: "Luciana", lang: "pt-BR", localService: true },
+    { name: "Daniel", lang: "pt-BR", localService: true },
+  ];
+  const { n, synth } = narradorLigado({ vozes, genero: "feminino" });
+  n.final("A névoa abre. O sino toca longe.");
+  assert.equal(synth.atual.voice.name, "Luciana"); // 1ª frase: herói feminino
+  n.usarGenero("masculino");
+  synth.terminar(); // a 1ª acaba e a 2ª sai
+  assert.equal(synth.atual.voice.name, "Daniel"); // 2ª frase: herói masculino
+  assert.equal(n.genero, "masculino");
+});
+
+function narradorServidorGenero(prefs, genero) {
+  const pedidos = [];
+  const audio = new AudioFalso();
+  const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({
+    buscar: async (f) => { pedidos.push(`${f.motor}/${f.vozId}:${f.text}`); return "blob:" + f.text; }, audio,
+  }) };
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: null, Utterance: null, servidor,
+    prefs: { ligada: true, ...prefs }, genero });
+  return { n, audio, pedidos };
+}
+
+test("servidor: o par de narrador do motor segue o gênero do herói (Kokoro e Edge)", async () => {
+  // Kokoro: o padrão Santa narrador é masculino; herói feminino ouve a Dora (pf_dora).
+  const kokoroF = narradorServidorGenero({ fonte: "kokoro", vozServidor: "santa_narrador" }, "feminino");
+  kokoroF.n.final("A névoa abre.");
+  await espera();
+  assert.deepEqual(kokoroF.pedidos, ["kokoro/pf_dora:A névoa abre."]);
+  const kokoroM = narradorServidorGenero({ fonte: "kokoro", vozServidor: "santa_narrador" }, "masculino");
+  kokoroM.n.final("A névoa abre.");
+  await espera();
+  assert.deepEqual(kokoroM.pedidos, ["kokoro/santa_narrador:A névoa abre."]);
+  // Edge: Antônio vira Francisca para a herói feminino.
+  const edgeF = narradorServidorGenero({ fonte: "edge", vozServidor: "pt-BR-AntonioNeural" }, "feminino");
+  edgeF.n.final("A névoa abre.");
+  await espera();
+  assert.deepEqual(edgeF.pedidos, ["edge/pt-BR-FranciscaNeural:A névoa abre."]);
+});
+
+test("servidor: trocou de herói no meio do turno, a frase seguinte muda de voz", async () => {
+  const { n, audio, pedidos } = narradorServidorGenero({ fonte: "kokoro", vozServidor: "santa_narrador" }, "masculino");
+  n.final("Um. Dois.");
+  await espera();
+  assert.ok(pedidos.includes("kokoro/santa_narrador:Um."));
+  n.usarGenero("feminino");
+  audio.terminar(); // a 1ª acaba e a 2ª sai — já na voz da herói nova
+  await espera();
+  assert.ok(pedidos.includes("kokoro/pf_dora:Dois."));
+});
+
+test("servidor: voz fora do par é escolha explícita e fica; Piper não tem feminina no catálogo", () => {
+  assert.equal(vozServidorDoGenero("kokoro", "santa_narrador", "feminino"), "pf_dora");
+  assert.equal(vozServidorDoGenero("kokoro", "pf_dora", "masculino"), "santa_narrador");
+  assert.equal(vozServidorDoGenero("kokoro", "pm_alex", "feminino"), "pm_alex"); // Alex: fora do par
+  assert.equal(vozServidorDoGenero("edge", "pt-BR-ThalitaMultilingualNeural", "masculino"), "pt-BR-ThalitaMultilingualNeural");
+  // Piper pt-BR só tem vozes masculinas: herói feminino segue na voz escolhida (teto do motor).
+  assert.equal(vozServidorDoGenero("piper", "pt_BR-faber-medium", "feminino"), "pt_BR-faber-medium");
+  assert.equal(vozServidorDoGenero("kokoro", "santa_narrador", null), "santa_narrador"); // sem herói, sem troca
 });
