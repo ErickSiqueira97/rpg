@@ -20,17 +20,17 @@ não lista ninguém como "Na mesa".
 
 ## Plano
 
-- [ ] Servidor: helper único `_cancelar_sala_sem_lock(grupo_id, motivo, now)` (em `ConvitesDaMesa`, ao lado de
+- [x] Servidor: helper único `_cancelar_sala_sem_lock(grupo_id, motivo, now)` (em `ConvitesDaMesa`, ao lado de
       `_encerrar_sem_lock`): sala `cancelado` + `updated_at`; todo membro `convidado`/`aceito` → `saiu`;
       `dados_json` ganha `fechamento` (`"anfitriao"`/`"inatividade"`) e `fechamentoMesa` (ids de quem estava),
       preservando os outros campos.
-- [ ] Usar nos dois caminhos: `sair()` (anfitrião em `lobby`) e `_fechar_paradas()` (lobby parado > 30 min).
-- [ ] `ver()`: sala `cancelado` lida por quem estava na mesa no fechamento; `_resumo()` expõe `fechamento`.
-- [ ] Cliente: `cancelado` → `#grupo-jogadores` escondido; aviso por audiência (anfitrião / convidado+anfitriao /
+- [x] Usar nos dois caminhos: `sair()` (anfitrião em `lobby`) e `_fechar_paradas()` (lobby parado > 30 min).
+- [x] `ver()`: sala `cancelado` lida por quem estava na mesa no fechamento; `_resumo()` expõe `fechamento`.
+- [x] Cliente: `cancelado` → `#grupo-jogadores` escondido; aviso por audiência (anfitrião / convidado+anfitriao /
       inatividade / genérico). Bump `grupo.js?v=`.
-- [ ] Testes: `tests/test_sala_fecha_pra_todos.py` (4 cenários do pedido + texto do cliente).
-- [ ] Vizinhança + `ruff check` + `scripts/catraca.py`.
-- [ ] Checador UX `scripts/ux/checar-sala-fecha.mjs` (360×640, 412×892, 1366×768), prints em
+- [x] Testes: `tests/test_sala_fecha_pra_todos.py` (4 cenários do pedido + texto do cliente).
+- [x] Vizinhança + `ruff check` + `scripts/catraca.py`.
+- [x] Checador UX `scripts/ux/checar-sala-fecha.mjs` (360×640, 412×892, 1366×768), prints em
       `~/workspace/orquestracao-claude/prints-sala-fecha/`.
 - [ ] Push, PR, fila de publicação.
 
@@ -43,4 +43,18 @@ transferência no ativo é decisão de desenho separada, a levar pro Erick. Nada
 
 ## Checkpoint
 
-- 22/12: doc criado, causa confirmada. Próximo passo: servidor.
+- 22/12: doc criado, causa confirmada.
+- 22/12: servidor + cliente feitos (commit "Fechar a sala tira todo mundo da mesa…"). `grupo.js?v=31` → `v=32`.
+- 22/12: verificação local:
+  - `tests/test_sala_fecha_pra_todos.py`: 5/5 verdes; no código antigo 4/5 falham (o da mesa única já passava,
+    como o diagnóstico previa: `_exigir_mesa_unica` não era o defeito).
+  - Vizinhança de mesa/grupo/sala (`test_sala_espera`, `test_mesa_*`, `test_convite_mesa`, `test_grupo*`,
+    `test_bug15_grupo_ui`, `test_muitas_mesas`, `test_liga_mesa`, `test_concentracao_mesa`, `test_fase1d_marcos_grupo`,
+    `test_botao_grupo_vip` + o novo): **191 passed**. Mais 40 arquivos que citam sala/grupo/cancelado: **897 passed**.
+  - JS `grupo-ordem-polling` + `sala-espera-heroi`: 7/7.
+  - `ruff check .`: exit 0. `scripts/catraca.py`: exit 0 (54 funções acima de 12, mypy 0), `docs/catraca.json` intacto.
+  - `scripts/ux/checar-sala-fecha.mjs`: **60/60 OK** em 360×640, 412×892 e 1366×768, claro e escuro (convidado vira
+    sozinho pro fim pelo polling, lista escondida, 0 selos "Na mesa", aviso certo, sem caixa dentro de caixa, sem
+    vazar, sem erro de JS; anfitrião lê "Você fechou a sala."). 12 prints em `~/workspace/orquestracao-claude/prints-sala-fecha/`.
+  - Paleta: nenhuma cor nova (só JS e texto).
+- Próximo passo: push, PR, fila.
