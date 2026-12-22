@@ -1,6 +1,7 @@
 """Sistema de eventos mínimo (docs/fases/fase-sistema-eventos.md): registro em data/eventos, janela em Brasília,
-liga/desliga por RPG_EVENTOS (sem deploy), portal no catálogo da Guilda e chamada no topo só com o evento no ar.
-Fora do ar, /api/aventuras e /api/topo saem idênticos aos de antes do sistema."""
+liga/desliga por RPG_EVENTOS (sem deploy), portal no catálogo da Guilda e o aviso no sininho do topo só com o
+evento no ar (docs/fases/fase-eventos-sininho.md). Fora do ar, /api/aventuras e /api/topo saem idênticos aos de
+antes do sistema."""
 
 from __future__ import annotations
 
@@ -160,6 +161,8 @@ async def test_api_com_evento_no_ar_tem_portal_e_chamada(tmp_path, com_teste):
     assert aventuras["evento"]["portal"]["acao"] == {"tipo": "abrirMissao", "id": MISSAO}
     assert topo["evento"] == {"id": "teste-natal", "titulo": "Teste", "chamada": "Participe do evento de teste",
                               "sigla": "ES", "missaoId": MISSAO, "fim": "2027-01-06", "ate": "até 06/01"}
+    # A lista do sininho (todos os eventos no ar) acompanha a chamada: é ela que o painel do sino mostra.
+    assert topo["eventos"] == [topo["evento"]]
     # O portal também carrega a marca do evento.
     assert aventuras["evento"]["portal"]["sigla"] == "ES" and aventuras["evento"]["sigla"] == "ES"
     # A missão do evento é uma aventura normal do catálogo (o portal não a duplica nem a tira de lá).
@@ -194,21 +197,26 @@ async def test_missao_do_evento_continua_jogavel_fora_do_evento(tmp_path, com_te
 # ------------------------------------------------------------------ front
 
 
-def test_front_uma_faixa_so_plana_alimentada_pelo_servidor():
+def test_front_evento_so_no_sininho_sem_faixa():
+    """Desenho do Erick (21/12): a faixa do evento saiu da tela; quem avisa é o sininho do topo."""
     html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
     app_js = (RAIZ / "static" / "app.js").read_text(encoding="utf-8")
     mod = (RAIZ / "static" / "aventuras.js").read_text(encoding="utf-8")
+    duelos_js = (RAIZ / "static" / "duelos.js").read_text(encoding="utf-8")
     ux = (RAIZ / "static" / "ux.css").read_text(encoding="utf-8")
-    lobby = html.split('<section id="lobby"')[1].split('<div role="tabpanel" id="tela-herois"')[0]
-    assert 'id="evento-chamada"' in lobby and 'id="evento-chamada-ir"' in lobby
-    assert html.count('id="evento-chamada"') == 1
-    # Nasce escondida: só o campo "evento" do servidor a mostra (o topo do lobby e o catálogo da Guilda).
-    assert 'class="evento-chamada" aria-labelledby="evento-chamada-titulo" hidden>' in html
-    assert "if (topo) mostrarEvento(topo.evento);" in app_js
+    # Nenhuma faixa de evento em tela nenhuma.
+    assert 'id="evento-chamada"' not in html and ".evento-chamada" not in ux
+    # A lista de eventos mora no painel do sino, escondida até haver evento no ar.
+    painel = html.split('<div class="avisos-painel">')[1].split("</details>")[0]
+    assert 'id="avisos-eventos"' in painel and 'id="avisos-eventos-lista"' in painel
+    assert 'class="avisos-eventos" aria-labelledby="avisos-eventos-titulo" hidden>' in painel
+    # O sino é alimentado pelo servidor: o /api/topo manda a lista; o catálogo da Guilda, o evento em destaque.
+    assert "if (topo) mostrarEvento(topo.eventos || []);" in app_js
     assert "window.rpgMostrarEvento(d.evento)" in mod
-    # O topo da mesa (rpgTopoDaMesa) não mexe na faixa.
+    # O topo da mesa (rpgTopoDaMesa) não mexe no sininho.
     aplicar = app_js.split("function aplicarTopo(t) {")[1].split("\n}\n")[0]
     assert "mostrarEvento" not in aplicar
-    # Regra 10: plana, só um filete à esquerda (nenhuma borda nos quatro lados).
-    css = ux.split("#lobby .evento-chamada {")[1].split("}")[0]
-    assert "border-left:" in css and "border:" not in css.replace("border-left:", "")
+    # Com evento no ar, o sino pulsa e o painel lista cada evento com o botão do portal.
+    assert "com-evento" in app_js and ".avisos.com-evento .avisos-icone" in ux and "@keyframes sino-pulsa" in ux
+    assert "window.rpgEventosNoAr" in duelos_js and '"Entrar no portal"' in duelos_js
+    assert "window.rpgRenderizarSino = renderizarSino;" in duelos_js
