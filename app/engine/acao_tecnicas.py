@@ -173,7 +173,7 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
 
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     """Círculo, custo em PE e tetos do turno; gasta o PE e o uso. Devolve o motivo do bloqueio, ou ""."""
-    from app.techniques import circulo_cobrado, custo_pe
+    from app.techniques import circulo_cobrado, custo_da_tecnica, custo_pe
 
     t.level = level = int(sheet.get("nivel") or 1)
     circulo = intent.get("circulo")
@@ -181,8 +181,10 @@ def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
     # Mesma conta do painel e da carta (techniques.custo_da_tecnica): o círculo cobrado e o custo dele.
-    t.circle = circle = circulo_cobrado(circle, {"reserva": t.reserva, "nivel": level})
-    cost = custo_pe(circle, t.reserva)
+    # Técnica do catálogo paga pela conta única — é ela que traz a sobretaxa da área ofensiva (PR5);
+    # ação livre fora do catálogo segue pelo círculo da intenção, limitado pelo tier da ficha.
+    t.circle = circle = circulo_cobrado(circle, {"reserva": t.reserva, "nivel": level, "viaId": sheet.get("viaId")})
+    cost = custo_da_tecnica(t.tecnica, sheet) if t.tecnica else custo_pe(circle, t.reserva)
     if t.by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
     # Anel do Eco Guardado (SRD 5.2.1, Etapa 1, Parte 2): a técnica guardada sai sem PE.
@@ -388,6 +390,9 @@ def _tecnica_area(character, world, sheet, intent, t, linhas, seed, mode, profil
     efeito = t.efeito
     linhas.extend(t.start)
     save_attr = str(efeito.get("salvar") or "agilidade")
+    # Sem fogo amigo (Árvore A1 PR5; Decisão 6 da Missão 7): área só monta alvo de inimigos ativos —
+    # nunca o próprio herói nem aliados. Fogo amigo só existiria numa técnica que o declarasse
+    # expressamente no catálogo; nenhuma declara. As zonas (M3/M4) seguem a mesma régua.
     targets = [t.target, *[e for e in _active_enemies(world) if e is not t.target]][: int(efeito.get("alvos") or 3)]
     nota = f" {efeito['nota'][0].upper()}{efeito['nota'][1:]}." if efeito.get("nota") else ""
     if efeito.get("semDano"):

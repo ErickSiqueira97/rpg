@@ -37,7 +37,7 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
     from app.engine.acao_vida import technique_dc
     from app.engine.math import technique_dc_cap
     from app.marcos_classe import bonus as bonus_marco
-    from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe, dados_de_dano
+    from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_da_tecnica, dados_de_dano
 
     pool, reserva = pe_max(class_id, level, attrs)
     sheet = {"classeId": class_id, "nivel": level, "viaId": via_id, "reserva": reserva, "traco": traco}
@@ -57,7 +57,7 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
         if area:
             cd = min(technique_dc(level, mod, proficiency(level))[0] + bonus_marco(sheet, "cd_tecnica")[0],
                      technique_dc_cap(level))
-        saida.append({"nome": t["nome"], "modo": t["modo"], "custo": custo_pe(c, reserva), "dados": dados_de_dano(c, level),
+        saida.append({"nome": t["nome"], "modo": t["modo"], "custo": custo_da_tecnica(t, sheet), "dados": dados_de_dano(c, level),
                       "ataque": clamp(mod + proficiency(level), attack_bonus_cap(level))[0],
                       "mod": mod + bonus_marco(sheet, "dano_tecnica")[0],
                       "cd": cd, "salvar": str(efeito.get("salvar") or "agilidade") if area else None})

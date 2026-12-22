@@ -280,6 +280,10 @@ class Teia {
       return div;
     };
     if (this.o.modo === "progredir") numeros.append(par("Pontos", d.saldo + " de " + d.pontosTotais, "saldo"));
+    if (d.tier && d.usaTecnicas) {
+      const rotuloTier = d.tier.proximoNivel ? "Círculo · próx. no nv " + d.tier.proximoNivel : "Círculo";
+      numeros.append(par(rotuloTier, ROMANOS[d.tier.circulo], "tier"));
+    }
     numeros.append(par("PE", pe + "/" + d.pe.max, "pe"));
     if (this.o.modo === "progredir") numeros.append(par("Runas", String(d.runas), "runas"));
     cab.append(numeros);
@@ -681,6 +685,7 @@ class Teia {
     const numeros = h("dl", { className: "arv-carta-numeros" });
     const par = (dt, dd) => numeros.append(h("div", {}, [h("dt", { textContent: dt }), h("dd", { textContent: dd })]));
     par("Custo", n.custoPe ? n.custoPe + " PE" : "grátis (truque)");
+    par("Círculo", ROMANOS[n.circulo] + " de VI");
     par("Aprender", n.custo + " ponto");
     if (n.portao) par("Portão", "atributo " + n.portao.minimo + "+");
     partes.push(numeros);

@@ -72,7 +72,7 @@ def test_chuva_de_brasa_area_com_nota_do_ambiente():
     res = turno("lanço Chuva de Brasa", ficha(deck=["magia_area_fogo"]), world=world)
     assert "Cordas e velas ao redor pegam fogo" in res["linhas"][0]
     assert res["mundo"]["inimigos"][0]["vida"] < 60 and res["mundo"]["inimigos"][1]["vida"] < 30
-    assert res["mundo"]["pe"] == 14 - 3  # círculo 2
+    assert res["mundo"]["pe"] == 14 - 4  # círculo 2 (3 PE) + 1 PE de área ofensiva (Árvore A1 PR5)
 
 
 def test_escudo_de_tinta_e_reacao_no_deck():
