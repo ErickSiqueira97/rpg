@@ -90,8 +90,48 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
 
 ## PR4b — respec mínimo (seção do PR empilhado)
 
-- Em andamento na branch `caju/arvore-a1-pr4b-respec` (worktree `rpg-arvore-pr4b`), empilhada sobre esta. O
-  checkpoint do PR4b é atualizado nesta seção, no próprio PR4b. Plano: `POST …/arvore/respec/previa` (não muta), `POST …/arvore/respec` (apaga só nós `ponto`,
-  devolve os pontos pagos, preserva herança/caminho/concedidas, revalida Mestres, conta respecs em `sheet.arvore`,
-  1º grátis, seguintes = Runas do rank E 50 · D 80 · C 150 · B 250 · A 400 · S 600), fora de missão
-  (`rotas_comum._missao_ativa`), flag desligada = rota inexistente.
+Branch `caju/arvore-a1-pr4b-respec` (worktree `rpg-arvore-pr4b`), empilhada sobre `caju/arvore-a1-pr4-tela`
+(`7e7246b`). O PR4b tem base = a branch do PR4a e só deve ser mergeado depois dele.
+
+### Plano
+
+1. [x] Motor (`app/arvore.py`, a única regra nova do PR4 inteiro): `CUSTO_RESPEC` (E 50 · D 80 · C 150 · B 250 ·
+   A 400 · S 600; sem rank → E), `respecs_feitos`, `custo_respec`, `previa_respec` (não muta) e `respec`.
+   - Apaga SÓ os nós de origem `ponto`, com devolução integral do que foi pago: `min(pagos, gastos)`.
+   - Herança, caminho de herança e concedidas ficam intocados.
+   - Mestres revalidados em cadeia: o que perdeu investimento deixa de valer e entra na prévia e nas linhas.
+   - `sheet.arvore.respecs` += 1; histórico `{"tipo": "respec", ...}`.
+   - Recusas, nesta ordem: sem Árvore → em missão → nada para refazer → Runas insuficientes. Nenhuma muta a ficha.
+2. [x] Rotas (`app/rotas_arvore.py`, atrás da flag como as do PR4a):
+   - `POST …/arvore/respec/previa` → `{podeFazer, motivo, respecsFeitos, custo, runas, pontosDevolvidos, apagam,
+     voltamACaminho, mestresPerdidos}`.
+   - `POST …/arvore/respec` → cobra pela `store.spend_runas_on_character` (Runas e ficha na mesma transação).
+     Em missão: 409 `em_missao`; demais recusas: 400 `arvore`.
+   - "Em missão" = `rotas_comum._missao_ativa` (o mesmo sinal das outras rotas da ficha).
+3. [x] Tela: botão "Refazer a Árvore" no cabeçalho da teia (só fora da missão e com Árvore). Abre a prévia numa
+   confirmação (o que volta, o que apaga, Mestres que deixam de valer, custo) e redesenha sem recarregar.
+4. [x] Testes: `tests/test_arvore_respec.py` (18) + seção respec no `checar-arvore.mjs` (9 conferências, 360×640).
+5. [x] Corpo do PR, push, PR aberto, fila.
+
+### Checkpoint
+
+- 22/12 — rebase sobre o fecho do PR4a (`7e7246b`), sem conflito.
+- 22/12 — verificação:
+  - Árvore PR1–PR4b + técnicas/hub/missão/personagens: **348/348** (inclui os 173 da Árvore).
+  - `ruff check .` limpo; `python scripts/catraca.py` exit 0 (54 acima de 12, mypy 0, sem teto novo).
+  - `checar-arvore.mjs`: **96/96** (87 do PR4a + 9 do respec).
+  - Prints `respec-em-missao/previa/feito-360x640.png` em `prints-arvore-pr4/`.
+
+### Divergências (nomear no corpo do PR4b)
+
+- **A taxa de Mestre não volta no respec.** O prompt manda devolver "os pontos pagos", e a taxa é Runas (ida ao
+  Mestre), não ponto. O Mestre que perde o investimento deixa de valer; ao recomprar, paga de novo.
+- **"Nada para refazer" não gasta o respec grátis:** sem nó comprado com ponto, a rota recusa com motivo e o contador
+  não anda.
+- **Nó comprado com ponto que está no caminho de uma herança volta a ser "caminho de herança"**, em vez de apagar.
+  Senão a herança ficaria órfã de pré-requisito. O ponto volta do mesmo jeito; a prévia lista esses nós à parte.
+- **A prévia responde também em missão** (com `podeFazer: false` e o motivo), para a tela explicar; só a execução é
+  barrada (409).
+- **Botão "Refazer a Árvore" na tela:** o prompt pede só as rotas. Sem o botão, o jogador não teria como usar.
+- **A única regra nova de motor do PR4 é esta** (o prompt permite: "NADA de regra nova de motor neste PR além do
+  respec").

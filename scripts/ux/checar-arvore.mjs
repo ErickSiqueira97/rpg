@@ -11,7 +11,9 @@
 //   - arrastar move, pinça e roda aproximam; busca por nome; filtro por Via e por galho;
 //   - na missão, o painel Técnicas é a MESMA teia em modo uso: nó aceso → Usar (custo de PE) escreve no campo; nó
 //     apagado é só leitura; a lista do deck não aparece;
-//   - nenhuma caixa dentro de caixa (regra 10), nada vaza para o lado e nenhum erro de JavaScript.
+//   - nenhuma caixa dentro de caixa (regra 10), nada vaza para o lado e nenhum erro de JavaScript;
+//   - PR4b, no fim (360×640): "Refazer a Árvore" recusa em missão sem mudar nada; fora dela, a confirmação mostra a
+//     prévia, o 1º é grátis, o saldo volta cheio sem recarregar, heranças ficam e o próximo cobra Runas.
 // Servidor local, modo falso, banco temporário e a flag LIGADA:
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 python -m app.main
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite python scripts/ux/semear_arvore.py http://127.0.0.1:8765 > /tmp/ux-arvore.json
@@ -317,6 +319,66 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await p.screenshot({ path: `${out}/arvore-missao-carta-${tag}.png` });
   }
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  await ctx.close();
+}
+
+// PR4b — respec mínimo (360×640, no fim porque abandona a missão semeada).
+{
+  const H = { Authorization: "Bearer " + seed.token, "content-type": "application/json" };
+  const api = (u, corpo) => fetch(BASE + u, { method: corpo ? "POST" : "GET", headers: H, body: corpo ? JSON.stringify(corpo) : undefined }).then((r) => r.json());
+  const abrirHub = async () => {
+    const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce", isMobile: true, hasTouch: true });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+    await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, seed.token);
+    const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+    const erros = [];
+    p.on("pageerror", (e) => erros.push(e.message));
+    await p.goto(BASE + "/");
+    await p.waitForFunction(() => document.querySelector("#personagens .card-personagem"), null, { timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(600);
+    const dica = await p.$("#tutorial-dica:not([hidden]) #tutorial-dica-pular");
+    if (dica) await dica.click();
+    await p.evaluate(() => document.querySelector("#personagens .card-personagem").click());
+    await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click());
+    await p.waitForFunction(() => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0, null, { timeout: 10000 }).catch(() => {});
+    await p.evaluate(() => document.querySelector("#tecnicas-hub .arvore").scrollIntoView({ block: "start" }));
+    await p.waitForTimeout(300);
+    return { ctx, p, erros };
+  };
+  const saldo = (p) => p.evaluate(() => document.querySelector("#tecnicas-hub .arv-numeros b").textContent.replace(/\s+/g, " "));
+  let { ctx, p, erros } = await abrirHub();
+  const antes = await saldo(p);
+  const botao = await p.$("#tecnicas-hub .arv-refazer");
+  ok(botao && (await botao.boundingBox()).height >= 44, `respec: botão "Refazer a Árvore" no cabeçalho, toque ≥ 44`);
+  if (botao) await botao.click();
+  await p.waitForTimeout(800);
+  ok(/só fora da missão/.test(await p.evaluate(() => document.body.innerText)) && !(await p.$("dialog.confirmar[open]")),
+    "respec: em missão recusa com o motivo, sem abrir confirmação");
+  ok((await saldo(p)) === antes, `respec: em missão o saldo fica (${antes})`);
+  await p.screenshot({ path: `${out}/respec-em-missao-360x640.png` });
+  await ctx.close();
+  const abandono = await api(`/api/sagas/${seed.saga}/abandonar`, {});
+  ok(abandono && !abandono.erro, "respec: missão abandonada pela rota de sempre");
+  ({ ctx, p, erros } = await abrirHub());
+  await p.click("#tecnicas-hub .arv-refazer");
+  await p.waitForTimeout(600);
+  const dialogo = await p.evaluate(() => { const d = document.querySelector("dialog.confirmar[open]"); return d && d.innerText; });
+  ok(dialogo && /Voltam \d+ ponto/.test(dialogo) && /Apagam:/.test(dialogo) && /Deixam de valer/.test(dialogo) && /grátis/.test(dialogo),
+    "respec: a confirmação mostra a prévia (pontos, nós que apagam, Mestre, 1º grátis)");
+  await p.screenshot({ path: `${out}/respec-previa-360x640.png` });
+  await p.click('dialog.confirmar [data-resposta="sim"]');
+  await p.waitForTimeout(1200);
+  const depois = await saldo(p);
+  ok(/^(\d+) de \1$/.test(depois) && depois !== antes, `respec: saldo volta cheio sem recarregar (${antes} → ${depois})`);
+  await p.screenshot({ path: `${out}/respec-feito-360x640.png` });
+  const estado = await api(`/api/personagens/${seed.ficha}/arvore`);
+  const estados = Object.fromEntries(estado.nos.map((n) => [n.id, n.estado]));
+  ok(estados.grimorio_sopro_geada === "heranca" && estados.grimorio_raio_gelo === "caminho" && estados[seed.suspenso] === "suspenso",
+    "respec: herança, caminho de herança e herança suspensa ficam");
+  const previa = await api(`/api/personagens/${seed.ficha}/arvore/respec/previa`, {});
+  ok(previa.respecsFeitos === 1 && previa.custo === 150, `respec: o próximo cobra Runas do rank C (${previa.custo})`);
+  ok(!erros.length, `respec: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();
 }
 await b.close();
