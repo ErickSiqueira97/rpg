@@ -13,7 +13,7 @@ from app.engine.math import (
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import usos
-from app.engine import concentracao, magias_srd, tatica, turno
+from app.engine import concentracao, magias_srd, pergaminhos, tatica, turno
 from app.engine import testes
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados
@@ -295,7 +295,7 @@ def _resolve_action_padrao(
         from app.engine.intencao import tecnica_citada
 
         # Bug 5 do playtest de 15/12: conjurar uma técnica do deck não é viajar ("Folhear o Amanhã" levava à Sede).
-        conjura = tecnica_citada(character.sheet or {}, _dobrar(action))
+        conjura = tecnica_citada(character.sheet or {}, _dobrar(action)) or pergaminhos.citado(world, action)
         pre_lines = [*([] if conjura else mover_por_texto(world, action)),
                      *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action),
                      *ouvidos(world, action)]
@@ -303,10 +303,9 @@ def _resolve_action_padrao(
     with registrar_dados() as registro:
         init_lines: list[str] = []
         from app.engine.acao_testes import quer_rerrolar_ataque
-        from app.techniques import tecnica_nao_aprendida
 
         sem_rodada = quer_rerrolar_ataque(world, character.sheet or {}, action) \
-            or bool(tecnica_nao_aprendida(character.sheet or {}, action))
+            or bool(pergaminhos.recusa_de_tecnica(world, character.sheet or {}, action))
         if not abertura and not sem_rodada:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
@@ -453,9 +452,7 @@ def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, charac
     from app.engine.acao_testes import quer_rerrolar_ataque
 
     if character is not None:
-        from app.techniques import tecnica_nao_aprendida
-
-        recusa = tecnica_nao_aprendida(sheet, action)
+        recusa = pergaminhos.recusa_de_tecnica(world, sheet, action)
         if recusa:  # Fase 2, item 7: não abre rodada, inimigo nenhum age
             return {"linhas": [recusa], "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
     if character is not None and quer_rerrolar_ataque(world, sheet, action):
@@ -544,6 +541,26 @@ def _sem_poder_agir(c) -> dict | None:
         world["ultimaLinhas"] = list(linhas)
         return {"linhas": linhas, "rolagem": None, "mundo": world, "sheet": sheet}
     return None
+
+
+def _ler_pergaminho(c) -> dict | None:
+    """Ler um pergaminho da mochila é a ação da rodada: a técnica dele resolve uma vez (app/engine/pergaminhos.py)."""
+    achado = pergaminhos.citado(c.world, c.action)
+    if achado is None:
+        return None
+    item, tid = achado
+    c.folded = _fold(c.action)
+    if pergaminhos.ofensivo(tid):
+        c.intent = pergaminhos.intencao(item)
+        confirmar = _confirmar_ataque(c)
+        if confirmar is not None:
+            return confirmar
+    crime_lines = _maybe_crime(c.character, c.sheet, c.world, c.action, c.seed)
+    res = pergaminhos.ler(c.character, c.world, c.sheet, item, tid, c.seed, c.mode, c.profile, c.action)
+    _gastar_acao(res, "pergaminho")
+    res["linhas"] = [*c.form_lines, *crime_lines, *res["linhas"]]
+    res["mundo"]["ultimaLinhas"] = list(res["linhas"])
+    return res
 
 
 def _ler_intencao(c, intent: dict) -> dict | None:
@@ -855,7 +872,7 @@ def _resolve_action(
     c = SimpleNamespace(character=character, world=world, sheet=sheet, action=action, seed=seed, mode=mode, profile=profile, now=now,
                         intent=intent, folded="", form_lines=[], move_lines=[], ability=None)
     _abrir_rodada(c)
-    for etapa in (_sem_poder_agir, lambda c: _ler_intencao(c, intent), _acoes_livres):
+    for etapa in (_sem_poder_agir, _ler_pergaminho, lambda c: _ler_intencao(c, intent), _acoes_livres):
         cedo = etapa(c)
         if cedo is not None:
             return cedo
