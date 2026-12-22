@@ -29,10 +29,10 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
    Pan, pinça, busca, filtro por Via e galho, carta da técnica, "Acender o caminho", Aprender sem reload,
    cabeçalho (saldo, PE, progresso por tronco), A14 (caminho tracejado, sem gravura), selo de herança, suspensão.
 7. [x] Painel de uso na missão: a aba Técnicas da partida abre a MESMA teia em modo uso (aceso → Usar, custo de PE).
-8. [ ] Testes pytest focados + vizinhança; `ruff check`; `python scripts/catraca.py`.
+8. [x] Testes pytest focados + vizinhança; `ruff check`; `python scripts/catraca.py`.
 9. [x] `scripts/ux/checar-arvore.mjs` (360×640, 412×892, 1366×768) + prints em
    `~/workspace/orquestracao-claude/prints-arvore-pr4/`.
-10. [ ] Corpo do PR, push, fila, checkpoint final.
+10. [x] Corpo do PR, push, fila, checkpoint final.
 
 ## Checkpoint
 
@@ -49,7 +49,19 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
   coluna estreita da missão usa o layout do celular). `static/app.js`: `ligarArvore`/`montarArvoreHub` (só rodam com
   `/api/saude` dizendo `arvore: true`); `static/tela-jogo.js`: `desenharTecnicas` desvia para a teia em modo uso com a
   flag. `scripts/ux/semear_arvore.py` + `scripts/ux/checar-arvore.mjs`: **verde nas 3 resoluções**.
-- Próximo: vizinhança pytest (flag desligada), peso da primeira tela, prints finais, corpo do PR.
+- 22/12 — passo 8 (verificação, placar):
+  - Árvore PR1–PR4: **155/155** (`test_arvore*`, incluindo `test_arvore_tela.py` 24/24).
+  - Vizinhança (234 arquivos, flag desligada, `-n 6`): **4.270 verdes, 25 pulados, 0 falhas**. Uma falha de
+    `test_seguranca_conta` vinha de um `data/rpg.sqlite` meio migrado, que sobrou do disco cheio no meu worktree (é
+    ignorado pelo git). Apagado esse arquivo, 13/13; nenhum teste foi tocado.
+  - `ruff check .`: limpo. `python scripts/catraca.py`: exit 0 (54 funções acima de 12, mypy 0, nenhum teto subiu).
+  - Primeira tela: **227,0 KB** gzip (teto 240). `app.js` +524 B; `arvore.js` ~10,9 KB e `arvore.css` ~3 KB só baixam
+    ao abrir a aba.
+  - `checar-arvore.mjs` (flag ligada, 3 resoluções): **87/87 OK**. 15 prints em `prints-arvore-pr4/` (teia, carta,
+    caminho, missão e carta na missão, em cada resolução).
+  - Flag desligada: `checar-herois-tecnicas.mjs` **55 OK**; `/api/saude` sem o campo `arvore`; payload de `/tecnicas`
+    sem campo novo (teste).
+- 22/12 — passo 10: push, corpo do PR atualizado e op na fila (`merge-367-arvore-a1-pr4`).
 
 ## Divergências (nomear no corpo do PR)
 
@@ -78,7 +90,8 @@ Tudo atrás de `FEATURE_ARVORE` / `settings.feature_arvore`. Flag desligada = re
 
 ## PR4b — respec mínimo (seção do PR empilhado)
 
-- Ainda não começado. Plano: `POST …/arvore/respec/previa` (não muta), `POST …/arvore/respec` (apaga só nós `ponto`,
+- Em andamento na branch `caju/arvore-a1-pr4b-respec` (worktree `rpg-arvore-pr4b`), empilhada sobre esta. O
+  checkpoint do PR4b é atualizado nesta seção, no próprio PR4b. Plano: `POST …/arvore/respec/previa` (não muta), `POST …/arvore/respec` (apaga só nós `ponto`,
   devolve os pontos pagos, preserva herança/caminho/concedidas, revalida Mestres, conta respecs em `sheet.arvore`,
   1º grátis, seguintes = Runas do rank E 50 · D 80 · C 150 · B 250 · A 400 · S 600), fora de missão
   (`rotas_comum._missao_ativa`), flag desligada = rota inexistente.
