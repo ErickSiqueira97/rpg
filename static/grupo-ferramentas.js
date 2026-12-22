@@ -57,7 +57,7 @@ export function ideiasDaCena(mundo) {
     const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre a mochila",
       fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar",
       cobertura: "sem gastar a ação · +CA", luz: "sem gastar a ação · mira melhor, mas expõe" };
-    mundo.opcoesCombate.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: NOTAS[o.id] || "o motor decide se há teste",
+    mundo.opcoesCombate.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: o.nota || NOTAS[o.id] || "o motor decide se há teste",
       texto: o.id === "atacar" ? "Ataco " + artigo(inimigos[0]) + " " + golpe + "." : o.texto, mochila: o.id === "pocao" }));
   } else if (inimigos.length) {
     ideias.push({ rotulo: "Atacar " + artigo(inimigos[0]), nota: "rolagem de ataque", texto: "Ataco " + artigo(inimigos[0]) + " " + golpe + "." });

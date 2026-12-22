@@ -6028,7 +6028,7 @@ function atualizarAtalhos(mundo) {
       const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
       const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
       if (opcao.id === "tecnica" && nulo) return;
-      ideias.push({ rotulo, nota: NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
+      ideias.push({ rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
     });
   } else if (inimigos.length) {
     const alvo = comArtigo(inimigos[0]);

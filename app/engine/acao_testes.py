@@ -312,11 +312,20 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
 
     success = new_total >= cd
+    so_natural = chefe.so_o_20_natural(last)
+    if so_natural:
+        # Contra o chefe sem o segredo, a regra é a do teste: só o 20 natural (app/engine/chefe.py).
+        success = reroll == 20
+        nome_chefe = chefe._nome_do_chefe(world, chefe.chefe_de_pe(world) or {})
+        lines[-1] = (f"✨ Inspiração Heroica: d20 {last.get('usado')} → {reroll if reroll is not None else last.get('usado')}"
+                     f" · {nome_chefe} só se deixa convencer com um 20 natural (bônus e CD não contam)")
     lines[-1] += " — sucesso" if success else " — falha"
     roll = dict(last)
     roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
     if reroll is not None:
         roll.update({"usado": reroll, "dados": [reroll], "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
+    if so_natural:
+        roll.update({"cd": chefe.NATURAL, "margem": int(roll.get("usado") or 0) - chefe.NATURAL, "soNatural": True})
     if success:
         roll.pop("pista", None)
     else:
@@ -439,6 +448,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     mod_txt = modifier(character.attributes.get(ability, 10))
     soma = soma_do_teste(used if insp_line else shown, mod_txt, prof_txt, esp_txt, flat)
     linha = f"🎲 {rotulo_txt}{modo_txt}: {soma} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
+    so_natural = bool(intent.get("contraOChefe") and not intent.get("cdSegredo"))
     if intent.get("forcado"):
         linha += " · teste obrigatório"
     if notes:
@@ -458,6 +468,11 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     }
     if intent.get("motivoCd"):
         roll["motivoCd"] = intent["motivoCd"]
+    if so_natural:
+        # Contra o chefe sem o segredo, a CD não decide: a linha e a mesa mostram a regra real (reteste do Bambu).
+        nome_chefe = chefe._nome_do_chefe(world, chefe.chefe_de_pe(world) or {})
+        sufixo = linha.split(" — falha", 1)[1] if " — falha" in linha else linha.split(" — sucesso", 1)[-1]
+        lines[0] = chefe.so_natural(roll, nome_chefe, rotulo_txt, "se deixa convencer") + sufixo
     if not success:
         roll["pista"] = _clue_grade(total - dc)
     marco_acao.marcar_rolagem(world, action, roll)

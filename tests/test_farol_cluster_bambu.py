@@ -8,6 +8,10 @@ com o d20 travado e, onde o relato pede, a API inteira com um narrador roteiriza
    Guardião segue barrando a passagem (na tela e para o narrador).
 2. Conversa que falha vira luta pela iniciativa rolada: empate ou herói na frente, a vez é do herói; o golpe do chefe
    sai na mesa como "Ataque de <chefe>", nunca "Seu ataque".
+3. Rerrolagem com Inspiração que vence o teste contra o chefe desfaz a luta que a falha puxou e convence o chefe;
+   contra o chefe sem o segredo, a rerrolagem segue a regra do 20 natural.
+4. Sem o segredo, o 20 natural é o que a tela mostra (linha, mesa, sugestão de negociar), nunca "17 vs CD 13 — falha";
+   com o segredo, a CD mostrada é a que decide.
 """
 
 import json
@@ -241,6 +245,139 @@ def test_vez_do_inimigo_depois_de_um_teste_na_luta_e_do_inimigo_na_mesa(d20):
     rotulos = [(g["rotulo"], g["quem"]) for g in res["mesa"]["grupos"]]
     assert (f"Ataque de {nome}", "inimigo") in rotulos and (f"Dano de {nome}", "inimigo") in rotulos, rotulos
     assert not any(r == "Rolagem" for r, _q in rotulos), rotulos
+
+
+# ======================================================================== item 3: rerrolagem com Inspiração
+
+
+def _inspirada():
+    heroina = _heroina()
+    heroina.sheet["inspiracao"] = True
+    return heroina
+
+
+def _conversa_que_derruba(intent, revelado=True, texto="Falo com Elói Varela e peço passagem."):
+    """15:13–15:14 do relato: a conversa falha, o Elói tira mais na iniciativa e o golpe leva a Luna de 7 a 0."""
+    world = _na_galeria(revelado)
+    world["vida"] = 7
+    heroina = _inspirada()
+    res = _agir(world, texto, intent, heroi=heroina)
+    return res, heroina
+
+
+@pytest.mark.parametrize("intent", CONVERSA)
+def test_rerrolagem_que_vence_desfaz_a_luta_e_convence_o_eloi(d20, intent):
+    d20([9, 5, 12, 15, 20])  # Persuasão 11 × CD 13; heroína 5 × Elói 12; golpe acerta; a rerrolagem tira 20
+    res, heroina = _conversa_que_derruba(intent)
+    world = res["mundo"]
+    assert world["vida"] == 0 and _guardiao(world)["ativo"], res["linhas"]
+    assert world.get("ofertaInspiracao"), res["linhas"]
+    res = _agir(world, "Uso minha inspiração.", SEM_TESTE, heroi=heroina, seed="s2")
+    world = res["mundo"]
+    linhas = " ".join(res["linhas"])
+    assert res["rolagem"]["resultado"] == "sucesso" and "luta não chega a começar" in linhas, res["linhas"]
+    assert world["vida"] == 7 and not (world.get("morte") or {}).get("falhas"), res["linhas"]
+    guardiao = _guardiao(world)
+    assert guardiao.get("convencido") and guardiao.get("superado") and not guardiao.get("ativo")
+    assert world["progressoConclusao"]["guardiaoDerrotado"] is True
+    assert not (world.get("iniciativa") or {}).get("ativa")
+    assert "antesDaLutaComOChefe" not in world and res["sheet"]["inspiracao"] is False
+    assert res.get("semRodada") and res.get("inspiracaoResposta")
+
+
+def test_rerrolagem_contra_o_chefe_sem_o_segredo_pede_o_20_natural(d20):
+    d20([15, 5, 12, 15, 19])  # sem o segredo: 15 + 2 = 17 não basta; a rerrolagem tira 19 e também não
+    res, heroina = _conversa_que_derruba(PERSUASAO, revelado=False, texto="Tento convencer o Guardião a me deixar passar.")
+    assert res["mundo"].get("ofertaInspiracao"), res["linhas"]
+    res = _agir(res["mundo"], "Uso minha inspiração.", SEM_TESTE, heroi=heroina, seed="s2")
+    world = res["mundo"]
+    assert res["rolagem"] and res["rolagem"]["resultado"] == "falha", res["linhas"] and "só um 20 natural convence" in " ".join(res["linhas"])
+    assert _guardiao(world)["ativo"] and world["vida"] == 0 and "antesDaLutaComOChefe" not in world
+
+
+def test_recusar_ou_agir_outra_coisa_descarta_o_mundo_guardado(d20):
+    d20([9, 5, 12, 15])
+    res, heroina = _conversa_que_derruba(PERSUASAO)
+    assert "antesDaLutaComOChefe" in res["mundo"]
+    from app.engine.npcs import mundo_publico
+
+    assert "antesDaLutaComOChefe" not in mundo_publico(res["mundo"])  # leva os segredos: nunca vai para a tela
+    res = _agir(res["mundo"], "Mantenho o resultado e guardo a inspiração.", SEM_TESTE, heroi=heroina, seed="s2")
+    assert "antesDaLutaComOChefe" not in res["mundo"] and _guardiao(res["mundo"])["ativo"]
+    assert res["sheet"]["inspiracao"] is True
+
+
+def test_sem_inspiracao_nada_fica_guardado(d20):
+    d20([9, 5, 12, 15])
+    heroina = _heroina()
+    heroina.sheet["inspiracao"] = False
+    res = _agir(_na_galeria(), "Falo com Elói Varela e peço passagem.", PERSUASAO, heroi=heroina)
+    assert "antesDaLutaComOChefe" not in res["mundo"]
+
+
+# ======================================================================== item 4: a regra real antes e depois da rolagem
+
+
+NEGOCIA = [pytest.param(PERSUASAO, id="persuasao"), pytest.param(INTUICAO, id="intuicao"),
+           pytest.param(SEM_TESTE, id="sem-teste"),
+           pytest.param({**SEM_TESTE, "intencao": "negociar"}, id="negociar-sem-pericia")]
+
+
+def _na_luta(revelado):
+    world = _na_galeria(revelado)
+    _guardiao(world)["ativo"] = True
+    return world
+
+
+def _sem_cd(linha):
+    return "vs CD" not in linha and "só se rende com um 20 natural (bônus e CD não contam)" in linha
+
+
+@pytest.mark.parametrize("intent", NEGOCIA)
+def test_negociar_na_luta_sem_o_segredo_mostra_so_o_20_natural(d20, intent):
+    """15:20 do relato: "Persuasão 17 contra CD 13 — Falha" e só depois "só se rende com 20 natural"."""
+    d20(15)  # 15 + 2 = 17, acima da CD 13 de antes
+    world = _na_luta(revelado=False)
+    from app.engine.combate_vivo import opcoes_de_combate
+
+    sugestao = next(o for o in opcoes_de_combate(world) if o["id"] == "negociar")
+    assert sugestao["nota"] == "só um 20 natural convence · bônus e CD não contam"
+    res = _agir(world, "Baixo a arma e proponho um acordo ao Guardião.", intent)
+    linha = next(linha for linha in res["linhas"] if linha.startswith("🎲 Negociação"))
+    assert _sem_cd(linha) and "d20 15" in linha and linha.endswith("— falha"), res["linhas"]
+    resumo = res["mesa"]["resumo"]
+    assert resumo["soNatural"] and resumo["total"] == 15 and resumo["cd"] == 20 and resumo["resultado"] == "falha"
+    assert res["rolagem"]["cd"] == 20 and res["rolagem"]["soNatural"]
+
+
+@pytest.mark.parametrize("intent", NEGOCIA)
+def test_negociar_na_luta_com_o_segredo_a_cd_mostrada_decide(d20, intent):
+    d20(15)
+    world = _na_luta(revelado=True)
+    from app.engine.combate_vivo import opcoes_de_combate
+
+    sugestao = next(o for o in opcoes_de_combate(world) if o["id"] == "negociar")
+    assert sugestao["nota"] == "teste com CD 13 · o segredo abre a conversa"
+    res = _agir(world, "Baixo a arma e proponho um acordo ao Elói.", intent)
+    linha = next(linha for linha in res["linhas"] if linha.startswith("🎲 Negociação"))
+    assert "= 17 vs CD 13 — sucesso" in linha, res["linhas"]
+    assert _guardiao(res["mundo"]).get("superado") and not res["mesa"]["resumo"].get("soNatural")
+
+
+@pytest.mark.parametrize("intent", CONVERSA)
+def test_conversa_fora_da_luta_sem_o_segredo_mostra_so_o_20_natural(d20, intent):
+    d20([15, 15, 2])  # 17 contra a CD de antes; a heroína vence a iniciativa
+    res = _agir(_na_galeria(revelado=False), "Tento convencer o Guardião a me deixar passar.", intent)
+    assert res["rolagem"]["contraOChefe"], res["linhas"]
+    linha = res["linhas"][0]
+    assert "vs CD" not in linha and "só se deixa convencer com um 20 natural" in linha and "d20 15" in linha, linha
+    assert res["mesa"]["resumo"]["soNatural"] and res["mesa"]["resumo"]["total"] == 15
+
+
+def test_a_dica_do_marco_ja_dizia_a_regra_antes(d20):
+    from app.engine.chefe import como_superar
+
+    assert "só um 20 natural convence" in como_superar(_na_galeria(revelado=False))
 
 
 # --------------------------------------------------------------- ponta a ponta: o recomeço do Bambu pela API

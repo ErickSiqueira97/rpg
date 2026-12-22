@@ -280,6 +280,11 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         resumo["psiquicoD6"] = int(rolagem["psiquicoD6"])
         if rolagem.get("psiquicoPoupado"):
             resumo["psiquicoPoupado"] = True
+    if rolagem.get("soNatural"):
+        # Contra o chefe sem o segredo só o 20 natural decide (app/engine/chefe.so_natural): a mesa mostra o d20
+        # contra 20, sem a soma de bônus que não conta (reteste do Bambu, 22/12: "17 vs CD 13 — Falha").
+        resumo.update({"total": rolagem.get("usado"), "cd": 20, "alvo": "20 natural", "soNatural": True})
+        return resumo
     if mod is None:
         return resumo
     atributo = rolagem.get("atributo")

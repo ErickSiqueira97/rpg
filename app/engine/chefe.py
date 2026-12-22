@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 
 from app.engine.acao_comum import SOCIAL, _active_enemies, _enemy_key, _fold
@@ -117,6 +118,29 @@ def sucesso(total: int, cd: int, natural: int, intent: dict) -> bool:
     return total >= cd
 
 
+# Reteste do Bambu (22/12): "Persuasão 17 vs CD 13 — falha" e, depois, "só se rende com um 20 natural". A regra real
+# (o 20 natural) é o que a tela mostra, na linha, na mesa e na sugestão de negociar: a CD que não decide some.
+def so_natural(rolagem: dict, nome: str, rotulo: str, verbo: str = "se rende") -> str:
+    """Marca a rolagem decidida só pelo 20 natural (a mesa mostra o d20 contra 20) e devolve a linha da tela."""
+    usado = int(rolagem.get("usado") or 0)
+    sucesso = usado == NATURAL
+    rolagem.update({"cd": NATURAL, "soNatural": True, "margem": usado - NATURAL,
+                    "resultado": "sucesso" if sucesso else "falha"})
+    dados = rolagem.get("dados") or [usado]
+    modo = rolagem.get("modo") or "normal"
+    modo_txt = f", {modo} [{', '.join(str(n) for n in dados)}]" if modo != "normal" and len(dados) > 1 else ""
+    return (f"🎲 {rotulo}{modo_txt}: d20 {usado} · {nome} só {verbo} com um 20 natural (bônus e CD não contam) — "
+            f"{rolagem['resultado']}")
+
+
+def nota_de_negociar(world: dict, chefe: dict) -> str:
+    """O que a sugestão "Negociar" diz antes da rolagem: a regra que vai decidir de verdade."""
+    sup = superacao_pelo_segredo(world, chefe, "persuasao")
+    if sup is not None:
+        return f"teste com CD {int(sup.get('cd') or 15)} · o segredo abre a conversa"
+    return "só um 20 natural convence · bônus e CD não contam"
+
+
 def ajustar_negociacao(alvo: dict, teste: dict, world: dict | None = None) -> None:
     """Negociar na luta: com o chefe, só o 20 natural decide (ou a CD, pelo segredo); com os outros, a CD de sempre."""
     if not alvo.get("final"):
@@ -127,10 +151,9 @@ def ajustar_negociacao(alvo: dict, teste: dict, world: dict | None = None) -> No
     if sup is not None:
         _negociacao_pelo_segredo(teste, int(sup.get("cd") or 15), str(sup.get("motivo") or "o segredo abre a conversa"))
         return
-    teste["sucesso"] = int(rolagem.get("usado") or 0) == NATURAL
-    rolagem["resultado"] = "sucesso" if teste["sucesso"] else "falha"
-    teste["linha"] = re.sub(r"— (sucesso|falha)", "— " + rolagem["resultado"], teste["linha"], count=1)
-    teste["linha"] += f" · {alvo.get('nome') or 'o chefe'} só se rende com um 20 natural"
+    rotulo = teste["linha"].split(":", 1)[0].removeprefix("🎲 ").split(", ")[0]
+    teste["linha"] = so_natural(rolagem, _nome_do_chefe(world or {}, alvo), rotulo)
+    teste["sucesso"] = rolagem["resultado"] == "sucesso"
 
 
 def _negociacao_pelo_segredo(teste: dict, cd: int, motivo: str) -> None:
@@ -185,12 +208,59 @@ def depois_da_tentativa(character, res: dict, chefe: dict, seed: str, mode: str,
         linhas = [f"🤝 {sup.get('linha') or nome + ' deixa de ser obstáculo.'}" if sup is not None
                   else f"👑 20 natural: {nome} se deixa convencer e deixa de ser obstáculo."]
     else:
+        if isinstance(world.get("ultimaRolagem"), dict):
+            world["ultimaRolagem"].update({"contraOChefe": True, **({"peloSegredo": True} if sup is not None else {})})
+        guardar_antes_da_luta(world, res.get("sheet") or getattr(character, "sheet", None) or {})
         falha = (f"⚔️ {nome} não aceita e parte para o ataque." if sup is not None
                  else f"⚔️ Só um 20 natural convence {nome}. Ele não se deixa convencer e parte para o ataque.")
         linhas = [falha,
                   *_puxa_a_luta(character, world, res.get("sheet") or {}, chefe, seed, mode, profile)]
     res["linhas"] = [*(res.get("linhas") or []), *linhas]
     world["ultimaLinhas"] = list(res["linhas"])
+
+
+# Reteste do Bambu (22/12, 15:14): Persuasão 11 × CD 13 falhou, o Elói atacou e derrubou a Luna; a rerrolagem com
+# Inspiração tirou 20 × CD 13, sucesso, e nada mudou: a heroína seguiu caída, em combate, e o Elói a matou. A Inspiração
+# troca o d20 do teste (SRD 5.2), então a consequência da falha (a luta puxada, o golpe do chefe) não pode ficar. O mundo
+# de antes da luta fica guardado enquanto a oferta de rerrolar está aberta; a rerrolagem que vence o devolve.
+ANTES_DA_LUTA = "antesDaLutaComOChefe"
+
+
+def guardar_antes_da_luta(world: dict, sheet: dict) -> None:
+    """Falhou contra o chefe com Inspiração guardada: o mundo antes da luta, para a rerrolagem que vencer."""
+    from app.engine.acao_testes import pode_rerrolar
+
+    world.pop(ANTES_DA_LUTA, None)
+    if pode_rerrolar(sheet, world):
+        world[ANTES_DA_LUTA] = copy.deepcopy(world)
+
+
+def so_o_20_natural(roll: dict) -> bool:
+    """O teste contra o chefe só passa com o 20 natural (ou a CD, pelo segredo descoberto)."""
+    return bool(roll.get("contraOChefe")) and not roll.get("peloSegredo")
+
+
+def rerrolagem_contra_o_chefe(world: dict, roll: dict | None, antes: dict | None) -> list[str]:
+    """A rerrolagem com Inspiração venceu o teste contra o chefe: a luta que a falha puxou não aconteceu (o mundo
+    volta ao de antes dela) e o chefe é convencido, como se o d20 novo fosse o primeiro."""
+    if not isinstance(roll, dict) or not roll.get("contraOChefe") or roll.get("resultado") != "sucesso":
+        return []
+    if not isinstance(antes, dict):
+        return []
+    world.clear()
+    world.update(antes)
+    world["ultimaRolagem"] = roll
+    chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
+    if chefe is None:
+        return []
+    chefe.update({"ativo": False, "superado": True, "convencido": True})
+    _marcar_convencido(world)
+    sup = superacao_pelo_segredo(world, chefe, roll.get("pericia"))
+    nome = str(chefe.get("nome") or "O chefe")
+    sucesso = (f"🤝 {sup.get('linha') or nome + ' deixa de ser obstáculo.'}" if sup is not None
+               else f"👑 20 natural: {nome} se deixa convencer e deixa de ser obstáculo.")
+    return [f"↩️ Com o d20 novo, a conversa vence: a luta não chega a começar (Vida {world.get('vida')}/"
+            f"{world.get('vidaMax')}).", sucesso]
 
 
 def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mode: str, profile: str) -> list[str]:
