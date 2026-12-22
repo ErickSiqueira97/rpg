@@ -19,7 +19,7 @@ na corrente**, sem teto, contado por ato (não por morador), e mão única (bond
 
 ## Desenho implementado
 
-1. **Os pedidos (diálogos da vila)**, declarados em `COURACA["pedidos"]`: 6 oportunidades de ajuda com 5
+1. **Os pedidos (diálogos da vila)**, declarados em `COURACA["pedidos"]`: 7 oportunidades de ajuda com 5
    moradores (uma moradora pede duas vezes — o retorno), variando: comida, força (carroça, telhado), companhia
    no escuro, dividir um recurso (óleo da candeia), abrigo.
    - **Abrir:** no fim de cada rodada, com algum herói vivo na Vila e couraça de pé, o motor apresenta o próximo
@@ -56,26 +56,29 @@ na corrente**, sem teto, contado por ato (não por morador), e mão única (bond
   devolve nada ao morador, não usa bondade. Teste falhado na mesma ação não quebra. O narrador recebe, só depois da
   observação, a pista em som de que os sinos dos galhos esperam quem assuma o próprio ato. **A mesa confirma ou
   troca esta leitura.**
+- **Fúria:** os elos do egoísmo entram na balança (sinos − elos forjados), como os elos da mesa: o ato aconteceu.
+- **Teste existente atualizado (não enfraquecido):** `test_krampus_sem_spoiler.py` conferia o texto do nó revelado
+  igual ao objetivo puro; agora confere o texto exato com o contador ("… (faltam 4 de 5 elos)").
 - O "Elo da Porta Fechada" (regex livre, teto 2) segue para recusas fora dos pedidos; dentro de um pedido vale só
   a flag determinística.
 
 ## Provas exigidas
 
-- [ ] 0 / 1 / 3 atos → 5 / 6 / 8 elos; recusar todas as 6 oportunidades → 11 (sem teto)
-- [ ] 2 recusas à mesma moradora → 2 elos
-- [ ] Roteiro completo sem nenhum ato (caminho atual intacto)
-- [ ] Recusou um e ajudou os outros → 6 elos (bondade não remove)
-- [ ] Couraça não cai com elo do egoísmo inteiro; cai depois de tocar o sino assumindo o ato
-- [ ] Clímax: corrente escala com o total, recap com atos e autor; sem motivos antes
-- [ ] Anti-spoiler: nada de método/motivo no público e no contexto antes da hora
+- [x] 0 / 1 / 3 atos → 5 / 6 / 8 elos; recusar todas as 7 oportunidades → 12 (sem teto)
+- [x] 2 recusas à mesma moradora → 2 elos
+- [x] Roteiro completo sem nenhum ato (caminho atual intacto)
+- [x] Recusou um e ajudou os outros → 6 elos (bondade não remove)
+- [x] Couraça não cai com elo do egoísmo inteiro; cai depois de tocar o sino assumindo o ato
+- [x] Clímax: corrente escala com o total, recap com atos e autor; sem motivos antes
+- [x] Anti-spoiler: nada de método/motivo no público e no contexto antes da hora
 - [ ] ruff + catraca + suíte focada (krampus, couraça, grupo)
 
 ## Checkpoint (vivo)
 
 - [x] Validação do código + doc da fase (este arquivo) — 1º commit
-- [ ] Dados dos pedidos em `app/grupo_krampus.py` + bíblia do mestre
-- [ ] Motor em `app/mesa_couraca.py` (pedidos, elos do egoísmo, quebra pelo sino, queda, clímax, contexto)
-- [ ] Contador no mapa (`app/mapas.py` + JSON)
-- [ ] Testes `tests/test_krampus_elos_egoismo.py`
+- [x] Dados dos pedidos em `app/grupo_krampus.py` + bíblia do mestre
+- [x] Motor em `app/mesa_couraca.py` (pedidos, elos do egoísmo, quebra pelo sino, queda, clímax, contexto)
+- [x] Contador no mapa (`app/mapas.py` + JSON)
+- [x] Testes `tests/test_krampus_elos_egoismo.py`
 - [ ] Verificação (pytest focado + vizinhança, ruff, catraca)
 - [ ] Commit final; push bloqueado no ambiente → head local entregue no RESUMO
