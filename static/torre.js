@@ -253,6 +253,8 @@ function intervalo(s) {
   const perde = i.seguir.emRisco.length ? "Se cair lá, perde " + emRisco(i.seguir.emRisco) + "." : "Nenhum marco em risco ainda.";
   if (i.seguir.pode) escolhas.append(escolha("Seguir para o " + andarDe(i.seguir.andar),
     "Guarda: nada ainda, os marcos seguem em risco até você sair. " + perde, () => seguir(s), "botao-selo"));
+  else if (i.votacao && i.votacao.aberta) escolhas.append(escolha("Seguir para o " + andarDe(i.seguir.andar),
+    "O próximo andar abre quando a votação fechar (todos os de pé votam). " + perde, null));
   if (i.descansar) {
     escolhas.append(escolha(i.descansar.feito ? "Descansou neste intervalo" : "Descansar",
       i.descansar.feito ? "O descanso vale uma vez por intervalo." :
