@@ -150,7 +150,7 @@ class ConvitesDaMesa:
     def adiar(self, user, grupo_id: str) -> dict:
         """"Agora não (5 min)": conta como recusa e ninguém consegue convidar a pessoa por 5 min."""
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "lobby" or membro["state"] != "convidado":
             raise GrupoErro(409, "estado", "Esse convite não está mais aberto.")
         with self.store._lock, self.db:
@@ -214,7 +214,7 @@ class ConvitesDaMesa:
         self._fechar_paradas()  # sala vencida não segura a pessoa
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "lobby":
             raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
         if membro["state"] != "convidado":
@@ -229,7 +229,7 @@ class ConvitesDaMesa:
 
     def sair(self, user, grupo_id: str) -> dict:
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         now = self.now()
         encerrou = recusou = False
         with self.store._lock, self.db:
@@ -290,7 +290,7 @@ class ConvitesDaMesa:
     def sozinho(self, user, grupo_id: str, escolha: str) -> dict:
         """Sobrou 1 jogador na campanha: ele encerra ou continua sozinho (a mesa segue sem travar)."""
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
         if len(self._jogando(grupo_id)) != 1:

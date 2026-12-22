@@ -393,7 +393,7 @@ class TelaDaMesa:
     def retomar(self, user, grupo_id: str) -> dict:
         """Qualquer jogador sentado retoma a campanha pausada de onde parou (mesma rodada, mesmo mundo)."""
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", f"Esta {self._que(grupo)} não pode ser retomada.")
         dados = self._dados(grupo)
@@ -477,7 +477,7 @@ class TelaDaMesa:
 
     def trocar_heroi(self, user, grupo_id: str, character_id: str) -> dict:
         grupo = self._grupo(grupo_id)
-        membro = self._membro(grupo_id, user.id)
+        membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "lobby" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", "Só dá para trocar o herói na sala, antes de começar.")
         self._personagem(user.id, character_id, grupo["script_id"], abrindo=grupo["host_user_id"] == user.id)
@@ -556,7 +556,7 @@ class TelaDaMesa:
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
         grupo = self._grupo(grupo_id)
-        self._membro(grupo_id, user.id)
+        self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] not in {"lobby", "ativo"}:
             raise GrupoErro(409, "estado", "Esta sala já fechou.")
         texto = " ".join(str(texto or "").split())
