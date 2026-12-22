@@ -109,7 +109,7 @@
 
   // ------------------------------------------------------------------ duelo
   // Ficha e painel do herói (Mochila, Técnicas e o lugar do mapa), no mesmo lugar que na missão (static/tela-jogo.js).
-  const ferramentas = () => import("/static/grupo-ferramentas.js?v=7");
+  const ferramentas = () => import("/static/grupo-ferramentas.js?v=8");
   $("#duelo-ficha").onclick = () => ferramentas().then((m) => m.fichaDoDuelo(dueloAtual)).catch((e) => say(e.message));
   function escreverJogada(texto) {
     const campo = $("#duelo-texto");
