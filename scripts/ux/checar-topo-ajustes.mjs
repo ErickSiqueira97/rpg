@@ -9,6 +9,12 @@
 //      ao escolher um espaço do personagem, o conteúdo aparece;
 //   5. a notificação do jogo (say) nasce no canto inferior DIREITO (data-canto="direita", a constante
 //      STATUS_CANTO do app.js) e some sozinha em ~5 s.
+// E os itens do print de Rankings (22/12 01:32), na mesma passada:
+//   R1. a Guilda NÃO é um cartão irmão quase vazio: é uma faixa dentro do cartão Minha posição
+//       (.rk-minha .rk-guilda existe; .rk-lado > .rk-guilda, não);
+//   R2. o "Licença SRD" do canto inferior direito não tem filete acima (border-top do rodapé = 0);
+//   R3. sob a navegação principal, Rankings não tem linha nem vão morto: o vão até o conteúdo é o
+//       ritmo das outras abas (≤ 20 px no computador).
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-topo-ajustes.mjs [pasta-de-capturas]
@@ -127,6 +133,29 @@ for (const { w, h } of [{ w: 360, h: 640 }, { w: 412, h: 892 }, { w: 1366, h: 76
   ok(!!cheio && !cheio.vazio && cheio.texto.length > 0,
     `${tag} item 4: ao escolher um espaço, o conteúdo aparece ("${cheio ? cheio.texto.slice(0, 40) : ""}…")`);
   await p.screenshot({ path: `${out}/herois-${w}.png` });
+
+  // ---------------------------------------------------------- itens de Rankings (print de 01:32)
+  await p.evaluate(() => document.querySelector("#tela-tab-rankings")?.click());
+  await p.waitForFunction(() => document.querySelector("#tela-rankings .rk"), null, { timeout: 9000 }).catch(() => {});
+  await p.waitForTimeout(900);
+  const rk = await p.evaluate(() => {
+    const nav = document.querySelector("#lobby .lobby-nav");
+    const raiz = document.querySelector("#tela-rankings .rk");
+    const guilda = document.querySelector(".rk-guilda");
+    const rodape = document.querySelector("body > footer");
+    return {
+      guildaDentro: !!document.querySelector(".rk-minha .rk-guilda"),
+      guildaFora: !!document.querySelector(".rk-lado > .rk-guilda"),
+      guildaTexto: guilda ? (guilda.textContent || "").trim() : "",
+      rodapeBorda: rodape ? getComputedStyle(rodape).borderTopWidth : "?",
+      gap: nav && raiz ? Math.round(raiz.getBoundingClientRect().top - nav.getBoundingClientRect().bottom) : null,
+    };
+  });
+  ok(rk.guildaDentro && !rk.guildaFora, `${tag} rankings 1: a Guilda é faixa dentro de Minha posição, não cartão irmão`);
+  ok(rk.guildaTexto.includes("Guilda"), `${tag} rankings 1: a faixa mostra o rank ou o próximo passo ("${rk.guildaTexto.slice(0, 50)}")`);
+  ok(rk.rodapeBorda === "0px", `${tag} rankings 2: Licença SRD sem filete acima (border-top do rodapé = ${rk.rodapeBorda})`);
+  if (w >= 768) ok(rk.gap != null && rk.gap >= 0 && rk.gap <= 20, `${tag} rankings 3: sem vão morto sob a navegação (${rk.gap} px, o ritmo das outras abas)`);
+  await p.screenshot({ path: `${out}/rankings-${w}.png` });
   await ctx.close();
 }
 
