@@ -48,6 +48,7 @@ def estado(dados: dict) -> dict:
         est = dados[CAMPO] = {}
     for chave, vazio in (("quebrados", []), ("mesa", []), ("mesaQuebrados", []), ("saco", []), ("sinos", 0),
                          ("caida", False), ("furia", ""), ("levada", False), ("levadaRodada", 0),
+                         ("revelado", False), ("reveladoRodada", 0),
                          ("noRodada", 0), ("emboscadas", 0), ("levadosLivres", False), ("restauracoes", 0),
                          ("cacada", {"nivel": 0, "ticks": 0})):
         est.setdefault(chave, vazio if not isinstance(vazio, (list, dict)) else type(vazio)(vazio))
@@ -211,6 +212,19 @@ def _resgatar(mundo: dict, spec: dict, est: dict, frente: str, folded: str, nome
 # --------------------------------------------------------------------------- o Julgamento (elos e sinos)
 
 
+def _observar_primeira_partida(mundo: dict, est: dict) -> list[str]:
+    """A CENA DE OBSERVAÇÃO: a primeira partida de um elo da vila é o momento em que a mesa VÊ a corrente reagir
+    ao ato desfeito — e infere o método. Só agora o objetivo profundo entra na lista (o espelho no mundo,
+    ``correnteRevelada``, é o que os marcos e o mapa leem). Elo forjado pela própria mesa não passa por aqui."""
+    if len(est.get("quebrados") or []) != 1 or est.get("revelado"):
+        return []
+    est["revelado"] = True
+    mundo["correnteRevelada"] = True
+    return ["⛓ Na encosta, ele para no meio do passo: pela primeira vez na noite, o Krampus cambaleia. "
+            "A corrente pende do ombro com um elo a menos — e ele se vira, devagar, para o lado de onde "
+            "o ato foi desfeito, segurando a corrente com a mão."]
+
+
 def _julgar(mundo: dict, spec: dict, est: dict, frente: str, folded: str, intent: dict, falhou: bool) -> list[str]:
     linhas = []
     for elo in spec.get("elos") or ():
@@ -220,6 +234,7 @@ def _julgar(mundo: dict, spec: dict, est: dict, frente: str, folded: str, intent
             est["quebrados"].append(elo["id"])
             est["noRodada"] = int(est.get("noRodada") or 0) + 1
             linhas.append(f"⛓ Um estalo seco atravessa a noite: o {elo['nome']} se parte. A corrente ficou mais leve, e todos ouviram.")
+            linhas += _observar_primeira_partida(mundo, est)
             return linhas
     desfaz_da_mesa = False
     for elo in spec.get("elosMesa") or ():
@@ -315,7 +330,10 @@ def apos_acao(mundo: dict, dados: dict, ato, uid: str, nomes: dict[str, str], te
 
     if folded.strip() and not so_movimento(mundo, texto) and uid not in est["saco"]:
         antes = len(est["quebrados"])
+        era_revelado = bool(est.get("revelado"))
         linhas += _julgar(mundo, spec, est, frente, folded, intent or {}, falhou)
+        if est.get("revelado") and not era_revelado:
+            est["reveladoRodada"] = int(rodada or 0)
         aoquebrar = int((spec.get("levada") or {}).get("aoQuebrar") or 0)
         if aoquebrar and antes < aoquebrar <= len(est["quebrados"]):
             linhas += levada(mundo, spec, est, rodada)
@@ -447,6 +465,9 @@ def contexto(ato, dados: dict, nomes: dict[str, str], rodada: int = 0) -> str:
         linhas.append(f"- A Caçada: {_CACADA_SOM[nivel]}.")
     if est["saco"]:
         linhas.append("- No Saco (vivos, levados; resgatáveis no Círculo): " + ", ".join(nomes.get(u, "um herói") for u in est["saco"]) + ".")
+    if est.get("revelado") and est.get("reveladoRodada") and int(est["reveladoRodada"]) == int(rodada or -1):
+        linhas.append("- CENA DE OBSERVAÇÃO NESTA RODADA: A PRIMEIRA PARTIDA — a mesa acabou de VER a corrente "
+                      "reagir ao ato desfeito. Narre o cambaleio e o olhar dele; não explique além do que os olhos veem.")
     if est.get("levada") and int(est.get("levadaRodada") or 0) == int(rodada or -1):
         linhas.append("- CENA DE PALCO NESTA RODADA: A LEVADA. Siga a bíblia do mestre: o grito é o centro e se afasta; "
                       "sino a cada passo, corrente arrastando; depois o silêncio. Silhueta e distância, nada gráfico. "
