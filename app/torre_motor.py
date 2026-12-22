@@ -1,4 +1,4 @@
-"""Torre Infinita, PR 03 (checklist do Astra, Missão 9): o motor da subida SOLO.
+"""Torre Infinita, PRs 03 e 04 (checklist do Astra, Missão 9): o motor da subida SOLO.
 
 Chamado por serviço/testes (a entrada na Torre é o PR 11). A luta é a do motor das missões
 (``app/engine/resolve.resolve_action``, que leva a ``acao_inimigos``, ``chefe`` e ``combate_vivo``), sem mudar nada
@@ -11,7 +11,7 @@ nele: a Torre só monta o mundo da luta e lê o resultado. O narrador não entra
   a impressão da escada. Rebalancear o bestiário depois não muda a luta em curso (R14).
 - Vitória (``agir`` derruba ou rende o guardião): trilha ``vitoria``, andar atual avança, os turnos da luta somam no
   contador próprio da subida (``torre_subidas.turnos``; o ``turnosAto`` das mesas não serve), etapa ``intervalo``.
-  O herói segue com o PV/PE com que terminou: nada se recupera entre andares (descanso é o PR 04).
+  O herói segue com o PV/PE com que terminou: nada se recupera sozinho entre andares.
 - Isolamento das missões (R13): o mundo da luta não tem ``roteiroId`` nem marcos de conclusão; o guardião é uma
   instância da Torre (``torre: True``). Nada aqui conclui missão, paga recompensa, registra bestiário ou mexe na
   ficha persistida do herói: a ficha da luta mora no ``combate_json``.
@@ -19,12 +19,27 @@ nele: a Torre só monta o mundo da luta e lê o resultado. O narrador não entra
   ``quedaPendente``. A etapa continua ``combate`` (nada de intervalo, descanso ou recuo depois de cair). A queda de
   verdade (sair com 1 PV, perder metade dos marcos, encerrar a subida) é do PR 06: o gancho é ``queda_pendente()``.
 - Verdade dos recursos: durante a luta, o PV/PE do herói é o do mundo no ``combate_json``; o participante é o
-  espelho, gravado logo depois (e reconciliado na entrada seguinte, se um processo caiu entre as duas gravações).
+  espelho, gravado na MESMA transação desde o PR 04 (e reconciliado na entrada seguinte, para subidas antigas).
+
+PR 04 (continuidade de recursos e descanso):
+
+- O que atravessa de um andar para o outro: PV, PE, a ficha da luta, a exaustão e o estado que só um descanso
+  longo devolveria no motor das missões (``ATRAVESSA``: condições com prazos e salvaguardas, usos gastos, dados de
+  vida, as marcas de "já usei") e o equipamento do 1º andar. Não atravessa o que é da luta (vida temporária,
+  formas, elixir, efeitos temporários de poção, condições que favorecem o herói).
+- Consumíveis (R03): ``abrir_subida_solo`` registra os da mochila real na entrada. Cada andar entra com o que
+  RESTA do registro (sem kit novo, sem reposição de fora); usar poção consome do registro, gravado junto com a
+  subida. No encerramento (``encerrar`` → ``torre_encerrar_subida``), o gasto sai da mochila real; o resto fica.
+- Descanso enxuto (``descansar``): no intervalo depois de uma vitória, uma vez por intervalo, +25% do PV máximo
+  (piso, PROVISÓRIO: decisão aberta nº 1 do Astra) e +2 PE, com os tetos. Descanso curto/longo por texto é
+  recusado na luta (R07), e o mundo da luta já entra com o descanso curto gasto.
 """
 
 from __future__ import annotations
 
 import copy
+import re
+from collections import Counter
 from dataclasses import replace
 
 from app import torre_catalogo
@@ -35,6 +50,21 @@ EM_CURSO, VITORIA, DERROTA = "em_curso", "vitoria", "derrota"
 # A luta da Torre não tem marcos de missão: modo e perfil são os do motor das missões no padrão.
 MODO, PERFIL = "missao", "normal"
 LUGAR = "Torre Infinita"
+# PR 04: o estado do herói que ATRAVESSA de um andar para o outro (no motor das missões, só um descanso longo o
+# devolveria, e não há descanso longo na Torre). A subida é uma missão longa: usos gastos não voltam, condições
+# seguem com os prazos e as salvaguardas delas. O equipamento fica o do 1º andar (mochila travada ao entrar).
+ATRAVESSA = ("exaustao", "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "condicaoMagica",
+             "usos", "dadosVida", "recuperacaoArcana", "recuperacaoArcanaUsos", "oniResistenciaUsada",
+             "dividaFeraUsada", "impetoUsado", "maiorUsada", "retomarFolegoUsado", "surtoUsado", "votosQuebrados",
+             "equipados")
+# Condição que favorece o herói é da luta do andar e não atravessa (escolha conservadora do PR 04). Também não
+# atravessam: vida temporária, formas, elixir, efeitos temporários de poção, zona, turno, concentração.
+FAVORECEM = frozenset({"invisivel", "escondido"})
+# Descanso enxuto (desenho aprovado): 25% do PV máximo + 2 PE, com os tetos. O arredondamento dos 25% é a decisão
+# aberta nº 1 do Astra: PROVISÓRIO, piso (o mesmo das frações de vida do motor, ex. ``chefe.custo_do_atalho``).
+DESCANSO_PV_DIVISOR, DESCANSO_PE = 4, 2
+_DESCANSO_POR_TEXTO = re.compile(r"\bdescans\w*\s+(curto|longo)\b")
+_INTENCOES_DE_DESCANSO = frozenset({"descansar_curto", "descanso_curto", "descansar_longo", "descanso_longo"})
 
 
 class AcaoRecusada(TorreErro):
@@ -111,44 +141,99 @@ def _heroi(store, participante: dict, ficha: dict | None):
     return character if ficha is None else replace(character, sheet=copy.deepcopy(ficha))
 
 
+# ------------------------------------------------------------------ consumíveis (PR 04, R03)
+def consumiveis_da_mochila(satchel: dict | None) -> list[str]:
+    """Os consumíveis que o herói leva para a subida: as unidades de categoria ``consumivel`` da mochila real."""
+    from app.items import descrever
+
+    mochila = (satchel or {}).get("inventario") if isinstance(satchel, dict) else None
+    return [str(nome) for nome in mochila or [] if descrever(nome)["categoria"] == "consumivel"]
+
+
+def _restantes(registro: list, inventario: list) -> list[str]:
+    """O que do registro ainda está no inventário da luta, unidade a unidade. Nunca cresce: item que apareceu no
+    inventário sem estar no registro (reposição de fora, kit, achado) não entra na Torre."""
+    from app.inventory import chave_item
+
+    tem = Counter(chave_item(nome) for nome in inventario or [])
+    saida = []
+    for nome in registro or []:
+        chave = chave_item(nome)
+        if tem[chave] > 0:
+            tem[chave] -= 1
+            saida.append(nome)
+    return saida
+
+
 # ------------------------------------------------------------------ recursos (combate_json é a verdade)
-def _recursos(combate: dict | None) -> tuple[int, int] | None:
+def _recursos(combate: dict | None) -> tuple[int, int, list | None] | None:
     if not combate:
         return None
     if combate.get("estado") == EM_CURSO:
         mundo = combate.get("mundo") or {}
-        return int(mundo.get("vida") or 0), int(mundo.get("pe") or 0)
+        return int(mundo.get("vida") or 0), int(mundo.get("pe") or 0), list(mundo.get("inventario") or [])
     heroi = combate.get("heroi") or {}
-    return int(heroi.get("pv") or 0), int(heroi.get("pe") or 0)
+    consumiveis = heroi.get("consumiveis")  # andar fechado pelo PR 03 não tinha: o participante vale
+    return int(heroi.get("pv") or 0), int(heroi.get("pe") or 0), None if consumiveis is None else list(consumiveis)
+
+
+def _espelho(participante: dict, combate: dict | None) -> dict | None:
+    """O participante como o combate manda que ele esteja (PV/PE nos limites e consumíveis só encolhendo)."""
+    recursos = _recursos(combate)
+    if recursos is None:
+        return None
+    pv = max(0, min(recursos[0], int(participante["pv_max"])))
+    pe = max(0, min(recursos[1], int(participante["pe_max"])))
+    atuais = list(participante.get("consumiveis") or [])
+    consumiveis = atuais if recursos[2] is None else _restantes(atuais, recursos[2])
+    return {"personagem_id": participante["personagem_id"], "pv": pv, "pe": pe, "consumiveis": consumiveis}
 
 
 def _reconciliar(store, subida: dict, now: int) -> dict:
-    """Se um processo caiu entre gravar a subida e o participante, o participante volta a espelhar o combate."""
-    recursos = _recursos(subida.get("combate"))
+    """Se o participante não espelha o combate (subida gravada por uma versão sem a gravação junta, PR 03), volta a
+    espelhar. Consumíveis só encolhem: a reconciliação nunca devolve poção gasta."""
     participante = _participante(subida)
-    if recursos is None:
+    espelho = _espelho(participante, subida.get("combate"))
+    if espelho is None or all(espelho[k] == participante[k] for k in ("pv", "pe", "consumiveis")):
         return subida
-    pv = max(0, min(recursos[0], int(participante["pv_max"])))
-    pe = max(0, min(recursos[1], int(participante["pe_max"])))
-    if (pv, pe) == (participante["pv"], participante["pe"]):
-        return subida
-    return store.torre_atualizar_participante(subida["id"], participante["personagem_id"], pv=pv, pe=pe, now=now)
+    return store.torre_atualizar_participante(subida["id"], participante["personagem_id"], pv=espelho["pv"],
+                                              pe=espelho["pe"], consumiveis=espelho["consumiveis"], now=now)
 
 
 # ------------------------------------------------------------------ abertura do andar
-def _mundo_da_luta(character, participante: dict, guardiao: dict, exaustao: int) -> dict:
+def estado_que_atravessa(mundo: dict) -> dict:
+    """O que do mundo de uma luta encerrada segue para o próximo andar (``ATRAVESSA``), sem o que é da luta."""
+    from app.engine import condicoes as cond
+
+    estado = {k: copy.deepcopy(mundo[k]) for k in ATRAVESSA if k in mundo}
+    usos = estado.get("usos")
+    if isinstance(usos, dict):  # o período "rodada" zera a cada ação: não é recurso
+        estado["usos"] = {k: v for k, v in usos.items() if (v or {}).get("periodo") != "rodada"}
+    alvo = {k: estado[k] for k in ("condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte",
+                                    "condicaoMagica") if k in estado}
+    for cid in [c for c in alvo.get("condicoes") or [] if c in FAVORECEM]:
+        cond.remover(alvo, cid)
+    estado.update(alvo)
+    return estado
+
+
+def _mundo_da_luta(character, participante: dict, guardiao: dict, anterior: dict) -> dict:
     """O mundo de uma luta da Torre: o herói com os recursos da subida, o guardião congelado e mais nada.
-    Sem ``roteiroId``, sem marcos de conclusão, sem kit inicial e sem consumíveis (poções na luta são do PR 04)."""
+    Sem ``roteiroId``, sem marcos de conclusão e sem kit inicial. O inventário da luta são os consumíveis que
+    restam no REGISTRO da subida (nunca a mochila real), e o descanso curto já conta como gasto (R07)."""
     from app.engine.resolve import fresh_world
 
     mundo = fresh_world(character, LUGAR, f"Vencer {guardiao['nome']}, guardião do andar {guardiao['andar']}")
     pv, pv_max, pe, pe_max = (int(participante[k]) for k in ("pv", "pv_max", "pe", "pe_max"))
-    mundo.update(vida=pv, vidaMax=pv_max, pe=pe, peMax=pe_max, energia=pe, energiaMax=pe_max, exaustao=exaustao,
-                 inventario=[], kitInicial=True, torre=True, inimigos=[copy.deepcopy(guardiao)])
+    mundo.update(vida=pv, vidaMax=pv_max, pe=pe, peMax=pe_max, energia=pe, energiaMax=pe_max,
+                 exaustao=int(anterior.get("exaustao") or 0), inventario=list(participante.get("consumiveis") or []),
+                 kitInicial=True, descansoCurto=True, torre=True, inimigos=[copy.deepcopy(guardiao)])
     mundo["missoes"] = [{"titulo": LUGAR, "status": "ativa", "resumo": mundo["objetivo"]}]
     equipados = ((character.satchel or {}) if isinstance(character.satchel, dict) else {}).get("equipados")
     if equipados:
         mundo["equipados"] = copy.deepcopy(equipados)
+    # Do 2º andar em diante: o estado com que o herói terminou o anterior (inclusive o equipamento do 1º andar).
+    mundo.update(copy.deepcopy(anterior.get("atravessa") or {}))
     return mundo
 
 
@@ -171,7 +256,7 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
         "formato": FORMATO, "estado": EM_CURSO, "andar": numero, "congeladoEm": now, "turnos": 0,
         "catalogo": {"versao": cat.versao, "impressao": cat.impressao()},
         "guardiao": guardiao, "ficha": copy.deepcopy(character.sheet or {}),
-        "mundo": _mundo_da_luta(character, participante, guardiao, int(anterior.get("exaustao") or 0)),
+        "mundo": _mundo_da_luta(character, participante, guardiao, anterior),
     }
     # Trilha antes (com chave), como no fim do andar: refazer a abertura não duplica.
     store.torre_registrar_acao(subida_id, tipo="andar_aberto", personagem_id=participante["personagem_id"], now=now,
@@ -201,6 +286,11 @@ def _desfecho(mundo: dict) -> str:
     return EM_CURSO
 
 
+def _pede_descanso(intent: dict, folded: str) -> bool:
+    """O mesmo critério do motor das missões para o descanso curto/longo (R07: recuperar PV por texto)."""
+    return str(intent.get("intencao") or "") in _INTENCOES_DE_DESCANSO or bool(_DESCANSO_POR_TEXTO.search(folded))
+
+
 def _resolver(store, subida: dict, combate: dict, acao: str, now: int) -> dict:
     from app.engine.acao_comum import _fold
     from app.engine.combate_vivo import quer_fugir
@@ -209,6 +299,8 @@ def _resolver(store, subida: dict, combate: dict, acao: str, now: int) -> dict:
     intent = parse_intent(acao)
     if quer_fugir(intent, _fold(acao)):
         raise AcaoRecusada("Na Torre não se foge no meio da luta: recuar é só entre andares")
+    if _pede_descanso(intent, _fold(acao)):
+        raise AcaoRecusada("Na Torre não há descanso curto nem longo: só o descanso enxuto entre andares")
     character = _heroi(store, _participante(subida), combate["ficha"])
     res = resolve_action(character=character, world=copy.deepcopy(combate["mundo"]), action=acao, intent=intent,
                          seed=_semente(subida["id"], combate["andar"], int(combate["turnos"])), mode=MODO,
@@ -230,6 +322,8 @@ def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> d
     res = _resolver(store, subida, combate, acao, now)
     mundo = res["mundo"] if isinstance(res.get("mundo"), dict) else combate["mundo"]
     gastou = 0 if res.get("semRodada") else 1
+    # Consumíveis: o que a ação gastou sai do registro; nada entra nele (R03, sem reposição no meio da subida).
+    mundo["inventario"] = _restantes(list(combate["mundo"].get("inventario") or []), list(mundo.get("inventario") or []))
     novo = {**combate, "mundo": mundo, "turnos": int(combate["turnos"]) + gastou,
             "ficha": res["sheet"] if isinstance(res.get("sheet"), dict) else combate["ficha"]}
     estado = _desfecho(mundo)
@@ -243,7 +337,9 @@ def _fechar(combate: dict, estado: str) -> dict:
     mundo = combate["mundo"]
     fechado = {k: combate[k] for k in ("formato", "andar", "congeladoEm", "turnos", "catalogo", "guardiao", "ficha")}
     fechado.update(estado=estado, guardiaoFinal=_guardiao_no_mundo(mundo), exaustao=int(mundo.get("exaustao") or 0),
-                   heroi={"pv": max(0, int(mundo.get("vida") or 0)), "pe": max(0, int(mundo.get("pe") or 0))})
+                   heroi={"pv": max(0, int(mundo.get("vida") or 0)), "pe": max(0, int(mundo.get("pe") or 0)),
+                          "consumiveis": list(mundo.get("inventario") or [])},
+                   atravessa=estado_que_atravessa(mundo))
     if estado == DERROTA:
         fechado["quedaPendente"] = True  # o PR 06 aplica a queda; aqui nada se perde
     return fechado
@@ -260,8 +356,9 @@ def _gravar(store, subida: dict, combate: dict, estado: str, gastou: int, now: i
     if estado == VITORIA:
         andar = int(combate["andar"])
         campos.update(andar_atual=andar + 1, andar_maximo=max(int(subida["andar_maximo"]), andar), etapa="intervalo")
-    subida = store.torre_atualizar_subida(subida["id"], revisao=subida["revisao"], now=now, **campos)
-    return _reconciliar(store, subida, now)
+    # PV/PE/consumíveis do participante na MESMA transação da subida (PR 04): nada de espelho atrasado.
+    recursos = _espelho(_participante(subida), campos["combate"])
+    return store.torre_atualizar_subida(subida["id"], revisao=subida["revisao"], now=now, recursos=recursos, **campos)
 
 
 def _registrar_fim(store, subida: dict, fechado: dict, turnos: int, now: int) -> None:
@@ -274,3 +371,64 @@ def _registrar_fim(store, subida: dict, fechado: dict, turnos: int, now: int) ->
     store.torre_registrar_acao(subida["id"], tipo=fechado["estado"], now=now,
                                personagem_id=_participante(subida)["personagem_id"],
                                chave=f"andar:{fechado['andar']}:{fechado['estado']}", detalhe=detalhe)
+
+
+# ------------------------------------------------------------------ entrada na subida (PR 04)
+def abrir_subida_solo(store, user_id: str, personagem_id: str, *, temporada: str, now: int,
+                      versao: str | None = None) -> dict:
+    """Abre a subida solo do herói: PV/PE cheios da ficha (fora da missão a vida é a cheia, como na cidade) e os
+    consumíveis da mochila real REGISTRADOS na entrada (o retrato que o Store nunca muda). A mochila real não muda
+    aqui: o que for gasto na Torre sai dela no encerramento (``torre_store._torre_devolver_mochila``)."""
+    character = store.get_character(user_id, personagem_id)
+    if character is None:
+        raise TorreErro("Herói não encontrado")
+    sheet = character.sheet or {}
+    pv_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes.get("vigor", 10)))
+    pe_max = max(0, int(sheet.get("peMax") or 0))
+    cat = torre_catalogo.catalogo(versao)
+    participante = {"personagem_id": personagem_id, "user_id": user_id, "pv": pv_max, "pv_max": pv_max,
+                    "pe": pe_max, "pe_max": pe_max, "consumiveis": consumiveis_da_mochila(character.satchel)}
+    return store.torre_abrir_subida(modalidade="solo", anfitriao_user_id=user_id, catalogo_versao=cat.versao,
+                                    catalogo_impressao=cat.impressao(), temporada=temporada,
+                                    participantes=[participante], now=now)
+
+
+# ------------------------------------------------------------------ descanso enxuto (PR 04)
+def valores_do_descanso(pv: int, pv_max: int, pe: int, pe_max: int) -> tuple[int, int]:
+    """PV e PE depois do descanso: +25% do PV máximo (piso, PROVISÓRIO) e +2 PE, sem passar dos máximos."""
+    return min(int(pv_max), int(pv) + int(pv_max) // DESCANSO_PV_DIVISOR), min(int(pe_max), int(pe) + DESCANSO_PE)
+
+
+def descansar(store, subida_id: str, personagem_id: str, *, now: int) -> dict:
+    """O descanso enxuto entre andares: só no intervalo depois de uma vitória, uma vez por intervalo. Devolve a
+    subida. Com luta em curso, queda pendente, antes do 1º andar ou repetido no mesmo intervalo: ``AcaoRecusada``."""
+    subida = _subida_solo_ativa(store, subida_id)
+    _participante(subida, personagem_id)
+    combate = subida.get("combate") or {}
+    if subida["etapa"] != "intervalo" or combate.get("estado") != VITORIA:
+        motivo = " (queda pendente)" if queda_pendente(subida) else ""
+        raise AcaoRecusada("O descanso é só entre andares, depois de vencer um guardião" + motivo)
+    if combate.get("descanso"):
+        raise AcaoRecusada("O herói já descansou neste intervalo")
+    subida = _reconciliar(store, subida, now)
+    p = _participante(subida)
+    pv, pe = valores_do_descanso(p["pv"], p["pv_max"], p["pe"], p["pe_max"])
+    descanso = {"andar": int(subida["andar_atual"]), "em": now, "pvAntes": p["pv"], "pvDepois": pv,
+                "peAntes": p["pe"], "peDepois": pe, "arredondamento": "piso (provisório)"}
+    novo = {**combate, "descanso": descanso, "heroi": {**(combate.get("heroi") or {}), "pv": pv, "pe": pe}}
+    # Trilha antes (com chave do intervalo), como no fim do andar: refazer depois de uma queda não duplica.
+    store.torre_registrar_acao(subida_id, tipo="descanso", personagem_id=personagem_id, now=now,
+                               chave=f"descanso:{descanso['andar']}", detalhe=descanso)
+    return store.torre_atualizar_subida(subida_id, revisao=subida["revisao"], now=now, combate=novo,
+                                        recursos=_espelho(p, novo))
+
+
+# ------------------------------------------------------------------ encerramento (PR 04: a mochila volta certa)
+def encerrar(store, subida_id: str, *, motivo: str, now: int) -> dict:
+    """Encerra a subida (o motivo é do PR 06/10). Antes, o participante volta a espelhar o combate (consumíveis só
+    encolhem); na transação do encerramento, a mochila real perde o que foi gasto na Torre e mais nada."""
+    subida = store.torre_subida(subida_id)
+    if subida is not None and subida["estado"] == "ativa" and subida["modalidade"] == "solo" and any(
+            p["estado"] == "ativo" for p in subida["participantes"]):
+        _reconciliar(store, subida, now)
+    return store.torre_encerrar_subida(subida_id, motivo=motivo, now=now)
