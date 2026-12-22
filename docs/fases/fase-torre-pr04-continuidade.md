@@ -36,10 +36,12 @@ publicação é da mesa.
 
 - [x] Leitura: CLAUDE.local, RESUMOs 01–03, desenho, checklist; `inventory.py`, `merge_satchel`, `fresh_world`,
   descansos do motor (`_short_rest`/`_long_rest`), `usos.py`, `condicoes.py`, `pocao_texto.py`.
-- [ ] Estado que atravessa os andares + bloqueio do descanso por texto.
-- [ ] Consumíveis: registro na entrada, consumo gravado junto, sem kit novo.
-- [ ] Reconciliação da mochila no encerramento (store, transação única).
-- [ ] Descanso enxuto.
-- [ ] Testes.
+- [x] Estado que atravessa os andares + bloqueio do descanso por texto (`0548561`).
+- [x] Consumíveis: registro na entrada, consumo gravado junto, sem kit novo (`249150f`, `0548561`).
+- [x] Reconciliação da mochila no encerramento (store, transação única) (`249150f`).
+- [x] Descanso enxuto (`0548561`).
+- [x] Testes: `tests/test_torre_continuidade.py`, 14 verdes; 5 mutações do código (reconciliação desligada, kit
+  novo por andar, filtro de descanso por texto desligado, estado sem atravessar, participante gravado fora da
+  transação) derrubam pelo menos 1 teste cada (`2a55a1c`).
 - [ ] Vizinhança, `ruff`, `scripts/catraca.py`.
 - [ ] RESUMO.md e checkpoint final.
