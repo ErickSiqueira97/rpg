@@ -6209,14 +6209,15 @@ async function enviarTurno(payload) {
     playerNode = paragrafoJogador(payload.texto);
     lance.append(playerNode);
   }
-  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador).
+  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador). É o ÚNICO status do
+  // narrador na tela: nem a linha do topo (#status) nem o aviso acima do campo repetem o estado (QA de 22/12).
   const atual = paragrafo("narrando", "O narrador está pensando");
   atual.setAttribute("role", "status");
   lance.append(atual);
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
   const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
-  say("O narrador está escrevendo…");
+  say("");
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",

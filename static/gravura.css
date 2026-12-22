@@ -3538,21 +3538,14 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 .cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }
 
-/* Item 6: dica de teclado só com teclado; chevron de voltar das Técnicas maior; "narrador escrevendo"
-   com pontos animados. (O Feedback volta ao topo da missão na UX-1: navegação igual à do saguão.) */
+/* Item 6: dica de teclado só com teclado; chevron de voltar das Técnicas maior. (O Feedback volta ao topo da
+   missão na UX-1: navegação igual à do saguão.) Os pontos animados do "narrador escrevendo" acima do campo saíram
+   em 22/12: o status do narrador fica só na linha de espera do registro (.narrando, com o "…" animado dela). */
 @media (max-width: 40rem), (pointer: coarse) { #jogo .acao-dica-teclas { display: none; } }
 @media (max-width: 40rem) {
   .gravura .tec-voltar { width: 3rem; height: 3rem; min-height: 3rem; margin-left: -0.6rem; }
   .gravura .tec-voltar .tec-ico { width: 1.9rem; height: 1.9rem; }
 }
-#jogo .acao-aviso .escrevendo-pontos { display: inline-flex; gap: 0.2rem; }
-#jogo .acao-aviso .escrevendo-pontos { --p: currentColor; width: 1.6rem; height: 0.4rem; background:
-  radial-gradient(circle, var(--p) 45%, transparent 50%) 0 50% / 0.4rem 0.4rem no-repeat,
-  radial-gradient(circle, var(--p) 45%, transparent 50%) 50% 50% / 0.4rem 0.4rem no-repeat,
-  radial-gradient(circle, var(--p) 45%, transparent 50%) 100% 50% / 0.4rem 0.4rem no-repeat;
-  animation: escrevendo 1.2s ease-in-out infinite; }
-@keyframes escrevendo { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #jogo .acao-aviso .escrevendo-pontos { animation: none; opacity: 0.8; } }
 
 /* Item 7: o que é o jogo (login), convite da história com contador e dicas do primeiro turno. */
 #auth .auth-pitch { margin: 0.25rem auto 0.75rem; max-width: 34rem; text-align: center; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
