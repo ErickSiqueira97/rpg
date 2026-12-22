@@ -244,6 +244,9 @@ class Settings:
     voz_limite_dia: int = 40000
     voz_simultaneas: int = 2
     vozes_dir: str = ""
+    # Bot do Discord (app/rotas_bot.py): segredo compartilhado do cabeçalho X-Chave-Bot. Vazio: as rotas
+    # do bot não existem (404), como se o bot não estivesse ligado.
+    bot_segredo: str = ""
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -261,6 +264,7 @@ class Settings:
                 self.mp_access_token,
                 self.mp_webhook_secret,
                 self.semente_segredo,
+                self.bot_segredo,
             )
             if secret
         )
@@ -388,4 +392,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         voz_limite_dia=_int("RPG_VOZ_LIMITE_DIA", get("RPG_VOZ_LIMITE_DIA"), 40000),
         voz_simultaneas=_int("RPG_VOZ_SIMULTANEAS", get("RPG_VOZ_SIMULTANEAS"), 2),
         vozes_dir=get("RPG_VOZES_DIR").strip(),
+        bot_segredo=get("RPG_BOT_SEGREDO").strip(),
     )
