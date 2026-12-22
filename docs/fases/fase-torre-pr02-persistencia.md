@@ -32,6 +32,9 @@ combate, interface, rotas públicas ou comportamento visível ao jogador (PRs 03
 - [x] Testes (`tests/test_torre_store.py`): 17 casos × 2 bancos + 1 só-PG (importador SQLite→PG) = 34.
 - [x] Verificação (detalhe em Resultados).
 - [x] RESUMO.md na raiz do worktree. **Checkpoint: frente pronta para a mesa publicar (sem push, sem PR).**
+- [x] Rebase na `main` `a47e55f` (comboio de 22/12; base na main, não nos irmãos #409–#415): sem conflitos;
+  a `_migrate_torre()` continua a última do `__init__`. Focados da Torre (store, catálogo, migração PG) 57 passed com
+  SQLite e PostgreSQL 16 locais, ruff limpo, catraca exit 0.
 
 ## O schema (e por quê)
 
