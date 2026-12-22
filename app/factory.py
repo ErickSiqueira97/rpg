@@ -58,6 +58,7 @@ from app import rotas_voz
 from app import rotas_bot
 from app import rotas_loja
 from app import rotas_mesa
+from app import rotas_pwa
 from app.seguranca import LimiteCadastro, TentativasLogin
 from app.rotas_comum import (  # noqa: F401 (testes e admin.py importam alguns daqui)
     CORPOS_BONECO, RITMOS_MESA, RequisicaoLenta, TINTAS, USERNAME, _arma_da_criacao, _body, _build_sheet, _character_cards, _character_detail, _credentials, _erro, _json_turn, _kit_da_criacao, _missao_ativa, _nome_do_heroi, _public_character, _public_prefs, _public_user, _sse, _token, _treino, _user, _vagas_publicas, corpo_do_boneco,
@@ -403,6 +404,9 @@ def create_app(
         return FileResponse(
             f"{STATIC}/art/moeda-runa.svg", media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"}
         )
+
+    # PWA na raiz (manifesto, sw.js, ícones): passo 1 do app Android por TWA.
+    rotas_pwa.instalar(app)
 
     @app.get("/changelog")
     async def changelog():
