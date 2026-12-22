@@ -62,7 +62,12 @@ _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": 
 
 @lru_cache(maxsize=None)
 def _dados(nome: str) -> dict | None:
-    if nome.startswith("missao-grupo-"):  # campanhas em grupo: mapa simples montado dos marcos (como a rotina)
+    if nome.startswith("missao-grupo-"):
+        # Campanha em grupo com mapa pintado (a mesa do Krampus, data/mapas/missao-grupo-krampus.json): o arquivo vale,
+        # como nas missões solo. Sem arquivo, o mapa simples montado dos marcos (como a rotina).
+        arquivo = PASTA / f"{nome}.json"
+        if arquivo.exists():
+            return json.loads(arquivo.read_text(encoding="utf-8"))
         return _mapa_do_grupo(nome[len("missao-"):])
     if nome.startswith("missao-rotina-"):  # contratos de rotina: o mapa é montado pelo servidor (app/rotina.py)
         from app.rotina import mapa as mapa_da_rotina

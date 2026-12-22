@@ -115,9 +115,12 @@ def sigla_da_missao(missao_id: str) -> str | None:
 
 
 def _missoes_no_catalogo(evento: dict) -> list[str]:
+    """As missões do evento que existem de verdade: no catálogo de missões ou nas campanhas em grupo (a mesa do
+    Krampus, batida 2 do Grimdale, mora em app/grupo_historias.HISTORIAS)."""
+    from app.grupo_historias import HISTORIAS
     from app.missions import CATALOG
 
-    return [m for m in evento["missoes"] if m in CATALOG]
+    return [m for m in evento["missoes"] if m in CATALOG or m in HISTORIAS]
 
 
 def no_ar(settings, agora: int) -> list[dict]:

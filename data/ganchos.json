@@ -781,6 +781,15 @@
      "narrador": "Eco: em Vau das Candeias, o herói devolveu o Lume de Degelo ao altar. O inverno parte na hora certa, e a vila aprendeu a acender as velas com fogo comum."
     }
    ]
+  },
+  "grupo-krampus": {
+   "em_jogo": "A corrente que segura a morte do Krampus foi forjada pelos atos antigos de Vau das Candeias: o sino que não tocou, o pão negado, a porteira fechada, a menina sem nome e a vigília quebrada. Cada ato desfeito quebra um elo.",
+   "pergunta": "Quem forjou, elo a elo, a corrente que segura a morte do Krampus?",
+   "virada": "O Krampus não trouxe a corrente: a vila a forjou com os próprios atos, um elo por inverno. Ele só cobra o que a vila fez — e a única voz que ele respeita é a do sino, tocado de verdade.",
+   "frase": "Quando o sino de Vau das Candeias volta a tocar na noite mais longa, ninguém na vila finge que não ouviu.",
+   "proximo": null,
+   "forma": "objeto",
+   "ecos": []
   }
  },
  "rotina": {
