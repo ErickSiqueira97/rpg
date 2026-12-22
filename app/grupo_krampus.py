@@ -12,6 +12,7 @@ a levada e o Saco. Os padrões de texto são sobre a ação sem acento e em min�
 from __future__ import annotations
 
 from app.grupo_base import AtoGrupo, CampanhaGrupo
+from app.mesa_escala import TETO_GOLPE
 from app.missions import MissionScript
 
 ID = "grupo-krampus"
@@ -378,6 +379,9 @@ KRAMPUS = CampanhaGrupo(
                  inimigos_frente=tuple({**_CORRENTADO, "frente": f, "id": f"correntado_{f}"} for f in ("vila", "encosta")),
                  invocado={**_CORRENTADO, "chamada": "um correntado",
                            "anuncio": "A corrente do Krampus se estica no escuro: um correntado arrastado por ela surge {onde}."},
-                 couraca=COURACA),
+                 couraca=COURACA,
+                 # Evento aberto a todos os ranks: o perigo anda com o nível da mesa (no 15, os números acima) e
+                 # nenhum golpe tira mais que 60% do PV máximo (decisão do Erick, 22/12; app/mesa_escala.py).
+                 nivel_referencia=15, teto_golpe=TETO_GOLPE),
     ),
 )

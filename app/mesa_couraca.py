@@ -496,7 +496,9 @@ def conferir_queda(mundo: dict, spec: dict, est: dict) -> list[str]:
     est["furia"] = "contida" if saldo >= 0 else "total"
     nome = str((chefe or {}).get("nome") or "o chefe")
     if chefe is not None:
-        delta = int(furia.get(est["furia"]) or 0)
+        from app import mesa_escala
+
+        delta = mesa_escala.delta_de_furia(mundo, int(furia.get(est["furia"]) or 0))  # anda com o nível da mesa
         chefe["danoMod"] = int(chefe.get("danoMod") or 0) + delta
         chefe["ativo"] = True
         if est["furia"] == "total":
@@ -571,6 +573,7 @@ def _emboscada(mundo: dict, ato, spec: dict, est: dict) -> list[str]:
     n_frente = max(1, sum(1 for h in _herois(mundo).values() if (h or {}).get("local") == frente))
     modelo.update(id=f"{modelo.get('id') or 'emboscada'}_cacada_{est['emboscadas']}", ativo=True, frente=frente)
     modelo["vida"] = modelo["vidaMax"] = mesa_escala.vida_do_comum(int(modelo.get("vida") or 7), n_frente)
+    mesa_escala.nivelar_novo(mundo, modelo)  # o eixo nível do ato (depois da quantidade, como na montagem)
     mundo.setdefault("inimigos", []).append(modelo)
     onde = "na " + dict(ato.frentes).get(frente, frente) if frente else "perto do grupo"
     return [str(cacada.get("linhaEmboscada") or "Uma emboscada sai do escuro {onde}.").format(onde=onde)]

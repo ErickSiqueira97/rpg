@@ -4,6 +4,11 @@ Os números do roteiro são de 1 herói. O motor aplica a tabela ao montar o ato
 dele; n não muda no meio do ato. A CD nunca escala, a CA dos inimigos comuns também não, e a CA do chefe sobe no
 máximo 2. Num ato com frentes, os comuns usam o número de heróis daquela frente (frente com 1 usa a coluna 1).
 O chefe usa a mesa inteira: todos convergem para ele, e os heróis trocam de frente à vontade.
+
+O eixo NÍVEL (Krampus, decisão do Erick de 22/12; docs/fases/fase-krampus-escala-nivel.md) só liga na mesa que
+declara `AtoGrupo.nivel_referencia`: no nível de referência, os números do roteiro; abaixo, o dano desce; acima, sobe
+com moderação. O chefe NÃO encolhe (PV, CA e ataque dele ficam na escala por quantidade); os comuns recalibram
+inteiros. Junto vem o teto anti-one-shot (`TETO_GOLPE`), que o motor aplica a cada golpe de inimigo.
 """
 
 from __future__ import annotations
@@ -19,6 +24,18 @@ CAPANGAS_A_MAIS = (0, 0, 0, 1, 2, 3, 4, 5, 6)
 DANO_CHEFE = (0, 0, 0, 1, 2, 2, 3, 3, 4)
 CA_CHEFE = (0, 0, 0, 1, 1, 1, 2, 2, 2)
 PREMIO = (1.0, 1.0, 1.1, 1.2, 1.3, 1.3, 1.3, 1.3, 1.3)
+
+# Eixo nível. Fator de dano (e de PV dos comuns) = (nível + 5) / (referência + 5), entre os limites abaixo.
+NIVEL_MAX = 20
+FOLGA_NIVEL = 5
+FATOR_MIN = 0.3
+FATOR_MAX = 1.25
+PASSO_CA_COMUM = 3  # 1 de CA (e de ataque) do comum a cada 3 níveis de distância da referência
+CA_COMUM_MIN, CA_COMUM_MAX = -5, 2
+# Teto anti-one-shot: nenhum golpe de inimigo tira mais que esta fração do PV máximo do alvo (bom senso de D&D:
+# dois golpes ainda derrubam, um só não).
+TETO_GOLPE = 0.6
+QTD_DADOS_MAX = 4  # o motor rola no máximo 4 dados por golpe (acao_inimigos._enemy_turn)
 
 # Capanga padrão, para a missão que não declara o seu. O nome serve em qualquer lugar do Multiverso.
 CAPANGA_PADRAO = {"id": "vulto", "nome": "Vulto das Redondezas", "vida": 7, "ca": 12, "ataque": 3, "dado": 6,
@@ -137,3 +154,119 @@ def mover_escolta(mundo: dict) -> list[str]:
                        local=chefe.get("local") or mundo.get("local") or "")
     nomes = ", ".join(str(i.get("nome")) for i in parados)
     return [f"{nomes} {'entra' if len(parados) == 1 else 'entram'} na luta ao lado de {chefe.get('nome') or 'o chefe'}."]
+
+
+# --------------------------------------------------------------------------- eixo nível
+
+
+def nivel_da_mesa(niveis: list[int]) -> int:
+    """Média dos níveis sentados com o máximo (a mesa mista não deixa o herói alto passear; o teto segura os
+    pequenos), de 1 a 20."""
+    vals = [max(1, min(NIVEL_MAX, int(v or 1))) for v in niveis] or [1]
+    media = sum(vals) / len(vals)
+    return max(1, min(NIVEL_MAX, int(round((media + max(vals)) / 2 + 1e-9))))
+
+
+def fator_de_nivel(nivel: int, referencia: int) -> float:
+    """1,0 no nível de referência; nível 1 com referência 15 = 0,30; nível 20 = 1,25."""
+    if not referencia:
+        return 1.0
+    bruto = (int(nivel) + FOLGA_NIVEL) / (int(referencia) + FOLGA_NIVEL)
+    return max(FATOR_MIN, min(FATOR_MAX, bruto))
+
+
+def passo_do_comum(nivel: int, referencia: int) -> int:
+    """Quanto a CA e o ataque do comum andam: (nível − referência) // 3, de −5 a +2."""
+    if not referencia:
+        return 0
+    return max(CA_COMUM_MIN, min(CA_COMUM_MAX, (int(nivel) - int(referencia)) // PASSO_CA_COMUM))
+
+
+def _media_do_golpe(inimigo: dict) -> float:
+    from app.engine.acao_inimigos import _dano_mod
+
+    lados = int(inimigo.get("dado") or 6)
+    qtd = max(1, min(QTD_DADOS_MAX, int(inimigo.get("qtdDados") or 1)))
+    return qtd * (lados + 1) / 2 + _dano_mod(inimigo)
+
+
+def _escalar_dano(inimigo: dict, fator: float) -> None:
+    """Reescreve qtdDados e danoMod para a média do golpe bater média × fator. O golpe segue rolando dados de
+    verdade, e a conta que a mesa mostra (dados + mod) continua honesta."""
+    if fator == 1.0:
+        return
+    lados = int(inimigo.get("dado") or 6)
+    qtd = max(1, min(QTD_DADOS_MAX, int(inimigo.get("qtdDados") or 1)))
+    alvo = _media_do_golpe(inimigo) * fator
+    nova_qtd = max(1, min(QTD_DADOS_MAX, int(round(qtd * fator + 1e-9))))
+    inimigo["qtdDados"] = nova_qtd
+    inimigo["danoMod"] = int(round(alvo - nova_qtd * (lados + 1) / 2 + 1e-9))
+
+
+def nivelar_comum(inimigo: dict, nivel: int, referencia: int) -> None:
+    """O comum (o Correntado) recalibra inteiro: dano e PV pelo fator, CA e ataque pelo passo."""
+    if not referencia or inimigo.get("final") or inimigo.get("nivelado"):
+        return
+    fator = fator_de_nivel(nivel, referencia)
+    passo = passo_do_comum(nivel, referencia)
+    _escalar_dano(inimigo, fator)
+    vida = max(1, int(round(int(inimigo.get("vida") or 1) * fator + 1e-9)))
+    inimigo["vida"] = inimigo["vidaMax"] = vida
+    if inimigo.get("ca"):
+        inimigo["ca"] = max(8, int(inimigo["ca"]) + passo)
+    if inimigo.get("ataque") is not None:
+        inimigo["ataque"] = max(1, int(inimigo["ataque"]) + passo)
+    inimigo["nivelado"] = True
+
+
+def nivelar_chefe(inimigo: dict, nivel: int, referencia: int) -> None:
+    """O chefe não encolhe: só o dano do golpe anda com o nível. PV, CA e ataque ficam."""
+    if not referencia or not inimigo.get("final") or inimigo.get("nivelado"):
+        return
+    _escalar_dano(inimigo, fator_de_nivel(nivel, referencia))
+    inimigo["nivelado"] = True
+
+
+def escala_de_nivel(mundo: dict) -> tuple[int, int]:
+    """(nível da mesa, referência) guardados no mundo na montagem do ato; (0, 0) na mesa sem o eixo nível."""
+    esc = (mundo.get("grupo") or {}).get("escalaNivel") or {}
+    return int(esc.get("nivel") or 0), int(esc.get("referencia") or 0)
+
+
+def nivelar_novo(mundo: dict, inimigo: dict) -> None:
+    """Inimigo que entra depois da montagem (invocado, emboscada): a mesma escala de nível do ato."""
+    nivel, referencia = escala_de_nivel(mundo)
+    if referencia:
+        nivelar_chefe(inimigo, nivel, referencia) if inimigo.get("final") else nivelar_comum(inimigo, nivel, referencia)
+
+
+def aplicar_nivel(mundo: dict, niveis: list[int], referencia: int, teto_golpe: float = 0.0) -> dict:
+    """Eixo nível do ato recém-montado (depois da escala por quantidade). Devolve o que entra em mundo["grupo"]
+    ({"escalaNivel": ...}; vazio sem referência, e aí não toca em nada). O teto vai no mundo comum, que a visão
+    de cada herói copia: vale para todo inimigo da mesa, inclusive os que chegam depois."""
+    if teto_golpe:
+        mundo["tetoGolpe"] = float(teto_golpe)
+    if not referencia:
+        return {}
+    nivel = nivel_da_mesa(niveis)
+    for inimigo in mundo.get("inimigos") or []:
+        if isinstance(inimigo, dict) and not inimigo.get("eco"):
+            nivelar_chefe(inimigo, nivel, referencia) if inimigo.get("final") else nivelar_comum(inimigo, nivel, referencia)
+    return {"escalaNivel": {"nivel": nivel, "referencia": int(referencia), "fator": fator_de_nivel(nivel, referencia)}}
+
+
+def delta_de_furia(mundo: dict, delta: int) -> int:
+    """A Fúria da couraça (±2 no golpe) anda com o mesmo fator do dano, nunca abaixo de 1 em módulo."""
+    nivel, referencia = escala_de_nivel(mundo)
+    if not referencia or not delta:
+        return int(delta)
+    escalado = int(round(abs(int(delta)) * fator_de_nivel(nivel, referencia) + 1e-9))
+    return max(1, escalado) * (1 if delta > 0 else -1)
+
+
+def limite_do_golpe(world: dict) -> int | None:
+    """O máximo que um golpe de inimigo tira deste herói, ou None sem teto (mesa sem a flag)."""
+    fracao = float(world.get("tetoGolpe") or 0)
+    if fracao <= 0:
+        return None
+    return max(1, int(int(world.get("vidaMax") or 1) * fracao))
