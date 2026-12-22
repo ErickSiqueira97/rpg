@@ -1054,7 +1054,13 @@ def custo_do_catalogo(tecnica: dict, sheet: dict) -> dict:
     pago = custo_da_tecnica(tecnica, sheet)
     nota = ""
     if pago != base:
-        motivo = " (reserva marcial)" if str((sheet or {}).get("reserva") or "") == "marcial" else ""
+        reserva = str((sheet or {}).get("reserva") or "")
+        if reserva == "marcial":
+            motivo = " (reserva marcial)"
+        elif area_ofensiva(tecnica):
+            motivo = " (área: +1 PE)"
+        else:
+            motivo = ""
         nota = f"você paga {pago} PE{motivo}"
     return {"custoBase": base, "custoNota": nota}
 
