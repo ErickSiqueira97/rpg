@@ -42,9 +42,10 @@ pública (PR 11). Sem push e sem PR: a publicação é da mesa.
 
 - [x] Item 0: Poço recusado no solo (`8286244`).
 - [x] Doc da fase (este arquivo).
-- [ ] Store: andar da queda, perda e encerramento na saída individual, recorde da mesa.
-- [ ] `torre_marcos.alcance_do_heroi` com a queda pendente.
-- [ ] `app/torre_grupo_saida.py` e os ajustes em `torre_grupo`.
-- [ ] Testes (SQLite + PG).
+- [x] Store: andar da queda, perda e encerramento na saída individual, recorde da mesa (`2db2e88`).
+- [x] `torre_marcos.alcance_do_heroi` com a queda pendente (`2db2e88`).
+- [x] `app/torre_grupo_saida.py` e os ajustes em `torre_grupo` (`7756aef`).
+- [x] Testes (SQLite + PG): `tests/test_torre_grupo_saida.py`, 22 verdes, 0 pulados (`87a011d`).
+- [ ] Mutações (andar da queda, perda, último encerra, alcance com queda pendente).
 - [ ] Vizinhança (Torre ×7, mesas, Krampus), `ruff`, catraca.
 - [ ] RESUMO e checkpoint final.
