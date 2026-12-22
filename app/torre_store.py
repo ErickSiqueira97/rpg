@@ -193,6 +193,25 @@ def _dict(row, campos_json=()) -> dict:
     return saida
 
 
+# PR 08: o que a saída lê da subida (o recorde e o andar da queda moram aqui).
+_CAMPOS_DA_SAIDA = "andar_atual, andar_maximo, turnos, temporada, modalidade, mesa_id, combate_json"
+# PR 08: a última saída individual do grupo encerra a subida com o motivo dela.
+MOTIVO_DA_ULTIMA_SAIDA = {"caido": "queda", "recuou": "recuo"}
+
+
+def _andar_de_saida(row, personagem_id: str, saida: str) -> int:
+    """PR 08 (o alerta do PR 07): o andar em que o herói sai da subida. Quem caiu sai no andar DA LUTA em que caiu
+    (o ``combate_json`` o marca: ``caidos`` no grupo, ``quedaPendente`` no solo), mesmo que a mesa tenha vencido esse
+    andar depois e o ``andar_atual`` já seja o seguinte. Quem recua, conclui ou abandona sai no ``andar_atual``.
+    Sem luta gravada (saída direta pela store), o ``andar_atual``, como antes."""
+    if saida == "caido":
+        combate = _ler(row["combate_json"]) or {}
+        caiu = personagem_id in (combate.get("caidos") or []) or bool(combate.get("quedaPendente"))
+        if caiu and combate.get("andar"):
+            return min(int(combate["andar"]), int(row["andar_atual"]))
+    return int(row["andar_atual"])
+
+
 def chave_runas_marco(temporada: str, personagem_id: str, marco: int) -> str:
     """Chave de idempotência do pagamento do marco na carteira: uma por temporada + herói + marco (a PK do marco)."""
     return f"torre:marco:{temporada}:{personagem_id}:{int(marco)}"
@@ -431,35 +450,46 @@ class TorreStoreMixin:
         if perda is not None and motivo != "queda":
             raise TorreErro("Só a queda perde marcos: recuo e conclusão guardam 100%")
         with self.transaction() as db:
-            row = db.execute("""SELECT andar_atual, andar_maximo, turnos, temporada, modalidade FROM torre_subidas
-                                WHERE id = ? AND estado = 'ativa'""", (subida_id,)).fetchone()
+            row = db.execute(f"SELECT {_CAMPOS_DA_SAIDA} FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
+                             (subida_id,)).fetchone()
             if row is None:
                 raise RevisaoDesatualizada("Subida inexistente ou já encerrada")
-            andar = row["andar_atual"]
-            ativos = [r["personagem_id"] for r in db.execute(
-                "SELECT personagem_id FROM torre_participantes WHERE subida_id = ? AND estado = 'ativo' ORDER BY assento",
-                (subida_id,)).fetchall()]
+            ativos = self._torre_ativos(db, subida_id)
+            saida = SAIDA_POR_MOTIVO[motivo]
             # Quem ainda está de pé sai agora: a mochila real dele perde o que foi gasto na Torre (PR 04, R03).
             # PR 05: e os marcos dele são liquidados ou estacionados, na mesma transação. PR 06: na queda, a perda.
+            # PR 08: quem caiu sai no andar DA QUEDA (``_andar_de_saida``), não no ``andar_atual``.
             for pid in ativos:
-                self._torre_devolver_mochila(db, subida_id, pid, andar, now)
-                self._torre_marcos_na_saida(db, subida_id, pid, SAIDA_POR_MOTIVO[motivo], andar, now)
+                andar_saida = _andar_de_saida(row, pid, saida)
+                self._torre_devolver_mochila(db, subida_id, pid, andar_saida, now)
+                self._torre_marcos_na_saida(db, subida_id, pid, saida, andar_saida, now)
                 if perda is not None:
-                    self._torre_perder_na_queda(db, subida_id, pid, perda, andar, now)
-            db.execute(
-                """UPDATE torre_subidas SET estado = 'encerrada', motivo = ?, encerrada_em = ?, ultima_acao_em = ?,
-                       revisao = revisao + 1 WHERE id = ?""", (motivo, now, now, subida_id))
-            db.execute(
-                """UPDATE torre_participantes SET estado = ?, saiu_em = ?, andar_saida = ?, pv = COALESCE(?, pv)
-                   WHERE subida_id = ? AND estado = 'ativo'""",
-                (SAIDA_POR_MOTIVO[motivo], now, andar, pv_saida, subida_id))
+                    self._torre_perder_na_queda(db, subida_id, pid, perda, andar_saida, now)
+                db.execute(
+                    """UPDATE torre_participantes SET estado = ?, saiu_em = ?, andar_saida = ?, pv = COALESCE(?, pv)
+                       WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'""",
+                    (saida, now, andar_saida, pv_saida, subida_id, pid))
             detalhe: dict = {"motivo": motivo}
             if pv_saida is not None:
                 detalhe["pvSaida"] = int(pv_saida)
-            if recorde:
-                detalhe["recorde"] = self._torre_recorde_da_saida(db, subida_id, row, ativos, now)
-            self._torre_acao(db, subida_id, andar, "encerramento", None, detalhe, None, now)
+            self._torre_fechar_db(db, subida_id, row, motivo, ativos, detalhe, recorde, now)
         return self.torre_subida(subida_id)
+
+    @staticmethod
+    def _torre_ativos(db, subida_id: str) -> list[str]:
+        return [r["personagem_id"] for r in db.execute(
+            "SELECT personagem_id FROM torre_participantes WHERE subida_id = ? AND estado = 'ativo' ORDER BY assento",
+            (subida_id,)).fetchall()]
+
+    def _torre_fechar_db(self, db, subida_id: str, row, motivo: str, ativos: list[str], detalhe: dict,
+                         recorde: bool, now: int) -> None:
+        """Dentro da transação da última saída: a subida encerra, o recorde (se pedido) e a trilha do encerramento."""
+        db.execute(
+            """UPDATE torre_subidas SET estado = 'encerrada', motivo = ?, encerrada_em = ?, ultima_acao_em = ?,
+                   revisao = revisao + 1 WHERE id = ?""", (motivo, now, now, subida_id))
+        if recorde:
+            detalhe["recorde"] = self._torre_recorde_da_saida(db, subida_id, row, ativos, now)
+        self._torre_acao(db, subida_id, row["andar_atual"], "encerramento", None, detalhe, None, now)
 
     def _torre_perder_na_queda(self, db, subida_id: str, personagem_id: str, perda, andar: int, now: int) -> dict:
         """PR 06, dentro da transação da queda: a regra (``perda``) escolhe, entre os marcos abertos lidos AQUI, quais
@@ -471,10 +501,21 @@ class TorreStoreMixin:
 
     def _torre_recorde_da_saida(self, db, subida_id: str, row, ativos: list[str], now: int) -> dict | None:
         """PR 06: o recorde solo da subida que encerra (o andar mais alto vencido e os turnos). Sem andar vencido,
-        nada a registrar. O recorde de grupo (da mesa) é dos PRs 07–09."""
-        if row["modalidade"] != "solo":
-            raise TorreErro("Recorde de grupo é da mesa (PRs 07–09)")
+        nada a registrar.
+
+        PR 08: no grupo, o recorde é da MESA (``dono_id`` = a mesa, o caminho do PR 02) e o elenco é quem COMEÇOU a
+        subida, na ordem dos assentos (desenho: "a mesa identificada pelos heróis dela, elenco que começou a
+        subida"), inclusive quem caiu ou recuou no caminho. Ele não vira recorde individual de ninguém."""
         andar, turnos = int(row["andar_maximo"]), int(row["turnos"])
+        if row["modalidade"] == "grupo":
+            if andar <= 0:
+                return None
+            elenco = [r["personagem_id"] for r in db.execute(
+                "SELECT personagem_id FROM torre_participantes WHERE subida_id = ? ORDER BY assento",
+                (subida_id,)).fetchall()]
+            novo = self._torre_recorde_db(db, temporada=row["temporada"], modalidade="grupo", dono_id=row["mesa_id"],
+                                          andar=andar, turnos=turnos, subida_id=subida_id, elenco=elenco, now=now)
+            return {"andar": andar, "turnos": turnos, "novo": novo, "mesa": row["mesa_id"]}
         if andar <= 0 or not ativos:
             return None
         novo = self._torre_recorde_db(db, temporada=row["temporada"], modalidade="solo", dono_id=ativos[0],
@@ -506,27 +547,46 @@ class TorreStoreMixin:
         return self.torre_subida(subida_id)
 
     def torre_sair_participante(self, subida_id: str, personagem_id: str, *, estado: str, now: int,
-                                pv: int | None = None) -> dict:
-        """Um herói sai sozinho (caiu ou recuou) e a subida segue. Encerrar a subida é decisão do motor."""
+                                pv: int | None = None, perda=None, encerrar_se_vazia: bool = False) -> dict:
+        """Um herói sai sozinho (caiu ou recuou) e a subida segue. Encerrar a subida é decisão do motor.
+
+        PR 08 (a saída individual do grupo), tudo na MESMA transação: quem caiu sai no andar DA QUEDA (o da luta em
+        que caiu, ``_andar_de_saida``), não no ``andar_atual``, que depois da vitória da mesa já é o seguinte (senão
+        o alcance daria a ele o marco do andar em que caiu). ``perda`` (só na queda) é a regra da metade, como no
+        ``torre_encerrar_subida``. ``encerrar_se_vazia``: se ninguém mais fica de pé, a subida encerra aqui mesmo
+        (motivo da saída) com o recorde dela; a decisão "foi o último?" é lida dentro da transação, então duas saídas
+        ao mesmo tempo não deixam uma subida ativa sem ninguém."""
         if estado not in SAIDAS_INDIVIDUAIS:
             raise TorreErro(f"Saída individual desconhecida: {estado}")
+        if perda is not None and estado != "caido":
+            raise TorreErro("Só a queda perde marcos: recuo guarda 100%")
         with self.transaction() as db:
-            row = db.execute("SELECT andar_atual FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
+            row = db.execute(f"SELECT {_CAMPOS_DA_SAIDA} FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
                              (subida_id,)).fetchone()
+            andar = None if row is None else _andar_de_saida(row, personagem_id, estado)
             if row is not None and db.execute(
                     "SELECT 1 FROM torre_participantes WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'",
                     (subida_id, personagem_id)).fetchone():
-                self._torre_devolver_mochila(db, subida_id, personagem_id, row["andar_atual"], now)
-                self._torre_marcos_na_saida(db, subida_id, personagem_id, estado, row["andar_atual"], now)
+                self._torre_devolver_mochila(db, subida_id, personagem_id, andar, now)
+                self._torre_marcos_na_saida(db, subida_id, personagem_id, estado, andar, now)
+                if perda is not None:
+                    self._torre_perder_na_queda(db, subida_id, personagem_id, perda, andar, now)
             mudou = 0 if row is None else db.execute(
                 """UPDATE torre_participantes SET estado = ?, saiu_em = ?, andar_saida = ?, pv = COALESCE(?, pv)
                    WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'""",
-                (estado, now, row["andar_atual"], pv, subida_id, personagem_id)).rowcount
+                (estado, now, andar, pv, subida_id, personagem_id)).rowcount
             if mudou != 1:
                 raise TorreErro("Participante não está de pé numa subida ativa")
             db.execute("UPDATE torre_subidas SET ultima_acao_em = ?, revisao = revisao + 1 WHERE id = ?",
                        (now, subida_id))
-            self._torre_acao(db, subida_id, row["andar_atual"], "saida", personagem_id, {"estado": estado}, None, now)
+            detalhe: dict = {"estado": estado, "andarSaida": andar}
+            if pv is not None:
+                detalhe["pvSaida"] = int(pv)
+            self._torre_acao(db, subida_id, row["andar_atual"], "saida", personagem_id, detalhe, None, now)
+            if encerrar_se_vazia and not self._torre_ativos(db, subida_id):
+                motivo = MOTIVO_DA_ULTIMA_SAIDA[estado]
+                self._torre_fechar_db(db, subida_id, row, motivo, [], {"motivo": motivo, "ultimo": personagem_id},
+                                      True, now)
         return self.torre_subida(subida_id)
 
     def _torre_devolver_mochila(self, db, subida_id: str, personagem_id: str, andar: int, now: int) -> None:
