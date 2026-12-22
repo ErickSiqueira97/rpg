@@ -78,6 +78,7 @@ VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax
           "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
           "sumido", "tamanho", "noAr", "resisteVeneno", "pulso", "piscante", "paredeVento", "forro", "esperanca", "circulo",
           "nevoa", "maldicaoSolta",
+          "pergaminhosProntos",  # reação lida de pergaminho: é de quem leu (app/engine/pergaminhos.py)
           "fugaHeroi", "caca",  # Fase 4.2+4.4: o progresso na fuga e os sinais de caça percebidos são de cada um
           "ofertaInspiracao", "salvaguardaFalhou",  # Fase 2, Prompt 1: a oferta de Inspiração é do herói que rolou
           *SO_DO_HEROI)

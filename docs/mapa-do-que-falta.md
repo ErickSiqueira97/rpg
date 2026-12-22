@@ -346,6 +346,8 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
     ligadas ao SRD; a Arma do Lume é a primeira técnica que chama um aliado) — PR #279.
   - [x] Lote M4: as 39 magias de círculo 3 (9 técnicas novas nas Vias, 19 pergaminhos, 3 técnicas que já existiam
     ligadas ao SRD e 5 juntadas em técnicas de antes) e a Azagaia do Relâmpago — PR #283, reaplicado no PR #318.
+  - [x] Pergaminhos da Loja viram uso único em missão: lidos, disparam a técnica uma vez, sem PE, e não ensinam
+    (decisão do Erick, 22/12) — PR #432.
   - [ ] Lotes M5 a M7: círculos 4 a 9 (as convocações viram técnica que chama um aliado).
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.

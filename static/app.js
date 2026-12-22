@@ -4534,6 +4534,13 @@ function preencherPainel(mundo, resumo, ficha) {
   // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
   const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
   const caido = Boolean(mundo) && mundo.vida != null && !missaoEncerrada(mundo) && Number(mundo.vida) <= 0;
+  // Pergaminho de uso único: "Ler" escreve a ação no campo (como o "Usar" das técnicas) e o motor resolve no envio.
+  const lerPergaminho = caido ? null : (linha) => {
+    const alvos = inimigosEmCombate(mundo);
+    fecharFolha();
+    envioDeAcao.preencher(rpgInventario.textoDeLeitura(linha, alvos.length ? comArtigo(alvos[0]) : ""));
+    document.querySelector("#texto").focus();
+  };
   if (window.rpgInventario && inventario) {
     rpgInventario.renderizar(document.querySelector("#inventario-missao"), {
       inventario,
@@ -4542,12 +4549,13 @@ function preencherPainel(mundo, resumo, ficha) {
       avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e, sem luta, se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       // Bug 16 (15/12): em combate, o detalhe do item diz por que não dá para trocar, em vez de esconder o botão.
-      avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
+      avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar e Ler: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
       // Preparar antes, usar durante (plano de 15/12): no combate, só consumíveis; trocar equipamento fica para depois.
-      acoes: inimigosEmCombate(mundo).length ? { usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }) } : {
+      acoes: inimigosEmCombate(mundo).length ? { ler: lerPergaminho, usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }) } : {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
         desequipar: (slot) => alterarEquipamento("desequipar", { slot }),
         usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }),
+        ler: lerPergaminho,
         descartar: (nome) => acaoMissao("/descartar", { item: nome }),
       },
     });

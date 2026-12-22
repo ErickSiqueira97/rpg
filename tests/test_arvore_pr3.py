@@ -339,10 +339,8 @@ def _guardados(ids):
     return sheet
 
 
-def test_todo_tecnica_da_trilha_tem_pergaminho_de_heranca_fora_da_loja():
-    for tid, tecnica in TECNICAS.items():
-        if tecnica["fonte"] != "via":
-            continue
+def test_toda_tecnica_tem_pergaminho_de_heranca_fora_da_loja():
+    for tid in TECNICAS:
         info = descrever(item_pergaminho_heranca(tid))
         item = ITEMS[info["id"]]
         assert item["mecanica"] == {"ensina": tid, "heranca": True} and item["origem"] == ["heranca"]

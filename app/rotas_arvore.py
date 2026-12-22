@@ -42,6 +42,7 @@ def garantir_arvore(c, user_id: str, character) -> None:
     if not c.settings.feature_arvore or character is None:
         return
     if arvore.tem_arvore(character.sheet or {}):
+        acertar_pergaminhos(c, user_id, character)
         return
     relatorio: dict = {}
 
@@ -63,6 +64,21 @@ def garantir_arvore(c, user_id: str, character) -> None:
                              reason="Migração para a Árvore de Habilidades: técnica sem nó virou Runas",
                              source_type="migracao_arvore", source_id=character.id,
                              key=f"migracao-arvore:{character.id}", now=c.clock())
+
+
+def acertar_pergaminhos(c, user_id: str, character) -> bool:
+    """Uma vez por herói com Árvore, fora de missão (a mochila da missão volta para a ficha no fim): a técnica
+    aprendida por pergaminho no sistema antigo continua dele. True = a ficha mudou e quem chama deve ler de novo."""
+    from app import arvore
+
+    if not c.settings.feature_arvore or not arvore.falta_acertar_pergaminhos(character.sheet or {}):
+        return False
+    if _missao_ativa(c.store, user_id, character.id):
+        return False
+    resultado, _ficha, _mochila = c.store.mutate_character(
+        user_id, character.id,
+        lambda sheet, satchel: arvore.acertar_pergaminhos_antigos(sheet, satchel, c.clock(), c.settings))
+    return bool(resultado.get("ok"))
 
 
 def _heroi(c, request: Request, character_id: str):
