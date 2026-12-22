@@ -1996,6 +1996,7 @@ async function carregarFichas() {
       figura.className = "retrato retrato-cartao";
       const identidade = (ficha.detalhamento && ficha.detalhamento.identidade) || {};
       rpgRetrato.mostrar(figura, (ficha.ficha || {}).retrato || null, {
+        personagemId: ficha.id,
         nome: ficha.rotulo || ficha.nome,
         nivel: ficha.nivel || 1,
         racaId: ficha.racaId,
@@ -2700,7 +2701,7 @@ function renderizarTecnicas(data) {
       classe: identidade.classe || ficha.arquetipo || "",
       peMax: ficha.peMax || 0,
       retrato: window.rpgRetrato ? (figura) => rpgRetrato.mostrar(figura, (ficha.ficha || {}).retrato || null, {
-        nome: ficha.rotulo || ficha.nome, nivel: ficha.nivel || 1, racaId: ficha.racaId, racaNome: identidade.raca || "",
+        personagemId: ficha.id, nome: ficha.rotulo || ficha.nome, nivel: ficha.nivel || 1, racaId: ficha.racaId, racaNome: identidade.raca || "",
         corpo: ficha.corpo || "", classeId: ficha.classeId, classeNome: identidade.classe || ficha.arquetipo,
       }) : null,
     } : null,
@@ -3048,6 +3049,15 @@ function atualizarContadoresHistoria() {
 
 // O corpo escolhido decide se a gravura da raça serve ou se a carta usa o estudo neutro.
 document.querySelectorAll('#ficha-corpo input[name="corpo"]').forEach((radio) => radio.addEventListener("change", atualizarRetratoCriacao));
+
+// A imagem do herói é uma só (bug de 21/12/2026): trocada na Ficha, a lista de heróis, o cabeçalho das Técnicas
+// e qualquer outra figura montada a partir da mesma ficha mostram a nova na hora, sem recarregar a página.
+function propagarRetrato(atualizada) {
+  if (!atualizada || !atualizada.id) return;
+  const retrato = (atualizada.ficha || {}).retrato || null;
+  fichasAtuais = fichasAtuais.map((item) => (item.id === atualizada.id ? { ...item, ficha: { ...(item.ficha || {}), retrato } } : item));
+  if (window.rpgRetrato && rpgRetrato.atualizar) rpgRetrato.atualizar(atualizada.id, retrato);
+}
 
 async function enviarRetrato(personagemId, escolha) {
   if (escolha.arquivo) {
@@ -4696,6 +4706,7 @@ function preencherFichaAventura(ficha, mundo) {
   document.querySelector("#ficha-aventura-titulo").textContent = name;
   if (window.rpgRetrato) {
     const ctxRetrato = {
+      personagemId: ficha.id,
       nome: name,
       nivel: level,
       racaId: ficha.racaId,
@@ -4709,19 +4720,17 @@ function preencherFichaAventura(ficha, mundo) {
     // O aviso fica dentro da ficha: o #status da página fica atrás do <dialog> modal (bug de 20/12/2026).
     const avisoRetrato = document.querySelector("#ficha-aventura-retrato-aviso");
     avisoRetrato.textContent = "";
-    rpgRetrato.montarSeletor(document.querySelector("#ficha-aventura-retrato-seletor"), ctxRetrato, retratoAtual, (escolha) => {
+    // Na Ficha, só "✎ Editar foto" (e a volta à gravura): a imagem atual já é a carta do cabeçalho.
+    rpgRetrato.montarEditarFoto(document.querySelector("#ficha-aventura-retrato-seletor"), ctxRetrato, retratoAtual, (escolha) => {
       avisoRetrato.textContent = escolha.arquivo ? "Enviando a imagem…" : "Trocando o retrato…";
       enviarRetrato(ficha.id, escolha)
         .then((atualizada) => {
           fichaAtual = atualizada;
           atualizarGeneroDaVoz(); // trocou o corpo, a voz do narrador acompanha
           preencherFichaAventura(atualizada, mundo);
-          // A foto nova vale também no topo, sem reload: a ficha da lista ganha a folha atualizada e o HUD redesenha.
-          const daLista = (fichasAtuais || []).find((f) => f.id === atualizada.id);
-          if (daLista && atualizada.ficha) {
-            daLista.ficha = atualizada.ficha;
-            atualizarHudHeroi();
-          }
+          propagarRetrato(atualizada);
+          // A foto nova vale também no topo, sem reload: o HUD redesenha a partir das fichas já propagadas.
+          atualizarHudHeroi();
           avisoRetrato.textContent = "Retrato atualizado.";
         })
         .catch((error) => { avisoRetrato.textContent = error.message; });

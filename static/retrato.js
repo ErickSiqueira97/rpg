@@ -187,8 +187,15 @@
     return carta(raca ? imagemRaca(raca, o.compacto) : estudo, o);
   }
 
+  // A imagem do herói é UMA só (bug de 21/12/2026): a figura montada com contexto.personagemId fica marcada,
+  // e atualizar(id, retrato) redesenha todas as marcadas daquele herói (lista, Ficha, Técnicas) sem reload.
+  var contextos = new WeakMap();
   function mostrar(alvo, retrato, contexto) {
     alvo.replaceChildren();
+    if (contexto && contexto.personagemId) {
+      alvo.dataset.retratoDe = contexto.personagemId;
+      contextos.set(alvo, contexto);
+    }
     var o = opcoesDe(contexto, alvo);
     alvo.classList.toggle("retrato-em-carta", !o.compacto);
     if (retrato && retrato.tipo === "upload" && retrato.url) {
@@ -256,7 +263,54 @@
     });
   }
 
-  // Seletor: o estudo (padrão) ou a imagem do jogador. aoEscolher recebe {galeria: id} ou {arquivo: File}.
+  function atualizar(personagemId, retrato) {
+    if (!personagemId) return;
+    document.querySelectorAll("[data-retrato-de]").forEach(function (fig) {
+      if (fig.dataset.retratoDe === String(personagemId) && contextos.has(fig)) mostrar(fig, retrato || null, contextos.get(fig));
+    });
+  }
+
+  function galeriaPadraoDe(ctx) {
+    var raca = racaComArte(ctx && ctx.racaId, ctx && ctx.corpo);
+    return { raca: raca, id: raca ? "raca:" + raca : "neutro" };
+  }
+
+  // Ficha do herói (21/12/2026): um controle curto no lugar do seletor. A imagem atual é a carta do cabeçalho
+  // da Ficha, então aqui não há miniatura. "✎ Editar foto" abre a escolha de arquivo; com a foto do jogador em
+  // uso, um botão de texto volta à gravura da raça. aoEscolher recebe {galeria: id} ou {arquivo: File}.
+  function montarEditarFoto(alvo, ctx, atual, aoEscolher) {
+    alvo.replaceChildren();
+    var arquivo = document.createElement("input");
+    arquivo.type = "file";
+    arquivo.accept = "image/png,image/jpeg,image/webp";
+    arquivo.hidden = true;
+    var editar = document.createElement("button");
+    editar.type = "button";
+    editar.className = "retrato-editar";
+    var lapis = document.createElement("span");
+    lapis.setAttribute("aria-hidden", "true");
+    lapis.textContent = "✎";
+    editar.append(lapis, " Editar foto");
+    editar.addEventListener("click", function () { arquivo.click(); });
+    arquivo.addEventListener("change", function () {
+      var file = arquivo.files && arquivo.files[0];
+      if (file) aoEscolher({ arquivo: file });
+      arquivo.value = "";
+    });
+    alvo.append(editar, arquivo);
+    if (atual && atual.tipo === "upload" && atual.url) {
+      var padrao = galeriaPadraoDe(ctx);
+      var voltar = document.createElement("button");
+      voltar.type = "button";
+      voltar.className = "retrato-voltar link";
+      voltar.dataset.galeria = padrao.id;
+      voltar.textContent = padrao.raca ? "Usar a gravura da raça" : "Usar o estudo padrão";
+      voltar.addEventListener("click", function () { aoEscolher({ galeria: padrao.id }); });
+      alvo.appendChild(voltar);
+    }
+  }
+
+  // Seletor (criação do herói): o estudo (padrão) ou a imagem do jogador. aoEscolher recebe {galeria: id} ou {arquivo: File}.
   // Com a imagem do jogador em uso, ela aparece ao lado do padrão, marcada, para ninguém achar que não salvou.
   function montarSeletor(alvo, ctx, atual, aoEscolher) {
     alvo.replaceChildren();
@@ -267,8 +321,9 @@
     var botao = document.createElement("button");
     botao.type = "button";
     botao.className = "retrato-opcao";
-    var racaPadrao = racaComArte(ctx && ctx.racaId, ctx && ctx.corpo);
-    var galeriaPadrao = racaPadrao ? "raca:" + racaPadrao : "neutro";
+    var padrao = galeriaPadraoDe(ctx);
+    var racaPadrao = padrao.raca;
+    var galeriaPadrao = padrao.id;
     botao.dataset.galeria = galeriaPadrao;
     botao.setAttribute("aria-pressed", !atual || atual.tipo !== "upload" ? "true" : "false");
     botao.appendChild(carta(racaPadrao ? imagemRaca(racaPadrao, true) : estudo,
@@ -344,5 +399,6 @@
   }
 
   window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar,
-    temImagem: temImagem, prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida };
+    temImagem: temImagem, prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida,
+    montarEditarFoto: montarEditarFoto, atualizar: atualizar };
 })();
