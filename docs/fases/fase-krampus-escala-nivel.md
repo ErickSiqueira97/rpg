@@ -31,10 +31,13 @@ herói de PV 10. A escala de `app/mesa_escala.py` só conta JOGADORES; faltava o
    8 = 0,65; 15 = 1,00; 20 = 1,25 (sobe com moderação). Aplicado à **média do golpe** já com a escala por
    quantidade: o motor reescreve `qtdDados` (proporcional, 1 a 4) e `danoMod` para bater a média alvo. O golpe
    continua rolando dados de verdade e a mesa mostra a conta honesta (dados + mod).
-   - Krampus, mesa de 6: 3d10+9 (média 25,5) → nível 1: 1d10+2 (7,5); nível 8: 2d10+6 (17); 15: 3d10+9; 20: 4d10+10 (32).
+   - Krampus, mesa de 6 (3d10 + 7 + 3 da quantidade = média 26,5) → nível 1: 1d10+2 (7,5); nível 8: 2d10+6 (17);
+     15: 3d10+10 (o de hoje); 20: 4d10+11 (33).
 5. **Correntados** (os 3 caminhos) recalibram dano pelo mesmo fator, **PV** pelo fator de PV
    (`clamp((nivel + 5) / (ref + 5), 0.3, 1.25)`, o mesmo) e **CA/ataque** por `(nivel − ref) // 3` limitado a
-   −5..+2 (nível 1: CA 11, +3; nível 8: CA 13, +5; 15: CA 16, +8; 20: CA 17, +9).
+   −5..+2 (nível 1: CA 11, +3; nível 8: CA 13, +5; 15: CA 16, +8; 20: CA 17, +9). O eixo nível vem **depois** da
+   quantidade (o Correntado da frente com 2 heróis: 31 PV no 15, 9 no 1); o invocado segue sem escala por quantidade,
+   como sempre, e ganha só o eixo nível.
 6. **Fúria** da couraça: o ±2 escala pelo mesmo fator (nível 1: ±1).
 7. **Teto anti-one-shot** `TETO_GOLPE = 0.6`: nenhum golpe de inimigo (ataque, crítico, oportunidade, ação especial)
    tira mais que 60% do PV máximo do alvo (mínimo 1). Vale para todo inimigo da mesa com a flag, inclusive invocados.
@@ -60,7 +63,8 @@ herói de PV 10. A escala de `app/mesa_escala.py` só conta JOGADORES; faltava o
 ## Checkpoint (vivo)
 
 - [x] Validação do código + doc da fase (este arquivo) — 1º commit
-- [ ] `app/mesa_escala.py`: eixo nível (fator, nivelar chefe/comum, teto)
-- [ ] Flag no `AtoGrupo` + Krampus + montagem/invocação/emboscada + Fúria
-- [ ] Teto em `_enemy_turn` e `acao_especial`
-- [ ] Testes + verificação
+- [x] `app/mesa_escala.py`: eixo nível (fator, nivelar chefe/comum, teto)
+- [x] Flag no `AtoGrupo` + Krampus + montagem/invocação/emboscada + Fúria
+- [x] Teto em `_enemy_turn` e `acao_especial`
+- [x] Testes `tests/test_krampus_escala_nivel.py` (20) — commit do motor
+- [ ] Verificação ampla (suíte, ruff, catraca)

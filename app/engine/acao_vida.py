@@ -265,6 +265,17 @@ def _risk_damage(seed: str, label: str, level: int) -> int:
     return sum(roll_die(rng, sides) for _ in range(count)) + bonus
 
 
+def teto_do_golpe(world: dict, dano: int) -> tuple[int, bool]:
+    """Teto anti-one-shot da mesa que o declara (o Krampus; app/mesa_escala.TETO_GOLPE): nenhum golpe de inimigo
+    tira mais que a fração do PV máximo do alvo. Devolve (dano, cortou). Sem a chave no mundo, o dano passa inteiro."""
+    from app.mesa_escala import limite_do_golpe
+
+    limite = limite_do_golpe(world)
+    if limite is None or int(dano) <= limite:
+        return int(dano), False
+    return limite, True
+
+
 def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bool, sheet: dict | None = None) -> None:
     amount = max(0, int(amount))
     if amount > 0:

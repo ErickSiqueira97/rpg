@@ -179,6 +179,9 @@ class RodadaDaMesa:
         # A escala do tamanho do grupo (Fase 4.2+4.4, app/mesa_escala.py), antes dos Ecos, que já são um por herói.
         mesa_escala.aplicar(mundo, n, {f: sum(1 for h in herois.values() if h.get("local") == f) for f in frentes},
                             mesa_missoes.capanga(script.id))
+        # O eixo nível (só na mesa que declara a referência, o Krampus): depois da quantidade, antes dos Ecos.
+        escala_nivel = mesa_escala.aplicar_nivel(mundo, [int((fichas[u].sheet or {}).get("nivel") or 1) for u in ordem],
+                                                 ato.nivel_referencia, ato.teto_golpe)
         for uid, heroi in herois.items():
             caca.lembrar(self.db, uid, script.id, heroi)
         # Ecos pessoais: cada herói encontra os seus, na frente onde ele começa.
@@ -206,6 +209,8 @@ class RodadaDaMesa:
                                             if e.get("estado") == "perdoado")
         # "n" fica fixo no ato: quem sai no meio não muda o chefe, os reforços nem o prêmio.
         mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes], "n": n}
+        if escala_nivel:
+            mundo["grupo"]["escalaNivel"] = escala_nivel
         juntar_diario(mundo, dados.get(CAMPO_DIARIO))
         return mundo
 
