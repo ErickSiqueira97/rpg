@@ -137,8 +137,11 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 @keyframes hud-mudou { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 70%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @keyframes hud-desceu { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 60%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
-/* Narração: a única área que rola. */
-#jogo .log-moldura { flex: 1 1 auto; min-height: 7rem; display: flex; flex-direction: column; }
+/* Narração: a única área que rola. A moldura (a caixa de filetes) acompanha o texto e fica junto da ação
+   (margin-top: auto): o que sobra da coluna é papel liso ACIMA dela, nunca uma caixa vazia gigante (QA do Erick de
+   22/12: na abertura a moldura ocupava a coluna toda com 200–320 px vazios em volta do "O narrador está pensando").
+   Com muito texto ela encolhe até a altura disponível (mínimo 7rem) e o #log rola por dentro. */
+#jogo .log-moldura { flex: 0 1 auto; min-height: 7rem; display: flex; flex-direction: column; margin-top: auto; }
 #jogo .log-moldura > #log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
 /* Narração ancorada embaixo (item 6 do Erick, 21/12): com poucos turnos, o texto ficava no topo da
    moldura e sobrava uma faixa vazia grossa no meio da tela até a área de ação espremida no fundo.
@@ -2318,7 +2321,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   /* Playtest de 15/12: em combate, no 360×640, sobravam ~7rem para a narração e o texto ficava cortado numa caixa
      pequena. A narração ganha pelo menos 45% da tela; o que não cabe acima dela (HUD, painel de combate) sobe com
      a rolagem da coluna, e a ação continua presa embaixo. */
-  #jogo .log-moldura { min-height: max(7rem, 45dvh); }
+  /* 22/12: o mínimo de 45% vale só em combate (o caso do playtest); fora dele a moldura acompanha o texto. */
+  #jogo:has(#cena-combate:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
   body[data-teclado] #jogo :is(.cena, .cena-estado, .jogo-folhas, .atalhos, .cena-combate) { display: none !important; }
   body[data-teclado] #jogo .topo #meta-jogo { display: none; }
 }
