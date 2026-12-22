@@ -118,7 +118,9 @@ export function linhasDoResumo(r) {
   else linhas.push(`D20: ${r.natural}`);
   for (const m of r.modificadores || []) linhas.push(`${m.rotulo}: ${sinal(m.valor)}`);
   if (r.total != null) linhas.push(`Total: ${r.total}`);
-  if (r.cd != null && !r.efeito) linhas.push(`${r.alvo || "CD"}: ${r.cd}`);
+  // Contra o chefe sem o segredo só o 20 natural decide: a mesa diz a regra, não uma CD que não conta.
+  if (r.soNatural) linhas.push("Precisa: 20 natural (bônus e CD não contam)");
+  else if (r.cd != null && !r.efeito) linhas.push(`${r.alvo || "CD"}: ${r.cd}`);
   if (r.resultado && !r.efeito) {
     let res = r.resultado === "sucesso" ? (r.alvo === "CA" ? "Acerto" : "Sucesso") : (r.alvo === "CA" ? "Erro" : "Falha");
     if (r.critico) res = "Crítico";
@@ -144,7 +146,7 @@ export function placarDoResumo(r) {
     else if (r.resultado === "sucesso") { veredito = ataque ? "Acerto" : "Sucesso"; tom = "sucesso"; }
     else { veredito = ataque ? "Erro" : "Falha"; tom = "falha"; }
   }
-  const contra = r.cd != null ? `contra ${r.alvo || "CD"} ${r.cd}` : "";
+  const contra = r.soNatural ? "precisa de 20 natural" : r.cd != null ? `contra ${r.alvo || "CD"} ${r.cd}` : "";
   const dano = r.dano ? `Dano ${r.dano}` : "";
   const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
   // Fase 0 (dado peça única): o número grande é a face do dado; o total vai na soma ao lado.

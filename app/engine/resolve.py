@@ -206,12 +206,24 @@ def resolve_action(
             resposta = oferta_inspiracao.responder(character, world, sheet, action, seed)
         if resposta is not None:
             resposta["mesa"] = montar_pedido(registro, seed, resposta.get("rolagem"))
-            return resposta
+            return _no_genero(resposta, character)
     res = _resolver(character=character, world=world, action=action, intent=intent, seed=seed, mode=mode,
                     profile=profile, abertura=abertura, now=now)
     if not abertura:
         ficha = res.get("sheet")
         oferta_inspiracao.oferecer(res, ficha if isinstance(ficha, dict) else (character.sheet or {}))
+    return _no_genero(res, character)
+
+
+def _no_genero(res: dict, character) -> dict:
+    """As linhas do motor no gênero do corpo escolhido ("ataca você caída"; reteste do Bambu, 22/12)."""
+    from app.genero import ajustar, feminino
+
+    sheet = character.sheet or {}
+    if feminino(sheet) and isinstance(res.get("linhas"), list):
+        res["linhas"] = [ajustar(linha, sheet) for linha in res["linhas"]]
+        if isinstance(res.get("mundo"), dict) and isinstance(res["mundo"].get("ultimaLinhas"), list):
+            res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     return res
 
 
@@ -353,10 +365,23 @@ def _resolve_action_padrao(
     if not abertura:
         _npc_hook(res, character=character, action=action, intent=intent, seed=seed)
         _fuga_e_caca(res, character, action)
+        _passagem_barrada(res, action)
     _mark_engine_progress(res.get("mundo") or {})
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
+
+
+def _passagem_barrada(res: dict, action: str) -> None:
+    """Tentou passar pelo chefe sem conversa nem luta: o motor diz que ele segue barrando (app/engine/chefe.py)."""
+    from app.engine.chefe import passagem_barrada
+
+    if not isinstance(res.get("mundo"), dict):
+        return
+    linha = passagem_barrada(res["mundo"], action, res.get("rolagem"))
+    if linha:
+        res["linhas"] = [*(res.get("linhas") or []), linha]
+        res["mundo"]["ultimaLinhas"] = list(res["linhas"])
 
 
 def _fora_da_luta(res: dict) -> None:
@@ -531,6 +556,10 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     intent = _sanity_intent(intent, c.folded, c.sheet)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
+    # Ponto de interesse examinado "sem teste": o motor pede o teste da pista (app/pontos.py, reteste do Bambu).
+    from app.pontos import teste_do_ponto
+
+    c.intent = teste_do_ponto(world, c.action, c.intent)
     # O chefe é o passo da vez e o jogador fala com ele: é a tentativa de convencê-lo (app/engine/chefe.py).
     from app.engine.chefe import abordagem_ao_chefe
 
@@ -740,8 +769,10 @@ def _testar(c) -> dict:
         _gastar_acao(res, "teste")
     if alvo:
         chefe.depois_da_tentativa(c.character, res, alvo, c.seed, c.mode, c.profile)
-    # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo).
-    res["vezDoInimigo"] = True
+    # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo). Exceção: a conversa com o
+    # chefe falhou e a heroína venceu a iniciativa (ou empatou): a luta começa e a próxima ação é dela.
+    mundo = res["mundo"] if isinstance(res.get("mundo"), dict) else c.world
+    res["vezDoInimigo"] = not (isinstance(mundo, dict) and mundo.pop("vezDoHeroi", False))
     return res
 
 
