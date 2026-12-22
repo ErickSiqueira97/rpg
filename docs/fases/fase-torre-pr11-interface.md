@@ -52,7 +52,7 @@ e sem PR**: a publicação é da mesa. O checkpoint de cada etapa também fica e
 - [x] Etapa 3: grupo (`054c666`).
 - [x] Etapa 4: direitos dos marcos como conquista derivada (commit "Torre PR 11: direitos dos marcos...").
 - [ ] Etapa 5: checador nos 3 tamanhos.
-- [ ] RESUMO.md.
+- [x] RESUMO.md (com a etapa 5 nomeada como pendente).
 
 ## Divergências e leituras (nomeadas)
 
@@ -63,3 +63,5 @@ e sem PR**: a publicação é da mesa. O checkpoint de cada etapa também fica e
   leem pelo caminho de hoje. A conquista é da **conta** (como as outras), não do herói.
 - **Painel antes da etapa 4:** o painel foi escrito junto da tela solo (mesmo arquivo `static/torre.js`), então a
   etapa 4 ficou só com os direitos.
+- **Pin do `grupo.js`:** a etapa 2 subiu `grupo.js?v=32` → `33`; `tests/test_sala_fecha_pra_todos.py` prendia o 32 e
+  passou a conferir o 33 (o teste continua exato).

@@ -17,5 +17,7 @@ Checkpoint curto para retomar depois de um restart. O detalhe é `docs/fases/fas
   Vizinhança (Torre + grupo/mesa/liga/rankings/economia/perfil, SQLite): **540 verdes, 94 skips (PG)**; ruff limpo;
   catraca exit 0.
 - [ ] Etapa 5 — `scripts/ux/checar-torre.mjs` nos 3 tamanhos (não começado; retomada da conta 2 parou antes dele).
-- [ ] RESUMO.md da PR 11 (o RESUMO.md da raiz ainda é o do PR 10).
+- [x] RESUMO.md do PR 11 escrito (etapa 5 nomeada como pendente). Pin `grupo.js?v=33` corrigido em
+  `tests/test_sala_fecha_pra_todos.py` (a etapa 2 subiu o pin; o teste prendia o 32).
+- Suíte inteira: rodando na hora deste commit (o placar vai no fim do RESUMO).
 - Servidor local da sessão anterior: porta 8791, banco `/tmp/torre11/db/rpg.sqlite` (pode não existir mais).
