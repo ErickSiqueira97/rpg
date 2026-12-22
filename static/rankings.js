@@ -51,7 +51,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=7" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=8" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -297,12 +297,13 @@ function duelo(eu) {
   return botao;
 }
 
-export function minhaPosicao(eu) {
+export function minhaPosicao(eu, guildaEl) {
   const caixa = el("section", { className: "rk-minha", ariaLabel: "Minha posição" });
   const liga = eu && eu.liga;
   if (!liga) {
     caixa.append(el("h3", { textContent: "Minha posição" }),
       el("p", { className: "rk-minha-vazio", textContent: "A Liga Ranqueada começa com a temporada. Até lá, veja onde você está nos outros rankings." }));
+    if (guildaEl) caixa.append(guildaEl);
     return caixa;
   }
   // O carrossel já mostra a liga, os pips e quanto falta: aqui fica o que é só seu (posição, rival, escudos, últimas 5).
@@ -331,6 +332,7 @@ export function minhaPosicao(eu) {
     jogar,
   ].filter(Boolean));
   if (liga.recrutaProtegido) caixa.append(el("p", { className: "rk-minha-nota", textContent: "No Recruta da Guilda, derrota não tira Fragmento." }));
+  if (guildaEl) caixa.append(guildaEl);
   return caixa;
 }
 
@@ -518,6 +520,8 @@ async function trocarRecorte(valor) {
 // A Guilda do herói escolhido (decisão do Erick, 21/12 22:04): o rank da Guilda e o "Pedir reavaliação" moram
 // aqui, junto da liga — os botões saíram do topo de Aventuras. Quem sabe do herói é o app.js, pelas pontes
 // window.rpgGuildaDoHeroi/rpgPedirReavaliacao; sem ponte ou sem herói escolhido, o bloco não nasce.
+// Desde 22/12 (QA do Erick no computador) o bloco é uma FAIXA dentro do cartão Minha posição, não um
+// cartão irmão: sozinho, ele era uma caixa quase vazia (título + uma linha, 97 px) ocupando a coluna.
 export function blocoGuilda() {
   if (typeof window.rpgGuildaDoHeroi !== "function" || typeof window.rpgPedirReavaliacao !== "function") return null;
   if (!window.rpgGuildaDoHeroi()) return null;
@@ -551,8 +555,8 @@ export async function montar(host) {
   estado.eu = eu;
   estado.ligas = ligas;
   const host_ligas = el("div", { className: "rk-ligas" });
-  // Minha posição e a Guilda andam juntas: no computador, o par é a peça presa da coluna esquerda.
-  const lado = el("div", { className: "rk-lado" }, [minhaPosicao(eu), blocoGuilda()]);
+  // Minha posição (com a faixa da Guilda dentro) é a peça presa da coluna esquerda no computador.
+  const lado = el("div", { className: "rk-lado" }, [minhaPosicao(eu, blocoGuilda())]);
   const coluna = el("div", { className: "rk-coluna-liga" }, [cabecalho(info.temporada, eu && eu.liga), host_ligas, lado]);
   const area = el("div", { className: "rk-area-lista" });
   raiz.replaceChildren(coluna, area);

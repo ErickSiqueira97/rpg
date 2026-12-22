@@ -157,8 +157,9 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-minha-rotulo { margin: 0; color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); }
 .rk-minha-sub, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 /* A Guilda do herói (21/12 22:04): rank e "Pedir reavaliação" sob Minha posição, separados por uma linha —
-   sem segundo cartão em volta (Regra 10). */
-.rk-guilda { display: grid; gap: 0.5rem; padding: var(--espaco); border-top: 1px solid var(--ouro); }
+   sem segundo cartão em volta (Regra 10). Desde 22/12 a faixa mora DENTRO do cartão Minha posição
+   (QA do Erick: como cartão irmão, era uma caixa quase vazia de 97 px só com título e uma linha). */
+.rk-guilda { display: grid; gap: 0.5rem; padding: var(--espaco) 0 0; border-top: 1px solid var(--ouro); }
 .rk-guilda-rank { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 .rk-guilda-reavaliar { justify-self: start; margin: 0; }
 .rk-minha-linha { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--espaco-grupo); }
