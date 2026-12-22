@@ -79,7 +79,9 @@ Achados do Erick jogando no desktop (21/12 21:38–21:45, prints anotados da Lon
 - [x] prints de antes (desktop + celular) e medições
 - [x] correções aplicadas (só `static/ux.css`)
 - [x] verificação: focados + vizinhança, ruff, catraca, checar-jogo/checar-hud, prints depois
-- [ ] PR aberto + op na fila
+- [x] PR aberto + op na fila
+
+PR #378 (head `6b3a756`), op `merge-378-tela-missao` na fila (`aguardando_ci`).
 
 Correções: item 5 (respiro direito + `scrollbar-gutter` no painel), item 6 (log ancorado embaixo:
 texto da missão curta foi de y=381 pra y=604, colado na área de ação), item 7 (fundo da caixa de
