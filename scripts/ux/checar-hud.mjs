@@ -8,7 +8,7 @@
 //   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar;
 //   - as moedas (Diamantes e Runas) aparecem em toda largura, do celular ao computador, e com o tamanho de 21/12
 //     (chip de 30 px no celular e 42 px do tablet em diante, com ícone de 24 px), dentro de um toque de 44 px.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-hud.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";

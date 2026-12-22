@@ -6,7 +6,7 @@
 //       sem estourar o cabeçalho nem a largura da tela;
 //   (c) a seção "Retrato e corpo" não tem as duas miniaturas nem o texto de instrução, só "✎ Editar foto";
 //   (d) o corpo do boneco é uma pílula segmentada só (opções sem borda própria) e a troca chega ao servidor.
-//   DATABASE_PATH=/tmp/rpg-ficha-foto.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ficha-foto.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-ficha-foto.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";

@@ -2,7 +2,7 @@
 // faixa larga e espremia a narração. Em 360×640, 412×892 e 1366×768, nos temas claro e escuro, confere que ele cabe
 // numa linha, tem a largura do conteúdo, não move a narração, e que "Ver ficha" abre a folha da criatura.
 // A resposta de /api/bestiario é de mentira; o aviso sai do verificarNovas de verdade.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-bestiario-aviso.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";

@@ -3,7 +3,7 @@
 // Confere a cada turno: só quem tem a vez vê o campo de jogada, o placar dos dois lados mostra a mesma vida,
 // a vez passa para o outro sem recarregar a página (a tela espia o duelo), e no fim um vê Vitória e o outro
 // Derrota. Falha também com erro de JavaScript ou rolagem para o lado.
-//   DATABASE_PATH=/tmp/rpg-duelo.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-duelo.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-duelo-ao-vivo.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";

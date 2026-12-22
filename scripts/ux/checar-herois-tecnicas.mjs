@@ -18,7 +18,7 @@
 //     o painel no computador, com o respiro mantido;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-herois-tecnicas.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";
