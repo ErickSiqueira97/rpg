@@ -1,5 +1,5 @@
 // Painel de Rankings (Fase 1): a aba Rankings em 360×640, 412×892 e 1280×800, claro e escuro. Falha se:
-//   - algo vazar para o lado, ou um rótulo das 5 abas do lobby ficar cortado;
+//   - algo vazar para o lado, ou um rótulo das 6 abas do lobby ficar cortado (a Torre entrou no PR 11);
 //   - faltar o carrossel das ligas (7 cartões), Minha posição, as 6 abas ou os 4 recortes;
 //   - houver <select> ou <table> no painel, ou palavra da divisão antiga (Bronze, gemas);
 //   - a minha linha, fora da tela, não ficar presa no pé da lista (e não sumir quando aparece);
@@ -83,7 +83,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     };
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
-  ok(m.abasLobby === 5 && !m.cortados.length, `${tag}: 5 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
+  ok(m.abasLobby === 6 && !m.cortados.length, `${tag}: 6 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
   if (w < 768) ok(m.rotulosOcultos && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e rótulo só na aba ativa`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);

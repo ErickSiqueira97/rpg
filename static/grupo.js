@@ -324,6 +324,12 @@
     $("#grupo-sozinho").hidden = !(d.estado === "ativo" && d.sozinho && !d.sozinhoDecidido);
     if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = avisoSalaFechada(d);
     fimAmigos(d);
+    // Torre Infinita (PR 11): a mesa da Torre não joga aqui. Quando a subida nasce dela, todos vão para a Torre.
+    if (d.torre && d.torre.subidaId && d.estado === "lobby" && window.rpgTorre) {
+      $("#grupo-voltar").click();
+      window.rpgTorre.abrir();
+      return;
+    }
     if (d.estado === "lobby") saguao(d);
     if (d.estado === "ativo") {
       const texto = $("#grupo-texto");
@@ -468,7 +474,7 @@
     liga(d);
     const iniciar = $("#grupo-iniciar");
     iniciar.hidden = !d.anfitriao;
-    iniciar.textContent = "Começar " + que(d);
+    iniciar.textContent = d.torre ? "Subir a Torre" : "Começar " + que(d);
     iniciar.disabled = aceitos.length < (d.minimo || 2);
     iniciar.title = iniciar.disabled ? "Precisa de pelo menos " + (d.minimo || 2) + " prontos" : "";
     // O title não aparece no toque: o motivo fica escrito na tela.

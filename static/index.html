@@ -181,6 +181,7 @@
     </header>
     <nav class="lobby-nav" aria-label="Telas do lobby">
     <div role="tablist" class="lobby-abas" aria-label="Telas do lobby">
+      <button type="button" role="tab" id="tela-tab-torre" aria-controls="tela-torre" aria-selected="false" data-tela="torre"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 21V9l-1.5-2V3.5h2v1.5h2V3.5h3v1.5h2V3.5h2V7L16 9v12"/><path d="M5.5 21h13"/><path d="M10.5 21v-3.5a1.5 1.5 0 0 1 3 0V21"/><path d="M11 12.5h2"/></svg><span class="lobby-aba-rotulo">Torre</span></button>
       <button type="button" role="tab" id="tela-tab-herois" aria-controls="tela-herois" aria-selected="true" data-tela="herois"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h1.5A6.25 6.25 0 0 1 19 19.75v.75"/></svg><span class="lobby-aba-rotulo">Heróis</span></button>
       <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
@@ -454,6 +455,10 @@
         <ul id="amigos-bloqueados" class="amigos-lista"></ul>
       </details>
     </section>
+    </div>
+    <div role="tabpanel" id="tela-torre" class="lobby-tela" aria-labelledby="tela-tab-torre" hidden>
+      <h2 class="visually-hidden">Torre Infinita</h2>
+      <p class="muted torre-carregando">Abrindo a Torre…</p>
     </div>
     <div role="tabpanel" id="tela-rankings" class="lobby-tela" aria-labelledby="tela-tab-rankings" hidden>
       <h2 class="visually-hidden">Rankings</h2>
@@ -1265,9 +1270,10 @@
   <script defer src="/static/cota.js?v=1"></script>
   <script defer src="/static/app.js?v=115"></script>
   <script defer src="/static/duelos.js?v=36"></script>
-  <script defer src="/static/grupo.js?v=32"></script>
+  <script defer src="/static/grupo.js?v=33"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=9"></script>
+  <script defer src="/static/torre-entrada.js?v=1"></script>
 </body>
 </html>

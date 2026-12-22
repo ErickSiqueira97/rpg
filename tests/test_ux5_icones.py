@@ -22,7 +22,7 @@ def test_cinco_icones_na_grade_de_24_com_cabecas_em_circle():
     html = _ler("index.html")
     # Fase 4.1: a aba Saga saiu (as sagas moram em Aventuras). Fase 4.2+4.4: a aba Campanha também.
     assert 'id="tela-tab-saga"' not in html and 'id="tela-tab-grupo"' not in html
-    for tela in ("herois", "aventuras", "duelos", "amigos", "rankings"):
+    for tela in ("torre", "herois", "aventuras", "duelos", "amigos", "rankings"):
         corpo = _icone(html, tela)
         assert not re.search(r"a[\d.]+ [\d.]+ 0 1 0 0\.01 0", corpo), tela  # nada de cabeça em arco
     assert _icone(html, "herois").count("<circle") == 1

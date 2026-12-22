@@ -363,9 +363,9 @@ def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
         assert "innerHTML" not in js and "Notification" not in js and "serviceWorker" not in js
     assert "/api/amigos/avisos" in amigos and "/api/salas/entrar" in amigos and "?sala=" in grupo
     assert "/iniciar" in grupo  # começa pela rota que já existia
-    # Barra de baixo do celular com uma coluna por aba.
+    # Barra de baixo do celular com uma coluna por aba (Torre Infinita, PR 11: a 6ª, no canto esquerdo).
     abas = html.split('class="lobby-abas"')[1].split("</div>")[0].count('role="tab"')
-    assert abas == 5 and f"#lobby .lobby-abas {{ display: grid; grid-template-columns: repeat({abas}, minmax(0, 1fr))" in css
+    assert abas == 6 and f"#lobby .lobby-abas {{ display: grid; grid-template-columns: repeat({abas}, minmax(0, 1fr))" in css
 
 
 def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
