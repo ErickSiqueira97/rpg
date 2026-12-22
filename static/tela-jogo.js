@@ -75,10 +75,36 @@ export function chaveDoDeck(personagemId, partida) {
   return String(personagemId) + "|" + String(partida || "");
 }
 
+// Árvore (Lote A1, PR4): com a flag ligada, o painel Técnicas da partida é a MESMA teia do hub, em modo uso — nó
+// aceso → Usar (o mesmo texto que o "Usar" da lista escreve no campo); apagado, só leitura. A lista-deck não aparece.
+const teias = new WeakMap();
+let arvoreModulo = null;
+async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
+  const chave = chaveDoDeck(personagemId, partida);
+  const atual = teias.get(host);
+  if (atual && atual.chave === chave && !recarregar && host.querySelector(".arvore")) {
+    atual.teia.atualizarUso({ pe, alvo, bloqueado });
+    return;
+  }
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=1");
+  const m = await arvoreModulo;
+  const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever, bloqueado,
+    avisar: (texto) => window.say && window.say(texto) });
+  teias.set(host, { chave, teia });
+}
+
 export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
   if (!host) return;
   if (!personagemId) {
     host.replaceChildren(el("p", { className: "muted", textContent: "Seu herói ainda não está na partida." }));
+    return;
+  }
+  if (window.rpgArvoreLigada) {
+    try {
+      await desenharArvore(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar });
+    } catch (erro) {
+      host.replaceChildren(el("p", { className: "muted", textContent: "A Árvore não abriu agora. " + (erro.message || "") }));
+    }
     return;
   }
   try {

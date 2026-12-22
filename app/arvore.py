@@ -520,6 +520,13 @@ def _ja_tem(sheet: dict, no_id: str) -> str:
     return ""
 
 
+MOTIVO_SEM_PONTO = "Sem pontos de Árvore: sobe de nível ou de rank para ganhar."
+
+
+def falta_ponto(sheet: dict, no: dict) -> str:
+    return "" if saldo(sheet) >= no["custo"] else MOTIVO_SEM_PONTO
+
+
 def _barrado_pelo_dip(sheet: dict, no: dict, indice: dict[str, dict]) -> str:
     if not de_outra_via(sheet, no):
         return ""
@@ -532,23 +539,40 @@ def _barrado_pelo_dip(sheet: dict, no: dict, indice: dict[str, dict]) -> str:
     return ""
 
 
-def _barrado_pelo_caminho(sheet: dict, no: dict, attributes: dict | None, indice: dict[str, dict]) -> str:
-    from app.techniques import circulo_maximo, nivel_do_circulo
+def falta_caminho(sheet: dict, no: dict) -> str:
+    """O pré-requisito apagado ("" = aceso ou nó de abertura). Qualquer origem acesa abre o pré-requisito."""
+    from app.techniques import TECNICAS
 
     acesos = sheet["arvore"].get("nos") or {}
     pre = no.get("preRequisito")
     if pre and pre not in acesos:
-        from app.techniques import TECNICAS
-
         return f"Antes, acenda {TECNICAS[pre]['nome'] if pre in TECNICAS else pre}."
-    if no.get("portao"):
-        nome, valor = _valor_do_atributo(sheet, attributes, no["portao"])
-        if valor < int(no["portao"]["minimo"]):
-            return f"A camada {CAMADAS[no['camada']]} pede {nome} {no['portao']['minimo']}; você tem {valor}."
+    return ""
+
+
+def falta_atributo(sheet: dict, no: dict, attributes: dict | None) -> str:
+    """O portão de atributo da camada, no atributo permanente ("" = passa ou a camada não tem portão)."""
+    if not no.get("portao"):
+        return ""
+    nome, valor = _valor_do_atributo(sheet, attributes, no["portao"])
+    if valor < int(no["portao"]["minimo"]):
+        return f"A camada {CAMADAS[no['camada']]} pede {nome} {no['portao']['minimo']}; você tem {valor}."
+    return ""
+
+
+def falta_camada(sheet: dict, no: dict) -> str:
+    """A camada acima do `circulo_maximo()` de hoje ("" = alcançável)."""
+    from app.techniques import circulo_maximo, nivel_do_circulo
+
     if no["camada"] > circulo_maximo(sheet):
         nivel = nivel_do_circulo(sheet, no["camada"])
         return f"Falta fôlego: {'destrava no nível ' + str(nivel) if nivel else 'esta reserva não alcança este círculo'}."
     return ""
+
+
+def _barrado_pelo_caminho(sheet: dict, no: dict, attributes: dict | None, indice: dict[str, dict]) -> str:
+    """Pré-requisito → atributo → camada, nesta ordem (PR3). Partido em três para a tela itemizar o que falta (PR4)."""
+    return falta_caminho(sheet, no) or falta_atributo(sheet, no, attributes) or falta_camada(sheet, no)
 
 
 def _portao_de_mestre(sheet: dict, satchel: dict, camada: int) -> tuple[str, dict | None]:
@@ -573,7 +597,7 @@ def aprender_no(sheet: dict, satchel: dict, attributes: dict | None, no_id: str,
         motivo = "Esse nó não existe na Árvore."
     if not motivo:
         motivo = (_ja_tem(sheet, no["id"])
-                  or ("" if saldo(sheet) >= no["custo"] else "Sem pontos de Árvore: sobe de nível ou de rank para ganhar.")
+                  or falta_ponto(sheet, no)
                   or _barrado_pelo_dip(sheet, no, indice) or _barrado_pelo_caminho(sheet, no, attributes, indice))
     mestre = None
     if not motivo:
