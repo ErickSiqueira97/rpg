@@ -61,3 +61,14 @@ Luta de mesa de alto nível pela escala do jogo (`app/mesa_escala.py`), com a ba
 3. Ato egoísta da mesa cria elo novo; ato generoso conta sino; a conta da couraça segue a fórmula (com o mínimo de 3).
 4. Relógio da Caçada sobe sem progresso, entrega pista nos níveis 2–3, e bater na couraça o avança.
 5. Fúria contida × total pela balança; caído vai pro Saco e pode ser resgatado; conclusão só na escolha final.
+
+---
+
+## ADENDO DO ERICK (21/12 22:06) — O BAIT DA VIDA (SUBSTITUI o "dano zerado")
+
+Ordem direta do Erick: **vai ter um bait — a vida dele diminui sim, mas quando vai zerar ela restaura; só chega a zero se o puzzle for resolvido; e ele NÃO pode resetar depois do puzzle.**
+
+- Antes do puzzle resolvido (couraça de pé): dano real, barra desce; ao chegar a zero, a vida **restaura por completo** em vez de ele cair — quantas vezes for, por regra do servidor, com sinal narrativo (a corrente o segura).
+- Puzzle resolvido (couraça caiu): restauração **desligada pra sempre** — a vida zera de verdade e ele cai; nenhum caminho rearma o reset.
+- A derrota pós-puzzle abre a escolha final explícita, como já desenhado.
+- Arquivo completo da regra + testes exigidos: `ADENDO-ERICK-22H06-MECANICA-BAIT.md` na raiz deste worktree.

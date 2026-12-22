@@ -7,7 +7,7 @@ import time
 from contextlib import asynccontextmanager
 
 from app.moderation import fade_to_black
-from app import caca, mesa_escala, mesa_missoes
+from app import caca, mesa_couraca, mesa_escala, mesa_missoes
 from app.engine import fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
@@ -113,6 +113,7 @@ class NarracaoDaMesa:
                 if dono:
                     rota = llm_route(effective_plan(dono.plan, dono.trial_ends_at, now, dono.pro_ate))
             rolagens, travados, avisos = [], [], []
+            motor_extra: list[str] = []  # o que a regra do ato (a couraça do Krampus) resolveu em cada ação
             mundo_antes = json.loads(json.dumps(mundo))
             resolvidos_rodada: list[dict] = []
             # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): os árbitros dividem
@@ -136,7 +137,8 @@ class NarracaoDaMesa:
                         {"role": "user", "content": format_sheet(ficha) + "\n\n" + format_world(visao) + "\n\nAÇÃO\n" + acao["texto"]},
                     ]
                     bruto = await self._intencao(rota, arbitro, acao["texto"], prazo)
-                    resolvido = resolve_action(character=ficha, world=visao, action=acao["texto"], intent=parse_intent(bruto),
+                    intent = parse_intent(bruto)
+                    resolvido = resolve_action(character=ficha, world=visao, action=acao["texto"], intent=intent,
                                                seed=f"{grupo_id}|{rodada}|{uid}", mode="missao", profile="normal",
                                                abertura=False, now=now)
                     resolvidos_rodada.append(resolvido)
@@ -144,13 +146,16 @@ class NarracaoDaMesa:
                     _guardar_inspiracao(self.store, ficha, resolvido)
                     _devolver(mundo, uid, resolvido["mundo"], frente)
                     avisos.extend(entregar_auxilios(mundo, nomes))  # Palavra de Rumo, Amparo e Gole de Caldo no aliado
+                    if mesa_couraca.ativa(ato):  # o chefe de couraça (app/mesa_couraca.py): guarda e Julgamento por ação
+                        motor_extra += mesa_couraca.apos_acao(mundo, dados, ato, uid, nomes, acao["texto"], intent,
+                                                              resolvido, rodada)
                     onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
                     travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
                     if resolvido.get("mesa"):
                         visual = mesa_equipada(self.store.user_prefs(uid), self.store.owned_cosmetics(uid))
                         rolagens.append({"id": f"{grupo_id}|{rodada}|{uid}", "userId": uid, "nome": ficha.name,
                                          "mesa": resolvido["mesa"], "visual": visual, "ordem": i})
-                linhas_sino = [] if abertura else self._motor_da_mesa(mundo, ato, dados)
+                linhas_sino = [] if abertura else [*motor_extra, *self._motor_da_mesa(mundo, ato, dados, nomes, rodada)]
                 historico = self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 10", (grupo_id,))
                 recente = "\n".join(
                     (f"{nomes.get(m['user_id'], 'Jogador')}: " if m["role"] == "jogador" else ("Narrador: " if m["role"] == "narrador" else "Sistema: "))
@@ -170,7 +175,10 @@ class NarracaoDaMesa:
                 if ato.ecos == "aliados" and aliados is not None:
                     inimigos_txt += f"\nEcos aliados ainda de pé ao lado do grupo: {aliados}"
                 roteiro = (f"ROTEIRO: {historia.title} ({historia.place})\nObjetivo: {historia.objective}\n"
-                           + "\n".join(f"{n}. {b}" for n, b in enumerate(historia.beats, 1)))
+                           + "\n".join(f"{n}. {b}" for n, b in enumerate(historia.beats, 1))
+                           + (f"\n\n{historia.lore}" if historia.lore else ""))  # a bíblia do mestre, como no solo
+                if mesa_couraca.ativa(ato):
+                    inimigos_txt += "\n\n" + mesa_couraca.contexto(ato, dados, nomes, rodada)
                 if abertura:
                     pedido = f"<abertura>\n{historia.abertura or 'Abra a cena com a chegada do grupo.'}\n</abertura>"
                 else:
@@ -232,6 +240,8 @@ class NarracaoDaMesa:
             from app.memory import sincronizar_presenca
 
             sincronizar_presenca(mundo, str(mundo_antes.get("local") or mundo_antes.get("lugar") or ""), patch, acoes_txt)
+            if mesa_couraca.ativa(ato):
+                mesa_couraca.depois_do_patch(mundo, dados, ato, nomes)  # o narrador não fura a couraça nem o Saco
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
             proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
@@ -284,7 +294,7 @@ class NarracaoDaMesa:
                 elif caidos:
                     estado, final = "encerrado", "derrota"
                     self._liga_fechar(grupo, dados, "derrota", now)
-                    self._mensagem(grupo_id, rodada, "sistema", None, f"Todos os heróis caíram. Fim da {que}.", now)
+                    self._mensagem(grupo_id, rodada, "sistema", None, campanha.derrota or f"Todos os heróis caíram. Fim da {que}.", now)
                     resultado = "fim"
                 self.db.execute(
                     """UPDATE grupos SET world_json = ?, rolagens_json = ?, dados_json = ?, round = ?, ato = ?, state = ?, resultado = ?,
@@ -384,9 +394,11 @@ class NarracaoDaMesa:
         if mesa_missoes.e_missao(campanha):
             mesa_missoes.registrar_derrota(self, grupo_id, fichas, mundo, now)
 
-    def _motor_da_mesa(self, mundo: dict, ato, dados: dict) -> list[str]:
-        """O que o motor resolve depois das ações de todos: a escolta do chefe, o reforço dele e a fuga da mesa."""
-        return [*mesa_escala.mover_escolta(mundo), *self._invocar(mundo, ato, dados), *fuga.conferir_mesa(mundo)]
+    def _motor_da_mesa(self, mundo: dict, ato, dados: dict, nomes: dict | None = None, rodada: int = 0) -> list[str]:
+        """O que o motor resolve depois das ações de todos: a regra do ato (a Caçada e a couraça do Krampus), a escolta
+        do chefe, o reforço dele e a fuga da mesa."""
+        regra = mesa_couraca.apos_rodada(mundo, dados, ato, nomes or {}, rodada) if mesa_couraca.ativa(ato) else []
+        return [*regra, *mesa_escala.mover_escolta(mundo), *self._invocar(mundo, ato, dados), *fuga.conferir_mesa(mundo)]
 
     def _invocar(self, mundo: dict, ato, dados: dict) -> list[str]:
         """O invocador (o sino) chama um Eco por rodada até cair. Cada Eco perdoado segura uma chamada."""
@@ -497,6 +509,7 @@ class NarracaoDaMesa:
             itens_heroi = [] if campanha.id in ja_recebidas else itens
             if itens:
                 sheet[CAMPO_CAMPANHAS_PREMIADAS] = list(dict.fromkeys([*ja_recebidas, campanha.id]))[-100:]
+            sheet, selo = _selo_da_campanha(sheet, campanha) if ultimo else (sheet, "")
             primeira_vez = vezes_concluido(ficha.sheet or {}, chave_ato) == 0
             sheet, achado = _achado_epico_grupo(sheet, f"epico:grupo:{grupo_id}:{uid}{sufixo}", rank_ato, ultimo,
                                                 primeira_vez=primeira_vez, nivel=int((ficha.sheet or {}).get("nivel") or 1),
@@ -511,7 +524,8 @@ class NarracaoDaMesa:
             diamantes = int((pago.get("valores") or {}).get("diamantes") or 0)
             ganhos = [linha_xp, f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
                       *([linha_diamantes({"valor": diamantes, "origem": ORIGEM_DIAMANTES["grupo"]})] if diamantes else []),
-                      *[i["nome"] for i in itens_heroi], *([achado["nome"]] if achado and achado.get("nome") else [])]
+                      *[i["nome"] for i in itens_heroi], *([selo] if selo else []),
+                      *([achado["nome"]] if achado and achado.get("nome") else [])]
             with self.store._lock, self.db:
                 self._mensagem(grupo_id, rodada, "sistema", None, f"Recompensa de {ficha.name}: " + ", ".join(ganhos) + ".", now)
             if achado:
@@ -530,6 +544,19 @@ class NarracaoDaMesa:
                     mochila["inventario"] = inventario + [nome]
                     return {"ok": True}
                 self.store.mutate_satchel(uid, ficha.id, entregar)
+
+
+def _selo_da_campanha(sheet: dict, campanha: CampanhaGrupo) -> tuple[dict, str]:
+    """O exclusivo de mesa da campanha (selo ou título, nunca poder), uma vez por herói, no padrão das missões em mesa
+    (app/mesa_missoes.py). Devolve a ficha e o nome do selo novo ("" se já tinha ou se a campanha não declara)."""
+    from app.mesa_missoes import CAMPO_SELOS
+
+    nome = str((campanha.selo_mesa or {}).get("nome") or "")
+    selos = [s for s in sheet.get(CAMPO_SELOS) or [] if isinstance(s, dict)]
+    if not nome or any(s.get("nome") == nome for s in selos):
+        return sheet, ""
+    tipo = str(campanha.selo_mesa.get("tipo") or "selo")
+    return {**sheet, CAMPO_SELOS: [*selos, {"nome": nome, "tipo": tipo, "de": campanha.id}]}, nome
 
 
 def _achado_epico_grupo(sheet: dict, semente: str, rank: str, ultimo: bool, *, primeira_vez: bool = True,

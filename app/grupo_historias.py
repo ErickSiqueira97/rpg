@@ -206,9 +206,10 @@ from app.grupo_provas import PROVAS  # noqa: E402
 from app.grupo_festival import FESTIVAL  # noqa: E402
 from app.grupo_topo import BIGORNA, FIANDEIRA, HORAS_VAZIAS, SALOES, SEMENTE, TORRE  # noqa: E402
 from app.grupo_patibulo import PATIBULO  # noqa: E402
+from app.grupo_krampus import KRAMPUS  # noqa: E402
 
 HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA, BASTIAO, RESGATE, HORAS, SONO, FEIRA, SERPE, VIVEIRO, LENTES, PROVAS, FESTIVAL,
-                                                      TORRE, SEMENTE, SALOES, HORAS_VAZIAS, BIGORNA, FIANDEIRA, PATIBULO)}
+                                                      TORRE, SEMENTE, SALOES, HORAS_VAZIAS, BIGORNA, FIANDEIRA, PATIBULO, KRAMPUS)}
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
@@ -223,11 +224,14 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
 
 def historias_publicas() -> list[dict]:
     from app.banners import banner
+    from app.eventos import sigla_da_missao
     from app.guilda import rank_por_nivel
 
     return [
         {"id": h.id, "titulo": h.title, "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
          "nivel": h.recommended_level, "rank": rank_por_nivel(h.recommended_level), "rankMinimo": h.rank_minimo, "atos": len(h.atos), "nomesAtos": list(h.resumo_atos),
+         # Campanha de evento (o Krampus no Grimdale): o losango do cartão mostra a sigla (ES), como na missão solo.
+         "sigla": sigla_da_missao(h.id),
          "banner": banner(h.id, h.title, h.place, h.objective),
          "listaAtos": [{"titulo": (h.resumo_atos[i] if i < len(h.resumo_atos) else a.script.title), "resumo": a.script.objective,
                         "banner": banner(a.script.id, a.script.title, a.script.place, a.script.objective)}
