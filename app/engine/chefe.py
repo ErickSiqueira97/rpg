@@ -133,6 +133,24 @@ def so_natural(rolagem: dict, nome: str, rotulo: str, verbo: str = "se rende") -
             f"{rolagem['resultado']}")
 
 
+def linha_do_teste(world: dict, intent: dict, rolagem: dict, rotulo: str, linha: str) -> str:
+    """Teste social contra o chefe sem o segredo, fora da luta: a linha da regra real; os outros, a linha de sempre."""
+    if not intent.get("contraOChefe") or intent.get("cdSegredo"):
+        return linha
+    sufixo = re.split(r" — (?:sucesso|falha)", linha, maxsplit=1)[-1]
+    return so_natural(rolagem, _nome_do_chefe(world, chefe_de_pe(world) or {}), rotulo, "se deixa convencer") + sufixo
+
+
+def rerrolagem_so_natural(world: dict, ultima: dict, novo: int | None, sucesso: bool, linha: str) -> tuple[bool, str]:
+    """Rerrolagem do teste contra o chefe sem o segredo: só o 20 natural vale, e a linha diz isso."""
+    if not so_o_20_natural(ultima):
+        return sucesso, linha
+    d20 = novo if novo is not None else ultima.get("usado")
+    return d20 == NATURAL, (f"✨ Inspiração Heroica: d20 {ultima.get('usado')} → {d20} · "
+                            f"{_nome_do_chefe(world, chefe_de_pe(world) or {})} só se deixa convencer com um 20 natural "
+                            "(bônus e CD não contam)")
+
+
 def nota_de_negociar(world: dict, chefe: dict) -> str:
     """O que a sugestão "Negociar" diz antes da rolagem: a regra que vai decidir de verdade."""
     sup = superacao_pelo_segredo(world, chefe, "persuasao")

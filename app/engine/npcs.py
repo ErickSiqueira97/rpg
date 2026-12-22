@@ -494,16 +494,18 @@ def _proxima_pista(ator: dict, metodo: str, folded: str = "") -> dict | None:
     return min(candidatas, key=lambda p: int(p.get("cd") or 12)) if candidatas else None
 
 
-def _pista_do_ponto(world: dict, ator: dict, folded: str) -> dict | None:
-    """A pista do ponto de interesse que a ação cita (app/pontos.ponto_citado), se for deste ator e de olhar."""
+def _pista_do_ponto(world: dict, ator: dict, folded: str, metodo: str = "") -> dict | None:
+    """A pista do ponto de interesse que a ação cita (app/pontos.ponto_citado), se for deste ator e de olhar. Com mais
+    de uma pendente no ponto, a do método do verbo vem antes ("examino os fundos": a grade, não a troca de turno)."""
     from app.pontos import ponto_citado
 
     ponto = ponto_citado(world, folded)
     if ponto is None or ponto.get("ator") not in {None, "", ator.get("id")}:
         return None
     pendentes = set(ponto.get("pistasPendentes") or [])
-    return next((p for p in ator.get("pistas") or [] if p.get("id") in pendentes and not p.get("revelada")
-                 and p.get("metodo") in {"investigar", "observar", "arredores"}), None)
+    candidatas = [p for p in ator.get("pistas") or [] if p.get("id") in pendentes and not p.get("revelada")
+                  and p.get("metodo") in {"investigar", "observar", "arredores"}]
+    return next((p for p in candidatas if p.get("metodo") == metodo), candidatas[0] if candidatas else None)
 
 
 def _cd_pista(ator: dict, pista: dict) -> int:
@@ -556,6 +558,14 @@ def distracao_preparada(world: dict, chefe: dict | None, folded: str, intent: di
 # --------------------------------------------------------------------------- antes da rolagem
 
 
+def _pista_procurada(world: dict, ator: dict, metodo: str, folded: str) -> tuple[dict | None, str]:
+    """A pista que o teste procura: a do ponto citado (exame), ou a próxima do método."""
+    do_ponto = _pista_do_ponto(world, ator, folded, metodo) if metodo in {"investigar", "observar", "arredores"} else None
+    if do_ponto is not None:
+        return do_ponto, str(do_ponto.get("metodo") or metodo)
+    return _proxima_pista(ator, metodo, folded), metodo
+
+
 def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
     """Antes de rolar: a CD vem da percepção do NPC (furtividade) ou da pista procurada.
 
@@ -585,10 +595,7 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
             contexto["desvantagem"] = "sem onde se esconder"
         contexto.update(_sem_segredo_do_preparo(world, ator, metodo))
         return contexto
-    pista = _proxima_pista(ator, metodo, folded)
-    do_ponto = _pista_do_ponto(world, ator, folded) if metodo in {"investigar", "observar", "arredores"} else None
-    if do_ponto is not None:
-        pista, metodo = do_ponto, str(do_ponto.get("metodo") or metodo)
+    pista, metodo = _pista_procurada(world, ator, metodo, folded)
     if pista is None:
         contexto = {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
         ouvida = next((p for p in ator.get("pistas") or [] if metodo == "conversar"

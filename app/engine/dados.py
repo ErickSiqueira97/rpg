@@ -251,6 +251,16 @@ def _resumo_dos_golpes(rolagem: dict, resumo: dict) -> None:
 
 def resumo_mecanico(rolagem: dict | None) -> dict | None:
     """Os números do resultado, exatamente como o motor calculou."""
+    resumo = _resumo_com_modificadores(rolagem)
+    if resumo is not None and (rolagem or {}).get("soNatural"):
+        # Contra o chefe sem o segredo só o 20 natural decide (app/engine/chefe.so_natural): a mesa mostra o d20
+        # contra 20, sem a soma de bônus que não conta (reteste do Bambu, 22/12: "17 vs CD 13 — Falha").
+        resumo.update({"total": (rolagem or {}).get("usado"), "cd": 20, "alvo": "20 natural", "soNatural": True,
+                       "modificadores": []})
+    return resumo
+
+
+def _resumo_com_modificadores(rolagem: dict | None) -> dict | None:
     if not rolagem or not rolagem.get("dados"):
         return None
     total = rolagem.get("total")
@@ -280,11 +290,6 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         resumo["psiquicoD6"] = int(rolagem["psiquicoD6"])
         if rolagem.get("psiquicoPoupado"):
             resumo["psiquicoPoupado"] = True
-    if rolagem.get("soNatural"):
-        # Contra o chefe sem o segredo só o 20 natural decide (app/engine/chefe.so_natural): a mesa mostra o d20
-        # contra 20, sem a soma de bônus que não conta (reteste do Bambu, 22/12: "17 vs CD 13 — Falha").
-        resumo.update({"total": rolagem.get("usado"), "cd": 20, "alvo": "20 natural", "soNatural": True})
-        return resumo
     if mod is None:
         return resumo
     atributo = rolagem.get("atributo")
