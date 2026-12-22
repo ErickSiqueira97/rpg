@@ -18,8 +18,8 @@ mora nas mesmas colunas `grupos.codigo`/`grupos.codigo_expira`, gravadas por `_g
 
 ## Passos
 
-- [ ] 1. Serviço `GrupoService.resolver_mesa(identificador)` (perto de `narracao_desde`).
-- [ ] 2. Rota `GET /api/bot/mesas/{id}/narracao` resolve antes; sem match = mesmo 404 neutro; docstring.
+- [x] 1. Serviço `GrupoService.resolver_mesa(identificador)` (perto de `narracao_desde`).
+- [x] 2. Rota `GET /api/bot/mesas/{id}/narracao` resolve antes; sem match = mesmo 404 neutro; docstring.
 - [ ] 3. Bot: `!narrar <código-da-sala>` (token ou link), textos de ajuda/erro/status, docstring, README/.env.example.
-- [ ] 4. Testes: código em lobby, código em ativo, UUID, inexistente, expirado, sem segredo.
+- [x] 4. Testes: código em lobby, código em ativo, UUID, inexistente, expirado, sem segredo.
 - [ ] 5. Verificação local: testes focados, `ruff check`, `scripts/catraca.py`; `RESUMO.md`.
