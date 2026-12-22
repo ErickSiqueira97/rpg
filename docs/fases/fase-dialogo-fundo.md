@@ -64,11 +64,17 @@ barra, painel dentro da tela, fecha ao clicar fora) para não regredir em silên
   **também com a regra compartilhada neutralizada** (a simulação que reproduz o sintoma),
   a âncora e o fecha-ao-clicar-fora do sininho, e guarda as capturas.
 - `scripts/ux/checar-aventuras.mjs` (a tela dona da janela) e a suíte JS da casa.
+  Nota de controle (22/12): o `checar-aventuras` tem uma falha **pré-existente e
+  intermitente** no passo "abandonar" ("o cartão em andamento tem Abandonar à vista
+  (undefined)"), reproduzida em corrida de controle na main pura (`ce0e63f`, sem esta
+  correção) — ora em 360×640, ora em 1366×768, com o script morrendo no clique seguinte.
+  Não é regressão desta fase; fica nomeada para a frente dona do checador.
 
 ## Checkpoint
 
 - [x] Diagnóstico com reprodução do sintoma (sondas locais, 22/12).
 - [x] Correção aplicada (janela + Loja, fundo pelo seletor de id nos dois).
 - [x] Checador novo verde nos 3 tamanhos × 2 temas (43 asserções, TUDO CERTO);
-  `checar-aventuras.mjs` verde (261 OK, 0 falhas).
-- [ ] PR aberto e operação registrada na fila de publicação.
+  `checar-aventuras.mjs` com a falha pré-existente do "abandonar" (controle na main pura
+  reproduz — não é regressão desta fase).
+- [x] PR #396 aberto e operação `merge-396-dialogo-fundo-solido` registrada na fila de publicação.
