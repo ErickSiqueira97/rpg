@@ -35,8 +35,9 @@ trás do texto. Achado menor no mesmo print: o painel do sininho aberto cobre pa
    e o próprio `::backdrop` (`rgb(27 18 10 / 65%)`, a cor que já vinha do `dialog.perfil`).
    Como o seletor é por id, nenhuma regra compartilhada tira o fundo dela de novo.
    Sobe a versão do módulo: `aventuras.js?v=4` → `?v=5` em `static/app.js`.
-2. `static/mesa/mesa.css`: a regra-base `dialog.loja` declara o próprio fundo, nos mesmos
-   termos (com as reservas que o arquivo já usa). Sobe `mesa.css?v=22` → `?v=23` em
+2. `static/mesa/mesa.css`: a Loja declara o próprio fundo pela regra do id dela
+   (`#loja-dialog`, com as reservas que o arquivo já usa) — pelo id, como a janela, para a
+   garantia não depender de ordem de cascata. Sobe `mesa.css?v=22` → `?v=23` em
    `static/index.html`.
 3. Confirmações/termo: nomeados, sem mudança neste PR — a regra própria e a emprestada
    moram no mesmo arquivo (`gravura.css`), sem a divergência entre arquivos que atinge a
@@ -45,12 +46,16 @@ trás do texto. Achado menor no mesmo print: o painel do sininho aberto cobre pa
 
 ## Sininho — veredito
 
-Medido no desktop (1366×768): o painel é `position: fixed; top: 3.25rem; right: 0.5rem`
-(`static/ux.css`), ancorado logo abaixo da barra do topo, e fecha ao clicar fora
-(conferido: o `<details>` fecha). Cobrir a linha de abas enquanto aberto é o comportamento
-normal de um painel suspenso — some ao fechar/clicar fora. **Sem correção**: mexer na âncora
-não é lapidação, é outro desenho. O checador desta fase trava as duas propriedades (âncora
-abaixo do topo e fecha ao clicar fora) para o comportamento não regredir em silêncio.
+Medido nos 3 tamanhos: o painel é `position: fixed; top: 3.25rem; right: 0.5rem`
+(`static/ux.css`) — nasce em 52 px, pendurado na barra do topo (a caixa do sino mede
+~66 px de altura e a barra inteira ~72 px, porque a linha de navegação vive no mesmo
+elemento; o painel sobrepõe ~14 px da faixa de baixo dessa linha, como um menu suspenso
+encostado em quem o abriu). Ele cobre parte da linha de abas enquanto aberto — no
+desktop, o canto da aba "Histórico" e a aba "Todas" — e fecha ao clicar fora (conferido:
+o `<details>` fecha) e ao apertar Esc. Cobrir conteúdo enquanto aberto é o comportamento
+normal de um painel suspenso: **sem correção** — mexer na âncora não é lapidação, é outro
+desenho. O checador desta fase trava as propriedades do desenho (topo fixo na faixa da
+barra, painel dentro da tela, fecha ao clicar fora) para não regredir em silêncio.
 
 ## Verificação
 
@@ -63,6 +68,7 @@ abaixo do topo e fecha ao clicar fora) para o comportamento não regredir em sil
 ## Checkpoint
 
 - [x] Diagnóstico com reprodução do sintoma (sondas locais, 22/12).
-- [ ] Correção aplicada (janela + Loja).
-- [ ] Checador novo verde nos 3 tamanhos × 2 temas; checar-aventuras verde.
+- [x] Correção aplicada (janela + Loja, fundo pelo seletor de id nos dois).
+- [x] Checador novo verde nos 3 tamanhos × 2 temas (43 asserções, TUDO CERTO);
+  `checar-aventuras.mjs` verde (261 OK, 0 falhas).
 - [ ] PR aberto e operação registrada na fila de publicação.
