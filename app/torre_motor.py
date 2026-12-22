@@ -206,6 +206,9 @@ def estado_que_atravessa(mundo: dict) -> dict:
     from app.engine import condicoes as cond
 
     estado = {k: copy.deepcopy(mundo[k]) for k in ATRAVESSA if k in mundo}
+    # Sem equipamento no 1º andar, continua sem: trocar equipamento fora da Torre não entra na subida. ``None`` e
+    # não ``{}``: com um dict vazio o motor entende "veste nada, luta de mãos nuas" (``combat.py``).
+    estado.setdefault("equipados", None)
     usos = estado.get("usos")
     if isinstance(usos, dict):  # o período "rodada" zera a cada ação: não é recurso
         estado["usos"] = {k: v for k, v in usos.items() if (v or {}).get("periodo") != "rodada"}
