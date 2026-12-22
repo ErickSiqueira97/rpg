@@ -390,6 +390,16 @@ def _registrar_fim(store, subida: dict, fechado: dict, turnos: int, now: int) ->
 
 
 # ------------------------------------------------------------------ entrada na subida (PR 04)
+def participante_da_ficha(character, user_id: str) -> dict:
+    """O herói como ele entra na subida (solo ou grupo, PR 07): PV/PE cheios da ficha real e o retrato dos
+    consumíveis da mochila real (PR 04)."""
+    sheet = character.sheet or {}
+    pv_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes.get("vigor", 10)))
+    pe_max = max(0, int(sheet.get("peMax") or 0))
+    return {"personagem_id": character.id, "user_id": user_id, "pv": pv_max, "pv_max": pv_max, "pe": pe_max,
+            "pe_max": pe_max, "consumiveis": consumiveis_da_mochila(character.satchel)}
+
+
 def abrir_subida_solo(store, user_id: str, personagem_id: str, *, temporada: str, now: int,
                       versao: str | None = None) -> dict:
     """Abre a subida solo do herói: PV/PE cheios da ficha (fora da missão a vida é a cheia, como na cidade) e os
@@ -398,12 +408,8 @@ def abrir_subida_solo(store, user_id: str, personagem_id: str, *, temporada: str
     character = store.get_character(user_id, personagem_id)
     if character is None:
         raise TorreErro("Herói não encontrado")
-    sheet = character.sheet or {}
-    pv_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes.get("vigor", 10)))
-    pe_max = max(0, int(sheet.get("peMax") or 0))
     cat = torre_catalogo.catalogo(versao)
-    participante = {"personagem_id": personagem_id, "user_id": user_id, "pv": pv_max, "pv_max": pv_max,
-                    "pe": pe_max, "pe_max": pe_max, "consumiveis": consumiveis_da_mochila(character.satchel)}
+    participante = participante_da_ficha(character, user_id)
     return store.torre_abrir_subida(modalidade="solo", anfitriao_user_id=user_id, catalogo_versao=cat.versao,
                                     catalogo_impressao=cat.impressao(), temporada=temporada,
                                     participantes=[participante], now=now)

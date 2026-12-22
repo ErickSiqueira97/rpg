@@ -277,25 +277,33 @@ class TorreStoreMixin:
     # ------------------------------------------------------------------ subidas
     def torre_abrir_subida(self, *, modalidade: str, anfitriao_user_id: str, catalogo_versao: str,
                            catalogo_impressao: str, temporada: str, participantes: list[dict], now: int,
-                           mesa_id: str | None = None) -> dict:
-        """Abre a subida com os participantes na ordem dos assentos. Recusa herói já numa subida ativa."""
+                           mesa_id: str | None = None, escala: dict | None = None) -> dict:
+        """Abre a subida com os participantes na ordem dos assentos. Recusa herói já numa subida ativa.
+
+        PR 07: ``escala`` (só no grupo) grava o ``escala_json`` NA MESMA transação da abertura, então não há subida de
+        grupo sem a escala da entrada. Depois disso ela não muda mais (R08: ``torre_atualizar_subida`` só a grava sobre
+        ``NULL``)."""
         _validar_abertura(modalidade, mesa_id, participantes)
+        if escala is not None and modalidade != "grupo":
+            raise TorreErro("Escala é da subida em grupo")
         subida_id = str(uuid.uuid4())
         try:
             with self.transaction() as db:
                 self._torre_conferir_livres(db, mesa_id, [p["personagem_id"] for p in participantes])
                 db.execute(
                     """INSERT INTO torre_subidas (id, modalidade, mesa_id, anfitriao_user_id, catalogo_versao,
-                           catalogo_impressao, temporada, iniciada_em, ultima_acao_em)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                           catalogo_impressao, temporada, escala_json, iniciada_em, ultima_acao_em)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (subida_id, modalidade, mesa_id, anfitriao_user_id, catalogo_versao, catalogo_impressao,
-                     temporada, now, now),
+                     temporada, None if escala is None else _json(escala), now, now),
                 )
                 for assento, participante in enumerate(participantes, 1):
                     self._torre_inserir_participante(db, subida_id, assento, participante, now)
-                self._torre_acao(db, subida_id, 1, "abertura", None, {
-                    "modalidade": modalidade, "catalogo": catalogo_versao,
-                    "participantes": [p["personagem_id"] for p in participantes]}, None, now)
+                abertura = {"modalidade": modalidade, "catalogo": catalogo_versao,
+                            "participantes": [p["personagem_id"] for p in participantes]}
+                if escala is not None:
+                    abertura.update(mesa=mesa_id, escala=escala)
+                self._torre_acao(db, subida_id, 1, "abertura", None, abertura, None, now)
         except sqlite3.IntegrityError as erro:
             raise TorreErro("A subida não foi aberta: dados recusados pelo banco") from erro
         return self.torre_subida(subida_id)
@@ -367,13 +375,14 @@ class TorreStoreMixin:
                 "SELECT id FROM torre_subidas WHERE estado = 'ativa' ORDER BY iniciada_em, id").fetchall()]
         return [subida for subida in map(self.torre_subida, ids) if subida]
 
-    def torre_atualizar_subida(self, subida_id: str, *, revisao: int, now: int, recursos: dict | None = None,
-                               **campos) -> dict:
+    def torre_atualizar_subida(self, subida_id: str, *, revisao: int, now: int,
+                               recursos: dict | list[dict] | None = None, **campos) -> dict:
         """Grava andar, turnos, etapa, combate ou escala de uma subida ativa, se ninguém gravou depois da leitura
         (``revisao``). A escala do grupo é gravada uma vez só (R08). Versão do catálogo não é campo daqui (R14).
 
         ``recursos`` (``personagem_id`` + ``pv``/``pe``/``consumiveis``) grava o participante NA MESMA transação
-        (PR 04): o consumo de uma poção nunca fica gravado no combate sem estar no participante, nem o contrário."""
+        (PR 04): o consumo de uma poção nunca fica gravado no combate sem estar no participante, nem o contrário.
+        PR 07: no grupo, ``recursos`` é a lista de todos os participantes, gravados juntos (ou nenhum)."""
         desconhecidos = set(campos) - set(CAMPOS_SUBIDA)
         if desconhecidos or not campos:
             raise TorreErro("Campos que a subida não aceita: " + ", ".join(sorted(desconhecidos) or ["(nenhum)"]))
@@ -387,7 +396,8 @@ class TorreStoreMixin:
                         WHERE id = ? AND estado = 'ativa' AND revisao = ?{trava_escala}""",
                     (*valores, now, subida_id, int(revisao))).rowcount
                 if mudou == 1 and recursos is not None:
-                    self._torre_gravar_recursos(db, subida_id, recursos)
+                    for um in recursos if isinstance(recursos, list) else [recursos]:
+                        self._torre_gravar_recursos(db, subida_id, um)
         except sqlite3.IntegrityError as erro:
             raise TorreErro("Valor recusado pelo banco na subida") from erro
         if mudou != 1:
