@@ -46,8 +46,13 @@ com **todas as CPUs ocupadas** por laços de carga (`tmp-testes/espera/cinco.sh`
   até 45 s, parando cedo se a imagem quebrar (a asserção reprova como sempre). Bateria interrompida, não conta.
   No meio dela o `/tmp` (tmpfs de 512 MB) encheu com o `pytest-of-root` de outra sessão (não apagado); as provas
   passam a usar `TMPDIR=../tmp-testes/espera/tmp`.
-- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` sob carga (em paralelo com as do aventuras, `provas.sh`,
-  versão `87debfc`).
+- [x] 2d. Achados na 3ª bateria (saguão 1ª corrida já 99/0 sob carga cheia): o cartão do Abandonar era esperado com
+  prazo fixo de 15 s, e todos os `setDefaultTimeout`/`timeout:` de 8, 10 e 15 s dos dois arquivos viram `PRAZO`; no
+  saguão, a rota falsa da mesa de 4 ainda tratava uma consulta automática quando a página fechou ("Response has been
+  disposed", queda do roteiro) → `unrouteAll({ behavior: "ignoreErrors" })` antes de fechar e o tratador tolera a
+  página fechada. Bateria interrompida, não conta.
+- [ ] 3. Cinco corridas seguidas do `checar-saguao-link` (em paralelo com as do aventuras, mais 2 laços de CPU;
+  `tmp-testes/espera/provas.sh`, versão `681348a`, início 21:28 UTC).
 - [x] 4. `checar-aventuras`, semente: a escrita do Farol concluído no banco agora (a) exige a ficha do veterano,
   (b) lê e grava numa transação só (`BEGIN IMMEDIATE`) com novas tentativas se o banco estiver ocupado, (c) diz o
   porquê quando a ficha não está no banco (servidor gravando em outro `DATABASE_PATH`), e (d) só segue quando o
