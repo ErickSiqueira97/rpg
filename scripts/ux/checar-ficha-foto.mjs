@@ -1,11 +1,13 @@
 // Ficha do herói (22/12/2026): imagem única, lápis "Editar foto", carta de tarô e corpo segmentado.
 // Em 360×640, 412×892 e 1366×768, com um herói estelar/masculino sem foto (a gravura da raça na lista):
-//   (a) "✎ Editar foto" na Ficha → foto de mais de 2 MB → a lista de heróis, o cabeçalho da Ficha (a carta) e o
+//   (a) "Editar foto" na Ficha → foto de mais de 2 MB → a lista de heróis, o cabeçalho da Ficha (a carta) e o
 //       botão "Usar a gravura da raça" mudam SEM recarregar a página;
 //   (b) o cabeçalho da Ficha mostra a carta inteira: moldura, numeral romano do nível e placa com o nome,
 //       sem estourar o cabeçalho nem a largura da tela;
-//   (c) a seção "Retrato e corpo" não tem as duas miniaturas nem o texto de instrução, só "✎ Editar foto";
-//   (d) o corpo do boneco é uma pílula segmentada só (opções sem borda própria) e a troca chega ao servidor.
+//   (c) a seção "Retrato e corpo" não tem as duas miniaturas nem o texto de instrução, só "Editar foto";
+//   (d) o corpo do boneco é uma pílula segmentada só (opções sem borda própria) e a troca chega ao servidor;
+//   (e) QA de 22/12: o bloco "Retrato e corpo" fica ao centro da folha (título, "Editar foto", "Usar a gravura da
+//       raça", rótulo do corpo e a pílula), sem o ◆ no título nem ícone no botão; Atributos segue à esquerda.
 //   DATABASE_PATH=/tmp/rpg-ficha-foto.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-ficha-foto.mjs [pasta-de-capturas]
@@ -95,7 +97,7 @@ for (const [w, h] of TAMANHOS) {
   });
   ok(secao.miniaturas === 0, `${tam} (c) sem as miniaturas "Gravura da raça (padrão)" × "Sua imagem"`);
   ok(!/Quem você quiser ser|Trocar a imagem do seu herói|Enviar a imagem do seu herói|\(padrão\)|em uso/.test(secao.texto), `${tam} (c) sem o texto de instrução`);
-  ok(secao.editar === "✎ Editar foto", `${tam} (c) botão "✎ Editar foto" (${secao.editar})`);
+  ok(secao.editar === "Editar foto", `${tam} (c) botão "Editar foto", só o texto (${secao.editar})`);
   ok(!secao.voltar, `${tam} (c) sem foto, nada de "Usar a gravura da raça"`);
   await p.screenshot({ path: `${out}/ficha-antes-${tam}.png` });
 
@@ -127,6 +129,50 @@ for (const [w, h] of TAMANHOS) {
   ok(depois.carta, `${tam} (a) depois da troca o cabeçalho continua carta completa`);
   ok(depois.voltar === "Usar a gravura da raça", `${tam} (a) com a foto em uso aparece "Usar a gravura da raça"`);
   await p.screenshot({ path: `${out}/ficha-com-foto-${tam}.png` });
+
+  // (e) bloco centrado e sem ícones genéricos (com a foto em uso, para medir também "Usar a gravura da raça").
+  const centro = await p.evaluate(() => {
+    const d = document.querySelector("#ficha-aventura details.retrato-trocar");
+    const sum = d.querySelector(":scope > summary");
+    const dr = d.getBoundingClientRect();
+    const meio = dr.left + dr.width / 2;
+    // Centro da caixa de tinta de cada peça (o texto do título por Range, não a faixa inteira do summary).
+    const desvio = (r) => Math.round(Math.abs(r.left + r.width / 2 - meio));
+    const rTexto = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+    const linhaSeletor = [...d.querySelectorAll("#ficha-aventura-retrato-seletor > button")].filter((b) => b.checkVisibility())
+      .map((b) => b.getBoundingClientRect());
+    const uniao = (rs) => { const l = Math.min(...rs.map((r) => r.left)), rr = Math.max(...rs.map((r) => r.right)); return { left: l, width: rr - l }; };
+    // Rótulo e pílula do corpo: numa linha só (desktop), o par é que fica ao centro; quebrando (celular), cada um.
+    const corpoPecas = () => {
+      const rr = d.querySelector(".corpo-segmentado-rotulo").getBoundingClientRect();
+      const pr = d.querySelector(".pilula-segmentada").getBoundingClientRect();
+      if (rr.bottom > pr.top + 2) return { corpo: desvio(uniao([rr, pr])) };
+      return { rotulo: desvio(rr), pilula: desvio(pr) };
+    };
+    const mesmaLinha = linhaSeletor.length < 2 || Math.abs(linhaSeletor[0].top - linhaSeletor[1].top) < 2;
+    const pecas = {
+      titulo: desvio(rTexto(sum)),
+      editar: mesmaLinha ? desvio(uniao(linhaSeletor)) : desvio(linhaSeletor[0]),
+      voltar: mesmaLinha ? 0 : desvio(linhaSeletor[1]),
+      ...corpoPecas(),
+    };
+    const atr = [...document.querySelectorAll("#ficha-aventura section > h3")].find((h) => h.textContent === "Atributos");
+    const sec = atr.closest("section").getBoundingClientRect();
+    return {
+      pecas, folha: Math.round(dr.width),
+      marcador: getComputedStyle(sum, "::before").content,
+      icones: d.querySelectorAll("button span, button svg, button img").length,
+      textoEditar: d.querySelector(".retrato-editar").textContent,
+      atributosEsquerda: Math.round(atr.getBoundingClientRect().left - sec.left) <= 2 && getComputedStyle(atr).textAlign !== "center",
+      vw: document.documentElement.clientWidth, direita: dr.right,
+    };
+  });
+  const pior = Math.max(...Object.values(centro.pecas));
+  ok(pior <= 2, `${tam} (e) bloco ao centro da folha de ${centro.folha}px (desvio em px ${JSON.stringify(centro.pecas)})`);
+  ok(centro.marcador === "none" || centro.marcador === "normal", `${tam} (e) sem o ◆ antes de "Retrato e corpo" (${centro.marcador})`);
+  ok(centro.icones === 0 && centro.textoEditar === "Editar foto", `${tam} (e) "Editar foto" sem canetinha`);
+  ok(centro.atributosEsquerda, `${tam} (e) Atributos segue como estava (alinhado à esquerda)`);
+  ok(centro.direita <= centro.vw, `${tam} (e) o bloco não estoura a tela`);
 
   // (d) corpo como pílula segmentada única.
   const pilula = await p.evaluate(() => {
