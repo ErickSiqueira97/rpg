@@ -5270,6 +5270,25 @@ try {
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
   if (salva === "aventuras") painelAventuras().catch(() => {});
 } catch (erro) { /* sem armazenamento */ }
+// Aba Loja (pedido do Erick, 22/12): mora na barra do lobby como as irmãs, mas não é uma tela —
+// abre a Loja por cima da tela atual e, ao fechar a Loja, a aba de origem volta a ficar ativa.
+// O clique é capturado na barra (fase de captura) para guardar a aba ativa antes que o ouvinte
+// geral das abas marque a Loja como selecionada e esconda os painéis do lobby.
+let abaAntesDaLoja = null;
+document.querySelector("#lobby .lobby-abas").addEventListener("click", (event) => {
+  if (!event.target.closest || !event.target.closest("#tela-tab-loja")) return;
+  const ativa = document.querySelector('#lobby .lobby-abas [role=tab][aria-selected="true"]:not(#tela-tab-loja)');
+  abaAntesDaLoja = ativa ? ativa.id : "tela-tab-herois";
+}, true);
+document.querySelector("#tela-tab-loja").addEventListener("click", () => abrirLoja());
+lojaDialog.addEventListener("close", () => {
+  if (!abaAntesDaLoja) return;
+  const voltar = abaAntesDaLoja;
+  abaAntesDaLoja = null;
+  // Ao marcar a aba Loja, o ativarAba aponta o aria-labelledby do diálogo para ela; devolve ao título.
+  lojaDialog.setAttribute("aria-labelledby", "loja-titulo");
+  ativarAba(voltar);
+});
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {
   if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=7").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
