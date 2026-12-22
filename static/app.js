@@ -1600,11 +1600,7 @@ function atualizarMoedasLoja() {
   chip.hidden = !temSaldo;
   if (!temSaldo) return;
   const antes = runas.dataset.valor;
-  // O nome da moeda fica num span: no celular ele some da vista (o ícone diz qual é) e o leitor de tela continua lendo.
-  const nomeRunas = document.createElement("span");
-  nomeRunas.className = "loja-moeda-nome";
-  nomeRunas.textContent = " Runas";
-  runas.replaceChildren(String(cidadeData.runas), nomeRunas);
+  preencherSaldo(runas, cidadeData.runas, "Runas");
   runas.dataset.valor = String(cidadeData.runas);
   chip.setAttribute("aria-label", cidadeData.runas + " Runas de " + ficha.nome + ", ganhas jogando");
   if (antes != null && antes !== String(cidadeData.runas)) {
@@ -1613,6 +1609,19 @@ function atualizarMoedasLoja() {
     chip.classList.add("loja-moeda-mudou");
   }
 }
+
+// Saldo de moeda (.moeda-saldo, o mesmo componente do topo e da Loja): número em .moeda-saldo-valor e o nome
+// em .moeda-saldo-nome, que no celular some da vista (o ícone diz qual é) e o leitor de tela continua lendo.
+function preencherSaldo(el, valor, nome) {
+  const numero = document.createElement("span");
+  numero.className = "moeda-saldo-valor";
+  numero.textContent = String(valor);
+  const rotulo = document.createElement("span");
+  rotulo.className = "moeda-saldo-nome";
+  rotulo.textContent = " " + nome;
+  el.replaceChildren(numero, rotulo);
+}
+window.rpgPreencherSaldo = preencherSaldo;
 
 function lojaPrimeiraVisita() {
   try {
@@ -2365,7 +2374,7 @@ function contarNumero(el, alvo) {
   el.dataset.valor = String(alvo);
   const quieto = !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (antes == null || !(alvo > antes) || quieto) { el.textContent = String(alvo); return; }
-  const chip = el.closest(".hud-chip, .loja-moeda-chip");
+  const chip = el.closest(".moeda-saldo, .hud-chip, .loja-moeda-chip");
   if (chip) { chip.removeAttribute("data-brilho"); void chip.offsetWidth; chip.dataset.brilho = ""; setTimeout(() => chip.removeAttribute("data-brilho"), 1000); }
   const inicio = performance.now(), duracao = 600;
   const passo = (agora) => {

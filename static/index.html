@@ -23,7 +23,7 @@
     <p id="status" role="status"></p>
 
     <button type="button" id="hud-heroi" class="hud-heroi" hidden><span class="hud-heroi-linha"><span id="hud-heroi-nome" class="hud-heroi-nome"></span> <span id="hud-heroi-nivel" class="hud-heroi-nivel"></span></span><span class="hud-xp" aria-hidden="true"><span id="hud-xp-cheio"></span></span></button>
-    <button type="button" id="abrir-loja" class="hud-moedas" hidden aria-label="Loja"><span class="hud-chip" data-moeda="diamantes"><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M9 3l3 18M15 3l-3 18"/></svg><span id="hud-diamantes" class="hud-valor">–</span></span><span class="hud-chip" data-moeda="runas" id="hud-runas-chip" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 7v10M10 7l4 3-4 3 4 4"/></svg><span id="hud-runas" class="hud-valor"></span></span></button>
+    <button type="button" id="abrir-loja" class="hud-moedas" hidden aria-label="Loja"><span class="moeda-saldo" data-moeda="diamantes"><span id="hud-diamantes" class="moeda-saldo-valor">–</span></span><span class="moeda-saldo" data-moeda="runas" id="hud-runas-chip" hidden><span id="hud-runas" class="moeda-saldo-valor"></span></span></button>
     <p id="hud-turnos" class="hud-chip hud-turnos" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3v3l4 6-4 6v3M16 3v3l-4 6 4 6v3"/></svg><span id="hud-turnos-valor" class="hud-valor"></span></p>
     <details class="avisos" id="avisos" hidden>
       <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" data-urgente="true" hidden></span></summary>
@@ -1054,8 +1054,8 @@
       <div class="loja-cabecalho-titulo">
         <h2 id="loja-titulo">Loja</h2>
         <div class="loja-moedas" role="group" aria-label="Seus saldos">
-          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="loja-saldo">Diamantes</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button></p>
-          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="loja-saldo-runas">Runas</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button></p>
+          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="moeda-saldo" data-moeda="diamantes">Diamantes</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button></p>
+          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="moeda-saldo" data-moeda="runas">Runas</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button></p>
         </div>
       </div>
       <button type="button" id="fechar-loja" class="fechar-loja fechar-x" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>

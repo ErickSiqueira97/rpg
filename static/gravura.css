@@ -2146,8 +2146,8 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
 .gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
 
-/* Moedas (static/art/moeda-*.svg): Runa de bronze e Diamante lapidado, em pílulas iguais. */
-.gravura .loja-runas .loja-moeda, dialog.loja .loja-saldo {
+/* Moedas (static/art/moeda-*.svg): Runa de bronze e Diamante lapidado. O saldo (topo e Loja) é o .moeda-saldo do ux.css. */
+.gravura .loja-runas .loja-moeda {
   display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.35rem; border-radius: 999px;
   border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu)); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
   color: var(--fixo-pergaminho-escuro); font: 400 var(--fs-md)/1 var(--texto);
@@ -2156,11 +2156,6 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .loja-moeda-icone { width: 2rem; height: 2rem; background: none; animation: none; }
 .gravura .loja-moeda-icone img { width: 2rem; height: 2rem; display: block; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%)); }
 .gravura .loja-moeda-mudou .loja-moeda-icone img { animation: loja-runa-gira 700ms ease-out; }
-dialog.loja .loja-saldo { margin-top: 0.4rem; color: var(--fixo-pergaminho-escuro); }
-dialog.loja .loja-saldo::before {
-  content: ""; width: 2rem; height: 2rem; flex: none; background: url("/static/art/moeda-diamante.svg") center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
-}
 @media (prefers-reduced-motion: reduce) { .gravura .loja-moeda-mudou .loja-moeda-icone img { animation: none; } }
 /* Aguada mais leve: a figura aparece por baixo das peças. */
 .gravura .inv-figura .inv-peca > *, .gravura .inv-figura .inv-peca g > * { fill-opacity: 0.34; }
@@ -2786,24 +2781,14 @@ dialog.loja .loja-moedas { display: flex; flex-wrap: nowrap; align-items: center
 dialog.loja .loja-moeda-chip { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
 dialog.loja .loja-moeda-chip[hidden] { display: none; }
 dialog.loja .loja-moeda-chip small { font: italic var(--fs-min)/1.15 var(--titulo-italico); color: var(--tinta-suave); }
-dialog.loja .loja-saldo { margin-top: 0; }
-dialog.loja .loja-saldo-runas {
-  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.35rem; border-radius: 999px;
-  border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu)); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
-  color: var(--fixo-pergaminho-escuro); font: 400 var(--fs-md)/1 var(--texto); font-variant-numeric: lining-nums;
-}
-dialog.loja .loja-saldo-runas::before {
-  content: ""; width: 2rem; height: 2rem; flex: none; background: url("/static/art/moeda-runa.svg") center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
-}
-dialog.loja .loja-moeda-chip .loja-saldo, dialog.loja .loja-moeda-chip .loja-saldo-runas { transition: box-shadow 150ms ease-out; }
-dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="diamantes"] .loja-saldo,
-dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="runas"] .loja-saldo-runas {
+dialog.loja .loja-moeda-chip .moeda-saldo { transition: box-shadow 150ms ease-out; }
+dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="diamantes"] .moeda-saldo,
+dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="runas"] .moeda-saldo {
   box-shadow: 0 0 0 2px var(--ouro), inset 0 1px 0 rgb(255 236 190 / 10%); font-weight: 600;
 }
 dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="runas"],
 dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="diamantes"] { filter: saturate(0.55); }
-dialog.loja .loja-moeda-mudou .loja-saldo-runas::before { animation: loja-runa-gira 700ms ease-out; }
+dialog.loja .loja-moeda-mudou .moeda-saldo::before { animation: loja-runa-gira 700ms ease-out; }
 
 /* 1c — aventura ou duelo: aviso em destaque no topo, prévia do comerciante e as abas de Runas escondidas. */
 dialog.loja .loja-aviso-aventura {
@@ -2852,10 +2837,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
      some (fica ícone + saldo + "?") pra caber sem empilhar. */
   dialog.loja .loja-cabecalho { padding-top: 0.5rem; padding-bottom: 0.45rem; gap: 0.3rem 0.5rem; }
   dialog.loja .loja-cabecalho-titulo { flex-wrap: nowrap; gap: 0.3rem 0.55rem; }
-  dialog.loja .loja-moeda-nome { display: none; }
   dialog.loja .loja-cabecalho h2 { font-size: var(--fs-2xl); }
-  dialog.loja .loja-saldo, dialog.loja .loja-saldo-runas { min-height: 2.25rem; padding-right: 0.7rem; font-size: var(--fs-base); gap: 0.35rem; }
-  dialog.loja .loja-saldo::before, dialog.loja .loja-saldo-runas::before { width: 1.6rem; height: 1.6rem; }
   /* Só a nota da moeda em destaque; a outra fica só com o saldo. */
   dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="runas"] small,
   dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="diamantes"] small { display: none; }
@@ -2865,8 +2847,8 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   dialog.loja .loja-aviso-aventura { padding: 0.55rem 0.9rem 0.65rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog.loja .loja-moeda-mudou .loja-saldo-runas::before, .gravura .loja-ajuda-resumo::before { animation: none; transition: none; }
-  dialog.loja .loja-moeda-chip .loja-saldo, dialog.loja .loja-moeda-chip .loja-saldo-runas { transition: none; }
+  dialog.loja .loja-moeda-mudou .moeda-saldo::before, .gravura .loja-ajuda-resumo::before { animation: none; transition: none; }
+  dialog.loja .loja-moeda-chip .moeda-saldo { transition: none; }
 }
 
 /* 2a — boneco com tamanho fixo: a silhueta fica parada na troca; só o ícone do espaço anima. */

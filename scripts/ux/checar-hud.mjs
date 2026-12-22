@@ -7,7 +7,9 @@
 //   - moedas, turnos e sino ficam encostados à direita, o avatar à esquerda, na mesma linha (centro a ±2 px);
 //   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar;
 //   - as moedas (Diamantes e Runas) aparecem em toda largura, do celular ao computador, e com o tamanho de 21/12
-//     (chip de 30 px no celular e 42 px do tablet em diante, com ícone de 24 px), dentro de um toque de 44 px.
+//     (chip de 30 px no celular e 42 px do tablet em diante, com ícone de 24 px), dentro de um toque de 44 px;
+//   - (22/12) o saldo do topo e o da Loja são o MESMO componente (.moeda-saldo): mesma gema facetada e mesma moeda de
+//     runa (static/art/moeda-*.svg), mesma pílula; no lobby a Loja abre e os dois lados são comparados e fotografados.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-hud.mjs [pasta-de-capturas]
@@ -49,8 +51,9 @@ function medir(valores) {
     .map((sel) => ({ sel, el: document.querySelector(sel) }))
     .filter(({ el }) => el && el.checkVisibility() && el.getBoundingClientRect().width > 0)
     .map(({ sel, el }) => { const r = el.getBoundingClientRect(); return { sel, l: r.left, r: r.right, t: r.top, b: r.bottom, meio: (r.top + r.bottom) / 2 }; });
-  const moedas = [...document.querySelectorAll("#abrir-loja .hud-chip")].map((c) => ({ moeda: c.dataset.moeda, visivel: c.checkVisibility(),
-    altura: c.getBoundingClientRect().height, icone: c.querySelector(".hud-icone").getBoundingClientRect().width }));
+  const moedas = [...document.querySelectorAll("#abrir-loja .moeda-saldo")].map((c) => ({ moeda: c.dataset.moeda, visivel: c.checkVisibility(),
+    altura: c.getBoundingClientRect().height, icone: parseFloat(getComputedStyle(c, "::before").width) || 0,
+    arte: getComputedStyle(c, "::before").backgroundImage, glifo: !!c.querySelector("svg") }));
   const loja = document.querySelector("#abrir-loja");
   const nome = document.querySelector("#hud-heroi-nome");
   const heroi = document.querySelector("#hud-heroi");
@@ -85,6 +88,8 @@ for (const w of LARGURAS) {
     }
     const chipMin = w <= 480 ? 30 : 42;
     const iconeMin = w <= 480 ? 16 : 22;
+    ok(m.moedas.every((c) => !c.glifo && c.arte.includes(c.moeda === "runas" ? "moeda-runa.svg" : "moeda-diamante.svg")),
+      `${nome} topo com a arte da Loja (gema facetada e moeda de runa), sem glifo de traço`);
     ok(m.loja.visivel && m.loja.altura >= 44 && m.moedas.length === 2 && m.moedas.every((c) => c.visivel && c.altura >= chipMin - 0.5 && c.icone >= iconeMin),
       `${nome} Diamantes e Runas à vista, chip ≥ ${chipMin} px num toque de 44 px (${m.moedas.map((c) => c.moeda + " " + Math.round(c.altura) + " px").join(", ")})`);
     ok(sobre.length === 0, `${nome} nenhum elemento do HUD sobre outro${sobre.length ? " (" + sobre.join(", ") + ")" : ""}`);
@@ -105,6 +110,25 @@ for (const w of LARGURAS) {
       else ok(turnos, `${nome} turnos na barra`);
     }
     await p.screenshot({ path: `${out}/hud-${tela}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 90 } });
+    if (tela === "lobby") {
+      // A Loja abre pelo próprio saldo do topo (o clique de sempre) e o cabeçalho dela usa o mesmo componente.
+      await p.click("#abrir-loja");
+      await p.waitForSelector("#loja-dialog[open]");
+      await p.waitForTimeout(900);
+      const par = await p.evaluate(() => {
+        const ver = (el) => { const cs = getComputedStyle(el), b = getComputedStyle(el, "::before");
+          return { classe: el.className, arte: b.backgroundImage, raio: cs.borderRadius, fundo: cs.backgroundImage, borda: cs.borderTopColor }; };
+        const topo = [...document.querySelectorAll("#abrir-loja .moeda-saldo")].map(ver);
+        const loja = ["#loja-saldo", "#loja-saldo-runas"].map((s) => ver(document.querySelector(s)));
+        return { topo, loja, ajuda: document.querySelectorAll("#loja-dialog .loja-moeda-ajuda").length };
+      });
+      const igual = (a, c) => a.classe === c.classe && a.arte === c.arte && a.raio === c.raio && a.fundo === c.fundo && a.borda === c.borda;
+      ok(par.topo.length === 2 && igual(par.topo[0], par.loja[0]) && igual(par.topo[1], par.loja[1]),
+        `${nome} topo e Loja com o mesmo componente (ícone, pílula, fundo e borda iguais)`);
+      ok(par.ajuda === 2, `${nome} os dois "?" da Loja continuam lá`);
+      await p.screenshot({ path: `${out}/loja-${w}.png`, clip: { x: 0, y: 0, width: w, height: celular ? 160 : 140 } });
+      await p.screenshot({ path: `${out}/loja-inteira-${w}.png` });
+    }
     await ctx.close();
   }
 }
