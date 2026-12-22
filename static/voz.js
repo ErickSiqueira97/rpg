@@ -2,8 +2,9 @@
 // do próprio aparelho (Web Speech API). Grátis, sem servidor e sem cota. É uma camada opcional: qualquer
 // falha aqui é engolida e o turno segue em texto. O app.js só baixa este módulo quando a voz liga.
 //
-// Regras: lê só a prosa do narrador (as linhas do motor ficam de fora), frase a frase conforme o texto
-// chega; o texto do streaming é rascunho até o "done", e se a versão final mudar uma frase a voz retoma
+// Regras: lê a prosa do narrador (as linhas do motor ficam de fora), frase a frase conforme o texto
+// chega; a única exceção é o gancho do dado, montado dos números do motor quando a rolagem acontece.
+// O texto do streaming é rascunho até o "done", e se a versão final mudar uma frase a voz retoma
 // dali; parar é um toque, e o app para a voz ao mandar outra ação ou sair da missão. A limpeza abaixo vale
 // só para a fala: o texto na tela não muda.
 
@@ -200,6 +201,65 @@ export const VOZ_DAS_FALAS = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// O gancho falado da rolagem: o dado é um momento narrado (padrão da casa: crítico, falha e comum,
+// com a pausa do som), mas a prosa do narrador não traz os números e as linhas do motor ficam de
+// fora da fala. O gancho nasce do resumo estruturado que o motor já manda com o evento "dados"
+// (os mesmos números que a mesa de dados mostra na tela) e entra como a primeira frase do turno.
+// O tema vai na pontuação, que é o que a dramatização lê: exclamação acelera e sobe o tom,
+// reticências desaceleram e alongam a pausa.
+
+const ORDINAIS_GOLPE = ["Primeiro", "Segundo", "Terceiro", "Quarto", "Quinto", "Sexto"];
+
+function desfechoDaRolagem(r, natural) {
+  if (r.critico === true || natural === 20) return "Vinte natural! É um crítico!";
+  if (natural === 1) return "Um no dado… Falha crítica.";
+  if (r.resultado === "sucesso") return "Sucesso!";
+  if (r.resultado === "acerto") return "Acerto!";
+  if (r.resultado === "crítico") return "É um crítico!";
+  if (r.resultado === "sem testemunhas") return "Sem testemunhas!";
+  if (r.resultado === "errou" || r.resultado === "erro") return "Errou.";
+  if (r.resultado === "falha") return "Falha.";
+  if (r.resultado === "visto") return "Você foi visto.";
+  if (r.resultado === "duas falhas") return "Duas falhas.";
+  return "";
+}
+
+function fraseDaRolagem(r, prefixo) {
+  const rotulo = String(r.rotulo || "").trim();
+  const cabeca = r.tipo === "ataque" ? (rotulo || "Ataque") : `Teste de ${rotulo || "atributo"}`;
+  const partes = [`${prefixo}${cabeca}.`];
+  const natural = Number(r.natural);
+  if (Number.isFinite(natural)) {
+    let rolou = `O dado rolou ${natural}`;
+    if (r.modo === "vantagem") rolou += ", com vantagem";
+    else if (r.modo === "desvantagem") rolou += ", com desvantagem";
+    partes.push(rolou + ".");
+  }
+  const total = Number(r.total);
+  const alvo = Number(r.cd);
+  if (Number.isFinite(total) && Number.isFinite(alvo)) {
+    partes.push(`Total ${total} contra ${r.alvo === "CA" ? "CA" : "CD"} ${alvo}.`);
+  }
+  const fim = desfechoDaRolagem(r, natural);
+  if (fim) partes.push(fim);
+  return partes.join(" ");
+}
+
+// Ataque extra vem com um resumo por golpe: um gancho por golpe, na ordem. Sem rolagem de teste ou
+// de ataque (ou sem dados), não há gancho: a fala segue só com a prosa.
+export function ganchoDoDado(resumo) {
+  if (!resumo || !(resumo.dados || []).length) return "";
+  if (resumo.tipo !== "teste" && resumo.tipo !== "ataque") return "";
+  const golpes = Array.isArray(resumo.golpes)
+    ? resumo.golpes.filter((g) => g && (g.dados || []).length)
+    : [];
+  if (golpes.length > 1) {
+    return golpes.map((g, i) => fraseDaRolagem(g, `${ORDINAIS_GOLPE[i] || `${i + 1}º`} golpe: `)).join(" ");
+  }
+  return fraseDaRolagem(resumo, "");
+}
+
+// ---------------------------------------------------------------------------------------------
 // Vozes do aparelho.
 
 function idioma(voz) {
@@ -213,12 +273,16 @@ export function vozesPtBr(vozes) {
   return br.length ? br : lista.filter((v) => idioma(v) === "pt");
 }
 
-// A voz salva (pelo nome) se existir neste aparelho; senão a melhor pt-BR que houver.
+// A voz salva (pelo nome) se existir neste aparelho; senão a melhor pt-BR que houver. As vozes de
+// rede (Google/Microsoft online, localService === false) são as menos robóticas do aparelho: vêm
+// antes da voz local marcada como padrão, que costuma ser a compacta e metálica.
 export function escolherVoz(vozes, nome) {
   const pt = vozesPtBr(vozes);
   if (!pt.length) return null;
   return pt.find((v) => v.name === nome)
-    || pt.find((v) => /natural|neural|google|online/i.test(v.name))
+    || pt.find((v) => /natural|neural/i.test(v.name))
+    || pt.find((v) => /google/i.test(v.name))
+    || pt.find((v) => v.localService === false)
     || pt.find((v) => v.default)
     || pt[0];
 }
@@ -332,6 +396,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
   let config = normalizarPrefs(prefs);
   let vozes = [];
   let frases = []; // frases do turno atual, na ordem (já limpas)
+  let prefixo = 0; // frases do gancho do dado, à frente da prosa (a prosa é a cauda da lista)
   let proxima = 0; // índice da próxima a sair
   let falando = -1; // índice da que está saindo (-1: nenhuma)
   let pausado = false;
@@ -390,6 +455,20 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     return { fala, alvo: synth, pausa: d.pausa };
   }
 
+  // Voz do servidor: a síntese de uma frase leva ~1s, então a fila se aquece com até 3 frases à
+  // frente. Com uma só, frase curta acabava antes de a próxima ficar pronta e a fala seguinte
+  // demorava a começar (buraco no meio do turno). O cache do synth deduplica os pedidos.
+  function preaquecer() {
+    if (!usaServidor() || !servidor.synth.prefetch) return;
+    for (let i = proxima; i < Math.min(frases.length, proxima + 3); i += 1) {
+      if (i === falando) continue;
+      try {
+        const m = montar(frases[i]);
+        if (m) servidor.synth.prefetch(m.fala);
+      } catch (erro) { /* aquecer é opcional: a fala da vez pede de novo */ }
+    }
+  }
+
   function falar() {
     if (pausado || falando >= 0 || proxima >= frases.length || !(config.ligada || forcar)) { forcar = forcar && proxima < frases.length; avisar(); return; }
     let montada;
@@ -411,43 +490,62 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     montada.fala.onend = seguir;
     montada.fala.onerror = seguir;
     try {
+      // O Chrome às vezes deixa o speechSynthesis pausado depois de um cancelamento: sem o resume,
+      // a fala seguinte fica na fila sem começar.
+      if (montada.alvo === synth && synth && synth.paused) { try { synth.resume(); } catch (erro) { /* nada */ } }
       montada.alvo.speak(montada.fala);
-      // Voz do servidor: a próxima frase já vai sendo pedida enquanto esta toca.
-      if (montada.alvo.prefetch && proxima < frases.length) {
-        const seguinte = montar(frases[proxima]);
-        if (seguinte) montada.alvo.prefetch(seguinte.fala);
-      }
+      preaquecer();
     } catch (erro) {
       falando = -1;
     }
     avisar();
   }
 
+  // O dado rolou (evento "dados" do turno): o gancho entra à frente da prosa, que ainda está
+  // chegando. Se a prosa já começou a sair, o momento passou e o gancho não entra no meio.
+  function dado(resumo) {
+    if (!(config.ligada || forcar) || proxima > prefixo || falando >= prefixo) return;
+    const texto = ganchoDoDado(resumo);
+    if (!texto) return;
+    const novas = frasesParaFalar(texto, { ehMecanica });
+    if (!novas.length) return;
+    frases = frases.slice(0, prefixo).concat(novas, frases.slice(prefixo));
+    prefixo += novas.length;
+    preaquecer();
+    falar();
+  }
+
   // Texto acumulado do streaming (rascunho): fala as frases já completas que ainda não saíram.
+  // A comparação é com a cauda (a prosa depois do gancho do dado, que não vem no texto).
   function rascunho(texto) {
     const novas = frasesParaFalar(texto, { parcial: true, ehMecanica });
-    if (novas.length < frases.length) return; // o rascunho nunca encolhe; se encolher, o "done" acerta
-    for (let i = 0; i < frases.length; i += 1) {
-      if (normal(novas[i]) !== normal(frases[i])) return; // mudou no meio: espera o texto final
+    const cauda = frases.slice(prefixo);
+    if (novas.length < cauda.length) return; // o rascunho nunca encolhe; se encolher, o "done" acerta
+    for (let i = 0; i < cauda.length; i += 1) {
+      if (normal(novas[i]) !== normal(cauda[i])) return; // mudou no meio: espera o texto final
     }
-    frases = novas;
+    frases = frases.slice(0, prefixo).concat(novas);
+    preaquecer();
     falar();
   }
 
   // Texto final do turno (só a prosa do narrador). Se uma frase mudou, retoma da primeira que mudou
-  // (ou da que estava saindo, se for antes); o que já foi lido igual não se repete.
+  // (ou da que estava saindo, se for antes); o que já foi lido igual não se repete. O gancho do dado
+  // (o prefixo) nunca é cortado nem repetido: a retomada é sempre depois dele.
   function final(texto) {
     const finais = frasesParaFalar(texto, { ehMecanica });
+    const cauda = frases.slice(prefixo);
     let igual = 0;
-    while (igual < frases.length && igual < finais.length && normal(frases[igual]) === normal(finais[igual])) igual += 1;
-    const jaSaiu = falando >= 0 ? falando + 1 : proxima;
+    while (igual < cauda.length && igual < finais.length && normal(cauda[igual]) === normal(finais[igual])) igual += 1;
+    const jaSaiu = Math.max(0, (falando >= 0 ? falando + 1 : proxima) - prefixo);
     if (igual < jaSaiu) {
-      const retomar = falando >= 0 ? Math.min(igual, falando) : igual;
+      const retomar = falando >= 0 ? Math.min(prefixo + igual, falando) : prefixo + igual;
       cancelar();
       proxima = retomar;
     }
-    frases = finais;
+    frases = frases.slice(0, prefixo).concat(finais);
     if (proxima > frases.length) proxima = frases.length;
+    preaquecer();
     falar();
   }
 
@@ -455,6 +553,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     cancelar();
     forcar = false;
     frases = [];
+    prefixo = 0;
     proxima = 0;
     pausado = false;
     avisar();
@@ -502,7 +601,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
   }
 
   return {
-    rascunho, final, parar, pausar, continuar, configurar, usarVozes, exemplo, estado,
+    rascunho, final, dado, parar, pausar, continuar, configurar, usarVozes, exemplo, estado,
     temVoz: () => usaServidor() || Boolean(vozDoAparelho()),
     get config() { return { ...config }; },
     get frases() { return frases.slice(); },
@@ -713,6 +812,7 @@ export async function iniciar(opcoes = {}) {
 // Chamadas do app.js (todas seguras antes do iniciar e com a voz desligada).
 export function rascunho(texto) { if (narrador) narrador.rascunho(texto); }
 export function final(texto) { if (narrador) narrador.final(texto); }
+export function dado(resumo) { if (narrador) narrador.dado(resumo); }
 export function parar() { if (narrador) narrador.parar(); }
 export function configurar(prefs) {
   if (!narrador) return;

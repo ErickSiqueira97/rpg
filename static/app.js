@@ -6211,6 +6211,8 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         contexto.placarDoTeste = resumo && (resumo.tipo === "teste" || resumo.tipo === "ataque") && (resumo.dados || []).length
           ? (Array.isArray(resumo.golpes) && resumo.golpes.length > 1 ? resumo.golpes.length : 1) : 0;
         await mostrarMesaDoTurno(data.mesa, atual, contexto);
+        // A mesa mostrou o dado; a voz anuncia o resultado (o gancho entra antes da prosa do turno).
+        if (contexto.placarDoTeste) voz("dado", resumo);
       } else if (event === "pensando") {
         // Ainda sem texto: troca "pensando" por "escrevendo" (o "…" animado vem do CSS de .narrando).
         if (atual.className === "narrando") atual.textContent = String(data.texto || "O narrador está pensando").replace(/[.…]+$/, "");
