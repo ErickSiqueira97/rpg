@@ -2662,6 +2662,13 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
 #auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; }
 :root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, #000); }
 
+/* A caixa do termo de conduta não herda a largura/altura dos campos de texto
+   (mesma régua da .dia-check): caixinha de 1.25rem ao lado do texto, na mesma linha. */
+#auth-form .auth-termo { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.2rem 0 0;
+  text-transform: none; letter-spacing: 0; font: 400 var(--fs-md)/1.4 var(--texto); color: var(--tinta); cursor: pointer; }
+#auth-form .auth-termo input[type="checkbox"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
+  margin: 0.1rem 0 0; padding: 0; border: 0; accent-color: var(--carmim); }
+
 /* Cabeçalho no celular: nada empurra a tela para o lado; o que não cabe quebra a linha e o
    aviso da aventura fica em até três linhas com reticências (o texto completo no title). */
 #lobby .topo > *, #lobby .pendencia > * { min-width: 0; }
