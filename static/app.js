@@ -4121,14 +4121,15 @@ document.querySelector("#rito").addEventListener("click", async () => {
     // O diálogo redesenha com a ficha nova (o botão some: o rito foi cumprido) em qualquer contexto.
     preencherFichaAventura(atualizada, fichaAventuraMundo);
     const estagio = atualizada.estagio || (atualizada.ficha && atualizada.ficha.estagio);
-    // O #status da página fica atrás do diálogo modal: o aviso mora dentro da ficha.
-    if (avisoRito) avisoRito.textContent = "Rito cumprido: estágio " + estagio + ".";
-    say("Estágio " + estagio);
     if (sagaId && fichaAtual && fichaAtual.id === alvoId) {
       const saga = await api("/api/sagas/" + sagaId);
       if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
       preencherPainel(saga.mundo, saga.resumo, fichaAtual);
     }
+    // O aviso vai por último (o refresh do painel repinta a ficha) e dentro dela:
+    // o #status da página fica atrás do diálogo modal.
+    if (avisoRito) avisoRito.textContent = "Rito cumprido: estágio " + estagio + ".";
+    say("Estágio " + estagio);
   } catch (error) {
     if (avisoRito) avisoRito.textContent = error.message;
     say(error.message);
