@@ -217,3 +217,23 @@ A Sasa comparou seis variações da Santa e escolheu a mistura com o Onyx. Tamb�
 - **Santa (narrador)** (`santa_narrador`): 70% Santa e 30% Onyx, a média dos vetores de estilo do Kokoro (`KOKORO_MISTURAS` em `app/voz_servidor.py`). Passa a ser a voz padrão de quem nunca escolheu outra (`fonte: kokoro`). Quem já escolheu outra voz continua com ela.
 - **Causa do trecho robótico:** a frase acelerava 13% e subia o tom ao mesmo tempo. No Kokoro e no Piper, subir o tom é feito por reamostragem, que soa como fita acelerada. Agora a dramatização nesses motores mexe só no ritmo e nas pausas, e o ritmo fica entre -10% e +8%. O tom escolhido pelo jogador continua valendo.
 - **Aberturas de suspense** ("De repente,", "Então,", "Nesse instante,"…) viram uma frase própria, com uma pausa antes do que vem depois.
+
+### Ajuste do dado e da fila (21/12, relato do Erick jogando o evento)
+
+Três defeitos achados em jogo real, com causa no código:
+
+- **O dado não era narrado.** O evento `dados` só animava a mesa na tela; no `done`, as linhas da
+  rolagem eram retiradas do texto da voz (a regra "o resultado aparece uma vez só" era da tela) e,
+  por cima, toda linha de mecânica (🎲/⚔️) é filtrada da fala. Quem ouve não sabia do dado.
+  Correção: o **gancho do dado** (`ganchoDoDado` em `static/voz.js`) — uma frase de narrador montada
+  do resumo estruturado do motor (rótulo, natural, total, alvo, desfecho), falada quando a mesa
+  termina de rolar, antes da prosa. O tema vai na pontuação (crítico com exclamação, 1 natural com
+  reticências), que é o que a dramatização lê. Ataque extra: um gancho por golpe.
+- **Falas demorando a começar.** Na voz do servidor, a síntese leva ~1s por frase e o
+  pré-carregamento era de uma frase só: frase curta acabava antes de a próxima ficar pronta.
+  Correção: a fila se aquece com **até 3 frases à frente** (`preaquecer`), já na chegada do texto.
+  No navegador, a fala seguinte agora acorda o `speechSynthesis` pausado do Chrome (`resume()`).
+- **Voz do aparelho robótica.** Dentro da fonte "navegador", a escolha da voz (`escolherVoz`)
+  agora prefere as vozes de rede (Google/Microsoft online) à voz local padrão do aparelho, que é a
+  compacta e metálica. É o teto da fase: a prosódia é a do TTS do aparelho — naturalidade de verdade
+  é a voz do servidor (Kokoro/Edge), que já é o padrão de quem nunca escolheu fonte.
