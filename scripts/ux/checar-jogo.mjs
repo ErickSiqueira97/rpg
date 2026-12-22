@@ -32,13 +32,17 @@ async function abrir(ctx) {
   await p.click('#missao-mapa .mp-no[data-id="obj-causaDescoberta"]', { force: true }); await p.waitForTimeout(400);
   ok(await p.$('#missao-mapa button[data-acao="seguir"]'), "card do próximo objetivo tem 'Seguir para cá'");
   await p.screenshot({ path: out + "/mapa-card-seguir-1920.png" });
-  await p.click('#missao-mapa details > summary'); await p.waitForTimeout(300);
-  ok(await p.$('#missao-mapa .mp-lista button[data-acao="seguir"]'), "lista tem 'Seguir para cá' na linha do objetivo");
-  await p.click("#missao-mapa-tela"); await p.waitForTimeout(600);
+  ok(!(await p.$('#missao-mapa .mp-detalhes')), "sem 'Ver como lista': a tela do mapa é só mapa");
+  ok(!(await p.$('#missao-mapa .mp-fechar')), "painel do ponto sem X próprio (um X só, o do mapa)");
+  await p.click("#missao-mapa .mp-expandir"); await p.waitForTimeout(600);
   await p.click('dialog.mp-tela-cheia .mp-no[data-id="obj-causaDescoberta"]', { force: true }); await p.waitForTimeout(400);
   ok(await p.$('dialog.mp-tela-cheia button[data-acao="seguir"]'), "tela cheia tem 'Seguir para cá'");
   const larg = await p.evaluate(() => document.querySelector("dialog.mp-tela-cheia").getBoundingClientRect().width);
   ok(larg >= 1900, "tela cheia ocupa a largura toda (" + larg + " px)");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  ok(!!(await p.$("dialog.mp-tela-cheia")) && !(await p.$('dialog.mp-tela-cheia button[data-acao="seguir"]')), "Esc fecha o painel do ponto antes de fechar o mapa");
+  await p.click('dialog.mp-tela-cheia .mp-no[data-id="obj-causaDescoberta"]', { force: true }); await p.waitForTimeout(400);
+  ok(await p.$('dialog.mp-tela-cheia button[data-acao="seguir"]'), "reabrir o ponto devolve o 'Seguir para cá'");
   await p.screenshot({ path: out + "/mapa-tela-cheia-1920.png" });
   // viajar com 1 toque
   const antes = await p.evaluate(() => document.querySelectorAll("#log .jogador").length);

@@ -49,7 +49,7 @@ test("ponto coberto: losango numerado, sem nome na carta; o próximo objetivo ma
   assert.equal(ponto("obj-c").querySelector(".mp-num").textContent, "2");
   assert.match(ponto("obj-a").querySelector(".mp-rotulo").textContent, /Investigar/);
   assert.match(ponto("entrada").querySelector(".mp-rotulo").textContent, /Cais/);
-  assert.match(alvo.querySelector(".mp-lista").textContent, /2 regiões ainda inexploradas/);
+  assert.equal(alvo.querySelector(".mp-lista"), null, "sem 'Ver como lista' (21/12): os pontos sob a névoa são os losangos numerados na carta");
   ponto("obj-b").dispatch("click");
   assert.match(alvo.querySelector(".mp-painel").textContent, /Terra incógnita 1.*A névoa abre conforme você explora/);
 });

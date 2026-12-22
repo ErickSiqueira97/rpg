@@ -120,7 +120,7 @@
   // saía pela borda e era cortado). Em ordem de importância, cada rótulo tenta o seu lado (abaixo ou acima do ponto) e o
   // lado espelhado; em cada um desliza na horizontal para dentro da borda. Fica no primeiro lado que caiba sem sair do
   // mapa, sem encostar noutro rótulo e sem ficar sob os botões de zoom; se nenhum servir, ou se o próprio ponto está
-  // fora da vista, some (o nome continua no título do ponto, no painel e na lista).
+  // fora da vista, some (o nome continua no título do ponto e no painel).
   const FOLGA_BORDA = 6; // px: a plaqueta passa 5 px do texto
   function evitarSobreposicao(inst) {
     const rotulos = [...inst.svg.querySelectorAll(".mp-no .mp-rotulo")];
@@ -307,12 +307,9 @@
       p.append(h("p", "mp-dica", "Toque num ponto do mapa para ver onde fica e o que falta fazer."));
       return;
     }
-    // Fechar no padrão único (UX5-03, I5): × redondo de 44 px com aria-label.
-    const fechar = h("button", "mp-fechar fechar-x", "×");
-    fechar.type = "button";
-    fechar.setAttribute("aria-label", "Fechar o detalhe do ponto");
-    fechar.addEventListener("click", () => selecionar(inst, null));
-    p.append(fechar, h("h3", "mp-titulo", no.titulo));
+    // Sem X próprio (Erick, 21/12): o único X é o de fechar o mapa na tela cheia. O painel fecha
+    // tocando noutro ponto, tocando no fundo do mapa ou com Esc (que fecha o painel antes do mapa).
+    p.append(h("h3", "mp-titulo", no.titulo));
     if (no.subtitulo && no.subtitulo !== no.titulo) p.append(h("p", "mp-lugar", no.subtitulo));
     const estado = h("p", "mp-estado");
     estado.dataset.estado = no.estado;
@@ -363,7 +360,7 @@
     if (b) p.append(b);
   }
 
-  // O botão de viagem de um ponto, igual no card, na lista e na tela cheia.
+  // O botão de viagem de um ponto, igual no card e na tela cheia.
   // irPara: ponto da missão já visitado; o clique manda a ação de voltar para lá (o motor troca a cena).
   // seguir: o próximo objetivo; o clique manda "Sigo para ..." (o narrador conta a chegada).
   const ROTULO_ACAO = { irPara: "Ir para cá", seguir: "Seguir para cá", abrirAto: "Ir para a aventura", abrirMissao: "Ir para a aventura" };
@@ -377,28 +374,6 @@
     return b;
   }
 
-  function lista(inst) {
-    const d = inst.lista;
-    d.replaceChildren(h("summary", "botao-contorno", "Ver como lista"));
-    const ol = h("ol", "mp-lista");
-    const nos = inst.dados.nos.filter((n) => n.tipo !== "jogador");
-    const nevoa = nos.filter(sobNevoa);
-    nos.filter((n) => !nevoa.includes(n)).forEach((n) => {
-      const estado = n.rotuloEstado || ROTULO_ESTADO[n.estado] || n.estado;
-      const lugar = n.subtitulo && n.subtitulo !== n.titulo ? " — " + n.subtitulo : "";
-      const li = h("li", null);
-      li.append(h("span", "mp-lista-texto", n.titulo + lugar + " (" + estado + (n.progresso ? ", " + n.progresso.atual + "/" + n.progresso.total : "") + ")"
-        + (n.requisito ? ". " + n.requisito + "." : "")));
-      // Cada linha tem a mesma ação do card do ponto.
-      const b = botaoDaAcao(inst, n, "botao-contorno mp-ir mp-lista-ir");
-      if (b) li.append(b);
-      ol.append(li);
-    });
-    // Os pontos sob a névoa viram um item só, em vez de "Terra incógnita" repetida.
-    if (nevoa.length) ol.append(h("li", null, nevoa.length === 1 ? "1 região ainda inexplorada (sob a névoa)" : nevoa.length + " regiões ainda inexploradas (sob a névoa)"));
-    d.append(ol);
-  }
-
   function selecionar(inst, id) {
     inst.sel = inst.sel === id ? null : id;
     inst.svg.querySelectorAll(".mp-no[role]").forEach((g) => g.setAttribute("aria-pressed", g.dataset.id === inst.sel ? "true" : "false"));
@@ -406,6 +381,15 @@
     painel(inst);
     const no = inst.dados.nos.find((n) => n.id === inst.sel);
     if (no && inst.onNoSelecionado) inst.onNoSelecionado(no);
+  }
+
+  // Fechar o painel sem fechar o mapa: toque no fundo, Esc e a troca de ponto passam por aqui.
+  function desselecionar(inst) {
+    if (!inst.sel) return;
+    inst.sel = null;
+    inst.svg.querySelectorAll(".mp-no[role]").forEach((g) => g.setAttribute("aria-pressed", "false"));
+    evitarSobreposicao(inst);
+    painel(inst);
   }
 
   // ------------------------------------------------------------------ pan e zoom (viewBox)
@@ -485,6 +469,11 @@
   function ligarTeclado(inst) {
     const aoTeclar = (e) => {
       if (e.target !== inst.svg || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape") {
+        // Na tela cheia o Esc é do diálogo (cancel), que fecha o painel antes de fechar o mapa.
+        if (!inst.alvo.closest("dialog") && inst.sel) { e.preventDefault(); desselecionar(inst); }
+        return;
+      }
       const passo = 0.15;
       const acoes = {
         ArrowLeft: () => mover(inst, -passo, 0), ArrowRight: () => mover(inst, passo, 0),
@@ -515,7 +504,7 @@
       if (e.target.closest && e.target.closest(".mp-no")) return;
       inst.svg.setPointerCapture(e.pointerId);
       ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      base = { vista: { ...inst.vista }, ponteiros: new Map(ponteiros) };
+      base = { vista: { ...inst.vista }, ponteiros: new Map(ponteiros), x0: e.clientX, y0: e.clientY, t0: performance.now() };
     });
     ao(inst.svg, "pointermove", (e) => {
       if (!ponteiros.has(e.pointerId) || !base) return;
@@ -535,7 +524,13 @@
         zoom(inst, d0 / d);
       }
     });
-    const soltar = (e) => { ponteiros.delete(e.pointerId); base = ponteiros.size ? { vista: { ...inst.vista }, ponteiros: new Map(ponteiros) } : null; };
+    const soltar = (e) => {
+      // Toque seco no fundo (sem arrastar): fecha o painel do ponto — no celular é o "tocar fora da folha".
+      if (ponteiros.size === 1 && base && base.x0 != null
+        && Math.hypot(e.clientX - base.x0, e.clientY - base.y0) < 6 && performance.now() - base.t0 < 600) desselecionar(inst);
+      ponteiros.delete(e.pointerId);
+      base = ponteiros.size ? { vista: { ...inst.vista }, ponteiros: new Map(ponteiros) } : null;
+    };
     ao(inst.svg, "pointerup", soltar);
     ao(inst.svg, "pointercancel", soltar);
   }
@@ -558,7 +553,7 @@
     destruir(alvo);
     const inst = {
       alvo, dados: op.dados, sel: null, limpar: [], onNoSelecionado: op.onNoSelecionado, onAcao: op.onAcao,
-      somenteLeitura: Boolean(op.somenteLeitura), cobrir: Boolean(op.cobrir),
+      somenteLeitura: Boolean(op.somenteLeitura), cobrir: Boolean(op.cobrir), onTelaCheia: op.onTelaCheia || null,
     };
     alvo.classList.add("mp");
     alvo.dataset.leitura = inst.somenteLeitura ? "true" : "false";
@@ -580,10 +575,16 @@
       inst.svg.setAttribute("tabindex", "0");
       inst.svg.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight + - 0 Enter");
       // Ajuste 2 (20/12): os controles ficam DENTRO do mapa, ancorados no canto de baixo à direita (antes, numa faixa
-      // embaixo da carta, vazavam por cima de "Ver como lista" em tela cheia). Os rótulos tratam os botões como
+      // embaixo da carta, vazavam por cima do conteúdo de baixo em tela cheia). Os rótulos tratam os botões como
       // obstáculo (evitarSobreposicao), então nenhum nome fica escondido sob eles.
       const zoomUi = h("div", "mp-zoom");
-      [["+", "Aproximar", () => zoom(inst, 0.8)], ["−", "Afastar", () => zoom(inst, 1.25)], ["⤢", "Enquadrar o mapa todo", () => enquadrar(inst)]].forEach(([t, rot, fn]) => {
+      const botoesZoom = [["+", "Aproximar", () => zoom(inst, 0.8)], ["−", "Afastar", () => zoom(inst, 1.25)]];
+      // Um caminho só pra tela cheia (Erick, 21/12): onde quem monta oferece a tela cheia (o mapa da missão),
+      // o botão de expandir do cluster É a tela cheia — e o botão solto embaixo do mapa some no computador.
+      // Sem a oferta (a própria tela cheia, o mapa-múndi), o mesmo lugar do cluster é o "Enquadrar" de sempre.
+      if (inst.onTelaCheia) botoesZoom.push(["⤢", "Ver em tela cheia", () => inst.onTelaCheia()]);
+      else botoesZoom.push(["⤢", "Enquadrar o mapa todo", () => enquadrar(inst)]);
+      botoesZoom.forEach(([t, rot, fn]) => {
         const b = h("button", "mp-zoom-botao", t);
         b.type = "button";
         b.setAttribute("aria-label", rot);
@@ -592,6 +593,11 @@
           b.classList.add("mp-enquadrar");
           b.title = "Enquadrar o mapa todo";
           b.append(h("span", "mp-zoom-texto", " Enquadrar"));
+        }
+        if (rot.startsWith("Ver em tela cheia")) {
+          b.classList.add("mp-expandir");
+          b.title = "Ver em tela cheia";
+          b.append(h("span", "mp-zoom-texto", " Tela cheia"));
         }
         b.addEventListener("click", fn);
         zoomUi.append(b);
@@ -608,13 +614,12 @@
     });
     inst.painel = h("section", "mp-painel");
     inst.painel.setAttribute("aria-live", "polite");
-    inst.lista = h("details", "mp-detalhes");
     const arranjo = h("div", "mp-arranjo");
     const esquerda = h("div", "mp-esquerda");
     esquerda.append(quadro, legenda);
     if (!inst.somenteLeitura) {
       arranjo.append(esquerda, inst.painel);
-      alvo.replaceChildren(arranjo, inst.lista);
+      alvo.replaceChildren(arranjo);
     } else {
       alvo.replaceChildren(esquerda);
     }
@@ -633,7 +638,6 @@
     }
     if (!inst.somenteLeitura) {
       painel(inst);
-      lista(inst);
       ligarGestos(inst);
       ligarTeclado(inst);
     }
@@ -661,7 +665,7 @@
     if (resumo) resumo.textContent = dados.resumo || resumoDoMapa(dados);
     desenhar(inst);
     aplicarVista(inst);
-    if (!inst.somenteLeitura) { painel(inst); lista(inst); }
+    if (!inst.somenteLeitura) { painel(inst); }
     return inst;
   }
 
@@ -702,7 +706,12 @@
     window.addEventListener("popstate", aoVoltar);
     telaCheia = { dialogo, corpo, aoVoltar, aoFechar: op.aoFechar };
     fechar.addEventListener("click", () => fecharTelaCheia(true));
-    dialogo.addEventListener("cancel", (e) => { e.preventDefault(); fecharTelaCheia(true); });
+    dialogo.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      // Esc com o painel do ponto aberto fecha o painel; o mapa só fecha no segundo Esc.
+      if (inst && inst.sel) desselecionar(inst);
+      else fecharTelaCheia(true);
+    });
     fechar.focus();
     return inst;
   }
