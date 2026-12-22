@@ -60,6 +60,11 @@ def alcance_do_heroi(subida: dict, participante: dict) -> int:
     maximo = int(subida["andar_maximo"])
     saida = participante.get("andar_saida")
     if participante["estado"] == "ativo" or saida is None:
+        # PR 08: de pé na store mas com a queda pendente no grupo (caiu numa luta que a mesa pode ter vencido
+        # depois): o alcance dele para antes do andar da queda, como o de quem já saiu por ela.
+        combate = subida.get("combate") or {}
+        if participante["personagem_id"] in (combate.get("caidos") or []) and combate.get("andar"):
+            return min(maximo, int(combate["andar"]) - 1)
         return maximo
     return min(maximo, int(saida) - 1)
 
