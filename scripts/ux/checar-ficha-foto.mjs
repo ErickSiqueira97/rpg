@@ -1,0 +1,169 @@
+// Ficha do herói (22/12/2026): imagem única, lápis "Editar foto", carta de tarô e corpo segmentado.
+// Em 360×640, 412×892 e 1366×768, com um herói estelar/masculino sem foto (a gravura da raça na lista):
+//   (a) "✎ Editar foto" na Ficha → foto de mais de 2 MB → a lista de heróis, o cabeçalho da Ficha (a carta) e o
+//       botão "Usar a gravura da raça" mudam SEM recarregar a página;
+//   (b) o cabeçalho da Ficha mostra a carta inteira: moldura, numeral romano do nível e placa com o nome,
+//       sem estourar o cabeçalho nem a largura da tela;
+//   (c) a seção "Retrato e corpo" não tem as duas miniaturas nem o texto de instrução, só "✎ Editar foto";
+//   (d) o corpo do boneco é uma pílula segmentada só (opções sem borda própria) e a troca chega ao servidor.
+//   DATABASE_PATH=/tmp/rpg-ficha-foto.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
+//   node scripts/ux/checar-ficha-foto.mjs [pasta-de-capturas]
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const out = process.argv[2] || "/tmp/ficha-foto";
+const TAMANHOS = [[360, 640], [412, 892], [1366, 768]];
+fs.mkdirSync(out, { recursive: true });
+let falhas = 0;
+const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+async function api(caminho, corpo, token) {
+  const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
+  const texto = await r.text();
+  try { return JSON.parse(texto); } catch { return {}; }
+}
+const usuario = "fichafoto" + Date.now().toString(36);
+const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123", termo: true });
+const heroi = await api("/api/personagens", { nome: "Ravi", raca: "estelar", corpo: "masculino", origem: "Porto de Véspera",
+  arquetipo: "Errante", conceito: "procura o farol",
+  atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
+if (!heroi.id) { console.log("FALHA não criou o herói: " + JSON.stringify(heroi)); process.exit(1); }
+
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+for (const [w, h] of TAMANHOS) {
+  const tam = w + "x" + h;
+  const celular = w < 768;
+  // Cada tamanho começa do zero: sem foto (a gravura da raça) e corpo masculino.
+  await api(`/api/personagens/${heroi.id}/retrato`, { galeria: "raca:estelar" }, token);
+  await api(`/api/personagens/${heroi.id}/corpo`, { corpo: "masculino" }, token);
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: celular, hasTouch: celular });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
+  const p = await ctx.newPage(); p.setDefaultTimeout(10000);
+  p.on("pageerror", (e) => { falhas++; console.log("FALHA " + tam + " pageerror " + e.message); });
+  await p.goto(BASE + "/"); await p.waitForTimeout(1800);
+  if (await p.evaluate(() => !document.querySelector("#jogo").hidden)) { await p.click("#inicio"); await p.waitForTimeout(800); }
+  const cartaoLista = `#personagens .card-personagem[data-id="${heroi.id}"] figure.retrato`;
+  // A gravura da raça baixa só perto da tela (rpgArte.adiarImagem): até lá a URL fica em data-href.
+  const hrefs = (sel) => p.evaluate((s) => [...document.querySelectorAll(s + " image")].map((i) => i.getAttribute("href") || i.dataset.href || ""), sel);
+  ok((await hrefs(cartaoLista)).some((u) => /estelar-masculino-192\.webp/.test(u)), `${tam} lista começa com a gravura estelar-masculino`);
+  // Marca a página: se houver reload, a marca some.
+  await p.evaluate(() => { window.__semReload = true; });
+
+  // Abre a Ficha pelo hub (no celular a tela do herói precisa estar à vista).
+  await p.evaluate(() => document.querySelector("#hub-perfil").click());
+  await p.waitForSelector("#ficha-aventura[open]");
+  await p.waitForTimeout(500);
+  await p.click("#ficha-aventura details.retrato-trocar > summary");
+  await p.waitForTimeout(300);
+
+  // (b) carta completa no cabeçalho.
+  const carta = await p.evaluate(() => {
+    const fig = document.querySelector("#ficha-aventura-retrato");
+    const svg = fig.querySelector("svg");
+    const cab = document.querySelector("#ficha-aventura .sheet-drawer-header");
+    const r = fig.getBoundingClientRect();
+    return {
+      carta: Boolean(svg && svg.classList.contains("retrato-carta")) && fig.classList.contains("retrato-em-carta"),
+      compacto: fig.classList.contains("retrato-pequeno") || Boolean(fig.querySelector(".retrato-compacto")),
+      textos: [...fig.querySelectorAll("text")].map((t) => t.textContent),
+      moldura: fig.querySelectorAll("svg > rect").length >= 2,
+      largura: r.width, altura: r.height, direita: r.right, esquerda: r.left,
+      cabOk: cab.scrollWidth <= cab.clientWidth + 1,
+      vw: document.documentElement.clientWidth,
+    };
+  });
+  ok(carta.carta && !carta.compacto, `${tam} (b) o cabeçalho da Ficha é a carta de tarô completa`);
+  ok(carta.moldura, `${tam} (b) a carta tem moldura`);
+  ok(carta.textos.includes("I") && carta.textos.includes("Ravi"), `${tam} (b) numeral do nível e placa do nome (${carta.textos.join(" | ")})`);
+  ok(carta.largura >= 96 && carta.largura <= 128 && Math.abs(carta.altura / carta.largura - 1.6) < 0.05,
+    `${tam} (b) tamanho de carta legível 5/8 (${Math.round(carta.largura)}×${Math.round(carta.altura)})`);
+  ok(carta.esquerda >= 0 && carta.direita <= carta.vw && carta.cabOk, `${tam} (b) a carta não estoura o cabeçalho nem a tela`);
+
+  // (c) seção sem as miniaturas nem o texto verboso, com o lápis.
+  const secao = await p.evaluate(() => {
+    const d = document.querySelector("#ficha-aventura details.retrato-trocar");
+    const vis = (el) => el && el.checkVisibility({ checkVisibilityCSS: true });
+    const editar = d.querySelector("button.retrato-editar");
+    return {
+      miniaturas: d.querySelectorAll(".retrato-opcao, .retrato-galeria, svg").length,
+      texto: d.textContent.replace(/\s+/g, " "),
+      editar: vis(editar) ? editar.textContent.trim() : "",
+      voltar: vis(d.querySelector(".retrato-voltar")),
+    };
+  });
+  ok(secao.miniaturas === 0, `${tam} (c) sem as miniaturas "Gravura da raça (padrão)" × "Sua imagem"`);
+  ok(!/Quem você quiser ser|Trocar a imagem do seu herói|Enviar a imagem do seu herói|\(padrão\)|em uso/.test(secao.texto), `${tam} (c) sem o texto de instrução`);
+  ok(secao.editar === "✎ Editar foto", `${tam} (c) botão "✎ Editar foto" (${secao.editar})`);
+  ok(!secao.voltar, `${tam} (c) sem foto, nada de "Usar a gravura da raça"`);
+  await p.screenshot({ path: `${out}/ficha-antes-${tam}.png` });
+
+  // (a) foto de mais de 2 MB pelo lápis.
+  const b64 = await p.evaluate(() => new Promise((resolve) => {
+    const c = document.createElement("canvas"); c.width = 2400; c.height = 3200;
+    const g = c.getContext("2d"); const img = g.createImageData(c.width, c.height);
+    for (let i = 0; i < img.data.length; i += 4) { img.data[i] = Math.random() * 255; img.data[i + 1] = Math.random() * 255; img.data[i + 2] = Math.random() * 255; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    c.toBlob((bl) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result.split(",")[1]); fr.readAsDataURL(bl); }, "image/jpeg", 0.95);
+  }));
+  const foto = Buffer.from(b64, "base64");
+  ok(foto.length > 2 * 1024 * 1024, `${tam} (a) foto de teste com ${(foto.length / 1048576).toFixed(2)} MB`);
+  const [escolha] = await Promise.all([p.waitForEvent("filechooser"), p.click("#ficha-aventura .retrato-editar")]);
+  const envio = p.waitForResponse((r) => r.url().endsWith(`/api/personagens/${heroi.id}/retrato`) && r.request().method() === "POST");
+  await escolha.setFiles({ name: "camera.jpg", mimeType: "image/jpeg", buffer: foto });
+  const resp = await envio;
+  ok(resp.status() === 200, `${tam} (a) POST do retrato ${resp.status()}`);
+  await p.waitForFunction(() => document.querySelector("#ficha-aventura-retrato-aviso").textContent === "Retrato atualizado.");
+  const fotoUrl = ((await resp.json()).ficha || {}).retrato?.url || "";
+  ok(/^\/api\/retratos\//.test(fotoUrl), `${tam} (a) o servidor gravou a foto (${fotoUrl})`);
+  ok((await hrefs("#ficha-aventura-retrato")).includes(fotoUrl), `${tam} (a) a carta do cabeçalho mostra a foto`);
+  ok((await hrefs(cartaoLista)).includes(fotoUrl), `${tam} (a) o cartão do herói na lista mostra a foto sem reload`);
+  ok(await p.evaluate(() => window.__semReload === true), `${tam} (a) a página não recarregou`);
+  const depois = await p.evaluate(() => {
+    const v = document.querySelector("#ficha-aventura .retrato-voltar");
+    return { voltar: v && v.checkVisibility() ? v.textContent : "", carta: Boolean(document.querySelector("#ficha-aventura-retrato svg.retrato-carta")) };
+  });
+  ok(depois.carta, `${tam} (a) depois da troca o cabeçalho continua carta completa`);
+  ok(depois.voltar === "Usar a gravura da raça", `${tam} (a) com a foto em uso aparece "Usar a gravura da raça"`);
+  await p.screenshot({ path: `${out}/ficha-com-foto-${tam}.png` });
+
+  // (d) corpo como pílula segmentada única.
+  const pilula = await p.evaluate(() => {
+    const host = document.querySelector("#ficha-aventura-corpo");
+    const pil = host.querySelectorAll(".pilula-segmentada");
+    const labels = [...host.querySelectorAll(".pilula-segmentada label")];
+    const radios = [...host.querySelectorAll('input[type="radio"][name="corpo-aventura"]')];
+    const cs = (el) => getComputedStyle(el);
+    return {
+      pilulas: pil.length,
+      fieldset: Boolean(document.querySelector("#ficha-aventura details fieldset")),
+      bordasNasOpcoes: labels.filter((l) => parseFloat(cs(l).borderTopWidth) > 0).length,
+      rotulos: labels.map((l) => l.textContent.trim()),
+      radios: radios.length,
+      marcado: (radios.find((r) => r.checked) || {}).value,
+      mesmaLinha: labels.length === 2 && Math.abs(labels[0].getBoundingClientRect().top - labels[1].getBoundingClientRect().top) < 2,
+    };
+  });
+  ok(pilula.pilulas === 1 && !pilula.fieldset, `${tam} (d) uma pílula só, sem fieldset`);
+  ok(pilula.bordasNasOpcoes === 0, `${tam} (d) opções sem borda própria`);
+  ok(pilula.rotulos.join("|") === "Masculino|Feminino" && pilula.radios === 2 && pilula.mesmaLinha, `${tam} (d) Masculino | Feminino lado a lado, com rádios de verdade`);
+  ok(pilula.marcado === "masculino", `${tam} (d) começa em Masculino`);
+  const troca = p.waitForResponse((r) => r.url().endsWith(`/api/personagens/${heroi.id}/corpo`) && r.request().method() === "POST");
+  await p.click('#ficha-aventura-corpo label:has(input[value="feminino"])');
+  const rc = await troca;
+  ok(rc.status() === 200 && (await rc.json()).corpo === "feminino", `${tam} (d) a troca chega ao servidor (${rc.status()})`);
+  await p.waitForTimeout(300);
+  const aceso = await p.evaluate(() => {
+    const fem = document.querySelector('#ficha-aventura-corpo input[value="feminino"]');
+    const lf = fem.closest("label"), lm = document.querySelector('#ficha-aventura-corpo input[value="masculino"]').closest("label");
+    return { marcado: fem.checked, cores: getComputedStyle(lf).backgroundColor !== getComputedStyle(lm).backgroundColor };
+  });
+  ok(aceso.marcado && aceso.cores, `${tam} (d) Feminino marcado e aceso depois da troca`);
+  ok((await hrefs("#ficha-aventura-retrato")).includes(fotoUrl), `${tam} (d) trocar o corpo não perde a foto`);
+  await p.screenshot({ path: `${out}/ficha-corpo-${tam}.png` });
+  await ctx.close();
+}
+await b.close();
+console.log(falhas ? `${falhas} falha(s)` : "Tudo certo");
+process.exit(falhas ? 1 : 0);
