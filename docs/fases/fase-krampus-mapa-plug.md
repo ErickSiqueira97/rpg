@@ -34,3 +34,22 @@ névoa aberta no Círculo de Correntes. Antes disso, sempre "sem ele". Persiste 
 - `app/mapas.py::revelacao_ativa` + validação em `validar_mapas`; `static/mapa.js` desenha `nevoa.clareiras`.
 - Verificação final (sessão de continuação): paradas conferidas visualmente sobre as duas artes; `docs/mapa-do-que-falta.md`
   não tem item do Krampus (nada a marcar). Fase pronta para a mesa publicar (sem push/PR daqui).
+
+## Rebase contra a main e CI vermelho (23/12, conta 3)
+
+- [x] 7. Branch alinhada ao head do PR (`d3fbbe40`, mesmos 4 commits do `d3b65af` local) e `origin/main` `dee226b2`
+  fundida (`34acefd`). Conflito só em `app/mapas.py`: `revelacao_ativa`/`_fundo_com_revelacao` (este PR) e
+  `_contador` dos elos (#429) ficaram lado a lado; o JSON do Krampus fundiu sozinho.
+- [x] 8. Causa do vermelho: o job "testes de tela" do PR caiu no passo `telas` (`checar-ci.mjs`) nas duas corridas
+  (push e pull_request), com tudo depois pulado. Não é do mapa: é a corrida de tela que a main tinha até o #443
+  (o `close` atrasado do `<dialog>` da Loja desmarcava a aba Loja reaberta; e Duelos descartava a recarga pedida
+  dentro de 1 s). A própria main ficou vermelha no mesmo passo em 53f9723, 09a5f42, 8985fb5, 80d4357 e 2439093.
+  Prova determinística (sonda do #443, 3 rodadas cada): no `d3fbbe40` `loja.marcada=false` e `duelos.aceitarEm5s=false`
+  em 3/3; no merge `34acefd` `true` em 3/3. O "imagem docker" vermelho da corrida de push foi o passo
+  "mudou algo de build?" comparando com o `github.event.before` de antes do force-push (sha fora do checkout); na
+  corrida do pull_request o mesmo job passou. Push normal (sem force) do merge não tem esse problema.
+- [x] 9. Correção: o merge traz o #443. Nenhum código nem teste do PR mudou além da resolução do conflito.
+- [x] 10. Verificação no merge `34acefd`: suíte focada Krampus/Grimdale/mapas/missão/mesa 193 passed; testes de
+  asset e peso (arte, banners, emblemas, pinturas, ícones e afins) 1548 passed, 3 skipped; `node --test tests/js/*.test.mjs`
+  321/321; `ruff check .` limpo; `scripts/catraca.py` exit 0; checadores do job de telas todos exit 0
+  (`checar-ci`, `duelo-ao-vivo`, `duelo-cabecalho`, `termo-a1`, `aventuras`, `saguao-link`, `herois-tecnicas`).
