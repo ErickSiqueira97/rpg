@@ -6,9 +6,9 @@
 //   - retrato (a reserva): o aparelho recusa o giro e não tem tela cheia de elemento (o iPhone) — a Árvore cobre a
 //     janela em pé; depois o jogador vira o aparelho na mão e a teia acompanha;
 //   - computador (1366×768): tela cheia do navegador de verdade, sem giro; sai pelo × e pelo ESC.
-// Em cada vista confere (ajuste do QA de 22/12): (a) CENTRAGEM MEDIDA — o meio dos nós do círculo inicial da Via do
-// herói (a mesma regra do arvore.js) cai no meio do palco, a ≤ 3% da largura e da altura, com os nós e os nomes
-// inteiros; (b) a teia protagonista — o palco vai de borda a borda e até o pé da tela, abaixo de uma faixa fina de
+// Em cada vista confere (ajuste do QA de 22/12; a regra da vista inicial é a do QA de 23/12 17:29): (a) CENTRAGEM
+// MEDIDA — a foto do herói (o centro da teia) cai no meio do palco, a ≤ TOLERANCIA_CENTRO_PX, e o primeiro anel (os
+// 10 selos das Vias, com o nome da Via do herói) fica inteiro na teia, fora do ×; (b) a teia protagonista — o palco vai de borda a borda e até o pé da tela, abaixo de uma faixa fina de
 // controles (≤ 60 px), sem filtro nem busca em lugar nenhum; (c) o centro é a FOTO do herói (a gravura da raça da
 // semente) e os 10 selos das Vias mostram o EMBLEMA ilustrado, cada um no começo do seu galho (mais perto do centro
 // que qualquer nó da Via); (d) o pergaminho fechado por padrão, aberto só no toque, escuro (fundo e texto pela
@@ -44,7 +44,7 @@ const ok = (c, m, grupo) => {
   console.log((c ? "OK   " : "FALHA") + " " + m);
 };
 
-// O começo da Via do herói, pela mesma regra do arvore.js (troncoDoHeroi + comecoDoHeroi): os nós da primeira camada.
+// O começo da Via do herói (os nós da primeira camada do tronco dele): os nós que o pergaminho toca.
 const H = { Authorization: "Bearer " + seed.token, "content-type": "application/json" };
 const dados = await fetch(BASE + `/api/personagens/${seed.ficha}/arvore`, { headers: H }).then((r) => r.json());
 const proprios = dados.troncosProprios || [];
@@ -98,7 +98,11 @@ function espioes(aparelho) {
   }
 }
 
-function medir([painelSel, raizes]) {
+// A vista inicial centra o herói pela conta exata (arvore.js: centrarEm(0, 0, k)); a folga é só o arredondamento do
+// transform (0,1 px) e o meio-pixel do traço do aro.
+const TOLERANCIA_CENTRO_PX = 2;
+
+function medir([painelSel]) {
   const painel = document.querySelector(painelSel);
   const arv = painel && painel.querySelector(".arvore");
   if (!arv) return null;
@@ -111,17 +115,10 @@ function medir([painelSel, raizes]) {
   const dentro = (r) => r.left >= p.left - 0.5 && r.right <= p.right + 0.5 && r.top >= p.top - 0.5 && r.bottom <= p.bottom + 0.5;
   const cruza = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const meio = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-  const nos = raizes.map((id) => {
-    const g = arv.querySelector(`.arv-no[data-no="${id}"]`);
-    const m = R(g.querySelector(".arv-miolo"));
-    const rot = g.querySelector(".arv-rotulo");
-    const rr = getComputedStyle(rot).display !== "none" ? R(rot) : null;
-    return { m, rr, inteiro: dentro(m) && (!rr || dentro(rr)), rotulo: Boolean(rr) };
-  });
-  // O meio dos nós do começo (centro da caixa dos centros, a regra do arvore.js) contra o meio do palco, em px.
-  const cxs = nos.map((n) => meio(n.m).x), cys = nos.map((n) => meio(n.m).y);
-  const cx = (Math.min(...cxs) + Math.max(...cxs)) / 2, cy = (Math.min(...cys) + Math.max(...cys)) / 2;
-  const dx = cx - (p.left + p.width / 2), dy = cy - (p.top + p.height / 2);
+  // O primeiro anel: cada selo de Via inteiro no palco; o nome da Via do herói (o que aparece de longe) também.
+  const aros = [...arv.querySelectorAll(".arv-via-selo .arv-via-aro")].map(R);
+  const minha = arv.querySelector(".arv-via-selo[data-minha] .arv-via-nome");
+  const nomeMinha = minha && getComputedStyle(minha).display !== "none" ? R(minha) : null;
   // Controles da faixa: inteiros na tela, sem se cobrirem; nenhum filtro nem busca em lugar nenhum.
   const controles = [...arv.querySelectorAll(".arv-cabeca button, .arv-cabeca .arv-numeros > div, .arv-zoom, .arv-dons-botao, .arv-legenda")].filter((c) => c.checkVisibility());
   const foraDaTela = controles.filter((c) => { const r = R(c); return r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5; }).length;
@@ -131,6 +128,8 @@ function medir([painelSel, raizes]) {
   // A foto do centro e os selos das Vias (emblema carregado; mais perto do centro que qualquer nó do seu galho).
   const med = arv.querySelector(".arv-medalhao");
   const mc = meio(R(med.querySelector(".arv-medalhao-aro")));
+  // O meio da foto do herói contra o meio do palco, em px.
+  const dx = mc.x - (p.left + p.width / 2), dy = mc.y - (p.top + p.height / 2);
   const dist = (a) => Math.hypot(a.x - mc.x, a.y - mc.y);
   const selos = [...arv.querySelectorAll(".arv-via-selo")].map((g) => {
     const via = g.dataset.via;
@@ -147,8 +146,8 @@ function medir([painelSel, raizes]) {
     dons: { ids: dons.map((d) => d.id).sort(), perto: dons.every((d) => d.perto), botao: Boolean(db && db.checkVisibility()) },
     tela: { cheia: painel.hasAttribute("data-arvore-cheia"), fullscreen: document.fullscreenElement === painel,
       cobre: (() => { const c = R(painel); return Math.abs(c.left) < 1 && Math.abs(c.top) < 1 && Math.abs(c.width - vw) < 1 && Math.abs(c.height - vh) < 1; })() },
-    comeco: { inteiros: nos.every((n) => n.inteiro), rotulos: nos.every((n) => n.rotulo), dx: Math.round(dx), dy: Math.round(dy),
-      relX: Math.abs(dx) / p.width, relY: Math.abs(dy) / p.height, sobX: nos.some((n) => cruza(n.m, xr)) },
+    centro: { dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10, erro: Math.hypot(dx, dy) },
+    anel: { selos: aros.length, inteiros: aros.every(dentro), nome: Boolean(nomeMinha) && dentro(nomeMinha), sobX: aros.some((r) => cruza(r, xr)) },
     area: { l: Math.round(p.left), r: Math.round(p.right), t: Math.round(p.top), b: Math.round(p.bottom), w: Math.round(p.width), h: Math.round(p.height), vw, vh,
       faixa: Math.round(cab.height), faixaTopo: Math.round(cab.top), xNaTela: Boolean(xr) && xr.left >= -0.5 && xr.top >= -0.5 && xr.right <= vw + 0.5 && xr.bottom <= vh + 0.5 },
     controles: { total: controles.length, foraDaTela, sobrepostos, filtros },
@@ -163,9 +162,9 @@ function conferirVista(m, tag, grupo) {
   if (!m) { ok(false, `${tag}: a Árvore não abriu`, grupo); return; }
   const a = m.area;
   ok(m.tela.cheia && m.tela.cobre, `${tag}: a Árvore cobre a janela inteira (${a.vw}×${a.vh})`, grupo);
-  ok(m.comeco.relX <= 0.03 && m.comeco.relY <= 0.03,
-    `${tag}: CENTRADA — o meio do começo da Via (${RAIZES.length} nós) a ${m.comeco.dx} px, ${m.comeco.dy} px do meio do palco (≤ 3% de ${a.w}×${a.h})`, grupo);
-  ok(m.comeco.inteiros && m.comeco.rotulos && !m.comeco.sobX, `${tag}: o começo da Via inteiro na teia, com o nome, fora do ×`, grupo);
+  ok(m.centro.erro <= TOLERANCIA_CENTRO_PX,
+    `${tag}: CENTRADA — a foto do herói a ${m.centro.dx} px, ${m.centro.dy} px do meio do palco ${a.w}×${a.h} (≤ ${TOLERANCIA_CENTRO_PX} px)`, grupo);
+  ok(m.anel.selos === 10 && m.anel.inteiros && m.anel.nome && !m.anel.sobX, `${tag}: o primeiro anel (os 10 selos das Vias e o nome da Via do herói) inteiro na teia, fora do ×`, grupo);
   ok(a.faixa <= 60 && a.faixaTopo <= 1 && a.t >= a.faixaTopo + a.faixa - 1 && a.t <= a.faixa + 2,
     `${tag}: controles numa faixa fina no topo (${a.faixa} px) e a teia logo abaixo (${a.t} px)`, grupo);
   ok(a.l <= 1 && a.r >= a.vw - 1 && a.b >= a.vh - 1, `${tag}: a teia de borda a borda e até o pé da tela (${a.l}..${a.r} × ${a.t}..${a.b} de ${a.vw}×${a.vh})`, grupo);
@@ -211,10 +210,18 @@ async function tocarNo(p, sel, id, celular) {
 const pontoVazio = (p, sel) => p.evaluate((s) => {
   const arv = document.querySelector(s + " .arvore");
   const pr = arv.querySelector(".arv-palco").getBoundingClientRect();
+  // Vazio com folga: o toque do Chromium "gruda" no alvo clicável a até ~uma ponta de dedo do ponto (touch adjustment),
+  // então o ponto e um anel de 24 px em volta dele têm de cair fora de nó, portão, dom, selo e foto.
+  const vazioEm = (x, y) => {
+    const e = document.elementFromPoint(x, y);
+    return e && arv.contains(e) && e.closest("svg") && !e.closest("[data-no], [data-mestre], [data-dom], .arv-via-selo, .arv-medalhao") ? e : null;
+  };
+  const FOLGA = 24;
+  const volta = [[FOLGA, 0], [-FOLGA, 0], [0, FOLGA], [0, -FOLGA], [FOLGA, FOLGA], [-FOLGA, FOLGA], [FOLGA, -FOLGA], [-FOLGA, -FOLGA]];
   for (let yy = pr.top + 30; yy < pr.bottom - 20; yy += 17) {
     for (let xx = pr.left + 70; xx < pr.right - 70; xx += 19) {
-      const e = document.elementFromPoint(xx, yy);
-      if (e && arv.contains(e) && e.closest("svg") && !e.closest("[data-no], [data-mestre], [data-dom], .arv-via-selo, .arv-medalhao")) return { x: xx, y: yy };
+      const e = vazioEm(xx, yy);
+      if (e && volta.every(([dx, dy]) => vazioEm(xx + dx, yy + dy))) return { x: xx, y: yy, alvo: e.getAttribute("class") || e.tagName };
     }
   }
   return null;
@@ -292,7 +299,7 @@ async function conferirPergaminho(p, sel, tag, grupo, celular, { primeiro, segun
   if (vazio) { if (celular) await p.touchscreen.tap(vazio.x, vazio.y); else await p.mouse.click(vazio.x, vazio.y); }
   await p.waitForTimeout(350);
   const c3 = await lerPergaminho(p, sel, null);
-  ok(Boolean(vazio) && !c3.aberto && c3.cheia, `${tag}: tocar fora de um nó recolhe o pergaminho`, grupo);
+  ok(Boolean(vazio) && !c3.aberto && c3.cheia, `${tag}: tocar fora de um nó recolhe o pergaminho (${vazio ? `${Math.round(vazio.x)},${Math.round(vazio.y)} em ${vazio.alvo}` : "sem ponto vazio"}; aberto ${c3.aberto})`, grupo);
 }
 
 // Os dons do herói (item 9): o botão lista todos; o selo do Golpe Pleno abre o pergaminho dele (Enter, como um nó).
@@ -367,14 +374,14 @@ async function rodarTela(b, { tela, aparelho, w, h, gira }) {
   }
   // Retrato: mede em pé. Paisagem: o aparelho girou (a janela troca de lado) e mede deitado.
   if (aparelho === "iphone") {
-    const m = await p.evaluate(medir, [painelSel, RAIZES]);
+    const m = await p.evaluate(medir, [painelSel]);
     conferirVista(m, tag + " (em pé)", grupo);
     ok(m && m.acesos.join() === ACESOS.join(), `${tag}: o que o herói já tem segue aceso igual (${m && m.acesos.length} nós)`, grupo);
     await p.screenshot({ path: `${out}/${tela === "herói" ? "heroi" : "missao"}-retrato-${w}x${h}.png` });
     // O jogador vira o aparelho na mão: a teia acompanha (sem ter mexido, refaz a vista inicial no tamanho novo).
     await p.setViewportSize({ width: h, height: w });
     await p.waitForTimeout(500);
-    const d = await p.evaluate(medir, [painelSel, RAIZES]);
+    const d = await p.evaluate(medir, [painelSel]);
     conferirVista(d, tag + " (virado na mão)", grupo);
     await p.screenshot({ path: `${out}/${tela === "herói" ? "heroi" : "missao"}-retrato-virado-${h}x${w}.png` });
     await p.setViewportSize({ width: w, height: h });
@@ -382,13 +389,13 @@ async function rodarTela(b, { tela, aparelho, w, h, gira }) {
   } else if (aparelho === "gira") {
     await p.setViewportSize({ width: h, height: w });
     await p.waitForTimeout(500);
-    const m = await p.evaluate(medir, [painelSel, RAIZES]);
+    const m = await p.evaluate(medir, [painelSel]);
     conferirVista(m, tag, grupo);
     ok(m && m.tela.fullscreen, `${tag}: o painel da Árvore é o elemento em tela cheia do navegador`, grupo);
     ok(m && m.acesos.join() === ACESOS.join(), `${tag}: o que o herói já tem segue aceso igual (${m && m.acesos.length} nós)`, grupo);
     await p.screenshot({ path: `${out}/${tela === "herói" ? "heroi" : "missao"}-paisagem-${h}x${w}.png` });
   } else {
-    const m = await p.evaluate(medir, [painelSel, RAIZES]);
+    const m = await p.evaluate(medir, [painelSel]);
     conferirVista(m, tag, grupo);
     ok(m && m.tela.fullscreen, `${tag}: o painel da Árvore é o elemento em tela cheia do navegador (não a coluna da página)`, grupo);
     ok(m && m.acesos.join() === ACESOS.join(), `${tag}: o que o herói já tem segue aceso igual (${m && m.acesos.length} nós)`, grupo);
