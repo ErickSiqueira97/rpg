@@ -1664,7 +1664,8 @@ function carregarTardio(src) {
 window.rpgCarregarTardio = carregarTardio;
 
 // Pedido do Erick (23/12): nível novo com o PV pendente abre o momento de rolar o dado de vida (static/vida-nivel.js,
-// baixado só quando há pendência). Não trava o turno: o servidor já resolveu o turno; a rolagem é um pedido à parte.
+// baixado só quando há pendência; a rolagem é a mesa de dados do jogo, baixada só no toque em rolar). Não trava o
+// turno: o servidor já resolveu o turno; a rolagem é um pedido à parte.
 const VIDA_NIVEL_JS = "/static/vida-nivel.js?v=1";
 function temVidaPendente(ficha) {
   const p = ficha && ficha.ficha && ficha.ficha.vidaPendente;
@@ -1674,7 +1675,8 @@ function momentoDaVida(ficha, forcar = false) {
   if (!temVidaPendente(ficha)) return Promise.resolve({ rolou: false });
   const naMissao = !jogoEl.hidden && sagaId;
   return carregarTardio(VIDA_NIVEL_JS)
-    .then(() => window.rpgVidaNivel.abrir(ficha, { api, forcar, sagaId: naMissao ? sagaId : "", aoRolar: aplicarVidaRolada }))
+    // visual: o da mesa do perfil (ritmo Normal/Rápido, tabuleiro, dados, som), lido na hora do toque em rolar.
+    .then(() => window.rpgVidaNivel.abrir(ficha, { api, forcar, sagaId: naMissao ? sagaId : "", aoRolar: aplicarVidaRolada, visual: visualDaMesa }))
     .catch(() => ({ rolou: false }));
 }
 // Mesa em grupo (static/grupo.js): o topo da mesa avisa a pendência; a ficha vem daqui. Uma busca por vez, e

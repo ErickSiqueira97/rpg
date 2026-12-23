@@ -814,6 +814,39 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   return caixa;
 }
 
+// Um dado avulso, fora do turno (o dado de vida da subida de nível, static/vida-nivel.js): a MESMA mesa do jogo
+// (abrirMesa: 3D, ou o recuo 2D sem WebGL e com movimento reduzido), o mesmo visual e ritmo do perfil, o mesmo som e
+// o mesmo teto do lance da cena do turno, só sem a barra, a faixa e a lista do turno. Uma animação de dado só no jogo.
+// lancar(tipo, valor): o valor é o do servidor; a mesa só encena. O dado fica parado na mesa até fechar().
+export async function abrirLanceAvulso(area, opcoes = {}) {
+  if (opcoes.som) configurarSom(opcoes.som);
+  ouvirPrimeiroToque();
+  const mesa = await (opcoes.abrirMesa || abrirMesa)(area, {
+    tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito,
+    qualidade: "auto", ritmo: ritmoValido(opcoes.ritmo),
+  });
+  let pulou = false;
+  return {
+    modo: mesa.modo,
+    async lancar(tipo, valor) {
+      if (!pulou) tocar("rolarUm");
+      const lance = mesa.lancar([{ tipo, valor: Number(valor) }]);
+      if (pulou) mesa.pular();
+      await comTeto(lance, () => mesa.pular());
+    },
+    // Pular (ou fechar no meio): o dado assenta na hora, com o mesmo número.
+    pular() {
+      pulou = true;
+      try { mesa.pular(); } catch { /* mesa já fechada */ }
+    },
+    fechar() {
+      pulou = true;
+      try { mesa.pular(); } catch { /* idem */ }
+      mesa.fechar();
+    },
+  };
+}
+
 // HUD preso no alto (Vida/PE/XP da missão). Depois de rolar até o "Lançar o d20", a barra com o
 // Pular pode parar colada embaixo dele: devolve a rolagem para deixar FOLGA_HUD px de folga,
 // desde que o Lançar continue inteiro na tela (e dentro da crônica, se ela rola por conta própria).

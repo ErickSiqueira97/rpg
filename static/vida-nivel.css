@@ -1,24 +1,26 @@
 /* Subida de nível com rolagem de vida (static/vida-nivel.js). Carregado tarde, só quando há PV pendente.
-   Plano (regra 10): a borda é do diálogo e do dado; título, conta e botão ficam soltos no papel. */
+   Plano (regra 10): a borda é do diálogo, do dado e da mesa; o palco, o número, a conta e o botão ficam soltos no papel.
+   A rolagem é a MESA DE DADOS do jogo (static/mesa/, mesa.css): aqui só o tamanho dela dentro do momento. */
 dialog.vida-nivel { width: min(26rem, calc(100% - 1.5rem)); text-align: center; padding: 1.25rem 1.25rem 1.4rem; }
 .vida-nivel .vida-nivel-titulo { margin: 0; font: 400 clamp(1.5rem, 6.5vw, 2rem)/1.1 var(--titulo, serif); color: var(--carmim, #8c1c22); }
 .vida-nivel .vida-nivel-texto { margin: 0.35rem 0 0; font: italic var(--fs-md, 1rem)/1.35 var(--titulo-italico, serif); }
-.vida-nivel .vida-dado { display: block; width: 7.5rem; height: 7.5rem; margin: 0.9rem auto 0.6rem; overflow: visible; }
+/* Palco do dado: a imagem antes de rolar; a mesa durante e depois (mesmo lugar, sem pulo de layout). */
+.vida-nivel .vida-nivel-palco { position: relative; width: 100%; height: clamp(9rem, 34dvh, 16rem); margin: 0.9rem 0 0.6rem; display: grid; place-items: center; }
+.vida-nivel .vida-dado { display: block; width: 7.5rem; height: 7.5rem; overflow: visible; }
 .vida-nivel .vida-dado-forma { fill: var(--papel, #eee2c6); stroke: var(--tinta, #2b1d12); stroke-width: 3; stroke-linejoin: round; }
 .vida-nivel .vida-dado-valor { fill: var(--tinta, #2b1d12); font: 700 30px/1 var(--texto, serif); font-variant-numeric: lining-nums tabular-nums; }
-.vida-nivel .vida-dado[data-estado="rolando"] { animation: vida-dado-rolar 0.45s linear infinite; transform-origin: 50% 50%; }
-.vida-nivel .vida-dado[data-estado="caiu"] { animation: vida-dado-cair 0.35s ease-out; transform-origin: 50% 50%; }
 .vida-nivel .vida-dado[data-estado="caiu"] .vida-dado-forma { stroke: var(--ouro, #a8822a); stroke-width: 4; }
 .vida-nivel .vida-dado[data-estado="caiu"] .vida-dado-valor { font-size: 38px; }
+.vida-nivel .vida-nivel-palco:is([data-estado="mesa"], [data-estado="assentou"]) .vida-dado { display: none; }
+/* A mesa do jogo ocupa o palco inteiro (o tamanho de mesa.css é o da crônica da missão). */
+.vida-nivel .vida-nivel-mesa.mesa-dados { position: absolute; inset: 0; width: auto; aspect-ratio: auto; min-height: 0; max-height: none; margin: 0; }
+/* O número assenta por cima da mesa, no canto: texto solto, sem caixa (o dado continua à vista no centro). */
+.vida-nivel .vida-nivel-face { position: absolute; top: 0.35rem; left: 0.7rem; z-index: 3; pointer-events: none; font: 700 clamp(2.4rem, 11vw, 3.2rem)/1 Georgia, "Times New Roman", serif; font-variant-numeric: lining-nums; color: #e9c97b; text-shadow: 0 2px 0 #000, 0 0 12px rgba(0, 0, 0, 0.7); }
+.vida-nivel .vida-nivel-palco:not([data-estado="assentou"]) .vida-nivel-face { display: none; }
 .vida-nivel .vida-nivel-conta { margin: 0; min-height: 1.4em; font: 600 var(--fs-md, 1rem)/1.4 var(--texto, serif); font-variant-numeric: tabular-nums; }
 .vida-nivel .vida-nivel-pv { margin: 0.2rem 0 0; min-height: 1.4em; font: 400 var(--fs-sm, 0.875rem)/1.4 var(--texto, serif); color: var(--tinta-suave, #4e3620); font-variant-numeric: tabular-nums; }
 .vida-nivel .vida-nivel-rolar { font-variant-numeric: lining-nums; display: block; width: 100%; max-width: 18rem; min-height: 2.75rem; margin: 1rem auto 0; }
 .vida-nivel .vida-nivel-nome-dado { font: 600 1em/1 var(--texto, serif); letter-spacing: 0.02em; font-variant-numeric: lining-nums; }
-@keyframes vida-dado-rolar { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(0.92); } 100% { transform: rotate(360deg) scale(1); } }
-@keyframes vida-dado-cair { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) {
-  .vida-nivel .vida-dado[data-estado] { animation: none; }
-}
 /* Celular: o momento sobe de baixo como as confirmações (dialog.confirmar em ux.css), com o jogo à vista em cima. O
    seletor vence o "tela cheia" de dialog.perfil:not(.confirmar):not(.loja)[open] sem mexer na primeira tela. */
 @media (max-width: 40rem) {

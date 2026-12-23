@@ -1,87 +1,92 @@
-# RESUMO — checar-secundarias volta a chegar ao Changelog
+# RESUMO — a rolagem de vida por nível passa a ser a mesa de dados do jogo
 
-Branch local `caju/checar-secundarias-loja` (worktree `rpg-checar-secundarias`), saída de `cfc57f97` (main).
-**Sem push e sem PR**: a publicação é da mesa. Checkpoint da fase: `docs/fases/fase-checar-secundarias.md`.
+Branch local `caju/vida-nivel-animacao-mesa` (worktree `rpg-vida-mesa`), saída de `40a13f00` (main).
+**Sem push e sem PR**: quem publica é a mesa. Checkpoint da fase: `docs/fases/fase-vida-nivel-animacao-mesa.md`.
 
 ## Estado
 
-**Concluído.** Um commit, um arquivo de código (`scripts/ux/checar-secundarias.mjs`) + este RESUMO + o doc da fase.
-Nenhum arquivo do jogo mudou, nenhuma asserção foi afrouxada: as 91 conferências são as mesmas da main,
-só o caminho até elas (e as esperas) foi corrigido.
+**Concluído.** Três commits pequenos:
+`f687ddcf` (jogo + teste JS), `954cefa1` (checador de tela) e o último (doc da fase, mapa e este RESUMO).
 
-**A quebra era do checador, não do jogo.** Cada causa abaixo foi conferida contra o jogo: em todas, o jogo faz
-o que foi desenhado (#444, redesenho de Aventuras, item 4 de missão salva), e o checador é que estava desatualizado.
+## O defeito (QA do Erick, 23/12 16:05, sobre o #470)
 
-## Causa raiz
+No modal "Você subiu para o nível N", o "Rolar o dN" só girava o **ícone SVG** (o losango com "d8") por CSS
+(`@keyframes vida-dado-rolar`). Enquanto girava, ele trocava o número por `Math.random()` **no cliente**, a cada
+70 ms. O valor final já vinha do servidor, mas a cena era outra animação, separada da do jogo.
 
-O roteiro do checador era de antes de três mudanças do jogo e esperava por relógio (`waitForTimeout`):
+## Onde a animação mora
 
-1. **Loja (#444).** A Loja da cidade virou aba da barra (`#tela-tab-loja`) e só monta os filtros de Runas depois
-   da resposta do servidor. O checador abria por `window.abrirLoja()`, media `#abrir-loja` e esperava 800 ms:
-   "Equipamentos (0px)" falhava e o painel da Aparência era comparado com o botão errado.
-2. **Aventuras › Em andamento.** Na main, o `.carta-acao` saía `null` (linha 144, `TypeError ... reading 'click'`)
-   e o processo **morria** ali. Por isso nem a Ficha nem o Changelog eram conferidos (o defeito relatado).
-3. **Missão salva (item 4, `c06517ef`).** Ao voltar a uma missão salva, o jogo pergunta Continuar/Abandonar
-   (`#retomar-dialog`). O checador nunca respondia, então a missão não abria e a Ficha media um diálogo fechado.
+- **Miolo:** `static/mesa/mesa.js::abrirMesa(container, opcoes)`. Abre a mesa 3D (`render3d.js` + `fisica.js`,
+  baixados só na primeira mesa) ou o recuo 2D (sem WebGL, "Sem 3D" e movimento reduzido). Aceita o `ritmo`
+  ("normal" | "rapido", que muda só a velocidade) e o visual do perfil. `lancar([{ tipo, valor }])` encena o
+  valor recebido e confere que a face de cima é a do servidor.
+- **Cena do turno:** `static/mesa/mesa-jogo.js::jogarPedido`, montada em cima dela: barra Pular/Ritmo/Som,
+  faixa do passo, lista, som `tocar("rolarUm")` e teto `comTeto` de 6 s. Passam por ela a missão (`app.js`), a
+  mesa em grupo (`grupo.js`), o duelo (`duelo-tela.js`) e a prévia da coleção (`colecao.js`).
 
-## O que o Kiro já tinha achado (diff não commitado, preservado)
+## Como foi reusada (uma animação de dado só)
 
-- Esperas por condição (`esperar` com `waitForFunction`, prazo de 45 s) no lugar dos `waitForTimeout`, como os irmãos desde o #443.
-- Loja pela aba da barra (#444), sair dela tocando noutra aba, esperar os cartões e a `.loja-linha` das Runas.
-- `termo: true` no cadastro e o clique em "Li e aceito" se o termo aparecer.
-- SRD: o seletor solto pegava o `<details>` escondido da Loja/Bestiário: agora é `footer .credito-srd-dobra`.
-- A Aparência mede a aba `#tela-tab-loja`. Receita do cabeçalho com `/tmp/rpg-ci.sqlite`.
+- **`mesa-jogo.js` ganhou `abrirLanceAvulso(area, opcoes)`.** É a mesma `abrirMesa`, com o mesmo som, o mesmo
+  teto e o mesmo `ritmoValido`, para um dado só e sem a barra, a faixa e a lista do turno (o modal já tem
+  título, texto e botão). Não existe uma segunda cena de dado.
+- **`vida-nivel.js`:**
+  - Antes de rolar, mostra a imagem do dado (o SVG de sempre, parado).
+  - No toque em rolar, faz o POST da rolagem e, **em paralelo**, baixa `/static/mesa/mesa-jogo.js?v=21` (a
+    mesma URL de app/grupo/duelo, então o navegador tem um módulo só) e abre a mesa no mesmo palco.
+  - Quando o servidor responde, a mesa encena a face recebida e o botão vira **"Pular"**. O teto de 6 s fica
+    garantido de qualquer jeito: nunca trava.
+  - Quando o dado assenta, o número aparece no canto da mesa, em texto solto sem caixa (regra 10), e a conta
+    aparece embaixo, como antes. O dado fica parado na mesa até o próximo nível ou o fim; fechar libera a GPU.
+  - O `Math.random` e o giro CSS saíram.
+- **Ritmo e visual do perfil:** `app.js` passa `visual: visualDaMesa` ao `rpgVidaNivel.abrir`. Os dois caminhos,
+  o solo e a mesa em grupo (`window.rpgMomentoDaVida` → `momentoDaVida`), passam por esse mesmo ponto.
+- **Primeira tela:** nada novo nela. `vida-nivel.js` continua tardio (só com pendência), e a mesa só baixa no
+  toque em rolar. O `?v=` vira o hash do conteúdo ao servir (`app/estaticos.py`), então o cache se renova sozinho.
+- **Sem a mesa** (o módulo não baixou): o número do servidor aparece direto na imagem do dado, sem animação.
+- O resto do modal não mudou: título, texto, conta, PV, "Rolar a vida do nível N", "Continuar", Esc e a pendência.
 
-Com o diff dele, a Loja já passava nos 4 tamanhos. Faltavam três coisas: a espera de prontidão, a Aparência e a Ficha.
+## Provas
 
-## O que eu terminei
-
-1. **`logado is not defined`.** A espera de prontidão do Kiro usava a variável `logado` do Node **dentro** da
-   função serializada para a página. Lá ela não existe, então dava `pageerror` (+1 falha por página) e a espera
-   desistia na hora. Isso também derrubava a Aparência: o painel era medido antes do lobby montar. Agora a
-   escolha da função é feita no Node. Prova de que não é defeito do jogo: com a espera certa, o painel fica em
-   x 1152–1760 e a aba Loja em x 797–891 (1920), sem cruzar; em 360, o painel vai até y 492 e a aba começa em y 579.
-2. **Ficha.** O Kiro supôs que o cartão abria a janela de detalhes (`#aventura-janela`) e procurava um
-   "Continuar" nela. Não é assim: `.carta-acao` **é** o "Continuar" (entra direto na missão) e "Detalhes" é o
-   secundário (`static/carrossel.js:330`). Agora o checador:
-   - espera a vista "Em andamento" selecionada (`aria-selected`) e toca o "Continuar" pelo texto. Logo após
-     o toque, a lista ainda mostra os cartões da vista anterior;
-   - responde "Continuar" no `#retomar-dialog` quando ele abre;
-   - só toca "Ficha" com a trilha da ficha preenchida. O botão aparece antes de a missão carregar o herói, e o
-     toque antes disso não abre nada (`app.js:5216`, `if (fichaAtual)`).
-3. Cabeçalho e comentários: Ficha aberta pelo "Continuar" (não pela janela de detalhes). O `#abrir-loja` do topo
-   é o chip de moedas, que existe também no lobby. O comentário do Kiro dizia "só na missão", e isso não confere.
-
-## Provas (servidor falso na 8765, receita do CI, Chrome headless 1243, Playwright 1.63)
-
-| Rodada | Resultado |
+| O quê | Resultado |
 |---|---|
-| main `cfc57f97` (sem o diff) | 17 conferências, 3 FALHA, **morre** em `TypeError` na Ficha (linha 144): Changelog nunca roda |
-| diff do Kiro | 3× `pageerror logado is not defined`, Aparência FALHA, **morre** na Ficha (`#aventura-janela` sem "Continuar") |
-| este commit | **91 OK, 0 FALHA, exit 0** ("tudo certo"), 215 s e 230 s em duas rodadas; 8 linhas de Changelog (2 por tamanho) |
+| `node --test tests/js/*.test.mjs` | **343/343** (inclui o novo `vida-nivel-mesa.test.mjs`, 6 testes) |
+| pytest, vizinhança (98 arquivos: vida por nível, mesa, app.js, estáticos, primeira tela) | **1227 passed, 3 skipped** |
+| `ruff check .` | All checks passed |
+| `scripts/catraca.py` | rc 0 (54 funções acima de 12, mypy do motor 0 erros, igual à base) |
+| `checar-vida-nivel.mjs` (servidor falso, porta 8793) | **tudo certo**: missão 360/412, saguão 412/1366, mesa em grupo 1366, fechar 360 |
+| `checar-ci.mjs` (telas + axe) | **239 OK, 0 FALHA** |
+| `checar-duelo-ao-vivo.mjs` (usa a mesa do turno) | **18 OK, 0 FALHA** |
 
-Vizinhos do job "testes de tela" do CI, no mesmo servidor, com o arquivo final:
+O que o teste JS confere: a mesa recebe o ritmo e o visual do perfil e lança `{ tipo: "d10", valor: 7 }`, o
+número do servidor. O número só aparece quando o dado assenta. O "Pular" assenta na hora. Fechar libera a mesa.
+Sem o módulo, o número aparece direto. Não há `Math.random` no momento, e a URL do módulo é a mesma da missão.
 
-| Checador | Resultado |
-|---|---|
-| checar-ci (axe) | exit 0, 239 OK, 0 FALHA |
-| checar-duelo-ao-vivo | exit 0, 22 OK, 0 FALHA |
-| checar-duelo-cabecalho | 3 rodadas: 1ª e 2ª com 0 FALHA mas exit 1 (timeout de screenshot; `Response has been disposed` na linha 73 depois das 130 OK); **3ª: exit 0, 130 OK**. Arquivo intocado nesta branch, ver observações |
-| checar-termo-a1 | exit 0, 33 OK, 0 FALHA |
-| checar-aventuras | exit 0, 342 OK, 0 FALHA |
-| checar-saguao-link | exit 0, 99 OK, 0 FALHA |
-| checar-herois-tecnicas | exit 0, 63 OK, 0 FALHA |
+Do checador de tela, em cada rolagem:
+- **durante:** a mesa (3D, qualidade média no Chrome headless) toca no palco (372×256 no celular, 374×256 no
+  desktop), sem o ícone e sem o número;
+- **depois:** o número assenta.
 
-`pytest tests/test_ux4_secundarias.py`: 12 passed. `node --check` verde.
+Ritmo do perfil, medido do lance até o número:
 
-## Observações (fora desta frente, não corrigidas)
+| Ritmo | 1ª rolagem | 2ª rolagem |
+|---|---|---|
+| Normal | 1177 ms | 1141 ms |
+| Rápido | 921 ms | 703 ms |
 
-- O `checar-secundarias` **não está no CI** (`ci.yml` só roda os 7 acima). Por isso a quebra passou despercebida
-  desde o #444. Pô-lo no CI é decisão da mesa: custa ~4 min e 4 contas.
-- `checar-duelo-cabecalho` tem uma intermitência local. O `p.route` da linha 71–77 faz `r.json()` sem proteção
-  contra a resposta descartada quando o contexto fecha, e uma vez o screenshot estourou o prazo. Passou limpo na
-  3ª rodada e em duas rodadas de outras sessões (22/12). Se aparecer no CI, a correção é no `route` dele (outra frente).
+`window.rpgMomentoDaVida` (a entrada da mesa em grupo) abre o mesmo momento e passa pela mesma mesa.
 
-## Head final
+### Prints (em `tmp-testes/vida-nivel-mesa/`, fora do git; cópia em `/tmp/telas-vida/`)
 
-`caju/checar-secundarias-loja` → ver `git log -1` (commit "Checador de secundárias: ..."), sobre `cfc57f97`.
+- 360×640, missão: `vida-missao-antes-360x640.png` (imagem do dado), `vida-missao-durante-360x640.png` (o d10 3D
+  rolando na mesa, botão "Pular"), `vida-missao-depois-360x640.png` (assentou: "7" no canto, "Tirou 7 no d10 ·
+  Vigor +2 = +9 PV", "PV máximo 12 → 21 · PV agora 3 → 12", HUD já em 12/21).
+- 1366×768, saguão (Rápido): `vida-saguao-antes-1366x768.png`, `vida-saguao-durante-1366x768.png`,
+  `vida-saguao-nivel2-1366x768.png` (assentou no 2, oferece o nível 3), `vida-saguao-fim-1366x768.png`.
+- Também: 412×892 (missão e saguão), `vida-grupo-durante-1366x768.png` e `vida-fechar-durante-360x640.png`.
+
+## Notas para a mesa
+
+- O `checar-vida-nivel.mjs` não está no CI (já não estava). A receita fica no cabeçalho dele.
+- O `?v=21` do `mesa-jogo.js` foi mantido de propósito: `tests/test_um_natural_psiquico.py` fixa esse texto, e o
+  hash real é posto ao servir.
+- Mapa do que falta: a linha da subida de nível ganhou a nota desta correção (trocar a branch pelo número do PR).
