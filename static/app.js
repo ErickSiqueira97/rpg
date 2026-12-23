@@ -1739,11 +1739,19 @@ function abrirJanelaLoja() {
   }
 }
 
+// Verdadeiro do pedido de abrir até a janela abrir (o loja.js pode estar baixando): o ouvinte de `close` da aba Loja
+// usa isto para ignorar o `close` atrasado de um fechamento anterior.
+let lojaAbrindo = false;
 async function abrirLoja(aba) {
-  ativarAba(aba || "loja-tab-mesa");
-  await carregarLojaJs().catch((error) => say(error.message));
-  renderizarLojaRunas();
-  abrirJanelaLoja();
+  lojaAbrindo = true;
+  try {
+    ativarAba(aba || "loja-tab-mesa");
+    await carregarLojaJs().catch((error) => say(error.message));
+    renderizarLojaRunas();
+    abrirJanelaLoja();
+  } finally {
+    lojaAbrindo = false;
+  }
   // A aba escolhida aparece inteira no trilho (no celular, "Diamantes" fica fora da tela).
   const escolhida = lojaDialog.querySelector('.loja-abas [role=tab][aria-selected="true"]');
   if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -4019,8 +4027,6 @@ async function lutar(path) {
     say("Selecione um personagem no hub antes de treinar.");
     return;
   }
-  const aulaKey = "treino-aula-vista:" + jogadorId;
-  const aula = path.endsWith("professor") && localStorage.getItem(aulaKey) !== "true";
   const data = await api(path, {
     method: "POST",
     body: JSON.stringify({
@@ -4028,10 +4034,8 @@ async function lutar(path) {
       nivel: Number(document.querySelector("#treino-nivel").value),
       dificuldade: document.querySelector("#treino-dif").value,
       oponente: document.querySelector("#treino-tipo").value,
-      aula: aula,
     }),
   });
-  if (aula) localStorage.setItem(aulaKey, "true");
   // Fase 2, item 5: herói nivelado, aviso explícito no topo do registro.
   document.querySelector("#treino-log").textContent = (data.avisoNivel ? "⚠ " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
   say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
@@ -4125,8 +4129,10 @@ async function carregarAmigosOnline() {
 }
 window.rpgCarregarAmigosOnline = carregarAmigosOnline;
 document.querySelector("#herois-amigos-ir").addEventListener("click", () => irParaTela("amigos"));
+// Pátio de Treinamento (Treino jogável, P0): abre a luta turno a turno contra o instrutor (static/duelos.js).
 document.querySelector("#treinar").addEventListener("click", () => {
-  lutar("/api/professor").catch((error) => say(error.message));
+  if (!cidadePersonagemId) return say("Selecione um personagem no hub antes de treinar.");
+  window.rpgDuelos.abrirTreino(cidadePersonagemId).catch((error) => say(error.message));
 });
 document.querySelector("#arena").addEventListener("click", () => {
   lutar("/api/arena").catch((error) => say(error.message));
@@ -5360,8 +5366,10 @@ document.querySelector("#lobby .lobby-abas").addEventListener("click", (event) =
   }
   if (lojaEmTela()) { abaAntesDaLoja = null; lojaDialog.close(); }
 }, true);
+// O `close` do <dialog> chega numa tarefa à parte: fechar a Loja e tocar logo na aba Loja faz este `close` atrasado
+// cair com a Loja já reaberta (ou abrindo). Ele não é desta abertura; devolver a aba agora desmarcaria a Loja aberta.
 lojaDialog.addEventListener("close", () => {
-  if (!abaAntesDaLoja) return;
+  if (!abaAntesDaLoja || lojaDialog.open || lojaAbrindo) return;
   const voltar = abaAntesDaLoja;
   abaAntesDaLoja = null;
   ativarAba(voltar);
