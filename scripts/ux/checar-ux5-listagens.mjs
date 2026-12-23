@@ -9,7 +9,7 @@
 //   - Carrossel de Campanha: com mais de 5 histórias, contador "1/N" no lugar das bolinhas; o cartão atual
 //     fica no centro; no computador as setas não cobrem o cartão;
 //   - Saguão: assentos em grade de 3 colunas e "Começar" visível sem rolar no celular (se a sala abrir);
-//   - Loja → Visuais: 2 colunas no celular, prévia quadrada, o toque abre a folha do item;
+//   - Loja → Visuais: 2 colunas no celular, prévia 4:5 no celular e quadrada no computador, o toque abre a folha do item;
 //   - Ficha da aventura: atributos derivados em tiles e numeração dos fólios em algarismos (1, 2, 3);
 //   - Altura em 390×844: Perfil, Bestiário, Técnicas (da barra de abas dela), Duelos e Campanha cabem em até 1,5 tela.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
@@ -208,9 +208,11 @@ for (const [w, h] of TAMANHOS) {
   // ---------------------------------------------------------------- Loja → Visuais
   await p.evaluate(() => document.querySelector("#abrir-loja").click()); await p.waitForTimeout(1500);
   const colLoja = await p.evaluate(colunas, "#mesa-encaixes");
-  const quadrada = await p.evaluate(() => { const m = document.querySelector("#mesa-encaixes .loja-cartao-abrir .loja-miniatura"); if (!m) return false; const r = m.getBoundingClientRect(); return Math.abs(r.width - r.height) <= 2; });
+  // Cartão 74 (22/12): a prévia tem proporção de carta no celular (4:5, o nome mora dentro dela) e segue quadrada no
+  // computador. O espírito é o mesmo: prévia de proporção fixa, igual em todos os cartões.
+  const quadrada = await p.evaluate((celular) => { const m = document.querySelector("#mesa-encaixes .loja-cartao-abrir .loja-miniatura"); if (!m) return false; const r = m.getBoundingClientRect(); return Math.abs(r.width / r.height - (celular ? 0.8 : 1)) <= 0.02; }, celular);
   ok(celular ? colLoja === 2 : colLoja >= 4, `${tam} Loja → Visuais: ${colLoja} colunas`);
-  ok(quadrada, `${tam} Loja → Visuais: prévia quadrada`);
+  ok(quadrada, `${tam} Loja → Visuais: prévia ${celular ? "4:5" : "quadrada"}`);
   await p.screenshot({ path: `${out}/loja-${tam}.png` });
   await p.evaluate(() => document.querySelectorAll("#mesa-encaixes .loja-cartao-abrir")[1].click()); await p.waitForTimeout(600);
   const folhaLoja = await p.evaluate(() => { const f = document.querySelector("dialog.folha-baixo.folha-loja[open]"); return !!f && !!f.querySelector(".loja-cartao-botoes button"); });
