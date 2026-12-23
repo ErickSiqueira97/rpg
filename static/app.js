@@ -4589,6 +4589,8 @@ function preencherPainel(mundo, resumo, ficha) {
   npcs.replaceChildren();
   (mundo.npcs || []).forEach((npc) => {
     if (!npc || !npc.nome) return;
+    // Quem a narração ainda não apresentou não aparece aqui; o recorrente (de outro ato) aparece, sem "Falar".
+    if (npc.apresentado === false && !npc.recorrente) return;
     // Chip com a inicial (avatar), o nome e "Falar". A marca "presente" vem do motor (a mesma lista de
     // presentes que o narrador recebe): quem está fora de cena aparece apagado e sem "Falar".
     const item = document.createElement("li");
@@ -4604,7 +4606,7 @@ function preencherPainel(mundo, resumo, ficha) {
     nome.textContent = npc.nome + (fora ? " (fora de cena)" : "");
     if (npc.notas) nome.title = npc.notas;
     item.append(avatar, nome);
-    if (!fora) {
+    if (!fora && npc.apresentado !== false) {
       const falar = document.createElement("button");
       falar.type = "button";
       falar.className = "npc-falar";
@@ -6281,8 +6283,9 @@ function atualizarAtalhos(mundo) {
     // Jogador parado: "Pedir um rumo" (grátis, sem IA e sem gastar turno; static/pontos.js).
     const rumo = rpgPontos.ideiaRumo(mundo);
     if (rumo) ideias.push(rumo);
-    // Só quem está na cena agora (marca "presente", calculada pelo motor): ninguém ausente vira sugestão.
-    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
+    // Só quem está na cena agora e a narração já apresentou (marcas "presente" e "apresentado", do motor):
+    // ninguém ausente nem desconhecido do jogador vira sugestão.
+    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);
     if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + "." });
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
