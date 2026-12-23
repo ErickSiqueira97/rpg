@@ -1,0 +1,38 @@
+[
+  [
+    "43-grupo-sala-convidado.png",
+    "Mesa de grupo — sala de espera pelos olhos do convidado",
+    true,
+    "antes de aceitar: escolher o herói e tocar em Entrar"
+  ],
+  [
+    "44-grupo-sala-dois-prontos.png",
+    "Mesa de grupo — sala de espera com os dois jogadores prontos",
+    true,
+    "os dois assentos prontos, os convites por link/WhatsApp e o botão de começar liberado"
+  ],
+  [
+    "45-grupo-sala-chat.png",
+    "Mesa de grupo — conversa da sala (chat da mesa)",
+    true,
+    "a gaveta do chat aberta com as falas dos dois jogadores"
+  ],
+  [
+    "46-grupo-jogando-inicio.png",
+    "Mesa de grupo — a missão em grupo começou",
+    true,
+    "abertura narrada, os dois heróis na mesa e a caixa de ação da rodada"
+  ],
+  [
+    "47-grupo-jogando-meia-rodada.png",
+    "Mesa de grupo — meia rodada: um pronto, outro escrevendo",
+    true,
+    "o selo de pronto de quem já foi e a linha de quem falta"
+  ],
+  [
+    "48-grupo-jogando-rodada.png",
+    "Mesa de grupo — rodada resolvida, mesa na rodada seguinte",
+    true,
+    "pelos olhos do convidado: a narração da rodada e os dois heróis"
+  ]
+]

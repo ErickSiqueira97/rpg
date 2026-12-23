@@ -1,6 +1,6 @@
 # Auditoria de UX — prints das telas (23/12/2026)
 
-Capturas de todas as telas alcançáveis por um jogador novo, em **360×640** (`360/`) e **412×892** (`412/`), feitas no servidor local com narrador falso a partir da main `cfc57f97`. Os mesmos 42 prints existem nas duas larguras. Folhas de contato agrupadas em `folhas/` (5 por largura).
+Capturas de todas as telas alcançáveis por um jogador novo, em **360×640** (`360/`) e **412×892** (`412/`), feitas no servidor local com narrador falso a partir da main `cfc57f97`. Os mesmos 48 prints existem nas duas larguras (os 6 últimos são o complemento da mesa em grupo com duas contas, mais abaixo). Folhas de contato agrupadas em `folhas/` (6 por largura).
 
 ## Prints
 
@@ -48,10 +48,22 @@ Capturas de todas as telas alcançáveis por um jogador novo, em **360×640** (`
 | 40 | 40-novidades.png | Novidades / Changelog (página pública) |
 | 41 | 41-missao-combate-prova.png | Missão — combate da Prova da Guilda (Boneco de Aferição) |
 | 42 | 42-dialogo-sem-vaga.png | Extra — diálogo "Sem vaga de personagem" (plano com 1 vaga) |
+| 43 | 43-grupo-sala-convidado.png | Mesa de grupo — sala de espera pelos olhos do convidado (escolher o herói e entrar) |
+| 44 | 44-grupo-sala-dois-prontos.png | Mesa de grupo — sala de espera com os dois jogadores prontos ("2 de 2 prontos", começar liberado) |
+| 45 | 45-grupo-sala-chat.png | Mesa de grupo — conversa da sala aberta, com uma fala de cada jogador |
+| 46 | 46-grupo-jogando-inicio.png | Mesa de grupo — a missão em grupo começou (abertura, os dois heróis, caixa de ação) |
+| 47 | 47-grupo-jogando-meia-rodada.png | Mesa de grupo — meia rodada: um jogador pronto, o outro escrevendo ("Faltam: …", Narrar agora) |
+| 48 | 48-grupo-jogando-rodada.png | Mesa de grupo — rodada resolvida e a mesa aberta na rodada seguinte (rolagens dos dois no registro) |
+
+## Complemento — a mesa em grupo com duas contas (segunda passada, 23/12)
+
+Os prints 43–48 foram feitos com **duas contas de teste ao mesmo tempo** no servidor local (dois navegadores, um por conta), na campanha "O Naufrágio do Corvo-Marinho": a anfitriã abriu a mesa, o convidado entrou pela sala, os dois ficaram prontos, trocaram falas no chat, a partida começou e duas rodadas foram jogadas até o fim. O que a passada ensinou:
+
+- **O aceite do convidado passa pelo portão de rank da campanha.** Herói novo, sem a Prova da Guilda, é recusado ao tentar aceitar o assento de uma campanha de rank E ("rank_insuficiente") — a régua da Guilda vale por membro, não só pro anfitrião. Com a Prova concluída (rank E), o aceite entra na hora. É esse o motivo de a primeira passada (print 33) ter ficado com 1 pronto só: falta a segunda conta **com a Prova feita**, não um defeito da sala.
+- **Votação da escolha da missão: segue sem print.** A votação nasce de uma escolha consequente no meio da partida; nas 3 primeiras rodadas do Corvo-Marinho nenhuma escolha dessas apareceu, então não houve votação pra fotografar. Nada foi forçado.
+- **Aviso pop-up do convite: não apareceu.** O aviso que surge na tela inicial do convidado (`#convite-mesa`) não se mostrou em ~25 s de espera em nenhuma das duas larguras; o convite segue visível em Aventuras e a sala abre pelo caminho normal — o print 43 é a sala pelos olhos do convidado.
 
 ## Não alcançado (e por quê)
-
-- **Campanha em grupo em andamento (a mesa jogando):** a sala de espera (print 33) exige pelo menos 2 jogadores prontos pra começar; com as contas de teste, só a dona entra como pronta. O print 32 mostra o caminho de abrir a mesa.
 - **Ranqueada ao vivo e ligas além da inicial:** exigem herói com rank e temporada em andamento; a conta nova só vê a liga de entrada (print 35).
 - **Conteúdo pós-Prova da Guilda (ranks D–S jogáveis, Torre Infinita e demais modos):** o portão do jogador novo só abre o Farol antes da Prova; as listas dos ranks altos aparecem bloqueadas (print 11). Nada disso foi forçado — os prints param onde o jogador novo para.
 - **Loja do mercador dentro da missão:** não aparece na primeira cena do Farol.
