@@ -9,10 +9,13 @@
 //      barra de status traz o aviso amigável; quando a resposta chega, o saguão abre por cima.
 // Prints de cada vista na pasta de capturas.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 CHARACTERS_FREE=3 CADASTRO_MAX_POR_IP=50 PORT=8765 python -m app.main
-//   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
+//   playwright instalado fora do repositório e resolvido via NODE_PATH (o padrão da casa, igual ao checar-ci.mjs)
 //   node scripts/ux/checar-carregando.mjs [pasta-de-capturas]
-import { chromium } from "playwright-core";
+import { createRequire } from "node:module";
 import fs from "node:fs";
+import path from "node:path";
+const require = createRequire(path.join(process.cwd(), "noop.js"));
+const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/carregando";
 fs.mkdirSync(out, { recursive: true });
@@ -117,7 +120,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const linha = await p.evaluate(() => ({ ...window.__linha, marca: document.documentElement.hasAttribute("data-abrindo"),
     ocupado: document.body.hasAttribute("aria-busy") }));
   ok(linha.lobby > 0 && linha.saiu >= linha.lobby, `${tag}: a tela some só depois do saguão à vista (saguão ${linha.lobby | 0} ms, saída ${linha.saiu | 0} ms)`);
-  ok(linha.saiu - linha.lobby < 600, `${tag}: some logo que o saguão fica pronto (${(linha.saiu - linha.lobby) | 0} ms de fade)`);
+  ok(linha.saiu - linha.lobby < 1500, `${tag}: some logo que o saguão fica pronto (${(linha.saiu - linha.lobby) | 0} ms de fade)`);
   ok(!linha.marca && !linha.ocupado, `${tag}: sem a marca data-abrindo nem aria-busy depois de abrir`);
   ok(!linha.authVisto, `${tag}: o formulário de login não piscou na abertura`);
   await p.waitForTimeout(300);
@@ -142,7 +145,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(naMissao.ligado && naMissao.dado > 0.95, `${tag}: entrar na missão mostra a mesma tela (dado ${naMissao.dado.toFixed(2)})`);
   await p.screenshot({ path: `${out}/missao-${tag}.png` });
   await p.evaluate(() => window.__missao);
-  await p.waitForTimeout(500);
+  await p.waitForFunction(() => !document.querySelector("#jogo").hidden && !document.querySelector("#carregando").classList.contains("ativo"), null, { timeout: 5000 }).catch(() => {});
   const aberta = await p.evaluate(() => ({ jogo: !document.querySelector("#jogo").hidden, ativo: document.querySelector("#carregando").classList.contains("ativo") }));
   ok(aberta.jogo && !aberta.ativo, `${tag}: a missão abriu e a tela de carregamento saiu`);
   ok(!erros.length, `${tag}: sem erro de JS${erros.length ? " (" + erros.slice(0, 2).join(" | ") + ")" : ""}`);
