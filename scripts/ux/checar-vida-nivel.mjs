@@ -3,6 +3,8 @@
 //     rola o d10 do servidor, a conta aparece e o PV ATUAL da missão sobe junto (HUD e banco), sem travar o turno;
 //   - saguão: herói com duas subidas pendentes rola em sequência, uma por nível, e nada sobra pendente;
 //   - fechar no meio: Esc fecha sem rolar, a pendência continua na ficha e o momento volta ao recarregar;
+//   - a rolagem é a MESA DE DADOS do jogo (QA de 23/12 16:05): durante o lance a mesa toca no palco (print "durante"),
+//     o número só aparece quando o dado assenta, o Rápido do perfil encurta e a mesa em grupo (rpgMomentoDaVida) também;
 //   - telas 360×640, 412×892 e 1366×768, sem erro de JavaScript.
 // Servidor local, modo falso e banco temporário (a semente mexe na ficha e no mundo direto no banco):
 //   DATABASE_PATH=/tmp/rpg-vida-nivel.sqlite RPG_LLM_FAKE=1 CADASTRO_MAX_POR_IP=100 PORT=8793 python -m app.main
@@ -80,9 +82,33 @@ const momento = (p) => p.evaluate(() => {
     cabe: d.getBoundingClientRect().right <= innerWidth + 0.5 && d.getBoundingClientRect().bottom <= innerHeight + 0.5,
     larguraBotao: d.querySelector(".vida-nivel-rolar").getBoundingClientRect().height };
 });
-async function rolar(p) {
+// Rolar (QA do Erick, 23/12 16:05): o toque abre a MESA DE DADOS do jogo no palco do momento e ela encena a face do
+// servidor; o número só aparece quando o dado assenta. print: caminho do print tirado DURANTE a animação da mesa.
+async function rolar(p, print) {
   await p.click("dialog.vida-nivel .vida-nivel-rolar");
-  return esperar(p, () => /PV máximo/.test((document.querySelector(".vida-nivel-pv") || {}).textContent || ""));
+  const naMesa = await esperar(p, () => {
+    const palco = document.querySelector(".vida-nivel-palco");
+    const botao = document.querySelector(".vida-nivel-rolar");
+    return palco && palco.dataset.estado === "mesa" && palco.dataset.modo && palco.querySelector(".mesa-dados canvas, .mesa-dados .mesa-2d")
+      && botao.textContent === "Pular";
+  });
+  const t0 = Date.now();
+  const durante = await p.evaluate(() => {
+    const palco = document.querySelector(".vida-nivel-palco");
+    const r = palco.getBoundingClientRect();
+    return { modo: palco.dataset.modo, conta: document.querySelector(".vida-nivel-conta").textContent,
+      icone: getComputedStyle(palco.querySelector(".vida-dado")).display, qualidade: (palco.querySelector(".mesa-dados") || {}).dataset?.qualidade,
+      largura: Math.round(r.width), altura: Math.round(r.height) };
+  });
+  if (print) await p.waitForTimeout(250).then(() => p.screenshot({ path: print }));
+  const assentou = await esperar(p, () => /PV máximo/.test((document.querySelector(".vida-nivel-pv") || {}).textContent || "")
+    && document.querySelector(".vida-nivel-palco").dataset.estado === "assentou");
+  const ms = Date.now() - t0;
+  const face = await p.evaluate(() => document.querySelector(".vida-nivel-face").textContent);
+  ok(naMesa && durante.icone === "none" && durante.conta === "" && durante.altura >= 120,
+    `rolar: a mesa de dados (${durante.modo}, qualidade ${durante.qualidade}) toca no palco ${durante.largura}×${durante.altura}, sem o ícone e sem o número antes da hora`);
+  ok(assentou && /^\d+$/.test(face) && ms < 7000, `rolar: o dado assentou em ${ms} ms e o número ${face} apareceu`);
+  return assentou ? { ms, modo: durante.modo } : null;
 }
 
 // ------------------------------------------------------------------ missão: sobe no meio, PV atual acompanha
@@ -114,7 +140,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 412, height: 892 }
     `${nome} missão: título, convite e o d10 da classe ("${m && m.titulo}" · "${m && m.botao}")`);
   ok(m.cabe && m.larguraBotao >= 44, `${nome} missão: o momento cabe na tela e o botão tem alvo de toque ≥ 44 px`);
   await p.screenshot({ path: path.join(out, `vida-missao-antes-${nome}.png`) });
-  ok(await rolar(p), `${nome} missão: o clique rola e a conta aparece`);
+  ok(await rolar(p, path.join(out, `vida-missao-durante-${nome}.png`)), `${nome} missão: o clique rola e a conta aparece`);
   m = await momento(p);
   const ficha = lerFicha(heroi.id);
   const mundo = lerMundo(saga.id);
@@ -142,18 +168,23 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 412, height: 892 }
 }
 
 // ------------------------------------------------------------------ saguão: duas subidas em sequência
+const ritmoDoSaguao = (viewport) => (viewport.width >= 1000 ? "rapido" : "normal");
+const duracoes = {};
 for (const viewport of [{ width: 412, height: 892 }, { width: 1366, height: 768 }]) {
   const nome = `${viewport.width}x${viewport.height}`;
   const token = await novaConta("Saguao" + viewport.width);
   const heroi = await api("/api/personagens", { nome: "Dupla " + viewport.width, ...CORPO }, token);
   const vidaMax0 = Number(lerFicha(heroi.id).vidaMax);
+  // O ritmo do perfil vale para o momento como vale para a mesa da missão: um tamanho em Normal, o outro em Rápido.
+  await api("/api/eu/preferencias", { ritmoMesa: ritmoDoSaguao(viewport) }, token);
   mexerFicha(heroi.id, { nivel: 3, xp: 900, vidaPendente: [2, 3] });
   const { ctx, p, erros } = await novaPagina(token, viewport);
   ok(await momentoAberto(p), `${nome} saguão: o momento abre sozinho no saguão`);
   let m = await momento(p);
   ok(m.titulo === "Você subiu para o nível 2", `${nome} saguão: começa pelo nível 2 ("${m.titulo}")`);
   await p.screenshot({ path: path.join(out, `vida-saguao-antes-${nome}.png`) });
-  ok(await rolar(p), `${nome} saguão: rolou o nível 2`);
+  const n2 = await rolar(p, path.join(out, `vida-saguao-durante-${nome}.png`));
+  ok(n2, `${nome} saguão: rolou o nível 2`);
   m = await momento(p);
   ok(m.botao === "Rolar a vida do nível 3" && /missões em andamento|^PV máximo/.test(m.pv),
     `${nome} saguão: oferece o próximo nível ("${m.botao}")`);
@@ -161,7 +192,9 @@ for (const viewport of [{ width: 412, height: 892 }, { width: 1366, height: 768 
   await p.click("dialog.vida-nivel .vida-nivel-rolar");
   m = await momento(p);
   ok(m.titulo === "Você subiu para o nível 3" && m.botao === "Rolar o d10", `${nome} saguão: passa para o nível 3`);
-  ok(await rolar(p), `${nome} saguão: rolou o nível 3`);
+  const n3 = await rolar(p);
+  ok(n3, `${nome} saguão: rolou o nível 3`);
+  if (n2 && n3) duracoes[ritmoDoSaguao(viewport)] = [n2.ms, n3.ms];
   m = await momento(p);
   const ficha = lerFicha(heroi.id);
   ok(m.botao === "Continuar" && !ficha.vidaPendente && Object.keys(ficha.vidaRolada || {}).sort().join() === "2,3"
@@ -172,6 +205,27 @@ for (const viewport of [{ width: 412, height: 892 }, { width: 1366, height: 768 
   await p.waitForTimeout(1500);
   ok(!(await p.evaluate(() => Boolean(document.querySelector("dialog.vida-nivel[open]")))), `${nome} saguão: não reabre sem pendência`);
   ok(erros.length === 0, `${nome} saguão: nenhum erro de JavaScript` + (erros.length ? " — " + erros.join(" ;; ") : ""));
+  await ctx.close();
+}
+
+if (duracoes.normal && duracoes.rapido) {
+  console.log(`info  ritmo: Normal ${duracoes.normal.join(" e ")} ms · Rápido ${duracoes.rapido.join(" e ")} ms`);
+  ok(Math.max(...duracoes.rapido) < Math.min(...duracoes.normal), "ritmo: no Rápido a mesa do momento encurta");
+}
+
+// ------------------------------------------------------------------ mesa em grupo: window.rpgMomentoDaVida abre o mesmo momento
+{
+  const token = await novaConta("Grupo");
+  const heroi = await api("/api/personagens", { nome: "Da Mesa", ...CORPO }, token);
+  const { ctx, p, erros } = await novaPagina(token, { width: 1366, height: 768 });
+  await esperar(p, () => typeof window.rpgMomentoDaVida === "function" && document.querySelector("#tela-tab-aventuras"));
+  // O topo da mesa em grupo avisa a pendência e chama window.rpgMomentoDaVida(personagemId) (static/grupo.js).
+  mexerFicha(heroi.id, { nivel: 2, xp: 300, vidaPendente: [2] });
+  await p.evaluate((id) => window.rpgMomentoDaVida(id), heroi.id);
+  ok(await momentoAberto(p), "mesa em grupo: rpgMomentoDaVida abre o momento");
+  ok(await rolar(p, path.join(out, "vida-grupo-durante-1366x768.png")), "mesa em grupo: a rolagem passa pela mesma mesa de dados");
+  ok(!lerFicha(heroi.id).vidaPendente, "mesa em grupo: nada pendente depois da rolagem");
+  ok(erros.length === 0, "mesa em grupo: nenhum erro de JavaScript" + (erros.length ? " — " + erros.join(" ;; ") : ""));
   await ctx.close();
 }
 
@@ -187,7 +241,7 @@ for (const viewport of [{ width: 412, height: 892 }, { width: 1366, height: 768 
   ok(JSON.stringify(lerFicha(heroi.id).vidaPendente) === "[2]", "fechar: a pendência continua na ficha");
   await p.reload({ waitUntil: "domcontentloaded" });
   ok(await momentoAberto(p), "fechar: recarregou e o momento voltou");
-  ok(await rolar(p), "fechar: rolou depois de voltar");
+  ok(await rolar(p, path.join(out, "vida-fechar-durante-360x640.png")), "fechar: rolou depois de voltar");
   ok(!lerFicha(heroi.id).vidaPendente, "fechar: nada pendente depois da rolagem");
   ok(erros.length === 0, "fechar: nenhum erro de JavaScript" + (erros.length ? " — " + erros.join(" ;; ") : ""));
   await ctx.close();
