@@ -22,6 +22,7 @@ from app.factory import create_app
 from app.llm_respostas import Piece
 from app.mapas import destino_declarado, mapa_da_missao, ponto_do_local
 from test_guilda_rank import FICHA_API, _conta
+from tests.test_fase0_missao_farol import dados_no_maximo  # noqa: F401 (fixture: a luta não depende da sorte)
 
 # Um contrato de cada molde, rank E (o do herói novo), em lugares diferentes.
 RIDS = {
@@ -129,7 +130,7 @@ def _botao(mundo: dict, marco: str) -> str:
 
 
 @pytest.mark.parametrize("molde", list(RIDS))
-async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde):
+async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, dados_no_maximo):  # noqa: F811
     client, app, narrador, monkeypatch = jogo
     rid = RIDS[molde]
     script = R.ROTINAS[rid]
