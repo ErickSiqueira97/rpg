@@ -94,3 +94,21 @@ publicação é da mesa.
 9. A trilha `mochila` só aparece quando houve gasto: o teste do PR 02 que confere a trilha exata continua valendo
    sem mudança.
 10. `docs/mapa-do-que-falta.md` não tem item da Torre, então não há `[x]` para marcar.
+
+## Checkpoint 23/12: rebase na main `6f5d5d2e` (destravar o #410)
+
+- **Por que o #410 estava dirty:** a branch carregava a pilha original PR 01 + 02 + 03 (14 commits, até `e4a0134`),
+  mas a main recebeu essas frentes por **squash** (#402, #408, #409). Os commits da pilha não são ancestrais da
+  main, então o GitHub tentava reaplicá-los e batia em `add/add`. O código da Torre na main era idêntico ao de
+  `e4a0134`. Só divergiam os docs de fase 02/03 (checkpoints finais que entraram no squash) e o `RESUMO.md`.
+- **Rebase:** `git rebase --onto 6f5d5d2e e4a0134`, só os 7 commits do PR 04. Conflito único: `RESUMO.md`
+  (`add/add`), porque a main trouxe o RESUMO do #417 (checadores). Resolvi preservando os dois: o da Torre em cima
+  e o do #417 intacto embaixo. Nenhum arquivo de código conflitou. O PR não toca `static/` nem os templates, então
+  não há pin de cache-bust a alinhar.
+- **Prova de que o conteúdo não mudou:** `app/torre_motor.py`, `app/torre_store.py`,
+  `tests/test_torre_continuidade.py` e este documento estão byte a byte iguais ao head antigo `8ec05dc4`.
+  Backup local: `backup/torre-pr04-pre-rebase-8ec05dc4`.
+- **Verificação depois do rebase:** Torre ×4 no SQLite: 66 verdes e 17 pulados. Com PG 16 local: **83 verdes, 0
+  pulados**. Vizinhança (33 arquivos: inventário/mochila, engine, chefe, combate, mesas): **358 verdes**.
+  `ruff check app tests`: limpo. `python scripts/catraca.py`: exit 0 (54 acima de 12, mypy do motor 0). Nenhum
+  checador `scripts/ux` toca a Torre (ela não tem tela).
