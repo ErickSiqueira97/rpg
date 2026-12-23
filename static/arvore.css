@@ -258,7 +258,9 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--arv-ouro)) 75%, var(--arv-ouro)); }
 .arvore .arv-carta-arte svg { width: 100%; height: 100%; }
 .arvore .arv-carta h3 { margin: 0; font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; color: var(--fixo-ouro-palido); }
-.arvore .arv-carta-meta { margin: 0.1rem 0 0; font-size: var(--fs-sm); color: color-mix(in srgb, var(--c, var(--arv-ouro)) 55%, var(--fixo-areia)); }
+/* A cor da Via tinge a linha, mas a areia manda: com 55% de Via, Aura, Sangue e Engenho ficavam entre 4,2 e 4,5:1 no
+   papel do computador (ARV1, 23/12). Com 40% todas passam de 4,5:1. A cor da Via em si não muda. */
+.arvore .arv-carta-meta { margin: 0.1rem 0 0; font-size: var(--fs-sm); color: color-mix(in srgb, var(--c, var(--arv-ouro)) 40%, var(--fixo-areia)); }
 .arvore .arv-carta-fechar { width: var(--toque); min-width: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border: 0; border-radius: var(--botao-raio); background: none;
   box-shadow: none; font: 400 1.6rem/1 var(--titulo); color: var(--fixo-ouro-palido); cursor: pointer; }
 .arvore .arv-carta-fechar:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 1px; }
@@ -286,7 +288,11 @@
 .arvore .arv-carta-estado[data-estado="dom"] { color: var(--fixo-ouro-areia); }
 .arvore .arv-dons-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; }
 .arvore .arv-dom-item { display: grid; gap: 0.3rem; }
-.arvore .arv-dom-item h4 { margin: 0; font-family: var(--titulo); font-size: var(--fs-md); color: var(--fixo-ouro-palido); }
+/* ARV1 (auditoria de 23/12): no hub do herói, `#lobby [role="tabpanel"] h4` (gravura.css, especificidade 1-1-1) vencia
+   esta regra (0-2-1) e o nome do Dom saía em tinta sobre o pergaminho escuro, a ~1:1. A versão com #lobby (1-2-1) vence,
+   e a regra fecha a fonte inteira (peso, entrelinha, espaçamento) para o nome sair igual no herói e na missão. */
+.arvore .arv-dom-item h4, #lobby .arvore .arv-dom-item h4 { margin: 0; font: 400 var(--fs-md)/1.2 var(--titulo); letter-spacing: normal;
+  text-transform: none; color: var(--fixo-ouro-palido); }
 .arvore .arv-dom-item h4 small { font-family: inherit; font-size: var(--fs-xs); color: var(--fixo-areia); letter-spacing: 0.02em; }
 .arvore .arv-carta-nota { margin: 0; font-size: var(--fs-sm); color: var(--fixo-areia); font-style: italic; }
 .arvore .arv-carta-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
