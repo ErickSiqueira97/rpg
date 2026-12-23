@@ -874,7 +874,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #jogo .barra-vida span { display: block; height: 100%; background: var(--carmim); }
 #jogo #painel-local:not(:empty) { margin: 0.25rem 0; font-style: italic; }
 #jogo .marcos { margin: 0.5rem 0 0; padding: 0; list-style: none; }
-#jogo .marcos li { padding: 0.3rem 0 0.3rem 1.3rem; position: relative; border-bottom: 1px dotted var(--filete); color: var(--tinta-suave); }
+#jogo .marcos li { padding: 0.3rem 0 0.3rem 1.2em; position: relative; border-bottom: 1px dotted var(--filete); color: var(--tinta-suave); }
 /* O marcador parte do topo do texto e se centra em meia linha, mesmo quando o objetivo quebra. */
 #jogo .marcos li::before {
   content: ""; position: absolute; left: 0; width: 0.8em; height: 0.8em; box-sizing: border-box;
