@@ -5,14 +5,15 @@ dialog.vida-nivel { width: min(26rem, calc(100% - 1.5rem)); text-align: center; 
 .vida-nivel .vida-nivel-texto { margin: 0.35rem 0 0; font: italic var(--fs-md, 1rem)/1.35 var(--titulo-italico, serif); }
 .vida-nivel .vida-dado { display: block; width: 7.5rem; height: 7.5rem; margin: 0.9rem auto 0.6rem; overflow: visible; }
 .vida-nivel .vida-dado-forma { fill: var(--papel, #eee2c6); stroke: var(--tinta, #2b1d12); stroke-width: 3; stroke-linejoin: round; }
-.vida-nivel .vida-dado-valor { fill: var(--tinta, #2b1d12); font: 400 30px/1 var(--titulo, serif); font-variant-numeric: tabular-nums; }
+.vida-nivel .vida-dado-valor { fill: var(--tinta, #2b1d12); font: 700 30px/1 var(--texto, serif); font-variant-numeric: lining-nums tabular-nums; }
 .vida-nivel .vida-dado[data-estado="rolando"] { animation: vida-dado-rolar 0.45s linear infinite; transform-origin: 50% 50%; }
 .vida-nivel .vida-dado[data-estado="caiu"] { animation: vida-dado-cair 0.35s ease-out; transform-origin: 50% 50%; }
 .vida-nivel .vida-dado[data-estado="caiu"] .vida-dado-forma { stroke: var(--ouro, #a8822a); stroke-width: 4; }
 .vida-nivel .vida-dado[data-estado="caiu"] .vida-dado-valor { font-size: 38px; }
 .vida-nivel .vida-nivel-conta { margin: 0; min-height: 1.4em; font: 600 var(--fs-md, 1rem)/1.4 var(--texto, serif); font-variant-numeric: tabular-nums; }
 .vida-nivel .vida-nivel-pv { margin: 0.2rem 0 0; min-height: 1.4em; font: 400 var(--fs-sm, 0.875rem)/1.4 var(--texto, serif); color: var(--tinta-suave, #4e3620); font-variant-numeric: tabular-nums; }
-.vida-nivel .vida-nivel-rolar { display: block; width: 100%; max-width: 18rem; min-height: 2.75rem; margin: 1rem auto 0; }
+.vida-nivel .vida-nivel-rolar { font-variant-numeric: lining-nums; display: block; width: 100%; max-width: 18rem; min-height: 2.75rem; margin: 1rem auto 0; }
+.vida-nivel .vida-nivel-nome-dado { font: 600 1em/1 var(--texto, serif); letter-spacing: 0.02em; font-variant-numeric: lining-nums; }
 @keyframes vida-dado-rolar { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(0.92); } 100% { transform: rotate(360deg) scale(1); } }
 @keyframes vida-dado-cair { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {

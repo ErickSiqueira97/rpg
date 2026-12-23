@@ -78,6 +78,11 @@
   };
   const dadoDa = (ficha) => Number((ficha && ficha.ficha && ficha.ficha.dado) || 0) || 8;
   const sinal = (v) => (v >= 0 ? "+" + v : String(v));
+  // "Rolar o d10": na fonte de título (versalete, algarismos antigos) o "d10" se lia "dio"; o nome do dado vai na
+  // fonte do texto, com algarismos alinhados.
+  function rotuloRolar(botao, lados) {
+    botao.replaceChildren("Rolar o ", el("span", "vida-nivel-nome-dado", "d" + lados));
+  }
 
   function prepararNivel(nivel, lados) {
     dialogo.querySelector(".vida-nivel-titulo").textContent = "Você subiu para o nível " + nivel;
@@ -88,7 +93,7 @@
     dialogo.querySelector(".vida-nivel-conta").textContent = "";
     dialogo.querySelector(".vida-nivel-pv").textContent = "";
     const botao = dialogo.querySelector(".vida-nivel-rolar");
-    botao.textContent = "Rolar o d" + lados;
+    rotuloRolar(botao, lados);
     botao.disabled = false;
     botao.dataset.acao = "rolar";
   }
@@ -157,7 +162,7 @@
           dialogo.querySelector(".vida-dado").dataset.estado = "parado";
           dialogo.querySelector(".vida-dado-valor").textContent = "d" + lados;
           dialogo.querySelector(".vida-nivel-conta").textContent = "Não deu para rolar agora. Tente de novo.";
-          botao.textContent = "Rolar o d" + lados;
+          rotuloRolar(botao, lados);
           botao.disabled = false;
           return;
         }

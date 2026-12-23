@@ -2246,8 +2246,9 @@ async function carregarFichas() {
   // Boas-vindas só para quem ainda não tem herói (UX5-02, R6): com herói, o card de retomada guia.
   if (fichas.length) document.querySelector("#boas-vindas").hidden = true;
   if (fichas.length) carregarAmigosOnline().catch(() => {});
-  // Subiu de nível e não rolou a vida (fechou a tela, subiu na mesa): o momento volta no saguão.
-  if (!lobbyEl.hidden) {
+  // Subiu de nível e não rolou a vida (fechou a tela, subiu na mesa): o momento volta no saguão. Na entrada do jogo o
+  // saguão ainda está escondido (abrirJogo o mostra no fim): vale "fora da missão, do duelo e da mesa".
+  if (jogoEl.hidden && document.querySelector("#duelo").hidden && document.querySelector("#grupo-mesa").hidden) {
     const escolhida = ativas.find((ficha) => ficha.id === cidadePersonagemId) || ativas.find(temVidaPendente);
     momentoDaVida(temVidaPendente(escolhida) ? escolhida : ativas.find(temVidaPendente))
       .then((r) => { if (r && r.rolou) carregarFichas().catch(() => {}); });
