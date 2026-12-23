@@ -21,6 +21,8 @@ const PRAZO = 45000;
 const VISTAS = [
   { tag: "360x640", w: 360, h: 640, celular: true, altura: 56, menuMax: 0.85 },
   { tag: "412x892", w: 412, h: 892, celular: true, altura: 64, menuMax: 0.75 },
+  { tag: "768x1024", w: 768, h: 1024, celular: false, altura: 68, menuMax: 1 },
+  { tag: "1024x768", w: 1024, h: 768, celular: false, altura: 68, menuMax: 1 },
   { tag: "1366x768", w: 1366, h: 768, celular: false, altura: 68, menuMax: 1 },
 ];
 fs.mkdirSync(out, { recursive: true });

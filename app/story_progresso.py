@@ -179,6 +179,12 @@ def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = 
     folded = _fold_text(player_text or "")
     if folded.rstrip().endswith("?"):
         return False  # "devo entregar a caixa?" é pergunta, não decisão
+    from app.engine.objetos import entrega_recusada
+
+    if entrega_recusada(world, player_text) is not None:
+        # A entrega que o motor recusou ("Ninguém com esse nome está aqui...") não aconteceu: não decide o fim, nem
+        # pelo narrador nem pelo desfecho, e nada é pago sem o ato final (reteste do Bambu, 23/12).
+        return False
     from app.desfecho import decisao_no_desfecho
     from app.marco_acao import _sem_nomes, sem_viagem
 

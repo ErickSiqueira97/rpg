@@ -249,6 +249,10 @@ class TelaDaMesa:
         dono = self._usuario(user.id) or user
         topo = topo_do_jogador(self.store, self.settings, dono, ficha, self.now())
         topo.update({"vida": heroi.get("vida", sheet.get("vida")), "vidaMax": heroi.get("vidaMax", sheet.get("vidaMax"))})
+        from app.engine.sheet import niveis_pendentes
+
+        # Dado de vida por rolar (23/12): a tela da mesa abre o mesmo momento do solo.
+        topo.update({"personagemId": ficha.id, "vidaPendente": niveis_pendentes(sheet)})
         return topo
 
     # ------------------------------------------------------------------ saguão (sala de espera)

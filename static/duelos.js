@@ -392,7 +392,10 @@
     return telaCarregando;
   }
   async function abrir(id) {
-    await carregarTela();
+    // Mesma tela de carregamento da missão (static/carregando.js) enquanto a tela do duelo baixa; o estado do duelo
+    // é acompanhado lá dentro (duelo-tela.js), só até ele chegar: a apresentação dos dados fica à vista.
+    const baixando = carregarTela();
+    await (window.rpgCarregando ? window.rpgCarregando.durante(baixando) : baixando);
     return window.rpgDueloTela.abrir(id);
   }
 

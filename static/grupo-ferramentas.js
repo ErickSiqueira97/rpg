@@ -3,7 +3,7 @@
 // grupo abre (static/grupo.js). O duelo usa a ficha e o painel daqui também.
 // Usa o que o app.js deixa no escopo global: api(), say(), inimigosEmCombate(), comArtigo(), rpgFichaAventura,
 // rpgInventario, rpgMapa e rpgDesfecho.
-import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=2";
+import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=3";
 
 const $ = (sel) => document.querySelector(sel);
 let mesa = () => null;
@@ -63,7 +63,7 @@ export function ideiasDaCena(mundo) {
     ideias.push({ rotulo: "Atacar " + artigo(inimigos[0]), nota: "rolagem de ataque", texto: "Ataco " + artigo(inimigos[0]) + " " + golpe + "." });
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + artigo(inimigos[0]) + "." });
   } else {
-    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
+    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);
     if (npc) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + "." });
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
@@ -180,9 +180,9 @@ function abrirMapa() {
 
 // Diário, como o da missão: quem você conhece (e quem está na cena agora) e as pistas achadas pela mesa.
 function diarioDaMesa(mundo) {
-  const npcs = (mundo.npcs || []).filter((n) => n && n.nome);
+  const npcs = (mundo.npcs || []).filter((n) => n && n.nome && (n.apresentado !== false || n.recorrente));
   const pistas = window.rpgPontos ? window.rpgPontos.pistasDoDiario(mundo, true).visiveis : (mundo.pistas || []).map(String);
-  return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false ? "" : " · na cena")), pistas };
+  return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false || n.apresentado === false ? "" : " · na cena")), pistas };
 }
 
 // Marcos da noite, no painel Missão (como os marcos da missão solo).

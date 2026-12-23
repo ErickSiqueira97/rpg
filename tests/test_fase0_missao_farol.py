@@ -377,7 +377,7 @@ def _app_js():
 
 
 def test_sugestao_de_conversa_so_com_quem_esta_na_cena():
-    assert 'const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);' in _app_js()
+    assert 'const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);' in _app_js()
 
 
 def test_mundo_publico_marca_quem_nao_esta_na_cena():

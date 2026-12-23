@@ -663,9 +663,9 @@ def _character_detail(
             "vidaPorNivel": hp_per_level(class_id, vigor),
             "vidaProximoNivel": hp_next_level,
             "formulaVidaPorNivel": (
-                f"d{hit_die(class_id)}: média fixa {hit_die(class_id) // 2 + 1} "
-                f"+ Vigor {_signed_detail(modifier(vigor))} = "
-                f"+{hp_per_level(class_id, vigor)} PV por nível"
+                f"d{hit_die(class_id)} rolado ao subir de nível "
+                f"+ Vigor {_signed_detail(modifier(vigor))} (na média, "
+                f"+{hp_per_level(class_id, vigor)} PV por nível)"
             ),
         },
         "recursos": {

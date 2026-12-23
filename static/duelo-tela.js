@@ -113,7 +113,7 @@
 
   // ------------------------------------------------------------------ duelo
   // Ficha e painel do herói (Mochila, Técnicas e o lugar do mapa), no mesmo lugar que na missão (static/tela-jogo.js).
-  const ferramentas = () => import("/static/grupo-ferramentas.js?v=7");
+  const ferramentas = () => import("/static/grupo-ferramentas.js?v=8");
   $("#duelo-ficha").onclick = () => ferramentas().then((m) => m.fichaDoDuelo(dueloAtual)).catch((e) => say(e.message));
   function escreverJogada(texto) {
     const campo = $("#duelo-texto");
@@ -136,7 +136,8 @@
     if (faixa && form && faixa.parentElement !== form) form.prepend(faixa);
   }
   async function abrir(id) {
-    const d = await api("/api/duelos/" + id);
+    const pedido = api("/api/duelos/" + id);
+    const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);  // static/carregando.js
     modo = "duelo";
     dueloAtual = d;
     $("#lobby").hidden = true;

@@ -731,10 +731,11 @@ def _tipo_de_crime(texto: str, contra_npc: bool) -> str:
 def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:
     """2 a 3 caminhos concretos da cena depois de repetir uma ação que falhou: quem está ali, o que
     há no lugar, uma pista já achada. Viram botões de sugestão; o jogador pode escrever outra coisa."""
+    from app.engine.apresentacao import apresentado
     from app.engine.objetos import cena_atual, mesmo_local, npcs_presentes, objetos
 
     opcoes: list[dict] = []
-    npcs = npcs_presentes(world)
+    npcs = [nome for nome in npcs_presentes(world) if apresentado(world, nome)]  # só quem o jogador já leu na narração
     if npcs:
         opcoes.append({"id": "ajuda", "rotulo": f"Pedir ajuda a {npcs[0]}",
                        "texto": f"Peço ajuda a {npcs[0]} com isso."})

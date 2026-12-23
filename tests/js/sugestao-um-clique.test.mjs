@@ -140,6 +140,30 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
   assert.ok(botoesOcupados.every((b) => b.disabled));
   await botoesOcupados[0].clicar();
   assert.equal(enviados.length, 2, "botão desabilitado não envia");
+
+  // Relato do Rizzo (23/12): presente para o motor, mas nunca citado na narração, não vira sugestão.
+  ocupado = false;
+  const rotulos = () => caixa.querySelectorAll(".atalho").map((b) => b.atributos["aria-label"]);
+  const gerlo = { nome: "Gerlo Cardo, o lenhador-guia", presente: true, apresentado: false };
+  atualizarAtalhos({ npcs: [gerlo] });
+  assert.ok(!rotulos().some((r) => r.includes("Gerlo")), rotulos().join(" | "));
+  atualizarAtalhos({ npcs: [gerlo, { nome: "Maíra", presente: true, apresentado: true }] });
+  assert.ok(rotulos().includes("Falar com Maíra"), "o desconhecido não tapa quem já foi apresentado");
+  atualizarAtalhos({ npcs: [{ ...gerlo, apresentado: true }] });
+  assert.ok(rotulos().includes("Falar com Gerlo Cardo, o lenhador-guia"));
+});
+
+test("grupo: NPC que a narração não apresentou não vira sugestão nem entra no Diário da mesa", () => {
+  const gf = ler("static/grupo-ferramentas.js");
+  const fnIdeias = extrairFuncao(gf, "export function ideiasDaCena(mundo)").replace("export ", "");
+  const fnDiario = extrairFuncao(gf, "function diarioDaMesa(mundo)");
+  const { ideiasDaCena, diarioDaMesa } = new Function("window", `${fnIdeias}\n${fnDiario}\nreturn { ideiasDaCena, diarioDaMesa };`)({});
+  const npc = { nome: "Dona Ilda", presente: true, apresentado: false };
+  const rotulos = (mundo) => ideiasDaCena(mundo).map((i) => i.rotulo);
+  assert.ok(!rotulos({ npcs: [npc] }).includes("Falar com Dona Ilda"));
+  assert.deepEqual(diarioDaMesa({ npcs: [npc] }).pessoas, []);
+  assert.deepEqual(diarioDaMesa({ npcs: [{ ...npc, recorrente: true }] }).pessoas, ["Dona Ilda"]);
+  assert.ok(rotulos({ npcs: [{ ...npc, apresentado: true }] }).includes("Falar com Dona Ilda"));
 });
 
 test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto narra/limite/enviando", async () => {

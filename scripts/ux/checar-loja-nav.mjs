@@ -71,7 +71,7 @@ const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
+for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]]) {
   const tag = `${w}x${h}`;
   const movel = w < 768;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: movel, hasTouch: movel });
