@@ -6707,13 +6707,20 @@ async function migrarSessaoAntiga() {
 // um aviso na barra de status. Falhou (sessão vencida, rede caída), volta ao login: nunca fica tudo escondido.
 function abrirComCarregamento() {
   const abrindo = migrarSessaoAntiga().catch(() => {}).then(() => abrirJogo());
+  let aviso = "";
   const estourou = () => {
     if (!lobbyEl.hidden || !jogoEl.hidden) return;
-    if (jogadorId) mostrarLobby();
-    else authEl.hidden = false;
-    say("A Guilda está demorando a responder. O que já chegou está na tela; o resto aparece quando a conexão voltar.");
+    if (jogadorId) {
+      mostrarLobby();
+      aviso = "A Guilda está demorando a responder. O que já chegou está na tela; o resto aparece quando a conexão voltar.";
+    } else {
+      authEl.hidden = false;
+      aviso = "A Guilda está demorando a responder. O jogo abre sozinho quando a conexão voltar; se não abrir, entre de novo.";
+    }
+    say(aviso);
   };
   if (window.rpgCarregando) window.rpgCarregando.abertura(abrindo, { aoEstourar: estourou });
+  abrindo.then(() => { if (aviso && statusEl.textContent === aviso) say(""); }, () => {});
   abrindo.catch(() => {
     token = "";
     localStorage.removeItem("sessao");
