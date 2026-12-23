@@ -235,7 +235,7 @@
 .arvore .arv-carta-arte svg { width: 100%; height: 100%; }
 .arvore .arv-carta h3 { margin: 0; font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; color: var(--fixo-ouro-palido); }
 .arvore .arv-carta-meta { margin: 0.1rem 0 0; font-size: var(--fs-sm); color: color-mix(in srgb, var(--c, var(--arv-ouro)) 55%, var(--fixo-areia)); }
-.arvore .arv-carta-fechar { width: var(--toque); min-width: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none;
+.arvore .arv-carta-fechar { width: var(--toque); min-width: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border: 0; border-radius: var(--botao-raio); background: none;
   box-shadow: none; font: 400 1.6rem/1 var(--titulo); color: var(--fixo-ouro-palido); cursor: pointer; }
 .arvore .arv-carta-fechar:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 1px; }
 .arvore .arv-carta-estado { margin: 0; font-weight: 600; color: var(--fixo-areia); }
@@ -286,7 +286,7 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
 [data-arvore-cheia] .arvore .arv-corpo { height: auto; }
 [data-arvore-cheia] .arvore .arv-fechar {
   display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0 -0.25rem 0 0; padding: 0;
-  border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--arv-ouro-forte); font: 400 1.7rem/1 var(--titulo); cursor: pointer;
+  border: 0; border-radius: var(--botao-raio); background: none; box-shadow: none; color: var(--arv-ouro-forte); font: 400 1.7rem/1 var(--titulo); cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
