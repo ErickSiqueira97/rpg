@@ -2917,3 +2917,17 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
     z-index: 39; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom));
   }
 }
+
+/* A história do herói em partes (item 19 do Samuel): o mesmo corpo da narração (#log .narrador: --fs-lg/1.65,
+   tinta cheia), cada parte com subtítulo e respiro. Plano (regra 10): sem moldura nem caixa. */
+#ficha-aventura .lore { max-width: 38rem; color: var(--tinta); font: 400 var(--fs-lg)/1.65 var(--texto); overflow-wrap: anywhere; }
+#ficha-aventura .lore-parte + .lore-parte,
+#ficha-aventura .lore:not([hidden]) + [hidden] + .lore > .lore-parte { margin-top: 1.4rem; }
+#ficha-aventura .lore h4 { margin: 0 0 0.35rem; font: 400 var(--fs-xl)/1.25 var(--titulo); letter-spacing: 0; color: var(--carmim); }
+#ficha-aventura .lore h5 { margin: 0.9rem 0 0.25rem; font: italic var(--fs-lg)/1.35 var(--titulo-italico); color: var(--tinta); }
+#ficha-aventura .lore h4 + h5 { margin-top: 0.35rem; }
+#ficha-aventura .lore p { margin: 0 0 0.85rem; }
+#ficha-aventura .lore-parte > :last-child { margin-bottom: 0; }
+#ficha-aventura .lore li + li { margin-top: 0.5rem; }
+#ficha-aventura .lore li > :is(strong, span, small) { display: block; }
+#ficha-aventura .lore small { color: var(--tinta-suave); font-size: var(--fs-base); line-height: 1.4; }
