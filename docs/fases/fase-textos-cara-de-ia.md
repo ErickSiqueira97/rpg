@@ -12,7 +12,7 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
 - [ ] A05 — origem de "A névoa se move e a cena espera a sua próxima ação." (veredito)
 - [x] A10 — login cru nunca no lugar do nome do herói
 - [x] A11/A12 — plural e formato dos textos de sistema; objetivo do Diário
-- [ ] A13 — ideias da cena nascem do contexto; genérica some
+- [x] A13 — ideias da cena nascem do contexto; genérica some
 - [ ] Provas: testes focados + vizinhos, ruff, catraca, roteiro no servidor falso antes/depois
 - [ ] RESUMO.md
 
@@ -54,3 +54,12 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
   A12: o `como` dos marcos ("diga o que o protagonista faz com X") virou "decida o que fazer com X" em todas as
   missões, contratos, travessias, sagas, no pacote, nas entradas YAML do importador e nos JSON gerados (mesmo texto
   nos dois); "Rumo: só falta decidir…: a escolha é sua."
+- **A13 (commit 5).** `app/engine/acao_fontes.ideias_da_cena(world)` lê o que o motor já guarda (as mesmas fontes de
+  `opcoes_de_repeticao`): até 2 NPCs presentes **e** apresentados ("Falar com …"), o objeto que está no lugar
+  ("Examinar …") e a última pista ("Seguir a última pista"). Vai para a tela em `mundo_publico()["ideiasDaCena"]`
+  (como `opcoesCombate`), sem estado novo. Solo e mesa usam esse campo; sem contexto, a lista fica vazia e sobra só o
+  "Seguir:" (rumo). "Observar a cena" e "Andar sem ser visto" saíram das sugestões (o servidor continua entendendo
+  essas ações se o jogador escrever). Testes atualizados: `sugestao-um-clique.test.mjs` (o genérico some; o chip de
+  contexto envia; desabilitado continua testado com um chip real) e `test_sugestao_de_conversa_so_com_quem_esta_na_cena`
+  (regra agora no servidor). Checador manual `checar-sugestao-um-clique.mjs` (não está no CI) passa a clicar no chip da
+  escolha do farol — o "Observar a cena" já não aparecia ali, porque a escolha abre junto com a cena.

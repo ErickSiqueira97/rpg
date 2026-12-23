@@ -377,7 +377,18 @@ def _app_js():
 
 
 def test_sugestao_de_conversa_so_com_quem_esta_na_cena():
-    assert 'const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);' in _app_js()
+    # Auditoria de UX (A13): as ideias vêm de app/engine/acao_fontes.ideias_da_cena (presente e apresentado); o front
+    # só filtra igual quando o mundo não traz o campo.
+    assert '.filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false)' in _app_js()
+    from app.engine.acao_fontes import ideias_da_cena
+
+    world = initial_world(_heroi(), STARTER)
+    world["local"] = "Topo do farol"
+    world["npcs"] = [{"nome": "Maíra", "local": "Cais de Véspera"}]
+    world["apresentados"] = ["Maíra"]
+    assert not [i for i in ideias_da_cena(world) if i["rotulo"] == "Falar com Maíra"]
+    world["local"] = "Cais de Véspera"
+    assert [i for i in ideias_da_cena(world) if i["rotulo"] == "Falar com Maíra"]
 
 
 def test_mundo_publico_marca_quem_nao_esta_na_cena():

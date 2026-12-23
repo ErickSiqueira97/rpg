@@ -239,3 +239,42 @@ def test_a12_objetivo_do_diario_nao_fala_com_a_ia():
 
     assert any(dict(extra).get("como") == "decida o que fazer com a caixa de Maíra"
                for _marco, extra in getattr(STARTER, "marcos_extras", ()) or ())
+
+
+# --------------------------------------------------------------------------- A13: ideias da cena
+def _mundo_cena(**extra) -> dict:
+    return {"local": "Cais de Véspera", "npcs": [], "objetos": [], "pistas": [], **extra}
+
+
+def test_a13_sem_contexto_nenhuma_ideia_generica():
+    from app.engine.acao_fontes import ideias_da_cena
+
+    assert ideias_da_cena(_mundo_cena()) == []
+    assert ideias_da_cena(None) == []
+
+
+def test_a13_ideias_saem_de_quem_esta_ali_do_objeto_e_da_pista():
+    from app.engine.acao_fontes import ideias_da_cena
+    from app.engine.npcs import mundo_publico
+
+    mundo = _mundo_cena(npcs=[{"nome": "Maíra", "local": "Cais de Véspera"}], apresentados=["Maíra"],
+                        objetos=[{"id": "poste", "nome": "o poste riscado", "local": "Cais de Véspera"}],
+                        pistas=["O símbolo do poste aponta o farol."])
+    rotulos = [i["rotulo"] for i in ideias_da_cena(mundo)]
+    assert rotulos == ["Falar com Maíra", "Examinar o poste riscado", "Seguir a última pista"]
+    assert "Observar a cena" not in rotulos and "Andar sem ser visto" not in rotulos
+    assert [i["rotulo"] for i in mundo_publico(mundo)["ideiasDaCena"]] == rotulos
+
+
+def test_a13_quem_a_narracao_nao_apresentou_nao_vira_ideia():
+    from app.engine.acao_fontes import ideias_da_cena
+
+    mundo = _mundo_cena(npcs=[{"nome": "Odete", "local": "Cais de Véspera"}])
+    assert ideias_da_cena(mundo) == []
+
+
+def test_a13_front_sem_as_ideias_genericas():
+    for arquivo in ("static/app.js", "static/grupo-ferramentas.js"):
+        fonte = _ler(arquivo)
+        assert '"Observar a cena"' not in fonte and '"Andar sem ser visto"' not in fonte, arquivo
+        assert "mundo.ideiasDaCena" in fonte, arquivo

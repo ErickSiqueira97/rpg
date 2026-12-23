@@ -765,6 +765,36 @@ def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:
     return opcoes[:3]
 
 
+def ideias_da_cena(world: dict | None) -> list[dict]:
+    """Até 3 ideias para o jogador parado, tiradas da própria cena (auditoria de UX de 23/12, A13).
+
+    As mesmas fontes de `opcoes_de_repeticao`: quem está ali e a narração já apresentou, o objeto que está no lugar e a
+    última pista achada. Sem contexto, a lista fica vazia: nada de "Observar a cena / Andar sem ser visto" repetido no
+    salão, no navio e no mercado. Nenhum estado novo: só lê o mundo que o motor já guarda."""
+    from app.engine.apresentacao import apresentado
+    from app.engine.objetos import cena_atual, mesmo_local, npcs_presentes, objetos
+
+    if not isinstance(world, dict):
+        return []
+    ideias: list[dict] = []
+    for nome in [n for n in npcs_presentes(world) if apresentado(world, n)][:2]:
+        ideias.append({"id": "falar", "rotulo": f"Falar com {nome}", "nota": "conversa · o Mestre decide se há teste",
+                       "texto": f"Falo com {nome}."})
+    cena = cena_atual(world)
+    no_lugar = [o for o in objetos(world)
+                if not o.get("portador") and o.get("nome") and (not o.get("local") or mesmo_local(o.get("local"), cena))]
+    if no_lugar:
+        nome = str(no_lugar[0]["nome"])
+        ideias.append({"id": "examinar", "rotulo": f"Examinar {nome}", "nota": "o Mestre decide se há teste",
+                       "texto": f"Examino {nome} de perto."})
+    pistas = [str(p) for p in world.get("pistas") or [] if p]
+    if pistas:
+        curta = pistas[-1] if len(pistas[-1]) <= 60 else pistas[-1][:57].rstrip() + "…"
+        ideias.append({"id": "pista", "rotulo": "Seguir a última pista", "nota": "o que você já achou",
+                       "texto": f"Sigo a pista: {curta}"})
+    return ideias[:3]
+
+
 def alternativas_para_repeticao(world: dict, sheet: dict) -> list[str]:
     """A mesma lista de opcoes_de_repeticao em uma linha (a mensagem nunca é um beco)."""
     rotulos = [o["rotulo"][0].lower() + o["rotulo"][1:] for o in opcoes_de_repeticao(world, sheet)]

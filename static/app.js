@@ -6343,12 +6343,13 @@ function atualizarAtalhos(mundo) {
     // Jogador parado: "Pedir um rumo" (grátis, sem IA e sem gastar turno; static/pontos.js).
     const rumo = rpgPontos.ideiaRumo(mundo);
     if (rumo) ideias.push(rumo);
-    // Só quem está na cena agora e a narração já apresentou (marcas "presente" e "apresentado", do motor):
-    // ninguém ausente nem desconhecido do jogador vira sugestão.
-    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);
-    if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o Mestre decide se há teste", texto: "Falo com " + npc.nome + "." });
-    ideias.push({ rotulo: "Observar a cena", nota: "o Mestre decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
-    ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
+    // Auditoria de UX (A13): as ideias vêm da cena (servidor, app/engine/acao_fontes.ideias_da_cena): quem está ali e
+    // a narração já apresentou, o objeto no lugar, a última pista. Sem contexto, nenhuma ideia genérica: fica o "Seguir:".
+    // Mundo sem o campo (save antigo): só quem está na cena e a narração já apresentou vira "Falar com".
+    const daCena = Array.isArray(mundo.ideiasDaCena) ? mundo.ideiasDaCena
+      : (mundo.npcs || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).slice(0, 1)
+        .map((n) => ({ rotulo: "Falar com " + n.nome, nota: "conversa · o Mestre decide se há teste", texto: "Falo com " + n.nome + "." }));
+    daCena.forEach((i) => ideias.push({ rotulo: i.rotulo, nota: i.nota, texto: i.texto }));
   }
   // Cena de fuga (app/engine/fuga.py): esconder-se, passar e, na mesa, distrair a ameaça; o motor rola.
   if (!inimigos.length && mundo.fuga) ideias.unshift(...mundo.fuga.acoes);

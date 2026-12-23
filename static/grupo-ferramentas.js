@@ -63,10 +63,11 @@ export function ideiasDaCena(mundo) {
     ideias.push({ rotulo: "Atacar " + artigo(inimigos[0]), nota: "rolagem de ataque", texto: "Ataco " + artigo(inimigos[0]) + " " + golpe + "." });
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + artigo(inimigos[0]) + "." });
   } else {
-    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);
-    if (npc) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o Mestre decide se há teste", texto: "Falo com " + npc.nome + "." });
-    ideias.push({ rotulo: "Observar a cena", nota: "o Mestre decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
-    ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
+    // Auditoria de UX (A13): as ideias da cena vêm do servidor (ideiasDaCena); sem contexto, nenhuma genérica.
+    const daCena = Array.isArray(mundo.ideiasDaCena) ? mundo.ideiasDaCena
+      : (mundo.npcs || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).slice(0, 1)
+        .map((n) => ({ rotulo: "Falar com " + n.nome, nota: "conversa · o Mestre decide se há teste", texto: "Falo com " + n.nome + "." }));
+    daCena.forEach((i) => ideias.push({ rotulo: i.rotulo, nota: i.nota, texto: i.texto }));
   }
   // Cena de fuga: as ações vêm do motor (app/engine/fuga.py), com a CD e o trecho.
   if (!inimigos.length && mundo.fuga) ideias.unshift(...mundo.fuga.acoes);

@@ -1595,6 +1595,10 @@ def mundo_publico(world: dict | None) -> dict | None:
     from app.engine.combate_vivo import opcoes_de_combate
 
     publico["opcoesCombate"] = opcoes_de_combate(world)
+    # Fora de combate: ideias tiradas da cena (quem está ali, o objeto no lugar, a última pista); vazia sem contexto (A13).
+    from app.engine.acao_fontes import ideias_da_cena
+
+    publico["ideiasDaCena"] = ideias_da_cena(world)
     from app.engine import fuga
     from app.escolhas import aberta
 
