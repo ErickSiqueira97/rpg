@@ -881,6 +881,13 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
   .changelog-sumario li { display: flex; flex-direction: column; }
 }
 body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+/* Política de Privacidade e Excluir conta e dados: páginas públicas de leitura (a Play Store aponta para elas), um cartão por seção. */
+.privacidade-corpo { display: grid; gap: 1rem; width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.privacidade-intro { margin: 0; }
+article.gravura.privacidade-secao { max-width: none; margin: 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); }
+.privacidade-secao h2 { margin: 0 0 0.4rem; font-size: var(--fs-2xl); }
+.privacidade-secao p, .privacidade-secao ul, .privacidade-secao ol { margin: 0.4rem 0 0; }
+body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
 .gravura .loja-filtros-runas > .loja-linha:has(> .loja-mais-filtros:not([open])) { flex-wrap: nowrap; }
 .gravura .loja-filtros-runas > .loja-linha > .inv-busca { flex: 1 1 8rem; }
 .gravura .loja-mais-filtros[open] { flex-basis: 100%; }

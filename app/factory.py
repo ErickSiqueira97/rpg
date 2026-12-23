@@ -59,6 +59,8 @@ from app import rotas_bot
 from app import rotas_loja
 from app import rotas_mesa
 from app import creditos
+from app import excluir_conta
+from app import privacidade
 from app import rotas_pwa
 from app.seguranca import LimiteCadastro, TentativasLogin
 from app.rotas_comum import (  # noqa: F401 (testes e admin.py importam alguns daqui)
@@ -416,6 +418,12 @@ def create_app(
     async def changelog():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return _pagina("changelog.html", {"Cache-Control": "no-cache"}, settings.minificar_estaticos)
+
+    # Política de Privacidade pública (ficha da Play Store): rota em app/privacidade.py.
+    privacidade.instalar(app, _pagina, settings.minificar_estaticos)
+
+    # Excluir conta e dados (formulário de Segurança dos dados da Play Store): rota em app/excluir_conta.py.
+    excluir_conta.instalar(app, _pagina, settings.minificar_estaticos)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
