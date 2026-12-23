@@ -1,8 +1,26 @@
 # RESUMO: Torre Infinita, PR 04 (continuidade de recursos e descanso)
 
-Branch `caju/torre-pr04-continuidade`, empilhada no head do PR 03 (`e4a0134`, com a pilha 01 + 02 + 03 inteira).
-Commits locais, **sem push e sem PR**: a publicação é da mesa, que rebaseia quando os PRs de baixo mergearem.
-Documento da fase: `docs/fases/fase-torre-pr04-continuidade.md`. Checkpoint: frente concluída.
+Branch `caju/torre-pr04-continuidade` (PR #410), **rebaseada em 23/12 na main `6f5d5d2e`**. A pilha 01 + 02 + 03
+saiu da branch, porque já está na main por squash. Commits locais, **sem push**: a publicação é da mesa.
+Documento da fase: `docs/fases/fase-torre-pr04-continuidade.md`. Checkpoint: frente concluída e rebaseada.
+
+## Rebase de 23/12 (destravar o #410 e a cadeia #411–#415)
+
+- **Causa do dirty:** a main recebeu PR 01/02/03 por squash (#402, #408, #409). A branch ainda carregava os 14
+  commits originais da pilha (até `e4a0134`), que não são ancestrais da main. Ao reaplicá-los, o GitHub batia em
+  `add/add` nos arquivos da Torre, nos docs de fase 02/03 e no `RESUMO.md`. O código da Torre na main era idêntico
+  ao de `e4a0134`.
+- **Feito:** `git rebase --onto 6f5d5d2e e4a0134`, só os 7 commits do PR 04, mais 2 commits de checkpoint. Backup
+  do head antigo: `backup/torre-pr04-pre-rebase-8ec05dc4`.
+- **Conflitos:** só um, no `RESUMO.md` (`add/add` com o RESUMO do #417). Os dois lados ficaram: este em cima e o do
+  #417 intacto no fim do arquivo. Código: nenhum conflito. Os arquivos do PR 04 estão byte a byte iguais ao
+  `8ec05dc4`. Cache-bust: o PR não toca `static/` nem os templates, então não há pin a alinhar.
+- **Verificações:** Torre ×4 com SQLite: 66 verdes e 17 pulados. Com PG 16 local: 83 verdes. Vizinhança (33
+  arquivos): 358 verdes. `ruff check app tests`: limpo. `catraca.py`: exit 0. Nenhum checador `scripts/ux` toca a
+  Torre.
+- **O que destrava:** o #410 fica mergeável. Os PR 05 a 11 (`caju/torre-pr05-marcos` … `caju/torre-pr11-interface`)
+  têm `8ec05dc4` como base. Cada um sobe com `git rebase --onto caju/torre-pr04-continuidade 8ec05dc4 <branch>`, e
+  o mesmo `RESUMO.md` add/add vai aparecer neles.
 
 ## Arquivos
 
