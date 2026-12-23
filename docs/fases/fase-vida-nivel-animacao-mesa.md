@@ -28,8 +28,9 @@ jogador aperta rolar → **a animação da mesa** toca (o mesmo dado da missão)
   `Math.random` no cliente (o giro antigo saiu).
 - Ritmo e visual do perfil: `app.js` passa `visual: visualDaMesa` ao abrir o momento (solo e
   `window.rpgMomentoDaVida` da mesa em grupo usam o mesmo `momentoDaVida`).
-- Antes de rolar: a imagem do dado (o SVG de sempre). Rolando: a mesa no mesmo palco. Depois: o dado parado na
-  mesa e o número grande, plano, abaixo. Sem a mesa (módulo não carregou): o número aparece direto.
+- Antes de rolar: a imagem do dado (o SVG de sempre). Rolando: a mesa no mesmo palco (altura fixa: nada pula) e o
+  botão vira "Pular". Depois: o dado parado na mesa e o número grande no canto, texto solto sem caixa (regra 10).
+  Sem a mesa (módulo não carregou): o número aparece direto na imagem do dado, sem animação nenhuma.
 - Primeira tela: nada muda no `app.js` inicial além da opção; a mesa só baixa quando o jogador aperta rolar.
 
 ## Passos
@@ -37,6 +38,6 @@ jogador aperta rolar → **a animação da mesa** toca (o mesmo dado da missão)
 - [x] 1. Mapear onde a animação mora (acima).
 - [x] 2. `abrirLanceAvulso` em `mesa-jogo.js` + teste JS (`tests/js/vida-nivel-mesa.test.mjs`, 6 testes; suíte JS 343/343).
 - [x] 3. `vida-nivel.js`/`.css` usando a mesa (botão vira "Pular" durante o lance); `app.js` passa o visual/ritmo.
-- [ ] 4. Checador `checar-vida-nivel.mjs` confere a mesa durante a rolagem e tira os prints.
-- [ ] 5. Provas: testes focados e vizinhos, ruff + catraca, jogada no servidor falso (360×640 e desktop).
-- [ ] 6. RESUMO.md.
+- [x] 4. Checador `checar-vida-nivel.mjs` confere a mesa durante a rolagem, o Rápido e a mesa em grupo (`954cefa1`).
+- [x] 5. Provas: JS 343/343, pytest vizinhos 1227 ok, ruff, catraca, checar-vida-nivel / checar-ci (239 OK) / duelo ao vivo (18 OK); prints em `tmp-testes/vida-nivel-mesa/`.
+- [x] 6. RESUMO.md. **Frente concluída**; falta só a mesa publicar.
