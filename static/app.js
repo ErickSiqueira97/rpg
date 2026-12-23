@@ -1708,11 +1708,19 @@ function carregarLojaJs() {
   return lojaJsCarregando;
 }
 
+// Verdadeiro do pedido de abrir até o showModal (o loja.js pode estar baixando): o ouvinte de `close` da aba Loja
+// usa isto para ignorar o `close` atrasado de um fechamento anterior.
+let lojaAbrindo = false;
 async function abrirLoja(aba) {
-  ativarAba(aba || "loja-tab-mesa");
-  await carregarLojaJs().catch((error) => say(error.message));
-  renderizarLojaRunas();
-  if (!lojaDialog.open) lojaDialog.showModal();
+  lojaAbrindo = true;
+  try {
+    ativarAba(aba || "loja-tab-mesa");
+    await carregarLojaJs().catch((error) => say(error.message));
+    renderizarLojaRunas();
+    if (!lojaDialog.open) lojaDialog.showModal();
+  } finally {
+    lojaAbrindo = false;
+  }
   // A aba escolhida aparece inteira no trilho (no celular, "Diamantes" fica fora da tela).
   const escolhida = lojaDialog.querySelector('.loja-abas [role=tab][aria-selected="true"]');
   if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -5334,8 +5342,10 @@ document.querySelector("#lobby .lobby-abas").addEventListener("click", (event) =
   abas.forEach((tab) => tab.setAttribute("aria-selected", tab === loja ? "true" : "false"));
   abrirLoja();
 }, true);
+// O `close` do <dialog> chega numa tarefa à parte: fechar a Loja e tocar logo na aba Loja faz este `close` atrasado
+// cair com a Loja já reaberta (ou abrindo). Ele não é desta abertura; devolver a aba agora desmarcaria a Loja aberta.
 lojaDialog.addEventListener("close", () => {
-  if (!abaAntesDaLoja) return;
+  if (!abaAntesDaLoja || lojaDialog.open || lojaAbrindo) return;
   const voltar = abaAntesDaLoja;
   abaAntesDaLoja = null;
   ativarAba(voltar);
