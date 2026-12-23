@@ -119,6 +119,10 @@ export function criarDocumento() {
     createElementNS: (_ns, tag) => new Elemento(doc, tag),
     createTextNode: (t) => new Texto(t),
     getElementById: (id) => doc.body._descendentes().find((e) => e.id === id) || null,
+    // Avisos no documento (retrato.js manda "rpg-retrato" quando a foto do herói muda).
+    ouvintes: {},
+    addEventListener(tipo, fn) { (doc.ouvintes[tipo] ||= []).push(fn); },
+    dispatchEvent(evento) { (doc.ouvintes[evento.type] || []).forEach((fn) => fn(evento)); return true; },
   };
   doc.body = new Elemento(doc, "body");
   return doc;
