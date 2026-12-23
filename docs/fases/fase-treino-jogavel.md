@@ -36,10 +36,10 @@ Conta 2. Sem push e sem PR: a mesa (Caju) revisa e publica.
 
 - [x] Leitura: brief, ponteiro da Missão 16, CLAUDE.local, `pvp.py` (DuelService), `torre_motor.py`, tela do
   duelo (`static/duelo-tela.js`), rota antiga do treino (`rotas_comum._treino`).
-- [ ] Serviço `app/treino_patio.py` + tabelas.
-- [ ] Rotas.
-- [ ] Testes do serviço e das rotas.
-- [ ] Tela.
+- [x] Serviço `app/treino_patio.py` + tabelas (`9addd1c`).
+- [x] Rotas `app/rotas_treino.py`, ligadas na factory (`41cb4e4`).
+- [x] Testes `tests/test_treino_patio.py`: 13 verdes (`41cb4e4`).
+- [ ] Tela: "Treinar" abre a mesa do treino; tira a rota antiga `/api/professor` (luta resolvida na entrada).
 - [ ] Verificação: testes focados + vizinhos, `ruff`, `scripts/catraca.py`.
 - [ ] RESUMO.
 
