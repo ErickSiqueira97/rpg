@@ -8,7 +8,7 @@
   aspect-ratio: 16 / 9;
   min-height: 220px;
   max-height: 70vh;
-  border-radius: 14px;
+  border-radius: var(--raio);
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
@@ -55,7 +55,7 @@
 /* Lance Arcano no 2D: sem clarão nem movimento; a cor violeta e o rótulo dizem que é ele. */
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; text-shadow: 0 0 6px #a98bff; }
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #8a3a8a, #47204e); }
-.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: 0.15rem 0.5rem; border: 1px solid #a98bff; border-radius: 4px; background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
+.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: 0.15rem 0.5rem; border: 1px solid #a98bff; border-radius: var(--raio); background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
 @keyframes mesa-2d-giro {
   from { transform: rotate(-8deg) scale(0.94); }
   to { transform: rotate(8deg) scale(1); }
@@ -96,7 +96,7 @@
   min-height: 2.75rem;
   padding: 0.5rem 1.4rem;
   margin: 0;
-  border-radius: 4px;
+  border-radius: var(--raio);
   border: 1px solid var(--carmim, #8c1c22);
   background: var(--carmim, #8c1c22);
   color: var(--carmim-tinta, #f6ead0);
@@ -136,7 +136,7 @@
   min-width: 44px;
   margin: 0;
   padding: 0.3rem 0.75rem;
-  border-radius: 0;
+  border-radius: var(--raio);
   background: transparent;
   cursor: pointer;
   white-space: nowrap;
@@ -166,7 +166,7 @@
   --linha: 1.3em;
   display: grid; grid-template-rows: 1.05em var(--linha) var(--linha) var(--linha); align-content: center;
   box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 0.8rem); overflow: hidden;
-  margin: 0.4rem 0 0; padding: 0.4rem 0.7rem; border-radius: 8px;
+  margin: 0.4rem 0 0; padding: 0.4rem 0.7rem; border-radius: var(--raio);
   background: #1b1622; color: #f4ead2;
   border-left: 4px solid #e9c97b;
   font: 400 var(--fs-md)/1.3 var(--texto, Georgia, serif);
@@ -198,7 +198,7 @@
   position: absolute; left: 50%; top: 56%; z-index: 3; transform: translate(-50%, -50%);
   display: grid; justify-items: center; gap: 0.25rem;
   min-width: min(15rem, 80%); max-width: 92%; padding: 0.8rem 1.2rem 0.9rem;
-  border-radius: 14px; border: 3px solid var(--tom, #e9c97b);
+  border-radius: var(--raio); border: 3px solid var(--tom, #e9c97b);
   background: rgba(12, 9, 16, 0.86); color: #f8efd8; text-align: center;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--tom, #e9c97b) 45%, transparent);
   pointer-events: none;
@@ -246,7 +246,7 @@
 /* Loja: botão na barra do topo e janela com cabeçalho fixo, abas e grade de cartões. */
 .barra-superior .botao-loja {
   margin: 0; min-height: 2.75rem; padding: 0 0.6rem; background: transparent; border: 0; border-bottom: 1px solid transparent;
-  border-radius: 0; color: var(--sepia, #a6a39a); font: 600 var(--fs-xs)/1 var(--texto, serif); text-transform: none; letter-spacing: 0.01em; cursor: pointer;
+  border-radius: var(--raio); color: var(--sepia, #a6a39a); font: 600 var(--fs-xs)/1 var(--texto, serif); text-transform: none; letter-spacing: 0.01em; cursor: pointer;
 }
 .barra-superior .botao-loja::before { content: "◆ "; color: var(--ouro, #d4b06a); }
 .barra-superior .botao-loja:hover { border-bottom-color: var(--filete, #5c5a53); }
@@ -263,17 +263,17 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .loja-painel { flex: 1; min-height: 0; overflow-y: auto; padding: 0.9rem 1.25rem 1.25rem; overscroll-behavior: contain; }
 .loja-nota { margin: 0 0 0.75rem; font-size: var(--fs-base); color: var(--sepia, #a6a39a); }
 .loja-filtros { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
-.loja-filtros .loja-filtro { margin: 0; min-height: 2.5rem; padding: 0.2rem 0.9rem; background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: 0; color: var(--tinta, inherit); font: inherit; font-size: var(--fs-base); }
+.loja-filtros .loja-filtro { margin: 0; min-height: 2.5rem; padding: 0.2rem 0.9rem; background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: var(--raio); color: var(--tinta, inherit); font: inherit; font-size: var(--fs-base); }
 .loja-filtros .loja-filtro[aria-pressed="true"] { border-color: var(--carmim, #8c1c22); color: var(--carmim, #8c1c22); font-weight: 600; box-shadow: inset 0 -2px 0 var(--carmim, #8c1c22); }
 .loja-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
-.loja-cartao { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--filete, #5c5a53); min-width: 0; }
+.loja-cartao { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--filete, #5c5a53); border-radius: var(--raio); min-width: 0; }
 .loja-cartao[data-em-uso="true"] { border-color: var(--ouro, #d4b06a); box-shadow: 0 0 0 1px var(--ouro, #d4b06a); }
 .loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: var(--ouro, #d4b06a); }
 .loja-cartao-nome { margin: 0; font: 600 var(--fs-lg)/1.25 var(--texto, serif); overflow-wrap: anywhere; }
 .loja-cartao-desc { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--sepia, #a6a39a); }
 .loja-cartao-peso { margin: 0; font-size: var(--fs-xs); letter-spacing: 0.02em; color: var(--sepia, #a6a39a); font-style: italic; }
 .loja-cartao-botoes { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
-.loja-cartao-botoes button { flex: 1; margin: 0; min-height: 2.5rem; padding: 0.2rem 0.5rem; background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: 0; color: var(--tinta, inherit); font: inherit; font-size: var(--fs-base); }
+.loja-cartao-botoes button { flex: 1; margin: 0; min-height: 2.5rem; padding: 0.2rem 0.5rem; background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: var(--raio); color: var(--tinta, inherit); font: inherit; font-size: var(--fs-base); }
 .loja-cartao-botoes .loja-cartao-comprar { border-color: var(--carmim, #8c1c22); color: var(--carmim, #8c1c22); font-weight: 600; }
 .loja-cartao-botoes button:disabled { opacity: 0.55; cursor: default; }
 .mesa-colecao-previa { margin-bottom: 0.9rem; }
@@ -367,7 +367,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 /* Som dos dados: botão de ícone ao lado do Pular (44 px, como os outros). */
 .mesa-jogo-barra-esquerda { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som {
-  min-height: 44px; min-width: 44px; margin: 0; padding: 0; border: 1px solid var(--filete, #8a6c4c); border-radius: 0;
+  min-height: 44px; min-width: 44px; margin: 0; padding: 0; border: 1px solid var(--filete, #8a6c4c); border-radius: var(--raio);
   background: transparent; font-size: var(--fs-lg); line-height: 1; cursor: pointer; flex: none;
 }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som[aria-pressed="false"] { opacity: 0.7; }

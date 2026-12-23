@@ -61,7 +61,7 @@
 /* margin 0: o estilo geral de botão dá margem à direita, e a linha centrada ficava 8 px torta para a esquerda. */
 .arvore .arv-chip {
   flex: 0 0 auto; margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); padding: 0 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--c, var(--arv-ouro)) 45%, transparent); border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--arv-ouro)) 45%, transparent); border-radius: var(--raio);
   background: var(--arv-fundo-2); color: var(--arv-texto); font: inherit; font-size: var(--fs-sm); cursor: pointer;
 }
 .arvore .arv-chip i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--c, var(--arv-ouro)); }
@@ -222,7 +222,7 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
 /* O × fica preso no canto da tela (fixed: em pé a Árvore rola por dentro e ele não pode ir junto). */
 [data-arvore-cheia] .arvore .arv-fechar {
   display: grid; place-items: center; position: fixed; z-index: 7; top: max(0.25rem, env(safe-area-inset-top)); right: max(0.25rem, env(safe-area-inset-right));
-  width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: 50%; background: var(--arv-fundo-2);
+  width: var(--toque); height: var(--toque); padding: 0; border: 0; border-radius: var(--raio); background: var(--arv-fundo-2);
   color: var(--arv-ouro-forte); font: 400 1.7rem/1 var(--titulo); cursor: pointer;
 }
 [data-arvore-cheia] .arvore .arv-fechar:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }

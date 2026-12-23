@@ -51,7 +51,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
   display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 0 0.5rem;
   max-width: 760px; height: 100%; margin: 0 auto; padding: 0 0.375rem; box-sizing: border-box;
 }
-.hud-missao button { margin: 0; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 0; box-shadow: none; text-transform: none; letter-spacing: 0; }
+.hud-missao button { margin: 0; font: inherit; color: inherit; background: transparent; border: 0; border-radius: var(--raio); box-shadow: none; text-transform: none; letter-spacing: 0; }
 .hud-missao button:hover { background: transparent; }
 .hud-missao button::before, .hud-missao button::after { content: none; }
 .hud-missao .hud-missao-voltar, .hud-missao .hud-missao-mais {
@@ -179,7 +179,7 @@ dialog.hud-menu, dialog.hud-sem-turnos {
 dialog.hud-menu::backdrop, dialog.hud-sem-turnos::backdrop { background: rgb(18 13 8 / 55%); }
 @media (min-width: 48rem) {
   dialog.hud-menu { inset: 0 0 0 auto; width: 22rem; height: 100dvh; max-height: none; padding: 0 1.25rem 1.25rem; border-top: 0; border-left: 1px solid var(--filete); }
-  dialog.hud-sem-turnos { left: 50%; right: auto; width: 30rem; transform: translateX(-50%); border: 1px solid var(--filete); border-bottom: 0; }
+  dialog.hud-sem-turnos { left: 50%; right: auto; width: 30rem; transform: translateX(-50%); border: 1px solid var(--filete); border-radius: var(--raio); border-bottom: 0; }
   .hud-menu-alca { display: none; }
 }
 .hud-menu-alca, .hud-sem-turnos-alca { width: 44px; height: 5px; margin: 0.5rem auto 0.25rem; border-radius: 999px; background: var(--filete); touch-action: none; }
@@ -197,7 +197,7 @@ dialog.hud-menu::backdrop, dialog.hud-sem-turnos::backdrop { background: rgb(18 
 }
 .gravura .hud-menu-item:hover { background: color-mix(in srgb, var(--tinta) 6%, transparent); }
 .gravura .hud-menu-item::before { content: none; }
-.gravura .hud-menu-fechar { width: auto; flex: none; min-width: 44px; padding: 0 0.75rem; border: 1px solid var(--filete); justify-content: center; font-size: 0.9375rem; }
+.gravura .hud-menu-fechar { width: auto; flex: none; min-width: 44px; padding: 0 0.75rem; border: 1px solid var(--filete); border-radius: var(--raio); justify-content: center; font-size: 0.9375rem; }
 .hud-menu-perigo { margin: 1.25rem 0 0; padding-top: 0.5rem; border-top: 1px solid color-mix(in srgb, var(--filete) 55%, transparent); }
 /* Abandonar: separado, em vermelho suave, e sempre pede confirmação (o fluxo antigo do botão). */
 .gravura .hud-menu-abandonar { border-bottom: 0; color: var(--carmim); }
