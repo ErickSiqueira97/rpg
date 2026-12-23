@@ -671,7 +671,14 @@
   let ferramentasModulo = null;
   function ferramentas(d) {
     ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=7").then((m) => {
-      m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
+      m.ligar({
+        mesa: () => mesaAtual,
+        acao,
+        aoMudar: aplicar,
+        enviarAcao: (texto) => enviarAcao(texto, true, false),
+        enviando: () => enviandoAcao,
+        estadoDoPronto,
+      });
       return m;
     });
     ferramentasModulo.then((m) => m.atualizar(d)).catch((erro) => console.warn("O painel do herói não abriu:", erro));
@@ -814,6 +821,35 @@
   }
 
   // ------------------------------------------------------------------ ações
+  let enviandoAcao = false;
+  function travarAcao(sim) {
+    const habilitado = Boolean(mesaAtual) && estadoDoPronto(mesaAtual).habilitado;
+    $("#grupo-pronto").disabled = sim || !habilitado;
+    document.querySelectorAll("#grupo-atalhos .atalho").forEach((b) => {
+      if (b.dataset.semEnvio) return;
+      b.disabled = sim || !habilitado;
+    });
+  }
+  async function enviarAcao(texto, pronto, doCampo) {
+    if (!mesaAtual || enviandoAcao) return;
+    if (pronto && !estadoDoPronto(mesaAtual).habilitado) return;
+    const rodadaAntes = mesaAtual.rodada;
+    enviandoAcao = true;
+    travarAcao(true);
+    try {
+      const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
+        body: JSON.stringify({ texto, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
+      delete $("#grupo-texto").dataset.sujo;
+      if (doCampo && d.rodada !== rodadaAntes) $("#grupo-texto").value = "";
+      mesaAtual = d;
+      renderizar(d);
+    } catch (erro) {
+      say(erro.message);
+    } finally {
+      enviandoAcao = false;
+      travarAcao(false);
+    }
+  }
   $("#grupo-texto").addEventListener("input", () => { $("#grupo-texto").dataset.sujo = "1"; });
   // Trocar de frente vale na hora (sem marcar pronto): os outros veem onde você está.
   $("#grupo-frente").addEventListener("change", () => acao(async () => {
@@ -826,20 +862,7 @@
   $("#grupo-acao").addEventListener("submit", (evento) => {
     evento.preventDefault();
     if (!mesaAtual) return;
-    const pronto = !mesaAtual.minhaAcao.pronto;
-    acao(async () => {
-      $("#grupo-pronto").disabled = true;
-      try {
-        const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-          body: JSON.stringify({ texto: $("#grupo-texto").value, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
-        delete $("#grupo-texto").dataset.sujo;
-        if (d.rodada !== mesaAtual.rodada) $("#grupo-texto").value = "";
-        mesaAtual = d;
-        renderizar(d);
-      } finally {
-        $("#grupo-pronto").disabled = Boolean(mesaAtual) && !estadoDoPronto(mesaAtual).habilitado;
-      }
-    });
+    enviarAcao($("#grupo-texto").value, !mesaAtual.minhaAcao.pronto, true);
   });
   $("#grupo-texto").addEventListener("keydown", (evento) => {
     if (evento.key === "Enter" && !evento.shiftKey) { evento.preventDefault(); $("#grupo-acao").requestSubmit(); }
