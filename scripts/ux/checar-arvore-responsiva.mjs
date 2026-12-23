@@ -8,7 +8,9 @@
 //   - computador (1366×768): tela cheia do navegador de verdade, sem giro; sai pelo × e pelo ESC.
 // Em cada vista confere (ajuste do QA de 22/12; a regra da vista inicial é a do QA de 23/12 17:29): (a) CENTRAGEM
 // MEDIDA — a foto do herói (o centro da teia) cai no meio do palco, a ≤ TOLERANCIA_CENTRO_PX, e o primeiro anel (os
-// 10 selos das Vias, com o nome da Via do herói) fica inteiro na teia, fora do ×; (b) a teia protagonista — o palco vai de borda a borda e até o pé da tela, abaixo de uma faixa fina de
+// 11 selos: as 10 Vias e Qualquer Via) fica inteiro na teia, fora do ×, com o NOME embaixo de todos, sem um cobrir o
+// outro, e o ramo da Via do herói aceso com os outros apagados (QA de 23/12 17:35); (b) a teia protagonista — o palco
+// vai de borda a borda e até o pé da tela, abaixo de uma faixa fina de
 // controles (≤ 60 px), sem filtro nem busca em lugar nenhum; (c) o centro é a FOTO do herói (a gravura da raça da
 // semente) e os 10 selos das Vias mostram o EMBLEMA ilustrado, cada um no começo do seu galho (mais perto do centro
 // que qualquer nó da Via); (d) o pergaminho fechado por padrão, aberto só no toque, escuro (fundo e texto pela
@@ -18,6 +20,8 @@
 // (g) os DONS do herói (item 9, caso do Wendel: "Golpe Pleno"): selos em volta da foto, mais perto do centro que os
 // selos das Vias; tocar abre o mesmo pergaminho, com nome, origem, o que faz e como usar, sem Aprender nem custo; o
 // botão "Dons do herói" lista todos (na missão e no herói).
+// (h) o EMBLEMA de cada Via é clicável (Erick, 23/12 17:44): toque curto abre o que a Via é e faz e a reserva do herói
+// na Via dele, com o selo destacado; arrastar a partir dele move a teia; "Voltar à teia" fecha; Enter também abre.
 // E o ciclo inteiro: abrir → girar → mover, aproximar, pergaminho, Aprender/Usar → fechar → desvirar, com a página,
 // a aba, a folha da missão e a rolagem voltando como estavam.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
@@ -115,10 +119,26 @@ function medir([painelSel]) {
   const dentro = (r) => r.left >= p.left - 0.5 && r.right <= p.right + 0.5 && r.top >= p.top - 0.5 && r.bottom <= p.bottom + 0.5;
   const cruza = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   const meio = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-  // O primeiro anel: cada selo de Via inteiro no palco; o nome da Via do herói (o que aparece de longe) também.
-  const aros = [...arv.querySelectorAll(".arv-via-selo .arv-via-aro")].map(R);
-  const minha = arv.querySelector(".arv-via-selo[data-minha] .arv-via-nome");
-  const nomeMinha = minha && getComputedStyle(minha).display !== "none" ? R(minha) : null;
+  // O primeiro anel: cada selo (10 Vias e Qualquer Via) inteiro no palco, com o NOME embaixo de todos (QA de 23/12
+  // 17:35): à vista, inteiro, embaixo do próprio selo, sem cobrir outro nome nem o selo do vizinho.
+  const gselos = [...arv.querySelectorAll(".arv-via-selo")];
+  const aros = gselos.map((g) => R(g.querySelector(".arv-via-aro")));
+  const nomes = gselos.map((g) => { const t = g.querySelector(".arv-via-nome"); return t && t.checkVisibility() && t.textContent.trim() ? R(t) : null; });
+  const nomesRuins = [];
+  gselos.forEach((g, i) => {
+    const n = nomes[i];
+    const via = g.dataset.via || "energia";
+    if (!n || !dentro(n) || n.top < aros[i].bottom - 1) { nomesRuins.push(via + " (sem nome inteiro embaixo)"); return; }
+    gselos.forEach((_, j) => {
+      if (j !== i && (cruza(n, aros[j]) || (j > i && cruza(n, nomes[j])))) nomesRuins.push(via + " × " + (gselos[j].dataset.via || "energia"));
+    });
+  });
+  // O ramo da Via do herói aceso e os outros apagados (QA de 23/12 17:35): a opacidade de verdade de cada nó.
+  const op = (g) => Number(getComputedStyle(g).opacity);
+  const acesos = ["aceso", "heranca", "concedida", "suspenso"];
+  const todos = [...arv.querySelectorAll(".arv-no[data-no]")];
+  const doRamo = todos.filter((g) => g.dataset.via === arv.dataset.ramo).map(op);
+  const deFora = todos.filter((g) => g.dataset.via !== arv.dataset.ramo && !acesos.includes(g.dataset.estado)).map(op);
   // Controles da faixa: inteiros na tela, sem se cobrirem; nenhum filtro nem busca em lugar nenhum.
   const controles = [...arv.querySelectorAll(".arv-cabeca button, .arv-cabeca .arv-numeros > div, .arv-zoom, .arv-dons-botao, .arv-legenda")].filter((c) => c.checkVisibility());
   const foraDaTela = controles.filter((c) => { const r = R(c); return r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5; }).length;
@@ -147,7 +167,8 @@ function medir([painelSel]) {
     tela: { cheia: painel.hasAttribute("data-arvore-cheia"), fullscreen: document.fullscreenElement === painel,
       cobre: (() => { const c = R(painel); return Math.abs(c.left) < 1 && Math.abs(c.top) < 1 && Math.abs(c.width - vw) < 1 && Math.abs(c.height - vh) < 1; })() },
     centro: { dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10, erro: Math.hypot(dx, dy) },
-    anel: { selos: aros.length, inteiros: aros.every(dentro), nome: Boolean(nomeMinha) && dentro(nomeMinha), sobX: aros.some((r) => cruza(r, xr)) },
+    anel: { selos: aros.length, inteiros: aros.every(dentro), nomesRuins, sobX: aros.some((r) => cruza(r, xr)) },
+    ramo: { via: arv.dataset.ramo ?? null, nDoRamo: doRamo.length, minDoRamo: Math.min(...doRamo), nDeFora: deFora.length, maxDeFora: Math.max(...deFora) },
     area: { l: Math.round(p.left), r: Math.round(p.right), t: Math.round(p.top), b: Math.round(p.bottom), w: Math.round(p.width), h: Math.round(p.height), vw, vh,
       faixa: Math.round(cab.height), faixaTopo: Math.round(cab.top), xNaTela: Boolean(xr) && xr.left >= -0.5 && xr.top >= -0.5 && xr.right <= vw + 0.5 && xr.bottom <= vh + 0.5 },
     controles: { total: controles.length, foraDaTela, sobrepostos, filtros },
@@ -164,7 +185,10 @@ function conferirVista(m, tag, grupo) {
   ok(m.tela.cheia && m.tela.cobre, `${tag}: a Árvore cobre a janela inteira (${a.vw}×${a.vh})`, grupo);
   ok(m.centro.erro <= TOLERANCIA_CENTRO_PX,
     `${tag}: CENTRADA — a foto do herói a ${m.centro.dx} px, ${m.centro.dy} px do meio do palco ${a.w}×${a.h} (≤ ${TOLERANCIA_CENTRO_PX} px)`, grupo);
-  ok(m.anel.selos === 10 && m.anel.inteiros && m.anel.nome && !m.anel.sobX, `${tag}: o primeiro anel (os 10 selos das Vias e o nome da Via do herói) inteiro na teia, fora do ×`, grupo);
+  ok(m.anel.selos === 11 && m.anel.inteiros && !m.anel.sobX, `${tag}: o primeiro anel (os 11 selos: 10 Vias e Qualquer Via) inteiro na teia, fora do ×`, grupo);
+  ok(!m.anel.nomesRuins.length, `${tag}: o nome embaixo de TODOS os ${m.anel.selos} selos, inteiro, sem cobrir outro nome nem outro selo${m.anel.nomesRuins.length ? " (" + m.anel.nomesRuins.join("; ") + ")" : ""}`, grupo);
+  ok(m.ramo.via === meu && m.ramo.nDoRamo > 0 && m.ramo.minDoRamo >= 0.8 && m.ramo.nDeFora > 0 && m.ramo.maxDeFora <= 0.35,
+    `${tag}: o ramo da Via do herói (${m.ramo.via}) aceso — ${m.ramo.nDoRamo} nós com opacidade ≥ ${m.ramo.minDoRamo} — e os outros apagados (${m.ramo.nDeFora} nós, ≤ ${m.ramo.maxDeFora})`, grupo);
   ok(a.faixa <= 60 && a.faixaTopo <= 1 && a.t >= a.faixaTopo + a.faixa - 1 && a.t <= a.faixa + 2,
     `${tag}: controles numa faixa fina no topo (${a.faixa} px) e a teia logo abaixo (${a.t} px)`, grupo);
   ok(a.l <= 1 && a.r >= a.vw - 1 && a.b >= a.vh - 1, `${tag}: a teia de borda a borda e até o pé da tela (${a.l}..${a.r} × ${a.t}..${a.b} de ${a.vw}×${a.vh})`, grupo);
@@ -175,7 +199,9 @@ function conferirVista(m, tag, grupo) {
   ok(m.foto.estado === "imagem" && /\/static\/img\/retratos\/racas\/.+\.webp/.test(m.foto.href || ""),
     `${tag}: o centro é a foto do herói (${m.foto.estado}: ${(m.foto.href || "").split("?")[0]})`, grupo);
   const comEmblema = m.selos.filter((s) => s.emblema === "imagem" && /\/static\/img\/vias\/.+-256\.webp/.test(s.href));
-  ok(m.selos.length === 10 && comEmblema.length === 10, `${tag}: os 10 selos das Vias com o emblema ilustrado à vista na teia (${comEmblema.length}/${m.selos.length})`, grupo);
+  const qualquer = m.selos.find((s) => s.via === "*");
+  ok(m.selos.length === 11 && comEmblema.length === 10 && qualquer && qualquer.emblema === "reserva",
+    `${tag}: as 10 Vias com o emblema ilustrado à vista (${comEmblema.length}/10) e Qualquer Via com o selo desenhado (não tem emblema)`, grupo);
   ok(m.dons.ids.join() === [...DONS].sort().join() && m.dons.perto && m.dons.botao,
     `${tag}: os ${DONS.length} dons do herói em volta da foto (mais perto que os selos das Vias) e o botão "Dons do herói" à vista`, grupo);
   const foraDoComeco = m.selos.filter((s) => !s.noComeco).map((s) => s.via || "energia");
@@ -244,12 +270,14 @@ const lerPergaminho = (p, sel, id) => p.evaluate(([s, i]) => {
   const ps = getComputedStyle(papel);
   const fundo = [...cores(ps.backgroundImage), ...cores(ps.backgroundColor)];
   const texto = cores(ps.color);
-  const no = i && (i.startsWith("dom:") ? arv.querySelector(`.arv-dom[data-dom="${i.slice(4)}"] .arv-dom-fundo`) : arv.querySelector(`.arv-no[data-no="${i}"] .arv-miolo`));
+  const no = i && (i.startsWith("dom:") ? arv.querySelector(`.arv-dom[data-dom="${i.slice(4)}"] .arv-dom-fundo`)
+    : i.startsWith("via:") ? arv.querySelector(`.arv-via-selo[data-via="${i.slice(4)}"] .arv-via-aro`) : arv.querySelector(`.arv-no[data-no="${i}"] .arv-miolo`));
   const nr = no && no.getBoundingClientRect();
   const cobreNo = Boolean(nr && aberto && nr.left + nr.width / 2 > r.left && nr.left + nr.width / 2 < r.right && nr.top + nr.height / 2 > r.top && nr.top + nr.height / 2 < r.bottom);
   const pr = arv.querySelector(".arv-palco").getBoundingClientRect();
   const noNaTela = Boolean(nr && nr.left >= pr.left && nr.right <= pr.right && nr.top >= pr.top && nr.bottom <= pr.bottom);
-  const g = i && (i.startsWith("dom:") ? arv.querySelector(`.arv-dom[data-dom="${i.slice(4)}"]`) : arv.querySelector(`.arv-no[data-no="${i}"]`));
+  const g = i && (i.startsWith("dom:") ? arv.querySelector(`.arv-dom[data-dom="${i.slice(4)}"]`)
+    : i.startsWith("via:") ? arv.querySelector(`.arv-via-selo[data-via="${i.slice(4)}"]`) : arv.querySelector(`.arv-no[data-no="${i}"]`));
   return {
     aberto, texto: papel.innerText, inteiro: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
     fundoMax: fundo.length ? Math.max(...fundo) : 1, nCores: fundo.length, textoLum: texto.length ? texto[0] : 0,
@@ -300,6 +328,53 @@ async function conferirPergaminho(p, sel, tag, grupo, celular, { primeiro, segun
   await p.waitForTimeout(350);
   const c3 = await lerPergaminho(p, sel, null);
   ok(Boolean(vazio) && !c3.aberto && c3.cheia, `${tag}: tocar fora de um nó recolhe o pergaminho (${vazio ? `${Math.round(vazio.x)},${Math.round(vazio.y)} em ${vazio.alvo}` : "sem ponto vazio"}; aberto ${c3.aberto})`, grupo);
+}
+
+// O emblema da Via é clicável e explica a Via (Erick, 23/12 17:44): toque curto abre o pergaminho escuro com o nome, o
+// que a Via é e faz (o texto do catálogo que o servidor manda) e, na Via do herói, a reserva dele; o selo fica destacado;
+// "Voltar à teia" fecha. Arrastar começando no emblema move a teia e não abre nada. Qualquer Via abre com a regra dela.
+const meioDoSelo = (p, sel, via) => p.evaluate(([s, v]) => {
+  const b = document.querySelector(`${s} .arv-via-selo[data-via="${v}"] .arv-via-aro`).getBoundingClientRect();
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+}, [sel, via]);
+async function conferirVia(p, sel, tag, grupo, celular) {
+  const sobre = dados.vias[meu];
+  // Arrasto que começa no emblema: a teia anda e o pergaminho segue fechado.
+  const a = await meioDoSelo(p, sel, meu);
+  const antes = await p.evaluate((s) => document.querySelector(s + " .arv-mundo").getAttribute("transform"), sel);
+  await p.evaluate(([s, x, y]) => {
+    const svg = document.querySelector(s + " .arv-palco svg");
+    const alvo = document.elementFromPoint(x, y);
+    const ev = (tipo, px, py) => alvo.dispatchEvent(new PointerEvent(tipo, { pointerId: 7, clientX: px, clientY: py, bubbles: true, isPrimary: true }));
+    ev("pointerdown", x, y); ev("pointermove", x + 20, y + 8); ev("pointermove", x + 60, y + 24); svg.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, clientX: x + 60, clientY: y + 24, bubbles: true }));
+  }, [sel, a.x, a.y]);
+  await p.waitForTimeout(300);
+  const arr = await lerPergaminho(p, sel, "via:" + meu);
+  const depois = await p.evaluate((s) => document.querySelector(s + " .arv-mundo").getAttribute("transform"), sel);
+  ok(antes !== depois && !arr.aberto && !arr.selecionado, `${tag}: arrastar a partir do emblema move a teia e não abre o pergaminho`, grupo);
+  // Toque curto de verdade no emblema da Via do herói.
+  const b = await meioDoSelo(p, sel, meu);
+  if (celular) await p.touchscreen.tap(b.x, b.y); else await p.mouse.click(b.x, b.y);
+  await p.waitForTimeout(500);
+  const v = await lerPergaminho(p, sel, "via:" + meu);
+  const nome = dados.progresso.find((x) => x.tronco === meu).nome;
+  ok(v.aberto && v.inteiro && v.selecionado && v.texto.includes(nome) && v.texto.includes(sobre.sabor) && v.texto.includes(sobre.regra) && v.texto.includes(sobre.custo),
+    `${tag}: tocar no emblema de ${nome} abre o que a Via é e faz (o texto do catálogo), com o selo destacado`, grupo);
+  ok(!dados.reserva || (/Sua reserva/.test(v.texto) && v.texto.includes(dados.reserva.nome)), `${tag}: o painel da Via do herói diz a reserva dele (${dados.reserva ? dados.reserva.nome : "sem reserva"})`, grupo);
+  ok(v.fundoMax < 0.2 && v.textoLum > 0.6 && !v.cobreNo && v.noNaTela, `${tag}: o painel da Via no pergaminho escuro, sem cobrir o emblema`, grupo);
+  await p.screenshot({ path: `${out}/${sel === "#hub-painel-tecnicas" ? "heroi" : "missao"}-via-${tag.replace(/[^\w×]+/g, "-")}.png` });
+  // Voltar à teia: fecha e tira o destaque.
+  if (celular) await p.tap(`${sel} .arv-via-voltar`); else await p.click(`${sel} .arv-via-voltar`);
+  await p.waitForTimeout(400);
+  const f = await lerPergaminho(p, sel, "via:" + meu);
+  ok(!f.aberto && !f.selecionado && f.cheia, `${tag}: "Voltar à teia" fecha o painel da Via e a Árvore segue aberta`, grupo);
+  // Qualquer Via pelo teclado (Enter no selo): abre com a regra do motor, sem inventar descrição.
+  await p.evaluate((s) => { const g = document.querySelector(s + ' .arv-via-selo[data-via="*"]'); g.focus(); g.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); }, sel);
+  await p.waitForTimeout(450);
+  const q = await lerPergaminho(p, sel, "via:*");
+  ok(q.aberto && q.selecionado && q.texto.includes("Qualquer Via") && q.texto.includes(dados.vias["*"].regra), `${tag}: Enter no selo de Qualquer Via abre a regra dela`, grupo);
+  await p.evaluate((s) => document.querySelector(s + " .arv-carta-fechar").click(), sel);
+  await p.waitForTimeout(350);
 }
 
 // Os dons do herói (item 9): o botão lista todos; o selo do Golpe Pleno abre o pergaminho dele (Enter, como um nó).
@@ -414,6 +489,7 @@ async function rodarTela(b, { tela, aparelho, w, h, gira }) {
   // O pergaminho, na vista que acabou de abrir (a de pé, no iPhone).
   await conferirPergaminho(p, painelSel, tag, grupo, celular, { primeiro: RAIZES[0], segundo: SEGUNDO });
   await conferirDons(p, painelSel, tag, grupo, celular);
+  await conferirVia(p, painelSel, tag, grupo, celular);
   // Usar a teia em tela cheia: mover e aproximar (+/−) — sem filtro nem busca, a navegação é esta.
   ok(await arrastar(p, painelSel), `${tag}: arrastar move a teia`, grupo);
   const k0 = await escala(p, painelSel);

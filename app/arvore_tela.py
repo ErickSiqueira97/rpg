@@ -19,11 +19,12 @@ from functools import lru_cache
 ORDEM_TRONCOS = ("grimorio", "fe", "aura", "folego_interior", "sangue", "rancor", "transmutacao", "engenho",
                  "culinaria", "", "*")
 ORDEM_GALHOS = ("ataque", "area", "condicao", "vigor", "cura", "utilidade", "reacao")
-# QA do Erick (23/12 17:35): "espaçamento um pouco maior entre os ícones" — de 100 para 112 entre os nós e o primeiro
-# anel de 250 para 360, para os selos das Vias (com o nome embaixo de cada um) caberem entre a foto e a camada I.
-ESPACO = 112.0           # distância mínima entre centros de nós (unidades de mundo)
+# QA do Erick (23/12 17:35): "espaçamento um pouco maior entre os ícones" — de 100 para 108 entre os nós e o primeiro
+# anel de 250 para 300, para os selos das Vias (com o nome embaixo de cada um) caberem entre a foto e a camada I. Mais
+# que isso encolhe a foto e os emblemas na vista inicial (o anel inteiro tem de caber na tela de 360).
+ESPACO = 108.0           # distância mínima entre centros de nós (unidades de mundo)
 TOQUE_PX = 44            # área de toque mínima no celular, em px de tela
-RAIO_INICIAL = 360.0     # primeiro anel (C0): o medalhão e o anel dos selos das Vias ficam livres no meio
+RAIO_INICIAL = 300.0     # primeiro anel (C0): o medalhão e o anel dos selos das Vias ficam livres no meio
 FOLGA_CAMADA = 1.2       # anel vazio entre camadas, em ESPACO
 FOLGA_MESTRE = 2.2       # anel do portão de Mestre (antes de C2, C4 e C5), em ESPACO
 RAIO_MEDALHAO = 74.0
