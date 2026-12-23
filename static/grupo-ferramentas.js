@@ -180,8 +180,9 @@ function abrirMapa() {
 }
 
 // Diário, como o da missão: quem você conhece (e quem está na cena agora) e as pistas achadas pela mesa.
+// Nasce vazio: quem só está na cena e ainda não foi conhecido (conhecido === false, app/engine/npcs.py) fica de fora.
 function diarioDaMesa(mundo) {
-  const npcs = (mundo.npcs || []).filter((n) => n && n.nome && (n.apresentado !== false || n.recorrente));
+  const npcs = (mundo.npcs || []).filter((n) => n && n.nome && n.conhecido !== false && (n.apresentado !== false || n.recorrente));
   const pistas = window.rpgPontos ? window.rpgPontos.pistasDoDiario(mundo, true).visiveis : (mundo.pistas || []).map(String);
   return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false || n.apresentado === false ? "" : " · na cena")), pistas };
 }
