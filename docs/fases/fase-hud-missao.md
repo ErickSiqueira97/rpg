@@ -69,13 +69,23 @@ regra do desenho) — divergência nomeada; se o texto do Astra numerar diferent
   (combate/diálogo, usado também pela mesa).
 - [x] 3. Mesa ligada (`grupo.js`): `hudMesa` a cada resposta; `data-em-jogo` só em ativo/encerrado; seção Mesa
   (Participantes, Iniciativa, Info); `d.limiteIa` → painel uma vez por mesa; voltar = `#grupo-voltar` (não sai).
-- [~] 5. Checador (1ª rodada, 22/12): tudo OK menos altura +1 px (borda fora do box → `box-sizing: border-box`) e
-  uma regex do próprio checador (texto do HUD sem espaços). Corrigidos; 2ª rodada pendente.
-- NOTA de ambiente: `/tmp` (tmpfs 512 MB) está 100% cheio por `/tmp/pytest-of-root` (466 MB, de outras sessões,
-  não apagado). Rodar tudo com `TMPDIR`/`TMPPREFIX` em `tmp-testes` e sem heredoc.
-- [ ] 4. Testes de guarda (python) + versões `?v=` acompanhadas em todas as páginas/testes.
-- [ ] 5. Checador `scripts/ux/checar-hud-missao.mjs` nas 3 vistas provando HUD-01..25; `checar-hud.mjs` atualizado.
-- [ ] 6. Verificação da casa: testes focados + ruff + catraca; RESUMO.
+- NOTA de ambiente: `/tmp` (tmpfs 512 MB) chegou a ficar 100% cheio por `/tmp/pytest-of-root` (de outras
+  sessões). Rodar tudo com `TMPDIR`/`TMPPREFIX` em `tmp-testes` e sem heredoc.
+- [x] 4. Testes de guarda `tests/test_hud_missao.py` (6) + versões: `app.js?v=120`, `grupo.js?v=34` (testes
+  `test_ajustes_turno_v98`/`test_sala_fecha_pra_todos` acompanham), `hud-missao.*?v=1` (nunca publicado).
+  Guardas vizinhas acompanham a regra nova sem afrouxar: `test_limite_ia_visivel` (o `limite_ia` também abre o
+  painel sem turnos) e o arnês de `tests/js/entrada-saguao.test.mjs` (stubs `carregarHudMissao`/`hudSolo`).
+  Na guarda de violeta, o comentário "Nada de violeta" do CSS não conta como cor.
+- [x] 5. `scripts/ux/checar-hud-missao.mjs` nas 3 vistas (23/12, conta 3): **127 OK, 0 falhas** (HUD-01..25).
+  O HUD-12 oscilava (~1.000 ms medidos do início do `atualizarCena`): o "−17 PV" passou a 800 ms e o checador
+  mede do entrar ao sair do próprio aviso (MutationObserver) → 800–807 ms. `checar-hud.mjs`: 126 OK, 0 falhas.
+- [x] 5b. Job "testes de tela" do CI rodado local (servidor próprio, banco próprio): `checar-ci` 239,
+  `duelo-ao-vivo` 20, `duelo-cabecalho` 130, `termo-a1` 33, `saguao-link` 99, `herois-tecnicas` 63 — 0 falhas.
+  `checar-aventuras` 341 OK e **1 falha causada pelo HUD**: em 360×640 o atalho "Votar na decisão" rolava a
+  votação para trás do HUD grudado no topo. Causa corrigida: o HUD publica `--hud-rolagem` (altura do HUD + faixa
+  quando gruda) e a página usa `scroll-padding-top` só no modo missão.
+- [ ] 6. Verificação da casa: testes focados (1195 + 12 OK, JS 325/325) + ruff + catraca (rc 0) feitos;
+  falta a 2ª rodada do `checar-aventuras` com a correção da rolagem e o RESUMO.
 
 ## Divergências nomeadas
 

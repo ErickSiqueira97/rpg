@@ -196,12 +196,22 @@ for (const v of VISTAS) {
   await p.evaluate(() => { const m = structuredClone(mundoAtual); m.vidaMax = 20; m.vida = 20; atualizarCena(m, ""); });
   await p.waitForTimeout(950);
   const dano = await p.evaluate(async () => {
-    const m = structuredClone(mundoAtual); m.vidaMax = 20; m.vida = 3; const t0 = performance.now(); atualizarCena(m, "");
+    // O tempo conta de quando o "−17 PV" entra até quando sai (observador no próprio elemento), não do início do
+    // atualizarCena: a cena inteira redesenhada sob 3 navegadores somava 100–200 ms que não são do aviso.
     const d = document.querySelector(".hud-linha-pv .hud-delta");
+    let entra = 0, sai = 0;
+    const obs = new MutationObserver(() => {
+      const t = performance.now();
+      if (d.hasAttribute("data-mostra")) { if (!entra) entra = t; } else if (entra && !sai) sai = t;
+    });
+    obs.observe(d, { attributes: true, attributeFilter: ["data-mostra"] });
+    const m = structuredClone(mundoAtual); m.vidaMax = 20; m.vida = 3; atualizarCena(m, "");
     await new Promise((r) => setTimeout(r, 250));
     const durante = { texto: d.textContent, cor: getComputedStyle(d).color, op: Number(getComputedStyle(d).opacity), vis: d.checkVisibility() };
-    while (d.textContent && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 25));
-    return { ...durante, some: Math.round(performance.now() - t0) };
+    const t0 = performance.now();
+    while (!sai && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 25));
+    obs.disconnect();
+    return { ...durante, some: entra && sai ? Math.round(sai - entra) : -1 };
   });
   ok(dano.texto === "−17 PV" && dano.cor === "rgb(224, 122, 127)" && dano.op > 0.5 && dano.some >= 300 && dano.some <= 1000, `${tag} HUD-12: «${dano.texto}» junto da barra, some em ${dano.some} ms`);
   // HUD-09: 3/20 é crítico — coração fissurado e número em #E07A7F, no máximo 2 pulsos.
