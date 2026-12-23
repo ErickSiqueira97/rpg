@@ -2892,3 +2892,11 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #loja-dialog[data-modo="tela"] > .loja-cabecalho { padding-inline: 0; }
 #loja-dialog[data-modo="tela"] > :is(.loja-explica, .loja-aviso-aventura, .credito-srd-dobra) { margin-inline: 0; }
 :is(body, #_ #_) #loja-dialog[data-modo="tela"] .fechar-loja.fechar-x { display: none; }
+/* Celular: o detalhe de item da Loja sobe como folha fixa (gravura.css). Na tela da cidade ele passa
+   por baixo da barra de navegação (z 40), que segue tocável, e reserva a altura dela no pé (a mesma
+   folga de 4.6rem que o rodapé usa), para o botão de comprar não ficar escondido atrás da barra. */
+@media (max-width: 40rem) {
+  #loja-dialog[data-modo="tela"] .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
+    z-index: 39; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  }
+}

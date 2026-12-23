@@ -1786,8 +1786,10 @@ lojaDialog.addEventListener("cancel", (event) => {
 });
 // Na tela da cidade (sem modal) o navegador não manda o Esc ao diálogo: aqui ele fecha só o detalhe
 // aberto. A Loja em si não fecha no Esc — sai-se dela pela barra de navegação, como das irmãs.
-lojaDialog.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !lojaEmTela()) return;
+// Ouve no documento: abrir o detalhe redesenha a grade e o foco sai da Loja. Com uma janela modal
+// por cima (confirmar compra), o Esc é dela.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !lojaEmTela() || document.querySelector("dialog:modal")) return;
   if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
 });
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
