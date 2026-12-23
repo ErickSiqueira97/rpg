@@ -12,7 +12,7 @@ do chefe em `format_world()` dizia só "Rimo-Pardo: fora de combate (em outro po
 
 ## Passos
 
-- [ ] 1. `SYSTEM_PROMPT`: trava de nomes estendida a NPCs e inimigos.
+- [x] 1. `SYSTEM_PROMPT`: trava de nomes estendida a NPCs e inimigos.
 - [ ] 2. `format_world()`: inimigo com espécie, papel e local canônico; NPC com o nome do ator (`nomePublico`).
 - [ ] 3. Teste de regressão "Gerlo × Rimo-Pardo".
 - [ ] 4. Provas (testes focados, ruff, catraca) e `RESUMO.md`.
