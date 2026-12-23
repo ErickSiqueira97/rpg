@@ -10,7 +10,7 @@
 
   function estilo() {
     if (document.querySelector('link[href^="/static/onboarding.css"]')) return;
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/static/onboarding.css?v=1" }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/static/onboarding.css?v=2" }));
   }
 
   async function montar(caixa, { api, aoComecar }) {

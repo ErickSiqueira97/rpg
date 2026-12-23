@@ -384,7 +384,7 @@
   function carregarTela() {
     telaCarregando = telaCarregando || new Promise((pronto, falhou) => {
       const script = document.createElement("script");
-      script.src = "/static/duelo-tela.js?v=5";
+      script.src = "/static/duelo-tela.js?v=6";
       script.onload = pronto;
       script.onerror = () => { telaCarregando = null; script.remove(); falhou(new Error("Não deu para abrir o duelo agora. Tente de novo.")); };
       document.head.append(script);

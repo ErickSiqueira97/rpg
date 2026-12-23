@@ -86,7 +86,7 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
     return;
   }
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=5");
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=6");
   const m = await arvoreModulo;
   // Usar escreve a jogada no campo: a Árvore em tela cheia (static/app.js) fecha antes, para o campo ficar à vista.
   const usar = (texto) => {

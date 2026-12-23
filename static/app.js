@@ -1697,7 +1697,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=1";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=2";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -2035,7 +2035,7 @@ async function abrirJogo(jogador) {
 
 // Fase 2, item 25: sem herói, um toque num herói pronto leva direto à primeira cena (static/jogar-agora.js).
 function mostrarJogarAgora() {
-  carregarTardio("/static/jogar-agora.js?v=1").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
+  carregarTardio("/static/jogar-agora.js?v=2").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
     api,
     aoComecar: async (fichaId, missao) => {
       await carregarFichas();
@@ -2046,7 +2046,7 @@ function mostrarJogarAgora() {
 
 // Fase 2, item 27: recompensa diária e convite de amigo (static/retorno.js), no lobby de quem já tem herói.
 function mostrarRetorno() {
-  carregarTardio("/static/jogar-agora.js?v=1")
+  carregarTardio("/static/jogar-agora.js?v=2")
     .then(() => carregarTardio("/static/retorno.js?v=1"))
     .then(() => window.rpgRetorno.montar(document.querySelector("#retorno-diario"), {
       api, personagemId: () => cidadePersonagemId, aoGanhar: () => carregarCidade().catch(() => {}),
@@ -2652,7 +2652,7 @@ let telaJogoModulo = null;
 function desenharTecnicasDaMissao(mundo, ficha) {
   if (!ficha || !ficha.id) return;
   const inimigos = inimigosEmCombate(mundo || {});
-  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=2");
+  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=3");
   telaJogoModulo.then((m) => m.desenharTecnicas(document.querySelector("#painel-tecnicas"), {
     personagemId: ficha.id, partida: "saga:" + sagaId, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
     bloqueado: missaoEncerrada(mundo),
@@ -2792,7 +2792,7 @@ function controleVoto(data, tecnica) {
 let arvoreModulo = null;
 let arvoreDoHeroi = "";
 function carregarArvoreJs() {
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=5").catch((erro) => { arvoreModulo = null; throw erro; });
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=6").catch((erro) => { arvoreModulo = null; throw erro; });
   return arvoreModulo;
 }
 function ligarArvore(ligada) {
@@ -5424,7 +5424,7 @@ lojaDialog.addEventListener("close", () => {
 });
 // Fase 1d: "Ficha" abre a ficha privada do herói (a mesma da missão); o perfil público fica no Rankings.
 document.querySelector("#hub-perfil").addEventListener("click", () => {
-  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=7").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
+  if (cidadePersonagemId) import("/static/grupo-ferramentas.js?v=8").then((m) => m.abrirFichaDe(cidadePersonagemId)).catch((e) => say(e.message));
 });
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {
@@ -6393,7 +6393,7 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
-const RECOMPENSA_JS = "/static/recompensa.js?v=3";
+const RECOMPENSA_JS = "/static/recompensa.js?v=4";
 
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
