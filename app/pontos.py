@@ -365,7 +365,7 @@ def objetivos_da_historia(world: dict) -> list[dict]:
     """Diário: os marcos da missão ou do ato como objetivos da história (o que fazer e onde), no lugar dos pontos
     genéricos repetidos (playtest da saga, 15/12). Cumprido mostra o rótulo do marco; pendente, a tarefa do mapa."""
     from app.desfecho import extras_do_marco
-    from app.mapas import objetivo_do_marco, pontos_da_missao
+    from app.mapas import objetivo_do_marco, objetivo_guardado, pontos_da_missao
     from app.story import mission_markers
 
     roteiro = str(world.get("roteiroId") or "")
@@ -375,11 +375,14 @@ def objetivos_da_historia(world: dict) -> list[dict]:
     for marco in mission_markers(world):
         feito = bool(progresso.get(marco["id"]))
         rotulo = str(marco.get("rotulo") or marco["id"])
-        tarefa = objetivo_do_marco(roteiro, marco["id"], rotulo)
+        # Anti-spoiler (régua do Krampus): o texto revelado só depois da cena de descoberta; antes, nem o lugar
+        # nem o "como" do marco guardado (app/mapas.objetivo_guardado).
+        tarefa = objetivo_do_marco(roteiro, marco["id"], rotulo, progresso, world)
+        guardado = not feito and objetivo_guardado(roteiro, marco["id"], progresso, world)
         objetivos.append({
             "id": marco["id"], "feito": feito,
             "texto": rotulo if feito or tarefa.startswith("A cumprir") else tarefa,
-            "onde": "" if feito else lugares.get("obj-" + marco["id"], ""),
-            "como": "" if feito else str(extras_do_marco(world, marco["id"]).get("como") or ""),
+            "onde": "" if feito or guardado else lugares.get("obj-" + marco["id"], ""),
+            "como": "" if feito or guardado else str(extras_do_marco(world, marco["id"]).get("como") or ""),
         })
     return objetivos

@@ -206,8 +206,8 @@ def _escolha(marco: dict, erros: list[str]) -> None:
         efeito = o.get("efeito") or {}
         if not efeito or not set(efeito) <= EFEITOS_ESCOLHA:
             erros.append(f"{onde}.{oid}: efeito com pelo menos um de {', '.join(sorted(EFEITOS_ESCOLHA))}")
-        if int(efeito.get("runas") or 0) > 15 or float(efeito.get("chefe") or 0) > 0.25 or int(efeito.get("vida") or 0) > 5:
-            erros.append(f"{onde}.{oid}: efeito acima do teto do motor (runas 15, chefe 0,25, vida 5)")
+        if int(efeito.get("runas") or 0) > 15 or abs(float(efeito.get("chefe") or 0)) > 0.25 or int(efeito.get("vida") or 0) > 5:
+            erros.append(f"{onde}.{oid}: efeito acima do teto do motor (runas 15, chefe ±0,25, vida 5)")
 
 
 def _marcos(e: dict, erros: list[str]) -> list[dict]:
@@ -235,6 +235,13 @@ def _marcos(e: dict, erros: list[str]) -> list[dict]:
             erros.append(f"marco {mid}: marco de {tipo} credita por {', '.join(CREDITO_DO_TIPO[tipo])}")
         elif credito == "escolha_resolvida" and not m.get("escolha"):
             erros.append(f"marco {mid}: credito escolha_resolvida sem escolha no marco")
+        if m.get("pendente_revelado") or m.get("revela_quando"):
+            # Anti-spoiler: o texto revelado sai quando um marco ANTERIOR é cumprido (a cena de descoberta).
+            anteriores = chaves[:chaves.index(mid)] if mid in chaves else []
+            if not isinstance(m.get("pendente_revelado"), str) or not m["pendente_revelado"].strip():
+                erros.append(f"marco {mid}: revela_quando sem 'pendente_revelado'")
+            if m.get("revela_quando") not in anteriores:
+                erros.append(f"marco {mid}: revela_quando precisa ser um marco anterior (a cena de descoberta)")
         if m.get("escolha"):
             _escolha(m, erros)
         if tipo == "decisao":

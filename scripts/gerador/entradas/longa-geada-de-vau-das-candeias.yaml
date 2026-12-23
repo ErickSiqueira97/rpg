@@ -12,9 +12,10 @@ lugar: "Vau das Candeias, a vila das velas, e a serra gelada acima dela"
 rank: E
 nivel: 1
 duracao: "cerca de 12 a 15 turnos"
+# Anti-spoiler (relato do Bambu, 23/12): o objetivo provoca, não explica. Nada do altar, do chefe nem do Lume.
 objetivo: >-
   Subir a serra atrás do inverno que não parte de Vau das Candeias, atravessar a bruma, a neve e a Garganta
-  Branca, achar o que segura a geada no Altar de Gelo e decidir o destino do inverno e da vila.
+  Branca, descobrir o que segura a geada lá em cima e decidir o destino do inverno e da vila.
 
 # ---------------------------------------------------------------- molde unificado (Missão × Trilha)
 modos: [solo]
@@ -116,7 +117,8 @@ marcos:
           diario: "Subiu pela encosta longa e se abrigou na cabana dos pastores; achou o que os pastores deixaram, mas a geada teve horas a mais para engrossar."
           eco: "subiu pela encosta longa; na cabana dos pastores achou o pagamento esquecido de um inverno antigo, mas lá em cima a nevasca teve horas a mais para crescer."
           eco_voto: "Você votou por subir pela encosta longa."
-          efeito: {runas: 10, chefe: 0.15}
+          # chefe negativo: a geada teve horas a mais, o chefe chega MAIS forte (e inteiro). Positivo o feria.
+          efeito: {runas: 10, chefe: -0.15}
   - id: gargantaVencida
     rotulo: "A Garganta Branca atravessada"
     tipo: exploracao
@@ -137,14 +139,20 @@ marcos:
     credito: inimigo_superado
     besta: rimo_pardo
     lugar: "Clareira do Altar de Gelo"
-    pendente: "Enfrentar ou acalmar o que segura o inverno no altar"
+    # Anti-spoiler (régua do Krampus): o fim da trilha, até as marcas no chão levarem ao altar e ao cervo.
+    pendente: "Seguir a trilha até onde ela termina, no alto da serra"
+    pendente_revelado: "Enfrentar ou acalmar o cervo da geada no Altar de Gelo"
+    revela_quando: marcasNoChao
     posicao: {x: 800, y: 180}
   - id: destinoDoInverno
     rotulo: "Destino do inverno e da vila decidido"
     tipo: decisao
     credito: desfecho_decidido
     lugar: "Pedras do Altar de Gelo"
-    pendente: "Decidir o que fazer com o Lume de Degelo e com o inverno"
+    # A decisão só se anuncia depois do encontro no altar; antes, um lugar e uma hora.
+    pendente: "O alto da serra, na noite mais longa"
+    pendente_revelado: "Decidir o que fazer com o Lume de Degelo e com o inverno"
+    revela_quando: cervoSuperado
     posicao: {x: 870, y: 130}
     desfecho:
       opcoes:
