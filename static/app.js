@@ -1692,6 +1692,23 @@ function carregarTardio(src) {
 window.rpgCarregarTardio = carregarTardio;
 const BESTIARIO_JS = "/static/bestiario.js?v=2";
 
+// HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
+// O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
+// nunca fica a tela sem topo nenhum.
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=1";
+const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
+let hudMissaoCarregando = null;
+function carregarHudMissao() {
+  hudMissaoCarregando = hudMissaoCarregando || new Promise((pronto, falhou) => {
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: HUD_MISSAO_CSS });
+    css.onload = () => carregarTardio(HUD_MISSAO_JS).then(() => { ligarHudSolo(); pronto(window.rpgHudMissao); }, falhou);
+    css.onerror = () => { css.remove(); falhou(new Error("Não deu para carregar o HUD agora.")); };
+    document.head.append(css);
+  }).catch((erro) => { hudMissaoCarregando = null; throw erro; });
+  return hudMissaoCarregando;
+}
+window.rpgCarregarHudMissao = carregarHudMissao;
+
 // O loja.js só baixa quando a Loja abre (plano de 15/12, item 9: a primeira tela não o usa). Sem ele, a janela abre
 // e as abas de Runas mostram o aviso de erro; a aba Visuais (colecao.js) não depende dele.
 let lojaJsCarregando = null;
@@ -2325,6 +2342,8 @@ function mostrarCota(cota) {
   document.querySelector("#meta").textContent = texto;
   document.querySelector("#meta-jogo").textContent = texto;
   atualizarHudTurnos(texto, window.rpgCota.visivel(cota));
+  // Na missão, o contador saiu do topo: só o aviso discreto, uma vez, ao chegar no último turno do dia.
+  if (window.rpgHudMissao && !jogoEl.hidden) window.rpgHudMissao.turnos(window.rpgCota.visivel(cota));
 }
 
 // Evento cota (contador único de turnos, Fase 1d): o servidor barrou o turno no teto; o chip passa a limite/limite.
@@ -4261,6 +4280,7 @@ function marcarRetomarPerguntado(id) {
 }
 
 async function abrirSaga(id, opcoes = {}) {
+  carregarHudMissao().catch(() => {});  // o HUD da missão baixa junto com a saga (fora da primeira tela)
   const saga = await api("/api/sagas/" + id);
   if (opcoes.retomando && saga.retomar && saga.retomar.turnos > 0 && !retomarJaPerguntado(saga.id)) {
     const escolha = await perguntarRetomar(saga.retomar);
@@ -4304,6 +4324,9 @@ async function abrirSaga(id, opcoes = {}) {
   fecharFolha();
   tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);
   turnosNestaMissao = (saga.mensagens || []).filter((m) => (m.papel || m.role) === "player").length;
+  const ultimaDoJogador = [...(saga.mensagens || [])].reverse().find((m) => (m.papel || m.role) === "player");
+  ultimaAcaoSolo = ultimaDoJogador ? String(ultimaDoJogador.texto || ultimaDoJogador.content || "") : "";
+  hudSolo();
   atualizarTutorial();
   say("");
   // Ao voltar para a missão, a página abre no último lance (continuidade), não no começo.
@@ -5810,7 +5833,101 @@ function atualizarCena(mundo, resumo) {
   ateAqui.hidden = !linhas.length;
   ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + linhas.length + ")";
   atualizarAtalhos(mundo);
+  hudSolo(mundo);
 }
+
+// ---------------------------------------------------------------- HUD enxuto da missão (static/hud-missao.js)
+// O topo da missão mostra só PV e XP; voltar e ⋯ disparam os mesmos botões de antes (Início não abandona; Abandonar
+// pede confirmação). A faixa contextual e o PE junto da ação também saem daqui. A mesa em grupo usa o mesmo módulo
+// (static/grupo.js) e a mesma faixa contextual (window.rpgContextoDaCena).
+let ultimaAcaoSolo = "";
+function contextoDaCena(mundo, acao, ordemDaMesa) {
+  const hud = window.rpgHudMissao;
+  if (!hud || !mundo || missaoEncerrada(mundo)) return null;
+  const inimigos = inimigosEmCombate(mundo);
+  if (inimigos.length) {
+    const alvo = inimigos[0];
+    const ini = mundo.iniciativa && mundo.iniciativa.ativa && (mundo.iniciativa.ordem || []).length ? mundo.iniciativa : null;
+    const info = { tipo: "combate", alvo: { nome: alvo.nome, vida: alvo.vida, vidaMax: alvo.vidaMax }, ordem: [], atual: 0, rodada: null };
+    if (ordemDaMesa) Object.assign(info, ordemDaMesa);
+    else if (ini) {
+      info.ordem = ini.ordem.map((item) => ({ nome: item.nome, voce: Boolean(item.heroi), valor: item.valor }));
+      info.atual = Math.max(0, ini.ordem.findIndex((item) => item.chave === ini.vez));
+      info.rodada = ini.rodada || null;
+    }
+    return info;
+  }
+  const npc = hud.npcEmConversa(mundo.npcs, acao);
+  return npc ? { tipo: "dialogo", npc: { nome: npc.nome, ocupacao: npc.papel || npc.ocupacao || "" } } : null;
+}
+window.rpgContextoDaCena = contextoDaCena;
+
+function hudSolo(mundo = mundoAtual) {
+  const hud = window.rpgHudMissao;
+  if (!hud || !mundo || jogoEl.hidden) return;
+  const encerrada = missaoEncerrada(mundo);
+  const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
+  const progresso = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.progresso) || {};
+  hud.atualizar({ chave: "solo:" + sagaId, vida: encerrada ? vidaMax : Number(mundo.vida || 0), vidaMax, vidaTemp: mundo.vidaTemp, encerrada,
+    xp: progresso.xp, xpProximoNivel: progresso.xpProximoNivel, nivelSeguinte: progresso.nivelSeguinte });
+  hud.pe(document.querySelector("#acao"), Number(mundo.pe ?? mundo.energia ?? 0), encerrada ? 0 : Number(mundo.peMax || 0));
+  hud.contexto(contextoDaCena(mundo, ultimaAcaoSolo));
+}
+
+// Preferências: o painel Aparência de sempre (tema, tinta, dados, voz). Abre no próximo quadro, depois do clique que
+// fechou o menu (o ouvinte de "toque fora" do app.js fecharia o painel no mesmo clique).
+function abrirPreferencias() {
+  setTimeout(() => {
+    const aparencia = document.querySelector(".aparencia");
+    if (aparencia) aparencia.open = true;
+  }, 0);
+}
+window.rpgAbrirPreferencias = abrirPreferencias;
+
+function abrirHistoricoSolo() {
+  if (!window.rpgFolha) return;
+  const itens = [...document.querySelectorAll("#ate-aqui-lista li")].map((li) => li.textContent);
+  const lista = document.createElement("ol");
+  lista.className = "hud-historico";
+  itens.forEach((texto) => { const li = document.createElement("li"); li.textContent = texto; lista.append(li); });
+  const vazio = document.createElement("p");
+  vazio.textContent = "Nada registrado ainda nesta missão.";
+  rpgFolha.abrir({ titulo: "Até aqui na missão", corpo: [itens.length ? lista : vazio] });
+}
+
+// "Ver opções de turnos": volta à Guilda pelo Início (a missão NÃO é abandonada; "Continuar missão" a retoma) e abre a
+// Loja na aba Diamantes, onde mora o plano com mais turnos.
+function verOpcoesDeTurnos(voltar) {
+  voltar();
+  abrirLoja("loja-tab-diamantes").catch(() => {});
+}
+window.rpgVerOpcoesDeTurnos = verOpcoesDeTurnos;
+
+function ligarHudSolo() {
+  const hud = window.rpgHudMissao;
+  if (!hud) return;
+  const clicar = (sel) => () => { const b = document.querySelector(sel); if (b) b.click(); };
+  hud.ligar("solo", {
+    titulo: () => document.querySelector("#saga-titulo").textContent.trim(),
+    voltar: clicar("#inicio"),
+    guilda: clicar("#inicio"),
+    ficha: clicar("#abrir-ficha-aventura"),
+    inventario: () => abrirFolha("tab-inventario"),
+    arvore: () => abrirFolha("tab-tecnicas"),
+    diario: () => abrirFolha("tab-diario"),
+    historico: abrirHistoricoSolo,
+    preferencias: abrirPreferencias,
+    voz: { ligado: () => document.querySelector("#voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#voz-alternar") },
+    sons: { ligado: () => !(somMesa && somMesa.mudo), alternar: clicar("#som-alternar") },
+    abandonar: { rotulo: "Abandonar missão", fn: () => abandonarMissao(), visivel: () => !document.querySelector("#abandonar").hidden },
+  });
+  hudSolo();
+}
+
+function semTurnosSolo() {
+  carregarHudMissao().then((hud) => hud.semTurnos({ verOpcoes: () => verOpcoesDeTurnos(clicarInicio) })).catch(() => {});
+}
+function clicarInicio() { document.querySelector("#inicio").click(); }
 
 // Bloco de combate (inimigos com PV e CA, recursos do turno, sombras e iniciativa). A missão e a campanha em grupo
 // usam o mesmo (padronização da tela de jogo, Fase 0).
@@ -6350,6 +6467,7 @@ async function enviarTurno(payload) {
     return { ok: false, mensagem: "Abra ou crie uma saga." };
   }
   if (payload.texto && !payload.abertura) payload = { ...payload, idTurno: idDoEnvio(payload.texto) };
+  if (payload.texto) ultimaAcaoSolo = payload.texto;
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
   logEl.querySelectorAll(".lance:empty").forEach((node) => node.remove());
   // Nova ação: a fala do turno anterior para na hora.
@@ -6508,6 +6626,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           fichaRefreshError = error.message;
         }
         momentosDoTurno(contexto.mundoAntes, data.mundo, nivelAntes);
+        hudSolo(mundoAtual);  // PV e XP confirmados pelo servidor: o HUD mostra "−17 PV" / "+40 XP" junto da barra
         if (data.cota) mostrarCota(Object.assign({ diasDeTeste: cotaAtual && cotaAtual.diasDeTeste }, data.cota));
         if (String((data.mundo || {}).objetivoStatus || "").startsWith("conclu")) atualizarTopo();  // Fase 2, item 9
         document.querySelector("#comecar").hidden = true;
@@ -6545,7 +6664,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
       } else if (event === "erro" || event === "cota") {
         voz("parar");
         if (playerNode) playerNode.remove();
-        if (data.codigo === "limite_ia" || data.codigo === "cota") cotaNarradorEsgotada(data.limite);
+        if (data.codigo === "limite_ia" || data.codigo === "cota") { cotaNarradorEsgotada(data.limite); semTurnosSolo(); }
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
