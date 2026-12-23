@@ -213,7 +213,7 @@ def _repetindo(**extra):
 
 
 def test_repetir_fora_de_combate_sugere_caminhos_concretos_da_cena():
-    world = _repetindo(npcs=[{"nome": "Maíra"}], pistas=["Rastros frescos seguem pela viela do cais."],
+    world = _repetindo(npcs=[{"nome": "Maíra"}], apresentados=["Maíra"], pistas=["Rastros frescos seguem pela viela do cais."],
                        objetos=[{"id": "corda", "nome": "a corda do cais", "local": "o cais"}])
     res = _agir(world, "forço a porta do armazém")
     opcoes = res["mundo"]["opcoesRepeticao"]
