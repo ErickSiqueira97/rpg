@@ -277,11 +277,37 @@ def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | Non
     mesa do Krampus) ou um marco já cumprido em progresso. Até lá vale o "pendente" neutro: um lugar ou um
     gancho, nunca a solução."""
     revelado = str(obj.get("pendenteRevelado") or "")
-    if revelado:
-        condicao = str(obj.get("revelaQuando") or "")
-        if condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)):
-            return revelado + _contador(obj, mundo)
+    if revelado and _revelado(obj, progresso, mundo):
+        return revelado + _contador(obj, mundo)
     return str(obj.get("pendente") or "")
+
+
+def _revelado(obj: dict, progresso: dict | None, mundo: dict | None) -> bool:
+    """A condição "revelaQuando" de um objetivo guardado já se cumpriu (flag do mundo ou marco em progresso)."""
+    condicao = str(obj.get("revelaQuando") or "")
+    return bool(condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)))
+
+
+def _objetivo_do_mapa(roteiro_id: str, chave: str) -> dict | None:
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    return next((o for o in (dados or {}).get("objetivos") or [] if o.get("marco") == chave and o.get("pendente")), None)
+
+
+def marco_antes_de_jogar(roteiro_id: str, chave: str, rotulo: str) -> str:
+    """O marco no cartão, antes de jogar: o objetivo neutro do mapa (o "pendente", sem revelação), porque o rótulo é
+    o RESULTADO e pode entregar o que a missão só revela jogando. Missão sem mapa: o rótulo, como sempre foi."""
+    obj = _objetivo_do_mapa(roteiro_id, chave)
+    return pendente_visivel(obj) if obj else rotulo
+
+
+def falta_guardada(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> str:
+    """O "falta: …" de um objetivo guardado enquanto ele não se revela (campo "faltaPendente" do mapa). Vazio quando
+    não há guarda, o marco já foi cumprido ou a revelação já aconteceu: aí vale o falta do motor (app/story_progresso.falta_do_marco), que
+    diz o nome do inimigo final ("superar o Krampus") e entregaria o chefe desde a primeira rodada."""
+    obj = _objetivo_do_mapa(roteiro_id, chave)
+    if not obj or not obj.get("faltaPendente") or (progresso or {}).get(chave) or _revelado(obj, progresso, mundo):
+        return ""
+    return str(obj["faltaPendente"])
 
 
 def revelacao_ativa(dados: dict, progresso: dict | None = None) -> dict | None:
