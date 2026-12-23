@@ -17,6 +17,8 @@ body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-j
 body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior:has(#status:empty):not(:has(.aparencia[open])) { display: none !important; }
 body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior { min-height: 0; }
 body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > footer { display: none !important; }
+/* Rolar até um elemento (a votação da mesa, o campo da ação) para abaixo do HUD que gruda no topo, não por trás. */
+html:has(> body > #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) { scroll-padding-top: calc(var(--hud-rolagem, 56px) + 0.5rem); }
 /* O cabeçalho antigo da tela (Início, título, voz, Ficha, ⋯ e a linha "turnos hoje 1/40") sai: voltar e ⋯ moram no HUD,
    o título no topo do menu. Os botões ficam no DOM: o HUD os aciona. */
 body:has(> #hud-missao):has(#jogo:not([hidden])) #jogo > .topo { display: none !important; }

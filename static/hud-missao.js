@@ -156,6 +156,17 @@
     const barra = document.querySelector("body > .barra-superior");
     if (barra) barra.after(contexto);
     else hud.after(contexto);
+    // O HUD (e a faixa, quando gruda no topo, na mesa) cobre o alto da página: quem rola até um elemento
+    // (scrollIntoView, foco, âncora) para logo abaixo deles, não por trás. O CSS só usa isso no modo missão.
+    const medirRolagem = () => {
+      const fixa = !contexto.hidden && getComputedStyle(contexto).position === "sticky" ? contexto.offsetHeight : 0;
+      document.documentElement.style.setProperty("--hud-rolagem", hud.offsetHeight + fixa + "px");
+    };
+    if (typeof ResizeObserver === "function") {
+      const obs = new ResizeObserver(medirRolagem);
+      obs.observe(hud);
+      obs.observe(contexto);
+    }
     return hud;
   }
 
