@@ -91,3 +91,26 @@ Divergências do plano (para o corpo do PR):
 
 O que fica: prova em aparelho real (giro físico e Safari) — o Chromium do checador simula; escolha de gravura de cada
 dom é por regra simples (reação, cura, campanha, corpo/arma, estrela) e pode ganhar arte própria depois.
+
+## Checkpoint — atualização contra a main cfc57f97 (23/12, frente Sasa)
+
+Merge (sem rebase: a branch já é publicada e usa merges) da main `cfc57f97` (#401 Krampus, #449 sugestão de um
+clique, #444, #417, #447, #380, #437, #446, #440, #445, #442) sobre o head `c8f26c9f`. Conflitos (2), os dois lados
+preservados:
+- `scripts/ux/checar-arvore-responsiva.mjs` (cabeçalho): fica a descrição do QA (itens a–g, dons); a receita fica na
+  ordem da main/#417 (`PORT=8765 CADASTRO_MAX_POR_IP=100`) — o teto de cadastros já estava do lado da Árvore.
+- `static/grupo.js` (`ferramentas()`): `ligar()` com os ganchos do #449 (`enviarAcao`, `enviando`, `estadoDoPronto`) e
+  o import `grupo-ferramentas.js?v=8` da Árvore.
+- Versões `?v=`: os dois lados subiram `app.js` 119→120; não precisa subir de novo — o servidor troca o `?v=` pelo hash
+  do conteúdo (`app/estaticos.py`, `tests/test_cota_estaticos.py`).
+
+Provas (local, 23/12, head do merge):
+- pytest focado (Árvore, técnicas, grupo, retrato, cota de estáticos + os 14 testes Python que a main mexeu):
+  **408 passed**. `node --test tests/js/*.test.mjs`: **329/329**.
+- `ruff check .`: limpo. `python scripts/catraca.py`: rc 0.
+- `checar-arvore-responsiva`: **429/429**.
+- `checar-arvore`: **93/93 em 2 de 4 rodadas**; nas outras 2 cai no passo do respec (360×640), em
+  `(await botao.boundingBox()).height` com `boundingBox()` nulo (o botão `.arv-refazer` existe, mas o handle sai sem
+  caixa). **Já acontece no head antigo `c8f26c9f`** (1 de 1 rodada), então não veio do merge. Sonda isolada no mesmo
+  servidor acha o botão inteiro (79×44 px). Suspeita: a teia do hub se redesenha entre o `p.$` e o `boundingBox()`
+  (handle solto). Fica para quem cuida do checador — não mexido aqui.
