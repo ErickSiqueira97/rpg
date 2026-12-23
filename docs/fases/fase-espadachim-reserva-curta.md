@@ -29,7 +29,7 @@ devolve 0 para a reserva `"nenhuma"` sem olhar a Via. Eles só pagam truques. A 
 4. [x] Bram nasce com Via (`aura`, ver decisão).
 5. [x] Criação diz a verdade: dica da reserva curta para Espadachim/Furioso.
 6. [x] Testes (PE com/sem Via, Bram, regressão plena/pacto/meia/marcial, kit sem Via, texto da criação).
-7. [ ] Testes focados + vizinhança, ruff, catraca; corpo do PR.
+7. [x] Testes focados + vizinhança, ruff, catraca; corpo do PR (`docs/fases/pr-espadachim-reserva-curta.md`).
 
 ## Mapa do kit de classe (passo 1)
 
@@ -65,3 +65,19 @@ desenho do Erick; lista no corpo do PR. Os candidatos do Rizzo (cartão 101) par
 - `static/app.js`: a dica genérica da Via ("Classes marciais podem escolher uma Via para ganhar PE") é imprecisa
   também para Punho de Aura/Sombra/Cozinheiro (já têm PE sem Via). Só a do Espadachim/Furioso foi corrigida.
 - Missão em andamento guarda `peMax` no mundo: a ficha migrada vale a partir da próxima missão.
+- Ficha/detalhe do herói (`app/rotas_comum.py`, `recursos.reserva` e `poderes.energia.reserva`): mostra
+  "reserva nenhuma" ao lado do PE novo (ex.: "PE: 4/4 · reserva nenhuma"). Só a criação estava no desenho.
+- Balanço: a régua da meia reserva com só o 1º círculo (2 PE por técnica) dá 2 técnicas no nv 1 e 32 no nv 20.
+  É a régua aprovada; fica o número para a mesa olhar no playtest.
+
+## Verificação (23/12)
+
+- `tests/test_reserva_curta.py`: 15 passaram. `tests/js/criacao-reserva-curta.test.mjs` + todos os JS: 335 passaram.
+- Vizinhança (37 arquivos: árvore, técnicas, criação, heróis prontos, habilidades, raças, duelo, PvP, balanceamento,
+  Mestres): 466 passaram, 2 pulados.
+- `ruff check app tests scripts`: limpo. `python scripts/catraca.py`: verde (`_build_sheet` caiu de 27 para 26 com o
+  ajudante `_via_e_traco`; a linha de base NÃO foi regravada, para não disputar o arquivo com outros PRs).
+- Tela da criação (Espadachim, sem Via e com Aura) em 360×640, 412×892 e 1366×768: a dica aparece, texto plano no
+  `<p id="via-dica">` que já existia (sem caixa nova), sem rolagem lateral, sem erro de JS.
+- PE antes/depois (15 classes × com/sem Via × nv 1–20): 28 de 30 séries iguais; só Espadachim e Furioso com Via
+  mudaram (0 → `MEIA_PE`).
