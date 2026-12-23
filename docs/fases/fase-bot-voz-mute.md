@@ -53,6 +53,24 @@ A voz do bot obedece só ao estado do próprio bot (`!narrar`/`!calar`):
 
 - [x] 0. Diagnóstico nos dois lados + prova em produção (acima).
 - [x] 1. Servidor: cota própria do bot (`RPG_VOZ_LIMITE_DIA_BOT`, padrão 400.000) + testes em `tests/test_bot_discord.py`.
-- [ ] 2. Bot: `narracao.py` (pipeline testável), espera/retentativa e aquecimento no `!narrar`.
-- [ ] 3. Testes: "som mutado no jogo + `!narrar` ⇒ áudio sai" e "`!calar` ⇒ nada sai".
-- [ ] 4. Verificação: testes focados, `ruff`, `scripts/catraca.py`; README do bot; `RESUMO.md`.
+- [x] 2. Bot: `narracao.py` (pipeline testável), voz com 120 s e 3 tentativas no erro passageiro, frase de
+  chegada no `!narrar` (aquece e prova que quem fala é o bot), `Dockerfile` copia o módulo novo, README.
+- [x] 3. Testes em `tests/test_bot_narracao.py` (pipeline do bot contra o app, anfitrião com `somMudo` e voz
+  desligados, cache frio): áudio sai com `!narrar`; nada sai calado (nem com o som do jogo ligado); `!calar`
+  no meio da síntese não toca depois; tempo esgotado tenta de novo; 4xx pula sem insistir. O teste do
+  `!calar` no meio pegou um erro de contagem no `narracao.py`, corrigido no mesmo commit do bot.
+- [ ] 4. Verificação: focados (62 passaram: `test_bot_narracao`, `test_bot_discord`, `test_bot_comandos`,
+  `test_vozes_servidor`), `ruff` limpo, `catraca` limpo (54 acima de 12, igual à base; mypy 0); `bot.py`
+  importa no venv do bot. **Suíte inteira NÃO verificada:** a rodada (`pytest -n 12 tests/`, 23/12 ~01:05 UTC)
+  terminou com código 1 e o disco do `/tmp` ficou com 0 MB livres, então nem o log dela pôde ser lido. Nada foi
+  apagado (pede aval). Próximo passo: liberar espaço e rodar de novo, de preferência com
+  `--basetemp=/home/hatch/workspace/orquestracao-claude/tmp-testes/...`, antes do merge.
+
+## Para a mesa publicar
+
+- Servidor: nada a configurar (padrão 400.000/dia para o bot); opcional `RPG_VOZ_LIMITE_DIA_BOT`.
+- Bot: subir a imagem nova (o `Dockerfile` agora copia `narracao.py`). Sem variável nova no `.env`.
+- Conferência na call: no `!narrar` o bot diz "O narrador chegou à mesa." com o anel verde **dele**
+  aceso, com o jogo do anfitrião mutado.
+
+Título do PR sugerido: "Bot do Discord: a voz da call não depende do mute do jogo".
