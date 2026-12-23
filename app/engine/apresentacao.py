@@ -74,19 +74,30 @@ def apresentado(world: dict, npc: dict | str) -> bool:
     return any(n in lista for n in _nomes(world, npc if isinstance(npc, dict) else {"nome": npc}))
 
 
+def _pessoas(world: dict) -> list[str]:
+    """Todo mundo que o motor pode citar: a lista de NPCs, os atores do cadastro (também pelo codinome) e quem só
+    existe no rótulo de um ponto declarado ("Dalva Gamboge: uma conversa")."""
+    from app.pontos import pontos_do_mundo
+
+    nomes = [n for npc in world.get("npcs") or [] if isinstance(npc, dict) for n in _nomes(world, npc)]
+    nomes += [n for a in npcs.atores(world) for n in (identidade.nome_conhecido(a), str(a.get("nomePublico") or ""))]
+    for ponto in pontos_do_mundo(world):
+        quem, dois_pontos, _resto = str(ponto.get("rotulo") or "").partition(":")
+        if dois_pontos and not any(npcs.mesma_pessoa(quem, n) for n in nomes):
+            nomes.append(quem)
+    return [n for n in dict.fromkeys(nomes) if n]
+
+
 def cita_desconhecido(world: dict, texto: str) -> bool:
-    """O texto pronto (a dica do rumo) cita alguém do cadastro que o jogador ainda não leu na narração?"""
-    nomes = (identidade.nome_conhecido(a) for a in npcs.atores(world))
-    return any(n and citado(n, texto) and not apresentado(world, n) for n in nomes)
+    """O texto pronto (a dica do rumo, o ponto no mapa) cita alguém que o jogador ainda não leu na narração?"""
+    return any(citado(n, texto) and not apresentado(world, n) for n in _pessoas(world))
 
 
 def registrar(world: dict, *textos: str) -> None:
     """Depois do turno: marca quem o texto exibido citou. Quem já foi apresentado não deixa de ser."""
     texto = "\n".join(t for t in textos if t)
     lista = list(world.get(CHAVE) or [])
-    nomes = [n for npc in world.get("npcs") or [] if isinstance(npc, dict) for n in _nomes(world, npc)]
-    nomes += [identidade.nome_conhecido(a) for a in npcs.atores(world)]
-    world[CHAVE] = lista + [n for n in dict.fromkeys(nomes) if n and n not in lista and citado(n, texto)]
+    world[CHAVE] = lista + [n for n in _pessoas(world) if n not in lista and citado(n, texto)]
 
 
 def recuperar(world: dict, narracoes: list[str]) -> None:
