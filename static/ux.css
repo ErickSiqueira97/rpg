@@ -2917,3 +2917,41 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
     z-index: 39; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom));
   }
 }
+
+/* Tablet (item 20 do Samuel; docs/fases/fase-tablet.md): entre o celular (≤ 40rem) e o computador. Só estouro, corte
+   e toque, com as peças que já existem. Nada aqui vale no celular em pé nem no computador de 1120 px para cima. */
+/* Em pé: "Loja" caía sozinha numa segunda linha da navegação e as 7 abas da Loja ("Equipamentos" primeiro) vazavam
+   da própria pílula, porque dividiam a largura por igual. */
+@media (min-width: 40.01rem) and (max-width: 59.99rem) {
+  #lobby .lobby-abas [role="tab"] { gap: 0.35rem; padding-inline: 0.5rem; }
+}
+@media (min-width: 40.01rem) and (max-width: 63.99rem) {
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; gap: 0.25rem; padding-inline: 0.3rem; }
+}
+/* Em pé, no combate: a narração guardava 45% da altura, a coluna da cena passava da tela e rolava, e o objetivo e as
+   abas (Mapa, Missão, Mochila...) saíam de vista com a narração meio vazia. Na tela alta ela cede. */
+@media (min-width: 40.01rem) and (max-width: 59.99rem) and (min-height: 48rem) {
+  #jogo .log-moldura { min-height: 28dvh; }
+}
+/* Deitado: as 4 abas do painel da missão cabem numa linha ("Diário" caía para a segunda). */
+@media (min-width: 60rem) and (max-width: 69.99rem) {
+  #jogo .coluna-painel [role="tablist"] { gap: 0; flex-wrap: nowrap; }
+  #jogo .coluna-painel [role="tab"] { flex: 1 1 auto; padding-inline: 0.3rem; }
+}
+/* Em pé, o mapa em tela cheia dividia a largura com o painel e ficava com um terço da tela: a carta em cima e o
+   painel embaixo, como no celular. */
+@media (orientation: portrait) and (min-width: 40.01rem) and (max-width: 64rem) {
+  .mp-tela-corpo .mp-arranjo { grid-template-columns: minmax(0, 1fr); }
+}
+/* Toque: a régua dos 44 px (ux.css) valia só até 40rem; no tablet ela segue o dedo, não a largura.
+   A altura deixa de fora o celular deitado, que tem o arranjo dele (arvore.css, max-height 32rem). */
+@media (pointer: coarse) and (min-width: 40.01rem) and (min-height: 32.01rem) {
+  .gravura details > summary, #jogo details > summary, dialog details > summary { min-height: var(--toque); display: flex; align-items: center; }
+  .gravura .chip-escolha, .aparencia-painel .chip-escolha { min-width: var(--toque); justify-content: center; }
+  .gravura :is(.loja-runas, .inventario) .inv-filtro { min-height: var(--toque); }
+  [data-arvore-cheia] .arvore .arv-galhos .arv-chip { min-height: var(--toque); }
+  /* "Entrar na fila" e "Ver painel de rankings" ficavam colados: o dedo pegava o vizinho. */
+  #lobby #ranqueada-painel { margin-top: var(--espaco-grupo); }
+  /* Selo do conjunto na grade da Loja: quebra a linha em vez de virar "Brigada do Fo…". */
+  .gravura .loja-celula .loja-selo-conjunto { white-space: normal; }
+}
