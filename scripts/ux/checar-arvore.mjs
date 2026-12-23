@@ -174,7 +174,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(base.carregado, `${tag}: arvore.js baixou ao abrir a aba`);
   ok(base.numeros.some((n) => /^saldo:.*\d+\/\d+/.test(n)) && base.numeros.some((n) => /^pe:.*\d+\/\d+/.test(n)),
     `${tag}: cabeçalho com saldo e PE (${base.numeros.join(" · ")})`);
-  ok(base.troncos === 10 && /\d+ de \d+ acesos/.test(base.progresso), `${tag}: o progresso de cada Via no selo dela, os 10 (Grimório: ${base.progresso})`);
+  // 11 selos desde o QA de 23/12 17:35: as 10 Vias e Qualquer Via (que ganhou selo, nome e painel como as outras).
+  ok(base.troncos === 11 && /\d+ de \d+ acesos/.test(base.progresso), `${tag}: o progresso de cada Via no selo dela, os 11 (Grimório: ${base.progresso})`);
   ok(base.filtros === 0, `${tag}: sem busca nem filtro por Via ou galho (${base.filtros})`);
 
   const m = await p.evaluate(medirTeia, R);
