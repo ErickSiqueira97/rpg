@@ -1725,7 +1725,38 @@ function carregarLojaJs() {
   return lojaJsCarregando;
 }
 
-// Verdadeiro do pedido de abrir até o showModal (o loja.js pode estar baixando): o ouvinte de `close` da aba Loja
+// Regra do Erick (23/12): na cidade a Loja é uma tela do lobby e o menu de navegação continua à vista
+// e tocável (no celular, a barra de baixo). O diálogo entra no #lobby, depois das telas irmãs, e abre
+// sem modal (show), em fluxo; a aba Loja fica selecionada como qualquer irmã. Fora da cidade (missão,
+// duelo) ele volta ao lugar de origem e abre modal, como sempre: ali a barra não existe e o HUD manda.
+const lojaLugarOriginal = document.createComment("lugar da Loja fora da cidade");
+lojaDialog.before(lojaLugarOriginal);
+let abaAntesDaLoja = null;
+function lojaEmTela() { return lojaDialog.open && lojaDialog.dataset.modo === "tela"; }
+function abrirJanelaLoja() {
+  const naCidade = !lobbyEl.hidden;
+  if (lojaDialog.open && (lojaDialog.dataset.modo === "tela") === naCidade) return;
+  if (lojaDialog.open) { abaAntesDaLoja = null; lojaDialog.close(); }
+  if (naCidade) {
+    const abaLoja = document.querySelector("#tela-tab-loja");
+    const ativa = [...abaLoja.closest("[role=tablist]").querySelectorAll("[role=tab]")]
+      .find((tab) => tab !== abaLoja && tab.getAttribute("aria-selected") === "true");
+    abaAntesDaLoja = ativa ? ativa.id : (abaAntesDaLoja || "tela-tab-herois");
+    const telas = lobbyEl.querySelectorAll(":scope > .lobby-tela");
+    telas[telas.length - 1].after(lojaDialog);
+    lojaDialog.dataset.modo = "tela";
+    ativarAba("tela-tab-loja");
+    lojaDialog.show();
+    const lobby = document.querySelector("#lobby");
+    if (lobby.getBoundingClientRect().top < 0) lobby.scrollIntoView({ block: "start" });
+  } else {
+    lojaLugarOriginal.after(lojaDialog);
+    delete lojaDialog.dataset.modo;
+    lojaDialog.showModal();
+  }
+}
+
+// Verdadeiro do pedido de abrir até a janela abrir (o loja.js pode estar baixando): o ouvinte de `close` da aba Loja
 // usa isto para ignorar o `close` atrasado de um fechamento anterior.
 let lojaAbrindo = false;
 async function abrirLoja(aba) {
@@ -1734,7 +1765,7 @@ async function abrirLoja(aba) {
     ativarAba(aba || "loja-tab-mesa");
     await carregarLojaJs().catch((error) => say(error.message));
     renderizarLojaRunas();
-    if (!lojaDialog.open) lojaDialog.showModal();
+    abrirJanelaLoja();
   } finally {
     lojaAbrindo = false;
   }
@@ -1776,6 +1807,14 @@ lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEve
 }));
 // Esc com um detalhe aberto fecha só o detalhe; com nada aberto, fecha a Loja.
 lojaDialog.addEventListener("cancel", (event) => {
+  if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
+});
+// Na tela da cidade (sem modal) o navegador não manda o Esc ao diálogo: aqui ele fecha só o detalhe
+// aberto. A Loja em si não fecha no Esc — sai-se dela pela barra de navegação, como das irmãs.
+// Ouve no documento: abrir o detalhe redesenha a grade e o foco sai da Loja. Com uma janela modal
+// por cima (confirmar compra), o Esc é dela.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !lojaEmTela() || document.querySelector("dialog:modal")) return;
   if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
 });
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
@@ -1870,7 +1909,8 @@ document.addEventListener("keydown", (evento) => {
 // O cartão do herói não mostra "Jogar" quando o card de retomada já leva à aventura dele (UX5-02, R6).
 document.querySelector("#fechar-loja").addEventListener("click", () => lojaDialog.close());
 lojaDialog.addEventListener("click", (event) => {
-  if (event.target === lojaDialog) lojaDialog.close(); // clique no fundo fecha
+  // Clique no fundo fecha a janela (missão, duelo); na tela da cidade não há fundo: o clique é na própria tela.
+  if (event.target === lojaDialog && !lojaEmTela()) lojaDialog.close();
 });
 lojaDialog.addEventListener("close", () => {
   if (colecaoModulo) colecaoModulo.fecharPrevia();
@@ -5359,22 +5399,20 @@ try {
   if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
   if (salva === "aventuras") painelAventuras().catch(() => {});
 } catch (erro) { /* sem armazenamento */ }
-// Aba Loja (pedido do Erick, 22/12): mora na barra do lobby como as irmãs, mas não é uma tela —
-// abre a Loja por cima da tela atual e, ao fechar a Loja, a aba de origem volta a ficar ativa.
-// O clique é capturado na barra (fase de captura) e não segue para o ouvinte geral das abas: o
-// ativarAba esconderia os painéis do lobby, e a tela atual tem de continuar desenhada por baixo.
-// Aqui só a marcação muda (Loja selecionada); ao fechar, a aba de origem volta pelo ativarAba.
-let abaAntesDaLoja = null;
+// Aba Loja (pedido do Erick, 22/12; regra de 23/12): mora na barra do lobby e, na cidade, a Loja é
+// uma tela como as irmãs, com a barra à vista (abrirJanelaLoja). A aba não tem data-tela (não entra
+// no lobbyTela salvo), então o clique é capturado aqui e não segue para o ouvinte geral das abas.
+// Tocar noutra aba com a Loja aberta fecha a Loja e vai direto para a tela tocada; se a Loja fechar
+// por outro caminho (comprar e ir à missão, por exemplo), a aba de origem volta a ficar ativa.
 document.querySelector("#lobby .lobby-abas").addEventListener("click", (event) => {
-  const loja = event.target.closest && event.target.closest("#tela-tab-loja");
-  if (!loja) return;
-  event.stopPropagation();
-  const abas = [...loja.closest("[role=tablist]").querySelectorAll("[role=tab]")];
-  const ativa = abas.find((tab) => tab !== loja && tab.getAttribute("aria-selected") === "true");
-  if (ativa) abaAntesDaLoja = ativa.id;
-  else if (!abaAntesDaLoja) abaAntesDaLoja = "tela-tab-herois";
-  abas.forEach((tab) => tab.setAttribute("aria-selected", tab === loja ? "true" : "false"));
-  abrirLoja();
+  const aba = event.target.closest && event.target.closest("[role=tab]");
+  if (!aba) return;
+  if (aba.id === "tela-tab-loja") {
+    event.stopPropagation();
+    if (!lojaEmTela()) abrirLoja();
+    return;
+  }
+  if (lojaEmTela()) { abaAntesDaLoja = null; lojaDialog.close(); }
 }, true);
 // O `close` do <dialog> chega numa tarefa à parte: fechar a Loja e tocar logo na aba Loja faz este `close` atrasado
 // cair com a Loja já reaberta (ou abrindo). Ele não é desta abertura; devolver a aba agora desmarcaria a Loja aberta.

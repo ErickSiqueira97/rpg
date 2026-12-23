@@ -153,19 +153,23 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
     `${tag} aventuras: Em andamento mostra a aventura começada`);
   await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
-  await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
-  await p.keyboard.press("Escape");
-  // Aba Loja da barra (#394): abre a Loja por cima de Duelos sem esconder a tela de trás e, ao
-  // fechar, devolve a aba de origem. A Loja tem de continuar abrindo visível depois disso.
+  // Aba Loja da barra (#394) e regra do Erick (23/12): na cidade a Loja é uma tela do lobby, com a barra
+  // de navegação à vista e tocável. Pela aba, abre visível e marcada no lugar de Duelos; tocar em Duelos
+  // na barra fecha a Loja e volta a Duelos sem passar pelo X; pelo saldo do topo ela reabre visível.
   await p.evaluate(() => document.querySelector("#tela-tab-loja")?.click());
-  await esperar(p, () => document.querySelector("#loja-dialog")?.open);
-  const pelaAba = await p.evaluate(() => ({
-    loja: Boolean(document.querySelector("#loja-dialog")?.checkVisibility()),
-    marcada: document.querySelector("#tela-tab-loja")?.getAttribute("aria-selected") === "true",
-    atras: !document.querySelector("#tela-duelos")?.hidden,
-  }));
-  ok(pelaAba.loja && pelaAba.marcada && pelaAba.atras, `${tag} aba Loja: abre a Loja visível, marcada, com Duelos por baixo (${JSON.stringify(pelaAba)})`);
-  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  await tela(p, erros, "loja", "#loja-dialog");
+  const pelaAba = await p.evaluate(() => {
+    const nav = document.querySelector("#lobby .lobby-nav");
+    const r = nav ? nav.getBoundingClientRect() : null;
+    return {
+      loja: Boolean(document.querySelector("#loja-dialog")?.checkVisibility()),
+      marcada: document.querySelector("#tela-tab-loja")?.getAttribute("aria-selected") === "true",
+      barra: Boolean(nav?.checkVisibility()) && r.height > 0 && r.top < innerHeight && r.bottom > 0,
+      semModal: !document.querySelector("#loja-dialog:modal"),
+    };
+  });
+  ok(pelaAba.loja && pelaAba.marcada && pelaAba.barra && pelaAba.semModal, `${tag} aba Loja: abre a Loja visível e marcada, com a barra de navegação à vista (${JSON.stringify(pelaAba)})`);
+  await aba("duelos"); await p.waitForTimeout(200);
   const depois = await p.evaluate(() => ({
     duelos: document.querySelector("#tela-tab-duelos")?.getAttribute("aria-selected") === "true" && !document.querySelector("#tela-duelos")?.hidden,
     fechada: !document.querySelector("#loja-dialog")?.open,
@@ -173,8 +177,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click());
   await esperar(p, () => document.querySelector("#loja-dialog")?.open);
   depois.reaberta = await p.evaluate(() => Boolean(document.querySelector("#loja-dialog")?.checkVisibility()));
-  ok(depois.duelos && depois.fechada && depois.reaberta, `${tag} aba Loja: fechar volta a Duelos e a Loja reabre visível (${JSON.stringify(depois)})`);
-  await p.keyboard.press("Escape");
+  ok(depois.duelos && depois.fechada && depois.reaberta, `${tag} aba Loja: Duelos na barra fecha a Loja e volta a Duelos; a Loja reabre visível (${JSON.stringify(depois)})`);
   // Painel de Rankings (Fase 1): a aba, o perfil público (folha) e Minha vitrine.
   await aba("rankings"); await p.waitForTimeout(900); await tela(p, erros, "rankings", "#tela-rankings .rk-abas");
   await p.evaluate(() => document.querySelector("#rk-aba-nivel")?.click());

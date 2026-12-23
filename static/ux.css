@@ -2889,3 +2889,31 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   dialog#loja-dialog { width: min(66rem, calc(100vw - 2rem)); }
   #loja-dialog #mesa-encaixes.loja-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* A Loja como tela da cidade (regra do Erick, 23/12: "Tem que ter o menu de navegação no celular").
+   Na cidade o #loja-dialog mora dentro do #lobby, depois das telas irmãs, e abre sem modal
+   (data-modo="tela", app.js): fica em fluxo, na régua do lobby, e a barra de navegação segue à vista
+   e tocável — embaixo no celular, no topo no computador. Plano como as irmãs (regra 10): sem moldura,
+   sem sombra, sem fundo próprio e sem altura presa; a página rola, não um painel dentro dela. O X sai
+   (redundante com a barra); o detalhe de item tem o próprio fechar. Fora da cidade (missão, duelo) a
+   janela modal de sempre não muda. Seletores pelo id + atributo: vencem dialog.loja/dialog.perfil do
+   gravura.css e do mesa.css (que carrega por último) e o dialog#loja-dialog acima. */
+#loja-dialog[data-modo="tela"] {
+  --loja-respiro: 0;
+  position: static; inset: auto; z-index: auto;
+  width: auto; max-width: none; height: auto; max-height: none; min-height: 0;
+  margin: 0; padding: 0; overflow: visible;
+  border: 0; border-radius: 0; box-shadow: none; background: none; color: inherit;
+}
+#loja-dialog[data-modo="tela"] > .loja-painel { flex: none; min-height: 0; overflow: visible; padding-inline: 0; }
+#loja-dialog[data-modo="tela"] > .loja-cabecalho { padding-inline: 0; }
+#loja-dialog[data-modo="tela"] > :is(.loja-explica, .loja-aviso-aventura, .credito-srd-dobra) { margin-inline: 0; }
+:is(body, #_ #_) #loja-dialog[data-modo="tela"] .fechar-loja.fechar-x { display: none; }
+/* Celular: o detalhe de item da Loja sobe como folha fixa (gravura.css). Na tela da cidade ele passa
+   por baixo da barra de navegação (z 40), que segue tocável, e reserva a altura dela no pé (a mesma
+   folga de 4.6rem que o rodapé usa), para o botão de comprar não ficar escondido atrás da barra. */
+@media (max-width: 40rem) {
+  #loja-dialog[data-modo="tela"] .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
+    z-index: 39; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  }
+}
