@@ -11,7 +11,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY bot.py jogo.py frases.py comandos.py ./
+COPY bot.py jogo.py frases.py comandos.py narracao.py ./
 RUN mkdir -p audio
 
 # Sem .env dentro da imagem: as variáveis vêm do painel do EasyPanel

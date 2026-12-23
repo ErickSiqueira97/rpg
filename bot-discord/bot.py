@@ -17,6 +17,9 @@ colar o link inteiro ou só o código; o id interno da mesa (``MESA_ID`` no .env
 O código vale enquanto o link vale (24 h); ao ligar, o bot troca o código pelo id da mesa e acompanha
 por ele, então a partida não emudece quando o link vence.
 
+A voz da call obedece só a estes comandos: o som, o volume ou a voz do navegador de qualquer jogador (até do
+anfitrião) não calam o bot. O pipeline (mesa → frases → MP3 na fila) fica em narracao.py.
+
 Configuração: tudo no .env ao lado deste arquivo (ver .env.example). Sem token, ele nem liga.
 """
 
@@ -26,15 +29,14 @@ import asyncio
 import logging
 import os
 import sys
-import tempfile
 from pathlib import Path
 
 import discord
 from dotenv import load_dotenv
 
 from comandos import guia, interpretar
-from frases import frases_para_falar
 from jogo import ClienteJogo, JogoErro
+from narracao import Narracao
 
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
@@ -77,13 +79,13 @@ if not discord.opus.is_loaded():
         log.warning("libopus não carregou: %s", erro)
 
 
-class Estado:
+class Estado(Narracao):
+    """A narração (narracao.py) mais o que é do Discord: a conexão de voz e as tarefas."""
+
     def __init__(self) -> None:
-        self.narrando = False
+        super().__init__(jogo, PASTA / "audio")
         self.mesa_id = (os.environ.get("MESA_ID") or "").strip()
-        self.ultimo_id = 0
         self.voz: discord.VoiceClient | None = None
-        self.fila: asyncio.Queue[str] = asyncio.Queue()
         self.tarefas: list[asyncio.Task] = []
 
 
@@ -110,19 +112,7 @@ async def _acompanhar_mesa() -> None:
     """Consulta a mesa a cada poucos segundos e enfileira as narrações novas, frase a frase."""
     while estado.narrando:
         try:
-            mensagens, _ = await jogo.narracoes_novas(estado.mesa_id, estado.ultimo_id)
-            for mensagem in mensagens:
-                for frase in frases_para_falar(mensagem["texto"]):
-                    try:
-                        mp3 = await jogo.falar(frase)
-                    except JogoErro as erro:
-                        log.warning("frase pulada (%s): %s", mensagem["id"], erro)
-                        continue
-                    with tempfile.NamedTemporaryFile("wb", suffix=".mp3", dir=PASTA / "audio",
-                                                     delete=False) as arquivo:
-                        arquivo.write(mp3)
-                    await estado.fila.put(arquivo.name)
-                estado.ultimo_id = int(mensagem["id"])
+            await estado.uma_passada()
         except JogoErro as erro:
             log.warning("consulta à mesa falhou: %s", erro)
         except Exception:  # noqa: BLE001 - a mesa segue; a próxima consulta tenta de novo
@@ -155,7 +145,15 @@ async def ligar(codigo: str | None = None) -> str:
         # Começa de agora: o que a mesa já narrou antes do bot entrar não é relido.
         estado.ultimo_id = await jogo.ultimo_id(estado.mesa_id)
         estado.narrando = True
-        estado.tarefas = [asyncio.create_task(_acompanhar_mesa()), asyncio.create_task(_tocar_fila())]
+        estado.tarefas = [asyncio.create_task(_tocar_fila())]
+        # A frase de chegada acorda a voz do servidor antes da primeira narração (sem depender de navegador
+        # nenhum com a voz ligada) e já toca na call: quem fala é o bot.
+        falha = await estado.aquecer()
+        if estado.narrando:
+            estado.tarefas.append(asyncio.create_task(_acompanhar_mesa()))
+        if falha:
+            return ("Narrando a sala, mas a voz do jogo ainda não respondeu (" + falha[:120] + "). "
+                    "Sigo tentando a cada frase; se continuar mudo, !calar e !narrar de novo.")
     return "Narrando a sala na call. Bom jogo!"
 
 
@@ -164,9 +162,7 @@ async def calar() -> str:
     for tarefa in estado.tarefas:
         tarefa.cancel()
     estado.tarefas = []
-    while not estado.fila.empty():
-        Path(estado.fila.get_nowait()).unlink(missing_ok=True)
-        estado.fila.task_done()
+    estado.esvaziar()
     if estado.voz is not None:
         if estado.voz.is_playing():
             estado.voz.stop()
