@@ -2146,7 +2146,13 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 /* O Início da mesa saiu daqui (mesa espelho, 22/12): é o mesmo botão de texto do Início da missão. */
 :is(body, #_ #_ #_) #duelo-voltar { justify-self: start; padding-right: 0.8rem; }
 /* Render-se: botão secundário isolado, fora do parágrafo das regras. */
-.duelo-render-linha { margin: 0.5rem 0 0; }
+.duelo-render-linha { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
+.duelo-render-linha[hidden], .duelo-render-linha > button[hidden] { display: none; }
+/* Treino jogável (P0): na mesa do treino só as cartas jogam (nada passa pela IA), então o campo de texto, a dica,
+   o "Enviar jogada" e a Ficha do duelo saem; o rótulo das cartas perde o "(preenchem o campo…)". */
+#duelo[data-modo="treino"] #duelo-acao > label, #duelo[data-modo="treino"] #duelo-texto,
+#duelo[data-modo="treino"] #duelo-dica, #duelo[data-modo="treino"] #duelo-acao .acao-botoes,
+#duelo[data-modo="treino"] #duelo-atalhos-rotulo span, #duelo[data-modo="treino"] #duelo-ficha { display: none; }
 /* "Chamar amigos" (Heróis, ninguém online): uma frase e o botão embaixo. */
 #lobby .herois-amigos .herois-amigos-vazio { display: grid; justify-items: start; gap: 0.4rem; }
 :is(body, #_ #_ #_) #lobby .herois-amigos .herois-amigos-vazio .botao-contorno { padding: 0 1rem; }
@@ -2497,6 +2503,10 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 #lobby #duelos .treino-regra { margin: 0.35rem 0 0; }
 #lobby #duelos .treino-regra > summary { font-size: var(--fs-sm); }
 #lobby #duelos .treino-regra > p.treino-diferenca { margin: 0 0 0.4rem; font-size: var(--fs-sm); }
+/* Pátio de Treinamento (Treino jogável, P0): o Caderno é uma lista simples, sem moldura (regra 10). */
+#lobby #duelos .treino-caderno { margin: 0.1rem 0 0; }
+#lobby #duelos .treino-caderno > summary { font-size: var(--fs-sm); }
+#lobby #duelos .treino-caderno-lista { margin: 0 0 0.4rem; padding-left: 1.2rem; color: var(--tinta-suave); font-size: var(--fs-sm); }
 @media (max-width: 29.99rem) {
   #lobby #duelos .treino-acoes > button { letter-spacing: 0.02em; font-size: var(--fs-md); }
 }

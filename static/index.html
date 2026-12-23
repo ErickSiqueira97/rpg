@@ -412,7 +412,11 @@
 
         <details class="regra-curta treino-regra">
           <summary>Nenhum dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>
-          <p id="treino-diferenca" class="muted treino-diferenca">Os dois só simulam a luta, sem você jogar, para testar a ficha: o Treino no nível e contra o oponente que você escolher, a Arena com fichas nos níveis 5, 11 e 17. Nenhum dá XP.</p>
+          <p id="treino-diferenca" class="muted treino-diferenca">O Treino é uma luta de verdade, turno a turno, contra o instrutor do pátio: você joga cada vez e pode pausar, reiniciar ou sair quando quiser. A Arena só simula a luta para testar a ficha, no nível e contra o oponente que você escolher (5, 11 e 17). Nenhum dá XP.</p>
+        </details>
+        <details id="treino-caderno" class="regra-curta treino-caderno" hidden>
+          <summary>Caderno de Treino</summary>
+          <ol id="treino-caderno-lista" class="treino-caderno-lista"></ol>
         </details>
         <pre id="treino-log" aria-live="polite"></pre>
         </section>
@@ -1030,6 +1034,7 @@
           <button type="button" id="duelo-fim-voltar" class="botao-selo">Voltar ao início</button>
         </div>
         <p class="duelo-regras">Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.</p>
+          <p class="duelo-render-linha treino-controles"><button type="button" id="duelo-pausar" class="botao-contorno" hidden>Pausar</button> <button type="button" id="duelo-reiniciar" class="botao-contorno" hidden>Reiniciar</button></p>
           <p class="duelo-render-linha"><button type="button" id="duelo-render" class="botao-contorno">Render-se</button></p>
       </div>
     </div>
