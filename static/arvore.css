@@ -83,7 +83,7 @@
 /* Aproximar/afastar: dois botões flutuando no canto de cima à esquerda da teia, como num mapa — o único canto que o
    pergaminho (à direita, ou embaixo no celular em pé) nunca cobre. */
 .arvore .arv-zooms { position: absolute; z-index: 2; left: max(0.5rem, env(safe-area-inset-left)); top: 0.5rem; display: grid; gap: 0.35rem; }
-.arvore .arv-zoom { width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--arv-ouro) 55%, transparent);
+.arvore .arv-zoom { width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border-radius: var(--botao-raio); border: 1px solid color-mix(in srgb, var(--arv-ouro) 55%, transparent);
   background: color-mix(in srgb, var(--arv-fundo-2) 88%, transparent); color: var(--arv-ouro-forte); box-shadow: none; font: 400 1.4rem/1 var(--titulo); cursor: pointer; }
 .arvore .arv-zoom:focus-visible, .arvore .arv-cabeca button:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
 
@@ -171,7 +171,7 @@
 .arvore:is([data-perto]) .arv-dom-nome, .arvore .arv-dom[data-selecionado] .arv-dom-nome { display: inline; }
 /* "Dons do herói": um botão flutuando no canto de baixo à direita da teia (a faixa de cima não tem lugar no celular). */
 .arvore .arv-dons-botao { position: absolute; z-index: 2; right: max(0.5rem, env(safe-area-inset-right)); bottom: max(0.5rem, env(safe-area-inset-bottom));
-  display: inline-flex; align-items: center; gap: 0.45rem; width: auto; min-height: var(--toque); margin: 0; padding: 0 0.9rem; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 0.45rem; width: auto; min-height: var(--toque); margin: 0; padding: 0 0.9rem; border-radius: var(--botao-raio);
   border: 1px solid color-mix(in srgb, var(--arv-ouro) 65%, transparent); background: color-mix(in srgb, var(--arv-fundo-2) 90%, transparent);
   color: var(--arv-ouro-forte); box-shadow: none; font: inherit; font-family: var(--titulo); font-size: var(--fs-sm); letter-spacing: 0.03em; cursor: pointer; }
 .arvore .arv-dons-botao b { min-width: 1.4rem; padding: 0.05rem 0.35rem; border-radius: 999px; background: var(--arv-ouro); color: var(--arv-fundo); font-size: var(--fs-xs); text-align: center; }
