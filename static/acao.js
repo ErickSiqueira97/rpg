@@ -18,6 +18,7 @@
   function criarEnvioDeAcao(opcoes) {
     const { form, campo, botao, aviso } = opcoes;
     const outros = opcoes.outros || [];
+    const aoTravar = opcoes.aoTravar || null;
     const mesaPendente = opcoes.mesaPendente || (() => false);
     const chaveRascunho = opcoes.chaveRascunho || (() => "");
     const armazenamento = opcoes.armazenamento || null;
@@ -84,9 +85,10 @@
       if (sim) botao.setAttribute("aria-busy", "true");
       else botao.removeAttribute("aria-busy");
       outros.forEach((outro) => { outro.disabled = sim; });
+      if (aoTravar) aoTravar(sim);
     }
 
-    async function enviar(payload) {
+    async function enviar(payload, doCampo = false) {
       if (mesaPendente()) {
         mostrar(DADO_PENDENTE, "dado");
         return false;
@@ -120,8 +122,9 @@
       const mensagem = (resultado && resultado.mensagem) || "Não foi possível enviar a ação.";
       // A1 (Fase 0): recusa pelo termo de conduta. O botão diz o que faz: abre o termo e, aceito,
       // a mesma ação segue (o reenvio passa pelo modal de aceite).
+      // Se o envio veio do campo, relê o campo; se veio direto (sugestão, chip, mapa), reenvia o mesmo payload.
       const termo = resultado && resultado.codigo === "termo";
-      mostrar(mensagem, "erro", () => (payload.texto ? enviarDoCampo() : enviar(payload)), termo ? "Ler e aceitar o termo" : "");
+      mostrar(mensagem, "erro", () => (doCampo ? enviarDoCampo() : enviar(payload)), termo ? "Ler e aceitar o termo" : "");
       return false;
     }
 
@@ -134,7 +137,7 @@
         campo.focus();
         return Promise.resolve(false);
       }
-      return enviar({ texto });
+      return enviar({ texto }, true);
     }
 
     form.addEventListener("submit", (event) => {

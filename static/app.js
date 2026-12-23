@@ -6003,7 +6003,7 @@ function atualizarAvisoDesfecho(mundo) {
   aviso.hidden = !texto;
 }
 
-// Atalhos só preenchem o campo com ações que o motor já sabe resolver (ataque, técnica, furtividade).
+// Atalhos enviam a ação na hora (um toque), pelo mesmo caminho do botão "Agir", com ações que o motor já sabe resolver.
 function atualizarAtalhos(mundo) {
   const caixa = document.querySelector("#atalhos");
   const lista = caixa.querySelector(".atalhos-lista");
@@ -6077,7 +6077,7 @@ function atualizarAtalhos(mundo) {
     if (rumo) ideias.push(rumo);
     // Só quem está na cena agora (marca "presente", calculada pelo motor): ninguém ausente vira sugestão.
     const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
-    if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });
+    if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + "." });
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
   }
@@ -6112,6 +6112,7 @@ function atualizarAtalhos(mundo) {
     botao.append(rotulo, nota);
     if (ideia.desfecho) botao.classList.add("atalho-desfecho");
     if (ideia.encerrar) botao.classList.add("atalho-encerrar");
+    botao.disabled = envioDeAcao.ocupado();
     botao.addEventListener("click", async () => {
       if (ideia.abrirInventario) {
         abrirFolha("tab-inventario");
@@ -6122,19 +6123,13 @@ function atualizarAtalhos(mundo) {
         envioDeAcao.enviar({ texto: rpgDesfecho.TEXTO_ENCERRAR, encerrar: true });
         return;
       }
-      if (ideia.enviar) {
-        envioDeAcao.enviar({ texto: ideia.texto });
-        return;
-      }
       if (ideia.rumo) {
         pedirRumo();
         return;
       }
-      const campo = document.querySelector("#texto");
-      campo.value = ideia.texto;
-      envioDeAcao.preencher(campo.value);
-      campo.focus();
-      campo.setSelectionRange(campo.value.length, campo.value.length);
+      const texto = String(ideia.texto || "").replace(/[ \t]{2,}/g, " ").trim();
+      if (!texto) return;
+      envioDeAcao.enviar({ texto });
     });
     lista.append(botao);
   });
@@ -6170,6 +6165,7 @@ function atualizarViagens(mundo, emCombate) {
     rotulo.textContent = `Seguir viagem (dia ${navio.dia} de ${navio.dias})`;
     botao.append(rotulo);
     botao.setAttribute("aria-label", `Seguir viagem até ${navio.destino}, dia ${navio.dia} de ${navio.dias}`);
+    botao.disabled = envioDeAcao.ocupado();
     botao.addEventListener("click", () => envioDeAcao.enviar({ texto: navio.texto || "Seguimos viagem." }));
     grupo.append(botao);
   }
@@ -6183,6 +6179,7 @@ function atualizarViagens(mundo, emCombate) {
     rotulo.textContent = (n.acao.tipo === "seguir" ? "Seguir: " : "Ir: ") + n.titulo;
     botao.append(rotulo);
     botao.setAttribute("aria-label", (n.acao.tipo === "seguir" ? "Seguir para " : "Ir para ") + n.titulo);
+    botao.disabled = envioDeAcao.ocupado();
     botao.addEventListener("click", () => irParaNoMapa(n.acao));
     grupo.append(botao);
   });
@@ -6629,6 +6626,7 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   aviso: document.querySelector("#acao-aviso"),
   avisoDado: document.querySelector("#acao-dado"),
   outros: [document.querySelector("#comecar")],
+  aoTravar: (sim) => document.querySelectorAll("#atalhos .atalho").forEach((b) => { b.disabled = sim; }),
   enviarTurno,
   mesaPendente: () => mesaEsperandoLance,
   // Rascunho do campo por missão: sobrevive a sair pelo Início, voltar e recarregar a página.
