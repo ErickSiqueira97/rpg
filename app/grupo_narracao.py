@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from app.moderation import fade_to_black
 from app import caca, mesa_couraca, mesa_escala, mesa_missoes
-from app.engine import fuga
+from app.engine import apresentacao, fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
 from app.gate import GateFull, GateTimeout
@@ -239,6 +239,8 @@ class NarracaoDaMesa:
             from app.memory import sincronizar_presenca
 
             sincronizar_presenca(mundo, str(mundo_antes.get("local") or mundo_antes.get("lugar") or ""), patch, acoes_txt)
+            apresentacao.recuperar(mundo, self._narracoes_do_ato(grupo_id, int(dados.get("rodadaInicioAto") or 1)))
+            apresentacao.registrar(mundo, texto)  # quem a mesa acabou de ler pode virar sugestão
             mesa_couraca.depois_do_patch(mundo, dados, ato, nomes)  # o narrador não fura a couraça nem o Saco
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
