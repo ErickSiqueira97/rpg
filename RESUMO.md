@@ -1,137 +1,136 @@
-# RESUMO — A Longa Geada não conclui (relato do Bambu, 23/12), cartão 112
+# RESUMO: Árvore sem Via (#464) sobre a main nova, e a Árvore abre centrada no herói
 
-Branch `caju/geada-conclusao`, saída da main `556ede3e`. Commits pequenos, sem push e sem PR (a mesa publica).
+Branch local `caju/464-atualizado` (worktree `rpg-464-centro`), conta 2, saída de `ssh/main` = `8c315458`.
+**Sem push e sem PR novo**: a mesa publica por cima do PR #464. Checkpoint: `docs/fases/fase-arvore-464-centro.md`.
 
-## Causas (com arquivo e linha na main `556ede3e`)
+## Estado
 
-### 1. A decisão final "falhou na narração" 4 vezes, sem concluir nem pagar
+**Concluído.** 7 commits sobre a main:
 
-Duas causas em série, as duas provadas pelo ponta a ponta.
+| Commit | O quê |
+|---|---|
+| `b22119bf` | o #464 rebaseado |
+| `54a20a67` | a vista inicial centrada no herói |
+| `1dbd2e9e` | checador: mede a foto no meio do palco; "toque fora" com folga |
+| `9e404125` | servidor: teia mais espaçada; textos das Vias e reserva no estado |
+| `5fe9fdc6` | nome sob todos os emblemas, ramo aceso, emblema clicável |
+| `5f901f8f` | teste novo `checar-arvore-centro.mjs`; `checar-arvore.mjs` conta 11 selos |
+| último | doc da fase e este RESUMO |
 
-**1a. A conclusão derrubava o turno com `KeyError: 'proximo'`. É a causa direta das 4 falhas.**
-`app/ganchos.py:145` (`registrar_eco`) lia `eco["proximo"]`. O importador (`scripts/gerador/superficies.py`, `_gancho`)
-omite a chave quando a entrada não aponta uma sequência, e a Longa Geada é assim (`gancho_registro.ecos` sem
-`proximo`). Quando a decisão do jogador casava o eco da missão (`devolvo o lume`, `devolvo a brasa`, `faço um
-pacto`, isto é, as 3 saídas que a tela oferece), o pagamento da conclusão chamava `registrar_eco` e o turno caía com
-erro 500 depois da narração. O jogador via a narração falhar, tentava de novo e caía no mesmo erro, porque a
-decisão é sempre uma das saídas do eco. O mesmo acesso estava em `app/ganchos.py:218` (`publico`) e `:283-284`.
-Prova: só com `app/ganchos.py` revertido para a main, o ponta a ponta quebra no turno da decisão com
-`app/ganchos.py:145: KeyError` (o teste de unidade também quebra).
-O mesmo crash pegava as outras 3 missões geradas com eco sem `proximo`: `caverna-dos-cogumelos-cantores`,
-`labirinto-dos-espelhos-quebrados` e `minas-do-rei-sem-sombra`. O conserto é no código comum e vale para elas
-também. Os dados delas não foram mexidos.
+## Parte 1: o rebase do #464
 
-**1b. O marco da travessia nunca era cumprido pela escolha.**
-O molde diz `travessiaEscolhida: credito escolha_resolvida` (`scripts/gerador/entradas/longa-geada-de-vau-das-candeias.yaml:94`)
-e o importador promete "o motor marca quando a escolha consequente é feita" (`scripts/gerador/entrada.py:32`).
-Nenhum código do motor fazia isso: `app/escolhas.py` (`registrar`, linha 91) gravava a escolha, mas não o marco.
-Na sonda pela API: com a escolha feita, o marco seguia pendente e o mapa não oferecia o próximo passo. A decisão
-final era recusada como "antes da hora", e o fim liberado não abria, porque só abre quando um marco fica
-impossível (`app/desfecho.py`, `marcos_impossiveis`). Dependendo do narrador, o marco também fechava por fora: chegar
-ao campo de neve com um teste vencido creditava "O campo de neve atravessado" e a escolha nunca era oferecida.
+- O head do #464 (`2e9163ae`, 1 commit) toca em 4 arquivos: `app/arvore_tela.py`, `scripts/ux/checar-arvore-sem-via.mjs`
+  (novo), `static/arvore.css` e `static/arvore.js`. Só o #433 (`5c3c8ce8`) mexeu nesses arquivos depois da base.
+- **`static/arvore.js`, em `desenhar()`**: fica a sequência do #433, `ouvirRetrato()` → `enquadrar()` → `observarTamanho()`
+  (foto no centro, vista inicial). O `rolarAteATeia()` e o `mostrarCarta()` do #464 antigo saíram, porque o #433 já os
+  tinha tirado. Do #464 entram o aviso com `semTecnicas()` ("criado sem Via" / traço Nulo + "estão na Ficha") e a carta
+  do nó travado sem o botão sem efeito.
+- **`aviso()`**: fica a versão do #433, que já ia no palco e troca o aviso antigo em vez de empilhar. Do #464 entra
+  só o comentário corrigido.
+- **`static/arvore.css`, `.arv-aviso`**: o #433 tinha o aviso solto no alto do palco; o #464 o queria como faixa
+  presa no topo. Ficou a faixa do #464 com os dois ajustes de integração:
+  - (a) `padding: 0.6rem calc(var(--toque) + 1rem)`, igual nos dois lados (simetria), para deixar livre a coluna dos
+    botões de zoom; e `z-index: 1`, para os botões ficarem por cima da faixa;
+  - o `[data-arvore-cheia] .arv-aviso { padding-inline }` do #464 saiu, porque o padding acima já cobre o caso.
+  - Painel escuro, selos e foto do #433 seguem intactos.
+- **(b) Checador**: `checar-arvore-sem-via.mjs` procura "Bloqueada", não "Travada".
+- **`grupo.js` e `?v=`**: não houve conflito. O #464 não toca nesses arquivos nem em nenhum `?v=`, então não houve
+  número a escolher.
+- **Pendência:** não consegui ler o corpo do PR #464. O `gh` está sem login e a ferramenta do GitHub foi negada.
+  Se o corpo listar ajustes além de (a) e (b), eles ainda não foram aplicados.
 
-**`app/story.py`**: a causa não mora lá, e o arquivo não foi editado. O caminho do desfecho
-(`validate_narrator_patch`) aceitou a decisão assim que os marcos estavam certos e o crash parou.
+## Parte 2: por que a Árvore abria fora do centro, e a correção
 
-### 2. A abertura levava ao chefe antes da hora e ferido
+- **Causa:** não era ordem de zoom/pan nem o resize. A regra da vista inicial do #433 (`enquadrar()` na main, linhas
+  710–726) chamava `centrarEm(meio.cx, meio.cy, k)`, em que `meio` é o centro da caixa dos nós da primeira camada da
+  Via do herói (`comecoDoHeroi()`). Essas raízes ficam todas num setor só do anel, então a câmera ia até lá e a foto
+  (0, 0) caía para o lado oposto. No print de paisagem, ficava no terço esquerdo. O resize só repetia a mesma regra.
+- **Correção (`54a20a67`):** `enquadrar()` centra em (0, 0) com `k = max(zoomMin, ZOOM_TOQUE, zoomQueCabe(caixa do
+  primeiro anel))`, limitado a `ZOOM_ABERTURA`. A caixa leva os selos das Vias e o nome embaixo (`FOLGA_BAIXO`). O
+  `observarTamanho()` refaz a mesma vista se o jogador não mexeu. Se mexeu, o ponto escolhido continua no meio.
+  `caixaEmVolta` e o centrar nas raízes saíram.
 
-`app/escolhas.py:42` (`aberta`) e `:91` (`registrar`) abrem a escolha consequente já na abertura (o desenho da
-Fase 2, item 18: "até o 3º turno"). Na Longa Geada, a escolha é a travessia do campo de neve, o passo 2. O prompt
-da abertura trazia "ESCOLHA EM ABERTO: … lago gelado … encosta longa", e o RESULTADO_TRAVADO da abertura trazia
-"⚖️ Escolha: …" (conferido na sonda). Escolher a encosta ali aplicava `efeito.chefe: 0.15`
-(`data/missoes/longa-geada-de-vau-das-candeias.json:155`, YAML `:119`). No motor, `chefe` positivo é a fração de
-vida que o chefe PERDE (`app/escolhas.py:82-83`): saía a linha "Rimo-Pardo vai chegar à luta com 1 PV a menos", com
-o nome do chefe e ele machucado logo no primeiro turno. O narrador recebia essa linha e narrava o chefe. Os dados
-também estavam errados: o próprio texto da encosta diz "lá em cima a nevasca teve horas a mais para crescer", e o
-comentário do teste do Grimdale diz "chefe mais forte". O sinal fazia o contrário.
+## Parte 3: desenho da abertura
 
-### 3. Spoiler total nos objetivos e no Diário
+1. **Espaçamento:** no servidor, `ESPACO` foi de 100 para 108 e o primeiro anel (`RAIO_INICIAL`) de 250 para 300.
+   Experimentei 360: a foto e os emblemas ficavam pequenos demais na vista inicial (27 px em 640×360). O selo da Via
+   no anel ficou em 30 (era até 34). Os 11 selos ficam num anel de passo igual, girado para o mais perto possível dos
+   meios dos setores, porque os setores estreitos deixavam Engenho, Culinária e Energia colados. O anel dos dons foi
+   de 110 para 100.
+2. **Nome embaixo de todos os emblemas:** os 10 e Qualquer Via, sempre à vista. O tamanho é o da tela: 10,5 px
+   divididos pelo zoom (`--arv-k`, posto pelo CSSOM), e de perto nunca menos que 12 unidades do mundo. Nos lados do
+   anel (até ~22° da horizontal) o nome vai numa linha; no resto, nome longo quebra em duas ("Qualquer / Via").
+3. **Ramo da Via do herói aceso, os outros apagados:** `data-ramo` na raiz e nos nós e fios do tronco do herói.
+   - No ramo, os fios e os nós ficam na cor da Via; o travado fica com opacidade 0,85, e o aceso com fio mais grosso.
+   - Fora do ramo, nó com 0,28 e fio com 0,22. O que o herói já tem (dip, herança, concedida, suspensa) e o que ele
+     toca continuam à vista.
+   - Herói sem Via: nada apaga.
 
-A régua anti-spoiler do repo é a do Krampus (`tests/test_krampus_sem_spoiler.py`, `app/mapas.py`,
-`pendente_visivel`): o nó do mapa que guarda uma descoberta tem um `pendente` neutro e um `pendenteRevelado`, e
-`revelaQuando` diz qual marco anterior (a cena de descoberta) revela o texto. A Longa Geada não usava essa régua:
-- `data/mapas/missao-longa-geada-de-vau-das-candeias.json` (YAML `:132`, `:140`, `:147`): "Ler as marcas na neve que
-  levam **ao altar**", "Enfrentar ou acalmar o que segura o inverno **no altar**", "Decidir o que fazer com o **Lume de
-  Degelo** e com o inverno";
-- `app/pontos.py:382-383` (Diário) mostrava o `onde` ("Clareira do Altar de Gelo", "Pedras do Altar de Gelo") e o
-  `como` ("diga o que o protagonista faz com o Lume de Degelo e com **Rimo-Pardo**") de todos os marcos, desde o
-  primeiro turno. O painel de objetivos recebia o mesmo `como` em `marcosConclusao` (`app/engine/npcs.py`, `mundo_publico`);
-- o objetivo da missão (cartão, painel e "missões") dizia "achar o que segura a geada **no Altar de Gelo**";
-- a escolha da abertura (defeito 2) nomeava o chefe.
+## Parte 4: emblema clicável explica a Via
 
-## O que mudou
+- Cada selo é `role=button`, com área de toque maior que o desenho (raio 42). Toque curto ou Enter abre o painel;
+  arrastar começando no selo move a teia, pela mesma regra de 6 px dos nós.
+- O painel é o mesmo pergaminho escuro do detalhe da técnica e mostra:
+  - o emblema, o nome e "Via de Energia" (ou "Energia sem Via" / "Técnicas de todas as Vias");
+  - "A sua Via" / "Aberta para você" / "Outra Via", com quantas técnicas estão acesas;
+  - o que ela é, o que faz, o custo e o atributo;
+  - **na Via do herói, a reserva dele**: nome e nível de cada círculo, da tabela `TIERS_CIRCULO` do motor (ex.:
+    "Plena — círculos I e II no nível 1, III no 3, IV no 5, V no 7, VI no 9");
+  - "Voltar à teia". O × e o ESC também fecham.
+- O selo aberto fica destacado com aro de ouro grosso e o nome em ouro.
+- **De onde vem o texto:** `app/arvore_tela.py::SOBRE_AS_VIAS` é cópia literal da tabela "Vias de Energia" de
+  `docs/catalogo.md` (sabor, regra, custo ou fraqueza, atributo). Um teste confere palavra por palavra contra o
+  catálogo.
 
-- `app/ganchos.py`: `eco.get("proximo")` nos 3 lugares (1a).
-- `app/dados_missoes.py`: a escolha de missão gerada leva `marco` quando o molde diz `escolha_resolvida`.
-- `app/escolhas.py`:
-  - `_marco_da_vez`: a escolha presa a marco só abre quando esse marco é o passo da vez (os anteriores valendo);
-  - `_cumprir_marco`: fazer a escolha cumpre o marco (com `registrar_ordem`, e o Diário registra "escolha feita");
-  - `chefe` negativo: o chefe chega mais forte e inteiro (vida e vida máxima sobem), e a linha não diz o nome
-    ("O que espera no fim da trilha teve tempo de se fortalecer…").
-- `app/engine/npcs.py`: `marco_bloqueado` também bloqueia o marco da escolha, que só a escolha cumpre (mesmo padrão
-  do marco da travessia de navio). O marco público foi para `_marco_publico`, que não leva o `como` de marco guardado
-  (e a catraca segue em 54).
-- `app/mapas.py`: `objetivo_guardado` diz se o nó tem `pendenteRevelado` e se ele ainda não saiu.
-- `app/pontos.py` (Diário) e `app/desfecho.py` (`dica_do_marco`): o texto vem com o progresso (o revelado sai na
-  hora certa), e marco guardado não mostra lugar nem `como`.
-- Importador (`scripts/gerador/entrada.py`, `superficies.py`): os campos opcionais `pendente_revelado` e
-  `revela_quando` viram `pendenteRevelado` e `revelaQuando`, e `revela_quando` precisa ser um marco anterior. O teto
-  de `chefe` passou a ser ±0,25.
-- Dados da Longa Geada (YAML e os 2 JSON gerados pelas funções do próprio importador, `missao_json` e `mapa_json`;
-  conferi que `missao_json` reproduz o arquivo byte a byte):
-  - objetivo: "… descobrir o que segura a geada lá em cima …";
-  - marcas: "Ler as marcas na neve depois da garganta";
-  - chefe: neutro "Seguir a trilha até onde ela termina, no alto da serra"; revelado por `marcasNoChao`, "Enfrentar ou
-    acalmar o cervo da geada no Altar de Gelo";
-  - decisão: neutro "O alto da serra, na noite mais longa"; revelado por `cervoSuperado`, "Decidir o que fazer com o
-    Lume de Degelo e com o inverno";
-  - encosta: `chefe: -0.15`.
-- `tests/test_grimdale_natal.py:76`: a asserção conferia `encosta.chefe > 0`, o sinal que FERE o chefe, contra o
-  próprio comentário ("chefe mais forte"). Agora confere `< 0`. É divergência a nomear no PR: o teste foi corrigido
-  para a intenção escrita nele, não enfraquecido.
+### Vias sem descrição oficial no repo (para a mesa levar ao Erick)
+
+- **Energia (sem Via)** e **Qualquer Via** não estão na tabela do catálogo e não têm "o que ela é" (sabor). O painel
+  delas mostra só a regra, que escrevi a partir do motor (`app/arvore.py`):
+  - Energia: "O tronco de quem tem reserva de energia e não escolheu Via: sem Via, o herói aprende aqui e em
+    Qualquer Via." Vem de `troncos_proprios`.
+  - Qualquer Via: "Aberta a todo herói que usa técnicas: aprender aqui não conta como entrar em outra Via, e o
+    portão de atributo usa o atributo da Via do herói." Vem de `de_outra_via` e `_atributo_do_tronco`.
+  - Vale o Erick aprovar ou reescrever essas duas frases.
+- As 9 Vias usam o texto do catálogo sem mudança, que é linguagem de documento. Por exemplo, Engenho diz "armas de
+  fogo do SRD" e Transmutação, "círculo N consome N unidades de Matéria". Se o Erick quiser em linguagem de jogador,
+  é texto novo dele (não inventei).
+- A reserva não é da Via, é da classe. Por isso o painel só a mostra na Via do herói.
 
 ## Provas
 
-`tests/test_geada_conclusao.py`: **8 passed**. Na main `556ede3e`: **8 failed**.
-- `test_a_longa_geada_joga_ate_as_recompensas`: ponta a ponta pela API com narrador roteirizado (d20 = 15, os outros
-  dados no máximo, determinístico). Abertura na Casa das candeias, sem escolha aberta e sem spoiler nas linhas.
-  Chefe intacto (vida = vida máxima, fora de combate) em cada passo até a clareira. Escolha só no campo de neve, e
-  ela cumpre a travessia (o narrador que marca sem teste é recusado). Decisão "Devolvo o Lume de Degelo ao altar."
-  conclui na 1ª tentativa, `xpPago`, Runas e a Lanterna de Brasa Fria nos ganhos.
-- `test_decisao_que_casa_o_eco_sem_proximo_nao_derruba_a_conclusao`: o crash 1a. Revertendo só `ganchos.py`,
-  ele e o ponta a ponta quebram com `KeyError: 'proximo'`.
-- `test_a_escolha_cumpre_o_marco_da_travessia`, `test_so_a_escolha_cumpre_o_marco_da_travessia`: 1b.
-- `test_a_escolha_nao_abre_na_abertura_e_sim_no_passo_dela`, `test_a_encosta_deixa_o_chefe_mais_forte_e_inteiro_sem_dizer_o_nome`: 2.
-- `test_objetivos_e_diario_antes_da_descoberta_nao_citam_o_chefe_nem_o_destino`: objetivo da missão, painel
-  (`marcosConclusao` objetivo/como), Diário (texto/onde/como), cartão (prévia dos objetivos) e títulos do mapa, no
-  começo e com a trilha andada até a garganta, sem "Rimo-Pardo", "cervo", "altar" nem "lume".
-- `test_a_cena_das_marcas_revela_o_cervo_e_o_encontro_revela_a_decisao`: o revelado sai na cena certa.
+| O quê | Resultado |
+|---|---|
+| `checar-arvore-responsiva.mjs` (5 aparelhos × herói/missão + não roubar + não embutir) | **517 OK, Tudo certo** |
+| `checar-arvore-centro.mjs` (**novo**; 360×640, 412×892, 1366×768, 640×360, 892×412; tolerância declarada `TOLERANCIA_PX = 2`) | **19 OK, Tudo certo**: foto a 0 px, 0 px do meio em todas; 11/11 selos inteiros; girar sem mexer segue centrado; no celular, depois de arrastar, girar mantém o ponto |
+| `checar-arvore.mjs` (semente nova) | **93 OK, Tudo certo** |
+| `checar-arvore-sem-via.mjs` (o do #464) | **Tudo certo**: aviso à vista, "Bloqueada" com o motivo, carta sem botão sem efeito |
+| `checar-herois-tecnicas.mjs` (do CI) | **108 OK, Tudo certo** |
+| pytest, vizinhança (41 arquivos: Árvore, técnicas, pergaminho, estáticos, CSP, cota, hub, mesa) | **603 passed** |
+| `test_arvore_tela.py` | 26 passed, com o novo `test_o_painel_da_via_traz_o_texto_do_catalogo_sem_inventar` |
+| `ruff check .` | All checks passed |
+| `python scripts/catraca.py` | rc 0 (54 funções acima de 12; mypy do motor, 0 erros) |
+| `node --test tests/js/*.test.mjs` | 343/343 |
 
-Vizinhança e catraca:
-- `ruff check .`: All checks passed.
-- `python scripts/catraca.py`: 54 funções acima de 12, mypy no motor 0 erros, exit 0.
-- Vizinhança (36 arquivos: desfecho, conclusões, fim liberado, Farol, Grimdale/Krampus/eventos, escolhas, ganchos,
-  importador e missões geradas, mapas, névoa, pontos, rotinas, NPC apresentado, Diário): **2284 passed** (`-n 6`, 4min29s).
-- `tests/test_carga.py::test_cem_jogadores_simultaneos` (teto p95 < 30 s) falhou nesta máquina, que está carregada
-  com outras sessões. Medi o p95 duas vezes em cada lado: base `556ede3e` 28,2 s e **34,2 s** (a base também estoura);
-  com a mudança, 30,5 s e 30,6 s. É ruído de carga, não regressão. O CI decide.
+Servidor falso: porta 8799, banco `/tmp/rpg-ux-arv464/rpg.sqlite`, `FEATURE_ARVORE=1`, `CADASTRO_MAX_POR_IP=100`.
+Prints em `tmp-testes/arvore-464-centro/` (fora dos commits): abertura nas 5 vistas e painel da Via herói/missão.
 
-## Fora de escopo, observado
+### Ajustes de checador, e por quê (nenhuma asserção afrouxada)
 
-- **Trava de nomes do narrador (conta 3):** não mexi em `app/story.py`. O bloco do narrador
-  ("Em jogo", "Virada", ROTEIRO com os 6 passos) segue com o chefe e o Lume, como deve: é segredo do narrador.
-- **Banner da missão:** o cartão mostra o Rimo-Pardo (arte do chefe aprovada pelo Erick em 21/12). Isso entrega o
-  chefe antes de jogar. É decisão criativa, não mexi.
-- **Rótulo dos marcos e lista de inimigos no JSON público:** `marcosConclusao[].rotulo` ("Rimo-Pardo superado ou
-  acalmado") e `inimigos[]` (o Rimo-Pardo, fora de combate) seguem no payload. A tela só mostra o rótulo do marco
-  cumprido e só lista inimigo ativo, mas alguém lendo o JSON vê. Fechar isso mexe em todas as missões.
-- **A mesma abertura precoce em outras missões:** `caverna-dos-cogumelos-cantores`, `labirinto-dos-espelhos-quebrados`
-  e `minas-do-rei-sem-sombra` têm `molde.escolha.marco`, mas o marco credita por outro caminho. A trava "escolha só no
-  passo da vez" vale só para `escolha_resolvida` (só a Longa Geada usa). Se essas também devem esperar o passo,
-  é outra frente.
-- **Chefe atacado de longe:** na sonda, "Ataco o Rimo-Pardo" na Ponte de gelo (antes do altar) abriu combate. É o
-  atalho ao chefe que o motor já permite de propósito (`app/engine/chefe.py`, `atalhoChefe*`). Não mexi.
-- **`docs/mapa-do-que-falta.md`:** o item precisa do número do PR, que a mesa ainda vai abrir. Fica para a mesa
-  marcar no PR.
-- **Pacote do importador:** não está nesta máquina. Os JSON foram regenerados pelas funções do importador sem
-  passar pelos assets. Na próxima regeração com `--pacote`, nada muda além do que está aqui.
+- **`checar-arvore-responsiva.mjs`:**
+  - O "toque fora" caía a poucos px de um nó, e o touch adjustment do Chromium puxava o toque para o nó (o
+    `pointerdown` chegava em `arv-toque`). Reproduzi em 892×412. Agora o ponto vazio exige 24 px de folga em volta.
+  - A centragem mede a foto contra o meio do palco (≤ 2 px), no lugar do meio das raízes.
+  - Novos: os 11 nomes sem cruzar outro nome ou selo; a opacidade dos ramos; o painel da Via (toque, arrasto, Enter,
+    voltar).
+- **`checar-arvore.mjs`:** conta 11 selos.
+- **`checar-arvore-sem-via.mjs`:** na primeira rodada, um `page.screenshot` estourou 8 s depois de todos os OK; a
+  segunda rodada passou inteira. Parece intermitente; o checador não foi mexido.
+
+## Notas para a mesa
+
+- O commit `9e404125` fala em `ESPACO` 112 e anel 360; os valores finais (108 e 300) estão no `5fe9fdc6`.
+- No computador, uma janela de 1366 trocada por 768×1366 **depois de um arrasto** volta ao centro. No celular, o
+  ponto escolhido fica. Computador não gira, e está fora do pedido, que é a vista de abertura: o
+  `checar-arvore-centro` só cobra esse item no celular.
+- O `docs/mapa-do-que-falta.md` não tem item da Árvore: não havia o que marcar.
+- Este `RESUMO.md` substitui o da frente anterior (#475), que tinha entrado na main.
