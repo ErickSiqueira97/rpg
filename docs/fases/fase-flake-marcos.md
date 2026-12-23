@@ -31,5 +31,7 @@ Sem push e sem PR (a mesa publica).
       `test_marcos_classe`, `test_marcos_classe_altos`, `test_engine`) com `-n auto`, 3 vezes: 55 passed nas três.
 - [x] Vizinhança em worker único e ordem fixa (`-n 1 -p no:randomly`): 55 passed.
 - [x] Prova 3: `ruff check tests/conftest.py` limpo.
-- [ ] Suíte inteira com `-n auto` (garantir que nenhum teste dependia do segredo vazado).
-- [ ] RESUMO.md.
+- [x] Suíte inteira com `-n auto` (4 núcleos): 6628 passed, 42 skipped, 1 failed. A falha é
+      `test_carga.py::test_cem_jogadores_simultaneos` (p95 45,6 s > 30 s, teste de tempo com a máquina saturada);
+      sozinho passa (1 passed, 32 s). Sem relação com o rng: nenhum teste dependia do segredo vazado.
+- [x] RESUMO.md.
