@@ -11,7 +11,7 @@
 // nenhuma fileira rolando de lado, cada linha centrada; (c) a teia ocupando a largura e a altura que sobram, sem vão
 // abaixo dos filtros; e o ciclo inteiro: abrir → girar → mover, aproximar, buscar, carta, Aprender/Usar → fechar →
 // desvirar, com a página, a aba, a folha da missão e a rolagem voltando como estavam.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite python scripts/ux/semear_arvore.py http://127.0.0.1:8765 ux_resp > /tmp/ux-arvore-resp.json
 //   node scripts/ux/checar-arvore-responsiva.mjs /tmp/ux-arvore-resp.json [pasta-de-capturas]
 // O que o Chromium do checador não prova (o giro físico da tela e a recusa real do Safari) fica como prova de

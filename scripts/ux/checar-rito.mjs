@@ -8,7 +8,7 @@
 //     dentro da ficha. (Antes da correção, o clique cumpria o rito do fichaAtual e trocava a ficha.)
 //   - nenhum erro de JavaScript.
 // Servidor local, modo falso e banco temporário (a semente ajusta a ficha direto no banco, como o jogo grava):
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   RITO_DB=/tmp/rpg-ci.sqlite node scripts/ux/checar-rito.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
