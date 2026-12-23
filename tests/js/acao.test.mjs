@@ -35,7 +35,7 @@ class Elemento {
   get texto() { return this.children.map((c) => c.textContent).filter(Boolean).join(" "); }
 }
 
-function montar(enviarTurno, mesaPendente) {
+function montar(enviarTurno, mesaPendente, extra = {}) {
   const doc = { createElement: (tag) => new Elemento(doc, tag) };
   const form = new Elemento(doc, "form");
   const campo = new Elemento(doc, "textarea");
@@ -45,7 +45,7 @@ function montar(enviarTurno, mesaPendente) {
   aviso.hidden = true;
   const avisoDado = new Elemento(doc, "p");
   avisoDado.hidden = true;
-  const envio = criarEnvioDeAcao({ form, campo, botao, aviso, avisoDado, outros: [comecar], enviarTurno, mesaPendente });
+  const envio = criarEnvioDeAcao({ form, campo, botao, aviso, avisoDado, outros: [comecar], enviarTurno, mesaPendente, ...extra });
   // Como no navegador: clicar num botão de envio desabilitado não submete o formulário.
   const clicarAgir = () => { if (!botao.disabled) form.dispatch("submit"); };
   const apertarEnter = () => campo.dispatch("keydown", { key: "Enter", shiftKey: false });
@@ -197,4 +197,41 @@ test("com o d20 pendente, o aviso acima do campo diz \"Role o dado para continua
   terminar({ ok: true });
   await tick();
   assert.equal(t.aviso.hidden, true);
+});
+
+test("envio direto (sugestão) trava via aoTravar, preserva o rascunho e reenvia a mesma ação se falhar", async () => {
+  const travas = [];
+  const chamadas = [];
+  let terminar;
+  let falhar = true;
+  const t = montar(
+    (payload) => {
+      chamadas.push(payload);
+      if (falhar) return new Promise((r) => { terminar = r; });
+      return Promise.resolve({ ok: true });
+    },
+    () => false,
+    { aoTravar: (sim) => travas.push(sim) },
+  );
+  t.campo.value = "meu rascunho";
+  t.envio.enviar({ texto: "Observo o lugar com atenção." });
+  // Segundo toque rápido enquanto a ação está em curso é bloqueado.
+  t.envio.enviar({ texto: "Avanço com cuidado." });
+  assert.deepEqual(travas, [true]);
+  assert.equal(chamadas.length, 1);
+  assert.equal(t.campo.value, "meu rascunho");
+  terminar({ ok: false, mensagem: "Sem conexão." });
+  await tick();
+  assert.deepEqual(travas, [true, false]);
+  assert.equal(t.campo.value, "meu rascunho", "falha no envio direto não mexe no campo");
+  const tentar = t.aviso.children.find((c) => c.tagName === "button");
+  assert.ok(tentar);
+  falhar = false;
+  tentar.dispatch("click");
+  await tick();
+  assert.deepEqual(chamadas, [
+    { texto: "Observo o lugar com atenção." },
+    { texto: "Observo o lugar com atenção." },
+  ], "Tentar de novo reenvia a sugestão, não o texto do campo");
+  assert.equal(t.campo.value, "meu rascunho", "sucesso do envio direto não apaga rascunho diferente");
 });

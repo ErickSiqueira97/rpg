@@ -30,9 +30,11 @@ def test_narracao_e_mecanica_nao_usam_innerhtml():
         assert "innerHTML" not in corpo, funcao
 
 
-def test_atalhos_so_preenchem_o_campo_e_nao_enviam():
+def test_atalhos_enviam_direto_sem_passar_pelo_campo():
     corpo = _bloco("function atualizarAtalhos", "\n}\n")
-    assert "campo.value = ideia.texto" in corpo
+    assert "envioDeAcao.enviar({ texto })" in corpo
+    assert "campo.value = ideia.texto" not in corpo
+    assert "envioDeAcao.preencher" not in corpo
     assert "requestSubmit" not in corpo and "enviarTurno" not in corpo
 
 
