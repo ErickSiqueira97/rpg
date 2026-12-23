@@ -740,6 +740,8 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   body:has(#auth:not([hidden])) > footer { padding-bottom: 1rem; }
 }
 /* Rodapé SRD: um link "Licença SRD" que abre o crédito completo, em vez de 3 linhas em toda tela. */
+/* A Loja integrada já apresenta estes mesmos créditos no fim da vitrine. */
+body:has(#lobby > #loja-dialog[open][data-modo="tela"]) > footer > .credito-srd-dobra { display: none; }
 footer .credito-srd-dobra { margin: 1rem 0 0.4rem; }
 /* A mesma dobra dentro da Loja e do Bestiário (SRD 5.2.1, Etapa 0): os diálogos cobrem o rodapé da página. */
 .credito-srd-local { margin: 1rem 0 0.2rem; }
