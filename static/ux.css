@@ -906,7 +906,7 @@ body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 
   }
   dialog.confirmar[open] {
     position: fixed; inset: auto 0 0 0; width: 100vw; max-width: none; max-height: 90dvh; margin: 0; overflow-y: auto;
-    border-width: 1px 0 0; border-radius: 0.9rem 0.9rem 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
     animation: ux-folha-sobe 180ms ease-out;
   }
 }
@@ -1734,9 +1734,47 @@ dialog.folha-baixo .folha-baixo-corpo > :first-child { margin-top: 0; }
 dialog.folha-baixo .folha-baixo-corpo > :last-child { margin-bottom: 0; }
 @media (max-width: 40rem) {
   dialog.folha-baixo[open] { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; margin: 0;
-    border-width: 2px 0 0; border-radius: 1rem 1rem 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); animation: folha-sobe 220ms ease-out; }
+    border-width: 2px 0 0; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); animation: folha-sobe 220ms ease-out; }
   dialog.folha-baixo .folha-baixo-alca { display: block; position: sticky; top: 0; z-index: 3; width: 2.5rem; height: 0.3rem; margin: 0.45rem auto 0; border-radius: 999px; background: var(--filete); }
-  dialog.folha-baixo .folha-baixo-topo { padding-top: 0.45rem; }
+  dialog.folha-baixo .folha-baixo-topo {
+    margin: 0 -1rem 0.75rem; padding: 0.5rem 1rem; align-items: center;
+  }
+}
+/* Folhas inferiores. Só os cantos livres são arredondados. Cada painel mantém
+   o próprio limite de altura, a área de rolagem e os controles de fechar. */
+body {
+  --folha-raio: var(--raio, 8px);
+  --folha-cantos: var(--folha-raio) var(--folha-raio) 0 0;
+  --folha-titulo: 400 var(--fs-xl)/1.2 var(--titulo);
+}
+@media (max-width: 40rem) {
+  dialog:is(.folha-baixo, .confirmar, .tec-folha)[open],
+  .gravura :is(.inventario, .loja-runas, .mp)[data-selecionado="true"] :is(.inv-detalhes, .loja-detalhe, .mp-painel):not([data-vazio="true"]) {
+    border-radius: var(--folha-cantos);
+  }
+  dialog.folha-baixo .folha-baixo-topo h2, dialog.confirmar[open] h2,
+  dialog.tec-folha .tec-det-nome, .gravura [data-selecionado="true"] :is(.inv-det-nome, .mp-titulo) {
+    font: var(--folha-titulo); overflow-wrap: anywhere;
+  }
+  dialog.confirmar .confirmar-acoes, dialog.folha-baixo .rk-folha-opcoes { gap: 0.5rem; }
+  dialog:is(.folha-baixo, .confirmar, .tec-folha)[open] button:not(.fechar-x),
+  [data-selecionado="true"] :is(.inv-det-acoes, .loja-detalhe, .mp-painel) button:not(.fechar-x) {
+    min-height: var(--toque); border-radius: var(--folha-raio);
+  }
+}
+@media (width < 48rem) {
+  dialog:is(.hud-menu, .hud-sem-turnos)[open] { border-radius: var(--folha-cantos); }
+  dialog:is(.hud-menu, .hud-sem-turnos)[open] h2 { font: var(--folha-titulo); overflow-wrap: anywhere; }
+  dialog:is(.hud-menu, .hud-sem-turnos)[open] button { min-height: var(--toque); border-radius: var(--folha-raio); }
+}
+@media (max-width: 59.99rem) {
+  .tela-jogo .coluna-painel { border-radius: var(--folha-cantos); padding-inline: 1rem; }
+  .tela-jogo .coluna-painel [role="tab"] { border-radius: var(--folha-raio); }
+}
+@container arvore (width < 56rem) {
+  .arvore .arv-carta { border-radius: var(--folha-cantos); padding: 1rem; gap: 0.5rem; }
+  .arvore .arv-carta h3 { font: var(--folha-titulo); }
+  .arvore .arv-carta-acoes button { min-height: var(--toque); border-radius: var(--folha-raio); }
 }
 @keyframes folha-sobe { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { dialog.folha-baixo[open] { animation: none; } }
