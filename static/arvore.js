@@ -9,6 +9,9 @@
 //   montar(host, { personagemId, modo, pe, alvo, escrever, bloqueado, voltar, avisar, aoMudar }) → Promise
 //   desenharSelo(spec, raio) → <g> SVG do selo (a teia e a carta usam o mesmo desenho)
 //   origemDoDom(dom) → "Dom de classe (corpo)", etc. (static/tela-jogo.js, na lista sem a flag, segue a mesma regra)
+// Ícone pintado (docs/fases/fase-icones-tecnicas-arvore.md): o nó com `icone` (URL que o servidor só manda quando
+// static/img/tecnicas/<id>.webp existe) mostra a pintura no lugar da gravura; moldura e anel de estado ficam. Sem
+// `icone`, ou se a imagem falhar, o nó é o selo desenhado de sempre.
 
 // Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
 function rotuloRunas(n) {
@@ -101,9 +104,23 @@ function h(tag, props, filhos) {
 }
 
 function defs() {
-  return s("defs", {}, Object.entries(GRAVURAS).map(([nome, d]) => s("symbol", { id: "arv-g-" + nome, viewBox: "0 0 24 24" }, [
+  return s("defs", {}, [...Object.entries(GRAVURAS).map(([nome, d]) => s("symbol", { id: "arv-g-" + nome, viewBox: "0 0 24 24" }, [
     s("path", { d, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
-  ])));
+  ])), s("clipPath", { id: "arv-recorte-icone", clipPathUnits: "objectBoundingBox" }, [s("circle", { cx: 0.5, cy: 0.5, r: 0.5 })])]);
+}
+
+// A pintura dentro do miolo, recortada no círculo e um pouco menor que ele: o traço do anel (estado, seleção,
+// foco) continua por cima, à vista. Se o arquivo falhar, a pintura sai e o selo desenhado entra no lugar.
+function iconeNoMiolo(n, r) {
+  const lado = 2 * (r - 2);
+  const img = s("image", { class: "arv-icone", href: n.icone, x: (-lado / 2).toFixed(1), y: (-lado / 2).toFixed(1),
+    width: lado.toFixed(1), height: lado.toFixed(1), "clip-path": "url(#arv-recorte-icone)", preserveAspectRatio: "xMidYMid slice" });
+  img.addEventListener("error", () => {
+    const g = img.parentNode;
+    img.remove();
+    if (g && n.selo) g.append(desenharSelo(n.selo, r).querySelector(".arv-selo"));
+  }, { once: true });
+  return img;
 }
 
 function gravura(familia, lado, x, y, extra) {
@@ -209,7 +226,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=6" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=7" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -458,6 +475,10 @@ class Teia {
       // A14: sem a gravura da técnica; só a marca do caminho.
       g.append(s("path", { class: "arv-moldura", d: moldura(n.selo ? n.selo.moldura : "anel", r) }), s("circle", { class: "arv-miolo", r }),
         s("path", { class: "arv-marca-caminho", d: "M0 -4l4 4-4 4-4-4z" }));
+    } else if (n.icone) {
+      g.append(s("path", { class: "arv-moldura", d: moldura(n.selo ? n.selo.moldura : "anel", r) }), s("circle", { class: "arv-miolo", r }),
+        iconeNoMiolo(n, r));
+      g.dataset.icone = "";
     } else if (n.selo) {
       g.append(...desenharSelo(n.selo, r).childNodes);
     }
@@ -951,6 +972,19 @@ class Teia {
   arteDaCarta(n) {
     const caixa = h("div", { className: "arv-carta-arte" });
     caixa.dataset.via = n.tronco;
+    if (n.icone && n.estado !== "caminho") {
+      // A pintura grande na carta; se falhar, a carta volta ao selo desenhado (nunca imagem quebrada).
+      const img = h("img", { src: n.icone, alt: "", decoding: "async", width: 256, height: 256 });
+      img.addEventListener("error", () => { delete caixa.dataset.icone; caixa.replaceChildren(this.seloDaCarta(n)); }, { once: true });
+      caixa.dataset.icone = "";
+      caixa.append(img);
+      return caixa;
+    }
+    caixa.append(this.seloDaCarta(n));
+    return caixa;
+  }
+
+  seloDaCarta(n) {
     const svg = s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" });
     const g = s("g", { class: "arv-no", "data-via": n.tronco, "data-estado": n.estado === "travado" ? "disponivel" : n.estado });
     if (n.estado === "caminho") {
@@ -960,8 +994,7 @@ class Teia {
       g.append(...desenharSelo(n.selo, 26).childNodes);
     }
     svg.append(g); // as gravuras vêm do <defs> da teia (mesmo documento): ids únicos
-    caixa.append(svg);
-    return caixa;
+    return svg;
   }
 
   conteudoDaCarta(n) {
