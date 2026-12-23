@@ -1,7 +1,8 @@
 # Torre Infinita — PR 03: o combate solo (`app/torre_motor.py`)
 
-Documento vivo da frente (fonte da verdade do andamento). Branch `caju/torre-pr03-combate-solo`, base: o commit
-de merge que a mesa preparou (PR 02 `71e1d51` + PR 01 mergeado por cima, `49568cc`). Passo 3 do checklist do
+Documento vivo da frente (fonte da verdade do andamento). Branch `caju/torre-pr03-combate-solo`, base original: o
+commit de merge que a mesa preparou (PR 02 `71e1d51` + PR 01 mergeado por cima, `49568cc`). **Rebaseada em 22/12
+sobre a main `412f891`** (PRs 01 e 02 já mergeados, #402 e #408): ver "Rebase sobre a main" no fim. Passo 3 do checklist do
 Astra (Missão 9), complexidade média. Sem interface e sem rota pública (entrada na Torre é o PR 11).
 
 ## Fontes
@@ -129,3 +130,25 @@ Astra (Missão 9), complexidade média. Sem interface e sem rota pública (entra
    Isso é do Store com qualquer leitor, não da Torre. No teste do R13, a foto do banco é tirada depois dessa leitura.
 9. `docs/mapa-do-que-falta.md` não tem item da Torre (como nos PRs 01/02), então não há `[x]` para marcar.
 10. Sem push e sem PR, como pediu a frente. O doc da fase foi o primeiro commit.
+
+## Rebase sobre a main (22/12, conta 3, preparo do comboio)
+
+- Base nova: `origin/main` `412f891` (#436). O PR 02 entrou por squash (`549866b`), então foram transplantados só os
+  5 commits deste PR (`git rebase --onto origin/main 49568cc`). **Sem conflito textual**: o PR só cria
+  `app/torre_motor.py`, `tests/test_torre_motor.py` e este documento.
+- Conferência semântica do que a main mudou no caminho que o motor usa (`resolve`, `chefe`, `combate_vivo`, `story`):
+  - Os ganchos novos do `chefe.py` (`abordagem_ao_chefe`, `passagem_barrada`/`barra_a_passagem`) e a conclusão do
+    Farol em `story.py` só agem com `roteiroId`; o mundo da Torre não tem `roteiroId` (R13), então não mudam a luta.
+  - `combate_vivo.opcoes_de_combate` ganhou a `nota` de negociar contra chefe final; o guardião é `final`, mas a
+    Torre não monta opções neste PR (interface é o PR 11). Só informativo.
+  - Pergaminhos de uso único (#432): o mundo da Torre entra com inventário vazio; sem efeito.
+  - A main ganhou `app/mesa_escala.py`, mas segue sem `tests/test_mesa_escala.py` (a nota acima continua valendo).
+- Verificação (venv-verif, `TMPDIR=../tmp-testes`):
+  - Torre (motor, store, catálogo): **51 verdes, 17 pulados** (casos PG do store, sem URL).
+  - Vizinhança (35 arquivos: Torre, engine, chefe, combate, duelo/duelos, bestiário, guilda, mesas/grupo, Farol,
+    pergaminho): **622 verdes, 17 pulados** com `-n 4`.
+  - `ruff check app tests`: limpo. `python scripts/catraca.py`: exit 0 (54 funções acima de 12, mypy do motor 0).
+  - PG não rodado nesta passada: o cluster local sumiu com o restart do ambiente e este PR não toca o
+    `torre_store` nem tem caso PG próprio; o job PG do CI cobre.
+- Sem push e sem merge: a mesa confere e empurra para `caju/torre-pr03-combate-solo` (force-with-lease contra
+  `e4a0134`).
