@@ -70,7 +70,7 @@ momento continua igual. **Gate do dono.**
 | `static/vida-nivel.js` + `.css` (novos, tardios) | o momento: título, dado (silhueta por faces), rolagem encenada, conta do servidor, PV antes/depois, sequência por nível; Esc adia; movimento reduzido sem giro |
 | `static/app.js` | `momentoDaVida` depois do turno (forçado), ao voltar à missão, no saguão e pela mesa; HUD e painel sobem o PV na hora; o selo "Nível N!" cede ao momento quando há rolagem |
 | `static/grupo.js` | a mesa abre o momento quando o topo traz pendência |
-| `static/ux.css` | no celular, o momento é folha que sobe de baixo (como as confirmações), não tela cheia |
+| `static/vida-nivel.css` | no celular, o momento é folha que sobe de baixo (como as confirmações), não tela cheia; a regra mora no módulo tardio e vence a de `ux.css` por especificidade (primeira tela intocada) |
 | `scripts/ux/checar-vida-nivel.mjs` (novo) | o playtest de tela |
 | testes | `tests/test_nivel_rolagem_vida.py` (novo); `test_racas_na_faixa`, `test_playtest_1512` e o stub de `tests/js/entrada-saguao` acompanham a regra nova (nenhuma asserção enfraquecida: a de "valor fixo" virou a do dado, e a de PV igual ao `blank_sheet` virou "reconta = soma das rolagens") |
 
@@ -95,7 +95,12 @@ momento continua igual. **Gate do dono.**
 - Playtest `checar-vida-nivel.mjs` (servidor falso, 8793): **53/53 OK**. Prints em
   `tmp-testes/vida-nivel/`: `vida-missao-{antes,depois,segue}-{360x640,412x892}.png`,
   `vida-saguao-{antes,nivel2,fim}-{412x892,1366x768}.png`.
-- Suíte completa: ver "Andamento".
+- Suíte completa (`pytest -n 10 --dist loadfile tests/`, head `0ae3983d`): **6380 passed, 42 skipped, 2 failed**.
+  `test_ux5_celular::test_modais_em_tela_cheia...` pegou o seletor do `ux.css` que eu tinha mudado: corrigido na
+  causa (a regra saiu do `ux.css` e foi para o `vida-nivel.css`), teste verde sem alteração.
+  `test_carga::test_cem_jogadores_simultaneos` (p95 48 s sob a suíte paralela): flake de carga conhecido desta máquina;
+  sozinho passa (31 s). Rodados de novo depois da correção: `test_ux5_celular`, `test_peso_do_front`, `test_csp_estilo`,
+  `test_cota_estaticos`, `test_carga` verdes; checador 53/53 de novo.
 
 ## Fora desta frente (nomeado)
 
@@ -104,4 +109,28 @@ momento continua igual. **Gate do dono.**
 
 ## Andamento
 
-- 23/12: passos 1 a 7 concluídos; suíte completa rodando (resultado abaixo).
+- 23/12: passos 1 a 7 concluídos; suíte completa e checador verdes (ver Provas). **Sem push**: a mesa publica.
+
+## PR (pronto para a mesa abrir)
+
+**Título:** Subida de nível com rolagem de vida: o jogador rola o dado e o ganho entra no PV máximo e no atual
+
+**Corpo:**
+
+Pedido do Erick (23/12), a partir do relato de jogador (nível 2 no meio do jogo: PV máximo 11 → 18, atual parado em 5).
+
+- Ao subir de nível, em qualquer lugar, abre "Você subiu para o nível N — rode o dado para subir sua vida"; o jogador
+  rola o dado da classe; o ganho entra **na hora** no PV máximo e no PV atual das missões em andamento (sem passar do
+  máximo), inclusive no meio da batalha. Várias subidas: uma rolagem por nível. Fechou no meio: a pendência fica na
+  ficha e o momento volta. O turno não espera a rolagem.
+- Documento da fase: `docs/fases/fase-nivel-rolagem-vida.md`.
+
+**Divergência do plano (gate do Erick):** o desenho supunha que o sistema já rolava o dado. Não rolava: o ganho era
+**média fixa** (`dv // 2 + 1` + Vigor + Robustez, mínimo 1). Mantive a conta peça por peça e troquei só a média pela
+face rolada. Efeito: o valor esperado cai 0,5 PV por nível (d10: 6 → 5,5) e há variação entre heróis. Voltar à média
+com o momento intacto é trocar uma linha em `hp_per_level`.
+
+Provas: testes focados novos (`tests/test_nivel_rolagem_vida.py`), suíte completa, `ruff`, catraca, node 329/329 e o
+checador `scripts/ux/checar-vida-nivel.mjs` 53/53 em 360×640, 412×892 e 1366×768.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

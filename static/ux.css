@@ -900,11 +900,11 @@ body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 
 #lobby:has(#tela-herois[hidden]) #boas-vindas, #lobby:has(#tela-herois[hidden]) .pendencias:has(.pendencia-continuar) { display: none; }
 /* Modais no celular: janelas de conteúdo em tela cheia; confirmações sobem de baixo (bottom sheet). */
 @media (max-width: 40rem) {
-  dialog.perfil:not(.confirmar):not(.loja):not(.vida-nivel)[open] {
+  dialog.perfil:not(.confirmar):not(.loja)[open] {
     position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0;
     border: 0; box-shadow: none; overflow-y: auto; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
   }
-  dialog.confirmar[open], dialog.vida-nivel[open] {
+  dialog.confirmar[open] {
     position: fixed; inset: auto 0 0 0; width: 100vw; max-width: none; max-height: 90dvh; margin: 0; overflow-y: auto;
     border-width: 1px 0 0; border-radius: 0.9rem 0.9rem 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
     animation: ux-folha-sobe 180ms ease-out;
