@@ -62,9 +62,17 @@ regra do desenho) — divergência nomeada; se o texto do Astra numerar diferent
 
 - [x] 0. Mapeamento: topo atual (barra-superior + `#jogo .topo` + `#cena-estado`), mesa (`grupo.js`,
   `meuTopo`/`meuMundo`), #403 (`caju/mesa-espelho-topo`, ainda fora da main), #424 (saldo), #427 (licença).
-- [ ] 1. Módulo `hud-missao.js/.css` (HUD, faixa, PE, menu, turnos) + teste JS das regras puras.
-- [ ] 2. Solo ligado (`app.js`): abrir missão, fim de turno, cota esgotada, diálogo.
-- [ ] 3. Mesa ligada (`grupo.js`): mesma barra, seção Mesa, limite de turnos sem abandono.
+- [x] 1. Módulo `hud-missao.js/.css` (HUD, faixa, PE, menu, turnos) + `tests/js/hud-missao.test.mjs` (regras
+  puras: abreviar, crítico, último turno, janela de iniciativa, NPC em conversa) — 5/5.
+- [x] 2. Solo ligado (`app.js`): `carregarHudMissao` (tardio), `hudSolo` no `atualizarCena` e depois da ficha no
+  `done`; `mostrarCota` → aviso do último turno; evento `cota`/`limite_ia` → painel sem turnos; `contextoDaCena`
+  (combate/diálogo, usado também pela mesa).
+- [x] 3. Mesa ligada (`grupo.js`): `hudMesa` a cada resposta; `data-em-jogo` só em ativo/encerrado; seção Mesa
+  (Participantes, Iniciativa, Info); `d.limiteIa` → painel uma vez por mesa; voltar = `#grupo-voltar` (não sai).
+- [~] 5. Checador (1ª rodada, 22/12): tudo OK menos altura +1 px (borda fora do box → `box-sizing: border-box`) e
+  uma regex do próprio checador (texto do HUD sem espaços). Corrigidos; 2ª rodada pendente.
+- NOTA de ambiente: `/tmp` (tmpfs 512 MB) está 100% cheio por `/tmp/pytest-of-root` (466 MB, de outras sessões,
+  não apagado). Rodar tudo com `TMPDIR`/`TMPPREFIX` em `tmp-testes` e sem heredoc.
 - [ ] 4. Testes de guarda (python) + versões `?v=` acompanhadas em todas as páginas/testes.
 - [ ] 5. Checador `scripts/ux/checar-hud-missao.mjs` nas 3 vistas provando HUD-01..25; `checar-hud.mjs` atualizado.
 - [ ] 6. Verificação da casa: testes focados + ruff + catraca; RESUMO.

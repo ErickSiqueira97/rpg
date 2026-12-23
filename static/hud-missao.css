@@ -34,7 +34,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
   --hud-altura: 56px;
   position: sticky; top: 0; z-index: 60; flex: none;
   margin: 0 calc(-1 * var(--respiro, 1rem));
-  height: var(--hud-altura);
+  height: var(--hud-altura); box-sizing: border-box;
   background: #1d160d; color: #ecdfc4;
   border-bottom: 1px solid #3a2f22;
   font-family: var(--texto, Georgia, serif);
