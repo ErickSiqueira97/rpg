@@ -1698,6 +1698,46 @@ function carregarTardio(src) {
   return scriptsTardios[src];
 }
 window.rpgCarregarTardio = carregarTardio;
+
+// Pedido do Erick (23/12): nível novo com o PV pendente abre o momento de rolar o dado de vida (static/vida-nivel.js,
+// baixado só quando há pendência). Não trava o turno: o servidor já resolveu o turno; a rolagem é um pedido à parte.
+const VIDA_NIVEL_JS = "/static/vida-nivel.js?v=1";
+function temVidaPendente(ficha) {
+  const p = ficha && ficha.ficha && ficha.ficha.vidaPendente;
+  return Array.isArray(p) && p.length > 0;
+}
+function momentoDaVida(ficha, forcar = false) {
+  if (!temVidaPendente(ficha)) return Promise.resolve({ rolou: false });
+  const naMissao = !jogoEl.hidden && sagaId;
+  return carregarTardio(VIDA_NIVEL_JS)
+    .then(() => window.rpgVidaNivel.abrir(ficha, { api, forcar, sagaId: naMissao ? sagaId : "", aoRolar: aplicarVidaRolada }))
+    .catch(() => ({ rolou: false }));
+}
+// Mesa em grupo (static/grupo.js): o topo da mesa avisa a pendência; a ficha vem daqui. Uma busca por vez, e
+// nenhuma enquanto o momento está aberto ou o jogador o fechou nesta visita.
+let vidaDaMesaBuscando = false;
+window.rpgMomentoDaVida = (personagemId) => {
+  if (vidaDaMesaBuscando || !personagemId) return;
+  if (window.rpgVidaNivel && window.rpgVidaNivel.ocupado(personagemId)) return;
+  vidaDaMesaBuscando = true;
+  api("/api/personagens")
+    .then((fichas) => momentoDaVida(fichas.find((f) => f.id === personagemId)))
+    .catch(() => {})
+    .finally(() => { vidaDaMesaBuscando = false; });
+};
+function aplicarVidaRolada(resposta) {
+  const nova = resposta && resposta.personagem;
+  if (nova && fichaAtual && fichaAtual.id === nova.id) fichaAtual = Object.assign({}, nova, { detalhamento: fichaAtual.detalhamento || nova.detalhamento });
+  if (nova && Array.isArray(fichasAtuais)) fichasAtuais = fichasAtuais.map((f) => (f.id === nova.id ? nova : f));
+  const daqui = ((resposta && resposta.missoes) || []).find((m) => m.sagaId && m.sagaId === sagaId);
+  if (daqui && mundoAtual && !jogoEl.hidden) {
+    // O PV da missão sobe na hora: o HUD mostra o "+N PV" junto da barra e o painel relê a ficha.
+    mundoAtual.vida = daqui.vida;
+    mundoAtual.vidaMax = daqui.vidaMax;
+    hudSolo(mundoAtual);
+    atualizarFichaAventura().catch(() => {});
+  }
+}
 const BESTIARIO_JS = "/static/bestiario.js?v=2";
 
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
@@ -2215,6 +2255,13 @@ async function carregarFichas() {
   // Boas-vindas só para quem ainda não tem herói (UX5-02, R6): com herói, o card de retomada guia.
   if (fichas.length) document.querySelector("#boas-vindas").hidden = true;
   if (fichas.length) carregarAmigosOnline().catch(() => {});
+  // Subiu de nível e não rolou a vida (fechou a tela, subiu na mesa): o momento volta no saguão. Na entrada do jogo o
+  // saguão ainda está escondido (abrirJogo o mostra no fim): vale "fora da missão, do duelo e da mesa".
+  if (jogoEl.hidden && document.querySelector("#duelo").hidden && document.querySelector("#grupo-mesa").hidden) {
+    const escolhida = ativas.find((ficha) => ficha.id === cidadePersonagemId) || ativas.find(temVidaPendente);
+    momentoDaVida(temVidaPendente(escolhida) ? escolhida : ativas.find(temVidaPendente))
+      .then((r) => { if (r && r.rolou) carregarFichas().catch(() => {}); });
+  }
   return fichas;
 }
 
@@ -4416,6 +4463,7 @@ async function abrirSaga(id, opcoes = {}) {
   const ultimo = logEl.lastElementChild;
   logEl.scrollTop = ultimo ? Math.max(0, ultimo.offsetTop - logEl.offsetTop - 8) : 0;
   logEl.focus({ preventScroll: true });
+  momentoDaVida(fichaAtual);  // voltou à missão com a vida do nível ainda por rolar
 }
 
 function textoObjetivo(data) {
@@ -6657,7 +6705,8 @@ function momentosDoTurno(antes, depois, nivelAntes) {
   carregarTardio(RECOMPENSA_JS).then(() => {
     if (!window.rpgRecompensa) return;
     if (critico) rpgRecompensa.critico(nova.tipo === "ataque" ? "o golpe dobra os dados" : "20 natural");
-    if (subiu) rpgRecompensa.nivel({ para: Number(fichaAtual.nivel), destravou: [] }, fichaAtual.nome);
+    // Com a vida por rolar, quem anuncia o nível é o momento do dado (momentoDaVida), não o selo.
+    if (subiu && !temVidaPendente(fichaAtual)) rpgRecompensa.nivel({ para: Number(fichaAtual.nivel), destravou: [] }, fichaAtual.nome);
   }).catch(() => {});
 }
 
@@ -6726,6 +6775,8 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         }
         momentosDoTurno(contexto.mundoAntes, data.mundo, nivelAntes);
         hudSolo(mundoAtual);  // PV e XP confirmados pelo servidor: o HUD mostra "−17 PV" / "+40 XP" junto da barra
+        // Subiu de nível neste turno (ou ficou devendo a rolagem): o momento do dado de vida, sem esperar por ele.
+        momentoDaVida(fichaAtual, true);
         if (data.cota) mostrarCota(Object.assign({ diasDeTeste: cotaAtual && cotaAtual.diasDeTeste }, data.cota));
         if (String((data.mundo || {}).objetivoStatus || "").startsWith("conclu")) atualizarTopo();  // Fase 2, item 9
         document.querySelector("#comecar").hidden = true;
