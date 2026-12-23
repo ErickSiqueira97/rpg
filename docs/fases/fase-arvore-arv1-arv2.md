@@ -9,10 +9,10 @@ ARV3 a ARV6 ficam fora (outras frentes ou gates). Nenhuma cor de Via muda.
 | Passo | Estado | Commit |
 |---|---|---|
 | 1. Doc da fase | feito | este commit |
-| 2. Medição de antes (cor do `h4` dos Dons, contraste do `arv-carta-meta`, título) e prints | a fazer | |
-| 3. ARV1: especificidade do `h4` dos Dons + `arv-carta-meta` em AA | a fazer | |
-| 4. ARV2: acento do título sem corte | a fazer | |
-| 5. Provas (checadores, pytest, ruff, catraca, prints de depois) e RESUMO.md | a fazer | |
+| 2. Medição de antes (cor do `h4` dos Dons, contraste do `arv-carta-meta`, título) e prints | feito | (fora do repo) |
+| 3. ARV1: especificidade do `h4` dos Dons + `arv-carta-meta` em AA | feito | `f853d4ed` |
+| 4. ARV2: acento do título sem corte | feito | `709f446e` |
+| 5. Provas (checadores, pytest, ruff, catraca, prints de depois) e RESUMO.md | em andamento | |
 
 ## Divergências do plano
 
