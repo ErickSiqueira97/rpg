@@ -284,6 +284,17 @@ def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | Non
     return str(obj.get("pendente") or "")
 
 
+def objetivo_guardado(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> bool:
+    """O nó do marco guarda uma descoberta (tem "pendenteRevelado") e ela ainda não saiu: até lá, além do texto
+    neutro, o Diário e o painel não mostram o lugar nem o "como" do marco (A Longa Geada: o altar, o chefe e o
+    Lume de Degelo; relato do Bambu, 23/12). Mesma régua de pendente_visivel."""
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    for obj in (dados or {}).get("objetivos") or []:
+        if obj.get("marco") == chave and obj.get("pendenteRevelado"):
+            return pendente_visivel(obj, progresso, mundo) == str(obj.get("pendente") or "")
+    return False
+
+
 def revelacao_ativa(dados: dict, progresso: dict | None = None) -> dict | None:
     """A revelação do mapa (campo "revelacao" do JSON): no momento em que o marco dela é CUMPRIDO (não pulado),
     o mapa troca de fundo (a arte com a figura revelada) e a névoa se abre na clareira declarada. Ex.: a mesa do

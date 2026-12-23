@@ -3,7 +3,7 @@
  "carta": 0,
  "titulo": "A Longa Geada de Vau das Candeias",
  "lugar": "Vau das Candeias, a vila das velas, e a serra gelada acima dela",
- "objetivo": "Subir a serra atrás do inverno que não parte de Vau das Candeias, atravessar a bruma, a neve e a Garganta Branca, achar o que segura a geada no Altar de Gelo e decidir o destino do inverno e da vila.",
+ "objetivo": "Subir a serra atrás do inverno que não parte de Vau das Candeias, atravessar a bruma, a neve e a Garganta Branca, descobrir o que segura a geada lá em cima e decidir o destino do inverno e da vila.",
  "cenas": [
   "Vau das Candeias vive de acender velas para quem cruza a serra. Há um mês o degelo devia ter chegado e não chegou: o rio continua pedra, a lenha acaba e os velhos dizem que o inverno \"ficou preso lá em cima\".",
   "Na orla do bosque, a bruma desce da serra e traz a matilha: lobos brancos e magros que só se veem quando já estão perto, de olhos cor de gelo. Eles não caçam para comer; cercam quem sobe e tentam fazê-lo voltar.",
@@ -152,7 +152,7 @@
     "eco": "subiu pela encosta longa; na cabana dos pastores achou o pagamento esquecido de um inverno antigo, mas lá em cima a nevasca teve horas a mais para crescer.",
     "efeito": {
      "runas": 10,
-     "chefe": 0.15
+     "chefe": -0.15
     }
    }
   ]

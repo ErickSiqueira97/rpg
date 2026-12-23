@@ -350,15 +350,19 @@ def _marco_da_dica(world: dict) -> dict | None:
 
 def dica_do_marco(world: dict) -> str:
     """O caminho concreto do primeiro marco do meio que falta: o que fazer e onde (mapa da missão)."""
-    from app.mapas import objetivo_do_marco, pontos_da_missao
+    from app.mapas import objetivo_do_marco, objetivo_guardado, pontos_da_missao
 
     marco = _marco_da_dica(world)
     if not marco:
         return ""
     roteiro = str(world.get("roteiroId") or "")
-    tarefa = objetivo_do_marco(roteiro, marco["id"], "")
+    # Com o progresso: o nó guardado mostra o texto revelado só depois da cena de descoberta (app/mapas.py).
+    tarefa = objetivo_do_marco(roteiro, marco["id"], "", world.get("progressoConclusao") or {}, world)
     if not tarefa or tarefa.startswith("A cumprir"):
         tarefa = str(marco.get("rotulo") or marco["id"])
+    if objetivo_guardado(roteiro, marco["id"], world.get("progressoConclusao") or {}, world):
+        # Ainda sem a cena de descoberta: só o texto neutro, sem o lugar nem quem espera lá.
+        return "Falta: " + tarefa[:1].lower() + tarefa[1:] + "."
     onde = next((p["nome"] for p in pontos_da_missao(roteiro) if p["id"] == "obj-" + marco["id"]), "")
     como = extras_do_marco(world, marco["id"]).get("como") or ""
     if not como and marco.get("tipo") == "inimigo":

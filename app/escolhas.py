@@ -39,10 +39,46 @@ def _em_combate(world: dict) -> bool:
     return any(isinstance(e, dict) and e.get("ativo") and int(e.get("vida") or 0) > 0 for e in world.get("inimigos") or [])
 
 
+def _marco_da_vez(world: dict, escolha: dict) -> bool:
+    """Escolha presa a um marco (crédito "escolha_resolvida" no molde): ela só abre quando esse marco é o passo da
+    vez, com os marcos anteriores do roteiro já valendo. Sem isso, a travessia do campo de neve da Longa Geada era
+    oferecida na abertura, e a rota da encosta feria o chefe antes da hora (relato do Bambu, 23/12)."""
+    marco = escolha.get("marco")
+    if not marco:
+        return True
+    from app.story_progresso import mission_markers
+
+    progresso = world.get("progressoConclusao") or {}
+    for m in mission_markers(world):
+        if m["id"] == marco:
+            return not progresso.get(marco)
+        if not progresso.get(m["id"]):
+            return False
+    return False
+
+
+def _cumprir_marco(world: dict, escolha: dict) -> None:
+    """Fazer a escolha presa a um marco cumpre o marco (o crédito "escolha_resolvida" que o importador promete)."""
+    marco = escolha.get("marco")
+    progresso = world.get("progressoConclusao")
+    if not marco or not isinstance(progresso, dict) or progresso.get(marco):
+        return
+    from app.story_progresso import registrar_ordem
+
+    antes = dict(progresso)
+    progresso[marco] = True
+    registrar_ordem(world, antes)
+    for item in world.get("marcosOrdem") or []:
+        if item.get("id") == marco and item.get("estado") != "pulado":
+            item["como"] = "escolha feita"
+
+
 def aberta(world: dict | None) -> dict | None:
     """A escolha em aberto para a tela e o narrador: pergunta e as opções (rótulo e texto), ou None."""
     escolha = da_missao(world)
     if escolha is None or feita(world) or _em_combate(world) or world.get("objetivoStatus") in {"concluida", "falhou"}:
+        return None
+    if not _marco_da_vez(world, escolha):
         return None
     return {"pergunta": escolha["pergunta"],
             "opcoes": [{"id": o["id"], "rotulo": o["rotulo"], "texto": o["texto"]} for o in escolha["opcoes"]]}
@@ -75,12 +111,18 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
 
         linhas += liberar_pista(world, *ator_pista)
     fracao = float(efeito.get("chefe") or 0)
-    if fracao:
-        chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
-        if chefe and int(chefe.get("vida") or 0) > 0:
-            perda = max(1, int(int(chefe.get("vidaMax") or chefe.get("vida") or 0) * fracao))
-            chefe["vida"] = max(1, int(chefe["vida"]) - perda)
-            linhas.append(f"{chefe.get('nome') or 'O chefe'} vai chegar à luta com {perda} PV a menos.")
+    chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
+    if fracao > 0 and chefe and int(chefe.get("vida") or 0) > 0:
+        perda = max(1, int(int(chefe.get("vidaMax") or chefe.get("vida") or 0) * fracao))
+        chefe["vida"] = max(1, int(chefe["vida"]) - perda)
+        linhas.append(f"{chefe.get('nome') or 'O chefe'} vai chegar à luta com {perda} PV a menos.")
+    elif fracao < 0 and chefe and int(chefe.get("vida") or 0) > 0:
+        # Fração negativa: o chefe chega MAIS forte (a rota que custa caminho). Ele segue inteiro (vida = vidaMax,
+        # os dois sobem) e a linha não diz o nome: o herói ainda não sabe quem espera no fim da trilha.
+        ganho = max(1, int(int(chefe.get("vidaMax") or chefe.get("vida") or 0) * -fracao))
+        chefe["vidaMax"] = int(chefe.get("vidaMax") or chefe["vida"]) + ganho
+        chefe["vida"] = int(chefe["vida"]) + ganho
+        linhas.append(f"O que espera no fim da trilha teve tempo de se fortalecer: vai chegar à luta com {ganho} PV a mais.")
     runas = min(RUNAS_MAX, int(efeito.get("runas") or 0))
     if runas:
         world["runasDaEscolha"] = runas
@@ -113,6 +155,7 @@ def registrar(world: dict, texto: str, *, abertura: bool = False) -> list[str]:
     world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "escolha",
                                                          "titulo": "Escolha: " + opcao["diario"],
                                                          "descricao": opcao["diario"]}][-40:]
+    _cumprir_marco(world, escolha)
     return [f"⚖️ Escolha feita: {opcao['diario']}", *_aplicar_efeito(world, opcao["efeito"])]
 
 
