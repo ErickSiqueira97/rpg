@@ -29,3 +29,14 @@ Branch `claude/friendly-mayer-tdfa4n`, base `main` `cfc57f9` (#449).
 
 `scripts/ux/checar-lore.mjs` (360×640, 412×892, 1366×768; claro e escuro), `tests/js/lore.test.mjs`,
 `tests/test_lore_em_partes.py`.
+
+| Verificação | Resultado |
+| --- | --- |
+| `checar-lore.mjs` (4 fichas × 3 tamanhos) | tudo certo |
+| `checar-ci.mjs` com axe | 239 OK, 0 falhas |
+| `checar-ficha-nivel.mjs` / `checar-ficha-foto.mjs` | tudo certo |
+| Pytest completo | sem falha (os 6 arquivos que pedem Pillow rodaram à parte, 114 OK) |
+| Testes JS | 336 OK |
+| `ruff check .` e catraca | limpos |
+
+`docs/mapa-do-que-falta.md` não tem item desta frente: nada a marcar.
