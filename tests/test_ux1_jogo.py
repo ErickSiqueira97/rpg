@@ -103,6 +103,17 @@ def test_agir_dentro_do_campo_e_regra_vira_interrogacao():
     assert "#jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {\n  position: absolute;" in _ux()
 
 
+def test_caixa_de_acao_tem_tamanho_fixo_no_solo_no_grupo_e_no_duelo():
+    # 22/12: arrastado ou cheio de texto, o campo engolia a tela e escondia a história.
+    # A medida em tela (360, 412 e 1366) fica em scripts/ux/checar-caixa-acao.mjs.
+    solo = _ux().split("#jogo .acao-campo textarea, #jogo .acao-campo textarea:focus-visible {", 1)[1].split("}", 1)[0]
+    assert "min-height: var(--toque); height: var(--toque); max-height: var(--toque);" in solo and "resize: none" in solo
+    gravura = (STATIC / "gravura.css").read_text(encoding="utf-8")
+    assert ":is(#grupo-acao, #duelo-acao) textarea { height: 5.5rem; min-height: 0; resize: none; }" in gravura
+    acao = (STATIC / "acao.js").read_text(encoding="utf-8")
+    assert "style.height" not in acao and "scrollHeight" not in acao
+
+
 def test_abandonar_no_menu_mais_e_navegacao_igual_ao_saguao():
     html = _html()
     topo = html.split('<section id="jogo"', 1)[1].split("</header>", 1)[0]

@@ -118,6 +118,9 @@ jobs:
       # Título do confronto em linha própria, sem empilhar letras (22/12), em 360, 412 e 1366.
       - name: cabeçalho do duelo
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-cabecalho.mjs /tmp/telas-ci/duelo-cabecalho
+      # Caixa de ação em tamanho fixo (22/12): missão solo, mesa em grupo e duelo, em 360, 412 e 1366.
+      - name: caixa de ação
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-caixa-acao.mjs /tmp/telas-ci/caixa-acao
       # Fase 0 (A1): conta sem o aceite do termo age, vê o modal, aceita e joga na mesma sessão (360, 412 e 1366).
       - name: termo de conduta (A1)
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-termo-a1.mjs /tmp/telas-ci/termo
