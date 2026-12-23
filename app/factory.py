@@ -417,6 +417,11 @@ def create_app(
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return _pagina("changelog.html", {"Cache-Control": "no-cache"}, settings.minificar_estaticos)
 
+    @app.get("/privacidade")
+    async def privacidade():
+        # Página pública, sem login: é a URL da política de privacidade que a ficha da Play Store pede.
+        return _pagina("privacidade.html", {"Cache-Control": "no-cache"}, settings.minificar_estaticos)
+
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
 
