@@ -164,14 +164,12 @@ def processar(world: dict, action: str, turno: int = 0) -> list[str]:
         pegar = re.search(PEGAR, folded) and objeto.get("portador") != "protagonista" and not largar
         if largar:
             destino = local
-            entrega = re.search(r"\b(entrego|entregar)\b\s+\w+\s+(a|ao|para)\s+(\w+)", folded)
-            if entrega:
-                nome = next((n.get("nome") for n in world.get("npcs") or [] if isinstance(n, dict)
-                             and _fold(n.get("nome")).split()[0:1] == [entrega.group(3)]), "")
-                if nome and _npc_presente(world, nome):
-                    _mover(objeto, local=local, portador=nome, turno=turno)
-                    linhas.append(f"📦 Você entrega {objeto.get('nome')} a {nome}.")
-                    continue
+            if re.search(ENTREGAR, folded):
+                # Reteste do Bambu (22/12): "Entrego a caixa ao Elói sem abrir" não casava (a regra pedia uma palavra
+                # só entre o verbo e quem recebe) e caía no "deixa no chão": a caixa ficava na Escadaria. Entregar
+                # nunca larga o objeto: ou alguém presente o recebe, ou ele segue com o protagonista.
+                linhas.append(_entregar(world, objeto, folded, local, turno))
+                continue
             _mover(objeto, local=destino, portador="", turno=turno)
             linhas.append(f"📦 Você deixa {objeto.get('nome')} em {destino or 'o chão'}. Ele continua lá.")
         elif pegar:
@@ -189,6 +187,72 @@ def processar(world: dict, action: str, turno: int = 0) -> list[str]:
                 # Em ficção, sem o estado interno nem o lugar guardado (playtest da saga, 15/12).
                 linhas.append(f"📦 {_maiuscula(str(objeto.get('nome')))} não está ao seu alcance aqui.")
     return linhas
+
+
+ENTREGAR = r"\b(entrego|entregar|entregando)\b"
+_PREP = r"(?:a|ao|aos|as|para|pra|pro)\s+(?:(?:o|a|os|as|seu|sua)\s+)?"
+_LACRADO = r"\b(sem abri\w*|nao abr\w*|lacrad\w*|fechad\w*|intact\w*)\b"
+
+
+def _quem_recebe(objeto: dict, folded: str) -> str:
+    """A primeira palavra de quem recebe: "entrego a caixa ao Elói", "entrego ao Elói a caixa". Vazio: ninguém dito."""
+    texto = folded
+    for termo in sorted(termos(objeto), key=len, reverse=True):
+        texto = re.sub(r"\b" + re.escape(termo) + r"s?\b", " objeto ", texto)
+    achou = (re.search(r"\bentreg\w*\s+(?:(?:a|o|minha|meu|essa|esta|aquela)\s+)?objeto\b[^.!?;]{0,30}?\b" + _PREP
+                       + r"(?P<quem>\w{3,})", texto)
+             or re.search(r"\bentreg\w*\s+" + _PREP + r"(?P<quem>\w{3,})", texto))
+    quem = achou.group("quem") if achou else ""
+    return "" if quem == "objeto" else quem
+
+
+def _nomes(*textos: object) -> set[str]:
+    return {w for t in textos for w in re.findall(r"\w+", _fold(t)) if len(w) >= 3} - {"que", "dos", "das", "com"}
+
+
+def _artigo(objeto: dict) -> str:
+    """"a" ou "o": declarado no objeto, ou pela primeira palavra do nome ("caixa de Maíra" → "a")."""
+    declarado = str(objeto.get("artigo") or "")
+    if declarado in {"a", "o"}:
+        return declarado
+    primeira = (_fold(objeto.get("nome")).split() or ["o"])[0]
+    return "a" if primeira.endswith(("a", "ao")) and not primeira.endswith(("ma", "pa")) else "o"
+
+
+def _entregar(world: dict, objeto: dict, folded: str, local: str, turno: int) -> str:
+    from app.engine import chefe as chefes
+    from app.engine.npcs import ator_do_inimigo
+
+    artigo = _artigo(objeto)
+    nome_obj = f"{artigo} {objeto.get('nome') or 'objeto'}"
+    segue = f"{'ela' if artigo == 'a' else 'ele'} segue com você"
+    quem = _quem_recebe(objeto, folded)
+    if not quem:
+        return f"📦 Entregar {nome_obj} a quem? Diga o nome: por enquanto, {segue}."
+    chefe = chefes.chefe_de_pe(world)
+    if chefe is not None:
+        ator = ator_do_inimigo(world, chefe) or {}
+        nomes_chefe = _nomes(chefe.get("nome"), ator.get("nomePublico"), ator.get("referencia"),
+                             ator.get("nomeReal") if ator.get("revelado") else "")
+        if quem in nomes_chefe:
+            # O chefe ainda é obstáculo: a caixa não troca de mãos antes de a questão entre os dois se resolver
+            # (conversa cara a cara ou luta). Depois, entregar a ele é a escolha final (app/story.py).
+            return (f"📦 {chefes._nome_do_chefe(world, chefe)} não recebe {nome_obj} enquanto a questão entre vocês "
+                    f"não se resolve: {segue}.")
+    presente = next((n for n in npcs_presentes(world) if quem in _nomes(n)), "")
+    if presente:
+        _mover(objeto, local=local, portador=presente, turno=turno)
+        lacrado = " sem abrir" if re.search(_LACRADO, folded) else ""
+        return f"📦 Você entrega {nome_obj}{lacrado} a {presente}."
+    return f"📦 Ninguém com esse nome está aqui para receber {nome_obj}: {segue}."
+
+
+def abriu(objeto: dict, texto: str) -> bool:
+    """O jogador abriu o objeto neste turno: "abro a caixa", e não "entrego a caixa sem abrir"."""
+    dobrado = _fold(texto)
+    if not citado(objeto, dobrado) or re.search(_LACRADO, dobrado):
+        return False
+    return re.search(r"\b(abro|abrir|abrindo|arrombo|arrombar|quebro o lacre|rompo o lacre|forco a tampa)\b", dobrado) is not None
 
 
 def alcance_dialogo(world: dict, action: str) -> list[str]:

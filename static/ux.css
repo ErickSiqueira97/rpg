@@ -747,16 +747,18 @@ footer .credito-srd-dobra > summary, .credito-srd-local > summary { display: inl
 footer .credito-srd-dobra > summary::-webkit-details-marker, .credito-srd-local > summary::-webkit-details-marker { display: none; }
 footer .credito-srd-dobra > summary::before, .credito-srd-local > summary::before { content: none !important; display: none !important; }
 footer .credito-srd-dobra .credito-srd, .credito-srd-local .credito-srd { margin-top: 0.3rem; }
-/* Licença no canto inferior direito (pedido do Erick, 21/12 23:59): o rodapé SAI do
-   fluxo de todas as telas — nada de faixa própria, linha divisória ou conteúdo
-   empurrado. O link "Licença SRD" fica fixo, pequeno e discreto, no canto inferior
-   direito; no celular, acima da barra de navegação. Aberto, o texto legal sobe numa
-   cartela flutuante sobre a tela (o destino e o texto são os mesmos de sempre).
-   Na missão o link some: lá o canto é da caixa de ação e do botão Agir. */
+/* Licença no fim da página, à direita (relato do testador, 22/12): fixo no canto, o link cobria o
+   cartão de criar conta e o "Pausar" da mesa. Agora mora no fluxo, depois do conteúdo, e nada passa
+   por cima dele. Em página curta, o sticky o empurra até o pé da tela (o body tem a altura dela).
+   Continua sem faixa nem linha divisória (pedido do Erick, 21/12). Aberto, o texto legal sobe numa
+   cartela flutuante. Na missão o link some: lá o canto é da caixa de ação e do botão Agir. */
+body { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 body > footer {
-  position: fixed; right: 0.75rem; bottom: calc(0.6rem + env(safe-area-inset-bottom)); z-index: 40;
-  margin: 0; padding: 0; text-align: right;
+  position: sticky; top: 100vh; z-index: 1;
+  margin-top: 1rem; padding: 0; border-top: 0; text-align: right;
 }
+/* Com a cartela aberta, acima do conteúdo e ainda abaixo das barras fixas do celular (z-index 40). */
+body > footer:has(> .credito-srd-dobra[open]) { z-index: 39; }
 body:has(#jogo:not([hidden])) > footer { display: none; }
 footer .credito-srd-dobra { position: relative; margin: 0; }
 footer .credito-srd-dobra[open] .credito-srd {
@@ -765,13 +767,6 @@ footer .credito-srd-dobra[open] .credito-srd {
   margin: 0; padding: 0.8rem 0.9rem; text-align: left;
   background-color: var(--papel); background-image: var(--grao);
   border: 1px solid var(--filete); box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 35%);
-}
-@media (max-width: 40rem) {
-  /* Acima da barra de navegação (4.6rem + safe-area, a medida que o rodapé em fluxo
-     reservava); a reserva de rolagem que era do rodapé passa pro saguão. */
-  body:has(#lobby:not([hidden])) > footer { bottom: calc(4.6rem + env(safe-area-inset-bottom) + 0.35rem); padding-bottom: 0; }
-  body:has(#auth:not([hidden])) > footer { padding-bottom: 0; }
-  body:has(#lobby:not([hidden])) #lobby { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
 /* Aparência: tinta em amostras, dados em chips; o painel é uma camada sobre a página — abre sem
    empurrar nada para baixo: o fundo fica travado e a rolagem é dentro do painel (correção de
@@ -2217,10 +2212,13 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao) { padding-inline: 0; }
 #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao { cursor: pointer; }
 @media (hover: hover) { #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao:hover { color: var(--carmim); } }
-/* Loja no celular: as 6 abas à vista, 3 por linha, com o ícone em cima do rótulo (nenhuma cortada). */
+/* Loja no celular: as 7 abas à vista com o ícone em cima do rótulo (nenhuma cortada). Compactas (QA do Erick, 22/12):
+   eram 3 por linha em 3 linhas de 50 px (167 px de bloco, "Diamantes" sozinha embaixo); agora 4 + 3 em 2 linhas da
+   altura do toque. Cada aba cresce a partir do próprio rótulo e tem no mínimo 1/5 da linha: nunca cabem 5, então
+   as linhas são 4 + 3 do 360 ao 640; no 360 a primeira linha pede ~309 de 318 px. */
 @media (max-width: 40rem) {
-  #loja-dialog .loja-abas.abas-pilula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 1rem; }
-  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex-direction: column; gap: 0.15rem; min-height: 3.1rem; padding: 0.2rem; border-radius: 0.75rem; font-size: var(--fs-sm); white-space: normal; }
+  #loja-dialog .loja-abas.abas-pilula { flex-wrap: wrap; border-radius: 1rem; }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; flex-direction: column; gap: 0.1rem; min-width: calc((100% - 4 * 0.25rem) / 5 + 1px); min-height: var(--toque); padding: 0.2rem 0.2rem; border-radius: 0.75rem; font-size: var(--fs-sm); white-space: nowrap; }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] { padding: 0 0.3rem; font-size: var(--fs-sm); }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] .aba-icone { display: none; }
 }
@@ -2617,9 +2615,10 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 :is(#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar) svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .voz-alternar[aria-pressed="false"] .voz-onda, .voz-alternar[aria-pressed="true"] .voz-mudo { display: none; }
 :is(#jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar)[aria-pressed="true"] { background: var(--carmim); color: var(--papel); }
-#duelo .topo { grid-template-columns: auto 1fr auto auto; }
+#duelo .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
 #jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }
 #duelo .topo > .ao-vivo { grid-column: 4; }
+#duelo .topo > #duelo-ficha { grid-column: 5; }
 /* Mesa espelho (22/12): o "ao vivo" e a rodada da mesa moram na linha fina sob o título, no lugar do
    subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
 #grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 0.6rem; min-width: 0; }

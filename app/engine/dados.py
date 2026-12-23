@@ -19,6 +19,9 @@ ORIGENS = {
     "tecnica": ("Sua técnica", "jogador"),
     "recuo": ("Recuo de Rancor", "jogador"),
     "inimigos": ("Ataque inimigo", "inimigo"),
+    # A vez do inimigo depois de um teste, conversa ou hesitação do herói (combate_vivo.pressao_do_inimigo). Sem
+    # esta entrada o golpe saía como "Rolagem" do jogador (reteste do Bambu, 22/12: o dano do Elói "era seu").
+    "pressao": ("Ataque inimigo", "inimigo"),
     "oportunidade": ("Ataque de oportunidade", "inimigo"),
     "risco": ("Perigo", "perigo"),
     "morte": ("Salvaguarda contra a morte", "jogador"),
@@ -46,7 +49,7 @@ ORIGENS = {
 MARCADORES = ("aliados", "reacao", "sair", "area")
 
 # Ataques e técnicas rolam o d20 e depois o efeito no mesmo gerador: cada um vira um cartão.
-COM_FASES = {"ataque", "tecnica", "inimigos", "oportunidade", "reacao", "aliados", "trespassar", "ligeiro"}
+COM_FASES = {"ataque", "tecnica", "inimigos", "pressao", "oportunidade", "reacao", "aliados", "trespassar", "ligeiro"}
 
 NOMES_ATRIBUTO = {
     "forca": "Força", "agilidade": "Agilidade", "vigor": "Vigor",
@@ -98,7 +101,7 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
             return {"cura": "Cura da técnica", "vigor": "PV temporários da técnica"}.get(str(rolagem.get("efeito") or ""),
                                                                                       "Efeito da técnica"), "jogador"
         return (str(rolagem["rotulo"]) if rolagem.get("rotulo") else "Sua técnica"), "jogador"
-    if origem == "inimigos":
+    if origem in {"inimigos", "pressao"}:
         if nome:
             return (f"Dano de {nome}" if efeito else f"Ataque de {nome}"), "inimigo"
         return ("Dano inimigo" if efeito else "Ataque inimigo"), "inimigo"
@@ -248,6 +251,16 @@ def _resumo_dos_golpes(rolagem: dict, resumo: dict) -> None:
 
 def resumo_mecanico(rolagem: dict | None) -> dict | None:
     """Os números do resultado, exatamente como o motor calculou."""
+    resumo = _resumo_com_modificadores(rolagem)
+    if resumo is not None and (rolagem or {}).get("soNatural"):
+        # Contra o chefe sem o segredo só o 20 natural decide (app/engine/chefe.so_natural): a mesa mostra o d20
+        # contra 20, sem a soma de bônus que não conta (reteste do Bambu, 22/12: "17 vs CD 13 — Falha").
+        resumo.update({"total": (rolagem or {}).get("usado"), "cd": 20, "alvo": "20 natural", "soNatural": True,
+                       "modificadores": []})
+    return resumo
+
+
+def _resumo_com_modificadores(rolagem: dict | None) -> dict | None:
     if not rolagem or not rolagem.get("dados"):
         return None
     total = rolagem.get("total")

@@ -11,7 +11,7 @@ Plano e registro do hub de Técnicas em cartas, mobile primeiro. Referência vis
   texto corrido com Fontes de Poder, Habilidades, trilha do arquétipo, instrutores e técnicas no mesmo
   fluxo. O deck era uma caixa de seleção por técnica e só valia depois de "Salvar deck".
 - API: `GET /api/personagens/{id}/tecnicas` devolve `estado_tecnicas(sheet, attributes)`
-  (`app/techniques.py`). Ações: `POST …/tecnicas/estudar`, `…/tecnicas/aprender`, `…/deck`
+  (`app/techniques.py`). Ações: `POST …/tecnicas/estudar` (só pergaminho de herança e livro de atributo), `…/tecnicas/aprender`, `…/deck`
   (lista inteira do deck), `…/tecnicas/voto`, `…/instrutor` (gasta Runas pela regra atual) e
   `…/kit-poderes`. Todas devolvem o estado novo em `tecnicas`.
 

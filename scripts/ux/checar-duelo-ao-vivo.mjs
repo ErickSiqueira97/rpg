@@ -91,6 +91,11 @@ if (await abrirA.isVisible().catch(() => false)) await abrirA.click();
 else await pa.p.evaluate(() => document.querySelector("#duelos-agora-lista li, #duelos-lista li")?.click());
 await esperar(pa.p, () => document.querySelector("#duelo")?.checkVisibility());
 ok(await pa.p.locator("#duelo").isVisible(), "A abre o duelo pela lista");
+// O título do confronto tem linha própria (22/12): nos dois lados, da largura do cabeçalho e numa linha só.
+for (const [quem, x] of [["celular", pa], ["computador", pb]]) {
+  const t = await x.p.evaluate(() => { const h = document.querySelector("#duelo-titulo"); return { l: h.clientWidth, topo: h.parentElement.clientWidth, alt: h.clientHeight, fonte: parseFloat(getComputedStyle(h).fontSize), texto: h.textContent }; });
+  ok(t.l >= t.topo * 0.95 && t.alt < t.fonte * 1.8 && t.texto.includes(" × "), `no ${quem}, "${t.texto}" numa linha só, da largura do cabeçalho (${t.l} de ${t.topo} px, ${t.alt} px de altura)`);
+}
 
 const estado = async (x) => x.p.evaluate(() => ({
   acao: !document.querySelector("#duelo-acao").hidden,
