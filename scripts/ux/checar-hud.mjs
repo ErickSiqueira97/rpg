@@ -8,6 +8,7 @@
 //   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar;
 //   - as moedas (Diamantes e Runas) aparecem em toda largura, do celular ao computador, e com o tamanho de 21/12
 //     (chip de 30 px no celular e 42 px do tablet em diante, com ícone de 24 px), dentro de um toque de 44 px;
+//   - (23/12, Missão 13) na aventura o topo de fora sai: quem fica é o HUD enxuto (checar-hud-missao.mjs);
 //   - (22/12) o saldo do topo e o da Loja são o MESMO componente (.moeda-saldo): mesma gema facetada e mesma moeda de
 //     runa (static/art/moeda-*.svg), mesma pílula; no lobby a Loja abre e os dois lados são comparados e fotografados.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
@@ -79,8 +80,20 @@ for (const w of LARGURAS) {
     if (tela === "saguao" && grupo.id) await p.evaluate((id) => window.rpgGrupo.abrir(id), grupo.id);
     if (tela === "jogo") await p.evaluate((id) => abrirSaga(id), saga.id);
     await p.waitForTimeout(1200);
-    const m = await p.evaluate(medir, VALORES);
     const nome = `${w}px ${tela}:`;
+    if (tela === "jogo") {
+      // Missão 13 do Astra (23/12): dentro da missão o topo é o HUD enxuto (só PV e XP); saldo, turnos, sino e avatar
+      // saem dele. O desenho inteiro é provado em scripts/ux/checar-hud-missao.mjs; aqui só a troca de topo.
+      await p.waitForFunction(() => document.querySelector("#hud-missao")?.checkVisibility(), null, { timeout: 45000 }).catch(() => {});
+      const troca = await p.evaluate(() => ({ hud: !!document.querySelector("#hud-missao")?.checkVisibility(),
+        fora: ["#menu-conta > summary", "#hud-heroi", "#abrir-loja", "#hud-turnos", "#avisos > summary"].filter((s) => document.querySelector(s)?.checkVisibility()),
+        sw: document.documentElement.scrollWidth, vw: innerWidth }));
+      ok(troca.hud && troca.fora.length === 0 && troca.sw <= troca.vw, `${nome} o HUD da missão substitui o topo (à vista no topo de fora: ${troca.fora.join(", ") || "nada"})`);
+      await p.screenshot({ path: `${out}/hud-${tela}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 90 } });
+      await ctx.close();
+      continue;
+    }
+    const m = await p.evaluate(medir, VALORES);
     const sobre = [];
     for (let i = 0; i < m.pecas.length; i++) for (let j = i + 1; j < m.pecas.length; j++) {
       const a = m.pecas[i], c = m.pecas[j];
