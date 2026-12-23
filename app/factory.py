@@ -44,6 +44,8 @@ from app.grupo import instalar_rotas as instalar_rotas_grupo
 from app.amigos import AmigosService
 from app.amigos import instalar_rotas as instalar_rotas_amigos
 from app.liga import LigaService
+from app.rotas_treino import instalar_rotas_treino
+from app.treino_patio import TreinoService
 from app.rankings import RankingService
 from app.rankings import instalar_rotas as instalar_rotas_rankings
 from app.gateway_mercadopago import GatewayMercadoPago
@@ -303,6 +305,9 @@ def create_app(
     app.state.gateway = gateway
     app.state.narrator = narrator
     install_pvp_routes(app, store, narrator, authenticate=_user, error=_erro, read_body=_body)
+    # Pátio de Treinamento (app/treino_patio.py): o Treino jogável, turno a turno, sem IA e sem nada permanente.
+    app.state.treino = TreinoService(store, clock)
+    instalar_rotas_treino(app, app.state.treino, authenticate=_user, error=_erro, read_body=_body)
     # Campanha em grupo (app/grupo.py): mesa de 2 a 6 heróis, rodada com todos prontos.
     app.state.grupos = GrupoService(store, narrator, settings, clock)
     instalar_rotas_grupo(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)

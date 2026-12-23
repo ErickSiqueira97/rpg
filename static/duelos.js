@@ -53,6 +53,7 @@
     renderizarRecentes(lista.duelos);
     renderizarPendencias();
     vigiar();
+    carregarTreino().catch(() => { /* o cartão do treino segue com "Treinar" */ });
     return lista;
   }
 
@@ -395,6 +396,27 @@
     return window.rpgDueloTela.abrir(id);
   }
 
+  // ---------------------------------------------------------------- treino
+  // Pátio de Treinamento (P0): "Treinar" abre (ou retoma) a luta jogável contra o instrutor, na tela do duelo.
+  const RESULTADO_TREINO = { vitoria: "Vitória", derrota: "Derrota", abandono: "Saiu", expirada: "Expirou" };
+  async function abrirTreino(personagemId) {
+    const [sessao] = await Promise.all([
+      api("/api/treino", { method: "POST", body: JSON.stringify({ personagemId }) }),
+      carregarTela(),
+    ]);
+    return window.rpgDueloTela.abrirTreino(sessao);
+  }
+  // O botão diz "Retomar treino" quando há um aberto; o Caderno lista as sessões (privado, só do jogador).
+  async function carregarTreino() {
+    const { atual, caderno } = await api("/api/treino");
+    $("#treinar").textContent = atual ? "Retomar treino" : "Treinar";
+    $("#treino-caderno").hidden = !caderno.length;
+    $("#treino-caderno-lista").replaceChildren(...caderno.slice(0, 10).map((c) => el("li", {
+      textContent: (RESULTADO_TREINO[c.resultado] || c.resultado) + " · " + c.heroi + " × " + c.adversario + " · " + c.rodadas
+        + (c.rodadas === 1 ? " rodada" : " rodadas") + " · " + quando(c.em),
+    })));
+  }
+
   // ----------------------------------------------------------------- perfis
   // Os perfis moram em static/perfis.js e só baixam quando um perfil abre (peso da primeira tela).
   let perfisCarregando = null;
@@ -421,7 +443,7 @@
 
   $("#abrir-perfil").addEventListener("click", () => perfil());
 
-  window.rpgDuelos = { carregar, personagens, abrir, perfil, perfilPersonagem, heroiDaMesa, aventuras };
+  window.rpgDuelos = { carregar, personagens, abrir, abrirTreino, perfil, perfilPersonagem, heroiDaMesa, aventuras };
   // Se as fichas já chegaram antes deste script, preenche as escolhas agora.
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();
