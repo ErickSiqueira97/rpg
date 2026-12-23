@@ -12,6 +12,7 @@ const MAX_POR_LANCE = 12;
 const SVG_NS = "http://www.w3.org/2000/svg";
 // O alto-falante da voz do narrador (#voz-alternar): corpo, ondas (ligado) ou o X (mudo).
 function iconeSom(mudo) {
+  if (typeof document.createElementNS !== "function") return null; // DOM mínimo (testes): fica só o aria-label
   const svg = document.createElementNS(SVG_NS, "svg");
   const atributos = { viewBox: "0 0 24 24", width: "22", height: "22", fill: "none", stroke: "currentColor",
     "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-linecap": "round", "aria-hidden": "true", focusable: "false" };
@@ -472,7 +473,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     const mudo = silencioso();
     // Auditoria de UX (A04): o alto-falante é o mesmo SVG da voz do narrador (static/index.html, #voz-alternar),
     // não o emoji de alto-falante. Tamanho e traço vão nos atributos do SVG, sem CSS novo.
-    som.replaceChildren(iconeSom(mudo));
+    const icone = iconeSom(mudo);
+    if (icone) som.replaceChildren(icone);
+    else som.textContent = "";
     som.setAttribute("aria-label", mudo ? "Som desligado. Ligar o som dos dados" : "Som ligado. Desligar o som dos dados");
     som.setAttribute("aria-pressed", String(!mudo));
     som.title = mudo ? "Ligar o som" : "Desligar o som";

@@ -10,7 +10,7 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
 - [x] A03 — servidor tira o parêntese de escolha da narração; nome próprio com maiúscula
 - [x] A04 — sem emoji em texto narrado/capitular; glifo de escolha consequente; botão de som
 - [ ] A05 — origem de "A névoa se move e a cena espera a sua próxima ação." (veredito)
-- [ ] A10 — login cru nunca no lugar do nome do herói
+- [x] A10 — login cru nunca no lugar do nome do herói
 - [ ] A11/A12 — plural e formato dos textos de sistema; objetivo do Diário
 - [ ] A13 — ideias da cena nascem do contexto; genérica some
 - [ ] Provas: testes focados + vizinhos, ruff, catraca, roteiro no servidor falso antes/depois
@@ -35,3 +35,13 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
   da Guilda"; aria-label "Resultado do motor" → "Resultado da jogada". Ficaram de fora, de propósito: comentários,
   prompts do narrador (o jogador não vê), admin, `/api/voz/motores` (rota) e a trava interna da Torre em grupo
   (`torre_motor.py`, "PR 07": não chega ao jogador, o teste a prende). A01 (Diamantes) intocado e protegido por teste.
+- **A10 (commit 3).** Servidor: `GrupoService._nome_na_mesa` (herói sentado, ou "Um herói"/"Um convidado") em todas as
+  mensagens de sistema da sala/mesa (pausou, retomou, deixou, recusou, não quer jogar agora, saiu da sala, agora é o
+  anfitrião, encerrou, segue sozinho, entrou pelo link), no "Faltam:" da votação, no aviso de convite (`anfitriaoNome`),
+  no "Convite de …" da lista de mesas e na conversa da sala (`nome`). "Entrou pelo link" agora sai depois de sentar,
+  com o herói. Front: `quem()` sem login; assentos, sala de espera, crônica, ordem, duelos (lista, placar, vez) e
+  convite pelo herói. **Divergência nomeada:** o ajuste "lobby responsivo, item 4" mostrava `Taro (login)` para
+  distinguir homônimos; agora a distinção é pelo assento ("Taro (2º assento)"), e o teste do item 4 foi atualizado.
+  Ficam com o login, de propósito (fora da ficção, por conta): lista de amigos/convidar amigo, "Jogaram com você"
+  (adicionar amigo) e os atalhos de "desafiar de novo" que preenchem o campo de login do desafio.
+  Ajuste colateral: o ícone SVG do som é defensivo (DOM mínimo dos testes da mesa não tem `createElementNS`).

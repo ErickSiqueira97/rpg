@@ -377,7 +377,7 @@ function cartao(item, vista) {
         partida.solo.vida != null && partida.solo.vidaMax ? "Vida " + partida.solo.vida + "/" + partida.solo.vidaMax : ""];
     } else {
       const m = partida.mesa;
-      antes = [m.jogadores.map((j) => j.usuario).join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
+      antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
       numeros = [m.ato && m.ato.total > 1 ? "Etapas " + (m.ato.numero - 1) + "/" + m.ato.total : "", m.rodada ? "Rodada " + m.rodada : ""];
     }
     linhas = [partida.titulo !== item.titulo ? partida.titulo : "", item.partidas.length > 1 ? "Mais " + plural(item.partidas.length - 1, "partida", "partidas") + " nos detalhes." : ""];

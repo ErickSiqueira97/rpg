@@ -239,7 +239,7 @@ function pausaEAviso(d) {
   $("#grupo-pausa").hidden = !(ativo && d.pausa);
   $("#grupo-pausar").hidden = !ativo || !d.anfitriao || d.narrando || Boolean(d.pausa);
   if (!ativo || d.narrando || d.pausa) return;
-  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || j.usuario);
+  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || "um herói");
   if (!nomes.length) return;
   const status = $("#grupo-status");
   const varios = nomes.length > 1;

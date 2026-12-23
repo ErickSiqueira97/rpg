@@ -66,7 +66,7 @@
   }
   function nomeDoAssento(d, assento) {
     const f = d.lutadores.find((x) => x.assento === assento);
-    return f ? f.nome || f.usuario : "";
+    return f ? f.nome || "Oponente" : "";
   }
   // Abre o duelo mostrando antes, sozinhos, os dados de uma rolagem que este navegador ainda não viu.
   async function apresentarDuelo(d) {
@@ -168,7 +168,7 @@
     const [a, b] = d.lutadores;
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;
-    renderizarTitulo(a.nome || a.usuario, b.nome || b.usuario);
+    renderizarTitulo(a.nome || (a.voce ? "Você" : "Oponente"), b.nome || (b.voce ? "Você" : "Oponente"));
     $("#duelo-meta").textContent = treino() ? metaDoTreino(d) : metaDoDuelo(d);
     renderizarPlacar(d, eu, ele);
     renderizarAvisoTurno(d, ele);
@@ -226,7 +226,7 @@
     retrato.append(fig);
     if (f.usuario) retrato.addEventListener("click", () => window.rpgDuelos.perfil(f.usuario));
     else retrato.disabled = true;
-    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.usuario || "Oponente" });
+    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.nome || "Oponente" });
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
@@ -289,7 +289,7 @@
     } else {
       aviso.dataset.tipo = "espera";
       aviso.append(
-        el("strong", { textContent: "Vez de " + (ele.nome || ele.usuario || "do oponente") + "." }),
+        el("strong", { textContent: "Vez de " + (ele.nome || "do oponente") + "." }),
         document.createTextNode(" Até " + quando(d.prazo) + "."),
         el("small", { className: "aviso-detalhe", textContent: "A tela se atualiza sozinha; pode sair e voltar depois." }),
       );

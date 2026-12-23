@@ -164,3 +164,25 @@ def test_a02_linhas_e_descricoes_do_servidor_sem_motor():
 def test_a02_frase_dos_diamantes_fica_para_o_erick():
     """A01 é decisão do Erick: esta frente não mexe na frase da Loja de Diamantes."""
     assert "paga o motor de IA que narra as aventuras" in _ler("static/diamantes.js")
+
+
+# --------------------------------------------------------------------------- A10: login cru fora da ficção
+def test_a10_front_nunca_poe_o_login_no_lugar_do_heroi():
+    grupo = _ler("static/grupo.js")
+    assert 'nome + " (" + usuario + ")"' not in grupo  # o "Mira (gpbmy0dw3dq3131)" do "Faltam:"
+    assert "if (!nome) return usuario" not in grupo
+    assert 'textContent: j.usuario })]),\n        el("span", { className: "saguao-estado"' not in grupo  # assento da sala
+    assert 'c.anfitriaoNome || "Um herói"' in _ler("static/convite-mesa-aviso.js")
+    duelos = _ler("static/duelos.js")
+    assert 'textContent: ele.usuario || "?"' not in duelos and '"Aguardando " + ele.usuario' not in duelos
+    assert '(ele.usuario || "Alguém") + " desafiou' not in duelos
+    assert 'f.usuario || "Oponente"' not in _ler("static/duelo-tela.js")
+
+
+def test_a10_mensagens_de_sistema_da_mesa_usam_o_heroi():
+    """Nenhuma mensagem da sala/mesa é montada com o login (`username`)."""
+    for arquivo in ("app/grupo_convites.py", "app/grupo_mesa.py", "app/grupo_votos.py"):
+        fonte = _ler(arquivo)
+        montadas = re.findall(r'f"\{[a-z_]*\.username[^"]*"', fonte)
+        assert not montadas, (arquivo, montadas)
+    assert "self._nome_na_mesa(grupo[\"id\"], uid)" in _ler("app/grupo_votos.py")  # "Faltam:" da votação
