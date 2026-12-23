@@ -156,7 +156,9 @@
   // ------------------------------------------------------------------ a mesa
   async function abrir(id) {
     clearTimeout(espera);
-    const d = await api("/api/grupos/" + id);
+    // Mesma tela de carregamento da missão solo (static/carregando.js): só aparece se a espera passar de 300 ms.
+    const pedido = api("/api/grupos/" + id);
+    const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);
     mesaAtual = d;
     ultimoChat = -1;
     amigosPedidoEm = 0;

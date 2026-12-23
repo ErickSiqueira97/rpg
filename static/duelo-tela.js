@@ -131,7 +131,8 @@
     if (faixa && form && faixa.parentElement !== form) form.prepend(faixa);
   }
   async function abrir(id) {
-    const d = await api("/api/duelos/" + id);
+    const pedido = api("/api/duelos/" + id);
+    const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);  // static/carregando.js
     dueloAtual = d;
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
