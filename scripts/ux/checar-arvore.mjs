@@ -15,7 +15,7 @@
 //   - PR4b, no fim (360×640): "Refazer a Árvore" recusa em missão sem mudar nada; fora dela, a confirmação mostra a
 //     prévia, o 1º é grátis, o saldo volta cheio sem recarregar, heranças ficam e o próximo cobra Runas.
 // Servidor local, modo falso, banco temporário e a flag LIGADA:
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite python scripts/ux/semear_arvore.py http://127.0.0.1:8765 > /tmp/ux-arvore.json
 //   node scripts/ux/checar-arvore.mjs /tmp/ux-arvore.json [pasta-de-capturas]
 import { createRequire } from "node:module";

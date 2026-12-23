@@ -4,7 +4,7 @@
 //   - a altura do campo é sempre a mesma e a caixa de ação não avança sobre a história;
 //   - não há alça de redimensionar, e arrastar o canto do campo não muda nada;
 //   - o texto comprido rola por dentro (nada se perde) e a altura padrão mostra ao menos uma linha inteira.
-//   DATABASE_PATH=/tmp/rpg-caixa.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-caixa.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-caixa-acao.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";

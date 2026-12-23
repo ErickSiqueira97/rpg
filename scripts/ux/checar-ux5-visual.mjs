@@ -11,7 +11,7 @@
 //   - abas internas (hub, Loja, Perfil): pílula com ícone; na Loja nenhuma aba nem filtro cortado;
 //   - movimento: troca de aba desliza e o contador do HUD sobe com brilho; com prefers-reduced-motion nada anima;
 //   - tipografia: versalete (IM Fell SC) só em títulos e botões; no máximo 2 tamanhos de texto de apoio por cartão.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   SAGUAO_TOKEN e SAGUAO_SALA (opcionais): uma conta com rank e a sala aberta por ela, para medir o saguão.
 //   node scripts/ux/checar-ux5-visual.mjs [pasta-de-capturas]

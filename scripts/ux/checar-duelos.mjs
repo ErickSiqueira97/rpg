@@ -9,7 +9,7 @@
 //   5. (banners de 21/12, fase-duelos-banners) cada modo mostra a SUA pintura no topo do próprio cartão: carregada,
 //      versão leve (-768), 3:1, encostada nas bordas do cartão, sem borda própria (regra 10) e com alt; no celular
 //      a captura sai por modo (duelos-<largura>-<modo>.png), também em 360×640, 412×892 e 1366×768.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   playwright fora do repositório, como no CI:  npm install --no-save --prefix /tmp/pw playwright
 //   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelos.mjs [pasta-de-capturas]   (CHROME= opcional)
 import { createRequire } from "node:module";

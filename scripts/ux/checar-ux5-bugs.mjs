@@ -5,7 +5,7 @@
 //   3. A linha de status não vaza: a mensagem da Campanha some ao trocar de aba e ao abrir a missão.
 //   4. Aventuras vazia com herói: "Ver missões" abre Herói → Missão.
 //   5. Loja → Visuais sem Diamantes: o botão é "Faltam N ◆" desligado; o Pro não promete "turnos sem teto".
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-ux5-bugs.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";

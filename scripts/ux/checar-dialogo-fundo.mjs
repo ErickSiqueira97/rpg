@@ -10,7 +10,7 @@
 //     (cobrir as abas enquanto aberto é o comportamento normal de painel suspenso — só registra);
 //   - nenhum erro de JavaScript.
 // Servidor local, modo falso e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-dialogo-fundo.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";

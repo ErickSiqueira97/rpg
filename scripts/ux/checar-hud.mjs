@@ -11,7 +11,7 @@
 //   - (23/12, Missão 13) na aventura o topo de fora sai: quem fica é o HUD enxuto (checar-hud-missao.mjs);
 //   - (22/12) o saldo do topo e o da Loja são o MESMO componente (.moeda-saldo): mesma gema facetada e mesma moeda de
 //     runa (static/art/moeda-*.svg), mesma pílula; no lobby a Loja abre e os dois lados são comparados e fotografados.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-hud.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";

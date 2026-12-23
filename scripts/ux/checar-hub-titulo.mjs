@@ -1,7 +1,7 @@
 // Reteste do staging e53992b (10/12/2026), prompt 03: o título "Seus heróis" da coluna dos heróis tem o mesmo
 // tamanho e a mesma altura nas três abas do hub (Mochila, Técnicas e Missão), em 1440×900 e 1920×1080. Antes eram
 // 46 px em Mochila e Missão e 24 px em Técnicas. O tamanho é o token --fs-titulo-secao (1,45rem).
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-hub-titulo.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";

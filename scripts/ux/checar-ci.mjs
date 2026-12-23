@@ -4,7 +4,7 @@
 //   - algo vazar para o lado (rolagem horizontal);
 //   - a tela esperada não aparecer.
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-ci.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";
