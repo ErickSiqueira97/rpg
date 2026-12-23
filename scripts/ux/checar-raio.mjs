@@ -1,10 +1,13 @@
 // Raio único das bordas (sugestão nº 21 do Samuel): carta, painel, botão, aba, campo e select usam --raio (8px);
 // redondo total só no que é redondo de verdade. Em 360×640, 412×892 e 1366×768, abre entrada e cadastro, saguão (Heróis,
-// criação, Mochila, Técnicas, Aventuras), Loja, Duelos, mesa do Treino, sala de espera, missão e a Ficha do herói, e falha se:
+// criação, Mochila, Técnicas, Aventuras), Loja, Duelos, mesa do Treino, sala de espera, missão, a Ficha do herói,
+// Rankings (painel, lista, perfil e vitrine), pós-partida ranqueada, painel admin e o protótipo da mesa, e falha se:
 //   - um botão, campo, select ou caixa com moldura à vista tiver raio fora do padrão e não estiver nas exceções abaixo;
 //   - a tela rolar na horizontal ou não abrir.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
-//   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-raio.mjs [pasta-de-capturas]   (BASE= e CHROME= opcionais)
+// O admin precisa de uma conta já criada antes de o servidor subir com ADMIN_USUARIOS (o cadastro recusa o nome): sem
+// ADMIN_TOKEN, a parte do admin é pulada com aviso. A pós-partida precisa da liga ligada (RPG_LIGA_INICIO).
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 RPG_LIGA_INICIO=2026-12-01 CADASTRO_MAX_POR_IP=100 python -m app.main
+//   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-raio.mjs [pasta-de-capturas]   (BASE=, CHROME= e ADMIN_TOKEN= opcionais; SO=rankings,admin roda só essas partes)
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,9 +19,11 @@ fs.mkdirSync(out, { recursive: true });
 const PRAZO = 45000;
 // Redondo de verdade (selo, moeda, avatar, dado, ícone em círculo). Só vale com raio total; quadrado nunca passa por aqui.
 const REDONDOS = [".avatar-conta", ".opcao-monograma", ".retrato", ".avatar-rosto", ".avatar-status", ".regra-curta-icone", ".inv-medalha", ".inv-naipe", ".inv-selo",
-  ".saguao-mais", ".mp-legenda-marca", ".mp-bussola", ".retorno-diario li", ".contador", ".numeral"];
+  ".saguao-mais", ".mp-legenda-marca", ".mp-bussola", ".retorno-diario li", ".contador", ".numeral",
+  ".rk-assento-botao", ".rk-vd-bola", ".rk-foto-opcao", ".rk-avatar"];
 // Sem raio próprio de propósito: faixa de ponta a ponta, item dentro de uma moldura que já recorta, folha colada no pé da tela.
-const RETOS = [".mp-legenda-marca"];
+// O losango dos Fragmentos em Duelos (.gema) é um desenho de 14 px: com 8px viraria bolinha.
+const RETOS = [".mp-legenda-marca", ".gema"];
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
@@ -64,6 +69,9 @@ function medir([redondos, retos]) {
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
 const atributos = { forca: 15, agilidade: 13, vigor: 14, percepcao: 12, intelecto: 8, essencia: 10 };
 const geral = {};
+// A fila ranqueada é uma só: um tamanho de tela por vez, senão os três se enfrentam entre si.
+let vez = Promise.resolve();
+const naFila = (f) => (vez = vez.catch(() => {}).then(f));
 
 async function tamanho([w, h]) {
   const celular = w < 768, tam = `${w}×${h}`;
@@ -170,7 +178,65 @@ async function tamanho([w, h]) {
     await tela(p, "sala-de-espera", "#grupo-mesa");
     await ctx.close();
   };
-  return [duelos, saguao, loja, missao, sala, criacao, entrada].map((f) => () => f().catch((e) => ok(false, `${tam} ${f.name}: ${e.message}`)));
+  const rankings = async () => {
+    const { ctx, p } = await abrir(token);
+    await tocar(p, "#tela-tab-rankings"); await tela(p, "rankings", "#tela-rankings .rk-minha");
+    await tocar(p, "#rk-aba-nivel"); await tela(p, "rankings-nivel", "#tela-rankings .rk-podio");
+    await tocar(p, "#tela-rankings .rk-podio-botao"); await tela(p, "rankings-perfil", "dialog.rk-perfil[open] .rk-placa");
+    await p.evaluate(() => window.rpgFolha.fechar());
+    await p.evaluate(() => window.rpgRankings.abrirVitrine());
+    await p.waitForSelector("dialog.rk-vitrine[open] .rk-vitrine-previa");
+    await p.evaluate(() => document.querySelectorAll("dialog.rk-vitrine details").forEach((d) => { d.open = true; }));
+    await tela(p, "rankings-vitrine", "dialog.rk-vitrine[open] .rk-foto-enviar");
+    await ctx.close();
+  };
+  // Dois duelos ranqueados vencidos: o 1º cartão mostra os marcadores; o 2º, o selo de subida.
+  const posPartida = async () => {
+    const contas = [];
+    for (const papel of ["v", "a", "b"]) {
+      const c = await api("/api/cadastro", { usuario: "pp" + papel + w + Date.now().toString(36), senha: "senha-de-teste-123", termo: true });
+      const f = await api("/api/personagens", { nome: "Heroi " + papel, origem: "Porto de Véspera", arquetipo: "Errante", conceito: "anda", atributos }, c.token);
+      contas.push({ token: c.token, ficha: f.id });
+    }
+    const [v, ...outros] = contas;
+    await naFila(async () => {
+      for (const o of outros) {
+        await api("/api/ranqueada/fila", { personagemId: v.ficha }, v.token);
+        const r = await api("/api/ranqueada/fila", { personagemId: o.ficha }, o.token);
+        await api(`/api/duelos/${r.duelo}/render`, {}, o.token);
+      }
+    });
+    const { ctx, p } = await abrir(v.token);
+    // Insiste: posPartida() ignora pedidos a menos de 5 s do anterior, e a própria página já pede um ao abrir.
+    await p.waitForFunction(() => { window.rpgRankings?.posPartida(); return document.querySelector("dialog.pp[open]"); }, null, { polling: 500, timeout: 15000 });
+    await tela(p, "pos-partida", "dialog.pp[open] .pp-pip");
+    await tocar(p, "dialog.pp .pp-seguir"); await tela(p, "pos-partida-selo", "dialog.pp[open] .pp-selo");
+    // Marcador e selo não são controle nem painel para a medida geral: confere o raio deles à parte.
+    const r = await p.evaluate(() => [".pp-pip", ".pp-selo"].map((s) => getComputedStyle(document.querySelector(s)).borderRadius));
+    ok(r.every((x) => x === "8px"), `${tam} pos-partida: marcador e selo no raio (${r.join(", ")})`);
+    await ctx.close();
+  };
+  const admin = async () => {
+    if (!process.env.ADMIN_TOKEN) return console.log(`PULA  ${tam} admin: sem ADMIN_TOKEN`);
+    const { ctx, p } = await abrir(process.env.ADMIN_TOKEN);
+    await p.goto(BASE + "/admin", { waitUntil: "domcontentloaded" });
+    await p.waitForFunction(() => document.querySelector("#contas button.ver-ficha"), null, { polling: 100 });
+    for (const a of ["contas", "herois", "balanceamento", "online", "relatos", "narrador", "pagamentos"]) {
+      await tocar(p, "#aba-" + a); await tela(p, "admin-" + a, `#${a}-painel`);
+    }
+    await tocar(p, "#aba-contas"); await tocar(p, "#contas button.ver-ficha"); await tela(p, "admin-ficha", "#fichas-dialog .ficha-adm");
+    await p.evaluate(() => { document.querySelector("#fichas-dialog").close(); document.querySelector("#confirmar-reset").showModal(); });
+    await tela(p, "admin-confirmar", "#confirmar-reset");
+    await ctx.close();
+  };
+  const prototipo = async () => {
+    const { ctx, p } = await abrir(null);
+    await p.goto(BASE + "/static/mesa-prototipo.html", { waitUntil: "domcontentloaded" });
+    await tela(p, "prototipo", "#mesa");
+    await ctx.close();
+  };
+  const so = (process.env.SO || "").split(",").filter(Boolean);
+  return [duelos, saguao, loja, missao, sala, criacao, entrada, rankings, posPartida, admin, prototipo].filter((f) => !so.length || so.includes(f.name)).map((f) => () => f().catch((e) => ok(false, `${tam} ${f.name}: ${e.message}`)));
 }
 
 // Nove páginas por vez: os três tamanhos juntos cabem em cerca de um minuto sem afogar a máquina.
