@@ -7,7 +7,7 @@
 // pendência fica na ficha e o momento volta.
 // Componente plano (regra 10): a borda é só do diálogo, do dado e da mesa.
 (function () {
-  const CSS = "/static/vida-nivel.css?v=2";
+  const CSS = "/static/vida-nivel.css?v=3";
   // A mesma URL que app.js, grupo.js e duelo-tela.js importam: um módulo só (o ?v= vira o hash ao servir).
   const MESA_JOGO = "/static/mesa/mesa-jogo.js?v=21";
   let mesaJogo = null;
