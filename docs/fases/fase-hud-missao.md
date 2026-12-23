@@ -1,0 +1,78 @@
+# Fase: HUD enxuto da missão (Missão 13 do Astra, item 15 do Samuel)
+
+Branch `caju/hud-missao`, base `main` `412f891`. Desenho da Missão 13 do Astra, aprovado pelo Erick
+(ponteiro `missao13-astra-hud-lore.md` na pasta da orquestração). Só a Parte 1 (HUD); a Parte 2 (lore por partes)
+é outra frente.
+
+Regra: dentro da missão (solo e mesa em grupo, espelho único) o topo permanente mostra **só a barra de PV e a de
+XP** do herói, com voltar à esquerda e "⋯" à direita. Saldo, dinheiro, turnos, sininho, avatar e nome do herói saem
+do topo da missão (moram na Guilda / na ficha).
+
+## Desenho técnico
+
+- Componente único `static/hud-missao.js` + `static/hud-missao.css`, **baixados à parte** (a primeira tela está em
+  230 KB de 240; o HUD não entra nela). O `app.js` pede o módulo ao abrir a missão (e no ócio do lobby, para não
+  piscar o topo velho); o `grupo.js` pede ao abrir a mesa em jogo.
+- O modo liga por CSS: `body:has(#jogo:not([hidden]))` (solo) e `body:has(#grupo-mesa[data-em-jogo]:not([hidden]))`
+  (mesa em jogo; a sala de espera **não** é missão e segue com o topo de fora). Os botões antigos do topo
+  (`#inicio`, `#abrir-ficha-aventura`, `.jogo-menu`, `#voz-alternar`, `#meta-jogo`, `#grupo-voltar`, `#grupo-ficha`
+  ...) **continuam no DOM, só escondidos**: o HUD e o menu "⋯" disparam os mesmos botões, então nenhum fluxo
+  (abandonar com confirmação, Início sem abandonar, ficha, voz) é reescrito.
+- Faixa contextual separada do HUD (`#hud-contexto`): combate (alvo + barra do inimigo + iniciativa atual + 2
+  próximos + "Ordem" + rodada) ou diálogo (retrato 36/44 px, nome, ocupação do NPC).
+- PE sai do topo e vai para junto da ação (`.hud-pe`, acima do campo/cartas).
+- Turnos: aviso discreto uma vez no último turno do dia; sem turno, painel inferior "Seus turnos acabaram"
+  ([Ver opções de turnos] vai à Guilda e abre a Loja › Diamantes **sem abandonar**; [Voltar à aventura]).
+
+## Critérios HUD-01..25
+
+O arquivo-ponteiro só resume o desenho ("25 critérios HUD-01..25"); o texto integral ficou na conversa do
+ChatGPT, fora do alcance desta cadeira. A lista abaixo foi **reconstruída do brief do Caju** (que detalha cada
+regra do desenho) — divergência nomeada; se o texto do Astra numerar diferente, a mesa remapeia.
+
+| # | Critério | Onde se prova |
+|---|---|---|
+| HUD-01 | Topo da missão só com PV e XP (+ voltar e ⋯): sem saldo, turnos, sino, avatar, nome do herói | checador |
+| HUD-02 | Altura do HUD 56 px em 360×640 | checador |
+| HUD-03 | Altura do HUD 64 px em 412×892 | checador |
+| HUD-04 | Altura 68 px no desktop; conteúdo do HUD com no máx. 760 px, centrado | checador |
+| HUD-05 | Voltar à esquerda, alvo de toque ≥ 44×44, com nome acessível | checador |
+| HUD-06 | "⋯" à direita, alvo ≥ 44×44, `aria-haspopup`/`aria-expanded` | checador |
+| HUD-07 | Nada de moldura de moeda, contador ou selo dentro do HUD | checador |
+| HUD-08 | PV: coração + sigla PV visível, preenchimento #8C1C22, atual/máximo à direita | checador |
+| HUD-09 | PV crítico (≤ 25%): coração fissurado + valor em #E07A7F; no máx. 2 pulsos | checador |
+| HUD-10 | XP: estrela de 4 pontas + sigla XP, preenchimento #CFA94A, barra mais fina que a de PV | checador |
+| HUD-11 | XP grande abreviado ("12,5 mil") e o exato no toque | checador + teste JS |
+| HUD-12 | Dano confirmado: "−17 PV" junto da barra por 300–900 ms | checador |
+| HUD-13 | Cura confirmada: "+12 PV" em #A9D79A (XP ganho: "+N XP") | checador |
+| HUD-14 | Faixa de combate separada: alvo + barra do inimigo + iniciativa (atual + 2) + "Ordem" + rodada | checador |
+| HUD-15 | PE junto da ação, nunca no topo | checador |
+| HUD-16 | Faixa de diálogo: retrato 36 px (celular) / 44 px (desktop), nome e ocupação | checador |
+| HUD-17 | Menu ⋯: Aventura (Ficha, Inventário, Árvore, Diário, Histórico) e Sistema (Preferências, Ajuda, Voltar à Guilda); Abandonar separado, vermelho suave, com confirmação | checador |
+| HUD-18 | Seção Mesa (Participantes, Iniciativa completa, Info da mesa) só na mesa em grupo | checador |
+| HUD-19 | Menu em painel inferior no celular (≤ 85% em 360×640, ≤ 75% em 412×892) e lateral no desktop | checador |
+| HUD-20 | Aviso discreto uma vez só ao atingir o último turno | checador + teste JS |
+| HUD-21 | Sem turno: painel "Seus turnos acabaram" com [Ver opções de turnos] (Guilda, sem abandonar) e [Voltar à aventura] | checador |
+| HUD-22 | Espelho único: a mesa em grupo usa o mesmo HUD (mesmo componente e medidas) | checador |
+| HUD-23 | Fora da missão o topo segue com o saldo do #424; Licença SRD some na missão (#427) | checador |
+| HUD-24 | Sem rolagem horizontal; todo controle do HUD/faixa/menu com toque ≥ 44 px | checador |
+| HUD-25 | Contraste ≥ 4,5:1 nos textos do HUD/faixa/menu; sem violeta | checador |
+
+## Checkpoint (fonte da verdade)
+
+- [x] 0. Mapeamento: topo atual (barra-superior + `#jogo .topo` + `#cena-estado`), mesa (`grupo.js`,
+  `meuTopo`/`meuMundo`), #403 (`caju/mesa-espelho-topo`, ainda fora da main), #424 (saldo), #427 (licença).
+- [ ] 1. Módulo `hud-missao.js/.css` (HUD, faixa, PE, menu, turnos) + teste JS das regras puras.
+- [ ] 2. Solo ligado (`app.js`): abrir missão, fim de turno, cota esgotada, diálogo.
+- [ ] 3. Mesa ligada (`grupo.js`): mesma barra, seção Mesa, limite de turnos sem abandono.
+- [ ] 4. Testes de guarda (python) + versões `?v=` acompanhadas em todas as páginas/testes.
+- [ ] 5. Checador `scripts/ux/checar-hud-missao.mjs` nas 3 vistas provando HUD-01..25; `checar-hud.mjs` atualizado.
+- [ ] 6. Verificação da casa: testes focados + ruff + catraca; RESUMO.
+
+## Divergências nomeadas
+
+- **Lista HUD-01..25 reconstruída** do brief (ver acima).
+- **#403 não está na main** (branch `caju/mesa-espelho-topo`, em publicação). Esta frente não copia nada dele:
+  o HUD é um componente novo, em arquivos novos, que **substitui** o topo da mesa só com a partida em jogo. Onde os
+  dois tocam os mesmos arquivos (`index.html`, `app.js`, `grupo.js`, versões `?v=`), o conflito é de versão/linha,
+  não de regra: com os dois na main, o topo de fora da missão é o do #403/#424 e o de dentro é este HUD.
