@@ -436,7 +436,8 @@ def test_item13_furia_tem_selo_soma_dois_itemizado_e_resistencia_com_a_conta():
     assert m and m[1] == m[2] and int(m[3]) == max(1, int(m[2]) // 2)
     assert "metade:" not in linha
     tela = Path("static/duelo-tela.js").read_text(encoding="utf-8")
-    assert '" · 🔥 Em Fúria"' in tela  # o mesmo selo do placar da mesa de grupo
+    # O mesmo selo do placar da mesa de grupo, sem o emoji de fogo (auditoria de UX de 23/12, A04).
+    assert '" · Em Fúria"' in tela and "🔥" not in tela
 
 
 def test_item13_heroi_contra_alvo_resistente_mostra_a_conta():

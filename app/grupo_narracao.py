@@ -33,6 +33,7 @@ from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, men
 from app.marco_acao import juntar_acoes
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
+from app.prosa_limpa import limpar_prosa
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -201,7 +202,7 @@ class NarracaoDaMesa:
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
-            texto = separar_nomes_colados(parsed.narrative.strip(), nomes_da_cena(mundo_antes, mundo, extras=tuple(
+            texto = separar_nomes_colados(limpar_prosa(parsed.narrative.strip(), mundo), nomes_da_cena(mundo_antes, mundo, extras=tuple(
                 f.name for f in fichas.values())))
             if moralizes(texto):
                 texto = strip_moralizing(texto)

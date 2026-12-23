@@ -9,6 +9,22 @@ import { tocar, configurarSom, somAtual, ouvirPrimeiroToque } from "./som.js";
 
 const MAX_POR_LANCE = 12;
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+// O alto-falante da voz do narrador (#voz-alternar): corpo, ondas (ligado) ou o X (mudo).
+function iconeSom(mudo) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  const atributos = { viewBox: "0 0 24 24", width: "22", height: "22", fill: "none", stroke: "currentColor",
+    "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-linecap": "round", "aria-hidden": "true", focusable: "false" };
+  Object.entries(atributos).forEach(([k, v]) => svg.setAttribute(k, v));
+  const caminhos = ["M4 9h4l5-4v14l-5-4H4Z", mudo ? "M16 9l5 6M21 9l-5 6" : "M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"];
+  caminhos.forEach((d) => {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  });
+  return svg;
+}
+
 function no(tag, classe, texto) {
   const el = document.createElement(tag);
   if (classe) el.className = classe;
@@ -454,7 +470,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   const silencioso = () => somAtual().mudo || somAtual().volume <= 0;
   const marcarSom = () => {
     const mudo = silencioso();
-    som.textContent = mudo ? "🔇" : "🔊";
+    // Auditoria de UX (A04): o alto-falante é o mesmo SVG da voz do narrador (static/index.html, #voz-alternar),
+    // não o emoji de alto-falante. Tamanho e traço vão nos atributos do SVG, sem CSS novo.
+    som.replaceChildren(iconeSom(mudo));
     som.setAttribute("aria-label", mudo ? "Som desligado. Ligar o som dos dados" : "Som ligado. Desligar o som dos dados");
     som.setAttribute("aria-pressed", String(!mudo));
     som.title = mudo ? "Ligar o som" : "Desligar o som";

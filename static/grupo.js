@@ -282,7 +282,7 @@
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
       const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
       // PV temporários à vista (bug 7 do playtest de 15/12).
-      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · 🔥 Em Fúria" : "") : "";
+      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · Em Fúria" : "") : "";
       card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
         el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
@@ -314,7 +314,8 @@
       }
       const p = el("div", { className: "grupo-msg grupo-" + m.papel });
       if (m.papel === "jogador") p.append(el("strong", { textContent: quem(m.nome, m.usuario) + ": " }));
-      p.append(el("span", { textContent: m.texto }));
+      // Sem emoji na crônica da mesa (auditoria de UX, A04): as linhas do motor trazem ⚖️, ⛓, 🔔…
+      p.append(el("span", { textContent: typeof semEmoji === "function" ? semEmoji(m.texto) : m.texto }));
       if (rolagens.length) {
         // Como na missão: os dados rolam dentro da crônica, antes da cena, e a cena só aparece depois deles.
         const host = el("div", { className: "mesa-turno" });
