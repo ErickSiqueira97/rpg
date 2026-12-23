@@ -121,3 +121,14 @@ test("prévia da janela de Aventuras (só leitura): véu próprio em cada mapa d
   });
   assert.notEqual(ids[0], ids[1]);
 });
+
+// Revelação do mapa (mesa do Krampus, docs/fases/fase-krampus-mapa-plug.md): o servidor manda clareiras extras no véu
+// quando a figura aparece na arte nova; a névoa se abre ali, além das clareiras dos pontos.
+test("clareira da revelação abre a névoa onde o servidor mandar; sem ela, só as clareiras dos pontos", () => {
+  const { alvo } = montar(dados({ raio: 120, clareiras: [{ x: 757, y: 142, raio: 150 }] }, DOIS));
+  const circulos = alvo.querySelectorAll("mask circle").map((c) => [c.getAttribute("cx"), c.getAttribute("cy"), Number(c.getAttribute("r"))]);
+  assert.deepEqual(circulos.at(-1), ["757", "142", 150]);
+  assert.equal(circulos.length, 3);
+  const { alvo: semRevelacao } = montar(dados({ raio: 120 }, DOIS));
+  assert.equal(semRevelacao.querySelectorAll("mask circle").length, 2);
+});

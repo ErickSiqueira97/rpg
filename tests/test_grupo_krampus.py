@@ -425,10 +425,10 @@ def test_mapa_pintado_da_mesa_com_nevoa_e_os_lugares_das_frentes():
     from app.mapas import _dados, mapa_da_missao, ponto_atual, validar_mapas
 
     previa = mapa_da_missao(ID)
-    assert previa["fundo"].startswith("/static/img/mapas/grupo-krampus.svg") and previa["nevoa"] is not None
+    assert previa["fundo"].startswith("/static/img/mapas/grupo-krampus-vau.svg?v=") and previa["nevoa"] is not None
     objetivos = [n for n in previa["nos"] if n["tipo"] == "objetivo"]
     assert [n["id"] for n in objetivos] == [f"obj-{k}" for k, _r, _t in ROTEIRO.markers]
-    assert all(0 < n["x"] < 1000 and 0 < n["y"] < 700 for n in previa["nos"])
+    assert all(0 < n["x"] < previa["coord"]["largura"] and 0 < n["y"] < previa["coord"]["altura"] for n in previa["nos"])
     # A frente do herói é um lugar do mapa: a vila é a entrada; a encosta e o círculo, os pontos deles.
     assert ponto_atual(ID, {"roteiroId": ID, "local": "vila"})["id"] == "entrada"
     assert ponto_atual(ID, {"roteiroId": ID, "local": "encosta"})["id"] == "obj-levadaTestemunhada"
@@ -438,8 +438,88 @@ def test_mapa_pintado_da_mesa_com_nevoa_e_os_lugares_das_frentes():
     assert not [e for e in validar_mapas() if "krampus" in e]
     from pathlib import Path
 
-    svg = Path(__file__).resolve().parents[1] / "static" / "img" / "mapas" / "grupo-krampus.svg"
-    assert svg.stat().st_size < 600_000 and "data:image/webp;base64," in svg.read_text(encoding="utf-8")
+    for nome in ("grupo-krampus-vau.svg", "grupo-krampus-vau-revelado.svg"):
+        svg = Path(__file__).resolve().parents[1] / "static" / "img" / "mapas" / nome
+        assert svg.stat().st_size < 600_000 and "data:image/webp;base64," in svg.read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- o mapa repintado: a troca na revelação
+
+SEM_ELE = "/static/img/mapas/grupo-krampus-vau.svg?v="
+COM_ELE = "/static/img/mapas/grupo-krampus-vau-revelado.svg?v="
+
+
+def test_mapa_repintado_na_proporcao_da_arte_sem_corte_nem_distorcao():
+    # As duas artes aprovadas (22/12) são 1671×941. Em vez de cortar a vila ou a Pedra do Sino (recorte para 10:7) ou
+    # inventar borda (preenchimento), o espaço lógico da carta acompanha a arte: 1000×563, e o invólucro guarda a arte
+    # inteira em 1600×901 — a mesma proporção, sem esticar.
+    import base64
+    import io
+    import re
+    from pathlib import Path
+
+    from PIL import Image
+
+    from app.mapas import _dados
+
+    dados = _dados(f"missao-{ID}")
+    assert dados["coord"] == {"largura": 1000, "altura": 563} and dados["nevoa"]["raio"] == 95
+    raiz = Path(__file__).resolve().parents[1]
+    for url in (dados["fundo"], dados["revelacao"]["fundo"]):
+        texto = (raiz / url.split("?")[0].lstrip("/")).read_text(encoding="utf-8")
+        webp = Image.open(io.BytesIO(base64.b64decode(re.search(r"base64,([A-Za-z0-9+/\n=]+)", texto).group(1))))
+        assert webp.size == (1600, 901) and 'width="1600" height="901"' in texto
+        assert abs(webp.width / webp.height - 1671 / 941) < 0.002  # a proporção da arte original: nada esticado
+    # As paradas ficam sobre os lugares da arte: a vila no canto inferior esquerdo, a Pedra no superior direito, e o
+    # Círculo é o centro do anel, onde a clareira da revelação se abre.
+    pos = {o["marco"]: (o["x"], o["y"]) for o in dados["objetivos"]}
+    assert (dados["entrada"]["x"], dados["entrada"]["y"]) == (215, 389)
+    assert pos == {"levadaTestemunhada": (539, 248), "couracaRompida": (664, 215), "krampusSuperado": (757, 142),
+                   "destinoDoKrampus": (889, 66)}
+    clareira = dados["revelacao"]["clareira"]
+    assert (clareira["x"], clareira["y"]) == pos["krampusSuperado"] and clareira["raio"] > dados["nevoa"]["raio"]
+
+
+def test_fundo_inicial_e_sem_ele_e_a_arte_revelada_nao_sai_antes_do_marco():
+    from app.mapas import mapa_da_missao
+
+    previa = mapa_da_missao(ID)
+    assert previa["fundo"].startswith(SEM_ELE)
+    assert "revelado" not in json.dumps(previa) and "revelacao" not in json.dumps(previa)
+    assert "clareiras" not in (previa["nevoa"] or {})
+    # Na mesa, até o clímax: os marcos anteriores cumpridos não trocam o fundo.
+    mundo = _mundo()
+    mundo["progressoConclusao"].update(levadaTestemunhada=True, couracaRompida=True)
+    mapa = mapa_da_missao(ID, mundo)
+    assert mapa["fundo"].startswith(SEM_ELE) and "clareiras" not in (mapa["nevoa"] or {})
+    # Marco pulado não é o Krampus aparecendo: segue sem ele.
+    from app.desfecho import CONTORNADO
+
+    mundo["progressoConclusao"]["krampusSuperado"] = CONTORNADO
+    assert mapa_da_missao(ID, mundo)["fundo"].startswith(SEM_ELE)
+
+
+def test_krampus_superado_troca_o_fundo_e_abre_a_nevoa_no_circulo():
+    from app.mapas import mapa_da_missao
+
+    mundo = _mundo()
+    mundo["progressoConclusao"]["krampusSuperado"] = True
+    mapa = mapa_da_missao(ID, mundo)
+    assert mapa["fundo"].startswith(COM_ELE)
+    circulo = next(n for n in mapa["nos"] if n["id"] == "obj-krampusSuperado")
+    assert circulo["icone"] != "nevoa" and circulo["estado"] == "concluido"
+    # Ainda há ponto sob a névoa (a orla, nunca visitada): o véu existe e a clareira da revelação vai junto.
+    assert mapa["nevoa"] is not None
+    assert mapa["nevoa"]["clareiras"] == [{"x": circulo["x"], "y": circulo["y"], "raio": 150}]
+    # Persiste: vem do progressoConclusao do mundo salvo. Recarregar (o mesmo mundo de novo, ou ida e volta em JSON,
+    # como no save) dá o mesmo fundo; a prévia da aventura em andamento (progresso sem mundo) também.
+    recarregado = json.loads(json.dumps(mundo))
+    assert mapa_da_missao(ID, recarregado)["fundo"] == mapa["fundo"]
+    assert mapa_da_missao(ID, progresso={"krampusSuperado": True})["fundo"].startswith(COM_ELE)
+    # Com tudo explorado não há véu: a figura já está à vista, sem clareira a abrir.
+    mundo["progressoConclusao"].update({k: True for k, _r, _t in ROTEIRO.markers})
+    tudo = mapa_da_missao(ID, mundo)
+    assert tudo["fundo"].startswith(COM_ELE) and tudo["nevoa"] is None
 
 
 def test_evento_aceita_a_campanha_em_grupo_e_a_chamada_segue_na_missao_solo():
