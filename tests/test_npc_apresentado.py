@@ -14,7 +14,9 @@ from app.engine.apresentacao import citado, recuperar, registrar
 from app.engine.npcs import mundo_publico
 from app.factory import create_app
 from app.llm_respostas import Piece
+from app.mapas import PONTO_NEUTRO
 from app.missions import SAL, mission_by_id
+from app.pontos import atualizar as atualizar_pontos
 from app.pontos import texto_do_rumo
 from app.story import initial_world
 from tests import test_bug01_campanha_conclui as base
@@ -80,6 +82,46 @@ def test_pedir_ajuda_e_rumo_tambem_esperam_a_apresentacao():
     registrar(world, COM_GERLO)
     assert opcoes_de_repeticao(world, {})[0]["rotulo"] == f"Pedir ajuda a {GERLO}"
     assert "Gerlo" in texto_do_rumo(world)
+
+
+# --------------------------------------------------------------------------- o mapa da missão
+
+
+def _mapa(publico: dict) -> tuple[list[str], list[str]]:
+    """(quem o mapa lista nos pontos, os títulos dos pontos de interesse)."""
+    nos = publico["mapa"]["nos"]
+    return [p["nome"] for n in nos for p in n["npcs"]], [n["titulo"] for n in nos if n["tipo"] == "ponto"]
+
+
+def test_mapa_so_lista_quem_a_narracao_apresentou():
+    world = _mundo(local="Orla do bosque na bruma")
+    world["npcs"] = [{"nome": GERLO, "papel": "lenhador", "presente": True}]
+    registrar(world, SEM_GERLO)
+    assert _mapa(mundo_publico(world))[0] == []
+    assert "Gerlo" not in json.dumps(mundo_publico(world)["mapa"], ensure_ascii=False)
+    registrar(world, COM_GERLO)
+    assert _mapa(mundo_publico(world))[0] == [GERLO]
+
+
+def test_ponto_de_interesse_no_mapa_fica_sem_o_nome_ate_a_apresentacao():
+    world = _mundo()
+    atualizar_pontos(world, _mundo(local="Casa das candeias"), "Sigo em frente.")
+    registrar(world, SEM_GERLO)
+    titulos = _mapa(mundo_publico(world))[1]
+    assert titulos and set(titulos) == {PONTO_NEUTRO}  # o ponto segue no mapa; só o nome espera
+    registrar(world, COM_GERLO)
+    depois = _mapa(mundo_publico(world))[1]
+    assert len(depois) == len(titulos) and all(t.startswith("Gerlo Cardo: ") for t in depois)
+
+
+def test_ponto_declarado_com_pessoa_fora_do_cadastro_e_ponto_de_lugar():
+    """A Dalva não é ator nem está na lista de NPCs: só existe no rótulo do ponto."""
+    world = initial_world(_hero(), mission_by_id("contrato-horto-borrado"))
+    world["pontos"] = {"dalva": "visto", "canteiros": "visto"}
+    registrar(world, "Os canteiros estão roídos em faixa.")
+    assert sorted(_mapa(mundo_publico(world))[1]) == [PONTO_NEUTRO, "Os canteiros roídos em faixa"]
+    registrar(world, "Dalva limpa as mãos no avental.")
+    assert "Dalva Gamboge: uma conversa" in _mapa(mundo_publico(world))[1]
 
 
 # --------------------------------------------------------------------------- nomes
@@ -154,12 +196,13 @@ async def test_turno_solo_do_relato(tmp_path, monkeypatch):
 
         mundo = await turno({"abertura": True})
         assert [n["nome"] for n in mundo["npcs"]] == [GERLO]  # o motor tem o NPC...
-        assert _sugeriveis(mundo) == []  # ...mas o jogador nunca leu sobre ele
+        assert _sugeriveis(mundo) == [] == _mapa(mundo)[0]  # ...mas o jogador nunca leu sobre ele
         assert _sugeriveis((await client.get(url, headers=h)).json()["mundo"]) == []
         prosa["texto"] = "A neve volta a cair sobre a trilha."
         assert _sugeriveis(await turno({"texto": "Espero o vento baixar."})) == []
         prosa["texto"] = COM_GERLO
-        assert _sugeriveis(await turno({"texto": "Olho em volta com calma."})) == [GERLO]
+        mundo = await turno({"texto": "Olho em volta com calma."})
+        assert _sugeriveis(mundo) == [GERLO] == _mapa(mundo)[0]
 
         # Missão salva antes do registro: a recarga relê o histórico.
         store = app.state.store
@@ -183,6 +226,7 @@ async def test_rodada_da_mesa_em_grupo(mesa2, monkeypatch):  # noqa: F811
     prosa["texto"] = "A maré recua devagar."
     d = await base._rodada(client, p, gid, "Olho em volta", "Olho em volta")
     assert "Dona Ilda" in [n["nome"] for n in d["meuMundo"]["npcs"]] and "Dona Ilda" not in _sugeriveis(d["meuMundo"])
+    assert _mapa(d["meuMundo"])[0] == []
     prosa["texto"] = "Dona Ilda acena da areia."
     d = await base._rodada(client, p, gid, "Escuto o vento", "Escuto o vento")
-    assert "Dona Ilda" in _sugeriveis(d["meuMundo"])
+    assert "Dona Ilda" in _sugeriveis(d["meuMundo"]) and _mapa(d["meuMundo"])[0] == ["Dona Ilda"]
