@@ -29,7 +29,7 @@ Sem push e sem PR (a mesa publica).
 - [x] Prova 1: `tests/test_marcos_classe.py` com `-n auto`, 3 vezes: 4 passed, 4 passed, 4 passed.
 - [x] Prova 2: vizinhança (`test_seguranca_conta`, `test_comparar_narradores`, `test_semente_segredo`,
       `test_marcos_classe`, `test_marcos_classe_altos`, `test_engine`) com `-n auto`, 3 vezes: 55 passed nas três.
-- [ ] Vizinhança em worker único e ordem fixa (`-n 1 -p no:randomly`).
+- [x] Vizinhança em worker único e ordem fixa (`-n 1 -p no:randomly`): 55 passed.
 - [x] Prova 3: `ruff check tests/conftest.py` limpo.
 - [ ] Suíte inteira com `-n auto` (garantir que nenhum teste dependia do segredo vazado).
 - [ ] RESUMO.md.
