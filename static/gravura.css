@@ -1556,10 +1556,6 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 /* =====================================================================
    LOJA POR SEÇÕES (E3): Arsenal, Alquimia, Relíquias... uma vitrine de livro-razão.
    ===================================================================== */
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome preco" "selo comprar" "desc comprar";
-  gap: 0.15rem 1rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px dotted var(--filete);
-}
-
 /* E4a: notas do item (efeitos, comparação de CA, requisito não atendido). */
 .linha-item .item-nota { grid-column: 1 / -1; flex-basis: 100%; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
 .linha-item .item-aviso { color: var(--carmim); }
