@@ -71,6 +71,6 @@ def test_via_sangue_legivel_no_fundo_da_arvore_como_a_aura():
 
 
 def test_pins_levam_o_css_novo_ao_jogador():
-    assert '"/static/arvore.css?v=4"' in (STATIC / "arvore.js").read_text(encoding="utf-8")
+    assert '"/static/arvore.css?v=5"' in (STATIC / "arvore.js").read_text(encoding="utf-8")
     for pagina in ("app.js", "tela-jogo.js"):
-        assert '"/static/arvore.js?v=5"' in (STATIC / pagina).read_text(encoding="utf-8"), pagina
+        assert '"/static/arvore.js?v=6"' in (STATIC / pagina).read_text(encoding="utf-8"), pagina

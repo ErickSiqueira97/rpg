@@ -43,8 +43,8 @@ def test_um_lugar_so_desenha_o_icone_e_a_pilula():
     assert "loja-moeda-nome" not in GRAVURA + UX + APP + COLECAO
 
 
-def test_pilula_da_loja_e_medida_justa_na_barra_do_celular():
-    assert "border-radius: 999px;" in UX[UX.index(".moeda-saldo { display: inline-flex;"):UX.index(".moeda-saldo[hidden]")]
+def test_saldo_no_raio_padrao_e_medida_justa_na_barra_do_celular():
+    assert "border-radius: var(--raio);" in UX[UX.index(".moeda-saldo { display: inline-flex;"):UX.index(".moeda-saldo[hidden]")]
     assert "border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu));" in UX
     # No celular a barra de cima fica com a mesma pílula, mais justa, para o nome do herói não sumir.
     assert "body > .barra-superior .moeda-saldo { gap: 0.2rem; min-height: 1.875rem;" in UX
