@@ -224,3 +224,61 @@ def test_pista_de_rastro_vale_no_ponto_real_do_mapa(monkeypatch, rid):
     perto = {"roteiroId": rid, "local": primeiro, "vida": 10, "progressoConclusao": {}}
     linhas = caca.depois_da_acao(heroi, perto, "olho em volta", None)
     assert len(linhas) == 1 and linhas[0].startswith("🐾 Você percebe um sinal:"), linhas
+
+
+# --------------------------------------------------------------------------- a escolha final, sem rede
+
+
+def _no_desfecho(rid: str) -> dict:
+    """Tudo cumprido menos a decisão, e o herói chegou ao lugar dela pelo botão do mapa (o desfecho abre)."""
+    from tests.test_conclusao_escolha_final import _botao_do_final, _mundo, _turno
+
+    roteiro = R.ROTINAS[rid]
+    world = _mundo(roteiro)
+    final = next(m[0] for m in roteiro.markers if m[2] == "final")
+    return _turno(world, _botao_do_final(roteiro, world, final))
+
+
+def test_saidas_da_cacada_sao_o_destino_do_covil():
+    """A Caçada ficou fora de OPCOES_POR_ROTULO: os chips saíam da cena do confronto ("Enfrentar", "Atrair para uma
+    armadilha"), não do covil. Agora são as saídas da própria cena do covil."""
+    from app import desfecho
+
+    tela = desfecho.publico(_no_desfecho(RIDS["caca"]))
+    assert [o["rotulo"] for o in tela["opcoes"]] == ["Queimar o covil", "Selar a entrada do covil",
+                                                     "Deixar o covil como está e avisar a Guilda"]
+
+
+# A escolha dita com as palavras da cena ou do chip, sem o "Decido:" do chip.
+DECISOES_LIVRES = [
+    (RIDS["praga"], "Queimo o ninho."),
+    (RIDS["praga"], "Levo os ovos para a Guilda estudar."),
+    (RIDS["praga"], "Levo um ovo de prova à Guilda."),
+    (RIDS["escolta"], "Entrego a carga ao destinatário."),
+    (RIDS["escolta"], "Abro a carga."),
+    (RIDS["achado"], "Devolvo o relicário à família."),
+    (RIDS["achado"], "Fico com o relicário."),
+    (RIDS["recado"], "Entrego o recado lacrado ao destinatário."),
+    (RIDS["recado"], "Leio o recado antes de entregar."),
+    (RIDS["recado"], "Leio o recado antes."),
+    (RIDS["caca"], "Queimo o covil."),
+    (RIDS["caca"], "Selo a entrada do covil."),
+    (RIDS["caca"], "Deixo o covil como está e aviso a Guilda."),
+]
+
+
+@pytest.mark.parametrize("rid,texto", DECISOES_LIVRES)
+def test_escolha_final_dita_com_palavras_proprias_conclui(rid, texto):
+    from tests.test_conclusao_escolha_final import _turno
+
+    decidiu = _turno(_no_desfecho(rid), texto)
+    assert decidiu["objetivoStatus"] == "concluida" and decidiu["recompensaElegivel"] is True, texto
+
+
+@pytest.mark.parametrize("molde", list(RIDS))
+@pytest.mark.parametrize("texto", ["Olho em volta antes de decidir.", "Preciso decidir o que fazer.",
+                                   "Leio as marcas na parede.", "Deixo a mochila no chão e descanso."])
+def test_no_desfecho_o_que_nao_e_escolha_nao_conclui(molde, texto):
+    from tests.test_conclusao_escolha_final import _turno
+
+    assert _turno(_no_desfecho(RIDS[molde]), texto)["objetivoStatus"] == "ativa"
