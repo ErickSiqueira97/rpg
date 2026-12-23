@@ -315,8 +315,20 @@
     return d.lutadores.map((f) => f.nome).filter((nome) => nome && nome.length >= 3).sort((x, y) => y.length - x.length);
   }
 
+  // O motor é o mesmo das missões e pede para escrever “uso minha inspiração”. No treino não há campo de texto: no
+  // seu lance a linha aponta a carta que faz isso; no do instrutor (nome em `dono`), a Inspiração é dele, não sua.
+  // Só a exibição muda; o registro guardado continua o do motor.
+  function textoDoTreino(texto, dono = "") {
+    const comando = /\b(?:escreva|diga|digite) [“"]uso (?:a |minha )?inspiração[”"]/i;
+    return String(texto || "").split("\n").map((linha) => {
+      if (!comando.test(linha)) return linha;
+      return dono ? "✨ " + dono + " ganhou Inspiração Heroica." : linha.replace(comando, "jogue a carta “Rerrolar com Inspiração”");
+    }).join("\n");
+  }
+
   // Crônica em lances: quem jogou → resultado do motor → narração. Mensagens do sistema são marcos.
   function renderizarLog(d, eu, opcoes = {}) {
+    if (treino()) d = { ...d, mensagens: d.mensagens.map((m) => ({ ...m, texto: textoDoTreino(m.texto, m.assento === 1 ? nomeDoAssento(d, 1) : "") })) };
     const log = $("#duelo-log");
     log.replaceChildren();
     const nomes = nomesDoDuelo(d);
