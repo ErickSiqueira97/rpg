@@ -808,7 +808,14 @@ def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
     pontos = pontos_da_missao(roteiro_id)
     dados = _dados(f"missao-{roteiro_id}") or {}
     regiao = set(_palavras(dados.get("lugar")))
-    por_ponto = {p["id"]: set(w for nome in p["nomes"] for w in _palavras(nome)) - regiao for p in pontos}
+    # Fora também a palavra que casa com a região pelo prefixo (a mesma regra de destino_declarado): "Capela de cinza"
+    # não pode atender por "Ruínas de Cinzário", nem "Casa azul do alto da ladeira" por "Ladeiras da Aquarela".
+    prefixos = {w[:5] for w in regiao if len(w) >= 5}
+
+    def _da_regiao(w: str) -> bool:
+        return w in regiao or (len(w) >= 5 and w[:5] in prefixos)
+
+    por_ponto = {p["id"]: {w for nome in p["nomes"] for w in _palavras(nome) if not _da_regiao(w)} for p in pontos}
     contagem: dict[str, int] = {}
     for palavras in por_ponto.values():
         for w in palavras:
