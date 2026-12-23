@@ -1,6 +1,7 @@
 # Ícones das técnicas na Árvore de Habilidades
 
-Documento vivo da frente (fonte da verdade do andamento). Branch `caju/icones-tecnicas-arvore`, base `main` `b5d204d`.
+Documento vivo da frente (fonte da verdade do andamento). Branch `caju/icones-tecnicas-arvore`, base original `main`
+`b5d204d`, **rebaseada em 23/12 sobre `main` `cfc57f9` (#449)**: ver "Atualização de base" e "RESUMO" no fim.
 Conta 2. Aprovação do Erick em 23/12: plugar agora os 83 ícones já gerados (família FLUX.2) na Árvore; os ajustes de arte
 vêm depois, trocando só os arquivos (mesmos nomes). Sem push nem PR nesta conta: a mesa publica.
 
@@ -40,6 +41,11 @@ vêm depois, trocando só os arquivos (mesmos nomes). Sem push nem PR nesta cont
   `static/index.html` não referencia a Árvore); `tests/test_arvore_cor_sangue.py` acompanha os pins.
 
 ## Energia — casamento PROVISÓRIO (por motivo)
+
+**Ressalva para o PR e para o playtest:** os 4 ícones de Energia abaixo são um casamento **provisório** feito pelo
+motivo da pintura, não arte encomendada para cada técnica. `energia_barreira` **não tem ícone** e cai no fallback (o
+selo desenhado de hoje) — de propósito: nenhum ícone foi inventado nem reaproveitado para ela. A troca definitiva entra
+na rodada de correções de arte, só trocando/salvando arquivos (seção "Como entram as correções de arte").
 
 | técnica | arquivo do piloto |
 |---|---|
@@ -85,8 +91,61 @@ que não é nó da árvore, tamanho diferente de 256×256 e arquivo acima de 40 
 
 - O brief pedia a ligação em `static/arvore.js`/`.css`; para não pedir arquivo que não existe, quem diz se há ícone é
   o servidor (campo `icone` no nó, `app/arvore_tela.py`, 1 função). Teste novo: `tests/test_arvore_icones.py`.
-- As regras do #433 (foto no centro, carta escura) **não estão na base `b5d204d`** (o medalhão ainda diz GUILDA e a
+- As regras do #433 (foto no centro, carta escura) **não estão na base `b5d204d` nem na `cfc57f9`** (conferido no rebase) (o medalhão ainda diz GUILDA e a
   carta é pergaminho). A mudança daqui fica no miolo do nó e na caixa da arte da carta; ao rebasear sobre o #433,
   conferir `arteDaCarta`/`seloDaCarta` e a regra `.arv-carta-arte[data-icone]`.
 - Peso: os 82 ícones à vista baixam juntos quando a teia abre (~600 KB, fora da primeira tela, cache longo). Se o
   celular sentir, o próximo passo é uma versão de 128 px para o nó e a de 256 só na carta.
+
+## Atualização de base (23/12, frente "preparar pra publicação")
+
+- `git fetch ssh` + `git rebase ssh/main`: base `b5d204d` → **`cfc57f9`** (#449, 12 commits novos na main: #380, #401,
+  #417, #437, #444, #446, #447, #449 e outros). **Divergência do brief:** o brief citava #458/#461/#465 na main; a main
+  remota (`git ls-remote`) está em `cfc57f9` e nenhum commit com esses números existe em nenhuma ref buscada. A base
+  usada é a main real; se eles entrarem antes da publicação, a mesa refaz o rebase (ver RESUMO).
+- **Conflitos: nenhum.** Os 6 commits da frente reaplicaram limpos. O único arquivo tocado pelos dois lados foi
+  `scripts/ux/checar-arvore.mjs` (a main, #417, mudou só o cabeçalho da receita com `CADASTRO_MAX_POR_IP=100`; a frente
+  mudou as asserções): os dois lados ficaram.
+- **Pins `?v=` conferidos contra a main:** a main segue com `arvore.js?v=5` (em `static/app.js` e `static/tela-jogo.js`)
+  e `arvore.css?v=4` (em `static/arvore.js`). A branch tem `arvore.js?v=6` e `arvore.css?v=5` = **main + 1**, e
+  `tests/test_arvore_cor_sangue.py` acompanha. Nada a realinhar. (Lembrete: em produção `app/estaticos.py` troca todo
+  `?v=` pelo hash do conteúdo; o pin à mão é o padrão das frentes e o que os testes conferem.)
+- Nenhuma correção foi necessária nesta branch depois do rebase.
+
+## Provas depois da atualização (23/12, servidor falso na 8791, banco novo em `/tmp/rpg-ux-icones/`)
+
+Servidor: `DATABASE_PATH=/tmp/rpg-ux-icones/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8791 CADASTRO_MAX_POR_IP=100
+python -m app.main` (semente com as variáveis de proxy do ambiente desligadas: o `NO_PROXY` com `::1` quebra o httpx).
+
+- `scripts/ux/checar-arvore.mjs`: **105/105 OK** — inclui, nas 3 vistas (360×640, 412×892, 1366×768): 208 marcas sem
+  repetição (82 nós com ícone), herança sem ícone, 82/82 ícones `image/webp`, carta com ícone de 88 px. 0 cadastros 429.
+- `scripts/ux/checar-arvore-responsiva.mjs`: **250/250 OK** (herói e missão; paisagem, retrato e computador).
+- pytest focado (`tests/test_arvore*.py`, hub/técnicas, `test_tecnicas*`, `test_bug05_tecnicas`, CSP estilo e cartão,
+  cota de estáticos, peso do front, mesa/entrega, arte, pinturas completas, heróis/técnicas): **268 passaram**, 0 falhas.
+- `node --test tests/js/*.test.mjs`: **329/329**.
+- `ruff check .`: limpo. `scripts/catraca.py`: rc=0 (54 funções acima de 12, como na base; mypy 0).
+- Capturas novas: `/tmp/telas-ci/arvore-icones-rebase/` (`arvore-*`, `arvore-carta-*`, `arvore-missao-*`,
+  `arvore-missao-carta-*`, `respec-*`) e `/tmp/telas-ci/arvore-icones-rebase/responsiva/`.
+- Não rodado aqui: a suíte inteira (`pytest -n 12 tests/`, ~15 min) e o job "testes de tela" completo — ficam com o CI.
+
+## RESUMO — pronto para publicar
+
+- **Head final:** o commit deste checkpoint ("Fase ícones: base atualizada para a main #449, provas de novo"), filho
+  de `93e10c4`, sobre `main` `cfc57f9`. Confira com `git log --oneline -1 caju/icones-tecnicas-arvore`.
+- **Provas verdes:** checar-arvore 105/105, checar-arvore-responsiva 250/250, pytest focado 268, JS 329, ruff limpo,
+  catraca rc=0.
+- **Conflitos resolvidos:** nenhum conflito de fato; `checar-arvore.mjs` manteve o cabeçalho da main e as asserções da
+  frente. Pins já em main + 1.
+- **Ressalva de arte:** Energia PROVISÓRIA (01-raio→`energia_golpe`, 05-explosao→`energia_explosao`,
+  02-esfera→`energia_torrente`, 03-arco→`energia_rajada`); `energia_barreira` sem ícone, no fallback. Vai no corpo do PR.
+- **O que a mesa faz ao publicar:**
+  1. Se a main andou (ex.: #458/#461/#465), `git fetch ssh && git rebase ssh/main`; se `arvore.js`/`arvore.css` ou os
+     pins mudaram lá, realinhar para main + 1 e rodar de novo `tests/test_arvore_cor_sangue.py` + os 2 checadores.
+  2. Push: `GIT_SSH_COMMAND="ssh -F /home/hatch/.ssh/config" git push ssh caju/icones-tecnicas-arvore`.
+  3. PR para `main`: título "Árvore: ícones pintados das técnicas no nó e na carta (83 arquivos)"; corpo com "O que
+     entrou", a ressalva de Energia, "Divergências do brief" (servidor decide o `icone`; #433 fora da base; peso ~600 KB
+     fora da primeira tela) e a divergência da base (#458/#461/#465 não estavam na main).
+  4. CI 16/16 verde (sem enfraquecer teste); depois merge.
+  5. Deploy e playtest do Erick nas 3 vistas (360×640, 412×892, 1366×768): Árvore do herói, carta de uma técnica com
+     ícone (ex.: Vida Falsa) e uma sem (ex.: `energia_barreira`, deve mostrar o selo), e a teia do painel Técnicas
+     dentro de uma missão.
