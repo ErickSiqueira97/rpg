@@ -30,7 +30,7 @@ from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.plans import day_key, effective_plan, llm_route
 from app.engine.acao_testes import pode_rerrolar
-from app.engine.oferta_inspiracao import resposta as resposta_a_inspiracao
+from app.engine import oferta_inspiracao
 from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
@@ -345,20 +345,6 @@ def _character_from(snapshot: dict) -> Character:
         snapshot["characterId"], snapshot["userId"], snapshot["nome"], snapshot.get("origem") or "",
         snapshot.get("arquetipo") or "", snapshot.get("conceito") or "", snapshot["attributes"], snapshot["sheet"],
     )
-
-
-def _semente_do_turno(duel_id: str, duel, seat: int, world: dict, state: dict) -> str:
-    # Fase 2, Prompt 1: com a oferta de Inspiração aberta, o texto que não é resposta faz a oferta
-    # caducar e a ação nova se resolve — mas a vez e a rodada não andaram, e a semente do duelo é
-    # duel|rodada|assento: a rolagem nova seria o MESMO d20 que falhou, a oferta reabria e o duelo
-    # travava para sempre (o teste de tela ao vivo rodou 60 jogadas sem dano). Cada oferta caduca
-    # ganha um sufixo próprio na semente (e no id da rolagem, que é a mesma semente): a ação nova
-    # rola de verdade, como na missão, onde a semente anda com o turno.
-    semente = f"{duel_id}|{duel['round']}|{seat}"
-    if isinstance(world.get("ofertaInspiracao"), dict):
-        state["ofertasCaducas"] = int(state.get("ofertasCaducas") or 0) + 1
-        semente += f"|caduca{state['ofertasCaducas']}"
-    return semente
 
 
 class DuelService:
@@ -863,8 +849,13 @@ class DuelService:
                 self._finish(duel_id, 1 - seat, "rendicao", now, f"{me_snap['nome']} se rende. Fim do duelo.")
             return self.view(user, duel_id)
         state = json.loads(duel["state_json"])
-        if not resposta_a_inspiracao(state["mundos"][str(seat)], player_text):
+        world = state["mundos"][str(seat)]
+        if not isinstance(world.get(oferta_inspiracao.CAMPO), dict):
             return None
+        # A ação já foi rolada. Ignorar a oferta mantém o resultado e passa a vez,
+        # sem permitir outro ataque que reabra a oferta na mesma rodada.
+        if not oferta_inspiracao.resposta(world, player_text):
+            player_text = "Mantenho o resultado."
         return self._responder_inspiracao(user, duel_id, duel, seat, state, player_text, now)
 
     def _responder_inspiracao(self, user, duel_id: str, duel, seat: int, state: dict, player_text: str, now: int) -> dict:
@@ -943,7 +934,7 @@ class DuelService:
             actor = _character_from(parts[seat])
             world = state["mundos"][str(seat)]
             _defesa_do_oponente(world, parts[other_seat], state["mundos"][str(other_seat)])
-            semente = _semente_do_turno(duel_id, duel, seat, world, state)
+            semente = f"{duel_id}|{duel['round']}|{seat}"
             # Vida dos dois antes do turno: a tela mostra o placar antigo enquanto os dados rolam.
             vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
             history = self._rows(
