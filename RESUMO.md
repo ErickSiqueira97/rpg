@@ -128,6 +128,18 @@ Nos 9 já certos a contagem não foi refeita com precisão ("várias"), porque e
   cabeçalhos com o teto**, 59 dos 64 checadores têm receita local e todos os que têm receita agora carregam o teto.
 - `node --check` verde nos 12 checadores tocados no rebase (2 de conflito + 10 de alinhamento).
 
+## Verificações depois do rebase
+
+- `node --check` nos 12 checadores tocados no rebase: verde.
+- `ruff check .`: All checks passed. `python scripts/catraca.py`: 54 funções acima de 12, mypy 0 (igual à base).
+- Focados da área: `tests/test_seguranca_conta.py` + `tests/test_novato_fluxo.py` — 46 passaram.
+- Checadores rodados contra um servidor da receita do PR (`RPG_LLM_FAKE=1 CADASTRO_MAX_POR_IP=100`, banco próprio em
+  `tmp-testes/417-hud/`): `checar-hud`, `checar-ficha-foto`, `checar-caixa-acao` e `checar-campanha-rank` fecharam
+  **rc=0, "tudo certo"** cada um (1440×900 incluso no campanha-rank, provando a soma com o mundo novo da main).
+  No log do servidor: 7 `POST /api/cadastro`, todos `200`, nenhum `429`.
+- `app/`, `static/`, `tests/`, `.github/` e `docs/` ficaram idênticos à main `dee226b2` (pins de cache-bust
+  `?v=…` novos incluídos): o `git diff` contra a main só mostra `scripts/ux/` e este RESUMO.
+
 ## Divergências e sobreposições (para a mesa resolver no merge)
 
 1. **Sem `docs/fases/fase-<nome>.md` e sem PR.** O pedido desta frente foi explícito (RESUMO na raiz, sem push e sem
