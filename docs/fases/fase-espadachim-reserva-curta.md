@@ -75,7 +75,7 @@ desenho do Erick; lista no corpo do PR. Os candidatos do Rizzo (cartão 101) par
 - `tests/test_reserva_curta.py`: 15 passaram. `tests/js/criacao-reserva-curta.test.mjs` + todos os JS: 335 passaram.
 - Vizinhança (37 arquivos: árvore, técnicas, criação, heróis prontos, habilidades, raças, duelo, PvP, balanceamento,
   Mestres): 466 passaram, 2 pulados.
-- `ruff check app tests scripts`: limpo. `python scripts/catraca.py`: verde (`_build_sheet` caiu de 27 para 26 com o
+- `ruff check app tests scripts`: limpo. `python scripts/catraca.py`: verde (a catraca acusa "1 item melhorou": `_build_sheet` ficou mais simples com o
   ajudante `_via_e_traco`; a linha de base NÃO foi regravada, para não disputar o arquivo com outros PRs).
 - Tela da criação (Espadachim, sem Via e com Aura) em 360×640, 412×892 e 1366×768: a dica aparece, texto plano no
   `<p id="via-dica">` que já existia (sem caixa nova), sem rolagem lateral, sem erro de JS.
