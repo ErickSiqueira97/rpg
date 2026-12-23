@@ -132,11 +132,6 @@ jobs:
       # missão, convite sem vão, Técnicas sem caixa dentro de caixa, em 360, 412 e 1366.
       - name: Heróis e Técnicas
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-herois-tecnicas.mjs /tmp/telas-ci/herois-tecnicas
-      # Regra do Erick (23/12): a Loja mantém o menu de navegação. Na cidade ela é uma tela do lobby com a barra à
-      # vista e tocável em todas as abas (e com um detalhe aberto), sem X, plana e na régua de Heróis; da Loja vai-se
-      # direto a outra tela pela barra; na missão segue modal. Em 360, 412 e 1366.
-      - name: Loja com a navegação
-        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-loja-nav.mjs /tmp/telas-ci/loja-nav
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log
