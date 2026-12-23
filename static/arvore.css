@@ -51,7 +51,10 @@
   background: linear-gradient(180deg, var(--arv-fundo) 0%, var(--arv-fundo-2) 100%);
 }
 .arvore .arv-cabeca .tec-voltar { display: inline-flex; align-items: center; width: auto; height: auto; margin: 0; min-height: var(--toque); color: var(--arv-ouro-forte); background: none; border: 0; box-shadow: none; font: inherit; padding: 0 0.3rem 0 0; cursor: pointer; }
-.arvore .arv-titulo { margin: 0; font-family: var(--titulo); font-size: var(--fs-md); color: var(--arv-ouro-forte); flex: 1 1 auto; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ARV2 (auditoria de 23/12): o overflow (que dá a reticência) corta no limite da caixa, e o acento do "Á" da IM Fell
+   passa da entrelinha. O padding-block põe o acento dentro da caixa; a faixa não cresce (ela tem a altura do toque). */
+.arvore .arv-titulo { margin: 0; font-family: var(--titulo); font-size: var(--fs-md); color: var(--arv-ouro-forte); flex: 1 1 auto; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding-block: 0.3em; }
 .arvore .arv-numeros { display: flex; gap: 0.75rem; margin: 0; font-size: var(--fs-sm); }
 .arvore .arv-numeros > div { display: grid; justify-items: center; white-space: nowrap; }
 .arvore .arv-numeros dd, .arvore .arv-numeros dt { margin: 0; }
@@ -71,7 +74,7 @@
   color: var(--arv-ouro-forte); background: var(--arv-fundo-2); pointer-events: none; }
 /* Celular estreito em pé: o título cede o lugar aos números (o × e o Refazer ficam). */
 @container arvore (max-width: 26rem) {
-  .arvore .arv-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arvore .arv-titulo { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .arvore .arv-numeros { flex: 1 1 auto; justify-content: space-around; gap: 0.4rem; }
 }
 
