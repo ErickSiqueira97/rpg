@@ -7,7 +7,7 @@
 //     (nome, chamada e "até dd/mm") e o botão "Entrar no portal" com alvo ≥ 44px, que leva à tela de Aventuras
 //     e fecha o painel; sem rolagem lateral; nenhum erro de JavaScript.
 // Servidor local, modo falso:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-evento.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";

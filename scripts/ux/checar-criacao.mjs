@@ -2,7 +2,7 @@
 // e 360×640. Prova o que o pytest não alcança: as 5 etapas sem rolagem horizontal, rodapé à vista,
 // cartões com alvo de toque, stepper de 48 px, "Ver contas" fechado e o caminho rápido (nome com
 // "Gerar", arquétipo, classe e "Criar herói") criando a ficha de verdade. Não roda no pytest.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-criacao.mjs [pasta-de-capturas]
 // Cria uma conta nova por tamanho. Sai com código 1 se alguma conferência falhar.

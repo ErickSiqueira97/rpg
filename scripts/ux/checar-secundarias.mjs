@@ -2,7 +2,7 @@
 // Login (botão cheio, contador, "Esqueci a senha", Discord/VIP sem cobrir a senha), Aparência (amostras,
 // chips e o painel sem cobrir Perfil/Sair), Feedback (chips), Loja (abas e filtros numa linha, "Comprar"),
 // Perfil (medalhas e aba Editar), Ficha (trilha com 2 níveis) e Changelog (linha do tempo).
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-secundarias.mjs
 // Cria uma conta nova com um herói e uma missão aberta. Sai com código 1 se alguma conferência falhar.

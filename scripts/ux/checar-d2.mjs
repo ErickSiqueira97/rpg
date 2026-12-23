@@ -1,7 +1,7 @@
 // Fase D2 (design): mede o lobby, o hub, a Mochila e a criação em 360×640 e 412×892 e falha se achar
 // dois botões do mesmo grupo com alturas diferentes, texto cortado com reticências ou que sai da tela,
 // ou margens laterais desiguais.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-d2.mjs [pasta-de-capturas] [360x640,412x892]
 import { chromium } from "playwright-core";

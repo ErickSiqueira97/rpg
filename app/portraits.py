@@ -24,7 +24,12 @@ def is_gallery_id(value: str) -> bool:
         return True
     kind, _, key = value.partition(":")
     if kind == "raca":
-        return key in _RACE_IDS
+        if key in _RACE_IDS:
+            return True
+        # A gravura do outro corpo vem com o sufixo que o cliente monta
+        # (static/retrato.js: "humano-feminino") — a base precisa ser uma raça de verdade.
+        base, _, corpo = key.rpartition("-")
+        return corpo in ("masculino", "feminino") and base in _RACE_IDS
     if kind == "classe":
         return key in _CLASS_IDS
     return False

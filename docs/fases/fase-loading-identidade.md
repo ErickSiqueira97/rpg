@@ -80,3 +80,14 @@ frase de clima trocando a cada 3,5 s (8 frases originais, nenhuma com vocabulár
 
 **Commits** (sem push, sem PR): documento + d20 → componente → ganchos → checador/teste/aviso do teto → teste da Loja →
 mapa + RESUMO.
+
+## Diagnóstico do CI vermelho (23/12/2026)
+
+- Única falha: `checar-ci.mjs`, "1280-light aba Loja: … marcada:false", só na corrida do evento PR (o merge com a main
+  8985fb5); a corrida de push do mesmo commit passou. Os passos seguintes do job foram pulados, não reprovados.
+- **Defeito da main, não desta fase**: o `close` atrasado do diálogo da Loja desmarcava a aba reaberta. Sonda que força
+  a ordem (fechar e tocar na aba na mesma tarefa): desmarcada 5/5 na 8985fb5 sem este PR e 5/5 com ele; marcada 5/5 na
+  main cfc57f97 e 5/5 aqui depois do merge. A correção é a do #443.
+- Merge da main cfc57f97: três conflitos (`abrirLoja` e `abrirSaga` no `app.js`, `abrir` no `duelo-tela.js`). Ficou o
+  comportamento da main (guarda `lojaAbrindo`, Loja como tela do lobby, HUD da missão, `modo` do duelo) com a espera
+  passando pela tela de carregamento.

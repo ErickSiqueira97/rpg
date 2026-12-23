@@ -19,7 +19,7 @@
 //     o painel no computador, com o respiro mantido;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-herois-tecnicas.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -29,6 +29,11 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/telas-ci/herois-tecnicas";
 fs.mkdirSync(out, { recursive: true });
+
+// Espera pela condição, não pelo relógio (fase checadores-espera): prazo generoso que só pesa quando algo está errado;
+// estourado, o roteiro segue e a asserção de sempre decide.
+const PRAZO = 45000;
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
@@ -83,13 +88,15 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
-  await p.goto(BASE + "/");
-  await p.waitForFunction(() => document.querySelector("#personagens .card-personagem"), null, { timeout: 8000 }).catch(() => {});
-  await p.waitForFunction(() => !document.querySelector("#retorno-diario").hidden, null, { timeout: 5000 }).catch(() => {});
+  // Sem esperar o "load" (todas as artes). Pronto: o lobby à mostra com o cartão do herói desenhado (o cartão já existia
+  // no DOM com o lobby ainda escondido, e a leitura saía vazia).
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO });
+  await esperar(p, () => document.querySelector("#lobby")?.hidden === false && document.querySelector("#personagens .card-personagem")?.checkVisibility());
+  await esperar(p, () => document.querySelector("#retorno-diario")?.hidden === false);
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/herois-${tag}.png`, fullPage: true });
 
@@ -126,7 +133,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     `${tag}: lixeira no cartão ("${lixeira && lixeira.rotulo}"), alvo de ${lixeira ? Math.round(lixeira.alvo) : 0} px, clicável`);
   if (lixeira) {
     await p.click("#personagens .card-personagem .ficha-apagar");
-    await p.waitForFunction(() => document.querySelector("dialog.confirmar[open]"), null, { timeout: 4000 }).catch(() => {});
+    await esperar(p, () => document.querySelector("dialog.confirmar[open]"));
     const pede = await p.evaluate(() => {
       const d = document.querySelector("dialog.confirmar[open]");
       return d ? d.querySelector("#confirmar-titulo").textContent : "";
@@ -168,6 +175,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     });
     ok(Object.values(cartao).every(Boolean), `${tag}: cartão do herói inteiro na tela, com classe, nível, vida e XP (${JSON.stringify(cartao)})`);
     await p.evaluate(() => document.querySelector("#personagens .card-personagem").click());
+    await esperar(p, () => document.querySelector("#hub > .hub-barra")?.checkVisibility());
     await p.waitForTimeout(900);
   } else {
     const md = await p.evaluate(() => {
@@ -233,7 +241,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   if (!celular) ok(painel.filete === "0px" && painel.respiro >= 16,
     `${tag}: sem linha vertical entre a lista e o painel (borda ${painel.filete}), respiro de ${painel.respiro} px`);
   await p.click("#hub-perfil");
-  await p.waitForFunction(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()), null, { timeout: 5000 }).catch(() => {});
+  await esperar(p, () => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()));
   const fichaAbriu = await p.evaluate(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()));
   await p.screenshot({ path: `${out}/ficha-${tag}.png` });
   ok(fichaAbriu, `${tag}: Ficha na barra abre a ficha do herói`);
@@ -247,7 +255,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   // lista-deck. A régua é a mesma do redesenho: barra do herói à vista, uma seta de voltar só no celular, filtros
   // inteiros no computador, o detalhe (a carta do nó) sem corte, nenhuma caixa dentro de caixa, nada vazando.
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click());
-  await p.waitForFunction(() => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0, null, { timeout: 10000 }).catch(() => {});
+  await esperar(p, () => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0);
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/tecnicas-${tag}.png`, fullPage: true });
   const tec = await p.evaluate(() => {
@@ -280,7 +288,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     g?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     return g ? g.dataset.estado : null;
   });
-  await p.waitForFunction(() => document.querySelector("#tecnicas-hub .arv-carta:not([data-vazia]) .arv-carta-acoes"), null, { timeout: 5000 }).catch(() => {});
+  await esperar(p, () => document.querySelector("#tecnicas-hub .arv-carta:not([data-vazia]) .arv-carta-acoes"));
   await p.waitForTimeout(400);
   await p.screenshot({ path: `${out}/tecnicas-carta-${tag}.png`, fullPage: true });
   const carta = await p.evaluate(() => {

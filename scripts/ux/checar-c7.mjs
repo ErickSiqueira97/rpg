@@ -1,6 +1,6 @@
 // Fase C7: abre a Loja na cidade em 360×640, 412×892 e 1280×800 e confere que as abas mostram os itens novos
 // (armaduras do SRD, acessórios, materiais na aba Alquimia, pergaminhos das magias), sem rolar para o lado.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-c7.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";
 import fs from "node:fs";

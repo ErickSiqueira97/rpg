@@ -2,7 +2,7 @@
 // a página não rola para o lado, o cartão do centro aparece inteiro e encaixado, setas, bolinhas, teclado,
 // arraste com o mouse e rolagem com o dedo trocam de cartão, alvos de toque ≥ 44 px e "Detalhes" abre
 // embaixo. Tira uma captura de cada tamanho e alvo.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-carrossel.mjs [pasta-de-capturas] [360x640,412x892,1280x800] [saga,missao,grupo]
 import { chromium } from "playwright-core";

@@ -11,10 +11,10 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <script src="/pwa-register.js" defer></script>
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=118">
+  <link rel="stylesheet" href="/static/gravura.css?v=120">
   <link rel="stylesheet" href="/static/mapa.css?v=22" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=23" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=17">
+  <link rel="stylesheet" href="/static/ux.css?v=21">
   <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
@@ -51,6 +51,7 @@
         <button type="button" id="menu-voz">Voz do narrador</button>
         <button type="button" id="abrir-feedback" aria-label="Enviar feedback">Feedback</button>
         <a href="/changelog">Novidades</a>
+        <button type="button" id="abrir-creditos">Créditos</button>
         <a href="/admin" id="link-admin" hidden>Painel ADM</a>
         <button type="button" id="sair">Sair</button>
       </div>
@@ -415,7 +416,11 @@
 
         <details class="regra-curta treino-regra">
           <summary>Nenhum dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>
-          <p id="treino-diferenca" class="muted treino-diferenca">Os dois só simulam a luta, sem você jogar, para testar a ficha: o Treino no nível e contra o oponente que você escolher, a Arena com fichas nos níveis 5, 11 e 17. Nenhum dá XP.</p>
+          <p id="treino-diferenca" class="muted treino-diferenca">O Treino é uma luta de verdade, turno a turno, contra o instrutor do pátio: você joga cada vez e pode pausar, reiniciar ou sair quando quiser. A Arena só simula a luta para testar a ficha, no nível e contra o oponente que você escolher (5, 11 e 17). Nenhum dá XP.</p>
+        </details>
+        <details id="treino-caderno" class="regra-curta treino-caderno" hidden>
+          <summary>Caderno de Treino</summary>
+          <ol id="treino-caderno-lista" class="treino-caderno-lista"></ol>
         </details>
         <pre id="treino-log" aria-live="polite"></pre>
         </section>
@@ -812,7 +817,7 @@
             <button type="button" id="voz-parar">Parar</button>
           </div>
           <div id="atalhos" class="atalhos" hidden>
-            <p class="atalhos-rotulo visually-hidden" id="atalhos-rotulo">Ideias para esta cena (preenchem o campo; você pode editar antes de enviar)</p>
+            <p class="atalhos-rotulo visually-hidden" id="atalhos-rotulo">Ideias para esta cena (um toque envia a ação)</p>
             <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
           </div>
           <p id="aviso-desfecho" class="aviso-desfecho" role="status" aria-live="polite" hidden></p>
@@ -894,17 +899,23 @@
   </section>
   <section id="grupo-mesa" class="gravura" hidden>
     <header class="topo">
-      <button type="button" id="grupo-voltar" class="botao-icone"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Início</span></button>
+      <button type="button" id="grupo-voltar">Início</button>
       <h1 id="grupo-titulo">Mesa em grupo</h1>
       <button type="button" id="grupo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
-      <p class="ao-vivo" aria-hidden="true">ao vivo</p>
-      <p id="grupo-meta"></p>
       <button type="button" id="grupo-ficha" aria-haspopup="dialog" hidden>Ficha</button>
+      <details class="menu-mais jogo-menu">
+        <summary aria-label="Mais opções da mesa">⋯</summary>
+        <div class="menu-mais-lista">
+          <button type="button" id="grupo-som-alternar" aria-pressed="false">Silenciar os sons</button>
+        </div>
+      </details>
+      <div class="grupo-meta-linha"><p class="ao-vivo" aria-hidden="true">ao vivo</p><p id="grupo-meta"></p></div>
     </header>
     <div class="mesa">
       <div class="coluna-log">
         <div id="grupo-discord-mesa" class="grupo-discord-mesa"></div>
         <section id="grupo-marcos" class="grupo-marcos" aria-label="Objetivo e marcos"></section>
+        <div id="grupo-estado" class="cena-estado" aria-live="polite" hidden></div>
         <section id="grupo-ecos" class="grupo-ecos" aria-label="Seus Ecos" hidden></section>
         <div id="grupo-combate" class="cena-combate" aria-live="polite" hidden></div>
         <h2 class="visually-hidden">Crônica da partida</h2>
@@ -1027,6 +1038,7 @@
           <button type="button" id="duelo-fim-voltar" class="botao-selo">Voltar ao início</button>
         </div>
         <p class="duelo-regras">Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.</p>
+          <p class="duelo-render-linha treino-controles"><button type="button" id="duelo-pausar" class="botao-contorno" hidden>Pausar</button> <button type="button" id="duelo-reiniciar" class="botao-contorno" hidden>Reiniciar</button></p>
           <p class="duelo-render-linha"><button type="button" id="duelo-render" class="botao-contorno">Render-se</button></p>
       </div>
     </div>
@@ -1176,6 +1188,7 @@
           <label><input type="radio" name="corpo-aventura" value="feminino"> Feminino</label>
         </span>
       </div>
+      <p id="ficha-aventura-corpo-aviso" class="muted" role="status"></p>
     </details>
     <section>
       <h3>Atributos</h3>
@@ -1241,6 +1254,7 @@
       </select>
       <button type="button" id="subir" hidden>Subir de nível (+2)</button>
       <p id="asi-maximo" class="muted" hidden>Todos os atributos já estão no máximo (20).</p>
+      <p id="ficha-aventura-subir-aviso" class="muted" role="status"></p>
       <button type="button" id="rito" hidden>Cumprir rito de estágio</button>
       <p id="ficha-aventura-rito-aviso" class="muted" role="status"></p>
       <ol id="ficha-aventura-trilha" class="milestone-track"></ol>
@@ -1267,16 +1281,16 @@
   <script defer src="/static/banner.js?v=4"></script>
   <script defer src="/static/historias.js?v=6"></script>
   <script defer src="/static/carrossel.js?v=2"></script>
-  <script defer src="/static/acao.js?v=6"></script>
+  <script defer src="/static/acao.js?v=7"></script>
   <script defer src="/static/desfecho.js?v=2"></script>
   <script defer src="/static/pontos.js?v=1"></script>
   <script defer src="/static/sombras.js?v=1"></script>
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=119"></script>
+  <script defer src="/static/app.js?v=120"></script>
   <script defer src="/static/duelos.js?v=36"></script>
-  <script defer src="/static/grupo.js?v=33"></script>
+  <script defer src="/static/grupo.js?v=34"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=9"></script>

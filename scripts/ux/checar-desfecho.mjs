@@ -2,7 +2,7 @@
 // Com a missão do Sal no desfecho (só falta a decisão, 3 turnos sem decidir): aviso fixo acima do campo,
 // chips das saídas, "Encerrar a missão agora" com confirmação, "Agir" à vista e sem rolagem horizontal.
 // No fim (desktop), confirma o encerramento e confere que a missão fechou. Não roda no pytest.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite python scripts/ux/semear_desfecho.py http://127.0.0.1:8765 > /tmp/ux-desfecho.json
 //   node scripts/ux/checar-desfecho.mjs /tmp/ux-desfecho.json [pasta-de-capturas]
 // Sai com código 1 se alguma conferência falhar.

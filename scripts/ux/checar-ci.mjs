@@ -4,7 +4,7 @@
 //   - algo vazar para o lado (rolagem horizontal);
 //   - a tela esperada não aparecer.
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-ci.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -19,6 +19,12 @@ const BASE_A11Y = JSON.parse(fs.readFileSync(path.join(process.cwd(), "docs/aces
 const achadosA11y = {};
 const out = process.argv[2] || "/tmp/telas-ci";
 fs.mkdirSync(out, { recursive: true });
+
+// Espera pela condição, não pelo relógio (fase checadores-espera): prazo generoso que só pesa quando algo está errado;
+// estourado, o roteiro segue e a asserção de sempre decide.
+const PRAZO = 45000;
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+const montado = () => document.querySelector("#lobby")?.hidden === false || document.querySelector("#auth-form")?.checkVisibility() === true;
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
@@ -41,12 +47,11 @@ ok(Boolean(token && ficha.id && saga.id), `semente: conta, herói e saga (${saga
 // Aventuras › Em andamento: o "Continuar" da aventura começada abre o resumo, e o "Continuar" do resumo abre a mesa.
 async function emAndamento(p) {
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForTimeout(600);
+  await esperar(p, () => document.querySelector("#aventuras-vista-andamento")?.checkVisibility());
   await p.evaluate(() => document.querySelector("#aventuras-vista-andamento").click());
-  await p.waitForFunction(() => [...document.querySelectorAll("#aventuras-painel button")].some((e) => /Continuar/.test(e.textContent) && e.checkVisibility()),
-    null, { timeout: 8000 }).catch(() => {});
+  await esperar(p, () => [...document.querySelectorAll("#aventuras-painel button")].some((e) => /Continuar/.test(e.textContent) && e.checkVisibility()));
   await p.evaluate(() => [...document.querySelectorAll("#aventuras-painel button")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
-  await p.waitForSelector("#retomar-dialog[open] [data-retomar=continuar]", { timeout: 5000 }).catch(() => {});
+  await p.waitForSelector("#retomar-dialog[open] [data-retomar=continuar]", { timeout: PRAZO }).catch(() => {});
   await p.evaluate(() => document.querySelector("#retomar-dialog[open] [data-retomar=continuar]")?.click());
 }
 
@@ -84,14 +89,16 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
     const ctx = await b.newContext({ viewport: { width: w, height: h }, colorScheme: tema, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
     await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
     await ctx.addInitScript((t) => { if (t) localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, tok || "");
-    const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+    const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
     const erros = [];
     p.on("pageerror", (e) => erros.push(e.message));
     p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
-    await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+    // Sem esperar o "load" (todas as artes); a prontidão é o jogo montado (lobby à mostra ou formulário de entrar).
+    await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO }); await esperar(p, montado);
     return { ctx, p, erros };
   };
   const tela = async (p, erros, nome, seletor) => {
+    if (seletor) await esperar(p, (sel) => [...document.querySelectorAll(sel)].some((e) => e.checkVisibility()), seletor);
     await p.waitForTimeout(600);
     const m = await p.evaluate((sel) => ({
       visivel: !sel || [...document.querySelectorAll(sel)].some((e) => e.checkVisibility()),
@@ -128,7 +135,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   const baixado = () => performance.getEntriesByType("resource").some((r) => r.name.includes("/static/arvore.js"));
   ok(!(await p.evaluate(baixado)), `${tag} técnicas: o arvore.js não vem antes de abrir a aba`);
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas")?.click());
-  await p.waitForFunction(() => document.querySelector("#tecnicas-hub .arv-no[data-no]"), null, { timeout: 10000 }).catch(() => {});
+  await esperar(p, () => document.querySelector("#tecnicas-hub .arv-no[data-no]"));
   const teia = await p.evaluate(() => ({ visivel: Boolean(document.querySelector("#tecnicas-hub .arvore")?.checkVisibility()),
     nos: document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length, mao: Boolean(document.querySelector("#tecnicas-hub .tec-mao")) }));
   ok((await p.evaluate(baixado)) && teia.visivel && teia.nos > 0 && !teia.mao,
@@ -140,45 +147,52 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   // Fase 4.1: a aba Saga saiu; sagas, missões e contratos moram em Aventuras (Para jogar, uma seção por tipo).
   await aba("aventuras"); await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await tela(p, erros, "aventuras", "#aventuras-ranks");
-  await p.evaluate(() => document.querySelector("#aventuras-vista-andamento")?.click()); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector("#aventuras-vista-andamento")?.click());
+  await esperar(p, () => document.querySelector("#aventuras-lista .carta-carrossel")?.checkVisibility());
   ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras-lista .carta-carrossel")?.checkVisibility())),
     `${tag} aventuras: Em andamento mostra a aventura começada`);
   await p.evaluate(() => document.querySelector("#aventuras-vista-jogar")?.click());
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
-  await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
-  await p.keyboard.press("Escape");
-  // Aba Loja da barra (#394): abre a Loja por cima de Duelos sem esconder a tela de trás e, ao
-  // fechar, devolve a aba de origem. A Loja tem de continuar abrindo visível depois disso.
+  // Aba Loja da barra (#394) e regra do Erick (23/12): na cidade a Loja é uma tela do lobby, com a barra
+  // de navegação à vista e tocável. Pela aba, abre visível e marcada no lugar de Duelos; tocar em Duelos
+  // na barra fecha a Loja e volta a Duelos sem passar pelo X; pelo saldo do topo ela reabre visível.
   await p.evaluate(() => document.querySelector("#tela-tab-loja")?.click());
-  await p.waitForFunction(() => document.querySelector("#loja-dialog")?.open, null, { timeout: 8000 }).catch(() => {});
-  const pelaAba = await p.evaluate(() => ({
-    loja: Boolean(document.querySelector("#loja-dialog")?.checkVisibility()),
-    marcada: document.querySelector("#tela-tab-loja")?.getAttribute("aria-selected") === "true",
-    atras: !document.querySelector("#tela-duelos")?.hidden,
-  }));
-  ok(pelaAba.loja && pelaAba.marcada && pelaAba.atras, `${tag} aba Loja: abre a Loja visível, marcada, com Duelos por baixo (${JSON.stringify(pelaAba)})`);
-  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  await tela(p, erros, "loja", "#loja-dialog");
+  const pelaAba = await p.evaluate(() => {
+    const nav = document.querySelector("#lobby .lobby-nav");
+    const r = nav ? nav.getBoundingClientRect() : null;
+    return {
+      loja: Boolean(document.querySelector("#loja-dialog")?.checkVisibility()),
+      marcada: document.querySelector("#tela-tab-loja")?.getAttribute("aria-selected") === "true",
+      barra: Boolean(nav?.checkVisibility()) && r.height > 0 && r.top < innerHeight && r.bottom > 0,
+      semModal: !document.querySelector("#loja-dialog:modal"),
+    };
+  });
+  ok(pelaAba.loja && pelaAba.marcada && pelaAba.barra && pelaAba.semModal, `${tag} aba Loja: abre a Loja visível e marcada, com a barra de navegação à vista (${JSON.stringify(pelaAba)})`);
+  await aba("duelos"); await p.waitForTimeout(200);
   const depois = await p.evaluate(() => ({
     duelos: document.querySelector("#tela-tab-duelos")?.getAttribute("aria-selected") === "true" && !document.querySelector("#tela-duelos")?.hidden,
     fechada: !document.querySelector("#loja-dialog")?.open,
   }));
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click());
-  await p.waitForFunction(() => document.querySelector("#loja-dialog")?.open, null, { timeout: 8000 }).catch(() => {});
+  await esperar(p, () => document.querySelector("#loja-dialog")?.open);
   depois.reaberta = await p.evaluate(() => Boolean(document.querySelector("#loja-dialog")?.checkVisibility()));
-  ok(depois.duelos && depois.fechada && depois.reaberta, `${tag} aba Loja: fechar volta a Duelos e a Loja reabre visível (${JSON.stringify(depois)})`);
-  await p.keyboard.press("Escape");
+  ok(depois.duelos && depois.fechada && depois.reaberta, `${tag} aba Loja: Duelos na barra fecha a Loja e volta a Duelos; a Loja reabre visível (${JSON.stringify(depois)})`);
   // Painel de Rankings (Fase 1): a aba, o perfil público (folha) e Minha vitrine.
   await aba("rankings"); await p.waitForTimeout(900); await tela(p, erros, "rankings", "#tela-rankings .rk-abas");
-  await p.evaluate(() => document.querySelector("#rk-aba-nivel")?.click()); await p.waitForTimeout(700);
-  await p.evaluate(() => document.querySelector(".rk-podio-voce .rk-podio-botao, .rk-linha-voce .rk-linha-botao")?.click()); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector("#rk-aba-nivel")?.click());
+  await esperar(p, () => document.querySelector(".rk-podio-voce .rk-podio-botao, .rk-linha-voce .rk-linha-botao")?.checkVisibility());
+  await p.evaluate(() => document.querySelector(".rk-podio-voce .rk-podio-botao, .rk-linha-voce .rk-linha-botao")?.click());
   await tela(p, erros, "perfil-publico", "dialog.rk-perfil[open]");
-  await p.evaluate(() => document.querySelector(".rk-vitrine-abrir")?.click()); await p.waitForTimeout(900);
+  await esperar(p, () => document.querySelector(".rk-vitrine-abrir")?.checkVisibility());
+  await p.evaluate(() => document.querySelector(".rk-vitrine-abrir")?.click());
   await tela(p, erros, "minha-vitrine", "dialog.rk-vitrine[open] .rk-vitrine-previa");
   await ctx.close();
   const m = await abrir(token);
   // Redesenho de Heróis (19/12): o "Continuar" saiu do topo de Heróis; a aventura continua por Aventuras › Em andamento.
   await emAndamento(m.p);
-  await m.p.waitForTimeout(1200);
+  await esperar(m.p, () => document.querySelector("#jogo")?.checkVisibility());
+  await m.p.waitForTimeout(1200);  // a mesa assenta (narração, mapa) antes da leitura, como antes
   await tela(m.p, m.erros, "mesa", "#jogo");
   if (w >= 1280) for (const largura of [1280, 1440]) await semSobreposicao(m.p, `${largura}-${tema}`, largura);
   await m.ctx.close();
@@ -189,10 +203,11 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   const ctx = await b.newContext({ viewport: { width: 1920, height: 959 }, reducedMotion: "reduce" });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
-  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO }); await esperar(p, montado);
   await emAndamento(p);
-  await p.waitForTimeout(1800);
+  await esperar(p, () => document.querySelector("#jogo .coluna-log")?.checkVisibility() && document.querySelector("#jogo .coluna-painel")?.checkVisibility());
+  await p.waitForTimeout(1800);  // a mesa assenta antes da leitura, como antes
   await p.evaluate(() => document.querySelector("#dicas-primeiro-turno-ok")?.click()); await p.waitForTimeout(300);
   const cobertos = await p.evaluate(() => [...document.querySelectorAll("#jogo button")].filter((e) => {
     const r = e.getBoundingClientRect();

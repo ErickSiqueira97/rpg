@@ -6,6 +6,10 @@
   const RESULTADOS = { vitoria: "nocaute", rendicao: "rendição", wo: "W.O. (prazo do turno esgotado)" };
   let dueloAtual = null;
   let espera = null;
+  // Pátio de Treinamento (Treino jogável, P0): a mesma tela, com a luta contra o instrutor do pátio. No treino as
+  // jogadas são só cartas (sem campo de texto: nada passa pela IA) e há Pausar, Reiniciar e Sair.
+  let modo = "duelo";
+  const treino = () => modo === "treino";
   const limpo = (texto) => (typeof semEmoji === "function" ? semEmoji(texto) : String(texto || ""));
 
   function quando(segundos) {
@@ -119,6 +123,7 @@
     if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar($("#duelo"));
   }
   function painel(d) {
+    if (treino()) return;
     ferramentas().then((m) => m.painelDoDuelo(d, escreverJogada, (novo) => renderizarDuelo(novo))).catch((e) => console.warn("O painel do herói não abriu:", e));
   }
 
@@ -133,6 +138,7 @@
   async function abrir(id) {
     const pedido = api("/api/duelos/" + id);
     const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);  // static/carregando.js
+    modo = "duelo";
     dueloAtual = d;
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
@@ -145,6 +151,14 @@
     $("#duelo-log").focus();
   }
 
+  // Cada nome é uma peça: o comprido encurta com reticências (gravura.css) sem levar junto o "×" nem o outro nome.
+  function renderizarTitulo(primeiro, segundo) {
+    const nome = (texto) => el("span", { className: "duelo-titulo-nome", textContent: texto });
+    const titulo = $("#duelo-titulo");
+    titulo.replaceChildren(nome(primeiro), " ", el("span", { className: "duelo-titulo-vs", textContent: "×" }), " ", nome(segundo));
+    titulo.title = titulo.textContent;
+  }
+
   function renderizarDuelo(d, opcoes = {}) {
     // Enquanto os dados rolam, o placar mostra a vida de antes do turno (sem adiantar o resultado).
     const antes = opcoes.segurar && d.ultimaRolagem && d.ultimaRolagem.vidaAntes;
@@ -154,23 +168,47 @@
     const [a, b] = d.lutadores;
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;
-    $("#duelo-titulo").textContent = (a.nome || a.usuario) + " × " + (b.nome || b.usuario);
-    let meta = (d.tipo === "ranqueado" ? "Ranqueado · faixa de nível " + d.faixa : "Amistoso") + " · rodada " + d.rodada;
-    if (d.estado === "encerrado") meta += " · " + (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
-    $("#duelo-meta").textContent = meta;
+    renderizarTitulo(a.nome || a.usuario, b.nome || b.usuario);
+    $("#duelo-meta").textContent = treino() ? metaDoTreino(d) : metaDoDuelo(d);
     renderizarPlacar(d, eu, ele);
     renderizarAvisoTurno(d, ele);
     renderizarLog(d, eu, opcoes);
-    const ativo = d.estado === "ativo";
+    const ativo = treino() ? d.estado !== "encerrada" : d.estado === "ativo";
     $("#duelo-acao").hidden = !(ativo && d.suaVez);
     $("#duelo-render").hidden = !ativo;
     $("#duelo .duelo-regras").hidden = !ativo; // bug 17: sem o #duelo, pegava o "Sair da mesa" do grupo
+    renderizarControlesDoTreino(d, ativo);
     const aviso = $("#duelo-espera");
     aviso.hidden = true;
     renderizarAtalhosDuelo(d, eu, ele);
     renderizarFimDuelo(d);
     painel(d);
-    document.title = ativo && d.suaVez ? "Sua vez · Duelo · RPG Multiverso" : "RPG Multiverso";
+    document.title = ativo && d.suaVez ? "Sua vez · " + (treino() ? "Treino" : "Duelo") + " · RPG Multiverso" : "RPG Multiverso";
+  }
+
+  function metaDoDuelo(d) {
+    let meta = (d.tipo === "ranqueado" ? "Ranqueado · faixa de nível " + d.faixa : "Amistoso") + " · rodada " + d.rodada;
+    if (d.estado === "encerrado") meta += " · " + (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
+    return meta;
+  }
+  function metaDoTreino(d) {
+    return "Pátio de Treinamento · rodada " + d.rodada + (d.pausado ? " · pausado" : "") + (d.fim ? " · " + d.fim : "");
+  }
+
+  // No treino: o campo de texto some (as cartas jogam direto), o "Render-se" vira "Sair do treino" e entram
+  // Pausar/Continuar e Reiniciar. No duelo, tudo volta como era.
+  function renderizarControlesDoTreino(d, ativo) {
+    const t = treino();
+    // O campo de texto, a dica, o "Enviar" e a Ficha somem pelo CSS (#duelo[data-modo="treino"], ux.css).
+    $("#duelo").dataset.modo = t ? "treino" : "duelo";
+    $("#duelo-render").textContent = t ? "Sair do treino" : "Render-se";
+    $("#duelo-pausar").hidden = !(t && ativo);
+    $("#duelo-pausar").textContent = d.pausado ? "Continuar" : "Pausar";
+    $("#duelo-reiniciar").hidden = !(t && ativo);
+    $("#duelo .treino-controles").hidden = !(t && ativo);
+    $("#duelo .duelo-regras").textContent = t
+      ? "Vence quem levar a vida do outro a zero. Pause, reinicie ou saia quando quiser: o treino não dá XP, Fragmento nem moeda, não gasta item nem turno de IA e não muda sua ficha."
+      : "Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.";
   }
 
   // Placar: você à esquerda, o oponente à direita; vida com número e barra, CA e PE.
@@ -235,6 +273,10 @@
       aviso.append(el("strong", { textContent: "Convite pendente." }), document.createTextNode(" O duelo começa quando os dois aceitarem."));
       return;
     }
+    if (treino()) {
+      avisoDoTreino(aviso, d, ele);
+      return;
+    }
     if (d.estado !== "ativo") {
       aviso.dataset.tipo = "fim";
       aviso.hidden = true;
@@ -252,6 +294,22 @@
         el("small", { className: "aviso-detalhe", textContent: "A tela se atualiza sozinha; pode sair e voltar depois." }),
       );
     }
+  }
+
+  function avisoDoTreino(aviso, d, ele) {
+    aviso.hidden = d.estado === "encerrada";
+    if (aviso.hidden) return;
+    if (d.pausado) {
+      aviso.dataset.tipo = "espera";
+      aviso.append(el("strong", { textContent: "Treino pausado." }), document.createTextNode(" Nada acontece até você continuar."));
+    } else if (d.suaVez) {
+      aviso.dataset.tipo = "sua-vez";
+      aviso.append(el("strong", { textContent: "Sua vez." }), document.createTextNode(" Escolha uma carta."));
+    } else {
+      aviso.dataset.tipo = "espera";
+      aviso.append(el("strong", { textContent: "Vez de " + (ele.nome || "do instrutor") + "." }), document.createTextNode(" Ele joga em seguida."));
+    }
+    aviso.append(el("small", { className: "aviso-detalhe", textContent: "Pode sair e voltar: o treino fica guardado por 24 h." }));
   }
 
   function nomesDoDuelo(d) {
@@ -301,9 +359,10 @@
       else lance.append(el("p", { className: "narrador", textContent: limpo(m.texto) }));
     });
     // Voz do narrador (app.js): lê a narração nova quando ela aparece (depois dos dados), se a voz está ligada.
+    // No treino o registro é só do motor (sem narrador): a voz não lê.
     if (!opcoes.segurar && ultimaNarracao >= 0) {
       const chave = d.id + ":" + ultimaNarracao + ":" + d.mensagens[ultimaNarracao].texto;
-      if (vozChave !== undefined && chave !== vozChave && window.rpgVoz) window.rpgVoz.ler(limpo(d.mensagens[ultimaNarracao].texto));
+      if (vozChave !== undefined && chave !== vozChave && window.rpgVoz && !treino()) window.rpgVoz.ler(limpo(d.mensagens[ultimaNarracao].texto));
       vozChave = chave;
     }
     // O cartão da última rolagem continua no lance de quem rolou, abaixo da jogada.
@@ -323,8 +382,8 @@
     return (eu.tecnicas || []).map((t) => {
       const custo = Number(t.custoPe || 0);
       const texto = t.contraAlvo ? "Uso " + t.nome + " contra " + alvo + "." : "Uso " + t.nome + ".";
-      if (custo > pe) return { rotulo: t.nome, nota: "custa " + custo + " PE · você tem " + pe, texto: "", indisponivel: true };
-      return { rotulo: t.nome, nota: custo ? "custa " + custo + " PE · você tem " + pe : "grátis", texto };
+      if (custo > pe) return { rotulo: t.nome, nota: "custa " + custo + " PE · você tem " + pe, texto: "", indisponivel: true, carta: "tecnica", tecnica: t.id };
+      return { rotulo: t.nome, nota: custo ? "custa " + custo + " PE · você tem " + pe : "grátis", texto, carta: "tecnica", tecnica: t.id };
     });
   }
   window.rpgAtalhosDeTecnica = atalhosDeTecnica;
@@ -333,25 +392,27 @@
     const caixa = $("#duelo-atalhos");
     const lista = caixa.querySelector(".atalhos-lista");
     lista.replaceChildren();
-    if (d.estado !== "ativo" || !d.suaVez) {
+    if (!d.suaVez || (treino() ? d.estado !== "ativa" : d.estado !== "ativo")) {
       caixa.hidden = true;
       return;
     }
     const alvo = ele.nome || "o oponente";
-    const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + "." }];
+    const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + ".", carta: "atacar" }];
     // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
-    if (eu.inspiracao && !eu.podeRerrolar) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " usando minha inspiração." });
+    if (eu.inspiracao && !eu.podeRerrolar) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " usando minha inspiração.", carta: "atacar_inspiracao" });
     ideias.push(...atalhosDeTecnica(eu, alvo));
-    ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+    ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + ".", carta: "esconder" });
     // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
     // Fase 2, Prompt 1: com a oferta aberta a vez fica com você; aceitar ou recusar fecha a jogada que falhou.
-    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração." }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração." });
+    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração.", carta: "inspiracao_usar" }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração.", carta: "inspiracao_manter" });
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));
-      if (ideia.indisponivel) {
+      if (ideia.indisponivel || (treino() && ocupadoTreino)) {
         botao.disabled = true;
         botao.setAttribute("aria-disabled", "true");
+      } else if (treino()) {
+        botao.addEventListener("click", () => jogarCarta(ideia));
       } else {
         botao.addEventListener("click", () => {
           const campo = $("#duelo-texto");
@@ -368,6 +429,13 @@
   let posPartidaDoDuelo = null;
   function renderizarFimDuelo(d) {
     const fim = $("#duelo-fim");
+    if (treino()) {
+      fim.hidden = d.estado !== "encerrada";
+      if (fim.hidden) return;
+      $("#duelo-fim-texto").textContent = (d.fim || "Treino encerrado.") + " Ficou registrado no seu Caderno de Treino; sua ficha não mudou.";
+      fim.dataset.status = d.resultado === "vitoria" ? "bom" : d.resultado === "derrota" ? "ruim" : "neutro";
+      return;
+    }
     fim.hidden = d.estado !== "encerrado";
     if (fim.hidden) return;
     const como = d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "";
@@ -386,7 +454,7 @@
 
   function agendarEspera(imediato = false) {
     clearTimeout(espera);
-    if (!dueloAtual || dueloAtual.estado !== "ativo" || dueloAtual.suaVez || $("#duelo").hidden) return;
+    if (treino() || !dueloAtual || dueloAtual.estado !== "ativo" || dueloAtual.suaVez || $("#duelo").hidden) return;
     // Na vez do oponente, confere a cada 2,5 s com a tela à vista: a jogada e os dados chegam quase na hora.
     const intervalo = imediato ? 0 : document.visibilityState === "visible" ? 2500 : 20000;
     espera = setTimeout(async () => {
@@ -498,6 +566,7 @@
 
   $("#duelo-render").addEventListener("click", async () => {
     if (!dueloAtual) return;
+    if (treino()) return sairDoTreino();
     const ok = await rpgConfirmar({
       titulo: "Render-se?",
       texto: "O duelo termina agora e conta como derrota.",
@@ -514,11 +583,124 @@
   });
   $("#duelo-voltar").addEventListener("click", () => {
     clearTimeout(espera);
+    if (treino()) ocupar(false);
     document.title = "RPG Multiverso";
     mostrarLobby();
     window.rpgDuelos.carregar().catch((error) => say(error.message));
     window.atualizarSaguao();
   });
 
-  window.rpgDueloTela = { abrir };
+  // ------------------------------------------------------------------ treino
+  let ocupadoTreino = false;
+  // Enquanto um lance roda (sua carta ou a vez do instrutor), Pausar, Reiniciar e Sair esperam: nada de clique perdido.
+  function ocupar(sim) {
+    ocupadoTreino = sim;
+    ["#duelo-pausar", "#duelo-reiniciar", "#duelo-render"].forEach((sel) => { $(sel).disabled = sim; });
+    if (!sim && dueloAtual && treino()) renderizarAtalhosDuelo(dueloAtual, dueloAtual.lutadores[0], dueloAtual.lutadores[1]);
+  }
+  const rotaDoTreino = (acao) => "/api/treino/" + dueloAtual.id + "/" + acao;
+
+  async function abrirTreino(sessao) {
+    modo = "treino";
+    dueloAtual = sessao;
+    $("#lobby").hidden = true;
+    $("#jogo").hidden = true;
+    $("#duelo").hidden = false;
+    cartaoRolagem = null;
+    renderizarDuelo(sessao);
+    $("#duelo-log").focus();
+    if (sessao.vezDoAdversario) await vezDoInstrutor();
+  }
+
+  // Um lance do treino (carta sua ou vez do instrutor): a jogada aparece na hora, os dados rolam, o placar e o
+  // resumo da jogada (quanto de vida cada lado perdeu) vêm depois.
+  async function lanceDoTreino(rotulo, texto, chamada, titulo) {
+    const lance = el("article", { className: "lance" });
+    lance.dataset.estado = "pendente";
+    lance.dataset.autor = titulo ? "oponente" : "voce";
+    const jogada = el("p", { className: "jogador" });
+    jogada.append(el("span", { className: "jogador-rotulo", textContent: rotulo }), document.createTextNode(texto));
+    const narrando = el("p", { className: "narrando", textContent: "O motor resolve a jogada…" });
+    lance.append(jogada, narrando);
+    $("#duelo-log").append(lance);
+    lance.scrollIntoView({ block: "nearest" });
+    const antes = dueloAtual.lutadores.map((f) => ({ assento: f.assento, vida: Number(f.vida), nome: f.nome, voce: f.voce, vidaMax: f.vidaMax }));
+    try {
+      const d = await chamada();
+      if (modo !== "treino" || !dueloAtual || dueloAtual.id !== d.id) return null;
+      dueloAtual = d;
+      const r = d.ultimaRolagem;
+      if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
+        const host = el("div", { className: "mesa-espera" });
+        narrando.before(host);
+        await encenarRolagem(host, r, !titulo && !celular(), titulo, marcaDaRolagem(d, r), titulo ? nomeDoAssento(d, r.assento) : "");
+      }
+      renderizarDuelo(d);
+      mostrarConsequencias(antes, d);
+      return d;
+    } catch (error) {
+      lance.remove();
+      say(error.message);
+      return null;
+    }
+  }
+
+  async function jogarCarta(ideia) {
+    if (ocupadoTreino || !dueloAtual) return;
+    ocupar(true);
+    $("#duelo-atalhos").querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      const corpo = JSON.stringify({ carta: ideia.carta, tecnica: ideia.tecnica || "" });
+      const d = await lanceDoTreino("Sua jogada", ideia.texto, () => api(rotaDoTreino("jogar"), { method: "POST", body: corpo }), null);
+      if (d && d.vezDoAdversario) await vezDoInstrutor(true);
+    } finally {
+      ocupar(false);
+    }
+  }
+
+  async function vezDoInstrutor(jaOcupado = false) {
+    if (!jaOcupado && ocupadoTreino) return;
+    ocupar(true);
+    try {
+      const nome = nomeDoAssento(dueloAtual, 1);
+      await lanceDoTreino("Jogada de " + nome, "Ataca.", () => api(rotaDoTreino("adversario"), { method: "POST", body: "{}" }), "Rolagem de " + nome);
+    } finally {
+      if (!jaOcupado) ocupar(false);
+    }
+  }
+
+  async function controleDoTreino(acao) {
+    if (!dueloAtual || ocupadoTreino) return;
+    try {
+      dueloAtual = await api(rotaDoTreino(acao), { method: "POST", body: "{}" });
+      cartaoRolagem = null;
+      renderizarDuelo(dueloAtual);
+      if (dueloAtual.vezDoAdversario) await vezDoInstrutor();
+    } catch (error) {
+      say(error.message);
+    }
+  }
+
+  async function sairDoTreino() {
+    const ok = await rpgConfirmar({
+      titulo: "Sair do treino?",
+      texto: "O treino termina agora, sem custo e sem nada na sua ficha. Fica só a linha no seu Caderno de Treino.",
+      confirmar: "Sair do treino",
+      cancelar: "Continuar treinando",
+    });
+    if (ok) await controleDoTreino("sair");
+  }
+
+  $("#duelo-pausar").addEventListener("click", () => controleDoTreino(dueloAtual && dueloAtual.pausado ? "continuar" : "pausar"));
+  $("#duelo-reiniciar").addEventListener("click", async () => {
+    const ok = await rpgConfirmar({
+      titulo: "Reiniciar o treino?",
+      texto: "A luta volta ao começo, com a vida cheia dos dois lados. Nada muda na sua ficha.",
+      confirmar: "Reiniciar",
+      cancelar: "Continuar a luta",
+    });
+    if (ok) await controleDoTreino("reiniciar");
+  });
+
+  window.rpgDueloTela = { abrir, abrirTreino };
 })();
