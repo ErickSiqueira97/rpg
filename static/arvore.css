@@ -58,10 +58,10 @@
 .arvore .arv-numeros b { display: block; font-size: var(--fs-md); color: var(--arv-ouro-forte); font-family: var(--titulo); line-height: 1.05; }
 .arvore .arv-numeros span { display: block; color: var(--arv-apagado); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.1; }
 /* Refazer e "Acender o caminho": contorno de ouro (o .botao-contorno do jogo é tinta escura sobre papel claro). */
-.arvore :is(.arv-refazer, .arv-acender) { flex: none; width: auto; min-height: var(--toque); margin: 0; padding: 0 0.8rem; color: var(--arv-ouro-forte); background: none;
+.arvore :is(.arv-refazer, .arv-acender, .arv-via-voltar) { flex: none; width: auto; min-height: var(--toque); margin: 0; padding: 0 0.8rem; color: var(--arv-ouro-forte); background: none;
   border: 1px solid color-mix(in srgb, var(--arv-ouro) 75%, transparent); border-radius: var(--botao-raio); box-shadow: none; font: inherit; font-size: var(--fs-sm);
   font-family: var(--titulo); letter-spacing: 0.04em; cursor: pointer; }
-.arvore :is(.arv-refazer, .arv-acender):hover:not(:disabled) { background: color-mix(in srgb, var(--arv-ouro) 14%, transparent); }
+.arvore :is(.arv-refazer, .arv-acender, .arv-via-voltar):hover:not(:disabled) { background: color-mix(in srgb, var(--arv-ouro) 14%, transparent); }
 .arvore :is(.arv-refazer, .arv-acender):disabled { opacity: 0.55; cursor: default; }
 .arvore .arv-fechar { display: none; }
 /* Faixa presa no alto do palco: à vista assim que a Árvore abre, sem tirar o toque da teia. O padding-inline (igual nos
@@ -142,6 +142,19 @@
 .arvore .arv-fio[data-trilha] { stroke: var(--arv-ouro-forte); stroke-width: 4; opacity: 1; filter: drop-shadow(0 0 3px var(--arv-ouro)); }
 .arvore .arv-fio[data-raiz]:not([data-trilha], [data-alvo]) { opacity: 0.45; }
 
+/* O ramo da Via do herói ACESO e os outros APAGADOS ao fundo (QA do Erick, 23/12 17:35): o caminho inteiro da Via dele
+   lê como um caminho só, na cor da Via; o que ele já aprendeu fica ainda mais forte. Fora do ramo, só o que ele já tem
+   (dip, herança, concedida) e o que ele tocou seguem à vista. */
+.arvore[data-ramo] .arv-fio[data-ramo]:not([data-estado], [data-trilha], [data-alvo]) { stroke: var(--c); stroke-width: 2.4; opacity: 0.75; }
+.arvore[data-ramo] .arv-fio[data-ramo][data-estado="aceso"]:not([data-trilha], [data-alvo]) { stroke-width: 3.6; opacity: 1; }
+.arvore[data-ramo] .arv-no[data-ramo] .arv-miolo { stroke: var(--c); }
+.arvore[data-ramo] .arv-no[data-ramo] .arv-moldura { stroke: var(--c); }
+.arvore[data-ramo] .arv-no[data-ramo] .arv-selo { color: color-mix(in srgb, var(--c) 80%, var(--arv-texto)); }
+.arvore[data-ramo] .arv-no[data-ramo][data-estado="travado"] { opacity: 0.85; }
+.arvore[data-ramo] .arv-no:not([data-ramo], [data-selecionado], [data-trilha], [data-alvo]):not([data-estado="aceso"], [data-estado="heranca"], [data-estado="concedida"], [data-estado="suspenso"]) { opacity: 0.28; }
+.arvore[data-ramo] .arv-fio:not([data-ramo], [data-estado], [data-trilha], [data-alvo]) { opacity: 0.22; }
+.arvore[data-ramo] .arv-via-rotulo { opacity: 0.4; }
+
 
 /* portões dos Mestres */
 .arvore .arv-portao { cursor: pointer; }
@@ -188,9 +201,17 @@
 .arvore .arv-via-aro { fill: none; stroke: color-mix(in srgb, var(--c) 70%, var(--arv-ouro)); stroke-width: 2.4; }
 .arvore .arv-via-selo[data-minha] .arv-via-aro { stroke: var(--arv-ouro-forte); stroke-width: 3.4; }
 .arvore .arv-via-selo[data-trilha] .arv-via-aro { stroke: var(--arv-ouro-forte); stroke-width: 4; }
-.arvore .arv-via-nome { fill: var(--c); font-family: var(--titulo); font-size: 12px; letter-spacing: 0.04em; text-anchor: middle;
-  paint-order: stroke; stroke: var(--arv-fundo); stroke-width: 4px; display: none; }
-.arvore:is([data-perto]) .arv-via-nome, .arvore .arv-via-selo:is([data-minha], [data-trilha]) .arv-via-nome { display: inline; }
+/* O emblema é um botão (Erick, 23/12 17:44): tocar abre o que a Via é e faz; o selecionado fica destacado. */
+.arvore .arv-via-selo { cursor: pointer; outline: none; }
+.arvore .arv-via-selo .arv-toque { fill: transparent; stroke: none; }
+.arvore .arv-via-selo:focus-visible .arv-via-aro { stroke: var(--foco-jogo); stroke-width: 4; }
+.arvore .arv-via-selo[data-selecionado] .arv-via-aro { stroke: var(--arv-ouro-forte); stroke-width: 5; filter: drop-shadow(0 0 4px var(--arv-ouro)); }
+.arvore .arv-via-selo[data-selecionado] .arv-via-nome { fill: var(--arv-ouro-forte); }
+/* O nome embaixo de TODOS os emblemas (QA de 23/12 17:35). O tamanho é o da tela (10,5 px divididos pelo zoom, que
+   arvore.js põe em --arv-k): legível já na vista inicial; de perto, nunca menor que 12 unidades do mundo. */
+.arvore .arv-via-nome { fill: var(--c); font-family: var(--titulo); font-size: max(12px, calc(10.5px / var(--arv-k, 1))); letter-spacing: 0.01em; text-anchor: middle;
+  paint-order: stroke; stroke: var(--arv-fundo); stroke-width: calc(4px / var(--arv-k, 1)); stroke-linejoin: round; }
+.arvore .arv-via-selo[data-minha] .arv-via-nome { fill: color-mix(in srgb, var(--c) 55%, var(--arv-ouro-forte)); }
 
 /* ---------------------------------------------------------------- o pergaminho da técnica (especificação do Caju, 22/12)
    Um objeto do mundo: papel envelhecido em sépia profundo, bordas queimadas e douradas, entre dois rolos de ouro;
@@ -256,6 +277,12 @@
 .arvore .arv-carta-uso { margin: 0; font-size: var(--fs-sm); line-height: 1.45; }
 .arvore .arv-carta-uso b { color: var(--fixo-ouro-palido); font-weight: 600; }
 .arvore .arv-carta-arte-dom { box-shadow: 0 0 0 2px var(--arv-ouro); }
+/* O painel da Via (Erick, 23/12 17:44): o mesmo pergaminho escuro; o emblema no círculo, o que é, o que faz e a volta. */
+.arvore .arv-via-sabor { font-family: var(--titulo); font-size: var(--fs-md); color: var(--fixo-ouro-palido); }
+.arvore .arv-via-sobre { display: grid; gap: 0.45rem; }
+.arvore .arv-via-sobre div { display: grid; gap: 0.1rem; }
+.arvore .arv-via-sobre dd { font-weight: 400; line-height: 1.45; color: var(--fixo-linho); }
+.arvore .arv-carta-estado[data-estado="via"] { color: var(--fixo-ouro-areia); }
 .arvore .arv-carta-estado[data-estado="dom"] { color: var(--fixo-ouro-areia); }
 .arvore .arv-dons-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; }
 .arvore .arv-dom-item { display: grid; gap: 0.3rem; }

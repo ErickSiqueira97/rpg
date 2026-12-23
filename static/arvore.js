@@ -11,14 +11,18 @@
 //   origemDoDom(dom) → "Dom de classe (corpo)", etc. (static/tela-jogo.js, na lista sem a flag, segue a mesma regra)
 
 const NS = "http://www.w3.org/2000/svg";
-const TOQUE_MUNDO = 49; // raio de toque em unidades de mundo: metade do espaço mínimo entre nós (100) − 1
+const TOQUE_MUNDO = 49; // raio de toque em unidades de mundo (44 px no ZOOM_TOQUE); abaixo da metade do espaço mínimo (108)
 const ZOOM_ABERTURA = 0.85; // ≥ 0,45 deixa o toque com 44 px; 0,85 abre com o nome de cada nó legível
 const ZOOM_ROTULOS = 0.8;
 const ZOOM_NOMES_VIAS = 1.3;
 const ZOOM_TOQUE = 0.45; // abaixo disto o toque de um nó cai sob 44 px: a vista inicial nunca abre mais longe
-const FOLGA_BAIXO = 40; // nome (até 2 linhas) abaixo do selo da Via, em unidades de mundo
+const FOLGA_BAIXO = 56; // nome (até 2 linhas, no tamanho da tela) abaixo do selo da Via, em unidades de mundo
 const MARGEM_PX = 12; // respiro entre o primeiro anel (selos das Vias) e a borda do palco
-const RAIO_SELO_VIA = 34; // selo de cada Via no começo do galho, perto do centro (unidades de mundo)
+const RAIO_SELO_VIA = 30; // selo de cada Via no começo do galho, perto do centro (unidades de mundo)
+const TOQUE_SELO_VIA = 42; // o toque do emblema é maior que o desenho (≥ 44 px na vista inicial)
+// Os selos saem do meio do setor e vão para um anel de passo igual: os setores estreitos (Engenho,
+// Culinária, Energia) ficavam colados e o nome embaixo de um batia no selo do vizinho (QA de 23/12 17:35).
+const ESPALHAR_SELOS = 1;
 // O emblema ilustrado de cada Via (aprovados pelo Erick em 22/12; static/img/vias/, WebP 256). "Qualquer Via" não tem.
 const EMBLEMAS = { fe: "fe", grimorio: "grimorio", rancor: "rancor", folego_interior: "folego_interior", aura: "aura", sangue: "sangue",
   transmutacao: "transmutacao", engenho: "engenho", culinaria: "culinaria", "": "energia" };
@@ -36,7 +40,7 @@ const ESTADOS = {
 // Os dons do herói (item 9 do QA, 22/12): as habilidades sem PE ficam em volta da foto, só leitura.
 const RAIO_DOM = 18; // selo de cada dom (unidades de mundo); o toque é maior (TOQUE_DOM)
 const TOQUE_DOM = 26;
-const ANEL_DOS_DONS = 110; // entre a foto (74) e os selos das Vias (a partir de ~140)
+const ANEL_DOS_DONS = 100; // entre a foto (74) e os selos das Vias (a partir de ~169), longe dos nomes deles
 const TIPOS_FALTA = { ponto: "Ponto", dip: "Outra Via", caminho: "Caminho", atributo: "Atributo", camada: "Camada", mestre: "Mestre", taxa: "Taxa" };
 
 // ---------------------------------------------------------------- gravuras das famílias (24×24, traço)
@@ -211,12 +215,12 @@ function carregarCss() {
 function pedir(caminho, corpo) {
   return window.api(caminho, corpo ? { method: "POST", body: JSON.stringify(corpo) } : undefined);
 }
-function linhasDoRotulo(nome) {
+function linhasDoRotulo(nome, largura = 13) {
   const palavras = String(nome).split(" ");
   const linhas = [""];
   palavras.forEach((p) => {
     const atual = linhas[linhas.length - 1];
-    if (atual && (atual + " " + p).length > 13 && linhas.length < 2) linhas.push(p);
+    if (atual && (atual + " " + p).length > largura && linhas.length < 2) linhas.push(p);
     else linhas[linhas.length - 1] = atual ? atual + " " + p : p;
   });
   return linhas;
@@ -397,6 +401,9 @@ class Teia {
       fundo.append(t);
     }
     this.selosDasVias = this.posicoesDosSelos();
+    // O ramo da Via do herói se desenha aceso e os outros ficam apagados ao fundo (QA de 23/12 17:35). Sem Via, nada
+    // apaga: a teia inteira é só leitura e nenhum ramo é "o dele".
+    if (meu !== null) this.raiz.dataset.ramo = meu; else delete this.raiz.dataset.ramo;
     const fios = s("g", { class: "arv-fios" });
     const nos = s("g", { class: "arv-nos" });
     this.elNos = {};
@@ -414,6 +421,7 @@ class Teia {
         if (n.estado === "caminho" || (pai && pai.estado === "caminho" && (aceso(n) || n.estado === "caminho"))) caminho.dataset.estado = "caminho";
         else if (aceso(n) && (!pai || aceso(pai))) caminho.dataset.estado = "aceso";
         if (!pai) caminho.dataset.raiz = "";
+        if (n.tronco === meu) caminho.dataset.ramo = "";
         fios.append(caminho);
         this.elFios[n.id] = caminho;
       }
@@ -433,6 +441,7 @@ class Teia {
     const g = s("g", { class: "arv-no", transform: `translate(${n.x} ${n.y})`, "data-no": n.id, "data-via": n.tronco, "data-estado": n.estado,
       role: "button", tabindex: "0", "aria-label": `${n.nome}, ${n.troncoNome}, ${n.galhoNome}, camada ${ROMANOS[n.camada]}: ${ESTADOS[n.estado] || n.estado}` });
     if (n.apice) g.dataset.apice = "";
+    if (n.tronco === this.troncoDoHeroi()) g.dataset.ramo = "";
     const r = n.r;
     g.append(s("circle", { class: "arv-toque", r: TOQUE_MUNDO }), s("circle", { class: "arv-brilho", r: r + 11 }), s("circle", { class: "arv-pulso", r }),
       s("circle", { class: "arv-aura", r: r + 7 }));
@@ -546,13 +555,26 @@ class Teia {
   }
 
   // Onde fica o selo de cada Via: no começo do galho, encostado no centro (entre o medalhão e o primeiro anel).
+  // Todas as Vias, Energia e Qualquer Via (11 selos), na ordem do círculo; cada um perto do meio do seu setor.
   posicoesDosSelos() {
     const d = this.dados;
     const m = d.mundo;
     const raio = (m.medalhao + m.camadas[0].de) / 2 + 12;
+    const troncos = Object.keys(d.centros);
+    const centros = troncos.map((t) => d.centros[t]);
+    const passo = (2 * Math.PI) / troncos.length;
+    const desvio = (a, b) => ((a - b + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    // O anel de passo igual girado para ficar o mais perto possível dos meios dos setores (mínimos quadrados).
+    let giro = 0;
+    let melhor = Infinity;
+    for (let i = -300; i <= 300; i++) {
+      const g = centros[0] + (i / 300) * passo;
+      const erro = centros.reduce((soma, c, k) => soma + desvio(g + k * passo, c) ** 2, 0);
+      if (erro < melhor) { melhor = erro; giro = g; }
+    }
     const pos = {};
-    Object.entries(d.centros).forEach(([tronco, a]) => {
-      if (tronco === "*") return;
+    troncos.forEach((tronco, k) => {
+      const a = centros[k] + ESPALHAR_SELOS * desvio(giro + k * passo, centros[k]);
       const largura = d.larguras[tronco] || 0.4;
       pos[tronco] = { x: raio * Math.cos(a), y: raio * Math.sin(a), r: Math.max(20, Math.min(RAIO_SELO_VIA, raio * largura * 0.44)) };
     });
@@ -568,10 +590,12 @@ class Teia {
       const prog = this.dados.progresso.find((x) => x.tronco === tronco);
       if (!prog) return;
       const nome = prog.nome.replace(" (sem Via)", "");
-      const sg = s("g", { class: "arv-via-selo", transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`, "data-via": tronco, role: "img",
-        "aria-label": `${nome}: ${prog.acesos} de ${prog.total} acesos` });
+      // O emblema é um botão (Erick, 23/12 17:44): tocar explica a Via no mesmo pergaminho escuro das técnicas.
+      const sg = s("g", { class: "arv-via-selo", transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`, "data-via": tronco, role: "button",
+        tabindex: "0", "aria-label": `${nome}: ${prog.acesos} de ${prog.total} acesos. Tocar explica a Via` });
       if (tronco === this.troncoDoHeroi()) sg.dataset.minha = "";
-      sg.append(s("circle", { class: "arv-via-fundo", r: p.r }), gravura(GRAVURA_DA_VIA[tronco] || "estrela", p.r * 1.1, 0, 0, { class: "arv-via-gravura" }));
+      sg.append(s("circle", { class: "arv-toque", r: TOQUE_SELO_VIA }), s("circle", { class: "arv-via-fundo", r: p.r }),
+        gravura(GRAVURA_DA_VIA[tronco] || "estrela", p.r * 1.1, 0, 0, { class: "arv-via-gravura" }));
       const arquivo = EMBLEMAS[tronco];
       if (arquivo) {
         const img = s("image", { href: "/static/img/vias/" + arquivo + "-256.webp", x: -p.r, y: -p.r, width: 2 * p.r, height: 2 * p.r,
@@ -582,9 +606,18 @@ class Teia {
         sg.append(img);
       } else sg.dataset.emblema = "reserva";
       sg.append(s("circle", { class: "arv-via-aro", r: p.r }));
-      const t = s("text", { class: "arv-via-nome", y: (p.r + 14).toFixed(1) });
-      t.textContent = nome;
+      // O nome embaixo de TODOS os emblemas (QA de 23/12 17:35), no tamanho da tela (o CSS divide pelo zoom).
+      const t = s("text", { class: "arv-via-nome", y: (p.r + 4).toFixed(1) });
+      // Bem nos lados do anel (até ~22° da horizontal) os vizinhos estão em cima e embaixo: o nome vai numa linha. No
+      // resto, há vizinho ao lado ou na diagonal: nome longo quebra em duas.
+      const deLado = Math.abs(p.x) > Math.abs(p.y) * 2.5;
+      linhasDoRotulo(nome, deLado ? 99 : 9).forEach((linha, i) => {
+        const l = s("tspan", { x: 0, dy: i ? "1.05em" : "0.95em" });
+        l.textContent = linha;
+        t.append(l);
+      });
       sg.append(t);
+      sg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.selecionar("via:" + tronco); } });
       g.append(sg);
       this.elSelos[tronco] = sg;
     });
@@ -655,6 +688,7 @@ class Teia {
   aplicarCamera() {
     const c = this.cam;
     this.mundo.setAttribute("transform", `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.k.toFixed(4)})`);
+    this.raiz.style.setProperty("--arv-k", c.k.toFixed(4)); // CSSOM (a CSP barra só o atributo style)
     this.raiz.dataset.rotulos = c.k >= ZOOM_ROTULOS ? "todos" : "poucos";
     // Os nomes das Vias junto dos selos são apertados no centro: aparecem de perto (o da Via do herói, sempre).
     if (c.k >= ZOOM_NOMES_VIAS) this.raiz.dataset.perto = ""; else delete this.raiz.dataset.perto;
@@ -776,7 +810,7 @@ class Teia {
     svg.addEventListener("pointerdown", (e) => {
       ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
       arrasto = 0;
-      alvoDoToque = e.target.closest("[data-no], [data-mestre], [data-dom]");
+      alvoDoToque = e.target.closest("[data-no], [data-mestre], [data-dom], .arv-via-selo");
       try { svg.setPointerCapture(e.pointerId); } catch (_) { /* sem captura: segue sem ela */ }
     });
     svg.addEventListener("pointermove", (e) => {
@@ -809,7 +843,7 @@ class Teia {
       if (e.type !== "pointerup" || !toque) return;
       const alvo = alvoDoToque;
       alvoDoToque = null;
-      if (tocou) this.selecionar(alvo.dataset.no || (alvo.dataset.dom ? "dom:" + alvo.dataset.dom : "mestre:" + alvo.dataset.mestre));
+      if (tocou) this.selecionar(alvo.dataset.no || (alvo.dataset.dom ? "dom:" + alvo.dataset.dom : alvo.dataset.mestre ? "mestre:" + alvo.dataset.mestre : "via:" + alvo.dataset.via));
       else if (this.selecionado) this.fechar(); // tocar fora de um nó recolhe o pergaminho
     };
     svg.addEventListener("pointerup", fim);
@@ -840,13 +874,16 @@ class Teia {
     Object.values(this.elNos).forEach((el) => delete el.dataset.selecionado);
     Object.values(this.elPortoes || {}).forEach((el) => delete el.dataset.selecionado);
     Object.values(this.elDons || {}).forEach((el) => delete el.dataset.selecionado);
+    Object.values(this.elSelos || {}).forEach((el) => delete el.dataset.selecionado);
     if (this.elNos[id]) this.elNos[id].dataset.selecionado = "";
+    if (id.startsWith("via:") && this.elSelos[id.slice(4)]) this.elSelos[id.slice(4)].dataset.selecionado = "";
     if (id.startsWith("mestre:") && this.elPortoes[id.slice(7)]) this.elPortoes[id.slice(7)].dataset.selecionado = "";
     if (id.startsWith("dom:") && this.elDons[id.slice(4)]) this.elDons[id.slice(4)].dataset.selecionado = "";
     if (this.caminho && this.caminho.alvo !== id) { this.caminho = null; this.marcarCaminho(); }
     this.marcarTrilha();
     this.mostrarCarta(trocou);
-    const n = this.porId[id] || (id.startsWith("mestre:") ? this.pontoDoPortao(id.slice(7)) : null) || (id.startsWith("dom:") ? this.posDons[id.slice(4)] : null);
+    const n = this.porId[id] || (id.startsWith("mestre:") ? this.pontoDoPortao(id.slice(7)) : null) || (id.startsWith("dom:") ? this.posDons[id.slice(4)] : null) ||
+      (id.startsWith("via:") ? this.selosDasVias[id.slice(4)] : null);
     if (n) this.desviarDoPergaminho(n);
   }
 
@@ -861,16 +898,19 @@ class Teia {
     const carta = this.carta;
     const id = this.selecionado;
     const n = id && !id.startsWith("mestre:") ? this.porId[id] : null;
+    const via = id && id.startsWith("via:") && this.selosDasVias[id.slice(4)] ? id.slice(4) : null;
     const mestre = id && id.startsWith("mestre:") ? this.dados.mestres.find((m) => m.id === id.slice(7)) : null;
     const dom = id && id.startsWith("dom:") ? (this.dados.dons || []).find((x) => x.id === id.slice(4)) : null;
     const lista = id === "dons" && (this.dados.dons || []).length;
-    if (!n && !mestre && !dom && !lista) {
+    if (!n && !mestre && !dom && !lista && via === null) {
       carta.dataset.vazia = "";
       carta.inert = true;
       return;
     }
-    const conteudo = n ? this.conteudoDaCarta(n) : mestre ? this.conteudoDoMestre(mestre) : dom ? this.conteudoDoDom(dom) : this.conteudoDosDons();
-    carta.dataset.via = n ? n.tronco : (this.troncoDoHeroi() ?? "");
+    const conteudo = n ? this.conteudoDaCarta(n) : mestre ? this.conteudoDoMestre(mestre) : dom ? this.conteudoDoDom(dom)
+      : via !== null ? this.conteudoDaVia(via) : this.conteudoDosDons();
+    carta.dataset.via = n ? n.tronco : via !== null ? via : (this.troncoDoHeroi() ?? "");
+    carta.setAttribute("aria-label", via !== null ? "Pergaminho da Via" : "Pergaminho da técnica");
     if (dom || lista) carta.dataset.dom = ""; else delete carta.dataset.dom;
     this.papel.replaceChildren(...conteudo);
     this.papel.scrollTop = 0;
@@ -888,6 +928,7 @@ class Teia {
     Object.values(this.elNos).forEach((el) => delete el.dataset.selecionado);
     Object.values(this.elPortoes || {}).forEach((el) => delete el.dataset.selecionado);
     Object.values(this.elDons || {}).forEach((el) => delete el.dataset.selecionado);
+    Object.values(this.elSelos || {}).forEach((el) => delete el.dataset.selecionado);
     this.marcarTrilha();
     this.mostrarCarta();
   }
@@ -1000,6 +1041,60 @@ class Teia {
   }
 
   // O pergaminho de um dom: o mesmo papel das técnicas, só leitura — nome, origem, o que faz e como usar.
+  // O que a Via é e faz (Erick, 23/12 17:44). O texto vem do servidor (app/arvore_tela.py::SOBRE_AS_VIAS, a tabela do
+  // catálogo palavra por palavra); a Via sem descrição oficial mostra só o que o jogo já diz dela (regra e progresso).
+  conteudoDaVia(tronco) {
+    const d = this.dados;
+    const prog = d.progresso.find((x) => x.tronco === tronco) || { nome: tronco, acesos: 0, total: 0 };
+    const sobre = (d.vias || {})[tronco] || {};
+    const nome = prog.nome.replace(" (sem Via)", "");
+    const minha = tronco === this.troncoDoHeroi();
+    const arte = h("div", { className: "arv-carta-arte arv-carta-arte-via" });
+    arte.dataset.via = tronco;
+    const svg = s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" });
+    svg.append(s("circle", { class: "arv-via-fundo", r: 40 }), gravura(GRAVURA_DA_VIA[tronco] || "estrela", 44, 0, 0, { class: "arv-via-gravura" }));
+    if (EMBLEMAS[tronco]) {
+      const img = s("image", { href: "/static/img/vias/" + EMBLEMAS[tronco] + "-256.webp", x: -40, y: -40, width: 80, height: 80 });
+      img.addEventListener("error", () => img.remove(), { once: true });
+      svg.append(img);
+    }
+    arte.append(svg);
+    const meta = tronco === "*" ? "Técnicas de todas as Vias" : tronco === "" ? "Energia sem Via" : "Via de Energia";
+    const partes = [this.topoDaCarta(arte, nome, meta)];
+    const proprios = d.troncosProprios || [];
+    const estado = minha ? "A sua Via" : proprios.includes(tronco) || tronco === "*" ? "Aberta para você" : "Outra Via";
+    const linhaEstado = h("p", { className: "arv-carta-estado", textContent: estado + " · " + prog.acesos + " de " + prog.total + " acesas" });
+    linhaEstado.dataset.estado = minha ? "aceso" : "via";
+    partes.push(linhaEstado);
+    if (sobre.sabor) partes.push(h("p", { className: "arv-carta-efeito arv-via-sabor", textContent: sobre.sabor + "." }));
+    const numeros = h("dl", { className: "arv-carta-numeros arv-via-sobre" });
+    const par = (rotulo, valor) => { if (valor) numeros.append(h("div", {}, [h("dt", { textContent: rotulo }), h("dd", { textContent: valor })])); };
+    par("O que faz", sobre.regra);
+    par("Custo", sobre.custo);
+    par("Atributo", sobre.atributo);
+    if (minha && d.reserva) par("Sua reserva", d.reserva.nome + " — " + this.circulosDaReserva(d.reserva.niveis));
+    if (numeros.childNodes.length) partes.push(numeros);
+    if (!sobre.sabor && !sobre.regra) partes.push(h("p", { className: "arv-carta-nota", textContent: "Esta Via ainda não tem descrição no jogo." }));
+    const voltar = h("button", { type: "button", className: "arv-via-voltar", textContent: "Voltar à teia" });
+    voltar.addEventListener("click", () => this.fechar());
+    partes.push(h("div", { className: "arv-carta-acoes" }, [voltar]));
+    return partes;
+  }
+
+  // "Círculos I e II no nível 1, III no 3, …" (a tabela de tiers do motor, a mesma do Círculo no topo).
+  circulosDaReserva(niveis) {
+    const porNivel = new Map();
+    Object.entries(niveis || {}).sort((a, b) => Number(a[0]) - Number(b[0])).forEach(([c, nivel]) => {
+      if (!porNivel.has(nivel)) porNivel.set(nivel, []);
+      porNivel.get(nivel).push(ROMANOS[Number(c)]);
+    });
+    const trechos = [...porNivel.entries()].map(([nivel, cs], i) => {
+      const quais = cs.length > 1 ? cs.slice(0, -1).join(", ") + " e " + cs[cs.length - 1] : cs[0];
+      return (i ? quais : "círculo" + (cs.length > 1 ? "s " : " ") + quais) + (i ? " no " : " no nível ") + nivel;
+    });
+    return trechos.join(", ") + ".";
+  }
+
   arteDoDom(dom) {
     const caixa = h("div", { className: "arv-carta-arte arv-carta-arte-dom" });
     caixa.append(s("svg", { viewBox: "-40 -40 80 80", "aria-hidden": "true" }, [s("g", { class: "arv-dom" }, [
