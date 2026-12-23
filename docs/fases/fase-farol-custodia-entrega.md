@@ -49,3 +49,6 @@ recontou a última cena, o desarme do Elói.
 - `tests/test_farol_entrega_conclusao.py`: 22/22 (14 falhavam sem a correção).
 - Vizinhança (farol, objetos, progresso, desfecho, conclusão, story, marcos, chefe): 441 passed.
 - `ruff check .` limpo; `python scripts/catraca.py` ok (mypy no motor: 0 erros).
+- Suíte inteira (`-n auto`, 36 min): 6394 passed, 42 skipped, 1 failed: `test_carga::test_cem_jogadores_simultaneos`
+  (p95 < 30 s / jogadores falhando). Falha igual na base `cfc57f97` rodada sozinha nesta VM: é lentidão do ambiente,
+  não desta frente.
