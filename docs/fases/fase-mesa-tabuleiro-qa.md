@@ -72,7 +72,7 @@ chega por último. Nenhum JS mudou; o dado, a rolagem e a prévia "Rolar para te
 
 ## Verificação (local, servidor próprio na porta 8791, banco `/tmp/rpg-ux-mt/rpg.sqlite`, modo falso)
 
-- `checar-loja-visuais.mjs` (novo): **38/38 OK** em 360×640, 412×892 e 1366×768. Rodado contra o CSS da base
+- `checar-loja-visuais.mjs` (novo): **37/37 OK** (rc 0, rodado de novo no HEAD final) em 360×640, 412×892 e 1366×768. Rodado contra o CSS da base
   717faa5, reprova todos os itens (régua de 4 fileiras/198 px, licença 328 de 360 px, nome fora da prévia, prévia
   1.00, moldura 40%): o checador mede de verdade o que mudou.
 - `checar-ci.mjs` (com axe): **239 OK**, "Tudo certo" (o AVISO de `docs/acessibilidade.json` é anterior e igual na base).
