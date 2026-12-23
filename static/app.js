@@ -168,6 +168,12 @@ async function api(path, options = {}, repetida = false) {
   return data;
 }
 
+// Tela de carregamento do jogo (static/carregando.js): só aparece se a espera passar de 300 ms e some sozinha no teto.
+// Sem o módulo (falhou ao baixar), a promessa segue igual, sem tela.
+function carregando(promessa, opcoes) {
+  return window.rpgCarregando ? window.rpgCarregando.durante(promessa, opcoes) : promessa;
+}
+
 function atributos() {
   const names = ["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"];
   const values = {};
@@ -1241,7 +1247,7 @@ authForm.addEventListener("submit", (event) => {
   }
   const botao = document.querySelector("#auth-enviar");
   botao.disabled = true;
-  entrar(criar ? "/api/cadastro" : "/api/entrar")
+  carregando(entrar(criar ? "/api/cadastro" : "/api/entrar"))
     .catch((error) => { erro.textContent = error.message; })
     .finally(() => { botao.disabled = false; });
 });
@@ -1763,7 +1769,7 @@ async function abrirLoja(aba) {
   lojaAbrindo = true;
   try {
     ativarAba(aba || "loja-tab-mesa");
-    await carregarLojaJs().catch((error) => say(error.message));
+    await carregando(carregarLojaJs()).catch((error) => say(error.message));
     renderizarLojaRunas();
     abrirJanelaLoja();
   } finally {
@@ -2015,7 +2021,10 @@ document.querySelector("#ver-termo").addEventListener("click", async () => {
 async function abrirJogo(jogador) {
   authEl.hidden = true;
   if (!jogador) jogador = await api("/api/eu");
-  if (jogador.termo && jogador.termo.pendente) jogador = await pedirTermo(jogador.termo);
+  if (jogador.termo && jogador.termo.pendente) {
+    if (window.rpgCarregando) window.rpgCarregando.esconder(); // o modal do termo precisa da tela
+    jogador = await pedirTermo(jogador.termo);
+  }
   mostrarJogador(jogador);
   await carregarFichas();
   await carregarMissoes().catch(() => {});
@@ -2683,12 +2692,13 @@ function irParaNoMapa(acao) {
 async function criarMissao(personagemId, roteiroId) {
   const body = { personagemId: personagemId };
   if (roteiroId) body.roteiroId = roteiroId;
-  const saga = await api("/api/sagas", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-  await carregarSagas();
-  await abrirSaga(saga.id);
+  // Criar a missão e montar a mesa é uma espera só: a tela de carregamento cobre as duas (sem piscar entre elas).
+  const saga = await carregando((async () => {
+    const criada = await api("/api/sagas", { method: "POST", body: JSON.stringify(body) });
+    await carregarSagas();
+    await abrirSaga(criada.id);
+    return criada;
+  })());
   if (!saga.mensagens || saga.mensagens.length === 0) {
     await envioDeAcao.enviar({ abertura: true });
   }
@@ -4354,7 +4364,7 @@ function marcarRetomarPerguntado(id) {
 
 async function abrirSaga(id, opcoes = {}) {
   carregarHudMissao().catch(() => {});  // o HUD da missão baixa junto com a saga (fora da primeira tela)
-  const saga = await api("/api/sagas/" + id);
+  const saga = await carregando(api("/api/sagas/" + id));
   if (opcoes.retomando && saga.retomar && saga.retomar.turnos > 0 && !retomarJaPerguntado(saga.id)) {
     const escolha = await perguntarRetomar(saga.retomar);
     marcarRetomarPerguntado(saga.id);
@@ -4374,7 +4384,7 @@ async function abrirSaga(id, opcoes = {}) {
   if (sagaId !== saga.id) Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
-  fichaAtual = (await api("/api/personagens")).find((item) => item.id === saga.personagemId) || null;
+  fichaAtual = (await carregando(api("/api/personagens"))).find((item) => item.id === saga.personagemId) || null;
   atualizarGeneroDaVoz(); // a voz do narrador segue o herói que entrou na missão
   if (fichaAtual && saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
   authEl.hidden = true;
@@ -6898,13 +6908,34 @@ async function migrarSessaoAntiga() {
   if (resposta.ok) localStorage.setItem("sessao", "1");
 }
 
-if (token) {
-  migrarSessaoAntiga().catch(() => {}).then(() => abrirJogo()).catch(() => {
+// Abertura com sessão salva: a tela de carregamento (ligada pelo tema.js na primeira pintura) fica até o saguão estar
+// pronto. Passou do teto, ela sai e o jogo mostra o que houver: o saguão, se o jogador já chegou, senão o login, com
+// um aviso na barra de status. Falhou (sessão vencida, rede caída), volta ao login: nunca fica tudo escondido.
+function abrirComCarregamento() {
+  const abrindo = migrarSessaoAntiga().catch(() => {}).then(() => abrirJogo());
+  let aviso = "";
+  const estourou = () => {
+    if (!lobbyEl.hidden || !jogoEl.hidden) return;
+    if (jogadorId) {
+      mostrarLobby();
+      aviso = "A Guilda está demorando a responder. O que já chegou está na tela; o resto aparece quando a conexão voltar.";
+    } else {
+      authEl.hidden = false;
+      aviso = "A Guilda está demorando a responder. O jogo abre sozinho quando a conexão voltar; se não abrir, entre de novo.";
+    }
+    say(aviso);
+  };
+  if (window.rpgCarregando) window.rpgCarregando.abertura(abrindo, { aoEstourar: estourou });
+  abrindo.then(() => { if (aviso && statusEl.textContent === aviso) say(""); }, () => {});
+  abrindo.catch(() => {
     token = "";
     localStorage.removeItem("sessao");
+    if (lobbyEl.hidden && jogoEl.hidden) authEl.hidden = false;
     say("Entre de novo.");
   });
 }
+if (token) abrirComCarregamento();
+else if (window.rpgCarregando) window.rpgCarregando.esconder();
 
 // Altura do HUD preso no alto da missão (Vida/PE/XP): a mesa de dados usa como scroll-margin-top
 // para não parar embaixo dele no celular (gravura.css, "Mesa de dados na missão").

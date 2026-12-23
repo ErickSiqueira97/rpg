@@ -255,3 +255,46 @@ dialog::backdrop { background: rgb(0 0 0 / 40%); }
   .catalog-picker > summary { cursor: pointer; min-height: 2rem; }
   .catalog-option { background: var(--surface); }
 }
+
+/* =====================================================================
+   Tela de carregamento (static/carregando.js; sugestão do Samuel, 22/12): uma só para o jogo inteiro — abertura,
+   missão, mesa em grupo, duelo e Loja. Fundo na paleta escura fixa (nos dois temas), o d20 do ícone oficial rolando
+   com brilho dourado e uma frase de clima. Plana (Regra 10): sem caixa, só o dado e a frase sobre o fundo.
+   html[data-abrindo] (tema.js, com sessão salva) a liga desde a primeira pintura; .ativo a liga numa troca de tela.
+   O dado e a frase surgem só depois de 300 ms: carga instantânea mostra no máximo o fundo, sem animação.
+   ===================================================================== */
+.carregando {
+  position: fixed; inset: 0; z-index: 1100; display: none; place-content: center; justify-items: center; gap: 1.25rem;
+  padding: 1.5rem; text-align: center; color: #cfa94a; opacity: 1; transition: opacity 250ms ease;
+  background: radial-gradient(circle at 50% 42%, var(--fixo-noite) 0%, var(--fixo-breu) 72%);
+}
+:root[data-abrindo] .carregando, .carregando.ativo { display: grid; }
+.carregando.saindo { opacity: 0; pointer-events: none; }
+/* Numa troca de tela o JS já esperou os 300 ms: o fundo entra num fade curto e o dado e a frase vêm junto, sem novo
+   atraso. "backwards", não "both": terminado o fade, a opacidade volta a ser da regra e o .saindo consegue apagar. */
+:root:not([data-abrindo]) .carregando.ativo { animation: carregando-surge 180ms ease backwards; }
+:root:not([data-abrindo]) .carregando.ativo :is(.carregando-dado, .carregando-frase) { animation-delay: 0s; }
+.carregando-dado {
+  display: block; width: clamp(88px, 26vmin, 128px); height: auto; aspect-ratio: 1;
+  filter: drop-shadow(0 0 6px rgb(207 169 74 / 35%));
+  animation: carregando-surge 250ms ease 300ms both, carregando-rola 2.4s cubic-bezier(.45, 0, .2, 1) 300ms infinite,
+    carregando-brilho 1.2s ease-in-out 300ms infinite alternate;
+}
+.carregando-frase {
+  margin: 0; max-width: 22rem; font-family: "IM Fell English", Georgia, serif; font-size: 1.15rem; line-height: 1.35;
+  letter-spacing: 0.01em; color: #e6cf94; text-shadow: 0 1px 2px #000;
+  animation: carregando-surge 250ms ease 300ms both;
+}
+@keyframes carregando-surge { from { opacity: 0; } to { opacity: 1; } }
+@keyframes carregando-rola {
+  0% { transform: rotate(0) scale(1); }
+  55% { transform: rotate(360deg) scale(1.06); }
+  70%, 100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes carregando-brilho {
+  from { filter: drop-shadow(0 0 6px rgb(207 169 74 / 30%)); }
+  to { filter: drop-shadow(0 0 18px rgb(232 196 96 / 70%)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carregando-dado { animation: carregando-surge 250ms ease 300ms both, carregando-brilho 1.6s ease-in-out 300ms infinite alternate; }
+}

@@ -47,7 +47,7 @@ def test_loja_reaproveita_o_inventario_e_nao_decide_nada():
     assert "static/loja.js" not in HTML and HTML.index("static/inventario.js") < HTML.index("static/app.js")
     app = Path("static/app.js").read_text(encoding="utf-8")
     abrir = app.split("async function abrirLoja(aba) {", 1)[1].split("\n}", 1)[0]
-    assert '"/static/loja.js?v=' in app and abrir.index("await carregarLojaJs()") < abrir.index("renderizarLojaRunas()")
+    assert '"/static/loja.js?v=' in app and abrir.index("await carregando(carregarLojaJs())") < abrir.index("renderizarLojaRunas()")
     # Filtros pedidos: tipo, conjunto, só a classe, busca e ordem; "minha classe" ligado por padrão.
     assert "minhaClasse: true" in LOJA and "vitrine.generos" in LOJA and "vitrine.conjuntos" in LOJA
 
