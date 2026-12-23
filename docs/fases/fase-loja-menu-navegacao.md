@@ -46,6 +46,12 @@ e sem toque. No computador a Loja abre como janela centrada sobre a página escu
   #443) veio da main sem conflito. Conflito semântico: `/privacidade` e `/excluir-conta` (#440) chegaram com
   `ux.css?v=19`; foram para `v=20` (`f466ef8`), senão `test_arte_ia::test_paginas_usam_a_mesma_versao_dos_estaticos`
   reprova.
+- [x] 8. Base atualizada com a main `dee226b2` (pós-#437) no merge `d35b647`. Conflito só no pin do gravura.css
+  em `changelog`, `privacidade` e `excluir-conta`: fica o `v=120` da main (igual a index/admin). Colisão de pin:
+  o #437 e esta frente subiram os dois o ux.css de 19 para 20 com conteúdos diferentes; o arquivo mesclado leva
+  os dois, então o pin foi para `v=21` nas 4 páginas (`6360fdb`). Reverificado: pytest focado (Loja/lobby/saguão
+  + todos os testes de pin `?v=`) 848 passaram; `ruff` limpo; catraca saída 0; `checar-loja-nav` 163 OK,
+  `checar-loja-respiro` 83 OK, `checar-loja-diamantes` 97 OK, `checar-ci` 199 OK, todos com 0 falha.
 
 ## Divergências (nomear no corpo do PR)
 
@@ -59,4 +65,4 @@ e sem toque. No computador a Loja abre como janela centrada sobre a página escu
 
 ## Checkpoint
 
-Frente pronta para a mesa publicar (sem push, sem PR, por ordem). Pins: app.js v120, ux.css v20.
+Frente pronta para a mesa publicar (sem push, sem PR, por ordem). Pins: app.js v120, ux.css v21, gravura.css v120 (pós-#437).
