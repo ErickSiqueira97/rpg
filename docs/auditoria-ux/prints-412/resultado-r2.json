@@ -1,0 +1,68 @@
+[
+  [
+    "49-prova-abertura.png",
+    "Prova da Guilda — abertura (Quitéria e o quadro de contratos)",
+    true,
+    "JOGADO: a Prova aberta pelo caminho normal, só a abertura narrada"
+  ],
+  [
+    "50-prova-concluida.png",
+    "Prova da Guilda — concluída (a tela do fim da Prova)",
+    true,
+    "JOGADO: a Prova jogada até o fim pela API; a tela mostra o estado concluído"
+  ],
+  [
+    "51-aventuras-pos-prova.png",
+    "Aventuras pós-Prova — lista do rank E liberada",
+    true,
+    "JOGADO: com a Prova feita, o rank E inteiro aparece jogável (antes dela, só o Farol)"
+  ],
+  [
+    "52-missao-livro-cena.png",
+    "Missão pós-Farol — O Livro do Sal (cena de abertura)",
+    true,
+    "JOGADO: missão de rank E aberta depois da Prova"
+  ],
+  [
+    "53-missao-livro-mapa.png",
+    "Missão pós-Farol — O Livro do Sal (mapa da dimensão)",
+    true,
+    "JOGADO: o mapa da dimensão da missão, com névoa"
+  ],
+  [
+    "54-missao-mercador.png",
+    "Missão — a loja do mercador aberta dentro da missão",
+    true,
+    "ARRUMADO no banco local: mundo.loja=true (o narrador falso nunca marca loja; com vendedor no local, a seção Loja do Painel é esta)"
+  ],
+  [
+    "55-grupo-convite-aviso.png",
+    "Mesa de grupo — o aviso do convite na tela da convidada",
+    true,
+    "JOGADO: o aviso baixa sozinho (checagem de 10 s) porque anfitrião e convidada são AMIGOS — sem amizade ele não existe"
+  ],
+  [
+    "56-grupo-votacao.png",
+    "Mesa de grupo — votação da escolha da missão (O Livro do Sal)",
+    true,
+    "JOGADO: a escolha consequente da missão vira votação de botões na mesa (no Corvo ela não existe — é do roteiro)"
+  ],
+  [
+    "57-ranqueada-ao-vivo.png",
+    "Duelo ranqueado — a mesa do duelo valendo Fragmentos",
+    true,
+    "JOGADO: os dois entraram na fila e a fila pareou (a temporada local foi ligada por RPG_LIGA_INICIO)"
+  ],
+  [
+    "58-rankings-liga-guardiao.png",
+    "Rankings — a liga Guardião das Fendas (além da inicial)",
+    true,
+    "ARRUMADO no banco local: H e 5 contas de enchimento na liga 2 (Guardião das Fendas) da temporada ativa"
+  ],
+  [
+    "59-mesa-dados-3d.png",
+    "Mesa de dados 3D — o tabuleiro de dados em 3D no duelo",
+    true,
+    "JOGADO com WebGL por software (SwiftShader); renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  ]
+]

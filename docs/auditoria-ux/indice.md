@@ -1,6 +1,6 @@
 # Auditoria de UX — prints das telas (23/12/2026)
 
-Capturas de todas as telas alcançáveis por um jogador novo, em **360×640** (`360/`) e **412×892** (`412/`), feitas no servidor local com narrador falso a partir da main `cfc57f97`. Os mesmos 48 prints existem nas duas larguras (os 6 últimos são o complemento da mesa em grupo com duas contas, mais abaixo). Folhas de contato agrupadas em `folhas/` (6 por largura).
+Capturas de todas as telas alcançáveis por um jogador novo, em **360×640** (`360/`) e **412×892** (`412/`), feitas no servidor local com narrador falso a partir da main `cfc57f97`. Os mesmos 59 prints existem nas duas larguras: 01–42 da passada principal, 43–48 do complemento da mesa em grupo e 49–59 da rodada 2 (Prova, votação, mercador, ranqueada, ligas, convite e dados 3D), cada um com a sua seção abaixo. Folhas de contato agrupadas em `folhas/` (7 por largura; a folha 7 é a da rodada 2).
 
 ## Prints
 
@@ -54,6 +54,17 @@ Capturas de todas as telas alcançáveis por um jogador novo, em **360×640** (`
 | 46 | 46-grupo-jogando-inicio.png | Mesa de grupo — a missão em grupo começou (abertura, os dois heróis, caixa de ação) |
 | 47 | 47-grupo-jogando-meia-rodada.png | Mesa de grupo — meia rodada: um jogador pronto, o outro escrevendo ("Faltam: …", Narrar agora) |
 | 48 | 48-grupo-jogando-rodada.png | Mesa de grupo — rodada resolvida e a mesa aberta na rodada seguinte (rolagens dos dois no registro) |
+| 49 | 49-prova-abertura.png | Prova da Guilda — tela inicial da Prova (a sugestão aponta "Fazer a primeira prova") |
+| 50 | 50-prova-concluida.png | Prova da Guilda — concluída: as três provas feitas, "Missão concluída" e a seção de Recompensas |
+| 51 | 51-aventuras-pos-prova.png | Aventuras pós-Prova — o rank E inteiro liberado (12 itens; antes da Prova, só o Farol jogava) |
+| 52 | 52-missao-livro-cena.png | Missão pós-Farol — O Livro do Sal (cena de abertura da missão de rank E) |
+| 53 | 53-missao-livro-mapa.png | Missão pós-Farol — O Livro do Sal (mapa da dimensão, com névoa) |
+| 54 | 54-missao-mercador.png | Missão — a loja do mercador no Painel da missão (seção Loja: item, preço e Comprar) |
+| 55 | 55-grupo-convite-aviso.png | Mesa de grupo — o aviso do convite na tela da convidada (Aceitar, Recusar e "Agora não (5 min)") |
+| 56 | 56-grupo-votacao.png | Mesa de grupo — votação da escolha da missão ("A mesa decide", em O Livro do Sal) |
+| 57 | 57-ranqueada-ao-vivo.png | Duelo ranqueado — pareado pela fila (faixa de nível 5), iniciativa rolada e a vez aberta |
+| 58 | 58-rankings-liga-guardiao.png | Rankings — a liga Guardião das Fendas (além da inicial): posição, Fragmentos e o prêmio da liga |
+| 59 | 59-mesa-dados-3d.png | Mesa de dados 3D — o d20 rolando em 3D no duelo (WebGL por software, qualidade alta) |
 
 ## Complemento — a mesa em grupo com duas contas (segunda passada, 23/12)
 
@@ -63,9 +74,18 @@ Os prints 43–48 foram feitos com **duas contas de teste ao mesmo tempo** no se
 - **Votação da escolha da missão: segue sem print.** A votação nasce de uma escolha consequente no meio da partida; nas 3 primeiras rodadas do Corvo-Marinho nenhuma escolha dessas apareceu, então não houve votação pra fotografar. Nada foi forçado.
 - **Aviso pop-up do convite: não apareceu.** O aviso que surge na tela inicial do convidado (`#convite-mesa`) não se mostrou em ~25 s de espera em nenhuma das duas larguras; o convite segue visível em Aventuras e a sala abre pelo caminho normal — o print 43 é a sala pelos olhos do convidado.
 
+## Rodada 2 — os alvos que faltavam (23/12, com aprovação do dono)
+
+A rodada 2 voltou aos seis alvos, com duas contas novas por largura e o mesmo servidor local. Resultado: **os seis foram capturados** (prints 49–59). Como cada estado foi obtido — **JOGADO** (pelo fluxo real do jogo) ou **ARRUMADO** (gravado direto no banco local de testes, porque o estado não nasce jogando em tempo razoável):
+
+- **Votação da escolha (56) — JOGADA.** A votação é da escolha consequente **do roteiro**: ela existe em O Livro do Sal (e no Farol, nos contratos etc.) e **não existe** no Corvo-Marinho — foi por isso que a mesa da rodada 1, jogando o Corvo, nunca a viu. Na mesa do Livro, a votação ("A mesa decide: Tico, o aprendiz…") abriu já na rodada 1 da partida, com o cartão "Votar na decisão".
+- **Mercador dentro da missão (54) — ARRUMADO no banco local.** Quem liga a loja na missão é o narrador, marcando `loja: true` no mundo quando há um vendedor no local; o narrador falso nunca marca. O arranjo gravou `loja=true` no `world_json` da saga (só no banco local) e a tela fotografada é a real do jogo: a seção **Loja** do Painel da missão, com o seletor de itens e o Comprar.
+- **Telas da Prova e do pós-Prova (49–53) — JOGADAS.** As duas contas fecharam a Prova de verdade pela API (a receita das rodadas anteriores: conclusão do Farol marcada na ficha e a Prova jogada até o Boneco e a viga). Fotografadas pelo navegador: a tela inicial da Prova (49), a Prova concluída com as Recompensas (50), o rank E inteiro liberado em Aventuras (51 — são 12 itens; antes da Prova só o Farol jogava) e uma missão pós-Farol por dentro (52–53, O Livro do Sal e o mapa dela).
+- **Ranqueada ao vivo (57) — JOGADA.** A temporada local foi ligada na largada do servidor (`RPG_LIGA_INICIO=2026-12-01`; sem a data, o modo fica desligado e a API responde que a temporada não começou). As duas contas entraram na fila pela API e a fila pareou na hora: o print é o duelo ranqueado aberto, com a iniciativa rolada ("Duelo ranqueado encontrado (faixa de nível 5)").
+- **Ligas além da inicial (58) — ARRUMADO no banco local.** Linhas gravadas em `liga_jogadores` na temporada ativa: a conta anfitriã e 5 contas locais de enchimento na liga 2, **Guardião das Fendas** (divisão II, 2/3 Fragmentos). A tela de Rankings, o cartão da liga, a posição (6º) e o prêmio são os reais do jogo — o que o print 35 mostrava era só a liga de entrada (Recruta) porque a conta nova não tinha liga.
+- **Pop-up do convite (55) — JOGADO, e a rodada achou a condição que faltava.** O aviso **só existe para convite de amigo**: o servidor (`convites_novos`) filtra os convites pela amizade entre anfitrião e convidado. Na rodada 1 as contas não eram amigas, então o aviso nunca baixaria, por mais que se esperasse. Nesta rodada a amizade foi feita pelo fluxo normal (pedido + aceite) **antes** do convite, com a convidada parada na tela inicial: o aviso baixou sozinho em segundos, com Aceitar, Recusar e "Agora não (5 min)".
+- **Mesa de dados 3D (59) — JOGADA, com WebGL por software.** A ressalva da rodada 1 era deste ambiente de captura, não do jogo: as rodadas anteriores forçavam `mesaQualidade=2d` e o Chromium headless vinha sem WebGL. Desta vez o navegador subiu com SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`; o renderer se identificou como "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))"), a qualidade da mesa ficou em "alta" e o canvas 3D apareceu na tela de quem jogou o turno do duelo — o print mostra o d20 rolando em 3D em "Seu ataque". Em aparelho de verdade o 3D é o caminho normal da qualidade automática.
+
 ## Não alcançado (e por quê)
-- **Ranqueada ao vivo e ligas além da inicial:** exigem herói com rank e temporada em andamento; a conta nova só vê a liga de entrada (print 35).
-- **Conteúdo pós-Prova da Guilda (ranks D–S jogáveis, Torre Infinita e demais modos):** o portão do jogador novo só abre o Farol antes da Prova; as listas dos ranks altos aparecem bloqueadas (print 11). Nada disso foi forçado — os prints param onde o jogador novo para.
-- **Loja do mercador dentro da missão:** não aparece na primeira cena do Farol.
-- **Mesa de dados 3D:** o Chromium headless sem GPU renderiza a mesa em 2D (mesma ressalva dos checadores da casa); o 3D só em aparelho de verdade.
-- **Mapa-múndi da Guilda:** essa tela ainda não existe no jogo — o mapa que existe é o da dimensão da missão (print 16).
+- **Mapa-múndi da Guilda:** conferido de novo nesta rodada — essa tela ainda não existe no jogo; o mapa que existe é o da dimensão da missão (prints 16 e 53). Não é alvo de captura enquanto não existir.
+- Todo o resto da lista original foi fechado: ranqueada e ligas (57–58), conteúdo pós-Prova (49–53), loja do mercador na missão (54), votação (56), pop-up do convite (55) e mesa de dados 3D (59).
