@@ -2159,9 +2159,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #duelo[data-modo="treino"] #duelo-acao > label, #duelo[data-modo="treino"] #duelo-texto,
 #duelo[data-modo="treino"] #duelo-dica, #duelo[data-modo="treino"] #duelo-acao .acao-botoes,
 #duelo[data-modo="treino"] #duelo-atalhos-rotulo span, #duelo[data-modo="treino"] #duelo-ficha { display: none; }
-/* "Chamar amigos" (Heróis, ninguém online): uma frase e o botão embaixo. */
-#lobby .herois-amigos .herois-amigos-vazio { display: grid; justify-items: start; gap: 0.4rem; }
-:is(body, #_ #_ #_) #lobby .herois-amigos .herois-amigos-vazio .botao-contorno { padding: 0 1rem; }
 
 /* Cartões por rank (B2, B6): moldura na cor do rank e selo em losango. "Disponível" é o padrão e não tem selo. */
 #lobby .carta-carrossel { --rank-cor: var(--rank-e); }
@@ -2781,8 +2778,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #lobby .convite-amigo > input { min-width: 0; width: 100%; min-height: var(--botao-altura); margin: 0; text-overflow: ellipsis; }
 #lobby .convite-amigo > .botao-contorno { margin: 0; white-space: nowrap; }
 #lobby .herois-fila > .herois-amigos { padding: 0.75rem 0.9rem; }
-#lobby .herois-amigos-vazio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-grupo); margin: 0; }
-#lobby .herois-amigos-vazio .botao-contorno { margin: 0; }
 
 /* Cartão do herói: um cartão por vez no celular, sem perder nada (classe, nível, vida e XP com as barras). */
 @media (max-width: 40rem) {

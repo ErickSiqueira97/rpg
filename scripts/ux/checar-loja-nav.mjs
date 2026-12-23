@@ -84,6 +84,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const termo = p.locator("dialog.termo[open] button", { hasText: "Li e aceito" });
   if (await termo.count()) { await termo.click(); await p.waitForTimeout(500); }
   await p.waitForSelector("#tela-herois:not([hidden])");
+  await p.waitForSelector("#herois-amigos-vazio");
+  ok(await p.isVisible("#tela-tab-amigos") && !(await p.isVisible("#herois-amigos-vazio button")),
+    `${tag} Heróis: a aba Amigos continua disponível sem botão repetido no estado vazio`);
   const reguaHerois = await p.evaluate(() => { const r = document.querySelector("#tela-herois").getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; });
 
   // 1–5: pela aba Loja, todas as abas da Loja.

@@ -4147,7 +4147,6 @@ async function carregarAmigosOnline() {
   caixa.hidden = false;
 }
 window.rpgCarregarAmigosOnline = carregarAmigosOnline;
-document.querySelector("#herois-amigos-ir").addEventListener("click", () => irParaTela("amigos"));
 // Pátio de Treinamento (Treino jogável, P0): abre a luta turno a turno contra o instrutor (static/duelos.js).
 document.querySelector("#treinar").addEventListener("click", () => {
   if (!cidadePersonagemId) return say("Selecione um personagem no hub antes de treinar.");
