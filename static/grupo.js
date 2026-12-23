@@ -163,6 +163,7 @@
     ultimaMensagem = 0;
     mensagensVistas.clear();
     narracoesVistas.clear();
+    for (const tipo in hudMemoria) delete hudMemoria[tipo];
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = true;
@@ -172,10 +173,35 @@
     renderizar(d);
     lerCenas = true;
     agendar();
-    // Na sala de espera, o topo (o link da sala para mandar ao grupo) fica à vista: o foco não rola a página.
-    const saguaoAberto = d.estado === "lobby";
-    $("#grupo-log").focus({ preventScroll: saguaoAberto });
-    if (saguaoAberto) window.scrollTo(0, 0);
+    // Mesa espelho (22/12): o topo fica à vista ao abrir, na sala de espera (o link da sala) e com a partida
+    // rolando (foto do herói, moedas, sininho, Vida/PE/XP), como na missão: o foco não rola a página até a crônica.
+    $("#grupo-log").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  // Mesa espelho (22/12, QA do dono): Vida, PE e XP do SEU herói logo abaixo do objetivo, no lugar e no formato
+  // da missão (o mesmo medidorHud do app.js, os mesmos estilos .cena-estado/.hud-medidor). PV e PE são os desta
+  // noite (d.meuMundo); o XP vem do topo da mesa (d.meuTopo, a mesma fonte do lobby).
+  const hudMemoria = {};
+  function desenharHud(d) {
+    const estado = $("#grupo-estado");
+    const mundo = d.meuMundo;
+    const medidor = window.rpgMedidorHud;
+    estado.hidden = !mundo || typeof medidor !== "function" || (d.estado !== "ativo" && d.estado !== "encerrado");
+    if (estado.hidden) { estado.replaceChildren(); return; }
+    const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
+    const vida = Number(mundo.vida || 0);
+    const critico = d.estado === "ativo" && vida <= Math.ceil(vidaMax / 4);
+    estado.dataset.critico = critico ? "true" : "false";
+    const vidaHud = medidor("vida", "Vida", vida, vidaMax, mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "", hudMemoria);
+    if (critico) vidaHud.append(el("span", { className: "hud-etiqueta", textContent: "Ferido" }));
+    const filhos = [vidaHud];
+    if (mundo.peMax) filhos.push(medidor("pe", "PE", Number(mundo.pe ?? mundo.energia ?? 0), Number(mundo.peMax), "", hudMemoria));
+    const topo = d.meuTopo || {};
+    if (topo.xpProximoNivel != null) {
+      filhos.push(medidor("xp", "XP", Number(topo.xp || 0), Number(topo.xpProximoNivel), "até o nível " + (Number(topo.nivel || 1) + 1), hudMemoria));
+    }
+    estado.replaceChildren(...filhos);
   }
 
   function agendar() {
@@ -219,6 +245,10 @@
     const marcos = $("#grupo-marcos");
     // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
     marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }));
+    desenharHud(d);
+    // O círculo do topo é o herói que você levou para esta mesa (app.js, atualizarAvatarTopo).
+    const meuNaMesa = (d.jogadores || []).find((j) => j.voce);
+    if (window.rpgHeroiDoTopo) window.rpgHeroiDoTopo(meuNaMesa && meuNaMesa.personagemId);
     // Inimigos em cada frente (só os que já entraram em cena).
     if (d.inimigosPorFrente && d.inimigosPorFrente.length) {
       marcos.append(el("ul", { className: "grupo-inimigos" }, d.inimigosPorFrente.map((i) =>
@@ -753,6 +783,7 @@
       historico: () => { const log = $("#grupo-log"); log.scrollIntoView({ block: "start" }); log.focus({ preventScroll: true }); },
       preferencias: () => { if (window.rpgAbrirPreferencias) window.rpgAbrirPreferencias(); },
       voz: { ligado: () => $("#grupo-voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#grupo-voz-alternar") },
+      sons: { ligado: () => $("#grupo-som-alternar").getAttribute("aria-pressed") !== "true", alternar: clicar("#grupo-som-alternar") },
       abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
       participantes: participantesMesa,
       iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),
@@ -874,6 +905,7 @@
     if (window.rpgAmigos) setTimeout(() => rpgAmigos.avisos(), 0);
     document.title = "RPG Multiverso";
     $("#grupo-mesa").hidden = true;
+    if (window.rpgHeroiDoTopo) window.rpgHeroiDoTopo(null);
     aventurasDeNovo("mesas");
     mostrarLobby();
     atualizarSaguao();

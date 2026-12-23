@@ -96,11 +96,18 @@ regra do desenho) — divergência nomeada; se o texto do Astra numerar diferent
   (100 arquivos da vizinhança) 1196 OK / 3 pulados; JS 325/325; `ruff check .` limpo; catraca rc 0.
   `docs/mapa-do-que-falta.md` não tem item desta frente (nada a marcar). Merge de teste contra a `origin/main` do
   último fetch: sem conflito. **Frente fechada; falta só publicar (mesa).**
+- [x] 7. Atualizada contra a `main` `dee226b2` (já com #403, #437, #442, #446). O git não acusou conflito de texto; os de
+  comportamento foram resolvidos assim: (a) o `#grupo-estado` (Vida/PE/XP do #403) segue a regra do `#cena-estado` e
+  some com o HUD, para não repetir PV e XP; (b) o "Silenciar os sons" que o #403 pôs no ⋯ antigo da mesa entrou no ⋯ do
+  HUD; (c) o `checar-mesa-topo` barra o HUD e prova o topo espelho como reserva (o que fica se o HUD não baixar).
+  Versões: `app.js?v=120`, `grupo.js?v=34` (daqui), `ux.css?v=20`, `gravura.css?v=120`, `acao.js?v=7` (da main).
+  Provas: `checar-hud-missao` 137, `checar-hud` 122 (o #442 tirou 4 checagens do nome cortado), `checar-aventuras` 342,
+  `checar-mesa-topo` 117, `checar-caixa-acao` 111, `checar-treino` 33, `checar-ci` 239, 0 falhas; pytest completo 6352.
 
 ## Divergências nomeadas
 
 - **Lista HUD-01..25 reconstruída** do brief (ver acima).
-- **#403 não está na main** (branch `caju/mesa-espelho-topo`, em publicação). Esta frente não copia nada dele:
+- **#403** (já na main; ver o item 7 do checkpoint). Esta frente não copia nada dele:
   o HUD é um componente novo, em arquivos novos, que **substitui** o topo da mesa só com a partida em jogo. Onde os
   dois tocam os mesmos arquivos (`index.html`, `app.js`, `grupo.js`, versões `?v=`), o conflito é de versão/linha,
   não de regra: com os dois na main, o topo de fora da missão é o do #403/#424 e o de dentro é este HUD.

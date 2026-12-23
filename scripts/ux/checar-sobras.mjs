@@ -231,8 +231,8 @@ const lista = (p) => p.evaluate(() => {
   await tela(p, "duelos");
   const treino = await p.evaluate(() => [document.querySelector("#treinar").textContent, document.querySelector("#arena").textContent, document.querySelector("#treino-diferenca").textContent,
     document.querySelector("#treino .treino-regra > summary")?.textContent || ""]);
-  ok(treino[0] === "Treinar" && treino[1] === "Arena" && /Treino[^.]*escolher/.test(treino[2]) && /Arena[^.]*5, 11 e 17/.test(treino[2]) && /Nenhum dá XP/.test(treino[2])
-    && /^\s*Nenhum dá XP/.test(treino[3]) && /\?/.test(treino[3]), `treino: "${treino[0]}" e "${treino[1]}", a diferença dita (Treino escolhe nível e oponente, Arena 5/11/17) e "Nenhum dá XP" com "?"`);
+  ok(treino[0] === "Treinar" && treino[1] === "Arena" && /Treino[^.]*turno a turno/.test(treino[2]) && /Arena[^.]*5, 11 e 17/.test(treino[2]) && /Nenhum dá XP/.test(treino[2])
+    && /^\s*Nenhum dá XP/.test(treino[3]) && /\?/.test(treino[3]), `treino: "${treino[0]}" e "${treino[1]}", a diferença dita (Treino jogável turno a turno, Arena 5/11/17) e "Nenhum dá XP" com "?"`);
 
   // 4. Campanha → Aventuras: as visões são o seletor de modos (um por vez), sem o formulário de código, e a campanha é um
   // cartão na lista do rank dela.

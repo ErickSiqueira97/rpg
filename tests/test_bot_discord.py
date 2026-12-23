@@ -183,3 +183,58 @@ async def test_codigo_da_sala_sem_segredo_da_404(tmp_path):
     async with await _cliente(sem_bot) as client:
         assert (await client.get(f"/api/bot/mesas/{CODIGO}/narracao", headers=CHAVE)).status_code == 404
     sem_bot.state.store.close()
+
+
+# Fase bot-voz-mute (relato do Erick, 22/12): "se eu mutar o som do meu jogo, ele não sai no discord". Nenhuma
+# preferência de som ou de voz de jogador entra nas rotas do bot; e, com o jogo mutado, ninguém aquece o cache
+# de voz do servidor — o bot sintetiza sozinho e é cobrado na cota dele, não na de um jogador.
+async def _mutar_o_jogo(client, headers, mudo: bool) -> None:
+    voz = {"ligada": not mudo, "voz": "", "velocidade": 1, "tom": 1}
+    resposta = await client.post("/api/eu/preferencias", headers=headers,
+                                 json={"somMudo": mudo, "volumeMesa": 0 if mudo else 35, "voz": voz})
+    assert resposta.status_code == 200 and resposta.json()["somMudo"] is mudo
+
+
+async def _o_que_o_bot_fala(app, client) -> list[bytes]:
+    """O caminho do bot (bot-discord/narracao.py) pelas rotas: narração da mesa → MP3 de cada narração."""
+    app.state.vozes._cache.clear()  # cache frio: o navegador mutado não pediu frase nenhuma
+    dados = (await client.get("/api/bot/mesas/mesa-bot/narracao", headers=CHAVE)).json()
+    audios = []
+    for mensagem in dados["mensagens"]:
+        corpo = {"motor": "edge", "voz": "pt-BR-AntonioNeural", "texto": mensagem["texto"], "velocidade": 1, "tom": 1}
+        resposta = await client.post("/api/bot/voz/falar", headers=CHAVE, json=corpo)
+        assert resposta.status_code == 200, resposta.text
+        audios.append(resposta.content)
+    return audios
+
+
+@pytest.mark.asyncio
+async def test_jogo_mutado_nao_cala_a_voz_do_bot(tmp_path):
+    app = _app(tmp_path)
+    async with await _cliente(app) as client:
+        anfitriao = await _entrar(client)  # o dono da mesa (a mesa-bot é do primeiro usuário)
+        _mesa_com_narracao(app)
+        await _mutar_o_jogo(client, anfitriao, mudo=True)
+        mutado = await _o_que_o_bot_fala(app, client)
+        assert mutado == [b"ID3" + "A porta range e a sala respira poeira.".encode(),
+                          b"ID3" + "Algo se move no escuro.".encode()]
+        await _mutar_o_jogo(client, anfitriao, mudo=False)
+        assert await _o_que_o_bot_fala(app, client) == mutado
+    app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_cota_de_voz_do_bot_e_dele_nao_a_de_um_jogador(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off",
+                              bot_segredo=SEGREDO, voz_limite_dia=20, voz_limite_dia_bot=60))
+    frase = "A torre do farol range no vento."  # 32 caracteres: passa da cota do jogador, cabe na do bot
+    corpo = {"motor": "edge", "voz": "pt-BR-AntonioNeural", "texto": frase, "velocidade": 1, "tom": 1}
+    async with await _cliente(app) as client:
+        jogador = await _entrar(client)
+        cheio = await client.post("/api/voz/falar", headers=jogador, json=corpo)
+        assert cheio.status_code == 429 and cheio.json()["codigo"] == "voz_limite"
+        assert (await client.post("/api/bot/voz/falar", headers=CHAVE, json=corpo)).status_code == 200
+        # A cota do bot também tem fim (frase nova, sem cache): 32 + 32 > 60.
+        outra = await client.post("/api/bot/voz/falar", headers=CHAVE, json={**corpo, "texto": frase.upper()})
+        assert outra.status_code == 429 and outra.json()["codigo"] == "voz_limite"
+    app.state.store.close()

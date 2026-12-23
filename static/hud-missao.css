@@ -26,9 +26,10 @@ body:has(> #hud-missao) #grupo-mesa[data-em-jogo]:not([hidden]) .grupo-votacao {
    o título no topo do menu. Os botões ficam no DOM: o HUD os aciona. */
 body:has(> #hud-missao):has(#jogo:not([hidden])) #jogo > .topo { display: none !important; }
 body:has(> #hud-missao) #grupo-mesa[data-em-jogo] > .topo { display: none !important; }
-/* PV, PE e XP saem do bloco da cena (PV e XP estão no HUD; PE vai para junto da ação). Condições e Chamado ficam. */
-body:has(#hud-missao) #cena-estado > .hud-medidor { display: none; }
-body:has(#hud-missao) #cena-estado:not(:has(> :not(.hud-medidor))) { display: none; }
+/* PV, PE e XP saem do bloco da cena (PV e XP estão no HUD; PE vai para junto da ação). Condições e Chamado ficam.
+   O #grupo-estado é o mesmo bloco na mesa em grupo (mesa espelho, #403): vale a mesma regra, para não repetir PV e XP. */
+body:has(#hud-missao) :is(#cena-estado, #grupo-estado) > .hud-medidor { display: none; }
+body:has(#hud-missao) :is(#cena-estado, #grupo-estado):not(:has(> :not(.hud-medidor))) { display: none; }
 /* A iniciativa mora na faixa contextual (atual + 2 + "Ordem"): o bloco grande não se repete na cena. */
 body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) > .cena-iniciativa { display: none; }
 /* Mesa: a página rola; o HUD gruda no alto e a faixa logo abaixo. */

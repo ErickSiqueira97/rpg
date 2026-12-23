@@ -49,7 +49,7 @@ function medirTopo() {
   const voltar = hud && hud.querySelector(".hud-missao-voltar").getBoundingClientRect();
   const mais = hud && hud.querySelector(".hud-missao-mais");
   const maisR = mais && mais.getBoundingClientRect();
-  const fora = ["#abrir-loja", "#hud-turnos", "#avisos", "#menu-conta", "#hud-heroi", "#meta-jogo", "#inicio", "#grupo-voltar", "#abrir-ficha-aventura", "#grupo-ficha", "#grupo-meta"]
+  const fora = ["#abrir-loja", "#hud-turnos", "#avisos", "#menu-conta", "#hud-heroi", "#meta-jogo", "#inicio", "#grupo-voltar", "#abrir-ficha-aventura", "#grupo-ficha", "#grupo-meta", "#grupo-mesa .jogo-menu", "#grupo-estado"]
     .filter((s) => vis(document.querySelector(s)));
   const cs = (el, p) => getComputedStyle(el)[p];
   const pv = hud && hud.querySelector(".hud-linha-pv");
@@ -377,6 +377,14 @@ for (const v of VISTAS) {
   await m.p.screenshot({ path: `${out}/mesa-menu-${tag}.png` });
   ok(menuMesa.secoes.some((s) => s === "Mesa:Participantes,Iniciativa completa,Info da mesa") && menuMesa.sobre === "Mesa em grupo" && menuMesa.sair === "Sair da mesa",
     `${tag} HUD-18: na mesa o ⋯ ganha a seção Mesa (${menuMesa.secoes.join(" | ")}; ${menuMesa.sair})`);
+  // O "Silenciar os sons" que o #403 pôs no ⋯ antigo da mesa mora agora no ⋯ do HUD, e liga e desliga de verdade.
+  const mudo = () => m.p.evaluate(() => document.querySelector("#grupo-som-alternar").getAttribute("aria-pressed"));
+  const mudoAntes = await mudo();
+  await m.p.click("#hud-menu .hud-menu-item >> text=Sons:");
+  const trocou = await m.p.waitForFunction((a) => document.querySelector("#grupo-som-alternar").getAttribute("aria-pressed") !== a, mudoAntes, { timeout: PRAZO }).then(() => true, () => false);
+  ok(trocou, `${tag} HUD-17: "Sons" no ⋯ da mesa liga e desliga (mudo ${mudoAntes} → ${await mudo()})`);
+  await m.p.click("#hud-missao .hud-missao-mais");
+  await m.p.waitForFunction(() => document.querySelector("#hud-menu[open]"));
   await m.p.click("#hud-menu .hud-menu-item >> text=Participantes");
   await m.p.waitForFunction(() => document.querySelector("dialog.folha-baixo[open] .hud-participantes"));
   const part = await m.p.evaluate(() => document.querySelectorAll("dialog.folha-baixo[open] .hud-participantes li").length);
