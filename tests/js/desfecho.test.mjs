@@ -40,7 +40,7 @@ test("fora do desfecho não há chip nem aviso", () => {
 
 test("aviso fixo diz que falta uma decisão e como decidir", () => {
   assert.equal(desfecho.aviso(NO_DESFECHO),
-    "Falta uma decisão para encerrar a missão. Diga o que o protagonista faz com o livro-caixa.");
+    "Falta uma decisão para encerrar a missão. Decida o que fazer com o livro-caixa.");
 });
 
 test("o botão de encerrar só aparece quando o servidor libera", () => {
