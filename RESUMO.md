@@ -1,136 +1,101 @@
-# RESUMO: Árvore sem Via (#464) sobre a main nova, e a Árvore abre centrada no herói
+# RESUMO — Rimo-Pardo: trava de nomes do narrador (cartão 103)
 
-Branch local `caju/464-atualizado` (worktree `rpg-464-centro`), conta 2, saída de `ssh/main` = `8c315458`.
-**Sem push e sem PR novo**: a mesa publica por cima do PR #464. Checkpoint: `docs/fases/fase-arvore-464-centro.md`.
+Branch `caju/rimo-nomes`, base `main` `556ede3e`. Sem push e sem PR (a mesa publica). Documento da fase:
+`docs/fases/fase-rimo-nomes.md`.
 
-## Estado
+## O que mudou
 
-**Concluído.** 7 commits sobre a main:
+### Item 1: SYSTEM_PROMPT (`app/story.py`)
 
-| Commit | O quê |
-|---|---|
-| `b22119bf` | o #464 rebaseado |
-| `54a20a67` | a vista inicial centrada no herói |
-| `1dbd2e9e` | checador: mede a foto no meio do palco; "toque fora" com folga |
-| `9e404125` | servidor: teia mais espaçada; textos das Vias e reserva no estado |
-| `5fe9fdc6` | nome sob todos os emblemas, ramo aceso, emblema clicável |
-| `5f901f8f` | teste novo `checar-arvore-centro.mjs`; `checar-arvore.mjs` conta 11 selos |
-| último | doc da fase e este RESUMO |
+A linha do protagonista virou a trava de todos:
+`- Nomes no beat e na prosa: protagonista = ficha; NPC e inimigo = mundo. Nunca troque.`
 
-## Parte 1: o rebase do #464
+**Divergência do pedido (para o corpo do PR):** a primeira versão era uma regra longa, com a ressalva de que NPC e
+inimigo só são a mesma pessoa quando o mundo diz (88 tokens). Ela quebrou
+`tests/test_memoria.py::test_h_custo_de_recuperacao_nao_cresce_com_a_campanha[300]` (2886 > 2800). Nesse teste a parte
+fixa (regras + mundo + memória de 450) já estava em ~2798 tokens na main, ou seja, com 2 de folga. Não mexi no teste.
+O SYSTEM_PROMPT ficou com a forma compacta (+1 token), e a regra completa foi para `REGRA_NOMES`, no bloco do
+mundo. Ela só entra quando a cena tem NPC **e** inimigo, que é quando a troca pode acontecer:
 
-- O head do #464 (`2e9163ae`, 1 commit) toca em 4 arquivos: `app/arvore_tela.py`, `scripts/ux/checar-arvore-sem-via.mjs`
-  (novo), `static/arvore.css` e `static/arvore.js`. Só o #433 (`5c3c8ce8`) mexeu nesses arquivos depois da base.
-- **`static/arvore.js`, em `desenhar()`**: fica a sequência do #433, `ouvirRetrato()` → `enquadrar()` → `observarTamanho()`
-  (foto no centro, vista inicial). O `rolarAteATeia()` e o `mostrarCarta()` do #464 antigo saíram, porque o #433 já os
-  tinha tirado. Do #464 entram o aviso com `semTecnicas()` ("criado sem Via" / traço Nulo + "estão na Ficha") e a carta
-  do nó travado sem o botão sem efeito.
-- **`aviso()`**: fica a versão do #433, que já ia no palco e troca o aviso antigo em vez de empilhar. Do #464 entra
-  só o comentário corrigido.
-- **`static/arvore.css`, `.arv-aviso`**: o #433 tinha o aviso solto no alto do palco; o #464 o queria como faixa
-  presa no topo. Ficou a faixa do #464 com os dois ajustes de integração:
-  - (a) `padding: 0.6rem calc(var(--toque) + 1rem)`, igual nos dois lados (simetria), para deixar livre a coluna dos
-    botões de zoom; e `z-index: 1`, para os botões ficarem por cima da faixa;
-  - o `[data-arvore-cheia] .arv-aviso { padding-inline }` do #464 saiu, porque o padding acima já cobre o caso.
-  - Painel escuro, selos e foto do #433 seguem intactos.
-- **(b) Checador**: `checar-arvore-sem-via.mjs` procura "Bloqueada", não "Travada".
-- **`grupo.js` e `?v=`**: não houve conflito. O #464 não toca nesses arquivos nem em nenhum `?v=`, então não houve
-  número a escolher.
-- **Pendência:** não consegui ler o corpo do PR #464. O `gh` está sem login e a ferramenta do GitHub foi negada.
-  Se o corpo listar ajustes além de (a) e (b), eles ainda não foram aplicados.
+> Regra de nomes (como o nome do protagonista): cada NPC só pelo nome desta lista (o nome do ator, quando houver);
+> cada inimigo só pelo nome da lista de inimigos, com a espécie e o papel ditos lá. Nunca dê a um NPC o nome de um
+> inimigo ou chefe, nem a um inimigo o nome de um NPC; só são a mesma pessoa quando a linha do inimigo diz "é o NPC".
 
-## Parte 2: por que a Árvore abria fora do centro, e a correção
+Aviso para a mesa: o teto de 2.800 desse teste está praticamente esgotado. A próxima regra que entrar no
+SYSTEM_PROMPT vai bater nele.
 
-- **Causa:** não era ordem de zoom/pan nem o resize. A regra da vista inicial do #433 (`enquadrar()` na main, linhas
-  710–726) chamava `centrarEm(meio.cx, meio.cy, k)`, em que `meio` é o centro da caixa dos nós da primeira camada da
-  Via do herói (`comecoDoHeroi()`). Essas raízes ficam todas num setor só do anel, então a câmera ia até lá e a foto
-  (0, 0) caía para o lado oposto. No print de paisagem, ficava no terço esquerdo. O resize só repetia a mesma regra.
-- **Correção (`54a20a67`):** `enquadrar()` centra em (0, 0) com `k = max(zoomMin, ZOOM_TOQUE, zoomQueCabe(caixa do
-  primeiro anel))`, limitado a `ZOOM_ABERTURA`. A caixa leva os selos das Vias e o nome embaixo (`FOLGA_BAIXO`). O
-  `observarTamanho()` refaz a mesma vista se o jogador não mexeu. Se mexeu, o ponto escolhido continua no meio.
-  `caixaEmVolta` e o centrar nas raízes saíram.
+### Item 2: `format_world()` (`app/story.py`)
 
-## Parte 3: desenho da abertura
+- **Inimigo:** antes era `- Rimo-Pardo: fora de combate (em outro ponto do mapa); ...`. Agora é
+  `- Rimo-Pardo (cervo da geada; chefe da missão; em Clareira do Altar de Gelo; não é NPC: nenhum NPC usa este nome): fora de combate; ...`.
+  Os três estados (em combate, superado, fora de combate) usam a mesma identidade. A linha é montada sem tocar nos
+  dados da missão:
+  - espécie: o campo `especie` do inimigo, se houver; senão, o começo da `lore` do bestiário (`data/bestiario.json`).
+    O corte vai até a primeira vírgula, ponto, `;`, `:` ou "que", para não levar a resposta de enigma (a lore do
+    Krampus, por exemplo, tem a resposta da pergunta dele depois do primeiro trecho);
+  - papel: "chefe da missão" (`final`) ou "inimigo";
+  - lugar: o `local` do inimigo; para o chefe sem local, o ponto do mapa do único marco `tipo: inimigo` da missão
+    (`cervoSuperado`, que dá "Clareira do Altar de Gelo");
+  - vínculo: quando o inimigo é um ator do cadastro (`inimigoId`, caso do Guardião do Farol), a linha diz
+    "é o NPC <nome público>". Antes da revelação só aparece o codinome, então o segredo não vaza. Sem ator, diz
+    "não é NPC: nenhum NPC usa este nome".
+- **NPC:** quando a entrada do `<estado>` tem nome curto ou diferente ("Gerlo"), a linha ganha
+  `[nome do ator: Gerlo Cardo, o lenhador-guia; chame só assim]`. O ator é achado pelo `atorId`, pelo nome revelado
+  (`identidade.ator_da_entrada`) ou pelo `nomePublico` (`npcs.mesma_pessoa`). Se o nome já é o do ator, nada muda.
+  Depois da revelação vale o nome real (`npcs._nome`).
+- `REGRA_NOMES` (ver o item 1) entra depois da regra de presença.
 
-1. **Espaçamento:** no servidor, `ESPACO` foi de 100 para 108 e o primeiro anel (`RAIO_INICIAL`) de 250 para 300.
-   Experimentei 360: a foto e os emblemas ficavam pequenos demais na vista inicial (27 px em 640×360). O selo da Via
-   no anel ficou em 30 (era até 34). Os 11 selos ficam num anel de passo igual, girado para o mais perto possível dos
-   meios dos setores, porque os setores estreitos deixavam Engenho, Culinária e Energia colados. O anel dos dons foi
-   de 110 para 100.
-2. **Nome embaixo de todos os emblemas:** os 10 e Qualquer Via, sempre à vista. O tamanho é o da tela: 10,5 px
-   divididos pelo zoom (`--arv-k`, posto pelo CSSOM), e de perto nunca menos que 12 unidades do mundo. Nos lados do
-   anel (até ~22° da horizontal) o nome vai numa linha; no resto, nome longo quebra em duas ("Qualquer / Via").
-3. **Ramo da Via do herói aceso, os outros apagados:** `data-ramo` na raiz e nos nós e fios do tronco do herói.
-   - No ramo, os fios e os nós ficam na cor da Via; o travado fica com opacidade 0,85, e o aceso com fio mais grosso.
-   - Fora do ramo, nó com 0,28 e fio com 0,22. O que o herói já tem (dip, herança, concedida, suspensa) e o que ele
-     toca continuam à vista.
-   - Herói sem Via: nada apaga.
+### Item 4 do memorando (teste de regressão): `tests/test_nomes_narrador.py` (novo, 7 testes)
 
-## Parte 4: emblema clicável explica a Via
+Os testes seguem o molde de `tests/test_npc_apresentado.py`, na cena do relato: o Gerlo no Campo de neve funda,
+listado como "Gerlo", e o chefe no altar. Eles provam:
 
-- Cada selo é `role=button`, com área de toque maior que o desenho (raio 42). Toque curto ou Enter abre o painel;
-  arrastar começando no selo move a teia, pela mesma regra de 6 px dos nós.
-- O painel é o mesmo pergaminho escuro do detalhe da técnica e mostra:
-  - o emblema, o nome e "Via de Energia" (ou "Energia sem Via" / "Técnicas de todas as Vias");
-  - "A sua Via" / "Aberta para você" / "Outra Via", com quantas técnicas estão acesas;
-  - o que ela é, o que faz, o custo e o atributo;
-  - **na Via do herói, a reserva dele**: nome e nível de cada círculo, da tabela `TIERS_CIRCULO` do motor (ex.:
-    "Plena — círculos I e II no nível 1, III no 3, IV no 5, V no 7, VI no 9");
-  - "Voltar à teia". O × e o ESC também fecham.
-- O selo aberto fica destacado com aro de ouro grosso e o nome em ouro.
-- **De onde vem o texto:** `app/arvore_tela.py::SOBRE_AS_VIAS` é cópia literal da tabela "Vias de Energia" de
-  `docs/catalogo.md` (sabor, regra, custo ou fraqueza, atributo). Um teste confere palavra por palavra contra o
-  catálogo.
+- a trava do SYSTEM_PROMPT;
+- a linha do chefe com espécie, papel e lugar, sem o nome do Gerlo;
+- a linha do NPC com o nome do ator, sem "Rimo";
+- que o NPC que já tem o nome completo não ganha a nota;
+- que a `REGRA_NOMES` só entra quando há NPC e inimigo juntos;
+- o `assemble_context` inteiro: sistema, inimigos e NPCs amarrados, e o bloco do segredo sem "Rimo";
+- o contraponto do Farol: o chefe que é o próprio NPC diz "é o NPC" e não vaza "Elói".
 
-### Vias sem descrição oficial no repo (para a mesa levar ao Erick)
-
-- **Energia (sem Via)** e **Qualquer Via** não estão na tabela do catálogo e não têm "o que ela é" (sabor). O painel
-  delas mostra só a regra, que escrevi a partir do motor (`app/arvore.py`):
-  - Energia: "O tronco de quem tem reserva de energia e não escolheu Via: sem Via, o herói aprende aqui e em
-    Qualquer Via." Vem de `troncos_proprios`.
-  - Qualquer Via: "Aberta a todo herói que usa técnicas: aprender aqui não conta como entrar em outra Via, e o
-    portão de atributo usa o atributo da Via do herói." Vem de `de_outra_via` e `_atributo_do_tronco`.
-  - Vale o Erick aprovar ou reescrever essas duas frases.
-- As 9 Vias usam o texto do catálogo sem mudança, que é linguagem de documento. Por exemplo, Engenho diz "armas de
-  fogo do SRD" e Transmutação, "círculo N consome N unidades de Matéria". Se o Erick quiser em linguagem de jogador,
-  é texto novo dele (não inventei).
-- A reserva não é da Via, é da classe. Por isso o painel só a mostra na Via do herói.
+Contra o `app/story.py` da main, 6 dos 7 falham. O que passa é o controle (NPC já com o nome completo).
 
 ## Provas
 
-| O quê | Resultado |
+Todas com o venv `venv-verif` no PATH e `TMPDIR=tmp-testes`.
+
+| Prova | Resultado |
 |---|---|
-| `checar-arvore-responsiva.mjs` (5 aparelhos × herói/missão + não roubar + não embutir) | **517 OK, Tudo certo** |
-| `checar-arvore-centro.mjs` (**novo**; 360×640, 412×892, 1366×768, 640×360, 892×412; tolerância declarada `TOLERANCIA_PX = 2`) | **19 OK, Tudo certo**: foto a 0 px, 0 px do meio em todas; 11/11 selos inteiros; girar sem mexer segue centrado; no celular, depois de arrastar, girar mantém o ponto |
-| `checar-arvore.mjs` (semente nova) | **93 OK, Tudo certo** |
-| `checar-arvore-sem-via.mjs` (o do #464) | **Tudo certo**: aviso à vista, "Bloqueada" com o motivo, carta sem botão sem efeito |
-| `checar-herois-tecnicas.mjs` (do CI) | **108 OK, Tudo certo** |
-| pytest, vizinhança (41 arquivos: Árvore, técnicas, pergaminho, estáticos, CSP, cota, hub, mesa) | **603 passed** |
-| `test_arvore_tela.py` | 26 passed, com o novo `test_o_painel_da_via_traz_o_texto_do_catalogo_sem_inventar` |
-| `ruff check .` | All checks passed |
-| `python scripts/catraca.py` | rc 0 (54 funções acima de 12; mypy do motor, 0 erros) |
-| `node --test tests/js/*.test.mjs` | 343/343 |
+| `pytest tests/test_nomes_narrador.py` | 7 passed |
+| Mesmo teste contra o `story.py` da main | 6 failed, 1 passed (o controle) |
+| Vizinhança: todos os testes que usam `format_world`/`assemble_context` (20 arquivos) + `test_bug13_texto_e_npcs`, `test_diario_identidade_auditoria`, `test_narrador_v99`, `test_npc_apresentado`, `test_semente_segredo`, `test_api`, `test_feedback_jogadores`, `test_fase2_frente_d`, `test_mesa_entrega` | 1152 passed |
+| `tests/test_memoria.py` (o do teto de tokens), depois da forma compacta | 21 passed |
+| `ruff check app tests scripts` | All checks passed |
+| `python scripts/catraca.py` | exit 0 (54 funções acima de 12, mypy do motor 0 erros) |
 
-Servidor falso: porta 8799, banco `/tmp/rpg-ux-arv464/rpg.sqlite`, `FEATURE_ARVORE=1`, `CADASTRO_MAX_POR_IP=100`.
-Prints em `tmp-testes/arvore-464-centro/` (fora dos commits): abertura nas 5 vistas e painel da Via herói/missão.
+A suíte completa fica com o CI.
 
-### Ajustes de checador, e por quê (nenhuma asserção afrouxada)
+## O que ficou para o juiz do servidor (item 3, fora desta frente)
 
-- **`checar-arvore-responsiva.mjs`:**
-  - O "toque fora" caía a poucos px de um nó, e o touch adjustment do Chromium puxava o toque para o nó (o
-    `pointerdown` chegava em `arv-toque`). Reproduzi em 892×412. Agora o ponto vazio exige 24 px de folga em volta.
-  - A centragem mede a foto contra o meio do palco (≤ 2 px), no lugar do meio das raízes.
-  - Novos: os 11 nomes sem cruzar outro nome ou selo; a opacidade dos ramos; o painel da Via (toque, arrasto, Enter,
-    voltar).
-- **`checar-arvore.mjs`:** conta 11 selos.
-- **`checar-arvore-sem-via.mjs`:** na primeira rodada, um `page.screenshot` estourou 8 s depois de todos os OK; a
-  segunda rodada passou inteira. Parece intermitente; o checador não foi mexido.
+Não mexi em `validate_narrator_patch` nem em `parse_narration`. Minha leitura de onde o juiz entra, em dois pontos
+baratos e determinísticos:
 
-## Notas para a mesa
+1. **Estado (`<estado>.npcs`)**, na fusão dos NPCs em `validate_narrator_patch` (`app/story.py`, o bloco
+   `if isinstance(patch.get("npcs"), list)`). Se uma entrada tem nome que `npcs.mesma_pessoa` casa com um inimigo
+   **sem** ator ligado (`ator_do_inimigo is None`), é troca, e o juiz recusa ou devolve a entrada ao nome antigo. É o
+   caso Gerlo → "Rimo-Pardo" do lado do estado, e o painel e o mapa leem esse estado.
+2. **Prosa**: `falantes_da_cena` (mesmo arquivo) já acha "X diz/responde/…" na narrativa. Um falante cujo nome é de
+   inimigo fora de combate e longe do `local` do herói (agora existe `_local_do_inimigo`), com um NPC presente, é
+   troca de nome. A saída é pedir a narração de novo ou trocar pelo NPC presente. Atenção: o `_NOME_PROPRIO` dali não
+   pega nome com hífen ("Rimo-Pardo"), e o juiz precisa disso.
 
-- O commit `9e404125` fala em `ESPACO` 112 e anel 360; os valores finais (108 e 300) estão no `5fe9fdc6`.
-- No computador, uma janela de 1366 trocada por 768×1366 **depois de um arrasto** volta ao centro. No celular, o
-  ponto escolhido fica. Computador não gira, e está fora do pedido, que é a vista de abertura: o
-  `checar-arvore-centro` só cobra esse item no celular.
-- O `docs/mapa-do-que-falta.md` não tem item da Árvore: não havia o que marcar.
-- Este `RESUMO.md` substitui o da frente anterior (#475), que tinha entrado na main.
+Os dois pontos dependem de a linha do inimigo dizer se ele é ou não um NPC, e isso esta frente já entrega
+(`_identidade_do_inimigo`). O juiz pode reusar a mesma decisão.
+
+## Arquivos
+
+- `app/story.py`: linha de nomes do SYSTEM_PROMPT; `_especie_do_inimigo`, `_local_do_inimigo`,
+  `_identidade_do_inimigo`, `_nome_do_ator`, `REGRA_NOMES`; `format_world()`.
+- `tests/test_nomes_narrador.py`: novo.
+- `docs/fases/fase-rimo-nomes.md`: checkpoint.
+- `docs/mapa-do-que-falta.md`: item entregue `[x]` e o juiz do item 3 aberto `[ ]`.
