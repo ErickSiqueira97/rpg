@@ -24,18 +24,17 @@ def instalar_rotas_treino(app, treino: TreinoService, *, authenticate, error, re
         except TreinoErro as exc:
             return error(exc.status, exc.code, exc.message)
 
+    _rotas_de_leitura(app, treino, run)
+    _rotas_de_jogo(app, treino, run, read_body)
+    _rotas_de_controle(app, treino, run)
+
+
+def _rotas_de_leitura(app, treino: TreinoService, run) -> None:
     @app.get("/api/treino")
     async def treino_atual(request: Request):
         """O treino aberto do jogador (para retomar), ou null, e o Caderno."""
         async def act(user):
             return {"atual": treino.atual(user), "caderno": treino.caderno(user)}
-        return await run(request, act)
-
-    @app.post("/api/treino")
-    async def treino_abrir(request: Request):
-        async def act(user):
-            body = await read_body(request)
-            return treino.abrir(user, str(body.get("personagemId") or ""))
         return await run(request, act)
 
     @app.get("/api/treino/caderno")
@@ -50,14 +49,21 @@ def instalar_rotas_treino(app, treino: TreinoService, *, authenticate, error, re
             return treino.ver(user, sessao_id)
         return await run(request, act)
 
+
+def _rotas_de_jogo(app, treino: TreinoService, run, read_body) -> None:
+    @app.post("/api/treino")
+    async def treino_abrir(request: Request):
+        async def act(user):
+            body = await read_body(request)
+            return treino.abrir(user, str(body.get("personagemId") or ""))
+        return await run(request, act)
+
     @app.post("/api/treino/{sessao_id}/jogar")
     async def treino_jogar(sessao_id: str, request: Request):
         async def act(user):
             body = await read_body(request)
             return treino.jogar(user, sessao_id, str(body.get("carta") or ""), str(body.get("tecnica") or ""))
         return await run(request, act)
-
-    _rotas_de_controle(app, treino, run)
 
 
 def _rotas_de_controle(app, treino: TreinoService, run) -> None:
