@@ -15,8 +15,14 @@ do chefe em `format_world()` dizia só "Rimo-Pardo: fora de combate (em outro po
 - [x] 1. `SYSTEM_PROMPT`: trava de nomes estendida a NPCs e inimigos.
 - [x] 2. `format_world()`: inimigo com espécie, papel e local canônico; NPC com o nome do ator (`nomePublico`).
 - [x] 3. Teste de regressão "Gerlo × Rimo-Pardo".
-- [ ] 4. Provas (testes focados, ruff, catraca) e `RESUMO.md`.
+- [x] 4. Provas (testes focados, ruff, catraca) e `RESUMO.md`.
 
 ## Fora de escopo
 
 Item 3 do memorando (juiz do servidor na validação do patch): a mesa sequencia depois da frente da Geada.
+
+## Divergência do plano
+
+A regra longa no `SYSTEM_PROMPT` estourava o teto de 2.800 tokens de `tests/test_memoria.py` (a main tinha 2 de
+folga). O prompt ficou com a forma compacta, e a regra inteira foi para `REGRA_NOMES`, no bloco do mundo (só quando
+há NPC e inimigo). O teste não foi tocado. Detalhes e provas: `RESUMO.md`.
