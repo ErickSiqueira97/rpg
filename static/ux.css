@@ -978,7 +978,7 @@ body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:e
 /* Ficha do herói (22/12): a carta de tarô inteira no cabeçalho (moldura, numeral do nível e placa do nome),
    "Editar foto" no lugar do seletor e o corpo do boneco numa pílula segmentada (o visual das abas-pilula:
    borda só na pílula, a opção escolhida acesa; os rádios de verdade ficam por baixo, para o teclado e o leitor). */
-#ficha-aventura .retrato.retrato-ficha { width: clamp(6.25rem, 27vw, 7.5rem); }
+#ficha-aventura .retrato.retrato-ficha { width: min(33vw, 7.5rem); }
 #ficha-aventura-retrato-seletor { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0.5rem 0 0; }
 #ficha-aventura .retrato-editar {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--toque); margin: 0; padding: 0 1rem;
@@ -1257,7 +1257,12 @@ body > .barra-superior .aparencia > summary::before {
 #cidade-inventario .inv-palco .inv-espaco-rotulo { min-width: 0; max-width: 100%; white-space: normal; overflow: hidden; overflow-wrap: anywhere; hyphens: none; line-height: 1.1; max-height: 2.2em; }
 #cidade-inventario .inv-detalhes .inv-det-nome { overflow-wrap: anywhere; }
 @media (max-width: 40rem) {
-  #cidade-inventario .inv-palco[data-boneco="pe"] { grid-auto-rows: 1fr; }
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) { grid-auto-rows: 1fr; }
+  /* Ampliado: reserva espaço para o cabeçalho e a navegação, sem repetir a altura da arte nas fileiras. */
+  #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-vitrine {
+    max-width: clamp(11rem, (100dvh - 22.5rem) * 0.67, 100%);
+    margin-inline: auto;
+  }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { height: 100%; }
   /* Grade 3x3 de um lado só: os fios cruzavam as caixas da frente. Só o fio do espaço escolhido aparece. */
   #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-fio:not(.inv-fio-ativo):not(.inv-fio-foco) { display: none; }

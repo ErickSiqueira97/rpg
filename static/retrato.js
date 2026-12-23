@@ -60,11 +60,16 @@
     var o = opcoes || {};
     var p = MOLDURAS[o.moldura || window.rpgMolduraEmUso] || MOLDURAS.padrao;
     var uid = "ar" + (++seq).toString(36);
+    // Na ficha, a foto inteira cabe entre o numeral e a placa, inclusive os cantos.
+    var arte = conteudo(uid);
+    var inteira = o.ficha && arte.tagName.toLowerCase() === "image";
+    var recorte = inteira ? "M30 60 H270 V400 H30 Z" : ARCO;
+    if (inteira) arte.setAttribute("preserveAspectRatio", "xMidYMid meet");
     var defs = el("defs", {}, [
       el("linearGradient", { id: uid + "c", x1: "0", y1: "0", x2: "0", y2: "1" }, [
         el("stop", { offset: "0", "stop-color": p.janela[0] }), el("stop", { offset: "1", "stop-color": p.janela[1] }),
       ]),
-      el("clipPath", { id: uid + "a" }, [el("path", { d: ARCO })]),
+      el("clipPath", { id: uid + "a" }, [el("path", { d: recorte })]),
     ]);
     var raios = el("g", { stroke: p.ouro, "stroke-width": 1, "stroke-opacity": 0.4 });
     for (var i = 0; i < 24; i++) {
@@ -74,7 +79,7 @@
     var janela = el("g", { "clip-path": "url(#" + uid + "a)" }, [
       el("rect", { x: 30, y: 60, width: 240, height: 340, fill: "url(#" + uid + "c)" }),
       raios,
-      conteudo(uid),
+      arte,
     ]);
     var filhos = [defs];
     if (!o.compacto) {
@@ -87,7 +92,7 @@
       }
     }
     filhos.push(janela);
-    filhos.push(el("path", { d: ARCO, fill: "none", stroke: p.cantos ? p.ouro : TINTA, "stroke-width": o.compacto ? 3 : 1.6 }));
+    filhos.push(el("path", { d: recorte, fill: "none", stroke: p.cantos ? p.ouro : TINTA, "stroke-width": o.compacto ? 3 : 1.6 }));
     if (!o.compacto && o.titulo) {
       filhos.push(el("rect", { x: 44, y: 412, width: 212, height: 40, rx: 3, fill: p.papel, stroke: p.cantos ? p.ouro : p.tinta, "stroke-width": 1.2 }));
       filhos.push(texto(150, 438, o.titulo.length > 20 ? o.titulo.slice(0, 19) + "…" : o.titulo, o.titulo.length > 14 ? 16 : 19, p.texto));
@@ -173,6 +178,7 @@
     var compacto = Boolean(alvo && alvo.classList && (alvo.classList.contains("retrato-cartao") || alvo.classList.contains("retrato-pequeno")));
     return {
       compacto: compacto,
+      ficha: alvo && alvo.classList.contains("retrato-ficha"),
       numeral: nivel > 0 ? romano(nivel) : "",
       titulo: c.nome || "",
       moldura: c.moldura || "",
