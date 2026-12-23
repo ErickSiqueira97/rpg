@@ -84,8 +84,18 @@ regra do desenho) — divergência nomeada; se o texto do Astra numerar diferent
   `checar-aventuras` 341 OK e **1 falha causada pelo HUD**: em 360×640 o atalho "Votar na decisão" rolava a
   votação para trás do HUD grudado no topo. Causa corrigida: o HUD publica `--hud-rolagem` (altura do HUD + faixa
   quando gruda) e a página usa `scroll-padding-top` só no modo missão.
-- [ ] 6. Verificação da casa: testes focados (1195 + 12 OK, JS 325/325) + ruff + catraca (rc 0) feitos;
-  falta a 2ª rodada do `checar-aventuras` com a correção da rolagem e o RESUMO.
+- [x] 5c. (23/12, retomada depois da reciclagem do ambiente) A 2ª rodada do `checar-aventuras` **ainda falhava** no
+  mesmo ponto: a sonda mostrou a caixa da votação parada 144 px abaixo do topo = `scroll-padding-top` do HUD (64)
+  + `scroll-margin-top: 5rem` da votação (`ux.css`, #306, que guardava lugar para o topo antigo da mesa). Contados
+  em dobro, os votos caíam atrás do painel da ação (367 px de 640). Causa corrigida no `hud-missao.css`: com o HUD,
+  na mesa em jogo, a votação fica com `scroll-margin-top: 0` (o padding do HUD já desconta o topo).
+- [x] 6. Verificação da casa (23/12, depois das correções): servidor próprio (porta 8791, banco próprio):
+  `checar-hud-missao` **134 OK, 0 falhas** (HUD-01..25; 23 por vista + HUD-02/03/04, um por vista),
+  `checar-hud` 126 OK, `checar-aventuras` **342 OK, 0 falhas**, `checar-ci` 239, `duelo-ao-vivo` 19 (duelo de 5
+  turnos), `duelo-cabecalho` 130, `termo-a1` 33, `saguao-link` 99, `herois-tecnicas` 63 — 0 falhas. Pytest focado
+  (100 arquivos da vizinhança) 1196 OK / 3 pulados; JS 325/325; `ruff check .` limpo; catraca rc 0.
+  `docs/mapa-do-que-falta.md` não tem item desta frente (nada a marcar). Merge de teste contra a `origin/main` do
+  último fetch: sem conflito. **Frente fechada; falta só publicar (mesa).**
 
 ## Divergências nomeadas
 
