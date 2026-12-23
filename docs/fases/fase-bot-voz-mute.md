@@ -52,7 +52,7 @@ A voz do bot obedece só ao estado do próprio bot (`!narrar`/`!calar`):
 ## Passos
 
 - [x] 0. Diagnóstico nos dois lados + prova em produção (acima).
-- [ ] 1. Servidor: cota própria do bot + testes.
+- [x] 1. Servidor: cota própria do bot (`RPG_VOZ_LIMITE_DIA_BOT`, padrão 400.000) + testes em `tests/test_bot_discord.py`.
 - [ ] 2. Bot: `narracao.py` (pipeline testável), espera/retentativa e aquecimento no `!narrar`.
 - [ ] 3. Testes: "som mutado no jogo + `!narrar` ⇒ áudio sai" e "`!calar` ⇒ nada sai".
 - [ ] 4. Verificação: testes focados, `ruff`, `scripts/catraca.py`; README do bot; `RESUMO.md`.
