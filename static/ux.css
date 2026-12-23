@@ -1577,8 +1577,7 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 #duelo .placar-retrato .retrato { width: 100%; height: 100%; margin: 0; }
 #duelo .placar-retrato :is(img, svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
 #duelo .placar-lado[data-vez="true"] .placar-retrato { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 40%, transparent); }
-/* Loja: "?" redondo ao lado de cada saldo; a explicação abre uma vez só, sob o cabeçalho (R9). */
-dialog.loja .loja-moeda-chip { display: inline-flex; align-items: center; gap: 0.3rem; }
+/* Loja: "?" redondo de cada moeda no cabeçalho; a explicação abre uma vez só, sob o cabeçalho (R9). O saldo mora só no topo. */
 dialog.loja .loja-moeda-ajuda { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; min-height: 1.75rem; margin: 0; padding: 0;
   border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); box-shadow: none; color: var(--tinta-suave);
   font: 600 var(--fs-base)/1 var(--texto); position: relative; }
@@ -2249,7 +2248,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   /* Cartão escolhido com brilho dourado. */
   #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
   /* Recompensa: o chip brilha quando o número sobe. */
-  .moeda-saldo[data-brilho], .hud-chip[data-brilho], .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
+  .moeda-saldo[data-brilho], .hud-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
   /* Sininho do evento no ar (fase-eventos-sininho): pulsa só para quem aceita movimento. */
   body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }

@@ -1596,41 +1596,6 @@ function aplicarPlanoDaLoja(plano) {
   if (!plano.abasRunas && lojaDialog.querySelector('[role=tab][data-aba][aria-selected="true"]')) ativarAba(plano.abaInicial);
 }
 
-// Cabeçalho da Loja: as duas moedas separadas, cada uma com seu ícone e nota curta; a da aba
-// aberta fica em destaque (Visuais e Diamantes = Diamantes; as quatro de Runas = Runas).
-function atualizarMoedasLoja() {
-  const aba = lojaDialog.querySelector('.loja-abas [role=tab][aria-selected="true"]');
-  lojaDialog.dataset.moeda = aba && aba.dataset.aba ? "runas" : "diamantes";
-  const runas = document.querySelector("#loja-saldo-runas");
-  const chip = runas.closest(".loja-moeda-chip");
-  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
-  const temSaldo = !lobbyEl.hidden && ficha && cidadeData && typeof cidadeData.runas === "number";
-  chip.hidden = !temSaldo;
-  if (!temSaldo) return;
-  const antes = runas.dataset.valor;
-  preencherSaldo(runas, cidadeData.runas, "Runas");
-  runas.dataset.valor = String(cidadeData.runas);
-  chip.setAttribute("aria-label", cidadeData.runas + " Runas de " + ficha.nome + ", ganhas jogando");
-  if (antes != null && antes !== String(cidadeData.runas)) {
-    chip.classList.remove("loja-moeda-mudou");
-    void chip.offsetWidth;
-    chip.classList.add("loja-moeda-mudou");
-  }
-}
-
-// Saldo de moeda (.moeda-saldo, o mesmo componente do topo e da Loja): número em .moeda-saldo-valor e o nome
-// em .moeda-saldo-nome, que no celular some da vista (o ícone diz qual é) e o leitor de tela continua lendo.
-function preencherSaldo(el, valor, nome) {
-  const numero = document.createElement("span");
-  numero.className = "moeda-saldo-valor";
-  numero.textContent = String(valor);
-  const rotulo = document.createElement("span");
-  rotulo.className = "moeda-saldo-nome";
-  rotulo.textContent = " " + nome;
-  el.replaceChildren(numero, rotulo);
-}
-window.rpgPreencherSaldo = preencherSaldo;
-
 function lojaPrimeiraVisita() {
   try {
     if (localStorage.getItem("lojaAjudaVista")) return false;
@@ -1644,7 +1609,6 @@ function renderizarLojaRunas() {
   if (!window.rpgLoja) return;
   const plano = planoDaLojaAtual();
   aplicarPlanoDaLoja(plano);
-  atualizarMoedasLoja();
   const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
   const aviso = plano.aviso;
   const pronto = !aviso && cidadeData && cidadeData.vitrine;
@@ -1846,9 +1810,8 @@ lojaDialog.querySelectorAll("[role=tab][data-aba]").forEach((aba) => aba.addEven
   ativarAba(aba.id);
   renderizarLojaRunas();
 }));
-// Qualquer aba (Visuais, Diamantes, Runas): a moeda em destaque acompanha.
+// Qualquer aba: a escolhida entra na vista.
 lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEventListener("click", () => {
-  atualizarMoedasLoja();
   aba.scrollIntoView({ block: "nearest", inline: "nearest" });
 }));
 // Esc com um detalhe aberto fecha só o detalhe; com nada aberto, fecha a Loja.
@@ -2512,7 +2475,7 @@ function contarNumero(el, alvo) {
   el.dataset.valor = String(alvo);
   const quieto = !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (antes == null || !(alvo > antes) || quieto) { el.textContent = String(alvo); return; }
-  const chip = el.closest(".moeda-saldo, .hud-chip, .loja-moeda-chip");
+  const chip = el.closest(".moeda-saldo, .hud-chip");
   if (chip) { chip.removeAttribute("data-brilho"); void chip.offsetWidth; chip.dataset.brilho = ""; setTimeout(() => chip.removeAttribute("data-brilho"), 1000); }
   const inicio = performance.now(), duracao = 600;
   const passo = (agora) => {
