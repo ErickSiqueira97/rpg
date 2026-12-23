@@ -190,7 +190,7 @@ def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     assert "idTurno: idDoEnvio(payload.texto)" in js
     assert 'event === "fechado"' in js
     assert "if (resultado.ok) envioSemConfirmacao = null;" in js
-    assert "/static/app.js?v=119" in (raiz / "index.html").read_text(encoding="utf-8")
+    assert "/static/app.js?v=120" in (raiz / "index.html").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ 3) ação repetida fora de combate
