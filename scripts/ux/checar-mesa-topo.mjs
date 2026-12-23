@@ -7,8 +7,12 @@
 //     valores do herói dele nesta mesa;
 //   - a foto do topo é a do herói que o jogador LEVOU para a mesa (não a do herói ativo do lobby) e volta ao
 //     herói ativo quando ele sai por Início;
-//   - nada de caixa dentro de caixa no topo e no HUD (Regra 10); nada vaza para o lado; "Licença SRD" no canto
-//     inferior direito; a linha Mapa/Missão/Mochila/Técnicas/Diário e o "Marcar pronto" continuam; sem erro de JS.
+//   - nada de caixa dentro de caixa no topo e no HUD (Regra 10); nada vaza para o lado; a linha
+//     Mapa/Missão/Mochila/Técnicas/Diário e o "Marcar pronto" continuam; sem erro de JS;
+//   - "Licença SRD" no FIM da página (regra do #427: no fluxo, depois do conteúdo da mesa, nunca fixa no canto) e
+//     NADA por cima do "Pausar" da mesa, nem no topo da página nem rolada até o fim.
+//   Esperas pela condição (fase checadores-espera): PRAZO de 45 s, e "quieto" = nenhum fetch em andamento e as peças
+//   medidas paradas por 5 leituras seguidas (100 ms cada). Nada de esperar o relógio.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 CHARACTERS_FREE=3 CADASTRO_MAX_POR_IP=50 PORT=8765 python -m app.main
 //   NODE_PATH=<pasta com playwright>/node_modules node scripts/ux/checar-mesa-topo.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
@@ -21,6 +25,17 @@ const out = process.argv[2] || "/tmp/telas-ci/mesa-topo";
 fs.mkdirSync(out, { recursive: true });
 const TELAS = [[360, 640, "360x640"], [412, 892, "412x892"], [1366, 768, "1366x768"]];
 const PNG_1PX = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const PRAZO = 45000;
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+// Quieto: a condição vale, nenhum fetch da página está pendente e as peças (seletores) não mudaram de lugar em 5 leituras.
+const quieto = (p, condicao, seletores) => esperar(p, ([cond, sels]) => {
+  const vale = new Function("return (" + cond + ")()")();
+  const foto = sels.map((s) => { const e = document.querySelector(s); if (!e) return "-"; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join("|") + "|" + scrollY;
+  const q = (window.__quieto ||= { foto: "", vezes: 0 });
+  if (!vale || window.__fetches > 0 || foto !== q.foto) { q.foto = foto; q.vezes = 0; return false; }
+  return ++q.vezes >= 5;
+}, [condicao.toString(), seletores]).then((v) => p.evaluate(() => { window.__quieto = null; }).then(() => v));
+const TOPO = ["#menu-conta > summary", "#abrir-loja", "#avisos-sino"];
 const ATRIBUTOS = Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6]));
 
 let falhas = 0;
@@ -100,26 +115,38 @@ for (const [w, h, tag] of TELAS) {
   const celular = w < 768;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: celular, hasTouch: celular });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript(() => {
+    // Conta os fetches em andamento: "quieto" só passa com a página sem nada pendente.
+    window.__fetches = 0;
+    const original = window.fetch;
+    window.fetch = (...a) => { window.__fetches++; return original(...a).finally(() => { window.__fetches--; }); };
+  });
   await ctx.addInitScript(([t, ativo]) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); localStorage.setItem("hubPersonagemId", ativo); }, [A.token, doLobby.id]);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
-  await p.goto(BASE + "/");
-  await p.waitForFunction(() => typeof window.rpgGrupo === "object" && document.querySelector("#abrir-loja") && !document.querySelector("#abrir-loja").hidden, null, { timeout: 12000 });
-  await p.waitForFunction(() => document.querySelectorAll("#personagens .card-personagem").length >= 2, null, { timeout: 12000 });
-  await p.waitForTimeout(1500);
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO });
+  // Lobby montado e assentado: sem isso a carga do lobby chegava depois e escondia a missão já aberta (1ª corrida
+  // sobre a main: a "missão" medida era o lobby).
+  ok(await quieto(p, () => typeof window.rpgGrupo === "object" && document.querySelector("#lobby")?.hidden === false
+    && document.querySelector("#abrir-loja")?.checkVisibility() && document.querySelectorAll("#personagens .card-personagem").length >= 2,
+    [...TOPO, "#personagens"]), `${tag}: lobby montado`);
 
   // Missão solo: a referência.
   await p.evaluate((id) => abrirSaga(id), saga.id);
-  await p.waitForFunction(() => !document.querySelector("#jogo").hidden && document.querySelectorAll("#cena-estado .hud-medidor").length >= 2, null, { timeout: 10000 });
-  await p.waitForTimeout(700);
+  ok(await quieto(p, () => !document.querySelector("#jogo").hidden && document.querySelector("#lobby").hidden
+    && document.querySelectorAll("#cena-estado .hud-medidor").length >= 2 && document.querySelector("#saga-titulo")?.textContent.trim(),
+    [...TOPO, "#inicio", "#voz-alternar", "#abrir-ficha-aventura", "#jogo .jogo-menu > summary", "#cena-estado"]), `${tag}: missão aberta e assentada`);
   const missao = await p.evaluate(medir, "#jogo");
   await p.screenshot({ path: `${out}/missao-${tag}.png` });
 
   // Mesa ativa.
   await p.evaluate((id) => window.rpgGrupo.abrir(id), sala.id);
-  await p.waitForFunction(() => !document.querySelector("#grupo-mesa").hidden && document.querySelectorAll("#grupo-estado .hud-medidor").length >= 2 && !document.querySelector("#grupo-ficha").hidden, null, { timeout: 10000 });
-  await p.waitForTimeout(900);
+  ok(await quieto(p, () => !document.querySelector("#grupo-mesa").hidden && document.querySelector("#jogo").hidden
+    && document.querySelectorAll("#grupo-estado .hud-medidor").length >= 2 && !document.querySelector("#grupo-ficha").hidden
+    && /Rodada \d/.test(document.querySelector("#grupo-meta")?.textContent || "") && document.querySelector("#grupo-pausar")?.checkVisibility(),
+    [...TOPO, "#grupo-voltar", "#grupo-voz-alternar", "#grupo-ficha", "#grupo-mesa .jogo-menu > summary", "#grupo-estado", "#grupo-acao", "body > footer"]),
+    `${tag}: mesa aberta e assentada (com o Pausar do anfitrião)`);
   const mesa = await p.evaluate(medir, "#grupo-mesa");
   await p.screenshot({ path: `${out}/mesa-${tag}.png` });
 
@@ -166,27 +193,74 @@ for (const [w, h, tag] of TELAS) {
   ok(vaza[0] <= vaza[1] + 1, `${tag}: nada vaza para o lado (${vaza.join(" / ")})`);
   const resto = await p.evaluate(() => {
     const vis = (s) => { const e = document.querySelector(s); return Boolean(e && e.checkVisibility()); };
-    const lic = document.querySelector("body > footer .credito-srd-dobra > summary").getBoundingClientRect();
     // No celular, a linha Mapa/Missão/Mochila/Técnicas/Diário; no computador (como na missão) ela vira as abas do painel.
     const rotulos = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.textContent.trim().split(/\s/)[0]);
     return { folhas: [...rotulos("#grupo-mesa .jogo-folha-botao"), ...rotulos('#grupo-mesa .coluna-painel [role="tab"]')].join(","),
-      pronto: vis("#grupo-pronto"), licDir: innerWidth - lic.right, licBaixo: innerHeight - lic.bottom };
+      pronto: vis("#grupo-pronto") };
   });
   ok(/Missão/.test(resto.folhas) && /Mochila/.test(resto.folhas) && /Técnicas/.test(resto.folhas) && /Diário/.test(resto.folhas) && (!celular || /Mapa/.test(resto.folhas)),
     `${tag}: Mapa/Missão/Mochila/Técnicas/Diário continuam (${resto.folhas})`);
   ok(resto.pronto, `${tag}: o "Marcar pronto" continua`);
-  ok(resto.licDir >= 0 && resto.licDir <= 24 && resto.licBaixo >= 0 && resto.licBaixo <= 40, `${tag}: "Licença SRD" no canto inferior direito (${Math.round(resto.licDir)} px da direita, ${Math.round(resto.licBaixo)} px de baixo)`);
+
+  // Licença SRD (regra do #427): no fluxo, no fim da página, depois do conteúdo da mesa; nunca fixa no canto.
+  const lic = await p.evaluate(() => {
+    const rodape = document.querySelector("body > footer");
+    const link = rodape.querySelector(".credito-srd-dobra > summary");
+    const r = link.getBoundingClientRect(), m = document.querySelector("#grupo-mesa").getBoundingClientRect();
+    return { pos: getComputedStyle(rodape).position, visivel: link.checkVisibility(), topoDoc: r.top + scrollY, fimMesa: m.bottom + scrollY,
+      altDoc: document.documentElement.scrollHeight };
+  });
+  ok(lic.visivel && lic.pos !== "fixed" && lic.pos !== "absolute", `${tag}: "Licença SRD" no fluxo da página, não fixa (position: ${lic.pos})`);
+  ok(lic.topoDoc >= lic.fimMesa - 1 && lic.topoDoc <= lic.altDoc, `${tag}: "Licença SRD" no fim da página, depois da mesa (link y=${Math.round(lic.topoDoc)} · fim da mesa ${Math.round(lic.fimMesa)} · página ${lic.altDoc})`);
+
+  // Nada por cima do "Pausar": no topo da página, rolada até o fim e com o Pausar no meio da tela. Em cada estado,
+  // o elemento de cima nos 5 pontos do botão (centro e quatro cantos recuados) é o próprio Pausar, e a caixa da Licença
+  // não cruza a dele.
+  const pausar = async (estado) => p.evaluate((estado) => {
+    const bt = document.querySelector("#grupo-pausar");
+    if (estado === "fim") scrollTo(0, document.documentElement.scrollHeight);
+    if (estado === "meio") bt.scrollIntoView({ block: "center" });
+    const r = bt.getBoundingClientRect();
+    const l = document.querySelector("body > footer .credito-srd-dobra > summary").getBoundingClientRect();
+    const cruza = l.width > 0 && l.left < r.right && r.left < l.right && l.top < r.bottom && r.top < l.bottom;
+    const pontos = [[0.5, 0.5], [0.12, 0.2], [0.88, 0.2], [0.12, 0.8], [0.88, 0.8]].map(([fx, fy]) => [r.left + r.width * fx, r.top + r.height * fy])
+      .filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight);
+    const cobre = pontos.map(([x, y]) => document.elementFromPoint(x, y)).filter((e) => e && e !== bt && !bt.contains(e))
+      .map((e) => e.id || e.tagName.toLowerCase() + "." + [...e.classList].join("."));
+    const meioLic = document.elementFromPoint(l.left + l.width / 2, l.top + l.height / 2);
+    const licVista = l.top >= 0 && l.bottom <= innerHeight && Boolean(meioLic && meioLic.closest("body > footer"));
+    return { visivel: bt.checkVisibility(), pontos: pontos.length, cobre: [...new Set(cobre)], cruza, scroll: scrollY, licTopo: l.top, licVista,
+      licCobre: meioLic ? meioLic.id || meioLic.tagName.toLowerCase() : "-" };
+  }, estado);
+  const estados = {};
+  for (const estado of ["topo", "fim", "meio"]) {
+    estados[estado] = await pausar(estado);
+    if (estado !== "topo") await quieto(p, () => true, ["#grupo-pausar", "body > footer"]);
+    if (estado !== "topo") estados[estado] = await pausar("ler");
+  }
+  ok(Object.values(estados).every((e) => e.visivel) && estados.meio.pontos === 5, `${tag}: o "Pausar" do anfitrião à mostra (pontos lidos: topo ${estados.topo.pontos}, fim ${estados.fim.pontos}, meio ${estados.meio.pontos})`);
+  const rolou = estados.fim.scroll - estados.topo.scroll;
+  ok(rolou <= 0 || Math.abs((estados.topo.licTopo - estados.fim.licTopo) - rolou) <= 1,
+    `${tag}: "Licença SRD" rola junto com a página, não fica presa no canto (rolou ${Math.round(rolou)} px, o link subiu ${Math.round(estados.topo.licTopo - estados.fim.licTopo)} px)`);
+  ok(estados.fim.licVista, `${tag}: no fim da página a "Licença SRD" fica à vista, acima da barra de ação e sem nada por cima (${estados.fim.licCobre})`);
+  for (const [estado, e] of Object.entries(estados)) {
+    ok(!e.cobre.length && !e.cruza, `${tag}: nada por cima do "Pausar" (${estado}, scroll ${Math.round(e.scroll)}${e.cobre.length ? "; cobrem: " + e.cobre.join(", ") : ""}${e.cruza ? "; a Licença cruza o botão" : ""})`);
+  }
+  await p.evaluate(() => scrollTo(0, 0));
+  await quieto(p, () => scrollY === 0, ["#grupo-mesa .jogo-menu > summary"]);
 
   // ⋯ da mesa: o mesmo "Silenciar os sons" da missão.
   await p.click("#grupo-mesa .jogo-menu > summary");
-  await p.waitForTimeout(250);
-  ok(await p.evaluate(() => document.querySelector("#grupo-som-alternar").checkVisibility() && /sons/.test(document.querySelector("#grupo-som-alternar").textContent)),
+  ok(await esperar(p, () => document.querySelector("#grupo-som-alternar").checkVisibility() && /sons/.test(document.querySelector("#grupo-som-alternar").textContent)),
     `${tag}: o ⋯ da mesa abre com o botão de som`);
   await p.click("#grupo-mesa .jogo-menu > summary");
 
   // Saindo por Início, a foto volta ao herói ativo do lobby (gravura da raça, sem foto).
   await p.click("#grupo-voltar");
-  await p.waitForTimeout(1200);
+  await quieto(p, () => document.querySelector("#grupo-mesa").hidden && document.querySelector("#lobby")?.hidden === false
+    && document.querySelector("#avatar-conta")?.classList.contains("com-retrato")
+    && ![...document.querySelectorAll("#avatar-conta image, #avatar-conta img")].some((i) => (i.getAttribute("href") || i.getAttribute("src") || "").startsWith("/api/retratos/")),
+    [...TOPO, "#avatar-conta"]);
   ok(!(await fotoNoTopo()) && await p.evaluate(() => document.querySelector("#avatar-conta").classList.contains("com-retrato")),
     `${tag}: ao sair da mesa, o topo volta ao herói ativo do lobby`);
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
