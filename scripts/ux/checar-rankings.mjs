@@ -185,7 +185,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   const enviada = await p.evaluate(() => !!document.querySelector("dialog.rk-vitrine[open] .rk-foto-atual image[href*='/api/retratos/']"));
   ok(recorte && enviada, `${tag}: foto enviada pelo recorte em círculo e já na prévia`);
   // Aparência em abas: cada parte cabe sem virar lista comprida, o painel fica centrado no celular e
-  // "Estilo dos Rankings" troca entre o roxo e dourado e o pergaminho clássico.
+  // "Estilo dos Rankings" troca entre o ouro e café e o pergaminho clássico.
   await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   await p.evaluate(() => { document.querySelector("#menu-conta").open = true; document.querySelector("#menu-aparencia").click(); }); await p.waitForTimeout(300);
   const ap = {};
@@ -204,7 +204,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   const classico = await p.evaluate(fundoDe);
   await p.click('#rk-paleta + .chips-escolha [data-valor="liga"]'); await p.waitForTimeout(100);
   const liga = await p.evaluate(fundoDe);
-  ok(classico === "none" && liga.includes("gradient"), `${tag}: "Estilo dos Rankings" troca entre clássico e roxo e dourado`);
+  ok(classico === "none" && liga.includes("gradient"), `${tag}: "Estilo dos Rankings" troca entre clássico e ouro e café`);
   await p.evaluate(() => { document.querySelector("details.aparencia").open = false; });
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();

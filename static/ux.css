@@ -2690,7 +2690,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 .aparencia-painel #alternar-tema { justify-self: start; padding: 0 1rem; }
 /* Estilo dos Rankings: cada chip mostra as duas cores do estilo. */
 #rk-paleta + .chips-escolha .chip-escolha::before { content: ""; width: 1.25rem; height: 1.25rem; flex: none; border-radius: 50%; border-width: 1px; border-style: solid; border-color: var(--filete); }
-#rk-paleta + .chips-escolha .chip-escolha[data-valor="liga"]::before { background: linear-gradient(135deg, #241538 50%, #e8a81c 50%); }
+#rk-paleta + .chips-escolha .chip-escolha[data-valor="liga"]::before { background: linear-gradient(135deg, #241b12 50%, #cfa94a 50%); }
 #rk-paleta + .chips-escolha .chip-escolha[data-valor="classica"]::before { background: linear-gradient(135deg, #efe4cc 50%, var(--fixo-carmim) 50%); }
 /* Na aba Voz a aba já diz o assunto: a legenda fica só para leitor de tela. */
 .aparencia-secao .voz-ajustes { margin: 0; }
