@@ -46,3 +46,9 @@ publicação é da mesa.
 - [x] Verificação refeita depois do restart (22/12/2026), com PG 16 descartável: marcos 25, Torre ×4 83,
   economia/pagamentos 69 (tudo verde, 0 pulados); `ruff` limpo; `scripts/catraca.py` exit 0.
 - [x] RESUMO.md reescrito para esta frente. **Checkpoint: frente concluída**, aguardando a mesa (sem push, sem PR).
+- [x] **Rebase de 23/12 sobre o #410 atualizado** (`caju/torre-pr04-continuidade` @ `8591b937`, já na main
+  `6f5d5d2e`): `git rebase --onto caju/torre-pr04-continuidade 8ec05dc4`. Backup do head antigo:
+  `backup/torre-pr05-pre-rebase-39ababb5`. Conflito só no `RESUMO.md` (o do PR 05 em cima, o do PR 04 + #417
+  intactos embaixo); código da frente byte a byte igual ao `39ababb5`. Verificação (só SQLite: o ambiente de hoje
+  não tem PostgreSQL): Torre ×5 79 verdes / 29 pulados (PG), economia/pagamentos 69 verdes, `ruff check .` limpo,
+  `catraca.py` exit 0. **Checkpoint: rebaseado, sem push** (a mesa publica na ordem da cadeia).

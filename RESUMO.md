@@ -8,6 +8,20 @@ Commits da frente: `a22d11f` (doc da fase), `65b572c` (`app/torre_marcos.py` + l
 `598f443` (motor alcança o marco; testes SQLite e PG), mais o commit deste RESUMO. Depois de um restart do
 ambiente, conferi os 3 commits contra o brief e **refiz toda a verificação** (placares abaixo). Nenhuma peça faltava.
 
+## Rebase de 23/12 (sobre o #410 atualizado)
+
+- **Base:** `caju/torre-pr04-continuidade` @ `8591b937` (o PR 04 rebaseado na main `6f5d5d2e`). Feito com
+  `git rebase --onto caju/torre-pr04-continuidade 8ec05dc4`: só os 4 commits do PR 05 foram reaplicados. Backup:
+  `backup/torre-pr05-pre-rebase-39ababb5`.
+- **Conflitos:** só o `RESUMO.md` (o previsto no RESUMO do PR 04). Os dois lados ficaram: este em cima, e o do PR 04
+  (com o do #417 dentro) intacto no fim. Código: nenhum conflito. Os 5 arquivos da frente estão byte a byte
+  iguais ao `39ababb5`.
+- **Verificações:** Torre ×5 (marcos + catálogo, store, motor, continuidade) só com SQLite: 79 verdes e 29 pulados
+  (os casos PG: hoje o ambiente não tem PostgreSQL local, e o CI cobre). Vizinhança (economia + 4 de pagamentos):
+  69 verdes. `ruff check .`: limpo. `catraca.py`: exit 0 (54 acima de 12, nenhuma nova; mypy do motor 0).
+- **O que destrava:** o PR 06 (`caju/torre-pr06-queda-recuo`) sobe com
+  `git rebase --onto caju/torre-pr05-marcos 39ababb5 caju/torre-pr06-queda-recuo`.
+
 ## Arquivos
 
 - **Novos:** `app/torre_marcos.py`, `tests/test_torre_marcos.py` e `docs/fases/fase-torre-pr05-marcos.md`.
