@@ -59,6 +59,7 @@ from app import rotas_bot
 from app import rotas_loja
 from app import rotas_mesa
 from app import creditos
+from app import excluir_conta
 from app import privacidade
 from app import rotas_pwa
 from app.seguranca import LimiteCadastro, TentativasLogin
@@ -420,6 +421,9 @@ def create_app(
 
     # Política de Privacidade pública (ficha da Play Store): rota em app/privacidade.py.
     privacidade.instalar(app, _pagina, settings.minificar_estaticos)
+
+    # Excluir conta e dados (formulário de Segurança dos dados da Play Store): rota em app/excluir_conta.py.
+    excluir_conta.instalar(app, _pagina, settings.minificar_estaticos)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
