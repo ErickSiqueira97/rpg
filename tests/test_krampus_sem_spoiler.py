@@ -68,8 +68,10 @@ def test_payload_publico_inicial_nao_entrega_o_metodo():
     texto = "\n".join(partes)
     for termo in PROIBIDO:
         assert termo not in texto, f"spoiler no payload inicial: {termo!r}"
-    # No lugar do método, o gancho: os sinos, as crianças, o rumor de que ferro não o fere.
-    assert "dobram sozinhos" in KRAMPUS.objective and "ferro não o fere" in KRAMPUS.objective
+    # No lugar do método, o gancho: os sinos, as crianças, as lendas e o "ele sempre volta". O rumor "ferro não o
+    # fere" saiu da sinopse (23/12): entregava, antes de jogar, que o dano não o derruba.
+    assert "dobram sozinhos" in KRAMPUS.objective and "sempre volta" in KRAMPUS.objective
+    assert "ferro" not in KRAMPUS.objective and "não o fere" not in KRAMPUS.objective
     assert "trazer as crianças de volta" in ROTEIRO.objective
     # E os dois nós guardados mostram os textos neutros (um caminho, um lugar): nos marcos e, quando o nó
     # da corrente vira o objetivo atual do mapa (a névoa só o revela aí), no título dele.
@@ -138,3 +140,104 @@ def test_destino_so_aparece_depois_da_couraca_cair():
     progresso["couracaRompida"] = True
     assert objetivo_do_marco(ID, "destinoDoKrampus", "", progresso, mundo) == PROFUNDO_DESTINO
     assert _nos_do_mapa(mundo)["obj-destinoDoKrampus"]["titulo"] == PROFUNDO_DESTINO
+
+
+# --------------------------------------------------------------------------- a apresentação antes de jogar (23/12)
+# Sinopse, cartão, painel e banner não entregam o que a mesa só descobre jogando: quem é o chefe, como enfraquecê-lo
+# e o que a recompensa conta da noite. Só texto e apresentação: o motor, a escala e os elos não mudaram.
+
+CHEFE = ("Krampus",)
+
+
+def _cartao():
+    from app.grupo_historias import historias_publicas
+
+    return next(h for h in historias_publicas() if h["id"] == ID)
+
+
+def test_cartao_nao_diz_quem_e_o_chefe_nem_mostra_a_figura():
+    cartao = _cartao()
+    assert cartao["chefe"] == "desconhecido"
+    # Nenhum texto do cartão (sinopse, lugar, noites, marcos, recompensa) nomeia o chefe nem o método.
+    textos = [cartao["titulo"], cartao["lugar"], cartao["objetivo"], *cartao["nomesAtos"], *cartao["marcos"],
+              *[a["titulo"] for a in cartao["listaAtos"]], *[a["resumo"] for a in cartao["listaAtos"]],
+              *cartao["recompensa"]["itens"]]
+    texto = "\n".join(textos)
+    for termo in (*CHEFE, *PROIBIDO, "corrente", "elo"):
+        assert termo not in texto, f"spoiler no cartão: {termo!r}"
+    # O banner é a gravura da vila na noite (sinos, lua, candeia), não a pintura com o rosto dele.
+    for banner in (cartao["banner"], *[a["banner"] for a in cartao["listaAtos"]]):
+        assert "imagem" not in banner
+        assert banner["motivos"] == ["sino", "lua", "chama"] and banner["cena"] == "cidade"
+
+
+def test_pintura_do_krampus_fica_guardada_e_as_outras_campanhas_seguem_iguais():
+    from app.banners import IMAGENS, PINTURAS_GUARDADAS, banner
+    from app.grupo_historias import HISTORIAS, historias_publicas
+
+    # O arquivo segue registrado (pintura e licença ficam no repositório): só não sai no banner.
+    assert "grupo-krampus" in IMAGENS and "grupo-krampus" in PINTURAS_GUARDADAS
+    assert "imagem" not in banner("grupo-krampus")
+    # As outras campanhas: pintura no cartão e o nome do inimigo final em "Chefe final", como antes.
+    for h in historias_publicas():
+        if h["id"] == ID:
+            continue
+        assert h["banner"].get("imagem"), h["id"]
+        assert h["chefe"] == HISTORIAS[h["id"]].atos[-1].script.final_enemy[1], h["id"]
+
+
+def test_marcos_do_cartao_sao_objetivos_neutros_e_sem_mapa_seguem_os_rotulos():
+    from app.grupo_historias import HISTORIAS, historias_publicas
+
+    assert _cartao()["marcos"] == ["Seguir os sinos da encosta antes que ele leve mais alguém", NEUTRO_CORRENTE,
+                                   "Descobrir o que espera no centro do Círculo de Correntes", NEUTRO_DESTINO]
+    for h in historias_publicas():
+        if h["id"] != ID:
+            assert h["marcos"] == [r for ato in HISTORIAS[h["id"]].atos for _c, r, _t in ato.script.markers], h["id"]
+
+
+def test_recompensa_nao_conta_a_noite_antes_da_hora():
+    from app.items import ITEMS, catalogo_publico
+
+    descricao = ITEMS[KRAMPUS.recompensa_item]["descricao"]
+    for termo in (*CHEFE, "corrente", "couraça", "elo", "coisa boa"):
+        assert termo not in descricao, f"a recompensa entrega: {termo!r}"
+    # O catálogo de itens é público: a mesma descrição é a que sai lá.
+    publico = next(i for i in catalogo_publico()["itens"] if i["id"] == KRAMPUS.recompensa_item)
+    assert publico["descricao"] == descricao
+
+
+def _painel(mundo):
+    """Os marcos como o painel Missão da mesa os mostra (app/grupo_mesa.py): objetivo e "falta" do marco aberto."""
+    from app.mapas import falta_guardada, objetivo_do_marco
+    from app.story_progresso import falta_do_marco
+
+    progresso = mundo["progressoConclusao"]
+    return {m["id"]: (objetivo_do_marco(ID, m["id"], m["rotulo"], progresso, mundo),
+                      falta_guardada(ID, m["id"], progresso, mundo) or falta_do_marco(mundo, m, progresso))
+            for m in mundo["marcosConclusao"]}
+
+
+def test_painel_nao_nomeia_o_chefe_antes_de_ele_se_mostrar():
+    mundo = _mundo()
+    painel = _painel(mundo)
+    texto = "\n".join(f"{o} {f}" for o, f in painel.values())
+    for termo in (*CHEFE, *PROIBIDO):
+        assert termo not in texto, f"spoiler no painel da rodada 1: {termo!r}"
+    assert painel["krampusSuperado"] == ("Descobrir o que espera no centro do Círculo de Correntes",
+                                        "chegar ao centro do Círculo e encarar o que espera lá")
+    # O nó do mapa, quando vira o objetivo atual, mostra o mesmo texto neutro.
+    mundo["progressoConclusao"].update(levadaTestemunhada=True, couracaRompida=True)
+    assert _nos_do_mapa(mundo)["obj-krampusSuperado"]["titulo"] == "Descobrir o que espera no centro do Círculo de Correntes"
+
+
+def test_painel_nomeia_o_chefe_depois_da_cena_de_observacao():
+    mundo, dados = _mundo(), {}
+    _descobrir(mundo, "elo_sino")
+    _acao(mundo, dados, "u1", "Pego o badalo no baú e devolvo o badalo ao sino da capela, e toco.", rodada=4)
+    assert mundo["correnteRevelada"] is True
+    # A linha de observação já disse "o Krampus cambaleia": daí em diante o painel diz o nome e o falta do motor.
+    assert _painel(mundo)["krampusSuperado"] == ("Enfrentar o Krampus no Círculo de Correntes", "superar o Krampus")
+    # Marco cumprido: nenhum falta, nem o guardado.
+    mundo["progressoConclusao"]["krampusSuperado"] = True
+    assert _painel(mundo)["krampusSuperado"][1] == ""
