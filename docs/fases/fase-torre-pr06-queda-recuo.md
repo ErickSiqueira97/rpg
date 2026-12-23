@@ -67,3 +67,13 @@ push e sem PR: a publicação é da mesa.
 - [x] Vizinhança verde: Torre ×5 (SQLite + PG) **108 verdes**; mesas e economia **152 verdes**. `ruff check .` limpo;
       `python scripts/catraca.py` exit 0 (54 acima de 12, nenhuma nova; mypy do motor 0).
 - [x] RESUMO.md e checkpoint final. **Frente concluída**: sem push e sem PR (a publicação é da mesa).
+- [x] **Rebase de 23/12 sobre o #411 atualizado** (`caju/torre-pr05-marcos` @ `9fdb0627`, que já traz o #410 em
+  `8591b937` e a main `6f5d5d2e`): `git rebase --onto caju/torre-pr05-marcos 39ababb5 caju/torre-pr06-queda-recuo`.
+  Backup do head antigo: `backup/torre-pr06-pre-rebase-9a73db41`. **Nenhum conflito textual**, mas o merge
+  automático estragou o `RESUMO.md`: pôs a seção "Rebase de 23/12" do PR 05 dentro do RESUMO do PR 06 e apagou o
+  resto do RESUMO do PR 05. Refeito em `1d1b3833`, na regra da cadeia: o do PR 06 em cima e o do PR 05 (com PR 04 e
+  #417 dentro) intacto embaixo. Código: o patch dos 3 commits é idêntico ao antigo (diff de diffs vazio).
+  Verificação com PG 16 descartável: Torre ×6 **142 verdes, 0 pulados**; economia/pagamentos 69 (PG); mesas e
+  economia 152 (SQLite); `postgresql_*` + `retrato_upload` 38 verdes (o `test_importacao_e_operacoes_financeiras`
+  exige banco vazio: verde com banco recriado). `ruff check .` limpo, `catraca.py` exit 0.
+  **Checkpoint: rebaseado, sem push** (a mesa publica na ordem da cadeia).

@@ -7,6 +7,41 @@ Commits locais, **sem push e sem PR**: a publicação é da mesa. Documento da f
 Commits: `88fce98` (doc da fase), `41f6a9b` (`app/torre_saida.py` e a saída numa transação da store), `9b5380b`
 (testes), mais o commit deste RESUMO.
 
+## Rebase de 23/12 (sobre o #411 atualizado)
+
+- **Base:** `caju/torre-pr05-marcos` @ `9fdb0627` (o PR 05 sobre o #410 `8591b937`, já na main `6f5d5d2e`). Feito
+  com `git rebase --onto caju/torre-pr05-marcos 39ababb5 caju/torre-pr06-queda-recuo`. Os 4 commits do PR 06 viraram
+  `a0722f18`, `dc3619ae`, `dc922195` e `7fed082e`. Backup do head antigo: `backup/torre-pr06-pre-rebase-9a73db41`.
+  Os hashes curtos da linha "Commits" acima são os de antes do rebase.
+- **Conflitos:** **nenhum conflito textual**, e é aí que mora a armadilha. O merge automático juntou o `RESUMO.md`
+  em silêncio: pôs a seção "Rebase de 23/12" do PR 05 dentro deste RESUMO e apagou o resto do RESUMO do PR 05. Foi
+  refeito (`1d1b3833`) na regra da cadeia: este em cima, e o do PR 05 (com PR 04 e #417 dentro) intacto embaixo.
+- **Código:** o patch dos 3 commits de código é idêntico ao de antes (diff de diffs vazio). Entre o PR 05 antigo e
+  o novo, `torre_motor.py` e `torre_store.py` não mudaram.
+- **Verificações** (PG 16 descartável, pgserver UTF8, os casos PG rodaram):
+  - Torre ×6 (catálogo, store, motor, continuidade, marcos, saída): **142 verdes, 0 pulados**. Só no SQLite: 97
+    verdes e 45 pulados.
+  - Economia + pagamentos ×4 (PG): 69 verdes. Mesas e economia (a vizinhança original, SQLite): 152 verdes.
+  - `postgresql_fase1d`, `postgresql_migration`, `postgresql_upsert` e `retrato_upload` (PG, em série): 38 verdes.
+    O `test_importacao_e_operacoes_financeiras` exige um banco de destino vazio. Rodado depois das outras suítes no
+    mesmo banco, ele recusa ("O destino precisa ser um banco novo"), e com o banco recriado fica verde. É do
+    ambiente, não do código. Com `-n 4` num banco só, os casos PG se atropelam: rode em série.
+  - `ruff check .`: limpo. `python scripts/catraca.py`: exit 0 (54 acima de 12, nenhuma nova; mypy do motor 0).
+
+## Próximo elo: o PR 07 (`caju/torre-pr07-grupo`)
+
+- Ele foi construído sobre o head antigo deste PR (`9a73db41`, assim como os PRs 08–11) e sobe com
+  `git rebase --onto caju/torre-pr06-queda-recuo 9a73db41 caju/torre-pr07-grupo`.
+- **Código:** `app/torre_*.py` e `tests/test_torre_*.py` estão byte a byte iguais entre `9a73db41` e o head novo,
+  então os 3 commits de código do PR 07 (de 6) (`torre_grupo.py`, `torre_motor.py`, `torre_store.py` e testes) devem
+  aplicar limpos.
+- **RESUMO:** espere a mesma armadilha. O PR 07 substitui o `RESUMO.md` inteiro, e o git pode juntar sem conflito,
+  pondo as seções "Rebase de 23/12" do PR 06 dentro do RESUMO do PR 07. Confira com `grep -n "^# " RESUMO.md`: o
+  certo é o do PR 07 em cima e, embaixo, este arquivo inteiro (PR 06 → PR 05 → PR 04 → #417), sem alteração.
+- **Vizinhança nova:** a base agora traz a main `6f5d5d2e`, com `app/mesa_escala.py` (escala por nível da mesa, do
+  Krampus) e mudanças em `grupo_base.py`/`grupo_rodada.py`. O PR 07 não importa nenhum deles, mas mexe em escala de
+  grupo. Rode `test_torre_grupo.py` com PG e a vizinhança de mesas (`grupo*`, `krampus_escala_nivel`).
+
 ## Arquivos
 
 - **Novos:** `app/torre_saida.py`, `tests/test_torre_saida.py` e `docs/fases/fase-torre-pr06-queda-recuo.md`.
