@@ -2559,6 +2559,12 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
 /* Cartão 141 (a): "termo de conduta" nunca quebra em "termo / de conduta"; sem lugar, o botão inteiro desce de linha. */
 #auth-form .auth-termo { flex-wrap: wrap; }
 #auth-form .auth-termo #ver-termo { flex: none; white-space: nowrap; }
+/* "termo de conduta" é link de texto na mesma linha, não botão: na cor de destaque da tinta (a mesma da aba ativa e do
+   "Criar conta e entrar"), com um brilho leve. O ::after estende a área de toque sem ocupar espaço nem cobrir o campo de cima. */
+#auth-form #ver-termo { position: relative; display: inline; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  font: inherit; font-weight: 600; letter-spacing: 0; white-space: nowrap; color: var(--carmim);
+  text-decoration: underline; text-underline-offset: 0.15em; text-shadow: 0 0 0.5em color-mix(in srgb, var(--carmim) 45%, transparent); }
+#auth-form #ver-termo::after { content: ""; position: absolute; inset: -0.2rem -0.4rem -0.6rem; }
 
 /* Cabeçalho no celular: nada empurra a tela para o lado; o que não cabe quebra a linha e o
    aviso da aventura fica em até três linhas com reticências (o texto completo no title). */
