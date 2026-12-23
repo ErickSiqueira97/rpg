@@ -1,6 +1,6 @@
 // Fase C4: percorre o carrossel de sagas em 360×640, 412×892 e 1280×800 e falha se uma saga nova não aparecer,
 // se aparecer liberada para quem não tem o rank, se a página rolar para o lado ou se der erro de página.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-c4.mjs [pasta-de-capturas] [titulo,titulo...]
 // Fase C5/C6/C8: ABA=grupo (aba Campanha) confere o carrossel das campanhas em grupo; ABA=aventuras, o das missões solo (aba Heróis, painel Missão).
 import { chromium } from "playwright-core";

@@ -1,7 +1,7 @@
 // Pergaminho de uso único (22/12/2026), jogado de verdade no celular (390×844): comprar na Loja, abrir a missão com um
 // inimigo, tocar em "Ler" na mochila, enviar e conferir: a técnica que o herói não conhece resolve, o item some, os PE
 // e a Árvore não mudam, e a segunda leitura é recusada. Servidor local em modo falso, banco temporário:
-//   DATABASE_PATH=/tmp/perg.sqlite RPG_LLM_FAKE=1 RPG_DEBUG=1 PORT=8766 python -m app.main
+//   DATABASE_PATH=/tmp/perg.sqlite RPG_LLM_FAKE=1 RPG_DEBUG=1 PORT=8766 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   DATABASE_PATH=/tmp/perg.sqlite BASE=http://127.0.0.1:8766 node scripts/ux/checar-pergaminho.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";

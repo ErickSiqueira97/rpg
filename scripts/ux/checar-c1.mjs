@@ -2,7 +2,7 @@
 // 1280×800 e falha se a grade não tiver 4 colunas no celular e 8 no desktop (UX5-04: grade densa), se os cartões tiverem alturas
 // diferentes, se um "?" mostrar nome, se a ficha não abrir com PV, CA, ataque e dano, ou se a página rolar
 // para o lado.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-c1.mjs [pasta-de-capturas] [360x640,412x892,1280x800]
 import { chromium } from "playwright-core";

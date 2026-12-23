@@ -33,7 +33,9 @@
     return [
       s("radialGradient", { id: id + "-g" }, [parada(0.45, 1), parada(1, 0)]),
       s("mask", { id, maskUnits: "userSpaceOnUse", ...tudo }, [s("rect", { ...tudo, fill: "#fff" }),
-        ...abertos.map((n) => s("circle", { cx: n.x, cy: n.y, r: nevoa.raio * (n.visitado || n.estado !== "disponivel" ? 1 : 0.7), fill: `url(#${id}-g)` }))]),
+        ...abertos.map((n) => s("circle", { cx: n.x, cy: n.y, r: nevoa.raio * (n.visitado || n.estado !== "disponivel" ? 1 : 0.7), fill: `url(#${id}-g)` })),
+        // Revelação do mapa (app/mapas.py::revelacao_ativa): a névoa se abre onde a figura apareceu na arte nova.
+        ...(nevoa.clareiras || []).map((c) => s("circle", { cx: c.x, cy: c.y, r: c.raio, fill: `url(#${id}-g)` }))]),
       s("rect", { ...tudo, class: "mp-veu", mask: `url(#${id})` }),
       ...nos.filter(sobNevoa).map((n) => s("path", { class: "mp-bruma", transform: `translate(${n.x} ${n.y})`,
         d: "M-62 -30q16 -12 32 0t32 0t32 0M-76 2q16 -12 32 0M34 2q16 -12 32 0M-40 34q16 -12 32 0t32 0t32 0" })),

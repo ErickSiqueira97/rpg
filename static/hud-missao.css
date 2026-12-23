@@ -1,0 +1,210 @@
+/* HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md). Baixado à parte com hud-missao.js.
+   Dentro da missão (solo ou mesa em grupo em jogo) o topo permanente é SÓ esta faixa: voltar, PV, XP e "⋯".
+   Componente novo, plano (regra 10): nenhuma caixa dentro de caixa; borda só nos botões-folha.
+   Paleta da Missão 12: noite #1D160D, couro-claro #3A2F22, tinta #ECDFC4, perigo #8C1C22, ouro #CFA94A,
+   erro #E07A7F, sucesso #A9D79A. Nada de violeta. */
+
+/* O modo HUD: a missão solo à vista, ou a mesa em grupo à vista com a partida em jogo (a sala de espera não é missão). */
+.hud-missao, .hud-contexto { display: none; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .hud-missao { display: block; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .hud-contexto:not([hidden]) { display: block; }
+
+/* Sai do topo da missão: saldo (Runas/Diamantes), turnos, sino, avatar e nome do herói. A barra de fora só aparece
+   para o recado do #status (e para o painel de Aparência, aberto pelas Preferências do "⋯"). */
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > :not(#status, .aparencia) { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > .aparencia:not([open]) { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior > .aparencia > summary { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior:has(#status:empty):not(:has(.aparencia[open])) { display: none !important; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > .barra-superior { min-height: 0; }
+body:has(> #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) > footer { display: none !important; }
+/* Rolar até um elemento (a votação da mesa, o campo da ação) para abaixo do HUD que gruda no topo, não por trás. */
+html:has(> body > #hud-missao):is(:has(#jogo:not([hidden])), :has(#grupo-mesa[data-em-jogo]:not([hidden]))) { scroll-padding-top: calc(var(--hud-rolagem, 56px) + 0.5rem); }
+/* A margem de 5rem da votação (ux.css) guardava lugar para o topo antigo da mesa; com o HUD, o scroll-padding acima já
+   desconta o que cobre o alto. Somar os dois empurrava os votos para trás do painel da ação em 360×640. */
+body:has(> #hud-missao) #grupo-mesa[data-em-jogo]:not([hidden]) .grupo-votacao { scroll-margin-top: 0; }
+/* O cabeçalho antigo da tela (Início, título, voz, Ficha, ⋯ e a linha "turnos hoje 1/40") sai: voltar e ⋯ moram no HUD,
+   o título no topo do menu. Os botões ficam no DOM: o HUD os aciona. */
+body:has(> #hud-missao):has(#jogo:not([hidden])) #jogo > .topo { display: none !important; }
+body:has(> #hud-missao) #grupo-mesa[data-em-jogo] > .topo { display: none !important; }
+/* PV, PE e XP saem do bloco da cena (PV e XP estão no HUD; PE vai para junto da ação). Condições e Chamado ficam.
+   O #grupo-estado é o mesmo bloco na mesa em grupo (mesa espelho, #403): vale a mesma regra, para não repetir PV e XP. */
+body:has(#hud-missao) :is(#cena-estado, #grupo-estado) > .hud-medidor { display: none; }
+body:has(#hud-missao) :is(#cena-estado, #grupo-estado):not(:has(> :not(.hud-medidor))) { display: none; }
+/* A iniciativa mora na faixa contextual (atual + 2 + "Ordem"): o bloco grande não se repete na cena. */
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) > .cena-iniciativa { display: none; }
+/* Mesa: a página rola; o HUD gruda no alto e a faixa logo abaixo. */
+body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-top: 0; }
+
+/* ---------------------------------------------------------------- a faixa do HUD */
+.hud-missao {
+  --hud-altura: 56px;
+  position: sticky; top: 0; z-index: 60; flex: none;
+  margin: 0 calc(-1 * var(--respiro, 1rem));
+  height: var(--hud-altura); box-sizing: border-box;
+  background: #1d160d; color: #ecdfc4;
+  border-bottom: 1px solid #3a2f22;
+  font-family: var(--texto, Georgia, serif);
+}
+@media (min-width: 25rem) { .hud-missao { --hud-altura: 64px; } }
+@media (min-width: 48rem) { .hud-missao { --hud-altura: 68px; } }
+.hud-missao-conteudo {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 0 0.5rem;
+  max-width: 760px; height: 100%; margin: 0 auto; padding: 0 0.375rem; box-sizing: border-box;
+}
+.hud-missao button { margin: 0; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 0; box-shadow: none; text-transform: none; letter-spacing: 0; }
+.hud-missao button:hover { background: transparent; }
+.hud-missao button::before, .hud-missao button::after { content: none; }
+.hud-missao .hud-missao-voltar, .hud-missao .hud-missao-mais {
+  display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; color: #ecdfc4;
+}
+.hud-missao .hud-missao-mais { font: 700 1.5rem/1 var(--texto, Georgia, serif); }
+.hud-missao-voltar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hud-missao button:focus-visible { outline: 2px solid #d8b86a; outline-offset: -2px; }
+
+/* PV em cima, XP embaixo (mais fina) no celular; lado a lado do tablet em diante. O bloco todo é um botão: o toque
+   mostra os números exatos, e o alvo de toque é a faixa inteira (≥ 44 px). */
+.hud-missao .hud-barras {
+  display: grid; grid-template-rows: auto auto; align-content: center; gap: 0.3rem; min-width: 0; height: 100%; min-height: 44px; padding: 0; cursor: pointer; text-align: left;
+}
+@media (min-width: 48rem) { .hud-missao .hud-barras { grid-template-rows: none; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 1.25rem; align-items: center; } }
+.hud-linha { position: relative; display: grid; grid-template-columns: 18px auto minmax(2.5rem, 1fr) auto; align-items: center; gap: 0 0.4rem; min-width: 0; }
+.hud-icone { display: grid; place-items: center; width: 18px; height: 18px; }
+.hud-icone svg { width: 18px; height: 18px; overflow: visible; }
+.hud-sigla { font: 700 0.75rem/1 var(--titulo, Georgia, serif); letter-spacing: 0.06em; color: #d4bb98; }
+.hud-trilho { position: relative; display: block; height: 10px; background: #3a2f22; overflow: hidden; }
+.hud-cheio { display: block; height: 100%; width: 0; transition: width 450ms ease; }
+.hud-num { font: 600 0.9375rem/1 var(--texto, Georgia, serif); font-variant-numeric: tabular-nums lining-nums; color: #ecdfc4; white-space: nowrap; }
+@media (min-width: 25rem) { .hud-trilho { height: 11px; } .hud-num { font-size: 1rem; } }
+
+.hud-linha-pv .hud-cheio { background: #8c1c22; }
+.hud-svg-pv .hud-coracao { fill: #8c1c22; stroke: #e07a7f; stroke-width: 1.4; stroke-linejoin: round; }
+.hud-svg-pv .hud-fissura { fill: none; stroke: #1d160d; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+/* XP: estrela de 4 pontas, ouro, barra mais fina que a de PV. */
+.hud-linha-xp .hud-trilho { height: 6px; }
+@media (min-width: 25rem) { .hud-linha-xp .hud-trilho { height: 7px; } }
+.hud-linha-xp .hud-cheio { background: #cfa94a; }
+.hud-svg-xp .hud-estrela { fill: #cfa94a; stroke: #cfa94a; stroke-width: 0.8; stroke-linejoin: round; }
+.hud-linha-xp .hud-num { font-size: 0.875rem; color: #d4bb98; }
+
+/* Crítico (≤ 25%): não só a cor — o coração racha e o número vira o vermelho de erro. Dois pulsos ao entrar, e para. */
+.hud-linha-pv[data-critico] .hud-fissura { opacity: 1; }
+.hud-linha-pv[data-critico] .hud-num { color: #e07a7f; }
+.hud-linha-pv[data-critico] .hud-num::after { content: " crítico"; font-size: 0.75rem; letter-spacing: 0.02em; }
+.hud-linha-pv[data-pulso] .hud-icone svg { animation: hud-pulso 700ms ease-in-out 2; }
+@keyframes hud-pulso { 50% { transform: scale(1.22); } }
+
+/* "−17 PV" / "+12 PV" / "+40 XP" junto da barra, por ~900 ms, no resultado confirmado. */
+.hud-delta {
+  position: absolute; right: 0; bottom: 100%; padding: 0 0.15rem; font: 700 0.8125rem/1 var(--texto, Georgia, serif);
+  background: #1d160d; opacity: 0; pointer-events: none; white-space: nowrap;
+}
+.hud-delta[data-tipo="dano"] { color: #e07a7f; }
+.hud-delta[data-tipo="cura"] { color: #a9d79a; }
+.hud-delta[data-tipo="xp"] { color: #cfa94a; }
+.hud-delta[data-mostra] { animation: hud-delta 800ms ease-out forwards; }
+.hud-linha-xp .hud-delta { bottom: auto; top: 100%; }
+@keyframes hud-delta { 0% { opacity: 0; transform: translateY(3px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-3px); } }
+@media (min-width: 48rem) { .hud-delta, .hud-linha-xp .hud-delta { bottom: auto; top: calc(100% + 0.35rem); } }
+
+/* Aviso do último turno: discreto, uma vez, logo abaixo da faixa (não empurra a tela). */
+.hud-aviso {
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); z-index: 1; width: max-content; max-width: min(92vw, 40rem);
+  margin: 0.35rem 0 0; padding: 0.4rem 0.75rem; background: #2e2014; color: #ecdfc4; font: 400 0.875rem/1.3 var(--texto, Georgia, serif);
+  border-left: 3px solid #d8b86a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-cheio { transition: none; }
+  .hud-linha-pv[data-pulso] .hud-icone svg { animation: none; }
+  .hud-delta[data-mostra] { animation: none; opacity: 1; }
+}
+
+/* ---------------------------------------------------------------- faixa contextual (não é o HUD) */
+.hud-contexto {
+  position: sticky; top: var(--hud-altura-atual, 56px); z-index: 55; flex: none;
+  margin: 0 calc(-1 * var(--respiro, 1rem)); padding: 0.35rem var(--respiro, 1rem);
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta);
+  border-bottom: 1px solid color-mix(in srgb, var(--filete) 55%, transparent);
+}
+@media (min-width: 25rem) { .hud-contexto { --hud-altura-atual: 64px; } }
+@media (min-width: 48rem) { .hud-contexto { --hud-altura-atual: 68px; } }
+body:has(#jogo:not([hidden])) > .hud-contexto { position: static; }
+.hud-contexto-conteudo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; max-width: 720px; margin: 0 auto; }
+.hud-alvo { flex: 1 1 12rem; min-width: 0; }
+.hud-alvo-linha { display: flex; align-items: baseline; gap: 0 0.4rem; margin: 0 0 0.2rem; min-width: 0; font-size: 0.9375rem; line-height: 1.2; }
+.hud-alvo-rotulo { font: 700 0.75rem/1 var(--titulo); letter-spacing: 0.05em; color: var(--tinta-suave); }
+.hud-alvo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-alvo-num { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-alvo-trilho { display: block; height: 6px; background: color-mix(in srgb, var(--tinta) 14%, transparent); }
+.hud-alvo-cheio { display: block; height: 100%; background: var(--carmim); }
+.hud-iniciativa { display: flex; align-items: center; gap: 0 0.6rem; flex: 0 1 auto; min-width: 0; }
+.hud-ini-lista { display: flex; gap: 0 0.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; min-width: 0; overflow: hidden; }
+.hud-ini-lista li { white-space: nowrap; color: var(--tinta-suave); }
+.hud-ini-lista li + li::before { content: "› "; }
+.hud-ini-lista li[aria-current] { color: var(--tinta); font-weight: 700; }
+.hud-rodada { font-size: 0.875rem; white-space: nowrap; color: var(--tinta-suave); }
+.gravura .hud-ordem, .hud-contexto .hud-ordem {
+  min-height: 44px; min-width: 44px; margin: 0; padding: 0 0.75rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta);
+  font: 400 0.875rem/1 var(--titulo); letter-spacing: 0.03em;
+}
+.hud-contexto[data-tipo="dialogo"] .hud-contexto-conteudo { flex-wrap: nowrap; gap: 0 0.6rem; }
+.hud-npc-retrato {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--fixo-couro, #2e2014); color: #ecdfc4; font: 400 1.1rem/1 var(--titulo);
+}
+@media (min-width: 48rem) { .hud-npc-retrato { width: 44px; height: 44px; font-size: 1.3rem; } }
+.hud-npc { display: grid; margin: 0; min-width: 0; line-height: 1.2; }
+.hud-npc-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.hud-npc-ocupacao { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; color: var(--tinta-suave); }
+
+.hud-ordem-completa { margin: 0; padding-left: 1.5rem; }
+.hud-ordem-completa li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; }
+.hud-ordem-completa li[aria-current] { font-weight: 700; }
+
+/* ---------------------------------------------------------------- PE junto da ação */
+.hud-pe { display: flex; align-items: center; gap: 0 0.45rem; margin: 0 0 0.35rem; font-size: 0.875rem; color: var(--tinta); }
+.hud-pe .hud-sigla { color: var(--tinta-suave); }
+.hud-pe-trilho { display: block; width: 5.5rem; height: 6px; background: color-mix(in srgb, var(--tinta) 14%, transparent); }
+.hud-pe-cheio { display: block; height: 100%; background: var(--fixo-bronze, #8f7440); }
+.hud-pe-num { font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- menu "⋯" e painel dos turnos */
+/* Painel inferior no celular (até 85% da altura; 75% em telas altas) e lateral do tablet em diante. */
+dialog.hud-menu, dialog.hud-sem-turnos {
+  position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; margin: 0; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+  box-sizing: border-box; overflow-y: auto; border: 0; border-top: 1px solid var(--filete);
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta);
+}
+@media (min-height: 50rem) { dialog.hud-menu, dialog.hud-sem-turnos { max-height: 75dvh; } }
+dialog.hud-menu::backdrop, dialog.hud-sem-turnos::backdrop { background: rgb(18 13 8 / 55%); }
+@media (min-width: 48rem) {
+  dialog.hud-menu { inset: 0 0 0 auto; width: 22rem; height: 100dvh; max-height: none; padding: 0 1.25rem 1.25rem; border-top: 0; border-left: 1px solid var(--filete); }
+  dialog.hud-sem-turnos { left: 50%; right: auto; width: 30rem; transform: translateX(-50%); border: 1px solid var(--filete); border-bottom: 0; }
+  .hud-menu-alca { display: none; }
+}
+.hud-menu-alca, .hud-sem-turnos-alca { width: 44px; height: 5px; margin: 0.5rem auto 0.25rem; border-radius: 999px; background: var(--filete); touch-action: none; }
+@media (min-width: 48rem) { .hud-sem-turnos-alca { display: none; } }
+.hud-menu-topo { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0;
+  background-color: var(--papel); background-image: var(--grao); touch-action: none; }
+.hud-menu-sobre { margin: 0; font: 400 0.8125rem/1.2 var(--titulo); letter-spacing: 0.05em; color: var(--tinta-suave); }
+.hud-menu-topo h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
+.hud-menu-secao { margin: 0.5rem 0 0; }
+.hud-menu-secao-titulo { margin: 0.75rem 0 0.15rem; font: 400 0.8125rem/1.2 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .hud-menu-item, .hud-menu-item {
+  display: flex; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: 0.4rem 0.25rem; border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--filete) 35%, transparent); background: transparent; color: var(--tinta);
+  font: 400 1rem/1.25 var(--texto); text-align: left; text-transform: none; letter-spacing: 0; box-shadow: none; border-radius: 0;
+}
+.gravura .hud-menu-item:hover { background: color-mix(in srgb, var(--tinta) 6%, transparent); }
+.gravura .hud-menu-item::before { content: none; }
+.gravura .hud-menu-fechar { width: auto; flex: none; min-width: 44px; padding: 0 0.75rem; border: 1px solid var(--filete); justify-content: center; font-size: 0.9375rem; }
+.hud-menu-perigo { margin: 1.25rem 0 0; padding-top: 0.5rem; border-top: 1px solid color-mix(in srgb, var(--filete) 55%, transparent); }
+/* Abandonar: separado, em vermelho suave, e sempre pede confirmação (o fluxo antigo do botão). */
+.gravura .hud-menu-abandonar { border-bottom: 0; color: var(--carmim); }
+.gravura .hud-menu-abandonar:hover { background: color-mix(in srgb, var(--carmim) 8%, transparent); }
+
+dialog.hud-sem-turnos h2 { margin: 0.5rem 0 0.4rem; font-size: 1.3rem; }
+dialog.hud-sem-turnos p { margin: 0 0 1rem; line-height: 1.4; }
+.hud-sem-turnos-acoes { display: grid; gap: 0.5rem; }
+.hud-sem-turnos-acoes > button { width: 100%; min-height: 44px; margin: 0; }
+@media (min-width: 48rem) { .hud-sem-turnos-acoes { grid-template-columns: 1fr 1fr; } }

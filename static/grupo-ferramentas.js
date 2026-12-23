@@ -64,7 +64,7 @@ export function ideiasDaCena(mundo) {
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + artigo(inimigos[0]) + "." });
   } else {
     const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
-    if (npc) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });
+    if (npc) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + "." });
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
   }
@@ -128,13 +128,27 @@ function desenharIdeias(d) {
   if (d.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração." }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração." });
   // No celular o painel da ação cobre a votação: o primeiro atalho leva até ela.
   if (d.votacao && !d.votacao.meuVoto && !d.pausa) ideias.unshift({ rotulo: "Votar na decisão", nota: "não gasta turno", votacao: true });
+  const statusPronto = typeof estadoDoPronto === "function" ? estadoDoPronto(d) : { habilitado: !d.narrando && !d.limiteIa, motivo: "" };
+  const bloqueado = !statusPronto.habilitado || (typeof enviando === "function" && enviando());
   ideias.forEach((ideia) => {
-    const b = el("button", { type: "button", className: "atalho", title: ideia.rotulo + " (" + ideia.nota + ")" });
+    const semEnvio = Boolean(ideia.votacao || ideia.mochila);
+    const b = el("button", { type: "button", className: "atalho", title: !semEnvio && !statusPronto.habilitado && statusPronto.motivo ? statusPronto.motivo : ideia.rotulo + " (" + ideia.nota + ")" });
     b.setAttribute("aria-label", ideia.rotulo);
+    if (semEnvio) b.dataset.semEnvio = "1";
+    else b.disabled = bloqueado;
     const nota = el("small", { textContent: ideia.nota });
     nota.setAttribute("aria-hidden", "true");
     b.append(el("span", { textContent: ideia.rotulo }), nota);
-    b.addEventListener("click", () => (ideia.votacao ? irAVotacao() : ideia.mochila ? window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa")) : escreverAcao(ideia.texto)));
+    b.addEventListener("click", () => {
+      if (ideia.votacao) return irAVotacao();
+      if (ideia.mochila) return window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa"));
+      if (b.disabled) return;
+      const texto = String(ideia.texto || "").replace(/[ \t]{2,}/g, " ").trim();
+      if (!texto) return;
+      if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar($("#grupo-mesa"));
+      if (typeof enviarAcao === "function") enviarAcao(texto);
+      else escreverAcao(texto);
+    });
     lista.append(b);
   });
   caixa.hidden = !ideias.length;
@@ -191,11 +205,17 @@ async function usarNaMesa(nome) {
 }
 
 let aoMudar = null;
+let enviarAcao = null;
+let enviando = null;
+let estadoDoPronto = null;
 let ligado = false;
 export function ligar(opcoes) {
   mesa = opcoes.mesa;
   acao = opcoes.acao;
   aoMudar = opcoes.aoMudar || null;
+  enviarAcao = opcoes.enviarAcao || null;
+  enviando = opcoes.enviando || null;
+  estadoDoPronto = opcoes.estadoDoPronto || null;
   if (ligado) return;
   ligado = true;
   $("#grupo-ficha").addEventListener("click", () => abrirFicha());

@@ -13,6 +13,8 @@
 //     NADA por cima do "Pausar" da mesa, nem no topo da página nem rolada até o fim.
 //   Esperas pela condição (fase checadores-espera): PRAZO de 45 s, e "quieto" = nenhum fetch em andamento e as peças
 //   medidas paradas por 5 leituras seguidas (100 ms cada). Nada de esperar o relógio.
+//   Desde a Missão 13 (HUD enxuto, checar-hud-missao.mjs), o topo com a partida em jogo é o HUD; o topo espelho daqui é
+//   o que fica se o HUD não baixar. Por isso este checador barra o hud-missao.css/js e prova a reserva.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 CHARACTERS_FREE=3 CADASTRO_MAX_POR_IP=50 PORT=8765 python -m app.main
 //   NODE_PATH=<pasta com playwright>/node_modules node scripts/ux/checar-mesa-topo.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
@@ -115,6 +117,7 @@ for (const [w, h, tag] of TELAS) {
   const celular = w < 768;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: celular, hasTouch: celular });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.route(/\/static\/hud-missao\.(css|js)/, (r) => r.abort());
   await ctx.addInitScript(() => {
     // Conta os fetches em andamento: "quieto" só passa com a página sem nada pendente.
     window.__fetches = 0;

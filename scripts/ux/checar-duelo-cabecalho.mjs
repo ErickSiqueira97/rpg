@@ -3,7 +3,7 @@
 // nomes na resposta da API (o do relato, um curto contra um longo, dois no limite de 40 letras e palavra sem espaço).
 // Confere: título em linha própria com a largura do cabeçalho, uma linha só, inteiro quando cabe, e com reticências em
 // cada nome comprido quando não cabe (o "×" e os dois lados sempre à vista).
-//   DATABASE_PATH=/tmp/rpg-cabecalho.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-cabecalho.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-duelo-cabecalho.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";

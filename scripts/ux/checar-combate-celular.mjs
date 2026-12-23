@@ -6,7 +6,7 @@
 // Entrada (22/12): o caminho do jogador novo — cadastro com o aceite do termo, herói, o Farol (primeira missão, fora de
 // combate), a conclusão do Farol e, só então, a Prova da Guilda (o portão de rank do servidor) até a luta com o Boneco.
 // Servidor local, modo falso e banco temporário (o mesmo DATABASE_PATH nos dois lados: a conclusão do Farol entra nele):
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm install --no-save --prefix /tmp/pw playwright  (fora do repositório, como no CI)
 //   DATABASE_PATH=/tmp/rpg-ci.sqlite NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-combate-celular.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
