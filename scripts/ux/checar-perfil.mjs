@@ -107,12 +107,17 @@ function paleta(tag, m) {
     && m.filete === "#7d6247" && m.suave === "#d4bb98" && m.ouro === "#cfa94a", `${tag}: paleta oficial (${m.texto} sobre ${m.fundo.slice(0, 90)})`);
 }
 
+const LIGAS = ["recruta", "andarilho", "guardiao", "veterano", "mestre", "lendas", "trono"];
+const BANNERS = ["lasca", "trono", "arremate", "mundo_aquarela", "mundo_metronomo", "mundo_cinzario", "mundo_avesso", "mundo_rasgo"];
+const MOLDURAS = ["simples", "ouro", "lenda", "carmim", "fenda", "mesa"];
+const COMBINACOES = BANNERS.map((x, i) => [LIGAS[i % LIGAS.length], x, MOLDURAS[i % MOLDURAS.length]]);
+
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-async function vista(w, h, tema) {
-  const tag = `${w}x${h}-${tema}`;
+async function vista(w, h, tema, estilo = "liga") {
+  const tag = `${w}x${h}-${tema}` + (estilo === "liga" ? "" : "-" + estilo);
   const ctx = await b.newContext({ viewport: { width: w, height: h }, colorScheme: tema, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
-  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, meu);
+  await ctx.addInitScript(([t, e]) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); localStorage.setItem("rpg-paleta-rankings", e); }, [meu, estilo]);
   const p = await ctx.newPage(); p.setDefaultTimeout(15000);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
@@ -120,10 +125,25 @@ async function vista(w, h, tema) {
   await p.waitForFunction(() => window.rpgRankings && window.rpgFolha && !document.querySelector("#menu-conta").hidden);
   const olhar = async (qual, seletor, oficial) => {
     await p.waitForSelector(seletor); await p.waitForTimeout(350);
+    await p.evaluate((sel) => { document.querySelector(sel).scrollTop = 0; }, seletor);
     const m = await p.evaluate(medir, seletor);
     conferir(`${tag} ${qual}`, m);
-    if (oficial) paleta(`${tag} ${qual}`, m);
+    if (oficial && estilo === "liga") paleta(`${tag} ${qual}`, m);
     await p.screenshot({ path: `${out}/${qual}-${tag}.png` });
+    // Toda liga, banner e moldura (contas novas só têm os básicos): troca na tela e mede as cores de novo.
+    const tons = new Set();
+    for (const [liga, banner, moldura] of COMBINACOES) {
+      if (!oficial) break;
+      await p.evaluate(([sel, l, bn, ml]) => {
+        const d = document.querySelector(sel);
+        d.querySelectorAll(".rk-perfil-topo .rk-avatar, .rk-foto-atual").forEach((e) => { e.dataset.liga = l; });
+        // Só o avatar do cabeçalho recebe a moldura escolhida (os outros são sempre "simples").
+        d.querySelector(".rk-perfil-topo .rk-avatar").dataset.moldura = ml;
+        d.querySelectorAll(".rk-banner").forEach((e) => { e.dataset.banner = bn; });
+      }, [seletor, liga, banner, moldura]);
+      (await p.evaluate(medir, seletor)).roxas.forEach((r) => tons.add(`${liga}/${banner}/${moldura}: ${r}`));
+    }
+    if (oficial) ok(tons.size === 0, `${tag} ${qual}: nada de roxo em ${COMBINACOES.length} combinações de liga, banner e moldura` + (tons.size ? " " + [...tons].slice(0, 4).join("; ") : ""));
     // O cabeçalho da folha é preso no topo: rolando, nada do cartão (o avatar) pode passar por cima do nome.
     if (!oficial) return;
     const r = await p.evaluate((sel) => {
@@ -159,6 +179,8 @@ async function vista(w, h, tema) {
   await ctx.close();
 }
 for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) await Promise.all(["light", "dark"].map((tema) => vista(w, h, tema)));
+// Estilo dos Rankings = Clássico: segue o pergaminho do tema, também sem roxo e com o nome descoberto.
+await Promise.all(["light", "dark"].map((tema) => vista(360, 640, tema, "classica")));
 await b.close();
 console.log(falhas ? `\n${falhas} falha(s)` : "\nTudo certo");
 process.exit(falhas ? 1 : 0);
