@@ -156,7 +156,9 @@
   // ------------------------------------------------------------------ a mesa
   async function abrir(id) {
     clearTimeout(espera);
-    const d = await api("/api/grupos/" + id);
+    // Mesma tela de carregamento da missão solo (static/carregando.js): só aparece se a espera passar de 300 ms.
+    const pedido = api("/api/grupos/" + id);
+    const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);
     mesaAtual = d;
     ultimoChat = -1;
     amigosPedidoEm = 0;
@@ -670,7 +672,7 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=7").then((m) => {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=8").then((m) => {
       m.ligar({
         mesa: () => mesaAtual,
         acao,
@@ -810,6 +812,8 @@
       hud.atualizar({ chave: "mesa:" + d.id, vida: mundo.vida ?? topo.vida, vidaMax: mundo.vidaMax ?? topo.vidaMax, vidaTemp: mundo.vidaTemp, encerrada,
         xp: topo.xp, xpProximoNivel: topo.xpProximoNivel, nivelSeguinte: topo.nivel ? topo.nivel + 1 : null });
       hud.pe($("#grupo-acao"), mundo.pe, encerrada ? 0 : mundo.peMax);
+      // Subiu de nível na mesa: o momento de rolar o dado de vida (static/vida-nivel.js, via app.js).
+      if (Array.isArray(topo.vidaPendente) && topo.vidaPendente.length && window.rpgMomentoDaVida) window.rpgMomentoDaVida(topo.personagemId);
       hud.contexto(d.estado === "ativo" && window.rpgContextoDaCena ? window.rpgContextoDaCena(mundo, minhaUltimaAcao(d), ordemDaMesa(d)) : null);
       if (topo.cota && window.rpgCota) hud.turnos(window.rpgCota.visivel(topo.cota));
       // Sem turnos hoje: o painel aparece uma vez por mesa. A mesa segue sem a sua ação; você continua sentado.

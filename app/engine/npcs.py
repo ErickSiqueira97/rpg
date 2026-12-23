@@ -1526,7 +1526,9 @@ def _criaturas_no_painel(world: dict, publico: dict) -> None:
 
 def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
-    de NPCs mesmo que o narrador ainda não o tenha listado. Só o nome público; a verdade fica no servidor."""
+    de NPCs mesmo que o narrador ainda não o tenha listado, desde que a narração já o tenha apresentado ao jogador
+    (app/engine/apresentacao.py). Só o nome público; a verdade fica no servidor."""
+    from app.engine.apresentacao import apresentado
     from app.engine.identidade import ator_da_entrada, caiu, nome_conhecido
 
     listados = {_fold(str(n.get("nome") or "")) for n in publico.get("npcs") or [] if isinstance(n, dict)}
@@ -1534,7 +1536,7 @@ def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     novos = []
     for ator in atores(world):
         nome = nome_conhecido(ator) or "alguém"
-        if ator["id"] in pessoas or caiu(world, ator):
+        if ator["id"] in pessoas or caiu(world, ator) or not apresentado(world, nome):
             continue
         if ator.get("fugiu") or nome == "alguém" or _fold(nome) in listados or not em_cena(dict(ator), world):
             continue
@@ -1544,13 +1546,22 @@ def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
         publico["npcs"] = [*(publico.get("npcs") or []), *novos]
 
 
+def _marcar_apresentados(world: dict, publico: dict) -> None:
+    """``apresentado``: a tela só sugere "Falar com X" para quem o jogador já leu na narração (ou enfrenta agora)."""
+    from app.engine.apresentacao import apresentado
+
+    if isinstance(publico.get("npcs"), list):
+        publico["npcs"] = [{**n, "apresentado": bool(n.get("criatura")) or apresentado(world, n)}
+                           if isinstance(n, dict) and n.get("nome") else n for n in publico["npcs"]]
+
+
 def mundo_publico(world: dict | None) -> dict | None:
     """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
     if not isinstance(world, dict):
         return world
     # "antesDaLutaComOChefe": o mundo inteiro (segredos inclusos) guardado para a rerrolagem (app/engine/chefe.py).
     publico = {chave: valor for chave, valor in world.items()
-               if chave not in {"segredos", "fuga", "fugaHeroi", "caca", "antesDaLutaComOChefe"}}
+               if chave not in {"segredos", "fuga", "fugaHeroi", "caca", "antesDaLutaComOChefe", "apresentados"}}
     if isinstance(world.get("npcs"), list):
         # A interface mostra a mesma presença que o motor e o narrador usam (objetos.npcs_presentes).
         from app.engine.objetos import npc_na_cena
@@ -1559,6 +1570,7 @@ def mundo_publico(world: dict | None) -> dict | None:
                            for npc in world["npcs"]]
     _atores_presentes_no_painel(world, publico)
     _criaturas_no_painel(world, publico)  # também tira os duplicados do painel
+    _marcar_apresentados(world, publico)
     # Combate: 2 a 3 sugestões curtas para o próximo turno (atacar, técnica/poção, fugir/negociar).
     from app.engine.combate_vivo import opcoes_de_combate
 

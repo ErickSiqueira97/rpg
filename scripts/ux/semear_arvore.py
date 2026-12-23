@@ -1,6 +1,7 @@
 """Semeia o servidor LOCAL (modo falso, banco temporário, FEATURE_ARVORE=1) com um herói que já tem Árvore, para
 scripts/ux/checar-arvore.mjs: Grimorista nível 6, rank C, nós acesos por ponto, herança, caminho de herança, uma
-herança suspensa (camada acima do nível), o 1º Mestre concluído, Runas para o 2º e uma missão aberta (modo uso).
+herança suspensa (camada acima do nível), o dom "Golpe Pleno" ao lado do da classe, o 1º Mestre concluído, Runas
+para o 2º e uma missão aberta (modo uso).
 Nunca aponte para o banco de produção: o script escreve direto no banco do DATABASE_PATH.
 
     DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 python -m app.main
@@ -45,8 +46,10 @@ alto = next(tid for tid, t in __import__("app.techniques", fromlist=["TECNICAS"]
 arv["nos"][alto] = {"origem": "heranca"}  # camada V no nível 6: acesa e suspensa ("você já sabe, falta fôlego")
 arv["gastos"] = 3
 arv["mestres"] = {"1": {"em": 0, "runas": 75}}
+# Dons do herói (item 9 do QA de 22/12, caso do Wendel): "Golpe Pleno" ganho de um Mestre, ao lado do dom da classe.
+habs = [*((heroi.sheet or {}).get("habilidades") or []), "golpe_carregado"]
 heroi.sheet = {**(heroi.sheet or {}), "nivel": 6, "guilda": {**((heroi.sheet or {}).get("guilda") or {}), "rank": "C"},
-               "arvore": arv}
+               "arvore": arv, "habilidades": habs}
 heroi.attributes = {**(heroi.attributes or {}), "intelecto": 16}
 store.update_character(heroi)
 store.wallet_apply("personagem", heroi.id, "runas", 400, reason="semente", source_type="teste", key="semente-arvore", now=1)

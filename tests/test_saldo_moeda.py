@@ -20,14 +20,14 @@ def _botao_loja() -> str:
     return HTML[inicio:HTML.index("</button>", inicio)]
 
 
-def test_topo_e_loja_usam_a_mesma_marcacao():
+def test_saldo_mora_so_no_topo():
     topo = _botao_loja()
     assert '<span class="moeda-saldo" data-moeda="diamantes"><span id="hud-diamantes" class="moeda-saldo-valor">' in topo
     assert '<span class="moeda-saldo" data-moeda="runas" id="hud-runas-chip" hidden><span id="hud-runas" class="moeda-saldo-valor">' in topo
     # Nada de glifo genérico de traço no saldo do topo.
     assert "<svg" not in topo and "hud-icone" not in topo and "hud-chip" not in topo
-    assert '<span id="loja-saldo" class="moeda-saldo" data-moeda="diamantes">' in HTML
-    assert '<span id="loja-saldo-runas" class="moeda-saldo" data-moeda="runas">' in HTML
+    # O cabeçalho da Loja não repete os saldos (QA do Erick, 23/12): ficam só os "?" de ajuda.
+    assert 'id="loja-saldo"' not in HTML and 'id="loja-saldo-runas"' not in HTML
 
 
 def test_um_lugar_so_desenha_o_icone_e_a_pilula():
@@ -56,15 +56,16 @@ def test_valores_e_cliques_seguem_iguais():
     assert 'id="abrir-loja" class="hud-moedas"' in HTML
     assert 'contarNumero(document.querySelector("#hud-diamantes"), dados.diamantes)' in APP
     assert 'contarNumero(document.querySelector("#hud-runas"), runas)' in APP
-    assert 'el.closest(".moeda-saldo, .hud-chip, .loja-moeda-chip")' in APP
-    # A Loja preenche o saldo pelo mesmo ajudante (número + nome que some no celular).
-    assert 'preencherSaldo(runas, cidadeData.runas, "Runas");' in APP
-    assert 'window.rpgPreencherSaldo(saldo, dados.diamantes, "Diamantes")' in COLECAO
+    assert 'el.closest(".moeda-saldo, .hud-chip")' in APP
+    # A Loja não tem mais atualizador próprio de saldo: quem desenha é o topo.
+    assert "atualizarMoedasLoja" not in APP
+    assert "loja-saldo" not in COLECAO
+    assert 'window.rpgHudDiamantes(dados.diamantes)' in COLECAO
     # Os "?" de ajuda da Loja ficam como estão.
     assert HTML.count('class="loja-moeda-ajuda botao-icone"') == 2
 
 
-def test_checador_compara_topo_e_loja():
+def test_checador_saldo_so_no_topo():
     js = (RAIZ / "scripts" / "ux" / "checar-hud.mjs").read_text(encoding="utf-8")
-    assert "#abrir-loja .moeda-saldo" in js and '"#loja-saldo", "#loja-saldo-runas"' in js
-    assert "topo e Loja com o mesmo componente" in js
+    assert "#abrir-loja .moeda-saldo" in js and '"#loja-dialog .moeda-saldo"' in js
+    assert "saldo só no topo, sem duplicar na Loja" in js

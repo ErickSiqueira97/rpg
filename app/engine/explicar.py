@@ -39,8 +39,11 @@ def explicar_primeira_vez(linhas: list[str], sheet: dict | None) -> list[str]:
 
 
 def linha_de_nivel(antes: dict | None, depois: dict | None) -> str:
-    """"▲ Nível 2! Vida máxima 9 → 15 (+6, valor fixo: ...)" quando o nível subiu; "" se não subiu."""
-    from app.engine.sheet import hit_die
+    """"▲ Nível 2! Role o d10 de vida..." quando o nível subiu; "" se não subiu.
+
+    Desde 23/12 o PV do nível novo espera a rolagem do jogador (``vidaPendente``): a linha chama para o dado. Se o PV
+    máximo já mudou junto (ficha refeita), mostra o ganho."""
+    from app.engine.sheet import hit_die, niveis_pendentes
 
     antes, depois = antes or {}, depois or {}
     n0, n1 = int(antes.get("nivel") or 1), int(depois.get("nivel") or 1)
@@ -49,5 +52,9 @@ def linha_de_nivel(antes: dict | None, depois: dict | None) -> str:
     v0, v1 = int(antes.get("vidaMax") or 0), int(depois.get("vidaMax") or 0)
     dado = hit_die(str(depois.get("classeId") or ""))
     niveis = f"Nível {n1}!" if n1 == n0 + 1 else f"Níveis {n0 + 1} a {n1}!"
-    return (f"▲ {niveis} Vida máxima {v0} → {v1} (+{v1 - v0}, valor fixo por nível: metade do d{dado} + 1, "
-            "mais o modificador de Vigor).")
+    pendentes = [n for n in niveis_pendentes(depois) if n > n0]
+    if pendentes:
+        vezes = "o d" + str(dado) if len(pendentes) == 1 else f"o d{dado} {len(pendentes)} vezes, uma por nível,"
+        return (f"▲ {niveis} Role {vezes} para subir sua vida: o dado de vida mais o modificador de Vigor entra no PV "
+                "máximo e no atual.")
+    return f"▲ {niveis} Vida máxima {v0} → {v1} (+{v1 - v0}: d{dado} de vida mais o modificador de Vigor)."
