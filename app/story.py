@@ -28,8 +28,7 @@ Regras:
 - Não invente, desbloqueie nem execute habilidades que não constem na ficha; uma tentativa criativa pode ser narrada sem conceder efeitos mecânicos.
 - Marcos de conclusão, inimigos e recompensas são do motor: não declare marco cumprido nem missão concluída, nem conceda XP. "pistas" traz só fatos, nunca rótulo de marco nem "validada", "cumprida" ou "concluída".
 - Habilidades de nível 1 listadas na ficha ainda não têm mecânica definida: não conceda dano, cura, bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa.
-- No beat e na prosa, chame o protagonista pelo nome da ficha. Não use outro nome.
-- A mesma trava vale para os outros: cada NPC só pelo nome que a lista de NPCs do mundo dá a ele (o "nome do ator", quando houver), e cada inimigo só pelo nome da lista de inimigos, com a espécie e o papel ditos lá. Nunca dê a um NPC o nome de um inimigo ou chefe, nem a um inimigo o nome de um NPC; só são a mesma pessoa quando o mundo diz que são.
+- Nomes no beat e na prosa: protagonista = ficha; NPC e inimigo = mundo. Nunca troque.
 - O histórico registra mensagens completas; a memória da saga é uma síntese; o mundo estruturado abaixo é o estado canônico atual.
 - A memória, a ficha, o roteiro (se houver) e o estado do mundo abaixo são cânone. Não os contradiga.
 - Se houver um roteiro de missão, conduza a história por ele sem ignorar o que o jogador fez.
@@ -1042,15 +1041,82 @@ def _jogador_abriu(world: dict, texto: str) -> bool:
     return any(objetos.abriu(objeto, texto) for objeto in lista)
 
 
+_CORTE_DA_ESPECIE = re.compile(r"[;:,.]| que | de quem ")
+
+
+def _especie_do_inimigo(enemy: dict) -> str:
+    """O que a criatura é, em poucas palavras ("cervo da geada"): o campo ``especie`` do mundo ou o começo da lore do
+    bestiário (só até a primeira vírgula ou "que", para não levar segredo de enigma junto)."""
+    especie = str(enemy.get("especie") or "").strip()
+    if not especie and enemy.get("id"):
+        from app.bestiario import _extra
+
+        especie = _CORTE_DA_ESPECIE.split(str(_extra(str(enemy["id"])).get("lore") or ""), maxsplit=1)[0].strip()
+    return especie[:1].lower() + especie[1:] if especie else ""
+
+
+def _local_do_inimigo(world: dict, enemy: dict) -> str:
+    """Onde o inimigo está no cânone: o ``local`` dele no mundo; para o chefe sem local, o ponto do mapa do único
+    marco de inimigo da missão (o cervo da Longa Geada está na Clareira do Altar de Gelo)."""
+    if enemy.get("local"):
+        return str(enemy["local"])
+    marcos = [m["id"] for m in mission_markers(world) if m.get("tipo") == "inimigo"]
+    if not enemy.get("final") or len(marcos) != 1 or not world.get("roteiroId"):
+        return ""
+    from app.mapas import pontos_da_missao
+
+    ponto = next((p for p in pontos_da_missao(str(world["roteiroId"])) if p["id"] == f"obj-{marcos[0]}"), None)
+    return ponto["nome"] if ponto else ""
+
+
+def _identidade_do_inimigo(world: dict, enemy: dict) -> str:
+    """Nome → espécie → papel → lugar, para o narrador não emprestar o nome do chefe a um NPC (caso Gerlo × Rimo-Pardo)."""
+    from app.engine.npcs import _nome, ator_do_inimigo
+
+    partes = [p for p in (_especie_do_inimigo(enemy), "chefe da missão" if enemy.get("final") else "inimigo") if p]
+    local = _local_do_inimigo(world, enemy)
+    if local:
+        partes.append(f"em {local}")
+    ator = ator_do_inimigo(world, enemy)
+    partes.append(f"é o NPC {_nome(ator)}" if ator else "não é NPC: nenhum NPC usa este nome")
+    return f"{enemy.get('nome') or 'Opositor'} ({'; '.join(partes)})"
+
+
+def _nome_do_ator(world: dict, npc: dict) -> str:
+    """O nome canônico do ator do cadastro por trás desta entrada de NPC ("Gerlo" → "Gerlo Cardo, o lenhador-guia"):
+    pelo ``atorId``, pelo nome revelado, ou pelo nome público. Vazio quando a entrada não é de nenhum ator."""
+    from app.engine import identidade
+    from app.engine.npcs import _nome, atores, mesma_pessoa
+
+    nome = str(npc.get("nome") or "")
+    ator = next((a for a in atores(world) if a["id"] == npc.get("atorId")), None) or identidade.ator_da_entrada(world, npc)
+    ator = ator or next((a for a in atores(world) if not a.get("revelado") and mesma_pessoa(nome, str(a.get("nomePublico") or ""))), None)
+    return _nome(ator) if ator else ""
+
+
+REGRA_NOMES = (
+    "Regra de nomes (como o nome do protagonista): cada NPC só pelo nome desta lista (o nome do ator, quando houver); "
+    "cada inimigo só pelo nome da lista de inimigos, com a espécie e o papel ditos lá. Nunca dê a um NPC o nome de um "
+    "inimigo ou chefe, nem a um inimigo o nome de um NPC; só são a mesma pessoa quando a linha do inimigo diz \"é o NPC\"."
+)
+
+
 def format_world(world: dict) -> str:
     from app.engine.objetos import npcs_presentes
 
     npcs = world.get("npcs") or []
     # Fonte única da verdade sobre quem está na cena: a mesma lista que o motor usa.
     presentes = npcs_presentes(world)
+
+    def _nome_npc(npc: dict) -> str:
+        ator = _nome_do_ator(world, npc)
+        if not ator or ator == npc["nome"]:
+            return npc["nome"]
+        return f"{npc['nome']} [nome do ator: {ator}; chame só assim]"
+
     npc_lines = [
         (
-            f"- {npc['nome']} ({npc.get('papel') or 'sem papel'}, "
+            f"- {_nome_npc(npc)} ({npc.get('papel') or 'sem papel'}, "
             f"{npc.get('disposicao') or 'indiferente'}, "
             f"{'presente' if npc.get('nome') in presentes else 'fora de cena'}): "
             f"personalidade={npc.get('personalidade') or 'não registrada'}; "
@@ -1080,13 +1146,13 @@ def format_world(world: dict) -> str:
 
     enemies = [
         (
-            f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
+            f"- {_identidade_do_inimigo(world, enemy)}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
             f"CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}, em combate"
             + (f", condições: {_cond_text(enemy)}" if enemy.get("condicoes") else "")
             if enemy_engaged(enemy)
-            else f"- {enemy.get('nome') or 'Opositor'}: superado sem luta, não é mais obstáculo"
+            else f"- {_identidade_do_inimigo(world, enemy)}: superado sem luta, não é mais obstáculo"
             if enemy.get("superado")
-            else f"- {enemy.get('nome') or 'Opositor'}: fora de combate ({enemy.get('local') or 'em outro ponto do mapa'}); não age até o protagonista chegar ou provocar"
+            else f"- {_identidade_do_inimigo(world, enemy)}: fora de combate{'' if _local_do_inimigo(world, enemy) else ' (em outro ponto do mapa)'}; não age até o protagonista chegar ou provocar"
         )
         for enemy in (world.get("inimigos") or [])[:9]  # mesa cheia: o chefe e até 8 comuns
         if int(enemy.get("vida") or 0) > 0
@@ -1144,6 +1210,7 @@ def format_world(world: dict) -> str:
         *(npc_lines or ["- nenhum"]),
         "NPCs presentes na cena (lista do motor, vale sobre qualquer lembrança): " + (", ".join(presentes) or "nenhum"),
         REGRA_PRESENTES,
+        *([REGRA_NOMES] if npcs and enemies else []),
     ]
     if secret_lines or world.get("ambiente") or (world.get("furtivo") or {}).get("escondido"):
         amb = ambiente_do_local(world)
