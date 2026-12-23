@@ -40,6 +40,13 @@ e sem toque. No computador a Loja abre como janela centrada sobre a página escu
   `checar-herois-tecnicas`, `checar-hud`; pytest focado 406 + peso/tela 232 passaram.
 - [x] 6. `ruff check .` limpo; `python scripts/catraca.py` saída 0.
 
+- [x] 7. Base atualizada com a main `3a26f34e` (pós-#446) no merge `a8c2c51`. Conflito só em `static/app.js`
+  (`abrirLoja`): o `abrirJanelaLoja` desta frente roda dentro do `try/finally` da flag `lojaAbrindo` do #443, e o
+  ouvinte de `close` mantém a guarda `lojaDialog.open || lojaAbrindo`; `static/duelos.js` (adiamento com timer do
+  #443) veio da main sem conflito. Conflito semântico: `/privacidade` e `/excluir-conta` (#440) chegaram com
+  `ux.css?v=19`; foram para `v=20` (`f466ef8`), senão `test_arte_ia::test_paginas_usam_a_mesma_versao_dos_estaticos`
+  reprova.
+
 ## Divergências (nomear no corpo do PR)
 
 - `checar-ci.mjs` mudou de expectativa: o trecho do #394 exigia a Loja modal "com Duelos por baixo" e o Esc
