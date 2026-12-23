@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.responses import Response
 
+from app.rotas_bot import USUARIO_BOT
 from app.rotas_comum import _body, _erro, _user
 from app.voz_servidor import Vozes, VozErro
 
@@ -28,7 +29,8 @@ def instalar(app, c) -> None:
     store = c.store
     settings = c.settings
     vozes = Vozes(pasta_das_vozes(settings), limite_dia=settings.voz_limite_dia,
-                  simultaneas=settings.voz_simultaneas, clock=c.clock)
+                  simultaneas=settings.voz_simultaneas, clock=c.clock,
+                  limites={USUARIO_BOT: settings.voz_limite_dia_bot})
     app.state.vozes = vozes
 
     @app.get("/api/voz/motores")

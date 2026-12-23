@@ -242,6 +242,9 @@ class Settings:
     # Vozes do servidor para o narrador (edge-tts, Kokoro, Piper): caracteres por jogador por dia, sínteses
     # em CPU ao mesmo tempo e a pasta dos modelos (vazio = "vozes" ao lado do banco, no volume).
     voz_limite_dia: int = 40000
+    # A cota do bot do Discord é dele, não a de um jogador: com o som do jogo mutado ninguém aquece o cache do
+    # servidor e a sessão inteira é cobrada do bot (fase bot-voz-mute, 22/12).
+    voz_limite_dia_bot: int = 400000
     voz_simultaneas: int = 2
     vozes_dir: str = ""
     # Bot do Discord (app/rotas_bot.py): segredo compartilhado do cabeçalho X-Chave-Bot. Vazio: as rotas
@@ -390,6 +393,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
         minificar_estaticos=_bool(get("RPG_MINIFICAR", "1")),
         voz_limite_dia=_int("RPG_VOZ_LIMITE_DIA", get("RPG_VOZ_LIMITE_DIA"), 40000),
+        voz_limite_dia_bot=_int("RPG_VOZ_LIMITE_DIA_BOT", get("RPG_VOZ_LIMITE_DIA_BOT"), 400000),
         voz_simultaneas=_int("RPG_VOZ_SIMULTANEAS", get("RPG_VOZ_SIMULTANEAS"), 2),
         vozes_dir=get("RPG_VOZES_DIR").strip(),
         bot_segredo=get("RPG_BOT_SEGREDO").strip(),
