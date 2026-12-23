@@ -49,13 +49,59 @@ momento continua igual. **Gate do dono.**
 ## Passos
 
 - [x] 1. Mapear o sistema de hoje e registrar (acima).
-- [ ] 2. Motor: `grant_xp` com pendência, rolagem, recontas com face; testes focados.
-- [ ] 3. Rota de rolagem + aplicação no PV atual das missões; testes.
-- [ ] 4. Textos (linha de nível, recompensa, ficha) coerentes com a rolagem.
-- [ ] 5. Tela: momento da rolagem (missão e saguão), 360×640, 412×892, 1366×768.
-- [ ] 6. Provas: ruff, catraca, testes focados, playtest com prints.
-- [ ] 7. Mapa do que falta, resumo e corpo do PR.
+- [x] 2. Motor: `grant_xp` com pendência, rolagem, recontas com face; testes focados (`95099f52`).
+- [x] 3. Rota de rolagem + aplicação no PV atual das missões solo e da mesa ativa; testes (`95099f52`).
+- [x] 4. Textos (linha de nível, recompensa, ficha) coerentes com a rolagem (`95099f52`, `3611086e`).
+- [x] 5. Tela: momento da rolagem (turno, volta à missão, saguão, mesa), 360×640, 412×892, 1366×768 (`1011369e`,
+  `3611086e`).
+- [x] 6. Provas: ruff, catraca, testes focados, playtest com prints (abaixo).
+- [x] 7. Mapa do que falta, resumo e corpo do PR.
+
+## O que mudou
+
+| Arquivo | Mudança |
+|---|---|
+| `app/engine/sheet.py` | `grant_xp` anota o nível em `vidaPendente`; `rolar_vida_pendente`, `niveis_pendentes`, `vida_max_da_ficha`, `semente_da_vida`; `hp_per_level(..., face=None)` (sem face = média de antes); `apply_sheet_traits` reconta com as faces |
+| `app/rotas_personagens.py` | `POST /api/personagens/{id}/vida-nivel`; `aplicar_vida_nas_missoes` (sagas solo + mesa ativa); o respec mantém a pendência e, na mesma classe, as faces |
+| `app/engine/explicar.py` | a linha "▲ Nível N!" chama para o dado em vez de anunciar um ganho que ainda não houve |
+| `app/recompensa.py` | o cartão de nível da tela de fim lista "Dado de vida para rolar: d10 + Vigor" |
+| `app/rotas_comum.py` | texto da ficha: "d10 rolado ao subir de nível + Vigor (na média, +N PV por nível)" |
+| `app/grupo_mesa.py` | o topo da mesa leva `personagemId` e `vidaPendente` |
+| `static/vida-nivel.js` + `.css` (novos, tardios) | o momento: título, dado (silhueta por faces), rolagem encenada, conta do servidor, PV antes/depois, sequência por nível; Esc adia; movimento reduzido sem giro |
+| `static/app.js` | `momentoDaVida` depois do turno (forçado), ao voltar à missão, no saguão e pela mesa; HUD e painel sobem o PV na hora; o selo "Nível N!" cede ao momento quando há rolagem |
+| `static/grupo.js` | a mesa abre o momento quando o topo traz pendência |
+| `static/ux.css` | no celular, o momento é folha que sobe de baixo (como as confirmações), não tela cheia |
+| `scripts/ux/checar-vida-nivel.mjs` (novo) | o playtest de tela |
+| testes | `tests/test_nivel_rolagem_vida.py` (novo); `test_racas_na_faixa`, `test_playtest_1512` e o stub de `tests/js/entrada-saguao` acompanham a regra nova (nenhuma asserção enfraquecida: a de "valor fixo" virou a do dado, e a de PV igual ao `blank_sheet` virou "reconta = soma das rolagens") |
+
+## Casos cobertos
+
+- **Fora da missão:** o saguão abre o momento já na entrada do jogo; a pendência vem em `/api/personagens`.
+- **PV cheio:** o atual acompanha o ganho e não passa do novo máximo (teste de API).
+- **Subidas múltiplas:** uma rolagem por nível, do menor ao maior, sem perder nenhuma (motor, API e tela).
+- **Fechou no meio:** a pendência é da ficha, no banco; Esc fecha, recarregar reabre (tela). O fim do turno reabre
+  sempre; saguão/entrada não insistem na mesma visita.
+- **Turno não trava:** o turno não espera a rolagem; o turno seguinte joga e mantém o máximo novo (API e tela).
+- **Herói caído (0 PV):** o nível não o levanta; o ganho fica no máximo. Duelo e treino (PV nivelado) ficam de fora.
+- **Sem rerrolagem:** a face é determinística por herói e nível (com o segredo do servidor); ficha regravada por um
+  turno em voo rola o mesmo número de novo.
+
+## Provas
+
+- `pytest tests/test_nivel_rolagem_vida.py tests/test_racas_na_faixa.py tests/test_playtest_1512.py
+  tests/test_fase2_frente_c.py tests/test_progressao.py`: verdes (9 novos).
+- `node --test tests/js/*.test.mjs`: 329/329.
+- `ruff check app` limpo; `python scripts/catraca.py`: complexidade 54 (igual), mypy no motor 0.
+- Playtest `checar-vida-nivel.mjs` (servidor falso, 8793): **53/53 OK**. Prints em
+  `tmp-testes/vida-nivel/`: `vida-missao-{antes,depois,segue}-{360x640,412x892}.png`,
+  `vida-saguao-{antes,nivel2,fim}-{412x892,1366x768}.png`.
+- Suíte completa: ver "Andamento".
+
+## Fora desta frente (nomeado)
+
+- Respec de classe: as faces de outro dado não valem; esses níveis voltam à média.
+- Duelo nivelado e heróis prontos seguem a média fixa (não há rolagem para eles).
 
 ## Andamento
 
-(atualizado a cada passo)
+- 23/12: passos 1 a 7 concluídos; suíte completa rodando (resultado abaixo).
