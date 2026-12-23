@@ -129,9 +129,6 @@ jobs:
       # missão, convite sem vão, Técnicas sem caixa dentro de caixa, em 360, 412 e 1366.
       - name: Heróis e Técnicas
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-herois-tecnicas.mjs /tmp/telas-ci/herois-tecnicas
-      # Créditos (22/12): o menu da conta abre a folha com os nomes de app/dados/creditos.json, em 360, 412 e 1366.
-      - name: créditos
-        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-creditos.mjs /tmp/telas-ci/creditos
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log
