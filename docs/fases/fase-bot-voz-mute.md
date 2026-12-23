@@ -59,12 +59,13 @@ A voz do bot obedece só ao estado do próprio bot (`!narrar`/`!calar`):
   desligados, cache frio): áudio sai com `!narrar`; nada sai calado (nem com o som do jogo ligado); `!calar`
   no meio da síntese não toca depois; tempo esgotado tenta de novo; 4xx pula sem insistir. O teste do
   `!calar` no meio pegou um erro de contagem no `narracao.py`, corrigido no mesmo commit do bot.
-- [ ] 4. Verificação: focados (62 passaram: `test_bot_narracao`, `test_bot_discord`, `test_bot_comandos`,
+- [x] 4. Verificação: focados (62 passaram: `test_bot_narracao`, `test_bot_discord`, `test_bot_comandos`,
   `test_vozes_servidor`), `ruff` limpo, `catraca` limpo (54 acima de 12, igual à base; mypy 0); `bot.py`
-  importa no venv do bot. **Suíte inteira NÃO verificada:** a rodada (`pytest -n 12 tests/`, 23/12 ~01:05 UTC)
-  terminou com código 1 e o disco do `/tmp` ficou com 0 MB livres, então nem o log dela pôde ser lido. Nada foi
-  apagado (pede aval). Próximo passo: liberar espaço e rodar de novo, de preferência com
-  `--basetemp=/home/hatch/workspace/orquestracao-claude/tmp-testes/...`, antes do merge.
+  importa no venv do bot. **Suíte inteira** (`pytest -n 12 tests/`, 23/12, basetemp em `tmp-testes/` — a 1ª
+  rodada morreu com INTERNALERROR ao encher o `/tmp`, um tmpfs de 512 MB): **6020 passaram, 25 pulados,
+  1 falhou** — `test_carga::test_cem_jogadores_simultaneos` (p95 < 30 s). Ela falha igual **na base `main`
+  `1841c52`** num worktree temporário (p95 48,5 s; aqui, sozinha, 43,5 s), com a máquina em load ~8,8:
+  é a carga da VM, não esta frente (a mesma falha registrada em 22/12). No CI ela deve passar como na main.
 
 ## Para a mesa publicar
 

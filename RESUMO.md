@@ -33,6 +33,8 @@ Documento da fase: `docs/fases/fase-bot-voz-mute.md`.
 - `tests/test_bot_discord.py`: o bot fala igual com o jogo mutado e não mutado, e a cota do bot é separada da do
   jogador.
 - Focados: 62 passaram. `ruff`: limpo. `catraca`: limpa (54 acima de 12, igual à base; mypy 0).
+- Suíte inteira: 6020 passaram, 25 pulados, 1 falhou (`test_carga::test_cem_jogadores_simultaneos`, p95 sob carga da
+  VM). Falha igual na base `main` `1841c52` (p95 48,5 s): não é desta frente.
 
 ## Ressalva
 
