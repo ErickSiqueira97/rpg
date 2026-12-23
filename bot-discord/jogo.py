@@ -6,13 +6,18 @@ cabeçalho X-Chave-Bot — o mesmo valor do RPG_BOT_SEGREDO no servidor e do JOG
 
 from __future__ import annotations
 
+import asyncio
 from urllib.parse import parse_qs, quote, urlsplit
 
 import aiohttp
 
+from narracao import JogoErro
 
-class JogoErro(Exception):
-    pass
+__all__ = ["ClienteJogo", "JogoErro", "codigo_da_sala"]
+
+# A síntese fria do Kokoro (primeira frase depois de o servidor subir) passou de 60 s em produção (22/12):
+# a voz espera bem mais que a leitura da mesa, e o narracao.py ainda tenta de novo no erro passageiro.
+TEMPO_VOZ = aiohttp.ClientTimeout(total=120)
 
 
 def codigo_da_sala(texto: str) -> str:
@@ -81,12 +86,17 @@ class ClienteJogo:
             desde = ultimo
 
     async def falar(self, texto: str) -> bytes:
-        """Uma frase -> o MP3 com a voz do jogo (o mesmo motor e a mesma voz do narrador)."""
+        """Uma frase -> o MP3 com a voz do jogo (o mesmo motor e a mesma voz do narrador). Tempo esgotado, rede
+        e 5xx saem como ``JogoErro`` passageiro (vale tentar de novo); 4xx (frase inválida, cota) não."""
         http = await self._http()
         corpo = {"motor": self.motor, "voz": self.voz, "texto": texto,
                  "velocidade": self.velocidade, "tom": 1}
-        async with http.post(f"{self.base}/api/bot/voz/falar", json=corpo) as resposta:
-            if resposta.status != 200:
-                detalhe = await resposta.text()
-                raise JogoErro(f"voz respondeu {resposta.status}: {detalhe[:200]}")
-            return await resposta.read()
+        try:
+            async with http.post(f"{self.base}/api/bot/voz/falar", json=corpo, timeout=TEMPO_VOZ) as resposta:
+                if resposta.status != 200:
+                    detalhe = await resposta.text()
+                    raise JogoErro(f"voz respondeu {resposta.status}: {detalhe[:200]}", status=resposta.status,
+                                   passageiro=resposta.status >= 500)
+                return await resposta.read()
+        except (aiohttp.ClientError, asyncio.TimeoutError) as erro:
+            raise JogoErro(f"voz sem resposta: {type(erro).__name__} {erro}", passageiro=True) from erro
