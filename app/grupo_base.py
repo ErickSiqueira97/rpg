@@ -20,6 +20,10 @@ class AtoGrupo:
     invocado: dict = field(default_factory=dict)
     # Chefe que não cai no dano até a mesa resolver um puzzle declarado (app/mesa_couraca.py; a mesa do Krampus).
     couraca: dict = field(default_factory=dict, hash=False, compare=False)
+    # Eixo nível da escala (app/mesa_escala.aplicar_nivel): 0 = desligado; senão o nível em que valem os números do
+    # roteiro (o Krampus: 15). E o teto anti-one-shot (fração do PV máximo do alvo por golpe; 0 = sem teto).
+    nivel_referencia: int = 0
+    teto_golpe: float = 0.0
 
 
 @dataclass(frozen=True)

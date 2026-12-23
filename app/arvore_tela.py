@@ -192,7 +192,7 @@ def _mestres(sheet: dict, satchel: dict) -> list[dict]:
     feitos = arvore.mestres_concluidos(sheet)
     tem = len(arvore.nos_proprios(sheet))
     saida = []
-    for m in arvore.MESTRES:
+    for m in arvore.mestres_do_heroi(sheet):
         base = {"id": m["id"], "nome": m["nome"], "camada": m["camada"], "camadaNome": arvore.CAMADAS[m["camada"]],
                 "nosProprios": m["nosProprios"], "temProprios": min(tem, m["nosProprios"]), "runas": m["runas"]}
         if m["id"] in feitos:

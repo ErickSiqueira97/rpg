@@ -50,16 +50,17 @@
     return { lista: lista.slice().sort(ordenar), semGenero, totalDaAba };
   }
 
-  // ------------------------------------------------------------------ "comprando para" e a explicação das moedas
+  // ------------------------------------------------------------------ reputação e a explicação das moedas
   // UX5-02 (R9): "Como ganhar Runas" e "Diamantes só visuais" moram uma vez só, no "?" ao lado de cada
-  // saldo, no cabeçalho da Loja (#loja-explica). Aqui fica só para quem é a compra.
+  // saldo, no cabeçalho da Loja (#loja-explica). Para quem é a compra o topo da tela já diz (foto + nome
+  // do herói): o "Comprando para" daqui saiu por redundância (QA do Erick, 22/12).
   function topo(P, dados) {
     const caixa = P.html("div", "loja-runas-topo");
-    if (dados.personagem) caixa.append(P.html("p", "loja-para", "Comprando para " + dados.personagem));
     // Fase 2, item 24: a Guilda lembra do herói (fama baixa o preço, infâmia sobe).
     const rep = dados.vitrine && dados.vitrine.reputacao;
     if (rep) caixa.append(P.html("p", "loja-reputacao", rep.texto));
     explicarMoedas(P, dados);
+    caixa.hidden = !caixa.children.length; // sem reputação, a caixa vazia não abre vão sobre a busca
     return caixa;
   }
 

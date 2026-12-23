@@ -79,11 +79,17 @@ def test_mundo_antigo_joga_igual_ao_novo(antiga, morte):
 def test_chefe_toma_a_iniciativa_em_qualquer_mundo(d20, antiga):  # noqa: F811
     from app.missions import STARTER
     from app.story import initial_world
+    from test_chefe_cara_a_cara import ATTRS
     from test_chefe_cara_a_cara import _agir as _conversar
     from test_chefe_cara_a_cara import _guardiao
+    from test_chefe_cara_a_cara import _hero as _heroi_da_conversa
 
     d20(19)
-    res = _conversar({**initial_world(_hero(), STARTER), **antiga}, "Baixo a arma e proponho um acordo ao Guardião.")
+    # Herói lento (Agilidade 8): o chefe vence a iniciativa e ataca na hora. Empate ou herói na frente, a vez é do
+    # herói (reteste do Bambu, 22/12; os dois ramos em test_chefe_cara_a_cara).
+    lento = _heroi_da_conversa({**ATTRS, "agilidade": 8})
+    res = _conversar({**initial_world(_hero(), STARTER), **antiga}, "Baixo a arma e proponho um acordo ao Guardião.",
+                     heroi=lento)
     linhas = " ".join(res["linhas"])
     assert _guardiao(res["mundo"])["ativo"] is True and "parte para o ataque" in linhas
     assert linhas.index("começa: a conversa falhou") < linhas.index("ataca:")

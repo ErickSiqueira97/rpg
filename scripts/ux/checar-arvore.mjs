@@ -311,7 +311,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       const texto = await p.inputValue("#texto");
       ok(/^Uso Centelha/.test(texto), `${tag}: Usar escreve a técnica no campo ("${texto}")`);
       await p.fill("#texto", "");
+      // Usar fecha a Árvore em tela cheia (para o campo ficar à vista, também no computador): reabre para seguir.
       if (celular) await p.click('.jogo-folha-botao[data-folha-aba="tab-tecnicas"]').catch(() => {});
+      else await p.click("#tab-tecnicas").catch(() => {});
+      await p.waitForTimeout(300);
     }
     await buscar(p, M, "bola de", "Bola de Brasa");
     carta = await cartaTexto(p, M);

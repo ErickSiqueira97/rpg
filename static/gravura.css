@@ -394,7 +394,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
    ===================================================================== */
 #jogo.gravura { color: var(--tinta); font: 400 var(--fs-lg)/1.6 var(--texto); }
 
-#jogo .topo {
+:is(#jogo, #grupo-mesa) .topo {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -402,7 +402,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--filete);
 }
-#jogo .topo h1 {
+:is(#jogo, #grupo-mesa) .topo h1 {
   grid-column: 2;
   grid-row: 1;
   margin: 0;
@@ -410,10 +410,10 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   font: 400 clamp(1.5rem, 6.5vw, 2.4rem)/1.1 var(--titulo);
   overflow-wrap: anywhere;
 }
-#jogo #inicio { grid-column: 1; grid-row: 1; }
-#jogo #abrir-ficha-aventura { grid-column: 3; grid-row: 1; }
+:is(#jogo #inicio, #grupo-mesa #grupo-voltar) { grid-column: 1; grid-row: 1; }
+:is(#jogo #abrir-ficha-aventura, #grupo-mesa #grupo-ficha) { grid-column: 3; grid-row: 1; }
 #jogo #abandonar { grid-column: 1 / -1; justify-self: center; }
-#jogo #meta-jogo {
+:is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) {
   grid-column: 1 / -1;
   margin: 0;
   text-align: center;
@@ -421,7 +421,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   color: var(--tinta-suave);
 }
 /* Botões do cabeçalho: discretos, como marcadores de página. */
-#jogo .topo > button {
+:is(#jogo, #grupo-mesa) .topo > button {
   margin: 0;
   padding: 0.3rem 0.6rem;
   border-color: var(--filete);
@@ -430,7 +430,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   text-transform: none;
   letter-spacing: 0.01em;
 }
-#jogo .topo > #abrir-ficha-aventura { border-color: var(--carmim); color: var(--carmim); }
+:is(#jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-ficha) { border-color: var(--carmim); color: var(--carmim); }
 
 #jogo .mesa { margin-top: 1rem; gap: 1.5rem; }
 
@@ -926,11 +926,17 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 /* Tela do duelo: mesma página emoldurada da aventura. */
 #duelo.gravura { color: var(--tinta); font: 400 var(--fs-lg)/1.6 var(--texto); }
 #duelo .topo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.5rem; padding-bottom: 0.6rem; border-bottom: 3px double var(--filete); }
-#duelo .topo h1 { grid-column: 2; grid-row: 1; margin: 0; text-align: center; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.1 var(--titulo); overflow-wrap: anywhere; }
+/* O confronto tem linha própria, de ponta a ponta, embaixo dos botões (22/12: dividindo a linha com eles, saía uma
+   letra por linha no celular). Quem não cabe encurta com reticências; o nome curto e o "×" ficam inteiros. */
+#duelo .topo h1 {
+  grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: minmax(0, max-content) auto minmax(0, max-content); justify-content: center; column-gap: 0.3em;
+  margin: 0; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.2 var(--titulo); white-space: nowrap;
+}
+#duelo .duelo-titulo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #duelo .topo > button { grid-row: 1; margin: 0; padding: 0.3rem 0.6rem; border-color: var(--filete); color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; }
 #duelo #duelo-voltar { grid-column: 1; }
 #duelo .topo > .ao-vivo { grid-column: 3; grid-row: 1; }
-#duelo #duelo-meta { grid-column: 1 / -1; margin: 0; text-align: center; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+#duelo #duelo-meta { grid-column: 1 / -1; grid-row: 3; margin: 0; text-align: center; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
 #duelo .mesa { margin-top: 1rem; gap: 1.5rem; }
 #duelo #duelo-log {
   border: 0; outline: 1px solid var(--filete); outline-offset: -0.35rem;
@@ -1338,10 +1344,10 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo .cena-local { font: 600 var(--fs-min)/1.4 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #jogo .cena-local::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #jogo .cena-objetivo:not(:empty) { margin-top: 0.2rem; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
-#jogo .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin-top: 0.45rem; font-variant-numeric: lining-nums; }
+:is(#jogo, #grupo-mesa) .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin-top: 0.45rem; font-variant-numeric: lining-nums; }
 #jogo .cena-vida { font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
-#jogo .cena-estado[data-critico="true"] .cena-vida { color: var(--carmim); }
-#jogo .cena-estado[data-critico="true"] .cena-vida::after { content: " · ferido"; font: italic var(--fs-base)/1 var(--titulo-italico); }
+:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .cena-vida { color: var(--carmim); }
+:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .cena-vida::after { content: " · ferido"; font: italic var(--fs-base)/1 var(--titulo-italico); }
 #jogo .cena-pe { color: var(--tinta-suave); font-size: var(--fs-base); }
 #jogo .cena-condicao { padding: 0 0.4rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-sm)/1.5 var(--titulo-italico); }
 #jogo .barra-pequena { display: inline-block; width: 7rem; height: 0.45rem; margin: 0; vertical-align: middle; border: 1px solid var(--filete); }
@@ -1822,6 +1828,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .loja-runas [data-raridade="epico"], .gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--carmim); }
 .gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--mitico); }
 .gravura .loja-runas-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0 0 0.6rem; }
+.gravura .loja-runas-topo[hidden] { display: none; }
 .gravura .loja-runas .loja-moeda {
   display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 0.9rem 0 0.4rem;
   border: 1px solid var(--ouro); border-radius: 999px; background: color-mix(in srgb, var(--ouro) 10%, var(--papel)); color: var(--tinta);
@@ -1833,7 +1840,6 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .loja-moeda-icone .inv-icone { width: 1.4rem; height: 1.4rem; stroke-width: 1.8; }
 .gravura .loja-moeda-mudou .loja-moeda-icone { animation: loja-runa-gira 700ms ease-out; }
 .gravura .loja-runas .loja-moeda[aria-expanded="true"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ouro) 45%, transparent); }
-.gravura .loja-para { margin: 0; font: italic var(--fs-base)/1.3 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .loja-ajuda { flex-basis: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--filete); border-left: 1px solid var(--ouro); animation: inv-surge 200ms ease-out; }
 .gravura .loja-ajuda .botao-secundario { margin-top: 0.5rem; }
 .gravura .loja-filtros-runas { display: grid; gap: 0.5rem; margin: 0 0 0.7rem; }
@@ -1869,11 +1875,8 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
   .gravura .loja-runas[data-selecionado="true"] .loja-arranjo { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .gravura .loja-runas[data-selecionado="true"] .loja-arranjo > .loja-detalhe { position: sticky; top: 0; align-self: start; }
 }
-/* Loja mais larga no computador (autorizado pelo Erick, 21/12): a grade respira e
-   cabem mais itens por linha, sem a rolagem longa de antes. */
-@media (min-width: 64rem) {
-  dialog.loja { width: min(64rem, calc(100vw - 2rem)); }
-}
+/* Largura da Loja no computador: mora em ux.css ("Loja com respiro", 22/12). A regra que
+   ficava aqui (dialog.loja, 64rem) perdia para o mesa.css, que carrega depois. */
 @media (max-width: 40rem) {
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 64vh; overflow-y: auto; overscroll-behavior: contain;
@@ -1952,7 +1955,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     background-color: var(--papel); background-image: var(--grao);
     border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
   }
-  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
   #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #lobby .lobby-abas [role="tab"] {
     flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.6rem; padding: 0.3rem 0.1rem;
@@ -2146,8 +2149,8 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
 .gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
 
-/* Moedas (static/art/moeda-*.svg): Runa de bronze e Diamante lapidado, em pílulas iguais. */
-.gravura .loja-runas .loja-moeda, dialog.loja .loja-saldo {
+/* Moedas (static/art/moeda-*.svg): Runa de bronze e Diamante lapidado. O saldo (topo e Loja) é o .moeda-saldo do ux.css. */
+.gravura .loja-runas .loja-moeda {
   display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.35rem; border-radius: 999px;
   border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu)); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
   color: var(--fixo-pergaminho-escuro); font: 400 var(--fs-md)/1 var(--texto);
@@ -2156,11 +2159,6 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .loja-moeda-icone { width: 2rem; height: 2rem; background: none; animation: none; }
 .gravura .loja-moeda-icone img { width: 2rem; height: 2rem; display: block; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%)); }
 .gravura .loja-moeda-mudou .loja-moeda-icone img { animation: loja-runa-gira 700ms ease-out; }
-dialog.loja .loja-saldo { margin-top: 0.4rem; color: var(--fixo-pergaminho-escuro); }
-dialog.loja .loja-saldo::before {
-  content: ""; width: 2rem; height: 2rem; flex: none; background: url("/static/art/moeda-diamante.svg") center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
-}
 @media (prefers-reduced-motion: reduce) { .gravura .loja-moeda-mudou .loja-moeda-icone img { animation: none; } }
 /* Aguada mais leve: a figura aparece por baixo das peças. */
 .gravura .inv-figura .inv-peca > *, .gravura .inv-figura .inv-peca g > * { fill-opacity: 0.34; }
@@ -2169,12 +2167,16 @@ dialog.loja .loja-saldo::before {
 /* Compra de Diamantes com Pix (static/diamantes.js) */
 .gravura .dia { display: grid; gap: 0.8rem; }
 .gravura .dia-fechado { margin: 0; padding: 0.7rem 0.9rem; border: 1px dashed var(--filete, var(--fixo-filete)); font-style: italic; }
-.gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.7rem; margin: 0; padding: 0; list-style: none; align-items: start; }
-.gravura .dia-pacote { display: grid; justify-items: center; gap: 0.25rem; padding: 0.9rem 0.6rem; border: 1px solid var(--filete, var(--fixo-filete)); text-align: center; }
+/* Cartão do pacote (QA do Erick, 22/12): arte grande com cantos arredondados e respiro em volta, nome, quantidade
+   e o botão que É o preço. 2 colunas já no 360 (antes 1, com a arte de 44 px); auto-fit: no computador os 4 lado a lado. */
+.gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: 0.3rem; padding: 0.9rem; border: 1px solid var(--filete, var(--fixo-filete)); border-radius: 0.75rem; text-align: center; }
 .gravura .dia-pacote p { margin: 0; }
-.gravura .dia-nome { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-lg); }
-.gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); }
-.gravura .dia-preco { font-weight: 600; font-size: var(--fs-lg); margin-bottom: 0.3rem !important; }
+.gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 0.45rem; border-radius: 0.75rem; object-fit: cover; }
+.gravura .dia-nome { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-lg); line-height: 1.2; }
+/* A quantidade numa linha só (no 360 "1.200 Diamantes" quebrava e desalinhava o botão do vizinho). */
+.gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-base); white-space: nowrap; }
+.gravura .dia-pacote > .dia-preco { align-self: end; width: 100%; margin-top: 0.45rem; padding-inline: 0.5rem; font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap; }
 .gravura .dia-letra { margin: 0; font-size: var(--fs-min); color: var(--sepia, var(--fixo-sepia)); }
 .gravura .dia-campo { display: grid; gap: 0.3rem; }
 /* A caixa de maioridade não herda a largura de 100% dos campos de texto. */
@@ -2217,7 +2219,6 @@ dialog.loja .loja-saldo::before {
 .gravura .dia-destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; align-items: start; }
 .gravura .dia-destaque { display: grid; gap: 0.35rem; align-content: start; padding: 0.9rem 1rem; border: 2px solid var(--ouro, var(--fixo-ouro)); }
 .gravura .dia-destaque p { margin: 0; }
-.gravura .dia-pro { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--ouro, var(--fixo-ouro)) 25%, transparent); }
 .gravura .dia-selo { font: 600 var(--fs-min)/1.3 "EB Garamond", serif; letter-spacing: 0.01em; text-transform: none; color: var(--carmim, var(--fixo-carmim)); }
 .gravura .dia-titulo { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-xl); }
 .gravura .dia-beneficios { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; }
@@ -2260,13 +2261,14 @@ dialog.loja .loja-saldo::before {
 .loja-conjunto-pecas { margin: 0.2rem 0 0.4rem; padding-left: 1rem; font-size: var(--fs-base); }
 .loja-conjunto-pecas li.possui { color: var(--ouro, var(--fixo-ouro)); }
 
+/* Ação da mesa em grupo e do duelo: tamanho fixo, sem alça (22/12: arrastado, o campo engolia a tela e escondia a
+   história). O texto comprido rola por dentro. A missão solo segue a mesma regra em ux.css (.acao-campo). */
+:is(#grupo-acao, #duelo-acao) textarea { height: 5.5rem; min-height: 0; resize: none; }
+
 /* Campanha no celular: a ação e o Pronto ficam fixos embaixo, como num chat. */
 @media (max-width: 700px) {
-  #grupo-mesa .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
-  #grupo-mesa .topo h1 { flex: 1 1 100%; order: -1; margin: 0; font-size: var(--fs-2xl); line-height: 1.15; }
-  #grupo-mesa .topo button { min-height: 2.5rem; padding: 0.3rem 0.8rem; }
-  #grupo-mesa .topo p { flex: 1 1 100%; margin: 0; font-size: var(--fs-sm); }
-  #grupo-mesa:not([hidden]) { padding-bottom: 13rem; }
+  /* A reserva da barra de ação fica no fim da página, depois do rodapé: assim o link da licença para acima dela. */
+  body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: calc(var(--grupo-acao-altura, 13rem) + 0.5rem); }
   #grupo-acao:not([hidden]) {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0;
     padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
@@ -2274,7 +2276,7 @@ dialog.loja .loja-saldo::before {
     border-top: 1px solid var(--ouro); box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 25%);
   }
   #grupo-acao label, #grupo-acao .acao-dica { display: none; }
-  #grupo-acao textarea { min-height: 3.6rem; max-height: 6.5rem; }
+  #grupo-acao textarea { height: 4.2rem; }
   #grupo-acao .acao-botoes { display: flex; gap: 0.5rem; }
   #grupo-acao .acao-botoes button { flex: 1; min-height: 2.75rem; }
   #grupo-status { margin: 0.2rem 0; font-size: var(--fs-min); }
@@ -2289,7 +2291,6 @@ dialog.loja .loja-saldo::before {
 @media (max-width: 700px) {
   #grupo-acao .grupo-frente-caixa { grid-template-columns: auto 1fr; align-items: center; }
   #grupo-acao .grupo-frente-caixa label { display: block; font-size: var(--fs-min); }
-  #grupo-mesa:not([hidden]) { padding-bottom: 15rem; }
 }
 
 /* Cartões de história com banner (static/historias.js e static/banner.js) */
@@ -2346,7 +2347,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 
 /* Cabeçalho da missão: "Abandonar" sai do centro e vira um link discreto no canto,
    ao lado do plano; título, Início e Ficha ficam numa linha. */
-#jogo #meta-jogo { grid-column: 1 / 3; grid-row: 2; text-align: left; }
+:is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) { grid-column: 1 / 3; grid-row: 2; text-align: left; }
 #jogo .topo > #abandonar {
   grid-column: 3; grid-row: 2; justify-self: end;
   min-height: 2.75rem; padding: 0 0.2rem; border-color: transparent; background: transparent;
@@ -2355,10 +2356,10 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 }
 #jogo .topo > #abandonar:hover { color: var(--carmim); }
 @media (max-width: 32rem) {
-  #jogo .topo { gap: 0.1rem 0.4rem; padding-bottom: 0.4rem; }
-  #jogo .topo h1 { font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
-  #jogo .topo > #inicio, #jogo .topo > #abrir-ficha-aventura { padding: 0 0.5rem; min-width: 2.75rem; letter-spacing: 0.08em; }
-  #jogo #meta-jogo { font-size: var(--fs-min); }
+  :is(#jogo, #grupo-mesa) .topo { gap: 0.1rem 0.4rem; padding-bottom: 0.4rem; }
+  :is(#jogo, #grupo-mesa) .topo h1 { font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
+  #jogo .topo > #inicio, #jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-voltar, #grupo-mesa .topo > #grupo-ficha { padding: 0 0.5rem; min-width: 2.75rem; letter-spacing: 0.08em; }
+  :is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) { font-size: var(--fs-min); }
   #jogo #objetivo { font-size: var(--fs-md); line-height: 1.4; }
 }
 
@@ -2391,40 +2392,40 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
    ===================================================================== */
 
 /* HUD da missão: Vida, PE e XP como medidores; preso no alto ao rolar a crônica. */
-#jogo .cena-estado.cena-estado {
+:is(#jogo, #grupo-mesa) .cena-estado.cena-estado {
   position: sticky; top: 0; z-index: 5;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.4rem 0.9rem; align-items: end;
   margin: 0.45rem -0.5rem 0; padding: 0.5rem 0.5rem 0.55rem;
   background: var(--papel); border-bottom: 1px solid var(--filete);
 }
-#jogo .hud-medidor { min-width: 0; }
-#jogo .hud-topo { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.2rem; font-variant-numeric: lining-nums tabular-nums; }
-#jogo .hud-rotulo { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
-#jogo .hud-valor { font: 600 var(--fs-2xl)/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
-#jogo .hud-max { font-size: var(--fs-sm); color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#jogo .hud-medidor .barra-pequena { display: block; width: 100%; height: 0.6rem; }
-#jogo .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: var(--ouro); }
-#jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 0.35rem; }
-#jogo .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: var(--sepia); }
-#jogo .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .hud-valor { color: var(--carmim); }
-#jogo .hud-etiqueta { margin-left: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-min)/1.4 var(--titulo-italico); }
-#jogo .hud-condicoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
-#jogo .hud-condicoes .cena-condicao { margin: 0; }
+:is(#jogo, #grupo-mesa) .hud-medidor { min-width: 0; }
+:is(#jogo, #grupo-mesa) .hud-topo { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.2rem; font-variant-numeric: lining-nums tabular-nums; }
+:is(#jogo, #grupo-mesa) .hud-rotulo { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
+:is(#jogo, #grupo-mesa) .hud-valor { font: 600 var(--fs-2xl)/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
+:is(#jogo, #grupo-mesa) .hud-max { font-size: var(--fs-sm); color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena { display: block; width: 100%; height: 0.6rem; }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: var(--ouro); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 0.35rem; }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: var(--sepia); }
+:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .hud-valor { color: var(--carmim); }
+:is(#jogo, #grupo-mesa) .hud-etiqueta { margin-left: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-min)/1.4 var(--titulo-italico); }
+:is(#jogo, #grupo-mesa) .hud-condicoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+:is(#jogo, #grupo-mesa) .hud-condicoes .cena-condicao { margin: 0; }
 /* Fase 1: recursos do turno (ação, bônus, reação), concentração e posição, no cartão de combate. */
 #jogo .turno-recursos { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.5rem; padding: 0; list-style: none; }
 #jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
 #jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--ouro); color: var(--tinta, inherit); }
 #jogo .turno-recursos .turno-concentracao { border-color: var(--ouro); }
 @media (prefers-reduced-motion: no-preference) {
-  #jogo .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
+  :is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
 }
 @keyframes hud-pulso { 50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--carmim) 45%, transparent); } }
 /* Celular: HUD recolhido (Vida e PE lado a lado, XP fino embaixo). */
 @media (max-width: 32rem) {
-  #jogo .cena-estado.cena-estado { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.25rem 0.7rem; padding: 0.35rem 0.5rem 0.4rem; }
-  #jogo .hud-valor { font-size: var(--fs-xl); }
-  #jogo .hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }
-  #jogo .hud-medidor[data-tipo="xp"] .hud-topo { display: none; }
+  :is(#jogo, #grupo-mesa) .cena-estado.cena-estado { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.25rem 0.7rem; padding: 0.35rem 0.5rem 0.4rem; }
+  :is(#jogo, #grupo-mesa) .hud-valor { font-size: var(--fs-xl); }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .hud-topo { display: none; }
 }
 
 /* Cartões dos inimigos no combate. */
@@ -2662,6 +2663,13 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
 #auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; }
 :root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, #000); }
 
+/* A caixa do termo de conduta não herda a largura/altura dos campos de texto
+   (mesma régua da .dia-check): caixinha de 1.25rem ao lado do texto, na mesma linha. */
+#auth-form .auth-termo { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.2rem 0 0;
+  text-transform: none; letter-spacing: 0; font: 400 var(--fs-md)/1.4 var(--texto); color: var(--tinta); cursor: pointer; }
+#auth-form .auth-termo input[type="checkbox"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
+  margin: 0.1rem 0 0; padding: 0; border: 0; accent-color: var(--carmim); }
+
 /* Cabeçalho no celular: nada empurra a tela para o lado; o que não cabe quebra a linha e o
    aviso da aventura fica em até três linhas com reticências (o texto completo no title). */
 #lobby .topo > *, #lobby .pendencia > * { min-width: 0; }
@@ -2779,24 +2787,14 @@ dialog.loja .loja-moedas { display: flex; flex-wrap: nowrap; align-items: center
 dialog.loja .loja-moeda-chip { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
 dialog.loja .loja-moeda-chip[hidden] { display: none; }
 dialog.loja .loja-moeda-chip small { font: italic var(--fs-min)/1.15 var(--titulo-italico); color: var(--tinta-suave); }
-dialog.loja .loja-saldo { margin-top: 0; }
-dialog.loja .loja-saldo-runas {
-  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.35rem; border-radius: 999px;
-  border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu)); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
-  color: var(--fixo-pergaminho-escuro); font: 400 var(--fs-md)/1 var(--texto); font-variant-numeric: lining-nums;
-}
-dialog.loja .loja-saldo-runas::before {
-  content: ""; width: 2rem; height: 2rem; flex: none; background: url("/static/art/moeda-runa.svg") center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
-}
-dialog.loja .loja-moeda-chip .loja-saldo, dialog.loja .loja-moeda-chip .loja-saldo-runas { transition: box-shadow 150ms ease-out; }
-dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="diamantes"] .loja-saldo,
-dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="runas"] .loja-saldo-runas {
+dialog.loja .loja-moeda-chip .moeda-saldo { transition: box-shadow 150ms ease-out; }
+dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="diamantes"] .moeda-saldo,
+dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="runas"] .moeda-saldo {
   box-shadow: 0 0 0 2px var(--ouro), inset 0 1px 0 rgb(255 236 190 / 10%); font-weight: 600;
 }
 dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="runas"],
 dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="diamantes"] { filter: saturate(0.55); }
-dialog.loja .loja-moeda-mudou .loja-saldo-runas::before { animation: loja-runa-gira 700ms ease-out; }
+dialog.loja .loja-moeda-mudou .moeda-saldo::before { animation: loja-runa-gira 700ms ease-out; }
 
 /* 1c — aventura ou duelo: aviso em destaque no topo, prévia do comerciante e as abas de Runas escondidas. */
 dialog.loja .loja-aviso-aventura {
@@ -2845,10 +2843,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
      some (fica ícone + saldo + "?") pra caber sem empilhar. */
   dialog.loja .loja-cabecalho { padding-top: 0.5rem; padding-bottom: 0.45rem; gap: 0.3rem 0.5rem; }
   dialog.loja .loja-cabecalho-titulo { flex-wrap: nowrap; gap: 0.3rem 0.55rem; }
-  dialog.loja .loja-moeda-nome { display: none; }
   dialog.loja .loja-cabecalho h2 { font-size: var(--fs-2xl); }
-  dialog.loja .loja-saldo, dialog.loja .loja-saldo-runas { min-height: 2.25rem; padding-right: 0.7rem; font-size: var(--fs-base); gap: 0.35rem; }
-  dialog.loja .loja-saldo::before, dialog.loja .loja-saldo-runas::before { width: 1.6rem; height: 1.6rem; }
   /* Só a nota da moeda em destaque; a outra fica só com o saldo. */
   dialog.loja[data-moeda="diamantes"] .loja-moeda-chip[data-moeda="runas"] small,
   dialog.loja[data-moeda="runas"] .loja-moeda-chip[data-moeda="diamantes"] small { display: none; }
@@ -2858,8 +2853,8 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   dialog.loja .loja-aviso-aventura { padding: 0.55rem 0.9rem 0.65rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog.loja .loja-moeda-mudou .loja-saldo-runas::before, .gravura .loja-ajuda-resumo::before { animation: none; transition: none; }
-  dialog.loja .loja-moeda-chip .loja-saldo, dialog.loja .loja-moeda-chip .loja-saldo-runas { transition: none; }
+  dialog.loja .loja-moeda-mudou .moeda-saldo::before, .gravura .loja-ajuda-resumo::before { animation: none; transition: none; }
+  dialog.loja .loja-moeda-chip .moeda-saldo { transition: none; }
 }
 
 /* 2a — boneco com tamanho fixo: a silhueta fica parada na troca; só o ícone do espaço anima. */

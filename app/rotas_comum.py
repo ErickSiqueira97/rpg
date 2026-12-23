@@ -184,13 +184,12 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     else:
         return _erro(400, "oponente", "Oponente desconhecido.")
     result = fight(left, right, f"{user.id}|{clock()}|{kind}|{opponent}|{level}", difficulty)
-    # Treino e Arena só simulam a luta para medir a ficha (balanceamento): nenhum dos dois dá XP (pedido do Erick, 15/12).
+    # A Arena só simula a luta para medir a ficha (balanceamento) e não dá XP (pedido do Erick, 15/12). O Treino
+    # jogável (Pátio, app/treino_patio.py) é turno a turno e também não dá nada permanente.
     sheet = dict(character.sheet or {})
     gained = 0
     store.record_fight(user.id, character.sheet or sheet, opponent, result["vencedor"], kind, clock())
     lines = list(result["linhas"])
-    if body.get("aula"):
-        lines.insert(0, "Aula: CA (Classe de Armadura) é o valor que um ataque precisa alcançar; o bônus de ataque é somado ao d20; acertando, o dano reduz os PV. Abaixo da metade dos PV, quem luta defende em vez de atacar.")
     return {
         "vencedor": result["vencedor"],
         "rodadas": result["rodadas"],
@@ -774,13 +773,15 @@ def _signed_detail(value: int) -> str:
 
 
 def _public_character(character, store: Store | None = None) -> dict:
+    from app.genero import classe_no_genero
+
     sheet = character.sheet or {}
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
     return {
         "id": character.id,
         "nome": character.name,
         "origem": character.origin,
-        "arquetipo": character.archetype,
+        "arquetipo": classe_no_genero(character.archetype, sheet),  # "Devota" (reteste do Bambu, 22/12)
         "conceito": character.concept,
         "atributos": character.attributes,
         "vida": vida_max,

@@ -17,12 +17,13 @@ Efeitos:
 - {"tipo": "revide"}                             2d10 de fogo em quem feriu (Revide do Rancor, Lote M2)
 - {"tipo": "engolir"}                            Vigor ou a ação especial não sai (Palavra Engolida, Lote M4)
 
-De onde vêm: sheet["reacoes"] (habilidades, linhagem) e técnicas preparadas de modo "reacao".
+De onde vêm: sheet["reacoes"] (habilidades, linhagem) e técnicas preparadas de modo "reacao" e pergaminhos de reação já lidos.
 O conteúdo (Escudo de Tinta, Resposta de Aço, Marca de Linhagem) entra nas Etapas 1 a 3.
 """
 
 from __future__ import annotations
 
+from app.engine import pergaminhos
 from app.engine.tipos import como_dict, pe_atual
 
 EVENTOS = ("ao_ser_atingido", "inimigo_errou", "ao_ser_ferido", "inimigo_especial")
@@ -95,6 +96,8 @@ def conhecidas(sheet: dict, world: dict | None = None) -> list[tuple[str, dict]]
     for rid in sheet.get("reacoes") or []:
         if rid in REACOES:
             saida.append((rid, {**REACOES[rid], "id": rid}))
+    # Pergaminho de reação já lido (app/engine/pergaminhos.py): antes do deck, porque não custa PE.
+    saida.extend(pergaminhos.reacoes_prontas(world))
     for tid in deck(sheet):
         tecnica = como_dict(TECNICAS.get(tid))
         rid = (tecnica.get("efeito") or {}).get("reacao")
@@ -145,6 +148,7 @@ def pagar(world: dict, sheet: dict, chave: str, definicao: dict, *, now: int | N
     from app.engine import turno, usos
 
     turno.gastar(world, "reacao", definicao.get("nome") or chave)
+    pergaminhos.reacao_disparou(world, chave)
     limite = definicao.get("usos")
     if limite:
         usos.gastar(world, sheet, "reacao:" + chave, limite["limite"], limite["periodo"], now=now)

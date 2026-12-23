@@ -106,13 +106,20 @@ def test_portoes_por_camada():
 
 
 def test_flag_desligada_nao_muda_nada(monkeypatch):
-    monkeypatch.delenv("FEATURE_ARVORE", raising=False)
+    # Desde a virada (PR6), desligar é explícito: sem a variável, a Árvore está ligada.
+    monkeypatch.setenv("FEATURE_ARVORE", "0")
     sheet, satchel = ficha(nivel=5), {"inventario": ["Poção de Cura"]}
     copia = json.loads(json.dumps(sheet))
     assert arvore_ligada() is False
     saida = migrar_se_ligada(sheet, satchel)
     assert saida["sheet"] is sheet and saida["satchel"] is satchel and saida["relatorio"] is None
     assert sheet == copia and "arvore" not in sheet
+
+
+def test_flag_ligada_por_padrao_desde_a_virada(monkeypatch):
+    monkeypatch.delenv("FEATURE_ARVORE", raising=False)
+    assert arvore_ligada() is True
+    assert migrar_se_ligada(ficha(), {})["relatorio"]["usaTecnicas"] is True
 
 
 def test_flag_ligada_pelo_ambiente_ou_pelas_configuracoes(monkeypatch):
@@ -212,7 +219,7 @@ def test_teto_pequeno_piso_14_excedente_vira_pergaminho_na_mochila():
     nova, mochila, rel = saida["sheet"], saida["satchel"], saida["relatorio"]
     assert rel["teto"] == 14 and rel["nosDeHeranca"] == 14 and len(nova["arvore"]["nos"]) == 14
     _confere_caminhos(nova)
-    # Nada some: o que não coube está na mochila como pergaminho, e o pergaminho ensina a mesma técnica.
+    # Nada some: o que não coube está na mochila como pergaminho de herança, que ensina a mesma técnica.
     perdidas = set(rel["perdidas"])
     assert perdidas and perdidas == {p["id"] for p in rel["pergaminhos"]}
     assert set(utilizaveis(nova)) | perdidas == set(antes)
@@ -220,7 +227,7 @@ def test_teto_pequeno_piso_14_excedente_vira_pergaminho_na_mochila():
     for pergaminho in rel["pergaminhos"]:
         assert pergaminho["destino"] == "mochila" and pergaminho["item"] in mochila["inventario"]
         definicao = item_por_id(descrever(pergaminho["item"])["id"])
-        assert definicao["mecanica"]["ensina"] == pergaminho["id"]
+        assert definicao["mecanica"] == {"ensina": pergaminho["id"], "heranca": True}
 
 
 def test_teto_grande_pr_mais_11():

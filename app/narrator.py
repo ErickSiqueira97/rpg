@@ -24,6 +24,7 @@ from app.llm import (
 )
 from app import diario_guilda, reputacao, retorno
 from app.moderation import fade_to_black
+from app.genero import ajustar as ajustar_genero
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
@@ -247,7 +248,8 @@ class Narrator:
             yield GameEvent("erro", JA_COMECOU, 400)
             return
         mission = mission_by_id(memory.get("roteiroId"))
-        script_text = format_script(mission) if mission else ""
+        # O roteiro foi escrito para "o protagonista": com a heroína, o narrador o lê no feminino (reteste do Bambu).
+        script_text = ajustar_genero(format_script(mission), character.sheet) if mission else ""
         if memory["mundo"].get("campanha"):
             script_text += "\n" + formatar_campanha(memory["mundo"]["campanha"])
         player_text = None
@@ -265,7 +267,7 @@ class Narrator:
             player_text = TEXTO_ENCERRAR
             action = f"<acao_do_jogador>\n{player_text}\n</acao_do_jogador>"
         elif abertura:
-            action = opening_command(mission)
+            action = ajustar_genero(opening_command(mission), character.sheet)
         else:
             player_text = " ".join((texto or "").split())
             if not player_text:

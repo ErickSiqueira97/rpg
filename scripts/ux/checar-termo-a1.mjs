@@ -15,6 +15,12 @@ const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/telas-ci/termo";
 fs.mkdirSync(out, { recursive: true });
 
+// Espera pela condição, não pelo relógio (fase checadores-espera): prazo generoso que só pesa quando algo está errado;
+// estourado, o roteiro segue e a asserção de sempre decide.
+const PRAZO = 45000;
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+const montado = () => document.querySelector("#lobby")?.hidden === false;
+
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
 async function api(caminho, corpo, token) {
@@ -47,22 +53,25 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     if (corpo.termo) corpo.termo.pendente = false;
     await rota.fulfill({ response: resposta, json: corpo });
   });
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   let recarregou = 0;
-  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  // Sem esperar o "load" (todas as artes); pronto é o jogo montado (o lobby à mostra).
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO }); await esperar(p, montado);
   p.on("framenavigated", (f) => { if (f === p.mainFrame()) recarregou++; });
   ok(!(await p.locator("dialog.termo[open]").count()), `${tag} entrada: sessão "velha" não vê o modal no login`);
-  const pousou = await p.locator("#lobby").waitFor({ timeout: 8000 }).then(() => true, () => false);
+  const pousou = await p.locator("#lobby").waitFor({ timeout: PRAZO }).then(() => true, () => false);
   ok(pousou && await p.locator("#jogo").isHidden(), `${tag} entrada: com missão salva, pousa no saguão`);
   await p.evaluate((id) => abrirSaga(id), saga.id);
-  await p.waitForTimeout(800);
+  await esperar(p, () => document.querySelector("#jogo")?.checkVisibility()
+    && Boolean(document.querySelector("#comecar:not([hidden])") || document.querySelector("#acao button[type=submit]")));
+  await p.waitForTimeout(800);  // a mesa assenta (dicas do primeiro turno) antes do clique, como antes
   await p.evaluate(() => document.querySelector("#dicas-primeiro-turno-ok")?.click());
 
   // 1) Primeira ação: o modal aparece na hora, sem recarregar.
   await p.evaluate(() => (document.querySelector("#comecar:not([hidden])") || document.querySelector("#acao button[type=submit]")).click());
-  const apareceu = await p.locator("dialog.termo[open]").waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const apareceu = await p.locator("dialog.termo[open]").waitFor({ timeout: PRAZO }).then(() => true, () => false);
   ok(apareceu, `${tag} 1ª ação: o modal do termo abre na hora`);
   await p.screenshot({ path: `${out}/modal-${tag}.png` });
 
@@ -79,9 +88,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
 
   // 3) O botão do aviso abre o termo; aceitar destrava a mesma ação.
   await p.locator("#acao-aviso button.acao-tentar").click();
-  await p.locator("dialog.termo[open]").waitFor({ timeout: 5000 });
+  await p.locator("dialog.termo[open]").waitFor({ timeout: PRAZO });
   await p.locator("dialog.termo[open] button", { hasText: "Li e aceito" }).click();
-  const narrou = await p.waitForFunction(() => document.querySelector("#log .prosa, #log .narrador"), null, { timeout: 15000 }).then(() => true, () => false);
+  const narrou = await p.waitForFunction(() => document.querySelector("#log .prosa, #log .narrador"), null, { timeout: PRAZO }).then(() => true, () => false);
   ok(narrou, `${tag} depois do aceite, a ação segue e o narrador responde`);
   ok(!(await p.locator("#termo-aviso").count()), `${tag} o aviso fixo sai depois do aceite`);
   const eu = await api("/api/eu", null, token);

@@ -75,7 +75,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
               profile: str) -> list[str]:
     from app.engine import antimagia, magias_m4
     from app.engine.acao_comum import _save_bonus
-    from app.engine.acao_vida import _apply_damage, _character_resistances
+    from app.engine.acao_vida import _apply_damage, _character_resistances, teto_do_golpe
     from app.engine.combat import apply_resistance
 
     nome = str(inimigo.get("nome") or "O inimigo")
@@ -96,6 +96,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
         bruto = max(1, sum(roll_die(rng, lados) for _ in range(qtd)) + int(especial.get("danoMod") or 0))
         tipo = str(especial.get("tipoDano") or inimigo.get("tipoDano") or "contundente")
         dano = apply_resistance(bruto // 2 if passou else bruto, tipo, _character_resistances(sheet, world))
+        dano, _cortou = teto_do_golpe(world, dano)  # anti-one-shot da mesa que o declara (o Krampus)
         vida_antes = int(world.get("vida") or 0)
         _apply_damage(world, dano, mode=mode, profile=profile, crit=False, sheet=sheet)
         # Fase 2, Prompt 1: se a Inspiração rerrolar e passar, volta a diferença para a metade (só o que saiu da vida).
