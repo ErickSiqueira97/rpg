@@ -1,0 +1,58 @@
+# Bot do Discord: a voz da call não depende do mute do jogo
+
+Documento vivo da frente (fonte da verdade do andamento). Branch `caju/bot-voz-mute`, base `main` `1841c52`.
+Relato do Erick (22/12 16:16, prova viva): "testado e funcionando, único problema que se eu mutar o som do meu
+jogo, ele não sai no discord". Sem push nem PR por esta sessão: a mesa publica e sobe a imagem do bot.
+
+## Diagnóstico (causa raiz)
+
+As três hipóteses do pedido, conferidas no código dos dois lados (`app/` e `bot-discord/`, que é a mesma
+base do `~/workspace/orquestracao-claude/discord-bot`, só mais nova):
+
+- **(a) flag de som/voz salva no servidor: não existe.** `somMudo` (botão "Silenciar os sons") e `voz.ligada`
+  (alto-falante do narrador) vivem só em `/api/eu/preferencias`; nem `app/rotas_bot.py`, nem
+  `GrupoService.narracao_desde`, nem `Vozes.falar` leem preferência de jogador nenhum.
+- **(b) fila de narração só com a voz ligada: não existe.** As mensagens `role='narrador'` são gravadas pelo
+  servidor no fim do turno (`app/grupo_narracao.py`), com ou sem voz no navegador.
+- **(c) o cliente alimenta o áudio do bot: é esta, de forma indireta.** O navegador não encaminha áudio, mas
+  é ele quem deixa a voz do servidor **pronta** para o bot:
+  1. Com a voz ligada (padrão Kokoro + Santa, velocidade 1), o navegador recebe a narração ao vivo e pede
+     `POST /api/voz/falar` frase a frase **antes** de o bot consultar a mesa (o bot só lê a mensagem final,
+     a cada 2,5 s). A frase neutra sai com a mesma chave do bot (`kokoro|santa_narrador|1.00|1.00|texto`),
+     então o bot pega o MP3 pronto do cache do servidor: instantâneo, sem CPU **e sem gastar cota** — o
+     cache responde antes de `Vozes._gastar`.
+  2. Com o som do jogo mutado, ninguém aquece nada: o bot paga cada frase sozinho. Aí aparecem dois pontos
+     frágeis que o navegador escondia:
+     - **a primeira síntese fria trava.** Prova em produção (22/12 ~21:50 BRT, frase inédita pela rota do
+       bot): o primeiro pedido Kokoro ficou **mais de 60 s sem resposta**, e pedidos triviais logo atrás
+       esperaram 41 s (o servidor inteiro parado enquanto o Kokoro carregava). O bot desiste em 45 s
+       (`aiohttp` total) e **pula a frase em silêncio** (`frase pulada` só no log). Depois de quente, a mesma
+       rota respondeu 200 em 1,6–3,1 s.
+     - **a cota do bot é a de um jogador (40.000 caracteres/dia, dia UTC).** Com o navegador ligado quase
+       nada era cobrado do `bot-discord`; mutado, a sessão inteira é cobrada dele. Uma sessão longa estoura
+       e, dali até 21:00 BRT (meia-noite UTC), toda frase vira 429 → pulada em silêncio.
+  Resultado: com o jogo mutado, o bot fica mudo ou falha aos pedaços, sem aviso nenhum na call.
+
+Ressalva honesta: daqui não há acesso aos logs do bot em produção. Se mesmo depois desta correção o bot
+seguir mudo com o jogo mutado, o próximo suspeito é o áudio do navegador vazando pelo microfone do Erick
+para a call (o que se ouvia seria o navegador, não o bot): confira o anel verde do bot no Discord.
+
+## Correção
+
+A voz do bot obedece só ao estado do próprio bot (`!narrar`/`!calar`):
+
+1. Servidor: a cota do bot é dele, separada da dos jogadores (`RPG_VOZ_LIMITE_DIA_BOT`, padrão bem maior),
+   para não depender do cache que o navegador paga.
+2. Bot: a síntese espera o tempo do Kokoro frio e tenta de novo em erro passageiro (timeout, 502, 503
+   `voz_baixando`) em vez de pular a frase; `!narrar` aquece a voz antes de dizer "Narrando" e avisa na
+   call se a voz do jogo não respondeu.
+3. O pipeline (ler a mesa → frases → MP3 na fila) sai do `bot.py` para `narracao.py`, sem discord.py, para
+   o teste rodar o caminho real contra o app.
+
+## Passos
+
+- [x] 0. Diagnóstico nos dois lados + prova em produção (acima).
+- [ ] 1. Servidor: cota própria do bot + testes.
+- [ ] 2. Bot: `narracao.py` (pipeline testável), espera/retentativa e aquecimento no `!narrar`.
+- [ ] 3. Testes: "som mutado no jogo + `!narrar` ⇒ áudio sai" e "`!calar` ⇒ nada sai".
+- [ ] 4. Verificação: testes focados, `ruff`, `scripts/catraca.py`; README do bot; `RESUMO.md`.
