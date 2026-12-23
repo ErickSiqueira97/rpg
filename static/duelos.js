@@ -211,11 +211,20 @@
 
   // Fase 4 (T, duelo ao vivo): abrir a aba Duelos confere a lista na hora. Antes, com a página já aberta, um
   // convite novo só aparecia na próxima volta do vigia (até 1 minuto), mesmo trocando de aba.
+  // No máximo uma conferência por segundo; o pedido que cai dentro desse 1 s fica para o fim dele (um só), em vez de
+  // ser descartado — descartado, quem saía e voltava rápido à aba ficava até 1 minuto sem ver o convite novo.
   let conferidoEm = 0;
-  document.querySelector("#tela-tab-duelos")?.addEventListener("click", () => {
-    if (!token || Date.now() - conferidoEm < 1000) return;
+  let conferenciaAdiada = null;
+  function conferirDuelos() {
+    if (!token) return;
     conferidoEm = Date.now();
     carregar().catch(() => {});
+  }
+  document.querySelector("#tela-tab-duelos")?.addEventListener("click", () => {
+    if (!token) return;
+    const falta = 1000 - (Date.now() - conferidoEm);
+    if (falta <= 0) { conferirDuelos(); return; }
+    if (!conferenciaAdiada) conferenciaAdiada = setTimeout(() => { conferenciaAdiada = null; conferirDuelos(); }, falta);
   });
 
   // Com a página aberta e visível, confere os duelos a cada minuto (só lê; não gasta turno).

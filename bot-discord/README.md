@@ -44,10 +44,21 @@ bot para o `start` definitivo é um host com saída direta — o natural é o **
 2. Cada narração nova é quebrada em frases (`frases.py`, o mesmo espírito do `static/voz.js`) e cada
    frase vira um MP3 pela rota de voz do jogo (`POST /api/bot/voz/falar`) — o mesmo motor e a mesma
    voz que o navegador usa, sem ocupar assento na mesa e sem gastar a cota de voz de nenhum jogador
-   (a cota é do usuário interno `bot-discord`).
+   (a cota é do usuário interno `bot-discord`, própria: `RPG_VOZ_LIMITE_DIA_BOT` no servidor,
+   padrão 400.000 caracteres/dia).
 3. Os MP3 entram numa fila e tocam **um por vez, na ordem** — turno não atropela turno.
 
 Ao ligar (`!narrar`), ele começa **de agora**: o que a mesa narrou antes dele entrar não é relido.
+Antes da primeira narração ele fala a frase de chegada ("O narrador chegou à mesa."): ela acorda a voz
+do servidor (a primeira síntese fria do Kokoro passou de 60 s em produção) e prova na call que quem
+fala é o bot. Se a voz não responder, o `!narrar` avisa no chat.
+
+**A voz da call obedece só ao `!narrar`/`!calar`.** Som, volume ou voz do navegador de qualquer
+jogador — nem do anfitrião — não calam o bot. Até 22/12 calavam de forma indireta: com a voz ligada, o
+navegador pedia cada frase antes do bot e deixava o MP3 pronto no cache do servidor; com o jogo
+mutado, o bot pagava a síntese fria sozinho, estourava o tempo e pulava a frase em silêncio. Agora a
+voz espera até 120 s e tenta de novo no erro passageiro (tempo, rede, 5xx, voz baixando); 4xx (cota,
+frase inválida) pula a frase sem insistir, com `frase pulada` no log.
 
 ## Deploy no EasyPanel (VPS) — a casa definitiva do bot
 
@@ -147,6 +158,8 @@ gravada depois da partida do cursor.
 ## Arquivos
 
 - `bot.py` — o bot (comandos, entrada na call, fila de reprodução);
+- `narracao.py` — o pipeline sem Discord (mesa → frases → MP3 na fila, retentativa e aquecimento);
+  testado no jogo por `tests/test_bot_narracao.py`;
 - `jogo.py` — o cliente das rotas do bot no jogo;
 - `frases.py` — a quebra da narração em frases para a fala;
 - `prova.py` — a prova do pipeline sem o Discord;

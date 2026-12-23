@@ -1244,9 +1244,10 @@ body > .barra-superior .aparencia > summary::before {
 #lobby .inventario .inv-grade > * { height: 100%; min-height: 7.25rem; box-sizing: border-box; }
 #lobby .inventario .inv-celula { align-content: center; }
 #lobby .inventario .inv-celula-nome { width: 100%; }
-/* Espaços do boneco: mesma altura, ícone e rótulo centralizados, rótulo inteiro (quebra, não corta). */
+/* Espaços do boneco: mesma altura, ícone e rótulo centralizados, nome em até duas linhas e inteiro no detalhe. */
 #cidade-inventario .inv-palco .inv-espaco { display: grid; justify-items: center; align-content: center; gap: 0.2rem; box-sizing: border-box; }
-#cidade-inventario .inv-palco .inv-espaco-rotulo { max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; hyphens: none; line-height: 1.1; }
+#cidade-inventario .inv-palco .inv-espaco-rotulo { min-width: 0; max-width: 100%; white-space: normal; overflow: hidden; overflow-wrap: anywhere; hyphens: none; line-height: 1.1; max-height: 2.2em; }
+#cidade-inventario .inv-detalhes .inv-det-nome { overflow-wrap: anywhere; }
 @media (max-width: 40rem) {
   #cidade-inventario .inv-palco[data-boneco="pe"] { grid-auto-rows: 1fr; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { height: 100%; }

@@ -12,7 +12,9 @@ respondem 404 — é como se o bot não existisse.
   o bot passa a acompanhar por ele, e a partida não emudece quando o link vence (24 h). Código que não é de
   mesa nenhuma, vencido ou de sala fechada: o mesmo 404 neutro de mesa inexistente.
 - ``POST /api/bot/voz/falar``: a mesma síntese de ``/api/voz/falar`` (app/voz_servidor.py), cobrada na
-  cota diária do usuário interno ``bot-discord`` — a voz da call é a voz do jogo, com o mesmo motor.
+  cota diária do usuário interno ``bot-discord`` — a voz da call é a voz do jogo, com o mesmo motor. A cota
+  do bot é dele (``RPG_VOZ_LIMITE_DIA_BOT``), não a de um jogador: nada aqui lê o som ou a voz de jogador
+  nenhum, e com o jogo mutado o bot paga cada frase sozinho (sem o cache que o navegador aquecia).
 """
 
 from __future__ import annotations
