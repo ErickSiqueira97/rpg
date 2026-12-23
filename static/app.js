@@ -1,3 +1,8 @@
+// Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+function rotuloRunas(n) {
+  return n + (Number(n) === 1 ? " Runa" : " Runas");
+}
+
 const statusEl = document.querySelector("#status");
 const authEl = document.querySelector("#auth");
 const lobbyEl = document.querySelector("#lobby");
@@ -1626,8 +1631,8 @@ function renderizarLojaRunas() {
     aoComprar: async (oferta) => {
       const ok = await rpgConfirmar({
         titulo: "Comprar " + rpgInventario.pecas.rotulo(oferta.nome) + "?",
-        texto: "Custa " + oferta.preco + " Runas. Você fica com " + (cidadeData.runas - oferta.preco) + ".",
-        confirmar: "Comprar por " + oferta.preco + " Runas",
+        texto: "Custa " + rotuloRunas(oferta.preco) + ". Você fica com " + (cidadeData.runas - oferta.preco) + ".",
+        confirmar: "Comprar por " + rotuloRunas(oferta.preco),
         cancelar: "Voltar à loja",
       });
       if (!ok) return;
@@ -2501,7 +2506,7 @@ function atualizarHudMoedas() {
   }
   const elDiamantes = document.querySelector("#hud-diamantes");
   const diamantes = elDiamantes.dataset.valor != null ? elDiamantes.dataset.valor : elDiamantes.textContent;
-  document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + runas + " Runas" : ""));
+  document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + rotuloRunas(runas) : ""));
 }
 async function carregarHudDiamantes() {
   try {
@@ -2898,7 +2903,7 @@ function renderizarTecnicas(data) {
     kit: () => acaoTecnica("/kit-poderes", {}),
     treinar: async (instrutor, aula, nome) => {
       const ok = window.rpgConfirmar
-        ? await rpgConfirmar({ titulo: "Treinar " + aula.nome + "?", texto: nome + " cobra " + aula.preco + " Runas pela aula.", confirmar: "Treinar · " + aula.preco, cancelar: "Agora não" })
+        ? await rpgConfirmar({ titulo: "Treinar " + aula.nome + "?", texto: nome + " cobra " + rotuloRunas(aula.preco) + " pela aula.", confirmar: "Treinar · " + aula.preco, cancelar: "Agora não" })
         : true;
       if (!ok) return;
       await acaoTecnica("/instrutor", { instrutor, poder: aula.id, chave: "aula-" + instrutor + "-" + aula.id + "-" + Date.now() });
@@ -4453,8 +4458,7 @@ async function abrirSaga(id, opcoes = {}) {
 
 function textoObjetivo(data) {
   if (!data || !data.objetivo) return "";
-  const status = data.objetivoStatus && data.objetivoStatus !== "ativa" ? data.objetivoStatus + " — " : "";
-  let line = "Objetivo: " + status + data.objetivo;
+  let line = rotuloObjetivo(data.objetivoStatus) + ": " + data.objetivo;
   if (data.objetivoOriginal && data.objetivoOriginal !== data.objetivo) {
     line += " (fim do roteiro: " + data.objetivoOriginal + ")";
   }
@@ -5772,6 +5776,12 @@ function consequenciasDoTurno(antes, depois) {
   return lista;
 }
 
+// Auditoria de UX (A11): "Objetivo cumprido: …" em vez de "Objetivo (concluída): …" ou "concluida — …".
+function rotuloObjetivo(status) {
+  return ({ concluida: "Objetivo cumprido", falhou: "Objetivo não cumprido", abandonada: "Objetivo deixado para trás",
+    desviada: "Novo objetivo" })[status] || "Objetivo";
+}
+
 function rotuloStatusMissao(status) {
   return ({ ativa: "em andamento", concluida: "concluída", falhou: "falhou", abandonada: "abandonada", desviada: "desviada do roteiro" })[status] || status;
 }
@@ -5896,11 +5906,10 @@ function estadoDoInimigo(vida, maximo) {
 function atualizarCena(mundo, resumo) {
   if (!mundo) return;
   const lugar = mundo.local || mundo.lugar || "";
-  const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? mundo.runas + " runas" : ""].filter(Boolean);
+  const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? rotuloRunas(mundo.runas) : ""].filter(Boolean);
   document.querySelector("#cena-local").textContent = (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
   const objetivo = document.querySelector("#cena-objetivo");
-  const status = mundo.objetivoStatus && mundo.objetivoStatus !== "ativa" ? " (" + rotuloStatusMissao(mundo.objetivoStatus) + ")" : "";
-  objetivo.textContent = mundo.objetivo ? "Objetivo" + status + ": " + mundo.objetivo : "";
+  objetivo.textContent = mundo.objetivo ? rotuloObjetivo(mundo.objetivoStatus) + ": " + mundo.objetivo : "";
 
   // HUD da missão: Vida, PE e XP como medidores com número grande, e as condições em selos.
   // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").
@@ -6875,8 +6884,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
 
 function textoObjetivo(data) {
   if (!data || !data.objetivo) return "";
-  const status = data.objetivoStatus && data.objetivoStatus !== "ativa" ? data.objetivoStatus + " — " : "";
-  let line = "Objetivo: " + status + data.objetivo;
+  let line = rotuloObjetivo(data.objetivoStatus) + ": " + data.objetivo;
   if (data.objetivoOriginal && data.objetivoOriginal !== data.objetivo) {
     line += " (fim do roteiro: " + data.objetivoOriginal + ")";
   }

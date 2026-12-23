@@ -297,7 +297,7 @@ def texto_do_rumo(world: dict) -> str:
 
     if em_desfecho(world):
         marco = marco_final_pendente(world) or {}
-        return f"Rumo: só falta decidir. {marco.get('rotulo') or 'A decisão final'}: diga o que o protagonista faz."
+        return f"Rumo: só falta decidir. {marco.get('rotulo') or 'A decisão final'}: a escolha é sua."
     from app.engine.apresentacao import cita_desconhecido
 
     # A dica cita o NPC pelo nome: só vale para quem a narração já apresentou.

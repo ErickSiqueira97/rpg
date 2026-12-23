@@ -71,7 +71,7 @@ HORTO = MissionScript(
         ("destinoDoNinho", {
             "opcoes": ("Lacrar a bica e deixar a ninhada sumir", "Mudar o ninho para o riacho de cor fora do horto",
                        "Entregar a ninhada aos aquarelistas para estudo"),
-            "como": "diga o que o protagonista faz com o ninho",
+            "como": "decida o que fazer com o ninho",
         }),
     ),
     # A dica de Dalva diz "pedir": conversa comum não rola teste (app/engine/testes.py), e sem teste não há pista.
@@ -266,7 +266,7 @@ NINHO = MissionScript(
         ("destinoDoNucleo", {
             "opcoes": ("Quebrar e fechar a masmorra", "Lacrar para a Ordem do Limiar estudar",
                        "Levar um fragmento para a Guilda"),
-            "como": "diga o que o protagonista faz com o núcleo",
+            "como": "decida o que fazer com o núcleo",
         }),
     ),
     # A dica dos bichos diz "sem ser visto": só andar atrás deles é ação comum, que não rola teste

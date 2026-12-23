@@ -8,6 +8,7 @@ o narrador só conta a cena da escolha que o motor já registrou.
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 import re
 import unicodedata
 
@@ -126,7 +127,7 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
     runas = min(RUNAS_MAX, int(efeito.get("runas") or 0))
     if runas:
         world["runasDaEscolha"] = runas
-        linhas.append(f"+{runas} Runas na conclusão, por esta escolha.")
+        linhas.append(f"+{rotulo_runas(runas)} na conclusão, por esta escolha.")
     return linhas
 
 

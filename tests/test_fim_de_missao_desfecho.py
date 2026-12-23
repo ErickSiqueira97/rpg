@@ -167,7 +167,7 @@ def test_tela_recebe_decisao_final_sem_campos_internos():
     assert publico["decisaoFinal"]["ativa"] is True and publico["decisaoFinal"]["podeEncerrar"] is False
     assert "fase" not in publico and "turnosDesfecho" not in publico
     marco = next(m for m in publico["marcosConclusao"] if m["id"] == "destinoDoLivro")
-    assert marco["como"] == "diga o que o protagonista faz com o livro-caixa"
+    assert marco["como"] == "decida o que fazer com o livro-caixa"
     assert "decisaoFinal" not in mundo_publico(_sal(desfecho_ligado=False))
 
 

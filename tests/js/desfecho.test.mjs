@@ -10,7 +10,7 @@ const NO_DESFECHO = {
   decisaoFinal: {
     ativa: true,
     decisao: "Destino do livro decidido",
-    como: "diga o que o protagonista faz com o livro-caixa",
+    como: "decida o que fazer com o livro-caixa",
     opcoes: [
       { rotulo: "Devolver o livro à Guilda do Sal", texto: "Decido: devolver o livro à Guilda do Sal." },
       { rotulo: "Entregar o livro à guarda", texto: "Decido: entregar o livro à guarda." },
@@ -53,7 +53,7 @@ test("o botão de encerrar só aparece quando o servidor libera", () => {
 test("painel Missão: 'Falta: rótulo — como' no marco final do desfecho e nos marcos da recusa", () => {
   const final = { id: "destinoDoLivro", rotulo: "Destino do livro decidido", tipo: "final" };
   assert.equal(desfecho.faltaDoMarco(NO_DESFECHO, final),
-    "Falta: Destino do livro decidido — diga o que o protagonista faz com o livro-caixa");
+    "Falta: Destino do livro decidido — decida o que fazer com o livro-caixa");
   const recusa = { decisaoFinal: { ativa: false, falta: ["Suspeito superado"] } };
   assert.equal(desfecho.faltaDoMarco(recusa, { id: "suspeitoVencido", rotulo: "Suspeito superado", tipo: "inimigo" }),
     "Falta: Suspeito superado");

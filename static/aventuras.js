@@ -12,6 +12,11 @@
 // cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
 // travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
+// Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+function rotuloRunas(n) {
+  return n + (Number(n) === 1 ? " Runa" : " Runas");
+}
+
 const ESTILO = `
 #lobby .aventuras-achar { margin: 0 0 0.75rem; }
 #lobby .aventuras-achar > input { width: 100%; margin: 0; min-height: var(--toque, 2.75rem); }
@@ -165,7 +170,7 @@ const etapaFeita = (roteiro, marco) => ((missoesProgresso[roteiro] || {}).feitos
 
 function textoRecompensa(r, soItens) {
   const itens = ((r || {}).itens || []).filter(Boolean);
-  return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? r.runas + " Runas" : "", ...itens]).filter(Boolean).join(" + ");
+  return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? rotuloRunas(r.runas) : "", ...itens]).filter(Boolean).join(" + ");
 }
 
 function daMissao(m) {

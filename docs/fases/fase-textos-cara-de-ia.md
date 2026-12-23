@@ -11,7 +11,7 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
 - [x] A04 — sem emoji em texto narrado/capitular; glifo de escolha consequente; botão de som
 - [ ] A05 — origem de "A névoa se move e a cena espera a sua próxima ação." (veredito)
 - [x] A10 — login cru nunca no lugar do nome do herói
-- [ ] A11/A12 — plural e formato dos textos de sistema; objetivo do Diário
+- [x] A11/A12 — plural e formato dos textos de sistema; objetivo do Diário
 - [ ] A13 — ideias da cena nascem do contexto; genérica some
 - [ ] Provas: testes focados + vizinhos, ruff, catraca, roteiro no servidor falso antes/depois
 - [ ] RESUMO.md
@@ -45,3 +45,12 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
   Ficam com o login, de propósito (fora da ficção, por conta): lista de amigos/convidar amigo, "Jogaram com você"
   (adicionar amigo) e os atalhos de "desafiar de novo" que preenchem o campo de login do desafio.
   Ajuste colateral: o ícone SVG do som é defensivo (DOM mínimo dos testes da mesa não tem `createElementNS`).
+- **A11/A12 (commit 4).** Plural de verdade: `rotuloRunas` no front (Loja, Técnicas, Árvore, Aventuras, cena) e
+  `app.frases.plural/runas` no servidor (Árvore, Brado de Ferro, uso por missão, escolha, conclusão, retorno, instrutor,
+  recompensa pela cabeça, Diamantes, mesa). "derrota(s)", "pedido(s)", "convite(s)", "duelo(s)", "mesa(s)" resolvidos.
+  Loja: "12 itens à venda" / "24 de 214 com esses filtros (271 à venda nesta aba)" no lugar de "Mostrando 1 de 1 itens"
+  (a paginação em si é A30, layout, fora). "Objetivo cumprido: …" (e "não cumprido", "deixado para trás", "Novo
+  objetivo") no lugar de "Objetivo (concluída)" e do "concluida — " sem acento. Novidades: título e `<title>`.
+  A12: o `como` dos marcos ("diga o que o protagonista faz com X") virou "decida o que fazer com X" em todas as
+  missões, contratos, travessias, sagas, no pacote, nas entradas YAML do importador e nos JSON gerados (mesmo texto
+  nos dois); "Rumo: só falta decidir…: a escolha é sua."

@@ -5,6 +5,7 @@ Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve
 
 from __future__ import annotations
 
+from app.frases import plural
 import re
 
 from app.engine import condicoes as cond
@@ -482,7 +483,7 @@ def _skill_action(character, world: dict, sheet: dict, folded: str, action: str,
         living = _active_enemies(world)
         for enemy in living:
             cond.aplicar(enemy, "provocado", 1, fonte=str(world["heroiChave"]))
-        return [f"📣 Brado de Ferro: {len(living)} inimigo(s) provocado(s) por 1 rodada; só atacam você."]
+        return [f"📣 Brado de Ferro: {plural(len(living), 'inimigo provocado', 'inimigos provocados')} por 1 rodada; só atacam você."]
     found = re.search(r"\bordem de marcha\s+(para|a|ao)\s+(.+)", folded)
     if found and habs.tem(sheet, "comando"):
         if not campaign:

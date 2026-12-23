@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 import json
 import time
 from contextlib import asynccontextmanager
@@ -524,7 +525,7 @@ class NarracaoDaMesa:
             # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
             diamantes = int((pago.get("valores") or {}).get("diamantes") or 0)
-            ganhos = [linha_xp, f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
+            ganhos = [linha_xp, f"+{rotulo_runas(premio['runas'] + int((achado or {}).get('runas') or 0))}",
                       *([linha_diamantes({"valor": diamantes, "origem": ORIGEM_DIAMANTES["grupo"]})] if diamantes else []),
                       *[i["nome"] for i in itens_heroi], *([selo] if selo else []),
                       *([achado["nome"]] if achado and achado.get("nome") else [])]

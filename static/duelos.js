@@ -189,14 +189,14 @@
       const botao = $(sel);
       if (!botao) return;
       botao.dataset.pendente = urgentes ? String(urgentes) : "";
-      botao.setAttribute("aria-label", urgentes ? "Início, " + urgentes + " duelo(s) esperando você" : "Início");
+      botao.setAttribute("aria-label", urgentes ? "Início, " + urgentes + (urgentes === 1 ? " duelo esperando" : " duelos esperando") + " você" : "Início");
     });
   }
 
   // Aba Aventuras: mesa esperando você (convite ou a sua vez) é ação sua e mostra o número; sem isso, só o ponto.
   function contarAventurasNaAba() {
     const mesas = Number((document.querySelector('[data-contador="grupo"]') || {}).textContent || 0) || 0;
-    contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + " mesa(s) esperando você" : sagasLobby.length + " em andamento");
+    contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + (mesas === 1 ? " mesa esperando" : " mesas esperando") + " você" : sagasLobby.length + " em andamento");
     if (mesas) document.querySelector('[data-contador="aventuras"]').dataset.urgente = "true";
   }
 

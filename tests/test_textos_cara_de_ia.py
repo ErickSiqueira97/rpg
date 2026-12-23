@@ -186,3 +186,56 @@ def test_a10_mensagens_de_sistema_da_mesa_usam_o_heroi():
         montadas = re.findall(r'f"\{[a-z_]*\.username[^"]*"', fonte)
         assert not montadas, (arquivo, montadas)
     assert "self._nome_na_mesa(grupo[\"id\"], uid)" in _ler("app/grupo_votos.py")  # "Faltam:" da votação
+
+
+# --------------------------------------------------------------------------- A11/A12: textos de sistema
+def test_a11_plural_do_servidor():
+    from app.frases import plural, runas
+
+    assert runas(1) == "1 Runa" and runas(2) == "2 Runas" and runas(0) == "0 Runas"
+    assert plural(1, "ponto", "pontos") == "1 ponto" and plural(3, "ponto", "pontos") == "3 pontos"
+
+
+def test_a11_nenhum_parentese_de_plural_nos_textos_do_jogador():
+    """"derrota(s)", "ponto(s)", "inimigo(s) provocado(s)", "duelo(s)"…: sistema falando. Prompts do narrador não contam."""
+    arquivos = ["static/perfis.js", "static/amigos.js", "static/duelos.js", "static/loja.js", "app/arvore.py",
+                "app/engine/acao_fontes.py", "app/engine/effects.py"]
+    for arquivo in arquivos:
+        achados = [t for t in _textos_visiveis(_ler(arquivo)) if "(s)" in t]
+        assert not achados, (arquivo, achados)
+
+
+def test_a11_runas_com_plural_no_front():
+    for arquivo in ("static/app.js", "static/arvore.js", "static/aventuras.js", "static/loja.js", "static/tecnicas.js"):
+        fonte = _ler(arquivo)
+        assert 'Number(n) === 1 ? " Runa" : " Runas"' in fonte, arquivo
+        assert not re.search(r'[\w.)\]] \+ " Runas', fonte), arquivo
+
+
+def test_a11_loja_sem_mostrando_x_de_y_e_novidades_em_portugues():
+    loja = _ler("static/loja.js")
+    assert '"Mostrando "' not in loja and 'filtrados · ' not in loja
+    assert 'n + (n === 1 ? " item" : " itens")' in loja
+    html = _ler("static/changelog.html")
+    assert "<h1>Novidades</h1>" in html and "<title>Novidades" in html and ">Changelog<" not in html
+
+
+def test_a11_objetivo_cumprido_e_nao_objetivo_concluida():
+    app = _ler("static/app.js")
+    assert 'concluida: "Objetivo cumprido"' in app
+    assert '"Objetivo" + status' not in app and 'data.objetivoStatus + " — "' not in app
+
+
+def test_a12_objetivo_do_diario_nao_fala_com_a_ia():
+    """O "como" do marco aparece no Diário e no aviso do desfecho: fala com o jogador, não descreve o protagonista."""
+    import glob
+
+    fontes = ["app/missions.py", "app/contratos.py", "app/missoes_pacote.py", "app/travessias.py", "app/sagas.py",
+              "app/pontos.py", *glob.glob(str(RAIZ / "data/missoes/*.json")), *glob.glob(str(RAIZ / "scripts/gerador/entradas/*.yaml"))]
+    for fonte in fontes:
+        texto = Path(fonte).read_text(encoding="utf-8") if fonte.startswith("/") else _ler(fonte)
+        assert "diga o que o protagonista" not in texto and "diga em quem o protagonista" not in texto, fonte
+    from app.missions import STARTER
+
+    assert any(dict(extra).get("como") == "decida o que fazer com a caixa de Maíra"
+               for _marco, extra in getattr(STARTER, "marcos_extras", ()) or ())
