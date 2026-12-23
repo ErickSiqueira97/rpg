@@ -278,3 +278,26 @@ def test_a13_front_sem_as_ideias_genericas():
         fonte = _ler(arquivo)
         assert '"Observar a cena"' not in fonte and '"Andar sem ser visto"' not in fonte, arquivo
         assert "mundo.ideiasDaCena" in fonte, arquivo
+
+
+# --------------------------------------------------------------------------- A05: veredito (narrador falso)
+def test_a05_a_frase_da_nevoa_so_existe_no_narrador_falso():
+    """"A névoa se move e a cena espera a sua próxima ação." é a cena fixa do FakeGateway (RPG_LLM_FAKE=1), usado nos
+    testes, no preview e no servidor de prints. O jogo de verdade nunca a escreve."""
+    frase = "A névoa se move e a cena espera"
+    achados = []
+    for pasta in ("app", "static", "data", "scripts"):
+        for caminho in (RAIZ / pasta).rglob("*"):
+            if caminho.suffix in {".py", ".js", ".mjs", ".json", ".html", ".yaml"} and frase in caminho.read_text(
+                    encoding="utf-8", errors="ignore"):
+                achados.append(str(caminho.relative_to(RAIZ)))
+    assert achados == ["app/llm_fake.py"]
+
+
+def test_a05_so_o_modo_falso_liga_o_narrador_falso():
+    from app.config import Settings
+    from app.llm import build_gateway
+    from app.llm_fake import FakeGateway
+
+    assert isinstance(build_gateway(Settings(fake=True)), FakeGateway)
+    assert not isinstance(build_gateway(Settings(fake=False)), FakeGateway)

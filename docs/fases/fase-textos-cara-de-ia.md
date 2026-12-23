@@ -9,7 +9,7 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
 - [x] A02 — "motor" some das telas do jogador
 - [x] A03 — servidor tira o parêntese de escolha da narração; nome próprio com maiúscula
 - [x] A04 — sem emoji em texto narrado/capitular; glifo de escolha consequente; botão de som
-- [ ] A05 — origem de "A névoa se move e a cena espera a sua próxima ação." (veredito)
+- [x] A05 — origem de "A névoa se move e a cena espera a sua próxima ação." (veredito)
 - [x] A10 — login cru nunca no lugar do nome do herói
 - [x] A11/A12 — plural e formato dos textos de sistema; objetivo do Diário
 - [x] A13 — ideias da cena nascem do contexto; genérica some
@@ -63,3 +63,10 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
   contexto envia; desabilitado continua testado com um chip real) e `test_sugestao_de_conversa_so_com_quem_esta_na_cena`
   (regra agora no servidor). Checador manual `checar-sugestao-um-clique.mjs` (não está no CI) passa a clicar no chip da
   escolha do farol — o "Observar a cena" já não aparecia ali, porque a escolha abre junto com a cena.
+- **A05 (commit 6).** Veredito: **é só do narrador falso.** A frase existe em um único arquivo, `app/llm_fake.py`
+  (`FakeGateway.stream` e `FAKE_CENA`), e `build_gateway` só devolve o `FakeGateway` com `Settings.fake` (o
+  `RPG_LLM_FAKE` do CI e dos testes). Em produção a abertura da Prova é escrita pelo narrador a partir de
+  `PROVA.abertura`; o "quadro vazio" do print é o falso. Jogo não mudou. Dois testes prendem o veredito
+  (`test_a05_*` em `tests/test_textos_cara_de_ia.py`). Registro para depois (fora do escopo, não mexido): a narração
+  de reserva do servidor quando nenhum provedor responde na abertura ("Você age, e o mundo responde. Em <local>, a cena
+  segue à sua volta. O que você faz agora?", `memory.narrativa_de_reserva`) tem o mesmo tom genérico.
