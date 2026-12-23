@@ -859,12 +859,14 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
   }
   #ficha-aventura.sheet-drawer[open] > .sheet-drawer-header, #ficha-aventura.sheet-drawer[open] > details.retrato-trocar { grid-column: 1 / -1; }
 }
-/* Changelog: linha do tempo com uma versão por cartão e sumário ao lado (no celular, uma faixa que rola). */
-.changelog-corpo { display: grid; gap: 1rem; width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
-.changelog-sumario ol { display: flex; gap: 0.4rem; margin: 0; padding: 0 0 0.3rem; list-style: none; overflow-x: auto; scrollbar-width: none; }
+/* Changelog: linha do tempo com uma versão por cartão e sumário ao lado (no celular, as datas quebram em linhas).
+   A coluna é minmax(0, 1fr): sem ela, a coluna automática cresce até caber a faixa de datas inteira e a página é cortada à direita. */
+.changelog-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.changelog-sumario ol { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0 0 0.3rem; list-style: none; }
 .changelog-sumario li { flex: none; }
 .changelog-sumario a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 0.8rem; border: 1px solid var(--filete); border-radius: 999px; color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums; }
 .changelog-sumario span { display: none; }
+@media (max-width: 40rem) { .changelog-sumario a { padding: 0 0.6rem; } } /* três datas por linha já em 360 px */
 .changelog-linha { position: relative; margin: 0; padding: 0 0 0 1.4rem; list-style: none; display: grid; gap: 1rem; }
 .changelog-linha::before { content: ""; position: absolute; left: 0.35rem; top: 0.6rem; bottom: 0.6rem; width: 1px; background: var(--filete); }
 .changelog-versao { position: relative; scroll-margin-top: 1rem; }
@@ -872,11 +874,11 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
 .changelog-versao:first-child::before { background: var(--ouro); }
 .changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); }
 .versao-cartao h2 { margin: 0 0 0.4rem; font-size: var(--fs-2xl); }
-.versao-cartao p { margin: 0.4rem 0 0; }
+.versao-cartao p { margin: 0.4rem 0 0; overflow-wrap: anywhere; }
 @media (min-width: 64rem) {
   .changelog-corpo { grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; align-items: start; }
   .changelog-sumario { position: sticky; top: 1rem; }
-  .changelog-sumario ol { flex-direction: column; overflow: visible; }
+  .changelog-sumario ol { flex-flow: column nowrap; }
   .changelog-sumario a { width: 100%; justify-content: space-between; border-radius: 0; border-width: 0 0 0 2px; }
   .changelog-sumario span { display: inline; margin-left: 0.5rem; color: var(--tinta-suave); font-size: var(--fs-min); }
   .changelog-sumario li { display: flex; flex-direction: column; }
