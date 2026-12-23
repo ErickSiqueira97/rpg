@@ -11,8 +11,8 @@ BLOCO = UX[UX.index("Reteste de 10/12 — HUD sem chips sobrepostos"):]
 
 def test_chips_nao_encolhem_e_so_o_nome_do_heroi_cede():
     assert "body > .barra-superior > :is(.menu-conta, .hud-moedas, .hud-turnos, .avisos) { flex: none; min-width: max-content;" in BLOCO
-    assert "body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidden; }" in BLOCO
-    assert "max-width: 35%" in BLOCO
+    assert ".hud-heroi-nome { min-width: 0; white-space: normal; overflow-wrap: anywhere;" in UX
+    assert ".hud-heroi { order: 8; flex-basis: 100%;" in BLOCO
 
 
 def test_tela_estreita_leva_os_turnos_para_o_menu_do_avatar():
