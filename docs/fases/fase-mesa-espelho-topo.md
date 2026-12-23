@@ -57,3 +57,29 @@ Prints locais (servidor em modo falso, mesma conta, missão solo e mesa ativa co
   limpo; `scripts/catraca.py` rc 0. `checar-mesa-topo` com banco fresco: **87 OK / 0 FALHA**, duas vezes.
 - Sem push. Base continua `1841c52`: a main andou até `18c7a34` e o #403 conflita com ela (ver
   `docs/fases/fase-checadores-espera.md`, RESUMO, e a branch `conta2/mesa-espelho-sobre-main`).
+
+## Checador alinhado ao #427 (conta 2, 22/12) — decisão da mesa: vale a Licença no fim da página
+
+Decisão da mesa (não rediscutida): o comportamento certo é o do #427, em produção — "Licença SRD" no fim da página,
+sem link fixo no canto. O `checar-mesa-topo` é que estava desatualizado.
+
+- **Divergência do plano (nomeada):** a branch `conta2/mesa-espelho-sobre-cura` não tinha o #427 (base `1841c52`), então
+  a regra nova não tinha como passar nela. Merge da `origin/main` (`49035ba`, com #427, #431, #432, #434, #435) — commit
+  `f40e06f`, sem reescrever a história. Conflitos: pinos `?v=` (`gravura.css?v=119`, `ux.css?v=18` nas 3 páginas);
+  `gravura.css` sem as 4 regras antigas do topo da mesa (#403) e com a reserva da barra no `body` (#427); `ux.css` com a
+  grade de 5 colunas do duelo (#435, `#duelo-ficha`) mais a voz e a linha fina da mesa (#403).
+- `scripts/ux/checar-mesa-topo.mjs` (commit `76ee149`):
+  - sai "Licença SRD no canto inferior direito"; entram: rodapé no fluxo (não `fixed`/`absolute`), link depois do fim
+    da mesa, link rola junto com a página, e no fim da página fica à vista, acima da barra de ação, sem nada por cima;
+  - "Pausar" do anfitrião: nada por cima no topo, no fim e no meio da página (`elementFromPoint` em 5 pontos e a caixa
+    da Licença sem cruzar a do botão), nos 3 tamanhos;
+  - esperas fixas (1,5 s, 0,7 s, 0,9 s, 0,25 s, 1,2 s) viram condição com `PRAZO` 45 s, como na cura; "quieto" = nenhum
+    fetch pendente e as peças medidas paradas por 5 leituras seguidas;
+  - as verificações do espelho continuam iguais (tolerância ±2 px; medido: 0 px nas 21 comparações de posição).
+- Provas (servidor falso, banco novo, `CADASTRO_MAX_POR_IP=100`, porta 8797):
+  - corrida 1: **117 OK / 0 FALHA**; corrida 2 (seguida): **117 OK / 0 FALHA** — 360×640, 412×892, 1366×768;
+  - mutação (Licença de volta a `position: fixed` no canto): **14 FALHAS**, entre elas o link por cima do Pausar no
+    360 e no 412 — o checador pega a regressão;
+  - 55 arquivos de teste focados (mesa, grupo, ux5, design, celular, fontes, csp, duelo, pwa, pergaminho, srd):
+    **552 passaram**; `node --test tests/js/*.test.mjs` **320/320**; `ruff check .` limpo; `scripts/catraca.py` rc 0.
+- Sem push, sem PR, sem merge: a mesa publica.
