@@ -1792,6 +1792,9 @@ document.querySelector("#loja-tab-diamantes").addEventListener("click", () => ca
 document.querySelector("#abrir-feedback").addEventListener("click", () => import("/static/feedback.js?v=1").then((m) => m.abrir({
   api, say, onde: () => { const emJogo = !jogoEl.hidden && sagaId; return { sagaId: emJogo ? sagaId : "", pagina: emJogo ? "aventura" : (!lobbyEl.hidden ? "lobby" : "outra") }; },
 })).catch((error) => say(error.message)));
+
+// Créditos: a tela vive em static/creditos.js, também carregada só no primeiro toque.
+document.querySelector("#abrir-creditos").addEventListener("click", () => import("/static/creditos.js?v=1").then((m) => m.abrir({ api })).catch((error) => say(error.message)));
 // Loja: o "?" ao lado de cada saldo abre a explicação daquela moeda (uma vez só, no cabeçalho). UX5-02, R9.
 document.querySelectorAll(".loja-moeda-ajuda").forEach((botao) => botao.addEventListener("click", () => {
   const caixa = document.querySelector("#loja-explica");
