@@ -104,6 +104,30 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
   await p.screenshot({ path: `${out}/painel-${tag}.png` });
 
+  const paleta = await p.locator("#tela-rankings").evaluate((painel) => {
+    const estilo = getComputedStyle(painel);
+    const cores = ["--papel-fundo", "--papel", "--tinta", "--tinta-suave", "--ouro", "--rk-ouro-escuro", "--filete"];
+    return cores.map((nome) => estilo.getPropertyValue(nome).trim().toLowerCase()).join(" ");
+  });
+  ok(paleta === "#1b140d #241b12 #ecdfc4 #d4bb98 #cfa94a #a8822a #7d6247", tag + ": paleta oficial " + paleta);
+  await p.locator('.rk-recortes [aria-haspopup="dialog"]').first().click();
+  const folha = p.locator("dialog.rk-folha[open]");
+  await folha.waitFor();
+  const medidas = await folha.evaluate((d) => {
+    const estilo = getComputedStyle(d);
+    const botoes = [...d.querySelectorAll(".rk-pilula")];
+    return {
+      cabe: d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().bottom <= innerHeight + 1,
+      raio: estilo.borderTopLeftRadius, lado: estilo.paddingLeft,
+      titulo: getComputedStyle(d.querySelector("h2")).fontSize,
+      botoes: botoes.length > 0 && botoes.every((b) => b.offsetHeight >= 44 && getComputedStyle(b).borderRadius === "8px"),
+    };
+  });
+  ok(medidas.cabe && (w > 640 || (medidas.raio === "8px" && medidas.lado === "16px" &&
+    medidas.titulo === "20px" && medidas.botoes)), tag + ": folha de recortes " + JSON.stringify(medidas));
+  await p.screenshot({ path: `${out}/folha-${tag}.png` });
+  await folha.locator(".fechar-x").click();
+
   // Nível: a minha linha é a última; fora da tela, fica presa no pé.
   await p.evaluate(() => document.querySelector("#rk-aba-nivel").click()); await p.waitForTimeout(700);
   await p.evaluate(() => document.querySelector(".rk-lista-cabeca").scrollIntoView()); await p.waitForTimeout(500);
