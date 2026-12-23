@@ -30,13 +30,26 @@ e sem toque. No computador a Loja abre como janela centrada sobre a página escu
 
 ## Passos
 
-- [ ] 1. Documento da fase (este).
-- [ ] 2. `app.js`: Loja em modo tela na cidade, modal fora; barra fecha a Loja; Esc/fundo.
-- [ ] 3. CSS do modo tela (plano, sem moldura, sem X) nas 3 vistas.
-- [ ] 4. Checador `scripts/ux/checar-loja-nav.mjs` (360×640, 412×892, 1366×768) + ligação no CI.
-- [ ] 5. Vizinhança: checadores da Loja (`checar-loja-respiro`, `checar-loja-diamantes`, `checar-ci`) e testes focados.
-- [ ] 6. ruff + catraca; resumo.
+- [x] 1. Documento da fase (`331c0ca`).
+- [x] 2. `app.js`: Loja em modo tela na cidade, modal fora; barra fecha a Loja; Esc/fundo (`4a180df`).
+- [x] 3. CSS do modo tela (plano, sem moldura, sem X) nas 3 vistas (`4a180df`); no celular a folha do detalhe
+  de item passa por baixo da barra (z 39) e reserva 4.6rem no pé (`ccd1324`).
+- [x] 4. Checador `scripts/ux/checar-loja-nav.mjs` (360×640, 412×892, 1366×768), passo "Loja com a navegação"
+  no job de telas do CI (`ccd1324`). 163 OK, 0 falha.
+- [x] 5. Vizinhança local verde: `checar-ci` (239 OK, axe incluído), `checar-loja-respiro`, `checar-loja-diamantes`,
+  `checar-herois-tecnicas`, `checar-hud`; pytest focado 406 + peso/tela 232 passaram.
+- [x] 6. `ruff check .` limpo; `python scripts/catraca.py` saída 0.
+
+## Divergências (nomear no corpo do PR)
+
+- `checar-ci.mjs` mudou de expectativa: o trecho do #394 exigia a Loja modal "com Duelos por baixo" e o Esc
+  fechando. A regra do Erick (23/12) troca esse comportamento; o trecho agora exige a barra à vista, sem modal,
+  e a saída pela barra. Não é afrouxamento: é o comportamento novo, medido.
+- Esc na Loja da cidade fecha só o detalhe aberto; a Loja em si sai pela barra (como as telas irmãs).
+- Ponto para o Erick decidir (fora do escopo, não mexido): com a Loja como tela, o saldo do topo e os saldos
+  do título da Loja aparecem juntos (antes o modal cobria o topo). São o mesmo componente (#424); o da Loja
+  tem o "?" e o destaque da moeda da aba.
 
 ## Checkpoint
 
-Passo 1 feito.
+Frente pronta para a mesa publicar (sem push, sem PR, por ordem). Pins: app.js v120, ux.css v20.
