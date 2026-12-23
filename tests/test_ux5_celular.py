@@ -70,14 +70,14 @@ def test_hud_desliza_e_respeita_menos_movimento():
     reduzido = css[css.index("@media (prefers-reduced-motion: reduce)"):]
     assert "transition: none" in reduzido.split("}")[0]
     js = _ler("app.js")
-    corpo = js[js.index("const anterior = hudAnterior[tipo];"):js.index("const hudAnterior = {};")]
+    corpo = js[js.index("const anterior = memoria[tipo];"):js.index("const hudAnterior = {};")]  # memoria = hudAnterior na missão
     assert "anterior / Math.max(1, maximo)" in corpo
     assert "requestAnimationFrame(() => requestAnimationFrame(" in corpo
 
 
 def test_status_do_jogo_ganha_linha_propria_no_topo():
     css = _ux5()
-    assert "body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css
+    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css  # mesa espelho: a mesma barra na mesa
     assert re.search(r"#status:not\(:empty\) \{ flex: 1 0 100%; order: 3;", css)
 
 

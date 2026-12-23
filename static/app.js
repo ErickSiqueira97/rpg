@@ -1352,14 +1352,16 @@ function salvarSomMesa(mudanca) {
     .catch((error) => say("Não foi possível salvar o som dos dados: " + error.message));
 }
 // Fase 2, item 28: silenciar todos os sons do jogo (dados, acerto, crítico, recompensa, nível), lembrado na conta.
+// O mesmo botão no ⋯ da missão e no ⋯ da mesa em grupo (mesa espelho, 22/12).
 function mostrarBotaoSom() {
-  const b = document.querySelector("#som-alternar");
-  if (!b) return;
   const mudo = Boolean(somMesa && somMesa.mudo);
-  b.setAttribute("aria-pressed", String(mudo));
-  b.textContent = mudo ? "Ligar os sons" : "Silenciar os sons";
+  document.querySelectorAll("#som-alternar, #grupo-som-alternar").forEach((b) => {
+    b.setAttribute("aria-pressed", String(mudo));
+    b.textContent = mudo ? "Ligar os sons" : "Silenciar os sons";
+  });
 }
-document.querySelector("#som-alternar").addEventListener("click", () => salvarSomMesa({ mudo: !(somMesa && somMesa.mudo) }));
+document.querySelectorAll("#som-alternar, #grupo-som-alternar").forEach((b) =>
+  b.addEventListener("click", () => salvarSomMesa({ mudo: !(somMesa && somMesa.mudo) })));
 window.rpgTom = (nome) => import("/static/mesa/som.js").then((m) => m.tocarTom(nome)).catch(() => false);
 function mostrarVolumeMesa() {
   const campo = document.querySelector("#mesa-volume");
@@ -2297,10 +2299,20 @@ function atualizarHudHeroi() {
 // se ele tem vários personagens, ele muda conforme"): a foto que o jogador subiu, a gravura da raça dele ou,
 // em último caso, a inicial DO HERÓI — nunca a inicial da conta. O clique segue abrindo o menu da conta.
 // Sem herói ativo (conta nova), o círculo volta à inicial da conta: não há herói para mostrar.
+// Mesa espelho (22/12): com a mesa em grupo aberta, o círculo mostra o herói que o jogador LEVOU para a mesa
+// (o mesmo da Vida/PE/XP do topo dela), não o herói ativo do lobby; ao sair, volta ao ativo.
+let heroiDoTopo = null;
+window.rpgHeroiDoTopo = (id) => {
+  if ((id || null) === heroiDoTopo) return;
+  heroiDoTopo = id || null;
+  atualizarAvatarTopo();
+};
 function atualizarAvatarTopo(ficha) {
   const caixa = document.querySelector("#avatar-conta");
   if (!caixa) return;
-  const ativo = ficha || (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  const mesaAberta = !(document.querySelector("#grupo-mesa") || { hidden: true }).hidden;
+  const daMesa = heroiDoTopo && mesaAberta && (fichasAtuais || []).find((f) => f.id === heroiDoTopo);
+  const ativo = daMesa || ficha || (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
   if (!ativo || !window.rpgRetrato) {
     caixa.classList.remove("com-retrato");
     caixa.textContent = inicialDaConta;
@@ -5674,7 +5686,8 @@ function desenharTrilhaXp(host, progresso) {
   host.append(inicio, barraPequena(xp, alvo, "XP " + xp + " de " + alvo + " para o nível " + (progresso.nivelSeguinte || "")), fim);
 }
 
-function medidorHud(tipo, rotulo, valor, maximo, extra) {
+// memoria: o último valor de cada medidor (a barra pisca quando muda); a mesa em grupo usa a dela.
+function medidorHud(tipo, rotulo, valor, maximo, extra, memoria = hudAnterior) {
   const caixa = document.createElement("div");
   caixa.className = "hud-medidor";
   caixa.dataset.tipo = tipo;
@@ -5693,7 +5706,7 @@ function medidorHud(tipo, rotulo, valor, maximo, extra) {
   // O número fica dentro da barra (gravura/ux.css); a barra ocupa a largura do bloco.
   caixa.append(barraPequena(valor, maximo, rotulo + " " + valor + " de " + maximo), topo);
   // Mudou desde o último turno: a barra pisca uma vez (subiu ou desceu), sem parágrafo explicando.
-  const anterior = hudAnterior[tipo];
+  const anterior = memoria[tipo];
   if (anterior != null && anterior !== valor) {
     caixa.dataset.mudou = valor > anterior ? "sobe" : "desce";
     // A barra parte do valor anterior e desliza até o novo (UX-5: animação do HUD; o CSS faz a transição).
@@ -5702,10 +5715,12 @@ function medidorHud(tipo, rotulo, valor, maximo, extra) {
     cheio.style.width = Math.max(0, Math.min(100, (anterior / Math.max(1, maximo)) * 100)) + "%";
     requestAnimationFrame(() => requestAnimationFrame(() => { cheio.style.width = destino; }));
   }
-  hudAnterior[tipo] = valor;
+  memoria[tipo] = valor;
   return caixa;
 }
 const hudAnterior = {};
+// Mesa espelho (22/12): a mesa em grupo desenha Vida/PE/XP com o mesmo medidor da missão (static/grupo.js).
+window.rpgMedidorHud = medidorHud;
 
 function etiquetaHud(tipo, texto) {
   const tag = document.createElement("span");

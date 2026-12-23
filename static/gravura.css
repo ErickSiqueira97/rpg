@@ -394,7 +394,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
    ===================================================================== */
 #jogo.gravura { color: var(--tinta); font: 400 var(--fs-lg)/1.6 var(--texto); }
 
-#jogo .topo {
+:is(#jogo, #grupo-mesa) .topo {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -402,7 +402,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--filete);
 }
-#jogo .topo h1 {
+:is(#jogo, #grupo-mesa) .topo h1 {
   grid-column: 2;
   grid-row: 1;
   margin: 0;
@@ -410,10 +410,10 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   font: 400 clamp(1.5rem, 6.5vw, 2.4rem)/1.1 var(--titulo);
   overflow-wrap: anywhere;
 }
-#jogo #inicio { grid-column: 1; grid-row: 1; }
-#jogo #abrir-ficha-aventura { grid-column: 3; grid-row: 1; }
+:is(#jogo #inicio, #grupo-mesa #grupo-voltar) { grid-column: 1; grid-row: 1; }
+:is(#jogo #abrir-ficha-aventura, #grupo-mesa #grupo-ficha) { grid-column: 3; grid-row: 1; }
 #jogo #abandonar { grid-column: 1 / -1; justify-self: center; }
-#jogo #meta-jogo {
+:is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) {
   grid-column: 1 / -1;
   margin: 0;
   text-align: center;
@@ -421,7 +421,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   color: var(--tinta-suave);
 }
 /* Botões do cabeçalho: discretos, como marcadores de página. */
-#jogo .topo > button {
+:is(#jogo, #grupo-mesa) .topo > button {
   margin: 0;
   padding: 0.3rem 0.6rem;
   border-color: var(--filete);
@@ -430,7 +430,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   text-transform: none;
   letter-spacing: 0.01em;
 }
-#jogo .topo > #abrir-ficha-aventura { border-color: var(--carmim); color: var(--carmim); }
+:is(#jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-ficha) { border-color: var(--carmim); color: var(--carmim); }
 
 #jogo .mesa { margin-top: 1rem; gap: 1.5rem; }
 
@@ -1344,10 +1344,10 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo .cena-local { font: 600 var(--fs-min)/1.4 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #jogo .cena-local::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #jogo .cena-objetivo:not(:empty) { margin-top: 0.2rem; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
-#jogo .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin-top: 0.45rem; font-variant-numeric: lining-nums; }
+:is(#jogo, #grupo-mesa) .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin-top: 0.45rem; font-variant-numeric: lining-nums; }
 #jogo .cena-vida { font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
-#jogo .cena-estado[data-critico="true"] .cena-vida { color: var(--carmim); }
-#jogo .cena-estado[data-critico="true"] .cena-vida::after { content: " · ferido"; font: italic var(--fs-base)/1 var(--titulo-italico); }
+:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .cena-vida { color: var(--carmim); }
+:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .cena-vida::after { content: " · ferido"; font: italic var(--fs-base)/1 var(--titulo-italico); }
 #jogo .cena-pe { color: var(--tinta-suave); font-size: var(--fs-base); }
 #jogo .cena-condicao { padding: 0 0.4rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-sm)/1.5 var(--titulo-italico); }
 #jogo .barra-pequena { display: inline-block; width: 7rem; height: 0.45rem; margin: 0; vertical-align: middle; border: 1px solid var(--filete); }
@@ -2263,10 +2263,6 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 
 /* Campanha no celular: a ação e o Pronto ficam fixos embaixo, como num chat. */
 @media (max-width: 700px) {
-  #grupo-mesa .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
-  #grupo-mesa .topo h1 { flex: 1 1 100%; order: -1; margin: 0; font-size: var(--fs-2xl); line-height: 1.15; }
-  #grupo-mesa .topo button { min-height: 2.5rem; padding: 0.3rem 0.8rem; }
-  #grupo-mesa .topo p { flex: 1 1 100%; margin: 0; font-size: var(--fs-sm); }
   /* A reserva da barra de ação fica no fim da página, depois do rodapé: assim o link da licença para acima dela. */
   body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: calc(var(--grupo-acao-altura, 13rem) + 0.5rem); }
   #grupo-acao:not([hidden]) {
@@ -2347,7 +2343,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 
 /* Cabeçalho da missão: "Abandonar" sai do centro e vira um link discreto no canto,
    ao lado do plano; título, Início e Ficha ficam numa linha. */
-#jogo #meta-jogo { grid-column: 1 / 3; grid-row: 2; text-align: left; }
+:is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) { grid-column: 1 / 3; grid-row: 2; text-align: left; }
 #jogo .topo > #abandonar {
   grid-column: 3; grid-row: 2; justify-self: end;
   min-height: 2.75rem; padding: 0 0.2rem; border-color: transparent; background: transparent;
@@ -2356,10 +2352,10 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 }
 #jogo .topo > #abandonar:hover { color: var(--carmim); }
 @media (max-width: 32rem) {
-  #jogo .topo { gap: 0.1rem 0.4rem; padding-bottom: 0.4rem; }
-  #jogo .topo h1 { font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
-  #jogo .topo > #inicio, #jogo .topo > #abrir-ficha-aventura { padding: 0 0.5rem; min-width: 2.75rem; letter-spacing: 0.08em; }
-  #jogo #meta-jogo { font-size: var(--fs-min); }
+  :is(#jogo, #grupo-mesa) .topo { gap: 0.1rem 0.4rem; padding-bottom: 0.4rem; }
+  :is(#jogo, #grupo-mesa) .topo h1 { font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
+  #jogo .topo > #inicio, #jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-voltar, #grupo-mesa .topo > #grupo-ficha { padding: 0 0.5rem; min-width: 2.75rem; letter-spacing: 0.08em; }
+  :is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) { font-size: var(--fs-min); }
   #jogo #objetivo { font-size: var(--fs-md); line-height: 1.4; }
 }
 
@@ -2392,40 +2388,40 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
    ===================================================================== */
 
 /* HUD da missão: Vida, PE e XP como medidores; preso no alto ao rolar a crônica. */
-#jogo .cena-estado.cena-estado {
+:is(#jogo, #grupo-mesa) .cena-estado.cena-estado {
   position: sticky; top: 0; z-index: 5;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.4rem 0.9rem; align-items: end;
   margin: 0.45rem -0.5rem 0; padding: 0.5rem 0.5rem 0.55rem;
   background: var(--papel); border-bottom: 1px solid var(--filete);
 }
-#jogo .hud-medidor { min-width: 0; }
-#jogo .hud-topo { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.2rem; font-variant-numeric: lining-nums tabular-nums; }
-#jogo .hud-rotulo { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
-#jogo .hud-valor { font: 600 var(--fs-2xl)/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
-#jogo .hud-max { font-size: var(--fs-sm); color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#jogo .hud-medidor .barra-pequena { display: block; width: 100%; height: 0.6rem; }
-#jogo .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: var(--ouro); }
-#jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 0.35rem; }
-#jogo .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: var(--sepia); }
-#jogo .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .hud-valor { color: var(--carmim); }
-#jogo .hud-etiqueta { margin-left: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-min)/1.4 var(--titulo-italico); }
-#jogo .hud-condicoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
-#jogo .hud-condicoes .cena-condicao { margin: 0; }
+:is(#jogo, #grupo-mesa) .hud-medidor { min-width: 0; }
+:is(#jogo, #grupo-mesa) .hud-topo { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.2rem; font-variant-numeric: lining-nums tabular-nums; }
+:is(#jogo, #grupo-mesa) .hud-rotulo { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
+:is(#jogo, #grupo-mesa) .hud-valor { font: 600 var(--fs-2xl)/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
+:is(#jogo, #grupo-mesa) .hud-max { font-size: var(--fs-sm); color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena { display: block; width: 100%; height: 0.6rem; }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: var(--ouro); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 0.35rem; }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: var(--sepia); }
+:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .hud-valor { color: var(--carmim); }
+:is(#jogo, #grupo-mesa) .hud-etiqueta { margin-left: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-min)/1.4 var(--titulo-italico); }
+:is(#jogo, #grupo-mesa) .hud-condicoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+:is(#jogo, #grupo-mesa) .hud-condicoes .cena-condicao { margin: 0; }
 /* Fase 1: recursos do turno (ação, bônus, reação), concentração e posição, no cartão de combate. */
 #jogo .turno-recursos { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.5rem; padding: 0; list-style: none; }
 #jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
 #jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--ouro); color: var(--tinta, inherit); }
 #jogo .turno-recursos .turno-concentracao { border-color: var(--ouro); }
 @media (prefers-reduced-motion: no-preference) {
-  #jogo .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
+  :is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
 }
 @keyframes hud-pulso { 50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--carmim) 45%, transparent); } }
 /* Celular: HUD recolhido (Vida e PE lado a lado, XP fino embaixo). */
 @media (max-width: 32rem) {
-  #jogo .cena-estado.cena-estado { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.25rem 0.7rem; padding: 0.35rem 0.5rem 0.4rem; }
-  #jogo .hud-valor { font-size: var(--fs-xl); }
-  #jogo .hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }
-  #jogo .hud-medidor[data-tipo="xp"] .hud-topo { display: none; }
+  :is(#jogo, #grupo-mesa) .cena-estado.cena-estado { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.25rem 0.7rem; padding: 0.35rem 0.5rem 0.4rem; }
+  :is(#jogo, #grupo-mesa) .hud-valor { font-size: var(--fs-xl); }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .hud-topo { display: none; }
 }
 
 /* Cartões dos inimigos no combate. */
