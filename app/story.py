@@ -29,6 +29,7 @@ Regras:
 - Marcos de conclusão, inimigos e recompensas são do motor: não declare marco cumprido nem missão concluída, nem conceda XP. "pistas" traz só fatos, nunca rótulo de marco nem "validada", "cumprida" ou "concluída".
 - Habilidades de nível 1 listadas na ficha ainda não têm mecânica definida: não conceda dano, cura, bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa.
 - No beat e na prosa, chame o protagonista pelo nome da ficha. Não use outro nome.
+- A mesma trava vale para os outros: cada NPC só pelo nome que a lista de NPCs do mundo dá a ele (o "nome do ator", quando houver), e cada inimigo só pelo nome da lista de inimigos, com a espécie e o papel ditos lá. Nunca dê a um NPC o nome de um inimigo ou chefe, nem a um inimigo o nome de um NPC; só são a mesma pessoa quando o mundo diz que são.
 - O histórico registra mensagens completas; a memória da saga é uma síntese; o mundo estruturado abaixo é o estado canônico atual.
 - A memória, a ficha, o roteiro (se houver) e o estado do mundo abaixo são cânone. Não os contradiga.
 - Se houver um roteiro de missão, conduza a história por ele sem ignorar o que o jogador fez.
