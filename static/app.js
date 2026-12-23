@@ -4118,18 +4118,30 @@ document.querySelector("#comprar").addEventListener("click", async () => {
 });
 
 document.querySelector("#subir").addEventListener("click", async () => {
-  if (!fichaAtual) return;
+  // A melhoria é do herói EXIBIDO no diálogo (na mesa em grupo e no duelo, não é o fichaAtual solo).
+  const alvoId = fichaAventuraId || (fichaAtual && fichaAtual.id);
+  if (!alvoId) return;
+  const avisoSubir = document.querySelector("#ficha-aventura-subir-aviso");
   try {
-    fichaAtual = await api("/api/personagens/" + fichaAtual.id + "/subir", {
+    const atualizada = await api("/api/personagens/" + alvoId + "/subir", {
       method: "POST",
       body: JSON.stringify({ modo: "um", atributo: asiEl.value }),
     });
+    if (fichaAtual && fichaAtual.id === alvoId) fichaAtual = atualizada;
+    // O diálogo redesenha com a ficha nova (o botão some: a melhoria foi usada) em qualquer contexto.
+    preencherFichaAventura(atualizada, fichaAventuraMundo);
+    rpgCelebrar(atualizada.nivel ? "Nível " + atualizada.nivel : "Novo nível", (atualizada.rotulo || atualizada.nome || "Seu herói") + " subiu de nível", "nivel");
+    if (sagaId && fichaAtual && fichaAtual.id === alvoId) {
+      const saga = await api("/api/sagas/" + sagaId);
+      if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
+      preencherPainel(saga.mundo, saga.resumo, fichaAtual);
+    }
+    // O aviso vai por último (o refresh do painel repinta a ficha) e dentro dela:
+    // o #status da página fica atrás do diálogo modal.
+    if (avisoSubir) avisoSubir.textContent = "Nível atualizado.";
     say("Nível atualizado.");
-    rpgCelebrar(fichaAtual.nivel ? "Nível " + fichaAtual.nivel : "Novo nível", (fichaAtual.rotulo || fichaAtual.nome || "Seu herói") + " subiu de nível", "nivel");
-    const saga = await api("/api/sagas/" + sagaId);
-    if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
-    preencherPainel(saga.mundo, saga.resumo, fichaAtual);
   } catch (error) {
+    if (avisoSubir) avisoSubir.textContent = error.message;
     say(error.message);
   }
 });
@@ -4797,6 +4809,10 @@ function preencherFichaAventura(ficha, mundo) {
   fichaAventuraMundo = mundo || null;
   const avisoRito = document.querySelector("#ficha-aventura-rito-aviso");
   if (avisoRito) avisoRito.textContent = "";
+  const avisoSubir = document.querySelector("#ficha-aventura-subir-aviso");
+  if (avisoSubir) avisoSubir.textContent = "";
+  const avisoCorpo = document.querySelector("#ficha-aventura-corpo-aviso");
+  if (avisoCorpo) avisoCorpo.textContent = "";
   const detail = ficha.detalhamento || {};
   const identity = detail.identidade || {};
   const progress = detail.progresso || {};
@@ -4827,7 +4843,8 @@ function preencherFichaAventura(ficha, mundo) {
       avisoRetrato.textContent = escolha.arquivo ? "Enviando a imagem…" : "Trocando o retrato…";
       enviarRetrato(ficha.id, escolha)
         .then((atualizada) => {
-          fichaAtual = atualizada;
+          // Só vira o fichaAtual se já era ele: exibir a ficha de outro herói não troca o do fluxo solo.
+          if (fichaAtual && fichaAtual.id === atualizada.id) fichaAtual = atualizada;
           atualizarGeneroDaVoz(); // trocou o corpo, a voz do narrador acompanha
           preencherFichaAventura(atualizada, mundo);
           propagarRetrato(atualizada);
@@ -4846,14 +4863,22 @@ function preencherFichaAventura(ficha, mundo) {
       if (!radio.checked) return;
       api("/api/personagens/" + ficha.id + "/corpo", { method: "POST", body: JSON.stringify({ corpo: radio.value }) })
         .then((atualizada) => {
-          fichaAtual = atualizada;
+          // Só vira o fichaAtual se já era ele: exibir a ficha de outro herói não troca o do fluxo solo.
+          if (fichaAtual && fichaAtual.id === atualizada.id) fichaAtual = atualizada;
           atualizarGeneroDaVoz(); // trocou o corpo, a voz do narrador acompanha
           preencherFichaAventura(atualizada, mundo);
           // Inventários já desenhados (missão e cidade) trocam de corpo sem esperar outro pedido.
           ["#inventario-missao", "#cidade-inventario"].forEach((seletor) => rpgInventario.trocarCorpo(document.querySelector(seletor), atualizada.corpo));
+          // A confirmação vai dentro da ficha: o #status da página fica atrás do diálogo modal.
+          const avisoCorpo = document.querySelector("#ficha-aventura-corpo-aviso");
+          if (avisoCorpo) avisoCorpo.textContent = "Corpo do boneco atualizado.";
           say("Corpo do boneco atualizado.");
         })
-        .catch((error) => say(error.message));
+        .catch((error) => {
+          const avisoCorpo = document.querySelector("#ficha-aventura-corpo-aviso");
+          if (avisoCorpo) avisoCorpo.textContent = error.message;
+          say(error.message);
+        });
     };
   });
   document.querySelector("#ficha-aventura-conceito").textContent =
