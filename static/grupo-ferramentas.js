@@ -3,7 +3,7 @@
 // grupo abre (static/grupo.js). O duelo usa a ficha e o painel daqui também.
 // Usa o que o app.js deixa no escopo global: api(), say(), inimigosEmCombate(), comArtigo(), rpgFichaAventura,
 // rpgInventario, rpgMapa e rpgDesfecho.
-import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=2";
+import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=3";
 
 const $ = (sel) => document.querySelector(sel);
 let mesa = () => null;

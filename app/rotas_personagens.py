@@ -16,6 +16,7 @@ from app import achado_epico, guilda
 from app.plans import (
     character_limit_message,
 )
+from app.engine import habilidades
 from app.engine.equipment import entregar_pocao_inicial, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
     apply_asi,
@@ -752,7 +753,8 @@ def _rota_descartar_na_cidade(app, c) -> None:
 def _payload_tecnicas(c, user_id: str, character_id: str) -> dict:
     store = c.store
     character = store.get_character(user_id, character_id)
-    return estado_tecnicas(character.sheet or {}, character.attributes)
+    # Os dons do herói (habilidades sem PE) vão junto: a lista do painel Técnicas da missão os mostra (item 9 do QA).
+    return {**estado_tecnicas(character.sheet or {}, character.attributes), "dons": habilidades.publicas(character.sheet or {})}
 
 
 def _rota_tecnicas(app, c) -> None:
