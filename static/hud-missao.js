@@ -210,7 +210,7 @@
     void d.offsetWidth;
     d.dataset.mostra = "";
     clearTimeout(d._t);
-    d._t = setTimeout(() => { d.removeAttribute("data-mostra"); d.textContent = ""; }, 900);
+    d._t = setTimeout(() => { d.removeAttribute("data-mostra"); d.textContent = ""; }, 800);
   }
 
   // estado = { chave, vida, vidaMax, vidaTemp, xp, xpProximoNivel, nivelSeguinte, encerrada }.

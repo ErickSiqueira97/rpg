@@ -95,7 +95,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 .hud-delta[data-tipo="dano"] { color: #e07a7f; }
 .hud-delta[data-tipo="cura"] { color: #a9d79a; }
 .hud-delta[data-tipo="xp"] { color: #cfa94a; }
-.hud-delta[data-mostra] { animation: hud-delta 900ms ease-out forwards; }
+.hud-delta[data-mostra] { animation: hud-delta 800ms ease-out forwards; }
 .hud-linha-xp .hud-delta { bottom: auto; top: 100%; }
 @keyframes hud-delta { 0% { opacity: 0; transform: translateY(3px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-3px); } }
 @media (min-width: 48rem) { .hud-delta, .hud-linha-xp .hud-delta { bottom: auto; top: calc(100% + 0.35rem); } }
