@@ -2586,10 +2586,12 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 #lobby #duelos .treino-arena { margin: 0 0 0.6rem; }
 #lobby #duelos .treino-arena > h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 #lobby #duelos .treino-arena > p { margin: 0.1rem 0 0.4rem; font-size: var(--fs-sm); }
+#lobby #duelos .treino-arena .treino-campo > label { margin-top: 0; }
 /* (b) Treinar e Arena lado a lado em todo tamanho; o rótulo pode quebrar em duas linhas, o botão não encolhe abaixo
    do toque. A diferença vira uma linha curta ("Arena não dá XP") com o "?" que abre o texto inteiro. */
 #lobby #duelos .treino-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo); align-items: stretch; }
 #lobby #duelos .treino-acoes > button { width: 100%; min-width: 0; min-height: var(--toque, 2.75rem); margin: 0; white-space: normal; line-height: 1.2; padding-inline: var(--espaco-grupo); }
+#lobby #duelos .treino-retomada { margin: 0.5rem 0 0; font-size: var(--fs-sm); }
 #lobby #duelos .treino-regra { margin: var(--espaco-compacto) 0 0; }
 #lobby #duelos .treino-regra > summary { font-size: var(--fs-sm); }
 #lobby #duelos .treino-regra > p.treino-diferenca { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-sm); }

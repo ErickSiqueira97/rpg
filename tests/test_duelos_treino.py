@@ -45,6 +45,15 @@ def test_escolhas_ficam_no_grupo_da_arena():
     grupo = HTML[HTML.index('<div class="treino-arena" role="group"'):HTML.index('<div class="treino-acoes">')]
     assert 'aria-labelledby="treino-arena-titulo" aria-describedby="treino-arena-nota"' in grupo
     assert '<h4 id="treino-arena-titulo">Opções da Arena</h4>' in grupo
-    assert "Só valem para o botão Arena." in grupo
+    assert "O Treino não usa estas escolhas." in grupo
     for campo in ("treino-nivel", "treino-dif", "treino-tipo"):
         assert f'<select id="{campo}"' in grupo, campo
+
+
+def test_cartao_diz_o_prazo_de_retomada():
+    """O prazo da tela é o do servidor (RETOMADA_SEGUNDOS), à vista no cartão, fora do "?"."""
+    from app.treino_patio import RETOMADA_SEGUNDOS
+
+    aviso = HTML[HTML.index('<p id="treino-retomada"'):HTML.index('<details class="regra-curta treino-regra">')]
+    assert f"{RETOMADA_SEGUNDOS // 3600} h do último lance" in aviso
+    assert "Um treino aberto por vez" in aviso and "expira e a luta recomeça do zero" in aviso
