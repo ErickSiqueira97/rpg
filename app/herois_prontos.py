@@ -12,6 +12,9 @@ HEROIS = (
      "resumo": "Lâmina firme e armadura: aguenta o tranco na linha de frente.",
      "ficha": {"nome": "Bram Ventofundo", "origem": "Cadete da Muralha", "origemId": "cadete_da_muralha",
                "arquetipo": "Espadachim", "classe": "Espadachim", "corpo": "masculino",
+               # Reserva curta (decisão do Erick, 23/12/2026): o Bram nasce com Via para ter PE. Nenhum
+               # arquétipo associa Via ao Espadachim; Aura usa Força, o atributo da classe e o maior do Bram.
+               "via": "aura",
                "conceito": "Cadete que largou a muralha para provar o próprio valor na Guilda.",
                "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 8, "essencia": 10}}},
     {"id": "arcana", "via": "Arcana", "classe": "Grimorista",

@@ -24,11 +24,11 @@ devolve 0 para a reserva `"nenhuma"` sem olhar a Via. Eles só pagam truques. A 
 ## Plano
 
 1. [x] Mapear o PE e o kit de classe (habilidades da Ficha) com e sem Via — resultado abaixo.
-2. [ ] `pe_max(..., via_id)`: reserva `"nenhuma"` + Via (sem traço Nulo) = `MEIA_PE`; rótulo `"nenhuma"` mantido.
-3. [ ] `recompute_pe` passa a Via; criação recalcula depois de gravar Via/traço; migração das fichas antigas.
-4. [ ] Bram nasce com Via (`aura`, ver decisão).
-5. [ ] Criação diz a verdade: dica da reserva curta para Espadachim/Furioso.
-6. [ ] Testes (PE com/sem Via, Bram, regressão plena/pacto/meia/marcial, kit sem Via, texto da criação).
+2. [x] `pe_max(..., via_id)`: reserva `"nenhuma"` + Via (sem traço Nulo) = `MEIA_PE`; rótulo `"nenhuma"` mantido.
+3. [x] `recompute_pe` passa a Via; criação recalcula depois de gravar Via/traço; migração das fichas antigas.
+4. [x] Bram nasce com Via (`aura`, ver decisão).
+5. [x] Criação diz a verdade: dica da reserva curta para Espadachim/Furioso.
+6. [x] Testes (PE com/sem Via, Bram, regressão plena/pacto/meia/marcial, kit sem Via, texto da criação).
 7. [ ] Testes focados + vizinhança, ruff, catraca; corpo do PR.
 
 ## Mapa do kit de classe (passo 1)

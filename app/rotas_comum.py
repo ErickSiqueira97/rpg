@@ -54,6 +54,7 @@ from app.engine.sheet import (
     pericias_da_raca,
     proficiency_bonus,
     recompute_pe,
+    reserva_curta,
 )
 from app.engine.math import ATTR_NAMES, SKILL_NAMES, SKILLS, XP_BY_LEVEL, modifier
 from app.story import clean_line, validate_attributes
@@ -208,6 +209,18 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
 IDADE_MINIMA, IDADE_MAXIMA = 1, 999
 
 
+def _via_e_traco(sheet: dict, body: dict, attributes: dict) -> dict:
+    """Via e traço do corpo da criação (o Nulo tira a Via). A Via chega depois da conta do PE: com ela, a classe
+    sem reserva ganha a reserva curta (decisão do Erick, 23/12/2026), então o PE é refeito."""
+    if body.get("via"):
+        sheet["viaId"] = str(body.get("via"))
+    if body.get("traco"):
+        sheet["traco"] = str(body.get("traco"))[:40]
+    if sheet.get("traco") == "nulo":
+        sheet["viaId"] = ""
+    return recompute_pe(sheet, attributes) if reserva_curta(sheet) else sheet
+
+
 def _idade_da_ficha(valor) -> int | None:
     """Idade do herói: inteiro de 1 a 999 (Longevo e Noturno vivem séculos). Ausente = ficha sem idade."""
     if valor is None or (isinstance(valor, str) and not valor.strip()):
@@ -322,14 +335,9 @@ def _build_sheet(
     sheet.update(_pericia_da_raca_escolhida(body))
     if body.get("variante"):
         sheet["varianteRaca"] = str(body.get("variante"))[:40]
-    if body.get("via"):
-        sheet["viaId"] = str(body.get("via"))
     if body.get("subclasse"):
         sheet["subclasse"] = str(body.get("subclasse"))[:60]
-    if body.get("traco"):
-        sheet["traco"] = str(body.get("traco"))[:40]
-    if sheet.get("traco") == "nulo":
-        sheet["viaId"] = ""
+    sheet = _via_e_traco(sheet, body, attributes)
     if origin_row:
         sheet["origemId"] = origin_row["id"]
     idade = _idade_da_ficha(body.get("idade"))

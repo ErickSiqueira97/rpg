@@ -192,7 +192,11 @@ def extra_attacks(class_id: str, level: int) -> int:
     return sum(1 for mark in marks if level >= mark)
 
 
-def pe_max(class_id: str, level: int, attributes: dict[str, int]) -> tuple[int, str]:
+def pe_max(class_id: str, level: int, attributes: dict[str, int], via_id: str = "") -> tuple[int, str]:
+    """PE máximo e o rótulo da reserva. ``via_id`` só pesa na classe sem reserva (Espadachim, Furioso):
+    com Via, ela ganha a **reserva curta** — o PE na régua da meia reserva (``MEIA_PE``), decisão do Erick de
+    23/12/2026. O rótulo continua ``"nenhuma"``: o tier (1º círculo), o custo e as taxas dos Mestres leem
+    o rótulo e não mudam. Quem chama já tira a Via do traço Nulo (``via_para_pe``)."""
     level = max(1, min(20, int(level)))
     spec = CLASSES.get(class_id, CLASSES["sombra"])
     kind = spec["reserva"]
@@ -208,7 +212,34 @@ def pe_max(class_id: str, level: int, attributes: dict[str, int]) -> tuple[int, 
     if kind == "marcial":
         attr = spec["atributo"]
         return max(1, level + modifier(attributes.get(attr, 10))), "marcial"
+    if via_id:
+        return MEIA_PE[index], "nenhuma"  # reserva curta
     return 0, "nenhuma"
+
+
+def via_para_pe(sheet: dict) -> str:
+    """A Via que conta para o PE: a da ficha, menos com o traço Nulo (que não usa Vias)."""
+    if str(sheet.get("traco") or "") == "nulo":
+        return ""
+    return str(sheet.get("viaId") or "")
+
+
+def reserva_curta(sheet: dict) -> bool:
+    """Classe sem reserva com Via: o PE vem da reserva curta."""
+    spec = CLASSES.get(str(sheet.get("classeId") or ""), {})
+    return spec.get("reserva") == "nenhuma" and bool(via_para_pe(sheet))
+
+
+def ajustar_reserva_curta(sheet: dict) -> bool:
+    """Ficha gravada antes da reserva curta (Espadachim/Furioso com Via e PE 0): acerta o ``peMax``.
+    A conta da classe sem reserva não lê atributos. Devolve True se a ficha mudou."""
+    if not reserva_curta(sheet):
+        return False
+    pool, _reserva = pe_max(str(sheet["classeId"]), int(sheet.get("nivel") or 1), {}, via_para_pe(sheet))
+    if int(sheet.get("peMax") or 0) == pool:
+        return False
+    sheet["peMax"] = pool
+    return True
 
 
 def circle_max(reserva: str, level: int) -> int:
@@ -381,7 +412,7 @@ def grant_xp(sheet: dict, amount: int, vigor: int) -> dict:
 
 def recompute_pe(sheet: dict, attributes: dict[str, int]) -> dict:
     updated = dict(sheet)
-    pool, reserva = pe_max(updated["classeId"], int(updated.get("nivel") or 1), attributes)
+    pool, reserva = pe_max(updated["classeId"], int(updated.get("nivel") or 1), attributes, via_para_pe(updated))
     updated["peMax"] = pool
     updated["reserva"] = reserva
     updated.pop("_pool_hint", None)

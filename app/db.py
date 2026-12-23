@@ -146,6 +146,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 self._migrate_admin()
                 self._migrate_tempo_jogado()
                 self._migrate_robustez_rochoso()
+                self._migrate_reserva_curta()
                 self._migrate_torre()  # Torre Infinita (PR 02): migração versionada torre_v1
         except BaseException:
             self._db.close()
@@ -168,6 +169,21 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
             for row in rows:
                 sheet = json.loads(row["sheet_json"])
                 if isinstance(sheet, dict) and ajustar_robustez(sheet):
+                    self._db.execute("UPDATE characters SET sheet_json = ? WHERE id = ?",
+                                     (json.dumps(sheet, ensure_ascii=False), row["id"]))
+
+    def _migrate_reserva_curta(self) -> None:
+        """Decisão do Erick (23/12/2026): Espadachim e Furioso com Via ganham a reserva curta de PE. Fichas
+        gravadas antes (PE 0, o caso do Rizzo) recebem o PE na abertura; idempotente."""
+        from app.engine.sheet import ajustar_reserva_curta
+
+        with self._lock, self._db:
+            rows = self._db.execute(
+                "SELECT id, sheet_json FROM characters WHERE sheet_json LIKE '%\"espadachim\"%' "
+                "OR sheet_json LIKE '%\"furioso\"%'").fetchall()
+            for row in rows:
+                sheet = json.loads(row["sheet_json"])
+                if isinstance(sheet, dict) and ajustar_reserva_curta(sheet):
                     self._db.execute("UPDATE characters SET sheet_json = ? WHERE id = ?",
                                      (json.dumps(sheet, ensure_ascii=False), row["id"]))
 
