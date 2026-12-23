@@ -2261,6 +2261,10 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .loja-conjunto-pecas { margin: 0.2rem 0 0.4rem; padding-left: 1rem; font-size: var(--fs-base); }
 .loja-conjunto-pecas li.possui { color: var(--ouro, var(--fixo-ouro)); }
 
+/* Ação da mesa em grupo e do duelo: tamanho fixo, sem alça (22/12: arrastado, o campo engolia a tela e escondia a
+   história). O texto comprido rola por dentro. A missão solo segue a mesma regra em ux.css (.acao-campo). */
+:is(#grupo-acao, #duelo-acao) textarea { height: 5.5rem; min-height: 0; resize: none; }
+
 /* Campanha no celular: a ação e o Pronto ficam fixos embaixo, como num chat. */
 @media (max-width: 700px) {
   #grupo-mesa .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
@@ -2276,7 +2280,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
     border-top: 1px solid var(--ouro); box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 25%);
   }
   #grupo-acao label, #grupo-acao .acao-dica { display: none; }
-  #grupo-acao textarea { min-height: 3.6rem; max-height: 6.5rem; }
+  #grupo-acao textarea { height: 4.2rem; }
   #grupo-acao .acao-botoes { display: flex; gap: 0.5rem; }
   #grupo-acao .acao-botoes button { flex: 1; min-height: 2.75rem; }
   #grupo-status { margin: 0.2rem 0; font-size: var(--fs-min); }

@@ -188,8 +188,9 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
    dos campos do login (gravura.css, #auth-form no tema escuro). */
 :root[data-theme="dark"] #jogo .acao-campo { background: color-mix(in srgb, var(--papel) 85%, #000); }
 #jogo .acao-campo:focus-within { border-color: var(--foco); box-shadow: 0 0 0 1px var(--foco); }
+/* Tamanho fixo (22/12): o campo não cresce com o texto nem tem alça; o que passa de uma linha rola por dentro. */
 #jogo .acao-campo textarea, #jogo .acao-campo textarea:focus-visible {
-  flex: 1 1 auto; min-width: 0; min-height: var(--toque); height: var(--toque); max-height: 7rem; margin: 0; padding: 0.55rem 0;
+  flex: 1 1 auto; min-width: 0; min-height: var(--toque); height: var(--toque); max-height: var(--toque); margin: 0; padding: 0.55rem 0;
   border: 0; box-shadow: none; background: transparent; background-image: none; resize: none; line-height: 1.4;
 }
 #jogo .acao-campo button[type="submit"] { flex: none; min-height: var(--toque); margin: 0; padding: 0.45rem 1.15rem; }
