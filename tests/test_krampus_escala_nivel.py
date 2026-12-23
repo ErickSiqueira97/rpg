@@ -72,12 +72,13 @@ def test_nivel_da_mesa_e_fator_na_referencia_15():
 # --------------------------------------------------------------------------- a montagem do ato
 
 # Mesa de 6: o Krampus rola 3d10 + 7 + 3 (DANO_CHEFE[6]) = média 26,5 no nível 15. O Correntado da frente (2 heróis
-# por frente: 24 × 1,3 = 31 PV) rola 2d8+4.
-CASOS = {  # nível: (qtdDados, danoMod do Krampus) e o Correntado da frente (vida, CA, ataque, qtdDados, danoMod)
-    1: ((1, 2), (9, 11, 3, 1, -1)),     # 1d10+2 (7,5) · 1d8−1
-    8: ((2, 6), (20, 13, 5, 1, 4)),     # 2d10+6 (17) · 1d8+4
-    15: ((3, 10), (31, 16, 8, 2, 4)),   # os números de hoje
-    20: ((4, 11), (39, 17, 9, 3, 3)),   # 4d10+11 (33) · 3d8+3
+# por frente: 24 × 1,3 = 31 PV) rola 2d8+4. No nível 1 (faixa baixa) o golpe nasce dentro do teto do mais fraco
+# (PV 5 → máximo 3): 1d4−1 nos dois (era 1d10+2 e 1d8−1, que passavam do PV inteiro; reteste do Bambu, 23/12).
+CASOS = {  # nível: (qtdDados, danoMod, dado do Krampus) e o Correntado da frente (vida, CA, ataque, qtdDados, danoMod, dado)
+    1: ((1, -1, 4), (9, 11, 3, 1, -1, 4)),     # 1d4−1 · 1d4−1
+    8: ((2, 6, 10), (20, 13, 5, 1, 4, 8)),     # 2d10+6 (17) · 1d8+4
+    15: ((3, 10, 10), (31, 16, 8, 2, 4, 8)),   # os números de hoje
+    20: ((4, 11, 10), (39, 17, 9, 3, 3, 8)),   # 4d10+11 (33) · 3d8+3
 }
 
 
@@ -87,12 +88,13 @@ def test_mesa_de_seis_no_nivel_escala_o_dano_e_nao_encolhe_o_krampus(nivel):
     chefe = _chefe(mundo)
     # PV/CA/ataque do Krampus: só a escala por quantidade (110 × 4,8 = 528, CA 19 + 2), em todo nível.
     assert (chefe["vida"], chefe["vidaMax"], chefe["ca"], chefe["ataque"]) == (528, 528, 21, BASE_CHEFE["ataque"])
-    assert (chefe["qtdDados"], chefe["danoMod"], chefe["dado"]) == (*CASOS[nivel][0], 10)
-    vida, ca, ataque, qtd, mod = CASOS[nivel][1]
+    assert (chefe["qtdDados"], chefe["danoMod"], chefe["dado"]) == CASOS[nivel][0]
+    vida, ca, ataque, qtd, mod, dado = CASOS[nivel][1]
     correntados = _correntados(mundo)
     assert len(correntados) == 2
     for c in correntados:
-        assert (c["vida"], c["vidaMax"], c["ca"], c["ataque"], c["qtdDados"], c["danoMod"]) == (vida, vida, ca, ataque, qtd, mod)
+        assert (c["vida"], c["vidaMax"], c["ca"], c["ataque"], c["qtdDados"], c["danoMod"], c["dado"]) == (
+            vida, vida, ca, ataque, qtd, mod, dado)
     assert mundo["grupo"]["escalaNivel"] == {"nivel": nivel, "referencia": 15, "fator": me.fator_de_nivel(nivel, 15)}
     assert mundo["tetoGolpe"] == 0.6
 
@@ -107,8 +109,10 @@ def test_no_nivel_15_os_numeros_sao_os_de_hoje_e_o_dano_sobe_com_o_nivel():
         com, sem = _montar([15] * n), _montar([15] * n, sem_flag)
         limpar = [{k: v for k, v in i.items() if k != "nivelado"} for i in com["inimigos"]]
         assert limpar == sem["inimigos"] and any(i.get("escolta") for i in sem["inimigos"]) == (n == 8)
-    # a referência pede proporção: no nível 1 a média do Krampus fica perto de 30% da de 15
-    assert medias[0] == pytest.approx(medias[2] * 0.3, abs=0.5)
+    # a referência pede proporção fora da faixa baixa: no nível 8 a média do Krampus fica perto de 65% da de 15
+    assert medias[1] == pytest.approx(medias[2] * 0.65, abs=0.5)
+    # na faixa baixa o teto do mais fraco manda (o 30% da proporção, 1d10+2, passava do PV inteiro)
+    assert me.golpe_maximo(_chefe(_montar([1] * 6))) == me.teto_do_perfil(1) == 3
     assert medias[3] <= medias[2] * 1.3  # acima sobe com moderação
 
 
@@ -146,7 +150,7 @@ def test_nivelar_e_idempotente():
 @pytest.mark.parametrize("nivel", [1, 15])
 def test_invocado_e_emboscada_chegam_na_medida_da_mesa(nivel):
     mundo = _montar([nivel] * 3)
-    _vida, ca, ataque, qtd, mod = CASOS[nivel][1]
+    _vida, ca, ataque, qtd, mod, dado = CASOS[nivel][1]
     svc = object.__new__(_Svc)
     _chefe(mundo)["invocador"] = True
     _chefe(mundo)["vida"] = 1
@@ -154,15 +158,16 @@ def test_invocado_e_emboscada_chegam_na_medida_da_mesa(nivel):
     invocado = mundo["inimigos"][-1]
     # o invocado não tem escala por quantidade (nunca teve): só o eixo nível sobre os 24 PV do roteiro
     vida_invocado = max(1, round(CORRENTADO["vida"] * me.fator_de_nivel(nivel, 15)))
-    assert (invocado["vida"], invocado["ca"], invocado["ataque"], invocado["qtdDados"], invocado["danoMod"]) == (
-        vida_invocado, ca, ataque, qtd, mod)
+    assert (invocado["vida"], invocado["ca"], invocado["ataque"], invocado["qtdDados"], invocado["danoMod"],
+            invocado["dado"]) == (vida_invocado, ca, ataque, qtd, mod, dado)
     est = mc.estado({})
     assert mc._emboscada(mundo, ATO, COURACA, est)
     embosca = mundo["inimigos"][-1]
     n_frente = max(1, sum(1 for h in mundo["grupo"]["herois"].values() if h.get("local") == embosca["frente"]))
     base = me.vida_do_comum(CORRENTADO["vida"], n_frente)
     assert embosca["vida"] == max(1, round(base * me.fator_de_nivel(nivel, 15)))
-    assert (embosca["ca"], embosca["ataque"], embosca["qtdDados"], embosca["danoMod"]) == (ca, ataque, qtd, mod)
+    assert (embosca["ca"], embosca["ataque"], embosca["qtdDados"], embosca["danoMod"], embosca["dado"]) == (
+        ca, ataque, qtd, mod, dado)
 
 
 def test_furia_anda_com_o_nivel(monkeypatch):
