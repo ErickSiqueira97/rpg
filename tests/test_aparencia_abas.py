@@ -38,7 +38,7 @@ def test_estilo_dos_rankings_salvo_e_aplicado_antes_de_pintar():
     bloco = RK[RK.index("/* ---------- Identidade única"):RK.index(".rk { display: grid;")]
     bloco = re.sub(r"/\*.*?\*/", "", bloco, flags=re.S).replace("@media (max-width: 40rem) {", "")
     seletores = [s.strip() for s in re.findall(r"([^{}]+)\{[^{}]*\}", bloco)]
-    assert len(seletores) == 7 and all(s.startswith(':root:not([data-rk-paleta="classica"])') for s in seletores)
+    assert len(seletores) == 8 and all(s.startswith(':root:not([data-rk-paleta="classica"])') for s in seletores)
 
 
 def test_voz_do_menu_da_conta_abre_na_aba_voz():
