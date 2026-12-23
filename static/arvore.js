@@ -16,10 +16,8 @@ const ZOOM_ABERTURA = 0.85; // ≥ 0,45 deixa o toque com 44 px; 0,85 abre com o
 const ZOOM_ROTULOS = 0.8;
 const ZOOM_NOMES_VIAS = 1.3;
 const ZOOM_TOQUE = 0.45; // abaixo disto o toque de um nó cai sob 44 px: a vista inicial nunca abre mais longe
-const FOLGA_ROTULO_X = 40; // meia largura do rótulo (13 letras) além do raio do nó, em unidades de mundo
-const FOLGA_CIMA = 16; // anel do ápice e insígnia acima do nó
-const FOLGA_BAIXO = 40; // rótulo de 2 linhas abaixo do nó
-const MARGEM_PX = 12; // respiro entre o começo da Via e a borda do palco
+const FOLGA_BAIXO = 40; // nome (até 2 linhas) abaixo do selo da Via, em unidades de mundo
+const MARGEM_PX = 12; // respiro entre o primeiro anel (selos das Vias) e a borda do palco
 const RAIO_SELO_VIA = 34; // selo de cada Via no começo do galho, perto do centro (unidades de mundo)
 // O emblema ilustrado de cada Via (aprovados pelo Erick em 22/12; static/img/vias/, WebP 256). "Qualquer Via" não tem.
 const EMBLEMAS = { fe: "fe", grimorio: "grimorio", rancor: "rancor", folego_interior: "folego_interior", aura: "aura", sangue: "sangue",
@@ -686,56 +684,31 @@ class Teia {
     this.cam = { k, x: w / 2 - x * k, y: alt / 2 - y * k };
     this.aplicarCamera();
   }
-  // Onde a Árvore começa para o herói: os nós da camada I (círculo inicial) do tronco dele — as raízes da Via.
-  // Se couber com o nome legível, entram também os filhos diretos dessas raízes (o primeiro passo da trilha).
-  comecoDoHeroi() {
-    const meu = this.troncoDoHeroi();
-    if (meu === null) return null;
-    const doTronco = this.dados.nos.filter((n) => n.tronco === meu);
-    if (!doTronco.length) return null;
-    const primeira = Math.min(...doTronco.map((n) => n.camada));
-    const raizes = doTronco.filter((n) => n.camada === primeira);
-    const ids = new Set(raizes.map((n) => n.id));
-    const filhos = this.dados.nos.filter((n) => ids.has(n.preRequisito));
-    return { raizes, filhos };
-  }
-  // Caixa em unidades de mundo de um grupo de nós, com folga para a moldura (em cima) e o rótulo de 2 linhas (embaixo).
-  caixaDosNos(nos) {
-    const xs = nos.flatMap((n) => [n.x - n.r - FOLGA_ROTULO_X, n.x + n.r + FOLGA_ROTULO_X]);
-    const ys = nos.flatMap((n) => [n.y - n.r - FOLGA_CIMA, n.y + n.r + FOLGA_BAIXO]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
-  }
   zoomQueCabe(caixa) {
     const { w, h: alt } = this.tamanho();
     return Math.min(ZOOM_ABERTURA, (w - 2 * MARGEM_PX) / caixa.w, (alt - 2 * MARGEM_PX) / caixa.h);
   }
-  // A vista inicial (QA do Erick, 22/12: "ela não nasceu centralizada"): o MEIO dos nós do círculo inicial da Via do
-  // herói fica no meio do palco — o centro geométrico dos nós, não da caixa com os rótulos (que é mais funda embaixo
-  // e puxava a vista). O zoom é o de abertura (toque > 44 px, nome legível) ou o que faz o começo caber inteiro; se
-  // couber com o nome legível, o primeiro passo da trilha (os filhos das raízes) entra na vista também.
+  // A vista inicial (QA do Erick, 23/12 17:29): o HERÓI no meio do palco — a foto do centro (0, 0) no centro da tela,
+  // em pé e deitado. Até aqui a vista mirava o meio das raízes da Via do herói (ajuste de 22/12), que ficam num lado
+  // só do primeiro anel: a câmera ia até lá e a foto caía fora do meio (no terço esquerdo, em paisagem). O zoom mostra
+  // o centro e o primeiro anel em volta dele — os selos das Vias, com o nome embaixo: o de abertura (nome legível) ou o
+  // que faz esse anel caber inteiro, nunca mais longe que o do toque de 44 px.
   enquadrar(tudo) {
     this.vistaTudo = Boolean(tudo);
     this.mexeu = false;
-    const comeco = tudo ? null : this.comecoDoHeroi();
-    if (!comeco) {
+    if (tudo) {
       this.centrarEm(0, 0, this.zoomMin());
       return;
     }
-    const xs = comeco.raizes.map((n) => n.x);
-    const ys = comeco.raizes.map((n) => n.y);
-    const meio = { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 };
-    const raizes = this.caixaEmVolta(meio, this.caixaDosNos(comeco.raizes));
-    let caixa = this.caixaEmVolta(meio, this.caixaDosNos([...comeco.raizes, ...comeco.filhos]));
-    if (!comeco.filhos.length || this.zoomQueCabe(caixa) < ZOOM_ROTULOS) caixa = raizes;
-    const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(caixa));
-    this.centrarEm(meio.cx, meio.cy, k);
+    const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(this.caixaDoPrimeiroAnel()));
+    this.centrarEm(0, 0, k);
   }
-  // A menor caixa centrada no centro de `meio` que contém `tudo`.
-  caixaEmVolta(meio, tudo) {
-    const w = 2 * Math.max(meio.cx - (tudo.cx - tudo.w / 2), tudo.cx + tudo.w / 2 - meio.cx);
-    const alt = 2 * Math.max(meio.cy - (tudo.cy - tudo.h / 2), tudo.cy + tudo.h / 2 - meio.cy);
-    return { cx: meio.cx, cy: meio.cy, w, h: alt };
+  // O centro e o anel dos selos das Vias (unidades de mundo): uma caixa centrada no herói que leva cada selo inteiro e
+  // o nome da Via embaixo dele.
+  caixaDoPrimeiroAnel() {
+    const selos = Object.values(this.selosDasVias || {});
+    const raio = selos.length ? Math.max(...selos.map((p) => Math.hypot(p.x, p.y) + p.r)) + FOLGA_BAIXO : this.dados.mundo.medalhao;
+    return { cx: 0, cy: 0, w: 2 * raio, h: 2 * raio };
   }
   // O palco muda de tamanho (painel que abre, aba que aparece, celular que gira): sem o jogador ter mexido, a vista
   // inicial é refeita no tamanho novo; depois que ele mexeu, o ponto do centro fica no centro.
