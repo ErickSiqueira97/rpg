@@ -137,9 +137,12 @@ KOKORO_MISTURAS = {"santa_narrador": (("pm_santa", 0.7), ("am_onyx", 0.3))}
 class Vozes:
     """Motores, cache e limites. Uma instância por app (``app.state.vozes``)."""
 
-    def __init__(self, pasta: str | os.PathLike, limite_dia: int = 40000, simultaneas: int = 2, clock=time.time):
+    def __init__(self, pasta: str | os.PathLike, limite_dia: int = 40000, simultaneas: int = 2, clock=time.time,
+                 limites: dict[str, int] | None = None):
         self.pasta = Path(pasta)
         self.limite_dia = limite_dia
+        # Cota própria de quem não é jogador (o bot do Discord, app/rotas_bot.py); o resto usa ``limite_dia``.
+        self.limites = dict(limites or {})
         self.clock = clock
         self._cpu = asyncio.Semaphore(max(1, simultaneas))
         self._cache: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
@@ -234,7 +237,7 @@ class Vozes:
         dia = time.strftime("%Y-%m-%d", time.gmtime(self.clock()))
         chave = (usuario, dia)
         usado = self._uso.get(chave, 0)
-        if usado + caracteres > self.limite_dia:
+        if usado + caracteres > self.limites.get(usuario, self.limite_dia):
             raise VozErro(429, "voz_limite", "A voz do servidor chegou ao limite de hoje. A voz do aparelho segue lendo.")
         # Guarda só o dia de hoje.
         self._uso = {k: v for k, v in self._uso.items() if k[1] == dia}
