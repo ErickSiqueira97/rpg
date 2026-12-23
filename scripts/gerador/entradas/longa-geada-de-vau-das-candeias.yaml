@@ -131,7 +131,7 @@ marcos:
     tipo: enigma
     credito: pista_identificada
     lugar: "Trilha de cascos acima da garganta"
-    pendente: "Ler as marcas na neve que levam ao altar"
+    pendente: "Ler as marcas na neve depois da garganta"
     posicao: {x: 690, y: 240}
   - id: cervoSuperado
     rotulo: "Rimo-Pardo superado ou acalmado"
