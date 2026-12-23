@@ -398,7 +398,7 @@ Tudo testado no motor em `tests/test_referencias_fase3.py`.
 | Armadura (SRD 5.2) | Acolchoada (leve 11), Brunea (média 14), Cota de anéis (pesada 14), Talas (pesada 17, Força 15) | Todas com desvantagem em Furtividade, como no SRD. Preço do SRD. |
 | Acessório | Anel de resistência ao frio, Anel de resistência ao veneno, Broche do Anteparo (resistência a energia), Pingente do Batedor (+2 Sobrevivência), Lente de Relojoeiro (+2 Investigação), Fita da Promessa (+1 salvaguarda de Essência) | Um efeito cada; a raridade não multiplica nada. |
 | Material | Lingote de Ferro Velho, Meada de Fio de Cobre, Pó de Vidro do Rasgo, Cinza Assentada, Resina de Aquarela, Areia de Ampulheta | Um material na mochila paga a Forja do Preço no lugar das Runas ou dos PV máximos. Todos valem o mesmo. 15 Runas na aba Alquimia. |
-| Livro | Os 6 pergaminhos das magias acima | Estudar revela a magia, como os outros pergaminhos. |
+| Livro | Os 6 pergaminhos das magias acima | Uso único em missão: ler dispara a magia uma vez, sem PE (não ensina, desde 22/12/2026). |
 
 **Arte:** os itens e pergaminhos novos usam, por enquanto, a gravura de um item parecido (mapa em `static/arte-ia.js`). A aba "Poções" da loja passou a se chamar "Alquimia", porque agora vende também os materiais.
 

@@ -22,6 +22,7 @@ from app.engine import itens_golpe
 from app.engine import magias_m3
 from app.engine import magias_m4
 from app.engine import magias_srd
+from app.engine import pergaminhos
 from app.engine import usos
 from app.engine import concentracao
 from app.engine import testes
@@ -85,6 +86,15 @@ def _sem_rolagem(linha: str, world: dict, sheet: dict) -> dict:
     return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
 
 
+def _tecnica_do_pergaminho(item: str) -> dict:
+    """A técnica embutida no pergaminho; o limite de usos dela é do herói que a conhece, não do papel."""
+    from app.engine.pergaminhos import tecnica_do_item
+    from app.techniques import TECNICAS
+
+    tecnica = TECNICAS[tecnica_do_item(item)]
+    return {"tecnica": {k: v for k, v in tecnica.items() if k != "usos"}, "citada": True}
+
+
 def _escolher_tecnica(world: dict, sheet: dict, intent: dict, action: str):
     """Qual técnica, de qual Via e em que modo. Devolve (t, None) ou (None, linha do bloqueio)."""
     from types import SimpleNamespace
@@ -99,12 +109,14 @@ def _escolher_tecnica(world: dict, sheet: dict, intent: dict, action: str):
         return None, "Traço Nulo impede o uso de Vias e técnicas."
     via_id = str(intent.get("via") or sheet.get("viaId") or "")
     reserva = str(sheet.get("reserva") or "nenhuma")
-    if not via_id and reserva == "nenhuma":
+    # Pergaminho de uso único (app/engine/pergaminhos.py): a magia está no papel; vale para quem não tem Via.
+    pergaminho = str(intent.get("pergaminho") or "")
+    if not via_id and reserva == "nenhuma" and not pergaminho:
         return None, "A ficha não tem Via nem reserva de energia para técnicas."
     via = next((item for item in VIAS if item["id"] == via_id), None)
     healing = bool(intent.get("cura") or "cura" in _fold(action))
     # Técnica individual do deck (F3). Sem deck, segue a técnica genérica de antes.
-    escolha = escolher(sheet, action, healing)
+    escolha = _tecnica_do_pergaminho(pergaminho) if pergaminho else escolher(sheet, action, healing)
     if escolha.get("erro"):
         return None, escolha["erro"]
     tecnica = escolha.get("tecnica")
@@ -122,18 +134,18 @@ def _escolher_tecnica(world: dict, sheet: dict, intent: dict, action: str):
         vigor = tecnica["modo"] == "vigor"
         modo_t = tecnica["modo"]
     t = SimpleNamespace(via_id=via_id, via=via, reserva=reserva, healing=healing, vigor=vigor, tecnica=tecnica, modo_t=modo_t,
-                        efeito=(tecnica or {}).get("efeito") or {})
+                        pergaminho=pergaminho, efeito=(tecnica or {}).get("efeito") or {})
     return t, None
 
 
 def _bloqueio_da_tecnica(world: dict, sheet: dict, t, action: str) -> str:
     """Motivo para a técnica escolhida não sair agora (voto quebrado, reação, luz, lacre, cura, usos), ou ""."""
     tecnica, efeito = t.tecnica, t.efeito
-    if tecnica and fontes.voto_quebrado(world, tecnica["id"]):
+    if tecnica and not t.pergaminho and fontes.voto_quebrado(world, tecnica["id"]):
         return f"{tecnica['nome']} está apagada: o voto foi quebrado. Volta no descanso longo."
-    t.by_pact = fontes.tem(sheet, "pacto") and re.search(r"\bpacto\b", _fold(action)) is not None
-    t.vow = fontes.votos(sheet).get(tecnica["id"]) if tecnica else None
-    t.rotulo = (tecnica["nome"] + " · " if tecnica else "") + (t.via["nome"] if t.via else "Energia")
+    t.by_pact = not t.pergaminho and fontes.tem(sheet, "pacto") and re.search(r"\bpacto\b", _fold(action)) is not None
+    t.vow = fontes.votos(sheet).get(tecnica["id"]) if tecnica and not t.pergaminho else None
+    t.rotulo = ("Pergaminho: " if t.pergaminho else "") + (tecnica["nome"] + " · " if tecnica else "") + (t.via["nome"] if t.via else "Energia")
     if t.modo_t == "reacao":
         # Reação não se lança: fica pronta no deck e o motor dispara no evento (uma por rodada).
         return f"{tecnica['nome']} é uma reação: dispara sozinha quando o momento chega (uma por rodada)."
@@ -503,7 +515,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     sem_alvo = _alvo_da_tecnica(world, intent, t, action)
     if sem_alvo is not None:
         return {"linhas": sem_alvo, "rolagem": None, "mundo": world, "sheet": sheet}
-    motivo = _pagar_tecnica(world, sheet, intent, t, mode)
+    motivo = pergaminhos.pagar(world, sheet, t) if t.pergaminho else _pagar_tecnica(world, sheet, intent, t, mode)
     if motivo:
         return _sem_rolagem(motivo, world, sheet)
     _numeros_da_tecnica(character, sheet, t)

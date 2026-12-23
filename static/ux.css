@@ -14,6 +14,11 @@
 body, body:has(#lobby:not([hidden])) { max-width: none; padding-left: var(--respiro); padding-right: var(--respiro); }
 #lobby { max-width: 80rem; margin-inline: auto; }
 #duelo, #grupo-mesa { max-width: 64rem; margin-inline: auto; }
+/* Mesa espelho (22/12): com a partida rolando, a mesa usa a largura da missão (topo de ponta a ponta, sob a
+   barra da foto e das moedas); a sala de espera guarda o limite antigo. */
+#grupo-mesa:not(:has(#grupo-preparo:not([hidden]))) { max-width: none; }
+/* O fim da página da mesa não fica sob o "Licença SRD" fixo no canto (o painel agora vai até a borda). */
+@media (min-width: 40.01rem) { #grupo-mesa:not([hidden]) { padding-bottom: 3rem; } }
 body:has(#lobby:not([hidden])) > .barra-superior,
 body:has(#lobby:not([hidden])) > footer { max-width: 80rem; margin-inline: auto; }
 body:has(#duelo:not([hidden])) > .barra-superior, body:has(#grupo-mesa:not([hidden])) > .barra-superior,
@@ -60,31 +65,34 @@ body:has(#jogo:not([hidden])) {
   padding-top: 0; padding-bottom: 0;
 }
 body:has(#jogo:not([hidden])) > footer { display: none; }
-body:has(#jogo:not([hidden])) > .barra-superior { flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: 0 1rem; margin: 0; min-height: 2.5rem; align-items: center; }
-body:has(#jogo:not([hidden])) > .barra-superior #status:empty { display: none; }
-body:has(#jogo:not([hidden])) > .barra-superior > * { align-self: center; margin-top: 0; margin-bottom: 0; }
-body:has(#jogo:not([hidden])) > .barra-superior .aparencia { margin-left: 0; }
-body:has(#jogo:not([hidden])) > .barra-superior > button:not([hidden]), body:has(#jogo:not([hidden])) > .barra-superior .aparencia > summary { display: inline-flex; align-items: center; min-height: var(--toque); white-space: nowrap; }
+/* Mesa espelho (22/12): a mesa em grupo usa a MESMA barra de cima da missão (foto, moedas e sininho no mesmo
+   lugar, sem respiro acima); a mesa segue rolando a página, só a barra é a mesma. */
+body:has(#grupo-mesa:not([hidden])) { padding-top: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: 0 1rem; margin: 0; min-height: 2.5rem; align-items: center; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:empty { display: none; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > * { align-self: center; margin-top: 0; margin-bottom: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia { margin-left: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > button:not([hidden]), body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia > summary { display: inline-flex; align-items: center; min-height: var(--toque); white-space: nowrap; }
 @media (max-width: 30rem) {
-  body:has(#jogo:not([hidden])) > .barra-superior { gap: 0 0.6rem; }
-  body:has(#jogo:not([hidden])) > .barra-superior > button, body:has(#jogo:not([hidden])) > .barra-superior .aparencia > summary { letter-spacing: 0.04em; }
+  body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { gap: 0 0.6rem; }
+  body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > button, body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia > summary { letter-spacing: 0.04em; }
 }
 /* Navegação igual à do saguão: Feedback, Loja e Aparência nos dois lugares. */
-body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }
 body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #jogo:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 
-#jogo .topo {
+:is(#jogo, #grupo-mesa) .topo {
   flex: none; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 0.5rem; padding: 0.15rem 0 0.6rem;
 }
-#jogo .topo h1, #jogo .topo #saga-titulo {
+:is(#jogo, #grupo-mesa) .topo h1, #jogo .topo #saga-titulo {
   grid-column: 2; text-align: left; font-size: clamp(1.1rem, 1.2rem + 0.6vw, 1.7rem);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; min-width: 0;
 }
-#jogo #inicio, #jogo #abrir-ficha-aventura { min-height: var(--toque); }
-#jogo #abrir-ficha-aventura { grid-column: 3; }
-#jogo .jogo-menu { grid-column: 4; grid-row: 1; }
-#jogo #meta-jogo {
+:is(#jogo #inicio, #grupo-mesa #grupo-voltar), :is(#jogo #abrir-ficha-aventura, #grupo-mesa #grupo-ficha) { min-height: var(--toque); }
+:is(#jogo #abrir-ficha-aventura, #grupo-mesa #grupo-ficha) { grid-column: 3; }
+:is(#jogo, #grupo-mesa) .jogo-menu { grid-column: 4; grid-row: 1; }
+:is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) {
   /* Respiro do bloco título+subtítulo (item 11 do Erick, 21/12): o subtítulo ficava colado no
      título e na divisória do cabeçalho; ganha margem acima e o padding de baixo do .topo. */
   grid-column: 1 / -1; text-align: left; font-size: var(--fs-min); line-height: 1.3; margin-top: 0.2rem;
@@ -105,34 +113,34 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .cena .mp-bussola { display: none !important; }
 
 /* HUD em barras cheias com o número dentro: "Vida 9/9" ocupa a largura do bloco. */
-#jogo .cena-estado.cena-estado {
+:is(#jogo, #grupo-mesa) .cena-estado.cena-estado {
   position: static; flex: none; margin: 0 0 0.4rem; padding: 0.35rem 0; border-bottom: 0;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.35rem 0.6rem; align-items: center;
 }
-#jogo .hud-medidor { position: relative; min-width: 0; }
-#jogo .hud-medidor .barra-pequena { height: 1.75rem; width: 100%; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); }
-#jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }
+:is(#jogo, #grupo-mesa) .hud-medidor { position: relative; min-width: 0; }
+:is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena { height: 1.75rem; width: 100%; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }
 /* Preenchimento em tom claro da cor do medidor: o número escuro dentro da barra lê bem (contraste AA). */
-#jogo .hud-medidor .barra-pequena > span { height: 100%; background: color-mix(in srgb, var(--carmim) 38%, var(--papel)); box-shadow: inset -3px 0 0 var(--carmim); }
-#jogo .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: color-mix(in srgb, var(--ouro) 45%, var(--papel)); box-shadow: inset -3px 0 0 var(--ouro); }
-#jogo .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: color-mix(in srgb, var(--sepia) 35%, var(--papel)); box-shadow: inset -3px 0 0 var(--sepia); }
-#jogo .hud-topo {
+:is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena > span { height: 100%; background: color-mix(in srgb, var(--carmim) 38%, var(--papel)); box-shadow: inset -3px 0 0 var(--carmim); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: color-mix(in srgb, var(--ouro) 45%, var(--papel)); box-shadow: inset -3px 0 0 var(--ouro); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: color-mix(in srgb, var(--sepia) 35%, var(--papel)); box-shadow: inset -3px 0 0 var(--sepia); }
+:is(#jogo, #grupo-mesa) .hud-topo {
   position: absolute; inset: 0; margin: 0; padding: 0 0.55rem; display: flex; align-items: center; gap: 0.3rem;
   pointer-events: none; white-space: nowrap; overflow: hidden;
 }
-#jogo .hud-rotulo { font-size: var(--fs-min); letter-spacing: 0.08em; color: var(--tinta); }
-#jogo .hud-valor { font-size: var(--fs-lg); color: var(--tinta); }
-#jogo .hud-max { font-size: var(--fs-sm); color: var(--tinta); }
-#jogo .hud-etiqueta { position: absolute; right: 0.3rem; top: 50%; transform: translateY(-50%); margin: 0; background: var(--papel); }
+:is(#jogo, #grupo-mesa) .hud-rotulo { font-size: var(--fs-min); letter-spacing: 0.08em; color: var(--tinta); }
+:is(#jogo, #grupo-mesa) .hud-valor { font-size: var(--fs-lg); color: var(--tinta); }
+:is(#jogo, #grupo-mesa) .hud-max { font-size: var(--fs-sm); color: var(--tinta); }
+:is(#jogo, #grupo-mesa) .hud-etiqueta { position: absolute; right: 0.3rem; top: 50%; transform: translateY(-50%); margin: 0; background: var(--papel); }
 @media (max-width: 32rem) {
-  #jogo .cena-estado.cena-estado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #jogo .hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }
-  #jogo .hud-medidor[data-tipo="xp"] .hud-topo { display: flex; }
-  #jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.35rem; }
+  :is(#jogo, #grupo-mesa) .cena-estado.cena-estado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .hud-topo { display: flex; }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.35rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #jogo .hud-medidor[data-mudou] .barra-pequena { animation: hud-mudou 900ms ease-out 1; }
-  #jogo .hud-medidor[data-mudou="desce"] .barra-pequena { animation-name: hud-desceu; }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-mudou] .barra-pequena { animation: hud-mudou 900ms ease-out 1; }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-mudou="desce"] .barra-pequena { animation-name: hud-desceu; }
 }
 @keyframes hud-mudou { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 70%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @keyframes hud-desceu { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 60%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -188,8 +196,9 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
    dos campos do login (gravura.css, #auth-form no tema escuro). */
 :root[data-theme="dark"] #jogo .acao-campo { background: color-mix(in srgb, var(--papel) 85%, #000); }
 #jogo .acao-campo:focus-within { border-color: var(--foco); box-shadow: 0 0 0 1px var(--foco); }
+/* Tamanho fixo (22/12): o campo não cresce com o texto nem tem alça; o que passa de uma linha rola por dentro. */
 #jogo .acao-campo textarea, #jogo .acao-campo textarea:focus-visible {
-  flex: 1 1 auto; min-width: 0; min-height: var(--toque); height: var(--toque); max-height: 7rem; margin: 0; padding: 0.55rem 0;
+  flex: 1 1 auto; min-width: 0; min-height: var(--toque); height: var(--toque); max-height: var(--toque); margin: 0; padding: 0.55rem 0;
   border: 0; box-shadow: none; background: transparent; background-image: none; resize: none; line-height: 1.4;
 }
 #jogo .acao-campo button[type="submit"] { flex: none; min-height: var(--toque); margin: 0; padding: 0.45rem 1.15rem; }
@@ -287,8 +296,8 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Celular pequeno: cabeçalho numa linha só, sem o selo de plano. */
 @media (max-width: 30rem) {
-  #jogo .topo { gap: 0 0.35rem; }
-  #jogo .topo > button { padding: 0.3rem 0.5rem; }
+  :is(#jogo, #grupo-mesa) .topo { gap: 0 0.35rem; }
+  :is(#jogo, #grupo-mesa) .topo > button { padding: 0.3rem 0.5rem; }
   #jogo #meta-jogo { display: none; }
   #jogo .cena-objetivo { -webkit-line-clamp: 1; }
 }
@@ -739,16 +748,18 @@ footer .credito-srd-dobra > summary, .credito-srd-local > summary { display: inl
 footer .credito-srd-dobra > summary::-webkit-details-marker, .credito-srd-local > summary::-webkit-details-marker { display: none; }
 footer .credito-srd-dobra > summary::before, .credito-srd-local > summary::before { content: none !important; display: none !important; }
 footer .credito-srd-dobra .credito-srd, .credito-srd-local .credito-srd { margin-top: 0.3rem; }
-/* Licença no canto inferior direito (pedido do Erick, 21/12 23:59): o rodapé SAI do
-   fluxo de todas as telas — nada de faixa própria, linha divisória ou conteúdo
-   empurrado. O link "Licença SRD" fica fixo, pequeno e discreto, no canto inferior
-   direito; no celular, acima da barra de navegação. Aberto, o texto legal sobe numa
-   cartela flutuante sobre a tela (o destino e o texto são os mesmos de sempre).
-   Na missão o link some: lá o canto é da caixa de ação e do botão Agir. */
+/* Licença no fim da página, à direita (relato do testador, 22/12): fixo no canto, o link cobria o
+   cartão de criar conta e o "Pausar" da mesa. Agora mora no fluxo, depois do conteúdo, e nada passa
+   por cima dele. Em página curta, o sticky o empurra até o pé da tela (o body tem a altura dela).
+   Continua sem faixa nem linha divisória (pedido do Erick, 21/12). Aberto, o texto legal sobe numa
+   cartela flutuante. Na missão o link some: lá o canto é da caixa de ação e do botão Agir. */
+body { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 body > footer {
-  position: fixed; right: 0.75rem; bottom: calc(0.6rem + env(safe-area-inset-bottom)); z-index: 40;
-  margin: 0; padding: 0; text-align: right;
+  position: sticky; top: 100vh; z-index: 1;
+  margin-top: 1rem; padding: 0; border-top: 0; text-align: right;
 }
+/* Com a cartela aberta, acima do conteúdo e ainda abaixo das barras fixas do celular (z-index 40). */
+body > footer:has(> .credito-srd-dobra[open]) { z-index: 39; }
 body:has(#jogo:not([hidden])) > footer { display: none; }
 footer .credito-srd-dobra { position: relative; margin: 0; }
 footer .credito-srd-dobra[open] .credito-srd {
@@ -757,13 +768,6 @@ footer .credito-srd-dobra[open] .credito-srd {
   margin: 0; padding: 0.8rem 0.9rem; text-align: left;
   background-color: var(--papel); background-image: var(--grao);
   border: 1px solid var(--filete); box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 35%);
-}
-@media (max-width: 40rem) {
-  /* Acima da barra de navegação (4.6rem + safe-area, a medida que o rodapé em fluxo
-     reservava); a reserva de rolagem que era do rodapé passa pro saguão. */
-  body:has(#lobby:not([hidden])) > footer { bottom: calc(4.6rem + env(safe-area-inset-bottom) + 0.35rem); padding-bottom: 0; }
-  body:has(#auth:not([hidden])) > footer { padding-bottom: 0; }
-  body:has(#lobby:not([hidden])) #lobby { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
 }
 /* Aparência: tinta em amostras, dados em chips; o painel é uma camada sobre a página — abre sem
    empurrar nada para baixo: o fundo fica travado e a rolagem é dentro do painel (correção de
@@ -878,6 +882,13 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
   .changelog-sumario li { display: flex; flex-direction: column; }
 }
 body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+/* Política de Privacidade e Excluir conta e dados: páginas públicas de leitura (a Play Store aponta para elas), um cartão por seção. */
+.privacidade-corpo { display: grid; gap: 1rem; width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.privacidade-intro { margin: 0; }
+article.gravura.privacidade-secao { max-width: none; margin: 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); }
+.privacidade-secao h2 { margin: 0 0 0.4rem; font-size: var(--fs-2xl); }
+.privacidade-secao p, .privacidade-secao ul, .privacidade-secao ol { margin: 0.4rem 0 0; }
+body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
 .gravura .loja-filtros-runas > .loja-linha:has(> .loja-mais-filtros:not([open])) { flex-wrap: nowrap; }
 .gravura .loja-filtros-runas > .loja-linha > .inv-busca { flex: 1 1 8rem; }
 .gravura .loja-mais-filtros[open] { flex-basis: 100%; }
@@ -923,8 +934,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--foco); outline-offs
 }
 /* Aviso de status ("O narrador está escrevendo…") ganha linha própria no topo, em vez de cair por cima
    de Feedback, Loja e Aparência. */
-body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
-body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.15rem 0 0.25rem; min-width: 0; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.15rem 0 0.25rem; min-width: 0; }
 @media (max-width: 40rem) {
   /* Criação: os cinco passos do topo e o bônus de origem com alvo de dedo. */
   #ficha-dialog .etapas-progresso button { min-width: var(--toque); min-height: var(--toque); }
@@ -1241,9 +1252,10 @@ body > .barra-superior .aparencia > summary::before {
 #lobby .inventario .inv-grade > * { height: 100%; min-height: 7.25rem; box-sizing: border-box; }
 #lobby .inventario .inv-celula { align-content: center; }
 #lobby .inventario .inv-celula-nome { width: 100%; }
-/* Espaços do boneco: mesma altura, ícone e rótulo centralizados, rótulo inteiro (quebra, não corta). */
+/* Espaços do boneco: mesma altura, ícone e rótulo centralizados, nome em até duas linhas e inteiro no detalhe. */
 #cidade-inventario .inv-palco .inv-espaco { display: grid; justify-items: center; align-content: center; gap: 0.2rem; box-sizing: border-box; }
-#cidade-inventario .inv-palco .inv-espaco-rotulo { max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; hyphens: none; line-height: 1.1; }
+#cidade-inventario .inv-palco .inv-espaco-rotulo { min-width: 0; max-width: 100%; white-space: normal; overflow: hidden; overflow-wrap: anywhere; hyphens: none; line-height: 1.1; max-height: 2.2em; }
+#cidade-inventario .inv-detalhes .inv-det-nome { overflow-wrap: anywhere; }
 @media (max-width: 40rem) {
   #cidade-inventario .inv-palco[data-boneco="pe"] { grid-auto-rows: 1fr; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { height: 100%; }
@@ -1361,18 +1373,18 @@ body > .barra-superior .aparencia > summary::before {
 .perfil .medalha-progresso .medalha-conta { line-height: 1; }
 
 /* Missão — cabeçalho: Início, Ficha e ⋯ no padrão secundário, mesma altura; o título inteiro (quebra, não corta). */
-#jogo .topo { align-items: center; }
-#jogo .topo h1, #jogo .topo #saga-titulo {
+:is(#jogo, #grupo-mesa) .topo { align-items: center; }
+:is(#jogo, #grupo-mesa) .topo h1, #jogo .topo #saga-titulo {
   white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; hyphens: manual; line-height: 1.15;
 }
-#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #jogo .topo .jogo-menu > summary {
+:is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)), :is(#jogo, #grupo-mesa) .topo .jogo-menu > summary {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   min-width: var(--toque); min-height: var(--botao-altura); height: var(--botao-altura); margin: 0; padding: 0 0.6rem;
   border: 1px solid var(--carmim); border-radius: var(--botao-raio); background: transparent; color: var(--carmim);
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
   font: 400 var(--fs-base)/1 var(--titulo); letter-spacing: 0.04em;
 }
-#jogo .topo .jogo-menu > summary { padding: 0; font-size: var(--fs-xl); }
+:is(#jogo, #grupo-mesa) .topo .jogo-menu > summary { padding: 0; font-size: var(--fs-xl); }
 /* Lugar e objetivo inteiros, sem reticências. */
 #jogo .cena-local { white-space: normal; overflow: visible; text-overflow: clip; }
 #jogo .cena-objetivo { display: block; -webkit-line-clamp: unset; overflow: visible; }
@@ -1381,7 +1393,7 @@ body > .barra-superior .aparencia > summary::before {
 
 /* HUD: Vida, PE e XP com a mesma altura. */
 @media (max-width: 32rem) {
-  #jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }
+  :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }
 }
 
 /* Mapa, Missão, Mochila e Diário: quatro colunas iguais; o selo fica no canto e não empurra o rótulo. */
@@ -1425,7 +1437,7 @@ body > .barra-superior .aparencia > summary::before {
   #jogo[data-mesa-rolando] :is(.cena-combate, .cena-objetivo, .jogo-folhas) { display: none !important; }
 }
 @media (max-width: 30rem) {
-  #jogo .topo > :is(#inicio, #abrir-ficha-aventura) { padding: 0 0.45rem; font-size: var(--fs-sm); letter-spacing: 0.02em; }
+  :is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)) { padding: 0 0.45rem; font-size: var(--fs-sm); letter-spacing: 0.02em; }
 }
 /* Sugestões da cena no celular: duas colunas iguais em vez de uma (a narração ganha altura); todas
    inteiras e com a mesma altura em cada linha. */
@@ -1434,8 +1446,8 @@ body > .barra-superior .aparencia > summary::before {
   #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
   #jogo .atalho { height: 100%; padding: 0.3rem 0.4rem; font-size: var(--fs-sm); line-height: 1.15; letter-spacing: 0.02em; }
 }
-#jogo .topo .jogo-menu { align-self: center; margin: 0; }
-#jogo .topo > :is(#inicio, #abrir-ficha-aventura) { min-width: 3.6rem; }
+:is(#jogo, #grupo-mesa) .topo .jogo-menu { align-self: center; margin: 0; }
+:is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)) { min-width: 3.6rem; }
 .perfil .medalha-progresso > * { grid-row: 1; }
 .perfil .medalha-progresso > .medalha-barra { grid-column: 1; }
 .perfil .medalha-progresso > .medalha-conta { grid-column: 2; }
@@ -1937,11 +1949,11 @@ body > .barra-superior #status { order: 6; }
 body > .barra-superior .menu-conta .menu-conta-lista { left: 0; right: auto; }
 .menu-conta-plano { margin: 0; padding: 0.35rem 0.9rem 0.45rem; border-bottom: 1px solid var(--filete); font: 400 var(--fs-sm)/1.25 var(--texto); }
 .menu-conta-plano:empty { display: none; }
-body > .barra-superior .hud-heroi { display: grid; align-content: center; gap: 0.2rem; flex: 0 1 auto; min-width: 0; max-width: 14rem; min-height: var(--toque);
+body > .barra-superior .hud-heroi { display: grid; align-content: center; gap: 0.2rem; flex: 0 1 auto; min-width: 0; min-height: var(--toque);
   margin: 0; padding: 0 0.2rem; border: 0; background: none; box-shadow: none; color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
 body > .barra-superior .hud-heroi[hidden] { display: none; }
 .hud-heroi-linha { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; white-space: nowrap; }
-.hud-heroi-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 var(--fs-md)/1.1 var(--titulo); }
+.hud-heroi-nome { min-width: 0; white-space: normal; overflow-wrap: anywhere; font: 400 var(--fs-md)/1.4 var(--titulo); }
 .hud-heroi-nivel { flex: none; font: 600 var(--fs-xs)/1 var(--texto); color: var(--tinta-suave); font-variant-numeric: lining-nums; }
 .hud-xp { display: block; width: 100%; min-width: 4rem; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--tinta) 15%, transparent); overflow: hidden; }
 .hud-xp > span { display: block; height: 100%; background: var(--ouro); }
@@ -1983,9 +1995,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 @media (max-width: 30rem) {
   body:has(#lobby:not([hidden])) > .barra-superior { gap: 0 0.25rem; }
   .hud-chip { padding: 0 0.4rem; gap: 0.25rem; font-size: var(--fs-sm); font-weight: 600; }
-  /* Rankings com cara de jogo, Fase 5: o nome do herói vem antes das moedas. Ele cresce com o espaço que sobrar
-     e os saldos perdem a pílula (ficam só ícone e número), para o nome não virar "Herói e…". */
-  body > .barra-superior .hud-heroi { flex: 1 1 auto; max-width: none; }
   .hud-heroi-nome { font-size: var(--fs-base); }
   body > .barra-superior .hud-moedas { gap: 0.1rem; }
   .hud-chip { height: 1.875rem; padding: 0 0.15rem; border-color: transparent; background: none; }
@@ -2113,7 +2122,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   margin: 0; padding: 0 0.5rem; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none;
   color: var(--tinta); font: 400 var(--fs-md)/1 var(--titulo); text-decoration: none; cursor: pointer;
 }
-:is(body, #_ #_ #_) :is(#grupo-voltar, #duelo-voltar, .amigo-mais > summary.botao-icone):not([hidden]) { display: inline-flex; }
+:is(body, #_ #_ #_) :is(#duelo-voltar, .amigo-mais > summary.botao-icone):not([hidden]) { display: inline-flex; }
 :is(body, #_ #_ #_) .botao-icone:not(.fechar-x):hover:not(:disabled) { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
 .botao-icone-svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Pressionado e foco: a mesma regra nos três. */
@@ -2140,9 +2149,16 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(body, #_ #_ #_) #lobby .carta-acoes > :is(.botao-selo, .botao-contorno) { border-radius: var(--botao-raio); }
 /* "‹ Heróis", "‹ Início": terciário com a seta desenhada. */
 #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar > span { font-size: var(--fs-md); line-height: 1; }
-:is(body, #_ #_ #_) :is(#grupo-voltar, #duelo-voltar) { justify-self: start; padding-right: 0.8rem; }
+/* O Início da mesa saiu daqui (mesa espelho, 22/12): é o mesmo botão de texto do Início da missão. */
+:is(body, #_ #_ #_) #duelo-voltar { justify-self: start; padding-right: 0.8rem; }
 /* Render-se: botão secundário isolado, fora do parágrafo das regras. */
-.duelo-render-linha { margin: 0.5rem 0 0; }
+.duelo-render-linha { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
+.duelo-render-linha[hidden], .duelo-render-linha > button[hidden] { display: none; }
+/* Treino jogável (P0): na mesa do treino só as cartas jogam (nada passa pela IA), então o campo de texto, a dica,
+   o "Enviar jogada" e a Ficha do duelo saem; o rótulo das cartas perde o "(preenchem o campo…)". */
+#duelo[data-modo="treino"] #duelo-acao > label, #duelo[data-modo="treino"] #duelo-texto,
+#duelo[data-modo="treino"] #duelo-dica, #duelo[data-modo="treino"] #duelo-acao .acao-botoes,
+#duelo[data-modo="treino"] #duelo-atalhos-rotulo span, #duelo[data-modo="treino"] #duelo-ficha { display: none; }
 /* "Chamar amigos" (Heróis, ninguém online): uma frase e o botão embaixo. */
 #lobby .herois-amigos .herois-amigos-vazio { display: grid; justify-items: start; gap: 0.4rem; }
 :is(body, #_ #_ #_) #lobby .herois-amigos .herois-amigos-vazio .botao-contorno { padding: 0 1rem; }
@@ -2208,10 +2224,13 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao) { padding-inline: 0; }
 #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao { cursor: pointer; }
 @media (hover: hover) { #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao:hover { color: var(--carmim); } }
-/* Loja no celular: as 6 abas à vista, 3 por linha, com o ícone em cima do rótulo (nenhuma cortada). */
+/* Loja no celular: as 7 abas à vista com o ícone em cima do rótulo (nenhuma cortada). Compactas (QA do Erick, 22/12):
+   eram 3 por linha em 3 linhas de 50 px (167 px de bloco, "Diamantes" sozinha embaixo); agora 4 + 3 em 2 linhas da
+   altura do toque. Cada aba cresce a partir do próprio rótulo e tem no mínimo 1/5 da linha: nunca cabem 5, então
+   as linhas são 4 + 3 do 360 ao 640; no 360 a primeira linha pede ~309 de 318 px. */
 @media (max-width: 40rem) {
-  #loja-dialog .loja-abas.abas-pilula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 1rem; }
-  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex-direction: column; gap: 0.15rem; min-height: 3.1rem; padding: 0.2rem; border-radius: 0.75rem; font-size: var(--fs-sm); white-space: normal; }
+  #loja-dialog .loja-abas.abas-pilula { flex-wrap: wrap; border-radius: 1rem; }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; flex-direction: column; gap: 0.1rem; min-width: calc((100% - 4 * 0.25rem) / 5 + 1px); min-height: var(--toque); padding: 0.2rem 0.2rem; border-radius: 0.75rem; font-size: var(--fs-sm); white-space: nowrap; }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] { padding: 0 0.3rem; font-size: var(--fs-sm); }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] .aba-icone { display: none; }
 }
@@ -2286,15 +2305,12 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
    ===================================================================== */
 /* A regra antiga `body > .barra-superior > * { min-width: 0 }` (gravura.css) deixava o botão das moedas encolher
    até menos que os chips dentro dele, e os chips de Runas e Turnos passavam um por cima do outro. Agora só o
-   nome do herói cede espaço (com reticências, até 35% da largura no celular); moedas, turnos, sino e avatar
+   nome do herói cede espaço; moedas, turnos, sino e avatar
    ficam com a largura do conteúdo. */
 body > .barra-superior > :is(.menu-conta, .hud-moedas, .hud-turnos, .avisos) { flex: none; min-width: max-content; margin-inline: 0; }
 body > .barra-superior .hud-moedas { margin-left: auto; }
 body > .barra-superior .hud-moedas { gap: 0.3rem; }
-body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-.hud-heroi-linha { overflow: hidden; }
 @media (max-width: 30rem) {
-  body > .barra-superior .hud-heroi { max-width: 35%; }
   body > .barra-superior .hud-moedas { gap: 0.2rem; }
   .hud-chip { padding: 0 0.35rem; gap: 0.2rem; }
   .hud-icone { width: 1.05rem; height: 1.05rem; }
@@ -2308,6 +2324,11 @@ body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidd
    esquerda, herói (só no lobby) e, encostados à direita, moedas, turnos e sino. Um recado (#status) vai para
    uma linha só dele, embaixo, sem empurrar os chips. */
 body:has(#menu-conta:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0 0.4rem; min-height: 3.5rem; }
+/* No celular, o nome e o nível ganham uma linha abaixo dos controles. */
+@media (max-width: 36rem) {
+  body:has(#menu-conta:not([hidden])) > .barra-superior:has(.hud-heroi:not([hidden])) { flex-wrap: wrap; }
+  body > .barra-superior .hud-heroi { order: 8; flex-basis: 100%; }
+}
 body:has(#menu-conta:not([hidden])) > .barra-superior > :not(#status) { align-self: center; margin-block: 0; }
 body:has(#menu-conta:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
 body:has(#menu-conta:not([hidden])) > .barra-superior #status:empty { display: none; }
@@ -2317,6 +2338,7 @@ body:has(#menu-conta:not([hidden])) > .barra-superior #status:not(:empty) { orde
 body:has(#menu-conta:not([hidden])) > .barra-superior > .aparencia { margin-left: 0; }
 /* Na aventura a barra segue baixa (cada pixel de altura conta para o campo de texto no celular). */
 body:has(#jogo:not([hidden])) > .barra-superior { min-height: 2.5rem; }
+body:has(#grupo-mesa:not([hidden])) > .barra-superior { min-height: 2.5rem; }  /* mesa espelho: a mesma altura */
 
 /* =====================================================================
    Reteste de 10/12 · 02 — campo de ação sempre inteiro na tela (celular)
@@ -2489,6 +2511,10 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 #lobby #duelos .treino-regra { margin: 0.35rem 0 0; }
 #lobby #duelos .treino-regra > summary { font-size: var(--fs-sm); }
 #lobby #duelos .treino-regra > p.treino-diferenca { margin: 0 0 0.4rem; font-size: var(--fs-sm); }
+/* Pátio de Treinamento (Treino jogável, P0): o Caderno é uma lista simples, sem moldura (regra 10). */
+#lobby #duelos .treino-caderno { margin: 0.1rem 0 0; }
+#lobby #duelos .treino-caderno > summary { font-size: var(--fs-sm); }
+#lobby #duelos .treino-caderno-lista { margin: 0 0 0.4rem; padding-left: 1.2rem; color: var(--tinta-suave); font-size: var(--fs-sm); }
 @media (max-width: 29.99rem) {
   #lobby #duelos .treino-acoes > button { letter-spacing: 0.02em; font-size: var(--fs-md); }
 }
@@ -2543,8 +2569,8 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    sob Vida/PE/XP (grid-column: 1 / -1); agora é um item da mesma grade, alinhado aos medidores.
    E o XP ocupa a largura de dois medidores fora do celular: o texto que vai dentro da barra
    ("1358 /2700 · até o nível 9") cabe inteiro, sem cortar na borda. */
-#jogo .hud-chamado { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--tinta-suave); }
-@media (min-width: 32.01rem) { #jogo .hud-medidor[data-tipo="xp"] { grid-column: span 2; } }
+:is(#jogo, #grupo-mesa) .hud-chamado { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--tinta-suave); }
+@media (min-width: 32.01rem) { :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] { grid-column: span 2; } }
 .tec-chamado-titulo { margin: 0.25rem 0 0; font-weight: 600; }
 .tec-chamado-carga, .tec-chamado-extra { margin: 0.25rem 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
@@ -2595,9 +2621,9 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 
 /* Voz do narrador (Fase 0 do plano de voz): alto-falante no cabeçalho da missão, no padrão de Ficha e ⋯;
    faixa fina acima do campo de ação com Pausar/Continuar e Parar enquanto o narrador lê. */
-#jogo .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
-#jogo .topo > #abrir-ficha-aventura { grid-column: 4; }
-#jogo .topo .jogo-menu { grid-column: 5; }
+:is(#jogo, #grupo-mesa) .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+:is(#jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-ficha) { grid-column: 4; }
+:is(#jogo, #grupo-mesa) .topo .jogo-menu { grid-column: 5; }
 :is(#jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar) {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: 0 0 auto;
   width: var(--toque); min-width: var(--toque); height: var(--botao-altura); min-height: var(--botao-altura); margin: 0; padding: 0;
@@ -2607,9 +2633,14 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 :is(#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar) svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .voz-alternar[aria-pressed="false"] .voz-onda, .voz-alternar[aria-pressed="true"] .voz-mudo { display: none; }
 :is(#jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar)[aria-pressed="true"] { background: var(--carmim); color: var(--papel); }
-#duelo .topo { grid-template-columns: auto 1fr auto auto; }
-#jogo .topo > #voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }
+#duelo .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+#jogo .topo > #voz-alternar, #grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }
 #duelo .topo > .ao-vivo { grid-column: 4; }
+#duelo .topo > #duelo-ficha { grid-column: 5; }
+/* Mesa espelho (22/12): o "ao vivo" e a rodada da mesa moram na linha fina sob o título, no lugar do
+   subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
+#grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 0.6rem; min-width: 0; }
+#grupo-mesa .grupo-meta-linha > #grupo-meta { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
 @media (min-width: 60rem) { #jogo #acao { position: relative; } }
 #jogo .voz-faixa {

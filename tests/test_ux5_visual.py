@@ -29,12 +29,16 @@ def test_tokens_novos_do_sistema():
 def test_botoes_da_auditoria_usam_o_sistema():
     html = _ler("index.html")
     esperado = {
-        "grupo-voltar": "botao-icone", "saguao-copiar-link": "botao-contorno", "grupo-iniciar": "botao-selo",
+        "saguao-copiar-link": "botao-contorno", "grupo-iniciar": "botao-selo",
         "grupo-sair": "botao-contorno", "ranqueada-entrar": "botao-contorno",
         "missao-mapa-tela": "botao-contorno", "duelo-render": "botao-contorno", "hub-voltar": "botao-icone",
     }
     for id_, classe in esperado.items():
         assert classe in _botao(html, id_), id_
+    # Mesa espelho (22/12): o Início da mesa é o mesmo botão de texto do Início da missão (sem seta de ícone);
+    # o desenho vem das regras do topo da missão, alargadas para a mesa (tests/test_mesa_espelho_topo.py).
+    assert _botao(html, "grupo-voltar") == '<button type="button" id="grupo-voltar">'
+    assert _botao(html, "inicio") == '<button type="button" id="inicio">'
     assert '<button type="submit" class="botao-selo">Enviar desafio</button>' in html
     # 21/12: o "Convidar" pelo nome e o "Entrar na sala" pelo código saíram (entra-se pelo link da sala).
     assert 'id="grupo-convidar"' not in html and ">Entrar na sala</button>" not in html

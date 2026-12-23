@@ -47,7 +47,8 @@ def test_abas_do_hub_com_vaos_iguais_e_sublinhado_no_texto():
 
 def test_mochila_simetrica():
     assert "#lobby .inventario .inv-grade { grid-auto-rows: 1fr; align-items: stretch; }" in D2
-    assert "white-space: normal; overflow: visible; text-overflow: clip;" in D2.split("#cidade-inventario .inv-palco .inv-espaco-rotulo {")[1].split("}")[0]
+    rotulo = D2.split("#cidade-inventario .inv-palco .inv-espaco-rotulo {")[1].split("}")[0]
+    assert "overflow: hidden" in rotulo and "overflow-wrap: anywhere" in rotulo and "max-height: 2.2em" in rotulo
     assert ".inv-fio:not(.inv-fio-ativo):not(.inv-fio-foco) { display: none; }" in D2
     assert "#cidade-inventario .inv-palco[data-boneco=\"pe\"] .inv-ampliar { width: 100%;" in D2
 

@@ -86,7 +86,7 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
     return;
   }
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=4");
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=5");
   const m = await arvoreModulo;
   // Usar escreve a jogada no campo: a Árvore em tela cheia (static/app.js) fecha antes, para o campo ficar à vista.
   const usar = (texto) => {
@@ -208,15 +208,20 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
   // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
   // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
   const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
+  if (corpoMochila) corpoMochila.lerPergaminho = mochila && mochila.ler;
   if (corpoMochila && corpoMochila.dataset.assinatura !== assinatura) {
     corpoMochila.dataset.assinatura = assinatura;
+    const acoes = {};
+    if (mochila && mochila.usar) acoes.usar = mochila.usar;
+    // O alvo muda sem redesenhar a mochila: o "Ler" chama sempre a versão mais nova.
+    if (mochila && mochila.ler) acoes.ler = (linha) => corpoMochila.lerPergaminho(linha);
     if (inventario && window.rpgInventario) {
       corpoMochila.replaceChildren(el("section", { className: "inventario" }));
       // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
       // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
       window.rpgInventario.renderizar(corpoMochila.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
         avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
-        acoes: mochila.usar ? { usar: mochila.usar } : {} });
+        acoes });
     } else {
       corpoMochila.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
     }

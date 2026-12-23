@@ -312,11 +312,14 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
 
     success = new_total >= cd
+    success, lines[-1] = chefe.rerrolagem_so_natural(world, last, reroll, success, lines[-1])
     lines[-1] += " — sucesso" if success else " — falha"
     roll = dict(last)
     roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
     if reroll is not None:
         roll.update({"usado": reroll, "dados": [reroll], "natural": reroll, "inspiracao": {"antes": int(last.get("usado") or 0), "depois": reroll}})
+    if chefe.so_o_20_natural(last):
+        roll.update({"cd": chefe.NATURAL, "margem": int(roll.get("usado") or 0) - chefe.NATURAL, "soNatural": True})
     if success:
         roll.pop("pista", None)
     else:
@@ -458,6 +461,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     }
     if intent.get("motivoCd"):
         roll["motivoCd"] = intent["motivoCd"]
+    # Contra o chefe sem o segredo, a CD não decide: a linha e a mesa mostram a regra real (reteste do Bambu).
+    lines[0] = chefe.linha_do_teste(world, intent, roll, rotulo_txt, linha)
     if not success:
         roll["pista"] = _clue_grade(total - dc)
     marco_acao.marcar_rolagem(world, action, roll)

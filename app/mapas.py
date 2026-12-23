@@ -280,7 +280,7 @@ def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | Non
     if revelado:
         condicao = str(obj.get("revelaQuando") or "")
         if condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)):
-            return revelado
+            return revelado + _contador(obj, mundo)
     return str(obj.get("pendente") or "")
 
 
@@ -306,6 +306,15 @@ def _fundo_com_revelacao(dados: dict, progresso: dict | None, veu: dict | None) 
     if veu is not None and revelacao and revelacao.get("clareira"):
         veu["clareiras"] = [dict(revelacao["clareira"])]  # a névoa se abre onde a figura aparece
     return (revelacao or {}).get("fundo") or dados.get("fundo") or FUNDO_PADRAO
+
+
+def _contador(obj: dict, mundo: dict | None) -> str:
+    """O estado visível de um nó revelado (ex.: a corrente do Krampus, "faltam 6 de 8 elos"): só a contagem que o
+    motor espelhou no mundo (``obj["contador"]``), nunca o método."""
+    conta = (mundo or {}).get(str(obj.get("contador") or "")) if obj.get("contador") else None
+    if not isinstance(conta, dict) or not int(conta.get("total") or 0):
+        return ""
+    return f" (faltam {int(conta.get('inteiros') or 0)} de {int(conta['total'])} elos)"
 
 
 def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str, progresso: dict | None = None,

@@ -1352,14 +1352,16 @@ function salvarSomMesa(mudanca) {
     .catch((error) => say("Não foi possível salvar o som dos dados: " + error.message));
 }
 // Fase 2, item 28: silenciar todos os sons do jogo (dados, acerto, crítico, recompensa, nível), lembrado na conta.
+// O mesmo botão no ⋯ da missão e no ⋯ da mesa em grupo (mesa espelho, 22/12).
 function mostrarBotaoSom() {
-  const b = document.querySelector("#som-alternar");
-  if (!b) return;
   const mudo = Boolean(somMesa && somMesa.mudo);
-  b.setAttribute("aria-pressed", String(mudo));
-  b.textContent = mudo ? "Ligar os sons" : "Silenciar os sons";
+  document.querySelectorAll("#som-alternar, #grupo-som-alternar").forEach((b) => {
+    b.setAttribute("aria-pressed", String(mudo));
+    b.textContent = mudo ? "Ligar os sons" : "Silenciar os sons";
+  });
 }
-document.querySelector("#som-alternar").addEventListener("click", () => salvarSomMesa({ mudo: !(somMesa && somMesa.mudo) }));
+document.querySelectorAll("#som-alternar, #grupo-som-alternar").forEach((b) =>
+  b.addEventListener("click", () => salvarSomMesa({ mudo: !(somMesa && somMesa.mudo) })));
 window.rpgTom = (nome) => import("/static/mesa/som.js").then((m) => m.tocarTom(nome)).catch(() => false);
 function mostrarVolumeMesa() {
   const campo = document.querySelector("#mesa-volume");
@@ -1698,7 +1700,7 @@ let lojaJsCarregando = null;
 function carregarLojaJs() {
   lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/loja.js?v=12";
+    script.src = "/static/loja.js?v=13";
     script.onload = pronto;
     script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
     document.head.append(script);
@@ -1706,11 +1708,19 @@ function carregarLojaJs() {
   return lojaJsCarregando;
 }
 
+// Verdadeiro do pedido de abrir até o showModal (o loja.js pode estar baixando): o ouvinte de `close` da aba Loja
+// usa isto para ignorar o `close` atrasado de um fechamento anterior.
+let lojaAbrindo = false;
 async function abrirLoja(aba) {
-  ativarAba(aba || "loja-tab-mesa");
-  await carregarLojaJs().catch((error) => say(error.message));
-  renderizarLojaRunas();
-  if (!lojaDialog.open) lojaDialog.showModal();
+  lojaAbrindo = true;
+  try {
+    ativarAba(aba || "loja-tab-mesa");
+    await carregarLojaJs().catch((error) => say(error.message));
+    renderizarLojaRunas();
+    if (!lojaDialog.open) lojaDialog.showModal();
+  } finally {
+    lojaAbrindo = false;
+  }
   // A aba escolhida aparece inteira no trilho (no celular, "Diamantes" fica fora da tela).
   const escolhida = lojaDialog.querySelector('.loja-abas [role=tab][aria-selected="true"]');
   if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -1773,7 +1783,7 @@ let diamantesCarregando = null;
 function carregarDiamantes() {
   diamantesCarregando = diamantesCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/diamantes.js?v=8";
+    script.src = "/static/diamantes.js?v=9";
     script.onload = pronto;
     script.onerror = () => { diamantesCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a compra de Diamantes agora. Tente de novo.")); };
     document.head.append(script);
@@ -1792,6 +1802,9 @@ document.querySelector("#loja-tab-diamantes").addEventListener("click", () => ca
 document.querySelector("#abrir-feedback").addEventListener("click", () => import("/static/feedback.js?v=1").then((m) => m.abrir({
   api, say, onde: () => { const emJogo = !jogoEl.hidden && sagaId; return { sagaId: emJogo ? sagaId : "", pagina: emJogo ? "aventura" : (!lobbyEl.hidden ? "lobby" : "outra") }; },
 })).catch((error) => say(error.message)));
+
+// Créditos: a tela vive em static/creditos.js, também carregada só no primeiro toque.
+document.querySelector("#abrir-creditos").addEventListener("click", () => import("/static/creditos.js?v=1").then((m) => m.abrir({ api })).catch((error) => say(error.message)));
 // Loja: o "?" ao lado de cada saldo abre a explicação daquela moeda (uma vez só, no cabeçalho). UX5-02, R9.
 document.querySelectorAll(".loja-moeda-ajuda").forEach((botao) => botao.addEventListener("click", () => {
   const caixa = document.querySelector("#loja-explica");
@@ -2294,10 +2307,20 @@ function atualizarHudHeroi() {
 // se ele tem vários personagens, ele muda conforme"): a foto que o jogador subiu, a gravura da raça dele ou,
 // em último caso, a inicial DO HERÓI — nunca a inicial da conta. O clique segue abrindo o menu da conta.
 // Sem herói ativo (conta nova), o círculo volta à inicial da conta: não há herói para mostrar.
+// Mesa espelho (22/12): com a mesa em grupo aberta, o círculo mostra o herói que o jogador LEVOU para a mesa
+// (o mesmo da Vida/PE/XP do topo dela), não o herói ativo do lobby; ao sair, volta ao ativo.
+let heroiDoTopo = null;
+window.rpgHeroiDoTopo = (id) => {
+  if ((id || null) === heroiDoTopo) return;
+  heroiDoTopo = id || null;
+  atualizarAvatarTopo();
+};
 function atualizarAvatarTopo(ficha) {
   const caixa = document.querySelector("#avatar-conta");
   if (!caixa) return;
-  const ativo = ficha || (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  const mesaAberta = !(document.querySelector("#grupo-mesa") || { hidden: true }).hidden;
+  const daMesa = heroiDoTopo && mesaAberta && (fichasAtuais || []).find((f) => f.id === heroiDoTopo);
+  const ativo = daMesa || ficha || (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
   if (!ativo || !window.rpgRetrato) {
     caixa.classList.remove("com-retrato");
     caixa.textContent = inicialDaConta;
@@ -2710,7 +2733,7 @@ function controleVoto(data, tecnica) {
 let arvoreModulo = null;
 let arvoreDoHeroi = "";
 function carregarArvoreJs() {
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=4").catch((erro) => { arvoreModulo = null; throw erro; });
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=5").catch((erro) => { arvoreModulo = null; throw erro; });
   return arvoreModulo;
 }
 function ligarArvore(ligada) {
@@ -3964,8 +3987,6 @@ async function lutar(path) {
     say("Selecione um personagem no hub antes de treinar.");
     return;
   }
-  const aulaKey = "treino-aula-vista:" + jogadorId;
-  const aula = path.endsWith("professor") && localStorage.getItem(aulaKey) !== "true";
   const data = await api(path, {
     method: "POST",
     body: JSON.stringify({
@@ -3973,10 +3994,8 @@ async function lutar(path) {
       nivel: Number(document.querySelector("#treino-nivel").value),
       dificuldade: document.querySelector("#treino-dif").value,
       oponente: document.querySelector("#treino-tipo").value,
-      aula: aula,
     }),
   });
-  if (aula) localStorage.setItem(aulaKey, "true");
   // Fase 2, item 5: herói nivelado, aviso explícito no topo do registro.
   document.querySelector("#treino-log").textContent = (data.avisoNivel ? "⚠ " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
   say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
@@ -4070,8 +4089,10 @@ async function carregarAmigosOnline() {
 }
 window.rpgCarregarAmigosOnline = carregarAmigosOnline;
 document.querySelector("#herois-amigos-ir").addEventListener("click", () => irParaTela("amigos"));
+// Pátio de Treinamento (Treino jogável, P0): abre a luta turno a turno contra o instrutor (static/duelos.js).
 document.querySelector("#treinar").addEventListener("click", () => {
-  lutar("/api/professor").catch((error) => say(error.message));
+  if (!cidadePersonagemId) return say("Selecione um personagem no hub antes de treinar.");
+  window.rpgDuelos.abrirTreino(cidadePersonagemId).catch((error) => say(error.message));
 });
 document.querySelector("#arena").addEventListener("click", () => {
   lutar("/api/arena").catch((error) => say(error.message));
@@ -4534,6 +4555,13 @@ function preencherPainel(mundo, resumo, ficha) {
   // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
   const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
   const caido = Boolean(mundo) && mundo.vida != null && !missaoEncerrada(mundo) && Number(mundo.vida) <= 0;
+  // Pergaminho de uso único: "Ler" escreve a ação no campo (como o "Usar" das técnicas) e o motor resolve no envio.
+  const lerPergaminho = caido ? null : (linha) => {
+    const alvos = inimigosEmCombate(mundo);
+    fecharFolha();
+    envioDeAcao.preencher(rpgInventario.textoDeLeitura(linha, alvos.length ? comArtigo(alvos[0]) : ""));
+    document.querySelector("#texto").focus();
+  };
   if (window.rpgInventario && inventario) {
     rpgInventario.renderizar(document.querySelector("#inventario-missao"), {
       inventario,
@@ -4542,12 +4570,13 @@ function preencherPainel(mundo, resumo, ficha) {
       avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e, sem luta, se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       // Bug 16 (15/12): em combate, o detalhe do item diz por que não dá para trocar, em vez de esconder o botão.
-      avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
+      avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar e Ler: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
       // Preparar antes, usar durante (plano de 15/12): no combate, só consumíveis; trocar equipamento fica para depois.
-      acoes: inimigosEmCombate(mundo).length ? { usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }) } : {
+      acoes: inimigosEmCombate(mundo).length ? { ler: lerPergaminho, usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }) } : {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
         desequipar: (slot) => alterarEquipamento("desequipar", { slot }),
         usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }),
+        ler: lerPergaminho,
         descartar: (nome) => acaoMissao("/descartar", { item: nome }),
       },
     });
@@ -5299,8 +5328,10 @@ document.querySelector("#lobby .lobby-abas").addEventListener("click", (event) =
   abas.forEach((tab) => tab.setAttribute("aria-selected", tab === loja ? "true" : "false"));
   abrirLoja();
 }, true);
+// O `close` do <dialog> chega numa tarefa à parte: fechar a Loja e tocar logo na aba Loja faz este `close` atrasado
+// cair com a Loja já reaberta (ou abrindo). Ele não é desta abertura; devolver a aba agora desmarcaria a Loja aberta.
 lojaDialog.addEventListener("close", () => {
-  if (!abaAntesDaLoja) return;
+  if (!abaAntesDaLoja || lojaDialog.open || lojaAbrindo) return;
   const voltar = abaAntesDaLoja;
   abaAntesDaLoja = null;
   ativarAba(voltar);
@@ -5663,7 +5694,8 @@ function desenharTrilhaXp(host, progresso) {
   host.append(inicio, barraPequena(xp, alvo, "XP " + xp + " de " + alvo + " para o nível " + (progresso.nivelSeguinte || "")), fim);
 }
 
-function medidorHud(tipo, rotulo, valor, maximo, extra) {
+// memoria: o último valor de cada medidor (a barra pisca quando muda); a mesa em grupo usa a dela.
+function medidorHud(tipo, rotulo, valor, maximo, extra, memoria = hudAnterior) {
   const caixa = document.createElement("div");
   caixa.className = "hud-medidor";
   caixa.dataset.tipo = tipo;
@@ -5682,7 +5714,7 @@ function medidorHud(tipo, rotulo, valor, maximo, extra) {
   // O número fica dentro da barra (gravura/ux.css); a barra ocupa a largura do bloco.
   caixa.append(barraPequena(valor, maximo, rotulo + " " + valor + " de " + maximo), topo);
   // Mudou desde o último turno: a barra pisca uma vez (subiu ou desceu), sem parágrafo explicando.
-  const anterior = hudAnterior[tipo];
+  const anterior = memoria[tipo];
   if (anterior != null && anterior !== valor) {
     caixa.dataset.mudou = valor > anterior ? "sobe" : "desce";
     // A barra parte do valor anterior e desliza até o novo (UX-5: animação do HUD; o CSS faz a transição).
@@ -5691,10 +5723,12 @@ function medidorHud(tipo, rotulo, valor, maximo, extra) {
     cheio.style.width = Math.max(0, Math.min(100, (anterior / Math.max(1, maximo)) * 100)) + "%";
     requestAnimationFrame(() => requestAnimationFrame(() => { cheio.style.width = destino; }));
   }
-  hudAnterior[tipo] = valor;
+  memoria[tipo] = valor;
   return caixa;
 }
 const hudAnterior = {};
+// Mesa espelho (22/12): a mesa em grupo desenha Vida/PE/XP com o mesmo medidor da missão (static/grupo.js).
+window.rpgMedidorHud = medidorHud;
 
 function etiquetaHud(tipo, texto) {
   const tag = document.createElement("span");
@@ -6037,7 +6071,7 @@ function atualizarAtalhos(mundo) {
       const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
       const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
       if (opcao.id === "tecnica" && nulo) return;
-      ideias.push({ rotulo, nota: NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
+      ideias.push({ rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
     });
   } else if (inimigos.length) {
     const alvo = comArtigo(inimigos[0]);
