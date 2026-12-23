@@ -14,7 +14,8 @@ Passo 1 do caminho crítico: sem a main verde no job "testes de tela", o #440 (p
 - [x] Doc da fase.
 - [x] Reproduzir: os dois defeitos, determinísticos, na main b5d204d (sonda abaixo).
 - [x] Causa provada (dois defeitos de tela, não dos checadores).
-- [ ] Correção + verificação.
+- [x] Correção + verificação focada.
+- [ ] Job de telas inteiro local na correção (2 rodadas).
 
 ## Causa (provada)
 
@@ -44,6 +45,34 @@ Sonda `tmp-testes/duelo-main/sonda.mjs` (via `sonda.sh <tag> <worktree> <porta> 
 | base | Loja marcada | Aceitar em 5 s |
 |---|---|---|
 | main b5d204d | false 4/4 | false 4/4 |
+| correção 1670ff0 | true 4/4 (e a volta a Duelos ao fechar, 4/4) | true 4/4 |
+
+## Correção (commit 1670ff0)
+
+- `static/app.js`: o ouvinte de `close` da Loja não devolve a aba de origem se a Loja já estiver aberta de novo
+  (`lojaDialog.open`) ou abrindo (`lojaAbrindo`, verdadeiro do pedido de abrir até o `showModal`, pois o loja.js pode
+  estar baixando). O fechamento de verdade, depois, devolve a aba como antes.
+- `static/duelos.js`: continua no máximo uma conferência por segundo, mas o pedido dentro do 1 s fica adiado para o fim
+  dele (um só `setTimeout`), em vez de descartado.
+- Nenhum checador nem asserção mudou.
+
+## Verificação local
+
+- ruff `app`: ok. Catraca: rc 0 (54 acima de 12; mypy 0).
+- pytest focado (todos os `tests/*.py` que citam Loja/Duelos/primeira tela + `test_csp_estilo` + `test_mesa_entrega`): 339 passaram.
+- `node --test tests/js/*.test.mjs`: 320 passaram, 0 falhas.
+
+## Divergências / avisos para a mesa
+
+- O diagnóstico veio do comentário do #437 (o GitHub autenticado é negado daqui; o HTML público do PR foi lido). Os dois
+  defeitos foram confirmados aqui com sonda antes de corrigir.
+- São **dois** defeitos (o pedido falava de um "checador de duelo na aba Loja/Duelos"): Loja no `checar-ci` e o convite
+  no `checar-duelo-ao-vivo`. Os dois deixam o job vermelho; o PR corrige os dois.
+- **Colisão de arquivo:** a frente `caju/loja-menu-navegacao` (conta 3, worktree `rpg-loja-nav`) mexe na Loja em
+  `static/app.js` e nas asserções de Loja do `checar-ci.mjs`. Este PR toca só o ouvinte de `close` e o `abrirLoja`
+  (≈15 linhas) e nada do `checar-ci`. Mergear este primeiro; a conta 3 rebaseia e mantém a guarda do `close` atrasado
+  se a Loja continuar sendo um `<dialog>` com `close` assíncrono.
+- A sonda determinística ficou fora do repositório (`tmp-testes/duelo-main/sonda.mjs`); não entrou como checador no CI.
 
 ## Registro
 
