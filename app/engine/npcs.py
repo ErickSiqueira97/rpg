@@ -1464,7 +1464,13 @@ def revelar(world: dict, ator_id: str | None, motivo: str = "pistas") -> None:
 
 
 def marco_bloqueado(world: dict, chave: str) -> bool:
-    """Um marco ligado à identidade só vale depois que o motor a revelou; o da travessia, só o motor marca."""
+    """Um marco ligado à identidade só vale depois que o motor a revelou; o da travessia, só o motor marca. O marco
+    de uma escolha ("escolha_resolvida" no molde) também: só a escolha feita o cumpre (app/escolhas.py), senão chegar
+    ao campo de neve da Longa Geada com um teste vencido fechava o marco e a escolha nunca era oferecida."""
+    from app.escolhas import da_missao
+
+    if (da_missao(world) or {}).get("marco") == chave:
+        return True
     return any((a.get("marcoAoIdentificar") == chave and not a.get("revelado")) or _marco_da_travessia(a) == chave
                for a in atores(world))
 
@@ -1593,18 +1599,20 @@ def mundo_publico(world: dict | None) -> dict | None:
         publico["mapa"] = mapa_da_missao(str(world["roteiroId"]), world)
     if isinstance(world.get("marcosConclusao"), list):
         # Cada marco leva o objetivo (como aparece antes de cumprido), também em missões salvas antes.
-        from app.mapas import objetivo_do_marco
+        from app.mapas import objetivo_do_marco, objetivo_guardado
 
         roteiro = str(world.get("roteiroId") or "")
+        progresso = world.get("progressoConclusao") or {}
         from app.desfecho import extras_do_marco
 
-        publico["marcosConclusao"] = [
-            {**m, "objetivo": m.get("objetivo") or objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or "")),
-             **({"como": extras_do_marco(world, str(m.get("id") or "")).get("como")}
-                if extras_do_marco(world, str(m.get("id") or "")).get("como") else {})}
-            if isinstance(m, dict) else m
-            for m in world["marcosConclusao"]
-        ]
+        def _com_objetivo(m: dict) -> dict:
+            # Anti-spoiler (régua do Krampus): marco guardado mostra o texto neutro e não leva o "como" à tela.
+            chave = str(m.get("id") or "")
+            como = "" if objetivo_guardado(roteiro, chave, progresso, world) else extras_do_marco(world, chave).get("como")
+            objetivo = m.get("objetivo") or objetivo_do_marco(roteiro, chave, str(m.get("rotulo") or ""), progresso, world)
+            return {**m, "objetivo": objetivo, **({"como": como} if como else {})}
+
+        publico["marcosConclusao"] = [_com_objetivo(m) if isinstance(m, dict) else m for m in world["marcosConclusao"]]
     # Desfecho (só falta a decisão final): chips, aviso e botão de encerrar (app/desfecho.py).
     from app.desfecho import expor_dica
     from app.desfecho import publico as desfecho_publico
