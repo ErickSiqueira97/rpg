@@ -22,3 +22,14 @@ test("sem PE suficiente o atalho fica indisponível", () => {
   const [a] = atalhosDeTecnica({ pe: 0, tecnicas: [{ nome: "Pele de Ferro", custoPe: 1 }] }, "Bruna");
   assert.equal(a.indisponivel, true);
 });
+
+test("oferta aberta no duelo só permite rerrolar ou manter o resultado", () => {
+  const trecho = src.slice(src.indexOf("  function renderizarAtalhosDuelo("), src.indexOf("  let posPartidaDoDuelo"));
+  const botoes = [];
+  const lista = { replaceChildren() {}, append(botao) { botoes.push(botao.rotulo); } };
+  const el = (_, props) => ({ ...props, append(span) { this.rotulo = span.textContent; }, addEventListener() {} });
+  const renderizar = new Function("$", "el", "treino", "atalhosDeTecnica", trecho + "; return renderizarAtalhosDuelo;")(
+    () => ({ querySelector: () => lista }), el, () => false, atalhosDeTecnica);
+  renderizar({ suaVez: true, estado: "ativo" }, { ofertaInspiracao: true, podeRerrolar: true }, { nome: "Bruna" });
+  assert.deepEqual(botoes, ["Rerrolar com Inspiração", "Manter o resultado"]);
+});

@@ -755,6 +755,7 @@ class DuelService:
                 "furia": bool(world.get("furiaAtiva")),
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or [])), "inventario": _painel_do_duelo(snap, world),
+                    "ofertaInspiracao": isinstance(world.get(oferta_inspiracao.CAMPO), dict),
                     "podeRerrolar": pode_rerrolar((snap or {}).get("sheet") or {}, world),
                     "tecnicas": _tecnicas_do_duelo((snap or {}).get("sheet") or {}),
                     "inspiracao": bool(((snap or {}).get("sheet") or {}).get("inspiracao"))} if p["user_id"] == user_id else {}),

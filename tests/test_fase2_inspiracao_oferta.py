@@ -345,7 +345,7 @@ async def test_api_duelo_oferta_segura_a_vez_e_a_resposta_a_passa_sem_gastar_tur
         store._db.commit()
         antes = (await client.get(f"/api/duelos/{duel_id}", headers=p[vez]["h"])).json()
         eu = next(f for f in antes["lutadores"] if f["voce"])
-        assert eu["podeRerrolar"] and antes["suaVez"]
+        assert eu["ofertaInspiracao"] and eu["podeRerrolar"] and antes["suaVez"]
         usados = (await client.get("/api/eu", headers=p[vez]["h"])).json()["turnosUsados"]
         # Se um novo ataque escapar durante a oferta, ele também erra e reabre a mesma escolha.
         monkeypatch.setattr(acao_comum, "roll_d20", lambda *args: ([1], 1, "normal"))
