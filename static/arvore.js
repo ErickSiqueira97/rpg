@@ -312,10 +312,17 @@ class Teia {
     this.ouvirRetrato();
     this.enquadrar();
     this.observarTamanho();
-    if (!d.usaTecnicas) this.aviso("Este herói não usa técnicas (sem Via nem reserva de energia). A teia fica só para ler.");
+    if (!d.usaTecnicas) this.aviso(this.semTecnicas() + " Os golpes e as habilidades dele estão na Ficha.");
     else if (!d.temArvore) this.aviso("Sua Árvore abre quando a ficha migrar: por enquanto, a teia é só para ler.");
   }
 
+  // Por que o herói não usa técnicas (Espadachim ou Furioso sem Via, traço Nulo). É trava por desenho: a tela explica.
+  semTecnicas() {
+    if (this.dados.nulo) return "O traço Nulo impede este herói de usar técnicas: a Árvore é só para ler.";
+    return "Este herói foi criado sem Via, por isso não usa técnicas: a Árvore é só para ler. A Via se escolhe ao criar o herói.";
+  }
+
+  // No palco, não no cabeçalho: o cabeçalho é refeito a cada turno e a cada nó aprendido (e, na faixa fina, não cabe).
   aviso(texto) {
     const antigo = this.palco.querySelector(".arv-aviso");
     if (antigo) antigo.remove();
@@ -958,7 +965,8 @@ class Teia {
       partes.push(h("p", { className: "arv-carta-meta", textContent: "O que falta:" }));
       partes.push(h("ul", { className: "arv-faltas" }, n.faltas.map((f) => h("li", {}, [h("b", { textContent: TIPOS_FALTA[f.tipo] || f.tipo }), h("span", { textContent: f.texto })]))));
     }
-    partes.push(this.acoesDaCarta(n));
+    if (!this.dados.usaTecnicas) partes.push(h("p", { className: "arv-carta-nota", textContent: this.semTecnicas() }));
+    else partes.push(this.acoesDaCarta(n));
     return partes;
   }
 

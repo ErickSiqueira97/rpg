@@ -64,8 +64,11 @@
 .arvore :is(.arv-refazer, .arv-acender):hover:not(:disabled) { background: color-mix(in srgb, var(--arv-ouro) 14%, transparent); }
 .arvore :is(.arv-refazer, .arv-acender):disabled { opacity: 0.55; cursor: default; }
 .arvore .arv-fechar { display: none; }
-.arvore .arv-aviso { position: absolute; z-index: 2; left: 0.5rem; right: 0.5rem; top: 0.5rem; margin: 0; font-size: var(--fs-sm); color: var(--arv-ouro); text-align: center; pointer-events: none;
-  text-shadow: 0 1px 3px var(--arv-fundo); }
+/* Faixa presa no alto do palco: à vista assim que a Árvore abre, sem tirar o toque da teia. O padding-inline (igual nos
+   dois lados, simetria) deixa a coluna dos botões de zoom livre, e o z-index 1 os mantém por cima da faixa. */
+.arvore .arv-aviso { position: absolute; z-index: 1; top: 0; left: 0; right: 0; margin: 0;
+  padding: 0.6rem calc(var(--toque) + 1rem); font-size: var(--fs-md); line-height: 1.35; text-align: center; text-wrap: balance;
+  color: var(--arv-ouro-forte); background: var(--arv-fundo-2); pointer-events: none; }
 /* Celular estreito em pé: o título cede o lugar aos números (o × e o Refazer ficam). */
 @container arvore (max-width: 26rem) {
   .arvore .arv-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
