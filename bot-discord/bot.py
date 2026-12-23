@@ -5,9 +5,20 @@ jogo), sintetiza cada frase com a voz do próprio jogo e toca na ordem — a cal
 narrador, sem ninguém precisar compartilhar a tela.
 
 Comandos (no chat de texto do servidor):
-    !narrar          entra na call e narra a mesa do .env (ou a indicada: !narrar <id-da-mesa>)
+    !narrar          entra na call e narra a mesa do .env (ou a indicada: !narrar <código-da-sala>)
     !calar           para de narrar, limpa a fila e sai da call
     !status          diz o que o bot está fazendo
+
+Vale com espaço depois da exclamação e em qualquer capitalização ("! narrar", "!NARRAR"); um comando
+com "!" que o bot não conhece ganha uma linha de guia (ver comandos.py).
+
+O código da sala é o que vem no link do saguão (botão "Copiar link": ``.../?sala=<código>``). Dá para
+colar o link inteiro ou só o código; o id interno da mesa (``MESA_ID`` no .env) também segue valendo.
+O código vale enquanto o link vale (24 h); ao ligar, o bot troca o código pelo id da mesa e acompanha
+por ele, então a partida não emudece quando o link vence.
+
+A voz da call obedece só a estes comandos: o som, o volume ou a voz do navegador de qualquer jogador (até do
+anfitrião) não calam o bot. O pipeline (mesa → frases → MP3 na fila) fica em narracao.py.
 
 Configuração: tudo no .env ao lado deste arquivo (ver .env.example). Sem token, ele nem liga.
 """
@@ -18,14 +29,14 @@ import asyncio
 import logging
 import os
 import sys
-import tempfile
 from pathlib import Path
 
 import discord
 from dotenv import load_dotenv
 
-from frases import frases_para_falar
+from comandos import guia, interpretar
 from jogo import ClienteJogo, JogoErro
+from narracao import Narracao
 
 PASTA = Path(__file__).resolve().parent
 load_dotenv(PASTA / ".env")
@@ -68,13 +79,13 @@ if not discord.opus.is_loaded():
         log.warning("libopus não carregou: %s", erro)
 
 
-class Estado:
+class Estado(Narracao):
+    """A narração (narracao.py) mais o que é do Discord: a conexão de voz e as tarefas."""
+
     def __init__(self) -> None:
-        self.narrando = False
+        super().__init__(jogo, PASTA / "audio")
         self.mesa_id = (os.environ.get("MESA_ID") or "").strip()
-        self.ultimo_id = 0
         self.voz: discord.VoiceClient | None = None
-        self.fila: asyncio.Queue[str] = asyncio.Queue()
         self.tarefas: list[asyncio.Task] = []
 
 
@@ -101,19 +112,7 @@ async def _acompanhar_mesa() -> None:
     """Consulta a mesa a cada poucos segundos e enfileira as narrações novas, frase a frase."""
     while estado.narrando:
         try:
-            mensagens, _ = await jogo.narracoes_novas(estado.mesa_id, estado.ultimo_id)
-            for mensagem in mensagens:
-                for frase in frases_para_falar(mensagem["texto"]):
-                    try:
-                        mp3 = await jogo.falar(frase)
-                    except JogoErro as erro:
-                        log.warning("frase pulada (%s): %s", mensagem["id"], erro)
-                        continue
-                    with tempfile.NamedTemporaryFile("wb", suffix=".mp3", dir=PASTA / "audio",
-                                                     delete=False) as arquivo:
-                        arquivo.write(mp3)
-                    await estado.fila.put(arquivo.name)
-                estado.ultimo_id = int(mensagem["id"])
+            await estado.uma_passada()
         except JogoErro as erro:
             log.warning("consulta à mesa falhou: %s", erro)
         except Exception:  # noqa: BLE001 - a mesa segue; a próxima consulta tenta de novo
@@ -121,11 +120,22 @@ async def _acompanhar_mesa() -> None:
         await asyncio.sleep(INTERVALO)
 
 
-async def ligar(mesa_id: str | None = None) -> str:
-    if mesa_id:
-        estado.mesa_id = mesa_id.strip()
-    if not estado.mesa_id:
-        return "Falta o id da mesa: use !narrar <id-da-mesa> ou preencha MESA_ID no .env."
+AJUDA_NARRAR = ("use !narrar <código-da-sala> — é o código do link da sala, no topo do saguão "
+                "(botão \"Copiar link\"); pode colar o link inteiro.")
+
+
+async def ligar(codigo: str | None = None) -> str:
+    pedido = (codigo or "").strip() or estado.mesa_id
+    if not pedido:
+        return "Falta o código da sala: " + AJUDA_NARRAR
+    if pedido != estado.mesa_id or not estado.narrando:
+        mesa_id = await jogo.resolver_mesa(pedido)
+        if mesa_id is None:
+            return ("Não achei essa sala (o código pode ter vencido: o link vale 24 h). "
+                    "Confira o código e " + AJUDA_NARRAR)
+        if mesa_id != estado.mesa_id and estado.narrando:
+            await calar()  # outra mesa: a fila da anterior não toca por cima
+        estado.mesa_id = mesa_id
     if estado.voz is None or not estado.voz.is_connected():
         canal = cliente.get_channel(CANAL_VOZ_ID)
         if not isinstance(canal, discord.VoiceChannel):
@@ -135,8 +145,16 @@ async def ligar(mesa_id: str | None = None) -> str:
         # Começa de agora: o que a mesa já narrou antes do bot entrar não é relido.
         estado.ultimo_id = await jogo.ultimo_id(estado.mesa_id)
         estado.narrando = True
-        estado.tarefas = [asyncio.create_task(_acompanhar_mesa()), asyncio.create_task(_tocar_fila())]
-    return f"Narrando a mesa {estado.mesa_id} na call. Bom jogo!"
+        estado.tarefas = [asyncio.create_task(_tocar_fila())]
+        # A frase de chegada acorda a voz do servidor antes da primeira narração (sem depender de navegador
+        # nenhum com a voz ligada) e já toca na call: quem fala é o bot.
+        falha = await estado.aquecer()
+        if estado.narrando:
+            estado.tarefas.append(asyncio.create_task(_acompanhar_mesa()))
+        if falha:
+            return ("Narrando a sala, mas a voz do jogo ainda não respondeu (" + falha[:120] + "). "
+                    "Sigo tentando a cada frase; se continuar mudo, !calar e !narrar de novo.")
+    return "Narrando a sala na call. Bom jogo!"
 
 
 async def calar() -> str:
@@ -144,9 +162,7 @@ async def calar() -> str:
     for tarefa in estado.tarefas:
         tarefa.cancel()
     estado.tarefas = []
-    while not estado.fila.empty():
-        Path(estado.fila.get_nowait()).unlink(missing_ok=True)
-        estado.fila.task_done()
+    estado.esvaziar()
     if estado.voz is not None:
         if estado.voz.is_playing():
             estado.voz.stop()
@@ -170,19 +186,20 @@ async def on_message(mensagem: discord.Message) -> None:
         return
     if DONO_ID and mensagem.author.id != DONO_ID:
         return
-    partes = mensagem.content.split(maxsplit=1)
-    comando = partes[0].lower()
-    argumento = partes[1] if len(partes) > 1 else ""
+    pedido = interpretar(mensagem.content)
+    if pedido is None:
+        return
+    comando, argumento = pedido.nome, pedido.argumento
     try:
-        if comando == "!narrar":
+        if comando == "narrar":
             resposta = await ligar(argumento or None)
-        elif comando == "!calar":
+        elif comando == "calar":
             resposta = await calar()
-        elif comando == "!status":
-            resposta = (f"Narrando a mesa {estado.mesa_id} (última narração: {estado.ultimo_id})."
-                        if estado.narrando else "O narrador está calado. Use !narrar para ligar.")
+        elif comando == "status":
+            resposta = (f"Narrando a sala (última narração: {estado.ultimo_id})."
+                        if estado.narrando else "O narrador está calado: " + AJUDA_NARRAR)
         else:
-            return
+            resposta = guia(mensagem.content)
     except Exception:  # noqa: BLE001 - o comando responde o erro em vez de derrubar o bot
         log.exception("comando %s falhou", comando)
         resposta = "Algo falhou aqui dentro; o Caju foi avisado pelo log."

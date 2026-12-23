@@ -1,6 +1,7 @@
 # RESUMO — varredura das receitas dos checadores (teto de cadastros do CI)
 
-Branch local `caju/checadores-receita`, saída de `59c3473` (main). **Sem push e sem PR**: a publicação é da mesa.
+Branch local `caju/checadores-receita`, saída de `59c3473` (main), depois rebaseada contra a main `dee226b2`.
+**Sem push e sem PR**: a publicação é da mesa.
 
 ## Estado
 
@@ -112,6 +113,21 @@ Nos 9 já certos a contagem não foi refeita com precisão ("várias"), porque e
   escolhe a classe Caçador"…) até estourar em `page.evaluate: Error: Faça login.`. Com a receita nova, a mesma
   sequência fecha verde.
 
+## Rebase contra a main `dee226b2`
+
+- A main veio por `git fetch` (HTTPS; o `ssh` estava com a rede resetada) e entrou por merge. Conflitos em três
+  arquivos, resolvidos preservando os dois lados: `RESUMO.md` (ficou o desta frente; o da frente do bot-mute já
+  está na main em `docs/fases/`), `checar-ficha-foto.mjs` e `checar-hud.mjs` (mantidas as verificações novas que a
+  main trouxe nos cabeçalhos **e** o teto `CADASTRO_MAX_POR_IP=100` da receita local).
+- A main acrescentou checadores novos e os pins de cache-bust mais novos; nenhum arquivo de `app/`, `static/` ou
+  `.github/` desta branch foi tocado, então tudo o que a main trouxe ficou como está.
+- **10 cabeçalhos alinhados no rebase** (agora com o teto 100): `checar-arvore-responsiva`, `checar-caixa-acao`,
+  `checar-campanha-rank`, `checar-combate-celular`, `checar-dialogo-fundo`, `checar-duelo-cabecalho`,
+  `checar-excluir-conta`, `checar-pergaminho`, `checar-privacidade` e `checar-rito`. Os dois primeiros da lista de
+  lacunas (item 4 abaixo) fecharam aqui; os outros oito chegaram pela main após a varredura original. Total: **43
+  cabeçalhos com o teto**, 59 dos 64 checadores têm receita local e todos os que têm receita agora carregam o teto.
+- `node --check` verde nos 12 checadores tocados no rebase (2 de conflito + 10 de alinhamento).
+
 ## Divergências e sobreposições (para a mesa resolver no merge)
 
 1. **Sem `docs/fases/fase-<nome>.md` e sem PR.** O pedido desta frente foi explícito (RESUMO na raiz, sem push e sem
@@ -121,9 +137,8 @@ Nos 9 já certos a contagem não foi refeita com precisão ("várias"), porque e
 3. **Sobreposições não tocadas aqui:** `checar-aventuras` (`caju/checador-aventuras`); `checar-celular`,
    `checar-prova-aviso`, `checar-sobras`, `checar-campanha-rank` e `checar-caixas-vazias` (`caju/checadores-familia`);
    `checar-combate-celular` (`caju/checador-combate`). Esta branch não muda nenhum deles, então não há conflito de merge.
-4. **⚠ Duas lacunas que continuam depois dos merges:** `checar-campanha-rank` (2 contas) e `checar-combate-celular`
-   (1 conta) seguem **sem o teto** também nas branches irmãs. Proposta: a frente dona de cada um acrescenta
-   `CADASTRO_MAX_POR_IP=100` no cabeçalho, ou uma frente curta faz isso depois dos merges.
+4. **As duas lacunas do item anterior fecharam no rebase:** `checar-campanha-rank` (2 contas) e
+   `checar-combate-celular` (1 conta) agora têm `CADASTRO_MAX_POR_IP=100` aqui mesmo, sem esperar as branches irmãs.
 5. **Valores do teto diferentes nos irmãos já certos** (50, 100, 200). Não foram tocados, conforme o pedido.
    Uniformizar em 100 fica a critério da mesa.
 6. **Achado fora do escopo:** `checar-ux5-icones` tem 30 falhas visuais pré-existentes (checador velho).

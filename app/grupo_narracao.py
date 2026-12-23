@@ -414,8 +414,9 @@ class NarracaoDaMesa:
         modelo = dict(ato.invocado or _INVOCADO_SINO)
         anuncio = str(modelo.pop("anuncio", ""))
         modelo.pop("chamada", None)
-        mundo.setdefault("inimigos", []).append({
-            **modelo, "id": f"invocado_{dados['invocados']}", "vidaMax": modelo["vida"], "ativo": True, "frente": frente})
+        novo = {**modelo, "id": f"invocado_{dados['invocados']}", "vidaMax": modelo["vida"], "ativo": True, "frente": frente}
+        mesa_escala.nivelar_novo(mundo, novo)  # o eixo nível do ato (o Krampus): o reforço chega na medida da mesa
+        mundo.setdefault("inimigos", []).append(novo)
         onde = ("na " + nome_frente) if frente else "perto do grupo"
         return [anuncio.format(onde=onde)]
 

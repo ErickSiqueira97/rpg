@@ -62,34 +62,32 @@ async def jogar(client):
 
 
 @pytest.mark.asyncio
-async def test_treino_retorna_log_completo_e_explicacao_da_aula(client):
+async def test_arena_retorna_log_completo_e_o_treino_nao_resolve_mais_na_entrada(client):
     headers, _saga_id = await jogar(client)
     characters = await client.get("/api/personagens", headers=headers)
     character_id = characters.json()[0]["id"]
 
+    # Treino jogável (P0, item 11 do Samuel): a rota que devolvia a luta do Treino inteira resolvida saiu.
+    # O Treino agora é o Pátio, turno a turno (tests/test_treino_patio.py). A Arena segue simulando.
+    gone = await client.post("/api/professor", headers=headers, json={"personagemId": character_id, "nivel": 5})
+    assert gone.status_code in {404, 405}
+
     response = await client.post(
-        "/api/professor",
+        "/api/arena",
         headers=headers,
-        json={"personagemId": character_id, "nivel": 5, "aula": True},
+        json={"personagemId": character_id, "nivel": 5},
     )
 
     assert response.status_code == 200
     result = response.json()
     assert result["resultado"].endswith(f"em {result['rodadas']} rodadas.")
-    assert result["linhas"][0].startswith("Aula: CA (Classe de Armadura)")
+    assert result["xp"] == 0
+    assert not any(line.startswith("Aula:") for line in result["linhas"])
     assert any(line.startswith("── Rodada 1 ──") for line in result["linhas"])
     # O Espelho aparece numa linha de golpe como alvo ("Espelho 33 → 25 PV") ou como atacante ("⚔️ Espelho:").
     # Cerca de 1 luta em 600, o Espelho abre com crítico e o herói só defende até cair: não há golpe no Espelho.
     assert any("Espelho" in line and " → " in line and " PV" in line for line in result["linhas"])
     assert result["linhas"][-1].startswith("PV finais —")
-
-    response = await client.post(
-        "/api/professor",
-        headers=headers,
-        json={"personagemId": character_id, "nivel": 5, "aula": False},
-    )
-    assert response.status_code == 200
-    assert not any(line.startswith("Aula:") for line in response.json()["linhas"])
 
 
 @pytest.mark.asyncio

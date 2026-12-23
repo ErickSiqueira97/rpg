@@ -61,10 +61,23 @@ def agrupar(nomes: list, para_equipar: list | None = None, classe: tuple[str, di
             # 2f: a tela desabilita "Descartar" e mostra o motivo (o servidor recusa do mesmo jeito).
             "motivoNaoDescarta": motivo_insubstituivel(nome),
         }
+        leitura = _leitura(definicao)
+        if leitura:
+            linha["leitura"] = leitura
         linhas.append(linha)
         if empilhavel:
             por_chave[chave] = linha
     return linhas
+
+
+def _leitura(definicao: dict | None) -> dict | None:
+    """Pergaminho de uso único: o que a tela precisa para o botão "Ler" (o texto da ação e se pede alvo)."""
+    from app.techniques import TECNICAS
+
+    tid = ((definicao or {}).get("mecanica") or {}).get("conjura")
+    if not tid:
+        return None
+    return {"tecnica": TECNICAS[tid]["nome"], "contraAlvo": TECNICAS[tid]["modo"] in {"ataque", "area", "condicao"}}
 
 
 def painel(world: dict, equipamento: dict, classe: tuple[str, dict | None] = ("", None),
@@ -212,6 +225,9 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
         return {"ok": False, "linhas": [CAIDO_SEM_ITENS]}
     info = descrever(item)
     definicao = item_por_id(info["id"]) if info["id"] else None
+    if (definicao or {}).get("mecanica", {}).get("conjura"):
+        # A leitura é a ação da rodada e pode pedir alvo: quem resolve é o turno (app/engine/pergaminhos.py).
+        return {"ok": False, "linhas": [f"Pergaminho se lê na sua ação: escreva, por exemplo, \"leio o {definicao['nome']}\"."]}
     if not definicao or definicao["categoria"] != "consumivel":
         return {"ok": False, "linhas": ["Esse item não é consumível."]}
     mochila = list(world.get("inventario") or [])

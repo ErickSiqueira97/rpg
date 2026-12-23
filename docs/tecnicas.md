@@ -22,11 +22,11 @@ O teto do jogo é o **círculo 5** (`PLENA_CIRCLE`). Pelo plano de progressão, 
 | --- | --- |
 | Desconhecida | não aparece |
 | Trilha da Via | técnica da Via ainda acima do círculo permitido pelo nível |
-| Descoberta | estudar um pergaminho (o pergaminho se gasta) |
+| Descoberta | só fichas de antes de 22/12/2026: o pergaminho estudado no sistema antigo |
 | Aprendida | trilha da Via no círculo permitido, ou descoberta + requisitos (mesma Via e círculo permitido) |
 | Preparada | está no deck |
 
-Descobrir não é aprender: um pergaminho de outra Via, ou de círculo acima do nível, fica só descoberto até os requisitos valerem.
+Técnica se aprende só na Árvore de Habilidades. O pergaminho da Loja não ensina (veja abaixo).
 
 ## Deck
 
@@ -37,7 +37,15 @@ Descobrir não é aprender: um pergaminho de outra Via, ou de círculo acima do 
 
 ## Onde fica
 
-Aba **Técnicas** da cidade (aprender, marcar o deck, salvar) e botão **Estudar** nos pergaminhos da mochila. Pergaminhos à venda na seção Conhecimento (círculo 1 = 100 Runas, círculo 2 = 250).
+Aba **Técnicas** da cidade e a Árvore. O botão **Estudar** da mochila vale para o pergaminho de herança (devolve à Árvore a técnica que o herói já tinha) e para os livros de atributo.
+
+## Pergaminho de uso único (22/12/2026)
+
+- À venda na aba Pergaminhos: truque e círculo 1 = 100 Runas, círculo 2 ou mais = 250.
+- Na missão, **Ler** na mochila escreve "Leio o Pergaminho: X contra Y." no campo da ação. O motor (`app/engine/pergaminhos.py`) dispara a técnica uma vez, com as regras dela, sem PE e sem exigir que o herói a conheça ou tenha Via. O pergaminho some.
+- Ler gasta a ação da rodada. Se a técnica não pode sair (sem alvo, vida cheia, traço Nulo), o pergaminho fica na mochila.
+- Técnica de reação fica pronta e dispara sozinha uma vez na missão, sem PE.
+- Não muda a ficha nem a Árvore. Quem já tinha aprendido por pergaminho mantém a técnica.
 
 ## Modos novos (Etapa 0 do plano de poderes)
 

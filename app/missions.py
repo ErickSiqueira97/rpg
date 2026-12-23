@@ -95,7 +95,7 @@ STARTER = MissionScript(
     # O poste e a caixa trazem a mesma marca: examinar uma das duas mostra a outra. Poste e degraus bastam para
     # identificar o Guardião (2 + 1), então quem segue só os rumos chega à causa.
     pontos=(
-        {"id": "poste", "rotulo": "O poste riscado do cais", "onde": "cais", "ator": "guardiao",
+        {"id": "poste", "rotulo": "O poste riscado do cais", "onde": "cais", "ator": "guardiao", "termos": ["simbolo"],
          "entrega": "O símbolo do poste é o mesmo da caixa de Maíra, e o corte na madeira é recente.",
          "alimenta": "causaDescoberta", "metodos": ["investigar"], "pistas": ["selo"], "equivalentes": [],
          "dica": "Vale examinar de perto o símbolo riscado no poste do cais."},
@@ -104,6 +104,7 @@ STARTER = MissionScript(
          "alimenta": "causaDescoberta", "metodos": ["observar"], "pistas": ["olhar"], "equivalentes": ["selo"],
          "dica": "Vale observar a marca de Maíra na madeira, e quem mais olha para ela."},
         {"id": "degraus", "rotulo": "Os degraus do farol", "onde": "escadaria", "ator": "guardiao",
+         "termos": ["pegadas", "degrau", "escada"],
          "entrega": "Um só par de pegadas sobe e desce a escada do farol, sem errar o degrau quebrado.",
          "alimenta": "causaDescoberta", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
          "dica": "Vale olhar as pegadas nos degraus da escadaria do farol."},

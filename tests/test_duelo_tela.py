@@ -36,3 +36,16 @@ def test_atalhos_do_duelo_preenchem_e_marcam_indisponivel():
     assert "campo.value = ideia.texto" in corpo
     assert "requestSubmit" not in corpo
     assert "botao.disabled = true" in corpo  # técnica sem PE não aparece como utilizável
+
+
+def test_titulo_do_confronto_tem_linha_propria_e_encurta_com_reticencias():
+    # 22/12: "KONG × FAUSTO LÚMEN" saía uma letra por linha, espremido entre "Início" e os botões.
+    # A medida em tela (360, 412 e 1366) fica em scripts/ux/checar-duelo-cabecalho.mjs.
+    gravura = Path("static/gravura.css").read_text(encoding="utf-8")
+    titulo = gravura.split("#duelo .topo h1 {", 1)[1].split("}", 1)[0]
+    assert "grid-column: 1 / -1; grid-row: 2;" in titulo and "white-space: nowrap" in titulo
+    assert "overflow-wrap: anywhere" not in titulo
+    nome = gravura.split("#duelo .duelo-titulo-nome {", 1)[1].split("}", 1)[0]
+    assert "overflow: hidden" in nome and "text-overflow: ellipsis" in nome
+    corpo = _bloco("function renderizarTitulo")
+    assert corpo.count("nome(") == 2 and '"duelo-titulo-vs"' in corpo

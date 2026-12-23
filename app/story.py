@@ -444,6 +444,28 @@ def _aplicar_extras(world: dict, updates: dict) -> None:
         world["marcosInsistidos"] = dict(updates["marcosInsistidos"])
 
 
+def _fechar_se_decidido(world: dict, patch: dict, updates: dict, progress: dict, antes: dict, abertura: bool) -> None:
+    """A decisão final reconhecida neste turno, com tudo cumprido, conclui a missão. Mundo gravado antes do conserto do
+    relato do Bambu (todos os marcos cumpridos e a missão "ativa") fecha no turno seguinte."""
+    if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
+        patch["objetivoStatus"] = "concluida"
+    elif _preso_com_tudo_cumprido(world, antes, abertura):
+        patch["objetivoStatus"] = "concluida"
+        updates["conclusaoRecuperada"] = True
+    else:
+        return
+    patch.pop("objetivo_status", None)
+
+
+def _preso_com_tudo_cumprido(world: dict, antes: dict, abertura: bool) -> bool:
+    """Missão de roteiro com todos os marcos já cumpridos e ainda "ativa" (relato do Bambu, 22/12)."""
+    if abertura or not world.get("roteiroId") or isinstance(world.get("prova"), dict):
+        return False
+    if str(world.get("objetivoStatus") or "ativa") != "ativa" or world.get("derrota") or world.get("morto"):
+        return False
+    return bool(mission_markers(world)) and markers_satisfied(world, antes)
+
+
 def _decisao_do_jogador(world: dict, player_text: str, chefe: str, antes: dict, progress: dict, accepted: dict,
                         updates: dict) -> None:
     """A decisão final dita pelo jogador: fecha quando já pode (marcos do meio cumpridos ou fim liberado); antes
@@ -558,7 +580,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     sem_luta = _venceu_sem_luta(progresso, enemy) and (engaged or peaceful or citado)
     narrativos: list[str] = []
     if isinstance(markers, dict):
-        if markers.get("caixaAberta"):
+        if markers.get("caixaAberta") and _jogador_abriu(world, player_text):
+            # Reteste do Bambu (22/12): "entrego sem abrir" narrado como "abre a caixa". Abrir é do jogador.
             accepted["caixaAberta"] = True
         for item in mission_markers(world):
             key, kind = item["id"], item.get("tipo")
@@ -593,15 +616,19 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         for key in narrativos:
             if key != escolhido:
                 accepted.pop(key, None)
-        projected = {**progress, **accepted}
         for item in mission_markers(world):
             if item.get("tipo") == "final" and markers.get(item["id"]) and not progress.get(item["id"]):
                 # A escolha final também precisa de progresso real: teste vencido, inimigo caído ou a
                 # decisão dita pelo jogador ("entrego a caixa"). Ação qualquer depois do Guardião não decide.
                 if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10: só a escolha dita credita
                     continue
-                if pronto_para_decidir(world, projected):
+                # Os outros marcos cumpridos ANTES deste turno, como em _decisao_do_jogador: a ação que supera o
+                # chefe não decide no mesmo gesto, venha a marca do narrador ou do motor.
+                if pronto_para_decidir(world, progress):
                     accepted[item["id"]] = _clip_text(player_text, 120)  # a decisão é a frase do jogador, não a da IA
+                    # Relato do Bambu (22/12): o narrador marcava a escolha junto com o jogador e ela entrava aqui;
+                    # _decisao_do_jogador já a via cumprida e não fechava a missão, que ficava 3/3 e "ativa" para sempre.
+                    updates["decisaoFinalDoMotor"] = True
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
@@ -622,9 +649,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     if world.get("roteiroId") and not abertura:
         _decisao_do_jogador(world, player_text, chefe, antes, progress, accepted, updates)
     _contornar_se_liberado(world, progress, accepted, updates)
-    if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
-        patch["objetivoStatus"] = "concluida"
-        patch.pop("objetivo_status", None)
+    _fechar_se_decidido(world, patch, updates, progress, antes, abertura)
 
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     if world.get("roteiroId") and status.startswith("conclu") and mission_markers(world):
@@ -898,13 +923,14 @@ def linha_genero(sheet: dict | None) -> str:
 
 def format_sheet(character: Character) -> str:
     from app.engine.sheet import armor_class
+    from app.genero import classe_no_genero
 
     attrs = character.attributes
     sheet = character.sheet or {}
     lines = [
         f"Nome: {character.name}",
         f"Origem: {character.origin}",
-        f"Arquétipo: {character.archetype}",
+        f"Arquétipo: {classe_no_genero(character.archetype, sheet)}",
         f"Conceito: {character.concept or 'não declarado'}",
         (
             f"Força {attrs['forca']} · Agilidade {attrs['agilidade']} · Vigor {attrs['vigor']} · "
@@ -1003,6 +1029,16 @@ def _linhas_decisoes_tomadas(world: dict) -> list[str]:
     if not todas:
         return []
     return ["DECISÕES JÁ TOMADAS (fato; não pergunte de novo nem ofereça a escolha outra vez): " + "; ".join(todas)]
+
+
+def _jogador_abriu(world: dict, texto: str) -> bool:
+    """O jogador disse que abre o objeto da missão (a caixa), sem negar ("sem abrir", "lacrada")."""
+    from app.engine import objetos
+
+    lista = objetos.objetos(world)
+    if not lista:
+        return True  # missão sem objeto rastreado: segue o narrador, como antes
+    return any(objetos.abriu(objeto, texto) for objeto in lista)
 
 
 def format_world(world: dict) -> str:

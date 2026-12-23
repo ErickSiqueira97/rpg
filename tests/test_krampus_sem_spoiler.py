@@ -97,10 +97,12 @@ def test_primeiro_elo_da_vila_revela_o_objetivo_pela_observacao():
     # O payload seguinte mostra o objetivo profundo no marco e no nó do mapa (com a levada cumprida, o nó
     # da corrente é o objetivo atual e sai da névoa).
     progresso = mundo["progressoConclusao"]
-    assert objetivo_do_marco(ID, "couracaRompida", "", progresso, mundo) == PROFUNDO_CORRENTE
+    # Com a contagem da corrente (Elos do Egoísmo, 22/12): quantos elos ainda seguram, sem o método.
+    contado = PROFUNDO_CORRENTE + " (faltam 4 de 5 elos)"
+    assert objetivo_do_marco(ID, "couracaRompida", "", progresso, mundo) == contado
     progresso["levadaTestemunhada"] = True
     nos = {n["id"]: n for n in mapa_da_missao(ID, mundo)["nos"]}
-    assert nos["obj-couracaRompida"]["titulo"] == PROFUNDO_CORRENTE
+    assert nos["obj-couracaRompida"]["titulo"] == contado
     # O narrador recebe o beat da cena NAQUELA rodada — e em nenhuma outra.
     assert "CENA DE OBSERVAÇÃO NESTA RODADA: A PRIMEIRA PARTIDA" in mc.contexto(ATO, dados, NOMES, rodada=4)
     assert "CENA DE OBSERVAÇÃO" not in mc.contexto(ATO, dados, NOMES, rodada=5)

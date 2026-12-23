@@ -39,13 +39,15 @@ def test_progressao_desbloqueia_e_circulo_bloqueia():
     assert aprendidas(ficha(traco="nulo")) == []
 
 
-def test_descobrir_nao_e_aprender_e_requisitos_valem():
+def test_pergaminho_da_loja_nao_ensina_e_quem_ja_tinha_descoberto_segue_as_regras():
     sheet = ficha()
     satchel = {"inventario": ["Pergaminho: Relâmpago Acorrentado"]}
-    assert aprender(sheet, "grimorio_relampago")["ok"] is False  # ainda não descoberta
+    assert aprender(sheet, "grimorio_relampago")["ok"] is False
     estudo = estudar(sheet, satchel, "Pergaminho: Relâmpago Acorrentado")
-    assert estudo["ok"] is True and satchel["inventario"] == []
-    assert "círculo 2" in estudo["linhas"][1]  # nível 1: círculo máximo 1
+    assert estudo["ok"] is False and "uso único" in estudo["linhas"][0]
+    assert satchel["inventario"] == ["Pergaminho: Relâmpago Acorrentado"] and "tecnicasDescobertas" not in sheet
+    # Ficha de antes de 22/12/2026, sem Árvore: a técnica já descoberta ainda se aprende.
+    sheet["tecnicasDescobertas"] = ["grimorio_relampago"]
     assert aprender(sheet, "grimorio_relampago")["ok"] is False
     sheet["nivel"] = 3  # plena: círculo 2 no nível 3
     assert aprender(sheet, "grimorio_relampago")["ok"] is True
@@ -133,11 +135,9 @@ async def test_fluxo_pela_api(client, app):
     assert compra.status_code == 200
     estudo = await client.post(f"/api/personagens/{character_id}/tecnicas/estudar", headers=headers,
                                json={"item": "Pergaminho: Relâmpago Acorrentado"})
-    assert estudo.status_code == 200
-    descoberta = {t["id"]: t["estado"] for t in estudo.json()["tecnicas"]["tecnicas"]}
-    assert descoberta["grimorio_relampago"] == "descoberta"
+    assert estudo.status_code == 400 and "uso único" in estudo.json()["mensagem"]
     assert (await client.post(f"/api/personagens/{character_id}/tecnicas/aprender", headers=headers,
-                              json={"tecnica": "grimorio_relampago"})).status_code == 400  # nível 1
+                              json={"tecnica": "grimorio_relampago"})).status_code == 400
     deck = await client.post(f"/api/personagens/{character_id}/deck", headers=headers,
                              json={"tecnicas": ["grimorio_raio_gelo", "grimorio_vida_falsa"]})
     assert deck.status_code == 200 and deck.json()["tecnicas"]["deck"] == ["grimorio_raio_gelo", "grimorio_vida_falsa"]

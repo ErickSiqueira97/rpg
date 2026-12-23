@@ -435,6 +435,12 @@ def metodo_principal(folded: str, intent: dict) -> str:
     """Qual tipo de pista a ação procura. Ordem: o mais específico vence."""
     achadas = abordagens(folded, intent)
     pericia = str(intent.get("pericia") or "")
+    # Reteste do Bambu (22/12): o verbo do jogador vence a perícia de olhar que o narrador escolheu. "Investigo o
+    # símbolo" classificado como Percepção era "observar"; "observo a figura" classificado como Investigação, "investigar".
+    do_texto = {nome for nome in ("investigar", "observar", "arredores") if re.search(PADROES[nome], folded)}
+    if pericia in _PERICIAS_DE_OLHAR | {"intuicao"} and len(do_texto) == 1 and not achadas & {"seguir", "furtivo",
+                                                                                                 "distrair", "conversar"}:
+        return next(iter(do_texto))
     if "seguir" in achadas:
         return "seguir"
     if pericia == "furtividade" or ("furtivo" in achadas and not pericia):
@@ -488,6 +494,20 @@ def _proxima_pista(ator: dict, metodo: str, folded: str = "") -> dict | None:
     return min(candidatas, key=lambda p: int(p.get("cd") or 12)) if candidatas else None
 
 
+def _pista_do_ponto(world: dict, ator: dict, folded: str, metodo: str = "") -> dict | None:
+    """A pista do ponto de interesse que a ação cita (app/pontos.ponto_citado), se for deste ator e de olhar. Com mais
+    de uma pendente no ponto, a do método do verbo vem antes ("examino os fundos": a grade, não a troca de turno)."""
+    from app.pontos import ponto_citado, tem_pontos_declarados
+
+    ponto = ponto_citado(world, folded) if tem_pontos_declarados(world) else None
+    if ponto is None or ponto.get("ator") not in {None, "", ator.get("id")}:
+        return None
+    pendentes = set(ponto.get("pistasPendentes") or [])
+    candidatas = [p for p in ator.get("pistas") or [] if p.get("id") in pendentes and not p.get("revelada")
+                  and p.get("metodo") in {"investigar", "observar", "arredores"}]
+    return next((p for p in candidatas if p.get("metodo") == metodo), candidatas[0] if candidatas else None)
+
+
 def _cd_pista(ator: dict, pista: dict) -> int:
     cd = int(pista.get("cd") or 12) + int(pista.get("ajusteCd") or 0)
     if pista.get("tag") == "mercadoria" and ator.get("mercadoriaEscondida"):
@@ -538,6 +558,14 @@ def distracao_preparada(world: dict, chefe: dict | None, folded: str, intent: di
 # --------------------------------------------------------------------------- antes da rolagem
 
 
+def _pista_procurada(world: dict, ator: dict, metodo: str, folded: str) -> tuple[dict | None, str]:
+    """A pista que o teste procura: a do ponto citado (exame), ou a próxima do método."""
+    do_ponto = _pista_do_ponto(world, ator, folded, metodo) if metodo in {"investigar", "observar", "arredores"} else None
+    if do_ponto is not None:
+        return do_ponto, str(do_ponto.get("metodo") or metodo)
+    return _proxima_pista(ator, metodo, folded), metodo
+
+
 def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
     """Antes de rolar: a CD vem da percepção do NPC (furtividade) ou da pista procurada.
 
@@ -567,7 +595,7 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
             contexto["desvantagem"] = "sem onde se esconder"
         contexto.update(_sem_segredo_do_preparo(world, ator, metodo))
         return contexto
-    pista = _proxima_pista(ator, metodo, folded)
+    pista, metodo = _pista_procurada(world, ator, metodo, folded)
     if pista is None:
         contexto = {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
         ouvida = next((p for p in ator.get("pistas") or [] if metodo == "conversar"
@@ -1520,7 +1548,9 @@ def mundo_publico(world: dict | None) -> dict | None:
     """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
     if not isinstance(world, dict):
         return world
-    publico = {chave: valor for chave, valor in world.items() if chave not in {"segredos", "fuga", "fugaHeroi", "caca"}}
+    # "antesDaLutaComOChefe": o mundo inteiro (segredos inclusos) guardado para a rerrolagem (app/engine/chefe.py).
+    publico = {chave: valor for chave, valor in world.items()
+               if chave not in {"segredos", "fuga", "fugaHeroi", "caca", "antesDaLutaComOChefe"}}
     if isinstance(world.get("npcs"), list):
         # A interface mostra a mesma presença que o motor e o narrador usam (objetos.npcs_presentes).
         from app.engine.objetos import npc_na_cena

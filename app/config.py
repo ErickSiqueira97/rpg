@@ -197,7 +197,7 @@ class Settings:
     allow_dev_plan_toggle: bool = False
     feature_oficina: bool = False
     # Árvore de Habilidades (Lote A1): desligada = o jogo de hoje; app/arvore.py::arvore_ligada lê este campo.
-    feature_arvore: bool = False
+    feature_arvore: bool = True  # a virada (Árvore A1 PR6): a Árvore é o jogo; False só como válvula de escape
     host: str = "127.0.0.1"
     port: int = 8000
     # Keep-alive do uvicorn (s). O padrão dele é 5 s, menor que o tempo ocioso do proxy (Traefik do
@@ -242,6 +242,9 @@ class Settings:
     # Vozes do servidor para o narrador (edge-tts, Kokoro, Piper): caracteres por jogador por dia, sínteses
     # em CPU ao mesmo tempo e a pasta dos modelos (vazio = "vozes" ao lado do banco, no volume).
     voz_limite_dia: int = 40000
+    # A cota do bot do Discord é dele, não a de um jogador: com o som do jogo mutado ninguém aquece o cache do
+    # servidor e a sessão inteira é cobrada do bot (fase bot-voz-mute, 22/12).
+    voz_limite_dia_bot: int = 400000
     voz_simultaneas: int = 2
     vozes_dir: str = ""
     # Bot do Discord (app/rotas_bot.py): segredo compartilhado do cabeçalho X-Chave-Bot. Vazio: as rotas
@@ -364,7 +367,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         billing_checkout_url=get("BILLING_CHECKOUT_URL").strip(),
         allow_dev_plan_toggle=_bool(get("ALLOW_DEV_PLAN_TOGGLE")),
         feature_oficina=_bool(get("FEATURE_OFICINA")),
-        feature_arvore=_bool(get("FEATURE_ARVORE")),
+        feature_arvore=_bool(get("FEATURE_ARVORE") or "1"),  # a virada (Árvore A1 PR6): ligada por padrão; desligar é explícito (FEATURE_ARVORE=0)
         host=get("HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=_int("PORT", get("PORT"), 8000),
         keep_alive_seconds=_int("KEEP_ALIVE_SECONDS", get("KEEP_ALIVE_SECONDS"), 75),
@@ -390,6 +393,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
         minificar_estaticos=_bool(get("RPG_MINIFICAR", "1")),
         voz_limite_dia=_int("RPG_VOZ_LIMITE_DIA", get("RPG_VOZ_LIMITE_DIA"), 40000),
+        voz_limite_dia_bot=_int("RPG_VOZ_LIMITE_DIA_BOT", get("RPG_VOZ_LIMITE_DIA_BOT"), 400000),
         voz_simultaneas=_int("RPG_VOZ_SIMULTANEAS", get("RPG_VOZ_SIMULTANEAS"), 2),
         vozes_dir=get("RPG_VOZES_DIR").strip(),
         bot_segredo=get("RPG_BOT_SEGREDO").strip(),

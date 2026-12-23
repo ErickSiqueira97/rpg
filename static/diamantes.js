@@ -160,17 +160,19 @@
     caixa.append(destaques(host, est), h("p", "inv-bloco-titulo", "Diamantes avulsos"));
     const grade = h("ul", "dia-pacotes");
     v.pacotes.filter((p) => (p.tipo || "diamantes") === "diamantes").forEach((p) => {
+      // Cartão (QA do Erick, 22/12): arte grande e de cantos arredondados, nome, quantidade e o botão É o preço.
       const li = h("li", "dia-pacote");
       const icone = document.createElement("img");
-      // Arte própria de cada pacote (aprovada pelo Erick em 21/12): variante leve 88×88 do master.
+      icone.className = "dia-arte";
+      // Arte própria de cada pacote (aprovada pelo Erick em 21/12): variante leve 256×256 do mesmo master.
       const arte = { punhado: "pacote-punhado", bolsa: "pacote-bolsa", bau: "pacote-bau", tesouro: "pacote-tesouro" }[p.id];
-      icone.src = arte ? "/static/art/" + arte + ".webp" : "/static/art/moeda-diamante.svg";
+      icone.src = arte ? "/static/art/" + arte + "-256.webp" : "/static/art/moeda-diamante.svg";
       icone.alt = "";
-      icone.width = 44;
-      icone.height = 44;
-      li.append(icone, h("p", "dia-nome", p.nome), h("p", "dia-qtd", p.diamantes.toLocaleString("pt-BR") + " Diamantes"),
-        h("p", "dia-preco", reais(p.precoCents)));
-      const b = botao("Comprar", "botao-contorno", () => escolher(host, est, p));
+      icone.width = 256;
+      icone.height = 256;
+      icone.decoding = "async";
+      li.append(icone, h("p", "dia-nome", p.nome), h("p", "dia-qtd", p.diamantes.toLocaleString("pt-BR") + " Diamantes"));
+      const b = botao(reais(p.precoCents), "botao-contorno dia-preco", () => escolher(host, est, p));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
       travarPorDivida(b, v);

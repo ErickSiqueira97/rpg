@@ -44,6 +44,7 @@ from app.engine.acao_comum import _in_combat
 from app.inventory import descartar, usar
 from app.wallet import WalletError, chave_unica
 
+from app.rotas_arvore import acertar_pergaminhos
 from app.rotas_comum import _body, _character_detail, _erro, _user
 
 
@@ -125,6 +126,8 @@ def _rota_criar_saga(app, c) -> None:
         script, recusa = _roteiro_liberado(c, character, body, adm=_adm(c, user))
         if recusa is not None:
             return recusa
+        if acertar_pergaminhos(c, user.id, character):
+            character = store.get_character(user.id, character.id)
         world = _mundo_da_saga(c, character, script)
         saga = store.create_saga(
             user.id,

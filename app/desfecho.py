@@ -361,6 +361,11 @@ def dica_do_marco(world: dict) -> str:
         tarefa = str(marco.get("rotulo") or marco["id"])
     onde = next((p["nome"] for p in pontos_da_missao(roteiro) if p["id"] == "obj-" + marco["id"]), "")
     como = extras_do_marco(world, marco["id"]).get("como") or ""
+    if not como and marco.get("tipo") == "inimigo":
+        # Relato do Bambu (22/12): "Falta: passar pelo Guardião" sem o como; ir até lá não basta.
+        from app.engine.chefe import como_superar
+
+        como = como_superar(world)
     return ("Falta: " + tarefa[:1].lower() + tarefa[1:] + (f", em {onde}" if onde else "") + "."
             + (f" {como[:1].upper() + como[1:]}." if como else ""))
 
@@ -431,7 +436,17 @@ def linhas_narrador(world: dict) -> list[str]:
 
 
 def _linhas_chefe(world: dict) -> list[str]:
-    """Fim liberado com o chefe de pé: o chefe não se pula, ele aparece agora (app/engine/chefe.py)."""
+    """Fim liberado com o chefe de pé: o chefe não se pula, ele aparece agora (app/engine/chefe.py). E, com o chefe
+    como o passo da vez diante do herói, a passagem segue barrada até o motor dizer o contrário."""
+    from app.engine.chefe import _nome_do_chefe, barra_a_passagem
+
+    barrando = barra_a_passagem(world) if str(world.get("objetivoStatus") or "ativa") == "ativa" else None
+    if barrando is not None and not fim_liberado(world):
+        # Reteste do Bambu (22/12, 15:12): o narrador escreveu "ele não bloqueia seu caminho" e o marco não virou.
+        nome = _nome_do_chefe(world, barrando)
+        return [f"PASSAGEM BARRADA: {nome} está aqui e ainda é obstáculo. Não narre que o protagonista passa por ele, "
+                "que ele sai do caminho ou que cede: só o motor decide isso (conversa cara a cara com teste, ou luta). "
+                "Tentar passar sem isso esbarra nele."]
     if not fim_liberado(world) or str(world.get("objetivoStatus") or "ativa") not in {"ativa", "desviada", ""}:
         return []
     chefe = chefe_pendente(world)

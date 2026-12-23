@@ -44,6 +44,8 @@ from app.grupo import instalar_rotas as instalar_rotas_grupo
 from app.amigos import AmigosService
 from app.amigos import instalar_rotas as instalar_rotas_amigos
 from app.liga import LigaService
+from app.rotas_treino import instalar_rotas_treino
+from app.treino_patio import TreinoService
 from app.rankings import RankingService
 from app.rankings import instalar_rotas as instalar_rotas_rankings
 from app.gateway_mercadopago import GatewayMercadoPago
@@ -58,6 +60,10 @@ from app import rotas_voz
 from app import rotas_bot
 from app import rotas_loja
 from app import rotas_mesa
+from app import creditos
+from app import excluir_conta
+from app import privacidade
+from app import rotas_pwa
 from app.seguranca import LimiteCadastro, TentativasLogin
 from app.rotas_comum import (  # noqa: F401 (testes e admin.py importam alguns daqui)
     CORPOS_BONECO, RITMOS_MESA, RequisicaoLenta, TINTAS, USERNAME, _arma_da_criacao, _body, _build_sheet, _character_cards, _character_detail, _credentials, _erro, _json_turn, _kit_da_criacao, _missao_ativa, _nome_do_heroi, _public_character, _public_prefs, _public_user, _sse, _token, _treino, _user, _vagas_publicas, corpo_do_boneco,
@@ -299,6 +305,9 @@ def create_app(
     app.state.gateway = gateway
     app.state.narrator = narrator
     install_pvp_routes(app, store, narrator, authenticate=_user, error=_erro, read_body=_body)
+    # Pátio de Treinamento (app/treino_patio.py): o Treino jogável, turno a turno, sem IA e sem nada permanente.
+    app.state.treino = TreinoService(store, clock)
+    instalar_rotas_treino(app, app.state.treino, authenticate=_user, error=_erro, read_body=_body)
     # Campanha em grupo (app/grupo.py): mesa de 2 a 6 heróis, rodada com todos prontos.
     app.state.grupos = GrupoService(store, narrator, settings, clock)
     instalar_rotas_grupo(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
@@ -404,10 +413,22 @@ def create_app(
             f"{STATIC}/art/moeda-runa.svg", media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"}
         )
 
+    # PWA na raiz (manifesto, sw.js, ícones): passo 1 do app Android por TWA.
+    rotas_pwa.instalar(app)
+
+    # Créditos do jogo (menu da conta): nomes em app/dados/creditos.json.
+    creditos.instalar(app, store)
+
     @app.get("/changelog")
     async def changelog():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return _pagina("changelog.html", {"Cache-Control": "no-cache"}, settings.minificar_estaticos)
+
+    # Política de Privacidade pública (ficha da Play Store): rota em app/privacidade.py.
+    privacidade.instalar(app, _pagina, settings.minificar_estaticos)
+
+    # Excluir conta e dados (formulário de Segurança dos dados da Play Store): rota em app/excluir_conta.py.
+    excluir_conta.instalar(app, _pagina, settings.minificar_estaticos)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

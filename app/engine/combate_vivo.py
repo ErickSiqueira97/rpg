@@ -264,8 +264,11 @@ def opcoes_de_combate(world: dict) -> list[dict]:
         # A sugestão vira a defesa; quem quiser tentar conversar ainda pode escrever.
         opcoes.append({"id": "esquivar", "rotulo": "Esquivar", "texto": "Fico na defensiva e me esquivo dos golpes."})
     else:
-        opcoes.append({"id": "negociar", "rotulo": f"Negociar com {alvo}",
-                       "texto": f"Baixo a arma e proponho um acordo {com_artigo(vivos[0], 'a')}."})
+        negociar = {"id": "negociar", "rotulo": f"Negociar com {alvo}",
+                    "texto": f"Baixo a arma e proponho um acordo {com_artigo(vivos[0], 'a')}."}
+        if vivos[0].get("final"):
+            negociar["nota"] = chefe.nota_de_negociar(world, vivos[0])  # a regra real, antes da rolagem
+        opcoes.append(negociar)
     return [*opcoes[:3], *_opcao_tatica(world)][:4]
 
 
