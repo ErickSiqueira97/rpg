@@ -3078,3 +3078,51 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    Mesmo tratamento do dano no placar da mesa (carmim, texto 600). Decorativo: não pega toque nem ocupa espaço. */
 .cena-inimigo { position: relative; }
 .cena-inimigo > .dano-flutuante { position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none; text-align: center; font: 600 var(--fs-xl)/1 var(--texto); color: var(--carmim); font-variant-numeric: lining-nums; }
+/* Cartão 74 (QA do Erick, chamada de 22/12 23:42–23:46): Loja → Visuais mais enxuta no celular.
+   Fase docs/fases/fase-mesa-tabuleiro-qa.md. Seletores pelo id: o mesa.css chega por último. */
+/* 1. A licença segue no pé da janela, mas a linha abraça o texto (antes ia de lado a lado). */
+#loja-dialog > #credito-srd-loja { align-self: flex-start; width: fit-content; max-width: calc(100% - 2 * var(--loja-respiro)); }
+#loja-dialog > #credito-srd-loja > summary { width: fit-content; max-width: 100%; }
+/* 4. Os tipos de visual numa régua só, sem pílulas soltas: 4 por fileira no celular, uma fileira no
+   computador. A régua não tem caixa; cada tipo é o elemento folha (linha embaixo, filete entre eles). */
+#loja-dialog #mesa-filtros.loja-filtros {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 0.6rem; padding: 0;
+}
+#loja-dialog #mesa-filtros > .loja-filtro {
+  display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--toque); margin: 0; padding: 0.25rem 0.2rem;
+  border: 0; border-bottom: 1px solid var(--filete); border-radius: 0; background: none; box-shadow: none;
+  color: var(--tinta-suave); font: 400 var(--fs-sm)/1.15 var(--texto); text-align: center; white-space: normal; text-wrap: balance;
+}
+#loja-dialog #mesa-filtros > .loja-filtro:not(:nth-child(4n + 1)) { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--filete) 55%, transparent); }
+#loja-dialog #mesa-filtros > .loja-filtro[aria-pressed="true"] { color: var(--carmim); font-weight: 600; border-bottom: 3px solid var(--carmim); padding-bottom: calc(0.25rem - 2px); }
+@media (min-width: 40.01rem) {
+  #loja-dialog #mesa-filtros.loja-filtros { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  #loja-dialog #mesa-filtros > .loja-filtro:not(:nth-child(4n + 1)), #loja-dialog #mesa-filtros > .loja-filtro:nth-child(4n + 1):not(:first-child) { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--filete) 55%, transparent); }
+}
+/* 2, 3 e 5. A prévia É o cartão (proporção de carta, 4:5): o nome sobe para o topo, centrado, dentro da
+   própria prévia (como o título dos cartões em R$ da aba Diamantes), e o preço desce para o pé da prévia;
+   sai a fileira de título embaixo. O que não tem superfície (dado da animação, moldura, selo, marcador) cresce até
+   ocupar o miolo do cartão. */
+#loja-dialog #mesa-encaixes .loja-cartao:not(.loja-conjunto) { padding: 0; gap: 0; }
+#loja-dialog #mesa-encaixes .loja-cartao-abrir { display: block; position: relative; gap: 0; }
+#loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura { margin: 0; aspect-ratio: 4 / 5; height: auto; padding: 3.3rem 0.5rem 2.2rem; box-sizing: border-box; }
+#loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura:has(> .loja-miniatura-mesa) { padding: 0; }
+#loja-dialog #mesa-encaixes .loja-miniatura-mesa { padding: 3rem 0 1.8rem; box-sizing: border-box; }
+#loja-dialog #mesa-encaixes .loja-miniatura-mesa .loja-d20 { width: 4.4rem; height: 4.4rem; }
+#loja-dialog #mesa-encaixes .loja-miniatura[data-movimento] .loja-d20, #loja-dialog #mesa-encaixes .loja-miniatura > .loja-d20 { width: min(6.5rem, 75%); height: auto; aspect-ratio: 1; }
+#loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura:has(> .cosmetico-previa) { position: relative; }
+#loja-dialog #mesa-encaixes .loja-miniatura > .cosmetico-previa { position: absolute; inset: 3.3rem 0.5rem 1rem; height: auto; padding: 0; }
+#loja-dialog #mesa-encaixes .loja-miniatura > .cosmetico-previa > svg { width: auto; height: 100%; max-width: 100%; }
+#loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome {
+  position: absolute; z-index: 1; top: 0.45rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 0.8rem);
+  box-sizing: border-box; padding: 0.12rem 0.6rem; border: 1px solid var(--filete); border-radius: 0.6rem;
+  background: var(--papel); color: var(--tinta); font: 600 var(--fs-sm)/1.2 var(--texto); text-align: center;
+}
+/* O preço fica por cima do pé da prévia (o retrato da moldura e o lacre crescem até ali). */
+#loja-dialog #mesa-encaixes .loja-cartao:not(.loja-conjunto) .loja-cartao-selo {
+  z-index: 2; top: auto; bottom: 0.5rem; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+}
+/* No computador sobra largura: o cartão volta a ser quadrado para caber a grade sem rolar tanto. */
+@media (min-width: 40.01rem) {
+  #loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura { aspect-ratio: 1; }
+}
