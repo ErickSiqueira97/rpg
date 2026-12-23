@@ -264,7 +264,7 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
     tier = circulo_maximo(sheet)
     proximo_nivel = nivel_do_circulo(sheet, tier + 1) if tier < 5 else None
     cabecalho = {
-        "usaTecnicas": via is not None, "temArvore": arvore.tem_arvore(sheet), "viaId": via or "",
+        "usaTecnicas": via is not None, "nulo": sheet.get("traco") == "nulo", "temArvore": arvore.tem_arvore(sheet), "viaId": via or "",
         "troncosProprios": sorted(arvore.troncos_proprios(sheet)),
         "saldo": arvore.saldo(sheet) if arvore.tem_arvore(sheet) else 0,
         "pontosTotais": arvore.pontos_totais(sheet),
