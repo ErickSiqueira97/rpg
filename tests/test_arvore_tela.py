@@ -192,6 +192,28 @@ def test_cabecalho_saldo_pe_progresso_e_mestres(ligada):
     assert [m["estado"] for m in rico["mestres"]] == ["concluido", "falta_investimento", "falta_anterior"]
 
 
+def test_o_painel_da_via_traz_o_texto_do_catalogo_sem_inventar(ligada):
+    # Erick (23/12 17:44): tocar no emblema explica a Via. O texto é o da tabela "Vias de Energia" de docs/catalogo.md,
+    # palavra por palavra; Energia e Qualquer Via não estão lá, então não têm "sabor" (só a regra do motor).
+    from app.catalog import VIAS
+
+    estado = arvore_tela.estado_arvore(heroi(), ALTOS, 0)
+    vias = estado["vias"]
+    troncos = {p["tronco"] for p in estado["progresso"]}
+    assert troncos == set(vias) == {v["id"] for v in VIAS} | {"", "*"}
+    linhas = {ln.split("|")[1].strip(): ln for ln in (RAIZ / "docs/catalogo.md").read_text().splitlines() if ln.startswith("| ")}
+    for v in VIAS:
+        linha = linhas[v["nome"]]
+        for chave in ("sabor", "atributo", "regra", "custo"):
+            assert f"| {vias[v['id']][chave]} |" in linha, (v["id"], chave)
+    assert vias[""]["sabor"] is None and vias["*"]["sabor"] is None
+    assert vias[""]["regra"] and vias["*"]["regra"]
+    # A reserva do herói (para o painel da Via dele): o nome e o nível de cada círculo, da tabela do motor.
+    assert estado["reserva"] == {"id": "plena", "nome": "Plena", "niveis": {"0": 1, "1": 1, "2": 3, "3": 5, "4": 7, "5": 9}}
+    assert arvore_tela.estado_arvore(heroi(reserva="marcial"), ALTOS, 0)["reserva"]["niveis"] == {"0": 1, "1": 1}
+    assert arvore_tela.estado_arvore(heroi(reserva="nenhuma", viaId=None), ALTOS, 0)["reserva"] is None
+
+
 def test_caminho_ate_o_alvo_e_os_que_faltam(ligada):
     sheet = heroi(nivel=1, acesos={"grimorio_centelha": "ponto"})
     estado = arvore_tela.estado_arvore(sheet, ALTOS, 0, alvo="grimorio_relampago")
