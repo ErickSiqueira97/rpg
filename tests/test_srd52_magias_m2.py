@@ -77,7 +77,7 @@ def test_trilha_no_circulo_1_e_pergaminhos_na_loja():
     ofertas = {o["id"]: o for o in COMERCIANTES["porto_vespera"]["ofertas"] if isinstance(o, dict)}
     for magia in MAGIAS_M2:
         chave = "pergaminho_" + magia["id"]
-        assert ITEMS[chave]["mecanica"]["ensina"] == magia["id"] and ofertas[chave]["preco"] == 100
+        assert ITEMS[chave]["mecanica"]["conjura"] == magia["id"] and ofertas[chave]["preco"] == 100
     assert "magia_tregua" not in aprendidas(ficha(via="fe", nivel=5))
 
 

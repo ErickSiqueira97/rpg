@@ -1,0 +1,512 @@
+"""Torre Infinita no Store (PR 02 do checklist do Astra, Missão 9): só a persistência.
+
+Cinco tabelas, criadas pela migração versionada ``torre_v1`` (``schema_migrations``, o mesmo mecanismo das
+migrações de memória, eco e pagamentos), iguais no SQLite e no PostgreSQL (``app/db_postgres.py`` traduz):
+
+- ``torre_subidas``: a subida de um herói (solo) ou de uma mesa (grupo). Guarda a versão e a impressão digital da
+  escada com que começou (R14: nenhum método muda as duas depois), a temporada, o andar, os turnos de combate, a
+  etapa (intervalo/combate), o retrato do combate em curso e a escala congelada do grupo, o estado e o motivo do
+  encerramento. ``revisao`` sobe a cada escrita: quem grava diz qual revisão leu, e escrita velha é recusada.
+- ``torre_participantes``: quem sobe, o estado individual e o retrato de recursos (PV/PE da subida, consumíveis
+  registrados na entrada e os atuais). A trava "um herói, uma subida ativa" é um índice único parcial no banco.
+- ``torre_marcos``: um marco por temporada + herói + marco, SEM a modalidade na chave (R02): Solo e Grupo dividem
+  o mesmo registro. Estados alcançado → pendente → liquidado, ou perdido. O pagamento é do PR 05.
+- ``torre_recordes``: o melhor resultado por herói (solo) e por mesa (grupo), por temporada. Ranking é do PR 10.
+- ``torre_acoes``: a trilha enxuta da subida (o que, quando, em que andar), só de acréscimo.
+
+O catálogo (``app/torre_catalogo.py``, PR 01) não é importado: a subida guarda versão e impressão como texto.
+Tudo o que a subida precisa para continuar fica no banco (R05); nada mora só na memória do processo.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import uuid
+
+MODALIDADES = ("solo", "grupo")
+MOTIVOS = ("queda", "recuo", "conclusao", "abandono")
+ETAPAS = ("intervalo", "combate")
+ESTADOS_PARTICIPANTE = ("ativo", "caido", "recuou", "concluiu", "abandonou")
+SAIDAS_INDIVIDUAIS = ("caido", "recuou")
+# Quem ainda está de pé quando a subida encerra sai com o estado do motivo.
+SAIDA_POR_MOTIVO = {"queda": "caido", "recuo": "recuou", "conclusao": "concluiu", "abandono": "abandonou"}
+ESTADOS_MARCO = ("alcancado", "pendente", "liquidado", "perdido")
+# estado novo -> estados de onde ele pode vir. Liquidado e perdido são finais.
+TRANSICOES_MARCO = {
+    "pendente": ("alcancado",),
+    "liquidado": ("alcancado", "pendente"),
+    "perdido": ("alcancado", "pendente"),
+}
+GRUPO_MIN, GRUPO_MAX = 2, 8
+# Campos que o motor pode mudar numa subida ativa. Versão/impressão do catálogo, temporada e modalidade ficam de
+# fora de propósito (R14): a subida nunca troca de escada.
+CAMPOS_SUBIDA = {
+    "andar_atual": "andar_atual", "andar_maximo": "andar_maximo", "turnos": "turnos", "etapa": "etapa",
+    "combate": "combate_json", "escala": "escala_json",
+}
+_JSON_SUBIDA = ("combate_json", "escala_json")
+_JSON_PARTICIPANTE = ("consumiveis_entrada_json", "consumiveis_json")
+
+
+def _em(valores) -> str:
+    return ", ".join(f"'{valor}'" for valor in valores)
+
+
+TORRE_MIGRATIONS = {
+    "torre_v1": f"""
+        CREATE TABLE IF NOT EXISTS torre_subidas (
+            id TEXT PRIMARY KEY,
+            modalidade TEXT NOT NULL CHECK (modalidade IN ({_em(MODALIDADES)})),
+            mesa_id TEXT,
+            anfitriao_user_id TEXT NOT NULL REFERENCES users(id),
+            catalogo_versao TEXT NOT NULL CHECK (catalogo_versao <> ''),
+            catalogo_impressao TEXT NOT NULL CHECK (catalogo_impressao <> ''),
+            temporada TEXT NOT NULL CHECK (temporada <> ''),
+            andar_atual INTEGER NOT NULL DEFAULT 1 CHECK (andar_atual >= 1),
+            andar_maximo INTEGER NOT NULL DEFAULT 0 CHECK (andar_maximo >= 0),
+            turnos INTEGER NOT NULL DEFAULT 0 CHECK (turnos >= 0),
+            etapa TEXT NOT NULL DEFAULT 'intervalo' CHECK (etapa IN ({_em(ETAPAS)})),
+            combate_json TEXT,
+            escala_json TEXT,
+            estado TEXT NOT NULL DEFAULT 'ativa' CHECK (estado IN ('ativa', 'encerrada')),
+            motivo TEXT CHECK (motivo IS NULL OR motivo IN ({_em(MOTIVOS)})),
+            revisao INTEGER NOT NULL DEFAULT 0,
+            iniciada_em INTEGER NOT NULL,
+            ultima_acao_em INTEGER NOT NULL,
+            encerrada_em INTEGER,
+            CHECK ((modalidade = 'solo' AND mesa_id IS NULL) OR (modalidade = 'grupo' AND mesa_id IS NOT NULL)),
+            CHECK ((estado = 'ativa' AND motivo IS NULL AND encerrada_em IS NULL)
+                   OR (estado = 'encerrada' AND motivo IS NOT NULL AND encerrada_em IS NOT NULL))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS torre_uma_subida_ativa_por_mesa
+            ON torre_subidas (mesa_id) WHERE estado = 'ativa';
+        CREATE INDEX IF NOT EXISTS torre_subidas_estado ON torre_subidas (estado, iniciada_em);
+        CREATE TABLE IF NOT EXISTS torre_participantes (
+            subida_id TEXT NOT NULL REFERENCES torre_subidas(id),
+            personagem_id TEXT NOT NULL REFERENCES characters(id),
+            user_id TEXT NOT NULL REFERENCES users(id),
+            assento INTEGER NOT NULL CHECK (assento >= 1),
+            estado TEXT NOT NULL DEFAULT 'ativo' CHECK (estado IN ({_em(ESTADOS_PARTICIPANTE)})),
+            pv INTEGER NOT NULL CHECK (pv >= 0),
+            pv_max INTEGER NOT NULL CHECK (pv_max >= 1),
+            pe INTEGER NOT NULL CHECK (pe >= 0),
+            pe_max INTEGER NOT NULL CHECK (pe_max >= 0),
+            consumiveis_entrada_json TEXT NOT NULL,
+            consumiveis_json TEXT NOT NULL,
+            entrou_em INTEGER NOT NULL,
+            saiu_em INTEGER,
+            andar_saida INTEGER,
+            PRIMARY KEY (subida_id, personagem_id),
+            UNIQUE (subida_id, assento),
+            CHECK (pv <= pv_max),
+            CHECK (pe <= pe_max),
+            CHECK ((estado = 'ativo' AND saiu_em IS NULL) OR (estado <> 'ativo' AND saiu_em IS NOT NULL))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS torre_uma_subida_ativa_por_heroi
+            ON torre_participantes (personagem_id) WHERE estado = 'ativo';
+        CREATE TABLE IF NOT EXISTS torre_marcos (
+            temporada TEXT NOT NULL CHECK (temporada <> ''),
+            personagem_id TEXT NOT NULL REFERENCES characters(id),
+            marco INTEGER NOT NULL CHECK (marco >= 1),
+            estado TEXT NOT NULL DEFAULT 'alcancado' CHECK (estado IN ({_em(ESTADOS_MARCO)})),
+            subida_id TEXT NOT NULL REFERENCES torre_subidas(id),
+            modalidade TEXT NOT NULL CHECK (modalidade IN ({_em(MODALIDADES)})),
+            runas INTEGER NOT NULL DEFAULT 0 CHECK (runas >= 0),
+            alcancado_em INTEGER NOT NULL,
+            atualizado_em INTEGER NOT NULL,
+            PRIMARY KEY (temporada, personagem_id, marco)
+        );
+        CREATE INDEX IF NOT EXISTS torre_marcos_subida ON torre_marcos (subida_id);
+        CREATE TABLE IF NOT EXISTS torre_recordes (
+            temporada TEXT NOT NULL CHECK (temporada <> ''),
+            modalidade TEXT NOT NULL CHECK (modalidade IN ({_em(MODALIDADES)})),
+            dono_id TEXT NOT NULL CHECK (dono_id <> ''),
+            andar INTEGER NOT NULL CHECK (andar >= 0),
+            turnos INTEGER NOT NULL CHECK (turnos >= 0),
+            subida_id TEXT NOT NULL REFERENCES torre_subidas(id),
+            elenco_json TEXT NOT NULL,
+            alcancado_em INTEGER NOT NULL,
+            PRIMARY KEY (temporada, modalidade, dono_id)
+        );
+        CREATE TABLE IF NOT EXISTS torre_acoes (
+            subida_id TEXT NOT NULL REFERENCES torre_subidas(id),
+            seq INTEGER NOT NULL CHECK (seq >= 1),
+            andar INTEGER NOT NULL,
+            personagem_id TEXT,
+            tipo TEXT NOT NULL CHECK (tipo <> ''),
+            detalhe_json TEXT NOT NULL,
+            chave TEXT,
+            em INTEGER NOT NULL,
+            PRIMARY KEY (subida_id, seq),
+            UNIQUE (subida_id, chave)
+        );
+        CREATE TRIGGER IF NOT EXISTS torre_acoes_sem_update BEFORE UPDATE ON torre_acoes BEGIN SELECT RAISE(ABORT, 'A trilha da Torre so recebe acrescimos'); END;
+        CREATE TRIGGER IF NOT EXISTS torre_acoes_sem_delete BEFORE DELETE ON torre_acoes BEGIN SELECT RAISE(ABORT, 'A trilha da Torre so recebe acrescimos'); END;
+    """,
+}
+
+
+class TorreErro(Exception):
+    """Pedido que a persistência da Torre recusa (dados incoerentes, subida encerrada, etc.)."""
+
+
+class ParticipacaoAtiva(TorreErro):
+    """Algum herói pedido já está numa subida ativa (solo ou grupo)."""
+
+    def __init__(self, personagens: list[str]):
+        super().__init__("Herói já está numa subida ativa da Torre: " + ", ".join(personagens))
+        self.personagens = personagens
+
+
+class MesaComSubidaAtiva(TorreErro):
+    """A mesa já tem uma subida ativa."""
+
+
+class RevisaoDesatualizada(TorreErro):
+    """A subida mudou depois da leitura de quem quer gravar (ou não está mais ativa)."""
+
+
+def _json(valor) -> str:
+    return json.dumps(valor, ensure_ascii=False, sort_keys=True)
+
+
+def _ler(texto):
+    return None if texto is None else json.loads(texto)
+
+
+def _dict(row, campos_json=()) -> dict:
+    saida = {chave: row[chave] for chave in row.keys()}
+    for campo in campos_json:
+        saida[campo.removesuffix("_json")] = _ler(saida.pop(campo))
+    return saida
+
+
+def _validar_participante(participante: dict) -> None:
+    faltam = {"personagem_id", "user_id", "pv", "pv_max", "pe", "pe_max"} - set(participante)
+    if faltam:
+        raise TorreErro("Participante sem " + ", ".join(sorted(faltam)))
+
+
+def _validar_abertura(modalidade: str, mesa_id: str | None, participantes: list[dict]) -> None:
+    if modalidade not in MODALIDADES:
+        raise TorreErro(f"Modalidade desconhecida: {modalidade}")
+    if (modalidade == "grupo") != bool(mesa_id):
+        raise TorreErro("Subida em grupo precisa da mesa; subida solo não tem mesa")
+    minimo, maximo = (1, 1) if modalidade == "solo" else (GRUPO_MIN, GRUPO_MAX)
+    if not minimo <= len(participantes) <= maximo:
+        raise TorreErro(f"Subida {modalidade} aceita de {minimo} a {maximo} heróis")
+    for participante in participantes:
+        _validar_participante(participante)
+    ids = [p["personagem_id"] for p in participantes]
+    if len(set(ids)) != len(ids):
+        raise TorreErro("O mesmo herói não ocupa dois assentos")
+
+
+class TorreStoreMixin:
+    """Persistência da Torre no Store. Usa ``self._db``, ``self._lock`` e ``self.transaction()``."""
+
+    def _migrate_torre(self) -> None:
+        with self._lock:
+            feitas = {row["id"] for row in self._db.execute("SELECT id FROM schema_migrations")}
+            for nome, script in TORRE_MIGRATIONS.items():
+                if nome in feitas:
+                    continue
+                if isinstance(self._db, sqlite3.Connection):
+                    self._migrate_torre_sqlite(nome, script)
+                    continue
+                self._db.executescript(script)
+                self._db.execute("INSERT OR IGNORE INTO schema_migrations (id, applied_at) VALUES (?, strftime('%s','now'))", (nome,))
+                self._db.commit()
+
+    def _migrate_torre_sqlite(self, nome: str, script: str) -> None:
+        """No SQLite, a migração e o registro dela entram numa transação só: tudo ou nada, e um fsync só."""
+        try:
+            self._db.executescript(
+                f"BEGIN IMMEDIATE; {script}\nINSERT OR IGNORE INTO schema_migrations (id, applied_at) "
+                f"VALUES ('{nome}', strftime('%s','now')); COMMIT;")
+        except BaseException:
+            if self._db.in_transaction:
+                self._db.rollback()
+            raise
+
+    # ------------------------------------------------------------------ subidas
+    def torre_abrir_subida(self, *, modalidade: str, anfitriao_user_id: str, catalogo_versao: str,
+                           catalogo_impressao: str, temporada: str, participantes: list[dict], now: int,
+                           mesa_id: str | None = None) -> dict:
+        """Abre a subida com os participantes na ordem dos assentos. Recusa herói já numa subida ativa."""
+        _validar_abertura(modalidade, mesa_id, participantes)
+        subida_id = str(uuid.uuid4())
+        try:
+            with self.transaction() as db:
+                self._torre_conferir_livres(db, mesa_id, [p["personagem_id"] for p in participantes])
+                db.execute(
+                    """INSERT INTO torre_subidas (id, modalidade, mesa_id, anfitriao_user_id, catalogo_versao,
+                           catalogo_impressao, temporada, iniciada_em, ultima_acao_em)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (subida_id, modalidade, mesa_id, anfitriao_user_id, catalogo_versao, catalogo_impressao,
+                     temporada, now, now),
+                )
+                for assento, participante in enumerate(participantes, 1):
+                    self._torre_inserir_participante(db, subida_id, assento, participante, now)
+                self._torre_acao(db, subida_id, 1, "abertura", None, {
+                    "modalidade": modalidade, "catalogo": catalogo_versao,
+                    "participantes": [p["personagem_id"] for p in participantes]}, None, now)
+        except sqlite3.IntegrityError as erro:
+            raise TorreErro("A subida não foi aberta: dados recusados pelo banco") from erro
+        return self.torre_subida(subida_id)
+
+    def _torre_conferir_livres(self, db, mesa_id: str | None, personagens: list[str]) -> None:
+        marcas = ", ".join("?" * len(personagens))
+        ocupados = [row["personagem_id"] for row in db.execute(
+            f"SELECT personagem_id FROM torre_participantes WHERE estado = 'ativo' AND personagem_id IN ({marcas})",
+            tuple(personagens)).fetchall()]
+        if ocupados:
+            raise ParticipacaoAtiva(sorted(ocupados))
+        if mesa_id and db.execute("SELECT 1 FROM torre_subidas WHERE mesa_id = ? AND estado = 'ativa'",
+                                  (mesa_id,)).fetchone():
+            raise MesaComSubidaAtiva(f"A mesa {mesa_id} já tem uma subida ativa")
+
+    @staticmethod
+    def _torre_inserir_participante(db, subida_id: str, assento: int, participante: dict, now: int) -> None:
+        consumiveis = _json(participante.get("consumiveis") or [])
+        db.execute(
+            """INSERT INTO torre_participantes (subida_id, personagem_id, user_id, assento, pv, pv_max, pe, pe_max,
+                   consumiveis_entrada_json, consumiveis_json, entrou_em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (subida_id, participante["personagem_id"], participante["user_id"], assento, int(participante["pv"]),
+             int(participante["pv_max"]), int(participante["pe"]), int(participante["pe_max"]), consumiveis,
+             consumiveis, now),
+        )
+
+    def torre_subida(self, subida_id: str) -> dict | None:
+        """A subida com os participantes (por assento), lida inteira do banco."""
+        with self._lock:
+            row = self._db.execute("SELECT * FROM torre_subidas WHERE id = ?", (subida_id,)).fetchone()
+            if row is None:
+                return None
+            participantes = self._db.execute(
+                "SELECT * FROM torre_participantes WHERE subida_id = ? ORDER BY assento", (subida_id,)).fetchall()
+        subida = _dict(row, _JSON_SUBIDA)
+        subida["participantes"] = [_dict(p, _JSON_PARTICIPANTE) for p in participantes]
+        return subida
+
+    def torre_subida_ativa_do_heroi(self, personagem_id: str) -> dict | None:
+        """A subida ativa em que o herói ainda está de pé (solo ou grupo), para retomar."""
+        with self._lock:
+            row = self._db.execute(
+                """SELECT s.id FROM torre_participantes p JOIN torre_subidas s ON s.id = p.subida_id
+                   WHERE p.personagem_id = ? AND p.estado = 'ativo' AND s.estado = 'ativa'""",
+                (personagem_id,)).fetchone()
+        return self.torre_subida(row["id"]) if row else None
+
+    def torre_subida_ativa_da_mesa(self, mesa_id: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute("SELECT id FROM torre_subidas WHERE mesa_id = ? AND estado = 'ativa'",
+                                   (mesa_id,)).fetchone()
+        return self.torre_subida(row["id"]) if row else None
+
+    def torre_subidas_ativas(self) -> list[dict]:
+        """Todas as subidas ativas: o que um processo novo precisa para retomar depois de reiniciar."""
+        with self._lock:
+            ids = [row["id"] for row in self._db.execute(
+                "SELECT id FROM torre_subidas WHERE estado = 'ativa' ORDER BY iniciada_em, id").fetchall()]
+        return [subida for subida in map(self.torre_subida, ids) if subida]
+
+    def torre_atualizar_subida(self, subida_id: str, *, revisao: int, now: int, **campos) -> dict:
+        """Grava andar, turnos, etapa, combate ou escala de uma subida ativa, se ninguém gravou depois da leitura
+        (``revisao``). A escala do grupo é gravada uma vez só (R08). Versão do catálogo não é campo daqui (R14)."""
+        desconhecidos = set(campos) - set(CAMPOS_SUBIDA)
+        if desconhecidos or not campos:
+            raise TorreErro("Campos que a subida não aceita: " + ", ".join(sorted(desconhecidos) or ["(nenhum)"]))
+        valores = [_json(v) if CAMPOS_SUBIDA[k].endswith("_json") else v for k, v in campos.items()]
+        sets = ", ".join(f"{CAMPOS_SUBIDA[k]} = ?" for k in campos)
+        trava_escala = " AND escala_json IS NULL" if "escala" in campos else ""
+        try:
+            with self.transaction() as db:
+                mudou = db.execute(
+                    f"""UPDATE torre_subidas SET {sets}, revisao = revisao + 1, ultima_acao_em = ?
+                        WHERE id = ? AND estado = 'ativa' AND revisao = ?{trava_escala}""",
+                    (*valores, now, subida_id, int(revisao))).rowcount
+        except sqlite3.IntegrityError as erro:
+            raise TorreErro("Valor recusado pelo banco na subida") from erro
+        if mudou != 1:
+            raise RevisaoDesatualizada("Subida inexistente, encerrada, gravada depois da leitura ou com escala já fixada")
+        return self.torre_subida(subida_id)
+
+    def torre_encerrar_subida(self, subida_id: str, *, motivo: str, now: int) -> dict:
+        """Encerra a subida (queda, recuo, conclusão, abandono). Quem estava de pé sai com o estado do motivo."""
+        if motivo not in MOTIVOS:
+            raise TorreErro(f"Motivo desconhecido: {motivo}")
+        with self.transaction() as db:
+            row = db.execute("SELECT andar_atual FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
+                             (subida_id,)).fetchone()
+            if row is None:
+                raise RevisaoDesatualizada("Subida inexistente ou já encerrada")
+            andar = row["andar_atual"]
+            db.execute(
+                """UPDATE torre_subidas SET estado = 'encerrada', motivo = ?, encerrada_em = ?, ultima_acao_em = ?,
+                       revisao = revisao + 1 WHERE id = ?""", (motivo, now, now, subida_id))
+            db.execute(
+                """UPDATE torre_participantes SET estado = ?, saiu_em = ?, andar_saida = ?
+                   WHERE subida_id = ? AND estado = 'ativo'""", (SAIDA_POR_MOTIVO[motivo], now, andar, subida_id))
+            self._torre_acao(db, subida_id, andar, "encerramento", None, {"motivo": motivo}, None, now)
+        return self.torre_subida(subida_id)
+
+    # ------------------------------------------------------------------ participantes
+    def torre_atualizar_participante(self, subida_id: str, personagem_id: str, *, now: int, pv: int | None = None,
+                                     pe: int | None = None, consumiveis=None) -> dict:
+        """Grava PV/PE e consumíveis atuais de quem está de pé. Os consumíveis da entrada não mudam nunca."""
+        campos = {"pv": pv, "pe": pe, "consumiveis_json": None if consumiveis is None else _json(consumiveis)}
+        campos = {k: v for k, v in campos.items() if v is not None}
+        if not campos:
+            raise TorreErro("Nada para gravar no participante")
+        sets = ", ".join(f"{k} = ?" for k in campos)
+        try:
+            with self.transaction() as db:
+                mudou = db.execute(
+                    f"""UPDATE torre_participantes SET {sets} WHERE subida_id = ? AND personagem_id = ?
+                        AND estado = 'ativo' AND subida_id IN (SELECT id FROM torre_subidas WHERE estado = 'ativa')""",
+                    (*campos.values(), subida_id, personagem_id)).rowcount
+                if mudou == 1:
+                    db.execute("UPDATE torre_subidas SET ultima_acao_em = ?, revisao = revisao + 1 WHERE id = ?",
+                               (now, subida_id))
+        except sqlite3.IntegrityError as erro:
+            raise TorreErro("Recurso fora dos limites (PV/PE entre 0 e o máximo)") from erro
+        if mudou != 1:
+            raise TorreErro("Participante não está de pé numa subida ativa")
+        return self.torre_subida(subida_id)
+
+    def torre_sair_participante(self, subida_id: str, personagem_id: str, *, estado: str, now: int,
+                                pv: int | None = None) -> dict:
+        """Um herói sai sozinho (caiu ou recuou) e a subida segue. Encerrar a subida é decisão do motor."""
+        if estado not in SAIDAS_INDIVIDUAIS:
+            raise TorreErro(f"Saída individual desconhecida: {estado}")
+        with self.transaction() as db:
+            row = db.execute("SELECT andar_atual FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
+                             (subida_id,)).fetchone()
+            mudou = 0 if row is None else db.execute(
+                """UPDATE torre_participantes SET estado = ?, saiu_em = ?, andar_saida = ?, pv = COALESCE(?, pv)
+                   WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'""",
+                (estado, now, row["andar_atual"], pv, subida_id, personagem_id)).rowcount
+            if mudou != 1:
+                raise TorreErro("Participante não está de pé numa subida ativa")
+            db.execute("UPDATE torre_subidas SET ultima_acao_em = ?, revisao = revisao + 1 WHERE id = ?",
+                       (now, subida_id))
+            self._torre_acao(db, subida_id, row["andar_atual"], "saida", personagem_id, {"estado": estado}, None, now)
+        return self.torre_subida(subida_id)
+
+    # ------------------------------------------------------------------ ações
+    @staticmethod
+    def _torre_acao(db, subida_id: str, andar: int, tipo: str, personagem_id: str | None, detalhe,
+                    chave: str | None, now: int) -> int:
+        seq = db.execute("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM torre_acoes WHERE subida_id = ?",
+                         (subida_id,)).fetchone()["seq"]
+        db.execute(
+            """INSERT INTO torre_acoes (subida_id, seq, andar, personagem_id, tipo, detalhe_json, chave, em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (subida_id, seq, andar, personagem_id, tipo, _json(detalhe or {}), chave, now))
+        return int(seq)
+
+    def torre_registrar_acao(self, subida_id: str, *, tipo: str, now: int, personagem_id: str | None = None,
+                             detalhe=None, chave: str | None = None) -> int:
+        """Acrescenta uma ação à trilha da subida ativa, no andar atual. Com ``chave``, repetir não duplica:
+        devolve o número da ação já gravada."""
+        if not tipo:
+            raise TorreErro("Ação sem tipo")
+        with self.transaction() as db:
+            if chave is not None:
+                antiga = db.execute("SELECT seq FROM torre_acoes WHERE subida_id = ? AND chave = ?",
+                                    (subida_id, chave)).fetchone()
+                if antiga:
+                    return int(antiga["seq"])
+            row = db.execute("SELECT andar_atual FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
+                             (subida_id,)).fetchone()
+            if row is None:
+                raise TorreErro("Subida inexistente ou encerrada")
+            db.execute("UPDATE torre_subidas SET ultima_acao_em = ? WHERE id = ?", (now, subida_id))
+            return self._torre_acao(db, subida_id, row["andar_atual"], tipo, personagem_id, detalhe, chave, now)
+
+    def torre_acoes(self, subida_id: str, desde_seq: int = 0) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM torre_acoes WHERE subida_id = ? AND seq > ? ORDER BY seq",
+                                    (subida_id, int(desde_seq))).fetchall()
+        return [_dict(row, ("detalhe_json",)) for row in rows]
+
+    # ------------------------------------------------------------------ marcos
+    def torre_registrar_marco(self, *, temporada: str, personagem_id: str, marco: int, subida_id: str, runas: int,
+                              now: int) -> tuple[bool, dict]:
+        """Registra o marco alcançado. Se já há registro da temporada para o herói e o marco (em qualquer
+        modalidade, em qualquer estado), nada muda: devolve (False, registro existente)."""
+        with self.transaction() as db:
+            subida = db.execute(
+                """SELECT s.modalidade FROM torre_subidas s JOIN torre_participantes p ON p.subida_id = s.id
+                   WHERE s.id = ? AND p.personagem_id = ?""", (subida_id, personagem_id)).fetchone()
+            if subida is None:
+                raise TorreErro("O herói não participa dessa subida")
+            novo = db.execute(
+                """INSERT OR IGNORE INTO torre_marcos (temporada, personagem_id, marco, subida_id, modalidade, runas,
+                       alcancado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (temporada, personagem_id, int(marco), subida_id, subida["modalidade"], int(runas), now, now),
+            ).rowcount == 1
+        return novo, self.torre_marco(temporada, personagem_id, marco)
+
+    def torre_mudar_marco(self, *, temporada: str, personagem_id: str, marco: int, estado: str, now: int) -> bool:
+        """Leva o marco ao estado novo se a transição vale (alcançado → pendente → liquidado; alcançado ou
+        pendente → perdido). Devolve False se o registro não existe ou já passou desse ponto."""
+        if estado not in TRANSICOES_MARCO:
+            raise TorreErro(f"Estado de marco inválido como destino: {estado}")
+        origens = TRANSICOES_MARCO[estado]
+        with self.transaction() as db:
+            return db.execute(
+                f"""UPDATE torre_marcos SET estado = ?, atualizado_em = ?
+                    WHERE temporada = ? AND personagem_id = ? AND marco = ? AND estado IN ({_em(origens)})""",
+                (estado, now, temporada, personagem_id, int(marco))).rowcount == 1
+
+    def torre_marco(self, temporada: str, personagem_id: str, marco: int) -> dict | None:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM torre_marcos WHERE temporada = ? AND personagem_id = ? AND marco = ?",
+                                   (temporada, personagem_id, int(marco))).fetchone()
+        return _dict(row) if row else None
+
+    def torre_marcos(self, personagem_id: str, temporada: str | None = None) -> list[dict]:
+        filtro, params = ("", (personagem_id,)) if temporada is None else (" AND temporada = ?", (personagem_id, temporada))
+        with self._lock:
+            rows = self._db.execute(
+                f"SELECT * FROM torre_marcos WHERE personagem_id = ?{filtro} ORDER BY temporada, marco", params).fetchall()
+        return [_dict(row) for row in rows]
+
+    # ------------------------------------------------------------------ recordes
+    def torre_gravar_recorde(self, *, temporada: str, modalidade: str, dono_id: str, andar: int, turnos: int,
+                             subida_id: str, elenco: list, now: int) -> bool:
+        """Grava o resultado se ele é melhor que o guardado (andar maior; no mesmo andar, menos turnos; empate
+        total fica o mais antigo). Solo é do herói, grupo é da mesa: a modalidade tem que ser a da subida."""
+        with self.transaction() as db:
+            row = db.execute("SELECT modalidade FROM torre_subidas WHERE id = ?", (subida_id,)).fetchone()
+            if row is None or row["modalidade"] != modalidade:
+                raise TorreErro("O recorde tem que vir de uma subida da mesma modalidade")
+            return db.execute(
+                """INSERT INTO torre_recordes (temporada, modalidade, dono_id, andar, turnos, subida_id, elenco_json,
+                       alcancado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (temporada, modalidade, dono_id) DO UPDATE SET
+                       andar = excluded.andar, turnos = excluded.turnos, subida_id = excluded.subida_id,
+                       elenco_json = excluded.elenco_json, alcancado_em = excluded.alcancado_em
+                   WHERE excluded.andar > torre_recordes.andar
+                      OR (excluded.andar = torre_recordes.andar AND excluded.turnos < torre_recordes.turnos)""",
+                (temporada, modalidade, dono_id, int(andar), int(turnos), subida_id, _json(elenco), now),
+            ).rowcount == 1
+
+    def torre_recorde(self, temporada: str, modalidade: str, dono_id: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT * FROM torre_recordes WHERE temporada = ? AND modalidade = ? AND dono_id = ?",
+                (temporada, modalidade, dono_id)).fetchone()
+        return _dict(row, ("elenco_json",)) if row else None
+
+    def torre_recordes(self, temporada: str, modalidade: str) -> list[dict]:
+        """Leitura crua da temporada (sem ordem de ranking; isso é do PR 10)."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM torre_recordes WHERE temporada = ? AND modalidade = ? ORDER BY dono_id",
+                (temporada, modalidade)).fetchall()
+        return [_dict(row, ("elenco_json",)) for row in rows]

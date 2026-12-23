@@ -286,8 +286,9 @@
   }
 
   // Ficha do herói (21/12/2026): um controle curto no lugar do seletor. A imagem atual é a carta do cabeçalho
-  // da Ficha, então aqui não há miniatura. "✎ Editar foto" abre a escolha de arquivo; com a foto do jogador em
-  // uso, um botão de texto volta à gravura da raça. aoEscolher recebe {galeria: id} ou {arquivo: File}.
+  // da Ficha, então aqui não há miniatura. "Editar foto" (só o texto, sem ícone: QA de 22/12) abre a escolha de
+  // arquivo; com a foto do jogador em uso, um botão de texto volta à gravura da raça. aoEscolher recebe {galeria: id}
+  // ou {arquivo: File}.
   function montarEditarFoto(alvo, ctx, atual, aoEscolher) {
     alvo.replaceChildren();
     var arquivo = document.createElement("input");
@@ -297,10 +298,7 @@
     var editar = document.createElement("button");
     editar.type = "button";
     editar.className = "retrato-editar";
-    var lapis = document.createElement("span");
-    lapis.setAttribute("aria-hidden", "true");
-    lapis.textContent = "✎";
-    editar.append(lapis, " Editar foto");
+    editar.textContent = "Editar foto";
     editar.addEventListener("click", function () { arquivo.click(); });
     arquivo.addEventListener("change", function () {
       var file = arquivo.files && arquivo.files[0];

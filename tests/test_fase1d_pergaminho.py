@@ -1,4 +1,4 @@
-"""Fase 1d (pergaminho): o detalhe mostra o custo de PE e avisa quando a Via do herói não aprende."""
+"""Fase 1d (pergaminho de herança, o único que ensina): o detalhe mostra o custo de PE e avisa quando a Via do herói não aprende."""
 from app.items import ITEMS, detalhar, marcar_requisitos
 
 

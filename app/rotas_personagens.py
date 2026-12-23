@@ -33,6 +33,7 @@ from app.techniques import aprender as aprender_tecnica, estado_tecnicas, estuda
 from app.livros_atributo import atributo_do_livro, ler as ler_livro
 from app.wallet import WalletError, chave_unica
 
+from app.rotas_arvore import acertar_pergaminhos
 from app.rotas_comum import CORPOS_BONECO, _arma_da_criacao, _body, _build_sheet, _character_cards, _character_detail, _erro, _kit_da_criacao, _missao_ativa, _nome_do_heroi, _public_character, _user, _vagas_publicas
 
 
@@ -463,6 +464,8 @@ def _rota_cidade(app, c) -> None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         # Fase 4: a inatividade é conferida quando o herói volta à cidade.
         if store.guilda_conferir_queda(user.id, character_id):
+            character = store.get_character(user.id, character_id)
+        if acertar_pergaminhos(c, user.id, character):
             character = store.get_character(user.id, character_id)
         # JSON direto: a vitrine tem centenas de peças e o jsonable_encoder do FastAPI percorria cada nó
         # (dobrava o tempo da cidade; o teste de carregamento com turno parado tem teto de 1 s).

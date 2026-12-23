@@ -10,8 +10,8 @@ O que muda entre técnicas é o que o motor aplica: círculo/custo, modo e tipo 
 
 Fluxo de aprendizado (híbrido):
 - fonte "via": desbloqueada pela progressão (Via da ficha + círculo permitido pelo nível).
-- fonte "pergaminho": precisa ser DESCOBERTA (estudar o pergaminho) e depois APRENDIDA,
-  e só se aprende se cumprir os requisitos (mesma Via e círculo permitido). Descobrir não é aprender.
+- fonte "pergaminho": só se aprende na Árvore. O pergaminho da Loja é de uso único na missão e não ensina
+  (app/engine/pergaminhos.py). Quem aprendeu por pergaminho antes de 22/12/2026 mantém a técnica.
 - Preparada = está no deck. Só técnica aprendida entra no deck, sem repetir, até o limite.
 """
 
@@ -801,6 +801,22 @@ def deck(sheet: dict) -> list[str]:
     return [tid for tid in _ids_validos(sheet.get("deck")) if tid in validas]
 
 
+def citaveis(sheet: dict) -> list[str]:
+    """O que o herói conjura ao citar pelo nome: o deck primeiro e, com a Árvore ligada, todo nó aceso.
+
+    Reteste do Bambu (22/12): a Fagulha da Vigília aprendida na Árvore e fora do deck. A aba Técnicas já não mostra o
+    deck (PR6) e a decisão do Erick é "Loadout nenhum: na missão vale tudo que está aceso" (app/arvore.py); o motor
+    ainda lia só o deck, a intenção virava "nenhum" e a vez passava sem rolagem. Esta é a fatia do A18 (motor sem
+    deck) para a técnica citada pelo nome; sem citar, o motor segue escolhendo do deck. Ficha ainda sem Árvore
+    (legado) segue com o deck: lá "não está preparada no deck" vale (Fase 2, item 7)."""
+    from app.arvore import arvore_ligada, tem_arvore
+
+    preparadas = deck(sheet)
+    if not arvore_ligada() or not tem_arvore(sheet):
+        return preparadas
+    return [*preparadas, *(tid for tid in aprendidas(sheet) if tid not in preparadas)]
+
+
 def dados_de_dano(circulo: int, nivel: int = 1) -> int:
     """Dados de dano (d6) de uma técnica de ataque ou de área. Fonte única para o motor, a carta, o duelo
     e as réguas de balanceamento.
@@ -879,7 +895,7 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
     # mudar `tecnicas` do cliente antigo.
     conhecidas = {linha["id"] for linha in linhas}
     sem_pergaminho = [
-        {**publica(t), "estado": "sem_pergaminho", "requisito": "Ache e estude o pergaminho desta técnica.",
+        {**publica(t), "estado": "sem_pergaminho", "requisito": "Só se aprende na Árvore. O pergaminho dela é de uso único em missão.",
          **carta(t, sheet, attributes, "sem_pergaminho")}
         for t in TECNICAS.values()
         if via is not None and t["fonte"] == "pergaminho" and t["id"] not in conhecidas and t["via"] in {via, "*"}
@@ -1140,37 +1156,37 @@ def publica(tecnica: dict) -> dict:
 
 # ------------------------------------------------------------------ ações (validadas aqui, gravadas pelo store)
 def estudar(sheet: dict, satchel: dict, item_nome: str) -> dict:
-    """Estuda um pergaminho da mochila: a técnica fica DESCOBERTA e o pergaminho se gasta."""
+    """Estuda um pergaminho de herança da mochila: devolve à Árvore a técnica que o herói já sabia, sem gastar ponto.
+
+    O pergaminho da Loja não ensina mais nada (decisão do Erick, 22/12/2026): é de uso único, lido na missão."""
     from app.items import descrever, item_por_id
 
     info = descrever(item_nome)
     definicao = item_por_id(info["id"]) if info["id"] else None
-    ensina = ((definicao or {}).get("mecanica") or {}).get("ensina")
+    mecanica = (definicao or {}).get("mecanica") or {}
+    if mecanica.get("conjura"):
+        return {"ok": False, "linhas": ["Este pergaminho não ensina: é de uso único. Leve na mochila e leia na missão."]}
+    ensina = mecanica.get("ensina")
     if not ensina or ensina not in TECNICAS:
         return {"ok": False, "linhas": ["Isso não é um pergaminho de técnica."]}
     mochila = list(satchel.get("inventario") or [])
     indice = next((i for i, nome in enumerate(mochila) if descrever(nome)["id"] == info["id"]), None)
     if indice is None:
         return {"ok": False, "linhas": ["O pergaminho não está na mochila."]}
-    tecnica = TECNICAS[ensina]
-    if definicao["mecanica"].get("heranca"):
-        # Árvore A1 (PR3): o pergaminho de herança acende o nó sem ponto; com a flag desligada não ensina nada.
-        from app.arvore import estudar_heranca
+    # Árvore A1 (PR3): o pergaminho de herança acende o nó sem ponto; com a flag desligada não ensina nada.
+    from app.arvore import estudar_heranca
 
-        resultado = estudar_heranca(sheet, ensina)
-        if resultado["ok"]:
-            mochila.pop(indice)
-            satchel["inventario"] = mochila
-        return resultado
-    if ensina in aprendidas(sheet) or ensina in _ids_validos(sheet.get("tecnicasDescobertas")):
-        return {"ok": False, "linhas": [f"{tecnica['nome']} já é conhecida."]}
-    mochila.pop(indice)
-    satchel["inventario"] = mochila
-    sheet["tecnicasDescobertas"] = _ids_validos(sheet.get("tecnicasDescobertas")) + [ensina]
-    linhas = [f"Técnica descoberta: {tecnica['nome']}."]
-    motivo = requisito_para_aprender(tecnica, sheet)
-    linhas.append("Agora é possível aprendê-la." if not motivo else f"Ainda não dá para aprender: {motivo}")
-    return {"ok": True, "linhas": linhas}
+    resultado = estudar_heranca(sheet, ensina)
+    if resultado["ok"]:
+        mochila.pop(indice)
+        satchel["inventario"] = mochila
+    return resultado
+
+
+def _usa_arvore(sheet: dict) -> bool:
+    from app.arvore import arvore_ligada, tem_arvore
+
+    return arvore_ligada() and tem_arvore(sheet)
 
 
 def aprender(sheet: dict, tecnica_id: str) -> dict:
@@ -1179,8 +1195,10 @@ def aprender(sheet: dict, tecnica_id: str) -> dict:
         return {"ok": False, "linhas": ["Técnica desconhecida."]}
     if tecnica["id"] in aprendidas(sheet):
         return {"ok": False, "linhas": ["Essa técnica já foi aprendida."]}
-    if tecnica["fonte"] != "via" and tecnica["id"] not in _ids_validos(sheet.get("tecnicasDescobertas")):
-        return {"ok": False, "linhas": ["Primeiro é preciso descobrir essa técnica no mundo."]}
+    # Caminho de antes da Árvore: só serve a quem já tinha descoberto a técnica (nenhum pergaminho descobre mais nada).
+    descoberta = tecnica["fonte"] == "via" or tecnica["id"] in _ids_validos(sheet.get("tecnicasDescobertas"))
+    if _usa_arvore(sheet) or not descoberta:
+        return {"ok": False, "linhas": ["Técnica se aprende na Árvore de Habilidades."]}
     motivo = requisito_para_aprender(tecnica, sheet)
     if motivo:
         return {"ok": False, "linhas": [motivo]}
@@ -1212,17 +1230,17 @@ def escolher(sheet: dict, acao: str, cura: bool) -> dict:
     - Não cita nenhuma: usa a primeira preparada do modo pedido (cura/vigor ou ataque).
     """
     preparadas = deck(sheet)
-    if not preparadas:
-        return {}
     texto = _fold(acao)
 
     def citada(tid: str) -> bool:
         nome = _fold(TECNICAS[tid]["nome"])
         return bool(re.search(r"\b" + re.escape(nome) + r"\b", texto))
 
-    for tid in preparadas:
+    for tid in citaveis(sheet):
         if citada(tid):
             return {"tecnica": TECNICAS[tid], "citada": True}
+    if not preparadas:
+        return {}
     conhecidas = set(aprendidas(sheet))
     for tid in TECNICAS:
         if tid not in preparadas and citada(tid):

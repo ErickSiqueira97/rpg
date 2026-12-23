@@ -22,7 +22,7 @@ from app.engine.combat import DANO_NOMES
 from app.engine import condicoes as cond
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.acao_comum import _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _sync_pe
-from app.engine.acao_vida import _apply_damage, _character_resistances, _conferir_concentracao
+from app.engine.acao_vida import _apply_damage, _character_resistances, _conferir_concentracao, teto_do_golpe
 from app.engine.tipos import pe_atual
 
 
@@ -220,6 +220,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
         resistido = damage
         damage, halve_lines = _react_halve(world, sheet, damage, enemy)
+        damage, cortou = teto_do_golpe(world, damage)  # anti-one-shot da mesa que o declara (o Krampus)
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
         anotar(f"{seed}|{index}", nome=str(name), dano={"mod": _dano_mod(enemy), "bruto": raw,
                                                         "final": damage, "tipo": dmg_type})
@@ -235,8 +236,8 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         # Bug 7 do playtest de 15/12: o dano que os PV temporários seguraram aparece na linha.
         segurou = f" ({absorvido} nos PV temporários, restam {world.get('vidaTemp') or 0})" if absorvido else ""
         # Fase 1d (Fúria): a resistência aparece na conta, "27 → 13 (resistência)".
-        resistiu = f"{raw} → " if resistido < raw else ""
-        motivo = " (resistência)" if resistiu else ""
+        resistiu = f"{raw} → " if resistido < raw or cortou else ""
+        motivo = (" (resistência)" if resistido < raw else "") + (" (teto do golpe)" if cortou else "")
         lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {resistiu}{damage} {dmg_type}{motivo}{segurou}. "
                      f"Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(halve_lines)

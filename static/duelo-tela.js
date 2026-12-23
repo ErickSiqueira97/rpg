@@ -144,6 +144,14 @@
     $("#duelo-log").focus();
   }
 
+  // Cada nome é uma peça: o comprido encurta com reticências (gravura.css) sem levar junto o "×" nem o outro nome.
+  function renderizarTitulo(primeiro, segundo) {
+    const nome = (texto) => el("span", { className: "duelo-titulo-nome", textContent: texto });
+    const titulo = $("#duelo-titulo");
+    titulo.replaceChildren(nome(primeiro), " ", el("span", { className: "duelo-titulo-vs", textContent: "×" }), " ", nome(segundo));
+    titulo.title = titulo.textContent;
+  }
+
   function renderizarDuelo(d, opcoes = {}) {
     // Enquanto os dados rolam, o placar mostra a vida de antes do turno (sem adiantar o resultado).
     const antes = opcoes.segurar && d.ultimaRolagem && d.ultimaRolagem.vidaAntes;
@@ -153,7 +161,7 @@
     const [a, b] = d.lutadores;
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;
-    $("#duelo-titulo").textContent = (a.nome || a.usuario) + " × " + (b.nome || b.usuario);
+    renderizarTitulo(a.nome || a.usuario, b.nome || b.usuario);
     let meta = (d.tipo === "ranqueado" ? "Ranqueado · faixa de nível " + d.faixa : "Amistoso") + " · rodada " + d.rodada;
     if (d.estado === "encerrado") meta += " · " + (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
     $("#duelo-meta").textContent = meta;

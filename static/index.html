@@ -11,10 +11,10 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <script src="/pwa-register.js" defer></script>
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=116">
+  <link rel="stylesheet" href="/static/gravura.css?v=119">
   <link rel="stylesheet" href="/static/mapa.css?v=22" media="print" data-tardio>
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=23" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=15">
+  <link rel="stylesheet" href="/static/ux.css?v=18">
   <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
   <script src="/static/tema.js?v=7"></script>
 </head>
@@ -23,7 +23,7 @@
     <p id="status" role="status"></p>
 
     <button type="button" id="hud-heroi" class="hud-heroi" hidden><span class="hud-heroi-linha"><span id="hud-heroi-nome" class="hud-heroi-nome"></span> <span id="hud-heroi-nivel" class="hud-heroi-nivel"></span></span><span class="hud-xp" aria-hidden="true"><span id="hud-xp-cheio"></span></span></button>
-    <button type="button" id="abrir-loja" class="hud-moedas" hidden aria-label="Loja"><span class="hud-chip" data-moeda="diamantes"><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M9 3l3 18M15 3l-3 18"/></svg><span id="hud-diamantes" class="hud-valor">–</span></span><span class="hud-chip" data-moeda="runas" id="hud-runas-chip" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 7v10M10 7l4 3-4 3 4 4"/></svg><span id="hud-runas" class="hud-valor"></span></span></button>
+    <button type="button" id="abrir-loja" class="hud-moedas" hidden aria-label="Loja"><span class="moeda-saldo" data-moeda="diamantes"><span id="hud-diamantes" class="moeda-saldo-valor">–</span></span><span class="moeda-saldo" data-moeda="runas" id="hud-runas-chip" hidden><span id="hud-runas" class="moeda-saldo-valor"></span></span></button>
     <p id="hud-turnos" class="hud-chip hud-turnos" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3v3l4 6-4 6v3M16 3v3l-4 6 4 6v3"/></svg><span id="hud-turnos-valor" class="hud-valor"></span></p>
     <details class="avisos" id="avisos" hidden>
       <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" data-urgente="true" hidden></span></summary>
@@ -47,6 +47,7 @@
         <button type="button" id="menu-voz">Voz do narrador</button>
         <button type="button" id="abrir-feedback" aria-label="Enviar feedback">Feedback</button>
         <a href="/changelog">Novidades</a>
+        <button type="button" id="abrir-creditos">Créditos</button>
         <a href="/admin" id="link-admin" hidden>Painel ADM</a>
         <button type="button" id="sair">Sair</button>
       </div>
@@ -243,7 +244,7 @@
         <p id="cidade-sem-casa" class="muted" hidden>Sem casa, sem baú: a Casa está à venda na loja (100 Runas) e guarda itens que não vão para a missão.</p>
       </div>
       <div role="tabpanel" id="hub-painel-tecnicas" aria-labelledby="hub-tab-tecnicas" hidden>
-        <p class="muted tecnicas-ajuda">A Via dá técnicas pelo nível; pergaminhos revelam outras. Só as técnicas da sua mão (o deck) entram em missões e duelos.</p>
+        <p class="muted tecnicas-ajuda">A Via dá técnicas pelo nível; as outras se aprendem na Árvore. Só as técnicas da sua mão (o deck) entram em missões e duelos.</p>
         <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Técnicas, trilha e mestres"></section>
       </div>
     </section>
@@ -890,17 +891,23 @@
   </section>
   <section id="grupo-mesa" class="gravura" hidden>
     <header class="topo">
-      <button type="button" id="grupo-voltar" class="botao-icone"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Início</span></button>
+      <button type="button" id="grupo-voltar">Início</button>
       <h1 id="grupo-titulo">Mesa em grupo</h1>
       <button type="button" id="grupo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
-      <p class="ao-vivo" aria-hidden="true">ao vivo</p>
-      <p id="grupo-meta"></p>
       <button type="button" id="grupo-ficha" aria-haspopup="dialog" hidden>Ficha</button>
+      <details class="menu-mais jogo-menu">
+        <summary aria-label="Mais opções da mesa">⋯</summary>
+        <div class="menu-mais-lista">
+          <button type="button" id="grupo-som-alternar" aria-pressed="false">Silenciar os sons</button>
+        </div>
+      </details>
+      <div class="grupo-meta-linha"><p class="ao-vivo" aria-hidden="true">ao vivo</p><p id="grupo-meta"></p></div>
     </header>
     <div class="mesa">
       <div class="coluna-log">
         <div id="grupo-discord-mesa" class="grupo-discord-mesa"></div>
         <section id="grupo-marcos" class="grupo-marcos" aria-label="Objetivo e marcos"></section>
+        <div id="grupo-estado" class="cena-estado" aria-live="polite" hidden></div>
         <section id="grupo-ecos" class="grupo-ecos" aria-label="Seus Ecos" hidden></section>
         <div id="grupo-combate" class="cena-combate" aria-live="polite" hidden></div>
         <h2 class="visually-hidden">Crônica da partida</h2>
@@ -1054,8 +1061,8 @@
       <div class="loja-cabecalho-titulo">
         <h2 id="loja-titulo">Loja</h2>
         <div class="loja-moedas" role="group" aria-label="Seus saldos">
-          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="loja-saldo">Diamantes</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button></p>
-          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="loja-saldo-runas">Runas</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button></p>
+          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="moeda-saldo" data-moeda="diamantes">Diamantes</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button></p>
+          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="moeda-saldo" data-moeda="runas">Runas</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button></p>
         </div>
       </div>
       <button type="button" id="fechar-loja" class="fechar-loja fechar-x" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
@@ -1269,9 +1276,9 @@
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=119"></script>
+  <script defer src="/static/app.js?v=120"></script>
   <script defer src="/static/duelos.js?v=36"></script>
-  <script defer src="/static/grupo.js?v=32"></script>
+  <script defer src="/static/grupo.js?v=33"></script>
   <script defer src="/static/amigos.js?v=3"></script>
   <script defer src="/static/convite-mesa.js?v=1"></script>
   <script defer src="/static/rankings-entrada.js?v=9"></script>

@@ -99,7 +99,7 @@ def _conjuntos() -> list[dict]:
     return [_oferta(peca["id"], _preco_peca(peca)) for conjunto_id, conjunto in CONJUNTOS.items()
             if not conjunto.get("soHistoria") for peca in pecas_do_conjunto(conjunto_id)]
 def _conhecimento() -> list[dict]:
-    # Preço na faixa dos pergaminhos de magia do SRD: círculo 1 = 100, círculo 2 = 250.
+    # Uso único em missão (22/12/2026). Preço na faixa dos pergaminhos de magia do SRD: círculo 1 = 100, círculo 2 = 250.
     from app.techniques import TECNICAS
 
     return [_oferta("pergaminho_" + t["id"], 100 if t["circulo"] <= 1 else 250)
@@ -215,7 +215,7 @@ def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
         oferta = {**oferta, "novo": True}
     saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha}
     peca = EQUIPMENT.get(oferta["itemId"])
-    if personagem and ((item_por_id(oferta["itemId"]) or {}).get("mecanica") or {}).get("ensina"):
+    if personagem and ((item_por_id(oferta["itemId"]) or {}).get("mecanica") or {}).get("conjura"):
         ficha["requisitosMarcados"] = marcar_requisitos(oferta["nome"], personagem["classe"], personagem["atributos"], personagem["sheet"])
     if peca and personagem:
         motivo = requisito_para_equipar(peca, personagem["classe"], personagem["atributos"])

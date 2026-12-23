@@ -351,8 +351,9 @@ def _acender(candidatas: list[str], indice: dict[str, dict], teto: int) -> tuple
 
 
 def _guardar_excedente(excedente: list[str], concedidas: set[str], arvore: dict, satchel: dict) -> list[dict]:
-    """Excedente vira pergaminho. Técnica com item de pergaminho vai para a mochila; a da trilha da Via (sem item no
-    catálogo) fica guardada na Árvore. A concedida continua valendo pela fonte dela (kit, recompensa)."""
+    """Excedente vira pergaminho de herança (o que devolve a técnica; o da Loja é de uso único e não ensina). A de
+    pergaminho vai para a mochila; a da trilha da Via fica guardada na Árvore. A concedida continua valendo pela fonte
+    dela (kit, recompensa)."""
     from app.techniques import TECNICAS
 
     saida = []
@@ -361,7 +362,7 @@ def _guardar_excedente(excedente: list[str], concedidas: set[str], arvore: dict,
         if tid in concedidas:
             saida.append({"id": tid, "destino": "concedida"})
         elif tecnica["fonte"] == "pergaminho":
-            item = f"Pergaminho: {tecnica['nome']}"
+            item = item_pergaminho_heranca(tid)
             satchel["inventario"] = [*(satchel.get("inventario") or []), item]
             saida.append({"id": tid, "destino": "mochila", "item": item})
         else:
@@ -406,6 +407,7 @@ def migrar(sheet: dict, satchel: dict | None = None, agora: int | None = None,
     acesos, excedente, sem_no = _acender(candidatas, indice if indice is not None else nos(), teto_heranca(pontos))
     arvore["nos"] = acesos
     pergaminhos = _guardar_excedente(excedente, set(_concedidas(nova)), arvore, mochila)
+    arvore["pergaminhosAcertados"] = True  # já nasce com o pergaminho de herança certo
     nova["arvore"] = arvore
     depois = utilizaveis(nova)
     runas = [{"id": tid, "circulo": int(TECNICAS[tid]["circulo"]),
@@ -678,7 +680,7 @@ PREFIXO_PERGAMINHO_HERANCA = "pergaminho_heranca_"
 
 
 def item_pergaminho_heranca(tid: str) -> str:
-    """O nome do item na mochila (o mesmo que `items._pergaminhos()` cadastra para a técnica da trilha da Via)."""
+    """O nome do item na mochila (o mesmo que `items._pergaminhos_de_heranca()` cadastra)."""
     from app.techniques import TECNICAS
 
     return f"Pergaminho de herança: {TECNICAS[tid]['nome']}"
@@ -730,6 +732,59 @@ def estudar_heranca(sheet: dict, tid: str, agora: int | None = None, settings: o
     if suspensao(sheet, tid):
         linhas.append(suspensao(sheet, tid))
     return {"ok": True, "linhas": linhas}
+
+
+def _aprendidas_por_pergaminho_fora_da_arvore(sheet: dict) -> list[str]:
+    """Técnicas de pergaminho que o herói já tinha aprendido e que a Árvore dele não mostra em lugar nenhum."""
+    from app.techniques import TECNICAS, _concedidas, via_da_ficha
+
+    via = via_da_ficha(sheet)
+    if via is None:
+        return []
+    arvore = sheet["arvore"]
+    acesos = arvore.get("nos") or {}
+    fora = {tid for tid, no in acesos.items() if no.get("origem") in USAVEIS} | set(_concedidas(sheet))
+    fora |= {*(arvore.get("pergaminhosGuardados") or []), *(arvore.get("pergaminhosMaterializados") or [])}
+    return [tid for tid in _ids_crus(sheet, "tecnicasAprendidas")
+            if tid in TECNICAS and TECNICAS[tid]["fonte"] == "pergaminho" and TECNICAS[tid]["via"] in {via, TRONCO_QUALQUER}
+            and tid in nos() and tid not in fora]
+
+
+def _trocar_por_heranca(satchel: dict, tid: str) -> bool:
+    """Troca um "Pergaminho: X" da mochila ou do baú pelo de herança. Já ter o de herança também resolve."""
+    from app.techniques import TECNICAS
+
+    antigo, novo = f"Pergaminho: {TECNICAS[tid]['nome']}", item_pergaminho_heranca(tid)
+    if any(novo in (satchel.get(lugar) or []) for lugar in ("inventario", "bau")):
+        return True
+    for lugar in ("inventario", "bau"):
+        itens = list(satchel.get(lugar) or [])
+        if antigo in itens:
+            itens[itens.index(antigo)] = novo
+            satchel[lugar] = itens
+            return True
+    return False
+
+
+def falta_acertar_pergaminhos(sheet: dict) -> bool:
+    return tem_arvore(sheet) and not sheet["arvore"].get("pergaminhosAcertados")
+
+
+def acertar_pergaminhos_antigos(sheet: dict, satchel: dict, agora: int | None = None,
+                                settings: object | None = None) -> dict:
+    """Pergaminho de uso único (22/12/2026): quem já tinha aprendido técnica por pergaminho mantém a técnica. A
+    migração antiga devolvia o excedente como "Pergaminho: X", que agora não ensina: vira o de herança. Sem o papel na
+    mochila nem no baú, o nó acende como herança, sem ponto. Roda uma vez por herói."""
+    if not falta_acertar_pergaminhos(sheet):
+        return {"ok": False, "trocados": [], "acesos": []}
+    trocados, acesos = [], []
+    for tid in _aprendidas_por_pergaminho_fora_da_arvore(sheet):
+        if _trocar_por_heranca(satchel, tid):
+            trocados.append(tid)
+        elif estudar_heranca(sheet, tid, agora, settings)["ok"]:
+            acesos.append(tid)
+    sheet["arvore"]["pergaminhosAcertados"] = True
+    return {"ok": True, "trocados": trocados, "acesos": acesos}
 
 
 # ------------------------------------------------------------------ PR4b: respec mínimo

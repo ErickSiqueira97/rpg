@@ -73,7 +73,8 @@ CAMPOS_MECANICOS = {
                    # Etapa 2, Parte C: veneno no copo de alguém da cena, fora da luta.
                    "copo"},
     # Árvore A1 (PR3): `heranca` = pergaminho de herança (excedente da migração), que acende o nó sem ponto.
-    "livro": {"ensina", "uso", "sobeAtributo", "heranca"},
+    # `conjura` = pergaminho de uso único: lido na missão, dispara a técnica uma vez (app/engine/pergaminhos.py).
+    "livro": {"ensina", "uso", "sobeAtributo", "heranca", "conjura"},
     "material": {"forja"},
     "especial": {"uso"},
     "reliquia": {"reliquia"},
@@ -702,7 +703,8 @@ ARTE_PROVISORIA_PERGAMINHO = {
 
 
 def _pergaminhos() -> dict:
-    """Um pergaminho por técnica de fonte "pergaminho": estudar = descobrir (não é aprender)."""
+    """Um pergaminho por técnica de fonte "pergaminho": uso único na missão (decisão do Erick, 22/12/2026). Não ensina
+    nada: técnica só se aprende na Árvore. Quem resolve a leitura é app/engine/pergaminhos.py."""
     from app.techniques import TECNICAS
 
     saida = {}
@@ -712,9 +714,10 @@ def _pergaminhos() -> dict:
         key = "pergaminho_" + tecnica["id"]
         saida[key] = {
             "id": key, "nome": f"Pergaminho: {tecnica['nome']}", "categoria": "livro",
-            "raridade": "incomum" if tecnica["circulo"] <= 1 else "raro", "empilhavel": False,
-            "descricao": "Estudar revela a técnica. Aprender exige a mesma Via e o círculo permitido pelo nível.",
-            "origem": ["loja", "recompensa"], "mecanica": {"ensina": tecnica["id"]},
+            "raridade": "incomum" if tecnica["circulo"] <= 1 else "raro", "empilhavel": True,
+            "descricao": "Uso único em missão: leia para disparar a técnica uma vez, sem gastar PE e mesmo sem "
+                         "conhecê-la. Depois de lido, some da mochila.",
+            "origem": ["loja", "recompensa"], "mecanica": {"conjura": tecnica["id"]},
             "origem_srd": "magic-items:spell-scroll",
         }
         if tecnica["id"] in ARTE_PROVISORIA_PERGAMINHO:
@@ -736,16 +739,14 @@ ARTE_PERGAMINHO_HERANCA_PADRAO = "pergaminhos/pergaminho-magia-clarao"
 
 
 def _pergaminhos_de_heranca() -> dict:
-    """Árvore A1 (PR3): a técnica da trilha da Via que não coube no teto da migração fica em
-    `arvore.pergaminhosGuardados`; materializada, vira este pergaminho (mesmo molde do de cima). Nunca é vendido nem
-    sorteado: só nasce da herança (`arvore.materializar_pergaminhos`) e, estudado, acende o nó sem ponto."""
+    """Árvore A1 (PR3): a técnica que o herói já sabia e não coube no teto da migração vira este pergaminho. A da
+    trilha da Via espera em `arvore.pergaminhosGuardados`; a que veio de pergaminho vai direto para a mochila. Nunca é
+    vendido nem sorteado: só nasce da herança e, estudado, acende o nó sem ponto."""
     from app.arvore import PREFIXO_PERGAMINHO_HERANCA
     from app.techniques import TECNICAS
 
     saida = {}
     for tecnica in TECNICAS.values():
-        if tecnica["fonte"] != "via":
-            continue
         key = PREFIXO_PERGAMINHO_HERANCA + tecnica["id"]
         saida[key] = {
             "id": key, "nome": f"Pergaminho de herança: {tecnica['nome']}", "categoria": "livro",
@@ -1048,6 +1049,8 @@ def _requisitos(mec: dict) -> list[tuple[str, str]]:
         requisitos.append(("forca", f"Força {mec['forcaMin']}"))
     if mec.get("ensina"):
         requisitos.append(("ensina", "Mesma Via da técnica e círculo permitido pelo nível"))
+    if mec.get("conjura"):
+        requisitos.append(("conjura", "Nenhum: qualquer herói lê, menos quem tem o traço Nulo"))
     return requisitos
 
 
@@ -1075,8 +1078,27 @@ def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None 
             motivo = requisito_para_aprender(TECNICAS[mec["ensina"]], sheet)
             marcados.append({"texto": texto + (f" (você não tem: {motivo.rstrip('.')})" if motivo else " (você tem)"), "ok": not motivo})
             continue
+        if chave == "conjura" and sheet is not None:
+            marcados.append({"texto": texto, "ok": sheet.get("traco") != "nulo"})
+            continue
         marcados.append({"texto": texto + _SUFIXO_REQUISITO[ok], "ok": ok})
     return marcados
+
+
+def _atributos_do_pergaminho(tid: str) -> list[dict]:
+    """O que o pergaminho de uso único dispara e o preço de ler (nenhum PE)."""
+    import re
+
+    from app.techniques import TECNICAS, publica
+
+    tecnica = publica(TECNICAS[tid])
+    # O custo em PE da técnica não vale para o papel: sai do texto do efeito.
+    efeito = re.sub(r"\s*\(\d+ PE\)|\s*O PE é gasto[^.]*\.", "", tecnica["efeito"])
+    uso = "Uma vez, em missão. Não gasta PE e não ensina a técnica"
+    if tecnica["modo"] == "reacao":
+        uso = "Uma vez, em missão: lido, fica pronto e dispara sozinho no momento certo. Não gasta PE e não ensina a técnica"
+    return [{"rotulo": "Dispara", "valor": f"{tecnica['nome']} ({tecnica['viaNome']}, círculo {tecnica['circulo']}): {efeito}"},
+            {"rotulo": "Uso", "valor": uso}]
 
 
 def detalhar(nome: object) -> dict:
@@ -1112,6 +1134,8 @@ def detalhar(nome: object) -> dict:
     if mec.get("cura"):
         qtd, faces, extra = mec["cura"]
         atributos.append({"rotulo": "Cura", "valor": f"{qtd}d{faces} + {extra}"})
+    if mec.get("conjura"):
+        atributos.extend(_atributos_do_pergaminho(mec["conjura"]))
     if mec.get("ensina"):
         from app.techniques import TECNICAS, publica
 
