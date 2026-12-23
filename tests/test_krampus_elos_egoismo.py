@@ -1,8 +1,8 @@
 """Krampus — Elos do Egoísmo (desenho do Erick, 22/12 16:22–16:26; docs/fases/fase-krampus-elos-egoismo.md).
 
 Os pedidos da vila são oportunidades de ajudar declaradas no roteiro; o motor apresenta, lê a resposta por padrões
-declarados e decide (nunca o narrador). Recusar ou seguir em frente = +1 elo com o nome do ato, contado por ato (não
-por morador), sem teto, e mão única: bondade depois não apaga. O elo do egoísmo só parte no sino. No clímax ele chega
+declarados e decide (nunca o narrador). Recusa explícita = +1 elo com o nome do ato, contado por ato (não
+por morador; deixar passar expira sem elo, reteste do Bambu 22/12), sem teto, e mão única: bondade depois não apaga. O elo do egoísmo só parte no sino. No clímax ele chega
 arrastando a corrente do tamanho dela e recita os atos da mesa.
 """
 
@@ -154,12 +154,13 @@ def test_dois_herois_recusando_o_mesmo_pedido_sao_dois_atos_e_repetir_nao_soma()
     assert mc.total_elos(COURACA, est) == 7
 
 
-def test_seguir_em_frente_sem_responder_forja_um_elo_coletivo():
+def test_deixar_a_rodada_passar_sem_responder_expira_sem_elo():
+    # Reteste do Bambu (22/12): omissão nunca é egoísmo; o elo coletivo "Ninguém responde" foi revogado.
     mundo, dados = _vila()
     _jogar(mundo, dados, ["segue"])
     est = mc.estado(dados)
-    assert [(e["nome"], e["autor"]) for e in mc.egoismo(est)] == [("Elo do Prato Vazio", "")]
-    assert est["pedidosFeitos"]["pao_ermelinda"] == "recusou"
+    assert mc.egoismo(est) == [] and mc.total_elos(COURACA, est) == 5
+    assert est["pedidosFeitos"]["pao_ermelinda"] == "expirou"
 
 
 def test_recusa_e_ajuda_na_mesma_rodada_o_elo_fica():
@@ -275,7 +276,7 @@ def test_climax_com_cinco_elos_e_a_corrente_das_lendas():
 
 def test_climax_recita_a_contagem_os_atos_e_o_autor_e_a_corrente_cresce():
     mundo, dados = _vila()
-    _jogar(mundo, dados, ["recusa", "segue", "ajuda", "recusa"])
+    _jogar(mundo, dados, ["recusa", "segue", "recusa", "recusa"])  # o "segue" (Tobias) expira sem elo
     est = mc.estado(dados)
     assert mc.total_elos(COURACA, est) == 8
     contexto_antes = mc.contexto(ATO, dados, NOMES, 9)
@@ -283,7 +284,8 @@ def test_climax_recita_a_contagem_os_atos_e_o_autor_e_a_corrente_cresce():
     texto = "\n".join(linhas)
     assert "Oito elos" in texto and "Três vocês mesmos forjaram" in texto
     assert "o pão negado a Dona Ermelinda e ao neto, e foi tu, Ana, quem negou" in texto
-    assert "a roda que vocês deixaram atolada" in texto and "vocês passaram reto" in texto
+    assert "o velho Quirino deixado sozinho na boca do beco escuro, e foi tu, Ana, quem negou" in texto
+    assert "a roda que vocês deixaram atolada" not in texto and "vocês passaram reto" not in texto
     assert "o cobertor negado" in texto
     assert "pesada demais para qualquer lenda" in texto
     # Antes do clímax, o narrador não recebe motivo nenhum; no clímax, recebe a cena e a lista.
