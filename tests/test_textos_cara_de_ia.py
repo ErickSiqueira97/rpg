@@ -161,9 +161,11 @@ def test_a02_linhas_e_descricoes_do_servidor_sem_motor():
     assert "o motor ainda não aplica" not in _ler("app/engine/acao_fontes.py")
 
 
-def test_a02_frase_dos_diamantes_fica_para_o_erick():
-    """A01 é decisão do Erick: esta frente não mexe na frase da Loja de Diamantes."""
-    assert "paga o motor de IA que narra as aventuras" in _ler("static/diamantes.js")
+def test_a01_frase_dos_diamantes_com_o_texto_aprovado():
+    """A01 decidido pelo Erick (23/12): a frase dos Diamantes é a aprovada, sem "motor de IA"."""
+    texto = _ler("static/diamantes.js")
+    assert "Cada compra mantém a mesa acesa: o Mestre que narra suas aventuras e os servidores no ar" in texto
+    assert "motor de IA" not in texto
 
 
 # --------------------------------------------------------------------------- A10: login cru fora da ficção
