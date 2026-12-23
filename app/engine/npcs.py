@@ -1561,6 +1561,20 @@ def _marcar_apresentados(world: dict, publico: dict) -> None:
                            if isinstance(n, dict) and n.get("nome") else n for n in publico["npcs"]]
 
 
+def _marco_publico(world: dict, m: dict) -> dict:
+    """O marco para a tela com o objetivo (como aparece antes de cumprido) e o "como". Anti-spoiler (régua do
+    Krampus): marco guardado mostra o texto neutro e não leva o "como" à tela (app/mapas.objetivo_guardado)."""
+    from app.desfecho import extras_do_marco
+    from app.mapas import objetivo_do_marco, objetivo_guardado
+
+    roteiro = str(world.get("roteiroId") or "")
+    progresso = world.get("progressoConclusao") or {}
+    chave = str(m.get("id") or "")
+    como = "" if objetivo_guardado(roteiro, chave, progresso, world) else extras_do_marco(world, chave).get("como")
+    objetivo = m.get("objetivo") or objetivo_do_marco(roteiro, chave, str(m.get("rotulo") or ""), progresso, world)
+    return {**m, "objetivo": objetivo, **({"como": como} if como else {})}
+
+
 def mundo_publico(world: dict | None) -> dict | None:
     """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
     if not isinstance(world, dict):
@@ -1599,20 +1613,8 @@ def mundo_publico(world: dict | None) -> dict | None:
         publico["mapa"] = mapa_da_missao(str(world["roteiroId"]), world)
     if isinstance(world.get("marcosConclusao"), list):
         # Cada marco leva o objetivo (como aparece antes de cumprido), também em missões salvas antes.
-        from app.mapas import objetivo_do_marco, objetivo_guardado
-
-        roteiro = str(world.get("roteiroId") or "")
-        progresso = world.get("progressoConclusao") or {}
-        from app.desfecho import extras_do_marco
-
-        def _com_objetivo(m: dict) -> dict:
-            # Anti-spoiler (régua do Krampus): marco guardado mostra o texto neutro e não leva o "como" à tela.
-            chave = str(m.get("id") or "")
-            como = "" if objetivo_guardado(roteiro, chave, progresso, world) else extras_do_marco(world, chave).get("como")
-            objetivo = m.get("objetivo") or objetivo_do_marco(roteiro, chave, str(m.get("rotulo") or ""), progresso, world)
-            return {**m, "objetivo": objetivo, **({"como": como} if como else {})}
-
-        publico["marcosConclusao"] = [_com_objetivo(m) if isinstance(m, dict) else m for m in world["marcosConclusao"]]
+        publico["marcosConclusao"] = [_marco_publico(world, m) if isinstance(m, dict) else m
+                                      for m in world["marcosConclusao"]]
     # Desfecho (só falta a decisão final): chips, aviso e botão de encerrar (app/desfecho.py).
     from app.desfecho import expor_dica
     from app.desfecho import publico as desfecho_publico
