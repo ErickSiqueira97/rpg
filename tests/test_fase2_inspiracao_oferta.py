@@ -305,7 +305,9 @@ async def test_api_solo_aceitar_rerrola_sem_gastar_turno_do_dia_nem_o_contador_d
 
 
 @pytest.mark.asyncio
-async def test_api_duelo_oferta_segura_a_vez_e_a_resposta_a_passa_sem_gastar_turno(tmp_path):
+@pytest.mark.parametrize("texto", ["Uso minha inspiração.", "Mantenho o resultado.", "Ataco com a espada."])
+async def test_api_duelo_oferta_segura_a_vez_e_a_resposta_a_passa_sem_gastar_turno(tmp_path, monkeypatch, texto):
+    from app.engine import acao_comum
     import httpx
 
     from app.config import Settings
@@ -345,15 +347,20 @@ async def test_api_duelo_oferta_segura_a_vez_e_a_resposta_a_passa_sem_gastar_tur
         eu = next(f for f in antes["lutadores"] if f["voce"])
         assert eu["podeRerrolar"] and antes["suaVez"]
         usados = (await client.get("/api/eu", headers=p[vez]["h"])).json()["turnosUsados"]
-        feito = await client.post(f"/api/duelos/{duel_id}/turno", headers=p[vez]["h"], json={"texto": "Uso minha inspiração."})
+        # Se um novo ataque escapar durante a oferta, ele também erra e reabre a mesma escolha.
+        monkeypatch.setattr(acao_comum, "roll_d20", lambda *args: ([1], 1, "normal"))
+        feito = await client.post(f"/api/duelos/{duel_id}/turno", headers=p[vez]["h"], json={"texto": texto})
         assert feito.status_code == 200, feito.text
         corpo = feito.json()
-        assert any("✨ Inspiração Heroica: d20 1 →" in m["texto"] for m in corpo["mensagens"])
+        usar = texto.startswith("Uso")
+        linha = "✨ Inspiração Heroica: d20 1 →" if usar else "✨ Inspiração Heroica guardada"
+        assert not next(f for f in corpo["lutadores"] if f["voce"])["podeRerrolar"]
+        assert any(linha in m["texto"] for m in corpo["mensagens"])
         assert corpo["suaVez"] is False  # a resposta fecha a jogada original: a vez passa como passaria
         assert (await client.get("/api/eu", headers=p[vez]["h"])).json()["turnosUsados"] == usados
         snap = json.loads(store._db.execute("SELECT snapshot_json FROM duel_participants WHERE duel_id = ? AND seat = ?",
                                             (duel_id, int(assento))).fetchone()["snapshot_json"])
-        assert snap["sheet"]["inspiracao"] is False
+        assert snap["sheet"]["inspiracao"] is (not usar)
     store.close()
 
 
