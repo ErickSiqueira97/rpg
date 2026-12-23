@@ -46,6 +46,26 @@ salva, e a linha "(teto do golpe)" aparece quase todo golpe.
 ## Checkpoint (vivo)
 
 - [x] Validação do código + causa raiz + este documento
-- [ ] `app/mesa_escala.py`: faixa baixa, PV do mais fraco, encaixe do golpe; Fúria em `mesa_couraca`
-- [ ] Testes de regressão da faixa baixa (máximo ≤ 60% sem resistência, Correntado, crítico, Fúria, faixa alta igual)
-- [ ] Verificação: suíte focada + vizinhança, ruff, catraca
+- [x] `app/mesa_escala.py`: faixa baixa, PV do mais fraco, encaixe do golpe; Fúria em `mesa_couraca` — commit
+      `1f139953` (com `tests/test_krampus_escala_nivel.py` atualizado: a tabela do nível 1 prendia o 1d10+2; 20/20 verde)
+- [x] `tests/test_krampus_escala_faixa_baixa.py` (52 casos): os 4 vermelhos da sessão que caiu eram erro do teste
+      (`None == False` na Fúria contida → `bool(...)`). Retomada após o reboot (disco do `/tmp` cheio): **52/52 verde**.
+- [x] Verificação: vizinhança (`tests/test_krampus_*`, `test_grupo_krampus`, `test_grimdale_natal`,
+      `test_evento_krampus_aberto`, `test_progressao`) **200 passed**; `ruff check app` limpo (o mesmo passo do CI);
+      `python scripts/catraca.py` rc 0 (54 funções acima de 12, mypy no motor 0 erros, sem subir a catraca).
+      Obs.: `ruff format --check` acusa `mesa_couraca.py`/`mesa_escala.py`, mas eles já vinham sem formatação do
+      `main` e o CI não roda format — não reformatei para não inflar o diff.
+- [ ] Publicação (push + PR com este doc como corpo): da mesa.
+
+## Números (golpe máximo sem crítico; Krampus | Correntado da frente)
+
+| Nível | PV mais fraco | Teto | Antes (mesa 2 / 6) | Depois |
+|---|---|---|---|---|
+| 1 | 5 | 3 | 1d10+2 (12) \| 1d8−1 (7) | 1d4−1 (3) \| 1d4−1 (3) |
+| 2 | 8 | 4 | 1d10+3 (13) \| 1d8+0 (8) | 1d4 (4) \| 1d4 (4) |
+| 3 | 11 | 6 | 1d10+4 (14) \| 1d8+1 (9) | 1d4+2 (6) \| 1d4+2 (6) |
+| 4 | 14 | 8 | 1d10+5/+6 (15/16) \| 1d8+1 (9) | 1d4+4 (8) \| 1d6+2 (8) |
+| 5, 8, 15, 20 | — | — | sem mudança (ex.: 8 = 2d10+4/+6, 15 = 3d10+7/+10) | igual |
+
+Os "antes" dos níveis 2–4 são da fórmula do #431 (fator + arredondamento); conferir rodando o `main` se precisar.
+PV/CA/ataque do Krampus intactos (mesa 2: 187/19/+11; mesa 6: 528/21/+11).
