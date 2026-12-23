@@ -121,3 +121,46 @@ def test_a04_nenhum_emoji_solto_nos_textos_fixos_de_tela():
         achados = [linha.strip()[:80] for linha in _ler(arquivo).splitlines()
                    if emoji.search(linha) and not linha.strip().startswith("//")]
         assert not achados, (arquivo, achados)
+
+
+# --------------------------------------------------------------------------- A02: "motor" fora da tela do jogador
+_TELAS_DO_JOGADOR = ("static/index.html", "static/app.js", "static/grupo-ferramentas.js", "static/duelo-tela.js",
+                     "static/hud-missao.js", "static/grupo.js", "static/changelog.html")
+
+
+def _textos_visiveis(fonte: str) -> list[str]:
+    """Literais de texto (aspas) e texto de HTML, sem comentários. Nomes de função/variável não contam."""
+    sem_comentarios = re.sub(r"<!--.*?-->", "", fonte, flags=re.S)
+    linhas = [linha for linha in sem_comentarios.splitlines() if not linha.strip().startswith(("//", "*", "/*"))]
+    corpo = "\n".join(re.sub(r"\s//\s.*$", "", linha) for linha in linhas)
+    literais = re.findall(r'"([^"\n]*)"|`([^`]*)`', corpo)
+    html = re.findall(r">([^<>]+)<", corpo)
+    return [a or b for a, b in literais] + html
+
+
+def test_a02_motor_nao_aparece_nas_telas_do_jogador():
+    for arquivo in _TELAS_DO_JOGADOR:
+        achados = [t.strip()[:90] for t in _textos_visiveis(_ler(arquivo))
+                   if re.search(r"\bmotor\b", t, re.I) and not t.startswith("/api/")]
+        assert not achados, (arquivo, achados)
+
+
+def test_a02_textos_novos_falam_do_mestre_e_das_regras_da_guilda():
+    html = _ler("static/index.html")
+    assert "Os números já seguem as regras da Guilda;" in html
+    assert "o Mestre decide o teste e rola o d20" in html
+    assert '"o Mestre decide se há teste"' in _ler("static/app.js")
+    assert '"o Mestre decide se há teste"' in _ler("static/grupo-ferramentas.js")
+
+
+def test_a02_linhas_e_descricoes_do_servidor_sem_motor():
+    from app.techniques import MAGIAS
+
+    descricoes = [str(t.get("descricao") or "") for t in MAGIAS]
+    assert descricoes and not [d for d in descricoes if re.search(r"\bmotor\b", d, re.I)]
+    assert "o motor ainda não aplica" not in _ler("app/engine/acao_fontes.py")
+
+
+def test_a02_frase_dos_diamantes_fica_para_o_erick():
+    """A01 é decisão do Erick: esta frente não mexe na frase da Loja de Diamantes."""
+    assert "paga o motor de IA que narra as aventuras" in _ler("static/diamantes.js")

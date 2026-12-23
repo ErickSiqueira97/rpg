@@ -6,7 +6,7 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
 
 ## Checkpoint
 
-- [ ] A02 — "motor" some das telas do jogador
+- [x] A02 — "motor" some das telas do jogador
 - [x] A03 — servidor tira o parêntese de escolha da narração; nome próprio com maiúscula
 - [x] A04 — sem emoji em texto narrado/capitular; glifo de escolha consequente; botão de som
 - [ ] A05 — origem de "A névoa se move e a cena espera a sua próxima ação." (veredito)
@@ -29,3 +29,9 @@ Fora: A01 (frase dos Diamantes, decisão do Erick), layout/CSS, demais achados. 
   (`texto_da_cena`), na mesa (`grupo_narracao`) e no duelo (só emoji). Front: `semEmoji` tira emoji solto da prosa,
   avisos e crônica da mesa. Som da mesa de dados: o mesmo SVG do alto-falante da voz (atributos no SVG, sem CSS).
   Irmãos achados na varredura: "🔥 Em Fúria" (mesa e duelo), chips 🧠 🧱 🌑 🪨 do turno, 🔒 (pontos, rankings), ⚠ (treino).
+- **A02 (commit 2).** 22 textos de tela trocados (missão solo, mesa, duelo, criação, HUD, dicas, Novidades) +
+  2 do servidor que chegam ao jogador (descrição de "Folhear o Amanhã" e a linha ✨ de habilidade sem teste).
+  "o motor decide se há teste" → "o Mestre decide se há teste"; revisão do herói → "Os números já seguem as regras
+  da Guilda"; aria-label "Resultado do motor" → "Resultado da jogada". Ficaram de fora, de propósito: comentários,
+  prompts do narrador (o jogador não vê), admin, `/api/voz/motores` (rota) e a trava interna da Torre em grupo
+  (`torre_motor.py`, "PR 07": não chega ao jogador, o teste a prende). A01 (Diamantes) intocado e protegido por teste.

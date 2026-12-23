@@ -458,7 +458,8 @@ def test_tutorial_diz_que_quem_rola_e_o_motor():
 
     html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
     assert "Quando o jogo pedir, role o d20." not in html
-    assert "o motor decide o teste e rola o d20" in html
+    # Auditoria de UX (A02): quem rola é o jogo, chamado de "o Mestre" (a palavra "motor" saiu da tela).
+    assert "o Mestre decide o teste e rola o d20" in html and "o motor decide" not in html
 
 
 def test_preparar_e_iniciar_com_um_clique():

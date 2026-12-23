@@ -629,7 +629,7 @@ def _use_ability(ability: dict, world: dict, sheet: dict, intent: dict, action: 
 
     if ability.get("pendente"):
         return [f"✨ {name}: falta definir a escolha desta habilidade na ficha; sem efeito mecânico por enquanto."], wants_attack
-    return [f"✨ {name}: habilidade usada, sem teste. O efeito é narrativo; o motor ainda não aplica bônus numérico."], wants_attack
+    return [f"✨ {name}: habilidade usada, sem teste. O efeito é narrativo, sem bônus numérico nas regras."], wants_attack
 
 
 def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, seed: str, mode: str, profile: str) -> list[str]:

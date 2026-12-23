@@ -119,7 +119,7 @@ async function carregarBiblioteca() {
     effect.textContent = content.efeito;
     const status = document.createElement("small");
     status.className = "muted";
-    status.textContent = "Rascunho privado · efeito não executado pelo motor";
+    status.textContent = "Rascunho privado · o efeito ainda não vale nas regras";
     card.append(title, summary, effect, status);
     if (content.referenciaAnilistId) {
       const source = document.createElement("a");
@@ -3629,7 +3629,7 @@ function renderizarHabilidades(data, erro) {
   }
   const intro = document.createElement("p");
   intro.className = "muted";
-  intro.textContent = "O que o herói já sabe fazer no nível 1, segundo o motor:";
+  intro.textContent = "O que o herói já sabe fazer no nível 1, pelas regras da Guilda:";
   alvo.append(intro, ul);
 }
 
@@ -3761,7 +3761,7 @@ async function renderizarRevisao() {
   renderizarPendencias(problemas, "");
   const carregando = document.createElement("p");
   carregando.className = "muted";
-  carregando.textContent = "Consultando o motor do jogo…";
+  carregando.textContent = "Conferindo as regras da Guilda…";
   alvo.replaceChildren(carregando);
   numeros.hidden = true;
   const seq = ++previaSeq;
@@ -5090,7 +5090,7 @@ function preencherFichaAventura(ficha, mundo) {
   }));
   preencherLista("#ficha-aventura-habilidades", "#ficha-aventura-habilidades-vazio", abilities);
   const techniques = (powers.tecnicas && powers.tecnicas.itens || []).map((technique) => ({
-    nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; uso não validado pelo motor"),
+    nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; ainda sem efeito nas regras"),
   }));
   preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
   // "Técnicas que você leva para a missão", com o custo igual ao da carta e ao que o motor cobra.
@@ -6304,7 +6304,7 @@ function atualizarAtalhos(mundo) {
       const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
       const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
       if (opcao.id === "tecnica" && nulo) return;
-      ideias.push({ rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
+      ideias.push({ rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o Mestre decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
     });
   } else if (inimigos.length) {
     const alvo = comArtigo(inimigos[0]);
@@ -6337,8 +6337,8 @@ function atualizarAtalhos(mundo) {
     // Só quem está na cena agora e a narração já apresentou (marcas "presente" e "apresentado", do motor):
     // ninguém ausente nem desconhecido do jogador vira sugestão.
     const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);
-    if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + "." });
-    ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
+    if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o Mestre decide se há teste", texto: "Falo com " + npc.nome + "." });
+    ideias.push({ rotulo: "Observar a cena", nota: "o Mestre decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
   }
   // Cena de fuga (app/engine/fuga.py): esconder-se, passar e, na mesa, distrair a ameaça; o motor rola.

@@ -96,7 +96,7 @@
     lance.dataset.estado = "pendente";
     const jogada = el("p", { className: "jogador" });
     jogada.append(el("span", { className: "jogador-rotulo", textContent: "Jogada de " + nomeDoAssento(d, v.assento) }), document.createTextNode(limpo(v.jogada)));
-    const narrando = el("p", { className: "narrando", textContent: v.rolagem ? "O narrador escreve a cena…" : "O motor resolve a jogada…" });
+    const narrando = el("p", { className: "narrando", textContent: v.rolagem ? "O narrador escreve a cena…" : "O Mestre resolve a jogada…" });
     lance.append(jogada, narrando);
     $("#duelo-log").append(lance);
     lance.scrollIntoView({ block: "nearest" });
@@ -484,7 +484,7 @@
     lance.dataset.estado = "pendente";
     const minha = el("p", { className: "jogador" });
     minha.append(el("span", { className: "jogador-rotulo", textContent: "Sua jogada" }), document.createTextNode(limpo(texto)));
-    const narrando = el("p", { className: "narrando", textContent: "O motor resolve a jogada e o narrador escreve…" });
+    const narrando = el("p", { className: "narrando", textContent: "O Mestre resolve a jogada e escreve a cena…" });
     lance.append(minha, narrando);
     $("#duelo-log").append(lance);
     lance.scrollIntoView({ block: "nearest" });
@@ -522,7 +522,7 @@
       const r = d.ultimaRolagem;
       if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
         // A rolagem não foi vista ao vivo (resposta rápida): a mesa encena agora. A narração espera o lance.
-        const aviso = "O motor resolve a jogada e o narrador escreve…";
+        const aviso = "O Mestre resolve a jogada e escreve a cena…";
         await rolarAgora(r);
         narrando.textContent = aviso;
       }
@@ -620,7 +620,7 @@
     lance.dataset.autor = titulo ? "oponente" : "voce";
     const jogada = el("p", { className: "jogador" });
     jogada.append(el("span", { className: "jogador-rotulo", textContent: rotulo }), document.createTextNode(texto));
-    const narrando = el("p", { className: "narrando", textContent: "O motor resolve a jogada…" });
+    const narrando = el("p", { className: "narrando", textContent: "O Mestre resolve a jogada…" });
     lance.append(jogada, narrando);
     $("#duelo-log").append(lance);
     lance.scrollIntoView({ block: "nearest" });
