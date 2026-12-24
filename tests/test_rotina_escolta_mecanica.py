@@ -39,7 +39,7 @@ def test_as_30_escoltas_tem_a_escolha_da_rota_com_duas_saidas_distintas_e_valida
         curta, longa = _opcoes(rid)["curta"], _opcoes(rid)["longa"]
         assert set(_opcoes(rid)) == {"curta", "longa"}
         for o in (curta, longa):
-            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas"}, (rid, o["id"])
+            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas", "reduzirVidaMax"}, (rid, o["id"])
             assert o["diario"] and o["eco"] and "{" not in o["diario"] + o["eco"], (rid, o["id"])
             assert reconhecer(escolha, o["texto"]) is o, (rid, o["id"])  # o chip escolhe a própria opção
         # Curta: emboscada inteira, a pressa paga (Runas dentro do teto) e uma pista.
@@ -100,9 +100,10 @@ def test_rota_longa_reduz_a_vida_inicial_da_emboscada_e_cansa_o_heroi():
     assert aberta(world)["opcoes"][0]["id"] == "curta"
     vida_heroi, bando = world["vida"], _emboscada(world)
     assert bando["vida"] == bando["vidaMax"]
+    antes = bando["vidaMax"]
     linhas = registrar(world, "Pego a rota longa, dando a volta segura.")
     assert linhas[0].startswith("⚖️ Escolha feita")
-    assert bando["vida"] == bando["vidaMax"] - max(1, int(bando["vidaMax"] * 0.2)) < bando["vidaMax"]
+    assert bando["vida"] == bando["vidaMax"] == antes - max(1, int(antes * 0.2))
     assert world["vida"] == vida_heroi - 4  # rank C: 4 PV de desgaste
     assert not world.get("runasDaEscolha")
     assert any(e["tipo"] == "escolha" for e in world["eventos"])  # Diário
@@ -204,19 +205,23 @@ def test_mesa_rota_longa_vota_e_aplica_o_mesmo_preco_a_cada_heroi():
     world["grupo"] = {"herois": {"u1": {"vida": 30}, "u2": {"vida": 20}, "u3": {"vida": 0}}}
     assert aberta(world) is not None  # a votação abre na rotina
     bando = _emboscada(world)
+    antes = bando["vidaMax"]
     linhas = aplicar(world, _opcoes("rotina-escolta-avesso-b")["longa"], {"u1": "longa", "u2": "longa"})
     assert world["progressoConclusao"]["rotaEscolhida"] is True
     assert "−6 PV para cada herói pela escolha." in linhas  # rank B
     assert [h["vida"] for h in world["grupo"]["herois"].values()] == [24, 14, 0]  # caído não paga
-    assert bando["vida"] < bando["vidaMax"] and aberta(world) is None
+    assert bando["vida"] == bando["vidaMax"] < antes and aberta(world) is None
 
 
 @pytest.mark.parametrize("rota", ["curta", "longa"])
 def test_escolha_credita_uma_vez_em_todas_as_escoltas(rota):
+    from app.engine.acao_comum import _in_combat
+
     for rid in ESCOLTAS:
         world = _mundo(rid)
         opcao = _opcoes(rid)[rota]
         registrar(world, opcao["texto"])
+        assert not _in_combat(world), rid
         assert world["progressoConclusao"]["rotaEscolhida"] is True, rid
         assert not registrar(world, opcao["texto"])
         assert [m["id"] for m in world["marcosOrdem"]] == ["rotaEscolhida"]
