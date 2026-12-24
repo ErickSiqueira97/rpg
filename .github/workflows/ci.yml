@@ -456,13 +456,51 @@ jobs:
       # paralelizar poderia fazer um arquivo limpar a tabela que o outro está usando.
       - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py
 
+  # Trava do Padrão Anti-IA (cartão 108, docs/padrao-anti-ia.md): catraca por arquivo, SÓ nos arquivos
+  # mudados. CSS mudado passa pelo stylelint de tokens (scripts/anti-ia/stylelint-tokens.config.cjs);
+  # texto nos caminhos do .vale.ini passa pelo Vale da casa (só nível error conta). O número de achados do
+  # arquivo não pode subir em relação à base, e arquivo novo nasce com zero: o legado (ux.css, gravura.css)
+  # migra na sua vez, o novo já nasce no padrão. Sem arquivo aplicável mudado, termina verde em segundos.
+  padrao:
+    name: padrão anti-IA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: arquivos aplicáveis mudados?
+        id: lista
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          python3 scripts/anti-ia/trava_padrao.py --base "$base" --listar
+      - uses: actions/setup-node@v7
+        if: steps.lista.outputs.precisa == 'true'
+        with:
+          node-version: "22"
+      - name: stylelint 16.26.1 e Vale 3.9.5 (fora do repositório)
+        if: steps.lista.outputs.precisa == 'true'
+        run: |
+          npm install --no-save --prefix /tmp/anti-ia stylelint@16.26.1 stylelint-declaration-strict-value@1.13.0
+          curl -sSfL -o /tmp/vale.tar.gz https://github.com/errata-ai/vale/releases/download/v3.9.5/vale_3.9.5_Linux_64-bit.tar.gz
+          echo "774c034771f990e25fdbb4f940213423f2563b8df99ec31a296643e0872324cb  /tmp/vale.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/vale.tar.gz -C /tmp/anti-ia vale
+      - name: catraca do padrão nos arquivos mudados
+        if: steps.lista.outputs.precisa == 'true'
+        run: |
+          python3 scripts/anti-ia/trava_padrao.py --base "${{ steps.lista.outputs.base }}" \
+            --stylelint /tmp/anti-ia/node_modules/.bin/stylelint --basedir /tmp/anti-ia --vale /tmp/anti-ia/vale
+
   # Otimização (24/12): agrega o resultado de todos os jobs. Com os pulos do filtro de mudanças, o
   # fecho do CI se confere por este check: verde = tudo que tinha que rodar passou (job pulado pelo
   # filtro ou por evento conta como ok); vermelho = algum job falhou ou foi cancelado.
   portao:
     name: portão do CI
     if: always()
-    needs: [mudancas, test, test313, cobertura, balanceamento, telas, js, lint, auditoria, imagem, postgresql]
+    needs: [mudancas, test, test313, cobertura, balanceamento, telas, js, lint, auditoria, imagem, postgresql, padrao]
     runs-on: ubuntu-latest
     steps:
       - name: conferir o resultado de todos os jobs
