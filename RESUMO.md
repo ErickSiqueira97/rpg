@@ -1,181 +1,169 @@
-# RESUMO — F3 (tokens): mapa.css nos tokens do jogo (cartão 108)
+# RESUMO — F3 (tokens): admin.css nos tokens do jogo (cartão 108)
 
-Branch `caju/f3-mapa-css` (worktree `rpg-f3-conta2-mapa`), base `d75aaacf` (main pós-#499). Ordem do Erick de 24/12
-(todos no anti-IA). **Sem push e sem PR**: a mesa publica. Só `static/mapa.css` e este RESUMO mudam.
+Branch `caju/f3-admin-css` (worktree `rpg-f3-conta3-admin`), base `d75aaacf` (main pós-#499). Ordem do Erick de
+24/12 (todos no anti-IA). **Sem push e sem PR**: a mesa publica. Só `static/admin.css` e este RESUMO mudam.
 
-**Stylelint (config da casa): 79 → 36. Espaço 36 → 5, fonte 9 → 6, cor 29 → 20, raio 5 → 5.** Dos 36 que ficam,
-**12 são falso positivo da F3.1** (`var()` dentro de `calc()`/`max()`/`color-mix()`, e os 3 `50%`), **6 são `font-size`
-de `<text>` do SVG** (exceção do plano) e **18 são literais com motivo** (tabela abaixo). Visual: o que muda de verdade é
-a linha de rumor (violeta → carmim da carta, ordem S9), a fonte dos botões de zoom (Georgia → EB Garamond, S18) e
-derivas de 0,4 a 4,8 px por espaço. Checadores da vizinhança verdes.
+**Stylelint (config da casa): 91 → 15.** Espaço 82 → 9, cor 2 → 0, fonte 2 → 1, raio 5 → 5. Os 15 que ficam são
+falsos positivos da F3.1 ou literais fora da faixa da escala, cada um com motivo abaixo. Visual: a tela de acesso
+restrito não muda nem 1 pixel. No painel, a deriva é de −2,4 a +1,6 px por linha de tabela, a ficha do diálogo a 412 px passa
+de 2 para 3 colunas (reflow da grade `auto-fill`), e o Selo Pro troca o
+amarelo de IA pelo ouro da paleta. 132 OK e 0 FALHA nos dois lados.
 
 ## Checkpoint
 
-- [x] 1. Stylelint antes: **79** (36 espaço, 29 cor, 5 raio, 9 fonte). O plano mediu 80 (30 cor); ver divergência 1.
-- [x] 2. Prints antes (38 estados, servidor falso 18831).
-- [x] 3. Espaço: `59411d77` (29 trocas). Fonte: `ca6d2692`. Cor: `b0ca5116`. Painel: `acdb6639`.
-- [x] 4. Stylelint depois: **36**.
-- [x] 5. Prints depois, diferença de pixels e de estilo computado nó a nó.
-- [x] 6. Testes focados, JS, checadores da vizinhança, peso.
+- [x] 1. Stylelint antes: 91 (82 espaço, 5 raio, 2 cor, 2 fonte), igual à medição do plano.
+- [x] 2. Prints antes: feitos junto com o 5, na mesma página, trocando só o `admin.css` (antes = cópia da base).
+- [x] 3. Migração: `51bb7f14` espaço, `0eb0c439` fonte, `179445dd` cor S40, `7b1d7ee9` célula do cartão volta a
+  0.15rem. Raio: nada muda.
+- [x] 4. Stylelint depois: 15 (era 14 antes do `7b1d7ee9`, que devolve o 0.15rem da linha 60).
+- [x] 5. Prints depois (66 + 66, 132 OK / 0 FALHA), diferença de pixels e medição das caixas.
+- [x] 6. Testes focados: 1181 passed, 41 skipped. Peso medido.
 - [x] 7. RESUMO final.
 
 ## Trocas por categoria
 
-**Espaço (36 → 5), escala de 6 passos, passo mais perto:**
+**Espaço: 103 valores em 82 declarações viram `--espaco-*`, sempre pelo passo mais perto.** O stylelint conta um
+aviso por declaração; uma declaração como `padding: 0.4rem 0.9rem` tem 2 valores.
 
-| Antes | Depois | Onde | Deriva |
-|---|---|---|---|
-| 0.15rem | `--espaco-minimo` | `.mp-lugar` margem de cima | +1,6 px |
-| 0.2rem | `--espaco-minimo` | `.mp-estado` gap de coluna, legenda da tela cheia no celular (gap de linha) | +0,8 |
-| 0.25rem | `--espaco-minimo` | `.mp-objetivos` gap, `.mp-gente` margem | 0 |
-| 0.3rem | `--espaco-minimo` | `.mp-zoom` gap, gap do Enquadrar/Expandir, legenda (linha), `.mp-estado` margem, `.mp-objetivos` margem, contador da bússola (lateral) | −0,8 |
-| 0.35rem | `--espaco-compacto` | `.mp-legenda li` gap, `.mp-nota`, `.mp-requisito` | +0,4 |
-| 0.4rem | `--espaco-compacto` | `.mp-abrir`, laterais e base de `.mp-tela-corpo` no celular | −0,4 |
-| 0.5rem | `--espaco-grupo` | `.mp-esquerda` gap, `.mp-objetivos`, `.prep-mapa`, topo da tela cheia (inclusive o `calc(0.5rem)` e o `max(0.5rem, …)`) | 0 |
-| 0.6rem | `--espaco-grupo` | botão do painel, `.mp-tela-corpo`, `.mp-subtitulo` | −1,6 |
-| 0.7rem | `--espaco` | legenda da tela cheia no celular (gap de coluna) | +0,8 |
-| 0.75rem | `--espaco` | `.mp-tela-topo` gap | 0 |
-| 0.8rem | `--espaco` | `.mp-painel` em cima e embaixo | −0,8 |
-| 0.85rem | `--espaco` | laterais do Enquadrar e do Expandir | −1,6 |
-| 0.9rem | `--espaco-amplo` | `.mp-arranjo` gap, laterais do topo da tela cheia, topo da folha do painel no celular | +1,6 |
-| 0.9rem | **`--espaco`** | laterais do `.mp-painel` (ver divergência 3) | −2,4 |
-| 1rem | `--espaco-amplo` | folha do painel no celular (inclusive dentro do `calc(… + env(safe-area-inset-bottom))`), `.mp-tela-fechar`, legenda (coluna) | 0 |
-| 1.1rem | `--espaco-amplo` | recuo de `.mp-objetivos li` e de `.mp-gente` | −1,6 |
-| 1.3rem | `--espaco-largo` | recuo de `.mp .mp-painel .mp-objetivos li` (o que vale no painel) | +3,2 |
+| Antes | Depois | Valores | Linhas |
+|---|---|--:|---|
+| 0.15rem | `--espaco-minimo` | 4 | 18, 98, 120, 130 (mesmo caso do #492) |
+| 0.2rem | `--espaco-minimo` | 5 | 10, 11, 35, 62, 83 |
+| 0.25rem | `--espaco-minimo` | 5 | 4, 13, 16, 97, 120 |
+| 0.3rem | `--espaco-minimo` | 8 | 23, 54, 68, 69, 71, 80, 101, 139 |
+| 0.35rem | `--espaco-compacto` | 3 | 29, 46, 55 |
+| 0.4rem | `--espaco-compacto` | 11 | 7, 18, 20, 22, 37, 59, 85, 100, 101, 109, 126 |
+| 0.45rem | `--espaco-grupo` | 1 | 41 |
+| 0.5rem | `--espaco-grupo` | 20 | 6, 9, 12, 22, 26, 27, 28, 30, 31, 32, 37, 41, 72, 73, 75, 76, 79, 108, 111, 122 |
+| 0.55rem | `--espaco-grupo` | 1 | 55 |
+| 0.6rem | `--espaco-grupo` | 6 | 32, 59 (2×), 69, 100, 126 |
+| 0.7rem | `--espaco` | 5 | 23, 71, 80, 95, 126 |
+| 0.75rem | `--espaco` | 12 | 6, 9, 15, 16, 27, 30, 72, 73, 97 |
+| 0.8rem, 0.85rem | `--espaco` | 2 | 95 |
+| 0.9rem | `--espaco-amplo` | 2 | 7, 81 |
+| 16px | `--espaco-amplo` | 1 | 2 (16px = 1rem) |
+| 1rem | `--espaco-amplo` | 11 | 4, 6, 9, 26, 31, 60 (gap), 74, 83, 137, 139 |
+| 1.1rem | `--espaco-amplo` | 5 | 74, 81, 105, 129 |
+| 1.4rem | `--espaco-largo` | 1 | 115 (margem do gráfico de reservas; 1,6 px do passo) |
 
-**Fonte (9 → 6), famílias:** `"IM Fell English SC", Georgia, serif` → `var(--titulo)` (5×: letreiros título e terra,
-rótulo dos pontos, título do painel, título da tela cheia); `"IM Fell English", "EB Garamond", Georgia, serif` dos
-letreiros → `var(--titulo-italico)` (a mesma face; ver divergência 2); `"EB Garamond", serif` e `"EB Garamond", Georgia,
-serif` nas abreviadas `font:` → `var(--texto)` (12×); `Georgia, serif` dos botões de zoom (**S18**) → `var(--texto)`.
-Nenhum `font-size` em rem estava fora de token (o arquivo já usava `--fs-*`).
+Mais duas trocas que andam juntas: o padding do diálogo de fichas (`0.9rem 1.1rem 1.1rem`) virou
+`var(--espaco-amplo)`, um valor só porque os três lados ficaram iguais. O `top: -0.9rem` do cabeçalho grudado
+(`.fichas-topo`, linha 83), que existe para compensar esse padding, virou `calc(-1 * var(--espaco-amplo))`. Sem isso,
+sobraria uma fresta de 1,6 px acima do cabeçalho quando a ficha rola (ver divergência 3).
 
-**Cor (29 → 20).** Paleta fixa (`--fixo-*`) porque a carta e a tela cheia têm o mesmo desenho nos dois temas (S19: o
-painel da tela cheia é papel claro também no escuro); os tokens de tema (`--papel`, `--tinta`…) virariam escuros.
-Regra: hex igual → token; ΔE00 ≤ 3 (CIEDE2000, `ferramentas/cores.py`) → o token mais perto; acima disso, literal
-listado. Transparência vira `color-mix(in srgb, var(--token) N%, transparent)`, que dá o mesmo pixel.
+**Fonte (2 → 1):** `font-family: "IM Fell English SC", serif` → `var(--titulo)` (13). O token tem a mesma família
+primeiro e só acrescenta fontes de reserva. A regra é sobrescrita pela linha 139 (`font:` abreviado), então o
+desenho não muda. O `0.8em` do contador de Pagamentos fica (ver abaixo).
 
-| Antes | Depois | Onde | ΔE00 |
-|---|---|---|---|
-| `#e6d8bb` | `--fixo-pergaminho-escuro` | cor do texto da tela cheia, título da tela cheia | 0 |
-| `#120d08`, `#3a2f22`, `#8f7440` | `--fixo-breu`, `--fixo-couro-claro`, `--fixo-bronze` | fundo e filete da tela cheia, borda do Fechar e da bússola, moldura da carta | 0 |
-| `#2b1d12`, `#5a3f27`, `#eee2c6` | `--fixo-tinta`, `--fixo-sepia`, `--fixo-papel` | painel claro da tela cheia (**S19**), subtítulo da cartela | 0 |
-| `#8c1c22` | `--fixo-carmim` | `--mp-acento`, contador da bússola | 0 |
-| `#2e2014` | `--fixo-couro` | `--mp-tinta` (as tintas carmim/violeta/rosa seguem trocando, regra mais forte) | 0 |
-| `#e9dbb8` | `--fixo-pergaminho-escuro` | papel da carta (`.mp-papel`, **S17**) | 2,0 |
-| `#f3e7c9` | `--fixo-papel` | `--mp-papel` (véu, anel, vazado, legenda) | 1,2 |
-| `#e6d4ad` | `--fixo-areia` | fundo do `.mp-quadro` (**S17**; fica sob o SVG) | 2,6 |
-| `#1d150d` | `--fixo-noite` | fundo do quadro na tela cheia | 1,1 |
-| `#fff3e0` | `--fixo-creme` | número do contador da bússola (8,3:1 → 8,1:1 no carmim) | 1,5 |
-| `#f6ecd2` | `--fixo-linho` | contorno do ícone de NPC, plaqueta dos nomes (86%) | 1,3 |
-| `#3d352c` | `--fixo-couro-claro` | número da terra incógnita (contraste sobe: 5,9 → 6,4:1) | 3,0 |
-| `rgb(… / N%)` | `color-mix()` do mesmo token | losango (`--mp-cinza` 35%), halo do rótulo (`--fixo-papel` 92%), alvo em foco (`--fixo-carmim` 12%, `--mp-ouro-vivo` 16%), perigo (`--fixo-carmim` 16%) | 0 |
-| `#5e2d8c` (`--mp-violeta`) | `var(--mp-carmim)` | linha de **rumor** (**S9**, "o roxo que restou") | troca de tom, de propósito |
+**Cor (2 → 0), item S40 do inventário.** Nenhuma das cores do admin cai em D1–D12. O painel segue o tema, mas estes
+elementos têm cor própria nos dois temas, então o destino é a paleta fixa (`--fixo-*`):
 
-A linha de rumor segue distinta pelo **padrão** (pontilhado 1/6, 2,4 de espessura), não pela cor: a fechada é tracejada
-e a aberta é sólida. `--mp-carmim` segue a tinta, então quem escolheu a tinta Violeta (D12) ainda vê o rumor roxo. Com o
-rumor fora do violeta, `--mp-violeta` ficou sem uso e saiu; `--mp-carmim: #b3302a` também saiu da linha 2, porque a
-regra `.mp { --mp-carmim: var(--mp-acento); }` mais abaixo sempre o sobrescrevia (o `#b3302a` nunca chegava à tela).
+| Antes | Depois | ΔE76 | Onde | Contraste |
+|---|---|--:|---|---|
+| `#f5c542` (fundo do Selo Pro) | `--fixo-ouro-palido` `#d1ae5e` | 24,9 (o mais perto) | 112 | texto/fundo 9,84 → **7,45** (AAA) |
+| `#2a2100` (texto do Selo Pro) | `--fixo-couro` `#2e2014` | 9,9 (o mais perto) | 112 | idem |
+| `#3f7d3a` (bolinha "online") | `--fixo-verde-folha` `#3f8f4f` | 8,4 (o 2º mais perto) | 47 | contra o papel: claro 3,88 → 3,11, escuro 3,39 → **4,23** |
+| `#3f7d3a` (filete do resultado do reset) | `--fixo-verde-folha` | 8,4 | 73 (abreviado `border-left`, fora do contador) | idem |
 
-Fora do contador, mas mexidas porque o hex é igual ao token: os `#8f7440` da moldura (`box-shadow`, `color-mix`) e
-as bordas abreviadas (`border: 1px solid …`) da tela cheia e da bússola.
+O verde mais perto é `--fixo-verde-musgo` (ΔE 7,5), mas ele cai para **2,63:1** no tema escuro e fica abaixo dos 3:1
+de elemento não textual (WCAG 1.4.11). Por isso usei o segundo mais perto (divergência 2). O filete da linha 73 é a
+mesma cor S40 numa propriedade abreviada. Migrei junto para o admin não ficar com duas versões do mesmo verde.
 
-**Raio (5 → 5):** nada muda (ver abaixo).
+**Raio (5 → 5):** nada muda. Ver tabela abaixo.
 
-## Literais que ficaram, com motivo (36)
+## Literais que ficaram, com motivo (15 no stylelint)
 
 | Linha | Valor | Motivo |
 |---|---|---|
-| 33, 42, 45, 187, 203, 206 (fill) | `color-mix(in srgb, var(--token) N%, transparent)` | Falso positivo da F3.1 (`var()` dentro de função). Era `rgb()` literal; agora sai do token |
-| 180, 206 (stroke) | `color-mix(… var(--carmim, #8c1c22) …)`, `color-mix(… var(--mp-tinta) …)` | Falso positivo da F3.1, já estavam assim |
-| 85, 104 | `calc(var(--espaco-amplo) + env(…))`, `max(var(--espaco-grupo), env(…))` | Falso positivo da F3.1: o `1rem` e o `0.5rem` viraram token dentro da função |
-| 62, 77, 119 | `border-radius: 50%` | Falso positivo da F3.1 (círculo) |
-| 50, 122 | `border-radius: 999px` | Pílula (zoom, contador da bússola); não há token de pílula. O plano manda conferir depois do #455/#460 (A79) |
-| 122 | `padding: 0.1rem …` | Abaixo de 0,15rem: livre pela regra da escala (`styles.css`) |
-| 248 | `calc(3.5rem + env(safe-area-inset-top))` | Acima de 1,5rem: livre (é a folga do × fixo) |
-| 190 | `margin: -1px` | Padrão "só para leitor de tela"; px fica |
-| 43, 130–134 | `font-size` 20/19/12/21/17/12 px | `<text>` do SVG: exceção do plano (régua da Árvore). Em unidade da carta, não da página |
-| 50, 107, 120 | `color: #e3c873` (S18) | Mais perto: `--fixo-ouro-areia` `#d8b86a`, ΔE00 **4,3** (dá para ver o ouro mais apagado). Contraste segue alto (11,8 → 10,1:1). **Candidato para a mesa** |
-| 106, 111 | `color: #b9a57f` | Mais perto: `--fixo-ouro-claro`, ΔE00 7,8. Sem token perto |
-| 44 | `fill: #5a4f43` (nome do ponto bloqueado) | Mais perto: `--fixo-sepia`, ΔE00 9,2. Sem token perto |
-| 132 | `fill: #2f4a4f` (letreiro do mar) | Verde-azulado; nenhum token nessa família (ΔE00 ≥ 17,7) |
-| 133 | `fill: #6b4a2c` (letreiro da terra) | Mais perto: `--fixo-sepia`, ΔE00 **4,7** (o letreiro fica mais escuro, contraste 5,8 → 7,0:1). **Candidato** |
-| 214, 216 | `#e9f0dc`, `#e4ead3` (fundo do selo "visitado") | Verde-claro; o mais perto é `--fixo-osso` (ΔE00 6,6–6,7), que tira o verde do estado |
-| 214, 215 | `#4f6b3a`, `#3f5a2c` (verdes da carta, **S17**) | Mais perto: `--fixo-verde-musgo` `#2f6b2f`, ΔE00 6,1 e 7,4 (verde mais vivo). **Candidato** |
+| 2 | `padding: … 2rem` (base do `body`) | Acima de 1,5rem: livre pela escala. O `16px` da mesma declaração virou token |
+| 7 | `margin-bottom: -1px` | px que não é 16px: a aba ativa encosta no filete de baixo |
+| 13 | `margin: 1.25rem 0 …` | Equidistante de 1rem e 1,5rem: livre (o mesmo caso do #499). A regra é sobrescrita pela linha 139 de qualquer forma. O `0.25rem` da mesma declaração virou token |
+| 60 | `padding: 0.15rem 0` (célula da tabela em modo cartão, ≤ 48,99rem) | **Escolha desta frente** (divergência 1): o passo mais perto somava +3,2 px **por célula**, cerca de 10 células por conta |
+| 106, 138 | `margin: 0.1rem 0` | Abaixo de 0,15rem: livre |
+| 107 | `padding: 3rem 0` | Acima de 1,5rem |
+| 111 | `padding: 0.05rem …` (Selo Pro) | Abaixo de 0,15rem. O `0.5rem` da mesma declaração virou token |
+| 114 | `gap: 2px` | px (vão entre as barras do gráfico) |
+| 29 | `font-size: 0.8em` | Falso positivo da F3.1 (`em` é livre): o contador acompanha a fonte da aba |
+| 46 | `border-radius: 50%` | Falso positivo da F3.1 (círculo da bolinha) |
+| 29, 111 | `border-radius: 999px` | Pílula (contador de Pagamentos e Selo Pro). Já coberta pelo #455/#460 (A79): conferido, não existe token de pílula, nada duplicado |
+| 86 | `border-radius: 0.3rem` (checkbox) | Não há token equivalente. `--botao-raio` é 0,5rem e `--cartao-raio` 0,6rem: numa caixa de 1,25rem, isso deixaria a caixa visivelmente redonda |
+| 117 | `border-radius: 4px 4px 0 0` (barra do gráfico) | Não há token equivalente, e é px |
 
-Também fora do contador e sem mudança: as definições `--mp-ouro: #c79a45` (mais perto `--fixo-ouro-claro`, ΔE00 4,0),
-`--mp-ouro-vivo: #d9a93c` (`--fixo-ouro-palido`, 4,8: o "vivo" é o anel do "Você está aqui" e o foco, e o passo mais
-perto é o ouro pálido) e `--mp-cinza: #7d7366` (`--fixo-cinza-pedra`, 5,8); as tintas `:root[data-tinta=…] .mp`
-(espelho das tintas de `styles.css`, decisão D12); o `Georgia` do `.mp-reticencias` (glifo "…" de `<text>` do SVG); e
-os hex do tema escuro e das sombras em propriedades abreviadas (`box-shadow`, `background` com gradiente).
+Fora do contador e sem mudança: `rgb(20 12 6 / 0.55)` do fundo atrás do diálogo (82), o reserva
+`var(--carmim, #8c1c22)` (117), larguras, alturas e `vertical-align`. A config não olha essas propriedades.
 
-## Provas (tudo em `~/workspace/orquestracao-claude/f3-mapa-provas/`)
+## Provas (tudo em `~/workspace/orquestracao-claude/f3-admin-provas/`)
 
 - **Stylelint** (`ferramentas/stylelint-tokens.config.cjs`, cópia exata da config da casa; `ferramentas/contar.sh`):
-  `stylelint-antes.txt` **79** {espaço 36, cor 29, raio 5, fonte 9} → `stylelint-depois.txt` **36** {espaço 5, cor 20,
-  raio 5, fonte 6}.
-- **Prints** antes/depois: `antes/` e `depois/`, 38 cada, com `medidas.json` (caixa e 19 propriedades computadas de
-  cada nó do mapa). Gerados por `ferramentas/capturar.mjs` (servidor falso `RPG_LLM_FAKE=1`, porta 18831, mesmo banco
-  e mesma semente `semente.json` do `scripts/ux/semear_mapa.py`; Chromium headless do Playwright 1243; espera de rede
-  ociosa e `document.fonts.ready` antes de cada print). Em **360×640, 412×892 e 1366×768**, temas **claro e escuro**:
-  - **mapa da missão** (A muralha de Brumal): cena com a bússola (celular), mapa embutido na aba Missão e com um
-    ponto escolhido (1366), tela cheia e tela cheia com o painel do ponto;
-  - **mapa-múndi** (A Cicatriz do Multiverso, no detalhe de Aventuras): prévia só de leitura, tela cheia, tela cheia
-    com o painel do ponto.
-  - A rodada "antes" usou o `mapa.css` da base `d75aaacf` no mesmo worktree (troca temporária, restaurada pelo git).
-    Uma 1ª rodada sem a espera de rede pegou a prévia de 1366 sem a gravura carregada e foi descartada.
-- **Diferença** (`ferramentas/comparar.py` → `comparacao.txt`, máscaras em `diferencas/`, `lado-a-lado/`):
-  - Cena com a bússola: **0 px** nos 4 estados do celular (a bússola só troca hex por token igual).
-  - Prévia do mapa-múndi: 0,25–0,69% dos pixels, quase tudo abaixo de 15/255 (papel da carta 2,0 ΔE00 e a fonte de
-    reserva). Mapa embutido (1366): ~10% de pixels com diferença baixa, 0,9–1,5% forte (o rumor e os botões de zoom).
-  - Tela cheia: 26–56% dos pixels mudam pouco porque a **carta inteira anda 0,8 px (celular) a 1,6 px (1366)**: o
-    `.mp-tela-corpo` passou de 0,6 para 0,5rem e a gravura é reamostrada. O forte (> 15/255) fica em 3,3–7% na missão
-    e 6–18% no mapa-múndi (a carta da Cicatriz tem muito traço fino, e o rumor muda de cor).
-  - Caixas: maior deriva por nó de **4,8 px** (painel do ponto: padding + recuo dos objetivos); o "· Pendente" do último
-    objetivo no painel do mapa-múndi de 1366 anda 49,6 px porque **subiu para a linha de cima** (o painel ficou 4,8 px
-    mais largo por dentro e "decidido" coube). Botões de zoom na tela cheia de 1366: o grupo fica 13 px mais estreito
-    (EB Garamond é mais estreita que Georgia no "Enquadrar", e os vãos 0,3 → 0,25rem); continuam no canto, dentro do mapa.
-  - Propriedades computadas que mudaram: só as previstas (lista no fim de `comparacao.txt`): stroke do rumor
-    `rgb(94,45,140)` → `rgb(140,28,34)`, papel `rgb(243,231,201)` → `rgb(238,226,198)`, `font-family` com a pilha do
-    token, e os espaços da tabela acima.
-- **Testes focados**: os 80 arquivos de `tests/` que leem CSS (`test_mapas`, `test_design_d3`, `test_fase2_frente_f`,
-  `test_peso_do_front`, `test_ux5_celular`, `test_tela_jogo_desktop`, `test_balanceamento`, …) mais `test_csp_estilo`:
-  **854 passed** depois da cor e de novo na versão final (`logs/pytest-focados.log`). `node --test
-  tests/js/*.test.mjs`: **343/343** (`logs/node-js.log`; o `mapa-nevoa.test.mjs` lê a regra do `.mp-veu`). ruff não
-  se aplica (só CSS).
-- **Checadores da vizinhança** (servidor falso com `CADASTRO_MAX_POR_IP=100`, `CHARACTERS_FREE=3`; logs em `logs/`,
-  capturas em `checadores-ramo/`):
-  | Checador | Resultado no ramo |
-  |---|---|
-  | `checar-mapa` (tela cheia, embutido, Aventuras, zoom, rótulos dentro, Enquadrar sem corte) | **73 OK, 0 FALHA** |
-  | `checar-hud-missao` (tela da missão, solo e mesa) | **229 OK, 0 FALHA** |
-  | `checar-aventuras` (detalhe com o mapa de cada missão/noite) | **342 OK, 0 FALHA** |
-- **Peso** (`peso.txt`): a primeira tela não muda (**243.543 B gzip, 237,8 KB ≤ 240**; o `mapa.css` é tardio e não
-  entra nela). O próprio `mapa.css` minificado + gzip: **4.163 → 4.122 B** (−41 B; o cru cresce 728 B, mas os
-  `var(--…)` repetidos comprimem melhor). CSS tardio total: 10.126 B (≤ 10 KB do `test_css_tardio_nao_engorda`).
-- Sem pin para trocar: `app/estaticos.py` troca o `?v=` pelo hash do conteúdo. O pin do `index.html` não foi tocado.
+  `stylelint-antes.txt` **91** {espaço 82, raio 5, cor 2, fonte 2} → `stylelint-depois.txt` **15** {espaço 9,
+  raio 5, fonte 1}.
+- **Prints antes/depois** (`antes/`, `depois/`, 66 cada) feitos por `ferramentas/capturar.cjs`, com servidor falso
+  (`RPG_LLM_FAKE=1`, porta 18847, banco próprio em `db/`, semente `ferramentas/semear.mjs`: admin + 3 jogadores com
+  herói, saga e relato) e o Chromium 1243 da casa. Telas: 360×640, 412×892 e **1366×768**, temas claro e escuro.
+  Estados: "login" (sem sessão o `/admin` mostra o Acesso restrito), as 7 abas do painel (Contas, Heróis,
+  Balanceamento, Jogando agora, Relatos, Narrador hoje, Pagamentos), diálogo de fichas e diálogo de reset (estes dois em print da janela visível,
+  porque o `fullPage` não mostra o diálogo modal) e uma amostra das cores S40 (`amostra-s40-*`; lado a lado em `amostra-s40-lado-a-lado-360.png`). Cada página é a
+  **mesma**, só com o `admin.css` trocado por rota (antes = `ferramentas/admin-antes.css`, a cópia da base).
+  **132 OK, 0 FALHA nos dois lados** (sem rolagem horizontal em nenhum estado).
+- **Diferença de pixels** (`comparacao.txt`, máscaras em `diferencas/`): Acesso restrito **idêntico** nas 6
+  combinações de tela e tema. Altura das páginas do painel, depois − antes:
+  | Tela | 360 / 412 | 1366 |
+  |---|---|---|
+  | Contas (página atrás dos diálogos) | −6 px | +29 px (o nome "Iracema Duarte de Albuquerque" passa a quebrar em 2 linhas: a tabela automática redistribui as colunas e a coluna "Vida em missão" fica 1,3 px mais estreita) |
+  | Heróis | −1 | +5 |
+  | Balanceamento | −7 | +1 |
+  | Jogando agora | −1 | mesma altura |
+  | Relatos | −2 / −3 | −2 |
+  | Narrador hoje | −71 (31 cartões × −2,3 px: margem 0,6→0,5rem) | +47 (31 linhas × +1,6 px: célula 0,45→0,5rem) |
+  | Pagamentos | −8 | mesma altura |
+- **Medição das caixas** (`medidas.json`, `ferramentas/analisar.py`): todo nó do `.admin` medido nos dois lados.
+  Fora os acúmulos da tabela acima, a deriva por elemento é de 0,4 a 3,2 px (botões 0,3/0,7rem → 0,25/0,75rem,
+  1,6 px de cada lado no cabeçalho da ficha), com duas exceções que são **reflow**, não deriva:
+  - **Ficha do diálogo, a 412 px:** as grades `.ficha-nums`/`.ficha-attrs` (`auto-fill, minmax(6.5rem, 1fr)`)
+    passam de **2 para 3 colunas**, e o cartão fica 114 px mais baixo. A grade ganha 6,4 px de largura (padding do
+    diálogo 1,1→1rem e do cartão 0,85→0,75rem) e o vão cai 0,4→0,375rem. Com isso, o ponto em que cabem 3 colunas
+    desce de ~415 px para ~408 px de tela. A 360 e a 1366 o número de colunas não muda (o cartão fica −26 px e +3 px de altura).
+    Print em `dialogo-fichas-*-412x892.png`.
+  - Linha do nome comprido em Contas a 1366 (acima) e um `<em>` da ficha a 1366, que fica mais largo sem mudar de
+    altura.
+  Na primeira rodada, com a célula do cartão em `--espaco-minimo`, as Contas a 360 cresciam **+123 px** e o
+  Narrador **+511 px**. Daí veio o `7b1d7ee9` (divergência 1).
+- **Cores por estilo computado** (`logs/capturar.log`), iguais nas 3 telas e nos 2 temas: Selo Pro
+  `rgb(245,197,66)/rgb(42,33,0)` → `rgb(209,174,94)/rgb(46,32,20)`. Bolinha e filete do reset `rgb(63,125,58)` →
+  `rgb(63,143,79)`.
+- **Testes focados**: os 100 arquivos de `tests/` que leem CSS ou falam do admin (`testes-css.txt`:
+  `test_ux5_icones`, que fixa o checkbox do admin, `test_admin_*`, `test_csp_estilo`, `test_paleta_fixa`,
+  `test_peso_do_front`, `test_cota_estaticos`, `test_vida_presa`, …): **1181 passed, 41 skipped**
+  (`logs/pytest-focados.log`). Os skips são de PostgreSQL descartável e de `node` dentro de teste, que não se aplicam
+  aqui. ruff não se aplica (só CSS). Não há teste JS nem checador de tela do admin em `scripts/ux/`.
+- **Peso** (`peso.txt`): a primeira tela não muda: **243.546 B gzip (237,8 KB ≤ 240)**, e o `admin.css` não entra
+  nela (só carrega no `/admin`). O próprio arquivo: 3.048 → **3.076 B** minificado + gzip (+28 B; bruto 14.897 →
+  16.226 B). Ver divergência 4.
+- Sem pin para trocar: o `?v=1` do `admin.html` é trocado pelo hash do conteúdo ao servir (`app/estaticos.py`).
 
 ## Divergências e notas
 
-1. **79, não 80.** A medição de hoje na base `d75aaacf` dá 29 cores (o plano contou 30). A diferença deve ser o F4d
-   (#488): `git show 74b367eb -- static/mapa.css` tira exatamente um `fill: #fff8e8` (o creme do "0/1", que passou
-   à tinta da carta) antes desta frente.
-2. **"IM Fell English" foi para `--titulo-italico`, não para `--texto`.** O plano dizia "--titulo e --texto", mas
-   `--texto` é EB Garamond: os letreiros do mar e da escala trocariam de face. `--titulo-italico` é exatamente
-   "IM Fell English", Georgia, serif (já existe em `styles.css`). Só a reserva muda (sai o EB Garamond do meio).
-3. **Laterais do painel no 2º passo mais perto.** 0,9rem → `--espaco-amplo` fazia o título "Ato 1: O mundo das
-   masmorras" quebrar com uma palavra sozinha no painel de 18rem (1366, tela cheia do mapa-múndi; print em
-   `lado-a-lado/` da 1ª rodada, corrigido em `acdb6639`). Com `--espaco` (0,75rem) nos dois eixos o título fica numa
-   linha. Fora isso, todos os espaços foram para o passo mais perto.
-4. **S17 e S18 só em parte.** A ordem era "as cores da carta migram para o token mais perto". Fiz isso até ΔE00 3
-   (diferença que só se vê lado a lado). Acima disso o tom muda à vista, então os verdes da carta (6,1 e 7,4), o ouro
-   dos botões de zoom `#e3c873` (4,3), o `--mp-ouro` (4,0), o `--mp-ouro-vivo` (4,8) e o letreiro da terra (4,7) ficaram
-   literais e estão na tabela como **candidatos para a mesa** (cada um é um valor numa linha). A fonte do S18 (Georgia)
-   foi migrada.
-5. **S9 é a única troca de tom de propósito:** rumor violeta → `--mp-carmim`. É o token mais perto fora da família
-   violeta (ΔE00 31,9; a família violeta é D3/D12). Precisa do olho do Erick: os prints estão em `lado-a-lado/*mundi*`
-   (a carta da Cicatriz tem 5 linhas de rumor).
+1. **Linha 60 fica `0.15rem`, contra a regra mecânica (e o #492).** Pela regra, 0,15rem vai para
+   `--espaco-minimo`, e assim ficou nas outras 4 ocorrências. Esta é a célula da tabela em modo cartão no celular,
+   que se repete cerca de 10 vezes por conta: com o token, cada conta ganhava uns 40 px (+123 px na lista de 3
+   contas, +511 px no Narrador a 360), e isso cresce com o número de contas. Está na faixa da escala, então é
+   **decisão para a mesa**: trocar é mudar um valor numa linha.
+2. **Bolinha "online": usei o 2º verde mais perto (`--fixo-verde-folha`, ΔE 8,4), não o 1º (`--fixo-verde-musgo`,
+   ΔE 7,5).** O 1º reprova o 3:1 de elemento não textual no tema escuro (2,63:1). O folha passa nos dois temas (3,11 e
+   4,23).
+3. **Duas mudanças fora das propriedades que o stylelint conta**, para manter o que já andava junto: o `top` do
+   cabeçalho grudado da ficha (segue o padding do diálogo) e o filete verde do resultado do reset (é a mesma cor S40,
+   escrita no `border-left` abreviado).
+4. **"Peso não sobe":** a primeira tela não muda. O `admin.css` sobe 28 B no gzip porque `var(--espaco-grupo)` é
+   mais comprido que `0.5rem`. É o mesmo efeito do #499 (+44 B). Só o admin baixa esse arquivo.
+5. **Selo Pro muda de cor de propósito:** o amarelo `#f5c542`, que não existe na paleta, vira o ouro pálido
+   `--fixo-ouro-palido`. É o que o S40 pede ("migram para o token mais perto"). O contraste cai de 9,84 para 7,45 e
+   continua AAA.
 6. **Protocolo, por ordem do Caju:** sem `docs/fases/fase-*.md` e sem marcar `docs/mapa-do-que-falta.md` ("NÃO toque
-   em nenhum outro arquivo"). O checkpoint vivo foi este RESUMO. Se a mesa quiser o item marcado, é uma linha no PR.
-7. Ambiente: o Chrome completo (`CHROME=…/chrome-linux64/chrome`) aborta com "Socket path too long" quando o `TMPDIR`
-   fica dentro da pasta de provas; os checadores rodaram com o Chromium headless padrão do Playwright (o mesmo das
-   capturas).
+   em nenhum outro arquivo"). O checkpoint vivo foi este RESUMO, commitado a cada passo. Se a mesa quiser o item
+   marcado no mapa, é uma linha no PR.
+7. **Observação pré-existente, fora do escopo:** a 360 px a caixa do diálogo "Resetar vida?" mede 365 px de largura
+   (368 px antes), um pouco mais que a tela, apesar do `max-width: min(26rem, calc(100vw - 2rem))`. Não investiguei
+   a causa (o padding e a borda fora do `max-width` não explicam sozinhos os 365 px). Fica para uma frente de layout.
+8. **Linhas 13 e 139:** a `.subtitulo-painel` é declarada duas vezes, e a segunda sobrescreve a primeira inteira.
+   Migrei as duas sem apagar nada (apagar é refatoração, outra frente).
