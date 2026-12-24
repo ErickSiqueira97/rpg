@@ -114,7 +114,7 @@ MARCAS_ATO_1 = (
      "reputacao": {"galeria_alta": 1, "greve_borra": -1}, "relacoes": {"sepia": -1}},
     {"id": "pigmento_destruido", "descricao": "O estoque de pigmento adulterado foi destruído.", "grupoExclusivo": "pigmento",
      "texto": r"\b(destr[uo]\w*|quebr\w*|derram\w*|joguei fora|jogo fora|queim\w*)\b", "reputacao": {"greve_borra": 1}},
-    {"id": "pigmento_guardado", "descricao": "O protagonista guardou uma amostra do pigmento.", "grupoExclusivo": "pigmento",
+    {"id": "pigmento_guardado", "descricao": "Você guardou uma amostra do pigmento.", "grupoExclusivo": "pigmento",
      "objeto": ("pote_pigmento", ("protagonista",)), "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo)\b"},
     {"id": "guache_exposta", "descricao": "Dona Guache foi exposta: o pigmento dela vem do Ateliê do Ouvinte.",
      "atorRevelado": "guache", "relacoes": {"guache": -1}, "reputacao": {"atelie_ouvinte": -1}},
@@ -165,7 +165,7 @@ ATO_2 = MissionScript(
                 {"id": "farda", "metodo": "investigar", "cd": 13, "peso": 1,
                  "texto": "A farda do guarda é larga demais e tem outro nome bordado por dentro da gola."},
                 {"id": "senha", "metodo": "conversar", "cd": 13, "peso": 1,
-                 "texto": "Quando o protagonista fala da greve, o guarda responde com a saudação dos moinhos e se arrepende."},
+                 "texto": "Quando você fala da greve, o guarda responde com a saudação dos moinhos e se arrepende."},
             ],
         },
     ),
@@ -189,7 +189,7 @@ ENTRADA_ATO_2 = (
 )
 
 MARCAS_ATO_2 = (
-    {"id": "grevista_ajudado", "descricao": "O protagonista ajudou o grevista disfarçado a passar.", "grupoExclusivo": "grevista",
+    {"id": "grevista_ajudado", "descricao": "Você ajudou o grevista disfarçado a passar.", "grupoExclusivo": "grevista",
      "texto": r"\b(ajud\w*|acobert\w*|proteg\w*|deix\w* passar|guia)\b", "reputacao": {"greve_borra": 1}, "relacoes": {"sepia": 1}},
     {"id": "grevista_entregue", "descricao": "O grevista disfarçado foi entregue à Galeria Alta.", "grupoExclusivo": "grevista",
      "texto": r"\b(entreg\w*|denunci\w*|prend\w*)\b", "reputacao": {"galeria_alta": 1, "greve_borra": -2}, "relacoes": {"sepia": -2}},
@@ -258,7 +258,7 @@ ATO_3 = MissionScript(
 
 ENTRADA_ATO_3 = (
     {"se": {"marca": "grevista_ajudado"}, "efeitos": (
-        {"tipo": "pista", "texto": "O grevista que subiu com o protagonista avisa: em Vitrália, não diga planos perto das flores pintadas."},
+        {"tipo": "pista", "texto": "O grevista que subiu com você avisa: em Vitrália, não diga planos perto das flores pintadas."},
     )},
     {"se": {"marca": "grevista_entregue"}, "efeitos": (
         {"tipo": "nota", "texto": "A Galeria Alta confia no protagonista e o apresenta a Íris Vernis como amigo da cidade."},
@@ -273,11 +273,11 @@ MARCAS_ATO_3 = (
      "mundo": ("ouvidosCobertos", True), "reputacao": {"atelie_ouvinte": -1}},
     {"id": "iris_avisada", "descricao": "Íris Vernis soube para que servem os ouvidos que ela pinta.", "grupoExclusivo": "ouvidos",
      "texto": r"\b(cont\w*|avis\w*|mostr\w*|expliq\w*|revel\w*)\b.{0,40}\b(iris)\b", "relacoes": {"iris": 2}},
-    {"id": "ouvidos_usados", "descricao": "O protagonista usou os ouvidos para mandar um plano falso ao Ouvinte.", "grupoExclusivo": "ouvidos",
+    {"id": "ouvidos_usados", "descricao": "Você usou os ouvidos para mandar um plano falso ao Ouvinte.", "grupoExclusivo": "ouvidos",
      "texto": r"\b(engan\w*|plano falso|mentir\w*|ment\w* para|falso)\b", "reputacao": {"atelie_ouvinte": -1}},
     {"id": "borrao_saciado", "descricao": "O Borrão Faminto foi superado sem ser destruído.", "inimigoSuperado": "borrao_faminto"},
     {"id": "borrao_destruido", "descricao": "O Borrão Faminto foi destruído.", "inimigoCaido": "borrao_faminto"},
-    {"id": "iris_reconhecida", "descricao": "O protagonista descobriu que Íris pinta os ouvidos e esqueceu a irmã.",
+    {"id": "iris_reconhecida", "descricao": "Você descobriu que Íris pinta os ouvidos e esqueceu a irmã.",
      "atorRevelado": "iris", "relacoes": {"iris": 1}},
 )
 
@@ -411,7 +411,7 @@ ATO_5 = MissionScript(
                 {"id": "ouvido", "metodo": "observar", "cd": 13, "peso": 1,
                  "texto": "Tancredo responde a uma frase dita baixinho do outro lado da sala, que ninguém mais ouviu."},
                 {"id": "cha", "metodo": "conversar", "cd": 13, "peso": 1,
-                 "texto": "Tancredo sabe detalhes da viagem do protagonista que só foram ditos perto de paredes pintadas."},
+                 "texto": "Tancredo sabe detalhes da viagem de você que só foram ditos perto de paredes pintadas."},
                 {"id": "pinceis", "metodo": "arredores", "cd": 12, "peso": 1,
                  "texto": "Os pincéis de Tancredo têm a mesma tinta dos ouvidos pintados da cidade."},
             ],
@@ -448,7 +448,7 @@ MARCAS_ATO_5 = (
      "reputacao": {"atelie_ouvinte": 1}, "relacoes": {"tancredo": 2}},
     {"id": "retrato_convencido", "descricao": "O Retrato Vivo foi superado sem ser destruído.", "inimigoSuperado": "retrato_vivo"},
     {"id": "retrato_destruido", "descricao": "O Retrato Vivo foi destruído.", "inimigoCaido": "retrato_vivo"},
-    {"id": "ouvinte_revelado", "descricao": "O protagonista descobriu que o Ouvinte é Tancredo Gesso.", "atorRevelado": "tancredo"},
+    {"id": "ouvinte_revelado", "descricao": "Você descobriu que o Ouvinte é Tancredo Gesso.", "atorRevelado": "tancredo"},
 )
 
 # --------------------------------------------------------------------------- Ato VI
