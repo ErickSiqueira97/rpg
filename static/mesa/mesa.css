@@ -1,6 +1,6 @@
 /* Mesa de dados. A superfície é CSS (barata); os dados são o canvas por cima. */
 .mesa-dados {
-  --mesa-fundo: #1b1622;
+  --mesa-fundo: var(--fixo-noite);
   --mesa-borda: #6b5a3e;
   --mesa-runa: rgba(212, 176, 106, 0.10);
   /* F4e: a moldura (filetes) separada da vinheta, para a miniatura da Loja usar só a moldura. */
@@ -14,7 +14,7 @@
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
-    radial-gradient(ellipse at 50% 40%, #2c2436 0%, var(--mesa-fundo) 62%, #0d0a11 100%);
+    radial-gradient(ellipse at 50% 40%, var(--fixo-couro) 0%, var(--mesa-fundo) 62%, var(--fixo-breu) 100%);
   box-shadow: var(--mesa-moldura), inset 0 0 60px rgba(0, 0, 0, 0.75);
 }
 .mesa-dados .mesa-canvas {
@@ -44,7 +44,7 @@
   height: 72px;
   display: grid;
   place-items: center;
-  background: linear-gradient(160deg, #4b3f5c, #2b2436);
+  background: linear-gradient(160deg, var(--fixo-sepia), var(--fixo-couro));
   color: #e9c97b;
   font: 700 26px/1 Georgia, "Times New Roman", serif;
   text-shadow: 0 1px 2px #000;
@@ -169,7 +169,7 @@
   display: grid; grid-template-rows: 1.05em var(--linha) var(--linha) var(--linha); align-content: center;
   box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 2 * var(--espaco-compacto) + 2px); overflow: hidden;
   margin: var(--espaco-compacto) 0 0; padding: var(--espaco-compacto) var(--espaco); border-radius: var(--botao-raio);
-  background: #1b1622; color: var(--fixo-linho);
+  background: var(--fixo-noite); color: var(--fixo-linho);
   /* F4e: filete de 1 px em volta, no tom de quem age (era uma barra de 4 px só à esquerda: o "side-tab"). */
   border: 1px solid #e9c97b;
   font: 400 var(--fs-md)/1.3 var(--texto);
@@ -400,7 +400,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   background:
     radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
     url("/static/mesa/recursos/texturas/pedra-512.jpg?v=1") center / 420px repeat,
-    radial-gradient(ellipse at 50% 40%, #4a3e5c 0%, #2b2236 62%, #130f19 100%);
+    radial-gradient(ellipse at 50% 40%, var(--fixo-sepia) 0%, var(--fixo-couro) 62%, var(--fixo-breu) 100%);
   background-blend-mode: normal, multiply, normal;
 }
 .mesa-dados[data-textura][data-tabuleiro="taverna"] {
