@@ -145,12 +145,13 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 .gravura select option { background: var(--papel); color: var(--tinta); }
 .gravura input::placeholder, .gravura textarea::placeholder { color: var(--tinta-suave); font-style: normal; opacity: 1; }
+/* F4c (23/12): a linha engrossa por sombra interna, sem mudar borda nem margem (o campo não mexe no foco). */
 .gravura input:focus-visible, .gravura textarea:focus-visible, .gravura select:focus-visible {
   outline: none;
-  border-bottom: 2px solid var(--foco);
-  margin-bottom: -1px;
+  border-bottom-color: var(--foco);
+  box-shadow: inset 0 -1px 0 var(--foco);
 }
-.gravura textarea:focus-visible { border: 1px solid var(--foco); margin: 0; box-shadow: 0 0 0 1px var(--foco); }
+.gravura textarea:focus-visible { border-color: var(--foco); box-shadow: 0 0 0 1px var(--foco); }
 
 /* Invocação: citação em itálico, como epígrafe. */
 .gravura .folio-invocacao #quero-texto { font-style: italic; font-size: var(--fs-lg); }
@@ -2658,7 +2659,7 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
   border: 1px solid var(--filete); border-radius: 2px;
   background: color-mix(in srgb, var(--papel) 70%, #fffaf0);
 }
-#auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; }
+#auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; box-shadow: none; }
 :root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, #000); }
 
 /* A caixa do termo de conduta não herda a largura/altura dos campos de texto
@@ -3249,7 +3250,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-busca { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0; padding: 0 0.7rem; border: 1px solid var(--filete); background: color-mix(in srgb, #fff 18%, var(--papel)); text-transform: none; letter-spacing: 0; }
 .gravura .tec-busca .tec-ico { width: 1rem; height: 1rem; fill: none; stroke: var(--tinta-suave); stroke-width: 1.8; }
 .gravura .tec-hub .tec-busca input.tec-busca-campo { flex: 1; width: auto; min-width: 0; min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: transparent; font: 400 var(--fs-md)/1.2 var(--texto); color: var(--tinta); }
-.gravura .tec-hub .tec-busca input.tec-busca-campo:focus, .gravura .tec-hub .tec-busca input.tec-busca-campo:focus-visible { outline: none; border: 0; margin: 0; }
+.gravura .tec-hub .tec-busca input.tec-busca-campo:focus, .gravura .tec-hub .tec-busca input.tec-busca-campo:focus-visible { outline: none; border: 0; margin: 0; box-shadow: none; }
 .gravura .tec-busca:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
 .gravura .tec-filtros { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.15rem 0.1rem 0.25rem; scrollbar-width: none; margin-top: 0.5rem; }
 .gravura .tec-hub .tec-filtro { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.75rem; margin: 0; padding: 0 0.7rem; border-color: var(--filete); background: color-mix(in srgb, #fff 18%, var(--papel)); font: 500 var(--fs-base)/1 var(--texto); letter-spacing: 0; white-space: nowrap; flex: none; }

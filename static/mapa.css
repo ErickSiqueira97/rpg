@@ -137,7 +137,9 @@
 /* Ajuste 2: o oculto vence o "tela larga mostra todos" (antes .mp[data-largo] .mp-rotulo { display: inline } ganhava na
    especificidade e, no computador, os rótulos que a colisão mandava sumir ficavam empilhados uns sobre os outros). */
 .mp .mp-no .mp-rotulo.mp-rotulo[data-oculto="true"] { display: none; }
-.mp-no[aria-pressed="true"] .mp-rotulo, .mp-no:focus-visible .mp-rotulo { font-weight: 700; }
+/* F4c (23/12): o ponto em foco ou escolhido destaca o nome pela cor, não pelo negrito (o negrito alargava o texto
+   para fora da plaqueta medida e fazia o ponto crescer no foco). */
+.mp-no[aria-pressed="true"] .mp-rotulo, .mp-no:focus-visible .mp-rotulo { fill: var(--mp-carmim); }
 /* Prévia da missão (aba Missão do herói): proporção da carta e botão de tela cheia. */
 .prep-mapa .mp-svg { aspect-ratio: 10 / 7; }
 /* Miniatura só de leitura: o toque rola a página normalmente. */
