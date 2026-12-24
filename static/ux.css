@@ -24,6 +24,10 @@ body:has(#lobby:not([hidden])) > footer { max-width: 80rem; margin-inline: auto;
 body:has(#duelo:not([hidden])) > .barra-superior, body:has(#grupo-mesa:not([hidden])) > .barra-superior,
 body:has(#duelo:not([hidden])) > footer, body:has(#grupo-mesa:not([hidden])) > footer { max-width: 64rem; margin-inline: auto; }
 .barra-vida { max-width: none; }
+/* F4b (23/12): parágrafo não termina com uma palavra sozinha na última linha; título curto quebra equilibrado.
+   Navegador sem suporte ignora e quebra como antes. A propriedade longa (text-wrap-style) não mexe no
+   text-wrap-mode: o li ou p que herda white-space: nowrap continua sem quebrar. */
+p, dd, li { text-wrap-style: pretty; }
 
 /* Menu "⋯": ações destrutivas fora do caminho, com confirmação no clique. */
 .menu-mais { position: relative; }
@@ -1082,13 +1086,13 @@ body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:e
   position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.2rem 0.5rem; font: 600 var(--fs-min)/1.2 var(--texto);
   color: var(--tinta); background: var(--papel); border: 1px solid var(--filete);
 }
-#lobby .carta-carrossel[data-status="concluida"] .carta-status { color: var(--papel); background: var(--ouro); border-color: var(--ouro); }
+#lobby .carta-carrossel[data-status="concluida"] .carta-status { color: var(--papel); background: var(--ouro-texto); border-color: var(--ouro-texto); }
 #lobby .carta-carrossel[data-status="andamento"] .carta-status { color: var(--papel); background: var(--carmim); border-color: var(--carmim); }
 #lobby .carta-carrossel[data-status="bloqueada"] .carta-capa > :is(.banner-pintura, .banner-svg) { filter: grayscale(0.8) brightness(0.6); }
 #lobby .carta-nevoa { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(238 226 198 / 15%), rgb(238 226 198 / 70%)); pointer-events: none; }
 #lobby .carta-corpo { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem 0.9rem 0.9rem; flex: 1; }
 #lobby .carta-antes { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); color: var(--ouro-texto, var(--ouro)); }
-#lobby .carta-titulo { margin: 0; font: 400 clamp(1.3rem, 5vw, 1.7rem)/1.15 var(--titulo); }
+#lobby .carta-titulo { margin: 0; font: 400 clamp(1.3rem, 5vw, 1.7rem)/1.15 var(--titulo); text-wrap-style: balance; }
 #lobby .carta-numeros { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin: 0; font: 600 var(--fs-md)/1.3 var(--texto); }
 #lobby .carta-linha { margin: 0; color: var(--tinta-suave, var(--tinta)); }
 #lobby .carta-trava { padding: 0.5rem 0.6rem; border: 1px dashed var(--filete); }
@@ -1569,9 +1573,8 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 }
 /* Sem "Atualizar" (UX5-02, R13): o duelo e a sala se atualizam sozinhos; um selo discreto diz isso. */
 .ao-vivo { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.04em; }
+/* F4e (decisão do Erick, 23/12): o ponto fica aceso e parado, nos dois temas; o rótulo "ao vivo" já diz o que é. */
 .ao-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--fixo-verde-folha); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixo-verde-folha) 25%, transparent); }
-@media (prefers-reduced-motion: no-preference) { .ao-vivo::before { animation: ao-vivo-pulsa 2s ease-in-out infinite; } }
-@keyframes ao-vivo-pulsa { 50% { opacity: 0.4; } }
 /* Duelo: o placar em "VS" com retratos redondos é o único lugar dos lutadores (R8). */
 #duelo .mesa:not(:has(.coluna-painel)) { grid-template-columns: minmax(0, 1fr); }
 #duelo .placar-retrato { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto 0.3rem; padding: 0; border: 2px solid var(--ouro); border-radius: 50%;
@@ -2244,8 +2247,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):active:not(:disabled) { transform: scale(0.97); }
   /* Troca de aba deslizando. */
   :is(#lobby, #loja-dialog, #perfil-dialog) [role="tabpanel"]:not([hidden]) { animation: aba-entra var(--dur-media) ease-out; }
-  /* Cartão escolhido com brilho dourado. */
-  #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
+  /* O cartão escolhido não brilha mais (F4e, decisão do Erick, 23/12): o filete carmim da gravura.css basta. */
   /* Recompensa: o chip brilha quando o número sobe. */
   .moeda-saldo[data-brilho], .hud-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
@@ -2253,11 +2255,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 }
 @keyframes aba-entra { from { opacity: 0; transform: translateX(0.75rem); } to { opacity: 1; transform: none; } }
-@keyframes brilho-ouro {
-  0% { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
-  35% { box-shadow: 0 0 0 2px var(--ouro), 0 0 22px color-mix(in srgb, var(--ouro) 70%, transparent); }
-  100% { box-shadow: 0 0 0 2px var(--ouro), 0 0 16px color-mix(in srgb, var(--ouro) 45%, transparent); }
-}
 @keyframes brilho-recompensa {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
   30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ouro) 55%, transparent), 0 0 14px color-mix(in srgb, var(--ouro) 60%, transparent); }
@@ -2716,7 +2713,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #grupo-mesa .grupo-voto[aria-pressed="true"]::before { content: "✓ "; }
 /* Saguão: convite que a pessoa ainda não abriu fica tracejado ("Convite pendente"). */
 #grupo-mesa .saguao-assento.pendente .saguao-assento-botao { border-style: dashed; }
-#grupo-mesa .saguao-assento.pendente .saguao-estado { color: var(--ouro); }
+#grupo-mesa .saguao-assento.pendente .saguao-estado { color: var(--ouro-texto); }
 
 /* Fase 1d: botão que gasta turno, sem turnos no dia, fica desabilitado e diz por quê. */
 button[data-motivo]:disabled::after { content: attr(data-motivo); display: block; margin-top: .25rem; font: 400 var(--fs-min)/1.3 var(--texto); white-space: normal; }
@@ -2761,13 +2758,13 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    eram o primeiro filho da grade e ocupavam a célula da coluna dos heróis: o herói caía para baixo, espremido numa
    coluna de 21rem, e abria o vão gigante. Agora moram dentro da coluna dos heróis. Nada de missão aqui: o "Jogar" do
    cartão, o "Continuar" do topo e o "Próximo passo" saíram, porque a missão começa em Aventuras. */
-#lobby .herois-fila > .retorno-diario { grid-column: 1 / -1; max-width: none; margin: var(--espaco) 0 0; padding: 0.75rem 0.9rem; border-color: var(--filete); }
+#lobby .herois-fila > .retorno-diario { grid-column: 1 / -1; max-width: none; margin: var(--espaco) 0 0; padding: var(--espaco) calc(var(--espaco-grupo) + var(--espaco-compacto)); border-color: var(--filete); }
 #lobby .herois-fila > .retorno-diario[hidden] { display: none; }
-#lobby .retorno-diario h3 { margin: 0 0 0.35rem; }
+#lobby .retorno-diario h3 { margin: 0 0 var(--espaco-compacto); }
 #lobby .retorno-diario > p { margin: 0 0 var(--espaco-grupo); }
 #lobby .retorno-diario > .botao-selo { width: 100%; margin: 0; }
 /* Os dias da sequência são marcas redondas (peças), não caixinhas dentro da caixa. */
-#lobby .retorno-diario ol { gap: var(--espaco-grupo); margin: 0.2rem 0 var(--espaco-grupo); }
+#lobby .retorno-diario ol { gap: var(--espaco-grupo); margin: var(--espaco-minimo) 0 var(--espaco-grupo); }
 #lobby .retorno-diario li { flex: 0 0 auto; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 999px;
   font-variant-numeric: lining-nums; }
 #lobby .retorno-diario li[aria-current="step"] { border-color: var(--carmim); color: var(--carmim); font-weight: 600; }
@@ -2778,16 +2775,16 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #lobby .convite-amigo > :is(h3, p) { grid-column: 1 / -1; margin: 0; }
 #lobby .convite-amigo > input { min-width: 0; width: 100%; min-height: var(--botao-altura); margin: 0; text-overflow: ellipsis; }
 #lobby .convite-amigo > .botao-contorno { margin: 0; white-space: nowrap; }
-#lobby .herois-fila > .herois-amigos { padding: 0.75rem 0.9rem; }
+#lobby .herois-fila > .herois-amigos { padding: var(--espaco) calc(var(--espaco-grupo) + var(--espaco-compacto)); }
 
 /* Cartão do herói: um cartão por vez no celular, sem perder nada (classe, nível, vida e XP com as barras). */
 @media (max-width: 40rem) {
-  #lobby .card-personagem { grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: 0.75rem; align-items: start; padding: 0.6rem 0.75rem; }
+  #lobby .card-personagem { grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: var(--espaco); align-items: start; padding: calc(var(--espaco-compacto) + var(--espaco-minimo)) var(--espaco); }
   #lobby .card-personagem > .retrato-cartao { width: 3.4rem; }
-  #lobby .card-personagem > .ficha-info { display: grid; gap: 0.2rem; }
+  #lobby .card-personagem > .ficha-info { display: grid; gap: var(--espaco-minimo); }
   #lobby .card-personagem .ficha-classe { display: inline; }
   #lobby .card-personagem .ficha-info .ficha-arquetipo { display: block; margin: 0; }
-  #lobby .card-personagem .ficha-info .ficha-vida { display: grid; gap: 0.2rem; }
+  #lobby .card-personagem .ficha-info .ficha-vida { display: grid; gap: var(--espaco-minimo); }
   #lobby .card-personagem .ficha-info .ficha-xp { display: grid; }
   #lobby .card-personagem .ficha-vida .barra-vida { display: block; width: 100%; max-width: none; }
   #lobby .card-personagem > .ficha-acoes { grid-column: 1 / -1; grid-row: 2; margin-top: var(--espaco-grupo); }
@@ -2798,19 +2795,19 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   /* Duas colunas sempre, com a mesma coluna dos heróis em Mochila e em Técnicas. A coluna não fica presa ao rolar:
      com amigos e convite ela passa da altura da janela, e presa escondia o fim. */
   #lobby #tela-herois, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) {
-    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: var(--espaco-largo); align-items: start; }
   #lobby #tela-herois .herois-fila, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila { position: static; display: block; }
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: 0.9rem 0 0; font-size: var(--fs-titulo-secao, 1.45rem); }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: calc(var(--espaco-grupo) + var(--espaco-compacto)) 0 0; font-size: var(--fs-titulo-secao, var(--fs-2xl)); }
   #lobby #tela-herois #personagens, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens {
     display: grid; grid-template-columns: 1fr; gap: var(--espaco-grupo); overflow: visible; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
   #lobby #tela-herois .herois-fila #abrir-ficha { width: 100%; }
   #lobby #tela-herois .herois-fila > p:has(#abrir-ficha) { margin: var(--espaco) 0 0; }
   #lobby #tela-herois #hub, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub {
-    margin-top: 0.9rem; padding: 0 0 0 1.5rem; border-top: 0; }
+    margin-top: calc(var(--espaco-grupo) + var(--espaco-compacto)); padding: 0 0 0 var(--espaco-largo); border-top: 0; }
   /* Mochila no computador: o boneco à esquerda e, à direita, o detalhe do item e a mochila embaixo dele. Antes a
      mochila ficava embaixo do boneco e sobrava meia tela vazia ao lado. */
-  #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; row-gap: 1.25rem; }
+  #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; row-gap: calc(var(--espaco-amplo) + var(--espaco-minimo)); }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-personagem { grid-column: 1; grid-row: 1 / span 2; }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-detalhes { grid-column: 2; grid-row: 1; position: static; }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-mochila { grid-column: 2; grid-row: 2; }
@@ -2828,7 +2825,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   /* Ajuste pós-298: o detalhe preso não pode descer sobre a faixa dos Mestres. A altura fica limitada à
      própria área da grade (linhas 1–3) e à janela, o que passar disso rola dentro da coluna — sem caixa nova,
      só o filete à esquerda, e os Mestres ficam sempre livres embaixo. */
-  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: min(100%, calc(100vh - 2rem)); overflow-y: auto; padding: 0 0 0 1.25rem;
+  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: min(100%, calc(100vh - 2rem)); overflow-y: auto; padding: 0 0 0 calc(var(--espaco-amplo) + var(--espaco-minimo));
     border: 0; border-left: 1px solid var(--filete); background: none; box-shadow: none; }
   .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(0, 1fr); row-gap: var(--espaco-grupo); }
   .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { grid-column: 1; }
@@ -2850,8 +2847,8 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    microanimações) e a lista de eventos mora no painel dele, acima dos avisos. Sem evento, o sino fica quieto. */
 @keyframes sino-pulsa { 0%, 55%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 22% { transform: rotate(-12deg); }
   34% { transform: rotate(7deg); } 44% { transform: rotate(-4deg); } }
-.avisos-subtitulo { margin: 0 0 0.2rem; font: 400 var(--fs-md)/1.2 var(--titulo); }
-.avisos-eventos { margin-bottom: 0.4rem; }
+.avisos-subtitulo { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-md)/1.2 var(--titulo); }
+.avisos-eventos { margin-bottom: var(--espaco-compacto); }
 .avisos-eventos .pendencia:first-child { border-top: 0; padding-top: 0.1rem; }
 
 /* Painel direito integrado (itens 13 e 5 do Erick, 21/12): sai a borda esquerda dura que corria a
@@ -2860,7 +2857,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    borda/barra de rolagem do painel (que é quem rola) e era cortado; a calha da rolagem fica
    reservada sempre, apareça a barra ou não. */
 @media (min-width: 52rem) {
-  #jogo .coluna-painel { border-left: 0; padding-right: 0.75rem; scrollbar-gutter: stable; }
+  #jogo .coluna-painel { border-left: 0; padding-right: var(--espaco); scrollbar-gutter: stable; }
 }
 
 /* Loja com respiro (QA do Erick, 22/12, 2 prints anotados):
@@ -2919,10 +2916,10 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 /* Em pé: "Loja" caía sozinha numa segunda linha da navegação e as 7 abas da Loja ("Equipamentos" primeiro) vazavam
    da própria pílula, porque dividiam a largura por igual. */
 @media (min-width: 40.01rem) and (max-width: 59.99rem) {
-  #lobby .lobby-abas [role="tab"] { gap: 0.35rem; padding-inline: 0.5rem; }
+  #lobby .lobby-abas [role="tab"] { gap: var(--espaco-compacto); padding-inline: var(--espaco-grupo); }
 }
 @media (min-width: 40.01rem) and (max-width: 63.99rem) {
-  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; gap: 0.25rem; padding-inline: 0.3rem; }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; gap: var(--espaco-minimo); padding-inline: var(--espaco-minimo); }
 }
 /* Em pé, no combate: a narração guardava 45% da altura, a coluna da cena passava da tela e rolava, e o objetivo e as
    abas (Mapa, Missão, Mochila...) saíam de vista com a narração meio vazia. Na tela alta ela cede. */
@@ -2932,7 +2929,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 /* Deitado: as 4 abas do painel da missão cabem numa linha ("Diário" caía para a segunda). */
 @media (min-width: 60rem) and (max-width: 69.99rem) {
   #jogo .coluna-painel [role="tablist"] { gap: 0; flex-wrap: nowrap; }
-  #jogo .coluna-painel [role="tab"] { flex: 1 1 auto; padding-inline: 0.3rem; }
+  #jogo .coluna-painel [role="tab"] { flex: 1 1 auto; padding-inline: var(--espaco-minimo); }
 }
 /* Em pé, o mapa em tela cheia dividia a largura com o painel e ficava com um terço da tela: a carta em cima e o
    painel embaixo, como no celular. */
@@ -2950,4 +2947,19 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   #lobby #ranqueada-painel { margin-top: var(--espaco-grupo); }
   /* Selo do conjunto na grade da Loja: quebra a linha em vez de virar "Brigada do Fo…". */
   .gravura .loja-celula .loja-selo-conjunto { white-space: normal; }
+}
+/* F4g, régua de leitura (só computador; o celular já lê em 34–42 caracteres por linha e não muda). Narração, objetivo da
+   cena e lore ganham teto em ch; a entrelinha sobe para 1,5–1,65 no texto corrido. Sem token novo. */
+@media (min-width: 60rem) {
+  /* Narração: cada lance (jogada, prosa, mecânica e a mesa de dados) numa coluna de 70ch, no meio da moldura. */
+  #jogo .log-moldura > #log > .lance, #grupo-mesa .log-moldura > #grupo-log > * { max-width: 70ch; margin-inline: auto; }
+  #grupo-mesa #grupo-log { line-height: 1.65; }
+  #jogo .cena-objetivo:not(:empty) { max-width: 70ch; line-height: 1.65; }
+  #jogo .diario-linha > li { line-height: 1.6; }
+  #jogo #objetivo { line-height: 1.5; }
+  /* Lore: a história do herói na ficha e o texto da criatura no Bestiário. */
+  #ficha-aventura :is(#ficha-aventura-passado, #ficha-aventura-procedencia, #ficha-aventura-motivacoes, #ficha-aventura-historico, #ficha-aventura-objetivo),
+  .bestiario-lore { max-width: 68ch; line-height: 1.55; }
+  .gravura .tec-carta-resumo { max-width: 70ch; line-height: 1.5; }
+  .gravura .tec-det-descricao { line-height: 1.5; }
 }

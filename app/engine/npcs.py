@@ -1331,7 +1331,7 @@ def _nota_copo(ator: dict) -> str:
     if not ator.get("copo"):
         return ""
     verdade = " Não consegue mentir até o fim da cena: responde a verdade." if ator.get("semMentir") else ""
-    return f" Bebeu {ator['copo']} e falhou na salvaguarda.{verdade}"
+    return f" Bebeu {ator['copo']} e falhou na resistência.{verdade}"
 
 
 # --------------------------------------------------------------------------- ataque surpresa

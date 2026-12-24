@@ -260,10 +260,10 @@
     partes.forEach(([t, forte]) => { if (t) p.append(forte ? html("b", null, t) : document.createTextNode(t)); });
     return p;
   }
-  // Destaca dados e números de uma descrição solta do catálogo ("+5 na CA", "2d6 + Essência").
+  // Destaca dados e números de uma descrição solta do catálogo ("+5 na defesa", "2d6 + Essência").
   function destacar(texto) {
     const partes = [];
-    const re = /(\d+d\d+(?:\s*\+\s*(?:mod|\d+|[A-ZÁ-Ú][a-zà-ú]+))?|[+-]\d+ na CA)/g;
+    const re = /(\d+d\d+(?:\s*\+\s*(?:bônus|\d+|[A-ZÁ-Ú][a-zà-ú]+))?|[+-]\d+ na defesa)/g;
     let ultimo = 0;
     let m;
     while ((m = re.exec(texto))) {
@@ -692,13 +692,13 @@
     const dados = r.dados ? r.dados.qtd + "d" + r.dados.lados : "";
     const linhas = [];
     if (r.rolagem === "ataque") {
-      linhas.push([["Ataque: "], ["d20 " + sinal(r.bonusAtaque), true], [" (" + r.atributoNome + " " + mod + ", proficiência +" + r.prof + ") contra a CA."]]);
+      linhas.push([["Ataque: "], ["d20 " + sinal(r.bonusAtaque), true], [" (" + r.atributoNome + " " + mod + ", proficiência +" + r.prof + ") contra a defesa."]]);
       linhas.push([["Acerto: "], [dados + " " + mod, true], [" de dano " + nomeDano(r.dano) + ". Crítico (20 natural) dobra os dados."]]);
     } else if (t.modo === "area") {
-      linhas.push([["Até " + r.alvos + " alvos fazem salvaguarda de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
+      linhas.push([["Até " + r.alvos + " alvos fazem resistência de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
       linhas.push([["Falhou: "], [dados + " " + mod, true], [" de " + nomeDano(r.dano) + ". Passou: metade."]]);
     } else if (r.rolagem === "salvaguarda") {
-      linhas.push([["O alvo faz salvaguarda de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
+      linhas.push([["O alvo faz resistência de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
       if (dados) linhas.push([["Falhou: também leva "], [dados, true], [" de " + nomeDano(r.dano) + "."]]);
     } else if (t.modo === "cura") {
       linhas.push([["Cura "], [dados + " " + mod, true], [" (" + r.atributoNome + ")."]]);
@@ -709,7 +709,7 @@
     if (!linhas.length) box.append(html("p", "tec-regra-linha", "Sem rolagem: o efeito descrito acima acontece."));
     if (r.dados) {
       const fila = html("div", "tec-regra-dados");
-      if (r.rolagem === "ataque") fila.append(dadoDesenhado(20, "20"), html("span", "tec-regra-op", sinal(r.bonusAtaque) + " contra a CA"));
+      if (r.rolagem === "ataque") fila.append(dadoDesenhado(20, "20"), html("span", "tec-regra-op", sinal(r.bonusAtaque) + " contra a defesa"));
       for (let i = 0; i < Math.min(r.dados.qtd, 8); i += 1) fila.append(dadoDesenhado(r.dados.lados, String(r.dados.lados)));
       const fixo = r.somaMod ? r.mod : r.fixo;
       if (fixo) fila.append(html("span", "tec-regra-op", sinal(fixo)));

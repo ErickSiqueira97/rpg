@@ -198,7 +198,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
 
             guarda = sombras.guarda_absorve(world) or magias_m3.copia_absorve(world, f"{seed}|copia|{index}")
             if guarda:
-                lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — acertaria, mas {guarda} entra na frente e absorve o golpe.")
+                lines.append(f"{head}: {used} + {atk} = {total} vs defesa {player_ac} — acertaria, mas {guarda} entra na frente e absorve o golpe.")
                 lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
                 continue
         # Só para a mesa de dados: a conta do ataque como o motor a fechou (não muda nenhum número).
@@ -207,7 +207,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         if not hit:
             # Com reação: o ataque acertaria a CA, e a reação o desfaz (linha seguinte).
             fim = "acertaria, mas a sua reação responde." if reaction_lines else "errou."
-            lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {fim}")
+            lines.append(f"{head}: {used} + {atk} = {total} vs defesa {player_ac} — {fim}")
             lines.extend(reaction_lines)
             if not reaction_lines:
                 lines.extend(_react_on_miss(character, world, sheet, enemy, f"{seed}|reacao|{index}"))
@@ -239,7 +239,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         # Fase 1d (Fúria): a resistência aparece na conta, "27 → 13 (resistência)".
         resistiu = f"{raw} → " if resistido < raw or cortou else ""
         motivo = (" (resistência)" if resistido < raw else "") + (" (teto do golpe)" if cortou else "")
-        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {resistiu}{damage} {dmg_type}{motivo}{segurou}. "
+        lines.append(f"{head}: {used} + {atk} = {total} vs defesa {player_ac} — {tag} · {resistiu}{damage} {dmg_type}{motivo}{segurou}. "
                      f"Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(halve_lines)
         if world.pop("teimosiaAgora", False):
@@ -406,7 +406,7 @@ def _aliado_ataca(ally: dict, target: dict, seed: str) -> str:
     atk = int(ally.get("ataque") or 4)
     ac = cond.ca_de(target)
     hit = used == 20 or (used != 1 and used + atk >= ac)
-    head = f"{ally.get('icone') or '👻'} {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+    head = f"{ally.get('icone') or '👻'} {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs defesa {ac}"
     if not hit:
         return head + " — errou."
     # A Arma do Lume (Lote M3) traz o tipo de dano; o Eco fere com necrótico.
@@ -428,7 +428,7 @@ def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str)
     ac = cond.ca_de(target)
     crit = used == 20
     hit = crit or (used != 1 and used + atk >= ac)
-    head = f"🌑 {nome} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+    head = f"🌑 {nome} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs defesa {ac}"
     if not hit:
         return [head + " — errou."]
     damage = apply_resistance(sombras.dano(ally, lider, crit, lambda lados: roll_die(rng, lados)), "necrotico", target)
@@ -467,7 +467,7 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
         current = pe_atual(world)
         _sync_pe(world, sheet, current - cost)
     price = f", -{cost} PE" if cost else ""
-    what = f"+{effect['valor']} CA" if effect["tipo"] == "bonus_ca" else "previsto"
+    what = f"+{effect['valor']} de defesa" if effect["tipo"] == "bonus_ca" else "previsto"
     return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
 
 
@@ -538,7 +538,7 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     ac = cond.ca_de(enemy)
     total = used + flat
     hit = used == 20 or (used != 1 and total >= ac)
-    head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"
+    head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs defesa {ac}"
     if not hit:
         return [head + " — errou."]
     from app.engine.combat import weapon_dice_count

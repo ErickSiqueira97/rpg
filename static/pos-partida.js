@@ -23,7 +23,7 @@ function el(tag, props, filhos) {
 function carregarCss() {
   if (document.querySelector("link[data-pos-partida]")) return Promise.resolve();
   return new Promise((pronto) => {
-    const link = el("link", { rel: "stylesheet", href: "/static/pos-partida.css?v=2" });
+    const link = el("link", { rel: "stylesheet", href: "/static/pos-partida.css?v=3" });
     link.dataset.posPartida = "";
     link.onload = link.onerror = () => pronto();
     document.head.append(link);

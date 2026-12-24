@@ -197,7 +197,7 @@ def _por_rodadas(chave: str, texto: str):
 
 def _casca(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     world["casca"] = {"ca": int(dados.get("ca") or 2), "fonte": nome}
-    return [f"{nome}: +{world['casca']['ca']} na CA até o fim do combate."]
+    return [f"{nome}: +{world['casca']['ca']} na defesa até o fim do combate."]
 
 
 def _talento(world: dict, dados: dict, nome: str, atributo: str = "", texto: str = "", **_kw) -> list[str]:
@@ -213,7 +213,7 @@ def _laco(world: dict, dados: dict, nome: str, texto: str = "", **_kw) -> list[s
     chave = world.get("heroiChave")
     if not chave:
         world["laco"] = {"bonus": bonus, "fonte": nome}
-        return [f"{nome}: +{bonus} na CA e nas salvaguardas até o fim do combate."]
+        return [f"{nome}: +{bonus} na defesa e nas resistências até o fim do combate."]
     world["auxilios"] = [*(world.get("auxilios") or []), {"tipo": "laco", "bonus": bonus, "fonte": nome,
                                                            "de": str(chave), "texto": str(texto or "")[:200]}]
     return [f"{nome} vai para o aliado que você citou (sem nome, fica com você)."]
@@ -310,7 +310,7 @@ def _sereno(heroi: dict, _aux: dict) -> str:
 def _laco_no_aliado(heroi: dict, aux: dict) -> str:
     bonus = int(aux.get("bonus") or 1)
     heroi["laco"] = {"bonus": bonus, "de": str(aux.get("de") or ""), "fonte": str(aux.get("fonte") or "Laço de Guarda")}
-    return f"ganha +{bonus} na CA e nas salvaguardas até o fim do combate, e quem lançou leva metade do dano dele"
+    return f"ganha +{bonus} na defesa e nas resistências até o fim do combate, e quem lançou leva metade do dano dele"
 
 
 def _rastro_no_aliado(heroi: dict, aux: dict) -> str:
@@ -349,7 +349,7 @@ def _um_raio(t, alvo: dict, origem: str, numero: int) -> str:
     ca = min(cond.ca_de(alvo), armor_class_cap(t.level) + 2)
     total = usado + t.atk_bonus
     crit = usado == 20
-    head = f"  Risco {numero} em {quem}: {usado} + {t.atk_bonus} = {total} contra CA {ca}"
+    head = f"  Risco {numero} em {quem}: {usado} + {t.atk_bonus} = {total} contra a defesa {ca}"
     if not crit and (usado == 1 or total < ca):
         return head + " — errou."
     fixo = t.fixo_base + t.affinity
@@ -414,7 +414,7 @@ def salvaguarda_da_area(t, alvo: dict, indice: int, salvar: str, seed: str) -> t
     from app.engine.combat import enemy_save_bonus
 
     if t.efeito.get("semSalvar"):
-        return False, "sem salvaguarda"
+        return False, "sem resistência"
     bonus = enemy_save_bonus(alvo, salvar)
     molhado = t.dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(alvo)), [])
     molhado = molhado or _m4().salva_com_desvantagem(alvo, salvar)  # Vagaroso (Lote M4)
@@ -441,11 +441,11 @@ def cabecalho_da_area(efeito: dict, salvar: str) -> str:
     rotulo = ATTR_NAMES.get(salvar, salvar)
     condicao = cond.nome(efeito["condicao"]).lower() if efeito.get("condicao") else ""
     if efeito.get("semSalvar"):
-        return f"sem salvaguarda; ficam {condicao}" if condicao else "sem salvaguarda"
+        return f"sem resistência; ficam {condicao}" if condicao else "sem resistência"
     if efeito.get("semDano"):
         fica = f"fica {condicao}" if condicao else "é jogado longe"
-        return f"salvaguarda de {rotulo}; quem falha {fica}"
-    return f"salvaguarda de {rotulo} para metade"
+        return f"resistência de {rotulo}; quem falha {fica}"
+    return f"resistência de {rotulo} para metade"
 
 
 def depois_da_area(world: dict, t) -> list[str]:

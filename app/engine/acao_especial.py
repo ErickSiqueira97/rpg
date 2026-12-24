@@ -87,7 +87,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
     _d, usado, _m = roll_d20(roller(seed), vant, desv)
     total = usado + bonus
     passou = total >= cd
-    linha = (f"💥 {nome} usa {especial.get('nome') or 'a ação especial'}: salvaguarda de {ATTR_NAMES.get(atributo, atributo)} "
+    linha = (f"💥 {nome} usa {especial.get('nome') or 'a ação especial'}: resistência de {ATTR_NAMES.get(atributo, atributo)} "
              f"{usado} + {bonus} = {total} vs CD {cd} — {'você resiste' if passou else 'falha'}")
     partes = []
     devolve = 0
@@ -114,7 +114,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
     if not passou:
         from app.engine.oferta_inspiracao import guardar_salvaguarda
 
-        guardar_salvaguarda(world, sheet, {"rotulo": f"Salvaguarda de {ATTR_NAMES.get(atributo, atributo)}", "usado": usado,
+        guardar_salvaguarda(world, sheet, {"rotulo": f"Resistência de {ATTR_NAMES.get(atributo, atributo)}", "usado": usado,
                                            "bonus": bonus, "cd": cd, "devolve": max(0, devolve),
                                            "condicao": str(especial.get("condicao") or "")})
     fim = f" · {', '.join(partes)}" if partes else ""

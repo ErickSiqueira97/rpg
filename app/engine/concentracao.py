@@ -188,7 +188,7 @@ def iniciar(world: dict, tecnica: dict, alvo: str = "") -> list[str]:
     world["concentracao"] = {"tecnica": tecnica["id"], "nome": tecnica["nome"], "alvo": alvo}
     if _efeito_vivo(world, world["concentracao"]):
         linhas.append(f"🧠 Concentração: {tecnica['nome']} dura enquanto você se concentra. "
-                      "Dano pede salvaguarda de Vigor; outra técnica de concentração encerra esta.")
+                      "Dano pede resistência de Vigor; outra técnica de concentração encerra esta.")
     else:
         world.pop("concentracao", None)  # a técnica não pegou: nada a sustentar
     return linhas

@@ -212,13 +212,13 @@ def _erros_de_dados(efeito: dict) -> list[str]:
 
 def _descrever_bonus(efeito: dict) -> str:
     if efeito["tipo"] == "salvaguarda":
-        alvo = "todas as salvaguardas" if efeito["atributo"] == "todas" else "salvaguarda de " + ATTR_NAMES[efeito["atributo"]]
+        alvo = "todas as resistências" if efeito["atributo"] == "todas" else "resistência de " + ATTR_NAMES[efeito["atributo"]]
         return f"+{efeito['bonus']} em {alvo}"
     return f"+{efeito['bonus']} em {SKILL_NAMES[efeito['pericia']]}"
 
 
 _DESCRICOES = {
-    "ca": lambda e: f"+{e['bonus']} CA",
+    "ca": lambda e: f"+{e['bonus']} de defesa",
     "salvaguarda": _descrever_bonus,
     "pericia": _descrever_bonus,
     "vantagem_pericia": lambda e: f"vantagem em {SKILL_NAMES[e['pericia']]}",

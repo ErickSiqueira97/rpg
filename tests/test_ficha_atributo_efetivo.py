@@ -44,7 +44,7 @@ def test_manoplas_elevam_a_forca_e_a_ficha_diz_de_onde_veio():
     ficha = _ficha("manoplas_ogro")
     forca = _atributo(ficha, "forca")
     assert (forca["base"], forca["equipamento"], forca["total"], forca["modificador"]) == (10, 9, 19, 4)
-    assert forca["resumo"] == "Força 10 → 19 (Manoplas do Ogro) → mod +4"
+    assert forca["resumo"] == "Força 10 → 19 (Manoplas do Ogro) → bônus +4"
     atletismo = next(p for p in ficha["pericias"] if p["id"] == "atletismo")
     assert atletismo["total"] == 6 and atletismo["origem"].startswith("Força +4")
 
@@ -53,7 +53,7 @@ def test_item_na_mochila_nao_muda_a_ficha():
     ficha = _ficha(mochila=("as Manoplas do Ogro",))
     forca = _atributo(ficha, "forca")
     assert forca["total"] == 10 and "equipamento" not in forca
-    assert forca["resumo"] == "Força 10 = 10 → mod +0"
+    assert forca["resumo"] == "Força 10 = 10 → bônus +0"
 
 
 def test_manoplas_nao_abaixam_quem_ja_tem_vinte():
@@ -101,7 +101,7 @@ def test_comparacao_da_mochila_parte_da_ca_da_ficha():
 def test_valor_fixo_e_bonus_no_mesmo_atributo_mostram_os_dois_itens():
     forca = _atributo(_ficha("manoplas_ogro", "pedra_orbita_forca"), "forca")
     assert forca["total"] == 20 and forca["equipamento"] == 10
-    assert forca["resumo"] == "Força 10 → 19 (Manoplas do Ogro) +1 (Pedra de Órbita da Força) = 20 → mod +5"
+    assert forca["resumo"] == "Força 10 → 19 (Manoplas do Ogro) +1 (Pedra de Órbita da Força) = 20 → bônus +5"
 
 
 def test_resumo_junta_a_origem_do_heroi_e_o_item():
@@ -110,7 +110,7 @@ def test_resumo_junta_a_origem_do_heroi_e_o_item():
              "fontesAtributos": {"base": {**attrs, "forca": 10}, "origem": {"forca": 2}, "raca": {}, "classe": {}}}
     forca = _atributo(_character_detail(attrs, sheet, "Errante", origin="Porto", world=_mundo("manoplas_ogro")), "forca")
     assert (forca["origem"], forca["outros"], forca["equipamento"]) == (2, 0, 7)
-    assert forca["resumo"] == "Força 10 +2 (Porto) = 12 → 19 (Manoplas do Ogro) → mod +4"
+    assert forca["resumo"] == "Força 10 +2 (Porto) = 12 → 19 (Manoplas do Ogro) → bônus +4"
 
 
 def test_sem_item_de_atributo_nao_existe_campo_novo():
