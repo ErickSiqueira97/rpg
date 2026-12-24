@@ -83,10 +83,23 @@ NOITES = {
 }
 
 TITULOS_GRUPO = {"grupo-rachadura-na-bigorna": "A rachadura na forja"}
-TITULOS_ATOS = {
-    "O herdeiro que trai": "O herdeiro",
-    "A traição do Carvoeiro": "O caminho do Carvoeiro",
-    "O Guardião das Duas Portas": "As duas portas",
-    "Anacronte": "A última hora",
-    "A Draga-Mãe": "No fundo da mina",
+# A revisão dos 42 roteiros encontrou também nomes na apresentação de duas missões geradas.
+OBJETIVOS_GERADOS = {
+    "caverna-dos-cogumelos-cantores": "Procurar os moradores de Brejo Claro que seguiram o canto da gruta.",
+    "minas-do-rei-sem-sombra": "Descobrir por que os mineiros de Ferrofundo perderam as sombras.",
+}
+
+ATOS = {
+    "eras-ato-6": ("A última hora", "Seguir a última gota da clepsidra até o fim do tempo."),
+    "fendas-ato-6": ("As duas portas", "Descer ao fundo do Poço e procurar a passagem."),
+    "herdeiros-ato-4": ("A Ponte de Gelo", "Seguir o rastro do ladrão até a ponte."),
+    "seiva-ato-4": ("A partilha", "Voltar ao acampamento para a divisão do dinheiro."),
+    "seiva-ato-5": ("As pegadas", "Seguir as pegadas molhadas que saem do tanque."),
+    "seiva-ato-6": ("No fundo da mina", "Descobrir o que a Companhia retira do veio mais fundo."),
+    "queda-ato-6": ("Sob Véspera", "Investigar o movimento na boca do Poço."),
+    "lanternas-ato-5": ("O último lago", "Procurar os caçadores na margem do lago colorido."),
+    "lanternas-ato-6": ("No Poço de Tinta", "Chegar ao fundo do Poço de Tinta."),
+    "legiao-ato-4": ("As caixas de vidro", "Descobrir de onde vem o murmúrio das caixas."),
+    "legiao-ato-5": ("A hora parada", "Encontrar o canhão antes do disparo."),
+    "descida-ato-6": ("O fim da descida", "Levar a Bússola ao fundo do Poço."),
 }
