@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.frases import plural
 from app.engine.math import (
     attack_bonus_cap,
     clamp,
@@ -59,7 +60,7 @@ def _utility_effect(world: dict, sheet: dict, efeito: dict, intent: dict, action
     if efeito.get("condicaoPropria"):
         rounds = int(efeito.get("rodadas") or 1)
         cond.aplicar(world, efeito["condicaoPropria"], rounds)
-        lines.append(f"Você fica {cond.nome(efeito['condicaoPropria']).lower()} ({rounds} rodadas).")
+        lines.append(f"Você fica {cond.nome(efeito['condicaoPropria']).lower()} ({plural(rounds, 'rodada', 'rodadas')}).")
     if efeito.get("ilusao"):
         resisted, roll_txt = _npc_resists(rng, dc)
         world["ilusaoCriada"] = not resisted

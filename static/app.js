@@ -368,7 +368,7 @@ function atualizarPontos() {
       aviso.dataset.grave = "true";
       aviso.hidden = false;
     } else if (restantes > 0) {
-      aviso.textContent = "Ainda restam " + restantes + " ponto(s). Você pode criar assim, mas pontos não gastos não ficam guardados.";
+      aviso.textContent = (restantes === 1 ? "Ainda resta 1 ponto." : "Ainda restam " + restantes + " pontos.") + " Você pode criar assim, mas pontos não gastos não ficam guardados.";
       aviso.dataset.grave = "false";
       aviso.hidden = false;
     } else {

@@ -12,6 +12,7 @@ vale no ataque de oportunidade.
 
 from __future__ import annotations
 
+from app.frases import plural
 from app.engine import condicoes as cond
 from app.engine.math import ATTR_NAMES
 from app.engine.rng import anotar, roll_d20, roll_die, roller
@@ -109,7 +110,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
         # A condição de quem usa técnicas é mágica (o Desfazer o Nó, Lote M4, tira).
         if cond.aplicar(world, str(especial["condicao"]), rodadas, cd=cd, salvar=atributo,
                         magica=antimagia.usa_tecnicas(inimigo)):
-            partes.append(f"{cond.nome(str(especial['condicao']))} ({rodadas} rodadas)")
+            partes.append(f"{cond.nome(str(especial['condicao']))} ({plural(rodadas, 'rodada', 'rodadas')})")
     if not passou:
         from app.engine.oferta_inspiracao import guardar_salvaguarda
 

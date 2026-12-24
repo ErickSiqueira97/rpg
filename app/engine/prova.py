@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.frases import plural
 from app.engine.math import ATTR_NAMES, SKILL_NAMES, proficiency
 from app.missions import MissionScript
 
@@ -215,7 +216,7 @@ def _teste(character, world: dict, sheet: dict, estado: dict, seed: str) -> dict
         linha,
         "Prova 1 concluída." + (" A Balança registra o acerto." if sucesso else " A Balança registra a tentativa."),
         f"Prova 2: o {BONECO_NOME} se ergue no centro do salão. Ele não mata: derrube-o ou aguente "
-        f"{RODADAS_BONECO} rodadas.",
+        f"{plural(RODADAS_BONECO, 'rodada', 'rodadas')}.",
     ], rolagem)
 
 
@@ -249,7 +250,7 @@ def depois(world: dict, res: dict) -> None:
         linhas.append(f"O {BONECO_NOME} baixa os braços: você superou a prova sem derrubá-lo. Prova 2 vencida.")
     elif estado["rodadas"] >= RODADAS_BONECO:
         resultado, pontos = "resistiu", 1
-        linhas.append(f"Depois de {RODADAS_BONECO} rodadas o {BONECO_NOME} trava e baixa os braços: você aguentou.")
+        linhas.append(f"Depois de {plural(RODADAS_BONECO, 'rodada', 'rodadas')} o {BONECO_NOME} trava e baixa os braços: você aguentou.")
     if resultado is None:
         return
     if alvo is not None:
