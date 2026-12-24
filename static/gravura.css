@@ -2997,7 +2997,9 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="epico"] { --cor-raridade: #c4544f; }
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { --cor-raridade: #9a73d1; }
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="lendario"], .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { border-width: 2px; }
-.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), 0 0 0.7rem rgb(209 174 94 / 45%), inset 0 0 12px #000; }
+/* F4e: o espaço escolhido fica com o filete de 2 px, sem o halo borrado. A cor segue o latão da prancha (fixa nos dois temas):
+   o --carmim do tema claro dá ~2:1 sobre o fundo quase preto do inventário, abaixo dos 3:1 de um indicador (WCAG 1.4.11). */
+.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), inset 0 0 12px #000; }
 .gravura .inventario .inv-espaco[data-estado="bloqueado"] { opacity: 0.55; border-style: solid; }
 .gravura .inventario .inv-espaco:focus-visible { outline: 2px solid #f0d28a; outline-offset: 2px; }
 /* arrastar da mochila: espaço compatível marcado; em cima dele, aceso */
