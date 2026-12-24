@@ -929,7 +929,7 @@ body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 
 input[type="range"] { -webkit-appearance: none; appearance: none; min-height: var(--toque); background: transparent; accent-color: var(--carmim); }
 input[type="range"]::-webkit-slider-runnable-track { height: 0.35rem; border-radius: 999px; background: color-mix(in srgb, var(--tinta) 25%, transparent); }
 input[type="range"]::-moz-range-track { height: 0.35rem; border-radius: 999px; background: color-mix(in srgb, var(--tinta) 25%, transparent); }
-input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.75rem; height: 1.75rem; margin-top: calc(-1 * var(--espaco)); border-radius: 50%; border: 2px solid var(--papel); background: var(--carmim); box-shadow: 0 0 0 1px var(--carmim); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.75rem; height: 1.75rem; margin-top: -0.7rem; border-radius: 50%; border: 2px solid var(--papel); background: var(--carmim); box-shadow: 0 0 0 1px var(--carmim); }
 input[type="range"]::-moz-range-thumb { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--papel); background: var(--carmim); }
 input[type="range"]:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 /* HUD: vida, PE e XP deslizam quando mudam (e não se mexem para quem pediu menos movimento). */
