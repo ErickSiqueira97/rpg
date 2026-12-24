@@ -785,9 +785,9 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
    Changelog: página de errata.
    ===================================================================== */
 .topo.gravura h1 { margin: 0; font: 400 clamp(1.9rem, 8vw, 2.6rem)/1.1 var(--titulo); }
-.topo.gravura { border-bottom: 3px double var(--filete); padding-bottom: 0.5rem; }
+.topo.gravura { border-bottom: 3px double var(--filete); padding-bottom: var(--espaco-grupo); }
 article.gravura { max-width: 42rem; font: 400 var(--fs-lg)/1.6 var(--texto); }
-article.gravura h2 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: 1.5rem 0 0.4rem; }
+article.gravura h2 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: var(--espaco-largo) 0 var(--espaco-compacto); }
 article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--carmim); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -799,7 +799,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 .aparencia-painel label { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .aparencia-painel select {
   appearance: none;
-  padding: 0 1.5rem 0 0.25rem;
+  padding: 0 var(--espaco-largo) 0 var(--espaco-minimo);
   border: 0;
   border-bottom: 1px solid var(--filete);
   border-radius: 0;
