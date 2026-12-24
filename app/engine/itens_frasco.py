@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from typing import Callable
 
+from app.frases import plural
 from app.engine import condicoes as cond
 from app.engine.effects import EFEITO_MAX
 
@@ -179,5 +180,5 @@ def na_lamina(world: dict, alvo: dict, rolar: Callable[[int], int], tipo_arma: s
     if efeito.get("condicao") and not passou:
         rodadas = int(efeito.get("rodadas") or 1)
         if cond.aplicar(alvo, efeito["condicao"], rodadas, cd=int(efeito.get("cd") or 0), salvar="vigor"):
-            notas.append(f"{cond.nome(efeito['condicao'])} ({rodadas} rodadas)")
+            notas.append(f"{cond.nome(efeito['condicao'])} ({plural(rodadas, 'rodada', 'rodadas')})")
     return dano, rotulos, notas

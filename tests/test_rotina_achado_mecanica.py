@@ -271,7 +271,8 @@ async def test_api_rotina_do_achado_investiga_o_guardiao(rotina_achado):
 
     # 1. O narrador leva o herói à pedreira: o guardião entra em cena.
     _r, w = await turno("Vou até a pedreira abandonada atrás do rastro do explorador.")
-    assert "pedreira" in w["local"]
+    # O motor leva ao ponto do mapa ("Pedreira abandonada", relato do Bambu de 23/12): antes só o narrador movia.
+    assert "pedreira" in w["local"].lower()
     assert npcs.atores(w)[0]["emCena"] is True
 
     # 2. Examinar o selo: a pista de investigar (peso 2) anda, sem revelar quem ele é.

@@ -1,5 +1,5 @@
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
-// Carregado só no primeiro toque em "Feedback" (fora da primeira tela; static/app.js importa sob demanda).
+// Carregado só no primeiro toque em "Fale com a gente" (fora da primeira tela; static/app.js importa sob demanda).
 let ligado = false;
 
 export function abrir({ api, say, onde }) {

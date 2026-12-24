@@ -324,7 +324,7 @@ def test_ataque_escreve_a_linha_no_chat():
     # A iniciativa (rolada porque o golpe abriu a luta) vem antes no texto; o golpe logo depois.
     linhas = [linha for linha in resolved["linhas"] if not linha.startswith("🎲 Iniciativa")]
     assert linhas[0].startswith("⚔️ Ataque")
-    assert "vs CA" in linhas[0] or "natural" in linhas[0]
+    assert "vs defesa" in linhas[0] or "natural" in linhas[0]
 
 
 def test_acao_repetida_nao_rola_de_novo():

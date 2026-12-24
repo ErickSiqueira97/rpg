@@ -107,7 +107,7 @@ MARCAS_ATO_1 = (
     {"id": "aprendiz_entregue", "descricao": "Tobias foi entregue à Casa das Horas.", "grupoExclusivo": "aprendiz",
      "texto": r"\b(entreg\w*|lev\w*)\b.{0,40}\b(casa das horas|intendente|aurelio|guarda)\b",
      "reputacao": {"casa_das_horas": 1, "colmeia": -1}, "relacoes": {"ambrosio": -1}},
-    {"id": "aprendiz_protegido", "descricao": "O protagonista protegeu Tobias e guardou o segredo.", "grupoExclusivo": "aprendiz",
+    {"id": "aprendiz_protegido", "descricao": "Você protegeu Tobias e guardou o segredo.", "grupoExclusivo": "aprendiz",
      "texto": r"\b(proteg\w*|acobert\w*|perdo\w*|guard\w* (o )?segredo|nao cont\w*|deix\w*)\b",
      "reputacao": {"colmeia": 1}},
 )
@@ -196,7 +196,7 @@ MARCAS_ATO_2 = (
      "reputacao": {"limadores": 1, "colmeia": -1}, "relacoes": {"brigida": 1}},
     {"id": "mapa_destruido", "descricao": "O mapa do ninho foi destruído.", "grupoExclusivo": "mapa",
      "texto": r"\b(destr[uo]\w*|queim\w*|derret\w*|quebr\w*)\b", "reputacao": {"colmeia": 1}, "relacoes": {"brigida": -1}},
-    {"id": "mapa_com_protagonista", "descricao": "O protagonista guardou o mapa do ninho.", "grupoExclusivo": "mapa",
+    {"id": "mapa_com_protagonista", "descricao": "Você guardou o mapa do ninho.", "grupoExclusivo": "mapa",
      "objeto": ("mapa_ninho", ("protagonista",)), "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo)\b"},
     {"id": "batedora_exposta", "descricao": "O segredo da batedora foi descoberto.", "atorRevelado": "batedora"},
 )
@@ -339,7 +339,7 @@ ATO_4 = MissionScript(
                 {"id": "chave", "metodo": "investigar", "cd": 14, "peso": 2,
                  "texto": "Presa ao pescoço da figura, uma chavinha de caixinha de música com um nome de menina gravado."},
                 {"id": "maos", "metodo": "conversar", "cd": 13, "peso": 1,
-                 "texto": "A figura pergunta se o protagonista conhece 'o velho que não fala', e se ele ainda está bravo."},
+                 "texto": "A figura pergunta se você conhece 'o velho que não fala', e se ele ainda está bravo."},
                 {"id": "oficina", "metodo": "arredores", "cd": 13, "peso": 1,
                  "texto": "Num nicho do Favo, uma bancada copiada da oficina de Ambrósio, peça por peça, até o quadro de escrever."},
             ],
@@ -369,13 +369,13 @@ ENTRADA_ATO_4 = (
 )
 
 MARCAS_ATO_4 = (
-    {"id": "herdeira_ouvida", "descricao": "O protagonista ouviu a herdeira e fez uma promessa.", "grupoExclusivo": "encontro",
+    {"id": "herdeira_ouvida", "descricao": "Você ouviu a herdeira e fez uma promessa.", "grupoExclusivo": "encontro",
      "texto": r"\b(ouc\w*|ouv\w*|escut\w*|promet\w*|convers\w*|acord\w*|aceit\w*)\b",
      "reputacao": {"colmeia": 1}, "relacoes": {"pendula": 2}},
-    {"id": "herdeira_presa", "descricao": "O protagonista prendeu a herdeira.", "grupoExclusivo": "encontro",
+    {"id": "herdeira_presa", "descricao": "Você prendeu a herdeira.", "grupoExclusivo": "encontro",
      "texto": r"\b(prend\w*|captur\w*|amarr\w*|lev\w* presa)\b",
      "reputacao": {"colmeia": -1, "casa_das_horas": 1}, "relacoes": {"pendula": -2}},
-    {"id": "herdeira_atacada", "descricao": "O protagonista atacou a herdeira.", "grupoExclusivo": "encontro",
+    {"id": "herdeira_atacada", "descricao": "Você atacou a herdeira.", "grupoExclusivo": "encontro",
      "texto": r"\b(ataq\w*|atac\w*|feri\w*|golpe\w*|mato|matei|matar)\b",
      "reputacao": {"colmeia": -2, "limadores": 1}, "relacoes": {"pendula": -3}},
     {"id": "guarda_poupado", "descricao": "O Guarda do Favo foi superado sem ser destruído.", "inimigoSuperado": "guarda_favo"},
@@ -464,7 +464,7 @@ MARCAS_ATO_5 = (
     {"id": "ordem_cumprida", "descricao": "A Ordem de Parar foi cumprida.", "grupoExclusivo": "ordem",
      "texto": r"\b(cumpr\w*|execut\w*|puxo a alavanca|deix\w* (que )?(par|cumpr)\w*|aciono)\b",
      "reputacao": {"casa_das_horas": 2, "colmeia": -2}, "relacoes": {"aurelio": 2, "brigida": -2}},
-    {"id": "brigida_aliada", "descricao": "Brígida Lima ficou ao lado do protagonista.", "elencoAcompanha": "brigida",
+    {"id": "brigida_aliada", "descricao": "Brígida Lima ficou ao seu lado.", "elencoAcompanha": "brigida",
      "relacoes": {"brigida": 1}},
     {"id": "carrilhao_poupado", "descricao": "O Carrilhão de Guerra foi desligado sem ser destruído.", "inimigoSuperado": "carrilhao_guerra"},
     {"id": "carrilhao_destruido", "descricao": "O Carrilhão de Guerra foi destruído.", "inimigoCaido": "carrilhao_guerra"},
