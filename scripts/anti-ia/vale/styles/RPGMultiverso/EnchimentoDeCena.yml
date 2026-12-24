@@ -1,0 +1,15 @@
+extends: existence
+message: "Frase de enchimento de cena '%s' (A05): cada cena tem linha própria."
+level: warning
+ignorecase: true
+tokens:
+  - 'a n[ée]voa se move'
+  - 'a cena espera'
+  - '(sua|a) pr[óo]xima a[çc][ãa]o'
+  - 'um arrepio (percorre|sobe)'
+  - 'o (ar|sil[êe]ncio) (fica|parece|se torna) (pesado|denso|espesso)'
+  - 'algo (muda|mudou) no ar'
+  - 'o tempo parece (parar|congelar)'
+  - '(observar|olhar) a cena'
+  - 'andar sem ser visto'
+  - 'o destino (aguarda|espera)'

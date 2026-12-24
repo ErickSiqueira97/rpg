@@ -1,0 +1,9 @@
+extends: existence
+message: "Molde de geração vazando na missão: '%s'. Escreva o objetivo e o marco com o verbo da cena."
+level: warning
+ignorecase: true
+tokens:
+  - 'decid[ae] o destino d[aoe]s?'
+  - 'destino d[aoe]s? [^.,;:]{1,40} decidid[oa]'
+  - '\(NPC com segredo\)'
+  - 'fica a cargo do motor'
