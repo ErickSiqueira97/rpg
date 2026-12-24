@@ -44,3 +44,23 @@ Fora: `static/privacidade.html` e `static/excluir-conta.html` (decisão do Erick
   (título, aria, botão "Enviar"), "Bug" → "Erro" no tipo (o `value="bug"` da API fica), "Faça login." → "Entre na sua
   conta." (401 do servidor), "login, lobby" → "entrada, saguão" nas Novidades. Testes que prendiam o texto antigo
   atualizados com o texto novo (mesma asserção): `test_missao_polimentos.py`, `test_novato_fluxo.py`.
+
+## Fecho da mesa (publicação, 23/12): os 7 casos restantes do PluralFixo
+
+O detector (Vale, regra `RPGMultiverso/PluralFixo`, a mesma da auditoria) marcava 42 casos antes
+desta frente. Na entrega restam **7 ocorrências da regex no código — todas em comentário ou
+docstring EXPLICANDO a correção, nenhuma em texto que o jogador lê**:
+
+| # | Onde | O que é |
+|---|---|---|
+| 1 | `app/frases.py:102` | Docstring da própria função de plural, citando o erro antigo ("1 Runas") como exemplo do que ela corrige |
+| 2 | `static/app.js:1` | Comentário da auditoria A11: `"1 Runa", "2 Runas" (antes saía "1 Runas")` |
+| 3 | `static/arvore.js:13` | Idem A11 |
+| 4 | `static/loja.js:8` | Idem A11 |
+| 5 | `static/loja.js:191` | Comentário A11 citando o "Mostrando 1 de 1 itens" antigo |
+| 6 | `static/tecnicas.js:6` | Idem A11 |
+| 7 | `static/aventuras.js:15` | Idem A11 |
+
+Verificação da mesa: `grep` das duas expressões da regra sobre `app/` e `static/` (py/js/html)
+na branch da entrega = 7 ocorrências, as 7 acima. Texto de jogador com plural fixo: **zero**.
+Apagar os comentários apagaria o registro da correção; eles ficam.

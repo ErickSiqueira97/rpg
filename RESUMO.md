@@ -62,3 +62,13 @@ notas, segredos dos atores, função do ato) é **idêntico** antes e depois.
 - **Colisão possível com a F2g** (regência "obedecer a"): a marca `ordem_obedecida` da Legião foi reescrita aqui
   ("Você obedeceu a ordem…") sem mexer na regência; quem fizer a F2g mexe na mesma linha de `app/saga_legiao.py`.
 - `RESUMO.md` da frente anterior (#482) foi substituído por este.
+
+## Fecho da mesa (publicação, 23/12)
+
+- Head final da entrega: este commit de fecho, sobre `7c00b5fc` (a referência de head se confirma
+  no PR). Entrou também um commit de fecho com 3 correções de uma linha que a sessão deixou sem
+  commitar (consequência "perseguir" da Guarda de Véspera sem o molde "procura {quem} por {tipo}"
+  em `app/echo.py` + os testes `test_sagas.py` e `test_ux4_secundarias.py` no texto novo).
+- Os 7 casos restantes do PluralFixo (42 → 7) estão listados com o motivo no fim de
+  `docs/fases/fase-f2-estrutura-ingles-plural.md`: são 7 comentários/docstring citando o erro
+  antigo como exemplo da correção; texto de jogador com plural fixo: zero.
