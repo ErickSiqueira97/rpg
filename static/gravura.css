@@ -1625,8 +1625,8 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
    volta, painel de detalhes e mochila em grade. A cor da moldura segue
    a raridade, como nos selos; o nome da raridade sempre aparece escrito.
    ===================================================================== */
-.gravura .inventario { container-type: inline-size; margin: 0.25rem 0 1rem; }
-.gravura .inv-arranjo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.gravura .inventario { container-type: inline-size; margin: var(--espaco-minimo) 0 var(--espaco-amplo); }
+.gravura .inv-arranjo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-amplo); }
 .gravura .inv-arranjo > * { min-width: 0; }
 #jogo .inventario ul, #lobby .inventario ul { margin: 0; padding: 0; list-style: none; }
 #jogo .inventario li, #lobby .inventario li { padding: 0; border: 0; }
@@ -1649,26 +1649,26 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 }
 
 /* ---------- Personagem e espaços ---------- */
-.gravura .inv-titulo { margin: 0 0 0.4rem; text-align: center; font: italic var(--fs-base)/1.3 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura .inv-titulo { margin: 0 0 var(--espaco-compacto); text-align: center; font: italic var(--fs-base)/1.3 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .inv-palco {
-  position: relative; display: grid; grid-template-columns: 4.1rem minmax(0, 1fr) 4.1rem; gap: 0.4rem; align-items: center;
-  padding: 0.7rem 0.45rem; border: 1px solid var(--filete);
+  position: relative; display: grid; grid-template-columns: 4.1rem minmax(0, 1fr) 4.1rem; gap: var(--espaco-compacto); align-items: center;
+  padding: var(--espaco) var(--espaco-grupo); border: 1px solid var(--filete);
   background: radial-gradient(ellipse at 50% 36%, color-mix(in srgb, var(--ouro) 12%, transparent), transparent 64%), color-mix(in srgb, var(--tinta) 6%, var(--papel));
 }
-.gravura .inv-coluna { display: grid; gap: 0.4rem; align-content: center; }
-.gravura .inv-centro { position: relative; display: grid; justify-items: center; min-width: 0; padding-top: 0.2rem; }
+.gravura .inv-coluna { display: grid; gap: var(--espaco-compacto); align-content: center; }
+.gravura .inv-centro { position: relative; display: grid; justify-items: center; min-width: 0; padding-top: var(--espaco-minimo); }
 .gravura .inv-figura { width: 100%; max-width: 15rem; max-height: 22rem; display: block; overflow: visible; filter: drop-shadow(0 0.3rem 0.6rem rgb(0 0 0 / 25%)); }
 .gravura .inv-palco[data-ampliado="true"] { grid-template-columns: minmax(0, 1fr); }
 .gravura .inv-palco[data-ampliado="true"] .inv-coluna { display: none; }
 .gravura .inv-palco[data-ampliado="true"] .inv-figura { max-width: 26rem; max-height: 70vh; }
 .gravura .inventario .inv-ampliar {
-  margin-top: 0.3rem; min-height: 2.75rem; padding: 0 0.7rem; border: 1px solid var(--filete); background: transparent;
+  margin-top: var(--espaco-minimo); min-height: 2.75rem; padding: 0 var(--espaco); border: 1px solid var(--filete); background: transparent;
   color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
-.gravura .inv-previa-aviso { margin: 0.2rem 0 0; font: italic var(--fs-min)/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
+.gravura .inv-previa-aviso { margin: var(--espaco-minimo) 0 0; font: italic var(--fs-min)/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
 
 .gravura .inventario .inv-espaco {
-  position: relative; display: grid; justify-items: center; align-content: center; gap: 0.1rem; width: 100%; min-height: 3.4rem; padding: 0.3rem 0.1rem;
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 0.1rem; width: 100%; min-height: 3.4rem; padding: var(--espaco-minimo) 0.1rem;
   background: var(--papel); border: 1px solid var(--cor-raridade, var(--filete)); color: var(--tinta);
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
@@ -1701,14 +1701,14 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .inv-entra { animation: inv-entra 320ms ease-out; }
 
 /* ---------- Detalhes ---------- */
-.gravura .inv-detalhes { position: relative; padding: 0.75rem 0.85rem; border: 1px solid var(--filete); background: var(--papel); }
-.gravura .inv-detalhes[data-vazio="true"] { border-style: dashed; padding: 0.6rem 0.8rem; }
+.gravura .inv-detalhes { position: relative; padding: var(--espaco) var(--espaco); border: 1px solid var(--filete); background: var(--papel); }
+.gravura .inv-detalhes[data-vazio="true"] { border-style: dashed; padding: var(--espaco-grupo) var(--espaco); }
 .gravura .inv-dica { margin: 0; font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .inventario .inv-fechar {
-  position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent;
+  position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 var(--espaco-grupo); border: 0; background: transparent;
   color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
-.gravura .inv-det-topo { display: flex; gap: 0.7rem; align-items: center; padding-right: 4.2rem; }
+.gravura .inv-det-topo { display: flex; gap: var(--espaco); align-items: center; padding-right: 4.2rem; }
 .gravura .inv-moldura {
   position: relative; display: grid; place-items: center; width: 3.2rem; height: 3.2rem; flex: none;
   border: 1px solid var(--cor-raridade, var(--filete)); color: var(--cor-raridade, var(--sepia));
@@ -1718,15 +1718,15 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .inv-moldura[data-vazio="true"] { border-style: dashed; color: var(--tinta-suave); }
 .gravura .inv-det-topo .inv-icone { width: 2rem; height: 2rem; }
 .gravura .inv-det-espaco { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
-.gravura .inv-det-nome { margin: 0.05rem 0 0.25rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
-.gravura .inv-det-descricao { margin: 0.6rem 0 0; font-size: var(--fs-base); color: var(--tinta-suave); }
-.gravura .inv-atributos { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0.6rem 0 0; }
+.gravura .inv-det-nome { margin: 0.05rem 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.2 var(--titulo); }
+.gravura .inv-det-descricao { margin: var(--espaco-grupo) 0 0; font-size: var(--fs-base); color: var(--tinta-suave); }
+.gravura .inv-atributos { display: grid; grid-template-columns: auto 1fr; gap: var(--espaco-minimo) var(--espaco); margin: var(--espaco-grupo) 0 0; }
 .gravura .inv-atributos dt, .gravura .inv-comp-linhas dt { font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .inv-atributos dd, .gravura .inv-comp-linhas dd { margin: 0; }
-.gravura .inv-props { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0; }
-.gravura .inv-prop { padding: 0.05rem 0.45rem; border: 1px solid var(--filete); font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
-.gravura .inv-bloco { margin: 0.65rem 0 0; }
-.gravura .inv-bloco-titulo { margin: 0 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
+.gravura .inv-props { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo); margin: var(--espaco-grupo) 0 0; }
+.gravura .inv-prop { padding: 0.05rem var(--espaco-grupo); border: 1px solid var(--filete); font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
+.gravura .inv-bloco { margin: var(--espaco) 0 0; }
+.gravura .inv-bloco-titulo { margin: 0 0 var(--espaco-minimo); font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
 .gravura .inv-lista li { font-size: var(--fs-base); }
 .gravura .inv-lista li::before { content: "◆ "; color: var(--filete); font-size: 0.7em; }
 .gravura .inv-lista .inv-req-ok::before { content: "✓ "; font-size: 1em; }
@@ -1735,44 +1735,44 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .inv-ganha li::before { content: "+ "; color: var(--ouro-texto); font-size: 1em; font-weight: 700; }
 .gravura .inv-perde li { color: var(--carmim); }
 .gravura .inv-perde li::before { content: "− "; color: var(--carmim); font-size: 1em; font-weight: 700; }
-.gravura .inv-comparacao { margin: 0.75rem 0 0; padding: 0.55rem 0.7rem; border: 1px solid var(--filete); border-left: 1px solid var(--ouro); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); }
-.gravura .inv-comp-linhas { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; margin: 0; }
+.gravura .inv-comparacao { margin: var(--espaco) 0 0; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 1px solid var(--ouro); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); }
+.gravura .inv-comp-linhas { display: grid; grid-template-columns: auto 1fr; gap: var(--espaco-minimo) var(--espaco); margin: 0; }
 .gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-depois, .gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-marca { color: var(--ouro-texto); font-weight: 600; }
 .gravura .inv-comp-linhas dd[data-delta="-1"] .inv-comp-depois, .gravura .inv-comp-linhas dd[data-delta="-1"] .inv-comp-marca { color: var(--carmim); font-weight: 600; }
 .gravura .inv-comp-antes, .gravura .inv-comp-seta { color: var(--tinta-suave); }
 .gravura .inv-comp-marca { font-size: var(--fs-min); }
-.gravura .inv-aviso { margin: 0.6rem 0 0; color: var(--carmim); font-size: var(--fs-base); }
+.gravura .inv-aviso { margin: var(--espaco-grupo) 0 0; color: var(--carmim); font-size: var(--fs-base); }
 .gravura .inv-aviso::before { content: "✕ "; }
-.gravura .inv-det-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px dotted var(--filete); }
-.gravura .inventario .inv-det-acoes .item-perigo { margin-left: auto; padding: 0 0.3rem; color: var(--carmim); border: 0; background: transparent; font: italic var(--fs-base)/1 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; }
-.gravura .inv-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.35rem; }
-.gravura .inv-bloco-opcoes { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px dotted var(--filete); }
+.gravura .inv-det-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); align-items: center; margin-top: var(--espaco); padding-top: var(--espaco-grupo); border-top: 1px dotted var(--filete); }
+.gravura .inventario .inv-det-acoes .item-perigo { margin-left: auto; padding: 0 var(--espaco-minimo); color: var(--carmim); border: 0; background: transparent; font: italic var(--fs-base)/1 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; }
+.gravura .inv-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--espaco-compacto); }
+.gravura .inv-bloco-opcoes { margin-top: var(--espaco); padding-top: var(--espaco-grupo); border-top: 1px dotted var(--filete); }
 .gravura .inv-bonus li[data-ativo="true"] { color: var(--tinta); }
 .gravura .inv-bonus li[data-ativo="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 1em; }
 .gravura .inv-bonus li[data-ativo="false"] { color: var(--tinta-suave); font-style: italic; }
 .gravura .inventario .inv-opcao {
-  display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.25rem 0.55rem; text-align: left;
+  display: flex; align-items: center; gap: var(--espaco-grupo); width: 100%; min-height: 2.75rem; padding: var(--espaco-minimo) var(--espaco-grupo); text-align: left;
   border: 1px solid var(--cor-raridade, var(--filete)); background: transparent; color: var(--tinta); font: 400 var(--fs-base)/1.2 var(--texto); letter-spacing: 0;
 }
 .gravura .inv-opcao .inv-icone { color: var(--cor-raridade); }
 .gravura .inv-surge { animation: inv-surge 200ms ease-out; }
 
 /* ---------- Mochila ---------- */
-.gravura .inv-mochila-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.gravura .inv-mochila-cab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--espaco-grupo); }
 .gravura .inventario .inv-mochila-cab h3 { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); }
 .gravura .inv-contagem { font: italic var(--fs-sm)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
-.gravura .inv-barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; margin: 0.5rem 0 0.6rem; }
+.gravura .inv-barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--espaco-grupo); margin: var(--espaco-grupo) 0 var(--espaco-grupo); }
 .gravura .inv-barra .inv-busca, .gravura .inv-barra .inv-ordem { margin: 0; min-height: 2.75rem; width: 100%; min-width: 0; }
 .gravura .inv-barra .inv-ordem { width: auto; max-width: 11rem; }
-.gravura .inv-filtros { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.gravura .inv-filtros { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); }
 .gravura .inventario .inv-filtro {
-  flex: none; min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta-suave);
+  flex: none; min-height: 2.5rem; padding: 0 var(--espaco); border: 1px solid var(--filete); background: transparent; color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; white-space: nowrap;
 }
 .gravura .inventario .inv-filtro[aria-pressed="true"] { border-color: var(--ouro); color: var(--tinta); box-shadow: inset 0 -2px 0 var(--ouro); }
-.gravura .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: 0.45rem; }
+.gravura .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: var(--espaco-grupo); }
 .gravura .inventario .inv-celula {
-  display: grid; justify-items: center; align-content: start; gap: 0.3rem; width: 100%; height: 100%; min-height: 6.2rem; padding: 0.45rem 0.25rem;
+  display: grid; justify-items: center; align-content: start; gap: var(--espaco-minimo); width: 100%; height: 100%; min-height: 6.2rem; padding: var(--espaco-grupo) var(--espaco-minimo);
   border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); color: var(--tinta);
   letter-spacing: 0; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
@@ -1780,7 +1780,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .inventario .inv-celula[aria-pressed="true"] { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro); transform: translateY(-1px); }
 .gravura .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
 .gravura .inv-celula .inv-icone { width: 1.8rem; height: 1.8rem; }
-.gravura .inv-qtd { position: absolute; right: -0.35rem; bottom: -0.35rem; min-width: 1.4rem; padding: 0 0.2rem; background: var(--tinta); color: var(--papel); font: 700 var(--fs-min)/1.4 var(--texto); text-align: center; }
+.gravura .inv-qtd { position: absolute; right: -0.35rem; bottom: -0.35rem; min-width: 1.4rem; padding: 0 var(--espaco-minimo); background: var(--tinta); color: var(--papel); font: 700 var(--fs-min)/1.4 var(--texto); text-align: center; }
 .gravura .inv-celula-nome {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   font: 400 var(--fs-min)/1.2 var(--texto); text-align: center; overflow-wrap: anywhere;
@@ -1788,14 +1788,14 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 
 /* ---------- Celular: detalhes numa folha que sobe de baixo ---------- */
 @media (max-width: 40rem) {
-  .gravura .inv-palco { grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem; padding: 0.5rem 0.3rem; }
+  .gravura .inv-palco { grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem; padding: var(--espaco-grupo) var(--espaco-minimo); }
   .gravura .inv-figura { max-height: 17rem; }
   .gravura .inventario .inv-espaco { min-height: 3.1rem; }
   .gravura .inv-espaco-rotulo { font-size: var(--fs-min); }
   .gravura .inventario[data-selecionado="true"] { padding-bottom: 55vh; }
   .gravura .inventario[data-selecionado="true"] .inv-detalhes:not([data-vazio="true"]) {
     position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; max-height: 62vh; overflow-y: auto; overscroll-behavior: contain;
-    padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
+    padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
     box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%); background-color: var(--papel); background-image: var(--grao);
     animation: inv-folha 220ms ease-out;
   }
