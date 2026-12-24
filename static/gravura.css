@@ -974,24 +974,24 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
    ===================================================================== */
 dialog.perfil {
   width: min(40rem, calc(100% - 1rem)); max-width: none; max-height: calc(100dvh - 1rem);
-  padding: 1.25rem 1.25rem 1.5rem; border: 1px solid var(--filete);
+  padding: 1.25rem 1.25rem var(--espaco-largo); border: 1px solid var(--filete);
   background-color: var(--papel); background-image: var(--grao); color: var(--tinta);
   font: 400 var(--fs-lg)/1.5 var(--texto);
 }
 dialog.perfil::backdrop { background: rgb(27 18 10 / 65%); }
 dialog.perfil[data-moldura="ouro"] { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro); }
 dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 0 0 0 1px var(--carmim); }
-.perfil .perfil-cabecalho { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: start; padding-bottom: 0.75rem; border-bottom: 1px solid var(--filete); }
+.perfil .perfil-cabecalho { display: grid; grid-template-columns: auto 1fr auto; gap: var(--espaco-amplo); align-items: start; padding-bottom: var(--espaco); border-bottom: 1px solid var(--filete); }
 .perfil .perfil-cabecalho h2 { margin: 0; font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.05 var(--titulo); }
 .perfil .perfil-titulo { margin: 0; font: italic var(--fs-md)/1.3 var(--titulo-italico); color: var(--carmim); }
 .perfil .perfil-cabecalho > button { margin: 0; border-color: transparent; color: var(--tinta-suave); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
-.perfil section { padding: 0.75rem 0; border-bottom: 1px solid var(--filete); }
-.perfil section > h3 { margin: 0.2rem 0 0.4rem; font: 400 var(--fs-xl)/1.2 var(--titulo); }
-.perfil .perfil-numeros { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0; }
+.perfil section { padding: var(--espaco) 0; border-bottom: 1px solid var(--filete); }
+.perfil section > h3 { margin: var(--espaco-minimo) 0 var(--espaco-compacto); font: 400 var(--fs-xl)/1.2 var(--titulo); }
+.perfil .perfil-numeros { display: grid; grid-template-columns: auto 1fr; gap: var(--espaco-minimo) var(--espaco-amplo); margin: 0; }
 .perfil .perfil-numeros dt { color: var(--tinta-suave); font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; }
 .perfil .perfil-numeros dd { margin: 0; font-variant-numeric: lining-nums; }
-.perfil .conquistas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
-.perfil .conquista { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; padding: 0.45rem 0 0.45rem 0.7rem; border-left: 1px solid var(--filete); }
+.perfil .conquistas { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espaco-compacto); }
+.perfil .conquista { display: grid; grid-template-columns: 1fr auto; column-gap: var(--espaco); padding: var(--espaco-grupo) 0 var(--espaco-grupo) var(--espaco); border-left: 1px solid var(--filete); }
 .perfil .conquista strong { font: 400 var(--fs-lg)/1.25 var(--titulo); }
 .perfil .conquista small { grid-column: 1 / -1; color: var(--tinta-suave); font-style: italic; }
 .perfil .conquista-raridade { font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
@@ -1000,14 +1000,14 @@ dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 
 .perfil .conquista[data-raridade="LENDARIA"] { border-left-color: var(--ouro); }
 .perfil .conquista[data-desbloqueada="true"] strong::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 0.8em; }
 .perfil .conquista[data-desbloqueada="false"] { opacity: 0.55; }
-.perfil .perfil-personagens { margin: 0; padding-left: 1.1rem; }
-.perfil #perfil-editar { padding-top: 0.75rem; }
+.perfil .perfil-personagens { margin: 0; padding-left: var(--espaco-amplo); }
+.perfil #perfil-editar { padding-top: var(--espaco); }
 .perfil #perfil-editar button[type="submit"] {
   border-color: var(--carmim); color: var(--carmim);
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
-  font: 400 var(--fs-lg)/1.2 var(--titulo); margin-top: 0.9rem;
+  font: 400 var(--fs-lg)/1.2 var(--titulo); margin-top: var(--espaco-amplo);
 }
-#lobby #ranqueada-ranking li.muted { list-style: none; margin-left: -1.4rem; }
+#lobby #ranqueada-ranking li.muted { list-style: none; margin-left: calc(-1 * var(--espaco-largo)); }
 
 /* =====================================================================
    PADRÕES DE COMPONENTE (design system da gravura)
