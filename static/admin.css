@@ -44,7 +44,7 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 var(--espaco-amplo) 2r
 .admin .status { white-space: nowrap; color: var(--sepia); }
 .admin .status.on { color: var(--tinta); font-weight: 600; }
 .admin span.status::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: var(--espaco-compacto); border: 1px solid var(--filete); vertical-align: 0.05em; }
-.admin span.status.on::before { background: #3f7d3a; border-color: #3f7d3a; }
+.admin span.status.on::before { background: var(--fixo-verde-folha); border-color: var(--fixo-verde-folha); }
 .admin .filtros .so-celular { display: none; }
 /* Até 768 px a tabela vira cartões: com todas as colunas ela passava da tela (rolagem horizontal). */
 .admin #contas-painel { max-width: 100%; overflow-x: auto; }
@@ -70,7 +70,7 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 var(--espaco-amplo) 2r
 .admin .vida-linha.presa .vida-num { color: var(--carmim); font-weight: 600; }
 .admin .vida-missao button, .admin .reset-todos button, .admin dialog.confirmar-reset button { font: 400 var(--fs-base)/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: var(--espaco-minimo) var(--espaco); min-height: 2.75rem; }
 .admin .reset-todos { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); align-items: center; margin: 0 0 var(--espaco); }
-.admin .resultado-reset { margin: 0 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid #3f7d3a; white-space: pre-line; }
+.admin .resultado-reset { margin: 0 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--fixo-verde-folha); white-space: pre-line; }
 .admin dialog.confirmar-reset { max-width: min(26rem, calc(100vw - 2rem)); border: 1px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: var(--espaco-amplo) var(--espaco-amplo); }
 .admin dialog.confirmar-reset h2 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: 0 0 var(--espaco-grupo); }
 .admin dialog.confirmar-reset .acoes-dialogo { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); justify-content: flex-end; }
@@ -109,7 +109,7 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 var(--espaco-amplo) 2r
   .caixa-teste { display: flex; align-items: center; gap: var(--espaco-compacto); min-height: 2.75rem; }
 tr.conta-teste td { opacity: 0.7; }
 .selo-pro { display: inline-block; padding: 0.05rem var(--espaco-grupo); border-radius: 999px; font-weight: 700;
-  background: #f5c542; color: #2a2100; }
+  background: var(--fixo-ouro-palido); color: var(--fixo-couro); }
 .marcar-teste { min-height: 2.75rem; }
 .admin .grafico-reservas, .admin .grafico-eixo { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
 .admin .grafico-reservas { height: 8rem; margin: var(--espaco-largo) 0 0; border-bottom: 1px solid var(--filete); }
