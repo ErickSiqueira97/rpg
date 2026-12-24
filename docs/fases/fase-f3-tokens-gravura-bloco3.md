@@ -29,8 +29,10 @@ Branch: `caju/f3-gravura-css-bloco3` (base `main` e6eb36cc, pós-#504). Sem push
 - [x] Passo 1 — stylelint antes (config da casa): arquivo **1.011** (896 espaço, 42 raio, 58 cor, 15 fonte);
       bloco 3 **330** (286 espaço, 28 raio, 16 cor, 0 fonte), igual ao mapa do bloco 2.
       `f3-gravura-provas/bloco3/stylelint-antes.json`.
-- [ ] Passo 2 — espaço, um commit por seção (16 seções).
-- [ ] Passo 3 — raio (só o valor igual a token) e cor S6 (ΔE00).
-- [ ] Passo 4 — stylelint depois.
+- [x] Passo 2 — espaço, um commit por seção: 15 commits (`557a6bf2` … `48981611`; Regressão no celular não tem valor
+      na escala), 271 declarações, 365 valores. Logs em `f3-gravura-provas/bloco3/logs/sec01…16.txt`.
+- [x] Passo 3 — raio: `e1dd335a` (`.inv-novo` 0,6rem → `--cartao-raio`). Cor S6: nada migra (ΔE00 5,2 e 4,0 > 3;
+      `de00.txt`). Fonte: o bloco já não tinha aviso.
+- [x] Passo 4 — stylelint depois: arquivo **758**, bloco 3 **77** (espaço 34, raio 27, cor 16).
 - [ ] Passo 5 — prints/A-B nas 3 telas, pytest focado, checadores (ramo × base), peso.
 - [ ] Passo 6 — `RESUMO.md` final.
