@@ -45,3 +45,12 @@ A meta foi medida numa carta de cada Via (as 10 e Qualquer Via), nas 5 vistas.
 - Prints de antes e depois, fora do repo: `~/workspace/orquestracao-claude/tmp-testes/arv-f6/{antes,depois}/`
   (`*-01-teia`, `*-01b-titulo` recorte do título, `*-02-carta-*`, `*-05-dons`, e `medidas.json`), nas vistas 360×640,
   412×892, 1366×768, 640×360 e 892×412. O script é `tmp-testes/arv-f6/medir.mjs`.
+
+## Ajuste da mesa no PR #484 (23/12, pós-revisão do Duet)
+
+- A revisão apontou o pior caso da meta como 4,29:1 (Sangue, 1366x768). A mesa RE-MEDIU com o mesmo roteiro
+  (`tmp-testes/arv-f6/medir.mjs`, servidor falso na branch): a 40% o pior caso é **4,90:1 (Aura, 1366x768)** e
+  Sangue marca 4,95:1 — o 4,29 era o valor de ANTES da correção (tabela acima). Medidas em `/tmp/med-40/`.
+- Mesmo assim, a pedido da revisão, a mistura desceu mais um passo: **40% → 35%** da Via em `.arv-carta-meta`.
+  Re-medido nas 5 vistas (`/tmp/med-35/`): pior caso **5,14:1 (Aura, 1366x768)**, Sangue 5,18:1, Engenho 5,32:1;
+  nas demais vistas o pior é 5,46:1. Todas as Vias acima do AA (4,5:1) com margem.
