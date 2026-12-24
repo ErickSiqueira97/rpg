@@ -714,7 +714,7 @@ export class Mesa3D {
   // ---- Lance Arcano (cosmético): arestas acesas, halo, um clarão único e rastro curto.
   // Só recursos do núcleo: LineSegments, MeshBasicMaterial aditivo, PointLight e Points.
   _prepararArcano(anim) {
-    const cor = new THREE.Color(anim.cor || "#f0a0a4"); // --fixo-rosa, igual ao ANIMACOES.arcano
+    const cor = new THREE.Color(anim.cor || "#a98bff");
     if (!this.arc) {
       this.arc = {
         arestas: new Map(),
