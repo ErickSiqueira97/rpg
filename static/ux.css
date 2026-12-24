@@ -2122,8 +2122,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(body, #_ #_ #_) .botao-contorno:hover:not(:disabled) { background: color-mix(in srgb, var(--carmim) 24%, var(--papel)); }
 :is(body, #_ #_ #_) .botao-icone:not(.fechar-x) {
   /* Sem display aqui: cada tela decide quando o terciário aparece (ex.: "‹ Heróis" só no celular). */
-  align-items: center; justify-content: center; gap: 0.3rem; min-width: var(--toque); min-height: var(--toque);
-  margin: 0; padding: 0 0.5rem; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none;
+  align-items: center; justify-content: center; gap: var(--espaco-minimo); min-width: var(--toque); min-height: var(--toque);
+  margin: 0; padding: 0 var(--espaco-grupo); border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none;
   color: var(--tinta); font: 400 var(--fs-md)/1 var(--titulo); text-decoration: none; cursor: pointer;
 }
 :is(body, #_ #_ #_) :is(#duelo-voltar, .amigo-mais > summary.botao-icone):not([hidden]) { display: inline-flex; }
@@ -2140,7 +2140,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 }
 /* Botões de marca: mesma altura e raio dos outros, a cor e o ícone da marca. */
 :is(body, #_ #_ #_) .botao-marca {
-  display: inline-flex; align-items: center; gap: 0.5rem; box-sizing: border-box; min-height: var(--botao-altura); padding: 0 1rem 0 0.8rem;
+  display: inline-flex; align-items: center; gap: var(--espaco-grupo); box-sizing: border-box; min-height: var(--botao-altura); padding: 0 var(--espaco-amplo) 0 var(--espaco);
   border-radius: var(--botao-raio); color: #fff; border: 1px solid transparent; box-shadow: var(--sombra-botao);
   font: 400 var(--fs-md)/1 var(--titulo); letter-spacing: 0.04em; text-decoration: none;
 }
@@ -2154,9 +2154,9 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 /* "‹ Heróis", "‹ Início": terciário com a seta desenhada. */
 #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar > span { font-size: var(--fs-md); line-height: 1; }
 /* O Início da mesa saiu daqui (mesa espelho, 22/12): é o mesmo botão de texto do Início da missão. */
-:is(body, #_ #_ #_) #duelo-voltar { justify-self: start; padding-right: 0.8rem; }
+:is(body, #_ #_ #_) #duelo-voltar { justify-self: start; padding-right: var(--espaco); }
 /* Render-se: botão secundário isolado, fora do parágrafo das regras. */
-.duelo-render-linha { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
+.duelo-render-linha { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); margin: var(--espaco-grupo) 0 0; }
 .duelo-render-linha[hidden], .duelo-render-linha > button[hidden] { display: none; }
 /* Treino jogável (P0): na mesa do treino só as cartas jogam (nada passa pela IA), então o campo de texto, a dica,
    o "Enviar jogada" e a Ficha do duelo saem; o rótulo das cartas perde o "(preenchem o campo…)". */
@@ -2193,19 +2193,19 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby .carta-capa > .carta-rank::after {
   inset: 3px; background: linear-gradient(160deg, color-mix(in srgb, var(--rank-cor) 70%, #fff) 0%, var(--rank-cor) 55%, color-mix(in srgb, var(--rank-cor) 70%, #000) 100%);
 }
-#lobby .carta-capa > .carta-status { border-radius: 999px; padding: 0.2rem 0.6rem; }
+#lobby .carta-capa > .carta-status { border-radius: 999px; padding: var(--espaco-minimo) var(--espaco-grupo); }
 @media (max-width: 40rem) { #lobby .carta-capa > .carta-rank { width: 2.8rem; height: 2.8rem; font-size: var(--fs-2xl); } }
 
 /* Abas internas em pílula com ícone (B5): hub (Mochila, Técnicas, Missão), Loja e Perfil. */
 .aba-icone { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 #lobby #hub > .abas-pilula.hub-barra, #loja-dialog .loja-abas.abas-pilula, #perfil-dialog .perfil-abas.abas-pilula {
-  display: flex; flex-wrap: nowrap; justify-content: stretch; gap: 0.25rem; margin-inline: 0; padding: 0.25rem; overflow: visible;
+  display: flex; flex-wrap: nowrap; justify-content: stretch; gap: var(--espaco-minimo); margin-inline: 0; padding: var(--espaco-minimo); overflow: visible;
   border: 1px solid var(--filete); border-radius: 999px; background: color-mix(in srgb, var(--tinta) 5%, var(--papel));
   -webkit-mask-image: none; mask-image: none;
 }
 #lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao), #loja-dialog .loja-abas.abas-pilula > [role="tab"], #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] {
-  flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; min-height: var(--toque);
-  margin: 0; padding: 0 0.6rem; border: 0; border-radius: 999px; background: transparent; box-shadow: none;
+  flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-compacto); min-width: 0; min-height: var(--toque);
+  margin: 0; padding: 0 var(--espaco-grupo); border: 0; border-radius: 999px; background: transparent; box-shadow: none;
   color: var(--tinta-suave); font: 600 var(--fs-base)/1.1 var(--texto); letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap;
 }
 #lobby #hub > .abas-pilula.hub-barra [role="tab"][hidden], #loja-dialog .loja-abas.abas-pilula > [role="tab"][hidden] { display: none; }
@@ -2219,7 +2219,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
    (abre a folha), não aba: fica fora do role="tablist" (as setas do teclado só passam pelas abas), mas na mesma pílula.
    A lista de abas cresce 2 e a Ficha 1; com a base da lista igual ao vão interno, os três ficam com a mesma largura. */
 #lobby #hub > .abas-pilula.hub-barra > .hub-barra-abas {
-  display: flex; flex: 2 1 0.25rem; flex-wrap: nowrap; gap: 0.25rem; min-width: 0; margin: 0; padding: 0; border: 0;
+  display: flex; flex: 2 1 0.25rem; flex-wrap: nowrap; gap: var(--espaco-minimo); min-width: 0; margin: 0; padding: 0; border: 0;
 }
 /* Sem padding lateral: ele entraria na base do flex e a Ficha sairia mais larga que as abas (o rótulo já é centrado). */
 #lobby #hub > .abas-pilula.hub-barra :is([role="tab"], .hub-barra-acao) { padding-inline: 0; }
@@ -2231,8 +2231,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
    as linhas são 4 + 3 do 360 ao 640; no 360 a primeira linha pede ~309 de 318 px. */
 @media (max-width: 40rem) {
   #loja-dialog .loja-abas.abas-pilula { flex-wrap: wrap; border-radius: 1rem; }
-  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; flex-direction: column; gap: 0.1rem; min-width: calc((100% - 4 * 0.25rem) / 5 + 1px); min-height: var(--toque); padding: 0.2rem 0.2rem; border-radius: 0.75rem; font-size: var(--fs-sm); white-space: nowrap; }
-  #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] { padding: 0 0.3rem; font-size: var(--fs-sm); }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; flex-direction: column; gap: 0.1rem; min-width: calc((100% - 4 * 0.25rem) / 5 + 1px); min-height: var(--toque); padding: var(--espaco-minimo) var(--espaco-minimo); border-radius: 0.75rem; font-size: var(--fs-sm); white-space: nowrap; }
+  #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] { padding: 0 var(--espaco-minimo); font-size: var(--fs-sm); }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] .aba-icone { display: none; }
 }
 /* Filtros da Loja → Visuais: quebram linha em vez de sumir para o lado. */
@@ -2267,10 +2267,10 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #duelo .aviso-turno strong { font-family: var(--texto); font-weight: 700; font-size: var(--fs-lg); }
 /* Sala de espera (21/12): no lugar do código, uma linha só com Copiar link, WhatsApp e Discord, iguais e em contorno
    (o anfitrião vê os três; o convidado, só o Discord, na linha inteira). "Começar" é o único botão cheio e o maior. */
-#grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+#grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; }
 :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; box-sizing: border-box; min-height: var(--botao-altura); margin: 0;
-  padding: 0.2rem 0.5rem; background: transparent; color: var(--tinta); border-color: var(--fixo-verde); box-shadow: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-grupo); box-sizing: border-box; min-height: var(--botao-altura); margin: 0;
+  padding: var(--espaco-minimo) var(--espaco-grupo); background: transparent; color: var(--tinta); border-color: var(--fixo-verde); box-shadow: none;
   font-size: var(--fs-base); line-height: 1.1; text-align: center; }
 :is(body, #_ #_ #_) .saguao-convites > .botao-marca.saguao-discord { border-color: var(--fixo-anil); }
 :is(body, #_ #_ #_) .saguao-convites > .botao-contorno.saguao-copiar-link { border-color: var(--tinta); font-family: var(--titulo); letter-spacing: 0.04em; text-transform: none; }
@@ -2278,21 +2278,21 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 .saguao-convites > [hidden] + [hidden] + a { grid-column: 1 / -1; }
 :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { width: 100%; min-height: 3.5rem; margin: 0; font-size: var(--fs-2xl); }
 @media (max-width: 30rem) {
-  :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) { gap: 0.35rem; padding-inline: 0.3rem; font-size: var(--fs-sm); letter-spacing: 0; }
+  :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) { gap: var(--espaco-compacto); padding-inline: var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0; }
 }
 /* 360×640: a sala mais junta, para "Começar" aparecer sem rolar. */
 @media (max-width: 30rem) and (max-height: 42rem) {
   #grupo-mesa:has(#grupo-preparo:not([hidden])) .grupo-marcos { margin: 0; }
-  #grupo-mesa #grupo-preparo { gap: 0.35rem; }
+  #grupo-mesa #grupo-preparo { gap: var(--espaco-compacto); }
   #grupo-preparo #grupo-preparo-texto { font-size: var(--fs-sm); line-height: 1.25; }
   :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { min-height: 3.1rem; }
 }
 #grupo-mesa #grupo-preparo #saguao-chat > summary::before { content: none; display: none; }
 /* Ficha do herói da mesa (static/perfis.js): retrato ao lado do texto, sem moldura em volta. */
 .heroi-mesa > .retrato { width: 100%; margin: 0; }
-.folha-heroi .stat-tiles + .saguao-botoes { margin-top: 0.75rem; }
-.heroi-mesa { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; margin-bottom: 0.9rem; }
-.heroi-mesa p { margin: 0 0 0.4rem; overflow-wrap: anywhere; }
+.folha-heroi .stat-tiles + .saguao-botoes { margin-top: var(--espaco); }
+.heroi-mesa { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--espaco-amplo); align-items: center; margin-bottom: var(--espaco-amplo); }
+.heroi-mesa p { margin: 0 0 var(--espaco-compacto); overflow-wrap: anywhere; }
 .heroi-mesa .heroi-mesa-conceito { color: var(--tinta-suave); font-style: italic; }
 
 /* =====================================================================
