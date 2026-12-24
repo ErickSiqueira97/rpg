@@ -55,5 +55,11 @@ Branch `caju/f4-brilho-mola`, criada da main `88792a4d` (#492). Conta 3, 24/12/2
   O glow que o detector vê nela vem de `mesa/mesa.css:52` (`.mesa-2d-dado.destaque`, o dado 2D do
   aparelho sem WebGL): é destaque do resultado do dado, não halo de seleção, então ficou fora da decisão.
   Vai para o RESUMO como resíduo.
-- [ ] 7. Provas: prints antes/depois, axe, stylelint, testes da vizinhança, ruff + catraca.
-- [ ] 8. RESUMO.md.
+- [x] 7. Provas (`~/workspace/orquestracao-claude/f4e-provas/`): 27 prints antes (base 88792a4d) e 27 depois nas 3 telas,
+  com as medidas computadas; checar-ci com axe 239 OK / 0 FALHA (igual à base); testes de tela do job do CI com 0 FALHA;
+  stylelint de tokens igual à base nos 5 CSS; ruff limpo; catraca verde; pytest da vizinhança 1862 passed.
+  Impeccable estático 36 → 28 (pulsing-dot 4 → 0, side-tab 1 → 0, bounce 8 → 5, só cerimônia). **Correção do passo 6:**
+  o glow #a8822a de `ancora.html` e das páginas estáticas não sumiu do relatório. O detector mostra um glow por página
+  e o seguinte da fila é `gravura.css:3245`, o nó "pronto" da trilha antiga de técnicas (só com `FEATURE_ARVORE=0`),
+  que não é seleção: ficou fora e está nomeado no RESUMO.
+- [x] 8. RESUMO.md: passos, vereditos, provas com números, resíduos e divergências.
