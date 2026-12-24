@@ -59,20 +59,22 @@ def test_critico_cortado_pelo_teto_a_mesa_de_dados_diz_teto_e_nao_resistencia(mo
     assert 17 - world["vida"] == 10, linhas  # o motor corta: o herói leva 10, não 18
     assert g["danoConta"]["bruto"] == 18 and g["danoConta"]["final"] == 10
     assert g["danoConta"]["teto"] is True and g["danoConta"]["antesDoTeto"] == 18
+    assert "= 18 → 10 (teto do golpe)" in g["conta"], g["conta"]
+    assert "resistência" not in g["conta"], g["conta"]
 
 
 def test_golpe_dentro_do_teto_nao_ganha_marca(monkeypatch):
     _no_maximo(monkeypatch)
     world, _l, g = _golpe(_correntado_da_mesa(), vida_max=40)  # teto 24: o 18 passa inteiro
     assert 40 - world["vida"] == 18
-    assert "teto" not in g["danoConta"]
+    assert "teto" not in g["danoConta"] and "→" not in g["conta"], g["conta"]
 
 
 def test_sem_a_flag_da_mesa_nao_ha_teto_na_conta(monkeypatch):
     _no_maximo(monkeypatch)
     world, _l, g = _golpe(_correntado_da_mesa(), vida_max=17, extra={"tetoGolpe": 0})
     assert 17 - world["vida"] == 17  # 18 no herói de 17: cai (fora do Krampus não há teto)
-    assert "teto" not in g["danoConta"]
+    assert "teto" not in g["danoConta"] and "teto" not in g["conta"]
 
 
 def test_resistencia_e_teto_no_mesmo_golpe_aparecem_os_dois(monkeypatch):
@@ -85,3 +87,4 @@ def test_resistencia_e_teto_no_mesmo_golpe_aparecem_os_dois(monkeypatch):
     world, linhas, g = _golpe(forte, vida_max=17)
     assert 17 - world["vida"] == 10, linhas  # 100 → 50 (resistência) → 10 (teto)
     assert g["danoConta"]["teto"] is True and g["danoConta"]["antesDoTeto"] == 50
+    assert "= 100 → 10 (resistência e teto do golpe)" in g["conta"], g["conta"]

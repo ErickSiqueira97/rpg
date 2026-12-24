@@ -135,6 +135,16 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
     return ORIGENS.get(origem, ("Rolagem", "jogador"))
 
 
+def _motivo_do_corte(dano: dict, bruto: int) -> str:
+    """Por que o total do dado não é o dano: a resistência, o teto do golpe da mesa (o Krampus) ou os dois."""
+    if not dano.get("teto"):
+        return "resistência/vulnerabilidade"
+    antes = int(dano.get("antesDoTeto") or bruto)
+    if antes < bruto:
+        return "resistência e teto do golpe"
+    return "vulnerabilidade e teto do golpe" if antes > bruto else "teto do golpe"
+
+
 def _conta_do_dano(dados: list[dict], dano: dict) -> str:
     """"1d6+3 = 6 contundente (dado: 3)", com a resistência quando ela muda o total. Antes era "D6 3 + modificador
     3 = 6", que no celular se lia "D63" (playtest de 15/12)."""
@@ -149,7 +159,7 @@ def _conta_do_dano(dados: list[dict], dano: dict) -> str:
     tipo = str(dano.get("tipo") or "").strip()
     texto += f" = {bruto}"
     if final != bruto:
-        texto += f" → {final} (resistência/vulnerabilidade)"
+        texto += f" → {final} ({_motivo_do_corte(dano, bruto)})"
     texto += f" {tipo}" if tipo else ""
     valores = [str(d["valor"]) for d in dados]
     return texto + f" ({'dado' if len(valores) == 1 else 'dados'}: {' e '.join(valores)})"
