@@ -3,13 +3,17 @@
 // Plano e decisões: docs/ux/hub-tecnicas.md. A moldura é a mesma do inventário (P.medalha, ART-BIBLE).
 // Nada aqui decide regra: números, estados e limites vêm prontos de estado_tecnicas (app/techniques.py).
 (function () {
+  // Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+  function rotuloRunas(n) {
+    return n + (Number(n) === 1 ? " Runa" : " Runas");
+  }
   const NS = "http://www.w3.org/2000/svg";
   const P = () => window.rpgInventario.pecas;
 
   // ------------------------------------------------------------------ textos fixos
   const SELO_ESTADO = {
     preparada: "No deck", aprendida: "Aprendida", descoberta: "Descoberta",
-    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho", outra_via: "Outra Via",
+    bloqueada: "Bloqueada", sem_pergaminho: "Não aprendida", outra_via: "Outra Via",
   };
   const FILTROS = [["todas", "Todas"], ["espadas", "Ataque"], ["paus", "Defesa"], ["ouros", "Magia"], ["copas", "Suporte"]];
   const ORDEM_ESTADO = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3, sem_pergaminho: 4 };
@@ -256,10 +260,10 @@
     partes.forEach(([t, forte]) => { if (t) p.append(forte ? html("b", null, t) : document.createTextNode(t)); });
     return p;
   }
-  // Destaca dados e números de uma descrição solta do catálogo ("+5 na CA", "2d6 + Essência").
+  // Destaca dados e números de uma descrição solta do catálogo ("+5 na defesa", "2d6 + Essência").
   function destacar(texto) {
     const partes = [];
-    const re = /(\d+d\d+(?:\s*\+\s*(?:mod|\d+|[A-ZÁ-Ú][a-zà-ú]+))?|[+-]\d+ na CA)/g;
+    const re = /(\d+d\d+(?:\s*\+\s*(?:bônus|\d+|[A-ZÁ-Ú][a-zà-ú]+))?|[+-]\d+ na defesa)/g;
     let ultimo = 0;
     let m;
     while ((m = re.exec(texto))) {
@@ -535,8 +539,8 @@
       const base = no.id ? porId(dados, no.id) : null;
       const alvo = base || { id: "", nome: no.nome, raridade: no.raridade, naipe: no.naipe, arte: null, situacao: no.situacao };
       const nivel = no.situacao === "pronto" ? "nível " + (no.nivel || 1) + " · pronta"
-        : no.situacao === "sem_pergaminho" ? "pergaminho" : "nível " + (no.nivel || 1);
-      const estadoFalado = { feito: "feita", pronto: "pronta para aprender", bloqueado: "bloqueada até o nível " + (no.nivel || 1), sem_pergaminho: "sem pergaminho" }[no.situacao];
+        : no.situacao === "sem_pergaminho" ? "na Árvore" : "nível " + (no.nivel || 1);
+      const estadoFalado = { feito: "feita", pronto: "pronta para aprender", bloqueado: "bloqueada até o nível " + (no.nivel || 1), sem_pergaminho: "não aprendida" }[no.situacao];
       const dentro = html(base ? "button" : "span", "tec-no-alvo");
       if (base) {
         dentro.type = "button";
@@ -627,7 +631,7 @@
           || (a.situacao === "pronto" ? -1 : 0) - (b.situacao === "pronto" ? -1 : 0) || a.circulo - b.circulo || a.nome.localeCompare(b.nome, "pt-BR"));
       corpo.replaceChildren();
       if (!lista.length) {
-        corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; pergaminhos achados no mundo revelam outras."));
+        corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; as outras se aprendem na Árvore."));
         return;
       }
       if (!vistas.length) corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca na sua Via."));
@@ -688,13 +692,13 @@
     const dados = r.dados ? r.dados.qtd + "d" + r.dados.lados : "";
     const linhas = [];
     if (r.rolagem === "ataque") {
-      linhas.push([["Ataque: "], ["d20 " + sinal(r.bonusAtaque), true], [" (" + r.atributoNome + " " + mod + ", proficiência +" + r.prof + ") contra a CA."]]);
+      linhas.push([["Ataque: "], ["d20 " + sinal(r.bonusAtaque), true], [" (" + r.atributoNome + " " + mod + ", proficiência +" + r.prof + ") contra a defesa."]]);
       linhas.push([["Acerto: "], [dados + " " + mod, true], [" de dano " + nomeDano(r.dano) + ". Crítico (20 natural) dobra os dados."]]);
     } else if (t.modo === "area") {
-      linhas.push([["Até " + r.alvos + " alvos fazem salvaguarda de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
+      linhas.push([["Até " + r.alvos + " alvos fazem resistência de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
       linhas.push([["Falhou: "], [dados + " " + mod, true], [" de " + nomeDano(r.dano) + ". Passou: metade."]]);
     } else if (r.rolagem === "salvaguarda") {
-      linhas.push([["O alvo faz salvaguarda de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
+      linhas.push([["O alvo faz resistência de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
       if (dados) linhas.push([["Falhou: também leva "], [dados, true], [" de " + nomeDano(r.dano) + "."]]);
     } else if (t.modo === "cura") {
       linhas.push([["Cura "], [dados + " " + mod, true], [" (" + r.atributoNome + ")."]]);
@@ -705,7 +709,7 @@
     if (!linhas.length) box.append(html("p", "tec-regra-linha", "Sem rolagem: o efeito descrito acima acontece."));
     if (r.dados) {
       const fila = html("div", "tec-regra-dados");
-      if (r.rolagem === "ataque") fila.append(dadoDesenhado(20, "20"), html("span", "tec-regra-op", sinal(r.bonusAtaque) + " contra a CA"));
+      if (r.rolagem === "ataque") fila.append(dadoDesenhado(20, "20"), html("span", "tec-regra-op", sinal(r.bonusAtaque) + " contra a defesa"));
       for (let i = 0; i < Math.min(r.dados.qtd, 8); i += 1) fila.append(dadoDesenhado(r.dados.lados, String(r.dados.lados)));
       const fixo = r.somaMod ? r.mod : r.fixo;
       if (fixo) fila.append(html("span", "tec-regra-op", sinal(fixo)));
@@ -732,7 +736,7 @@
     }
     if (t.fonte === "pergaminho") {
       const estudado = t.estado !== "sem_pergaminho";
-      item(estudado, estudado ? "Pergaminho estudado" : "Pergaminho ainda não achado");
+      item(estudado, estudado ? "Já descoberta" : "Só se aprende na Árvore");
     }
     return ul;
   }
@@ -765,7 +769,7 @@
     }
     caixa.append(html("h4", "tec-rotulo", "Fonte"));
     caixa.append(html("p", "tec-det-texto", t.fonte === "pergaminho"
-      ? "Pergaminho: " + t.nome + (t.estado === "sem_pergaminho" ? " (ache e estude na mochila)" : " · já estudado")
+      ? "Árvore de Habilidades. O pergaminho dela é de uso único em missão e não ensina."
       : "Trilha da Via" + (t.viaNome ? " · " + t.viaNome : "")));
     const voto = ctx.controleVoto ? ctx.controleVoto(t) : null;
     if (voto) caixa.append(voto);
@@ -815,7 +819,7 @@
     const titulo = html("h4", "tec-rotulo", "Mestres");
     titulo.id = "tec-mestres-titulo";
     cab.append(titulo);
-    if (typeof ctx.acoes.runas === "number") cab.append(html("span", "tec-cab-nota", "você tem " + ctx.acoes.runas + " Runas"));
+    if (typeof ctx.acoes.runas === "number") cab.append(html("span", "tec-cab-nota", "você tem " + rotuloRunas(ctx.acoes.runas)));
     sec.setAttribute("aria-labelledby", titulo.id);
     sec.append(cab);
     // Um aviso só quando nenhuma aula cabe nas Runas (UX-3): antes eram 11 botões repetindo "Faltam N Runas".
@@ -825,7 +829,7 @@
     if (semRunas) {
       const menor = Math.min(...aulasAbertas.map((a) => a.preco));
       const aviso = html("p", "tec-aviso-runas");
-      aviso.append(html("span", null, "Faltam " + (menor - saldoRunas) + " Runas para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
+      aviso.append(html("span", null, "Faltam " + rotuloRunas((menor - saldoRunas)) + " para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
       if (typeof window.abrirLoja === "function") {
         const loja = botao("Ver Loja", "tec-ver-loja botao-contorno", () => window.abrirLoja());
         aviso.append(loja);
@@ -854,7 +858,7 @@
         // Sem Runas para a aula: o botão diz quanto falta e não treina (aria-disabled: continua no Tab para ser lido).
         const saldo = ctx.acoes.runas;
         const falta = !aula.jaTem && typeof saldo === "number" && saldo < aula.preco ? aula.preco - saldo : 0;
-        const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? aula.preco + " Runas" : "Faltam " + falta + " Runas") : "Treinar · " + aula.preco;
+        const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? rotuloRunas(aula.preco) : "Faltam " + rotuloRunas(falta)) : "Treinar · " + aula.preco;
         const b = botao(rotulo, "tec-botao tec-treinar botao-contorno", () => { if (!falta && !aula.jaTem && ctx.acoes.treinar) ctx.acoes.treinar(m.id, aula, nome); });
         b.disabled = !!aula.jaTem;
         if (falta) {
@@ -862,8 +866,8 @@
           b.dataset.falta = String(falta);
         }
         b.setAttribute("aria-label", aula.jaTem ? aula.nome + ": já aprendido"
-          : falta ? "Treinar " + aula.nome + " com " + nome + " custa " + aula.preco + " Runas: faltam " + falta + " Runas"
-          : "Treinar " + aula.nome + " com " + nome + " por " + aula.preco + " Runas");
+          : falta ? "Treinar " + aula.nome + " com " + nome + " custa " + rotuloRunas(aula.preco) + ": faltam " + rotuloRunas(falta)
+          : "Treinar " + aula.nome + " com " + nome + " por " + rotuloRunas(aula.preco));
         a.append(txt, b);
         aulas.append(a);
       });

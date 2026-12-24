@@ -41,7 +41,8 @@ def test_modais_em_tela_cheia_e_confirmacoes_de_baixo_no_celular():
     cheia = re.search(r"dialog\.perfil:not\(\.confirmar\):not\(\.loja\)\[open\] \{([^}]*)\}", css).group(1)
     assert "inset: 0" in cheia and "width: 100vw" in cheia and "100dvh" in cheia and "max-width: none" in cheia
     folha = re.search(r"dialog\.confirmar\[open\] \{([^}]*)\}", css).group(1)
-    assert "inset: auto 0 0 0" in folha and "width: 100vw" in folha and "border-radius: 0.9rem 0.9rem 0 0" in folha
+    assert "inset: auto 0 0 0" in folha and "width: 100vw" in folha
+    assert "--folha-raio: var(--raio, 8px)" in css and "border-radius: var(--folha-cantos)" in css
     assert "@keyframes ux-folha-sobe" in css
     # Os dois só valem no celular.
     assert css.index("@media (max-width: 40rem)") < css.index("dialog.perfil:not(.confirmar)")
@@ -70,14 +71,14 @@ def test_hud_desliza_e_respeita_menos_movimento():
     reduzido = css[css.index("@media (prefers-reduced-motion: reduce)"):]
     assert "transition: none" in reduzido.split("}")[0]
     js = _ler("app.js")
-    corpo = js[js.index("const anterior = hudAnterior[tipo];"):js.index("const hudAnterior = {};")]
+    corpo = js[js.index("const anterior = memoria[tipo];"):js.index("const hudAnterior = {};")]  # memoria = hudAnterior na missão
     assert "anterior / Math.max(1, maximo)" in corpo
     assert "requestAnimationFrame(() => requestAnimationFrame(" in corpo
 
 
 def test_status_do_jogo_ganha_linha_propria_no_topo():
     css = _ux5()
-    assert "body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css
+    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }" in css  # mesa espelho: a mesma barra na mesa
     assert re.search(r"#status:not\(:empty\) \{ flex: 1 0 100%; order: 3;", css)
 
 

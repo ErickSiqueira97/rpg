@@ -1,8 +1,8 @@
 """Árvore de Habilidades, Lote A1, PR2: campo `feature_arvore` no Settings e `aprendidas()` derivando da Árvore.
 
-Com a flag desligada (o padrão), `aprendidas()` é o `aprendidas_legado()` byte a byte. Com ela ligada, é
-`arvore.utilizaveis()`: a ficha migrada tem o mesmo conjunto utilizável (e o mesmo Ranking de Poder) e a ficha sem
-Árvore cai no mesmo caminho legado.
+Com a flag desligada (só pela válvula explícita, desde a virada do PR6), `aprendidas()` é o
+`aprendidas_legado()` byte a byte. Com ela ligada (o padrão), é `arvore.utilizaveis()`: a ficha migrada tem o
+mesmo conjunto utilizável (e o mesmo Ranking de Poder) e a ficha sem Árvore cai no mesmo caminho legado.
 """
 
 import pytest
@@ -87,11 +87,12 @@ def sem_env(monkeypatch):
 # ------------------------------------------------------------------ Settings
 
 
-def test_feature_arvore_nasce_desligada(sem_env):
-    assert Settings().feature_arvore is False
-    assert load_settings({}).feature_arvore is False
-    assert load_settings({"FEATURE_ARVORE": ""}).feature_arvore is False
-    assert arvore_ligada(load_settings({})) is False
+def test_feature_arvore_nasce_ligada_desde_a_virada(sem_env):
+    # A virada (PR6): sem a variável (ou vazia), a Árvore é o jogo. Desligar é explícito (teste do "resto", abaixo).
+    assert Settings().feature_arvore is True
+    assert load_settings({}).feature_arvore is True
+    assert load_settings({"FEATURE_ARVORE": ""}).feature_arvore is True
+    assert arvore_ligada(load_settings({})) is True
 
 
 @pytest.mark.parametrize("valor", ["1", "true", "TRUE", "sim", "yes", "on", " On "])
@@ -109,20 +110,29 @@ def test_arvore_ligada_honra_o_settings_acima_da_variavel(monkeypatch):
     assert arvore_ligada(Settings(feature_arvore=False)) is False
     monkeypatch.delenv("FEATURE_ARVORE")
     assert arvore_ligada(Settings(feature_arvore=True)) is True
-    # Sem Settings, a reserva continua sendo a variável (a mesma que o load_settings lê).
+    # Sem Settings, a reserva continua sendo a variável (a mesma que o load_settings lê):
+    # sem ela, a virada manda — ligada; com o desligar explícito, desligada.
+    assert arvore_ligada() is True
+    monkeypatch.setenv("FEATURE_ARVORE", "0")
     assert arvore_ligada() is False
 
 
 # ------------------------------------------------------------------ flag desligada = o jogo de hoje
 
 
+@pytest.fixture
+def desligada(monkeypatch):
+    # Desde a virada (PR6), sem a variável a Árvore está ligada: desligada é com o valor explícito.
+    monkeypatch.setenv("FEATURE_ARVORE", "0")
+
+
 @pytest.mark.parametrize("sheet", FICHAS_SEM_ARVORE)
-def test_flag_desligada_aprendidas_e_o_legado(sem_env, sheet):
+def test_flag_desligada_aprendidas_e_o_legado(desligada, sheet):
     assert aprendidas(sheet) == aprendidas_legado(sheet)
     assert aprendidas(sheet, Desligada()) == aprendidas_legado(sheet)
 
 
-def test_flag_desligada_ignora_a_arvore_mesmo_na_ficha_migrada(sem_env):
+def test_flag_desligada_ignora_a_arvore_mesmo_na_ficha_migrada(desligada):
     nova = ficha(arvore=arvore_nova())  # herói novo da Árvore: nada aceso
     assert aprendidas(nova) == aprendidas_legado(nova) and aprendidas(nova)
     migrada = migrar(wendel_like())["sheet"]

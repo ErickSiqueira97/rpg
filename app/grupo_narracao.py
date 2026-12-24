@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 import json
 import time
 from contextlib import asynccontextmanager
 
 from app.moderation import fade_to_black
 from app import caca, mesa_couraca, mesa_escala, mesa_missoes
-from app.engine import fuga
+from app.engine import apresentacao, fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
 from app.gate import GateFull, GateTimeout
@@ -33,6 +34,7 @@ from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, men
 from app.marco_acao import juntar_acoes
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
+from app.prosa_limpa import limpar_prosa
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -201,7 +203,7 @@ class NarracaoDaMesa:
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
-            texto = separar_nomes_colados(parsed.narrative.strip(), nomes_da_cena(mundo_antes, mundo, extras=tuple(
+            texto = separar_nomes_colados(limpar_prosa(parsed.narrative.strip(), mundo), nomes_da_cena(mundo_antes, mundo, extras=tuple(
                 f.name for f in fichas.values())))
             if moralizes(texto):
                 texto = strip_moralizing(texto)
@@ -239,6 +241,8 @@ class NarracaoDaMesa:
             from app.memory import sincronizar_presenca
 
             sincronizar_presenca(mundo, str(mundo_antes.get("local") or mundo_antes.get("lugar") or ""), patch, acoes_txt)
+            apresentacao.recuperar(mundo, self._narracoes_do_ato(grupo_id, int(dados.get("rodadaInicioAto") or 1)))
+            apresentacao.registrar(mundo, texto)  # quem a mesa acabou de ler pode virar sugestão
             mesa_couraca.depois_do_patch(mundo, dados, ato, nomes)  # o narrador não fura a couraça nem o Saco
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
@@ -414,8 +418,9 @@ class NarracaoDaMesa:
         modelo = dict(ato.invocado or _INVOCADO_SINO)
         anuncio = str(modelo.pop("anuncio", ""))
         modelo.pop("chamada", None)
-        mundo.setdefault("inimigos", []).append({
-            **modelo, "id": f"invocado_{dados['invocados']}", "vidaMax": modelo["vida"], "ativo": True, "frente": frente})
+        novo = {**modelo, "id": f"invocado_{dados['invocados']}", "vidaMax": modelo["vida"], "ativo": True, "frente": frente}
+        mesa_escala.nivelar_novo(mundo, novo)  # o eixo nível do ato (o Krampus): o reforço chega na medida da mesa
+        mundo.setdefault("inimigos", []).append(novo)
         onde = ("na " + nome_frente) if frente else "perto do grupo"
         return [anuncio.format(onde=onde)]
 
@@ -520,7 +525,7 @@ class NarracaoDaMesa:
             # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
             diamantes = int((pago.get("valores") or {}).get("diamantes") or 0)
-            ganhos = [linha_xp, f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
+            ganhos = [linha_xp, f"+{rotulo_runas(premio['runas'] + int((achado or {}).get('runas') or 0))}",
                       *([linha_diamantes({"valor": diamantes, "origem": ORIGEM_DIAMANTES["grupo"]})] if diamantes else []),
                       *[i["nome"] for i in itens_heroi], *([selo] if selo else []),
                       *([achado["nome"]] if achado and achado.get("nome") else [])]

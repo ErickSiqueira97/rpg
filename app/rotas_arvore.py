@@ -12,6 +12,9 @@
 
 Flag desligada: as três nem são registradas (`instalar` não faz nada), então respondem como qualquer rota que não
 existe — nada do jogo de hoje muda. Recusa do motor = 400 `arvore` com o motivo dele, sem mutar a ficha nem a carteira.
+
+PR6 (a virada): toda rota passa pela porta `garantir_arvore` — com a Árvore ligada, o herói sem Árvore migra
+na primeira visita (herança com teto max(PR + 11, 14); técnica sem nó vira Runas na carteira, uma vez só).
 """
 
 from __future__ import annotations
@@ -19,12 +22,64 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.engine import habilidades
 from app.rotas_comum import _body, _erro, _missao_ativa, _user
 from app.wallet import WalletError, chave_unica
 
 
 def _fechada() -> JSONResponse:
     return _erro(404, "nao_encontrado", "Rota não encontrada.")
+
+
+def garantir_arvore(c, user_id: str, character) -> None:
+    """A porta da virada (PR6): com a Árvore ligada, o herói que ainda não tem Árvore migra na primeira vez
+    que encosta numa rota dela — uma vez só. A conferência roda DENTRO da transação da casa
+    (`store.mutate_character`): quem já migrou não remigra. As Runas das técnicas sem nó na tabela são
+    creditadas na carteira com chave de idempotência (`migracao-arvore:<heroi>`), então nem uma corrida
+    entre dois pedidos paga duas vezes. Herói novo passa pela mesma porta: nasce com a Árvore apagada e os
+    pontos retroativos pra escolher."""
+    from app import arvore
+
+    if not c.settings.feature_arvore or character is None:
+        return
+    if arvore.tem_arvore(character.sheet or {}):
+        acertar_pergaminhos(c, user_id, character)
+        return
+    relatorio: dict = {}
+
+    def mudar(sheet, satchel):
+        if arvore.tem_arvore(sheet):
+            return {"ok": False}
+        resultado = arvore.migrar(sheet, satchel, c.clock())
+        sheet.clear()
+        sheet.update(resultado["sheet"])
+        satchel.clear()
+        satchel.update(resultado["satchel"])
+        relatorio.update(resultado["relatorio"])
+        return {"ok": True}
+
+    c.store.mutate_character(user_id, character.id, mudar)
+    runas = int(relatorio.get("runas") or 0)
+    if runas > 0:
+        c.store.wallet_apply("personagem", character.id, "runas", runas,
+                             reason="Migração para a Árvore de Habilidades: técnica sem nó virou Runas",
+                             source_type="migracao_arvore", source_id=character.id,
+                             key=f"migracao-arvore:{character.id}", now=c.clock())
+
+
+def acertar_pergaminhos(c, user_id: str, character) -> bool:
+    """Uma vez por herói com Árvore, fora de missão (a mochila da missão volta para a ficha no fim): a técnica
+    aprendida por pergaminho no sistema antigo continua dele. True = a ficha mudou e quem chama deve ler de novo."""
+    from app import arvore
+
+    if not c.settings.feature_arvore or not arvore.falta_acertar_pergaminhos(character.sheet or {}):
+        return False
+    if _missao_ativa(c.store, user_id, character.id):
+        return False
+    resultado, _ficha, _mochila = c.store.mutate_character(
+        user_id, character.id,
+        lambda sheet, satchel: arvore.acertar_pergaminhos_antigos(sheet, satchel, c.clock(), c.settings))
+    return bool(resultado.get("ok"))
 
 
 def _heroi(c, request: Request, character_id: str):
@@ -37,6 +92,7 @@ def _heroi(c, request: Request, character_id: str):
     character = c.store.get_character(user.id, character_id)
     if character is None:
         return None, _erro(404, "nao_encontrado", "Ficha não encontrada.")
+    garantir_arvore(c, user.id, character)
     return (user, character), None
 
 
@@ -45,7 +101,16 @@ def payload_arvore(c, user_id: str, character_id: str, alvo: str | None = None) 
 
     character = c.store.get_character(user_id, character_id)
     runas = c.store.wallet_balance("personagem", character_id, "runas", c.clock())
-    return estado_arvore(character.sheet or {}, character.attributes, runas, alvo)
+    sheet = character.sheet or {}
+    estado = estado_arvore(sheet, character.attributes, runas, alvo)
+    # O centro da teia é o retrato do herói (QA do Erick, 22/12): a mesma foto do topo da ficha — o envio dele, a
+    # gravura da raça ou, sem nenhuma, a inicial do nome (static/retrato.js decide, como no topo).
+    estado["heroi"] = {"nome": character.name, "retrato": sheet.get("retrato"),
+                       "racaId": str(sheet.get("racaId") or ""), "corpo": str(sheet.get("corpo") or "")}
+    # Os dons do herói (item 9 do QA, 22/12): as habilidades sem PE (classe, subclasse, nível, kit) ficam à vista em
+    # volta da foto, só leitura — nome, origem, o que faz e como usar. Não viram nó: o motor delas não muda.
+    estado["dons"] = habilidades.publicas(sheet)
+    return estado
 
 
 def _rota_estado(app, c) -> None:

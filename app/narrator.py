@@ -24,6 +24,7 @@ from app.llm import (
 )
 from app import diario_guilda, reputacao, retorno
 from app.moderation import fade_to_black
+from app.genero import ajustar as ajustar_genero
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
@@ -37,6 +38,7 @@ from app.progressao import contar_turno
 from app import echo as eco
 from app import memory as memoria
 from app import turno_etapas as etapas
+from app.engine import apresentacao
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.npcs import ocultar as npc_ocultar
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
@@ -247,7 +249,8 @@ class Narrator:
             yield GameEvent("erro", JA_COMECOU, 400)
             return
         mission = mission_by_id(memory.get("roteiroId"))
-        script_text = format_script(mission) if mission else ""
+        # O roteiro foi escrito para "o protagonista": com a heroína, o narrador o lê no feminino (reteste do Bambu).
+        script_text = ajustar_genero(format_script(mission), character.sheet) if mission else ""
         if memory["mundo"].get("campanha"):
             script_text += "\n" + formatar_campanha(memory["mundo"]["campanha"])
         player_text = None
@@ -265,7 +268,7 @@ class Narrator:
             player_text = TEXTO_ENCERRAR
             action = f"<acao_do_jogador>\n{player_text}\n</acao_do_jogador>"
         elif abertura:
-            action = opening_command(mission)
+            action = ajustar_genero(opening_command(mission), character.sheet)
         else:
             player_text = " ".join((texto or "").split())
             if not player_text:
@@ -492,6 +495,7 @@ class Narrator:
             if linhas_queda:
                 narrative = "\n".join([narrative, "", *linhas_queda])
                 yield GameEvent("troca", {"texto": narrative})
+            apresentacao.registrar(world, narrative)  # quem o jogador acabou de ler pode virar sugestão
             beat = etapas.beat_da_cena(parsed.beat, recusada, character.name, user.username)
             beat = diario_guilda.linha_do_resumo(beat, memory["mundo"], world)  # o motor decide como acabou
             summary = update_summary(memory["resumo"], beat, self.settings.summary_max_tokens)

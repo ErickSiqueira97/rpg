@@ -18,6 +18,7 @@ from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
 from app.db_esquema import ESQUEMA_BASE
 from app.db_target import resolve_database_target
+from app.engine import apresentacao
 from app.echo_store import EchoStoreMixin
 from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.carteira_store import CarteiraStoreMixin
@@ -28,6 +29,7 @@ from app.memory_store import MemoryStoreMixin
 from app.missions import mission_by_id
 from app.plans import trial_ends
 from app.story import Character
+from app.torre_store import TorreStoreMixin
 
 # Rodadas do PBKDF2-SHA256 para senha nova (recomendação OWASP de 2023). Cada hash grava as próprias rodadas;
 # o formato antigo, sem rodadas ("sal$hash"), foi feito com 60 mil e é refeito no próximo login certo.
@@ -112,7 +114,8 @@ class User:
     pro_ate: int = 0
 
 
-class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin):
+class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin,
+            TorreStoreMixin):
     def __init__(self, path: str, database_url: str | None = None):
         target = resolve_database_target(path, database_url)
         self._lock = threading.RLock()
@@ -143,6 +146,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 self._migrate_admin()
                 self._migrate_tempo_jogado()
                 self._migrate_robustez_rochoso()
+                self._migrate_torre()  # Torre Infinita (PR 02): migração versionada torre_v1
         except BaseException:
             self._db.close()
             raise
@@ -933,6 +937,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         payload["mensagens"] = [
             {"papel": item["role"], "texto": item["content"], "em": item["created_at"]} for item in ordered
         ]
+        apresentacao.recuperar(payload["mundo"], [m["content"] for m in messages if m["role"] == "narrator"])
         return payload
 
     def saga_memory(self, user_id: str, saga_id: str) -> dict | None:
@@ -950,6 +955,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
             ).fetchall()
         payload = self._saga_fields(row)
         payload["mensagens"] = [{"role": item["role"], "content": item["content"]} for item in messages]
+        apresentacao.recuperar(payload["mundo"], [m["content"] for m in messages if m["role"] == "narrator"])
         return payload
 
     def _saga_fields(self, row: sqlite3.Row) -> dict:

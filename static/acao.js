@@ -20,6 +20,7 @@
   function criarEnvioDeAcao(opcoes) {
     const { form, campo, botao, aviso } = opcoes;
     const outros = opcoes.outros || [];
+    const aoTravar = opcoes.aoTravar || null;
     const mesaPendente = opcoes.mesaPendente || (() => false);
     const chaveRascunho = opcoes.chaveRascunho || (() => "");
     const armazenamento = opcoes.armazenamento || null;
@@ -41,19 +42,7 @@
       let salvo = "";
       try { salvo = (chave && armazenamento && armazenamento.getItem(chave)) || ""; } catch (_e) { salvo = ""; }
       campo.value = salvo || reserva || "";
-      ajustarAltura();
       return campo.value;
-    }
-
-    // O campo cresce com o texto até 3 linhas; dali em diante rola por dentro.
-    function ajustarAltura() {
-      if (!campo.style) return;
-      campo.style.height = "auto";
-      const estilo = typeof getComputedStyle === "function" ? getComputedStyle(campo) : null;
-      const linha = estilo ? parseFloat(estilo.lineHeight) || 24 : 24;
-      const extra = estilo ? (parseFloat(estilo.paddingTop) || 0) + (parseFloat(estilo.paddingBottom) || 0) + (parseFloat(estilo.borderTopWidth) || 0) + (parseFloat(estilo.borderBottomWidth) || 0) : 0;
-      const alvo = Math.min(campo.scrollHeight || 0, linha * 3 + extra);
-      if (alvo > 0) campo.style.height = alvo + "px";
     }
 
     function mostrar(texto, tipo, tentar, rotuloTentar) {
@@ -79,9 +68,10 @@
       if (sim) botao.setAttribute("aria-busy", "true");
       else botao.removeAttribute("aria-busy");
       outros.forEach((outro) => { outro.disabled = sim; });
+      if (aoTravar) aoTravar(sim);
     }
 
-    async function enviar(payload) {
+    async function enviar(payload, doCampo = false) {
       if (mesaPendente()) {
         mostrar(DADO_PENDENTE, "dado");
         return false;
@@ -104,7 +94,6 @@
         // Só limpa se o campo ainda tem o que foi enviado: o que o jogador digitou depois fica.
         if (payload.texto && campo.value.replace(/[ \t]{2,}/g, " ").trim() === payload.texto) {
           campo.value = "";
-          ajustarAltura();
         }
         guardarRascunho();
         mostrar("");
@@ -113,8 +102,9 @@
       const mensagem = (resultado && resultado.mensagem) || "Não foi possível enviar a ação.";
       // A1 (Fase 0): recusa pelo termo de conduta. O botão diz o que faz: abre o termo e, aceito,
       // a mesma ação segue (o reenvio passa pelo modal de aceite).
+      // Se o envio veio do campo, relê o campo; se veio direto (sugestão, chip, mapa), reenvia o mesmo payload.
       const termo = resultado && resultado.codigo === "termo";
-      mostrar(mensagem, "erro", () => (payload.texto ? enviarDoCampo() : enviar(payload)), termo ? "Ler e aceitar o termo" : "");
+      mostrar(mensagem, "erro", () => (doCampo ? enviarDoCampo() : enviar(payload)), termo ? "Ler e aceitar o termo" : "");
       return false;
     }
 
@@ -127,17 +117,14 @@
         campo.focus();
         return Promise.resolve(false);
       }
-      return enviar({ texto });
+      return enviar({ texto }, true);
     }
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       enviarDoCampo();
     });
-    campo.addEventListener("input", () => {
-      guardarRascunho();
-      ajustarAltura();
-    });
+    campo.addEventListener("input", guardarRascunho);
     campo.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || event.shiftKey) return;
       event.preventDefault();
@@ -155,11 +142,10 @@
       if (pendente || aviso.dataset.tipo === "dado") mostrar("");
     }
 
-    // Sugestões e chips preenchem o campo por código: o rascunho e a altura acompanham.
+    // Sugestões e chips preenchem o campo por código: o rascunho acompanha.
     function preencher(texto) {
       campo.value = texto;
       guardarRascunho();
-      ajustarAltura();
     }
 
     return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar, dadoPendente, restaurarRascunho, preencher, guardarRascunho };

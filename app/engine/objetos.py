@@ -158,20 +158,23 @@ def processar(world: dict, action: str, turno: int = 0) -> list[str]:
         return linhas
     local = str(world.get("local") or world.get("lugar") or "")
     for objeto in objetos(world):
+        objeto.pop(_RECUSA, None)  # o veredito da entrega vale só para o turno em que o motor o deu
+    for objeto in objetos(world):
         if not citado(objeto, folded):
             continue
         largar = re.search(LARGAR, folded) and objeto.get("portador") == "protagonista"
         pegar = re.search(PEGAR, folded) and objeto.get("portador") != "protagonista" and not largar
         if largar:
             destino = local
-            entrega = re.search(r"\b(entrego|entregar)\b\s+\w+\s+(a|ao|para)\s+(\w+)", folded)
-            if entrega:
-                nome = next((n.get("nome") for n in world.get("npcs") or [] if isinstance(n, dict)
-                             and _fold(n.get("nome")).split()[0:1] == [entrega.group(3)]), "")
-                if nome and _npc_presente(world, nome):
-                    _mover(objeto, local=local, portador=nome, turno=turno)
-                    linhas.append(f"📦 Você entrega {objeto.get('nome')} a {nome}.")
-                    continue
+            if re.search(ENTREGAR, folded):
+                # Reteste do Bambu (22/12): "Entrego a caixa ao Elói sem abrir" não casava (a regra pedia uma palavra
+                # só entre o verbo e quem recebe) e caía no "deixa no chão": a caixa ficava na Escadaria. Entregar
+                # nunca larga o objeto: ou alguém presente o recebe, ou ele segue com o protagonista.
+                linhas.append(_entregar(world, objeto, folded, local, turno))
+                if objeto.get("portador") == "protagonista":
+                    # Não trocou de mãos: o veredito fica no objeto, e a conclusão o lê (entrega_recusada).
+                    objeto[_RECUSA] = {"turno": turno}
+                continue
             _mover(objeto, local=destino, portador="", turno=turno)
             linhas.append(f"📦 Você deixa {objeto.get('nome')} em {destino or 'o chão'}. Ele continua lá.")
         elif pegar:
@@ -189,6 +192,128 @@ def processar(world: dict, action: str, turno: int = 0) -> list[str]:
                 # Em ficção, sem o estado interno nem o lugar guardado (playtest da saga, 15/12).
                 linhas.append(f"📦 {_maiuscula(str(objeto.get('nome')))} não está ao seu alcance aqui.")
     return linhas
+
+
+ENTREGAR = r"\b(entrego|entregar|entregando)\b"
+_PREP = r"(?:a|ao|aos|as|para|pra|pro)\s+(?:(?:o|a|os|as|seu|sua)\s+)?"
+_LACRADO = r"\b(sem abri\w*|nao abr\w*|lacrad\w*|fechad\w*|intact\w*)\b"
+
+
+def _quem_recebe(objeto: dict, folded: str) -> str:
+    """A primeira palavra de quem recebe: "entrego a caixa ao Elói", "entrego ao Elói a caixa". Vazio: ninguém dito."""
+    texto = folded
+    for termo in sorted(termos(objeto), key=len, reverse=True):
+        texto = re.sub(r"\b" + re.escape(termo) + r"s?\b", " objeto ", texto)
+    achou = (re.search(r"\bentreg\w*\s+(?:(?:a|o|minha|meu|essa|esta|aquela)\s+)?objeto\b[^.!?;]{0,30}?\b" + _PREP
+                       + r"(?P<quem>\w{3,})", texto)
+             or re.search(r"\bentreg\w*\s+" + _PREP + r"(?P<quem>\w{3,})", texto))
+    quem = achou.group("quem") if achou else ""
+    return "" if quem == "objeto" else quem
+
+
+def _nomes(*textos: object) -> set[str]:
+    return {w for t in textos for w in re.findall(r"\w+", _fold(t)) if len(w) >= 3} - {"que", "dos", "das", "com"}
+
+
+# Quem recebe sem nome próprio: o chip do desfecho do Farol envia "Decido: entregar a caixa a quem a espera."
+_QUEM_ESPERA = frozenset({"quem", "destinatario", "destinataria", "dono", "dona"})
+
+
+def _nomes_da_pessoa(world: dict, nome: str) -> set[str]:
+    """Todos os nomes por que a pessoa presente responde: o da tela e, se ela é um ator, o codinome, a referência, os
+    termos e, só depois da revelação, o nome real ("Elói Varela, faroleiro e Guardião"). Antes, o nome real não vaza.
+
+    Reteste do Bambu (23/12): depois da revelação a tela mostra só "Elói Varela", e "entrego a caixa ao faroleiro" ou
+    "ao Guardião" respondia "Ninguém com esse nome está aqui" com ele presente e superado."""
+    from app.engine.identidade import nome_conhecido
+
+    nomes = _nomes(nome)
+    for ator in como_dict(world.get("segredos")).get("atores") or []:
+        if not isinstance(ator, dict) or _fold(nome) not in {_fold(nome_conhecido(ator)), _fold(ator.get("nomePublico"))}:
+            continue
+        nomes |= _nomes(ator.get("nomePublico"), ator.get("referencia"))
+        if ator.get("revelado"):
+            nomes |= _nomes(ator.get("nomeReal"), *(ator.get("termos") or []))
+    return nomes
+
+
+def _artigo(objeto: dict) -> str:
+    """"a" ou "o": declarado no objeto, ou pela primeira palavra do nome ("caixa de Maíra" → "a")."""
+    declarado = str(objeto.get("artigo") or "")
+    if declarado in {"a", "o"}:
+        return declarado
+    primeira = (_fold(objeto.get("nome")).split() or ["o"])[0]
+    return "a" if primeira.endswith(("a", "ao")) and not primeira.endswith(("ma", "pa")) else "o"
+
+
+def _entregar(world: dict, objeto: dict, folded: str, local: str, turno: int) -> str:
+    from app.engine import chefe as chefes
+    from app.engine.npcs import ator_do_inimigo
+
+    artigo = _artigo(objeto)
+    nome_obj = f"{artigo} {objeto.get('nome') or 'objeto'}"
+    segue = f"{'ela' if artigo == 'a' else 'ele'} segue com você"
+    quem = _quem_recebe(objeto, folded)
+    if not quem:
+        return f"📦 Entregar {nome_obj} a quem? Diga o nome: por enquanto, {segue}."
+    chefe = chefes.chefe_de_pe(world)
+    nomes_chefe: set[str] = set()
+    recusa_do_chefe = ""
+    if chefe is not None:
+        ator = ator_do_inimigo(world, chefe) or {}
+        nomes_chefe = _nomes(chefe.get("nome"), ator.get("nomePublico"), ator.get("referencia"),
+                             ator.get("nomeReal") if ator.get("revelado") else "")
+        # O chefe ainda é obstáculo: a caixa não troca de mãos antes de a questão entre os dois se resolver
+        # (conversa cara a cara ou luta). Depois, entregar a ele é a escolha final (app/story.py).
+        recusa_do_chefe = (f"📦 {chefes._nome_do_chefe(world, chefe)} não recebe {nome_obj} enquanto a questão entre "
+                           f"vocês não se resolve: {segue}.")
+        if quem in nomes_chefe:
+            return recusa_do_chefe
+    presentes = {n: _nomes_da_pessoa(world, n) for n in npcs_presentes(world)}
+    if quem in _QUEM_ESPERA:
+        # "A quem a espera": quem pode receber é quem está na cena e já não é obstáculo. Uma pessoa só, ela recebe;
+        # mais de uma, o jogador diz o nome; nenhuma, a caixa segue com ele (e o fim não fecha, app/story_progresso.py).
+        aptos = [n for n, nomes in presentes.items() if not nomes & nomes_chefe]
+        if not aptos:
+            obstaculo = any(nomes & nomes_chefe for nomes in presentes.values())
+            return recusa_do_chefe if obstaculo else f"📦 Não há ninguém aqui para receber {nome_obj}: {segue}."
+        if len(aptos) > 1:
+            return f"📦 Entregar {nome_obj} a quem? Aqui estão {', '.join(aptos)}: por enquanto, {segue}."
+        presente = aptos[0]
+    else:
+        presente = next((n for n, nomes in presentes.items() if quem in nomes), "")
+    if presente:
+        _mover(objeto, local=local, portador=presente, turno=turno)
+        lacrado = " sem abrir" if re.search(_LACRADO, folded) else ""
+        return f"📦 Você entrega {nome_obj}{lacrado} a {presente}."
+    return f"📦 Ninguém com esse nome está aqui para receber {nome_obj}: {segue}."
+
+
+_ENTREGA_NEGADA = r"\b(nao|nunca|sem|em vez de|ao inves de)\s+(?:\w+\s+)?entreg\w*"
+_RECUSA = "entregaRecusada"
+
+
+def entrega_recusada(world: dict, texto: str) -> dict | None:
+    """O objeto que o motor, neste turno, se recusou a entregar: o veredito que processar deixou nele.
+
+    "Ninguém com esse nome está aqui para receber a caixa" deixa a caixa com o protagonista. Essa entrega não
+    aconteceu e não decide o fim da missão (reteste do Bambu, 23/12: a missão concluiu e pagou com a caixa ainda nas
+    mãos da heroína). Lê o veredito do motor, não a posição da caixa: sem o motor ter julgado a entrega neste turno,
+    nada muda. None: não é entrega, ou ela aconteceu."""
+    folded = _fold(texto)
+    if not re.search(ENTREGAR, folded) or re.search(_ENTREGA_NEGADA, folded):
+        return None
+    turno = int(world.get("turnoAtual") or 0)
+    return next((o for o in objetos(world) if citado(o, folded) and isinstance(o.get(_RECUSA), dict)
+                 and o[_RECUSA].get("turno") == turno and o.get("portador") == "protagonista"), None)
+
+
+def abriu(objeto: dict, texto: str) -> bool:
+    """O jogador abriu o objeto neste turno: "abro a caixa", e não "entrego a caixa sem abrir"."""
+    dobrado = _fold(texto)
+    if not citado(objeto, dobrado) or re.search(_LACRADO, dobrado):
+        return False
+    return re.search(r"\b(abro|abrir|abrindo|arrombo|arrombar|quebro o lacre|rompo o lacre|forco a tampa)\b", dobrado) is not None
 
 
 def alcance_dialogo(world: dict, action: str) -> list[str]:

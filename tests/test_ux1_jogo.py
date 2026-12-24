@@ -103,12 +103,23 @@ def test_agir_dentro_do_campo_e_regra_vira_interrogacao():
     assert "#jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {\n  position: absolute;" in _ux()
 
 
+def test_caixa_de_acao_tem_tamanho_fixo_no_solo_no_grupo_e_no_duelo():
+    # 22/12: arrastado ou cheio de texto, o campo engolia a tela e escondia a história.
+    # A medida em tela (360, 412 e 1366) fica em scripts/ux/checar-caixa-acao.mjs.
+    solo = _ux().split("#jogo .acao-campo textarea, #jogo .acao-campo textarea:focus-visible {", 1)[1].split("}", 1)[0]
+    assert "min-height: var(--toque); height: var(--toque); max-height: var(--toque);" in solo and "resize: none" in solo
+    gravura = (STATIC / "gravura.css").read_text(encoding="utf-8")
+    assert ":is(#grupo-acao, #duelo-acao) textarea { height: 5.5rem; min-height: 0; resize: none; }" in gravura
+    acao = (STATIC / "acao.js").read_text(encoding="utf-8")
+    assert "style.height" not in acao and "scrollHeight" not in acao
+
+
 def test_abandonar_no_menu_mais_e_navegacao_igual_ao_saguao():
     html = _html()
     topo = html.split('<section id="jogo"', 1)[1].split("</header>", 1)[0]
     menu = topo.split('<details class="menu-mais jogo-menu">', 1)[1]
     assert 'id="abandonar"' in menu
-    assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in _ux()
+    assert "body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in _ux()  # mesa espelho: a mesma barra na mesa
 
 
 def test_missao_salva_tem_x_e_nao_reaparece_ao_voltar_pelo_inicio():
@@ -140,4 +151,4 @@ def test_diario_e_linha_do_tempo_sem_repetir_a_narracao():
 def test_npcs_em_chips_e_falar_so_para_quem_esta_na_cena():
     js = _app()
     assert 'item.className = "npc-chip";' in js
-    assert "if (!fora) {" in js and 'falar.textContent = "Falar";' in js
+    assert "if (!fora && npc.apresentado !== false) {" in js and 'falar.textContent = "Falar";' in js

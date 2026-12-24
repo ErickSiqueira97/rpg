@@ -9,6 +9,23 @@ import { tocar, configurarSom, somAtual, ouvirPrimeiroToque } from "./som.js";
 
 const MAX_POR_LANCE = 12;
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+// O alto-falante da voz do narrador (#voz-alternar): corpo, ondas (ligado) ou o X (mudo).
+function iconeSom(mudo) {
+  if (typeof document.createElementNS !== "function") return null; // DOM mínimo (testes): fica só o aria-label
+  const svg = document.createElementNS(SVG_NS, "svg");
+  const atributos = { viewBox: "0 0 24 24", width: "22", height: "22", fill: "none", stroke: "currentColor",
+    "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-linecap": "round", "aria-hidden": "true", focusable: "false" };
+  Object.entries(atributos).forEach(([k, v]) => svg.setAttribute(k, v));
+  const caminhos = ["M4 9h4l5-4v14l-5-4H4Z", mudo ? "M16 9l5 6M21 9l-5 6" : "M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"];
+  caminhos.forEach((d) => {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  });
+  return svg;
+}
+
 function no(tag, classe, texto) {
   const el = document.createElement(tag);
   if (classe) el.className = classe;
@@ -36,8 +53,11 @@ const DE_OUTRO = [
   [/^Seu dano$/, (n) => `Dano de ${n}`],
   [/^Sua técnica$/, (n) => `Técnica de ${n}`],
   [/^Sua reação(.*)$/, (n, resto) => `Reação de ${n}${resto}`],
-  [/^Sua salvaguarda$/, (n) => `Salvaguarda de ${n}`],
+  [/^Sua (?:resistência|salvaguarda)$/, (n) => `Resistência de ${n}`],
 ];
+// O alvo da rolagem na língua do jogador (ARV5): o contrato segue "CA"/"CD"; a tela diz "a defesa" ou "CD".
+const nomeDoAlvo = (alvo) => (alvo === "CA" ? "a defesa" : "CD");
+
 export function rotuloDeOutro(rotulo, nome) {
   if (!nome) return rotulo;
   for (const [padrao, troca] of DE_OUTRO) {
@@ -107,7 +127,7 @@ export function linhasDoResumo(r) {
   if (Array.isArray(r.golpes) && r.golpes.length > 1) {
     const linhas = r.golpes.map((g) => {
       const res = g.critico ? "Crítico" : g.resultado === "sucesso" ? "Acerto" : "Erro";
-      return `${g.rotulo}: d20 ${g.natural} → ${g.total} contra ${g.alvo || "CA"} ${g.cd} · ${res}` + (g.dano ? ` · dano ${g.dano}` : "");
+      return `${g.rotulo}: d20 ${g.natural} → ${g.total} contra ${nomeDoAlvo(g.alvo || "CA")} ${g.cd} · ${res}` + (g.dano ? ` · dano ${g.dano}` : "");
     });
     if (r.dano) linhas.push(`Dano total: ${r.dano}`);
     return linhas;
@@ -118,7 +138,9 @@ export function linhasDoResumo(r) {
   else linhas.push(`D20: ${r.natural}`);
   for (const m of r.modificadores || []) linhas.push(`${m.rotulo}: ${sinal(m.valor)}`);
   if (r.total != null) linhas.push(`Total: ${r.total}`);
-  if (r.cd != null && !r.efeito) linhas.push(`${r.alvo || "CD"}: ${r.cd}`);
+  // Contra o chefe sem o segredo só o 20 natural decide: a mesa diz a regra, não uma CD que não conta.
+  if (r.soNatural) linhas.push("Precisa: 20 natural (bônus e CD não contam)");
+  else if (r.cd != null && !r.efeito) linhas.push(`${r.alvo === "CA" ? "Defesa" : "CD"}: ${r.cd}`);
   if (r.resultado && !r.efeito) {
     let res = r.resultado === "sucesso" ? (r.alvo === "CA" ? "Acerto" : "Sucesso") : (r.alvo === "CA" ? "Erro" : "Falha");
     if (r.critico) res = "Crítico";
@@ -144,7 +166,7 @@ export function placarDoResumo(r) {
     else if (r.resultado === "sucesso") { veredito = ataque ? "Acerto" : "Sucesso"; tom = "sucesso"; }
     else { veredito = ataque ? "Erro" : "Falha"; tom = "falha"; }
   }
-  const contra = r.cd != null ? `contra ${r.alvo || "CD"} ${r.cd}` : "";
+  const contra = r.soNatural ? "precisa de 20 natural" : r.cd != null ? `contra ${nomeDoAlvo(r.alvo)} ${r.cd}` : "";
   const dano = r.dano ? `Dano ${r.dano}` : "";
   const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
   // Fase 0 (dado peça única): o número grande é a face do dado; o total vai na soma ao lado.
@@ -186,7 +208,7 @@ export function explicaResumo(etapa, resumo) {
 // sua, iniciativa de cada inimigo, quem começa, a sua ação e a de cada inimigo). Cada passo
 // ganha uma faixa de altura fixa acima da mesa:
 //   PASSO 6 DE 9 · Ataque de Goblin
-//   d20 + 3 → 9 + 3 = 12 contra CA 14 · Erro
+//   d20 + 3 → 9 + 3 = 12 contra a defesa 14 · Erro
 //   d6 + 2 → 5 de dano · PV 14 → 7
 // Todos os números vêm do servidor; aqui só se escreve a conta que ele já fechou.
 
@@ -252,7 +274,7 @@ export function placarDoInimigo(g) {
     numero: a.total,
     face: a.usado != null ? a.usado : a.total,
     soma: fecha ? (mod ? `${a.usado} ${comEspaco(mod)} = ${a.total}` : `${a.total}`) : "",
-    contra: a.ca != null ? `contra CA ${a.ca}` : "",
+    contra: a.ca != null ? `contra a defesa ${a.ca}` : "",
     veredito, tom, lado: "inimigo",
   };
 }
@@ -302,7 +324,7 @@ export function textoDoPasso(etapa, resumo, explica) {
     return { rotulo, antes: [c.formula], depois: [`${c.formula} → ${c.valor}`] };
   }
   if (explica) {
-    // Na faixa vai só o total ("d20 + 5 → 19 contra CA 15 · Acerto"): a soma fica no destaque.
+    // Na faixa vai só o total ("d20 + 5 → 19 contra a defesa 15 · Acerto"): a soma fica no destaque.
     const formula = formulaDaEtapa(etapa, resumo);
     const p = placarDoResumo(resumo);
     let fim = p ? String(p.numero) : "";
@@ -452,7 +474,11 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   const silencioso = () => somAtual().mudo || somAtual().volume <= 0;
   const marcarSom = () => {
     const mudo = silencioso();
-    som.textContent = mudo ? "🔇" : "🔊";
+    // Auditoria de UX (A04): o alto-falante é o mesmo SVG da voz do narrador (static/index.html, #voz-alternar),
+    // não o emoji de alto-falante. Tamanho e traço vão nos atributos do SVG, sem CSS novo.
+    const icone = iconeSom(mudo);
+    if (icone) som.replaceChildren(icone);
+    else som.textContent = "";
     som.setAttribute("aria-label", mudo ? "Som desligado. Ligar o som dos dados" : "Som ligado. Desligar o som dos dados");
     som.setAttribute("aria-pressed", String(!mudo));
     som.title = mudo ? "Ligar o som" : "Desligar o som";
@@ -810,6 +836,39 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     caixa.classList.add("mesa-jogo-fim");
   }
   return caixa;
+}
+
+// Um dado avulso, fora do turno (o dado de vida da subida de nível, static/vida-nivel.js): a MESMA mesa do jogo
+// (abrirMesa: 3D, ou o recuo 2D sem WebGL e com movimento reduzido), o mesmo visual e ritmo do perfil, o mesmo som e
+// o mesmo teto do lance da cena do turno, só sem a barra, a faixa e a lista do turno. Uma animação de dado só no jogo.
+// lancar(tipo, valor): o valor é o do servidor; a mesa só encena. O dado fica parado na mesa até fechar().
+export async function abrirLanceAvulso(area, opcoes = {}) {
+  if (opcoes.som) configurarSom(opcoes.som);
+  ouvirPrimeiroToque();
+  const mesa = await (opcoes.abrirMesa || abrirMesa)(area, {
+    tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito,
+    qualidade: "auto", ritmo: ritmoValido(opcoes.ritmo),
+  });
+  let pulou = false;
+  return {
+    modo: mesa.modo,
+    async lancar(tipo, valor) {
+      if (!pulou) tocar("rolarUm");
+      const lance = mesa.lancar([{ tipo, valor: Number(valor) }]);
+      if (pulou) mesa.pular();
+      await comTeto(lance, () => mesa.pular());
+    },
+    // Pular (ou fechar no meio): o dado assenta na hora, com o mesmo número.
+    pular() {
+      pulou = true;
+      try { mesa.pular(); } catch { /* mesa já fechada */ }
+    },
+    fechar() {
+      pulou = true;
+      try { mesa.pular(); } catch { /* idem */ }
+      mesa.fechar();
+    },
+  };
 }
 
 // HUD preso no alto (Vida/PE/XP da missão). Depois de rolar até o "Lançar o d20", a barra com o

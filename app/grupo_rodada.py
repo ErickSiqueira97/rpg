@@ -54,7 +54,8 @@ def juntar_diario(mundo: dict, diario: dict | None) -> None:
     novas = [str(p) for p in mundo.get("pistas") or []]
     mundo["pistas"] = [*[p for p in diario.get("pistas") or [] if p not in novas], *novas][-DIARIO_PISTAS:]
     conhecidos = {str(n.get("nome")).casefold() for n in mundo.get("npcs") or [] if isinstance(n, dict) and n.get("nome")}
-    antigos = [dict(n) for n in diario.get("npcs") or [] if isinstance(n, dict) and str(n.get("nome")).casefold() not in conhecidos]
+    # "recorrente": a mesa já o conhece de outra noite, então ele fica no painel mesmo antes de reaparecer na narração.
+    antigos = [{**n, "recorrente": True} for n in diario.get("npcs") or [] if isinstance(n, dict) and str(n.get("nome")).casefold() not in conhecidos]
     mundo["npcs"] = [*antigos, *(mundo.get("npcs") or [])]
 
 
@@ -179,6 +180,9 @@ class RodadaDaMesa:
         # A escala do tamanho do grupo (Fase 4.2+4.4, app/mesa_escala.py), antes dos Ecos, que já são um por herói.
         mesa_escala.aplicar(mundo, n, {f: sum(1 for h in herois.values() if h.get("local") == f) for f in frentes},
                             mesa_missoes.capanga(script.id))
+        # O eixo nível (só na mesa que declara a referência, o Krampus): depois da quantidade, antes dos Ecos.
+        escala_nivel = mesa_escala.aplicar_nivel(mundo, [int((fichas[u].sheet or {}).get("nivel") or 1) for u in ordem],
+                                                 ato.nivel_referencia, ato.teto_golpe)
         for uid, heroi in herois.items():
             caca.lembrar(self.db, uid, script.id, heroi)
         # Ecos pessoais: cada herói encontra os seus, na frente onde ele começa.
@@ -205,7 +209,8 @@ class RodadaDaMesa:
             dados["aliadosRestantes"] = sum(1 for uid in ordem for e in (dados.get("ecos") or {}).get(uid) or []
                                             if e.get("estado") == "perdoado")
         # "n" fica fixo no ato: quem sai no meio não muda o chefe, os reforços nem o prêmio.
-        mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes], "n": n}
+        mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes], "n": n,
+                          **escala_nivel}
         juntar_diario(mundo, dados.get(CAMPO_DIARIO))
         return mundo
 

@@ -18,6 +18,7 @@ from app.engine.sheet import (
     blank_sheet,
     grant_xp,
     hp_per_level,
+    rolar_vida_pendente,
 )
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -42,9 +43,22 @@ def test_subir_de_nivel_e_refazer_a_ficha_dao_o_mesmo_pv():
     ficha = blank_sheet("espadachim", ATTRS, level=1, race_id="rochoso")
     subiu = grant_xp(ficha, XP_BY_LEVEL[14], ATTRS["vigor"])
     assert subiu["nivel"] == 15
-    refeita = apply_sheet_traits({**subiu}, ATTRS)
-    assert subiu["vidaMax"] == refeita["vidaMax"] == blank_sheet("espadachim", ATTRS, level=15, race_id="rochoso")["vidaMax"]
-    assert make_profile("espadachim", ATTRS, 15, race_id="rochoso")["vidaMax"] == refeita["vidaMax"]
+    # 23/12: o PV dos níveis novos espera o jogador rolar o dado de vida; refazer a ficha não inventa esse PV.
+    assert subiu["vidaPendente"] == list(range(2, 16))
+    assert apply_sheet_traits({**subiu}, ATTRS)["vidaMax"] == subiu["vidaMax"] == ficha["vidaMax"]
+    rolou, ganhos = subiu, []
+    while rolou.get("vidaPendente"):
+        rolou, rolagem = rolar_vida_pendente(rolou, ATTRS["vigor"], "heroi-rochoso")
+        ganhos.append(rolagem)
+    assert [g["nivel"] for g in ganhos] == list(range(2, 16))
+    # A Robustez segue valendo só até o 10, agora somada à face rolada.
+    assert [g["robustez"] for g in ganhos] == [1] * 9 + [0] * 5
+    assert all(g["ganho"] == max(1, g["face"] + g["vigor"] + g["robustez"]) for g in ganhos)
+    refeita = apply_sheet_traits({**rolou}, ATTRS)
+    assert rolou["vidaMax"] == refeita["vidaMax"] == ficha["vidaMax"] + sum(g["ganho"] for g in ganhos)
+    # Sem rolagem (herói pronto, arena nivelada), a conta segue a média fixa de antes.
+    assert make_profile("espadachim", ATTRS, 15, race_id="rochoso")["vidaMax"] == blank_sheet(
+        "espadachim", ATTRS, level=15, race_id="rochoso")["vidaMax"]
 
 
 def test_ficha_antiga_perde_o_pv_a_mais_uma_vez_so():

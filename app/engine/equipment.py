@@ -356,7 +356,7 @@ CONJUNTOS: dict[str, Any] = {
         },
     },
     "vigilia_limiar": {"id": "vigilia_limiar", "pensadoPara": ["sombra", "cacador"], "nome": "Vigília do Limiar", "raridade": "raro",
-                       "descricao": "Peças das caçadas nas dungeons do Rasgo: para quem abre portas que não deviam existir.",
+                       "descricao": "Peças das caçadas nas masmorras do Rasgo: para quem abre portas que não deviam existir.",
                        "bonus": {2: [_per("investigacao")], 4: [_vant("percepcao")], 5: [{"tipo": "ca", "bonus": 1}]}},
     "passo_velado": {"id": "passo_velado", "pensadoPara": ["sombra"], "nome": "Passo Velado", "raridade": "incomum",
                      "descricao": "Roupas de quem entra sem bater e sai sem ser visto.",
@@ -823,7 +823,7 @@ def comparar(world: dict, item: dict, attributes: dict | None = None, sheet: dic
         antes = armor_class(atributos_com_itens(attributes, world), sheet, world)
         depois = armor_class(atributos_com_itens(attributes, hipotese), sheet, hipotese)
         if antes != depois or item["slot"] in {"armadura", "escudo"}:
-            linhas.append({"rotulo": "CA", "antes": str(antes), "depois": str(depois), "delta": depois - antes})
+            linhas.append({"rotulo": "Defesa", "antes": str(antes), "depois": str(depois), "delta": depois - antes})
     if item["slot"] in {"arma", "distancia"}:
         antes_txt = f"d{atual['dado']}" if atual and atual.get("dado") else "—"
         delta = _media_dado(item) - _media_dado(atual)
@@ -872,7 +872,7 @@ def equipment_details(world: dict, class_id: str = "", attributes: dict | None =
                   "substitui": comparacao["atual"]["nome"] if comparacao["atual"] else "",
                   "comparacao": comparacao,
                   "efeitosTexto": [descrever_efeito(e) for e in item.get("efeitos") or []]}
-        ca = next((linha for linha in comparacao["linhas"] if linha["rotulo"] == "CA"), None)
+        ca = next((linha for linha in comparacao["linhas"] if linha["rotulo"] == "Defesa"), None)
         if ca:
             option["caAtual"], option["caCom"] = int(ca["antes"]), int(ca["depois"])
         equip_options.append(option)

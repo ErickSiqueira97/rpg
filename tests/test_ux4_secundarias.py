@@ -72,9 +72,14 @@ def test_aparencia_em_amostras_e_chips_que_empurram_a_pagina():
     js = _ler("app.js")
     chips = js[js.index("function chipsDoSelect(select)"):js.index('document.querySelectorAll("select.select-chips").forEach(chipsDoSelect);')]
     assert '"amostra-cor"' in chips and "chip.dataset.tinta = opcao.value" in chips
-    assert '"--aparencia-altura"' in js
+    # Contrato novo (painéis dentro da tela, 22/12): a Aparência NÃO empurra mais a página — o mecanismo
+    # --aparencia-altura (JS media o painel e o CSS empurrava a barra com margin-bottom) foi abolido;
+    # o painel virou camada ancorada na barra, com teto de altura e rolagem própria, e a página trava atrás.
+    assert '"--aparencia-altura"' not in js
     css = _ler("ux.css")
-    assert ".barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura" in css
+    assert "margin-bottom: calc(var(--aparencia-altura" not in css
+    assert ".aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: 0.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; }" in css
+    assert "html:has(.barra-superior .aparencia[open]), html:has(.barra-superior .aparencia[open]) body { overflow: hidden; }" in css
     for tinta in ("sepia", "carmim", "violeta", "rosa_antigo"):
         assert f'.amostra-cor[data-tinta="{tinta}"] .amostra-bolinha' in css
 
@@ -83,7 +88,7 @@ def test_feedback_tipo_em_tres_chips_com_os_valores_do_servidor():
     html = _ler("index.html")
     dialogo = _bloco(html, '<dialog id="feedback-dialog"', "</dialog>")
     assert '<select id="feedback-tipo" class="select-chips">' in dialogo
-    assert re.findall(r'<option value="(\w+)" data-curto="(\w+)"', dialogo) == [("bug", "Bug"), ("melhoria", "Melhoria"), ("ideia", "Ideia")]
+    assert re.findall(r'<option value="(\w+)" data-curto="(\w+)"', dialogo) == [("bug", "Erro"), ("melhoria", "Melhoria"), ("ideia", "Ideia")]
     factory = (STATIC.parent / "app" / "rotas_conta.py").read_text(encoding="utf-8")
     assert 'tipo not in {"bug", "melhoria", "ideia"}' in factory
 
@@ -103,7 +108,8 @@ def test_visuais_sem_saldo_tem_botao_desligado_com_o_quanto_falta():
 
 def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_mais_filtros():
     loja = _ler("loja.js")
-    assert '"Comprar por " + oferta.preco + " Runas"' in loja and 'falta > 0 ? "Faltam " + falta + " Runas" :' in loja
+    # Auditoria de UX (A11): o plural vem de rotuloRunas ("Faltam 1 Runa", "Comprar por 2 Runas").
+    assert '"Comprar por " + rotuloRunas(oferta.preco)' in loja and 'falta > 0 ? "Faltam " + rotuloRunas(falta) :' in loja
     assert "comprar.disabled = jaTem || falta > 0;" in loja
     assert '"loja-saldo-ao-lado"' in loja
     assert '"details", "loja-mais-filtros"' in loja and "extras.append(ordem, conjunto, rotulo)" in loja

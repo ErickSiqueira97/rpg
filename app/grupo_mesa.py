@@ -63,7 +63,8 @@ class TelaDaMesa:
             "titulo": campanha.title if campanha else grupo["script_id"], "estado": grupo["state"],
             "rodada": max(1, int(grupo["round"]) - int(dados.get("rodadaInicioAto") or 1) + 1) if grupo["state"] != "lobby" else 0,
             "rodadaGeral": grupo["round"], "resultado": grupo["resultado"], "anfitriao": grupo["host_user_id"] == user.id,
-            "anfitriaoNome": nomes.get(grupo["host_user_id"], ""), "meuEstado": eu["state"] if eu else "",
+            # Auditoria de UX (A10): "Convite de Taro" com o herói de quem chama, nunca o login da conta.
+            "anfitriaoNome": self._nome_na_mesa(grupo["id"], grupo["host_user_id"]), "meuEstado": eu["state"] if eu else "",
             "suaVez": grupo["state"] == "ativo" and not pronto and not dados.get(CAMPO_PAUSA),
             # Campanha pausada (Fase 1d): a lista mostra "Retomar de onde parou".
             "pausada": grupo["state"] == "ativo" and bool(dados.get(CAMPO_PAUSA)),
@@ -71,7 +72,9 @@ class TelaDaMesa:
             "fechamento": str(dados.get("fechamento") or "") if grupo["state"] == "cancelado" else "",
             "ato": {"numero": indice + 1, "total": total,
                     "titulo": (campanha.resumo_atos[indice] if campanha and indice < len(campanha.resumo_atos) else "")},
-            "jogadores": [{"usuario": nomes.get(m["user_id"], ""), "estado": m["state"]} for m in membros if m["state"] in {"convidado", "aceito"}],
+            "jogadores": [{"usuario": nomes.get(m["user_id"], ""), "estado": m["state"],
+                           "nome": self._nome_na_mesa(grupo["id"], m["user_id"], generico="")}
+                          for m in membros if m["state"] in {"convidado", "aceito"}],
         }
 
     def ver(self, user, grupo_id: str) -> dict:
@@ -214,6 +217,20 @@ class TelaDaMesa:
                     "SELECT id, round, content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador'"
                     " AND id > ? ORDER BY id LIMIT 20", (grupo_id, max(0, int(desde))))]
 
+    def resolver_mesa(self, identificador: str) -> str | None:
+        """O id da mesa que o bot do Discord pediu (app/rotas_bot.py): o próprio id, se a mesa existe, ou o
+        código da sala — o token do link do saguão (``grupos.codigo``), ainda válido, com a mesa em lobby ou em
+        jogo. Diferente da entrada pelo link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida
+        com a partida rolando. None: não é mesa nenhuma."""
+        identificador = (identificador or "").strip()
+        if not identificador:
+            return None
+        if self._rows("SELECT id FROM grupos WHERE id = ?", (identificador,)):
+            return identificador
+        rows = self._rows("SELECT id FROM grupos WHERE codigo = ? AND codigo_expira > ? AND state IN ('lobby', 'ativo')"
+                          " ORDER BY updated_at DESC LIMIT 1", (identificador, self.now()))
+        return rows[0]["id"] if rows else None
+
     def _cota_da_mesa(self, user) -> dict:
         from app.limite_ia import turnos_do_dia
 
@@ -235,6 +252,10 @@ class TelaDaMesa:
         dono = self._usuario(user.id) or user
         topo = topo_do_jogador(self.store, self.settings, dono, ficha, self.now())
         topo.update({"vida": heroi.get("vida", sheet.get("vida")), "vidaMax": heroi.get("vidaMax", sheet.get("vidaMax"))})
+        from app.engine.sheet import niveis_pendentes
+
+        # Dado de vida por rolar (23/12): a tela da mesa abre o mesmo momento do solo.
+        topo.update({"personagemId": ficha.id, "vidaPendente": niveis_pendentes(sheet)})
         return topo
 
     # ------------------------------------------------------------------ saguão (sala de espera)
@@ -284,13 +305,17 @@ class TelaDaMesa:
         link, link_expira = "", 0
         if grupo["state"] == "lobby" and grupo["host_user_id"] == user.id:
             link, link_expira = self._garantir_link(grupo)
-        nomes = {}
+        nomes: dict[str, str] = {}
+        herois: dict[str, str] = {}
         chat = []
         for r in self._rows("SELECT * FROM grupo_chat WHERE grupo_id = ? ORDER BY id DESC LIMIT ?", (grupo["id"], CHAT_GUARDAR))[::-1]:
             if r["user_id"] and r["user_id"] not in nomes:
                 u = self._usuario(r["user_id"])
                 nomes[r["user_id"]] = u.username if u else ""
+                herois[r["user_id"]] = self._nome_na_mesa(grupo["id"], r["user_id"])
             chat.append({"id": r["id"], "usuario": nomes.get(r["user_id"] or "", ""), "texto": r["texto"],
+                         # A10: quem fala na conversa da sala aparece pelo herói (ou "Um herói"), nunca pelo login.
+                         "nome": herois.get(r["user_id"] or "", ""),
                          "sistema": not r["user_id"], "voce": r["user_id"] == user.id})
         return {
             "maxJogadores": self._lugares(campanha),
@@ -395,7 +420,7 @@ class TelaDaMesa:
         dados = self._dados(grupo)
         if not dados.get(CAMPO_PAUSA):
             with self.store._lock, self.db:
-                self._pausar_campanha_sem_lock(grupo, dados, "anfitriao", user.username, self.now())
+                self._pausar_campanha_sem_lock(grupo, dados, "anfitriao", self._nome_na_mesa(grupo_id, user.id), self.now())
             self._devolver_prontos(grupo_id, int(grupo["round"]))
         return self.ver(user, grupo_id)
 
@@ -412,7 +437,7 @@ class TelaDaMesa:
                 self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?",
                                 (json.dumps(dados, ensure_ascii=False), now, grupo_id))
                 self._mensagem(grupo_id, int(grupo["round"]), "sistema", None,
-                               f"{user.username} retomou a {self._que(grupo)} de onde parou.", now)
+                               f"{self._nome_na_mesa(grupo_id, user.id)} retomou a {self._que(grupo)} de onde parou.", now)
         return self.ver(user, grupo_id)
 
     def _bloqueia(self, a: str, b: str) -> bool:
@@ -465,7 +490,7 @@ class TelaDaMesa:
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupo_membros SET state = 'saiu' WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo.id))
             self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?", (json.dumps(dados), self.now(), grupo_id))
-        self._chat_sistema(grupo_id, f"{alvo.username} foi removido da sala.")
+        self._chat_sistema(grupo_id, f"{self._nome_na_mesa(grupo_id, alvo.id, generico='um convidado')} saiu da sala.")
         return self.ver(user, grupo_id)
 
     def passar_anfitriao(self, user, grupo_id: str, nome: str) -> dict:
@@ -481,7 +506,7 @@ class TelaDaMesa:
         with self.store._lock, self.db:
             # O link da sala continua o mesmo: quem já recebeu ainda entra, e o novo anfitrião o vê no saguão.
             self.db.execute("UPDATE grupos SET host_user_id = ?, updated_at = ? WHERE id = ?", (alvo.id, now, grupo_id))
-        self._chat_sistema(grupo_id, f"{alvo.username} agora é o anfitrião.")
+        self._chat_sistema(grupo_id, f"{self._nome_na_mesa(grupo_id, alvo.id)} agora é o anfitrião.")
         return self.ver(user, grupo_id)
 
     def trocar_heroi(self, user, grupo_id: str, character_id: str) -> dict:
@@ -540,14 +565,15 @@ class TelaDaMesa:
             if not ja_avisado:
                 dados["entrouCodigo"] = [*(dados.get("entrouCodigo") or []), user.id][-MAX_JOGADORES * 4:]
                 self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo["id"]))
-        if not ja_avisado:
-            u = self._usuario(user.id)
-            self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo link.")
         # Quem entra pelo link já senta com um herói que pode jogar esta aventura (o primeiro que serve); dá para
         # trocar o herói no saguão até começar. Sem herói que sirva, fica como convidado e escolhe na tela.
         heroi = self._heroi_para_a_sala(user.id, grupo["script_id"])
         if heroi is not None:
             self.aceitar(user, grupo["id"], heroi)
+        if not ja_avisado:
+            # Auditoria de UX (A10): o recado sai depois de sentar, com o nome do herói ("Lia entrou pelo link.");
+            # sem herói que sirva, "Um herói entrou pelo link." O login da conta nunca aparece.
+            self._chat_sistema(grupo["id"], f"{self._nome_na_mesa(grupo['id'], user.id)} entrou pelo link.")
         return self._pelo_link(user, grupo["id"])
 
     def _pelo_link(self, user, grupo_id: str) -> dict:

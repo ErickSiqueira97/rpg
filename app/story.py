@@ -28,7 +28,7 @@ Regras:
 - Não invente, desbloqueie nem execute habilidades que não constem na ficha; uma tentativa criativa pode ser narrada sem conceder efeitos mecânicos.
 - Marcos de conclusão, inimigos e recompensas são do motor: não declare marco cumprido nem missão concluída, nem conceda XP. "pistas" traz só fatos, nunca rótulo de marco nem "validada", "cumprida" ou "concluída".
 - Habilidades de nível 1 listadas na ficha ainda não têm mecânica definida: não conceda dano, cura, bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa.
-- No beat e na prosa, chame o protagonista pelo nome da ficha. Não use outro nome.
+- Nomes no beat e na prosa: protagonista = ficha; NPC e inimigo = mundo. Nunca troque.
 - O histórico registra mensagens completas; a memória da saga é uma síntese; o mundo estruturado abaixo é o estado canônico atual.
 - A memória, a ficha, o roteiro (se houver) e o estado do mundo abaixo são cânone. Não os contradiga.
 - Se houver um roteiro de missão, conduza a história por ele sem ignorar o que o jogador fez.
@@ -444,6 +444,28 @@ def _aplicar_extras(world: dict, updates: dict) -> None:
         world["marcosInsistidos"] = dict(updates["marcosInsistidos"])
 
 
+def _fechar_se_decidido(world: dict, patch: dict, updates: dict, progress: dict, antes: dict, abertura: bool) -> None:
+    """A decisão final reconhecida neste turno, com tudo cumprido, conclui a missão. Mundo gravado antes do conserto do
+    relato do Bambu (todos os marcos cumpridos e a missão "ativa") fecha no turno seguinte."""
+    if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
+        patch["objetivoStatus"] = "concluida"
+    elif _preso_com_tudo_cumprido(world, antes, abertura):
+        patch["objetivoStatus"] = "concluida"
+        updates["conclusaoRecuperada"] = True
+    else:
+        return
+    patch.pop("objetivo_status", None)
+
+
+def _preso_com_tudo_cumprido(world: dict, antes: dict, abertura: bool) -> bool:
+    """Missão de roteiro com todos os marcos já cumpridos e ainda "ativa" (relato do Bambu, 22/12)."""
+    if abertura or not world.get("roteiroId") or isinstance(world.get("prova"), dict):
+        return False
+    if str(world.get("objetivoStatus") or "ativa") != "ativa" or world.get("derrota") or world.get("morto"):
+        return False
+    return bool(mission_markers(world)) and markers_satisfied(world, antes)
+
+
 def _decisao_do_jogador(world: dict, player_text: str, chefe: str, antes: dict, progress: dict, accepted: dict,
                         updates: dict) -> None:
     """A decisão final dita pelo jogador: fecha quando já pode (marcos do meio cumpridos ou fim liberado); antes
@@ -558,7 +580,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     sem_luta = _venceu_sem_luta(progresso, enemy) and (engaged or peaceful or citado)
     narrativos: list[str] = []
     if isinstance(markers, dict):
-        if markers.get("caixaAberta"):
+        if markers.get("caixaAberta") and _jogador_abriu(world, player_text):
+            # Reteste do Bambu (22/12): "entrego sem abrir" narrado como "abre a caixa". Abrir é do jogador.
             accepted["caixaAberta"] = True
         for item in mission_markers(world):
             key, kind = item["id"], item.get("tipo")
@@ -593,15 +616,19 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         for key in narrativos:
             if key != escolhido:
                 accepted.pop(key, None)
-        projected = {**progress, **accepted}
         for item in mission_markers(world):
             if item.get("tipo") == "final" and markers.get(item["id"]) and not progress.get(item["id"]):
                 # A escolha final também precisa de progresso real: teste vencido, inimigo caído ou a
                 # decisão dita pelo jogador ("entrego a caixa"). Ação qualquer depois do Guardião não decide.
                 if not decisao_final_explicita(world, player_text, item):  # Fase 2, item 10: só a escolha dita credita
                     continue
-                if pronto_para_decidir(world, projected):
+                # Os outros marcos cumpridos ANTES deste turno, como em _decisao_do_jogador: a ação que supera o
+                # chefe não decide no mesmo gesto, venha a marca do narrador ou do motor.
+                if pronto_para_decidir(world, progress):
                     accepted[item["id"]] = _clip_text(player_text, 120)  # a decisão é a frase do jogador, não a da IA
+                    # Relato do Bambu (22/12): o narrador marcava a escolha junto com o jogador e ela entrava aqui;
+                    # _decisao_do_jogador já a via cumprida e não fechava a missão, que ficava 3/3 e "ativa" para sempre.
+                    updates["decisaoFinalDoMotor"] = True
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
@@ -622,9 +649,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     if world.get("roteiroId") and not abertura:
         _decisao_do_jogador(world, player_text, chefe, antes, progress, accepted, updates)
     _contornar_se_liberado(world, progress, accepted, updates)
-    if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
-        patch["objetivoStatus"] = "concluida"
-        patch.pop("objetivo_status", None)
+    _fechar_se_decidido(world, patch, updates, progress, antes, abertura)
 
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     if world.get("roteiroId") and status.startswith("conclu") and mission_markers(world):
@@ -898,13 +923,14 @@ def linha_genero(sheet: dict | None) -> str:
 
 def format_sheet(character: Character) -> str:
     from app.engine.sheet import armor_class
+    from app.genero import classe_no_genero
 
     attrs = character.attributes
     sheet = character.sheet or {}
     lines = [
         f"Nome: {character.name}",
         f"Origem: {character.origin}",
-        f"Arquétipo: {character.archetype}",
+        f"Arquétipo: {classe_no_genero(character.archetype, sheet)}",
         f"Conceito: {character.concept or 'não declarado'}",
         (
             f"Força {attrs['forca']} · Agilidade {attrs['agilidade']} · Vigor {attrs['vigor']} · "
@@ -1005,15 +1031,92 @@ def _linhas_decisoes_tomadas(world: dict) -> list[str]:
     return ["DECISÕES JÁ TOMADAS (fato; não pergunte de novo nem ofereça a escolha outra vez): " + "; ".join(todas)]
 
 
+def _jogador_abriu(world: dict, texto: str) -> bool:
+    """O jogador disse que abre o objeto da missão (a caixa), sem negar ("sem abrir", "lacrada")."""
+    from app.engine import objetos
+
+    lista = objetos.objetos(world)
+    if not lista:
+        return True  # missão sem objeto rastreado: segue o narrador, como antes
+    return any(objetos.abriu(objeto, texto) for objeto in lista)
+
+
+_CORTE_DA_ESPECIE = re.compile(r"[;:,.]| que | de quem ")
+
+
+def _especie_do_inimigo(enemy: dict) -> str:
+    """O que a criatura é, em poucas palavras ("cervo da geada"): o campo ``especie`` do mundo ou o começo da lore do
+    bestiário (só até a primeira vírgula ou "que", para não levar segredo de enigma junto)."""
+    especie = str(enemy.get("especie") or "").strip()
+    if not especie and enemy.get("id"):
+        from app.bestiario import _extra
+
+        especie = _CORTE_DA_ESPECIE.split(str(_extra(str(enemy["id"])).get("lore") or ""), maxsplit=1)[0].strip()
+    return especie[:1].lower() + especie[1:] if especie else ""
+
+
+def _local_do_inimigo(world: dict, enemy: dict) -> str:
+    """Onde o inimigo está no cânone: o ``local`` dele no mundo; para o chefe sem local, o ponto do mapa do único
+    marco de inimigo da missão (o cervo da Longa Geada está na Clareira do Altar de Gelo)."""
+    if enemy.get("local"):
+        return str(enemy["local"])
+    marcos = [m["id"] for m in mission_markers(world) if m.get("tipo") == "inimigo"]
+    if not enemy.get("final") or len(marcos) != 1 or not world.get("roteiroId"):
+        return ""
+    from app.mapas import pontos_da_missao
+
+    ponto = next((p for p in pontos_da_missao(str(world["roteiroId"])) if p["id"] == f"obj-{marcos[0]}"), None)
+    return ponto["nome"] if ponto else ""
+
+
+def _identidade_do_inimigo(world: dict, enemy: dict) -> str:
+    """Nome → espécie → papel → lugar, para o narrador não emprestar o nome do chefe a um NPC (caso Gerlo × Rimo-Pardo)."""
+    from app.engine.npcs import _nome, ator_do_inimigo
+
+    partes = [p for p in (_especie_do_inimigo(enemy), "chefe da missão" if enemy.get("final") else "inimigo") if p]
+    local = _local_do_inimigo(world, enemy)
+    if local:
+        partes.append(f"em {local}")
+    ator = ator_do_inimigo(world, enemy)
+    partes.append(f"é o NPC {_nome(ator)}" if ator else "não é NPC: nenhum NPC usa este nome")
+    return f"{enemy.get('nome') or 'Opositor'} ({'; '.join(partes)})"
+
+
+def _nome_do_ator(world: dict, npc: dict) -> str:
+    """O nome canônico do ator do cadastro por trás desta entrada de NPC ("Gerlo" → "Gerlo Cardo, o lenhador-guia"):
+    pelo ``atorId``, pelo nome revelado, ou pelo nome público. Vazio quando a entrada não é de nenhum ator."""
+    from app.engine import identidade
+    from app.engine.npcs import _nome, atores, mesma_pessoa
+
+    nome = str(npc.get("nome") or "")
+    ator = next((a for a in atores(world) if a["id"] == npc.get("atorId")), None) or identidade.ator_da_entrada(world, npc)
+    ator = ator or next((a for a in atores(world) if not a.get("revelado") and mesma_pessoa(nome, str(a.get("nomePublico") or ""))), None)
+    return _nome(ator) if ator else ""
+
+
+REGRA_NOMES = (
+    "Regra de nomes (como o nome do protagonista): cada NPC só pelo nome desta lista (o nome do ator, quando houver); "
+    "cada inimigo só pelo nome da lista de inimigos, com a espécie e o papel ditos lá. Nunca dê a um NPC o nome de um "
+    "inimigo ou chefe, nem a um inimigo o nome de um NPC; só são a mesma pessoa quando a linha do inimigo diz \"é o NPC\"."
+)
+
+
 def format_world(world: dict) -> str:
     from app.engine.objetos import npcs_presentes
 
     npcs = world.get("npcs") or []
     # Fonte única da verdade sobre quem está na cena: a mesma lista que o motor usa.
     presentes = npcs_presentes(world)
+
+    def _nome_npc(npc: dict) -> str:
+        ator = _nome_do_ator(world, npc)
+        if not ator or ator == npc["nome"]:
+            return npc["nome"]
+        return f"{npc['nome']} [nome do ator: {ator}; chame só assim]"
+
     npc_lines = [
         (
-            f"- {npc['nome']} ({npc.get('papel') or 'sem papel'}, "
+            f"- {_nome_npc(npc)} ({npc.get('papel') or 'sem papel'}, "
             f"{npc.get('disposicao') or 'indiferente'}, "
             f"{'presente' if npc.get('nome') in presentes else 'fora de cena'}): "
             f"personalidade={npc.get('personalidade') or 'não registrada'}; "
@@ -1043,13 +1146,13 @@ def format_world(world: dict) -> str:
 
     enemies = [
         (
-            f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
+            f"- {_identidade_do_inimigo(world, enemy)}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
             f"CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}, em combate"
             + (f", condições: {_cond_text(enemy)}" if enemy.get("condicoes") else "")
             if enemy_engaged(enemy)
-            else f"- {enemy.get('nome') or 'Opositor'}: superado sem luta, não é mais obstáculo"
+            else f"- {_identidade_do_inimigo(world, enemy)}: superado sem luta, não é mais obstáculo"
             if enemy.get("superado")
-            else f"- {enemy.get('nome') or 'Opositor'}: fora de combate ({enemy.get('local') or 'em outro ponto do mapa'}); não age até o protagonista chegar ou provocar"
+            else f"- {_identidade_do_inimigo(world, enemy)}: fora de combate{'' if _local_do_inimigo(world, enemy) else ' (em outro ponto do mapa)'}; não age até o protagonista chegar ou provocar"
         )
         for enemy in (world.get("inimigos") or [])[:9]  # mesa cheia: o chefe e até 8 comuns
         if int(enemy.get("vida") or 0) > 0
@@ -1107,6 +1210,7 @@ def format_world(world: dict) -> str:
         *(npc_lines or ["- nenhum"]),
         "NPCs presentes na cena (lista do motor, vale sobre qualquer lembrança): " + (", ".join(presentes) or "nenhum"),
         REGRA_PRESENTES,
+        *([REGRA_NOMES] if npcs and enemies else []),
     ]
     if secret_lines or world.get("ambiente") or (world.get("furtivo") or {}).get("escondido"):
         amb = ambiente_do_local(world)

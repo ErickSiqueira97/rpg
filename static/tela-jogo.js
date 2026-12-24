@@ -31,17 +31,44 @@ export function textoDaTecnica(tecnica, alvo) {
   return "Uso " + tecnica.nome + (semAlvo ? "." : " contra " + alvo + ".");
 }
 
+// Os dons do herói (item 9 do QA, 22/12): as habilidades sem PE, com o que fazem e como usar — na missão é onde elas
+// são usadas. A origem segue a regra de static/arvore.js (origemDoDom).
+function origemDoDom(dom) {
+  const o = String((dom && dom.origem) || "").trim();
+  if (!o || o === "neutro") return "Dom de classe";
+  if (o.startsWith("neutro:")) return "Dom de classe (" + o.slice(7).trim() + ")";
+  return "Dom de " + o;
+}
+export function listaDeDons(dons) {
+  if (!dons || !dons.length) return null;
+  const secao = el("section", { className: "tj-dons" });
+  secao.setAttribute("aria-label", "Dons do herói");
+  secao.append(el("h3", { textContent: "Dons do herói" }), el("p", { className: "muted", textContent: "Sempre seus, sem custo de PE." }));
+  const lista = el("ul", { className: "tj-tecnicas-lista" });
+  dons.forEach((dom) => {
+    const li = el("li", { className: "tj-tecnica tj-dom" });
+    li.dataset.dom = dom.id;
+    li.append(el("p", { className: "tj-tecnica-nome" }, [el("strong", { textContent: dom.nome }), el("small", { textContent: " · " + origemDoDom(dom) })]),
+      el("p", { className: "tj-tecnica-efeito", textContent: dom.regra || "" }),
+      el("p", { className: "muted tj-tecnica-nota" }, [el("b", { textContent: "Como usar: " }), document.createTextNode(dom.comoUsar || "")]));
+    lista.append(li);
+  });
+  secao.append(lista);
+  return secao;
+}
+
 // Lista as técnicas do deck com custo, efeito e "Usar". Sem PE para o custo, o botão fica desligado e diz o motivo.
 export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
   const porId = Object.fromEntries(((dados && dados.tecnicas) || []).map((t) => [t.id, t]));
   const deck = ((dados && dados.deck) || []).map((id) => porId[id]).filter(Boolean);
   const caixa = el("div", { className: "tj-tecnicas" });
+  const dons = listaDeDons(dados && dados.dons);
   if (!dados || !dados.usaTecnicas) {
-    caixa.append(el("p", { className: "muted", textContent: "Este herói não usa técnicas (sem Via). Os golpes da classe e as habilidades estão na Ficha." }));
+    caixa.append(el("p", { className: "muted", textContent: "Este herói não usa técnicas (sem Via). Os golpes da classe estão na Ficha." }), ...(dons ? [dons] : []));
     return caixa;
   }
   if (!deck.length) {
-    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }));
+    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
     return caixa;
   }
   const lista = el("ul", { className: "tj-tecnicas-lista" });
@@ -50,7 +77,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     const li = el("li", { className: "tj-tecnica" });
     li.dataset.modo = t.modo;
     const cabeca = el("p", { className: "tj-tecnica-nome" }, [el("strong", { textContent: t.nome }),
-      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo ? custo + " PE" : "grátis (truque)") })]);
+      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo ? custo + " PE" : "não gasta PE") })]);
     li.append(cabeca, el("p", { className: "tj-tecnica-efeito", textContent: t.efeito || "" }));
     if (t.modo === "reacao") {
       li.append(el("p", { className: "muted tj-tecnica-nota", textContent: "Reação: dispara sozinha quando o momento chega." }));
@@ -64,7 +91,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     }
     lista.append(li);
   });
-  caixa.append(lista);
+  caixa.append(lista, ...(dons ? [dons] : []));
   return caixa;
 }
 
@@ -86,9 +113,14 @@ async function desenharArvore(host, { personagemId, partida, pe, alvo, escrever,
     atual.teia.atualizarUso({ pe, alvo, bloqueado });
     return;
   }
-  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=2");
+  arvoreModulo = arvoreModulo || import("/static/arvore.js?v=6");
   const m = await arvoreModulo;
-  const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever, bloqueado,
+  // Usar escreve a jogada no campo: a Árvore em tela cheia (static/app.js) fecha antes, para o campo ficar à vista.
+  const usar = (texto) => {
+    if (window.rpgArvoreCheia && window.rpgArvoreCheia.aberta()) window.rpgArvoreCheia.fechar();
+    if (escrever) escrever(texto);
+  };
+  const teia = await m.montar(host, { personagemId, modo: "usar", pe, alvo, escrever: usar, bloqueado,
     avisar: (texto) => window.say && window.say(texto) });
   teias.set(host, { chave, teia });
 }
@@ -136,7 +168,7 @@ export function caixaDoMapa(mapa, aoAbrir) {
 function vitais(v) {
   const p = el("p", { className: "tj-vitais" });
   if (!v) return p;
-  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (Number(v.vidaTemp) > 0 ? " +" + v.vidaTemp + " temp." : "") + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · CA " + v.ca : "");
+  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (Number(v.vidaTemp) > 0 ? " +" + v.vidaTemp + " temp." : "") + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · defesa " + v.ca : "");
   return p;
 }
 
@@ -203,15 +235,20 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
   // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
   // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
   const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
+  if (corpoMochila) corpoMochila.lerPergaminho = mochila && mochila.ler;
   if (corpoMochila && corpoMochila.dataset.assinatura !== assinatura) {
     corpoMochila.dataset.assinatura = assinatura;
+    const acoes = {};
+    if (mochila && mochila.usar) acoes.usar = mochila.usar;
+    // O alvo muda sem redesenhar a mochila: o "Ler" chama sempre a versão mais nova.
+    if (mochila && mochila.ler) acoes.ler = (linha) => corpoMochila.lerPergaminho(linha);
     if (inventario && window.rpgInventario) {
       corpoMochila.replaceChildren(el("section", { className: "inventario" }));
       // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
       // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
       window.rpgInventario.renderizar(corpoMochila.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
         avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
-        acoes: mochila.usar ? { usar: mochila.usar } : {} });
+        acoes });
     } else {
       corpoMochila.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
     }

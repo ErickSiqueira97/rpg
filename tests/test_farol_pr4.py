@@ -125,8 +125,8 @@ def _iniciativa_depois_da_conversa(world, texto):
     (SAL, "Tento convencer o homem de capa encerada a devolver o livro."),
 ])
 def test_conversa_que_falha_diz_por_que_o_chefe_comeca_e_quem_comeca_depois(d20, roteiro, texto):
-    """Playtest: herói 16 × Elói 14 e o veredito "Elói começa". O chefe ataca antes porque a conversa falhou (#227),
-    mas a mesa mostrava o 16 do herói vencendo sem dizer que a ordem rolada vale da próxima rodada."""
+    """Playtest: herói 16 × Elói 14 e o veredito "Elói começa", sem o porquê. A linha diz que a conversa falhou, os
+    totais e quem começa; a mesa mostra o mesmo veredito (o ramo do chefe na frente: test_farol_cluster_bambu)."""
     d20(5)
     world = initial_world(_heroi(), roteiro)
     world["pistas"] = ["uma pista qualquer"]
@@ -135,11 +135,13 @@ def test_conversa_que_falha_diz_por_que_o_chefe_comeca_e_quem_comeca_depois(d20,
     ordem = world["iniciativa"]["ordem"]
     heroi = next(item for item in ordem if item["heroi"])
     chefe = next(item for item in ordem if not item["heroi"])
-    assert "a conversa falhou" in linha
-    # Os totais rolados e quem começa da próxima rodada, pela ordem que o motor gravou.
+    assert "a conversa falhou" in linha.lower()
+    # Os totais rolados e quem começa, pela ordem que o motor gravou. Reteste do Bambu (22/12): quem vence a
+    # iniciativa age primeiro; o chefe só ataca na hora se tirar mais (aqui o herói tira 8 × 5 e a vez é dele).
     assert f"Você {heroi['valor']}" in linha and f"{chefe['nome']} {chefe['valor']}" in linha
-    quem = "você começa" if ordem[0]["heroi"] else f"{chefe['nome']} começa"
-    assert f"Da próxima rodada em diante, {quem}" in linha
+    assert ordem[0]["heroi"]
+    assert "mas você começa" in linha and linha.endswith("A próxima ação é sua.")
+    assert not any("ataca:" in item for item in res["linhas"])
     # A mesa (dados da iniciativa) mostra o mesmo veredito da linha.
     veredito = (res.get("mesa") or {}).get("iniciativa", {}).get("veredito")
     assert veredito and veredito in linha

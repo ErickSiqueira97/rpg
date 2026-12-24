@@ -2,7 +2,7 @@
 // Prova o que o pytest não alcança: "Agir" visível sem rolar, sem rolagem horizontal, folha de baixo,
 // mapa em tela cheia com "Seguir para cá"/"Ir para cá", viagem em 1 toque, rascunho que sobrevive a
 // Início e a recarregar, "Missão salva" com × e Abandonar com confirmação. Não roda no pytest.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   python scripts/ux/semear.py http://127.0.0.1:8765 > /tmp/ux-semente.json
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-jogo.mjs /tmp/ux-semente.json [pasta-de-capturas]

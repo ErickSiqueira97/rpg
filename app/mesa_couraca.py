@@ -50,24 +50,51 @@ def estado(dados: dict) -> dict:
                          ("caida", False), ("furia", ""), ("levada", False), ("levadaRodada", 0),
                          ("revelado", False), ("reveladoRodada", 0),
                          ("noRodada", 0), ("emboscadas", 0), ("levadosLivres", False), ("restauracoes", 0),
+                         ("egoismo", []), ("pedidoAberto", ""), ("pedidoRodadas", 0), ("pedidoRecusas", []),
+                         ("pedidosFeitos", {}), ("climax", False), ("climaxRodada", 0),
                          ("cacada", {"nivel": 0, "ticks": 0})):
         est.setdefault(chave, vazio if not isinstance(vazio, (list, dict)) else type(vazio)(vazio))
     return est
 
 
+def egoismo(est: dict) -> list[dict]:
+    """Os Elos do Egoísmo: um por recusa a um pedido da vila (por ato, sem teto, nunca apagados por bondade)."""
+    return [e for e in est.get("egoismo") or [] if isinstance(e, dict)]
+
+
+def _egoismo_inteiros(est: dict) -> list[dict]:
+    return [e for e in egoismo(est) if not e.get("quebrado")]
+
+
+def total_elos(spec: dict, est: dict) -> int:
+    """A corrente inteira: os elos da vila, os que a mesa forjou pelo Julgamento e os do egoísmo."""
+    return len(spec.get("elos") or ()) + len(est.get("mesa") or []) + len(egoismo(est))
+
+
 def total_quebrados(est: dict) -> int:
-    return len(est.get("quebrados") or []) + len(est.get("mesaQuebrados") or [])
+    return (len(est.get("quebrados") or []) + len(est.get("mesaQuebrados") or [])
+            + sum(1 for e in egoismo(est) if e.get("quebrado")))
 
 
-def limiar(spec: dict, est: dict) -> int:
-    """Quantos elos quebrados derrubam a couraça: L − ⌊sinos/2⌋, nunca menos que o mínimo de elos de verdade."""
+def _limiar_base(spec: dict, est: dict) -> int:
     total = len(spec.get("elos") or ()) + len(est.get("mesa") or [])
     return max(int(spec.get("minimo") or 3), total - int(est.get("sinos") or 0) // 2)
 
 
+def limiar(spec: dict, est: dict) -> int:
+    """Quantos elos quebrados derrubam a couraça: L − ⌊sinos/2⌋ (nunca menos que o mínimo de elos de verdade) mais
+    TODOS os elos do egoísmo: sino nenhum desconta um ato egoísta (mão única, Erick 22/12 16:23)."""
+    return _limiar_base(spec, est) + len(egoismo(est))
+
+
+def couraca_pode_cair(spec: dict, est: dict) -> bool:
+    base = len(est.get("quebrados") or []) + len(est.get("mesaQuebrados") or [])
+    return not _egoismo_inteiros(est) and base >= _limiar_base(spec, est)
+
+
 def balanca(est: dict) -> int:
-    """Sinos menos os elos que a mesa forjou (quebrados depois ou não: o ato aconteceu)."""
-    return int(est.get("sinos") or 0) - len(est.get("mesa") or [])
+    """Sinos menos os elos que a mesa forjou e os do egoísmo (quebrados depois ou não: o ato aconteceu)."""
+    return int(est.get("sinos") or 0) - len(est.get("mesa") or []) - len(egoismo(est))
 
 
 def _casa(padroes, texto: str) -> bool:
@@ -225,17 +252,22 @@ def _observar_primeira_partida(mundo: dict, est: dict) -> list[str]:
             "o ato foi desfeito, segurando a corrente com a mão."]
 
 
-def _julgar(mundo: dict, spec: dict, est: dict, frente: str, folded: str, intent: dict, falhou: bool) -> list[str]:
-    linhas = []
+def _quebrar_da_vila(mundo: dict, spec: dict, est: dict, frente: str, folded: str, falhou: bool) -> list[str]:
     for elo in spec.get("elos") or ():
         if elo["id"] in est["quebrados"] or frente not in elo.get("frentes", ()) or falhou:
             continue
         if descoberto(mundo, elo) and _casa(elo.get("desfazer"), folded):
             est["quebrados"].append(elo["id"])
             est["noRodada"] = int(est.get("noRodada") or 0) + 1
-            linhas.append(f"⛓ Um estalo seco atravessa a noite: o {elo['nome']} se parte. A corrente ficou mais leve, e todos ouviram.")
-            linhas += _observar_primeira_partida(mundo, est)
-            return linhas
+            return [f"⛓ Um estalo seco atravessa a noite: o {elo['nome']} se parte. A corrente ficou mais leve, e todos ouviram.",
+                    *_observar_primeira_partida(mundo, est)]
+    return []
+
+
+def _julgar(mundo: dict, spec: dict, est: dict, frente: str, folded: str, intent: dict, falhou: bool) -> list[str]:
+    linhas = _quebrar_da_vila(mundo, spec, est, frente, folded, falhou) or _sino_do_elo(spec, est, frente, folded, falhou)
+    if linhas:
+        return linhas
     desfaz_da_mesa = False
     for elo in spec.get("elosMesa") or ():
         if elo["id"] in est["mesa"] and elo["id"] not in est["mesaQuebrados"] and _casa(elo.get("desfazer"), folded):
@@ -259,6 +291,198 @@ def _julgar(mundo: dict, spec: dict, est: dict, frente: str, folded: str, intent
         est["sinos"] = int(est.get("sinos") or 0) + 1
         linhas.append("🔔 Em algum lugar da vila, um sino toca limpo, uma vez, mais perto.")
     return linhas
+
+
+# --------------------------------------------------------------------------- os Elos do Egoísmo (os pedidos da vila)
+# Desenho do Erick (22/12 16:22–16:26), docs/fases/fase-krampus-elos-egoismo.md. Os pedidos são dados do roteiro
+# (``spec["pedidos"]``) e a decisão é do motor, por padrões declarados: nunca classificação do narrador.
+
+
+def _pedido(spec: dict, pedido_id: str) -> dict | None:
+    return next((p for p in spec.get("pedidos") or () if p.get("id") == pedido_id), None)
+
+
+def _quebra_fixo(mundo: dict, spec: dict, est: dict, frente: str, folded: str) -> bool:
+    """A ação desfaz um elo da vila? Então ela é do puzzle, não resposta a um pedido (não rouba a quebra)."""
+    return any(e["id"] not in est["quebrados"] and frente in e.get("frentes", ()) and descoberto(mundo, e)
+               and _casa(e.get("desfazer"), folded) for e in spec.get("elos") or ())
+
+
+def _forjar_egoismo(est: dict, pedido: dict, uid: str) -> list[str]:
+    elos = est.setdefault("egoismo", [])
+    elos.append({"id": f"{pedido['id']}#{len(elos) + 1}", "pedido": pedido["id"], "nome": pedido["elo"],
+                 "acusacao": pedido.get("acusacao") or pedido["elo"], "autor": uid, "quebrado": False})
+    return [f"⛓ Longe, uma corrente arrasta mais perto e fica mais pesada: o ato forjou o {pedido['elo']}."]
+
+
+def _nome_do_morador(pedido: dict) -> str:
+    """O nome próprio do morador, dos dados (``morador``), sem os tratamentos: "Dona Ermelinda Brasa" →
+    ``ermelinda|brasa``. Serve para saber a QUEM a recusa se dirige."""
+    palavras = [p for p in re.findall(r"\w+", _fold(str(pedido.get("morador") or ""))) if p not in ("dona", "seu")]
+    return r"\b(?:" + "|".join(palavras) + r")\b" if palavras else "$^"
+
+
+def _recusou_o_aberto(spec: dict, pedido: dict, folded: str) -> bool:
+    """Recusa EXPLÍCITA ao morador do pedido aberto (reteste do Bambu, 22/12): o padrão de recusa do roteiro e a
+    citação do pedido. Se a ação nomeia outro morador, a recusa só vale para o aberto numa oração que junte a recusa
+    e o aberto sem nomear o outro ("não posso ajudar, Dona Ermelinda" com o Tobias aberto é recusa à Ermelinda)."""
+    chaves = str(pedido.get("chaves") or r"pedido|ajuda")
+    if not (re.search(chaves, folded) and _casa(spec.get("recusa"), folded)):
+        return False
+    outros = {_nome_do_morador(p) for p in spec.get("pedidos") or () if p.get("morador") != pedido.get("morador")}
+    if not any(re.search(o, folded) for o in outros):
+        return True
+    return any(_casa(spec.get("recusa"), oracao) and re.search(chaves, oracao) and not any(re.search(o, oracao) for o in outros)
+               for oracao in re.split(r"[,.;:!?]|\s(?:mas|porem|depois)\s", folded))
+
+
+def _responder_pedido(mundo: dict, spec: dict, est: dict, uid: str, frente: str, folded: str,
+                      nomes: dict[str, str]) -> tuple[list[str], bool]:
+    """A resposta de um herói ao pedido aberto, na frente dele. Recusa explícita ao morador do pedido = um elo na hora,
+    em nome de quem recusou (um por herói por pedido: cada ato conta); ajuda = fecha o pedido e toca um sino (teste
+    falhado ainda é ajuda). Ajudar depois de uma recusa não apaga o elo. Qualquer outra coisa não é resposta."""
+    pedido = _pedido(spec, str(est.get("pedidoAberto") or ""))
+    if pedido is None or frente != pedido.get("frente", "vila") or est.get("caida"):
+        return [], False
+    if _quebra_fixo(mundo, spec, est, frente, folded):
+        return [], False
+    if _recusou_o_aberto(spec, pedido, folded):
+        if uid in est["pedidoRecusas"]:
+            return [], True
+        est["pedidoRecusas"].append(uid)
+        quem = nomes.get(uid) or "Um herói"
+        return [f"🕯 {quem} nega o pedido. {pedido['morador']} fica parado na neve, olhando.",
+                *_forjar_egoismo(est, pedido, uid)], True
+    if _casa(pedido.get("ajudar"), folded):
+        est["pedidosFeitos"][pedido["id"]] = "ajudou"
+        est["pedidoAberto"], est["pedidoRodadas"], est["pedidoRecusas"] = "", 0, []
+        est["sinos"] = int(est.get("sinos") or 0) + 1
+        return [f"🕯 {pedido.get('agradece') or pedido['morador'] + ' agradece.'}",
+                "🔔 Em algum lugar da vila, um sino toca limpo, uma vez, mais perto."], True
+    return [], False
+
+
+def _fechar_pedido(spec: dict, est: dict) -> list[str]:
+    """Fim da rodada seguinte à apresentação. Com recusa explícita, os elos já foram forjados por ato, na hora. Sem
+    recusa e sem ajuda, o pedido EXPIRA sem elo (omissão nunca é egoísmo: reteste do Bambu, 22/12) e o morador volta
+    uma vez no fim da fila; se expirar de novo, fica esquecido. Sem punição nos dois casos."""
+    pedido = _pedido(spec, str(est.get("pedidoAberto") or ""))
+    if pedido is None:
+        est["pedidoAberto"] = ""
+        return []
+    feitos = est["pedidosFeitos"]
+    if est["pedidoRecusas"]:
+        feitos[pedido["id"]] = "recusou"
+    else:
+        feitos[pedido["id"]] = "esquecido" if feitos.get(pedido["id"]) == "expirou" else "expirou"
+    est["pedidoAberto"], est["pedidoRodadas"], est["pedidoRecusas"] = "", 0, []
+    return []
+
+
+def _abrir_pedido(mundo: dict, spec: dict, est: dict) -> list[str]:
+    """Fim da rodada: com algum herói de pé na frente dos pedidos e a couraça de pé, o próximo morador pede ajuda
+    (um por rodada, na ordem; o retorno só depois do primeiro pedido do mesmo morador). Os que expiraram sem resposta
+    voltam uma vez, depois dos inéditos."""
+    if est.get("caida") or est.get("pedidoAberto"):
+        return []
+    feitos = est["pedidosFeitos"]
+    pedidos = spec.get("pedidos") or ()
+    fila = [p for p in pedidos if p["id"] not in feitos] + [p for p in pedidos if feitos.get(p["id"]) == "expirou"]
+    for pedido in fila:
+        if pedido.get("depois") and pedido["depois"] not in feitos:
+            continue
+        frente = pedido.get("frente", "vila")
+        if not any(isinstance(h, dict) and h.get("local") == frente and int(h.get("vida") or 0) > 0 and u not in est["saco"]
+                   for u, h in _herois(mundo).items()):
+            return []
+        est["pedidoAberto"], est["pedidoRodadas"], est["pedidoRecusas"] = pedido["id"], 0, []
+        return ["🕯 " + str(pedido.get("linha") or f"{pedido['morador']} pede ajuda.")]
+    return []
+
+
+def _sino_do_elo(spec: dict, est: dict, frente: str, folded: str, falhou: bool) -> list[str]:
+    """O elo do egoísmo parte só no sino (nunca por bondade nem restituição): depois da cena de observação, na
+    Encosta ou no Círculo, tocar um sino assumindo o ato. Parte o elo citado, ou o mais antigo."""
+    regra = spec.get("sinoDoElo") or {}
+    inteiros = _egoismo_inteiros(est)
+    if (not inteiros or falhou or not est.get("revelado") or frente not in regra.get("frentes", ())
+            or not _casa(regra.get("padrao"), folded)):
+        return []
+    citado = next((e for e in inteiros if re.search(str((_pedido(spec, e.get("pedido", "")) or {}).get("chaves") or "$^")
+                                                    .replace("|pedido|ajuda", ""), folded)), inteiros[0])
+    citado["quebrado"] = True
+    est["noRodada"] = int(est.get("noRodada") or 0) + 1
+    return [f"🔔 O sino responde limpo, e longe vem um estalo seco: o {citado['nome']} se parte. "
+            "A corrente ficou mais leve, e todos ouviram."]
+
+
+_EXTENSO = ("zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze",
+            "treze", "catorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte")
+
+
+def extenso(n: int) -> str:
+    return _EXTENSO[n] if 0 <= n < len(_EXTENSO) else str(n)
+
+
+def _corrente_do_tamanho(total: int, base: int) -> str:
+    """A chegada dele, na medida da corrente (Erick, 22/12 16:24): a das lendas, ou maior, ou gigante."""
+    if total <= base:
+        return (f"⛓ No Círculo de Correntes, o Krampus sai INTEIRO do escuro, arrastando a corrente que as lendas "
+                f"contam: {extenso(total)} elos, um para cada ato que a vila quis esquecer.")
+    if total <= base + 2:
+        tamanho = ("maior do que a das lendas, e mais pesada: ela vem arrastando na neve atrás dele, e cada passo "
+                   "dele faz a corrente ranger")
+    elif total <= base + 5:
+        tamanho = ("pesada demais para qualquer lenda: ela sulca a neve atrás dele como um arado, elo depois de elo, e "
+                   "o chão do Círculo treme quando ela para")
+    else:
+        tamanho = ("gigante, de tantos elos que a ponta ainda arrasta lá embaixo entre os pinheiros quando ele já está "
+                   "no Círculo; o ferro geme no gelo, e a noite inteira parece presa a ela")
+    return f"⛓ No Círculo de Correntes, o Krampus sai INTEIRO do escuro, e a corrente vem depois dele: {tamanho}."
+
+
+def recap(spec: dict, est: dict, nomes: dict[str, str]) -> list[str]:
+    """O Julgamento recitado (Erick, 22/12 16:24): o total da corrente e cada elo que a própria mesa forjou, com o
+    ato e, quando o motor sabe, o autor. Tudo do estado real; os fixos seguem a revelação de sempre."""
+    total = total_elos(spec, est)
+    nomes_mesa = {e["id"]: e for e in spec.get("elosMesa") or ()}
+    motivos = []
+    for elo in egoismo(est):
+        autor = nomes.get(str(elo.get("autor") or ""))
+        motivos.append(str(elo.get("acusacao") or elo.get("nome"))
+                       + (f", e foi tu, {autor}, quem negou" if autor else ", e vocês passaram reto"))
+    for elo_id in est.get("mesa") or []:
+        dados_elo = nomes_mesa.get(elo_id) or {}
+        motivos.append(str(dados_elo.get("acusacao") or dados_elo.get("nome") or elo_id))
+    linhas = [_corrente_do_tamanho(total, len(spec.get("elos") or ()))]
+    fala = f"⛓ Ele ergue a corrente e conta, devagar: — {extenso(total).capitalize()} elos."
+    if motivos:
+        quantos = "Um" if len(motivos) == 1 else extenso(len(motivos)).capitalize()
+        fala += f" {quantos} vocês mesmos forjaram esta noite: " + "; ".join(motivos) + "."
+    else:
+        fala += " Nenhum deles é de vocês. Ainda."
+    linhas.append(fala)
+    return linhas
+
+
+def _climax(mundo: dict, ato, spec: dict, est: dict, nomes: dict[str, str], rodada: int) -> list[str]:
+    """A primeira rodada com alguém de pé no Círculo depois da levada: ele aparece arrastando a corrente do tamanho
+    dela e recita os atos da mesa. Uma vez por mesa."""
+    if est.get("climax") or not est.get("levada"):
+        return []
+    final = str(getattr(ato, "final_frente", "") or (spec.get("saco") or {}).get("frente") or "")
+    if not any(isinstance(h, dict) and h.get("local") == final and int(h.get("vida") or 0) > 0 and u not in est["saco"]
+               for u, h in _herois(mundo).items()):
+        return []
+    est["climax"] = True
+    est["climaxRodada"] = int(rodada or 0)
+    return recap(spec, est, nomes)
+
+
+def espelhar(mundo: dict, spec: dict, est: dict) -> None:
+    """O espelho no mundo para o mapa: quantos elos a corrente tem e quantos ainda seguram (sem método)."""
+    total = total_elos(spec, est)
+    mundo["correnteElos"] = {"total": total, "inteiros": max(0, total - total_quebrados(est))}
 
 
 # --------------------------------------------------------------------------- a levada e a queda da couraça
@@ -287,7 +511,7 @@ def levada(mundo: dict, spec: dict, est: dict, rodada: int = 0) -> list[str]:
 
 
 def conferir_queda(mundo: dict, spec: dict, est: dict) -> list[str]:
-    if est.get("caida") or total_quebrados(est) < limiar(spec, est):
+    if est.get("caida") or not couraca_pode_cair(spec, est):
         return []
     est["caida"] = True
     chefe = _chefe(mundo)
@@ -296,8 +520,11 @@ def conferir_queda(mundo: dict, spec: dict, est: dict) -> list[str]:
     est["furia"] = "contida" if saldo >= 0 else "total"
     nome = str((chefe or {}).get("nome") or "o chefe")
     if chefe is not None:
-        delta = int(furia.get(est["furia"]) or 0)
+        from app import mesa_escala
+
+        delta = mesa_escala.delta_de_furia(mundo, int(furia.get(est["furia"]) or 0))  # anda com o nível da mesa
         chefe["danoMod"] = int(chefe.get("danoMod") or 0) + delta
+        mesa_escala.encaixar_no_teto(chefe)  # na faixa baixa a Fúria não fura o teto do mais fraco
         chefe["ativo"] = True
         if est["furia"] == "total":
             chefe["invocador"] = True
@@ -328,7 +555,11 @@ def apos_acao(mundo: dict, dados: dict, ato, uid: str, nomes: dict[str, str], te
     linhas += _resgatar(mundo, spec, est, frente, folded, nomes, falhou)
     from app.marco_acao import so_movimento
 
-    if folded.strip() and not so_movimento(mundo, texto) and uid not in est["saco"]:
+    respondeu = False
+    if folded.strip() and uid not in est["saco"]:
+        resposta, respondeu = _responder_pedido(mundo, spec, est, uid, frente, folded, nomes)
+        linhas += resposta
+    if folded.strip() and not respondeu and not so_movimento(mundo, texto) and uid not in est["saco"]:
         antes = len(est["quebrados"])
         era_revelado = bool(est.get("revelado"))
         linhas += _julgar(mundo, spec, est, frente, folded, intent or {}, falhou)
@@ -339,6 +570,7 @@ def apos_acao(mundo: dict, dados: dict, ato, uid: str, nomes: dict[str, str], te
             linhas += levada(mundo, spec, est, rodada)
     linhas += conferir_queda(mundo, spec, est)
     linhas += recolher_ao_saco(mundo, est, nomes)
+    espelhar(mundo, spec, est)
     return linhas
 
 
@@ -366,6 +598,7 @@ def _emboscada(mundo: dict, ato, spec: dict, est: dict) -> list[str]:
     n_frente = max(1, sum(1 for h in _herois(mundo).values() if (h or {}).get("local") == frente))
     modelo.update(id=f"{modelo.get('id') or 'emboscada'}_cacada_{est['emboscadas']}", ativo=True, frente=frente)
     modelo["vida"] = modelo["vidaMax"] = mesa_escala.vida_do_comum(int(modelo.get("vida") or 7), n_frente)
+    mesa_escala.nivelar_novo(mundo, modelo)  # o eixo nível do ato (depois da quantidade, como na montagem)
     mundo.setdefault("inimigos", []).append(modelo)
     onde = "na " + dict(ato.frentes).get(frente, frente) if frente else "perto do grupo"
     return [str(cacada.get("linhaEmboscada") or "Uma emboscada sai do escuro {onde}.").format(onde=onde)]
@@ -410,8 +643,12 @@ def apos_rodada(mundo: dict, dados: dict, ato, nomes: dict[str, str], rodada: in
                 linhas += levada(mundo, spec, est, rodada)
             linhas += _emboscada(mundo, ato, spec, est)
     est["noRodada"] = 0
+    linhas += _fechar_pedido(spec, est)
+    linhas += _abrir_pedido(mundo, spec, est)
+    linhas += _climax(mundo, ato, spec, est, nomes, rodada)
     linhas += conferir_queda(mundo, spec, est)
     linhas += recolher_ao_saco(mundo, est, nomes)
+    espelhar(mundo, spec, est)
     return linhas
 
 
@@ -428,12 +665,40 @@ def depois_do_patch(mundo: dict, dados: dict, ato, nomes: dict[str, str]) -> Non
     if not est.get("caida"):
         _tirar_marco(mundo, str(marcos.get("couraca") or ""))
     recolher_ao_saco(mundo, est, nomes)
+    espelhar(mundo, spec, est)
 
 
 # --------------------------------------------------------------------------- o que o narrador recebe
 
 _CACADA_SOM = ("longe: sinos pequenos respondendo na encosta", "perto: a corrente arrasta atrás das casas",
                "a vila foge: portas batendo, gente correndo na neve", "ele já levou alguém esta noite: o silêncio pesa")
+
+
+def _contexto_do_egoismo(ato, spec: dict, est: dict, nomes: dict[str, str], rodada: int) -> list[str]:
+    """O pedido da vez, o peso da corrente sem motivos antes do clímax, a pista em som do sino do elo depois da
+    observação, e no clímax a cena e a lista dos atos (Elos do Egoísmo, 22/12)."""
+    linhas: list[str] = []
+    pedido = _pedido(spec, str(est.get("pedidoAberto") or ""))
+    if pedido is not None and not est.get("caida"):
+        linhas.append(f"- UM MORADOR PEDE AJUDA NESTA CENA ({dict(ato.frentes).get(pedido.get('frente', 'vila'), 'a vila')}): "
+                      f"{pedido['morador']}: {pedido.get('necessidade') or 'pede ajuda'}. Dê voz a ele em poucas linhas, com "
+                      "medo contido; não diga que é um teste nem o que acontece se recusarem. O motor decide.")
+    if egoismo(est) and not est.get("climax"):
+        linhas.append("- A mesa já negou ajuda a quem pediu na vila: a corrente arrasta mais perto e mais pesada. NÃO liste "
+                      "esses atos nem os moradores antes do clímax: ele vai cobrá-los no Círculo.")
+    if est.get("revelado") and _egoismo_inteiros(est) and not est.get("caida"):
+        linhas.append("- Os sinos pendurados nos galhos da Encosta tremem quando alguém da mesa passa, como se esperassem "
+                      "alguém que os toque e assuma o que fez na vila. Sugira em som; nunca explique.")
+    if est.get("climax"):
+        if int(est.get("climaxRodada") or 0) == int(rodada or -1):
+            linhas.append("- CLÍMAX NESTA RODADA: ele aparece INTEIRO no Círculo, ARRASTANDO a corrente do tamanho que o "
+                          "motor descreveu. Ele conta os elos em voz alta e joga na cara da mesa, curto e em acusação, "
+                          "cada ato que o motor listou (e o autor, quando o motor disse). Não invente outros atos.")
+        atos = [f"{e['nome']} ({e.get('acusacao')}{', ' + nomes[e['autor']] if nomes.get(str(e.get('autor') or '')) else ''})"
+                + (" — já partido" if e.get("quebrado") else "") for e in egoismo(est)]
+        if atos:
+            linhas.append("- Os atos egoístas da mesa na vila (ele os conhece): " + "; ".join(atos) + ".")
+    return linhas
 
 
 def contexto(ato, dados: dict, nomes: dict[str, str], rodada: int = 0) -> str:
@@ -460,6 +725,7 @@ def contexto(ato, dados: dict, nomes: dict[str, str], rodada: int = 0) -> str:
         linhas.append("- Atos da mesa que forjaram elos novos (a corrente arrasta mais perto): " + ", ".join(forjados) + ".")
     if est.get("sinos"):
         linhas.append("- Atos generosos da mesa: os sinos da vila tocam mais limpos e mais perto.")
+    linhas += _contexto_do_egoismo(ato, spec, est, nomes, rodada)
     nivel = min(int(est["cacada"].get("nivel") or 0), len(_CACADA_SOM) - 1)
     if not est.get("caida"):
         linhas.append(f"- A Caçada: {_CACADA_SOM[nivel]}.")

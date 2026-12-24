@@ -2,8 +2,9 @@
 Mestres (taxa + investimento), a contabilidade de pontos sem dívida e os pergaminhos de herança (PR3, no fim).
 
 Neste PR nada do jogo chama este módulo: a tela, a ação de aprender e a troca do motor são os PRs seguintes do
-lote. Tudo fica atrás da flag `FEATURE_ARVORE` (desligada = o jogo de hoje) e a migração é uma função pura,
-que devolve a ficha nova e o relatório sem gravar nada.
+lote. Tudo fica atrás da flag `FEATURE_ARVORE` — que o PR6 virou: ligada por padrão, desligar é explícito
+(`FEATURE_ARVORE=0` devolve o jogo de antes) — e a migração é uma função pura, que devolve a ficha nova e o
+relatório sem gravar nada (quem aplica é a porta `rotas_arvore.garantir_arvore`, do PR6).
 
 Estrutura (Fase A, sobre o catálogo real de `app/techniques.py`):
 - tronco = Via da técnica ("*" = Qualquer Via, "" = Energia sem Via); galho = modo; camada = círculo (I = C0 … VI = C5).
@@ -18,6 +19,8 @@ e `--conferir` falha se o catálogo mudou e o arquivo não. O teste `tests/test_
 
 from __future__ import annotations
 
+from app.engine.math import ATTR_NAMES
+from app.frases import plural, runas as rotulo_runas
 import json
 import os
 import time
@@ -65,11 +68,48 @@ REGRA_DIP = {
 # Mestres do A1 (decisão do Erick, 21/12 19:05): portões de transição para C2, C4 e C5. Cada um pede investimento na
 # própria Via (nós próprios utilizáveis) e a taxa em Runas da camada que ele abre (brief §4 / economia §3.2). Provas
 # jogáveis ficam para o lote seguinte. O 1º Mestre se conclui na formação (A12); o final é a passagem C4→C5 (A10).
+# O `runas` de cada Mestre é a taxa da reserva plena (a de referência); a taxa que vale para um herói concreto é a
+# da reserva dele, em TAXAS_MESTRES — motor e tela leem de `taxa_do_mestre`, nunca do valor solto.
 MESTRES = (
     {"id": "1", "nome": "1º Mestre", "camada": 2, "nosProprios": 3, "runas": 75},
-    {"id": "2", "nome": "2º Mestre", "camada": 4, "nosProprios": 6, "runas": 350},
+    {"id": "2", "nome": "2º Mestre", "camada": 4, "nosProprios": 6, "runas": 300},
     {"id": "3", "nome": "Mestre final", "camada": 5, "nosProprios": 9, "runas": 750},
 )
+
+# Taxas dos Mestres por reserva (CALIBRADAS E APROVADAS pelo Erick em 21/12 20:14, substituindo os provisórios
+# 75/350/750): a régua é 1×/2×/3× da recompensa líquida do estágio em que cada reserva destrava. Marcial e sem
+# reserva param no círculo 1 (tiers do PR5): só têm o 1º Mestre — os Mestres 2 e final não existem para eles.
+TAXAS_MESTRES = {
+    "plena": (75, 300, 750),
+    "pacto": (75, 300, 750),
+    "meia": (150, 800, 1800),
+    "marcial": (75,),
+    "nenhuma": (75,),
+}
+
+
+def reserva_do_heroi(sheet: dict) -> str:
+    """A reserva da ficha, normalizada como em `techniques.tier_da_ficha`: desconhecida cai em \"nenhuma\"."""
+    reserva = str((sheet or {}).get("reserva") or "nenhuma")
+    return reserva if reserva in TAXAS_MESTRES else "nenhuma"
+
+
+def taxa_do_mestre(sheet: dict, mestre: dict) -> int | None:
+    """A taxa do Mestre para ESTE herói, pela reserva dele. None = esse Mestre não existe para a reserva
+    (marcial e sem reserva só têm o 1º). É a conta única: concluir, o portão do aprender e a tela leem daqui."""
+    taxas = TAXAS_MESTRES[reserva_do_heroi(sheet)]
+    indice = [m["id"] for m in MESTRES].index(mestre["id"])
+    return taxas[indice] if indice < len(taxas) else None
+
+
+def mestres_do_heroi(sheet: dict) -> list[dict]:
+    """Os Mestres que existem para a reserva do herói, cada um com o `runas` já resolvido para ele."""
+    saida = []
+    for mestre in MESTRES:
+        taxa = taxa_do_mestre(sheet, mestre)
+        if taxa is not None:
+            saida.append({**mestre, "runas": taxa})
+    return saida
 
 # Loadout (decisão fechada do Erick): nenhum. O deck morre no lote; na missão vale tudo que está aceso e o PE é o
 # limitador. A troca do motor é o PR seguinte; este módulo não lê nem grava o deck.
@@ -90,10 +130,14 @@ def _bool(valor: object) -> bool:
 
 def arvore_ligada(settings: object | None = None) -> bool:
     """A flag da Árvore. Lê `settings.feature_arvore` quando existir; senão a variável `FEATURE_ARVORE`.
-    Desligada por padrão."""
+    Desde a virada (PR6), sem variável (ou com ela vazia) a Árvore está LIGADA; desligar é explícito
+    (`FEATURE_ARVORE=0`, `false`, `nao`, `off`) — é a válvula de escape que devolve o jogo de antes."""
     if settings is not None and hasattr(settings, "feature_arvore"):
         return bool(getattr(settings, "feature_arvore"))
-    return _bool(os.environ.get(FLAG_ENV))
+    bruto = os.environ.get(FLAG_ENV)
+    if bruto is None or not str(bruto).strip():
+        return True
+    return _bool(bruto)
 
 
 # ------------------------------------------------------------------ tabela de nós
@@ -309,8 +353,9 @@ def _acender(candidatas: list[str], indice: dict[str, dict], teto: int) -> tuple
 
 
 def _guardar_excedente(excedente: list[str], concedidas: set[str], arvore: dict, satchel: dict) -> list[dict]:
-    """Excedente vira pergaminho. Técnica com item de pergaminho vai para a mochila; a da trilha da Via (sem item no
-    catálogo) fica guardada na Árvore. A concedida continua valendo pela fonte dela (kit, recompensa)."""
+    """Excedente vira pergaminho de herança (o que devolve a técnica; o da Loja é de uso único e não ensina). A de
+    pergaminho vai para a mochila; a da trilha da Via fica guardada na Árvore. A concedida continua valendo pela fonte
+    dela (kit, recompensa)."""
     from app.techniques import TECNICAS
 
     saida = []
@@ -319,7 +364,7 @@ def _guardar_excedente(excedente: list[str], concedidas: set[str], arvore: dict,
         if tid in concedidas:
             saida.append({"id": tid, "destino": "concedida"})
         elif tecnica["fonte"] == "pergaminho":
-            item = f"Pergaminho: {tecnica['nome']}"
+            item = item_pergaminho_heranca(tid)
             satchel["inventario"] = [*(satchel.get("inventario") or []), item]
             saida.append({"id": tid, "destino": "mochila", "item": item})
         else:
@@ -364,6 +409,7 @@ def migrar(sheet: dict, satchel: dict | None = None, agora: int | None = None,
     acesos, excedente, sem_no = _acender(candidatas, indice if indice is not None else nos(), teto_heranca(pontos))
     arvore["nos"] = acesos
     pergaminhos = _guardar_excedente(excedente, set(_concedidas(nova)), arvore, mochila)
+    arvore["pergaminhosAcertados"] = True  # já nasce com o pergaminho de herança certo
     nova["arvore"] = arvore
     depois = utilizaveis(nova)
     runas = [{"id": tid, "circulo": int(TECNICAS[tid]["circulo"]),
@@ -453,7 +499,7 @@ def _mestre(mestre_id: str) -> dict | None:
 def _falta_para_o_mestre(sheet: dict, mestre: dict) -> str:
     """O que falta (fora as Runas) para concluir um Mestre: o anterior e o investimento. "" = pode concluir."""
     feitos = mestres_concluidos(sheet)
-    anterior = next((m for m in reversed(MESTRES) if m["camada"] < mestre["camada"]), None)
+    anterior = next((m for m in reversed(mestres_do_heroi(sheet)) if m["camada"] < mestre["camada"]), None)
     if anterior and anterior["id"] not in feitos:
         return f"Antes, conclua o {anterior['nome']}."
     tem = len(nos_proprios(sheet))
@@ -473,7 +519,7 @@ def _cobrar_mestre(sheet: dict, satchel: dict, mestre: dict, quando: int) -> Non
 def _sem_runas(satchel: dict, mestre: dict) -> str:
     runas = int(satchel.get("runas") or 0)
     if runas < mestre["runas"]:
-        return f"O {mestre['nome']} cobra {mestre['runas']} Runas; você tem {runas}."
+        return f"O {mestre['nome']} cobra {rotulo_runas(mestre['runas'])}; você tem {runas}."
     return ""
 
 
@@ -485,6 +531,12 @@ def concluir_mestre(sheet: dict, satchel: dict, mestre_id: str, agora: int | Non
     mestre = _mestre(mestre_id)
     if not motivo and mestre is None:
         motivo = "Esse Mestre não existe."
+    if not motivo and mestre is not None:
+        taxa = taxa_do_mestre(sheet, mestre)
+        if taxa is None:
+            motivo = f"O {mestre['nome']} não existe para a sua reserva: ela fica no 1º círculo."
+        else:
+            mestre = {**mestre, "runas": taxa}
     if not motivo and mestre["id"] in mestres_concluidos(sheet):
         motivo = f"O {mestre['nome']} já foi concluído."
     motivo = motivo or _falta_para_o_mestre(sheet, mestre) or _sem_runas(satchel, mestre)
@@ -492,7 +544,7 @@ def concluir_mestre(sheet: dict, satchel: dict, mestre_id: str, agora: int | Non
         return _erro(motivo)
     _creditar_degrau(sheet["arvore"], sheet)
     _cobrar_mestre(sheet, satchel, mestre, _agora(agora))
-    return {"ok": True, "linhas": [f"{mestre['nome']} concluído (-{mestre['runas']} Runas)."],
+    return {"ok": True, "linhas": [f"{mestre['nome']} concluído (-{rotulo_runas(mestre['runas'])})."],
             "mestre": mestre["id"], "runasCobradas": mestre["runas"]}
 
 
@@ -520,6 +572,12 @@ def _ja_tem(sheet: dict, no_id: str) -> str:
     return ""
 
 
+def camada_na_frase(camada: int, artigo: str = "a") -> str:
+    """A camada no meio de uma frase: "a camada III (Maestria inicial)". O `CAMADAS` com travessão é rótulo de título."""
+    numero, nome = CAMADAS[camada].split(" — ", 1)
+    return f"{artigo} camada {numero} ({nome})"
+
+
 MOTIVO_SEM_PONTO = "Sem pontos de Árvore: sobe de nível ou de rank para ganhar."
 
 
@@ -534,8 +592,9 @@ def _barrado_pelo_dip(sheet: dict, no: dict, indice: dict[str, dict]) -> str:
         return "Técnica de outra Via: só depois do 1º Mestre da sua Via."
     funda = max((indice[tid]["camada"] for tid in nos_proprios(sheet, indice)), default=-1)
     if no["camada"] > funda:
-        return (f"Fora da sua Via não se vai mais fundo do que dentro: a sua técnica mais funda é da camada "
-                f"{CAMADAS[funda] if funda >= 0 else 'nenhuma'}.")
+        if funda < 0:
+            return "Técnica de outra Via: antes, acenda uma técnica da sua."
+        return f"Fora da sua Via, o limite é {camada_na_frase(funda)}, a mais funda que você acendeu na sua."
     return ""
 
 
@@ -556,7 +615,8 @@ def falta_atributo(sheet: dict, no: dict, attributes: dict | None) -> str:
         return ""
     nome, valor = _valor_do_atributo(sheet, attributes, no["portao"])
     if valor < int(no["portao"]["minimo"]):
-        return f"A camada {CAMADAS[no['camada']]} pede {nome} {no['portao']['minimo']}; você tem {valor}."
+        rotulo = ATTR_NAMES.get(nome, nome)
+        return f"{camada_na_frase(no['camada'], 'A')} pede {rotulo} {no['portao']['minimo']}; você tem {valor}."
     return ""
 
 
@@ -577,7 +637,7 @@ def _barrado_pelo_caminho(sheet: dict, no: dict, attributes: dict | None, indice
 
 def _portao_de_mestre(sheet: dict, satchel: dict, camada: int) -> tuple[str, dict | None]:
     """O Mestre que esta camada pede e ainda não foi concluído (None = nenhum), ou o motivo de não dar."""
-    pendentes = [m for m in MESTRES if m["camada"] <= camada and m["id"] not in mestres_concluidos(sheet)]
+    pendentes = [m for m in mestres_do_heroi(sheet) if m["camada"] <= camada and m["id"] not in mestres_concluidos(sheet)]
     if not pendentes:
         return "", None
     mestre = pendentes[-1]
@@ -619,7 +679,7 @@ def aprender_no(sheet: dict, satchel: dict, attributes: dict | None, no_id: str,
 
     linhas = [f"Técnica aprendida: {TECNICAS[no['id']]['nome']} (-{no['custo']} ponto)."]
     if mestre:
-        linhas.append(f"{mestre['nome']} concluído (-{runas} Runas).")
+        linhas.append(f"{mestre['nome']} concluído (-{rotulo_runas(runas)}).")
     return {"ok": True, "linhas": linhas, "no": no["id"], "mestre": mestre["id"] if mestre else None,
             "runasCobradas": runas}
 
@@ -630,7 +690,7 @@ PREFIXO_PERGAMINHO_HERANCA = "pergaminho_heranca_"
 
 
 def item_pergaminho_heranca(tid: str) -> str:
-    """O nome do item na mochila (o mesmo que `items._pergaminhos()` cadastra para a técnica da trilha da Via)."""
+    """O nome do item na mochila (o mesmo que `items._pergaminhos_de_heranca()` cadastra)."""
     from app.techniques import TECNICAS
 
     return f"Pergaminho de herança: {TECNICAS[tid]['nome']}"
@@ -682,6 +742,59 @@ def estudar_heranca(sheet: dict, tid: str, agora: int | None = None, settings: o
     if suspensao(sheet, tid):
         linhas.append(suspensao(sheet, tid))
     return {"ok": True, "linhas": linhas}
+
+
+def _aprendidas_por_pergaminho_fora_da_arvore(sheet: dict) -> list[str]:
+    """Técnicas de pergaminho que o herói já tinha aprendido e que a Árvore dele não mostra em lugar nenhum."""
+    from app.techniques import TECNICAS, _concedidas, via_da_ficha
+
+    via = via_da_ficha(sheet)
+    if via is None:
+        return []
+    arvore = sheet["arvore"]
+    acesos = arvore.get("nos") or {}
+    fora = {tid for tid, no in acesos.items() if no.get("origem") in USAVEIS} | set(_concedidas(sheet))
+    fora |= {*(arvore.get("pergaminhosGuardados") or []), *(arvore.get("pergaminhosMaterializados") or [])}
+    return [tid for tid in _ids_crus(sheet, "tecnicasAprendidas")
+            if tid in TECNICAS and TECNICAS[tid]["fonte"] == "pergaminho" and TECNICAS[tid]["via"] in {via, TRONCO_QUALQUER}
+            and tid in nos() and tid not in fora]
+
+
+def _trocar_por_heranca(satchel: dict, tid: str) -> bool:
+    """Troca um "Pergaminho: X" da mochila ou do baú pelo de herança. Já ter o de herança também resolve."""
+    from app.techniques import TECNICAS
+
+    antigo, novo = f"Pergaminho: {TECNICAS[tid]['nome']}", item_pergaminho_heranca(tid)
+    if any(novo in (satchel.get(lugar) or []) for lugar in ("inventario", "bau")):
+        return True
+    for lugar in ("inventario", "bau"):
+        itens = list(satchel.get(lugar) or [])
+        if antigo in itens:
+            itens[itens.index(antigo)] = novo
+            satchel[lugar] = itens
+            return True
+    return False
+
+
+def falta_acertar_pergaminhos(sheet: dict) -> bool:
+    return tem_arvore(sheet) and not sheet["arvore"].get("pergaminhosAcertados")
+
+
+def acertar_pergaminhos_antigos(sheet: dict, satchel: dict, agora: int | None = None,
+                                settings: object | None = None) -> dict:
+    """Pergaminho de uso único (22/12/2026): quem já tinha aprendido técnica por pergaminho mantém a técnica. A
+    migração antiga devolvia o excedente como "Pergaminho: X", que agora não ensina: vira o de herança. Sem o papel na
+    mochila nem no baú, o nó acende como herança, sem ponto. Roda uma vez por herói."""
+    if not falta_acertar_pergaminhos(sheet):
+        return {"ok": False, "trocados": [], "acesos": []}
+    trocados, acesos = [], []
+    for tid in _aprendidas_por_pergaminho_fora_da_arvore(sheet):
+        if _trocar_por_heranca(satchel, tid):
+            trocados.append(tid)
+        elif estudar_heranca(sheet, tid, agora, settings)["ok"]:
+            acesos.append(tid)
+    sheet["arvore"]["pergaminhosAcertados"] = True
+    return {"ok": True, "trocados": trocados, "acesos": acesos}
 
 
 # ------------------------------------------------------------------ PR4b: respec mínimo
@@ -747,7 +860,7 @@ def _motivo_respec(sheet: dict, satchel: dict, em_missao: bool, settings: object
     custo = custo_respec(sheet)
     runas = int(satchel.get("runas") or 0)
     if runas < custo:
-        return f"Refazer a Árvore de novo custa {custo} Runas; você tem {runas}."
+        return f"Refazer a Árvore de novo custa {rotulo_runas(custo)}; você tem {runas}."
     return ""
 
 
@@ -791,8 +904,8 @@ def respec(sheet: dict, satchel: dict, em_missao: bool = False, agora: int | Non
                             "voltaramACaminho": plano["voltam"], "mestresPerdidos": plano["perdidos"], "em": quando}]
     if custo:
         satchel["runas"] = int(satchel.get("runas") or 0) - custo
-    linhas = [f"Árvore refeita: {plano['devolvidos']} ponto(s) de volta"
-              + (f" (-{custo} Runas)." if custo else " (o primeiro é grátis).")]
+    linhas = [f"Árvore refeita: {plural(plano['devolvidos'], 'ponto', 'pontos')} de volta"
+              + (f" (-{rotulo_runas(custo)})." if custo else " (o primeiro é grátis).")]
     if plano["perdidos"]:
         linhas.append("Deixaram de valer: " + ", ".join(_mestre(m)["nome"] for m in plano["perdidos"])
                       + " (o investimento na Via caiu abaixo do pedido).")

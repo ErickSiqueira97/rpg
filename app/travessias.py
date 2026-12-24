@@ -94,7 +94,7 @@ FRUTO = MissionScript(
         ("destinoDosFrutos", {
             "opcoes": ("Entregar os frutos ao Colecionador", "Devolver os frutos ao pomar do Avesso",
                        "Enterrar os frutos em Cinzário", "Comer um dos frutos e ficar com o Dom da Forma"),
-            "como": "diga o que o protagonista faz com os frutos (comer um deles também vale)",
+            "como": "decida o que fazer com os frutos (comer um deles também vale)",
         }),
     ),
     ambiente=(("luz", "fraca"), ("cobertura", "parcial")),

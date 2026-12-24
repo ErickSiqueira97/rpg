@@ -181,4 +181,4 @@ def test_tela_da_sala_fechada_esconde_a_lista_e_avisa_por_audiencia():
     assert '"A sala fechou por ficar 30 minutos parada."' in aviso and '"Esta sala fechou."' in aviso
     assert 'if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = avisoSalaFechada(d);' in js
     assert "o anfitrião fechou ou ficou 30 minutos parada" not in js  # o texto único antigo saiu
-    assert "/static/grupo.js?v=32" in (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "/static/grupo.js?v=34" in (STATIC / "index.html").read_text(encoding="utf-8")

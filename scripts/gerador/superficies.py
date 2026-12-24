@@ -166,6 +166,14 @@ def missao_json(e: dict, info_assets: dict) -> dict:
     return dados
 
 
+def _revelacao_do_marco(m: dict) -> dict:
+    """Anti-spoiler (régua do Krampus, app/mapas.pendente_visivel): o marco que guarda uma descoberta declara o texto
+    de verdade (pendente_revelado) e o marco anterior cuja cena o revela (revela_quando). Até lá vale o pendente."""
+    if not m.get("pendente_revelado"):
+        return {}
+    return {"pendenteRevelado": m["pendente_revelado"], "revelaQuando": m["revela_quando"]}
+
+
 def mapa_json(e: dict, com_fundo: bool) -> dict:
     entrada = e.get("mapa_entrada") or {}
     dados: dict = {"id": f"missao-{e['id']}", "roteiroId": e["id"], "lugar": e.get("mapa_lugar") or e["lugar"],
@@ -176,7 +184,8 @@ def mapa_json(e: dict, com_fundo: bool) -> dict:
         dados["fundo"] = f"/static/img/mapas/{e['id']}.svg?v=1"
     dados["entrada"] = {"id": "entrada", "titulo": entrada.get("titulo") or e["lugar"],
                         "subtitulo": entrada.get("subtitulo") or e["lugar"], "x": MOLDE_ENTRADA[0], "y": MOLDE_ENTRADA[1]}
-    dados["objetivos"] = [{"marco": m["id"], "subtitulo": m["lugar"], "x": x, "y": y, "pendente": m["pendente"]}
+    dados["objetivos"] = [{"marco": m["id"], "subtitulo": m["lugar"], "x": x, "y": y, "pendente": m["pendente"],
+                           **_revelacao_do_marco(m)}
                           for m, (x, y) in zip(e["marcos"], posicoes(e))]
     dados["nevoa"] = {"raio": nevoa.raio(dados)}  # toda missão importada nasce com a névoa de exploração
     return dados

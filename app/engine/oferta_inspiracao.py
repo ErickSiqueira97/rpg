@@ -84,7 +84,10 @@ def oferecer(res: dict, sheet: dict) -> None:
 def responder(character, world: dict, sheet: dict, action: str, seed: str) -> dict | None:
     """Começo da resolução: a oferta anterior sai do mundo. É resposta a ela? Devolve o resultado (aceitar rerrola,
     recusar guarda a Inspiração). None: não é resposta; a oferta caduca e a ação segue o fluxo normal."""
+    from app.engine import chefe
+
     tipo = resposta(world, action)
+    antes_da_luta = world.pop(chefe.ANTES_DA_LUTA, None)  # vale só para a resposta a esta oferta
     oferta = world.pop(CAMPO, None)
     salva = world.pop(SALVA, None)
     ultima = world.get("ultimaRolagem") if isinstance(world.get("ultimaRolagem"), dict) else None
@@ -100,6 +103,10 @@ def responder(character, world: dict, sheet: dict, action: str, seed: str) -> di
                "rolagem": None, "mundo": world, "sheet": sheet}
     else:
         res = _rerrolar(character, world, sheet, salva, ultima or {}, seed, action)
+        venceu = chefe.rerrolagem_contra_o_chefe(world, res.get("rolagem"), antes_da_luta)
+        if venceu:
+            res["linhas"] = [*(res.get("linhas") or []), *venceu]
+            res["mundo"] = world
     res.update({"semRodada": True, "repetida": True, "inspiracaoResposta": True})
     world["ultimaLinhas"] = list(res["linhas"])
     return res
@@ -138,7 +145,7 @@ def rerrolar_salvaguarda(world: dict, sheet: dict, salva: dict, seed: str) -> di
               + ("você resiste" if passou else "falha")]
     if passou:
         linhas.extend(_desfazer_falha(world, salva, cond))
-    roll = {"tipo": "teste", "salvaguarda": True, "rotulo": str(salva.get("rotulo") or "Salvaguarda"), "dados": [novo],
+    roll = {"tipo": "teste", "salvaguarda": True, "rotulo": str(salva.get("rotulo") or "Resistência"), "dados": [novo],
             "modo": "normal", "usado": novo, "natural": novo, "mod": bonus, "total": total, "cd": cd,
             "resultado": "sucesso" if passou else "falha", "margem": total - cd, "bonusAplicado": True,
             "inspiracao": {"antes": antes, "depois": novo}}

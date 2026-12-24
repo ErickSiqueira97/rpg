@@ -5,6 +5,10 @@
 // inventário). Comprar chama a rota da cidade, que confere preço e saldo; o navegador não decide nada.
 // Ícones, ficha e comparação são os do inventário (rpgInventario.pecas): nada desenhado duas vezes.
 (function () {
+  // Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+  function rotuloRunas(n) {
+    return n + (Number(n) === 1 ? " Runa" : " Runas");
+  }
   const ORDENS = [
     { id: "preco", nome: "Menor preço" },
     { id: "preco_desc", nome: "Maior preço" },
@@ -50,16 +54,17 @@
     return { lista: lista.slice().sort(ordenar), semGenero, totalDaAba };
   }
 
-  // ------------------------------------------------------------------ "comprando para" e a explicação das moedas
+  // ------------------------------------------------------------------ reputação e a explicação das moedas
   // UX5-02 (R9): "Como ganhar Runas" e "Diamantes só visuais" moram uma vez só, no "?" ao lado de cada
-  // saldo, no cabeçalho da Loja (#loja-explica). Aqui fica só para quem é a compra.
+  // saldo, no cabeçalho da Loja (#loja-explica). Para quem é a compra o topo da tela já diz (foto + nome
+  // do herói): o "Comprando para" daqui saiu por redundância (QA do Erick, 22/12).
   function topo(P, dados) {
     const caixa = P.html("div", "loja-runas-topo");
-    if (dados.personagem) caixa.append(P.html("p", "loja-para", "Comprando para " + dados.personagem));
     // Fase 2, item 24: a Guilda lembra do herói (fama baixa o preço, infâmia sobe).
     const rep = dados.vitrine && dados.vitrine.reputacao;
     if (rep) caixa.append(P.html("p", "loja-reputacao", rep.texto));
     explicarMoedas(P, dados);
+    caixa.hidden = !caixa.children.length; // sem reputação, a caixa vazia não abre vão sobre a busca
     return caixa;
   }
 
@@ -69,10 +74,10 @@
     const r = (dados.vitrine.recompensas || {});
     const pr = (r.porRank || {}).runasPorRank;
     const linhas = pr
-      ? ["Concluindo missões: de +" + pr.E + " Runas (rank E) a +" + pr.S + " (rank S). Quanto mais alto o rank da missão, mais Runas.",
+      ? ["Concluindo missões: de +" + rotuloRunas(pr.E) + " (rank E) a +" + pr.S + " (rank S). Quanto mais alto o rank da missão, mais Runas.",
         "Atos de saga e noites em grupo pagam 1,5 vez o valor do rank. Repetir a mesma missão paga menos."]
-      : ["Concluindo missões: +" + ((r.missao || {}).runas || 0) + " Runas por missão.",
-        "Concluindo atos de saga: +" + ((r.saga || {}).runas || 0) + " Runas por ato."];
+      : ["Concluindo missões: +" + rotuloRunas(((r.missao || {}).runas || 0)) + " por missão.",
+        "Concluindo atos de saga: +" + rotuloRunas(((r.saga || {}).runas || 0)) + " por ato."];
     linhas.push("As Runas são de cada personagem e só se ganham jogando: não se compram com Diamantes.");
     lista.replaceChildren(...linhas.map((t) => P.html("li", null, t)));
     const jogando = document.querySelector("#loja-explica-diamantes-jogando");
@@ -164,7 +169,7 @@
     b.setAttribute("aria-pressed", estado.sel === o.id ? "true" : "false");
     const conjunto = nomeDoConjunto(vitrine, o);
     b.setAttribute("aria-label", P.rotulo(o.nome) + (conjunto ? ", conjunto " + conjunto : "") + ", " + (o.raridadeNome || "Comum")
-      + ", " + o.preco + " Runas" + (o.permitido === false ? ", sua classe não usa" : ""));
+      + ", " + rotuloRunas(o.preco) + (o.permitido === false ? ", sua classe não usa" : ""));
     const moldura = P.medalha(item, o.raridade);
     if (o.permitido === false) moldura.append(P.seloEstado("nao"));
     else if (o.comparacao && P.saldoDaTroca(o) > 0) moldura.append(P.seloEstado("melhor"));
@@ -177,12 +182,13 @@
       b.append(resumo);
       b.setAttribute("aria-label", b.getAttribute("aria-label") + ", " + resumo.dataset.falado);
     }
-    b.append(P.html("span", "loja-preco", o.preco + " Runas"));
+    b.append(P.html("span", "loja-preco", rotuloRunas(o.preco)));
     li.append(b);
     return li;
   }
 
-  // Grade + rodapé "Mostrando X de Y" e "Mostrar mais".
+  // Grade + contagem ("12 itens à venda", "24 de 214 com esses filtros") e "Mostrar mais".
+  // Auditoria de UX (A11): plural de verdade e sem o "Mostrando 1 de 1 itens" de sistema.
   function resultados(P, lista, totalDaAba, estado, aoEscolher, vitrine, aoMostrarMais) {
     const caixa = P.html("div", "loja-resultados");
     const contagem = P.html("p", "loja-contagem");
@@ -193,8 +199,10 @@
       return caixa;
     }
     const visiveis = lista.slice(0, Math.max(POR_PAGINA, estado.limite || POR_PAGINA));
-    contagem.textContent = "Mostrando " + visiveis.length + " de " + lista.length
-      + (lista.length !== totalDaAba ? " filtrados · " + totalDaAba + " no total" : " itens");
+    const itens = (n) => n + (n === 1 ? " item" : " itens");
+    const filtrado = lista.length !== totalDaAba;
+    const quantos = visiveis.length === lista.length ? itens(lista.length) : visiveis.length + " de " + itens(lista.length);
+    contagem.textContent = quantos + (filtrado ? " com esses filtros (" + totalDaAba + " à venda nesta aba)" : " à venda");
     const ul = P.html("ul", "inv-grade loja-grade-runas");
     visiveis.forEach((o) => ul.append(cartao(P, o, estado, aoEscolher, vitrine)));
     caixa.append(contagem, ul);
@@ -239,13 +247,13 @@
     const jaTem = oferta.servicoId === "casa" && dados.casa;
     const nome = P.rotulo(oferta.nome);
     // Um CTA só (UX5-01): com saldo, "Comprar por N Runas"; sem saldo, desligado e dizendo quanto falta.
-    const comprar = P.botao(jaTem ? "Já é sua" : falta > 0 ? "Faltam " + falta + " Runas" : "Comprar por " + oferta.preco + " Runas",
+    const comprar = P.botao(jaTem ? "Já é sua" : falta > 0 ? "Faltam " + rotuloRunas(falta) : "Comprar por " + rotuloRunas(oferta.preco),
       "botao-selo", () => dados.aoComprar(oferta));
-    comprar.setAttribute("aria-label", jaTem ? nome + ": já é sua" : falta > 0 ? "Comprar " + nome + ": faltam " + falta + " Runas"
-      : "Comprar " + nome + " por " + oferta.preco + " Runas");
+    comprar.setAttribute("aria-label", jaTem ? nome + ": já é sua" : falta > 0 ? "Comprar " + nome + ": faltam " + rotuloRunas(falta)
+      : "Comprar " + nome + " por " + rotuloRunas(oferta.preco));
     comprar.disabled = jaTem || falta > 0;
     acoes.append(comprar);
-    if (!jaTem) acoes.append(P.html("span", "loja-saldo-ao-lado", "Você tem " + dados.runas + " Runas"));
+    if (!jaTem) acoes.append(P.html("span", "loja-saldo-ao-lado", "Você tem " + rotuloRunas(dados.runas)));
     painel.append(cabecalho, corpo, acoes);
     painel.classList.add("inv-surge");
     return painel;

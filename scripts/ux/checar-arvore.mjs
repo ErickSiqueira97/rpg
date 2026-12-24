@@ -1,6 +1,6 @@
 // Árvore de Habilidades (Lote A1, PR4) — a teia com a flag ligada, em 360×640, 412×892 e 1366×768. Confere:
 //   - a aba Técnicas do herói abre a TEIA (209 nós em SVG, medalhão, portões dos Mestres) e não a lista-deck;
-//   - cabeçalho com saldo de pontos, PE e o progresso por tronco (filtro por Via);
+//   - cabeçalho com saldo de pontos e PE; o progresso de cada Via no selo dela (desde o QA de 22/12, sem filtros);
 //   - ESPAÇAMENTO (aceite do Erick, 21/12): nenhum nó visual encosta em outro na tela e, no zoom de abertura, a área
 //     de toque de cada nó tem pelo menos 44 px; os rótulos à vista não se sobrepõem;
 //   - SELOS: nenhum nó desenhado repete o selo de outro (fonte única: app/arvore_selos.json → static/arvore.js);
@@ -8,14 +8,15 @@
 //   - "Acender o caminho" faz os nós que faltam pulsarem; Aprender acende o nó sem recarregar a página;
 //   - A14: o caminho de herança é tracejado, sem a gravura, e a carta diz que não é técnica utilizável; a herança
 //     suspensa diz "você já sabe, falta fôlego";
-//   - arrastar move, pinça e roda aproximam; busca por nome; filtro por Via e por galho;
+//   - arrastar move, pinça e roda aproximam; sem busca nem filtro por Via ou galho (decisão do Erick, 22/12: o jogador
+//     navega arrastando e aproximando) — os nós se abrem pelo toque ou pelo teclado (Enter);
 //   - na missão, o painel Técnicas é a MESMA teia em modo uso: nó aceso → Usar (custo de PE) escreve no campo; nó
 //     apagado é só leitura; a lista do deck não aparece;
 //   - nenhuma caixa dentro de caixa (regra 10), nada vaza para o lado e nenhum erro de JavaScript;
 //   - PR4b, no fim (360×640): "Refazer a Árvore" recusa em missão sem mudar nada; fora dela, a confirmação mostra a
 //     prévia, o 1º é grátis, o saldo volta cheio sem recarregar, heranças ficam e o próximo cobra Runas.
 // Servidor local, modo falso, banco temporário e a flag LIGADA:
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 FEATURE_ARVORE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite python scripts/ux/semear_arvore.py http://127.0.0.1:8765 > /tmp/ux-arvore.json
 //   node scripts/ux/checar-arvore.mjs /tmp/ux-arvore.json [pasta-de-capturas]
 import { createRequire } from "node:module";
@@ -110,13 +111,14 @@ async function tocarNo(p, raizSel, id, toque) {
   return true;
 }
 
-async function buscar(p, raizSel, termo, nome) {
-  await p.fill(`${raizSel} .arv-busca`, termo);
-  await p.waitForTimeout(150);
-  await p.evaluate(([sel, n]) => {
-    const b = [...document.querySelectorAll(`${sel} .arv-resultados button`)].find((x) => x.querySelector("strong").textContent === n);
-    if (b) b.click();
-  }, [raizSel, nome]);
+// Sem busca (QA de 22/12): o nó abre pelo teclado (foco + Enter), e a câmera desliza para ele não ficar atrás do pergaminho.
+async function abrirNo(p, raizSel, id) {
+  await p.evaluate(([sel, no]) => {
+    const g = document.querySelector(`${sel} .arv-no[data-no="${no}"]`);
+    if (!g) return;
+    g.focus();
+    g.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  }, [raizSel, id]);
   await p.waitForTimeout(300);
 }
 
@@ -162,16 +164,19 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     medalhao: Boolean(document.querySelector("#tecnicas-hub .arv-medalhao")),
     deck: document.querySelectorAll("#tecnicas-hub .tec-carta, #tecnicas-hub .tec-mao").length,
     numeros: [...document.querySelectorAll("#tecnicas-hub .arv-numeros [data-numero]")].map((e) => e.dataset.numero + ":" + e.innerText.replace(/\s+/g, " ").trim()),
-    troncos: document.querySelectorAll("#tecnicas-hub .arv-troncos [data-tronco]").length,
-    progresso: (document.querySelector('#tecnicas-hub .arv-troncos [data-tronco="grimorio"]') || {}).innerText || "",
+    troncos: document.querySelectorAll("#tecnicas-hub .arv-via-selo[data-via]").length,
+    progresso: (document.querySelector('#tecnicas-hub .arv-via-selo[data-via="grimorio"]') || { getAttribute: () => "" }).getAttribute("aria-label") || "",
+    filtros: document.querySelectorAll("#tecnicas-hub :is(.arv-chip, .arv-busca, .arv-troncos, .arv-galhos, .arv-resultados, input)").length,
     carregado: performance.getEntriesByType("resource").some((r) => r.name.includes("/static/arvore.js")),
   }));
-  ok(base.nos === 209 && base.medalhao && base.portoes === 3, `${tag}: teia com 209 nós, medalhão da Guilda e 3 portões de Mestre (${base.nos}, ${base.portoes})`);
+  ok(base.nos === 209 && base.medalhao && base.portoes === 3, `${tag}: teia com 209 nós, a foto do herói no centro e 3 portões de Mestre (${base.nos}, ${base.portoes})`);
   ok(base.deck === 0, `${tag}: a lista-deck não aparece com a flag ligada`);
   ok(base.carregado, `${tag}: arvore.js baixou ao abrir a aba`);
-  ok(base.numeros.some((n) => /^saldo:.*\d+ de \d+/.test(n)) && base.numeros.some((n) => /^pe:.*\d+\/\d+/.test(n)),
+  ok(base.numeros.some((n) => /^saldo:.*\d+\/\d+/.test(n)) && base.numeros.some((n) => /^pe:.*\d+\/\d+/.test(n)),
     `${tag}: cabeçalho com saldo e PE (${base.numeros.join(" · ")})`);
-  ok(base.troncos === 11 && /\d+\/\d+/.test(base.progresso), `${tag}: progresso por tronco nos 11 filtros de Via (Grimório: ${base.progresso.replace(/\s+/g, " ")})`);
+  // 11 selos desde o QA de 23/12 17:35: as 10 Vias e Qualquer Via (que ganhou selo, nome e painel como as outras).
+  ok(base.troncos === 11 && /\d+ de \d+ acesos/.test(base.progresso), `${tag}: o progresso de cada Via no selo dela, os 11 (Grimório: ${base.progresso})`);
+  ok(base.filtros === 0, `${tag}: sem busca nem filtro por Via ou galho (${base.filtros})`);
 
   const m = await p.evaluate(medirTeia, R);
   ok(m.colados === 0, `${tag}: nenhum nó encosta em outro (folga mínima ${m.menorFolga} px entre nós)`);
@@ -180,8 +185,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(m.selosUnicos === m.comSelo && m.comSelo >= 200, `${tag}: ${m.selosUnicos} selos desenhados, nenhum repetido (${m.comSelo} nós com selo)`);
   await p.screenshot({ path: `${out}/arvore-${tag}.png` });
 
-  // Carta de um nó disponível (busca → câmera vai até ele → toque real no nó).
-  await buscar(p, R, "vida fal", "Vida Falsa");
+  // Carta de um nó disponível (Enter → câmera vai até ele → toque real no nó).
+  await abrirNo(p, R, "grimorio_vida_falsa");
   await p.evaluate(() => document.querySelector("#tecnicas-hub .arv-carta-fechar")?.click());
   await p.waitForTimeout(150);
   ok(await tocarNo(p, R, "grimorio_vida_falsa", celular), `${tag}: tocar no nó (pointer real)`);
@@ -213,7 +218,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   }
 
   // A14 e suspensão.
-  await buscar(p, R, "raio de g", "Raio de Gelo");
+  await abrirNo(p, R, "grimorio_raio_gelo");
   carta = await cartaTexto(p, R);
   const a14 = await p.evaluate(() => {
     const g = document.querySelector('#tecnicas-hub .arv-no[data-no="grimorio_raio_gelo"]');
@@ -249,18 +254,6 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const cam2 = await p.evaluate(() => document.querySelector("#tecnicas-hub .arv-mundo").getAttribute("transform"));
   ok(k(cam2) > k(cam1), `${tag}: pinça aproxima (${k(cam1).toFixed(2)} → ${k(cam2).toFixed(2)})`);
 
-  // Filtros.
-  await p.evaluate(() => document.querySelector('#tecnicas-hub .arv-troncos [data-tronco="fe"]').click());
-  await p.waitForTimeout(150);
-  const filtroVia = await p.evaluate(() => ({ fora: document.querySelectorAll("#tecnicas-hub .arv-no[data-fora]").length,
-    feFora: document.querySelectorAll('#tecnicas-hub .arv-no[data-via="fe"][data-fora]').length }));
-  ok(filtroVia.fora > 150 && filtroVia.feFora === 0, `${tag}: filtro por Via (Fé) apaga os outros troncos`);
-  await p.evaluate(() => document.querySelector("#tecnicas-hub .arv-troncos .arv-chip").click());
-  await p.evaluate(() => [...document.querySelectorAll("#tecnicas-hub .arv-galhos .arv-chip")].find((b) => b.textContent === "Restauração").click());
-  await p.waitForTimeout(150);
-  const filtroGalho = await p.evaluate(() => document.querySelectorAll("#tecnicas-hub .arv-no:not([data-fora])").length);
-  ok(filtroGalho > 0 && filtroGalho < 30, `${tag}: filtro por galho (Restauração) deixa ${filtroGalho} nós`);
-  await p.evaluate(() => document.querySelector("#tecnicas-hub .arv-galhos .arv-chip").click());
 
   // Aprender sem recarregar (só na primeira resolução: a semente é uma só e o nó fica aceso).
   if (tag === "360x640") {
@@ -270,7 +263,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       return g ? { id: g.dataset.no, nome: [...g.querySelectorAll(".arv-rotulo tspan")].map((t) => t.textContent).join(" ") } : null;
     });
     ok(Boolean(alvo), `${tag}: há nó disponível na Via do herói${alvo ? " (" + alvo.nome + ")" : ""}`);
-    if (alvo) await buscar(p, R, alvo.nome.slice(0, 6).toLowerCase(), alvo.nome);
+    if (alvo) await abrirNo(p, R, alvo.id);
     const botao = alvo && await p.$(`${R} .arv-carta .arv-aprender`);
     ok(Boolean(botao), `${tag}: carta do nó disponível tem Aprender`);
     if (botao) {
@@ -301,7 +294,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(uso.modo === "usar" && uso.nos === 209 && uso.lista === 0, `${tag}: na missão, Técnicas abre a mesma teia em modo uso, sem a lista-deck (PE ${uso.pe.replace(/\s+/g, " ")})`);
   await p.screenshot({ path: `${out}/arvore-missao-${tag}.png` });
   if (uso.nos) {
-    await buscar(p, M, "centel", "Centelha");
+    await abrirNo(p, M, "grimorio_centelha");
     carta = await cartaTexto(p, M);
     const usar = carta && carta.botoes.find((x) => /^Usar/.test(x.t));
     ok(Boolean(usar) && usar.h >= 44, `${tag}: nó aceso na missão tem "${usar ? usar.t : "Usar"}" com o custo de PE`);
@@ -311,9 +304,12 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       const texto = await p.inputValue("#texto");
       ok(/^Uso Centelha/.test(texto), `${tag}: Usar escreve a técnica no campo ("${texto}")`);
       await p.fill("#texto", "");
+      // Usar fecha a Árvore em tela cheia (para o campo ficar à vista, também no computador): reabre para seguir.
       if (celular) await p.click('.jogo-folha-botao[data-folha-aba="tab-tecnicas"]').catch(() => {});
+      else await p.click("#tab-tecnicas").catch(() => {});
+      await p.waitForTimeout(300);
     }
-    await buscar(p, M, "bola de", "Bola de Brasa");
+    await abrirNo(p, M, "grimorio_bola_brasa");
     carta = await cartaTexto(p, M);
     ok(carta && /só leitura/.test(carta.texto) && !carta.botoes.some((x) => /Aprender|Usar/.test(x.t)), `${tag}: nó apagado na missão é só leitura`);
     await p.screenshot({ path: `${out}/arvore-missao-carta-${tag}.png` });
@@ -370,7 +366,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.click('dialog.confirmar [data-resposta="sim"]');
   await p.waitForTimeout(1200);
   const depois = await saldo(p);
-  ok(/^(\d+) de \1$/.test(depois) && depois !== antes, `respec: saldo volta cheio sem recarregar (${antes} → ${depois})`);
+  ok(/^(\d+)\/\1$/.test(depois) && depois !== antes, `respec: saldo volta cheio sem recarregar (${antes} → ${depois})`);
   await p.screenshot({ path: `${out}/respec-feito-360x640.png` });
   const estado = await api(`/api/personagens/${seed.ficha}/arvore`);
   const estados = Object.fromEntries(estado.nos.map((n) => [n.id, n.estado]));

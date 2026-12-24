@@ -184,13 +184,12 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     else:
         return _erro(400, "oponente", "Oponente desconhecido.")
     result = fight(left, right, f"{user.id}|{clock()}|{kind}|{opponent}|{level}", difficulty)
-    # Treino e Arena só simulam a luta para medir a ficha (balanceamento): nenhum dos dois dá XP (pedido do Erick, 15/12).
+    # A Arena só simula a luta para medir a ficha (balanceamento) e não dá XP (pedido do Erick, 15/12). O Treino
+    # jogável (Pátio, app/treino_patio.py) é turno a turno e também não dá nada permanente.
     sheet = dict(character.sheet or {})
     gained = 0
     store.record_fight(user.id, character.sheet or sheet, opponent, result["vencedor"], kind, clock())
     lines = list(result["linhas"])
-    if body.get("aula"):
-        lines.insert(0, "Aula: CA (Classe de Armadura) é o valor que um ataque precisa alcançar; o bônus de ataque é somado ao d20; acertando, o dano reduz os PV. Abaixo da metade dos PV, quem luta defende em vez de atacar.")
     return {
         "vencedor": result["vencedor"],
         "rodadas": result["rodadas"],
@@ -391,7 +390,7 @@ def _formula_do_atributo(nome: str, base: int, bonus: list[str], total: int, ite
     final = itens[-1]["total"] if itens else total
     if somas or not fixos:
         conta += f" = {final}"
-    return f"{conta} → mod {_signed_detail(modifier(final))}"
+    return f"{conta} → bônus {_signed_detail(modifier(final))}"
 
 
 def _com_equipamento(linha: dict, itens: list[dict]) -> dict:
@@ -664,9 +663,9 @@ def _character_detail(
             "vidaPorNivel": hp_per_level(class_id, vigor),
             "vidaProximoNivel": hp_next_level,
             "formulaVidaPorNivel": (
-                f"d{hit_die(class_id)}: média fixa {hit_die(class_id) // 2 + 1} "
-                f"+ Vigor {_signed_detail(modifier(vigor))} = "
-                f"+{hp_per_level(class_id, vigor)} PV por nível"
+                f"d{hit_die(class_id)} rolado ao subir de nível "
+                f"+ Vigor {_signed_detail(modifier(vigor))} (na média, "
+                f"+{hp_per_level(class_id, vigor)} PV por nível)"
             ),
         },
         "recursos": {
@@ -722,7 +721,7 @@ def _character_detail(
         "estatisticas": [
             {
                 "id": "ca",
-                "nome": "CA",
+                "nome": "Defesa",
                 "valor": ca,
                 "formula": ca_formula,
             },
@@ -774,13 +773,15 @@ def _signed_detail(value: int) -> str:
 
 
 def _public_character(character, store: Store | None = None) -> dict:
+    from app.genero import classe_no_genero
+
     sheet = character.sheet or {}
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
     return {
         "id": character.id,
         "nome": character.name,
         "origem": character.origin,
-        "arquetipo": character.archetype,
+        "arquetipo": classe_no_genero(character.archetype, sheet),  # "Devota" (reteste do Bambu, 22/12)
         "conceito": character.concept,
         "atributos": character.attributes,
         "vida": vida_max,
@@ -910,7 +911,7 @@ def _apagar_cookie_sessao(response) -> None:
 def _user(request: Request, store: Store):
     token = _token(request)
     if not token:
-        return _erro(401, "auth", "Faça login.")
+        return _erro(401, "auth", "Entre na sua conta.")
     if not _token_do_cabecalho(request) and _pedido_de_outro_site(request):
         return _erro(403, "origem", "Pedido de outro site recusado.")
     # Sessão expira (create_app define o prazo e o relógio do app, o mesmo que criou o token).

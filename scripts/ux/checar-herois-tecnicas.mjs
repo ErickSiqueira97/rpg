@@ -5,8 +5,9 @@
 //   - o convite fica no fim da coluna, logo depois do bloco anterior, com o link e "Copiar link" na mesma linha;
 //   - nenhum botão de missão em Heróis (Jogar, Continuar, Preparar…: a missão começa em Aventuras), nem o cartão de
 //     retomada, nem o "Próximo passo", e nenhum botão repetido com o mesmo rótulo;
-//   - Técnicas: no computador a busca e os filtros aparecem inteiros e o detalhe não corta o próprio botão; no celular
-//     há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
+//   - Técnicas (desde a virada da Árvore, PR6: a teia, não a lista-deck): a teia cobre a janela, sem filtro de Via, de
+//     galho nem busca (decisão do Erick, 22/12: o jogador navega arrastando e aproximando); a carta do nó (o detalhe)
+//     não corta o próprio botão; no celular há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
 //   - nenhuma caixa dentro de caixa (regra 10) na lista, na Mochila e nas Técnicas. Caixa é um contêiner com borda
 //     nos quatro lados. Não contam: os controles (botão, campo, seletor, resumo de detalhes), que são folhas; peças
 //     redondas (medalhas, marcas e selos com raio de pelo menos 40% do lado menor); e traços finos de menos de 16 px
@@ -18,7 +19,7 @@
 //     o painel no computador, com o respiro mantido;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
 // Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-herois-tecnicas.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -28,6 +29,11 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/telas-ci/herois-tecnicas";
 fs.mkdirSync(out, { recursive: true });
+
+// Espera pela condição, não pelo relógio (fase checadores-espera): prazo generoso que só pesa quando algo está errado;
+// estourado, o roteiro segue e a asserção de sempre decide.
+const PRAZO = 45000;
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
@@ -76,19 +82,21 @@ function caixasAninhadas(raizes) {
 }
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
+for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]]) {
   const tag = `${w}x${h}`;
   const celular = w < 1024;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
-  await p.goto(BASE + "/");
-  await p.waitForFunction(() => document.querySelector("#personagens .card-personagem"), null, { timeout: 8000 }).catch(() => {});
-  await p.waitForFunction(() => !document.querySelector("#retorno-diario").hidden, null, { timeout: 5000 }).catch(() => {});
+  // Sem esperar o "load" (todas as artes). Pronto: o lobby à mostra com o cartão do herói desenhado (o cartão já existia
+  // no DOM com o lobby ainda escondido, e a leitura saía vazia).
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO });
+  await esperar(p, () => document.querySelector("#lobby")?.hidden === false && document.querySelector("#personagens .card-personagem")?.checkVisibility());
+  await esperar(p, () => document.querySelector("#retorno-diario")?.hidden === false);
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/herois-${tag}.png`, fullPage: true });
 
@@ -125,7 +133,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     `${tag}: lixeira no cartão ("${lixeira && lixeira.rotulo}"), alvo de ${lixeira ? Math.round(lixeira.alvo) : 0} px, clicável`);
   if (lixeira) {
     await p.click("#personagens .card-personagem .ficha-apagar");
-    await p.waitForFunction(() => document.querySelector("dialog.confirmar[open]"), null, { timeout: 4000 }).catch(() => {});
+    await esperar(p, () => document.querySelector("dialog.confirmar[open]"));
     const pede = await p.evaluate(() => {
       const d = document.querySelector("dialog.confirmar[open]");
       return d ? d.querySelector("#confirmar-titulo").textContent : "";
@@ -167,6 +175,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     });
     ok(Object.values(cartao).every(Boolean), `${tag}: cartão do herói inteiro na tela, com classe, nível, vida e XP (${JSON.stringify(cartao)})`);
     await p.evaluate(() => document.querySelector("#personagens .card-personagem").click());
+    await esperar(p, () => document.querySelector("#hub > .hub-barra")?.checkVisibility());
     await p.waitForTimeout(900);
   } else {
     const md = await p.evaluate(() => {
@@ -196,7 +205,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     // Vão entre o começo do painel (ou o "‹ Heróis" do celular) e a barra: a faixa não deixa buraco ao sair.
     const voltar = hub.querySelector(".hub-voltar");
     const inicio = vis(voltar) ? voltar.getBoundingClientRect().bottom : hub.getBoundingClientRect().top + parseFloat(getComputedStyle(hub).paddingTop);
-    // O herói escolhido: só a borda dourada marca (o losango ao lado do nome saiu em 21/12).
+    // O herói escolhido: só a borda marca (o losango ao lado do nome saiu em 21/12; a borda é carmim desde a F4e).
     const escolhido = document.querySelector("#personagens .card-personagem.selecionado");
     const nome = escolhido && escolhido.querySelector(".ficha-nome, h3");
     const outro = document.querySelector("#personagens .card-personagem:not(.selecionado)");
@@ -232,7 +241,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   if (!celular) ok(painel.filete === "0px" && painel.respiro >= 16,
     `${tag}: sem linha vertical entre a lista e o painel (borda ${painel.filete}), respiro de ${painel.respiro} px`);
   await p.click("#hub-perfil");
-  await p.waitForFunction(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()), null, { timeout: 5000 }).catch(() => {});
+  await esperar(p, () => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()));
   const fichaAbriu = await p.evaluate(() => [...document.querySelectorAll("dialog[open]")].some((d) => d.checkVisibility()));
   await p.screenshot({ path: `${out}/ficha-${tag}.png` });
   ok(fichaAbriu, `${tag}: Ficha na barra abre a ficha do herói`);
@@ -242,41 +251,59 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const aninhadasLista = await p.evaluate(caixasAninhadas, ["#tela-herois .herois-fila", "#hub"]);
   ok(!aninhadasLista.length, `${tag}: nenhuma caixa dentro de caixa na lista e na Mochila${aninhadasLista.length ? " (" + aninhadasLista.slice(0, 4).join("; ") + ")" : ""}`);
 
-  // Técnicas.
+  // Técnicas. Árvore A1, PR6 (a virada): a Árvore nasce ligada, então a aba abre a TEIA (static/arvore.js), não a
+  // lista-deck. A régua é a mesma do redesenho: barra do herói à vista, uma seta de voltar só no celular, o detalhe (a
+  // carta do nó) sem corte, nenhuma caixa dentro de caixa, nada vazando. Desde o QA de 22/12: a teia cobre a janela e
+  // não há filtro nem busca (antes, no computador, conferia os filtros inteiros).
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click());
-  await p.waitForFunction(() => document.querySelector(".tecnicas-hub .tec-carta"), null, { timeout: 8000 }).catch(() => {});
+  await esperar(p, () => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0);
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/tecnicas-${tag}.png`, fullPage: true });
   const tec = await p.evaluate(() => {
     const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.checkVisibility());
-    const filtros = document.querySelector(".tecnicas-hub .tec-filtros");
-    const caixaF = filtros ? filtros.getBoundingClientRect() : null;
-    const det = document.querySelector(".tecnicas-hub .tec-col-detalhe");
+    const painel = document.querySelector("#hub-painel-tecnicas").getBoundingClientRect();
     return {
-      cartas: vis(".tecnicas-hub .tec-carta").length,
-      setas: vis("#hub .hub-voltar, .tecnicas-hub .tec-voltar").length,
+      nos: vis("#tecnicas-hub .arv-no[data-no]").length,
+      deck: document.querySelectorAll("#tecnicas-hub .tec-carta, #tecnicas-hub .tec-mao").length,
+      setas: vis("#hub .hub-voltar, #tecnicas-hub .tec-voltar").length,
       abasHeroi: Boolean(document.querySelector("#hub > .hub-barra [role='tablist']")?.checkVisibility()),
       filete: getComputedStyle(document.querySelector("#hub")).borderLeftWidth,
-      filtrosInteiros: filtros ? [...filtros.children].every((c) => c.getBoundingClientRect().right <= caixaF.right + 0.5) : false,
-      detalheInteiro: !det || !det.checkVisibility() || det.scrollHeight <= det.clientHeight + 1,
+      filtros: document.querySelectorAll("#tecnicas-hub :is(.arv-chip, .arv-busca, .arv-troncos, .arv-galhos, .arv-ferramentas, .arv-resultados, input)").length,
+      cobre: Math.abs(painel.left) < 1 && Math.abs(painel.top) < 1 && Math.abs(painel.width - innerWidth) < 1 && Math.abs(painel.height - innerHeight) < 1,
     };
   });
-  ok(tec.cartas > 0 && tec.abasHeroi, `${tag}: Técnicas em cartas (${tec.cartas}) com a barra Inventário, Técnicas e Ficha à vista`);
+  ok(tec.nos > 0 && !tec.deck && tec.abasHeroi, `${tag}: Técnicas abre a Árvore (${tec.nos} nós, deck ${tec.deck}) com a barra Inventário, Técnicas e Ficha à vista`);
   if (!celular) ok(tec.filete === "0px", `${tag}: Técnicas também sem linha vertical entre a lista e o painel (borda ${tec.filete})`);
   if (celular) ok(tec.setas === 1, `${tag}: uma seta de voltar só nas Técnicas (${tec.setas})`);
-  else ok(tec.filtrosInteiros && tec.detalheInteiro, `${tag}: filtros inteiros e o detalhe da técnica sem corte`);
+  ok(!tec.filtros && tec.cobre, `${tag}: a teia cobre a janela, sem filtro de Via, de galho nem busca (${tec.filtros})`);
   const aninhadasTec = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);
   ok(!aninhadasTec.length, `${tag}: nenhuma caixa dentro de caixa nas Técnicas${aninhadasTec.length ? " (" + aninhadasTec.slice(0, 4).join("; ") + ")" : ""}`);
-  if (celular) {
-    for (const [i, nome] of [[1, "trilha"], [2, "mestres"]]) {
-      await p.evaluate((i) => document.querySelectorAll(".tecnicas-hub .tec-aba")[i]?.click(), i);
-      await p.waitForTimeout(500);
-      await p.screenshot({ path: `${out}/tecnicas-${nome}-${tag}.png`, fullPage: true });
-      const an = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);
-      const vaza = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      ok(!an.length && vaza <= 0, `${tag}: aba ${nome} sem caixa dentro de caixa e sem vazar${an.length ? " (" + an.slice(0, 4).join("; ") + ")" : ""}`);
-    }
-  }
+  // O detalhe: a carta de um nó pronto para aprender (com o botão), inteira, sem caixa dentro de caixa e sem vazar.
+  const abriu = await p.evaluate(() => {
+    const g = document.querySelector('#tecnicas-hub .arv-no[data-estado="disponivel"]') || document.querySelector("#tecnicas-hub .arv-no[data-no]");
+    g?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    return g ? g.dataset.estado : null;
+  });
+  await esperar(p, () => document.querySelector("#tecnicas-hub .arv-carta:not([data-vazia]) .arv-carta-acoes"));
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `${out}/tecnicas-carta-${tag}.png`, fullPage: true });
+  const carta = await p.evaluate(() => {
+    const c = document.querySelector("#tecnicas-hub .arv-carta:not([data-vazia])");
+    if (!c || !c.checkVisibility()) return null;
+    const r = c.getBoundingClientRect();
+    const botoes = [...c.querySelectorAll(".arv-carta-acoes button")].filter((b) => b.checkVisibility());
+    return {
+      botoes: botoes.length,
+      semCorte: c.scrollHeight <= c.clientHeight + 1 && botoes.every((b) => { const x = b.getBoundingClientRect(); return x.top >= r.top - 0.5 && x.bottom <= r.bottom + 0.5; }),
+      naTela: r.left >= -1 && r.right <= innerWidth + 1,
+    };
+  });
+  const anCarta = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);
+  const vazaCarta = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(carta && carta.botoes > 0 && carta.semCorte && carta.naTela && vazaCarta <= 0,
+    `${tag}: a carta da técnica (nó ${abriu}) abre inteira, com o botão, sem corte e sem vazar (${JSON.stringify(carta)}, vaza ${vazaCarta})`);
+  ok(!anCarta.length, `${tag}: carta da técnica sem caixa dentro de caixa${anCarta.length ? " (" + anCarta.slice(0, 4).join("; ") + ")" : ""}`);
+  await p.evaluate(() => document.querySelector("#tecnicas-hub .arv-carta-fechar")?.click());
   const vazaTec = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(vazaMochila <= 0 && vazaTec <= 0, `${tag}: nada vaza para o lado (Mochila ${vazaMochila}, Técnicas ${vazaTec})`);
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);

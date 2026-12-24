@@ -2,7 +2,7 @@
 // No meio da luta, com 1/3 e a carga: a linha "Chamado do Poço 1/3 · restauração pronta" no HUD, o chip
 // "Restauração do Poço" (44 px de toque) e, ao tocar nele, a vida volta cheia no log. Sem rolagem horizontal.
 // Não roda no pytest. Cada tela usa uma semente nova.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-chamado.mjs [pasta-de-capturas]
 // Sai com código 1 se alguma conferência falhar.
 import { chromium } from "playwright-core";

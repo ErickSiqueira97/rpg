@@ -435,6 +435,12 @@ def metodo_principal(folded: str, intent: dict) -> str:
     """Qual tipo de pista a ação procura. Ordem: o mais específico vence."""
     achadas = abordagens(folded, intent)
     pericia = str(intent.get("pericia") or "")
+    # Reteste do Bambu (22/12): o verbo do jogador vence a perícia de olhar que o narrador escolheu. "Investigo o
+    # símbolo" classificado como Percepção era "observar"; "observo a figura" classificado como Investigação, "investigar".
+    do_texto = {nome for nome in ("investigar", "observar", "arredores") if re.search(PADROES[nome], folded)}
+    if pericia in _PERICIAS_DE_OLHAR | {"intuicao"} and len(do_texto) == 1 and not achadas & {"seguir", "furtivo",
+                                                                                                 "distrair", "conversar"}:
+        return next(iter(do_texto))
     if "seguir" in achadas:
         return "seguir"
     if pericia == "furtividade" or ("furtivo" in achadas and not pericia):
@@ -488,6 +494,20 @@ def _proxima_pista(ator: dict, metodo: str, folded: str = "") -> dict | None:
     return min(candidatas, key=lambda p: int(p.get("cd") or 12)) if candidatas else None
 
 
+def _pista_do_ponto(world: dict, ator: dict, folded: str, metodo: str = "") -> dict | None:
+    """A pista do ponto de interesse que a ação cita (app/pontos.ponto_citado), se for deste ator e de olhar. Com mais
+    de uma pendente no ponto, a do método do verbo vem antes ("examino os fundos": a grade, não a troca de turno)."""
+    from app.pontos import ponto_citado, tem_pontos_declarados
+
+    ponto = ponto_citado(world, folded) if tem_pontos_declarados(world) else None
+    if ponto is None or ponto.get("ator") not in {None, "", ator.get("id")}:
+        return None
+    pendentes = set(ponto.get("pistasPendentes") or [])
+    candidatas = [p for p in ator.get("pistas") or [] if p.get("id") in pendentes and not p.get("revelada")
+                  and p.get("metodo") in {"investigar", "observar", "arredores"}]
+    return next((p for p in candidatas if p.get("metodo") == metodo), candidatas[0] if candidatas else None)
+
+
 def _cd_pista(ator: dict, pista: dict) -> int:
     cd = int(pista.get("cd") or 12) + int(pista.get("ajusteCd") or 0)
     if pista.get("tag") == "mercadoria" and ator.get("mercadoriaEscondida"):
@@ -538,6 +558,14 @@ def distracao_preparada(world: dict, chefe: dict | None, folded: str, intent: di
 # --------------------------------------------------------------------------- antes da rolagem
 
 
+def _pista_procurada(world: dict, ator: dict, metodo: str, folded: str) -> tuple[dict | None, str]:
+    """A pista que o teste procura: a do ponto citado (exame), ou a próxima do método."""
+    do_ponto = _pista_do_ponto(world, ator, folded, metodo) if metodo in {"investigar", "observar", "arredores"} else None
+    if do_ponto is not None:
+        return do_ponto, str(do_ponto.get("metodo") or metodo)
+    return _proxima_pista(ator, metodo, folded), metodo
+
+
 def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
     """Antes de rolar: a CD vem da percepção do NPC (furtividade) ou da pista procurada.
 
@@ -567,7 +595,7 @@ def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
             contexto["desvantagem"] = "sem onde se esconder"
         contexto.update(_sem_segredo_do_preparo(world, ator, metodo))
         return contexto
-    pista = _proxima_pista(ator, metodo, folded)
+    pista, metodo = _pista_procurada(world, ator, metodo, folded)
     if pista is None:
         contexto = {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
         ouvida = next((p for p in ator.get("pistas") or [] if metodo == "conversar"
@@ -1303,7 +1331,7 @@ def _nota_copo(ator: dict) -> str:
     if not ator.get("copo"):
         return ""
     verdade = " Não consegue mentir até o fim da cena: responde a verdade." if ator.get("semMentir") else ""
-    return f" Bebeu {ator['copo']} e falhou na salvaguarda.{verdade}"
+    return f" Bebeu {ator['copo']} e falhou na resistência.{verdade}"
 
 
 # --------------------------------------------------------------------------- ataque surpresa
@@ -1436,7 +1464,13 @@ def revelar(world: dict, ator_id: str | None, motivo: str = "pistas") -> None:
 
 
 def marco_bloqueado(world: dict, chave: str) -> bool:
-    """Um marco ligado à identidade só vale depois que o motor a revelou; o da travessia, só o motor marca."""
+    """Um marco ligado à identidade só vale depois que o motor a revelou; o da travessia, só o motor marca. O marco
+    de uma escolha ("escolha_resolvida" no molde) também: só a escolha feita o cumpre (app/escolhas.py), senão chegar
+    ao campo de neve da Longa Geada com um teste vencido fechava o marco e a escolha nunca era oferecida."""
+    from app.escolhas import da_missao
+
+    if (da_missao(world) or {}).get("marco") == chave:
+        return True
     return any((a.get("marcoAoIdentificar") == chave and not a.get("revelado")) or _marco_da_travessia(a) == chave
                for a in atores(world))
 
@@ -1498,7 +1532,9 @@ def _criaturas_no_painel(world: dict, publico: dict) -> None:
 
 def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
-    de NPCs mesmo que o narrador ainda não o tenha listado. Só o nome público; a verdade fica no servidor."""
+    de NPCs mesmo que o narrador ainda não o tenha listado, desde que a narração já o tenha apresentado ao jogador
+    (app/engine/apresentacao.py). Só o nome público; a verdade fica no servidor."""
+    from app.engine.apresentacao import apresentado
     from app.engine.identidade import ator_da_entrada, caiu, nome_conhecido
 
     listados = {_fold(str(n.get("nome") or "")) for n in publico.get("npcs") or [] if isinstance(n, dict)}
@@ -1506,7 +1542,7 @@ def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     novos = []
     for ator in atores(world):
         nome = nome_conhecido(ator) or "alguém"
-        if ator["id"] in pessoas or caiu(world, ator):
+        if ator["id"] in pessoas or caiu(world, ator) or not apresentado(world, nome):
             continue
         if ator.get("fugiu") or nome == "alguém" or _fold(nome) in listados or not em_cena(dict(ator), world):
             continue
@@ -1516,11 +1552,36 @@ def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
         publico["npcs"] = [*(publico.get("npcs") or []), *novos]
 
 
+def _marcar_apresentados(world: dict, publico: dict) -> None:
+    """``apresentado``: a tela só sugere "Falar com X" para quem o jogador já leu na narração (ou enfrenta agora)."""
+    from app.engine.apresentacao import apresentado
+
+    if isinstance(publico.get("npcs"), list):
+        publico["npcs"] = [{**n, "apresentado": bool(n.get("criatura")) or apresentado(world, n)}
+                           if isinstance(n, dict) and n.get("nome") else n for n in publico["npcs"]]
+
+
+def _marco_publico(world: dict, m: dict) -> dict:
+    """O marco para a tela com o objetivo (como aparece antes de cumprido) e o "como". Anti-spoiler (régua do
+    Krampus): marco guardado mostra o texto neutro e não leva o "como" à tela (app/mapas.objetivo_guardado)."""
+    from app.desfecho import extras_do_marco
+    from app.mapas import objetivo_do_marco, objetivo_guardado
+
+    roteiro = str(world.get("roteiroId") or "")
+    progresso = world.get("progressoConclusao") or {}
+    chave = str(m.get("id") or "")
+    como = "" if objetivo_guardado(roteiro, chave, progresso, world) else extras_do_marco(world, chave).get("como")
+    objetivo = m.get("objetivo") or objetivo_do_marco(roteiro, chave, str(m.get("rotulo") or ""), progresso, world)
+    return {**m, "objetivo": objetivo, **({"como": como} if como else {})}
+
+
 def mundo_publico(world: dict | None) -> dict | None:
     """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
     if not isinstance(world, dict):
         return world
-    publico = {chave: valor for chave, valor in world.items() if chave not in {"segredos", "fuga", "fugaHeroi", "caca"}}
+    # "antesDaLutaComOChefe": o mundo inteiro (segredos inclusos) guardado para a rerrolagem (app/engine/chefe.py).
+    publico = {chave: valor for chave, valor in world.items()
+               if chave not in {"segredos", "fuga", "fugaHeroi", "caca", "antesDaLutaComOChefe", "apresentados"}}
     if isinstance(world.get("npcs"), list):
         # A interface mostra a mesma presença que o motor e o narrador usam (objetos.npcs_presentes).
         from app.engine.objetos import npc_na_cena
@@ -1529,10 +1590,15 @@ def mundo_publico(world: dict | None) -> dict | None:
                            for npc in world["npcs"]]
     _atores_presentes_no_painel(world, publico)
     _criaturas_no_painel(world, publico)  # também tira os duplicados do painel
+    _marcar_apresentados(world, publico)
     # Combate: 2 a 3 sugestões curtas para o próximo turno (atacar, técnica/poção, fugir/negociar).
     from app.engine.combate_vivo import opcoes_de_combate
 
     publico["opcoesCombate"] = opcoes_de_combate(world)
+    # Fora de combate: ideias tiradas da cena (quem está ali, o objeto no lugar, a última pista); vazia sem contexto (A13).
+    from app.engine.acao_fontes import ideias_da_cena
+
+    publico["ideiasDaCena"] = ideias_da_cena(world)
     from app.engine import fuga
     from app.escolhas import aberta
 
@@ -1551,18 +1617,8 @@ def mundo_publico(world: dict | None) -> dict | None:
         publico["mapa"] = mapa_da_missao(str(world["roteiroId"]), world)
     if isinstance(world.get("marcosConclusao"), list):
         # Cada marco leva o objetivo (como aparece antes de cumprido), também em missões salvas antes.
-        from app.mapas import objetivo_do_marco
-
-        roteiro = str(world.get("roteiroId") or "")
-        from app.desfecho import extras_do_marco
-
-        publico["marcosConclusao"] = [
-            {**m, "objetivo": m.get("objetivo") or objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or "")),
-             **({"como": extras_do_marco(world, str(m.get("id") or "")).get("como")}
-                if extras_do_marco(world, str(m.get("id") or "")).get("como") else {})}
-            if isinstance(m, dict) else m
-            for m in world["marcosConclusao"]
-        ]
+        publico["marcosConclusao"] = [_marco_publico(world, m) if isinstance(m, dict) else m
+                                      for m in world["marcosConclusao"]]
     # Desfecho (só falta a decisão final): chips, aviso e botão de encerrar (app/desfecho.py).
     from app.desfecho import expor_dica
     from app.desfecho import publico as desfecho_publico

@@ -1,19 +1,41 @@
 // Reteste de 10/12/2026: a trava de rank da Campanha. O cartão lê a Guilda resumida que o servidor manda em cada
 // herói de GET /api/personagens (`guilda`: rank, semRank, criadoNaGuilda, heroiAntigo), a mesma conta de
 // app/guilda.acesso. Em 360×740 e 1440×900:
-//   1. herói criado na Guilda, sem rank: os 12 cartões "Bloqueada", com cadeado e "Rank X exigido", nenhum "Abrir
-//      sala", e um aviso único "Faça a Prova da Guilda para liberar 12 campanhas" + "Ir à Prova";
+//   1. herói criado na Guilda, sem rank: todos os cartões de campanha "Bloqueada", com cadeado e "Rank X exigido", nenhum
+//      "Abrir mesa", e nenhum segundo aviso da Prova;
 //   2. o mesmo herói com a ficha no formato do staging (sem o bloco "guilda" dentro de `ficha`): continua travado;
-//   3. herói antigo (sem criadoNaGuilda): tudo liberado, com "Abrir sala" e sem aviso (regra: herói antigo não perde
-//      acesso; só os contratos da Guilda pedem rank);
-//   4. herói com rank E (fez a Prova): o Corvo-Marinho (E) liberado; os de rank D para cima travados, sem aviso de Prova;
+//   3. herói antigo (sem criadoNaGuilda): a régua é a mesma do herói novo (ver o repin abaixo);
+//   4. herói com rank E (fez a Prova): as campanhas de rank E liberadas, com "Abrir mesa"; as de rank D para cima travadas,
+//      sem aviso de Prova;
 //   5. o servidor continua juiz: abrir sala sem rank dá 409 "rank_insuficiente" com "Esta campanha pede rank …".
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
-//   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
-//   node scripts/ux/checar-campanha-rank.mjs [pasta-de-capturas]
-import { chromium } from "playwright-core";
+// Repin de 22/12 (frente checadores-familia), o mundo que mudou:
+//   - a aba Campanha (#tela-tab-grupo, #grupo-catalogo) virou parte de Aventuras (#306, #322): os cartões de campanha
+//     moram na lista de cada rank, ao lado das missões; aqui se leem os de campanha (ids de /api/aventuras) em todos os
+//     ranks da visão Todas. "Abrir sala" virou "Abrir mesa", na janela do detalhe (#prep-mesa);
+//   - o catálogo saiu de GET /api/grupos (`historias`) para /api/aventuras (`campanhas`); eram 12, hoje são as que o
+//     servidor tiver (a contagem vem dele, não de um número fixo). Cada cartão confere com o `liberada` e o `rankMinimo`
+//     que o servidor manda para aquele herói (evento no ar abre a mesa dele a todos: o cartão segue o servidor);
+//   - o aviso único "Faça a Prova da Guilda para liberar 12 campanhas" saiu por decisão (emenda de 20/12 19:04, #322/#328:
+//     "o cadeado e a sequência do portão mostram o caminho"; #368 tirou a faixa da Guilda): a asserção vira "nenhum aviso
+//     da Prova repetido (no máximo um em Aventuras), nenhum botão de Prova no cartão" e "o caminho aparece na trava"
+//     (o que falta, vindo do servidor, na janela do detalhe);
+//   - herói antigo: a régua única (decisão do Erick, 20/12 19:04, #328; app/guilda.acesso: "sem exceção de herói antigo")
+//     inverteu o caso 3. Antes ele era simulado no navegador; agora é um herói antigo DE VERDADE no servidor (sem a marca
+//     criadoNaGuilda no banco), e a asserção é que ele fica sob a mesma trava do herói novo.
+// Entrada pelo caminho do jogador novo: cadastro com o aceite do termo, herói, o Farol (abertura), a conclusão do Farol e
+// a Prova até o rank E. Cada passo é conferido contra o servidor; semente que falha para o roteiro.
+// Servidor local, modo falso e banco temporário (o mesmo DATABASE_PATH nos dois lados):
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
+//   npm install --no-save --prefix /tmp/pw playwright  (fora do repositório, como no CI)
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-campanha-rank.mjs [pasta-de-capturas]
+import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
+const require = createRequire(path.join(process.cwd(), "noop.js"));
+const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const BANCO = process.env.DATABASE_PATH || "/tmp/rpg-ci.sqlite";
 const out = process.argv[2] || "/tmp/campanha-rank";
 const TAMANHOS = [[360, 740], [1440, 900]];
 fs.mkdirSync(out, { recursive: true });
@@ -27,11 +49,30 @@ async function api(caminho, corpo, token) {
   try { dados = JSON.parse(texto); } catch { /* turno em fluxo */ }
   return { status: r.status, ...dados };
 }
+// Semente que não chega aonde deve é falha e para aqui: conferir trava de uma conta que nem chegou lá seria passe livre.
+const semente = (c, m, r) => { ok(c, `semente: ${m}` + (c ? "" : ` (${r ? r.status + " " + (r.codigo || "") + " " + (r.mensagem || r.detail || "") : "sem resposta"})`));
+  if (!c) { console.log(`${falhas} falha(s)`); process.exit(1); } };
+// Muda a ficha no banco do servidor local (o narrador falso não fecha missão; o herói antigo é de antes da Prova).
+const mexerNaFicha = (fichaId, codigo) => execFileSync("python3", ["-c", `import json, os, sqlite3, sys
+if not os.path.exists(sys.argv[1]): sys.exit("banco do servidor não encontrado: " + sys.argv[1] + " (use o mesmo DATABASE_PATH do servidor)")
+c = sqlite3.connect(sys.argv[1], timeout=20)
+ficha = json.loads(c.execute("SELECT sheet_json FROM characters WHERE id = ?", (sys.argv[2],)).fetchone()[0])
+${codigo}
+c.execute("UPDATE characters SET sheet_json = ? WHERE id = ?", (json.dumps(ficha, ensure_ascii=False), sys.argv[2]))
+c.commit()`, BANCO, fichaId], { stdio: "inherit" });
 async function conta(prefixo) {
-  const { token } = await api("/api/cadastro", { usuario: prefixo + Date.now().toString(36) + Math.floor(Math.random() * 1e3), senha: "senha-de-teste-123" });
+  const cad = await api("/api/cadastro", { usuario: prefixo + Date.now().toString(36) + Math.floor(Math.random() * 1e4), senha: "senha-de-teste-123", termo: true });
+  semente(Boolean(cad.token), `${prefixo}: conta nova com o termo de conduta aceito no cadastro`, cad);
   const f = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
-    atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
-  return { token, ficha: f.id };
+    atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, cad.token);
+  semente(Boolean(f.id), `${prefixo}: herói criado`, f);
+  await api("/api/eu/preferencias", { dicasPuladas: true, dicasPrimeiroTurnoVistas: true }, cad.token);
+  // O Farol: a primeira missão do herói novo, com a abertura narrada.
+  const farol = await api("/api/sagas", { personagemId: f.id }, cad.token);
+  semente(farol.status === 200 && farol.roteiroId === "farol-de-vespera", `${prefixo}: o Farol abre para o herói novo`, farol);
+  const abertura = await api(`/api/sagas/${farol.id}/turnos`, { abertura: true }, cad.token);
+  semente(abertura.status === 200, `${prefixo}: a abertura do Farol é narrada (termo aceito)`, abertura);
+  return { token: cad.token, ficha: f.id };
 }
 
 // 5. O servidor é o juiz.
@@ -40,51 +81,71 @@ const lista = await api("/api/personagens", null, semRank.token);
 const card = lista[0] || {}; // a lista chega como { status, 0: herói, ... }
 ok(card.guilda && card.guilda.semRank === true && card.guilda.criadoNaGuilda === true && card.guilda.heroiAntigo === false,
   `GET /api/personagens traz a Guilda resumida: ${JSON.stringify(card.guilda)}`);
-const { historias = [] } = await api("/api/grupos", null, semRank.token);
+const catalogo = async (c) => (await api(`/api/aventuras?personagemId=${c.ficha}`, null, c.token)).campanhas || [];
+const historias = await catalogo(semRank);
+semente(historias.length > 0 && historias.every((h) => "EDCBAS".includes(h.rankMinimo)), `/api/aventuras traz ${historias.length} campanhas, cada uma com o rank mínimo`);
 const corvo = historias.find((h) => h.rankMinimo === "E");
+semente(Boolean(corvo), `há campanha de rank E (${corvo?.id})`);
 const recusa = await api("/api/grupos", { historiaId: corvo.id, personagemId: semRank.ficha, convidados: [] }, semRank.token);
 ok(recusa.status === 409 && recusa.codigo === "rank_insuficiente" && /^Esta campanha pede rank E da Guilda do Arremate/.test(recusa.mensagem || ""),
   `servidor recusa a sala sem rank: ${recusa.status} ${recusa.codigo} "${recusa.mensagem}"`);
 
-// 4. Herói que fez a Prova (rank E ou mais).
+// 3. Herói antigo DE VERDADE: sem a marca criadoNaGuilda no banco (como os criados antes da Prova, ex.: 04/12).
+const antigo = await conta("cra");
+mexerNaFicha(antigo.ficha, `g = ficha.get("guilda") or {}
+g.pop("criadoNaGuilda", None)
+ficha["guilda"] = g`);
+const cardAntigo = (await api("/api/personagens", null, antigo.token))[0] || {};
+semente(cardAntigo.guilda && cardAntigo.guilda.heroiAntigo === true && cardAntigo.guilda.semRank === true,
+  `o servidor vê o herói antigo sem rank: ${JSON.stringify(cardAntigo.guilda)}`);
+const recusaAntigo = await api("/api/grupos", { historiaId: corvo.id, personagemId: antigo.ficha, convidados: [] }, antigo.token);
+ok(recusaAntigo.status === 409 && recusaAntigo.codigo === "rank_insuficiente",
+  `régua única: o servidor recusa a sala ao herói antigo sem rank também (${recusaAntigo.status} ${recusaAntigo.codigo})`);
+
+// 4. Herói que fez a Prova (rank E ou mais): Farol concluído, depois a Prova até o fim.
 const comRank = await conta("crr");
+const cedo = await api("/api/sagas", { personagemId: comRank.ficha, roteiroId: "prova-da-guilda" }, comRank.token);
+semente(cedo.status === 409 && cedo.codigo === "rank_insuficiente", "antes de concluir o Farol, a Prova fica no portão de rank", cedo);
+mexerNaFicha(comRank.ficha, `ficha["conclusoesXp"] = {"farol-de-vespera": 1}`);
 const prova = await api("/api/sagas", { personagemId: comRank.ficha, roteiroId: "prova-da-guilda" }, comRank.token);
+semente(prova.status === 200 && Boolean(prova.id), "com o Farol concluído, a Prova da Guilda abre", prova);
 const turno = (texto) => api(`/api/sagas/${prova.id}/turnos`, texto ? { texto } : { abertura: true }, comRank.token);
-await turno(null);
-await turno("Cumprimento Quitéria e olho o quadro de contratos.");
-await turno("Faço a tentativa com cuidado.");
-for (let i = 0; i < 6; i++) {
-  const r = await turno("Ataco o Boneco de Aferição com a espada.");
-  if (r.mundo && r.mundo.progressoConclusao && r.mundo.progressoConclusao.provaCombate) break;
+for (const texto of [null, "Cumprimento Quitéria e olho o quadro de contratos.", "Faço a tentativa com cuidado."]) {
+  const r = await turno(texto);
+  semente(r.status === 200, `turno da Prova narrado: ${texto || "abertura"}`, r);
 }
+// Os turnos chegam em fluxo (SSE): o fim do combate não vem num JSON; seis ataques bastam no narrador falso.
+for (let i = 0; i < 6; i++) await turno("Ataco o Boneco de Aferição com a espada.");
 await turno("Levanto a viga e protejo o recruta primeiro.");
 const g = await api(`/api/personagens/${comRank.ficha}/guilda`, null, comRank.token);
 const rankDepois = g.rank;
+semente("EDCBAS".includes(rankDepois || "-"), `a Prova fecha com rank (rank ${rankDepois})`, g);
 
-// Na página: os cartões da Campanha e o aviso.
-function lerCampanha() {
-  const cartas = [...document.querySelectorAll("#grupo-catalogo .carta-carrossel")].map((c) => ({
-    titulo: c.querySelector(".carta-titulo").textContent, status: c.dataset.status,
-    botoes: [...c.querySelectorAll(".carta-acoes button")].map((x) => x.textContent),
-    trava: (c.querySelector(".carta-trava-titulo") || {}).textContent || "", cadeado: !!c.querySelector(".carta-cadeado"),
-  }));
-  const a = document.querySelector("#tela-grupo .aviso-prova[data-de='grupo-catalogo']");
-  return { cartas, aviso: a && a.checkVisibility() ? a.querySelector("p").textContent : "", avisos: document.querySelectorAll("#tela-grupo .aviso-prova").length };
+// Na página: os cartões de campanha em Aventuras (visão Todas, rank por rank) e os avisos da Prova.
+function lerCampanhas(ids) {
+  const cartas = [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].filter((li) => ids.includes(li.dataset.conteudo)).map((li) => {
+    const c = li.querySelector(".carta-carrossel");
+    return { id: li.dataset.conteudo, titulo: c.querySelector(".carta-titulo").textContent, status: c.dataset.status,
+      botoes: [...c.querySelectorAll(".carta-acoes button")].map((x) => x.textContent.trim()),
+      trava: (c.querySelector(".carta-trava-titulo") || {}).textContent || "", cadeado: Boolean(c.querySelector(".carta-cadeado")) };
+  });
+  const avisos = [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length;
+  return { cartas, avisos };
 }
 const ORDEM = ["E", "D", "C", "B", "A", "S"];
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
 for (const [w, h] of TAMANHOS) {
   const tam = `${w}x${h}`;
   const casos = [
-    { nome: "sem rank (criado na Guilda)", token: semRank.token },
+    { nome: "sem rank (criado na Guilda)", conta: semRank },
     // Formato do staging: a ficha sem o bloco "guilda"; o resumo do servidor basta.
-    { nome: "sem rank, ficha sem o bloco guilda", token: semRank.token, mudar: (l) => l.map((f) => { const ficha = { ...f.ficha }; delete ficha.guilda; return { ...f, ficha }; }) },
-    // Herói antigo: sem criadoNaGuilda, como os criados antes da Prova (ex.: 04/12).
-    { nome: "herói antigo", token: semRank.token, mudar: (l) => l.map((f) => { const ficha = { ...f.ficha }; delete ficha.guilda;
-      return { ...f, ficha, guilda: { rank: null, semRank: true, criadoNaGuilda: false, heroiAntigo: true } }; }) },
-    { nome: `com rank ${rankDepois}`, token: comRank.token },
+    { nome: "sem rank, ficha sem o bloco guilda", conta: semRank, mudar: (l) => l.map((f) => { const ficha = { ...f.ficha }; delete ficha.guilda; return { ...f, ficha }; }) },
+    { nome: "herói antigo", conta: antigo },
+    { nome: `com rank ${rankDepois}`, conta: comRank },
   ];
   for (const caso of casos) {
+    const servidor = await catalogo(caso.conta);
+    const ids = servidor.map((x) => x.id);
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
     await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
     if (caso.mudar) await ctx.route(/\/api\/personagens$/, async (r) => {
@@ -92,35 +153,62 @@ for (const [w, h] of TAMANHOS) {
       const resp = await r.fetch(); const corpo = await resp.json();
       await r.fulfill({ response: resp, json: Array.isArray(corpo) ? caso.mudar(corpo) : corpo });
     });
-    await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, caso.token);
+    await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, caso.conta.token);
     const p = await ctx.newPage(); p.setDefaultTimeout(8000);
     p.on("pageerror", (e) => { falhas++; console.log("FALHA pageerror", e.message); });
-    await p.goto(BASE + "/"); await p.waitForTimeout(1500);
-    await p.evaluate(() => document.querySelector("#tela-tab-grupo").click());
-    await p.waitForSelector("#grupo-catalogo .carta-carrossel"); await p.waitForTimeout(600);
-    const m = await p.evaluate(lerCampanha);
+    await p.goto(BASE + "/");
+    // A entrada termina pousando no saguão (app.js::abrirJogo chama mostrarLobby() por último): só então se navega.
+    await p.locator("#lobby").waitFor({ timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(600);
+    await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
+    await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+    await p.evaluate(() => document.querySelector("#aventuras-vista-todas").click()); await p.waitForTimeout(250);
+    const m = { cartas: [], avisos: 0 };
+    for (const r of ORDEM) {
+      await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(250);
+      const lido = await p.evaluate(lerCampanhas, ids);
+      m.cartas.push(...lido.cartas); m.avisos = Math.max(m.avisos, lido.avisos);
+    }
     const nome = `${tam} ${caso.nome}:`;
     const bloqueadas = m.cartas.filter((c) => c.status === "bloqueada");
-    if (caso.nome.startsWith("sem rank")) {
-      ok(m.cartas.length === 12 && bloqueadas.length === 12, `${nome} ${bloqueadas.length}/${m.cartas.length} cartões bloqueados`);
-      ok(bloqueadas.every((c) => c.cadeado && /^Rank [EDCBAS] exigido$/.test(c.trava) && !c.botoes.includes("Abrir sala") && !c.botoes.includes("Ir à Prova")),
-        `${nome} cadeado + "Rank X exigido", sem "Abrir sala" nem botão no cartão`);
-      ok(m.aviso === "Faça a Prova da Guilda para liberar 12 campanhas." && m.avisos === 1, `${nome} aviso único: "${m.aviso}"`);
-    } else if (caso.nome === "herói antigo") {
-      ok(bloqueadas.length === 0 && m.cartas.every((c) => c.botoes.includes("Abrir sala")), `${nome} tudo liberado, com "Abrir sala" (${m.cartas.length} cartões)`);
-      ok(m.aviso === "", `${nome} sem aviso de Prova`);
+    const doServidor = (c) => servidor.find((x) => x.id === c.id) || {};
+    // Toda campanha do servidor aparece uma vez, e o cartão diz o mesmo que o juiz (liberada × bloqueada, rank exigido).
+    ok(m.cartas.length === servidor.length && new Set(m.cartas.map((c) => c.id)).size === servidor.length,
+      `${nome} ${m.cartas.length}/${servidor.length} cartões de campanha em Aventuras, nenhum repetido`);
+    const divergem = m.cartas.filter((c) => (doServidor(c).liberada === false) !== (c.status === "bloqueada"));
+    ok(!divergem.length, `${nome} cada cartão segue o servidor (liberada × bloqueada)${divergem.length ? " (divergem: " + divergem.map((c) => c.titulo).join(", ") + ")" : ""}`);
+    ok(bloqueadas.every((c) => c.cadeado && c.trava === `Rank ${doServidor(c).rankMinimo} exigido` && !c.botoes.includes("Abrir mesa") && !c.botoes.some((x) => /Prova/.test(x))),
+      `${nome} todo cartão travado com cadeado + "Rank X exigido" (o do servidor), sem "Abrir mesa" nem botão de Prova no cartão`);
+    // O que a régua manda, por caso (as de evento no ar seguem o servidor, conferidas acima).
+    const foraDoEvento = m.cartas.filter((c) => !doServidor(c).sigla);
+    if (caso.nome.startsWith("sem rank") || caso.nome === "herói antigo") {
+      ok(foraDoEvento.length > 0 && foraDoEvento.every((c) => c.status === "bloqueada"),
+        `${nome} ${foraDoEvento.filter((c) => c.status === "bloqueada").length}/${foraDoEvento.length} campanhas (fora de evento) bloqueadas${caso.nome === "herói antigo" ? " — régua única, sem exceção de herói antigo (#328)" : ""}`);
+      ok(m.avisos <= 1, `${nome} nenhum aviso da Prova repetido (${m.avisos} à vista; o caminho é o cadeado, #322/#328)`);
     } else {
       const i = ORDEM.indexOf(rankDepois);
       ok(i >= 0, `${nome} rank depois da Prova: ${rankDepois}`);
-      const erradas = m.cartas.filter((c) => {
-        const h = historias.find((x) => x.titulo === c.titulo); if (!h) return false;
-        const liberada = ORDEM.indexOf(h.rankMinimo) <= i;
-        return liberada ? c.status === "bloqueada" : c.status !== "bloqueada" || c.botoes.includes("Abrir sala");
+      const erradas = foraDoEvento.filter((c) => {
+        const liberada = ORDEM.indexOf(doServidor(c).rankMinimo) <= i;
+        return liberada ? c.status === "bloqueada" : c.status !== "bloqueada" || c.botoes.includes("Abrir mesa");
       });
       ok(erradas.length === 0, `${nome} até o rank ${rankDepois} liberado, acima travado${erradas.length ? " (erradas: " + erradas.map((c) => c.titulo).join(", ") + ")" : ""}`);
-      ok(m.aviso === "", `${nome} sem aviso de Prova (o que falta é subir de rank)`);
+      ok(m.avisos === 0, `${nome} sem aviso de Prova (o que falta é subir de rank)`);
     }
-    await p.evaluate(() => document.querySelector("#tela-grupo").scrollIntoView({ block: "start" }));
+    // A janela do detalhe: na liberada, "Abrir mesa"; na travada, o cadeado com o rank e o caminho que o servidor diz.
+    const alvo = caso.nome.startsWith("com rank") ? historias.find((x) => x.rankMinimo === rankDepois) : corvo;
+    const rankDoCartao = servidor.find((x) => x.id === alvo.id).rank;
+    await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), rankDoCartao); await p.waitForTimeout(250);
+    await p.evaluate((x) => [...document.querySelectorAll("#aventuras-lista > li")].find((e) => e.dataset.conteudo === x)?.querySelector(".carta-detalhes").click(), alvo.id);
+    await p.waitForFunction(() => document.querySelector("#aventura-janela")?.open, null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(300);
+    const j = await p.evaluate(() => { const d = document.querySelector("#aventura-janela[open]"); if (!d) return null;
+      return { mesa: Boolean(d.querySelector("#prep-mesa")?.checkVisibility()), trava: d.querySelector(".aventura-trava strong")?.textContent || "",
+        faltam: [...d.querySelectorAll(".aventura-trava li")].map((x) => x.textContent) }; });
+    const faltamServidor = servidor.find((x) => x.id === alvo.id).faltam || [];
+    if (caso.nome.startsWith("com rank")) ok(j && j.mesa && !j.trava, `${nome} janela de "${alvo.titulo}" (rank ${alvo.rankMinimo}) com "Abrir mesa" e sem trava`);
+    else ok(j && !j.mesa && j.trava === `Rank ${alvo.rankMinimo} exigido` && faltamServidor.length > 0 && j.faltam.join("|") === faltamServidor.join("|"),
+      `${nome} janela de "${alvo.titulo}": sem "Abrir mesa", "${j?.trava}" e o caminho do servidor (${j?.faltam.join("; ")})`);
     await p.screenshot({ path: `${out}/campanha-${caso.nome.replace(/[^a-z0-9]+/gi, "-")}-${tam}.png` });
     await ctx.close();
   }

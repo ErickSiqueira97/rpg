@@ -24,7 +24,7 @@ def test_limite_diz_plano_teste_para_quem_esta_no_teste():
 def test_efeito_da_tecnica_nao_repete_o_modo():
     escudo = publica(TECNICAS["magia_barreira"])
     assert escudo["modoNome"] == "Reação"
-    assert escudo["efeito"].startswith("+5 na CA")
+    assert escudo["efeito"].startswith("+5 na defesa")
     for tecnica in TECNICAS.values():
         dados = publica(tecnica)
         assert not dados["efeito"].startswith(dados["modoNome"] + ":"), tecnica["id"]
@@ -58,7 +58,11 @@ async def test_favicon_responde_com_arte_do_jogo(site):
     r = await client.get("/favicon.ico")
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
     assert "<svg" in r.text
-    assert '<link rel="icon" href="/static/art/moeda-runa.svg"' in (await client.get("/")).text
+    # Desde a PWA (passo 1 do app Android), o ícone da página é o d20 oficial, o mesmo do manifesto e da Play Store;
+    # o kit da TWA pede para trocar o favicon antigo em vez de deixar dois. O /favicon.ico segue com a moeda de runa.
+    pagina = (await client.get("/")).text
+    assert '<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">' in pagina
+    assert "moeda-runa.svg" not in pagina
 
 
 async def _criar(client, p, convidados):

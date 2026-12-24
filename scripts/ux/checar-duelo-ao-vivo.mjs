@@ -3,7 +3,7 @@
 // Confere a cada turno: só quem tem a vez vê o campo de jogada, o placar dos dois lados mostra a mesma vida,
 // a vez passa para o outro sem recarregar a página (a tela espia o duelo), e no fim um vê Vitória e o outro
 // Derrota. Falha também com erro de JavaScript ou rolagem para o lado.
-//   DATABASE_PATH=/tmp/rpg-duelo.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-duelo.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-duelo-ao-vivo.mjs [pasta-de-capturas]
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -13,6 +13,13 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/duelo-ao-vivo";
 fs.mkdirSync(out, { recursive: true });
+// Espera pela condição, não pelo relógio (fase checadores-espera): prazo generoso que só pesa quando algo está errado;
+// estourado, o roteiro segue e a asserção de sempre decide.
+const PRAZO = 45000;
+const PASSOS = PRAZO / 500;  // laços que espiam a cada 500 ms
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+const montado = () => document.querySelector("#lobby")?.hidden === false;
+
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
 async function api(caminho, corpo, token) {
@@ -37,13 +44,15 @@ async function abrir(c, w, h) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, c.token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(10000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
   p.on("dialog", (d) => d.dismiss());
-  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
-  await p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click()); await p.waitForTimeout(800);
+  // Sem esperar o "load" (todas as artes); pronto é o jogo montado e a aba Duelos à mostra.
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO }); await esperar(p, montado);
+  await p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click());
+  await esperar(p, () => document.querySelector("#desafio-form")?.checkVisibility());
   return { ctx, p, erros, ...c };
 }
 const pa = await abrir(A, 375, 812);
@@ -52,27 +61,41 @@ const pb = await abrir(B, 1280, 800);
 // A desafia B pelo formulário.
 await pa.p.fill("#desafio-nome", B.usuario);
 await pa.p.evaluate(() => document.querySelector("#desafio-form").requestSubmit());
-await pa.p.waitForTimeout(1500);
-const lista = await api("/api/duelos", null, B.token);
-const convite = (lista.duelos || lista).find?.((d) => d.estado === "convite");
+// O convite chega pelo servidor: espia a lista de B até ele aparecer (ou o prazo acabar).
+let convite;
+for (let t = 0; t < PASSOS && !convite; t++) {
+  const lista = await api("/api/duelos", null, B.token);
+  convite = (lista.duelos || lista).find?.((d) => d.estado === "convite");
+  if (!convite) await pa.p.waitForTimeout(500);
+}
 ok(Boolean(convite), "o desafio feito pela tela chega como convite para B");
 
 // B vê o convite (a lista recarrega ao abrir a aba) e aceita.
 await pb.p.evaluate(() => document.querySelector("#tela-tab-herois")?.click()); await pb.p.waitForTimeout(400);
-await pb.p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click()); await pb.p.waitForTimeout(1200);
+await pb.p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click());
+await esperar(pb.p, () => [...document.querySelectorAll("button.botao-selo")].some((e) => /Aceitar/.test(e.textContent) && e.checkVisibility()));
 const aceitar = pb.p.locator("button.botao-selo", { hasText: "Aceitar" }).first();
 ok(await aceitar.isVisible(), "B vê o botão Aceitar na tela de duelos");
-await aceitar.click(); await pb.p.waitForTimeout(1500);
+await aceitar.click(); await esperar(pb.p, () => document.querySelector("#duelo")?.checkVisibility());
 ok(await pb.p.locator("#duelo").isVisible(), "aceitar abre a tela do duelo para B");
 
 // A abre o duelo pela lista (Sua vez e convites / Seus duelos).
 await pa.p.evaluate(() => document.querySelector("#tela-tab-herois")?.click()); await pa.p.waitForTimeout(400);
-await pa.p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click()); await pa.p.waitForTimeout(1200);
+await pa.p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click());
+// A lista recarrega ao abrir a aba; a velha (o convite "Aguardando aceitar") já está à mostra, então a condição é o
+// botão de abrir o duelo ativo, que só existe na lista nova.
+await esperar(pa.p, () => [...document.querySelectorAll("#duelos-agora-lista button, #duelos-lista button")]
+  .some((e) => /Abrir|Jogar|Continuar|Ver/.test(e.textContent) && e.checkVisibility()));
 const abrirA = pa.p.locator("#duelos-agora-lista button, #duelos-lista button", { hasText: /Abrir|Jogar|Continuar|Ver/ }).first();
 if (await abrirA.isVisible().catch(() => false)) await abrirA.click();
 else await pa.p.evaluate(() => document.querySelector("#duelos-agora-lista li, #duelos-lista li")?.click());
-await pa.p.waitForTimeout(1500);
+await esperar(pa.p, () => document.querySelector("#duelo")?.checkVisibility());
 ok(await pa.p.locator("#duelo").isVisible(), "A abre o duelo pela lista");
+// O título do confronto tem linha própria (22/12): nos dois lados, da largura do cabeçalho e numa linha só.
+for (const [quem, x] of [["celular", pa], ["computador", pb]]) {
+  const t = await x.p.evaluate(() => { const h = document.querySelector("#duelo-titulo"); return { l: h.clientWidth, topo: h.parentElement.clientWidth, alt: h.clientHeight, fonte: parseFloat(getComputedStyle(h).fontSize), texto: h.textContent }; });
+  ok(t.l >= t.topo * 0.95 && t.alt < t.fonte * 1.8 && t.texto.includes(" × "), `no ${quem}, "${t.texto}" numa linha só, da largura do cabeçalho (${t.l} de ${t.topo} px, ${t.alt} px de altura)`);
+}
 
 const estado = async (x) => x.p.evaluate(() => ({
   acao: !document.querySelector("#duelo-acao").hidden,
@@ -82,9 +105,9 @@ const estado = async (x) => x.p.evaluate(() => ({
 }));
 let lances = 0, turnos = 0, encerrado = false, vezErrada = 0, placarDiferente = 0, vazou = 0;
 for (; turnos < 60 && !encerrado; turnos++) {
-  // Espera a vez de alguém aparecer na tela (no máximo 12 s: a tela espia a cada 2,5 s).
+  // Espera a vez de alguém aparecer na tela (a tela espia a cada 2,5 s; o laço, até o PRAZO).
   let ea, eb;
-  for (let t = 0; t < 24; t++) {
+  for (let t = 0; t < PASSOS; t++) {
     [ea, eb] = await Promise.all([estado(pa), estado(pb)]);
     if (ea.fim && eb.fim) { encerrado = true; break; }
     if (ea.acao !== eb.acao) break;
@@ -93,10 +116,10 @@ for (; turnos < 60 && !encerrado; turnos++) {
   if (encerrado) break;
   if (ea.acao === eb.acao) { vezErrada++; console.log(`  turno ${turnos}: vez indefinida (A ${ea.acao}, B ${eb.acao})`); break; }
   // Enquanto os dados do outro rolam na mesa, o placar segura a vida de antes do turno (de propósito):
-  // a comparação espera a encenação acabar, até 10 s.
+  // a comparação espera a encenação acabar, até o PRAZO.
   const pv = (e, voce) => e.vidas.find((v) => v.voce === voce)?.pv;
   const iguais = (x, y) => pv(x, true) === pv(y, false) && pv(x, false) === pv(y, true);
-  for (let t = 0; t < 20 && !iguais(ea, eb); t++) { await pa.p.waitForTimeout(500); [ea, eb] = await Promise.all([estado(pa), estado(pb)]); }
+  for (let t = 0; t < PASSOS && !iguais(ea, eb); t++) { await pa.p.waitForTimeout(500); [ea, eb] = await Promise.all([estado(pa), estado(pb)]); }
   if (!iguais(ea, eb)) { placarDiferente++; console.log(`  turno ${turnos + 1}: A vê ${JSON.stringify(ea.vidas)}, B vê ${JSON.stringify(eb.vidas)}`); }
   if (ea.largura > ea.janela + 1 || eb.largura > eb.janela + 1) vazou++;
   const quem = ea.acao ? pa : pb;
@@ -104,7 +127,7 @@ for (; turnos < 60 && !encerrado; turnos++) {
   await quem.p.evaluate(() => document.querySelector("#duelo-acao").requestSubmit());
   // No computador a mesa espera o toque em "Lançar o d20" (no celular os dados caem sozinhos).
   let pronto = false;
-  for (let t = 0; t < 60 && !pronto; t++) {
+  for (let t = 0; t < PASSOS && !pronto; t++) {
     await quem.p.waitForTimeout(500);
     const lancar = quem.p.locator("button", { hasText: /^Lançar (o|os)/ }).first();
     if (await lancar.isVisible().catch(() => false)) { await lancar.click().catch(() => {}); lances++; }
@@ -116,7 +139,7 @@ for (; turnos < 60 && !encerrado; turnos++) {
 let [fa, fb] = [await estado(pa), await estado(pb)];
 // No fim, depois da última encenação, os dois placares mostram a mesma vida e o derrotado com 0 PV.
 const fimIgual = () => JSON.stringify(fa.vidas.map((v) => v.pv).sort()) === JSON.stringify(fb.vidas.map((v) => v.pv).sort()) && fa.vidas.some((v) => v.pv === "0");
-for (let t = 0; t < 20 && !fimIgual(); t++) { await pa.p.waitForTimeout(500); [fa, fb] = [await estado(pa), await estado(pb)]; }
+for (let t = 0; t < PASSOS && !fimIgual(); t++) { await pa.p.waitForTimeout(500); [fa, fb] = [await estado(pa), await estado(pb)]; }
 ok(fimIgual(), `no fim os dois placares batem e o derrotado está com 0 PV (A ${JSON.stringify(fa.vidas)} · B ${JSON.stringify(fb.vidas)})`);
 ok(encerrado, `o duelo termina na tela dos dois (${turnos} jogadas, ${lances} toques em Lançar no computador)`);
 ok(!vezErrada, "a cada turno exatamente um dos dois tem o campo de jogada");

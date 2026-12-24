@@ -89,13 +89,13 @@ STARTER = MissionScript(
         ("escolhaFinal", {
             "opcoes": ("Entregar a caixa a quem a espera", "Esconder a caixa", "Abrir a caixa",
                        "Usar a caixa para confrontar quem reacendeu o farol"),
-            "como": "diga o que o protagonista faz com a caixa de Maíra",
+            "como": "decida o que fazer com a caixa de Maíra",
         }),
     ),
     # O poste e a caixa trazem a mesma marca: examinar uma das duas mostra a outra. Poste e degraus bastam para
     # identificar o Guardião (2 + 1), então quem segue só os rumos chega à causa.
     pontos=(
-        {"id": "poste", "rotulo": "O poste riscado do cais", "onde": "cais", "ator": "guardiao",
+        {"id": "poste", "rotulo": "O poste riscado do cais", "onde": "cais", "ator": "guardiao", "termos": ["simbolo"],
          "entrega": "O símbolo do poste é o mesmo da caixa de Maíra, e o corte na madeira é recente.",
          "alimenta": "causaDescoberta", "metodos": ["investigar"], "pistas": ["selo"], "equivalentes": [],
          "dica": "Vale examinar de perto o símbolo riscado no poste do cais."},
@@ -104,6 +104,7 @@ STARTER = MissionScript(
          "alimenta": "causaDescoberta", "metodos": ["observar"], "pistas": ["olhar"], "equivalentes": ["selo"],
          "dica": "Vale observar a marca de Maíra na madeira, e quem mais olha para ela."},
         {"id": "degraus", "rotulo": "Os degraus do farol", "onde": "escadaria", "ator": "guardiao",
+         "termos": ["pegadas", "degrau", "escada"],
          "entrega": "Um só par de pegadas sobe e desce a escada do farol, sem errar o degrau quebrado.",
          "alimenta": "causaDescoberta", "metodos": ["arredores"], "pistas": ["pegadas"], "equivalentes": [],
          "dica": "Vale olhar as pegadas nos degraus da escadaria do farol."},
@@ -208,7 +209,7 @@ SAL = MissionScript(
         ("destinoDoLivro", {
             "opcoes": ("Devolver o livro à Guilda do Sal", "Entregar o livro à guarda",
                        "Queimar o livro-caixa", "Usar os segredos do livro"),
-            "como": "diga o que o protagonista faz com o livro-caixa",
+            "como": "decida o que fazer com o livro-caixa",
         }),
     ),
     # Pontos de interesse (Gustavo #2). O livro sob os sacos pode ser achado examinando o lacre ou

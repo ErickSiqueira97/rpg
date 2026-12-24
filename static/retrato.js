@@ -214,6 +214,14 @@
     return Boolean(racaDe(retrato, ctx));
   }
 
+  // O endereço do rosto, para quem desenha a foto num círculo (o centro da Árvore): o envio do jogador ou a
+  // gravura da raça; sem nenhuma das duas, "" (quem chama mostra a inicial do herói, como o topo).
+  function rosto(retrato, ctx) {
+    if (retrato && retrato.tipo === "upload" && retrato.url) return retrato.url;
+    var raca = racaDe(retrato, ctx);
+    return raca ? A.urlArte("/static/img/retratos/racas/" + raca + "-192.webp") : "";
+  }
+
   // Envio (bug de 20/12/2026): a foto da câmera do celular passa de 2 MB e era recusada em silêncio.
   // Agora o aparelho reduz a foto antes de enviar: lado maior até 1280 px, em JPEG, com fundo de papel
   // no lugar da transparência. Arquivo pequeno em PNG/JPG/WEBP vai como está.
@@ -265,6 +273,8 @@
 
   function atualizar(personagemId, retrato) {
     if (!personagemId) return;
+    // Quem desenha o rosto fora de uma figura (o centro da Árvore, static/arvore.js) ouve este aviso.
+    document.dispatchEvent(new CustomEvent("rpg-retrato", { detail: { personagemId: String(personagemId), retrato: retrato || null } }));
     document.querySelectorAll("[data-retrato-de]").forEach(function (fig) {
       if (fig.dataset.retratoDe === String(personagemId) && contextos.has(fig)) mostrar(fig, retrato || null, contextos.get(fig));
     });
@@ -276,8 +286,9 @@
   }
 
   // Ficha do herói (21/12/2026): um controle curto no lugar do seletor. A imagem atual é a carta do cabeçalho
-  // da Ficha, então aqui não há miniatura. "✎ Editar foto" abre a escolha de arquivo; com a foto do jogador em
-  // uso, um botão de texto volta à gravura da raça. aoEscolher recebe {galeria: id} ou {arquivo: File}.
+  // da Ficha, então aqui não há miniatura. "Editar foto" (só o texto, sem ícone: QA de 22/12) abre a escolha de
+  // arquivo; com a foto do jogador em uso, um botão de texto volta à gravura da raça. aoEscolher recebe {galeria: id}
+  // ou {arquivo: File}.
   function montarEditarFoto(alvo, ctx, atual, aoEscolher) {
     alvo.replaceChildren();
     var arquivo = document.createElement("input");
@@ -287,10 +298,7 @@
     var editar = document.createElement("button");
     editar.type = "button";
     editar.className = "retrato-editar";
-    var lapis = document.createElement("span");
-    lapis.setAttribute("aria-hidden", "true");
-    lapis.textContent = "✎";
-    editar.append(lapis, " Editar foto");
+    editar.textContent = "Editar foto";
     editar.addEventListener("click", function () { arquivo.click(); });
     arquivo.addEventListener("change", function () {
       var file = arquivo.files && arquivo.files[0];
@@ -399,6 +407,6 @@
   }
 
   window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar,
-    temImagem: temImagem, prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida,
+    temImagem: temImagem, rosto: rosto, prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida,
     montarEditarFoto: montarEditarFoto, atualizar: atualizar };
 })();

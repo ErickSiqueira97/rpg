@@ -12,6 +12,7 @@ vale no ataque de oportunidade.
 
 from __future__ import annotations
 
+from app.frases import plural
 from app.engine import condicoes as cond
 from app.engine.math import ATTR_NAMES
 from app.engine.rng import anotar, roll_d20, roll_die, roller
@@ -75,7 +76,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
               profile: str) -> list[str]:
     from app.engine import antimagia, magias_m4
     from app.engine.acao_comum import _save_bonus
-    from app.engine.acao_vida import _apply_damage, _character_resistances
+    from app.engine.acao_vida import _apply_damage, _character_resistances, teto_do_golpe
     from app.engine.combat import apply_resistance
 
     nome = str(inimigo.get("nome") or "O inimigo")
@@ -86,7 +87,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
     _d, usado, _m = roll_d20(roller(seed), vant, desv)
     total = usado + bonus
     passou = total >= cd
-    linha = (f"💥 {nome} usa {especial.get('nome') or 'a ação especial'}: salvaguarda de {ATTR_NAMES.get(atributo, atributo)} "
+    linha = (f"💥 {nome} usa {especial.get('nome') or 'a ação especial'}: resistência de {ATTR_NAMES.get(atributo, atributo)} "
              f"{usado} + {bonus} = {total} vs CD {cd} — {'você resiste' if passou else 'falha'}")
     partes = []
     devolve = 0
@@ -96,6 +97,7 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
         bruto = max(1, sum(roll_die(rng, lados) for _ in range(qtd)) + int(especial.get("danoMod") or 0))
         tipo = str(especial.get("tipoDano") or inimigo.get("tipoDano") or "contundente")
         dano = apply_resistance(bruto // 2 if passou else bruto, tipo, _character_resistances(sheet, world))
+        dano, _cortou = teto_do_golpe(world, dano)  # anti-one-shot da mesa que o declara (o Krampus)
         vida_antes = int(world.get("vida") or 0)
         _apply_damage(world, dano, mode=mode, profile=profile, crit=False, sheet=sheet)
         # Fase 2, Prompt 1: se a Inspiração rerrolar e passar, volta a diferença para a metade (só o que saiu da vida).
@@ -108,11 +110,11 @@ def _resolver(character, world: dict, sheet: dict, inimigo: dict, especial: dict
         # A condição de quem usa técnicas é mágica (o Desfazer o Nó, Lote M4, tira).
         if cond.aplicar(world, str(especial["condicao"]), rodadas, cd=cd, salvar=atributo,
                         magica=antimagia.usa_tecnicas(inimigo)):
-            partes.append(f"{cond.nome(str(especial['condicao']))} ({rodadas} rodadas)")
+            partes.append(f"{cond.nome(str(especial['condicao']))} ({plural(rodadas, 'rodada', 'rodadas')})")
     if not passou:
         from app.engine.oferta_inspiracao import guardar_salvaguarda
 
-        guardar_salvaguarda(world, sheet, {"rotulo": f"Salvaguarda de {ATTR_NAMES.get(atributo, atributo)}", "usado": usado,
+        guardar_salvaguarda(world, sheet, {"rotulo": f"Resistência de {ATTR_NAMES.get(atributo, atributo)}", "usado": usado,
                                            "bonus": bonus, "cd": cd, "devolve": max(0, devolve),
                                            "condicao": str(especial.get("condicao") or "")})
     fim = f" · {', '.join(partes)}" if partes else ""

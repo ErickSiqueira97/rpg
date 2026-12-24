@@ -133,7 +133,7 @@ def test_nada_para_refazer_nao_gasta_o_respec_gratis(ligada):
 
 
 def test_flag_desligada_e_ficha_sem_arvore(monkeypatch):
-    monkeypatch.delenv("FEATURE_ARVORE", raising=False)
+    monkeypatch.setenv("FEATURE_ARVORE", "0")  # desde a virada (PR6), desligar é explícito
     sheet = heroi(acesos={"grimorio_centelha": "ponto"})
     assert respec(sheet, {"runas": 0})["linhas"][0] == "A Árvore de Habilidades ainda não está aberta."
     monkeypatch.setenv("FEATURE_ARVORE", "1")

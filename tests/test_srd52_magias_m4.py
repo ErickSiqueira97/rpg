@@ -80,7 +80,7 @@ def test_trilha_no_circulo_3_e_pergaminhos_na_loja():
     ofertas = {o["id"] for o in COMERCIANTES["porto_vespera"]["ofertas"] if isinstance(o, dict)}
     for magia in MAGIAS_M4:
         chave = "pergaminho_" + magia["id"]
-        assert ITEMS[chave]["mecanica"]["ensina"] == magia["id"] and chave in ofertas
+        assert ITEMS[chave]["mecanica"]["conjura"] == magia["id"] and chave in ofertas
 
 
 def test_nomes_sem_termo_proibido_e_no_maximo_1_em_5_de_mar():

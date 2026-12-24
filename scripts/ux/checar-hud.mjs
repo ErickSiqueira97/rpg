@@ -3,12 +3,15 @@
 // (9999 ◆, 99999 Runas, 40/40 turnos), no lobby, no saguão da Campanha e na aventura:
 //   - nenhum elemento da barra de cima (avatar, herói, chips, turnos, sino) se sobrepõe a outro;
 //   - tudo cabe na largura da tela e a página não rola de lado;
-//   - o nome do herói corta com reticências e ocupa no máximo 35% da largura no celular;
+//   - o nome completo cabe no botão, em linha própria no celular;
 //   - moedas, turnos e sino ficam encostados à direita, o avatar à esquerda, na mesma linha (centro a ±2 px);
 //   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar;
 //   - as moedas (Diamantes e Runas) aparecem em toda largura, do celular ao computador, e com o tamanho de 21/12
-//     (chip de 30 px no celular e 42 px do tablet em diante, com ícone de 24 px), dentro de um toque de 44 px.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//     (chip de 30 px no celular e 42 px do tablet em diante, com ícone de 24 px), dentro de um toque de 44 px;
+//   - (23/12, Missão 13) na aventura o topo de fora sai: quem fica é o HUD enxuto (checar-hud-missao.mjs);
+//   - (22/12) o saldo do topo e o da Loja são o MESMO componente (.moeda-saldo): mesma gema facetada e mesma moeda de
+//     runa (static/art/moeda-*.svg), mesma pílula; no lobby a Loja abre e os dois lados são comparados e fotografados.
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-hud.mjs [pasta-de-capturas]
 import { chromium } from "playwright-core";
@@ -49,8 +52,9 @@ function medir(valores) {
     .map((sel) => ({ sel, el: document.querySelector(sel) }))
     .filter(({ el }) => el && el.checkVisibility() && el.getBoundingClientRect().width > 0)
     .map(({ sel, el }) => { const r = el.getBoundingClientRect(); return { sel, l: r.left, r: r.right, t: r.top, b: r.bottom, meio: (r.top + r.bottom) / 2 }; });
-  const moedas = [...document.querySelectorAll("#abrir-loja .hud-chip")].map((c) => ({ moeda: c.dataset.moeda, visivel: c.checkVisibility(),
-    altura: c.getBoundingClientRect().height, icone: c.querySelector(".hud-icone").getBoundingClientRect().width }));
+  const moedas = [...document.querySelectorAll("#abrir-loja .moeda-saldo")].map((c) => ({ moeda: c.dataset.moeda, visivel: c.checkVisibility(),
+    altura: c.getBoundingClientRect().height, icone: parseFloat(getComputedStyle(c, "::before").width) || 0,
+    arte: getComputedStyle(c, "::before").backgroundImage, glifo: !!c.querySelector("svg") }));
   const loja = document.querySelector("#abrir-loja");
   const nome = document.querySelector("#hud-heroi-nome");
   const heroi = document.querySelector("#hud-heroi");
@@ -58,7 +62,9 @@ function medir(valores) {
     pecas, moedas, loja: { visivel: loja.checkVisibility(), altura: loja.getBoundingClientRect().height }, vw: innerWidth, sw: document.documentElement.scrollWidth,
     barra: barra.getBoundingClientRect().right,
     heroiLargura: heroi && heroi.checkVisibility() ? heroi.getBoundingClientRect().width : 0,
-    nomeCorta: nome ? getComputedStyle(nome).textOverflow === "ellipsis" && nome.scrollWidth > nome.clientWidth : null,
+    nome: nome.textContent,
+    cabe: nome.checkVisibility() && nome.scrollWidth <= nome.clientWidth && nome.scrollHeight <= nome.clientHeight
+      && heroi.scrollWidth <= heroi.clientWidth && heroi.scrollHeight <= heroi.clientHeight,
     turnosNoMenu: (document.querySelector("#menu-conta-plano").textContent || "").length > 0,
   };
 }
@@ -67,7 +73,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME || undefine
 for (const w of LARGURAS) {
   const celular = w < 768;
   for (const tela of ["lobby", "saguao", "jogo"]) {
-    const ctx = await b.newContext({ viewport: { width: w, height: celular ? 740 : 900 }, isMobile: celular, hasTouch: celular });
+    const ctx = await b.newContext({ viewport: { width: w, height: ({ 360: 640, 412: 892 })[w] ?? (celular ? 740 : 900) }, isMobile: celular, hasTouch: celular });
     await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
     await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
     const p = await ctx.newPage(); p.setDefaultTimeout(8000);
@@ -76,8 +82,20 @@ for (const w of LARGURAS) {
     if (tela === "saguao" && grupo.id) await p.evaluate((id) => window.rpgGrupo.abrir(id), grupo.id);
     if (tela === "jogo") await p.evaluate((id) => abrirSaga(id), saga.id);
     await p.waitForTimeout(1200);
-    const m = await p.evaluate(medir, VALORES);
     const nome = `${w}px ${tela}:`;
+    if (tela === "jogo") {
+      // Missão 13 do Astra (23/12): dentro da missão o topo é o HUD enxuto (só PV e XP); saldo, turnos, sino e avatar
+      // saem dele. O desenho inteiro é provado em scripts/ux/checar-hud-missao.mjs; aqui só a troca de topo.
+      await p.waitForFunction(() => document.querySelector("#hud-missao")?.checkVisibility(), null, { timeout: 45000 }).catch(() => {});
+      const troca = await p.evaluate(() => ({ hud: !!document.querySelector("#hud-missao")?.checkVisibility(),
+        fora: ["#menu-conta > summary", "#hud-heroi", "#abrir-loja", "#hud-turnos", "#avisos > summary"].filter((s) => document.querySelector(s)?.checkVisibility()),
+        sw: document.documentElement.scrollWidth, vw: innerWidth }));
+      ok(troca.hud && troca.fora.length === 0 && troca.sw <= troca.vw, `${nome} o HUD da missão substitui o topo (à vista no topo de fora: ${troca.fora.join(", ") || "nada"})`);
+      await p.screenshot({ path: `${out}/hud-${tela}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 90 } });
+      await ctx.close();
+      continue;
+    }
+    const m = await p.evaluate(medir, VALORES);
     const sobre = [];
     for (let i = 0; i < m.pecas.length; i++) for (let j = i + 1; j < m.pecas.length; j++) {
       const a = m.pecas[i], c = m.pecas[j];
@@ -85,12 +103,14 @@ for (const w of LARGURAS) {
     }
     const chipMin = w <= 480 ? 30 : 42;
     const iconeMin = w <= 480 ? 16 : 22;
+    ok(m.moedas.every((c) => !c.glifo && c.arte.includes(c.moeda === "runas" ? "moeda-runa.svg" : "moeda-diamante.svg")),
+      `${nome} topo com a arte da Loja (gema facetada e moeda de runa), sem glifo de traço`);
     ok(m.loja.visivel && m.loja.altura >= 44 && m.moedas.length === 2 && m.moedas.every((c) => c.visivel && c.altura >= chipMin - 0.5 && c.icone >= iconeMin),
       `${nome} Diamantes e Runas à vista, chip ≥ ${chipMin} px num toque de 44 px (${m.moedas.map((c) => c.moeda + " " + Math.round(c.altura) + " px").join(", ")})`);
     ok(sobre.length === 0, `${nome} nenhum elemento do HUD sobre outro${sobre.length ? " (" + sobre.join(", ") + ")" : ""}`);
     ok(m.pecas.every((x) => x.l >= 0 && x.r <= m.vw) && m.sw <= m.vw, `${nome} tudo dentro da tela (${m.sw} ≤ ${m.vw})`);
-    const meios = m.pecas.map((x) => x.meio);
-    ok(Math.max(...meios) - Math.min(...meios) <= 2, `${nome} uma linha só (centros ${Math.round(Math.min(...meios))}–${Math.round(Math.max(...meios))})`);
+    const meios = m.pecas.filter((x) => !celular || x.sel !== "#hud-heroi").map((x) => x.meio);
+    ok(Math.max(...meios) - Math.min(...meios) <= 2, `${nome} controles na mesma linha (centros ${Math.round(Math.min(...meios))}–${Math.round(Math.max(...meios))})`);
     const direita = m.pecas.filter((x) => x.sel !== "#menu-conta > summary" && x.sel !== "#hud-heroi");
     const ultimo = Math.max(...direita.map((x) => x.r));
     ok(m.barra - ultimo <= 8, `${nome} moedas e sino encostados à direita (${Math.round(m.barra - ultimo)} px da borda)`);
@@ -98,13 +118,28 @@ for (const w of LARGURAS) {
     ok(avatar && direita.every((x) => x.l > avatar.r), `${nome} avatar à esquerda`);
     if (tela === "lobby") {
       ok(m.heroiLargura > 0, `${nome} herói no HUD (${Math.round(m.heroiLargura)} px)`);
-      if (celular) ok(m.heroiLargura <= w * 0.35 + 1, `${nome} herói ≤ 35% da largura (${Math.round(m.heroiLargura / w * 100)}%)`);
-      ok(m.nomeCorta === true, `${nome} nome de 40 letras corta com reticências`);
+      ok(m.nome === NOME && m.cabe, `${nome} nome completo de 40 letras visível no botão`);
       const turnos = m.pecas.some((x) => x.sel === "#hud-turnos");
       if (w < 336) ok(!turnos && m.turnosNoMenu, `${nome} turnos no menu do avatar, fora da barra`);
       else ok(turnos, `${nome} turnos na barra`);
     }
-    await p.screenshot({ path: `${out}/hud-${tela}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 90 } });
+    await p.screenshot({ path: `${out}/hud-${tela}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 140 } });
+    if (tela === "lobby") {
+      // A Loja abre pelo próprio saldo do topo (o clique de sempre); o saldo mora SÓ no topo — a Loja não duplica.
+      await p.click("#abrir-loja");
+      await p.waitForSelector("#loja-dialog[open]");
+      await p.waitForTimeout(900);
+      const par = await p.evaluate(() => {
+        return { topo: document.querySelectorAll("#abrir-loja .moeda-saldo").length,
+          loja: document.querySelectorAll("#loja-dialog .moeda-saldo").length,
+          ajuda: document.querySelectorAll("#loja-dialog .loja-moeda-ajuda").length };
+      });
+      ok(par.topo === 2 && par.loja === 0,
+        `${nome} saldo só no topo, sem duplicar na Loja`);
+      ok(par.ajuda === 2, `${nome} os dois "?" da Loja continuam lá`);
+      await p.screenshot({ path: `${out}/loja-${w}.png`, clip: { x: 0, y: 0, width: w, height: celular ? 160 : 140 } });
+      await p.screenshot({ path: `${out}/loja-inteira-${w}.png` });
+    }
     await ctx.close();
   }
 }

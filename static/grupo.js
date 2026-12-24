@@ -19,9 +19,21 @@
   // chegar com outro id numa resposta cruzada do polling.
   const narracoesVistas = new Set();
   // "Taro (novato_solo11)": heróis de nome igual ficam distinguíveis pelo nome de usuário.
-  function quem(nome, usuario) {
-    if (!nome) return usuario || "";
-    return usuario && usuario !== nome ? nome + " (" + usuario + ")" : nome;
+  // Auditoria de UX (A10): dentro da ficção (crônica, "Faltam", assentos) só o nome do herói; sem herói, um genérico.
+  // O login da conta nunca aparece no lugar do herói, nem entre parênteses ao lado dele.
+  // Heróis de mesmo nome em contas diferentes ("Faltam: Taro, Taro, Taro") se distinguem pelo assento, não pelo login.
+  let homonimos = new Map();
+  function marcarHomonimos(jogadores) {
+    const porNome = new Map();
+    (jogadores || []).forEach((j) => { if (j.nome) porNome.set(j.nome, [...(porNome.get(j.nome) || []), j]); });
+    homonimos = new Map();
+    porNome.forEach((lista) => {
+      if (lista.length > 1) lista.forEach((j) => homonimos.set(j.usuario, j.nome + " (" + (Number(j.assento) + 1) + "º assento)"));
+    });
+  }
+  function quem(nome, inicio = true, usuario = "") {
+    if (nome && usuario && homonimos.has(usuario)) return homonimos.get(usuario);
+    return nome || (inicio ? "Um herói" : "um herói");
   }
 
   function el(tag, props, filhos) {
@@ -111,7 +123,7 @@
     const info = el("div", { className: "mesa-linha-info" }, [
       el("strong", { textContent: m.titulo }),
       el("p", { className: "muted", textContent: (convidado ? "Convite de " + m.anfitriaoNome : estados[m.estado]) }),
-      el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }),
+      el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => (j.nome || "um convidado") + (j.estado === "convidado" && j.nome ? " (convidado)" : "")).join(", ") }),
     ]);
     const acoes = el("div", { className: "mesa-linha-acoes" });
     if (convidado) {
@@ -156,13 +168,16 @@
   // ------------------------------------------------------------------ a mesa
   async function abrir(id) {
     clearTimeout(espera);
-    const d = await api("/api/grupos/" + id);
+    // Mesma tela de carregamento da missão solo (static/carregando.js): só aparece se a espera passar de 300 ms.
+    const pedido = api("/api/grupos/" + id);
+    const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);
     mesaAtual = d;
     ultimoChat = -1;
     amigosPedidoEm = 0;
     ultimaMensagem = 0;
     mensagensVistas.clear();
     narracoesVistas.clear();
+    for (const tipo in hudMemoria) delete hudMemoria[tipo];
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = true;
@@ -172,10 +187,35 @@
     renderizar(d);
     lerCenas = true;
     agendar();
-    // Na sala de espera, o topo (o link da sala para mandar ao grupo) fica à vista: o foco não rola a página.
-    const saguaoAberto = d.estado === "lobby";
-    $("#grupo-log").focus({ preventScroll: saguaoAberto });
-    if (saguaoAberto) window.scrollTo(0, 0);
+    // Mesa espelho (22/12): o topo fica à vista ao abrir, na sala de espera (o link da sala) e com a partida
+    // rolando (foto do herói, moedas, sininho, Vida/PE/XP), como na missão: o foco não rola a página até a crônica.
+    $("#grupo-log").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  // Mesa espelho (22/12, QA do dono): Vida, PE e XP do SEU herói logo abaixo do objetivo, no lugar e no formato
+  // da missão (o mesmo medidorHud do app.js, os mesmos estilos .cena-estado/.hud-medidor). PV e PE são os desta
+  // noite (d.meuMundo); o XP vem do topo da mesa (d.meuTopo, a mesma fonte do lobby).
+  const hudMemoria = {};
+  function desenharHud(d) {
+    const estado = $("#grupo-estado");
+    const mundo = d.meuMundo;
+    const medidor = window.rpgMedidorHud;
+    estado.hidden = !mundo || typeof medidor !== "function" || (d.estado !== "ativo" && d.estado !== "encerrado");
+    if (estado.hidden) { estado.replaceChildren(); return; }
+    const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
+    const vida = Number(mundo.vida || 0);
+    const critico = d.estado === "ativo" && vida <= Math.ceil(vidaMax / 4);
+    estado.dataset.critico = critico ? "true" : "false";
+    const vidaHud = medidor("vida", "Vida", vida, vidaMax, mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "", hudMemoria);
+    if (critico) vidaHud.append(el("span", { className: "hud-etiqueta", textContent: "Ferido" }));
+    const filhos = [vidaHud];
+    if (mundo.peMax) filhos.push(medidor("pe", "PE", Number(mundo.pe ?? mundo.energia ?? 0), Number(mundo.peMax), "", hudMemoria));
+    const topo = d.meuTopo || {};
+    if (topo.xpProximoNivel != null) {
+      filhos.push(medidor("xp", "XP", Number(topo.xp || 0), Number(topo.xpProximoNivel), "até o nível " + (Number(topo.nivel || 1) + 1), hudMemoria));
+    }
+    estado.replaceChildren(...filhos);
   }
 
   function agendar() {
@@ -201,6 +241,7 @@
   let desenhos = 0;  // quantas respostas já foram desenhadas (o polling descarta a que ficou para trás)
   function renderizar(d) {
     desenhos += 1;
+    marcarHomonimos(d.jogadores);
     // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
     if (d.estado !== estadoVisto) {
       if (estadoVisto === "lobby") say("");
@@ -219,6 +260,10 @@
     const marcos = $("#grupo-marcos");
     // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
     marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }));
+    desenharHud(d);
+    // O círculo do topo é o herói que você levou para esta mesa (app.js, atualizarAvatarTopo).
+    const meuNaMesa = (d.jogadores || []).find((j) => j.voce);
+    if (window.rpgHeroiDoTopo) window.rpgHeroiDoTopo(meuNaMesa && meuNaMesa.personagemId);
     // Inimigos em cada frente (só os que já entraram em cena).
     if (d.inimigosPorFrente && d.inimigosPorFrente.length) {
       marcos.append(el("ul", { className: "grupo-inimigos" }, d.inimigosPorFrente.map((i) =>
@@ -250,9 +295,9 @@
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
       const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
       // PV temporários à vista (bug 7 do playtest de 15/12).
-      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · 🔥 Em Fúria" : "") : "";
-      card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
-        el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
+      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · Em Fúria" : "") : "";
+      card.append(el("p", { className: "grupo-heroi-nome", textContent: quem(j.nome, true, j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
+        el("p", { className: "muted", textContent: [vida, j.frenteNome].filter(Boolean).join(" · ") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
       // O lacre que a pessoa escolheu na Loja aparece quando ela marca pronto.
       if (j.pronto && d.estado === "ativo" && window.rpgCosmeticos) card.append(window.rpgCosmeticos.selo(j.selo, 34));
@@ -281,8 +326,9 @@
         if (!rolagens.length) cenas.push(m.texto);
       }
       const p = el("div", { className: "grupo-msg grupo-" + m.papel });
-      if (m.papel === "jogador") p.append(el("strong", { textContent: quem(m.nome, m.usuario) + ": " }));
-      p.append(el("span", { textContent: m.texto }));
+      if (m.papel === "jogador") p.append(el("strong", { textContent: quem(m.nome, true, m.usuario) + ": " }));
+      // Sem emoji na crônica da mesa (auditoria de UX, A04): as linhas do motor trazem ⚖️, ⛓, 🔔…
+      p.append(el("span", { textContent: typeof semEmoji === "function" ? semEmoji(m.texto) : m.texto }));
       if (rolagens.length) {
         // Como na missão: os dados rolam dentro da crônica, antes da cena, e a cena só aparece depois deles.
         const host = el("div", { className: "mesa-turno" });
@@ -298,6 +344,7 @@
     ferramentas(d);
     // Fase 1d: o topo (Runas, nível e o contador único de turnos) atualiza a cada resposta da mesa.
     if (d.meuTopo && window.rpgTopoDaMesa) window.rpgTopoDaMesa(d.meuTopo);
+    hudMesa(d);
     // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
@@ -341,7 +388,7 @@
       $("#grupo-pronto").textContent = estadoPronto.rotulo;
       $("#grupo-pronto").title = estadoPronto.motivo;
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
-      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
+      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, false, j.usuario));
       // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
       $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
@@ -412,12 +459,12 @@
       if (d.anfitriao && j.pendente) acoes.push(botaoReconvidar(j, () => { if (window.rpgFolha) rpgFolha.fechar(); }));
       if (d.anfitriao && !j.voce) {
         if (j.estado === "aceito") acoes.push(botao("Passar anfitrião", () => acao(async () => {
-          const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: j.usuario + " passa a começar a partida, convidar e remover.",
+          const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: quem(j.nome) + " passa a começar a partida, convidar e remover.",
             confirmar: "Passar", cancelar: "Voltar" });
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/anfitriao", { usuario: j.usuario })); }
         }), "botao-contorno"));
         acoes.push(botao("Remover", () => acao(async () => {
-          const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo link.",
+          const ok = await rpgConfirmar({ titulo: "Remover " + (j.nome || "este convidado") + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo link.",
             confirmar: "Remover", cancelar: "Voltar" });
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/remover", { usuario: j.usuario })); }
         }), "botao-contorno"));
@@ -431,17 +478,18 @@
         // Avatar do assento: pronto é verde; quem ainda escolhe o herói fica em âmbar.
         window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(j.estado === "aceito" ? { nome: j.nome, retrato: j.retrato, racaId: j.racaId, corpo: j.corpo } : null,
           j.estado === "aceito" ? "online" : (j.pendente ? "offline" : "ocupado")) : null,
-        el("span", { className: "saguao-quem" }, [el("strong", { textContent: j.usuario })]),
-        el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : (j.pendente ? "Convite pendente" : "Escolhendo")) + (papel ? " · " + papel : "") }),
+        el("span", { className: "saguao-quem" }, [el("strong", { textContent: j.nome || (j.voce ? "Você" : "Convidado") })]),
+        el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : (j.pendente ? "Convite pendente" : "Escolhendo")) + (papel ? "\u00a0· " + papel : "") }),
+        // \u00a0: no assento estreito o estado quebra em duas linhas; o "·" fica no fim da primeira, não abre a segunda.
       ]);
       cartao.title = heroi;
       if (comFicha || acoes.length) {
         cartao.type = "button";
         cartao.setAttribute("aria-haspopup", "dialog");
-        cartao.setAttribute("aria-label", j.usuario + ", " + heroi + (papel ? ", " + papel : "") + (comFicha ? ": ver herói" : ": ver ações"));
+        cartao.setAttribute("aria-label", (j.nome || (j.voce ? "Você" : "Convidado")) + ", " + heroi + (papel ? ", " + papel : "") + (comFicha ? ": ver herói" : ": ver ações"));
         // Com herói na mesa, a ficha dele (static/perfis.js); sem herói ainda, só as ações do convite.
         cartao.addEventListener("click", () => (comFicha ? rpgDuelos.heroiDaMesa(j, papel, acoes)
-          : rpgFolha.abrir({ titulo: j.usuario, subtitulo: heroi, corpo: [el("div", { className: "saguao-botoes" }, acoes)], classe: "folha-assento" })));
+          : rpgFolha.abrir({ titulo: j.nome || (j.voce ? "Você" : "Convidado"), subtitulo: heroi, corpo: [el("div", { className: "saguao-botoes" }, acoes)], classe: "folha-assento" })));
       }
       li.append(cartao);
       assentos.push(li);
@@ -511,8 +559,9 @@
     const atuais = (d.pausasConvite || []).map((p) => p.usuario + ":" + p.motivo);
     if (recusasMesa === d.id && recusasVistas) {
       (d.pausasConvite || []).filter((p) => !recusasVistas.has(p.usuario + ":" + p.motivo)).forEach((p) => {
-        const texto = p.motivo === "agora_nao" ? p.usuario + " não quer jogar agora."
-          : p.usuario + " recusou. Esse jogador pode ser convidado daqui a um tempo.";
+        // A10: o aviso não repete o login; a linha do amigo, logo abaixo, já mostra quem está em pausa.
+        const texto = p.motivo === "agora_nao" ? "Um convidado não quer jogar agora."
+          : "Um convidado recusou e pode ser convidado de novo daqui a um tempo.";
         if (window.rpgAviso) rpgAviso.mostrar(texto); else say(texto);
       });
     }
@@ -568,7 +617,7 @@
     const noFim = lista.scrollTop + lista.clientHeight >= lista.scrollHeight - 8;
     // Só texto (textContent): link não vira clicável.
     lista.replaceChildren(...(d.chat || []).map((m) => el("li", { className: "saguao-msg" + (m.sistema ? " sistema" : "") + (m.voce ? " voce" : "") },
-      m.sistema ? [el("em", { textContent: m.texto })] : [el("strong", { textContent: m.usuario + ": " }), el("span", { textContent: m.texto })])));
+      m.sistema ? [el("em", { textContent: m.texto })] : [el("strong", { textContent: quem(m.nome, true, m.usuario) + ": " }), el("span", { textContent: m.texto })])));
     if (!(d.chat || []).length) lista.append(el("li", { className: "muted saguao-msg", textContent: "Ninguém falou ainda. Diga oi para o grupo." }));
     if (noFim || ultima) lista.scrollTop = lista.scrollHeight;
     // A conversa fica numa gaveta (L6); o número de mensagens aparece na alça.
@@ -638,8 +687,15 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=6").then((m) => {
-      m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=8").then((m) => {
+      m.ligar({
+        mesa: () => mesaAtual,
+        acao,
+        aoMudar: aplicar,
+        enviarAcao: (texto) => enviarAcao(texto, true, false),
+        enviando: () => enviandoAcao,
+        estadoDoPronto,
+      });
       return m;
     });
     ferramentasModulo.then((m) => m.atualizar(d)).catch((erro) => console.warn("O painel do herói não abriu:", erro));
@@ -690,7 +746,7 @@
     const ordem = el("section", { className: "cena-iniciativa" }, [
       el("p", { className: "cena-iniciativa-titulo", textContent: "Ordem da rodada" }),
       el("ol", { className: "cena-iniciativa-ordem" }, d.jogadores.filter((j) => j.estado === "aceito").map((j) => {
-        const li = el("li", { textContent: j.voce ? "Você" : j.nome || j.usuario });
+        const li = el("li", { textContent: j.voce ? "Você" : quem(j.nome, true, j.usuario) });
         li.dataset.heroi = j.voce ? "true" : "false";
         return li;
       })),
@@ -700,7 +756,119 @@
     window.rpgDesenharCombate(host, d.meuMundo, undefined, ordem);
   }
 
+  // ------------------------------------------------------------------ HUD enxuto da missão (static/hud-missao.js)
+  // Espelho único: com a partida em jogo, o topo da mesa é a MESMA barra da missão solo (só PV e XP, voltar e ⋯).
+  // A sala de espera não é missão: segue com o topo de fora. Voltar e "Ver opções de turnos" passam pelo
+  // #grupo-voltar, que só volta à Guilda — sair da mesa é o "Sair da mesa" do ⋯, com confirmação.
+  let hudMesaLigado = false;
+  let semTurnosAvisado = "";
+  function ordemDaMesa(d) {
+    const aceitos = ((d && d.jogadores) || []).filter((j) => j.estado === "aceito");
+    return { ordem: aceitos.map((j) => ({ nome: quem(j.nome, true, j.usuario), voce: Boolean(j.voce) })), atual: 0, rodada: d && d.rodada, temVez: false,
+      nota: "Cada herói age na ordem dos assentos; os inimigos respondem a cada um." };
+  }
+  function minhaUltimaAcao(d) {
+    const eu = (d.jogadores || []).find((j) => j.voce);
+    if (d.minhaAcao && d.minhaAcao.texto) return d.minhaAcao.texto;
+    const m = [...(d.mensagens || [])].reverse().find((x) => x.papel === "jogador" && eu && x.usuario === eu.usuario);
+    return m ? m.texto : "";
+  }
+  function participantesMesa() {
+    const d = mesaAtual;
+    if (!d || !window.rpgFolha) return;
+    const lista = el("ul", { className: "hud-participantes" }, (d.jogadores || []).filter((j) => j.estado === "aceito").map((j) =>
+      el("li", { textContent: (j.voce ? "Você — " : "") + quem(j.nome, true, j.usuario) + (j.classe ? " · " + j.classe : "")
+        + (j.vidaMax ? " · " + j.vida + "/" + j.vidaMax + " PV" : "") + (j.anfitriao ? " · anfitrião" : "")
+        + (d.estado === "ativo" ? (j.pronto ? " · pronto" : " · escrevendo") : "") })));
+    window.rpgFolha.abrir({ titulo: "Participantes", subtitulo: d.titulo || "", corpo: [lista] });
+  }
+  function infoMesa() {
+    const d = mesaAtual;
+    if (!d || !window.rpgFolha) return;
+    const linhas = [d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") : "",
+      d.estado === "ativo" ? "Rodada " + d.rodada : "", d.lugar ? "Lugar: " + d.lugar : "", d.objetivo ? "Objetivo: " + d.objetivo : "",
+      d.pausa ? "A partida está pausada." : ""].filter(Boolean);
+    const corpo = linhas.map((t) => el("p", { textContent: t }));
+    const disc = botaoDiscord(d.discordUrl, "compacto");
+    if (disc) corpo.push(disc);
+    window.rpgFolha.abrir({ titulo: "Info da mesa", subtitulo: d.titulo || "", corpo });
+  }
+  function acoesHudMesa() {
+    const clicar = (sel) => () => { const b = $(sel); if (b) b.click(); };
+    const folha = (aba) => () => { if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir(aba, $("#grupo-mesa")); };
+    return {
+      titulo: () => (mesaAtual && mesaAtual.titulo) || "Mesa em grupo",
+      voltar: clicar("#grupo-voltar"),
+      guilda: clicar("#grupo-voltar"),
+      ficha: () => { if (!$("#grupo-ficha").hidden) $("#grupo-ficha").click(); },
+      inventario: folha("grupo-tab-mochila"),
+      arvore: folha("grupo-tab-tecnicas"),
+      diario: folha("grupo-tab-diario"),
+      historico: () => { const log = $("#grupo-log"); log.scrollIntoView({ block: "start" }); log.focus({ preventScroll: true }); },
+      preferencias: () => { if (window.rpgAbrirPreferencias) window.rpgAbrirPreferencias(); },
+      voz: { ligado: () => $("#grupo-voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#grupo-voz-alternar") },
+      sons: { ligado: () => $("#grupo-som-alternar").getAttribute("aria-pressed") !== "true", alternar: clicar("#grupo-som-alternar") },
+      abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
+      participantes: participantesMesa,
+      iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),
+      info: infoMesa,
+    };
+  }
+  function hudMesa(d) {
+    const emJogo = d.estado === "ativo" || d.estado === "encerrado";
+    $("#grupo-mesa").toggleAttribute("data-em-jogo", emJogo);
+    if (!emJogo || !window.rpgCarregarHudMissao) return;
+    window.rpgCarregarHudMissao().then((hud) => {
+      if (!mesaAtual || mesaAtual.id !== d.id) return;
+      if (!hudMesaLigado) { hudMesaLigado = true; hud.ligar("mesa", acoesHudMesa()); }
+      const mundo = d.meuMundo || {};
+      const topo = d.meuTopo || {};
+      const encerrada = d.estado === "encerrado";
+      hud.atualizar({ chave: "mesa:" + d.id, vida: mundo.vida ?? topo.vida, vidaMax: mundo.vidaMax ?? topo.vidaMax, vidaTemp: mundo.vidaTemp, encerrada,
+        xp: topo.xp, xpProximoNivel: topo.xpProximoNivel, nivelSeguinte: topo.nivel ? topo.nivel + 1 : null });
+      hud.pe($("#grupo-acao"), mundo.pe, encerrada ? 0 : mundo.peMax);
+      // Subiu de nível na mesa: o momento de rolar o dado de vida (static/vida-nivel.js, via app.js).
+      if (Array.isArray(topo.vidaPendente) && topo.vidaPendente.length && window.rpgMomentoDaVida) window.rpgMomentoDaVida(topo.personagemId);
+      hud.contexto(d.estado === "ativo" && window.rpgContextoDaCena ? window.rpgContextoDaCena(mundo, minhaUltimaAcao(d), ordemDaMesa(d)) : null);
+      if (topo.cota && window.rpgCota) hud.turnos(window.rpgCota.visivel(topo.cota));
+      // Sem turnos hoje: o painel aparece uma vez por mesa. A mesa segue sem a sua ação; você continua sentado.
+      if (d.estado === "ativo" && d.limiteIa && semTurnosAvisado !== d.id) {
+        semTurnosAvisado = d.id;
+        hud.semTurnos({ mesa: true, verOpcoes: () => window.rpgVerOpcoesDeTurnos(() => $("#grupo-voltar").click()) });
+      }
+    }).catch(() => {});
+  }
+
   // ------------------------------------------------------------------ ações
+  let enviandoAcao = false;
+  function travarAcao(sim) {
+    const habilitado = Boolean(mesaAtual) && estadoDoPronto(mesaAtual).habilitado;
+    $("#grupo-pronto").disabled = sim || !habilitado;
+    document.querySelectorAll("#grupo-atalhos .atalho").forEach((b) => {
+      if (b.dataset.semEnvio) return;
+      b.disabled = sim || !habilitado;
+    });
+  }
+  async function enviarAcao(texto, pronto, doCampo) {
+    if (!mesaAtual || enviandoAcao) return;
+    if (pronto && !estadoDoPronto(mesaAtual).habilitado) return;
+    const rodadaAntes = mesaAtual.rodada;
+    enviandoAcao = true;
+    travarAcao(true);
+    try {
+      const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
+        body: JSON.stringify({ texto, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
+      delete $("#grupo-texto").dataset.sujo;
+      if (doCampo && d.rodada !== rodadaAntes) $("#grupo-texto").value = "";
+      mesaAtual = d;
+      renderizar(d);
+    } catch (erro) {
+      say(erro.message);
+    } finally {
+      enviandoAcao = false;
+      travarAcao(false);
+    }
+  }
   $("#grupo-texto").addEventListener("input", () => { $("#grupo-texto").dataset.sujo = "1"; });
   // Trocar de frente vale na hora (sem marcar pronto): os outros veem onde você está.
   $("#grupo-frente").addEventListener("change", () => acao(async () => {
@@ -713,20 +881,7 @@
   $("#grupo-acao").addEventListener("submit", (evento) => {
     evento.preventDefault();
     if (!mesaAtual) return;
-    const pronto = !mesaAtual.minhaAcao.pronto;
-    acao(async () => {
-      $("#grupo-pronto").disabled = true;
-      try {
-        const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-          body: JSON.stringify({ texto: $("#grupo-texto").value, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
-        delete $("#grupo-texto").dataset.sujo;
-        if (d.rodada !== mesaAtual.rodada) $("#grupo-texto").value = "";
-        mesaAtual = d;
-        renderizar(d);
-      } finally {
-        $("#grupo-pronto").disabled = Boolean(mesaAtual) && !estadoDoPronto(mesaAtual).habilitado;
-      }
-    });
+    enviarAcao($("#grupo-texto").value, !mesaAtual.minhaAcao.pronto, true);
   });
   $("#grupo-texto").addEventListener("keydown", (evento) => {
     if (evento.key === "Enter" && !evento.shiftKey) { evento.preventDefault(); $("#grupo-acao").requestSubmit(); }
@@ -792,6 +947,7 @@
     if (window.rpgAmigos) setTimeout(() => rpgAmigos.avisos(), 0);
     document.title = "RPG Multiverso";
     $("#grupo-mesa").hidden = true;
+    if (window.rpgHeroiDoTopo) window.rpgHeroiDoTopo(null);
     aventurasDeNovo("mesas");
     mostrarLobby();
     atualizarSaguao();
@@ -800,6 +956,15 @@
   });
   $("#grupo-fim-voltar").addEventListener("click", () => $("#grupo-voltar").click());
   $("#tela-tab-aventuras").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
+
+  // No celular a barra de ação é fixa e muda de altura (atalhos, frente, avisos): a página reserva no fim a altura dela
+  // de verdade, para a última linha e a "Licença SRD" pararem acima dela (gravura.css, --grupo-acao-altura).
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const altura = $("#grupo-acao").offsetHeight;
+      if (altura) document.body.style.setProperty("--grupo-acao-altura", altura + "px");
+    }).observe($("#grupo-acao"));
+  }
 
   window.rpgGrupo = { carregar, personagens, abrir, abandonar, linha: cartao };
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);

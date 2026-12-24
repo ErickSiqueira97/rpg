@@ -34,7 +34,7 @@
   "app/llm_provedores.py::_attempts_da_entrada": 13,
   "app/llm_provedores.py::build_spec": 17,
   "app/llm_respostas.py::chunk_finish": 14,
-  "app/mapas.py::mapa_da_missao": 16,
+  "app/mapas.py::mapa_da_missao": 13,
   "app/mapas.py::mapa_da_saga": 17,
   "app/memory.py::extrair": 23,
   "app/memory.py::validar": 32,
@@ -52,7 +52,7 @@
   "app/story.py::apply_engine_updates": 15,
   "app/story.py::apply_patch": 21,
   "app/story.py::assemble_context": 14,
-  "app/story.py::validate_narrator_patch": 41,
+  "app/story.py::validate_narrator_patch": 40,
   "app/vitrine.py::salvar": 14
  },
  "mypy": {}

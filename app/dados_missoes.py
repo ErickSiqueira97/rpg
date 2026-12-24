@@ -44,8 +44,17 @@ def escolhas() -> dict[str, dict]:
         opcoes = tuple({"id": o["id"], "rotulo": o["rotulo"], "texto": o["texto"], "palavras": tuple(o["palavras"]),
                         "diario": o["diario"], "eco": o["eco"], "efeito": dict(o.get("efeito") or {})}
                        for o in e["opcoes"])
-        out[m["id"]] = {"pergunta": e["pergunta"], "opcoes": opcoes}
+        out[m["id"]] = {"pergunta": e["pergunta"], "opcoes": opcoes, **_marco_da_escolha(m)}
     return out
+
+
+def _marco_da_escolha(m: dict) -> dict:
+    """O marco que a escolha cumpre, quando o molde diz que ele credita por "escolha_resolvida" (relato do Bambu,
+    23/12, A Longa Geada): a escolha só abre quando esse marco é o passo da vez, e fazê-la cumpre o marco."""
+    molde = m.get("molde") or {}
+    marco = (molde.get("escolha") or {}).get("marco")
+    credito = ((molde.get("marcos") or {}).get(marco) or {}).get("credito") if marco else None
+    return {"marco": marco} if credito == "escolha_resolvida" else {}
 
 
 def itens() -> dict[str, dict]:

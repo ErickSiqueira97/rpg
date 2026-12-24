@@ -88,7 +88,7 @@ HABILIDADES: dict[str, dict] = {
     },
     "golpe_no_folego": {
         "nome": "Golpe no Fôlego", "origem": "neutro: corpo",
-        "regra": "No primeiro acerto do ataque, o alvo faz salvaguarda de Vigor (CD 8 + proficiência + atributo do ataque) "
+        "regra": "No primeiro acerto do ataque, o alvo faz resistência de Vigor (CD 8 + proficiência + atributo do ataque) "
                  "ou fica Atordoado: perde a próxima ação e quem o ataca tem vantagem. Uma vez por missão.",
         "comoUsar": "Escreva \"golpe no fôlego\" ao atacar.",
     },

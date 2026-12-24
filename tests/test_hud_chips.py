@@ -11,8 +11,8 @@ BLOCO = UX[UX.index("Reteste de 10/12 — HUD sem chips sobrepostos"):]
 
 def test_chips_nao_encolhem_e_so_o_nome_do_heroi_cede():
     assert "body > .barra-superior > :is(.menu-conta, .hud-moedas, .hud-turnos, .avisos) { flex: none; min-width: max-content;" in BLOCO
-    assert "body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidden; }" in BLOCO
-    assert "max-width: 35%" in BLOCO
+    assert ".hud-heroi-nome { min-width: 0; white-space: normal; overflow-wrap: anywhere;" in UX
+    assert ".hud-heroi { order: 8; flex-basis: 100%;" in BLOCO
 
 
 def test_tela_estreita_leva_os_turnos_para_o_menu_do_avatar():
@@ -49,10 +49,10 @@ def test_moedas_aparecem_antes_das_preferencias_da_conta():
     assert corpo.count('document.querySelector("#abrir-loja").hidden = false;') == 1
 
 
-def test_chips_das_moedas_maiores_no_celular_e_no_computador():
-    # 21/12: "estão muito pequenos" e, às 23:19, "ainda estão em botões no desktop, e pequenas". Computador: chip de
-    # 42 px, texto de ~18 px em negrito e ícone de 24 px; celular fica como estava: 30 px, 14 px e ícone de 17 px.
-    # O botão segue com o toque de 44 px e a barra com 3.5rem.
+def test_chip_dos_turnos_com_o_tamanho_do_hud():
+    # 21/12: "estão muito pequenos". O .hud-chip agora é só dos Turnos (as moedas viraram .moeda-saldo em 22/12, ver
+    # tests/test_saldo_moeda.py): computador com 42 px, texto de ~18 px em negrito e ícone de 24 px; celular com 30 px,
+    # 14 px e ícone de 17 px. O botão das moedas segue com o toque de 44 px e a barra com 3.5rem.
     assert "gap: 0.45rem; height: 2.625rem; margin: 0; padding: 0 0.85rem;" in UX
     assert "font: 700 var(--fs-lg)/1 var(--texto);" in UX[UX.index(".hud-chip { display: inline-flex;"):]
     assert ".hud-icone { flex: none; width: 1.5rem; height: 1.5rem;" in UX
@@ -61,13 +61,8 @@ def test_chips_das_moedas_maiores_no_celular_e_no_computador():
     assert "body > .barra-superior .hud-moedas { display: inline-flex; align-items: center; gap: 0.3rem; min-height: var(--toque);" in UX
 
 
-def test_moedas_com_placa_de_hud_e_nao_botao_de_formulario():
-    # 21/12 23:19: as moedas levam à Loja, então se apresentam como moeda de jogo: placa de canto curto (não a pílula
-    # 999px de botão), fundo e borda na cor de cada moeda e o ícone dos Diamantes pelo token --mitico (vale nos dois
-    # temas). Os Turnos usam o mesmo .hud-chip, então dividem altura, raio e tipo com as moedas.
-    assert "border-radius: 0.55rem;" in UX[UX.index(".hud-chip { display: inline-flex;"):]
-    assert '.hud-chip[data-moeda="diamantes"] { border-color: color-mix(in srgb, var(--mitico) 55%, var(--filete));' in UX
-    assert '.hud-chip[data-moeda="runas"] { border-color: color-mix(in srgb, var(--ouro) 55%, var(--filete));' in UX
-    assert '.hud-chip[data-moeda="diamantes"] .hud-icone { color: var(--mitico); }' in UX
-    # No celular a placa some (só ícone e número, como decidido na Fase 5 dos Rankings) — inclusive a cor por moeda.
-    assert "  .hud-chip[data-moeda] { border-color: transparent; background: none; }" in UX
+def test_moedas_do_topo_sem_a_placa_antiga_de_glifo():
+    # 21/12 23:19 as moedas ganharam placa colorida com glifo de traço; em 22/12 o Erick pediu as moedas da Loja no topo
+    # ("ainda está como botão", "o da Loja é mais bonito"). A placa por moeda saiu: o saldo é o componente .moeda-saldo.
+    assert '.hud-chip[data-moeda="diamantes"]' not in UX
+    assert '.hud-chip[data-moeda="runas"]' not in UX

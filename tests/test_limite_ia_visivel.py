@@ -99,7 +99,8 @@ def test_app_js_usa_o_mesmo_criterio_no_hud_na_confirmacao_e_no_limite_ia():
     html = (raiz / "index.html").read_text(encoding="utf-8")
     assert html.index("/static/cota.js") < html.index("/static/app.js")
     assert "turnosIa: jogador.turnosIa, turnosIaLimite: jogador.turnosIaLimite" in app
-    assert 'if (data.codigo === "limite_ia" || data.codigo === "cota") cotaNarradorEsgotada(data.limite);' in app
+    # HUD da missão: o mesmo critério também abre o painel "Seus turnos acabaram".
+    assert 'if (data.codigo === "limite_ia" || data.codigo === "cota") { cotaNarradorEsgotada(data.limite); semTurnosSolo(); }' in app
     # Aventuras por rank (20/12): a confirmação do "Iniciar" mora em aventuras.js.
     aventuras = (raiz / "aventuras.js").read_text(encoding="utf-8")
     assert "if (window.rpgCota.esgotado(cotaTurnosHoje)) {" in aventuras

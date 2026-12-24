@@ -110,7 +110,7 @@ ATO_1 = MissionScript(
 
 ENTRADA_ATO_1 = (
     {"se": {"outraSaga": (_AVESSO, "veu_descosturado")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista descosturou o Véu: reconhece na sombra sem cor o mesmo vazio do Avesso, de onde a cor escorre."},
+        {"tipo": "pista", "texto": "Você descosturou o Véu: reconhece na sombra sem cor o mesmo vazio do Avesso, de onde a cor escorre."},
     )},
     {"se": {"outraSaga": (_AVESSO, "veu_arrematado")}, "efeitos": (
         {"tipo": "nota", "texto": "Com o Véu arrematado, a Aquarela desbota mais devagar: o Tinteiro está mais paciente que de costume."},
@@ -118,13 +118,13 @@ ENTRADA_ATO_1 = (
 )
 
 MARCAS_ATO_1 = (
-    {"id": "desejo_por_clara", "descricao": "O protagonista pediu o desejo para salvar a luz de Clara.", "grupoExclusivo": "oferta",
+    {"id": "desejo_por_clara", "descricao": "Você pediu o desejo para salvar a luz de Clara.", "grupoExclusivo": "oferta",
      "texto": r"\b(para|por|salvar)\b.{0,30}\bclara\b",
      "reputacao": {"lanternas": 1}, "relacoes": {"clara": 3, "tinteiro": 1}},
-    {"id": "oferta_recusada", "descricao": "O protagonista recusou a oferta do Tinteiro.", "grupoExclusivo": "oferta",
+    {"id": "oferta_recusada", "descricao": "Você recusou a oferta do Tinteiro.", "grupoExclusivo": "oferta",
      "texto": r"\b(recus\w*|n[aã]o aceit\w*|nego)\b",
      "reputacao": {"bosque": 1}, "relacoes": {"tinteiro": -1}},
-    {"id": "desejo_aceito", "descricao": "O protagonista aceitou o desejo e virou Lanterna.", "grupoExclusivo": "oferta",
+    {"id": "desejo_aceito", "descricao": "Você aceitou o desejo e virou Lanterna.", "grupoExclusivo": "oferta",
      "texto": r"\b(aceit\w*|desej\w*)\b",
      "reputacao": {"lanternas": 2}, "relacoes": {"tinteiro": 2, "clara": -1}},
     {"id": "desbotado_levado", "descricao": "O Desbotado da Ponte foi superado sem ser desfeito.", "inimigoSuperado": "desbotado_da_ponte",
@@ -219,7 +219,7 @@ MARCAS_ATO_2 = (
     {"id": "bosque_em_tregua", "descricao": "O bosque e a Vila fizeram uma trégua.", "grupoExclusivo": "bosque",
      "texto": r"\b(tr[eé]gua|negoci\w*|acord\w*)\b",
      "reputacao": {"vila": 1, "bosque": 1}, "relacoes": {"lina": 1, "ocre": 1}},
-    {"id": "bosque_defendido", "descricao": "O protagonista defendeu o bosque contra a Vila.", "grupoExclusivo": "bosque",
+    {"id": "bosque_defendido", "descricao": "Você defendeu o bosque contra a Vila.", "grupoExclusivo": "bosque",
      "texto": r"\b(defend\w*|proteg\w*)\b",
      "reputacao": {"bosque": 2, "vila": -1}, "relacoes": {"lina": 2, "ocre": -1}},
     {"id": "raposa_acalmada", "descricao": "A Raposa de Nanquim Grande foi superada sem morrer.", "inimigoSuperado": "raposa_de_nanquim",
@@ -305,7 +305,7 @@ ENTRADA_ATO_3 = (
 )
 
 MARCAS_ATO_3 = (
-    {"id": "garca_cacada", "descricao": "O protagonista aceitou ajudar Ocre a caçar a Garça.", "grupoExclusivo": "moenda",
+    {"id": "garca_cacada", "descricao": "Você aceitou ajudar Ocre a caçar a Garça.", "grupoExclusivo": "moenda",
      "texto": r"\b(ca[cç]\w*|ajud\w* (dona )?ocre)\b",
      "reputacao": {"vila": 2, "bosque": -2}, "relacoes": {"ocre": 2, "lina": -3}},
     {"id": "moenda_madeira_morta", "descricao": "A moenda passou a moer só madeira morta.", "grupoExclusivo": "moenda",
@@ -496,7 +496,7 @@ MARCAS_ATO_5 = (
     {"id": "garca_para_ocre", "descricao": "Ocre levou a cor da Garça para os doentes.", "grupoExclusivo": "garca",
      "texto": r"\b(deix\w* (dona )?ocre|lev\w* a cor|doentes)\b",
      "reputacao": {"vila": 2, "bosque": -3}, "relacoes": {"ocre": 2, "lina": -3}},
-    {"id": "garca_protegida", "descricao": "O protagonista protegeu a Garça dos caçadores.", "grupoExclusivo": "garca",
+    {"id": "garca_protegida", "descricao": "Você protegeu a Garça dos caçadores.", "grupoExclusivo": "garca",
      "texto": r"\b(proteg\w*|defend\w*)\b",
      "reputacao": {"bosque": 2, "vila": -1}, "relacoes": {"lina": 1, "ocre": -1}},
     {"id": "garca_pousou", "descricao": "A Garça Grande foi superada sem morrer.", "inimigoSuperado": "garca_grande",
@@ -513,7 +513,7 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O último desejo",
     place="Fundo do Poço de Tinta, na Aquarela",
     objective=(
-        "No fundo do Poço de Tinta, o Tinteiro repinta a Aquarela com a cor das Lanternas, e oferece ao protagonista "
+        "No fundo do Poço de Tinta, o Tinteiro repinta a Aquarela com a cor das Lanternas, e oferece a você "
         "um último desejo. Enfrente ou convença o Tinteiro e decida o destino do pacto das Lanternas."
     ),
     beats=(
@@ -565,7 +565,7 @@ ENTRADA_ATO_6 = (
 )
 
 MARCAS_ATO_6 = (
-    {"id": "lugar_do_tinteiro", "descricao": "O protagonista tomou o lugar do Tinteiro no fundo do Poço.", "grupoExclusivo": "pacto",
+    {"id": "lugar_do_tinteiro", "descricao": "Você tomou o lugar do Tinteiro no fundo do Poço.", "grupoExclusivo": "pacto",
      "texto": r"\b(tom\w* o lugar|assum\w*|fic\w* no lugar)\b",
      "reputacao": {"lanternas": 1, "vila": 1}, "relacoes": {"tinteiro": 2, "lina": -1}},
     {"id": "pacto_reescrito", "descricao": "Um último desejo reescreveu as regras do pacto.", "grupoExclusivo": "pacto",

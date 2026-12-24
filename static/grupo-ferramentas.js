@@ -3,7 +3,7 @@
 // grupo abre (static/grupo.js). O duelo usa a ficha e o painel daqui também.
 // Usa o que o app.js deixa no escopo global: api(), say(), inimigosEmCombate(), comArtigo(), rpgFichaAventura,
 // rpgInventario, rpgMapa e rpgDesfecho.
-import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=1";
+import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js?v=3";
 
 const $ = (sel) => document.querySelector(sel);
 let mesa = () => null;
@@ -56,17 +56,18 @@ export function ideiasDaCena(mundo) {
   } else if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
     const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre a mochila",
       fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar",
-      cobertura: "sem gastar a ação · +CA", luz: "sem gastar a ação · mira melhor, mas expõe" };
-    mundo.opcoesCombate.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: NOTAS[o.id] || "o motor decide se há teste",
+      cobertura: "sem gastar a ação · +defesa", luz: "sem gastar a ação · mira melhor, mas expõe" };
+    mundo.opcoesCombate.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: o.nota || NOTAS[o.id] || "o Mestre decide se há teste",
       texto: o.id === "atacar" ? "Ataco " + artigo(inimigos[0]) + " " + golpe + "." : o.texto, mochila: o.id === "pocao" }));
   } else if (inimigos.length) {
     ideias.push({ rotulo: "Atacar " + artigo(inimigos[0]), nota: "rolagem de ataque", texto: "Ataco " + artigo(inimigos[0]) + " " + golpe + "." });
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + artigo(inimigos[0]) + "." });
   } else {
-    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
-    if (npc) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });
-    ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
-    ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
+    // Auditoria de UX (A13): as ideias da cena vêm do servidor (ideiasDaCena); sem contexto, nenhuma genérica.
+    const daCena = Array.isArray(mundo.ideiasDaCena) ? mundo.ideiasDaCena
+      : (mundo.npcs || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).slice(0, 1)
+        .map((n) => ({ rotulo: "Falar com " + n.nome, nota: "conversa · o Mestre decide se há teste", texto: "Falo com " + n.nome + "." }));
+    daCena.forEach((i) => ideias.push({ rotulo: i.rotulo, nota: i.nota, texto: i.texto }));
   }
   // Cena de fuga: as ações vêm do motor (app/engine/fuga.py), com a CD e o trecho.
   if (!inimigos.length && mundo.fuga) ideias.unshift(...mundo.fuga.acoes);
@@ -128,13 +129,27 @@ function desenharIdeias(d) {
   if (d.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · não gasta turno", texto: "Uso minha inspiração." }, { rotulo: "Manter o resultado", nota: "guarda a Inspiração · não gasta turno", texto: "Mantenho o resultado e guardo a inspiração." });
   // No celular o painel da ação cobre a votação: o primeiro atalho leva até ela.
   if (d.votacao && !d.votacao.meuVoto && !d.pausa) ideias.unshift({ rotulo: "Votar na decisão", nota: "não gasta turno", votacao: true });
+  const statusPronto = typeof estadoDoPronto === "function" ? estadoDoPronto(d) : { habilitado: !d.narrando && !d.limiteIa, motivo: "" };
+  const bloqueado = !statusPronto.habilitado || (typeof enviando === "function" && enviando());
   ideias.forEach((ideia) => {
-    const b = el("button", { type: "button", className: "atalho", title: ideia.rotulo + " (" + ideia.nota + ")" });
+    const semEnvio = Boolean(ideia.votacao || ideia.mochila);
+    const b = el("button", { type: "button", className: "atalho", title: !semEnvio && !statusPronto.habilitado && statusPronto.motivo ? statusPronto.motivo : ideia.rotulo + " (" + ideia.nota + ")" });
     b.setAttribute("aria-label", ideia.rotulo);
+    if (semEnvio) b.dataset.semEnvio = "1";
+    else b.disabled = bloqueado;
     const nota = el("small", { textContent: ideia.nota });
     nota.setAttribute("aria-hidden", "true");
     b.append(el("span", { textContent: ideia.rotulo }), nota);
-    b.addEventListener("click", () => (ideia.votacao ? irAVotacao() : ideia.mochila ? window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa")) : escreverAcao(ideia.texto)));
+    b.addEventListener("click", () => {
+      if (ideia.votacao) return irAVotacao();
+      if (ideia.mochila) return window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa"));
+      if (b.disabled) return;
+      const texto = String(ideia.texto || "").replace(/[ \t]{2,}/g, " ").trim();
+      if (!texto) return;
+      if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar($("#grupo-mesa"));
+      if (typeof enviarAcao === "function") enviarAcao(texto);
+      else escreverAcao(texto);
+    });
     lista.append(b);
   });
   caixa.hidden = !ideias.length;
@@ -166,9 +181,9 @@ function abrirMapa() {
 
 // Diário, como o da missão: quem você conhece (e quem está na cena agora) e as pistas achadas pela mesa.
 function diarioDaMesa(mundo) {
-  const npcs = (mundo.npcs || []).filter((n) => n && n.nome);
+  const npcs = (mundo.npcs || []).filter((n) => n && n.nome && (n.apresentado !== false || n.recorrente));
   const pistas = window.rpgPontos ? window.rpgPontos.pistasDoDiario(mundo, true).visiveis : (mundo.pistas || []).map(String);
-  return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false ? "" : " · na cena")), pistas };
+  return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false || n.apresentado === false ? "" : " · na cena")), pistas };
 }
 
 // Marcos da noite, no painel Missão (como os marcos da missão solo).
@@ -191,11 +206,17 @@ async function usarNaMesa(nome) {
 }
 
 let aoMudar = null;
+let enviarAcao = null;
+let enviando = null;
+let estadoDoPronto = null;
 let ligado = false;
 export function ligar(opcoes) {
   mesa = opcoes.mesa;
   acao = opcoes.acao;
   aoMudar = opcoes.aoMudar || null;
+  enviarAcao = opcoes.enviarAcao || null;
+  enviando = opcoes.enviando || null;
+  estadoDoPronto = opcoes.estadoDoPronto || null;
   if (ligado) return;
   ligado = true;
   $("#grupo-ficha").addEventListener("click", () => abrirFicha());
@@ -219,7 +240,7 @@ function pausaEAviso(d) {
   $("#grupo-pausa").hidden = !(ativo && d.pausa);
   $("#grupo-pausar").hidden = !ativo || !d.anfitriao || d.narrando || Boolean(d.pausa);
   if (!ativo || d.narrando || d.pausa) return;
-  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || j.usuario);
+  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || "um herói");
   if (!nomes.length) return;
   const status = $("#grupo-status");
   const varios = nomes.length > 1;
@@ -251,7 +272,8 @@ export function atualizar(d) {
     abrirMapa: abrirMapa,
     extraMissao: [marcosDaMesa(d)],
     inventario: det.inventario,
-    mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null, aviso: ativo ? "" : "A partida acabou." },
+    mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null,
+      ler: ativo ? (linha) => escreverAcao(window.rpgInventario.textoDeLeitura(linha, alvo)) : null, aviso: ativo ? "" : "A partida acabou." },
     tecnicas: { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
     diario: diarioDaMesa(mundo),
   });

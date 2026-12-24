@@ -99,7 +99,8 @@ async def test_remover_e_passar_anfitriao(sala):
     r = await _post(client, p, "rizzo", f"/api/grupos/{gid}/remover", {"usuario": "teemo"})
     assert r.status_code == 200 and [j["usuario"] for j in r.json()["jogadores"]] == ["rizzo", "sasa"]
     assert (await client.get(f"/api/grupos/{gid}", headers=p["teemo"]["h"])).status_code == 404
-    assert any("removido" in m["texto"] for m in r.json()["chat"])
+    # A10: teemo só foi convidado (sem herói sentado): "Um convidado", nunca o login.
+    assert any(m["texto"] == "Um convidado saiu da sala." for m in r.json()["chat"])
     # Passar o anfitrião só para quem já está pronto na sala.
     assert (await _post(client, p, "rizzo", f"/api/grupos/{gid}/anfitriao", {"usuario": "teemo"})).status_code == 404
     r = await _post(client, p, "rizzo", f"/api/grupos/{gid}/anfitriao", {"usuario": "sasa"})
@@ -216,7 +217,7 @@ async def test_link_da_sala_entra_e_vence(sala):
     # Abrir o link de novo não duplica nem repete o recado.
     again = await _entrar(client, p, "lia", token)
     assert [j["usuario"] for j in again.json()["jogadores"]] == ["rizzo", "lia"]
-    assert sum("lia entrou pelo link" in m["texto"] for m in again.json()["chat"]) == 1
+    assert sum("Lia entrou pelo link" in m["texto"] for m in again.json()["chat"]) == 1  # A10: herói, nunca o login "lia"
     # Link que não existe: mensagem neutra.
     errado = await _entrar(client, p, "teemo", "x" * 24)
     assert errado.status_code == 404 and errado.json()["codigo"] == "link"
@@ -365,7 +366,7 @@ def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
     assert "/iniciar" in grupo  # começa pela rota que já existia
     # Barra de baixo do celular com uma coluna por aba.
     abas = html.split('class="lobby-abas"')[1].split("</div>")[0].count('role="tab"')
-    assert abas == 5 and f"#lobby .lobby-abas {{ display: grid; grid-template-columns: repeat({abas}, minmax(0, 1fr))" in css
+    assert abas == 6 and f"#lobby .lobby-abas {{ display: grid; grid-template-columns: repeat({abas}, minmax(0, 1fr))" in css
 
 
 def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():

@@ -1,5 +1,6 @@
 /* Árvore de Habilidades (Lote A1, PR4): a teia do hub e do painel da missão. Baixado só quando a teia abre
-   (static/arvore.js), fora da primeira tela. Plano (regra 10): borda só na carta, nos controles e nos nós.
+   (static/arvore.js), fora da primeira tela. Plano (regra 10): borda só no pergaminho, nos controles e nos nós.
+   QA do Erick (22/12, docs/fases/fase-arvore-ajuste-qa.md): a teia é a tela; sem filtros; pergaminho escuro.
    Cores: só tokens da paleta (styles.css); as das Vias são misturas deles, nunca hex solto. */
 
 .arvore {
@@ -13,7 +14,9 @@
   --via-fe: var(--fixo-ouro-areia);
   --via-aura: color-mix(in srgb, var(--fixo-vermelho) 82%, var(--fixo-neve));
   --via-folego_interior: var(--fixo-verde-claro);
-  --via-sangue: var(--fixo-rosa);
+  /* rubi (decisão do Erick, 22/12/2026): o carmim do emblema clareado com o rosa, que tem o mesmo matiz.
+     A neve puxaria pro laranja e acinzentaria; assim fica rubi e lê como a Aura sobre o breu e o noite. */
+  --via-sangue: color-mix(in srgb, var(--fixo-carmim) 45%, var(--fixo-rosa));
   --via-rancor: color-mix(in srgb, var(--fixo-anil) 55%, var(--fixo-neve));
   --via-transmutacao: color-mix(in srgb, var(--fixo-verde-mata) 55%, var(--fixo-neve));
   --via-engenho: var(--fixo-canela);
@@ -22,12 +25,12 @@
   --via-qualquer: var(--fixo-areia);
   position: relative;
   container: arvore / inline-size;
-  display: grid;
-  gap: var(--espaco-grupo);
+  display: flex;
+  flex-direction: column;
   color: var(--arv-texto);
   background: var(--arv-fundo);
   border-radius: var(--cartao-raio);
-  padding: 0.5rem 0.5rem 0;
+  overflow: hidden;
 }
 .arvore [data-via="grimorio"] { --c: var(--via-grimorio); }
 .arvore [data-via="fe"] { --c: var(--via-fe); }
@@ -41,51 +44,54 @@
 .arvore [data-via=""] { --c: var(--via-energia); }
 .arvore [data-via="*"] { --c: var(--via-qualquer); }
 
-/* ---------------------------------------------------------------- cabeçalho: saldo, PE e progresso */
-.arvore .arv-cabeca { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.8rem; }
-.arvore .arv-cabeca .tec-voltar { display: inline-flex; align-items: center; width: auto; height: auto; margin: 0; min-height: var(--toque); color: var(--arv-ouro-forte); background: none; border: 0; box-shadow: none; font: inherit; padding: 0 0.3rem 0 0; cursor: pointer; }
-.arvore .arv-titulo { margin: 0; font-family: var(--titulo); font-size: var(--fs-lg); color: var(--arv-ouro-forte); flex: 1 1 auto; text-align: left; }
-.arvore .arv-numeros { display: flex; gap: 0.8rem; margin: 0; font-size: var(--fs-sm); }
-.arvore .arv-numeros dd, .arvore .arv-numeros dt { margin: 0; }
-.arvore .arv-numeros b { display: block; font-size: var(--fs-lg); color: var(--arv-ouro-forte); font-family: var(--titulo); line-height: 1.1; }
-.arvore .arv-numeros span { display: block; color: var(--arv-apagado); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
-.arvore .arv-refazer { min-height: var(--toque); }
-.arvore .arv-aviso { margin: 0; font-size: var(--fs-sm); color: var(--arv-ouro); }
-
-/* troncos: filtro por Via que também é o progresso (acesos/total) */
-.arvore .arv-troncos, .arvore .arv-galhos { display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.15rem; }
-.arvore .arv-chip {
-  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); padding: 0 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--c, var(--arv-ouro)) 45%, transparent); border-radius: 999px;
-  background: var(--arv-fundo-2); color: var(--arv-texto); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+/* ---------------------------------------------------------------- a faixa fina de controles (QA do Erick, 22/12)
+   Título enxuto, os números, Refazer e o × numa linha só, por cima da teia: a teia fica com todo o resto. */
+.arvore .arv-cabeca {
+  flex: none; display: flex; align-items: center; gap: var(--espaco-minimo) var(--espaco); min-height: var(--toque); padding: var(--espaco-minimo) var(--espaco-grupo);
+  background: linear-gradient(180deg, var(--arv-fundo) 0%, var(--arv-fundo-2) 100%);
 }
-.arvore .arv-chip i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--c, var(--arv-ouro)); }
-.arvore .arv-chip small { color: var(--arv-apagado); font-size: var(--fs-xs); }
-.arvore .arv-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--c, var(--arv-ouro)) 26%, var(--arv-fundo-2)); border-color: var(--c, var(--arv-ouro)); }
-.arvore .arv-galhos .arv-chip { min-height: 2.4rem; }
+.arvore .arv-cabeca .tec-voltar { display: inline-flex; align-items: center; width: auto; height: auto; margin: 0; min-height: var(--toque); color: var(--arv-ouro-forte); background: none; border: 0; box-shadow: none; font: inherit; padding: 0 var(--espaco-minimo) 0 0; cursor: pointer; }
+/* ARV2 (auditoria de 23/12): o overflow (que dá a reticência) corta no limite da caixa, e o acento do "Á" da IM Fell
+   passa da entrelinha. O padding-block põe o acento dentro da caixa; a faixa não cresce (ela tem a altura do toque). */
+.arvore .arv-titulo { margin: 0; font-family: var(--titulo); font-size: var(--fs-md); color: var(--arv-ouro-forte); flex: 1 1 auto; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding-block: 0.3em; }
+.arvore .arv-numeros { display: flex; gap: var(--espaco); margin: 0; font-size: var(--fs-sm); }
+.arvore .arv-numeros > div { display: grid; justify-items: center; white-space: nowrap; }
+.arvore .arv-numeros dd, .arvore .arv-numeros dt { margin: 0; }
+.arvore .arv-numeros b { display: block; font-size: var(--fs-md); color: var(--arv-ouro-forte); font-family: var(--titulo); line-height: 1.05; }
+.arvore .arv-numeros span { display: block; color: var(--arv-apagado); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.1; }
+/* Refazer e "Acender o caminho": contorno de ouro (o .botao-contorno do jogo é tinta escura sobre papel claro). */
+.arvore :is(.arv-refazer, .arv-acender, .arv-via-voltar) { flex: none; width: auto; min-height: var(--toque); margin: 0; padding: 0 var(--espaco); color: var(--arv-ouro-forte); background: none;
+  border: 1px solid color-mix(in srgb, var(--arv-ouro) 75%, transparent); border-radius: var(--botao-raio); box-shadow: none; font: inherit; font-size: var(--fs-sm);
+  font-family: var(--titulo); letter-spacing: 0.04em; cursor: pointer; }
+.arvore :is(.arv-refazer, .arv-acender, .arv-via-voltar):hover:not(:disabled) { background: color-mix(in srgb, var(--arv-ouro) 14%, transparent); }
+.arvore :is(.arv-refazer, .arv-acender):disabled { opacity: 0.55; cursor: default; }
+.arvore .arv-fechar { display: none; }
+/* Faixa presa no alto do palco: à vista assim que a Árvore abre, sem tirar o toque da teia. O padding-inline (igual nos
+   dois lados, simetria) deixa a coluna dos botões de zoom livre, e o z-index 1 os mantém por cima da faixa. */
+.arvore .arv-aviso { position: absolute; z-index: 1; top: 0; left: 0; right: 0; margin: 0;
+  padding: var(--espaco-grupo) calc(var(--toque) + 1rem); font-size: var(--fs-md); line-height: 1.35; text-align: center; text-wrap: balance;
+  color: var(--arv-ouro-forte); background: var(--arv-fundo-2); pointer-events: none; }
+/* Celular estreito em pé: o título cede o lugar aos números (o × e o Refazer ficam). */
+@container arvore (max-width: 26rem) {
+  .arvore .arv-titulo { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .arvore .arv-numeros { flex: 1 1 auto; justify-content: space-around; gap: var(--espaco-compacto); }
+}
 
-/* busca */
-.arvore .arv-ferramentas { display: flex; gap: 0.4rem; align-items: center; position: relative; }
-.arvore .arv-busca { flex: 1 1 auto; min-width: 0; min-height: var(--toque); padding: 0 0.75rem; border-radius: var(--botao-raio);
-  border: 1px solid var(--fixo-couro-claro); background: var(--arv-fundo-2); color: var(--arv-texto); font: inherit; }
-.arvore .arv-busca::placeholder { color: var(--arv-apagado); }
-.arvore .arv-zoom { min-width: var(--toque); min-height: var(--toque); border-radius: var(--botao-raio); border: 1px solid var(--fixo-couro-claro);
-  background: var(--arv-fundo-2); color: var(--arv-texto); font: inherit; font-size: var(--fs-lg); cursor: pointer; }
-.arvore .arv-resultados { position: absolute; z-index: 5; top: calc(100% + 0.25rem); left: 0; right: 0; display: grid; margin: 0; padding: 0.25rem;
-  list-style: none; background: var(--arv-fundo-2); border-radius: var(--botao-raio); box-shadow: 0 8px 24px rgb(0 0 0 / 45%); }
-.arvore .arv-resultados button { width: 100%; min-height: var(--toque); text-align: left; padding: 0.3rem 0.6rem; border: 0; border-radius: var(--botao-raio);
-  background: none; color: var(--arv-texto); font: inherit; cursor: pointer; }
-.arvore .arv-resultados button:hover, .arvore .arv-resultados button:focus-visible { background: var(--fixo-couro); }
-.arvore .arv-resultados small { display: block; color: var(--arv-apagado); font-size: var(--fs-xs); }
-
-/* ---------------------------------------------------------------- palco */
-.arvore .arv-corpo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
-.arvore .arv-palco { position: relative; height: clamp(20rem, calc(100dvh - 9.5rem), 40rem); overflow: hidden; touch-action: none; user-select: none;
-  background: radial-gradient(circle at 50% 50%, var(--fixo-couro) 0%, var(--arv-fundo-2) 42%, var(--arv-fundo) 100%);
-  border-radius: var(--cartao-raio); margin: 0 -0.5rem; }
+/* ---------------------------------------------------------------- o palco: a teia com todo o espaço */
+.arvore .arv-corpo { position: relative; flex: 1 1 auto; min-height: 0; height: clamp(20rem, calc(100dvh - 7rem), 44rem); overflow: hidden;
+  container: arv-corpo / size; }
+.arvore .arv-palco { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none;
+  background: radial-gradient(circle at 50% 50%, var(--fixo-couro) 0%, var(--arv-fundo-2) 42%, var(--arv-fundo) 100%); }
 .arvore .arv-palco svg { display: block; width: 100%; height: 100%; cursor: grab; }
 .arvore .arv-palco svg:active { cursor: grabbing; }
-.arvore .arv-legenda { position: absolute; left: 0.5rem; bottom: 0.4rem; margin: 0; font-size: var(--fs-xs); color: var(--arv-apagado); pointer-events: none; }
+.arvore .arv-legenda { position: absolute; left: 0.6rem; bottom: 0.45rem; margin: 0; font-size: var(--fs-xs); color: var(--arv-apagado); pointer-events: none; }
+/* Aproximar/afastar: dois botões flutuando no canto de cima à esquerda da teia, como num mapa — o único canto que o
+   pergaminho (à direita, ou embaixo no celular em pé) nunca cobre. */
+.arvore .arv-zooms { position: absolute; z-index: 2; left: max(0.5rem, env(safe-area-inset-left)); top: 0.5rem; display: grid; gap: var(--espaco-compacto); }
+.arvore .arv-zoom { width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border-radius: var(--botao-raio); border: 1px solid color-mix(in srgb, var(--arv-ouro) 55%, transparent);
+  background: color-mix(in srgb, var(--arv-fundo-2) 88%, transparent); color: var(--arv-ouro-forte); box-shadow: none; font: 400 1.4rem/1 var(--titulo); cursor: pointer; }
+.arvore .arv-zoom:focus-visible, .arvore .arv-cabeca button:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
 
 /* anéis, fios e rótulos */
 .arvore .arv-anel { fill: none; stroke: var(--fixo-couro-claro); stroke-width: 1; }
@@ -130,12 +136,30 @@
 .arvore .arv-no[data-apice] .arv-apice { fill: none; stroke: var(--arv-ouro); stroke-width: 1.2; stroke-dasharray: 2 4; }
 @keyframes arv-pulso { from { transform: scale(1); opacity: 0.95; } to { transform: scale(1.7); opacity: 0; } }
 .arvore .arv-estouro { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 3; animation: arv-pulso 0.7s ease-out 1 forwards; transform-box: fill-box; transform-origin: center; }
+/* O nó tocado acende e pulsa; o caminho até ele (pré-requisitos e fios até o selo da Via) se ilumina. */
+.arvore .arv-no .arv-aura { fill: none; stroke: none; }
+.arvore .arv-no[data-selecionado] .arv-aura { stroke: var(--arv-ouro-forte); stroke-width: 2.5; animation: arv-pulso 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.arvore .arv-no[data-selecionado] .arv-brilho { fill: var(--c); opacity: 0.35; }
+.arvore .arv-no[data-trilha]:not([data-selecionado]) .arv-miolo { stroke: var(--arv-ouro-forte); stroke-width: 3; }
+.arvore .arv-no[data-trilha] .arv-rotulo { display: inline; }
+.arvore .arv-fio[data-trilha] { stroke: var(--arv-ouro-forte); stroke-width: 4; opacity: 1; filter: drop-shadow(0 0 3px var(--arv-ouro)); }
+.arvore .arv-fio[data-raiz]:not([data-trilha], [data-alvo]) { opacity: 0.45; }
 
-/* medalhão da Guilda e portões dos Mestres */
-.arvore .arv-medalhao circle { fill: var(--arv-fundo-2); stroke: var(--arv-ouro); stroke-width: 2.5; }
-.arvore .arv-medalhao .arv-medalhao-giro { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 1.4; stroke-dasharray: 4 7; }
-.arvore .arv-medalhao path { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 2.2; }
-.arvore .arv-medalhao text { fill: var(--arv-ouro-forte); font-family: var(--titulo); font-size: 15px; text-anchor: middle; letter-spacing: 0.14em; }
+/* O ramo da Via do herói ACESO e os outros APAGADOS ao fundo (QA do Erick, 23/12 17:35): o caminho inteiro da Via dele
+   lê como um caminho só, na cor da Via; o que ele já aprendeu fica ainda mais forte. Fora do ramo, só o que ele já tem
+   (dip, herança, concedida) e o que ele tocou seguem à vista. */
+.arvore[data-ramo] .arv-fio[data-ramo]:not([data-estado], [data-trilha], [data-alvo]) { stroke: var(--c); stroke-width: 2.4; opacity: 0.75; }
+.arvore[data-ramo] .arv-fio[data-ramo][data-estado="aceso"]:not([data-trilha], [data-alvo]) { stroke-width: 3.6; opacity: 1; }
+.arvore[data-ramo] .arv-no[data-ramo] .arv-miolo { stroke: var(--c); }
+.arvore[data-ramo] .arv-no[data-ramo] .arv-moldura { stroke: var(--c); }
+.arvore[data-ramo] .arv-no[data-ramo] .arv-selo { color: color-mix(in srgb, var(--c) 80%, var(--arv-texto)); }
+.arvore[data-ramo] .arv-no[data-ramo][data-estado="travado"] { opacity: 0.85; }
+.arvore[data-ramo] .arv-no:not([data-ramo], [data-selecionado], [data-trilha], [data-alvo]):not([data-estado="aceso"], [data-estado="heranca"], [data-estado="concedida"], [data-estado="suspenso"]) { opacity: 0.28; }
+.arvore[data-ramo] .arv-fio:not([data-ramo], [data-estado], [data-trilha], [data-alvo]) { opacity: 0.22; }
+.arvore[data-ramo] .arv-via-rotulo { opacity: 0.4; }
+
+
+/* portões dos Mestres */
 .arvore .arv-portao { cursor: pointer; }
 .arvore .arv-portao .arv-portao-aro { fill: var(--arv-fundo-2); stroke: var(--arv-ouro); stroke-width: 2.4; }
 .arvore .arv-portao .arv-portao-coroa { fill: none; stroke: var(--arv-ouro); stroke-width: 2.2; stroke-linejoin: round; }
@@ -144,47 +168,169 @@
 .arvore .arv-portao[data-estado="concluido"] .arv-portao-coroa { stroke: var(--fixo-neve); }
 .arvore .arv-portao[data-estado="pronto"] .arv-portao-aro { stroke: var(--arv-ouro-forte); stroke-width: 3.4; }
 .arvore .arv-portao:is([data-estado="falta_investimento"], [data-estado="falta_anterior"]) { opacity: 0.6; }
+.arvore .arv-portao[data-selecionado] .arv-portao-aro { stroke: var(--arv-ouro-forte); stroke-width: 3.6; }
 
-/* ---------------------------------------------------------------- a carta */
+/* ---------------------------------------------------------------- o centro: a foto do herói */
+.arvore .arv-medalhao-giro { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 1.4; stroke-dasharray: 4 7; }
+.arvore .arv-medalhao-fundo { fill: var(--arv-fundo-2); }
+.arvore .arv-medalhao-aro { fill: none; stroke: var(--arv-ouro); stroke-width: 4; }
+.arvore .arv-medalhao-inicial { fill: var(--arv-ouro-forte); font-family: var(--titulo); font-size: 64px; text-anchor: middle; }
+
+/* ---------------------------------------------------------------- os dons do herói, em volta da foto (item 9 do QA)
+   Só leitura: um anel escuro com aro de ouro e a gravura em ouro pálido; o nome aparece de perto ou no toque. */
+.arvore .arv-dom { cursor: pointer; outline: none; }
+.arvore .arv-dom .arv-toque { fill: transparent; stroke: none; }
+.arvore .arv-dom-fundo { fill: var(--arv-fundo-2); stroke: var(--arv-ouro); stroke-width: 2; }
+.arvore .arv-dom-gravura { color: var(--arv-ouro-forte); }
+.arvore .arv-dom-aura { fill: none; stroke: none; }
+.arvore .arv-dom[data-selecionado] .arv-dom-fundo { fill: color-mix(in srgb, var(--arv-ouro) 30%, var(--arv-fundo)); stroke: var(--arv-ouro-forte); stroke-width: 3; }
+.arvore .arv-dom[data-selecionado] .arv-dom-aura { stroke: var(--arv-ouro-forte); stroke-width: 2; animation: arv-pulso 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.arvore .arv-dom:focus-visible .arv-dom-fundo { stroke: var(--foco-jogo); stroke-width: 4; }
+.arvore .arv-dom-nome { fill: var(--arv-ouro-forte); font-family: var(--titulo); font-size: 11px; text-anchor: middle; paint-order: stroke; stroke: var(--arv-fundo); stroke-width: 4px; display: none; }
+.arvore:is([data-perto]) .arv-dom-nome, .arvore .arv-dom[data-selecionado] .arv-dom-nome { display: inline; }
+/* "Dons do herói": um botão flutuando no canto de baixo à direita da teia (a faixa de cima não tem lugar no celular). */
+.arvore .arv-dons-botao { position: absolute; z-index: 2; right: max(0.5rem, env(safe-area-inset-right)); bottom: max(0.5rem, env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; gap: var(--espaco-grupo); width: auto; min-height: var(--toque); margin: 0; padding: 0 var(--espaco-amplo); border-radius: var(--botao-raio);
+  border: 1px solid color-mix(in srgb, var(--arv-ouro) 65%, transparent); background: color-mix(in srgb, var(--arv-fundo-2) 90%, transparent);
+  color: var(--arv-ouro-forte); box-shadow: none; font: inherit; font-family: var(--titulo); font-size: var(--fs-sm); letter-spacing: 0.03em; cursor: pointer; }
+.arvore .arv-dons-botao b { min-width: 1.4rem; padding: 0.05rem var(--espaco-compacto); border-radius: 999px; background: var(--arv-ouro); color: var(--arv-fundo); font-size: var(--fs-xs); text-align: center; }
+.arvore .arv-dons-botao:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
+/* A legenda cede o canto quando há o botão dos dons ao lado (celular estreito). */
+@container arv-corpo (max-width: 26rem) { .arvore .arv-legenda:has(~ .arv-dons-botao) { display: none; } }
+
+/* ---------------------------------------------------------------- os selos das Vias, no começo de cada galho */
+.arvore .arv-via-fundo { fill: var(--arv-fundo-2); }
+.arvore .arv-via-gravura { color: var(--c); }
+.arvore .arv-via-aro { fill: none; stroke: color-mix(in srgb, var(--c) 70%, var(--arv-ouro)); stroke-width: 2.4; }
+.arvore .arv-via-selo[data-minha] .arv-via-aro { stroke: var(--arv-ouro-forte); stroke-width: 3.4; }
+.arvore .arv-via-selo[data-trilha] .arv-via-aro { stroke: var(--arv-ouro-forte); stroke-width: 4; }
+/* O emblema é um botão (Erick, 23/12 17:44): tocar abre o que a Via é e faz; o selecionado fica destacado. */
+.arvore .arv-via-selo { cursor: pointer; outline: none; }
+.arvore .arv-via-selo .arv-toque { fill: transparent; stroke: none; }
+.arvore .arv-via-selo:focus-visible .arv-via-aro { stroke: var(--foco-jogo); stroke-width: 4; }
+.arvore .arv-via-selo[data-selecionado] .arv-via-aro { stroke: var(--arv-ouro-forte); stroke-width: 5; filter: drop-shadow(0 0 4px var(--arv-ouro)); }
+.arvore .arv-via-selo[data-selecionado] .arv-via-nome { fill: var(--arv-ouro-forte); }
+/* O nome embaixo de TODOS os emblemas (QA de 23/12 17:35). O tamanho é o da tela (10,5 px divididos pelo zoom, que
+   arvore.js põe em --arv-k): legível já na vista inicial; de perto, nunca menor que 12 unidades do mundo. */
+.arvore .arv-via-nome { fill: var(--c); font-family: var(--titulo); font-size: max(12px, calc(10.5px / var(--arv-k, 1))); letter-spacing: 0.01em; text-anchor: middle;
+  paint-order: stroke; stroke: var(--arv-fundo); stroke-width: calc(4px / var(--arv-k, 1)); stroke-linejoin: round; }
+.arvore .arv-via-selo[data-minha] .arv-via-nome { fill: color-mix(in srgb, var(--c) 55%, var(--arv-ouro-forte)); }
+
+/* ---------------------------------------------------------------- o pergaminho da técnica (especificação do Caju, 22/12)
+   Um objeto do mundo: papel envelhecido em sépia profundo, bordas queimadas e douradas, entre dois rolos de ouro;
+   texto em tinta clara. Só existe quando o jogador toca num nó: desliza da lateral por cima da teia (o padrão dos
+   painéis da missão) e o papel desenrola entre os rolos; fechar recolhe com a mesma animação. A teia não encolhe. */
 .arvore .arv-carta {
-  position: absolute; z-index: 4; left: -0.5rem; right: -0.5rem; bottom: 0; max-height: 72%; overflow-y: auto;
-  display: grid; gap: 0.45rem; padding: 0.8rem 0.9rem 1rem; color: var(--fixo-tinta);
-  background: var(--fixo-pergaminho); border-top: 3px solid var(--c, var(--arv-ouro)); border-radius: var(--cartao-raio) var(--cartao-raio) 0 0;
-  box-shadow: 0 -10px 30px rgb(0 0 0 / 50%);
+  --rolo: 0.6rem;
+  position: absolute; z-index: 4; top: 0.6rem; right: max(0.6rem, env(safe-area-inset-right)); bottom: 0.6rem; width: min(22rem, 46%);
+  display: flex; flex-direction: column; padding: var(--rolo) 0; color: var(--fixo-linho);
+  transform: none; visibility: visible; transition: transform 260ms ease-out, opacity 260ms ease-out;
 }
-.arvore .arv-carta[data-vazia] { display: none; }
-.arvore .arv-carta-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; }
-.arvore .arv-carta-arte { width: 4.2rem; height: 4.2rem; border-radius: 50%; background: var(--fixo-noite); display: grid; place-items: center; overflow: hidden; }
+.arvore .arv-carta[data-vazia] { transform: translateX(calc(100% + 1.5rem)); opacity: 0; visibility: hidden;
+  transition: transform 220ms ease-in, opacity 220ms ease-in, visibility 0s linear 220ms; }
+/* Os rolos, em cima e embaixo, um pouco mais largos que o papel. */
+.arvore .arv-carta::before, .arvore .arv-carta::after {
+  content: ""; position: absolute; z-index: 1; left: -0.3rem; right: -0.3rem; height: var(--rolo); border-radius: 999px;
+  background: linear-gradient(180deg, var(--fixo-ouro-palido) 0%, var(--fixo-ouro) 45%, var(--fixo-ocre) 100%);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 55%);
+}
+.arvore .arv-carta::before { top: 0; }
+.arvore .arv-carta::after { bottom: 0; }
+.arvore .arv-papel {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--fixo-ocre) transparent;
+  display: grid; align-content: start; gap: var(--espaco-grupo); padding: var(--espaco-amplo) var(--espaco-amplo) var(--espaco-amplo);
+  background:
+    radial-gradient(130% 70% at 50% 0%, color-mix(in srgb, var(--fixo-canela) 30%, transparent) 0%, transparent 60%),
+    radial-gradient(120% 90% at 50% 55%, color-mix(in srgb, var(--fixo-sepia) 70%, var(--fixo-couro)) 0%, var(--fixo-couro) 62%, color-mix(in srgb, var(--fixo-couro) 55%, var(--fixo-breu)) 100%);
+  border-inline: 1px solid color-mix(in srgb, var(--fixo-ouro) 65%, transparent);
+  box-shadow: inset 0 0 26px 6px rgb(18 13 8 / 70%), 0 14px 34px rgb(0 0 0 / 55%);
+  clip-path: inset(0 0 0 0); transition: clip-path 300ms ease-out 60ms;
+}
+/* O papel desenrola de cima para baixo entre os rolos (e enrola de volta ao fechar). */
+.arvore .arv-carta[data-vazia] .arv-papel { clip-path: inset(0 0 100% 0); transition: clip-path 200ms ease-in; }
+/* Trocar de nó com o pergaminho aberto: o conteúdo troca com uma animação curta, sem fechar e reabrir. */
+.arvore .arv-carta[data-troca] .arv-papel > * { animation: arv-troca 200ms ease-out; }
+@keyframes arv-troca { from { opacity: 0; transform: translateY(0.35rem); } to { opacity: 1; transform: none; } }
+/* Celular em pé (a reserva): o pergaminho sobe de baixo, como a folha da missão, e a teia fica à vista em cima. */
+@container arv-corpo (max-width: 34rem) and (orientation: portrait) {
+  .arvore .arv-carta { top: auto; left: 0.5rem; right: 0.5rem; bottom: max(0.4rem, env(safe-area-inset-bottom)); width: auto; max-height: 58%; }
+  .arvore .arv-carta[data-vazia] { transform: translateY(calc(100% + 1.5rem)); }
+}
+.arvore .arv-carta-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--espaco); align-items: center; }
+.arvore .arv-carta-arte { width: 4rem; height: 4rem; border-radius: 50%; background: var(--fixo-noite); display: grid; place-items: center; overflow: hidden;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--arv-ouro)) 75%, var(--arv-ouro)); }
 .arvore .arv-carta-arte svg { width: 100%; height: 100%; }
-.arvore .arv-carta-arte img { width: 100%; height: 100%; object-fit: cover; }
-.arvore .arv-carta h3 { margin: 0; font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; }
-.arvore .arv-carta-meta { margin: 0.1rem 0 0; font-size: var(--fs-sm); color: var(--fixo-sepia); }
-.arvore .arv-carta-fechar { min-width: var(--toque); min-height: var(--toque); border: 0; background: none; font-size: 1.5rem; color: var(--fixo-sepia); cursor: pointer; }
-.arvore .arv-carta-estado { margin: 0; font-weight: 600; color: var(--fixo-sepia); }
-.arvore .arv-carta-estado[data-estado="disponivel"], .arvore .arv-carta-estado[data-estado="aceso"], .arvore .arv-carta-estado[data-estado="heranca"] { color: var(--fixo-verde-escuro); }
-.arvore .arv-carta-estado[data-estado="travado"], .arvore .arv-carta-estado[data-estado="suspenso"] { color: var(--fixo-carmim); }
-.arvore .arv-carta-efeito { margin: 0; }
-.arvore .arv-carta-numeros { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0; font-size: var(--fs-sm); }
-.arvore .arv-carta-numeros dt { color: var(--fixo-sepia); }
-.arvore .arv-carta-numeros dd { margin: 0; font-weight: 600; }
-.arvore .arv-carta-numeros div { display: flex; gap: 0.3rem; }
-.arvore .arv-faltas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: var(--fs-sm); }
-.arvore .arv-faltas li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: 0.4rem; }
-.arvore .arv-faltas b { color: var(--fixo-carmim); font-weight: 600; text-transform: uppercase; font-size: var(--fs-xs); letter-spacing: 0.05em; padding-top: 0.15rem; }
-.arvore .arv-carta-nota { margin: 0; font-size: var(--fs-sm); color: var(--fixo-sepia); font-style: italic; }
-.arvore .arv-carta-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.arvore .arv-carta-acoes button { flex: 1 1 9rem; }
+.arvore .arv-carta h3 { margin: 0; font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; color: var(--fixo-ouro-palido); }
+/* A cor da Via tinge a linha, mas a areia manda: com 55% de Via, Aura, Sangue e Engenho ficavam entre 4,2 e 4,5:1 no
+   papel do computador (ARV1, 23/12). Com 40% o pior caso medido foi 4,90:1 (Aura, 1366x768); a mesa pediu margem e
+   com 35% o pior caso medido é 5,14:1 (Aura, 1366x768; Sangue 5,18:1), nas 5 vistas. A cor da Via em si não muda. */
+.arvore .arv-carta-meta { margin: 0.1rem 0 0; font-size: var(--fs-sm); color: color-mix(in srgb, var(--c, var(--arv-ouro)) 35%, var(--fixo-areia)); }
+.arvore .arv-carta-fechar { width: var(--toque); min-width: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border: 0; border-radius: var(--botao-raio); background: none;
+  box-shadow: none; font: 400 1.6rem/1 var(--titulo); color: var(--fixo-ouro-palido); cursor: pointer; }
+.arvore .arv-carta-fechar:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 1px; }
+.arvore .arv-carta-estado { margin: 0; font-weight: 600; color: var(--fixo-areia); }
+.arvore .arv-carta-estado:is([data-estado="aceso"], [data-estado="heranca"], [data-estado="concedida"]) { color: var(--fixo-verde-claro); }
+.arvore .arv-carta-estado[data-estado="disponivel"] { color: var(--fixo-ouro-areia); }
+.arvore .arv-carta-estado:is([data-estado="travado"], [data-estado="suspenso"]) { color: var(--fixo-rosa); }
+.arvore .arv-carta-efeito { margin: 0; line-height: 1.45; }
+.arvore .arv-carta-numeros { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: 0; font-size: var(--fs-sm); }
+.arvore .arv-carta-numeros dt { color: var(--fixo-areia); opacity: 0.8; }
+.arvore .arv-carta-numeros dd { margin: 0; font-weight: 600; color: var(--fixo-ouro-palido); }
+.arvore .arv-carta-numeros div { display: flex; gap: var(--espaco-minimo); }
+.arvore .arv-faltas { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espaco-minimo); font-size: var(--fs-sm); }
+.arvore .arv-faltas li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: var(--espaco-compacto); }
+.arvore .arv-faltas b { color: var(--fixo-rosa); font-weight: 600; text-transform: uppercase; font-size: var(--fs-xs); letter-spacing: 0.05em; padding-top: var(--espaco-minimo); }
+.arvore .arv-carta-uso { margin: 0; font-size: var(--fs-sm); line-height: 1.45; }
+.arvore .arv-carta-uso b { color: var(--fixo-ouro-palido); font-weight: 600; }
+.arvore .arv-carta-arte-dom { box-shadow: 0 0 0 2px var(--arv-ouro); }
+/* O painel da Via (Erick, 23/12 17:44): o mesmo pergaminho escuro; o emblema no círculo, o que é, o que faz e a volta. */
+.arvore .arv-via-sabor { font-family: var(--titulo); font-size: var(--fs-md); color: var(--fixo-ouro-palido); }
+.arvore .arv-via-sobre { display: grid; gap: var(--espaco-grupo); }
+.arvore .arv-via-sobre div { display: grid; gap: 0.1rem; }
+.arvore .arv-via-sobre dd { font-weight: 400; line-height: 1.45; color: var(--fixo-linho); }
+.arvore .arv-carta-estado[data-estado="via"] { color: var(--fixo-ouro-areia); }
+.arvore .arv-carta-estado[data-estado="dom"] { color: var(--fixo-ouro-areia); }
+.arvore .arv-dons-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espaco-amplo); }
+.arvore .arv-dom-item { display: grid; gap: var(--espaco-minimo); }
+/* ARV1 (auditoria de 23/12): no hub do herói, `#lobby [role="tabpanel"] h4` (gravura.css, especificidade 1-1-1) vencia
+   esta regra (0-2-1) e o nome do Dom saía em tinta sobre o pergaminho escuro, a ~1:1. A versão com #lobby (1-2-1) vence,
+   e a regra fecha a fonte inteira (peso, entrelinha, espaçamento) para o nome sair igual no herói e na missão. */
+.arvore .arv-dom-item h4, #lobby .arvore .arv-dom-item h4 { margin: 0; font: 400 var(--fs-md)/1.2 var(--titulo); letter-spacing: normal;
+  text-transform: none; color: var(--fixo-ouro-palido); }
+.arvore .arv-dom-item h4 small { font-family: inherit; font-size: var(--fs-xs); color: var(--fixo-areia); letter-spacing: 0.02em; }
+.arvore .arv-carta-nota { margin: 0; font-size: var(--fs-sm); color: var(--fixo-areia); font-style: italic; }
+.arvore .arv-carta-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); }
+.arvore .arv-carta-acoes button { flex: 1 1 9rem; margin: 0; }
 
-@container arvore (min-width: 56rem) {
-  .arvore .arv-corpo { grid-template-columns: minmax(0, 1fr) 21rem; gap: 0.75rem; }
-  .arvore .arv-palco { margin: 0; height: clamp(26rem, 68vh, 44rem); }
-  .arvore .arv-carta { position: static; max-height: clamp(26rem, 68vh, 44rem); border: 1px solid var(--fixo-couro-claro); border-top: 3px solid var(--c, var(--arv-ouro));
-    border-radius: var(--cartao-raio); box-shadow: none; align-content: start; }
-  .arvore .arv-carta[data-vazia] { display: grid; }
+/* No hub do herói o "‹ Heróis" já existe (#hub .hub-voltar, abaixo de 64rem; acima, a lista fica ao lado): a seta da
+   Árvore seria a segunda. Só o hub passa `voltar`, então ela não aparece em lugar nenhum. */
+#hub .arvore .arv-cabeca .tec-voltar { display: none; }
+
+/* ---------------------------------------------------------------- tela cheia (QA do Erick, 22/12)
+   Abrir Técnicas (no herói, na missão, na mesa e no duelo) põe a aba da teia por cima de tudo: static/app.js marca o
+   painel com [data-arvore-cheia], pede a tela cheia do navegador e, no celular, trava a paisagem. Onde o navegador
+   recusa, este CSS sozinho cobre a janela. Em qualquer orientação: a faixa fina em cima e a teia com todo o resto. */
+html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
+[data-arvore-cheia] {
+  position: fixed !important; inset: 0 !important; z-index: 1000; display: flex !important; flex-direction: column;
+  width: auto !important; height: auto !important; max-height: none !important; margin: 0 !important; padding: 0 !important;
+  overflow: hidden; border: 0 !important; border-radius: 0 !important; transform: none !important; background: var(--fixo-breu);
 }
-@media (min-width: 64rem) {
-  .arvore .arv-cabeca .tec-voltar { display: none; }
+[data-arvore-cheia]::backdrop { background: var(--fixo-breu); }
+[data-arvore-cheia] > :not(.arvore, #tecnicas-hub) { display: none !important; }
+[data-arvore-cheia] > #tecnicas-hub { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; }
+[data-arvore-cheia] .arvore { flex: 1 1 auto; min-height: 0; margin: 0; border-radius: 0; overflow: hidden; }
+[data-arvore-cheia] .arvore .arv-cabeca {
+  padding: max(var(--espaco-minimo), env(safe-area-inset-top)) max(var(--espaco-grupo), env(safe-area-inset-right)) var(--espaco-minimo) max(var(--espaco-grupo), env(safe-area-inset-left));
 }
+[data-arvore-cheia] .arvore .arv-corpo { height: auto; }
+[data-arvore-cheia] .arvore .arv-fechar {
+  display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0 calc(-1 * var(--espaco-minimo)) 0 0; padding: 0;
+  border: 0; border-radius: var(--botao-raio); background: none; box-shadow: none; color: var(--arv-ouro-forte); font: 400 1.7rem/1 var(--titulo); cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .arvore .arv-fio[data-alvo], .arvore .arv-no[data-falta] .arv-pulso, .arvore .arv-estouro { animation: none; }
+  .arvore .arv-fio[data-alvo], .arvore .arv-no[data-falta] .arv-pulso, .arvore .arv-estouro, .arvore .arv-no[data-selecionado] .arv-aura,
+  .arvore .arv-carta[data-troca] .arv-papel > *, .arvore .arv-dom[data-selecionado] .arv-dom-aura { animation: none; }
+  .arvore .arv-carta, .arvore .arv-carta[data-vazia], .arvore .arv-papel, .arvore .arv-carta[data-vazia] .arv-papel { transition: none; }
 }

@@ -40,7 +40,8 @@ def ligada(monkeypatch):
 
 @pytest.fixture
 def desligada(monkeypatch):
-    monkeypatch.delenv("FEATURE_ARVORE", raising=False)
+    # Desde a virada (PR6), sem a variável a Árvore está ligada: desligada é com o valor explícito.
+    monkeypatch.setenv("FEATURE_ARVORE", "0")
 
 
 def heroi(nivel=1, rank=None, acesos=(), mestres=(), gastos=None, **extra):
@@ -182,7 +183,8 @@ def test_pre_requisito_apagado(ligada):
 def test_portao_de_atributo_permanente(ligada):
     sheet = heroi(nivel=5, acesos=[*FORMACAO_GRIMORIO, "grimorio_raio_gelo"], mestres=["1"])
     baixo = {**ATRIBUTOS_ALTOS, "intelecto": 11}
-    assert "intelecto 12" in falha_sem_mudar(sheet, {}, baixo, "grimorio_relampago")
+    assert falha_sem_mudar(sheet, {}, baixo, "grimorio_relampago") == (
+        "A camada III (Maestria inicial) pede Intelecto 12; você tem 11.")
     assert aprender_no(sheet, {}, {**baixo, "intelecto": 12}, "grimorio_relampago")["ok"] is True
 
 
@@ -196,7 +198,7 @@ def test_camada_alem_do_alcance_nao_se_aprende_para_ficar_suspensa(ligada):
 
 
 def test_mestres_registrados_como_decididos():
-    assert [(m["camada"], m["nosProprios"], m["runas"]) for m in MESTRES] == [(2, 3, 75), (4, 6, 350), (5, 9, 750)]
+    assert [(m["camada"], m["nosProprios"], m["runas"]) for m in MESTRES] == [(2, 3, 75), (4, 6, 300), (5, 9, 750)]
 
 
 def test_primeiro_mestre_cobrado_ao_cruzar_o_portao_uma_vez_so(ligada):
@@ -305,10 +307,12 @@ def test_dip_barrado_antes_do_mestre_e_liberado_depois(ligada):
     assert aprender_no(sheet, {"runas": 0}, ATRIBUTOS_ALTOS, fora["id"])["ok"] is True
 
 
+LIMITE_FORA_NO_C1 = "Fora da sua Via, o limite é a camada II (Fundamento), a mais funda que você acendeu na sua."
+
 def test_dip_nunca_mais_fundo_fora_do_que_dentro(ligada):
     fora = _aberta_de_fora(2)
     sheet = heroi(nivel=9, acesos=[*FORMACAO_GRIMORIO, "grimorio_raio_gelo"], mestres=["1"])
-    assert "mais fundo" in falha_sem_mudar(sheet, {}, ATRIBUTOS_ALTOS, fora["id"])
+    assert falha_sem_mudar(sheet, {}, ATRIBUTOS_ALTOS, fora["id"]) == LIMITE_FORA_NO_C1
     # Acendeu um C2 na própria Via: o C2 de fora passa.
     sheet["arvore"]["nos"]["grimorio_relampago"] = {"origem": "ponto"}
     sheet["arvore"]["gastos"] += 1
@@ -320,7 +324,7 @@ def test_dip_nao_conta_concessao_nem_universal_para_a_profundidade(ligada):
     sheet = heroi(nivel=9, acesos=[*FORMACAO_GRIMORIO, "magia_golpe_certo", "magia_adivinhacao", "magia_rastro_achado"],
                   mestres=["1"], gastos=0,
                   tecnicasConcedidas=["grimorio_relampago"])
-    assert "mais fundo" in falha_sem_mudar(sheet, {}, ATRIBUTOS_ALTOS, fora["id"])
+    assert falha_sem_mudar(sheet, {}, ATRIBUTOS_ALTOS, fora["id"]) == LIMITE_FORA_NO_C1
 
 
 def test_qualquer_via_nao_e_dip(ligada):
@@ -338,10 +342,8 @@ def _guardados(ids):
     return sheet
 
 
-def test_todo_tecnica_da_trilha_tem_pergaminho_de_heranca_fora_da_loja():
-    for tid, tecnica in TECNICAS.items():
-        if tecnica["fonte"] != "via":
-            continue
+def test_toda_tecnica_tem_pergaminho_de_heranca_fora_da_loja():
+    for tid in TECNICAS:
         info = descrever(item_pergaminho_heranca(tid))
         item = ITEMS[info["id"]]
         assert item["mecanica"] == {"ensina": tid, "heranca": True} and item["origem"] == ["heranca"]

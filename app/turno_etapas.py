@@ -7,15 +7,18 @@ montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardi�
 
 from __future__ import annotations
 
+from app.frases import plural, runas as rotulo_runas
 import re
 from dataclasses import dataclass, replace
 
+from app.engine import pergaminhos
 from app.engine.sheet import grant_xp, recompute_pe
 from app.plans import day_key
 from app.sagas import nomes_do_elenco, registrar_conclusao
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.resolve import acao_repetida, contradicts
 from app.narrador_unico import acao_sem_risco
+from app.prosa_limpa import limpar_prosa
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -59,6 +62,8 @@ def motivo_para_pular(mundo_antes: dict, texto_acao: str, *, abertura: bool, enc
         return "repetida", False
     if caido:
         return "caido", False
+    if pergaminhos.citado(mundo_antes, texto_acao):
+        return "pergaminho", False  # o motor já sabe qual técnica resolver: não há intenção a decidir
     if acao_sem_risco(mundo_antes, texto_acao):
         return "sem_risco", True
     return "", False
@@ -156,7 +161,15 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     """O nome do personagem no lugar do usuário, nomes colados separados e as linhas do motor no topo.
 
     Devolve (texto, se mudou algo que pede trocar o que já foi mostrado)."""
-    narrative = use_character_name(narrative, personagem, usuario)
+    from app.genero import ajustar
+
+    sheet = resolved.get("sheet") if isinstance(resolved.get("sheet"), dict) else None
+    # Auditoria de UX (A03/A04): a prosa sai sem emoji e sem o menu da escolha entre parênteses.
+    limpa = limpar_prosa(narrative, resolved.get("mundo") or locked_world)
+    prosa_limpa = limpa != narrative
+    no_genero = ajustar(limpa, sheet)  # reteste do Bambu (22/12): a heroína no feminino também na prosa
+    genero_corrigido = no_genero != limpa or prosa_limpa
+    narrative = use_character_name(no_genero, personagem, usuario)
     separado = separar_nomes_colados(narrative, nomes_da_cena(locked_world, resolved.get("mundo") or {}, extras=(personagem,)))
     cd = cd_do_turno(resolved) or ((locked_world.get("prova") or {}).get("cd") if isinstance(
         locked_world.get("prova"), dict) else None)
@@ -166,7 +179,7 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     linhas = [line for line in (resolved.get("linhas") or []) if line]
     if linhas:
         narrative = "\n".join([*linhas, "", narrative])
-    return narrative, bool(linhas) or espacos_corrigidos
+    return narrative, bool(linhas) or espacos_corrigidos or genero_corrigido
 
 
 def beat_da_cena(beat: str, recusada: bool, personagem: str, usuario: str) -> str:
@@ -419,7 +432,7 @@ ORIGEM_DIAMANTES = {"missao": "conclusão de missão", "saga": "conclusão de at
 
 def linha_diamantes(ganho: dict) -> str:
     """"+5 Diamantes (conclusão de missão)". Sem origem conhecida, diz "recompensa" (nunca sem origem)."""
-    return f"+{int(ganho.get('valor') or 0)} Diamantes ({ganho.get('origem') or 'recompensa'})"
+    return f"+{plural(int(ganho.get('valor') or 0), 'Diamante', 'Diamantes')} ({ganho.get('origem') or 'recompensa'})"
 
 
 _XP_DO_POCO = re.compile(r" \(\+(\d+) XP\)")
@@ -462,7 +475,7 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
     linhas = [str(e.get("titulo") or "") for e in (world.get("eventos") or [])[eventos_antes:] if isinstance(e, dict)]
     linhas = [linha for linha in linhas if linha]
     if not rotina_sem_pagamento and int(premio.get("runas") or 0) > 0:
-        linhas.insert(1 if linhas else 0, f"+{int(premio['runas'])} Runas (já na carteira: {int(world.get('runas') or 0)})")
+        linhas.insert(1 if linhas else 0, f"+{rotulo_runas(int(premio['runas']))} (já na carteira: {int(world.get('runas') or 0)})")
     diamantes = world.get("diamantesGanhos") if not rotina_sem_pagamento else None
     if isinstance(diamantes, dict) and int(diamantes.get("valor") or 0) > 0:
         linhas.insert(2 if len(linhas) >= 2 else len(linhas), linha_diamantes(diamantes))

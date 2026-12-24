@@ -129,25 +129,25 @@ def _armaduras(base: dict[str, Any]) -> list[dict]:
     placas = base["placas"]
     return [
         *(_derivada(base[bid], f"{bid}_tempera_dupla", nome, "armor-2",
-                    f"{_maiuscula(nome)}: rebatida duas vezes por um mestre. +2 na CA.", [{"tipo": "ca", "bonus": 2}])
+                    f"{_maiuscula(nome)}: rebatida duas vezes por um mestre. +2 na defesa.", [{"tipo": "ca", "bonus": 2}])
           for bid, nome in (("couro_batido", "o couro batido de têmpera dupla"), ("cota_malha", "a cota de malha de têmpera dupla"),
                             ("peitoral_aco", "o peitoral de têmpera dupla"))),
         *(_derivada(base["brunea"], f"brunea_escama_{dano}", f"a Brunea de Escama ({nome})", "dragon-scale-mail",
-                    f"Brunea feita de escamas grandes que não queimam. +1 na CA e resistência a {nome}.",
+                    f"Brunea feita de escamas grandes que não queimam. +1 na defesa e resistência a {nome}.",
                     [{"tipo": "ca", "bonus": 1}, _resistir(dano)])
           for dano, nome in (("fogo", "fogo"), ("frio", "frio"), ("acido", "ácido"))),
         _derivada(placas, "placas_pedra_funda", "as Placas da Pedra Funda", "dwarven-plate",
-                  "Placas pesadas que ninguém derruba. +2 na CA e imune a Caído.",
+                  "Placas pesadas que ninguém derruba. +2 na defesa e imune a Caído.",
                   [{"tipo": "ca", "bonus": 2}, {"tipo": "imune_condicao", "condicoes": ["caido"]}]),
         _derivada(placas, "placas_avesso", "as Placas do Avesso", "demon-armor",
-                  "Amaldiçoadas: garras nas manoplas (+1 no ataque) e +1 na CA, mas não saem e cobram 1 PV por rodada de combate.",
+                  "Amaldiçoadas: garras nas manoplas (+1 no ataque) e +1 na defesa, mas não saem e cobram 1 PV por rodada de combate.",
                   [{"tipo": "ca", "bonus": 1}, {"tipo": "bonus_ataque", "bonus": 1}, {"tipo": "maldicao", "custo_pv": 1}]),
-        _p("broquel_tempera_tripla", "o broquel de têmpera tripla", "escudo", "shield-3", "Broquel temperado três vezes. +2 na CA (o teto).",
+        _p("broquel_tempera_tripla", "o broquel de têmpera tripla", "escudo", "shield-3", "Broquel temperado três vezes. +2 na defesa (o teto).",
            [{"tipo": "ca", "bonus": 2}], bonusCA=2),
         _p("escudo_anda_so", "o Escudo que Anda Só", "escudo", "animated-shield",
            "Flutua na frente de quem o carrega e defende sozinho: vale junto com arma de duas mãos.", [], bonusCA=2, soltoNasMaos=True),
         _p("escudo_cavaleiro", "o Escudo do Cavaleiro", "escudo", "shield-of-the-cavalier",
-           "Escudo largo de quem segura a linha. +2 na CA; três vezes por missão, empurra o inimigo da frente.",
+           "Escudo largo de quem segura a linha. +2 na defesa; três vezes por missão, empurra o inimigo da frente.",
            [_uso(3, "o escudo empurra o inimigo da frente", empurra=True)], bonusCA=2),
         _p("escudo_guarda_encanto", "o Escudo Guarda-Encanto", "escudo", "spellguard-shield",
            "Escudo gravado que segura técnicas. Vantagem para sair de condição que veio de técnica.",
@@ -178,7 +178,7 @@ _PECAS = [
        "um clarão atordoa (Atordoado; Essência CD 15).",
        [{"tipo": "desvia_ataques"}, _cond(3, "um clarão de cores", "atordoado", "inimigos", 15, "essencia", 1)]),
     _p("veste_estrelas", "a Veste das Estrelas", "manto", "robe-of-stars",
-       "Estrelas bordadas que se soltam. +1 nas salvaguardas; três vezes por missão, uma estrela fere (4d4 de energia).",
+       "Estrelas bordadas que se soltam. +1 nas resistências; três vezes por missão, uma estrela fere (4d4 de energia).",
        [{"tipo": "salvaguarda", "atributo": "todas", "bonus": 1}, _area("uma estrela se solta da veste", [4, 4], "energia")]),
     _p("elmo_brilho", "o Elmo do Brilho", "cabeca", "helm-of-brilliance",
        "Elmo cravejado de pedras quentes. Resistência a fogo; três vezes por missão, uma pedra estoura (6d6 de fogo; Agilidade CD 15).",
@@ -213,7 +213,7 @@ _PECAS = [
        "Resistência a raio; três vezes por missão, um trovão com raio (6d6; Agilidade CD 15).",
        [_resistir("eletrico"), _area("trovão e raio saem do cajado", [6, 6], "eletrico")]),
     _p("cajado_poder", "o Cajado do Poder", "acessorio", "staff-of-power",
-       "+2 no ataque das técnicas, +2 na CA e nas salvaguardas; três vezes por missão, uma onda de força (6d6 de energia).",
+       "+2 no ataque das técnicas, +2 na defesa e nas resistências; três vezes por missão, uma onda de força (6d6 de energia).",
        [{"tipo": "bonus_ataque", "bonus": 2, "tecnica": True}, {"tipo": "ca", "bonus": 2},
         {"tipo": "salvaguarda", "atributo": "todas", "bonus": 2}, _area("uma onda de força sai do cajado", [6, 6], "energia")]),
     *(_p(f"cinturao_forca_{nome}", f"o Cinturão da Força do {titulo}", "acessorio", "belt-of-giant-strength",
@@ -257,7 +257,7 @@ CONSUMIVEIS: dict[str, Any] = {
                        "consumiveis/tonico-tinta"),
     "pocao_voo": _epica(_pocao("Poção do Voo", "potion-of-flying", "Voa baixo: troca de zona sem ataque de oportunidade até o fim da missão.",
                                [{"tipo": "passo_livre"}], raridade=EPICO)),
-    "pocao_pressa": _epica(_pocao("Poção da Pressa", "potion-of-speed", "Tudo fica lento em volta: +2 na CA e vantagem em Acrobacia "
+    "pocao_pressa": _epica(_pocao("Poção da Pressa", "potion-of-speed", "Tudo fica lento em volta: +2 na defesa e vantagem em Acrobacia "
                                   "até o fim da missão.", [{"tipo": "ca", "bonus": 2}, _v("acrobacia")], raridade=EPICO)),
     "pocao_vitalidade": _epica(_pocao("Poção da Vitalidade", "potion-of-vitality", "Cura toda a vida e tira o Exausto.", [], raridade=EPICO),
                                "consumiveis/elixir-bronze"),

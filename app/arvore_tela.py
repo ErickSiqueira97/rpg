@@ -19,14 +19,52 @@ from functools import lru_cache
 ORDEM_TRONCOS = ("grimorio", "fe", "aura", "folego_interior", "sangue", "rancor", "transmutacao", "engenho",
                  "culinaria", "", "*")
 ORDEM_GALHOS = ("ataque", "area", "condicao", "vigor", "cura", "utilidade", "reacao")
-ESPACO = 100.0           # distância mínima entre centros de nós (unidades de mundo)
+# QA do Erick (23/12 17:35): "espaçamento um pouco maior entre os ícones" — de 100 para 108 entre os nós e o primeiro
+# anel de 250 para 300, para os selos das Vias (com o nome embaixo de cada um) caberem entre a foto e a camada I. Mais
+# que isso encolhe a foto e os emblemas na vista inicial (o anel inteiro tem de caber na tela de 360).
+ESPACO = 108.0           # distância mínima entre centros de nós (unidades de mundo)
 TOQUE_PX = 44            # área de toque mínima no celular, em px de tela
-RAIO_INICIAL = 250.0     # primeiro anel (C0): o medalhão da Guilda fica livre no meio
+RAIO_INICIAL = 300.0     # primeiro anel (C0): o medalhão e o anel dos selos das Vias ficam livres no meio
 FOLGA_CAMADA = 1.2       # anel vazio entre camadas, em ESPACO
 FOLGA_MESTRE = 2.2       # anel do portão de Mestre (antes de C2, C4 e C5), em ESPACO
 RAIO_MEDALHAO = 74.0
 FOLGA_ARREDONDA = 1.004  # as posições saem com 1 casa decimal: a folga mantém o mínimo acima de ESPACO
 RAIO_PORTAO = 30.0
+
+
+# O que cada Via é e faz, para o painel do emblema na teia (Erick, 23/12 17:44). Copiado SEM MUDAR da tabela "Vias de
+# Energia" de docs/catalogo.md (sabor, regra, custo ou fraqueza, atributo); tests/test_arvore_tela.py confere que cada
+# texto segue igual lá. Energia e Qualquer Via não estão nessa tabela: não têm "sabor" oficial (fica None, nada de lore
+# inventada) e a regra delas é a do motor (app/arvore.py: troncos_proprios, de_outra_via, _atributo_do_tronco).
+SOBRE_AS_VIAS: dict[str, dict] = {
+    "folego_interior": {"sabor": "Energia vital e selos de mão", "atributo": "Agilidade ou Percepção",
+                        "regra": "Técnicas com selos: precisa das mãos livres; tipos de dano por elemento escolhido.",
+                        "custo": "Agarrado ou Contido: não faz selos."},
+    "aura": {"sabor": "Ki e aura marcial; transformações", "atributo": "Força ou Agilidade",
+             "regra": "Reforça o corpo: dano desarmado, deslocamento, Despertar em estágios.",
+             "custo": "Despertar I custa só PE; Despertar II e III terminam com 1 e 2 níveis de Exaustão."},
+    "grimorio": {"sabor": "Magia de livro com afinidade elemental", "atributo": "Intelecto",
+                 "regra": "Lista ampla; escolhe uma Afinidade (um tipo de dano).", "custo": "Sem o grimório, só truques."},
+    "transmutacao": {"sabor": "Alquimia de troca equivalente", "atributo": "Intelecto",
+                     "regra": "Muda matéria presente na cena: círculo N consome N unidades de Matéria.",
+                     "custo": "Sem Matéria, só com Contrapreço em PV."},
+    "rancor": {"sabor": "Energia nascida de emoções negativas", "atributo": "Essência",
+               "regra": "Necrótico e psíquico; selos de maldição e exorcismo.", "custo": "1 natural numa técnica: 1d6 psíquico em si."},
+    "fe": {"sabor": "Bênção e luz", "atributo": "Percepção", "regra": "Radiante, cura e proteção.",
+           "custo": "Votos: quebrá-los suspende Canalizar."},
+    "engenho": {"sabor": "Tecnologia e gadgets", "atributo": "Intelecto", "regra": "Cargas por descanso curto; armas de fogo do SRD.",
+                "custo": "1 natural trava o engenho."},
+    "sangue": {"sabor": "Fúria, licantropia, vampirismo", "atributo": "Vigor", "regra": "Cura ao ferir, formas bestiais.",
+               "custo": "Perda de controle em PV baixo."},
+    "culinaria": {"sabor": "Refeições que dão poder", "atributo": "Percepção",
+                  "regra": "Porções preparadas no descanso; um efeito por pessoa.", "custo": "Precisa de ingredientes e de tempo de preparo."},
+    "": {"sabor": None, "atributo": None, "custo": None,
+         "regra": "O tronco de quem tem reserva de energia e não escolheu Via: sem Via, o herói aprende aqui e em Qualquer Via."},
+    "*": {"sabor": None, "atributo": None, "custo": None,
+          "regra": "Aberta a todo herói que usa técnicas: aprender aqui não conta como entrar em outra Via, e o portão de "
+                   "atributo usa o atributo da Via do herói."},
+}
+NOMES_DAS_RESERVAS = {"plena": "Plena", "meia": "Meia", "pacto": "Pacto", "marcial": "Marcial"}
 
 
 def raio_do_no(camada: int) -> float:
@@ -192,7 +230,7 @@ def _mestres(sheet: dict, satchel: dict) -> list[dict]:
     feitos = arvore.mestres_concluidos(sheet)
     tem = len(arvore.nos_proprios(sheet))
     saida = []
-    for m in arvore.MESTRES:
+    for m in arvore.mestres_do_heroi(sheet):
         base = {"id": m["id"], "nome": m["nome"], "camada": m["camada"], "camadaNome": arvore.CAMADAS[m["camada"]],
                 "nosProprios": m["nosProprios"], "temProprios": min(tem, m["nosProprios"]), "runas": m["runas"]}
         if m["id"] in feitos:
@@ -220,6 +258,13 @@ def _progresso(sheet: dict, nos: list[dict]) -> list[dict]:
     return saida
 
 
+def _reserva_publica(reserva: str, tiers: dict) -> dict | None:
+    """A reserva do herói para o painel da Via dele: o nome e o nível em que cada círculo abre (a tabela do motor)."""
+    if reserva not in NOMES_DAS_RESERVAS:
+        return None
+    return {"id": reserva, "nome": NOMES_DAS_RESERVAS[reserva], "niveis": {str(c): n for c, n in tiers[reserva].items()}}
+
+
 def caminho(sheet: dict, alvo: str, indice: dict[str, dict]) -> dict | None:
     """O caminho até o alvo (da abertura do galho até ele, inclusive) e os nós dele ainda apagados."""
     from app.arvore import caminho_ate
@@ -235,11 +280,19 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
     from app.techniques import arte, custo_da_tecnica, publica
 
     pub = publica(tecnica)
+    portao = no.get("portao")
+    if portao:
+        # O atributo do portão por extenso, o do herói (ARV5): "Força 12+", não "atributo 12+".
+        from app.arvore import _valor_do_atributo
+        from app.engine.math import ATTR_NAMES
+
+        nome, _valor = _valor_do_atributo(sheet, attributes, portao)
+        portao = {**portao, "atributoNome": ATTR_NAMES.get(nome, nome)}
     return {
         "id": no["id"], "nome": tecnica["nome"], "tronco": no["tronco"], "troncoNome": no["troncoNome"],
         "galho": no["galho"], "galhoNome": no["galhoNome"], "camada": no["camada"], "camadaNome": no["camadaNome"],
         "circulo": no["camada"],
-        "preRequisito": no.get("preRequisito"), "portao": no.get("portao"), "custo": no["custo"],
+        "preRequisito": no.get("preRequisito"), "portao": portao, "custo": no["custo"],
         "custoPe": custo_da_tecnica(tecnica, sheet), "modo": tecnica["modo"], "modoNome": pub["modoNome"],
         "efeito": pub["efeito"], "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
         "arte": arte(tecnica), "selo": selo, "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
@@ -251,7 +304,7 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
     """O estado completo da teia para o herói. `runas` = saldo da carteira (a taxa dos Mestres)."""
     from app import arvore
     from app.arvore_selos import selo
-    from app.techniques import TECNICAS, _concedidas, circulo_maximo, nivel_do_circulo, via_da_ficha
+    from app.techniques import TECNICAS, TIERS_CIRCULO, _concedidas, circulo_maximo, nivel_do_circulo, via_da_ficha
 
     sheet = sheet or {}
     via = via_da_ficha(sheet)
@@ -264,7 +317,7 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
     tier = circulo_maximo(sheet)
     proximo_nivel = nivel_do_circulo(sheet, tier + 1) if tier < 5 else None
     cabecalho = {
-        "usaTecnicas": via is not None, "temArvore": arvore.tem_arvore(sheet), "viaId": via or "",
+        "usaTecnicas": via is not None, "nulo": sheet.get("traco") == "nulo", "temArvore": arvore.tem_arvore(sheet), "viaId": via or "",
         "troncosProprios": sorted(arvore.troncos_proprios(sheet)),
         "saldo": arvore.saldo(sheet) if arvore.tem_arvore(sheet) else 0,
         "pontosTotais": arvore.pontos_totais(sheet),
@@ -277,6 +330,8 @@ def estado_arvore(sheet: dict, attributes: dict | None, runas: int, alvo: str | 
         "centros": {t: round(a, 4) for t, a in lay["centros"].items()},
         "larguras": {t: round(a, 4) for t, a in lay["larguras"].items()},
         "camadasNomes": arvore.CAMADAS, "galhosNomes": arvore.GALHOS,
+        "vias": SOBRE_AS_VIAS,
+        "reserva": _reserva_publica(arvore.reserva_do_heroi(sheet), TIERS_CIRCULO),
     }
     concedidas = set(_concedidas(sheet)) if via is not None else set()
     pode_ler = via is not None and arvore.tem_arvore(sheet)

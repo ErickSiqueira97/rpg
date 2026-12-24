@@ -2,7 +2,7 @@
 // dados) e o mapa em 360×640, 412×892 e 1280×800 e falha se achar seta de carrossel sobre o cartão,
 // botões do mesmo grupo com alturas ou larguras diferentes, texto cortado, losangos desiguais ou o dado
 // escondido atrás da ação.
-//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-d3.mjs [pasta-de-capturas] [360x640,412x892,1280x800]
 import { chromium } from "playwright-core";

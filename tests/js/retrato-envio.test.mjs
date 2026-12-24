@@ -71,14 +71,16 @@ test("a foto do jogador preenche o arco sem distorcer e ancorada no topo, como a
   assert.deepEqual(["x", "y", "width", "height"].map((a) => Number(img.getAttribute(a))), [30, 60, 240, 340]);
 });
 
-// Ficha do herói (21/12/2026): na Ficha, o seletor virou "✎ Editar foto"; a imagem atual é a carta do cabeçalho.
-test("na Ficha, sem foto do jogador: só '✎ Editar foto', sem miniatura nem texto de instrução", () => {
+// Ficha do herói (21/12/2026): na Ficha, o seletor virou "Editar foto"; a imagem atual é a carta do cabeçalho.
+// Desde o QA de 22/12, o botão é só o texto, sem a canetinha.
+test("na Ficha, sem foto do jogador: só 'Editar foto', sem ícone, miniatura nem texto de instrução", () => {
   const { R, document } = retrato();
   const alvo = document.createElement("div");
   const escolhas = [];
   R.montarEditarFoto(alvo, CTX, null, (e) => escolhas.push(e));
   const botoes = alvo.querySelectorAll("button");
-  assert.deepEqual(botoes.map((b) => b.textContent.trim()), ["✎ Editar foto"]);
+  assert.deepEqual(botoes.map((b) => b.textContent), ["Editar foto"]);
+  assert.equal(botoes[0].querySelectorAll("span").length, 0, "nada de ícone dentro do botão");
   assert.equal(alvo.querySelectorAll("svg").length, 0, "nada de miniatura na seção");
   assert.doesNotMatch(alvo.textContent, /Quem você quiser ser|padrão\)|em uso/);
   const arquivo = alvo.querySelector("input");
@@ -116,7 +118,10 @@ test("a imagem do herói é uma só: atualizar redesenha todas as figuras daquel
   R.mostrar(lista, null, { ...CTX, personagemId: "h1" });
   R.mostrar(ficha, null, { ...CTX, personagemId: "h1", nivel: 3 });
   R.mostrar(outro, null, { ...CTX, personagemId: "h2" });
+  const avisos = [];
+  document.addEventListener("rpg-retrato", (e) => avisos.push(e.detail));
   R.atualizar("h1", { tipo: "upload", url: "/api/retratos/novo.jpg" });
+  assert.deepEqual(avisos, [{ personagemId: "h1", retrato: { tipo: "upload", url: "/api/retratos/novo.jpg" } }], "o centro da Árvore é avisado");
   const usa = (fig) => fig.querySelectorAll("image").some((i) => i.getAttribute("href") === "/api/retratos/novo.jpg");
   assert.ok(usa(lista) && usa(ficha), "lista e ficha mostram a foto nova");
   assert.ok(!usa(outro), "outro herói não muda");

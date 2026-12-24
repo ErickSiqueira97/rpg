@@ -65,13 +65,14 @@ function montar({ dialogo = null, espiarAbrirSaga = false } = {}) {
     semEmoji: (t) => t, tutorialComVistasLocais: (t) => t, textoObjetivo: () => "", resumoMundo: () => "",
     missaoEncerrada: () => false, abandonarMissao: async () => true,
   };
-  for (const nada of ["mostrarJogador", "atualizarTopo", "renderizarHistorico", "preencherPainel", "fecharFolha", "atualizarTutorial", "say", "atualizarGeneroDaVoz"]) ambiente[nada] = () => {};
-  for (const nada of ["carregarFichas", "carregarMissoes", "carregarCidade", "carregarBiblioteca", "pedirTermo"]) ambiente[nada] = async () => {};
+  for (const nada of ["mostrarJogador", "atualizarTopo", "renderizarHistorico", "preencherPainel", "fecharFolha", "atualizarTutorial", "say", "atualizarGeneroDaVoz", "hudSolo"]) ambiente[nada] = () => {};
+  for (const nada of ["carregarFichas", "carregarMissoes", "carregarCidade", "carregarBiblioteca", "pedirTermo", "carregarHudMissao", "momentoDaVida"]) ambiente[nada] = async () => {};
   ambiente.jogoEl.hidden = true;
   ambiente.lobbyEl.hidden = true;
   const corpo = `
     let sagaId = "", fichaAtual = null, mundoAtual = null, tutorialAtual = null, turnosNestaMissao = 0;
     const hudAnterior = {};
+    ${recortar("carregando")}
     ${recortar("mostrarLobby")}
     ${recortar("escolherSaga", false)}
     ${recortar("perguntarRetomar")}

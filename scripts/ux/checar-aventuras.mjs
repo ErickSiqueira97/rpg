@@ -28,8 +28,10 @@
 //   - Histórico com concluídas no mesmo desenho de Em andamento, e o Livro dos Achados (aberto do rank) rolando até o
 //     último item;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
-// Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
-//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+// Servidor local, modo falso (nenhum turno de IA real) e banco temporário, com o teto de cadastro do CI (ci.yml): o
+// roteiro cria 6 contas do mesmo IP e o teto de produção é 5 por hora, contado no banco — sem ele, a 6ª (a do
+// "abandonar" em 1366) toma 429, e com banco reusado na mesma hora o corte chega antes:
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-aventuras.mjs [pasta-de-capturas]
 // Com o banco em outro lugar, passe o mesmo DATABASE_PATH aqui: o Farol concluído é gravado direto nele.
 import { createRequire } from "node:module";
@@ -44,37 +46,94 @@ fs.mkdirSync(out, { recursive: true });
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+// Espera pela condição, nunca por relógio (22/12): sob carga o tempo fixo lia a tela antes da resposta do servidor.
+// Espera até a condição valer ou o prazo estourar; estourado, segue e a asserção de sempre reprova. Nenhuma asserção
+// muda: a espera só decide QUANDO ler. (As condições rodam dentro da página: cada uma se basta.)
+const PRAZO = 45000;  // generoso: só pesa quando algo está errado (sob carga pesada o servidor passou de 20 s)
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+// O jogo montado, com o lobby à mostra.
+const LOBBY = () => document.querySelector("#lobby")?.hidden === false;
+// A janela do detalhe aberta com o conteúdo pedido (ou qualquer um) e já sem a espera do mapa.
+const JANELA = (id) => { const j = document.querySelector("#aventura-janela");
+  return Boolean(j?.open) && (!id || j.dataset.conteudo === id) && !/Abrindo o mapa/.test(j.textContent); };
+const SEM_JANELA = () => !document.querySelector("#aventura-janela")?.open;
+// Navegar sem esperar o "load" (todas as artes, que sob carga passava do prazo padrão): a prontidão é o LOBBY.
+const IR = { waitUntil: "domcontentloaded", timeout: PRAZO };
 async function api(caminho, corpo, token) {
   const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
     headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
   const texto = await r.text();
   try { return JSON.parse(texto); } catch { return {}; }
 }
+// Conta nova ou nada: o api() devolve {} no erro, e um cadastro recusado (429 muitos_cadastros, o teto por IP) viraria
+// uma página deslogada e um "(undefined)" passos depois. Aqui ele para o roteiro com o motivo do servidor.
+async function cadastrar(nome) {
+  const r = await api("/api/cadastro", { usuario: nome, senha: "senha-de-teste-123", termo: true });
+  if (!r.token) {
+    console.log(`FALHA semente: o servidor recusou o cadastro de ${nome} (${JSON.stringify(r)}) — suba o servidor com CADASTRO_MAX_POR_IP=100, como o ci.yml`);
+    process.exit(1);
+  }
+  return r;
+}
 const contarSagas = async (t) => { const l = await api("/api/sagas", null, t); return Array.isArray(l) ? l.length : (l.sagas || []).length; };
 
 const usuario = "aventuras" + Date.now().toString(36);
-const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123", termo: true });
+const { token } = await cadastrar(usuario);
 const ficha = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
 const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
-const segundo = await api("/api/cadastro", { usuario: usuario + "b", senha: "senha-de-teste-123", termo: true });
+const segundo = await cadastrar(usuario + "b");
 const amigo = { token: segundo.token, ficha: (await api("/api/personagens", { nome: "Rin", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "segue o Taro",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, segundo.token)).id };
 ok(Boolean(token && ficha.id && saga.id), "semente: conta, herói e uma aventura começada");
 
 // Um terceiro herói, que já concluiu o Farol: o narrador falso não fecha missão, então a conclusão (o contador que o motor
 // grava, app/guilda.descobriu_guilda) entra direto no banco do servidor local. Daí em diante quem decide é o servidor.
-const terceiro = await api("/api/cadastro", { usuario: usuario + "c", senha: "senha-de-teste-123", termo: true });
+const terceiro = await cadastrar(usuario + "c");
 const veterano = { token: terceiro.token, ficha: (await api("/api/personagens", { nome: "Lia", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "já viu o farol",
   atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, terceiro.token)).id };
-execFileSync("python3", ["-c", `import json, os, sqlite3, sys
-if not os.path.exists(sys.argv[1]): sys.exit("banco do servidor não encontrado: " + sys.argv[1])
-c = sqlite3.connect(sys.argv[1], timeout=20)
-ficha = json.loads(c.execute("SELECT sheet_json FROM characters WHERE id = ?", (sys.argv[2],)).fetchone()[0])
-ficha["conclusoesXp"] = {"farol-de-vespera": 1}
-c.execute("UPDATE characters SET sheet_json = ? WHERE id = ?", (json.dumps(ficha, ensure_ascii=False), sys.argv[2]))
-c.commit()`, process.env.DATABASE_PATH || "/tmp/rpg-ci.sqlite", veterano.ficha], { stdio: "inherit" });
+// Semente endurecida (22/12): sob concorrência a escrita direta falhava sem dizer o porquê. Agora: a ficha tem de existir;
+// a leitura e a escrita vão numa transação só (BEGIN IMMEDIATE: pega a trava de escrita antes de ler, espera a vez em vez
+// de perder a corrida com o servidor e não grava por cima de uma ficha velha), com novas tentativas se o banco estiver
+// ocupado; e o roteiro só segue quando o SERVIDOR confirma o efeito (a Prova liberada para esse herói em /api/missoes).
+const BANCO = process.env.DATABASE_PATH || "/tmp/rpg-ci.sqlite";
+const pararSemente = (motivo) => { console.log("FALHA semente: " + motivo); process.exit(1); };
+if (!veterano.ficha) pararSemente(`o servidor recusou o herói do veterano (${usuario}c)`);
+try {
+  execFileSync("python3", ["-c", `import json, os, sqlite3, sys, time
+banco, ficha_id = sys.argv[1], sys.argv[2]
+if not os.path.exists(banco): sys.exit("banco do servidor não encontrado: " + banco)
+for tentativa in range(6):
+    c = sqlite3.connect(banco, timeout=20, isolation_level=None)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        linha = c.execute("SELECT sheet_json FROM characters WHERE id = ?", (ficha_id,)).fetchone()
+        if linha is None:
+            c.execute("ROLLBACK")
+            sys.exit("a ficha %s não está em %s: o servidor em uso grava em outro banco (passe o mesmo DATABASE_PATH)" % (ficha_id, banco))
+        ficha = json.loads(linha[0])
+        ficha["conclusoesXp"] = {"farol-de-vespera": 1}
+        c.execute("UPDATE characters SET sheet_json = ? WHERE id = ?", (json.dumps(ficha, ensure_ascii=False), ficha_id))
+        c.execute("COMMIT")
+        break
+    except sqlite3.OperationalError as erro:
+        if "locked" not in str(erro) and "busy" not in str(erro): raise
+        print("banco ocupado (%s), tentativa %d" % (erro, tentativa + 1), file=sys.stderr)
+        time.sleep(1 + tentativa)
+    finally:
+        c.close()
+else:
+    sys.exit("banco ocupado em todas as tentativas: " + banco)`, BANCO, veterano.ficha], { stdio: "inherit" });
+} catch (erro) { pararSemente(`a gravação do Farol concluído no banco ${BANCO} falhou (status ${erro.status})`); }
+const provaLiberada = async () => {
+  const d = await api("/api/missoes?personagemId=" + encodeURIComponent(veterano.ficha), null, veterano.token);
+  const l = Array.isArray(d) ? d : d.missoes || d.itens || [];
+  return Array.isArray(l) && l.some((x) => x.id === "prova-da-guilda" && x.liberada === true);
+};
+let confirmou = false;
+for (const fim = Date.now() + 20000; !confirmou && Date.now() < fim;) confirmou = await provaLiberada() || (await new Promise((f) => setTimeout(f, 200)), false);
+if (!confirmou) pararSemente(`o servidor em ${BASE} não vê o Farol concluído do veterano gravado em ${BANCO} (é o mesmo banco?)`);
 
 // O que o servidor tem, para comparar com a tela: os ids de cada rank (as rotinas mudam todo dia, então só entram se vierem).
 const TIPO = /\b(miss(ão|ões)|contratos?|sagas?|campanhas?|em grupo|rotinas?)\b/i;
@@ -93,11 +152,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
-  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
 
   const antigas = await p.evaluate(() => ["#tela-tab-saga", "#tela-saga", "#hub-tab-missao", "#hub-painel-missao", "#tela-tab-grupo", "#tela-grupo"].filter((s) => document.querySelector(s)));
   ok(!antigas.length, `${tag}: aba Saga, aba Campanha e aba Missão do herói fora${antigas.length ? " (" + antigas.join(", ") + ")" : ""}`);
@@ -105,7 +164,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(!cartaoBotoes.length, `${tag}: Aventuras sem o cartão dos botões no topo — abre direto nas vistas e nos ranks${cartaoBotoes.length ? " (" + cartaoBotoes.join(", ") + ")" : ""}`);
 
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(800);
   const abrirRank = async (r) => { await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150); };
   const abrirVista = async (v) => { await p.evaluate((x) => document.querySelector("#aventuras-vista-" + x).click(), v); await p.waitForTimeout(250); };
@@ -115,7 +174,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     rank: e.querySelector(".carta-rank").dataset.rank || e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) })));
 
   const janelaAberta = () => p.evaluate(() => Boolean(document.querySelector("#aventura-janela")?.open));
-  const fecharJanela = async () => { await p.keyboard.press("Escape"); await p.waitForTimeout(250); };
+  const fecharJanela = async () => { await p.keyboard.press("Escape"); await esperar(p, SEM_JANELA); };
   let pedidos = [];
   p.on("request", (r) => { if (/\/api\//.test(r.url())) pedidos.push(r.url().replace(BASE, "")); });
 
@@ -175,7 +234,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
         const lis = [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].filter((li, i) => i < 4 || li.dataset.conteudo === "cripta-de-khorval");
         for (const li of lis) { li.scrollIntoView({ block: "center" });
           const img = li.querySelector(".carta-capa > img");
-          for (let i = 0; img && i < 40 && !img.naturalWidth; i++) await new Promise((f) => setTimeout(f, 50));
+          // Espera a arte decodificar (antes: 2 s fixos, que sob carga acabavam com a Cripta em 0×0). Para cedo se a imagem
+          // quebrou (baixou e não decodificou): aí a asserção reprova como sempre.
+          for (let i = 0; img && i < 450 && !img.naturalWidth && !(img.complete && img.currentSrc); i++) await new Promise((f) => setTimeout(f, 100));
           const arte = li.querySelector(".carta-capa > :is(img, svg)"), capa = li.querySelector(".carta-capa"), a = arte.getBoundingClientRect();
           const c = { w: capa.clientWidth, h: capa.clientHeight }, e = getComputedStyle(arte);
           saida.push({ id: li.dataset.conteudo, cheia: Math.abs(a.width - c.w) <= 1 && Math.abs(a.height - c.h) <= 1,
@@ -187,7 +248,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     }
     ok(total >= 12 && !ruins.length, `${tag}: a arte enche a capa em ${total} cartões, sem faixa vazia e com a versão na URL${ruins.length ? " (" + JSON.stringify(ruins[0]) + ")" : ""}`);
     ok(cripta && cripta.cheia && cripta.cover && cripta.natural === "936×410", `${tag}: a Cripta de Khorval em cover (arte ${cripta?.natural} numa capa ${cripta?.caixa})`);
-    await p.evaluate(() => irParaAventuras("cripta-de-khorval", "todas")); await p.waitForTimeout(900);
+    await p.evaluate(() => irParaAventuras("cripta-de-khorval", "todas")); await esperar(p, JANELA, "cripta-de-khorval");
     const capa = await p.evaluate(() => { const c = document.querySelector("#aventura-janela[open] .carta-capa"), a = c?.querySelector(":is(img, svg)");
       return c && a && { cheia: Math.abs(a.getBoundingClientRect().width - c.clientWidth) <= 1 && Math.abs(a.getBoundingClientRect().height - c.clientHeight) <= 1, cover: getComputedStyle(a).objectFit }; });
     ok(capa && capa.cheia && capa.cover === "cover", `${tag}: a janela da Cripta abre com a capa em cover`);
@@ -196,7 +257,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     // A prévia do mapa (21/12): nasce sob a névoa, como o começo da missão, e o fundo vem com a versão do conteúdo
     // do arquivo (o ?v=1 do JSON preso no cache de um ano deixava a faixa bege na Cripta).
     for (const id of ["cripta-de-khorval", "minas-do-rei-sem-sombra"]) {
-      await p.evaluate((x) => irParaAventuras(x, "todas"), id); await p.waitForTimeout(900);
+      await p.evaluate((x) => irParaAventuras(x, "todas"), id); await esperar(p, JANELA, id);
       const m = await p.evaluate(() => { const alvo = document.querySelector("#aventura-janela[open] .prep-mapa"); if (!alvo) return null;
         const veu = alvo.querySelector(".mp-veu"), mascara = veu && alvo.querySelector(veu.getAttribute("mask").slice(4, -1));
         const fundo = alvo.querySelector(".mp-camada-fundo image");
@@ -211,7 +272,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
 
   // O livro, dentro do rank.
   await abrirVista("jogar"); await abrirRank("B");
-  await p.evaluate(() => document.querySelector("#aventuras-livro").click()); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector("#aventuras-livro").click());
+  await esperar(p, () => document.querySelectorAll("#achados-dialog[open] .achados-grupo").length > 0);
   const livro = await p.evaluate(() => ({ titulo: document.querySelector("#achados-titulo")?.textContent, grupos: document.querySelectorAll("#achados-dialog[open] .achados-grupo").length }));
   ok(/Livro dos Achados.*Rank B/.test(livro.titulo || "") && livro.grupos === 1, `${tag}: o Livro dos Achados abre no rank tocado (${livro.titulo}, ${livro.grupos} grupo)`);
   await p.screenshot({ path: `${out}/livro-${tag}.png` });
@@ -219,7 +281,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
 
   // O detalhe, de uma missão, de uma saga e de uma campanha: a mesma janela, por cima da lista. Cada uma fecha de um jeito.
   for (const [nome, id, fechar] of [["missão", "farol-de-vespera", "×"], ["saga", ids.saga, "fundo"], ["campanha", ids.campanha, "voltar"]]) {
-    await p.evaluate((x) => irParaAventuras(x), id); await p.waitForTimeout(1500);
+    await p.evaluate((x) => irParaAventuras(x), id); await esperar(p, JANELA, id);
     const d = await p.evaluate(({ w, h }) => { const j = document.querySelector("#aventura-janela"); if (!j || !j.open) return null;
       const r = (e) => e.getBoundingClientRect(), caixa = r(j), corpo = j.querySelector(".aventura-janela-corpo"), rodape = j.querySelector(".aventura-janela-rodape");
       const mapas = [...j.querySelectorAll(".prep-mapa")].map(r), dentro = [...j.querySelectorAll(".aventura-etapas > li")];
@@ -260,12 +322,12 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const antes = await foto();
     pedidos = [];
     await p.evaluate(([x, alvo]) => [...document.querySelectorAll("#aventuras-lista > li")].find((e) => e.dataset.conteudo === x).querySelector(alvo).click(), [id, nome === "missão" ? ".carta-capa" : ".carta-detalhes"]);
-    await p.waitForTimeout(700);
+    await esperar(p, JANELA, id);
     const aberta = await foto(), abriu = await janelaAberta();
     if (fechar === "×") await p.click("#aventura-janela .aventura-janela-topo .fechar-x");
     else if (fechar === "fundo") await p.mouse.click(3, Math.round(h / 2));
     else await p.goBack().catch(() => {});
-    await p.waitForTimeout(500);
+    await esperar(p, SEM_JANELA);
     const depois = await foto();
     // As cargas que desenham a lista. Fora delas: o mapa da campanha (baixa na 1ª vez que ela abre) e o aviso de convite
     // novo, que o app consulta sozinho a cada tanto.
@@ -323,7 +385,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     // Os requisitos de quem ainda não pode jogar também entram de uma vez: a campanha é bloqueada para este herói.
     ok(estados.includes("bloqueada") && estados.some((x) => x !== "bloqueada"), `${tag} animada: casos com e sem trava conferidos (${estados.join(", ")})`);
     await p.emulateMedia({ reducedMotion: "reduce" });
-    await p.evaluate(() => irParaAventuras("farol-de-vespera", "todas")); await p.waitForTimeout(600);
+    await p.evaluate(() => irParaAventuras("farol-de-vespera", "todas")); await esperar(p, JANELA, "farol-de-vespera");
     const parado = await p.evaluate(() => { const j = document.querySelector("#aventura-janela");
       return j.open && { janela: getComputedStyle(j).animationName, fundo: getComputedStyle(j, "::backdrop").animationName, rodando: j.getAnimations().length }; });
     ok(parado && parado.janela === "none" && parado.fundo === "none" && !parado.rodando, `${tag}: com a redução de movimento, a janela abre sem animação (${JSON.stringify(parado)})`);
@@ -343,9 +405,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.screenshot({ path: `${out}/busca-${tag}.png` });
   await p.fill(campo, ""); await p.waitForTimeout(500);
   // De volta à vista dos cartões de rank (página recarregada, nenhum rank escolhido): o campo some de novo.
-  await p.reload(); await p.waitForTimeout(1500);
+  await p.reload(IR); await esperar(p, LOBBY);
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(500);
   ok(!(await p.evaluate(() => document.querySelector("#aventuras-achar").checkVisibility())),
     `${tag}: de volta aos cartões de rank, o campo de busca some de novo`);
@@ -369,7 +431,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   });
   ok(!aninhadas.length, `${tag}: nenhuma caixa dentro de caixa no painel${aninhadas.length ? " (" + aninhadas.slice(0, 4).join("; ") + ")" : ""}`);
   // A janela é a moldura; dentro dela, a mesma regra.
-  await p.evaluate(() => irParaAventuras("farol-de-vespera")); await p.waitForTimeout(1200);
+  await p.evaluate(() => irParaAventuras("farol-de-vespera")); await esperar(p, JANELA, "farol-de-vespera");
   const naJanela = await p.evaluate(() => {
     const j = document.querySelector("#aventura-janela");
     const caixa = (e) => { if (!e.checkVisibility()) return false; const c = getComputedStyle(e);
@@ -384,7 +446,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(!naJanela.length, `${tag}: nenhuma caixa dentro de caixa na janela do detalhe${naJanela.length ? " (" + naJanela.slice(0, 4).join("; ") + ")" : ""}`);
   await fecharJanela();
 
-  await p.evaluate(() => document.querySelector("#aventuras-vista-andamento").click()); await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector("#aventuras-vista-andamento").click());
+  await esperar(p, () => document.querySelector("#aventuras-vista-andamento")?.getAttribute("aria-selected") === "true"
+    && /^\d/.test(document.querySelector("#aventuras-andamento-conta")?.textContent || "") && Boolean(document.querySelector("#aventuras-lista .carta-carrossel")));
   ok(await p.evaluate(() => Boolean(document.querySelector("#aventuras-lista .carta-carrossel")?.checkVisibility())
     && [...document.querySelectorAll("#aventuras-lista .carta-acao")].some((e) => e.textContent === "Continuar") && parseInt(document.querySelector("#aventuras-andamento-conta").textContent, 10) >= 1), `${tag}: Em andamento mostra a aventura começada, com a contagem`);
   await p.screenshot({ path: `${out}/em-andamento-${tag}.png` });
@@ -474,24 +538,32 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   if (w === 412) {
     const antes = await contarSagas(token);
     await p.evaluate(() => document.querySelector("#aventuras-vista-jogar").click());
-    await p.evaluate(() => irAGuilda()); await p.waitForTimeout(900);
-    await p.evaluate(() => document.querySelector("#prep-iniciar").click()); await p.waitForTimeout(600);
+    await p.evaluate(() => irAGuilda());
+    await esperar(p, () => document.querySelector("#aventura-janela")?.open && document.querySelector("#prep-iniciar")?.checkVisibility());
+    await p.evaluate(() => document.querySelector("#prep-iniciar").click());
+    await esperar(p, () => Boolean(document.querySelector('#retomar-dialog[open] [data-retomar="continuar"]')) || document.querySelector("#jogo")?.checkVisibility());
     await p.evaluate(() => document.querySelector('#retomar-dialog[open] [data-retomar="continuar"]')?.click());
-    await p.waitForTimeout(2500);
+    await esperar(p, () => document.querySelector("#jogo")?.checkVisibility() && !document.querySelector("#aventura-janela")?.open);
     const depois = await contarSagas(token);
     ok(depois === antes && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()) && !(await janelaAberta()),
       `${tag}: "Continuar" na janela retoma a aventura (${antes} → ${depois}), fecha a janela e abre a mesa`);
   }
   // Fase 4.2+4.4: a mesa de uma missão, da porta ao saguão e à primeira rodada.
   {
-    await p.evaluate(() => mostrarLobby()); await p.waitForTimeout(600);
-    await p.evaluate(() => irParaAventuras("farol-de-vespera")); await p.waitForTimeout(1500);
+    await p.evaluate(() => mostrarLobby()); await esperar(p, LOBBY);
+    await p.evaluate(() => irParaAventuras("farol-de-vespera"));
+    await esperar(p, () => document.querySelector("#aventura-janela")?.open && document.querySelector("#aventura-janela").dataset.conteudo === "farol-de-vespera"
+      && document.querySelector("#prep-mesa")?.checkVisibility());
     const acao = await p.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect();
       const a = r("#prep-iniciar"), b = r("#prep-mesa"); return { vis: document.querySelector("#prep-mesa").checkVisibility(), dif: Math.abs(a.height - b.height) + Math.abs(a.top - b.top), alvo: b.height }; });
     ok(acao.vis && acao.alvo >= 36 && acao.dif <= 2, `${tag}: "Abrir mesa" ao lado do botão principal, da mesma altura (${acao.alvo}px)`);
     ok(await p.evaluate(() => ["#prep-iniciar", "#prep-mesa"].every((s) => document.querySelector(s)?.closest("#aventura-janela[open] .aventura-janela-rodape"))), `${tag}: "Iniciar" e "Abrir mesa" moram no rodapé da janela`);
-    await p.evaluate(() => document.querySelector("#prep-mesa").click()); await p.waitForTimeout(500);
-    await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(1500);
+    await p.evaluate(() => document.querySelector("#prep-mesa").click());
+    await esperar(p, () => Boolean(document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')) || document.querySelector("#grupo-preparo")?.checkVisibility());
+    await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click());
+    // O saguão desenhado com a resposta da sala (os assentos contados).
+    await esperar(p, () => document.querySelector("#grupo-preparo")?.checkVisibility() && Boolean(document.querySelector("#saguao-assentos")?.dataset.lugares)
+      && document.querySelectorAll("#saguao-assentos > li").length > 0);
     ok(!(await janelaAberta()), `${tag}: abrir a mesa fecha a janela antes do saguão`);
     const linhas = await p.evaluate(() => { const y = {}; document.querySelectorAll("#saguao-assentos > li").forEach((e) => { const t = Math.round(e.getBoundingClientRect().top); y[t] = (y[t] || 0) + 1; }); return Object.values(y); });
     ok(linhas.reduce((x, y) => x + y, 0) === 8 && new Set(linhas).size === 1, `${tag}: saguão com 8 assentos em linhas cheias (${linhas.join(" + ")})`);
@@ -505,20 +577,27 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await api("/api/salas/entrar", { token: link }, amigo.token);
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
     await api(`/api/grupos/${sala.id}/iniciar`, {}, token);
-    await p.waitForTimeout(3800);
+    // A tela do anfitrião descobre sozinha que a mesa começou (consulta o servidor de tempos em tempos).
+    await esperar(p, () => document.querySelector("#grupo-acao")?.checkVisibility() && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2);
     ok(await p.evaluate(() => document.querySelector("#grupo-acao").checkVisibility() && document.querySelectorAll("#grupo-jogadores .grupo-heroi").length === 2), `${tag}: a missão começa na mesa com 2 heróis`);
     const vazaMesa = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     ok(vazaMesa[0] <= vazaMesa[1] + 1, `${tag} mesa: nada vaza para o lado`);
     await p.screenshot({ path: `${out}/mesa-${tag}.png` });
     // A votação da mesa: o atalho leva até ela, e nenhum botão de voto fica coberto pelo painel da ação.
-    await p.evaluate(() => [...document.querySelectorAll("#grupo-atalhos button")].find((b) => /Votar/.test(b.textContent)).click()); await p.waitForTimeout(900);
+    await p.evaluate(() => [...document.querySelectorAll("#grupo-atalhos button")].find((b) => /Votar/.test(b.textContent)).click());
+    // O atalho rola até a votação: espera os votos chegarem à vista (a mesma leitura da asserção abaixo, que segue igual).
+    await esperar(p, () => { const v = [...document.querySelectorAll(".grupo-voto")]; return v.length >= 2 && v.every((b) => { const r = b.getBoundingClientRect();
+      const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t === b || b.contains(t); }); });
     const votos = await p.evaluate(() => [...document.querySelectorAll(".grupo-voto")].map((b) => { const r = b.getBoundingClientRect();
       const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { livre: t === b || b.contains(t), altura: r.height }; }));
     ok(votos.length >= 2 && votos.every((v) => v.livre && v.altura >= 44), `${tag}: os ${votos.length} votos ficam à vista e com 44 px`);
     await p.screenshot({ path: `${out}/votacao-${tag}.png` });
-    await p.evaluate(() => document.querySelector(".grupo-voto").click()); await p.waitForTimeout(700);
+    await p.evaluate(() => document.querySelector(".grupo-voto").click());
+    await esperar(p, () => document.querySelector(".grupo-voto")?.getAttribute("aria-pressed") === "true");
     ok(await p.evaluate(() => document.querySelector(".grupo-voto").getAttribute("aria-pressed") === "true"), `${tag}: o voto fica marcado`);
-    await p.evaluate(() => document.querySelector("#grupo-voltar").click()); await p.waitForTimeout(1500);
+    await p.evaluate(() => document.querySelector("#grupo-voltar").click());
+    await esperar(p, () => document.querySelector("#aventuras-vista-andamento")?.getAttribute("aria-selected") === "true"
+      && [...document.querySelectorAll("#aventuras-lista .carta-acao")].some((e) => /mesa|Sua ação|sala/.test(e.textContent)));
     const volta = await p.evaluate(() => ({ andamento: document.querySelector("#aventuras-vista-andamento").getAttribute("aria-selected"),
       linhas: [...document.querySelectorAll("#aventuras-lista .carta-acao")].filter((e) => /mesa|Sua ação|sala/.test(e.textContent)).length, semCodigo: !document.querySelector("#amigos-codigo-form, #amigos-codigo") }));
     ok(volta.andamento === "true" && volta.linhas >= 1 && volta.semCodigo, `${tag}: voltar da mesa cai em Em andamento, com a mesa e sem campo de código (${volta.linhas})`);
@@ -536,11 +615,11 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   const tag = `${w}x${h} depois do Farol`;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, veterano.token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = []; p.on("pageerror", (e) => erros.push(e.message));
-  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0, null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(500);
   const vistos = {};
   for (const r of "EDCBAS") {
@@ -550,7 +629,8 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   const faltam = [..."EDCBAS"].flatMap((r) => doRank(r).filter((id) => !vistos[r].some((x) => x.id === id)));
   const abertas = Object.values(vistos).flat().filter((x) => !x.trancada).map((x) => x.id);
   ok(!faltam.length && vistos.E[0]?.id === PROVA && abertas.join() === PROVA, `${tag}: os 6 ranks com tudo, a Prova em primeiro no rank E e só ela aberta (abertas: ${abertas.join(", ")}${faltam.length ? "; faltam " + faltam.slice(0, 4).join(", ") : ""})`);
-  await p.evaluate(() => irAGuilda()); await p.waitForTimeout(900);
+  await p.evaluate(() => irAGuilda());
+  await esperar(p, () => document.querySelector("#aventura-janela")?.open && document.querySelector("#prep-iniciar")?.checkVisibility());
   // Com o detalhe em janela (#327), quem guarda o conteúdo aberto é a própria janela (dataset.conteudo do dialog),
   // não um data-aberto no cartão da lista: a prova lê a janela, com a mesma força de antes.
   const alvo = await p.evaluate(() => [document.querySelector("#aventura-janela[open]")?.dataset.conteudo, document.querySelector("#prep-iniciar")?.textContent]);
@@ -558,11 +638,12 @@ for (const [w, h] of [[360, 640], [1366, 768], [412, 892]]) {
   await p.screenshot({ path: `${out}/prova-${w}x${h}.png` });
   if (w === 412) {
     const antes = await contarSagas(veterano.token);
-    await p.evaluate(() => document.querySelector("#prep-iniciar").click()); await p.waitForTimeout(600);
+    await p.evaluate(() => document.querySelector("#prep-iniciar").click());
+    await esperar(p, () => Boolean(document.querySelector("#jogar-aviso-deck[open], dialog.confirmar[open]")) || document.querySelector("#jogo")?.checkVisibility());
     await p.evaluate(() => { const d = document.querySelector("#jogar-aviso-deck[open]"); if (d) d.querySelector("[data-jogar-assim]").click(); });
-    await p.waitForTimeout(400);
+    await esperar(p, () => Boolean(document.querySelector("dialog.confirmar[open]")) || document.querySelector("#jogo")?.checkVisibility());
     await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click());
-    await p.waitForFunction(() => document.querySelector("#jogo")?.checkVisibility(), null, { timeout: 15000 }).catch(() => {}); // máquina lenta: espera a mesa, não um tempo fixo
+    await p.waitForFunction(() => document.querySelector("#jogo")?.checkVisibility(), null, { timeout: PRAZO }).catch(() => {}); // máquina lenta: espera a mesa, não um tempo fixo
     const lista = await api("/api/sagas", null, veterano.token), sagas = Array.isArray(lista) ? lista : lista.sagas || [];
     ok(sagas.length === antes + 1 && sagas.some((x) => x.roteiroId === PROVA) && await p.evaluate(() => document.querySelector("#jogo")?.checkVisibility()),
       `${tag}: "Iniciar" em Aventuras cria a aventura (${antes} → ${sagas.length}) e abre a mesa`);
@@ -578,11 +659,11 @@ for (const [w, h] of [[360, 640], [1366, 768]]) {
   await ctx.route(/\/api\/aventuras(\?|$)/, async (rota) => { const r = await rota.fetch(); const d = await r.json();
     d.ranks = { E: { liberado: false }, D: { liberado: true }, C: { liberado: false, motivo: "Conclua mais 3 aventuras do rank D para abrir o rank C." }, B: { liberado: false }, A: { liberado: false }, S: { liberado: false } };
     await rota.fulfill({ response: r, json: d }); });
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = []; p.on("pageerror", (e) => erros.push(e.message));
-  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
-  await p.waitForFunction(() => document.querySelector("#aventuras-ranks [data-bloqueado]"), null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => document.querySelector("#aventuras-ranks [data-bloqueado]"), null, { timeout: PRAZO }).catch(() => {});
   await p.waitForTimeout(500);
   const trancas = await p.evaluate(() => [...document.querySelectorAll("#aventuras-ranks > button")].map((e) => e.dataset.rank + (e.querySelector(".carta-cadeado")?.checkVisibility() && /Bloqueado/.test(e.textContent) && e.getAttribute("aria-disabled") === "true" ? "x" : "")).join(" "));
   ok(trancas === "E D Cx Bx Ax Sx", `${tag}: C a S à vista com cadeado e "Bloqueado"; E e D livres (${trancas})`);
@@ -600,23 +681,29 @@ for (const [w, h] of [[360, 640], [1366, 768]]) {
 // Abandonar, numa conta só para isto: a aventura some de Em andamento e volta para Para jogar do começo, sem marca no herói.
 for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   const tag = `${w}x${h} abandonar`;
-  const conta = await api("/api/cadastro", { usuario: usuario + "d" + w, senha: "senha-de-teste-123", termo: true });
+  const conta = await cadastrar(usuario + "d" + w);
   const nilo = await api("/api/personagens", { nome: "Nilo", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "desiste fácil",
     atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, conta.token);
   const corrida = await api("/api/sagas", { personagemId: nilo.id }, conta.token);
   await api(`/api/sagas/${corrida.id}/turnos`, { abertura: true }, conta.token);
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, conta.token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = []; p.on("pageerror", (e) => erros.push(e.message));
-  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.goto(BASE + "/", IR); await esperar(p, LOBBY);
   const cartao = '#aventuras-lista > li[data-conteudo="farol-de-vespera"]';
-  const abrir = async (vista) => { await p.evaluate((v) => irParaAventuras(null, v), vista); await p.waitForTimeout(900);
-    await p.waitForFunction((s) => document.querySelector(s), cartao, { timeout: 15000 }).catch(() => {}); }; // máquina lenta: espera o cartão chegar
-  const responder = async (r) => { await p.evaluate((x) => document.querySelector(`dialog.confirmar[open] [data-resposta="${x}"]`).click(), r); await p.waitForTimeout(1600); };
+  const abrir = async (vista) => { await p.evaluate((v) => irParaAventuras(null, v), vista);
+    await esperar(p, (v) => document.querySelector("#aventuras-vista-" + v)?.getAttribute("aria-selected") === "true"
+      && /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""), vista);
+    await p.waitForFunction((s) => document.querySelector(s), cartao, { timeout: PRAZO }).catch(() => {}); }; // máquina lenta: espera o cartão chegar
+  // Responder espera a pergunta fechar e, no "sim", o servidor confirmar: o cartão some de Em andamento (ou a janela fecha).
+  const responder = async (r) => { await p.evaluate((x) => document.querySelector(`dialog.confirmar[open] [data-resposta="${x}"]`).click(), r);
+    await esperar(p, () => !document.querySelector("dialog.confirmar[open]"));
+    if (r === "sim") await esperar(p, (s) => !document.querySelector(s) && !document.querySelector("#aventura-janela")?.open, cartao); };
   const ver = () => p.evaluate((s) => { const li = document.querySelector(s); return li && { botoes: [...li.querySelectorAll(".carta-acoes button")].map((x) => x.textContent), numeros: li.querySelector(".carta-numeros").textContent, selo: li.querySelector(".carta-status")?.textContent || "",
     alvo: li.querySelector(".carta-abandonar")?.getBoundingClientRect().height }; }, cartao);
-  const pedir = async () => { await p.evaluate((s) => document.querySelector(s + " .carta-abandonar").click(), cartao); await p.waitForTimeout(400); return p.evaluate(() => document.querySelector("dialog.confirmar[open]")?.textContent || ""); };
+  const pedir = async () => { await p.evaluate((s) => document.querySelector(s + " .carta-abandonar").click(), cartao);
+    await esperar(p, () => Boolean(document.querySelector("dialog.confirmar[open]"))); return p.evaluate(() => document.querySelector("dialog.confirmar[open]")?.textContent || ""); };
   await abrir("andamento");
   const antes = await ver();
   ok(antes?.botoes.join() === "Continuar,Detalhes,Abandonar" && antes.alvo >= 44, `${tag}: o cartão em andamento tem Abandonar à vista (${antes?.botoes.join(", ")}; ${antes?.alvo}px)`);
@@ -625,9 +712,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await responder("nao");
   ok(/^Abandonar .*\?/.test(pergunta) && /volta para Para jogar/.test(pergunta) && await ver(), `${tag}: pergunta antes, e "Voltar" não muda nada`);
   // O Abandonar de dentro da janela: pergunta, fecha a janela quando a aventura sai de Em andamento.
-  await p.evaluate((s) => document.querySelector(s + " .carta-detalhes").click(), cartao); await p.waitForTimeout(500);
+  await p.evaluate((s) => document.querySelector(s + " .carta-detalhes").click(), cartao); await esperar(p, JANELA, "farol-de-vespera");
   const naJanela = await p.evaluate(() => { const j = document.querySelector("#aventura-janela"); return { aberta: j.open, botoes: [...j.querySelectorAll(".aventura-janela-rodape button")].map((b) => b.textContent) }; });
-  await p.evaluate(() => document.querySelector("#prep-abandonar").click()); await p.waitForTimeout(400);
+  await p.evaluate(() => document.querySelector("#prep-abandonar").click()); await esperar(p, () => Boolean(document.querySelector("dialog.confirmar[open]")));
   const perguntaJanela = await p.evaluate(() => document.querySelector("dialog.confirmar[open]")?.textContent || "");
   await p.screenshot({ path: `${out}/abandonar-janela-${w}x${h}.png` });
   await responder("sim");
@@ -635,9 +722,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(naJanela.aberta && naJanela.botoes.join() === "Continuar,Abandonar" && /^Abandonar .*\?/.test(perguntaJanela) && fechou,
     `${tag}: Abandonar dentro da janela (${naJanela.botoes.join(", ")}) pergunta e, feito, fecha a janela`);
   const naLista = (await api("/api/sagas", null, conta.token)).length, some = !(await ver());
-  await p.evaluate(() => irParaAventuras("farol-de-vespera", "jogar")); await p.waitForTimeout(1200);
+  await p.evaluate(() => irParaAventuras("farol-de-vespera", "jogar"));
+  await esperar(p, (s) => document.querySelector("#aventura-janela")?.open && document.querySelector("#aventura-janela").dataset.conteudo === "farol-de-vespera"
+    && Boolean(document.querySelector(s)), cartao);
   const volta = await ver(), iniciar = await p.evaluate(() => document.querySelector("#aventura-janela[open] #prep-iniciar")?.textContent);
-  await p.keyboard.press("Escape"); await p.waitForTimeout(250);
+  await p.keyboard.press("Escape"); await esperar(p, SEM_JANELA);
   ok(some && naLista === 0 && /Etapas 0\//.test(volta?.numeros) && !volta.selo && iniciar === "Iniciar", `${tag}: sai de Em andamento e volta para Para jogar do começo (${volta?.numeros}, ${iniciar})`);
   // A sala de espera aberta por engano: o mesmo botão fecha a sala.
   await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: nilo.id, convidados: [] }, conta.token);
@@ -665,8 +754,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
         if (!ult || ult.foto !== foto || ult.gravura !== gravura) window.filme.push({ foto, gravura, contas, n: cartoes.length }); }
       window.filmando = requestAnimationFrame(quadro); }; quadro(); };
     window.filmar(); }, token);
-  const p = await ctx.newPage(); p.setDefaultTimeout(15000);
-  const assentar = async () => { await p.waitForFunction(() => /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(3500); };
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
+  const assentar = async () => { await p.waitForFunction(() => /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""), null, { timeout: PRAZO }).catch(() => {}); await p.waitForTimeout(3500); };
+  // Aqui o tempo fixo é de propósito: é a janela em que o filme procura uma piscada. O que muda (22/12) é que ela só
+  // começa quando a lista já chegou ao filme; sob carga, 3 s contados do toque acabavam antes de a lista aparecer.
+  const LISTA_NO_FILME = () => (window.filme || []).some((q) => !/^[… ]*$/.test(q.contas) || q.n);
   const conferir = async (momento) => {
     const filme = await p.evaluate(() => window.filme);
     const listas = filme.filter((q) => !/^[… ]*$/.test(q.contas) || q.n), passos = new Set(listas.map((q) => q.foto)).size;
@@ -676,7 +768,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   // A frio, com o rank já aberto: a vista Em andamento abre no rank da aventura mais recente.
   await p.goto(BASE + "/"); await assentar(); await conferir("a frio, Para jogar");
   for (const vez of ["a frio", "a quente"]) {
-    await p.evaluate(() => { irParaTela("herois"); window.filme = []; irParaAventuras(null, "andamento"); }); await p.waitForTimeout(3000);
+    await p.evaluate(() => { irParaTela("herois"); window.filme = []; irParaAventuras(null, "andamento"); });
+    await esperar(p, LISTA_NO_FILME); await p.waitForTimeout(3000);
     await conferir(vez + ", Em andamento");
   }
   await p.evaluate(() => { document.querySelector("#aventuras-vista-jogar").click(); document.querySelector('#aventuras-ranks [data-rank="E"]').click(); }); await p.waitForTimeout(1800);

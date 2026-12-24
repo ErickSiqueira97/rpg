@@ -237,8 +237,10 @@ function fraseDaRolagem(r, prefixo) {
   }
   const total = Number(r.total);
   const alvo = Number(r.cd);
-  if (Number.isFinite(total) && Number.isFinite(alvo)) {
-    partes.push(`Total ${total} contra ${r.alvo === "CA" ? "CA" : "CD"} ${alvo}.`);
+  if (r.soNatural) {
+    partes.push("Só um 20 natural vale.");
+  } else if (Number.isFinite(total) && Number.isFinite(alvo)) {
+    partes.push(`Total ${total} contra ${r.alvo === "CA" ? "a defesa" : "CD"} ${alvo}.`);
   }
   const fim = desfechoDaRolagem(r, natural);
   if (fim) partes.push(fim);

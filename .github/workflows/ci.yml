@@ -115,6 +115,9 @@ jobs:
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
+      # Título do confronto em linha própria, sem empilhar letras (22/12), em 360, 412 e 1366.
+      - name: cabeçalho do duelo
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-cabecalho.mjs /tmp/telas-ci/duelo-cabecalho
       # Fase 0 (A1): conta sem o aceite do termo age, vê o modal, aceita e joga na mesma sessão (360, 412 e 1366).
       - name: termo de conduta (A1)
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-termo-a1.mjs /tmp/telas-ci/termo
@@ -129,6 +132,10 @@ jobs:
       # missão, convite sem vão, Técnicas sem caixa dentro de caixa, em 360, 412 e 1366.
       - name: Heróis e Técnicas
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-herois-tecnicas.mjs /tmp/telas-ci/herois-tecnicas
+      # Tela de carregamento (22/12, sugestão do Samuel): aparece na abertura antes do conteúdo, some quando o saguão
+      # fica pronto, não pisca em carga instantânea, cobre a entrada na missão e sai sozinha no teto, em 360, 412 e 1366.
+      - name: tela de carregamento
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-carregando.mjs /tmp/telas-ci/carregando
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log

@@ -12,6 +12,11 @@
 // cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
 // travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
+// Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+function rotuloRunas(n) {
+  return n + (Number(n) === 1 ? " Runa" : " Runas");
+}
+
 const ESTILO = `
 #lobby .aventuras-achar { margin: 0 0 0.75rem; }
 #lobby .aventuras-achar > input { width: 100%; margin: 0; min-height: var(--toque, 2.75rem); }
@@ -28,8 +33,12 @@ const ESTILO = `
 #lobby .aventuras-lista .carta-capa { cursor: pointer; }
 /* O detalhe é uma janela por cima da lista (correção do Erick, 20/12): cabeçalho com o nome e o ×, corpo que rola sozinho
    e rodapé preso com as ações, sempre na zona do polegar. A janela é a única moldura: dentro dela nada tem caixa. */
+/* O fundo é da própria janela, declarado aqui: ela não pega o fundo emprestado do dialog.perfil (gravura.css).
+   Quando a regra compartilhada não pinta — folha de estilo velha/divergente no cache, como no #388 — a janela
+   ficava sem fundo nenhum e os cartões da lista apareciam por trás do texto (conferência de produção, 22/12). */
 #aventura-janela[open] { display: flex; flex-direction: column; box-sizing: border-box; width: min(46rem, calc(100vw - 2rem)); max-width: none;
-  height: auto; max-height: calc(100dvh - 3rem); margin: auto; padding: 0; overflow: hidden; }
+  height: auto; max-height: calc(100dvh - 3rem); margin: auto; padding: 0; overflow: hidden;
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta); }
 #aventura-janela .aventura-janela-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; flex: none;
   padding: 0.6rem 0.75rem 0.6rem 1.25rem; border-bottom: 1px solid var(--filete); }
 #aventura-janela .aventura-janela-topo h2 { margin: 0; min-width: 0; font: 400 var(--fs-2xl)/1.15 var(--titulo); overflow-wrap: break-word; }
@@ -52,7 +61,7 @@ const ESTILO = `
    ease-out), subindo de leve e crescendo até o lugar, com o fundo escurecendo junto. Ela entra inteira, de uma vez: o
    conteúdo já está montado quando abre, e nada dentro dela entra depois nem fica atrás de um clique. Fechar é seco. */
 #aventura-janela[open] { animation: aventura-janela-entra 220ms ease-out; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 35%); }
-#aventura-janela[open]::backdrop { animation: aventura-fundo-entra 220ms ease-out; }
+#aventura-janela[open]::backdrop { background: rgb(27 18 10 / 65%); animation: aventura-fundo-entra 220ms ease-out; }
 @keyframes aventura-janela-entra { from { opacity: 0; transform: translateY(1rem) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes aventura-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #aventura-janela[open], #aventura-janela[open]::backdrop { animation: none; } }
@@ -161,7 +170,7 @@ const etapaFeita = (roteiro, marco) => ((missoesProgresso[roteiro] || {}).feitos
 
 function textoRecompensa(r, soItens) {
   const itens = ((r || {}).itens || []).filter(Boolean);
-  return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? r.runas + " Runas" : "", ...itens]).filter(Boolean).join(" + ");
+  return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? rotuloRunas(r.runas) : "", ...itens]).filter(Boolean).join(" + ");
 }
 
 function daMissao(m) {
@@ -330,7 +339,7 @@ function seloDaPartida(p) {
   return m.pausada ? "Pausada" : m.suaVez ? "Sua vez" : "Em andamento";
 }
 
-// Começar a narração gasta 1 turno com IA: confere o deck e os turnos do dia e pergunta antes. Um clique basta: o botão
+// Começar a narração gasta 1 turno com narrador: confere o deck e os turnos do dia e pergunta antes. Um clique basta: o botão
 // mostra que está preparando e não aceita o segundo.
 async function iniciar(roteiroId, b) {
   if (b.dataset.ocupado === "true" || !(await conferirDeck(cidadePersonagemId))) return;
@@ -340,7 +349,7 @@ async function iniciar(roteiroId, b) {
   }
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da aventura." + restamTurnosHoje(),
+    texto: "Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." + restamTurnosHoje(),
     confirmar: "Começar a aventura",
     cancelar: "Agora não",
   });
@@ -373,7 +382,7 @@ function cartao(item, vista) {
         partida.solo.vida != null && partida.solo.vidaMax ? "Vida " + partida.solo.vida + "/" + partida.solo.vidaMax : ""];
     } else {
       const m = partida.mesa;
-      antes = [m.jogadores.map((j) => j.usuario).join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
+      antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
       numeros = [m.ato && m.ato.total > 1 ? "Etapas " + (m.ato.numero - 1) + "/" + m.ato.total : "", m.rodada ? "Rodada " + m.rodada : ""];
     }
     linhas = [partida.titulo !== item.titulo ? partida.titulo : "", item.partidas.length > 1 ? "Mais " + plural(item.partidas.length - 1, "partida", "partidas") + " nos detalhes." : ""];

@@ -35,7 +35,7 @@ async function conta(prefixo, nome) {
   const { token } = await api("/api/cadastro", { usuario, senha: SENHA, termo: true });
   const ficha = await api("/api/personagens", { nome, origem: "Porto de Véspera", arquetipo: "Errante", conceito: "testa o link",
     atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
-  return { usuario, token, ficha: ficha.id };
+  return { usuario, nome, token, ficha: ficha.id };
 }
 async function amizade(a, b) {
   await api("/api/amigos/pedidos", { usuario: b.usuario }, a.token);
@@ -43,17 +43,37 @@ async function amizade(a, b) {
   await api(`/api/amigos/pedidos/${recebidos[0].id}/aceitar`, {}, b.token);
 }
 
+// Espera pela condição, nunca por relógio (22/12): sob carga o tempo fixo lia a tela antes da resposta do servidor
+// (o aviso do link some em 4 s e era lido a 800 ms com texto vazio). Espera até a condição valer ou o prazo estourar;
+// estourado, segue e a asserção de sempre reprova. Nenhuma asserção muda: a espera só decide QUANDO ler.
+const PRAZO = 45000;  // generoso: só pesa quando algo está errado (sob carga pesada o servidor passou de 20 s)
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+const NA_SALA = () => document.querySelector("#grupo-preparo")?.checkVisibility() === true;
+// (As condições rodam dentro da página: cada uma se basta, sem chamar as outras.)
+const SENTADO = (u) => document.querySelector("#grupo-preparo")?.checkVisibility() === true
+  && /pronto/.test([...document.querySelectorAll("#saguao-assentos .saguao-assento")].find((li) => li.textContent.includes(u))?.className || "");
+// O aviso do link (a caixa do rpgAviso) com o texto pedido, ou a sala aberta (aí a asserção reprova sem esperar o prazo).
+const AVISO_OU_SALA = (re) => document.querySelector("#grupo-preparo")?.checkVisibility() === true
+  || [...document.querySelectorAll("[popover], .aviso, .rpg-aviso")].some((e) => e.checkVisibility() && new RegExp(re).test(e.textContent));
+
 const navegador = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-async function abrir(quem, [w, h], url = "/") {
+// `pronto`: a condição que diz que a página está pronta para ser lida (padrão: o jogo montado). Para o link de sala
+// começada ou fechada é o próprio aviso, esperado desde o carregamento: ele vive só 4 s (aviso.js) e chega logo que o
+// lobby monta, então esperar primeiro o lobby podia deixar a janela dele passar.
+async function abrir(quem, [w, h], url = "/", pronto = null) {
   const ctx = await navegador.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
   await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
   if (quem) await ctx.addInitScript(([t]) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, [quem.token]);
-  const p = await ctx.newPage(); p.setDefaultTimeout(10000);
+  const p = await ctx.newPage(); p.setDefaultTimeout(PRAZO);
   const erros = [];
   p.on("pageerror", (e) => erros.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
-  await p.goto(BASE + url); await p.waitForTimeout(1800);
+  // Sem esperar o "load" (todas as artes): sob carga ele passava dos 10 s. A prontidão é a condição logo abaixo.
+  await p.goto(BASE + url, { waitUntil: "domcontentloaded", timeout: PRAZO });
+  // O jogo montado: logado, o lobby à mostra; sem login, o formulário de entrar.
+  if (pronto) await esperar(p, ...pronto);
+  else await esperar(p, () => document.querySelector("#lobby")?.hidden === false || document.querySelector("#auth-form")?.checkVisibility() === true);
   return { ctx, p, erros };
 }
 const semVazar = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -99,9 +119,15 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   // 1) O anfitrião abre a mesa pela porta da missão: o saguão já nasce com o link à mão.
   const a = await abrir(A, tam);
   await a.p.evaluate((m) => irParaAventuras(m), MISSAO);
-  await a.p.waitForSelector("#prep-mesa", { state: "attached", timeout: 15000 }); await a.p.waitForTimeout(600);
-  await a.p.evaluate(() => document.querySelector("#prep-mesa").click()); await a.p.waitForTimeout(500);
-  await a.p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await a.p.waitForTimeout(2200);
+  await a.p.waitForSelector("#prep-mesa", { state: "attached", timeout: PRAZO });
+  await esperar(a.p, () => document.querySelector("#prep-mesa")?.checkVisibility() === true);
+  await a.p.evaluate(() => document.querySelector("#prep-mesa").click());
+  await esperar(a.p, () => Boolean(document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')) || document.querySelector("#grupo-preparo")?.checkVisibility() === true);
+  await a.p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click());
+  await esperar(a.p, NA_SALA);
+  // O saguão desenhado com a resposta da sala: os assentos contados e o bloco do link à mostra.
+  await esperar(a.p, () => Boolean(document.querySelector("#saguao-assentos")?.dataset.lugares)
+    && ["#saguao-copiar-link", "#saguao-whatsapp", "#saguao-discord"].every((q) => document.querySelector(q)?.checkVisibility()));
   ok(await naSala(a.p), `${tag}: abrir a mesa leva o anfitrião à sala de espera`);
   const { mesas } = await api("/api/grupos", null, A.token);
   const sala = mesas.find((m) => m.estado === "lobby");
@@ -117,7 +143,8 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
     `${tag}: Copiar link, WhatsApp e Discord numa linha, iguais (${JSON.stringify(linha)})`);
   ok(bloco.copiar && bloco.copiar.y >= 0 && bloco.copiar.fim <= bloco.alto, `${tag}: o link está à vista assim que a sala abre, sem rolar (${bloco.copiar && bloco.copiar.y}–${bloco.copiar && bloco.copiar.fim} de ${bloco.alto})`);
   ok(bloco.href === "https://wa.me/?text=" + encodeURIComponent(esperado), `${tag}: o WhatsApp leva só o link (${bloco.href.slice(0, 60)}…)`);
-  await a.p.evaluate(() => document.querySelector("#saguao-copiar-link").click()); await a.p.waitForTimeout(500);
+  await a.p.evaluate(() => document.querySelector("#saguao-copiar-link").click());
+  await esperar(a.p, async () => (await navigator.clipboard.readText()) !== "");
   const copiado = await a.p.evaluate(() => navigator.clipboard.readText());
   ok(copiado === esperado && token.length >= 24, `${tag}: "Copiar link" copia o link da sala (${copiado.replace(token, "<token>")})`);
   ok((await pedeCodigoOuNome(a.p)).length === 0, `${tag}: a sala não pede código nem nome (${JSON.stringify(await pedeCodigoOuNome(a.p))})`);
@@ -135,48 +162,55 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   const b = await abrir(null, tam, "/?sala=" + encodeURIComponent(token));
   ok(await b.p.evaluate(() => document.querySelector("#auth-form")?.checkVisibility() === true), `${tag}: sem login, o link pede para entrar primeiro`);
   await b.p.fill("#usuario", B.usuario); await b.p.fill("#senha", SENHA);
-  await b.p.evaluate(() => document.querySelector("#auth-enviar").click()); await b.p.waitForTimeout(4500);
+  await b.p.evaluate(() => document.querySelector("#auth-enviar").click());
+  await esperar(b.p, SENTADO, B.nome);
+  await esperar(b.p, () => !new URLSearchParams(location.search).has("sala"));
   ok(await naSala(b.p), `${tag}: depois do login, o link leva direto à sala de espera`);
-  ok(/pronto/.test(await assento(b.p, B.usuario)), `${tag}: quem entrou pelo link já está sentado com o herói (${await assento(b.p, B.usuario)})`);
+  ok(/pronto/.test(await assento(b.p, B.nome)), `${tag}: quem entrou pelo link já está sentado com o herói (${await assento(b.p, B.nome)})`);
   ok(await b.p.evaluate(() => !new URLSearchParams(location.search).has("sala")), `${tag}: o token sai da barra de endereço depois de entrar`);
   ok(await semVazar(b.p), `${tag}: a sala de quem entrou pelo link não vaza`);
   await b.p.screenshot({ path: `${out}/entrou-pelo-link-${tag}.png` });
 
   // 3) O caminho do amigo: "Convidar" na lista → aviso → Aceitar → sala.
   const c = await abrir(C, tam);
-  await a.p.waitForTimeout(2500);
+  // A lista "Chamar o grupo" do anfitrião se atualiza sozinha: espera o amigo aparecer com o botão.
+  await esperar(a.p, (u) => [...document.querySelectorAll("#saguao-amigos li")].some((x) => x.textContent.includes(u)
+    && [...x.querySelectorAll("button")].some((b) => b.textContent === "Convidar")), C.usuario);
   const convidou = await a.p.evaluate((u) => { const li = [...document.querySelectorAll("#saguao-amigos li")].find((x) => x.textContent.includes(u));
     const bt = li && [...li.querySelectorAll("button")].find((x) => x.textContent === "Convidar"); if (bt) bt.click(); return Boolean(bt); }, C.usuario);
   ok(convidou, `${tag}: o amigo aparece em "Chamar o grupo" com "Convidar"`);
-  let aceitou = false;
-  for (let i = 0; i < 12 && !aceitou; i++) {
-    await c.p.waitForTimeout(1500);
-    aceitou = await c.p.evaluate(() => { const bt = [...document.querySelectorAll("button")].find((x) => x.textContent === "Aceitar" && x.checkVisibility());
-      if (bt) bt.click(); return Boolean(bt); });
-  }
-  await c.p.waitForTimeout(2500);
+  // O convite chega pelo aviso do amigo: toca "Aceitar" assim que ele aparece (uma vez só: achou, clicou, parou).
+  const aceitou = await esperar(c.p, () => { const bt = [...document.querySelectorAll("button")].find((x) => x.textContent === "Aceitar" && x.checkVisibility());
+    if (bt) bt.click(); return Boolean(bt); });
+  await esperar(c.p, SENTADO, C.nome);
   ok(aceitou && await naSala(c.p), `${tag}: o amigo recebe o convite, aceita e cai na sala`);
-  ok(/pronto/.test(await assento(c.p, C.usuario)), `${tag}: o amigo aparece no assento`);
+  ok(/pronto/.test(await assento(c.p, C.nome)), `${tag}: o amigo aparece no assento`);
   await c.p.screenshot({ path: `${out}/amigo-aceitou-${tag}.png` });
 
   // 3b) A mesa de 4 (o caso do print): com o servidor dizendo 4 lugares, os 4 assentos numa fileira, sem buraco.
   const g4 = await abrir(A, tam);
   await g4.p.route(new RegExp(`/api/grupos/${sala.id}$`), async (rota) => {
-    const r = await rota.fetch(); const d = await r.json();
-    await rota.fulfill({ response: r, json: { ...d, maxJogadores: 4, jogadores: d.jogadores.slice(0, 3) } });
+    // O app consulta a sala sozinho: uma consulta pode estar no meio quando a página fecha (sob carga, aconteceu).
+    try {
+      const r = await rota.fetch(); const d = await r.json();
+      await rota.fulfill({ response: r, json: { ...d, maxJogadores: 4, jogadores: d.jogadores.slice(0, 3) } });
+    } catch { /* página fechada no meio da consulta: nada a trocar */ }
   });
-  await g4.p.evaluate((id) => window.rpgGrupo.abrir(id), sala.id); await g4.p.waitForTimeout(1500);
+  await g4.p.evaluate((id) => window.rpgGrupo.abrir(id), sala.id);
+  // A sala redesenhada com a resposta trocada (4 lugares) — antes disso a grade ainda é a de 8.
+  await esperar(g4.p, () => document.querySelector("#grupo-preparo")?.checkVisibility() === true
+    && document.querySelector("#saguao-assentos")?.dataset.lugares === "4");
   const r4 = await grade(g4.p, 0);
   ok(r4.total === 4 && r4.fileiras.join() === "4" && r4.cheia && r4.iguais, `${tag}: a mesa de 4 mostra os 4 assentos numa fileira, sem buraco (${JSON.stringify(r4)})`);
   ok(await semVazar(g4.p), `${tag}: a sala de 4 não vaza para o lado`);
   await g4.p.screenshot({ path: `${out}/mesa-de-4-${tag}.png` });
   ok(!g4.erros.length, `${tag} mesa de 4: sem erro de JavaScript${g4.erros.length ? " (" + g4.erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  await g4.p.unrouteAll({ behavior: "ignoreErrors" });
   await g4.ctx.close();
 
   // 4) Sala começada e sala fechada: aviso claro, sem entrar.
   await api(`/api/grupos/${sala.id}/iniciar`, {}, A.token);
-  const d1 = await abrir(D, tam, "/?sala=" + encodeURIComponent(token));
-  await d1.p.waitForTimeout(800);
+  const d1 = await abrir(D, tam, "/?sala=" + encodeURIComponent(token), [AVISO_OU_SALA, "já começou"]);
   const comecou = await aviso(d1.p);
   ok(/já começou/.test(comecou) && !(await naSala(d1.p)), `${tag}: link de sala que começou avisa e não entra ("${comecou.trim().slice(0, 80)}")`);
   await d1.p.screenshot({ path: `${out}/link-comecou-${tag}.png` });
@@ -184,14 +218,17 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   for (const q of [B, C, A]) await api(`/api/grupos/${sala.id}/sair`, {}, q.token);
   const outra = await api("/api/grupos", { historiaId: MISSAO, personagemId: A.ficha, convidados: [] }, A.token);
   await api(`/api/grupos/${outra.id}/sair`, {}, A.token);
-  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link));
-  await d2.p.waitForTimeout(800);
+  const d2 = await abrir(D, tam, "/?sala=" + encodeURIComponent(outra.link), [AVISO_OU_SALA, "fechou"]);
   const fechou = await aviso(d2.p);
   ok(/fechou/.test(fechou) && !(await naSala(d2.p)), `${tag}: link de sala fechada avisa e não entra ("${fechou.trim().slice(0, 80)}")`);
   await d2.p.screenshot({ path: `${out}/link-fechou-${tag}.png` });
 
   // 5) Aventuras › Em andamento: não há mais campo de código.
-  await d2.p.evaluate(() => irParaAventuras(null, "andamento")); await d2.p.waitForTimeout(1200);
+  await d2.p.evaluate(() => irParaAventuras(null, "andamento"));
+  // O painel baixado e desenhado na vista Em andamento (a contagem dos ranks só vem com a resposta do servidor).
+  await esperar(d2.p, () => document.querySelector("#tela-aventuras")?.checkVisibility() === true
+    && document.querySelector("#aventuras-vista-andamento")?.getAttribute("aria-selected") === "true"
+    && /^\d/.test(document.querySelector("#aventuras-ranks .rank-conta")?.textContent || ""));
   ok((await pedeCodigoOuNome(d2.p)).length === 0 && await d2.p.evaluate(() => !document.querySelector("#amigos-codigo-form")),
     `${tag}: Aventuras não pede código para entrar em sala`);
   for (const [nome, x] of [["anfitrião", a], ["link", b], ["amigo", c], ["fechada", d2]]) {

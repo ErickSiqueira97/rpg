@@ -13,7 +13,7 @@ from app.engine.math import (
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import usos
-from app.engine import concentracao, magias_srd, tatica, turno
+from app.engine import concentracao, magias_srd, pergaminhos, tatica, turno
 from app.engine import testes
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados
@@ -206,12 +206,24 @@ def resolve_action(
             resposta = oferta_inspiracao.responder(character, world, sheet, action, seed)
         if resposta is not None:
             resposta["mesa"] = montar_pedido(registro, seed, resposta.get("rolagem"))
-            return resposta
+            return _no_genero(resposta, character)
     res = _resolver(character=character, world=world, action=action, intent=intent, seed=seed, mode=mode,
                     profile=profile, abertura=abertura, now=now)
     if not abertura:
         ficha = res.get("sheet")
         oferta_inspiracao.oferecer(res, ficha if isinstance(ficha, dict) else (character.sheet or {}))
+    return _no_genero(res, character)
+
+
+def _no_genero(res: dict, character) -> dict:
+    """As linhas do motor no gênero do corpo escolhido ("ataca você caída"; reteste do Bambu, 22/12)."""
+    from app.genero import ajustar, feminino
+
+    sheet = character.sheet or {}
+    if feminino(sheet) and isinstance(res.get("linhas"), list):
+        res["linhas"] = [ajustar(linha, sheet) for linha in res["linhas"]]
+        if isinstance(res.get("mundo"), dict) and isinstance(res["mundo"].get("ultimaLinhas"), list):
+            res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     return res
 
 
@@ -283,7 +295,7 @@ def _resolve_action_padrao(
         from app.engine.intencao import tecnica_citada
 
         # Bug 5 do playtest de 15/12: conjurar uma técnica do deck não é viajar ("Folhear o Amanhã" levava à Sede).
-        conjura = tecnica_citada(character.sheet or {}, _dobrar(action))
+        conjura = tecnica_citada(character.sheet or {}, _dobrar(action)) or pergaminhos.citado(world, action)
         pre_lines = [*([] if conjura else mover_por_texto(world, action)),
                      *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action),
                      *ouvidos(world, action)]
@@ -291,10 +303,9 @@ def _resolve_action_padrao(
     with registrar_dados() as registro:
         init_lines: list[str] = []
         from app.engine.acao_testes import quer_rerrolar_ataque
-        from app.techniques import tecnica_nao_aprendida
 
         sem_rodada = quer_rerrolar_ataque(world, character.sheet or {}, action) \
-            or bool(tecnica_nao_aprendida(character.sheet or {}, action))
+            or bool(pergaminhos.recusa_de_tecnica(world, character.sheet or {}, action))
         if not abertura and not sem_rodada:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
@@ -353,10 +364,23 @@ def _resolve_action_padrao(
     if not abertura:
         _npc_hook(res, character=character, action=action, intent=intent, seed=seed)
         _fuga_e_caca(res, character, action)
+        _passagem_barrada(res, action)
     _mark_engine_progress(res.get("mundo") or {})
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
+
+
+def _passagem_barrada(res: dict, action: str) -> None:
+    """Tentou passar pelo chefe sem conversa nem luta: o motor diz que ele segue barrando (app/engine/chefe.py)."""
+    from app.engine.chefe import passagem_barrada
+
+    if not isinstance(res.get("mundo"), dict):
+        return
+    linha = passagem_barrada(res["mundo"], action, res.get("rolagem"))
+    if linha:
+        res["linhas"] = [*(res.get("linhas") or []), linha]
+        res["mundo"]["ultimaLinhas"] = list(res["linhas"])
 
 
 def _fora_da_luta(res: dict) -> None:
@@ -428,9 +452,7 @@ def _repeticao_ou_bonus(world: dict, sheet: dict, action: str, seed: str, charac
     from app.engine.acao_testes import quer_rerrolar_ataque
 
     if character is not None:
-        from app.techniques import tecnica_nao_aprendida
-
-        recusa = tecnica_nao_aprendida(sheet, action)
+        recusa = pergaminhos.recusa_de_tecnica(world, sheet, action)
         if recusa:  # Fase 2, item 7: não abre rodada, inimigo nenhum age
             return {"linhas": [recusa], "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
     if character is not None and quer_rerrolar_ataque(world, sheet, action):
@@ -521,6 +543,26 @@ def _sem_poder_agir(c) -> dict | None:
     return None
 
 
+def _ler_pergaminho(c) -> dict | None:
+    """Ler um pergaminho da mochila é a ação da rodada: a técnica dele resolve uma vez (app/engine/pergaminhos.py)."""
+    achado = pergaminhos.citado(c.world, c.action)
+    if achado is None:
+        return None
+    item, tid = achado
+    c.folded = _fold(c.action)
+    if pergaminhos.ofensivo(tid):
+        c.intent = pergaminhos.intencao(item)
+        confirmar = _confirmar_ataque(c)
+        if confirmar is not None:
+            return confirmar
+    crime_lines = _maybe_crime(c.character, c.sheet, c.world, c.action, c.seed)
+    res = pergaminhos.ler(c.character, c.world, c.sheet, item, tid, c.seed, c.mode, c.profile, c.action)
+    _gastar_acao(res, "pergaminho")
+    res["linhas"] = [*c.form_lines, *crime_lines, *res["linhas"]]
+    res["mundo"]["ultimaLinhas"] = list(res["linhas"])
+    return res
+
+
 def _ler_intencao(c, intent: dict) -> dict | None:
     """Ajusta a intenção (risco, sanidade, marco narrativo); a fuga travada pelo contrato para aqui."""
     from app.desfecho import teste_do_marco
@@ -531,6 +573,14 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     intent = _sanity_intent(intent, c.folded, c.sheet)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
+    # Ponto de interesse examinado "sem teste": o motor pede o teste da pista (app/pontos.py, reteste do Bambu).
+    from app.pontos import teste_do_ponto
+
+    c.intent = teste_do_ponto(world, c.action, c.intent)
+    # O chefe é o passo da vez e o jogador fala com ele: é a tentativa de convencê-lo (app/engine/chefe.py).
+    from app.engine.chefe import abordagem_ao_chefe
+
+    c.intent = abordagem_ao_chefe(world, c.action, c.intent)
     confirmar = _confirmar_ataque(c)
     if confirmar is not None:
         return confirmar
@@ -736,8 +786,10 @@ def _testar(c) -> dict:
         _gastar_acao(res, "teste")
     if alvo:
         chefe.depois_da_tentativa(c.character, res, alvo, c.seed, c.mode, c.profile)
-    # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo).
-    res["vezDoInimigo"] = True
+    # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo). Exceção: a conversa com o
+    # chefe falhou e a heroína venceu a iniciativa (ou empatou): a luta começa e a próxima ação é dela.
+    mundo = res["mundo"] if isinstance(res.get("mundo"), dict) else c.world
+    res["vezDoInimigo"] = not (isinstance(mundo, dict) and mundo.pop("vezDoHeroi", False))
     return res
 
 
@@ -749,7 +801,7 @@ def _sem_teste(c, crime_lines: list[str]) -> dict:
     res = empty_resolution(c.world, c.sheet)
     res["vezDoInimigo"] = True
     if c.world.get("defesa"):
-        res["linhas"] = ["🛡️ Postura defensiva (+2 CA e Desvantagem nos ataques contra você)."]
+        res["linhas"] = ["🛡️ Postura defensiva (+2 de defesa e Desvantagem nos ataques contra você)."]
     elif _in_combat(c.world) and not (c.form_lines or c.move_lines or crime_lines):
         # Adendo da Prova da Guilda: falar na luta gastava a vez em silêncio e o inimigo atacava de novo; o jogador
         # via dois ataques seguidos do Boneco e achava que ele agiu duas vezes. A linha diz de quem foi a vez.
@@ -820,7 +872,7 @@ def _resolve_action(
     c = SimpleNamespace(character=character, world=world, sheet=sheet, action=action, seed=seed, mode=mode, profile=profile, now=now,
                         intent=intent, folded="", form_lines=[], move_lines=[], ability=None)
     _abrir_rodada(c)
-    for etapa in (_sem_poder_agir, lambda c: _ler_intencao(c, intent), _acoes_livres):
+    for etapa in (_sem_poder_agir, _ler_pergaminho, lambda c: _ler_intencao(c, intent), _acoes_livres):
         cedo = etapa(c)
         if cedo is not None:
             return cedo
