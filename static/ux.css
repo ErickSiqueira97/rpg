@@ -1084,7 +1084,7 @@ body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:e
 }
 #lobby .carta-rank[data-rank="D"] { background: #3f6b3a; }
 #lobby .carta-rank[data-rank="C"] { background: #2f5a7a; }
-#lobby .carta-rank[data-rank="B"] { background: #5b3a78; }
+#lobby .carta-rank[data-rank="B"] { background: var(--rank-b); }
 #lobby .carta-rank[data-rank="A"] { background: #8a6418; }
 #lobby .carta-rank[data-rank="S"] { background: var(--fixo-carmim); }
 #lobby .carta-status {
@@ -2192,7 +2192,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   border-radius: var(--botao-raio); color: #fff; border: 1px solid transparent; box-shadow: var(--sombra-botao);
   font: 400 var(--fs-md)/1 var(--titulo); letter-spacing: 0.04em; text-decoration: none;
 }
-:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-discord, .saguao-discord, .botao-discord) { background: var(--fixo-anil); border-color: var(--fixo-anil-escuro); }
+:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-discord, .saguao-discord, .botao-discord) { background: var(--fixo-couro); border-color: var(--fixo-breu); }
 :is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-whatsapp, .botao-whatsapp) { background: var(--fixo-verde); border-color: var(--fixo-verde-escuro); }
 :is(body, #_ #_ #_) .botao-marca:hover { filter: brightness(1.08); color: #fff; }
 :is(body, #_ #_ #_) #auth .auth-grupo-flutuante.botao-marca { min-height: 3rem; box-shadow: var(--sombra-botao), 0 4px 14px rgb(0 0 0 / 30%); }
@@ -2320,7 +2320,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; box-sizing: border-box; min-height: var(--botao-altura); margin: 0;
   padding: 0.2rem 0.5rem; background: transparent; color: var(--tinta); border-color: var(--fixo-verde); box-shadow: none;
   font-size: var(--fs-base); line-height: 1.1; text-align: center; }
-:is(body, #_ #_ #_) .saguao-convites > .botao-marca.saguao-discord { border-color: var(--fixo-anil); }
+:is(body, #_ #_ #_) .saguao-convites > .botao-marca.saguao-discord { border-color: var(--fixo-terra); }
 :is(body, #_ #_ #_) .saguao-convites > .botao-contorno.saguao-copiar-link { border-color: var(--tinta); font-family: var(--titulo); letter-spacing: 0.04em; text-transform: none; }
 .saguao-convites > [hidden]:is(.botao-marca.botao-whatsapp, .botao-contorno.saguao-copiar-link) { display: none; }
 .saguao-convites > [hidden] + [hidden] + a { grid-column: 1 / -1; }

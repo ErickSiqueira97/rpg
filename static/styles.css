@@ -19,8 +19,9 @@
   --ouro: #a8822a;
   /* Ouro como texto no papel claro: o tom de sombra do latão (ART-BIBLE), 5,9:1. */
   --ouro-texto: #6e5418;
-  /* Mítico em violeta (ART-BIBLE): épico e mítico deixam de ter a mesma cor. */
-  --mitico: #6a3a9c;
+  /* Mítico em bronze velho (24/12, migração dos roxos): topo da raridade é prestígio, longe do carmim do épico
+     e mais apagado que o ouro do lendário. 5,4:1 no papel. */
+  --mitico: color-mix(in srgb, var(--fixo-bronze) 65%, var(--fixo-tinta));
   /* Texto secundário (datas, estados, ajuda, rodapé, placeholder): marrom escuro, nunca cinza.
      8,7:1 no papel, 7,6:1 no papel-fundo e 6,5:1 no painel mais escuro. */
   --tinta-suave: #4e3620;
@@ -65,7 +66,7 @@
   --fixo-marfim: #fff4dc; --fixo-nata: #fff8e6; --fixo-neve: #fff8ea; --fixo-carmim: #8c1c22;
   --fixo-vermelho: #b8413f; --fixo-rubro: #9a2a22; --fixo-rosa: #f0a0a4; --fixo-verde: #13743c;
   --fixo-verde-escuro: #0f6233; --fixo-verde-mata: #2e6b3a; --fixo-verde-musgo: #2f6b2f; --fixo-verde-folha: #3f8f4f;
-  --fixo-verde-claro: #a9d79a; --fixo-anil: #4752c4; --fixo-anil-escuro: #3c45a5; --fixo-violeta: #8a5cc4;
+  --fixo-verde-claro: #a9d79a;
   --fixo-cinza-pedra: #8a8178;
 }
 
@@ -75,7 +76,7 @@
   :root:not([data-theme="light"]) body {
     --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
     --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-    --ouro-texto: #cfa94a; --mitico: #b99be6; --tinta-suave: #d4bb98;
+    --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
     color-scheme: dark;
   }
 }
@@ -83,7 +84,7 @@
 :root[data-theme="dark"] body {
   --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
   --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-  --ouro-texto: #cfa94a; --mitico: #b99be6; --tinta-suave: #d4bb98;
+  --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
   color-scheme: dark;
 }
 
@@ -139,7 +140,7 @@
   --sombra-pressionado: inset 0 3px 7px rgb(0 0 0 / 35%);
   --sombra-cartao: 0 1px 2px rgb(40 25 10 / 14%), 0 8px 20px rgb(40 25 10 / 14%);
   --foco-jogo: #c99a2e;
-  --rank-e: #686c71; --rank-d: #3f7a3a; --rank-c: #2f5d8a; --rank-b: #6a3f8f; --rank-a: #b08a2e; --rank-s: #9b1b2a;
+  --rank-e: #686c71; --rank-d: #3f7a3a; --rank-c: #2f5d8a; --rank-b: #2f7d86; --rank-a: #b08a2e; --rank-s: #9b1b2a;
   --evento-cor: #4a98b6;          /* selo ES (missão de evento): azul-gelo, mais claro que o azul do rank C e longe do anil */
   --dur-curta: 140ms;
   --dur-media: 240ms;

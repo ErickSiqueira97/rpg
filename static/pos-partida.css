@@ -1,5 +1,5 @@
 /* Pós-partida da Liga Ranqueada (Fase 2). Carregado só quando há partida ranqueada não vista (pos-partida.js).
-   Paleta dos Rankings (roxo e dourado); com "Estilo dos Rankings" = Clássico, o pergaminho do resto do jogo.
+   Paleta dos Rankings (noite quente e dourado); com "Estilo dos Rankings" = Clássico, o pergaminho do resto do jogo.
    Celular primeiro: cabe em 360×640 sem rolar. Com movimento reduzido, nada anima. */
 dialog.pp {
   --pp-fundo-1: var(--papel); --pp-fundo-2: var(--papel-fundo); --pp-ouro: var(--ouro); --pp-ouro-claro: var(--ouro-texto);
@@ -11,10 +11,10 @@ dialog.pp {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 30%), 0 1.5rem 3rem rgb(0 0 0 / 45%);
 }
 :root:not([data-rk-paleta="classica"]) dialog.pp {
-  --pp-fundo-1: #241538; --pp-fundo-2: #12081f; --pp-ouro: #e8a81c; --pp-ouro-claro: #ffd76a; --pp-perda: #ff8f9a;
-  --pp-tinta: #f3ead8; --pp-suave: #c9b9e0; color-scheme: dark;
+  --pp-fundo-1: var(--fixo-noite); --pp-fundo-2: var(--fixo-breu); --pp-ouro: #e8a81c; --pp-ouro-claro: #ffd76a; --pp-perda: #ff8f9a;
+  --pp-tinta: #f3ead8; --pp-suave: var(--fixo-areia); color-scheme: dark;
 }
-dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
+dialog.pp::backdrop { background: color-mix(in srgb, var(--fixo-breu) 70%, transparent); }
 .pp-corpo { display: grid; justify-items: center; gap: var(--espaco-grupo); padding: var(--espaco-amplo) var(--espaco-amplo) var(--espaco-amplo); text-align: center; }
 .pp-corpo p { margin: 0; }
 .pp-origem { font-size: var(--fs-sm, 0.875rem); color: var(--pp-suave); letter-spacing: 0.04em; text-transform: uppercase; }
