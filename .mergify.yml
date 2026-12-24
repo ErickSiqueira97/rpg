@@ -1,0 +1,41 @@
+# Fila de merge do RPG Multiverso — Mergify (plano Open Source, gratuito).
+#
+# ESTE ARQUIVO entra no repo como `.mergify.yml`, na RAIZ.
+#
+# Como a fila funciona aqui:
+# - Merge SÓ squash (padrão da casa; o repo só permite squash).
+# - Um PR entra na fila pelo comentário "@mergifyio queue" ou pelo rótulo
+#   "fila-merge" (regra no fim deste arquivo).
+# - A fila testa cada PR contra a main atualizada (o Mergify abre um PR
+#   rascunho da branch da fila, então o CI roda pelo evento pull_request,
+#   sem mudar workflow nenhum) e mergeia sozinha quando o portão passa.
+# - Sem batching: agrupar PRs num ciclo só é do plano pago do Mergify e
+#   esta config NÃO depende dele.
+#
+# O check exigido é o "portão do CI", o agregador do workflow `testes`
+# (.github/workflows/ci.yml): ele junta o resultado de todos os jobs —
+# incluindo os que o filtro de mudanças pula legitimamente (ex.: testes de
+# tela num PR que não mexe em tela) — e é o check que a mesa confere pra
+# fechar o CI. Exigir ele, e não cada job pelo nome, impede a fila de
+# travar esperando um check que nunca vai rodar naquele PR.
+# Os nomes conferem com o ci.yml NOVO (frente de velocidade do CI):
+# mudanças · python 3.12 · grupo 1/2 · python 3.13 · portão de cobertura
+# (90%) · testes js · testes de tela (ci/duelo/paineis) · lint · auditoria
+# das dependências · imagem docker · PostgreSQL 16 e migração · portão
+# do CI. Por isso este arquivo só mergeia DEPOIS do PR de CI.
+
+queue_rules:
+  - name: default
+    merge_method: squash
+    queue_conditions:
+      - check-success=portão do CI
+    merge_conditions:
+      - check-success=portão do CI
+
+pull_request_rules:
+  - name: rótulo fila-merge coloca o PR na fila
+    conditions:
+      - label=fila-merge
+    actions:
+      queue:
+        name: default
