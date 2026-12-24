@@ -2,13 +2,15 @@
 // Regras: um envio por vez; o campo só é limpo depois que o servidor confirma o turno;
 // com o d20 da mesa esperando o lance, nenhuma ação nova sai; em falha, o texto fica e
 // aparece um aviso com "Tentar de novo".
+// O estado do narrador (pensando, escrevendo, perdeu o fio) NÃO aparece aqui: ele tem um lugar só, a linha de
+// espera do lance no registro (app.js, .narrando), que segue os eventos do servidor. Um segundo aviso fixo acima do
+// campo empilhava dois status quase iguais (QA do Erick de 22/12).
 (function (raiz) {
-  const PENSANDO = "O narrador está pensando… o texto começa a aparecer em poucos segundos.";
   const DADO_PENDENTE = "Role o dado para continuar.";
   const VAZIO = "Escreva o que você faz.";
 
   // opcoes.form, opcoes.campo, opcoes.botao: o formulário #acao, o campo "Sua ação" e o botão "Agir".
-  // opcoes.aviso: onde aparecem "pensando", "lance o d20" e os erros com "Tentar de novo".
+  // opcoes.aviso: onde aparecem "escreva o que você faz", "role o dado" e os erros com "Tentar de novo".
   // opcoes.outros: botões que também ficam travados durante o envio (ex.: "Abrir a cena").
   // opcoes.enviarTurno(payload): faz o turno e devolve { ok: true } ou { ok: false, mensagem }.
   // opcoes.mesaPendente(): true enquanto o painel do d20 espera o lance do jogador.
@@ -48,13 +50,6 @@
       aviso.hidden = !texto;
       aviso.dataset.tipo = tipo || "";
       if (!texto) return;
-      // Enquanto o narrador escreve: indicador animado (três pontos) antes da frase.
-      if (tipo === "pensando") {
-        const pontos = aviso.ownerDocument.createElement("span");
-        pontos.className = "escrevendo-pontos";
-        pontos.setAttribute("aria-hidden", "true");
-        aviso.append(pontos);
-      }
       const frase = aviso.ownerDocument.createElement("span");
       frase.textContent = texto;
       aviso.append(frase);
@@ -81,13 +76,11 @@
         mostrar(DADO_PENDENTE, "dado");
         return false;
       }
-      if (ocupado) {
-        mostrar(PENSANDO, "pensando");
-        return false;
-      }
+      // Já há um turno em curso: o "Agir" travado (aria-busy) e a linha de espera no registro já dizem isso.
+      if (ocupado) return false;
       ocupado = true;
       travar(true);
-      mostrar(PENSANDO, "pensando");
+      mostrar("");
       let resultado;
       try {
         resultado = await opcoes.enviarTurno(payload);
@@ -146,9 +139,7 @@
         opcoes.avisoDado.textContent = pendente ? DADO_PENDENTE : "";
         opcoes.avisoDado.hidden = !pendente;
       }
-      if (pendente) mostrar("");
-      else if (ocupado) mostrar(PENSANDO, "pensando");
-      else if (aviso.dataset.tipo === "dado") mostrar("");
+      if (pendente || aviso.dataset.tipo === "dado") mostrar("");
     }
 
     // Sugestões e chips preenchem o campo por código: o rascunho acompanha.
@@ -161,5 +152,5 @@
   }
 
   raiz.rpgCriarEnvioDeAcao = criarEnvioDeAcao;
-  if (typeof module !== "undefined" && module.exports) module.exports = { criarEnvioDeAcao, PENSANDO, DADO_PENDENTE };
+  if (typeof module !== "undefined" && module.exports) module.exports = { criarEnvioDeAcao, DADO_PENDENTE };
 })(typeof window !== "undefined" ? window : globalThis);
