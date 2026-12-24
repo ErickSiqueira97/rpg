@@ -7,11 +7,21 @@ que foi o teto, e o golpe que o herói leva é o cortado (docs/fases/fase-bambu-
 
 from __future__ import annotations
 
+import json
+import re
+
+import httpx
+import pytest
+
 from app import mesa_escala as me
+from app.config import Settings
 from app.engine import rng
 from app.engine.acao_inimigos import _enemy_turn
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados
+from app.factory import create_app
+from app.grupo_krampus import ID as ID_KRAMPUS
+from tests import test_grupo_c5 as c5
 from tests.test_krampus_escala_nivel import CORRENTADO, _heroi
 
 # Mesa de nível 5 (logo acima da faixa baixa): o Correntado nasce 1d8+2; o herói mais fraco do nível tem PV 17,
@@ -88,3 +98,58 @@ def test_resistencia_e_teto_no_mesmo_golpe_aparecem_os_dois(monkeypatch):
     assert 17 - world["vida"] == 10, linhas  # 100 → 50 (resistência) → 10 (teto)
     assert g["danoConta"]["teto"] is True and g["danoConta"]["antesDoTeto"] == 50
     assert "= 100 → 10 (resistência e teto do golpe)" in g["conta"], g["conta"]
+
+
+# --------------------------------------------------------------------------- a mesa de verdade, ponta a ponta
+
+_GOLPE = re.compile(r"([A-Za-zÀ-ú ]{3,40}?) ataca[^\"\\]*?(?:acerto|crítico) · (?:\d+ → )?(\d+) [a-zé]+[^\"\\]*?Vida -?\d+/(\d+)")
+
+
+async def _mesa(tmp_path, niveis: tuple[int, ...]):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"), now=c5.Clock())
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    p = {}
+    for nome, nivel in zip(c5.NOMES, niveis):
+        token = (await client.post("/api/cadastro", json={"usuario": nome, "senha": "segredo"})).json()["token"]
+        h = {"Authorization": f"Bearer {token}"}
+        ch = (await client.post("/api/personagens", headers=h, json={**c5.SHEET, "nome": nome.title()})).json()
+        uid = app.state.store.user_by_token(token).id
+        ficha = app.state.store.get_character(uid, ch["id"])
+        ficha.sheet = {**(ficha.sheet or {}), "nivel": nivel,
+                       "guilda": {**((ficha.sheet or {}).get("guilda") or {}), "rank": "A"}}
+        app.state.store.update_character_sheet(ficha)
+        p[nome] = {"h": h, "c": ch["id"], "uid": uid}
+    return app, client, p
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("niveis", [(1, 1), (1, 9), (2, 2, 2)])
+async def test_na_mesa_do_krampus_nenhum_golpe_passa_do_teto(tmp_path, niveis):
+    """Pelo serviço: frente, emboscada da Caçada e invocado, todos na frente dos heróis, rodada após rodada. Nenhum
+    golpe de inimigo (Correntado ou Krampus) tira mais que 60% do PV máximo do herói."""
+    app, client, p = await _mesa(tmp_path, niveis)
+    nomes = list(c5.NOMES[:len(niveis)])
+    try:
+        gid, _m = await c5._comecar(client, p, ID_KRAMPUS, nomes)
+        golpes, acima = [], []
+        for rodada in range(8):
+            w, _d, _a = c5._mundo(app, gid)
+            frente = ("vila", "encosta", "circulo")[rodada % 3]
+            for h in w["grupo"]["herois"].values():
+                h.update(local=frente, vida=h["vidaMax"])
+                h.pop("morte", None)
+            for i in w["inimigos"]:
+                i.update(ativo=True, zona="corpo", frente=frente)
+                if not i.get("final"):
+                    i["vida"] = i["vidaMax"]
+            c5._gravar(app, gid, w)
+            fim = await c5._rodada(client, p, gid, nomes, texto="Ataco o inimigo mais perto com a espada")
+            for m in _GOLPE.finditer(json.dumps(fim, ensure_ascii=False)):
+                golpes.append(m.group(1).strip())
+                if int(m.group(2)) > int(int(m.group(3)) * me.TETO_GOLPE):
+                    acima.append(m.group(0))
+        assert "Correntado" in golpes, golpes  # a guarda não passa no vazio
+        assert not acima, acima[:3]
+    finally:
+        await client.aclose()
+        app.state.store.close()
