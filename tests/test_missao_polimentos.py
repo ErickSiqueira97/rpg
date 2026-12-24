@@ -26,7 +26,7 @@ def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
     # "Continuar" abre a partida direto, sem a pergunta.
     assert '{ texto: "Continuar", aoClicar: () => Promise.resolve(abrirSaga(s.id, { retomando: true })).then(saindo) }' in AVENTURAS
     assert "abrirSaga(" not in clique
-    assert 'titulo: "Começar agora?"' in clique and "Isso gasta 1 turno com IA" in clique
+    assert 'titulo: "Começar agora?"' in clique and "Isso gasta 1 turno com narrador" in clique
     # Pergunta toda vez que vai criar uma aventura nova (não só na primeira vez no aparelho).
     assert "missaoIniciarConfirmada" not in AVENTURAS + APP
     # A confirmação vem antes de criar a aventura.
@@ -35,7 +35,7 @@ def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
 
 def test_polimentos_reteste_14c5fb7():
     # A confirmação diz quantos turnos restam hoje (o mesmo dado do HUD), só quando há limite.
-    assert '"Isso gasta 1 turno com IA: o mestre narra a abertura da aventura." + restamTurnosHoje()' in AVENTURAS
+    assert '"Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." + restamTurnosHoje()' in AVENTURAS
     assert "cotaTurnosHoje = visivel;" in APP and "window.rpgCota.textoConfirmacao(cotaTurnosHoje)" in APP
     # Aventuras em andamento: o herói vem primeiro na linha pequena, para as reticências não o esconderem (o
     # "Enquanto isso" da antiga aba Saga saiu na Fase 4.1).

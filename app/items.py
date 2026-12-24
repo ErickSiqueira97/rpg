@@ -525,7 +525,7 @@ _EXTRAS = {
 _DESCRICOES_ARMAS = {
     "arma": "Arma corpo a corpo do SRD 5.2.",
     "distancia": "Arma à distância do SRD 5.2.",
-    "escudo": "Escudo leve: soma à CA quando equipado.",
+    "escudo": "Escudo leve: soma à defesa quando equipado.",
 }
 _DESCRICOES_EXTRAS = {
     "manto_protecao": ("incomum", "Manto encantado do SRD 5.2: protege o corpo e a vontade."),
@@ -1127,10 +1127,10 @@ def detalhar(nome: object) -> dict:
         atributos.append({"rotulo": "Maestria", "valor": f"{maestria['nome']}: {maestria['regra']}"})
     if mec.get("caBase"):
         agi = "sem Agilidade" if mec.get("agiMax") == 0 else ("+ Agilidade" if mec.get("agiMax") is None else f"+ Agilidade (até +{mec['agiMax']})")
-        atributos.append({"rotulo": "CA", "valor": f"{mec['caBase']} {agi}"})
+        atributos.append({"rotulo": "Defesa", "valor": f"{mec['caBase']} {agi}"})
         atributos.append({"rotulo": "Armadura", "valor": _TIPO_ARMADURA.get(mec.get("tipoArmadura"), str(mec.get("tipoArmadura")))})
     if mec.get("bonusCA"):
-        atributos.append({"rotulo": "CA", "valor": f"+{mec['bonusCA']}"})
+        atributos.append({"rotulo": "Defesa", "valor": f"+{mec['bonusCA']}"})
     if mec.get("cura"):
         qtd, faces, extra = mec["cura"]
         atributos.append({"rotulo": "Cura", "valor": f"{qtd}d{faces} + {extra}"})
@@ -1146,7 +1146,7 @@ def detalhar(nome: object) -> dict:
         # Fase 1d (pergaminho): o custo de PE no detalhe; a reserva marcial paga 1 PE quando o custo base difere.
         base = custo_pe(int(TECNICAS[mec["ensina"]]["circulo"]))
         marcial = custo_pe(int(TECNICAS[mec["ensina"]]["circulo"]), "marcial")
-        custo = f"{base} PE" if base else "grátis (truque)"
+        custo = f"{base} PE" if base else "não gasta PE"
         if base and marcial != base:
             custo += f" (reserva marcial: {marcial} PE)"
         atributos.append({"rotulo": "Custo", "valor": custo})

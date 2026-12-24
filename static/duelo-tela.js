@@ -66,7 +66,7 @@
   }
   function nomeDoAssento(d, assento) {
     const f = d.lutadores.find((x) => x.assento === assento);
-    return f ? f.nome || f.usuario : "";
+    return f ? f.nome || "Oponente" : "";
   }
   // Abre o duelo mostrando antes, sozinhos, os dados de uma rolagem que este navegador ainda não viu.
   async function apresentarDuelo(d) {
@@ -96,7 +96,7 @@
     lance.dataset.estado = "pendente";
     const jogada = el("p", { className: "jogador" });
     jogada.append(el("span", { className: "jogador-rotulo", textContent: "Jogada de " + nomeDoAssento(d, v.assento) }), document.createTextNode(limpo(v.jogada)));
-    const narrando = el("p", { className: "narrando", textContent: v.rolagem ? "O narrador escreve a cena…" : "O motor resolve a jogada…" });
+    const narrando = el("p", { className: "narrando", textContent: v.rolagem ? "O narrador escreve a cena…" : "O Mestre resolve a jogada…" });
     lance.append(jogada, narrando);
     $("#duelo-log").append(lance);
     lance.scrollIntoView({ block: "nearest" });
@@ -136,7 +136,8 @@
     if (faixa && form && faixa.parentElement !== form) form.prepend(faixa);
   }
   async function abrir(id) {
-    const d = await api("/api/duelos/" + id);
+    const pedido = api("/api/duelos/" + id);
+    const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);  // static/carregando.js
     modo = "duelo";
     dueloAtual = d;
     $("#lobby").hidden = true;
@@ -167,7 +168,7 @@
     const [a, b] = d.lutadores;
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;
-    renderizarTitulo(a.nome || a.usuario, b.nome || b.usuario);
+    renderizarTitulo(a.nome || (a.voce ? "Você" : "Oponente"), b.nome || (b.voce ? "Você" : "Oponente"));
     $("#duelo-meta").textContent = treino() ? metaDoTreino(d) : metaDoDuelo(d);
     renderizarPlacar(d, eu, ele);
     renderizarAvisoTurno(d, ele);
@@ -206,7 +207,7 @@
     $("#duelo-reiniciar").hidden = !(t && ativo);
     $("#duelo .treino-controles").hidden = !(t && ativo);
     $("#duelo .duelo-regras").textContent = t
-      ? "Vence quem levar a vida do outro a zero. Pause, reinicie ou saia quando quiser: o treino não dá XP, Fragmento nem moeda, não gasta item nem turno de IA e não muda sua ficha."
+      ? "Vence quem levar a vida do outro a zero. Pause, reinicie ou saia quando quiser: o treino não dá XP, Fragmento nem moeda, não gasta item nem turno com narrador e não muda sua ficha."
       : "Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.";
   }
 
@@ -225,13 +226,13 @@
     retrato.append(fig);
     if (f.usuario) retrato.addEventListener("click", () => window.rpgDuelos.perfil(f.usuario));
     else retrato.disabled = true;
-    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.usuario || "Oponente" });
+    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.nome || "Oponente" });
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
     // PV temporários e Fúria no placar (bugs 18 e 19 do playtest de 15/12).
     if (Number(f.vidaTemp) > 0) pv.append(document.createTextNode(" +" + f.vidaTemp + " temp."));
-    if (f.furia) pv.append(document.createTextNode(" · 🔥 Em Fúria"));
+    if (f.furia) pv.append(document.createTextNode(" · Em Fúria"));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
     barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
@@ -241,7 +242,7 @@
     const cheio = el("span");
     cheio.style.width = Math.max(0, Math.min(100, (vida / max) * 100)) + "%";
     barra.append(cheio);
-    const extra = el("p", { className: "placar-extra", textContent: "CA " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
+    const extra = el("p", { className: "placar-extra", textContent: "Defesa " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
     caixa.append(retrato, quem, nome, pv, barra, extra);
     // Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1" do duelo não tinha origem declarada).
     if (f.ataque != null) {
@@ -288,7 +289,7 @@
     } else {
       aviso.dataset.tipo = "espera";
       aviso.append(
-        el("strong", { textContent: "Vez de " + (ele.nome || ele.usuario || "do oponente") + "." }),
+        el("strong", { textContent: "Vez de " + (ele.nome || "do oponente") + "." }),
         document.createTextNode(" Até " + quando(d.prazo) + "."),
         el("small", { className: "aviso-detalhe", textContent: "A tela se atualiza sozinha; pode sair e voltar depois." }),
       );
@@ -396,7 +397,7 @@
       return;
     }
     const alvo = ele.nome || "o oponente";
-    const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + ".", carta: "atacar" }];
+    const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra a defesa " + (ele.ca || "?"), texto: "Ataco " + alvo + ".", carta: "atacar" }];
     // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
     if (eu.inspiracao && !eu.podeRerrolar) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " usando minha inspiração.", carta: "atacar_inspiracao" });
     ideias.push(...atalhosDeTecnica(eu, alvo));
@@ -483,7 +484,7 @@
     lance.dataset.estado = "pendente";
     const minha = el("p", { className: "jogador" });
     minha.append(el("span", { className: "jogador-rotulo", textContent: "Sua jogada" }), document.createTextNode(limpo(texto)));
-    const narrando = el("p", { className: "narrando", textContent: "O motor resolve a jogada e o narrador escreve…" });
+    const narrando = el("p", { className: "narrando", textContent: "O Mestre resolve a jogada e escreve a cena…" });
     lance.append(minha, narrando);
     $("#duelo-log").append(lance);
     lance.scrollIntoView({ block: "nearest" });
@@ -521,7 +522,7 @@
       const r = d.ultimaRolagem;
       if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
         // A rolagem não foi vista ao vivo (resposta rápida): a mesa encena agora. A narração espera o lance.
-        const aviso = "O motor resolve a jogada e o narrador escreve…";
+        const aviso = "O Mestre resolve a jogada e escreve a cena…";
         await rolarAgora(r);
         narrando.textContent = aviso;
       }
@@ -619,7 +620,7 @@
     lance.dataset.autor = titulo ? "oponente" : "voce";
     const jogada = el("p", { className: "jogador" });
     jogada.append(el("span", { className: "jogador-rotulo", textContent: rotulo }), document.createTextNode(texto));
-    const narrando = el("p", { className: "narrando", textContent: "O motor resolve a jogada…" });
+    const narrando = el("p", { className: "narrando", textContent: "O Mestre resolve a jogada…" });
     lance.append(jogada, narrando);
     $("#duelo-log").append(lance);
     lance.scrollIntoView({ block: "nearest" });

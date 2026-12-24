@@ -116,7 +116,9 @@ def test_abas_internas_em_pilula_com_icone():
 def test_microanimacao_respeita_movimento_reduzido():
     ux = _ler("ux.css")
     bloco = ux.split("@media (prefers-reduced-motion: no-preference) {", )[-1]
-    assert "animation: aba-entra" in bloco and "brilho-ouro" in bloco and "brilho-recompensa" in bloco
+    assert "animation: aba-entra" in bloco and "brilho-recompensa" in bloco
+    # F4e (decisão do Erick, 23/12): o cartão escolhido não ganha mais halo dourado, nem animado.
+    assert "brilho-ouro" not in ux
     js = _ler("app.js")
     assert "function contarNumero(el, alvo)" in js
     assert '(prefers-reduced-motion: reduce)' in js

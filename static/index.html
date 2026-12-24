@@ -10,15 +10,19 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <script src="/pwa-register.js" defer></script>
-  <link rel="stylesheet" href="/static/styles.css?v=12">
-  <link rel="stylesheet" href="/static/gravura.css?v=121">
-  <link rel="stylesheet" href="/static/mapa.css?v=23" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=24" media="print" data-tardio>
-  <link rel="stylesheet" href="/static/ux.css?v=22">
-  <link rel="stylesheet" href="/static/celular.css?v=2" media="print" data-tardio>
-  <script src="/static/tema.js?v=7"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=14">
+  <link rel="stylesheet" href="/static/gravura.css?v=124">
+  <link rel="stylesheet" href="/static/mapa.css?v=24" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=25" media="print" data-tardio>
+  <link rel="stylesheet" href="/static/ux.css?v=27">
+  <link rel="stylesheet" href="/static/celular.css?v=3" media="print" data-tardio>
+  <script src="/static/tema.js?v=8"></script>
 </head>
 <body>
+  <div id="carregando" class="carregando" role="status" aria-live="polite">
+    <img class="carregando-dado" src="/static/img/d20-carregando.webp?v=1" width="160" height="160" alt="" loading="lazy" decoding="async">
+    <p class="carregando-frase" id="carregando-frase">O Mestre embaralha os dados…</p>
+  </div>
   <div class="barra-superior">
     <p id="status" role="status"></p>
 
@@ -45,7 +49,7 @@
         <button type="button" id="abrir-perfil">Perfil</button>
         <button type="button" id="menu-aparencia">Aparência</button>
         <button type="button" id="menu-voz">Voz do narrador</button>
-        <button type="button" id="abrir-feedback" aria-label="Enviar feedback">Feedback</button>
+        <button type="button" id="abrir-feedback" aria-label="Fale com a gente">Fale com a gente</button>
         <a href="/changelog">Novidades</a>
         <button type="button" id="abrir-creditos">Créditos</button>
         <a href="/admin" id="link-admin" hidden>Painel ADM</a>
@@ -77,7 +81,7 @@
           <div class="aparencia-campo">
             <label for="rk-paleta">Estilo dos Rankings</label>
             <select id="rk-paleta" class="select-chips">
-              <option value="liga" data-curto="Roxo e dourado">Roxo e dourado (cores da liga)</option>
+              <option value="liga" data-curto="Ouro e café">Ouro e café (cores da liga)</option>
               <option value="classica" data-curto="Clássico">Clássico (pergaminho, como o resto do jogo)</option>
             </select>
             <p class="opcoes-nota">Vale para a aba Rankings, o perfil público e a sua vitrine.</p>
@@ -223,7 +227,7 @@
       <section id="herois-amigos" class="herois-amigos" aria-labelledby="herois-amigos-titulo" hidden>
         <h3 id="herois-amigos-titulo">Amigos online</h3>
         <ul id="herois-amigos-lista" class="herois-amigos-lista"></ul>
-        <p id="herois-amigos-vazio" class="muted herois-amigos-vazio">Ninguém online agora. <button type="button" class="botao-contorno" id="herois-amigos-ir">Chamar amigos</button></p>
+        <p id="herois-amigos-vazio" class="muted herois-amigos-vazio">Ninguém online agora.</p>
       </section>
       <section id="retorno-diario" class="retorno-diario" aria-label="Recompensa de retorno e convite" hidden></section>
     </div>
@@ -297,7 +301,7 @@
     <section id="estudio" hidden>
       <h2>Oficina privada</h2>
       <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
-      <p class="muted">Os efeitos ficam salvos como texto e ainda não são executados pelo motor de regras.</p>
+      <p class="muted">Os efeitos ficam salvos como texto e ainda não valem nas regras do jogo.</p>
       <form id="biblioteca-busca">
         <label for="biblioteca-query">Buscar personagem no AniList</label>
         <input id="biblioteca-query" maxlength="80" autocomplete="off" placeholder="Nome do personagem">
@@ -636,7 +640,7 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 3 de 5</p>
               <h3 id="etapa-3-titulo" tabindex="-1">Vocação</h3>
-              <p class="etapa-intro">O ofício que o herói domina. A classe define vida, salvaguardas, perícias e as habilidades de nível 1; a subclasse dá o foco; a Via concede Pontos de Energia e técnicas.</p>
+              <p class="etapa-intro">O ofício que o herói domina. A classe define vida, resistências, perícias e as habilidades de nível 1; a subclasse dá o foco; a Via concede Pontos de Energia e técnicas.</p>
             </header>
             <section class="folio" aria-labelledby="folio-classe">
               <h4 id="folio-classe">Classe</h4>
@@ -694,7 +698,7 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 5 de 5</p>
               <h3 id="etapa-5-titulo" tabindex="-1">Revisão</h3>
-              <p class="etapa-intro">Confira o herói antes de inscrevê-lo no registro. Tudo aqui foi calculado pelo motor do jogo; use “Editar” para voltar a qualquer etapa.</p>
+              <p class="etapa-intro">Confira o herói antes de inscrevê-lo no registro. Os números já seguem as regras da Guilda; use “Editar” para voltar a qualquer etapa.</p>
             </header>
             <div id="revisao-pendencias" class="revisao-pendencias" role="alert" hidden></div>
             <div id="revisao-ficha" aria-live="polite"></div>
@@ -793,7 +797,7 @@
           <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
           <ol>
             <li>Escreva o que você faz ou toque numa sugestão.</li>
-            <li>Se houver risco, o motor decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.</li>
+            <li>Se houver risco, o Mestre decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.</li>
             <li>O resultado muda a história.</li>
           </ol>
           <button type="button" id="dicas-primeiro-turno-ok" class="botao-selo">Entendi</button>
@@ -829,7 +833,7 @@
             <textarea id="texto" name="texto" rows="1" maxlength="1500" placeholder="O que você faz?" aria-describedby="acao-dica"></textarea>
             <details class="acao-ajuda">
               <summary aria-label="Como a ação funciona">?</summary>
-              <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
+              <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu.</p>
             </details>
             <button type="submit">Agir</button>
           </div>
@@ -1023,7 +1027,7 @@
           </div>
           <label for="duelo-texto">Sua jogada</label>
           <textarea id="duelo-texto" maxlength="1500" placeholder="Descreva o que seu personagem faz neste turno" aria-describedby="duelo-dica"></textarea>
-          <p id="duelo-dica" class="acao-dica">Enter envia · Shift+Enter quebra a linha. O motor rola os dados; uma jogada por turno.</p>
+          <p id="duelo-dica" class="acao-dica">Enter envia · Shift+Enter quebra a linha. O Mestre rola os dados; uma jogada por turno.</p>
           <div class="acao-botoes">
             <button type="submit" class="botao-selo">Enviar jogada</button>
           </div>
@@ -1043,12 +1047,12 @@
 
   <dialog id="feedback-dialog" class="gravura perfil feedback" aria-labelledby="feedback-titulo">
     <form id="feedback-form" method="dialog">
-      <button type="button" class="fechar-dialogo fechar-x" data-feedback-fechar aria-label="Fechar feedback">×</button>
-      <h2 id="feedback-titulo">Enviar feedback</h2>
-      <p class="muted">Achou um bug, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
+      <button type="button" class="fechar-dialogo fechar-x" data-feedback-fechar aria-label="Fechar">×</button>
+      <h2 id="feedback-titulo">Fale com a gente</h2>
+      <p class="muted">Achou um erro, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
       <label for="feedback-tipo">Tipo</label>
       <select id="feedback-tipo" class="select-chips">
-        <option value="bug" data-curto="Bug">Bug (algo deu errado)</option>
+        <option value="bug" data-curto="Erro">Erro (algo deu errado)</option>
         <option value="melhoria" data-curto="Melhoria">Melhoria (algo pode ficar melhor)</option>
         <option value="ideia" data-curto="Ideia">Ideia (algo novo)</option>
       </select>
@@ -1056,7 +1060,7 @@
       <textarea id="feedback-texto" required minlength="5" maxlength="2000" rows="6"></textarea>
       <div class="feedback-botoes">
         <button type="button" id="feedback-cancelar">Cancelar</button>
-        <button type="submit" id="feedback-enviar">Enviar feedback</button>
+        <button type="submit" id="feedback-enviar">Enviar</button>
       </div>
     </form>
   </dialog>
@@ -1065,9 +1069,9 @@
     <header class="loja-cabecalho">
       <div class="loja-cabecalho-titulo">
         <h2 id="loja-titulo">Loja</h2>
-        <div class="loja-moedas" role="group" aria-label="Seus saldos">
-          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="moeda-saldo" data-moeda="diamantes">Diamantes</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button></p>
-          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="moeda-saldo" data-moeda="runas">Runas</span> <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button></p>
+        <div class="loja-moedas" role="group" aria-label="Sobre as moedas">
+          <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button>
+          <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button>
         </div>
       </div>
       <button type="button" id="fechar-loja" class="fechar-loja fechar-x" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
@@ -1262,32 +1266,33 @@
     <p class="credito-srd" id="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">https://creativecommons.org/licenses/by/4.0/legalcode</a>.</p>
     </details>
   </footer>
+  <script defer src="/static/carregando.js?v=1"></script>
   <script defer src="/static/foco-modal.js?v=1"></script>
   <script defer src="/static/confirmar.js?v=3"></script>
-  <script defer src="/static/folha.js?v=1"></script>
+  <script defer src="/static/folha.js?v=2"></script>
   <script defer src="/static/celebrar.js?v=2"></script>
   <script defer src="/static/arte-ia.js?v=10"></script>
   <script defer src="/static/arte.js?v=7"></script>
   <script defer src="/static/cosmeticos.js?v=2"></script>
-  <script defer src="/static/retrato.js?v=13"></script>
+  <script defer src="/static/retrato.js?v=14"></script>
   <script defer src="/static/aviso.js?v=4"></script>
   <script defer src="/static/inventario.js?v=28"></script>
   <script defer src="/static/mapa.js?v=22"></script>
   <script defer src="/static/banner.js?v=4"></script>
   <script defer src="/static/historias.js?v=6"></script>
   <script defer src="/static/carrossel.js?v=2"></script>
-  <script defer src="/static/acao.js?v=7"></script>
+  <script defer src="/static/acao.js?v=8"></script>
   <script defer src="/static/desfecho.js?v=2"></script>
   <script defer src="/static/pontos.js?v=1"></script>
   <script defer src="/static/sombras.js?v=1"></script>
   <script defer src="/static/chamado.js?v=1"></script>
   <script defer src="/static/tutorial.js?v=2"></script>
   <script defer src="/static/cota.js?v=1"></script>
-  <script defer src="/static/app.js?v=121"></script>
-  <script defer src="/static/duelos.js?v=37"></script>
+  <script defer src="/static/app.js?v=122"></script>
+  <script defer src="/static/duelos.js?v=36"></script>
   <script defer src="/static/grupo.js?v=35"></script>
   <script defer src="/static/amigos.js?v=3"></script>
-  <script defer src="/static/convite-mesa.js?v=2"></script>
-  <script defer src="/static/rankings-entrada.js?v=11"></script>
+  <script defer src="/static/convite-mesa.js?v=1"></script>
+  <script defer src="/static/rankings-entrada.js?v=10"></script>
 </body>
 </html>

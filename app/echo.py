@@ -481,7 +481,7 @@ def entregar(envio: dict, *, personagem: str, relogio: int, campanha: str, chara
 # (investigação → procurado) ou encerra; o estado anterior fica no histórico.
 CONSEQUENCIAS = {
     ("guarda_vespera", "investigar"): ("guarda:situacao", "investigacao", "A Guarda de Véspera investiga {o_que} em {regiao}."),
-    ("guarda_vespera", "perseguir"): ("guarda:situacao", "procurado", "{quem} é procurado(a) pela Guarda de Véspera por {tipo}."),
+    ("guarda_vespera", "perseguir"): ("guarda:situacao", "procurado", "{quem} entrou na lista de procurados da Guarda de Véspera por {tipo}."),
     ("guarda_vespera", "reconhecer"): ("guarda:reconhecimento", "reconhecimento", "A Guarda de Véspera reconhece {quem} por {tipo}."),
     ("fiel_da_balanca", "oferecer_recompensa_por_informacao"): ("fiel:situacao", "recompensa", "A Fiel da Balança oferece recompensa por informações sobre {o_que}."),
     ("fiel_da_balanca", "ameacar"): ("fiel:situacao", "ameaca", "A Fiel da Balança mandou recado: {quem} vai pagar pelo prejuízo."),

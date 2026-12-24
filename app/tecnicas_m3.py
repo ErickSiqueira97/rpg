@@ -23,7 +23,7 @@ from __future__ import annotations
 TRILHA_M3 = [
     {"id": "aura_brado_racha", "nome": "Brado que Racha", "via": "aura", "circulo": 2, "modo": "area", "dano": "trovao",
      "efeito": {"alvos": 3, "salvar": "vigor", "dados": [3, 8]}, "origem_srd": "spells:shatter",
-     "descricao": "Área, até 3 alvos: 3d8 + mod de trovão; salvaguarda de Vigor reduz à metade."},
+     "descricao": "Área, até 3 alvos: 3d8 + bônus, dano de trovão; resistência de Vigor reduz à metade."},
     {"id": "culinaria_caldo_animo", "nome": "Caldo de Ânimo", "via": "culinaria", "circulo": 2, "modo": "utilidade",
      "dano": "", "efeito": {"auxilio": "animo", "valor": 5, "descricao": "um caldo quente que dá fôlego"},
      "origem_srd": "spells:aid",
@@ -37,14 +37,14 @@ TRILHA_M3 = [
      "efeito": {"armaLume": {"rodadas": 10, "dado": 8, "tipo": "energia"}, "descricao": "uma arma de luz flutua ao seu lado"},
      "origem_srd": "spells:spiritual-weapon",
      "descricao": "Concentração, 10 rodadas: uma arma de luz luta ao seu lado e ataca um inimigo a cada rodada "
-                  "(1d8 + mod de energia)."},
+                  "(1d8 + bônus, dano de energia)."},
     {"id": "folego_corpo_turvo", "nome": "Corpo Turvo", "via": "folego_interior", "circulo": 2, "modo": "utilidade",
      "dano": "", "efeito": {"turvo": {"rodadas": 10}, "descricao": "o contorno do corpo treme e borra"},
      "origem_srd": "spells:blur",
      "descricao": "Concentração, 10 rodadas: quem ataca você tem desvantagem."},
     {"id": "grimorio_riscos_brasa", "nome": "Riscos de Brasa", "via": "grimorio", "circulo": 2, "modo": "ataque",
      "dano": "fogo", "efeito": {"raios": 3, "dados": [2, 6]}, "origem_srd": "spells:scorching-ray",
-     "descricao": "Três riscos de fogo, cada um com o seu ataque: 2d6 + mod de fogo em cada acerto."},
+     "descricao": "Três riscos de fogo, cada um com o seu ataque: 2d6 + bônus, dano de fogo, em cada acerto."},
     {"id": "rancor_no_garganta", "nome": "Nó na Garganta", "via": "rancor", "circulo": 2, "modo": "condicao", "dano": "",
      "efeito": {"condicao": "paralisado", "rodadas": 3, "salvar": "essencia", "sair": "essencia", "contra": ["humanoide"]},
      "origem_srd": "spells:hold-person",
@@ -57,7 +57,7 @@ TRILHA_M3 = [
     {"id": "trans_casca_cerne", "nome": "Casca de Cerne", "via": "transmutacao", "circulo": 2, "modo": "utilidade",
      "dano": "", "efeito": {"casca": {"ca": 2}, "descricao": "a pele endurece como casca de árvore"},
      "origem_srd": "spells:barkskin",
-     "descricao": "+2 na CA até o fim do combate, sem concentração."},
+     "descricao": "+2 na defesa até o fim do combate, sem concentração."},
 ]
 
 _TIPOS_HALITO = ["fogo", "frio", "acido", "eletrico", "veneno"]
@@ -73,7 +73,7 @@ MAGIAS_M3 = [
      "descricao": "Área, até 3 alvos, sem dano: Força ou é jogado longe (você deixa de estar no corpo a corpo)."},
     {"id": "magia_laco_guarda", "nome": "Laço de Guarda", "via": "aura", "circulo": 2, "modo": "utilidade", "dano": "",
      "efeito": {"laco": {"bonus": 1}, "descricao": "um fio de luz liga você a quem protege"}, "origem_srd": "spells:warding-bond",
-     "descricao": "Até o fim do combate, +1 na CA e nas salvaguardas. Na campanha em grupo vai para o aliado citado, "
+     "descricao": "Até o fim do combate, +1 na defesa e nas resistências. Na campanha em grupo vai para o aliado citado, "
                   "e você leva metade do dano que ele levar."},
     # Culinária
     {"id": "magia_cha_alivio", "nome": "Chá de Alívio", "via": "culinaria", "circulo": 2, "modo": "utilidade", "dano": "",
@@ -102,12 +102,12 @@ MAGIAS_M3 = [
     {"id": "magia_facho_palido", "nome": "Facho Pálido", "via": "fe", "circulo": 2, "modo": "area", "dano": "radiante",
      "efeito": {"alvos": 2, "salvar": "vigor", "dados": [2, 10], "zonaFere": {"rodadas": 10}},
      "origem_srd": "spells:moonbeam",
-     "descricao": "Concentração, área, até 2 alvos: 2d10 + mod radiante agora e a cada rodada (10 rodadas); Vigor "
+     "descricao": "Concentração, área, até 2 alvos: 2d10 + bônus, dano radiante, agora e a cada rodada (10 rodadas); Vigor "
                   "reduz à metade."},
     {"id": "magia_roda_cura", "nome": "Roda de Cura", "via": "fe", "circulo": 2, "modo": "utilidade", "dano": "",
      "efeito": {"auxilio": "cura_roda", "dados": [2, 8], "foraDeCombate": True, "descricao": "uma prece em roda"},
      "origem_srd": "spells:prayer-of-healing",
-     "descricao": "Só fora de combate: cura 2d8 + mod em você e, na campanha em grupo, em até 2 aliados na mesma frente."},
+     "descricao": "Só fora de combate: cura 2d8 + bônus em você e, na campanha em grupo, em até 2 aliados na mesma frente."},
     {"id": "magia_golpe_aceso", "nome": "Golpe Aceso", "via": "fe", "circulo": 2, "modo": "utilidade", "dano": "",
      "efeito": {"proximoGolpe": {"dados": [2, 6], "tipo": "radiante", "condicao": "iluminado"},
                 "descricao": "a arma se acende"},
@@ -118,11 +118,11 @@ MAGIAS_M3 = [
     {"id": "magia_halito_fera", "nome": "Hálito de Fera", "via": "folego_interior", "circulo": 2, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 2, "salvar": "agilidade", "dados": [3, 6], "tipoEscolhido": _TIPOS_HALITO},
      "origem_srd": "spells:dragons-breath",
-     "descricao": "Área, até 2 alvos: 3d6 + mod; diga o tipo (fogo, frio, ácido, elétrico ou veneno). Sem dizer, é "
+     "descricao": "Área, até 2 alvos: 3d6 + bônus; diga o tipo (fogo, frio, ácido, elétrico ou veneno). Sem dizer, é "
                   "fogo. Agilidade reduz à metade."},
     {"id": "magia_lamina_brasa", "nome": "Lâmina de Brasa", "via": "folego_interior", "circulo": 2, "modo": "ataque",
      "dano": "fogo", "efeito": {"dados": [3, 6]}, "origem_srd": "spells:flame-blade",
-     "descricao": "Ataque corpo a corpo de 3d6 + mod de fogo."},
+     "descricao": "Ataque corpo a corpo de 3d6 + bônus, dano de fogo."},
     {"id": "magia_passo_sem_rastro", "nome": "Passo sem Rastro", "via": "folego_interior", "circulo": 2, "modo": "utilidade",
      "dano": "", "efeito": {"semRastro": {"bonus": 5}, "descricao": "os passos não deixam marca"},
      "origem_srd": "spells:pass-without-trace",
@@ -139,13 +139,13 @@ MAGIAS_M3 = [
     {"id": "magia_brasa_rolante", "nome": "Brasa Rolante", "via": "grimorio", "circulo": 2, "modo": "area", "dano": "fogo",
      "efeito": {"alvos": 2, "salvar": "agilidade", "dados": [2, 6], "zonaFere": {"rodadas": 10}},
      "origem_srd": "spells:flaming-sphere",
-     "descricao": "Concentração, área, até 2 alvos: 2d6 + mod de fogo agora e a cada rodada (10 rodadas); Agilidade "
+     "descricao": "Concentração, área, até 2 alvos: 2d6 + bônus, dano de fogo, agora e a cada rodada (10 rodadas); Agilidade "
                   "reduz à metade."},
     {"id": "magia_agulha_mente", "nome": "Agulha na Mente", "via": "grimorio", "circulo": 2, "modo": "area",
      "dano": "psiquico", "efeito": {"alvos": 1, "salvar": "intelecto", "dados": [3, 8],
                                     "arde": {"dado": 8, "tipo": "psiquico", "salvar": "intelecto", "rodadas": 3}},
      "origem_srd": "spells:mind-spike", "juntaSrd": ["spells:phantasmal-force"],
-     "descricao": "Um alvo: 3d8 + mod psíquico, Intelecto reduz à metade; quem falha leva 1d8 psíquico por rodada até "
+     "descricao": "Um alvo: 3d8 + bônus, dano psíquico, Intelecto reduz à metade; quem falha leva 1d8 psíquico por rodada até "
                   "vencer Intelecto (no máximo 3 rodadas)."},
     {"id": "magia_copias_tinta", "nome": "Cópias de Tinta", "via": "grimorio", "circulo": 2, "modo": "utilidade", "dano": "",
      "efeito": {"copias": {"qtd": 3, "rodadas": 10}, "descricao": "três cópias suas, pintadas no ar"},
@@ -161,7 +161,7 @@ MAGIAS_M3 = [
     {"id": "magia_zona_muda", "nome": "Zona Muda", "via": "rancor", "circulo": 2, "modo": "area", "dano": "",
      "efeito": {"alvos": 3, "semSalvar": True, "semDano": True, "condicao": "silenciado", "rodadas": 10},
      "origem_srd": "spells:silence",
-     "descricao": "Concentração, até 3 inimigos, sem salvaguarda: nenhum som por 10 rodadas; eles não usam a ação "
+     "descricao": "Concentração, até 3 inimigos, sem resistência: nenhum som por 10 rodadas; eles não usam a ação "
                   "especial (sopro, grito, feitiço)."},
     {"id": "magia_palavra_mansa", "nome": "Palavra Mansa", "via": "rancor", "circulo": 2, "modo": "utilidade", "dano": "",
      "efeito": {"ordem": True, "descricao": "um pedido razoável, dito com calma"}, "origem_srd": "spells:suggestion",
@@ -192,7 +192,7 @@ MAGIAS_M3 = [
     {"id": "magia_chao_espinhos", "nome": "Chão de Espinhos", "via": "transmutacao", "circulo": 2, "modo": "area",
      "dano": "perfurante", "efeito": {"alvos": 3, "semSalvar": True, "dados": [2, 4], "fixo": 0, "zonaFere": {"rodadas": 10}},
      "origem_srd": "spells:spike-growth",
-     "descricao": "Concentração, até 3 inimigos, sem salvaguarda: 2d4 perfurante agora e a cada rodada em que se "
+     "descricao": "Concentração, até 3 inimigos, sem resistência: 2d4 perfurante agora e a cada rodada em que se "
                   "mexem no chão de espinhos (10 rodadas)."},
     # Pergaminhos de cena: só descrição. Cada um junta magias parecidas (a primeira em `origem_srd`).
     {"id": "magia_rastro_achado", "nome": "Rastro Achado", "via": "*", "circulo": 2, "modo": "utilidade", "dano": "",

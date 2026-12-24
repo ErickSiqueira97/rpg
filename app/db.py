@@ -18,6 +18,7 @@ from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
 from app.db_esquema import ESQUEMA_BASE
 from app.db_target import resolve_database_target
+from app.engine import apresentacao
 from app.echo_store import EchoStoreMixin
 from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.carteira_store import CarteiraStoreMixin
@@ -936,6 +937,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         payload["mensagens"] = [
             {"papel": item["role"], "texto": item["content"], "em": item["created_at"]} for item in ordered
         ]
+        apresentacao.recuperar(payload["mundo"], [m["content"] for m in messages if m["role"] == "narrator"])
         return payload
 
     def saga_memory(self, user_id: str, saga_id: str) -> dict | None:
@@ -953,6 +955,7 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
             ).fetchall()
         payload = self._saga_fields(row)
         payload["mensagens"] = [{"role": item["role"], "content": item["content"]} for item in messages]
+        apresentacao.recuperar(payload["mundo"], [m["content"] for m in messages if m["role"] == "narrator"])
         return payload
 
     def _saga_fields(self, row: sqlite3.Row) -> dict:

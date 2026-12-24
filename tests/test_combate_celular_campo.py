@@ -15,8 +15,10 @@ def test_coluna_rola_e_a_acao_fica_presa_embaixo_no_celular():
     assert "#jogo .coluna-log { overflow-y: auto;" in BLOCO
     assert "#jogo #acao { position: sticky; bottom: 0;" in BLOCO
     assert "#jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }" in BLOCO
-    # A narração mantém o mínimo de 7rem (não foi encolhida para caber).
-    assert "#jogo .log-moldura { flex: 1 1 auto; min-height: 7rem;" in UX
+    # A narração mantém o mínimo de 7rem (não foi encolhida para caber). Desde 22/12 ela acompanha o texto (flex 0 1
+    # auto, junto da ação) em vez de esticar vazia; o mínimo de 45% da tela segue valendo em combate no celular.
+    assert "#jogo .log-moldura { flex: 0 1 auto; min-height: 7rem;" in UX
+    assert "#jogo:has(#cena-combate:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }" in BLOCO
 
 
 def test_altura_segue_a_tela_visivel_com_o_teclado():
@@ -29,7 +31,7 @@ def test_altura_segue_a_tela_visivel_com_o_teclado():
 
 def test_checagem_entra_em_combate_nas_telas_do_celular():
     js = (RAIZ / "scripts" / "ux" / "checar-combate-celular.mjs").read_text(encoding="utf-8")
-    assert "[[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [1366, 768], [1440, 900]]" in js
+    assert "[[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [768, 1024], [1024, 768], [1366, 768], [1440, 900]]" in js
     assert 'roteiroId: "prova-da-guilda"' in js and "#cena-combate:not([hidden])" in js
     assert '"combate-teclado"' in js and '"fora-teclado"' in js and "linhasSugestoes" in js
     for alvo in ('"#acao"', '"#texto"', '"#acao button[type=submit]"'):

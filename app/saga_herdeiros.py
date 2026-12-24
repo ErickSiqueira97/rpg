@@ -112,10 +112,10 @@ ATO_1 = MissionScript(
 ENTRADA_ATO_1 = ()
 
 MARCAS_ATO_1 = (
-    {"id": "lucio_defendido", "descricao": "O protagonista defendeu Lúcio diante da Casa.", "grupoExclusivo": "acusacao",
+    {"id": "lucio_defendido", "descricao": "Você defendeu Lúcio diante da Casa.", "grupoExclusivo": "acusacao",
      "texto": r"\b(defend\w*|protej\w*|inocen\w*)\b",
      "reputacao": {"herdeiros": 1}, "relacoes": {"lucio": 2, "cassio": -1}},
-    {"id": "lucio_fugiu_junto", "descricao": "O protagonista fugiu com Lúcio atrás da Brasa.", "grupoExclusivo": "acusacao",
+    {"id": "lucio_fugiu_junto", "descricao": "Você fugiu com Lúcio atrás da Brasa.", "grupoExclusivo": "acusacao",
      "texto": r"\b(fug\w*|sai\w*|part\w*)\b.{0,40}\b(lucio|ele|brasa)\b",
      "reputacao": {"herdeiros": -1}, "relacoes": {"lucio": 3, "ferrenha": -1}},
     {"id": "lucio_entregue", "descricao": "Lúcio foi entregue para ser julgado pela Casa.", "grupoExclusivo": "acusacao",
@@ -203,7 +203,7 @@ ENTRADA_ATO_2 = (
          "nota": "Os corvos viram a matilha cair e contaram à Regente, que mandou o maior deles guardar o forno."},
     )},
     {"se": {"outraSaga": (_URDUME, "muralhas_desfeitas")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista já viu anos desfiados em Urdume: o vento do forno carrega o mesmo cheiro de tempo solto."},
+        {"tipo": "pista", "texto": "Você já viu anos desfiados em Urdume: o vento do forno carrega o mesmo cheiro de tempo solto."},
     )},
 )
 

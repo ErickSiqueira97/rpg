@@ -140,7 +140,7 @@
       cont.textContent = String(d.total);
       cont.hidden = !d.total;
       cont.dataset.urgente = "true"; // pedido e convite pedem resposta sua
-      cont.setAttribute("aria-label", d.pedidos + " pedido(s) de amizade e " + d.convites + " convite(s) para mesa");
+      cont.setAttribute("aria-label", d.pedidos + (d.pedidos === 1 ? " pedido" : " pedidos") + " de amizade e " + d.convites + (d.convites === 1 ? " convite" : " convites") + " para mesa");
     }
     const conv = $("#amigos-convites");
     conv.hidden = !d.convites;

@@ -28,7 +28,7 @@
     const linhas = [
       ["Tipo", c.tipo ? NOME_TIPO[c.tipo] || c.tipo : null],
       ["PV", c.pv != null ? String(c.pv) : null],
-      ["CA", c.ca != null ? String(c.ca) : null],
+      ["Defesa", c.ca != null ? String(c.ca) : null],
       ["Ataque", c.ataque ? c.ataque + " para acertar" : null],
       ["Dano", c.dano || null],
       ["Resistências", c.resistencias ? lista(c.resistencias) : null],

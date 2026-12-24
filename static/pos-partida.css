@@ -15,34 +15,34 @@ dialog.pp {
   --pp-tinta: #f3ead8; --pp-suave: #c9b9e0; color-scheme: dark;
 }
 dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
-.pp-corpo { display: grid; justify-items: center; gap: 0.5rem; padding: 1.1rem 1rem 1rem; text-align: center; }
+.pp-corpo { display: grid; justify-items: center; gap: var(--espaco-grupo); padding: var(--espaco-amplo) var(--espaco-amplo) var(--espaco-amplo); text-align: center; }
 .pp-corpo p { margin: 0; }
 .pp-origem { font-size: var(--fs-sm, 0.875rem); color: var(--pp-suave); letter-spacing: 0.04em; text-transform: uppercase; }
 .pp-titulo { margin: 0; font-family: var(--titulo, serif); font-size: var(--fs-3xl, 1.75rem); color: var(--pp-ouro-claro); }
 .pp-corpo[data-resultado="derrota"] .pp-titulo, .pp-corpo[data-resultado="abandono"] .pp-titulo { color: var(--pp-tinta); }
-.pp-palco { display: grid; justify-items: center; gap: 0.35rem; }
+.pp-palco { display: grid; justify-items: center; gap: var(--espaco-compacto); }
 .pp-emblema { width: 7.5rem; height: 7.5rem; object-fit: contain; filter: drop-shadow(0 0 0.8rem color-mix(in srgb, var(--pp-ouro) 45%, transparent)); }
 .pp-posicao { font-family: var(--titulo, serif); font-size: var(--fs-xl, 1.25rem); }
-.pp-pips { display: flex; align-items: center; gap: 0.35rem; min-height: 1.5rem; }
+.pp-pips { display: flex; align-items: center; gap: var(--espaco-compacto); min-height: 1.5rem; }
 .pp-pip { width: 1.9rem; height: 0.7rem; border-radius: var(--raio); border: 1px solid var(--pp-ouro); background: color-mix(in srgb, var(--pp-tinta) 8%, transparent); }
 .pp-pip-cheio { background: linear-gradient(180deg, var(--pp-ouro-claro), var(--pp-ouro)); box-shadow: 0 0 0.45rem color-mix(in srgb, var(--pp-ouro-claro) 70%, transparent); }
-.pp-conta { margin-left: 0.25rem; font-variant-numeric: tabular-nums; color: var(--pp-suave); }
+.pp-conta { margin-left: var(--espaco-minimo); font-variant-numeric: tabular-nums; color: var(--pp-suave); }
 .pp-pips-lenda { font-size: var(--fs-lg, 1.1rem); }
 .pp-lenda-num { font-size: var(--fs-2xl, 1.45rem); color: var(--pp-ouro-claro); font-variant-numeric: tabular-nums; }
 .pp-delta { font-family: var(--titulo, serif); font-size: var(--fs-2xl, 1.45rem); }
 .pp-delta-ganho { color: var(--pp-ouro-claro); }
 .pp-delta-perda { color: var(--pp-perda); }
 .pp-escondido { visibility: hidden; }
-.pp-selo { padding: 0.35rem 0.9rem; border-radius: var(--raio); font-weight: 600; }
+.pp-selo { padding: var(--espaco-compacto) var(--espaco-amplo); border-radius: var(--raio); font-weight: 600; }
 .pp-selo-sobe, .pp-selo-liga { background: var(--pp-ouro); color: #1b1006; }
 .pp-selo-cai { border: 1px solid var(--pp-perda); color: var(--pp-perda); }
-.pp-extras { display: grid; gap: 0.35rem; color: var(--pp-suave); font-size: var(--fs-sm, 0.875rem); }
-.pp-ganhou-escudo { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
+.pp-extras { display: grid; gap: var(--espaco-compacto); color: var(--pp-suave); font-size: var(--fs-sm, 0.875rem); }
+.pp-ganhou-escudo { display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-compacto); }
 .pp-escudo { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--pp-ouro); stroke-width: 1.6; }
 .pp-escudo-cheio { fill: var(--pp-ouro); }
 .pp-trono { color: var(--pp-ouro-claro); font-weight: 600; }
-.pp-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.4rem; width: 100%; }
-.pp-botao { margin: 0; min-height: 2.75rem; flex: 1 1 8rem; padding: 0 1rem; border-radius: var(--raio); font: inherit; font-weight: 600; cursor: pointer;
+.pp-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espaco-grupo); margin-top: var(--espaco-compacto); width: 100%; }
+.pp-botao { margin: 0; min-height: 2.75rem; flex: 1 1 8rem; padding: 0 var(--espaco-amplo); border-radius: var(--raio); font: inherit; font-weight: 600; cursor: pointer;
   border: 2px solid var(--pp-ouro); background: transparent; color: var(--pp-ouro-claro); }
 .pp-seguir { background: linear-gradient(180deg, var(--pp-ouro-claro), var(--pp-ouro)); color: #1b1006; }
 .pp-botao:focus-visible { outline: 3px solid var(--pp-ouro-claro); outline-offset: 2px; }
@@ -50,10 +50,12 @@ dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.pp:not(.pp-sem-movimento)[open] { animation: pp-abre 260ms ease-out; }
-  .pp-entra { animation: pp-voa 480ms cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+  /* F4e: o placar de pontos sai em todo duelo (ganhando ou perdendo), é UI comum: sem mola. */
+  .pp-entra { animation: pp-voa 480ms ease-out; }
   .pp-pip-acende { animation: pp-acende 650ms ease-out; }
   .pp-pip-racha { animation: pp-racha 550ms ease-in forwards; }
   .pp-subindo .pp-emblema, .pp-caindo .pp-emblema { animation: pp-some 500ms ease-in forwards; }
+  /* F4e: subir de divisão é cerimônia, a mola fica. */
   .pp-subiu .pp-emblema { animation: pp-chega 700ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
   .pp-caiu .pp-emblema { animation: pp-chega-baixo 600ms ease-out; }
   .pp-lenda-sobe .pp-lenda-num, .pp-lenda-cai .pp-lenda-num { animation: pp-voa 300ms ease-out; }
