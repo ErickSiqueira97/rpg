@@ -26,6 +26,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
@@ -98,7 +99,10 @@ def copiar_base(base: str, arquivos: dict[str, str | None], caminhos: list[str],
     return gravados
 
 
-def contar_stylelint(binario: str, basedir: str, cwd: Path, caminhos: list[str]) -> dict[str, int]:
+Achado = tuple[str, int]  # (texto do achado sem a linha, linha) — a linha só serve pra mostrar
+
+
+def achados_stylelint(binario: str, basedir: str, cwd: Path, caminhos: list[str]) -> dict[str, list[Achado]]:
     if not caminhos:
         return {}
     r = subprocess.run([binario, "--config", str(STYLELINT_CFG), "--config-basedir", basedir,
@@ -109,14 +113,14 @@ def contar_stylelint(binario: str, basedir: str, cwd: Path, caminhos: list[str])
         resultados = json.loads(bruto)
     except json.JSONDecodeError:
         sys.exit(f"stylelint não devolveu JSON (exit {r.returncode}):\n{r.stdout}\n{r.stderr}")
-    contagem = {}
+    saida: dict[str, list[Achado]] = {}
     for item in resultados:
         rel = Path(item["source"]).resolve().relative_to(cwd.resolve()).as_posix()
-        contagem[rel] = sum(1 for w in item["warnings"] if w.get("severity") == "error")
-    return contagem
+        saida[rel] = [(w["text"], w.get("line", 0)) for w in item["warnings"] if w.get("severity") == "error"]
+    return saida
 
 
-def contar_vale(binario: str, cwd: Path, caminhos: list[str]) -> dict[str, int]:
+def achados_vale(binario: str, cwd: Path, caminhos: list[str]) -> dict[str, list[Achado]]:
     if not caminhos:
         return {}
     r = subprocess.run([binario, "--config", str(VALE_CFG), "--output", "JSON", "--no-exit", *caminhos],
@@ -125,39 +129,43 @@ def contar_vale(binario: str, cwd: Path, caminhos: list[str]) -> dict[str, int]:
         alertas = json.loads(r.stdout or "{}")
     except json.JSONDecodeError:
         sys.exit(f"Vale não devolveu JSON (exit {r.returncode}):\n{r.stdout}\n{r.stderr}")
-    contagem = {p: 0 for p in caminhos}
+    saida: dict[str, list[Achado]] = {p: [] for p in caminhos}
     for arquivo, lista in alertas.items():
         rel = Path(arquivo).as_posix().removeprefix("./")
-        contagem[rel] = sum(1 for a in lista if a.get("Severity") == "error")
-    return contagem
+        saida[rel] = [(f"{a['Check']}: {a['Message']}", a.get("Line", 0)) for a in lista if a.get("Severity") == "error"]
+    return saida
 
 
-def comparar(ferramenta: str, agora: dict[str, int], antes: dict[str, int]) -> tuple[list[str], list[str]]:
-    """Linhas da tabela do resumo e a lista de arquivos que pioraram."""
-    linhas, piorou = [], []
+def novos(agora: list[Achado], antes: list[Achado]) -> list[Achado]:
+    """Os achados de agora que a base não tinha (casados pelo texto; a linha muda com a edição)."""
+    sobra = Counter(t for t, _ in antes)
+    extra = []
+    for texto, linha in agora:
+        if sobra[texto]:
+            sobra[texto] -= 1
+        else:
+            extra.append((texto, linha))
+    return extra
+
+
+def comparar(ferramenta: str, agora: dict[str, list[Achado]], antes: dict[str, list[Achado]]) -> tuple[list[str], list[str]]:
+    """Linhas da tabela do resumo e as linhas de detalhe dos arquivos que pioraram."""
+    tabela, detalhe = [], []
     for p in sorted(agora):
-        a, d = antes.get(p, 0), agora[p]
+        a, d = len(antes.get(p, [])), len(agora[p])
         situacao = "PIOROU" if d > a else ("melhorou" if d < a else "igual")
+        tabela.append(f"| {ferramenta} | `{p}` | {a} | {d} | {situacao} |")
         if d > a:
-            piorou.append(p)
-        linhas.append(f"| {ferramenta} | `{p}` | {a} | {d} | {situacao} |")
-    return linhas, piorou
+            detalhe += [f"- `{p}:{linha}` {texto}" for texto, linha in novos(agora[p], antes.get(p, []))]
+    return tabela, detalhe
 
 
 def resumo(texto: str) -> None:
-    print(texto)
+    print(texto, flush=True)
     destino = os.environ.get("GITHUB_STEP_SUMMARY")
     if destino:
         with open(destino, "a", encoding="utf-8") as f:
             f.write(texto + "\n")
-
-
-def detalhar(args: argparse.Namespace, css: list[str], texto: list[str]) -> None:
-    """Mostra no log os achados dos arquivos que pioraram, no formato legível de cada ferramenta."""
-    if css:
-        subprocess.run([args.stylelint, "--config", str(STYLELINT_CFG), "--config-basedir", args.basedir, *css], cwd=RAIZ)
-    if texto:
-        subprocess.run([args.vale, "--config", str(VALE_CFG), "--minAlertLevel", "error", *texto], cwd=RAIZ)
 
 
 def travar(args: argparse.Namespace, base: str, arquivos: dict[str, str | None], css: list[str], texto: list[str]) -> int:
@@ -165,16 +173,16 @@ def travar(args: argparse.Namespace, base: str, arquivos: dict[str, str | None],
         dir_base = Path(tmp)
         css_base = copiar_base(base, arquivos, css, dir_base)
         texto_base = copiar_base(base, arquivos, texto, dir_base)
-        l_css, pior_css = comparar("stylelint", contar_stylelint(args.stylelint, args.basedir, RAIZ, css),
-                                   contar_stylelint(args.stylelint, args.basedir, dir_base, css_base))
-        l_txt, pior_txt = comparar("vale", contar_vale(args.vale, RAIZ, texto), contar_vale(args.vale, dir_base, texto_base))
+        t_css, d_css = comparar("stylelint", achados_stylelint(args.stylelint, args.basedir, RAIZ, css),
+                                achados_stylelint(args.stylelint, args.basedir, dir_base, css_base))
+        t_txt, d_txt = comparar("vale", achados_vale(args.vale, RAIZ, texto), achados_vale(args.vale, dir_base, texto_base))
     resumo("## Padrão anti-IA (catraca por arquivo mudado)\n\n"
            "| ferramenta | arquivo | base | agora | situação |\n|---|---|---|---|---|")
-    resumo("\n".join(l_css + l_txt))
-    if pior_css or pior_txt:
-        detalhar(args, pior_css, pior_txt)
-        resumo(f"\n**Trava:** {len(pior_css) + len(pior_txt)} arquivo(s) com mais achados que na base. "
-               "Valor novo usa var(--token); texto novo segue docs/padrao-anti-ia.md.")
+    resumo("\n".join(t_css + t_txt))
+    if d_css or d_txt:
+        resumo("\n**Trava:** achados novos que este PR acrescenta (valor novo usa var(--token); "
+               "texto novo segue docs/padrao-anti-ia.md):\n")
+        resumo("\n".join(d_css + d_txt))
         return 1
     resumo("\nNenhum arquivo mudado piorou.")
     return 0
