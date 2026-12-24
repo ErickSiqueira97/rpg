@@ -204,7 +204,9 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         if "satchel_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN satchel_json TEXT")
         uso_columns = {row[1] for row in self._db.execute("PRAGMA table_info(narrador_uso)")}
-        for coluna in ("sucessos", "falhas_formato", "tokens", "tokens_cache"):
+        # custo_micro_usd/sem_custo (cartão 72): custo em micro-dólares inteiros (soma exata nos dois bancos) e
+        # os sucessos sem custo calculável (modelo fora do mapa de preços, provedor sem usage).
+        for coluna in ("sucessos", "falhas_formato", "tokens", "tokens_cache", "custo_micro_usd", "sem_custo"):
             if coluna not in uso_columns:
                 self._db.execute(f"ALTER TABLE narrador_uso ADD COLUMN {coluna} INTEGER NOT NULL DEFAULT 0")
         user_columns = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
@@ -1064,9 +1066,11 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
 
     def contar_narrador(self, day: str, provedor: str, evento: str, quantidade: int = 1) -> None:
         """Contador do dia do painel ADM por slot (provedor:modelo; linhas antigas: só o provedor): chamadas, sucessos, falhas por cota, timeout e
-        formato (JSON/texto inválido) e tokens (reais quando o provedor informa, senão estimados)."""
+        formato (JSON/texto inválido), tokens (reais quando o provedor informa, senão estimados), custo em
+        micro-dólares (preço de tabela do LiteLLM, app/llm_custo.py) e sucessos sem custo calculável."""
         coluna = {"chamada": "chamadas", "cota": "falhas_cota", "timeout": "falhas_timeout", "ok": "sucessos",
-                  "formato": "falhas_formato", "tokens": "tokens", "cache": "tokens_cache"}.get(evento)
+                  "formato": "falhas_formato", "tokens": "tokens", "cache": "tokens_cache",
+                  "custo": "custo_micro_usd", "sem_custo": "sem_custo"}.get(evento)
         if coluna is None:
             return
         with self._lock:
@@ -1080,14 +1084,16 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
     def narrador_uso_do_dia(self, day: str) -> list[dict]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT provedor, chamadas, sucessos, falhas_cota, falhas_timeout, falhas_formato, tokens, tokens_cache "
+                "SELECT provedor, chamadas, sucessos, falhas_cota, falhas_timeout, falhas_formato, tokens, tokens_cache, "
+                "custo_micro_usd, sem_custo "
                 "FROM narrador_uso WHERE day = ? ORDER BY chamadas DESC, provedor",
                 (day,),
             ).fetchall()
         return [{"provedor": r["provedor"], "chamadas": int(r["chamadas"]), "sucessos": int(r["sucessos"]),
                  "falhasCota": int(r["falhas_cota"]), "falhasTimeout": int(r["falhas_timeout"]),
                  "falhasFormato": int(r["falhas_formato"]), "tokens": int(r["tokens"]),
-                 "tokensCache": int(r["tokens_cache"] or 0)} for r in rows]
+                 "tokensCache": int(r["tokens_cache"] or 0), "custoMicroUsd": int(r["custo_micro_usd"] or 0),
+                 "semCusto": int(r["sem_custo"] or 0)} for r in rows]
 
     def guardar_pausa_narrador(self, slot: str, ate: float, motivo: str, chave_fp: str = "") -> None:
         """Pausa longa de um slot da fila (cota do dia ou do mês, chave recusada, formato): sobrevive a
