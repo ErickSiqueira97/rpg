@@ -66,7 +66,7 @@
 .mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-carmim); box-shadow: 0 0 0 2px var(--mp-papel), 0 0 0 4px var(--mp-carmim); }
 
 /* painel do ponto escolhido (no celular, folha que sobe de baixo) */
-.mp-painel { position: relative; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
+.mp-painel { position: relative; padding: var(--espaco); border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
 .mp-painel[data-vazio="true"] { border-style: dashed; }
 .mp-titulo { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); }
 .mp-lugar { margin: var(--espaco-minimo) 0 0; font: italic var(--fs-base)/1.35 var(--texto); color: var(--sepia, #5a3f27); }
