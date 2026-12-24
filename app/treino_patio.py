@@ -234,7 +234,7 @@ class TreinoService:
         self._aberta(user.id)  # expira a sessão velha antes de listar
         with self.store._lock:
             rows = self.db.execute(
-                "SELECT * FROM treino_caderno WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                "SELECT * FROM treino_caderno WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
                 (user.id, CADERNO_LIMITE)).fetchall()
         return [{"sessaoId": r["sessao_id"], "personagemId": r["character_id"], "heroi": r["heroi"],
                  "adversario": r["adversario"], "resultado": r["resultado"], "rodadas": int(r["rodadas"]),
