@@ -235,7 +235,7 @@
 }
 @media (max-width: 420px) {
   .mesa-faixa { font-size: var(--fs-sm); padding: var(--espaco-compacto) var(--espaco-grupo); }
-  .mesa-destaque { padding: var(--espaco-grupo) var(--espaco) var(--espaco-grupo); gap: var(--espaco-minimo); }
+  .mesa-destaque { padding: var(--espaco-grupo) var(--espaco) var(--espaco-grupo); gap: 0.15rem; }
   .mesa-destaque-numero { font-size: 2.9rem; }
   .mesa-destaque-soma { font-size: var(--fs-lg); }
   .mesa-destaque-selo { font-size: var(--fs-md); }
