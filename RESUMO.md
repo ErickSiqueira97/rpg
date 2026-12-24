@@ -1,121 +1,90 @@
-# RESUMO — F3 (tokens): hud-missao.css nos tokens do jogo (cartão 108)
+# RESUMO — F3 (tokens): arvore.css na escala de espaço (cartão 108)
 
-Branch `caju/f3-hud-missao` (worktree `rpg-f3-sasa-hud`), base `018e4621` (main pós-#495). Ordem do Erick de
-24/12 01:23 (todos no anti-IA). **Sem push e sem PR**: a mesa publica. Só `static/hud-missao.css` e este RESUMO mudam.
+Branch local `caju/f3-arvore-css` (worktree `rpg-f3-conta2-arvore`, conta 2), base `018e4621` (main pós-#495).
+**Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-f3-tokens-arvore.md`.
+Provas (persistentes): `~/workspace/orquestracao-claude/f3-arvore-provas/`.
 
-**Stylelint (config da casa): 68 → 26. Espaço 37 → 6**, e os 6 são falso positivo da F3.1 (3) ou literal sem passo
-perto (3). Visual: deriva máxima de 1,6 px por valor, 4,9 px acumulados só dentro do menu "⋯". Checadores do HUD
-verdes antes e depois.
+Commits: `2d108a00` (doc da fase) · `8552db71` (a migração, só `static/arvore.css`) · checkpoint e este RESUMO.
 
-## Checkpoint
+## Resultado
 
-- [x] 1. Stylelint antes: 68 (37 espaço, 16 cor, 2 raio, 13 fonte), igual à medição do plano.
-- [x] 2. Prints antes (checar-hud-missao, servidor falso 18821): 229 OK, 0 FALHA.
-- [x] 3. Migração no CSS: `fee0460c` (43 trocas em 36 linhas).
-- [x] 4. Stylelint depois: 26.
-- [x] 5. Prints depois (229 OK, 0 FALHA), diferença de pixels e medição A‑B‑A na mesma página.
-- [x] 6. 616 testes focados passaram, JS 5/5, checadores da vizinhança, peso.
-- [x] 7. RESUMO final.
+stylelint (config da auditoria, `stylelint-tokens.config.cjs`): **50 → 29 avisos**.
 
-## Trocas por categoria
+| Categoria | Antes | Depois | O que aconteceu |
+|---|--:|--:|---|
+| Espaço | 28 | 7 | 22 declarações migradas; 7 restantes listadas abaixo (4 literais de propósito + 3 falsos positivos da F3.1) |
+| Cor | 11 | 11 | Nada muda: cores das Vias (D4, decisão do Erick) e `color-mix()` só de `var()` |
+| Raio | 3 | 3 | Nada muda: `999px` ×2 (pílula, sem token; o mesmo de #493) e `50%` (falso positivo F3.1) |
+| Fonte | 8 | 8 | Nada muda: `px` dos `<text>` do SVG (unidade do mundo da teia, escala com o zoom; exceção da F6) |
 
-**Espaço (31 declarações, 37 → 6), escala de 6 passos, passo mais perto:**
+A medição do plano dizia 49 (32/4/6/7); a de hoje, na main pós-#433/#464/#494/#495, dá 50 (28/3/11/8).
 
-| Antes | Depois | Onde (linha) | Deriva |
-|---|---|---|---|
-| 0.15rem | `--espaco-minimo` | `.hud-delta` padding (98), `.hud-menu-secao-titulo` margem de baixo (192) | +1,6 px (mesmo caso do #492) |
-| 0.2rem | `--espaco-minimo` | `.hud-alvo-linha` margem (134) | +0,8 |
-| 0.25rem | `--espaco-minimo` | `.hud-menu-alca` (185), `.hud-menu-item` padding lateral (194) | 0 |
-| 0.3rem | `--espaco-minimo` | `.hud-barras` gap (67), `.hud-contexto-conteudo` gap de linha (132) | −0,8 |
-| 0.35rem | `--espaco-compacto` | `.hud-aviso` margem (112), `.hud-contexto` padding (125), `.hud-ordem-completa li` (161), `.hud-pe` margem (165) | +0,4 |
-| 0.375rem | `--espaco-compacto` | `.hud-missao-conteudo` padding (52) | 0 |
-| 0.4rem | `--espaco-compacto` | `.hud-aviso` (112), `.hud-linha` gap (70), `.hud-alvo-linha` gap (134), `.hud-menu-item` (194), `h2` do sem-turnos (206) | −0,4 |
-| 0.45rem | `--espaco-grupo` | `.hud-pe` gap (165) | +0,8 |
-| 0.5rem | `--espaco-grupo` | 51, 141, 185, 187, 191, 201 (padding-top), 206, 208 | 0 |
-| 0.6rem | `--espaco-grupo` | `.hud-iniciativa` gap (140), contexto do diálogo (150) | −1,6 |
-| 0.75rem | `--espaco` | 112, 147, 187, 192, 200 | 0 |
-| 0.9rem | `--espaco-amplo` | `.hud-contexto-conteudo` gap de coluna (132) | +1,6 |
-| 1rem | `--espaco-amplo` | 161, 174 (inclusive dentro do `calc(… + env(safe-area-inset-bottom))`), 207 | 0 |
-| 1.5rem | `--espaco-largo` | `.hud-ordem-completa` padding-left (160) | 0 |
+## Trocas de espaço (passo mais próximo da escala F3.0)
 
-**Fonte (13 → 4), só onde o `--fs-*` tem o mesmo valor:** 0.75rem → `--fs-xs` (92); 0.875rem → `--fs-sm` (87, 141,
-145, 158, 165); 1rem → `--fs-md` (77, 157); 1.25rem → `--fs-xl` (190). Deriva 0.
+| Linha | Seletor | Antes | Depois | Desvio |
+|--:|---|---|---|---|
+| 50 | `.arv-cabeca` | `gap: 0.2rem 0.75rem; padding: 0.15rem 0.5rem` | `minimo espaco` / `minimo grupo` | gap +0,8 px; padding vertical **+1,6 px** |
+| 53 | `.arv-cabeca .tec-voltar` | `padding: 0 0.3rem 0 0` | `0 minimo 0 0` | −0,8 px |
+| 58 | `.arv-numeros` | `gap: 0.75rem` | `espaco` | 0 |
+| 64 | `.arv-refazer/.arv-acender/.arv-via-voltar` | `padding: 0 0.8rem` | `0 espaco` | −0,8 px |
+| 73 | `.arv-aviso` | `padding: 0.6rem calc(var(--toque) + 1rem)` | `grupo calc(...)` | −1,6 px vertical |
+| 78 | `.arv-numeros` (≤26rem) | `gap: 0.4rem` | `compacto` | −0,4 px |
+| 91 | `.arv-zooms` | `gap: 0.35rem` | `compacto` | +0,4 px |
+| 193 | `.arv-dons-botao` | `gap: 0.45rem; padding: 0 0.9rem` | `grupo` / `0 amplo` | +0,8 / +1,6 px |
+| 196 | `.arv-dons-botao b` | `padding: 0.05rem 0.35rem` | `0.05rem compacto` | +0,4 px (0,05 fica) |
+| 241 | `.arv-papel` | `gap: 0.5rem; padding: 0.9rem 1rem 1rem` | `grupo` / `amplo amplo amplo` | topo +1,6 px |
+| 259 | `.arv-carta-topo` | `gap: 0.7rem` | `espaco` | +0,8 px |
+| 276 | `.arv-carta-numeros` | `gap: 0.2rem 1rem` | `minimo amplo` | +0,8 px |
+| 279 | `.arv-carta-numeros div` | `gap: 0.3rem` | `minimo` | −0,8 px |
+| 280 | `.arv-faltas` | `gap: 0.25rem` | `minimo` | 0 |
+| 281 | `.arv-faltas li` | `gap: 0.4rem` | `compacto` | −0,4 px |
+| 282 | `.arv-faltas b` | `padding-top: 0.15rem` | `minimo` | +1,6 px |
+| 288 | `.arv-via-sobre` | `gap: 0.45rem` | `grupo` | +0,8 px |
+| 293 | `.arv-dons-lista` | `gap: 0.9rem` | `amplo` | +1,6 px |
+| 294 | `.arv-dom-item` | `gap: 0.3rem` | `minimo` | −0,8 px |
+| 302 | `.arv-carta-acoes` | `gap: 0.5rem` | `grupo` | 0 |
+| 324 | `[data-arvore-cheia] .arv-cabeca` | `max(0.15rem, env(...))`, `max(0.5rem, env(...))`, `0.15rem` | `max(var(--espaco-minimo), env(...))`, `max(var(--espaco-grupo), env(...))`, `minimo` | igual à linha 50 (é ela na vista cheia) |
+| 328 | `[data-arvore-cheia] .arv-fechar` | `margin: 0 -0.25rem 0 0` | `0 calc(-1 * var(--espaco-minimo)) 0 0` | 0 |
 
-**Cor (16 → 14), só onde o `--fixo-*` é o mesmo hex:** `fill: #8c1c22` → `var(--fixo-carmim)` (80);
-`stroke: #1d160d` → `var(--fixo-noite)` (81). Deriva 0. A faixa do HUD é escura nos dois temas, então só serve a
-paleta fixa (`--fixo-*`); os tokens de tema (`--tinta`, `--ouro`…) virariam claros no tema claro.
+0,3 → mínimo e 0,4/0,35 → compacto, 0,45 → grupo, 0,15 → mínimo, 0,9 → amplo: os mesmos arredondamentos de #492/#493.
 
-**Raio (2 → 2):** nada muda (ver abaixo).
+## Literais que ficam (com motivo)
 
-## Literais que ficaram, com motivo (26)
+- `padding-block: 0.3em` (l. 57): em `em`, falso positivo F3.1; é a correção ARV2 (acento do "Á" dentro da caixa).
+- `padding: 0.05rem …` (l. 196), `margin: 0.1rem 0 0` (l. 267), `gap: 0.1rem` (l. 289): abaixo de 0,15rem, ajuste fino livre pela F3.0.
+- `calc(var(--toque) + 1rem)` (l. 73), `max(var(--espaco-minimo), env(...))` (l. 324), `calc(-1 * var(--espaco-minimo))` (l. 328): `var()` dentro de função, falso positivo F3.1 (o portão ainda não foi ajustado). O `1rem` do `calc` da l. 73 ficou como estava (regra da frente: `var()` em `calc()` não muda).
+- Posições (`top/left/right/bottom` 0,5–0,6rem, `--rolo`) não são medidas pelo portão e ficaram fora, como nas outras frentes.
+- **Cores das Vias e as `color-mix()` (11): intocadas (D4).** Nenhuma cor mudou: 0 diferenças em `color`/`fill`/`stroke` nos estilos computados.
 
-| Linha | Valor | Motivo |
+## Provas
+
+- **Estilos computados** (`comparar.py`, `comparacao.txt`): 15 vistas (3 telas × teia, carta acesa, carta bloqueada, dons, painel da Via), vista cheia nas 3, 42.702 nós, 640.530 propriedades. **371 mudaram, todas de espaço e todas as previstas na tabela** (≤ 1,6 px cada); 0 em cor, fonte e raio.
+- **Prints** antes/depois/lado a lado em `antes/`, `depois/`, `lado-a-lado/` (360×640, 412×892, 1366×768). Nada corta, quebra linha diferente ou sai da tela.
+- **Por que todo pixel da teia muda:** a faixa de cima passa de 48,8 para 52 px (padding 0,15 → 0,25rem, +1,6 px em cima e embaixo; o conteúdo já tem a altura do toque, 44 px). O palco fica 3,2 px mais baixo e o SVG reescala. Diferença visual pequena e explicada; é o caso "0,15 → 0,25" que a proposta da escala já marcou como risco.
+- **pytest focado** (Árvore, estáticos, CSP, peso): `tests/test_arvore*.py test_cota_estaticos.py test_csp_cartao.py test_csp_estilo.py test_peso_do_front.py test_contratos_contrapeso.py` → **246 passed**.
+- **Checadores de tela** (servidor falso, banco novo, semente nova por rodada), ramo × base `018e4621`:
+
+| Checador | Ramo | Base |
 |---|---|---|
-| 42, 125 | `margin: calc(-1 * var(--respiro, 1rem))` | Falso positivo da F3.1 (`var()` dentro de `calc()`). O resíduo que o #492 já previa |
-| 174 | `padding: … calc(var(--espaco-amplo) + env(safe-area-inset-bottom))` | Mesmo falso positivo: antes o aviso era o `1rem` literal, agora é o `calc()` com `var()`. O `1rem` virou token |
-| 69, 181 (2×), 201 | `1.25rem` (gap das barras no tablet, padding do menu lateral, margem do "Abandonar") | Equidistante de 1rem e 1,5rem: "intermediário sem passo perto" segue livre (comentário da escala em `styles.css`). Arredondar seria escolher 4 px para um lado; decisão da mesa |
-| 134, 200 | `font-size: 0.9375rem` (15 px) | Nenhum `--fs-*` igual. O mais perto é `--fs-base` 0,95rem (+0,2 px). Candidato para a mesa |
-| 155, 206 | `font-size: 1.3rem` | Nenhum `--fs-*` igual. O mais perto é `--fs-xl` 1,25rem (−0,8 px). Candidato para a mesa |
-| 44, 58, 76, 112, 153 | `color: #ecdfc4` | Nenhum `--fixo-*` igual (`--fixo-pergaminho` é `#eadfc4`, outro hex). `#ecdfc4` só existe como `--tinta` do tema escuro, e o HUD não segue tema |
-| 73, 87 | `color: #d4bb98` | Idem: só existe como `--tinta-suave` do tema escuro |
-| 91, 101; 80 (stroke) | `#e07a7f` | Idem: só existe como `--carmim` do tema escuro. A linha 91 também é fixada por `test_hud_missao.py` |
-| 103; 86 (fill e stroke) | `#cfa94a` | Idem: só existe como `--ouro` do tema escuro |
-| 102 | `color: #a9d79a` | `--fixo-verde-claro` é o mesmo hex, **mas** `test_medidas_e_cores_do_desenho` fixa o literal `.hud-delta[data-tipo="cura"] { color: #a9d79a; }`. Mudar o teste é mexer em outro arquivo (fora do escopo) e não vou enfraquecer um teste. Pode ir junto num PR que atualize o teste |
-| 152 | `border-radius: 50%` | Falso positivo da F3.1 (círculo do retrato) |
-| 185 | `border-radius: 999px` | Pílula da alça; não existe token de pílula. O plano manda conferir depois do #455/#460 (A79), sem duplicar |
+| `checar-arvore` | 93 OK, 0 falha | 11 OK, **4 falhas** (instável: teia não pronta em 360×640) |
+| `checar-arvore-centro` | 19 OK | 19 OK |
+| `checar-arvore-responsiva` | 516/517 na 1ª; **517/517 em mais duas rodadas** | 517/517 |
+| `checar-arvore-sem-via` | 26 OK | 26 OK |
 
-Fora do contador e sem mudança: hex dentro de propriedades abreviadas (`background: #1d160d`, `border-bottom: 1px solid
-#3a2f22`…) e o `+ 0.5rem` do `scroll-padding-top` (21). A config só olha as propriedades longas da lista, e mexer
-nelas sairia da medição. Fica para a catraca da F5, se a mesa quiser.
+  As falhas únicas (1 no ramo, 4 na base) não se repetem e trocam de lado: a da responsiva foi "4/10 emblemas"
+  (o `data-emblema` só aparece quando a imagem da Via carrega). Nenhuma toca espaço.
+- **Peso:** primeira tela inalterada (o `arvore.css` só baixa quando a teia abre; `test_peso_do_front` verde). O
+  próprio `arvore.css` servido minificado: 22.405 → 22.837 B (+432), gzip 4.535 → 4.560 B (**+25 B**).
 
-## Provas (tudo em `~/workspace/orquestracao-claude/f3-hud-provas/`)
+## Divergências (nomeadas)
 
-- **Stylelint** (`ferramentas/stylelint-tokens.config.cjs`, cópia exata da config da casa; `ferramentas/contar.sh`):
-  `stylelint-antes.txt` 68 {espaço 37, cor 16, raio 2, fonte 13} → `stylelint-depois.txt` 26 {espaço 6, cor 14,
-  raio 2, fonte 4}.
-- **Prints** antes/depois: `antes/` e `depois/`, 45 cada. Solo (normal, crítico, combate, diálogo, menu "⋯", sem
-  turnos, opções de turnos) e mesa em grupo (normal, menu) em 360×640, 412×892, 768×1024, 1024×768 e **1366×768**.
-  Gerados pelo `scripts/ux/checar-hud-missao.mjs` da casa (servidor falso `RPG_LLM_FAKE=1`, porta 18821, Chrome
-  chromium-1243): **229 OK, 0 FALHA nos dois lados**. Diferença de pixels: `comparacao.txt` e máscaras em `diferencas/`.
-- **Medição A‑B‑A** (`ferramentas/medir-ab.mjs`, a cópia do checador, que em cada print troca só o `hud-missao.css`
-  na mesma página: depois → antes → depois, e lê a caixa de todo nó `.hud-*` e dos painéis): 45 estados,
-  `ab/ab.json` e `ab-analise.txt`. **Deriva máxima 4,9 px**. O que se mexe:
-  - `.hud-delta` 3,2 px mais largo (padding 0,15→0,25rem dos dois lados). Fica invisível fora do "−17 PV".
-  - `.hud-iniciativa` 3,2 px mais estreito (2 vãos de 0,6→0,5rem), e o "Ordem" anda 3,2 px.
-  - Menu "⋯": cada título de seção ganha 1,6 px (0,15→0,25rem). Somados, 3,2 px (solo, 2 seções) e 4,9 px (mesa,
-    3 seções) nos itens de baixo, dentro do painel que rola. Nenhum alvo de toque muda de tamanho (44 px).
-  - Faixa contextual e barras do HUD: ±0,4 a 1,6 px. A altura do HUD (56/64/68 px) não muda.
-  - 13 estados tiveram nó instável (A ≠ A', o pulso do crítico e a animação do delta). Esses nós ficaram fora da
-    comparação.
-- **Testes focados**: os 66 arquivos de `tests/` que leem CSS (`test_hud_missao`, `test_paleta_fixa`,
-  `test_peso_do_front`, `test_mesa_espelho_topo`, `test_ux*`, …): **616 passed**. `node --test
-  tests/js/hud-missao.test.mjs`: 5/5. ruff não se aplica (só CSS).
-- **Checadores da vizinhança** (servidor falso com `CHARACTERS_FREE=3`, logs em `logs/`):
-  | Checador | Resultado |
-  |---|---|
-  | `checar-hud-missao` | 229 OK, 0 FALHA (antes e depois) |
-  | `checar-mesa-topo` | 117 OK, 0 FALHA |
-  | `checar-hud` | 122 OK, 0 FALHA |
-  | `checar-tablet` | 798 OK, 23 FALHA. **Com o `hud-missao.css` da main, no mesmo servidor, as mesmas 23** (`logs/checar-tablet-main.log`): Perfil "Retrato e corpo" 40 px, filtros da Loja 37 px, `chip-escolha` do Treino 37 px, "Regras: SRD" da Loja 40 px, `arv-dons-botao` coberto na Árvore. Nenhuma é tela de missão. Já falhavam na main |
-- **Peso**: a primeira tela não muda: **243.588 B gzip (237,9 KB ≤ 240)**, e o `hud-missao.css` não entra nela
-  (`test_hud_fora_da_primeira_tela`). O próprio arquivo, que baixa à parte ao entrar na missão: 3.043 → 3.087 B
-  (minificado + gzip, +44 B; `var(--espaco-…)` é mais comprido que `0.5rem`).
-- Sem pin para trocar: `app/estaticos.py` troca o `?v=` pelo hash do conteúdo (como no #492/#493).
-
-## Divergências e notas
-
-1. **Sequência (cartão 105):** o plano dizia "hud-missao.css depois do cartão 105 (mesmo arquivo)". O 105 segue na
-   fila como DESENHO não implementado; a ordem de hoje é fechar o anti-IA, então a migração vai agora e o **105
-   rebaseia sobre ela** quando sair. Os conflitos devem ser só de valor (literal → `var()`), linha a linha.
-2. **Protocolo, por ordem do Caju:** sem `docs/fases/fase-*.md` e sem marcar `docs/mapa-do-que-falta.md` ("NÃO toque
-   em nenhum outro arquivo"). O checkpoint vivo foi este RESUMO. Se a mesa quiser o item marcado no mapa, é uma linha
-   no PR.
-3. **"2 cores?" do pedido:** a medição tem **2 raios e 16 cores** (o plano lista Espaço, Raio, Cor e Fonte). Coincide
-   que só **2 cores** podiam migrar sem mudar o visual nem o teste.
-4. **`#a9d79a` → `--fixo-verde-claro`** ficou de fora só por causa do teste que fixa o literal (ver tabela).
-5. **Candidatos para a mesa decidir** (cada um é um número numa linha): `1.25rem` (3×, para 1rem ou 1,5rem),
-   `0.9375rem` → `--fs-base` (+0,2 px), `1.3rem` → `--fs-xl` (−0,8 px), e se `#ecdfc4`/`#d4bb98`/`#e07a7f`/`#cfa94a`
-   ganham `--fixo-*` (token novo, fora desta frente). Com tudo isso, o arquivo cairia para os 5 falsos positivos da F3.1.
-6. A máquina estava carregada (load até 9, 0,5 GB livres): a 1ª e a 2ª rodada da medição A‑B‑A caíram com "Page
-   crashed" no `goto`. A 3ª, com `--disable-dev-shm-usage` só na cópia de medição, rodou inteira. Nenhuma asserção
-   falhou em nenhuma rodada.
+1. **O peso do arquivo sobe +25 B gzip.** `var(--espaco-compacto)` é mais longo que `0.35rem`; não há como migrar para
+   token e encolher o texto. A primeira tela não muda. As frentes #492/#493 tiveram o mesmo efeito.
+2. **A faixa de controles fica 3,2 px mais alta** (48,8 → 52 px), na faixa que o QA do Erick pediu "fina" (22/12).
+   Segue a regra da escala (0,15 → mínimo, como no #492). Se a mesa preferir a faixa como era, é uma exceção
+   documentada de uma linha (l. 50 e l. 324 de volta a 0,15rem) — não mexi sem a decisão.
+3. **Contagem diferente do plano** (50 hoje × 49 no plano; 28 de espaço × 32): o arquivo mudou com #433/#464/ARV1/ARV2.
+4. **Pin `?v=6` do `arvore.css` não subiu:** o servidor troca o `?v=` pelo hash do conteúdo, e
+   `test_arvore_cor_sangue` fixa o `?v=6`.
+5. **Ambiente:** a 1ª rodada dos checadores caiu com o `/tmp` (tmpfs de 512 MB, compartilhado) cheio. Refiz tudo
+   com banco, worktree da base e TMPDIR em `f3-arvore-provas/`; só os números dessa segunda rodada valem.
