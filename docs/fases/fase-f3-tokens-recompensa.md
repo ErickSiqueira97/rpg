@@ -25,6 +25,8 @@ Sem push e sem PR: a mesa publica. Provas em `~/workspace/orquestracao-claude/f3
 - [x] Passo 3: migração do espaço: `dc2bee0a` (19 valores, 14 declarações).
 - [x] Passo 4: cores S23 nos tokens das raridades do jogo (E1/Mochila): `65e80617`.
 - [x] Passo 5: stylelint **24 → 0**; 18 prints "depois" + lado a lado; 504/7.068 propriedades mudaram (396 espaço, 108 cor), todas previstas.
-- [ ] Passo 6: pytest focado (recompensa + vizinhança da pós-partida) e peso da primeira tela. Peso medido: o
-  recompensa.css não está na primeira tela; o arquivo vai de 1.353 → 1.417 B gzip (+64). Pytest rodando.
-- [ ] Passo 7: `RESUMO.md`.
+- [ ] Passo 6: peso: o recompensa.css não está na primeira tela; o arquivo vai de 1.353 → 1.417 B gzip (+64).
+  Estáticos (frente_c, peso, cota, CSP, paleta, contrapeso): **44 passed** (`logs/pytest-estaticos.log`). Vizinhança
+  (liga ×4, emblemas, xp_teto, aventura_tela) rodando em `logs/pytest-vizinhanca.log` (a 1ª rodada com tudo junto
+  passou de 20 min e foi parada pelo limite de tempo do terminal, sem resultado).
+- [x] Passo 7: `RESUMO.md` (falta só o número da vizinhança).
