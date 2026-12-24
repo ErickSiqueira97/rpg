@@ -8,9 +8,10 @@ Provas em `~/workspace/orquestracao-claude/f3-admin-provas/`.
 ## Checkpoint
 
 - [x] 1. Stylelint antes: 91 (82 espaço, 5 raio, 2 cor, 2 fonte), igual à medição do plano. `stylelint-antes.txt`.
-- [ ] 2. Prints antes (login e painel, 360×640, 412×892, 1366×768, servidor falso).
-- [ ] 3. Migração no CSS (espaço, fonte, raio, cor), em commits pequenos.
-- [ ] 4. Stylelint depois.
+- [ ] 2. Prints antes (login e painel, 360×640, 412×892, 1366×768, servidor falso). Feitos junto com o 5, na mesma
+  página, trocando só o `admin.css` (antes = `ferramentas/admin-antes.css`, a cópia da base).
+- [x] 3. Migração no CSS: `51bb7f14` espaço (104 valores), fonte (família), `179445dd` cor S40. Raio: nada muda.
+- [x] 4. Stylelint depois: 14 (espaço 8, raio 5, fonte 1, cor 0). `stylelint-depois.txt`.
 - [ ] 5. Prints depois e diferença de pixels.
 - [ ] 6. Testes focados (admin.css + vizinhança) e peso.
 - [ ] 7. RESUMO final.
