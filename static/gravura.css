@@ -2452,7 +2452,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 /* Selo do ataque inimigo: acerto dele em vermelho, erro dele em verde tracejado. */
 .mesa-placar-selo[data-tom="sucesso"][data-lado="inimigo"] { color: var(--fixo-rubro); border-style: solid; }
 .mesa-placar-selo[data-tom="falha"][data-lado="inimigo"] { color: var(--fixo-verde-mata); border-style: dashed; box-shadow: none; }
-.mesa-placar-selo[data-tom="critico"][data-lado="inimigo"] { color: #f0c66b; background: #5a0f12; border-color: #8a6420; }
+.mesa-placar-selo[data-tom="critico"][data-lado="inimigo"] { color: #f0c66b; background: #5a0f12; border-color: var(--fixo-ocre); }
 .mesa-jogo-placar-item .mesa-jogo-resumo { margin: var(--espaco-minimo) 0; }
 .mesa-placar-soma { font: 600 var(--fs-lg)/1 var(--texto, serif); color: var(--tinta, var(--fixo-tinta)); font-variant-numeric: lining-nums; white-space: nowrap; }
 .mesa-placar-dano { font: 600 var(--fs-base)/1 var(--texto, serif); color: var(--carmim, var(--fixo-carmim)); }
