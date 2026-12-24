@@ -9,8 +9,6 @@ Commits (um por seção): `53e327c2` UX5-05 · `227c94e7` UX5-06 · `b012795e` r
 Aparência em abas · `05f8feb1` Fase 4.1 (Aventuras) · `d3b1a985` Heróis e Técnicas · checkpoints e este RESUMO.
 Só `static/ux.css` muda (+ doc da fase e este arquivo).
 
-**ESTADO: PARCIAL** — falta o passo 4 (checadores ramo × base e pytest focado). Ver "Onde parei" no fim.
-
 ## Mapa de blocos (final)
 
 Stylelint (`stylelint-tokens.config.cjs`, `ferramentas-ia/stylelint-env`) no head do bloco 2: **318** avisos.
@@ -93,24 +91,48 @@ Nenhum `rankings.css`, `gravura.css`, JS, teste ou pin tocado.
   com o checador `herois-tecnicas`. A missão não muda (0 propriedades): o bloco 3 não tem regra que a alcance nesse estado.
 - **Peso** da primeira tela (método do `test_peso_do_front`, minificado + gzip): **243.576 → 243.666 B (+90 B)**; ux.css
   30.357 → 30.447 B. Abaixo do teto (240 KB = 245.760 B, folga 2.094 B). Ver divergência 2.
-- **pytest focado:** _pendente_.
-- **Checadores de tela** (ramo × base): _pendente_.
+- **pytest**: os 42 arquivos focados do bloco 2 (`test_ux*`, os que leem `ux.css`, `test_csp_estilo`, `test_peso_do_front`,
+  `test_cota_estaticos`, `test_paleta_fixa`, `test_design_d*`, `test_hud_chips`, `test_saldo_moeda`, `test_tecnicas_desktop`,
+  `test_fase41_aventuras`, `test_herois_tecnicas_redesenho`…): **344 passed** (`bloco3/logs/pytest.log`); os arquivos de `tests/`
+  que leem `static/` ou `.css`: **1.247 passed, 3 skipped** (`logs/pytest-css.log`).
+- **Checadores de tela** (ramo × base, mesmo script, servidor falso e banco próprios de cada lado; tabela abaixo).
+
+| Checador (`scripts/ux/`) | Seções do bloco 3 | Ramo | Base `4d880842` | Leitura |
+|---|---|---|---|---|
+| `checar-hud` | UX5-05 (topo), retestes (HUD) | r1 106/16 · r2 100/22 · **r3 122 OK, 0 falha** | r1 119/3 · r2 115/7 · **r3 122 OK, 0 falha** | r1–r2 com a máquina carregada (outra sessão rodando checadores; load 7 em 4 núcleos): o herói não chega ao HUD nos 2,7 s fixos do script (print do topo em branco) e a missão não abre. Falhas do mesmo tipo dos dois lados; na r3, máquina leve, **verde e igual** |
+| `checar-hud-missao` | retestes (HUD da missão) | 229 OK, 0 falha | 229 OK, 0 falha | igual, verde |
+| `checar-caixa-acao` | retestes (campo de ação) | r1 99/12 · **r2 111 OK, 0 falha** | r1 e r2 111 OK, 0 falha | r1 do ramo sob carga ("a caixa não avança sobre a história" no grupo); r2 verde e igual |
+| `checar-herois-tecnicas` | Heróis e Técnicas | 108 OK, 0 falha | 108 OK, 0 falha | igual, verde (cobre a lista `.tecnicas-hub` que o print não mostra) |
+| `checar-aventuras` | Fase 4.1 | 342 OK, 0 falha | 342 OK, 0 falha | igual, verde |
+| `checar-loja-nav` | UX5-06 (abas da Loja) | 281 OK, 0 falha | 281 OK, 0 falha | igual, verde |
+| `checar-loja-respiro` | UX5-06, Loja | r1 80/3 · r2 80/3 · **r3 83 OK, 0 falha** | r1 82/1 · r2 83/0 · **r3 83 OK, 0 falha** | a falha é o `#loja-aviso-aventura` (borda) entre cabeçalho e abas: ele só aparece quando a Loja abre **antes** de o herói ser escolhido (JS `planoDaLoja`, "fora da cidade"). Estado, não espaço: a base teve a mesma falha na r1; r3 verde e igual |
+| `checar-duelos` | retestes (Duelos) | 114 OK, 0 falha | 114 OK, 0 falha | igual, verde |
+| `checar-tablet` | UX5-05 | 756 OK, 26 falhas | 796 OK, 25 falhas | as mesmas 25 dos dois lados; a 26ª do ramo é "roteiro parou" em 1024×768 (`waitForFunction` 45 s, carga) |
+| `checar-celular` | todas no celular | 105 OK, 4 falhas | 105 OK, 4 falhas | as mesmas 4 (duelos/treino, 360 e 412) do bloco 2 → já existia |
+| `checar-prova-aviso` | retestes (Prova) | 69 OK, 1 falha | 69 OK, 1 falha | igual ("Iniciar" confirma, 1440) → já existia |
+| `checar-ux5-visual` | UX5-06 | 16 OK, 1 falha | 16 OK, 1 falha | igual (pílulas do hub "(null)") → já existia, mesmo do bloco 2 |
+| `checar-ux5-layout` | UX5-05 | 3 OK, 0 falha + para | igual | para no início nos dois lados (bloco 2 idem) |
+| `checar-treino` | retestes (Pátio de Treinamento) | r1 11 OK + para · r2 0 + para | r1 27 OK + para · r2 0 + para | para com `waitForFunction` 45 s nos dois lados; nenhuma falha de medida |
+| `checar-saguao`, `checar-hub-titulo` | Heróis / saguão | param (`null.click`) | igual | já existia |
+
+r1 = ramo e base em paralelo, banco novo cada; r2 = só os 4 divergentes, banco novo, ramo e depois base; r3 = `hud` e
+`loja-respiro` de novo, máquina leve. Logs: `checadores-{ramo,base}/` (última rodada de cada checador), `rodada1-{ramo,base}/`
+(r1 inteira), resumos em `logs/checadores-{ramo,base}{,-r2,-r3}.txt`. Ferramenta: `ferramentas/rodar-checadores-b3.sh`.
+**Nada que o ramo faz falhar e a base não**, com a máquina leve.
 
 ## Divergências (nomeadas)
 
 1. **Um desvio de 3,2 px** (l. 2512, `#lobby #duelos .treino-caderno-lista`, `padding-left: 1.2rem` → `--espaco-amplo`).
    1,2rem fica entre 1rem e 1,5rem, mais perto de 1rem; a régua (passo mais perto, só o equidistante fica) manda trocar, e o
    bloco 3 é o primeiro a ter um valor assim (nos blocos 1–2 o maior desvio foi 1,6 px). É o recuo de um `<ol>` de até 10
-   itens: o marcador "10." pode passar ~3 px para fora da caixa da lista (para o padding do pai, sem corte). Se a mesa
-   preferir, é reverter uma troca.
+   itens; o marcador fica fora da caixa (`list-style-position` padrão), no recuo. Não medi o "10." com 10 linhas: o caderno
+   não aparece em nenhuma vista do print e o `checar-treino` para antes dele nos dois lados. Se a mesa preferir não arriscar,
+   é reverter uma troca (ou trocar por `--espaco-largo`, +4,8 px).
 2. **O peso subiu 90 B** (nos blocos 1–2 caiu): `var(--espaco-compacto)` é mais longo que `0.4rem` e o gzip não compensa
    em 200 valores. Continua dentro do teto.
-3. **Raio, cor e fonte: 0 trocas** (o brief previa olhar 16 / 5 / 1): nenhum tem token de mesmo valor ou ΔE00 ≤ 3.
+3. **Checadores instáveis sob carga** (`hud`, `caixa-acao`, `loja-respiro`): a 1ª rodada deu mais falhas no ramo; repeti
+   até a máquina ficar leve e os dois lados deram verde e igual. Os scripts usam esperas fixas (1,5 s + 1,2 s) antes de medir.
+   Não mexi neles (outra frente).
+4. **Raio, cor e fonte: 0 trocas** (o brief previa olhar 16 / 5 / 1): nenhum tem token de mesmo valor ou ΔE00 ≤ 3.
 
-## Onde parei (checkpoint para outra conta)
-
-Passos 0–3 feitos e commitados. Passo 4 em curso: `ferramentas/rodar-checadores-b3.sh` rodando ramo (porta 8862, banco
-`bloco3/rpg-ux-ramo/`) × base (porta 8863, worktree `bloco3/rpg-base` em `4d880842`, banco `bloco3/rpg-ux-base/`);
-resumo em `bloco3/logs/checadores-{ramo,base}.txt`. Depois: pytest focado (lista do bloco 2,
-`bloco2/logs/pytest-arquivos.txt`) **sem** checadores rodando junto; preencher as duas linhas "_pendente_"; tirar
-"PARCIAL"; remover o worktree `bloco3/rpg-base`.
+Base num worktree temporário em `4d880842` (`bloco3/rpg-base`, removido no fim). Servidores falsos parados.

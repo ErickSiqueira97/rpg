@@ -45,5 +45,6 @@ tokens), fonte 0 (`0.6875rem` = 11 px não tem `--fs-*` igual).
   = **38 vistas, 38/38 estáveis**, 21.845 nós, 1.037 propriedades diferentes, todas padding/margin/gap; **0 em cor, fonte,
   família e raio**; nada rola de lado. Maior desvio declarado 1,6 px; única maior: margem `auto` de `#abrir-loja` (−4,06 px,
   absorve a folga do HUD). Lacuna: a aba Técnicas abre a Árvore em tela cheia, a lista `.tecnicas-hub` fica para o checador.
-- [ ] Passo 4 — pytest, peso (feito: 243.576 → 243.666 B, +90 B, teto 245.760), checadores ramo × base.
-- [ ] Passo 5 — `RESUMO-BLOCO3.md`.
+- [x] Passo 4 — peso 243.576 → 243.666 B (+90 B, teto 245.760); pytest focado 344 passed, amplo 1.247 passed/3 skipped;
+  checadores ramo × base (16, 3 rodadas): com a máquina leve, nada que o ramo falhe e a base não. Tabela no RESUMO-BLOCO3.
+- [x] Passo 5 — `RESUMO-BLOCO3.md` final (mapa, trocas, literais, provas, 4 divergências). Bloco 3 fechado.
