@@ -1183,7 +1183,7 @@ body:has(#lobby:not([hidden])) > .barra-superior { display: flex; flex-wrap: now
 body:has(#lobby:not([hidden])) > .barra-superior > :is(.botao-loja, .aparencia) { margin: 0; }
 body > .barra-superior .botao-loja,
 body > .barra-superior .aparencia > summary {
-  display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--botao-altura); margin: 0; padding: 0 0.15rem;
+  display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: var(--botao-altura); margin: 0; padding: 0 var(--espaco-minimo);
   border: 0; background: transparent; color: var(--tinta-suave); white-space: nowrap;
   font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.02em; text-transform: none;
 }
@@ -1196,7 +1196,7 @@ body > .barra-superior .aparencia > summary::before {
 
 /* Topo do lobby: Perfil, Sair e Changelog no padrão secundário, mesma altura e largura; o título inteiro. */
 #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) {
-  display: inline-flex; align-items: center; justify-content: center; min-height: var(--botao-altura); margin: 0; padding: 0 0.8rem;
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--botao-altura); margin: 0; padding: 0 var(--espaco);
   border: 1px solid var(--carmim); border-radius: var(--botao-raio); background: transparent; color: var(--carmim);
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
   font: 400 var(--fs-base)/1.1 var(--titulo); letter-spacing: 0.04em; text-decoration: none; white-space: nowrap;
@@ -1209,7 +1209,7 @@ body > .barra-superior .aparencia > summary::before {
   #lobby .topo #sair { grid-column: 2; grid-row: 2; }
   #lobby .topo > a[href="/changelog"] { grid-column: 3; grid-row: 2; font-size: var(--fs-base); }
   #lobby .topo #meta { grid-column: 1 / -1; grid-row: 3; }
-  #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) { width: 100%; padding: 0 0.3rem; }
+  #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) { width: 100%; padding: 0 var(--espaco-minimo); }
 }
 
 /* Ações pendentes: o título inteiro (quebra linha em vez de reticências); barra e botão na mesma largura. */
@@ -1247,7 +1247,7 @@ body > .barra-superior .aparencia > summary::before {
   #lobby .lobby-abas [role="tab"] { position: relative; }
   #lobby .lobby-abas .contador {
     position: absolute; top: 0.2rem; left: 50%; transform: translateX(0.3rem); display: grid; place-items: center;
-    min-width: 1.15rem; height: 1.15rem; padding: 0 0.2rem; border-radius: 999px; box-sizing: border-box;
+    min-width: 1.15rem; height: 1.15rem; padding: 0 var(--espaco-minimo); border-radius: 999px; box-sizing: border-box;
     font: 600 var(--fs-xs)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums;
   }
 }
@@ -1259,7 +1259,7 @@ body > .barra-superior .aparencia > summary::before {
 #lobby .inventario .inv-celula { align-content: center; }
 #lobby .inventario .inv-celula-nome { width: 100%; }
 /* Espaços do boneco: mesma altura, ícone e rótulo centralizados, nome em até duas linhas e inteiro no detalhe. */
-#cidade-inventario .inv-palco .inv-espaco { display: grid; justify-items: center; align-content: center; gap: 0.2rem; box-sizing: border-box; }
+#cidade-inventario .inv-palco .inv-espaco { display: grid; justify-items: center; align-content: center; gap: var(--espaco-minimo); box-sizing: border-box; }
 #cidade-inventario .inv-palco .inv-espaco-rotulo { min-width: 0; max-width: 100%; white-space: normal; overflow: hidden; overflow-wrap: anywhere; hyphens: none; line-height: 1.1; max-height: 2.2em; }
 #cidade-inventario .inv-detalhes .inv-det-nome { overflow-wrap: anywhere; }
 @media (max-width: 40rem) {
@@ -1281,7 +1281,7 @@ body > .barra-superior .aparencia > summary::before {
 #ficha .colofao { display: flex; flex-wrap: nowrap; align-items: stretch; gap: var(--espaco-grupo); }
 #ficha .colofao #fechar-ficha { display: none; }
 #ficha .colofao > :is(#criar-rapido, #confirmar-ficha, #etapa-voltar):not([hidden]) {
-  flex: 1 1 0; min-width: 0; min-height: var(--botao-altura); margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--botao-raio);
+  flex: 1 1 0; min-width: 0; min-height: var(--botao-altura); margin: 0; padding: var(--espaco-compacto) var(--espaco-grupo); border-radius: var(--botao-raio);
   display: inline-flex; align-items: center; justify-content: center; text-align: center;
   font: 400 var(--fs-md)/1.15 var(--titulo); letter-spacing: 0.04em; text-transform: none;
 }
