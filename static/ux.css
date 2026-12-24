@@ -728,32 +728,32 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
    UX-4: telas secundárias (Login, Loja, Perfil, Feedback, Aparência, Ficha, Changelog)
    ===================================================================== */
 /* Login: botão cheio, contador do usuário no lugar da regra em 2 linhas, "Esqueci a senha". */
-#auth #auth-form .auth-enviar-cheio { display: block; width: 100%; min-height: var(--toque-fino, 3rem); margin-top: 0.6rem; }
-#auth .auth-ajuda-linha:not([hidden]) { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin: 0.25rem 0 0; }
+#auth #auth-form .auth-enviar-cheio { display: block; width: 100%; min-height: var(--toque-fino, 3rem); margin-top: var(--espaco-grupo); }
+#auth .auth-ajuda-linha:not([hidden]) { display: flex; justify-content: space-between; align-items: baseline; gap: var(--espaco); margin: var(--espaco-minimo) 0 0; }
 #auth .auth-ajuda-linha .auth-ajuda { margin: 0; }
 #auth .usuario-contador { flex: none; font: 400 var(--fs-min)/1 var(--texto); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
 #auth .usuario-contador[data-erro="true"] { color: var(--carmim); }
-#auth .auth-esqueci { margin: 0.4rem 0 0; }
+#auth .auth-esqueci { margin: var(--espaco-compacto) 0 0; }
 #auth .auth-esqueci > summary { display: inline-flex; align-items: center; min-height: var(--toque); cursor: pointer; list-style: none; color: var(--carmim); font: italic var(--fs-base)/1.2 var(--titulo-italico, var(--texto)); text-decoration: underline; text-underline-offset: 0.2em; }
 #auth .auth-esqueci > summary::-webkit-details-marker { display: none; }
 .gravura#auth .auth-esqueci > summary::before { content: none; display: none; }
-#auth .auth-esqueci > p { margin: 0.2rem 0 0.4rem; font-size: var(--fs-base); color: var(--tinta-suave); }
+#auth .auth-esqueci > p { margin: var(--espaco-minimo) 0 var(--espaco-compacto); font-size: var(--fs-base); color: var(--tinta-suave); }
 /* No celular os botões da comunidade vão para o fluxo, abaixo do formulário: fixos, cobriam o campo de senha. */
 @media (max-width: 40rem) {
-  #auth .auth-comunidade { position: static; display: flex; justify-content: center; gap: 0.6rem; margin: 1.2rem 0 0.4rem; }
-  body:has(#auth:not([hidden])) > footer { padding-bottom: 1rem; }
+  #auth .auth-comunidade { position: static; display: flex; justify-content: center; gap: var(--espaco-grupo); margin: var(--espaco-amplo) 0 var(--espaco-compacto); }
+  body:has(#auth:not([hidden])) > footer { padding-bottom: var(--espaco-amplo); }
 }
 /* Rodapé SRD: um link "Licença SRD" que abre o crédito completo, em vez de 3 linhas em toda tela. */
 /* A Loja integrada já apresenta estes mesmos créditos no fim da vitrine. */
 body:has(#lobby > #loja-dialog[open][data-modo="tela"]) > footer > .credito-srd-dobra { display: none; }
-footer .credito-srd-dobra { margin: 1rem 0 0.4rem; }
+footer .credito-srd-dobra { margin: var(--espaco-amplo) 0 var(--espaco-compacto); }
 /* A mesma dobra dentro da Loja e do Bestiário (SRD 5.2.1, Etapa 0): os diálogos cobrem o rodapé da página. */
-.credito-srd-local { margin: 1rem 0 0.2rem; }
+.credito-srd-local { margin: var(--espaco-amplo) 0 var(--espaco-minimo); }
 .credito-srd-local .credito-srd { font-size: var(--fs-min); line-height: 1.45; color: var(--tinta-suave); }
 footer .credito-srd-dobra > summary, .credito-srd-local > summary { display: inline-flex; align-items: center; min-height: var(--toque); cursor: pointer; list-style: none; color: var(--tinta-suave); font-size: var(--fs-min); text-decoration: underline; text-underline-offset: 0.2em; }
 footer .credito-srd-dobra > summary::-webkit-details-marker, .credito-srd-local > summary::-webkit-details-marker { display: none; }
 footer .credito-srd-dobra > summary::before, .credito-srd-local > summary::before { content: none !important; display: none !important; }
-footer .credito-srd-dobra .credito-srd, .credito-srd-local .credito-srd { margin-top: 0.3rem; }
+footer .credito-srd-dobra .credito-srd, .credito-srd-local .credito-srd { margin-top: var(--espaco-minimo); }
 /* Licença no fim da página, à direita (relato do testador, 22/12): fixo no canto, o link cobria o
    cartão de criar conta e o "Pausar" da mesa. Agora mora no fluxo, depois do conteúdo, e nada passa
    por cima dele. Em página curta, o sticky o empurra até o pé da tela (o body tem a altura dela).
@@ -762,7 +762,7 @@ footer .credito-srd-dobra .credito-srd, .credito-srd-local .credito-srd { margin
 body { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 body > footer {
   position: sticky; top: 100vh; z-index: 1;
-  margin-top: 1rem; padding: 0; border-top: 0; text-align: right;
+  margin-top: var(--espaco-amplo); padding: 0; border-top: 0; text-align: right;
 }
 /* Com a cartela aberta, acima do conteúdo e ainda abaixo das barras fixas do celular (z-index 40). */
 body > footer:has(> .credito-srd-dobra[open]) { z-index: 39; }
@@ -771,7 +771,7 @@ footer .credito-srd-dobra { position: relative; margin: 0; }
 footer .credito-srd-dobra[open] .credito-srd {
   position: absolute; right: 0; bottom: calc(100% + 0.4rem); width: min(26rem, calc(100vw - 2rem));
   box-sizing: border-box;
-  margin: 0; padding: 0.8rem 0.9rem; text-align: left;
+  margin: 0; padding: var(--espaco) var(--espaco-amplo); text-align: left;
   background-color: var(--papel); background-image: var(--grao);
   border: 1px solid var(--filete); box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 35%);
 }
@@ -780,9 +780,9 @@ footer .credito-srd-dobra[open] .credito-srd {
    21/12/2026; antes ele empurrava o site pela altura do painel e a página "descendo" era o defeito). */
 html:has(.barra-superior .aparencia[open]), html:has(.barra-superior .aparencia[open]) body { overflow: hidden; }
 .aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: 0.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; }
-.aparencia-painel .chips-escolha { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.aparencia-painel .chips-escolha { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); }
 .aparencia-painel .chip-escolha {
-  display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--toque); margin: 0; padding: 0.2rem 0.8rem;
+  display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco);
   border: 1px solid var(--filete); border-radius: 999px; background: transparent; color: var(--tinta);
   font: 400 var(--fs-base)/1.2 var(--texto); text-transform: none; letter-spacing: 0; cursor: pointer;
 }
@@ -797,17 +797,17 @@ html:has(.barra-superior .aparencia[open]), html:has(.barra-superior .aparencia[
 dialog.loja[open] .loja-abas, dialog.loja[open] .loja-abas[data-continua-dir="true"], dialog.loja[open] .loja-abas[data-continua-esq="true"] {
   display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
 }
-dialog.loja[open] .loja-abas [role=tab] { flex: none; white-space: nowrap; min-height: var(--toque); padding: 0 0.8rem; }
-dialog.loja #mesa-filtros { display: flex; flex-wrap: nowrap; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.2rem;
+dialog.loja[open] .loja-abas [role=tab] { flex: none; white-space: nowrap; min-height: var(--toque); padding: 0 var(--espaco); }
+dialog.loja #mesa-filtros { display: flex; flex-wrap: nowrap; gap: var(--espaco-compacto); overflow-x: auto; scrollbar-width: none; padding-bottom: var(--espaco-minimo);
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
 dialog.loja #mesa-filtros::-webkit-scrollbar { display: none; }
-dialog.loja #mesa-filtros > .loja-filtro { flex: none; min-height: var(--toque); border-radius: 999px; padding: 0 0.9rem; white-space: nowrap; }
+dialog.loja #mesa-filtros > .loja-filtro { flex: none; min-height: var(--toque); border-radius: 999px; padding: 0 var(--espaco-amplo); white-space: nowrap; }
 dialog.loja .loja-cartao { position: relative; }
 dialog.loja .loja-cartao .loja-miniatura { height: 8.5rem; }
 dialog.loja .loja-cartao .loja-d20 { width: 5.6rem; height: 5.6rem; }
 dialog.loja .loja-cartao .loja-miniatura-mesa .loja-d20 { width: 4rem; height: 4rem; }
 dialog.loja .loja-cartao-selo {
-  position: absolute; z-index: 1; top: 1.2rem; right: 1.2rem; padding: 0.15rem 0.6rem; border-radius: 999px;
+  position: absolute; z-index: 1; top: 1.2rem; right: 1.2rem; padding: var(--espaco-minimo) var(--espaco-grupo); border-radius: 999px;
   background: var(--papel); border: 1px solid var(--ouro); color: var(--tinta); text-transform: none; letter-spacing: 0; font: 600 var(--fs-sm)/1.3 var(--texto);
 }
 dialog.loja .loja-cartao[data-em-uso="true"] .loja-cartao-selo { border-color: var(--carmim); color: var(--carmim); }
@@ -818,23 +818,23 @@ dialog.loja .loja-cartao-falta { flex-basis: 100%; text-align: right; color: var
 dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: flex-start; }
 /* Runas: busca, ordem e "Mais filtros" na mesma linha; tipos numa linha que rola. */
 .gravura .loja-mais-filtros { position: relative; }
-.gravura .loja-mais-filtros > summary { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 0.8rem; border: 1px solid var(--filete); cursor: pointer; list-style: none; white-space: nowrap; }
+.gravura .loja-mais-filtros > summary { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 var(--espaco); border: 1px solid var(--filete); cursor: pointer; list-style: none; white-space: nowrap; }
 .gravura .loja-mais-filtros > summary::-webkit-details-marker { display: none; }
 .gravura .loja-mais-filtros > summary::before { content: none !important; display: none !important; }
-.gravura .loja-mais-filtros[open] > .loja-linha { margin-top: 0.4rem; }
+.gravura .loja-mais-filtros[open] > .loja-linha { margin-top: var(--espaco-compacto); }
 .gravura .loja-linha:has(> .loja-mais-filtros[open]) { flex-wrap: wrap; }
 .gravura .loja-runas .inv-filtros { flex-wrap: nowrap; overflow-x: auto; }
-.gravura .loja-runas .inv-det-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.gravura .loja-runas .inv-det-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: var(--espaco-grupo); }
 .gravura .loja-saldo-ao-lado { color: var(--tinta-suave); font-size: var(--fs-base); }
 /* Perfil: abas Perfil | Editar perfil e conquistas como grade de medalhas com progresso. */
-#perfil-dialog .perfil-abas { display: flex; gap: 0.2rem; margin: 0.6rem 0 0.8rem; border-bottom: 1px solid var(--filete); }
+#perfil-dialog .perfil-abas { display: flex; gap: var(--espaco-minimo); margin: var(--espaco-grupo) 0 var(--espaco); border-bottom: 1px solid var(--filete); }
 #perfil-dialog .perfil-abas[hidden] { display: none; }
-#perfil-dialog .perfil-abas [role=tab] { min-height: var(--toque); margin: 0 0 -1px; padding: 0 0.9rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--tinta-suave); font: 400 var(--fs-md)/1 var(--texto); }
+#perfil-dialog .perfil-abas [role=tab] { min-height: var(--toque); margin: 0 0 -1px; padding: 0 var(--espaco-amplo); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--tinta-suave); font: 400 var(--fs-md)/1 var(--texto); }
 #perfil-dialog .perfil-abas [role=tab][aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--carmim); }
 #perfil-dialog .perfil-cabecalho { padding-right: 2.75rem; }
 #perfil-dialog .perfil-conquistas-conta { font: italic var(--fs-sm)/1 var(--texto); color: var(--tinta-suave); }
-.perfil .conquistas.medalhas { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.6rem; }
-.perfil .conquista.medalha { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: start; gap: 0.6rem; padding: 0.6rem; border: 1px solid var(--filete); border-left-width: 1px; }
+.perfil .conquistas.medalhas { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--espaco-grupo); }
+.perfil .conquista.medalha { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: start; gap: var(--espaco-grupo); padding: var(--espaco-grupo); border: 1px solid var(--filete); border-left-width: 1px; }
 .perfil .conquista.medalha[data-desbloqueada="false"] { opacity: 1; }
 .perfil .conquista.medalha[data-desbloqueada="false"] .medalha-corpo > strong { color: var(--tinta-suave); }
 .perfil .medalha-selo {
@@ -846,54 +846,54 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
 .perfil .medalha[data-raridade="EPICA"] .medalha-selo { border-color: var(--carmim); background: var(--carmim); }
 .perfil .medalha[data-raridade="LENDARIA"] .medalha-selo { border-color: var(--ouro); background: var(--ouro); }
 .perfil .medalha[data-desbloqueada="false"] .medalha-selo { background: transparent; border-style: dashed; box-shadow: none; }
-.perfil .medalha-corpo { display: grid; gap: 0.15rem; min-width: 0; }
+.perfil .medalha-corpo { display: grid; gap: var(--espaco-minimo); min-width: 0; }
 .perfil .medalha-corpo small { grid-column: auto; }
-.perfil .medalha-barra { display: block; height: 0.4rem; margin-top: 0.25rem; max-width: none; }
+.perfil .medalha-barra { display: block; height: 0.4rem; margin-top: var(--espaco-minimo); max-width: none; }
 .perfil .medalha-barra > span { display: block; height: 100%; background: var(--ouro); }
 .perfil .medalha-conta { font-style: normal; font-variant-numeric: tabular-nums; }
 .perfil .conquista.medalha[data-desbloqueada="true"] strong::after { content: none; }
 /* Ficha da aventura: duas colunas compactas no desktop, sem a conta repetida em cada atributo,
    trilha só com o nível atual e o próximo. */
 #ficha-aventura .atributo-celula > small { display: none; }
-#ficha-aventura .milestone-track { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
-#ficha-aventura .milestone-track > li { display: grid; gap: 0.2rem; padding: 0.5rem 0.7rem; border: 1px solid var(--filete); }
+#ficha-aventura .milestone-track { list-style: none; padding: 0; display: grid; gap: var(--espaco-grupo); }
+#ficha-aventura .milestone-track > li { display: grid; gap: var(--espaco-minimo); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); }
 #ficha-aventura .milestone-track > li[data-posicao="atual"] { border-color: var(--ouro); }
 #ficha-aventura .milestone-track > li[data-posicao="proximo"] { border-style: dashed; color: var(--tinta-suave); }
 @media (min-width: 64rem) {
   #ficha-aventura.sheet-drawer[open] {
-    width: min(58rem, 96vw); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-content: start;
+    width: min(58rem, 96vw); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--espaco-largo); align-content: start;
   }
   #ficha-aventura.sheet-drawer[open] > .sheet-drawer-header, #ficha-aventura.sheet-drawer[open] > details.retrato-trocar { grid-column: 1 / -1; }
 }
 /* Changelog: linha do tempo com uma versão por cartão e sumário ao lado (no celular, uma faixa que rola). */
-.changelog-corpo { display: grid; gap: 1rem; width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
-.changelog-sumario ol { display: flex; gap: 0.4rem; margin: 0; padding: 0 0 0.3rem; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.changelog-corpo { display: grid; gap: var(--espaco-amplo); width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.changelog-sumario ol { display: flex; gap: var(--espaco-compacto); margin: 0; padding: 0 0 var(--espaco-minimo); list-style: none; overflow-x: auto; scrollbar-width: none; }
 .changelog-sumario li { flex: none; }
-.changelog-sumario a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 0.8rem; border: 1px solid var(--filete); border-radius: 999px; color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums; }
+.changelog-sumario a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 var(--espaco); border: 1px solid var(--filete); border-radius: 999px; color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums; }
 .changelog-sumario span { display: none; }
-.changelog-linha { position: relative; margin: 0; padding: 0 0 0 1.4rem; list-style: none; display: grid; gap: 1rem; }
+.changelog-linha { position: relative; margin: 0; padding: 0 0 0 var(--espaco-largo); list-style: none; display: grid; gap: var(--espaco-amplo); }
 .changelog-linha::before { content: ""; position: absolute; left: 0.35rem; top: 0.6rem; bottom: 0.6rem; width: 1px; background: var(--filete); }
 .changelog-versao { position: relative; scroll-margin-top: 1rem; }
 .changelog-versao::before { content: ""; position: absolute; left: -1.4rem; top: 1.1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--papel); border: 2px solid var(--ouro); }
 .changelog-versao:first-child::before { background: var(--ouro); }
-.changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); }
-.versao-cartao h2 { margin: 0 0 0.4rem; font-size: var(--fs-2xl); }
-.versao-cartao p { margin: 0.4rem 0 0; }
+.changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }
+.versao-cartao h2 { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-2xl); }
+.versao-cartao p { margin: var(--espaco-compacto) 0 0; }
 @media (min-width: 64rem) {
   .changelog-corpo { grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; align-items: start; }
   .changelog-sumario { position: sticky; top: 1rem; }
   .changelog-sumario ol { flex-direction: column; overflow: visible; }
   .changelog-sumario a { width: 100%; justify-content: space-between; border-radius: 0; border-width: 0 0 0 2px; }
-  .changelog-sumario span { display: inline; margin-left: 0.5rem; color: var(--tinta-suave); font-size: var(--fs-min); }
+  .changelog-sumario span { display: inline; margin-left: var(--espaco-grupo); color: var(--tinta-suave); font-size: var(--fs-min); }
   .changelog-sumario li { display: flex; flex-direction: column; }
 }
 body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
 /* Política de Privacidade e Excluir conta e dados: páginas públicas de leitura (a Play Store aponta para elas), um cartão por seção. */
-.privacidade-corpo { display: grid; gap: 1rem; width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.privacidade-corpo { display: grid; gap: var(--espaco-amplo); width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
 .privacidade-intro { margin: 0; }
-article.gravura.privacidade-secao { max-width: none; margin: 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); }
-.privacidade-secao h2 { margin: 0 0 0.4rem; font-size: var(--fs-2xl); }
-.privacidade-secao p, .privacidade-secao ul, .privacidade-secao ol { margin: 0.4rem 0 0; }
+article.gravura.privacidade-secao { max-width: none; margin: 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }
+.privacidade-secao h2 { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-2xl); }
+.privacidade-secao p, .privacidade-secao ul, .privacidade-secao ol { margin: var(--espaco-compacto) 0 0; }
 body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
 .gravura .loja-filtros-runas > .loja-linha:has(> .loja-mais-filtros:not([open])) { flex-wrap: nowrap; }
 .gravura .loja-filtros-runas > .loja-linha > .inv-busca { flex: 1 1 8rem; }
