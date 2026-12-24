@@ -10,7 +10,7 @@
   aspect-ratio: 16 / 9;
   min-height: 220px;
   max-height: 70vh;
-  border-radius: 14px;
+  border-radius: var(--raio);
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
@@ -57,7 +57,7 @@
 /* Lance Arcano no 2D: sem clarão nem movimento; a cor violeta e o rótulo dizem que é ele. */
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; text-shadow: 0 0 6px #a98bff; }
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #8a3a8a, #47204e); }
-.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid #a98bff; border-radius: 4px; background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
+.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid #a98bff; border-radius: var(--raio); background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
 @keyframes mesa-2d-giro {
   from { transform: rotate(-8deg) scale(0.94); }
   to { transform: rotate(8deg) scale(1); }
@@ -98,7 +98,7 @@
   min-height: 2.75rem;
   padding: var(--espaco-grupo) var(--espaco-largo);
   margin: 0;
-  border-radius: 4px;
+  border-radius: var(--raio);
   border: 1px solid var(--carmim);
   background: var(--carmim);
   color: var(--carmim-tinta);
@@ -201,7 +201,7 @@
   position: absolute; left: 50%; top: 56%; z-index: 3; transform: translate(-50%, -50%);
   display: grid; justify-items: center; gap: var(--espaco-minimo);
   min-width: min(15rem, 80%); max-width: 92%; padding: var(--espaco) var(--espaco-amplo) var(--espaco-amplo);
-  border-radius: 14px; border: 3px solid var(--tom, #e9c97b);
+  border-radius: var(--raio); border: 3px solid var(--tom, #e9c97b);
   background: rgba(12, 9, 16, 0.86); color: var(--fixo-creme); text-align: center;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--tom, #e9c97b) 45%, transparent);
   pointer-events: none;

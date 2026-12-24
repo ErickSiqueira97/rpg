@@ -43,10 +43,10 @@ def test_contadores_redondos_cheios_ou_ponto():
     assert 'id="avisos-contador" data-urgente="true"' in _ler("index.html")
 
 
-def test_aba_ativa_e_uma_pilula_de_56_por_32():
+def test_aba_ativa_e_um_fundo_de_56_por_32():
     ux = _ler("ux.css")
     bloco = ux[ux.index("/* I2 — Barra de baixo"):ux.index("/* I4 — Avatar")]
-    assert "width: 1.5rem; height: 1.5rem; padding: 0.25rem 1rem; border-radius: 1rem;" in bloco  # 24+32 × 24+8 = 56×32
+    assert "width: 1.5rem; height: 1.5rem; padding: 0.25rem 1rem; border-radius: var(--raio);" in bloco  # 24+32 × 24+8 = 56×32
     assert "border-top: 0" in bloco and '[aria-selected="true"] { color: var(--carmim); }' in bloco
 
 
