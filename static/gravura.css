@@ -2560,14 +2560,14 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
     radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--filete) 14%, transparent) 0 1.4rem, transparent 1.45rem),
     color-mix(in srgb, var(--tinta) 2%, var(--papel));
 }
-.gravura .inv-vazia > .inv-dica { margin-bottom: 0.5rem; }
+.gravura .inv-vazia > .inv-dica { margin-bottom: var(--espaco-grupo); }
 
 /* Loja: miniatura do visual em cada cartão. SEM borda e SEM fundo próprio: a
    miniatura não é uma caixa dentro do cartão (relato do Erick, 21/12 — "caixa
    dentro de caixa"). Quem tem superfície (a mesa) É a superfície; quem tem prévia
    (dado, cosmético) mostra a prévia direto sobre o cartão. */
 .loja .loja-miniatura {
-  display: grid; place-items: center; height: 5.5rem; margin: 0.35rem 0 0.4rem;
+  display: grid; place-items: center; height: 5.5rem; margin: var(--espaco-compacto) 0 var(--espaco-compacto);
   overflow: hidden;
 }
 .loja .loja-d20 { width: 4.2rem; height: 4.2rem; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 35%)); }
@@ -2576,7 +2576,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
    borrada (o "brilho"). A mesa do jogo segue igual. */
 .loja .loja-miniatura-mesa.mesa-dados { box-shadow: var(--mesa-moldura); }
 .loja .loja-miniatura-mesa .loja-d20 { width: 3rem; height: 3rem; }
-.loja .loja-miniatura .cosmetico-previa { display: grid; place-items: center; height: 100%; margin: 0; padding: 0.3rem 0; border: 0; background: none; }
+.loja .loja-miniatura .cosmetico-previa { display: grid; place-items: center; height: 100%; margin: 0; padding: var(--espaco-minimo) 0; border: 0; background: none; }
 .loja .loja-miniatura .cosmetico-previa svg { display: block; height: 4.9rem; width: auto; max-width: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .loja .loja-cartao:hover .loja-d20, .loja .loja-cartao:focus-within .loja-d20 { transform: rotate(-12deg) scale(1.06); transition: transform 260ms ease-out; }
@@ -3581,7 +3581,7 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 
 /* Rodada 2, item 2: selo "Novo" no item que acabou de entrar na mochila. */
 .gravura .inventario .inv-celula { position: relative; }
-.gravura .inventario .inv-novo { position: absolute; top: 0.15rem; right: 0.15rem; padding: 0.05rem var(--espaco-compacto); border-radius: 0.6rem; background: var(--carmim); color: var(--fixo-neve); font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.04em; pointer-events: none; }
+.gravura .inventario .inv-novo { position: absolute; top: 0.15rem; right: 0.15rem; padding: 0.05rem var(--espaco-compacto); border-radius: var(--cartao-raio); background: var(--carmim); color: var(--fixo-neve); font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.04em; pointer-events: none; }
 
 /* Rodada 2, item 3: etapas antes de cumprir como objetivos com caixa vazia; cumpridas, com a marca. */
 .hist-ato-caixa { display: inline-block; width: 0.85em; height: 0.85em; margin-right: var(--espaco-minimo); border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.08em; color: var(--sepia, var(--fixo-sepia)); }
