@@ -1132,7 +1132,7 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
    na mesma linha de base e com a mesma altura; nunca botão + link sublinhado. */
 #lobby .carta-acoes { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--espaco-grupo); }
 #lobby .carta-acoes > button {
-  flex: 1 1 0; min-width: 0; min-height: var(--botao-altura); margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--botao-raio);
+  flex: 1 1 0; min-width: 0; min-height: var(--botao-altura); margin: 0; padding: var(--espaco-compacto) var(--espaco-grupo); border-radius: var(--botao-raio);
   display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: normal;
   font: 400 var(--fs-md)/1.15 var(--titulo); letter-spacing: 0.04em; text-decoration: none;
 }
