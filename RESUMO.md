@@ -1,90 +1,123 @@
-# RESUMO — F3 (tokens): arvore.css na escala de espaço (cartão 108)
+# RESUMO — F3 (tokens): recompensa.css na escala de espaço e na paleta (cartão 108)
 
-Branch local `caju/f3-arvore-css` (worktree `rpg-f3-conta2-arvore`, conta 2), base `018e4621` (main pós-#495).
-**Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-f3-tokens-arvore.md`.
-Provas (persistentes): `~/workspace/orquestracao-claude/f3-arvore-provas/`.
+Branch local `caju/f3-recompensa-css` (worktree `rpg-f3-conta3-recompensa`, conta 3), base `a6a274d6` (main pós-#501).
+**Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-f3-tokens-recompensa.md`.
+Provas (persistentes): `~/workspace/orquestracao-claude/f3-recompensa-provas/`.
 
-Commits: `2d108a00` (doc da fase) · `8552db71` (a migração, só `static/arvore.css`) · checkpoint e este RESUMO.
+Commits: `261f9327` (doc da fase) · `dc2bee0a` (espaço) · `65e80617` (cores S23) · checkpoints e este RESUMO.
+Só `static/recompensa.css` muda no código; nenhum JS, nenhum pin.
 
 ## Resultado
 
-stylelint (config da auditoria, `stylelint-tokens.config.cjs`): **50 → 29 avisos**.
+stylelint (config da auditoria, `stylelint-tokens.config.cjs`), **só o recompensa.css: 24 → 0 avisos**.
 
 | Categoria | Antes | Depois | O que aconteceu |
 |---|--:|--:|---|
-| Espaço | 28 | 7 | 22 declarações migradas; 7 restantes listadas abaixo (4 literais de propósito + 3 falsos positivos da F3.1) |
-| Cor | 11 | 11 | Nada muda: cores das Vias (D4, decisão do Erick) e `color-mix()` só de `var()` |
-| Raio | 3 | 3 | Nada muda: `999px` ×2 (pílula, sem token; o mesmo de #493) e `50%` (falso positivo F3.1) |
-| Fonte | 8 | 8 | Nada muda: `px` dos `<text>` do SVG (unidade do mundo da teia, escala com o zoom; exceção da F6) |
+| Espaço | 19 | 0 | 14 declarações, 19 valores, todos para o passo mais próximo da escala F3.0 |
+| Cor | 5 | 0 | As 9 cores S23 (5 que o portão mede + 4 em `border`/`box-shadow`, que ele não mede) viram tokens |
+| Fonte | 0 | 0 | Todo `font-size` já era `var(--fs-*)`; não há `font-family` literal |
+| Raio | 0 | 0 | O arquivo não tem raio |
 
-A medição do plano dizia 49 (32/4/6/7); a de hoje, na main pós-#433/#464/#494/#495, dá 50 (28/3/11/8).
+O plano media o trio recompensa + pos-partida + convite-mesa em 60; pos-partida e convite-mesa já saíram (#493, #492).
+Medido sozinho hoje, o recompensa.css tinha 24.
 
-## Trocas de espaço (passo mais próximo da escala F3.0)
+## Trocas de espaço (passo mais próximo)
 
 | Linha | Seletor | Antes | Depois | Desvio |
 |--:|---|---|---|---|
-| 50 | `.arv-cabeca` | `gap: 0.2rem 0.75rem; padding: 0.15rem 0.5rem` | `minimo espaco` / `minimo grupo` | gap +0,8 px; padding vertical **+1,6 px** |
-| 53 | `.arv-cabeca .tec-voltar` | `padding: 0 0.3rem 0 0` | `0 minimo 0 0` | −0,8 px |
-| 58 | `.arv-numeros` | `gap: 0.75rem` | `espaco` | 0 |
-| 64 | `.arv-refazer/.arv-acender/.arv-via-voltar` | `padding: 0 0.8rem` | `0 espaco` | −0,8 px |
-| 73 | `.arv-aviso` | `padding: 0.6rem calc(var(--toque) + 1rem)` | `grupo calc(...)` | −1,6 px vertical |
-| 78 | `.arv-numeros` (≤26rem) | `gap: 0.4rem` | `compacto` | −0,4 px |
-| 91 | `.arv-zooms` | `gap: 0.35rem` | `compacto` | +0,4 px |
-| 193 | `.arv-dons-botao` | `gap: 0.45rem; padding: 0 0.9rem` | `grupo` / `0 amplo` | +0,8 / +1,6 px |
-| 196 | `.arv-dons-botao b` | `padding: 0.05rem 0.35rem` | `0.05rem compacto` | +0,4 px (0,05 fica) |
-| 241 | `.arv-papel` | `gap: 0.5rem; padding: 0.9rem 1rem 1rem` | `grupo` / `amplo amplo amplo` | topo +1,6 px |
-| 259 | `.arv-carta-topo` | `gap: 0.7rem` | `espaco` | +0,8 px |
-| 276 | `.arv-carta-numeros` | `gap: 0.2rem 1rem` | `minimo amplo` | +0,8 px |
-| 279 | `.arv-carta-numeros div` | `gap: 0.3rem` | `minimo` | −0,8 px |
-| 280 | `.arv-faltas` | `gap: 0.25rem` | `minimo` | 0 |
-| 281 | `.arv-faltas li` | `gap: 0.4rem` | `compacto` | −0,4 px |
-| 282 | `.arv-faltas b` | `padding-top: 0.15rem` | `minimo` | +1,6 px |
-| 288 | `.arv-via-sobre` | `gap: 0.45rem` | `grupo` | +0,8 px |
-| 293 | `.arv-dons-lista` | `gap: 0.9rem` | `amplo` | +1,6 px |
-| 294 | `.arv-dom-item` | `gap: 0.3rem` | `minimo` | −0,8 px |
-| 302 | `.arv-carta-acoes` | `gap: 0.5rem` | `grupo` | 0 |
-| 324 | `[data-arvore-cheia] .arv-cabeca` | `max(0.15rem, env(...))`, `max(0.5rem, env(...))`, `0.15rem` | `max(var(--espaco-minimo), env(...))`, `max(var(--espaco-grupo), env(...))`, `minimo` | igual à linha 50 (é ela na vista cheia) |
-| 328 | `[data-arvore-cheia] .arv-fechar` | `margin: 0 -0.25rem 0 0` | `0 calc(-1 * var(--espaco-minimo)) 0 0` | 0 |
+| 2 | `.fim-recompensa` | `margin: 0.8rem 0 0.4rem; padding: 0.7rem 0.9rem` | `espaco 0 compacto` / `espaco amplo` | −0,8 / −0,4 / +0,8 / +1,6 px |
+| 4 | `.rec-titulo` | `margin: 0 0 0.4rem` | `0 0 compacto` | −0,4 px |
+| 5 | `.rec-numeros` | `gap: 0.3rem 1.2rem` | `minimo amplo` | −0,8 / **−3,2 px** |
+| 6 | `.rec-contador` | `gap: 0.4rem` | `compacto` | −0,4 px |
+| 10 | `.rec-itens` | `gap: 0.4rem; margin: 0.6rem 0 0` | `compacto` / `grupo 0 0` | −0,4 / −1,6 px |
+| 11 | `.rec-item` | `padding: 0.4rem 0.6rem` | `compacto grupo` | −0,4 / −1,6 px |
+| 13 | `.rec-item-topo` | `gap: 0.6rem` | `grupo` | −1,6 px |
+| 26 | `.rec-nivel` | `margin-top: 0.6rem; padding: 0.5rem 0.7rem` | `grupo` / `grupo espaco` | −1,6 / 0 / +0,8 px |
+| 28 | `.rec-nivel-lista` | `margin: 0.3rem 0 0; padding-left: 1.1rem` | `minimo 0 0` / `amplo` | −0,8 / −1,6 px |
+| 29 | `.rec-eco` | `margin-top: 0.6rem` | `grupo` | −1,6 px |
+| 30 | `.rec-eco p` | `margin: 0.2rem 0` | `minimo 0` | +0,8 px |
+| 41 | `.rec-convite` | `margin-top: 0.8rem; padding: 0.7rem 0.9rem` | `espaco` / `espaco amplo` | −0,8 / +0,8 / +1,6 px |
+| 42 | `.rec-convite h4` | `margin: 0 0 0.3rem` | `0 0 minimo` | −0,8 px |
+| 43 | `.rec-convite p` | `margin: 0 0 0.5rem` | `0 0 grupo` | 0 |
 
-0,3 → mínimo e 0,4/0,35 → compacto, 0,45 → grupo, 0,15 → mínimo, 0,9 → amplo: os mesmos arredondamentos de #492/#493.
+Os mesmos arredondamentos de #492/#493/#500: 0,3 → mínimo, 0,4 → compacto, 0,6 → grupo, 0,7/0,8 → espaco, 0,9 → amplo.
+
+## Trocas de cor (S23: raridades do fim da missão)
+
+O inventário (S23) aponta que a tela de recompensa pinta as raridades fora da paleta: épico roxo, raro azul, incomum
+verde, enquanto na Mochila o épico é carmim. As cores vão para os tokens que o resto do jogo já usa para raridade
+(selo E1 `gravura.css:1533-1537` e Mochila `gravura.css:1634-1638`):
+
+| Raridade | Moldura antes → depois | Rótulo antes → depois |
+|---|---|---|
+| comum | `--tinta-suave` (já era token) | — |
+| incomum | `#3f7a4a` → `--sepia` | `#2f6439` → `--sepia` |
+| raro | `2px #2d5d8a` → `2px --ouro` | `#24507a` → `--ouro-texto` |
+| épico | `2px #6b3f8f` + anel `#6b3f8f` 25% → `--carmim` nos dois | `#5a3279` → `--carmim` |
+| lendário e mítico | `3px double #a86d12` + brilho `#d79a2b` 55% → `--ouro` nos dois | `#7d4f08` → `--ouro-texto` |
+
+Contraste do rótulo no papel claro: sépia 7,5:1, ouro-texto 5,5:1, carmim 7,1:1 (antes 5,4 a 7,5:1). **No tema
+escuro o ganho é grande:** os hex fixos não trocavam com o tema e os rótulos RARO, ÉPICO e LENDÁRIO quase sumiam no
+papel escuro (ver `lado-a-lado/*-dark-2-meio.png`); os tokens trocam (#ccae88, #cfa94a, #e07a7f).
+
+**Por que não "o token mais perto" pela distância de cor (ΔE):** pela distância pura o épico roxo cairia em
+`--mitico` (ΔE 10), justamente a cor que o `styles.css` separou do épico ("épico e mítico deixam de ter a mesma cor"),
+e o `--mitico` é cor de decisão (D3). O azul não tem token perto (o mais perto, `--fixo-anil-escuro`, está a ΔE 37).
+O verde iria para `--fixo-verde-mata`, que não acompanha o tema. Os tokens das raridades do próprio jogo resolvem os
+três casos e fecham a S23 ("na Mochila o épico é carmim"). Tabela ΔE no fim deste arquivo.
 
 ## Literais que ficam (com motivo)
 
-- `padding-block: 0.3em` (l. 57): em `em`, falso positivo F3.1; é a correção ARV2 (acento do "Á" dentro da caixa).
-- `padding: 0.05rem …` (l. 196), `margin: 0.1rem 0 0` (l. 267), `gap: 0.1rem` (l. 289): abaixo de 0,15rem, ajuste fino livre pela F3.0.
-- `calc(var(--toque) + 1rem)` (l. 73), `max(var(--espaco-minimo), env(...))` (l. 324), `calc(-1 * var(--espaco-minimo))` (l. 328): `var()` dentro de função, falso positivo F3.1 (o portão ainda não foi ajustado). O `1rem` do `calc` da l. 73 ficou como estava (regra da frente: `var()` em `calc()` não muda).
-- Posições (`top/left/right/bottom` 0,5–0,6rem, `--rolo`) não são medidas pelo portão e ficaram fora, como nas outras frentes.
-- **Cores das Vias e as `color-mix()` (11): intocadas (D4).** Nenhuma cor mudou: 0 diferenças em `color`/`fill`/`stroke` nos estilos computados.
+- **Valores de reserva dentro de `var()`** (`var(--ouro, #b08a3e)`, `var(--fs-xl, 1.3rem)`, `var(--titulo, serif)`...):
+  nunca valem (o `styles.css` carrega antes) e o portão não os conta. Ficam como nas frentes #499/#500. Alguns já não
+  batem com o token (`--fs-min, 0.75rem` × 0,875; `--fs-xl, 1.3rem` × 1,25; `--fs-2xl, 1.6rem` × 1,45): limpeza
+  possível para a mesa, sem efeito na tela.
+- `translateY(6px)` e `scale(0.96)` da entrada (l. 38) e `letter-spacing` em `em`: não são espaço de layout nem medidos.
+- Larguras de borda (1/2/3 px) e o raio do brilho (14 px): não são token no projeto.
+- **Nenhuma cor D1–D12 neste arquivo.** O mítico continua dourado, junto do lendário, como antes: dar a ele o
+  `--mitico` (violeta, D3) seria levar uma cor de decisão para esta tela, e não mexi.
 
 ## Provas
 
-- **Estilos computados** (`comparar.py`, `comparacao.txt`): 15 vistas (3 telas × teia, carta acesa, carta bloqueada, dons, painel da Via), vista cheia nas 3, 42.702 nós, 640.530 propriedades. **371 mudaram, todas de espaço e todas as previstas na tabela** (≤ 1,6 px cada); 0 em cor, fonte e raio.
-- **Prints** antes/depois/lado a lado em `antes/`, `depois/`, `lado-a-lado/` (360×640, 412×892, 1366×768). Nada corta, quebra linha diferente ou sai da tela.
-- **Por que todo pixel da teia muda:** a faixa de cima passa de 48,8 para 52 px (padding 0,15 → 0,25rem, +1,6 px em cima e embaixo; o conteúdo já tem a altura do toque, 44 px). O palco fica 3,2 px mais baixo e o SVG reescala. Diferença visual pequena e explicada; é o caso "0,15 → 0,25" que a proposta da escala já marcou como risco.
-- **pytest focado** (Árvore, estáticos, CSP, peso): `tests/test_arvore*.py test_cota_estaticos.py test_csp_cartao.py test_csp_estilo.py test_peso_do_front.py test_contratos_contrapeso.py` → **246 passed**.
-- **Checadores de tela** (servidor falso, banco novo, semente nova por rodada), ramo × base `018e4621`:
-
-| Checador | Ramo | Base |
-|---|---|---|
-| `checar-arvore` | 93 OK, 0 falha | 11 OK, **4 falhas** (instável: teia não pronta em 360×640) |
-| `checar-arvore-centro` | 19 OK | 19 OK |
-| `checar-arvore-responsiva` | 516/517 na 1ª; **517/517 em mais duas rodadas** | 517/517 |
-| `checar-arvore-sem-via` | 26 OK | 26 OK |
-
-  As falhas únicas (1 no ramo, 4 na base) não se repetem e trocam de lado: a da responsiva foi "4/10 emblemas"
-  (o `data-emblema` só aparece quando a imagem da Via carrega). Nenhuma toca espaço.
-- **Peso:** primeira tela inalterada (o `arvore.css` só baixa quando a teia abre; `test_peso_do_front` verde). O
-  próprio `arvore.css` servido minificado: 22.405 → 22.837 B (+432), gzip 4.535 → 4.560 B (**+25 B**).
+- **stylelint:** `stylelint-antes.json` 24 → `stylelint-depois.json` 0.
+- **Estilos computados** (`ferramentas/capturar.mjs` + `comparar.py` → `comparacao.txt`): tela de recompensa
+  pós-missão no servidor falso (missão encerrada pelo mesmo caminho do servidor, `preencherPainel` com
+  `objetivoStatus: "concluida"` e uma recompensa com XP com motivo, Runas, Diamantes, um item de cada raridade, subida
+  de nível, eco e convite da Guilda). 6 vistas (360×640, 412×892, 1366×768 × claro/escuro), 372 nós, 7.068
+  propriedades: **504 mudaram, 396 de espaço e 108 de cor, todas as previstas nas tabelas acima; 0 de fonte e raio**.
+  A página não rola de lado em nenhuma vista. O maior efeito somado é o cartão inteiro ~12,5 px mais baixo.
+- **Prints** em `antes/`, `depois/` e `lado-a-lado/`: 18 de cada (3 telas × 2 temas × topo/meio/fim do cartão). Nada
+  corta, nem quebra linha diferente, nem sai da tela.
+- **pytest focado** (recompensa, pós-partida/liga, estáticos, CSP, paleta, peso): ver checkpoint, passo 6.
+- **Peso:** o recompensa.css não está na primeira tela (`test_fase2_frente_c` confere; carrega tarde, só no fim da
+  missão), então a primeira tela não muda. O próprio arquivo: 3.751 → 4.274 B, gzip 1.353 → **1.417 B (+64)**.
 
 ## Divergências (nomeadas)
 
-1. **O peso do arquivo sobe +25 B gzip.** `var(--espaco-compacto)` é mais longo que `0.35rem`; não há como migrar para
-   token e encolher o texto. A primeira tela não muda. As frentes #492/#493 tiveram o mesmo efeito.
-2. **A faixa de controles fica 3,2 px mais alta** (48,8 → 52 px), na faixa que o QA do Erick pediu "fina" (22/12).
-   Segue a regra da escala (0,15 → mínimo, como no #492). Se a mesa preferir a faixa como era, é uma exceção
-   documentada de uma linha (l. 50 e l. 324 de volta a 0,15rem) — não mexi sem a decisão.
-3. **Contagem diferente do plano** (50 hoje × 49 no plano; 28 de espaço × 32): o arquivo mudou com #433/#464/ARV1/ARV2.
-4. **Pin `?v=6` do `arvore.css` não subiu:** o servidor troca o `?v=` pelo hash do conteúdo, e
-   `test_arvore_cor_sangue` fixa o `?v=6`.
-5. **Ambiente:** a 1ª rodada dos checadores caiu com o `/tmp` (tmpfs de 512 MB, compartilhado) cheio. Refiz tudo
-   com banco, worktree da base e TMPDIR em `f3-arvore-provas/`; só os números dessa segunda rodada valem.
+1. **Cor pela convenção de raridade do jogo, não pelo ΔE puro** (motivo acima). Muda o desenho: raro deixa de ser
+   azul e épico deixa de ser roxo. É a S23 do inventário, mas quem aprova o visual final é a mesa ou o Erick.
+2. **Comum e incomum ficam quase iguais no tema claro** (moldura `--tinta-suave` #4e3620 × `--sepia` #5a3f27). O
+   rótulo escrito segue diferenciando, como no selo E1 ("sempre com o nome escrito"). Se a mesa quiser mais distância,
+   a saída de uma linha é o comum em `--filete`, igual à Mochila; não fiz porque a linha do comum já era token.
+3. **Raro e lendário no mesmo ouro; épico no mesmo carmim do cartão "Nível N!"**: diferenciam-se pela moldura (2 px ×
+   dupla de 3 px com brilho) e pelo rótulo, como na Mochila.
+4. **`.rec-numeros` perde 3,2 px de vão entre XP, Runas e Diamantes** (1,2 → 1rem): é o único desvio acima de 1,6 px;
+   1,2rem fica mais perto de 1 que de 1,5.
+5. **S24, S25 e S3 não estão neste arquivo** (pos-partida.css e convite-mesa.css). O pedido limitava a frente ao
+   recompensa.css, então essas cores continuam como estão. O desfecho da F4e no plano (23/12) aprovou halo, ponto e
+   mola; não há registro sobre o roxo S24, então não há o que seguir aqui.
+6. **Caixa dentro de caixa** (Regra 10): os itens, o cartão de nível e o convite têm moldura dentro da moldura da
+   `.fim-recompensa`. Era assim antes e não é desta frente (tokens); fica registrado para a mesa.
+7. **Ambiente:** o `/tmp` (tmpfs de 512 MB, compartilhado) encheu durante a rodada com o `pytest-of-root` de outra
+   sessão. Não apaguei nada alheio; banco, TMPDIR e provas desta frente ficam em `f3-recompensa-provas/`.
+
+## Anexo: distância de cor (ΔE76 em Lab) das cores S23 aos tokens
+
+| Cor | Mais perto | 2º | 3º |
+|---|---|---|---|
+| #3f7a4a (incomum) | `--fixo-verde-mata` 6 | `--fixo-verde-musgo` 10 | `--fixo-verde` 11 |
+| #2d5d8a (raro) | `--fixo-anil-escuro` 37 | `--fixo-cinza-pedra` 39 | `--fixo-couro-claro` 44 |
+| #6b3f8f (épico) | `--mitico` 10 | `--fixo-violeta` 17 | `--fixo-anil-escuro` 18 |
+| #a86d12 (lendário) | `--ouro` 13 | `--fixo-ocre` 17 | `--ouro-texto` 25 |
+| #d79a2b (brilho) | `--ouro` 18 | `--fixo-ouro-palido` 21 | `--fixo-ouro-claro` 24 |
+| #7d4f08 (rótulo lendário) | `--ouro-texto` 12 | `--fixo-ocre` 12 | `--fixo-bronze` 20 |
