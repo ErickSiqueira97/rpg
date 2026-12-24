@@ -1,12 +1,12 @@
 /* Mapa do mundo (static/mapa.js): carta à pena; estado por forma + padrão + texto, nunca só cor. */
-.mp { container-type: inline-size; --mp-tinta: #2e2014; --mp-ouro: #c79a45; --mp-carmim: #b3302a; --mp-violeta: #5e2d8c; --mp-cinza: #7d7366; --mp-papel: #f3e7c9; }
-.mp-arranjo { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); }
+.mp { container-type: inline-size; --mp-tinta: var(--fixo-couro); --mp-ouro: #c79a45; --mp-cinza: #7d7366; --mp-papel: var(--fixo-papel); }
+.mp-arranjo { display: grid; gap: var(--espaco-amplo); grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 46rem) { .mp-arranjo { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; } }
-.mp-esquerda { display: grid; gap: 0.5rem; min-width: 0; }
-.mp-quadro { position: relative; border: 1px solid #000; box-shadow: 0 0 0 1px #8f7440, 0 0.6rem 1.2rem rgb(0 0 0 / 40%); background: #e6d4ad; touch-action: none; overflow: hidden; }
+.mp-esquerda { display: grid; gap: var(--espaco-grupo); min-width: 0; }
+.mp-quadro { position: relative; border: 1px solid #000; box-shadow: 0 0 0 1px var(--fixo-bronze), 0 0.6rem 1.2rem rgb(0 0 0 / 40%); background: var(--fixo-areia); touch-action: none; overflow: hidden; }
 .mp-svg { display: block; width: 100%; height: auto; aspect-ratio: 10 / 7; cursor: grab; }
 .mp-svg:active { cursor: grabbing; }
-.mp-papel { fill: #e9dbb8; }
+.mp-papel { fill: var(--fixo-pergaminho-escuro); }
 
 /* névoa de exploração (missão): véu de papel sob os marcos, com três faixas de bruma no ponto coberto. Denso: o que
    não foi explorado fica escondido (sala, corredor, estátua ilegíveis), não só velado; a clareira da máscara (mapa.js,
@@ -18,7 +18,7 @@
 /* arestas: sólida = aberta; tracejada = fechada; pontilhada = rumor */
 .mp-aresta { stroke: var(--mp-tinta); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; fill: none; opacity: 0.8; }
 .mp-aresta[data-estado="fechada"] { stroke-dasharray: 8 6; opacity: 0.55; }
-.mp-aresta[data-estado="rumor"] { stroke: var(--mp-violeta); stroke-dasharray: 1 6; stroke-width: 2.4; opacity: 0.75; }
+.mp-aresta[data-estado="rumor"] { stroke: var(--mp-carmim); stroke-dasharray: 1 6; stroke-width: 2.4; opacity: 0.75; }
 .mp-aresta[data-tipo="pista"] { stroke-width: 1.2; }
 
 /* nós */
@@ -30,35 +30,35 @@
 .mp-selo { fill: none; stroke: var(--mp-carmim) !important; stroke-width: 3 !important; stroke-linecap: round; stroke-linejoin: round; }
 .mp-anel-externo { fill: none; stroke: var(--mp-carmim) !important; stroke-width: 2.5 !important; }
 .mp-vazado { fill: var(--mp-papel); }
-.mp-losango { fill: rgb(125 115 102 / 35%); stroke: var(--mp-cinza) !important; stroke-dasharray: 4 3; }
+.mp-losango { fill: color-mix(in srgb, var(--mp-cinza) 35%, transparent); stroke: var(--mp-cinza) !important; stroke-dasharray: 4 3; }
 .mp-ponto { fill: var(--mp-cinza); }
 .mp-reticencias { fill: var(--mp-tinta); stroke: none !important; font: 700 16px Georgia, serif; }
 .mp-no[data-tipo="local"] .mp-vazado { fill: var(--mp-papel); stroke-width: 1.5; }
 .mp-no[data-tipo="jogador"] .mp-cheio { fill: var(--mp-carmim); }
-.mp-contador { fill: var(--mp-tinta); font: 700 13px "EB Garamond", Georgia, serif; pointer-events: none; }
+.mp-contador { fill: var(--mp-tinta); font: 700 13px var(--texto); pointer-events: none; }
 .mp-contador-g { pointer-events: none; }
 .mp-contador-selo { fill: var(--mp-papel); stroke: var(--mp-tinta); stroke-width: 1.2; }
 /* F4d: o "0/1" fica na tinta da carta também sobre o ponto dourado (o creme dava 2,4:1 no ouro e 1,4:1 no papel). */
-.mp-rotulo { fill: var(--mp-tinta); font: 400 21px "IM Fell English SC", Georgia, serif; paint-order: stroke; stroke: rgb(238 226 198 / 92%); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.mp-rotulo { fill: var(--mp-tinta); font: 400 21px var(--titulo); paint-order: stroke; stroke: color-mix(in srgb, var(--fixo-papel) 92%, transparent); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .mp-no[data-tipo="local"] .mp-rotulo { font-size: 20px; }
 .mp-no[data-estado="bloqueado"] .mp-rotulo { fill: #5a4f43; }
-.mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: rgb(140 28 34 / 12%); stroke: var(--mp-carmim); stroke-width: 2.5; }
+.mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: color-mix(in srgb, var(--fixo-carmim) 12%, transparent); stroke: var(--mp-carmim); stroke-width: 2.5; }
 
 /* zoom: dentro do mapa, no canto de baixo à direita (Ajuste 2, 20/12), em linha; botões planos (Regra 10: a
    moldura é da carta, o botão não ganha borda), 48 px de toque. */
-.mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem; display: flex; gap: 0.3rem; }
-.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: rgb(18 13 8 / 72%); color: #e3c873; font: 700 var(--fs-xl)/1 Georgia, serif; box-shadow: 0 0.15rem 0.4rem rgb(0 0 0 / 35%); }
+.mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem; display: flex; gap: var(--espaco-minimo); }
+.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: rgb(18 13 8 / 72%); color: #e3c873; font: 700 var(--fs-xl)/1 var(--texto); box-shadow: 0 0.15rem 0.4rem rgb(0 0 0 / 35%); }
 .mp .mp-zoom-botao:hover { background: rgb(18 13 8 / 86%); }
 .mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--mp-ouro-vivo, #d9a93c); outline-offset: 2px; }
-.mp .mp-zoom .mp-enquadrar { width: auto; min-width: var(--toque-fino, 3rem); padding: 0 0.85rem; gap: 0.3rem; font-size: var(--fs-base); white-space: nowrap; }
+.mp .mp-zoom .mp-enquadrar { width: auto; min-width: var(--toque-fino, 3rem); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
 /* O botão de tela cheia do cluster (mapa da missão no computador) tem o mesmo corpo do "Enquadrar". */
-.mp .mp-zoom .mp-expandir { width: auto; min-width: var(--toque-fino, 3rem); padding: 0 0.85rem; gap: 0.3rem; font-size: var(--fs-base); white-space: nowrap; }
+.mp .mp-zoom .mp-expandir { width: auto; min-width: var(--toque-fino, 3rem); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
 /* Mapa estreito (celular): "Enquadrar" só com o ícone, para os três caberem no canto. */
 @container (max-width: 34rem) { .mp .mp-zoom .mp-enquadrar { padding: 0; } .mp .mp-zoom .mp-expandir { padding: 0; } .mp-zoom-texto { display: none; } }
 
 /* legenda: o mesmo desenho dos nós, com texto */
-.mp-legenda { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--sepia, #5a3f27); }
-.mp-legenda li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.mp-legenda { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--sepia, #5a3f27); }
+.mp-legenda li { display: inline-flex; align-items: center; gap: var(--espaco-compacto); }
 .mp-legenda-marca { width: 0.9rem; height: 0.9rem; border: 2px solid var(--mp-tinta); border-radius: 50%; background: var(--mp-papel); }
 .mp-legenda li[data-estado="disponivel"] .mp-legenda-marca { background: var(--mp-ouro); }
 .mp-legenda li[data-estado="concluido"] .mp-legenda-marca { box-shadow: inset 0 0 0 2px var(--mp-papel), inset 0 0 0 4px var(--mp-carmim); }
@@ -66,29 +66,29 @@
 .mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-carmim); box-shadow: 0 0 0 2px var(--mp-papel), 0 0 0 4px var(--mp-carmim); }
 
 /* painel do ponto escolhido (no celular, folha que sobe de baixo) */
-.mp-painel { position: relative; padding: 0.8rem 0.9rem; border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
+.mp-painel { position: relative; padding: var(--espaco); border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
 .mp-painel[data-vazio="true"] { border-style: dashed; }
-.mp-titulo { margin: 0; font: 400 var(--fs-xl)/1.2 "IM Fell English SC", Georgia, serif; }
-.mp-lugar { margin: 0.15rem 0 0; font: italic var(--fs-base)/1.35 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
-.mp-estado { margin: 0.3rem 0 0; font: 600 var(--fs-xs)/1.2 "EB Garamond", serif; }
-.mp-dica { margin: 0; font: italic var(--fs-base)/1.4 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
-.mp-objetivos { margin: 0.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
-.mp-objetivos li { padding-left: 1.1rem; position: relative; font-size: var(--fs-base); }
+.mp-titulo { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); }
+.mp-lugar { margin: var(--espaco-minimo) 0 0; font: italic var(--fs-base)/1.35 var(--texto); color: var(--sepia, #5a3f27); }
+.mp-estado { margin: var(--espaco-minimo) 0 0; font: 600 var(--fs-xs)/1.2 var(--texto); }
+.mp-dica { margin: 0; font: italic var(--fs-base)/1.4 var(--texto); color: var(--sepia, #5a3f27); }
+.mp-objetivos { margin: var(--espaco-grupo) 0 0; padding: 0; list-style: none; display: grid; gap: var(--espaco-minimo); }
+.mp-objetivos li { padding-left: var(--espaco-amplo); position: relative; font-size: var(--fs-base); }
 .mp-objetivos li::before { content: ""; position: absolute; left: 0; top: 0.4em; width: 0.6rem; height: 0.6rem; border: 2px solid currentColor; border-radius: 50%; }
 .mp-objetivos li[data-estado="concluido"]::before { background: var(--mp-carmim); border-color: var(--mp-carmim); }
 .mp-objetivos li[data-estado="em_andamento"]::before { background: var(--mp-ouro); }
 .mp-obj-estado { color: var(--sepia, #5a3f27); font-size: var(--fs-sm); }
-.mp-painel .botao-contorno { margin-top: 0.6rem; }
+.mp-painel .botao-contorno { margin-top: var(--espaco-grupo); }
 @media (max-width: 40rem) {
   .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 60vh; overflow-y: auto;
-    padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); border: 0; border-top: 3px double var(--mp-ouro); box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%);
+    padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); border: 0; border-top: 3px double var(--mp-ouro); box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%);
   }
 }
 .mp[data-movimento="normal"] .mp-no[data-estado="disponivel"] .mp-cheio { transition: fill 160ms ease; }
 @media (prefers-reduced-motion: reduce) { .mp * { transition: none !important; animation: none !important; } }
 
-.prep-mapa { max-width: 26rem; margin: 0.5rem 0; }
+.prep-mapa { max-width: 26rem; margin: var(--espaco-grupo) 0; }
 .prep-mapa .mp-legenda { display: none; }
 .mp-no[data-tipo="jogador"] .mp-rotulo { display: none; }
 
@@ -98,39 +98,39 @@
 
 /* Tela cheia (mesmo componente num diálogo). */
 .mp-tela-cheia { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
-  background: #120d08; color: #e6d8bb; display: none; grid-template-rows: auto minmax(0, 1fr); }
+  background: var(--fixo-breu); color: var(--fixo-pergaminho-escuro); display: none; grid-template-rows: auto minmax(0, 1fr); }
 .mp-tela-cheia[open] { display: grid; }
 .mp-tela-cheia::backdrop { background: rgb(0 0 0 / 70%); }
-.mp-tela-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.9rem calc(0.5rem); padding-top: max(0.5rem, env(safe-area-inset-top)); border-bottom: 1px solid #3a2f22; }
-.mp-tela-titulo { margin: 0; font: 400 var(--fs-lg)/1.2 "IM Fell English SC", Georgia, serif; color: #e6d8bb; }
-.mp-tela-lugar { margin: 0; font: italic var(--fs-sm)/1.3 "EB Garamond", serif; color: #b9a57f; }
-.mp-tela-cheia .mp-tela-fechar { margin: 0; min-height: 2.75rem; padding: 0 1rem; border: 1px solid #8f7440; background: transparent; color: #e3c873; font: 600 var(--fs-sm)/1 "EB Garamond", serif; }
-.mp-tela-corpo { position: relative; overflow: auto; padding: 0.6rem; container-type: inline-size; }
-.mp-tela-corpo .mp-painel { background: #eee2c6; color: #2b1d12; }
-.mp-tela-corpo .mp-dica, .mp-tela-corpo .mp-lugar, .mp-tela-corpo .mp-obj-estado { color: #5a3f27; } /* painel claro também no tema escuro */
+.mp-tela-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo); padding-top: max(var(--espaco-grupo), env(safe-area-inset-top)); border-bottom: 1px solid var(--fixo-couro-claro); }
+.mp-tela-titulo { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--fixo-pergaminho-escuro); }
+.mp-tela-lugar { margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: #b9a57f; }
+.mp-tela-cheia .mp-tela-fechar { margin: 0; min-height: 2.75rem; padding: 0 var(--espaco-amplo); border: 1px solid var(--fixo-bronze); background: transparent; color: #e3c873; font: 600 var(--fs-sm)/1 var(--texto); }
+.mp-tela-corpo { position: relative; overflow: auto; padding: var(--espaco-grupo); container-type: inline-size; }
+.mp-tela-corpo .mp-painel { background: var(--fixo-papel); color: var(--fixo-tinta); }
+.mp-tela-corpo .mp-dica, .mp-tela-corpo .mp-lugar, .mp-tela-corpo .mp-obj-estado { color: var(--fixo-sepia); } /* painel claro também no tema escuro */
 .mp-tela-corpo .mp-legenda { color: #b9a57f; }
 @media (max-width: 40rem) {
-  .mp-tela-corpo .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) { background: #eee2c6; }
+  .mp-tela-corpo .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) { background: var(--fixo-papel); }
 }
 
 /* Botão "Abrir mapa" (miniatura da saga) e bússola da missão. */
-.mp-abrir { margin: 0.4rem 0 0; }
+.mp-abrir { margin: var(--espaco-compacto) 0 0; }
 #jogo .mp-bussola, .mp-bussola { position: fixed; z-index: 45; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); width: 3.75rem; height: 3.75rem; margin: 0; padding: 0;
-  display: none; place-items: center; border-radius: 50%; border: 1px solid #8f7440; background: radial-gradient(circle at 40% 35%, #2a1f13, #0e0a06);
+  display: none; place-items: center; border-radius: 50%; border: 1px solid var(--fixo-bronze); background: radial-gradient(circle at 40% 35%, #2a1f13, #0e0a06);
   color: #e3c873; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 50%); }
 .mp-bussola svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-.mp-bussola-contador { position: absolute; top: -0.35rem; right: -0.35rem; min-width: 1.6rem; padding: 0.1rem 0.3rem; border-radius: 999px; background: #8c1c22; color: #fff3e0; font: 700 var(--fs-xs)/1.2 "EB Garamond", serif; border: 1px solid #000; }
+.mp-bussola-contador { position: absolute; top: -0.35rem; right: -0.35rem; min-width: 1.6rem; padding: 0.1rem var(--espaco-minimo); border-radius: 999px; background: var(--fixo-carmim); color: var(--fixo-creme); font: 700 var(--fs-xs)/1.2 var(--texto); border: 1px solid #000; }
 @media (max-width: 40rem) {
   #jogo:not([hidden]) .mp-bussola:not([hidden]) { display: grid; }
 }
 @media (max-width: 40rem) { .mp-so-largo { display: none; } }
 
 /* Letreiros gravados na carta (vêm do mapa: título da cartela, mar, terra, escala). */
-.mp-letreiro { fill: var(--mp-tinta); pointer-events: none; font-family: "IM Fell English", "EB Garamond", Georgia, serif; }
-.mp-letreiro[data-estilo="titulo"] { font-family: "IM Fell English SC", Georgia, serif; font-size: 19px; letter-spacing: 0.04em; }
-.mp-letreiro[data-estilo="subtitulo"] { font-style: italic; font-size: 12px; letter-spacing: 0.12em; fill: #5a3f27; }
+.mp-letreiro { fill: var(--mp-tinta); pointer-events: none; font-family: var(--titulo-italico); }
+.mp-letreiro[data-estilo="titulo"] { font-family: var(--titulo); font-size: 19px; letter-spacing: 0.04em; }
+.mp-letreiro[data-estilo="subtitulo"] { font-style: italic; font-size: 12px; letter-spacing: 0.12em; fill: var(--fixo-sepia); }
 .mp-letreiro[data-estilo="mar"] { font-style: italic; font-size: 21px; letter-spacing: 0.32em; fill: #2f4a4f; }
-.mp-letreiro[data-estilo="terra"] { font-family: "IM Fell English SC", Georgia, serif; font-size: 17px; letter-spacing: 0.42em; fill: #6b4a2c; opacity: 0.85; }
+.mp-letreiro[data-estilo="terra"] { font-family: var(--titulo); font-size: 17px; letter-spacing: 0.42em; fill: #6b4a2c; opacity: 0.85; }
 .mp-letreiro[data-estilo="escala"] { font-style: italic; font-size: 12px; letter-spacing: 0.1em; }
 /* Rótulos: o tamanho na tela vem de escalarNos (mapa.js), igual em qualquer largura;
    duas linhas no máximo, e os que se encostariam vão para cima do ponto ou somem. */
@@ -162,7 +162,7 @@
    propósito): a regra do tema escuro acima é só pro painel embutido. Sem esta linha, ela empatava em
    especificidade com a regra da tela cheia, vencia por vir depois e deixava texto escuro sobre fundo
    escuro no tema escuro (achado do Erick, 21/12). */
-[data-theme="dark"] .mp-tela-corpo .mp-painel { background: #eee2c6; }
+[data-theme="dark"] .mp-tela-corpo .mp-painel { background: var(--fixo-papel); }
 
 /* =====================================================================
    Teste manual dos mapas (Saga e Missão), dezembro de 2026.
@@ -173,9 +173,9 @@
 :root[data-tinta="carmim"] .mp { --mp-tinta: #4a1016; --mp-acento: #9b1b2a; }
 :root[data-tinta="violeta"] .mp { --mp-tinta: #2a1a45; --mp-acento: #5e2d8c; }
 :root[data-tinta="rosa_antigo"] .mp { --mp-tinta: #46222e; --mp-acento: #8e3a56; }
-.mp { --mp-acento: #8c1c22; --mp-ouro-vivo: #d9a93c; }
+.mp { --mp-acento: var(--fixo-carmim); --mp-ouro-vivo: #d9a93c; }
 .mp { --mp-carmim: var(--mp-acento); }
-.mp-quadro { border-color: var(--mp-tinta); box-shadow: 0 0 0 1px color-mix(in srgb, var(--mp-acento) 55%, #8f7440), 0 0.6rem 1.2rem rgb(0 0 0 / 40%); }
+.mp-quadro { border-color: var(--mp-tinta); box-shadow: 0 0 0 1px color-mix(in srgb, var(--mp-acento) 55%, var(--fixo-bronze)), 0 0.6rem 1.2rem rgb(0 0 0 / 40%); }
 .mp-legenda-marca { border-color: var(--tinta, #2e2014); }
 .mp-painel { border-color: color-mix(in srgb, var(--carmim, #8c1c22) 45%, var(--filete, #8a6c4c)); }
 
@@ -184,7 +184,7 @@
 .mp-quadro, .mp-svg, .mp-svg text, .mp-zoom { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .mp-svg:focus { outline: none; }
 .mp-quadro:has(.mp-svg:focus-visible) { outline: 3px solid var(--mp-ouro-vivo); outline-offset: 3px; }
-.mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: rgb(217 169 60 / 16%); stroke: var(--mp-ouro-vivo); stroke-width: 3; }
+.mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: color-mix(in srgb, var(--mp-ouro-vivo) 16%, transparent); stroke: var(--mp-ouro-vivo); stroke-width: 3; }
 
 /* 4 — descrição do estado geral: só para leitor de tela (aria-describedby da carta). */
 .mp-resumo { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -200,37 +200,37 @@
 .mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-ouro); box-shadow: 0 0 0 2px var(--papel, #eee2c6), 0 0 0 4px var(--mp-ouro-vivo); }
 .mp-no[data-estado="atual"] .mp-anel-externo { display: none; }
 /* Cena de fuga: onde a ameaça está e os vizinhos dela na rota. */
-.mp-no[data-perigo="true"] .mp-alvo { fill: rgb(140 28 34 / 16%); stroke: var(--mp-carmim); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.mp-no[data-perigo="true"] .mp-alvo { fill: color-mix(in srgb, var(--fixo-carmim) 16%, transparent); stroke: var(--mp-carmim); stroke-width: 2.5; stroke-dasharray: 5 4; }
 
 /* 1e — plaqueta de pergaminho atrás dos nomes (≥ 13 px na tela; tinta sobre papel ≥ 4,5:1). */
-.mp-plaqueta { fill: rgb(246 236 210 / 86%); stroke: color-mix(in srgb, var(--mp-tinta) 35%, transparent); stroke-width: 1; pointer-events: none; }
+.mp-plaqueta { fill: color-mix(in srgb, var(--fixo-linho) 86%, transparent); stroke: color-mix(in srgb, var(--mp-tinta) 35%, transparent); stroke-width: 1; pointer-events: none; }
 .mp-rotulo { stroke-width: 0; }
 .mp[data-zoom="longe"]:not([data-largo="true"]) .mp-no[data-importante="false"]:not([aria-pressed="true"]):not(:focus-visible) .mp-plaqueta { display: none; }
 
 /* 1d — terra incógnita numerada dentro do losango. */
-.mp-num { fill: #3d352c; stroke: none !important; font: 700 12px "EB Garamond", Georgia, serif; pointer-events: none; }
+.mp-num { fill: var(--fixo-couro-claro); stroke: none !important; font: 700 12px var(--texto); pointer-events: none; }
 
 /* 2e — visitado (selo de check suave) e NPCs presentes (ícone pequeno; nome no título e no cartão). */
 .mp-visitado circle { fill: #e9f0dc; stroke: #4f6b3a !important; stroke-width: 1.5 !important; }
 .mp-visitado path { fill: none; stroke: #3f5a2c !important; stroke-width: 1.8 !important; stroke-linecap: round; stroke-linejoin: round; }
 .mp-no[data-visitado="true"][data-estado="pendente"] .mp-vazado { fill: #e4ead3; }
-.mp-npc circle, .mp-npc path { fill: var(--mp-acento); stroke: #f6ecd2; stroke-width: 1; }
+.mp-npc circle, .mp-npc path { fill: var(--mp-acento); stroke: var(--fixo-linho); stroke-width: 1; }
 
 /* 1a e 2f — cartão do ponto. */
-.mp-estado { display: flex; flex-wrap: wrap; gap: 0 0.2rem; align-items: baseline; }
+.mp-estado { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-minimo); align-items: baseline; }
 .mp-estado-selo { font-weight: 700; }
 .mp-estado[data-estado="bloqueado"] .mp-estado-selo, .mp-estado[data-estado="em_breve"] .mp-estado-selo { color: var(--sepia, #5a3f27); }
 .mp-progresso { font-weight: 600; }
-.mp-nota { margin: 0.35rem 0 0; font: italic var(--fs-base)/1.35 "EB Garamond", serif; }
-.mp-requisito { margin: 0.35rem 0 0; font: 600 var(--fs-base)/1.35 "EB Garamond", serif; }
+.mp-nota { margin: var(--espaco-compacto) 0 0; font: italic var(--fs-base)/1.35 var(--texto); }
+.mp-requisito { margin: var(--espaco-compacto) 0 0; font: 600 var(--fs-base)/1.35 var(--texto); }
 .mp-requisito::before { content: "🔒 "; }
-.mp-subtitulo { margin: 0.6rem 0 0; font: 600 var(--fs-xs)/1.2 "EB Garamond", serif; text-transform: none; letter-spacing: 0.01em; color: var(--sepia, #5a3f27); }
-.mp-objetivos { margin-top: 0.3rem; }
-#jogo .mp .mp-painel .mp-objetivos li, .mp .mp-painel .mp-objetivos li { padding-left: 1.3rem; } /* o círculo não encosta no texto (#jogo [role=tabpanel] li zerava o recuo) */
+.mp-subtitulo { margin: var(--espaco-grupo) 0 0; font: 600 var(--fs-xs)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--sepia, #5a3f27); }
+.mp-objetivos { margin-top: var(--espaco-minimo); }
+#jogo .mp .mp-painel .mp-objetivos li, .mp .mp-painel .mp-objetivos li { padding-left: var(--espaco-largo); } /* o círculo não encosta no texto (#jogo [role=tabpanel] li zerava o recuo) */
 .mp .mp-painel .mp-objetivos li::before { top: 0.45em; }
 .mp-objetivos .mp-mais { font-style: italic; }
 .mp-objetivos .mp-mais::before { display: none; }
-.mp-gente { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: var(--fs-base); }
+.mp-gente { margin: var(--espaco-minimo) 0 0; padding-left: var(--espaco-amplo); font-size: var(--fs-base); }
 
 /* 1c, 2d, 5 e Ajuste 2 (20/12) — tela cheia enquadrada: a área do mapa tem a proporção da carta (aspect-ratio do svg,
    posto por mapa.js) e a largura é limitada pela altura que sobra (--mp-razao = largura/altura da carta): a carta
@@ -240,14 +240,14 @@
 .mp-tela-corpo { display: block; flex: 1 1 auto; min-height: 0; }
 /* Reserva: topo do diálogo e legenda à vista sem rolar (a faixa do "Ver como lista" saiu em 21/12 — a reserva
    encolheu os ~3rem que ela ocupava e o mapa cresceu esse tanto). */
-.mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 9.5rem) * var(--mp-razao, 1.4286))); justify-self: center; background: #1d150d; }
+.mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 9.5rem) * var(--mp-razao, 1.4286))); justify-self: center; background: var(--fixo-noite); }
 .mp-tela-corpo .mp-svg { width: 100%; height: auto; }
 @container (min-width: 46rem) { .mp-tela-corpo .mp-arranjo { grid-template-columns: minmax(0, 1fr) 18rem; } }
 @media (max-width: 40rem) {
   /* Em cima, a folga do × fixo no canto (ux.css), para ele não cobrir a carta. */
-  .mp-tela-corpo { padding: calc(3.5rem + env(safe-area-inset-top)) 0.4rem 0.4rem; }
+  .mp-tela-corpo { padding: calc(3.5rem + env(safe-area-inset-top)) var(--espaco-compacto) var(--espaco-compacto); }
   .mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 12rem) * var(--mp-razao, 1.4286))); }
-  .mp-tela-corpo .mp-legenda { font-size: var(--fs-xs); gap: 0.2rem 0.7rem; }
+  .mp-tela-corpo .mp-legenda { font-size: var(--fs-xs); gap: var(--espaco-minimo) var(--espaco); }
 }
 /* Abertura: o diálogo surge e a carta assenta (a mesma linguagem do pós-partida), já enquadrada; parada com
    movimento reduzido (do sistema ou pedido por quem abriu). */

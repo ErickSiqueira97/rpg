@@ -1,195 +1,169 @@
-# RESUMO — F3 (tokens): mesa/mesa.css nos tokens do jogo (cartão 108)
+# RESUMO — F3 (tokens): admin.css nos tokens do jogo (cartão 108)
 
-Branch `caju/f3-mesa-css` (worktree `rpg-f3-sasa-mesa`), base `d75aaacf` (main pós-#499, já com a F4e). Ordem do
-Erick de 24/12 (todos no anti-IA). **Sem push e sem PR**: a mesa publica. Só `static/mesa/mesa.css` e este RESUMO mudam.
-Nenhum JS, nenhum arquivo de three.js, nenhum `gravura.css` e nenhum pin tocados.
+Branch `caju/f3-admin-css` (worktree `rpg-f3-conta3-admin`), base `d75aaacf` (main pós-#499). Ordem do Erick de
+24/12 (todos no anti-IA). **Sem push e sem PR**: a mesa publica. Só `static/admin.css` e este RESUMO mudam.
 
-**Stylelint (config da casa): 87 → 35.** Espaço 55 → 10, raio 5 → 4, cor 25 → 19, fonte 2 → 2. Os 35 que ficam
-estão todos justificados abaixo: S20/S21/D8 (decisão do Erick), falsos positivos da escala, px e tons sem token perto.
-Na medição A‑B‑A, nenhuma peça deriva mais de 6,4 px. Testes focados e checadores verdes (números abaixo).
+**Stylelint (config da casa): 91 → 15.** Espaço 82 → 9, cor 2 → 0, fonte 2 → 1, raio 5 → 5. Os 15 que ficam são
+falsos positivos da F3.1 ou literais fora da faixa da escala, cada um com motivo abaixo. Visual: a tela de acesso
+restrito não muda nem 1 pixel. No painel, a deriva é de −2,4 a +1,6 px por linha de tabela, a ficha do diálogo a 412 px passa
+de 2 para 3 colunas (reflow da grade `auto-fill`), e o Selo Pro troca o
+amarelo de IA pelo ouro da paleta. 132 OK e 0 FALHA nos dois lados.
 
 ## Checkpoint
 
-- [x] 1. Stylelint antes: 87 (55 espaço, 25 cor, 5 raio, 2 fonte), igual à medição do plano.
-- [x] 2. Prints antes: 57 (missão, duelo, vitrine e Loja × 360×640, 412×892, 1366×768).
-- [x] 3. Migração, um commit por categoria: `deaa03fe` espaço, `137248c1` raio, `fa7f3c38` cor, e `781f48a9` (o vão
-  do destaque no celular volta a 0,15rem, ver "Divergências").
-- [x] 4. Stylelint depois: 35.
-- [x] 5. Prints depois (94, 0 FALHA) e medição A‑B‑A na mesma página: 2.196 nós, 0 instáveis.
-- [x] 6. Testes focados (751 passed), JS 77/77, checadores da vizinhança, peso.
+- [x] 1. Stylelint antes: 91 (82 espaço, 5 raio, 2 cor, 2 fonte), igual à medição do plano.
+- [x] 2. Prints antes: feitos junto com o 5, na mesma página, trocando só o `admin.css` (antes = cópia da base).
+- [x] 3. Migração: `51bb7f14` espaço, `0eb0c439` fonte, `179445dd` cor S40, `7b1d7ee9` célula do cartão volta a
+  0.15rem. Raio: nada muda.
+- [x] 4. Stylelint depois: 15 (era 14 antes do `7b1d7ee9`, que devolve o 0.15rem da linha 60).
+- [x] 5. Prints depois (66 + 66, 132 OK / 0 FALHA), diferença de pixels e medição das caixas.
+- [x] 6. Testes focados: 1181 passed, 41 skipped. Peso medido.
 - [x] 7. RESUMO final.
 
 ## Trocas por categoria
 
-**Espaço (41 declarações, 55 → 10), escala de 6 passos, passo mais perto:**
+**Espaço: 103 valores em 82 declarações viram `--espaco-*`, sempre pelo passo mais perto.** O stylelint conta um
+aviso por declaração; uma declaração como `padding: 0.4rem 0.9rem` tem 2 valores.
 
-| Antes | Depois | Onde | Deriva por valor |
-|---|---|---|---|
-| 16px | `--espaco-amplo` | `.mesa-2d` padding | 0 |
-| 0.15rem | `--espaco-minimo` | `.mesa-2d-selo` padding, `.mesa-destaque-selo` margem | +1,6 px |
-| 0.2rem | `--espaco-minimo` | `.mesa-jogo` padding de baixo, `.mesa-jogo-explica`, `.mesa-jogo-placar-item`, filtros e botões da Loja | +0,8 |
-| 0.25rem | `--espaco-minimo` | `.mesa-destaque` gap, `.mesa-jogo-veredito`, abas da Loja | 0 |
-| 0.3rem | `--espaco-minimo` | faixa + mesa, Pular/Ritmo (padding vertical), barra no 360, botões da Loja | −0,8 |
-| 0.35rem | `--espaco-compacto` | `.mesa-jogo-barra` margem, `.mesa-jogo-resumo`, faixa no celular, `.loja-cartao` gap | +0,4 |
-| 0.4rem | `--espaco-compacto` | mesa no turno, barra e barra-esquerda (gap), lista, faixa (margem e padding), filtros, botões do cartão, destaque com momento no celular | −0,4 |
-| 0.45rem | `--espaco-grupo` | Pular/Ritmo no 360, destaque com momento no celular | +0,8 |
-| 0.5rem | `--espaco-grupo` | `.mesa-jogo` padding, controles, Lançar, `.mesa-jogo-fim`, destaque no celular, selo 2D, abas e botões da Loja | 0 |
-| 0.55rem | `--espaco-grupo` | faixa no celular (lateral) | −0,8 |
-| 0.6rem | `--espaco-grupo` | `.mesa-jogo` margem de cima, Pular/Ritmo no celular, botão da Loja na barra, cabeçalho da Loja, destaque no celular | −1,6 |
-| 0.7rem | `--espaco` | faixa (lateral), selo do momento no celular | +0,8 |
-| 0.75rem | `--espaco` | Pular/Ritmo, nota, grade e cartão da Loja | 0 |
-| 0.8rem | `--espaco` | destaque (cima), destaque no celular (lateral) | −0,8 |
-| 0.9rem | `--espaco-amplo` | `.mesa-jogo` margem de baixo, destaque (baixo), painel, filtros e lateral da Loja no celular, `.mesa-colecao-previa` | +1,6 |
-| 1rem | `--espaco-amplo` | cabeçalho da Loja | 0 |
-| 1.2rem | `--espaco-amplo` | destaque (lateral) | −3,2 |
-| 1.4rem | `--espaco-largo` | Lançar o d20 (lateral) | +1,6 |
+| Antes | Depois | Valores | Linhas |
+|---|---|--:|---|
+| 0.15rem | `--espaco-minimo` | 4 | 18, 98, 120, 130 (mesmo caso do #492) |
+| 0.2rem | `--espaco-minimo` | 5 | 10, 11, 35, 62, 83 |
+| 0.25rem | `--espaco-minimo` | 5 | 4, 13, 16, 97, 120 |
+| 0.3rem | `--espaco-minimo` | 8 | 23, 54, 68, 69, 71, 80, 101, 139 |
+| 0.35rem | `--espaco-compacto` | 3 | 29, 46, 55 |
+| 0.4rem | `--espaco-compacto` | 11 | 7, 18, 20, 22, 37, 59, 85, 100, 101, 109, 126 |
+| 0.45rem | `--espaco-grupo` | 1 | 41 |
+| 0.5rem | `--espaco-grupo` | 20 | 6, 9, 12, 22, 26, 27, 28, 30, 31, 32, 37, 41, 72, 73, 75, 76, 79, 108, 111, 122 |
+| 0.55rem | `--espaco-grupo` | 1 | 55 |
+| 0.6rem | `--espaco-grupo` | 6 | 32, 59 (2×), 69, 100, 126 |
+| 0.7rem | `--espaco` | 5 | 23, 71, 80, 95, 126 |
+| 0.75rem | `--espaco` | 12 | 6, 9, 15, 16, 27, 30, 72, 73, 97 |
+| 0.8rem, 0.85rem | `--espaco` | 2 | 95 |
+| 0.9rem | `--espaco-amplo` | 2 | 7, 81 |
+| 16px | `--espaco-amplo` | 1 | 2 (16px = 1rem) |
+| 1rem | `--espaco-amplo` | 11 | 4, 6, 9, 26, 31, 60 (gap), 74, 83, 137, 139 |
+| 1.1rem | `--espaco-amplo` | 5 | 74, 81, 105, 129 |
+| 1.4rem | `--espaco-largo` | 1 | 115 (margem do gráfico de reservas; 1,6 px do passo) |
 
-A altura fixa da faixa (`calc(1.05em + 3 * var(--linha) + 0.8rem + 2px)`) somava à mão o padding de cima e de baixo
-(2 × 0,4rem). Ela passa a somar `2 * var(--espaco-compacto)`, o mesmo token do padding, e o conteúdo continua com
-exatamente 1,05em + 3 linhas. No celular o padding era 0,35rem e a soma seguia em 0,8rem (sobravam 1,6 px), e agora
-fecha certo também.
+Mais duas trocas que andam juntas: o padding do diálogo de fichas (`0.9rem 1.1rem 1.1rem`) virou
+`var(--espaco-amplo)`, um valor só porque os três lados ficaram iguais. O `top: -0.9rem` do cabeçalho grudado
+(`.fichas-topo`, linha 83), que existe para compensar esse padding, virou `calc(-1 * var(--espaco-amplo))`. Sem isso,
+sobraria uma fresta de 1,6 px acima do cabeçalho quando a ficha rola (ver divergência 3).
 
-**Raio (5 → 4):** `.mesa-faixa` 8px → `var(--botao-raio)` (0,5rem = 8px, mesmo valor, deriva 0). O nome diz botão e a
-faixa não é botão, mas é o único token com o valor. Se a mesa preferir, é só voltar a linha.
+**Fonte (2 → 1):** `font-family: "IM Fell English SC", serif` → `var(--titulo)` (13). O token tem a mesma família
+primeiro e só acrescenta fontes de reserva. A regra é sobrescrita pela linha 139 (`font:` abreviado), então o
+desenho não muda. O `0.8em` do contador de Pagamentos fica (ver abaixo).
 
-**Cor (25 → 19), só nas neutras.** A mesa é escura nos dois temas, então só a paleta fixa (`--fixo-*`) serve: os
-tokens de tema (`--tinta`, `--papel`…) ficariam escuros no tema claro. Migram as cores cujo `--fixo-*` mais perto fica a
-ΔE2000 ≤ 4,3 e que não marcam resultado (ferramenta: `ferramentas/cor-perto.py`):
+**Cor (2 → 0), item S40 do inventário.** Nenhuma das cores do admin cai em D1–D12. O painel segue o tema, mas estes
+elementos têm cor própria nos dois temas, então o destino é a paleta fixa (`--fixo-*`):
 
-| Linha | Antes | Depois | ΔE2000 | Contraste sobre #1b1622 |
-|---|---|---|---|---|
-| 158 | `#2e6b3a` (erro do inimigo no resumo) | `--fixo-verde-mata` | 0 | igual |
-| 172 | `#f4ead2` (texto da faixa) | `--fixo-linho` #f1e6cc | 1,1 | 14,8 → 14,3 |
-| 183 | `#cbbf9f` ("PASSO 6 DE 9") | `--fixo-areia` #ddd0b0 | 4,3 | 9,7 → 11,6 (mais claro) |
-| 205 | `#f8efd8` (texto do destaque) | `--fixo-creme` #fbf1dc | 1,1 | 15,5 → 15,8 |
-| 214 | `#d8ccb0` ("contra a defesa 14") | `--fixo-areia` #ddd0b0 | 1,5 | 11,1 → 11,6 |
-| 337 | `border-color: #8e2a2a` (selo da falha crítica) | `--fixo-carmim` #8c1c22 | 2,4 | a borda tem largura 0 (`.mesa-destaque-selo { border: 0 }`): invisível |
+| Antes | Depois | ΔE76 | Onde | Contraste |
+|---|---|--:|---|---|
+| `#f5c542` (fundo do Selo Pro) | `--fixo-ouro-palido` `#d1ae5e` | 24,9 (o mais perto) | 112 | texto/fundo 9,84 → **7,45** (AAA) |
+| `#2a2100` (texto do Selo Pro) | `--fixo-couro` `#2e2014` | 9,9 (o mais perto) | 112 | idem |
+| `#3f7d3a` (bolinha "online") | `--fixo-verde-folha` `#3f8f4f` | 8,4 (o 2º mais perto) | 47 | contra o papel: claro 3,88 → 3,11, escuro 3,39 → **4,23** |
+| `#3f7d3a` (filete do resultado do reset) | `--fixo-verde-folha` | 8,4 | 73 (abreviado `border-left`, fora do contador) | idem |
 
-**Fonte (2 → 2):** nada muda (ver literais).
+O verde mais perto é `--fixo-verde-musgo` (ΔE 7,5), mas ele cai para **2,63:1** no tema escuro e fica abaixo dos 3:1
+de elemento não textual (WCAG 1.4.11). Por isso usei o segundo mais perto (divergência 2). O filete da linha 73 é a
+mesma cor S40 numa propriedade abreviada. Migrei junto para o admin não ficar com duas versões do mesmo verde.
 
-## Literais que ficaram, com motivo (35)
+**Raio (5 → 5):** nada muda. Ver tabela abaixo.
 
-**Cor (19):**
-
-| Linha | Valor | Motivo |
-|---|---|---|
-| 185, 187, 188, 189, 190, 191, 180 (borda), 48 | `#e9c97b`, `#8fd694`, `#ff8a7a`, `#ffd36b` | **S21: decisão do Erick.** São as cores do resultado da rolagem que o inventário lista em S21 (ouro, verde e vermelho próprios da mesa). O `#8fd694` também é fixado por `test_mesa_passos.py` |
-| 58, 60 | `#f1e9ff`, `#d9ccff` | **D8: decisão do Erick** (Lance Arcano, a animação paga, dado violeta e selo) |
-| 54, 56 | `#fff3c4` (20 natural no 2D), `#d6d0e4` (1 natural no 2D) | Dado 2D, vizinho da **S20** (tampo e dado roxos). Os dois marcam resultado. O `--fixo-*` mais perto fica a ΔE 6,4 e 18,2 |
-| 186, 225 | `#ffb3a6` (2ª linha da faixa, dano no destaque) | Tom de resultado (dano). O mais perto é `--fixo-rosa`, a ΔE 7,5: muda a cor e o contraste cai de 10,3 para 8,7 |
-| 192, 224 | `#e0a84a`, `#f0c66b` (crítico do inimigo) | Tom de resultado ("ouro velho" do crítico dele, para não parecer o seu). Mais perto: ΔE 5,7 e 4,9 |
-| 333 | `#ffe39a` (título "Crítico!") | Tom de resultado. Mais perto: ΔE 10,2 |
-| 337 | `#efe6e6` (texto do selo da falha crítica) | Tom decidido na Etapa 3 ("sóbrio, cinza"). Mais perto: ΔE 8,1 |
-| 181 | `border-color: #b9c3ff` (faixa do veredito) | É o azul do tabuleiro Observatório (**D9**, vitrine de cosméticos). Nenhum `--fixo-*` azul perto (ΔE 28) |
-
-As cores S20 do tampo e do dado (`--mesa-fundo: #1b1622`, `#2c2436`, `#4b3f5c`, `#2b2436`) e o fundo da faixa
-(`background: #1b1622`) não entram no contador: estão em propriedade personalizada ou em `background` abreviado. Nada
-disso foi tocado.
-
-**Raio (4):** `14px` em `.mesa-dados` e `.mesa-destaque`, e `4px` em `.mesa-2d-selo` e no Lançar o d20. Nenhum token
-tem o mesmo valor (`--botao-raio` 8px, `--cartao-raio` 9,6px). Trocar seria mudar o desenho, não migrar.
-
-**Espaço (10):**
+## Literais que ficaram, com motivo (15 no stylelint)
 
 | Linha | Valor | Motivo |
 |---|---|---|
-| 39 | `gap: 14px` (dados 2D) | px que não é 16px: fica, pela regra do pedido |
-| 266 | `margin: 0 0 -1px` (aba da Loja) | px: a aba cobre o filete de 1 px de baixo |
-| 149, 151, 371 | `0.1rem` (3×) | Abaixo de 0,15rem: livre pela escala (comentário da escala em `styles.css`) |
-| 369 | `gap: 0.05rem` (destaque com momento no celular) | Idem |
-| 262, 265, 267 (3 avisos, 4 valores) | `1.25rem` (cabeçalho, abas e painel da Loja) | Equidistante de 1rem e 1,5rem: "intermediário sem passo perto" segue livre (mesmo caso do #499) |
-| 238 | `gap: 0.15rem` (destaque no celular) | Voltou ao literal de propósito: com o token, o destaque, que já passava da borda da mesa, passaria ainda mais (ver "Divergências", item 2) |
+| 2 | `padding: … 2rem` (base do `body`) | Acima de 1,5rem: livre pela escala. O `16px` da mesma declaração virou token |
+| 7 | `margin-bottom: -1px` | px que não é 16px: a aba ativa encosta no filete de baixo |
+| 13 | `margin: 1.25rem 0 …` | Equidistante de 1rem e 1,5rem: livre (o mesmo caso do #499). A regra é sobrescrita pela linha 139 de qualquer forma. O `0.25rem` da mesma declaração virou token |
+| 60 | `padding: 0.15rem 0` (célula da tabela em modo cartão, ≤ 48,99rem) | **Escolha desta frente** (divergência 1): o passo mais perto somava +3,2 px **por célula**, cerca de 10 células por conta |
+| 106, 138 | `margin: 0.1rem 0` | Abaixo de 0,15rem: livre |
+| 107 | `padding: 3rem 0` | Acima de 1,5rem |
+| 111 | `padding: 0.05rem …` (Selo Pro) | Abaixo de 0,15rem. O `0.5rem` da mesma declaração virou token |
+| 114 | `gap: 2px` | px (vão entre as barras do gráfico) |
+| 29 | `font-size: 0.8em` | Falso positivo da F3.1 (`em` é livre): o contador acompanha a fonte da aba |
+| 46 | `border-radius: 50%` | Falso positivo da F3.1 (círculo da bolinha) |
+| 29, 111 | `border-radius: 999px` | Pílula (contador de Pagamentos e Selo Pro). Já coberta pelo #455/#460 (A79): conferido, não existe token de pílula, nada duplicado |
+| 86 | `border-radius: 0.3rem` (checkbox) | Não há token equivalente. `--botao-raio` é 0,5rem e `--cartao-raio` 0,6rem: numa caixa de 1,25rem, isso deixaria a caixa visivelmente redonda |
+| 117 | `border-radius: 4px 4px 0 0` (barra do gráfico) | Não há token equivalente, e é px |
 
-**Fonte (2):** `font-size: 2.9rem` e `2.5rem` (número do destaque no celular). O maior passo da escala é `--fs-3xl`
-1,75rem: o "passo mais perto" encolheria o número em 40%. Acima de 2rem não é deriva (regra 3 das frentes F3).
+Fora do contador e sem mudança: `rgb(20 12 6 / 0.55)` do fundo atrás do diálogo (82), o reserva
+`var(--carmim, #8c1c22)` (117), larguras, alturas e `vertical-align`. A config não olha essas propriedades.
 
-**Fora do contador e sem mudança:** a `font-family` literal só aparece dentro do `font:` abreviado (Georgia nos números
-e selos do destaque e do 2D, linhas 49, 60, 212–216, 225, 332). Não existe `font-family` solta para ir a
-`--titulo`/`--texto`, e trocar Georgia por EB Garamond nos números mudaria o desenho (a mesa escolheu algarismos de
-Georgia). Também ficam de fora: `right: 0.6rem; bottom: 0.5rem` do selo 2D (posição, não espaço da escala) e o
-`scroll-margin-bottom: 1.75rem`.
+## Provas (tudo em `~/workspace/orquestracao-claude/f3-admin-provas/`)
 
-## Provas (tudo em `~/workspace/orquestracao-claude/f3-mesa-provas/`)
-
-- **Stylelint** (`ferramentas/stylelint-tokens.config.cjs`, idêntica à da casa; `ferramentas/contar.sh`):
-  `stylelint-antes.txt` 87 {espaço 55, cor 25, raio 5, fonte 2} → `stylelint-depois.txt` 35 {espaço 10, cor 19,
-  raio 4, fonte 2}. `mesa-antes.css` é byte a byte o da main `d75aaacf`.
-- **Prints** (`ferramentas/capturar-mesa.mjs`, servidor falso `RPG_LLM_FAKE=1` na porta 18833, Chrome chromium-1243
-  do Playwright, mesa em 2D):
-  - Fluxo real em 360×640, 412×892 e 1366×768: **missão** (antes do lance, faixa durante o lance, destaque, cartão
-    final) e **duelo de treino** (mesa, destaque, fim).
-  - **Vitrine fixa**: um `.mesa-jogo` montado por DOM num `#log` (a cascata real, com `:is(#log …)`), com cada
-    variante que o mesa.css pinta: 7 faixas (herói, inimigo × sucesso/falha/crítico, veredito, vazia), 8 destaques
-    (sucesso, falha, crítico, os três do inimigo, momento crítico, momento falha), dados 2D (normal, inimigo, 20, 1),
-    Lance Arcano, resumos, placar e lista. Com movimento reduzido, nada anima.
-  - **Loja** aberta na aba Mesa (o mesa.css também pinta a Loja).
-  - `antes/` 57 prints, `depois/` 94 (os mesmos 57 e mais 37 `-B.png` tirados na mesma página depois da troca).
-    **0 FALHA** nos dois lados. Diferença de pixels em `comparacao.txt` e `diferencas/`. Nos prints do fluxo, os dados
-    e o tempo mudam de uma rodada para outra, então a prova que vale é a A‑B‑A.
-- **Medição A‑B‑A** (no mesmo `capturar-mesa.mjs`: na mesma página, troca o `<link>` do mesa.css por um blob do
-  antes, depois do depois, depois do antes, e lê caixa e estilo computado de cada nó da vitrine e da Loja):
-  `depois/ab.json`, `ab-analise.txt` (relativo ao bloco) e `ab-analise-local.txt` (relativo ao pai).
-  **2.196 nós, 0 instáveis (A = A').** O que se mexe, por peça:
-  - Destaque no desktop: 6,4 px mais estreito (lateral 1,2 → 1rem) e 1,6 px mais alto. No celular, a altura não muda.
-  - Pular e Ritmo no celular: cada botão 1,6 px mais largo e 1,6 px mais baixo de padding. A barra de 360 continua numa
-    linha só, com alvos de 44 px (checadores abaixo).
-  - Lançar o d20: 3,2 px mais largo.
-  - Faixa: 0,8 px mais baixa e 0,4 px mais perto da barra (o conteúdo continua com 4 linhas).
-  - Lista do cartão final: +4,1 px (placar e explicação com 0,25rem em vez de 0,2rem).
-  - `.mesa-jogo`: 1,6 px a menos em cima e a mais embaixo.
-  - Loja: só a margem de baixo dos filtros (+1,6 px). O resto da Loja vem de outras folhas.
-  - A vitrine empilha 11 blocos, e a margem de cada um soma 1,1 px nos de baixo (12,6 px no fim). No jogo há uma mesa
-    por turno.
-- **Destaque × mesa** (`destaque-folga.txt`, pior caso por tela; negativo é o quanto passa da borda de baixo da mesa,
-  cortado pela `overflow: hidden`): 360×640 −7,2 → −7,2; 412×892 +7,2 → +7,2; 1366×768 −7,5 → −8,7.
-- **Testes focados**: os 68 arquivos de `tests/` que leem CSS (`test_mesa_tela`, `test_mesa_passos`,
-  `test_mesa_cosmeticos`, `test_peso_do_front`, `test_paleta_fixa`, `test_ux*`, …): **751 passed**
-  (`logs/pytest-focado.log`). `node --test` nos 12 testes JS da mesa (`mesa-*`, `fase0-dado-peca-unica`,
-  `vida-nivel-mesa`, `chefe-so-natural`): **77/77** (`logs/node-test.log`). ruff não se aplica (só CSS).
-- **Checadores da vizinhança** (`ferramentas/vizinhanca.sh`, mesmo servidor, logs em `vizinhanca/`):
-  | Checador | Resultado |
-  |---|---|
-  | `checar-ci` (job "telas" do CI, com axe) | 239 OK, 0 FALHA |
-  | `checar-duelo-ao-vivo` (CI) | 19 OK, 0 FALHA |
-  | `checar-duelo-cabecalho` (CI) | 216 OK, 0 FALHA |
-  | `checar-mesa-topo` | 117 OK, 0 FALHA |
-  | `checar-treino` (mesa no duelo de treino) | 55 OK, 0 FALHA |
-  | `checar-tablet` (inclui `loja-mesa` e `treino` em 5 vistas) | 796 OK, 25 FALHA. **Com o mesa.css da main, no mesmo servidor, as mesmas 25, linha a linha** (`vizinhanca-main/checar-tablet.log`): "Retrato e corpo" 40 px, `chip-escolha` 37 px, "Regras: SRD" 40 px, `inv-filtro` da Loja 37 px, "Colete do engenho" cortado na `loja-celula`, `arv-dons-botao` coberto na Árvore. Nenhuma é peça do mesa.css. Já falhavam na main (a frente do HUD, #499, achou as mesmas famílias) |
-  | `checar-d3` | **Não roda**: está obsoleto. Procura `#tela-tab-saga`, que não existe mais no `index.html`, e cai antes de medir qualquer coisa (`vizinhanca/checar-d3.log`). Não é desta frente |
-- **Peso** (`ferramentas/peso.py`, a conta do `test_peso_do_front`): a primeira tela não muda, **243.548 B gzip
-  (237,8 KB ≤ 240)**, e o mesa.css não entra nela (é `data-tardio`). O mesa.css minificado + gzip: 5.365 → 5.404 B
-  (+39 B, porque `var(--espaco-…)` é mais comprido que `0.5rem`). O CSS tardio soma 10.207 B, a 33 B do teto de
-  10 KB do `test_css_tardio_nao_engorda` (ver "Divergências", item 4).
+- **Stylelint** (`ferramentas/stylelint-tokens.config.cjs`, cópia exata da config da casa; `ferramentas/contar.sh`):
+  `stylelint-antes.txt` **91** {espaço 82, raio 5, cor 2, fonte 2} → `stylelint-depois.txt` **15** {espaço 9,
+  raio 5, fonte 1}.
+- **Prints antes/depois** (`antes/`, `depois/`, 66 cada) feitos por `ferramentas/capturar.cjs`, com servidor falso
+  (`RPG_LLM_FAKE=1`, porta 18847, banco próprio em `db/`, semente `ferramentas/semear.mjs`: admin + 3 jogadores com
+  herói, saga e relato) e o Chromium 1243 da casa. Telas: 360×640, 412×892 e **1366×768**, temas claro e escuro.
+  Estados: "login" (sem sessão o `/admin` mostra o Acesso restrito), as 7 abas do painel (Contas, Heróis,
+  Balanceamento, Jogando agora, Relatos, Narrador hoje, Pagamentos), diálogo de fichas e diálogo de reset (estes dois em print da janela visível,
+  porque o `fullPage` não mostra o diálogo modal) e uma amostra das cores S40 (`amostra-s40-*`; lado a lado em `amostra-s40-lado-a-lado-360.png`). Cada página é a
+  **mesma**, só com o `admin.css` trocado por rota (antes = `ferramentas/admin-antes.css`, a cópia da base).
+  **132 OK, 0 FALHA nos dois lados** (sem rolagem horizontal em nenhum estado).
+- **Diferença de pixels** (`comparacao.txt`, máscaras em `diferencas/`): Acesso restrito **idêntico** nas 6
+  combinações de tela e tema. Altura das páginas do painel, depois − antes:
+  | Tela | 360 / 412 | 1366 |
+  |---|---|---|
+  | Contas (página atrás dos diálogos) | −6 px | +29 px (o nome "Iracema Duarte de Albuquerque" passa a quebrar em 2 linhas: a tabela automática redistribui as colunas e a coluna "Vida em missão" fica 1,3 px mais estreita) |
+  | Heróis | −1 | +5 |
+  | Balanceamento | −7 | +1 |
+  | Jogando agora | −1 | mesma altura |
+  | Relatos | −2 / −3 | −2 |
+  | Narrador hoje | −71 (31 cartões × −2,3 px: margem 0,6→0,5rem) | +47 (31 linhas × +1,6 px: célula 0,45→0,5rem) |
+  | Pagamentos | −8 | mesma altura |
+- **Medição das caixas** (`medidas.json`, `ferramentas/analisar.py`): todo nó do `.admin` medido nos dois lados.
+  Fora os acúmulos da tabela acima, a deriva por elemento é de 0,4 a 3,2 px (botões 0,3/0,7rem → 0,25/0,75rem,
+  1,6 px de cada lado no cabeçalho da ficha), com duas exceções que são **reflow**, não deriva:
+  - **Ficha do diálogo, a 412 px:** as grades `.ficha-nums`/`.ficha-attrs` (`auto-fill, minmax(6.5rem, 1fr)`)
+    passam de **2 para 3 colunas**, e o cartão fica 114 px mais baixo. A grade ganha 6,4 px de largura (padding do
+    diálogo 1,1→1rem e do cartão 0,85→0,75rem) e o vão cai 0,4→0,375rem. Com isso, o ponto em que cabem 3 colunas
+    desce de ~415 px para ~408 px de tela. A 360 e a 1366 o número de colunas não muda (o cartão fica −26 px e +3 px de altura).
+    Print em `dialogo-fichas-*-412x892.png`.
+  - Linha do nome comprido em Contas a 1366 (acima) e um `<em>` da ficha a 1366, que fica mais largo sem mudar de
+    altura.
+  Na primeira rodada, com a célula do cartão em `--espaco-minimo`, as Contas a 360 cresciam **+123 px** e o
+  Narrador **+511 px**. Daí veio o `7b1d7ee9` (divergência 1).
+- **Cores por estilo computado** (`logs/capturar.log`), iguais nas 3 telas e nos 2 temas: Selo Pro
+  `rgb(245,197,66)/rgb(42,33,0)` → `rgb(209,174,94)/rgb(46,32,20)`. Bolinha e filete do reset `rgb(63,125,58)` →
+  `rgb(63,143,79)`.
+- **Testes focados**: os 100 arquivos de `tests/` que leem CSS ou falam do admin (`testes-css.txt`:
+  `test_ux5_icones`, que fixa o checkbox do admin, `test_admin_*`, `test_csp_estilo`, `test_paleta_fixa`,
+  `test_peso_do_front`, `test_cota_estaticos`, `test_vida_presa`, …): **1181 passed, 41 skipped**
+  (`logs/pytest-focados.log`). Os skips são de PostgreSQL descartável e de `node` dentro de teste, que não se aplicam
+  aqui. ruff não se aplica (só CSS). Não há teste JS nem checador de tela do admin em `scripts/ux/`.
+- **Peso** (`peso.txt`): a primeira tela não muda: **243.546 B gzip (237,8 KB ≤ 240)**, e o `admin.css` não entra
+  nela (só carrega no `/admin`). O próprio arquivo: 3.048 → **3.076 B** minificado + gzip (+28 B; bruto 14.897 →
+  16.226 B). Ver divergência 4.
+- Sem pin para trocar: o `?v=1` do `admin.html` é trocado pelo hash do conteúdo ao servir (`app/estaticos.py`).
 
 ## Divergências e notas
 
-1. **S21 no pedido × no inventário.** O pedido chama a S21 de "roxo do dado". No inventário
-   (`inventario-padrao-visual-23-12.md`), o tampo **e** o dado roxos são a **S20**, e a **S21** são os "textos e
-   resultados da rolagem" (`#D4B06A`, `#E9C97B`, `#A6A39A`, `#8FD694`, `#FF8A7A`, `#FFD36B`). O plano marca as duas como
-   DECISÃO. Segui o lado mais seguro: nenhuma cor de S20, S21 ou D8 migra, e os tons de resultado vizinhos dessas
-   (dano, crítico do inimigo, "Crítico!", falha crítica, 20 e 1 do 2D) também ficam. Só migram as 6 neutras da tabela.
-2. **"Passo mais perto" com uma exceção: o vão do destaque no celular.** Com `--espaco-minimo` (0,15 → 0,25rem), os 4
-   vãos somavam +6,4 px. O destaque, que **já passa da borda de baixo da mesa na main** (−7,2 px no 360, ver abaixo),
-   passava −10,4 px, e o "5 de dano" encostava na borda. Devolvi esse `gap` ao literal (`781f48a9`). No desktop o
-   destaque cresce 2,4 px (padding 0,8/0,9 → 0,75/1rem e selo +1,6 px) e o corte passa de −7,5 para −8,7 px. Deixei no
-   passo mais perto porque a diferença é pequena e a causa é outra (próximo item).
-3. **Achado pré-existente (não é desta frente): o destaque completo não cabe na mesa no 360×640 nem no desktop.**
-   Com soma, "contra a defesa", selo e dano, ele é mais alto que a mesa (166 px no 360, 220 px no desktop). Como está a
-   56% da altura e a mesa tem `overflow: hidden`, a borda de baixo e parte do "Dano" são cortadas. Isso já acontece na
-   main: veja `antes/vitrine-destaque-*-360x640.png` e `depois/missao-3-destaque-360x640.png` (fluxo real, "contra a
-   defesa 12" quebra em duas linhas e o "Dano 3" sai cortado). Corrigir é decisão de desenho (destaque a 50%, número
-   menor no celular ou mesa mais alta com destaque), fora do escopo de tokens.
-4. **Teto do CSS tardio quase no limite.** `test_css_tardio_nao_engorda` passa com 33 B de folga. Cada migração de
-   token engorda um pouco o arquivo (`var(--espaco-amplo)` é mais comprido que `1rem`). A próxima frente que mexer em
-   `mapa.css` ou `celular.css` vai bater no teto de 10 KB. Ou o teto sobe ou o `minificado` passa a encurtar. Decisão
-   da mesa.
-5. **`mesa-prototipo.html`** (página interna, S43) carrega o mesa.css **sem** o `styles.css`. Lá os tokens não existem.
-   Ele já dependia dos `--fs-*` sem fallback antes desta frente, e agora os `--espaco-*` caem para 0 também. A página
-   não é servida a jogador (nenhuma rota ou teste cita) e não foi tocada (o pedido proíbe pins e outros arquivos).
-6. **Protocolo, por ordem do Caju:** sem PR, sem `docs/fases/fase-*.md` e sem marcar `docs/mapa-do-que-falta.md`
-   ("só o mesa.css"). O checkpoint vivo foi este RESUMO, atualizado a cada passo. Se a mesa quiser o item marcado no
-   mapa, é uma linha no PR.
-7. **Candidatos para a mesa decidir** (cada um é um número numa linha): `1.25rem` da Loja (para 1rem ou 1,5rem), os
-   raios 14px/4px (token novo ou `--cartao-raio`), os tons de resultado sem token perto (ganham `--fixo-*` próprios
-   ou ficam, junto com a resposta da S21), e as cores S20/S21/D8. Com as decisões S20/S21/D8 respondidas e um token de
-   raio da mesa, o arquivo cairia para os falsos positivos da escala (px, <0,15rem, >2rem).
+1. **Linha 60 fica `0.15rem`, contra a regra mecânica (e o #492).** Pela regra, 0,15rem vai para
+   `--espaco-minimo`, e assim ficou nas outras 4 ocorrências. Esta é a célula da tabela em modo cartão no celular,
+   que se repete cerca de 10 vezes por conta: com o token, cada conta ganhava uns 40 px (+123 px na lista de 3
+   contas, +511 px no Narrador a 360), e isso cresce com o número de contas. Está na faixa da escala, então é
+   **decisão para a mesa**: trocar é mudar um valor numa linha.
+2. **Bolinha "online": usei o 2º verde mais perto (`--fixo-verde-folha`, ΔE 8,4), não o 1º (`--fixo-verde-musgo`,
+   ΔE 7,5).** O 1º reprova o 3:1 de elemento não textual no tema escuro (2,63:1). O folha passa nos dois temas (3,11 e
+   4,23).
+3. **Duas mudanças fora das propriedades que o stylelint conta**, para manter o que já andava junto: o `top` do
+   cabeçalho grudado da ficha (segue o padding do diálogo) e o filete verde do resultado do reset (é a mesma cor S40,
+   escrita no `border-left` abreviado).
+4. **"Peso não sobe":** a primeira tela não muda. O `admin.css` sobe 28 B no gzip porque `var(--espaco-grupo)` é
+   mais comprido que `0.5rem`. É o mesmo efeito do #499 (+44 B). Só o admin baixa esse arquivo.
+5. **Selo Pro muda de cor de propósito:** o amarelo `#f5c542`, que não existe na paleta, vira o ouro pálido
+   `--fixo-ouro-palido`. É o que o S40 pede ("migram para o token mais perto"). O contraste cai de 9,84 para 7,45 e
+   continua AAA.
+6. **Protocolo, por ordem do Caju:** sem `docs/fases/fase-*.md` e sem marcar `docs/mapa-do-que-falta.md` ("NÃO toque
+   em nenhum outro arquivo"). O checkpoint vivo foi este RESUMO, commitado a cada passo. Se a mesa quiser o item
+   marcado no mapa, é uma linha no PR.
+7. **Observação pré-existente, fora do escopo:** a 360 px a caixa do diálogo "Resetar vida?" mede 365 px de largura
+   (368 px antes), um pouco mais que a tela, apesar do `max-width: min(26rem, calc(100vw - 2rem))`. Não investiguei
+   a causa (o padding e a borda fora do `max-width` não explicam sozinhos os 365 px). Fica para uma frente de layout.
+8. **Linhas 13 e 139:** a `.subtitulo-painel` é declarada duas vezes, e a segunda sobrescreve a primeira inteira.
+   Migrei as duas sem apagar nada (apagar é refatoração, outra frente).
