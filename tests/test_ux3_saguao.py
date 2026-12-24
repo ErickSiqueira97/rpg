@@ -139,7 +139,7 @@ def test_tecnicas_sem_runas_tem_um_aviso_so_com_link_para_loja():
     assert '"tec-aviso-runas"' in js
     assert "aulasAbertas.every((a) => saldoRunas < a.preco)" in js
     assert "window.abrirLoja()" in js
-    assert "Faltam \" + (menor - saldoRunas) + \" Runas para a aula mais barata" in js
+    assert "Faltam \" + rotuloRunas((menor - saldoRunas)) + \" para a aula mais barata" in js  # A11: plural de verdade
 
 
 def test_aventuras_sem_dificuldade_e_com_a_regra_da_queda():

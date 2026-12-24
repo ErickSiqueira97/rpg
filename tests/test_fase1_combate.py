@@ -93,7 +93,7 @@ def test_aceite_ataque_contra_alvo_em_cobertura():
     world = _mundo()
     world["inimigos"][0]["cobertura"] = "tres_quartos"
     res = _turno(heroi, world, "Ataco o lobo", ATAQUE)
-    assert "vs CA 17" in _texto(res)  # CA 12 + 5 da cobertura de três quartos
+    assert "vs defesa 17" in _texto(res)  # CA 12 + 5 da cobertura de três quartos
     world["inimigos"][0]["cobertura"] = "total"
     total = _turno(heroi, world, "Ataco o lobo", ATAQUE)
     assert "cobertura total" in _texto(total)
@@ -199,7 +199,7 @@ def test_busco_cobertura_soma_na_ca_e_some_ao_mudar_de_zona():
     world = _mundo(zona="longe", ambiente={"cobertura": "parcial"})
     ca_antes = armor_class(heroi.attributes, heroi.sheet, world)
     res = _turno(heroi, world, "Busco cobertura atrás das caixas", NADA)
-    assert "meia cobertura (+2 na CA" in _texto(res)
+    assert "meia cobertura (+2 na defesa e nas resistências de Agilidade)" in _texto(res)
     assert armor_class(heroi.attributes, heroi.sheet, res["mundo"]) == ca_antes + 2
     assert not turno.usado(res["mundo"], "acao")  # posição, não ação
     assert mundo_publico(res["mundo"])["tatica"]["cobertura"]["bonus"] == 2

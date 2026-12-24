@@ -17,6 +17,7 @@ import pytest
 from app import arvore, arvore_selos, arvore_tela
 from app.arvore import MESTRES, aprender_no, arvore_nova, nos
 from app.config import Settings
+from app.engine import habilidades
 from app.factory import create_app
 from app.techniques import TECNICAS, estado_tecnicas
 
@@ -191,6 +192,28 @@ def test_cabecalho_saldo_pe_progresso_e_mestres(ligada):
     assert [m["estado"] for m in rico["mestres"]] == ["concluido", "falta_investimento", "falta_anterior"]
 
 
+def test_o_painel_da_via_traz_o_texto_do_catalogo_sem_inventar(ligada):
+    # Erick (23/12 17:44): tocar no emblema explica a Via. O texto é o da tabela "Vias de Energia" de docs/catalogo.md,
+    # palavra por palavra; Energia e Qualquer Via não estão lá, então não têm "sabor" (só a regra do motor).
+    from app.catalog import VIAS
+
+    estado = arvore_tela.estado_arvore(heroi(), ALTOS, 0)
+    vias = estado["vias"]
+    troncos = {p["tronco"] for p in estado["progresso"]}
+    assert troncos == set(vias) == {v["id"] for v in VIAS} | {"", "*"}
+    linhas = {ln.split("|")[1].strip(): ln for ln in (RAIZ / "docs/catalogo.md").read_text().splitlines() if ln.startswith("| ")}
+    for v in VIAS:
+        linha = linhas[v["nome"]]
+        for chave in ("sabor", "atributo", "regra", "custo"):
+            assert f"| {vias[v['id']][chave]} |" in linha, (v["id"], chave)
+    assert vias[""]["sabor"] is None and vias["*"]["sabor"] is None
+    assert vias[""]["regra"] and vias["*"]["regra"]
+    # A reserva do herói (para o painel da Via dele): o nome e o nível de cada círculo, da tabela do motor.
+    assert estado["reserva"] == {"id": "plena", "nome": "Plena", "niveis": {"0": 1, "1": 1, "2": 3, "3": 5, "4": 7, "5": 9}}
+    assert arvore_tela.estado_arvore(heroi(reserva="marcial"), ALTOS, 0)["reserva"]["niveis"] == {"0": 1, "1": 1}
+    assert arvore_tela.estado_arvore(heroi(reserva="nenhuma", viaId=None), ALTOS, 0)["reserva"] is None
+
+
 def test_caminho_ate_o_alvo_e_os_que_faltam(ligada):
     sheet = heroi(nivel=1, acesos={"grimorio_centelha": "ponto"})
     estado = arvore_tela.estado_arvore(sheet, ALTOS, 0, alvo="grimorio_relampago")
@@ -266,8 +289,12 @@ async def test_flag_desligada_rotas_nao_existem_e_saude_e_tecnicas_iguais(tmp_pa
         assert "arvore" not in saude
         tecnicas = (await client.get(f"/api/personagens/{cid}/tecnicas", headers=h)).json()
         ficha = _ficha(app.state.store, cid)
+        # Com a flag desligada, nada da Árvore vaza: as técnicas são as de antes. Só os dons do herói (item 9 do QA,
+        # 22/12) vêm junto — são as habilidades sem PE, que valem com ou sem a Árvore.
+        dons = tecnicas.pop("dons")
         assert tecnicas == json.loads(json.dumps(estado_tecnicas(ficha.sheet, ficha.attributes)))
-        assert "arvore" not in tecnicas
+        assert dons == json.loads(json.dumps(habilidades.publicas(ficha.sheet)))
+        assert "arvore" not in tecnicas and "heroi" not in tecnicas
     app.state.store.close()
 
 
@@ -281,6 +308,23 @@ async def test_flag_ligada_estado_aprender_e_cada_recusa(tmp_path, ligada):
         estado = (await client.get(f"/api/personagens/{cid}/arvore?alvo=grimorio_raio_gelo", headers=h)).json()
         assert estado["temArvore"] and estado["saldo"] == 3 and len(estado["nos"]) == 209
         assert estado["caminho"]["ids"] == ["grimorio_centelha", "grimorio_raio_gelo"]
+        # O centro da teia é o retrato do herói (QA do Erick, 22/12): nome, retrato, raça e corpo vêm no estado.
+        assert estado["heroi"] == {"nome": "Lis", "retrato": None, "racaId": "longevo", "corpo": _ficha(store, cid).sheet.get("corpo") or ""}
+        ficha = _ficha(store, cid)
+        ficha.sheet = {**ficha.sheet, "retrato": {"tipo": "upload", "url": "/api/retratos/x.jpg"}}
+        store.update_character(ficha)
+        assert (await client.get(f"/api/personagens/{cid}/arvore", headers=h)).json()["heroi"]["retrato"] == {"tipo": "upload", "url": "/api/retratos/x.jpg"}
+        # Os dons do herói (item 9 do QA, caso do Wendel): "Golpe Pleno" vem com origem, o que faz e como usar, na Árvore
+        # e na lista de técnicas da missão; não vira nó e não muda os pontos.
+        ficha = _ficha(store, cid)
+        ficha.sheet = {**ficha.sheet, "habilidades": [*(ficha.sheet.get("habilidades") or []), "golpe_carregado"]}
+        store.update_character(ficha)
+        com_dom = (await client.get(f"/api/personagens/{cid}/arvore", headers=h)).json()
+        golpe = next(d for d in com_dom["dons"] if d["id"] == "golpe_carregado")
+        assert golpe["nome"] == "Golpe Pleno" and golpe["origem"] and "dano dobrado" in golpe["regra"] and "carrego o golpe" in golpe["comoUsar"]
+        assert len(com_dom["nos"]) == 209 and com_dom["saldo"] == 3 and not any(n["id"] == "golpe_carregado" for n in com_dom["nos"])
+        tecnicas = (await client.get(f"/api/personagens/{cid}/tecnicas", headers=h)).json()
+        assert any(d["id"] == "golpe_carregado" and d["nome"] == "Golpe Pleno" for d in tecnicas["dons"])
 
         async def aprender(no):
             return await client.post(f"/api/personagens/{cid}/arvore/aprender", headers=h, json={"no": no})
@@ -345,7 +389,7 @@ async def test_concluir_mestre_pela_rota_e_atributo_baixo_recusa(tmp_path, ligad
         ficha.attributes = {**(ficha.attributes or {}), "intelecto": 11}
         store.update_character(ficha)
         r = await client.post(f"/api/personagens/{cid}/arvore/aprender", headers=h, json={"no": "grimorio_relampago"})
-        assert r.status_code == 400 and r.json()["mensagem"].startswith("A camada III — Maestria inicial pede")
+        assert r.status_code == 400 and r.json()["mensagem"] == "A camada III (Maestria inicial) pede Intelecto 12; você tem 11."
         r = await client.post(f"/api/personagens/{cid}/arvore/mestre", headers=h, json={"mestre": "1"})
         assert r.status_code == 200 and r.json()["mestre"] == "1"
         assert store.wallet_balance("personagem", cid, "runas", 2) == 25

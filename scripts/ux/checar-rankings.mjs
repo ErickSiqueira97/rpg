@@ -4,6 +4,7 @@
 //   - houver <select> ou <table> no painel, ou palavra da divisão antiga (Bronze, gemas);
 //   - a minha linha, fora da tela, não ficar presa no pé da lista (e não sumir quando aparece);
 //   - o perfil público ou Minha vitrine não abrirem, ou a prévia da vitrine não mudar ao tocar num banner;
+//   - Minha vitrine, rolada até o fim e fechada, não reabrir no topo;
 //   - a casa do Recruta e da Guilda ser aqui (decisão do Erick, 21/12 22:04): Minha posição com o progresso
 //     da liga (Fragmentos x/y), o bloco da Guilda com a situação do herói e o "Pedir reavaliação" funcionando
 //     de ponta a ponta quando a Balança libera (e ausente quando não libera).
@@ -165,6 +166,13 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     `${tag}: Minha vitrine com a foto e 7 encaixes; bloqueados com selo curto e sem preço`);
   ok(vitrine.foto && vitrine.galeria >= 10, `${tag}: "Foto de perfil" é a primeira seção, aberta, com a galeria do jogo (${vitrine.galeria})`);
   await p.screenshot({ path: `${out}/vitrine-${tag}.png` });
+  // Rolada até o fim, fechada no × e reaberta, a folha começa no topo (o <dialog> é o mesmo de uma abertura para a outra).
+  const noFim = await p.evaluate(() => { const d = document.querySelector("dialog.rk-vitrine[open]"); d.scrollTop = d.scrollHeight; return Math.round(d.scrollTop); });
+  await p.click("dialog.rk-vitrine[open] .fechar-x"); await p.waitForFunction(() => !document.querySelector("dialog[open]"));
+  await p.evaluate(() => window.rpgRankings.abrirVitrine());
+  await p.waitForSelector("dialog.rk-vitrine[open] .rk-vitrine-previa"); await p.waitForTimeout(400);
+  const reaberta = await p.evaluate(() => Math.round(document.querySelector("dialog.rk-vitrine[open]").scrollTop));
+  ok(noFim > 0 && reaberta === 0, `${tag}: Minha vitrine reabre no topo (rolou até ${noFim}, reabriu em ${reaberta})`);
   const toques = await p.evaluate(() => {
     const d = document.querySelector("dialog.rk-vitrine[open]");
     const trava = d.querySelector(".rk-opcao-bloqueada");

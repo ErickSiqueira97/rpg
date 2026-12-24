@@ -56,7 +56,7 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: O caçador sem rank",
     place="Posto do Relento da Guilda do Arremate, em Véspera",
     objective=(
-        "A Guilda do Arremate manda o protagonista fechar uma fenda pequena num porão do Relento, e só ele vê uma "
+        "A Guilda do Arremate manda você fechar uma fenda pequena num porão do Relento, e só você vê uma "
         "segunda fenda lá dentro. Descubra quem registra as fendas antes de elas abrirem e decida o destino da fenda muda."
     ),
     beats=(
@@ -122,10 +122,10 @@ MARCAS_ATO_1 = (
     {"id": "fenda_contada_a_guilda", "descricao": "A fenda muda foi contada à Guilda do Arremate.", "grupoExclusivo": "fenda_muda",
      "texto": r"\b(cont\w*|avis\w*|report\w*|relat\w*|entreg\w*)\b.{0,40}\b(guilda|posto|escriv\w*)\b",
      "reputacao": {"guilda": 1}, "relacoes": {"brigida": 1}},
-    {"id": "fenda_fechada_sozinho", "descricao": "O protagonista fechou a fenda muda sozinho.", "grupoExclusivo": "fenda_muda",
+    {"id": "fenda_fechada_sozinho", "descricao": "Você fechou a fenda muda sozinho.", "grupoExclusivo": "fenda_muda",
      "texto": r"\b(fech\w*|desf\w*|costur\w*)\b.{0,40}\b(sozinh\w*|eu mesm\w*|sem ninguem)\b",
      "reputacao": {"relento": 1}, "relacoes": {"vigilia": 1}},
-    {"id": "fenda_seguida", "descricao": "O protagonista deixou a fenda muda aberta e seguiu a voz.", "grupoExclusivo": "fenda_muda",
+    {"id": "fenda_seguida", "descricao": "Você deixou a fenda muda aberta e seguiu a voz.", "grupoExclusivo": "fenda_muda",
      "texto": r"\b(deix\w*|segu\w*|obedec\w*)\b.{0,40}\b(aberta|voz|tarefa\w*)\b",
      "reputacao": {"guilda": -1}, "relacoes": {"vigilia": 2}},
     {"id": "rastejador_afastado", "descricao": "O Rastejador de Fenda foi superado sem ser morto.", "inimigoSuperado": "rastejador_de_fenda"},
@@ -140,7 +140,7 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A rua que late",
     place="Rua das Soleiras, no Relento de Véspera",
     objective=(
-        "Uma fenda abriu no meio da Rua das Soleiras, e a Guilda manda Brígida Tenaz e o protagonista contê-la. "
+        "Uma fenda abriu no meio da Rua das Soleiras, e a Guilda manda Brígida Tenaz e você contê-la. "
         "Descubra o que o herdeiro da Casa Remate esconde e decida o destino do nó da fenda."
     ),
     beats=(
@@ -217,7 +217,7 @@ MARCAS_ATO_2 = (
     {"id": "cao_acalmado", "descricao": "O Cão de Limiar foi superado sem ser morto.", "inimigoSuperado": "cao_de_limiar",
      "reputacao": {"relento": 1}},
     {"id": "cao_morto", "descricao": "O Cão de Limiar foi morto.", "inimigoCaido": "cao_de_limiar"},
-    {"id": "otavio_descoberto", "descricao": "O protagonista descobriu que Otávio também é sem rank.", "atorRevelado": "otavio"},
+    {"id": "otavio_descoberto", "descricao": "Você descobriu que Otávio também é sem rank.", "atorRevelado": "otavio"},
 )
 
 # --------------------------------------------------------------------------- Ato III
@@ -227,8 +227,8 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A prova de rank",
     place="Campo de Prova da Guilda, nos campos do Relento",
     objective=(
-        "A Guilda do Arremate abre uma fenda de prova para medir o protagonista outra vez, e Otávio Remate entra na "
-        "mesma fenda para tirar a vaga dele. Descubra o que a examinadora esconde e decida o destino do rank."
+        "A Guilda do Arremate abre uma fenda de prova para medir você outra vez, e Otávio Remate entra na "
+        "mesma fenda para tirar a sua vaga. Descubra o que a examinadora esconde e decida o destino do rank."
     ),
     beats=(
         "No Campo de Prova, a Guilda do Arremate mantém uma fenda domada, cercada de estacas de latão, onde mede quem pede rank. Os examinadores anotam tudo e não ajudam ninguém.",
@@ -267,7 +267,7 @@ ATO_3 = MissionScript(
                 {"id": "pergunta", "metodo": "conversar", "cd": 13, "peso": 1,
                  "texto": "Brígida pergunta 'quantas tarefas ela te deu hoje?' e só depois percebe que disse 'ela'."},
                 {"id": "olhar", "metodo": "observar", "cd": 12, "peso": 1,
-                 "texto": "Quando o protagonista para no meio da prova para escutar alguma coisa, Brígida fecha a mão direita sem querer."},
+                 "texto": "Quando você para no meio da prova para escutar alguma coisa, Brígida fecha a mão direita sem querer."},
                 {"id": "ficha", "metodo": "arredores", "cd": 12, "peso": 1,
                  "texto": "Na mesa da examinadora, a ficha antiga de Brígida diz 'sem rank' riscado e 'B' escrito por cima, em outra tinta."},
             ],
@@ -292,18 +292,18 @@ ENTRADA_ATO_3 = (
          "nota": "A Casa Remate comprou a carne do Cão de Limiar morto e deu de beber o sangue a Otávio antes da prova."},
     )},
     {"se": {"marca": "otavio_descoberto"}, "efeitos": (
-        {"tipo": "pista", "texto": "Otávio sabe que o protagonista viu a mão dele: na prova, ele luta para perder sem que a família perceba."},
+        {"tipo": "pista", "texto": "Otávio sabe que você viu a mão dele: na prova, ele luta para perder sem que a família perceba."},
     )},
 )
 
 MARCAS_ATO_3 = (
-    {"id": "rank_recusado", "descricao": "O protagonista recusou o carimbo e seguiu sem rank.", "grupoExclusivo": "rank",
+    {"id": "rank_recusado", "descricao": "Você recusou o carimbo e seguiu sem rank.", "grupoExclusivo": "rank",
      "texto": r"\b(recus\w*|rejeit\w*|sem rank|nao aceit\w*)\b",
      "reputacao": {"guilda": -1, "relento": 1}, "relacoes": {"vigilia": 1}},
-    {"id": "chamado_revelado", "descricao": "O protagonista contou à Guilda que escuta o Chamado.", "grupoExclusivo": "rank",
+    {"id": "chamado_revelado", "descricao": "Você contou à Guilda que escuta o Chamado.", "grupoExclusivo": "rank",
      "texto": r"\b(cont\w*|revel\w*|confess\w*)\b.{0,40}\b(chamado|voz|tarefa\w*)\b",
      "reputacao": {"guilda": 1}, "relacoes": {"brigida": 2, "vigilia": -1}},
-    {"id": "rank_aceito", "descricao": "O protagonista aceitou o carimbo de rank da Guilda.", "grupoExclusivo": "rank",
+    {"id": "rank_aceito", "descricao": "Você aceitou o carimbo de rank da Guilda.", "grupoExclusivo": "rank",
      "texto": r"\b(aceit\w*|receb\w*|tom\w*)\b.{0,40}\b(carimbo|rank)\b",
      "reputacao": {"guilda": 2}, "relacoes": {"brigida": 1, "vigilia": -1}},
     {"id": "otavio_poupado", "descricao": "Otávio Remate foi superado sem ser derrubado.", "inimigoSuperado": "otavio_remate",
@@ -377,7 +377,7 @@ ATO_4 = MissionScript(
 
 ENTRADA_ATO_4 = (
     {"se": {"marca": "rank_recusado"}, "efeitos": (
-        {"tipo": "pista", "texto": "As sentinelas só caçam quem tem carimbo: sem rank, o protagonista passa por elas como se fosse da pedra."},
+        {"tipo": "pista", "texto": "As sentinelas só caçam quem tem carimbo: sem rank, você passa por elas como se fosse da pedra."},
     )},
     {"se": {"marca": "rank_aceito"}, "efeitos": (
         {"tipo": "nota", "texto": "O carimbo novo na mão do protagonista chama as sentinelas como chama qualquer caçador da Guilda."},
@@ -455,7 +455,7 @@ ATO_5 = MissionScript(
                 {"id": "capuz", "metodo": "investigar", "cd": 14, "peso": 2,
                  "texto": "Por baixo do capuz cinzento não há rosto, só o forro, costurado com o mesmo ponto das sentinelas da pedreira."},
                 {"id": "tarefas", "metodo": "conversar", "cd": 13, "peso": 1,
-                 "texto": "A mulher de capuz diz as três tarefas do dia do protagonista, na ordem, com a mesma voz da cabeça dele."},
+                 "texto": "A mulher de capuz diz as três tarefas do seu dia, na ordem, com a mesma voz da sua cabeça."},
                 {"id": "sombra", "metodo": "observar", "cd": 13, "peso": 1,
                  "texto": "Debaixo dos lampiões da feira, a mulher de capuz é a única que não faz sombra na parede."},
                 {"id": "nome", "metodo": "arredores", "cd": 13, "peso": 1,
@@ -499,7 +499,7 @@ MARCAS_ATO_5 = (
     {"id": "jonas_rendido", "descricao": "Jonas Bifronte foi superado sem morrer.", "inimigoSuperado": "jonas_bifronte"},
     {"id": "jonas_morto", "descricao": "Jonas Bifronte morreu na Feira das Fendas.", "inimigoCaido": "jonas_bifronte",
      "reputacao": {"guilda": -1}},
-    {"id": "vigilia_revelada", "descricao": "O protagonista viu quem é a voz do Chamado.", "atorRevelado": "vigilia",
+    {"id": "vigilia_revelada", "descricao": "Você viu quem é a voz do Chamado.", "atorRevelado": "vigilia",
      "relacoes": {"vigilia": 1}},
 )
 
@@ -568,7 +568,7 @@ ENTRADA_ATO_6 = (
 )
 
 MARCAS_ATO_6 = (
-    {"id": "chave_levada", "descricao": "O protagonista levou a chave e dividiu a vigília com Vigília.", "grupoExclusivo": "segunda_porta",
+    {"id": "chave_levada", "descricao": "Você levou a chave e dividiu a vigília com Vigília.", "grupoExclusivo": "segunda_porta",
      "texto": r"\b(lev\w* a chave|divid\w*|revez\w*|junto com ela)\b",
      "reputacao": {"guilda": -1, "relento": 1}, "relacoes": {"vigilia": 3}},
     {"id": "portas_fechadas", "descricao": "As duas portas foram fechadas para sempre, com Vigília lá dentro.", "grupoExclusivo": "segunda_porta",

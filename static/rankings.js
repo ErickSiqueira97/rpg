@@ -743,7 +743,7 @@ function opcaoBotao(o, selecionado, aoTocar) {
     b.title = o.condicao || "";
     const detalhe = el("span", { className: "rk-opcao-detalhe", textContent: o.condicao || "", hidden: true });
     b.append(el("span", { className: "rk-opcao-nome", textContent: o.nome }),
-      el("span", { className: "rk-opcao-selo", textContent: "🔒 " + (o.requisito || "Bloqueada") }), detalhe);
+      el("span", { className: "rk-opcao-selo", textContent: o.requisito || "Bloqueada" }), detalhe);
     b.addEventListener("click", () => {
       detalhe.hidden = !detalhe.hidden;
       b.setAttribute("aria-expanded", String(!detalhe.hidden));

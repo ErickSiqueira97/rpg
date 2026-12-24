@@ -54,7 +54,8 @@ def juntar_diario(mundo: dict, diario: dict | None) -> None:
     novas = [str(p) for p in mundo.get("pistas") or []]
     mundo["pistas"] = [*[p for p in diario.get("pistas") or [] if p not in novas], *novas][-DIARIO_PISTAS:]
     conhecidos = {str(n.get("nome")).casefold() for n in mundo.get("npcs") or [] if isinstance(n, dict) and n.get("nome")}
-    antigos = [dict(n) for n in diario.get("npcs") or [] if isinstance(n, dict) and str(n.get("nome")).casefold() not in conhecidos]
+    # "recorrente": a mesa já o conhece de outra noite, então ele fica no painel mesmo antes de reaparecer na narração.
+    antigos = [{**n, "recorrente": True} for n in diario.get("npcs") or [] if isinstance(n, dict) and str(n.get("nome")).casefold() not in conhecidos]
     mundo["npcs"] = [*antigos, *(mundo.get("npcs") or [])]
 
 

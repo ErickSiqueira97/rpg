@@ -49,7 +49,7 @@ CRIPTA = MissionScript(
         ("destinoDoMartelo", {
             "opcoes": ("Entregar o Martelo ao prefeito Aldrik Voss", "Entregar o Martelo aos mineiros de Pedrasul",
                        "Ficar com o Martelo de Khorval"),
-            "como": "diga o que o protagonista faz com o Martelo de Khorval",
+            "como": "decida o que fazer com o Martelo de Khorval",
         }),
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),

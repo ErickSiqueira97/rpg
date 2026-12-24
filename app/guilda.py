@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import time
 
+from app.frases import plural
 from app.engine.math import ATTRIBUTES, modifier
 
 GUILDA = "Guilda do Arremate"
@@ -295,7 +296,7 @@ def faltas(rank: str, *, nivel: int, pontos: int, feitos: list[dict]) -> list[st
     if nivel < NIVEL_MINIMO[rank]:
         saida.append(f"chegar ao nível {NIVEL_MINIMO[rank]}")
     if pontos < FAIXAS[rank]:
-        saida.append(f"mais {FAIXAS[rank] - pontos} Pontos de Aferição")
+        saida.append(f"mais {plural(FAIXAS[rank] - pontos, 'Ponto de Aferição', 'Pontos de Aferição')}")
     regra = FEITOS_MINIMOS[rank]
     if regra["missoes"]:
         r, n = regra["missoes"]
@@ -383,7 +384,7 @@ def motivo(avaliacao: dict, *, de: str | None = None, previa: bool = False) -> s
         razoes.append("concluiu " + _juntar(missoes))
     if chefes:
         razoes.append("venceu " + _juntar(chefes))
-    frase = f"{abertura} ({pts['total']} Pontos de Aferição) porque {_juntar(razoes)}."
+    frase = f"{abertura} ({plural(pts['total'], 'Ponto de Aferição', 'Pontos de Aferição')}) porque {_juntar(razoes)}."
     proximo = avaliacao.get("proximo")
     if proximo and proximo["faltam"]:
         frase += f" Para {proximo['rank']} falta: {_juntar(proximo['faltam'])}."
@@ -643,7 +644,7 @@ def _bloqueio_do_s(sheet: dict | None, agora: int | None = None) -> str | None:
     queda = ultima_queda(sheet)
     if queda is not None and _agora(agora) - queda < S_SEM_QUEDA_DIAS * DIA:
         dias = S_SEM_QUEDA_DIAS - (_agora(agora) - queda) // DIA
-        return f"ficar {S_SEM_QUEDA_DIAS} dias sem cair de rank (faltam {dias})"
+        return f"ficar {S_SEM_QUEDA_DIAS} dias sem cair de rank ({'falta' if dias == 1 else 'faltam'} {plural(dias, 'dia', 'dias')})"
     return None
 
 
@@ -704,7 +705,7 @@ def reavaliar(sheet: dict | None, attributes: dict | None, aventuras: list[dict]
         if _proxima_letra(atual) is None:
             texto = f"Seu rank continua {atual}: é o mais alto da {GUILDA}."
         else:
-            texto = f"Seu rank continua {atual} ({av['pontos']['total']} Pontos de Aferição). " \
+            texto = f"Seu rank continua {atual} ({plural(av['pontos']['total'], 'Ponto de Aferição', 'Pontos de Aferição')}). " \
                     f"Para {_proxima_letra(atual)} falta: {_juntar(faltam)}."
         return dict(sheet or {}), {"mudou": False, "de": atual, "rank": atual, "faltam": faltam, "motivo": texto}
     depois = _proxima_letra(alvo)
