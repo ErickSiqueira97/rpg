@@ -1825,10 +1825,10 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas [data-raridade="raro"], .gravura .loja-runas [data-raridade="lendario"] { --cor-raridade: var(--ouro); }
 .gravura .loja-runas [data-raridade="epico"], .gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--carmim); }
 .gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--mitico); }
-.gravura .loja-runas-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0 0 0.6rem; }
+.gravura .loja-runas-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-compacto) var(--espaco-amplo); margin: 0 0 var(--espaco-grupo); }
 .gravura .loja-runas-topo[hidden] { display: none; }
 .gravura .loja-runas .loja-moeda {
-  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 0.9rem 0 0.4rem;
+  display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: 0 var(--espaco-amplo) 0 var(--espaco-compacto);
   border: 1px solid var(--ouro); border-radius: 999px; background: color-mix(in srgb, var(--ouro) 10%, var(--papel)); color: var(--tinta);
   font: 400 var(--fs-md)/1 var(--texto);
 }
@@ -1838,25 +1838,25 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-moeda-icone .inv-icone { width: 1.4rem; height: 1.4rem; stroke-width: 1.8; }
 .gravura .loja-moeda-mudou .loja-moeda-icone { animation: loja-runa-gira 700ms ease-out; }
 .gravura .loja-runas .loja-moeda[aria-expanded="true"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ouro) 45%, transparent); }
-.gravura .loja-ajuda { flex-basis: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--filete); border-left: 1px solid var(--ouro); animation: inv-surge 200ms ease-out; }
-.gravura .loja-ajuda .botao-secundario { margin-top: 0.5rem; }
-.gravura .loja-filtros-runas { display: grid; gap: 0.5rem; margin: 0 0 0.7rem; }
-.gravura .loja-linha { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.gravura .loja-ajuda { flex-basis: 100%; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 1px solid var(--ouro); animation: inv-surge 200ms ease-out; }
+.gravura .loja-ajuda .botao-secundario { margin-top: var(--espaco-grupo); }
+.gravura .loja-filtros-runas { display: grid; gap: var(--espaco-grupo); margin: 0 0 var(--espaco); }
+.gravura .loja-linha { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); align-items: center; }
 .gravura .loja-linha .inv-busca { flex: 1 1 12rem; margin: 0; min-height: 2.75rem; min-width: 0; }
 .gravura .loja-linha .inv-ordem, .gravura .loja-linha .loja-conjunto { margin: 0; min-height: 2.75rem; width: auto; max-width: 100%; }
-.gravura .loja-minha-classe { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; font: 400 var(--fs-base)/1.2 var(--texto); cursor: pointer; }
+.gravura .loja-minha-classe { display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: 2.75rem; font: 400 var(--fs-base)/1.2 var(--texto); cursor: pointer; }
 .gravura .loja-minha-classe input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--ouro); }
-.gravura .loja-runas .inv-filtros { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.gravura .loja-runas .inv-filtros { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); }
 .gravura .loja-runas .inv-filtro {
-  flex: none; min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta-suave);
+  flex: none; min-height: 2.5rem; padding: 0 var(--espaco); border: 1px solid var(--filete); background: transparent; color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; white-space: nowrap;
 }
 .gravura .loja-runas .inv-filtro[aria-pressed="true"] { border-color: var(--ouro); color: var(--tinta); box-shadow: inset 0 -2px 0 var(--ouro); }
 /* align-items: start: a célula tem a altura do próprio conteúdo — sem esticar até
    o vizinho de nome comprido deixando vão morto embaixo do preço (21/12). */
-.gravura .loja-runas .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 0.45rem; align-items: start; }
+.gravura .loja-runas .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: var(--espaco-grupo); align-items: start; }
 .gravura .loja-runas .inv-celula {
-  display: grid; justify-items: center; align-content: start; gap: 0.3rem; width: 100%; height: 100%; min-height: 7rem; padding: 0.45rem 0.25rem;
+  display: grid; justify-items: center; align-content: start; gap: var(--espaco-minimo); width: 100%; height: 100%; min-height: 7rem; padding: var(--espaco-grupo) var(--espaco-minimo);
   border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); color: var(--tinta); letter-spacing: 0;
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
@@ -1865,7 +1865,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
 .gravura .loja-runas .inv-celula .inv-icone { width: 1.8rem; height: 1.8rem; }
 .gravura .loja-preco { font: 600 var(--fs-min)/1 var(--texto); color: var(--ouro-texto); font-variant-numeric: lining-nums; }
-.gravura .loja-arranjo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.gravura .loja-arranjo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-amplo); }
 .gravura .loja-arranjo > * { min-width: 0; }
 /* A segunda coluna SÓ existe com um item aberto (21/12): sem seleção a grade usa a
    largura inteira; com seleção, o detalhe ganha a coluna dele, grudado no topo. */
@@ -1878,13 +1878,13 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 @media (max-width: 40rem) {
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 64vh; overflow-y: auto; overscroll-behavior: contain;
-    padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
+    padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
     box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%); background-color: var(--papel); background-image: var(--grao); animation: inv-folha 220ms ease-out;
   }
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe[data-vazio="true"] { display: none; }
   .gravura .loja-runas .inv-grade { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
 }
-.gravura .hub-loja { margin: 0.5rem 0 0; }
+.gravura .hub-loja { margin: var(--espaco-grupo) 0 0; }
 @keyframes loja-runa-brilho { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ouro) 70%, transparent)); } }
 @keyframes loja-runa-gira { from { transform: rotateY(0deg) scale(1.15); } to { transform: rotateY(360deg) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
@@ -1894,12 +1894,12 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas .loja-minha-classe input[type="checkbox"] {
   appearance: auto; width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; flex: none;
 }
-.gravura .loja-runas .inv-filtro { min-height: 2.3rem; padding: 0 0.55rem; font-size: var(--fs-min); }
+.gravura .loja-runas .inv-filtro { min-height: 2.3rem; padding: 0 var(--espaco-grupo); font-size: var(--fs-min); }
 .gravura .loja-runas .inv-fechar {
-  position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent;
+  position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 var(--espaco-grupo); border: 0; background: transparent;
   color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
-.gravura .loja-runas .inv-detalhes { position: relative; padding: 0.75rem 0.85rem; border: 1px solid var(--filete); background: var(--papel); }
+.gravura .loja-runas .inv-detalhes { position: relative; padding: var(--espaco) var(--espaco); border: 1px solid var(--filete); background: var(--papel); }
 .gravura .loja-runas .inv-detalhes[data-vazio="true"] { border-style: dashed; }
 
 /* =====================================================================
