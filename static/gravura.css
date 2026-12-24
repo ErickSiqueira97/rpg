@@ -2933,7 +2933,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-aro-linha { fill: none; stroke: var(--cor-raridade); stroke-width: 1.1; }
 .gravura .inv-aro-cravo { fill: var(--cor-raridade); stroke: #1a120a; stroke-width: 0.35; }
 .gravura .inv-aro-gema { fill: var(--fixo-vermelho); stroke: #f0d9a0; stroke-width: 0.6; }
-.gravura .inv-medalha[data-raridade="mitico"] .inv-aro-gema { fill: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); }
+.gravura .inv-medalha[data-raridade="mitico"] .inv-aro-gema { fill: var(--cor-raridade); }
 .gravura .inv-medalha[data-raridade="raro"] { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cor-raridade) 45%, transparent)); }
 .gravura .inv-medalha[data-raridade="epico"] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cor-raridade) 55%, transparent)); }
 .gravura .inv-medalha[data-raridade="lendario"], .gravura .inv-medalha[data-raridade="mitico"] { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cor-raridade) 60%, transparent)); outline: none; }
