@@ -116,6 +116,9 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
     if fracao > 0 and chefe and int(chefe.get("vida") or 0) > 0:
         perda = max(1, int(int(chefe.get("vidaMax") or chefe.get("vida") or 0) * fracao))
         chefe["vida"] = max(1, int(chefe["vida"]) - perda)
+        # O atalho reduz a força inicial. PV abaixo do máximo indicam combate em saves antigos.
+        if efeito.get("reduzirVidaMax"):
+            chefe["vidaMax"] = max(1, int(chefe["vidaMax"]) - perda)
         linhas.append(f"{chefe.get('nome') or 'O chefe'} vai chegar à luta com {perda} PV a menos.")
     elif fracao < 0 and chefe and int(chefe.get("vida") or 0) > 0:
         # Fração negativa: o chefe chega MAIS forte (a rota que custa caminho). Ele segue inteiro (vida = vidaMax,

@@ -46,7 +46,7 @@ async def test_investigar_pelo_mapa(tmp_path, d20_em_15, opcao, rid, alvo, obj, 
         mundo = await agir(seguir(mundo))
         if marco == "destinatarioCerto" and opcao == 0:
             chefe = next(e for e in mundo["inimigos"] if e.get("final"))
-            assert chefe["vida"] == 14
+            assert chefe["vida"] == chefe["vidaMax"] == 14 and not chefe.get("ativo")
         assert mundo["vida"] == vida
         mundo = await agir(f"Observo o {alvo}.")
         assert not mundo["progressoConclusao"][marco]
