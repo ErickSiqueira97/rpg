@@ -526,7 +526,7 @@ def test_item14_cartao_diz_dois_ataques_e_caixa_compacta_no_notebook():
     css = Path("static/celular.css").read_text(encoding="utf-8")
     assert "@media (min-width: 60rem) and (max-height: 50rem)" in css and "max-height: 18dvh" in css
     html = Path("static/index.html").read_text(encoding="utf-8")
-    assert 'celular.css?v=2" media="print" data-tardio' in html  # entra tarde: não pesa na primeira tela
+    assert 'celular.css?v=3" media="print" data-tardio' in html  # entra tarde: não pesa na primeira tela (pin v=3 desde a fatia F3 do celular.css)
     assert "[1366, 768]" in Path("scripts/ux/checar-combate-celular.mjs").read_text(encoding="utf-8")
 
 
