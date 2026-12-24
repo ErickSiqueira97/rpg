@@ -9,6 +9,8 @@ migrações de memória, eco e pagamentos), iguais no SQLite e no PostgreSQL (``
   encerramento. ``revisao`` sobe a cada escrita: quem grava diz qual revisão leu, e escrita velha é recusada.
 - ``torre_participantes``: quem sobe, o estado individual e o retrato de recursos (PV/PE da subida, consumíveis
   registrados na entrada e os atuais). A trava "um herói, uma subida ativa" é um índice único parcial no banco.
+  PR 04: quando o herói sai de ``ativo`` (encerramento ou saída individual), na mesma transação, o que ele gastou
+  na Torre (entrada − atuais) sai da mochila real (``characters.satchel_json``); o resto nunca saiu dela.
 - ``torre_marcos``: um marco por temporada + herói + marco, SEM a modalidade na chave (R02): Solo e Grupo dividem
   o mesmo registro. Estados alcançado → pendente → liquidado, ou perdido. O pagamento é do PR 05.
 - ``torre_recordes``: o melhor resultado por herói (solo) e por mesa (grupo), por temporada. Ranking é do PR 10.
@@ -23,6 +25,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
+from collections import Counter
 
 MODALIDADES = ("solo", "grupo")
 MOTIVOS = ("queda", "recuo", "conclusao", "abandono")
@@ -203,6 +206,34 @@ def _validar_abertura(modalidade: str, mesa_id: str | None, participantes: list[
         raise TorreErro("O mesmo herói não ocupa dois assentos")
 
 
+def consumiveis_gastos(entrada, restantes) -> list[str]:
+    """O que saiu do registro da subida: a entrada menos os restantes, unidade a unidade (pela chave do item)."""
+    from app.inventory import chave_item
+
+    sobra = Counter(chave_item(nome) for nome in restantes or [])
+    gastos = []
+    for nome in entrada or []:
+        chave = chave_item(nome)
+        if sobra[chave] > 0:
+            sobra[chave] -= 1
+        else:
+            gastos.append(nome)
+    return gastos
+
+
+def tirar_da_mochila(satchel: dict, gastos: list[str]) -> tuple[list[str], list[str]]:
+    """Tira da mochila real uma unidade por item gasto. Devolve (tirados, os que já não estavam lá)."""
+    from app.inventory import _tirar, chave_item
+
+    mochila = list(satchel.get("inventario") or [])
+    tirados, faltaram = [], []
+    for nome in gastos:
+        saiu = _tirar(mochila, chave_item(nome), 1)
+        (tirados if saiu else faltaram).extend(saiu or [nome])
+    satchel["inventario"] = mochila
+    return tirados, faltaram
+
+
 class TorreStoreMixin:
     """Persistência da Torre no Store. Usa ``self._db``, ``self._lock`` e ``self.transaction()``."""
 
@@ -313,9 +344,13 @@ class TorreStoreMixin:
                 "SELECT id FROM torre_subidas WHERE estado = 'ativa' ORDER BY iniciada_em, id").fetchall()]
         return [subida for subida in map(self.torre_subida, ids) if subida]
 
-    def torre_atualizar_subida(self, subida_id: str, *, revisao: int, now: int, **campos) -> dict:
+    def torre_atualizar_subida(self, subida_id: str, *, revisao: int, now: int, recursos: dict | None = None,
+                               **campos) -> dict:
         """Grava andar, turnos, etapa, combate ou escala de uma subida ativa, se ninguém gravou depois da leitura
-        (``revisao``). A escala do grupo é gravada uma vez só (R08). Versão do catálogo não é campo daqui (R14)."""
+        (``revisao``). A escala do grupo é gravada uma vez só (R08). Versão do catálogo não é campo daqui (R14).
+
+        ``recursos`` (``personagem_id`` + ``pv``/``pe``/``consumiveis``) grava o participante NA MESMA transação
+        (PR 04): o consumo de uma poção nunca fica gravado no combate sem estar no participante, nem o contrário."""
         desconhecidos = set(campos) - set(CAMPOS_SUBIDA)
         if desconhecidos or not campos:
             raise TorreErro("Campos que a subida não aceita: " + ", ".join(sorted(desconhecidos) or ["(nenhum)"]))
@@ -328,11 +363,27 @@ class TorreStoreMixin:
                     f"""UPDATE torre_subidas SET {sets}, revisao = revisao + 1, ultima_acao_em = ?
                         WHERE id = ? AND estado = 'ativa' AND revisao = ?{trava_escala}""",
                     (*valores, now, subida_id, int(revisao))).rowcount
+                if mudou == 1 and recursos is not None:
+                    self._torre_gravar_recursos(db, subida_id, recursos)
         except sqlite3.IntegrityError as erro:
             raise TorreErro("Valor recusado pelo banco na subida") from erro
         if mudou != 1:
             raise RevisaoDesatualizada("Subida inexistente, encerrada, gravada depois da leitura ou com escala já fixada")
         return self.torre_subida(subida_id)
+
+    @staticmethod
+    def _torre_gravar_recursos(db, subida_id: str, recursos: dict) -> None:
+        campos = {"pv": recursos.get("pv"), "pe": recursos.get("pe"),
+                  "consumiveis_json": None if recursos.get("consumiveis") is None else _json(recursos["consumiveis"])}
+        campos = {k: v for k, v in campos.items() if v is not None}
+        if not campos:
+            return
+        sets = ", ".join(f"{k} = ?" for k in campos)
+        mudou = db.execute(
+            f"UPDATE torre_participantes SET {sets} WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'",
+            (*campos.values(), subida_id, recursos.get("personagem_id"))).rowcount
+        if mudou != 1:
+            raise TorreErro("Participante não está de pé numa subida ativa")
 
     def torre_encerrar_subida(self, subida_id: str, *, motivo: str, now: int) -> dict:
         """Encerra a subida (queda, recuo, conclusão, abandono). Quem estava de pé sai com o estado do motivo."""
@@ -344,6 +395,10 @@ class TorreStoreMixin:
             if row is None:
                 raise RevisaoDesatualizada("Subida inexistente ou já encerrada")
             andar = row["andar_atual"]
+            # Quem ainda está de pé sai agora: a mochila real dele perde o que foi gasto na Torre (PR 04, R03).
+            for ativo in db.execute("SELECT personagem_id FROM torre_participantes WHERE subida_id = ? AND estado = 'ativo'",
+                                    (subida_id,)).fetchall():
+                self._torre_devolver_mochila(db, subida_id, ativo["personagem_id"], andar, now)
             db.execute(
                 """UPDATE torre_subidas SET estado = 'encerrada', motivo = ?, encerrada_em = ?, ultima_acao_em = ?,
                        revisao = revisao + 1 WHERE id = ?""", (motivo, now, now, subida_id))
@@ -385,6 +440,8 @@ class TorreStoreMixin:
         with self.transaction() as db:
             row = db.execute("SELECT andar_atual FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
                              (subida_id,)).fetchone()
+            if row is not None:
+                self._torre_devolver_mochila(db, subida_id, personagem_id, row["andar_atual"], now)
             mudou = 0 if row is None else db.execute(
                 """UPDATE torre_participantes SET estado = ?, saiu_em = ?, andar_saida = ?, pv = COALESCE(?, pv)
                    WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'""",
@@ -395,6 +452,33 @@ class TorreStoreMixin:
                        (now, subida_id))
             self._torre_acao(db, subida_id, row["andar_atual"], "saida", personagem_id, {"estado": estado}, None, now)
         return self.torre_subida(subida_id)
+
+    def _torre_devolver_mochila(self, db, subida_id: str, personagem_id: str, andar: int, now: int) -> None:
+        """Reconciliação da mochila real (PR 04, R03), dentro da transação de quem tira o herói de ``ativo``: o que
+        ele gastou na Torre (entrada − restantes) sai da mochila; o que sobrou nunca saiu dela. Como só roda para
+        participante ainda ativo e a saída acontece na mesma transação, roda uma vez só (e a trilha tem chave)."""
+        p = db.execute("""SELECT user_id, consumiveis_entrada_json, consumiveis_json FROM torre_participantes
+                          WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'""",
+                       (subida_id, personagem_id)).fetchone()
+        if p is None:
+            return
+        gastos = consumiveis_gastos(_ler(p["consumiveis_entrada_json"]), _ler(p["consumiveis_json"]))
+        chave = f"mochila:{personagem_id}"
+        if not gastos or db.execute("SELECT 1 FROM torre_acoes WHERE subida_id = ? AND chave = ?",
+                                    (subida_id, chave)).fetchone():
+            return  # nada gasto: a mochila real já está certa (e a trilha fica enxuta)
+        row = db.execute("SELECT satchel_json FROM characters WHERE id = ? AND user_id = ?",
+                         (personagem_id, p["user_id"])).fetchone()
+        removidos: list[str] = []
+        faltaram: list[str] = list(gastos)
+        if row is not None:
+            satchel = _ler(row["satchel_json"]) or {}
+            satchel = dict(satchel) if isinstance(satchel, dict) else {}
+            removidos, faltaram = tirar_da_mochila(satchel, gastos)
+            db.execute("UPDATE characters SET satchel_json = ? WHERE id = ? AND user_id = ?",
+                       (json.dumps(satchel, ensure_ascii=False), personagem_id, p["user_id"]))
+        self._torre_acao(db, subida_id, andar, "mochila", personagem_id,
+                         {"gastos": gastos, "removidos": removidos, "faltaram": faltaram}, chave, now)
 
     # ------------------------------------------------------------------ ações
     @staticmethod
