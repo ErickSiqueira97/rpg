@@ -14,7 +14,7 @@ um rebase basta: a mudança é um bloco no FIM do `ux.css`.
 |---|---|
 | `a65f1882` | Documento da fase |
 | `70d1ed77` | CSS: bloco `@media (min-width: 60rem)` no fim do `static/ux.css` |
-| (este) | RESUMO, checkpoint do documento da fase, item no `docs/mapa-do-que-falta.md` |
+| `b53d0131` | RESUMO, checkpoint do documento da fase, item no `docs/mapa-do-que-falta.md` |
 
 Só CSS. Nenhum pin `?v=` mudou: `app/estaticos.py` troca todo `?v=` pelo hash do conteúdo, então o cache cai sozinho
 (conferido: o servidor serviu `ux.css?v=<hash novo>` com o bloco novo).
