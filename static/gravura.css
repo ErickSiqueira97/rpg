@@ -3485,7 +3485,7 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   }
   #ficha-dialog .frontispicio {
     position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-    margin: 0 -1rem; padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem 0.4rem 1rem; text-align: left;
+    margin: 0 calc(-1 * var(--espaco-amplo)); padding: calc(var(--espaco-grupo) + env(safe-area-inset-top)) var(--espaco-grupo) var(--espaco-compacto) var(--espaco-amplo); text-align: left;
     background-color: var(--papel); background-image: var(--grao); border-bottom: 1px solid var(--filete);
   }
   #ficha-dialog .frontispicio .sobretitulo, #ficha-dialog .frontispicio .vinheta { display: none; }
@@ -3494,46 +3494,46 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
     display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: 0; padding: 0;
     border: 1px solid var(--filete); background: transparent; color: var(--tinta);
   }
-  #ficha-dialog .etapas-progresso { margin-top: 0.5rem; }
+  #ficha-dialog .etapas-progresso { margin-top: var(--espaco-grupo); }
   /* Folga no fim do conteúdo: o último bloco (ex.: a tabela de Resultado) sobe acima do colofão. */
-  #ficha-dialog .criacao-corpo { padding-bottom: 1rem; }
+  #ficha-dialog .criacao-corpo { padding-bottom: var(--espaco-amplo); }
   #ficha .colofao { margin-bottom: 0; }
   #ficha .colofao > button { min-height: 2.75rem; }
 
   /* Loja: cabeçalho fixo; o resto rola dentro. */
   dialog.loja[open] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
   dialog.loja[open] > .loja-cabecalho {
-    flex: none; padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.45rem;
+    flex: none; padding: calc(var(--espaco-grupo) + env(safe-area-inset-top)) var(--espaco-amplo) var(--espaco-grupo);
     /* Sem border-bottom: a linha do cabeçalho + a borda da pílula de abas liam como
        LINHA DUPLA morta sob as moedas (relato do Erick, 21/12). A pílula separa. */
   }
-  dialog.loja[open] > :not(.loja-cabecalho) { flex: none; margin-left: 1rem; margin-right: 1rem; }
+  dialog.loja[open] > :not(.loja-cabecalho) { flex: none; margin-left: var(--espaco-amplo); margin-right: var(--espaco-amplo); }
   dialog.loja[open] > .loja-painel:not([hidden]) {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--espaco-largo) + env(safe-area-inset-bottom));
   }
   /* Abas da loja: grade de 3 colunas, rótulo inteiro, sem corte nem máscara. */
   /* [open] na frente: o mesa.css (carregado depois) também define as abas da loja. */
   dialog.loja[open] .loja-abas, dialog.loja[open] .loja-abas[data-continua-dir="true"], dialog.loja[open] .loja-abas[data-continua-esq="true"] {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; -webkit-mask-image: none; mask-image: none;
   }
-  dialog.loja[open] .loja-abas [role=tab] { min-width: 0; min-height: 2.75rem; padding: 0 0.2rem; white-space: normal; text-align: center; font-size: var(--fs-base); }
+  dialog.loja[open] .loja-abas [role=tab] { min-width: 0; min-height: 2.75rem; padding: 0 var(--espaco-minimo); white-space: normal; text-align: center; font-size: var(--fs-base); }
 }
 
 /* Item 5: aviso suave de atributo, início de combate e último golpe. */
-.gravura .aviso-suave:not([hidden]) { margin: 0.5rem 0 0; padding: 0.35rem 0.6rem; border-left: 2px solid var(--ouro); font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); }
-#log .combate-comeca { margin: 0.75rem 0 0.25rem; font: 400 var(--fs-lg)/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.06em; color: var(--carmim); }
-.cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--carmim); }
+.gravura .aviso-suave:not([hidden]) { margin: var(--espaco-grupo) 0 0; padding: var(--espaco-compacto) var(--espaco-grupo); border-left: 2px solid var(--ouro); font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); }
+#log .combate-comeca { margin: var(--espaco) 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.06em; color: var(--carmim); }
+.cena-inimigo .cena-inimigo-ultimo { margin: var(--espaco-minimo) 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }
 
 /* Item 6: dica de teclado só com teclado; chevron de voltar das Técnicas maior; "narrador escrevendo"
    com pontos animados. (O Feedback volta ao topo da missão na UX-1: navegação igual à do saguão.) */
 @media (max-width: 40rem), (pointer: coarse) { #jogo .acao-dica-teclas { display: none; } }
 @media (max-width: 40rem) {
-  .gravura .tec-voltar { width: 3rem; height: 3rem; min-height: 3rem; margin-left: -0.6rem; }
+  .gravura .tec-voltar { width: 3rem; height: 3rem; min-height: 3rem; margin-left: calc(-1 * var(--espaco-grupo)); }
   .gravura .tec-voltar .tec-ico { width: 1.9rem; height: 1.9rem; }
 }
-#jogo .acao-aviso .escrevendo-pontos { display: inline-flex; gap: 0.2rem; }
+#jogo .acao-aviso .escrevendo-pontos { display: inline-flex; gap: var(--espaco-minimo); }
 #jogo .acao-aviso .escrevendo-pontos { --p: currentColor; width: 1.6rem; height: 0.4rem; background:
   radial-gradient(circle, var(--p) 45%, transparent 50%) 0 50% / 0.4rem 0.4rem no-repeat,
   radial-gradient(circle, var(--p) 45%, transparent 50%) 50% 50% / 0.4rem 0.4rem no-repeat,
@@ -3543,21 +3543,21 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { #jogo .acao-aviso .escrevendo-pontos { animation: none; opacity: 0.8; } }
 
 /* Item 7: o que é o jogo (login), convite da história com contador e dicas do primeiro turno. */
-#auth .auth-pitch { margin: 0.25rem auto 0.75rem; max-width: 34rem; text-align: center; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
-.gravura .historia-convite > summary { flex-wrap: wrap; row-gap: 0; padding: 0.3rem 0; }
-.gravura .historia-convite > summary .historia-convite-texto { flex-basis: 100%; padding-left: 1.4rem; font: italic var(--fs-base)/1.35 var(--titulo-italico); text-transform: none; letter-spacing: 0; color: var(--tinta-suave); }
-.gravura .conta-letras { display: block; margin: 0.15rem 0 0.4rem; text-align: right; font-size: var(--fs-min); color: var(--tinta-suave); }
-#jogo .dicas-primeiro-turno:not([hidden]) { margin: 0.5rem 0; padding: 0.6rem 0.9rem 0.7rem; border: 1px solid var(--ouro); border-left-width: 3px; background: var(--papel); }
-#jogo .dicas-primeiro-turno h3 { margin: 0 0 0.3rem; font: 400 var(--fs-lg)/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.05em; }
-#jogo .dicas-primeiro-turno ol { margin: 0 0 0.5rem; padding-left: 1.3rem; line-height: 1.45; }
+#auth .auth-pitch { margin: var(--espaco-minimo) auto var(--espaco); max-width: 34rem; text-align: center; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
+.gravura .historia-convite > summary { flex-wrap: wrap; row-gap: 0; padding: var(--espaco-minimo) 0; }
+.gravura .historia-convite > summary .historia-convite-texto { flex-basis: 100%; padding-left: var(--espaco-largo); font: italic var(--fs-base)/1.35 var(--titulo-italico); text-transform: none; letter-spacing: 0; color: var(--tinta-suave); }
+.gravura .conta-letras { display: block; margin: var(--espaco-minimo) 0 var(--espaco-compacto); text-align: right; font-size: var(--fs-min); color: var(--tinta-suave); }
+#jogo .dicas-primeiro-turno:not([hidden]) { margin: var(--espaco-grupo) 0; padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco); border: 1px solid var(--ouro); border-left-width: 3px; background: var(--papel); }
+#jogo .dicas-primeiro-turno h3 { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.05em; }
+#jogo .dicas-primeiro-turno ol { margin: 0 0 var(--espaco-grupo); padding-left: var(--espaco-largo); line-height: 1.45; }
 #jogo .dicas-primeiro-turno .botao-selo { min-height: 2.75rem; }
-.retomar-estado { margin: 0 0 0.8rem; padding-left: 1.2rem; line-height: 1.45; }
-#jogo .tutorial-dica p { margin: 0 0 0.5rem; line-height: 1.45; }
-#jogo .tutorial-dica-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
+.retomar-estado { margin: 0 0 var(--espaco); padding-left: var(--espaco-amplo); line-height: 1.45; }
+#jogo .tutorial-dica p { margin: 0 0 var(--espaco-grupo); line-height: 1.45; }
+#jogo .tutorial-dica-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-compacto) var(--espaco-amplo); }
 #jogo .tutorial-dica-botoes .link { min-height: 2.75rem; }
 
 /* Item 8: recompensa do inimigo final, logo depois da narração do turno. */
-#log .recompensa-linha { margin: 0.5rem 0 0.75rem; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font: 600 var(--fs-md)/1.4 var(--texto); color: var(--tinta); }
+#log .recompensa-linha { margin: var(--espaco-grupo) 0 var(--espaco); padding: var(--espaco-compacto) var(--espaco); border-left: 3px solid var(--ouro); font: 600 var(--fs-md)/1.4 var(--texto); color: var(--tinta); }
 @media (prefers-reduced-motion: no-preference) { #log .recompensa-linha { animation: tela-entra 260ms ease-out; } }
 
 /* =====================================================================
