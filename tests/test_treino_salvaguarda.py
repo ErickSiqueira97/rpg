@@ -46,8 +46,8 @@ def test_area_falha_na_salvaguarda_leva_dano_cheio_mesmo_com_ca_alta():
     dados = [3] * area["dados"]
     linha = _cast(_Sequencia([*dados, 2]), grim, alvo, area, False)  # salvaguarda: 2 + 0 < CD
     cheio = max(1, sum(dados) + area["mod"])
-    assert "CA" not in linha
-    assert f"CD {area['cd']}" in linha and "salvaguarda de Agilidade" in linha
+    assert "CA" not in linha and "defesa" not in linha
+    assert f"CD {area['cd']}" in linha and "resistência de Agilidade" in linha
     assert "falha" in linha
     assert alvo["vida"] == vida - cheio
 
@@ -79,7 +79,7 @@ def test_tecnica_de_ataque_continua_contra_a_ca():
     ataque = next(t for t in grim["tecnicas"] if t["modo"] == "ataque")
     alvo = archetype_profile("tanque", 9)
     linha = _cast(_Sequencia([2]), grim, alvo, ataque, False)
-    assert "vs CA" in linha and "erro" in linha
+    assert "vs defesa" in linha and "erro" in linha
 
 
 def test_perfil_antigo_sem_salvaguardas_nao_quebra():
@@ -88,4 +88,4 @@ def test_perfil_antigo_sem_salvaguardas_nao_quebra():
     alvo = archetype_profile("tanque", 9)
     alvo.pop("salvaguardas", None)
     linha = _cast(_Sequencia([*([1] * area["dados"]), 10]), grim, alvo, area, False)
-    assert "salvaguarda" in linha
+    assert "resistência" in linha

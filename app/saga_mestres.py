@@ -113,13 +113,13 @@ ATO_1 = MissionScript(
 ENTRADA_ATO_1 = ()
 
 MARCAS_ATO_1 = (
-    {"id": "aviso_espalhado", "descricao": "O protagonista espalhou o aviso do Ocaso pelo Relento.", "grupoExclusivo": "aviso",
+    {"id": "aviso_espalhado", "descricao": "Você espalhou o aviso do Ocaso pelo Relento.", "grupoExclusivo": "aviso",
      "texto": r"\b(espalh\w*|avis\w* (o|a|todo|toda)|anunci\w*)\b",
      "reputacao": {"torres": 1}, "relacoes": {"celina": -1}},
     {"id": "celina_junto", "descricao": "Celina foi junto avisar os outros mestres.", "grupoExclusivo": "aviso",
      "texto": r"\b(lev\w*|traz\w*|cham\w*)\b.{0,40}\b(celina|mestra|ela)\b",
      "reputacao": {"mestres": 1}, "relacoes": {"celina": 2}},
-    {"id": "aviso_guardado", "descricao": "O protagonista guardou segredo sobre o Ocaso.", "grupoExclusivo": "aviso",
+    {"id": "aviso_guardado", "descricao": "Você guardou segredo sobre o Ocaso.", "grupoExclusivo": "aviso",
      "texto": r"\b(segred\w*|cal\w*|guard\w*)\b",
      "reputacao": {"torres": -1}, "relacoes": {"celina": 1, "joana": 1}},
     {"id": "sentinela_desligada", "descricao": "A Sentinela de Torre foi superada sem ser quebrada.", "inimigoSuperado": "sentinela_de_torre",
@@ -201,7 +201,7 @@ ENTRADA_ATO_2 = (
          "nota": "As torres conversam pelas pedras: a Torre da Brasa soube da sentinela quebrada e soltou a serpente mais cedo."},
     )},
     {"se": {"outraSaga": (_HERDEIROS, "brasa_devolvida")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista devolveu a Brasa à Forja-Mãe do Gume: reconhece fogo de verdade e percebe que o segundo dente nunca viu brasa antiga."},
+        {"tipo": "pista", "texto": "Você devolveu a Brasa à Forja-Mãe do Gume: reconhece fogo de verdade e percebe que o segundo dente nunca viu brasa antiga."},
     )},
 )
 
@@ -363,7 +363,7 @@ ATO_4 = MissionScript(
                 {"id": "estatuas", "metodo": "observar", "cd": 16, "peso": 1,
                  "texto": "Todas as estátuas do jardim olham para o mesmo ponto do horizonte, o fundo do Areal, onde o sol se põe."},
                 {"id": "arma", "metodo": "conversar", "cd": 17, "peso": 1,
-                 "texto": "Dulce diz que a chave 'não protege nada, ela abre', e pergunta quem pediu ao protagonista para juntar os dentes."},
+                 "texto": "Dulce diz que a chave 'não protege nada, ela abre', e pergunta quem pediu a você para juntar os dentes."},
                 {"id": "ampulheta", "metodo": "arredores", "cd": 16, "peso": 1,
                  "texto": "Na sala da ampulheta, a areia cai para cima e para no meio: uma marca na parede diz 'a porta fica onde o sol deita'."},
             ],
@@ -388,7 +388,7 @@ ENTRADA_ATO_4 = (
          "nota": "As torres conversam pelas pedras: a Torre da Pedra soube da calhandra destruída e endureceu o vidro do colosso."},
     )},
     {"se": {"outraSaga": (_AREAL, "ampulheta_quebrada")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista quebrou a Grande Ampulheta: sabe que a areia que sobe aponta para onde o sol vai se pôr."},
+        {"tipo": "pista", "texto": "Você quebrou a Grande Ampulheta: sabe que a areia que sobe aponta para onde o sol vai se pôr."},
     )},
     {"se": {"outraSaga": (_AREAL, "ampulheta_virada")}, "efeitos": (
         {"tipo": "nota", "texto": "O Areal recomeçado lembra de quem virou a Grande Ampulheta: Dulce recebe o protagonista sem a maça no ombro."},
@@ -402,7 +402,7 @@ MARCAS_ATO_4 = (
     {"id": "molho_com_dulce", "descricao": "O molho das quatro torres ficou com Dulce.", "grupoExclusivo": "molho",
      "texto": r"\b(deix\w*|entreg\w*|fic\w*)\b.{0,40}\b(dulce|mestra|ela)\b",
      "reputacao": {"mestres": 1}, "relacoes": {"dulce": 2}},
-    {"id": "molho_juntado", "descricao": "O protagonista juntou os quatro dentes num molho e levou.", "grupoExclusivo": "molho",
+    {"id": "molho_juntado", "descricao": "Você juntou os quatro dentes num molho e levou.", "grupoExclusivo": "molho",
      "texto": r"\b(junt\w*|lev\w*|molho)\b",
      "reputacao": {"ocaso": 1}, "relacoes": {"dulce": -1}},
     {"id": "colosso_acalmado", "descricao": "O Colosso de Areia Vidrada foi superado sem ser desfeito.", "inimigoSuperado": "colosso_areia_vidrada",
@@ -460,7 +460,7 @@ ATO_5 = MissionScript(
                 {"id": "sombra", "metodo": "observar", "cd": 17, "peso": 1,
                  "texto": "A sombra da sineira não acompanha o sol: fica parada no chão do mirante, sempre comprida, como no fim de uma tarde."},
                 {"id": "mestres", "metodo": "conversar", "cd": 17, "peso": 1,
-                 "texto": "A sineira diz que da outra vez 'faltou gente na porta', e pergunta quantos mestres o protagonista trouxe."},
+                 "texto": "A sineira diz que da outra vez 'faltou gente na porta', e pergunta quantos mestres você trouxe."},
                 {"id": "porta", "metodo": "arredores", "cd": 16, "peso": 1,
                  "texto": "Na porta de bronze lá embaixo, quatro fechaduras e cinco marcas de mão; a quinta está riscada por dentro."},
             ],
@@ -490,10 +490,10 @@ ENTRADA_ATO_5 = (
 )
 
 MARCAS_ATO_5 = (
-    {"id": "vigilia_com_sabino", "descricao": "O protagonista aceitou a proposta de Sabino.", "grupoExclusivo": "vigilia",
+    {"id": "vigilia_com_sabino", "descricao": "Você aceitou a proposta de Sabino.", "grupoExclusivo": "vigilia",
      "texto": r"\b(aceit\w*|proposta|parar o tempo)\b",
      "reputacao": {"ocaso": 2, "mestres": -2}, "relacoes": {"sabino": 2}},
-    {"id": "vigilia_sozinho", "descricao": "O protagonista desceu sozinho até Sabino.", "grupoExclusivo": "vigilia",
+    {"id": "vigilia_sozinho", "descricao": "Você desceu sozinho até Sabino.", "grupoExclusivo": "vigilia",
      "texto": r"\b(sozinh\w*|desc\w* (eu )?so)\b",
      "reputacao": {"ocaso": 1}, "relacoes": {"sabino": 1}},
     {"id": "vigilia_dos_mestres", "descricao": "Os quatro mestres foram chamados para a porta.", "grupoExclusivo": "vigilia",
@@ -605,7 +605,7 @@ MESTRES = Saga(
             ATO_2, marcas=MARCAS_ATO_2, entrada=ENTRADA_ATO_2, elenco=("joana",)),
         Ato(3, "A torre do relâmpago", "Revelar quem anda ao lado do protagonista.",
             "Alguém dá corda nas calhandras da Torre do Relâmpago desde que o mestre ficou cego.",
-            "A aprendiz que acompanha o protagonista é filha de Sabino.",
+            "A aprendiz que acompanha você é filha de Sabino.",
             "O raio da hora cheia falha pela primeira vez em quarenta anos no Metrônomo.",
             ATO_3, marcas=MARCAS_ATO_3, entrada=ENTRADA_ATO_3, elenco=("joana",)),
         Ato(4, "A torre da pedra", "Virar a busca do avesso.",

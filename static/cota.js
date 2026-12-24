@@ -36,7 +36,7 @@
     return Boolean(v) && restam(v) === 0;
   }
 
-  // Frase que vai depois de "Isso gasta 1 turno com IA: ..." na confirmação. Sem limite: nada.
+  // Frase que vai depois de "Isso gasta 1 turno com narrador: ..." na confirmação. Sem limite: nada.
   function textoConfirmacao(v) {
     if (!v) return "";
     const n = restam(v);

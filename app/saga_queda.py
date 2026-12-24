@@ -109,7 +109,7 @@ ATO_1 = MissionScript(
 
 ENTRADA_ATO_1 = (
     {"se": {"outraSaga": (_CICATRIZ, "no_alterado")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista alterou o Nó Primordial: sente que o Poço de Véspera ficou mais pesado desde então, como se alguém puxasse de baixo."},
+        {"tipo": "pista", "texto": "Você alterou o Nó Primordial: sente que o Poço de Véspera ficou mais pesado desde então, como se alguém puxasse de baixo."},
     )},
     {"se": {"outraSaga": (_CICATRIZ, "no_estabilizado")}, "efeitos": (
         {"tipo": "nota", "texto": "Com o Nó Primordial estabilizado, a cisterna do Alto não treme: o peso que vem de baixo vai ter de fazer mais força."},
@@ -120,7 +120,7 @@ MARCAS_ATO_1 = (
     {"id": "nenem_entregue", "descricao": "Neném foi entregue à Guarda da Cidade.", "grupoExclusivo": "nenem",
      "texto": r"\b(entreg\w*|guarda)\b",
      "reputacao": {"guarda": 1, "vale": -1}, "relacoes": {"nenem": -2}},
-    {"id": "nenem_abrigada", "descricao": "O protagonista abrigou Neném com ele.", "grupoExclusivo": "nenem",
+    {"id": "nenem_abrigada", "descricao": "Você deu abrigo a Neném.", "grupoExclusivo": "nenem",
      "texto": r"\b(abrig\w*|proteg\w*|comig\w*)\b",
      "reputacao": {"vale": 1}, "relacoes": {"nenem": 2}},
     {"id": "nenem_solta", "descricao": "Neném foi embora para onde queria.", "grupoExclusivo": "nenem",
@@ -210,7 +210,7 @@ MARCAS_ATO_2 = (
     {"id": "corpos_queimados", "descricao": "Os corpos emprestados foram queimados.", "grupoExclusivo": "corpos",
      "texto": r"\b(queim\w*|fog\w*|cremar)\b",
      "reputacao": {"guarda": 1, "vale": -1}, "relacoes": {"anunciata": -1, "abel": -1}},
-    {"id": "fio_seguido", "descricao": "O protagonista seguiu o fio até quem move os corpos.", "grupoExclusivo": "corpos",
+    {"id": "fio_seguido", "descricao": "Você seguiu o fio até quem move os corpos.", "grupoExclusivo": "corpos",
      "texto": r"\b(segu\w*|fio|rastr\w*)\b",
      "reputacao": {"vale": 1}, "relacoes": {"abel": 1}},
     {"id": "corpos_enterrados", "descricao": "Os corpos foram enterrados de novo, com nome e data.", "grupoExclusivo": "corpos",
@@ -270,7 +270,7 @@ ATO_3 = MissionScript(
                 {"id": "forca", "metodo": "observar", "cd": 18, "peso": 1,
                  "texto": "O caçador ergue uma viga que três homens não ergueriam, e o elmo de bronze esquenta quando ele faz força."},
                 {"id": "abel", "metodo": "conversar", "cd": 18, "peso": 1,
-                 "texto": "O caçador diz que veio 'buscar uma pessoa para alguém', e pergunta se o protagonista conhece uma mestra chamada Prumo."},
+                 "texto": "O caçador diz que veio 'buscar uma pessoa para alguém', e pergunta se você conhece uma mestra chamada Prumo."},
                 {"id": "elmo", "metodo": "arredores", "cd": 17, "peso": 1,
                  "texto": "Num caco de vidro no chão, o reflexo do caçador: ele vira o rosto de elmo para não se ver, mesmo de elmo fechado."},
             ],
@@ -300,7 +300,7 @@ ENTRADA_ATO_3 = (
 )
 
 MARCAS_ATO_3 = (
-    {"id": "abel_perseguido", "descricao": "O protagonista perseguiu Abel enquanto o peso caía.", "grupoExclusivo": "soterrados",
+    {"id": "abel_perseguido", "descricao": "Você perseguiu Abel enquanto o peso caía.", "grupoExclusivo": "soterrados",
      "texto": r"\b(persegu\w*|ca[cç]\w* abel|atr[aá]s de abel)\b",
      "reputacao": {"vespera": -1, "guarda": 1}, "relacoes": {"abel": -1}},
     {"id": "cidade_evacuada", "descricao": "A cidade inteira foi evacuada antes da próxima queda.", "grupoExclusivo": "soterrados",
@@ -396,7 +396,7 @@ MARCAS_ATO_4 = (
     {"id": "ivo_solto", "descricao": "Ivo foi deixado ir até Abel.", "grupoExclusivo": "ivo",
      "texto": r"\b(deix\w*|solt\w*)\b.{0,40}\b(ir|abel|ivo|ele)\b",
      "reputacao": {"vale": 1}, "relacoes": {"ivo": 1, "abel": 1}},
-    {"id": "ivo_sabe_da_mae", "descricao": "O protagonista contou a Ivo quem é a mãe dele.", "grupoExclusivo": "ivo",
+    {"id": "ivo_sabe_da_mae", "descricao": "Você contou a Ivo quem é a mãe dele.", "grupoExclusivo": "ivo",
      "texto": r"\b(cont\w*|revel\w*|m[aã]e)\b",
      "reputacao": {"vespera": 1, "vale": 1}, "relacoes": {"ivo": 2, "anunciata": 1}},
     {"id": "ivo_sem_elmo", "descricao": "Ivo foi superado sem cair.", "inimigoSuperado": "ivo_lajedo",

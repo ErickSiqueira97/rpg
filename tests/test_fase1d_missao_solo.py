@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from app.engine.apresentacao import registrar
 from app.engine.npcs import mundo_publico
 from app.engine.resolve import parse_intent
 from app.missions import SAL
@@ -50,6 +51,7 @@ def test_mapa_segue_o_local_narrado_quando_o_motor_confirma_o_evento():
 def test_npc_presente_entra_no_painel():
     mundo = initial_world(_hero(), SAL)
     mundo["local"] = "Armazém de sal"
+    registrar(mundo, "Um homem de capa encerada observa as sacas.")
     nomes = [n["nome"] for n in mundo_publico(mundo).get("npcs") or []]
     assert "Homem de capa encerada" in nomes
     assert "contrabandista" not in json.dumps(mundo_publico(mundo).get("npcs"), ensure_ascii=False).lower()

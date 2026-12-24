@@ -202,7 +202,7 @@ def test_reacao_bonus_ca_vira_erro_e_custa_pe(reacao):
         reacao_linhas = [l for l in com["linhas"] if l.startswith("↺ Reação")]
         if reacao_linhas:
             achou = True
-            assert "+5 CA" in reacao_linhas[0] and "-2 PE" in reacao_linhas[0]
+            assert "+5 de defesa" in reacao_linhas[0] and "-2 PE" in reacao_linhas[0]
             assert com["mundo"]["vida"] == 20
             assert com["mundo"]["pe"] == 8 and com["mundo"]["reacaoUsada"] is True
             break

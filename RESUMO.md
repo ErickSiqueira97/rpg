@@ -1,156 +1,179 @@
-# RESUMO — varredura das receitas dos checadores (teto de cadastros do CI)
+# RESUMO — F3 (tokens): gravura.css, bloco 2 (cartão 108)
 
-Branch local `caju/checadores-receita`, saída de `59c3473` (main), depois rebaseada contra a main `dee226b2`.
-**Sem push e sem PR**: a publicação é da mesa.
+Branch `caju/f3-gravura-css-bloco2` (worktree `rpg-f3-conta3-gravura`), base `96dfd0b9` (main pós-#503). Ordem do
+Erick de 24/12 09:06 (todos na varredura). **Sem push e sem PR**: a mesa publica, na sequência dos blocos 1 → 2 → 3.
+Só mudam `static/gravura.css` (linhas do bloco 2), `docs/fases/fase-f3-tokens-gravura-bloco2.md` e este RESUMO.
 
-## Estado
+**Stylelint (config da casa), medido hoje: arquivo 1.011 → 727; bloco 2 390 → 106** (espaço 324 → 45, cor 41 → 40,
+fonte 13 → 9, raio 12 → 12). Blocos 1 e 3 intactos (291 e 330 antes e depois). Dos 106 que ficam no bloco 2, **47 são
+falso positivo da F3.1** (`color-mix()` só de `var()`, `var()` em `calc()`, `50%`) e **59 são literais com motivo**
+(tabelas abaixo). Visual: só derivas de espaço de até 1,6 px por valor (uma de 3,2 px, fora das telas medidas) e os
+fallbacks do `--texto`/`--titulo` nas famílias. Checadores das telas tocadas verdes ou iguais à base.
 
-**Concluído.** 33 cabeçalhos alinhados em 4 commits, `node --check` verde nos 33, amostra rodada (placares abaixo).
-Nada pendente nesta frente. Se outra conta pegar: falta só a mesa publicar (push + PR) e resolver as
-sobreposições listadas no fim.
+## Checkpoint
 
-## O que mudou
+- [x] 1. Stylelint antes: arquivo **1.011** (896 espaço, 42 raio, 58 cor, 15 fonte); bloco 2 **390** (324 espaço,
+      12 raio, 41 cor, 13 fonte). O plano mediu 1.013 (898 espaço): 2 avisos de espaço a menos hoje (as F4 já os tiraram).
+- [x] 2. Espaço, um commit por seção (13): `8490351c` AVENTURA, `1d45c454` DUELO, `1528f8ee` RARIDADES, `547bdd0c`
+      MOCHILA E BAÚ, `05c7ed99` LOJA POR SEÇÕES, `d16ea736` Saga e moldura da crônica, `1e183ad9` Inventário,
+      `fc3f6b65` Loja em Runas, `160ff242` Lobby como telas de jogo, `910b38e2` Acabamento da auditoria, `858450c7`
+      Inventário vitruviano, `1b2dcbc3` lote rápido, `78f6bd90` lote do HUD.
+- [x] 3. Fonte `145a6ee5`; cor S22 `a79894fd`; raio: nada muda.
+- [x] 4. Correção pelo checador: pacote de Diamantes em `--espaco` (divergência 1), `0d08b3e8`.
+- [x] 5. Stylelint depois, A/B de estilo computado e prints, pytest focado, checadores (ramo × base), peso.
+- [x] 6. RESUMO e doc da fase.
 
-Em cada arquivo alinhado, só a linha da receita no cabeçalho (comentário). O formato é o dos irmãos que já estavam
-certos (`checar-pos-partida`, `checar-rankings`): `CADASTRO_MAX_POR_IP=100` logo antes de `python -m app.main`,
-mantendo o resto da linha. Exemplo (`checar-c1.mjs`):
+## Mapa de blocos (pelas seções, na base 96dfd0b9)
 
-```diff
--//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
-+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
-```
-
-`git diff 59c3473 --stat`: 33 arquivos, 33 inserções e 33 remoções. Nenhuma asserção nem passo de roteiro mudou.
-O valor é 100, o mesmo do `ci.yml`. Os irmãos já certos usam 50, 100 ou 200 e ficaram como estavam.
-
-**Por que alinhar também os que criam ≤ 5 contas.** O teto é contado no banco, por IP e por hora. Quem roda dois
-checadores de 3 ou 4 contas no mesmo servidor passa de 5 e a conta seguinte leva `429`. A amostra abaixo prova isso
-com dois checadores de 4 contas. Nenhum dos 33 alinhados passa de 5 contas **sozinho**. Os que passam (`checar-celular`
-13, `checar-aventuras` 6) estão nas branches irmãs.
-
-## Tabela completa (49 checadores `scripts/ux/checar-*.mjs` na main `59c3473`)
-
-"Contas" = pior caso com os argumentos padrão, contando `/api/cadastro` direto **e** as sementes `semear*.py`
-(cada uma cria 1 conta por chamada). Nenhum checador cadastra pelo formulário da tela (conferido por grep).
-
-| Checador | Tinha receita? | Tinha o teto? | Contas | O que mudou |
+| Bloco | Seções | Linhas | Avisos antes | Dono |
 |---|---|---|---|---|
-| checar-arvore | sim | não | 1 (a semente `semear_arvore.py` da receita) | + teto 100 |
-| checar-bestiario-aviso | sim | não | 1 | + teto 100 |
-| checar-c1 | sim | não | 3 (1 por tamanho) | + teto 100 |
-| checar-c4 | sim | não | 3 (1 por tamanho) | + teto 100 |
-| checar-c7 | sim | não | 3 (1 por tamanho) | + teto 100 |
-| checar-c9 | sim | não | 3 (1 por tamanho) | + teto 100 |
-| checar-carrossel | sim | não | 1 | + teto 100 |
-| checar-chamado | sim | não | 3 (`semear_chamado.py` por tela) | + teto 100 |
-| checar-ci | sim | não | 1 | + teto 100 |
-| checar-criacao | sim | não | 4 (1 por tamanho, 4 tamanhos) | + teto 100 · **amostra** |
-| checar-d1 | sim | não | 3 (1 por tamanho) | + teto 100 |
-| checar-d2 | sim | não | 4 (2 por tamanho, 2 tamanhos) | + teto 100 |
-| checar-d3 | sim | não | 3 (1 por tamanho) | + teto 100 |
-| checar-d4 | sim | não | 3 (1 por tamanho) | + teto 100 |
-| checar-desfecho | sim | não | 1 (a semente `semear_desfecho.py` da receita) | + teto 100 |
-| checar-duelo-ao-vivo | sim | não | 2 | + teto 100 |
-| checar-duelos | sim | não | 1 | + teto 100 |
-| checar-evento | sim | não | 1 | + teto 100 |
-| checar-ficha-foto | sim | não | 1 | + teto 100 |
-| checar-herois-tecnicas | sim | não | 1 | + teto 100 |
-| checar-hub-titulo | sim | não | 1 | + teto 100 |
-| checar-hud | sim | não | 1 | + teto 100 |
-| checar-jogo | sim | não | 1 (a semente `semear.py` da receita) | + teto 100 |
-| checar-pontos | sim | não | 3 (`semear_pontos.py` por tela) | + teto 100 |
-| checar-saguao | sim | não | 1 | + teto 100 |
-| checar-secundarias | sim | não | 1 | + teto 100 |
-| checar-sombras | sim | não | 3 (`semear_sombras.py` por tela) | + teto 100 |
-| checar-ux5-bugs | sim | não | 2 | + teto 100 |
-| checar-ux5-icones | sim | não | 4 | + teto 100 · **amostra** |
-| checar-ux5-layout | sim | não | 1 | + teto 100 |
-| checar-ux5-listagens | sim | não | 2 | + teto 100 |
-| checar-ux5-redundancias | sim | não | 2 | + teto 100 |
-| checar-ux5-visual | sim | não | 2 | + teto 100 |
-| checar-aventuras | sim | não | 6 (3 + 1 por tamanho no "abandonar") | **não tocado**: branch irmã `caju/checador-aventuras` (lá já tem teto 100) |
-| checar-celular | sim | não | 13 (3 com herói + 5 de criação por tamanho, 2 tamanhos) | **não tocado**: branch irmã `caju/checadores-familia` (lá já tem teto 100) |
-| checar-prova-aviso | sim | não | 3 | **não tocado**: `caju/checadores-familia` (lá já tem teto 100) |
-| checar-sobras | sim | não | 3 | **não tocado**: `caju/checadores-familia` (lá já tem teto 100) |
-| checar-campanha-rank | sim | não | 2 | **não tocado**: `caju/checadores-familia`. ⚠ **lá continua sem o teto** |
-| checar-combate-celular | sim | não | 1 | **não tocado**: branch irmã `caju/checador-combate`. ⚠ **lá continua sem o teto** |
-| checar-termo-a1 | **não** (só "Uso:", roda contra servidor já de pé; no CI é o servidor de teto 100) | — | 3 (1 por tamanho) | nada: não tem receita para alinhar |
-| checar-caixas-vazias | sim | sim (50) | várias (1 por perfil) | nada (já certo; também está em `caju/checadores-familia`, lá com 50) |
-| checar-mapa | sim | sim (50) | 1 por tela (`semear_mapa.py`) | nada (já certo) |
-| checar-nevoa | sim | sim (200) | 1 (`semear_nevoa.py`) | nada (já certo) |
-| checar-pos-partida | sim | sim (100) | 3 por rodada (vencedor + 2) | nada (já certo; é o padrão copiado) |
-| checar-rankings | sim | sim (100) | várias + 1 no fim | nada (já certo; é o padrão copiado) |
-| checar-saguao-link | sim | sim (50) | 12 (4 por tamanho, pelo comentário do `ci.yml`) | nada (já certo) |
-| checar-sala-espera | sim | sim (50) | várias | nada (já certo) |
-| checar-sala-fecha | sim | sim (50) | várias | nada (já certo) |
-| checar-topo-heroi | sim | sim (50) | 2 | nada (já certo) |
+| 1 | início → CRIAÇÃO EM ETAPAS | 1–1337 | 291 | Sasa (`caju/f3-gravura-css`) |
+| **2** | AVENTURA (Missão 2), DUELO (Missão 2), RARIDADES, MOCHILA E BAÚ, LOJA POR SEÇÕES, Saga (+ moldura da crônica), Inventário, Loja em Runas, Lobby como telas de jogo, Acabamento da auditoria, Inventário vitruviano, Auditoria de UX lote rápido e lote do HUD | 1338–2530 | **390 → 106** | conta 3 (esta frente) |
+| 3 | Auditoria de UX, lote de arte → fim (inclui o S6, `.troca-marca`, l. 2956, e o pautado da F4f) | 2531–3864 | 330 | próxima |
 
-Totais: 49 checadores. **33 alinhados.** 6 não tocados por estarem em branch irmã. 1 sem receita. 9 já certos.
-Nos 9 já certos a contagem não foi refeita com precisão ("várias"), porque estão fora do escopo.
+Nenhuma troca acrescenta ou tira linha: os números de linha dos blocos 1 e 3 não mudam com este ramo.
 
-## Prova
+## Trocas por categoria
 
-- `node --check` nos 33 arquivos tocados: todos passaram.
-- **Amostra.** Os dois alinhados que mais criam contas (4 cada): `checar-criacao` e `checar-ux5-icones`. Rodaram
-  **um depois do outro no mesmo servidor** (8 contas no total, acima do teto de produção), subido pela receita nova do
-  cabeçalho: `DATABASE_PATH=/tmp/rpg-receita-amostra/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main`.
-  O banco é próprio, para não pisar no `/tmp/rpg-ux` de outras sessões. Chrome do playwright-core 1.63.0.
+**Espaço (324 → 45): 298 declarações, 403 valores**, passo mais perto da escala de 6. Ferramenta:
+`f3-gravura-provas/bloco2/ferramentas/migrar.py` (a do F3 ux.css, com a guarda de literais citados por teste: nenhum
+no bloco). Log por seção em `logs/sec01…13.txt`.
 
-| Rodada | Servidor | Resultado | Cadastros no log do servidor |
+| Antes | Depois | Quantos | Deriva |
 |---|---|---|---|
-| `checar-criacao` (branch) | receita nova (teto 100) | **rc=0 · 104 OK · 0 FALHA** | 8 × `200` · 0 × `429` (as duas rodadas somadas) |
-| `checar-ux5-icones` (branch) | o mesmo, logo depois | rc=1 · 43 OK · 30 FALHA (**pré-existentes**, ver abaixo) | (idem) |
-| controle: `checar-ux5-icones` da main | receita **antiga** (sem teto), banco novo | rc=1 · **as mesmas 30 FALHA** (`diff` vazio) | 4 × `200` |
-| controle: `checar-criacao` da main, logo depois | o mesmo servidor sem teto | rc=1 · 20 OK · 5 FALHA + exceção `Faça login.` | 5ª conta `200`, **6ª conta `429`** |
+| 0.15rem | `--espaco-minimo` | 7 | +1,6 px |
+| 0.2rem | `--espaco-minimo` | 30 | +0,8 |
+| 0.25rem | `--espaco-minimo` | 23 | 0 |
+| 0.3rem | `--espaco-minimo` | 34 | −0,8 |
+| 0.35rem | `--espaco-compacto` | 19 | +0,4 |
+| 0.4rem | `--espaco-compacto` | 29 | −0,4 |
+| 0.45rem | `--espaco-grupo` | 21 | +0,8 |
+| 0.5rem | `--espaco-grupo` | 57 | 0 |
+| 0.55rem | `--espaco-grupo` | 11 | −0,8 |
+| 0.6rem | `--espaco-grupo` | 42 | −1,6 |
+| 0.65rem | `--espaco` | 1 | +1,6 |
+| 0.7rem | `--espaco` | 22 | +0,8 |
+| 0.75rem | `--espaco` | 17 | 0 |
+| 0.8rem | `--espaco` | 19 | −0,8 |
+| 0.85rem | `--espaco` | 7 | −1,6 |
+| 0.9rem | `--espaco-amplo` | 28 (o 29º, `.dia-pacote`, foi para `--espaco`, −2,4 px: divergência 1) | +1,6 |
+| 1rem | `--espaco-amplo` | 25 | 0 |
+| 1.1rem | `--espaco-amplo` | 4 | −1,6 |
+| 1.2rem | `--espaco-amplo` | 1 (`#lobby .saga-vinculos`, gap de coluna) | −3,2 (divergência 2) |
+| 1.4rem | `--espaco-largo` | 2 | +1,6 |
+| 1.5rem | `--espaco-largo` | 3 | 0 |
 
-- **As 30 falhas do `checar-ux5-icones` são pré-existentes e não vêm de cadastro.** São as mesmas, linha a linha,
-  com a versão da main (o arquivo só difere no comentário) e com 4 contas, abaixo do teto. Todas são asserções
-  visuais da barra de baixo e dos ícones da auditoria UX5 de 09/12: contador 0×0, pílula da aba ativa 0×0, grade
-  de ícones, cabeças em `<circle>`, avatar de Amigos, abas do desktop. O checador ficou velho diante da tela atual,
-  e ele não está no CI. Fica como achado para outra frente. Aqui não se mexe em asserção.
-- **O controle negativo reproduz a causa do diagnóstico.** Sem o teto, a 6ª conta da hora levou `429`. O roteiro
-  seguiu com o token vazio e as falhas apareceram como defeito de tela ("revisão em um cartão", "o cartão Arqueiro
-  escolhe a classe Caçador"…) até estourar em `page.evaluate: Error: Faça login.`. Com a receita nova, a mesma
-  sequência fecha verde.
+Negativos viraram `calc(-1 * var(--token))` (`.consequencias` da aventura e do duelo, `.credito-srd a`, um bloco do
+lote do HUD). Dentro de `calc()` sem `var()` o rem também foi para o token (`calc(0.35rem + 6px)` da moldura da crônica,
+os `calc(… + env(safe-area-inset-bottom))` das folhas do celular).
 
-## Rebase contra a main `dee226b2`
+**Fonte (13 → 9):** as 4 `font-family: "IM Fell English SC", Georgia, serif` (`.dia-nome`, `.dia-titulo`,
+`.grupo-heroi-nome`, `.hist-titulo`) → `var(--titulo)`. Também as abreviadas `font:` que o portão não mede, como nas
+frentes do mapa e da mesa: `"EB Garamond", Georgia, serif` / `"EB Garamond", serif` (`.dia-selo`, `.botao-discord`,
+`.hist-sub`, `.hist-selo-titulo`, `.hist-selo-legenda`) → `var(--texto)`, e `"IM Fell English", Georgia, serif` da
+névoa do banner → `var(--titulo-italico)` (a mesma face). A face renderizada não muda; ganham só os fallbacks do token.
 
-- A main veio por `git fetch` (HTTPS; o `ssh` estava com a rede resetada) e entrou por merge. Conflitos em três
-  arquivos, resolvidos preservando os dois lados: `RESUMO.md` (ficou o desta frente; o da frente do bot-mute já
-  está na main em `docs/fases/`), `checar-ficha-foto.mjs` e `checar-hud.mjs` (mantidas as verificações novas que a
-  main trouxe nos cabeçalhos **e** o teto `CADASTRO_MAX_POR_IP=100` da receita local).
-- A main acrescentou checadores novos e os pins de cache-bust mais novos; nenhum arquivo de `app/`, `static/` ou
-  `.github/` desta branch foi tocado, então tudo o que a main trouxe ficou como está.
-- **10 cabeçalhos alinhados no rebase** (agora com o teto 100): `checar-arvore-responsiva`, `checar-caixa-acao`,
-  `checar-campanha-rank`, `checar-combate-celular`, `checar-dialogo-fundo`, `checar-duelo-cabecalho`,
-  `checar-excluir-conta`, `checar-pergaminho`, `checar-privacidade` e `checar-rito`. Os dois primeiros da lista de
-  lacunas (item 4 abaixo) fecharam aqui; os outros oito chegaram pela main após a varredura original. Total: **43
-  cabeçalhos com o teto**, 59 dos 64 checadores têm receita local e todos os que têm receita agora carregam o teto.
-- `node --check` verde nos 12 checadores tocados no rebase (2 de conflito + 10 de alinhamento).
+**Cor (41 → 40):** só S22. `.mesa-placar-selo[data-tom="critico"][data-lado="inimigo"]` border `#8a6420` →
+`var(--fixo-ocre)` #8f6a2a (ΔE00 2,3; limite da casa 3). Os selos de sucesso/falha do S22 já estavam em
+`--fixo-verde-mata`/`--fixo-rubro` desde a Fase B. O S6 (`.troca-marca`, l. 2956) mora no bloco 3.
 
-## Verificações depois do rebase
+**Raio (12 → 12):** nada muda. Nenhum valor do bloco é igual a `--botao-raio` (0,5rem) ou `--cartao-raio` (0,6rem); a
+regra das frentes aprovadas (#502) só troca valor igual.
 
-- `node --check` nos 12 checadores tocados no rebase: verde.
-- `ruff check .`: All checks passed. `python scripts/catraca.py`: 54 funções acima de 12, mypy 0 (igual à base).
-- Focados da área: `tests/test_seguranca_conta.py` + `tests/test_novato_fluxo.py` — 46 passaram.
-- Checadores rodados contra um servidor da receita do PR (`RPG_LLM_FAKE=1 CADASTRO_MAX_POR_IP=100`, banco próprio em
-  `tmp-testes/417-hud/`): `checar-hud`, `checar-ficha-foto`, `checar-caixa-acao` e `checar-campanha-rank` fecharam
-  **rc=0, "tudo certo"** cada um (1440×900 incluso no campanha-rank, provando a soma com o mundo novo da main).
-  No log do servidor: 7 `POST /api/cadastro`, todos `200`, nenhum `429`.
-- `app/`, `static/`, `tests/`, `.github/` e `docs/` ficaram idênticos à main `dee226b2` (pins de cache-bust
-  `?v=…` novos incluídos): o `git diff` contra a main só mostra `scripts/ux/` e este RESUMO.
+## Literais que ficam (com motivo)
 
-## Divergências e sobreposições (para a mesa resolver no merge)
+**Espaço (45):**
 
-1. **Sem `docs/fases/fase-<nome>.md` e sem PR.** O pedido desta frente foi explícito (RESUMO na raiz, sem push e sem
-   PR), e ele substitui o protocolo de "PR primeiro". Este RESUMO é o checkpoint.
-2. **A branch local foi criada** (`caju/checadores-receita`) para carregar os commits. O worktree estava em HEAD
-   destacado.
-3. **Sobreposições não tocadas aqui:** `checar-aventuras` (`caju/checador-aventuras`); `checar-celular`,
-   `checar-prova-aviso`, `checar-sobras`, `checar-campanha-rank` e `checar-caixas-vazias` (`caju/checadores-familia`);
-   `checar-combate-celular` (`caju/checador-combate`). Esta branch não muda nenhum deles, então não há conflito de merge.
-4. **As duas lacunas do item anterior fecharam no rebase:** `checar-campanha-rank` (2 contas) e
-   `checar-combate-celular` (1 conta) agora têm `CADASTRO_MAX_POR_IP=100` aqui mesmo, sem esperar as branches irmãs.
-5. **Valores do teto diferentes nos irmãos já certos** (50, 100, 200). Não foram tocados, conforme o pedido.
-   Uniformizar em 100 fica a critério da mesa.
-6. **Achado fora do escopo:** `checar-ux5-icones` tem 30 falhas visuais pré-existentes (checador velho).
+| Quantos | Motivo | Onde (linha) |
+|---|---|---|
+| 22 | Abaixo de 0,15rem (ajuste fino livre, F3.0): 0,1/0,12/0,05rem | 1373, 1385, 1396, 1450, 1456, 1471, 1477, 1486, 1671 ×2, 1693, 1721, 1727, 1960, 2002, 2059, 2185, 2302, 2315, 2358, 2487, 2494 |
+| 9 | `em` (relativo à fonte, F3.1): a marca ◆ antes dos rótulos (`margin: 0 0.4em 0 0.1em`) e a capitular (0,08em) | 1346, 1379, 1389, 1398, 1455, 1482, 1488, 1571, 1751 |
+| 10 | `var()` dentro de `calc()` (falso positivo F3.1): os 4 negativos, as 4 folgas `+ env(safe-area-inset-bottom)`, a moldura `calc(var(--espaco-compacto) + 6px)` e `calc(var(--grupo-acao-altura, 13rem) + 0.5rem)` | 1395, 1485, 1607, 1798, 1881, 1953, 2270, 2273, 2384, 2397 |
+| 1 | Acima de 1,5rem: `padding-right: 4.2rem` do topo do detalhe do item (reserva do ×) | 1711 |
+| 1 | Acima de 1,5rem: `calc(4.6rem + env(...))` do rodapé sob a barra de abas do lobby | 1950 |
+| 1 | `55vh` (folga da folha que sobe no Inventário do celular) | 1795 |
+| 1 | `-1px` (aba do acesso encosta no filete) | 1978 |
+
+**Cor (40):** 31 `color-mix()` só de `var()` e 1 `color: color-mix(... var(--cor-raridade))` (F3.1, o boneco e o
+medalhão por raridade); 1 `rgb(0 0 0 / 28%)` (sombra do boneco, `.inv-sombra`); 7 hex que não são S6/S22, a ordem não
+deixa migrar:
+
+| Linha | Regra | Valor | Mais perto | Por que fica |
+|---|---|---|---|---|
+| 2455 | selo crítico do inimigo (S22) | `#f0c66b` | `--fixo-ouro-areia` ΔE00 4,9 | S22, mas acima do limite 3 da casa (o fundo `#5a0f12` nem é medido) |
+| 2125 | `.inv-espaco-rotulo` (prancha escura) | `#a8956f` | `--fixo-ouro-claro` 8,8 | fora de S6/S22; arte fixa (ART-BIBLE) |
+| 2157 | `.loja-runas .loja-moeda strong` | `#e3c873` | `--fixo-ouro-areia` 4,3 | fora de S6/S22 (ouro da carta, como o S17 do mapa) |
+| 2228, 2229 | `.botao-discord` texto | `#fff` | — | D2 (cor de marca do Discord), não migra |
+| 2305 | `.hist-sub` (subtítulo sobre o banner) | `#ecdcb8` | `--fixo-pergaminho-escuro` 2,3 | fora de S6/S22: perto, mas a ordem só deixa S6/S22 — candidato para a mesa |
+| 2329 | `.banner-nevoa` | `#4a4238` | `--fixo-couro-claro` 6,5 | fora de S6/S22; arte do banner |
+| 2111 | `.inv-figura .inv-peca` stroke | `#4a2e16` | `--fixo-sepia` 5,5 | fora de S6/S22; arte fixa do boneco |
+
+RARIDADES: a seção não tem cor literal (usa `--cor-raridade`, definida fora do bloco); nenhuma cor de raridade (D3)
+migrou.
+
+**Fonte (9):** 8 `font-size` em `em` (0,82em do desfecho na aventura e no duelo, 0,7em e 1em da lista do Inventário):
+relativos ao pai, um `--fs-*` absoluto mudaria o desenho dentro de cada contexto; 1 `clamp(1.15rem, 5.4vw, 1.5rem)` do
+título do topo da missão (tamanho fluido, F3.1).
+
+**Raio (12):** 4 `50%` (círculo, falso positivo F3.1); 4 `999px` (pílula: não há token de pílula, o mesmo de #493/#500/
+#503; o plano manda conferir depois do #455/#460); `6px` (`.retrato-svg`), `0.75rem` ×2 (pacote e arte de Diamantes),
+`0.4rem` (`.botao-discord`, D2): nenhum token com o mesmo valor.
+
+## Regras das F4 respeitadas
+
+- F4d `#duelo .placar-x` em `--ouro-texto`: intocado (só o `gap` de `.placar-centro`, 0,1rem, ficou literal).
+- F4e `.card-personagem.selecionado` (filete carmim, sem halo) e as molas só de cerimônia: nenhuma declaração dessas
+  regras mudou.
+- F4f: nenhum `repeating-linear-gradient` no bloco 2.
+- Seletores e especificidade: nenhum mudou (o diff só troca valores dentro das declarações).
+
+## Provas (pasta persistente `~/workspace/orquestracao-claude/f3-gravura-provas/bloco2/`)
+
+- **Stylelint** (`stylelint-antes.json` → `stylelint-depois.json`, contagem em `stylelint-contagem.txt`): arquivo
+  1.011 → 727 {espaço 896 → 617, cor 58 → 57, fonte 15 → 11, raio 42 → 42}; bloco 2 390 → 106; bloco 1 291 → 291;
+  bloco 3 330 → 330.
+- **Estilos computados e prints** (`ferramentas/capturar.mjs`, servidor falso porta 8871, Chrome headless do pw-avr):
+  14 telas × 360×640, 412×892, 1366×768 = **42 vistas**: lobby Heróis, Aventuras e Duelos (barra de abas), Mochila do
+  herói (inventário vitruviano), Baú, detalhe de item, Loja em Runas (Equipamentos, Poções, item aberto), Loja de
+  Diamantes, missão em jogo (cena, lances com mecânica e consequências, aba Mochila da missão) e duelo. Mesma página e
+  mesmo estado; troca só o `<link>` do `gravura.css`: A (base) → B (ramo) → A' (base). **42/42 estáveis (A = A')**;
+  18.651 nós; **3.049 propriedades diferentes, todas de padding/margin/gap (3.022) e de `font-family` (27, os fallbacks
+  do `--texto` no `.dia-selo`)**; **0 em cor, fundo, borda, `fill`/`stroke`, tamanho de fonte e raio**; nenhuma página rola
+  de lado (A e B). Maior desvio: −2,4 px, só no `.dia-pacote` (divergência 1); o resto ≤ 1,6 px. Na 1ª rodada o
+  `margin-top: auto` do primeiro lance (`ux.css:159`) apareceu com +4 px: é a folga que sobra na coluna, não um valor do
+  bloco. O log da missão fica rolado até o fim nas três folhas (senão o `scrollTop` antigo mexe as caixas).
+  Prints em `antes/` e `depois/`, números em `medidas-ab.json` e `comparacao.txt`.
+- **pytest** (95 arquivos de `tests/` que leem `gravura.css`, `styles.css`, `ux.css`, paleta, tokens e peso):
+  **1.245 passed, 19 skipped** (`logs/pytest-ramo.log`); de novo depois da correção do `.dia-pacote`: **1.245 passed,
+  19 skipped** (`logs/pytest-ramo-final.log`).
+- **Checadores de tela** (ramo na 8871, base `96dfd0b9` na 8872, mesmo script, `ferramentas/rodar-checadores.sh`):
+
+  | Checador | Ramo | Base | Nota |
+  |---|---|---|---|
+  | `checar-ci` | 199 OK, 0 FALHA | — | rodado de novo depois da correção do `.dia-pacote`: igual |
+  | `checar-loja-nav` | 281 OK, 0 | — | idem |
+  | `checar-loja-respiro` | 83 OK, 0 | — | |
+  | `checar-loja-diamantes` | 159 OK, 0 | 159 OK, 0 | antes da correção: 155 OK, **4 FALHA** (arte 108 px no 360; divergência 1) |
+  | `checar-herois-tecnicas` | 108 OK, 0 | — | |
+  | `checar-hud-missao` | 229 OK, 0 | — | |
+  | `checar-combate-celular` | 175 OK, 0 | 175 OK, 0 | |
+  | `checar-celular` | 105 OK, 4 FALHA | 104 OK, 5 FALHA | as 4 do ramo também estão na base ("Ver o perfil de Taro" 38×44 em duelos/treino, 360 e 412); a base tem mais o `jogo-dados` 412 (intermitente) |
+  | `checar-jogo` | 2 OK, 1 FALHA | 2 OK, 1 FALHA | a mesma: "card do próximo objetivo tem 'Seguir para cá'" (texto, não CSS) |
+  | `checar-duelo-cabecalho` | 56 OK, 0 FALHA e estouro do print | estoura igual | intermitência local conhecida; na rodada com a máquina livre caiu no mesmo ponto no ramo e na base (timeout da espera, 1 OK). A tela do duelo está no A/B (14-duelo) |
+- **Peso** (método do `test_peso_do_front`, minificado + gzip): primeira tela 243.721 → 243.720 B; `gravura.css`
+  36.506 → 36.506 B. Não sobe (teto 245.760 B).
+
+## Divergências (nomeadas)
+
+1. **`.gravura .dia-pacote` 0,9rem → `--espaco` (0,75rem), não `--espaco-amplo`.** Com o passo mais perto (1rem), a arte
+   do pacote de Diamantes caía de 111 para 108 px no 360 e o `checar-loja-diamantes` (mínimo 110 px) dava 4 FALHAS. Com
+   o segundo passo mais perto a arte fica em 116 px (412: 142; 1366: 160, igual). Precedente: o painel do mapa (#503).
+2. **`#lobby .saga-vinculos` gap de coluna 1,2rem → `--espaco-amplo` (−3,2 px)**, o único desvio acima de 1,6 px; os
+   vínculos da Saga não apareceram nas 42 vistas (a conta semeada não tem vínculo).
+3. **S22 só em parte.** A ordem manda migrar S22 "para o token mais perto"; o texto `#f0c66b` do selo crítico do inimigo
+   fica porque o token mais perto está a ΔE00 4,9 (o limite da casa é 3, frentes do mapa e da mesa). Os selos de sucesso
+   e falha já eram `--fixo-*` (Fase B): o inventário de 23/12 pede, além disso, trocar o verde/vermelho próprios pelos
+   estados oficiais (#A9D79A, #E07A7F, #8C1C22). Isso é mudança de desenho (o verde claro some no papel claro), não
+   troca de literal por token: fica para a mesa decidir.
+4. **Famílias em `font:` abreviada** também migraram (o portão só mede `font-family`), como nas frentes do mapa e da mesa.
+5. A medição de hoje (1.011) difere da do plano (1.013) em 2 avisos de espaço que as F4 já tiraram.

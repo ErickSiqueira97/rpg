@@ -81,7 +81,7 @@ def test_defesa_concede_dois_pontos_de_ca_contra_ataques():
     damage, line = duel._strike(_SequenceRoller([10]), attacker, defender, False)
 
     assert damage == 0
-    assert "🎲 10 + 5 = 15 vs CA 16 — errou" in line
+    assert "🎲 10 + 5 = 15 vs defesa 16 — errou" in line
 
 
 def test_ambos_defendem_abaixo_de_um_quarto_no_maximo_a_cada_duas_rodadas(monkeypatch):
@@ -94,7 +94,7 @@ def test_ambos_defendem_abaixo_de_um_quarto_no_maximo_a_cada_duas_rodadas(monkey
 
     assert _defense_rounds(result, "dano") == list(range(1, 41, 2))
     assert _defense_rounds(result, "tanque") == list(range(1, 41, 2))
-    assert any("+2 CA contra ataques até seu próximo turno" in line for line in result["linhas"])
+    assert any("+2 de defesa contra ataques até seu próximo turno" in line for line in result["linhas"])
     assert any("🎲 1 + " in line and " = " in line for line in result["linhas"])
 
 
@@ -111,7 +111,7 @@ def test_log_mostra_rolagens_de_ataque_e_dano():
     damage, line = duel._strike(_SequenceRoller([10, 5]), attacker, defender, False)
 
     assert damage == 7
-    assert "🎲 10 + 5 = 15 vs CA 14 — acerto" in line
+    assert "🎲 10 + 5 = 15 vs defesa 14 — acerto" in line
     assert "🎲 dano 1d6+2 = 7" in line
 
 

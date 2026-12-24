@@ -21,7 +21,7 @@ TRILHA_M4 = [
     {"id": "aura_pulso_acelerado", "nome": "Pulso Acelerado", "via": "aura", "circulo": 3, "modo": "utilidade", "dano": "",
      "efeito": {"pulso": {"rodadas": 10, "ca": 2}, "descricao": "o coração dispara e o corpo responde antes"},
      "origem_srd": "spells:haste",
-     "descricao": "Concentração, 10 rodadas: +2 na CA e vantagem nas salvaguardas de Agilidade. Quando acaba, você "
+     "descricao": "Concentração, 10 rodadas: +2 na defesa e vantagem nas resistências de Agilidade. Quando acaba, você "
                   "perde a próxima ação."},
     {"id": "culinaria_fumaca_panela", "nome": "Fumaça de Panela", "via": "culinaria", "circulo": 3, "modo": "area",
      "dano": "", "efeito": {"alvos": 3, "salvar": "vigor", "semDano": True, "condicao": "envenenado", "rodadas": 1,
@@ -31,12 +31,12 @@ TRILHA_M4 = [
                   "ou fica Envenenado e sem ação naquela rodada."},
     {"id": "engenho_descarga_linha", "nome": "Descarga em Linha", "via": "engenho", "circulo": 3, "modo": "area",
      "dano": "eletrico", "efeito": {"alvos": 3, "salvar": "agilidade"}, "origem_srd": "spells:lightning-bolt",
-     "descricao": "Área em linha, até 3 alvos: 6d6 + mod elétrico; Agilidade reduz à metade (quem está Molhado salva "
+     "descricao": "Área em linha, até 3 alvos: 6d6 + bônus, dano elétrico; Agilidade reduz à metade (quem está Molhado salva "
                   "com desvantagem)."},
     {"id": "fe_guardas_lume", "nome": "Guardas do Lume", "via": "fe", "circulo": 3, "modo": "area", "dano": "radiante",
      "efeito": {"alvos": 3, "salvar": "essencia", "dados": [3, 8], "zonaFere": {"rodadas": 10}},
      "origem_srd": "spells:spirit-guardians",
-     "descricao": "Concentração, 10 rodadas: espíritos de luz em volta de você; até 3 inimigos levam 3d8 + mod radiante "
+     "descricao": "Concentração, 10 rodadas: espíritos de luz em volta de você; até 3 inimigos levam 3d8 + bônus, dano radiante, "
                   "agora e a cada rodada; Essência reduz à metade."},
     {"id": "folego_passo_piscante", "nome": "Passo Piscante", "via": "folego_interior", "circulo": 3, "modo": "utilidade",
      "dano": "", "efeito": {"piscante": {"rodadas": 10}, "descricao": "o corpo pisca entre aqui e um outro lugar"},
@@ -47,7 +47,7 @@ TRILHA_M4 = [
      "dano": "", "efeito": {"alvos": 3, "salvar": "essencia", "semDano": True, "condicao": "vagaroso", "rodadas": 10,
                             "sair": "essencia"},
      "origem_srd": "spells:slow",
-     "descricao": "Concentração, área, até 3 alvos: Essência ou fica Vagaroso (-2 na CA, desvantagem em Agilidade e "
+     "descricao": "Concentração, área, até 3 alvos: Essência ou fica Vagaroso (-2 na defesa, desvantagem em Agilidade e "
                   "não troca de zona) até vencer Essência (no máximo 10 rodadas)."},
     {"id": "rancor_praga_rogada", "nome": "Praga Rogada", "via": "rancor", "circulo": 3, "modo": "condicao", "dano": "",
      "efeito": {"condicao": "amaldicoado", "rodadas": 10, "salvar": "essencia", "praga": {"dado": 8, "tipo": "necrotico"}},
@@ -59,11 +59,11 @@ TRILHA_M4 = [
                 "descricao": "os ossos de um inimigo caído se erguem"},
      "usos": {"limite": 1, "periodo": "missao"}, "origem_srd": "spells:animate-dead",
      "descricao": "1 vez por missão, em combate, com um inimigo já derrubado na missão: ele se ergue e luta ao seu lado "
-                  "até o fim do combate, atacando 1 inimigo no fim de cada rodada (1d8 + mod cortante)."},
+                  "até o fim do combate, atacando 1 inimigo no fim de cada rodada (1d8 + bônus, dano cortante)."},
     {"id": "trans_mato_cerrado", "nome": "Mato Cerrado", "via": "transmutacao", "circulo": 3, "modo": "area", "dano": "",
      "efeito": {"alvos": 3, "semSalvar": True, "semDano": True, "condicao": "lento", "rodadas": 99},
      "origem_srd": "spells:plant-growth",
-     "descricao": "Área, até 3 inimigos, sem salvaguarda e sem concentração: o mato cresce e os deixa Lentos até o fim "
+     "descricao": "Área, até 3 inimigos, sem resistência e sem concentração: o mato cresce e os deixa Lentos até o fim "
                   "do combate."},
 ]
 
@@ -76,13 +76,13 @@ MAGIAS_M4 = [
     {"id": "magia_parede_vento", "nome": "Parede de Vento", "via": "aura", "circulo": 3, "modo": "area",
      "dano": "contundente", "efeito": {"alvos": 3, "salvar": "forca", "dados": [4, 8], "paredeVento": {"rodadas": 10}},
      "origem_srd": "spells:wind-wall",
-     "descricao": "Concentração, 10 rodadas: ao subir, até 3 inimigos levam 4d8 + mod contundente (Força reduz à "
+     "descricao": "Concentração, 10 rodadas: ao subir, até 3 inimigos levam 4d8 + bônus, dano contundente (Força reduz à "
                   "metade); ataques de longe contra você e os aliados na mesma frente têm desvantagem."},
     # Culinária
     {"id": "magia_colherada_roda", "nome": "Colherada da Roda", "via": "culinaria", "circulo": 3, "modo": "utilidade",
      "dano": "", "efeito": {"auxilio": "cura_roda", "dados": [2, 4], "descricao": "uma colherada para cada um da roda"},
      "origem_srd": "spells:mass-healing-word",
-     "descricao": "Cura 2d4 + mod em você e, na campanha em grupo, em até 2 aliados; vale em combate."},
+     "descricao": "Cura 2d4 + bônus em você e, na campanha em grupo, em até 2 aliados; vale em combate."},
     # Engenho
     {"id": "magia_marca_armada", "nome": "Marca Armada", "via": "engenho", "circulo": 3, "modo": "utilidade", "dano": "",
      "efeito": {"marcaArmada": {"dados": [5, 8], "alvos": 3, "salvar": "agilidade", "tipos": TIPOS_MARCA},
@@ -100,7 +100,7 @@ MAGIAS_M4 = [
     {"id": "magia_fio_esperanca", "nome": "Fio de Esperança", "via": "fe", "circulo": 3, "modo": "utilidade", "dano": "",
      "efeito": {"esperanca": {"rodadas": 10}, "descricao": "um fio de luz que não deixa ninguém desistir"},
      "origem_srd": "spells:beacon-of-hope",
-     "descricao": "Concentração, 10 rodadas: vantagem nas salvaguardas de Essência, e as curas que você recebe "
+     "descricao": "Concentração, 10 rodadas: vantagem nas resistências de Essência, e as curas que você recebe "
                   "saem no máximo. Vale também para os aliados na mesma frente."},
     {"id": "magia_circulo_cinza", "nome": "Círculo de Cinza", "via": "fe", "circulo": 3, "modo": "utilidade", "dano": "",
      "efeito": {"circulo": {"tipos": TIPOS_CIRCULO}, "descricao": "um círculo de cinza no chão, em volta de vocês"},
@@ -117,7 +117,7 @@ MAGIAS_M4 = [
     {"id": "magia_nuvem_raios", "nome": "Nuvem de Raios", "via": "folego_interior", "circulo": 3, "modo": "area",
      "dano": "eletrico", "efeito": {"alvos": 2, "salvar": "agilidade", "dados": [3, 10], "zonaFere": {"rodadas": 10}},
      "origem_srd": "spells:call-lightning",
-     "descricao": "Concentração, área, até 2 alvos: 3d10 + mod elétrico agora e a cada rodada (10 rodadas); Agilidade "
+     "descricao": "Concentração, área, até 2 alvos: 3d10 + bônus, dano elétrico, agora e a cada rodada (10 rodadas); Agilidade "
                   "reduz à metade."},
     {"id": "magia_corpo_nevoa", "nome": "Corpo de Névoa", "via": "folego_interior", "circulo": 3, "modo": "utilidade",
      "dano": "", "efeito": {"nevoa": {"rodadas": 10}, "descricao": "o corpo vira névoa"},
@@ -161,7 +161,7 @@ MAGIAS_M4 = [
                                         "alvos": 2},
                             "descricao": "uma matilha de espíritos de bicho atende ao chamado"},
      "origem_srd": "spells:conjure-animals",
-     "descricao": "Concentração, 10 rodadas: no fim de cada rodada a matilha ataca até 2 inimigos, 1d8 + mod cortante "
+     "descricao": "Concentração, 10 rodadas: no fim de cada rodada a matilha ataca até 2 inimigos, 1d8 + bônus, dano cortante, "
                   "em cada um."},
     # Pergaminhos de cena: só descrição. Cada um junta magias parecidas (a primeira em `origem_srd`).
     {"id": "magia_olho_distante", "nome": "Olho Distante", "via": "*", "circulo": 3, "modo": "utilidade", "dano": "",

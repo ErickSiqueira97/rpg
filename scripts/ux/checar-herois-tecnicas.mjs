@@ -5,9 +5,9 @@
 //   - o convite fica no fim da coluna, logo depois do bloco anterior, com o link e "Copiar link" na mesma linha;
 //   - nenhum botão de missão em Heróis (Jogar, Continuar, Preparar…: a missão começa em Aventuras), nem o cartão de
 //     retomada, nem o "Próximo passo", e nenhum botão repetido com o mesmo rótulo;
-//   - Técnicas (desde a virada da Árvore, PR6: a teia, não a lista-deck): no computador a busca e os filtros (Vias e
-//     galhos) aparecem inteiros; a carta do nó (o detalhe) não corta o próprio botão; no celular há uma seta de voltar
-//     só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
+//   - Técnicas (desde a virada da Árvore, PR6: a teia, não a lista-deck): a teia cobre a janela, sem filtro de Via, de
+//     galho nem busca (decisão do Erick, 22/12: o jogador navega arrastando e aproximando); a carta do nó (o detalhe)
+//     não corta o próprio botão; no celular há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
 //   - nenhuma caixa dentro de caixa (regra 10) na lista, na Mochila e nas Técnicas. Caixa é um contêiner com borda
 //     nos quatro lados. Não contam: os controles (botão, campo, seletor, resumo de detalhes), que são folhas; peças
 //     redondas (medalhas, marcas e selos com raio de pelo menos 40% do lado menor); e traços finos de menos de 16 px
@@ -82,7 +82,7 @@ function caixasAninhadas(raizes) {
 }
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
+for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]]) {
   const tag = `${w}x${h}`;
   const celular = w < 1024;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
@@ -205,7 +205,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     // Vão entre o começo do painel (ou o "‹ Heróis" do celular) e a barra: a faixa não deixa buraco ao sair.
     const voltar = hub.querySelector(".hub-voltar");
     const inicio = vis(voltar) ? voltar.getBoundingClientRect().bottom : hub.getBoundingClientRect().top + parseFloat(getComputedStyle(hub).paddingTop);
-    // O herói escolhido: só a borda dourada marca (o losango ao lado do nome saiu em 21/12).
+    // O herói escolhido: só a borda marca (o losango ao lado do nome saiu em 21/12; a borda é carmim desde a F4e).
     const escolhido = document.querySelector("#personagens .card-personagem.selecionado");
     const nome = escolhido && escolhido.querySelector(".ficha-nome, h3");
     const outro = document.querySelector("#personagens .card-personagem:not(.selecionado)");
@@ -252,34 +252,30 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(!aninhadasLista.length, `${tag}: nenhuma caixa dentro de caixa na lista e na Mochila${aninhadasLista.length ? " (" + aninhadasLista.slice(0, 4).join("; ") + ")" : ""}`);
 
   // Técnicas. Árvore A1, PR6 (a virada): a Árvore nasce ligada, então a aba abre a TEIA (static/arvore.js), não a
-  // lista-deck. A régua é a mesma do redesenho: barra do herói à vista, uma seta de voltar só no celular, filtros
-  // inteiros no computador, o detalhe (a carta do nó) sem corte, nenhuma caixa dentro de caixa, nada vazando.
+  // lista-deck. A régua é a mesma do redesenho: barra do herói à vista, uma seta de voltar só no celular, o detalhe (a
+  // carta do nó) sem corte, nenhuma caixa dentro de caixa, nada vazando. Desde o QA de 22/12: a teia cobre a janela e
+  // não há filtro nem busca (antes, no computador, conferia os filtros inteiros).
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click());
   await esperar(p, () => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0);
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${out}/tecnicas-${tag}.png`, fullPage: true });
   const tec = await p.evaluate(() => {
     const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.checkVisibility());
-    // Cada linha de filtro (Vias, galhos, busca) mostra todos os filhos sem rolar de lado nem cortar.
-    const inteira = (linha) => {
-      if (!linha || !linha.checkVisibility()) return false;
-      const c = linha.getBoundingClientRect();
-      return linha.scrollWidth <= linha.clientWidth + 1
-        && [...linha.children].filter((f) => f.checkVisibility()).every((f) => { const r = f.getBoundingClientRect(); return r.left >= c.left - 0.5 && r.right <= c.right + 0.5; });
-    };
+    const painel = document.querySelector("#hub-painel-tecnicas").getBoundingClientRect();
     return {
       nos: vis("#tecnicas-hub .arv-no[data-no]").length,
       deck: document.querySelectorAll("#tecnicas-hub .tec-carta, #tecnicas-hub .tec-mao").length,
       setas: vis("#hub .hub-voltar, #tecnicas-hub .tec-voltar").length,
       abasHeroi: Boolean(document.querySelector("#hub > .hub-barra [role='tablist']")?.checkVisibility()),
       filete: getComputedStyle(document.querySelector("#hub")).borderLeftWidth,
-      filtrosInteiros: [".arv-troncos", ".arv-galhos", ".arv-ferramentas"].map((s) => inteira(document.querySelector("#tecnicas-hub " + s))),
+      filtros: document.querySelectorAll("#tecnicas-hub :is(.arv-chip, .arv-busca, .arv-troncos, .arv-galhos, .arv-ferramentas, .arv-resultados, input)").length,
+      cobre: Math.abs(painel.left) < 1 && Math.abs(painel.top) < 1 && Math.abs(painel.width - innerWidth) < 1 && Math.abs(painel.height - innerHeight) < 1,
     };
   });
   ok(tec.nos > 0 && !tec.deck && tec.abasHeroi, `${tag}: Técnicas abre a Árvore (${tec.nos} nós, deck ${tec.deck}) com a barra Inventário, Técnicas e Ficha à vista`);
   if (!celular) ok(tec.filete === "0px", `${tag}: Técnicas também sem linha vertical entre a lista e o painel (borda ${tec.filete})`);
   if (celular) ok(tec.setas === 1, `${tag}: uma seta de voltar só nas Técnicas (${tec.setas})`);
-  else ok(tec.filtrosInteiros.every(Boolean), `${tag}: filtros inteiros (Vias, galhos, busca: ${tec.filtrosInteiros.join(", ")})`);
+  ok(!tec.filtros && tec.cobre, `${tag}: a teia cobre a janela, sem filtro de Via, de galho nem busca (${tec.filtros})`);
   const aninhadasTec = await p.evaluate(caixasAninhadas, ["#hub-painel-tecnicas"]);
   ok(!aninhadasTec.length, `${tag}: nenhuma caixa dentro de caixa nas Técnicas${aninhadasTec.length ? " (" + aninhadasTec.slice(0, 4).join("; ") + ")" : ""}`);
   // O detalhe: a carta de um nó pronto para aprender (com o botão), inteira, sem caixa dentro de caixa e sem vazar.

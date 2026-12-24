@@ -87,7 +87,9 @@ def test_aviso_da_cidade_tem_botao_voltar_a_missao():
     aviso = (STATIC / "aviso.js").read_text(encoding="utf-8")
     assert "function mostrar(mensagem, tipo, acao)" in aviso
     css = (STATIC / "gravura.css").read_text(encoding="utf-8")
-    assert ".aviso-rapido-acao {" in css and "min-height: 2.75rem" in css[css.index(".aviso-rapido-acao {"):]
+    acao = css.split(".aviso-rapido-acao {", 1)[1].split("}", 1)[0]
+    assert "min-height: var(--toque);" in acao
+    assert "--toque: 2.75rem;" in (STATIC / "styles.css").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ item 3: caído a 0 PV (SRD 5.2)

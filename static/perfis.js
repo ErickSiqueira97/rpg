@@ -99,7 +99,7 @@
       const e = p.estatisticas;
       numeros($("#perfil-estatisticas"), [
         ["missao", "Missões", e.missoesConcluidas],
-        ["duelo", "Duelos", e.duelos, e.derrotas + " derrota(s)"],
+        ["duelo", "Duelos", e.duelos, e.derrotas + (e.derrotas === 1 ? " derrota" : " derrotas")],
         ["vitoria", "Vitórias", e.vitorias],
         ["ranque", "Liga", p.ranqueada.divisao, p.ranqueada.temporada ? p.ranqueada.fragmentos + (p.ranqueada.fragmentos === 1 ? " Fragmento · " : " Fragmentos · ") + p.ranqueada.temporada : "Os outros rankings já valem"],
         ["chama", "Dias seguidos", e.diasSeguidos, "melhor: " + e.melhorSequencia],

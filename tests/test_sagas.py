@@ -37,7 +37,7 @@ def test_seis_atos_dois_jogaveis_e_ordem_de_liberacao():
                                       "progressoConclusao": {"destinoDoCaderno": "levou o caderno à Ordem"}})
     vista = publica(CICATRIZ, depois)
     assert [a["estado"] for a in vista["atos"]][:2] == ["concluido", "disponivel"]
-    assert vista["revelacoes"] == ["Existem dungeons, e algumas são anormais."]
+    assert vista["revelacoes"] == ["Existem masmorras, e algumas são anormais."]
     assert vista["decisoes"][0] == "Ato 1: levou o caderno à Ordem"  # o desfecho narrado
     assert "Ato 1: O caderno de Horácia foi entregue à Ordem do Limiar." in vista["decisoes"]  # a marca do motor
     assert "Poço do Avesso" in vista["eventosGlobais"][0]

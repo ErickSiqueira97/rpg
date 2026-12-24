@@ -35,7 +35,7 @@ async function conta(prefixo, nome) {
   const { token } = await api("/api/cadastro", { usuario, senha: SENHA, termo: true });
   const ficha = await api("/api/personagens", { nome, origem: "Porto de Véspera", arquetipo: "Errante", conceito: "testa o link",
     atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
-  return { usuario, token, ficha: ficha.id };
+  return { usuario, nome, token, ficha: ficha.id };
 }
 async function amizade(a, b) {
   await api("/api/amigos/pedidos", { usuario: b.usuario }, a.token);
@@ -163,10 +163,10 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   ok(await b.p.evaluate(() => document.querySelector("#auth-form")?.checkVisibility() === true), `${tag}: sem login, o link pede para entrar primeiro`);
   await b.p.fill("#usuario", B.usuario); await b.p.fill("#senha", SENHA);
   await b.p.evaluate(() => document.querySelector("#auth-enviar").click());
-  await esperar(b.p, SENTADO, B.usuario);
+  await esperar(b.p, SENTADO, B.nome);
   await esperar(b.p, () => !new URLSearchParams(location.search).has("sala"));
   ok(await naSala(b.p), `${tag}: depois do login, o link leva direto à sala de espera`);
-  ok(/pronto/.test(await assento(b.p, B.usuario)), `${tag}: quem entrou pelo link já está sentado com o herói (${await assento(b.p, B.usuario)})`);
+  ok(/pronto/.test(await assento(b.p, B.nome)), `${tag}: quem entrou pelo link já está sentado com o herói (${await assento(b.p, B.nome)})`);
   ok(await b.p.evaluate(() => !new URLSearchParams(location.search).has("sala")), `${tag}: o token sai da barra de endereço depois de entrar`);
   ok(await semVazar(b.p), `${tag}: a sala de quem entrou pelo link não vaza`);
   await b.p.screenshot({ path: `${out}/entrou-pelo-link-${tag}.png` });
@@ -182,9 +182,9 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   // O convite chega pelo aviso do amigo: toca "Aceitar" assim que ele aparece (uma vez só: achou, clicou, parou).
   const aceitou = await esperar(c.p, () => { const bt = [...document.querySelectorAll("button")].find((x) => x.textContent === "Aceitar" && x.checkVisibility());
     if (bt) bt.click(); return Boolean(bt); });
-  await esperar(c.p, SENTADO, C.usuario);
+  await esperar(c.p, SENTADO, C.nome);
   ok(aceitou && await naSala(c.p), `${tag}: o amigo recebe o convite, aceita e cai na sala`);
-  ok(/pronto/.test(await assento(c.p, C.usuario)), `${tag}: o amigo aparece no assento`);
+  ok(/pronto/.test(await assento(c.p, C.nome)), `${tag}: o amigo aparece no assento`);
   await c.p.screenshot({ path: `${out}/amigo-aceitou-${tag}.png` });
 
   // 3b) A mesa de 4 (o caso do print): com o servidor dizendo 4 lugares, os 4 assentos numa fileira, sem buraco.
