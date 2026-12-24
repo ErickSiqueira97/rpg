@@ -33,10 +33,13 @@ mesa publica. Só `static/gravura.css`, este doc e o `RESUMO.md` mudam. Provas e
   espaço, 2 raio, 1 cor, 2 fonte). `bloco1/stylelint-antes.{json,txt}`.
 - [x] Passo 2 — migração do espaço: 255 declarações / 335 valores, 21 commits (um por seção, até `a7d2d611`); capa do
   cartão de duelo com largura casada ao padding novo (commit da seção Duelos).
-- [x] Passo 3 — stylelint depois: arquivo 1.011 → **781**; bloco 1 291 → **61** (56 espaço literal listado, 2 raio 50%,
-  2 fonte em, 1 color-mix só de var). Blocos 2–3 intactos (720).
-- [ ] Passo 4 — prints antes/depois (A/B no mesmo estado de página) nas 3 telas + medidas.
-- [ ] Passo 5 — testes focados, checadores de tela, peso da primeira tela.
-- [ ] Passo 6 — `RESUMO.md` final.
+- [x] Passo 3 — stylelint depois: arquivo 1.011 → **782**; bloco 1 291 → **62** (57 espaço literal listado, 2 raio 50%,
+  2 fonte em, 1 color-mix só de var). Blocos 2–3 intactos (720). (Era 781/61 antes de devolver o `0.9rem` do `details`.)
+- [x] Passo 4 — prints A/B: 1ª rodada 50/50 estáveis, deriva máx. 3,2 px, 0 vazamento. Recaptura depois do `0.9rem` em
+  andamento (`bloco1/logs/capturar-3.log`).
+- [ ] Passo 5 — testes focados **758 passed**; peso 243.649 → 243.648 B; checadores: criação 104/0, duelos 114/0,
+  hierarquia 19/0, caixas-vazias 332/0 (estourou tempo); `secundarias` pegou regressão da loja (60,4 → 62 px) →
+  `0.9rem` do `details` devolvido (commit próprio); em fila: `secundarias` no ramo de novo, `paineis`/`ux5-layout` na base.
+- [ ] Passo 6 — `RESUMO.md` final (escrito; faltam os números da recaptura e dos checadores em fila).
 
 **Estado: em andamento.**
