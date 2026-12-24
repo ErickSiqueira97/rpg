@@ -39,13 +39,17 @@ mesa publica. Só `static/gravura.css`, este doc e o `RESUMO.md` mudam. Provas e
   lado a lado), deriva máx. 3,2 px, 0 vazamento horizontal, só padding/margin/gap mudam. Estáveis 48/50: o
   `07-duelos-cartoes` (412 e 1366) muda só pela rolagem; a sonda `ferramentas/sonda-07.mjs` mostra A' = A em coordenada
   de documento (`logs/sonda-07.log`).
-- [ ] Passo 5 — testes focados **758 passed**; peso 243.649 → 243.648 B; checadores: criação 104/0, duelos 114/0,
+- [x] Passo 5 — testes focados **758 passed**; peso 243.649 → 243.648 B; checadores: criação 104/0, duelos 114/0,
   hierarquia 19/0, caixas-vazias 332/0 (estourou tempo); `secundarias` pegou regressão da loja (60,4 → 62 px) →
   `0.9rem` do `details` devolvido (commit próprio). **Rodada final ramo × base** (servidores falsos novos, 18881/18882,
   `CADASTRO_MAX_POR_IP` alto; a 1ª tentativa bateu no limite de 5 cadastros por IP e ficou em
   `bloco1/checadores-*-final-invalida-429/`): criação 104/0 = 104/0, duelos 114/0 = 114/0, hierarquia 19/0 = 19/0,
   secundarias 90/1 = 90/1, paineis 80/3 = 80/3 (mesmas 3 falhas), jogo/saguao/ux5-layout falham igual (já existiam).
-  Em andamento: complemento do `caixas-vazias` (estourou 1500 s nos dois lados) — conta Pro e 3× loja-diamantes 1366.
-- [ ] Passo 6 — `RESUMO.md` final (escrito; faltam os números da recaptura e dos checadores em fila).
+  `caixas-vazias` (estourou 1500 s nos dois lados, completado com `ferramentas/caixas-vazias-resto.sh`): conta teste
+  244/0 × 243/1 (falha intermitente da base, 3× repetida: 20/0 nos dois lados), conta Pro 244/0 = 244/0. **Nenhum
+  checador diverge por causa da migração.**
+- [x] Passo 6 — `RESUMO.md` final, sem marcadores. Merge da main (`5cc62fe0`) e pin v123 (`c2c8b3ef`) entraram na
+  branch por outra sessão às 16:11, depois de todas as provas (16:10:41); o bloco 1 (l. 1–1337) ficou idêntico ao
+  medido. Nomeado na Divergência 5 do RESUMO.
 
-**Estado: em andamento.**
+**Estado: fechado (provas completas). Sem push e sem PR: a mesa publica.**

@@ -170,3 +170,10 @@ Precedente: o `top` do cabeçalho da ficha no #504.
    procurando `#tela-tab-saga`, aba que não existe mais no `index.html`. `checar-jogo` falha em "card do próximo
    objetivo tem 'Seguir para cá'". Os três falham igual na base e6eb36cc (tabela dos checadores, acima).
 4. Na aparência a 768×1024, a falha "não cobre o avatar nem a aba Loja" é **pré-existente** (falha igual na base).
+5. **Merge da main na branch, feito por outra sessão durante o fecho.** Às 16:11 entraram nesta branch o merge
+   `5cc62fe0` (`ssh/main`: #505, #506, #507, #508, #509, #448, #461, #462) e o pin `c2c8b3ef` (gravura.css v123 nas 5
+   páginas). Não fui eu e não mexi neles. Todas as provas deste RESUMO (prints, checadores, sonda) terminaram antes,
+   às 16:10:41, sobre o ramo pré-merge (`static/gravura.css` = `ea2c58a8`) contra a base e6eb36cc. O merge não toca o
+   bloco 1: as linhas 1–1337 do `gravura.css` atual são idênticas às medidas (`gravura-depois.css`); ele muda só os
+   blocos 2–3 (frentes #505/#508) e outros arquivos. Os números de stylelint do **arquivo inteiro** (1.011 → 782) e
+   do peso valem para o ramo pré-merge; os do **bloco 1** (291 → 62) continuam valendo.
