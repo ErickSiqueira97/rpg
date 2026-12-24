@@ -36,6 +36,11 @@ CA_COMUM_MIN, CA_COMUM_MAX = -5, 2
 # dois golpes ainda derrubam, um só não).
 TETO_GOLPE = 0.6
 QTD_DADOS_MAX = 4  # o motor rola no máximo 4 dados por golpe (acao_inimigos._enemy_turn)
+# Faixa baixa (tier 1 do SRD, o mesmo corte de math.attack_bonus_cap): o fator sozinho não basta, porque o dado
+# nunca diminui (1d10+2 no nível 1 passa do PV inteiro do herói). Aqui o golpe já NASCE dentro do teto do mais
+# fraco esperado (docs/fases/fase-krampus-escala-faixa-baixa.md); o teto em jogo fica só para crítico e exceção.
+FAIXA_BAIXA_ATE = 4
+DADOS_DO_GOLPE = (4, 6, 8, 10, 12)  # os dados que a mesa 3D tem (static/mesa/geometria.js), sem o d20
 
 # Capanga padrão, para a missão que não declara o seu. O nome serve em qualquer lugar do Multiverso.
 CAPANGA_PADRAO = {"id": "vulto", "nome": "Vulto das Redondezas", "vida": 7, "ca": 12, "ataque": 3, "dado": 6,
@@ -203,13 +208,62 @@ def _escalar_dano(inimigo: dict, fator: float) -> None:
     inimigo["danoMod"] = int(round(alvo - nova_qtd * (lados + 1) / 2 + 1e-9))
 
 
+def pv_do_mais_fraco(nivel: int) -> int:
+    """PV máximo do herói mais frágil que as regras deixam criar neste nível: a classe de menor dado de vida com o
+    Vigor mínimo da compra de pontos, humano (nível 1 = 5, 2 = 8, 3 = 11, 4 = 14)."""
+    from app.engine.math import POINT_COST
+    from app.engine.sheet import CLASSES, hp_at_level_one, hp_per_level
+
+    classe = min(CLASSES, key=lambda c: CLASSES[c]["dv"])
+    vigor = min(POINT_COST)
+    nivel = max(1, min(NIVEL_MAX, int(nivel)))
+    return hp_at_level_one(classe, vigor) + sum(hp_per_level(classe, vigor, "humano", n) for n in range(2, nivel + 1))
+
+
+def teto_do_perfil(nivel: int) -> int:
+    """O maior golpe (sem crítico, sem resistência) que a ficha de um inimigo pode ter na faixa baixa; 0 acima dela.
+    Mesma conta do teto em jogo (limite_do_golpe) sobre o PV do mais fraco esperado: 3, 4, 6, 8."""
+    if int(nivel) > FAIXA_BAIXA_ATE:
+        return 0
+    return max(1, int(pv_do_mais_fraco(nivel) * TETO_GOLPE))
+
+
+def golpe_maximo(inimigo: dict) -> int:
+    """O maior golpe que a ficha rola sem crítico e sem resistência: todos os dados no máximo + o modificador."""
+    from app.engine.acao_inimigos import _dano_mod
+
+    qtd = max(1, min(QTD_DADOS_MAX, int(inimigo.get("qtdDados") or 1)))
+    return max(1, qtd * int(inimigo.get("dado") or 6) + _dano_mod(inimigo))
+
+
+def encaixar_no_teto(inimigo: dict, teto: int | None = None) -> None:
+    """Põe o golpe dentro do teto do perfil (o dado, a quantidade e o mod), mantendo a média até onde o teto deixa:
+    o maior dado da mesa que ainda cabe, 1 dado só. Sem teto (faixa alta, mesa sem a flag): não toca."""
+    teto = int(teto if teto is not None else inimigo.get("tetoPerfil") or 0)
+    if teto <= 0:
+        return
+    inimigo["tetoPerfil"] = teto
+    if golpe_maximo(inimigo) <= teto:
+        return
+    media = _media_do_golpe(inimigo)
+    lados = int(inimigo.get("dado") or 6)
+    # 1 dado de L lados + mod cabe no teto com a média intacta quando L ≤ 2·(teto − média) + 1
+    cabem = [d for d in DADOS_DO_GOLPE if d <= lados and d <= 2 * (teto - media) + 1]
+    novo = max(cabem) if cabem else min(DADOS_DO_GOLPE)
+    inimigo["dado"] = novo
+    inimigo["qtdDados"] = 1
+    inimigo["danoMod"] = min(int(round(media - (novo + 1) / 2 + 1e-9)), teto - novo)
+
+
 def nivelar_comum(inimigo: dict, nivel: int, referencia: int) -> None:
-    """O comum (o Correntado) recalibra inteiro: dano e PV pelo fator, CA e ataque pelo passo."""
+    """O comum (o Correntado) recalibra inteiro: dano e PV pelo fator, CA e ataque pelo passo; na faixa baixa o
+    golpe nasce dentro do teto do mais fraco."""
     if not referencia or inimigo.get("final") or inimigo.get("nivelado"):
         return
     fator = fator_de_nivel(nivel, referencia)
     passo = passo_do_comum(nivel, referencia)
     _escalar_dano(inimigo, fator)
+    encaixar_no_teto(inimigo, teto_do_perfil(nivel))
     vida = max(1, int(round(int(inimigo.get("vida") or 1) * fator + 1e-9)))
     inimigo["vida"] = inimigo["vidaMax"] = vida
     if inimigo.get("ca"):
@@ -220,10 +274,12 @@ def nivelar_comum(inimigo: dict, nivel: int, referencia: int) -> None:
 
 
 def nivelar_chefe(inimigo: dict, nivel: int, referencia: int) -> None:
-    """O chefe não encolhe: só o dano do golpe anda com o nível. PV, CA e ataque ficam."""
+    """O chefe não encolhe: só o dano do golpe anda com o nível (e, na faixa baixa, nasce dentro do teto do mais
+    fraco). PV, CA e ataque ficam."""
     if not referencia or not inimigo.get("final") or inimigo.get("nivelado"):
         return
     _escalar_dano(inimigo, fator_de_nivel(nivel, referencia))
+    encaixar_no_teto(inimigo, teto_do_perfil(nivel))
     inimigo["nivelado"] = True
 
 

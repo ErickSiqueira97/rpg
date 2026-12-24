@@ -31,6 +31,7 @@ from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_te
 from app.plans import day_key, effective_plan, llm_route
 from app.engine.acao_testes import pode_rerrolar
 from app.engine import oferta_inspiracao
+from app.prosa_limpa import sem_emoji
 from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
@@ -508,8 +509,8 @@ class DuelService:
         a, b = snaps
         self._message(
             duel_id, None, "sistema",
-            f"A arena se abre. {a['nome']} (nível {a['nivel']}, {a['vidaMax']} PV, CA {a['ca']}) encara "
-            f"{b['nome']} (nível {b['nivel']}, {b['vidaMax']} PV, CA {b['ca']}). "
+            f"A arena se abre. {a['nome']} (nível {a['nivel']}, {a['vidaMax']} PV, defesa {a['ca']}) encara "
+            f"{b['nome']} (nível {b['nivel']}, {b['vidaMax']} PV, defesa {b['ca']}). "
             f"Iniciativa: {a['nome']} {rolls[0]} × {b['nome']} {rolls[1]}. {snaps[first]['nome']} começa.",
             now,
         )
@@ -972,7 +973,7 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = separar_nomes_colados(parse_narration(raw).narrative.strip(),
+            narrative = separar_nomes_colados(sem_emoji(parse_narration(raw).narrative.strip()),
                                               [parts[0]["nome"], parts[1]["nome"]])
             if moralizes(narrative):
                 narrative = strip_moralizing(narrative)

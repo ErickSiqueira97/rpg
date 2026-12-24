@@ -18,7 +18,7 @@ RACES = [
     {"id": "feral", "nome": "Feral", "papel": "Exploração, Dano", "variantes": ["Lupino", "Felino", "Anfíbio", "Aviano", "Aracnídeo"], "texto": "Ataque natural 1d6 e o movimento da variante.", "fraqueza": "Cada variante tem um ponto fraco."},
     {"id": "rochoso", "nome": "Rochoso", "papel": "Tanque", "texto": "Visão no escuro 36 m, resistência a veneno, +1 PV por nível até o nível 10.", "fraqueza": "Nenhuma extra."},
     {"id": "longevo", "nome": "Longevo", "papel": "Exploração, Controle", "texto": "Visão 18 m, Vantagem contra Enfeitiçado, transe de 4 h.", "fraqueza": "Nenhuma extra."},
-    {"id": "miudo", "nome": "Miúdo", "papel": "Controle", "texto": "Pequeno. Vantagem em salvaguardas de Intelecto, Percepção e Essência.", "fraqueza": "Armas pesadas com Desvantagem."},
+    {"id": "miudo", "nome": "Miúdo", "papel": "Controle", "texto": "Pequeno. Vantagem em resistências de Intelecto, Percepção e Essência.", "fraqueza": "Armas pesadas com Desvantagem."},
     {"id": "meio_gigante", "nome": "Meio-Gigante", "papel": "Tanque", "texto": "Fica Grande a partir do nível 5. Vantagem em Força nessa forma.", "fraqueza": "Desvantagem em Furtividade em multidões."},
     {"id": "pequenino", "nome": "Pequenino", "papel": "Exploração, Social", "texto": "Rerrola 1 no d20. Passa por criaturas maiores.", "fraqueza": "Pequeno."},
     {"id": "oni", "nome": "Oni", "papel": "Tanque, Dano", "texto": "Visão 36 m. Uma vez por descanso longo, cai a 1 PV em vez de 0.", "fraqueza": "Nenhuma extra."},
@@ -30,9 +30,9 @@ RACES = [
     {"id": "receptaculo", "nome": "Receptáculo", "papel": "Dano", "texto": "Vantagem contra Enfeitiçado e Amedrontado. Troca com o Hóspede.", "fraqueza": "1 natural na Troca entrega o turno ao Hóspede. 1 Exaustão ao fim."},
     {"id": "sangue_de_colosso", "nome": "Sangue-de-Colosso", "papel": "Tanque", "texto": "Forma Parcial a partir do nível 3: Grande, PV temporários 2 × nível.", "fraqueza": "Desvantagem em Agilidade na forma."},
     {"id": "espirito_amaldicoado", "nome": "Espírito Amaldiçoado", "papel": "Controle", "texto": "Não respira. Resistência a necrótico. Pode amedrontar.", "fraqueza": "Vulnerável a radiante. Cura de fé cura metade."},
-    {"id": "automato", "nome": "Autômato", "papel": "Tanque, Suporte", "texto": "Resistência a veneno, descanso longo de 6 h consciente, +1 CA.", "fraqueza": "Medicina não estabiliza."},
+    {"id": "automato", "nome": "Autômato", "papel": "Tanque, Suporte", "texto": "Resistência a veneno, descanso longo de 6 h consciente, +1 de defesa.", "fraqueza": "Medicina não estabiliza."},
     {"id": "iluminado", "nome": "Iluminado", "papel": "Suporte", "texto": "Resistência a radiante e necrótico. Cura 2 × nível, 1 vez por descanso longo.", "fraqueza": "Brilha: Desvantagem em Furtividade até o fim da cena."},
-    {"id": "morto_andante", "nome": "Morto-Andante", "papel": "Tanque", "texto": "Salvaguardas contra a morte com Vantagem. Resistência a necrótico e veneno.", "fraqueza": "Cura comum cura metade."},
+    {"id": "morto_andante", "nome": "Morto-Andante", "papel": "Tanque", "texto": "Resistências contra a morte com Vantagem. Resistência a necrótico e veneno.", "fraqueza": "Cura comum cura metade."},
 ]
 
 ORIGINS = [
@@ -90,14 +90,14 @@ SUBCLASSES = {
 SUBCLASS_RENAME = {"Três Lâminas": "Múltiplas Lâminas", "Tres Laminas": "Múltiplas Lâminas"}
 
 TRAITS = [
-    {"id": "forjado_na_luta", "nome": "Forjado na Luta", "beneficio": "+1 no próximo ataque ou salvaguarda depois de falhar, até +3.", "custo": "Começa sem laços.", "efeito_motor": {"acumulo_falha_max": 3}},
+    {"id": "forjado_na_luta", "nome": "Forjado na Luta", "beneficio": "+1 no próximo ataque ou resistência depois de falhar, até +3.", "custo": "Começa sem laços.", "efeito_motor": {"acumulo_falha_max": 3}},
     {"id": "sistema", "nome": "Sistema", "beneficio": "Missão diária concede Inspiração Heroica.", "custo": "Falhar a missão diária dá 1 Exaustão.", "efeito_motor": {"missao_diaria": True}},
     {"id": "olhos_raros", "nome": "Olhos Raros", "beneficio": "Vantagem em Percepção visual. Vê invisíveis a 3 m.", "custo": "Desvantagem contra luz ofuscante.", "efeito_motor": {"vantagem_pericia": ["percepcao"]}},
     {"id": "dom_singular", "nome": "Dom Singular", "beneficio": "Um poder corporal, como alcance 3 m.", "custo": "Um custo equivalente, como não nadar.", "efeito_motor": {"alcance_m": 3}},
     {"id": "membro_de_aco", "nome": "Membro de Aço", "beneficio": "Golpe desarmado 1d6.", "custo": "1 natural trava a prótese.", "efeito_motor": {"desarmado_dado": 6, "trava_no_1": True}},
     {"id": "faro_apurado", "nome": "Faro Apurado", "beneficio": "Vantagem em Percepção e Sobrevivência pelo olfato.", "custo": "Desvantagem contra venenos inalados.", "efeito_motor": {"vantagem_pericia": ["percepcao", "sobrevivencia"]}},
     {"id": "marca_do_sacrificio", "nome": "Marca do Sacrifício", "beneficio": "Sente criaturas sobrenaturais a 18 m.", "custo": "Encontros extras à noite na saga.", "efeito_motor": {"sentir_sobrenatural_m": 18}},
-    {"id": "nulo", "nome": "Nulo", "beneficio": "Vantagem em salvaguardas contra técnicas.", "custo": "Não usa Vias nem itens mágicos.", "efeito_motor": {"bloqueia_via": True, "vantagem_contra_tecnica": True}},
+    {"id": "nulo", "nome": "Nulo", "beneficio": "Vantagem em resistências contra técnicas.", "custo": "Não usa Vias nem itens mágicos.", "efeito_motor": {"bloqueia_via": True, "vantagem_contra_tecnica": True}},
     {"id": "divida_com_fera", "nome": "Dívida com Fera", "beneficio": "Uma vez por descanso longo, cai a 1 em vez de 0.", "custo": "Metade das moedas vai para a dívida.", "efeito_motor": {"cai_1_pv": True}},
     {"id": "mutagenico", "nome": "Mutagênico", "beneficio": "Visão no escuro 18 m e Vantagem contra veneno.", "custo": "Desvantagem em Persuasão com pessoas comuns.", "efeito_motor": {"desvantagem_pericia": ["persuasao"]}},
 ]
@@ -980,7 +980,7 @@ LEVEL_ONE_MARKS = {
         {"id": "furia", "nome": "Fúria",
          "descricao": "Fúria de combate: dura a luta; 2 usos no nível 1, 1 volta no descanso curto."},
         {"id": "defesa_sem_armadura", "nome": "Defesa sem Armadura",
-         "descricao": "Sem armadura, a CA considera Agilidade e Vigor."},
+         "descricao": "Sem armadura, a defesa considera Agilidade e Vigor."},
         {"id": "maestria", "nome": "Maestria de Arma",
          "descricao": "Vem da arma equipada."},
     ],

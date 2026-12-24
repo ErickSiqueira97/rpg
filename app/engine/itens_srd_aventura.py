@@ -180,17 +180,17 @@ _AVENTURA: tuple[tuple, ...] = (
 
 # Venenos de copo: a pessoa da cena faz salvaguarda de Vigor; falhou, o motor marca o efeito.
 VENENOS_DE_COPO: dict[str, Any] = {
-    "sangue_amargo": _copo("Sangue Amargo", "assassins-blood", "No copo de alguém, fora da luta: salvaguarda de Vigor "
+    "sangue_amargo": _copo("Sangue Amargo", "assassins-blood", "No copo de alguém, fora da luta: resistência de Vigor "
                            "CD 10 ou 2d6 de veneno e Envenenado por 3 rodadas.", cd=10, dano=[2, 6], tipoDano="veneno",
                            condicao="envenenado", rodadas=3),
-    "tintura_palida": _copo("Tintura Pálida", "pale-tincture", "No copo de alguém, fora da luta: salvaguarda de Vigor CD 16 "
+    "tintura_palida": _copo("Tintura Pálida", "pale-tincture", "No copo de alguém, fora da luta: resistência de Vigor CD 16 "
                             "ou 1d6 de veneno e Envenenado por 3 rodadas.", cd=16, dano=[1, 6], tipoDano="veneno",
                             condicao="envenenado", rodadas=3),
-    "torpor": _copo("Torpor", "torpor", "No copo de alguém, fora da luta: salvaguarda de Vigor CD 15 ou fica lento "
+    "torpor": _copo("Torpor", "torpor", "No copo de alguém, fora da luta: resistência de Vigor CD 15 ou fica lento "
                     "(não troca de zona) por 3 rodadas.", cd=15, condicao="lento", rodadas=3),
     "lagrimas_meia_noite": _copo("Lágrimas da Meia-Noite", "midnight-tears", "No copo de alguém, fora da luta: "
-                                 "salvaguarda de Vigor CD 17 ou 6d6 de veneno.", cd=17, dano=[6, 6], tipoDano="veneno"),
-    "soro_verdade": _copo("Soro da Verdade", "truth-serum", "No copo de alguém, fora da luta: salvaguarda de Vigor CD 11 "
+                                 "resistência de Vigor CD 17 ou 6d6 de veneno.", cd=17, dano=[6, 6], tipoDano="veneno"),
+    "soro_verdade": _copo("Soro da Verdade", "truth-serum", "No copo de alguém, fora da luta: resistência de Vigor CD 11 "
                           "ou não consegue mentir até o fim da cena.", cd=11, verdade=True),
 }
 

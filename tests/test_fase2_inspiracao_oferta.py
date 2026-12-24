@@ -137,7 +137,7 @@ def _sopro_falhado():
 
 def test_salvaguarda_imposta_pelo_inimigo_que_falha_oferece_e_aceitar_desfaz_a_falha():
     falha = _sopro_falhado()
-    assert "✨ Usar Inspiração? Salvaguarda de Agilidade" in _texto(falha)
+    assert "✨ Usar Inspiração? Resistência de Agilidade" in _texto(falha)
     assert "caido" in falha["mundo"]["condicoes"]
     res = _seguinte(falha, _heroi, "Uso minha inspiração.", lambda r: r["rolagem"]["resultado"] == "sucesso")
     assert res["linhas"][0].startswith("✨ Inspiração Heroica: d20 ") and "— você resiste" in res["linhas"][0]

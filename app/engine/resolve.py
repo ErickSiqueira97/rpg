@@ -801,7 +801,7 @@ def _sem_teste(c, crime_lines: list[str]) -> dict:
     res = empty_resolution(c.world, c.sheet)
     res["vezDoInimigo"] = True
     if c.world.get("defesa"):
-        res["linhas"] = ["🛡️ Postura defensiva (+2 CA e Desvantagem nos ataques contra você)."]
+        res["linhas"] = ["🛡️ Postura defensiva (+2 de defesa e Desvantagem nos ataques contra você)."]
     elif _in_combat(c.world) and not (c.form_lines or c.move_lines or crime_lines):
         # Adendo da Prova da Guilda: falar na luta gastava a vez em silêncio e o inimigo atacava de novo; o jogador
         # via dois ataques seguidos do Boneco e achava que ele agiu duas vezes. A linha diz de quem foi a vez.

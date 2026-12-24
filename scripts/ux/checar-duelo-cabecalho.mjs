@@ -35,7 +35,7 @@ const CASOS = [
   { id: "longos", nomes: ["Maria Aparecida dos Ventos do Horto Velho", "Fausto Lúmen da Casa Ponteiro do Poente"] },
   { id: "sem-espaco", nomes: ["W".repeat(40), "M".repeat(40)], cortado: true },
 ];
-const VISTAS = [[360, 640], [412, 892], [1366, 768]];
+const VISTAS = [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]];
 
 const A = await conta("cabA", "Kong");
 const B = await conta("cabB", "Fausto");

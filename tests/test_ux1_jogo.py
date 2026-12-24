@@ -151,4 +151,4 @@ def test_diario_e_linha_do_tempo_sem_repetir_a_narracao():
 def test_npcs_em_chips_e_falar_so_para_quem_esta_na_cena():
     js = _app()
     assert 'item.className = "npc-chip";' in js
-    assert "if (!fora) {" in js and 'falar.textContent = "Falar";' in js
+    assert "if (!fora && npc.apresentado !== false) {" in js and 'falar.textContent = "Falar";' in js

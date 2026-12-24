@@ -12,6 +12,11 @@
 // cidadePersonagemId, api, say, abrirSaga, criarMissao, descartarSaga, aventurasCargas, conferirDeck, rpgConfirmar,
 // travarSemTurnos, restamTurnosHoje e cotaTurnosHoje.
 
+// Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+function rotuloRunas(n) {
+  return n + (Number(n) === 1 ? " Runa" : " Runas");
+}
+
 const ESTILO = `
 #lobby .aventuras-achar { margin: 0 0 0.75rem; }
 #lobby .aventuras-achar > input { width: 100%; margin: 0; min-height: var(--toque, 2.75rem); }
@@ -165,7 +170,7 @@ const etapaFeita = (roteiro, marco) => ((missoesProgresso[roteiro] || {}).feitos
 
 function textoRecompensa(r, soItens) {
   const itens = ((r || {}).itens || []).filter(Boolean);
-  return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? r.runas + " Runas" : "", ...itens]).filter(Boolean).join(" + ");
+  return (soItens ? itens : [r && r.xp ? r.xp + " XP" : "", r && r.runas ? rotuloRunas(r.runas) : "", ...itens]).filter(Boolean).join(" + ");
 }
 
 function daMissao(m) {
@@ -334,7 +339,7 @@ function seloDaPartida(p) {
   return m.pausada ? "Pausada" : m.suaVez ? "Sua vez" : "Em andamento";
 }
 
-// Começar a narração gasta 1 turno com IA: confere o deck e os turnos do dia e pergunta antes. Um clique basta: o botão
+// Começar a narração gasta 1 turno com narrador: confere o deck e os turnos do dia e pergunta antes. Um clique basta: o botão
 // mostra que está preparando e não aceita o segundo.
 async function iniciar(roteiroId, b) {
   if (b.dataset.ocupado === "true" || !(await conferirDeck(cidadePersonagemId))) return;
@@ -344,7 +349,7 @@ async function iniciar(roteiroId, b) {
   }
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da aventura." + restamTurnosHoje(),
+    texto: "Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." + restamTurnosHoje(),
     confirmar: "Começar a aventura",
     cancelar: "Agora não",
   });
@@ -377,7 +382,7 @@ function cartao(item, vista) {
         partida.solo.vida != null && partida.solo.vidaMax ? "Vida " + partida.solo.vida + "/" + partida.solo.vidaMax : ""];
     } else {
       const m = partida.mesa;
-      antes = [m.jogadores.map((j) => j.usuario).join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
+      antes = [m.jogadores.map((j) => j.nome || "um herói").join(", "), dia(partida.quando)].filter(Boolean).join(" · ");
       numeros = [m.ato && m.ato.total > 1 ? "Etapas " + (m.ato.numero - 1) + "/" + m.ato.total : "", m.rodada ? "Rodada " + m.rodada : ""];
     }
     linhas = [partida.titulo !== item.titulo ? partida.titulo : "", item.partidas.length > 1 ? "Mais " + plural(item.partidas.length - 1, "partida", "partidas") + " nos detalhes." : ""];
