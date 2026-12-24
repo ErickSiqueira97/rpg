@@ -24,7 +24,7 @@ dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
 .pp-emblema { width: 7.5rem; height: 7.5rem; object-fit: contain; filter: drop-shadow(0 0 0.8rem color-mix(in srgb, var(--pp-ouro) 45%, transparent)); }
 .pp-posicao { font-family: var(--titulo, serif); font-size: var(--fs-xl, 1.25rem); }
 .pp-pips { display: flex; align-items: center; gap: var(--espaco-compacto); min-height: 1.5rem; }
-.pp-pip { width: 1.9rem; height: 0.7rem; border-radius: 0.35rem; border: 1px solid var(--pp-ouro); background: color-mix(in srgb, var(--pp-tinta) 8%, transparent); }
+.pp-pip { width: 1.9rem; height: 0.7rem; border-radius: var(--raio); border: 1px solid var(--pp-ouro); background: color-mix(in srgb, var(--pp-tinta) 8%, transparent); }
 .pp-pip-cheio { background: linear-gradient(180deg, var(--pp-ouro-claro), var(--pp-ouro)); box-shadow: 0 0 0.45rem color-mix(in srgb, var(--pp-ouro-claro) 70%, transparent); }
 .pp-conta { margin-left: var(--espaco-minimo); font-variant-numeric: tabular-nums; color: var(--pp-suave); }
 .pp-pips-lenda { font-size: var(--fs-lg, 1.1rem); }
@@ -33,7 +33,7 @@ dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
 .pp-delta-ganho { color: var(--pp-ouro-claro); }
 .pp-delta-perda { color: var(--pp-perda); }
 .pp-escondido { visibility: hidden; }
-.pp-selo { padding: var(--espaco-compacto) var(--espaco-amplo); border-radius: 999px; font-weight: 600; }
+.pp-selo { padding: var(--espaco-compacto) var(--espaco-amplo); border-radius: var(--raio); font-weight: 600; }
 .pp-selo-sobe, .pp-selo-liga { background: var(--pp-ouro); color: #1b1006; }
 .pp-selo-cai { border: 1px solid var(--pp-perda); color: var(--pp-perda); }
 .pp-extras { display: grid; gap: var(--espaco-compacto); color: var(--pp-suave); font-size: var(--fs-sm, 0.875rem); }
