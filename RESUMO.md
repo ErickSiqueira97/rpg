@@ -162,7 +162,28 @@ da folha de Técnicas) e 2 `50% 50% 4px 4px / 38% 38% 4px 4px` (silhueta do meda
   19 skipped** (`logs/pytest-ramo.log`). `test_peso_do_front` + `test_mesa_entrega`: **11 passed** (`logs/pytest-peso.log`).
 - **Checadores de tela** (ramo na 8881, base `e6eb36cc` na 8882, mesmo script, `ferramentas/rodar-checadores.sh`):
 
-CHECADORES_AQUI
+  12 de 12 rodados nos dois lados (logs em `checadores-ramo/` e `checadores-base/`, resumo em
+  `logs/checadores-{ramo,base}.txt`). Os 7 do fecho rodaram com `ferramentas/fechar-checadores.sh`, que sobe o servidor e
+  roda o mesmo `rodar-checadores.sh` no mesmo processo (o `celular` da primeira rodada tinha parado no meio quando o
+  servidor caiu, e foi refeito do zero).
+
+  | Checador | Ramo (OK / FALHA) | Base (OK / FALHA) | Leitura |
+  |---|---|---|---|
+  | `ci` | 199 / 0 | 199 / 0 | igual |
+  | `herois-tecnicas` | 108 / 0 | 108 / 0 | igual |
+  | `loja-nav` | 281 / 0 | 281 / 0 | igual |
+  | `loja-respiro` | 83 / 0 | 83 / 0 | igual |
+  | `loja-diamantes` | 159 / 0 | 159 / 0 | igual |
+  | `celular` | 105 / 4 | 104 / 5 | **já existia** + 1 intermitência da base: as 4 FALHA do ramo (`duelos` e `treino` a 360 e 412, `button.link "Ver o perfil de Taro"` 38×44 < 44/48 px) caem iguais na base. A 5ª da base, `412x892 jogo-dados` ("bandeja de dados ausente ou alta demais (0 px)"), passa no ramo: é a base que oscila, não a migração. Fora isso, a única diferença de texto é a altura do `loja-dialog`, 1.026 → 1.027 px a 360 e 1.104 → 1.105 px a 412 (o espaço migrado, dentro do ≤ 1,6 px do A/B). |
+  | `criacao` | 104 / 0 | 104 / 0 | igual |
+  | `saguao-link` | 99 / 0 | 99 / 0 | igual |
+  | `saguao` | 1 / 0, rc=1 | 1 / 0, rc=1 | **já existia**: quebra igual nos dois lados na linha 42 (`document.querySelector("#tela-tab-…")` é `null`; a aba que o checador procura não existe mais no saguão). Não chega a medir nada, nem na base. |
+  | `ux5-icones` | 47 / 26 | 47 / 26 | **já existia**: as mesmas linhas, OK e FALHA, nos dois lados (`diff` vazio); é um dos checadores `ux5-*` fora do CI que já falham na base (avatar de Amigos, cabeças da Campanha, pílula/contadores das abas). |
+  | `combate-celular` | 175 / 0 | 175 / 0 | igual |
+  | `jogo` | 2 / 1, rc=1 | 2 / 1, rc=1 | **já existia**: o mesmo FALHA nos dois lados ("card do próximo objetivo tem 'Seguir para cá'") e o mesmo `TimeoutError` esperando `#missao-mapa .mp-expandir` ficar visível e estável. A semente (`semear.py`) saiu certa nos dois lados (`semente-jogo.json`). |
+
+  **Nenhuma divergência atribuível à migração**: 8 iguais; `celular`, `saguao`, `ux5-icones` e `jogo` falham igual na base
+  `e6eb36cc` (a única diferença, `jogo-dados`, falha na base e passa no ramo).
 
 - **Peso** (método do `test_peso_do_front`, minificado + gzip, `peso.txt`): primeira tela **243.550 → 243.702 B
   (+152)**; `gravura.css` 36.335 → 36.488 B. Teto 245.760 B (sobram 2.058). **Sobe**: divergência 2.
