@@ -1542,11 +1542,11 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
    ===================================================================== */
 .gravura .linha-item, #lobby .linha-item {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome acoes" "info acoes";
-  align-items: center; gap: 0.15rem 0.75rem; padding: 0.45rem 0; border-bottom: 1px dotted var(--filete);
+  align-items: center; gap: var(--espaco-minimo) var(--espaco); padding: var(--espaco-grupo) 0; border-bottom: 1px dotted var(--filete);
 }
 .linha-item .item-nome { grid-area: nome; overflow-wrap: anywhere; }
 .linha-item .item-info { grid-area: info; }
-.linha-item .item-acoes { grid-area: acoes; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+.linha-item .item-acoes { grid-area: acoes; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espaco-compacto); }
 .linha-item .item-acoes button { margin: 0; min-height: 2.75rem; }
 .linha-item .item-perigo { color: var(--carmim); border: 0; background: transparent; }
 @media (max-width: 32rem) {
