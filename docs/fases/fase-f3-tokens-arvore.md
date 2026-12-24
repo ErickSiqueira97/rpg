@@ -18,8 +18,8 @@ Branch: `caju/f3-arvore-css` (base `main` 018e4621, pós-#495). Sem push e sem P
 ## Checkpoint
 
 - [x] Passo 1 — stylelint antes: 50 avisos (`f3-arvore-provas/stylelint-antes.json`).
-- [ ] Passo 2 — prints "antes" nas 3 telas (servidor falso + chrome headless).
-- [ ] Passo 3 — migração do espaço.
-- [ ] Passo 4 — stylelint depois + prints "depois" + comparação.
+- [x] Passo 2 — prints "antes": 15 (3 telas × teia, carta acesa, carta bloqueada, dons, Via), vista cheia, + estilos computados.
+- [x] Passo 3 — migração do espaço: `8552db71` (22 declarações).
+- [x] Passo 4 — stylelint 50 → 29; 371 propriedades mudaram, todas pela escala (≤ 1,6 px); a faixa de cima cresce 48,8 → 52 px (0,15 → 0,25rem) e a teia reescala 3,2 px.
 - [ ] Passo 5 — testes focados da Árvore + checadores de tela da vizinhança + peso.
 - [ ] Passo 6 — `RESUMO.md`.
