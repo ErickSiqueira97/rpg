@@ -147,7 +147,15 @@ Georgia). Também ficam de fora: `right: 0.6rem; bottom: 0.5rem` do selo 2D (pos
   (`logs/pytest-focado.log`). `node --test` nos 12 testes JS da mesa (`mesa-*`, `fase0-dado-peca-unica`,
   `vida-nivel-mesa`, `chefe-so-natural`): **77/77** (`logs/node-test.log`). ruff não se aplica (só CSS).
 - **Checadores da vizinhança** (`ferramentas/vizinhanca.sh`, mesmo servidor, logs em `vizinhanca/`):
-  CHECADORES_AQUI
+  | Checador | Resultado |
+  |---|---|
+  | `checar-ci` (job "telas" do CI, com axe) | 239 OK, 0 FALHA |
+  | `checar-duelo-ao-vivo` (CI) | 19 OK, 0 FALHA |
+  | `checar-duelo-cabecalho` (CI) | 216 OK, 0 FALHA |
+  | `checar-mesa-topo` | 117 OK, 0 FALHA |
+  | `checar-treino` (mesa no duelo de treino) | 55 OK, 0 FALHA |
+  | `checar-tablet` (inclui `loja-mesa` e `treino` em 5 vistas) | 796 OK, 25 FALHA. **Com o mesa.css da main, no mesmo servidor, as mesmas 25, linha a linha** (`vizinhanca-main/checar-tablet.log`): "Retrato e corpo" 40 px, `chip-escolha` 37 px, "Regras: SRD" 40 px, `inv-filtro` da Loja 37 px, "Colete do engenho" cortado na `loja-celula`, `arv-dons-botao` coberto na Árvore. Nenhuma é peça do mesa.css. Já falhavam na main (a frente do HUD, #499, achou as mesmas famílias) |
+  | `checar-d3` | **Não roda**: está obsoleto. Procura `#tela-tab-saga`, que não existe mais no `index.html`, e cai antes de medir qualquer coisa (`vizinhanca/checar-d3.log`). Não é desta frente |
 - **Peso** (`ferramentas/peso.py`, a conta do `test_peso_do_front`): a primeira tela não muda, **243.548 B gzip
   (237,8 KB ≤ 240)**, e o mesa.css não entra nela (é `data-tardio`). O mesa.css minificado + gzip: 5.365 → 5.404 B
   (+39 B, porque `var(--espaco-…)` é mais comprido que `0.5rem`). O CSS tardio soma 10.207 B, a 33 B do teto de
