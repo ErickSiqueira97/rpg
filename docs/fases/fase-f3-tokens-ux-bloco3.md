@@ -41,6 +41,9 @@ tokens), fonte 0 (`0.6875rem` = 11 px não tem `--fs-*` igual).
   fonte: `0.6875rem` sem `--fs-*` igual). Sem commit de categoria vazia.
 - [x] Passo 2 — stylelint depois: global 318 → **153**; bloco 3 213 → **48** (26 espaço, 16 raio, 5 cor, 1 fonte).
   `bloco3/stylelint-depois.json`.
-- [ ] Passo 3 — prints e estilos computados A/B/A'. (1ª tentativa parou em 412×892/duelos; refazendo do zero.)
-- [ ] Passo 4 — pytest, peso, checadores ramo × base.
+- [x] Passo 3 — prints e estilos computados A/B/A' (`ferramentas/capturar-b3.mjs`, `comparacao.txt`): 13 telas × 3 tamanhos
+  = **38 vistas, 38/38 estáveis**, 21.845 nós, 1.037 propriedades diferentes, todas padding/margin/gap; **0 em cor, fonte,
+  família e raio**; nada rola de lado. Maior desvio declarado 1,6 px; única maior: margem `auto` de `#abrir-loja` (−4,06 px,
+  absorve a folga do HUD). Lacuna: a aba Técnicas abre a Árvore em tela cheia, a lista `.tecnicas-hub` fica para o checador.
+- [ ] Passo 4 — pytest, peso (feito: 243.576 → 243.666 B, +90 B, teto 245.760), checadores ramo × base.
 - [ ] Passo 5 — `RESUMO-BLOCO3.md`.
