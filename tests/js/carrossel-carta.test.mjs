@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const carrossel = () => montarTela(require, ["../../static/carrossel.js"]).window.rpgCarrossel;
 const textos = (el, sel) => el.querySelectorAll(sel).map((n) => n.textContent);
 
-test("bloqueado: névoa, 'Rank C exigido', o que falta e só 'Detalhes' (nunca Jogar)", () => {
+test("bloqueado: névoa, 'Rank C exigido', o que falta sem título nem ações", () => {
   let jogou = false;
   let abriu = false;
   const carta = carrossel().carta({
@@ -19,14 +19,13 @@ test("bloqueado: névoa, 'Rank C exigido', o que falta e só 'Detalhes' (nunca J
   });
   assert.equal(carta.dataset.status, "bloqueada");
   assert.ok(carta.querySelector("span.carta-nevoa"));
-  assert.deepEqual(textos(carta, "span.carta-status"), ["Bloqueada"]);
+  assert.deepEqual(textos(carta, "span.carta-status"), ["Sob a névoa"]);
   assert.deepEqual(textos(carta, "p.carta-trava-titulo"), ["Rank C exigido"]);
   assert.deepEqual(textos(carta, "ul.carta-faltam li"), ["chegar ao nível 5", "fazer a Prova da Guilda"]);
-  const botoes = carta.querySelectorAll("button");
-  assert.deepEqual(botoes.map((b) => b.textContent), ["Detalhes"]);
-  botoes[0].click();
-  assert.ok(abriu && !jogou);
-  assert.equal(botoes[0].getAttribute("aria-controls"), "missao-detalhe");
+  assert.equal(carta.querySelectorAll("button").length, 0);
+  assert.equal(carta.querySelector(".carta-titulo"), null);
+  assert.ok(!carta.textContent.includes("Mercado de Sal"));
+  assert.ok(!abriu && !jogou);
 });
 
 test("concluído: selo 'Concluída', a recompensa ganha e sem névoa", () => {
@@ -77,7 +76,7 @@ test("sem rank no payload: nenhum selo de rank inventado", () => {
   assert.deepEqual(textos(carta, "span.carta-status"), ["Em andamento"]);
 });
 
-test("bloqueado pela Prova: 'Ir à Prova' (primário) + 'Detalhes' (secundário), sem Jogar (D1)", () => {
+test("bloqueado pela Prova: só 'Ir à Prova' (D1)", () => {
   let jogou = false;
   let foi = false;
   const carta = carrossel().carta({
@@ -86,8 +85,8 @@ test("bloqueado pela Prova: 'Ir à Prova' (primário) + 'Detalhes' (secundário)
     desbloquear: { texto: "Ir à Prova", aoClicar: () => { foi = true; } }, detalhes() {}, detalhesId: "saga-detalhe",
   });
   const botoes = carta.querySelectorAll("button");
-  assert.deepEqual(botoes.map((b) => b.textContent), ["Ir à Prova", "Detalhes"]);
-  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao botao-selo", "carta-detalhes botao-contorno"]); // UX5-06: as classes do sistema
+  assert.deepEqual(botoes.map((b) => b.textContent), ["Ir à Prova"]);
+  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao botao-selo"]); // UX5-06: as classes do sistema
   botoes[0].click();
   assert.ok(foi && !jogou);
 });
