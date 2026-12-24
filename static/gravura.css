@@ -303,26 +303,26 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 /* ---------- Atributos: livro-razão com pontilhado ---------- */
 .gravura .livro-razao #pontos {
   display: inline-block;
-  margin: 0.4rem 0 0;
-  padding: 0.15rem 0.5rem;
+  margin: var(--espaco-compacto) 0 0;
+  padding: var(--espaco-minimo) var(--espaco-grupo);
   border: 1px solid var(--ouro);
   color: var(--tinta);
 }
-.gravura .livro-razao #bonus-origem { margin-top: 0.5rem; text-transform: none; letter-spacing: 0; font: italic var(--fs-base)/1.4 var(--texto); }
+.gravura .livro-razao #bonus-origem { margin-top: var(--espaco-grupo); text-transform: none; letter-spacing: 0; font: italic var(--fs-base)/1.4 var(--texto); }
 .gravura .atributo {
   display: grid;
   grid-template-columns: 1fr auto auto auto auto;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--espaco-minimo);
   margin: 0;
-  padding: 0.35rem 0;
+  padding: var(--espaco-compacto) 0;
   border-bottom: 1px dotted var(--filete);
 }
 .gravura .atributo span {
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
+  gap: var(--espaco-compacto);
   font: 400 var(--fs-lg)/1.2 var(--titulo);
 }
 /* Pontilhado de índice entre o nome e o valor. */
@@ -344,7 +344,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 .gravura .atributo input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .gravura .atributo button[data-bonus] {
   min-width: 2.6rem;
-  margin-left: 0.25rem;
+  margin-left: var(--espaco-minimo);
   border-color: var(--filete);
   color: var(--tinta-suave);
   font: italic var(--fs-base)/1 var(--texto);
