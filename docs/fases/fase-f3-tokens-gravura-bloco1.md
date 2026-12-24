@@ -35,8 +35,10 @@ mesa publica. Só `static/gravura.css`, este doc e o `RESUMO.md` mudam. Provas e
   cartão de duelo com largura casada ao padding novo (commit da seção Duelos).
 - [x] Passo 3 — stylelint depois: arquivo 1.011 → **782**; bloco 1 291 → **62** (57 espaço literal listado, 2 raio 50%,
   2 fonte em, 1 color-mix só de var). Blocos 2–3 intactos (720). (Era 781/61 antes de devolver o `0.9rem` do `details`.)
-- [x] Passo 4 — prints A/B: 1ª rodada 50/50 estáveis, deriva máx. 3,2 px, 0 vazamento. Recaptura depois do `0.9rem` em
-  andamento (`bloco1/logs/capturar-3.log`).
+- [x] Passo 4 — prints A/B: recaptura final com o CSS do HEAD (`bloco1/logs/capturar-3.log`): 50/50/50 (antes, depois,
+  lado a lado), deriva máx. 3,2 px, 0 vazamento horizontal, só padding/margin/gap mudam. Estáveis 48/50: o
+  `07-duelos-cartoes` (412 e 1366) muda só pela rolagem; a sonda `ferramentas/sonda-07.mjs` mostra A' = A em coordenada
+  de documento (`logs/sonda-07.log`).
 - [ ] Passo 5 — testes focados **758 passed**; peso 243.649 → 243.648 B; checadores: criação 104/0, duelos 114/0,
   hierarquia 19/0, caixas-vazias 332/0 (estourou tempo); `secundarias` pegou regressão da loja (60,4 → 62 px) →
   `0.9rem` do `details` devolvido (commit próprio); em fila: `secundarias` no ramo de novo, `paineis`/`ux5-layout` na base.

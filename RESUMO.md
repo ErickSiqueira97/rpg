@@ -111,7 +111,22 @@ Precedente: o `top` do cabeçalho da ficha no #504.
   Telas: login, login/criar, changelog, criação nas etapas 1 a 5, lobby (heróis), hub do herói, lobby/duelos,
   cartões de duelo, perfil, aventura, painel da aventura, ficha da aventura, tela do duelo.
   `bloco1/antes/`, `bloco1/depois/`, `bloco1/lado-a-lado/`, `bloco1/medidas-ab.json`, `bloco1/comparacao.txt`.
-  Resultado: PREENCHER_CAPTURA.
+  Resultado (recaptura final com o CSS do HEAD, `gravura-depois.css` idêntico a `static/gravura.css` de `ea2c58a8`;
+  `gravura-antes.css` idêntico à base; `logs/capturar-3.log`): **50/50 prints por lado, 50 lado a lado.**
+  - **Deriva máxima: 3,2 px** por propriedade (o 1,2rem → 1rem e o 1,3rem → 1,5rem), igual à tabela de trocas. As
+    telas do login, changelog, hub, criação (etapas 1 e 5) e duelo ficam em ≤ 1,6 px; o changelog em 0,4 px.
+  - **Vazamento horizontal: 0 nas 50 telas, nos dois lados** (`scrollWidth − innerWidth` = 0 em A e em B).
+  - **Só espaço muda:** as propriedades que diferem são padding/margin/gap (padding-top/bottom em 45 telas,
+    margin-bottom 45, margin-top 43, padding-left/right 39/38, gaps 21–23, margin-left/right 15/9). Nenhuma diferença
+    em `font-size`, `font-family`, raio, `color`, `background-color`, cor de borda, `fill` ou `stroke`; nenhum nó
+    some ou aparece (soA = soB = 0). Pixels diferentes por tela: 0 % a 11,2 % (o deslocamento de alguns px empurra o
+    texto abaixo; changelog, lobby e aventura no celular ficam em 0–0,2 %).
+  - **Estabilidade A → A': 48/50.** As duas instáveis são `07-duelos-cartoes` em 412×892 e 1366×768: nenhuma
+    propriedade muda entre A e A', só caixas na coordenada da janela. É a rolagem: a tela vem de um `scrollIntoView`
+    e a ancoragem do Chrome ajusta o `scrollY` quando a altura do documento muda em B. A sonda
+    (`ferramentas/sonda-07.mjs`, `logs/sonda-07.log`) mede em coordenada de documento: A' = A em 0 de 84/131 caixas,
+    `scrollY` 350 → 351 → 350 (412) e altura do documento 1255 → 1251 → 1255 (1366). Não é instabilidade de CSS.
+    (A 1ª rodada, antes de devolver o `0.9rem` do `details`, deu 50/50 estáveis; a variação vem da rolagem, não do valor.)
 - **Stylelint:** acima.
 - **Testes focados** (68 arquivos que leem CSS, mais `test_peso_do_front` e `test_mesa_entrega`; lista em
   `bloco1/logs/testes-alvo.txt`): **758 passed** (`bloco1/logs/pytest-ramo.log`).
