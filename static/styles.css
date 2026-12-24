@@ -19,8 +19,9 @@
   --ouro: #a8822a;
   /* Ouro como texto no papel claro: o tom de sombra do latão (ART-BIBLE), 5,9:1. */
   --ouro-texto: #6e5418;
-  /* Mítico em violeta (ART-BIBLE): épico e mítico deixam de ter a mesma cor. */
-  --mitico: #6a3a9c;
+  /* Mítico em bronze velho (24/12, migração dos roxos): topo da raridade é prestígio, longe do carmim do épico
+     e mais apagado que o ouro do lendário. 5,4:1 no papel. */
+  --mitico: color-mix(in srgb, var(--fixo-bronze) 65%, var(--fixo-tinta));
   /* Texto secundário (datas, estados, ajuda, rodapé, placeholder): marrom escuro, nunca cinza.
      8,7:1 no papel, 7,6:1 no papel-fundo e 6,5:1 no painel mais escuro. */
   --tinta-suave: #4e3620;
@@ -75,7 +76,7 @@
   :root:not([data-theme="light"]) body {
     --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
     --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-    --ouro-texto: #cfa94a; --mitico: #b99be6; --tinta-suave: #d4bb98;
+    --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
     color-scheme: dark;
   }
 }
@@ -83,7 +84,7 @@
 :root[data-theme="dark"] body {
   --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
   --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-  --ouro-texto: #cfa94a; --mitico: #b99be6; --tinta-suave: #d4bb98;
+  --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
   color-scheme: dark;
 }
 
