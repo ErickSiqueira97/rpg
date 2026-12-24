@@ -23,7 +23,7 @@
     if (carregando) return carregando;
     carregando = new Promise((resolve, reject) => {
       if (!document.querySelector('link[href^="/static/convite-mesa.css"]')) {
-        const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/static/convite-mesa.css?v=1" });
+        const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/static/convite-mesa.css?v=2" });
         document.head.append(css);
       }
       const js = Object.assign(document.createElement("script"), { src: "/static/convite-mesa-aviso.js?v=1", async: true });
