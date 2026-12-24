@@ -87,7 +87,7 @@ def test_acao_repetida_em_combate_inimigo_age():
     res = _agir(world, acao="ataco o guardião", intent=ATAQUE, seed="c1")
     assert not any("não mudou" in l for l in res["linhas"])
     assert res.get("semRodada") is not True
-    assert any("Guardião" in l and ("CA" in l or "perde a ação" in l) for l in res["linhas"]), res["linhas"]
+    assert any("Guardião" in l and ("defesa" in l or "perde a ação" in l) for l in res["linhas"]), res["linhas"]
 
 
 def test_acao_repetida_nao_ataque_em_combate_inimigo_age():
@@ -273,10 +273,10 @@ def test_linha_da_tecnica_mostra_ca_no_ataque_e_cd_so_na_salvaguarda(monkeypatch
     res = turno(f"uso {TECNICAS[tecnica_id]['nome']} no guarda", ficha(via=via, deck=[tecnica_id], nivel=nivel), world, intent=intent)
     linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
     if _modo(tecnica_id) == "ataque":
-        assert "contra CA " in linha and "CD" not in linha, linha
+        assert "contra a defesa " in linha and "CD" not in linha, linha
         assert res["mesa"]["resumo"]["alvo"] == "CA"
     else:
-        assert "CD " in linha and "CA" not in linha, linha
+        assert "CD " in linha and "defesa" not in linha and "CA" not in linha, linha
         assert res["mesa"]["resumo"]["alvo"] == "CD"
 
 
@@ -291,7 +291,7 @@ def test_rancor_ataque_mostra_contra_ca_do_inimigo(monkeypatch):
     res = turno(f"uso {TECNICAS[ataque]['nome']} no guarda", ficha(deck=[ataque], nivel=1), world,
                 intent={**TECNICA, "circulo": int(TECNICAS[ataque].get("circulo") or 0)})
     linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
-    assert "contra CA 12" in linha and "CD 10" not in linha, linha
+    assert "contra a defesa 12" in linha and "CD 10" not in linha, linha
 
 
 # ------------------------------------------------------------------ 5) vida cheia depois da Derrota

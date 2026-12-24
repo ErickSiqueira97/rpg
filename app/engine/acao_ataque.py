@@ -306,7 +306,7 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     if g.crit and g.used == 20:
         return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
     crit_tag = "crítico" if g.crit else "acerto"
-    return f"⚔️ Ataque: {g.used} + {getattr(g, 'bonus', a.flat)} = {g.total} vs CA {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+    return f"⚔️ Ataque: {g.used} + {getattr(g, 'bonus', a.flat)} = {g.total} vs defesa {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
 
 
 def _fonte_do_dano(world: dict, a, sides: int) -> str:
@@ -385,7 +385,7 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     if g.hit:
         linhas.append(_dano_do_golpe(character, world, sheet, a, g))
     else:
-        conta = "1 natural — errou" if g.fumble else f"{used} + {g.bonus} = {g.total} vs CA {g.target_ac} — errou"
+        conta = "1 natural — errou" if g.fumble else f"{used} + {g.bonus} = {g.total} vs defesa {g.target_ac} — errou"
         linhas.append(f"⚔️ Ataque: {conta}")
     # Fase 1d (duelo e todos os modos): com Ataque Extra, cada golpe tem o seu rótulo ("2º ataque") e os seus números.
     rotulo = f"{swing + 1}º ataque" if a.swings > 1 else "Ataque"

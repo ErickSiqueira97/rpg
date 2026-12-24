@@ -211,7 +211,7 @@ CIRCULOS_ALTOS = [
      "dano": "contundente", "efeito": {"condicao": "impedido", "rodadas": 3, "salvar": "agilidade", "sair": "forca"},
      "descricao": "O chão se abre sob o alvo: resistência de Agilidade; falhou, fica Impedido até vencer Força (no máximo 3 rodadas)."},
     {"id": "trans_dissolucao", "nome": "Dissolução", "via": "transmutacao", "circulo": 5, "modo": "ataque",
-     "dano": "acido", "descricao": "Ataque de 9d6 + bônus, dano ácido."},
+     "dano": "acido", "descricao": "Ataque de 9d6 + bônus, dano de ácido."},
     # Rancor (Essência)
     {"id": "rancor_peso_culpa", "nome": "Peso da Culpa", "via": "rancor", "circulo": 3, "modo": "condicao",
      "dano": "psiquico", "efeito": {"condicao": "amedrontado", "rodadas": 3, "salvar": "essencia", "sair": "essencia"},

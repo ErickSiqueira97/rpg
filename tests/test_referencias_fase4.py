@@ -182,5 +182,5 @@ def test_mesa_de_dados_nomeia_as_rolagens_novas():
     rotulos = [g["rotulo"] for g in pedido["grupos"]]
     assert "Trespassar" in rotulos
     assert "Dano extra (Trespassar)" in rotulos
-    assert "Salvaguarda de Lobo" in rotulos
+    assert "Resistência de Lobo" in rotulos
     assert "Viagem: Destroços" in rotulos

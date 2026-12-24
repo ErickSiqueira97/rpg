@@ -123,7 +123,7 @@ def preparar(world: dict, sheet: dict | None) -> dict:
 
 def _rotulo_teste(estado: dict) -> str:
     if estado["tipo"] == "salvaguarda":
-        return "Salvaguarda de " + ATTR_NAMES.get(estado["atributo"], estado["atributo"])
+        return "Resistência de " + ATTR_NAMES.get(estado["atributo"], estado["atributo"])
     return SKILL_NAMES.get(estado["pericia"], estado["pericia"])
 
 

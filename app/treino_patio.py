@@ -118,7 +118,7 @@ def _estado_inicial(sessao_id: str, heroi: dict, instrutor: dict, reinicio: int)
     mundos = {"0": seat_world(heroi, instrutor), "1": seat_world(instrutor, heroi)}
     for mundo in mundos.values():
         mundo.update(treino=True, lugar=LUGAR)
-    linha = (f"O pátio se abre. {heroi['nome']} (nível {heroi['nivel']}, {heroi['vidaMax']} PV, CA {heroi['ca']}) "
+    linha = (f"O pátio se abre. {heroi['nome']} (nível {heroi['nivel']}, {heroi['vidaMax']} PV, defesa {heroi['ca']}) "
              f"encara {instrutor['nome']}, instrutor do pátio. Iniciativa: {heroi['nome']} {rolls[0]} × "
              f"{instrutor['nome']} {rolls[1]}. {(heroi, instrutor)[primeiro]['nome']} começa.")
     estado = {"formato": FORMATO, "heroi": heroi, "instrutor": instrutor, "mundos": mundos, "iniciativa": rolls,

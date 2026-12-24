@@ -124,7 +124,7 @@ def test_rotulos_dos_cartoes_dizem_de_quem_e_o_dado():
         ("Seu ataque", "jogador"), ("Seu dano", "jogador"),
         ("Ataque de Bandido", "inimigo"), ("Dano de Bandido", "inimigo"),
         ("Sua reação: Riposta", "reacao"),
-        ("Salvaguarda de Bandido", "inimigo"),
+        ("Resistência de Bandido", "inimigo"),
         ("Ataque de oportunidade de Lobo", "inimigo"),
         ("Teste de Atletismo", "jogador"),
     ]
