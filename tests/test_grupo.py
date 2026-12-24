@@ -161,10 +161,16 @@ def test_tela_tem_a_mesa_em_aventuras_e_o_botao_do_discord():
     html = Path("static/index.html").read_text(encoding="utf-8")
     js = Path("static/grupo.js").read_text(encoding="utf-8")
     assert 'data-tela="grupo"' not in html and 'id="grupo-mesa"' in html
-    # Aventuras por rank (20/12): cada mesa está no cartão da aventura dela; o Discord fica só em Em andamento.
+    # Aventuras por rank (20/12): cada mesa está no cartão da aventura dela.
     # 21/12: o formulário de entrar por código saiu (entra-se pelo link da sala ou pelo convite de amigo).
+    # 24/12 (régua do Erick, cartão 144): o Discord aparece só na mesa de grupo e no login, nunca na lista de Aventuras.
     mesas = html.split('id="aventuras-mesas"')[1].split("<!-- fim de Aventuras -->")[0]
-    assert 'id="grupo-discord"' in mesas and 'id="amigos-codigo-form"' not in html and 'id="grupo-lista"' not in html
+    assert 'id="grupo-discord"' not in html and "discord" not in mesas.lower()
+    assert 'id="amigos-codigo-form"' not in html and 'id="grupo-lista"' not in html
+    # A mesa mantém as duas portas da call: a linha de convites do saguão e o botão compacto da partida.
+    assert 'id="saguao-discord"' in html and 'id="grupo-discord-mesa"' in html
+    carregar = js.split("async function carregar()")[1].split("\n  }\n")[0]
+    assert "discord" not in carregar.lower() and '$("#grupo-discord-mesa")' in js
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
     assert '$("#aventuras-mesas").hidden = vista !== "andamento";' in aventuras and "rpgGrupo.linha(p.mesa)" in aventuras
     assert "discordUrl" in js and "innerHTML" not in js and "jogarPedido" in js
