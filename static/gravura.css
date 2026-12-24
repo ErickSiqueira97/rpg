@@ -717,7 +717,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby .card-personagem h3 { margin: 0 0 0.15rem; padding-right: 5rem; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
 #lobby .card-personagem p { margin: 0.1rem 0; color: var(--tinta-suave); }
 #lobby .card-personagem p:nth-of-type(1) { font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta); }
-#lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: none; }
 #lobby .card-personagem:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
 #lobby .card-personagem > button:not(.mochila-btn) { margin-top: 0.6rem; }
 #lobby .mochila-btn {
@@ -1937,7 +1936,8 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 /* Card do herói: retrato, nome, classe, barra de vida e um botão principal. */
 #lobby .card-personagem { cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
 #lobby .card-personagem:hover { transform: translateY(-1px); box-shadow: 0 0.3rem 0.9rem rgb(0 0 0 / 18%); }
-#lobby .card-personagem.selecionado { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro), 0 0 1.1rem color-mix(in srgb, var(--ouro) 28%, transparent); }
+/* F4e (decisão do Erick, 23/12): o escolhido é marcado por filete carmim duplo, sem halo nem brilho. */
+#lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
 #lobby .card-personagem .ficha-vida { display: grid; gap: 0.25rem; font-size: var(--fs-sm); }
 .barra-vida { display: block; width: 100%; max-width: 11rem; height: 0.45rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 10%, var(--papel)); }
 .barra-vida > span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--carmim) 85%, var(--tinta)), var(--carmim)); transition: width 400ms ease; }
@@ -2458,7 +2458,8 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .mesa-placar-dano { font: 600 var(--fs-base)/1 var(--texto, serif); color: var(--carmim, var(--fixo-carmim)); }
 .mesa-placar-conta { font-size: var(--fs-min); color: var(--sepia, var(--fixo-sepia)); font-weight: 400; }
 @media (prefers-reduced-motion: no-preference) {
-  .mesa-placar-selo { animation: carimbo 420ms cubic-bezier(.2, 1.4, .4, 1) both; }
+  /* F4e: o selo sai em toda rolagem, é UI comum: assenta sem mola. */
+  .mesa-placar-selo { animation: carimbo 420ms ease-out both; }
   /* Um único brilho ao aparecer (bem abaixo de 3 flashes por segundo). */
   .mesa-jogo-resumo:has(.mesa-placar) { animation: placar-brilho 900ms ease-out both; }
 }
@@ -2499,7 +2500,9 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px rgb(0 0 0 / 30%); }
 .celebracao-selo[data-tipo="nivel"] strong { color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) {
-  .celebracao-selo { animation: carimbo 480ms cubic-bezier(.2, 1.4, .4, 1) both, celebracao-sai 400ms ease-in 2.4s forwards; }
+  /* F4e: a mola fica só na cerimônia (subir de nível e 20 natural); compra e Diamantes assentam sem mola. */
+  .celebracao-selo { animation: carimbo 480ms ease-out both, celebracao-sai 400ms ease-in 2.4s forwards; }
+  .celebracao-selo:is([data-tipo="nivel"], [data-tipo="critico"]) { animation-timing-function: cubic-bezier(.2, 1.4, .4, 1), ease-in; }
 }
 @keyframes celebracao-sai { to { opacity: 0; transform: translateY(-0.5rem); } }
 
@@ -2564,6 +2567,9 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 }
 .loja .loja-d20 { width: 4.2rem; height: 4.2rem; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 35%)); }
 .loja .loja-miniatura-mesa { position: static; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
+/* F4e: na miniatura, só a moldura de filetes de cada tabuleiro (--mesa-moldura, mesa/mesa.css); sai a vinheta
+   borrada (o "brilho"). A mesa do jogo segue igual. */
+.loja .loja-miniatura-mesa.mesa-dados { box-shadow: var(--mesa-moldura); }
 .loja .loja-miniatura-mesa .loja-d20 { width: 3rem; height: 3rem; }
 .loja .loja-miniatura .cosmetico-previa { display: grid; place-items: center; height: 100%; margin: 0; padding: 0.3rem 0; border: 0; background: none; }
 .loja .loja-miniatura .cosmetico-previa svg { display: block; height: 4.9rem; width: auto; max-width: 100%; }
@@ -2991,7 +2997,9 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="epico"] { --cor-raridade: #c4544f; }
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { --cor-raridade: #9a73d1; }
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="lendario"], .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { border-width: 2px; }
-.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), 0 0 0.7rem rgb(209 174 94 / 45%), inset 0 0 12px #000; }
+/* F4e: o espaço escolhido fica com o filete de 2 px, sem o halo borrado. A cor segue o latão da prancha (fixa nos dois temas):
+   o --carmim do tema claro dá ~2:1 sobre o fundo quase preto do inventário, abaixo dos 3:1 de um indicador (WCAG 1.4.11). */
+.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), inset 0 0 12px #000; }
 .gravura .inventario .inv-espaco[data-estado="bloqueado"] { opacity: 0.55; border-style: solid; }
 .gravura .inventario .inv-espaco:focus-visible { outline: 2px solid #f0d28a; outline-offset: 2px; }
 /* arrastar da mochila: espaço compatível marcado; em cima dele, aceso */

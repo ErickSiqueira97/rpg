@@ -1573,9 +1573,8 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 }
 /* Sem "Atualizar" (UX5-02, R13): o duelo e a sala se atualizam sozinhos; um selo discreto diz isso. */
 .ao-vivo { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.04em; }
+/* F4e (decisão do Erick, 23/12): o ponto fica aceso e parado, nos dois temas; o rótulo "ao vivo" já diz o que é. */
 .ao-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--fixo-verde-folha); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixo-verde-folha) 25%, transparent); }
-@media (prefers-reduced-motion: no-preference) { .ao-vivo::before { animation: ao-vivo-pulsa 2s ease-in-out infinite; } }
-@keyframes ao-vivo-pulsa { 50% { opacity: 0.4; } }
 /* Duelo: o placar em "VS" com retratos redondos é o único lugar dos lutadores (R8). */
 #duelo .mesa:not(:has(.coluna-painel)) { grid-template-columns: minmax(0, 1fr); }
 #duelo .placar-retrato { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto 0.3rem; padding: 0; border: 2px solid var(--ouro); border-radius: 50%;
@@ -2248,8 +2247,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):active:not(:disabled) { transform: scale(0.97); }
   /* Troca de aba deslizando. */
   :is(#lobby, #loja-dialog, #perfil-dialog) [role="tabpanel"]:not([hidden]) { animation: aba-entra var(--dur-media) ease-out; }
-  /* Cartão escolhido com brilho dourado. */
-  #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
+  /* O cartão escolhido não brilha mais (F4e, decisão do Erick, 23/12): o filete carmim da gravura.css basta. */
   /* Recompensa: o chip brilha quando o número sobe. */
   .moeda-saldo[data-brilho], .hud-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
@@ -2257,11 +2255,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 }
 @keyframes aba-entra { from { opacity: 0; transform: translateX(0.75rem); } to { opacity: 1; transform: none; } }
-@keyframes brilho-ouro {
-  0% { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
-  35% { box-shadow: 0 0 0 2px var(--ouro), 0 0 22px color-mix(in srgb, var(--ouro) 70%, transparent); }
-  100% { box-shadow: 0 0 0 2px var(--ouro), 0 0 16px color-mix(in srgb, var(--ouro) 45%, transparent); }
-}
 @keyframes brilho-recompensa {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
   30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ouro) 55%, transparent), 0 0 14px color-mix(in srgb, var(--ouro) 60%, transparent); }
