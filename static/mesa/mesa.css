@@ -167,17 +167,18 @@
 .mesa-faixa {
   --linha: 1.3em;
   display: grid; grid-template-rows: 1.05em var(--linha) var(--linha) var(--linha); align-content: center;
-  box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 0.8rem); overflow: hidden;
+  box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 0.8rem + 2px); overflow: hidden;
   margin: 0.4rem 0 0; padding: 0.4rem 0.7rem; border-radius: 8px;
   background: #1b1622; color: #f4ead2;
-  border-left: 4px solid #e9c97b;
+  /* F4e: filete de 1 px em volta, no tom de quem age (era uma barra de 4 px só à esquerda: o "side-tab"). */
+  border: 1px solid #e9c97b;
   font: 400 var(--fs-md)/1.3 var(--texto, Georgia, serif);
   font-variant-numeric: lining-nums;
   pointer-events: none;
 }
 .mesa-faixa > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-left-color: #ff8a7a; }
-.mesa-faixa[data-quem="veredito"] { border-left-color: #b9c3ff; }
+.mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-color: #ff8a7a; }
+.mesa-faixa[data-quem="veredito"] { border-color: #b9c3ff; }
 .mesa-faixa[data-vazia="true"] > span { visibility: hidden; }
 .mesa-faixa-passo { font: 600 var(--fs-xs)/1.05em var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: #cbbf9f; }
 .mesa-faixa-rotulo { font-weight: 700; }
