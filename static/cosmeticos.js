@@ -1,6 +1,6 @@
 // Desenhos dos cosméticos que não são da mesa 3D: selo de pronto e marcador no mapa.
 // Usado pela campanha em grupo (selo), pelo mapa (marcador) e pela prévia da Loja.
-// API: window.rpgCosmeticos = { selo(visual, tamanho), marcadorD(visual), SELOS, MARCADORES, previa(encaixe, visual) }
+// API: window.rpgCosmeticos = { selo(visual, tamanho), marcadorD(visual), SELOS, MARCADORES, previa(encaixe, visual, heroi) }
 (function () {
   var NS = "http://www.w3.org/2000/svg";
   function s(tag, attrs, filhos) {
@@ -53,8 +53,9 @@
     return MARCADORES[visual] || "";
   }
 
-  // Prévia na Loja para os espaços que não rolam dados.
-  function previa(encaixe, visual) {
+  // Prévia na Loja para os espaços que não rolam dados. heroi (opcional, a vitrine dos Rankings): a moldura sai com o
+  // herói de verdade dentro — {nome, nivel, retrato, racaId, corpo}. Sem heroi (Loja, Coleção), a carta de exemplo.
+  function previa(encaixe, visual, heroi) {
     var caixa = document.createElement("div");
     caixa.className = "cosmetico-previa";
     if (encaixe === "selo") {
@@ -68,6 +69,9 @@
       svg.appendChild(d ? s("path", { d: d, fill: "#b3302a", stroke: "#2e2014", "stroke-width": 1.6, "stroke-linejoin": "round" })
         : s("g", {}, [s("circle", { r: 17, fill: "none", stroke: "#b3302a", "stroke-width": 3 }), s("circle", { r: 11, fill: "#b3302a", stroke: "#2e2014", "stroke-width": 2 })]));
       caixa.appendChild(svg);
+    } else if (encaixe === "moldura" && window.rpgRetrato && heroi && window.rpgRetrato.cartaDoHeroi) {
+      caixa.appendChild(window.rpgRetrato.cartaDoHeroi(heroi.retrato || null, {
+        nome: heroi.nome || "", nivel: heroi.nivel || 0, moldura: visual, racaId: heroi.racaId || "", corpo: heroi.corpo || "" }));
     } else if (encaixe === "moldura" && window.rpgRetrato) {
       caixa.appendChild(window.rpgRetrato.desenhar("neutro", "Seu herói", { nivel: 3, moldura: visual }));
     }

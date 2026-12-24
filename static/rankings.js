@@ -673,9 +673,12 @@ function corpoPerfil(p, recarregar) {
       v.destaques.map((d) => el("li", { className: "rk-destaque", dataset: { raridade: d.raridade } }, [lasca(6, { classe: "rk-lasca-acesa" }), el("span", { textContent: d.nome })])))]));
   }
   const exibidos = el("div", { className: "rk-exibidos" });
+  // A moldura exibida leva o herói principal de verdade (foto, gravura ou o capuz), como o avatar do topo.
+  const hp = p.heroiPrincipal || {};
+  const heroi = { nome: hp.nome || p.usuario, nivel: hp.nivel || 0, retrato: v.foto || null, racaId: hp.racaId, corpo: hp.corpo };
   (v.cosmeticos || []).forEach((c) => {
     const fig = el("figure", { className: "rk-exibido" });
-    if (window.rpgCosmeticos && window.rpgCosmeticos.previa) fig.append(window.rpgCosmeticos.previa(c.encaixe, c.visual));
+    if (window.rpgCosmeticos && window.rpgCosmeticos.previa) fig.append(window.rpgCosmeticos.previa(c.encaixe, c.visual, heroi));
     fig.append(el("figcaption", { textContent: c.nome }));
     exibidos.append(fig);
   });
