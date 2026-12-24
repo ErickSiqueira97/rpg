@@ -15,7 +15,8 @@ Origem: QA do Erick, 24/12/2026 13:53–13:54 (folha do jogador aberta pelos Ran
 ## Checkpoint
 
 - [x] 0. Brief lido, diagnóstico conferido no código.
-- [ ] 1. Código (retrato.js, cosmeticos.js, rankings.js, app/rankings.py).
-- [ ] 2. Teste JS da carta do herói.
+- [x] 1. Código (retrato.js, cosmeticos.js, rankings.js, app/rankings.py) — commits `f331101d`, `2e3e0a65`, `d4d1b2bb`.
+      (Retomada: a sessão anterior morreu com o código sem commit; conferido e commitado como estava.)
+- [x] 2. Teste JS da carta do herói (5 casos, inclui gravura que não carrega → capuz) + `nivel` no teste do perfil — `80d4ca69`, `d4d1b2bb`.
 - [ ] 3. Prints e checadores.
 - [ ] 4. RESUMO.md.
