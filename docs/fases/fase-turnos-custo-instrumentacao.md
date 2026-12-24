@@ -21,8 +21,12 @@ Compressão, saída estruturada, cache explícito, roteamento, Router do LiteLLM
 
 ## Checkpoint
 
-- [ ] Passo 1: este documento.
-- [ ] Passo 2: `app/llm_custo.py` (cálculo do custo, nunca levanta) + testes.
-- [ ] Passo 3: gateway grava `custoUsd`/`custoFonte` nas tentativas e conta o custo no dia.
-- [ ] Passo 4: `narrador_uso` com `custo_micro_usd` e `sem_custo` (migração aditiva) + testes do contador.
-- [ ] Passo 5: testes focados + ruff + catraca; `RESUMO.md`.
+- [x] Passo 1: este documento (`3de57117`).
+- [x] Passo 2: `app/llm_custo.py` (cálculo do custo, nunca levanta) + `Piece.cost_usd/cost_source` (`119eec39`).
+- [x] Passo 3: gateway grava `modeloLiteLLM`/`custoUsd`/`custoFonte` nas tentativas e conta `custo`/`sem_custo` no
+  dia (`3a2b3a53`); complexidade do `_fechar` de volta a 12 pela catraca (`dad17acf`).
+- [x] Passo 4: `narrador_uso` com `custo_micro_usd` e `sem_custo` (migração aditiva, `828959b7`); testes
+  (`5cffb9e9`) e o mesmo upsert no PostgreSQL (`caca36b9`, 30 passed num PG 16 descartável).
+- [x] Passo 5: pytest focado **217 passed, 20 skipped**; `ruff check` limpo; `scripts/catraca.py` = 0; `RESUMO.md`.
+
+Próximo (fora desta fase): PR-1 da Fase 0 (linha por turno) e o custo no painel ADM — ver `RESUMO.md`.
