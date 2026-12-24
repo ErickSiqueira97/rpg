@@ -89,7 +89,7 @@ STARTER = MissionScript(
         ("escolhaFinal", {
             "opcoes": ("Entregar a caixa a quem a espera", "Esconder a caixa", "Abrir a caixa",
                        "Usar a caixa para confrontar quem reacendeu o farol"),
-            "como": "diga o que o protagonista faz com a caixa de Maíra",
+            "como": "decida o que fazer com a caixa de Maíra",
         }),
     ),
     # O poste e a caixa trazem a mesma marca: examinar uma das duas mostra a outra. Poste e degraus bastam para
@@ -209,7 +209,7 @@ SAL = MissionScript(
         ("destinoDoLivro", {
             "opcoes": ("Devolver o livro à Guilda do Sal", "Entregar o livro à guarda",
                        "Queimar o livro-caixa", "Usar os segredos do livro"),
-            "como": "diga o que o protagonista faz com o livro-caixa",
+            "como": "decida o que fazer com o livro-caixa",
         }),
     ),
     # Pontos de interesse (Gustavo #2). O livro sob os sacos pode ser achado examinando o lacre ou

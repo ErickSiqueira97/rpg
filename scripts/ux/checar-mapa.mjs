@@ -25,7 +25,7 @@ const semear = (nome) => JSON.parse(execFileSync(process.env.PYTHON || "python",
   { env: { ...process.env, DATABASE_PATH: process.env.DATABASE_PATH || "/tmp/rpg-ci.sqlite" } }).toString());
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
-const TELAS = [[360, 640], [412, 892], [1366, 768]];
+const TELAS = [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]];
 
 // Medidas dentro da página, para um mapa (raiz = o contêiner .mp).
 function medir(raiz) {
@@ -77,6 +77,48 @@ async function varrerRotulos(p, raiz, tag) {
   return { ruins, vistos };
 }
 
+// O mapa mostra só a dica pendente. Exercita também o marcador de conclusão da
+// mesma lista, sem alterar o progresso da missão ou os dados do servidor.
+async function conferirMarcos(p, tag) {
+  await p.evaluate(() => abrirFolha("tab-missao"));
+  const lista = p.locator("#painel-marcos");
+  await lista.getByText(/^Falta:/).waitFor();
+  await lista.evaluate((ul) => {
+    const feito = ul.firstElementChild.cloneNode();
+    feito.dataset.feito = "true";
+    feito.textContent = "Guardião superado";
+    ul.append(feito);
+    ul.scrollIntoView({ block: "center" });
+  });
+  await p.evaluate(() => document.fonts.ready);
+  await p.screenshot({ path: `${out}/objetivos-${tag}.png` });
+
+  // O ::before não tem getBoundingClientRect. Mede a borda real pelo Chromium.
+  const cdp = await p.context().newCDPSession(p);
+  const { root } = await cdp.send("DOM.getDocument");
+  const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "#painel-marcos li" });
+  const itens = await lista.locator("li").evaluateAll((linhas) => linhas.map((li) => {
+    const css = getComputedStyle(li);
+    const texto = document.createRange();
+    texto.selectNodeContents(li);
+    const linhas = texto.getClientRects();
+    return { feito: li.dataset.feito, linhas: linhas.length, x: linhas[0].left,
+      y: li.getBoundingClientRect().top + parseFloat(css.paddingTop) + parseFloat(css.lineHeight) / 2 };
+  }));
+  const vaos = [];
+  for (const [i, nodeId] of nodeIds.entries()) {
+    const { node } = await cdp.send("DOM.describeNode", { nodeId, depth: 1 });
+    const antes = node.pseudoElements.find((e) => e.pseudoType === "before");
+    const { model } = await cdp.send("DOM.getBoxModel", { backendNodeId: antes.backendNodeId });
+    const desvio = (model.border[1] + model.border[5]) / 2 - itens[i].y;
+    vaos.push(itens[i].x - model.border[2]);
+    ok(Math.abs(desvio) <= 1, `${tag}: feito=${itens[i].feito}, ${itens[i].linhas} linha(s), desvio ${desvio.toFixed(2)} px`);
+  }
+  ok(itens[0].linhas > 1 && Math.min(...vaos) >= 4 && Math.max(...vaos) - Math.min(...vaos) <= 1,
+    `${tag}: objetivo com quebra e espaçamento uniforme (${vaos.map((v) => v.toFixed(1))} px)`);
+  await cdp.detach();
+}
+
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 for (const [w, h] of TELAS) {
   const tag = w + "x" + h, celular = w < 768;
@@ -104,6 +146,8 @@ for (const [w, h] of TELAS) {
     }));
     if (movimento === "reduce") {
       ok(primeiro.animacao === "none" && primeiro.carta === "none", `${tag} movimento reduzido: o mapa abre parado (${primeiro.animacao}, ${primeiro.carta})`);
+      await p.click(".mp-tela-fechar");
+      if (celular) await conferirMarcos(p, tag);
       await ctx.close();
       continue;
     }
@@ -135,8 +179,8 @@ for (const [w, h] of TELAS) {
     ok(enq && enq.vistaInteira, `${tag}: "Enquadrar" volta à carta inteira (${enq?.vista.map(Math.round).join(" ")})`);
     await p.click(".mp-tela-fechar"); await p.waitForTimeout(400);
 
-    // Computador: o mapa embutido na aba Missão.
-    if (!celular) {
+    // De 960 px para cima: o mapa embutido na aba Missão (no tablet em pé o painel mora na folha, fechada aqui).
+    if (w >= 960) {
       await p.evaluate(() => document.querySelector("#missao-mapa").scrollIntoView({ block: "center" }));
       await p.waitForTimeout(300);
       const e = await p.evaluate(medir, "#missao-mapa.mp");

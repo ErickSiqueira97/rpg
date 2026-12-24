@@ -73,7 +73,8 @@ def test_mecanicas_declaradas_estao_nos_marcos():
     assert marcos["travessiaEscolhida"]["credito"] == "escolha_resolvida"
     assert d["molde"]["escolha"]["marco"] == "travessiaEscolhida"
     efeitos = {o["id"]: o["efeito"] for o in d["escolha"]["opcoes"]}
-    assert efeitos["lago"]["vida"] > 0 and efeitos["encosta"]["chefe"] > 0
+    # Chefe mais forte é fração NEGATIVA (app/escolhas.py); a positiva o feria antes da luta (relato do Bambu, 23/12).
+    assert efeitos["lago"]["vida"] > 0 and efeitos["encosta"]["chefe"] < 0
     assert marcos["gargantaVencida"]["credito"] == "teste_do_motor"
     # As marcas no chão: investigação pelas pistas do NPC com segredo.
     assert marcos["marcasNoChao"]["credito"] == "pista_identificada"

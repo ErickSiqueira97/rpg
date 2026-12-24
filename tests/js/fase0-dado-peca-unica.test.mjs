@@ -80,7 +80,7 @@ test("durante o lance o resultado aparece num lugar só; no fim, só no cartão"
   }
   const meu = comDestaque.find((v) => v.destaque[0] === "14");
   assert.ok(meu, "o seu destaque abre com a face 14");
-  assert.deepEqual(meu.destaque.slice(0, 4), ["14", "14 + 5 = 19", "contra CA 15", "Acerto"]);
+  assert.deepEqual(meu.destaque.slice(0, 4), ["14", "14 + 5 = 19", "contra a defesa 15", "Acerto"]);
   // Fim da cena: a mesa sai e os dois itens ficam no cartão, visíveis, com a face grande.
   const itens = host.querySelector(".mesa-jogo-lista").children.filter((c) => c.className.includes("mesa-jogo-placar-item"));
   assert.equal(itens.length, 2);

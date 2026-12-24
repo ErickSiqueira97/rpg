@@ -56,17 +56,18 @@ export function ideiasDaCena(mundo) {
   } else if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
     const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre a mochila",
       fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar",
-      cobertura: "sem gastar a ação · +CA", luz: "sem gastar a ação · mira melhor, mas expõe" };
-    mundo.opcoesCombate.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: o.nota || NOTAS[o.id] || "o motor decide se há teste",
+      cobertura: "sem gastar a ação · +defesa", luz: "sem gastar a ação · mira melhor, mas expõe" };
+    mundo.opcoesCombate.forEach((o) => ideias.push({ rotulo: o.rotulo, nota: o.nota || NOTAS[o.id] || "o Mestre decide se há teste",
       texto: o.id === "atacar" ? "Ataco " + artigo(inimigos[0]) + " " + golpe + "." : o.texto, mochila: o.id === "pocao" }));
   } else if (inimigos.length) {
     ideias.push({ rotulo: "Atacar " + artigo(inimigos[0]), nota: "rolagem de ataque", texto: "Ataco " + artigo(inimigos[0]) + " " + golpe + "." });
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + artigo(inimigos[0]) + "." });
   } else {
-    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
-    if (npc) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + "." });
-    ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
-    ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
+    // Auditoria de UX (A13): as ideias da cena vêm do servidor (ideiasDaCena); sem contexto, nenhuma genérica.
+    const daCena = Array.isArray(mundo.ideiasDaCena) ? mundo.ideiasDaCena
+      : (mundo.npcs || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).slice(0, 1)
+        .map((n) => ({ rotulo: "Falar com " + n.nome, nota: "conversa · o Mestre decide se há teste", texto: "Falo com " + n.nome + "." }));
+    daCena.forEach((i) => ideias.push({ rotulo: i.rotulo, nota: i.nota, texto: i.texto }));
   }
   // Cena de fuga: as ações vêm do motor (app/engine/fuga.py), com a CD e o trecho.
   if (!inimigos.length && mundo.fuga) ideias.unshift(...mundo.fuga.acoes);
@@ -180,9 +181,9 @@ function abrirMapa() {
 
 // Diário, como o da missão: quem você conhece (e quem está na cena agora) e as pistas achadas pela mesa.
 function diarioDaMesa(mundo) {
-  const npcs = (mundo.npcs || []).filter((n) => n && n.nome);
+  const npcs = (mundo.npcs || []).filter((n) => n && n.nome && (n.apresentado !== false || n.recorrente));
   const pistas = window.rpgPontos ? window.rpgPontos.pistasDoDiario(mundo, true).visiveis : (mundo.pistas || []).map(String);
-  return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false ? "" : " · na cena")), pistas };
+  return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false || n.apresentado === false ? "" : " · na cena")), pistas };
 }
 
 // Marcos da noite, no painel Missão (como os marcos da missão solo).
@@ -239,7 +240,7 @@ function pausaEAviso(d) {
   $("#grupo-pausa").hidden = !(ativo && d.pausa);
   $("#grupo-pausar").hidden = !ativo || !d.anfitriao || d.narrando || Boolean(d.pausa);
   if (!ativo || d.narrando || d.pausa) return;
-  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || j.usuario);
+  const nomes = (d.jogadores || []).filter((j) => j.estado === "aceito" && j.limiteIa && !j.voce).map((j) => j.nome || "um herói");
   if (!nomes.length) return;
   const status = $("#grupo-status");
   const varios = nomes.length > 1;

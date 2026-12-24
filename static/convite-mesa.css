@@ -3,26 +3,26 @@
    Só baixa quando chega um convite, para não pesar a primeira tela (tests/test_peso_do_front.py). */
 .convite-mesa {
   position: fixed; inset: max(var(--convite-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))) 1rem auto auto; z-index: 1001;
-  box-sizing: border-box; width: min(22rem, calc(100vw - 1.5rem)); margin: 0; padding: 0.6rem 0.75rem 0.75rem;
+  box-sizing: border-box; width: min(22rem, calc(100vw - 1.5rem)); margin: 0; padding: var(--espaco-grupo) var(--espaco) var(--espaco);
   border-style: solid; border-width: 1px 1px 1px 4px; border-color: #8f7440 #8f7440 #8f7440 #c2a15a; border-radius: var(--raio); background: #1d160d; color: #f1e6cc;
   box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 45%); font: 400 var(--fs-md, 1rem)/1.35 var(--texto, Georgia, serif);
 }
 .convite-mesa[hidden] { display: none; }
-.convite-mesa-topo { display: flex; align-items: flex-start; gap: 0.25rem; }
-.convite-mesa-titulo { flex: 1; margin: 0.35rem 0 0; }
+.convite-mesa-topo { display: flex; align-items: flex-start; gap: var(--espaco-minimo); }
+.convite-mesa-titulo { flex: 1; margin: var(--espaco-compacto) 0 0; }
 .convite-mesa-titulo strong { color: #f3d58a; }
-.convite-mesa-meta { margin: 0.15rem 0 0; font-size: var(--fs-min, 0.875rem); color: #d9c9a6; }
-.convite-mesa-rotulo { display: block; margin: 0.45rem 0 0.15rem; font-size: var(--fs-min, 0.875rem); color: #d9c9a6; }
+.convite-mesa-meta { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-min, 0.875rem); color: #d9c9a6; }
+.convite-mesa-rotulo { display: block; margin: var(--espaco-grupo) 0 var(--espaco-minimo); font-size: var(--fs-min, 0.875rem); color: #d9c9a6; }
 .convite-mesa-heroi { width: 100%; min-height: 2.75rem; }
 .convite-mesa-fechar {
-  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: -0.3rem -0.4rem 0 0; padding: 0;
+  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: calc(-1 * var(--espaco-minimo)) calc(-1 * var(--espaco-compacto)) 0 0; padding: 0;
   border-width: 0; border-radius: var(--raio); background: transparent; color: #e6d8bb; cursor: pointer;
 }
 .convite-mesa-fechar:hover { background: rgb(255 255 255 / 8%); }
 .convite-mesa-fechar:focus-visible { outline: 3px solid #c2a15a; outline-offset: 0; }
 .convite-mesa-fechar svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.convite-mesa-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.6rem; }
-.convite-mesa-botoes button { min-height: 2.75rem; margin: 0; padding: 0 0.5rem; }
+.convite-mesa-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-compacto); margin-top: var(--espaco-grupo); }
+.convite-mesa-botoes button { min-height: 2.75rem; margin: 0; padding: 0 var(--espaco-grupo); }
 .convite-mesa-botoes .botao-selo { grid-column: 1 / -1; }
 .convite-mesa .botao-contorno { color: #f1e6cc; border-color: #c2a15a; background: transparent; }
 .convite-mesa-entra { animation: convite-entra 200ms ease-out; }

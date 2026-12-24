@@ -19,6 +19,8 @@ e `--conferir` falha se o catálogo mudou e o arquivo não. O teste `tests/test_
 
 from __future__ import annotations
 
+from app.engine.math import ATTR_NAMES
+from app.frases import plural, runas as rotulo_runas
 import json
 import os
 import time
@@ -517,7 +519,7 @@ def _cobrar_mestre(sheet: dict, satchel: dict, mestre: dict, quando: int) -> Non
 def _sem_runas(satchel: dict, mestre: dict) -> str:
     runas = int(satchel.get("runas") or 0)
     if runas < mestre["runas"]:
-        return f"O {mestre['nome']} cobra {mestre['runas']} Runas; você tem {runas}."
+        return f"O {mestre['nome']} cobra {rotulo_runas(mestre['runas'])}; você tem {runas}."
     return ""
 
 
@@ -542,7 +544,7 @@ def concluir_mestre(sheet: dict, satchel: dict, mestre_id: str, agora: int | Non
         return _erro(motivo)
     _creditar_degrau(sheet["arvore"], sheet)
     _cobrar_mestre(sheet, satchel, mestre, _agora(agora))
-    return {"ok": True, "linhas": [f"{mestre['nome']} concluído (-{mestre['runas']} Runas)."],
+    return {"ok": True, "linhas": [f"{mestre['nome']} concluído (-{rotulo_runas(mestre['runas'])})."],
             "mestre": mestre["id"], "runasCobradas": mestre["runas"]}
 
 
@@ -570,6 +572,12 @@ def _ja_tem(sheet: dict, no_id: str) -> str:
     return ""
 
 
+def camada_na_frase(camada: int, artigo: str = "a") -> str:
+    """A camada no meio de uma frase: "a camada III (Maestria inicial)". O `CAMADAS` com travessão é rótulo de título."""
+    numero, nome = CAMADAS[camada].split(" — ", 1)
+    return f"{artigo} camada {numero} ({nome})"
+
+
 MOTIVO_SEM_PONTO = "Sem pontos de Árvore: sobe de nível ou de rank para ganhar."
 
 
@@ -584,8 +592,9 @@ def _barrado_pelo_dip(sheet: dict, no: dict, indice: dict[str, dict]) -> str:
         return "Técnica de outra Via: só depois do 1º Mestre da sua Via."
     funda = max((indice[tid]["camada"] for tid in nos_proprios(sheet, indice)), default=-1)
     if no["camada"] > funda:
-        return (f"Fora da sua Via não se vai mais fundo do que dentro: a sua técnica mais funda é da camada "
-                f"{CAMADAS[funda] if funda >= 0 else 'nenhuma'}.")
+        if funda < 0:
+            return "Técnica de outra Via: antes, acenda uma técnica da sua."
+        return f"Fora da sua Via, o limite é {camada_na_frase(funda)}, a mais funda que você acendeu na sua."
     return ""
 
 
@@ -606,7 +615,8 @@ def falta_atributo(sheet: dict, no: dict, attributes: dict | None) -> str:
         return ""
     nome, valor = _valor_do_atributo(sheet, attributes, no["portao"])
     if valor < int(no["portao"]["minimo"]):
-        return f"A camada {CAMADAS[no['camada']]} pede {nome} {no['portao']['minimo']}; você tem {valor}."
+        rotulo = ATTR_NAMES.get(nome, nome)
+        return f"{camada_na_frase(no['camada'], 'A')} pede {rotulo} {no['portao']['minimo']}; você tem {valor}."
     return ""
 
 
@@ -669,7 +679,7 @@ def aprender_no(sheet: dict, satchel: dict, attributes: dict | None, no_id: str,
 
     linhas = [f"Técnica aprendida: {TECNICAS[no['id']]['nome']} (-{no['custo']} ponto)."]
     if mestre:
-        linhas.append(f"{mestre['nome']} concluído (-{runas} Runas).")
+        linhas.append(f"{mestre['nome']} concluído (-{rotulo_runas(runas)}).")
     return {"ok": True, "linhas": linhas, "no": no["id"], "mestre": mestre["id"] if mestre else None,
             "runasCobradas": runas}
 
@@ -850,7 +860,7 @@ def _motivo_respec(sheet: dict, satchel: dict, em_missao: bool, settings: object
     custo = custo_respec(sheet)
     runas = int(satchel.get("runas") or 0)
     if runas < custo:
-        return f"Refazer a Árvore de novo custa {custo} Runas; você tem {runas}."
+        return f"Refazer a Árvore de novo custa {rotulo_runas(custo)}; você tem {runas}."
     return ""
 
 
@@ -894,8 +904,8 @@ def respec(sheet: dict, satchel: dict, em_missao: bool = False, agora: int | Non
                             "voltaramACaminho": plano["voltam"], "mestresPerdidos": plano["perdidos"], "em": quando}]
     if custo:
         satchel["runas"] = int(satchel.get("runas") or 0) - custo
-    linhas = [f"Árvore refeita: {plano['devolvidos']} ponto(s) de volta"
-              + (f" (-{custo} Runas)." if custo else " (o primeiro é grátis).")]
+    linhas = [f"Árvore refeita: {plural(plano['devolvidos'], 'ponto', 'pontos')} de volta"
+              + (f" (-{rotulo_runas(custo)})." if custo else " (o primeiro é grátis).")]
     if plano["perdidos"]:
         linhas.append("Deixaram de valer: " + ", ".join(_mestre(m)["nome"] for m in plano["perdidos"])
                       + " (o investimento na Via caiu abaixo do pedido).")

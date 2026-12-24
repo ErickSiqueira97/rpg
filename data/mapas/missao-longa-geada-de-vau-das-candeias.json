@@ -41,21 +41,25 @@
       "subtitulo": "Trilha de cascos acima da garganta",
       "x": 690,
       "y": 240,
-      "pendente": "Ler as marcas na neve que levam ao altar"
+      "pendente": "Ler as marcas na neve depois da garganta"
     },
     {
       "marco": "cervoSuperado",
       "subtitulo": "Clareira do Altar de Gelo",
       "x": 800,
       "y": 180,
-      "pendente": "Enfrentar ou acalmar o que segura o inverno no altar"
+      "pendente": "Seguir a trilha até onde ela termina, no alto da serra",
+      "pendenteRevelado": "Enfrentar ou acalmar o cervo da geada no Altar de Gelo",
+      "revelaQuando": "marcasNoChao"
     },
     {
       "marco": "destinoDoInverno",
       "subtitulo": "Pedras do Altar de Gelo",
       "x": 870,
       "y": 130,
-      "pendente": "Decidir o que fazer com o Lume de Degelo e com o inverno"
+      "pendente": "O alto da serra, na noite mais longa",
+      "pendenteRevelado": "Decidir o que fazer com o Lume de Degelo e com o inverno",
+      "revelaQuando": "cervoSuperado"
     }
   ],
   "nevoa": {

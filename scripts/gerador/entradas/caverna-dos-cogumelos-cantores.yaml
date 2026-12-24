@@ -150,7 +150,7 @@ marcos:
         - "Silenciar a Madre de vez e queimar o cogumelo-mãe"
         - "Ajudar o fungo a viver: curar a raiz e parar a colheita de Ivo"
         - "Deixar a Madre viva e selar a gruta com os aldeões do lado de fora"
-      como: "diga o que o protagonista faz com a Madre Esporácia e com a raiz do fungo"
+      como: "decida o que fazer com a Madre Esporácia e com a raiz do fungo"
 
 besta:
   id: madre_esporacia

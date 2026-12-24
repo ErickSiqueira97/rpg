@@ -157,6 +157,7 @@ def test_2e_2f_missao_marca_visitados_npcs_e_itens_no_ponto():
     world = {"progressoConclusao": {"registrosExaminados": True}, "local": "Cais e tabernas de Véspera", "lugar": "Véspera",
              "npcs": [{"nome": "Maíra", "papel": "estivadora", "local": "Cais e tabernas de Véspera"}, {"nome": "Tomé"},
                       {"nome": "Fugitivo", "fugiu": True}],
+             "apresentados": ["Maíra", "Tomé", "Fugitivo"],
              "objetos": [{"id": "caixa", "nome": "a caixa de Maíra", "local": "Salinas do Relento"},
                          {"id": "livro", "nome": "o livro", "portador": "protagonista"}]}
     nos = {n["id"]: n for n in mapa_da_missao("cicatriz-ato-1", world)["nos"]}

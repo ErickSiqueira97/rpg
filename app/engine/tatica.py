@@ -58,7 +58,7 @@ def buscar_cobertura(world: dict, folded: str) -> list[str]:
     if not tipo:
         return ["🧱 Não há onde se abrigar aqui: o lugar está aberto."]
     world["coberturaHeroi"] = tipo
-    return [f"🧱 Você se abriga: {NOME_COBERTURA[tipo]} (+{COVER[tipo]} na CA e nas salvaguardas de Agilidade). "
+    return [f"🧱 Você se abriga: {NOME_COBERTURA[tipo]} (+{COVER[tipo]} na defesa e nas resistências de Agilidade). "
             "Vale enquanto você não mudar de zona nem entrar no corpo a corpo."]
 
 

@@ -34,7 +34,7 @@
   "app/llm_provedores.py::_attempts_da_entrada": 13,
   "app/llm_provedores.py::build_spec": 17,
   "app/llm_respostas.py::chunk_finish": 14,
-  "app/mapas.py::mapa_da_missao": 16,
+  "app/mapas.py::mapa_da_missao": 13,
   "app/mapas.py::mapa_da_saga": 17,
   "app/memory.py::extrair": 23,
   "app/memory.py::validar": 32,

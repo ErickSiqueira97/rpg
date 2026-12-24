@@ -7,6 +7,7 @@ montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardi�
 
 from __future__ import annotations
 
+from app.frases import plural, runas as rotulo_runas
 import re
 from dataclasses import dataclass, replace
 
@@ -17,6 +18,7 @@ from app.sagas import nomes_do_elenco, registrar_conclusao
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.resolve import acao_repetida, contradicts
 from app.narrador_unico import acao_sem_risco
+from app.prosa_limpa import limpar_prosa
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -162,8 +164,11 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     from app.genero import ajustar
 
     sheet = resolved.get("sheet") if isinstance(resolved.get("sheet"), dict) else None
-    no_genero = ajustar(narrative, sheet)  # reteste do Bambu (22/12): a heroína no feminino também na prosa
-    genero_corrigido = no_genero != narrative
+    # Auditoria de UX (A03/A04): a prosa sai sem emoji e sem o menu da escolha entre parênteses.
+    limpa = limpar_prosa(narrative, resolved.get("mundo") or locked_world)
+    prosa_limpa = limpa != narrative
+    no_genero = ajustar(limpa, sheet)  # reteste do Bambu (22/12): a heroína no feminino também na prosa
+    genero_corrigido = no_genero != limpa or prosa_limpa
     narrative = use_character_name(no_genero, personagem, usuario)
     separado = separar_nomes_colados(narrative, nomes_da_cena(locked_world, resolved.get("mundo") or {}, extras=(personagem,)))
     cd = cd_do_turno(resolved) or ((locked_world.get("prova") or {}).get("cd") if isinstance(
@@ -427,7 +432,7 @@ ORIGEM_DIAMANTES = {"missao": "conclusão de missão", "saga": "conclusão de at
 
 def linha_diamantes(ganho: dict) -> str:
     """"+5 Diamantes (conclusão de missão)". Sem origem conhecida, diz "recompensa" (nunca sem origem)."""
-    return f"+{int(ganho.get('valor') or 0)} Diamantes ({ganho.get('origem') or 'recompensa'})"
+    return f"+{plural(int(ganho.get('valor') or 0), 'Diamante', 'Diamantes')} ({ganho.get('origem') or 'recompensa'})"
 
 
 _XP_DO_POCO = re.compile(r" \(\+(\d+) XP\)")
@@ -470,7 +475,7 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
     linhas = [str(e.get("titulo") or "") for e in (world.get("eventos") or [])[eventos_antes:] if isinstance(e, dict)]
     linhas = [linha for linha in linhas if linha]
     if not rotina_sem_pagamento and int(premio.get("runas") or 0) > 0:
-        linhas.insert(1 if linhas else 0, f"+{int(premio['runas'])} Runas (já na carteira: {int(world.get('runas') or 0)})")
+        linhas.insert(1 if linhas else 0, f"+{rotulo_runas(int(premio['runas']))} (já na carteira: {int(world.get('runas') or 0)})")
     diamantes = world.get("diamantesGanhos") if not rotina_sem_pagamento else None
     if isinstance(diamantes, dict) and int(diamantes.get("valor") or 0) > 0:
         linhas.insert(2 if len(linhas) >= 2 else len(linhas), linha_diamantes(diamantes))

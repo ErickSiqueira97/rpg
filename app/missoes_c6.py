@@ -123,7 +123,7 @@ RUFINO = MissionScript(
                 {"id": "louca", "metodo": "investigar", "cd": 14, "peso": 2,
                  "texto": "No sítio, a louça foi trocada toda de uma vez, e há um buraco tampado na parede da cozinha na altura de um punho."},
                 {"id": "brigas", "metodo": "conversar", "cd": 15, "peso": 2,
-                 "texto": "A vizinha diz que 'aquela casa nunca dormia quieta' e pergunta se o protagonista trabalha para Rufino."},
+                 "texto": "A vizinha diz que 'aquela casa nunca dormia quieta' e pergunta se você trabalha para Rufino."},
                 {"id": "pao", "metodo": "arredores", "cd": 13, "peso": 1,
                  "texto": "Na estrada do moinho abandonado, migalhas de pão fresco e a marca de um sapato pequeno."},
             ],

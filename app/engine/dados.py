@@ -24,7 +24,7 @@ ORIGENS = {
     "pressao": ("Ataque inimigo", "inimigo"),
     "oportunidade": ("Ataque de oportunidade", "inimigo"),
     "risco": ("Perigo", "perigo"),
-    "morte": ("Salvaguarda contra a morte", "jogador"),
+    "morte": ("Resistência contra a morte", "jogador"),
     "bonus": ("Dado de bônus", "jogador"),
     "inspiracao": ("Inspiração Heroica", "jogador"),
     "dominio": ("Domínio", "jogador"),
@@ -32,14 +32,14 @@ ORIGENS = {
     "retomar": ("Retomar Fôlego", "jogador"),
     "curto": ("Descanso curto", "jogador"),
     "pocao": ("Poção", "jogador"),
-    "veneno": ("Salvaguarda contra veneno", "jogador"),
+    "veneno": ("Resistência contra veneno", "jogador"),
     "iniciativa": ("Iniciativa", "jogador"),
     "mascara": ("Teste de Enganação", "jogador"),
     "olho": ("Teste de Percepção", "jogador"),
     "concentracao": ("Concentração (Vigor)", "jogador"),
     "trespassar": ("Trespassar", "jogador"),
     "ligeiro": ("Corte Ligeiro", "jogador"),
-    "derrubar": ("Salvaguarda do inimigo", "inimigo"),
+    "derrubar": ("Resistência do inimigo", "inimigo"),
     "viagem": ("Dia de viagem", "jogador"),
     "fuga": ("Teste de Furtividade", "jogador"),
 }
@@ -119,19 +119,19 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
         golpe = ORIGENS[origem][0]
         return (f"Dano extra ({golpe})" if efeito else golpe), "jogador"
     if origem == "derrubar":
-        return (f"Salvaguarda de {nome}" if nome else "Salvaguarda do inimigo"), "inimigo"
+        return (f"Resistência de {nome}" if nome else "Resistência do inimigo"), "inimigo"
     if origem == "viagem":
         return (f"Viagem: {nome}" if nome else "Dia de viagem"), "jogador"
     if origem in {"sair_inimigo", "area"}:
-        return (f"Salvaguarda de {nome}" if nome else "Salvaguarda do inimigo"), "inimigo"
+        return (f"Resistência de {nome}" if nome else "Resistência do inimigo"), "inimigo"
     if origem == "iniciativa":
         # A iniciativa rola sozinha (sem clique): é a ordem do combate, não a ação do jogador.
         return (f"Iniciativa de {nome}" if nome else "Sua iniciativa"), "iniciativa"
     if origem == "sair":
-        return "Sua salvaguarda", "jogador"
+        return "Sua resistência", "jogador"
     if origem == "teste" and rolagem.get("rotulo"):
         rotulo = str(rolagem["rotulo"])
-        return (rotulo if rotulo.startswith("Salvaguarda") else f"Teste de {rotulo}"), "jogador"
+        return (rotulo if rotulo.startswith("Resistência") else f"Teste de {rotulo}"), "jogador"
     return ORIGENS.get(origem, ("Rolagem", "jogador"))
 
 

@@ -94,7 +94,7 @@ ATO_1 = MissionScript(
                 {"id": "conversa", "metodo": "observar", "cd": 19, "peso": 1,
                  "texto": "Nico encosta a testa no bronze das máquinas abatidas e espera, como quem escuta uma resposta, antes de seguir."},
                 {"id": "nomes", "metodo": "conversar", "cd": 19, "peso": 1,
-                 "texto": "Nico diz que 'elas falam com a voz de quem morreu aqui', e pergunta se o protagonista também ouve."},
+                 "texto": "Nico diz que 'elas falam com a voz de quem morreu aqui', e pergunta se você também ouve."},
                 {"id": "pernas", "metodo": "arredores", "cd": 18, "peso": 1,
                  "texto": "Nas pernas da Aranha da Legião, riscos feitos a ponta de faca, como os que os Sem-Hora fazem nas próprias Aranhas: nomes."},
             ],
@@ -110,13 +110,13 @@ ATO_1 = MissionScript(
 ENTRADA_ATO_1 = ()
 
 MARCAS_ATO_1 = (
-    {"id": "nomes_registrados", "descricao": "O protagonista registrou os nomes dos mortos um por um.", "grupoExclusivo": "nomes",
+    {"id": "nomes_registrados", "descricao": "Você registrou os nomes dos mortos um por um.", "grupoExclusivo": "nomes",
      "texto": r"\b(registr\w*|anot\w*|um por um)\b",
      "reputacao": {"semhora": 2}, "relacoes": {"nico": 2}},
-    {"id": "plaquetas_para_a_capital", "descricao": "O protagonista levou as plaquetas para a capital.", "grupoExclusivo": "nomes",
+    {"id": "plaquetas_para_a_capital", "descricao": "Você levou as plaquetas para a capital.", "grupoExclusivo": "nomes",
      "texto": r"\b(lev\w*|mostr\w*)\b.{0,40}\b(capital|plaquetas)\b",
      "reputacao": {"semhora": 1, "republica": -1}, "relacoes": {"nico": 1, "bras": -1}},
-    {"id": "ordem_obedecida", "descricao": "O protagonista obedeceu a ordem de não contar ninguém.", "grupoExclusivo": "nomes",
+    {"id": "ordem_obedecida", "descricao": "Você obedeceu a ordem de não contar ninguém.", "grupoExclusivo": "nomes",
      "texto": r"\b(obedec\w*|ordem|n[aã]o cont\w*)\b",
      "reputacao": {"republica": 1, "semhora": -2}, "relacoes": {"nico": -2, "bras": 1}},
     {"id": "aranha_travada", "descricao": "A Aranha da Legião foi superada sem ser destruída.", "inimigoSuperado": "aranha_da_legiao",
@@ -223,7 +223,7 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A fundição",
     place="Fundição Primeira, nas engrenagens do fundo do Metrônomo",
     objective=(
-        "A República diz que a Legião constrói uma arma na Fundição Primeira, e manda o protagonista entrar sozinho. "
+        "A República diz que a Legião constrói uma arma na Fundição Primeira, e manda você entrar sem companhia. "
         "Descubra quem encomendou a arma e decida o destino do engenheiro preso."
     ),
     beats=(
@@ -380,7 +380,7 @@ ENTRADA_ATO_4 = (
          "nota": "A Legião lembra de quem obedeceu a ordem de não contar: o Pastor não espera ouvir nada do protagonista."},
     )},
     {"se": {"outraSaga": (_COLMEIA, "mecanismo_destruido")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista já desligou um Mecanismo-Mãe na Colmeia de Bronze: reconhece no Pastor a mesma caixa de comando, e onde ela fica."},
+        {"tipo": "pista", "texto": "Você já desligou um Mecanismo-Mãe na Colmeia de Bronze: reconhece no Pastor a mesma caixa de comando, e onde ela fica."},
     )},
     {"se": {"outraSaga": (_COLMEIA, "mecanismo_com_herdeira")}, "efeitos": (
         {"tipo": "nota", "texto": "A herdeira da Colmeia de Bronze mandou um inseto de bronze ao protagonista: as máquinas do Metrônomo também lembram de quem as ouviu."},
@@ -391,7 +391,7 @@ MARCAS_ATO_4 = (
     {"id": "pastor_desligado", "descricao": "O Pastor de Bronze foi desligado de vez.", "grupoExclusivo": "pastor",
      "texto": r"\b(deslig\w*|apag\w*)\b",
      "reputacao": {"republica": 1, "legiao": -2}, "relacoes": {"teo": -3, "nico": -2}},
-    {"id": "tregua_com_a_legiao", "descricao": "O protagonista fez uma trégua com a Legião.", "grupoExclusivo": "pastor",
+    {"id": "tregua_com_a_legiao", "descricao": "Você fez uma trégua com a Legião.", "grupoExclusivo": "pastor",
      "texto": r"\b(tr[eé]gua|acord\w*|paz)\b",
      "reputacao": {"legiao": 2, "semhora": 1}, "relacoes": {"teo": 2, "nico": 1}},
     {"id": "vozes_libertadas", "descricao": "As vozes das caixas foram libertadas.", "grupoExclusivo": "pastor",
@@ -452,7 +452,7 @@ ATO_5 = MissionScript(
                 {"id": "mira", "metodo": "observar", "cd": 19, "peso": 1,
                  "texto": "O canhão do Andarilho não aponta para as ruínas da Legião: aponta para o lado da linha do front onde ficam os abrigos dos pilotos."},
                 {"id": "conta", "metodo": "conversar", "cd": 19, "peso": 1,
-                 "texto": "A sargento diz que 'a conta é simples: sem piloto, sem guerra', e não consegue olhar para o protagonista."},
+                 "texto": "A sargento diz que 'a conta é simples: sem piloto, sem guerra', e não consegue olhar para você."},
                 {"id": "ordem", "metodo": "arredores", "cd": 19, "peso": 1,
                  "texto": "No quadro do hangar, a ordem do dia: 'disparo único, ao meio-dia, sobre o setor marcado; nenhum registro'."},
             ],
@@ -593,7 +593,7 @@ LEGIAO = Saga(
             "A capital ouve, pela primeira vez, o barulho de bronze da Legião dentro dos canos.",
             ATO_2, marcas=MARCAS_ATO_2, entrada=ENTRADA_ATO_2, elenco=("vera",)),
         Ato(3, "A fundição", "Infiltrar e virar a culpa do avesso.",
-            "O protagonista entra sozinho na fundição onde a Legião faria uma arma.",
+            "Você entra sem companhia na fundição onde a Legião faria uma arma.",
             "Quem encomendou a arma foi o Coronel da República.",
             "A Fundição Primeira apaga um forno, e o Metrônomo inteiro ouve o silêncio.",
             ATO_3, marcas=MARCAS_ATO_3, entrada=ENTRADA_ATO_3),
