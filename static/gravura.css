@@ -3594,56 +3594,56 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
    ===================================================================== */
 @media (max-width: 40rem) {
   /* Topo: Feedback, Loja e Aparência numa linha só. */
-  body:has(#lobby:not([hidden])) > .barra-superior { flex-wrap: nowrap; gap: 0.25rem 0.9rem; margin-bottom: 0; }
+  body:has(#lobby:not([hidden])) > .barra-superior { flex-wrap: nowrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin-bottom: 0; }
   body:has(#lobby:not([hidden])) > .barra-superior .botao-loja,
   body:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary { letter-spacing: 0.06em; white-space: nowrap; }
   /* Cabeçalho do lobby numa faixa: título pequeno, Perfil e Sair à direita, o plano embaixo. */
-  #lobby .topo { grid-template-columns: 1fr auto auto auto; gap: 0 0.6rem; padding-bottom: 0.25rem; }
+  #lobby .topo { grid-template-columns: 1fr auto auto auto; gap: 0 var(--espaco-grupo); padding-bottom: var(--espaco-minimo); }
   #lobby .topo h1 { grid-column: 1; font-size: var(--fs-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #lobby .topo #abrir-perfil { grid-column: 2; grid-row: 1; min-height: 2.75rem; padding: 0 0.7rem; }
+  #lobby .topo #abrir-perfil { grid-column: 2; grid-row: 1; min-height: 2.75rem; padding: 0 var(--espaco); }
   #lobby .topo #sair { grid-column: 3; grid-row: 1; }
   #lobby .topo > a[href="/changelog"] { grid-column: 4; grid-row: 1; font-size: var(--fs-min); }
   #lobby .topo #meta { grid-column: 1 / -1; font-size: var(--fs-min); }
   /* "Aventura em andamento" numa linha fina. */
-  #lobby .pendencias { margin-top: 0.4rem; }
+  #lobby .pendencias { margin-top: var(--espaco-compacto); }
   #lobby #tela-herois, #lobby .herois-fila { margin-top: 0; padding-top: 0; }
-  #lobby .pendencias ul { gap: 0.3rem; }
-  #lobby .pendencias .pendencia { display: flex; align-items: center; gap: 0.6rem; padding: 0.15rem 0.5rem; }
+  #lobby .pendencias ul { gap: var(--espaco-minimo); }
+  #lobby .pendencias .pendencia { display: flex; align-items: center; gap: var(--espaco-grupo); padding: var(--espaco-minimo) var(--espaco-grupo); }
   #lobby .pendencias .pendencia p { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-base); }
-  #lobby .pendencias .pendencia button { flex: none; min-height: 2.75rem; margin: 0; padding: 0 0.8rem; }
+  #lobby .pendencias .pendencia button { flex: none; min-height: 2.75rem; margin: 0; padding: 0 var(--espaco); }
   /* Seus heróis: título, Perfil do herói e "Novo personagem" na mesma linha; cada herói numa linha. */
   #lobby #tela-herois { position: relative; }
-  #lobby .herois-fila { display: grid; grid-template-columns: 1fr auto 4.6rem; align-items: center; column-gap: 0.4rem; }
-  #lobby .herois-fila > h2 { grid-column: 1; margin: 0.4rem 0 0.3rem; font-size: var(--fs-xl); }
+  #lobby .herois-fila { display: grid; grid-template-columns: 1fr auto 4.6rem; align-items: center; column-gap: var(--espaco-compacto); }
+  #lobby .herois-fila > h2 { grid-column: 1; margin: var(--espaco-compacto) 0 var(--espaco-minimo); font-size: var(--fs-xl); }
   #lobby .herois-fila > h2::after { display: none; }
   #lobby .herois-fila > p:has(#abrir-ficha) { grid-column: 2; grid-row: 1; margin: 0; }
-  #lobby .herois-fila #abrir-ficha { min-height: 2.75rem; padding: 0 0.6rem; font-size: var(--fs-xs); }
+  #lobby .herois-fila #abrir-ficha { min-height: 2.75rem; padding: 0 var(--espaco-grupo); font-size: var(--fs-xs); }
   #lobby .herois-fila > :not(h2):not(p:has(#abrir-ficha)) { grid-column: 1 / -1; }
-  #lobby #tela-herois #personagens { gap: 0.4rem; }
+  #lobby #tela-herois #personagens { gap: var(--espaco-compacto); }
   #lobby #tela-herois #personagens > .card-personagem { flex: 0 0 100%; box-sizing: border-box; }
   #lobby #tela-herois #personagens:has(> .card-personagem + .card-personagem) > .card-personagem { flex-basis: 88%; }
   #lobby .card-personagem .ficha-classe { display: none; }
-  #lobby .card-personagem { grid-template-columns: 2rem minmax(0, 1fr) auto; column-gap: 0.6rem; align-items: center; padding: 0.15rem 0.5rem; }
+  #lobby .card-personagem { grid-template-columns: 2rem minmax(0, 1fr) auto; column-gap: var(--espaco-grupo); align-items: center; padding: var(--espaco-minimo) var(--espaco-grupo); }
   #lobby .card-personagem > .retrato-cartao { grid-column: 1; grid-row: 1; width: 2rem; margin: 0; }
-  #lobby .card-personagem > .ficha-info { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; min-width: 0; }
+  #lobby .card-personagem > .ficha-info { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espaco-grupo); min-width: 0; }
   #lobby .card-personagem > .ficha-acoes { grid-column: 3; grid-row: 1; margin: 0; }
   #lobby .card-personagem h3 { margin: 0; padding-right: 0; font-size: var(--fs-lg); }
   #lobby .card-personagem .ficha-nome { min-height: 2.75rem; }
   #lobby .card-personagem .ficha-info p, #lobby .card-personagem .ficha-vida { display: block; margin: 0; font-size: var(--fs-sm); }
   #lobby .card-personagem .ficha-vida .barra-vida { display: none; }
-  #lobby .card-personagem .ficha-acoes button { margin: 0; min-height: 2.75rem; padding: 0 0.8rem; }
-  #lobby #hub { position: static; margin-top: 0.4rem; padding-top: 0; border-top: 0; }
+  #lobby .card-personagem .ficha-acoes button { margin: 0; min-height: 2.75rem; padding: 0 var(--espaco); }
+  #lobby #hub { position: static; margin-top: var(--espaco-compacto); padding-top: 0; border-top: 0; }
   /* Mochila em duas colunas: boneco ~40% à esquerda, os 9 espaços em 3x3 à direita. */
-  #cidade-inventario .inv-arranjo { margin-top: 0.25rem; }
+  #cidade-inventario .inv-arranjo { margin-top: var(--espaco-minimo); }
   #lobby #hub > .hub-barra :is([role="tab"], .hub-barra-acao) { min-height: 2.75rem; padding-top: 0; padding-bottom: 0; }
   #lobby #hub-painel-mochila { padding-top: 0; margin-top: 0; }
-  #cidade-inventario .inv-palco[data-boneco="pe"] { grid-template-columns: minmax(0, 40fr) repeat(3, minmax(0, 20fr)); gap: 0.35rem; align-items: start; padding: 0.4rem; }
+  #cidade-inventario .inv-palco[data-boneco="pe"] { grid-template-columns: minmax(0, 40fr) repeat(3, minmax(0, 20fr)); gap: var(--espaco-compacto); align-items: start; padding: var(--espaco-compacto); }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-coluna { display: contents; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-centro { grid-column: 1; grid-row: 1 / span 3; order: 0; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-vitrine { width: 100%; max-width: 100%; }
-  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { min-height: 2.75rem; padding: 0.2rem 0.1rem; }
+  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { min-height: 2.75rem; padding: var(--espaco-minimo) 0.1rem; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco img { width: 2.25rem; height: 2.25rem; }
-  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-ampliar { margin-top: 0.3rem; min-height: 2.75rem; padding: 0 0.6rem; }
+  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-ampliar { margin-top: var(--espaco-minimo); min-height: 2.75rem; padding: 0 var(--espaco-grupo); }
   #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] { grid-template-columns: minmax(0, 1fr); }
   #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-coluna { display: grid; }
   #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-centro { grid-row: auto; }
@@ -3664,13 +3664,13 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 
 /* Caído a 0 PV: a próxima ação possível fica acima do campo de ação, com o atalho para abandonar. */
 #jogo .aviso-caido {
-  margin: 0 0 0.6rem; padding: 0.55rem 0.7rem;
+  margin: 0 0 var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco);
   border-left: 3px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 8%, transparent);
 }
 #jogo .aviso-caido[hidden] { display: none; }
-#jogo .aviso-caido-texto { margin: 0 0 0.45rem; line-height: 1.45; color: var(--tinta); }
+#jogo .aviso-caido-texto { margin: 0 0 var(--espaco-grupo); line-height: 1.45; color: var(--tinta); }
 #jogo .aviso-caido button { min-height: 2.75rem; }
-#jogo .fim-missao-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#jogo .fim-missao-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); }
 #jogo .fim-missao-acoes > button[hidden] { display: none; }
 
 /* Login: botões flutuantes da comunidade (Discord e grupo VIP do WhatsApp), no canto inferior direito.
@@ -3679,13 +3679,13 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 #auth .auth-comunidade {
   position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40;
   left: max(1rem, env(safe-area-inset-left));
-  display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: center; gap: 0.5rem;
+  display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: center; gap: var(--espaco-grupo);
   pointer-events: none;
 }
 #auth .auth-grupo-flutuante {
   pointer-events: auto;
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  box-sizing: border-box; min-height: 3rem; padding: 0.45rem 1.1rem 0.45rem 0.85rem; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: var(--espaco-grupo);
+  box-sizing: border-box; min-height: 3rem; padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo) var(--espaco); border-radius: 999px;
   background: var(--fixo-verde); color: #fff; border: 1px solid var(--fixo-verde);
   box-shadow: inset 0 0 0 2px var(--fixo-verde), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35);
   font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0.06em; text-decoration: none;
