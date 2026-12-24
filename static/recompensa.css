@@ -29,8 +29,10 @@
 .rec-eco { margin-top: 0.6rem; font-style: italic; }
 .rec-eco p { margin: 0.2rem 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .rec-item { animation: rec-entra 420ms cubic-bezier(.2, 1.2, .4, 1) both; }
-  .rec-item:is([data-raridade="epico"], [data-raridade="lendario"], [data-raridade="mitico"]) { animation-duration: 700ms; }
+  /* F4e: item comum e raro saem em toda missão, é UI comum: sem mola. Épico ou maior e a subida de nível são
+     cerimônia: a mola fica só neles. */
+  .rec-item { animation: rec-entra 420ms ease-out both; }
+  .rec-item:is([data-raridade="epico"], [data-raridade="lendario"], [data-raridade="mitico"]) { animation-duration: 700ms; animation-timing-function: cubic-bezier(.2, 1.2, .4, 1); }
   .rec-nivel { animation: rec-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
 }
 @keyframes rec-entra { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }

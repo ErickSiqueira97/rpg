@@ -223,8 +223,9 @@
 .mesa-destaque[data-lado="inimigo"][data-tom="critico"] .mesa-destaque-selo { background: none; color: #f0c66b; }
 .mesa-destaque-dano { font: 600 var(--fs-md)/1.2 Georgia, serif; color: #ffb3a6; }
 @media (prefers-reduced-motion: no-preference) {
-  /* Um pulso só (entra, cresce um pouco, assenta): 0,7 s, um flash, sem piscar. */
-  .mesa-destaque { animation: mesa-destaque-entra 700ms cubic-bezier(.2, 1.3, .4, 1) both; }
+  /* Um pulso só (entra, cresce um pouco, assenta): 0,7 s, um flash, sem piscar. F4e: sai em toda rolagem, é UI comum,
+     então desacelera sem mola (o "cresce um pouco" fica no keyframe). */
+  .mesa-destaque { animation: mesa-destaque-entra 700ms ease-out both; }
 }
 @keyframes mesa-destaque-entra {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 color-mix(in srgb, var(--tom, #e9c97b) 0%, transparent); }
@@ -341,6 +342,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   .mesa-dados[data-momento="critico"]::after { animation: mesa-clarao 900ms ease-out both; }
   .mesa-dados[data-momento="falha"] { animation: mesa-tremor-falha 240ms ease-out both; }
   .mesa-dados[data-momento="falha"]::after { animation: mesa-escurecer 500ms ease-out both; }
+  /* F4e: o 20 natural é cerimônia, a mola fica. */
   .mesa-destaque[data-momento="critico"] .mesa-destaque-momento { animation: mesa-momento-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
 }
 @keyframes mesa-tremor-critico {

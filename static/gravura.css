@@ -2458,7 +2458,8 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .mesa-placar-dano { font: 600 var(--fs-base)/1 var(--texto, serif); color: var(--carmim, var(--fixo-carmim)); }
 .mesa-placar-conta { font-size: var(--fs-min); color: var(--sepia, var(--fixo-sepia)); font-weight: 400; }
 @media (prefers-reduced-motion: no-preference) {
-  .mesa-placar-selo { animation: carimbo 420ms cubic-bezier(.2, 1.4, .4, 1) both; }
+  /* F4e: o selo sai em toda rolagem, é UI comum: assenta sem mola. */
+  .mesa-placar-selo { animation: carimbo 420ms ease-out both; }
   /* Um único brilho ao aparecer (bem abaixo de 3 flashes por segundo). */
   .mesa-jogo-resumo:has(.mesa-placar) { animation: placar-brilho 900ms ease-out both; }
 }
@@ -2499,7 +2500,9 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px rgb(0 0 0 / 30%); }
 .celebracao-selo[data-tipo="nivel"] strong { color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) {
-  .celebracao-selo { animation: carimbo 480ms cubic-bezier(.2, 1.4, .4, 1) both, celebracao-sai 400ms ease-in 2.4s forwards; }
+  /* F4e: a mola fica só na cerimônia (subir de nível e 20 natural); compra e Diamantes assentam sem mola. */
+  .celebracao-selo { animation: carimbo 480ms ease-out both, celebracao-sai 400ms ease-in 2.4s forwards; }
+  .celebracao-selo:is([data-tipo="nivel"], [data-tipo="critico"]) { animation-timing-function: cubic-bezier(.2, 1.4, .4, 1), ease-in; }
 }
 @keyframes celebracao-sai { to { opacity: 0; transform: translateY(-0.5rem); } }
 
