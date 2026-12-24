@@ -99,11 +99,6 @@
   // linha(mesa) no detalhe (convite com a escolha do herói, entrar, rever) e abandonar(mesa) no cartão.
   async function carregar() {
     const dados = await api("/api/grupos").catch((erro) => { chegou("mesas", true); throw erro; });
-    const discord = $("#grupo-discord");
-    discord.replaceChildren();
-    const b = botaoDiscord(dados.discordUrl);
-    if (b) discord.append(el("p", { className: "muted", textContent: "Joguem juntos na call: o mestre narra aqui e vocês conversam lá." }), b);
-    discord.hidden = !b;
     const mesas = dados.mesas || [];
     const espera = (m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada);
     const pendentes = mesas.filter((m) => m.estado !== "encerrado" && espera(m)).length;
