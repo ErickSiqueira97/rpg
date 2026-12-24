@@ -1,90 +1,122 @@
-# RESUMO — F3 (tokens): arvore.css na escala de espaço (cartão 108)
+# RESUMO — F3 (tokens): `ux.css`, bloco 1 de 3 (cartão 108)
 
-Branch local `caju/f3-arvore-css` (worktree `rpg-f3-conta2-arvore`, conta 2), base `018e4621` (main pós-#495).
-**Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-f3-tokens-arvore.md`.
-Provas (persistentes): `~/workspace/orquestracao-claude/f3-arvore-provas/`.
+Branch local `caju/f3-ux-css` (worktree `rpg-f3-conta2-ux`, conta 2), base `a6a274d6` (main pós-#501).
+**Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-f3-tokens-ux-bloco1.md`.
+Provas (persistentes): `~/workspace/orquestracao-claude/f3-ux-provas/`.
 
-Commits: `2d108a00` (doc da fase) · `8552db71` (a migração, só `static/arvore.css`) · checkpoint e este RESUMO.
+Commits (um por seção): `4a2c3563` doc da fase · `1479435e` topo + UX-1 (missão) · `43dbc40d` UX-2 (criação) ·
+`7588e053` UX-3 (saguão e hub) · `ce18099c` UX-4 (telas secundárias) · checkpoints e este RESUMO. Só `static/ux.css` muda
+(+ o doc da fase e este arquivo).
 
-## Resultado
+## Mapa de blocos
 
-stylelint (config da auditoria, `stylelint-tokens.config.cjs`): **50 → 29 avisos**.
+Medição de hoje na base (stylelint, `stylelint-tokens.config.cjs`): **656** avisos = 569 espaço, 73 raio, 10 cor, 4 fonte
+(o plano media 659 = 572/73/10/4; as F4 tiraram 3 de espaço).
 
-| Categoria | Antes | Depois | O que aconteceu |
-|---|--:|--:|---|
-| Espaço | 28 | 7 | 22 declarações migradas; 7 restantes listadas abaixo (4 literais de propósito + 3 falsos positivos da F3.1) |
-| Cor | 11 | 11 | Nada muda: cores das Vias (D4, decisão do Erick) e `color-mix()` só de `var()` |
-| Raio | 3 | 3 | Nada muda: `999px` ×2 (pílula, sem token; o mesmo de #493) e `50%` (falso positivo F3.1) |
-| Fonte | 8 | 8 | Nada muda: `px` dos `<text>` do SVG (unidade do mundo da teia, escala com o zoom; exceção da F6) |
+| Bloco | Seções (ordem do arquivo) | Linhas | Antes | Depois | Estado |
+|---|---|---|--:|--:|---|
+| **1** | topo (mesa espelho, menu ⋯, diálogos), **UX-1** missão, **UX-2** criação, **UX-3** saguão e hub, **UX-4** secundárias (login, rodapé SRD, Aparência, Loja, Runas, Perfil, Ficha da aventura, Changelog, Privacidade) | 1–901 | 233 (210 espaço, 21 raio, 2 fonte) | **45** (24 espaço, 19 raio, 2 fonte) | **feito** |
+| 2 | UX-5 celular, D1, D2, D3, C1 Bestiário, UX5-01, UX5-02, UX5-03, UX5-04 | 902–1936 | 210 (168 espaço, 36 raio, 5 cor, 1 fonte) | — | a fazer |
+| 3 | UX5-05, UX5-06, retestes de 10/12 e do staging, Aparência em abas, Fase 4.1 (Aventuras), Heróis e Técnicas, F4g | 1937–fim | 213 (191 espaço, 16 raio, 5 cor, 1 fonte) | — | a fazer |
 
-A medição do plano dizia 49 (32/4/6/7); a de hoje, na main pós-#433/#464/#494/#495, dá 50 (28/3/11/8).
+**Global: 656 → 468.** Os 10 valores de cor medidos estão todos nos blocos 2 (5) e 3 (5): nenhum no bloco 1.
+As linhas não mudaram de número (a migração troca valor dentro da linha), então os intervalos valem para a próxima conta.
 
-## Trocas de espaço (passo mais próximo da escala F3.0)
+## Trocas do bloco 1, por categoria
 
-| Linha | Seletor | Antes | Depois | Desvio |
-|--:|---|---|---|---|
-| 50 | `.arv-cabeca` | `gap: 0.2rem 0.75rem; padding: 0.15rem 0.5rem` | `minimo espaco` / `minimo grupo` | gap +0,8 px; padding vertical **+1,6 px** |
-| 53 | `.arv-cabeca .tec-voltar` | `padding: 0 0.3rem 0 0` | `0 minimo 0 0` | −0,8 px |
-| 58 | `.arv-numeros` | `gap: 0.75rem` | `espaco` | 0 |
-| 64 | `.arv-refazer/.arv-acender/.arv-via-voltar` | `padding: 0 0.8rem` | `0 espaco` | −0,8 px |
-| 73 | `.arv-aviso` | `padding: 0.6rem calc(var(--toque) + 1rem)` | `grupo calc(...)` | −1,6 px vertical |
-| 78 | `.arv-numeros` (≤26rem) | `gap: 0.4rem` | `compacto` | −0,4 px |
-| 91 | `.arv-zooms` | `gap: 0.35rem` | `compacto` | +0,4 px |
-| 193 | `.arv-dons-botao` | `gap: 0.45rem; padding: 0 0.9rem` | `grupo` / `0 amplo` | +0,8 / +1,6 px |
-| 196 | `.arv-dons-botao b` | `padding: 0.05rem 0.35rem` | `0.05rem compacto` | +0,4 px (0,05 fica) |
-| 241 | `.arv-papel` | `gap: 0.5rem; padding: 0.9rem 1rem 1rem` | `grupo` / `amplo amplo amplo` | topo +1,6 px |
-| 259 | `.arv-carta-topo` | `gap: 0.7rem` | `espaco` | +0,8 px |
-| 276 | `.arv-carta-numeros` | `gap: 0.2rem 1rem` | `minimo amplo` | +0,8 px |
-| 279 | `.arv-carta-numeros div` | `gap: 0.3rem` | `minimo` | −0,8 px |
-| 280 | `.arv-faltas` | `gap: 0.25rem` | `minimo` | 0 |
-| 281 | `.arv-faltas li` | `gap: 0.4rem` | `compacto` | −0,4 px |
-| 282 | `.arv-faltas b` | `padding-top: 0.15rem` | `minimo` | +1,6 px |
-| 288 | `.arv-via-sobre` | `gap: 0.45rem` | `grupo` | +0,8 px |
-| 293 | `.arv-dons-lista` | `gap: 0.9rem` | `amplo` | +1,6 px |
-| 294 | `.arv-dom-item` | `gap: 0.3rem` | `minimo` | −0,8 px |
-| 302 | `.arv-carta-acoes` | `gap: 0.5rem` | `grupo` | 0 |
-| 324 | `[data-arvore-cheia] .arv-cabeca` | `max(0.15rem, env(...))`, `max(0.5rem, env(...))`, `0.15rem` | `max(var(--espaco-minimo), env(...))`, `max(var(--espaco-grupo), env(...))`, `minimo` | igual à linha 50 (é ela na vista cheia) |
-| 328 | `[data-arvore-cheia] .arv-fechar` | `margin: 0 -0.25rem 0 0` | `0 calc(-1 * var(--espaco-minimo)) 0 0` | 0 |
+**Espaço: 196 declarações, 258 valores** (topo+UX-1 53/74, UX-2 68/86, UX-3 25/37, UX-4 50/61), passo mais perto:
 
-0,3 → mínimo e 0,4/0,35 → compacto, 0,45 → grupo, 0,15 → mínimo, 0,9 → amplo: os mesmos arredondamentos de #492/#493.
+| De → para | Valores | Desvio |
+|---|--:|--:|
+| 0,25rem → `--espaco-minimo` | 20 | 0 |
+| 0,2rem / 0,15rem / 0,3rem → `--espaco-minimo` | 20 / 9 / 8 | +0,8 / +1,6 / −0,8 px |
+| 0,35rem / 0,4rem → `--espaco-compacto` | 20 / 33 | +0,4 / −0,4 px |
+| 0,5rem → `--espaco-grupo` | 26 | 0 |
+| 0,45 / 0,55 / 0,6rem → `--espaco-grupo` | 8 / 4 / 26 | +0,8 / −0,8 / −1,6 px |
+| 0,75rem → `--espaco` | 14 | 0 |
+| 0,65 / 0,7 / 0,8 / 0,85rem → `--espaco` | 2 / 10 / 11 / 3 | +1,6 / +0,8 / −0,8 / −1,6 px |
+| 1rem → `--espaco-amplo` | 27 | 0 |
+| 0,9 / 1,15 / 1,2rem → `--espaco-amplo` | 5 / 1 / 2 | +1,6 / −2,4 / −3,2 px |
+| 1,5rem → `--espaco-largo` | 7 | 0 |
+| 1,4rem → `--espaco-largo` | 2 | +1,6 px |
 
-## Literais que ficam (com motivo)
+Negativos viraram `calc(-1 * var(--token))` (l. 211, 281, 414, 595). Dentro de `calc(… + env(safe-area-inset-bottom))`
+sem `var()` o literal também migrou (l. 171, 272, 316), como no #500. Tabela linha a linha: `f3-ux-provas/plano-sec{1..4}.txt`
+(saída do `ferramentas/migrar.py`).
 
-- `padding-block: 0.3em` (l. 57): em `em`, falso positivo F3.1; é a correção ARV2 (acento do "Á" dentro da caixa).
-- `padding: 0.05rem …` (l. 196), `margin: 0.1rem 0 0` (l. 267), `gap: 0.1rem` (l. 289): abaixo de 0,15rem, ajuste fino livre pela F3.0.
-- `calc(var(--toque) + 1rem)` (l. 73), `max(var(--espaco-minimo), env(...))` (l. 324), `calc(-1 * var(--espaco-minimo))` (l. 328): `var()` dentro de função, falso positivo F3.1 (o portão ainda não foi ajustado). O `1rem` do `calc` da l. 73 ficou como estava (regra da frente: `var()` em `calc()` não muda).
-- Posições (`top/left/right/bottom` 0,5–0,6rem, `--rolo`) não são medidas pelo portão e ficaram fora, como nas outras frentes.
-- **Cores das Vias e as `color-mix()` (11): intocadas (D4).** Nenhuma cor mudou: 0 diferenças em `color`/`fill`/`stroke` nos estilos computados.
+**Raio: 2.** `.tj-mapa` (l. 291) e `.tj-tecnica` (l. 294): `0.5rem` → `var(--botao-raio)` (o mesmo valor; desvio 0).
+**Fonte: 0** (os 2 avisos são falso positivo, abaixo). **Cor: 0** (nenhum dos 10 está neste bloco).
+
+## Literais que ficaram no bloco 1 (45 avisos), com motivo
+
+- **Falso positivo F3.1, o portão ainda não aceita `var()` dentro de função (7):** l. 171, 272, 316 (`calc(var(--espaco-…) + env(…))`)
+  e l. 211, 281, 414, 595 (`calc(-1 * var(--espaco-…))`). Já estão no token.
+- **Literal fixado por teste (3), não mexi no teste (precedente do #499):** l. 121 `margin: 0 0 0.4rem; padding: 0.35rem 0`
+  (`test_mesa_espelho_topo.py`), l. 782 `gap: 0.5rem` da `.aparencia-painel` (`test_ux4_secundarias.py`). Podem migrar num
+  PR que atualize esses testes junto.
+- **Acima de 1,5rem (5):** l. 21 `padding-bottom: 3rem`, l. 55 e 834 `padding-right: 2.75rem` (= altura do "×"; candidato a
+  `var(--toque)`, mas isso é troca semântica, fora da regra), l. 633 `padding: 1.6rem`, l. 883 `gap: 2rem`.
+- **Equidistantes de 1 e 1,5rem (3):** l. 257 `1.25rem` (o resto da declaração migrou), l. 361 `gap: 1.25rem`, l. 579 `padding-top: 1.25rem`.
+- **Abaixo de 0,15rem (5):** l. 298 `0.1rem`, 355, 385, 464, 578 `0.1rem` (ajuste fino livre pela F3.0).
+- **px ≠ 16 (1):** l. 832 `margin: -1px` (encosto do sublinhado da aba).
+- **Raio (19):** `50%` ×9 (círculo, falso positivo F3.1) e `999px` ×10 (pílula). Conferi: não existe token de pílula
+  em `styles.css` (só `--botao-raio` e `--cartao-raio`); o `rankings.css` tem `.rk-pilula` mas sem token. Nada duplicado.
+- **Fonte (2):** l. 93 `clamp(1.1rem, 1.2rem + 0.6vw, 1.7rem)` e l. 421 `0.9em` (falsos positivos F3.1). Nenhum
+  `font-family` literal no bloco.
+- `var(--respiro, 1rem)` (l. 869, 890, 892, 897): fallback de token, o portão não acusa; ficou.
+
+Intocado de propósito: F4b (`text-wrap`), F4c (foco sem shift), F4d (`.carta-status`), F4e (ponto `.ao-vivo`), F4f (faixa do
+rank), F4g (bloco de leitura no fim) — todos fora das linhas trocadas ou sem valor de espaço.
 
 ## Provas
 
-- **Estilos computados** (`comparar.py`, `comparacao.txt`): 15 vistas (3 telas × teia, carta acesa, carta bloqueada, dons, painel da Via), vista cheia nas 3, 42.702 nós, 640.530 propriedades. **371 mudaram, todas de espaço e todas as previstas na tabela** (≤ 1,6 px cada); 0 em cor, fonte e raio.
-- **Prints** antes/depois/lado a lado em `antes/`, `depois/`, `lado-a-lado/` (360×640, 412×892, 1366×768). Nada corta, quebra linha diferente ou sai da tela.
-- **Por que todo pixel da teia muda:** a faixa de cima passa de 48,8 para 52 px (padding 0,15 → 0,25rem, +1,6 px em cima e embaixo; o conteúdo já tem a altura do toque, 44 px). O palco fica 3,2 px mais baixo e o SVG reescala. Diferença visual pequena e explicada; é o caso "0,15 → 0,25" que a proposta da escala já marcou como risco.
-- **pytest focado** (Árvore, estáticos, CSP, peso): `tests/test_arvore*.py test_cota_estaticos.py test_csp_cartao.py test_csp_estilo.py test_peso_do_front.py test_contratos_contrapeso.py` → **246 passed**.
-- **Checadores de tela** (servidor falso, banco novo, semente nova por rodada), ramo × base `018e4621`:
+- **stylelint** (`stylelint-antes.json` → `stylelint-depois.json`, contagem por bloco em `ferramentas/contar.py`):
+  global 656 → 468; bloco 1 233 → 45; blocos 2 e 3 iguais (210 e 213).
+- **Estilos computados e prints** (`ferramentas/capturar.mjs`, servidor falso porta 8841, Chrome headless do pw-avr):
+  17 telas do bloco 1 — acesso (entrar e criar conta), changelog, privacidade, saguão/Heróis, Aventuras, Loja, Aparência,
+  Perfil, criação etapas I, II, IV e V (conta sem herói), missão, folha da missão (só celular), Ficha da aventura, mapa em
+  tela cheia — × 360×640, 412×892, 1366×768 = **50 vistas**. Na mesma página e no mesmo estado, troca só o `<link>` do
+  ux.css: A (base) → B (ramo) → A' (base de novo). **50/50 estáveis (A = A')**; 17.699 nós; **1.868 propriedades
+  diferentes, todas de padding/margin/gap e todas do arredondamento da tabela acima (≤ 3,2 px)**; **0 em cor, fonte,
+  família e raio**; nenhuma página rola de lado (A e B). `comparacao.txt`; prints em `antes/`, `depois/`, `lado-a-lado/`.
+  A maior diferença visível: `.auth-comunidade` sobe 3,2 px (margem 1,2 → 1rem) no login.
+- **pytest**: os 68 arquivos de `tests/` que leem CSS (`test_ux1…ux5*`, `test_design_d1–d3`, `test_mesa_espelho_topo`,
+  `test_peso_do_front`, `test_csp_estilo`, `test_paleta_fixa`, `test_cota_estaticos`, …): **751 passed** (`pytest-css.log`).
+- **Checadores de tela** (ramo × base, mesmo script, servidor falso de cada um): ver tabela abaixo.
+- **Peso**: primeira tela (método de `test_peso_do_front`, minificado + gzip) **243.549 → 243.611 B (+62 B)**; ux.css
+  30.329 → 30.392 B. Teto 240 KB (= 245.760 B) segue respeitado. Ver divergência 1.
 
-| Checador | Ramo | Base |
-|---|---|---|
-| `checar-arvore` | 93 OK, 0 falha | 11 OK, **4 falhas** (instável: teia não pronta em 360×640) |
-| `checar-arvore-centro` | 19 OK | 19 OK |
-| `checar-arvore-responsiva` | 516/517 na 1ª; **517/517 em mais duas rodadas** | 517/517 |
-| `checar-arvore-sem-via` | 26 OK | 26 OK |
+  Passo 4 (rodada focada de novo, sobre o head `127c8900`): os 42 arquivos `test_ux*` + os que leem `ux.css` +
+  `test_csp_estilo` + `test_peso_do_front` + os de estáticos: **342 passed** (`pytest-p4.log`, lista em `logs/pytest-p4-arquivos.txt`).
 
-  As falhas únicas (1 no ramo, 4 na base) não se repetem e trocam de lado: a da responsiva foi "4/10 emblemas"
-  (o `data-emblema` só aparece quando a imagem da Via carrega). Nenhuma toca espaço.
-- **Peso:** primeira tela inalterada (o `arvore.css` só baixa quando a teia abre; `test_peso_do_front` verde). O
-  próprio `arvore.css` servido minificado: 22.405 → 22.837 B (+432), gzip 4.535 → 4.560 B (**+25 B**).
+| Checador (`scripts/ux/`) | Telas do bloco 1 | Ramo | Base `a6a274d6` | Leitura |
+|---|---|---|---|---|
+| `checar-criacao` | UX-2 | 104 OK, 0 falha | 104 OK, 0 falha | igual |
+| `checar-herois-tecnicas` | UX-3 (saguão/Heróis) | 108 OK, 0 falha | 108 OK, 0 falha | igual |
+| `checar-ci` | topo, mesa, UX-1 | 199 OK, 0 falha | — | verde |
+| `checar-aventuras` | UX-3 (Aventuras, mesa) | 286 OK, 0 falha | — | verde |
+| `checar-secundarias` | UX-4 | 90 OK, 1 falha | 90 OK, 1 falha | **mesma falha nos dois**: "768x1024 aparência: abre pelo menu da conta e não cobre o avatar nem a aba Loja" → já existia |
+| `checar-jogo` | UX-1 (missão) | 2 OK, 1 falha + para | 2 OK, 1 falha + para | **igual nos dois**: "card do próximo objetivo tem 'Seguir para cá'" e o diálogo do termo (`dialog.termo`) cobre o `.mp-expandir` → o checador não aceita o termo, já existia |
+| `checar-saguao` | UX-3 | 1 OK e para | 1 OK e para | **igual nos dois**: `null.click` na l. 42 (seletor que não existe mais) → já existia |
+
+Servidor falso de cada lado (`RPG_LLM_FAKE=1`, `CADASTRO_MAX_POR_IP=100`, banco e `TMPDIR` em `f3-ux-provas/`), Chrome
+headless padrão do Playwright (pw-avr). Logs em `checadores-ramo/` e `checadores-base/` (a 1ª rodada, que caiu com a sessão,
+em `rodada1/`); resumo em `logs/p4-{ramo,base}.txt` e `logs/checadores-{ramo,base}.txt`. Na 1ª tentativa do passo 4,
+secundárias e jogo estouraram `goto` de 6 s nos dois lados porque o pytest rodava junto; repeti sem concorrência. O
+`semear.py` reusa a conta `ux_jogador1` e quebra (`KeyError: 'id'`) no 2º uso do mesmo banco; semeei com conta nova
+(`ux_p4_ramo`/`ux_p4_base`). **Nada que o ramo faz falhar e a base não.** `ci` e `aventuras` não foram repetidos na base
+porque já passaram limpos no ramo.
 
 ## Divergências (nomeadas)
 
-1. **O peso do arquivo sobe +25 B gzip.** `var(--espaco-compacto)` é mais longo que `0.35rem`; não há como migrar para
-   token e encolher o texto. A primeira tela não muda. As frentes #492/#493 tiveram o mesmo efeito.
-2. **A faixa de controles fica 3,2 px mais alta** (48,8 → 52 px), na faixa que o QA do Erick pediu "fina" (22/12).
-   Segue a regra da escala (0,15 → mínimo, como no #492). Se a mesa preferir a faixa como era, é uma exceção
-   documentada de uma linha (l. 50 e l. 324 de volta a 0,15rem) — não mexi sem a decisão.
-3. **Contagem diferente do plano** (50 hoje × 49 no plano; 28 de espaço × 32): o arquivo mudou com #433/#464/ARV1/ARV2.
-4. **Pin `?v=6` do `arvore.css` não subiu:** o servidor troca o `?v=` pelo hash do conteúdo, e
-   `test_arvore_cor_sangue` fixa o `?v=6`.
-5. **Ambiente:** a 1ª rodada dos checadores caiu com o `/tmp` (tmpfs de 512 MB, compartilhado) cheio. Refiz tudo
-   com banco, worktree da base e TMPDIR em `f3-arvore-provas/`; só os números dessa segunda rodada valem.
+1. **O peso da primeira tela sobe 62 B (gzip).** A ordem pedia "não sobe". `var(--espaco-compacto)` é mais longo que
+   `0.35rem` por natureza, e o ux.css está na primeira tela; não há como migrar 258 valores sem crescer. Mesma situação do
+   #489 (+24 B). Folga até o teto: ~2,1 KB.
+2. **3 literais fixados por teste ficaram** (l. 121 ×2, l. 782). Mudar os testes seria outra frente; seguir o #499.
+3. **`0.5rem` de cartão → `--botao-raio`** (l. 291, 294): é o único token com o mesmo valor; o `--cartao-raio` (0,6rem)
+   mudaria o desenho em 1,6 px. A mesa pode preferir `--cartao-raio` pela semântica.
+4. **Desvios maiores que 1,6 px** (o passo mais perto manda): 1,15rem → amplo (−2,4 px, botão "Agir" no computador,
+   l. 208) e 1,2rem → amplo (−3,2 px: `#jogo .diario-linha` l. 238 e `.auth-comunidade`).
+5. A medição de hoje (656) difere da do plano (659) em 3 avisos de espaço que as F4 já tiraram.
+6. **Três checadores não dão verde nem na base** (`secundarias` 1 falha, `jogo` e `saguao` param no meio). O defeito está
+   no checador ou na tela de antes, não neste PR. Não mexi neles: consertar é outra frente.

@@ -34,5 +34,9 @@ Sem push e sem PR: a mesa publica. Provas: `~/workspace/orquestracao-claude/f3-u
   `<link>` do ux.css): todas estáveis, 17.699 nós, 1.868 propriedades diferentes, todas de espaço e todas do
   arredondamento previsto (≤ 3,2 px); 0 em cor, fonte e raio; nada vaza. `f3-ux-provas/comparacao.txt`, `antes/`,
   `depois/`, `lado-a-lado/`.
-- [ ] Passo 4 — pytest focado + checadores das telas tocadas + peso.
-- [ ] Passo 5 — `RESUMO.md`.
+- [x] Passo 4 — pytest focado 342 passed (42 arquivos, `pytest-p4.log`). Checadores ramo × base: criação 104/0 = 104/0,
+  heróis-técnicas 108/0 = 108/0, ci 199/0, aventuras 286/0; secundárias (1 falha 768 aparência), jogo (termo cobre o mapa)
+  e saguão (`null.click`) falham **igual na base** → já existiam. Peso da primeira tela 243.549 → 243.611 B (+62 B, teto
+  245.760): divergência nomeada no RESUMO.
+- [x] Passo 5 — `RESUMO.md` final (mapa de blocos, trocas, literais, provas, divergências). Bloco 1 encerrado; blocos 2 e 3
+  ficam para os próximos PRs.
