@@ -1341,7 +1341,7 @@ body > .barra-superior .aparencia > summary::before {
   #lobby .carrossel-seta { top: auto; bottom: 0; box-shadow: none; }
   #lobby .carrossel-anterior { left: 0; }
   #lobby .carrossel-proxima { right: 0; }
-  #lobby .carrossel-bolinhas { min-height: var(--toque); margin-top: 0.25rem; padding-inline: calc(var(--toque) + 0.25rem); }
+  #lobby .carrossel-bolinhas { min-height: var(--toque); margin-top: var(--espaco-minimo); padding-inline: calc(var(--toque) + 0.25rem); }
 }
 @media (min-width: 48rem) {
   #lobby .carrossel-seta { top: 50%; transform: translateY(-50%); }
@@ -1359,7 +1359,7 @@ body > .barra-superior .aparencia > summary::before {
 }
 
 /* Ranqueada: cinco losangos iguais, com o mesmo vão; números na linha de base (EB Garamond). */
-#lobby .placa-ranqueada .gemas { display: flex; gap: 0.95rem; align-items: center; margin: 0.35rem 0 0.45rem 0.15rem; letter-spacing: 0; font-size: 0; }
+#lobby .placa-ranqueada .gemas { display: flex; gap: var(--espaco-amplo); align-items: center; margin: var(--espaco-compacto) 0 var(--espaco-grupo) var(--espaco-minimo); letter-spacing: 0; font-size: 0; }
 #lobby .placa-ranqueada .gema {
   flex: none; width: 0.85rem; height: 0.85rem; transform: rotate(45deg);
   border: 1.5px solid var(--ouro-texto, var(--ouro)); background: transparent;
@@ -1372,7 +1372,7 @@ body > .barra-superior .aparencia > summary::before {
 #lobby .busca-linha > :is(input, button) { box-sizing: border-box; min-height: var(--botao-altura); height: var(--botao-altura); margin: 0; }
 
 /* Perfil: sublinhado da aba na largura do texto; barra de conquista na largura do cartão, com o "1/5" no eixo dela. */
-#perfil-dialog .perfil-abas { gap: 1.5rem; }
+#perfil-dialog .perfil-abas { gap: var(--espaco-largo); }
 #perfil-dialog .perfil-abas [role=tab] { padding: 0; }
 .perfil .medalha-progresso { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-grupo); }
 .perfil .medalha-progresso .medalha-barra { margin: 0; }
@@ -1385,7 +1385,7 @@ body > .barra-superior .aparencia > summary::before {
 }
 :is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)), :is(#jogo, #grupo-mesa) .topo .jogo-menu > summary {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-  min-width: var(--toque); min-height: var(--botao-altura); height: var(--botao-altura); margin: 0; padding: 0 0.6rem;
+  min-width: var(--toque); min-height: var(--botao-altura); height: var(--botao-altura); margin: 0; padding: 0 var(--espaco-grupo);
   border: 1px solid var(--carmim); border-radius: var(--botao-raio); background: transparent; color: var(--carmim);
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
   font: 400 var(--fs-base)/1 var(--titulo); letter-spacing: 0.04em;
@@ -1404,10 +1404,10 @@ body > .barra-superior .aparencia > summary::before {
 
 /* Mapa, Missão, Mochila e Diário: quatro colunas iguais; o selo fica no canto e não empurra o rótulo. */
 @media (max-width: 59.99rem) {
-  .tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--espaco-grupo); overflow: visible; padding-top: 0.35rem; }
-  .tela-jogo .jogo-folha-botao { position: relative; min-width: 0; padding: 0.3rem 0.2rem; }
+  .tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--espaco-grupo); overflow: visible; padding-top: var(--espaco-compacto); }
+  .tela-jogo .jogo-folha-botao { position: relative; min-width: 0; padding: var(--espaco-minimo) var(--espaco-minimo); }
   .tela-jogo .jogo-folha-contador:not(:empty) {
-    position: absolute; top: -0.5rem; right: -0.3rem; z-index: 1; margin: 0; padding: 0 0.35rem; line-height: 1.35;
+    position: absolute; top: -0.5rem; right: -0.3rem; z-index: 1; margin: 0; padding: 0 var(--espaco-compacto); line-height: 1.35;
     box-shadow: 0 0 0 2px var(--papel);
   }
 }
@@ -1431,11 +1431,11 @@ body > .barra-superior .aparencia > summary::before {
 #jogo .mesa-jogo-controles { justify-content: center; text-align: center; }
 
 /* Campo de ação: o "?" com respiro dos dois lados; "Abrir a cena" com a letra do botão primário. */
-#jogo .acao-campo .acao-ajuda { margin-inline: 0.35rem; }
+#jogo .acao-campo .acao-ajuda { margin-inline: var(--espaco-compacto); }
 #jogo #comecar { font: 400 var(--fs-md)/1.2 var(--titulo); letter-spacing: 0.05em; }
 
 /* Mapa em tela cheia: legenda espaçada; "Enquadrar" inteiro (o botão mora dentro do mapa: mapa.css). */
-.mp-tela-corpo .mp-legenda { gap: 0.45rem 1.25rem; padding: 0.5rem 0.25rem 0.25rem; }
+.mp-tela-corpo .mp-legenda { gap: var(--espaco-grupo) 1.25rem; padding: var(--espaco-grupo) var(--espaco-minimo) var(--espaco-minimo); }
 /* Celular baixo: enquanto o dado espera, o painel de combate e o objetivo saem da frente da mesa
    (voltam logo depois do lance). */
 @media (max-height: 48rem) and (max-width: 59.99rem) {
@@ -1443,14 +1443,14 @@ body > .barra-superior .aparencia > summary::before {
   #jogo[data-mesa-rolando] :is(.cena-combate, .cena-objetivo, .jogo-folhas) { display: none !important; }
 }
 @media (max-width: 30rem) {
-  :is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)) { padding: 0 0.45rem; font-size: var(--fs-sm); letter-spacing: 0.02em; }
+  :is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)) { padding: 0 var(--espaco-grupo); font-size: var(--fs-sm); letter-spacing: 0.02em; }
 }
 /* Sugestões da cena no celular: duas colunas iguais em vez de uma (a narração ganha altura); todas
    inteiras e com a mesma altura em cada linha. */
 @media (max-width: 40rem) {
   #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--espaco-grupo); }
   #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
-  #jogo .atalho { height: 100%; padding: 0.3rem 0.4rem; font-size: var(--fs-sm); line-height: 1.15; letter-spacing: 0.02em; }
+  #jogo .atalho { height: 100%; padding: var(--espaco-minimo) var(--espaco-compacto); font-size: var(--fs-sm); line-height: 1.15; letter-spacing: 0.02em; }
 }
 :is(#jogo, #grupo-mesa) .topo .jogo-menu { align-self: center; margin: 0; }
 :is(#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #grupo-mesa .topo > :is(#grupo-voltar, #grupo-ficha)) { min-width: 3.6rem; }
