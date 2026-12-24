@@ -1526,7 +1526,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
    RARIDADES (E1): seis graus, sempre com o nome escrito; a moldura só reforça.
    ===================================================================== */
 .selo-raridade {
-  display: inline-block; padding: 0 0.45rem; border: 1px solid var(--filete);
+  display: inline-block; padding: 0 var(--espaco-grupo); border: 1px solid var(--filete);
   font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave);
   vertical-align: middle; white-space: nowrap; justify-self: start; align-self: start; width: max-content; max-width: 100%;
 }
