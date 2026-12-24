@@ -168,7 +168,7 @@
   --linha: 1.3em;
   display: grid; grid-template-rows: 1.05em var(--linha) var(--linha) var(--linha); align-content: center;
   box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 2 * var(--espaco-compacto) + 2px); overflow: hidden;
-  margin: var(--espaco-compacto) 0 0; padding: var(--espaco-compacto) var(--espaco); border-radius: 8px;
+  margin: var(--espaco-compacto) 0 0; padding: var(--espaco-compacto) var(--espaco); border-radius: var(--botao-raio);
   background: #1b1622; color: #f4ead2;
   /* F4e: filete de 1 px em volta, no tom de quem age (era uma barra de 4 px só à esquerda: o "side-tab"). */
   border: 1px solid #e9c97b;
