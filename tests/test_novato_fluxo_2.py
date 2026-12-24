@@ -16,7 +16,8 @@ def test_boneco_escala_pela_altura_livre_no_celular():
     assert "--barra-baixo: calc(4.6rem + env(safe-area-inset-bottom))" in css
     # A barra do herói encosta no topo só no celular; desktop continua igual. (O cabeçalho com nome e classe saiu na
     # limpeza do herói, 21/12: o cartão e a barra de cima já nomeiam o herói.)
-    assert bloco.index("@media (max-width: 40rem)") < bloco.index("#lobby #hub > .hub-barra { margin-top: 0.25rem; }")
+    assert bloco.index("@media (max-width: 40rem)") < bloco.index("#lobby #hub > .hub-barra { margin-top: var(--espaco-minimo); }")
+    assert "--espaco-minimo: 0.25rem;" in (STATIC / "styles.css").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ item 2: recompensa entra na mochila
