@@ -190,7 +190,7 @@ def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     assert "idTurno: idDoEnvio(payload.texto)" in js
     assert 'event === "fechado"' in js
     assert "if (resultado.ok) envioSemConfirmacao = null;" in js
-    assert "/static/app.js?v=120" in (raiz / "index.html").read_text(encoding="utf-8")
+    assert "/static/app.js?v=121" in (raiz / "index.html").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ 3) ação repetida fora de combate
@@ -213,7 +213,7 @@ def _repetindo(**extra):
 
 
 def test_repetir_fora_de_combate_sugere_caminhos_concretos_da_cena():
-    world = _repetindo(npcs=[{"nome": "Maíra"}], pistas=["Rastros frescos seguem pela viela do cais."],
+    world = _repetindo(npcs=[{"nome": "Maíra"}], apresentados=["Maíra"], pistas=["Rastros frescos seguem pela viela do cais."],
                        objetos=[{"id": "corda", "nome": "a corda do cais", "local": "o cais"}])
     res = _agir(world, "forço a porta do armazém")
     opcoes = res["mundo"]["opcoesRepeticao"]
@@ -288,7 +288,7 @@ def test_toque_do_rancor_mostra_contra_ca_em_acerto_e_erro(monkeypatch, valor):
     res = turno("uso Toque do Rancor no guarda", ficha(via="rancor", deck=["rancor_toque"], nivel=1), world,
                 intent={**TECNICA, "circulo": 0})
     linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
-    assert "contra CA 13" in linha and "CD" not in linha, linha
+    assert "contra a defesa 13" in linha and "CD" not in linha, linha
     assert res["mesa"]["resumo"]["alvo"] == "CA" and res["mesa"]["resumo"]["cd"] == 13
 
 
@@ -311,7 +311,7 @@ def test_regra_do_toque_do_rancor_e_de_ataque_sem_cd():
 def test_quadro_da_tecnica_diz_contra_a_ca():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "tecnicas.js").read_text(encoding="utf-8")
-    assert '" contra a CA"' in js and '" vs CA"' not in js
+    assert '" contra a defesa"' in js and '" contra a CA"' not in js and '" vs CA"' not in js
     assert "/static/tecnicas.js?v=7" in (raiz / "app.js").read_text(encoding="utf-8")  # baixa quando o hub abre
 
 

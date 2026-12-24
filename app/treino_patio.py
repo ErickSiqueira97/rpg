@@ -118,7 +118,7 @@ def _estado_inicial(sessao_id: str, heroi: dict, instrutor: dict, reinicio: int)
     mundos = {"0": seat_world(heroi, instrutor), "1": seat_world(instrutor, heroi)}
     for mundo in mundos.values():
         mundo.update(treino=True, lugar=LUGAR)
-    linha = (f"O pátio se abre. {heroi['nome']} (nível {heroi['nivel']}, {heroi['vidaMax']} PV, CA {heroi['ca']}) "
+    linha = (f"O pátio se abre. {heroi['nome']} (nível {heroi['nivel']}, {heroi['vidaMax']} PV, defesa {heroi['ca']}) "
              f"encara {instrutor['nome']}, instrutor do pátio. Iniciativa: {heroi['nome']} {rolls[0]} × "
              f"{instrutor['nome']} {rolls[1]}. {(heroi, instrutor)[primeiro]['nome']} começa.")
     estado = {"formato": FORMATO, "heroi": heroi, "instrutor": instrutor, "mundos": mundos, "iniciativa": rolls,
@@ -220,7 +220,7 @@ class TreinoService:
             "lutadores": [_lutador(heroi, mundos["0"], 0, voce=True), _lutador(instrutor, mundos["1"], 1, voce=False)],
             "ultimaRolagem": estado.get("ultimaRolagem"), "mensagens": list(estado.get("mensagens") or []),
             "fim": FRASE_FIM.get(row["resultado"] or "") if not aberta else None,
-            "semRecompensa": "Treino não dá XP, Fragmento, Respeito nem moeda, e não gasta item nem turno de IA.",
+            "semRecompensa": "Treino não dá XP, Fragmento, Respeito nem moeda, e não gasta item nem turno com narrador.",
         }
 
     def atual(self, user) -> dict | None:
@@ -234,7 +234,7 @@ class TreinoService:
         self._aberta(user.id)  # expira a sessão velha antes de listar
         with self.store._lock:
             rows = self.db.execute(
-                "SELECT * FROM treino_caderno WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                "SELECT * FROM treino_caderno WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
                 (user.id, CADERNO_LIMITE)).fetchall()
         return [{"sessaoId": r["sessao_id"], "personagemId": r["character_id"], "heroi": r["heroi"],
                  "adversario": r["adversario"], "resultado": r["resultado"], "rodadas": int(r["rodadas"]),

@@ -142,6 +142,19 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
         rows = self._rows("SELECT * FROM users WHERE id = ?", (user_id,))
         return self.store._user_from(rows[0]) if rows else None
 
+    def _nome_na_mesa(self, grupo_id: str, user_id: str | None, *, inicio: bool = True, generico: str = "um herói") -> str:
+        """Como a mesa chama esta conta: o nome do herói sentado, ou o genérico ("Um herói"; "Um convidado" para quem só foi chamado).
+
+        Auditoria de UX de 23/12 (A10): o login da conta ("r2hmy0f8y027218") nunca aparece no lugar do herói,
+        nem nas mensagens de sistema da sala ("… pausou a campanha", "… deixou a mesa", "Faltam: …")."""
+        generico = generico[:1].upper() + generico[1:] if inicio else generico
+        if not user_id:
+            return generico
+        rows = self._rows("SELECT character_id FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo_id, user_id))
+        character_id = rows[0]["character_id"] if rows else None
+        ficha = self.store.get_character(user_id, character_id) if character_id else None
+        return (ficha.name if ficha and ficha.name else "") or generico
+
     def _dono_adm(self, user_id: str) -> bool:
         """A conta dona do herói (o membro da mesa) é ADM: joga livre, para o playtest (decisão do Erick, 20/12)."""
         from app.admin import eh_admin

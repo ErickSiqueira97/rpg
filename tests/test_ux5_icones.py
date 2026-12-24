@@ -79,7 +79,9 @@ def test_um_so_fechar_em_todos_os_dialogos():
     assert 'h("button", "mp-fechar fechar-x", "×")' not in mapa  # o painel do ponto perdeu o X (21/12): um X só, o de fechar o mapa
     assert 'botao("", "fechar-detalhe fechar-x", acao)' in _ler("inventario.js")
     gravura = _ler("gravura.css")
-    assert ":is(body, #_ #_) .fechar-x.fechar-x {" in gravura and "width: 2.75rem; height: 2.75rem;" in gravura
+    fechar = gravura.split(":is(body, #_ #_) .fechar-x.fechar-x {", 1)[1].split("}", 1)[0]
+    assert "width: var(--toque); height: var(--toque);" in fechar
+    assert "--toque: 2.75rem;" in _ler("styles.css")
     assert 'class="fechar-x" aria-label="Fechar fichas">×</button>' in _ler("admin.html")
 
 

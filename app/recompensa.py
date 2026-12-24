@@ -55,6 +55,11 @@ def _nivel(ficha_antes: dict, sheet: dict) -> dict | None:
     v0, v1 = int(ficha_antes.get("vidaMax") or 0), int(sheet.get("vidaMax") or 0)
     if v1 > v0:
         destravou.append(f"Vida máxima {v0} → {v1}")
+    from app.engine.sheet import hit_die, niveis_pendentes
+
+    if any(n > n0 for n in niveis_pendentes(sheet)):
+        # 23/12: o PV do nível novo vem da rolagem do jogador (o momento abre sozinho na tela).
+        destravou.append(f"Dado de vida para rolar: d{hit_die(str(sheet.get('classeId') or ''))} + Vigor")
     p0, p1 = int(ficha_antes.get("peMax") or 0), int(sheet.get("peMax") or 0)
     if p1 > p0:
         destravou.append(f"PE {p0} → {p1}")

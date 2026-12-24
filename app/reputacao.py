@@ -17,6 +17,7 @@ reencontra e no que o narrador recebe (``bloco``).
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 import unicodedata
 
 from app.disposicao import confirmar
@@ -120,7 +121,7 @@ def aplicar_turno(sheet: dict, antes: dict, depois: dict) -> tuple[dict, list[st
         regiao["infamia"] = int(regiao.get("infamia") or 0) + INFAMIA_DO_CRIME.get(tipo, 1)
         if crime.get("consequencia") == "recompensa" or regiao["infamia"] >= 5:
             regiao["recompensa"] = regiao["infamia"] * RECOMPENSA_POR_INFAMIA
-            linhas.append(f"⚖️ Recompensa pela sua cabeça em {regiao['nome']}: {regiao['recompensa']} Runas.")
+            linhas.append(f"⚖️ Recompensa pela sua cabeça em {regiao['nome']}: {rotulo_runas(regiao['recompensa'])}.")
     return _com(sheet, rep), linhas
 
 

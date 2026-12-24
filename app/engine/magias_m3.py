@@ -26,6 +26,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
+from app.frases import plural
 from app.engine import condicoes as cond
 from app.engine.combat import DANO_NOMES
 from app.engine.math import ATTR_NAMES
@@ -172,7 +173,7 @@ def _contra_inimigo(world: dict, contra: dict, alvo: dict, nome: str, rng, cd: i
     cid, rodadas = str(contra["condicao"]), int(contra.get("rodadas") or 10)
     cond.aplicar(alvo, cid, rodadas, cd=cd if contra.get("sair") else 0, salvar=str(contra.get("sair") or ""),
                  fonte=_fonte(world), magica=True)
-    return [f"{nome}: {quem} falha ({conta}) e fica {cond.nome(cid).lower()} por até {rodadas} rodadas."]
+    return [f"{nome}: {quem} falha ({conta}) e fica {cond.nome(cid).lower()} por até {plural(rodadas, 'rodada', 'rodadas')}."]
 
 
 def _arma_lume(world: dict, dados: dict, nome: str, mod: int = 0, cd: int = 12, **_kw) -> list[str]:
@@ -182,7 +183,7 @@ def _arma_lume(world: dict, dados: dict, nome: str, mod: int = 0, cd: int = 12, 
     world["aliados"] = [*outros, {"nome": nome, "rodadas": rodadas, "ataque": max(2, cd - 8), "dado": dado,
                                   "danoMod": max(0, mod), "tipoDano": tipo, "tecnica": "fe_arma_lume",
                                   "dono": _fonte(world)}]
-    return [f"{nome}: por {rodadas} rodadas ela ataca um inimigo a cada rodada (1d{dado} + {max(0, mod)} de "
+    return [f"{nome}: por {plural(rodadas, 'rodada', 'rodadas')} ela ataca um inimigo a cada rodada (1d{dado} + {max(0, mod)} de "
             f"{DANO_NOMES.get(tipo, tipo)})."]
 
 
@@ -190,13 +191,13 @@ def _por_rodadas(chave: str, texto: str):
     """Estado simples por rodadas: só guarda e diz o que faz."""
     def aplicar(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
         world[chave] = {**dados, "rodadas": int(dados.get("rodadas") or 10), "fonte": nome}
-        return [f"{nome}: {texto} por {world[chave]['rodadas']} rodadas."]
+        return [f"{nome}: {texto} por {plural(world[chave]['rodadas'], 'rodada', 'rodadas')}."]
     return aplicar
 
 
 def _casca(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     world["casca"] = {"ca": int(dados.get("ca") or 2), "fonte": nome}
-    return [f"{nome}: +{world['casca']['ca']} na CA até o fim do combate."]
+    return [f"{nome}: +{world['casca']['ca']} na defesa até o fim do combate."]
 
 
 def _talento(world: dict, dados: dict, nome: str, atributo: str = "", texto: str = "", **_kw) -> list[str]:
@@ -204,7 +205,7 @@ def _talento(world: dict, dados: dict, nome: str, atributo: str = "", texto: str
     escolhido = next((chave for chave, rotulo in ATTR_NAMES.items() if f" {_fold(rotulo)} " in dito), "")
     escolhido = escolhido or (atributo if atributo in ATTR_NAMES else "forca")
     world["talento"] = {"atributo": escolhido, "rodadas": int(dados.get("rodadas") or 10), "fonte": nome}
-    return [f"{nome}: vantagem nos testes de {ATTR_NAMES[escolhido]} por {world['talento']['rodadas']} rodadas."]
+    return [f"{nome}: vantagem nos testes de {ATTR_NAMES[escolhido]} por {plural(world['talento']['rodadas'], 'rodada', 'rodadas')}."]
 
 
 def _laco(world: dict, dados: dict, nome: str, texto: str = "", **_kw) -> list[str]:
@@ -212,7 +213,7 @@ def _laco(world: dict, dados: dict, nome: str, texto: str = "", **_kw) -> list[s
     chave = world.get("heroiChave")
     if not chave:
         world["laco"] = {"bonus": bonus, "fonte": nome}
-        return [f"{nome}: +{bonus} na CA e nas salvaguardas até o fim do combate."]
+        return [f"{nome}: +{bonus} na defesa e nas resistências até o fim do combate."]
     world["auxilios"] = [*(world.get("auxilios") or []), {"tipo": "laco", "bonus": bonus, "fonte": nome,
                                                            "de": str(chave), "texto": str(texto or "")[:200]}]
     return [f"{nome} vai para o aliado que você citou (sem nome, fica com você)."]
@@ -247,7 +248,7 @@ def _sumir(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     rodadas = int(dados.get("rodadas") or 10)
     world["sumido"] = {"rodadas": rodadas, "fonte": nome}
     cond.aplicar(world, "invisivel", rodadas)
-    return [f"{nome}: você fica invisível por até {rodadas} rodadas; atacar ou usar outra técnica desfaz."]
+    return [f"{nome}: você fica invisível por até {plural(rodadas, 'rodada', 'rodadas')}; atacar ou usar outra técnica desfaz."]
 
 
 def _abrigo(world: dict, _dados, nome: str, **_kw) -> list[str]:
@@ -309,7 +310,7 @@ def _sereno(heroi: dict, _aux: dict) -> str:
 def _laco_no_aliado(heroi: dict, aux: dict) -> str:
     bonus = int(aux.get("bonus") or 1)
     heroi["laco"] = {"bonus": bonus, "de": str(aux.get("de") or ""), "fonte": str(aux.get("fonte") or "Laço de Guarda")}
-    return f"ganha +{bonus} na CA e nas salvaguardas até o fim do combate, e quem lançou leva metade do dano dele"
+    return f"ganha +{bonus} na defesa e nas resistências até o fim do combate, e quem lançou leva metade do dano dele"
 
 
 def _rastro_no_aliado(heroi: dict, aux: dict) -> str:
@@ -348,7 +349,7 @@ def _um_raio(t, alvo: dict, origem: str, numero: int) -> str:
     ca = min(cond.ca_de(alvo), armor_class_cap(t.level) + 2)
     total = usado + t.atk_bonus
     crit = usado == 20
-    head = f"  Risco {numero} em {quem}: {usado} + {t.atk_bonus} = {total} contra CA {ca}"
+    head = f"  Risco {numero} em {quem}: {usado} + {t.atk_bonus} = {total} contra a defesa {ca}"
     if not crit and (usado == 1 or total < ca):
         return head + " — errou."
     fixo = t.fixo_base + t.affinity
@@ -413,7 +414,7 @@ def salvaguarda_da_area(t, alvo: dict, indice: int, salvar: str, seed: str) -> t
     from app.engine.combat import enemy_save_bonus
 
     if t.efeito.get("semSalvar"):
-        return False, "sem salvaguarda"
+        return False, "sem resistência"
     bonus = enemy_save_bonus(alvo, salvar)
     molhado = t.dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(alvo)), [])
     molhado = molhado or _m4().salva_com_desvantagem(alvo, salvar)  # Vagaroso (Lote M4)
@@ -440,11 +441,11 @@ def cabecalho_da_area(efeito: dict, salvar: str) -> str:
     rotulo = ATTR_NAMES.get(salvar, salvar)
     condicao = cond.nome(efeito["condicao"]).lower() if efeito.get("condicao") else ""
     if efeito.get("semSalvar"):
-        return f"sem salvaguarda; ficam {condicao}" if condicao else "sem salvaguarda"
+        return f"sem resistência; ficam {condicao}" if condicao else "sem resistência"
     if efeito.get("semDano"):
         fica = f"fica {condicao}" if condicao else "é jogado longe"
-        return f"salvaguarda de {rotulo}; quem falha {fica}"
-    return f"salvaguarda de {rotulo} para metade"
+        return f"resistência de {rotulo}; quem falha {fica}"
+    return f"resistência de {rotulo} para metade"
 
 
 def depois_da_area(world: dict, t) -> list[str]:
@@ -464,7 +465,7 @@ def depois_da_area(world: dict, t) -> list[str]:
                              "salvar": "" if efeito.get("semSalvar") else str(efeito.get("salvar") or ""),
                              "alvos": int(efeito.get("alvos") or 2), "cd": t.dc, "rodadas": rodadas,
                              "fonte": str((t.tecnica or {}).get("nome") or "A zona"), "dono": _fonte(world)}
-        linhas.append(f"A zona continua ferindo a cada rodada ({rodadas} rodadas, enquanto você se concentra).")
+        linhas.append(f"A zona continua ferindo a cada rodada ({plural(rodadas, 'rodada', 'rodadas')}, enquanto você se concentra).")
     return linhas
 
 

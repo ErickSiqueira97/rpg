@@ -28,7 +28,7 @@ MAESTRIAS = {
     "empurrao": {"nome": "Empurrão", "quando": "acerto", "regra": "No acerto, o alvo vai uma zona para longe."},
     "enfraquecer": {"nome": "Enfraquecer", "quando": "acerto", "regra": "No acerto, o alvo tem desvantagem no próximo ataque."},
     "retardar": {"nome": "Retardar", "quando": "acerto", "regra": "No acerto, o alvo não troca de zona nem foge na próxima rodada."},
-    "derrubar": {"nome": "Derrubar", "quando": "acerto", "regra": "No acerto, salvaguarda de Vigor ou Caído."},
+    "derrubar": {"nome": "Derrubar", "quando": "acerto", "regra": "No acerto, resistência de Vigor ou Caído."},
     "acossar": {"nome": "Acossar", "quando": "acerto", "regra": "No acerto, vantagem no próximo ataque contra o mesmo alvo."},
 }
 
@@ -109,11 +109,11 @@ def _golpe_extra(rotulo: str, alvo: dict, seed: str, ataque: int, lados: int, da
     total = usado + ataque
     ca = cond.ca_de(alvo)
     if usado == 1 or (usado != 20 and total < ca):
-        return f"{rotulo} contra {alvo.get('nome') or 'o alvo'}: {usado} + {ataque} = {total} vs CA {ca} — errou."
+        return f"{rotulo} contra {alvo.get('nome') or 'o alvo'}: {usado} + {ataque} = {total} vs defesa {ca} — errou."
     dano = sum(roll_die(rng, lados) for _ in range(max(1, dados))) if lados else 1
     alvo["vida"] = max(0, int(alvo.get("vida") or 0) - dano)
     alvo["ativo"] = True
-    return f"{rotulo} contra {alvo.get('nome') or 'o alvo'}: {usado} + {ataque} = {total} vs CA {ca} — acerto · {dano} de dano."
+    return f"{rotulo} contra {alvo.get('nome') or 'o alvo'}: {usado} + {ataque} = {total} vs defesa {ca} — acerto · {dano} de dano."
 
 
 def vantagem_acossar(world: dict, chave_alvo: str) -> bool:

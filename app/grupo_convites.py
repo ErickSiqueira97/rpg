@@ -113,8 +113,8 @@ class ConvitesDaMesa:
         if resta:
             minutos = max(1, -(-resta // 60))
             if motivo == "agora_nao":
-                raise GrupoErro(429, "pausa", f"{alvo.username} não quer jogar agora. Dá para chamar de novo em {minutos} min.")
-            raise GrupoErro(429, "pausa", f"{alvo.username} recusou. Esse jogador pode ser convidado daqui a {minutos} min.")
+                raise GrupoErro(429, "pausa", f"Esse jogador não quer jogar agora. Dá para chamar de novo em {minutos} min.")
+            raise GrupoErro(429, "pausa", f"Esse jogador recusou e pode ser convidado daqui a {minutos} min.")
 
     def _pausar_sem_lock(self, de_id: str, para_id: str, motivo: str) -> None:
         self.db.execute("INSERT INTO grupo_pausas (de_user_id, para_user_id, ate, motivo) VALUES (?,?,?,?) "
@@ -157,7 +157,7 @@ class ConvitesDaMesa:
             self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND user_id = ?", (grupo_id, user.id))
             self._pausar_sem_lock(self.TODOS, user.id, "agora_nao")
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))
-        self._chat_sistema(grupo_id, f"{user.username} não quer jogar agora.")
+        self._chat_sistema(grupo_id, f"{self._nome_na_mesa(grupo_id, user.id, generico='um convidado')} não quer jogar agora.")
         return {"ok": True, "minutos": PAUSA_CONVITE_SEGUNDOS // 60}
 
     def convites_novos(self, user) -> dict:
@@ -178,6 +178,8 @@ class ConvitesDaMesa:
             if campanha is None:
                 continue
             host = self._usuario(g["host_user_id"])
+            # Auditoria de UX (A10): o aviso diz o herói de quem chama, nunca o login da conta.
+            anfitriao_nome = self._nome_na_mesa(g["id"], g["host_user_id"])
             ativos = [m for m in self._membros(g["id"]) if m["state"] in {"convidado", "aceito"}]
             herois = []
             for f in fichas:
@@ -186,7 +188,7 @@ class ConvitesDaMesa:
                 except GrupoErro:
                     continue
                 herois.append({"id": f.id, "nome": f.name, "nivel": int((f.sheet or {}).get("nivel") or 1)})
-            saida.append({"id": g["id"], "convite": int(g["convidado_em"]), "anfitriao": host.username if host else "",
+            saida.append({"id": g["id"], "convite": int(g["convidado_em"]), "anfitriao": host.username if host else "", "anfitriaoNome": anfitriao_nome,
                           "titulo": campanha.title, "rank": campanha.rank_minimo or "", "tipo": "missao" if e_missao(campanha) else "campanha",
                           "naMesa": len(ativos), "maxJogadores": self._lugares(campanha), "herois": herois})
         return {"convites": saida}
@@ -242,7 +244,7 @@ class ConvitesDaMesa:
                     self._pausar_sem_lock(grupo["host_user_id"], user.id, "recusou")
                 self.db.execute("UPDATE grupo_membros SET state = ? WHERE grupo_id = ? AND user_id = ?", (novo, grupo_id, user.id))
                 if grupo["state"] == "ativo":
-                    self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} deixou a mesa.", now)
+                    self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{self._nome_na_mesa(grupo_id, user.id)} deixou a mesa.", now)
                     if self.liga is not None and membro["state"] == "aceito":
                         self.liga.abandono_sem_lock(self._dados(grupo), grupo_id=grupo_id, script_id=grupo["script_id"],
                                                     user_id=user.id, now=now)
@@ -259,7 +261,7 @@ class ConvitesDaMesa:
                             self.db.execute("UPDATE grupos SET host_user_id = ? WHERE id = ?", (restantes[0]["user_id"], grupo_id))
                             novo_host = self._usuario(restantes[0]["user_id"])
                             if novo_host:
-                                self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{novo_host.username} agora é o anfitrião.", now)
+                                self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{self._nome_na_mesa(grupo_id, novo_host.id)} agora é o anfitrião.", now)
                         self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))
         for acao in self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ? AND pronto = 1",
                                (grupo_id, grupo["round"], user.id)):
@@ -268,7 +270,7 @@ class ConvitesDaMesa:
             self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
                             (grupo_id, grupo["round"], user.id))
         if recusou:
-            self._chat_sistema(grupo_id, f"{user.username} recusou. Esse jogador pode ser convidado daqui a um tempo.")
+            self._chat_sistema(grupo_id, f"{self._nome_na_mesa(grupo_id, user.id, generico='um convidado')} recusou. Dá para convidar de novo daqui a um tempo.")
         if encerrou:
             self._devolver_prontos(grupo_id, int(grupo["round"]))
         elif grupo["state"] == "ativo":
@@ -298,7 +300,7 @@ class ConvitesDaMesa:
         now = self.now()
         if escolha == "encerrar":
             with self.store._lock, self.db:
-                self._encerrar_sem_lock(grupo_id, grupo["round"], "encerrada", f"{user.username} encerrou a {self._que(grupo)}.", now)
+                self._encerrar_sem_lock(grupo_id, grupo["round"], "encerrada", f"{self._nome_na_mesa(grupo_id, user.id)} encerrou a {self._que(grupo)}.", now)
             self._devolver_prontos(grupo_id, int(grupo["round"]))
             return self.ver(user, grupo_id)
         if escolha != "continuar":
@@ -308,7 +310,7 @@ class ConvitesDaMesa:
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET dados_json = ?, host_user_id = ?, updated_at = ? WHERE id = ?",
                             (json.dumps(dados, ensure_ascii=False), user.id, now, grupo_id))
-            self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} segue sozinho na {self._que(grupo)}.", now)
+            self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{self._nome_na_mesa(grupo_id, user.id)} segue sozinho na {self._que(grupo)}.", now)
         return self.ver(user, grupo_id)
 
     def _encerrar_sem_lock(self, grupo_id: str, rodada: int, resultado: str, texto: str, now: int) -> None:

@@ -53,6 +53,7 @@ Bônus numéricos são limitados (EFEITO_MAX) para nenhum item inflar o personag
 
 from __future__ import annotations
 
+from app.frases import plural
 from app.engine.math import ATTR_NAMES, SKILL_NAMES
 
 TIPOS_DANO = {
@@ -211,13 +212,13 @@ def _erros_de_dados(efeito: dict) -> list[str]:
 
 def _descrever_bonus(efeito: dict) -> str:
     if efeito["tipo"] == "salvaguarda":
-        alvo = "todas as salvaguardas" if efeito["atributo"] == "todas" else "salvaguarda de " + ATTR_NAMES[efeito["atributo"]]
+        alvo = "todas as resistências" if efeito["atributo"] == "todas" else "resistência de " + ATTR_NAMES[efeito["atributo"]]
         return f"+{efeito['bonus']} em {alvo}"
     return f"+{efeito['bonus']} em {SKILL_NAMES[efeito['pericia']]}"
 
 
 _DESCRICOES = {
-    "ca": lambda e: f"+{e['bonus']} CA",
+    "ca": lambda e: f"+{e['bonus']} de defesa",
     "salvaguarda": _descrever_bonus,
     "pericia": _descrever_bonus,
     "vantagem_pericia": lambda e: f"vantagem em {SKILL_NAMES[e['pericia']]}",
@@ -226,7 +227,7 @@ _DESCRICOES = {
     "bonus_ataque": lambda e: f"+{e['bonus']} " + ("no ataque das técnicas" if e.get("tecnica") else "nos ataques"),
     "iniciativa": lambda e: f"+{e['bonus']} na iniciativa",
     "dano_extra": lambda e: _descrever_dano_extra(e),
-    "uso_por_missao": lambda e: e.get("descricao") or f"{e['usos']} uso(s) por missão",
+    "uso_por_missao": lambda e: e.get("descricao") or f"{plural(e['usos'], 'uso', 'usos')} por missão",
     "maldicao": lambda e: f"maldito: não sai; -{e['custo_pv']} PV por rodada de combate",
     "espaco_mochila": lambda e: f"+{e['bonus']} espaços na mochila",
     "revelar_mapa": lambda e: f"revela um lugar escondido do mapa ({e['usos']} por ato)",

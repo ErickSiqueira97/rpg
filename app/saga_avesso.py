@@ -116,7 +116,7 @@ ENTRADA_ATO_1 = (
         {"tipo": "elenco", "id": "tacito", "nota": "veio com os Fios-Mestres trancados num cofre da Ordem e não sabe o que fazer com eles"},
     )},
     {"se": {"outraSaga": (_CICATRIZ, "sem_alianca")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista não deve nada a nenhum dos três visitantes do Nó: nenhum deles pode cobrar dele no Avesso."},
+        {"tipo": "pista", "texto": "Você não deve nada a nenhum dos três visitantes do Nó: nenhum deles pode cobrar de você no Avesso."},
     )},
 )
 
@@ -124,7 +124,7 @@ MARCAS_ATO_1 = (
     {"id": "pagina_com_guilda", "descricao": "A página de Anacronte foi entregue à Guilda do Arremate.", "grupoExclusivo": "pagina",
      "texto": r"\b(entreg\w*|d(ei|ou)|lev\w*)\b.{0,40}\b(guilda|quiteria|balcao|escrivao)\b",
      "reputacao": {"guilda": 1}, "relacoes": {"quiteria": 1}},
-    {"id": "pagina_com_protagonista", "descricao": "O protagonista guardou a página de Anacronte.", "grupoExclusivo": "pagina",
+    {"id": "pagina_com_protagonista", "descricao": "Você guardou a página de Anacronte.", "grupoExclusivo": "pagina",
      "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo|escond\w*)\b"},
     {"id": "pagina_com_tacito", "descricao": "A página de Anacronte foi mostrada a Tácito Rubrica.", "grupoExclusivo": "pagina",
      "texto": r"\b(mostr\w*|entreg\w*|d(ei|ou))\b.{0,40}\b(tacito|arquivista|rubrica)\b",
@@ -205,12 +205,12 @@ ENTRADA_ATO_2 = (
         {"tipo": "nota", "texto": "Dom Entrelinha lembra do favor do Nó e quer cobrar: oferece a verdade em troca do fragmento."},
     )},
     {"se": {"outraSaga": (_AREAL, "ciro_salvo")}, "efeitos": (
-        {"tipo": "pista", "texto": "Ciro, salvo no Areal, ensinou ao protagonista uma palavra que cala por um instante quem fala com a voz dos outros."},
+        {"tipo": "pista", "texto": "Ciro, salvo no Areal, ensinou a você uma palavra que cala por um instante quem fala com a voz dos outros."},
     )},
 )
 
 MARCAS_ATO_2 = (
-    {"id": "primeiro_fragmento_levado", "descricao": "O primeiro fragmento do Fuso foi levado pelo protagonista.", "grupoExclusivo": "fragmento_1",
+    {"id": "primeiro_fragmento_levado", "descricao": "O primeiro fragmento do Fuso foi levado por você.", "grupoExclusivo": "fragmento_1",
      "texto": r"\b(lev\w*|pego|guard\w*|fic\w* com)\b", "reputacao": {"manipuladores": -1}},
     {"id": "primeiro_fragmento_trocado", "descricao": "O primeiro fragmento ficou com Dom Entrelinha em troca da verdade.", "grupoExclusivo": "fragmento_1",
      "texto": r"\b(deix\w*|troc\w*|d(ei|ou))\b.{0,40}\b(entrelinha|verdade)\b",
@@ -219,7 +219,7 @@ MARCAS_ATO_2 = (
      "texto": r"\b(quebr\w*|destr[uo]\w*|parti|esmag\w*)\b", "reputacao": {"manipuladores": -2}, "relacoes": {"entrelinha": -2}},
     {"id": "arauto_entrelinhas_desmentido", "descricao": "O Arauto das Entrelinhas foi superado sem ser destruído.", "inimigoSuperado": "arauto_entrelinhas"},
     {"id": "arauto_entrelinhas_destruido", "descricao": "O Arauto das Entrelinhas foi destruído.", "inimigoCaido": "arauto_entrelinhas"},
-    {"id": "mentira_descoberta", "descricao": "O protagonista descobriu que Entrelinha enganou os outros dois na Costura.", "atorRevelado": "copista",
+    {"id": "mentira_descoberta", "descricao": "Você descobriu que Entrelinha enganou os outros dois na Costura.", "atorRevelado": "copista",
      "relacoes": {"entrelinha": -1}},
 )
 
@@ -301,7 +301,7 @@ ENTRADA_ATO_3 = (
 )
 
 MARCAS_ATO_3 = (
-    {"id": "segundo_fragmento_levado", "descricao": "O segundo fragmento do Fuso foi levado pelo protagonista.", "grupoExclusivo": "fragmento_2",
+    {"id": "segundo_fragmento_levado", "descricao": "O segundo fragmento do Fuso foi levado por você.", "grupoExclusivo": "fragmento_2",
      "texto": r"\b(lev\w*|pego|guard\w*|fic\w* com)\b", "reputacao": {"arquitetos": -1}},
     {"id": "segundo_fragmento_trocado", "descricao": "O segundo fragmento ficou com a Dama Esquadria em troca da maquete.", "grupoExclusivo": "fragmento_2",
      "texto": r"\b(deix\w*|troc\w*|d(ei|ou))\b.{0,40}\b(esquadria|dama|maquete)\b",
@@ -310,7 +310,7 @@ MARCAS_ATO_3 = (
      "texto": r"\b(quebr\w*|destr[uo]\w*|parti|esmag\w*)\b", "reputacao": {"arquitetos": -2}, "relacoes": {"esquadria": -2}},
     {"id": "arauto_esquadro_desalinhado", "descricao": "O Arauto do Esquadro foi superado sem ser destruído.", "inimigoSuperado": "arauto_esquadro"},
     {"id": "arauto_esquadro_destruido", "descricao": "O Arauto do Esquadro foi destruído.", "inimigoCaido": "arauto_esquadro"},
-    {"id": "recorte_descoberto", "descricao": "O protagonista descobriu o preço do recorte da Dama Esquadria.", "atorRevelado": "aprendiz_arquiteta"},
+    {"id": "recorte_descoberto", "descricao": "Você descobriu o preço do recorte da Dama Esquadria.", "atorRevelado": "aprendiz_arquiteta"},
 )
 
 # --------------------------------------------------------------------------- Ato IV
@@ -392,7 +392,7 @@ ENTRADA_ATO_4 = (
 )
 
 MARCAS_ATO_4 = (
-    {"id": "terceiro_fragmento_levado", "descricao": "O terceiro fragmento do Fuso foi levado pelo protagonista.", "grupoExclusivo": "fragmento_3",
+    {"id": "terceiro_fragmento_levado", "descricao": "O terceiro fragmento do Fuso foi levado por você.", "grupoExclusivo": "fragmento_3",
      "texto": r"\b(lev\w*|pego|guard\w*|fic\w* com)\b", "reputacao": {"devoradores": -1}},
     {"id": "terceiro_fragmento_trocado", "descricao": "O terceiro fragmento ficou com o Senhor Fastio.", "grupoExclusivo": "fragmento_3",
      "texto": r"\b(deix\w*|d(ei|ou))\b.{0,40}\b(fastio|senhor|ele comer)\b",
@@ -401,7 +401,7 @@ MARCAS_ATO_4 = (
      "texto": r"\b(quebr\w*|destr[uo]\w*|parti|esmag\w*)\b", "reputacao": {"devoradores": -2}, "relacoes": {"fastio": -2}},
     {"id": "arauto_fome_saciado", "descricao": "O Arauto da Fome foi superado sem ser destruído.", "inimigoSuperado": "arauto_da_fome"},
     {"id": "arauto_fome_destruido", "descricao": "O Arauto da Fome foi destruído.", "inimigoCaido": "arauto_da_fome"},
-    {"id": "fome_explicada", "descricao": "O protagonista descobriu que Fastio morre se o Véu for arrematado.", "atorRevelado": "convidado"},
+    {"id": "fome_explicada", "descricao": "Você descobriu que Fastio morre se o Véu for arrematado.", "atorRevelado": "convidado"},
 )
 
 # --------------------------------------------------------------------------- Ato V
@@ -483,19 +483,19 @@ ENTRADA_ATO_5 = (
 )
 
 MARCAS_ATO_5 = (
-    {"id": "arremate_impedido", "descricao": "O protagonista impediu o plano do Conselho do Arremate.", "grupoExclusivo": "arremate",
+    {"id": "arremate_impedido", "descricao": "Você impediu o plano do Conselho do Arremate.", "grupoExclusivo": "arremate",
      "texto": r"\b(imped\w*|par\w* o plano|sabot\w*|quebr\w* o bastidor)\b",
      "reputacao": {"guilda": -1, "devoradores": 1}, "relacoes": {"quiteria": 1}},
-    {"id": "arremate_apoiado", "descricao": "O protagonista apoiou o arremate do Véu.", "grupoExclusivo": "arremate",
+    {"id": "arremate_apoiado", "descricao": "Você apoiou o arremate do Véu.", "grupoExclusivo": "arremate",
      "texto": r"\b(apoi\w*|ajud\w*|aceit\w*)\b.{0,40}\b(arremate|conselho|guilda|plano)\b",
      "reputacao": {"guilda": 2, "devoradores": -2}, "relacoes": {"quiteria": 2, "fastio": -3}},
-    {"id": "arremate_negociado", "descricao": "O protagonista negociou um meio-termo com a Guilda.", "grupoExclusivo": "arremate",
+    {"id": "arremate_negociado", "descricao": "Você negociou um meio-termo com a Guilda.", "grupoExclusivo": "arremate",
      "texto": r"\b(negoci\w*|acordo|meio-termo|meio termo|tregua)\b",
      "reputacao": {"guilda": 1}, "relacoes": {"quiteria": 2}},
     {"id": "balanca_repesou", "descricao": "A Balança de Aferição Desperta foi superada sem ser destruída.", "inimigoSuperado": "balanca_desperta"},
     {"id": "balanca_quebrada", "descricao": "A Balança de Aferição Desperta foi destruída.", "inimigoCaido": "balanca_desperta",
      "reputacao": {"guilda": -1}},
-    {"id": "quiteria_aliada", "descricao": "Quitéria Alinhavo ficou ao lado do protagonista.", "elencoAcompanha": "quiteria",
+    {"id": "quiteria_aliada", "descricao": "Quitéria Alinhavo ficou ao seu lado.", "elencoAcompanha": "quiteria",
      "relacoes": {"quiteria": 1}},
     {"id": "livro_do_conselho_lido", "descricao": "Quitéria mostrou o livro do Conselho com o nome dela.", "atorRevelado": "quiteria"},
 )
@@ -616,7 +616,7 @@ AVESSO = Saga(
         Ato(4, "O banquete sem fim", "Ver o que os Devoradores perderiam.",
             "No Avesso, um banquete atravessa o horizonte, e quanto mais se come, mais fome se tem.",
             "O Senhor Fastio come as rupturas e morreria de fome com o Véu fechado.",
-            "As dungeons de Véspera ficam mais famintas, e os contratos da Guilda dobram.",
+            "As masmorras de Véspera ficam mais famintas, e os contratos da Guilda dobram.",
             ATO_4, marcas=MARCAS_ATO_4, entrada=ENTRADA_ATO_4, elenco=("fastio",)),
         Ato(5, "O plano do Arremate", "Revelar a organização por trás da porta de casa.",
             "A Guilda do Arremate se mexe sozinha à noite, e há luz no porão.",
@@ -626,7 +626,7 @@ AVESSO = Saga(
         Ato(6, "A Costura", "Clímax e fim do arco do 'A.'.",
             "No fundo do Poço do Avesso, a própria Costura acorda para impedir qualquer mão.",
             "A Costura foi feita por três, mentida por um, e só quem juntou o Fuso escolhe o destino do Véu.",
-            "O Multiverso sente o destino do Véu, e a página de Anacronte se enche com o nome do protagonista.",
+            "O Multiverso sente o destino do Véu, e a página de Anacronte se enche com o seu nome.",
             ATO_6, marcas=MARCAS_ATO_6, entrada=ENTRADA_ATO_6),
     ),
     elenco=ELENCO,

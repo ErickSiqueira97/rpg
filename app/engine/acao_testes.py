@@ -360,7 +360,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         proficient = intent["pericia"] in pericias_proficientes(sheet)
     else:
         ability = intent.get("atributo") or "vigor"
-        label = "Salvaguarda de " + ATTR_NAMES.get(ability, ability) if intent.get("tipo") == "salvaguarda" else ATTR_NAMES.get(ability, ability)
+        label = "Resistência de " + ATTR_NAMES.get(ability, ability) if intent.get("tipo") == "salvaguarda" else ATTR_NAMES.get(ability, ability)
         proficient = ability in set(sheet.get("salvaguardas") or []) if intent.get("tipo") == "salvaguarda" else False
     flat, advantage, disadvantage, notes = _bonus_and_sides(
         character,
