@@ -288,7 +288,7 @@ def test_toque_do_rancor_mostra_contra_ca_em_acerto_e_erro(monkeypatch, valor):
     res = turno("uso Toque do Rancor no guarda", ficha(via="rancor", deck=["rancor_toque"], nivel=1), world,
                 intent={**TECNICA, "circulo": 0})
     linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
-    assert "contra CA 13" in linha and "CD" not in linha, linha
+    assert "contra a defesa 13" in linha and "CD" not in linha, linha
     assert res["mesa"]["resumo"]["alvo"] == "CA" and res["mesa"]["resumo"]["cd"] == 13
 
 
@@ -311,7 +311,7 @@ def test_regra_do_toque_do_rancor_e_de_ataque_sem_cd():
 def test_quadro_da_tecnica_diz_contra_a_ca():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "tecnicas.js").read_text(encoding="utf-8")
-    assert '" contra a CA"' in js and '" vs CA"' not in js
+    assert '" contra a defesa"' in js and '" contra a CA"' not in js and '" vs CA"' not in js
     assert "/static/tecnicas.js?v=7" in (raiz / "app.js").read_text(encoding="utf-8")  # baixa quando o hub abre
 
 

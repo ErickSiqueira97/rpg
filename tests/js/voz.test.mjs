@@ -114,7 +114,7 @@ test("gancho do dado: os números do motor viram frase de narrador, com o tema n
   const falhaCritica = { ...teste, natural: 1, total: 4, resultado: "falha" };
   assert.equal(ganchoDoDado(falhaCritica), "Teste de Percepção. O dado rolou 1. Total 4 contra CD 15. Um no dado… Falha crítica.");
   const ataque = { tipo: "ataque", rotulo: "Ataque", dados: [14], modo: "vantagem", natural: 14, total: 19, cd: 15, alvo: "CA", resultado: "acerto", critico: false };
-  assert.equal(ganchoDoDado(ataque), "Ataque. O dado rolou 14, com vantagem. Total 19 contra CA 15. Acerto!");
+  assert.equal(ganchoDoDado(ataque), "Ataque. O dado rolou 14, com vantagem. Total 19 contra a defesa 15. Acerto!");
   // Sem rolagem de teste/ataque, ou sem dados, não há gancho.
   assert.equal(ganchoDoDado(null), "");
   assert.equal(ganchoDoDado({ tipo: "tecnica", dados: [10] }), "");

@@ -53,8 +53,11 @@ const DE_OUTRO = [
   [/^Seu dano$/, (n) => `Dano de ${n}`],
   [/^Sua técnica$/, (n) => `Técnica de ${n}`],
   [/^Sua reação(.*)$/, (n, resto) => `Reação de ${n}${resto}`],
-  [/^Sua salvaguarda$/, (n) => `Salvaguarda de ${n}`],
+  [/^Sua (?:resistência|salvaguarda)$/, (n) => `Resistência de ${n}`],
 ];
+// O alvo da rolagem na língua do jogador (ARV5): o contrato segue "CA"/"CD"; a tela diz "a defesa" ou "CD".
+const nomeDoAlvo = (alvo) => (alvo === "CA" ? "a defesa" : "CD");
+
 export function rotuloDeOutro(rotulo, nome) {
   if (!nome) return rotulo;
   for (const [padrao, troca] of DE_OUTRO) {
@@ -124,7 +127,7 @@ export function linhasDoResumo(r) {
   if (Array.isArray(r.golpes) && r.golpes.length > 1) {
     const linhas = r.golpes.map((g) => {
       const res = g.critico ? "Crítico" : g.resultado === "sucesso" ? "Acerto" : "Erro";
-      return `${g.rotulo}: d20 ${g.natural} → ${g.total} contra ${g.alvo || "CA"} ${g.cd} · ${res}` + (g.dano ? ` · dano ${g.dano}` : "");
+      return `${g.rotulo}: d20 ${g.natural} → ${g.total} contra ${nomeDoAlvo(g.alvo || "CA")} ${g.cd} · ${res}` + (g.dano ? ` · dano ${g.dano}` : "");
     });
     if (r.dano) linhas.push(`Dano total: ${r.dano}`);
     return linhas;
@@ -137,7 +140,7 @@ export function linhasDoResumo(r) {
   if (r.total != null) linhas.push(`Total: ${r.total}`);
   // Contra o chefe sem o segredo só o 20 natural decide: a mesa diz a regra, não uma CD que não conta.
   if (r.soNatural) linhas.push("Precisa: 20 natural (bônus e CD não contam)");
-  else if (r.cd != null && !r.efeito) linhas.push(`${r.alvo || "CD"}: ${r.cd}`);
+  else if (r.cd != null && !r.efeito) linhas.push(`${r.alvo === "CA" ? "Defesa" : "CD"}: ${r.cd}`);
   if (r.resultado && !r.efeito) {
     let res = r.resultado === "sucesso" ? (r.alvo === "CA" ? "Acerto" : "Sucesso") : (r.alvo === "CA" ? "Erro" : "Falha");
     if (r.critico) res = "Crítico";
@@ -163,7 +166,7 @@ export function placarDoResumo(r) {
     else if (r.resultado === "sucesso") { veredito = ataque ? "Acerto" : "Sucesso"; tom = "sucesso"; }
     else { veredito = ataque ? "Erro" : "Falha"; tom = "falha"; }
   }
-  const contra = r.soNatural ? "precisa de 20 natural" : r.cd != null ? `contra ${r.alvo || "CD"} ${r.cd}` : "";
+  const contra = r.soNatural ? "precisa de 20 natural" : r.cd != null ? `contra ${nomeDoAlvo(r.alvo)} ${r.cd}` : "";
   const dano = r.dano ? `Dano ${r.dano}` : "";
   const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
   // Fase 0 (dado peça única): o número grande é a face do dado; o total vai na soma ao lado.
@@ -205,7 +208,7 @@ export function explicaResumo(etapa, resumo) {
 // sua, iniciativa de cada inimigo, quem começa, a sua ação e a de cada inimigo). Cada passo
 // ganha uma faixa de altura fixa acima da mesa:
 //   PASSO 6 DE 9 · Ataque de Goblin
-//   d20 + 3 → 9 + 3 = 12 contra CA 14 · Erro
+//   d20 + 3 → 9 + 3 = 12 contra a defesa 14 · Erro
 //   d6 + 2 → 5 de dano · PV 14 → 7
 // Todos os números vêm do servidor; aqui só se escreve a conta que ele já fechou.
 
@@ -271,7 +274,7 @@ export function placarDoInimigo(g) {
     numero: a.total,
     face: a.usado != null ? a.usado : a.total,
     soma: fecha ? (mod ? `${a.usado} ${comEspaco(mod)} = ${a.total}` : `${a.total}`) : "",
-    contra: a.ca != null ? `contra CA ${a.ca}` : "",
+    contra: a.ca != null ? `contra a defesa ${a.ca}` : "",
     veredito, tom, lado: "inimigo",
   };
 }
@@ -321,7 +324,7 @@ export function textoDoPasso(etapa, resumo, explica) {
     return { rotulo, antes: [c.formula], depois: [`${c.formula} → ${c.valor}`] };
   }
   if (explica) {
-    // Na faixa vai só o total ("d20 + 5 → 19 contra CA 15 · Acerto"): a soma fica no destaque.
+    // Na faixa vai só o total ("d20 + 5 → 19 contra a defesa 15 · Acerto"): a soma fica no destaque.
     const formula = formulaDaEtapa(etapa, resumo);
     const p = placarDoResumo(resumo);
     let fim = p ? String(p.numero) : "";

@@ -493,7 +493,7 @@ function camposDaOpcao(type, item) {
   if (type === "classe" && item.dado) {
     return [
       ["Dado de vida", item.dado],
-      ["Salvaguardas", (item.salvaguardas || []).map(nomeAtributo).join(" e ")],
+      ["Resistências", (item.salvaguardas || []).map(nomeAtributo).join(" e ")],
       ["Perícias da classe", (item.pericias || []).map(nomePericia).join(", ")],
       ["Subclasses", (item.subclasses || []).join(", ")],
     ];
@@ -3674,7 +3674,7 @@ function renderizarResultadoAtributos(data, erro) {
   const pegar = (id) => stats.find((item) => item.id === id);
   const grade = document.createElement("ul");
   grade.className = "resultado-combate";
-  [["pv", "PV", (v) => String(v)], ["ca", "CA", (v) => String(v)], ["iniciativa", "Iniciativa", sinal]].forEach(([id, rotulo, fmt]) => {
+  [["pv", "PV", (v) => String(v)], ["ca", "Defesa", (v) => String(v)], ["iniciativa", "Iniciativa", sinal]].forEach(([id, rotulo, fmt]) => {
     const item = pegar(id);
     if (!item) return;
     const li = document.createElement("li");
@@ -3695,7 +3695,7 @@ function renderizarResultadoAtributos(data, erro) {
   const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
   const via = catalogo.vias.find((item) => item.id === document.querySelector("#via").value);
   const dicas = [];
-  if (classe) dicas.push("Salvaguardas de " + classe.nome + ": " + classe.salvaguardas.map(nomeAtributo).join(" e ") + ".");
+  if (classe) dicas.push("Resistências de " + classe.nome + ": " + classe.salvaguardas.map(nomeAtributo).join(" e ") + ".");
   if (via && !tracoBloqueiaVia()) dicas.push("A Via " + via.nome + " usa " + nomeAtributo(via.atributo) + ".");
   if (dicas.length) {
     const p = document.createElement("p");
@@ -3861,7 +3861,7 @@ async function renderizarRevisao() {
     const total = document.createElement("strong");
     total.textContent = String(attr.total);
     const mod = document.createElement("small");
-    mod.textContent = "mod " + sinal(attr.modificador);
+    mod.textContent = "bônus " + sinal(attr.modificador);
     li.append(rotulo, total, mod);
     grade.append(li);
   });
@@ -5103,7 +5103,7 @@ function preencherFichaAventura(ficha, mundo) {
   const deck = (powers.deck && powers.deck.itens || []).map((entry) => {
     const nomeTec = typeof entry === "string" ? entry : entry.nome || "Técnica";
     const custo = custos[nomeTec];
-    return { nome: nomeTec + (custo === undefined ? "" : custo ? " · " + custo + " PE" : " · grátis (truque)") };
+    return { nome: nomeTec + (custo === undefined ? "" : custo ? " · " + custo + " PE" : " · não gasta PE") };
   });
   preencherLista("#ficha-aventura-deck", "#ficha-aventura-deck-vazio", deck);
   const availableForms = powers.transformacoes && powers.transformacoes.itens || [];
@@ -5606,9 +5606,9 @@ function textoComRealce(texto, nomes) {
 const LINHA_ZONA = /^\s*Zona: (?:corpo|perto|longe) → (?:corpo|perto|longe)\b.*$/u;
 // Linha do teste que a mesa de dados já mostrou no placar ("⚂ Percepção: 18 + 1 + 2 proficiência = 21 vs CD 15 — sucesso").
 const LINHA_TESTE = /^\s*(?:🎲|⚂)\s[^:]+: \d[^=]* = -?\d+ vs CD \d+ — /u;
-// Fase 0 (dado peça única): a linha do seu ataque ("⚔️ Ataque: 14 + 5 = 19 vs CA 15 — acerto · dano …",
+// Fase 0 (dado peça única): a linha do seu ataque ("⚔️ Ataque: 14 + 5 = 19 vs defesa 15 — acerto · dano …",
 // "⚔️ 2º ataque: …", "⚔️ Ataque: 20 natural — crítico …") também já está no cartão da mesa.
-const LINHA_ATAQUE = /^\s*(?:⚔️|⚔︎|⚔)\s?[^:]+: (?:-?\d+ \+ -?\d+ = -?\d+ vs CA \d+|20 natural) — /u;
+const LINHA_ATAQUE = /^\s*(?:⚔️|⚔︎|⚔)\s?[^:]+: (?:-?\d+ \+ -?\d+ = -?\d+ vs (?:defesa|CA) \d+|20 natural) — /u;
 // opcoes.semLinhaDoTeste: quantas linhas da sua rolagem a mesa já mostrou (true vale 1). Saem do
 // registro deste turno ao vivo, para o resultado aparecer uma vez só; no histórico recarregado elas voltam.
 function linhasVisiveis(linhas, opcoes = {}) {
@@ -6120,7 +6120,7 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     const numeros = document.createElement("p");
     numeros.className = "cena-inimigo-numeros";
     // Fase 2, item 14: quem ataca mais de uma vez por rodada diz isso no cartão ("2 ataques").
-    numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "")
+    numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · defesa " + inimigo.ca : "")
       + (Number(inimigo.ataques) > 1 ? " · " + inimigo.ataques + " ataques" : "");
     cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
     // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
@@ -6210,12 +6210,12 @@ function recursosDoTurno(mundo) {
   }
   if (mundo.concentracao && mundo.concentracao.nome) {
     chips.push({ classe: "turno-concentracao", texto: "Concentração: " + mundo.concentracao.nome,
-      titulo: "Concentração: dano pede salvaguarda de Vigor" });
+      titulo: "Concentração: dano pede resistência de Vigor" });
   }
   const tatica = mundo.tatica || {};
   if (tatica.cobertura && tatica.cobertura.tipo) {
     chips.push({ classe: "turno-cobertura", texto: String(tatica.cobertura.nome).charAt(0).toUpperCase() + String(tatica.cobertura.nome).slice(1) + " +" + tatica.cobertura.bonus,
-      titulo: "Cobertura: soma na CA e nas salvaguardas de Agilidade" });
+      titulo: "Cobertura: soma na defesa e nas resistências de Agilidade" });
   }
   if (tatica.luz === "escuro") {
     chips.push({ classe: "turno-luz", texto: "Escuro", titulo: "No escuro, ataques à distância têm Desvantagem" });
@@ -6306,7 +6306,7 @@ function atualizarAtalhos(mundo) {
     // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
     const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre o inventário",
       fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar",
-      cobertura: "sem gastar a ação · +CA", luz: "sem gastar a ação · mira melhor, mas expõe",
+      cobertura: "sem gastar a ação · +defesa", luz: "sem gastar a ação · mira melhor, mas expõe",
       esquivar: "+defesa" };
     mundo.opcoesCombate.forEach((opcao) => {
       const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");

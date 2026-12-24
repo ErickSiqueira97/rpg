@@ -242,7 +242,7 @@
     const cheio = el("span");
     cheio.style.width = Math.max(0, Math.min(100, (vida / max) * 100)) + "%";
     barra.append(cheio);
-    const extra = el("p", { className: "placar-extra", textContent: "CA " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
+    const extra = el("p", { className: "placar-extra", textContent: "Defesa " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
     caixa.append(retrato, quem, nome, pv, barra, extra);
     // Fase 1d: o bônus de ataque com a origem de cada parcela (o "+1" do duelo não tinha origem declarada).
     if (f.ataque != null) {
@@ -397,7 +397,7 @@
       return;
     }
     const alvo = ele.nome || "o oponente";
-    const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + ".", carta: "atacar" }];
+    const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra a defesa " + (ele.ca || "?"), texto: "Ataco " + alvo + ".", carta: "atacar" }];
     // Fase 1d: a Inspiração também vale no ataque (pedida junto, só é gasta se o d20 erraria).
     if (eu.inspiracao && !eu.podeRerrolar) ideias.push({ rotulo: "Atacar com Inspiração", nota: "rerrola o d20 só se errar", texto: "Ataco " + alvo + " usando minha inspiração.", carta: "atacar_inspiracao" });
     ideias.push(...atalhosDeTecnica(eu, alvo));
