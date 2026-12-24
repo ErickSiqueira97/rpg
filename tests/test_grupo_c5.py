@@ -175,4 +175,5 @@ def test_previa_das_noites_respeita_o_progresso():
             assert noite["resumo"] == "Por descobrir."
             assert noite["banner"]["fechado"] and not noite["banner"]["motivos"]
         abertas = next(c for c in historias_publicas({h["id"]: len(campanha.atos) - 1}) if c["id"] == h["id"])
-        assert abertas["nomesAtos"] == list(campanha.resumo_atos)
+        assert abertas["nomesAtos"] == [a["titulo"] for a in abertas["listaAtos"]]
+        assert all(not a["banner"].get("fechado") for a in abertas["listaAtos"])

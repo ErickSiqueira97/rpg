@@ -181,7 +181,8 @@ function daMissao(m) {
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
-      return { titulo: feita ? o.titulo : (o.objetivo || o.titulo), estado: feita ? "feita" : "" }; }) };
+      const rotulos = missoesProgresso[m.id]?.rotulos || {};
+      return { titulo: (feita && rotulos[o.id]) || o.objetivo || "Por descobrir.", estado: feita ? "feita" : "" }; }) };
 }
 
 function daSaga(s) {

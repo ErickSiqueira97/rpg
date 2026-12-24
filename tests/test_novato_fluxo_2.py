@@ -120,7 +120,7 @@ def test_todo_marco_tem_objetivo_legivel_antes_de_cumprir():
             assert objetivo and objetivo != rotulo, (script.id, chave)
             assert not objetivo.startswith("A cumprir"), (script.id, chave)  # todos têm texto próprio
     assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado") == "Passar pelo Guardião"
-    assert objetivo_do_marco("x", "y", "Algo feito") == "A cumprir: Algo feito"  # fallback
+    assert objetivo_do_marco("x", "y", "Algo feito") == "Por descobrir."  # fallback
 
 
 def test_preparacao_e_mundo_mostram_objetivos():
@@ -139,9 +139,9 @@ def test_preparacao_e_mundo_mostram_objetivos():
 
     farol = asyncio.run(missoes())[0]
     assert [o["objetivo"] for o in farol["objetivos"]] == ["Investigar o farol", "Passar pelo Guardião", "Decidir o destino da caixa"]
-    assert farol["objetivos"][1]["titulo"] == "Guardião superado"  # o texto de feito continua
+    assert all("titulo" not in o for o in farol["objetivos"])
     antigo = {"roteiroId": "farol-de-vespera", "marcosConclusao": [{"id": "causaDescoberta", "rotulo": "Causa do farol descoberta", "tipo": "narrativo"}]}
     assert mundo_publico(antigo)["marcosConclusao"][0]["objetivo"] == "Investigar o farol"
 
     js = (STATIC / "aventuras.js").read_text(encoding="utf-8")
-    assert 'titulo: feita ? o.titulo : (o.objetivo || o.titulo), estado: feita ? "feita" : ""' in js  # rodada 3: feita quando cumprida
+    assert 'titulo: (feita && rotulos[o.id]) || o.objetivo || "Por descobrir.", estado: feita ? "feita" : ""' in js  # rodada 3: feita quando cumprida
