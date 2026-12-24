@@ -1,6 +1,11 @@
 name: testes
 on:
+  # Otimização (24/12): push só na main. Antes, `push` + `pull_request` rodavam o CI DUAS vezes por
+  # PR (17 check runs por head): todo push numa branch de PR disparava o conjunto do evento push E o
+  # do evento pull_request. Os checks do PR vêm do evento pull_request, intactos; na main, o push
+  # continua rodando tudo. Metade da computação e metade da superfície de flake duplicado.
   push:
+    branches: [main]
   pull_request:
 
 # Otimização (20/12): num PR, push novo cancela o ciclo anterior da mesma branch — nada de dois CIs
@@ -12,18 +17,82 @@ concurrency:
 
 # Fase 2 do plano de melhoria: Python (3.12 com cobertura e 3.13), testes JS, lint e auditoria das dependências.
 jobs:
+  # Otimização (24/12): classifica os arquivos mudados pra pular job provadamente alheio à mudança
+  # (filtro conservador, no mesmo espírito do job imagem: diff contra a base, sem action externa).
+  # Saídas: codigo (app, testes, scripts, dependências ou o próprio workflow), telas (o que muda
+  # tela ou os checadores de tela) e so_docs (a mudança é SÓ documentação). Quem consome decide o
+  # pulo; o job portão agrega o resultado de todo mundo no fim.
+  mudancas:
+    name: mudanças
+    runs-on: ubuntu-latest
+    outputs:
+      codigo: ${{ steps.filtro.outputs.codigo }}
+      telas: ${{ steps.filtro.outputs.telas }}
+      so_docs: ${{ steps.filtro.outputs.so_docs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: classificar arquivos mudados
+        id: filtro
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            echo "sem base pra comparar: roda tudo" >> "$GITHUB_STEP_SUMMARY"
+            echo "codigo=true" >> "$GITHUB_OUTPUT"
+            echo "telas=true" >> "$GITHUB_OUTPUT"
+            echo "so_docs=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only "$base" HEAD > /tmp/mudados.txt
+          echo "arquivos mudados:" >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/mudados.txt >> "$GITHUB_STEP_SUMMARY"
+          python3 << 'PYEOF'
+          import os
+          arquivos = [l.strip() for l in open('/tmp/mudados.txt') if l.strip()]
+          def eh_docs(p):
+              return p.startswith('docs/') or p.endswith('.md')
+          def eh_codigo(p):
+              return (p.startswith(('app/', 'tests/', 'scripts/'))
+                      or p in ('requirements.txt', 'requirements-gerador.txt')
+                      or p.startswith('.github/workflows/'))
+          def eh_telas(p):
+              return (p.startswith(('app/', 'static/', 'scripts/ux/', 'tests/'))
+                      or p == 'requirements.txt'
+                      or p.startswith('.github/workflows/'))
+          saidas = {
+              'codigo': any(eh_codigo(p) for p in arquivos),
+              'telas': any(eh_telas(p) for p in arquivos),
+              'so_docs': bool(arquivos) and all(eh_docs(p) for p in arquivos),
+          }
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              for chave, valor in saidas.items():
+                  f.write(f"{chave}={'true' if valor else 'false'}\n")
+          print(saidas)
+          PYEOF
+
+  # Otimização (24/12): a suíte da 3.12 roda em 2 grupos paralelos (pytest-split, balanceados pelo
+  # arquivo .test_durations versionado), cada grupo num runner. A cobertura dos grupos se junta no
+  # job cobertura, que segura o portão de 90%. Pra atualizar os tempos: rodar a suíte com
+  # --store-durations e commitar o .test_durations novo.
   test:
-    name: python ${{ matrix.python }}
+    name: python 3.12 · grupo ${{ matrix.grupo }}
+    needs: mudancas
+    if: needs.mudancas.outputs.so_docs != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.13"]
+        grupo: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.12"
           cache: pip
           # Otimização (20/12): a chave do cache cobre os dois arquivos de dependências do job.
           cache-dependency-path: |
@@ -31,40 +100,114 @@ jobs:
             requirements-gerador.txt
       # requirements-gerador.txt: PyYAML e Pillow, só para o importador de missões e os testes dele (Fase 1 do Plano Master).
       # Otimização (20/12): pytest-xdist entra junto, pra suíte rodar em paralelo (passo do pytest).
-      - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0 pytest-xdist==3.9.0
+      - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0 pytest-xdist==3.9.0 pytest-split==0.11.0
       # Otimização (20/12): -n auto usa os núcleos do runner; --dist loadfile mantém cada arquivo de
       # teste inteiro num worker só (nada de dois workers mexendo no mesmo arquivo/estado). A fatia
       # local de 691 testes (API/DB, geração de arquivos, motor) passou serial e com -n 2/loadfile,
       # sem nenhuma falha de isolamento, e o coverage.xml saiu íntegro com os workers.
-      - name: pytest
-        run: pytest -q -n auto --dist loadfile --cov=app --cov-report=xml
-      # Equipe (19/12): envia a cobertura pro Codecov (repo público, sem token). Só na perna 3.12, como os demais passos de resumo.
-      - name: enviar cobertura pro Codecov
-        if: matrix.python == '3.12'
-        uses: codecov/codecov-action@v7
+      # Otimização (24/12): --splits/--group rodam só a fatia deste grupo; o relatório de cobertura
+      # fica vazio aqui (--cov-report=) porque quem resume e cobra o portão é o job cobertura, com
+      # os dados dos dois grupos combinados.
+      - name: pytest (grupo ${{ matrix.grupo }} de 2)
+        env:
+          COVERAGE_FILE: .coverage.grupo-${{ matrix.grupo }}
+        run: pytest -q -n auto --dist loadfile --splits 2 --group ${{ matrix.grupo }} --cov=app --cov-report=
+      - name: guardar a cobertura do grupo
+        uses: actions/upload-artifact@v7
         with:
-          files: coverage.xml
-      # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
-      - name: balanceamento por rank
-        if: matrix.python == '3.12'
-        run: python scripts/balanceamento.py
-      # Balanceamento, fase 1: cada classe com o kit dela pelo motor das missões. Só aviso, nunca falha.
-      - name: balanceamento pelo motor das missões
-        if: matrix.python == '3.12'
-        run: python scripts/balanceamento_motor.py
-      - name: cobertura no resumo
-        if: matrix.python == '3.12' && always()
+          name: cobertura-grupo-${{ matrix.grupo }}
+          path: .coverage.grupo-${{ matrix.grupo }}
+          include-hidden-files: true
+          retention-days: 7
+
+  # A perna 3.13 roda a mesma suíte, sem os passos de resumo (que são da 3.12), e só roda quando
+  # muda código — PR só de CSS/docs não precisa dela. A receita (install e comando) é exatamente a
+  # da perna antiga: sem o pytest-cov no install, a resolução de dependências muda a versão do
+  # pytest e a suíte quebra na 3.13 (provado no 1º run do PR #513) — não mexer.
+  test313:
+    name: python 3.13
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-gerador.txt
+      - run: pip install -r requirements.txt -r requirements-gerador.txt pytest-cov==7.1.0 pytest-xdist==3.9.0
+      - run: pytest -q -n auto --dist loadfile --cov=app --cov-report=xml
+
+  # Otimização (24/12): junta a cobertura dos 2 grupos da 3.12 (coverage combine), resume, envia
+  # pro Codecov e cobra o portão de 90%. O envio pro Codecov só acontece no push da main — fora do
+  # caminho de cada PR.
+  cobertura:
+    name: portão de cobertura (90%)
+    needs: test
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install pytest-cov==7.1.0
+      - name: baixar a cobertura dos grupos
+        uses: actions/download-artifact@v7
+        with:
+          pattern: cobertura-grupo-*
+          merge-multiple: true
+          path: cobertura-dados
+      - name: juntar a cobertura e resumir
         run: |
+          coverage combine cobertura-dados
           echo "## Cobertura de app/" >> "$GITHUB_STEP_SUMMARY"
           coverage report --format=markdown --sort=cover >> "$GITHUB_STEP_SUMMARY"
           coverage report | tail -1
+          coverage xml
+      # Equipe (19/12): envia a cobertura pro Codecov (repo público, sem token).
+      - name: enviar cobertura pro Codecov
+        if: github.event_name == 'push'
+        uses: codecov/codecov-action@v7
+        with:
+          files: coverage.xml
       # Plano de 14/12, Fase A: a cobertura de app/ não pode cair abaixo de 90% (estava em 92%).
       - name: portão de cobertura (90%)
-        if: matrix.python == '3.12'
         run: coverage report --fail-under=90 --format=total
+
+  # Otimização (24/12): balanceamento é portão de tendência (faixas de vitória por rank) — roda no
+  # push da main, não em cada PR. Na main ele continua valendo e falhando igual; só saiu do caminho
+  # crítico do merge.
+  balanceamento:
+    name: balanceamento (só na main)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-gerador.txt
+      - run: pip install -r requirements.txt -r requirements-gerador.txt
+      # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
+      - name: balanceamento por rank
+        run: python scripts/balanceamento.py
+      # Balanceamento, fase 1: cada classe com o kit dela pelo motor das missões. Só aviso, nunca falha.
+      - name: balanceamento pelo motor das missões
+        run: python scripts/balanceamento_motor.py
 
   js:
     name: testes js
+    needs: mudancas
+    if: needs.mudancas.outputs.so_docs != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -73,9 +216,19 @@ jobs:
           node-version: "22"
       - run: node --test tests/js/*.test.mjs
 
+  # Otimização (24/12): os scripts de tela rodavam em sequência num job só (7–9 min). Agora são 3
+  # grupos em paralelo, cada um com seu runner e seu servidor falso: ci (checagem geral e tela de
+  # carregamento), duelo (duelo ao vivo, cabeçalho do duelo e termo de conduta) e paineis
+  # (Aventuras, sala por link e Heróis e Técnicas). Script novo entra num dos grupos, não num job novo.
   telas:
-    name: testes de tela
+    name: testes de tela (${{ matrix.grupo }})
+    needs: mudancas
+    if: needs.mudancas.outputs.telas == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo: [ci, duelo, paineis]
     # Fase 4 (S): Playwright em 375 e 1280 px, claro e escuro, com o servidor em modo falso (sem IA real).
     steps:
       - uses: actions/checkout@v7
@@ -110,39 +263,47 @@ jobs:
           DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main > /tmp/servidor.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/saude > /dev/null && break; sleep 1; done
       - name: telas
+        if: matrix.grupo == 'ci'
         # Plano de 14/12, Fase B: axe-core (WCAG 2.1 A e AA) em cada tela; a base fica em docs/acessibilidade.json.
         run: NODE_PATH=/tmp/pw/node_modules AXE=/tmp/pw/node_modules/axe-core/axe.min.js node scripts/ux/checar-ci.mjs /tmp/telas-ci
+      # Tela de carregamento (22/12, sugestão do Samuel): aparece na abertura antes do conteúdo, some quando o saguão
+      # fica pronto, não pisca em carga instantânea, cobre a entrada na missão e sai sozinha no teto, em 360, 412 e 1366.
+      - name: tela de carregamento
+        if: matrix.grupo == 'ci'
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-carregando.mjs /tmp/telas-ci/carregando
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
+        if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
       # Título do confronto em linha própria, sem empilhar letras (22/12), em 360, 412 e 1366.
       - name: cabeçalho do duelo
+        if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-cabecalho.mjs /tmp/telas-ci/duelo-cabecalho
       # Fase 0 (A1): conta sem o aceite do termo age, vê o modal, aceita e joga na mesma sessão (360, 412 e 1366).
       - name: termo de conduta (A1)
+        if: matrix.grupo == 'duelo'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-termo-a1.mjs /tmp/telas-ci/termo
       # Fase 4.1 (Unificação): o painel Aventuras (vistas, portas, campanhas, preparar e iniciar, caixas) em 360, 412 e 1366.
       - name: painel Aventuras (4.1)
+        if: matrix.grupo == 'paineis'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-aventuras.mjs /tmp/telas-ci/aventuras
       # Sala por link (21/12): o anfitrião copia o link, outra conta sem login abre, entra e senta; o convite de amigo;
       # sala começada e fechada avisam; a grade de assentos sem buraco de 2 a 8 lugares, em 360, 412 e 1366.
       - name: sala por link
+        if: matrix.grupo == 'paineis'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-saguao-link.mjs /tmp/telas-ci/saguao-link
       # Redesenho de Heróis e Técnicas (19/12): mestre-detalhe no computador, um cartão por vez no celular, sem botão de
       # missão, convite sem vão, Técnicas sem caixa dentro de caixa, em 360, 412 e 1366.
       - name: Heróis e Técnicas
+        if: matrix.grupo == 'paineis'
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-herois-tecnicas.mjs /tmp/telas-ci/herois-tecnicas
-      # Tela de carregamento (22/12, sugestão do Samuel): aparece na abertura antes do conteúdo, some quando o saguão
-      # fica pronto, não pisca em carga instantânea, cobre a entrada na missão e sai sozinha no teto, em 360, 412 e 1366.
-      - name: tela de carregamento
-        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-carregando.mjs /tmp/telas-ci/carregando
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: capturas-das-telas
+          name: capturas-das-telas-${{ matrix.grupo }}
           path: /tmp/telas-ci
           retention-days: 7
 
@@ -264,6 +425,8 @@ jobs:
 
   postgresql:
     name: PostgreSQL 16 e migração
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -292,3 +455,29 @@ jobs:
       # Sem xdist aqui de propósito: os três arquivos dividem o MESMO banco PostgreSQL do serviço;
       # paralelizar poderia fazer um arquivo limpar a tabela que o outro está usando.
       - run: python -m pytest -q tests/test_postgresql_migration.py tests/test_postgresql_upsert.py tests/test_postgresql_fase1d.py
+
+  # Otimização (24/12): agrega o resultado de todos os jobs. Com os pulos do filtro de mudanças, o
+  # fecho do CI se confere por este check: verde = tudo que tinha que rodar passou (job pulado pelo
+  # filtro ou por evento conta como ok); vermelho = algum job falhou ou foi cancelado.
+  portao:
+    name: portão do CI
+    if: always()
+    needs: [mudancas, test, test313, cobertura, balanceamento, telas, js, lint, auditoria, imagem, postgresql]
+    runs-on: ubuntu-latest
+    steps:
+      - name: conferir o resultado de todos os jobs
+        run: |
+          echo '${{ toJSON(needs) }}' > /tmp/needs.json
+          python3 << 'PYEOF'
+          import json, os
+          needs = json.load(open('/tmp/needs.json'))
+          falhou = [nome for nome, info in sorted(needs.items()) if info['result'] in ('failure', 'cancelled')]
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write("## Portão do CI\n\n| job | resultado |\n|---|---|\n")
+              for nome, info in sorted(needs.items()):
+                  f.write(f"| {nome} | {info['result']} |\n")
+          if falhou:
+              print('jobs com problema:', ', '.join(falhou))
+              raise SystemExit(1)
+          print('todos os jobs ok (sucesso ou pulado pelo filtro/evento)')
+          PYEOF
