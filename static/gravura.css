@@ -399,8 +399,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 0.25rem 0.5rem;
-  padding-bottom: 0.6rem;
+  gap: var(--espaco-minimo) var(--espaco-grupo);
+  padding-bottom: var(--espaco-grupo);
   border-bottom: 1px solid var(--filete);
 }
 :is(#jogo, #grupo-mesa) .topo h1 {
@@ -424,7 +424,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 /* Botões do cabeçalho: discretos, como marcadores de página. */
 :is(#jogo, #grupo-mesa) .topo > button {
   margin: 0;
-  padding: 0.3rem 0.6rem;
+  padding: var(--espaco-minimo) var(--espaco-grupo);
   border-color: var(--filete);
   color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto);
@@ -433,7 +433,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 :is(#jogo .topo > #abrir-ficha-aventura, #grupo-mesa .topo > #grupo-ficha) { border-color: var(--carmim); color: var(--carmim); }
 
-#jogo .mesa { margin-top: 1rem; gap: 1.5rem; }
+#jogo .mesa { margin-top: var(--espaco-amplo); gap: var(--espaco-largo); }
 
 /* A crônica: página emoldurada, texto corrido sem caixas. */
 #jogo #log {
@@ -441,7 +441,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   outline: 1px solid var(--filete);
   outline-offset: -0.35rem;
   box-shadow: inset 0 0 0 calc(0.35rem + 3px) var(--papel), inset 0 0 0 calc(0.35rem + 4px) var(--filete);
-  padding: 1.25rem 1.1rem;
+  padding: 1.25rem var(--espaco-amplo);
   /* Cresce com o texto; antes ficava uma caixa grande vazia com a narração curta. */
   min-height: 9rem;
   max-height: 62vh;
@@ -449,7 +449,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   background: transparent;
 }
 #jogo #log:focus-visible { outline: 2px solid var(--foco); }
-#jogo #log .narrador, #jogo #log .narrando { margin: 0 0 1rem; font-size: var(--fs-lg); line-height: 1.65; hyphens: auto; }
+#jogo #log .narrador, #jogo #log .narrando { margin: 0 0 var(--espaco-amplo); font-size: var(--fs-lg); line-height: 1.65; hyphens: auto; }
 /* Capitular em carmim no primeiro parágrafo do narrador. */
 #jogo #log .narrador:first-of-type::first-letter {
   float: left;
@@ -459,8 +459,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 #jogo #log .narrando { color: var(--tinta-suave); font-style: italic; }
 #jogo #log .jogador {
-  margin: 0 0 1rem;
-  padding: 0.1rem 0 0.1rem 0.8rem;
+  margin: 0 0 var(--espaco-amplo);
+  padding: 0.1rem 0 0.1rem var(--espaco);
   border-left: 2px solid var(--carmim);
   font-style: italic;
   color: var(--tinta-suave);
@@ -471,12 +471,12 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
   color: var(--carmim);
   font-weight: 600;
-  padding: 0.7rem 0.85rem;
+  padding: var(--espaco) var(--espaco);
 }
 
 /* Ação do jogador: pena sobre papel pautado. */
-#jogo #acao { margin-top: 0.75rem; }
-#jogo #acao label { margin-top: 0.5rem; }
+#jogo #acao { margin-top: var(--espaco); }
+#jogo #acao label { margin-top: var(--espaco-grupo); }
 #jogo #acao button[type="submit"] {
   background: var(--carmim);
   color: var(--carmim-tinta);
@@ -484,7 +484,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.06em;
-  padding: 0.55rem 1.6rem;
+  padding: var(--espaco-grupo) 1.6rem;
 }
 #jogo #acao button[type="submit"]:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
 #jogo #comecar {
@@ -496,11 +496,11 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 
 /* Painel lateral: abas como orelhas de livro, sem caixas. */
-#jogo .coluna-painel { border-top: 1px solid var(--filete); padding-top: 0.5rem; }
+#jogo .coluna-painel { border-top: 1px solid var(--filete); padding-top: var(--espaco-grupo); }
 #jogo [role="tablist"] { gap: 0; border-bottom: 1px solid var(--filete); }
 #jogo [role="tab"] {
   margin: 0;
-  padding: 0.4rem 0.75rem;
+  padding: var(--espaco-compacto) var(--espaco);
   border: 0;
   border-bottom: 3px solid transparent;
   color: var(--tinta-suave);
@@ -508,15 +508,15 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   letter-spacing: 0.03em;
 }
 #jogo [role="tab"][aria-selected="true"] { color: var(--tinta); font-weight: 400; border-bottom: 1px solid var(--carmim); }
-#jogo [role="tabpanel"] { padding-top: 0.6rem; }
-#jogo #objetivo { margin: 0.4rem 0; font: italic var(--fs-lg)/1.45 var(--titulo-italico); }
+#jogo [role="tabpanel"] { padding-top: var(--espaco-grupo); }
+#jogo #objetivo { margin: var(--espaco-compacto) 0; font: italic var(--fs-lg)/1.45 var(--titulo-italico); }
 #jogo #objetivo:not(:empty)::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-style: normal; }
 #jogo #mundo { color: var(--tinta-suave); font-size: var(--fs-base); }
-#jogo [role="tabpanel"] h3 { margin: 1rem 0 0.3rem; font: 400 var(--fs-xl)/1.2 var(--titulo); }
+#jogo [role="tabpanel"] h3 { margin: var(--espaco-amplo) 0 var(--espaco-minimo); font: 400 var(--fs-xl)/1.2 var(--titulo); }
 #jogo [role="tabpanel"] ul { margin: 0; padding: 0; list-style: none; }
-#jogo [role="tabpanel"] li { padding: 0.4rem 0; border-bottom: 1px dotted var(--filete); }
+#jogo [role="tabpanel"] li { padding: var(--espaco-compacto) 0; border-bottom: 1px dotted var(--filete); }
 #jogo #diario-vazio { color: var(--tinta-suave); font-style: italic; }
-#jogo #loja-contexto { margin-top: 0.75rem; padding: 0.6rem 0 0.9rem; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); }
+#jogo #loja-contexto { margin-top: var(--espaco); padding: var(--espaco-grupo) 0 var(--espaco-amplo); border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); }
 
 @media (min-width: 52rem) {
   #jogo .coluna-painel { border-top: 0; border-left: 1px solid var(--filete); padding: 0 0 0 1.25rem; }
