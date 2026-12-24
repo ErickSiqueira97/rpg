@@ -2461,7 +2461,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
    Missão só remete a ela (sem botão). O "Próximo passo" da coluna dos heróis saiu no redesenho de 19/12. */
 /* Sete abas (com Rankings) em 360 px: cada uma tem ~51 px; o rótulo encolhe um pouco para caber inteiro. */
 @media (max-width: 26rem) {
-  #lobby .lobby-abas [role="tab"] .lobby-aba-rotulo { font-size: 0.6875rem; letter-spacing: -0.03em; }
+  #lobby .lobby-abas [role="tab"] .lobby-aba-rotulo { font-size: var(--fs-xs); letter-spacing: -0.03em; }
 }
 
 /* Painel de Rankings: chave "Partida ranqueada" no saguão e pílula da liga no hub. */
