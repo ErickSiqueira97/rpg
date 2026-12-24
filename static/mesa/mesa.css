@@ -74,7 +74,7 @@
   margin: var(--espaco-grupo) 0 var(--espaco-amplo);
   padding: var(--espaco-grupo) 0 var(--espaco-minimo);
   border: 0;
-  border-top: 1px solid var(--filete, var(--border, #5c5a53));
+  border-top: 1px solid var(--filete);
   border-radius: 0;
   background: none;
 }
@@ -89,35 +89,35 @@
 .mesa-jogo [hidden] { display: none !important; }
 .mesa-jogo .mesa-faixa + .mesa-dados { margin-top: var(--espaco-minimo); }
 /* Fim da cena: a barra, a faixa e a mesa saem; o cartão fica só com a lista. */
-.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto, var(--ouro, #d4b06a)); }
+.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto); }
 .mesa-jogo-controles { display: flex; gap: var(--espaco-grupo); flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
 :is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar {
-  font: 400 var(--fs-lg)/1.2 var(--titulo, Georgia, serif);
+  font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.05em;
   min-height: 2.75rem;
   padding: var(--espaco-grupo) var(--espaco-largo);
   margin: 0;
   border-radius: 4px;
-  border: 1px solid var(--carmim, #8c1c22);
-  background: var(--carmim, #8c1c22);
-  color: var(--carmim-tinta, #f6ead0);
-  box-shadow: inset 0 0 0 2px var(--carmim, #8c1c22), inset 0 0 0 3px var(--carmim-tinta, #f6ead0);
+  border: 1px solid var(--carmim);
+  background: var(--carmim);
+  color: var(--carmim-tinta);
+  box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
   cursor: pointer;
 }
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:hover { filter: brightness(1.08); }
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent, #d97757); outline-offset: 2px; }
+:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Teste pendente: leve pulso dourado no "Lançar o d20" até o jogador rolar. */
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: mesa-pulso-ouro 1.6s ease-in-out infinite; }
 @keyframes mesa-pulso-ouro {
-  0%, 100% { box-shadow: inset 0 0 0 2px var(--carmim, #8c1c22), inset 0 0 0 3px var(--carmim-tinta, #f6ead0), 0 0 0 0 rgba(207, 169, 74, 0); }
-  50% { box-shadow: inset 0 0 0 2px var(--carmim, #8c1c22), inset 0 0 0 3px var(--carmim-tinta, #f6ead0), 0 0 0 5px rgba(207, 169, 74, 0.55); }
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 0 rgba(207, 169, 74, 0); }
+  50% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 5px rgba(207, 169, 74, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--ouro, #cfa94a); outline-offset: 2px; }
+  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--ouro); outline-offset: 2px; }
 }
 .mesa-jogo:focus { outline: none; }
-.mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic var(--fs-sm)/1.3 var(--texto, serif); color: var(--sepia, #a6a39a); }
+.mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: var(--sepia); }
 .mesa-jogo-dica[hidden] { display: none; }
 /* Barra de cima (Pular + Ritmo): uma linha só, antes da faixa e da mesa, nunca empurrada.
    Cada botão tem pelo menos 44 px de altura e de largura (área de toque). */
@@ -126,14 +126,14 @@
 .mesa-jogo-barra { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-compacto); margin: var(--espaco-compacto) 0 0; flex-wrap: nowrap; }
 .mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .mesa-jogo-ritmo-opcao + .mesa-jogo-ritmo-opcao { border-left-width: 0 !important; }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); border-color: var(--ouro, #d4b06a); box-shadow: inset 0 -3px 0 var(--ouro, #d4b06a); }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--ouro-texto); border-color: var(--ouro); box-shadow: inset 0 -3px 0 var(--ouro); }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) {
   /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
-  font: 600 var(--fs-xs)/1 var(--texto, serif);
+  font: 600 var(--fs-xs)/1 var(--texto);
   text-transform: none;
   letter-spacing: 0.01em;
-  color: var(--sepia, #a6a39a);
-  border: 1px solid var(--filete, #8a6c4c);
+  color: var(--sepia);
+  border: 1px solid var(--filete);
   min-height: 44px;
   min-width: 44px;
   margin: 0;
@@ -144,17 +144,17 @@
   white-space: nowrap;
   flex: none;
 }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-pular { color: var(--carmim, #8c1c22); border-color: currentColor; }
-.mesa-jogo-lista { list-style: none; margin: var(--espaco-compacto) 0 0; padding: 0; font-size: var(--fs-sm); color: var(--fg, #e8e6dc); }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-pular { color: var(--carmim); border-color: currentColor; }
+.mesa-jogo-lista { list-style: none; margin: var(--espaco-compacto) 0 0; padding: 0; font-size: var(--fs-sm); color: var(--fg); }
 .mesa-jogo-item { padding: 0.1rem 0; }
-.mesa-jogo-item[data-quem="inimigo"], .mesa-jogo-item[data-quem="perigo"] { color: var(--muted, #a6a39a); }
-.mesa-jogo-veredito { padding: var(--espaco-minimo) 0 0.1rem; font-weight: 600; color: var(--ouro-texto, var(--ouro, #d4b06a)); }
-.mesa-jogo-explica { padding: 0 0 var(--espaco-minimo); font: italic var(--fs-sm)/1.35 var(--texto, serif); color: var(--sepia, #a6a39a); }
+.mesa-jogo-item[data-quem="inimigo"], .mesa-jogo-item[data-quem="perigo"] { color: var(--muted); }
+.mesa-jogo-veredito { padding: var(--espaco-minimo) 0 0.1rem; font-weight: 600; color: var(--ouro-texto); }
+.mesa-jogo-explica { padding: 0 0 var(--espaco-minimo); font: italic var(--fs-sm)/1.35 var(--texto); color: var(--sepia); }
 .mesa-jogo-resumo { margin: var(--espaco-compacto) 0 0; font-weight: 600; }
-.mesa-jogo-resumo[data-resultado="sucesso"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); }
-.mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro, #d4b06a); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
-.mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida, #e05252); }
-.mesa-jogo-resumo[data-lado="inimigo"][data-resultado="sucesso"] { color: var(--vida, #e05252); }
+.mesa-jogo-resumo[data-resultado="sucesso"] { color: var(--ouro-texto); }
+.mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
+.mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida); }
+.mesa-jogo-resumo[data-lado="inimigo"][data-resultado="sucesso"] { color: var(--vida); }
 .mesa-jogo-resumo[data-lado="inimigo"][data-resultado="falha"] { color: var(--fixo-verde-mata); }
 .mesa-jogo-fim { padding-bottom: var(--espaco-grupo); }
 
@@ -172,7 +172,7 @@
   background: #1b1622; color: var(--fixo-linho);
   /* F4e: filete de 1 px em volta, no tom de quem age (era uma barra de 4 px só à esquerda: o "side-tab"). */
   border: 1px solid #e9c97b;
-  font: 400 var(--fs-md)/1.3 var(--texto, Georgia, serif);
+  font: 400 var(--fs-md)/1.3 var(--texto);
   font-variant-numeric: lining-nums;
   pointer-events: none;
 }
@@ -180,7 +180,7 @@
 .mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-color: #ff8a7a; }
 .mesa-faixa[data-quem="veredito"] { border-color: #b9c3ff; }
 .mesa-faixa[data-vazia="true"] > span { visibility: hidden; }
-.mesa-faixa-passo { font: 600 var(--fs-xs)/1.05em var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: var(--fixo-areia); }
+.mesa-faixa-passo { font: 600 var(--fs-xs)/1.05em var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--fixo-areia); }
 .mesa-faixa-rotulo { font-weight: 700; }
 .mesa-faixa-linha { color: #e9c97b; }
 .mesa-faixa-linha + .mesa-faixa-linha { color: #ffb3a6; }
@@ -193,8 +193,8 @@
 
 /* Cartão final: cada ataque (o seu e o de cada inimigo) com o mesmo placar, em ordem. */
 .mesa-jogo-placar-item { padding: var(--espaco-minimo) 0; }
-.mesa-jogo-placar-item + .mesa-jogo-placar-item { border-top: 1px dotted var(--filete, #5c5a53); }
-.mesa-placar-quem { display: block; font: 600 var(--fs-xs)/1.2 var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: var(--sepia, #a6a39a); }
+.mesa-jogo-placar-item + .mesa-jogo-placar-item { border-top: 1px dotted var(--filete); }
+.mesa-placar-quem { display: block; font: 600 var(--fs-xs)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--sepia); }
 
 /* Destaque do resultado, no centro da mesa: número grande, a soma, contra o quê e o veredito. */
 .mesa-destaque {
@@ -250,35 +250,35 @@
 /* Loja: botão na barra do topo e janela com cabeçalho fixo, abas e grade de cartões. */
 .barra-superior .botao-loja {
   margin: 0; min-height: 2.75rem; padding: 0 var(--espaco-grupo); background: transparent; border: 0; border-bottom: 1px solid transparent;
-  border-radius: 0; color: var(--sepia, #a6a39a); font: 600 var(--fs-xs)/1 var(--texto, serif); text-transform: none; letter-spacing: 0.01em; cursor: pointer;
+  border-radius: 0; color: var(--sepia); font: 600 var(--fs-xs)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; cursor: pointer;
 }
-.barra-superior .botao-loja::before { content: "◆ "; color: var(--ouro, #d4b06a); }
-.barra-superior .botao-loja:hover { border-bottom-color: var(--filete, #5c5a53); }
+.barra-superior .botao-loja::before { content: "◆ "; color: var(--ouro); }
+.barra-superior .botao-loja:hover { border-bottom-color: var(--filete); }
 dialog.loja { width: min(52rem, calc(100vw - 1rem)); height: min(44rem, calc(100dvh - 1rem)); padding: 0; display: none; flex-direction: column; overflow: hidden; }
 /* O fundo é da própria Loja, declarado pelo id: ela não pega o fundo emprestado do dialog.perfil (gravura.css) —
    quando a regra compartilhada não pinta, a Loja ficava sem fundo, como a janela de detalhes (22/12). */
-#loja-dialog { background-color: var(--papel, #f4ead2); background-image: var(--grao, none); color: var(--tinta, #2b1d12); }
+#loja-dialog { background-color: var(--papel); background-image: var(--grao); color: var(--tinta); }
 dialog.loja[open] { display: flex; }
-.loja-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--espaco-amplo); padding: var(--espaco-amplo) 1.25rem var(--espaco-grupo); border-bottom: 3px double var(--filete, #5c5a53); }
-.loja-cabecalho h2 { margin: 0; font: 400 clamp(1.6rem, 6vw, 2.2rem)/1.05 var(--titulo, serif); }
-.loja-cabecalho > button { margin: 0; min-height: 2.75rem; background: transparent; border-color: transparent; color: var(--sepia, #a6a39a); text-decoration: underline; text-underline-offset: 0.2em; }
-dialog.loja .loja-abas { display: flex; gap: var(--espaco-minimo); padding: var(--espaco-grupo) 1.25rem 0; border-bottom: 1px solid var(--filete, #5c5a53); overflow-x: auto; overflow-y: hidden; }
+.loja-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--espaco-amplo); padding: var(--espaco-amplo) 1.25rem var(--espaco-grupo); border-bottom: 3px double var(--filete); }
+.loja-cabecalho h2 { margin: 0; font: 400 clamp(1.6rem, 6vw, 2.2rem)/1.05 var(--titulo); }
+.loja-cabecalho > button { margin: 0; min-height: 2.75rem; background: transparent; border-color: transparent; color: var(--sepia); text-decoration: underline; text-underline-offset: 0.2em; }
+dialog.loja .loja-abas { display: flex; gap: var(--espaco-minimo); padding: var(--espaco-grupo) 1.25rem 0; border-bottom: 1px solid var(--filete); overflow-x: auto; overflow-y: hidden; }
 dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white-space: nowrap; }
 .loja-painel { flex: 1; min-height: 0; overflow-y: auto; padding: var(--espaco-amplo) 1.25rem 1.25rem; overscroll-behavior: contain; }
-.loja-nota { margin: 0 0 var(--espaco); font-size: var(--fs-base); color: var(--sepia, #a6a39a); }
+.loja-nota { margin: 0 0 var(--espaco); font-size: var(--fs-base); color: var(--sepia); }
 .loja-filtros { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); margin-bottom: var(--espaco-amplo); }
-.loja-filtros .loja-filtro { margin: 0; min-height: 2.5rem; padding: var(--espaco-minimo) var(--espaco-amplo); background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: 0; color: var(--tinta, inherit); font: inherit; font-size: var(--fs-base); }
-.loja-filtros .loja-filtro[aria-pressed="true"] { border-color: var(--carmim, #8c1c22); color: var(--carmim, #8c1c22); font-weight: 600; box-shadow: inset 0 -2px 0 var(--carmim, #8c1c22); }
+.loja-filtros .loja-filtro { margin: 0; min-height: 2.5rem; padding: var(--espaco-minimo) var(--espaco-amplo); background: transparent; border: 1px solid var(--filete); border-radius: 0; color: var(--tinta); font: inherit; font-size: var(--fs-base); }
+.loja-filtros .loja-filtro[aria-pressed="true"] { border-color: var(--carmim); color: var(--carmim); font-weight: 600; box-shadow: inset 0 -2px 0 var(--carmim); }
 .loja-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--espaco); }
-.loja-cartao { display: flex; flex-direction: column; gap: var(--espaco-compacto); padding: var(--espaco); border: 1px solid var(--filete, #5c5a53); min-width: 0; }
-.loja-cartao[data-em-uso="true"] { border-color: var(--ouro, #d4b06a); box-shadow: 0 0 0 1px var(--ouro, #d4b06a); }
-.loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: var(--ouro, #d4b06a); }
-.loja-cartao-nome { margin: 0; font: 600 var(--fs-lg)/1.25 var(--texto, serif); overflow-wrap: anywhere; }
-.loja-cartao-desc { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--sepia, #a6a39a); }
-.loja-cartao-peso { margin: 0; font-size: var(--fs-xs); letter-spacing: 0.02em; color: var(--sepia, #a6a39a); font-style: italic; }
+.loja-cartao { display: flex; flex-direction: column; gap: var(--espaco-compacto); padding: var(--espaco); border: 1px solid var(--filete); min-width: 0; }
+.loja-cartao[data-em-uso="true"] { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro); }
+.loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro); }
+.loja-cartao-nome { margin: 0; font: 600 var(--fs-lg)/1.25 var(--texto); overflow-wrap: anywhere; }
+.loja-cartao-desc { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--sepia); }
+.loja-cartao-peso { margin: 0; font-size: var(--fs-xs); letter-spacing: 0.02em; color: var(--sepia); font-style: italic; }
 .loja-cartao-botoes { display: flex; gap: var(--espaco-compacto); margin-top: var(--espaco-minimo); }
-.loja-cartao-botoes button { flex: 1; margin: 0; min-height: 2.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: 0; color: var(--tinta, inherit); font: inherit; font-size: var(--fs-base); }
-.loja-cartao-botoes .loja-cartao-comprar { border-color: var(--carmim, #8c1c22); color: var(--carmim, #8c1c22); font-weight: 600; }
+.loja-cartao-botoes button { flex: 1; margin: 0; min-height: 2.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); background: transparent; border: 1px solid var(--filete); border-radius: 0; color: var(--tinta); font: inherit; font-size: var(--fs-base); }
+.loja-cartao-botoes .loja-cartao-comprar { border-color: var(--carmim); color: var(--carmim); font-weight: 600; }
 .loja-cartao-botoes button:disabled { opacity: 0.55; cursor: default; }
 .mesa-colecao-previa { margin-bottom: var(--espaco-amplo); }
 @media (max-width: 32rem) {
@@ -374,7 +374,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 /* Som dos dados: botão de ícone ao lado do Pular (44 px, como os outros). */
 .mesa-jogo-barra-esquerda { display: inline-flex; align-items: center; gap: var(--espaco-compacto); flex: none; }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som {
-  min-height: 44px; min-width: 44px; margin: 0; padding: 0; border: 1px solid var(--filete, #8a6c4c); border-radius: 0;
+  min-height: 44px; min-width: 44px; margin: 0; padding: 0; border: 1px solid var(--filete); border-radius: 0;
   background: transparent; font-size: var(--fs-lg); line-height: 1; cursor: pointer; flex: none;
 }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som[aria-pressed="false"] { opacity: 0.7; }
@@ -450,4 +450,4 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 @keyframes mesa-vela { 0% { opacity: 1; } 45% { opacity: 0.86; } 70% { opacity: 0.95; } 100% { opacity: 0.9; } }
 
 /* Opções: qual qualidade da mesa está valendo agora. */
-.aparencia-painel .opcoes-nota { margin: 0; font-size: var(--fs-xs); font-style: italic; color: var(--tinta-suave, #a6a39a); }
+.aparencia-painel .opcoes-nota { margin: 0; font-size: var(--fs-xs); font-style: italic; color: var(--tinta-suave); }
