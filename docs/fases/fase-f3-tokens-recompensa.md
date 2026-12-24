@@ -21,9 +21,10 @@ Sem push e sem PR: a mesa publica. Provas em `~/workspace/orquestracao-claude/f3
 ## Checkpoint
 
 - [x] Passo 1: stylelint antes, **24 avisos** (19 espaço, 5 cor, 0 fonte, 0 raio); `f3-recompensa-provas/stylelint-antes.json`.
-- [ ] Passo 2: prints "antes" (3 telas, claro e escuro) + estilos computados da tela de recompensa.
-- [ ] Passo 3: migração do espaço.
-- [ ] Passo 4: migração das cores S23.
-- [ ] Passo 5: stylelint depois + prints/estilos "depois" + comparação.
-- [ ] Passo 6: pytest focado (recompensa + vizinhança da pós-partida) e peso da primeira tela.
+- [x] Passo 2: prints "antes": 18 (3 telas × claro/escuro × topo/meio/fim) + estilos computados (`ferramentas/capturar.mjs`).
+- [x] Passo 3: migração do espaço: `dc2bee0a` (19 valores, 14 declarações).
+- [x] Passo 4: cores S23 nos tokens das raridades do jogo (E1/Mochila): `65e80617`.
+- [x] Passo 5: stylelint **24 → 0**; 18 prints "depois" + lado a lado; 504/7.068 propriedades mudaram (396 espaço, 108 cor), todas previstas.
+- [ ] Passo 6: pytest focado (recompensa + vizinhança da pós-partida) e peso da primeira tela. Peso medido: o
+  recompensa.css não está na primeira tela; o arquivo vai de 1.353 → 1.417 B gzip (+64). Pytest rodando.
 - [ ] Passo 7: `RESUMO.md`.
