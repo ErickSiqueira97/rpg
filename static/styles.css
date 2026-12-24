@@ -123,8 +123,15 @@
 /* Sistema de design (docs/ux/sistema-de-design.md). */
 :root {
   --botao-altura: var(--toque);   /* regra 1: a mesma altura em todo botão */
-  --espaco: 0.75rem;              /* regra 3: uma grade só */
-  --espaco-grupo: 0.5rem;         /* vão entre elementos do mesmo grupo */
+  /* Escala de espaço da F3.0 (decisão do Erick, 23/12/2026): 6 passos, uma grade só.
+     --respiro fica fora da escala, como token avulso. Valores acima de 1,5rem,
+     intermediários sem passo perto e abaixo de 0,15rem seguem livres. */
+  --espaco-minimo: 0.25rem;       /* 4 px: o menor vão da escala */
+  --espaco-compacto: 0.375rem;    /* 6 px */
+  --espaco-grupo: 0.5rem;         /* 8 px: vão entre elementos do mesmo grupo */
+  --espaco: 0.75rem;              /* 12 px: regra 3, uma grade só */
+  --espaco-amplo: 1rem;           /* 16 px */
+  --espaco-largo: 1.5rem;         /* 24 px: o maior passo da escala */
   --botao-raio: 0.5rem;
   --cartao-raio: 0.6rem;
   --sombra-botao: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -2px 0 rgb(0 0 0 / 20%), 0 2px 5px rgb(40 18 8 / 28%);
