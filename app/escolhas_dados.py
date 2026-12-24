@@ -330,6 +330,7 @@ def _escolhas_da_escolta() -> dict[str, dict]:
         lid, lrot, ltex, lpal, ldia, leco = _ESCOLTA_LONGA
         for rank, (runas, chefe, vida) in _ESCOLTA_POR_RANK.items():
             saida[f"{PREFIXO}escolta-{lugar['id']}-{rank.lower()}"] = {
+                "marco": "rotaEscolhida",
                 "pergunta": _ESCOLTA_PERGUNTA.format(**campos), "opcoes": (
                     _op(cid, crot, ctex, cpal, cdia.format(**campos), ceco.format(**campos),
                         pista=cpista.format(**campos), runas=runas),
