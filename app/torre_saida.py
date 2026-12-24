@@ -37,8 +37,8 @@ from app.torre_store import TorreErro
 PV_DA_QUEDA = 1
 # PROVISÓRIO (decisão aberta nº 2): "teto" perde ceil(n/2) e guarda floor(n/2); "piso" perde floor(n/2).
 QUEDA_ARREDONDAMENTO = "teto"
-# PROVISÓRIO: "maiores" perde os andares mais altos (os de mais Runas, os últimos alcançados); "menores", os baixos.
-QUEDA_PERDE = "maiores"
+# DECIDIDO (Erick, 24/12): a QUEDA SUAVE leva os marcos MENORES primeiro; "maiores" fica como a leitura trocável.
+QUEDA_PERDE = "menores"
 
 
 # ------------------------------------------------------------------ a regra da metade

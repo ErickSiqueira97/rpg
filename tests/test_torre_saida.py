@@ -3,7 +3,7 @@
 Prova, no SQLite e no PostgreSQL 16 (``RPG_TEST_POSTGRES_URL``), com lutas de verdade pelo motor (sementes fixas):
 
 - a queda sai com 1 PV e estado ``caido``, sem morte (a ficha persistida não muda), perde a metade dos marcos abertos
-  pela regra PROVISÓRIA (teto da metade, os maiores) e liquida o resto; o recorde fica com o andar mais alto vencido;
+  pela QUEDA SUAVE decidida (teto da metade, os menores primeiro) e liquida o resto; o recorde fica com o andar mais alto vencido;
   a mochila é reconciliada uma vez só;
 - o recuo entre andares guarda 100% e sai com o PV/PE com que estava; é recusado no meio da luta e com queda pendente;
 - vencer o andar 20 conclui a escada sozinho, com 100% (250 Runas) e recorde 20;
@@ -128,28 +128,28 @@ def tipos(store, sid):
     return [a["tipo"] for a in store.torre_acoes(sid)]
 
 
-# ------------------------------------------------------------------ a regra da metade (PROVISÓRIA)
-def test_regra_da_metade_provisoria_teto_e_os_maiores():
-    assert (torre_saida.QUEDA_ARREDONDAMENTO, torre_saida.QUEDA_PERDE) == ("teto", "maiores")
+# ------------------------------------------------------------------ a regra da metade (QUEDA SUAVE decidida)
+def test_regra_da_metade_queda_suave_teto_e_os_menores():
+    assert (torre_saida.QUEDA_ARREDONDAMENTO, torre_saida.QUEDA_PERDE) == ("teto", "menores")
     assert [torre_saida.quantos_perde(n) for n in range(6)] == [0, 1, 1, 2, 2, 3]
     assert torre_saida.a_perder([]) == []
     assert torre_saida.a_perder([5]) == [5]
-    assert torre_saida.a_perder([10, 5]) == [10]
-    assert torre_saida.a_perder([5, 10, 15]) == [10, 15]
-    assert torre_saida.a_perder([5, 10, 15, 20, 25]) == [15, 20, 25]
+    assert torre_saida.a_perder([10, 5]) == [5]
+    assert torre_saida.a_perder([5, 10, 15]) == [5, 10]
+    assert torre_saida.a_perder([5, 10, 15, 20, 25]) == [5, 10, 15]
 
 
 def test_regra_da_metade_e_trocavel_pelas_constantes(monkeypatch):
     monkeypatch.setattr(torre_saida, "QUEDA_ARREDONDAMENTO", "piso")
-    monkeypatch.setattr(torre_saida, "QUEDA_PERDE", "menores")
+    monkeypatch.setattr(torre_saida, "QUEDA_PERDE", "maiores")
     assert [torre_saida.quantos_perde(n) for n in range(6)] == [0, 0, 1, 1, 2, 2]
-    assert torre_saida.a_perder([5, 10, 15]) == [5]
+    assert torre_saida.a_perder([5, 10, 15]) == [15]
 
 
 # ------------------------------------------------------------------ a queda
 @pytest.mark.parametrize(("andar_maximo", "perdidos", "liquidados", "pago"), [
-    (19, [10, 15], [5], 25),  # 3 abertos (ímpar): perde o teto (2), os maiores
-    (10, [10], [5], 25),      # 2 abertos: perde 1, o maior
+    (19, [5, 10], [15], 75),  # 3 abertos (ímpar): perde o teto (2), os menores
+    (10, [5], [10], 50),      # 2 abertos: perde 1, o menor
     (5, [5], [], 0),          # 1 aberto: perde o teto (1)
 ])
 def test_queda_sai_com_1_pv_sem_morte_e_perde_a_metade(store, andar_maximo, perdidos, liquidados, pago):
@@ -188,7 +188,7 @@ def test_queda_reconcilia_a_mochila_uma_vez_e_e_idempotente(store):
     # Repetir não muda nada: mesmo retrato, nenhuma ação nova, nenhuma Runa nova, a mochila não perde outra poção.
     assert torre_saida.cair(store, sid, now=NOW + 600) == primeira
     assert store.torre_acoes(sid) == trilha
-    assert runas(store, pid) == 25 and mochila_real(store, uid, pid) == [PERTENCE]
+    assert runas(store, pid) == 75 and mochila_real(store, uid, pid) == [PERTENCE]
     assert tipos(store, sid).count("mochila") == 1 and tipos(store, sid).count("marcos") == 1
     # Quem caiu já caiu: nem recuo nem conclusão depois.
     with pytest.raises(AcaoRecusada, match="queda"):
@@ -215,8 +215,8 @@ def test_erro_no_meio_da_queda_desfaz_tudo_e_a_retomada_cai_uma_vez(store, monke
     assert runas(store, pid) == 0 and mochila_real(store, uid, pid) == [CURA, PERTENCE]
     assert not {"mochila", "marcos", "encerramento"} & set(tipos(store, sid))
     r = torre_saida.cair(store, sid, now=NOW + 600)
-    assert r["marcos"]["perdido"] == [10, 15] and r["marcos"]["liquidado"] == [5]
-    assert runas(store, pid) == 25 and mochila_real(store, uid, pid) == [PERTENCE]
+    assert r["marcos"]["perdido"] == [5, 10] and r["marcos"]["liquidado"] == [15]
+    assert runas(store, pid) == 75 and mochila_real(store, uid, pid) == [PERTENCE]
 
 
 def test_queda_dupla_ao_mesmo_tempo_encerra_uma_vez(banco, store):
@@ -238,7 +238,7 @@ def test_queda_dupla_ao_mesmo_tempo_encerra_uma_vez(banco, store):
         t.join(timeout=120)
     assert not erros and len(resultados) == 2
     assert resultados[0]["marcos"] == resultados[1]["marcos"] == torre_saida.resultado(store, store.torre_subida(sid))["marcos"]
-    assert runas(store, pid) == 25 and tipos(store, sid).count("encerramento") == 1
+    assert runas(store, pid) == 75 and tipos(store, sid).count("encerramento") == 1
 
 
 def test_queda_sem_queda_pendente_e_recusada(store):
@@ -305,7 +305,7 @@ def test_recuo_com_queda_pendente_e_recusado(store):
     with pytest.raises(AcaoRecusada, match="já caiu"):
         torre_saida.recuar(store, sid, pid, now=NOW + 500)
     assert store.torre_subida(sid)["estado"] == "ativa" and runas(store, pid) == 0
-    assert torre_saida.cair(store, sid, now=NOW + 600)["marcos"]["perdido"] == [10]
+    assert torre_saida.cair(store, sid, now=NOW + 600)["marcos"]["perdido"] == [5]
 
 
 # ------------------------------------------------------------------ a conclusão

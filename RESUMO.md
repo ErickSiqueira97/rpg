@@ -163,6 +163,14 @@ casos PG **rodaram**, com 0 pulados.
   motor com 0 erros).
 - A suíte completa não foi rodada: o veredito completo é o CI.
 
+## Nota da mesa (24/12, comboio de publicação)
+
+O Erick decidiu a QUEDA SUAVE: a queda leva metade da QUANTIDADE de marcos, os MENORES primeiro.
+A mesa virou a constante (`QUEDA_PERDE = "menores"` em `app/torre_saida.py`) e ajustou os testes
+de comportamento padrão (a leitura "maiores" segue coberta pelo teste das constantes trocáveis).
+O arredondamento ficou como a frente deixou (`QUEDA_ARREDONDAMENTO = "teto"`: com número ímpar,
+perde o teto da metade) — sub-decisão registrada no relatório do comboio para confirmação dele.
+
 ---
 
 <!-- RESUMO anterior, vindo do PR 05 (#411, head 541d4110), preservado sem alteração no replay do PR 06 de 25/12 -->
