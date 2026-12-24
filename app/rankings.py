@@ -438,12 +438,14 @@ class RankingService:
 
     def _heroi_principal(self, user_id: str) -> dict | None:
         """O herói de maior nível: nome, rank, mundo e aparência (nada da ficha)."""
-        rows = self._rows("SELECT heroi, rank_guilda, mundo, raca, corpo FROM ranking_linhas WHERE ranking = 'nivel' AND user_id = ?",
+        rows = self._rows("SELECT heroi, valor, rank_guilda, mundo, raca, corpo FROM ranking_linhas WHERE ranking = 'nivel' AND user_id = ?",
                           (user_id,))
         if not rows:
             return None
         r = rows[0]
-        return {"nome": r["heroi"], "rankGuilda": r["rank_guilda"], "mundo": r["mundo"], "racaId": r["raca"], "corpo": r["corpo"]}
+        # O nível é o valor da linha de Nível (o numeral da carta da moldura na vitrine).
+        return {"nome": r["heroi"], "nivel": int(r["valor"]), "rankGuilda": r["rank_guilda"], "mundo": r["mundo"],
+                "racaId": r["raca"], "corpo": r["corpo"]}
 
     def _pedido_entre(self, eu: str, outro: str) -> int | None:
         """O convite de amizade pendente entre os dois (para "Aceitar", "Recusar" ou "Desfazer" no perfil)."""

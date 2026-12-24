@@ -220,6 +220,8 @@ async def test_perfil_publico_sem_nada_da_ficha(painel):
     assert set(perfil["posicoes"]) == {"liga", "nivel", "poder", "conquistas", "bestiario", "duelos"}
     assert perfil["conquistas"][0]["id"] == "mestre"
     assert perfil["historico"]["herois"] == [{"nome": "Bia", "classe": perfil["historico"]["herois"][0]["classe"], "nivel": 4, "partidas": 0}]
+    # O herói principal leva o nível: é o numeral da carta da moldura "Na vitrine" (cartão 143).
+    assert perfil["heroiPrincipal"]["nome"] == "Bia" and perfil["heroiPrincipal"]["nivel"] == 4
     proibidas = {"atributos", "attributes", "inventario", "itens", "poderes", "pericias", "tecnicas", "habilidades", "fontes",
                  "sheet", "satchel", "mochila"}
 
