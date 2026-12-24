@@ -14,7 +14,7 @@ const regraAtaque = { atributo: "intelecto", atributoNome: "Intelecto", mod: 3, 
 function tecnica(extra) {
   return Object.assign({
     id: "grimorio_raio_gelo", nome: "Raio de Gelo", via: "grimorio", viaNome: "Grimório", circulo: 1, modo: "ataque", modoNome: "Ataque",
-    dano: "frio", fonte: "via", efeito: "3d6 + mod de dano frio (ataque contra a CA)", custo: "2 PE", estado: "aprendida", requisito: "",
+    dano: "frio", fonte: "via", efeito: "dano de frio: 3d6 + mod (ataque contra a CA)", custo: "2 PE", estado: "aprendida", requisito: "",
     raridade: "incomum", raridadeNome: "Incomum", naipe: "espadas", tipo: "Ataque", tempo: "Ação", custoPe: 2, alcance: null,
     arte: { url: "/static/img/tecnicas/grimorio-raio-gelo", provisorio: "espada", todo: false }, situacao: "feito", nivelLiberado: null,
     regra: regraAtaque, descricao: "",

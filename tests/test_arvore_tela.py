@@ -389,7 +389,7 @@ async def test_concluir_mestre_pela_rota_e_atributo_baixo_recusa(tmp_path, ligad
         ficha.attributes = {**(ficha.attributes or {}), "intelecto": 11}
         store.update_character(ficha)
         r = await client.post(f"/api/personagens/{cid}/arvore/aprender", headers=h, json={"no": "grimorio_relampago"})
-        assert r.status_code == 400 and r.json()["mensagem"].startswith("A camada III — Maestria inicial pede")
+        assert r.status_code == 400 and r.json()["mensagem"] == "A camada III (Maestria inicial) pede Intelecto 12; você tem 11."
         r = await client.post(f"/api/personagens/{cid}/arvore/mestre", headers=h, json={"mestre": "1"})
         assert r.status_code == 200 and r.json()["mestre"] == "1"
         assert store.wallet_balance("personagem", cid, "runas", 2) == 25
