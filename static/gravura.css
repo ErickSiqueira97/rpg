@@ -230,7 +230,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 
 /* ---------- Detalhes (AniList, história, opções do catálogo) ---------- */
-.gravura details { margin: var(--espaco-amplo) 0 0; }
+.gravura details { margin: 0.9rem 0 0; }
 .gravura details > summary {
   min-height: 2.5rem;
   display: flex;
