@@ -3825,13 +3825,13 @@ main :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, blockquote, figcaption, 
 /* Recado do topo ("Missão abandonada…") no lobby: quebra a linha em vez de empurrar "Aparência" para fora. */
 body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
 /* Sobrou 1 jogador na campanha em grupo: encerrar ou continuar sozinho. */
-.grupo-sozinho:not([hidden]) { margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--ouro, var(--fixo-ouro-claro)); border-left-width: 3px; }
-.grupo-sozinho p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.grupo-sozinho:not([hidden]) { margin: var(--espaco-grupo) 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--ouro, var(--fixo-ouro-claro)); border-left-width: 3px; }
+.grupo-sozinho p { margin: 0 0 var(--espaco-grupo); overflow-wrap: anywhere; }
 /* Limite de turnos com narrador na mesa em grupo: o aviso do solo, sem travar os outros. */
-.grupo-limite-ia:not([hidden]) { margin: 0.2rem 0 0.5rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--ouro, var(--fixo-ouro-claro)); overflow-wrap: anywhere; }
-.grupo-sozinho .acao-botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.grupo-limite-ia:not([hidden]) { margin: var(--espaco-minimo) 0 var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--ouro, var(--fixo-ouro-claro)); overflow-wrap: anywhere; }
+.grupo-sozinho .acao-botoes { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); }
 
-.hist-acao { padding: 0.6rem 0.9rem 0; }
+.hist-acao { padding: var(--espaco-grupo) var(--espaco-amplo) 0; }
 .hist-acao button { width: 100%; min-height: 2.75rem; margin: 0; }
 .saguao-aviso { margin: 0; font-weight: 600; color: var(--carmim); }
 
