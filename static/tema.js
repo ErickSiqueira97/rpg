@@ -58,8 +58,8 @@
   }
   aplicarTinta(ler(CHAVE_TINTA));
 
-  // Estilo dos Rankings (Aparência > Visual): "liga" (roxo e dourado, o padrão) ou "classica" (pergaminho).
-  // O rankings.css só aplica a paleta roxa quando o <html> não tem data-rk-paleta="classica".
+  // Estilo dos Rankings (Aparência > Visual): "liga" (ouro e café, o padrão) ou "classica" (pergaminho).
+  // O rankings.css só aplica a paleta da liga quando o <html> não tem data-rk-paleta="classica".
   var CHAVE_PALETA = "rpg-paleta-rankings";
   var PALETAS = ["liga", "classica"];
   function aplicarPaleta(paleta) {
