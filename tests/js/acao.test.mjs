@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { criarEnvioDeAcao, PENSANDO, DADO_PENDENTE } = require("../../static/acao.js");
+const acao = require("../../static/acao.js");
+const { criarEnvioDeAcao, DADO_PENDENTE } = acao;
 
 // DOM mínimo: só o que o envio usa.
 class Elemento {
@@ -114,7 +115,7 @@ test("clique em Agir e Enter chamam a mesma função com o mesmo payload", async
   assert.deepEqual(chamadas, [{ texto: "Abro a porta." }, { texto: "Abro a porta." }]);
 });
 
-test("envio duplo é bloqueado e o botão mostra que o narrador está pensando", async () => {
+test("envio duplo é bloqueado; o aviso acima do campo não repete o status do narrador", async () => {
   let terminar;
   let chamadas = 0;
   const t = montar(() => { chamadas += 1; return new Promise((r) => { terminar = r; }); });
@@ -123,15 +124,17 @@ test("envio duplo é bloqueado e o botão mostra que o narrador está pensando",
   assert.equal(t.botao.disabled, true);
   assert.equal(t.comecar.disabled, true);
   assert.equal(t.botao.atributos["aria-busy"], "true");
-  assert.equal(t.aviso.texto, PENSANDO);
-  // "Abrir a cena"/"Agir" travados: o aviso diz que o narrador está escrevendo, com pontos animados e a estimativa.
-  assert.match(PENSANDO, /O narrador está pensando… o texto começa a aparecer em poucos segundos/);
-  assert.ok(t.aviso.children.some((c) => c.className === "escrevendo-pontos"));
+  // QA de 22/12: o status do narrador tem um lugar só (a linha de espera do lance no registro, app.js .narrando).
+  // O aviso acima do campo fica calado durante o envio — antes ele empilhava um segundo "pensando".
+  assert.equal(t.aviso.hidden, true);
+  assert.equal(t.aviso.texto, "");
+  assert.equal(acao.PENSANDO, undefined, "não há mais frase de \"pensando\" no aviso do campo");
   t.clicarAgir();
   t.apertarEnter();
   t.form.dispatch("submit");
   await tick();
   assert.equal(chamadas, 1);
+  assert.equal(t.aviso.hidden, true, "o clique repetido também não acende um segundo status");
   assert.equal(t.campo.value, "Ataco o lobo.", "o campo não limpa antes da resposta");
   terminar({ ok: true });
   await tick();
@@ -184,7 +187,7 @@ test("com o d20 pendente, o aviso acima do campo diz \"Role o dado para continua
   const t = montar(() => new Promise((r) => { terminar = r; }));
   t.campo.value = "Salto sobre a fenda.";
   t.clicarAgir();
-  assert.equal(t.aviso.texto, PENSANDO);
+  assert.equal(t.aviso.hidden, true);
   t.envio.dadoPendente(true);
   assert.equal(t.avisoDado.hidden, false);
   assert.equal(t.avisoDado.textContent, "Role o dado para continuar.");
@@ -193,7 +196,7 @@ test("com o d20 pendente, o aviso acima do campo diz \"Role o dado para continua
   assert.equal(t.botao.disabled, true);
   t.envio.dadoPendente(false);
   assert.equal(t.avisoDado.hidden, true);
-  assert.equal(t.aviso.texto, PENSANDO, "depois do lance, volta a dizer que o narrador está pensando");
+  assert.equal(t.aviso.hidden, true, "depois do lance, o aviso do campo segue calado (o status está no registro)");
   terminar({ ok: true });
   await tick();
   assert.equal(t.aviso.hidden, true);

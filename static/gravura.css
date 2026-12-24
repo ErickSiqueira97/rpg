@@ -874,10 +874,15 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #jogo .barra-vida span { display: block; height: 100%; background: var(--carmim); }
 #jogo #painel-local:not(:empty) { margin: 0.25rem 0; font-style: italic; }
 #jogo .marcos { margin: 0.5rem 0 0; padding: 0; list-style: none; }
-#jogo .marcos li { padding: 0.3rem 0 0.3rem 1.3rem; position: relative; border-bottom: 1px dotted var(--filete); color: var(--tinta-suave); }
-#jogo .marcos li::before { content: "◇"; position: absolute; left: 0; color: var(--tinta-suave); }
+#jogo .marcos li { padding: 0.3rem 0 0.3rem 1.2em; position: relative; border-bottom: 1px dotted var(--filete); color: var(--tinta-suave); }
+/* O marcador parte do topo do texto e se centra em meia linha, mesmo quando o objetivo quebra. */
+#jogo .marcos li::before {
+  content: ""; position: absolute; left: 0; width: 0.8em; height: 0.8em; box-sizing: border-box;
+  margin-top: 0.5lh; transform: translateY(-50%);
+}
+#jogo .marcos li[data-feito="false"]::before { border: 1.5px solid currentColor; border-radius: 2px; }
 #jogo .marcos li[data-feito="true"] { color: var(--tinta); }
-#jogo .marcos li[data-feito="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
+#jogo .marcos li[data-feito="true"]::before { background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #jogo .marcos li[data-pulado="true"] { color: var(--sepia-claro, var(--fixo-sepia-claro)); font-style: italic; }
 #jogo .marcos li[data-pulado="true"]::before { color: var(--sepia-claro, var(--fixo-sepia-claro)); }
 #jogo #painel-pistas li::before { content: "☞ "; color: var(--ouro); }
@@ -3526,8 +3531,9 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 .cena-inimigo .cena-inimigo-ultimo { margin: var(--espaco-minimo) 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }
 
-/* Item 6: dica de teclado só com teclado; chevron de voltar das Técnicas maior; "narrador escrevendo"
-   com pontos animados. (O Feedback volta ao topo da missão na UX-1: navegação igual à do saguão.) */
+/* Item 6: dica de teclado só com teclado; chevron de voltar das Técnicas maior. (O Feedback volta ao topo da
+   missão na UX-1: navegação igual à do saguão.) Os pontos animados do "narrador escrevendo" acima do campo saíram
+   em 22/12: o status do narrador fica só na linha de espera do registro (.narrando, com o "…" animado dela). */
 @media (max-width: 40rem), (pointer: coarse) { #jogo .acao-dica-teclas { display: none; } }
 @media (max-width: 40rem) {
   .gravura .tec-voltar { width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); margin-left: calc(-1 * var(--espaco-grupo)); }
@@ -3584,7 +3590,6 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 .hist-ato-caixa[data-caixa="feita"] { position: relative; }
 .hist-ato-caixa[data-caixa="feita"]::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--fixo-neve); font: 700 var(--fs-min)/1 var(--texto); }
 .hist-ato[data-feito] .hist-ato-cabeca strong { font-weight: 600; color: var(--sepia-claro, var(--fixo-sepia-claro)); text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
-#jogo .marcos li[data-feito="false"]::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin: 0 0.4em 0 0.1em; border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.05em; }
 
 /* =====================================================================
    Novato, rodada 3, item 1: no celular, a primeira tela do lobby (sem rolar) mostra o boneco
@@ -3646,7 +3651,7 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-ampliar { margin-top: var(--espaco-minimo); min-height: var(--toque); padding: 0 var(--espaco-grupo); }
   #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] { grid-template-columns: minmax(0, 1fr); }
   #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-coluna { display: grid; }
-  #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-centro { grid-row: auto; }
+  #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-centro { grid-row: auto; order: -1; }
 }
 /* Celular baixo (até 720 px de altura, ex.: 360x640): espaços sem o rótulo escrito (o nome continua no
    rótulo acessível e no toque), "Ampliar" vira um botão quadrado no canto da vitrine (sem cobrir o
@@ -3655,8 +3660,8 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { min-height: 2.9rem; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-centro { position: relative; }
-  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-vitrine { width: auto; max-width: 100%; height: 9.6rem; aspect-ratio: auto; }
-  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-vitrine .inv-boneco { height: 100%; width: auto; margin: 0 auto; }
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-vitrine { width: auto; max-width: 100%; height: 9.6rem; aspect-ratio: auto; }
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-vitrine .inv-boneco { height: 100%; width: auto; margin: 0 auto; }
   #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar {
     position: absolute; top: 0.2rem; right: 0.2rem; width: var(--toque); height: var(--toque); min-height: 0; margin: 0; padding: 0; font-size: 0; }
   #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar::before { content: "⤢"; font-size: var(--fs-xl); line-height: 1; }
