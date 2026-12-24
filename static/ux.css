@@ -2471,7 +2471,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 .gravura .saguao-ranqueado-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); }
 .gravura .saguao-ranqueado h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 .gravura .saguao-ranqueado-vale { margin: 0.1rem 0 0; font-size: var(--fs-sm); }
-.gravura .saguao-ranqueado-motivo { margin: 0.4rem 0 0; font-size: var(--fs-sm); }
+.gravura .saguao-ranqueado-motivo { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); }
 .gravura .saguao-ranqueado-motivo[hidden] { display: none; }
 .gravura .chave-ranqueada { flex: none; display: grid; place-items: center; min-width: var(--toque); min-height: var(--toque); margin: 0; padding: 0;
   border: 0; background: transparent; }
