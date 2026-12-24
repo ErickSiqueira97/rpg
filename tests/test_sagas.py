@@ -31,11 +31,16 @@ def test_atos_nao_entram_no_catalogo_de_missoes():
 
 def test_seis_atos_dois_jogaveis_e_ordem_de_liberacao():
     estados = [a["estado"] for a in publica(CICATRIZ, {})["atos"]]
+    for futuro in publica(CICATRIZ, {})["atos"][1:]:
+        assert futuro["titulo"] == futuro["resumo"] == "Por descobrir."
+        assert futuro["banner"]["fechado"]
     assert estados == ["disponivel", "travado", "travado", "travado", "travado", "travado"]
     depois = registrar_conclusao({}, {"campanha": {"id": CICATRIZ.id}, "roteiroId": ATO_1.id,
                                       "marcosConclusao": [{"id": "destinoDoCaderno", "tipo": "final"}],
                                       "progressoConclusao": {"destinoDoCaderno": "levou o caderno à Ordem"}})
     vista = publica(CICATRIZ, depois)
+    assert vista["atos"][1]["titulo"] == CICATRIZ.atos[1].titulo
+    assert vista["atos"][2]["resumo"] == "Por descobrir."
     assert [a["estado"] for a in vista["atos"]][:2] == ["concluido", "disponivel"]
     assert vista["revelacoes"] == ["Existem masmorras, e algumas são anormais."]
     assert vista["decisoes"][0] == "Ato 1: levou o caderno à Ordem"  # o desfecho narrado

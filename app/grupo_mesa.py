@@ -33,6 +33,15 @@ class TelaDaMesa:
     """Parte do GrupoService (mixin): o que a tela vê, o saguão, a Liga Ranqueada, a gestão da sala, o chat e as consultas para amigos e ADM."""
 
     # ------------------------------------------------------------------ o que a tela vê
+    def noites_alcancadas(self, user_id: str, character_id: str) -> dict[str, int]:
+        """Índice da última noite alcançada em mesas aceitas por esta ficha."""
+        linhas = self._rows("""SELECT g.script_id, MAX(g.ato) AS noite FROM grupos g
+                               JOIN grupo_membros m ON m.grupo_id = g.id
+                               WHERE m.user_id = ? AND m.character_id = ? AND m.state = 'aceito'
+                               AND g.state IN ('ativo', 'encerrado') GROUP BY g.script_id""",
+                            (user_id, character_id))
+        return {r["script_id"]: int(r["noite"] or 0) for r in linhas}
+
     def listar(self, user) -> dict:
         self._fechar_paradas()
         # Em aberto vêm todas: antes um corte único de 20 deixava a campanha pausada fora da lista de quem

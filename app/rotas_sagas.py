@@ -194,7 +194,8 @@ def _rota_aventuras(app, c) -> None:
         character = store.get_character(user.id, character_id) if character_id else None
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        saida = catalogo(character, adm=_adm(c, user), settings=c.settings, agora=c.clock())
+        noites = app.state.grupos.noites_alcancadas(user.id, character.id) if character else {}
+        saida = catalogo(character, progresso=noites, adm=_adm(c, user), settings=c.settings, agora=c.clock())
         # Evento sazonal no ar (app/eventos.py): o portal no catálogo da Guilda. Fora do ar, o campo nem existe.
         from app.eventos import da_guilda
 
@@ -211,7 +212,11 @@ def _rota_aventuras(app, c) -> None:
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
-        mapas = mapas_da_campanha(campanha_id)
+        ficha = request.query_params.get("personagemId")
+        if ficha and not store.get_character(user.id, ficha):
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        noites = app.state.grupos.noites_alcancadas(user.id, ficha) if ficha else {}
+        mapas = mapas_da_campanha(campanha_id, noites.get(campanha_id, 0))
         if mapas is None:
             return _erro(404, "nao_encontrado", "Aventura não encontrada.")
         return {"mapas": mapas}

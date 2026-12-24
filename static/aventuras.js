@@ -207,7 +207,7 @@ function daCampanha(c) {
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
     sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
     fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : ""],
-    mapas: mapasDaCampanha[c.id] || null, iniciar: null, mesa: c.id, refaz: true,
+    mapas: mapasDaCampanha[chaveMapas(c.id)] || null, iniciar: null, mesa: c.id, refaz: true,
     etapas: (c.listaAtos || []).map((a) => ({ titulo: a.titulo, estado: "", resumo: a.resumo })) };
 }
 
@@ -417,11 +417,14 @@ function cartao(item, vista) {
 // ------------------------------------------------------------------ detalhe: objetivo, mapa, objetivos e, no rodapé, a ação
 // Os mapas das noites de uma campanha, uma vez por campanha (dois pedidos ao mesmo tempo viram um).
 const buscandoMapas = {};
+const chaveMapas = (id) => JSON.stringify([cidadePersonagemId, id]);
 function buscarMapas(id) {
-  buscandoMapas[id] = buscandoMapas[id] || api("/api/aventuras/" + encodeURIComponent(id) + "/mapas")
-    .then((d) => { mapasDaCampanha[id] = d.mapas; return d.mapas; })
-    .finally(() => { delete buscandoMapas[id]; });
-  return buscandoMapas[id];
+  const chave = chaveMapas(id);
+  const ficha = cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : "";
+  buscandoMapas[chave] = buscandoMapas[chave] || api("/api/aventuras/" + encodeURIComponent(id) + "/mapas" + ficha)
+    .then((d) => { mapasDaCampanha[chave] = d.mapas; return d.mapas; })
+    .finally(() => { delete buscandoMapas[chave]; });
+  return buscandoMapas[chave];
 }
 
 function blocoDosMapas(item) {

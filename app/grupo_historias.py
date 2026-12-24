@@ -224,13 +224,14 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
 
 def _noites_publicas(h: CampanhaGrupo, atual: int) -> list[dict]:
     from app.banners import banner
-    from app.previa import etapa_publica
+    from app.previa import NOITES, etapa_publica
 
     noites = []
     for i, ato in enumerate(h.atos):
         script = ato.script
         titulo = h.resumo_atos[i] if i < len(h.resumo_atos) else script.title
-        noite = etapa_publica(titulo, script.objective, visivel=i <= atual, reserva=f"Noite {i + 1}")
+        titulo, resumo = NOITES.get(script.id, (titulo, script.objective))
+        noite = etapa_publica(titulo, resumo, visivel=i <= atual, reserva=f"Noite {i + 1}")
         noite["banner"] = banner(script.id, noite["titulo"], script.place, noite["resumo"], fechado=i > atual)
         noites.append(noite)
     return noites
@@ -239,11 +240,12 @@ def _noites_publicas(h: CampanhaGrupo, atual: int) -> list[dict]:
 def historias_publicas(progresso: dict[str, int] | None = None) -> list[dict]:
     from app.banners import banner
     from app.eventos import sigla_da_missao
+    from app.previa import TITULOS_GRUPO
     from app.guilda import rank_por_nivel
     from app.mapas import marco_antes_de_jogar
 
     return [
-        {"id": h.id, "titulo": h.title, "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
+        {"id": h.id, "titulo": TITULOS_GRUPO.get(h.id, h.title), "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
          "nivel": h.recommended_level, "rank": rank_por_nivel(h.recommended_level), "rankMinimo": h.rank_minimo, "atos": len(h.atos), "nomesAtos": [a["titulo"] for a in noites],
          # Campanha de evento (o Krampus no Grimdale): o losango do cartão mostra a sigla (ES), como na missão solo.
          "sigla": sigla_da_missao(h.id),
