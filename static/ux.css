@@ -1615,7 +1615,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 /* I1 — Contadores: sempre redondos, mesmo tamanho, número no meio. Cheio em carmim quando é ação sua
    (data-urgente="true": sua vez, convite, pedido); um ponto pequeno quando é só informativo. */
 #lobby .contador, .contador {
-  display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem;
+  display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 var(--espaco-minimo);
   border: 0; border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta);
   font: 700 var(--fs-xs)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; vertical-align: 0.1em;
 }
@@ -1627,7 +1627,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 /* O selo de "duelo esperando" no Início das telas de jogo segue o mesmo desenho. */
 #jogo #inicio[data-pendente]:not([data-pendente=""])::after,
 #duelo #duelo-voltar[data-pendente]:not([data-pendente=""])::after {
-  box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px;
+  box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 var(--espaco-minimo); border-radius: 999px;
   font: 700 var(--fs-xs)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -1648,7 +1648,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
     transition: background-color 180ms ease;
   }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-icone { background: color-mix(in srgb, var(--carmim) 14%, transparent); }
-  #lobby .lobby-abas [role="tab"] { gap: 0.15rem; padding: 0.3rem 0 0.35rem; }
+  #lobby .lobby-abas [role="tab"] { gap: var(--espaco-minimo); padding: var(--espaco-minimo) 0 var(--espaco-compacto); }
   #lobby .lobby-abas { border-bottom: 0; }
   /* O selo fica no canto de cima da pílula; o ponto informativo, um pouco para dentro. */
   #lobby .lobby-abas .contador { position: absolute; top: 0.2rem; left: 50%; transform: translateX(0.45rem); }
@@ -1657,7 +1657,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 /* Rankings com cara de jogo, Fase 5: barra de baixo sem aperto. Ícones maiores e o rótulo só na aba ativa (as outras
    guardam o nome para o leitor de tela e no title); com 7 abas em 360 px, sete rótulos não cabiam inteiros. */
 @media (max-width: 40rem) {
-  #lobby .lobby-abas .lobby-aba-icone { width: 1.65rem; height: 1.65rem; padding: 0.2rem 0.9rem; }
+  #lobby .lobby-abas .lobby-aba-icone { width: 1.65rem; height: 1.65rem; padding: var(--espaco-minimo) var(--espaco-amplo); }
   #lobby .lobby-abas [role="tab"]:not([aria-selected="true"]) .lobby-aba-rotulo {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
@@ -1690,7 +1690,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 .amigo-cartao:has(> .avatar) { flex-wrap: nowrap; }
 .amigo-cartao:has(> .avatar) .amigo-info { flex: 1 1 auto; }
 @media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: calc(100% - 3.5rem); } }
-.saguao-assento:has(> .avatar) { grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 0.65rem; align-items: center; }
+.saguao-assento:has(> .avatar) { grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--espaco); align-items: center; }
 .saguao-assento > .avatar { grid-row: 1 / span 3; align-self: start; }
 .saguao-assento:has(> .avatar) > :not(.avatar) { grid-column: 2; }
 /* Placar do duelo: o mesmo círculo de 40 px, com o rosto. */
@@ -1713,7 +1713,7 @@ dialog.feedback > form > .fechar-x + h2 { padding-right: 2.75rem; }
 #duelo .placar-retrato.placar-retrato { box-sizing: border-box; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0.125rem;
   border: 0; border-radius: 50%; background: transparent; }
 #duelo .placar-retrato .retrato { box-sizing: border-box; width: 2.5rem; height: 2.5rem; border: 1.5px solid var(--ouro); background: var(--papel); }
-dialog.loja .loja-moeda-ajuda.loja-moeda-ajuda { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: -0.5rem; border: 0; background: transparent; }
+dialog.loja .loja-moeda-ajuda.loja-moeda-ajuda { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: calc(-1 * var(--espaco-grupo)); border: 0; background: transparent; }
 dialog.loja .loja-moeda-ajuda::after { inset: 0.5rem; border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); z-index: -1; }
 dialog.loja .loja-moeda-ajuda { isolation: isolate; }
 dialog.loja .loja-moeda-ajuda[aria-expanded="true"]::after { border-color: var(--carmim); }
