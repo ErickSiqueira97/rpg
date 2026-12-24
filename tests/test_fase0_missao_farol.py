@@ -377,7 +377,18 @@ def _app_js():
 
 
 def test_sugestao_de_conversa_so_com_quem_esta_na_cena():
-    assert 'const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);' in _app_js()
+    # Auditoria de UX (A13): as ideias vêm de app/engine/acao_fontes.ideias_da_cena (presente e apresentado); o front
+    # só filtra igual quando o mundo não traz o campo.
+    assert '.filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false)' in _app_js()
+    from app.engine.acao_fontes import ideias_da_cena
+
+    world = initial_world(_heroi(), STARTER)
+    world["local"] = "Topo do farol"
+    world["npcs"] = [{"nome": "Maíra", "local": "Cais de Véspera"}]
+    world["apresentados"] = ["Maíra"]
+    assert not [i for i in ideias_da_cena(world) if i["rotulo"] == "Falar com Maíra"]
+    world["local"] = "Cais de Véspera"
+    assert [i for i in ideias_da_cena(world) if i["rotulo"] == "Falar com Maíra"]
 
 
 def test_mundo_publico_marca_quem_nao_esta_na_cena():
@@ -458,7 +469,8 @@ def test_tutorial_diz_que_quem_rola_e_o_motor():
 
     html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
     assert "Quando o jogo pedir, role o d20." not in html
-    assert "o motor decide o teste e rola o d20" in html
+    # Auditoria de UX (A02): quem rola é o jogo, chamado de "o Mestre" (a palavra "motor" saiu da tela).
+    assert "o Mestre decide o teste e rola o d20" in html and "o motor decide" not in html
 
 
 def test_preparar_e_iniciar_com_um_clique():

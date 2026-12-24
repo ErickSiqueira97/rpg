@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 import json
 import time
 from contextlib import asynccontextmanager
@@ -33,6 +34,7 @@ from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, men
 from app.marco_acao import juntar_acoes
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import day_key, effective_plan, llm_route
+from app.prosa_limpa import limpar_prosa
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -201,7 +203,7 @@ class NarracaoDaMesa:
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
-            texto = separar_nomes_colados(parsed.narrative.strip(), nomes_da_cena(mundo_antes, mundo, extras=tuple(
+            texto = separar_nomes_colados(limpar_prosa(parsed.narrative.strip(), mundo), nomes_da_cena(mundo_antes, mundo, extras=tuple(
                 f.name for f in fichas.values())))
             if moralizes(texto):
                 texto = strip_moralizing(texto)
@@ -523,7 +525,7 @@ class NarracaoDaMesa:
             # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
             diamantes = int((pago.get("valores") or {}).get("diamantes") or 0)
-            ganhos = [linha_xp, f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
+            ganhos = [linha_xp, f"+{rotulo_runas(premio['runas'] + int((achado or {}).get('runas') or 0))}",
                       *([linha_diamantes({"valor": diamantes, "origem": ORIGEM_DIAMANTES["grupo"]})] if diamantes else []),
                       *[i["nome"] for i in itens_heroi], *([selo] if selo else []),
                       *([achado["nome"]] if achado and achado.get("nome") else [])]

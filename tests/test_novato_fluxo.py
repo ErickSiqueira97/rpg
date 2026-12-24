@@ -351,7 +351,7 @@ def test_textos_do_primeiro_contato():
     assert "narrador de IA" not in html.split('class="auth-pitch"')[1].split("</p>")[0]
     assert "Opcional, mas deixa o narrador mais fiel ao seu herói." in html
     assert html.count("data-conta-letras") == 3 and '"/" + campo.maxLength + " caracteres"' in js
-    for dica in ("Escreva o que você faz ou toque numa sugestão.", "Se houver risco, o motor decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.", "O resultado muda a história."):
+    for dica in ("Escreva o que você faz ou toque numa sugestão.", "Se houver risco, o Mestre decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.", "O resultado muda a história."):
         assert dica in html
     assert "dicasPrimeiroTurnoVistas: true" in js
 

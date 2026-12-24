@@ -3,6 +3,10 @@
 // Plano e decisões: docs/ux/hub-tecnicas.md. A moldura é a mesma do inventário (P.medalha, ART-BIBLE).
 // Nada aqui decide regra: números, estados e limites vêm prontos de estado_tecnicas (app/techniques.py).
 (function () {
+  // Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+  function rotuloRunas(n) {
+    return n + (Number(n) === 1 ? " Runa" : " Runas");
+  }
   const NS = "http://www.w3.org/2000/svg";
   const P = () => window.rpgInventario.pecas;
 
@@ -815,7 +819,7 @@
     const titulo = html("h4", "tec-rotulo", "Mestres");
     titulo.id = "tec-mestres-titulo";
     cab.append(titulo);
-    if (typeof ctx.acoes.runas === "number") cab.append(html("span", "tec-cab-nota", "você tem " + ctx.acoes.runas + " Runas"));
+    if (typeof ctx.acoes.runas === "number") cab.append(html("span", "tec-cab-nota", "você tem " + rotuloRunas(ctx.acoes.runas)));
     sec.setAttribute("aria-labelledby", titulo.id);
     sec.append(cab);
     // Um aviso só quando nenhuma aula cabe nas Runas (UX-3): antes eram 11 botões repetindo "Faltam N Runas".
@@ -825,7 +829,7 @@
     if (semRunas) {
       const menor = Math.min(...aulasAbertas.map((a) => a.preco));
       const aviso = html("p", "tec-aviso-runas");
-      aviso.append(html("span", null, "Faltam " + (menor - saldoRunas) + " Runas para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
+      aviso.append(html("span", null, "Faltam " + rotuloRunas((menor - saldoRunas)) + " para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
       if (typeof window.abrirLoja === "function") {
         const loja = botao("Ver Loja", "tec-ver-loja botao-contorno", () => window.abrirLoja());
         aviso.append(loja);
@@ -854,7 +858,7 @@
         // Sem Runas para a aula: o botão diz quanto falta e não treina (aria-disabled: continua no Tab para ser lido).
         const saldo = ctx.acoes.runas;
         const falta = !aula.jaTem && typeof saldo === "number" && saldo < aula.preco ? aula.preco - saldo : 0;
-        const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? aula.preco + " Runas" : "Faltam " + falta + " Runas") : "Treinar · " + aula.preco;
+        const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? rotuloRunas(aula.preco) : "Faltam " + rotuloRunas(falta)) : "Treinar · " + aula.preco;
         const b = botao(rotulo, "tec-botao tec-treinar botao-contorno", () => { if (!falta && !aula.jaTem && ctx.acoes.treinar) ctx.acoes.treinar(m.id, aula, nome); });
         b.disabled = !!aula.jaTem;
         if (falta) {
@@ -862,8 +866,8 @@
           b.dataset.falta = String(falta);
         }
         b.setAttribute("aria-label", aula.jaTem ? aula.nome + ": já aprendido"
-          : falta ? "Treinar " + aula.nome + " com " + nome + " custa " + aula.preco + " Runas: faltam " + falta + " Runas"
-          : "Treinar " + aula.nome + " com " + nome + " por " + aula.preco + " Runas");
+          : falta ? "Treinar " + aula.nome + " com " + nome + " custa " + rotuloRunas(aula.preco) + ": faltam " + rotuloRunas(falta)
+          : "Treinar " + aula.nome + " com " + nome + " por " + rotuloRunas(aula.preco));
         a.append(txt, b);
         aulas.append(a);
       });

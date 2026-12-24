@@ -8,6 +8,7 @@ o narrador só conta a cena da escolha que o motor já registrou.
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 import re
 import unicodedata
 
@@ -126,7 +127,7 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
     runas = min(RUNAS_MAX, int(efeito.get("runas") or 0))
     if runas:
         world["runasDaEscolha"] = runas
-        linhas.append(f"+{runas} Runas na conclusão, por esta escolha.")
+        linhas.append(f"+{rotulo_runas(runas)} na conclusão, por esta escolha.")
     return linhas
 
 
@@ -147,8 +148,9 @@ def registrar(world: dict, texto: str, *, abertura: bool = False) -> list[str]:
         if world.get("escolhaOferecida"):
             return []
         world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
-        rotulos = " ou ".join(o["rotulo"].lower() for o in escolha["opcoes"])
-        return [f"⚖️ Escolha: {escolha['pergunta']} ({rotulos})"]
+        # Auditoria de UX (A03): a pergunta já diz as duas saídas e os botões trazem os rótulos; o antigo
+        # "(proteger tico ou contar a odete)" no fim repetia os botões em minúsculas, nome próprio inclusive.
+        return [f"⚖️ Escolha: {escolha['pergunta']}"]
     registro = {"tipo": "consequente", "id": opcao["id"], "rotulo": opcao["rotulo"], "texto": opcao["diario"],
                 "eco": opcao["eco"], "turno": int(world.get("turnosNaMissao") or 0)}
     world["escolhasFeitas"] = [*(world.get("escolhasFeitas") or []), registro]

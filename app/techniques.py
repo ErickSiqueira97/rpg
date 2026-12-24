@@ -131,7 +131,7 @@ MAGIAS = [
      "descricao": "Escondido até atacar ou falar (até 10 rodadas). Só em luz fraca."},
     {"id": "magia_adivinhacao", "nome": "Folhear o Amanhã", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"adivinhacao": True, "descricao": "uma pergunta de sim ou não sobre o futuro próximo"},
-     "descricao": "Uma pergunta de sim ou não sobre o futuro próximo. O motor decide se a resposta vem clara."},
+     "descricao": "Uma pergunta de sim ou não sobre o futuro próximo. O Mestre decide se a resposta vem clara."},
     {"id": "magia_metamorfose", "nome": "Pele Emprestada", "via": "sangue", "circulo": 2, "modo": "utilidade", "dano": "",
      "efeito": {"forma": True, "rodadas": 10, "descricao": "você vira um animal comum"},
      "descricao": "Vira um animal comum por 10 rodadas: sem técnicas, com vantagem em Percepção."},

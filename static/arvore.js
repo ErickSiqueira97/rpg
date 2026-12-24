@@ -10,6 +10,11 @@
 //   desenharSelo(spec, raio) → <g> SVG do selo (a teia e a carta usam o mesmo desenho)
 //   origemDoDom(dom) → "Dom de classe (corpo)", etc. (static/tela-jogo.js, na lista sem a flag, segue a mesma regra)
 
+// Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+function rotuloRunas(n) {
+  return n + (Number(n) === 1 ? " Runa" : " Runas");
+}
+
 const NS = "http://www.w3.org/2000/svg";
 const TOQUE_MUNDO = 49; // raio de toque em unidades de mundo (44 px no ZOOM_TOQUE); abaixo da metade do espaço mínimo (108)
 const ZOOM_ABERTURA = 0.85; // ≥ 0,45 deixa o toque com 44 px; 0,85 abre com o nome de cada nó legível
@@ -1012,7 +1017,7 @@ class Teia {
     }
     if (n.podeAprender) {
       const mestre = this.mestrePendente(n);
-      const rotulo = (n.estado === "caminho" ? "Aprender (vira técnica sua) · " : "Aprender · ") + n.custo + " ponto" + (mestre ? " + " + mestre.runas + " Runas" : "");
+      const rotulo = (n.estado === "caminho" ? "Aprender (vira técnica sua) · " : "Aprender · ") + n.custo + " ponto" + (mestre ? " + " + rotuloRunas(mestre.runas) : "");
       const aprender = h("button", { type: "button", className: "botao-selo arv-aprender", textContent: rotulo });
       aprender.addEventListener("click", () => this.aprender(n, mestre, aprender));
       acoes.append(aprender);
@@ -1028,12 +1033,12 @@ class Teia {
     const partes = [this.topoDaCarta(arte, m.nome, "Portão da camada " + m.camadaNome), h("p", { className: "arv-carta-estado", textContent: estados[m.estado] || m.estado })];
     const numeros = h("dl", { className: "arv-carta-numeros" });
     numeros.append(h("div", {}, [h("dt", { textContent: "Investimento" }), h("dd", { textContent: m.temProprios + "/" + m.nosProprios + " técnicas da sua Via" })]),
-      h("div", {}, [h("dt", { textContent: "Taxa" }), h("dd", { textContent: m.runas + " Runas" })]));
+      h("div", {}, [h("dt", { textContent: "Taxa" }), h("dd", { textContent: rotuloRunas(m.runas) })]));
     partes.push(numeros);
     if (m.motivo) partes.push(h("p", { className: "arv-carta-nota", textContent: m.motivo }));
     partes.push(h("p", { className: "arv-carta-nota", textContent: "Da camada " + ROMANOS[m.camada] + " em diante, todo nó passa por este Mestre. Aprender o primeiro nó da camada conclui o Mestre na mesma hora, se o investimento e as Runas estiverem prontos." }));
     if (this.o.modo === "progredir" && m.estado === "pronto") {
-      const b = h("button", { type: "button", className: "botao-selo", textContent: "Concluir o " + m.nome + " · " + m.runas + " Runas" });
+      const b = h("button", { type: "button", className: "botao-selo", textContent: "Concluir o " + m.nome + " · " + rotuloRunas(m.runas) });
       b.addEventListener("click", () => this.concluirMestre(m, b));
       partes.push(h("div", { className: "arv-carta-acoes" }, [b]));
     }
@@ -1161,7 +1166,7 @@ class Teia {
   }
 
   async aprender(n, mestre, botao) {
-    if (mestre && !(await this.confirmar("Aprender " + n.nome + "?", "Este nó cruza o portão do " + mestre.nome + ": a taxa de " + mestre.runas + " Runas sai junto com o ponto.", "Aprender · " + mestre.runas + " Runas"))) return;
+    if (mestre && !(await this.confirmar("Aprender " + n.nome + "?", "Este nó cruza o portão do " + mestre.nome + ": a taxa de " + rotuloRunas(mestre.runas) + " sai junto com o ponto.", "Aprender · " + rotuloRunas(mestre.runas)))) return;
     botao.disabled = true;
     try {
       const r = await pedir("/api/personagens/" + this.o.personagemId + "/arvore/aprender", { no: n.id, chave: "aprender-" + n.id + "-" + Date.now() });
@@ -1176,7 +1181,7 @@ class Teia {
   }
 
   async concluirMestre(m, botao) {
-    if (!(await this.confirmar("Concluir o " + m.nome + "?", "O " + m.nome + " cobra " + m.runas + " Runas.", "Concluir · " + m.runas + " Runas"))) return;
+    if (!(await this.confirmar("Concluir o " + m.nome + "?", "O " + m.nome + " cobra " + rotuloRunas(m.runas) + ".", "Concluir · " + rotuloRunas(m.runas)))) return;
     botao.disabled = true;
     try {
       const r = await pedir("/api/personagens/" + this.o.personagemId + "/arvore/mestre", { mestre: m.id, chave: "mestre-" + m.id + "-" + Date.now() });
@@ -1200,7 +1205,7 @@ class Teia {
       if (previa.voltamACaminho.length) partes.push("Voltam a ser caminho de herança: " + nomes(previa.voltamACaminho) + ".");
       if (previa.mestresPerdidos.length) partes.push("Deixam de valer: " + nomes(previa.mestresPerdidos) + ".");
       partes.push("Herança, caminho de herança e técnicas do kit ficam.");
-      const preco = previa.custo ? previa.custo + " Runas" : "grátis (o primeiro)";
+      const preco = previa.custo ? rotuloRunas(previa.custo) : "grátis (o primeiro)";
       if (!(await this.confirmar("Refazer a Árvore?", partes.join(" ") + " Custo: " + preco + ".", "Refazer · " + preco))) return;
       botao.disabled = true;
       const r = await pedir(base, { chave: "respec-" + Date.now() });

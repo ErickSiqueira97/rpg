@@ -1,3 +1,8 @@
+// Auditoria de UX (A11): "1 Runa", "2 Runas" (antes saía "1 Runas").
+function rotuloRunas(n) {
+  return n + (Number(n) === 1 ? " Runa" : " Runas");
+}
+
 const statusEl = document.querySelector("#status");
 const authEl = document.querySelector("#auth");
 const lobbyEl = document.querySelector("#lobby");
@@ -62,8 +67,10 @@ if (typeof MutationObserver === "function") {
 // Resultado de ação com item (equipar, desequipar, descartar, comprar, usar, baú): aviso rápido
 // visível em qualquer ponto da tela, em vez da linha de status do topo (2c).
 function avisarItem(texto, tipo, acao) {
-  if (window.rpgAviso) rpgAviso.mostrar(texto, tipo, acao);
-  else say(texto);
+  // As linhas do motor trazem emoji (📦, 🧪); o aviso mostra o texto sem eles (auditoria de UX, A04).
+  const limpo = typeof semEmoji === "function" ? semEmoji(texto) : texto;
+  if (window.rpgAviso) rpgAviso.mostrar(limpo, tipo, acao);
+  else say(limpo);
 }
 
 function renderizarReferencias(resultados, raiz, escolher) {
@@ -117,7 +124,7 @@ async function carregarBiblioteca() {
     effect.textContent = content.efeito;
     const status = document.createElement("small");
     status.className = "muted";
-    status.textContent = "Rascunho privado · efeito não executado pelo motor";
+    status.textContent = "Rascunho privado · o efeito ainda não vale nas regras";
     card.append(title, summary, effect, status);
     if (content.referenciaAnilistId) {
       const source = document.createElement("a");
@@ -1624,8 +1631,8 @@ function renderizarLojaRunas() {
     aoComprar: async (oferta) => {
       const ok = await rpgConfirmar({
         titulo: "Comprar " + rpgInventario.pecas.rotulo(oferta.nome) + "?",
-        texto: "Custa " + oferta.preco + " Runas. Você fica com " + (cidadeData.runas - oferta.preco) + ".",
-        confirmar: "Comprar por " + oferta.preco + " Runas",
+        texto: "Custa " + rotuloRunas(oferta.preco) + ". Você fica com " + (cidadeData.runas - oferta.preco) + ".",
+        confirmar: "Comprar por " + rotuloRunas(oferta.preco),
         cancelar: "Voltar à loja",
       });
       if (!ok) return;
@@ -2499,7 +2506,7 @@ function atualizarHudMoedas() {
   }
   const elDiamantes = document.querySelector("#hud-diamantes");
   const diamantes = elDiamantes.dataset.valor != null ? elDiamantes.dataset.valor : elDiamantes.textContent;
-  document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + runas + " Runas" : ""));
+  document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + rotuloRunas(runas) : ""));
 }
 async function carregarHudDiamantes() {
   try {
@@ -2896,7 +2903,7 @@ function renderizarTecnicas(data) {
     kit: () => acaoTecnica("/kit-poderes", {}),
     treinar: async (instrutor, aula, nome) => {
       const ok = window.rpgConfirmar
-        ? await rpgConfirmar({ titulo: "Treinar " + aula.nome + "?", texto: nome + " cobra " + aula.preco + " Runas pela aula.", confirmar: "Treinar · " + aula.preco, cancelar: "Agora não" })
+        ? await rpgConfirmar({ titulo: "Treinar " + aula.nome + "?", texto: nome + " cobra " + rotuloRunas(aula.preco) + " pela aula.", confirmar: "Treinar · " + aula.preco, cancelar: "Agora não" })
         : true;
       if (!ok) return;
       await acaoTecnica("/instrutor", { instrutor, poder: aula.id, chave: "aula-" + instrutor + "-" + aula.id + "-" + Date.now() });
@@ -3627,7 +3634,7 @@ function renderizarHabilidades(data, erro) {
   }
   const intro = document.createElement("p");
   intro.className = "muted";
-  intro.textContent = "O que o herói já sabe fazer no nível 1, segundo o motor:";
+  intro.textContent = "O que o herói já sabe fazer no nível 1, pelas regras da Guilda:";
   alvo.append(intro, ul);
 }
 
@@ -3759,7 +3766,7 @@ async function renderizarRevisao() {
   renderizarPendencias(problemas, "");
   const carregando = document.createElement("p");
   carregando.className = "muted";
-  carregando.textContent = "Consultando o motor do jogo…";
+  carregando.textContent = "Conferindo as regras da Guilda…";
   alvo.replaceChildren(carregando);
   numeros.hidden = true;
   const seq = ++previaSeq;
@@ -4084,7 +4091,7 @@ async function lutar(path) {
     }),
   });
   // Fase 2, item 5: herói nivelado, aviso explícito no topo do registro.
-  document.querySelector("#treino-log").textContent = (data.avisoNivel ? "⚠ " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
+  document.querySelector("#treino-log").textContent = (data.avisoNivel ? "Aviso: " + data.avisoNivel + "\n" : "") + (data.resultado || data.vencedor) + "\n" + (data.linhas || []).join("\n");
   say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
 }
 
@@ -4279,11 +4286,24 @@ function mostrarErro(node, message) {
 const GLIFOS_GRAVURA = [
   ["⚔️", "⚔︎"], ["⚔", "⚔︎"], ["🛡️", "◈"], ["🛡", "◈"], ["🎲", "⚂"], ["✨", "◆"], ["💀", "☠︎"],
   ["🎯", "◎"], ["👁️", "◉"], ["👁", "◉"], ["🔥", "✷"], ["💨", "≋"], ["⚡", "↯"],
+  // Auditoria de UX (A04): a balança da escolha consequente era o emoji ⚖️ azul e virava a capitular da cena.
+  ["⚖️", "⚖︎"], ["⚖", "⚖︎"],
 ];
-function semEmoji(texto) {
+// Qualquer outro emoji (o narrador às vezes enfeita a prosa) sai: o jogo não usa emoji como arte. Os glifos
+// acima ficam, porque levam o seletor de texto (U+FE0E) e são tipografia monocromática, não emoji.
+// (Os dados ⚀–⚅ entram na conta como pictograma, mas são tipografia: o ⚂ das rolagens fica.)
+const EMOJI_SOLTO = /(?:(?![\u2680-\u2685])\p{Extended_Pictographic}(?!\uFE0E)|[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3])/gu;
+// Linha do motor que abre com um emoji sem glifo próprio (📦, 🤝, ⛓, 🔔…): o emoji vira o losango da gravura.
+const EMOJI_NO_INICIO = /^\s*(?:(?![\u2680-\u2685])\p{Extended_Pictographic}(?!\uFE0E))[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*/u;
+function trocarGlifos(texto) {
   let saida = String(texto == null ? "" : texto);
   GLIFOS_GRAVURA.forEach(([de, para]) => { saida = saida.split(de).join(para); });
   return saida.split("︎︎").join("︎");
+}
+function semEmoji(texto) {
+  const saida = trocarGlifos(texto);
+  const limpo = saida.replace(EMOJI_SOLTO, "");
+  return limpo === saida ? saida : limpo.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+([.,;:!?…])/g, "$1").trim();
 }
 
 function paragrafo(className, text) {
@@ -4438,8 +4458,7 @@ async function abrirSaga(id, opcoes = {}) {
 
 function textoObjetivo(data) {
   if (!data || !data.objetivo) return "";
-  const status = data.objetivoStatus && data.objetivoStatus !== "ativa" ? data.objetivoStatus + " — " : "";
-  let line = "Objetivo: " + status + data.objetivo;
+  let line = rotuloObjetivo(data.objetivoStatus) + ": " + data.objetivo;
   if (data.objetivoOriginal && data.objetivoOriginal !== data.objetivo) {
     line += " (fim do roteiro: " + data.objetivoOriginal + ")";
   }
@@ -5075,7 +5094,7 @@ function preencherFichaAventura(ficha, mundo) {
   }));
   preencherLista("#ficha-aventura-habilidades", "#ficha-aventura-habilidades-vazio", abilities);
   const techniques = (powers.tecnicas && powers.tecnicas.itens || []).map((technique) => ({
-    nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; uso não validado pelo motor"),
+    nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; ainda sem efeito nas regras"),
   }));
   preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
   // "Técnicas que você leva para a missão", com o custo igual ao da carta e ao que o motor cobra.
@@ -5485,7 +5504,9 @@ document.querySelectorAll("[role=tablist]").forEach((list) => {
 // Tudo vem do texto salvo e do estado do mundo; nada é inventado na tela.
 // =====================================================================
 // ⓘ (explicação da primeira vez) e ▲ (subida de nível) também são linhas do motor.
-const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|◆|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯|ⓘ|▲)/u;
+// Auditoria de UX (A04): toda linha que abre com emoji é linha do motor (📦, 🤝, ⛓…), nunca prosa; antes ela caía
+// na narração e o emoji virava a letra capitular da cena.
+const GLIFO_MECANICA = /^\s*(?:⚖️|⚖︎|⚖|⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|◆|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯|ⓘ|▲|\p{Extended_Pictographic})/u;
 const DESFECHOS_BONS = new Set(["acerto", "sucesso", "crítico", "sem testemunhas"]);
 const DESFECHOS_RUINS = new Set(["errou", "erro", "falha", "visto", "duas falhas"]);
 
@@ -5508,7 +5529,7 @@ function falaDoMotor(linha) {
 
 function linhaMecanica(linha, inverter = false) {
   const li = document.createElement("li");
-  const texto = semEmoji(linha.trim());
+  const texto = semEmoji(trocarGlifos(linha.trim()).replace(EMOJI_NO_INICIO, "◆"));
   const glifo = texto.match(/^\S+/);
   const resto = glifo ? texto.slice(glifo[0].length).trim() : texto;
   // Linha que começa com o escudo é o inimigo agindo contra você: o "acerto" dele é ruim para você.
@@ -5627,7 +5648,7 @@ function renderizarNarracao(texto, opcoes = {}) {
   if (mecanica.length) {
     const ul = document.createElement("ul");
     ul.className = "mecanica";
-    ul.setAttribute("aria-label", "Resultado do motor");
+    ul.setAttribute("aria-label", "Resultado da jogada");
     mecanica.forEach((linha) => ul.append(linhaMecanica(linha, inverter)));
     frag.append(ul);
   }
@@ -5755,6 +5776,12 @@ function consequenciasDoTurno(antes, depois) {
   return lista;
 }
 
+// Auditoria de UX (A11): "Objetivo cumprido: …" em vez de "Objetivo (concluída): …" ou "concluida — …".
+function rotuloObjetivo(status) {
+  return ({ concluida: "Objetivo cumprido", falhou: "Objetivo não cumprido", abandonada: "Objetivo deixado para trás",
+    desviada: "Novo objetivo" })[status] || "Objetivo";
+}
+
 function rotuloStatusMissao(status) {
   return ({ ativa: "em andamento", concluida: "concluída", falhou: "falhou", abandonada: "abandonada", desviada: "desviada do roteiro" })[status] || status;
 }
@@ -5879,11 +5906,10 @@ function estadoDoInimigo(vida, maximo) {
 function atualizarCena(mundo, resumo) {
   if (!mundo) return;
   const lugar = mundo.local || mundo.lugar || "";
-  const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? mundo.runas + " runas" : ""].filter(Boolean);
+  const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? rotuloRunas(mundo.runas) : ""].filter(Boolean);
   document.querySelector("#cena-local").textContent = (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
   const objetivo = document.querySelector("#cena-objetivo");
-  const status = mundo.objetivoStatus && mundo.objetivoStatus !== "ativa" ? " (" + rotuloStatusMissao(mundo.objetivoStatus) + ")" : "";
-  objetivo.textContent = mundo.objetivo ? "Objetivo" + status + ": " + mundo.objetivo : "";
+  objetivo.textContent = mundo.objetivo ? rotuloObjetivo(mundo.objetivoStatus) + ": " + mundo.objetivo : "";
 
   // HUD da missão: Vida, PE e XP como medidores com número grande, e as condições em selos.
   // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").
@@ -6183,19 +6209,19 @@ function recursosDoTurno(mundo) {
     });
   }
   if (mundo.concentracao && mundo.concentracao.nome) {
-    chips.push({ classe: "turno-concentracao", texto: "🧠 " + mundo.concentracao.nome,
+    chips.push({ classe: "turno-concentracao", texto: "Concentração: " + mundo.concentracao.nome,
       titulo: "Concentração: dano pede salvaguarda de Vigor" });
   }
   const tatica = mundo.tatica || {};
   if (tatica.cobertura && tatica.cobertura.tipo) {
-    chips.push({ classe: "turno-cobertura", texto: "🧱 " + tatica.cobertura.nome + " +" + tatica.cobertura.bonus,
+    chips.push({ classe: "turno-cobertura", texto: String(tatica.cobertura.nome).charAt(0).toUpperCase() + String(tatica.cobertura.nome).slice(1) + " +" + tatica.cobertura.bonus,
       titulo: "Cobertura: soma na CA e nas salvaguardas de Agilidade" });
   }
   if (tatica.luz === "escuro") {
-    chips.push({ classe: "turno-luz", texto: "🌑 Escuro", titulo: "No escuro, ataques à distância têm Desvantagem" });
+    chips.push({ classe: "turno-luz", texto: "Escuro", titulo: "No escuro, ataques à distância têm Desvantagem" });
   }
   if (tatica.terreno === "dificil") {
-    chips.push({ classe: "turno-terreno", texto: "🪨 Terreno difícil", titulo: "Mudar de zona gasta a ação" });
+    chips.push({ classe: "turno-terreno", texto: "Terreno difícil", titulo: "Mudar de zona gasta a ação" });
   }
   if (!chips.length) return null;
   const lista = document.createElement("ul");
@@ -6287,7 +6313,7 @@ function atualizarAtalhos(mundo) {
       const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
       const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
       if (opcao.id === "tecnica" && nulo) return;
-      ideias.push({ rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
+      ideias.push({ rotulo, nota: opcao.nota || NOTAS[opcao.id] || "o Mestre decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
     });
   } else if (inimigos.length) {
     const alvo = comArtigo(inimigos[0]);
@@ -6317,12 +6343,13 @@ function atualizarAtalhos(mundo) {
     // Jogador parado: "Pedir um rumo" (grátis, sem IA e sem gastar turno; static/pontos.js).
     const rumo = rpgPontos.ideiaRumo(mundo);
     if (rumo) ideias.push(rumo);
-    // Só quem está na cena agora e a narração já apresentou (marcas "presente" e "apresentado", do motor):
-    // ninguém ausente nem desconhecido do jogador vira sugestão.
-    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false && n.apresentado !== false);
-    if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + "." });
-    ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
-    ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
+    // Auditoria de UX (A13): as ideias vêm da cena (servidor, app/engine/acao_fontes.ideias_da_cena): quem está ali e
+    // a narração já apresentou, o objeto no lugar, a última pista. Sem contexto, nenhuma ideia genérica: fica o "Seguir:".
+    // Mundo sem o campo (save antigo): só quem está na cena e a narração já apresentou vira "Falar com".
+    const daCena = Array.isArray(mundo.ideiasDaCena) ? mundo.ideiasDaCena
+      : (mundo.npcs || []).filter((n) => n && n.nome && n.presente !== false && n.apresentado !== false).slice(0, 1)
+        .map((n) => ({ rotulo: "Falar com " + n.nome, nota: "conversa · o Mestre decide se há teste", texto: "Falo com " + n.nome + "." }));
+    daCena.forEach((i) => ideias.push({ rotulo: i.rotulo, nota: i.nota, texto: i.texto }));
   }
   // Cena de fuga (app/engine/fuga.py): esconder-se, passar e, na mesa, distrair a ameaça; o motor rola.
   if (!inimigos.length && mundo.fuga) ideias.unshift(...mundo.fuga.acoes);
@@ -6858,8 +6885,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
 
 function textoObjetivo(data) {
   if (!data || !data.objetivo) return "";
-  const status = data.objetivoStatus && data.objetivoStatus !== "ativa" ? data.objetivoStatus + " — " : "";
-  let line = "Objetivo: " + status + data.objetivo;
+  let line = rotuloObjetivo(data.objetivoStatus) + ": " + data.objetivo;
   if (data.objetivoOriginal && data.objetivoOriginal !== data.objetivo) {
     line += " (fim do roteiro: " + data.objetivoOriginal + ")";
   }

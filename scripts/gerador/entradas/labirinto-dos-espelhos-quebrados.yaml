@@ -143,7 +143,7 @@ marcos:
         - "Libertar Ostrel e deixar o labirinto de pé"
         - "Quebrar o espelho-mãe e desfazer o labirinto"
         - "Levar Ostrel a Calix para responder à vila"
-      como: "diga o que o protagonista faz com o espelho-mãe e com Ostrel"
+      como: "decida o que fazer com o espelho-mãe e com Ostrel"
 
 besta:
   id: reflexo_faminto

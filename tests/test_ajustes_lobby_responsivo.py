@@ -227,7 +227,7 @@ def test_front_nao_redesenha_a_mesma_narracao():
     assert "narracoesVistas" in js and "narracoesVistas.has(chave)" in js
 
 
-# --------------------------------------------------------------------------- 4) nome de usuário junto do herói
+# --------------------------------------------------------------------------- 4) heróis de mesmo nome se distinguem
 
 
 @pytest.mark.asyncio
@@ -240,8 +240,12 @@ async def test_herois_de_nome_igual_trazem_o_usuario(mesa):
     assert {(j["nome"], j["usuario"]) for j in mesa_["jogadores"]} == {("Taro", "novato_solo11"), ("Taro", "novato_solo12"), ("Taro", "novato_solo13")}
     jogadas = [m for m in mesa_["mensagens"] if m["papel"] == "jogador"]
     assert [m["usuario"] for m in jogadas] == ["novato_solo11", "novato_solo12", "novato_solo13"]
+    # Auditoria de UX de 23/12 (A10): a tela distingue os homônimos pelo assento ("Taro (2º assento)"), não pelo login
+    # entre parênteses, que era o "Faltam: Mira (gpbmy0dw3dq3131)". O servidor segue mandando `usuario` (a chave).
     js = (RAIZ / "static" / "grupo.js").read_text(encoding="utf-8")
-    assert 'nome + " (" + usuario + ")"' in js and "map((j) => quem(j.nome, j.usuario))" in js
+    assert 'nome + " (" + usuario + ")"' not in js
+    assert 'homonimos.set(j.usuario, j.nome + " (" + (Number(j.assento) + 1) + "º assento)")' in js
+    assert "map((j) => quem(j.nome, false, j.usuario))" in js
 
 
 # --------------------------------------------------------------------------- 5) entrar duas vezes pelo link
@@ -259,7 +263,7 @@ async def test_entrar_duas_vezes_pelo_link_avisa_uma_vez(mesa):
     await _post(client, p, "lia", f"/api/grupos/{sala['id']}/sair")
     assert (await _post(client, p, "lia", "/api/salas/entrar", {"token": link})).status_code == 200
     chat = (await client.get(f"/api/grupos/{sala['id']}", headers=p["novato_solo11"]["h"])).json()["chat"]
-    assert [c["texto"] for c in chat if c["sistema"]].count("lia entrou pelo link.") == 1
+    assert [c["texto"] for c in chat if c["sistema"]].count("Taro entrou pelo link.") == 1  # A10: o herói de lia, nunca o login
 
 
 # --------------------------------------------------------------------------- 7) provedor, modelo e motivo

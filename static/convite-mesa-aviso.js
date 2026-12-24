@@ -75,7 +75,8 @@
     if (!caixa) montar();
     atual = c;
     const titulo = el("p", { id: "convite-mesa-titulo", className: "convite-mesa-titulo" }, [
-      el("strong", { textContent: c.anfitriao }), document.createTextNode(" te chamou para a mesa"),
+      // Auditoria de UX (A10): o herói de quem chama, nunca o login da conta.
+      el("strong", { textContent: c.anfitriaoNome || "Um herói" }), document.createTextNode(" te chamou para a mesa"),
     ]);
     const meta = el("p", { className: "convite-mesa-meta", textContent: "“" + c.titulo + "”" + (c.rank ? " · rank " + c.rank : "")
       + " · " + c.naMesa + " de " + c.maxJogadores + " na mesa" });

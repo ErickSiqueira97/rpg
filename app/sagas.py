@@ -370,7 +370,7 @@ ATO_4 = MissionScript(
         ("pactoComCinzario", {
             "opcoes": ("Prometer a Vesta que voltarei para ajudar Cinzário", "Oferecer a Vesta outra coisa em vez de promessa",
                        "Recusar qualquer promessa a Cinzário"),
-            "como": "diga o que o protagonista promete ou oferece a Cinzário",
+            "como": "decida o que prometer ou oferecer a Cinzário",
         }),
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
@@ -483,7 +483,7 @@ ATO_5 = MissionScript(
         ("confiancaEscolhida", {
             "opcoes": ("Confiar em Dom Entrelinha", "Confiar na Dama Esquadria", "Confiar no Senhor Fastio",
                        "Não confiar em nenhum dos três"),
-            "como": "diga em quem o protagonista confia, ou se não confia em ninguém",
+            "como": "decida em quem confiar, ou se não confia em ninguém",
         }),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),

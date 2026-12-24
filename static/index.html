@@ -301,7 +301,7 @@
     <section id="estudio" hidden>
       <h2>Oficina privada</h2>
       <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
-      <p class="muted">Os efeitos ficam salvos como texto e ainda não são executados pelo motor de regras.</p>
+      <p class="muted">Os efeitos ficam salvos como texto e ainda não valem nas regras do jogo.</p>
       <form id="biblioteca-busca">
         <label for="biblioteca-query">Buscar personagem no AniList</label>
         <input id="biblioteca-query" maxlength="80" autocomplete="off" placeholder="Nome do personagem">
@@ -698,7 +698,7 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa 5 de 5</p>
               <h3 id="etapa-5-titulo" tabindex="-1">Revisão</h3>
-              <p class="etapa-intro">Confira o herói antes de inscrevê-lo no registro. Tudo aqui foi calculado pelo motor do jogo; use “Editar” para voltar a qualquer etapa.</p>
+              <p class="etapa-intro">Confira o herói antes de inscrevê-lo no registro. Os números já seguem as regras da Guilda; use “Editar” para voltar a qualquer etapa.</p>
             </header>
             <div id="revisao-pendencias" class="revisao-pendencias" role="alert" hidden></div>
             <div id="revisao-ficha" aria-live="polite"></div>
@@ -797,7 +797,7 @@
           <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
           <ol>
             <li>Escreva o que você faz ou toque numa sugestão.</li>
-            <li>Se houver risco, o motor decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.</li>
+            <li>Se houver risco, o Mestre decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.</li>
             <li>O resultado muda a história.</li>
           </ol>
           <button type="button" id="dicas-primeiro-turno-ok" class="botao-selo">Entendi</button>
@@ -833,7 +833,7 @@
             <textarea id="texto" name="texto" rows="1" maxlength="1500" placeholder="O que você faz?" aria-describedby="acao-dica"></textarea>
             <details class="acao-ajuda">
               <summary aria-label="Como a ação funciona">?</summary>
-              <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
+              <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O Mestre decide se há teste, rola os dados e conta o que aconteceu.</p>
             </details>
             <button type="submit">Agir</button>
           </div>
@@ -1027,7 +1027,7 @@
           </div>
           <label for="duelo-texto">Sua jogada</label>
           <textarea id="duelo-texto" maxlength="1500" placeholder="Descreva o que seu personagem faz neste turno" aria-describedby="duelo-dica"></textarea>
-          <p id="duelo-dica" class="acao-dica">Enter envia · Shift+Enter quebra a linha. O motor rola os dados; uma jogada por turno.</p>
+          <p id="duelo-dica" class="acao-dica">Enter envia · Shift+Enter quebra a linha. O Mestre rola os dados; uma jogada por turno.</p>
           <div class="acao-botoes">
             <button type="submit" class="botao-selo">Enviar jogada</button>
           </div>

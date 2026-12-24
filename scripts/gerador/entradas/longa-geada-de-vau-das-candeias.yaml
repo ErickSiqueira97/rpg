@@ -159,7 +159,7 @@ marcos:
         - "Devolver o Lume de Degelo ao altar: a primavera chega e a vila perde a brasa eterna"
         - "Quebrar a galhada de Rimo-Pardo e acabar com o inverno à força"
         - "Fazer um pacto: a vila devolve o Lume a cada inverno e o leva de volta na primavera"
-      como: "diga o que o protagonista faz com o Lume de Degelo e com Rimo-Pardo"
+      como: "decida o que fazer com o Lume de Degelo e com Rimo-Pardo"
 
 besta:
   id: rimo_pardo
