@@ -536,11 +536,11 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 #ficha-aventura::backdrop { background: rgb(27 18 10 / 65%); }
 #ficha-aventura .sheet-drawer-header {
-  padding-bottom: 0.75rem;
+  padding-bottom: var(--espaco);
   border-bottom: 1px solid var(--filete);
 }
 #ficha-aventura .sheet-drawer-header h2 { margin: 0; font: 400 clamp(2rem, 8vw, 2.6rem)/1.05 var(--titulo); }
-#ficha-aventura .sheet-drawer-header p { margin: 0.15rem 0; }
+#ficha-aventura .sheet-drawer-header p { margin: var(--espaco-minimo) 0; }
 #ficha-aventura #ficha-aventura-identidade { font: italic var(--fs-lg)/1.35 var(--titulo-italico); color: var(--tinta); }
 #ficha-aventura #fechar-ficha-aventura {
   margin: 0;
@@ -550,12 +550,12 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
 }
-#ficha-aventura section { border-bottom: 1px solid var(--filete); padding: 0.75rem 0 1rem; }
+#ficha-aventura section { border-bottom: 1px solid var(--filete); padding: var(--espaco) 0 var(--espaco-amplo); }
 #ficha-aventura section > h3 {
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
-  margin: 0.25rem 0 0.4rem;
+  gap: var(--espaco-grupo);
+  margin: var(--espaco-minimo) 0 var(--espaco-compacto);
   font: 400 var(--fs-2xl)/1.2 var(--titulo);
 }
 #ficha-aventura section > h3::before {
@@ -565,14 +565,14 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   font: italic var(--fs-md)/1 var(--titulo-italico);
   color: var(--carmim);
 }
-#ficha-aventura h4 { margin: 0.9rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
+#ficha-aventura h4 { margin: var(--espaco-amplo) 0 var(--espaco-minimo); font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #ficha-aventura .muted { color: var(--tinta-suave); font-size: var(--fs-md); }
-#ficha-aventura ul:not(.detalhamento) { margin: 0; padding-left: 1.1rem; }
+#ficha-aventura ul:not(.detalhamento) { margin: 0; padding-left: var(--espaco-amplo); }
 #ficha-aventura ul:not(.detalhamento) li::marker { content: "· "; color: var(--ouro); }
 
 /* Atributos e estatísticas: livro-razão (nome e valor, fonte em nota). */
 #ficha-aventura .detalhamento { margin: 0; padding: 0; list-style: none; color: var(--tinta-suave); font-size: var(--fs-base); }
-#ficha-aventura .detalhamento li { margin: 0; padding: 0.45rem 0; border-bottom: 1px dotted var(--filete); }
+#ficha-aventura .detalhamento li { margin: 0; padding: var(--espaco-grupo) 0; border-bottom: 1px dotted var(--filete); }
 #ficha-aventura .detalhamento strong {
   display: block;
   color: var(--tinta);
@@ -582,10 +582,10 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 #ficha-aventura .detalhamento small { color: var(--tinta-suave); font-style: italic; }
 
 /* Trilha de níveis: linha do tempo gravada. */
-#ficha-aventura .milestone-track { margin: 0.5rem 0 0; padding-left: 1.4rem; list-style: none; }
+#ficha-aventura .milestone-track { margin: var(--espaco-grupo) 0 0; padding-left: var(--espaco-largo); list-style: none; }
 #ficha-aventura .milestone-track li {
   position: relative;
-  padding: 0.35rem 0 0.6rem 0.9rem;
+  padding: var(--espaco-compacto) 0 var(--espaco-grupo) var(--espaco-amplo);
   border-left: 1px solid var(--filete);
   font: 400 var(--fs-lg)/1.3 var(--titulo);
 }
@@ -601,7 +601,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 #ficha-aventura .milestone-track li[data-unlocked="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #ficha-aventura .milestone-track li[data-unlocked="false"] { color: var(--tinta-suave); }
-#ficha-aventura .milestone-track small { display: block; margin-top: 0.15rem; color: var(--tinta-suave); font: italic var(--fs-base)/1.4 var(--texto); }
+#ficha-aventura .milestone-track small { display: block; margin-top: var(--espaco-minimo); color: var(--tinta-suave); font: italic var(--fs-base)/1.4 var(--texto); }
 #ficha-aventura #subir, #ficha-aventura #rito {
   border-color: var(--carmim);
   color: var(--carmim);
