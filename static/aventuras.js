@@ -395,7 +395,7 @@ function cartao(item, vista) {
       [recompensa ? (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa : "", (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ")];
   }
   const acao = partida && acaoDaPartida(partida);
-  const ver = () => abrirDetalhe(item.id);
+  const ver = item.status === "bloqueada" ? null : () => abrirDetalhe(item.id);
   const carta = rpgCarrossel.carta({
     titulo: item.titulo, antes, banner: item.banner, status: item.status, rotuloStatus: rotulo,
     rank: item.rank, selo: item.sigla || null, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
@@ -403,10 +403,10 @@ function cartao(item, vista) {
     detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
   });
-  carta.querySelector(".carta-capa").addEventListener("click", ver);
+  if (ver) carta.querySelector(".carta-capa").addEventListener("click", ver);
   const detalhes = carta.querySelector(".carta-detalhes");
-  detalhes.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar
-  detalhes.setAttribute("aria-haspopup", "dialog");
+  detalhes?.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar
+  detalhes?.setAttribute("aria-haspopup", "dialog");
   const li = no("li");
   li.dataset.conteudo = item.id;
   li.append(carta);
@@ -634,7 +634,7 @@ function preencherJanela(item, vista) {
   janelaFoto = JSON.stringify([vista, item, window.rpgCota.esgotado(cotaTurnosHoje)]);
 }
 
-const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id) || null;
+const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id && x.status !== "bloqueada") || null;
 
 // Abre a janela de um conteúdo da visão atual. Não toca na lista: nem redesenho, nem rolagem, nem pedido ao servidor (fora
 // o mapa de uma campanha, na primeira vez que ela abre).
@@ -717,7 +717,7 @@ $("#aventuras-achar").append(campoBusca);
 
 function achados(itens, texto) {
   const palavras = semAcento(texto).split(/\s+/).filter(Boolean);
-  return palavras.length ? itens.filter((x) => palavras.every((p) => semAcento(x.titulo).includes(p))) : null;
+  return palavras.length ? itens.filter((x) => x.status !== "bloqueada" && palavras.every((p) => semAcento(x.titulo).includes(p))) : null;
 }
 
 // Abertura limpa: enquanto falta uma resposta do servidor para o herói escolhido, a tela diz que está abrindo e não mostra
@@ -860,7 +860,7 @@ export async function abrirConteudo(id) {
   await esperarPronto();
   const vista = vistaAtual();
   const item = daVista(vista, conteudos()).find((x) => x.id === id);
-  if (!item || trancaDoRank(item.rank, vista)) return;
+  if (!item || item.status === "bloqueada" || trancaDoRank(item.rank, vista)) return;
   campoBusca.value = "";
   rankDaVista[vista] = item.rank;
   desenhar(); // a lista atrás da janela é a do rank do conteúdo, com o cartão dele à vista

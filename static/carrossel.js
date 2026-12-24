@@ -75,7 +75,10 @@
 
   function quadroInicial(fn) { return (window.requestAnimationFrame || function (f) { return setTimeout(f, 0); })(fn); }
   function montar(host, o) {
-    var itens = o.itens || [];
+    var itens = (o.itens || []).map(function (item) {
+      return item.status === "bloqueada" || item.elemento?.dataset.status === "bloqueada"
+        ? { ...item, titulo: "Sob a névoa" } : item;
+    });
     var total = itens.length;
     var atual = Math.max(0, Math.min(total - 1, o.inicio || 0));
     var raiz = h("section", "carrossel");
@@ -276,6 +279,10 @@
   //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId, rotuloStatus (troca o texto do selo),
   //      abandonar: fn (só no que está em andamento; fica sozinho na linha de baixo) }
   function carta(o) {
+    if (o.status === "bloqueada") {
+      o = { ...o, titulo: "Sob a névoa", rotuloStatus: "Sob a névoa", antes: "", numeros: [], linhas: [],
+        detalhes: null, abandonar: null, banner: { fechado: true, cena: "nevoa", motivos: [], paleta: "nevoa", semente: 0 } };
+    }
     var art = h("article", "carta-carrossel");
     art.dataset.status = o.status;
     // UX5-06: moldura pela cor do rank (E ferro, D verde, C azul, B roxo, A ouro, S carmim).
@@ -305,7 +312,7 @@
     art.append(capa);
     var corpo = h("div", "carta-corpo");
     if (o.antes) corpo.append(h("p", "carta-antes", o.antes));
-    corpo.append(tituloSemQuebra(o.titulo));
+    if (o.status !== "bloqueada") corpo.append(tituloSemQuebra(o.titulo));
     var numeros = h("p", "carta-numeros");
     (o.numeros || []).filter(Boolean).forEach(function (n) { numeros.append(h("span", null, n)); });
     corpo.append(numeros);

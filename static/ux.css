@@ -1093,7 +1093,8 @@ body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:e
 }
 #lobby .carta-carrossel[data-status="concluida"] .carta-status { color: var(--papel); background: var(--ouro-texto); border-color: var(--ouro-texto); }
 #lobby .carta-carrossel[data-status="andamento"] .carta-status { color: var(--papel); background: var(--carmim); border-color: var(--carmim); }
-#lobby .carta-carrossel[data-status="bloqueada"] .carta-capa > :is(.banner-pintura, .banner-svg) { filter: grayscale(0.8) brightness(0.6); }
+#lobby .carta-carrossel[data-status="bloqueada"] .carta-capa > :is(.banner-pintura, .banner-svg) { filter: blur(var(--espaco)) grayscale(0.8) brightness(0.6); }
+#lobby .carta-carrossel[data-status="bloqueada"] .carta-capa { cursor: default; }
 #lobby .carta-nevoa { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(238 226 198 / 15%), rgb(238 226 198 / 70%)); pointer-events: none; }
 #lobby .carta-corpo { display: flex; flex-direction: column; gap: var(--espaco-compacto); padding: var(--espaco) var(--espaco-amplo) var(--espaco-amplo); flex: 1; }
 #lobby .carta-antes { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); color: var(--ouro-texto, var(--ouro)); }
