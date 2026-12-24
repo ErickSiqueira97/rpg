@@ -1716,7 +1716,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=1";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=2";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -2056,7 +2056,7 @@ async function abrirJogo(jogador) {
 
 // Fase 2, item 25: sem herói, um toque num herói pronto leva direto à primeira cena (static/jogar-agora.js).
 function mostrarJogarAgora() {
-  carregarTardio("/static/jogar-agora.js?v=1").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
+  carregarTardio("/static/jogar-agora.js?v=2").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
     api,
     aoComecar: async (fichaId, missao) => {
       await carregarFichas();
@@ -2067,7 +2067,7 @@ function mostrarJogarAgora() {
 
 // Fase 2, item 27: recompensa diária e convite de amigo (static/retorno.js), no lobby de quem já tem herói.
 function mostrarRetorno() {
-  carregarTardio("/static/jogar-agora.js?v=1")
+  carregarTardio("/static/jogar-agora.js?v=2")
     .then(() => carregarTardio("/static/retorno.js?v=1"))
     .then(() => window.rpgRetorno.montar(document.querySelector("#retorno-diario"), {
       api, personagemId: () => cidadePersonagemId, aoGanhar: () => carregarCidade().catch(() => {}),
@@ -6457,7 +6457,7 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
-const RECOMPENSA_JS = "/static/recompensa.js?v=3";
+const RECOMPENSA_JS = "/static/recompensa.js?v=4";
 
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
@@ -6629,14 +6629,15 @@ async function enviarTurno(payload) {
     playerNode = paragrafoJogador(payload.texto);
     lance.append(playerNode);
   }
-  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador).
+  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador). É o ÚNICO status do
+  // narrador na tela: nem a linha do topo (#status) nem o aviso acima do campo repetem o estado (QA de 22/12).
   const atual = paragrafo("narrando", "O narrador está pensando");
   atual.setAttribute("role", "status");
   lance.append(atual);
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
   const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
-  say("O narrador está escrevendo…");
+  say("");
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",
