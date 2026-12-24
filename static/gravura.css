@@ -3646,7 +3646,7 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-ampliar { margin-top: var(--espaco-minimo); min-height: var(--toque); padding: 0 var(--espaco-grupo); }
   #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] { grid-template-columns: minmax(0, 1fr); }
   #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-coluna { display: grid; }
-  #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-centro { grid-row: auto; }
+  #cidade-inventario .inv-palco[data-boneco="pe"][data-ampliado="true"] .inv-centro { grid-row: auto; order: -1; }
 }
 /* Celular baixo (até 720 px de altura, ex.: 360x640): espaços sem o rótulo escrito (o nome continua no
    rótulo acessível e no toque), "Ampliar" vira um botão quadrado no canto da vitrine (sem cobrir o
@@ -3655,8 +3655,8 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco-rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { min-height: 2.9rem; }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-centro { position: relative; }
-  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-vitrine { width: auto; max-width: 100%; height: 9.6rem; aspect-ratio: auto; }
-  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-vitrine .inv-boneco { height: 100%; width: auto; margin: 0 auto; }
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-vitrine { width: auto; max-width: 100%; height: 9.6rem; aspect-ratio: auto; }
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-vitrine .inv-boneco { height: 100%; width: auto; margin: 0 auto; }
   #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar {
     position: absolute; top: 0.2rem; right: 0.2rem; width: var(--toque); height: var(--toque); min-height: 0; margin: 0; padding: 0; font-size: 0; }
   #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar::before { content: "⤢"; font-size: var(--fs-xl); line-height: 1; }
