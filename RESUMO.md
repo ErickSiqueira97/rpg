@@ -3,7 +3,7 @@
 Branch `caju/f3-admin-css` (worktree `rpg-f3-conta3-admin`), base `d75aaacf` (main pós-#499). Ordem do Erick de
 24/12 (todos no anti-IA). **Sem push e sem PR**: a mesa publica. Só `static/admin.css` e este RESUMO mudam.
 
-**Stylelint (config da casa): 91 → 14.** Espaço 82 → 8, cor 2 → 0, fonte 2 → 1, raio 5 → 5. Os 14 que ficam são
+**Stylelint (config da casa): 91 → 15.** Espaço 82 → 9, cor 2 → 0, fonte 2 → 1, raio 5 → 5. Os 15 que ficam são
 falsos positivos da F3.1 ou literais fora da faixa da escala, cada um com motivo abaixo. Visual: a tela de acesso
 restrito não muda nem 1 pixel. No painel, a deriva é de −2,4 a +1,6 px por linha de tabela, a ficha do diálogo a 412 px passa
 de 2 para 3 colunas (reflow da grade `auto-fill`), e o Selo Pro troca o
@@ -15,7 +15,7 @@ amarelo de IA pelo ouro da paleta. 132 OK e 0 FALHA nos dois lados.
 - [x] 2. Prints antes: feitos junto com o 5, na mesma página, trocando só o `admin.css` (antes = cópia da base).
 - [x] 3. Migração: `51bb7f14` espaço, `0eb0c439` fonte, `179445dd` cor S40, `7b1d7ee9` célula do cartão volta a
   0.15rem. Raio: nada muda.
-- [x] 4. Stylelint depois: 14.
+- [x] 4. Stylelint depois: 15 (era 14 antes do `7b1d7ee9`, que devolve o 0.15rem da linha 60).
 - [x] 5. Prints depois (66 + 66, 132 OK / 0 FALHA), diferença de pixels e medição das caixas.
 - [x] 6. Testes focados: 1181 passed, 41 skipped. Peso medido.
 - [x] 7. RESUMO final.
@@ -71,7 +71,7 @@ mesma cor S40 numa propriedade abreviada. Migrei junto para o admin não ficar c
 
 **Raio (5 → 5):** nada muda. Ver tabela abaixo.
 
-## Literais que ficaram, com motivo (14 no stylelint)
+## Literais que ficaram, com motivo (15 no stylelint)
 
 | Linha | Valor | Motivo |
 |---|---|---|
@@ -95,7 +95,7 @@ Fora do contador e sem mudança: `rgb(20 12 6 / 0.55)` do fundo atrás do diálo
 ## Provas (tudo em `~/workspace/orquestracao-claude/f3-admin-provas/`)
 
 - **Stylelint** (`ferramentas/stylelint-tokens.config.cjs`, cópia exata da config da casa; `ferramentas/contar.sh`):
-  `stylelint-antes.txt` **91** {espaço 82, raio 5, cor 2, fonte 2} → `stylelint-depois.txt` **14** {espaço 8,
+  `stylelint-antes.txt` **91** {espaço 82, raio 5, cor 2, fonte 2} → `stylelint-depois.txt` **15** {espaço 9,
   raio 5, fonte 1}.
 - **Prints antes/depois** (`antes/`, `depois/`, 66 cada) feitos por `ferramentas/capturar.cjs`, com servidor falso
   (`RPG_LLM_FAKE=1`, porta 18847, banco próprio em `db/`, semente `ferramentas/semear.mjs`: admin + 3 jogadores com
