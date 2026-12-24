@@ -1,179 +1,213 @@
-# RESUMO — F3 (tokens): gravura.css, bloco 1 (cartão 108)
+# RESUMO — F3 (tokens): gravura.css, bloco 3, o último (cartão 108)
 
-Branch `caju/f3-gravura-css` (worktree `rpg-f3-sasa-gravura`), base `e6eb36cc` (main pós-#504). Ordem do Erick de
-24/12 09:06 (todos na varredura até fechar). **Sem push e sem PR**: a mesa publica. Só `static/gravura.css`,
-`docs/fases/fase-f3-tokens-gravura-bloco1.md` e este RESUMO mudam. Provas em
-`~/workspace/orquestracao-claude/f3-gravura-provas/bloco1/` (a pasta `bloco2/` ao lado é da conta3).
+Branch `caju/f3-gravura-css-bloco3` (worktree `rpg-f3-conta3-gravura-b3`), base `e6eb36cc` (main pós-#504), **não
+empilhada** sobre as branches dos blocos 1/2. Ordem do Erick de 24/12 09:06 (todos na varredura). **Sem push e sem PR**:
+a mesa publica, na sequência 1 → 2 → 3. Só mudam `static/gravura.css` (linhas 2531–3864, do "Auditoria de UX, lote de
+arte" ao "UX5-03"), `docs/fases/fase-f3-tokens-gravura-bloco3.md` e este RESUMO.
 
-**Stylelint (config da casa): arquivo 1.011 → 782; bloco 1 291 → 62.** No bloco 1, o espaço vai de 286 para 57; raio
-(2), cor (1) e fonte (2) ficam como estavam porque são todos falsos positivos. Os blocos 2–3 não mudam (720). Deriva
-visual: no máximo 3,2 px por propriedade (passo mais perto), zero vazamento horizontal nas 50 telas, nenhuma cor muda.
+**Stylelint (config da casa), medido hoje: arquivo 1.011 → 758; bloco 3 330 → 77** (espaço 286 → 34, raio 28 → 27,
+cor 16 → 16, fonte 0 → 0). Blocos 1 e 2 intactos (291 e 390 antes e depois, porque esta branch parte da main, sem os
+blocos 1/2). Com os três blocos publicados, o arquivo fica em **1.011 − 229 (bloco 1) − 284 (bloco 2) − 253 (bloco 3)
+≈ 245**, se os números dos blocos irmãos não mudarem no rebase. Dos 77 que ficam no bloco 3, **14 são falso positivo
+da F3.1** (`var()` em `calc()`, `color-mix()` só de `var()`/`currentColor`, `em`) mais **13 `50%`** (círculo), e **50 são
+literais com motivo** (tabelas abaixo). Visual: só espaço muda, até 1,6 px por valor nas 51 vistas medidas. **O S6 não
+migra**: as duas cores ficam acima do limite ΔE00 ≤ 3 (divergência 1). **O peso da primeira tela sobe 152 B gzip**
+(divergência 2).
 
-## Medição inicial (a de hoje governa)
+## Checkpoint
 
-| | Espaço | Raio | Cor | Fonte | Total |
-|---|--:|--:|--:|--:|--:|
-| Plano (23/12) | 898 | 42 | 58 | 15 | 1.013 |
-| **Arquivo hoje (e6eb36cc)** | 896 | 42 | 58 | 15 | **1.011** |
-| **Bloco 1 hoje (l. 1–1337)** | 286 | 2 | 1 | 2 | **291** |
-| Bloco 1 depois | 57 | 2 | 1 | 2 | 62 |
-| Arquivo depois | 667 | 42 | 58 | 15 | 782 |
+- [x] 1. Stylelint antes: arquivo **1.011** (896 espaço, 42 raio, 58 cor, 15 fonte); bloco 3 **330** (286 espaço,
+      28 raio, 16 cor, 0 fonte), igual ao mapa da frente do bloco 2.
+- [x] 2. Espaço, um commit por seção (15; a seção "Regressão no celular" não tem valor na escala): `557a6bf2` lote de
+      arte, `e62889f0` Arte de IA aprovada, `2469697f` Ajustes de UI, `a5dbce17` Correções do teste manual, `e2d71c48`
+      Loja, inventário e itens, `4b9f65fc` Espaços, fios e ícones, `8ff0d5c1` Boneco de pé, `d6885ce5` Hub de Técnicas,
+      `9d013818` Novato no celular, `3bc10d23` Novato item 4, `3329c12d` Novato rodada 2, `e35bd912` Novato rodada 3,
+      `5f9ad59e` Amigos e saguão do grupo, `80c803f8` Responsividade, `48981611` UX5-03.
+- [x] 3. Raio `e1dd335a` (1 valor igual a token). Cor S6: nada migra (ΔE00 > 3). Fonte: o bloco já não tinha aviso.
+- [x] 4. Stylelint depois: arquivo 758, bloco 3 77.
+- [x] 5. A/B de estilo computado e prints, pytest focado, checadores (ramo × base), peso.
+- [x] 6. RESUMO e doc da fase.
 
-`bloco1/stylelint-antes.{json,txt}` e `bloco1/stylelint-depois.{json,txt}` (a ferramenta `ferramentas/contar.sh` conta
-o arquivo e o recorte do bloco no mesmo JSON).
+## Mapa de blocos do arquivo (pelas seções, na base)
 
-## Mapa de blocos (fronteira pela seção)
+| Bloco | Seções | Linhas | Avisos antes | Depois | Dono / estado |
+|---|---|---|---|---|---|
+| 1 | início → CRIAÇÃO EM ETAPAS | 1–1337 | 291 | 62 (RESUMO da Sasa, branch em voo) | Sasa, `caju/f3-gravura-css` (em voo) |
+| 2 | AVENTURA (Missão 2) → Auditoria de UX, lote do HUD | 1338–2530 | 390 | 106 | conta 3, `caju/f3-gravura-css-bloco2` |
+| **3** | Auditoria de UX, lote de arte → UX5-03 (fim) | 2531–3864 | **330** | **77** | conta 3, esta branch |
 
-| Bloco | Seções | Linhas (base e6eb36cc) | Stylelint hoje |
-|---|---|---|--:|
-| **1 (este)** | Folha, Frontispício, Fólios, Campos, Botões, Detalhes, Atributos, Colofão, Telas maiores, Aventura (#jogo), Ficha do personagem, Elementos comuns, Login (#auth), Lobby (#lobby), Changelog, Retrato, Painel da aventura, Duelos (cartões), Perfis, PADRÕES DE COMPONENTE, CRIAÇÃO EM ETAPAS (Missão 2) | 1–1337 | 291 |
-| 2–3 (outras frentes) | de "AVENTURA (Missão 2)" (comentário na l. 1338) até o fim: Duelo M2, Raridades E1, Mochila/Baú E2, Loja E3, Saga, Inventário, Loja em Runas, Lobby como telas de jogo, acabamento da auditoria, inventário vitruviano, auditorias de UX, arte de IA, ajustes, teste manual, espaços/fios/ícones, boneco, regressão, Hub de Técnicas, Novato (4 rodadas), Amigos, Responsividade, UX5-03 | 1338–3864 | 720 |
-
-As cores **S6** (setas ▲▼ da mochila, ~l. 2966) e **S22** (selos da mesa, ~l. 2451) moram nos blocos 2–3: **nenhuma
-cor migra neste bloco.**
+Nenhuma troca acrescenta ou tira linha: os números de linha dos blocos 1 e 2 não mudam com este ramo, e o diff fica
+inteiro entre as linhas 2558 e 3863 (não há conflito de texto com os blocos irmãos).
 
 ## Trocas por categoria
 
-### Espaço: 334 valores em 254 declarações viram `--espaco-*` (passo mais perto)
+**Espaço (286 → 34): 271 declarações, 365 valores**, passo mais perto da escala de 6. Ferramenta: a do bloco 2
+(`f3-gravura-provas/bloco3/ferramentas/migrar.py`, com a guarda de literal citado por teste). Log por seção em
+`logs/sec01…16.txt`.
 
-Um commit por seção (21 commits) e mais um que devolve a margem do `details` (ver Divergência 1).
+| Antes | Depois | Quantos | Deriva |
+|---|---|---|---|
+| 0.15rem | `--espaco-minimo` | 15 | +1,6 px |
+| 0.2rem | `--espaco-minimo` | 24 | +0,8 |
+| 0.22rem | `--espaco-minimo` | 2 | +0,5 |
+| 0.25rem | `--espaco-minimo` | 14 | 0 |
+| 0.3rem | `--espaco-minimo` | 33 | −0,8 |
+| 0.35rem | `--espaco-compacto` | 19 | +0,4 |
+| 0.4rem | `--espaco-compacto` | 42 | −0,4 |
+| 0.45rem | `--espaco-grupo` | 16 | +0,8 |
+| 0.5rem | `--espaco-grupo` | 51 | 0 |
+| 0.55rem | `--espaco-grupo` | 14 | −0,8 |
+| 0.6rem | `--espaco-grupo` | 37 | −1,6 |
+| 0.65rem | `--espaco` | 2 | +1,6 |
+| 0.7rem | `--espaco` | 23 | +0,8 |
+| 0.75rem | `--espaco` | 17 | 0 |
+| 0.8rem | `--espaco` | 12 | −0,8 |
+| 0.85rem | `--espaco` | 2 | −1,6 |
+| 0.9rem | `--espaco-amplo` | 13 | +1,6 |
+| 1rem | `--espaco-amplo` | 22 | 0 |
+| 1.1rem | `--espaco-amplo` | 2 | −1,6 |
+| 1.2rem | `--espaco-amplo` | 2 (`.corpo-escolha` gap de coluna, `.retomar-estado` recuo) | −3,2 (divergência 3) |
+| 1.3rem | `--espaco-largo` | 1 (`#jogo .dicas-primeiro-turno ol`, recuo da lista) | +3,2 (divergência 3) |
+| 1.4rem | `--espaco-largo` | 1 | +1,6 |
+| 1.5rem | `--espaco-largo` | 1 | 0 |
 
-| Antes | Token | Desvio | Valores |
-|---|---|--:|--:|
-| 0.15rem | `--espaco-minimo` | +1,6 px | 16 |
-| 0.2rem | `--espaco-minimo` | +0,8 px | 12 |
-| 0.25rem | `--espaco-minimo` | 0 | 30 |
-| 0.3rem | `--espaco-minimo` | −0,8 px | 14 |
-| 0.35rem | `--espaco-compacto` | +0,4 px | 16 |
-| 0.4rem | `--espaco-compacto` | −0,4 px | 24 |
-| 0.45rem | `--espaco-grupo` | +0,8 px | 10 |
-| 0.5rem | `--espaco-grupo` | 0 | 33 |
-| 0.55rem | `--espaco-grupo` | −0,8 px | 7 |
-| 0.6rem | `--espaco-grupo` | −1,6 px | 28 |
-| 0.65rem | `--espaco` | +1,6 px | 1 |
-| 0.7rem | `--espaco` | +0,8 px | 8 |
-| 0.75rem | `--espaco` | 0 | 36 |
-| 0.8rem | `--espaco` | −0,8 px | 7 |
-| 0.85rem | `--espaco` | −1,6 px | 3 |
-| 0.9rem | `--espaco-amplo` | +1,6 px | 22 (23 − 1 devolvido) |
-| 1rem | `--espaco-amplo` | 0 | 34 |
-| 1.1rem | `--espaco-amplo` | −1,6 px | 12 |
-| 1.2rem | `--espaco-amplo` | −3,2 px | 1 |
-| 1.3rem | `--espaco-largo` | +3,2 px | 2 |
-| 1.4rem | `--espaco-largo` | +1,6 px | 3 |
-| 1.5rem | `--espaco-largo` | 0 | 15 |
+Negativos viraram `calc(-1 * var(--token))` (l. 3278, 3361, 3423, 3488, 3533). Dentro de `calc()` sem `var()` o rem
+também foi para o token (as folgas `calc(… + env(safe-area-inset-*))` da folha de Técnicas e das telas inteiras do
+novato). Nenhum `16px` no bloco. O segundo passo mais perto não foi preciso em nenhum lugar: os checadores das telas
+tocadas ficaram verdes com o passo mais perto (tabela das provas).
 
-Negativos viram `calc(-1 * var(--token))`: colofão (`-1rem`, casado com o padding de 1rem do form), capa do cartão de
-duelo (`-1rem -1.1rem`) e o "fora do ranking" (`-1.4rem`, casado com o `padding-left: 1.4rem` da lista; os dois vão
-para `--espaco-largo`, o par continua alinhado).
+**Raio (28 → 27):** `.gravura .inventario .inv-novo` (selo "novo" da mochila, l. 3578) `0.6rem` → `var(--cartao-raio)`
+(0,6rem, valor igual; regra das frentes aprovadas).
 
-**Par mantido de pé (valor fora do stylelint):** a capa do cartão de duelo encosta nas bordas do cartão com
-`width: calc(100% + 2.2rem)` casado com o padding lateral de 1,1rem. Com o padding no passo mais perto (1rem), a largura
-passa a `calc(100% + 2 * var(--espaco-amplo))`. Sem isso a capa sairia 3,2 px pela direita. Seletor intocado.
-Precedente: o `top` do cabeçalho da ficha no #504.
+**Cor (16 → 16):** nada migra. O S6 está nas l. 2956–2957 e as duas cores passam do limite da casa (divergência 1).
 
-### Fonte, raio e cor: nada migra (todos falsos positivos)
+**Fonte (0 → 0):** o bloco não tinha aviso: todos os `font-size` já estavam em `--fs-*` e todas as famílias (também nas
+abreviadas `font:`) já usavam `var(--texto)`, `var(--titulo)` e `var(--titulo-italico)`. Os dois
+`var(--texto, Georgia, serif)` do aviso rápido (l. 2864, 2879) já são token, com fallback, e ficam como estão.
 
-- Fonte (2): `font-size: 0.8em` nas marcas `::after` do verbete escolhido (l. 281) e da conquista (l. 1001). `em` é
-  falso positivo da F3.1. O bloco não tem `font-family` literal: os "IM Fell English SC" já estavam em `--titulo`.
-- Raio (2): `border-radius: 50%` (l. 823 retrato, l. 1204 marca da etapa). Círculo, falso positivo da F3.1. O bloco
-  não tem 999px.
-- Cor (1): `border-left-color: color-mix(in srgb, var(--filete) 50%, transparent)` (l. 916, duelo expirado/cancelado).
-  Só `var()` e `transparent`, falso positivo. Nenhuma cor D1–D12 no bloco.
+## Literais que ficam (com motivo)
 
-## Literais que ficam (71 valores em 57 declarações de espaço), com motivo
+**Espaço (34):**
 
-- **Fixado por checador (1):** 233 `0.9rem` (`.gravura details`), ver Divergência 1.
-- **Acima de 1,5rem (14):** 17 `2rem`, 141 `1.75rem`, 385 `2rem` e `2.75rem`, 386 `-2.75rem` e `2.75rem` (colofão
-  casado com o form em telas maiores), 487 `1.6rem`, 661 `2.5rem`, 665 `2rem`, 703 `1.75rem`, 717 `5rem`, 735 `1.75rem`,
-  956 `1.6rem`, 1223 `2.25rem`.
-- **Equidistantes de 1 e 1,5rem (20 × `1.25rem`):** 41, 85, 209, 354, 367, 444, 522, 655, 672 (×2), 678, 897, 906,
-  945, 969, 977 (×2), 1069, 1165, 1300.
-- **Abaixo de 0,15rem (8 × `0.1rem`):** 121, 463 (×2), 718, 918, 963, 1132, 1283.
-- **`em`, falso positivo F3.1 (27):** 246, 281, 513, 602, 764, 791, 880, 951, 1001, 1053, 1101, 1273 (`0.4em`/`0.1em`
-  das marcas), 456 (`0.08em`/`0.12em`, capitular), 933 (`0.3em`).
-- **px ≠ 16 (1):** 840 `2px` (aro do retrato).
+| Quantos | Motivo | Onde (linha) |
+|---|---|---|
+| 15 | Abaixo de 0,15rem (ajuste fino livre, F3.0): 0,05/0,1/0,12rem | 2539, 2676, 2751, 2769, 2824 ×2, 2951, 3057, 3241, 3263, 3283, 3354, 3430, 3578, 3644 |
+| 10 | `var()` dentro de `calc()` (falso positivo F3.1): os 5 negativos e as 5 folgas `+ env(safe-area-inset-*)` | 3278, 3325, 3326, 3361, 3423, 3488 ×2, 3506, 3513, 3533 |
+| 2 | px ≠ 16: `.inv-pips` (`padding: 1px 3px`, `gap: 1px`, os losangos da medalha) | 2545 ×2 |
+| 2 | Acima de 1,5rem: `padding-right: 3.25rem` da cena com a bússola (reserva da bússola) e `padding-bottom: 4.5rem` do rodapé do login (sob o botão flutuante do grupo) | 2742, 3700 |
+| 2 | Equidistante de 1 e 1,5rem: `padding: 1.25rem` do aviso da aventura na loja e `gap: 1.25rem` das colunas de Técnicas | 2796, 3390 |
+| 1 | `%`: `padding: 14%` do ícone do cadeado (relativo à caixa) | 3169 |
+| 1 | `em` (falso positivo F3.1): `margin: 0 0.4em 0 0.1em` do marco por fazer | 3587 |
+| 1 | Literal citado por teste: `#lobby #hub > .hub-barra { margin-top: 0.25rem; }` está escrito assim em `tests/test_novato_fluxo_2.py:19` (já é o valor de `--espaco-minimo`; trocar exige mudar o teste junto — fica para a mesa) | 3570 |
 
-## Sinalizações pedidas
+**Cor (16):** 3 falsos positivos da F3.1 (`color-mix()` só de `var()` em `.inv-naipe` l. 2541 e `.amigo-cartao.amigo-online`
+l. 3721; `color-mix(in srgb, currentColor 45%, transparent)` em `.hist-ato` l. 3586). E 13 literais, ΔE00 medido contra
+os 43 `--fixo-*` do `styles.css` (`f3-gravura-provas/bloco3/de00.txt`, ferramenta `ferramentas/de00.py`, que dá 2,3 para
+o `#8a6420` → `--fixo-ocre` do bloco 2, o mesmo número de lá):
 
-- **Papel pautado (F4f):** a pauta (`repeating-linear-gradient`, l. 134) não muda. Na mesma regra
-  (`.gravura textarea`, l. 132), só o padding migra: `0.5rem 0.6rem` → `var(--espaco-grupo) var(--espaco-grupo)`.
-  O vertical continua 0,5rem, então a pauta fica alinhada à primeira linha como antes. O horizontal perde 1,6 px.
-- **Dons da Árvore (ARV1):** a regra não está no bloco 1 (nenhum seletor de Dons em l. 1–1337). Nada a sinalizar.
-- **F4a/F4d/F4e/F4g:** só valores de espaço mudaram. Hierarquia de títulos, `--ouro-texto`, filete sem halo e medidas
-  de leitura ficam como estão na main.
-- **Seletores e especificidade:** intocados (`git diff` só mexe em valores).
+| Linha | Regra | Valor | Mais perto (ΔE00) | Por que fica |
+|---|---|---|---|---|
+| 2956 | `.troca-marca[data-delta="1"]` (**S6**, melhora) | `#2f5a2a` | `--fixo-verde-escuro` 5,2; `--fixo-verde-musgo` 5,9 | S6, mas acima do limite 3 (divergência 1) |
+| 2957 | `.troca-marca[data-delta="-1"]` (**S6**, piora) | `#7a1f24` | `--fixo-carmim` 4,0 | S6, mas acima do limite 3 (divergência 1) |
+| 2867 | `.aviso-rapido[data-tipo="erro"]` filete | `#e07a7f` | `--fixo-rosa` 9,6 | fora de S6; é o vermelho de estado oficial do inventário de 23/12 (#E07A7F), sem token |
+| 2934 | `.inv-aro-cravo` stroke | `#1a120a` | `--fixo-noite` 1,6 | fora de S6: perto — **candidato para a mesa** |
+| 2935 | `.inv-aro-gema` stroke | `#f0d9a0` | `--fixo-areia` 6,9 | fora de S6; arte fixa do aro |
+| 2988 | `.inv-espaco-rotulo` (prancha escura) | `#c9b48a` | `--fixo-ouro-areia` 7,8 | fora de S6; arte fixa (o mesmo rótulo do bloco 2 está em `#a8956f`) |
+| 2990 | `.inv-espaco-rotulo.inv-espaco-item` | `#e7d3a4` | `--fixo-areia` 4,3 | fora de S6 |
+| 3048 | `.inv-dica-sub` (tooltip escura) | `#d8c398` | `--fixo-areia` 4,8 | fora de S6 |
+| 3049 | `.inv-dica-linha[data-delta="1"]` | `#a9d39a` | `--fixo-verde-claro` 1,2 | fora de S6: perto — **candidato para a mesa** (é o S6 da tooltip, mas a ordem nomeia só `.troca-marca`) |
+| 3050 | `.inv-dica-linha[data-delta="-1"]` | `#f0a59a` | `--fixo-rosa` 5,5 | fora de S6 |
+| 3172 | `.tec-cadeado .tec-ico` | `#4e3620` | `--fixo-sepia` 3,3 | fora de S6; e 0,3 acima do limite |
+| 3292 | `.tec-dado-face` fill | `color-mix(in srgb, #fff 30%, var(--papel))` | `#fff` → `--fixo-neve` 6,6 | fora de S6 (o branco puro do realce da face do dado) |
+| 3689 | `#auth .auth-grupo-flutuante` texto | `#fff` | `--fixo-neve` 6,6 | fora de S6; branco sobre o `--fixo-verde` do botão do grupo |
 
-## Provas
+Os fundos do S6 (`rgb(74 124 64 / 14%)`, `rgb(140 28 34 / 11%)` e os do tema escuro) não são medidos pelo portão (só
+`background-color` é, e é `background:`) e ficam; o do vermelho já é o `--fixo-carmim` com alfa. No escuro o S6 já
+usa `--fixo-verde-claro`/`--fixo-rosa`.
 
-- **Prints A/B (mesmo estado de página, troca só o `<link>` do gravura.css, mede A → B → A'):** 17 telas × 3 tamanhos
-  (360×640, 412×892, 1366×768). O painel da aventura em folha só existe no celular, então são 50 prints por lado.
-  Telas: login, login/criar, changelog, criação nas etapas 1 a 5, lobby (heróis), hub do herói, lobby/duelos,
-  cartões de duelo, perfil, aventura, painel da aventura, ficha da aventura, tela do duelo.
-  `bloco1/antes/`, `bloco1/depois/`, `bloco1/lado-a-lado/`, `bloco1/medidas-ab.json`, `bloco1/comparacao.txt`.
-  Resultado (recaptura final com o CSS do HEAD, `gravura-depois.css` idêntico a `static/gravura.css` de `ea2c58a8`;
-  `gravura-antes.css` idêntico à base; `logs/capturar-3.log`): **50/50 prints por lado, 50 lado a lado.**
-  - **Deriva máxima: 3,2 px** por propriedade (o 1,2rem → 1rem e o 1,3rem → 1,5rem), igual à tabela de trocas. As
-    telas do login, changelog, hub, criação (etapas 1 e 5) e duelo ficam em ≤ 1,6 px; o changelog em 0,4 px.
-  - **Vazamento horizontal: 0 nas 50 telas, nos dois lados** (`scrollWidth − innerWidth` = 0 em A e em B).
-  - **Só espaço muda:** as propriedades que diferem são padding/margin/gap (padding-top/bottom em 45 telas,
-    margin-bottom 45, margin-top 43, padding-left/right 39/38, gaps 21–23, margin-left/right 15/9). Nenhuma diferença
-    em `font-size`, `font-family`, raio, `color`, `background-color`, cor de borda, `fill` ou `stroke`; nenhum nó
-    some ou aparece (soA = soB = 0). Pixels diferentes por tela: 0 % a 11,2 % (o deslocamento de alguns px empurra o
-    texto abaixo; changelog, lobby e aventura no celular ficam em 0–0,2 %).
-  - **Estabilidade A → A': 48/50.** As duas instáveis são `07-duelos-cartoes` em 412×892 e 1366×768: nenhuma
-    propriedade muda entre A e A', só caixas na coordenada da janela. É a rolagem: a tela vem de um `scrollIntoView`
-    e a ancoragem do Chrome ajusta o `scrollY` quando a altura do documento muda em B. A sonda
-    (`ferramentas/sonda-07.mjs`, `logs/sonda-07.log`) mede em coordenada de documento: A' = A em 0 de 84/131 caixas,
-    `scrollY` 350 → 351 → 350 (412) e altura do documento 1255 → 1251 → 1255 (1366). Não é instabilidade de CSS.
-    (A 1ª rodada, antes de devolver o `0.9rem` do `details`, deu 50/50 estáveis; a variação vem da rolagem, não do valor.)
-- **Stylelint:** acima.
-- **Testes focados** (68 arquivos que leem CSS, mais `test_peso_do_front` e `test_mesa_entrega`; lista em
-  `bloco1/logs/testes-alvo.txt`): **758 passed** (`bloco1/logs/pytest-ramo.log`).
-- **Checadores de tela** (servidor falso + chrome headless da casa, base e ramo; `bloco1/checadores-*/`):
-  rodada final com dois servidores falsos novos lado a lado (ramo na 18881 servindo `static/gravura.css` do HEAD,
-  base na 18882 servindo a cópia `rpg-base/` de e6eb36cc, que só difere no `gravura.css`), bancos novos e
-  `CADASTRO_MAX_POR_IP=100000`. `bloco1/checadores-ramo-final2/`, `bloco1/checadores-base-final2/`,
-  `logs/checadores-{ramo,base}-final2.txt`, `logs/caixas-vazias-resto-{ramo,base}.txt`.
+**Raio (27):** 13 `50%` (círculo, falso positivo F3.1; não muda); 2 `999px` e 1 `99px` (pílula/alça: sem token de
+pílula, como em #493/#500/#503); 5 `2px`, 3 `3px` (selos e campos do login, quinas quase retas), `12px 12px 0 0` (topo
+da folha de Técnicas) e 2 `50% 50% 4px 4px / 38% 38% 4px 4px` (silhueta do medalhão): nenhum token com o mesmo valor.
 
-  | Checador | Ramo (OK/FALHA) | Base (OK/FALHA) | Leitura |
-  |---|--:|--:|---|
-  | `checar-criacao` | 104/0 | 104/0 | igual |
-  | `checar-duelos` | 114/0 | 114/0 | igual |
-  | `checar-hierarquia-titulos` | 19/0 | 19/0 | igual (mesmas 19 linhas) |
-  | `checar-secundarias` | 90/1 | 90/1 | igual; a falha é a aparência a 768×1024 ("não cobre o avatar nem a aba Loja"), **já existia** (Divergência 4). A linha busca + Mais filtros da loja dá 60 px nos dois (o `0.9rem` do `details` segura o teto) |
-  | `checar-paineis` | 80/3 | 80/3 | igual, as 3 falhas com os mesmos números: 360×640 Aparência/Voz `[8..352]x[109..661]`, Loja `[16..344]x[108..1134]`, Loja "página de trás não cresceu (1247 vs 983)". **Já existiam** |
-  | `checar-jogo` | 2/1 + erro | 2/1 + erro | igual; "card do próximo objetivo tem 'Seguir para cá'" e depois `TimeoutError` no clique de `#missao-mapa .mp-expandir`, nos dois. **Já existia** (Divergência 3) |
-  | `checar-saguao` | 1/0 + erro | 1/0 + erro | igual; quebra na l. 42 clicando `#tela-tab-saga`, aba que não existe mais no `index.html`. **Já existia** (Divergência 3) |
-  | `checar-ux5-layout` | 3/0 + erro | 3/0 + erro | igual; quebra na l. 109 pelo mesmo `#tela-tab-saga`. **Já existia** (Divergência 3) |
-  | `checar-caixas-vazias`, conta teste | 244/0 | 243/1 | a falha da base (1366×768 escuro, `loja-diamantes` vazia) é intermitente: repetida 3× nos dois lados (`SO=loja-diamantes TAMANHOS=1366x768`), dá 20/0 em todas as 6 |
-  | `checar-caixas-vazias`, conta Pro | 244/0 | 244/0 | igual (a rodada inteira estoura o teto de 1500 s nos dois lados, então a conta Pro rodou à parte, `ferramentas/caixas-vazias-resto.sh`) |
+## Regras respeitadas
 
-  **Nenhum checador diverge por causa da migração.** As falhas que existem já falham igual na base e6eb36cc.
-  Nota de método: a 1ª tentativa desta rodada bateu no limite de 5 cadastros por IP do servidor falso (429 no
-  `/api/cadastro`, a criação perdia a sessão no meio); foi descartada e guardada em
-  `bloco1/checadores-*-final-invalida-429/`. Os servidores foram reiniciados com o limite alto e tudo rodou de novo.
-- **Peso da primeira tela** (método do `test_peso_do_front`, minificado + gzip): base 243.649 B → ramo 243.648 B
-  (gravura.css 36.434 B nos dois). Não sobe. `bloco1/peso.txt`.
+- **Papel pautado (F4f):** os dois `repeating-linear-gradient` do bloco (l. 3032 `.inv-medalha:not([data-arte="ia"])`, o ícone de reserva em papel creme, e
+  l. 3225 `.tec-vaga-livre`, a vaga da mão em Técnicas) ficaram intocados. As duas regras não têm valor de espaço, então nada mudou nelas.
+- **F4a–F4g:** o bloco já vem com a F4e (miniatura da loja só com a moldura de filetes, l. 2570; espaço escolhido com
+  filete de 2 px sem halo, l. 3000) e essas declarações não mudaram. O trabalho partiu do estado atual da main.
+- **Hub de Técnicas:** só valores do `gravura.css`; `arvore.css` e `ux.css` intocados.
+- Seletores e especificidade: nenhum mudou (o diff só troca valores dentro das declarações). Nada de JS, pins,
+  `ux.css`, `rankings.css` nem dos blocos 1/2.
+
+## Provas (pasta persistente `~/workspace/orquestracao-claude/f3-gravura-provas/bloco3/`)
+
+- **Stylelint** (`stylelint-antes.json` → `stylelint-depois.json`, contagem em `stylelint-contagem.txt`): arquivo
+  1.011 → 758 {espaço 896 → 644, cor 58 → 58, fonte 15 → 15, raio 42 → 41}; bloco 3 330 → 77; bloco 1 291 → 291;
+  bloco 2 390 → 390.
+- **Estilos computados e prints** (`ferramentas/capturar.mjs`, servidor falso, Chrome headless do pw-avr): mesma página
+  e mesmo estado, troca só o `<link>` do `gravura.css`: A (base) → B (ramo) → A' (base), em 360×640, 412×892 e 1366×768.
+  12 telas no servidor normal (login/cadastro, criação do novato, lobby Heróis, hub do herói com o boneco de pé,
+  detalhe do espaço, Técnicas (Árvore), carta da Árvore, loja Equipamentos, item da loja, Amigos com amigo e convite,
+  saguão do grupo, missão) e 5 do **hub de Técnicas antigo** (o das regras `.tec-*` deste bloco, que só desenha com
+  `FEATURE_ARVORE=0`; terceiro servidor): Técnicas, Trilha, Mestres e o detalhe da carta. **51 vistas, 47.022 nós;
+  48 estáveis (A = A')**. As 3 instáveis são o saguão: o `fill: url(#ar…)` muda porque o SVG gera ids novos a cada
+  desenho; não é CSS. **3.533 propriedades diferentes, todas de padding/margin/gap**, fora esses 6 `fill`. **0 em cor,
+  fundo, borda, tamanho/família de fonte e raio.** Maior desvio: 1,6 px. Nenhuma página rola de lado (A e B). Prints
+  em `antes/` e `depois/` (os `06-tecnicas-*` são do hub antigo; a Árvore deu 0 diferença), números em
+  `medidas-ab.json`, `medidas-ab-tecnicas.json` e `comparacao.txt`.
+  Na Árvore, na missão e na criação no desktop não muda nada: as regras do bloco que valem ali têm só valores fora da
+  escala ou já em token.
+- **pytest** (101 arquivos de `tests/` que leem `gravura.css`, `styles.css`, `ux.css`, paleta e tokens, mais os de
+  Técnicas, novato, amigos/saguão, loja, inventário e `fechar-x`; lista em `logs/testes-alvo.txt`): **1.314 passed,
+  19 skipped** (`logs/pytest-ramo.log`). `test_peso_do_front` + `test_mesa_entrega`: **11 passed** (`logs/pytest-peso.log`).
+- **Checadores de tela** (ramo na 8881, base `e6eb36cc` na 8882, mesmo script, `ferramentas/rodar-checadores.sh`):
+
+  12 de 12 rodados nos dois lados (logs em `checadores-ramo/` e `checadores-base/`, resumo em
+  `logs/checadores-{ramo,base}.txt`). Os 7 do fecho rodaram com `ferramentas/fechar-checadores.sh`, que sobe o servidor e
+  roda o mesmo `rodar-checadores.sh` no mesmo processo (o `celular` da primeira rodada tinha parado no meio quando o
+  servidor caiu, e foi refeito do zero).
+
+  | Checador | Ramo (OK / FALHA) | Base (OK / FALHA) | Leitura |
+  |---|---|---|---|
+  | `ci` | 199 / 0 | 199 / 0 | igual |
+  | `herois-tecnicas` | 108 / 0 | 108 / 0 | igual |
+  | `loja-nav` | 281 / 0 | 281 / 0 | igual |
+  | `loja-respiro` | 83 / 0 | 83 / 0 | igual |
+  | `loja-diamantes` | 159 / 0 | 159 / 0 | igual |
+  | `celular` | 105 / 4 | 104 / 5 | **já existia** + 1 intermitência da base: as 4 FALHA do ramo (`duelos` e `treino` a 360 e 412, `button.link "Ver o perfil de Taro"` 38×44 < 44/48 px) caem iguais na base. A 5ª da base, `412x892 jogo-dados` ("bandeja de dados ausente ou alta demais (0 px)"), passa no ramo: é a base que oscila, não a migração. Fora isso, a única diferença de texto é a altura do `loja-dialog`, 1.026 → 1.027 px a 360 e 1.104 → 1.105 px a 412 (o espaço migrado, dentro do ≤ 1,6 px do A/B). |
+  | `criacao` | 104 / 0 | 104 / 0 | igual |
+  | `saguao-link` | 99 / 0 | 99 / 0 | igual |
+  | `saguao` | 1 / 0, rc=1 | 1 / 0, rc=1 | **já existia**: quebra igual nos dois lados na linha 42 (`document.querySelector("#tela-tab-…")` é `null`; a aba que o checador procura não existe mais no saguão). Não chega a medir nada, nem na base. |
+  | `ux5-icones` | 47 / 26 | 47 / 26 | **já existia**: as mesmas linhas, OK e FALHA, nos dois lados (`diff` vazio); é um dos checadores `ux5-*` fora do CI que já falham na base (avatar de Amigos, cabeças da Campanha, pílula/contadores das abas). |
+  | `combate-celular` | 175 / 0 | 175 / 0 | igual |
+  | `jogo` | 2 / 1, rc=1 | 2 / 1, rc=1 | **já existia**: o mesmo FALHA nos dois lados ("card do próximo objetivo tem 'Seguir para cá'") e o mesmo `TimeoutError` esperando `#missao-mapa .mp-expandir` ficar visível e estável. A semente (`semear.py`) saiu certa nos dois lados (`semente-jogo.json`). |
+
+  **Nenhuma divergência atribuível à migração**: 8 iguais; `celular`, `saguao`, `ux5-icones` e `jogo` falham igual na base
+  `e6eb36cc` (a única diferença, `jogo-dados`, falha na base e passa no ramo).
+
+- **Peso** (método do `test_peso_do_front`, minificado + gzip, `peso.txt`): primeira tela **243.550 → 243.702 B
+  (+152)**; `gravura.css` 36.335 → 36.488 B. Teto 245.760 B (sobram 2.058). **Sobe**: divergência 2.
 
 ## Divergências (nomeadas)
 
-1. **`.gravura details { margin: 0.9rem 0 0 }` fica literal (l. 233), fora do passo mais perto.** A regra genérica do
-   `details` também pega o "Mais filtros" da loja (`ux.css`, fora desta frente). No passo mais perto (1rem, +1,6 px), a
-   linha busca + Mais filtros vai de 60,4 para 62 px, e o `checar-secundarias` (teto de 60 px, em 768×1024 e
-   1920×1000) falha. Na base ele passa. Não enfraqueci o checador nem mexi no `ux.css`: o valor fica como estava e
-   vai para a lista. Quando o bloco de loja do `ux.css` migrar, dá para tirar a margem herdada lá e trazer este valor
-   para `--espaco-amplo`. Commit próprio (`F3 gravura bloco 1: margem do details fica 0.9rem`).
-2. **Largura da capa do cartão de duelo** (propriedade que o stylelint não olha) mudou de `2.2rem` para
-   `2 * var(--espaco-amplo)` para continuar encostada no padding novo. É só valor, o seletor não muda.
-3. **Checadores desatualizados (não são regressão):** `checar-saguao` e `checar-ux5-layout` quebram no script
-   procurando `#tela-tab-saga`, aba que não existe mais no `index.html`. `checar-jogo` falha em "card do próximo
-   objetivo tem 'Seguir para cá'". Os três falham igual na base e6eb36cc (tabela dos checadores, acima).
-4. Na aparência a 768×1024, a falha "não cobre o avatar nem a aba Loja" é **pré-existente** (falha igual na base).
-5. **Merge da main na branch, feito por outra sessão durante o fecho.** Às 16:11 entraram nesta branch o merge
-   `5cc62fe0` (`ssh/main`: #505, #506, #507, #508, #509, #448, #461, #462) e o pin `c2c8b3ef` (gravura.css v123 nas 5
-   páginas). Não fui eu e não mexi neles. Todas as provas deste RESUMO (prints, checadores, sonda) terminaram antes,
-   às 16:10:41, sobre o ramo pré-merge (`static/gravura.css` = `ea2c58a8`) contra a base e6eb36cc. O merge não toca o
-   bloco 1: as linhas 1–1337 do `gravura.css` atual são idênticas às medidas (`gravura-depois.css`); ele muda só os
-   blocos 2–3 (frentes #505/#508) e outros arquivos. Os números de stylelint do **arquivo inteiro** (1.011 → 782) e
-   do peso valem para o ramo pré-merge; os do **bloco 1** (291 → 62) continuam valendo.
+1. **S6 não migra.** A ordem manda levar o S6 para o token mais perto respeitando ΔE00 ≤ 3. O verde de melhora
+   `#2f5a2a` fica a 5,2 do `--fixo-verde-escuro` (e 5,9 do `--fixo-verde-musgo`, que é o nome do comentário da regra);
+   o vinho de piora `#7a1f24` fica a 4,0 do `--fixo-carmim`. Os dois ficam literais, como o `#f0c66b` do S22 no bloco 2.
+   Candidatos para a mesa: `--fixo-verde-musgo` (o nome que a regra já usa) e `--fixo-carmim` (o fundo da piora já é o
+   carmim com alfa), ou um token novo de estado. Os dois vizinhos perto do limite, fora de S6, também ficam para a
+   mesa: `#a9d39a` → `--fixo-verde-claro` (1,2) e `#1a120a` → `--fixo-noite` (1,6).
+2. **O peso da primeira tela sobe 152 B gzip** (243.550 → 243.702; 0,06 %; o teto de 245.760 B segue com 2.058 B de
+   folga e o `test_peso_do_front` passa). A causa é a própria troca: `var(--espaco-compacto)` tem mais bytes que
+   `0.4rem`, e aqui não há família de fonte literal para compensar (no bloco 2 as famílias longas viraram `var()` e o
+   saldo deu −1 B). Medi a única redução que não muda nada na tela: tirar os atalhos que a migração deixou repetidos
+   (`padding: var(--espaco) var(--espaco)` → `var(--espaco)`, 13 casos) devolve só 16 B. Não apliquei: o ganho é
+   pequeno e acrescentaria uma mudança fora do padrão das frentes. A mesa decide se aceita o +152 B ou se quer a redução
+   (`ferramentas/colapsar.py`).
+3. **Três derivas de 3,2 px** (o passo mais perto, a regra manda): `.corpo-escolha` gap de coluna 1,2rem → `--espaco-amplo`,
+   `.retomar-estado` recuo 1,2rem → `--espaco-amplo`, `#jogo .dicas-primeiro-turno ol` recuo 1,3rem → `--espaco-largo`.
+   Nenhuma das três apareceu nas 51 vistas (o diálogo de retomar e as dicas do 1º turno ficam fechados; a escolha de
+   corpo é do boneco antigo). O resto fica em até 1,6 px.
+4. **Literal fixado por teste** (l. 3570, `margin-top: 0.25rem` do `.hub-barra`): fica, porque o teste cita a
+   declaração inteira. O valor já é o de `--espaco-minimo`; a troca pede mudar o teste junto, o que esta frente não faz.
+5. A seção "Regressão no celular" não teve commit: não tem valor de espaço na escala. São 15 commits de espaço para as
+   16 seções.
