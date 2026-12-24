@@ -625,18 +625,12 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   border: 1px solid var(--ouro); border-left: 3px solid var(--carmim);
   background: color-mix(in srgb, var(--ouro) 8%, transparent);
 }
-#lobby .pendencia-continuar .continuar-texto { flex: 1; min-width: 0; display: grid; gap: var(--espaco-minimo); }
-#lobby .pendencia-continuar .continuar-rotulo { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #lobby .pendencias .pendencia-continuar p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#lobby .pendencia-continuar .continuar-titulo { font: 400 var(--fs-2xl)/1.25 var(--titulo); color: var(--tinta); }
-#lobby .pendencia-continuar .continuar-heroi { color: var(--tinta-suave); }
-#lobby .pendencia-continuar .continuar-progresso { font-size: var(--fs-min); color: var(--tinta-suave); }
 #lobby .pendencia-continuar .continuar-barra { max-width: 18rem; }
 #lobby .pendencia-continuar .continuar-barra > span { display: block; height: 100%; background: var(--ouro); }
 #lobby .pendencias .pendencia-continuar .botao-selo { flex: none; min-height: var(--toque-fino); padding: 0 1.6rem; font-size: var(--fs-lg); }
 @media (max-width: 40rem) {
   #lobby .pendencias .pendencia-continuar { padding: var(--espaco-grupo) var(--espaco); gap: var(--espaco-grupo); }
-  #lobby .pendencia-continuar .continuar-titulo { font-size: var(--fs-lg); }
   #lobby .pendencias .pendencia-continuar .botao-selo { padding: 0 var(--espaco-amplo); font-size: var(--fs-md); }
 }
 /* Não repetir o "Continuar" onde a própria tela já lista as aventuras/mesas. */
@@ -678,13 +672,13 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 #lobby .selecao-unica { margin: var(--espaco-minimo) 0 var(--espaco-grupo); font-style: italic; color: var(--tinta); }
 
 /* Chips de escolha (convite, treino). */
-.gravura .convite-chips, .gravura .chips-escolha { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); margin: var(--espaco-compacto) 0 var(--espaco-grupo); }
-.gravura .convite-chip, .gravura .chip-escolha {
+.gravura .chips-escolha { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); margin: var(--espaco-compacto) 0 var(--espaco-grupo); }
+.gravura .chip-escolha {
   display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco);
   border: 1px solid var(--filete); border-radius: var(--raio); background: transparent; color: var(--tinta);
   font: 400 var(--fs-md)/1.2 var(--texto); text-transform: none; letter-spacing: 0; cursor: pointer;
 }
-.gravura .convite-chip[aria-pressed="true"], .gravura button.chip-escolha[aria-pressed="true"] {
+.gravura button.chip-escolha[aria-pressed="true"] {
   border-color: var(--carmim); background: color-mix(in srgb, var(--carmim) 10%, transparent); color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
 }
 
@@ -817,7 +811,6 @@ dialog.loja .loja-cartao[data-em-uso="true"] .loja-cartao-selo { border-color: v
 dialog.loja .loja-cartao-botoes { align-items: center; flex-wrap: wrap; }
 dialog.loja .loja-cartao-botoes button { min-height: var(--toque); }
 dialog.loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--carmim); color: var(--carmim-tinta); }
-dialog.loja .loja-cartao-falta { flex-basis: 100%; text-align: right; color: var(--tinta-suave); font-size: var(--fs-min); }
 dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: flex-start; }
 /* Runas: busca, ordem e "Mais filtros" na mesma linha; tipos numa linha que rola. */
 .gravura .loja-mais-filtros { position: relative; }
@@ -839,18 +832,6 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
 .perfil .conquistas.medalhas { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--espaco-grupo); }
 .perfil .conquista.medalha { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: start; gap: var(--espaco-grupo); padding: var(--espaco-grupo); border: 1px solid var(--filete); border-left-width: 1px; }
 .perfil .conquista.medalha[data-desbloqueada="false"] { opacity: 1; }
-.perfil .conquista.medalha[data-desbloqueada="false"] .medalha-corpo > strong { color: var(--tinta-suave); }
-.perfil .medalha-selo {
-  display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
-  border: 2px solid var(--filete); color: var(--papel); font: 400 var(--fs-2xl)/1 var(--titulo); background: var(--sepia);
-  box-shadow: inset 0 0 0 3px var(--papel);
-}
-.perfil .medalha[data-raridade="RARA"] .medalha-selo { border-color: var(--sepia); }
-.perfil .medalha[data-raridade="EPICA"] .medalha-selo { border-color: var(--carmim); background: var(--carmim); }
-.perfil .medalha[data-raridade="LENDARIA"] .medalha-selo { border-color: var(--ouro); background: var(--ouro); }
-.perfil .medalha[data-desbloqueada="false"] .medalha-selo { background: transparent; border-style: dashed; box-shadow: none; }
-.perfil .medalha-corpo { display: grid; gap: var(--espaco-minimo); min-width: 0; }
-.perfil .medalha-corpo small { grid-column: auto; }
 .perfil .medalha-barra { display: block; height: 0.4rem; margin-top: var(--espaco-minimo); max-width: none; }
 .perfil .medalha-barra > span { display: block; height: 100%; background: var(--ouro); }
 .perfil .medalha-conta { font-style: normal; font-variant-numeric: tabular-nums; }
@@ -1495,7 +1476,6 @@ button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-
   font: 400 var(--fs-2xl)/1 var(--titulo); color: var(--sepia); }
 .bestiario-carta.vencida .bestiario-sigilo { border-color: var(--carmim); color: var(--carmim); }
 .bestiario-nome { max-width: 100%; font: 400 var(--fs-md)/1.2 var(--titulo); overflow-wrap: break-word; hyphens: manual; }
-.bestiario-linha { color: var(--sepia); font-size: var(--fs-sm); line-height: 1.2; }
 .bestiario-ficha-area[hidden] { display: none; }
 .bestiario-ficha { margin: var(--espaco-compacto) 0 var(--espaco-amplo); padding: var(--espaco); border: 1px solid var(--carmim); }
 .bestiario-ficha-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-grupo); margin-bottom: var(--espaco-grupo); }
@@ -1572,10 +1552,6 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 #avisos-vazio { margin: 0; }
 /* Card de retomada: a arte da missão atrás do texto, com um véu de papel para ler. */
 #lobby .pendencia-continuar[data-arte] { position: relative; overflow: hidden; isolation: isolate; }
-#lobby .pendencia-continuar .continuar-arte { position: absolute; inset: 0; z-index: -1; }
-#lobby .pendencia-continuar .continuar-arte svg { width: 100%; height: 100%; display: block; }
-#lobby .pendencia-continuar .continuar-arte::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--papel) 94%, transparent) 0%, color-mix(in srgb, var(--papel) 82%, transparent) 55%, color-mix(in srgb, var(--papel) 30%, transparent) 100%); }
 #personagens .ficha-jogar[hidden] { display: none; }
 /* Tela de jogo (UX5-02, R7): no celular, Mapa, Missão, Mochila e Diário já abrem a folha no painel certo;
    as abas internas repetiam os mesmos botões. No desktop, a coluna mantém as abas, com os mesmos nomes. */
@@ -1884,13 +1860,6 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 .faixa-rolante > li { flex: 0 0 min(20rem, 86%); scroll-snap-align: start; margin: 0; }
 .faixa-rolante > li:only-child { flex-basis: 100%; }
 #duelos-agora .duelo-item { box-sizing: border-box; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--carmim); border-left-width: 3px; background: color-mix(in srgb, var(--carmim) 5%, var(--papel)); }
-/* Ranking da temporada: Top 10 numa tabela compacta. */
-.ranking-top { width: 100%; border-collapse: collapse; font: 400 var(--fs-sm)/1.3 var(--texto); font-variant-numeric: lining-nums tabular-nums; }
-.ranking-top th { padding: var(--espaco-minimo) var(--espaco-compacto); border-bottom: 1px solid var(--filete); color: var(--tinta-suave); font: 600 var(--fs-xs)/1.2 var(--texto); text-align: left; letter-spacing: 0.03em; }
-.ranking-top td { padding: var(--espaco-minimo) var(--espaco-compacto); border-bottom: 1px dotted color-mix(in srgb, var(--filete) 60%, transparent); }
-.ranking-top .ranking-pos, .ranking-top th:first-child { width: 1.75rem; color: var(--tinta-suave); text-align: right; }
-.ranking-top .ranking-gemas, .ranking-top th:last-child { text-align: right; }
-.ranking-top tr[data-voce="true"] td { color: var(--carmim); font-weight: 600; }
 @media (max-width: 30rem) { .segmentado.segmentado > [role="tab"], .segmentado.segmentado > button { flex: 1 1 auto; padding: 0 var(--espaco-grupo); font-size: var(--fs-sm); } }
 /* Saguão (L6): assentos de avatares redondos; "+" no assento livre; conversa numa gaveta.
    A grade segue o total da mesa (data-lugares) e nunca fabrica buraco (21/12): 2, 3 e 4 numa fileira; 6 em 3×2;
@@ -2035,7 +2004,6 @@ body > .barra-superior .hud-moedas:hover .moeda-saldo, body > .barra-superior .h
   /* Celular: pílula mais baixa e o nome da moeda some da vista (o ícone diz qual é; o leitor de tela continua lendo). */
   .moeda-saldo { gap: 0.35rem; min-height: 2.25rem; padding-right: 0.7rem; font-size: var(--fs-base); }
   .moeda-saldo::before { width: 1.6rem; height: 1.6rem; }
-  .moeda-saldo-nome { display: none; }
 }
 @media (max-width: 30rem) {
   /* Barra de cima no celular: a mesma pílula, mais justa, para o nome do herói não sumir (Fase 5 dos Rankings). */
@@ -2992,7 +2960,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   .gravura details > summary, #jogo details > summary, dialog details > summary { min-height: var(--toque); display: flex; align-items: center; }
   .gravura .chip-escolha, .aparencia-painel .chip-escolha { min-width: var(--toque); justify-content: center; }
   .gravura :is(.loja-runas, .inventario) .inv-filtro { min-height: var(--toque); }
-  [data-arvore-cheia] .arvore .arv-galhos .arv-chip { min-height: var(--toque); }
   /* "Entrar na fila" e "Ver painel de rankings" ficavam colados: o dedo pegava o vizinho. */
   #lobby #ranqueada-painel { margin-top: var(--espaco-grupo); }
   /* Selo do conjunto na grade da Loja: quebra a linha em vez de virar "Brigada do Fo…". */
@@ -3008,7 +2975,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   #jogo .diario-linha > li { line-height: 1.6; }
   #jogo #objetivo { line-height: 1.5; }
   /* Lore: a história do herói na ficha e o texto da criatura no Bestiário. */
-  #ficha-aventura :is(#ficha-aventura-passado, #ficha-aventura-procedencia, #ficha-aventura-motivacoes, #ficha-aventura-historico, #ficha-aventura-objetivo),
+  #ficha-aventura #ficha-aventura-objetivo,
   .bestiario-lore { max-width: 68ch; line-height: 1.55; }
   .gravura .tec-carta-resumo { max-width: 70ch; line-height: 1.5; }
   .gravura .tec-det-descricao { line-height: 1.5; }
