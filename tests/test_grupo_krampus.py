@@ -414,7 +414,9 @@ async def test_rodada_real_restaura_o_krampus_e_o_narrador_recebe_o_terror(mesa8
 
 def test_historias_publicas_marcam_a_mesa_com_es():
     publica = next(h for h in historias_publicas() if h["id"] == ID)
-    assert publica["sigla"] == "ES" and publica["rankMinimo"] == "A" and publica["banner"]["imagem"].endswith("grupo-krampus.webp")
+    assert publica["sigla"] == "ES" and publica["rankMinimo"] == "A"
+    # A pintura mostra o Krampus inteiro: o cartão usa a gravura da vila (tests/test_krampus_sem_spoiler.py, 23/12).
+    assert "imagem" not in publica["banner"] and "sino" in publica["banner"]["motivos"]
     assert all(h.get("sigla") is None for h in historias_publicas() if h["id"] != ID)
 
 

@@ -136,7 +136,7 @@ class TelaDaMesa:
                      for r in self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 60", (grupo_id,))][::-1]
         minha = acoes.get(user.id)
         progresso = mundo.get("progressoConclusao") or {}
-        from app.mapas import objetivo_do_marco
+        from app.mapas import falta_guardada, objetivo_do_marco
 
         roteiro = str(mundo.get("roteiroId") or "")
         from app.story_progresso import falta_do_marco
@@ -144,7 +144,8 @@ class TelaDaMesa:
         # "falta": o que o marco aberto pede (Fase 1d): identificar alguém, chegar ao lugar, vencer um teste...
         marcos = [{"rotulo": m.get("rotulo"), "feito": bool(progresso.get(m.get("id"))),
                    "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or ""), progresso, mundo),
-                   "falta": falta_do_marco(mundo, m, progresso)}
+                   "falta": (falta_guardada(roteiro, str(m.get("id") or ""), progresso, mundo)
+                             or falta_do_marco(mundo, m, progresso))}
                   for m in mundo.get("marcosConclusao") or []]
         meus_ecos = [{"nome": e["nome"], "como": e["como"], "estado": e.get("estado", "")}
                      for e in (dados.get("ecos") or {}).get(user.id) or []]

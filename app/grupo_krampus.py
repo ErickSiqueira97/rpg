@@ -360,8 +360,11 @@ KRAMPUS = CampanhaGrupo(
     id=ID,
     title=ROTEIRO.title,
     place="Vau das Candeias, na noite mais longa",
+    # Sinopse do cartão: clima e gancho, sem o chefe, sem o método e sem o que acontece com quem ele leva. O rumor
+    # "ferro não o fere" saiu (23/12): entregava, antes de jogar, que o dano não o derruba.
     objective=("Na noite mais longa da geada, os sinos de Vau das Candeias dobram sozinhos e as crianças somem. "
-               "Dizem que ferro não o fere e que ele sempre volta; a vila só sabe rezar para a noite acabar."),
+               "Cada taverna conta a lenda de um jeito, todas juram que ele sempre volta, e a vila só sabe rezar "
+               "para a noite acabar."),
     span="1 noite (uma sessão), 12 a 16 rodadas",
     recommended_level=15,
     rank_minimo="A",
@@ -369,6 +372,9 @@ KRAMPUS = CampanhaGrupo(
     maximo=8,
     recompensa_item="sino_da_noite_longa",
     selo_mesa={"nome": "Quem Ouviu os Sinos", "tipo": "titulo"},
+    # O chefe é a revelação da noite: o cartão não diz quem é (o nome sai jogando, nas lendas e no Círculo).
+    chefe_publico="desconhecido",
+    marcos_pelo_mapa=True,
     derrota=("A última luz se apaga dentro do Saco. Ninguém morreu esta noite: a mesa inteira foi levada, e na praça "
              "de Vau das Candeias só sobra o som dos sinos se afastando serra acima. Fim da campanha: o grupo foi capturado."),
     resumo_atos=("Os Sinos da Noite Longa",),

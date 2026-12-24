@@ -226,6 +226,7 @@ def historias_publicas() -> list[dict]:
     from app.banners import banner
     from app.eventos import sigla_da_missao
     from app.guilda import rank_por_nivel
+    from app.mapas import marco_antes_de_jogar
 
     return [
         {"id": h.id, "titulo": h.title, "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
@@ -236,7 +237,10 @@ def historias_publicas() -> list[dict]:
          "listaAtos": [{"titulo": (h.resumo_atos[i] if i < len(h.resumo_atos) else a.script.title), "resumo": a.script.objective,
                         "banner": banner(a.script.id, a.script.title, a.script.place, a.script.objective)}
                        for i, a in enumerate(h.atos)],
-         "marcos": [rotulo for ato in h.atos for _chave, rotulo, _tipo in ato.script.markers],
+         # Campanha que guarda revelações (o Krampus): o marco é o objetivo neutro do mapa, não o resultado; o rótulo
+         # "A couraça de elos do Krampus rompida" entregava o método. As outras seguem com os rótulos.
+         "marcos": [marco_antes_de_jogar(ato.script.id, chave, rotulo) if h.marcos_pelo_mapa else rotulo
+                    for ato in h.atos for chave, rotulo, _tipo in ato.script.markers],
          # Só leitura, para o cartão do carrossel: tamanho do grupo, chefe final e recompensa base.
          "jogadores": {"min": h.minimo, "max": h.maximo},
          "chefe": _chefe_final(h),
@@ -246,7 +250,10 @@ def historias_publicas() -> list[dict]:
 
 
 def _chefe_final(h: CampanhaGrupo) -> str:
-    """Nome do inimigo final da última noite (o chefe da campanha)."""
+    """Nome do inimigo final da última noite (o chefe da campanha), ou o texto neutro que a campanha declarou
+    (``chefe_publico``) quando o chefe é a revelação da noite."""
+    if h.chefe_publico:
+        return h.chefe_publico
     final = h.atos[-1].script.final_enemy if h.atos else None
     return str(final[1]) if final else ""
 
