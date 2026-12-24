@@ -57,7 +57,7 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 var(--espaco-amplo) 2r
   .admin table.contas thead { display: none; }
   .admin table.contas, .admin table.contas tbody, .admin table.contas tr, .admin table.contas td { display: block; width: 100%; box-sizing: border-box; }
   .admin table.contas tr { border: 1px solid var(--filete); padding: var(--espaco-compacto) var(--espaco-grupo); margin-bottom: var(--espaco-grupo); }
-  .admin table.contas td { border: 0; padding: var(--espaco-minimo) 0; display: flex; justify-content: space-between; gap: var(--espaco-amplo); text-align: right; }
+  .admin table.contas td { border: 0; padding: 0.15rem 0; display: flex; justify-content: space-between; gap: var(--espaco-amplo); text-align: right; }
   .admin table.contas td::before { content: attr(data-rotulo); font-style: italic; color: var(--sepia); text-align: left; }
   .admin table.contas td.nome-celula { font-size: var(--fs-lg); text-align: left; border-bottom: 1px solid var(--filete); margin-bottom: var(--espaco-minimo); }
   .admin table.contas td.nome-celula::before { content: none; }
