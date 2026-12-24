@@ -45,7 +45,11 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     if cita_deck and re.search(TECNICA_JA_ATIVA, folded):
         checked.update({"tipo": "nenhum", "intencao": "nenhum", "corrigido": "tecnica_ja_ativa"})
         return checked
-    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo", "salvaguarda"}:
+    # Plano do Bambu, A3: "uso uma técnica contra o Rato" (o botão de técnica da luta, sem nome) também é pedir a
+    # técnica. Sem isto, o árbitro dizia ataque, o ataque sem verbo de ataque virava "nenhum" logo acima e a vez
+    # passava sem PE nem efeito (ou virava um teste comum, se o árbitro dissesse perícia).
+    pede_tecnica = cita_deck or re.search(PEDIDO_DE_TECNICA, folded) is not None
+    if pede_tecnica and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo", "salvaguarda"}:
         checked.update({"tipo": "tecnica", "intencao": "tecnica"})
     if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not cita_deck and not re.search(TECHNIQUE_WORDS, folded):
         checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"
@@ -63,6 +67,15 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
             and re.search(STEALTH_WORDS, folded)):
         checked.update({"tipo": "pericia", "pericia": "furtividade", "atributo": "agilidade", "corrigido": "furtividade"})
     return checked
+
+
+# Pedido de técnica sem nome: verbo de uso com "técnica", "magia" ou "feitiço" de objeto ("uso uma técnica contra o
+# Rato", "lanço uma magia de Aura"). É o texto do botão de técnica da luta (app/engine/combate_vivo.opcoes_de_combate).
+# "Observo a técnica do Rato" e "falo da técnica dela" não pedem nada.
+PEDIDO_DE_TECNICA = (
+    r"\b(uso|usar|lanco|lancar|conjuro|conjurar|solto|soltar|aplico|aplicar|canalizo|canalizar)\s+"
+    r"(uma\s+|a\s+|minha\s+|outra\s+)?(tecnica|magia|feitico)\b"
+)
 
 
 # Técnica já ativa citada de passagem: manter não é conjurar.
