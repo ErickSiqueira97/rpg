@@ -168,7 +168,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.waitForTimeout(800);
   const abrirRank = async (r) => { await p.evaluate((x) => document.querySelector(`#aventuras-ranks [data-rank="${x}"]`).click(), r); await p.waitForTimeout(150); };
   const abrirVista = async (v) => { await p.evaluate((x) => document.querySelector("#aventuras-vista-" + x).click(), v); await p.waitForTimeout(250); };
-  const lista = () => p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, titulo: e.querySelector(".carta-titulo").textContent,
+  const lista = () => p.evaluate(() => [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].map((e) => ({ id: e.dataset.conteudo, titulo: e.querySelector(".carta-titulo")?.textContent || "",
     // O rank do cartão é o data-rank do losango, não o texto dele: missão de evento mostra a sigla (ES) no losango,
     // com a cor e o data-rank do rank de verdade (decisão do Erick, 21/12). Conferir pelo texto reprovaria o desenho.
     rank: e.querySelector(".carta-rank").dataset.rank || e.querySelector(".carta-rank").textContent, antes: e.querySelector(".carta-antes")?.textContent || "", selo: e.querySelector(".carta-status")?.textContent || "", trancada: Boolean(e.querySelector(".carta-cadeado")) })));
@@ -214,7 +214,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       vistos.push(...itens);
       if (vista === "jogar" && r === "S") await p.screenshot({ path: `${out}/rank-s-${tag}.png` });
     }
-    ok(new Set(vistos.map((x) => x.id)).size === vistos.length && new Set(vistos.map((x) => x.titulo)).size === vistos.length, `${tag} ${vista}: ${vistos.length} aventuras, nenhuma repetida`);
+    ok(new Set(vistos.map((x) => x.id)).size === vistos.length && vistos.every((x) => x.trancada ? !x.titulo : x.titulo), `${tag} ${vista}: ${vistos.length} aventuras, nenhuma repetida`);
     const abertas = vistos.filter((x) => !x.trancada).map((x) => x.id);
     ok(abertas.join() === FAROL && !vistos.some((x) => x.id === PROVA), `${tag} ${vista}: antes da primeira missão só o Farol abre e a Prova não aparece (abertas: ${abertas.join(", ")})`);
     const rotulos = vistos.filter((x) => TIPO.test(x.antes) || TIPO.test(x.selo) || /^(rotina|contrato|saga|campanha|missão)\b.*:/i.test(x.titulo));
@@ -223,6 +223,34 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     ok(secoes.filter((x) => TIPO.test(x)).length === 0 && secoes.some((x) => /^Rank S/.test(x)), `${tag} ${vista}: nenhuma seção por tipo (títulos: ${secoes.join(" | ")})`);
   }
 
+  // Com o herói inicial, nem a capa nem o atalho podem abrir uma aventura bloqueada.
+  await abrirVista("todas");
+  await abrirRank(indice.find((x) => x.id === ids.campanha).rank);
+  const protegida = await p.evaluate(async (id) => {
+    const li = [...document.querySelectorAll("#aventuras-lista > li")].find((x) => x.dataset.conteudo === id);
+    if (!li?.querySelector(".carta-cadeado") || !li.querySelector(".carta-trava")?.textContent.trim()) return false;
+    const arte = li.querySelector(".carta-capa .banner-svg");
+    if (!arte || !getComputedStyle(arte).filter.includes("blur(") || !arte.getAttribute("aria-label").includes("Sob a névoa")) return false;
+    li.querySelector(".carta-capa").click();
+    await irParaAventuras(id, "todas");
+    return !li.querySelector(".carta-titulo, .carta-antes, .carta-detalhes, img") &&
+      li.querySelector(".carta-status")?.textContent === "Sob a névoa" && !document.querySelector("#aventura-janela[open]");
+  }, ids.campanha);
+  ok(protegida, `${tag}: bloqueada sem título nem detalhe, com névoa, cadeado e motivo`);
+
+  // Para medir as janelas abertas, simular acesso só no navegador, depois de provar as travas reais.
+  const acesso = /\/api\/(missoes|campanhas|aventuras)\?/;
+  await p.route(acesso, async (route) => {
+    const response = await route.fetch(), json = await response.json();
+    for (const item of [...(json.missoes || []), ...(json.sagas || []), ...(json.campanhas || [])]) {
+      item.liberada = true;
+      if (Array.isArray(item.atos)) for (const ato of item.atos) ato.liberada = true;
+    }
+    await route.fulfill({ response, json });
+  });
+  await p.reload(IR); await esperar(p, LOBBY);
+  await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
+  await p.waitForFunction(() => Number(document.querySelector('#aventuras-ranks [data-rank="S"] .rank-conta')?.firstChild?.textContent) > 0);
   // A arte em cover, cartão por cartão: ocupa a capa inteira e não estica.
   {
     await abrirVista("todas");
@@ -382,8 +410,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
         foco: document.activeElement?.closest("#aventuras-lista > li")?.dataset.conteudo === x }), id);
       ok(a && a.foco && !fechou.aberta && fechou.foco, `${tag} animada ${nome}: foco no × ao abrir, o Esc fecha e o foco volta ao cartão`);
     }
-    // Os requisitos de quem ainda não pode jogar também entram de uma vez: a campanha é bloqueada para este herói.
-    ok(estados.includes("bloqueada") && estados.some((x) => x !== "bloqueada"), `${tag} animada: casos com e sem trava conferidos (${estados.join(", ")})`);
+
+    ok(estados.length === 3 && estados.every((x) => x !== "bloqueada"), `${tag} animada: janelas liberadas conferidas (${estados.join(", ")})`);
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.evaluate(() => irParaAventuras("farol-de-vespera", "todas")); await esperar(p, JANELA, "farol-de-vespera");
     const parado = await p.evaluate(() => { const j = document.querySelector("#aventura-janela");
@@ -404,6 +432,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   ok(t.length === 1 && t[0].titulo === "O torneio da taça rachada", `${tag}: dentro do rank ${rankDoTorneio}, a busca acha pelo nome, sem acento (${t.map((x) => x.titulo).join(", ")})`);
   await p.screenshot({ path: `${out}/busca-${tag}.png` });
   await p.fill(campo, ""); await p.waitForTimeout(500);
+  await p.unroute(acesso);
   // De volta à vista dos cartões de rank (página recarregada, nenhum rank escolhido): o campo some de novo.
   await p.reload(IR); await esperar(p, LOBBY);
   await p.evaluate(() => document.querySelector("#tela-tab-aventuras").click());
@@ -749,7 +778,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       if (tela && tela.checkVisibility()) { const contas = [...document.querySelectorAll("#aventuras-ranks .rank-conta")].map((e) => e.firstChild?.textContent || "").join(" ");
         const cartoes = [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].filter((li) => li.checkVisibility()).map((li) => li.innerText.replace(/\s+/g, " "));
         const foto = JSON.stringify({ contas, cartoes });
-        const gravura = [...document.querySelectorAll("#aventuras-lista .carta-capa > svg.banner-svg")].length;
+        const gravura = [...document.querySelectorAll("#aventuras-lista .carta-carrossel:not([data-status=bloqueada]) .carta-capa > svg.banner-svg")].length;
         const ult = window.filme[window.filme.length - 1];
         if (!ult || ult.foto !== foto || ult.gravura !== gravura) window.filme.push({ foto, gravura, contas, n: cartoes.length }); }
       window.filmando = requestAnimationFrame(quadro); }; quadro(); };
@@ -773,7 +802,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await conferir(vez + ", Em andamento");
   }
   await p.evaluate(() => { document.querySelector("#aventuras-vista-jogar").click(); document.querySelector('#aventuras-ranks [data-rank="E"]').click(); }); await p.waitForTimeout(1800);
-  ok(await p.evaluate(() => window.filme.every((q) => !q.gravura) && document.querySelectorAll("#aventuras-lista img.banner-pintura").length > 0), `${w}x${h} rede lenta: abrir um rank não passa pela gravura antiga`);
+  ok(await p.evaluate(() => window.filme.every((q) => !q.gravura) && document.querySelectorAll("#aventuras-lista img.banner-pintura, #aventuras-lista [data-status=bloqueada] .banner-nevoa").length > 0), `${w}x${h} rede lenta: abrir um rank não passa pela gravura antiga`);
   await p.reload(); await assentar(); await conferir("a quente, recarregando");
   // Na volta da partida: a lista de antes não aparece para trocar depois.
   await p.evaluate(() => { document.querySelector("#aventuras-vista-andamento").click(); window.filme = []; document.querySelector("#inicio").click(); }); await p.waitForTimeout(4000);

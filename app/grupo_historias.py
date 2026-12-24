@@ -222,40 +222,48 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
     return embrulhar(str(historia_id))
 
 
-def historias_publicas() -> list[dict]:
+def _capa_publica(chave: str, *textos: str, fechada: bool = False) -> dict:
     from app.banners import banner
+
+    # O close do chefe só cabe na partida: banner() já guarda a pintura do Krampus
+    # (PINTURAS_GUARDADAS, #457) e serve a gravura fixa da vila (BANNERS_FIXOS).
+    return banner(chave, *textos, fechado=fechada)
+
+
+def _noites_publicas(h: CampanhaGrupo, atual: int) -> list[dict]:
+    from app.previa import NOITES, etapa_publica
+
+    noites = []
+    for i, ato in enumerate(h.atos):
+        script = ato.script
+        titulo = h.resumo_atos[i] if i < len(h.resumo_atos) else script.title
+        titulo, resumo = NOITES.get(script.id, (titulo, script.objective))
+        noite = etapa_publica(titulo, resumo, visivel=i <= atual, reserva=f"Noite {i + 1}")
+        noite["banner"] = _capa_publica(script.id, noite["titulo"], script.place, noite["resumo"], fechada=i > atual)
+        noites.append(noite)
+    return noites
+
+
+def historias_publicas(progresso: dict[str, int] | None = None) -> list[dict]:
     from app.eventos import sigla_da_missao
+    from app.previa import TITULOS_GRUPO
     from app.guilda import rank_por_nivel
-    from app.mapas import marco_antes_de_jogar
 
     return [
-        {"id": h.id, "titulo": h.title, "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
-         "nivel": h.recommended_level, "rank": rank_por_nivel(h.recommended_level), "rankMinimo": h.rank_minimo, "atos": len(h.atos), "nomesAtos": list(h.resumo_atos),
+        {"id": h.id, "titulo": TITULOS_GRUPO.get(h.id, h.title), "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
+         "nivel": h.recommended_level, "rank": rank_por_nivel(h.recommended_level), "rankMinimo": h.rank_minimo, "atos": len(h.atos), "nomesAtos": [a["titulo"] for a in noites],
          # Campanha de evento (o Krampus no Grimdale): o losango do cartão mostra a sigla (ES), como na missão solo.
          "sigla": sigla_da_missao(h.id),
-         "banner": banner(h.id, h.title, h.place, h.objective),
-         "listaAtos": [{"titulo": (h.resumo_atos[i] if i < len(h.resumo_atos) else a.script.title), "resumo": a.script.objective,
-                        "banner": banner(a.script.id, a.script.title, a.script.place, a.script.objective)}
-                       for i, a in enumerate(h.atos)],
-         # Campanha que guarda revelações (o Krampus): o marco é o objetivo neutro do mapa, não o resultado; o rótulo
-         # "A couraça de elos do Krampus rompida" entregava o método. As outras seguem com os rótulos.
-         "marcos": [marco_antes_de_jogar(ato.script.id, chave, rotulo) if h.marcos_pelo_mapa else rotulo
-                    for ato in h.atos for chave, rotulo, _tipo in ato.script.markers],
-         # Só leitura, para o cartão do carrossel: tamanho do grupo, chefe final e recompensa base.
+         "banner": _capa_publica(h.id, TITULOS_GRUPO.get(h.id, h.title), h.place, h.objective),
+         "listaAtos": noites,
+         # Sem "chefe" e sem "marcos" na prévia (cartão 131): nem o nome do inimigo final, nem os rótulos
+         # dos marcos saem antes de jogar — os objetivos neutros do #457 moram no mapa e no painel da mesa.
+         # Só leitura, para o cartão do carrossel: tamanho do grupo e recompensa base.
          "jogadores": {"min": h.minimo, "max": h.maximo},
-         "chefe": _chefe_final(h),
          "recompensa": _recompensa_publica(h)}
         for h in HISTORIAS.values()
+        for noites in [_noites_publicas(h, (progresso or {}).get(h.id, 0))]
     ]
-
-
-def _chefe_final(h: CampanhaGrupo) -> str:
-    """Nome do inimigo final da última noite (o chefe da campanha), ou o texto neutro que a campanha declarou
-    (``chefe_publico``) quando o chefe é a revelação da noite."""
-    if h.chefe_publico:
-        return h.chefe_publico
-    final = h.atos[-1].script.final_enemy if h.atos else None
-    return str(final[1]) if final else ""
 
 
 def _recompensa_publica(h: CampanhaGrupo) -> dict:

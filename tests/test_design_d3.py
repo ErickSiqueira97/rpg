@@ -43,7 +43,7 @@ def test_aventuras_usam_um_cartao_so_com_o_par_padrao():
     cartao = _funcao(AVENTURAS, "function cartao(item, vista)")
     # O par padrão continua: o "Detalhes" (e a capa) abre o detalhe, agora numa janela por cima da lista.
     assert "rpgCarrossel.carta({" in cartao and "detalhes: ver" in cartao and "banner: item.banner" in cartao
-    assert "const ver = () => abrirDetalhe(item.id);" in cartao and 'detalhesId: "aventura-janela"' in cartao
+    assert 'const ver = item.status === "bloqueada" ? null : () => abrirDetalhe(item.id);' in cartao and 'detalhesId: "aventura-janela"' in cartao
     assert AVENTURAS.count("rpgCarrossel.carta(") == 1
     acao = _funcao(AVENTURAS, "function acaoDaPartida(p)")
     for rotulo in ('"Continuar"', '"Rever"'):

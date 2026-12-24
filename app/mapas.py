@@ -364,7 +364,7 @@ def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str, progresso: dict 
     for obj in (dados or {}).get("objetivos") or []:
         if obj.get("marco") == chave and obj.get("pendente"):
             return pendente_visivel(obj, progresso, mundo)
-    return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or f"A cumprir: {rotulo or chave}"
+    return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or "Por descobrir."
 
 
 def _filtrar_segredos(mapa: dict) -> dict:
@@ -517,7 +517,9 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
         elif estado == "atual":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido" if feito.get(m) else "em_andamento"} for m, r in _marcos(ato["roteiroId"])]
         elif estado == "disponivel":
-            objetivos = [{"id": m, "titulo": r, "estado": "pendente"} for m, r in _marcos(ato["roteiroId"])]
+            # O nó do ato também alimenta o local da prévia. Só a primeira tarefa é conhecida.
+            objetivos = [{"id": m, "titulo": objetivo_do_marco(ato["roteiroId"], m, r) if i == 0 else "Por descobrir.",
+                          "estado": "pendente"} for i, (m, r) in enumerate(_marcos(ato["roteiroId"]))]
         else:
             objetivos = []  # o que se faz num ato fechado ainda não é do jogador
         id_ato = f"ato-{pos['numero']}"
@@ -681,7 +683,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             estado = "disponivel"
         # Antes de cumprir, um texto neutro ("Investigar o farol"): o rótulo do marco já conta o
         # resultado ("Causa do farol descoberta") e só aparece depois de cumprido.
-        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (pendente_visivel(obj, progresso, world) or rotulos.get(obj["marco"], obj["marco"]))
+        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (pendente_visivel(obj, progresso, world) or "Por descobrir.")
         objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": estado if estado != "disponivel" else "pendente"}]
         nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
                        {"tipo": "detalhe", "id": "obj-" + obj["marco"]},

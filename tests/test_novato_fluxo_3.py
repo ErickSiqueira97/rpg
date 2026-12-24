@@ -145,6 +145,8 @@ async def test_progresso_das_missoes_marca_etapas_e_contador_do_mapa(tmp_path):
             data = (await http.get(f"/api/missoes/progresso?personagemId={heroi}", headers=headers)).json()["missoes"]
             assert data["farol-de-vespera"]["sagaId"] == farol
             assert data["farol-de-vespera"]["feitos"] == ["causaDescoberta", "guardiaoDerrotado"]
+            assert data["farol-de-vespera"]["rotulos"]["guardiaoDerrotado"] == "Guardião superado"
+            assert set(data["farol-de-vespera"]["rotulos"]) == set(data["farol-de-vespera"]["feitos"])
             assert data["farol-de-vespera"]["mapa"]["resumo"] == "2 de 3 objetivos concluídos"
             assert data["livro-do-sal"]["feitos"] == ["ladraoIdentificado"]
             assert data["livro-do-sal"]["mapa"]["resumo"] == "1 de 3 objetivos concluídos"
@@ -162,7 +164,7 @@ def test_etapa_cumprida_mostra_marca_passado_e_riscado():
     assert '"/api/missoes/progresso?personagemId="' in (STATIC / "app.js").read_text(encoding="utf-8")
     # Aventuras por rank (20/12): os objetivos moram no detalhe, com a mesma regra: ✓, o texto de feito e riscado.
     js = (STATIC / "aventuras.js").read_text(encoding="utf-8")
-    assert "titulo: feita ? o.titulo : (o.objetivo || o.titulo)" in js
+    assert "titulo: (feita && rotulos[o.id]) || o.objetivo" in js
     assert "((missoesProgresso[m.id] || {}).mapa) || m.mapa" in js
     assert 'no("span", "etapa-numero", feita ? "✓" : String(i + 1))' in js and '" (cumprido)"' in js
     assert '.aventura-etapas > li[data-estado="feita"] > strong {' in js and "text-decoration: line-through" in js

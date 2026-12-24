@@ -417,6 +417,7 @@ def test_historias_publicas_marcam_a_mesa_com_es():
     assert publica["sigla"] == "ES" and publica["rankMinimo"] == "A"
     # A pintura mostra o Krampus inteiro: o cartão usa a gravura da vila (tests/test_krampus_sem_spoiler.py, 23/12).
     assert "imagem" not in publica["banner"] and "sino" in publica["banner"]["motivos"]
+    assert "imagem" not in publica["listaAtos"][0]["banner"]
     assert all(h.get("sigla") is None for h in historias_publicas() if h["id"] != ID)
 
 

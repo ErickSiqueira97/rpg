@@ -111,7 +111,7 @@ def test_preparacao_segue_o_cartao_a_vista():
     # O item é o da visão atual; depois da espera do mapa da campanha ele é lido de novo (a visão pode ter mudado).
     assert "let item = itemDaVista(id);" in abrir and "    item = itemDaVista(id);\n" in abrir
     assert "preencherJanela(item, vistaAtual());" in abrir and "showModal()" in abrir
-    assert "const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id) || null;" in mod
+    assert 'const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id && x.status !== "bloqueada") || null;' in mod
     assert "const d = detalhe(item, vista);" in mod.split("function preencherJanela(item, vista) {")[1].split("\n}\n")[0]
     acao = mod.split("function blocoDaAcao(item, vista) {")[1].split("\n}\n")[0]
     assert 'item.status !== "bloqueada" && item.iniciar && comHeroi' in acao and "() => iniciar(item.iniciar, principal)" in acao

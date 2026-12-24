@@ -185,7 +185,6 @@ a { color: var(--link); }
 .ficha-adormecido { font-size: var(--fs-sm); font-style: italic; }
 .card-personagem.selecionado { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .card-personagem:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.mochila-btn { position: absolute; top: 0.4rem; right: 0.4rem; padding: 0.2rem 0.45rem; min-height: 2.2rem; line-height: 1; }
 #hub { margin: var(--espaco-grupo) 0 1.5rem; }
 #hub [role="tabpanel"] { margin-top: 0.6rem; }
 .mesa { display: grid; gap: 1rem; }
@@ -204,7 +203,6 @@ a { color: var(--link); }
 .detalhamento li { margin: 0.25rem 0; }
 .detalhamento strong { color: var(--fg-forte); font-size: var(--fs-md); }
 .detalhamento small { display: block; color: var(--muted); }
-.build-warning { margin: 0.2rem 0; color: var(--faint); font-size: var(--fs-sm); }
 .muted { color: var(--muted); font-size: var(--fs-sm); }
 .reference-results { display: grid; gap: var(--espaco-grupo); margin: var(--espaco-grupo) 0; }
 .reference-card { border: 1px solid var(--border); padding: 0.65rem; }
@@ -222,13 +220,12 @@ a { color: var(--link); }
 .catalog-option { border: 1px solid var(--border); padding: 0.65rem; }
 .catalog-option[aria-current="true"], .catalog-option:focus-within { border-color: var(--ouro); }
 .catalog-option h4 { margin: 0 0 0.2rem; }
-.catalog-option p, .catalog-preview { margin: 0.2rem 0; color: var(--muted); font-size: var(--fs-sm); }
+.catalog-option p { margin: 0.2rem 0; color: var(--muted); font-size: var(--fs-sm); }
 .catalog-option button { margin-top: 0.35rem; }
 .catalog-option button:focus-visible { outline: 1px solid var(--ouro); outline-offset: 1px; }
 [role="tablist"] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 [role="tab"][aria-selected="true"] { font-weight: 700; border-color: var(--fg); }
 .barra { height: 0.6rem; background: var(--linha); }
-#vida-barra { display: block; height: 100%; background: var(--vida); width: 100%; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 dialog { background: var(--surface); color: var(--fg); border: 1px solid var(--border-forte); max-width: 32rem; width: calc(100% - 2rem); }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }

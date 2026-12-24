@@ -12,7 +12,7 @@ from app import guilda
 from app.grupo_historias import HISTORIAS, historias_publicas
 from app.mesa_missoes import aceita_mesa, maximo_de_herois
 from app.missions import CATALOG, MissionScript
-from app.sagas import SAGAS
+from app.sagas import SAGAS, publica
 
 PORTAS = ("missoes", "guilda", "sagas")
 
@@ -28,30 +28,33 @@ def _missao(script: MissionScript, tipo: str, porta: str) -> dict:
             "rank": guilda.rank_de_roteiro(script), **_mesa(script.id)}
 
 
-def itens() -> list[dict]:
+def itens(sheet=None, grupos=None) -> list[dict]:
     from app.engine.prova import PROVA
     from app.rotina import ROTINAS
 
+    por_id = {h["id"]: h for h in (grupos if grupos is not None else historias_publicas())}
     saida = [_missao(PROVA, "prova", "guilda")]
     for script in CATALOG.values():
         saida.append(_missao(script, "contrato", "guilda") if script.contrato else _missao(script, "missao", "missoes"))
     saida += [_missao(script, "rotina", "guilda") for script in ROTINAS.values()]
     for saga in SAGAS.values():
+        atos = publica(saga, sheet)["atos"]
         saida.append({"id": saga.id, "tipo": "saga", "porta": "sagas", "titulo": saga.titulo,
                       "rank": guilda.rank_da_saga(saga), "modos": ["solo", "mesa"],
-                      "atos": [{"id": ato.script.id, "titulo": ato.script.title, **_mesa(ato.script.id)} for ato in saga.atos]})
+                      "atos": [{"id": ato.script.id, "titulo": a["titulo"], **_mesa(ato.script.id)}
+                               for ato, a in zip(saga.atos, atos)]})
     for campanha in HISTORIAS.values():
-        saida.append({"id": campanha.id, "tipo": "campanha", "porta": "sagas", "titulo": campanha.title,
+        saida.append({"id": campanha.id, "tipo": "campanha", "porta": "sagas", "titulo": por_id[campanha.id]["titulo"],
                       "rank": guilda.rank_por_nivel(campanha.recommended_level), "modos": ["mesa"], "lugares": campanha.maximo,
-                      "atos": [{"id": ato.script.id, "titulo": ato.script.title} for ato in campanha.atos]})
+                      "atos": [{"id": ato.script.id, "titulo": titulo} for ato, titulo in zip(campanha.atos, por_id[campanha.id]["nomesAtos"])]})
     return saida
 
 
-def campanhas(character=None, *, adm: bool = False, settings=None, agora: int | None = None) -> list[dict]:
+def campanhas(character=None, *, progresso=None, adm: bool = False, settings=None, agora: int | None = None) -> list[dict]:
     """As campanhas em grupo para os cartões da porta Sagas; com herói, se o rank dele abre cada uma.
     `adm`: a conta dona do herói é ADM (playtest): tudo liberado. Com `settings`/`agora`, a campanha de um
     evento NO AR abre para todos os ranks (decisão do Erick, 22/12/2026; app/eventos.py)."""
-    lista = historias_publicas()
+    lista = historias_publicas(progresso)
     if character is None:
         return lista
     from app.eventos import missao_de_evento_no_ar
@@ -65,17 +68,18 @@ def campanhas(character=None, *, adm: bool = False, settings=None, agora: int | 
     return lista
 
 
-def mapas_da_campanha(campanha_id: str) -> list[dict] | None:
-    """O mapa de cada noite da campanha (a prévia, sem progresso). None se a campanha não existe."""
+def mapas_da_campanha(campanha_id: str, atual: int = 0) -> list[dict] | None:
+    """Só as noites já alcançadas pelo herói. None se a campanha não existe."""
     from app.mapas import mapa_da_missao
 
     campanha = HISTORIAS.get(campanha_id)
     if campanha is None:
         return None
-    return [mapa for ato in campanha.atos if (mapa := mapa_da_missao(ato.script.id))]
+    return [mapa for ato in campanha.atos[:atual + 1] if (mapa := mapa_da_missao(ato.script.id))]
 
 
-def catalogo(character=None, *, adm: bool = False, settings=None, agora: int | None = None) -> dict:
-    todos = itens()
+def catalogo(character=None, *, progresso=None, adm: bool = False, settings=None, agora: int | None = None) -> dict:
+    grupos = campanhas(character, progresso=progresso, adm=adm, settings=settings, agora=agora)
+    todos = itens(character.sheet if character else None, grupos)
     return {"portas": {p: sum(1 for i in todos if i["porta"] == p) for p in PORTAS}, "itens": todos,
-            "campanhas": campanhas(character, adm=adm, settings=settings, agora=agora)}
+            "campanhas": grupos}

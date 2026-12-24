@@ -1,6 +1,6 @@
 // UX5-01: bloqueio único na Campanha. As campanhas em grupo não vêm com "liberada" por herói, então o
 // cartão usa rpgCarrossel.acessoRank, a mesma conta de app/guilda.acesso. Herói sem rank nunca vê
-// "Disponível" + "Abrir sala": vê "Bloqueada", o cadeado, "Rank E exigido" e "Ir à Prova".
+// "Disponível" + "Abrir sala": vê "Sob a névoa", o cadeado, "Rank E exigido" e "Ir à Prova".
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -33,11 +33,11 @@ test("campanha bloqueada pela Prova: cadeado, 'Rank E exigido' e 'Ir à Prova', 
     desbloquear: { texto: "Ir à Prova", aoClicar: () => { foi = true; } }, detalhes: () => {},
   });
   assert.equal(carta.dataset.status, "bloqueada");
-  assert.deepEqual(carta.querySelectorAll("span.carta-status").map((n) => n.textContent), ["Bloqueada"]);
+  assert.deepEqual(carta.querySelectorAll("span.carta-status").map((n) => n.textContent), ["Sob a névoa"]);
   assert.deepEqual(carta.querySelectorAll("p.carta-trava-titulo").map((n) => n.textContent), ["Rank E exigido"]);
   assert.ok(carta.querySelector("svg.carta-cadeado") || carta.querySelector(".carta-cadeado"), "cadeado na trava");
   const botoes = carta.querySelectorAll("button").map((b) => b.textContent);
-  assert.deepEqual(botoes, ["Ir à Prova", "Detalhes"]);
+  assert.deepEqual(botoes, ["Ir à Prova"]);
   carta.querySelectorAll("button")[0].click();
   assert.ok(foi);
 });
