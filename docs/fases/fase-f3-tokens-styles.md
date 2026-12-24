@@ -26,5 +26,8 @@ Branch: `caju/f3-styles` (base `main` 23311e71). Sem push e sem PR: a mesa publi
   uma combinação tela × tema por processo e repete a que cair.
 - [x] Passo 3 — migração `d5171dff` (13 linhas) + pins `5330102e` (`styles.css?v=11` → `?v=12` nos 5 HTMLs).
 - [x] Passo 4 — **0 diferenças** nos 60 estados (10 telas × 3 tamanhos × 2 temas), todos estáveis; controles negativos 1 e 2 acusam.
-- [ ] Passo 5 — checar-ci.mjs (falta), pytest focado **113 passed**, ruff ok, catraca ok (54 / mypy 0).
+- [ ] Passo 5 — pytest focado **113 passed**, ruff ok, catraca ok (54 / mypy 0). checar-ci.mjs (porta 8813):
+  **237 OK, 0 FALHA**, mas a aba do Chrome caiu ("Target crashed" em `emAndamento`) depois da mesa do 1440 escuro,
+  com a máquina sem disco (volume do /tmp com 0 MB livres) e sem memória. **Retomar daqui:** quando houver disco,
+  rodar de novo o checar-ci (comando no RESUMO) até o fim e marcar este passo.
 - [x] Passo 6 — `RESUMO.md` (migrados, preservados com motivo, provas, divergências). Falta só o checar-ci no passo 5.
