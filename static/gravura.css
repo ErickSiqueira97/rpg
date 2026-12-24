@@ -2564,6 +2564,9 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 }
 .loja .loja-d20 { width: 4.2rem; height: 4.2rem; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 35%)); }
 .loja .loja-miniatura-mesa { position: static; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
+/* F4e: na miniatura, só a moldura de filetes de cada tabuleiro (--mesa-moldura, mesa/mesa.css); sai a vinheta
+   borrada (o "brilho"). A mesa do jogo segue igual. */
+.loja .loja-miniatura-mesa.mesa-dados { box-shadow: var(--mesa-moldura); }
 .loja .loja-miniatura-mesa .loja-d20 { width: 3rem; height: 3rem; }
 .loja .loja-miniatura .cosmetico-previa { display: grid; place-items: center; height: 100%; margin: 0; padding: 0.3rem 0; border: 0; background: none; }
 .loja .loja-miniatura .cosmetico-previa svg { display: block; height: 4.9rem; width: auto; max-width: 100%; }
