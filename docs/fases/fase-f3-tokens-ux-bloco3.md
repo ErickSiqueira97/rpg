@@ -34,8 +34,13 @@ tokens), fonte 0 (`0.6875rem` = 11 px não tem `--fs-*` igual).
 ## Checkpoint
 
 - [x] Passo 0 — stylelint antes: global 318, bloco 3 213. `bloco3/stylelint-antes.json`. Mapa acima.
-- [ ] Passo 1 — migração por seção (commits).
-- [ ] Passo 2 — stylelint depois.
-- [ ] Passo 3 — prints e estilos computados A/B/A'.
+- [x] Passo 1 — migração de espaço por seção, 6 commits (`53e327c2` UX5-05 28 decl., `227c94e7` UX5-06 25, `b012795e`
+  retestes 75, `993d0f9f` Aparência 13, `05f8feb1` Fase 4.1 8, `d3b1a985` Heróis/Técnicas 20 = 169 decl./200 valores).
+  Passes de raio, cor e fonte conferidos com o stylelint no head `d3b1a985`: **nada migra** (raio: 999px/50% ficam, 2px,
+  0.55rem, 0.75rem, 1rem, 0.25rem sem token igual; cor: 2× `#fff` ΔE00 6,58 vs `--fixo-neve`, 3× `color-mix()` de `var()`;
+  fonte: `0.6875rem` sem `--fs-*` igual). Sem commit de categoria vazia.
+- [x] Passo 2 — stylelint depois: global 318 → **153**; bloco 3 213 → **48** (26 espaço, 16 raio, 5 cor, 1 fonte).
+  `bloco3/stylelint-depois.json`.
+- [ ] Passo 3 — prints e estilos computados A/B/A'. (1ª tentativa parou em 412×892/duelos; refazendo do zero.)
 - [ ] Passo 4 — pytest, peso, checadores ramo × base.
 - [ ] Passo 5 — `RESUMO-BLOCO3.md`.
