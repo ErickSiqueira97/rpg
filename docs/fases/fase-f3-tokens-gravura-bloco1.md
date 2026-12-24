@@ -31,8 +31,10 @@ mesa publica. Só `static/gravura.css`, este doc e o `RESUMO.md` mudam. Provas e
 
 - [x] Passo 1 — stylelint antes: arquivo **1.011** (896 espaço, 42 raio, 58 cor, 15 fonte); bloco 1 **291** (286
   espaço, 2 raio, 1 cor, 2 fonte). `bloco1/stylelint-antes.{json,txt}`.
-- [ ] Passo 2 — migração do espaço, um commit por seção.
-- [ ] Passo 3 — stylelint depois (arquivo e bloco).
+- [x] Passo 2 — migração do espaço: 255 declarações / 335 valores, 21 commits (um por seção, até `a7d2d611`); capa do
+  cartão de duelo com largura casada ao padding novo (commit da seção Duelos).
+- [x] Passo 3 — stylelint depois: arquivo 1.011 → **781**; bloco 1 291 → **61** (56 espaço literal listado, 2 raio 50%,
+  2 fonte em, 1 color-mix só de var). Blocos 2–3 intactos (720).
 - [ ] Passo 4 — prints antes/depois (A/B no mesmo estado de página) nas 3 telas + medidas.
 - [ ] Passo 5 — testes focados, checadores de tela, peso da primeira tela.
 - [ ] Passo 6 — `RESUMO.md` final.
