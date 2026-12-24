@@ -383,7 +383,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
     box-shadow: 0 1.5rem 3rem rgb(20 12 4 / 45%);
   }
   #ficha-dialog form { padding: 2rem 2.75rem 0; }
-  .gravura .colofao { margin: 1.5rem -2.75rem 0; padding: 0.9rem 2.75rem; }
+  .gravura .colofao { margin: var(--espaco-largo) -2.75rem 0; padding: var(--espaco-amplo) 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
