@@ -1079,7 +1079,7 @@ body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:e
 }
 #lobby .carta-rank[data-rank="D"] { background: #3f6b3a; }
 #lobby .carta-rank[data-rank="C"] { background: #2f5a7a; }
-#lobby .carta-rank[data-rank="B"] { background: #5b3a78; }
+#lobby .carta-rank[data-rank="B"] { background: var(--rank-b); }
 #lobby .carta-rank[data-rank="A"] { background: #8a6418; }
 #lobby .carta-rank[data-rank="S"] { background: var(--fixo-carmim); }
 #lobby .carta-status {
