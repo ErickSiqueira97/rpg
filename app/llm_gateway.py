@@ -9,6 +9,7 @@ import time
 
 from app.config import Settings
 from app.fila_provedores import FilaProvedores, chave_da_tentativa
+from app.llm_custo import custo_da_resposta, medir_tentativa
 from app.llm_erros import (
     EMPTY_SCENE,
     NARRADOR_PERDIDO,
@@ -405,7 +406,9 @@ class LiteLLMGateway:
         chave = chave_da_tentativa(attempt)
         entrada = {"provedor": attempt.provedor or provider_of(attempt.model),
                    "modelo": attempt.modelo_id or attempt.model, "slot": chave,
-                   "motivo": "pendente", "segundos": 0.0, "tokensEstimados": int(tokens)}
+                   "motivo": "pendente", "segundos": 0.0, "tokensEstimados": int(tokens),
+                   # Custo em US$ (app/llm_custo.py): o id do LiteLLM é a chave do mapa de preços.
+                   "modeloLiteLLM": attempt.model, "custoUsd": None, "custoFonte": "pendente"}
         uso = USO_DO_TURNO.get()
         if uso is not None:
             uso.append(entrada)
@@ -415,7 +418,7 @@ class LiteLLMGateway:
         return entrada
 
     def _fechar(self, entrada: dict, motivo: str, t0: float, pieces: list[Piece] | None = None,
-                exc: BaseException | None = None) -> None:
+                exc: BaseException | None = None, custo: tuple[float | None, str] | None = None) -> None:
         entrada["motivo"] = motivo
         entrada["segundos"] = round(time.monotonic() - t0, 2)
         for piece in pieces or ():
@@ -425,8 +428,11 @@ class LiteLLMGateway:
                 entrada["tokensSaida"] = piece.completion_tokens
             if piece.cached_tokens is not None:
                 entrada["tokensCache"] = piece.cached_tokens
+            if piece.cost_source and custo is None:
+                custo = (piece.cost_usd, piece.cost_source)
         provedor = entrada["provedor"]
         chave = entrada.get("slot") or provedor
+        medir_tentativa(entrada, motivo, custo, lambda evento, qtd=1: self._contar(chave, evento, qtd))
         if motivo == "ok":
             self._contar_sucesso(chave, entrada)
         elif motivo == "cota":
@@ -474,9 +480,10 @@ class LiteLLMGateway:
             restante,
         )
         prompt, completion = chunk_usage(response)
+        custo, fonte = custo_da_resposta(response, attempt.model)
         return Piece(text=message_text(response), model=attempt.model or chunk_model(response),
                      prompt_tokens=prompt, completion_tokens=completion, cached_tokens=chunk_cached(response),
-                     finish_reason=chunk_finish(response))
+                     finish_reason=chunk_finish(response), cost_usd=custo, cost_source=fonte)
 
     async def complete_json(
         self,
@@ -551,7 +558,8 @@ class LiteLLMGateway:
                 except json.JSONDecodeError:
                     decoded = None
             self._fechar(entrada, "ok" if isinstance(decoded, dict) else ("json_invalido" if text.strip()
-                                                                         else "sem_texto"), t0)
+                                                                         else "sem_texto"), t0,
+                         custo=custo_da_resposta(response, attempt.model))
             if text.strip():
                 if isinstance(decoded, dict):
                     return text
@@ -610,7 +618,9 @@ class LiteLLMGateway:
                 raise
             raise exc if is_transient(exc) or last is None else last
         text = message_text(response)
-        piece = Piece(text=text, model=attempt.model or chunk_model(response), finish_reason=chunk_finish(response))
+        custo, fonte = custo_da_resposta(response, attempt.model)
+        piece = Piece(text=text, model=attempt.model or chunk_model(response), finish_reason=chunk_finish(response),
+                      cost_usd=custo, cost_source=fonte)
         if not _usable([piece], expect):
             _log_empty_prose(attempt, [piece])
             raise TimeoutError("sem prosa")
