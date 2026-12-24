@@ -19,7 +19,7 @@ dialog.vida-nivel { width: min(26rem, calc(100% - 1.5rem)); text-align: center; 
 .vida-nivel .vida-nivel-palco:not([data-estado="assentou"]) .vida-nivel-face { display: none; }
 .vida-nivel .vida-nivel-conta { margin: 0; min-height: 1.4em; font: 600 var(--fs-md, 1rem)/1.4 var(--texto, serif); font-variant-numeric: tabular-nums; }
 .vida-nivel .vida-nivel-pv { margin: 0.2rem 0 0; min-height: 1.4em; font: 400 var(--fs-sm, 0.875rem)/1.4 var(--texto, serif); color: var(--tinta-suave, #4e3620); font-variant-numeric: tabular-nums; }
-.vida-nivel .vida-nivel-rolar { font-variant-numeric: lining-nums; display: block; width: 100%; max-width: 18rem; min-height: 2.75rem; margin: 1rem auto 0; }
+.vida-nivel .vida-nivel-rolar { font-variant-numeric: lining-nums; display: block; width: 100%; max-width: 18rem; min-height: var(--toque); margin: 1rem auto 0; }
 .vida-nivel .vida-nivel-nome-dado { font: 600 1em/1 var(--texto, serif); letter-spacing: 0.02em; font-variant-numeric: lining-nums; }
 /* Celular: o momento sobe de baixo como as confirmações (dialog.confirmar em ux.css), com o jogo à vista em cima. O
    seletor vence o "tela cheia" de dialog.perfil:not(.confirmar):not(.loja)[open] sem mexer na primeira tela. */
