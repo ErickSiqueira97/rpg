@@ -230,12 +230,12 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 
 /* ---------- Detalhes (AniList, história, opções do catálogo) ---------- */
-.gravura details { margin: 0.9rem 0 0; }
+.gravura details { margin: var(--espaco-amplo) 0 0; }
 .gravura details > summary {
   min-height: 2.5rem;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espaco-grupo);
   cursor: pointer;
   list-style: none;
   font-style: italic;
@@ -250,28 +250,28 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 .gravura details[open] > summary::before { transform: rotate(90deg); }
 .gravura .reference-picker { border: 0; padding: 0; }
-.gravura .reference-card { border: 0; border-top: 1px dotted var(--filete); padding: 0.6rem 0; }
+.gravura .reference-card { border: 0; border-top: 1px dotted var(--filete); padding: var(--espaco-grupo) 0; }
 .gravura .reference-card p { color: var(--tinta-suave); }
 
 /* Resumo da escolha: nota de rodapé. */
-.gravura .catalog-selected-summary { margin: 0.35rem 0 0; color: var(--tinta-suave); font-size: var(--fs-base); }
+.gravura .catalog-selected-summary { margin: var(--espaco-compacto) 0 0; color: var(--tinta-suave); font-size: var(--fs-base); }
 .gravura .catalog-selected-summary span::before { content: "— "; color: var(--tinta-suave); }
 .gravura .catalog-selected-summary small { color: var(--tinta-suave); font-style: italic; }
 .gravura .muted { color: var(--tinta-suave); }
 
 /* Opções do catálogo: verbetes de dicionário, não cartões. */
 .gravura .catalog-picker { border: 0; padding: 0; }
-.gravura .catalog-options { display: block; margin-top: 0.25rem; }
+.gravura .catalog-options { display: block; margin-top: var(--espaco-minimo); }
 .gravura .catalog-option {
   background: transparent;
   border: 0;
   border-top: 1px dotted var(--filete);
-  padding: 0.7rem 0 0.7rem 0.9rem;
+  padding: var(--espaco) 0 var(--espaco) var(--espaco-amplo);
   position: relative;
 }
 .gravura .catalog-option:first-child { border-top: 0; }
 .gravura .catalog-option h4 { margin: 0; font: 400 var(--fs-lg)/1.25 var(--titulo); }
-.gravura .catalog-option p { margin: 0.15rem 0 0; color: var(--tinta-suave); font-size: var(--fs-base); }
+.gravura .catalog-option p { margin: var(--espaco-minimo) 0 0; color: var(--tinta-suave); font-size: var(--fs-base); }
 .gravura .catalog-option[aria-current="true"]::before {
   content: "";
   position: absolute;
@@ -281,21 +281,21 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 .gravura .catalog-option[aria-current="true"] h4::after { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 0.8em; }
 .gravura .catalog-option:focus-within { border-color: var(--filete); }
 /* Verbete: nome à esquerda, "escolher" discreto à direita na mesma linha. */
-.gravura .catalog-option { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; align-items: center; }
+.gravura .catalog-option { display: grid; grid-template-columns: 1fr auto; column-gap: var(--espaco); align-items: center; }
 .gravura .catalog-option > :not(button) { grid-column: 1; }
 .gravura .catalog-option > button {
   grid-column: 2; grid-row: 1 / span 2; align-self: center;
-  margin: 0; min-height: 2.75rem; padding: 0 0.25rem;
+  margin: 0; min-height: 2.75rem; padding: 0 var(--espaco-minimo);
   border: 0;
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em;
   font: italic var(--fs-base)/1 var(--texto); color: var(--carmim);
 }
 .gravura .catalog-option > .catalog-preview { grid-column: 1 / -1; }
-.gravura .catalog-preview { color: var(--tinta-suave); font-size: var(--fs-base); padding-left: 1.1rem; }
+.gravura .catalog-preview { color: var(--tinta-suave); font-size: var(--fs-base); padding-left: var(--espaco-amplo); }
 
 /* Arquétipos sugeridos: lista de verbetes. */
-.gravura .arquetipo-opcoes { display: block; max-height: 20rem; overflow: auto; margin-top: 0.5rem; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); }
-.gravura .arquetipo-opcoes button { display: block; width: 100%; margin: 0; padding: 0.6rem 0.25rem; border: 0; border-bottom: 1px dotted var(--filete); text-align: left; }
+.gravura .arquetipo-opcoes { display: block; max-height: 20rem; overflow: auto; margin-top: var(--espaco-grupo); border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); }
+.gravura .arquetipo-opcoes button { display: block; width: 100%; margin: 0; padding: var(--espaco-grupo) var(--espaco-minimo); border: 0; border-bottom: 1px dotted var(--filete); text-align: left; }
 .gravura .arquetipo-opcoes button:last-child { border-bottom: 0; }
 .gravura .arquetipo-opcoes strong { font: 400 var(--fs-lg)/1.2 var(--titulo); }
 .gravura .arquetipo-opcoes span { display: block; color: var(--tinta-suave); font-size: var(--fs-base); }
