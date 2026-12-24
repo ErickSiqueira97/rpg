@@ -2651,17 +2651,17 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
 @media (min-width: 52rem) { #lobby .duelos-acoes { align-items: stretch; } }
 #lobby #desafio-form { display: flex; flex-direction: column; }
 #lobby #desafio-form > button[type="submit"] { align-self: flex-start; }
-#lobby .desafio-recentes { margin-top: auto; padding-top: 1rem; border-top: 1px dotted var(--filete); }
-#lobby .desafio-recentes h4 { margin-top: 0.75rem; }
-#lobby .desafio-recentes-lista { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+#lobby .desafio-recentes { margin-top: auto; padding-top: var(--espaco-amplo); border-top: 1px dotted var(--filete); }
+#lobby .desafio-recentes h4 { margin-top: var(--espaco); }
+#lobby .desafio-recentes-lista { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); margin: var(--espaco-compacto) 0 0; padding: 0; list-style: none; }
 #lobby .desafio-recentes-lista li { margin: 0; padding: 0; border: 0; }
 #lobby .desafio-recentes-lista .desafio-recente { text-transform: none; letter-spacing: 0; font: 400 var(--fs-md)/1 var(--texto); color: var(--tinta); }
-#lobby .desafio-recentes p { margin: 0.4rem 0 0; }
+#lobby .desafio-recentes p { margin: var(--espaco-compacto) 0 0; }
 
 /* Login: campos com borda inteira (não só a linha de baixo), formulário um pouco mais largo. */
 #auth { max-width: 28rem; }
 #auth-form input:not([type="checkbox"]) {
-  box-sizing: border-box; width: 100%; padding: 0.6rem 0.75rem; min-height: 2.75rem;
+  box-sizing: border-box; width: 100%; padding: var(--espaco-grupo) var(--espaco); min-height: 2.75rem;
   border: 1px solid var(--filete); border-radius: 2px;
   background: color-mix(in srgb, var(--papel) 70%, #fffaf0);
 }
@@ -2670,7 +2670,7 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
 
 /* A caixa do termo de conduta não herda a largura/altura dos campos de texto
    (mesma régua da .dia-check): caixinha de 1.25rem ao lado do texto, na mesma linha. */
-#auth-form .auth-termo { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.2rem 0 0;
+#auth-form .auth-termo { display: flex; gap: var(--espaco-grupo); align-items: flex-start; margin: var(--espaco-minimo) 0 0;
   text-transform: none; letter-spacing: 0; font: 400 var(--fs-md)/1.4 var(--texto); color: var(--tinta); cursor: pointer; }
 #auth-form .auth-termo input[type="checkbox"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
   margin: 0.1rem 0 0; padding: 0; border: 0; accent-color: var(--carmim); }
