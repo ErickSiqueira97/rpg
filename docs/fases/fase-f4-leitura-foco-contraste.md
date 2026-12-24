@@ -48,10 +48,36 @@ Fora: `index.html` (só se inevitável), `arvore.css` (PR #484), cores novas, F4
   é sobreposição dentro do SVG, nada da página se move. Trocar o `display: none` por `visibility` mudaria a colisão
   de rótulos do `mapa.js` (que mede só os visíveis) — fora do escopo de "só correções". **Divergência do plano.**
 
-### Verificação
+### Verificação (24/12, depois do rebase em `16033360`)
 
-- **Antes do rebase (base `2fbb217c`, ainda com F4d):**
-- `ruff check .`: limpo. `python scripts/catraca.py`: verde (exit 0).
-- pytest focado (todo teste que lê `gravura.css`/`ux.css`/`mapa.css` + `test_csp_estilo` + `test_cota_estaticos`,
-  inclui `test_peso_do_front` e `test_paleta_fixa`): **506 passed**.
-- Checadores de tela: ver abaixo.
+Provas em `~/workspace/orquestracao-claude/f4bc-provas/` (`antes/` = main `16033360`, `depois/` = esta branch;
+`script/provas.mjs`, `logs/`). Servidor falso por lado (8801 antes, 8802 depois), Chromium 1243 headless.
+
+**F4b — palavra sozinha na última linha** (p/dd/li visíveis com 2+ linhas; flex/grid fora — o stepper "1 Identidade"
+empilha número e rótulo por layout):
+
+| Tela | 360×640 antes → depois | 412×892 | 1366×768 |
+|---|---|---|---|
+| Saguão | 1/6 → 0/6 | 2/6 → 0/6 | 0/6 → 0/6 |
+| Aventuras (rank E) | 2/8 → 0/8 | 3/6 → 0/6 | 1/8 → 0/8 |
+| Criação (etapa I) | 1/8 → 0/8 | 3/8 → 0/8 | 0/7 → 0/7 |
+| Acesso | 0/1 → 0/1 | 0/1 → 0/1 | 0/1 → 0/1 |
+
+**F4b — título da carta** (largura última/primeira linha, títulos em 2 linhas): 360×640 `0,27 / 0,80 / 0,37` →
+`0,66 / 1,10 / 1,50`; 1366×768 `0,34 / 0,27 / 0,80 / 0,37` → `0,92 / 0,66 / 1,10 / 1,50`; 412×892 nenhum título quebra.
+
+**F4c — campos no foco** (largura, altura, margem, borda e distância até o vizinho de baixo):
+`#usuario`, `#senha`, `#senha2`: antes 3/3 mexem (margem 0 → −1 px, vizinho sobe 1 px: 49,8 → 48,8); depois 0/3.
+`#arma-inicial`, `#kit-fonte`, `#kit-habilidade`, `#kit-tecnica`: antes 4/4 (borda 1 → 2 px, margem −1 px, vizinho
+53,6 → 52,6); depois 0/4. Igual nas 3 telas.
+
+**F4c — nó do mapa** ("A muralha de Brumal", tela cheia): nome visível no foco antes negrito 700, depois peso 400 e
+cor carmim `rgb(140, 28, 34)`; nós com nome visível que crescem no foco: 0 antes e 0 depois neste mapa (o negrito
+não chegou a vazar a plaqueta aqui; a troca é preventiva). Nós com nome escondido que crescem ~49 px no foco: 4 em
+360/412, antes e depois — é o caso (b), mantido de propósito (ver divergência acima).
+
+- `ruff check .`: limpo. `python scripts/catraca.py`: exit 0 (venv-verif no PATH, `TMPDIR=/tmp/f4bc-tmp`).
+- pytest focado (53 arquivos que leem `gravura.css`/`ux.css`/`mapa.css` + `test_csp_estilo` + `test_cota_estaticos`):
+  **506 passed**. Suíte completa: só no CI.
+- stylelint da casa (`stylelint-tokens.config.cjs`): gravura 1012 → 1011, ux 656 → 656, mapa 80 → 80. Sem piora.
+- Checadores de tela da vizinhança contra a branch: CHECADORES_AQUI
