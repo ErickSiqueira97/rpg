@@ -142,7 +142,7 @@
     const destino = h("aside", "dia-destino");
     destino.setAttribute("aria-label", "Para onde vai o dinheiro");
     destino.append(h("p", "dia-selo", "Para onde vai o seu dinheiro"),
-      h("p", null, "A maior parte do valor de cada compra paga o motor de IA que narra as aventuras e o servidor que mantém o jogo no ar. Obrigado por manter a mesa acesa!"));
+      h("p", null, "Cada compra mantém a mesa acesa: o Mestre que narra suas aventuras e os servidores no ar."));
     caixa.append(destino);
     if (!v.ativo) {
       const fechado = h("p", "dia-fechado", "A compra de Diamantes ainda não abriu. Por enquanto, eles vêm só jogando.");

@@ -125,9 +125,9 @@ def test_luta_turno_a_turno_ate_o_fim_com_os_dois_lados(store, servico, relogio)
     assert lances[0] > 1 and lances[1] > 1 and fim["rodada"] > 1
     eu, ele = fim["lutadores"]
     assert (eu["vida"] <= 0) == (fim["resultado"] == "derrota") and (ele["vida"] <= 0) == (fim["resultado"] == "vitoria")
-    # O registro é o do motor (rolagem contra a CA), sem narrador.
+    # O registro é o do motor (rolagem contra a defesa), sem narrador.
     narracoes = [m["texto"] for m in fim["mensagens"] if m["papel"] == "narrador"]
-    assert any("vs CA" in t for t in narracoes)
+    assert any("vs defesa" in t for t in narracoes)
     (linha,) = servico.caderno(user)
     assert linha["resultado"] == fim["resultado"] and linha["adversario"] == INSTRUTOR_NOME
     assert linha["rodadas"] == fim["rodada"] and linha["personagemId"] == cid

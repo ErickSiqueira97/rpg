@@ -94,3 +94,19 @@ def frase(acao: str, nome: object, *, slot: str = "", preco: int | None = None, 
                   "guardar": " (no baú)"}.get(acao, "")
         return f"{verbo}: {_com_quantidade(item, quantidade)}{neutro}."
     return f"{_com_quantidade(item, quantidade)} {_participio(raiz, gn)}{complemento}."
+
+
+def plural(n: object, um: str, varios: str) -> str:
+    """"1 Runa", "2 Runas", "0 pontos": o número com a palavra no número certo (auditoria de UX de 23/12, A11).
+
+    Substitui o "(s)" de sistema ("ponto(s)", "inimigo(s)") e o "1 Runas" nos textos que o jogador lê."""
+    try:
+        valor = int(n)  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        valor = 0
+    return f"{n} {um if abs(valor) == 1 else varios}"
+
+
+def runas(n: object) -> str:
+    """"1 Runa" / "15 Runas"."""
+    return plural(n, "Runa", "Runas")

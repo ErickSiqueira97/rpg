@@ -110,7 +110,7 @@ ATO_1 = MissionScript(
 
 ENTRADA_ATO_1 = (
     {"se": {"outraSaga": (_MESTRES, "bento_com_acordo")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista deixou Bento Fuligem manter o acordo das chaminés: reconhece no cheiro da seiva a fumaça que nunca apaga na Torre da Brasa."},
+        {"tipo": "pista", "texto": "Você deixou Bento Fuligem manter o acordo das chaminés: reconhece no cheiro da seiva a fumaça que nunca apaga na Torre da Brasa."},
     )},
     {"se": {"outraSaga": (_MESTRES, "bento_perdoado")}, "efeitos": (
         {"tipo": "nota", "texto": "Desde que Bento Fuligem rompeu o acordo, as chaminés do Cinzário falham, e a Companhia bombeia mais fundo para compensar."},
@@ -118,7 +118,7 @@ ENTRADA_ATO_1 = (
 )
 
 MARCAS_ATO_1 = (
-    {"id": "seiva_roubada", "descricao": "O protagonista roubou a seiva do tanque para vender.", "grupoExclusivo": "bomba",
+    {"id": "seiva_roubada", "descricao": "Você roubou a seiva do tanque para vender.", "grupoExclusivo": "bomba",
      "texto": r"\b(roub\w*|vend\w*)\b",
      "reputacao": {"bando": 1, "mineiros": -1}, "relacoes": {"dutra": 1}},
     {"id": "bomba_desligada", "descricao": "A bomba da estação foi desligada devagar.", "grupoExclusivo": "bomba",
@@ -307,7 +307,7 @@ MARCAS_ATO_3 = (
     {"id": "vagao_solto", "descricao": "O vagão do meio foi solto, e o resto do trem seguiu.", "grupoExclusivo": "trem",
      "texto": r"\b(solt\w*|desengat\w*|separ\w*)\b",
      "reputacao": {"mineiros": 1}, "relacoes": {"eloi": 2, "dutra": -1}},
-    {"id": "trem_seguido", "descricao": "O protagonista seguiu escondido no trem até a Companhia.", "grupoExclusivo": "trem",
+    {"id": "trem_seguido", "descricao": "Você seguiu escondido no trem até a Companhia.", "grupoExclusivo": "trem",
      "texto": r"\b(escond\w*|segu\w*)\b",
      "reputacao": {"companhia": 1}, "relacoes": {"eloi": 1}},
     {"id": "cao_jogado_do_trem", "descricao": "O Cão de Fornalha foi superado sem morrer.", "inimigoSuperado": "cao_de_fornalha"},

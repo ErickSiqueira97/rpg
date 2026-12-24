@@ -36,7 +36,7 @@
     const n = abertos.length;
     return {
       titulo: n ? "Em aberto: " + n + (n === 1 ? " ponto" : " pontos") : "",
-      itens: abertos.map((p) => ({ texto: p.rotulo, marca: p.estado === "visto" ? "•" : "🔒", estado: p.estado })),
+      itens: abertos.map((p) => ({ texto: p.rotulo, marca: p.estado === "visto" ? "•" : "◇", estado: p.estado })),
     };
   }
 

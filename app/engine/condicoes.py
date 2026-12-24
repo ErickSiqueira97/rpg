@@ -79,7 +79,7 @@ CONDICOES: dict[str, dict] = {
     "iluminado": {"nome": "Iluminado", "atacado": "vantagem", "nota": "iluminado", "apaga": ["invisivel", "escondido"],
                   "descricao": "Brilha: quem o ataca tem vantagem, e ele não fica Invisível nem Escondido."},
     "agourado": {"nome": "Agourado", "penalidade": 4, "nota": "agourado",
-                 "descricao": "Tira 1d4 dos ataques e das salvaguardas."},
+                 "descricao": "Tira 1d4 dos ataques e das resistências."},
     # Lote M3: Pé no Ar num inimigo (flutuando), Tamanho Trocado num inimigo (encolhido) e Zona Muda (silenciado).
     "flutuando": {"nome": "Flutuando", "ataque": "desvantagem", "semMovimento": True, "nota": "flutuando",
                   "descricao": "Solto no ar: desvantagem nos ataques e não troca de zona."},
@@ -89,7 +89,7 @@ CONDICOES: dict[str, dict] = {
                    "descricao": "Nenhum som sai dele: não usa a ação especial (sopro, grito, feitiço)."},
     # Lote M4: Areia no Relógio (vagaroso) e Espiral que Prende (fascinado; quem não age é app/engine/magias_m4.py).
     "vagaroso": {"nome": "Vagaroso", "semMovimento": True, "caMenos": 2, "salvaDesv": ["agilidade"], "nota": "vagaroso",
-                 "descricao": "O tempo pesa: -2 na CA, desvantagem nas salvaguardas de Agilidade e não troca de zona."},
+                 "descricao": "O tempo pesa: -2 na defesa, desvantagem nas resistências de Agilidade e não troca de zona."},
     "fascinado": {"nome": "Fascinado", "semEspecial": True,
                   "descricao": "Preso numa espiral de cores: não age até levar dano ou se soltar."},
 }
@@ -220,7 +220,7 @@ def tentar_sair(alvo: dict, rng, bonus_de: Callable[[str], tuple[int, bool, bool
         total = usado + bonus
         if total >= cd:
             remover(alvo, cid)
-            linhas.append(f"{rotulo} sai de {nome(cid)}: salvaguarda de {ATTR_NAMES[atributo]} {usado} + {bonus} = {total} vs CD {cd}.")
+            linhas.append(f"{rotulo} sai de {nome(cid)}: resistência de {ATTR_NAMES[atributo]} {usado} + {bonus} = {total} vs CD {cd}.")
         else:
             linhas.append(f"{rotulo} continua {nome(cid).lower()}: {ATTR_NAMES[atributo]} {usado} + {bonus} = {total} vs CD {cd}.")
     return linhas

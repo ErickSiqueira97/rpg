@@ -627,6 +627,47 @@ CACADAS: dict[str, MissionScript] = {
 ROTINAS.update(CACADAS)
 
 
+# O lugar de cada objetivo no mapa do contrato, por molde, na ordem dos marcos (relato do Bambu, 23/12). Antes os 3
+# objetivos tinham como lugar a região inteira ("Arredores de Véspera"), que o motor nunca trata como ponto do mapa
+# (app.mapas.ponto_do_local): o herói ficava no Balcão da Guilda o contrato inteiro, o marco do lugar nunca valia
+# (desfecho.marco_da_acao), nem a pista de rastro do marco (caca._no_lugar), e nenhuma rotina chegava a pagar.
+# Cada nome tem ao menos uma palavra que só ele tem no mapa (app.mapas._chaves_dos_pontos), para "vou até ..." levar
+# a ele. Os {campos} são os do lugar e os do molde (porModelo); {Sitio}, {Trecho} e {Refugio} são os de porModelo sem
+# o artigo, com maiúscula. O achado e o recado põem o 1º objetivo no lugar do ator (npcs.em_cena lê o local).
+LUGARES_DO_MAPA = {
+    "praga": ("Rastros da praga", "Boca do ninho", "Fundo do ninho"),
+    "escolta": ("Encruzilhada", "Passagem da emboscada", "Ponto de entrega"),
+    "achado": ("{Sitio}", "Passagem fechada", "Esconderijo do relicário"),
+    "recado": ("{Trecho}", "Tocaia", "{Refugio}"),
+    "caca": ("Trilha fresca", "Terreno da caçada", "Covil"),
+}
+# Apelidos dos objetivos (data/mapas: "apelidos"), na ordem dos marcos: o que o jogador diz para ir até lá.
+APELIDOS_DO_MAPA = {
+    "praga": (("rastro", "sinais"), (), ()),
+    "caca": (("rastro", "rastros", "pegadas"), (), ()),
+}
+
+
+def _sem_artigo(texto: str) -> str:
+    """ "a feira da estrada velha" → "Feira da estrada velha"."""
+    for artigo in ("a ", "o ", "as ", "os "):
+        if texto.startswith(artigo):
+            texto = texto[len(artigo):]
+            break
+    return texto[:1].upper() + texto[1:]
+
+
+def _lugares_dos_objetivos(mid: str, lugar_id: str) -> tuple[str, ...]:
+    lugar = next(item for item in LUGARES if item["id"] == lugar_id)
+    proprios = (lugar.get("porModelo") or {}).get(mid, {})
+    campos = {**{k: v for k, v in lugar.items() if isinstance(v, str)},
+              **{k: v for k, v in proprios.items() if isinstance(v, str)}}
+    for chave in ("sitio", "trecho", "refugio"):
+        if chave in proprios:
+            campos[chave.capitalize()] = _sem_artigo(proprios[chave])
+    return tuple(nome.format(**campos) for nome in LUGARES_DO_MAPA[mid])
+
+
 def eh_rotina(roteiro_id: str | None) -> bool:
     return str(roteiro_id or "").startswith(PREFIXO)
 
@@ -638,12 +679,16 @@ def mapa(roteiro_id: str) -> dict | None:
         return None
     modelo = next(m for m in (*MODELOS, MODELO_CACADA) if roteiro_id.startswith(f"{PREFIXO}{m[0]}-"))
     pontos = ((380, 470), (640, 310), (860, 170))
+    lugares = _lugares_dos_objetivos(modelo[0], roteiro_id.split("-")[2])
+    apelidos = APELIDOS_DO_MAPA.get(modelo[0], ((), (), ()))
     return {
         "id": f"missao-{roteiro_id}", "roteiroId": roteiro_id, "lugar": script.place,
         "coord": {"largura": 1000, "altura": 700},
         "entrada": {"id": "entrada", "titulo": "Balcão da Guilda", "subtitulo": script.place, "x": 120, "y": 580},
-        "objetivos": [{"marco": marco[0], "subtitulo": script.place, "x": x, "y": y, "pendente": pendente}
-                      for marco, (x, y), pendente in zip(script.markers, pontos, modelo[5])],
+        "objetivos": [{"marco": marco[0], "subtitulo": lugar, "x": x, "y": y, "pendente": pendente,
+                       **({"apelidos": list(apelido)} if apelido else {})}
+                      for marco, (x, y), pendente, lugar, apelido
+                      in zip(script.markers, pontos, modelo[5], lugares, apelidos)],
     }
 
 

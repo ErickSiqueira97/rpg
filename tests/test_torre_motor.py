@@ -118,7 +118,7 @@ def test_bestiario_rebalanceado_depois_de_congelar_nao_muda_a_luta(store, monkey
     assert (fechado["guardiao"]["vidaMax"], fechado["guardiao"]["ca"], fechado["guardiao"]["ataque"]) == (6, 13, 3)
     assert fechado["guardiaoFinal"]["vidaMax"] == 6 and fechado["guardiaoFinal"]["vida"] <= 0
     linhas = " ".join(" ".join(r["linhas"]) for r in respostas)
-    assert "vs CA 13" in linhas and "vs CA 20" not in linhas
+    assert "vs defesa 13" in linhas and "vs defesa 20" not in linhas
 
 
 def test_invocador_congela_o_reforco_mas_o_solo_nao_o_chama(store):

@@ -140,7 +140,9 @@ async def test_agora_nao_conta_como_recusa_e_ninguem_convida_por_5_min(sala):
     host = (await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])).json()
     assert "sasa" not in [j["usuario"] for j in host["jogadores"]]
     assert host["pausasConvite"][0]["usuario"] == "sasa" and host["pausasConvite"][0]["motivo"] == "agora_nao"
-    assert any(m["texto"] == "sasa não quer jogar agora." for m in host["chat"])
+    # Auditoria de UX (A10): sem herói sentado, a sala diz "Um convidado"; o login "sasa" não aparece.
+    assert any(m["texto"] == "Um convidado não quer jogar agora." for m in host["chat"])
+    assert not any("sasa" in m["texto"] for m in host["chat"] if m["sistema"])
     clock.t += RECONVITE_SEGUNDOS
     bloqueado = await _post(client, p, "rizzo", f"/api/grupos/{gid}/convidar", {"usuario": "sasa"})
     assert bloqueado.status_code == 429 and bloqueado.json()["codigo"] == "pausa"
@@ -162,7 +164,7 @@ async def test_recusar_avisa_o_anfitriao_e_segura_5_min_so_para_ele(sala):
     assert (await _post(client, p, "sasa", f"/api/grupos/{gid}/sair")).status_code == 200
     assert await _novos(client, p, "sasa") == []
     host = (await client.get(f"/api/grupos/{gid}", headers=p["rizzo"]["h"])).json()
-    assert any("Esse jogador pode ser convidado daqui a um tempo" in m["texto"] for m in host["chat"])
+    assert any(m["texto"] == "Um convidado recusou. Dá para convidar de novo daqui a um tempo." for m in host["chat"])  # A10: herói, nunca o login
     assert host["pausasConvite"][0]["motivo"] == "recusou"
     r = await _post(client, p, "rizzo", f"/api/grupos/{gid}/convidar", {"usuario": "sasa"})
     assert r.status_code == 429 and "pode ser convidado daqui a 5 min" in r.json()["mensagem"]

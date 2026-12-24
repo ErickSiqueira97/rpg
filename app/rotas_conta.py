@@ -105,7 +105,7 @@ def _rota_sessao_cookie(app, c) -> None:
     async def sessao_cookie(request: Request, response: Response):
         """Troca única: o token antigo do localStorage vira o cookie HttpOnly, sem pedir login de novo."""
         token = _token_do_cabecalho(request)
-        user = _user(request, store) if token else _erro(401, "auth", "Faça login.")
+        user = _user(request, store) if token else _erro(401, "auth", "Entre na sua conta.")
         if isinstance(user, JSONResponse):
             return user
         _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
@@ -321,7 +321,7 @@ def _rota_enviar_feedback(app, c) -> None:
         body = await _body(request)
         tipo = str(body.get("tipo") or "")
         if tipo not in {"bug", "melhoria", "ideia"}:
-            return _erro(400, "tipo", "Escolha bug, melhoria ou ideia.")
+            return _erro(400, "tipo", "Escolha erro, melhoria ou ideia.")
         texto = " ".join(str(body.get("texto") or "").split())
         if len(texto) < 5 or len(texto) > 2000:
             return _erro(400, "texto", "Escreva de 5 a 2000 caracteres.")

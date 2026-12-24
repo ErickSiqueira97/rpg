@@ -51,7 +51,7 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A borda que não cobra",
     place="Borda do Poço do Avesso, no Avesso",
     objective=(
-        "Na Borda do Poço do Avesso, a guia dos romeiros aceita levar o protagonista e a Bússola que Mente para baixo, "
+        "Na Borda do Poço do Avesso, a guia dos romeiros aceita levar você e a Bússola que Mente para baixo, "
         "mas uma Larva de Camada está comendo a beira. Descubra o que a guia pagou para voltar e decida o destino da corda da borda."
     ),
     beats=(
@@ -108,13 +108,13 @@ ATO_1 = MissionScript(
 ENTRADA_ATO_1 = ()
 
 MARCAS_ATO_1 = (
-    {"id": "corda_cortada", "descricao": "O protagonista cortou a corda da borda para ninguém seguir.", "grupoExclusivo": "corda",
+    {"id": "corda_cortada", "descricao": "Você cortou a corda da borda para ninguém seguir.", "grupoExclusivo": "corda",
      "texto": r"\bcort\w*\b",
      "reputacao": {"romeiros": -1}, "relacoes": {"gil": -1}},
-    {"id": "corda_levada", "descricao": "O protagonista levou a corda da borda para baixo.", "grupoExclusivo": "corda",
+    {"id": "corda_levada", "descricao": "Você levou a corda da borda para baixo.", "grupoExclusivo": "corda",
      "texto": r"\blev\w*\b.{0,30}\bcorda\b",
      "relacoes": {"gil": 1}},
-    {"id": "corda_amarrada", "descricao": "O protagonista amarrou a corda e deixou o caminho de volta.", "grupoExclusivo": "corda",
+    {"id": "corda_amarrada", "descricao": "Você amarrou a corda e deixou o caminho de volta.", "grupoExclusivo": "corda",
      "texto": r"\b(amarr\w*|deix\w*)\b",
      "reputacao": {"romeiros": 2}, "relacoes": {"doroteia": 1}},
     {"id": "larva_atraida", "descricao": "A Larva de Camada foi superada sem morrer.", "inimigoSuperado": "larva_de_camada"},
@@ -198,13 +198,13 @@ ENTRADA_ATO_2 = (
 )
 
 MARCAS_ATO_2 = (
-    {"id": "folegos_soltos", "descricao": "O protagonista soltou os fôlegos presos no ninho.", "grupoExclusivo": "folegos",
+    {"id": "folegos_soltos", "descricao": "Você soltou os fôlegos presos no ninho.", "grupoExclusivo": "folegos",
      "texto": r"\bsolt\w*\b",
      "reputacao": {"romeiros": 1, "fundo": 1}, "relacoes": {"gil": 1}},
-    {"id": "folegos_guardados", "descricao": "O protagonista guardou os fôlegos num frasco para a subida.", "grupoExclusivo": "folegos",
+    {"id": "folegos_guardados", "descricao": "Você guardou os fôlegos num frasco para a subida.", "grupoExclusivo": "folegos",
      "texto": r"\b(guard\w*|frasco)\b",
      "reputacao": {"romeiros": 1}},
-    {"id": "folegos_deixados", "descricao": "O protagonista deixou os fôlegos com o Coletor.", "grupoExclusivo": "folegos",
+    {"id": "folegos_deixados", "descricao": "Você deixou os fôlegos com o Coletor.", "grupoExclusivo": "folegos",
      "texto": r"\bdeix\w*\b",
      "reputacao": {"fundo": 1, "romeiros": -1}},
     {"id": "coletor_enganado", "descricao": "O Coletor de Fôlego foi superado sem morrer.", "inimigoSuperado": "coletor_de_folego"},
@@ -287,13 +287,13 @@ ENTRADA_ATO_3 = (
 )
 
 MARCAS_ATO_3 = (
-    {"id": "paulino_pago", "descricao": "O protagonista pagou a cobrança de Paulino com algo seu.", "grupoExclusivo": "paulino",
+    {"id": "paulino_pago", "descricao": "Você pagou a cobrança de Paulino com algo seu.", "grupoExclusivo": "paulino",
      "texto": r"\bpag\w*\b",
      "reputacao": {"romeiros": 2}, "relacoes": {"paulino": 3}},
-    {"id": "paulino_levado", "descricao": "O protagonista levou Paulino junto para o fundo.", "grupoExclusivo": "paulino",
+    {"id": "paulino_levado", "descricao": "Você levou Paulino junto para o fundo.", "grupoExclusivo": "paulino",
      "texto": r"\blev\w*\b.{0,30}\bpaulino\b",
      "relacoes": {"paulino": 1}},
-    {"id": "paulino_deixado", "descricao": "O protagonista deixou Paulino na vila.", "grupoExclusivo": "paulino",
+    {"id": "paulino_deixado", "descricao": "Você deixou Paulino na vila.", "grupoExclusivo": "paulino",
      "texto": r"\bdeix\w*\b",
      "relacoes": {"paulino": -1}},
     {"id": "eco_guiado", "descricao": "O Eco Invertido foi superado sem ser destruído.", "inimigoSuperado": "eco_invertido",
@@ -378,13 +378,13 @@ ENTRADA_ATO_4 = (
 )
 
 MARCAS_ATO_4 = (
-    {"id": "agulha_quebrada", "descricao": "O protagonista quebrou a agulha da Bússola.", "grupoExclusivo": "agulha",
+    {"id": "agulha_quebrada", "descricao": "Você quebrou a agulha da Bússola.", "grupoExclusivo": "agulha",
      "texto": r"\bquebr\w*\b",
      "reputacao": {"fundo": 1}, "relacoes": {"rosa": 2}},
-    {"id": "bussola_com_rosa", "descricao": "O protagonista deu a Bússola a Rosa.", "grupoExclusivo": "agulha",
+    {"id": "bussola_com_rosa", "descricao": "Você deu a Bússola a Rosa.", "grupoExclusivo": "agulha",
      "texto": r"\b(d[aeo]\w*|entreg\w*)\b.{0,30}\brosa\b",
      "relacoes": {"rosa": 1, "gil": 1}},
-    {"id": "bussola_seguida", "descricao": "O protagonista seguiu a Bússola até o fundo.", "grupoExclusivo": "agulha",
+    {"id": "bussola_seguida", "descricao": "Você seguiu a Bússola até o fundo.", "grupoExclusivo": "agulha",
      "texto": r"\bsegu\w*\b",
      "relacoes": {"rosa": -1}},
     {"id": "raiz_acalmada", "descricao": "A Raiz que Puxa foi superada sem morrer.", "inimigoSuperado": "raiz_que_puxa",
@@ -471,13 +471,13 @@ ENTRADA_ATO_5 = (
 )
 
 MARCAS_ATO_5 = (
-    {"id": "cobranca_paga", "descricao": "O protagonista pagou a cobrança da sexta camada com uma lembrança.", "grupoExclusivo": "cobranca",
+    {"id": "cobranca_paga", "descricao": "Você pagou a cobrança da sexta camada com uma lembrança.", "grupoExclusivo": "cobranca",
      "texto": r"\bpag\w*\b.{0,30}\b(lembran\w*|minha)\b",
      "reputacao": {"fundo": 2}, "relacoes": {"ilidia": 2}},
-    {"id": "ilidia_pagou", "descricao": "O protagonista fez Ilídia pagar no lugar dele.", "grupoExclusivo": "cobranca",
+    {"id": "ilidia_pagou", "descricao": "Você fez Ilídia pagar no seu lugar.", "grupoExclusivo": "cobranca",
      "texto": r"\bilidia\b",
      "reputacao": {"fundo": -2}, "relacoes": {"ilidia": -2}},
-    {"id": "cobranca_recusada", "descricao": "O protagonista recusou a cobrança e desceu assim mesmo.", "grupoExclusivo": "cobranca",
+    {"id": "cobranca_recusada", "descricao": "Você recusou a cobrança e desceu assim mesmo.", "grupoExclusivo": "cobranca",
      "texto": r"\brecus\w*\b",
      "reputacao": {"fundo": -1}},
     {"id": "cobrador_enganado", "descricao": "O Cobrador da Sexta foi superado sem ser destruído.", "inimigoSuperado": "cobrador_da_sexta"},
@@ -551,7 +551,7 @@ MARCAS_ATO_6 = (
     {"id": "bussola_destruida", "descricao": "A Bússola foi destruída no fundo, e os Ecos guardados pela Boca acordaram.", "grupoExclusivo": "bussola",
      "texto": r"\bdestru\w*\b.{0,30}\bbussola\b",
      "reputacao": {"fundo": -1, "romeiros": 2}, "relacoes": {"rosa": 1, "paulino": 1}},
-    {"id": "bussola_subiu", "descricao": "O protagonista subiu com a Bússola e pagou todas as cobranças da volta.", "grupoExclusivo": "bussola",
+    {"id": "bussola_subiu", "descricao": "Você subiu com a Bússola e pagou todas as cobranças da volta.", "grupoExclusivo": "bussola",
      "texto": r"\bsub\w*\b",
      "reputacao": {"romeiros": 1}, "relacoes": {"gil": 1, "doroteia": 1}},
     {"id": "boca_acalmada", "descricao": "A Boca do Fundo foi superada sem morrer.", "inimigoSuperado": "boca_do_fundo"},

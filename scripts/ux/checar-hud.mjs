@@ -125,20 +125,17 @@ for (const w of LARGURAS) {
     }
     await p.screenshot({ path: `${out}/hud-${tela}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 140 } });
     if (tela === "lobby") {
-      // A Loja abre pelo próprio saldo do topo (o clique de sempre) e o cabeçalho dela usa o mesmo componente.
+      // A Loja abre pelo próprio saldo do topo (o clique de sempre); o saldo mora SÓ no topo — a Loja não duplica.
       await p.click("#abrir-loja");
       await p.waitForSelector("#loja-dialog[open]");
       await p.waitForTimeout(900);
       const par = await p.evaluate(() => {
-        const ver = (el) => { const cs = getComputedStyle(el), b = getComputedStyle(el, "::before");
-          return { classe: el.className, arte: b.backgroundImage, raio: cs.borderRadius, fundo: cs.backgroundImage, borda: cs.borderTopColor }; };
-        const topo = [...document.querySelectorAll("#abrir-loja .moeda-saldo")].map(ver);
-        const loja = ["#loja-saldo", "#loja-saldo-runas"].map((s) => ver(document.querySelector(s)));
-        return { topo, loja, ajuda: document.querySelectorAll("#loja-dialog .loja-moeda-ajuda").length };
+        return { topo: document.querySelectorAll("#abrir-loja .moeda-saldo").length,
+          loja: document.querySelectorAll("#loja-dialog .moeda-saldo").length,
+          ajuda: document.querySelectorAll("#loja-dialog .loja-moeda-ajuda").length };
       });
-      const igual = (a, c) => a.classe === c.classe && a.arte === c.arte && a.raio === c.raio && a.fundo === c.fundo && a.borda === c.borda;
-      ok(par.topo.length === 2 && igual(par.topo[0], par.loja[0]) && igual(par.topo[1], par.loja[1]),
-        `${nome} topo e Loja com o mesmo componente (ícone, pílula, fundo e borda iguais)`);
+      ok(par.topo === 2 && par.loja === 0,
+        `${nome} saldo só no topo, sem duplicar na Loja`);
       ok(par.ajuda === 2, `${nome} os dois "?" da Loja continuam lá`);
       await p.screenshot({ path: `${out}/loja-${w}.png`, clip: { x: 0, y: 0, width: w, height: celular ? 160 : 140 } });
       await p.screenshot({ path: `${out}/loja-inteira-${w}.png` });

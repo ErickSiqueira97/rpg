@@ -142,7 +142,10 @@ def registrar_eco(sheet: dict, world: dict) -> dict:
     if eco["id"] in atual:
         return sheet
     de = conteudo_do_roteiro(str(world.get("roteiroId") or ""))[0]
-    return {**sheet, CAMPO_ECOS: {**atual, eco["id"]: {"de": de, "para": eco["proximo"], "narrador": eco["narrador"]}}}
+    # Eco sem "proximo" (o importador omite a chave quando a entrada não aponta a sequência: A Longa Geada e as
+    # missões geradas do mesmo molde). Com eco["proximo"], a decisão final que casava o eco derrubava o turno com
+    # KeyError depois da narração: a missão nunca concluía nem pagava (relato do Bambu, 23/12).
+    return {**sheet, CAMPO_ECOS: {**atual, eco["id"]: {"de": de, "para": eco.get("proximo"), "narrador": eco["narrador"]}}}
 
 
 def ecos_para(sheet: dict | None, roteiro_id: str) -> list[str]:
@@ -215,7 +218,7 @@ def publico(world: dict | None) -> dict | None:
     if concluida and achado[1]:
         eco = eco_da_conclusao(world)
         saida["frase"] = (eco or g)["frase"]
-        saida["proximo"] = ficha_do_conteudo((eco or g)["proximo"])
+        saida["proximo"] = ficha_do_conteudo((eco or g).get("proximo"))
         saida["forma"] = g["forma"]
     return saida
 
@@ -280,8 +283,8 @@ def perguntas_em_aberto(sheet: dict | None) -> list[dict]:
         if not g:
             continue
         eco_id = (eco_por_origem.get(cid) or {}).get("para")
-        eco = next((e for e in g.get("ecos") or [] if e["proximo"] == eco_id), None) if eco_id else None
-        proximo = (eco or g)["proximo"]
+        eco = next((e for e in g.get("ecos") or [] if e.get("proximo") == eco_id), None) if eco_id else None
+        proximo = (eco or g).get("proximo")
         if not proximo or proximo in feitos:
             continue
         saida.append({"de": ficha_do_conteudo(cid), "frase": (eco or g)["frase"], "proximo": ficha_do_conteudo(proximo)})

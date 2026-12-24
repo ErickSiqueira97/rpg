@@ -117,7 +117,7 @@ FONTES: dict[str, dict] = {
         "descricao": "A vontade, treinada até doer, vira uma força que os outros sentem.",
         "regra": "Vontade = bônus de proficiência por descanso longo. Ambição de Ver (1): o próximo ataque contra você tem "
                  "desvantagem. Ambição de Ferro (1): o próximo acerto ignora resistências e soma 1d6. Ambição de Coroa (2, "
-                 "nível 9 ou mais): cada inimigo ativo faz salvaguarda de Essência ou fica Amedrontado por 2 rodadas.",
+                 "nível 9 ou mais): cada inimigo ativo faz resistência de Essência ou fica Amedrontado por 2 rodadas.",
         "comoUsar": "Escreva \"ambição de ver\" ou \"ambição de ferro\" (sozinhas ou junto do ataque) ou \"ambição de coroa\".",
     },
 }

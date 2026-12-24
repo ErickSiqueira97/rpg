@@ -102,12 +102,77 @@ def hp_at_level_one(class_id: str, vigor: int, race_id: str = "humano") -> int:
     return max(1, hit_die(class_id) + modifier(vigor) + extra)
 
 
-def hp_per_level(class_id: str, vigor: int, race_id: str = "humano", level: int = 2) -> int:
-    """PV ganhos ao chegar ao nível ``level``. Média fixa: metade arredondada para cima + modificador de Vigor.
-    Mínimo 1."""
-    average = hit_die(class_id) // 2 + 1
-    extra = _robustez(race_id, level)
-    return max(1, average + modifier(vigor) + extra)
+def hp_per_level(class_id: str, vigor: int, race_id: str = "humano", level: int = 2, face: int | None = None) -> int:
+    """PV ganhos ao chegar ao nível ``level``: o dado de vida da classe + modificador de Vigor + Robustez, mínimo 1.
+
+    Com ``face`` (o que o jogador rolou, desde 23/12), o dado vale a face; sem ela (ficha antiga, herói pronto,
+    simulação), vale a média fixa de antes: metade arredondada para cima."""
+    dado = hit_die(class_id)
+    valor = dado // 2 + 1 if face is None else max(1, min(dado, int(face)))
+    return max(1, valor + modifier(vigor) + _robustez(race_id, level))
+
+
+def _faces(sheet: dict) -> dict[str, int]:
+    rolada = sheet.get("vidaRolada")
+    return {str(k): int(v) for k, v in rolada.items()} if isinstance(rolada, dict) else {}
+
+
+def niveis_pendentes(sheet: dict) -> list[int]:
+    """Níveis já ganhos cujo dado de vida o jogador ainda não rolou, do menor ao maior."""
+    nivel = int(sheet.get("nivel") or 1)
+    pend = sheet.get("vidaPendente")
+    if not isinstance(pend, list):
+        return []
+    return sorted({int(n) for n in pend if 2 <= int(n) <= nivel})
+
+
+def vida_max_da_ficha(sheet: dict, vigor: int) -> int:
+    """PV máximo recontado: nível 1 + cada nível já rolado (face guardada) ou antigo (média). Pendente não conta."""
+    class_id = sheet.get("classeId") or "sombra"
+    race_id = sheet.get("racaId") or "humano"
+    level = max(1, min(20, int(sheet.get("nivel") or 1)))
+    faces, pendentes = _faces(sheet), set(niveis_pendentes(sheet))
+    hp = hp_at_level_one(class_id, vigor, race_id)
+    for nivel in range(2, level + 1):
+        if nivel not in pendentes:
+            hp += hp_per_level(class_id, vigor, race_id, nivel, faces.get(str(nivel)))
+    return hp
+
+
+def semente_da_vida(character_id: str, nivel: int) -> str:
+    """O dado de vida de um nível é um só: pedir de novo (outra aba, ficha regravada) devolve a mesma face."""
+    return f"vida|{character_id}|{int(nivel)}"
+
+
+def rolar_vida_pendente(sheet: dict, vigor: int, character_id: str) -> tuple[dict, dict | None]:
+    """Rola o dado de vida do menor nível pendente e soma o ganho no PV máximo.
+
+    Devolve (ficha nova, rolagem) — rolagem None se nada estava pendente. A rolagem traz o dado, a face, o
+    modificador, a Robustez, o ganho e o PV máximo antes e depois, para a tela mostrar a conta inteira."""
+    from app.engine.rng import roll_die, roller
+
+    pendentes = niveis_pendentes(sheet)
+    if not pendentes:
+        return sheet, None
+    nivel = pendentes[0]
+    class_id = sheet.get("classeId") or "sombra"
+    race_id = sheet.get("racaId") or "humano"
+    dado = hit_die(class_id)
+    face = roll_die(roller(semente_da_vida(character_id, nivel)), dado)
+    ganho = hp_per_level(class_id, vigor, race_id, nivel, face)
+    updated = dict(sheet)
+    antes = int(updated.get("vidaMax") or 1)
+    updated["vidaMax"] = antes + ganho
+    updated["vidaRolada"] = {**_faces(sheet), str(nivel): face}
+    restantes = pendentes[1:]
+    if restantes:
+        updated["vidaPendente"] = restantes
+    else:
+        updated.pop("vidaPendente", None)
+    return updated, {
+        "nivel": nivel, "dado": dado, "face": face, "vigor": modifier(vigor), "robustez": _robustez(race_id, nivel),
+        "ganho": ganho, "vidaMaxAntes": antes, "vidaMax": updated["vidaMax"], "restantes": restantes,
+    }
 
 
 def ajustar_robustez(sheet: dict) -> bool:
@@ -235,10 +300,8 @@ def apply_sheet_traits(sheet: dict, attributes: dict[str, int]) -> dict:
     class_id = updated.get("classeId") or "sombra"
     race_id = updated.get("racaId") or "humano"
     level = max(1, min(20, int(updated.get("nivel") or 1)))
-    hp = hp_at_level_one(class_id, attributes["vigor"], race_id)
-    for nivel in range(2, level + 1):
-        hp += hp_per_level(class_id, attributes["vigor"], race_id, nivel)
-    updated["vidaMax"] = hp
+    # A conta de sempre, com a face rolada de cada nível (23/12) e sem os níveis que ainda esperam a rolagem.
+    updated["vidaMax"] = vida_max_da_ficha(updated, attributes["vigor"])
     updated["robustezAte10"] = True
     updated["dado"] = hit_die(class_id)
     updated["salvaguardas"] = list(CLASSES.get(class_id, CLASSES["sombra"])["salv"])
@@ -295,18 +358,24 @@ def apply_origin_bonus(base: dict[str, int], bonus: dict[str, int], allowed: lis
 
 
 def grant_xp(sheet: dict, amount: int, vigor: int) -> dict:
+    """Soma o XP e sobe os níveis. O PV de cada nível novo não entra aqui: o nível fica em ``vidaPendente`` até o
+    jogador rolar o dado de vida (rolar_vida_pendente, pedido do Erick em 23/12). ``vigor`` fica na assinatura para
+    os chamadores de sempre; a conta do ganho usa o Vigor da hora da rolagem."""
+    del vigor
     updated = dict(sheet)
     updated["xp"] = int(updated.get("xp") or 0) + max(0, int(amount))
     level = int(updated.get("nivel") or 1)
-    race_id = updated.get("racaId") or "humano"
     target = level_for_xp(updated["xp"])
+    pendentes = niveis_pendentes(updated)
     while level < target and level < 20:
         level += 1
-        updated["vidaMax"] = int(updated.get("vidaMax") or 1) + hp_per_level(updated["classeId"], vigor, race_id, level)
+        pendentes.append(level)
         updated["dadosVidaMax"] = level
         if level in {4, 8, 12, 16, 19}:
             updated["pendente"] = True
     updated["nivel"] = level
+    if pendentes:
+        updated["vidaPendente"] = sorted(set(pendentes))
     return updated
 
 
@@ -482,7 +551,7 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         total += cover
         parts.append(f"{NOME_COBERTURA[cobertura_do_heroi(world)]} +{cover}")
     return {"total": total, "base": capped, "escudo": shield, "temporario": temp, "cobertura": cover,
-            "formula": f"CA {total} = " + " + ".join(parts)}
+            "formula": f"Defesa {total} = " + " + ".join(parts)}
 
 
 def armor_class(attributes: dict[str, int], sheet: dict | None = None, world: dict | None = None) -> int:
