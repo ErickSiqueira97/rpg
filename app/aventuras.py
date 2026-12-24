@@ -54,7 +54,10 @@ def campanhas(character=None, *, progresso=None, adm: bool = False, settings=Non
     """As campanhas em grupo para os cartões da porta Sagas; com herói, se o rank dele abre cada uma.
     `adm`: a conta dona do herói é ADM (playtest): tudo liberado. Com `settings`/`agora`, a campanha de um
     evento NO AR abre para todos os ranks (decisão do Erick, 22/12/2026; app/eventos.py)."""
-    lista = historias_publicas(progresso)
+    # Pré-jogo sem spoilers (cartão 131): na porta de Aventuras as campanhas saem SEM chefe e SEM marcos.
+    # historias_publicas mantém as duas chaves neutralizadas (#457: "desconhecido" e objetivos neutros do
+    # mapa); aqui elas nem saem — nem o nome, nem o rótulo, nem a chave.
+    lista = [{k: v for k, v in h.items() if k not in ("chefe", "marcos")} for h in historias_publicas(progresso)]
     if character is None:
         return lista
     from app.eventos import missao_de_evento_no_ar
