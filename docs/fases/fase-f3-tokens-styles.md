@@ -20,8 +20,11 @@ Branch: `caju/f3-styles` (base `main` 23311e71). Sem push e sem PR: a mesa publi
 - [x] Passo 1 — inventário: 63 avisos do stylelint (`saida/stylelint.json`) conferidos contra as linhas atuais (iguais).
 - [x] Passo 2 — medidor `tmp-testes/f3styles/medir.mjs` (servidor falso na porta 8813; a 8765 é de outra sessão).
   Mesma página e mesmo estado: mede com o CSS de antes, troca o `<link>` no mesmo lugar da cascata pelo de depois,
-  mede de novo e compara ali. Controle negativo (`body` 1rem → 1.01rem) acusou diferença em todas as telas.
+  mede de novo e compara ali. Primeira rodada (todas as propriedades) inviável com a máquina em carga 56/4 núcleos:
+  o medidor passou a ler só as longhands que o diff toca (padding, margin, gap, min-height, font-family, font-size,
+  width, height) + a caixa de cada nó, e a fazer A → B → A' (só vale com A = A', página parada); `rodar.sh` roda
+  uma combinação tela × tema por processo e repete a que cair.
 - [x] Passo 3 — migração `d5171dff` (13 linhas) + pins `5330102e` (`styles.css?v=11` → `?v=12` nos 5 HTMLs).
 - [ ] Passo 4 — estilos computados "depois" e comparação.
-- [ ] Passo 5 — checar-ci.mjs, pytest focado, ruff, catraca.
+- [ ] Passo 5 — checar-ci.mjs (falta), pytest focado **113 passed**, ruff ok, catraca ok (54 / mypy 0).
 - [ ] Passo 6 — `RESUMO.md` (migrados, preservados com motivo, provas, divergências).
