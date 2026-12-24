@@ -35,5 +35,7 @@ Branch: `caju/f3-gravura-css-bloco3` (base `main` e6eb36cc, pós-#504). Sem push
       `de00.txt`). Fonte: o bloco já não tinha aviso.
 - [x] Passo 4 — stylelint depois: arquivo **758**, bloco 3 **77** (espaço 34, raio 27, cor 16).
 - [ ] Passo 5 — A/B 51 vistas (48 estáveis; as 3 do saguão variam só o id do gradiente SVG), só espaço muda, ≤ 1,6 px;
-      pytest 1.314 passed / 19 skipped; peso +152 B gzip (divergência 2 do RESUMO); checadores em curso (5/12 verdes nos dois lados).
+      pytest 1.314 passed / 19 skipped; peso +152 B gzip (divergência 2 do RESUMO); checadores em curso (5/12 verdes nos dois lados; os 7 restantes — celular, criacao, saguao-link, saguao,
+      ux5-icones, combate-celular, jogo — rodando com `ferramentas/fechar-checadores.sh`, servidor e checadores no mesmo
+      processo, porque o `celular` tinha parado no meio quando o servidor caiu).
 - [ ] Passo 6 — `RESUMO.md` final.
