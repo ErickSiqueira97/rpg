@@ -1530,10 +1530,10 @@ body > .barra-superior .menu-conta > summary::-webkit-details-marker { display: 
 .avatar-conta.com-retrato { border: 0; background: none; box-shadow: none; }
 .avatar-conta > .avatar { width: 2.25rem; height: 2.25rem; }
 body > .barra-superior .menu-conta[open] .avatar-conta { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 45%, transparent); }
-.menu-conta-lista { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; display: grid; min-width: 12rem; padding: 0.35rem 0;
+.menu-conta-lista { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; display: grid; min-width: 12rem; padding: var(--espaco-compacto) 0;
   border: 1px solid var(--filete); background: var(--papel); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
-.menu-conta-nome { margin: 0; padding: 0.35rem 0.9rem 0.5rem; border-bottom: 1px solid var(--filete); font: 400 var(--fs-md)/1.2 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
-.menu-conta-lista > :is(button, a) { display: flex; align-items: center; min-height: var(--toque, 44px); margin: 0; padding: 0 0.9rem;
+.menu-conta-nome { margin: 0; padding: var(--espaco-compacto) var(--espaco-amplo) var(--espaco-grupo); border-bottom: 1px solid var(--filete); font: 400 var(--fs-md)/1.2 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.menu-conta-lista > :is(button, a) { display: flex; align-items: center; min-height: var(--toque, 44px); margin: 0; padding: 0 var(--espaco-amplo);
   border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--tinta); text-align: left; text-decoration: none;
   font: 400 var(--fs-md)/1.2 var(--texto); text-transform: none; letter-spacing: 0; }
 .menu-conta-lista > :is(button, a):hover, .menu-conta-lista > :is(button, a):focus-visible { background: color-mix(in srgb, var(--carmim) 8%, transparent); color: var(--carmim); }
@@ -1550,12 +1550,12 @@ body > .barra-superior .avisos > summary { position: relative; display: grid; pl
 body > .barra-superior .avisos > summary::-webkit-details-marker { display: none; }
 .avisos-icone { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .avisos-contador:not([hidden]) { position: absolute; top: 0.2rem; right: 0.1rem; display: grid; place-items: center; min-width: 1.15rem; height: 1.15rem;
-  padding: 0 0.25rem; border-radius: 999px; background: var(--carmim); color: var(--papel); font: 600 var(--fs-xs)/1 var(--texto); }
-.avisos-painel { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; width: min(22rem, calc(100vw - 1rem)); padding: 0.6rem 0.75rem;
+  padding: 0 var(--espaco-minimo); border-radius: 999px; background: var(--carmim); color: var(--papel); font: 600 var(--fs-xs)/1 var(--texto); }
+.avisos-painel { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; width: min(22rem, calc(100vw - 1rem)); padding: var(--espaco-grupo) var(--espaco);
   border: 1px solid var(--filete); background: var(--papel); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
-.avisos-titulo { margin: 0 0 0.4rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
-.avisos-lista { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.avisos-lista .pendencia { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.4rem 0; border-top: 1px solid var(--filete); }
+.avisos-titulo { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-lg)/1.2 var(--titulo); }
+.avisos-lista { display: grid; gap: var(--espaco-grupo); margin: 0; padding: 0; list-style: none; }
+.avisos-lista .pendencia { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0; padding: var(--espaco-compacto) 0; border-top: 1px solid var(--filete); }
 .avisos-lista .pendencia p { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-base); }
 .avisos-lista .pendencia button { flex: none; }
 #avisos-vazio { margin: 0; }
@@ -1572,12 +1572,12 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
   .tela-jogo .coluna-painel [role="tablist"] { display: none; }
 }
 /* Sem "Atualizar" (UX5-02, R13): o duelo e a sala se atualizam sozinhos; um selo discreto diz isso. */
-.ao-vivo { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.04em; }
+.ao-vivo { display: inline-flex; align-items: center; gap: var(--espaco-compacto); margin: 0; color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.04em; }
 /* F4e (decisão do Erick, 23/12): o ponto fica aceso e parado, nos dois temas; o rótulo "ao vivo" já diz o que é. */
 .ao-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--fixo-verde-folha); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixo-verde-folha) 25%, transparent); }
 /* Duelo: o placar em "VS" com retratos redondos é o único lugar dos lutadores (R8). */
 #duelo .mesa:not(:has(.coluna-painel)) { grid-template-columns: minmax(0, 1fr); }
-#duelo .placar-retrato { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto 0.3rem; padding: 0; border: 2px solid var(--ouro); border-radius: 50%;
+#duelo .placar-retrato { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto var(--espaco-minimo); padding: 0; border: 2px solid var(--ouro); border-radius: 50%;
   overflow: hidden; background: var(--papel); box-shadow: none; cursor: pointer; }
 #duelo .placar-retrato .retrato { width: 100%; height: 100%; margin: 0; }
 #duelo .placar-retrato :is(img, svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1588,9 +1588,9 @@ dialog.loja .loja-moeda-ajuda { display: inline-grid; place-items: center; width
   font: 600 var(--fs-base)/1 var(--texto); position: relative; }
 dialog.loja .loja-moeda-ajuda::after { content: ""; position: absolute; inset: -0.5rem; } /* área de toque de 44 px */
 dialog.loja .loja-moeda-ajuda[aria-expanded="true"] { border-color: var(--carmim); color: var(--carmim); }
-dialog.loja .loja-explica { margin: 0 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
-dialog.loja .loja-explica h3 { margin: 0 0 0.35rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
-dialog.loja .loja-explica ul { margin: 0; padding-left: 1.1rem; }
+dialog.loja .loja-explica { margin: 0 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
+dialog.loja .loja-explica h3 { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-lg)/1.2 var(--titulo); }
+dialog.loja .loja-explica ul { margin: 0; padding-left: var(--espaco-amplo); }
 /* A section interna herdava de `.perfil section` um padding de 0.75rem e um
    border-bottom: com um painel só aberto, a borda pendurava no fim da lista com
    uma faixa vazia embaixo — a "faixa morta" sob o "Como ganhar Runas" (21/12). */
