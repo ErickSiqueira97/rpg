@@ -138,6 +138,7 @@ async def _rodar(client, app, monkeypatch, nome, rid, texto_rota):
     r = await client.post(url, headers=h, json={"texto": texto_rota})
     assert r.status_code == 200, r.text
     mundo = app.state.store.saga_memory(uid, sid)["mundo"]
+    assert mundo["progressoConclusao"]["rotaEscolhida"] is True
     return h, uid, pid, sid, vida_bando, mundo
 
 
@@ -145,8 +146,7 @@ async def _concluir(client, app, h, uid, pid, sid, rid):
     store = app.state.store
     w = store.saga_memory(uid, sid)["mundo"]
     script = R.ROTINAS[rid]
-    w["progressoConclusao"] = {**(w.get("progressoConclusao") or {}), script.markers[0][0]: True,
-                               script.markers[1][0]: True}
+    w["progressoConclusao"][script.markers[1][0]] = True
     for inimigo in w.get("inimigos") or []:
         inimigo["vida"] = 0
     w["turnosHeroi"] = 3
@@ -208,3 +208,15 @@ def test_mesa_rota_longa_vota_e_aplica_o_mesmo_preco_a_cada_heroi():
     assert "−6 PV para cada herói pela escolha." in linhas  # rank B
     assert [h["vida"] for h in world["grupo"]["herois"].values()] == [24, 14, 0]  # caído não paga
     assert bando["vida"] < bando["vidaMax"] and aberta(world) is None
+
+
+@pytest.mark.parametrize("rota", ["curta", "longa"])
+def test_escolha_credita_uma_vez_em_todas_as_escoltas(rota):
+    for rid in ESCOLTAS:
+        world = _mundo(rid)
+        opcao = _opcoes(rid)[rota]
+        registrar(world, opcao["texto"])
+        assert world["progressoConclusao"]["rotaEscolhida"] is True, rid
+        assert not registrar(world, opcao["texto"])
+        assert [m["id"] for m in world["marcosOrdem"]] == ["rotaEscolhida"]
+        assert len(world["escolhasFeitas"]) == 1
