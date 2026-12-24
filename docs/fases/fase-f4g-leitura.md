@@ -20,11 +20,16 @@ computador que a casa já usa no `celular.css` e no `ux.css`).
 
 - [x] 1. Documento da fase
 - [x] 2. Prints e medidas ANTES (360×640, 412×892, 1366×768): `/tmp/f4g/antes5/` (script `/tmp/f4g/capturar.mjs`)
-- [ ] 3. CSS da régua
-- [ ] 4. Prints e medidas DEPOIS, celular idêntico
-- [ ] 5. Checadores da vizinhança e testes de CSS
-- [ ] 6. RESUMO.md e item no mapa
+- [x] 3. CSS da régua (commit `70d1ed77`)
+- [x] 4. Prints e medidas DEPOIS (`/tmp/f4g/depois/`): celular com as mesmas medidas; computador no teto
+- [x] 5. Checadores da vizinhança e testes de CSS (ver RESUMO.md)
+- [x] 6. RESUMO.md e item no mapa
 
 ## Checkpoint
 
-Passos 1 e 2 feitos. Próximo: passo 3 (CSS).
+Fase entregue para a mesa (sem push, sem PR). O `static/ux.css` voltou ao da branch depois da linha de base.
+pytest verde (334 + 272). Checadores: nenhuma asserção falhou por esta frente; as falhas vistas acontecem igual com o
+`ux.css` da main (detalhe e o que falta rodar numa máquina sem carga no `RESUMO.md`).
+
+Decisão pendente da mesa: 70ch dá 80–89 caracteres por linha medidos (acima de 75); ~59ch na narração e ~52ch no
+objetivo da cena caberiam na faixa. Ver "Exceções" no `RESUMO.md`.
