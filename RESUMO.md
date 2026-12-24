@@ -1,20 +1,22 @@
 # RESUMO — F4g: régua de leitura aplicada (auditoria anti-"cara de IA")
 
-Branch local `caju/f4-leitura` (worktree `rpg-f4g-conta2`, conta 2), saída de `23576e97` (main).
+Branch local `caju/f4-leitura` (worktree `rpg-f4g-conta2`, conta 2), rebaseada em `88792a4d` (main, #492).
 **Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-f4g-leitura.md`.
 Base: `f4g-levantamento-medidas-leitura.md` (levantamento da conta 2, 23/12), aplicado sem token novo.
 
-O `git fetch ssh` falhou daqui (a rede da sessão derruba o SSH: "Connection reset by peer"). `ssh/main` e
-`origin/main` locais estavam em `23576e97` (#486), o último merge conhecido; a frente sai dele. Se a main andou,
-um rebase basta: a mudança é um bloco no FIM do `ux.css`.
+O `git fetch ssh` falhou daqui (a rede da sessão derruba o SSH: "Connection reset by peer"). A frente nasceu de
+`23576e97` (#486); no meio do trabalho outra sessão atualizou o `ssh/main` compartilhado para `88792a4d` (#487–#492) e
+a branch foi rebaseada nele. Nenhum desses PRs mexe no `ux.css`; conflito só no `RESUMO.md` (fica o desta frente) e
+numa linha vizinha do mapa (ficam as duas). Depois do rebase as 39 medidas do "depois" saíram idênticas
+(`/home/hatch/workspace/orquestracao-claude/f4g-tmp/depois-rebase/`).
 
 ## Commits
 
 | Commit | O quê |
 |---|---|
-| `a65f1882` | Documento da fase |
-| `70d1ed77` | CSS: bloco `@media (min-width: 60rem)` no fim do `static/ux.css` |
-| `b53d0131` | RESUMO, checkpoint do documento da fase, item no `docs/mapa-do-que-falta.md` |
+| `400a2778` | Documento da fase |
+| `bbd76760` | CSS: bloco `@media (min-width: 60rem)` no fim do `static/ux.css` |
+| `cedc30e9` e seguintes | RESUMO, checkpoint do documento da fase, item no `docs/mapa-do-que-falta.md` |
 
 Só CSS. Nenhum pin `?v=` mudou: `app/estaticos.py` troca todo `?v=` pelo hash do conteúdo, então o cache cai sozinho
 (conferido: o servidor serviu `ux.css?v=<hash novo>` com o bloco novo).

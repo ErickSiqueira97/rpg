@@ -1,6 +1,6 @@
 # Fase F4g — régua de leitura aplicada (auditoria anti-"cara de IA")
 
-Branch `caju/f4-leitura` (worktree `rpg-f4g-conta2`, conta 2), saída de `23576e97` (main). Sem push e sem PR: a mesa
+Branch `caju/f4-leitura` (worktree `rpg-f4g-conta2`, conta 2), rebaseada em `88792a4d` (main, #492). Sem push e sem PR: a mesa
 publica. Base: `f4g-levantamento-medidas-leitura.md` (levantamento da própria conta 2, 23/12), aplicado sem token novo.
 
 ## A régua (do levantamento)
@@ -20,7 +20,7 @@ computador que a casa já usa no `celular.css` e no `ux.css`).
 
 - [x] 1. Documento da fase
 - [x] 2. Prints e medidas ANTES (360×640, 412×892, 1366×768): `/tmp/f4g/antes5/` (script `/tmp/f4g/capturar.mjs`)
-- [x] 3. CSS da régua (commit `70d1ed77`)
+- [x] 3. CSS da régua (commit `bbd76760`, depois do rebase em `88792a4d`)
 - [x] 4. Prints e medidas DEPOIS (`/tmp/f4g/depois/`): celular com as mesmas medidas; computador no teto
 - [x] 5. Checadores da vizinhança e testes de CSS (ver RESUMO.md)
 - [x] 6. RESUMO.md e item no mapa
