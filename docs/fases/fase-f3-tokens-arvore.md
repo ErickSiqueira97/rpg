@@ -21,5 +21,7 @@ Branch: `caju/f3-arvore-css` (base `main` 018e4621, pós-#495). Sem push e sem P
 - [x] Passo 2 — prints "antes": 15 (3 telas × teia, carta acesa, carta bloqueada, dons, Via), vista cheia, + estilos computados.
 - [x] Passo 3 — migração do espaço: `8552db71` (22 declarações).
 - [x] Passo 4 — stylelint 50 → 29; 371 propriedades mudaram, todas pela escala (≤ 1,6 px); a faixa de cima cresce 48,8 → 52 px (0,15 → 0,25rem) e a teia reescala 3,2 px.
-- [ ] Passo 5 — testes focados da Árvore + checadores de tela da vizinhança + peso.
-- [ ] Passo 6 — `RESUMO.md`.
+- [x] Passo 5 — pytest focado 246 passed; checadores da Árvore verdes no ramo (instabilidade igual na base); primeira tela igual, arvore.css +25 B gzip.
+- [x] Passo 6 — `RESUMO.md`.
+
+**Estado: concluído.** Falta só a mesa publicar (push + PR). Decisão em aberto para a mesa: a faixa de cima +3,2 px (RESUMO, divergência 2).
