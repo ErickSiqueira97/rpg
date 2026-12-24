@@ -92,7 +92,7 @@ outro lugar de `static/` (CSS, JS ou HTML), e a `.carregando` mora dentro do `bo
 | pytest focado (17 arquivos: `test_carregando`, `test_design_d1`, `test_design_d3`, `test_feedback_jogadores`, `test_hub_titulo`, `test_paleta_fixa`, `test_regressao_celular`, `test_ux5_celular`, `test_ux5_redundancias`, `test_ux5_visual`, `test_arvore_cor_sangue`, `test_csp_estilo`, `test_cota_estaticos`, `test_peso_do_front`, `test_mesa_entrega`, `test_ux1_jogo`, `test_modulos_divididos`) | **113 passed** |
 | `ruff check .` | All checks passed |
 | `python scripts/catraca.py` | ok (saída 0; complexidade 54, mypy no motor 0) |
-| `checar-ci.mjs` | ver abaixo |
+| `checar-ci.mjs` (porta 8813) | **Incompleto:** 237 OK e 0 FALHA (375 e 1440, claro e escuro, até a mesa do 1440 escuro), depois a aba do Chrome caiu ("Target crashed" em `emAndamento`) com o volume do /tmp a 0 MB livres e a máquina sem memória. Falta rodar até o fim: `BASE=http://127.0.0.1:<porta> CHROME=…/chrome-headless-shell NODE_PATH=/tmp/pw/node_modules AXE=/tmp/pw/node_modules/axe-core/axe.min.js node scripts/ux/checar-ci.mjs <pasta>` |
 | Peso | `styles.css` minificado+gzip 4.208 → 4.232 B (+24 B); primeira tela 237,16 KB gzip (teto 240) |
 
 **Como o medidor funciona.** Servidor falso (`RPG_LLM_FAKE=1`, banco em `tmp-testes/f3styles/`, porta **8813**:
