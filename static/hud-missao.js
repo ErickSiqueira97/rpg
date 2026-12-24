@@ -455,7 +455,7 @@
     const p = (t) => el("p", { texto: t });
     window.rpgFolha.abrir({ titulo: "Ajuda da missão", corpo: [
       p("No alto ficam só a sua vida (PV) e a sua experiência (XP). Toque nas barras para ver os números exatos."),
-      p("Escreva o que o herói faz ou toque numa sugestão. Se houver risco, o motor decide o teste e rola o d20; o narrador conta o que aconteceu."),
+      p("Escreva o que o herói faz ou toque numa sugestão. Se houver risco, o Mestre decide o teste, rola o d20 e conta o que aconteceu."),
       p("Em combate, a faixa logo abaixo mostra o alvo, quem age agora e os próximos. Os PE ficam junto das ações."),
       p("O ⋯ guarda a ficha, o inventário, a Árvore, o diário e as preferências. Voltar à Guilda não abandona: a missão fica salva."),
     ] });

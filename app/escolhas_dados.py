@@ -8,7 +8,7 @@ Campos de cada opção:
 - palavras: trechos (sem acento, minúsculos) que reconhecem a escolha no texto livre do jogador.
 - diario: o fato que vai ao Diário; eco: a linha da tela de recompensas, depois de "Porque você ".
 - efeito: o que o motor muda. pista (texto que entra nas pistas), chefe (fração da vida do chefe que ele perde
-  antes da luta), vida (PV gastos agora, nunca abaixo de 1), runas (Runas a mais na conclusão, no máximo 15) e
+  antes da luta; negativa, a fração que ele ganha: chega mais forte, inteiro), vida (PV gastos agora, nunca abaixo de 1), runas (Runas a mais na conclusão, no máximo 15) e
   pistaDoAtor ((ator, pista): a pista de um NPC da missão, com o peso dela no marco dele; app/engine/npcs.py).
 
 Nada de poder à venda: o efeito vem da escolha jogada, e as Runas são as mesmas que a missão já paga.

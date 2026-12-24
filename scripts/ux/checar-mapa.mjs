@@ -25,7 +25,7 @@ const semear = (nome) => JSON.parse(execFileSync(process.env.PYTHON || "python",
   { env: { ...process.env, DATABASE_PATH: process.env.DATABASE_PATH || "/tmp/rpg-ci.sqlite" } }).toString());
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
-const TELAS = [[360, 640], [412, 892], [1366, 768]];
+const TELAS = [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]];
 
 // Medidas dentro da página, para um mapa (raiz = o contêiner .mp).
 function medir(raiz) {
@@ -135,8 +135,8 @@ for (const [w, h] of TELAS) {
     ok(enq && enq.vistaInteira, `${tag}: "Enquadrar" volta à carta inteira (${enq?.vista.map(Math.round).join(" ")})`);
     await p.click(".mp-tela-fechar"); await p.waitForTimeout(400);
 
-    // Computador: o mapa embutido na aba Missão.
-    if (!celular) {
+    // De 960 px para cima: o mapa embutido na aba Missão (no tablet em pé o painel mora na folha, fechada aqui).
+    if (w >= 960) {
       await p.evaluate(() => document.querySelector("#missao-mapa").scrollIntoView({ block: "center" }));
       await p.waitForTimeout(300);
       const e = await p.evaluate(medir, "#missao-mapa.mp");

@@ -118,7 +118,10 @@ test("a imagem do herói é uma só: atualizar redesenha todas as figuras daquel
   R.mostrar(lista, null, { ...CTX, personagemId: "h1" });
   R.mostrar(ficha, null, { ...CTX, personagemId: "h1", nivel: 3 });
   R.mostrar(outro, null, { ...CTX, personagemId: "h2" });
+  const avisos = [];
+  document.addEventListener("rpg-retrato", (e) => avisos.push(e.detail));
   R.atualizar("h1", { tipo: "upload", url: "/api/retratos/novo.jpg" });
+  assert.deepEqual(avisos, [{ personagemId: "h1", retrato: { tipo: "upload", url: "/api/retratos/novo.jpg" } }], "o centro da Árvore é avisado");
   const usa = (fig) => fig.querySelectorAll("image").some((i) => i.getAttribute("href") === "/api/retratos/novo.jpg");
   assert.ok(usa(lista) && usa(ficha), "lista e ficha mostram a foto nova");
   assert.ok(!usa(outro), "outro herói não muda");

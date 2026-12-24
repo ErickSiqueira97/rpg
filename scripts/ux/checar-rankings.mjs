@@ -4,6 +4,7 @@
 //   - houver <select> ou <table> no painel, ou palavra da divisão antiga (Bronze, gemas);
 //   - a minha linha, fora da tela, não ficar presa no pé da lista (e não sumir quando aparece);
 //   - o perfil público ou Minha vitrine não abrirem, ou a prévia da vitrine não mudar ao tocar num banner;
+//   - Minha vitrine, rolada até o fim e fechada, não reabrir no topo;
 //   - a casa do Recruta e da Guilda ser aqui (decisão do Erick, 21/12 22:04): Minha posição com o progresso
 //     da liga (Fragmentos x/y), o bloco da Guilda com a situação do herói e o "Pedir reavaliação" funcionando
 //     de ponta a ponta quando a Balança libera (e ausente quando não libera).
@@ -104,6 +105,30 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
   await p.screenshot({ path: `${out}/painel-${tag}.png` });
 
+  const paleta = await p.locator("#tela-rankings").evaluate((painel) => {
+    const estilo = getComputedStyle(painel);
+    const cores = ["--papel-fundo", "--papel", "--tinta", "--tinta-suave", "--ouro", "--rk-ouro-escuro", "--filete"];
+    return cores.map((nome) => estilo.getPropertyValue(nome).trim().toLowerCase()).join(" ");
+  });
+  ok(paleta === "#1b140d #241b12 #ecdfc4 #d4bb98 #cfa94a #a8822a #7d6247", tag + ": paleta oficial " + paleta);
+  await p.locator('.rk-recortes [aria-haspopup="dialog"]').first().click();
+  const folha = p.locator("dialog.rk-folha[open]");
+  await folha.waitFor();
+  const medidas = await folha.evaluate((d) => {
+    const estilo = getComputedStyle(d);
+    const botoes = [...d.querySelectorAll(".rk-pilula")];
+    return {
+      cabe: d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().bottom <= innerHeight + 1,
+      raio: estilo.borderTopLeftRadius, lado: estilo.paddingLeft,
+      titulo: getComputedStyle(d.querySelector("h2")).fontSize,
+      botoes: botoes.length > 0 && botoes.every((b) => b.offsetHeight >= 44 && getComputedStyle(b).borderRadius === "8px"),
+    };
+  });
+  ok(medidas.cabe && (w > 640 || (medidas.raio === "8px" && medidas.lado === "16px" &&
+    medidas.titulo === "20px" && medidas.botoes)), tag + ": folha de recortes " + JSON.stringify(medidas));
+  await p.screenshot({ path: `${out}/folha-${tag}.png` });
+  await folha.locator(".fechar-x").click();
+
   // Nível: a minha linha é a última; fora da tela, fica presa no pé.
   await p.evaluate(() => document.querySelector("#rk-aba-nivel").click()); await p.waitForTimeout(700);
   await p.evaluate(() => document.querySelector(".rk-lista-cabeca").scrollIntoView()); await p.waitForTimeout(500);
@@ -165,6 +190,13 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     `${tag}: Minha vitrine com a foto e 7 encaixes; bloqueados com selo curto e sem preço`);
   ok(vitrine.foto && vitrine.galeria >= 10, `${tag}: "Foto de perfil" é a primeira seção, aberta, com a galeria do jogo (${vitrine.galeria})`);
   await p.screenshot({ path: `${out}/vitrine-${tag}.png` });
+  // Rolada até o fim, fechada no × e reaberta, a folha começa no topo (o <dialog> é o mesmo de uma abertura para a outra).
+  const noFim = await p.evaluate(() => { const d = document.querySelector("dialog.rk-vitrine[open]"); d.scrollTop = d.scrollHeight; return Math.round(d.scrollTop); });
+  await p.click("dialog.rk-vitrine[open] .fechar-x"); await p.waitForFunction(() => !document.querySelector("dialog[open]"));
+  await p.evaluate(() => window.rpgRankings.abrirVitrine());
+  await p.waitForSelector("dialog.rk-vitrine[open] .rk-vitrine-previa"); await p.waitForTimeout(400);
+  const reaberta = await p.evaluate(() => Math.round(document.querySelector("dialog.rk-vitrine[open]").scrollTop));
+  ok(noFim > 0 && reaberta === 0, `${tag}: Minha vitrine reabre no topo (rolou até ${noFim}, reabriu em ${reaberta})`);
   const toques = await p.evaluate(() => {
     const d = document.querySelector("dialog.rk-vitrine[open]");
     const trava = d.querySelector(".rk-opcao-bloqueada");
@@ -185,7 +217,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   const enviada = await p.evaluate(() => !!document.querySelector("dialog.rk-vitrine[open] .rk-foto-atual image[href*='/api/retratos/']"));
   ok(recorte && enviada, `${tag}: foto enviada pelo recorte em círculo e já na prévia`);
   // Aparência em abas: cada parte cabe sem virar lista comprida, o painel fica centrado no celular e
-  // "Estilo dos Rankings" troca entre o roxo e dourado e o pergaminho clássico.
+  // "Estilo dos Rankings" troca entre o ouro e café e o pergaminho clássico.
   await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
   await p.evaluate(() => { document.querySelector("#menu-conta").open = true; document.querySelector("#menu-aparencia").click(); }); await p.waitForTimeout(300);
   const ap = {};
@@ -204,7 +236,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   const classico = await p.evaluate(fundoDe);
   await p.click('#rk-paleta + .chips-escolha [data-valor="liga"]'); await p.waitForTimeout(100);
   const liga = await p.evaluate(fundoDe);
-  ok(classico === "none" && liga.includes("gradient"), `${tag}: "Estilo dos Rankings" troca entre clássico e roxo e dourado`);
+  ok(classico === "none" && liga.includes("gradient"), `${tag}: "Estilo dos Rankings" troca entre clássico e ouro e café`);
   await p.evaluate(() => { document.querySelector("details.aparencia").open = false; });
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();

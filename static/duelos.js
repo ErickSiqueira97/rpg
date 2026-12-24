@@ -140,14 +140,14 @@
     vez.forEach((d) => {
       const ele = d.lutadores.find((f) => !f.voce) || {};
       lista.append(itemPendencia(
-        "Sua vez no duelo contra " + (ele.usuario || "?") + (ele.nome ? " (" + ele.nome + ")" : "") + " · prazo " + quando(d.prazo),
+        "Sua vez no duelo contra " + (ele.nome || "um herói") + " · prazo " + quando(d.prazo),
         "Jogar", () => { $("#avisos").open = false; abrir(d.id).catch((e) => say(e.message)); }, true,
       ));
     });
     convites.forEach((d) => {
       const ele = d.lutadores.find((f) => !f.voce) || {};
       lista.append(itemPendencia(
-        (ele.usuario || "Alguém") + " desafiou você para um duelo · responda até " + quando(d.prazo),
+        (ele.nome || "Um herói") + " desafiou você para um duelo · responda até " + quando(d.prazo),
         "Ver convite", irPara("duelos"), true,
       ));
     });
@@ -189,14 +189,14 @@
       const botao = $(sel);
       if (!botao) return;
       botao.dataset.pendente = urgentes ? String(urgentes) : "";
-      botao.setAttribute("aria-label", urgentes ? "Início, " + urgentes + " duelo(s) esperando você" : "Início");
+      botao.setAttribute("aria-label", urgentes ? "Início, " + urgentes + (urgentes === 1 ? " duelo esperando" : " duelos esperando") + " você" : "Início");
     });
   }
 
   // Aba Aventuras: mesa esperando você (convite ou a sua vez) é ação sua e mostra o número; sem isso, só o ponto.
   function contarAventurasNaAba() {
     const mesas = Number((document.querySelector('[data-contador="grupo"]') || {}).textContent || 0) || 0;
-    contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + " mesa(s) esperando você" : sagasLobby.length + " em andamento");
+    contador("aventuras", mesas || sagasLobby.length, mesas ? mesas + (mesas === 1 ? " mesa esperando" : " mesas esperando") + " você" : sagasLobby.length + " em andamento");
     if (mesas) document.querySelector('[data-contador="aventuras"]').dataset.urgente = "true";
   }
 
@@ -245,14 +245,16 @@
     li.dataset.estado = d.estado;
     if (d.suaVez || d.aguardandoAceite) li.dataset.atencao = "true";
     const titulo = el("p", { className: "duelo-oponente" });
-    const nomeOponente = el("button", { type: "button", className: "link", textContent: ele.usuario || "?" });
+    // Auditoria de UX (A10): o oponente pelo nome do herói ("Amistoso contra Taro"), sem o login entre parênteses.
+    // O toque ainda abre o perfil da conta; só o texto deixa de mostrar o identificador.
+    const nomeOponente = el("button", { type: "button", className: "link", textContent: ele.nome || "um herói" });
+    nomeOponente.setAttribute("aria-label", "Ver o perfil de " + (ele.nome || "quem desafia"));
     nomeOponente.addEventListener("click", () => perfil(ele.usuario));
     titulo.append((d.tipo === "ranqueado" ? "Ranqueado contra " : "Amistoso contra "), nomeOponente);
-    if (ele.nome) titulo.append(" (" + ele.nome + ")");
     const estado = el("p", { className: "duelo-estado" });
     if (d.estado === "convite" && d.aguardandoAceite) estado.textContent = "Convite para você · responde até " + quando(d.prazo);
-    else if (d.estado === "convite") estado.textContent = "Aguardando " + ele.usuario + " aceitar · até " + quando(d.prazo);
-    else if (d.estado === "ativo") estado.textContent = (d.suaVez ? "Sua vez! " : "Vez de " + ele.usuario + " · ") + "prazo " + quando(d.prazo) + " · rodada " + d.rodada;
+    else if (d.estado === "convite") estado.textContent = "Aguardando " + (ele.nome || "o oponente") + " aceitar · até " + quando(d.prazo);
+    else if (d.estado === "ativo") estado.textContent = (d.suaVez ? "Sua vez! " : (ele.nome ? "Vez de " + ele.nome : "Vez do oponente") + " · ") + "prazo " + quando(d.prazo) + " · rodada " + d.rodada;
     else if (d.estado === "encerrado") estado.textContent = (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
     else estado.textContent = { recusado: "Recusado", cancelado: "Cancelado", expirado: "Convite expirou" }[d.estado] || d.estado;
     if (eu.nome && d.estado === "ativo") estado.textContent += " · " + eu.nome + " " + eu.vida + "/" + eu.vidaMax + " PV";
@@ -327,7 +329,7 @@
       // Fase 1d: duelo ranqueado com a sua ficha real; a fila começa com ±1 nível e abre com a espera.
       const n = r.janelaNivel;
       estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido"
-        + (n == null ? "." : n >= 20 ? ", de qualquer nível." : ", até " + n + " nível(is) de diferença (abre com a espera).");
+        + (n == null ? "." : n >= 20 ? ", de qualquer nível." : ", até " + n + (n === 1 ? " nível" : " níveis") + " de diferença (abre com a espera).");
     } else {
       estado.textContent = "Fora da fila de duelo ranqueado.";
     }
@@ -392,7 +394,10 @@
     return telaCarregando;
   }
   async function abrir(id) {
-    await carregarTela();
+    // Mesma tela de carregamento da missão (static/carregando.js) enquanto a tela do duelo baixa; o estado do duelo
+    // é acompanhado lá dentro (duelo-tela.js), só até ele chegar: a apresentação dos dados fica à vista.
+    const baixando = carregarTela();
+    await (window.rpgCarregando ? window.rpgCarregando.durante(baixando) : baixando);
     return window.rpgDueloTela.abrir(id);
   }
 

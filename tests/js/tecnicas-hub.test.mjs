@@ -14,7 +14,7 @@ const regraAtaque = { atributo: "intelecto", atributoNome: "Intelecto", mod: 3, 
 function tecnica(extra) {
   return Object.assign({
     id: "grimorio_raio_gelo", nome: "Raio de Gelo", via: "grimorio", viaNome: "Grimório", circulo: 1, modo: "ataque", modoNome: "Ataque",
-    dano: "frio", fonte: "via", efeito: "3d6 + mod de dano frio (ataque contra a CA)", custo: "2 PE", estado: "aprendida", requisito: "",
+    dano: "frio", fonte: "via", efeito: "dano de frio: 3d6 + bônus (ataque contra a defesa)", custo: "2 PE", estado: "aprendida", requisito: "",
     raridade: "incomum", raridadeNome: "Incomum", naipe: "espadas", tipo: "Ataque", tempo: "Ação", custoPe: 2, alcance: null,
     arte: { url: "/static/img/tecnicas/grimorio-raio-gelo", provisorio: "espada", todo: false }, situacao: "feito", nivelLiberado: null,
     regra: regraAtaque, descricao: "",
@@ -67,7 +67,7 @@ test("imagem que falha vira o ícone provisório", () => {
 
 test("quadro de regra usa os números do motor (bônus, dados, média)", () => {
   const q = quadroRegra(tecnica());
-  assert.match(texto(q), /Ataque: d20 \+5 \(Intelecto \+3, proficiência \+2\) contra a CA\./);
+  assert.match(texto(q), /Ataque: d20 \+5 \(Intelecto \+3, proficiência \+2\) contra a defesa\./);
   assert.match(texto(q), /Acerto: 3d6 \+3 de dano frio/);
   assert.match(texto(q), /média 13/);
   assert.equal(q.querySelectorAll("span.tec-dado").length, 4); // d20 + 3 d6

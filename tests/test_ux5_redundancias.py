@@ -77,4 +77,7 @@ def test_heroi_escolhido_marcado_so_pela_borda():
     for seletor in (".card-personagem.selecionado .ficha-nome::after", ".card-personagem.selecionado h3::after",
                     ".card-personagem.selecionado .ficha-nome::before", ".card-personagem.selecionado h3::before"):
         assert seletor not in css, seletor
-    assert "#lobby .card-personagem.selecionado { border-color: var(--ouro);" in css
+    # F4e (decisão do Erick, 23/12): a borda passa de ouro com halo a filete carmim, sem brilho em volta.
+    regra = "#lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }"
+    assert regra in css
+    assert css.count("#lobby .card-personagem.selecionado {") == 1, "outra regra pode trazer o halo de volta"

@@ -135,8 +135,14 @@ def test_linha_de_nivel_mostra_o_ganho_de_pv_e_a_regra():
     antes = {"nivel": 1, "vidaMax": 9, "classeId": "sombra"}
     depois = {"nivel": 2, "vidaMax": 15, "classeId": "sombra"}
     linha = linha_de_nivel(antes, depois)
-    assert "Nível 2" in linha and "9 → 15" in linha and "+6" in linha and "valor fixo" in linha
+    assert "Nível 2" in linha and "9 → 15" in linha and "+6" in linha and "d8 de vida" in linha
     assert linha_de_nivel(depois, depois) == ""
+    # 23/12: o PV do nível novo espera a rolagem do jogador; a linha chama para o dado em vez de inventar o ganho.
+    pendente = {**depois, "vidaMax": 9, "vidaPendente": [2]}
+    linha = linha_de_nivel(antes, pendente)
+    assert "Nível 2" in linha and "Role o d8" in linha and "PV máximo e no atual" in linha
+    dois = {**pendente, "nivel": 3, "vidaPendente": [2, 3]}
+    assert "Níveis 2 a 3" in linha_de_nivel(antes, dois) and "2 vezes, uma por nível" in linha_de_nivel(antes, dois)
 
 
 # --------------------------------------------------------------------------- bug 13: repetir a abertura

@@ -43,6 +43,11 @@
   }
   raiz.setAttribute("data-theme", temaSalvo() || temaDoSistema());
 
+  // Tela de carregamento na abertura (static/carregando.js): com sessão salva, o app vai buscar o jogador, os heróis e o
+  // saguão antes da primeira tela útil. A marca liga o fundo escuro do #carregando desde a primeira pintura, para o
+  // login não piscar; o dado e a frase só surgem depois de 300 ms (CSS). Sem sessão, o login já é a tela útil.
+  if (ler("sessao") || ler("token")) raiz.setAttribute("data-abrindo", "");
+
   function aplicarTinta(tinta) {
     var valor = TINTAS.indexOf(tinta) >= 0 ? tinta : "sepia";
     raiz.setAttribute("data-tinta", valor);
@@ -53,8 +58,8 @@
   }
   aplicarTinta(ler(CHAVE_TINTA));
 
-  // Estilo dos Rankings (Aparência > Visual): "liga" (roxo e dourado, o padrão) ou "classica" (pergaminho).
-  // O rankings.css só aplica a paleta roxa quando o <html> não tem data-rk-paleta="classica".
+  // Estilo dos Rankings (Aparência > Visual): "liga" (ouro e café, o padrão) ou "classica" (pergaminho).
+  // O rankings.css só aplica a paleta da liga quando o <html> não tem data-rk-paleta="classica".
   var CHAVE_PALETA = "rpg-paleta-rankings";
   var PALETAS = ["liga", "classica"];
   function aplicarPaleta(paleta) {

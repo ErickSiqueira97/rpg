@@ -59,6 +59,8 @@
     d.querySelector(".folha-baixo-corpo").replaceChildren(...(o.corpo || []).filter(Boolean));
     aoFecharAtual = o.aoFechar || null;
     d.showModal();
+    // O <dialog> é um só e guarda a rolagem da abertura anterior. Zera depois do showModal: fechado, o zero não pega.
+    d.scrollTop = 0;
     d.querySelector(".fechar-x").focus();
     return d;
   }

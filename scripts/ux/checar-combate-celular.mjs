@@ -18,7 +18,7 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const BANCO = process.env.DATABASE_PATH || "/tmp/rpg-ci.sqlite";
 const out = process.argv[2] || "/tmp/combate-celular";
-const TAMANHOS = [[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [1366, 768], [1440, 900]];
+const TAMANHOS = [[320, 568], [360, 640], [360, 740], [390, 844], [412, 892], [768, 1024], [1024, 768], [1366, 768], [1440, 900]];
 const TECLADO = 0.45; // o teclado do celular cobre ~45% da altura
 fs.mkdirSync(out, { recursive: true });
 let falhas = 0;

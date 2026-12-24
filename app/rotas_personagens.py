@@ -16,6 +16,7 @@ from app import achado_epico, guilda
 from app.plans import (
     character_limit_message,
 )
+from app.engine import habilidades
 from app.engine.equipment import entregar_pocao_inicial, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
     apply_asi,
@@ -283,6 +284,90 @@ def _rota_subir(app, c) -> None:
         return _public_character(character, store)
 
 
+def aplicar_vida_nas_missoes(store, user_id: str, character_id: str, ganho: int, vida_max: int) -> list[dict]:
+    """O ganho do dado de vida entra também no PV atual de cada missão solo do herói (sem passar do novo máximo).
+
+    Herói caído (0 PV) não levanta com o nível; duelo e treino usam PV nivelado e ficam de fora."""
+    mudou: list[dict] = []
+    for saga in store.list_sagas(user_id):
+        if saga.get("personagemId") != character_id or saga.get("vida") is None:
+            continue
+        antes: dict = {}
+
+        def somar(world: dict) -> dict:
+            if world.get("pvp") or world.get("treino") or world.get("vida") is None:
+                return {"ok": False}
+            vida = int(world.get("vida") or 0)
+            if vida <= 0:
+                return {"ok": False}
+            antes.update(vida=vida)
+            world["vidaMax"] = vida_max
+            world["vida"] = min(vida_max, vida + ganho)
+            return {"ok": True}
+
+        resultado, world = store.mutate_saga_world(user_id, saga["id"], somar)
+        if resultado.get("ok") and world is not None:
+            mudou.append({"sagaId": saga["id"], "vidaAntes": antes["vida"], "vida": world["vida"], "vidaMax": vida_max})
+    return mudou + _aplicar_vida_na_mesa(store, user_id, character_id, ganho, vida_max)
+
+
+def _aplicar_vida_na_mesa(store, user_id: str, character_id: str, ganho: int, vida_max: int) -> list[dict]:
+    """Mesa em grupo ativa com este herói: os números dele ficam em mundo["grupo"]["herois"][user_id]."""
+    import json
+
+    mudou: list[dict] = []
+    with store.transaction() as db:
+        linhas = db.execute(
+            "SELECT g.id, g.world_json FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id "
+            "WHERE m.user_id = ? AND m.character_id = ? AND m.state = 'aceito' AND g.state = 'ativo'",
+            (user_id, character_id)).fetchall()
+        for linha in linhas:
+            mundo = json.loads(linha["world_json"] or "{}")
+            heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user_id)
+            if not isinstance(heroi, dict) or heroi.get("vida") is None or int(heroi.get("vida") or 0) <= 0:
+                continue
+            antes = int(heroi["vida"])
+            heroi["vidaMax"] = vida_max
+            heroi["vida"] = min(vida_max, antes + ganho)
+            db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo, ensure_ascii=False), linha["id"]))
+            mudou.append({"grupoId": linha["id"], "vidaAntes": antes, "vida": heroi["vida"], "vidaMax": vida_max})
+    return mudou
+
+
+def _rota_vida_nivel(app, c) -> None:
+    store = c.store
+
+    @app.post("/api/personagens/{character_id}/vida-nivel")
+    async def vida_nivel(character_id: str, request: Request):
+        """Pedido do Erick (23/12): o jogador rola o dado de vida de um nível ganho. Um nível por chamada, o menor
+        pendente; o ganho entra no PV máximo e no atual. Sem pendência, responde com a ficha e rolagem nula."""
+        from app.engine.sheet import rolar_vida_pendente
+
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        # O Vigor da ficha, sem item (a mesma regra do PV máximo: item não conta).
+        vigor = int((character.attributes or {}).get("vigor") or 10)
+        rolagem: dict = {}
+
+        def rolar(sheet: dict, _satchel: dict) -> dict:
+            novo, saida = rolar_vida_pendente(sheet, vigor, character_id)
+            if saida is None:
+                return {"ok": False}
+            rolagem.update(saida)
+            sheet.clear()
+            sheet.update(novo)
+            return {"ok": True}
+
+        store.mutate_character(user.id, character_id, rolar)
+        missoes = aplicar_vida_nas_missoes(store, user.id, character_id, rolagem["ganho"], rolagem["vidaMax"]) if rolagem else []
+        character = store.get_character(user.id, character_id)
+        return {"ok": True, "rolagem": rolagem or None, "missoes": missoes, "personagem": _public_character(character, store)}
+
+
 def _rota_rito(app, c) -> None:
     store = c.store
     @app.post("/api/personagens/{character_id}/rito")
@@ -334,6 +419,12 @@ def _rota_respec(app, c) -> None:
                     "arquetipoKit", "kitPoderesRecebido", "recompensasPoder"):
             if key in old_sheet:
                 sheet[key] = old_sheet[key]
+        # Dado de vida (23/12): o nível que espera a rolagem continua esperando; a face rolada só vale na mesma
+        # classe (outro dado de vida, a conta volta para a média nesses níveis).
+        if old_sheet.get("vidaPendente"):
+            sheet["vidaPendente"] = list(old_sheet["vidaPendente"])
+        if old_sheet.get("vidaRolada") and old_sheet.get("classeId") == sheet.get("classeId"):
+            sheet["vidaRolada"] = dict(old_sheet["vidaRolada"])
         sheet["respecGratis"] = False
         sheet = apply_sheet_traits(sheet, attributes)
         character.origin = origin[:80]
@@ -662,7 +753,8 @@ def _rota_descartar_na_cidade(app, c) -> None:
 def _payload_tecnicas(c, user_id: str, character_id: str) -> dict:
     store = c.store
     character = store.get_character(user_id, character_id)
-    return estado_tecnicas(character.sheet or {}, character.attributes)
+    # Os dons do herói (habilidades sem PE) vão junto: a lista do painel Técnicas da missão os mostra (item 9 do QA).
+    return {**estado_tecnicas(character.sheet or {}, character.attributes), "dons": habilidades.publicas(character.sheet or {})}
 
 
 def _rota_tecnicas(app, c) -> None:
@@ -828,6 +920,7 @@ def instalar(app, c) -> None:
     _rota_trocar_corpo(app, c)
     _rota_retrato_arquivo(app, c)
     _rota_subir(app, c)
+    _rota_vida_nivel(app, c)
     _rota_rito(app, c)
     _rota_respec(app, c)
     _rota_listar_personagens(app, c)

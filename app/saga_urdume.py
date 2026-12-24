@@ -111,7 +111,7 @@ ENTRADA_ATO_1 = (
         {"tipo": "nota", "texto": "O protagonista conteve a Desfiadora no Nó: os vultos de linha solta da planície o reconhecem e ficam olhando para ele."},
     )},
     {"se": {"outraSaga": (_CICATRIZ, "desfiadora_destruida")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista já viu a Desfiadora se desmanchar no Nó: a linha dos vultos da planície é do mesmo tipo, só que mais fraca."},
+        {"tipo": "pista", "texto": "Você já viu a Desfiadora se desmanchar no Nó: a linha dos vultos da planície é do mesmo tipo, só que mais fraca."},
     )},
 )
 
@@ -122,7 +122,7 @@ MARCAS_ATO_1 = (
     {"id": "bento_contado_a_dalia", "descricao": "Dália soube que o irmão puxou a fileira.", "grupoExclusivo": "aprendiz",
      "texto": r"\b(cont\w*|revel\w*|mostr\w*|fal\w*)\b.{0,40}\b(dalia|irma)\b",
      "relacoes": {"dalia": 1, "bento": -1}},
-    {"id": "bento_acobertado", "descricao": "O protagonista guardou o segredo de Bento.", "grupoExclusivo": "aprendiz",
+    {"id": "bento_acobertado", "descricao": "Você guardou o segredo de Bento.", "grupoExclusivo": "aprendiz",
      "texto": r"\b(proteg\w*|acobert\w*|guard\w* (o )?segredo|nao cont\w*|deix\w*|poup\w*)\b",
      "relacoes": {"bento": 2}},
     {"id": "bento_exposto", "descricao": "Bento foi reconhecido como quem puxou a fileira.", "atorRevelado": "bento"},
@@ -216,7 +216,7 @@ MARCAS_ATO_2 = (
     {"id": "fio_devolvido", "descricao": "O fio de nome foi devolvido aos Desfiados.", "grupoExclusivo": "fio",
      "texto": r"\b(devolv\w*|solt\w*|d(ei|ou))\b.{0,40}\b(desfiad\w*|vulto\w*|planicie)\b",
      "reputacao": {"desfiados": 1}},
-    {"id": "fio_com_protagonista", "descricao": "O protagonista guardou o fio de nome.", "grupoExclusivo": "fio",
+    {"id": "fio_com_protagonista", "descricao": "Você guardou o fio de nome.", "grupoExclusivo": "fio",
      "objeto": ("fio_de_nome", ("protagonista",)), "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo)\b"},
     {"id": "sargento_exposto", "descricao": "O sargento foi descoberto conversando com o pai desfiado.", "atorRevelado": "sargento"},
 )
@@ -283,14 +283,14 @@ ATO_3 = MissionScript(
 
 ENTRADA_ATO_3 = (
     {"se": {"marca": "novelo_desenrolado"}, "efeitos": (
-        {"tipo": "pista", "texto": "Desenrolado, o Novelo deixou um caminho na planície: os Desfiados soltos seguem o protagonista até o portão, sem atacar."},
+        {"tipo": "pista", "texto": "Desenrolado, o Novelo deixou um caminho na planície: os Desfiados soltos seguem você até o portão, sem atacar."},
     )},
     {"se": {"marca": "novelo_destruido"}, "efeitos": (
         {"tipo": "escalar", "inimigo": "sentinela_fio_duro", "vida": 4, "ataque": 0,
          "nota": "Com o Novelo destruído, as Tecelãs confiam na força: a Sentinela de Fio-Duro foi reforçada."},
     )},
     {"se": {"marca": "fio_com_protagonista"}, "efeitos": (
-        {"tipo": "pista", "texto": "O nome bordado no fio que o protagonista guardou é 'Teodoro Linho'."},
+        {"tipo": "pista", "texto": "O nome bordado no fio que você guardou é 'Teodoro Linho'."},
     )},
     {"se": {"marca": "fio_com_dalia"}, "efeitos": (
         {"tipo": "elenco", "id": "dalia", "nota": "veio ao portão com o fio de nome enrolado no pulso"},
@@ -408,7 +408,7 @@ MARCAS_ATO_4 = (
      "reputacao": {"guarda_muralha": 1}, "relacoes": {"rufino": 1}},
     {"id": "rol_queimado", "descricao": "O Livro dos Anos foi queimado.", "grupoExclusivo": "rol",
      "texto": r"\b(queim\w*|destr[uo]\w*|rasg\w*)\b", "reputacao": {"tecelas": -1}, "relacoes": {"urraca": -1}},
-    {"id": "rol_com_protagonista", "descricao": "O protagonista guardou o Livro dos Anos.", "grupoExclusivo": "rol",
+    {"id": "rol_com_protagonista", "descricao": "Você guardou o Livro dos Anos.", "grupoExclusivo": "rol",
      "objeto": ("rol", ("protagonista",)), "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo)\b"},
     {"id": "guardia_parada", "descricao": "A Guardiã do Livro foi superada sem ser destruída.", "inimigoSuperado": "guardia_do_livro"},
     {"id": "guardia_destruida", "descricao": "A Guardiã do Livro foi destruída.", "inimigoCaido": "guardia_do_livro"},
@@ -478,7 +478,7 @@ ENTRADA_ATO_5 = (
         {"tipo": "nota", "texto": "A cidade sabe do Livro dos Anos: moradores sobem na muralha para impedir as Tecelãs, e a Guarda não sabe de que lado ficar."},
     )},
     {"se": {"marca": "rol_com_protagonista"}, "efeitos": (
-        {"tipo": "pista", "texto": "No Livro dos Anos que o protagonista guardou está escrito quantos anos o Capitão Rufino recebeu, e em que dia."},
+        {"tipo": "pista", "texto": "No Livro dos Anos que você guardou está escrito quantos anos o Capitão Rufino recebeu, e em que dia."},
     )},
     {"se": {"marca": "rol_com_guarda"}, "efeitos": (
         {"tipo": "nota", "texto": "O Livro dos Anos foi entregue à Guarda e sumiu do quartel na mesma noite: alguém lá dentro trabalha para as Tecelãs."},
@@ -501,7 +501,7 @@ MARCAS_ATO_5 = (
     {"id": "lacada_completa", "descricao": "A Laçada Maior se completou.", "grupoExclusivo": "lacada",
      "texto": r"\b(deix\w* (que )?(se )?complet\w*|complet\w*|termin\w*|ajud\w* as tecelas)\b",
      "reputacao": {"tecelas": 2, "desfiados": -2}, "relacoes": {"urraca": 2, "dalia": -2}},
-    {"id": "dalia_aliada", "descricao": "Dália Cardoso ficou ao lado do protagonista.", "elencoAcompanha": "dalia",
+    {"id": "dalia_aliada", "descricao": "Dália Cardoso ficou ao seu lado.", "elencoAcompanha": "dalia",
      "relacoes": {"dalia": 1}},
     {"id": "tear_emperrado", "descricao": "O Tear de Guerra foi superado sem ser destruído.", "inimigoSuperado": "tear_de_guerra"},
     {"id": "tear_destruido", "descricao": "O Tear de Guerra foi destruído.", "inimigoCaido": "tear_de_guerra"},
@@ -513,7 +513,7 @@ MARCAS_ATO_5 = (
 ATO_6 = MissionScript(
     id="urdume-ato-6",
     kind="saga",
-    title=f"{_TITULO} · Ato 6: O nó sem dungeon",
+    title=f"{_TITULO} · Ato 6: O nó sem masmorra",
     place="Praça do Fuso, no centro de Urdume",
     objective=(
         "No centro de Urdume, onde os três anéis se encontram, chegue à Tecelã-Mor antes que o nó feche e decida o "
@@ -557,7 +557,7 @@ ENTRADA_ATO_6 = (
         {"tipo": "escalar", "inimigo": "urraca_enovelada", "vida": 6, "ataque": 0,
          "nota": _ESCALA + "o Nó Primordial que o protagonista destruiu deixou o Véu frouxo, e o nó de Urdume prende mais fácil."},)},
     {"se": {"outraSaga": (_CICATRIZ, "no_estabilizado")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista já reforçou um Bastidor: o nó de Urdume tem três pontos de apoio, e soltar um deles afrouxa os outros."},
+        {"tipo": "pista", "texto": "Você já reforçou um Bastidor: o nó de Urdume tem três pontos de apoio, e soltar um deles afrouxa os outros."},
     )},
     # Poupar muda o final: quem acolheu Teodoro e não deixou a Laçada se completar pode desamarrar sem luta.
     {"se": {"todas": ({"marca": "teodoro_acolhido"}, {"nenhuma": ({"marca": "lacada_completa"},)})}, "efeitos": (
@@ -627,9 +627,9 @@ URDUME = Saga(
             "A Laçada Maior faria de Urdume uma porta entre os mundos, e a Guarda foi paga para trancar todos dentro.",
             "Os portões de Urdume ficam trancados, e a planície inteira fica em silêncio.",
             ATO_5, marcas=MARCAS_ATO_5, entrada=ENTRADA_ATO_5, elenco=("bento",)),
-        Ato(6, "O nó sem dungeon", "Clímax e decisão moral.",
+        Ato(6, "O nó sem masmorra", "Clímax e decisão moral.",
             "No centro da cidade, os três anéis viraram um nó que bate como um coração.",
-            "Quem assina A. tentou fazer uma segunda ruptura sem dungeon, usando uma cidade inteira.",
+            "Quem assina A. tentou fazer uma segunda ruptura sem masmorra, usando uma cidade inteira.",
             "Urdume sente o destino das muralhas: a planície muda de cor, e uma carta nova fala de uma coroa.",
             ATO_6, marcas=MARCAS_ATO_6, entrada=ENTRADA_ATO_6),
     ),

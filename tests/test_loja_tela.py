@@ -19,8 +19,10 @@ def test_aparencia_so_tem_preferencias_e_nao_vende_nada():
 
 def test_loja_e_uma_janela_com_abas_e_grade():
     janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
-    for trecho in ('id="loja-tab-mesa"', 'id="mesa-filtros"', 'id="mesa-encaixes"', 'id="loja-saldo"', 'id="loja-runas"'):
+    for trecho in ('id="loja-tab-mesa"', 'id="mesa-filtros"', 'id="mesa-encaixes"', 'data-explica="diamantes"', 'id="loja-runas"'):
         assert trecho in janela
+    # Saldo mora só no topo: o cabeçalho da Loja não duplica Diamantes nem Runas (QA do Erick, 23/12).
+    assert 'id="loja-saldo"' not in janela and 'id="loja-saldo-runas"' not in janela
     # Uma loja só: as cinco abas de Runas dividem um painel e a cidade não tem mais lista própria.
     for aba in ("equipamentos", "pocoes", "pergaminhos", "aventura", "servicos"):
         assert f'data-aba="{aba}"' in janela and f'id="loja-tab-{aba}"' in janela
@@ -47,7 +49,7 @@ def test_loja_reaproveita_o_inventario_e_nao_decide_nada():
     assert "static/loja.js" not in HTML and HTML.index("static/inventario.js") < HTML.index("static/app.js")
     app = Path("static/app.js").read_text(encoding="utf-8")
     abrir = app.split("async function abrirLoja(aba) {", 1)[1].split("\n}", 1)[0]
-    assert '"/static/loja.js?v=' in app and abrir.index("await carregarLojaJs()") < abrir.index("renderizarLojaRunas()")
+    assert '"/static/loja.js?v=' in app and abrir.index("await carregando(carregarLojaJs())") < abrir.index("renderizarLojaRunas()")
     # Filtros pedidos: tipo, conjunto, só a classe, busca e ordem; "minha classe" ligado por padrão.
     assert "minhaClasse: true" in LOJA and "vitrine.generos" in LOJA and "vitrine.conjuntos" in LOJA
 
@@ -69,10 +71,12 @@ def test_loja_em_aventura_esconde_abas_de_runas_e_mostra_o_aviso_no_topo():
     assert 'ativarAba("tab-missao")' in corpo
 
 
-def test_moedas_separadas_no_cabecalho_e_grade_com_mostrar_mais():
+def test_ajudas_das_moedas_no_cabecalho_e_grade_com_mostrar_mais():
     janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
-    # UX5-02 (R9): a explicação de cada moeda abre no "?" ao lado do saldo, uma vez só.
-    assert 'data-moeda="diamantes"' in janela and 'data-explica="diamantes"' in janela
-    assert 'data-moeda="runas"' in janela and 'data-explica="runas"' in janela and 'id="loja-explica"' in janela
+    # UX5-02 (R9): a explicação de cada moeda abre no "?" do cabeçalho, uma vez só. O saldo em si
+    # mora só no topo (QA do Erick, 23/12) — sem chip de moeda no cabeçalho da Loja.
+    assert 'data-explica="diamantes"' in janela
+    assert 'data-explica="runas"' in janela and 'id="loja-explica"' in janela
+    assert 'class="loja-moeda-chip"' not in janela
     assert "POR_PAGINA = 24" in LOJA and '"Mostrar mais (' in LOJA and "loja-selo-conjunto" in LOJA
     assert '"details", "loja-ajuda"' not in LOJA and "function explicarMoedas(P, dados)" in LOJA

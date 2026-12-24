@@ -158,7 +158,8 @@ class VotacaoDaMesa:
             return None
         sentados = self._jogando(grupo["id"])
         votos = self._votos_validos(dados, escolha, sentados)
-        nomes = {uid: (u.username if (u := self._usuario(uid)) else "") for uid in sentados}
+        # Auditoria de UX (A10): "Faltam: Mira, Taro." com o herói de cada assento, nunca o login.
+        nomes = {uid: self._nome_na_mesa(grupo["id"], uid) for uid in sentados}
         return {"pergunta": escolha["pergunta"], "opcoes": [{"id": o["id"], "rotulo": o["rotulo"]} for o in escolha["opcoes"]],
                 "votaram": [nomes[uid] for uid in sentados if uid in votos],
                 "faltam": [nomes[uid] for uid in sentados if uid not in votos],

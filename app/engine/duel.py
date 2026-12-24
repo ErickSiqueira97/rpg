@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.frases import plural
 from app.engine.combat import weapon_profile
 from app.engine.effects import atributos_com_itens
 from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
@@ -285,7 +286,7 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
     crit = roll >= crit_min
     if roll == 1 or (not crit and roll + attacker["ataque"] < ac):
         hp = max(0, defender["vida"])
-        return 0, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — errou · {defender['nome']} {previous_hp} → {hp} PV"
+        return 0, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs defesa {ac} — errou · {defender['nome']} {previous_hp} → {hp} PV"
     sides = attacker["dado"]
     # qtdDados: só as criaturas da Caçada (SRD 5.2.1, Etapa 3, scripts/cacada_lutas.py); o herói rola 1 dado.
     qtd = max(1, int(attacker.get("qtdDados") or 1))
@@ -319,7 +320,7 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
     if motivos:
         # Fase 2, item 13: a conta da metade como no motor das missões, "14 → 7 (resistência)".
         damage_roll += f" · {damage_before_half} → {damage} ({', '.join(motivos)})"
-    return damage, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — {kind} · {damage_roll} · {defender['nome']} {previous_hp} → {hp} PV"
+    return damage, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs defesa {ac} — {kind} · {damage_roll} · {defender['nome']} {previous_hp} → {hp} PV"
 
 
 def _oculto_agora(fighter: dict) -> int:
@@ -385,7 +386,7 @@ def _cast_area(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: 
     defender["vida"] -= damage
     _cair_com_1(defender)
     head = (f"✨ {attacker['nome']}: {tecnica['nome']} ({custo}, CD {cd}) 🎲 dano {len(dice)}d6{tecnica['mod']:+d} = {full}, "
-            f"salvaguarda de {ATTR_NAMES.get(salvar, salvar)} para metade")
+            f"resistência de {ATTR_NAMES.get(salvar, salvar)} para metade")
     desfecho = "resiste, metade" if saved else "falha, dano cheio"
     return (f"{head} · {defender['nome']}: 🎲 {save_roll} + {bonus} = {save_total} — {desfecho} · "
             f"{defender['nome']} {previous_hp} → {max(0, defender['vida'])} PV")
@@ -402,7 +403,7 @@ def _cast(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: bool)
     roll = rng.randint(1, 20)
     total = roll + tecnica["ataque"]
     custo = f"-{tecnica['custo']} PE" if tecnica["custo"] else "grátis"
-    head = f"✨ {attacker['nome']}: {tecnica['nome']} ({custo}) 🎲 {roll} + {tecnica['ataque']} = {total} vs CA {ac}"
+    head = f"✨ {attacker['nome']}: {tecnica['nome']} ({custo}) 🎲 {roll} + {tecnica['ataque']} = {total} vs defesa {ac}"
     if roll == 1 or (roll < 20 and total < ac):
         return f"{head} — errou · {defender['nome']} {previous_hp} → {previous_hp} PV"
     dice = [rng.randint(1, 6) for _ in range(tecnica["dados"] * (2 if roll == 20 else 1))]
@@ -446,7 +447,7 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
             if _should_defend(attacker, rounds, last_defended):
                 attacker["defesa"] = True
                 last_defense_round[id(attacker)] = rounds
-                lines.append(f"{attacker['nome']} defende: +2 CA contra ataques até seu próximo turno.")
+                lines.append(f"{attacker['nome']} defende: +2 de defesa contra ataques até seu próximo turno.")
                 continue
             # Sombra: esconde-se num turno e no seguinte ataca com vantagem e golpe oculto (como nas missões).
             if _vale_esconder(attacker):
@@ -483,7 +484,7 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
     return {
         "vencedor": winner,
         "rodadas": rounds,
-        "resultado": f"{outcome} em {rounds} rodadas.",
+        "resultado": f"{outcome} em {plural(rounds, 'rodada', 'rodadas')}.",
         "linhas": lines,
         "vida": max(0, left["vida"]),
         "vidaOponente": max(0, right["vida"]),
