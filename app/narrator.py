@@ -688,7 +688,7 @@ class Narrator:
         from app import escolhas
 
         mundo_resolvido = decisao.resolved.get("mundo") or memory["mundo"]
-        linhas_escolha = escolhas.registrar(mundo_resolvido, texto_acao, abertura=abertura)
+        linhas_escolha = escolhas.registrar(mundo_resolvido, texto_acao, abertura=abertura, resolvido=decisao.resolved)
         if linhas_escolha:
             decisao.resolved["linhas"] = [*(decisao.resolved.get("linhas") or []), *linhas_escolha]
             mundo_resolvido["ultimaLinhas"] = list(decisao.resolved["linhas"])

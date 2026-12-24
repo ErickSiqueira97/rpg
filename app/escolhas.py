@@ -134,11 +134,43 @@ def _aplicar_efeito(world: dict, efeito: dict) -> list[str]:
     return linhas
 
 
-def registrar(world: dict, texto: str, *, abertura: bool = False) -> list[str]:
+def _padrao_do_marco(world: dict, escolha: dict, texto: str, resolvido: dict | None) -> dict | None:
+    """A opção padrão da escolha presa a um marco, quando o jogador vence um teste mirando esse marco sem dizer a
+    saída ("convenço o carregador: rota escolhida"). O marco só se cumpre pela escolha (app/engine/npcs.py,
+    marco_bloqueado); sem isto, quem nunca escreve o gatilho de uma saída fica preso no passo para sempre, e a
+    rotina da escolta não concluía pela API (CI do PR #517). A escolha já precisa ter sido oferecida antes."""
+    padrao, marco = escolha.get("padrao"), escolha.get("marco")
+    if not padrao or not marco or "escolhaOferecida" not in world or not resolvido:
+        return None
+    from app.marco_acao import avanca
+    from app.story_progresso import progresso_do_turno
+
+    progresso = progresso_do_turno(resolvido)
+    if not progresso.get("testes") or not avanca(world, marco, texto, progresso):
+        return None
+    return next((o for o in escolha["opcoes"] if o["id"] == padrao), None)
+
+
+def _gravar(world: dict, escolha: dict, opcao: dict, *, padrao: bool = False) -> list[str]:
+    registro = {"tipo": "consequente", "id": opcao["id"], "rotulo": opcao["rotulo"], "texto": opcao["diario"],
+                "eco": opcao["eco"], "turno": int(world.get("turnosNaMissao") or 0)}
+    if padrao:
+        registro["padrao"] = True  # o motor escolheu a saída padrão: o jogador avançou sem dizer qual
+    world["escolhasFeitas"] = [*(world.get("escolhasFeitas") or []), registro]
+    world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "escolha",
+                                                         "titulo": "Escolha: " + opcao["diario"],
+                                                         "descricao": opcao["diario"]}][-40:]
+    _cumprir_marco(world, escolha)
+    cabeca = "⚖️ Sem uma saída dita, segue a padrão: " if padrao else "⚖️ Escolha feita: "
+    return [cabeca + opcao["diario"], *_aplicar_efeito(world, opcao["efeito"])]
+
+
+def registrar(world: dict, texto: str, *, abertura: bool = False, resolvido: dict | None = None) -> list[str]:
     """Depois da ação: conta o turno, reconhece a escolha feita e devolve as linhas do registro (efeito incluído).
 
     Também oferece a escolha (uma linha) no primeiro turno em que ela abre, para o tempo até a primeira escolha
-    ficar em até 3 turnos (item 18)."""
+    ficar em até 3 turnos (item 18). ``resolvido`` é o resultado do motor neste turno (a rolagem), para a saída
+    padrão da escolha presa a um marco (_padrao_do_marco)."""
     escolha = da_missao(world)
     if escolha is None:
         return []
@@ -147,21 +179,17 @@ def registrar(world: dict, texto: str, *, abertura: bool = False) -> list[str]:
     if aberta(world) is None:
         return []
     opcao = None if abertura else reconhecer(escolha, texto)
-    if opcao is None:
-        if world.get("escolhaOferecida"):
-            return []
-        world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
-        # Auditoria de UX (A03): a pergunta já diz as duas saídas e os botões trazem os rótulos; o antigo
-        # "(proteger tico ou contar a odete)" no fim repetia os botões em minúsculas, nome próprio inclusive.
-        return [f"⚖️ Escolha: {escolha['pergunta']}"]
-    registro = {"tipo": "consequente", "id": opcao["id"], "rotulo": opcao["rotulo"], "texto": opcao["diario"],
-                "eco": opcao["eco"], "turno": int(world.get("turnosNaMissao") or 0)}
-    world["escolhasFeitas"] = [*(world.get("escolhasFeitas") or []), registro]
-    world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "escolha",
-                                                         "titulo": "Escolha: " + opcao["diario"],
-                                                         "descricao": opcao["diario"]}][-40:]
-    _cumprir_marco(world, escolha)
-    return [f"⚖️ Escolha feita: {opcao['diario']}", *_aplicar_efeito(world, opcao["efeito"])]
+    if opcao is not None:
+        return _gravar(world, escolha, opcao)
+    padrao = None if abertura else _padrao_do_marco(world, escolha, texto, resolvido)
+    if padrao is not None:
+        return _gravar(world, escolha, padrao, padrao=True)
+    if world.get("escolhaOferecida"):
+        return []
+    world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
+    # Auditoria de UX (A03): a pergunta já diz as duas saídas e os botões trazem os rótulos; o antigo
+    # "(proteger tico ou contar a odete)" no fim repetia os botões em minúsculas, nome próprio inclusive.
+    return [f"⚖️ Escolha: {escolha['pergunta']}"]
 
 
 def eco(world: dict) -> list[str]:

@@ -226,3 +226,42 @@ def test_escolha_credita_uma_vez_em_todas_as_escoltas(rota):
         assert not registrar(world, opcao["texto"])
         assert [m["id"] for m in world["marcosOrdem"]] == ["rotaEscolhida"]
         assert len(world["escolhasFeitas"]) == 1
+
+
+# ---------------------------------------------------------------- saída padrão: avançar na rota sem dizer qual
+def _vencido(world, acao):
+    return {"rolagem": {"tipo": "teste", "resultado": "sucesso"}, "mundo": {**world, "ultimaAcao": acao}}
+
+
+def test_teste_vencido_mirando_a_rota_sem_dizer_qual_segue_a_volta_segura_e_credita_no_diario():
+    """CI do PR #517: o marco rotaEscolhida só vem da escolha; quem avança nele sem escrever "curta" ou "longa"
+    ficava preso no passo para sempre. Com teste vencido mirando o marco, o motor registra a saída padrão."""
+    world = _mundo()
+    registrar(world, "", abertura=True)
+    vida_heroi, bando = world["vida"], _emboscada(world)
+    acao = "Convenço o carregador a me ajudar: rota escolhida."
+    linhas = registrar(world, acao, resolvido=_vencido(world, acao))
+    assert linhas[0].startswith("⚖️ Sem uma saída dita, segue a padrão:")
+    assert world["progressoConclusao"]["rotaEscolhida"] is True
+    feita = [e for e in world["escolhasFeitas"] if e["tipo"] == "consequente"]
+    assert [(e["id"], e.get("padrao")) for e in feita] == [("longa", True)]
+    assert any(e["tipo"] == "escolha" for e in world["eventos"])  # Diário
+    assert world["vida"] == vida_heroi - 4 and bando["vida"] == bando["vidaMax"]  # o preço da longa, rank C
+    assert aberta(world) is None
+
+
+def test_sem_teste_vencido_ou_antes_da_oferta_a_rota_segue_em_aberto():
+    world = _mundo()
+    acao = "Convenço o carregador a me ajudar: rota escolhida."
+    # Antes de oferecida, nada de padrão: o primeiro turno só apresenta a pergunta.
+    assert registrar(world, acao, resolvido=_vencido(world, acao))[0].startswith("⚖️ Escolha:")
+    assert not world["progressoConclusao"].get("rotaEscolhida")
+    # Oferecida, mas sem teste vencido: a escolha espera o jogador.
+    assert registrar(world, acao, resolvido={"rolagem": None, "mundo": world}) == []
+    falhou = {"rolagem": {"tipo": "teste", "resultado": "falha"}, "mundo": world}
+    assert registrar(world, acao, resolvido=falhou) == []
+    assert not world["progressoConclusao"].get("rotaEscolhida") and not world.get("escolhasFeitas")
+    # Teste vencido com outra coisa (a decisão da carga) não escolhe a rota.
+    outra = "Abro a carga para ver o que levo."
+    assert registrar(world, outra, resolvido=_vencido(world, outra)) == []
+    assert not world["progressoConclusao"].get("rotaEscolhida")
