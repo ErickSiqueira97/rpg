@@ -354,3 +354,20 @@ def test_regressao_mundo_salvo_com_npc_na_regiao_inteira_se_conserta():
     # Um NPC que ficou num ponto específico continua ausente (a regra do teste B segue valendo).
     world["npcs"].append({"nome": "Guarda Bento", "local": "cais leste", "presente": False})
     assert alcance_dialogo(world, "Falo com Guarda Bento") == ["Guarda Bento não está aqui para ouvir você (ficou em cais leste)."]
+
+
+def test_catalogo_e_mapa_nao_antecipam_os_atos_nem_os_marcos():
+    from app.aventuras import itens
+    from app.mapas import mapa_da_saga
+    from app.sagas import SAGAS
+
+    for item in itens():
+        if item["tipo"] != "saga":
+            continue
+        saga = SAGAS[item["id"]]
+        assert all(a["titulo"] == "Por descobrir." for a in item["atos"][1:])
+        mapa = mapa_da_saga(saga.id, {})
+        for no in mapa["nos"]:
+            if no["objetivos"]:
+                assert all(o["titulo"] == "Por descobrir." for o in no["objetivos"][1:])
+                assert no["objetivos"][0]["titulo"] != saga.atos[0].script.markers[0][1]

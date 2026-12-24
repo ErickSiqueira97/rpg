@@ -517,7 +517,9 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
         elif estado == "atual":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido" if feito.get(m) else "em_andamento"} for m, r in _marcos(ato["roteiroId"])]
         elif estado == "disponivel":
-            objetivos = [{"id": m, "titulo": r, "estado": "pendente"} for m, r in _marcos(ato["roteiroId"])]
+            # O nó do ato também alimenta o local da prévia. Só a primeira tarefa é conhecida.
+            objetivos = [{"id": m, "titulo": objetivo_do_marco(ato["roteiroId"], m, r) if i == 0 else "Por descobrir.",
+                          "estado": "pendente"} for i, (m, r) in enumerate(_marcos(ato["roteiroId"]))]
         else:
             objetivos = []  # o que se faz num ato fechado ainda não é do jogador
         id_ato = f"ato-{pos['numero']}"
