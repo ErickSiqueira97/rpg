@@ -927,10 +927,11 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #duelo.gravura { color: var(--tinta); font: 400 var(--fs-lg)/1.6 var(--texto); }
 #duelo .topo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.5rem; padding-bottom: 0.6rem; border-bottom: 3px double var(--filete); }
 /* O confronto tem linha própria, de ponta a ponta, embaixo dos botões (22/12: dividindo a linha com eles, saía uma
-   letra por linha no celular). Quem não cabe encurta com reticências; o nome curto e o "×" ficam inteiros. */
+   letra por linha no celular). Quem não cabe encurta com reticências; o nome curto e o "×" ficam inteiros.
+   Piso de 1,5rem (F4a): o título nunca fica abaixo do placar (PV e "VS" em --fs-2xl, 1,45rem, no celular). */
 #duelo .topo h1 {
   grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: minmax(0, max-content) auto minmax(0, max-content); justify-content: center; column-gap: 0.3em;
-  margin: 0; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.2 var(--titulo); white-space: nowrap;
+  margin: 0; font: 400 clamp(1.5rem, 6vw, 2.2rem)/1.2 var(--titulo); white-space: nowrap;
 }
 #duelo .duelo-titulo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #duelo .topo > button { grid-row: 1; margin: 0; padding: 0.3rem 0.6rem; border-color: var(--filete); color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; }
