@@ -54,10 +54,10 @@
 .mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px var(--fixo-ouro-areia); }
 /* 1 natural: sóbrio, sem o dourado do 20 (claro, com sombra vermelho-escura). */
 .mesa-2d-dado.destaque.falha { color: var(--fixo-neve); text-shadow: 0 0 8px #7a1c1c, 0 1px 2px #000; }
-/* Lance Arcano no 2D: sem clarão nem movimento; a cor violeta e o rótulo dizem que é ele. */
-.mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; text-shadow: 0 0 6px #a98bff; }
-.mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #8a3a8a, #47204e); }
-.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid #a98bff; border-radius: 4px; background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
+/* Lance Arcano no 2D: sem clarão nem movimento; o carmim e o rótulo dizem que é ele. */
+.mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, var(--fixo-vermelho), var(--fixo-carmim)); color: var(--fixo-neve); text-shadow: 0 0 6px var(--fixo-rosa); }
+.mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, var(--fixo-carmim), color-mix(in srgb, var(--fixo-carmim) 45%, var(--fixo-breu))); }
+.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid var(--fixo-vermelho); border-radius: 4px; background: color-mix(in srgb, var(--fixo-breu) 80%, transparent); color: var(--fixo-rosa); font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
 @keyframes mesa-2d-giro {
   from { transform: rotate(-8deg) scale(0.94); }
   to { transform: rotate(8deg) scale(1); }
