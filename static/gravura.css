@@ -1453,7 +1453,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #duelo .placar-vez { margin-top: 0.3rem !important; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #duelo .placar-vez::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #duelo .placar-centro { display: grid; place-items: center; align-content: center; gap: 0.1rem; }
-#duelo .placar-x { font: 400 var(--fs-3xl)/1 var(--titulo); color: var(--ouro); }
+#duelo .placar-x { font: 400 var(--fs-3xl)/1 var(--titulo); color: var(--ouro-texto); }
 #duelo .placar-rodada { font: italic var(--fs-min)/1 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; }
 
 /* Aviso de turno: claro e parado (sem animação). */
