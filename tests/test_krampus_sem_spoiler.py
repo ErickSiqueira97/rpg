@@ -241,3 +241,58 @@ def test_painel_nomeia_o_chefe_depois_da_cena_de_observacao():
     # Marco cumprido: nenhum falta, nem o guardado.
     mundo["progressoConclusao"]["krampusSuperado"] = True
     assert _painel(mundo)["krampusSuperado"][1] == ""
+
+
+def test_pre_jogo_campanhas_sem_chefe_marcos_ou_arte_futura():
+    import json
+
+    from app.aventuras import catalogo
+    from app.grupo_historias import HISTORIAS
+
+    dados = catalogo()
+    indice = {i["id"]: i for i in dados["itens"] if i["tipo"] == "campanha"}
+    assert set(indice) == set(HISTORIAS)
+    for item in dados["campanhas"]:
+        campanha = HISTORIAS[item["id"]]
+        assert "chefe" not in item and "marcos" not in item
+        texto = json.dumps([item, indice[item["id"]]], ensure_ascii=False).casefold()
+        final = campanha.atos[-1].script.final_enemy
+        if final:
+            assert final[1].casefold() not in texto, item["id"]
+        for ato in campanha.atos:
+            for _, rotulo, _ in ato.script.markers:
+                assert rotulo.casefold() not in texto, item["id"]
+        assert item["nomesAtos"] == [a["titulo"] for a in indice[item["id"]]["atos"]]
+        for n, noite in enumerate(item["listaAtos"][1:], 2):
+            assert noite["titulo"] == f"Noite {n}" and noite["resumo"] == "Por descobrir."
+            assert noite["banner"]["fechado"] and "imagem" not in noite["banner"]
+
+
+def test_pre_jogo_missoes_sem_nome_do_inimigo_final():
+    import asyncio
+    import json
+
+    import httpx
+
+    from app.config import Settings
+    from app.factory import create_app
+    from app.missions import CATALOG
+    from app.previa import OBJETIVOS
+
+    async def catalogo():
+        app = create_app(Settings(database_path=":memory:", fake=True, moderation="off"))
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+                return (await http.get("/api/missoes")).json()["missoes"]
+        finally:
+            app.state.store.close()
+
+    itens = {item["id"]: item for item in asyncio.run(catalogo())}
+    assert set(OBJETIVOS) <= set(CATALOG) <= set(itens)
+    for chave, script in CATALOG.items():
+        item = itens[chave]
+        if script.final_enemy:
+            assert script.final_enemy[1].casefold() not in json.dumps(item, ensure_ascii=False).casefold(), chave
+        assert all("titulo" not in etapa for etapa in item["objetivos"])
+        if chave in OBJETIVOS:
+            assert all(etapa["objetivo"] == "Por descobrir." for etapa in item["objetivos"][1:])

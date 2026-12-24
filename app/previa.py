@@ -48,14 +48,6 @@ OBJETIVOS: dict[str, str] = {
 }
 
 
-def objetivos_publicos(script) -> list[dict]:
-    from app.mapas import objetivo_do_marco
-
-    return [{"id": chave, "objetivo": (OBJETIVOS[script.id] if i == 0 else "Por descobrir.")
-             if script.id in OBJETIVOS else objetivo_do_marco(script.id, chave, rotulo)}
-            for i, (chave, rotulo, _) in enumerate(script.markers)]
-
-
 # Só os textos de apresentação. As instruções de cada noite continuam no motor.
 NOITES = {
     "grupo-contencao-2": ("A segunda maré", "Voltar às ruas de Véspera e procurar os desaparecidos."),
@@ -103,3 +95,22 @@ ATOS = {
     "legiao-ato-5": ("A hora parada", "Encontrar o canhão antes do disparo."),
     "descida-ato-6": ("O fim da descida", "Levar a Bússola ao fundo do Poço."),
 }
+
+
+def objetivo_publico(script) -> str:
+    return OBJETIVOS.get(script.id) or OBJETIVOS_GERADOS.get(script.id) or script.objective
+
+
+def objetivos_publicos(script) -> list[dict]:
+    from app.mapas import objetivo_do_marco
+
+    etapas = []
+    for i, (chave, rotulo, tipo) in enumerate(script.markers):
+        texto = objetivo_do_marco(script.id, chave, rotulo)
+        if script.id in OBJETIVOS or script.id in OBJETIVOS_GERADOS:
+            if i > 0:
+                texto = "Por descobrir."
+            elif tipo == "inimigo":
+                texto = objetivo_publico(script)
+        etapas.append({"id": chave, "objetivo": texto})
+    return etapas

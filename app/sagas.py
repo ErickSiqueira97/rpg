@@ -815,7 +815,7 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
     nomes_grupo = dict(saga.grupos)
     conhecidos = {eid for eid, dados in prog["elenco"].items() if dados["relacao"] or dados["sabe"]}
     from app.banners import banner
-    from app.previa import TITULOS_ATOS, etapa_publica
+    from app.previa import ATOS as textos_atos, etapa_publica
 
     return {
         "id": saga.id,
@@ -838,7 +838,7 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
             {
                 "numero": ato.numero,
                 "estado": (estado := estado_do_ato(saga, ato, prog)),
-                **etapa_publica(TITULOS_ATOS.get(ato.titulo, ato.titulo), ato.resumo,
+                **etapa_publica(*textos_atos.get(ato.script.id if ato.script else "", (ato.titulo, ato.resumo)),
                                 visivel=estado in {"disponivel", "concluido"}),
                 "roteiroId": ato.script.id if ato.script else None,
                 "nivelSugerido": ato.script.recommended_level if ato.script else None,

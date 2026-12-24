@@ -150,6 +150,16 @@ async def test_campanha_inteira_com_6_herois_ate_o_item(mesa6, hid):
     for indice, ato in enumerate(c.atos):
         w, dados, numero = _mundo(app, gid)
         assert numero == indice
+        jogador = p[NOMES[0]]
+        params = {"personagemId": jogador["c"]}
+        painel = (await client.get("/api/aventuras", headers=jogador["h"], params=params)).json()
+        previa = next(h for h in painel["campanhas"] if h["id"] == hid)
+        assert not previa["listaAtos"][indice]["banner"].get("fechado")
+        assert all(a["banner"]["fechado"] for a in previa["listaAtos"][indice + 1:])
+        rota = f"/api/aventuras/{hid}/mapas"
+        assert len((await client.get(rota, headers=jogador["h"], params=params)).json()["mapas"]) == indice + 1
+        assert len((await client.get(rota, headers=jogador["h"])).json()["mapas"]) == 1
+        assert (await client.get(rota, headers=p[NOMES[1]]["h"], params=params)).status_code == 404
         if ato.final_invocador:
             depois = await _rodada(client, p, gid, NOMES)
             w, dados, _n = _mundo(app, gid)

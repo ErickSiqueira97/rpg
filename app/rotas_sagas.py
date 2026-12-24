@@ -11,7 +11,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
-from app.previa import OBJETIVOS, objetivos_publicos
+from app.previa import objetivo_publico, objetivos_publicos
 from app import guilda
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
@@ -311,7 +311,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
                     "titulo": script.title,
                     "tipo": script.kind,
                     "lugar": script.place,
-                    "objetivo": OBJETIVOS.get(script.id, script.objective),
+                    "objetivo": objetivo_publico(script),
                     "duracao": script.span,
                     "nivelSugerido": script.recommended_level,
                     # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
@@ -319,7 +319,7 @@ def _rota_missoes_disponiveis(app, c) -> None:
                     "pos": POS_NO_MUNDO.get(script.id),
                     "objetivos": objetivos_publicos(script),
                     "mapa": mapa_da_missao(script.id),
-                    "banner": banner_da_historia(script.id, script.title, script.place, OBJETIVOS.get(script.id, script.objective)),
+                    "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script)),
                     "sugerida": script.id == sugerida,
                     # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
                     "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
