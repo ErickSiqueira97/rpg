@@ -64,3 +64,20 @@ docstring EXPLICANDO a correção, nenhuma em texto que o jogador lê**:
 Verificação da mesa: `grep` das duas expressões da regra sobre `app/` e `static/` (py/js/html)
 na branch da entrega = 7 ocorrências, as 7 acima. Texto de jogador com plural fixo: **zero**.
 Apagar os comentários apagaria o registro da correção; eles ficam.
+
+## Decisões registradas na revisão do #487 (Duet default, 23/12 23:26)
+
+1. **Fala final do Ato VI ADIADA como decisão, não esquecimento.** A frase "A próxima não
+   precisará de uma dungeon" é prosa do NARRADOR (registro interno da saga), e esta frente só
+   trocou o texto que o jogador lê em tela. Ela fica para uma rodada própria de texto
+   (F2g ou rodada de regência), quando a prosa do narrador for o objeto — não entra em fatia
+   de tela.
+2. **Pilha de Duelos × `duelos.js`.** A revisão pedia reaplicar "turno com narrador" em
+   `static/duelos.js:329` se o merge com a pilha de Duelos (estrutura do #385) sobrescrevesse
+   o arquivo. Conferido na main pós-#487: o `duelos.js` atual NÃO tem a frase (a estrutura do
+   #385 não a inclui) e o texto equivalente ao jogador já diz "turno com narrador" onde vive
+   hoje — `static/aventuras.js:352` (confirmação de começar) e `static/duelo-tela.js:210`
+   (treino). Nada a reaplicar agora; se uma frente futura de Duelos recriar a confirmação
+   dentro de `duelos.js`, a frase nasce como "turno com narrador". Os "turno com IA" que
+   restam são comentário de código e a tela de admin (`static/admin.js:605`), fora do escopo
+   de texto do jogador desta fase.
