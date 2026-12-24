@@ -226,7 +226,8 @@ def d20_em_15(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_a_longa_geada_joga_ate_as_recompensas(tmp_path, d20_em_15):
+@pytest.mark.parametrize("retomar", [False, True])
+async def test_a_longa_geada_joga_ate_as_recompensas(tmp_path, d20_em_15, retomar):
     app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
     app.state.narrator.gateway = app.state.gateway = NarradorRoteirizado(PASSOS)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
@@ -290,9 +291,17 @@ async def test_a_longa_geada_joga_ate_as_recompensas(tmp_path, d20_em_15):
             mundo = await agir("Ataco Rimo-Pardo com a espada.")
         assert mundo["progressoConclusao"]["cervoSuperado"] is True
 
+        if retomar:
+            salvo = await client.get(f"/api/sagas/{saga['id']}", headers=h)
+            assert salvo.status_code == 200
+            mundo = salvo.json()["mundo"]
+            assert sum(map(bool, mundo["progressoConclusao"].values())) == 5
+            assert not mundo.get("xpPago")
+
         # A decisão final conclui e paga, na primeira tentativa.
         mundo = await agir("Devolvo o Lume de Degelo ao altar.")
         assert mundo["objetivoStatus"] == "concluida" and mundo["xpPago"] is True
+        assert sum(map(bool, mundo["progressoConclusao"].values())) == 6
         assert mundo["progressoConclusao"]["destinoDoInverno"] == "Devolvo o Lume de Degelo ao altar."
         assert any("Runas" in str(linha) for linha in mundo.get("ganhosDaConclusao") or [])
         assert "Lanterna de Brasa Fria" in json.dumps(mundo.get("ganhosDaConclusao"), ensure_ascii=False)
