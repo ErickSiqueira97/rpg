@@ -44,11 +44,16 @@ paleta fixa (pergaminho) nos dois temas, e a `--mp-tinta` já é a tinta dos out
 
 Prints (24 + 2 recortes ampliados do "0/1"): `~/workspace/orquestracao-claude/tmp-testes/f4d/prints/`
 (`<ponto>-<largura>-antes|depois.png`; medidas em `medidas-antes.json` e `medidas-depois.json`). Fora do repo pelo peso.
-- [ ] 5. checar-ci.mjs (axe), testes focados, ruff, catraca.
-  - checar-ci.mjs (axe 4.x, `BASE=http://127.0.0.1:8743`): **saída 0, 239 OK, "Tudo certo"**. Aviso do próprio
-    checador: `color-contrast` já não aparece em herois, mochila, aventuras, duelos e mesa (`docs/acessibilidade.json`).
-    Conferindo na base `23311e71` (worktree temporário, porta 8744) se o sumiço é desta frente antes de mexer na lista.
-    1ª tentativa na base caiu por tempo (máquina com load ~56).
-  - node --test `carrossel-carta` + `campanha-bloqueio`: 9/9.
-  - pytest focado (63 arquivos que citam esses CSS) + ruff + catraca: rodando (1ª tentativa cortada por tempo).
-- [ ] 6. RESUMO.md e mapa-do-que-falta.
+- [x] 5. Verificações:
+  - `checar-ci.mjs` (axe, porta 8743): **saída 0, 239 OK, "Tudo certo"**. O checador avisa que `color-contrast` já não
+    aparece em herois, mochila, aventuras, duelos e mesa (`docs/acessibilidade.json`). **O mesmo aviso sai na base
+    `23311e71`** (rodada em worktree temporário, porta 8744), então não vem desta frente. Não mexi na lista. Fica como nota
+    para a mesa: dá para encolher a lista num PR à parte.
+  - pytest focado (63 arquivos que citam esses CSS + mapas, aventuras, peso do front, mesa): **660 passaram, 1 falhou**:
+    `tests/test_carga.py::test_cem_jogadores_simultaneos` (p95 56,8 s contra o teto de 30 s; `POST /api/personagens` a
+    9,5 s). **Na base `23311e71` ele falha igual (p95 50,3 s)**: é a máquina carregada (load 56 na hora), não CSS. O teste
+    não foi tocado. No CI deve passar como sempre.
+  - `node --test` de `carrossel-carta` e `campanha-bloqueio`: 9/9.
+  - `ruff check .`: ok. `python scripts/catraca.py`: ok (complexidade 54 acima de 12, mypy no motor 0 erros, sem regressão).
+  - `docs/mapa-do-que-falta.md` não tem item da F4d: nada a marcar.
+- [x] 6. RESUMO.md escrito. Sem push e sem PR.
