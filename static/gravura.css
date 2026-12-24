@@ -2169,7 +2169,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* Cartão do pacote (QA do Erick, 22/12): arte grande com cantos arredondados e respiro em volta, nome, quantidade
    e o botão que É o preço. 2 colunas já no 360 (antes 1, com a arte de 44 px); auto-fit: no computador os 4 lado a lado. */
 .gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: var(--espaco); margin: 0; padding: 0; list-style: none; }
-.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco-amplo); border: 1px solid var(--filete, var(--fixo-filete)); border-radius: 0.75rem; text-align: center; }
+.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco); border: 1px solid var(--filete, var(--fixo-filete)); border-radius: 0.75rem; text-align: center; }
 .gravura .dia-pacote p { margin: 0; }
 .gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 var(--espaco-grupo); border-radius: 0.75rem; object-fit: cover; }
 .gravura .dia-nome { font-family: var(--titulo); font-size: var(--fs-lg); line-height: 1.2; }
