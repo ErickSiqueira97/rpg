@@ -1,169 +1,129 @@
-# RESUMO — F3 (tokens): admin.css nos tokens do jogo (cartão 108)
+# RESUMO — F3 (tokens): recompensa.css na escala de espaço e na paleta (cartão 108)
 
-Branch `caju/f3-admin-css` (worktree `rpg-f3-conta3-admin`), base `d75aaacf` (main pós-#499). Ordem do Erick de
-24/12 (todos no anti-IA). **Sem push e sem PR**: a mesa publica. Só `static/admin.css` e este RESUMO mudam.
+Branch local `caju/f3-recompensa-css` (worktree `rpg-f3-conta3-recompensa`, conta 3), base `a6a274d6` (main pós-#501).
+**Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-f3-tokens-recompensa.md`.
+Provas (persistentes): `~/workspace/orquestracao-claude/f3-recompensa-provas/`.
 
-**Stylelint (config da casa): 91 → 15.** Espaço 82 → 9, cor 2 → 0, fonte 2 → 1, raio 5 → 5. Os 15 que ficam são
-falsos positivos da F3.1 ou literais fora da faixa da escala, cada um com motivo abaixo. Visual: a tela de acesso
-restrito não muda nem 1 pixel. No painel, a deriva é de −2,4 a +1,6 px por linha de tabela, a ficha do diálogo a 412 px passa
-de 2 para 3 colunas (reflow da grade `auto-fill`), e o Selo Pro troca o
-amarelo de IA pelo ouro da paleta. 132 OK e 0 FALHA nos dois lados.
+Commits: `261f9327` (doc da fase) · `dc2bee0a` (espaço) · `65e80617` (cores S23) · checkpoints e este RESUMO.
+Estado: **concluído**; falta a mesa publicar.
+Só `static/recompensa.css` muda no código; nenhum JS, nenhum pin.
 
-## Checkpoint
+## Resultado
 
-- [x] 1. Stylelint antes: 91 (82 espaço, 5 raio, 2 cor, 2 fonte), igual à medição do plano.
-- [x] 2. Prints antes: feitos junto com o 5, na mesma página, trocando só o `admin.css` (antes = cópia da base).
-- [x] 3. Migração: `51bb7f14` espaço, `0eb0c439` fonte, `179445dd` cor S40, `7b1d7ee9` célula do cartão volta a
-  0.15rem. Raio: nada muda.
-- [x] 4. Stylelint depois: 15 (era 14 antes do `7b1d7ee9`, que devolve o 0.15rem da linha 60).
-- [x] 5. Prints depois (66 + 66, 132 OK / 0 FALHA), diferença de pixels e medição das caixas.
-- [x] 6. Testes focados: 1181 passed, 41 skipped. Peso medido.
-- [x] 7. RESUMO final.
+stylelint (config da auditoria, `stylelint-tokens.config.cjs`), **só o recompensa.css: 24 → 0 avisos**.
 
-## Trocas por categoria
+| Categoria | Antes | Depois | O que aconteceu |
+|---|--:|--:|---|
+| Espaço | 19 | 0 | 14 declarações, 19 valores, todos para o passo mais próximo da escala F3.0 |
+| Cor | 5 | 0 | As 9 cores S23 (5 que o portão mede + 4 em `border`/`box-shadow`, que ele não mede) viram tokens |
+| Fonte | 0 | 0 | Todo `font-size` já era `var(--fs-*)`; não há `font-family` literal |
+| Raio | 0 | 0 | O arquivo não tem raio |
 
-**Espaço: 103 valores em 82 declarações viram `--espaco-*`, sempre pelo passo mais perto.** O stylelint conta um
-aviso por declaração; uma declaração como `padding: 0.4rem 0.9rem` tem 2 valores.
+O plano media o trio recompensa + pos-partida + convite-mesa em 60; pos-partida e convite-mesa já saíram (#493, #492).
+Medido sozinho hoje, o recompensa.css tinha 24.
 
-| Antes | Depois | Valores | Linhas |
-|---|---|--:|---|
-| 0.15rem | `--espaco-minimo` | 4 | 18, 98, 120, 130 (mesmo caso do #492) |
-| 0.2rem | `--espaco-minimo` | 5 | 10, 11, 35, 62, 83 |
-| 0.25rem | `--espaco-minimo` | 5 | 4, 13, 16, 97, 120 |
-| 0.3rem | `--espaco-minimo` | 8 | 23, 54, 68, 69, 71, 80, 101, 139 |
-| 0.35rem | `--espaco-compacto` | 3 | 29, 46, 55 |
-| 0.4rem | `--espaco-compacto` | 11 | 7, 18, 20, 22, 37, 59, 85, 100, 101, 109, 126 |
-| 0.45rem | `--espaco-grupo` | 1 | 41 |
-| 0.5rem | `--espaco-grupo` | 20 | 6, 9, 12, 22, 26, 27, 28, 30, 31, 32, 37, 41, 72, 73, 75, 76, 79, 108, 111, 122 |
-| 0.55rem | `--espaco-grupo` | 1 | 55 |
-| 0.6rem | `--espaco-grupo` | 6 | 32, 59 (2×), 69, 100, 126 |
-| 0.7rem | `--espaco` | 5 | 23, 71, 80, 95, 126 |
-| 0.75rem | `--espaco` | 12 | 6, 9, 15, 16, 27, 30, 72, 73, 97 |
-| 0.8rem, 0.85rem | `--espaco` | 2 | 95 |
-| 0.9rem | `--espaco-amplo` | 2 | 7, 81 |
-| 16px | `--espaco-amplo` | 1 | 2 (16px = 1rem) |
-| 1rem | `--espaco-amplo` | 11 | 4, 6, 9, 26, 31, 60 (gap), 74, 83, 137, 139 |
-| 1.1rem | `--espaco-amplo` | 5 | 74, 81, 105, 129 |
-| 1.4rem | `--espaco-largo` | 1 | 115 (margem do gráfico de reservas; 1,6 px do passo) |
+## Trocas de espaço (passo mais próximo)
 
-Mais duas trocas que andam juntas: o padding do diálogo de fichas (`0.9rem 1.1rem 1.1rem`) virou
-`var(--espaco-amplo)`, um valor só porque os três lados ficaram iguais. O `top: -0.9rem` do cabeçalho grudado
-(`.fichas-topo`, linha 83), que existe para compensar esse padding, virou `calc(-1 * var(--espaco-amplo))`. Sem isso,
-sobraria uma fresta de 1,6 px acima do cabeçalho quando a ficha rola (ver divergência 3).
+| Linha | Seletor | Antes | Depois | Desvio |
+|--:|---|---|---|---|
+| 2 | `.fim-recompensa` | `margin: 0.8rem 0 0.4rem; padding: 0.7rem 0.9rem` | `espaco 0 compacto` / `espaco amplo` | −0,8 / −0,4 / +0,8 / +1,6 px |
+| 4 | `.rec-titulo` | `margin: 0 0 0.4rem` | `0 0 compacto` | −0,4 px |
+| 5 | `.rec-numeros` | `gap: 0.3rem 1.2rem` | `minimo amplo` | −0,8 / **−3,2 px** |
+| 6 | `.rec-contador` | `gap: 0.4rem` | `compacto` | −0,4 px |
+| 10 | `.rec-itens` | `gap: 0.4rem; margin: 0.6rem 0 0` | `compacto` / `grupo 0 0` | −0,4 / −1,6 px |
+| 11 | `.rec-item` | `padding: 0.4rem 0.6rem` | `compacto grupo` | −0,4 / −1,6 px |
+| 13 | `.rec-item-topo` | `gap: 0.6rem` | `grupo` | −1,6 px |
+| 26 | `.rec-nivel` | `margin-top: 0.6rem; padding: 0.5rem 0.7rem` | `grupo` / `grupo espaco` | −1,6 / 0 / +0,8 px |
+| 28 | `.rec-nivel-lista` | `margin: 0.3rem 0 0; padding-left: 1.1rem` | `minimo 0 0` / `amplo` | −0,8 / −1,6 px |
+| 29 | `.rec-eco` | `margin-top: 0.6rem` | `grupo` | −1,6 px |
+| 30 | `.rec-eco p` | `margin: 0.2rem 0` | `minimo 0` | +0,8 px |
+| 41 | `.rec-convite` | `margin-top: 0.8rem; padding: 0.7rem 0.9rem` | `espaco` / `espaco amplo` | −0,8 / +0,8 / +1,6 px |
+| 42 | `.rec-convite h4` | `margin: 0 0 0.3rem` | `0 0 minimo` | −0,8 px |
+| 43 | `.rec-convite p` | `margin: 0 0 0.5rem` | `0 0 grupo` | 0 |
 
-**Fonte (2 → 1):** `font-family: "IM Fell English SC", serif` → `var(--titulo)` (13). O token tem a mesma família
-primeiro e só acrescenta fontes de reserva. A regra é sobrescrita pela linha 139 (`font:` abreviado), então o
-desenho não muda. O `0.8em` do contador de Pagamentos fica (ver abaixo).
+Os mesmos arredondamentos de #492/#493/#500: 0,3 → mínimo, 0,4 → compacto, 0,6 → grupo, 0,7/0,8 → espaco, 0,9 → amplo.
 
-**Cor (2 → 0), item S40 do inventário.** Nenhuma das cores do admin cai em D1–D12. O painel segue o tema, mas estes
-elementos têm cor própria nos dois temas, então o destino é a paleta fixa (`--fixo-*`):
+## Trocas de cor (S23: raridades do fim da missão)
 
-| Antes | Depois | ΔE76 | Onde | Contraste |
-|---|---|--:|---|---|
-| `#f5c542` (fundo do Selo Pro) | `--fixo-ouro-palido` `#d1ae5e` | 24,9 (o mais perto) | 112 | texto/fundo 9,84 → **7,45** (AAA) |
-| `#2a2100` (texto do Selo Pro) | `--fixo-couro` `#2e2014` | 9,9 (o mais perto) | 112 | idem |
-| `#3f7d3a` (bolinha "online") | `--fixo-verde-folha` `#3f8f4f` | 8,4 (o 2º mais perto) | 47 | contra o papel: claro 3,88 → 3,11, escuro 3,39 → **4,23** |
-| `#3f7d3a` (filete do resultado do reset) | `--fixo-verde-folha` | 8,4 | 73 (abreviado `border-left`, fora do contador) | idem |
+O inventário (S23) aponta que a tela de recompensa pinta as raridades fora da paleta: épico roxo, raro azul, incomum
+verde, enquanto na Mochila o épico é carmim. As cores vão para os tokens que o resto do jogo já usa para raridade
+(selo E1 `gravura.css:1533-1537` e Mochila `gravura.css:1634-1638`):
 
-O verde mais perto é `--fixo-verde-musgo` (ΔE 7,5), mas ele cai para **2,63:1** no tema escuro e fica abaixo dos 3:1
-de elemento não textual (WCAG 1.4.11). Por isso usei o segundo mais perto (divergência 2). O filete da linha 73 é a
-mesma cor S40 numa propriedade abreviada. Migrei junto para o admin não ficar com duas versões do mesmo verde.
-
-**Raio (5 → 5):** nada muda. Ver tabela abaixo.
-
-## Literais que ficaram, com motivo (15 no stylelint)
-
-| Linha | Valor | Motivo |
+| Raridade | Moldura antes → depois | Rótulo antes → depois |
 |---|---|---|
-| 2 | `padding: … 2rem` (base do `body`) | Acima de 1,5rem: livre pela escala. O `16px` da mesma declaração virou token |
-| 7 | `margin-bottom: -1px` | px que não é 16px: a aba ativa encosta no filete de baixo |
-| 13 | `margin: 1.25rem 0 …` | Equidistante de 1rem e 1,5rem: livre (o mesmo caso do #499). A regra é sobrescrita pela linha 139 de qualquer forma. O `0.25rem` da mesma declaração virou token |
-| 60 | `padding: 0.15rem 0` (célula da tabela em modo cartão, ≤ 48,99rem) | **Escolha desta frente** (divergência 1): o passo mais perto somava +3,2 px **por célula**, cerca de 10 células por conta |
-| 106, 138 | `margin: 0.1rem 0` | Abaixo de 0,15rem: livre |
-| 107 | `padding: 3rem 0` | Acima de 1,5rem |
-| 111 | `padding: 0.05rem …` (Selo Pro) | Abaixo de 0,15rem. O `0.5rem` da mesma declaração virou token |
-| 114 | `gap: 2px` | px (vão entre as barras do gráfico) |
-| 29 | `font-size: 0.8em` | Falso positivo da F3.1 (`em` é livre): o contador acompanha a fonte da aba |
-| 46 | `border-radius: 50%` | Falso positivo da F3.1 (círculo da bolinha) |
-| 29, 111 | `border-radius: 999px` | Pílula (contador de Pagamentos e Selo Pro). Já coberta pelo #455/#460 (A79): conferido, não existe token de pílula, nada duplicado |
-| 86 | `border-radius: 0.3rem` (checkbox) | Não há token equivalente. `--botao-raio` é 0,5rem e `--cartao-raio` 0,6rem: numa caixa de 1,25rem, isso deixaria a caixa visivelmente redonda |
-| 117 | `border-radius: 4px 4px 0 0` (barra do gráfico) | Não há token equivalente, e é px |
+| comum | `--tinta-suave` (já era token) | — |
+| incomum | `#3f7a4a` → `--sepia` | `#2f6439` → `--sepia` |
+| raro | `2px #2d5d8a` → `2px --ouro` | `#24507a` → `--ouro-texto` |
+| épico | `2px #6b3f8f` + anel `#6b3f8f` 25% → `--carmim` nos dois | `#5a3279` → `--carmim` |
+| lendário e mítico | `3px double #a86d12` + brilho `#d79a2b` 55% → `--ouro` nos dois | `#7d4f08` → `--ouro-texto` |
 
-Fora do contador e sem mudança: `rgb(20 12 6 / 0.55)` do fundo atrás do diálogo (82), o reserva
-`var(--carmim, #8c1c22)` (117), larguras, alturas e `vertical-align`. A config não olha essas propriedades.
+Contraste do rótulo no papel claro: sépia 7,5:1, ouro-texto 5,5:1, carmim 7,1:1 (antes 5,4 a 7,5:1). **No tema
+escuro o ganho é grande:** os hex fixos não trocavam com o tema e os rótulos RARO, ÉPICO e LENDÁRIO quase sumiam no
+papel escuro (ver `lado-a-lado/*-dark-2-meio.png`); os tokens trocam (#ccae88, #cfa94a, #e07a7f).
 
-## Provas (tudo em `~/workspace/orquestracao-claude/f3-admin-provas/`)
+**Por que não "o token mais perto" pela distância de cor (ΔE):** pela distância pura o épico roxo cairia em
+`--mitico` (ΔE 10), justamente a cor que o `styles.css` separou do épico ("épico e mítico deixam de ter a mesma cor"),
+e o `--mitico` é cor de decisão (D3). O azul não tem token perto (o mais perto, `--fixo-anil-escuro`, está a ΔE 37).
+O verde iria para `--fixo-verde-mata`, que não acompanha o tema. Os tokens das raridades do próprio jogo resolvem os
+três casos e fecham a S23 ("na Mochila o épico é carmim"). Tabela ΔE no fim deste arquivo.
 
-- **Stylelint** (`ferramentas/stylelint-tokens.config.cjs`, cópia exata da config da casa; `ferramentas/contar.sh`):
-  `stylelint-antes.txt` **91** {espaço 82, raio 5, cor 2, fonte 2} → `stylelint-depois.txt` **15** {espaço 9,
-  raio 5, fonte 1}.
-- **Prints antes/depois** (`antes/`, `depois/`, 66 cada) feitos por `ferramentas/capturar.cjs`, com servidor falso
-  (`RPG_LLM_FAKE=1`, porta 18847, banco próprio em `db/`, semente `ferramentas/semear.mjs`: admin + 3 jogadores com
-  herói, saga e relato) e o Chromium 1243 da casa. Telas: 360×640, 412×892 e **1366×768**, temas claro e escuro.
-  Estados: "login" (sem sessão o `/admin` mostra o Acesso restrito), as 7 abas do painel (Contas, Heróis,
-  Balanceamento, Jogando agora, Relatos, Narrador hoje, Pagamentos), diálogo de fichas e diálogo de reset (estes dois em print da janela visível,
-  porque o `fullPage` não mostra o diálogo modal) e uma amostra das cores S40 (`amostra-s40-*`; lado a lado em `amostra-s40-lado-a-lado-360.png`). Cada página é a
-  **mesma**, só com o `admin.css` trocado por rota (antes = `ferramentas/admin-antes.css`, a cópia da base).
-  **132 OK, 0 FALHA nos dois lados** (sem rolagem horizontal em nenhum estado).
-- **Diferença de pixels** (`comparacao.txt`, máscaras em `diferencas/`): Acesso restrito **idêntico** nas 6
-  combinações de tela e tema. Altura das páginas do painel, depois − antes:
-  | Tela | 360 / 412 | 1366 |
-  |---|---|---|
-  | Contas (página atrás dos diálogos) | −6 px | +29 px (o nome "Iracema Duarte de Albuquerque" passa a quebrar em 2 linhas: a tabela automática redistribui as colunas e a coluna "Vida em missão" fica 1,3 px mais estreita) |
-  | Heróis | −1 | +5 |
-  | Balanceamento | −7 | +1 |
-  | Jogando agora | −1 | mesma altura |
-  | Relatos | −2 / −3 | −2 |
-  | Narrador hoje | −71 (31 cartões × −2,3 px: margem 0,6→0,5rem) | +47 (31 linhas × +1,6 px: célula 0,45→0,5rem) |
-  | Pagamentos | −8 | mesma altura |
-- **Medição das caixas** (`medidas.json`, `ferramentas/analisar.py`): todo nó do `.admin` medido nos dois lados.
-  Fora os acúmulos da tabela acima, a deriva por elemento é de 0,4 a 3,2 px (botões 0,3/0,7rem → 0,25/0,75rem,
-  1,6 px de cada lado no cabeçalho da ficha), com duas exceções que são **reflow**, não deriva:
-  - **Ficha do diálogo, a 412 px:** as grades `.ficha-nums`/`.ficha-attrs` (`auto-fill, minmax(6.5rem, 1fr)`)
-    passam de **2 para 3 colunas**, e o cartão fica 114 px mais baixo. A grade ganha 6,4 px de largura (padding do
-    diálogo 1,1→1rem e do cartão 0,85→0,75rem) e o vão cai 0,4→0,375rem. Com isso, o ponto em que cabem 3 colunas
-    desce de ~415 px para ~408 px de tela. A 360 e a 1366 o número de colunas não muda (o cartão fica −26 px e +3 px de altura).
-    Print em `dialogo-fichas-*-412x892.png`.
-  - Linha do nome comprido em Contas a 1366 (acima) e um `<em>` da ficha a 1366, que fica mais largo sem mudar de
-    altura.
-  Na primeira rodada, com a célula do cartão em `--espaco-minimo`, as Contas a 360 cresciam **+123 px** e o
-  Narrador **+511 px**. Daí veio o `7b1d7ee9` (divergência 1).
-- **Cores por estilo computado** (`logs/capturar.log`), iguais nas 3 telas e nos 2 temas: Selo Pro
-  `rgb(245,197,66)/rgb(42,33,0)` → `rgb(209,174,94)/rgb(46,32,20)`. Bolinha e filete do reset `rgb(63,125,58)` →
-  `rgb(63,143,79)`.
-- **Testes focados**: os 100 arquivos de `tests/` que leem CSS ou falam do admin (`testes-css.txt`:
-  `test_ux5_icones`, que fixa o checkbox do admin, `test_admin_*`, `test_csp_estilo`, `test_paleta_fixa`,
-  `test_peso_do_front`, `test_cota_estaticos`, `test_vida_presa`, …): **1181 passed, 41 skipped**
-  (`logs/pytest-focados.log`). Os skips são de PostgreSQL descartável e de `node` dentro de teste, que não se aplicam
-  aqui. ruff não se aplica (só CSS). Não há teste JS nem checador de tela do admin em `scripts/ux/`.
-- **Peso** (`peso.txt`): a primeira tela não muda: **243.546 B gzip (237,8 KB ≤ 240)**, e o `admin.css` não entra
-  nela (só carrega no `/admin`). O próprio arquivo: 3.048 → **3.076 B** minificado + gzip (+28 B; bruto 14.897 →
-  16.226 B). Ver divergência 4.
-- Sem pin para trocar: o `?v=1` do `admin.html` é trocado pelo hash do conteúdo ao servir (`app/estaticos.py`).
+## Literais que ficam (com motivo)
 
-## Divergências e notas
+- **Valores de reserva dentro de `var()`** (`var(--ouro, #b08a3e)`, `var(--fs-xl, 1.3rem)`, `var(--titulo, serif)`...):
+  nunca valem (o `styles.css` carrega antes) e o portão não os conta. Ficam como nas frentes #499/#500. Alguns já não
+  batem com o token (`--fs-min, 0.75rem` × 0,875; `--fs-xl, 1.3rem` × 1,25; `--fs-2xl, 1.6rem` × 1,45): limpeza
+  possível para a mesa, sem efeito na tela.
+- `translateY(6px)` e `scale(0.96)` da entrada (l. 38) e `letter-spacing` em `em`: não são espaço de layout nem medidos.
+- Larguras de borda (1/2/3 px) e o raio do brilho (14 px): não são token no projeto.
+- **Nenhuma cor D1–D12 neste arquivo.** O mítico continua dourado, junto do lendário, como antes: dar a ele o
+  `--mitico` (violeta, D3) seria levar uma cor de decisão para esta tela, e não mexi.
 
-1. **Linha 60 fica `0.15rem`, contra a regra mecânica (e o #492).** Pela regra, 0,15rem vai para
-   `--espaco-minimo`, e assim ficou nas outras 4 ocorrências. Esta é a célula da tabela em modo cartão no celular,
-   que se repete cerca de 10 vezes por conta: com o token, cada conta ganhava uns 40 px (+123 px na lista de 3
-   contas, +511 px no Narrador a 360), e isso cresce com o número de contas. Está na faixa da escala, então é
-   **decisão para a mesa**: trocar é mudar um valor numa linha.
-2. **Bolinha "online": usei o 2º verde mais perto (`--fixo-verde-folha`, ΔE 8,4), não o 1º (`--fixo-verde-musgo`,
-   ΔE 7,5).** O 1º reprova o 3:1 de elemento não textual no tema escuro (2,63:1). O folha passa nos dois temas (3,11 e
-   4,23).
-3. **Duas mudanças fora das propriedades que o stylelint conta**, para manter o que já andava junto: o `top` do
-   cabeçalho grudado da ficha (segue o padding do diálogo) e o filete verde do resultado do reset (é a mesma cor S40,
-   escrita no `border-left` abreviado).
-4. **"Peso não sobe":** a primeira tela não muda. O `admin.css` sobe 28 B no gzip porque `var(--espaco-grupo)` é
-   mais comprido que `0.5rem`. É o mesmo efeito do #499 (+44 B). Só o admin baixa esse arquivo.
-5. **Selo Pro muda de cor de propósito:** o amarelo `#f5c542`, que não existe na paleta, vira o ouro pálido
-   `--fixo-ouro-palido`. É o que o S40 pede ("migram para o token mais perto"). O contraste cai de 9,84 para 7,45 e
-   continua AAA.
-6. **Protocolo, por ordem do Caju:** sem `docs/fases/fase-*.md` e sem marcar `docs/mapa-do-que-falta.md` ("NÃO toque
-   em nenhum outro arquivo"). O checkpoint vivo foi este RESUMO, commitado a cada passo. Se a mesa quiser o item
-   marcado no mapa, é uma linha no PR.
-7. **Observação pré-existente, fora do escopo:** a 360 px a caixa do diálogo "Resetar vida?" mede 365 px de largura
-   (368 px antes), um pouco mais que a tela, apesar do `max-width: min(26rem, calc(100vw - 2rem))`. Não investiguei
-   a causa (o padding e a borda fora do `max-width` não explicam sozinhos os 365 px). Fica para uma frente de layout.
-8. **Linhas 13 e 139:** a `.subtitulo-painel` é declarada duas vezes, e a segunda sobrescreve a primeira inteira.
-   Migrei as duas sem apagar nada (apagar é refatoração, outra frente).
+## Provas
+
+- **stylelint:** `stylelint-antes.json` 24 → `stylelint-depois.json` 0.
+- **Estilos computados** (`ferramentas/capturar.mjs` + `comparar.py` → `comparacao.txt`): tela de recompensa
+  pós-missão no servidor falso (missão encerrada pelo mesmo caminho do servidor, `preencherPainel` com
+  `objetivoStatus: "concluida"` e uma recompensa com XP com motivo, Runas, Diamantes, um item de cada raridade, subida
+  de nível, eco e convite da Guilda). 6 vistas (360×640, 412×892, 1366×768 × claro/escuro), 372 nós, 7.068
+  propriedades: **504 mudaram, 396 de espaço e 108 de cor, todas as previstas nas tabelas acima; 0 de fonte e raio**.
+  A página não rola de lado em nenhuma vista. O maior efeito somado é o cartão inteiro ~12,5 px mais baixo.
+- **Prints** em `antes/`, `depois/` e `lado-a-lado/`: 18 de cada (3 telas × 2 temas × topo/meio/fim do cartão). Nada
+  corta, nem quebra linha diferente, nem sai da tela.
+- **pytest focado: 93 passed.** `test_fase2_frente_c test_peso_do_front test_cota_estaticos test_csp_estilo
+  test_paleta_fixa test_contratos_contrapeso` → 44 passed; vizinhança da pós-partida `test_fase1d_rank_liga
+  test_liga_duelo test_liga_mesa test_liga_motor test_emblemas_ligas test_xp_teto_recompensa test_aventura_tela` →
+  49 passed (logs em `f3-recompensa-provas/logs/`).
+- **Peso:** o recompensa.css não está na primeira tela (`test_fase2_frente_c` confere; carrega tarde, só no fim da
+  missão), então a primeira tela não muda. O próprio arquivo: 3.751 → 4.274 B, gzip 1.353 → **1.417 B (+64)**.
+
+## Divergências (nomeadas)
+
+1. **Cor pela convenção de raridade do jogo, não pelo ΔE puro** (motivo acima). Muda o desenho: raro deixa de ser
+   azul e épico deixa de ser roxo. É a S23 do inventário, mas quem aprova o visual final é a mesa ou o Erick.
+2. **Comum e incomum ficam quase iguais no tema claro** (moldura `--tinta-suave` #4e3620 × `--sepia` #5a3f27). O
+   rótulo escrito segue diferenciando, como no selo E1 ("sempre com o nome escrito"). Se a mesa quiser mais distância,
+   a saída de uma linha é o comum em `--filete`, igual à Mochila; não fiz porque a linha do comum já era token.
+3. **Raro e lendário no mesmo ouro; épico no mesmo carmim do cartão "Nível N!"**: diferenciam-se pela moldura (2 px ×
+   dupla de 3 px com brilho) e pelo rótulo, como na Mochila.
+4. **`.rec-numeros` perde 3,2 px de vão entre XP, Runas e Diamantes** (1,2 → 1rem): é o único desvio acima de 1,6 px;
+   1,2rem fica mais perto de 1 que de 1,5.
+5. **S24, S25 e S3 não estão neste arquivo** (pos-partida.css e convite-mesa.css). O pedido limitava a frente ao
+   recompensa.css, então essas cores continuam como estão. O desfecho da F4e no plano (23/12) aprovou halo, ponto e
+   mola; não há registro sobre o roxo S24, então não há o que seguir aqui.
+6. **Caixa dentro de caixa** (Regra 10): os itens, o cartão de nível e o convite têm moldura dentro da moldura da
+   `.fim-recompensa`. Era assim antes e não é desta frente (tokens); fica registrado para a mesa.
+7. **Ambiente:** o `/tmp` (tmpfs de 512 MB, compartilhado) encheu durante a rodada com o `pytest-of-root` de outra
+   sessão. Não apaguei nada alheio; banco, TMPDIR e provas desta frente ficam em `f3-recompensa-provas/`. A 1ª
+   rodada do pytest (tudo junto, -n 4) passou de 20 min e foi parada pelo limite do terminal, sem resultado; refeita
+   em duas partes, deu os 93 passed acima. Só esses números valem.
+
+## Anexo: distância de cor (ΔE76 em Lab) das cores S23 aos tokens
+
+| Cor | Mais perto | 2º | 3º |
+|---|---|---|---|
+| #3f7a4a (incomum) | `--fixo-verde-mata` 6 | `--fixo-verde-musgo` 10 | `--fixo-verde` 11 |
+| #2d5d8a (raro) | `--fixo-anil-escuro` 37 | `--fixo-cinza-pedra` 39 | `--fixo-couro-claro` 44 |
+| #6b3f8f (épico) | `--mitico` 10 | `--fixo-violeta` 17 | `--fixo-anil-escuro` 18 |
+| #a86d12 (lendário) | `--ouro` 13 | `--fixo-ocre` 17 | `--ouro-texto` 25 |
+| #d79a2b (brilho) | `--ouro` 18 | `--fixo-ouro-palido` 21 | `--fixo-ouro-claro` 24 |
+| #7d4f08 (rótulo lendário) | `--ouro-texto` 12 | `--fixo-ocre` 12 | `--fixo-bronze` 20 |
