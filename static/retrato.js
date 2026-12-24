@@ -2,7 +2,8 @@
 // A moldura é do jogo; o rosto é do jogador: dentro do arco vai a imagem que ele enviar (quem ele
 // quiser ser). Sem imagem, um estudo de proporção em traço renascentista, neutro de propósito:
 // não impõe raça, classe nem cara. O numeral é o nível; a placa, o nome do herói.
-// API: window.rpgRetrato {desenhar, mostrar, montarSeletor, avatar, temImagem}.
+// Na vitrine dos Rankings (cartaDoHeroi), sem imagem vai o capuz, não o estudo.
+// API: window.rpgRetrato {desenhar, mostrar, montarSeletor, avatar, temImagem, cartaDoHeroi}.
 (function () {
   var A = window.rpgArte;
   var el = A.el;
@@ -52,6 +53,15 @@
     for (var i = -20; i < 200; i += 4) h.appendChild(linha("M" + (150 + i) + " 120 L" + (150 + i - 160) + " 280", 0.7, 0.55));
     g.appendChild(h);
     return g;
+  }
+
+  // Capuz (vitrine dos Rankings, QA do Erick de 24/12): o herói sem foto nem gravura vira um vulto de capuz em
+  // sombra, sem rosto nem linhas-guia. Duas manchas chapadas, nada de traço de desenhista.
+  function capuz() {
+    return el("g", { "aria-hidden": "true" }, [
+      el("path", { d: "M52 400 C56 348 80 324 110 312 C101 288 98 260 102 230 C108 176 128 140 150 116 C172 140 192 176 198 230 C202 260 199 288 190 312 C220 324 244 348 248 400 Z", fill: SEPIA, "fill-opacity": 0.82 }),
+      el("path", { d: "M150 172 C170 184 180 212 178 242 C176 266 164 282 150 290 C136 282 124 266 122 242 C120 212 130 184 150 172 Z", fill: TINTA, "fill-opacity": 0.9 }),
+    ]);
   }
 
   // A carta: moldura, cartucho do numeral, janela em arco com sol de raios e a placa do nome.
@@ -156,7 +166,8 @@
     if (retrato && retrato.tipo === "galeria" && /^raca:/.test(retrato.id || "")) return racaComArte(retrato.id.slice(5), corpo);
     return racaComArte(ctx && ctx.racaId, corpo);
   }
-  function imagemRaca(id, compacto) {
+  function imagemRaca(id, compacto, reserva) {
+    var semImagem = reserva || estudo;
     var largura = compacto ? 192 : 384;
     var aj = AJUSTE_RACA[String(id).replace(/-(masculino|feminino)$/, "")] || {};
     var z = aj.zoom || 1;
@@ -166,8 +177,8 @@
       var img = el("image", { x: x, y: y, width: w, height: h, preserveAspectRatio: "xMidYMin slice" });
       // A janela em arco já tem fundo de papel; a gravura só baixa quando a carta chega perto da tela.
       A.adiarImagem(img, A.urlArte("/static/img/retratos/racas/" + id + "-" + largura + ".webp"));
-      // Se a imagem não carregar, volta o estudo de proporção.
-      img.addEventListener("error", function () { img.replaceWith(estudo(uid)); }, { once: true });
+      // Se a imagem não carregar, volta o estudo de proporção (na vitrine, o capuz).
+      img.addEventListener("error", function () { img.replaceWith(semImagem(uid)); }, { once: true });
       return img;
     };
   }
@@ -211,6 +222,15 @@
     // Sem upload: a gravura da raça do herói; sem gravura, o estudo de proporção.
     var raca = racaDe(retrato, contexto);
     alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto) : estudo, o));
+  }
+
+  // A carta de um herói de verdade fora da Ficha (a moldura "Na vitrine" da folha do jogador): a foto dele, a gravura
+  // da raça ou, sem nenhuma das duas, o capuz — nunca o estudo de proporção. ctx: {nome, nivel, moldura, racaId, corpo}.
+  function cartaDoHeroi(retrato, ctx) {
+    var o = opcoesDe(ctx);
+    if (retrato && retrato.tipo === "upload" && retrato.url) return carta(imagem(retrato.url), o);
+    var raca = racaDe(retrato, ctx);
+    return carta(raca ? imagemRaca(raca, false, capuz) : capuz, o);
   }
 
   // Há imagem de verdade (a foto do jogador ou a gravura da raça)? Quem só tem o estudo de proporção
@@ -414,5 +434,5 @@
 
   window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar,
     temImagem: temImagem, rosto: rosto, prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida,
-    montarEditarFoto: montarEditarFoto, atualizar: atualizar };
+    montarEditarFoto: montarEditarFoto, atualizar: atualizar, cartaDoHeroi: cartaDoHeroi };
 })();
