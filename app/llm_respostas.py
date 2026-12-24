@@ -25,6 +25,10 @@ class Piece:
     finish_reason: str = ""
     # Ao vivo: a tentativa que já mandou texto falhou; quem lê descarta o que recebeu e recomeça.
     reset: bool = False
+    # Custo em US$ da resposta sem streaming (app/llm_custo.py): None + a fonte do vazio quando não há.
+    # Vazio ("") = não calculado aqui; o gateway calcula pelos tokens do streaming.
+    cost_usd: float | None = None
+    cost_source: str = ""
 
 
 def chunk_text(chunk: object) -> str:
