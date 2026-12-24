@@ -1018,19 +1018,19 @@ dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 
    Todos com alvo de toque ≥ 44 px e foco visível; respeitam tinta e tema.
    ===================================================================== */
 .gravura .botao-selo, .pendencias .botao-selo {
-  margin: 0; min-height: 2.75rem; padding: 0.5rem 1.3rem;
+  margin: 0; min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-largo);
   background: var(--carmim); color: var(--carmim-tinta); border: 1px solid var(--carmim);
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
   font: 400 var(--fs-lg)/1.2 var(--titulo); letter-spacing: 0.06em;
 }
 .gravura .botao-contorno {
-  margin: 0; min-height: 2.75rem; padding: 0.45rem 1.1rem;
+  margin: 0; min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-amplo);
   background: transparent; color: var(--carmim); border: 1px solid var(--carmim);
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
   font: 400 var(--fs-md)/1.2 var(--titulo); letter-spacing: 0.05em;
 }
 .gravura .botao-secundario {
-  margin: 0; min-height: 2.75rem; padding: 0 0.8rem;
+  margin: 0; min-height: 2.75rem; padding: 0 var(--espaco);
   background: transparent; color: var(--tinta-suave); border: 1px solid var(--filete);
   font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
@@ -1044,9 +1044,9 @@ dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 
 /* ---------------------------------------------------------------------
    Barra do topo e menu "Aparência" (tinta e tema): recolhido, não ocupa a tela.
    --------------------------------------------------------------------- */
-body > .barra-superior { margin: 0 0 0.25rem; }
+body > .barra-superior { margin: 0 0 var(--espaco-minimo); }
 .aparencia > summary {
-  gap: 0.35rem; color: var(--tinta-suave);
+  gap: var(--espaco-compacto); color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
   border-bottom: 1px solid transparent;
 }
@@ -1066,35 +1066,35 @@ body > .barra-superior { margin: 0 0 0.25rem; }
    --------------------------------------------------------------------- */
 #lobby .lobby-nav {
   position: sticky; top: 0; z-index: 10;
-  display: flex; gap: 0.25rem 1.25rem; overflow-x: auto; scrollbar-width: none;
-  margin: 0.5rem 0 0; padding: 0.25rem 0;
+  display: flex; gap: var(--espaco-minimo) 1.25rem; overflow-x: auto; scrollbar-width: none;
+  margin: var(--espaco-grupo) 0 0; padding: var(--espaco-minimo) 0;
   background-color: var(--papel); background-image: var(--grao);
   border-bottom: 1px solid var(--filete);
 }
 #lobby .lobby-nav::-webkit-scrollbar { display: none; }
 #lobby .lobby-nav a {
-  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: 2.75rem; white-space: nowrap;
   color: var(--tinta); text-decoration: none; font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0.03em;
 }
 #lobby .lobby-nav a:hover { color: var(--carmim); }
 .contador {
-  display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.3rem;
+  display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 var(--espaco-minimo);
   border: 1px solid var(--filete); color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto); font-variant-numeric: lining-nums;
 }
 .contador[data-urgente="true"] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
 
 /* Boas-vindas para quem acabou de chegar (some ao fechar ou depois da primeira missão). */
-#lobby .boas-vindas { margin: 1rem 0 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
-#lobby .boas-vindas h2 { margin: 0 0 0.3rem; font: var(--fs-xl)/1.2 var(--titulo); color: var(--tinta); }
-#lobby .boas-vindas p { margin: 0 0 0.4rem; font: var(--fs-lg)/1.4 var(--texto); color: var(--tinta); }
+#lobby .boas-vindas { margin: var(--espaco-amplo) 0 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
+#lobby .boas-vindas h2 { margin: 0 0 var(--espaco-minimo); font: var(--fs-xl)/1.2 var(--titulo); color: var(--tinta); }
+#lobby .boas-vindas p { margin: 0 0 var(--espaco-compacto); font: var(--fs-lg)/1.4 var(--texto); color: var(--tinta); }
 #lobby .boas-vindas button { min-height: 44px; }
 
-#lobby .pendencias { margin: 1rem 0 0; }
-#lobby .pendencias ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+#lobby .pendencias { margin: var(--espaco-amplo) 0 0; }
+#lobby .pendencias ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--espaco-grupo); }
 #lobby .pendencia {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
-  padding: 0.7rem 0.9rem; border: 1px solid var(--filete); border-left: 1px solid var(--ouro);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-grupo) var(--espaco-amplo);
+  padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); border-left: 1px solid var(--ouro);
 }
 #lobby .pendencia[data-destaque="true"] { border-color: var(--carmim); border-left: 1px solid var(--carmim); }
 #lobby .pendencia p { margin: 0; flex: 1 1 14rem; font: italic var(--fs-lg)/1.35 var(--titulo-italico); color: var(--tinta); }
@@ -1104,7 +1104,7 @@ body > .barra-superior { margin: 0 0 0.25rem; }
 #jogo #inicio[data-pendente]:not([data-pendente=""])::after,
 #duelo #duelo-voltar[data-pendente]:not([data-pendente=""])::after {
   content: attr(data-pendente);
-  display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; margin-left: 0.4rem;
+  display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; margin-left: var(--espaco-compacto);
   background: var(--carmim); color: var(--carmim-tinta); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0;
 }
 
@@ -1114,12 +1114,12 @@ body > .barra-superior { margin: 0 0 0.25rem; }
    --------------------------------------------------------------------- */
 #lobby .card-personagem {
   display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); grid-template-rows: auto auto;
-  column-gap: 0.9rem; row-gap: 0.75rem; align-items: start; cursor: pointer;
+  column-gap: var(--espaco-amplo); row-gap: var(--espaco); align-items: start; cursor: pointer;
 }
 #lobby .card-personagem > .retrato-cartao { grid-column: 1; grid-row: 1; width: 4.25rem; }
 #lobby .card-personagem > .ficha-info { grid-column: 2; grid-row: 1; min-width: 0; }
 #lobby .card-personagem > .ficha-acoes { grid-column: 1 / -1; grid-row: 2; }
-#lobby .card-personagem h3 { margin: 0 0 0.15rem; padding-right: 0; overflow-wrap: break-word; hyphens: auto; }
+#lobby .card-personagem h3 { margin: 0 0 var(--espaco-minimo); padding-right: 0; overflow-wrap: break-word; hyphens: auto; }
 #lobby #personagens { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
 #lobby .card-personagem .ficha-acoes button { white-space: nowrap; }
 #lobby .card-personagem .ficha-nome {
@@ -1130,7 +1130,7 @@ body > .barra-superior { margin: 0 0 0.25rem; }
 #lobby .card-personagem .ficha-nome:hover { color: var(--carmim); }
 #lobby .card-personagem .ficha-arquetipo { margin: 0; font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta); }
 #lobby .card-personagem .ficha-vida { margin: 0.1rem 0 0; color: var(--tinta-suave); font-variant-numeric: lining-nums; }
-#lobby .card-personagem .ficha-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+#lobby .card-personagem .ficha-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-grupo) var(--espaco); }
 #lobby .card-personagem .ficha-acoes .link { margin-left: auto; }
 #lobby .card-personagem:focus-within { outline: 2px solid var(--foco); outline-offset: 3px; }
 #lobby .card-personagem > .mochila-btn, #lobby .perfil-btn { position: static; }
@@ -1144,13 +1144,13 @@ body > .barra-superior { margin: 0 0 0.25rem; }
 /* ---------------------------------------------------------------------
    Ranqueada: placa com hierarquia (divisão → gemas → temporada → estado).
    --------------------------------------------------------------------- */
-#lobby .placa-ranqueada { margin: 0.4rem 0 0.6rem; padding: 0.6rem 0 0.75rem; border-bottom: 1px solid var(--filete); }
+#lobby .placa-ranqueada { margin: var(--espaco-compacto) 0 var(--espaco-grupo); padding: var(--espaco-grupo) 0 var(--espaco); border-bottom: 1px solid var(--filete); }
 #lobby .placa-ranqueada p { margin: 0; }
 #lobby .ranq-divisao { font: 400 var(--fs-3xl)/1.1 var(--titulo); color: var(--tinta); }
-#lobby .placa-ranqueada .gemas { display: block; margin: 0.15rem 0 0.2rem; color: var(--ouro-texto); font-size: var(--fs-2xl); letter-spacing: 0.3em; line-height: 1.2; }
+#lobby .placa-ranqueada .gemas { display: block; margin: var(--espaco-minimo) 0 var(--espaco-minimo); color: var(--ouro-texto); font-size: var(--fs-2xl); letter-spacing: 0.3em; line-height: 1.2; }
 #lobby .ranq-gemas { color: var(--tinta); font-variant-numeric: lining-nums; }
 #lobby .ranq-temporada { color: var(--tinta-suave); font: italic var(--fs-base)/1.4 var(--titulo-italico); }
-#lobby .ranq-estado { margin-top: 0.5rem !important; padding-left: 0.6rem; border-left: 2px solid var(--carmim); color: var(--tinta); }
+#lobby .ranq-estado { margin-top: var(--espaco-grupo) !important; padding-left: var(--espaco-grupo); border-left: 2px solid var(--carmim); color: var(--tinta); }
 
 /* ---------------------------------------------------------------------
    Perfis: largura contida na tela (a borda e o respiro entram no cálculo).
@@ -1162,18 +1162,18 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .perfil .conquista { grid-template-columns: minmax(0, 1fr) auto; }
 .perfil .perfil-cabecalho > button { min-height: 2.75rem; }
 @media (max-width: 32rem) {
-  dialog.perfil { padding: 1rem 0.9rem 1.25rem; }
+  dialog.perfil { padding: var(--espaco-amplo) var(--espaco-amplo) 1.25rem; }
   .perfil .perfil-cabecalho { grid-template-columns: auto minmax(0, 1fr); }
   .perfil .perfil-cabecalho > button { grid-column: 1 / -1; justify-self: end; grid-row: 1; }
   .perfil .perfil-numeros { grid-template-columns: 1fr; gap: 0; }
-  .perfil .perfil-numeros dd { margin-bottom: 0.45rem; }
+  .perfil .perfil-numeros dd { margin-bottom: var(--espaco-grupo); }
 }
 
 /* ---------------------------------------------------------------------
    Celular: cabeçalho do lobby em duas linhas organizadas.
    --------------------------------------------------------------------- */
 @media (max-width: 40rem) {
-  #lobby .topo { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0.25rem 0.75rem; }
+  #lobby .topo { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--espaco-minimo) var(--espaco); }
   #lobby .topo h1 { grid-column: 1 / -1; }
   #lobby .topo #meta { grid-column: 1 / -1; }
   #lobby .topo #abrir-perfil { grid-column: 1; justify-self: start; }
