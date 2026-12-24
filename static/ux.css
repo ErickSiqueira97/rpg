@@ -2951,3 +2951,18 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   /* Selo do conjunto na grade da Loja: quebra a linha em vez de virar "Brigada do Fo…". */
   .gravura .loja-celula .loja-selo-conjunto { white-space: normal; }
 }
+/* F4g, régua de leitura (só computador; o celular já lê em 34–42 caracteres por linha e não muda). Narração, objetivo da
+   cena e lore ganham teto em ch; a entrelinha sobe para 1,5–1,65 no texto corrido. Sem token novo. */
+@media (min-width: 60rem) {
+  /* Narração: cada lance (jogada, prosa, mecânica e a mesa de dados) numa coluna de 70ch, no meio da moldura. */
+  #jogo .log-moldura > #log > .lance, #grupo-mesa .log-moldura > #grupo-log > * { max-width: 70ch; margin-inline: auto; }
+  #grupo-mesa #grupo-log { line-height: 1.65; }
+  #jogo .cena-objetivo:not(:empty) { max-width: 70ch; line-height: 1.65; }
+  #jogo .diario-linha > li { line-height: 1.6; }
+  #jogo #objetivo { line-height: 1.5; }
+  /* Lore: a história do herói na ficha e o texto da criatura no Bestiário. */
+  #ficha-aventura :is(#ficha-aventura-passado, #ficha-aventura-procedencia, #ficha-aventura-motivacoes, #ficha-aventura-historico, #ficha-aventura-objetivo),
+  .bestiario-lore { max-width: 68ch; line-height: 1.55; }
+  .gravura .tec-carta-resumo { max-width: 70ch; line-height: 1.5; }
+  .gravura .tec-det-descricao { line-height: 1.5; }
+}
