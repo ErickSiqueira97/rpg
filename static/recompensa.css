@@ -14,15 +14,16 @@
 .rec-item-nome { font: 600 var(--fs-md, 1rem)/1.2 var(--texto, serif); }
 .rec-item-raridade { font: 600 var(--fs-min, 0.75rem)/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.08em; }
 .rec-item-origem, .rec-item-muda { font-size: var(--fs-sm, 0.9rem); color: var(--tinta-suave, #5b4a36); }
-/* Destaque crescente: comum discreto, lendário com moldura dupla e brilho. */
-.rec-item[data-raridade="incomum"] { border-color: #3f7a4a; }
-.rec-item[data-raridade="incomum"] .rec-item-raridade { color: #2f6439; }
-.rec-item[data-raridade="raro"] { border: 2px solid #2d5d8a; }
-.rec-item[data-raridade="raro"] .rec-item-raridade { color: #24507a; }
-.rec-item[data-raridade="epico"] { border: 2px solid #6b3f8f; box-shadow: 0 0 0 3px color-mix(in srgb, #6b3f8f 25%, transparent); }
-.rec-item[data-raridade="epico"] .rec-item-raridade { color: #5a3279; }
-.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) { border: 3px double #a86d12; box-shadow: 0 0 14px color-mix(in srgb, #d79a2b 55%, transparent); }
-.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) .rec-item-raridade { color: #7d4f08; }
+/* Destaque crescente: comum discreto, lendário com moldura dupla e brilho. As cores são as das raridades no resto
+   do jogo (selo E1 e Mochila, gravura.css): incomum sépia, raro e lendário ouro, épico carmim (F3, S23). */
+.rec-item[data-raridade="incomum"] { border-color: var(--sepia); }
+.rec-item[data-raridade="incomum"] .rec-item-raridade { color: var(--sepia); }
+.rec-item[data-raridade="raro"] { border: 2px solid var(--ouro); }
+.rec-item[data-raridade="raro"] .rec-item-raridade { color: var(--ouro-texto); }
+.rec-item[data-raridade="epico"] { border: 2px solid var(--carmim); box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 25%, transparent); }
+.rec-item[data-raridade="epico"] .rec-item-raridade { color: var(--carmim); }
+.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) { border: 3px double var(--ouro); box-shadow: 0 0 14px color-mix(in srgb, var(--ouro) 55%, transparent); }
+.rec-item:is([data-raridade="lendario"], [data-raridade="mitico"]) .rec-item-raridade { color: var(--ouro-texto); }
 .rec-nivel { margin-top: var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco); border: 2px solid var(--carmim, #8b1e1e); }
 .rec-nivel-titulo { font: 400 var(--fs-2xl, 1.6rem)/1.1 var(--titulo, serif); color: var(--carmim, #8b1e1e); }
 .rec-nivel-lista { margin: var(--espaco-minimo) 0 0; padding-left: var(--espaco-amplo); }
