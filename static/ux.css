@@ -39,10 +39,10 @@ p, dd, li { text-wrap-style: pretty; }
 .gravura .menu-mais > summary::before, .gravura .acao-ajuda > summary::before { content: none; display: none; }
 .menu-mais > summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .menu-mais-lista {
-  position: absolute; z-index: 70; right: 0; top: calc(100% + 0.3rem); min-width: 13rem; padding: 0.35rem;
+  position: absolute; z-index: 70; right: 0; top: calc(100% + 0.3rem); min-width: 13rem; padding: var(--espaco-compacto);
   background-color: var(--papel); background-image: var(--grao); border: 1px solid var(--filete); box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 25%);
 }
-.menu-mais-lista > button { display: flex; align-items: center; width: 100%; min-height: var(--toque); margin: 0; padding: 0.4rem 0.7rem; border: 0; background: transparent; color: var(--carmim); font: 400 var(--fs-md)/1.2 var(--texto); text-align: left; }
+.menu-mais-lista > button { display: flex; align-items: center; width: 100%; min-height: var(--toque); margin: 0; padding: var(--espaco-compacto) var(--espaco); border: 0; background: transparent; color: var(--carmim); font: 400 var(--fs-md)/1.2 var(--texto); text-align: left; }
 .menu-mais-lista > button:hover { background: color-mix(in srgb, var(--carmim) 8%, transparent); }
 .menu-mais:not(:has(.menu-mais-lista > :not([hidden]))) { display: none; }
 
@@ -72,13 +72,13 @@ body:has(#jogo:not([hidden])) > footer { display: none; }
 /* Mesa espelho (22/12): a mesa em grupo usa a MESMA barra de cima da missão (foto, moedas e sininho no mesmo
    lugar, sem respiro acima); a mesa segue rolando a página, só a barra é a mesma. */
 body:has(#grupo-mesa:not([hidden])) { padding-top: 0; }
-body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: 0 1rem; margin: 0; min-height: 2.5rem; align-items: center; }
+body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: 0 var(--espaco-amplo); margin: 0; min-height: 2.5rem; align-items: center; }
 body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:empty { display: none; }
 body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > * { align-self: center; margin-top: 0; margin-bottom: 0; }
 body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia { margin-left: 0; }
 body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > button:not([hidden]), body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia > summary { display: inline-flex; align-items: center; min-height: var(--toque); white-space: nowrap; }
 @media (max-width: 30rem) {
-  body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { gap: 0 0.6rem; }
+  body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior { gap: 0 var(--espaco-grupo); }
   body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior > button, body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior .aparencia > summary { letter-spacing: 0.04em; }
 }
 /* Navegação igual à do saguão: Feedback, Loja e Aparência nos dois lugares. */
@@ -87,7 +87,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 
 :is(#jogo, #grupo-mesa) .topo {
-  flex: none; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 0.5rem; padding: 0.15rem 0 0.6rem;
+  flex: none; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 var(--espaco-grupo); padding: var(--espaco-minimo) 0 var(--espaco-grupo);
 }
 :is(#jogo, #grupo-mesa) .topo h1, #jogo .topo #saga-titulo {
   grid-column: 2; text-align: left; font-size: clamp(1.1rem, 1.2rem + 0.6vw, 1.7rem);
@@ -99,18 +99,18 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 :is(#jogo #meta-jogo, #grupo-mesa .grupo-meta-linha) {
   /* Respiro do bloco título+subtítulo (item 11 do Erick, 21/12): o subtítulo ficava colado no
      título e na divisória do cabeçalho; ganha margem acima e o padding de baixo do .topo. */
-  grid-column: 1 / -1; text-align: left; font-size: var(--fs-min); line-height: 1.3; margin-top: 0.2rem;
+  grid-column: 1 / -1; text-align: left; font-size: var(--fs-min); line-height: 1.3; margin-top: var(--espaco-minimo);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
 #jogo .mesa {
-  flex: 1 1 auto; min-height: 0; margin-top: 0.5rem; display: grid; align-items: stretch;
-  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0 1.5rem;
+  flex: 1 1 auto; min-height: 0; margin-top: var(--espaco-grupo); display: grid; align-items: stretch;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0 var(--espaco-largo);
 }
 #jogo .coluna-log { min-height: 0; display: flex; flex-direction: column; position: relative; }
 
 /* Cabeçalho da cena: lugar e objetivo em uma linha cada (o "Até aqui" mora no Diário). */
-#jogo .cena { flex: none; margin: 0; padding: 0 0 0.35rem; border-bottom: 0; }
+#jogo .cena { flex: none; margin: 0; padding: 0 0 var(--espaco-compacto); border-bottom: 0; }
 #jogo .cena-local { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #jogo .cena-objetivo { font-size: var(--fs-md); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #jogo .cena .ate-aqui { display: none; }
@@ -119,7 +119,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 /* HUD em barras cheias com o número dentro: "Vida 9/9" ocupa a largura do bloco. */
 :is(#jogo, #grupo-mesa) .cena-estado.cena-estado {
   position: static; flex: none; margin: 0 0 0.4rem; padding: 0.35rem 0; border-bottom: 0;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.35rem 0.6rem; align-items: center;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--espaco-compacto) var(--espaco-grupo); align-items: center;
 }
 :is(#jogo, #grupo-mesa) .hud-medidor { position: relative; min-width: 0; }
 :is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena { height: 1.75rem; width: 100%; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); }
@@ -129,7 +129,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: color-mix(in srgb, var(--ouro) 45%, var(--papel)); box-shadow: inset -3px 0 0 var(--ouro); }
 :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: color-mix(in srgb, var(--sepia) 35%, var(--papel)); box-shadow: inset -3px 0 0 var(--sepia); }
 :is(#jogo, #grupo-mesa) .hud-topo {
-  position: absolute; inset: 0; margin: 0; padding: 0 0.55rem; display: flex; align-items: center; gap: 0.3rem;
+  position: absolute; inset: 0; margin: 0; padding: 0 var(--espaco-grupo); display: flex; align-items: center; gap: var(--espaco-minimo);
   pointer-events: none; white-space: nowrap; overflow: hidden;
 }
 :is(#jogo, #grupo-mesa) .hud-rotulo { font-size: var(--fs-min); letter-spacing: 0.08em; color: var(--tinta); }
@@ -168,7 +168,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Ação fixa embaixo, como chat: ideias em chips que rolam na horizontal, campo e "Agir" lado a lado. */
 #jogo #acao {
-  flex: none; margin: 0; padding: 0.45rem 0 calc(0.45rem + env(safe-area-inset-bottom));
+  flex: none; margin: 0; padding: var(--espaco-grupo) 0 calc(var(--espaco-grupo) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--filete); background-color: var(--papel);
 }
 @media (min-width: 60rem) {
@@ -178,12 +178,12 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
   #jogo #acao { border-top: 0; }
 }
 #jogo .atalhos:not([hidden]) {
-  display: flex; flex-wrap: nowrap; gap: 0.4rem; margin: 0 0 0.4rem; overflow-x: auto; overscroll-behavior-x: contain;
+  display: flex; flex-wrap: nowrap; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-compacto); overflow-x: auto; overscroll-behavior-x: contain;
   scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); padding-right: 1.5rem;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); padding-right: var(--espaco-largo);
 }
 #jogo .atalhos::-webkit-scrollbar { display: none; }
-#jogo .atalhos-lista, #jogo .atalhos-viagens { display: flex; flex-wrap: nowrap; gap: 0.4rem; flex: none; }
+#jogo .atalhos-lista, #jogo .atalhos-viagens { display: flex; flex-wrap: nowrap; gap: var(--espaco-compacto); flex: none; }
 #jogo .atalhos-viagens[hidden] { display: none; }
 #jogo .atalho { flex: none; min-height: var(--toque); white-space: nowrap; margin: 0; }
 #jogo .atalho-viagem { border-style: dashed; border-color: var(--ouro); }
@@ -192,7 +192,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 @media (max-width: 40rem) { #jogo .atalho small { display: none; } }
 
 #jogo .acao-campo {
-  position: relative; display: flex; align-items: flex-end; gap: 0.35rem; padding: 0.25rem 0.25rem 0.25rem 0.6rem;
+  position: relative; display: flex; align-items: flex-end; gap: var(--espaco-compacto); padding: var(--espaco-minimo) var(--espaco-minimo) var(--espaco-minimo) var(--espaco-grupo);
   border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 70%, #fff);
 }
 /* Tema escuro: nada de misturar o papel com branco — virava um cinza chapado fora da paleta na
@@ -202,13 +202,13 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .acao-campo:focus-within { border-color: var(--foco); box-shadow: 0 0 0 1px var(--foco); }
 /* Tamanho fixo (22/12): o campo não cresce com o texto nem tem alça; o que passa de uma linha rola por dentro. */
 #jogo .acao-campo textarea, #jogo .acao-campo textarea:focus-visible {
-  flex: 1 1 auto; min-width: 0; min-height: var(--toque); height: var(--toque); max-height: var(--toque); margin: 0; padding: 0.55rem 0;
+  flex: 1 1 auto; min-width: 0; min-height: var(--toque); height: var(--toque); max-height: var(--toque); margin: 0; padding: var(--espaco-grupo) 0;
   border: 0; box-shadow: none; background: transparent; background-image: none; resize: none; line-height: 1.4;
 }
-#jogo .acao-campo button[type="submit"] { flex: none; min-height: var(--toque); margin: 0; padding: 0.45rem 1.15rem; }
+#jogo .acao-campo button[type="submit"] { flex: none; min-height: var(--toque); margin: 0; padding: var(--espaco-grupo) var(--espaco-amplo); }
 @media (max-width: 30rem) {
-  #jogo .acao-campo button[type="submit"] { padding: 0.45rem 0.85rem; }
-  #jogo .acao-ajuda > summary { width: 2.25rem; margin-right: -0.25rem; }
+  #jogo .acao-campo button[type="submit"] { padding: var(--espaco-grupo) var(--espaco); }
+  #jogo .acao-ajuda > summary { width: 2.25rem; margin-right: calc(-1 * var(--espaco-minimo)); }
 }
 #jogo .acao-ajuda { flex: none; position: static; }
 #jogo .acao-ajuda > summary {
@@ -218,25 +218,25 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .acao-ajuda > summary::-webkit-details-marker { display: none; }
 #jogo .acao-ajuda > summary:focus-visible { outline: 2px solid var(--foco); }
 #jogo .acao-ajuda[open] > .acao-dica {
-  position: absolute; z-index: 25; left: 0; right: 0; bottom: calc(100% + 0.4rem); margin: 0; padding: 0.6rem 0.8rem;
+  position: absolute; z-index: 25; left: 0; right: 0; bottom: calc(100% + 0.4rem); margin: 0; padding: var(--espaco-grupo) var(--espaco);
   background-color: var(--papel); background-image: var(--grao); border: 1px solid var(--ouro); box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 22%);
 }
-#jogo .acao-botoes { margin-top: 0.35rem; }
+#jogo .acao-botoes { margin-top: var(--espaco-compacto); }
 #jogo .acao-botoes:not(:has(> :not([hidden]))) { display: none; }
-#jogo #acao-aviso:not([hidden]), #jogo #acao-dado:not([hidden]) { margin: 0 0 0.35rem; }
+#jogo #acao-aviso:not([hidden]), #jogo #acao-dado:not([hidden]) { margin: 0 0 var(--espaco-compacto); }
 
 /* Chips de NPC: inicial, nome e "Falar" (só para quem está na cena). */
-#jogo #npcs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+#jogo #npcs { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); }
 #jogo #npcs > li { border: 0; padding: 0; }
-#jogo .npc-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.2rem 0.2rem 0.25rem; border: 1px solid var(--filete); border-radius: 999px; max-width: 100%; }
-#jogo .npc-chip[data-presente="false"] { opacity: 0.65; padding-right: 0.7rem; }
+#jogo .npc-chip { display: inline-flex; align-items: center; gap: var(--espaco-compacto); padding: var(--espaco-minimo) var(--espaco-minimo) var(--espaco-minimo) var(--espaco-minimo); border: 1px solid var(--filete); border-radius: 999px; max-width: 100%; }
+#jogo .npc-chip[data-presente="false"] { opacity: 0.65; padding-right: var(--espaco); }
 #jogo .npc-avatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--carmim); color: var(--carmim-tinta); font: 400 var(--fs-lg)/1 var(--titulo); }
 #jogo .npc-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#jogo .npc-falar { min-height: var(--toque); margin: 0; padding: 0.2rem 0.85rem; border-radius: 999px; }
+#jogo .npc-falar { min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco); border-radius: 999px; }
 
 /* Diário: pistas e linha do tempo curta, texto inteiro (sem corte na borda). */
-#jogo .diario-linha { margin: 0; padding: 0 0 0 1.2rem; list-style: none; border-left: 2px solid var(--filete); }
-#jogo .diario-linha > li { position: relative; padding: 0.35rem 0; border-bottom: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+#jogo .diario-linha { margin: 0; padding: 0 0 0 var(--espaco-amplo); list-style: none; border-left: 2px solid var(--filete); }
+#jogo .diario-linha > li { position: relative; padding: var(--espaco-compacto) 0; border-bottom: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 #jogo .diario-linha > li::before { content: ""; position: absolute; left: calc(-1.2rem - 6px); top: 0.85rem; width: 10px; height: 10px; border-radius: 50%; background: var(--ouro); }
 #jogo #painel-diario li, #jogo #painel-pistas li { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 
@@ -254,7 +254,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
   .tela-jogo .mesa, #jogo.tela-jogo .mesa { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 34rem); }
   .tela-jogo .coluna-painel {
     min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-left: 1px solid var(--filete);
-    padding: 0 0.25rem 1rem 1.25rem; scrollbar-width: thin;
+    padding: 0 var(--espaco-minimo) var(--espaco-amplo) 1.25rem; scrollbar-width: thin;
   }
   .tela-jogo .coluna-painel [role="tablist"] { position: sticky; top: 0; z-index: 3; background-color: var(--papel); }
 }
@@ -262,14 +262,14 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 /* Celular e tablet: o painel vira folha de baixo; os atalhos ficam numa faixa sob o HUD. */
 @media (max-width: 59.99rem) {
   .tela-jogo .jogo-folhas {
-    display: flex; flex: none; gap: 0.35rem; margin: 0 0 0.4rem; overflow-x: auto; scrollbar-width: none;
+    display: flex; flex: none; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-compacto); overflow-x: auto; scrollbar-width: none;
   }
   .tela-jogo .jogo-folhas::-webkit-scrollbar { display: none; }
-  .tela-jogo .jogo-folha-botao { flex: 1 1 0; min-width: max-content; min-height: var(--toque); margin: 0; padding: 0.3rem 0.45rem; white-space: nowrap; font-size: var(--fs-base); }
-  .tela-jogo .jogo-folha-contador:not(:empty) { margin-left: 0.25rem; padding: 0 0.35rem; border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-min)/1.5 var(--texto); }
+  .tela-jogo .jogo-folha-botao { flex: 1 1 0; min-width: max-content; min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco-grupo); white-space: nowrap; font-size: var(--fs-base); }
+  .tela-jogo .jogo-folha-contador:not(:empty) { margin-left: var(--espaco-minimo); padding: 0 var(--espaco-compacto); border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-min)/1.5 var(--texto); }
   .tela-jogo .coluna-painel {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;
-    margin: 0; padding: 0.25rem var(--respiro) calc(1rem + env(safe-area-inset-bottom));
+    margin: 0; padding: var(--espaco-minimo) var(--respiro) calc(var(--espaco-amplo) + env(safe-area-inset-bottom));
     background-color: var(--papel); background-image: var(--grao); border-top: 2px solid var(--ouro); border-left: 0;
     box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 30%);
     transform: translateY(105%); visibility: hidden; transition: transform 220ms ease-out, visibility 0s linear 220ms;
@@ -278,7 +278,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
   .tela-jogo .folha-fundo:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgb(27 18 10 / 45%); }
   .tela-jogo .folha-fechar {
     display: grid; place-items: center; position: sticky; top: 0; z-index: 4; float: right; width: var(--toque-fino); height: var(--toque-fino);
-    min-height: var(--toque-fino); margin: 0 -0.4rem 0 0.25rem; padding: 0; border: 0; background: var(--papel); color: var(--tinta); font: 400 var(--fs-3xl)/1 var(--texto);
+    min-height: var(--toque-fino); margin: 0 calc(-1 * var(--espaco-compacto)) 0 var(--espaco-minimo); padding: 0; border: 0; background: var(--papel); color: var(--tinta); font: 400 var(--fs-3xl)/1 var(--texto);
   }
   .tela-jogo .coluna-painel [role="tablist"] { position: sticky; top: 0; z-index: 3; background-color: var(--papel); }
   .tela-jogo .coluna-painel [role="tab"] { min-height: var(--toque); }
@@ -287,12 +287,12 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
   .tela-jogo .coluna-painel { transition: none !important; }
 }
 /* Tela de jogo única (Fase 0, plano de 15/12): técnicas e o lugar do mapa no painel do herói (static/tela-jogo.js). */
-.tj-vitais { margin: 0.5rem 0; font-weight: 600; }
-.tj-mapa, #missao-mapa[data-reservado] { margin: 0.6rem 0; padding: 0.6rem 0.75rem; border: 1px dashed var(--filete); border-radius: 0.5rem; }
-.tj-mapa-titulo { margin: 0 0 0.25rem; font: 600 var(--fs-sm)/1.3 var(--texto); }
-.tj-tecnicas-lista { display: grid; gap: 0.6rem; margin: 0.5rem 0; padding: 0; list-style: none; }
-.tj-tecnica { padding: 0.6rem 0.75rem; border: 1px solid var(--filete); border-radius: 0.5rem; }
-.tj-tecnica p { margin: 0 0 0.35rem; }
+.tj-vitais { margin: var(--espaco-grupo) 0; font-weight: 600; }
+.tj-mapa, #missao-mapa[data-reservado] { margin: var(--espaco-grupo) 0; padding: var(--espaco-grupo) var(--espaco); border: 1px dashed var(--filete); border-radius: var(--botao-raio); }
+.tj-mapa-titulo { margin: 0 0 var(--espaco-minimo); font: 600 var(--fs-sm)/1.3 var(--texto); }
+.tj-tecnicas-lista { display: grid; gap: var(--espaco-grupo); margin: var(--espaco-grupo) 0; padding: 0; list-style: none; }
+.tj-tecnica { padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-radius: var(--botao-raio); }
+.tj-tecnica p { margin: 0 0 var(--espaco-compacto); }
 .tj-tecnica small { color: var(--tinta-suave); }
 .tj-tecnica .botao-selo { min-height: var(--toque); }
 @media (max-width: 30rem) { .tela-jogo .jogo-folha-botao { padding-inline: 0.1rem; font-size: var(--fs-sm); letter-spacing: 0; } }
@@ -300,8 +300,8 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Celular pequeno: cabeçalho numa linha só, sem o selo de plano. */
 @media (max-width: 30rem) {
-  :is(#jogo, #grupo-mesa) .topo { gap: 0 0.35rem; }
-  :is(#jogo, #grupo-mesa) .topo > button { padding: 0.3rem 0.5rem; }
+  :is(#jogo, #grupo-mesa) .topo { gap: 0 var(--espaco-compacto); }
+  :is(#jogo, #grupo-mesa) .topo > button { padding: var(--espaco-minimo) var(--espaco-grupo); }
   #jogo #meta-jogo { display: none; }
   #jogo .cena-objetivo { -webkit-line-clamp: 1; }
 }
@@ -313,7 +313,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 @media (max-width: 40rem) {
   dialog.mp-tela-cheia[open] { display: flex; flex-direction: column-reverse; }
-  dialog.mp-tela-cheia .mp-tela-topo { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+  dialog.mp-tela-cheia .mp-tela-topo { padding-bottom: calc(var(--espaco-grupo) + env(safe-area-inset-bottom)); }
   dialog.mp-tela-cheia .mp-tela-fechar { min-height: var(--toque-fino); }
   /* O card do ponto sobe acima da barra do "Fechar mapa": os dois ficam ao alcance. */
   dialog.mp-tela-cheia .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) { bottom: calc(3.6rem + env(safe-area-inset-bottom)); max-height: 55dvh; }
