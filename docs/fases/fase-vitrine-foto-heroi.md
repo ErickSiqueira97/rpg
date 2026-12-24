@@ -18,5 +18,13 @@ Origem: QA do Erick, 24/12/2026 13:53–13:54 (folha do jogador aberta pelos Ran
 - [x] 1. Código (retrato.js, cosmeticos.js, rankings.js, app/rankings.py) — commits `f331101d`, `2e3e0a65`, `d4d1b2bb`.
       (Retomada: a sessão anterior morreu com o código sem commit; conferido e commitado como estava.)
 - [x] 2. Teste JS da carta do herói (5 casos, inclui gravura que não carrega → capuz) + `nivel` no teste do perfil — `80d4ca69`, `d4d1b2bb`.
-- [ ] 3. Prints e checadores.
-- [ ] 4. RESUMO.md.
+- [x] 3. Prints e checadores: `checar-rankings.mjs` 195 OK / 0 FALHA; prints 360×640, 412×892 e 1366×768 com foto
+      (outro e próprio), sem foto com gravura e sem foto com capuz — fora do repositório, em `../vitrine-provas/`.
+      Testes focados (5 arquivos Python, 4 JS) verdes; `ruff` e `catraca` limpos.
+- [x] 4. RESUMO.md no worktree (fora dos commits).
+
+## Achados registrados (sem corrigir — fora do escopo)
+
+- O dado da vitrine ("Pedra Rúnica") fica por cima do canto da carta no celular e no desktop: a carta tem 176 px
+  e a coluna do `.rk-exibidos` (`minmax(5.5rem, 1fr)`) tem 89–105 px. Já era assim antes (a prévia da Loja mede os
+  mesmos 176 px); não vem desta frente.
