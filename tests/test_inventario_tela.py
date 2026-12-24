@@ -91,7 +91,7 @@ def test_comparacao_mostra_ca_real_e_bonus_de_conjunto_ganho():
     assert "+1 em Atletismo" in luvas["ganha"]
     assert any(t.startswith("Vigia da Névoa (2 peças)") for t in luvas["ganha"])
     armadura = comparar(world, EQUIPMENT["couro_batido"], ATTRS, SHEET)
-    assert any(linha["rotulo"] == "CA" for linha in armadura["linhas"])
+    assert any(linha["rotulo"] == "Defesa" for linha in armadura["linhas"])
 
 
 def test_opcoes_incluem_espaco_ocupado_com_o_que_sera_substituido():

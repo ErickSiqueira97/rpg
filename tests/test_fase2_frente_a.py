@@ -213,7 +213,7 @@ def test_item06_treino_com_ataque_extra_rotula_cada_golpe_com_o_proprio_dado():
     segundos = [linha for linha in res["linhas"] if linha.startswith("⚔️ Ilsa (2º ataque):")]
     primeiros = [linha for linha in res["linhas"] if linha.startswith("⚔️ Ilsa (1º ataque):")]
     assert segundos and primeiros
-    assert all(re.search(r"🎲 \d+ \+ \d+ = \d+ vs CA", linha) for linha in segundos)
+    assert all(re.search(r"🎲 \d+ \+ \d+ = \d+ vs defesa", linha) for linha in segundos)
 
 
 def test_item06_missao_e_campanha_ja_rotulam_por_golpe():

@@ -551,7 +551,7 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         total += cover
         parts.append(f"{NOME_COBERTURA[cobertura_do_heroi(world)]} +{cover}")
     return {"total": total, "base": capped, "escudo": shield, "temporario": temp, "cobertura": cover,
-            "formula": f"CA {total} = " + " + ".join(parts)}
+            "formula": f"Defesa {total} = " + " + ".join(parts)}
 
 
 def armor_class(attributes: dict[str, int], sheet: dict | None = None, world: dict | None = None) -> int:

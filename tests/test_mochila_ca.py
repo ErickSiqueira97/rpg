@@ -157,7 +157,7 @@ async def test_ca_da_ficha_e_a_mesma_do_combate(client, app, classe):
     })).json()["detalhamento"]
     ca_ficha = next(s for s in detalhe["estatisticas"] if s["id"] == "ca")
     assert ca_ficha["valor"] == armor_class(character.attributes, character.sheet, {"equipados": {}})
-    assert ca_ficha["formula"].startswith(f"CA {ca_ficha['valor']} = ")
+    assert ca_ficha["formula"].startswith(f"Defesa {ca_ficha['valor']} = ")
 
 
 def test_broquel_conta_no_combate_e_no_duelo_mas_nao_duplica_na_sentinela():

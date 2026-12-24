@@ -390,7 +390,7 @@ def _formula_do_atributo(nome: str, base: int, bonus: list[str], total: int, ite
     final = itens[-1]["total"] if itens else total
     if somas or not fixos:
         conta += f" = {final}"
-    return f"{conta} → mod {_signed_detail(modifier(final))}"
+    return f"{conta} → bônus {_signed_detail(modifier(final))}"
 
 
 def _com_equipamento(linha: dict, itens: list[dict]) -> dict:
@@ -721,7 +721,7 @@ def _character_detail(
         "estatisticas": [
             {
                 "id": "ca",
-                "nome": "CA",
+                "nome": "Defesa",
                 "valor": ca,
                 "formula": ca_formula,
             },

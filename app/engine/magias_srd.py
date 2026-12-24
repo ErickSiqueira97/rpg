@@ -154,12 +154,12 @@ def aplicar_auxilio(heroi: dict, aux: dict) -> str:
     if tipo == "amparo":
         valor = int(aux.get("valor") or 1)
         heroi["amparo"] = {"valor": valor, "fonte": fonte}
-        return f"guarda +{valor} para a próxima salvaguarda"
+        return f"guarda +{valor} para a próxima resistência"
     if tipo in {"cura", "cura_frente"}:
         return _curar(heroi, int(aux.get("valor") or 1))
     if tipo == "bencao":
         heroi["bencao"] = {"dado": int(aux.get("dado") or 4), "rodadas": int(aux.get("rodadas") or 10), "fonte": fonte}
-        return f"ganha +1d{int(aux.get('dado') or 4)} nos ataques e nas salvaguardas"
+        return f"ganha +1d{int(aux.get('dado') or 4)} nos ataques e nas resistências"
     if int(heroi.get("vida") or 0) > 0 or heroi.get("morto"):
         return "não precisa de ajuda: não está caído"
     heroi["morte"] = {"sucessos": 0, "falhas": 0, "estavel": True}
@@ -509,7 +509,7 @@ def revide(inimigo: dict, cd: int, nome: str, origem: str) -> list[str]:
 def _bencao(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     dado, rodadas = int(dados.get("dado") or 4), int(dados.get("rodadas") or 10)
     world["bencao"] = {"dado": dado, "rodadas": rodadas, "fonte": nome}
-    linhas = [f"{nome}: +1d{dado} nos ataques e nas salvaguardas por {plural(rodadas, 'rodada', 'rodadas')}."]
+    linhas = [f"{nome}: +1d{dado} nos ataques e nas resistências por {plural(rodadas, 'rodada', 'rodadas')}."]
     chave = world.get("heroiChave")
     if chave:
         world["auxilios"] = [*(world.get("auxilios") or []),
@@ -531,7 +531,7 @@ def _marca_alvo(world: dict, dados: dict, nome: str, texto: str = "", **_kw) -> 
 
 def _halo(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     world["halo"] = {"ca": int(dados.get("ca") or 2), "rodadas": int(dados.get("rodadas") or 10), "fonte": nome}
-    return [f"{nome}: +{world['halo']['ca']} na CA por {plural(world['halo']['rodadas'], 'rodada', 'rodadas')}."]
+    return [f"{nome}: +{world['halo']['ca']} na defesa por {plural(world['halo']['rodadas'], 'rodada', 'rodadas')}."]
 
 
 def _coragem(world: dict, dados: dict, nome: str, mod: int = 0, **_kw) -> list[str]:
@@ -566,12 +566,12 @@ def _companheiro_aponta(world: dict) -> list[str]:
 
 def _casaca(world: dict, _dados, nome: str, **_kw) -> list[str]:
     world["casacaTinta"] = {"fonte": nome}
-    return [f"{nome}: sem armadura vestida, a CA vira 13 + Agilidade até o descanso longo."]
+    return [f"{nome}: sem armadura vestida, a defesa vira 13 + Agilidade até o descanso longo."]
 
 
 def _tregua(world: dict, _dados, nome: str, cd: int = 12, **_kw) -> list[str]:
     world["tregua"] = {"cd": cd, "fonte": nome}
-    return [f"{nome}: até você atacar, quem te ataca faz salvaguarda de Essência (CD {cd}) ou perde o golpe."]
+    return [f"{nome}: até você atacar, quem te ataca faz resistência de Essência (CD {cd}) ou perde o golpe."]
 
 
 def _proximo_golpe(world: dict, dados: dict, nome: str, cd: int = 12, **_kw) -> list[str]:

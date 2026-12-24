@@ -77,7 +77,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     const li = el("li", { className: "tj-tecnica" });
     li.dataset.modo = t.modo;
     const cabeca = el("p", { className: "tj-tecnica-nome" }, [el("strong", { textContent: t.nome }),
-      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo ? custo + " PE" : "grátis (truque)") })]);
+      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo ? custo + " PE" : "não gasta PE") })]);
     li.append(cabeca, el("p", { className: "tj-tecnica-efeito", textContent: t.efeito || "" }));
     if (t.modo === "reacao") {
       li.append(el("p", { className: "muted tj-tecnica-nota", textContent: "Reação: dispara sozinha quando o momento chega." }));
@@ -168,7 +168,7 @@ export function caixaDoMapa(mapa, aoAbrir) {
 function vitais(v) {
   const p = el("p", { className: "tj-vitais" });
   if (!v) return p;
-  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (Number(v.vidaTemp) > 0 ? " +" + v.vidaTemp + " temp." : "") + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · CA " + v.ca : "");
+  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (Number(v.vidaTemp) > 0 ? " +" + v.vidaTemp + " temp." : "") + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · defesa " + v.ca : "");
   return p;
 }
 

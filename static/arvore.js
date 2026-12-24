@@ -973,10 +973,10 @@ class Teia {
     }
     const numeros = h("dl", { className: "arv-carta-numeros" });
     const par = (dt, dd) => numeros.append(h("div", {}, [h("dt", { textContent: dt }), h("dd", { textContent: dd })]));
-    par("Custo", n.custoPe ? n.custoPe + " PE" : "grátis (truque)");
+    par("Custo", n.custoPe ? n.custoPe + " PE" : "não gasta PE");
     par("Círculo", ROMANOS[n.circulo] + " de VI");
     par("Aprender", n.custo + " ponto");
-    if (n.portao) par("Portão", "atributo " + n.portao.minimo + "+");
+    if (n.portao) par("Portão", (n.portao.atributoNome || "atributo") + " " + n.portao.minimo + "+");
     partes.push(numeros);
     if (n.estado === "heranca") partes.push(h("p", { className: "arv-carta-nota", textContent: "Herança: você já sabia esta técnica; ela acendeu sem custo." }));
     if (n.estado === "suspenso" || n.estado === "concedida") partes.push(h("p", { className: "arv-carta-nota", textContent: n.motivo }));

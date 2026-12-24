@@ -523,8 +523,8 @@ class DuelService:
         a, b = snaps
         self._message(
             duel_id, None, "sistema",
-            f"A arena se abre. {a['nome']} (nível {a['nivel']}, {a['vidaMax']} PV, CA {a['ca']}) encara "
-            f"{b['nome']} (nível {b['nivel']}, {b['vidaMax']} PV, CA {b['ca']}). "
+            f"A arena se abre. {a['nome']} (nível {a['nivel']}, {a['vidaMax']} PV, defesa {a['ca']}) encara "
+            f"{b['nome']} (nível {b['nivel']}, {b['vidaMax']} PV, defesa {b['ca']}). "
             f"Iniciativa: {a['nome']} {rolls[0]} × {b['nome']} {rolls[1]}. {snaps[first]['nome']} começa.",
             now,
         )

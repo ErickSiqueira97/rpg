@@ -45,7 +45,7 @@ def _armas(base: dict[str, Any]) -> list[dict]:
     espada, maca = base["espada_longa"], base["maca"]
     return [
         _derivada(espada, "guardia", "a Guardiã", "defender",
-                  "Espada longa que guarda quem a empunha. +2 no ataque e no dano e +1 na CA.", [*_ep._mais(2), {"tipo": "ca", "bonus": 1}]),
+                  "Espada longa que guarda quem a empunha. +2 no ataque e no dano e +1 na defesa.", [*_ep._mais(2), {"tipo": "ca", "bonus": 1}]),
         _derivada(maca, "martelo_ceu_partido", "o Martelo do Céu Partido", "hammer-of-thunderbolts",
                   "+1 no ataque e no dano; +2d6 contra gigantes; uma vez por missão, um trovão que atordoa (4d6 de trovão e "
                   "Atordoado; Vigor CD 15).",
@@ -55,7 +55,7 @@ def _armas(base: dict[str, Any]) -> list[dict]:
                   "+3 no ataque e no dano; +2d8 radiante contra corruptores e mortos-vivos; vantagem para sair de condição de técnica.",
                   [*_ep._mais(3), _ep._contra(8, 2, ["corruptor", "morto_vivo"], "radiante"), _CONTRA_TECNICA]),
         _derivada(espada, "lamina_bom_agouro", "a Lâmina do Bom Agouro", "luck-blade",
-                  "+1 no ataque e no dano e +1 nas salvaguardas; uma vez por missão, a sorte vira (Inspiração Heroica).",
+                  "+1 no ataque e no dano e +1 nas resistências; uma vez por missão, a sorte vira (Inspiração Heroica).",
                   [*_ep._mais(1), {"tipo": "salvaguarda", "atributo": "todas", "bonus": 1},
                    _uso(1, "a lâmina chama a sorte", inspiracao=True)]),
         _derivada(maca, "bastao_senhor", "o Bastão do Senhor", "rod-of-lordly-might",
@@ -71,7 +71,7 @@ def _armas(base: dict[str, Any]) -> list[dict]:
 def _armaduras(base: dict[str, Any]) -> list[dict]:
     return [
         *(_derivada(base[bid], f"{bid}_tempera_tripla", nome, "armor-3",
-                    f"{_ep._maiuscula(nome)}: rebatida três vezes por um mestre. +2 na CA (o teto).", [{"tipo": "ca", "bonus": 2}])
+                    f"{_ep._maiuscula(nome)}: rebatida três vezes por um mestre. +2 na defesa (o teto).", [{"tipo": "ca", "bonus": 2}])
           for bid, nome in (("couro_batido", "o couro batido de têmpera tripla"), ("cota_malha", "a cota de malha de têmpera tripla"),
                             ("peitoral_aco", "o peitoral de têmpera tripla"))),
         _derivada(base["placas"], "placas_inquebravel", "as Placas da Inquebrável", "armor-of-invulnerability",
@@ -114,10 +114,10 @@ _PECAS = [
        "Vantagem para sair de condição de técnica; três vezes por missão, o dano de quem usa técnicas entra pela metade.",
        [_CONTRA_TECNICA, {"tipo": "reacao", "reacao": "encanto_devolvido"}]),
     _p("veste_grao_mestre", "a Veste do Grão-Mestre", "manto", "robe-of-the-archmagi",
-       "+2 na CA sem armadura e sem escudo, vantagem para sair de condição de técnica e +2 no ataque das técnicas.",
+       "+2 na defesa sem armadura e sem escudo, vantagem para sair de condição de técnica e +2 no ataque das técnicas.",
        [{"tipo": "ca", "bonus": 2, "semArmadura": True}, _CONTRA_TECNICA, {"tipo": "bonus_ataque", "bonus": 2, "tecnica": True}]),
     _p("escaravelho_guardiao", "o Escaravelho Guardião", "acessorio", "scarab-of-protection",
-       "+1 nas salvaguardas, vantagem para sair de condição de técnica, e crítico contra você vira acerto normal.",
+       "+1 nas resistências, vantagem para sair de condição de técnica, e crítico contra você vira acerto normal.",
        [{"tipo": "salvaguarda", "atributo": "todas", "bonus": 1}, _CONTRA_TECNICA, {"tipo": "sem_critico"}], arte="acessorios/simbolo-lume"),
     _p("cola_nao_solta", "a Cola Que Não Solta", "acessorio", "sovereign-glue",
        "Cola qualquer coisa em qualquer coisa, para sempre (o narrador conta).", [_uso(1, "a cola prende de vez")], arte="consumiveis/tonico-tinta"),
@@ -128,7 +128,7 @@ _PECAS = [
        "(6d6; Agilidade CD 15).",
        [{"tipo": "bonus_ataque", "bonus": 2, "tecnica": True}, _CONTRA_TECNICA, _ep._area("uma bola de fogo sai do cajado", [6, 6], "fogo")]),
     _p("pedra_orbita_maestria", "a Pedra de Órbita da Maestria", "cabeca", "ioun-stone",
-       "Gira em volta da cabeça e afina a mão. +1 nas salvaguardas e nos ataques.",
+       "Gira em volta da cabeça e afina a mão. +1 nas resistências e nos ataques.",
        [{"tipo": "salvaguarda", "atributo": "todas", "bonus": 1}, {"tipo": "bonus_ataque", "bonus": 1}]),
     _p("pedra_orbita_seiva", "a Pedra de Órbita da Seiva", "cabeca", "ioun-stone",
        "Gira em volta da cabeça e não deixa sangrar: estabiliza sozinho a 0 PV, e os dados de vida curam o dobro.",

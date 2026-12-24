@@ -88,24 +88,24 @@ def _armas(base: dict[str, Any]) -> list[dict]:
 def _armaduras(base: dict[str, Any]) -> list[dict]:
     return [
         *(_derivada(base[bid], f"{bid}_tempera", nome, "armor-1",
-                    f"{nome[0].upper() + nome[1:]}: rebatida por um mestre. +1 na CA.", [{"tipo": "ca", "bonus": 1}])
+                    f"{nome[0].upper() + nome[1:]}: rebatida por um mestre. +1 na defesa.", [{"tipo": "ca", "bonus": 1}])
           for bid, nome in (("couro_batido", "o couro batido de têmpera"), ("cota_malha", "a cota de malha de têmpera"),
                             ("peitoral_aco", "o peitoral de têmpera"))),
         *(_derivada(base["gibao_peles"], f"gibao_pele_firme_{dano}", f"o Gibão da Pele Firme ({nome})", "armor-of-resistance",
                     f"Gibão de peles curtido num banho que fecha a pele. Resistência a {nome}.", [_resistir(dano)])
           for dano, nome in (("fogo", "fogo"), ("frio", "frio"), ("eletrico", "raio"))),
         _derivada(base["camisao_malha"], "camisa_elo_leve", "a Camisa de Elo Leve", "elven-chain",
-                  "Elos finos que não pedem treino. +1 na CA.", [{"tipo": "ca", "bonus": 1}]),
+                  "Elos finos que não pedem treino. +1 na defesa.", [{"tipo": "ca", "bonus": 1}]),
         _derivada(base["couro_batido"], "couro_disfarce", "o Couro do Disfarce", "glamoured-studded-leather",
-                  "Muda de aparência a um pensamento (o narrador conta). +1 na CA.",
+                  "Muda de aparência a um pensamento (o narrador conta). +1 na defesa.",
                   [{"tipo": "ca", "bonus": 1}, _uso(3, "a armadura muda de aparência")]),
         _derivada(base["peitoral_aco"], "couraca_preco", "a Couraça do Preço", "armor-of-vulnerability",
                   "Amaldiçoada: resiste a corte, mas não sai e cobra 1 PV por rodada de combate.",
                   [_resistir("cortante"), {"tipo": "maldicao", "custo_pv": 1}]),
-        _p("broquel_tempera_dupla", "o broquel de têmpera dupla", "escudo", "shield-2", "Broquel temperado duas vezes. +2 na CA.",
+        _p("broquel_tempera_dupla", "o broquel de têmpera dupla", "escudo", "shield-2", "Broquel temperado duas vezes. +2 na defesa.",
            [{"tipo": "ca", "bonus": 2}], bonusCA=2),
         _p("escudo_apara_flechas", "o Escudo Apara-Flechas", "escudo", "arrow-catching-shield",
-           "Puxa para si o que vem de longe: reação de +2 na CA contra o golpe vindo de fora do corpo a corpo.",
+           "Puxa para si o que vem de longe: reação de +2 na defesa contra o golpe vindo de fora do corpo a corpo.",
            [{"tipo": "reacao", "reacao": "apara_flechas"}], bonusCA=2),
         _p("escudo_ima", "o Escudo Ímã", "escudo", "shield-of-missile-attraction",
            "Amaldiçoado: os tiros procuram quem o carrega (o narrador conta). Não sai e cobra 1 PV por rodada de combate.",
@@ -114,7 +114,7 @@ def _armaduras(base: dict[str, Any]) -> list[dict]:
 
 
 _PECAS = [
-    _p("anel_guarda", "o Anel da Guarda", "acessorio", "ring-of-protection", "+1 na CA e nas salvaguardas.",
+    _p("anel_guarda", "o Anel da Guarda", "acessorio", "ring-of-protection", "+1 na defesa e nas resistências.",
        [{"tipo": "ca", "bonus": 1}, {"tipo": "salvaguarda", "atributo": "todas", "bonus": 1}]),
     _p("anel_olhar_fundo", "o Anel do Olhar Fundo", "acessorio", "ring-of-x-ray-vision",
        "Vê através de parede fina. Vantagem em Investigação.", [_v("investigacao")]),
@@ -146,7 +146,7 @@ _PECAS = [
     _p("cinturao_forca_colina", "o Cinturão da Força da Colina", "acessorio", "belt-of-giant-strength",
        "Força pelo menos 19 e vantagem em Atletismo.", [{"tipo": "atributo_minimo", "atributo": "forca", "valor": 19}, _v("atletismo")]),
     _p("bracadeiras_guarda", "as Braçadeiras da Guarda", "maos", "bracers-of-defense",
-       "+2 na CA de quem luta sem armadura e sem escudo.", [{"tipo": "ca", "bonus": 2, "semArmadura": True}]),
+       "+2 na defesa de quem luta sem armadura e sem escudo.", [{"tipo": "ca", "bonus": 2, "semArmadura": True}]),
     _p("manto_borrao", "o Manto do Borrão", "manto", "cloak-of-displacement",
        "A imagem de quem o veste treme: quem ataca tem desvantagem até você ser atingido na rodada.", [{"tipo": "desvia_ataques"}]),
     _p("manto_asa_noturna", "o Manto da Asa Noturna", "manto", "cloak-of-the-bat",
@@ -171,7 +171,7 @@ _PECAS = [
     _p("poco_dobravel", "o Poço Dobrável", "acessorio", "portable-hole", "Um pano preto que abre um buraco. +10 espaços na mochila.",
        [{"tipo": "espaco_mochila", "bonus": 10}]),
     _p("pedra_orbita_guarda", "a Pedra de Órbita da Guarda", "cabeca", "ioun-stone",
-       "Gira em volta da cabeça e apara golpes. +1 na CA.", [{"tipo": "ca", "bonus": 1}]),
+       "Gira em volta da cabeça e apara golpes. +1 na defesa.", [{"tipo": "ca", "bonus": 1}]),
     _p("pedra_orbita_alerta", "a Pedra de Órbita do Alerta", "cabeca", "ioun-stone",
        "Gira em volta da cabeça e avisa do perigo. +2 na iniciativa.", [{"tipo": "iniciativa", "bonus": 2}]),
     _p("aljava_pontas_temperadas", "a Aljava de Pontas Temperadas", "acessorio", "ammunition-2",

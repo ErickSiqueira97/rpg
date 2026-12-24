@@ -280,11 +280,19 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
     from app.techniques import arte, custo_da_tecnica, publica
 
     pub = publica(tecnica)
+    portao = no.get("portao")
+    if portao:
+        # O atributo do portão por extenso, o do herói (ARV5): "Força 12+", não "atributo 12+".
+        from app.arvore import _valor_do_atributo
+        from app.engine.math import ATTR_NAMES
+
+        nome, _valor = _valor_do_atributo(sheet, attributes, portao)
+        portao = {**portao, "atributoNome": ATTR_NAMES.get(nome, nome)}
     return {
         "id": no["id"], "nome": tecnica["nome"], "tronco": no["tronco"], "troncoNome": no["troncoNome"],
         "galho": no["galho"], "galhoNome": no["galhoNome"], "camada": no["camada"], "camadaNome": no["camadaNome"],
         "circulo": no["camada"],
-        "preRequisito": no.get("preRequisito"), "portao": no.get("portao"), "custo": no["custo"],
+        "preRequisito": no.get("preRequisito"), "portao": portao, "custo": no["custo"],
         "custoPe": custo_da_tecnica(tecnica, sheet), "modo": tecnica["modo"], "modoNome": pub["modoNome"],
         "efeito": pub["efeito"], "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
         "arte": arte(tecnica), "selo": selo, "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),

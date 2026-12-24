@@ -226,9 +226,9 @@ def _sol(world: dict, _dados, nome: str, **_kw) -> list[str]:
 
 
 _ESTADOS: dict[str, Callable[..., list[str]]] = {
-    "pulso": _por_rodadas("pulso", "+2 na CA e vantagem nas salvaguardas de Agilidade"),
+    "pulso": _por_rodadas("pulso", "+2 na defesa e vantagem nas resistências de Agilidade"),
     "piscante": _por_rodadas("piscante", "depois da sua ação, metade de chance de sumir até a próxima"),
-    "esperanca": _com_texto(_por_rodadas("esperanca", "vantagem nas salvaguardas de Essência e cura no máximo",
+    "esperanca": _com_texto(_por_rodadas("esperanca", "vantagem nas resistências de Essência e cura no máximo",
                                          frente=True)),
     "nevoa": _por_rodadas("nevoa", "resiste a golpes e troca de zona sem ataque de oportunidade, mas não ataca nem "
                                    "usa técnicas"),
@@ -308,7 +308,7 @@ def depois_da_area(world: dict, t) -> list[str]:
         world["zonaCondicao"] = {"condicoes": list(zona.get("condicoes") or []), "salvar": str(efeito.get("salvar") or "vigor"),
                                  "alvos": int(efeito.get("alvos") or 3), "cd": t.dc, "rodadas": rodadas, "fonte": nome,
                                  "dono": _fonte(world)}
-        linhas.append(f"{nome} fica: a cada rodada pede a salvaguarda de novo ({plural(rodadas, 'rodada', 'rodadas')}, enquanto você se "
+        linhas.append(f"{nome} fica: a cada rodada pede a resistência de novo ({plural(rodadas, 'rodada', 'rodadas')}, enquanto você se "
                       "concentra).")
     vento = efeito.get("paredeVento")
     if isinstance(vento, dict):
