@@ -166,6 +166,7 @@ async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, rota, dados_n
         mundo = await turno({"texto": opcao["texto"]})
         assert [e["id"] for e in narrador.mundo["escolhasFeitas"] if e["tipo"] == "consequente"] == [rota]
         assert narrador.mundo["progressoConclusao"][narrativo] is True
+        assert mundo.get("runasDaEscolha", 0) == (5 if rota == "curta" else 0)
         assert not mundo.get("escolhaAberta")
         assert not mundo["progressoConclusao"][inimigo] and not mundo["progressoConclusao"][final]
     else:
@@ -209,6 +210,7 @@ async def test_rotina_jogada_ate_o_fim_conclui_e_paga(jogo, molde, rota, dados_n
         assert {m["id"] for m in ordem} == {narrativo, inimigo, final}
         diario = mundo["marcosConclusao"]
         assert len(diario) == 3 and all(mundo["progressoConclusao"][m["id"]] for m in diario)
+        assert store.wallet_balance("personagem", pid, "runas", 2_000_000_000) - runas_antes == (30 if rota == "curta" else 25)
     assert mundo.get("xpPago") is True and mundo["xpGanho"] > 0
     assert store.wallet_balance("personagem", pid, "runas", 2_000_000_000) > runas_antes
 
