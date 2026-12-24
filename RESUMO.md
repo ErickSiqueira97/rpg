@@ -131,7 +131,28 @@ Precedente: o `top` do cabeçalho da ficha no #504.
 - **Testes focados** (68 arquivos que leem CSS, mais `test_peso_do_front` e `test_mesa_entrega`; lista em
   `bloco1/logs/testes-alvo.txt`): **758 passed** (`bloco1/logs/pytest-ramo.log`).
 - **Checadores de tela** (servidor falso + chrome headless da casa, base e ramo; `bloco1/checadores-*/`):
-  PREENCHER_CHECADORES
+  rodada final com dois servidores falsos novos lado a lado (ramo na 18881 servindo `static/gravura.css` do HEAD,
+  base na 18882 servindo a cópia `rpg-base/` de e6eb36cc, que só difere no `gravura.css`), bancos novos e
+  `CADASTRO_MAX_POR_IP=100000`. `bloco1/checadores-ramo-final2/`, `bloco1/checadores-base-final2/`,
+  `logs/checadores-{ramo,base}-final2.txt`, `logs/caixas-vazias-resto-{ramo,base}.txt`.
+
+  | Checador | Ramo (OK/FALHA) | Base (OK/FALHA) | Leitura |
+  |---|--:|--:|---|
+  | `checar-criacao` | 104/0 | 104/0 | igual |
+  | `checar-duelos` | 114/0 | 114/0 | igual |
+  | `checar-hierarquia-titulos` | 19/0 | 19/0 | igual (mesmas 19 linhas) |
+  | `checar-secundarias` | 90/1 | 90/1 | igual; a falha é a aparência a 768×1024 ("não cobre o avatar nem a aba Loja"), **já existia** (Divergência 4). A linha busca + Mais filtros da loja dá 60 px nos dois (o `0.9rem` do `details` segura o teto) |
+  | `checar-paineis` | 80/3 | 80/3 | igual, as 3 falhas com os mesmos números: 360×640 Aparência/Voz `[8..352]x[109..661]`, Loja `[16..344]x[108..1134]`, Loja "página de trás não cresceu (1247 vs 983)". **Já existiam** |
+  | `checar-jogo` | 2/1 + erro | 2/1 + erro | igual; "card do próximo objetivo tem 'Seguir para cá'" e depois `TimeoutError` no clique de `#missao-mapa .mp-expandir`, nos dois. **Já existia** (Divergência 3) |
+  | `checar-saguao` | 1/0 + erro | 1/0 + erro | igual; quebra na l. 42 clicando `#tela-tab-saga`, aba que não existe mais no `index.html`. **Já existia** (Divergência 3) |
+  | `checar-ux5-layout` | 3/0 + erro | 3/0 + erro | igual; quebra na l. 109 pelo mesmo `#tela-tab-saga`. **Já existia** (Divergência 3) |
+  | `checar-caixas-vazias`, conta teste | 244/0 | 243/1 | a falha da base (1366×768 escuro, `loja-diamantes` vazia) é intermitente: repetida 3× nos dois lados (`SO=loja-diamantes TAMANHOS=1366x768`), dá 20/0 em todas as 6 |
+  | `checar-caixas-vazias`, conta Pro | 244/0 | 244/0 | igual (a rodada inteira estoura o teto de 1500 s nos dois lados, então a conta Pro rodou à parte, `ferramentas/caixas-vazias-resto.sh`) |
+
+  **Nenhum checador diverge por causa da migração.** As falhas que existem já falham igual na base e6eb36cc.
+  Nota de método: a 1ª tentativa desta rodada bateu no limite de 5 cadastros por IP do servidor falso (429 no
+  `/api/cadastro`, a criação perdia a sessão no meio); foi descartada e guardada em
+  `bloco1/checadores-*-final-invalida-429/`. Os servidores foram reiniciados com o limite alto e tudo rodou de novo.
 - **Peso da primeira tela** (método do `test_peso_do_front`, minificado + gzip): base 243.649 B → ramo 243.648 B
   (gravura.css 36.434 B nos dois). Não sobe. `bloco1/peso.txt`.
 
@@ -145,7 +166,7 @@ Precedente: o `top` do cabeçalho da ficha no #504.
    para `--espaco-amplo`. Commit próprio (`F3 gravura bloco 1: margem do details fica 0.9rem`).
 2. **Largura da capa do cartão de duelo** (propriedade que o stylelint não olha) mudou de `2.2rem` para
    `2 * var(--espaco-amplo)` para continuar encostada no padding novo. É só valor, o seletor não muda.
-3. **Checadores desatualizados (não são regressão):** `checar-saguao` quebra no script procurando `#tela-tab-saga`,
-   aba que não existe mais no `index.html`. `checar-jogo` falha em "card do próximo objetivo tem 'Seguir para cá'". Os
-   dois falham igual na base e6eb36cc.
+3. **Checadores desatualizados (não são regressão):** `checar-saguao` e `checar-ux5-layout` quebram no script
+   procurando `#tela-tab-saga`, aba que não existe mais no `index.html`. `checar-jogo` falha em "card do próximo
+   objetivo tem 'Seguir para cá'". Os três falham igual na base e6eb36cc (tabela dos checadores, acima).
 4. Na aparência a 768×1024, a falha "não cobre o avatar nem a aba Loja" é **pré-existente** (falha igual na base).
