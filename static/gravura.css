@@ -3447,7 +3447,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   :root { --barra-baixo: calc(4.6rem + env(safe-area-inset-bottom)); }
   /* O espaço fica no fim da página (depois do rodapé), então lobby e rodapé de licença ficam acima dele. */
   body:has(#lobby:not([hidden])) { padding-bottom: var(--barra-baixo); }
-  body:has(#lobby:not([hidden])) > footer { padding-bottom: 0.75rem; }
+  body:has(#lobby:not([hidden])) > footer { padding-bottom: var(--espaco); }
   /* Rolagem por foco ou por âncora para acima da barra, não atrás dela. */
   html:has(#lobby:not([hidden])) { scroll-padding-bottom: calc(var(--barra-baixo) + 0.5rem); }
   /* Boneco do hub: encolhe em telas baixas para caber com os espaços de equipamento sem rolar. */
@@ -3457,11 +3457,11 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   #lobby #hub { scroll-margin-top: 0.5rem; }
   /* As quatro abas do herói cabem numa linha até em 360 px. */
   #lobby #hub > .hub-barra { display: flex; flex-wrap: nowrap; }
-  #lobby #hub > .hub-barra :is([role="tab"], .hub-barra-acao) { flex: 1 1 0; min-width: 0; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
+  #lobby #hub > .hub-barra :is([role="tab"], .hub-barra-acao) { flex: 1 1 0; min-width: 0; padding-left: var(--espaco-minimo); padding-right: var(--espaco-minimo); text-align: center; }
   /* Licença SRD das técnicas: no fim da lista, sem disputar a barra. */
-  .gravura .tec-srd { position: static; margin: 0.75rem 0 0; }
+  .gravura .tec-srd { position: static; margin: var(--espaco) 0 0; }
   /* Recado do topo ("Kael entrou no registro…") ocupa a linha toda em vez de virar uma coluna estreita. */
-  body > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.25rem 0 0.4rem; }
+  body > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: var(--espaco-minimo) 0 var(--espaco-compacto); }
 }
 
 
