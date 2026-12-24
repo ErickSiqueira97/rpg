@@ -2521,7 +2521,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
    Técnicas (o "revert" do bloco 01 do ajuste de 10/12 voltava ao h2 do navegador). Agora é o token de título de
    seção nas três abas, na mesma altura (só com o hub aberto; a lista sozinha não muda). O :is() iguala a especificidade da regra antiga de Técnicas. */
 @media (min-width: 64rem) {
-  #lobby #tela-herois:has(#hub:not([hidden])):is(:has(#hub-tab-tecnicas[aria-selected="true"]), :not(#_)) .herois-fila > h2 { margin: 0.9rem 0 0; font-size: var(--fs-titulo-secao); line-height: 1.2; }
+  #lobby #tela-herois:has(#hub:not([hidden])):is(:has(#hub-tab-tecnicas[aria-selected="true"]), :not(#_)) .herois-fila > h2 { margin: var(--espaco-amplo) 0 0; font-size: var(--fs-titulo-secao); line-height: 1.2; }
 }
 
 /* =====================================================================
