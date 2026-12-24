@@ -3858,7 +3858,7 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 }
 :is(body, #_ #_) .fechar-x.fechar-x:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--tinta) 6%, var(--papel)); color: var(--carmim); }
 :is(body, #_ #_) .fechar-x.fechar-x[hidden] { display: none; }
-.grupo-ferramentas { display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1 1 100%; grid-column: 1 / -1; }
+.grupo-ferramentas { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); flex: 1 1 100%; grid-column: 1 / -1; }
 /* Fase 2, item 20: o crítico ganha um selo menor, que não cobre a narração nem os controles. */
-.celebracao-selo[data-tipo="critico"] { padding: 0.3rem 1rem; }
+.celebracao-selo[data-tipo="critico"] { padding: var(--espaco-minimo) var(--espaco-amplo); }
 .celebracao-selo[data-tipo="critico"] strong { font-size: var(--fs-xl); color: var(--carmim); }
