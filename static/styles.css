@@ -144,7 +144,7 @@ body { background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, sans-
 h1, h2, h3 { line-height: 1.2; }
 label, button, input, textarea, select { font: inherit; }
 label { display: block; margin: 0.6rem 0 0.2rem; }
-input, textarea, select, button { padding: 0.5rem; min-height: 2.75rem; }
+input, textarea, select, button { padding: var(--espaco-grupo); min-height: var(--toque); }
 textarea { width: 100%; min-height: 5rem; }
 button { margin: 0.2rem 0.4rem 0.2rem 0; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -152,21 +152,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 footer p { overflow-wrap: anywhere; } /* URLs longas do crédito do SRD estouravam a largura no celular */
 a { color: var(--link); }
 /* Barra do topo: mensagens à esquerda, "Aparência" (tinta e tema) recolhida à direita. */
-.barra-superior { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; }
+.barra-superior { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--espaco-grupo); min-height: var(--toque); }
 .barra-superior #status { flex: 1; margin: 0; }
 .aparencia { position: relative; margin-left: auto; }
-.aparencia > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; list-style: none; padding: 0 0.5rem; }
+.aparencia > summary { min-height: var(--toque); display: flex; align-items: center; cursor: pointer; list-style: none; padding: 0 var(--espaco-grupo); }
 .aparencia > summary::-webkit-details-marker { display: none; }
-.aparencia-painel { position: absolute; right: 0; top: 100%; z-index: 20; display: grid; gap: 0.4rem; min-width: 13rem; padding: 0.75rem; background: var(--bg); border: 1px solid var(--border); }
+.aparencia-painel { position: absolute; right: 0; top: 100%; z-index: 20; display: grid; gap: 0.4rem; min-width: 13rem; padding: var(--espaco); background: var(--bg); border: 1px solid var(--border); }
 .aparencia-painel label { margin: 0; }
-.aparencia-painel select { min-height: 2.75rem; }
+.aparencia-painel select { min-height: var(--toque); }
 .aparencia-painel button { margin: 0; }
 .topo { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
-.arquetipo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem; max-height: 18rem; overflow: auto; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--espaco); }
+.arquetipo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--espaco-grupo); max-height: 18rem; overflow: auto; }
 .arquetipo-opcoes button { text-align: left; }
 .arquetipo-opcoes span { display: block; font-size: 0.85em; }
-.card { border: 1px solid var(--border); padding: 0.75rem; background: var(--surface); }
+.card { border: 1px solid var(--border); padding: var(--espaco); background: var(--surface); }
 .card h3 { margin: 0 0 0.3rem; }
 .card p { margin: 0.2rem 0; }
 .card-personagem { position: relative; cursor: pointer; }
@@ -177,7 +177,7 @@ a { color: var(--link); }
 .card-personagem.selecionado { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .card-personagem:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .mochila-btn { position: absolute; top: 0.4rem; right: 0.4rem; padding: 0.2rem 0.45rem; min-height: 2.2rem; line-height: 1; }
-#hub { margin: 0.5rem 0 1.5rem; }
+#hub { margin: var(--espaco-grupo) 0 1.5rem; }
 #hub [role="tabpanel"] { margin-top: 0.6rem; }
 .mesa { display: grid; gap: 1rem; }
 .coluna-log, .coluna-painel { min-width: 0; }
@@ -197,11 +197,11 @@ a { color: var(--link); }
 .detalhamento small { display: block; color: var(--muted); }
 .build-warning { margin: 0.2rem 0; color: var(--faint); font-size: var(--fs-sm); }
 .muted { color: var(--muted); font-size: var(--fs-sm); }
-.reference-results { display: grid; gap: 0.5rem; margin: 0.5rem 0; }
+.reference-results { display: grid; gap: var(--espaco-grupo); margin: var(--espaco-grupo) 0; }
 .reference-card { border: 1px solid var(--border); padding: 0.65rem; }
 .reference-card p { margin: 0.2rem 0; color: var(--muted); font-size: var(--fs-sm); }
 .reference-card a { color: inherit; }
-.reference-picker { margin: 0.7rem 0; padding: 0.5rem; border: 1px solid var(--border); }
+.reference-picker { margin: 0.7rem 0; padding: var(--espaco-grupo); border: 1px solid var(--border); }
 #estudio { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--border); }
 #biblioteca-form { max-width: 40rem; }
 #biblioteca-form textarea { box-sizing: border-box; }
@@ -209,7 +209,7 @@ a { color: var(--link); }
 .catalog-selected-summary { margin: 0.15rem 0 0.4rem; color: var(--muted); font-size: var(--fs-sm); }
 .catalog-selected-summary span, .catalog-selected-summary small { display: block; }
 .catalog-selected-summary small { margin-top: 0.2rem; color: var(--faint); }
-.catalog-options { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.catalog-options { display: grid; gap: var(--espaco-grupo); margin-top: var(--espaco-grupo); }
 .catalog-option { border: 1px solid var(--border); padding: 0.65rem; }
 .catalog-option[aria-current="true"], .catalog-option:focus-within { border-color: var(--ouro); }
 .catalog-option h4 { margin: 0 0 0.2rem; }
@@ -281,7 +281,7 @@ dialog::backdrop { background: rgb(0 0 0 / 40%); }
     carregando-brilho 1.2s ease-in-out 300ms infinite alternate;
 }
 .carregando-frase {
-  margin: 0; max-width: 22rem; font-family: "IM Fell English", Georgia, serif; font-size: 1.15rem; line-height: 1.35;
+  margin: 0; max-width: 22rem; font-family: var(--titulo-italico); font-size: 1.15rem; line-height: 1.35;
   letter-spacing: 0.01em; color: #e6cf94; text-shadow: 0 1px 2px #000;
   animation: carregando-surge 250ms ease 300ms both;
 }
