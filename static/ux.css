@@ -2248,8 +2248,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):active:not(:disabled) { transform: scale(0.97); }
   /* Troca de aba deslizando. */
   :is(#lobby, #loja-dialog, #perfil-dialog) [role="tabpanel"]:not([hidden]) { animation: aba-entra var(--dur-media) ease-out; }
-  /* Cartão escolhido com brilho dourado. */
-  #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
+  /* O cartão escolhido não brilha mais (F4e, decisão do Erick, 23/12): o filete carmim da gravura.css basta. */
   /* Recompensa: o chip brilha quando o número sobe. */
   .moeda-saldo[data-brilho], .hud-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
@@ -2257,11 +2256,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 }
 @keyframes aba-entra { from { opacity: 0; transform: translateX(0.75rem); } to { opacity: 1; transform: none; } }
-@keyframes brilho-ouro {
-  0% { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
-  35% { box-shadow: 0 0 0 2px var(--ouro), 0 0 22px color-mix(in srgb, var(--ouro) 70%, transparent); }
-  100% { box-shadow: 0 0 0 2px var(--ouro), 0 0 16px color-mix(in srgb, var(--ouro) 45%, transparent); }
-}
 @keyframes brilho-recompensa {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
   30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ouro) 55%, transparent), 0 0 14px color-mix(in srgb, var(--ouro) 60%, transparent); }

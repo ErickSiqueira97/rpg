@@ -205,7 +205,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
     // Vão entre o começo do painel (ou o "‹ Heróis" do celular) e a barra: a faixa não deixa buraco ao sair.
     const voltar = hub.querySelector(".hub-voltar");
     const inicio = vis(voltar) ? voltar.getBoundingClientRect().bottom : hub.getBoundingClientRect().top + parseFloat(getComputedStyle(hub).paddingTop);
-    // O herói escolhido: só a borda dourada marca (o losango ao lado do nome saiu em 21/12).
+    // O herói escolhido: só a borda marca (o losango ao lado do nome saiu em 21/12; a borda é carmim desde a F4e).
     const escolhido = document.querySelector("#personagens .card-personagem.selecionado");
     const nome = escolhido && escolhido.querySelector(".ficha-nome, h3");
     const outro = document.querySelector("#personagens .card-personagem:not(.selecionado)");

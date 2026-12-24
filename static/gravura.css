@@ -717,7 +717,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby .card-personagem h3 { margin: 0 0 0.15rem; padding-right: 5rem; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
 #lobby .card-personagem p { margin: 0.1rem 0; color: var(--tinta-suave); }
 #lobby .card-personagem p:nth-of-type(1) { font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta); }
-#lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: none; }
 #lobby .card-personagem:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
 #lobby .card-personagem > button:not(.mochila-btn) { margin-top: 0.6rem; }
 #lobby .mochila-btn {
@@ -1937,7 +1936,8 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 /* Card do herói: retrato, nome, classe, barra de vida e um botão principal. */
 #lobby .card-personagem { cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
 #lobby .card-personagem:hover { transform: translateY(-1px); box-shadow: 0 0.3rem 0.9rem rgb(0 0 0 / 18%); }
-#lobby .card-personagem.selecionado { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro), 0 0 1.1rem color-mix(in srgb, var(--ouro) 28%, transparent); }
+/* F4e (decisão do Erick, 23/12): o escolhido é marcado por filete carmim duplo, sem halo nem brilho. */
+#lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
 #lobby .card-personagem .ficha-vida { display: grid; gap: 0.25rem; font-size: var(--fs-sm); }
 .barra-vida { display: block; width: 100%; max-width: 11rem; height: 0.45rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 10%, var(--papel)); }
 .barra-vida > span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--carmim) 85%, var(--tinta)), var(--carmim)); transition: width 400ms ease; }
