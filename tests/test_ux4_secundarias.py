@@ -88,7 +88,7 @@ def test_feedback_tipo_em_tres_chips_com_os_valores_do_servidor():
     html = _ler("index.html")
     dialogo = _bloco(html, '<dialog id="feedback-dialog"', "</dialog>")
     assert '<select id="feedback-tipo" class="select-chips">' in dialogo
-    assert re.findall(r'<option value="(\w+)" data-curto="(\w+)"', dialogo) == [("bug", "Bug"), ("melhoria", "Melhoria"), ("ideia", "Ideia")]
+    assert re.findall(r'<option value="(\w+)" data-curto="(\w+)"', dialogo) == [("bug", "Erro"), ("melhoria", "Melhoria"), ("ideia", "Ideia")]
     factory = (STATIC.parent / "app" / "rotas_conta.py").read_text(encoding="utf-8")
     assert 'tipo not in {"bug", "melhoria", "ideia"}' in factory
 
