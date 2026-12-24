@@ -76,7 +76,7 @@ MARCAS_ATO_1 = (
      "objeto": ("caderno_horacia", ("Lucrécio Dízimo",)),
      "texto": r"\b(vend\w*|negoci\w*|troc\w*)\b.{0,40}\b(fiel da balanca|lucrecio)\b",
      "reputacao": {"fiel_da_balanca": 1, "ordem_do_limiar": -1}, "relacoes": {"lucrecio": 1, "severina": -1}, "grupoExclusivo": "caderno"},
-    {"id": "caderno_com_protagonista", "descricao": "O protagonista ficou com o caderno de Horácia.",
+    {"id": "caderno_com_protagonista", "descricao": "Você ficou com o caderno de Horácia.",
      "objeto": ("caderno_horacia", ("protagonista",)),
      "texto": r"\b(fic\w* com|guard\w*|lev\w* comigo|mantenh\w*)\b",
      "grupoExclusivo": "caderno"},
@@ -122,7 +122,7 @@ ENTRADA_ATO_2 = (
 MARCAS_ATO_2 = (
     {"id": "vigia_convencido", "descricao": "O Vigia Treze-Badaladas foi superado sem ser destruído.", "inimigoSuperado": "vigia_treze"},
     {"id": "vigia_destruido", "descricao": "O Vigia Treze-Badaladas foi destruído.", "inimigoCaido": "vigia_treze"},
-    {"id": "registro_com_protagonista", "descricao": "O protagonista guardou o registro do futuro.",
+    {"id": "registro_com_protagonista", "descricao": "Você guardou o registro do futuro.",
      "objeto": ("registro_futuro", ("protagonista",)), "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo)\b", "grupoExclusivo": "registro"},
     {"id": "registro_destruido", "descricao": "O registro do futuro foi destruído.", "texto": r"\b(destru\w*|queim\w*|rasg\w*)\b",
      "grupoExclusivo": "registro"},
@@ -131,7 +131,7 @@ MARCAS_ATO_2 = (
      "reputacao": {"ordem_do_limiar": 1}, "grupoExclusivo": "registro"},
     {"id": "agente_desmascarado", "descricao": "O agente da Fiel da Balança no Poço foi desmascarado.",
      "atorRevelado": "agente_balanca", "reputacao": {"fiel_da_balanca": -1}},
-    {"id": "horacia_resgatada", "descricao": "Horácia Vau saiu do Poço com o protagonista.", "elencoAcompanha": "horacia",
+    {"id": "horacia_resgatada", "descricao": "Horácia Vau saiu do Poço com você.", "elencoAcompanha": "horacia",
      "relacoes": {"horacia": 2}},
 )
 
@@ -140,10 +140,10 @@ MARCAS_ATO_2 = (
 ATO_1 = MissionScript(
     id="cicatriz-ato-1",
     kind="saga",
-    title="A Cicatriz do Multiverso · Ato I: O mundo das dungeons",
+    title="A Cicatriz do Multiverso · Ato I: O mundo das masmorras",
     place="Porto de Véspera e as Salinas do Relento",
     objective=(
-        "A Ordem do Limiar procura notícias da Expedição Clepsidra, que entrou numa dungeon recém-surgida "
+        "A Ordem do Limiar procura notícias da Expedição Clepsidra, que entrou numa masmorra recém-surgida "
         "nas salinas e não voltou. Descubra o que houve antes de decidir o que fazer com a estrutura."
     ),
     beats=(
@@ -201,10 +201,10 @@ ATO_1 = MissionScript(
 ATO_2 = MissionScript(
     id="cicatriz-ato-2",
     kind="saga",
-    title="A Cicatriz do Multiverso · Ato II: A dungeon impossível",
+    title="A Cicatriz do Multiverso · Ato II: A masmorra impossível",
     place="Poço do Avesso, nas Salinas do Relento",
     objective=(
-        "Atravesse o Poço do Avesso, descubra o destino da Expedição Clepsidra e encontre o que guarda o coração da dungeon."
+        "Atravesse o Poço do Avesso, descubra o destino da Expedição Clepsidra e encontre o que guarda o coração da masmorra."
     ),
     beats=(
         "Dentro do Poço, setores que não deveriam coexistir: um templo de uma civilização desaparecida, com orações a um céu de duas luas; uma fortaleza de outra época, de pedra nova e armas que ninguém fabrica; uma floresta de criaturas desconhecidas crescendo de dentro do sal.",
@@ -302,7 +302,7 @@ MARCAS_ATO_3 = (
      "reputacao": {"ordem_do_limiar": 1, "povo_de_vespera": -1}, "relacoes": {"severina": 1}},
     {"id": "cais_isolado", "descricao": "O cais dobrado foi isolado.", "grupoExclusivo": "cais",
      "texto": r"\b(isol\w*|interdit\w*|cerc\w*|bloque\w*|fech\w*)\b", "reputacao": {"ordem_do_limiar": 1}},
-    {"id": "cais_atravessado", "descricao": "O protagonista atravessou o cais dobrado.", "grupoExclusivo": "cais",
+    {"id": "cais_atravessado", "descricao": "Você atravessou o cais dobrado.", "grupoExclusivo": "cais",
      "texto": r"\b(atravess\w*|cruz\w*)\b"},
     {"id": "traca_destruida", "descricao": "A Traça do Véu foi destruída.", "inimigoCaido": "traca_veu"},
     {"id": "traca_afastada", "descricao": "A Traça do Véu foi afastada sem ser destruída.", "inimigoSuperado": "traca_veu"},
@@ -407,18 +407,18 @@ ATO_4 = MissionScript(
 )
 
 MARCAS_ATO_4 = (
-    {"id": "arquivo_levado", "descricao": "O protagonista levou o arquivo de Cinzário.", "grupoExclusivo": "pacto",
+    {"id": "arquivo_levado", "descricao": "Você levou o arquivo de Cinzário.", "grupoExclusivo": "pacto",
      "objeto": ("arquivo_cinzario", ("protagonista",)), "texto": r"\b(roub\w*|lev\w*)\b.{0,30}\b(arquivo)\b",
      "reputacao": {"cinzario": -2}, "relacoes": {"vesta": -2}},
-    {"id": "promessa_cinzario", "descricao": "O protagonista prometeu ajudar Cinzário.", "grupoExclusivo": "pacto",
+    {"id": "promessa_cinzario", "descricao": "Você prometeu ajudar Cinzário.", "grupoExclusivo": "pacto",
      "texto": r"\b(promet\w*|jur\w*|ajud\w*)\b.{0,40}\b(cinzario|vesta|reconstru\w*)\b",
      "reputacao": {"cinzario": 2}, "relacoes": {"vesta": 2}},
     {"id": "refugiados_trazidos", "descricao": "Sobreviventes de Cinzário foram trazidos para Véspera.", "grupoExclusivo": "pacto",
      "texto": r"\b(trag\w*|trouxe|lev\w*|refugi\w*|abrig\w*)\b.{0,40}\b(vespera|refugiad\w*|sobreviv\w*)\b",
      "reputacao": {"cinzario": 1, "povo_de_vespera": -1}, "relacoes": {"vesta": 1}},
-    {"id": "pacto_recusado", "descricao": "O protagonista não prometeu nada a Cinzário.", "grupoExclusivo": "pacto",
+    {"id": "pacto_recusado", "descricao": "Você não prometeu nada a Cinzário.", "grupoExclusivo": "pacto",
      "texto": r"\b(recus\w*|neg\w*|nada)\b", "relacoes": {"vesta": -1}},
-    {"id": "cobrador_pago", "descricao": "O protagonista pagou o Cobrador de Horas com tempo da própria vida.",
+    {"id": "cobrador_pago", "descricao": "Você pagou o Cobrador de Horas com tempo da própria vida.",
      "texto": r"\b(pag\w*|cedi|dei)\b.{0,30}\b(anos?|horas?|tempo|vida)\b"},
     {"id": "cobrador_vencido", "descricao": "O Cobrador de Horas foi derrotado.", "inimigoCaido": "cobrador_horas"},
     {"id": "espiao_desmascarado", "descricao": "O viajante de capa de relógios foi desmascarado como agente de Dom Entrelinha.",
@@ -430,7 +430,7 @@ ENTRADA_ATO_4 = (
         {"tipo": "nota", "texto": "Véspera sabe das falhas: voluntários do porto guardam a travessia, e há gente demais olhando."},
     )},
     {"se": {"marca": "segredo_guardado"}, "efeitos": (
-        {"tipo": "pista", "texto": "Severina deu ao protagonista o mapa secreto das dobras, que a Ordem esconde até da cidade."},
+        {"tipo": "pista", "texto": "Severina deu a você o mapa secreto das dobras, que a Ordem esconde até da cidade."},
     )},
     {"se": {"marca": "cais_atravessado"}, "efeitos": (
         {"tipo": "pista", "texto": "Você já atravessou a dobra uma vez: sabe que, do outro lado, o primeiro passo tem de ser para trás."},
@@ -519,16 +519,16 @@ ATO_5 = MissionScript(
 )
 
 MARCAS_ATO_5 = (
-    {"id": "confia_entrelinha", "descricao": "O protagonista aceitou a oferta de Dom Entrelinha.", "grupoExclusivo": "alianca",
+    {"id": "confia_entrelinha", "descricao": "Você aceitou a oferta de Dom Entrelinha.", "grupoExclusivo": "alianca",
      "texto": r"\b(confi\w*|aceit\w*|ali\w*|acord\w*|escolh\w*)\b.{0,40}\b(entrelinha)\b",
      "reputacao": {"entrelinha": 2, "esquadria": -1, "fastio": -1}},
-    {"id": "confia_esquadria", "descricao": "O protagonista aceitou a oferta da Dama Esquadria.", "grupoExclusivo": "alianca",
+    {"id": "confia_esquadria", "descricao": "Você aceitou a oferta da Dama Esquadria.", "grupoExclusivo": "alianca",
      "texto": r"\b(confi\w*|aceit\w*|ali\w*|acord\w*|escolh\w*)\b.{0,40}\b(esquadria)\b",
      "reputacao": {"esquadria": 2, "entrelinha": -1, "fastio": -1}, "relacoes": {"severina": 1}},
-    {"id": "confia_fastio", "descricao": "O protagonista aceitou a ajuda do Senhor Fastio.", "grupoExclusivo": "alianca",
+    {"id": "confia_fastio", "descricao": "Você aceitou a ajuda do Senhor Fastio.", "grupoExclusivo": "alianca",
      "texto": r"\b(confi\w*|aceit\w*|ali\w*|acord\w*|escolh\w*)\b.{0,40}\b(fastio)\b",
      "reputacao": {"fastio": 2, "entrelinha": -1, "esquadria": -1}},
-    {"id": "sem_alianca", "descricao": "O protagonista recusou os três visitantes.", "grupoExclusivo": "alianca",
+    {"id": "sem_alianca", "descricao": "Você recusou os três visitantes.", "grupoExclusivo": "alianca",
      "texto": r"\b(ningu\w*|nenhum\w*|recus\w*|sozinh\w*)\b",
      "reputacao": {"entrelinha": -1, "esquadria": -1, "fastio": -1, "ordem_do_limiar": 1}},
     {"id": "severina_exposta", "descricao": "Severina Prumo foi exposta como aliada secreta da Dama Esquadria.",
@@ -631,7 +631,7 @@ ENTRADA_ATO_6 = (
     )},
     {"se": {"marca": "sem_alianca"}, "efeitos": (
         {"tipo": "nota", "texto": "Os três visitantes observam de longe, ofendidos: nenhum ajuda, e um deles pode atrapalhar."},
-        {"tipo": "pista", "texto": "Sem dever nada a ninguém, o protagonista pode escolher o destino do Nó sem cobrança."},
+        {"tipo": "pista", "texto": "Sem dever nada a ninguém, você pode escolher o destino do Nó sem cobrança."},
     )},
     {"se": {"marca": "severina_exposta"}, "efeitos": (
         {"tipo": "nota", "texto": "Severina Prumo, exposta, desce ao Nó por conta própria para cumprir o pedido da Dama Esquadria: pode ser convencida a ajudar ou atrapalhar."},
@@ -657,26 +657,26 @@ CICATRIZ = Saga(
     titulo="A Cicatriz do Multiverso",
     genero="Mistério e fantasia cósmica",
     premissa=(
-        "Durante anos, dungeons surgiram pelo mundo e a humanidade aprendeu a explorá-las, estudá-las e lucrar com elas. "
-        "Ninguém sabia que eram manifestações de algo maior. Uma dungeon anormal começou a aproximar mundos que deveriam "
+        "Durante anos, masmorras surgiram pelo mundo e a humanidade aprendeu a explorá-las, estudá-las e lucrar com elas. "
+        "Ninguém sabia que eram manifestações de algo maior. Uma masmorra anormal começou a aproximar mundos que deveriam "
         "ficar separados. O mundo não está sendo invadido: está perdendo a capacidade de distinguir a própria realidade das outras."
     ),
     lore=MITOLOGIA,
     atos=(
-        Ato(1, "O mundo das dungeons", "Apresentar o mundo e criar vínculo.",
-            "Uma expedição desapareceu numa dungeon nova, e os registros dela falam de datas que não batem.",
-            "Existem dungeons, e algumas são anormais.",
-            "A Ordem do Limiar registra o Poço do Avesso como a primeira dungeon anômala conhecida.",
+        Ato(1, "O mundo das masmorras", "Apresentar o mundo e criar vínculo.",
+            "Uma expedição desapareceu numa masmorra nova, e os registros dela falam de datas que não batem.",
+            "Existem masmorras, e algumas são anormais.",
+            "A Ordem do Limiar registra o Poço do Avesso como a primeira masmorra anômala conhecida.",
             ATO_1, marcas=MARCAS_ATO_1, elenco=("severina", "tacito")),
-        Ato(2, "A dungeon impossível", "Apresentar o mistério e a identidade da saga.",
+        Ato(2, "A masmorra impossível", "Apresentar o mistério e a identidade da saga.",
             "Dentro do Poço do Avesso, lugares de épocas e mundos diferentes dividem o mesmo corredor.",
-            "A dungeon tem regiões de outras épocas e de outros mundos.",
+            "A masmorra tem regiões de outras épocas e de outros mundos.",
             "Em Véspera, pessoas começam a lembrar de uma festa no cais que nunca aconteceu.",
             ATO_2, marcas=MARCAS_ATO_2, entrada=ENTRADA_ATO_2),
         Ato(3, "A realidade começa a falhar", "Fazer a ameaça passar dos limites da dungeon.",
             "Véspera acorda com uma torre de vidro que ninguém construiu, e um pregoeiro anuncia o dia de amanhã.",
             "As anomalias afetam o mundo principal.",
-            "Outras dungeons pelo mundo começam a mostrar anomalias parecidas com as do Poço do Avesso.",
+            "Outras masmorras pelo mundo começam a mostrar anomalias parecidas com as do Poço do Avesso.",
             ATO_3, marcas=MARCAS_ATO_3, entrada=ENTRADA_ATO_3, elenco=("severina", "tacito")),
         Ato(4, "Os outros mundos", "Mostrar o tamanho do universo.",
             "Além do cais dobrado há mundos com histórias próprias. Um deles já acabou.",
@@ -685,13 +685,13 @@ CICATRIZ = Saga(
             ATO_4, marcas=MARCAS_ATO_4, entrada=ENTRADA_ATO_4),
         Ato(5, "A guerra das intenções", "Introduzir o conflito entre as inteligências.",
             "Três visitantes oferecem ajuda para conter a ruptura. Nenhum diz toda a verdade.",
-            "Diferentes inteligências interferem nas dungeons, cada uma com a própria intenção.",
+            "Diferentes inteligências interferem nas masmorras, cada uma com a própria intenção.",
             "O farol de Véspera passa a piscar numa cor que não existe.",
             ATO_5, marcas=MARCAS_ATO_5, entrada=ENTRADA_ATO_5, elenco=("tacito",)),
         Ato(6, "A primeira contenção", "Clímax e preparação da próxima saga.",
             "No fundo do Poço do Avesso, algo tenta atravessar por inteiro.",
-            "A primeira dungeon foi alterada de propósito, mas a cadeia de responsáveis segue oculta.",
-            "A ruptura para de crescer e a cidade acredita que a crise acabou. As dungeons, porém, começam a mudar.",
+            "A primeira masmorra foi alterada de propósito, mas a cadeia de responsáveis segue oculta.",
+            "A ruptura para de crescer e a cidade acredita que a crise acabou. As masmorras, porém, começam a mudar.",
             ATO_6, marcas=MARCAS_ATO_6, entrada=ENTRADA_ATO_6),
     ),
     elenco=ELENCO,

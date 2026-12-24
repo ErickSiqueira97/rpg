@@ -110,7 +110,7 @@ ENTRADA_ATO_1 = (
         {"tipo": "nota", "texto": "Na Companhia há um soldado que foi Desfiado em Urdume e voltou a ser gente quando o protagonista desfez as muralhas: ele o reconhece e o defende."},
     )},
     {"se": {"outraSaga": (_URDUME, "urraca_desamarrada")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista reconhece a dobra das cartas de Urdume nas moedas riscadas com 'A.': quem paga é o mesmo que escrevia à Tecelã-Mor."},
+        {"tipo": "pista", "texto": "Você reconhece a dobra das cartas de Urdume nas moedas riscadas com 'A.': quem paga é o mesmo que escrevia à Tecelã-Mor."},
     )},
 )
 
@@ -303,7 +303,7 @@ MARCAS_ATO_3 = (
     {"id": "coroa_com_leonor", "descricao": "A Coroa de Ferrugem foi entregue à rainha-viúva Leonor.", "grupoExclusivo": "coroa",
      "objeto": ("coroa_ferrugem", ("Leonor Varanda",)), "texto": r"\b(entreg\w*|d(ei|ou))\b.{0,40}\b(leonor|rainha|varanda)\b",
      "reputacao": {"casa_varanda": 2, "companhia": -1}, "relacoes": {"leonor": 2, "isolda": -2}},
-    {"id": "coroa_escondida", "descricao": "O protagonista escondeu a Coroa de Ferrugem.", "grupoExclusivo": "coroa",
+    {"id": "coroa_escondida", "descricao": "Você escondeu a Coroa de Ferrugem.", "grupoExclusivo": "coroa",
      "objeto": ("coroa_ferrugem", ("protagonista",)), "texto": r"\b(escond\w*|guard\w*|enterr\w*|fic\w* com)\b",
      "relacoes": {"cosme": 1}},
     {"id": "vulto_acalmado", "descricao": "O Vulto de Ferrugem foi superado sem ser destruído.", "inimigoSuperado": "vulto_de_ferrugem"},
@@ -361,7 +361,7 @@ ATO_4 = MissionScript(
                 {"id": "olhos", "metodo": "observar", "cd": 15, "peso": 1,
                  "texto": "A vidente olha a neve como quem lê de trás para frente, mexendo os lábios no sentido contrário."},
                 {"id": "fim", "metodo": "conversar", "cd": 16, "peso": 1,
-                 "texto": "A vidente diz que a neve 'é o que sobra de amanhã' e pergunta ao protagonista se ele já viu um mundo acabar."},
+                 "texto": "A vidente diz que a neve 'é o que sobra de amanhã' e pergunta se você já viu um mundo acabar."},
             ],
         },
     ),
@@ -384,11 +384,11 @@ ENTRADA_ATO_4 = (
          "nota": "Com o Vulto destruído, a cratera esfriou e a neve chegou mais depressa: o Cavaleiro de Geada Futura veio mais inteiro."},
     )},
     {"se": {"outraSaga": (_CICATRIZ, "no_alterado")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista alterou o Nó Primordial: ele reconhece na neve o mesmo desenho de fio que mudou no Nó."},
+        {"tipo": "pista", "texto": "Você alterou o Nó Primordial: reconhece na neve o mesmo desenho de fio que mudou no Nó."},
     )},
     # Fio com Os Herdeiros do Inverno Parado: o Vale Parado foi o primeiro sopro desta neve.
     {"se": {"outraSaga": (_HERDEIROS, "brasa_devolvida")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista já viu esta neve cinza no Vale Parado: perto de fogo de forja ela vira só água e cinza, e os sinos dentro dela calam."},
+        {"tipo": "pista", "texto": "Você já viu esta neve cinza no Vale Parado: perto de fogo de forja ela vira só água e cinza, e os sinos dentro dela calam."},
     )},
     {"se": {"outraSaga": (_HERDEIROS, "brasa_dividida")}, "efeitos": (
         {"tipo": "nota", "texto": "A Regente do Vale Parado mandou, pela metade da Brasa que guardou, um recado ao protagonista: o inverno que desce o Passo é o mesmo que a parou."},
@@ -400,7 +400,7 @@ ENTRADA_ATO_4 = (
 )
 
 MARCAS_ATO_4 = (
-    {"id": "tregua_com_norte", "descricao": "O protagonista fez trégua com o Povo do Norte e os abrigou.", "grupoExclusivo": "tregua",
+    {"id": "tregua_com_norte", "descricao": "Você fez trégua com o Povo do Norte e os abrigou.", "grupoExclusivo": "tregua",
      "texto": r"\b(tregua|abrig\w*|acolh\w*|proteg\w*|alianca)\b",
      "reputacao": {"norte": 2, "casa_morgado": -1}, "relacoes": {"brunilde": 2}},
     {"id": "norte_mandado_de_volta", "descricao": "O Povo do Norte foi mandado de volta às montanhas.", "grupoExclusivo": "tregua",
@@ -480,7 +480,7 @@ ENTRADA_ATO_5 = (
         {"tipo": "nota", "texto": "As casas leram o aviso da neve: chegam ao banquete com medo e dispostas a ceder."},
     )},
     {"se": {"relacao": ("cosme", ">=", 2)}, "efeitos": (
-        {"tipo": "pista", "texto": "Cosme confia no protagonista: no começo da noite, ele mostra o cabo da adaga e diz 'aqui dentro está o que ela vai fazer'."},
+        {"tipo": "pista", "texto": "Cosme confia em você: no começo da noite, ele mostra o cabo da adaga e diz 'aqui dentro está o que ela vai fazer'."},
     )},
     {"se": {"marca": "coroa_com_gaspar"}, "efeitos": (
         {"tipo": "elenco", "id": "gaspar", "nota": "chegou com a coroa no colo, as mãos já manchadas de ferrugem"},
@@ -495,15 +495,15 @@ MARCAS_ATO_5 = (
     {"id": "pacto_denunciado", "descricao": "O pacto de Isolda foi denunciado às casas.", "grupoExclusivo": "pacto",
      "texto": r"\b(denunci\w*|revel\w*|expo\w*|mostr\w*)\b.{0,40}\b(casas|gaspar|leonor|todos|mesa)\b",
      "reputacao": {"companhia": -2, "casa_morgado": 1, "casa_varanda": 1}, "relacoes": {"isolda": -3, "cosme": 1}},
-    {"id": "pacto_conversado", "descricao": "O protagonista guardou o segredo e falou com Isolda a sós.", "grupoExclusivo": "pacto",
+    {"id": "pacto_conversado", "descricao": "Você guardou o segredo e falou com Isolda a sós.", "grupoExclusivo": "pacto",
      "texto": r"\b(convers\w*|fal\w* com (ela|isolda)|a sos|guard\w* (o )?segredo)\b",
      "relacoes": {"isolda": 1, "cosme": 2}},
-    {"id": "pacto_ajudado", "descricao": "O protagonista ajudou Isolda a cumprir o pacto.", "grupoExclusivo": "pacto",
+    {"id": "pacto_ajudado", "descricao": "Você ajudou Isolda a cumprir o pacto.", "grupoExclusivo": "pacto",
      "texto": r"\b(ajud\w*|cumpr\w*|apoi\w*)\b.{0,40}\b(isolda|capita|pacto)\b",
      "reputacao": {"companhia": -1}, "relacoes": {"isolda": 2, "cosme": -3}},
     {"id": "carrasco_desarmado", "descricao": "O Carrasco da Ferrugem foi superado sem ser destruído.", "inimigoSuperado": "carrasco_da_ferrugem"},
     {"id": "carrasco_destruido", "descricao": "O Carrasco da Ferrugem foi destruído.", "inimigoCaido": "carrasco_da_ferrugem"},
-    {"id": "cosme_aliado", "descricao": "Cosme Arnela ficou ao lado do protagonista.", "elencoAcompanha": "cosme",
+    {"id": "cosme_aliado", "descricao": "Cosme Arnela ficou ao seu lado.", "elencoAcompanha": "cosme",
      "relacoes": {"cosme": 1}},
     {"id": "carta_do_pacto_achada", "descricao": "A carta do pacto, assinada A., foi achada com Cosme.", "atorRevelado": "cosme"},
 )

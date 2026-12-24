@@ -1153,7 +1153,7 @@ class Teia {
       }
       if (this.o.avisar && this.caminho) {
         const faltam = this.caminho.faltam.length;
-        this.o.avisar(faltam ? "Caminho aceso: faltam " + faltam + " nó(s), pulsando na teia." : "Esse caminho já está todo aceso.");
+        this.o.avisar(faltam ? "Caminho aceso: " + (faltam === 1 ? "falta 1 nó, pulsando" : "faltam " + faltam + " nós, pulsando") + " na teia." : "Esse caminho já está todo aceso.");
       }
     } catch (erro) {
       if (this.o.avisar) this.o.avisar(erro.message, "erro");
@@ -1200,7 +1200,7 @@ class Teia {
       const previa = await pedir(base + "/previa", {});
       if (!previa.podeFazer) { if (this.o.avisar) this.o.avisar(previa.motivo, "erro"); return; }
       const nomes = (lista) => lista.map((x) => x.nome).join(", ");
-      const partes = ["Voltam " + previa.pontosDevolvidos + " ponto(s)."];
+      const partes = [previa.pontosDevolvidos === 1 ? "Volta 1 ponto." : "Voltam " + previa.pontosDevolvidos + " pontos."];
       if (previa.apagam.length) partes.push("Apagam: " + nomes(previa.apagam) + ".");
       if (previa.voltamACaminho.length) partes.push("Voltam a ser caminho de herança: " + nomes(previa.voltamACaminho) + ".");
       if (previa.mestresPerdidos.length) partes.push("Deixam de valer: " + nomes(previa.mestresPerdidos) + ".");

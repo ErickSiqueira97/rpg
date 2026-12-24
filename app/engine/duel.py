@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.frases import plural
 from app.engine.combat import weapon_profile
 from app.engine.effects import atributos_com_itens
 from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
@@ -483,7 +484,7 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
     return {
         "vencedor": winner,
         "rodadas": rounds,
-        "resultado": f"{outcome} em {rounds} rodadas.",
+        "resultado": f"{outcome} em {plural(rounds, 'rodada', 'rodadas')}.",
         "linhas": lines,
         "vida": max(0, left["vida"]),
         "vidaOponente": max(0, right["vida"]),

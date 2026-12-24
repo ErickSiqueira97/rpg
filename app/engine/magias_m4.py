@@ -29,6 +29,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from app.frases import plural
 from app.engine import condicoes as cond
 from app.engine.combat import DANO_NOMES
 from app.engine.math import ATTR_NAMES
@@ -117,7 +118,7 @@ def _por_rodadas(chave: str, texto: str, frente: bool = False):
     def aplicar(world: dict, dados: dict, nome: str, texto_acao: str = "", **_kw) -> list[str]:
         estado = {**dados, "rodadas": int(dados.get("rodadas") or 10), "fonte": nome}
         world[chave] = estado
-        linhas = [f"{nome}: {texto} por {estado['rodadas']} rodadas."]
+        linhas = [f"{nome}: {texto} por {plural(estado['rodadas'], 'rodada', 'rodadas')}."]
         if frente and world.get("heroiChave"):
             _no_grupo(world, {"tipo": "estado_m4", "chave": chave, "dados": estado, "fonte": nome}, texto_acao)
             linhas.append(f"{nome} vale também para quem está na mesma frente.")
@@ -154,7 +155,7 @@ def _matilha(world: dict, dados: dict, nome: str, mod: int = 0, cd: int = 12, **
     outros = [a for a in world.get("aliados") or [] if not _m3().do_dono(world, a, tecnica)]
     matilha = {**_aliado(world, dados, nome, mod=mod, cd=cd, rodadas=rodadas, alvos=alvos), "dono": _fonte(world)}
     world["aliados"] = [*outros, matilha]
-    return [f"{nome}: por {rodadas} rodadas a matilha ataca até {alvos} inimigos a cada rodada (1d{matilha['dado']} + "
+    return [f"{nome}: por {plural(rodadas, 'rodada', 'rodadas')} a matilha ataca até {alvos} inimigos a cada rodada (1d{matilha['dado']} + "
             f"{matilha['danoMod']} de {DANO_NOMES.get(matilha['tipoDano'], matilha['tipoDano'])} em cada um)."]
 
 
@@ -307,7 +308,7 @@ def depois_da_area(world: dict, t) -> list[str]:
         world["zonaCondicao"] = {"condicoes": list(zona.get("condicoes") or []), "salvar": str(efeito.get("salvar") or "vigor"),
                                  "alvos": int(efeito.get("alvos") or 3), "cd": t.dc, "rodadas": rodadas, "fonte": nome,
                                  "dono": _fonte(world)}
-        linhas.append(f"{nome} fica: a cada rodada pede a salvaguarda de novo ({rodadas} rodadas, enquanto você se "
+        linhas.append(f"{nome} fica: a cada rodada pede a salvaguarda de novo ({plural(rodadas, 'rodada', 'rodadas')}, enquanto você se "
                       "concentra).")
     vento = efeito.get("paredeVento")
     if isinstance(vento, dict):

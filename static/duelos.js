@@ -329,7 +329,7 @@
       // Fase 1d: duelo ranqueado com a sua ficha real; a fila começa com ±1 nível e abre com a espera.
       const n = r.janelaNivel;
       estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido"
-        + (n == null ? "." : n >= 20 ? ", de qualquer nível." : ", até " + n + " nível(is) de diferença (abre com a espera).");
+        + (n == null ? "." : n >= 20 ? ", de qualquer nível." : ", até " + n + (n === 1 ? " nível" : " níveis") + " de diferença (abre com a espera).");
     } else {
       estado.textContent = "Fora da fila de duelo ranqueado.";
     }
