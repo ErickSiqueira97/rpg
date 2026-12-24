@@ -658,9 +658,9 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 /* =====================================================================
    Login (#auth): frontispício do livro.
    ===================================================================== */
-#auth { max-width: 26rem; margin: 1.5rem auto 2.5rem; }
-#auth .frontispicio { padding-top: 0.5rem; }
-#auth h1 { margin: 0.35rem 0 0; font: 400 clamp(2.3rem, 11vw, 3.4rem)/1 var(--titulo); }
+#auth { max-width: 26rem; margin: var(--espaco-largo) auto 2.5rem; }
+#auth .frontispicio { padding-top: var(--espaco-grupo); }
+#auth h1 { margin: var(--espaco-compacto) 0 0; font: 400 clamp(2.3rem, 11vw, 3.4rem)/1 var(--titulo); }
 #auth > h2 {
   margin: 2rem 0 0;
   text-align: center;
@@ -668,13 +668,13 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   color: var(--tinta-suave);
 }
 #auth-form {
-  margin-top: 0.75rem;
-  padding: 1.25rem 1.25rem 1.5rem;
+  margin-top: var(--espaco);
+  padding: 1.25rem 1.25rem var(--espaco-largo);
   outline: 1px solid var(--filete);
   outline-offset: -0.4rem;
   box-shadow: inset 0 0 0 calc(0.4rem + 3px) var(--papel), inset 0 0 0 calc(0.4rem + 4px) var(--filete);
 }
-#auth-form label:first-of-type { margin-top: 0.4rem; }
+#auth-form label:first-of-type { margin-top: var(--espaco-compacto); }
 #auth-form button { margin-top: 1.25rem; }
 
 /* =====================================================================
