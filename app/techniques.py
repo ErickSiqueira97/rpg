@@ -99,10 +99,10 @@ TECNICAS = {
 MAGIAS = [
     {"id": "magia_area_fogo", "nome": "Chuva de Brasa", "via": "grimorio", "circulo": 2, "modo": "area", "dano": "fogo",
      "efeito": {"alvos": 3, "salvar": "agilidade", "nota": "cordas e velas ao redor pegam fogo"},
-     "descricao": "Até 3 alvos, 5d6 + mod de fogo; salvaguarda de Agilidade para metade. Queima cordas e velas."},
+     "descricao": "Até 3 alvos, 5d6 + bônus, dano de fogo; resistência de Agilidade para metade. Queima cordas e velas."},
     {"id": "magia_barreira", "nome": "Escudo de Tinta", "via": "grimorio", "circulo": 1, "modo": "reacao", "dano": "",
      "efeito": {"reacao": "barreira"},
-     "descricao": "+5 na CA contra um ataque que ia acertar (2 PE)."},
+     "descricao": "+5 na defesa contra um ataque que ia acertar (2 PE)."},
     {"id": "magia_cura_basica", "nome": "Ponto Firme", "via": "fe", "circulo": 1, "modo": "cura", "dano": "", "atributo": "essencia",
      "descricao": "Cura 2d6 + Essência. Não pega em quem está Amaldiçoado."},
     {"id": "magia_teleporte_curto", "nome": "Passo do Rasgo", "via": "folego_interior", "circulo": 1, "modo": "utilidade", "dano": "",
@@ -110,7 +110,7 @@ MAGIAS = [
      "descricao": "Troca de zona sem ataque de oportunidade; Desorientado na rodada seguinte."},
     {"id": "magia_parar_tempo", "nome": "Ponteiro Parado", "via": "grimorio", "circulo": 2, "modo": "condicao", "dano": "",
      "efeito": {"condicao": "sem_acao", "rodadas": 1, "salvar": "intelecto"}, "usos": {"limite": 1, "periodo": "missao"},
-     "descricao": "O alvo faz salvaguarda de Intelecto; falhou, perde a próxima ação. Uma vez por missão."},
+     "descricao": "O alvo rola resistência de Intelecto; falhou, perde a próxima ação. Uma vez por missão."},
     {"id": "magia_ilusao", "nome": "Aquarela Falsa", "via": "grimorio", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"ilusao": True, "descricao": "uma imagem pintada no ar"},
      "descricao": "Cria uma imagem; quem vê testa Percepção para não acreditar. Serve para vencer sem lutar."},
@@ -122,10 +122,10 @@ MAGIAS = [
      "descricao": "Três perguntas a um morto registrado na memória do mundo; as respostas só trazem o que ele viu."},
     {"id": "magia_raio_linha", "nome": "Faísca de Limiar", "via": "grimorio", "circulo": 1, "modo": "area", "dano": "eletrico",
      "efeito": {"alvos": 2, "salvar": "agilidade", "nota": "linha"},
-     "descricao": "Linha: até 2 alvos, 3d6 + mod elétrico; salvaguarda de Agilidade para metade (Molhado salva com desvantagem)."},
+     "descricao": "Linha: até 2 alvos, 3d6 + bônus, dano elétrico; resistência de Agilidade para metade (Molhado salva com desvantagem)."},
     {"id": "magia_prender", "nome": "Grilhão de Geada", "via": "grimorio", "circulo": 1, "modo": "condicao", "dano": "frio",
      "efeito": {"condicao": "impedido", "rodadas": 3, "salvar": "forca", "sair": "forca"},
-     "descricao": "O alvo faz salvaguarda de Força; falhou, fica Impedido até vencer Força (no máximo 3 rodadas)."},
+     "descricao": "O alvo rola resistência de Força; falhou, fica Impedido até vencer Força (no máximo 3 rodadas)."},
     {"id": "magia_invisibilidade", "nome": "Manto da Penumbra", "via": "folego_interior", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"condicaoPropria": "escondido", "rodadas": 10, "luzFraca": True, "descricao": "a penumbra cobre você"},
      "descricao": "Escondido até atacar ou falar (até 10 rodadas). Só em luz fraca."},
@@ -137,36 +137,36 @@ MAGIAS = [
      "descricao": "Vira um animal comum por 10 rodadas: sem técnicas, com vantagem em Percepção."},
     {"id": "magia_selamento", "nome": "Lacre do Avesso", "via": "rancor", "circulo": 2, "modo": "utilidade", "dano": "",
      "efeito": {"lacre": True, "salvar": "essencia", "descricao": "um lacre do Avesso fecha o que você tocou"},
-     "descricao": "Sela uma porta, um objeto ou uma criatura abaixo de 25% da vida (salvaguarda de Essência)."},
+     "descricao": "Sela uma porta, um objeto ou uma criatura abaixo de 25% da vida (resistência de Essência)."},
     {"id": "magia_gravidade", "nome": "Peso do Poço", "via": "aura", "circulo": 1, "modo": "condicao", "dano": "contundente",
      "efeito": {"condicao": "caido", "rodadas": 1, "salvar": "forca", "dano": 2},
-     "descricao": "O alvo faz salvaguarda de Força; falhou, cai e leva 2d6 contundente (mais perto de parede ou queda)."},
+     "descricao": "O alvo rola resistência de Força; falhou, cai e leva 2d6 contundente (mais perto de parede ou queda)."},
 ]
 # Referências Fase 3 (Fase C7): seis magias novas que usam as condições do SRD 5.2 (cego, atordoado,
 # incapacitado, envenenado, enfeitiçado) e o dreno de vida. Também vêm em pergaminho e vendem na loja.
 MAGIAS_C7 = [
     {"id": "magia_clarao", "nome": "Clarão do Lume", "via": "fe", "circulo": 1, "modo": "condicao", "dano": "radiante",
      "efeito": {"condicao": "cego", "rodadas": 2, "salvar": "vigor", "sair": "vigor"},
-     "descricao": "O alvo faz salvaguarda de Vigor; falhou, fica Cego até vencer Vigor (no máximo 2 rodadas): "
+     "descricao": "O alvo rola resistência de Vigor; falhou, fica Cego até vencer Vigor (no máximo 2 rodadas): "
                   "ataca com desvantagem e quem o ataca tem vantagem."},
     {"id": "magia_badalada", "nome": "Badalada", "via": "aura", "circulo": 2, "modo": "condicao", "dano": "trovao",
      "efeito": {"condicao": "atordoado", "rodadas": 1, "salvar": "vigor", "dano": 2}, "usos": {"limite": 1, "periodo": "missao"},
-     "descricao": "Um sino bate dentro do alvo: salvaguarda de Vigor; falhou, leva 2d6 de trovão e fica Atordoado "
+     "descricao": "Um sino bate dentro do alvo: resistência de Vigor; falhou, leva 2d6 de trovão e fica Atordoado "
                   "(perde a próxima ação e quem o ataca tem vantagem). Uma vez por missão."},
     {"id": "magia_cancao_ninar", "nome": "Canção de Ninar", "via": "grimorio", "circulo": 2, "modo": "area", "dano": "",
      "efeito": {"alvos": 3, "salvar": "essencia", "semDano": True, "condicao": "incapacitado", "rodadas": 1},
-     "descricao": "Até 3 alvos fazem salvaguarda de Essência; quem falha fica Incapacitado e perde a próxima ação. Sem dano."},
+     "descricao": "Até 3 alvos rolam resistência de Essência; quem falha fica Incapacitado e perde a próxima ação. Sem dano."},
     {"id": "magia_sopro_peste", "nome": "Sopro de Peste", "via": "sangue", "circulo": 1, "modo": "condicao", "dano": "veneno",
      "efeito": {"condicao": "envenenado", "rodadas": 3, "salvar": "vigor", "sair": "vigor", "dano": 1},
-     "descricao": "O alvo faz salvaguarda de Vigor; falhou, leva 1d6 de veneno e fica Envenenado até vencer Vigor "
+     "descricao": "O alvo rola resistência de Vigor; falhou, leva 1d6 de veneno e fica Envenenado até vencer Vigor "
                   "(no máximo 3 rodadas): desvantagem em ataques e testes."},
     {"id": "magia_voz_doce", "nome": "Voz Doce", "via": "rancor", "circulo": 1, "modo": "condicao", "dano": "",
      "efeito": {"condicao": "enfeiticado", "rodadas": 3, "salvar": "essencia", "sair": "essencia"},
-     "descricao": "O alvo faz salvaguarda de Essência; falhou, fica Enfeitiçado: não ataca você até vencer Essência "
+     "descricao": "O alvo rola resistência de Essência; falhou, fica Enfeitiçado: não ataca você até vencer Essência "
                   "(no máximo 3 rodadas). O encanto quebra se você o ferir."},
     {"id": "magia_sede_avesso", "nome": "Sede do Avesso", "via": "sangue", "circulo": 2, "modo": "ataque", "dano": "necrotico",
      "efeito": {"dreno": True},
-     "descricao": "Ataque de 3d6 + mod necrótico; você recupera metade do dano causado (nada, se estiver Amaldiçoado)."},
+     "descricao": "Ataque de 3d6 + bônus, dano necrótico; você recupera metade do dano causado (nada, se estiver Amaldiçoado)."},
 ]
 MAGIAS.extend(MAGIAS_C7)
 for _magia in MAGIAS:
@@ -180,86 +180,86 @@ CIRCULOS_ALTOS = [
     # Fôlego Interior (Agilidade)
     {"id": "folego_selo_tempestade", "nome": "Selo da Tempestade", "via": "folego_interior", "circulo": 3, "modo": "area",
      "dano": "trovao", "efeito": {"alvos": 3, "salvar": "agilidade"},
-     "descricao": "Até 3 alvos, 6d6 + mod de trovão; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 3 alvos, 6d6 + bônus, dano de trovão; resistência de Agilidade para metade."},
     {"id": "folego_lamina_vendaval", "nome": "Lâmina do Vendaval", "via": "folego_interior", "circulo": 4, "modo": "ataque",
-     "dano": "cortante", "descricao": "Ataque de 8d6 + mod cortante."},
+     "dano": "cortante", "descricao": "Ataque de 8d6 + bônus, dano cortante."},
     {"id": "folego_selo_sol", "nome": "Selo do Sol Nascente", "via": "folego_interior", "circulo": 5, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 9d6 + mod de fogo; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + bônus, dano de fogo; resistência de Agilidade para metade."},
     # Aura (Força)
     {"id": "aura_punho_partemuros", "nome": "Punho Partemuros", "via": "aura", "circulo": 3, "modo": "ataque",
-     "dano": "contundente", "descricao": "Ataque de 6d6 + mod contundente."},
+     "dano": "contundente", "descricao": "Ataque de 6d6 + bônus, dano contundente."},
     {"id": "aura_couraca", "nome": "Couraça de Aura", "via": "aura", "circulo": 4, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 19 PV temporários."},
     {"id": "aura_onda_sismica", "nome": "Onda Sísmica", "via": "aura", "circulo": 5, "modo": "area",
      "dano": "trovao", "efeito": {"alvos": 4, "salvar": "forca", "condicao": "caido", "rodadas": 1},
-     "descricao": "Até 4 alvos, 9d6 + mod de trovão e Caído; salvaguarda de Força para metade e ficar de pé."},
+     "descricao": "Até 4 alvos, 9d6 + bônus, dano de trovão, e caem; resistência de Força para metade e ficar de pé."},
     # Grimório (Intelecto)
     {"id": "grimorio_bola_brasa", "nome": "Bola de Brasa", "via": "grimorio", "circulo": 3, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 3, "salvar": "agilidade"},
-     "descricao": "Até 3 alvos, 6d6 + mod de fogo; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 3 alvos, 6d6 + bônus, dano de fogo; resistência de Agilidade para metade."},
     {"id": "grimorio_muralha_gelo", "nome": "Muralha de Gelo", "via": "grimorio", "circulo": 4, "modo": "condicao",
      "dano": "frio", "efeito": {"condicao": "impedido", "rodadas": 3, "salvar": "forca", "sair": "forca"},
-     "descricao": "O alvo faz salvaguarda de Força; falhou, fica Impedido no gelo até vencer Força (no máximo 3 rodadas)."},
+     "descricao": "O alvo rola resistência de Força; falhou, fica Impedido no gelo até vencer Força (no máximo 3 rodadas)."},
     {"id": "grimorio_cadeia_relampagos", "nome": "Cadeia de Relâmpagos", "via": "grimorio", "circulo": 5, "modo": "area",
      "dano": "eletrico", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 9d6 + mod elétrico; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + bônus, dano elétrico; resistência de Agilidade para metade."},
     # Transmutação (Intelecto)
     {"id": "trans_pele_pedra", "nome": "Pele de Pedra", "via": "transmutacao", "circulo": 3, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 14 PV temporários."},
     {"id": "trans_chao_engole", "nome": "Chão que Engole", "via": "transmutacao", "circulo": 4, "modo": "condicao",
      "dano": "contundente", "efeito": {"condicao": "impedido", "rodadas": 3, "salvar": "agilidade", "sair": "forca"},
-     "descricao": "O chão se abre sob o alvo: salvaguarda de Agilidade; falhou, fica Impedido até vencer Força (no máximo 3 rodadas)."},
+     "descricao": "O chão se abre sob o alvo: resistência de Agilidade; falhou, fica Impedido até vencer Força (no máximo 3 rodadas)."},
     {"id": "trans_dissolucao", "nome": "Dissolução", "via": "transmutacao", "circulo": 5, "modo": "ataque",
-     "dano": "acido", "descricao": "Ataque de 9d6 + mod ácido."},
+     "dano": "acido", "descricao": "Ataque de 9d6 + bônus, dano ácido."},
     # Rancor (Essência)
     {"id": "rancor_peso_culpa", "nome": "Peso da Culpa", "via": "rancor", "circulo": 3, "modo": "condicao",
      "dano": "psiquico", "efeito": {"condicao": "amedrontado", "rodadas": 3, "salvar": "essencia", "sair": "essencia"},
-     "descricao": "O alvo faz salvaguarda de Essência; falhou, fica Amedrontado até vencer Essência (no máximo 3 rodadas)."},
+     "descricao": "O alvo rola resistência de Essência; falhou, fica Amedrontado até vencer Essência (no máximo 3 rodadas)."},
     {"id": "rancor_coro_lamentos", "nome": "Coro de Lamentos", "via": "rancor", "circulo": 4, "modo": "area",
      "dano": "psiquico", "efeito": {"alvos": 3, "salvar": "essencia"},
-     "descricao": "Até 3 alvos, 8d6 + mod psíquico; salvaguarda de Essência para metade."},
+     "descricao": "Até 3 alvos, 8d6 + bônus, dano psíquico; resistência de Essência para metade."},
     {"id": "rancor_sentenca", "nome": "Sentença do Rancor", "via": "rancor", "circulo": 5, "modo": "ataque",
-     "dano": "necrotico", "descricao": "Ataque de 9d6 + mod necrótico."},
+     "dano": "necrotico", "descricao": "Ataque de 9d6 + bônus, dano necrótico."},
     # Fé (Percepção)
     {"id": "fe_bencao_restauradora", "nome": "Bênção Restauradora", "via": "fe", "circulo": 3, "modo": "cura", "dano": "",
-     "descricao": "Cura 4d6 + mod."},
+     "descricao": "Cura 4d6 + bônus."},
     {"id": "fe_coluna_luz", "nome": "Coluna de Luz", "via": "fe", "circulo": 4, "modo": "area",
      "dano": "radiante", "efeito": {"alvos": 3, "salvar": "vigor"},
-     "descricao": "Até 3 alvos, 8d6 + mod radiante; salvaguarda de Vigor para metade."},
+     "descricao": "Até 3 alvos, 8d6 + bônus, dano radiante; resistência de Vigor para metade."},
     {"id": "fe_milagre", "nome": "Milagre da Soleira", "via": "fe", "circulo": 5, "modo": "cura", "dano": "",
-     "descricao": "Cura 6d6 + mod."},
+     "descricao": "Cura 6d6 + bônus."},
     # Engenho (Intelecto)
     {"id": "engenho_torreta", "nome": "Torreta Portátil", "via": "engenho", "circulo": 3, "modo": "ataque",
-     "dano": "perfurante", "descricao": "Ataque de 6d6 + mod perfurante."},
+     "dano": "perfurante", "descricao": "Ataque de 6d6 + bônus, dano perfurante."},
     {"id": "engenho_escudo_bobinas", "nome": "Escudo de Bobinas", "via": "engenho", "circulo": 4, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 19 PV temporários."},
     {"id": "engenho_bombarda", "nome": "Bombarda", "via": "engenho", "circulo": 5, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 9d6 + mod de fogo; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + bônus, dano de fogo; resistência de Agilidade para metade."},
     # Sangue (Vigor)
     {"id": "sangue_sede_rubra", "nome": "Sede Rubra", "via": "sangue", "circulo": 3, "modo": "ataque",
-     "dano": "necrotico", "descricao": "Ataque de 6d6 + mod necrótico."},
+     "dano": "necrotico", "descricao": "Ataque de 6d6 + bônus, dano necrótico."},
     {"id": "sangue_coracao_incansavel", "nome": "Coração Incansável", "via": "sangue", "circulo": 4, "modo": "cura", "dano": "",
-     "descricao": "Cura 5d6 + mod."},
+     "descricao": "Cura 5d6 + bônus."},
     {"id": "sangue_furia_escarlate", "nome": "Fúria Escarlate", "via": "sangue", "circulo": 5, "modo": "ataque",
-     "dano": "cortante", "descricao": "Ataque de 9d6 + mod cortante."},
+     "dano": "cortante", "descricao": "Ataque de 9d6 + bônus, dano cortante."},
     # Culinária de Batalha (Percepção)
     {"id": "culinaria_banquete", "nome": "Banquete Restaurador", "via": "culinaria", "circulo": 3, "modo": "cura", "dano": "",
-     "descricao": "Cura 4d6 + mod."},
+     "descricao": "Cura 4d6 + bônus."},
     {"id": "culinaria_pimenta_dragao", "nome": "Pimenta-Dragão", "via": "culinaria", "circulo": 4, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 3, "salvar": "vigor"},
-     "descricao": "Até 3 alvos, 8d6 + mod de fogo; salvaguarda de Vigor para metade."},
+     "descricao": "Até 3 alvos, 8d6 + bônus, dano de fogo; resistência de Vigor para metade."},
     {"id": "culinaria_prato_mestre", "nome": "Prato do Mestre", "via": "culinaria", "circulo": 5, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 24 PV temporários."},
     # Energia sem Via
     {"id": "energia_rajada", "nome": "Rajada de Energia", "via": "", "circulo": 3, "modo": "ataque",
-     "dano": "energia", "descricao": "Ataque de 6d6 + mod de energia."},
+     "dano": "energia", "descricao": "Ataque de 6d6 + bônus, dano de energia."},
     {"id": "energia_barreira", "nome": "Barreira de Energia", "via": "", "circulo": 4, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 19 PV temporários."},
     {"id": "energia_torrente", "nome": "Torrente de Energia", "via": "", "circulo": 5, "modo": "area",
      "dano": "energia", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 9d6 + mod de energia; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + bônus, dano de energia; resistência de Agilidade para metade."},
 ]
 for _alta in CIRCULOS_ALTOS:
     TECNICAS[_alta["id"]] = {"fonte": "via", **_alta}
@@ -268,13 +268,13 @@ for _alta in CIRCULOS_ALTOS:
 # (sem elas, o herói dessas Vias batia de arma nos níveis 5 a 8 e perdia feio para a Fúria).
 CIRCULOS_FASE4 = [
     {"id": "trans_estilhaco_cristal", "nome": "Estilhaço de Cristal", "via": "transmutacao", "circulo": 3, "modo": "ataque",
-     "dano": "perfurante", "descricao": "Ataque de 6d6 + mod perfurante: a pedra vira cristal e dispara."},
+     "dano": "perfurante", "descricao": "Ataque de 6d6 + bônus, dano perfurante: a pedra vira cristal e dispara."},
     {"id": "rancor_mao_ressentimento", "nome": "Mão do Ressentimento", "via": "rancor", "circulo": 3, "modo": "ataque",
-     "dano": "necrotico", "descricao": "Ataque de 6d6 + mod necrótico: uma mão de sombra aperta o alvo."},
+     "dano": "necrotico", "descricao": "Ataque de 6d6 + bônus, dano necrótico: uma mão de sombra aperta o alvo."},
     {"id": "fe_lanca_aurora", "nome": "Lança da Aurora", "via": "fe", "circulo": 3, "modo": "ataque",
-     "dano": "radiante", "descricao": "Ataque de 6d6 + mod radiante."},
+     "dano": "radiante", "descricao": "Ataque de 6d6 + bônus, dano radiante."},
     {"id": "fe_sol_julgador", "nome": "Sol Julgador", "via": "fe", "circulo": 5, "modo": "ataque",
-     "dano": "radiante", "descricao": "Ataque de 9d6 + mod radiante."},
+     "dano": "radiante", "descricao": "Ataque de 9d6 + bônus, dano radiante."},
 ]
 for _nova in CIRCULOS_FASE4:
     TECNICAS[_nova["id"]] = {"fonte": "via", **_nova}
@@ -290,17 +290,17 @@ for _nova in CIRCULOS_FASE4:
 TRILHA_M1 = [
     {"id": "folego_selo_brasa", "nome": "Selo da Brasa", "via": "folego_interior", "circulo": 0, "modo": "ataque",
      "dano": "fogo", "origem_srd": "spells:produce-flame",
-     "descricao": "Ataque de 2d6 + mod de fogo (cresce no 5, 11 e 17): a brasa acende na palma e voa."},
+     "descricao": "Ataque de 2d6 + bônus, dano de fogo; fica mais forte nos níveis 5, 11 e 17. A brasa acende na palma e voa."},
     {"id": "aura_estalo", "nome": "Estalo de Aura", "via": "aura", "circulo": 0, "modo": "ataque",
      "dano": "trovao", "origem_srd": "spells:sorcerous-burst",
-     "descricao": "Ataque de 2d6 + mod de trovão (cresce no 5, 11 e 17): a aura estala no alvo."},
+     "descricao": "Ataque de 2d6 + bônus, dano de trovão; fica mais forte nos níveis 5, 11 e 17. A aura estala no alvo."},
     {"id": "grimorio_sopro_geada", "nome": "Sopro de Geada", "via": "grimorio", "circulo": 0, "modo": "ataque",
      "dano": "frio", "efeito": {"aoAcertar": {"condicao": "lento", "rodadas": 1}}, "origem_srd": "spells:ray-of-frost",
-     "descricao": "Ataque de 2d6 + mod de frio (cresce no 5, 11 e 17); acertou, o alvo fica Lento por 1 rodada."},
+     "descricao": "Ataque de 2d6 + bônus, dano de frio; fica mais forte nos níveis 5, 11 e 17. Acertou, o alvo fica Lento por 1 rodada."},
     {"id": "rancor_escarnio", "nome": "Escárnio", "via": "rancor", "circulo": 0, "modo": "ataque",
      "dano": "psiquico", "efeito": {"aoAcertar": {"condicao": "enfraquecido", "rodadas": 1}},
      "origem_srd": "spells:vicious-mockery",
-     "descricao": "Ataque de 2d6 + mod psíquico (cresce no 5, 11 e 17); acertou, o alvo fica Enfraquecido "
+     "descricao": "Ataque de 2d6 + bônus, dano psíquico; fica mais forte nos níveis 5, 11 e 17. Acertou, o alvo fica Enfraquecido "
                   "(desvantagem no próximo ataque)."},
     {"id": "fe_palavra_rumo", "nome": "Palavra de Rumo", "via": "fe", "circulo": 0, "modo": "utilidade", "dano": "",
      "efeito": {"auxilio": "dado_teste", "dado": 4, "descricao": "uma palavra que aponta o caminho"},
@@ -309,10 +309,10 @@ TRILHA_M1 = [
     {"id": "engenho_toque_bobina", "nome": "Toque de Bobina", "via": "engenho", "circulo": 0, "modo": "ataque",
      "dano": "eletrico", "efeito": {"aoAcertar": {"condicao": "lento", "rodadas": 1}},
      "origem_srd": "spells:shocking-grasp",
-     "descricao": "Ataque de 2d6 + mod elétrico (cresce no 5, 11 e 17); acertou, o alvo fica Lento por 1 rodada."},
+     "descricao": "Ataque de 2d6 + bônus, dano elétrico; fica mais forte nos níveis 5, 11 e 17. Acertou, o alvo fica Lento por 1 rodada."},
     {"id": "sangue_cuspe_peconha", "nome": "Cuspe de Peçonha", "via": "sangue", "circulo": 0, "modo": "ataque",
      "dano": "veneno", "origem_srd": "spells:poison-spray",
-     "descricao": "Ataque de 2d6 + mod de veneno (cresce no 5, 11 e 17)."},
+     "descricao": "Ataque de 2d6 + bônus, dano de veneno; fica mais forte nos níveis 5, 11 e 17."},
     {"id": "trans_madeira_firme", "nome": "Madeira Firme", "via": "transmutacao", "circulo": 0, "modo": "utilidade",
      "dano": "", "efeito": {"armaDaVia": True, "rodadas": 10, "dado": 8, "descricao": "a arma endurece como cerne de lei"},
      "origem_srd": "spells:shillelagh",
@@ -324,14 +324,14 @@ for _truque in TRILHA_M1:
 MAGIAS_M1 = [
     {"id": "magia_fagulha_vigilia", "nome": "Fagulha da Vigília", "via": "fe", "circulo": 0, "modo": "ataque",
      "dano": "radiante", "efeito": {"aoAcertar": {"remove": ["invisivel", "escondido"]}}, "origem_srd": "spells:starry-wisp",
-     "descricao": "Ataque de 2d6 + mod radiante (cresce no 5, 11 e 17); acertou, o alvo deixa de estar Invisível ou Escondido."},
+     "descricao": "Ataque de 2d6 + bônus, dano radiante; fica mais forte nos níveis 5, 11 e 17. Acertou, o alvo deixa de estar Invisível ou Escondido."},
     {"id": "magia_golpe_certo", "nome": "Golpe Certo", "via": "*", "circulo": 0, "modo": "utilidade", "dano": "",
      "efeito": {"golpeCerto": True, "descricao": "você enxerga a brecha antes do golpe"}, "origem_srd": "spells:true-strike",
      "descricao": "O próximo ataque com arma usa o atributo da sua Via no ataque e no dano."},
     {"id": "magia_amparo", "nome": "Amparo", "via": "fe", "circulo": 0, "modo": "utilidade", "dano": "",
      "efeito": {"auxilio": "amparo", "dado": 4, "descricao": "um sinal de proteção traçado no ar"},
      "origem_srd": "spells:resistance",
-     "descricao": "Você ou um aliado soma 1d4 na próxima salvaguarda."},
+     "descricao": "Você ou um aliado soma 1d4 na próxima resistência."},
     {"id": "magia_gole_caldo", "nome": "Gole de Caldo", "via": "culinaria", "circulo": 0, "modo": "utilidade", "dano": "",
      "efeito": {"auxilio": "estabilizar", "descricao": "um gole de caldo quente na boca de quem caiu"},
      "origem_srd": "spells:spare-the-dying",
@@ -382,7 +382,7 @@ TRILHA_M2 = [
     {"id": "aura_onda_choque", "nome": "Onda de Aura", "via": "aura", "circulo": 1, "modo": "area", "dano": "trovao",
      "efeito": {"alvos": 2, "salvar": "vigor", "dados": [2, 8], "nota": "quem não resiste é jogado para longe"},
      "origem_srd": "spells:thunderwave",
-     "descricao": "Área, até 2 alvos: 2d8 + mod de trovão; salvaguarda de Vigor reduz à metade."},
+     "descricao": "Área, até 2 alvos: 2d8 + bônus, dano de trovão; resistência de Vigor reduz à metade."},
     {"id": "culinaria_bagas_partilha", "nome": "Bagas da Partilha", "via": "culinaria", "circulo": 1, "modo": "utilidade",
      "dano": "", "efeito": {"auxilio": "cura_frente", "dados": [1, 4], "descricao": "bagas que alimentam e fecham feridas"},
      "origem_srd": "spells:goodberry",
@@ -390,11 +390,11 @@ TRILHA_M2 = [
     {"id": "engenho_graxa", "nome": "Graxa de Oficina", "via": "engenho", "circulo": 1, "modo": "area", "dano": "",
      "efeito": {"alvos": 2, "salvar": "agilidade", "semDano": True, "condicao": "caido", "rodadas": 1},
      "origem_srd": "spells:grease",
-     "descricao": "Área, até 2 alvos, sem dano: salvaguarda de Agilidade ou fica Caído por 1 rodada."},
+     "descricao": "Área, até 2 alvos, sem dano: resistência de Agilidade ou fica Caído por 1 rodada."},
     {"id": "fe_bencao_lume", "nome": "Bênção do Lume", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"bencao": {"dado": 4, "rodadas": 10, "aliados": 2}, "descricao": "o lume pousa nos ombros"},
      "origem_srd": "spells:bless",
-     "descricao": "Concentração, 10 rodadas: +1d4 nos ataques e nas salvaguardas. Na campanha em grupo, também em "
+     "descricao": "Concentração, 10 rodadas: +1d4 nos ataques e nas resistências. Na campanha em grupo, também em "
                   "até 2 aliados que você citar."},
     {"id": "folego_selo_golpe", "nome": "Selo no Golpe", "via": "folego_interior", "circulo": 1, "modo": "utilidade",
      "dano": "", "efeito": {"proximoGolpe": {"dados": [1, 6], "tipo": "fogo", "arde": {"dado": 6, "tipo": "fogo", "salvar": "vigor"}},
@@ -413,7 +413,7 @@ TRILHA_M2 = [
     {"id": "sangue_raio_nausea", "nome": "Raio de Náusea", "via": "sangue", "circulo": 1, "modo": "ataque", "dano": "veneno",
      "efeito": {"dados": [2, 8], "aoAcertar": {"condicao": "envenenado", "rodadas": 1}},
      "origem_srd": "spells:ray-of-sickness",
-     "descricao": "Ataque de 2d8 + mod de veneno; acertou, o alvo fica Envenenado por 1 rodada."},
+     "descricao": "Ataque de 2d8 + bônus, dano de veneno; acertou, o alvo fica Envenenado por 1 rodada."},
     {"id": "trans_raizes_presas", "nome": "Raízes Presas", "via": "transmutacao", "circulo": 1, "modo": "area", "dano": "",
      "efeito": {"alvos": 2, "salvar": "forca", "semDano": True, "condicao": "contido", "rodadas": 3, "sair": "forca"},
      "origem_srd": "spells:entangle",
@@ -426,10 +426,10 @@ _TIPOS_FURTA_COR = ["fogo", "frio", "acido", "eletrico", "veneno", "trovao"]
 MAGIAS_M2 = [
     {"id": "magia_esfera_furta_cor", "nome": "Esfera Furta-Cor", "via": "grimorio", "circulo": 1, "modo": "ataque",
      "dano": "fogo", "efeito": {"dados": [3, 8], "tipoEscolhido": _TIPOS_FURTA_COR}, "origem_srd": "spells:chromatic-orb",
-     "descricao": "Ataque de 3d8 + mod; diga o tipo (fogo, frio, ácido, elétrico, veneno ou trovão). Sem dizer, é fogo."},
+     "descricao": "Ataque de 3d8 + bônus; diga o tipo (fogo, frio, ácido, elétrico, veneno ou trovão). Sem dizer, é fogo."},
     {"id": "magia_casaca_tinta", "nome": "Casaca de Tinta", "via": "grimorio", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"casaca": True, "descricao": "uma casaca de tinta seca sobre a roupa"}, "origem_srd": "spells:mage-armor",
-     "descricao": "Sem armadura vestida, a CA vira 13 + Agilidade (se for melhor) até o descanso longo."},
+     "descricao": "Sem armadura vestida, a defesa vira 13 + Agilidade (se for melhor) até o descanso longo."},
     {"id": "magia_bicho_companheiro", "nome": "Bicho Companheiro", "via": "grimorio", "circulo": 1, "modo": "utilidade",
      "dano": "", "efeito": {"companheiro": {"rodadas": 3, "dado": 4}, "descricao": "um bichinho atende ao chamado"},
      "usos": {"limite": 1, "periodo": "missao"}, "origem_srd": "spells:find-familiar",
@@ -438,26 +438,26 @@ MAGIAS_M2 = [
     {"id": "magia_sussurro_torto", "nome": "Sussurro Torto", "via": "rancor", "circulo": 1, "modo": "area",
      "dano": "psiquico", "efeito": {"alvos": 1, "salvar": "essencia", "dados": [3, 6], "condicao": "amedrontado", "rodadas": 1},
      "origem_srd": "spells:dissonant-whispers",
-     "descricao": "Um alvo: 3d6 + mod psíquico; Essência reduz à metade, e quem falha fica Amedrontado por 1 rodada."},
+     "descricao": "Um alvo: 3d6 + bônus, dano psíquico; Essência reduz à metade, e quem falha fica Amedrontado por 1 rodada."},
     {"id": "magia_peso_ombro", "nome": "Peso no Ombro", "via": "rancor", "circulo": 1, "modo": "area", "dano": "",
      "efeito": {"alvos": 3, "salvar": "essencia", "semDano": True, "condicao": "agourado", "rodadas": 10},
      "origem_srd": "spells:bane",
-     "descricao": "Concentração, até 3 inimigos: Essência ou tira 1d4 dos ataques e das salvaguardas por 10 rodadas."},
+     "descricao": "Concentração, até 3 inimigos: Essência ou tira 1d4 dos ataques e das resistências por 10 rodadas."},
     {"id": "magia_revide_rancor", "nome": "Revide do Rancor", "via": "rancor", "circulo": 1, "modo": "reacao", "dano": "fogo",
      "efeito": {"reacao": "revide"}, "origem_srd": "spells:hellish-rebuke",
      "descricao": "Reação quando um golpe te fere: 2d10 de fogo em quem bateu; Agilidade reduz à metade (2 PE)."},
     {"id": "magia_palavra_ergue", "nome": "Palavra que Ergue", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"auxilio": "cura", "dados": [2, 4], "descricao": "uma palavra que levanta"},
      "origem_srd": "spells:healing-word",
-     "descricao": "Cura 2d4 + mod. Na campanha em grupo, cura o aliado citado na mesma frente, mesmo caído a 0 PV."},
+     "descricao": "Cura 2d4 + bônus. Na campanha em grupo, cura o aliado citado na mesma frente, mesmo caído a 0 PV."},
     {"id": "magia_halo_guarda", "nome": "Halo de Guarda", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"halo": {"ca": 2, "rodadas": 10}, "descricao": "um halo claro gira à sua volta"},
      "origem_srd": "spells:shield-of-faith",
-     "descricao": "Concentração, +2 na CA por 10 rodadas."},
+     "descricao": "Concentração, +2 na defesa por 10 rodadas."},
     {"id": "magia_tregua", "nome": "Trégua", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"tregua": True, "descricao": "um sinal de paz que pesa em quem quer bater"},
      "origem_srd": "spells:sanctuary", "juntaSrd": ["spells:protection-from-evil-and-good"],
-     "descricao": "Até você atacar, quem te ataca faz salvaguarda de Essência; se falhar, perde o golpe."},
+     "descricao": "Até você atacar, quem te ataca rola resistência de Essência; se falhar, perde o golpe."},
     {"id": "magia_golpe_consagrado", "nome": "Golpe Consagrado", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"proximoGolpe": {"dados": [2, 8], "tipo": "radiante", "contra": ["morto_vivo", "corruptor"]},
                 "descricao": "a arma brilha com luz consagrada"},
@@ -465,11 +465,11 @@ MAGIAS_M2 = [
      "descricao": "O próximo acerto com arma soma 2d8 radiante (3d8 contra mortos-vivos e corruptores)."},
     {"id": "magia_coragem_acesa", "nome": "Coragem Acesa", "via": "aura", "circulo": 1, "modo": "utilidade", "dano": "",
      "efeito": {"coragem": {"rodadas": 10}, "descricao": "a aura acende a coragem"}, "origem_srd": "spells:heroism",
-     "descricao": "Concentração, 10 rodadas: não fica Amedrontado e, a cada rodada, ganha PV temporários iguais ao mod."},
+     "descricao": "Concentração, 10 rodadas: não fica Amedrontado e, a cada rodada, ganha PV temporários iguais ao bônus."},
     {"id": "magia_gas_riso", "nome": "Gás do Riso", "via": "engenho", "circulo": 1, "modo": "condicao", "dano": "",
      "efeito": {"condicao": "incapacitado", "tambem": ["caido"], "rodadas": 3, "salvar": "essencia", "sair": "essencia"},
      "origem_srd": "spells:hideous-laughter",
-     "descricao": "Salvaguarda de Essência; falhou, cai de rir: perde a próxima ação e fica Caído até vencer Essência "
+     "descricao": "Resistência de Essência; falhou, cai de rir: perde a próxima ação e fica Caído até vencer Essência "
                   "(no máximo 3 rodadas)."},
     {"id": "magia_golpe_espinho", "nome": "Golpe de Espinho", "via": "transmutacao", "circulo": 1, "modo": "utilidade",
      "dano": "", "efeito": {"proximoGolpe": {"tipo": "perfurante", "condicao": "contido", "salvar": "forca",
@@ -485,7 +485,7 @@ MAGIAS_M2 = [
                   "Invisível nem Escondido)."},
     {"id": "magia_leque_fogo", "nome": "Leque de Fogo", "via": "folego_interior", "circulo": 1, "modo": "area", "dano": "fogo",
      "efeito": {"alvos": 2, "salvar": "agilidade", "dados": [3, 6]}, "origem_srd": "spells:burning-hands",
-     "descricao": "Área, até 2 alvos: 3d6 + mod de fogo; Agilidade reduz à metade."},
+     "descricao": "Área, até 2 alvos: 3d6 + bônus, dano de fogo; Agilidade reduz à metade."},
     {"id": "magia_folego_nevoa", "nome": "Fôlego de Névoa", "via": "folego_interior", "circulo": 1, "modo": "utilidade",
      "dano": "", "efeito": {"condicaoPropria": "escondido", "rodadas": 3, "descricao": "uma névoa sai do seu fôlego"},
      "origem_srd": "spells:fog-cloud",
@@ -1152,13 +1152,15 @@ def publica(tecnica: dict) -> dict:
     if tecnica.get("descricao"):
         efeito = tecnica["descricao"]
     elif tecnica["modo"] == "ataque":
-        dados = "2d6 (cresce no 5, 11 e 17)" if c == 0 else f"{dados_de_dano(c)}d6"
-        efeito = f"{_dano_na_frase(tecnica['dano'])}: {dados} + mod (ataque contra a CA)"
+        dados = "2d6" if c == 0 else f"{dados_de_dano(c)}d6"
+        efeito = f"{_dano_na_frase(tecnica['dano'])}: {dados} + bônus (ataque contra a defesa)"
+        if c == 0:
+            efeito += "; fica mais forte nos níveis 5, 11 e 17"
     elif tecnica["modo"] == "cura":
-        efeito = f"cura {c + 1}d6 + mod"
+        efeito = f"cura {c + 1}d6 + bônus"
     else:
         efeito = f"{2}d4 + {4 + 5 * max(0, c - 1)} PV temporários"
-    custo = "grátis (truque)" if c == 0 else f"{PE_COST.get(c, 2)} PE (marcial: 1 PE)"
+    custo = "não gasta PE" if c == 0 else f"{PE_COST.get(c, 2)} PE (marcial: 1 PE)"
     return {
         "id": tecnica["id"], "nome": tecnica["nome"], "via": tecnica["via"],
         "viaNome": via["nome"] if via else ("Qualquer Via" if tecnica["via"] == "*" else "Energia"),
