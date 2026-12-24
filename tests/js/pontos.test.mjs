@@ -36,7 +36,7 @@ test("Diário: 'Em aberto: N pontos' só com os rótulos, pontinho no visto e ca
   assert.equal(aberto.titulo, "Em aberto: 2 pontos");
   assert.deepEqual(aberto.itens, [
     { texto: "O homem de capa encerada", marca: "•", estado: "visto" },
-    { texto: "A porta dos fundos do armazém", marca: "🔒", estado: "oculto" },
+    { texto: "A porta dos fundos do armazém", marca: "◇", estado: "oculto" },
   ]);
   assert.equal(pontos.emAberto({ pontosDeInteresse: { abertos: [{ id: "a", rotulo: "X", estado: "visto" }] } }).titulo, "Em aberto: 1 ponto");
   assert.deepEqual(pontos.emAberto({}), { titulo: "", itens: [] });

@@ -109,7 +109,7 @@ ATO_1 = MissionScript(
 
 ENTRADA_ATO_1 = (
     {"se": {"outraSaga": (_CICATRIZ, "no_estabilizado")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista reforçou o Bastidor do Nó: ele reconhece no registro o desenho dos seis fios que seguravam o aro."},
+        {"tipo": "pista", "texto": "Você reforçou o Bastidor do Nó: reconhece no registro o desenho dos seis fios que seguravam o aro."},
     )},
     {"se": {"outraSaga": (_AREAL, "ampulheta_virada")}, "efeitos": (
         {"tipo": "nota", "texto": "Desde que a Grande Ampulheta foi virada, as clepsidras de Véspera pingam ao contrário uma vez por dia: Horácia diz que é o rastro do protagonista."},
@@ -123,7 +123,7 @@ MARCAS_ATO_1 = (
     {"id": "clepsidra_com_ordem", "descricao": "A Clepsidra Andante foi entregue à Ordem do Limiar.", "grupoExclusivo": "clepsidra",
      "texto": r"\b(entreg\w*|d(ei|ou)|lev\w*)\b.{0,40}\b(ordem|prior|candido)\b",
      "reputacao": {"ordem": 2}, "relacoes": {"horacia": -2, "prior": 1}},
-    {"id": "clepsidra_com_protagonista", "descricao": "O protagonista levou a Clepsidra Andante.", "grupoExclusivo": "clepsidra",
+    {"id": "clepsidra_com_protagonista", "descricao": "Você levou a Clepsidra Andante.", "grupoExclusivo": "clepsidra",
      "texto": r"\b(lev\w* (eu|comigo)|fic\w* com (ela|a clepsidra)|guard\w*|pego)\b",
      "relacoes": {"horacia": 1}},
     {"id": "guarda_desmascarado", "descricao": "O guarda do Arquivo foi pego com os bilhetes do futuro.", "atorRevelado": "guarda_arquivo",
@@ -137,7 +137,7 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A Véspera da fundação",
     place="Véspera da fundação, trezentos anos atrás",
     objective=(
-        "A Clepsidra Andante leva o protagonista à fundação de Véspera, trezentos anos atrás. Descubra quem esconde o "
+        "A Clepsidra Andante leva você à fundação de Véspera, trezentos anos atrás. Descubra quem esconde o "
         "segundo Fio-Mestre e decida o destino da pedra fundamental."
     ),
     beats=(
@@ -225,8 +225,8 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A Véspera que caiu",
     place="Véspera que caiu, no futuro que virou Cinzário",
     objective=(
-        "A Clepsidra Andante leva o protagonista ao futuro em que Véspera caiu e virou cinza. Descubra quem mandou "
-        "chamá-lo até ali e decida o destino de Nina Depois."
+        "A Clepsidra Andante leva você ao futuro em que Véspera caiu e virou cinza. Descubra quem mandou "
+        "chamar você até ali e decida o destino de Nina Depois."
     ),
     beats=(
         "A Clepsidra pinga para frente e abre numa Véspera de cinza, no futuro em que a cidade caiu e virou Cinzário. O mercado é um campo de vidro preto, e a torre da Ordem está de pé, vazia.",
@@ -241,7 +241,7 @@ ATO_3 = MissionScript(
     final_enemy_stats=(("ataque", 11), ("dado", 8), ("qtdDados", 4), ("danoMod", 6), ("tipoDano", "perfurante")),
     markers=(
         ("cinzaAlcancada", "A Véspera que caiu alcançada", "narrativo"),
-        ("ninaIdentificada", "Quem mandou chamar o protagonista descoberto", "narrativo"),
+        ("ninaIdentificada", "Quem mandou chamar você descoberto", "narrativo"),
         ("coletorSuperado", "Coletor de Fios superado", "inimigo"),
         ("destinoDeNina", "Destino de Nina Depois decidido", "final"),
     ),
@@ -261,9 +261,9 @@ ATO_3 = MissionScript(
             "marcoAoIdentificar": "ninaIdentificada",
             "pistas": [
                 {"id": "retrato", "metodo": "investigar", "cd": 19, "peso": 2,
-                 "texto": "No bolso da catadora, um bilhete assinado 'A.' com o rosto do protagonista desenhado e a hora exata da chegada."},
+                 "texto": "No bolso da catadora, um bilhete assinado 'A.' com o seu rosto desenhado e a hora exata da chegada."},
                 {"id": "hora", "metodo": "observar", "cd": 18, "peso": 1,
-                 "texto": "A catadora olhou para o relógio de sol quebrado antes de o protagonista aparecer, como quem esperava."},
+                 "texto": "A catadora olhou para o relógio de sol quebrado antes de você aparecer, como quem esperava."},
                 {"id": "familia", "metodo": "conversar", "cd": 18, "peso": 1,
                  "texto": "Perguntada de onde vem a comida da família, a catadora responde 'de quem escreve antes' e cospe no chão."},
             ],
@@ -305,7 +305,7 @@ MARCAS_ATO_3 = (
     {"id": "coletor_enganado", "descricao": "O Coletor de Fios foi superado sem ser destruído.", "inimigoSuperado": "coletor_de_fios"},
     {"id": "coletor_destruido", "descricao": "O Coletor de Fios foi destruído.", "inimigoCaido": "coletor_de_fios",
      "reputacao": {"anacronte": -1}},
-    {"id": "nina_revelada", "descricao": "Nina mostrou o bilhete de Anacronte com o rosto do protagonista.", "atorRevelado": "nina"},
+    {"id": "nina_revelada", "descricao": "Nina mostrou o bilhete de Anacronte com o seu rosto.", "atorRevelado": "nina"},
 )
 
 # --------------------------------------------------------------------------- Ato IV
@@ -385,10 +385,10 @@ ENTRADA_ATO_4 = (
 )
 
 MARCAS_ATO_4 = (
-    {"id": "ultimo_fio_escondido", "descricao": "O último Fio-Mestre foi escondido numa era que só o protagonista conhece.", "grupoExclusivo": "ultimo_fio",
+    {"id": "ultimo_fio_escondido", "descricao": "O último Fio-Mestre foi escondido numa era que só você conhece.", "grupoExclusivo": "ultimo_fio",
      "texto": r"\b(escond\w*|enterr\w*|guard\w* (numa|em uma) era)\b",
      "reputacao": {"anacronte": -1}},
-    {"id": "ultimo_fio_carregado", "descricao": "O protagonista carrega o último Fio-Mestre.", "grupoExclusivo": "ultimo_fio",
+    {"id": "ultimo_fio_carregado", "descricao": "Você carrega o último Fio-Mestre.", "grupoExclusivo": "ultimo_fio",
      "texto": r"\b(carreg\w*|lev\w* comigo|fic\w* com|guard\w* comigo)\b"},
     {"id": "ultimo_fio_destruido", "descricao": "O último Fio-Mestre foi destruído.", "grupoExclusivo": "ultimo_fio",
      "texto": r"\b(destr[uo]\w*|queim\w*|cort\w*|romp\w*)\b",
@@ -460,7 +460,7 @@ ATO_5 = MissionScript(
 
 ENTRADA_ATO_5 = (
     {"se": {"marca": "ultimo_fio_carregado"}, "efeitos": (
-        {"tipo": "pista", "texto": "O Fio da Escolha, no bolso do protagonista, é a única coisa que se mexe na praça parada: segurá-lo deixa escolher sem sacrifício por um instante."},
+        {"tipo": "pista", "texto": "O Fio da Escolha, no seu bolso, é a única coisa que se mexe na praça parada: segurá-lo deixa escolher sem sacrifício por um instante."},
     )},
     {"se": {"marca": "ultimo_fio_destruido"}, "efeitos": (
         {"tipo": "nota", "texto": "Sem o Fio da Escolha, ninguém em Véspera consegue decidir nada: as pessoas que andam ficam paradas diante de qualquer porta."},
@@ -481,7 +481,7 @@ MARCAS_ATO_5 = (
     {"id": "bras_se_apaga", "descricao": "Brás Ontem se apagou da era de hoje.", "grupoExclusivo": "sacrificio",
      "texto": r"\b(bras (se apaga|some|volta)|aceit\w*)\b",
      "relacoes": {"bras": 2}, "reputacao": {"eras": 1}},
-    {"id": "sem_sacrificio", "descricao": "O protagonista recusou qualquer sacrifício e procurou outro jeito.", "grupoExclusivo": "sacrificio",
+    {"id": "sem_sacrificio", "descricao": "Você recusou qualquer sacrifício e procurou outro jeito.", "grupoExclusivo": "sacrificio",
      "texto": r"\b(recus\w*|outro jeito|ninguem (vai )?(morr|some|se sacrific)\w*|sem sacrificio)\b",
      "relacoes": {"horacia": 1, "bras": 1, "nina": 1}},
     {"id": "eco_convencido", "descricao": "O Eco do Protagonista foi superado sem ser destruído.", "inimigoSuperado": "eco_do_protagonista"},
@@ -546,7 +546,7 @@ ENTRADA_ATO_6 = (
     # Poupar muda o final: sem sacrifício pedido a ninguém e com o Eco poupado, Anacronte reconhece a escolha que ele não fez.
     {"se": {"todas": ({"marca": "eco_convencido"}, {"nenhuma": ({"marca": "ultimo_fio_destruido"},)})}, "efeitos": (
         {"tipo": "nota", "texto": "Anacronte viu o protagonista poupar a si mesmo no Eco: ele pode ser convencido a soltar os Fios sem luta (Persuasão)."},
-        {"tipo": "pista", "texto": "Tácito, no fundo de Anacronte, ainda lembra do protagonista: chamá-lo pelo nome de arquivista o faz hesitar."},
+        {"tipo": "pista", "texto": "Tácito, no fundo de Anacronte, ainda lembra de você: chamá-lo pelo nome de arquivista o faz hesitar."},
     )},
     {"se": {"relacao": ("horacia", ">=", 2)}, "efeitos": (
         {"tipo": "elenco", "id": "horacia", "nota": "chegou ao Arquivo, se ainda existe, e segura a porta da Clepsidra aberta"},
@@ -595,7 +595,7 @@ ERAS = Saga(
             ATO_2, marcas=MARCAS_ATO_2, entrada=ENTRADA_ATO_2),
         Ato(3, "A Véspera que caiu", "Viajar ao fim.",
             "A clepsidra se abre numa Véspera de cinza, no futuro em que a cidade caiu.",
-            "Anacronte conhece o protagonista há muito tempo e mandou chamá-lo até ali.",
+            "Anacronte conhece você há muito tempo e mandou chamar você até ali.",
             "Em Véspera, alguns moradores começam a sonhar com uma cidade de cinza.",
             ATO_3, marcas=MARCAS_ATO_3, entrada=ENTRADA_ATO_3),
         Ato(4, "A torre do relógio partido", "Mostrar que os heróis podem falhar.",

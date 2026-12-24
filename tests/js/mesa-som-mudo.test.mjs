@@ -45,9 +45,17 @@ class No {
   scrollIntoView() {}
   achar(c) { for (const x of this.children) { if (x.className.split(" ").includes(c)) return x; const d = x.achar(c); if (d) return d; } return null; }
 }
-globalThis.document = { createElement: (t) => new No(t), addEventListener() {}, removeEventListener() {} };
+globalThis.document = { createElement: (t) => new No(t), createElementNS: (_ns, t) => new No(t), addEventListener() {}, removeEventListener() {} };
+// Auditoria de UX (A04): o botão é o alto-falante SVG da voz, sem emoji. "mudo" = o X; "ligado" = as ondas.
+const icone = (botao) => {
+  assert.equal(botao.textContent, "", "nada de emoji 🔊/🔇 no botão");
+  const svg = botao.children[0];
+  assert.equal(svg.tagName, "svg");
+  const traco = svg.children.at(-1).getAttribute("d");
+  return traco.startsWith("M16 9l5 6") ? "mudo" : traco.startsWith("M16 9a4") ? "ligado" : traco;
+};
 
-test("volume 0 no perfil: o botão mostra 🔇; tocar nele liga (volume 60) e salva no perfil", async () => {
+test("volume 0 no perfil: o botão mostra o alto-falante mudo; tocar nele liga (volume 60) e salva no perfil", async () => {
   const { jogarPedido } = await import("../../static/mesa/mesa-jogo.js");
   const salvos = [];
   let botao = null;
@@ -60,12 +68,14 @@ test("volume 0 no perfil: o botão mostra 🔇; tocar nele liga (volume 60) e sa
     abrirMesa, semClique: true, pausas: { passo: 0, veredito: 0, destaque: 0 },
     som: { volume: 0, mudo: false }, aoMudarSom: (m) => salvos.push(m),
   });
-  assert.equal(botao.textContent, "🔇");
+  assert.equal(icone(botao), "mudo");
+  assert.equal(botao.getAttribute("aria-pressed"), "false");
   botao.click();
   assert.deepEqual(salvos.at(-1), { mudo: false, volume: 60 });
-  assert.equal(botao.textContent, "🔊");
+  assert.equal(icone(botao), "ligado");
+  assert.equal(botao.getAttribute("aria-pressed"), "true");
   botao.click();
   assert.deepEqual(salvos.at(-1), { mudo: true });
-  assert.equal(botao.textContent, "🔇");
+  assert.equal(icone(botao), "mudo");
   assert.equal(som.somAtual().mudo, true);
 });

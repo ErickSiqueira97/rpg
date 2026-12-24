@@ -202,7 +202,7 @@ MARCAS_ATO_2 = (
     {"id": "capitao_cegado", "descricao": "O Capitão-Lâmina foi superado sem ser morto.", "inimigoSuperado": "capitao_lamina_bragante"},
     {"id": "capitao_morto", "descricao": "O Capitão-Lâmina foi morto.", "inimigoCaido": "capitao_lamina_bragante",
      "reputacao": {"bragante": -2}},
-    {"id": "herdeiro_no_deserto", "descricao": "O protagonista fugiu com o herdeiro para o deserto.", "grupoExclusivo": "herdeiro",
+    {"id": "herdeiro_no_deserto", "descricao": "Você fugiu com o herdeiro para o deserto.", "grupoExclusivo": "herdeiro",
      "texto": r"\b(fug\w*|lev\w*|corr\w*)\b.{0,40}\b(deserto|dunas|areia)\b",
      "reputacao": {"alvarenga": 1}, "relacoes": {"ciro": 2, "ilda": 1}},
     {"id": "herdeiro_com_conselho", "descricao": "O herdeiro foi entregue ao Conselho dos Ponteiros.", "grupoExclusivo": "herdeiro",
@@ -288,7 +288,7 @@ ENTRADA_ATO_3 = (
          "nota": "A Casa Bragante quer vingança pelo Capitão-Lâmina e espantou os escaravelhos do sul para o acampamento."},
     )},
     {"se": {"outraSaga": (_URDUME, "muralhas_justas")}, "efeitos": (
-        {"tipo": "pista", "texto": "O protagonista já viu anos fiados em linha em Urdume: a areia ligeira do escaravelho é o mesmo tipo de tempo, só que solto."},
+        {"tipo": "pista", "texto": "Você já viu anos fiados em linha em Urdume: a areia ligeira do escaravelho é o mesmo tipo de tempo, só que solto."},
     )},
 )
 
@@ -392,7 +392,7 @@ MARCAS_ATO_4 = (
     {"id": "voz_mantida", "descricao": "A Voz de Mando ficou com Ciro.", "grupoExclusivo": "voz",
      "texto": r"\b(deix\w*|mant\w*|fic\w* com (ele|ciro))\b",
      "reputacao": {"errantes": 1}, "relacoes": {"ciro": 1, "ilda": -1}},
-    {"id": "voz_com_limite", "descricao": "O protagonista ensinou Ciro a usar a Voz com limite.", "grupoExclusivo": "voz",
+    {"id": "voz_com_limite", "descricao": "Você ensinou Ciro a usar a Voz com limite.", "grupoExclusivo": "voz",
      "texto": r"\b(ensin\w*|limit\w*|regra\w*|so (uma|em quem))\b",
      "relacoes": {"ciro": 2, "ilda": 1}},
     {"id": "comandante_rendido", "descricao": "O Comandante de Vidro foi superado sem ser morto.", "inimigoSuperado": "comandante_de_vidro",
@@ -463,7 +463,7 @@ ATO_5 = MissionScript(
 
 ENTRADA_ATO_5 = (
     {"se": {"marca": "voz_com_limite"}, "efeitos": (
-        {"tipo": "pista", "texto": "Ciro, que aprendeu a mandar com limite, ainda lembra do protagonista: deixou com ele um recado para Ilda."},
+        {"tipo": "pista", "texto": "Ciro, que aprendeu a mandar com limite, ainda lembra de você: deixou com você um recado para Ilda."},
     )},
     {"se": {"marca": "voz_arrancada"}, "efeitos": (
         {"tipo": "nota", "texto": "Sem a Voz, Ciro perdeu metade da rebelião, mas parou de esquecer. O Conselho acha que o Sem-Rosto está fraco."},
@@ -481,10 +481,10 @@ ENTRADA_ATO_5 = (
 )
 
 MARCAS_ATO_5 = (
-    {"id": "plano_impedido", "descricao": "O protagonista decidiu impedir o sacrifício de Ciro.", "grupoExclusivo": "plano",
+    {"id": "plano_impedido", "descricao": "Você decidiu impedir o sacrifício de Ciro.", "grupoExclusivo": "plano",
      "texto": r"\b(imped\w*|par\w* o plano|nao deix\w*|salv\w* (o menino|ciro))\b",
      "relacoes": {"ilda": 2, "ciro": 1}},
-    {"id": "plano_ajudado", "descricao": "O protagonista decidiu ajudar Ciro a cumprir o plano.", "grupoExclusivo": "plano",
+    {"id": "plano_ajudado", "descricao": "Você decidiu ajudar Ciro a cumprir o plano.", "grupoExclusivo": "plano",
      "texto": r"\b(ajud\w*|cumpr\w*|apoi\w*)\b.{0,40}\b(ciro|menino|plano|sacrificio)\b",
      "reputacao": {"conselho": 1}, "relacoes": {"ilda": -2, "ciro": 2}},
     {"id": "plano_contado_ao_povo", "descricao": "O plano de Ciro foi contado ao povo do Areal.", "grupoExclusivo": "plano",
@@ -493,7 +493,7 @@ MARCAS_ATO_5 = (
     {"id": "guarda_mor_parado", "descricao": "O Guarda-Mor foi superado sem ser destruído.", "inimigoSuperado": "guarda_mor_ponteiros"},
     {"id": "guarda_mor_destruido", "descricao": "O Guarda-Mor foi destruído.", "inimigoCaido": "guarda_mor_ponteiros",
      "reputacao": {"conselho": -1}},
-    {"id": "ilda_aliada", "descricao": "Ilda Gaveta ficou ao lado do protagonista.", "elencoAcompanha": "ilda", "relacoes": {"ilda": 1}},
+    {"id": "ilda_aliada", "descricao": "Ilda Gaveta ficou ao seu lado.", "elencoAcompanha": "ilda", "relacoes": {"ilda": 1}},
     {"id": "pagina_de_ilda_vista", "descricao": "Ilda mostrou a página com o último nome que falta.", "atorRevelado": "ilda"},
 )
 

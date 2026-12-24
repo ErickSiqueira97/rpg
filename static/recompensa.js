@@ -5,7 +5,7 @@
 // - subida de nível tem um cartão próprio com o que destravou; o eco da escolha fecha a tela.
 // Com movimento reduzido, tudo aparece de uma vez, sem animação. Nenhum som bloqueia a leitura.
 (function () {
-  const CSS = "/static/recompensa.css?v=3";
+  const CSS = "/static/recompensa.css?v=4";
   const reduzido = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function garantirCss() {

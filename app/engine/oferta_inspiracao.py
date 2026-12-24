@@ -145,7 +145,7 @@ def rerrolar_salvaguarda(world: dict, sheet: dict, salva: dict, seed: str) -> di
               + ("você resiste" if passou else "falha")]
     if passou:
         linhas.extend(_desfazer_falha(world, salva, cond))
-    roll = {"tipo": "teste", "salvaguarda": True, "rotulo": str(salva.get("rotulo") or "Salvaguarda"), "dados": [novo],
+    roll = {"tipo": "teste", "salvaguarda": True, "rotulo": str(salva.get("rotulo") or "Resistência"), "dados": [novo],
             "modo": "normal", "usado": novo, "natural": novo, "mod": bonus, "total": total, "cd": cd,
             "resultado": "sucesso" if passou else "falha", "margem": total - cd, "bonusAplicado": True,
             "inspiracao": {"antes": antes, "depois": novo}}

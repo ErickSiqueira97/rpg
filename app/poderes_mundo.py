@@ -13,6 +13,7 @@ não exige migração. O que é concedido (instrutor, recompensa) fica em `fonte
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 from app import dados_missoes as _dados_missoes
 
 TIPOS = ("fonte", "habilidade", "tecnica")
@@ -319,10 +320,10 @@ def aprender_com_instrutor(sheet: dict, satchel: dict, instrutor_id: str, pid: s
     preco = int(instrutor["ensina"][pid])
     runas = int(satchel.get("runas") or 0)
     if runas < preco:
-        return {"ok": False, "linhas": [f"{instrutor['nome']} cobra {preco} Runas; você tem {runas}."]}
+        return {"ok": False, "linhas": [f"{instrutor['nome']} cobra {rotulo_runas(preco)}; você tem {runas}."]}
     satchel["runas"] = runas - preco
     conceder(sheet, pid)
-    return {"ok": True, "linhas": [f"{instrutor['nome']} ensina {nome_de(pid)} (-{preco} Runas)."]}
+    return {"ok": True, "linhas": [f"{instrutor['nome']} ensina {nome_de(pid)} (-{rotulo_runas(preco)})."]}
 
 
 def instrutores_publicos(sheet: dict) -> list[dict]:

@@ -74,7 +74,7 @@ async def test_retomar_volta_na_mesma_rodada_com_o_mesmo_mundo(mesa):
     volta = (await client.post(f"/api/grupos/{gid}/retomar", headers=p["bia"]["h"])).json()
     assert volta["pausa"] is None and volta["rodada"] == antes["rodada"]
     assert _mundo(app, gid) == mundo_antes  # o estado ficou salvo
-    assert any(m["texto"] == "bia retomou a campanha de onde parou." for m in volta["mensagens"])
+    assert any(m["texto"] == "Bia retomou a campanha de onde parou." for m in volta["mensagens"])  # A10: herói, nunca o login "bia"
     # E a campanha segue: a próxima rodada narra normalmente.
     await _acao(client, p, "ana", gid)
     seguiu = (await _acao(client, p, "bia", gid)).json()
@@ -108,7 +108,7 @@ async def test_so_o_anfitriao_pausa_e_o_pronto_da_rodada_volta(mesa):
     usados = store.daily_turns(p["bia"]["uid"], dia)
     visto = (await client.post(f"/api/grupos/{gid}/pausar", headers=p["ana"]["h"])).json()
     assert visto["pausa"]["motivo"] == "anfitriao"
-    assert any(m["texto"].startswith("ana pausou a campanha.") for m in visto["mensagens"])
+    assert any(m["texto"].startswith("Ana pausou a campanha.") for m in visto["mensagens"])  # A10: herói, nunca o login "ana"
     assert store.daily_turns(p["bia"]["uid"], dia) == usados - 1
     assert (await client.post(f"/api/grupos/{gid}/narrar", headers=p["ana"]["h"])).status_code in (400, 409)
 
