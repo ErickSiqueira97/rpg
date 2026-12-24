@@ -222,8 +222,15 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
     return embrulhar(str(historia_id))
 
 
-def _noites_publicas(h: CampanhaGrupo, atual: int) -> list[dict]:
+def _capa_publica(chave: str, *textos: str, fechada: bool = False) -> dict:
     from app.banners import banner
+    from app.grupo_krampus import ID
+
+    # O close do chefe só cabe na partida. Na prévia, usar a gravura dos sinos.
+    return banner("sinos-da-noite" if chave == ID else chave, *textos, fechado=fechada)
+
+
+def _noites_publicas(h: CampanhaGrupo, atual: int) -> list[dict]:
     from app.previa import NOITES, etapa_publica
 
     noites = []
@@ -232,13 +239,12 @@ def _noites_publicas(h: CampanhaGrupo, atual: int) -> list[dict]:
         titulo = h.resumo_atos[i] if i < len(h.resumo_atos) else script.title
         titulo, resumo = NOITES.get(script.id, (titulo, script.objective))
         noite = etapa_publica(titulo, resumo, visivel=i <= atual, reserva=f"Noite {i + 1}")
-        noite["banner"] = banner(script.id, noite["titulo"], script.place, noite["resumo"], fechado=i > atual)
+        noite["banner"] = _capa_publica(script.id, noite["titulo"], script.place, noite["resumo"], fechada=i > atual)
         noites.append(noite)
     return noites
 
 
 def historias_publicas(progresso: dict[str, int] | None = None) -> list[dict]:
-    from app.banners import banner
     from app.eventos import sigla_da_missao
     from app.previa import TITULOS_GRUPO
     from app.guilda import rank_por_nivel
@@ -249,7 +255,7 @@ def historias_publicas(progresso: dict[str, int] | None = None) -> list[dict]:
          "nivel": h.recommended_level, "rank": rank_por_nivel(h.recommended_level), "rankMinimo": h.rank_minimo, "atos": len(h.atos), "nomesAtos": [a["titulo"] for a in noites],
          # Campanha de evento (o Krampus no Grimdale): o losango do cartão mostra a sigla (ES), como na missão solo.
          "sigla": sigla_da_missao(h.id),
-         "banner": banner(h.id, h.title, h.place, h.objective),
+         "banner": _capa_publica(h.id, TITULOS_GRUPO.get(h.id, h.title), h.place, h.objective),
          "listaAtos": noites,
          # Campanha que guarda revelações (o Krampus): o marco é o objetivo neutro do mapa, não o resultado; o rótulo
          # "A couraça de elos do Krampus rompida" entregava o método. As outras seguem com os rótulos.

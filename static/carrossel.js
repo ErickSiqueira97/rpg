@@ -76,7 +76,7 @@
   function quadroInicial(fn) { return (window.requestAnimationFrame || function (f) { return setTimeout(f, 0); })(fn); }
   function montar(host, o) {
     var itens = (o.itens || []).map(function (item) {
-      return item.status === "bloqueada" || item.elemento?.dataset.status === "bloqueada"
+      return item.status === "bloqueada" || item.elemento?.dataset?.status === "bloqueada"
         ? { ...item, titulo: "Sob a névoa" } : item;
     });
     var total = itens.length;

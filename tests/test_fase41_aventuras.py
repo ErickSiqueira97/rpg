@@ -119,7 +119,7 @@ def test_campanhas_vem_do_catalogo_de_aventuras_e_o_andamento_das_mesas():
 def test_painel_baixa_so_quando_abre():
     # A primeira tela é Heróis: o módulo de Aventuras não entra no carregamento inicial.
     assert "aventuras.js" not in HTML
-    assert 'import("/static/aventuras.js?v=5")' in APP
+    assert 'import("/static/aventuras.js?v=6")' in APP
 
 
 def test_ci_roda_o_painel():

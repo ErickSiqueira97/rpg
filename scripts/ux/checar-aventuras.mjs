@@ -778,7 +778,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       if (tela && tela.checkVisibility()) { const contas = [...document.querySelectorAll("#aventuras-ranks .rank-conta")].map((e) => e.firstChild?.textContent || "").join(" ");
         const cartoes = [...document.querySelectorAll("#aventuras-lista > li[data-conteudo]")].filter((li) => li.checkVisibility()).map((li) => li.innerText.replace(/\s+/g, " "));
         const foto = JSON.stringify({ contas, cartoes });
-        const gravura = [...document.querySelectorAll("#aventuras-lista .carta-capa > svg.banner-svg")].length;
+        const gravura = [...document.querySelectorAll("#aventuras-lista .carta-carrossel:not([data-status=bloqueada]) .carta-capa > svg.banner-svg")].length;
         const ult = window.filme[window.filme.length - 1];
         if (!ult || ult.foto !== foto || ult.gravura !== gravura) window.filme.push({ foto, gravura, contas, n: cartoes.length }); }
       window.filmando = requestAnimationFrame(quadro); }; quadro(); };
@@ -802,7 +802,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await conferir(vez + ", Em andamento");
   }
   await p.evaluate(() => { document.querySelector("#aventuras-vista-jogar").click(); document.querySelector('#aventuras-ranks [data-rank="E"]').click(); }); await p.waitForTimeout(1800);
-  ok(await p.evaluate(() => window.filme.every((q) => !q.gravura) && document.querySelectorAll("#aventuras-lista img.banner-pintura").length > 0), `${w}x${h} rede lenta: abrir um rank não passa pela gravura antiga`);
+  ok(await p.evaluate(() => window.filme.every((q) => !q.gravura) && document.querySelectorAll("#aventuras-lista img.banner-pintura, #aventuras-lista [data-status=bloqueada] .banner-nevoa").length > 0), `${w}x${h} rede lenta: abrir um rank não passa pela gravura antiga`);
   await p.reload(); await assentar(); await conferir("a quente, recarregando");
   // Na volta da partida: a lista de antes não aparece para trocar depois.
   await p.evaluate(() => { document.querySelector("#aventuras-vista-andamento").click(); window.filme = []; document.querySelector("#inicio").click(); }); await p.waitForTimeout(4000);
