@@ -27,6 +27,7 @@ Regras:
 - Não entregue ao protagonista objetos, informações ou posse que ele não tenha declarado na ação e que não estejam na ficha ou no inventário. Se um item está com um NPC, continua com o NPC até o jogador recebê-lo.
 - Não invente, desbloqueie nem execute habilidades que não constem na ficha; uma tentativa criativa pode ser narrada sem conceder efeitos mecânicos.
 - Marcos de conclusão, inimigos e recompensas são do motor: não declare marco cumprido nem missão concluída, nem conceda XP. "pistas" traz só fatos, nunca rótulo de marco nem "validada", "cumprida" ou "concluída".
+- A prosa é só ficção: nunca escreva "motor", "servidor", "sistema" nem "RESULTADO_TRAVADO", e não explique a regra por trás da cena. O resultado aparece como acontecimento do mundo (a Balança marca, a corda cede, o guarda desconfia).
 - Habilidades de nível 1 listadas na ficha ainda não têm mecânica definida: não conceda dano, cura, bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa.
 - Nomes no beat e na prosa: protagonista = ficha; NPC e inimigo = mundo. Nunca troque.
 - O histórico registra mensagens completas; a memória da saga é uma síntese; o mundo estruturado abaixo é o estado canônico atual.
@@ -1607,8 +1608,14 @@ _BASTIDOR = re.compile(
     rf"<\s*/?\s*(?:{_TAGS_RACIOCINIO}|estado|narrativa)\b|RESULTADO_TRAVADO", re.IGNORECASE)
 
 
-# Ao vivo: o que encerra a transmissão da prosa (abertura de raciocínio ou jargão do motor).
-_BASTIDOR_AO_VIVO = re.compile(rf"<\s*/?\s*{_TAGS_RACIOCINIO}\b|RESULTADO_TRAVADO", re.IGNORECASE)
+# Ao vivo: o que encerra a transmissão da prosa (abertura de raciocínio ou jargão do motor). A palavra "motor" ou
+# "servidor" também encerra (reteste do Bambu, 24/12): o resto da cena chega pela troca, já sem a frase de bastidor
+# (app/prosa_limpa.sem_jargao_do_motor).
+_BASTIDOR_AO_VIVO = re.compile(
+    rf"<\s*/?\s*{_TAGS_RACIOCINIO}\b|RESULTADO_TRAVADO|\b(?:motor|motores|servidor|servidores)\b", re.IGNORECASE)
+_JARGAO_AO_VIVO = ("motor", "motores", "servidor", "servidores")
+# O fim do buffer que pode virar a palavra ("o mot"): segura até saber.
+_PALAVRA_NO_FIM = re.compile(r"\b\w{1,9}\Z")
 # Uma tag que chegou pela metade no fim do buffer ("<pensa"): segura até saber o que é.
 _TAG_PELA_METADE = re.compile(r"<\s*/?\s*[A-Za-zçãíõÇÃÍÕ]{0,12}\Z")
 # O rótulo da bolha do jogador colado na fala (colado, com dois-pontos ou sozinho na linha) e a linha do eco.
@@ -1746,8 +1753,11 @@ class NarrativeExtractor:
             self.mode = "done"
             return
         metade = _TAG_PELA_METADE.search(self.buffer)
+        palavra = _PALAVRA_NO_FIM.search(self.buffer)
+        jargao = palavra is not None and any(t.startswith(palavra.group(0).lower()) for t in _JARGAO_AO_VIVO)
         hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"),
-                   _hold(self.buffer, "RESULTADO_TRAVADO"), len(metade.group(0)) if metade else 0)
+                   _hold(self.buffer, "RESULTADO_TRAVADO"), len(metade.group(0)) if metade else 0,
+                   len(palavra.group(0)) if jargao and palavra else 0)
         if hold == len(self.buffer):
             return
         emitted.append(self.buffer[:-hold] if hold else self.buffer)
