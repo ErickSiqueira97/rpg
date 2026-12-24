@@ -5,6 +5,7 @@ Branch local `caju/f3-recompensa-css` (worktree `rpg-f3-conta3-recompensa`, cont
 Provas (persistentes): `~/workspace/orquestracao-claude/f3-recompensa-provas/`.
 
 Commits: `261f9327` (doc da fase) · `dc2bee0a` (espaço) · `65e80617` (cores S23) · checkpoints e este RESUMO.
+Estado: **concluído**; falta a mesa publicar.
 Só `static/recompensa.css` muda no código; nenhum JS, nenhum pin.
 
 ## Resultado
@@ -88,7 +89,10 @@ três casos e fecham a S23 ("na Mochila o épico é carmim"). Tabela ΔE no fim 
   A página não rola de lado em nenhuma vista. O maior efeito somado é o cartão inteiro ~12,5 px mais baixo.
 - **Prints** em `antes/`, `depois/` e `lado-a-lado/`: 18 de cada (3 telas × 2 temas × topo/meio/fim do cartão). Nada
   corta, nem quebra linha diferente, nem sai da tela.
-- **pytest focado** (recompensa, pós-partida/liga, estáticos, CSP, paleta, peso): ver checkpoint, passo 6.
+- **pytest focado: 93 passed.** `test_fase2_frente_c test_peso_do_front test_cota_estaticos test_csp_estilo
+  test_paleta_fixa test_contratos_contrapeso` → 44 passed; vizinhança da pós-partida `test_fase1d_rank_liga
+  test_liga_duelo test_liga_mesa test_liga_motor test_emblemas_ligas test_xp_teto_recompensa test_aventura_tela` →
+  49 passed (logs em `f3-recompensa-provas/logs/`).
 - **Peso:** o recompensa.css não está na primeira tela (`test_fase2_frente_c` confere; carrega tarde, só no fim da
   missão), então a primeira tela não muda. O próprio arquivo: 3.751 → 4.274 B, gzip 1.353 → **1.417 B (+64)**.
 
@@ -109,7 +113,9 @@ três casos e fecham a S23 ("na Mochila o épico é carmim"). Tabela ΔE no fim 
 6. **Caixa dentro de caixa** (Regra 10): os itens, o cartão de nível e o convite têm moldura dentro da moldura da
    `.fim-recompensa`. Era assim antes e não é desta frente (tokens); fica registrado para a mesa.
 7. **Ambiente:** o `/tmp` (tmpfs de 512 MB, compartilhado) encheu durante a rodada com o `pytest-of-root` de outra
-   sessão. Não apaguei nada alheio; banco, TMPDIR e provas desta frente ficam em `f3-recompensa-provas/`.
+   sessão. Não apaguei nada alheio; banco, TMPDIR e provas desta frente ficam em `f3-recompensa-provas/`. A 1ª
+   rodada do pytest (tudo junto, -n 4) passou de 20 min e foi parada pelo limite do terminal, sem resultado; refeita
+   em duas partes, deu os 93 passed acima. Só esses números valem.
 
 ## Anexo: distância de cor (ΔE76 em Lab) das cores S23 aos tokens
 

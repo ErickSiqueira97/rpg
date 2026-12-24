@@ -25,8 +25,10 @@ Sem push e sem PR: a mesa publica. Provas em `~/workspace/orquestracao-claude/f3
 - [x] Passo 3: migração do espaço: `dc2bee0a` (19 valores, 14 declarações).
 - [x] Passo 4: cores S23 nos tokens das raridades do jogo (E1/Mochila): `65e80617`.
 - [x] Passo 5: stylelint **24 → 0**; 18 prints "depois" + lado a lado; 504/7.068 propriedades mudaram (396 espaço, 108 cor), todas previstas.
-- [ ] Passo 6: peso: o recompensa.css não está na primeira tela; o arquivo vai de 1.353 → 1.417 B gzip (+64).
-  Estáticos (frente_c, peso, cota, CSP, paleta, contrapeso): **44 passed** (`logs/pytest-estaticos.log`). Vizinhança
-  (liga ×4, emblemas, xp_teto, aventura_tela) rodando em `logs/pytest-vizinhanca.log` (a 1ª rodada com tudo junto
-  passou de 20 min e foi parada pelo limite de tempo do terminal, sem resultado).
-- [x] Passo 7: `RESUMO.md` (falta só o número da vizinhança).
+- [x] Passo 6: peso: o recompensa.css não está na primeira tela; o arquivo vai de 1.353 → 1.417 B gzip (+64).
+  pytest focado **93 passed**: estáticos (frente_c, peso, cota, CSP, paleta, contrapeso) 44 + vizinhança (liga ×4,
+  emblemas, xp_teto, aventura_tela) 49 (`logs/pytest-*.log`). Uma 1ª rodada com tudo junto (-n 4, /tmp cheio por
+  outra sessão) passou de 20 min e foi parada pelo limite do terminal, sem resultado; dividida, rodou em 2,5 min.
+- [x] Passo 7: `RESUMO.md`.
+
+**Estado: concluído.** Falta só a mesa publicar (push + PR). Decisões em aberto para a mesa: RESUMO, divergências 1–3.
