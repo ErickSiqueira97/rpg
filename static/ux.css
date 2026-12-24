@@ -1747,7 +1747,7 @@ dialog.folha-baixo .folha-baixo-corpo > :last-child { margin-bottom: 0; }
 /* Perfil → Registro (L1): grade 3×2 de stat tiles (2 colunas no celular estreito). */
 .stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; }
 .stat-tile { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "icone" "valor" "rotulo"; align-content: start; justify-items: start; row-gap: var(--espaco-minimo);
-  min-width: 0; padding: var(--espaco-grupo) var(--espaco-grupo); border: 1px solid var(--filete); border-radius: 0.5rem; background: color-mix(in srgb, var(--ouro) 6%, var(--papel)); }
+  min-width: 0; padding: var(--espaco-grupo) var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--botao-raio); background: color-mix(in srgb, var(--ouro) 6%, var(--papel)); }
 .stat-tile .stat-icone { grid-area: icone; width: 1.15rem; height: 1.15rem; fill: none; stroke: var(--ouro); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .stat-tile .stat-valor { grid-area: valor; display: grid; min-width: 0; margin: 0; }
 .stat-tile .stat-numero { font: 600 var(--fs-xl)/1.1 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--tinta); overflow-wrap: normal; }
@@ -1760,7 +1760,7 @@ dialog:is(#personagem-perfil-dialog, .folha-heroi) .stat-tiles { grid-template-c
 .medalhas-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo) var(--espaco-compacto); margin: 0; padding: 0; list-style: none; }
 @media (min-width: 40rem) { .medalhas-grade { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); } }
 .medalhas-grade > .medalha-item { margin: 0; padding: 0; border: 0; }
-.medalhas-grade .medalha-tile.medalha-tile { display: grid; justify-items: center; gap: var(--espaco-minimo); width: 100%; min-height: 0; margin: 0; padding: var(--espaco-compacto) var(--espaco-minimo); border: 0; border-radius: 0.5rem;
+.medalhas-grade .medalha-tile.medalha-tile { display: grid; justify-items: center; gap: var(--espaco-minimo); width: 100%; min-height: 0; margin: 0; padding: var(--espaco-compacto) var(--espaco-minimo); border: 0; border-radius: var(--botao-raio);
   background: transparent; box-shadow: none; color: var(--tinta); text-align: center; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .medalhas-grade .medalha-tile.medalha-tile:hover { background: color-mix(in srgb, var(--ouro) 10%, transparent); }
 .medalha-anel { width: 3.25rem; height: 3.25rem; overflow: visible; }
@@ -1808,7 +1808,7 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 .detalhamento.stat-ficha-grade > li.stat-ficha { display: grid; align-content: start; gap: var(--espaco-minimo); margin: 0; padding: 0; min-width: 0; border: 0; }
 .stat-ficha .stat-ficha-formula:not([hidden]) { grid-column: 1 / -1; padding: var(--espaco-compacto) var(--espaco-grupo); border-left: 2px solid var(--ouro); font: italic var(--fs-xs)/1.3 var(--texto); color: var(--tinta-suave); }
 .detalhamento .stat-ficha-botao.stat-ficha-botao { display: grid; justify-items: start; gap: var(--espaco-minimo); width: 100%; min-height: 3.6rem; margin: 0; padding: var(--espaco-grupo) var(--espaco-grupo);
-  border: 1px solid var(--filete); border-radius: 0.5rem; background: color-mix(in srgb, var(--ouro) 6%, var(--papel)); box-shadow: none; color: var(--tinta);
+  border: 1px solid var(--filete); border-radius: var(--botao-raio); background: color-mix(in srgb, var(--ouro) 6%, var(--papel)); box-shadow: none; color: var(--tinta);
   text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .detalhamento .stat-ficha-botao[aria-expanded="true"] { border-color: var(--ouro); }
 .stat-ficha-nome { color: var(--tinta-suave); font: 600 var(--fs-xs)/1.2 var(--texto); letter-spacing: 0.02em; }
@@ -1854,7 +1854,7 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 #grupo-mesa .saguao-assentos.saguao-assentos[data-lugares="7"] > .saguao-assento:nth-child(5) { grid-column: 2 / span 2; }
 #grupo-mesa .saguao-assento.saguao-assento { display: block; padding: 0; border: 0; background: none; }
 #grupo-mesa .saguao-assento-botao { display: grid; justify-items: center; align-content: start; gap: var(--espaco-minimo); box-sizing: border-box; width: 100%; min-height: 5.4rem; margin: 0;
-  padding: var(--espaco-grupo) var(--espaco-minimo); border: 1px solid var(--filete); border-radius: 0.6rem; background: color-mix(in srgb, var(--ouro) 5%, var(--papel)); box-shadow: none;
+  padding: var(--espaco-grupo) var(--espaco-minimo); border: 1px solid var(--filete); border-radius: var(--cartao-raio); background: color-mix(in srgb, var(--ouro) 5%, var(--papel)); box-shadow: none;
   color: var(--tinta); font: 400 var(--fs-sm)/1.2 var(--texto); text-transform: none; letter-spacing: 0; text-align: center; }
 #grupo-mesa button.saguao-assento-botao { cursor: pointer; }
 #grupo-mesa .saguao-assento.voce .saguao-assento-botao { border: 2px solid var(--ouro); }
@@ -1865,7 +1865,7 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 #grupo-mesa .saguao-mais-vazio { border-color: color-mix(in srgb, var(--filete) 55%, transparent); }
 #grupo-mesa .saguao-assento-botao .saguao-quem { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #grupo-mesa .saguao-assento-botao .saguao-estado { color: var(--tinta-suave); font-size: var(--fs-xs); }
-#grupo-mesa .saguao-assento.pronto .saguao-estado { color: #2f6e3b; }
+#grupo-mesa .saguao-assento.pronto .saguao-estado { color: var(--fixo-verde-mata); }
 #grupo-mesa .saguao-assento.pronto .saguao-estado::before { content: "✓ "; }
 dialog:is(.folha-assento, .folha-heroi) .saguao-botoes { display: grid; gap: var(--espaco-grupo); }
 dialog:is(.folha-assento, .folha-heroi) .saguao-botoes > * { width: 100%; min-height: var(--toque); margin: 0; }
