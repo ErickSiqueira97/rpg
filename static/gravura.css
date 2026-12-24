@@ -1973,19 +1973,19 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
    Acabamento da auditoria: tokens num conjunto só, acesso em dois modos,
    saga com progresso, avisos curtos, crédito com links, loja no celular.
    ===================================================================== */
-#auth .auth-modos { display: flex; gap: 0.25rem; margin: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--filete); }
+#auth .auth-modos { display: flex; gap: var(--espaco-minimo); margin: var(--espaco-grupo) 0 var(--espaco); border-bottom: 1px solid var(--filete); }
 #auth .auth-modos [role="tab"] {
-  margin: 0 0 -1px; min-height: 2.75rem; padding: 0.3rem 1rem; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  margin: 0 0 -1px; min-height: 2.75rem; padding: var(--espaco-minimo) var(--espaco-amplo); border: 0; border-bottom: 3px solid transparent; background: transparent;
   color: var(--tinta-suave); font: 400 var(--fs-lg)/1 var(--titulo);
 }
 #auth .auth-modos [role="tab"][aria-selected="true"] { color: var(--carmim); border-bottom-color: var(--ouro); }
-#auth .auth-ajuda { margin: 0.25rem 0 0; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+#auth .auth-ajuda { margin: var(--espaco-minimo) 0 0; font: italic var(--fs-base)/1.35 var(--titulo-italico); color: var(--tinta-suave); }
 #auth .auth-ajuda[data-erro="true"] { color: var(--carmim); font-style: normal; }
 #auth .auth-erro:empty { display: none; }
-#auth .auth-erro { margin: 0.6rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--carmim); color: var(--carmim); }
-#auth #auth-enviar { margin-top: 0.9rem; }
-.aviso-detalhe { display: block; margin-top: 0.15rem; color: var(--tinta-suave); font-size: var(--fs-min); }
-footer .credito-srd { margin: 1.5rem 0 0.5rem; font-size: var(--fs-min); line-height: 1.45; color: var(--tinta-suave); }
+#auth .auth-erro { margin: var(--espaco-grupo) 0 0; padding: var(--espaco-compacto) var(--espaco-grupo); border-left: 3px solid var(--carmim); color: var(--carmim); }
+#auth #auth-enviar { margin-top: var(--espaco-amplo); }
+.aviso-detalhe { display: block; margin-top: var(--espaco-minimo); color: var(--tinta-suave); font-size: var(--fs-min); }
+footer .credito-srd { margin: var(--espaco-largo) 0 var(--espaco-grupo); font-size: var(--fs-min); line-height: 1.45; color: var(--tinta-suave); }
 footer .credito-srd a { color: inherit; }
 .gravura .inventario .inv-espaco-rotulo { text-transform: none; letter-spacing: 0; font: 600 var(--fs-min)/1.1 var(--texto); }
 dialog.loja .loja-abas { flex-wrap: nowrap; scrollbar-width: none; }
@@ -1998,16 +1998,16 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* Celular e tablet: heróis numa fileira que desliza (seleção de personagem de jogo), o painel do herói logo abaixo. */
 @media (max-width: 61.99rem) {
   #lobby #tela-herois #personagens {
-    display: flex; gap: 0.6rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
-    padding: 0.2rem 0.1rem 0.6rem; scrollbar-width: thin;
+    display: flex; gap: var(--espaco-grupo); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    padding: var(--espaco-minimo) 0.1rem var(--espaco-grupo); scrollbar-width: thin;
   }
   #lobby #tela-herois #personagens > .card-personagem { flex: 0 0 min(82%, 18rem); scroll-snap-align: start; margin: 0; }
-  #lobby #tela-herois .herois-fila > p { margin: 0.2rem 0 0.6rem; }
-  #lobby #hub { margin-top: 0.4rem; padding-top: 0.8rem; border-top: 1px solid var(--filete); }
+  #lobby #tela-herois .herois-fila > p { margin: var(--espaco-minimo) 0 var(--espaco-grupo); }
+  #lobby #hub { margin-top: var(--espaco-compacto); padding-top: var(--espaco); border-top: 1px solid var(--filete); }
 }
 #lobby .card-personagem .ficha-nome { min-height: 2.75rem; display: inline-flex; align-items: center; }
 
-.gravura .retrato-opcao { display: grid; gap: 0.25rem; justify-items: center; }
+.gravura .retrato-opcao { display: grid; gap: var(--espaco-minimo); justify-items: center; }
 .gravura .retrato-opcao-nome { font: 600 var(--fs-min)/1.2 var(--texto); color: var(--tinta-suave); text-align: center; }
 .retrato-svg { border-radius: 6px; }
 
@@ -2046,7 +2046,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-celula .inv-medalha { width: 3.4rem; height: 3.4rem; }
 .gravura .inv-celula .inv-medalha .inv-icone { width: 2rem; height: 2rem; }
 .gravura .inv-det-topo .inv-medalha { width: 3.8rem; height: 3.8rem; }
-.gravura .inv-qtd { border-radius: 999px; padding: 0 0.35rem; }
+.gravura .inv-qtd { border-radius: 999px; padding: 0 var(--espaco-compacto); }
 .gravura .inv-selo {
   position: absolute; top: -0.3rem; left: -0.3rem; display: grid; place-items: center; width: 1.35rem; height: 1.35rem;
   border-radius: 50%; border: 1.5px solid var(--papel); box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
@@ -2056,11 +2056,11 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-selo-melhor svg { stroke-width: 0; }
 .gravura .inv-selo-nao { background: var(--carmim); color: var(--carmim-tinta); }
 .gravura .inv-selo-nao svg { fill: none; }
-.gravura .loja-celula .loja-preco { padding: 0.1rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--ouro) 14%, transparent); }
+.gravura .loja-celula .loja-preco { padding: 0.1rem var(--espaco-grupo); border-radius: 999px; background: color-mix(in srgb, var(--ouro) 14%, transparent); }
 
 
 #lobby .lobby-tela > h2::after, #lobby .herois-fila > h2::after {
-  content: ""; display: block; width: 7.5rem; height: 0.7rem; margin-top: 0.35rem; background: var(--ouro);
+  content: ""; display: block; width: 7.5rem; height: 0.7rem; margin-top: var(--espaco-compacto); background: var(--ouro);
   -webkit-mask: var(--frisao) left center / contain no-repeat; mask: var(--frisao) left center / contain no-repeat; opacity: 0.85;
 }
 /* Tela do herói (Erick, 21/12 20:38): o título "Seus heróis" fica sem o frisão — sai a divisória
@@ -2070,7 +2070,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 #lobby #tela-herois > h2::after, #lobby #tela-herois .herois-fila > h2::after {
   background: none; -webkit-mask: none; mask: none;
 }
-.vinheta-frisao { display: block; width: 9rem; height: 0.8rem; margin: 0.6rem auto; background: var(--ouro);
+.vinheta-frisao { display: block; width: 9rem; height: 0.8rem; margin: var(--espaco-grupo) auto; background: var(--ouro);
   -webkit-mask: var(--frisao) center / contain no-repeat; mask: var(--frisao) center / contain no-repeat; }
 
 /* Materiais do boneco (docs/arte/ART-BIBLE.md): couro por padrão, aço no metal e na armadura pesada, tecido na cor da raridade.
