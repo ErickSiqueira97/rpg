@@ -51,7 +51,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=7" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=9" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -743,7 +743,7 @@ function opcaoBotao(o, selecionado, aoTocar) {
     b.title = o.condicao || "";
     const detalhe = el("span", { className: "rk-opcao-detalhe", textContent: o.condicao || "", hidden: true });
     b.append(el("span", { className: "rk-opcao-nome", textContent: o.nome }),
-      el("span", { className: "rk-opcao-selo", textContent: "🔒 " + (o.requisito || "Bloqueada") }), detalhe);
+      el("span", { className: "rk-opcao-selo", textContent: o.requisito || "Bloqueada" }), detalhe);
     b.addEventListener("click", () => {
       detalhe.hidden = !detalhe.hidden;
       b.setAttribute("aria-expanded", String(!detalhe.hidden));

@@ -12,6 +12,7 @@ nada a quem convidou, porque o cosmético é o mesmo e a conta só o recebe uma 
 
 from __future__ import annotations
 
+from app.frases import runas as rotulo_runas
 from app.progressao import RUNAS_POR_RANK
 
 FRACAO_DO_DIA = 0.20
@@ -53,7 +54,7 @@ def resgatar(store, user_id: str, character, dia: str, agora: int) -> dict:
     gravou = store.retorno_registrar(user_id, dia, sequencia, character.id, runas, cosmetico, agora)
     if not gravou:
         return {"ok": False, "motivo": "Você já pegou a recompensa de hoje. Volte amanhã.", **estado(store, user_id, dia)}
-    linhas = [f"+{runas} Runas para {character.name} (recompensa de retorno, dia {sequencia} seguido)."]
+    linhas = [f"+{rotulo_runas(runas)} para {character.name} (recompensa de retorno, dia {sequencia} seguido)."]
     if cosmetico:
         linhas.append("Moldura do Assíduo: sete dias seguidos de volta à Guilda. Já está na sua coleção.")
     return {**estado(store, user_id, dia), "ok": True, "runas": runas, "cosmetico": cosmetico or None, "linhas": linhas}

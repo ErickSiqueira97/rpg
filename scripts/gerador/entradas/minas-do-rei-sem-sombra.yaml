@@ -148,7 +148,7 @@ marcos:
         - "Devolver as sombras à vila e selar a mina"
         - "Devolver as sombras e deixar a mina sob guarda da Guilda"
         - "Tomar o trono e guardar as sombras para si"
-      como: "diga o que o protagonista faz com o trono e com as sombras roubadas"
+      como: "decida o que fazer com o trono e com as sombras roubadas"
 
 besta:
   id: rei_sem_sombra

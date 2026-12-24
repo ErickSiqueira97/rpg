@@ -390,7 +390,7 @@ def _formula_do_atributo(nome: str, base: int, bonus: list[str], total: int, ite
     final = itens[-1]["total"] if itens else total
     if somas or not fixos:
         conta += f" = {final}"
-    return f"{conta} → mod {_signed_detail(modifier(final))}"
+    return f"{conta} → bônus {_signed_detail(modifier(final))}"
 
 
 def _com_equipamento(linha: dict, itens: list[dict]) -> dict:
@@ -663,9 +663,9 @@ def _character_detail(
             "vidaPorNivel": hp_per_level(class_id, vigor),
             "vidaProximoNivel": hp_next_level,
             "formulaVidaPorNivel": (
-                f"d{hit_die(class_id)}: média fixa {hit_die(class_id) // 2 + 1} "
-                f"+ Vigor {_signed_detail(modifier(vigor))} = "
-                f"+{hp_per_level(class_id, vigor)} PV por nível"
+                f"d{hit_die(class_id)} rolado ao subir de nível "
+                f"+ Vigor {_signed_detail(modifier(vigor))} (na média, "
+                f"+{hp_per_level(class_id, vigor)} PV por nível)"
             ),
         },
         "recursos": {
@@ -721,7 +721,7 @@ def _character_detail(
         "estatisticas": [
             {
                 "id": "ca",
-                "nome": "CA",
+                "nome": "Defesa",
                 "valor": ca,
                 "formula": ca_formula,
             },
@@ -911,7 +911,7 @@ def _apagar_cookie_sessao(response) -> None:
 def _user(request: Request, store: Store):
     token = _token(request)
     if not token:
-        return _erro(401, "auth", "Faça login.")
+        return _erro(401, "auth", "Entre na sua conta.")
     if not _token_do_cabecalho(request) and _pedido_de_outro_site(request):
         return _erro(403, "origem", "Pedido de outro site recusado.")
     # Sessão expira (create_app define o prazo e o relógio do app, o mesmo que criou o token).

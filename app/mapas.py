@@ -284,6 +284,41 @@ def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | Non
     return str(obj.get("pendente") or "")
 
 
+def objetivo_guardado(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> bool:
+    """O nó do marco guarda uma descoberta (tem "pendenteRevelado") e ela ainda não saiu: até lá, além do texto
+    neutro, o Diário e o painel não mostram o lugar nem o "como" do marco (A Longa Geada: o altar, o chefe e o
+    Lume de Degelo; relato do Bambu, 23/12). Mesma régua de pendente_visivel."""
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    for obj in (dados or {}).get("objetivos") or []:
+        if obj.get("marco") == chave and obj.get("pendenteRevelado"):
+            return pendente_visivel(obj, progresso, mundo) == str(obj.get("pendente") or "")
+    return False
+
+
+def revelacao_ativa(dados: dict, progresso: dict | None = None) -> dict | None:
+    """A revelação do mapa (campo "revelacao" do JSON): no momento em que o marco dela é CUMPRIDO (não pulado),
+    o mapa troca de fundo (a arte com a figura revelada) e a névoa se abre na clareira declarada. Ex.: a mesa do
+    Krampus troca a arte "sem ele" pela "com ele" quando `krampusSuperado` é atingido, no Círculo de Correntes.
+    Sai do `progressoConclusao`, que persiste no mundo e não volta atrás: recarregar a página não desfaz a troca.
+    Antes do marco, None: nem a URL da arte revelada sai para o navegador."""
+    from app.desfecho import foi_pulado
+
+    revelacao = dados.get("revelacao")
+    if not isinstance(revelacao, dict):
+        return None
+    marca = (progresso or {}).get(str(revelacao.get("marco") or ""))
+    return revelacao if marca and not foi_pulado(marca) else None
+
+
+def _fundo_com_revelacao(dados: dict, progresso: dict | None, veu: dict | None) -> str:
+    """O fundo do mapa da missão: o da revelação quando ela está ativa (e, havendo véu, a névoa se abre na clareira
+    dela, `static/mapa.js`); senão o fundo normal do mapa."""
+    revelacao = revelacao_ativa(dados, progresso)
+    if veu is not None and revelacao and revelacao.get("clareira"):
+        veu["clareiras"] = [dict(revelacao["clareira"])]  # a névoa se abre onde a figura aparece
+    return (revelacao or {}).get("fundo") or dados.get("fundo") or FUNDO_PADRAO
+
+
 def _contador(obj: dict, mundo: dict | None) -> str:
     """O estado visível de um nó revelado (ex.: a corrente do Krampus, "faltam 6 de 8 elos"): só a contagem que o
     motor espelhou no mundo (``obj["contador"]``), nunca o método."""
@@ -565,6 +600,26 @@ def _marcar_perigo(nos: list[dict], world: dict) -> None:
             ponto["perigo"] = True
 
 
+# Ponto de interesse cujo rótulo cita alguém que a narração ainda não apresentou: o ponto fica, o nome não, como a
+# névoa faz com o lugar ("Terra incógnita").
+PONTO_NEUTRO = "Algo a descobrir"
+
+
+def _gente_nos_pontos(nos: list[dict], world: dict, alvo: dict) -> None:
+    """Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena. Só quem a
+    narração já apresentou (app/engine/apresentacao.py): o narrador pode listar no <estado> quem ele não citou no texto."""
+    from app.engine.apresentacao import apresentado
+    from app.engine.objetos import local_do_npc
+
+    for npc in world.get("npcs") or []:
+        if not isinstance(npc, dict) or not npc.get("nome") or npc.get("fugiu") or not apresentado(world, npc):
+            continue
+        onde = local_do_npc(npc, world)
+        ponto = _ponto_do_local(onde, nos) if onde else alvo
+        if ponto is not None:
+            ponto["npcs"].append({"nome": str(npc["nome"]), "papel": str(npc.get("papel") or "")})
+
+
 def _legenda_da_missao(em_andamento: bool, com_nevoa: bool) -> list[dict]:
     """Na missão nada fica bloqueado: o losango tracejado é o ponto sob a névoa, e sai da legenda quando ela acaba."""
     legenda = [{"estado": "bloqueado", "rotulo": nevoa.SUBTITULO} if l["estado"] == "bloqueado" else l for l in LEGENDA]
@@ -624,16 +679,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                 # normal do turno. A cena só muda se o narrador contar a chegada (regra da Fase 0).
                 n["acao"] = {"tipo": "seguir", "id": n["id"], "texto": _texto_de_ir(n, "Sigo para")}
         _marcar_perigo(nos, world)
-        # Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena.
-        from app.engine.objetos import local_do_npc
-
-        for npc in world.get("npcs") or []:
-            if not isinstance(npc, dict) or not npc.get("nome") or npc.get("fugiu"):
-                continue
-            onde = local_do_npc(npc, world)
-            ponto = _ponto_do_local(onde, nos) if onde else alvo
-            if ponto is not None:
-                ponto["npcs"].append({"nome": str(npc["nome"]), "papel": str(npc.get("papel") or "")})
+        _gente_nos_pontos(nos, world, alvo)
         # Objetos de história largados num lugar (o que está com alguém não fica no mapa).
         for objeto in world.get("objetos") or []:
             if isinstance(objeto, dict) and objeto.get("nome") and not objeto.get("portador"):
@@ -641,6 +687,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                 if ponto is not None:
                     ponto["itens"].append(str(objeto["nome"]))
         # Pontos de interesse já vistos ou achados (app/pontos.py): nós pequenos perto do objetivo que alimentam.
+        from app.engine.apresentacao import cita_desconhecido
         from app.pontos import pontos_do_mundo
 
         estado_pdi = world.get("pontos") if isinstance(world.get("pontos"), dict) else {}
@@ -652,15 +699,17 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             base = next((n for n in nos if n["id"] == "obj-" + str(pdi.get("alimenta") or "")), alvo)
             i = por_base.get(base["id"], 0)
             por_base[base["id"]] = i + 1
-            nos.append(_no("pdi-" + pdi["id"], "ponto", pdi["rotulo"], pdi.get("onde") or "", base["x"] + (i % 3 - 1) * 38,
+            titulo = PONTO_NEUTRO if cita_desconhecido(world, pdi["rotulo"]) else pdi["rotulo"]
+            nos.append(_no("pdi-" + pdi["id"], "ponto", titulo, pdi.get("onde") or "", base["x"] + (i % 3 - 1) * 38,
                            base["y"] + 42 + (i // 3) * 30, "concluido" if est == "achado" else "pendente", "ponto",
                            rotulo_estado="Ponto de interesse achado" if est == "achado" else "Ponto de interesse visto"))
         # "Você está aqui" exatamente sobre o ponto do local atual (antes ficava 34 unidades acima).
         nos.append(_no("jogador", "jogador", "Você está aqui", _nome_do_ponto(alvo), alvo["x"], alvo["y"], "atual", "jogador",
                        rotulo_estado="Você está aqui"))
     veu = nevoa.cobrir(dados, nos, script, world, visitados or ())  # por último: NPCs e itens já acharam o ponto pelo nome
+    fundo = _fundo_com_revelacao(dados, progresso, veu)
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
-            "fundo": fundo_versionado(dados.get("fundo") or FUNDO_PADRAO), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
+            "fundo": fundo_versionado(fundo), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "nevoa": veu, "leyenda": _legenda_da_missao(bool(world), veu is not None)}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
     total = sum(1 for n in nos if n["tipo"] == "objetivo")
@@ -759,7 +808,14 @@ def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
     pontos = pontos_da_missao(roteiro_id)
     dados = _dados(f"missao-{roteiro_id}") or {}
     regiao = set(_palavras(dados.get("lugar")))
-    por_ponto = {p["id"]: set(w for nome in p["nomes"] for w in _palavras(nome)) - regiao for p in pontos}
+    # Fora também a palavra que casa com a região pelo prefixo (a mesma regra de destino_declarado): "Capela de cinza"
+    # não pode atender por "Ruínas de Cinzário", nem "Casa azul do alto da ladeira" por "Ladeiras da Aquarela".
+    prefixos = {w[:5] for w in regiao if len(w) >= 5}
+
+    def _da_regiao(w: str) -> bool:
+        return w in regiao or (len(w) >= 5 and w[:5] in prefixos)
+
+    por_ponto = {p["id"]: {w for nome in p["nomes"] for w in _palavras(nome) if not _da_regiao(w)} for p in pontos}
     contagem: dict[str, int] = {}
     for palavras in por_ponto.values():
         for w in palavras:
@@ -865,4 +921,18 @@ def validar_mapas() -> list[str]:
         no_mapa = {o["marco"] for o in dados["objetivos"]}
         if marcos != no_mapa:
             erros.append(f"missão {rid}: marcos {sorted(marcos ^ no_mapa)} fora do mapa")
+        erros += _erros_da_revelacao(rid, dados, no_mapa)
     return erros
+
+
+def _erros_da_revelacao(rid: str, dados: dict, no_mapa: set) -> list[str]:
+    """Confere o campo opcional "revelacao" do mapa da missão: marco do mapa, fundo e clareira dentro da carta."""
+    revelacao = dados.get("revelacao")
+    if revelacao is None:
+        return []
+    clareira = revelacao.get("clareira") or {}
+    if revelacao.get("marco") not in no_mapa or not revelacao.get("fundo"):
+        return [f"missão {rid}: revelacao sem marco do mapa ou sem fundo"]
+    dentro = (0 <= clareira.get("x", -1) <= dados["coord"]["largura"]
+              and 0 <= clareira.get("y", -1) <= dados["coord"]["altura"] and clareira.get("raio", 0) > 0)
+    return [f"missão {rid}: clareira da revelacao fora da carta"] if clareira and not dentro else []

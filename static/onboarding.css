@@ -1,16 +1,16 @@
 /* Fase 2, Frente E: "Jogar agora", recompensa diária e convite de amigo. Carregado tarde. */
 #lobby .jogar-agora { grid-column: 1 / -1; }
 #lobby .jogar-agora h3 { margin: 0.6rem 0 0.4rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
-.jogar-agora-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
+.jogar-agora-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--espaco-grupo); }
 .jogar-agora-heroi {
-  display: grid; gap: 0.2rem; text-align: left; min-height: 2.75rem; padding: 0.6rem 0.7rem;
+  display: grid; gap: 0.2rem; text-align: left; min-height: var(--toque); padding: 0.6rem 0.7rem;
   background: var(--papel); color: var(--tinta); border: 1px solid var(--filete); border-radius: 0; font: inherit; cursor: pointer;
 }
 .jogar-agora-heroi:hover, .jogar-agora-heroi:focus-visible { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro); }
 .jogar-agora-heroi strong { font: 400 var(--fs-lg)/1.2 var(--titulo); }
 .jogar-agora-via { color: var(--carmim); font-size: var(--fs-sm); }
 .jogar-agora-resumo { color: var(--tinta-suave); font-size: var(--fs-sm); line-height: 1.35; }
-.retorno-diario { border: 1px solid var(--ouro); padding: 0.7rem 0.9rem; margin: 0.5rem 0 1rem; max-width: 30rem; }
+.retorno-diario { border: 1px solid var(--ouro); padding: 0.7rem 0.9rem; margin: var(--espaco-grupo) 0 1rem; max-width: 30rem; }
 .retorno-diario h3 { margin: 0 0 0.3rem; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 .retorno-diario ol { display: flex; gap: 0.3rem; list-style: none; padding: 0; margin: 0.4rem 0; }
 .retorno-diario li { flex: 1; text-align: center; border: 1px solid var(--filete); padding: 0.2rem 0; font-size: var(--fs-sm); }

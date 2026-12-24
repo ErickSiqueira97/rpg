@@ -24,7 +24,7 @@ def test_limite_diz_plano_teste_para_quem_esta_no_teste():
 def test_efeito_da_tecnica_nao_repete_o_modo():
     escudo = publica(TECNICAS["magia_barreira"])
     assert escudo["modoNome"] == "Reação"
-    assert escudo["efeito"].startswith("+5 na CA")
+    assert escudo["efeito"].startswith("+5 na defesa")
     for tecnica in TECNICAS.values():
         dados = publica(tecnica)
         assert not dados["efeito"].startswith(dados["modoNome"] + ":"), tecnica["id"]

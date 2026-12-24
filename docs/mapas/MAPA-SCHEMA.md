@@ -53,6 +53,12 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
   - `missao-<roteiroId>.json`: a entrada e cada marco no seu lugar. Campo opcional `apelidos` em cada
     ponto: palavras que também levam até ele ("cais", "doca"). O nome do lugar da entrada é o `titulo`;
     o dos objetivos, o `subtitulo` (app/mapas.py, `pontos_da_missao`).
+  - Campo opcional `revelacao` no mapa da missão: `{marco, fundo, clareira: {x, y, raio}}`. Quando o `marco` é
+    cumprido (não pulado) no `progressoConclusao`, o mapa sai com esse `fundo` no lugar do normal e, havendo véu,
+    `nevoa.clareiras` traz a clareira (a névoa se abre ali, `static/mapa.js`). Antes disso, nada dele sai para o
+    navegador. Uso: a mesa do Krampus troca a arte "sem ele" pela "com ele" em `krampusSuperado`
+    (`app/mapas.py::revelacao_ativa`). O `coord` pode ter outra altura que 700 quando a arte pede: a carta segue
+    a proporção do `coord` (o Krampus é 1000×563, a proporção da arte, sem corte nem preenchimento).
   - No mundo, `locaisVisitados` guarda os pontos onde o herói já esteve; voltar a um deles troca a cena
     no motor (`mover_por_texto`).
 

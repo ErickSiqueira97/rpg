@@ -60,6 +60,10 @@ OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
                                    "Queimar o recado"),
     "Destino do relicário decidido": ("Devolver o relicário a quem pediu", "Guardar o relicário comigo",
                                       "Entregar o relicário à Guilda"),
+    # A Caçada (5º molde) tinha ficado de fora: os chips saíam da cena do confronto ("Enfrentar", "Atrair para uma
+    # armadilha"). São as saídas da cena do covil (relato do Bambu, 23/12).
+    "Destino do covil decidido": ("Queimar o covil", "Selar a entrada do covil",
+                                  "Deixar o covil como está e avisar a Guilda"),
 }
 
 # Verbos fortes de decisão: no desfecho, decidem sem a palavra do rótulo. "Decidir" e "escolher" no infinitivo dizem
@@ -67,8 +71,11 @@ OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
 _DECISAO_FORTE = (
     r"\b(decid(?!ir\b)\w*|escolh(?!er\b)\w*|entreg\w*|devolv\w*|destru\w*|queim\w*|aceit\w*|recus\w*|libert\w*|solt[oa]r?|"
     r"lacr\w*|espalh\w*|sepult\w*|vend\w*|rasg\w*|enterr\w*|afund\w*|encerr\w*|termin\w*|perdo\w*|poup\w*|prometo|confio|"
-    r"fico com|deixo (?:\w+ ){0,3}(?:com|em paz|partir|ir|ficar|escolher)|fecho o caso|conto a|conto ao|conto tudo|"
-    r"defend\w*|proteg\w*|fujo com|fugimos|fugir com|levo (?:\w+ ){0,3}(?:de volta|comigo|embora))\b"
+    r"fico com|deixo (?:\w+ ){0,3}(?:com|em paz|partir|ir|ficar|escolher|como esta|como estava)|fecho o caso|conto a|"
+    r"conto ao|conto tudo|defend\w*|proteg\w*|fujo com|fugimos|fugir com|levo (?:\w+ ){0,3}(?:de volta|comigo|embora)|"
+    # As saídas das rotinas ditas com as palavras da cena (relato do Bambu, 23/12): "levo os ovos para a Guilda",
+    # "leio o recado antes", "deixo o covil como está".
+    r"levo (?:\w+ ){0,5}(?:para|pra|a|ao) (?:a )?guilda|leio (?:o|a|os|as) \w+ antes)\b"
     r"|\b(comi|comer|comemos|devor\w*|engul\w*|engol\w*|mord[oi])\b|\bcomo (?:o|a|os|as|um|uma|dois|duas|todos|todas)\b"
     r"|\blev\w*\b.{0,40}\bde volta\b"
 )
@@ -350,15 +357,19 @@ def _marco_da_dica(world: dict) -> dict | None:
 
 def dica_do_marco(world: dict) -> str:
     """O caminho concreto do primeiro marco do meio que falta: o que fazer e onde (mapa da missão)."""
-    from app.mapas import objetivo_do_marco, pontos_da_missao
+    from app.mapas import objetivo_do_marco, objetivo_guardado, pontos_da_missao
 
     marco = _marco_da_dica(world)
     if not marco:
         return ""
     roteiro = str(world.get("roteiroId") or "")
-    tarefa = objetivo_do_marco(roteiro, marco["id"], "")
+    # Com o progresso: o nó guardado mostra o texto revelado só depois da cena de descoberta (app/mapas.py).
+    tarefa = objetivo_do_marco(roteiro, marco["id"], "", world.get("progressoConclusao") or {}, world)
     if not tarefa or tarefa.startswith("A cumprir"):
         tarefa = str(marco.get("rotulo") or marco["id"])
+    if objetivo_guardado(roteiro, marco["id"], world.get("progressoConclusao") or {}, world):
+        # Ainda sem a cena de descoberta: só o texto neutro, sem o lugar nem quem espera lá.
+        return "Falta: " + tarefa[:1].lower() + tarefa[1:] + "."
     onde = next((p["nome"] for p in pontos_da_missao(roteiro) if p["id"] == "obj-" + marco["id"]), "")
     como = extras_do_marco(world, marco["id"]).get("como") or ""
     if not como and marco.get("tipo") == "inimigo":

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import re
 
+from app.frases import plural
 from app.engine import condicoes as cond
 from app.engine import usos
 from app.engine.rng import anotar, roll_d20, roll_die, roller
@@ -112,7 +113,7 @@ def _no_alvo(alvo: dict, efeito: dict, seed: str, *, magica: bool = True) -> str
         rodadas = int(efeito.get("rodadas") or 1)
         cond.aplicar(alvo, efeito["condicao"], rodadas, cd=int(efeito.get("cd") or 13),
                      salvar=str(efeito.get("salvaguarda") or SALVAGUARDA_PADRAO), magica=magica)
-        partes.append(f"{cond.nome(efeito['condicao'])} ({rodadas} rodadas)")
+        partes.append(f"{cond.nome(efeito['condicao'])} ({plural(rodadas, 'rodada', 'rodadas')})")
     resultado = "resiste" if passou else ("acerta" if efeito.get("nuncaErra") else "falha")
     return f"  {nome}: {conta} — {resultado}" + (f": {', '.join(partes)}." if partes else ".")
 
@@ -136,7 +137,7 @@ def _efeitos_simples(world: dict, efeito: dict, seed: str) -> list[str]:
     if efeito.get("eco"):
         nome_eco = efeito["eco"] if isinstance(efeito["eco"], str) else "Eco"
         world["aliados"] = [*(world.get("aliados") or []), {"nome": nome_eco, **ECO}]
-        linhas.append(f"  Um eco luta ao seu lado por {ECO['rodadas']} rodadas (+{ECO['ataque']}, 1d{ECO['dado']} + {ECO['danoMod']}).")
+        linhas.append(f"  Um eco luta ao seu lado por {plural(ECO['rodadas'], 'rodada', 'rodadas')} (+{ECO['ataque']}, 1d{ECO['dado']} + {ECO['danoMod']}).")
     return linhas
 
 
@@ -207,7 +208,7 @@ def usar_citado(world: dict, sheet: dict, folded: str, seed: str) -> list[str] |
     elif efeito.get("condicao") and alvo == "proprio":
         rodadas = int(efeito.get("rodadas") or 1)
         cond.aplicar(world, efeito["condicao"], rodadas)
-        linhas.append(f"  Você fica {cond.nome(efeito['condicao']).lower()} ({rodadas} rodadas).")
+        linhas.append(f"  Você fica {cond.nome(efeito['condicao']).lower()} ({plural(rodadas, 'rodada', 'rodadas')}).")
     linhas.extend(_efeitos_simples(world, efeito, f"{seed}|item|{item['id']}"))
     linhas.extend(_inspirar(sheet, efeito))
     return linhas
@@ -231,7 +232,7 @@ def na_pocao(world: dict, mecanica: dict) -> list[str]:
         linhas.append(f"Toda a vida volta: {world['vida']}/{world.get('vidaMax')}.")
     if mecanica.get("condicao"):
         cond.aplicar(world, mecanica["condicao"], RODADAS_POCAO)
-        linhas.append(f"Você fica {cond.nome(mecanica['condicao']).lower()} ({RODADAS_POCAO} rodadas).")
+        linhas.append(f"Você fica {cond.nome(mecanica['condicao']).lower()} ({plural(RODADAS_POCAO, 'rodada', 'rodadas')}).")
     tiradas = [c for c in mecanica.get("tiraCondicoes") or [] if cond.tem(world, c)]
     for cid in tiradas:
         cond.remover(world, cid)
