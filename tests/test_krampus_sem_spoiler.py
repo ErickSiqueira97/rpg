@@ -157,9 +157,10 @@ def _cartao():
 
 def test_cartao_nao_diz_quem_e_o_chefe_nem_mostra_a_figura():
     cartao = _cartao()
-    assert cartao["chefe"] == "desconhecido"
-    # Nenhum texto do cartão (sinopse, lugar, noites, marcos, recompensa) nomeia o chefe nem o método.
-    textos = [cartao["titulo"], cartao["lugar"], cartao["objetivo"], *cartao["nomesAtos"], *cartao["marcos"],
+    # Cartão 131 sobre o #457: o cartão nem traz a chave do chefe (antes era "desconhecido").
+    assert "chefe" not in cartao and "marcos" not in cartao
+    # Nenhum texto do cartão (sinopse, lugar, noites, recompensa) nomeia o chefe nem o método.
+    textos = [cartao["titulo"], cartao["lugar"], cartao["objetivo"], *cartao["nomesAtos"],
               *[a["titulo"] for a in cartao["listaAtos"]], *[a["resumo"] for a in cartao["listaAtos"]],
               *cartao["recompensa"]["itens"]]
     texto = "\n".join(textos)
@@ -173,27 +174,26 @@ def test_cartao_nao_diz_quem_e_o_chefe_nem_mostra_a_figura():
 
 def test_pintura_do_krampus_fica_guardada_e_as_outras_campanhas_seguem_iguais():
     from app.banners import IMAGENS, PINTURAS_GUARDADAS, banner
-    from app.grupo_historias import HISTORIAS, historias_publicas
+    from app.grupo_historias import historias_publicas
 
     # O arquivo segue registrado (pintura e licença ficam no repositório): só não sai no banner.
     assert "grupo-krampus" in IMAGENS and "grupo-krampus" in PINTURAS_GUARDADAS
     assert "imagem" not in banner("grupo-krampus")
-    # As outras campanhas: pintura no cartão e o nome do inimigo final em "Chefe final", como antes.
+    # As outras campanhas: pintura no cartão, como antes — mas chefe nenhuma expõe (cartão 131).
     for h in historias_publicas():
         if h["id"] == ID:
             continue
         assert h["banner"].get("imagem"), h["id"]
-        assert h["chefe"] == HISTORIAS[h["id"]].atos[-1].script.final_enemy[1], h["id"]
+        assert "chefe" not in h, h["id"]
 
 
-def test_marcos_do_cartao_sao_objetivos_neutros_e_sem_mapa_seguem_os_rotulos():
-    from app.grupo_historias import HISTORIAS, historias_publicas
+def test_cartao_nao_traz_marcos_nem_chefe():
+    from app.grupo_historias import historias_publicas
 
-    assert _cartao()["marcos"] == ["Seguir os sinos da encosta antes que ele leve mais alguém", NEUTRO_CORRENTE,
-                                   "Descobrir o que espera no centro do Círculo de Correntes", NEUTRO_DESTINO]
+    # Cartão 131 sobre o #457: a prévia pública não carrega nem a chave dos marcos nem a do chefe;
+    # os objetivos neutros do Krampus seguem provados no mapa e no painel (testes do painel abaixo).
     for h in historias_publicas():
-        if h["id"] != ID:
-            assert h["marcos"] == [r for ato in HISTORIAS[h["id"]].atos for _c, r, _t in ato.script.markers], h["id"]
+        assert "marcos" not in h and "chefe" not in h, h["id"]
 
 
 def test_recompensa_nao_conta_a_noite_antes_da_hora():

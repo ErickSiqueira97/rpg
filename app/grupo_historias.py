@@ -224,10 +224,10 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
 
 def _capa_publica(chave: str, *textos: str, fechada: bool = False) -> dict:
     from app.banners import banner
-    from app.grupo_krampus import ID
 
-    # O close do chefe só cabe na partida. Na prévia, usar a gravura dos sinos.
-    return banner("sinos-da-noite" if chave == ID else chave, *textos, fechado=fechada)
+    # O close do chefe só cabe na partida: banner() já guarda a pintura do Krampus
+    # (PINTURAS_GUARDADAS, #457) e serve a gravura fixa da vila (BANNERS_FIXOS).
+    return banner(chave, *textos, fechado=fechada)
 
 
 def _noites_publicas(h: CampanhaGrupo, atual: int) -> list[dict]:
@@ -248,7 +248,6 @@ def historias_publicas(progresso: dict[str, int] | None = None) -> list[dict]:
     from app.eventos import sigla_da_missao
     from app.previa import TITULOS_GRUPO
     from app.guilda import rank_por_nivel
-    from app.mapas import marco_antes_de_jogar
 
     return [
         {"id": h.id, "titulo": TITULOS_GRUPO.get(h.id, h.title), "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
@@ -257,26 +256,14 @@ def historias_publicas(progresso: dict[str, int] | None = None) -> list[dict]:
          "sigla": sigla_da_missao(h.id),
          "banner": _capa_publica(h.id, TITULOS_GRUPO.get(h.id, h.title), h.place, h.objective),
          "listaAtos": noites,
-         # Campanha que guarda revelações (o Krampus): o marco é o objetivo neutro do mapa, não o resultado; o rótulo
-         # "A couraça de elos do Krampus rompida" entregava o método. As outras seguem com os rótulos.
-         "marcos": [marco_antes_de_jogar(ato.script.id, chave, rotulo) if h.marcos_pelo_mapa else rotulo
-                    for ato in h.atos for chave, rotulo, _tipo in ato.script.markers],
-         # Só leitura, para o cartão do carrossel: tamanho do grupo, chefe final e recompensa base.
+         # Sem "chefe" e sem "marcos" na prévia (cartão 131): nem o nome do inimigo final, nem os rótulos
+         # dos marcos saem antes de jogar — os objetivos neutros do #457 moram no mapa e no painel da mesa.
+         # Só leitura, para o cartão do carrossel: tamanho do grupo e recompensa base.
          "jogadores": {"min": h.minimo, "max": h.maximo},
-         "chefe": _chefe_final(h),
          "recompensa": _recompensa_publica(h)}
         for h in HISTORIAS.values()
         for noites in [_noites_publicas(h, (progresso or {}).get(h.id, 0))]
     ]
-
-
-def _chefe_final(h: CampanhaGrupo) -> str:
-    """Nome do inimigo final da última noite (o chefe da campanha), ou o texto neutro que a campanha declarou
-    (``chefe_publico``) quando o chefe é a revelação da noite."""
-    if h.chefe_publico:
-        return h.chefe_publico
-    final = h.atos[-1].script.final_enemy if h.atos else None
-    return str(final[1]) if final else ""
 
 
 def _recompensa_publica(h: CampanhaGrupo) -> dict:
