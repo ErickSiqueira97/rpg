@@ -252,6 +252,8 @@ for (const tam of tamArg.split(",")) {
       if (e.logado !== false && await p.evaluate(() => Boolean(document.querySelector("dialog.termo[open]")))) erros.push("o termo de conduta cobre a tela");
       if (e.abriu && !(await p.evaluate((sel) => Boolean(document.querySelector(sel)?.checkVisibility()), e.abriu))) erros.push(`a tela não abriu (${e.abriu} fora de vista)`);
       if (m.sw > w) erros.push("rola de lado (" + m.sw + " px): " + m.largos.join(" | "));
+      // O html/body recorta o excesso (overflow-x: clip) e o scrollWidth não acusa: em Novidades nada passa da borda direita.
+      if (nome === "changelog" && m.largos.length) erros.push("cortado na borda direita: " + m.largos.join(" | "));
       if (m.dialogoLargo) erros.push("modal mais largo que a tela: " + m.dialogo);
       if (m.alvos.length) erros.push("alvos abaixo de 44/48 px: " + m.alvos.join(" | "));
       if (m.cortados.length) erros.push("texto cortado: " + m.cortados.join(" | "));

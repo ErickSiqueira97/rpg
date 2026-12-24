@@ -868,24 +868,26 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
   }
   #ficha-aventura.sheet-drawer[open] > .sheet-drawer-header, #ficha-aventura.sheet-drawer[open] > details.retrato-trocar { grid-column: 1 / -1; }
 }
-/* Changelog: linha do tempo com uma versão por cartão e sumário ao lado (no celular, uma faixa que rola). */
-.changelog-corpo { display: grid; gap: var(--espaco-amplo); width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
-.changelog-sumario ol { display: flex; gap: var(--espaco-compacto); margin: 0; padding: 0 0 var(--espaco-minimo); list-style: none; overflow-x: auto; scrollbar-width: none; }
+/* Changelog: linha do tempo com uma versão por cartão e sumário ao lado (no celular, as datas quebram em linhas).
+   A coluna é minmax(0, 1fr): sem ela, a coluna automática cresce até caber a faixa de datas inteira e a página é cortada à direita. */
+.changelog-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-amplo); width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.changelog-sumario ol { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); margin: 0; padding: 0 0 var(--espaco-minimo); list-style: none; }
 .changelog-sumario li { flex: none; }
 .changelog-sumario a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums; }
 .changelog-sumario span { display: none; }
-.changelog-linha { position: relative; margin: 0; padding: 0 0 0 var(--espaco-largo); list-style: none; display: grid; gap: var(--espaco-amplo); }
+@media (max-width: 40rem) { .changelog-sumario a { padding: 0 0.6rem; } } /* três datas por linha já em 360 px */
+.changelog-linha { position: relative; margin: 0; padding: 0 0 0 1.4rem; list-style: none; display: grid; gap: var(--espaco-amplo); }
 .changelog-linha::before { content: ""; position: absolute; left: 0.35rem; top: 0.6rem; bottom: 0.6rem; width: 1px; background: var(--filete); }
 .changelog-versao { position: relative; scroll-margin-top: 1rem; }
 .changelog-versao::before { content: ""; position: absolute; left: -1.4rem; top: 1.1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--papel); border: 2px solid var(--ouro); }
 .changelog-versao:first-child::before { background: var(--ouro); }
-.changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }
+.changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: 0.8rem var(--espaco-amplo); border: 1px solid var(--filete); }
 .versao-cartao h2 { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-2xl); }
-.versao-cartao p { margin: var(--espaco-compacto) 0 0; }
+.versao-cartao p { margin: var(--espaco-compacto) 0 0; overflow-wrap: anywhere; }
 @media (min-width: 64rem) {
   .changelog-corpo { grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; align-items: start; }
   .changelog-sumario { position: sticky; top: 1rem; }
-  .changelog-sumario ol { flex-direction: column; overflow: visible; }
+  .changelog-sumario ol { flex-flow: column nowrap; }
   .changelog-sumario a { width: 100%; justify-content: space-between; border-radius: 0; border-width: 0 0 0 2px; }
   .changelog-sumario span { display: inline; margin-left: var(--espaco-grupo); color: var(--tinta-suave); font-size: var(--fs-min); }
   .changelog-sumario li { display: flex; flex-direction: column; }
