@@ -1,7 +1,7 @@
-# F4b + F4c + F4d — quebra de linha, foco parado e contraste do ouro
+# F4b + F4c — quebra de linha e foco parado
 
-Fonte da verdade do andamento. Branch `caju/f4-leitura-foco-contraste`, base `2fbb217c` (main).
-Frente anti-"cara de IA", plano `refatoracao-sem-cara-de-ia-23-12/plano.md` (linhas F4b, F4c, F4d). Só correções.
+Fonte da verdade do andamento. Branch `caju/f4-leitura-foco-contraste`, rebaseada em 24/12 sobre `16033360` (main, #494); base antiga `2fbb217c`.
+Frente anti-"cara de IA", plano `refatoracao-sem-cara-de-ia-23-12/plano.md` (linhas F4b e F4c). Só correções.
 
 ## Escopo
 
@@ -9,26 +9,29 @@ Frente anti-"cara de IA", plano `refatoracao-sem-cara-de-ia-23-12/plano.md` (lin
   carta de missão desequilibrados (14). `text-wrap: pretty` em `p`, `dd`, `li`; `text-wrap: balance` em `.carta-titulo`.
 - **F4c — foco que mexe no layout:** `#usuario`, `#senha`, `#senha2`, `#arma-inicial`, `#kit-fonte` mudam a margem em
   1 px no foco; o nó do mapa `g.mp-no` cresce 35–61 px no foco. Foco por `outline`/`box-shadow`, sem mudar caixa.
-- **F4d — contraste (WCAG AA 4,5:1)** só com o token que já existe, `--ouro-texto`: `#duelo .placar-x`,
-  `.carta-status` concluída, assento pendente da sala, o "0/1" do SVG do mapa.
+- **F4d — fora desta branch.** A versão válida do F4d é a do PR #488. O commit de contraste desta branch
+  (`daca4109`) foi **descartado** no rebase de 24/12; nenhum conteúdo de contraste entra aqui.
 
 Fora: `index.html` (só se inevitável), `arvore.css` (PR #484), cores novas, F4e–F4h.
 
 ## Passos
 
 - [x] 1. Doc da fase (este arquivo).
-- [x] 2. F4b — commit `0c821726`.
-- [x] 3. F4c — commit `ddfe29ad`.
-- [x] 4. F4d — commit `daca4109`.
-- [ ] 5. Verificação: medição no navegador (360×640, 412×892, 1366×768), testes focados, ruff, catraca.
+- [x] 2. F4b — commits `8ab3fa99` e `1778a787` (antes `0c821726`, `91c063d3`).
+- [x] 3. F4c — commit `e6b5706c` (antes `ddfe29ad`).
+- [x] 4. ~~F4d~~ — descartado no rebase (era `daca4109`); vale o PR #488.
+- [x] 4b. Rebase em `16033360` (main, 24/12), sem conflito. Backup local: `backup/f4bc-pre-rebase`.
+- [ ] 5. Verificação (refazer depois do rebase; provas em `~/workspace/orquestracao-claude/f4bc-provas/`): medição no navegador (360×640, 412×892, 1366×768), testes focados, ruff, catraca.
 - [ ] 6. RESUMO.md.
 
 ## Andamento
 
 ### F4b — quebra de linha (`static/ux.css`)
 
-- `p, dd, li { text-wrap: pretty; }` na fundação do `ux.css` (regra de tipo, especificidade mínima: qualquer regra
-  própria vence). `#lobby .carta-titulo` ganhou `text-wrap: balance`. Navegador sem suporte quebra como antes.
+- `p, dd, li { text-wrap-style: pretty; }` na fundação do `ux.css` (regra de tipo, especificidade mínima: qualquer
+  regra própria vence). `#lobby .carta-titulo` ganhou `text-wrap-style: balance`. Navegador sem suporte quebra como antes.
+- **Propriedade longa, não o atalho** (`1778a787`): o atalho `text-wrap: pretty` também zera o `text-wrap-mode`, e um
+  `li`/`p` que herdava `white-space: nowrap` voltava a quebrar. `text-wrap-style` só mexe no estilo da quebra.
 
 ### F4c — foco sem mexer na caixa (`static/gravura.css`, `static/mapa.css`)
 
@@ -45,22 +48,9 @@ Fora: `index.html` (só se inevitável), `arvore.css` (PR #484), cores novas, F4
   é sobreposição dentro do SVG, nada da página se move. Trocar o `display: none` por `visibility` mudaria a colisão
   de rótulos do `mapa.js` (que mede só os visíveis) — fora do escopo de "só correções". **Divergência do plano.**
 
-### F4d — contraste (`static/gravura.css`, `static/ux.css`, `static/mapa.css`)
-
-| Onde | Antes | Agora | Claro | Escuro |
-|---|---|---|---|---|
-| `#duelo .placar-x` | `--ouro` sobre papel, 2,77:1 | `--ouro-texto` | 5,55:1 | 7,6:1 |
-| `.carta-status` concluída | papel sobre `--ouro`, 2,77:1 | texto `--ouro-texto` sobre `--papel`, fio `--ouro` | 5,55:1 | 7,6:1 |
-| Assento pendente (`.saguao-estado`) | `--ouro` | `--ouro-texto` | 5,55:1 | 7,6:1 |
-| "0/1" do mapa (ponto disponível) | `#fff8e8` sobre `#c79a45`, 2,44:1 | `--mp-tinta` | 6,1:1 | (mapa é sempre carta clara) |
-
-- **Divergência do plano no "0/1"**: o fundo dele é o próprio ponto dourado (`.mp-cheio`, `#c79a45`), não o papel.
-  `--ouro-texto` ali daria 2,76:1 (ouro escuro sobre ouro). Usei `--mp-tinta`, que já existe no mapa (nenhuma cor nova):
-  6,1:1, e 5,3–6,1:1 nas tintas carmim, violeta e rosa antigo. O ponto "atual" segue com `#fff8e8`.
-- Selo da concluída virou papel com fio de ouro (pílula vazada); "em andamento" segue carmim cheio (fora do achado).
-
 ### Verificação
 
+- **Antes do rebase (base `2fbb217c`, ainda com F4d):**
 - `ruff check .`: limpo. `python scripts/catraca.py`: verde (exit 0).
 - pytest focado (todo teste que lê `gravura.css`/`ux.css`/`mapa.css` + `test_csp_estilo` + `test_cota_estaticos`,
   inclui `test_peso_do_front` e `test_paleta_fixa`): **506 passed**.
