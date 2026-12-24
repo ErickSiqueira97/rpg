@@ -2542,22 +2542,22 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 }
 
 /* Fim de missão sem palavra mágica (static/desfecho.js): aviso fixo acima do campo e chips do desfecho. */
-#jogo .aviso-desfecho { margin: 0 0 0.35rem; padding: 0.45rem 0.7rem; border-left: 3px solid var(--ouro); font-weight: 600; color: var(--ouro-texto); }
+#jogo .aviso-desfecho { margin: 0 0 var(--espaco-compacto); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--ouro); font-weight: 600; color: var(--ouro-texto); }
 #jogo .aviso-desfecho[hidden] { display: none; }
 #jogo .atalho.atalho-desfecho { border-color: var(--ouro); }
 #jogo .atalho.atalho-encerrar { border-style: dashed; }
 
 /* Pontos de interesse e rumo (static/pontos.js): rumo no log, "Ver todas" e "Em aberto" no Diário. */
-#jogo .lance .rumo { margin: 0.35rem 0; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font-style: italic; color: var(--ouro-texto); }
-#jogo .botao-link { background: none; border-width: 0; padding: 0.35rem 0; min-height: 44px; color: var(--ouro-texto); text-decoration: underline; cursor: pointer; font: inherit; }
+#jogo .lance .rumo { margin: var(--espaco-compacto) 0; padding: var(--espaco-compacto) var(--espaco); border-left: 3px solid var(--ouro); font-style: italic; color: var(--ouro-texto); }
+#jogo .botao-link { background: none; border-width: 0; padding: var(--espaco-compacto) 0; min-height: 44px; color: var(--ouro-texto); text-decoration: underline; cursor: pointer; font: inherit; }
 #jogo .botao-link[hidden], #jogo .pontos-abertos[hidden] { display: none; }
 #jogo .pontos-abertos { list-style: none; padding-left: 0; }
 #jogo .pontos-abertos li[data-estado="oculto"] { opacity: 0.75; }
 #jogo .pontos-abertos .ponto-marca { display: inline-block; width: 1.25em; }
 
 /* Pastor de Sombras: a linha "Sombras: ..." no painel de combate e as guardadas na aba Técnicas. */
-#jogo .cena-sombras { margin: 0.5rem 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
-.tec-poder-sombras { margin: 0.25rem 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+#jogo .cena-sombras { margin: var(--espaco-grupo) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
+.tec-poder-sombras { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* Chamado do Poço: linha discreta no HUD e o card da aba Técnicas (static/chamado.js). */
 /* Chamado do Poço na grade das barras (item 12 do Erick, 21/12): era uma linha inteira sozinha
@@ -2566,50 +2566,50 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    ("1358 /2700 · até o nível 9") cabe inteiro, sem cortar na borda. */
 :is(#jogo, #grupo-mesa) .hud-chamado { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--tinta-suave); }
 @media (min-width: 32.01rem) { :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] { grid-column: span 2; } }
-.tec-chamado-titulo { margin: 0.25rem 0 0; font-weight: 600; }
-.tec-chamado-carga, .tec-chamado-extra { margin: 0.25rem 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.tec-chamado-titulo { margin: var(--espaco-minimo) 0 0; font-weight: 600; }
+.tec-chamado-carga, .tec-chamado-extra { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* "O que vem depois" no fim da missão e as perguntas do Diário (app/ganchos.py). No celular o
    cartão fica abaixo do resultado; no computador, ao lado. */
-#jogo .fim-gancho { flex: 1 1 100%; margin: 0.2rem 0 0; padding: 0.6rem 0 0; border-top: 1px solid var(--filete); }
+#jogo .fim-gancho { flex: 1 1 100%; margin: var(--espaco-minimo) 0 0; padding: var(--espaco-grupo) 0 0; border-top: 1px solid var(--filete); }
 #jogo .fim-gancho[hidden], #jogo .perguntas-abertas[hidden], #jogo .painel-pergunta[hidden] { display: none; }
-#jogo .fim-gancho h3 { margin: 0 0 0.25rem; font-size: var(--fs-sm); letter-spacing: 0.04em; color: var(--tinta-suave); }
+#jogo .fim-gancho h3 { margin: 0 0 var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0.04em; color: var(--tinta-suave); }
 #jogo .fim-gancho #fim-gancho-frase { margin: 0; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
-#jogo .fim-gancho-proximo { margin: 0.35rem 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
+#jogo .fim-gancho-proximo { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
 #jogo .fim-gancho-proximo strong { color: var(--tinta); }
 #jogo .fim-gancho-proximo[data-trancado="true"]::before { content: "\1F512\FE0E  "; }
 #jogo .gancho-rank { display: inline-block; padding: 0 0.4em; box-shadow: inset 0 0 0 1px var(--ouro); border-radius: 0.25rem; font-size: var(--fs-xs); line-height: 1.5; color: var(--tinta); }
-#jogo .painel-pergunta { margin: 0 0 0.8rem; font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
+#jogo .painel-pergunta { margin: 0 0 var(--espaco); font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
 #jogo .perguntas-abertas { list-style: none; padding-left: 0; }
-#jogo .perguntas-abertas li { padding: 0.4rem 0; border-bottom: 1px solid var(--filete); }
+#jogo .perguntas-abertas li { padding: var(--espaco-compacto) 0; border-bottom: 1px solid var(--filete); }
 #jogo .perguntas-abertas li p { margin: 0; }
 @media (min-width: 900px) {
   #jogo .fim-missao:has(.fim-gancho:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  #jogo .fim-missao:has(.fim-gancho:not([hidden])) .fim-gancho { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 0 0 1rem; border-top: 0; border-left: 1px solid var(--filete); }
+  #jogo .fim-missao:has(.fim-gancho:not([hidden])) .fim-gancho { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 0 0 var(--espaco-amplo); border-top: 0; border-left: 1px solid var(--filete); }
 }
 
 /* Bestiário 2 (Fase 3): a frase de lore e a pergunta da criatura estudada. */
-.bestiario-ficha .bestiario-lore { margin: 0.4rem 0 0.6rem; font-style: italic; }
-.bestiario-ficha .bestiario-pergunta { margin: 0.6rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--filete); font-style: italic; }
+.bestiario-ficha .bestiario-lore { margin: var(--espaco-compacto) 0 var(--espaco-grupo); font-style: italic; }
+.bestiario-ficha .bestiario-pergunta { margin: var(--espaco-grupo) 0 0; padding-top: var(--espaco-grupo); border-top: 1px solid var(--filete); font-style: italic; }
 
 /* Bestiário 2, parte B: filtros, selo da etapa, rastro, coleção e o aviso de nova entrada. */
-#perfil-bestiario .bestiario-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; }
+#perfil-bestiario .bestiario-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-grupo); }
 #perfil-bestiario .bestiario-so-sombras[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--carmim); }
 #perfil-bestiario .bestiario-etapa { font-size: var(--fs-xs); line-height: 1.1; color: var(--sepia); }
 #perfil-bestiario .bestiario-carta[data-etapa="3"] .bestiario-etapa { color: var(--carmim); }
 #perfil-bestiario .bestiario-carta.rastro .bestiario-sigilo { border-style: dashed; color: var(--sepia); }
-#perfil-bestiario .bestiario-colecao { margin: 0.8rem 0 0; }
+#perfil-bestiario .bestiario-colecao { margin: var(--espaco) 0 0; }
 #perfil-bestiario .bestiario-colecao summary { cursor: pointer; font: 400 var(--fs-md)/1.4 var(--titulo); }
-#perfil-bestiario .bestiario-colecao h4 { margin: 0.6rem 0 0.3rem; font: 400 var(--fs-base)/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao h4 { margin: var(--espaco-grupo) 0 var(--espaco-minimo); font: 400 var(--fs-base)/1.2 var(--titulo); }
 #perfil-bestiario .bestiario-colecao-lista { margin: 0; padding: 0; list-style: none; }
-#perfil-bestiario .bestiario-colecao-lista li { padding: 0.3rem 0; border-bottom: 1px solid var(--filete); font-size: var(--fs-base); overflow-wrap: anywhere; }
-#perfil-bestiario .bestiario-colecao-lista p { margin: 0.2rem 0 0; }
+#perfil-bestiario .bestiario-colecao-lista li { padding: var(--espaco-minimo) 0; border-bottom: 1px solid var(--filete); font-size: var(--fs-base); overflow-wrap: anywhere; }
+#perfil-bestiario .bestiario-colecao-lista p { margin: var(--espaco-minimo) 0 0; }
 #jogo .bestiario-novidade[hidden] { display: none; }
 /* Wendel (20/12): selo de uma linha assentado no fio de cima da moldura da narração. Fora do
    fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
    (colunaAteOFim) e o toque se perdia. O alvo de 44 px vem do ::after. */
-#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 1.1rem; }
-#jogo .bestiario-aviso { display: flex; gap: 0.35rem; min-width: 0; height: 1.5rem; margin: -0.3rem 0 0; padding: 0 0.6rem; background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
+#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 var(--espaco-amplo); }
+#jogo .bestiario-aviso { display: flex; gap: var(--espaco-compacto); min-width: 0; height: 1.5rem; margin: calc(-1 * var(--espaco-minimo)) 0 0; padding: 0 var(--espaco-grupo); background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
 #jogo .bestiario-aviso span { overflow: hidden; text-overflow: ellipsis; }
 #jogo .bestiario-aviso button { position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
 #jogo .bestiario-aviso button::after { content: ""; position: absolute; inset: 0 -0.6rem -1.25rem; }
@@ -2634,25 +2634,25 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #duelo .topo > #duelo-ficha { grid-column: 5; }
 /* Mesa espelho (22/12): o "ao vivo" e a rodada da mesa moram na linha fina sob o título, no lugar do
    subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
-#grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 0.6rem; min-width: 0; }
+#grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 var(--espaco-grupo); min-width: 0; }
 #grupo-mesa .grupo-meta-linha > #grupo-meta { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
 @media (min-width: 60rem) { #jogo #acao { position: relative; } }
 #jogo .voz-faixa {
   position: absolute; z-index: 16; right: 0.5rem; bottom: calc(100% + 0.4rem); display: flex; align-items: center;
-  gap: var(--espaco-grupo); margin: 0; padding: 0.3rem 0.3rem 0.3rem 0.75rem; background-color: var(--papel);
+  gap: var(--espaco-grupo); margin: 0; padding: var(--espaco-minimo) var(--espaco-minimo) var(--espaco-minimo) var(--espaco); background-color: var(--papel);
   border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: var(--botao-raio);
   box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 22%);
 }
 #jogo .voz-faixa[hidden], :is(#duelo, #grupo-mesa) .voz-faixa[hidden] { display: none; }
 /* Duelo e mesa em grupo (bug 23): a faixa entra no começo do formulário da jogada, sem flutuar. */
-:is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 0.4rem; }
+:is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); }
 :is(#duelo, #grupo-mesa) .voz-faixa button { min-height: var(--toque); margin: 0; }
 #jogo .voz-faixa-rotulo { color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); white-space: nowrap; }
-#jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 0.75rem; }
-.voz-ajustes { margin: 0.75rem 0 0; padding: 0; border-style: none; display: grid; gap: 0.35rem; }
+#jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 var(--espaco); }
+.voz-ajustes { margin: var(--espaco) 0 0; padding: 0; border-style: none; display: grid; gap: var(--espaco-compacto); }
 .voz-ajustes[hidden] { display: none; }
-.voz-ajustes legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
+.voz-ajustes legend { padding: 0; margin-bottom: var(--espaco-minimo); font-weight: 600; }
 .voz-ajustes #voz-exemplo { justify-self: start; min-height: var(--toque); }
 .voz-ajustes .voz-ligar { display: flex; align-items: center; gap: var(--espaco-grupo); min-height: var(--toque); font-weight: 400; }
 .voz-ajustes .voz-ligar input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--carmim); }
