@@ -10,9 +10,9 @@ Sem push e sem PR: a mesa publica. Provas: `~/workspace/orquestracao-claude/f3-u
 
 | Bloco | Seções | Linhas (base) | Avisos |
 |---|---|---|--:|
-| **1 (este)** | topo (mesa espelho, menu ⋯, diálogos), UX-1 missão, UX-2 criação, UX-3 saguão/hub, UX-4 secundárias | 1–901 | 233 |
-| 2 | UX-5 celular, D1, D2, D3, C1 Bestiário, UX5-01…UX5-04 | 902–1936 | 229 |
-| 3 | UX5-05 em diante (UX5-06, retestes, Aparência em abas, Fase 4.1, Heróis e Técnicas, F4g) | 1937–fim | 194 |
+| **1 (este)** | topo (mesa espelho, menu ⋯, diálogos), UX-1 missão, UX-2 criação, UX-3 saguão/hub, UX-4 secundárias | 1–901 | 233 (210 espaço, 21 raio, 2 fonte) |
+| 2 | UX-5 celular, D1, D2, D3, C1 Bestiário, UX5-01…UX5-04 | 902–1936 | 210 (168 espaço, 36 raio, 5 cor, 1 fonte) |
+| 3 | UX5-05 em diante (UX5-06, retestes, Aparência em abas, Fase 4.1, Heróis e Técnicas, F4g) | 1937–fim | 213 (191 espaço, 16 raio, 5 cor, 1 fonte) |
 
 ## Regras (as das frentes F3 aprovadas: #477, #479, #485, #489, #492, #493, #499, #500)
 
@@ -28,8 +28,8 @@ Sem push e sem PR: a mesa publica. Provas: `~/workspace/orquestracao-claude/f3-u
 ## Checkpoint
 
 - [x] Passo 0 — stylelint antes: 656 (`f3-ux-provas/stylelint-antes.json`); bloco 1 = 233.
-- [ ] Passo 1 — migração por seção (um commit por seção): topo+UX-1, UX-2, UX-3, UX-4.
-- [ ] Passo 2 — stylelint depois (global e do bloco).
+- [x] Passo 1 — migração por seção: `1479435e` topo+UX-1 (53 decl. + 2 raios), `43dbc40d` UX-2 (68), `7588e053` UX-3 (25), `ce18099c` UX-4 (50). Ferramenta: `f3-ux-provas/ferramentas/migrar.py` (protege literal citado por teste).
+- [x] Passo 2 — stylelint 656 → 468; bloco 1: 233 → 45 (`stylelint-depois.json`, `ferramentas/contar.py`).
 - [ ] Passo 3 — prints e estilos computados antes/depois (3 telas).
 - [ ] Passo 4 — pytest focado + checadores das telas tocadas + peso.
 - [ ] Passo 5 — `RESUMO.md`.
