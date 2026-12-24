@@ -38,7 +38,7 @@
 .mp-contador { fill: var(--mp-tinta); font: 700 13px "EB Garamond", Georgia, serif; pointer-events: none; }
 .mp-contador-g { pointer-events: none; }
 .mp-contador-selo { fill: var(--mp-papel); stroke: var(--mp-tinta); stroke-width: 1.2; }
-.mp-contador-g[data-estado="disponivel"] .mp-contador, .mp-contador-g[data-estado="atual"] .mp-contador { fill: #fff8e8; }
+/* F4d: o "0/1" fica na tinta da carta também sobre o ponto dourado (o creme dava 2,4:1 no ouro e 1,4:1 no papel). */
 .mp-rotulo { fill: var(--mp-tinta); font: 400 21px "IM Fell English SC", Georgia, serif; paint-order: stroke; stroke: rgb(238 226 198 / 92%); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .mp-no[data-tipo="local"] .mp-rotulo { font-size: 20px; }
 .mp-no[data-estado="bloqueado"] .mp-rotulo { fill: #5a4f43; }
