@@ -1131,6 +1131,19 @@ def trilha_da_via(sheet: dict, linhas: list[dict]) -> dict | None:
             "nivel": int(sheet.get("nivel") or 1), "circuloMax": circulo_maximo(sheet), "nos": nos}
 
 
+# Tipo de dano que é substantivo pede "de" (dano de fogo); o que é adjetivo vem colado (dano cortante, dano elétrico).
+_DANO_SUBSTANTIVO = frozenset({"acido", "energia", "fogo", "frio", "trovao", "veneno"})
+
+
+def _dano_na_frase(dano: str) -> str:
+    """"dano de trovão", "dano necrótico": o rótulo do combate, nunca o id sem acento."""
+    from app.engine.combat import DANO_NOMES
+
+    if not dano:
+        return "dano"
+    return f"dano {'de ' if dano in _DANO_SUBSTANTIVO else ''}{DANO_NOMES.get(dano, dano)}"
+
+
 def publica(tecnica: dict) -> dict:
     from app.catalog import PE_COST, VIAS
 
@@ -1140,7 +1153,7 @@ def publica(tecnica: dict) -> dict:
         efeito = tecnica["descricao"]
     elif tecnica["modo"] == "ataque":
         dados = "2d6 (cresce no 5, 11 e 17)" if c == 0 else f"{dados_de_dano(c)}d6"
-        efeito = f"{dados} + mod de dano {tecnica['dano']} (ataque contra a CA)"
+        efeito = f"{_dano_na_frase(tecnica['dano'])}: {dados} + mod (ataque contra a CA)"
     elif tecnica["modo"] == "cura":
         efeito = f"cura {c + 1}d6 + mod"
     else:
