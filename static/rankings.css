@@ -308,7 +308,9 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 
 /* ---------- perfil público (na folha que sobe de baixo) */
 .rk-perfil-cartao { display: grid; gap: 0.5rem; }
-.rk-perfil-topo { position: relative; padding-bottom: 2.4rem; }
+/* isolation: o z-index do avatar vale só dentro do cartão. Sem isso, rolando a folha, ele passava por cima do nome,
+   que fica preso no topo (.folha-baixo-topo, também z-index 2). */
+.rk-perfil-topo { position: relative; isolation: isolate; padding-bottom: 2.4rem; }
 .rk-banner {
   position: relative; display: grid; place-items: center end; height: 6rem; padding-inline: var(--espaco); border-radius: var(--cartao-raio);
   border: 1px solid var(--filete); background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 28%, var(--papel)), var(--papel-fundo));
