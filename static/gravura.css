@@ -2225,8 +2225,8 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 
 /* Campanha em grupo (static/grupo.js) */
 .botao-discord { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); border-radius: 0.4rem;
-  background: #5865f2; color: #fff; font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-anil); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+  background: var(--fixo-couro); color: #fff; font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
+.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
 .botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .botao-discord.compacto { min-height: 2.4rem; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-base); }
 .grupo-discord { display: grid; gap: var(--espaco-compacto); justify-items: start; margin: var(--espaco-compacto) 0 var(--espaco-amplo); }
@@ -3691,9 +3691,9 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0.06em; text-decoration: none;
 }
 #auth .auth-grupo-flutuante:hover { background: var(--fixo-verde-escuro); }
-/* Discord: o azul-violeta da marca, um tom mais escuro para o texto branco ter contraste. */
-#auth .auth-grupo-discord { background: var(--fixo-anil); border-color: var(--fixo-anil); box-shadow: inset 0 0 0 2px var(--fixo-anil), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35); }
-#auth .auth-grupo-discord:hover { background: var(--fixo-anil-escuro); }
+/* Discord: couro da paleta (24/12, sem o azul-violeta da marca), texto e ícone brancos a 15,8:1. */
+#auth .auth-grupo-discord { background: var(--fixo-couro); border-color: var(--fixo-couro); box-shadow: inset 0 0 0 2px var(--fixo-couro), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35); }
+#auth .auth-grupo-discord:hover { background: var(--fixo-breu); }
 #auth .auth-grupo-flutuante:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
 #auth .auth-grupo-icone { flex: none; width: 1.6rem; height: 1.6rem; }
 /* O rodapé do SRD ganha espaço embaixo para os botões nunca cobrirem o texto. */
