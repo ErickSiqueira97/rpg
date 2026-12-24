@@ -164,3 +164,15 @@ async def test_campanha_inteira_com_6_herois_ate_o_item(mesa6, hid):
     for nome in NOMES:
         ficha = app.state.store.get_character(p[nome]["uid"], p[nome]["c"])
         assert ITEMS[c.recompensa_item]["nome"] in (ficha.satchel or {}).get("inventario", [])
+
+
+def test_previa_das_noites_respeita_o_progresso():
+    for h in historias_publicas():
+        campanha = HISTORIAS[h["id"]]
+        assert h["nomesAtos"] == [a["titulo"] for a in h["listaAtos"]]
+        for i, noite in enumerate(h["listaAtos"][1:], 1):
+            assert noite["titulo"] == f"Noite {i + 1}"
+            assert noite["resumo"] == "Por descobrir."
+            assert noite["banner"]["fechado"] and not noite["banner"]["motivos"]
+        abertas = next(c for c in historias_publicas({h["id"]: len(campanha.atos) - 1}) if c["id"] == h["id"])
+        assert abertas["nomesAtos"] == list(campanha.resumo_atos)

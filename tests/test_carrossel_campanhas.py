@@ -1,4 +1,4 @@
-"""Carrossel, Fase 3: as histórias de grupo trazem, só de leitura, o tamanho do grupo, o chefe final e a
+"""Carrossel, Fase 3: as histórias de grupo trazem, só de leitura, o tamanho do grupo e a
 recompensa base somada das noites; cada mesa diz de qual história é (para o status do cartão)."""
 
 import httpx
@@ -10,12 +10,11 @@ from app.grupo_historias import CONTENCAO, CORVO, historias_publicas
 from app.progressao import MULTIPLICADOR_RUNAS, MULTIPLICADOR_XP, RUNAS_POR_RANK, XP_POR_RANK
 
 
-def test_historias_trazem_grupo_chefe_e_recompensa():
+def test_historias_trazem_grupo_e_recompensa():
     por_id = {h["id"]: h for h in historias_publicas()}
     corvo, contencao = por_id[CORVO.id], por_id[CONTENCAO.id]
     assert corvo["jogadores"] == {"min": CORVO.minimo, "max": CORVO.maximo}
-    assert corvo["chefe"] == CORVO.atos[-1].script.final_enemy[1]
-    assert contencao["chefe"] == "Belmiro, o Pastor de Cinzas"
+    assert all("chefe" not in h and "marcos" not in h for h in por_id.values())
     # Corvo: 1 noite de nível 1 (rank E); Contenção: noites de nível 3, 3 e 4 (D, D, D).
     assert corvo["recompensa"] == {"xp": int(XP_POR_RANK["E"] * MULTIPLICADOR_XP["grupo"]),
                                    "runas": int(round(RUNAS_POR_RANK["E"] * MULTIPLICADOR_RUNAS["grupo"])), "itens": []}

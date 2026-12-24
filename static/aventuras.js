@@ -205,7 +205,7 @@ function daCampanha(c) {
   return { id: c.id, titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
     sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
-    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "", c.chefe ? "Chefe final: " + c.chefe : ""],
+    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : ""],
     mapas: mapasDaCampanha[c.id] || null, iniciar: null, mesa: c.id, refaz: true,
     etapas: (c.listaAtos || []).map((a) => ({ titulo: a.titulo, estado: "", resumo: a.resumo })) };
 }

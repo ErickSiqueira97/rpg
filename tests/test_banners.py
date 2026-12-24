@@ -37,7 +37,7 @@ async def test_apis_mandam_o_banner(tmp_path):
         token = (await client.post("/api/cadastro", json={"usuario": "bia", "senha": "segredo"})).json()["token"]
         aventuras = (await client.get("/api/aventuras", headers={"Authorization": f"Bearer {token}"})).json()
         contencao = next(h for h in aventuras["campanhas"] if h["id"] == "grupo-grande-contencao")
-        assert contencao["banner"] and len(contencao["listaAtos"]) == 3 and contencao["listaAtos"][1]["banner"]["motivos"]
+        assert contencao["banner"] and len(contencao["listaAtos"]) == 3 and contencao["listaAtos"][1]["banner"]["fechado"]
     app.state.store.close()
 
 
