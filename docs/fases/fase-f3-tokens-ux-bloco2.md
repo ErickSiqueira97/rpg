@@ -19,6 +19,11 @@ As do bloco 1 (espaço na escala de 6, fonte `--fs-*`, raio no token igual, `50%
   `97b24988` D3 (13/19), `6549620e` C1 (12/16), `305bde8f` UX5-01 (4/5), `2fb4fec1` UX5-02 (15/19), `339bdafa` UX5-03 (7/9),
   `093e2c37` UX5-04 (59/74); `1c212e4a` raio ×4 + S29; `5fe65b71` polegar do volume volta a −0,7rem (geometria).
 - [x] Passo 2 — stylelint depois: global 468 → **318**; bloco 2 210 → **60**. `bloco2/stylelint-depois.json`.
-- [ ] Passo 3 — prints / estilos computados A → B → A' (360×640, 412×892, 1366×768).
-- [ ] Passo 4 — pytest focado + checadores ramo × base + peso.
+- [x] Passo 3 — 47 vistas (16 telas × 3 tamanhos; folha só no celular), A (head do bloco 1) → B (ramo) → A': 47/47
+  estáveis, 20.370 nós, 3.415 propriedades diferentes, todas de padding/margin/gap; 0 em cor, fonte, família e raio;
+  nada vaza. Maior desvio de valor declarado 1,6 px; uma margem `auto` (`.carta-acoes`, Aventuras 1366) muda 24 px
+  por absorver o resto do cartão. `bloco2/comparacao.txt`, `antes/`, `depois/`, `lado-a-lado/`.
+- [ ] Passo 4 — pytest focado **344 passed** (42 arquivos) e **1.247 passed, 3 skipped** (115 arquivos que leem
+  `static/`); peso da primeira tela 243.611 → **243.576 B (−35 B)**. Checadores ramo × base: rodando (ramo em
+  `bloco2/checadores-ramo/`, base no worktree `bloco2/rpg-base` @ 43fa93f1).
 - [ ] Passo 5 — RESUMO-BLOCO2.md final.
