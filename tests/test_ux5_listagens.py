@@ -15,7 +15,7 @@ def _ler(nome: str) -> str:
 def test_folha_de_baixo_unica_carregada_e_com_fechar_padrao():
     html = _ler("index.html")
     folha = _ler("folha.js")
-    assert '<script defer src="/static/folha.js?v=1"></script>' in html
+    assert '<script defer src="/static/folha.js?v=2"></script>' in html
     assert html.index("/static/confirmar.js") < html.index("/static/folha.js") < html.index("/static/duelos.js")
     assert "window.rpgFolha = { abrir, fechar };" in folha
     assert '"folha-baixo gravura"' in folha and "fechar-x" in folha and '"aria-labelledby", "folha-baixo-titulo"' in folha

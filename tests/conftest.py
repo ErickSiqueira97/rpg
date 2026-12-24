@@ -43,6 +43,20 @@ def _termo_aceito(request, monkeypatch):
         monkeypatch.setattr(termo_conduta, "TERMO_OBRIGATORIO", False)
 
 
+@pytest.fixture(autouse=True)
+def _rng_sem_segredo():
+    """O segredo das sementes (``app.engine.rng._SEGREDO``) é global do processo. Quem cria o app com
+    ``semente_segredo`` (ex.: test_comparar_narradores, que usa um segredo aleatório) o deixa ligado, e no mesmo
+    worker do xdist o teste seguinte rola outros dados: test_marcos_classe::test_motor_aplica_dano_de_tecnica_do_marco
+    piscava assim (cartão 121). Todo teste começa sem segredo e, no fim, o valor de antes volta."""
+    from app.engine import rng
+
+    antes = rng._SEGREDO
+    rng.definir_segredo("")
+    yield
+    rng._SEGREDO = antes
+
+
 def em_combate(world: dict | None) -> dict | None:
     """Mundo de teste já no meio de um combate, com a iniciativa rolada e o herói na vez.
 

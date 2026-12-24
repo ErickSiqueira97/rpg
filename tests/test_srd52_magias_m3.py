@@ -157,7 +157,7 @@ def test_agulha_na_mente_fere_de_novo_ate_salvar():
 
 def test_zona_muda_e_breu_nao_tem_salvaguarda():
     muda = lanca("uso Zona Muda", "magia_zona_muda", via="rancor")
-    assert "sem salvaguarda — pega · silenciado" in muda["linhas"][1]
+    assert "sem resistência — pega · silenciado" in muda["linhas"][1]
     assert cond.tem(muda["mundo"]["inimigos"][0], "silenciado")
     breu = lanca("uso Breu", "magia_breu", via="sangue")
     assert cond.tem(breu["mundo"]["inimigos"][0], "cego") and cond.tem(breu["mundo"], "escondido")
@@ -245,7 +245,7 @@ def test_estados_por_rodadas_acabam_sozinhos():
 
 def test_casca_e_laco_somam_na_ca_ate_o_fim_do_combate():
     casca = lanca("uso Casca de Cerne", "trans_casca_cerne", via="transmutacao")
-    assert "CA 16" in casca["linhas"][2]  # 14 de base + 2
+    assert "defesa 16" in casca["linhas"][2]  # 14 de base + 2
     base = armor_class_breakdown(dict(ATTRS), ficha(), {})
     assert armor_class_breakdown(dict(ATTRS), ficha(), {"casca": {"ca": 2}})["total"] == base["total"] + 2
     assert armor_class_breakdown(dict(ATTRS), ficha(), {"casca": {"ca": 2}, "laco": {"bonus": 1}})["total"] == base["total"] + 2

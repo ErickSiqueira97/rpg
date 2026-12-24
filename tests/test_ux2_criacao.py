@@ -197,7 +197,7 @@ def test_atributos_sem_tabela_repetida_e_com_resultado_ao_vivo():
     render = _funcao("renderizarResultadoAtributos")
     assert "tabela-atributos" not in render and "<table" not in render
     assert ".atributo-total[data-total-for=" in render
-    assert '["pv", "PV"' in render and '["ca", "CA"' in render and '["iniciativa", "Iniciativa"' in render
+    assert '["pv", "PV"' in render and '["ca", "Defesa"' in render and '["iniciativa", "Iniciativa"' in render
     # Stepper com alvo de 48 px.
     assert ".gravura #ficha .atributo button[data-step] { width: var(--toque-fino); min-width: var(--toque-fino); height: var(--toque-fino);" in _ux()
 

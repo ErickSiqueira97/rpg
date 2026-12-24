@@ -352,7 +352,7 @@ def _tecnica_condicao(character, world, sheet, intent, t, linhas, seed, mode, pr
     save_total = save_used + save_bonus
     resisted = save_total >= dc
     nome_alvo = enemy.get("nome") or "O alvo"
-    head = (f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {dc}): {nome_alvo} faz salvaguarda de {ATTR_NAMES[save_attr]}"
+    head = (f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {dc}): {nome_alvo} faz resistência de {ATTR_NAMES[save_attr]}"
             f"{' com vantagem (anti-magia)' if anti else ''} {save_used} + {save_bonus} = {save_total}")
     if resisted:
         linhas.append(head + " — resiste.")
@@ -481,11 +481,11 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
         damage = _dano_do_ataque(world, t, enemy, crit)
         # Técnica de ataque rola contra a CA do alvo; a CD da técnica só vale para salvaguardas.
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else ('nunca erra' if t.nunca_erra else 'acerto')} · dano {getattr(t, 'dano_txt', '')}{damage} {t.dmg_type}"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra a defesa {ac} — {'crítico' if crit else ('nunca erra' if t.nunca_erra else 'acerto')} · dano {getattr(t, 'dano_txt', '')}{damage} {t.dmg_type}"
         )
     else:
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — errou"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra a defesa {ac} — errou"
         )
     if t.side_notes:
         linhas[-1] += " · " + ", ".join(t.side_notes)

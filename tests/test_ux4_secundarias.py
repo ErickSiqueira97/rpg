@@ -88,7 +88,7 @@ def test_feedback_tipo_em_tres_chips_com_os_valores_do_servidor():
     html = _ler("index.html")
     dialogo = _bloco(html, '<dialog id="feedback-dialog"', "</dialog>")
     assert '<select id="feedback-tipo" class="select-chips">' in dialogo
-    assert re.findall(r'<option value="(\w+)" data-curto="(\w+)"', dialogo) == [("bug", "Bug"), ("melhoria", "Melhoria"), ("ideia", "Ideia")]
+    assert re.findall(r'<option value="(\w+)" data-curto="(\w+)"', dialogo) == [("bug", "Erro"), ("melhoria", "Melhoria"), ("ideia", "Ideia")]
     factory = (STATIC.parent / "app" / "rotas_conta.py").read_text(encoding="utf-8")
     assert 'tipo not in {"bug", "melhoria", "ideia"}' in factory
 
@@ -108,7 +108,8 @@ def test_visuais_sem_saldo_tem_botao_desligado_com_o_quanto_falta():
 
 def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_mais_filtros():
     loja = _ler("loja.js")
-    assert '"Comprar por " + oferta.preco + " Runas"' in loja and 'falta > 0 ? "Faltam " + falta + " Runas" :' in loja
+    # Auditoria de UX (A11): o plural vem de rotuloRunas ("Faltam 1 Runa", "Comprar por 2 Runas").
+    assert '"Comprar por " + rotuloRunas(oferta.preco)' in loja and 'falta > 0 ? "Faltam " + rotuloRunas(falta) :' in loja
     assert "comprar.disabled = jaTem || falta > 0;" in loja
     assert '"loja-saldo-ao-lado"' in loja
     assert '"details", "loja-mais-filtros"' in loja and "extras.append(ordem, conjunto, rotulo)" in loja

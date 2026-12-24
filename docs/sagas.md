@@ -62,8 +62,8 @@ Mistério e fantasia cósmica. Várias forças tentam controlar algo que nenhuma
 
 | Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final |
 | --- | --- | --- | --- | --- |
-| I — O mundo das dungeons | 1 | Véspera e Salinas | Lucrécio, receptador da Clepsidra | — |
-| II — A dungeon impossível | 2 | Poço do Avesso | Agente da Fiel da Balança (se o caderno foi vendido) | Vigia Treze-Badaladas |
+| I — O mundo das masmorras | 1 | Véspera e Salinas | Lucrécio, receptador da Clepsidra | — |
+| II — A masmorra impossível | 2 | Poço do Avesso | Agente da Fiel da Balança (se o caderno foi vendido) | Vigia Treze-Badaladas |
 | III — A realidade começa a falhar | 3 | Véspera | O pregoeiro é um Tácito de outra linha do tempo | Traça do Véu |
 | IV — Os outros mundos | 4 | Metrônomo, Aquarela, Cinzário | Viajante de capa de relógios (agente de Dom Entrelinha) | Cobrador de Horas |
 | V — A guerra das intenções | 4 | Véspera e o farol | Severina, aliada secreta da Dama Esquadria | Arauto do Fastio |
@@ -226,7 +226,7 @@ Mistério e fantasia de cerco em Urdume (`app/saga_urdume.py`). Fontes misturada
 | III — Teodoro, que lembra | 6 | Portão de Fora | A escrivã apaga os nomes do Livro dos Anos | Sentinela de Fio-Duro | Destino de Teodoro |
 | IV — A Adega do Novelo | 7 | Adega do Novelo | A fiandeira recebe as cartas de A. | Guardiã do Livro | Destino do Livro dos Anos |
 | V — A noite da Laçada | 7 | Anel do Meio | O capitão Rufino foi pago em anos | Tear de Guerra | Destino da Laçada |
-| VI — O nó sem dungeon | 8 | Praça do Fuso | — | Urraca Enovelada | Destino das muralhas |
+| VI — O nó sem masmorra | 8 | Praça do Fuso | — | Urraca Enovelada | Destino das muralhas |
 
 - **Elenco:** Dália Cardoso (guarda da muralha), Bento Cardoso (aprendiz de tecelão), Urraca Fiandeira (Tecelã-Mor), Teodoro Linho (o Desfiado que lembra), Rufino Ameia (capitão da Guarda).
 - **Grupos:** Tecelãs do Fuso, Guarda da Muralha, os Desfiados.

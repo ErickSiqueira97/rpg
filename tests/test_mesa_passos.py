@@ -34,7 +34,7 @@ def test_ataque_inimigo_traz_a_conta_do_motor():
                 assert a["resultado"] == "critico"
             vistos.add(a["resultado"])
             # A linha do motor tem os mesmos números.
-            linha = next(x for x in res["linhas"] if f"{a['usado']} + {a['mod']} = {a['total']} vs CA {a['ca']}" in x)
+            linha = next(x for x in res["linhas"] if f"{a['usado']} + {a['mod']} = {a['total']} vs defesa {a['ca']}" in x)
             assert ("erro" in linha) == (a["resultado"] == "erro")
     assert {"acerto", "erro"} <= vistos
 

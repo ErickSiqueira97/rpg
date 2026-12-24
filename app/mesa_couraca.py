@@ -524,6 +524,7 @@ def conferir_queda(mundo: dict, spec: dict, est: dict) -> list[str]:
 
         delta = mesa_escala.delta_de_furia(mundo, int(furia.get(est["furia"]) or 0))  # anda com o nível da mesa
         chefe["danoMod"] = int(chefe.get("danoMod") or 0) + delta
+        mesa_escala.encaixar_no_teto(chefe)  # na faixa baixa a Fúria não fura o teto do mais fraco
         chefe["ativo"] = True
         if est["furia"] == "total":
             chefe["invocador"] = True

@@ -65,7 +65,7 @@ test("resumo usa só os números do motor", () => {
   assert.deepEqual(linhasDoResumo(r), ["D20: 17", "Força: +3", "Proficiência: +2", "Total: 22", "CD: 15", "Resultado: Sucesso"]);
   assert.deepEqual(
     linhasDoResumo({ ...r, tipo: "ataque", alvo: "CA", dados: [3, 18], modo: "vantagem", natural: 18, total: 23, critico: false, dano: 9 }),
-    ["D20: 3 e 18 (vantagem) → 18", "Força: +3", "Proficiência: +2", "Total: 23", "CA: 15", "Resultado: Acerto", "Dano: 9"],
+    ["D20: 3 e 18 (vantagem) → 18", "Força: +3", "Proficiência: +2", "Total: 23", "Defesa: 15", "Resultado: Acerto", "Dano: 9"],
   );
   assert.equal(linhasDoResumo({ ...r, critico: true, alvo: "CA" }).at(-1), "Resultado: Crítico");
   assert.deepEqual(linhasDoResumo({ ...r, efeito: "cura" }), []);
