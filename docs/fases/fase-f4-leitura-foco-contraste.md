@@ -21,8 +21,8 @@ Fora: `index.html` (só se inevitável), `arvore.css` (PR #484), cores novas, F4
 - [x] 3. F4c — commit `e6b5706c` (antes `ddfe29ad`).
 - [x] 4. ~~F4d~~ — descartado no rebase (era `daca4109`); vale o PR #488.
 - [x] 4b. Rebase em `16033360` (main, 24/12), sem conflito. Backup local: `backup/f4bc-pre-rebase`.
-- [ ] 5. Verificação (refazer depois do rebase; provas em `~/workspace/orquestracao-claude/f4bc-provas/`): medição no navegador (360×640, 412×892, 1366×768), testes focados, ruff, catraca.
-- [ ] 6. RESUMO.md.
+- [x] 5. Verificação (refeita em 24/12 depois do rebase; provas em `~/workspace/orquestracao-claude/f4bc-provas/`): medição no navegador (360×640, 412×892, 1366×768), testes focados, ruff, catraca.
+- [x] 6. RESUMO.md (24/12). Falta só: push/PR pela mesa, CI 16/16.
 
 ## Andamento
 
@@ -80,4 +80,4 @@ não chegou a vazar a plaqueta aqui; a troca é preventiva). Nós com nome escon
 - pytest focado (53 arquivos que leem `gravura.css`/`ux.css`/`mapa.css` + `test_csp_estilo` + `test_cota_estaticos`):
   **506 passed**. Suíte completa: só no CI.
 - stylelint da casa (`stylelint-tokens.config.cjs`): gravura 1012 → 1011, ux 656 → 656, mapa 80 → 80. Sem piora.
-- Checadores de tela da vizinhança contra a branch: CHECADORES_AQUI
+- Checadores de tela da vizinhança contra a branch: 6/6 verdes, 0 FALHA — `checar-mapa` 73 OK, `checar-aventuras` 342, `checar-herois-tecnicas` 108, `checar-termo-a1` 33, `checar-ci` 199, `checar-criacao` 104 (cópia com `BASE` do ambiente; o original fixa a 8765). Logs em `f4bc-provas/logs/`.
