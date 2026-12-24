@@ -363,9 +363,9 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
-  margin: 1.25rem -1rem 0;
-  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  gap: var(--espaco-minimo) var(--espaco);
+  margin: 1.25rem calc(-1 * var(--espaco-amplo)) 0;
+  padding: var(--espaco) var(--espaco-amplo) calc(var(--espaco) + env(safe-area-inset-bottom));
   background-color: var(--papel);
   background-image: var(--grao);
   border-top: 1px solid var(--filete);
