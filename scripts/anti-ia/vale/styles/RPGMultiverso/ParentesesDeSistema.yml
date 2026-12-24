@@ -1,0 +1,8 @@
+extends: existence
+message: "Parêntese de sistema '%s' (A03/A11/A23): o texto vira frase."
+level: warning
+ignorecase: true
+nonword: true
+tokens:
+  - '\((conclu[íi]d[ao]|pendente|opcional|obrigat[óo]rio|agora: [^)]*|m[íi]nimo [^)]*|beta|em breve|novo|nova)\)'
+  - 'Mostrando \{?x?\}? ?\d* ?de'

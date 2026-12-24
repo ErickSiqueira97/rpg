@@ -1,0 +1,6 @@
+extends: existence
+message: "'...' de três pontos: a casa usa '…' (um caractere) ou nenhum."
+level: suggestion
+nonword: true
+tokens:
+  - '\.\.\.'
