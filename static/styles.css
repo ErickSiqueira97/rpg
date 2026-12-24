@@ -132,8 +132,9 @@
   --espaco: 0.75rem;              /* 12 px: regra 3, uma grade só */
   --espaco-amplo: 1rem;           /* 16 px */
   --espaco-largo: 1.5rem;         /* 24 px: o maior passo da escala */
-  --botao-raio: 0.5rem;
-  --cartao-raio: 0.6rem;
+  --raio: 8px;
+  --botao-raio: var(--raio);
+  --cartao-raio: var(--raio);
   --sombra-botao: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -2px 0 rgb(0 0 0 / 20%), 0 2px 5px rgb(40 18 8 / 28%);
   --sombra-pressionado: inset 0 3px 7px rgb(0 0 0 / 35%);
   --sombra-cartao: 0 1px 2px rgb(40 25 10 / 14%), 0 8px 20px rgb(40 25 10 / 14%);
