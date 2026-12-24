@@ -2373,19 +2373,19 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 .carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }
 /* 7. Técnicas no celular: o voltar leva o nome do herói ao lado da seta ("‹ Taro"), nunca uma seta solta. */
 @media (max-width: 40rem) {
-  .gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: 0.3rem; width: auto; margin: 0 0 0 -0.5rem; padding: 0 0.6rem 0 0.25rem; grid-column: 1 / -1; justify-self: start; }
+  .gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: var(--espaco-minimo); width: auto; margin: 0 0 0 calc(-1 * var(--espaco-grupo)); padding: 0 var(--espaco-grupo) 0 var(--espaco-minimo); grid-column: 1 / -1; justify-self: start; }
   .gravura .tec-voltar-nome { font: 400 var(--fs-md)/1.1 var(--titulo); color: var(--tinta); text-align: left; overflow-wrap: break-word; }
 }
 .gravura .tec-voltar-nome:empty { display: none; }
 /* 8. Mão de técnicas no celular: uma linha só que rola para o lado (antes 4 cartas quebravam 3+1). */
 @media (max-width: 40rem) {
   .gravura .tecnicas-hub .tec-mao-fila { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(5.6rem, 30%);
-    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0.5rem 0.25rem 0.4rem; }
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: var(--espaco-grupo) var(--espaco-minimo) var(--espaco-compacto); }
   .gravura .tecnicas-hub .tec-mao-fila::-webkit-scrollbar { display: none; }
   .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
 }
 /* 3. Treino contra bot: a diferença entre os dois botões, numa linha. */
-#duelos .treino-diferenca { margin: 0.4rem 0 0; font-size: var(--fs-sm); }
+#duelos .treino-diferenca { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); }
 
 /* =====================================================================
    Reteste do ajuste de 10/12 · 01 — Técnicas no computador
