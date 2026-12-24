@@ -1469,13 +1469,13 @@ body > .barra-superior .aparencia > summary::before {
    ============================================================ */
 #perfil-bestiario[hidden] { display: none; }
 #perfil-bestiario > h3 { margin-top: 0; }
-.perfil section.bestiario-grupo { margin: 0 0 1rem; padding: 0; border: 0; }
-.bestiario-grupo h4 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 0.5rem; font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
+.perfil section.bestiario-grupo { margin: 0 0 var(--espaco-amplo); padding: 0; border: 0; }
+.bestiario-grupo h4 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--espaco-grupo); font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
 .bestiario-grupo h4 small { font: 400 var(--fs-sm)/1 var(--texto); color: var(--sepia); }
-.bestiario-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); grid-auto-rows: 1fr; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.bestiario-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); grid-auto-rows: 1fr; gap: var(--espaco-grupo); margin: 0; padding: 0; list-style: none; }
 .bestiario-grade > li { display: flex; min-width: 0; margin: 0; padding: 0; border: 0; }
-.bestiario-carta { display: grid; grid-template-rows: auto auto 1fr; justify-items: center; align-content: start; gap: 0.25rem; box-sizing: border-box; width: 100%; min-height: 9.5rem;
-  margin: 0; padding: 0.7rem 0.5rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 88%, var(--papel-fundo)); color: var(--tinta);
+.bestiario-carta { display: grid; grid-template-rows: auto auto 1fr; justify-items: center; align-content: start; gap: var(--espaco-minimo); box-sizing: border-box; width: 100%; min-height: 9.5rem;
+  margin: 0; padding: var(--espaco) var(--espaco-grupo); border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 88%, var(--papel-fundo)); color: var(--tinta);
   font: 400 var(--fs-md)/1.2 var(--texto); text-align: center; text-transform: none; letter-spacing: 0; box-shadow: none; cursor: pointer; }
 button.bestiario-carta:hover { border-color: var(--carmim); }
 button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
@@ -1486,16 +1486,16 @@ button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-
 .bestiario-nome { max-width: 100%; font: 400 var(--fs-md)/1.2 var(--titulo); overflow-wrap: break-word; hyphens: manual; }
 .bestiario-linha { color: var(--sepia); font-size: var(--fs-sm); line-height: 1.2; }
 .bestiario-ficha-area[hidden] { display: none; }
-.bestiario-ficha { margin: 0.4rem 0 1rem; padding: 0.8rem; border: 1px solid var(--carmim); }
-.bestiario-ficha-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+.bestiario-ficha { margin: var(--espaco-compacto) 0 var(--espaco-amplo); padding: var(--espaco); border: 1px solid var(--carmim); }
+.bestiario-ficha-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-grupo); margin-bottom: var(--espaco-grupo); }
 .bestiario-ficha-topo h4 { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); }
-.bestiario-selo { flex: none; padding: 0.15rem 0.5rem; border: 1px solid var(--filete); font-size: var(--fs-sm); color: var(--sepia); }
+.bestiario-selo { flex: none; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid var(--filete); font-size: var(--fs-sm); color: var(--sepia); }
 .bestiario-selo.vencida { border-color: var(--carmim); color: var(--carmim); }
-.bestiario-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.8rem; margin: 0; }
+.bestiario-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo) var(--espaco); margin: 0; }
 .bestiario-numeros > div { min-width: 0; }
 .bestiario-numeros dt { color: var(--sepia); font-size: var(--fs-sm); }
 .bestiario-numeros dd { margin: 0; overflow-wrap: anywhere; }
-.bestiario-ficha p { margin: 0.6rem 0 0; }
+.bestiario-ficha p { margin: var(--espaco-grupo) 0 0; }
 @media (min-width: 800px) {
   .bestiario-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
