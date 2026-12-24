@@ -185,8 +185,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 /* ---------- Botões ---------- */
 .gravura button {
   min-height: 2.75rem;
-  margin: 0.6rem 0.5rem 0 0;
-  padding: 0.4rem 1rem;
+  margin: var(--espaco-grupo) var(--espaco-grupo) 0 0;
+  padding: var(--espaco-compacto) var(--espaco-amplo);
   border: 1px solid var(--tinta);
   border-radius: 0;
   background: transparent;
@@ -206,7 +206,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.06em;
-  padding: 0.55rem 1.25rem;
+  padding: var(--espaco-grupo) 1.25rem;
 }
 .gravura #quero:hover { background: color-mix(in srgb, var(--carmim) 8%, transparent); }
 
@@ -218,7 +218,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.06em;
-  padding: 0.65rem 1.5rem;
+  padding: var(--espaco) var(--espaco-largo);
 }
 .gravura #confirmar-ficha:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
 .gravura #fechar-ficha {
