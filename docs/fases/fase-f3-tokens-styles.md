@@ -25,6 +25,6 @@ Branch: `caju/f3-styles` (base `main` 23311e71). Sem push e sem PR: a mesa publi
   width, height) + a caixa de cada nó, e a fazer A → B → A' (só vale com A = A', página parada); `rodar.sh` roda
   uma combinação tela × tema por processo e repete a que cair.
 - [x] Passo 3 — migração `d5171dff` (13 linhas) + pins `5330102e` (`styles.css?v=11` → `?v=12` nos 5 HTMLs).
-- [ ] Passo 4 — estilos computados "depois" e comparação.
+- [x] Passo 4 — **0 diferenças** nos 60 estados (10 telas × 3 tamanhos × 2 temas), todos estáveis; controles negativos 1 e 2 acusam.
 - [ ] Passo 5 — checar-ci.mjs (falta), pytest focado **113 passed**, ruff ok, catraca ok (54 / mypy 0).
-- [ ] Passo 6 — `RESUMO.md` (migrados, preservados com motivo, provas, divergências).
+- [x] Passo 6 — `RESUMO.md` (migrados, preservados com motivo, provas, divergências). Falta só o checar-ci no passo 5.
