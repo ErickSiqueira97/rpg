@@ -30,6 +30,9 @@ Sem push e sem PR: a mesa publica. Provas: `~/workspace/orquestracao-claude/f3-u
 - [x] Passo 0 — stylelint antes: 656 (`f3-ux-provas/stylelint-antes.json`); bloco 1 = 233.
 - [x] Passo 1 — migração por seção: `1479435e` topo+UX-1 (53 decl. + 2 raios), `43dbc40d` UX-2 (68), `7588e053` UX-3 (25), `ce18099c` UX-4 (50). Ferramenta: `f3-ux-provas/ferramentas/migrar.py` (protege literal citado por teste).
 - [x] Passo 2 — stylelint 656 → 468; bloco 1: 233 → 45 (`stylelint-depois.json`, `ferramentas/contar.py`).
-- [ ] Passo 3 — prints e estilos computados antes/depois (3 telas).
+- [x] Passo 3 — 50 vistas (17 telas × 3 tamanhos; folha só no celular), A → B → A' no mesmo estado (troca só o
+  `<link>` do ux.css): todas estáveis, 17.699 nós, 1.868 propriedades diferentes, todas de espaço e todas do
+  arredondamento previsto (≤ 3,2 px); 0 em cor, fonte e raio; nada vaza. `f3-ux-provas/comparacao.txt`, `antes/`,
+  `depois/`, `lado-a-lado/`.
 - [ ] Passo 4 — pytest focado + checadores das telas tocadas + peso.
 - [ ] Passo 5 — `RESUMO.md`.
