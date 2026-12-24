@@ -10,10 +10,10 @@ Branch `caju/bambu-correntado-teto` (conta 3). Sem push, PR nem merge: a mesa re
 - [x] 1. Mapa do teto: onde a escala e o teto entram no golpe e por quais caminhos o Correntado chega à luta.
 - [x] 2. Reprodução no motor: simulação ponta a ponta (serviço + banco) do golpe do Correntado contra o teto.
 - [x] 3. Causa raiz isolada (ver abaixo).
-- [ ] 4. Teste vermelho da causa, correção, teste verde.
-- [ ] 5. Guarda ponta a ponta do teto (Correntado da frente, emboscada, invocado e Krampus) na suíte.
-- [ ] 6. Verificação local: testes focados + vizinhança, `ruff`, `catraca`, testes JS da mesa.
-- [ ] 7. RESUMO.md na raiz do worktree.
+- [x] 4. Teste vermelho da causa, correção, teste verde (`afd42d07` motor, `c30498a1` texto de jogador).
+- [x] 5. Guarda ponta a ponta do teto (Correntado da frente, emboscada, invocado e Krampus) na suíte (`90e32f2a`).
+- [x] 6. Verificação local: 234 testes Python da vizinhança + 79 testes JS da mesa verdes, `ruff` e `catraca` limpos.
+- [x] 7. RESUMO.md na raiz do worktree.
 
 ## O que o mapa mostrou
 
@@ -43,3 +43,15 @@ nível 5 (2d8+2) rolando 17 → o motor aplica 10 e a mesa de dados mostra "17" 
 Limite da prova: o registro bruto do reteste (mundo da mesa, prints) não está no disco desta conta; a causa é a
 única explicação que o código atual sustenta com os números do relato. Se o reteste mostrar o PV caindo 17 de uma
 vez, a frente reabre com o `world_json` da mesa.
+
+## Correção
+
+- Motor (`app/engine/acao_inimigos._conta_do_golpe`): quando o teto corta, a nota da mesa leva `teto` e
+  `antesDoTeto`; `app/engine/dados.py` repassa os dois no `danoConta`. O dano aplicado não mudou.
+- Texto de jogador (commit separado): conta `2d8+2 = 18 → 10 (teto do golpe)` (e "resistência e teto do golpe"
+  quando os dois cortam); tela 3D `10 de dano (18 antes do teto do golpe)`. Sem teto, o texto segue igual.
+
+## Pendente para a mesa
+
+- Prints A/B da mesa de dados nas 3 telas (texto trocado dentro de uma linha que já existe; não tirados aqui).
+- Vale não está instalado nesta máquina: não rodado sobre os textos novos.
