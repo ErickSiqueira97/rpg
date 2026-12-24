@@ -2172,7 +2172,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco-amplo); border: 1px solid var(--filete, var(--fixo-filete)); border-radius: 0.75rem; text-align: center; }
 .gravura .dia-pacote p { margin: 0; }
 .gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 var(--espaco-grupo); border-radius: 0.75rem; object-fit: cover; }
-.gravura .dia-nome { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-lg); line-height: 1.2; }
+.gravura .dia-nome { font-family: var(--titulo); font-size: var(--fs-lg); line-height: 1.2; }
 /* A quantidade numa linha só (no 360 "1.200 Diamantes" quebrava e desalinhava o botão do vizinho). */
 .gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-base); white-space: nowrap; }
 .gravura .dia-pacote > .dia-preco { align-self: end; width: 100%; margin-top: var(--espaco-grupo); padding-inline: var(--espaco-grupo); font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap; }
@@ -2218,14 +2218,14 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .dia-destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--espaco); align-items: start; }
 .gravura .dia-destaque { display: grid; gap: var(--espaco-compacto); align-content: start; padding: var(--espaco-amplo) var(--espaco-amplo); border: 2px solid var(--ouro, var(--fixo-ouro)); }
 .gravura .dia-destaque p { margin: 0; }
-.gravura .dia-selo { font: 600 var(--fs-min)/1.3 "EB Garamond", serif; letter-spacing: 0.01em; text-transform: none; color: var(--carmim, var(--fixo-carmim)); }
-.gravura .dia-titulo { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-xl); }
+.gravura .dia-selo { font: 600 var(--fs-min)/1.3 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--carmim, var(--fixo-carmim)); }
+.gravura .dia-titulo { font-family: var(--titulo); font-size: var(--fs-xl); }
 .gravura .dia-beneficios { margin: var(--espaco-minimo) 0 var(--espaco-compacto); padding-left: var(--espaco-amplo); }
 .gravura .dia-ativo { font-style: italic; color: var(--ouro, var(--fixo-ouro)); }
 
 /* Campanha em grupo (static/grupo.js) */
 .botao-discord { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); border-radius: 0.4rem;
-  background: #5865f2; color: #fff; font: 600 var(--fs-md)/1.2 "EB Garamond", Georgia, serif; text-decoration: none; }
+  background: #5865f2; color: #fff; font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
 .botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-anil); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
 .botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .botao-discord.compacto { min-height: 2.4rem; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-base); }
@@ -2245,7 +2245,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .grupo-heroi { padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete, var(--fixo-filete)); margin-bottom: var(--espaco-grupo); }
 .grupo-heroi p { margin: 0; }
 .grupo-heroi.voce { border-width: 2px; border-color: var(--ouro, var(--fixo-ouro)); }
-.grupo-heroi-nome { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-lg); }
+.grupo-heroi-nome { font-family: var(--titulo); font-size: var(--fs-lg); }
 .grupo-selo { font-size: var(--fs-min); font-style: italic; }
 .grupo-heroi.pronto .grupo-selo { color: var(--fixo-verde-musgo); font-style: normal; font-weight: 600; }
 .grupo-heroi .barra-vida { margin-top: var(--espaco-minimo); }
@@ -2301,8 +2301,8 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .hist-banner:focus-visible { outline: 3px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
 .hist-faixa { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.1rem; padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo);
   background: linear-gradient(transparent, rgb(20 12 6 / 82%) 45%); color: var(--fixo-marfim); }
-.hist-titulo { font-family: "IM Fell English SC", Georgia, serif; font-size: var(--fs-xl); line-height: 1.15; text-shadow: 0 1px 3px #000; }
-.hist-sub { font: italic var(--fs-base)/1.3 "EB Garamond", Georgia, serif; color: #ecdcb8; }
+.hist-titulo { font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; text-shadow: 0 1px 3px #000; }
+.hist-sub { font: italic var(--fs-base)/1.3 var(--texto); color: #ecdcb8; }
 .hist-seta { position: absolute; top: 0.4rem; right: 0.6rem; width: 2rem; height: 2rem; display: grid; place-items: center;
   border-radius: 50%; background: rgb(20 12 6 / 60%); color: var(--fixo-marfim); font-size: var(--fs-md); }
 .hist-corpo { padding: var(--espaco) var(--espaco-amplo) var(--espaco-amplo); display: grid; gap: var(--espaco-grupo); }
@@ -2318,15 +2318,15 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .hist-selo-icone { width: 2.2rem; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .hist-selo-nevoa-linha { opacity: 0.55; }
 .hist-selo-corpo { fill: currentColor; stroke: none; }
-.hist-selo-titulo { font: 600 var(--fs-xs)/1.1 "EB Garamond", Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
-.hist-selo-legenda { font: italic var(--fs-xs)/1.15 "EB Garamond", Georgia, serif; color: var(--sepia, var(--fixo-sepia)); overflow-wrap: anywhere; }
+.hist-selo-titulo { font: 600 var(--fs-xs)/1.1 var(--texto); letter-spacing: 0.01em; text-transform: none; }
+.hist-selo-legenda { font: italic var(--fs-xs)/1.15 var(--texto); color: var(--sepia, var(--fixo-sepia)); overflow-wrap: anywhere; }
 .hist-ato-cabeca { margin: 0; display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-grupo); align-items: baseline; }
 .hist-ato-rotulo { font-variant: small-caps; color: var(--sepia, var(--fixo-sepia)); }
 .hist-ato-selo { font-size: var(--fs-min); font-style: italic; color: var(--sepia, var(--fixo-sepia)); }
 .hist-ato[data-estado="disponivel"] .hist-ato-selo { color: var(--ouro, var(--fixo-ouro)); font-style: normal; font-weight: 600; }
 .hist-ato[data-estado="travado"] .hist-ato-texto, .hist-ato[data-estado="em_breve"] .hist-ato-texto { opacity: 0.75; } /* o selo da névoa fica nítido */
 .hist-ato-resumo { margin: var(--espaco-minimo) 0 var(--espaco-minimo); font-size: var(--fs-base); }
-.banner-nevoa { font: italic 30px "IM Fell English", Georgia, serif; fill: #4a4238; }
+.banner-nevoa { font: italic 30px var(--titulo-italico); fill: #4a4238; }
 @media (max-width: 480px) {
   .hist-ato { grid-template-columns: 1fr; }
   .hist-titulo { font-size: var(--fs-lg); }
