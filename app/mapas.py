@@ -310,6 +310,17 @@ def falta_guardada(roteiro_id: str, chave: str, progresso: dict | None = None, m
     return str(obj["faltaPendente"])
 
 
+def objetivo_guardado(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> bool:
+    """O nó do marco guarda uma descoberta (tem "pendenteRevelado") e ela ainda não saiu: até lá, além do texto
+    neutro, o Diário e o painel não mostram o lugar nem o "como" do marco (A Longa Geada: o altar, o chefe e o
+    Lume de Degelo; relato do Bambu, 23/12). Mesma régua de pendente_visivel."""
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    for obj in (dados or {}).get("objetivos") or []:
+        if obj.get("marco") == chave and obj.get("pendenteRevelado"):
+            return pendente_visivel(obj, progresso, mundo) == str(obj.get("pendente") or "")
+    return False
+
+
 def revelacao_ativa(dados: dict, progresso: dict | None = None) -> dict | None:
     """A revelação do mapa (campo "revelacao" do JSON): no momento em que o marco dela é CUMPRIDO (não pulado),
     o mapa troca de fundo (a arte com a figura revelada) e a névoa se abre na clareira declarada. Ex.: a mesa do
@@ -615,6 +626,26 @@ def _marcar_perigo(nos: list[dict], world: dict) -> None:
             ponto["perigo"] = True
 
 
+# Ponto de interesse cujo rótulo cita alguém que a narração ainda não apresentou: o ponto fica, o nome não, como a
+# névoa faz com o lugar ("Terra incógnita").
+PONTO_NEUTRO = "Algo a descobrir"
+
+
+def _gente_nos_pontos(nos: list[dict], world: dict, alvo: dict) -> None:
+    """Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena. Só quem a
+    narração já apresentou (app/engine/apresentacao.py): o narrador pode listar no <estado> quem ele não citou no texto."""
+    from app.engine.apresentacao import apresentado
+    from app.engine.objetos import local_do_npc
+
+    for npc in world.get("npcs") or []:
+        if not isinstance(npc, dict) or not npc.get("nome") or npc.get("fugiu") or not apresentado(world, npc):
+            continue
+        onde = local_do_npc(npc, world)
+        ponto = _ponto_do_local(onde, nos) if onde else alvo
+        if ponto is not None:
+            ponto["npcs"].append({"nome": str(npc["nome"]), "papel": str(npc.get("papel") or "")})
+
+
 def _legenda_da_missao(em_andamento: bool, com_nevoa: bool) -> list[dict]:
     """Na missão nada fica bloqueado: o losango tracejado é o ponto sob a névoa, e sai da legenda quando ela acaba."""
     legenda = [{"estado": "bloqueado", "rotulo": nevoa.SUBTITULO} if l["estado"] == "bloqueado" else l for l in LEGENDA]
@@ -674,16 +705,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                 # normal do turno. A cena só muda se o narrador contar a chegada (regra da Fase 0).
                 n["acao"] = {"tipo": "seguir", "id": n["id"], "texto": _texto_de_ir(n, "Sigo para")}
         _marcar_perigo(nos, world)
-        # Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena.
-        from app.engine.objetos import local_do_npc
-
-        for npc in world.get("npcs") or []:
-            if not isinstance(npc, dict) or not npc.get("nome") or npc.get("fugiu"):
-                continue
-            onde = local_do_npc(npc, world)
-            ponto = _ponto_do_local(onde, nos) if onde else alvo
-            if ponto is not None:
-                ponto["npcs"].append({"nome": str(npc["nome"]), "papel": str(npc.get("papel") or "")})
+        _gente_nos_pontos(nos, world, alvo)
         # Objetos de história largados num lugar (o que está com alguém não fica no mapa).
         for objeto in world.get("objetos") or []:
             if isinstance(objeto, dict) and objeto.get("nome") and not objeto.get("portador"):
@@ -691,6 +713,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                 if ponto is not None:
                     ponto["itens"].append(str(objeto["nome"]))
         # Pontos de interesse já vistos ou achados (app/pontos.py): nós pequenos perto do objetivo que alimentam.
+        from app.engine.apresentacao import cita_desconhecido
         from app.pontos import pontos_do_mundo
 
         estado_pdi = world.get("pontos") if isinstance(world.get("pontos"), dict) else {}
@@ -702,7 +725,8 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             base = next((n for n in nos if n["id"] == "obj-" + str(pdi.get("alimenta") or "")), alvo)
             i = por_base.get(base["id"], 0)
             por_base[base["id"]] = i + 1
-            nos.append(_no("pdi-" + pdi["id"], "ponto", pdi["rotulo"], pdi.get("onde") or "", base["x"] + (i % 3 - 1) * 38,
+            titulo = PONTO_NEUTRO if cita_desconhecido(world, pdi["rotulo"]) else pdi["rotulo"]
+            nos.append(_no("pdi-" + pdi["id"], "ponto", titulo, pdi.get("onde") or "", base["x"] + (i % 3 - 1) * 38,
                            base["y"] + 42 + (i // 3) * 30, "concluido" if est == "achado" else "pendente", "ponto",
                            rotulo_estado="Ponto de interesse achado" if est == "achado" else "Ponto de interesse visto"))
         # "Você está aqui" exatamente sobre o ponto do local atual (antes ficava 34 unidades acima).
@@ -810,7 +834,14 @@ def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
     pontos = pontos_da_missao(roteiro_id)
     dados = _dados(f"missao-{roteiro_id}") or {}
     regiao = set(_palavras(dados.get("lugar")))
-    por_ponto = {p["id"]: set(w for nome in p["nomes"] for w in _palavras(nome)) - regiao for p in pontos}
+    # Fora também a palavra que casa com a região pelo prefixo (a mesma regra de destino_declarado): "Capela de cinza"
+    # não pode atender por "Ruínas de Cinzário", nem "Casa azul do alto da ladeira" por "Ladeiras da Aquarela".
+    prefixos = {w[:5] for w in regiao if len(w) >= 5}
+
+    def _da_regiao(w: str) -> bool:
+        return w in regiao or (len(w) >= 5 and w[:5] in prefixos)
+
+    por_ponto = {p["id"]: {w for nome in p["nomes"] for w in _palavras(nome) if not _da_regiao(w)} for p in pontos}
     contagem: dict[str, int] = {}
     for palavras in por_ponto.values():
         for w in palavras:

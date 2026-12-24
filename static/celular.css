@@ -22,9 +22,9 @@
   #jogo .cena-combate:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem;
     max-height: 18dvh; margin-top: 0.3rem; padding: 0.3rem 0.6rem; }
   #jogo .cena-combate > * { margin: 0; }
-  #jogo .cena-combate .cena-inimigos { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; flex: 1 1 100%; }
+  #jogo .cena-combate .cena-inimigos { display: flex; flex-wrap: wrap; gap: 0.3rem var(--espaco-grupo); flex: 1 1 100%; }
   #jogo .cena-combate .cena-inimigo { display: grid; grid-template-columns: auto auto; align-items: center;
-    gap: 0 0.5rem; padding: 0.2rem 0.5rem; min-width: 0; }
+    gap: 0 var(--espaco-grupo); padding: 0.2rem var(--espaco-grupo); min-width: 0; }
   #jogo .cena-combate .cena-inimigo > :is(.barra-pequena, [role="meter"]) { grid-column: 1 / -1; }
   #jogo .cena-combate .cena-inimigo-nome { font-size: var(--fs-base); }
 }

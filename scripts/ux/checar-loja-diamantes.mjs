@@ -74,7 +74,7 @@ if (!token || !ficha.id) { console.error("semente falhou", ficha); process.exit(
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const resumo = {};
-for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
+for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]]) {
   const tag = `${w}x${h}`;
   const movel = w < 768;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: movel, hasTouch: movel });

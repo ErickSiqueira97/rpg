@@ -28,6 +28,7 @@ import re
 import unicodedata
 from collections.abc import Callable
 
+from app.frases import plural
 from app.engine import condicoes as cond
 from app.engine.combat import DANO_NOMES
 from app.engine.math import ATTR_NAMES
@@ -81,7 +82,7 @@ def utilidade(world: dict, efeito: dict, nome: str, atributo: str, rng, texto: s
     if efeito.get("armaDaVia"):
         rodadas, dado = int(efeito.get("rodadas") or 10), int(efeito.get("dado") or 8)
         world["armaDaVia"] = {"atributo": atributo, "dado": dado, "rodadas": rodadas, "fonte": nome}
-        return [f"{nome}: por {rodadas} rodadas, a arma corpo a corpo usa {rotulo} e o dado dela vira d{dado}."]
+        return [f"{nome}: por {plural(rodadas, 'rodada', 'rodadas')}, a arma corpo a corpo usa {rotulo} e o dado dela vira d{dado}."]
     if efeito.get("golpeCerto"):
         world["golpeCerto"] = {"atributo": atributo, "fonte": nome}
         return [f"{nome}: o próximo ataque com arma usa {rotulo}."]
@@ -508,7 +509,7 @@ def revide(inimigo: dict, cd: int, nome: str, origem: str) -> list[str]:
 def _bencao(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     dado, rodadas = int(dados.get("dado") or 4), int(dados.get("rodadas") or 10)
     world["bencao"] = {"dado": dado, "rodadas": rodadas, "fonte": nome}
-    linhas = [f"{nome}: +1d{dado} nos ataques e nas salvaguardas por {rodadas} rodadas."]
+    linhas = [f"{nome}: +1d{dado} nos ataques e nas salvaguardas por {plural(rodadas, 'rodada', 'rodadas')}."]
     chave = world.get("heroiChave")
     if chave:
         world["auxilios"] = [*(world.get("auxilios") or []),
@@ -530,14 +531,14 @@ def _marca_alvo(world: dict, dados: dict, nome: str, texto: str = "", **_kw) -> 
 
 def _halo(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     world["halo"] = {"ca": int(dados.get("ca") or 2), "rodadas": int(dados.get("rodadas") or 10), "fonte": nome}
-    return [f"{nome}: +{world['halo']['ca']} na CA por {world['halo']['rodadas']} rodadas."]
+    return [f"{nome}: +{world['halo']['ca']} na CA por {plural(world['halo']['rodadas'], 'rodada', 'rodadas')}."]
 
 
 def _coragem(world: dict, dados: dict, nome: str, mod: int = 0, **_kw) -> list[str]:
     world["coragem"] = {"rodadas": int(dados.get("rodadas") or 10), "pvTemp": max(1, mod), "fonte": nome}
     cond.remover(world, "amedrontado")
     world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), max(1, mod))
-    return [f"{nome}: sem medo por {world['coragem']['rodadas']} rodadas e {max(1, mod)} PV temporários a cada rodada."]
+    return [f"{nome}: sem medo por {plural(world['coragem']['rodadas'], 'rodada', 'rodadas')} e {max(1, mod)} PV temporários a cada rodada."]
 
 
 def _coragem_da_rodada(world: dict) -> list[str]:
@@ -549,7 +550,7 @@ def _coragem_da_rodada(world: dict) -> list[str]:
 
 def _companheiro(world: dict, dados: dict, nome: str, **_kw) -> list[str]:
     world["companheiro"] = {"rodadas": int(dados.get("rodadas") or 3), "dado": int(dados.get("dado") or 4), "fonte": nome}
-    return [f"{nome}: o bichinho fica com você por {world['companheiro']['rodadas']} rodadas (+1d4 nos seus ataques).",
+    return [f"{nome}: o bichinho fica com você por {plural(world['companheiro']['rodadas'], 'rodada', 'rodadas')} (+1d4 nos seus ataques).",
             *_companheiro_aponta(world)]
 
 

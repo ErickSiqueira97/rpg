@@ -39,7 +39,7 @@ async function clicarLancar(p) {
 }
 const semRolagemHorizontal = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
-for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
+for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 768]]) {
   const tam = `${w}×${h}`;
   const celular = w < 768;
   const { token } = await api("/api/cadastro", { usuario: "trn" + Date.now().toString(36), senha: "senha-de-teste-123", termo: true });
@@ -59,8 +59,11 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.waitForTimeout(800);
   if (celular) await p.evaluate(() => document.querySelector("#duelos-modo-treino")?.click());
   await p.waitForFunction(() => !document.querySelector("#treinar").disabled, null, { timeout: PRAZO });
-  await p.evaluate(() => document.querySelector("#treinar").click());
-  await p.waitForFunction(() => !document.querySelector("#duelo").hidden && document.querySelector("#duelo").dataset.modo === "treino", null, { timeout: PRAZO });
+  // Logo depois da carga o clique pode se perder (o herói ainda chega): se a mesa não abre, toca de novo.
+  for (let i = 0; i < 4; i++) {
+    await p.evaluate(() => document.querySelector("#treinar").click());
+    if (await p.waitForFunction(() => !document.querySelector("#duelo").hidden && document.querySelector("#duelo").dataset.modo === "treino", null, { timeout: PRAZO / 4 }).then(() => true, () => false)) break;
+  }
   // Se o instrutor ganhou a iniciativa, ele joga logo ao abrir: espera as cartas do herói aparecerem.
   await p.waitForFunction(() => document.querySelector("#duelo-atalhos .atalho:not([disabled])")?.checkVisibility(), null, { timeout: PRAZO });
   const abertura = await p.evaluate(() => ({
@@ -102,6 +105,17 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     await p.waitForFunction(() => document.querySelector("#duelo-pausar").disabled || !document.querySelector("#duelo-fim").hidden, null, { timeout: PRAZO }).catch(() => {});
     await livre();
   }
+  // No nível 1 a primeira carta pode derrubar o instrutor, e aí não há resposta a cobrar: abre outro treino e joga de novo.
+  for (let tentativa = 0; tentativa < 6 && !(await respondeu()) && await p.evaluate(() => !document.querySelector("#duelo-fim").hidden); tentativa++) {
+    await p.evaluate(() => document.querySelector("#duelo-fim-voltar").click());
+    await p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click());
+    if (celular) await p.evaluate(() => document.querySelector("#duelos-modo-treino")?.click());
+    await p.evaluate(() => document.querySelector("#treinar").click());
+    await p.waitForFunction(() => !document.querySelector("#duelo").hidden && document.querySelector("#duelo-atalhos .atalho:not([disabled])")?.checkVisibility(), null, { timeout: PRAZO });
+    await p.evaluate(() => document.querySelector("#duelo-atalhos .atalho:not([disabled])").click());
+    await p.waitForFunction(() => !document.querySelector("#duelo-pausar").disabled
+      && (!document.querySelector("#duelo-fim").hidden || !!document.querySelector("#duelo-atalhos .atalho:not([disabled])")?.checkVisibility()), null, { timeout: PRAZO });
+  }
   const depois = await lances(p);
   ok(await respondeu(), `${tam} carta do herói e, depois, o lance do instrutor na crônica (${depois.join(",")})`);
   await p.screenshot({ path: `${out}/treino-${w}x${h}-lance.png` });
@@ -122,8 +136,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
   await p.evaluate(() => document.querySelector("#duelo-reiniciar").click());
   await p.waitForSelector("dialog[open] button", { timeout: PRAZO });
   await p.evaluate(() => [...document.querySelectorAll("dialog[open] button")].find((x) => x.textContent.trim() === "Reiniciar")?.click());
+  // Na rodada 1 a meta e as cartas já estavam assim antes de reiniciar: espera também a crônica limpa (a asserção decide).
   await p.waitForFunction(() => document.querySelector("#duelo-meta").textContent.includes("rodada 1")
-    && document.querySelector("#duelo-atalhos .atalho:not([disabled])")?.checkVisibility(), null, { timeout: PRAZO });
+    && ![...document.querySelectorAll("#duelo-log .lance")].some((l) => l.dataset.autor === "voce")
+    && document.querySelector("#duelo-atalhos .atalho:not([disabled])")?.checkVisibility(), null, { timeout: PRAZO }).catch(() => {});
   const reiniciado = await p.evaluate(() => [...document.querySelectorAll("#duelo-log .lance")].filter((l) => l.dataset.autor === "voce").length);
   ok(golpesAntes > 0 && reiniciado === 0, `${tam} reiniciar volta a crônica ao começo (golpes do herói: ${golpesAntes} → ${reiniciado})`);
 

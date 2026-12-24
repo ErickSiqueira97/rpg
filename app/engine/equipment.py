@@ -356,7 +356,7 @@ CONJUNTOS: dict[str, Any] = {
         },
     },
     "vigilia_limiar": {"id": "vigilia_limiar", "pensadoPara": ["sombra", "cacador"], "nome": "Vigília do Limiar", "raridade": "raro",
-                       "descricao": "Peças das caçadas nas dungeons do Rasgo: para quem abre portas que não deviam existir.",
+                       "descricao": "Peças das caçadas nas masmorras do Rasgo: para quem abre portas que não deviam existir.",
                        "bonus": {2: [_per("investigacao")], 4: [_vant("percepcao")], 5: [{"tipo": "ca", "bonus": 1}]}},
     "passo_velado": {"id": "passo_velado", "pensadoPara": ["sombra"], "nome": "Passo Velado", "raridade": "incomum",
                      "descricao": "Roupas de quem entra sem bater e sai sem ser visto.",

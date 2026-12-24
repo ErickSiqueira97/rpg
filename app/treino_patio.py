@@ -220,7 +220,7 @@ class TreinoService:
             "lutadores": [_lutador(heroi, mundos["0"], 0, voce=True), _lutador(instrutor, mundos["1"], 1, voce=False)],
             "ultimaRolagem": estado.get("ultimaRolagem"), "mensagens": list(estado.get("mensagens") or []),
             "fim": FRASE_FIM.get(row["resultado"] or "") if not aberta else None,
-            "semRecompensa": "Treino não dá XP, Fragmento, Respeito nem moeda, e não gasta item nem turno de IA.",
+            "semRecompensa": "Treino não dá XP, Fragmento, Respeito nem moeda, e não gasta item nem turno com narrador.",
         }
 
     def atual(self, user) -> dict | None:

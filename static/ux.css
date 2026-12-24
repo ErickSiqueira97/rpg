@@ -740,6 +740,8 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   body:has(#auth:not([hidden])) > footer { padding-bottom: 1rem; }
 }
 /* Rodapé SRD: um link "Licença SRD" que abre o crédito completo, em vez de 3 linhas em toda tela. */
+/* A Loja integrada já apresenta estes mesmos créditos no fim da vitrine. */
+body:has(#lobby > #loja-dialog[open][data-modo="tela"]) > footer > .credito-srd-dobra { display: none; }
 footer .credito-srd-dobra { margin: 1rem 0 0.4rem; }
 /* A mesma dobra dentro da Loja e do Bestiário (SRD 5.2.1, Etapa 0): os diálogos cobrem o rodapé da página. */
 .credito-srd-local { margin: 1rem 0 0.2rem; }
@@ -1577,8 +1579,7 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 #duelo .placar-retrato .retrato { width: 100%; height: 100%; margin: 0; }
 #duelo .placar-retrato :is(img, svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
 #duelo .placar-lado[data-vez="true"] .placar-retrato { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 40%, transparent); }
-/* Loja: "?" redondo ao lado de cada saldo; a explicação abre uma vez só, sob o cabeçalho (R9). */
-dialog.loja .loja-moeda-chip { display: inline-flex; align-items: center; gap: 0.3rem; }
+/* Loja: "?" redondo de cada moeda no cabeçalho; a explicação abre uma vez só, sob o cabeçalho (R9). O saldo mora só no topo. */
 dialog.loja .loja-moeda-ajuda { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; min-height: 1.75rem; margin: 0; padding: 0;
   border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); box-shadow: none; color: var(--tinta-suave);
   font: 600 var(--fs-base)/1 var(--texto); position: relative; }
@@ -2159,9 +2160,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #duelo[data-modo="treino"] #duelo-acao > label, #duelo[data-modo="treino"] #duelo-texto,
 #duelo[data-modo="treino"] #duelo-dica, #duelo[data-modo="treino"] #duelo-acao .acao-botoes,
 #duelo[data-modo="treino"] #duelo-atalhos-rotulo span, #duelo[data-modo="treino"] #duelo-ficha { display: none; }
-/* "Chamar amigos" (Heróis, ninguém online): uma frase e o botão embaixo. */
-#lobby .herois-amigos .herois-amigos-vazio { display: grid; justify-items: start; gap: 0.4rem; }
-:is(body, #_ #_ #_) #lobby .herois-amigos .herois-amigos-vazio .botao-contorno { padding: 0 1rem; }
 
 /* Cartões por rank (B2, B6): moldura na cor do rank e selo em losango. "Disponível" é o padrão e não tem selo. */
 #lobby .carta-carrossel { --rank-cor: var(--rank-e); }
@@ -2249,7 +2247,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   /* Cartão escolhido com brilho dourado. */
   #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
   /* Recompensa: o chip brilha quando o número sobe. */
-  .moeda-saldo[data-brilho], .hud-chip[data-brilho], .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
+  .moeda-saldo[data-brilho], .hud-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
   .hud-xp > span { transition: width 600ms ease-out; }
   /* Sininho do evento no ar (fase-eventos-sininho): pulsa só para quem aceita movimento. */
   body > .barra-superior .avisos.com-evento .avisos-icone { animation: sino-pulsa 1.8s ease-in-out infinite; transform-origin: 50% 0; }
@@ -2781,8 +2779,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #lobby .convite-amigo > input { min-width: 0; width: 100%; min-height: var(--botao-altura); margin: 0; text-overflow: ellipsis; }
 #lobby .convite-amigo > .botao-contorno { margin: 0; white-space: nowrap; }
 #lobby .herois-fila > .herois-amigos { padding: 0.75rem 0.9rem; }
-#lobby .herois-amigos-vazio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-grupo); margin: 0; }
-#lobby .herois-amigos-vazio .botao-contorno { margin: 0; }
 
 /* Cartão do herói: um cartão por vez no celular, sem perder nada (classe, nível, vida e XP com as barras). */
 @media (max-width: 40rem) {
@@ -2916,4 +2912,42 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   #loja-dialog[data-modo="tela"] .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
     z-index: 39; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom));
   }
+}
+
+/* Tablet (item 20 do Samuel; docs/fases/fase-tablet.md): entre o celular (≤ 40rem) e o computador. Só estouro, corte
+   e toque, com as peças que já existem. Nada aqui vale no celular em pé nem no computador de 1120 px para cima. */
+/* Em pé: "Loja" caía sozinha numa segunda linha da navegação e as 7 abas da Loja ("Equipamentos" primeiro) vazavam
+   da própria pílula, porque dividiam a largura por igual. */
+@media (min-width: 40.01rem) and (max-width: 59.99rem) {
+  #lobby .lobby-abas [role="tab"] { gap: 0.35rem; padding-inline: 0.5rem; }
+}
+@media (min-width: 40.01rem) and (max-width: 63.99rem) {
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; gap: 0.25rem; padding-inline: 0.3rem; }
+}
+/* Em pé, no combate: a narração guardava 45% da altura, a coluna da cena passava da tela e rolava, e o objetivo e as
+   abas (Mapa, Missão, Mochila...) saíam de vista com a narração meio vazia. Na tela alta ela cede. */
+@media (min-width: 40.01rem) and (max-width: 59.99rem) and (min-height: 48rem) {
+  #jogo .log-moldura { min-height: 28dvh; }
+}
+/* Deitado: as 4 abas do painel da missão cabem numa linha ("Diário" caía para a segunda). */
+@media (min-width: 60rem) and (max-width: 69.99rem) {
+  #jogo .coluna-painel [role="tablist"] { gap: 0; flex-wrap: nowrap; }
+  #jogo .coluna-painel [role="tab"] { flex: 1 1 auto; padding-inline: 0.3rem; }
+}
+/* Em pé, o mapa em tela cheia dividia a largura com o painel e ficava com um terço da tela: a carta em cima e o
+   painel embaixo, como no celular. */
+@media (orientation: portrait) and (min-width: 40.01rem) and (max-width: 64rem) {
+  .mp-tela-corpo .mp-arranjo { grid-template-columns: minmax(0, 1fr); }
+}
+/* Toque: a régua dos 44 px (ux.css) valia só até 40rem; no tablet ela segue o dedo, não a largura.
+   A altura deixa de fora o celular deitado, que tem o arranjo dele (arvore.css, max-height 32rem). */
+@media (pointer: coarse) and (min-width: 40.01rem) and (min-height: 32.01rem) {
+  .gravura details > summary, #jogo details > summary, dialog details > summary { min-height: var(--toque); display: flex; align-items: center; }
+  .gravura .chip-escolha, .aparencia-painel .chip-escolha { min-width: var(--toque); justify-content: center; }
+  .gravura :is(.loja-runas, .inventario) .inv-filtro { min-height: var(--toque); }
+  [data-arvore-cheia] .arvore .arv-galhos .arv-chip { min-height: var(--toque); }
+  /* "Entrar na fila" e "Ver painel de rankings" ficavam colados: o dedo pegava o vizinho. */
+  #lobby #ranqueada-painel { margin-top: var(--espaco-grupo); }
+  /* Selo do conjunto na grade da Loja: quebra a linha em vez de virar "Brigada do Fo…". */
+  .gravura .loja-celula .loja-selo-conjunto { white-space: normal; }
 }

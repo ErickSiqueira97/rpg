@@ -273,14 +273,11 @@ function cartao(op, encaixe, dados, ctx) {
 // ritmo(): ritmo da rolagem do perfil ("normal" | "rapido"), para a prévia tocar igual ao jogo.
 // som(): { volume, mudo } do perfil; aoMudarSom(mudança): salva no perfil.
 export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, aoMudarSom }) {
-  const saldo = raiz.querySelector("#loja-saldo");
   const filtros = raiz.querySelector("#mesa-filtros");
   const grade = raiz.querySelector("#mesa-encaixes");
   const caixaPrevia = raiz.querySelector("#mesa-previa");
 
   const desenhar = (dados) => {
-    if (window.rpgPreencherSaldo) window.rpgPreencherSaldo(saldo, dados.diamantes, "Diamantes");
-    else saldo.textContent = dados.diamantes + " Diamantes";
     if (window.rpgHudDiamantes) window.rpgHudDiamantes(dados.diamantes);
     aoMudar && aoMudar(dados.emUso);
     const abas = [...dados.encaixes, ...(dados.conjuntos && dados.conjuntos.length ? [{ id: "conjuntos", nome: "Conjuntos" }] : [])];

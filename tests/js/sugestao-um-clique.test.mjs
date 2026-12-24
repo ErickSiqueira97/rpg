@@ -122,15 +122,25 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
   atualizarAtalhos({ npcs: [{ nome: "Guardião do Farol", presente: true }] });
   const botoes = caixa.querySelectorAll(".atalho");
   const falar = botoes.find((b) => b.atributos["aria-label"] === "Falar com Guardião do Farol");
+  // Auditoria de UX (A13): a ideia genérica "Observar a cena" não aparece mais em toda cena.
   const observar = botoes.find((b) => b.atributos["aria-label"] === "Observar a cena");
-  assert.ok(falar && observar);
+  assert.ok(falar && !observar);
 
   await falar.clicar();
-  await observar.clicar();
-  assert.deepEqual(enviados, [
-    { texto: "Falo com Guardião do Farol." },
-    { texto: "Observo o lugar com atenção, procurando o que pode me ajudar." },
-  ]);
+  assert.deepEqual(enviados, [{ texto: "Falo com Guardião do Farol." }]);
+
+  // Com as ideias da cena do servidor (ideiasDaCena), são elas que viram chips; um toque envia o texto.
+  caixa.querySelector(".atalhos-lista").replaceChildren();
+  atualizarAtalhos({ ideiasDaCena: [{ rotulo: "Examinar o poste riscado", nota: "o Mestre decide se há teste",
+    texto: "Examino o poste riscado de perto." }] });
+  const examinar = caixa.querySelectorAll(".atalho").find((b) => b.atributos["aria-label"] === "Examinar o poste riscado");
+  assert.ok(examinar);
+  await examinar.clicar();
+  assert.deepEqual(enviados.at(-1), { texto: "Examino o poste riscado de perto." });
+  // Sem contexto: nenhuma ideia genérica.
+  caixa.querySelector(".atalhos-lista").replaceChildren();
+  atualizarAtalhos({ ideiasDaCena: [] });
+  assert.equal(caixa.querySelectorAll(".atalho").length, 0);
   assert.equal(campo.value, "rascunho livre", "campo livre permanece intacto");
 
   // Quando o envio está ocupado, as sugestões novas nascem desabilitadas.
@@ -140,6 +150,30 @@ test("solo: sugestão envia na hora pelo envioDeAcao sem mexer no campo de texto
   assert.ok(botoesOcupados.every((b) => b.disabled));
   await botoesOcupados[0].clicar();
   assert.equal(enviados.length, 2, "botão desabilitado não envia");
+
+  // Relato do Rizzo (23/12): presente para o motor, mas nunca citado na narração, não vira sugestão.
+  ocupado = false;
+  const rotulos = () => caixa.querySelectorAll(".atalho").map((b) => b.atributos["aria-label"]);
+  const gerlo = { nome: "Gerlo Cardo, o lenhador-guia", presente: true, apresentado: false };
+  atualizarAtalhos({ npcs: [gerlo] });
+  assert.ok(!rotulos().some((r) => r.includes("Gerlo")), rotulos().join(" | "));
+  atualizarAtalhos({ npcs: [gerlo, { nome: "Maíra", presente: true, apresentado: true }] });
+  assert.ok(rotulos().includes("Falar com Maíra"), "o desconhecido não tapa quem já foi apresentado");
+  atualizarAtalhos({ npcs: [{ ...gerlo, apresentado: true }] });
+  assert.ok(rotulos().includes("Falar com Gerlo Cardo, o lenhador-guia"));
+});
+
+test("grupo: NPC que a narração não apresentou não vira sugestão nem entra no Diário da mesa", () => {
+  const gf = ler("static/grupo-ferramentas.js");
+  const fnIdeias = extrairFuncao(gf, "export function ideiasDaCena(mundo)").replace("export ", "");
+  const fnDiario = extrairFuncao(gf, "function diarioDaMesa(mundo)");
+  const { ideiasDaCena, diarioDaMesa } = new Function("window", `${fnIdeias}\n${fnDiario}\nreturn { ideiasDaCena, diarioDaMesa };`)({});
+  const npc = { nome: "Dona Ilda", presente: true, apresentado: false };
+  const rotulos = (mundo) => ideiasDaCena(mundo).map((i) => i.rotulo);
+  assert.ok(!rotulos({ npcs: [npc] }).includes("Falar com Dona Ilda"));
+  assert.deepEqual(diarioDaMesa({ npcs: [npc] }).pessoas, []);
+  assert.deepEqual(diarioDaMesa({ npcs: [{ ...npc, recorrente: true }] }).pessoas, ["Dona Ilda"]);
+  assert.ok(rotulos({ npcs: [{ ...npc, apresentado: true }] }).includes("Falar com Dona Ilda"));
 });
 
 test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto narra/limite/enviando", async () => {
@@ -205,7 +239,7 @@ test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto
   });
   const btNarrando = caixa.querySelectorAll(".atalho");
   const btVoto = btNarrando.find((b) => b.atributos["aria-label"] === "Votar na decisão");
-  const btAcao = btNarrando.find((b) => b.atributos["aria-label"] === "Observar a cena");
+  const btAcao = btNarrando.find((b) => b.atributos["aria-label"] === "Falar com Dona Ilda");
   assert.equal(btVoto.disabled, false);
   assert.equal(btAcao.disabled, true);
   assert.equal(btAcao.title, "O mestre está narrando.");
@@ -218,8 +252,10 @@ test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto
     estado: "ativo",
     narrando: false,
     minhaAcao: { pronto: false },
-    meuMundo: { vida: 10, npcs: [] },
+    // A13: sem NPC na cena não há ideia nenhuma; com Dona Ilda, o chip existe e fica desabilitado.
+    meuMundo: { vida: 10, npcs: [{ nome: "Dona Ilda", presente: true }] },
   });
+  assert.ok(caixa.querySelectorAll(".atalho").length > 0);
   assert.ok(caixa.querySelectorAll(".atalho").every((b) => b.disabled));
 
   // Limite de IA: desabilita sugestões com a mensagem do servidor.
@@ -229,7 +265,7 @@ test("grupo: sugestão envia na hora via enviarAcao e fica desabilitada enquanto
     narrando: false,
     limiteIa: { mensagem: "Turnos esgotados hoje." },
     minhaAcao: { pronto: false },
-    meuMundo: { vida: 10, npcs: [] },
+    meuMundo: { vida: 10, npcs: [{ nome: "Dona Ilda", presente: true }] },
   });
   const btLimite = caixa.querySelectorAll(".atalho")[0];
   assert.equal(btLimite.disabled, true);

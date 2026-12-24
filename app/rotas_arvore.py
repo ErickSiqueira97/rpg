@@ -22,6 +22,7 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.engine import habilidades
 from app.rotas_comum import _body, _erro, _missao_ativa, _user
 from app.wallet import WalletError, chave_unica
 
@@ -100,7 +101,16 @@ def payload_arvore(c, user_id: str, character_id: str, alvo: str | None = None) 
 
     character = c.store.get_character(user_id, character_id)
     runas = c.store.wallet_balance("personagem", character_id, "runas", c.clock())
-    return estado_arvore(character.sheet or {}, character.attributes, runas, alvo)
+    sheet = character.sheet or {}
+    estado = estado_arvore(sheet, character.attributes, runas, alvo)
+    # O centro da teia é o retrato do herói (QA do Erick, 22/12): a mesma foto do topo da ficha — o envio dele, a
+    # gravura da raça ou, sem nenhuma, a inicial do nome (static/retrato.js decide, como no topo).
+    estado["heroi"] = {"nome": character.name, "retrato": sheet.get("retrato"),
+                       "racaId": str(sheet.get("racaId") or ""), "corpo": str(sheet.get("corpo") or "")}
+    # Os dons do herói (item 9 do QA, 22/12): as habilidades sem PE (classe, subclasse, nível, kit) ficam à vista em
+    # volta da foto, só leitura — nome, origem, o que faz e como usar. Não viram nó: o motor delas não muda.
+    estado["dons"] = habilidades.publicas(sheet)
+    return estado
 
 
 def _rota_estado(app, c) -> None:

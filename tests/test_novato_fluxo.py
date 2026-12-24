@@ -288,7 +288,7 @@ def test_textos_e_botoes_do_novato():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     css = (STATIC / "gravura.css").read_text(encoding="utf-8")
     # UX5-02 (R5): o Feedback mora uma vez só, no menu da conta (o "Enviar feedback" da Aparência saiu).
-    assert ">Relatar<" not in html and 'aria-label="Enviar feedback"' in html and 'id="abrir-feedback-menu"' not in html
+    assert ">Relatar<" not in html and 'aria-label="Fale com a gente"' in html and 'id="abrir-feedback-menu"' not in html
     assert "Enter envia · Shift+Enter quebra a linha." in html and "Enter age" not in html
     assert "#jogo .acao-dica-teclas { display: none; }" in css
     # UX-1: navegação igual no saguão e na missão; o Feedback volta ao topo da missão (antes ficava só no menu).
@@ -351,7 +351,7 @@ def test_textos_do_primeiro_contato():
     assert "narrador de IA" not in html.split('class="auth-pitch"')[1].split("</p>")[0]
     assert "Opcional, mas deixa o narrador mais fiel ao seu herói." in html
     assert html.count("data-conta-letras") == 3 and '"/" + campo.maxLength + " caracteres"' in js
-    for dica in ("Escreva o que você faz ou toque numa sugestão.", "Se houver risco, o motor decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.", "O resultado muda a história."):
+    for dica in ("Escreva o que você faz ou toque numa sugestão.", "Se houver risco, o Mestre decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.", "O resultado muda a história."):
         assert dica in html
     assert "dicasPrimeiroTurnoVistas: true" in js
 
