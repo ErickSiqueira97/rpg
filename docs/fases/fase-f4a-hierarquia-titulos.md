@@ -52,4 +52,4 @@ topo da missão sai quando o HUD monta. Se um dia um deles aparecer, a régua pa
       de qualquer asserção); `checar-duelos` 114 OK; `checar-duelo-ao-vivo` verde; stylelint de tokens no
       `gravura.css` 1013 avisos antes e 1013 depois, mesmo conjunto, zero erro de sintaxe. Prints em
       `docs/ux/capturas/f4a-hierarquia/`.
-- [ ] 6. Testes Python da vizinhança, RESUMO.md.
+- [x] 6. Testes Python da vizinhança (76 arquivos): 903 passaram. RESUMO.md escrito. Fase fechada.
