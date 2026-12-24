@@ -18,8 +18,10 @@ Branch: `caju/f3-styles` (base `main` 23311e71). Sem push e sem PR: a mesa publi
 ## Checkpoint
 
 - [x] Passo 1 — inventário: 63 avisos do stylelint (`saida/stylelint.json`) conferidos contra as linhas atuais (iguais).
-- [ ] Passo 2 — estilos computados "antes".
-- [ ] Passo 3 — migração + pins.
+- [x] Passo 2 — medidor `tmp-testes/f3styles/medir.mjs` (servidor falso na porta 8813; a 8765 é de outra sessão).
+  Mesma página e mesmo estado: mede com o CSS de antes, troca o `<link>` no mesmo lugar da cascata pelo de depois,
+  mede de novo e compara ali. Controle negativo (`body` 1rem → 1.01rem) acusou diferença em todas as telas.
+- [x] Passo 3 — migração `d5171dff` (13 linhas) + pins `5330102e` (`styles.css?v=11` → `?v=12` nos 5 HTMLs).
 - [ ] Passo 4 — estilos computados "depois" e comparação.
 - [ ] Passo 5 — checar-ci.mjs, pytest focado, ruff, catraca.
 - [ ] Passo 6 — `RESUMO.md` (migrados, preservados com motivo, provas, divergências).
