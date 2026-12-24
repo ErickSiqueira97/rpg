@@ -1563,10 +1563,10 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .linha-item .item-aviso::before { content: "✕ "; font-style: normal; }
 
 /* E4b: progresso de conjunto (bônus ativo com estrela e texto; inativo em sépia). */
-.conjuntos .conjunto { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--filete); border-left: 1px solid var(--ouro); }
+.conjuntos .conjunto { margin: var(--espaco) 0 0; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 1px solid var(--ouro); }
 .conjuntos .conjunto-titulo { margin: 0; font: 400 var(--fs-lg)/1.3 var(--titulo); color: var(--tinta); }
-.conjuntos ul { margin: 0.3rem 0 0; padding: 0; list-style: none; }
-.conjuntos li { padding: 0.15rem 0; font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); border: 0; }
+.conjuntos ul { margin: var(--espaco-minimo) 0 0; padding: 0; list-style: none; }
+.conjuntos li { padding: var(--espaco-minimo) 0; font: italic var(--fs-base)/1.4 var(--titulo-italico); color: var(--tinta-suave); border: 0; }
 .conjuntos li[data-ativo="true"] { color: var(--tinta); }
 .conjuntos li[data-ativo="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-style: normal; }
 
