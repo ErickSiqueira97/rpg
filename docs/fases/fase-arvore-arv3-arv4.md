@@ -43,8 +43,9 @@ no PR #484. Esta frente mexe só no texto que o servidor monta: `app/arvore.py` 
       em 4 Vias; os 26 efeitos gerados; motivo de outra Via curto; GET Árvore + GET técnicas + recusa do aprender. `e0b9512d`
 - [x] 5. Testes velhos: `test_arvore_tela.py:392` passa a conferir a frase inteira (mais forte que o `startswith`);
       fixture do `tests/js/tecnicas-hub.test.mjs` no formato novo (13/13 verdes). `e0b9512d`
-- [ ] 6. Verificação local: ruff ok, catraca ok, testes novos 6/6; vizinhança rodando por arquivo. RESUMO.md.
+- [x] 6. Verificação local: ruff ok, catraca ok, testes novos 6/6, vizinhança (16 arquivos) verde depois de apertar
+      3 testes do `test_arvore_pr3.py` para a frase nova inteira (`84085234`). Mapa marcado. RESUMO.md escrito.
 
 ## Checkpoint
 
-Passos 1–5 feitos. Falta: resultado da vizinhança (log em `../tmp-testes/arv34-vizinhanca.log`) e RESUMO.md.
+Frente concluída localmente. Falta só a mesa publicar (push + PR) e o CI 16/16.

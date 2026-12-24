@@ -1,56 +1,74 @@
-# RESUMO — Árvore ARV1 + ARV2 (frente F6 do plano anti-cara-de-IA)
+# RESUMO — Árvore ARV3 + ARV4 (F6 da refatoração "sem cara de IA")
 
-Branch `caju/arvore-arv1-arv2`, base `main` `16c02097`. Sem push e sem PR (a mesa publica). Documento da fase
-(checkpoint e divergências): `docs/fases/fase-arvore-arv1-arv2.md`. Arquivo mudado: só `static/arvore.css`.
+Branch local `caju/arvore-arv3-arv4` (worktree `rpg-arv34-conta3`), saída de `2fbb217c` (main).
+**Sem push e sem PR**: a mesa publica. Checkpoint da fase: `docs/fases/fase-arvore-arv3-arv4.md`.
+Base: `~/workspace/proactivity/refatoracao-sem-cara-de-ia-23-12/relatorio-arvore.md` e `plano.md` (seção F6).
+ARV1+ARV2 estão no PR #484. Esta frente mexe só no texto que o servidor monta. Nenhum `.css` e nenhum `static/*.js` mudou.
 
-## O que mudou
+## Commits
 
-### ARV1: nome dos Dons invisível (`f853d4ed`)
+| Commit | O quê |
+|---|---|
+| `8efd75f9` | Documento da fase |
+| `9df454c3` | Atributo e tipo de dano pelo rótulo, camada sem travessão na frase, motivo de outra Via curto |
+| `e0b9512d` | Teste de API novo, testes antigos no texto novo, item marcado no mapa |
+| `ae66aa39` | Checkpoint do documento da fase |
+| `84085234` | Testes do PR3 conferem a frase nova inteira |
 
-- **Causa:** `#lobby [role="tabpanel"] h4` (`gravura.css:738`, 1-1-1) vencia `.arvore .arv-dom-item h4` (0-2-1). O nome
-  saía em `rgb(78,54,32)`, tinta sobre o pergaminho escuro.
-- **Conserto:** a regra passa a ser `.arvore .arv-dom-item h4, #lobby .arvore .arv-dom-item h4` e define a fonte
-  inteira (peso 400, entrelinha 1.2, sem espaçamento nem caixa), para o nome sair igual no herói e na missão.
-- **`p.arv-carta-meta`:** `color-mix` com 40% da Via (era 55%) e o resto em `--fixo-areia`. A cor de Via não muda.
+## O que mudou (antes → depois)
 
-### ARV2: acento do "Árvore" cortado (`709f446e`)
+**ARV3, atributo pelo id** (`app/arvore.py`, `falta_atributo`, 40 faltas):
+"A camada III — Maestria inicial pede forca 12; você tem 8." →
+"A camada III (Maestria inicial) pede Força 12; você tem 8." O rótulo vem de `app.engine.math.ATTR_NAMES`.
 
-- **Causa:** `overflow: hidden` (para a reticência) recorta na caixa do texto, e o acento da IM Fell passa da
-  entrelinha.
-- **Conserto:** `padding-block: 0.3em` no `.arv-titulo`. O acento fica dentro da caixa, a reticência continua e a
-  faixa segue com a altura do toque (48,8 px antes e depois, nas 5 vistas). No celular em pé o título fica escondido
-  (só para leitor de tela) e zera o padding, para voltar a ter 1 px.
+**ARV3, tipo de dano pelo id** (`app/techniques.py`, `publica`, 26 efeitos gerados):
+"3d6 + mod de dano trovao (ataque contra a CA)" → "dano de trovão: 3d6 + mod (ataque contra a CA)".
+O rótulo vem de `app.engine.combat.DANO_NOMES`. O tipo que é substantivo leva "de" (fogo, frio, trovão, energia,
+veneno, ácido). O que é adjetivo vem colado: "dano necrótico", "dano cortante", "dano elétrico". O "mod" e o "CA"
+ficam como estão, porque a tradução deles é a ARV5 (decisão do Erick aprovada, frente própria).
 
-## Medidas (contraste pelo pixel: cor computada × mediana do fundo com o texto apagado)
+**ARV4, camada com travessão na frase:** um helper só, `arvore.camada_na_frase(camada, artigo)`, devolve
+"a camada III (Maestria inicial)". Ele é usado pelos dois motivos que citam camada. O `CAMADAS` com travessão continua
+só como rótulo de título (`camadaNome`, DECISÃO 6).
 
-| Vista | `h4` Dons antes | `h4` Dons depois | pior `arv-carta-meta` antes | depois | título |
-|---|---|---|---|---|---|
-| 360×640 | 1,06–1,14 | 5,58–5,69 | 4,50 (Aura) | 5,20 | escondido (em pé) |
-| 412×892 | 1,06–1,07 | 5,58–5,61 | 4,56 (Aura) | 5,28 | escondido (em pé) |
-| 1366×768 | 1,01–1,08 | 5,26–5,69 | **4,24** (Aura), 4,29 (Sangue), 4,46 (Engenho) | 4,90 | "Arvore" → "Árvore" |
-| 640×360 | 1,04–1,05 | 5,75–7,24 | 4,56 (Aura) | 5,28 | "Arvore" → "Árvore" |
-| 892×412 | 1,07–1,18 | 5,55–5,86 | 4,50 (Aura) | 5,20 | "Arvore" → "Árvore" |
+**ARV4, motivo de outra Via** (52 nós): "Fora da sua Via não se vai mais fundo do que dentro: a sua técnica mais funda
+é da camada III — Maestria inicial." → "Fora da sua Via, o limite é a camada III (Maestria inicial), a mais funda que
+você acendeu na sua." Antes, o herói sem técnica própria acesa recebia "camada nenhuma". Agora recebe
+"Técnica de outra Via: antes, acenda uma técnica da sua."
 
-A meta foi medida numa carta de cada Via (as 10 e Qualquer Via), nas 5 vistas.
+## Divergência do plano (para o corpo do PR)
+
+"Deduplicar o motivo": o `motivo` do nó travado é igual a `faltas[0].texto` em 134 nós. Mas isso é contrato testado
+(`tests/test_arvore_tela.py:133`: o motivo é o que `aprender_no` diria), e a carta não exibe `motivo` para nó travado.
+O `arvore.js` só exibe `motivo` em suspenso/concedida. Na tela, o motivo já aparece uma vez, em "O que falta". A
+deduplicação ficou na composição (um helper monta a camada na frase) e no tamanho (frase curta). O contrato não mudou.
 
 ## Provas
 
-- Checadores (servidor falso, `DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite`, sementes do `semear_arvore.py`):
-  `checar-arvore.mjs`, `checar-arvore-responsiva.mjs` e `checar-arvore-centro.mjs`: "Tudo certo".
-  `checar-arvore-sem-via.mjs` passou "Tudo certo" em 2 de 5 rodadas. A falha é intermitente e também acontece na base
-  (1 de 3): às vezes a aba Técnicas é desmarcada antes da medida. Detalhe nas divergências do doc da fase.
-- `pytest tests/test_arvore*.py tests/test_mesa_entrega.py`: 207 passaram. `tests/test_arte.py` e
-  `tests/test_saldo_moeda.py` (que leem CSS): 10 passaram.
-- `ruff check .`: ok. `python scripts/catraca.py`: saída 0.
-- Prints de antes e depois, fora do repo: `~/workspace/orquestracao-claude/tmp-testes/arv-f6/{antes,depois}/`
-  (`*-01-teia`, `*-01b-titulo` recorte do título, `*-02-carta-*`, `*-05-dons`, e `medidas.json`), nas vistas 360×640,
-  412×892, 1366×768, 640×360 e 892×412. O script é `tmp-testes/arv-f6/medir.mjs`.
+- `tests/test_arvore_textos_sem_id.py` (novo, 6 testes, verdes):
+  - a régua pega os textos velhos medidos pela auditoria (ids crus, "dano fogo", camada com travessão);
+  - todo portão de atributo de todo nó, em 4 Vias, usa o rótulo e a camada entre parênteses (Força, Essência,
+    Percepção e Intelecto aparecem);
+  - os 26 efeitos gerados e todos os efeitos das técnicas ficam sem defeito;
+  - o motivo de outra Via cita a camada uma vez e tem no máximo 100 caracteres;
+  - **API:** GET `/arvore` (209 nós, com faltas `dip` e `atributo` presentes), GET `/tecnicas` e a recusa do POST
+    `/arvore/aprender`. Nenhum texto lido pelo jogador (`texto`, `motivo`, `efeito`, `mensagem`, `requisito`, `linhas`)
+    tem defeito;
+  - a carta e a recusa do motor saem da mesma função.
+- Testes antigos atualizados para a frase nova, todos mais estritos (frase inteira no lugar de um trecho):
+  `test_arvore_tela.py:392`, e `test_arvore_pr3.py`: `test_portao_de_atributo_permanente`,
+  `test_dip_nunca_mais_fundo_fora_do_que_dentro` e `test_dip_nao_conta_concessao_nem_universal_para_a_profundidade`.
+  O exemplo de dados de `tests/js/tecnicas-hub.test.mjs` foi para o formato novo.
+- Vizinhança rodada por arquivo, todos verdes: test_arvore_tela 25, test_arvore 37, test_tecnicas 7, test_hub_tecnicas 10,
+  test_arvore_pr2 56, test_arvore_pr3 39, test_arvore_pr5 11, test_arvore_pr6 11, test_arvore_respec 18,
+  test_arvore_cor_sangue 3, test_bug05_tecnicas 6, test_fase1d_catalogo_tecnicas 4, test_fase1d_tecnicas_inspiracao 6,
+  test_herois_tecnicas_redesenho 6, test_tecnicas_circulos_altos 5, test_tecnicas_desktop 4.
+  JS: `node --test tests/js/tecnicas-hub.test.mjs` 13/13.
+- `ruff check .` sem erros. `python scripts/catraca.py` passou ("54 funções acima de 12; mypy no motor: 0 erros").
+- A suíte completa não rodou local (regra da casa: só no CI).
 
-## Ajuste da mesa no PR #484 (23/12, pós-revisão do Duet)
+## Fora do escopo (achados de passagem, para outra frente)
 
-- A revisão apontou o pior caso da meta como 4,29:1 (Sangue, 1366x768). A mesa RE-MEDIU com o mesmo roteiro
-  (`tmp-testes/arv-f6/medir.mjs`, servidor falso na branch): a 40% o pior caso é **4,90:1 (Aura, 1366x768)** e
-  Sangue marca 4,95:1 — o 4,29 era o valor de ANTES da correção (tabela acima). Medidas em `/tmp/med-40/`.
-- Mesmo assim, a pedido da revisão, a mistura desceu mais um passo: **40% → 35%** da Via em `.arv-carta-meta`.
-  Re-medido nas 5 vistas (`/tmp/med-35/`): pior caso **5,14:1 (Aura, 1366x768)**, Sangue 5,18:1, Engenho 5,32:1;
-  nas demais vistas o pior é 5,46:1. Todas as Vias acima do AA (4,5:1) com margem.
+- `app/catalog.py:382` também mostra o tipo de dano pelo id ("Dano: {item['dano']}"), mas não é texto da Árvore.
+- A rolagem do hub de técnicas no front monta "3d6 +3 de dano frio" (`tests/js/tecnicas-hub.test.mjs:71`). É texto do
+  cliente, sem "de" no tipo substantivo. Fica para a frente do `static/`.
