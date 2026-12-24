@@ -2668,21 +2668,21 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    Celular: as três abas numa linha no topo do painel. Computador: abas em coluna à esquerda e a parte escolhida
    à direita, num painel mais largo. Os ids de sempre continuam (tinta, mesa-qualidade, voz-ajustes...).
    ===================================================================== */
-.aparencia-painel { align-content: start; gap: 0.75rem; }
-.aparencia-painel .aparencia-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; padding: 0.2rem; border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: 999px; }
+.aparencia-painel { align-content: start; gap: var(--espaco); }
+.aparencia-painel .aparencia-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-minimo); padding: var(--espaco-minimo); border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: 999px; }
 .aparencia-painel .aparencia-abas [role="tab"] {
-  min-width: 0; min-height: var(--toque); margin: 0; padding: 0.2rem 0.5rem; border-width: 1px; border-style: solid; border-color: transparent; border-radius: 999px;
+  min-width: 0; min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco-grupo); border-width: 1px; border-style: solid; border-color: transparent; border-radius: 999px;
   background: transparent; color: var(--tinta-suave); font: 600 var(--fs-sm)/1.15 var(--texto); text-transform: none; letter-spacing: 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
 }
 .aparencia-painel .aparencia-abas [role="tab"][aria-selected="true"] { border-color: var(--carmim); background: var(--carmim); color: var(--papel); }
 .aparencia-painel .aparencia-abas [role="tab"]:focus-visible { outline: 2px solid var(--foco, var(--carmim)); outline-offset: 2px; }
-.aparencia-secao { display: grid; gap: 0.9rem; min-width: 0; }
+.aparencia-secao { display: grid; gap: var(--espaco-amplo); min-width: 0; }
 .aparencia-secao[hidden] { display: none; }
-.aparencia-campo { display: grid; gap: 0.4rem; min-width: 0; }
+.aparencia-campo { display: grid; gap: var(--espaco-compacto); min-width: 0; }
 .aparencia-campo .opcoes-nota { margin: 0; }
 .aparencia-painel .aparencia-rotulo { font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.01em; color: var(--tinta-suave); }
-.aparencia-painel #alternar-tema { justify-self: start; padding: 0 1rem; }
+.aparencia-painel #alternar-tema { justify-self: start; padding: 0 var(--espaco-amplo); }
 /* Estilo dos Rankings: cada chip mostra as duas cores do estilo. */
 #rk-paleta + .chips-escolha .chip-escolha::before { content: ""; width: 1.25rem; height: 1.25rem; flex: none; border-radius: 50%; border-width: 1px; border-style: solid; border-color: var(--filete); }
 #rk-paleta + .chips-escolha .chip-escolha[data-valor="liga"]::before { background: linear-gradient(135deg, #241538 50%, #e8a81c 50%); }
@@ -2699,16 +2699,16 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 @media (min-width: 48rem) {
   .aparencia-painel { width: min(38rem, calc(100vw - 2rem)); grid-template-columns: 9.5rem minmax(0, 1fr); column-gap: 1.25rem; }
   .aparencia-painel .aparencia-abas { grid-column: 1; grid-row: 1; grid-template-columns: minmax(0, 1fr); align-self: start; padding: 0; border-style: none; border-radius: 0; }
-  .aparencia-painel .aparencia-abas [role="tab"] { justify-self: stretch; text-align: left; padding-inline: 0.85rem; border-radius: var(--botao-raio, 0.5rem); }
+  .aparencia-painel .aparencia-abas [role="tab"] { justify-self: stretch; text-align: left; padding-inline: var(--espaco); border-radius: var(--botao-raio, 0.5rem); }
   .aparencia-secao { grid-column: 2; grid-row: 1; padding-left: 1.25rem; border-left: 1px solid var(--filete); }
 }
 /* Votação da mesa: um botão por opção, sem caixa em volta (só os botões têm borda). */
-#grupo-mesa .grupo-votacao { margin: 0.75rem 0; scroll-margin-top: 5rem; text-align: center; }
+#grupo-mesa .grupo-votacao { margin: var(--espaco) 0; scroll-margin-top: 5rem; text-align: center; }
 #grupo-mesa .grupo-votacao[hidden] { display: none; }
-#grupo-mesa .grupo-votacao p { margin: 0.4rem 0; }
+#grupo-mesa .grupo-votacao p { margin: var(--espaco-compacto) 0; }
 #grupo-mesa .grupo-votacao-pergunta { font: 400 var(--fs-xl)/1.25 var(--titulo); }
-#grupo-mesa .grupo-votacao-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.5rem; }
-#grupo-mesa .grupo-voto { margin: 0; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta); box-shadow: none; text-transform: none; letter-spacing: 0; }
+#grupo-mesa .grupo-votacao-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--espaco-grupo); }
+#grupo-mesa .grupo-voto { margin: 0; min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); background: transparent; color: var(--tinta); box-shadow: none; text-transform: none; letter-spacing: 0; }
 #grupo-mesa .grupo-voto[aria-pressed="true"] { border: 2px solid var(--ouro); font-weight: 600; }
 #grupo-mesa .grupo-voto[aria-pressed="true"]::before { content: "✓ "; }
 /* Saguão: convite que a pessoa ainda não abriu fica tracejado ("Convite pendente"). */
@@ -2716,7 +2716,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #grupo-mesa .saguao-assento.pendente .saguao-estado { color: var(--ouro-texto); }
 
 /* Fase 1d: botão que gasta turno, sem turnos no dia, fica desabilitado e diz por quê. */
-button[data-motivo]:disabled::after { content: attr(data-motivo); display: block; margin-top: .25rem; font: 400 var(--fs-min)/1.3 var(--texto); white-space: normal; }
+button[data-motivo]:disabled::after { content: attr(data-motivo); display: block; margin-top: var(--espaco-minimo); font: 400 var(--fs-min)/1.3 var(--texto); white-space: normal; }
 
 /* =====================================================================
    Fase 4.1 (Unificação) — Aventuras, o painel único
