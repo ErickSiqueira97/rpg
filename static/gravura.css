@@ -1909,9 +1909,9 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
    ===================================================================== */
 body:has(#lobby:not([hidden])) { max-width: 80rem; }
 #lobby .lobby-nav { display: block; overflow: visible; padding: 0; }
-#lobby .lobby-abas { display: flex; gap: 0.25rem; }
+#lobby .lobby-abas { display: flex; gap: var(--espaco-minimo); }
 #lobby .lobby-abas [role="tab"] {
-  position: relative; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 3rem; margin: 0; padding: 0.35rem 0.9rem;
+  position: relative; display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 3rem; margin: 0; padding: var(--espaco-compacto) var(--espaco-amplo);
   border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--tinta-suave);
   font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0.03em; white-space: nowrap;
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
@@ -1919,18 +1919,18 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 #lobby .lobby-abas [role="tab"]:hover { color: var(--tinta); background: color-mix(in srgb, var(--ouro) 8%, transparent); }
 #lobby .lobby-abas [role="tab"][aria-selected="true"] { color: var(--carmim); border-bottom-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 10%, transparent); }
 .lobby-aba-icone { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-#lobby .lobby-tela { animation: tela-entra 220ms ease-out; padding-top: 0.25rem; }
-#lobby .lobby-tela > h2:first-child, #lobby .herois-fila > h2 { margin-top: 0.9rem; }
+#lobby .lobby-tela { animation: tela-entra 220ms ease-out; padding-top: var(--espaco-minimo); }
+#lobby .lobby-tela > h2:first-child, #lobby .herois-fila > h2 { margin-top: var(--espaco-amplo); }
 @keyframes tela-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* Heróis: fila de heróis + painel do escolhido. No largo, lado a lado. */
 #lobby #hub { scroll-margin-top: 4.5rem; }
 @media (min-width: 62rem) {
-  #lobby #tela-herois { display: grid; grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  #lobby #tela-herois { display: grid; grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: var(--espaco-largo); align-items: start; }
   #lobby #tela-herois .herois-fila { position: sticky; top: 4rem; }
-  #lobby #tela-herois #personagens { grid-template-columns: 1fr; gap: 0.6rem; }
+  #lobby #tela-herois #personagens { grid-template-columns: 1fr; gap: var(--espaco-grupo); }
   /* Limpeza do herói (21/12): sem filete vertical entre a lista e o painel; o respiro (padding) separa as colunas. */
-  #lobby #tela-herois #hub { margin-top: 0.9rem; padding-left: 1.5rem; }
+  #lobby #tela-herois #hub { margin-top: var(--espaco-amplo); padding-left: var(--espaco-largo); }
 }
 
 /* Card do herói: retrato, nome, classe, barra de vida e um botão principal. */
@@ -1938,7 +1938,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 #lobby .card-personagem:hover { transform: translateY(-1px); box-shadow: 0 0.3rem 0.9rem rgb(0 0 0 / 18%); }
 /* F4e (decisão do Erick, 23/12): o escolhido é marcado por filete carmim duplo, sem halo nem brilho. */
 #lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
-#lobby .card-personagem .ficha-vida { display: grid; gap: 0.25rem; font-size: var(--fs-sm); }
+#lobby .card-personagem .ficha-vida { display: grid; gap: var(--espaco-minimo); font-size: var(--fs-sm); }
 .barra-vida { display: block; width: 100%; max-width: 11rem; height: 0.45rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 10%, var(--papel)); }
 .barra-vida > span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--carmim) 85%, var(--tinta)), var(--carmim)); transition: width 400ms ease; }
 #lobby .card-personagem .ficha-acoes { display: flex; justify-content: flex-end; }
@@ -1950,14 +1950,14 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
   body:has(#lobby:not([hidden])) > footer { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
   #lobby .lobby-nav {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; top: auto; margin: 0;
-    padding: 0.2rem 0.25rem calc(0.2rem + env(safe-area-inset-bottom));
+    padding: var(--espaco-minimo) var(--espaco-minimo) calc(var(--espaco-minimo) + env(safe-area-inset-bottom));
     background-color: var(--papel); background-image: var(--grao);
     border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
   }
   #lobby .lobby-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
   #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #lobby .lobby-abas [role="tab"] {
-    flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.6rem; padding: 0.3rem 0.1rem;
+    flex-direction: column; justify-content: center; gap: var(--espaco-minimo); min-height: 3.6rem; padding: var(--espaco-minimo) 0.1rem;
     border-bottom: 0; border-top: 3px solid transparent; font-size: var(--fs-min);
   }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] { border-top-color: var(--carmim); }
