@@ -38,7 +38,7 @@
     if (typeof api !== "function" || Date.now() - posBusca < 5000) return;
     posBusca = Date.now();
     api("/api/rankings/pos-partida").then(function (d) {
-      if (d && d.partidas && d.partidas.length) return import("/static/pos-partida.js?v=4").then(function (m) { return m.mostrar(d); });
+      if (d && d.partidas && d.partidas.length) return import("/static/pos-partida.js?v=6").then(function (m) { return m.mostrar(d); });
     }).catch(function () {});
   }
 

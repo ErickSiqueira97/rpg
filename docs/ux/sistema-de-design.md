@@ -114,7 +114,7 @@ A conferência é feita por `scripts/ux/checar-ux5-redundancias.mjs` em 360×740
 ## Ícones, contadores, avatares e fechar (UX5-03)
 
 - **Contadores:** sempre redondos (`border-radius: 999px`), com o mesmo tamanho (20 px) e o número no meio. Têm dois jeitos só. Quando a ação é sua (sua vez, convite, pedido de amizade, o sino), o contador é cheio em carmim, com `data-urgente="true"`. Quando é só informativo (aventuras em andamento), vira um ponto dourado de 10 px, e o número fica só para leitor de tela. O selo "duelo esperando" no Início das telas de jogo segue o mesmo desenho.
-- **Barra de baixo (celular):** na aba ativa, uma pílula de 56×32 (raio 16) fica atrás do ícone, o ícone fica cheio e o rótulo em carmim. O retângulo dourado e o filete de cima saíram. A área de toque continua com pelo menos 48 px, e a safe-area é respeitada. As abas do desktop usam os mesmos ícones e os mesmos contadores.
+- **Barra de baixo (celular):** na aba ativa, um fundo de 56×32 (raio padrão) fica atrás do ícone, o ícone fica cheio e o rótulo em carmim. O retângulo dourado e o filete de cima saíram. A área de toque continua com pelo menos 48 px, e a safe-area é respeitada. As abas do desktop usam os mesmos ícones e os mesmos contadores.
 - **Ícones:** os 6 ícones da navegação são um conjunto só. Seguem a grade de 24 px, com traço 1.75 e pontas e juntas redondas. Toda cabeça é um `<circle>`, e as três cabeças da Campanha têm o mesmo tamanho. As espadas de Duelos seguem o `swords` do Lucide (ISC), com o crédito em `LICENSES-ASSETS.md`.
 - **Avatares:** o rosto do herói principal aparece num círculo de 40 px com uma bolinha de status no canto: verde para online, âmbar para quem está em missão ou campanha (ou, no saguão, ainda escolhendo o herói) e cinza para offline. Isso vale para Amigos, para o "Chamar o grupo", para os assentos do saguão e para o placar do duelo. O placar não tem bolinha, porque o duelo não sabe quem está online. O avatar é feito por `rpgRetrato.avatar(heroi, status)`, e o texto do status continua ao lado do nome.
 - **Fechar:** existe um jeito só de fechar, o `.fechar-x`. É um × redondo de 44 px no canto de cima à direita, sempre com `aria-label`. Vale para todo diálogo, folha e detalhe: criação, Loja, Perfil, perfil do herói, Ficha, Feedback, "Missão salva", aviso do deck, folha do jogo, mapa em tela cheia, detalhe do mapa, detalhe da Mochila e da Loja, e as fichas do admin. No mapa em tela cheia do celular, o título fica embaixo, perto do polegar, mas o × fica em cima. "Voltar" fica só em fluxo de etapas e como resposta de confirmação.
@@ -156,8 +156,8 @@ Cara de jogo de estúdio sem perder a gravura. Os tokens ficam na camada única 
 
 | Token | Valor | Uso |
 | --- | --- | --- |
-| `--botao-raio` | 0.5rem | raio de todo botão (primário, secundário, marca) |
-| `--cartao-raio` | 0.6rem | raio do cartão do carrossel |
+| `--raio` | 8px | raio único: carta, painel, botão, aba, campo e select. Redondo total só no que é redondo de verdade (selo, moeda, avatar, dado); nada de pílula nem de canto quadrado nesses elementos. `scripts/ux/checar-raio.mjs` confere nas telas |
+| `--botao-raio`, `--cartao-raio` | `var(--raio)` | apelidos do raio único |
 | `--relevo-primario` | gradiente do carmim (claro → carmim → escuro) | fundo do primário e da aba escolhida; recalculado no `body` e na `.gravura` para seguir a tinta |
 | `--sombra-botao` | brilho em cima, sombra embaixo e sombra curta | primário, marca e aba escolhida |
 | `--sombra-pressionado` | sombra interna | todo botão pressionado |

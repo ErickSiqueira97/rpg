@@ -1,0 +1,11 @@
+extends: existence
+message: "Entusiasmo de template '%s': diga o que aconteceu."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'parab[ée]ns!?'
+  - 'incr[íi]vel!'
+  - '\buau\b'
+  - 'oba!'
+  - 'que demais'
+  - 'sucesso!'

@@ -82,8 +82,8 @@ def test_cores_do_ataque_inimigo_sao_do_ponto_de_vista_de_quem_joga():
     css = Path("static/mesa/mesa.css").read_text(encoding="utf-8")
     gravura = Path("static/gravura.css").read_text(encoding="utf-8")
     # Acerto do inimigo em vermelho, erro dele em verde tracejado (destaque, faixa e selo do cartão).
-    assert re.search(r'\.mesa-destaque\[data-lado="inimigo"\]\[data-tom="sucesso"\] \{ --tom: #ff7a6b', css)
-    assert re.search(r'\.mesa-destaque\[data-lado="inimigo"\]\[data-tom="falha"\] \{ --tom: #8fd694; border-style: dashed', css)
+    assert re.search(r'\.mesa-destaque\[data-lado="inimigo"\]\[data-tom="sucesso"\] \{ --tom: var\(--fixo-rosa\)', css)
+    assert re.search(r'\.mesa-destaque\[data-lado="inimigo"\]\[data-tom="falha"\] \{ --tom: var\(--fixo-verde-claro\); border-style: dashed', css)
     assert '.mesa-placar-selo[data-tom="sucesso"][data-lado="inimigo"] { color: var(--fixo-rubro)' in gravura
     assert '.mesa-placar-selo[data-tom="falha"][data-lado="inimigo"] { color: var(--fixo-verde-mata); border-style: dashed' in gravura
 

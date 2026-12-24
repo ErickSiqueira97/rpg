@@ -1834,7 +1834,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas-topo[hidden] { display: none; }
 .gravura .loja-runas .loja-moeda {
   display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: 0 var(--espaco-amplo) 0 var(--espaco-compacto);
-  border: 1px solid var(--ouro); border-radius: 999px; background: color-mix(in srgb, var(--ouro) 10%, var(--papel)); color: var(--tinta);
+  border: 1px solid var(--ouro); border-radius: var(--raio); background: color-mix(in srgb, var(--ouro) 10%, var(--papel)); color: var(--tinta);
   font: 400 var(--fs-md)/1 var(--texto);
 }
 .gravura .loja-runas .loja-moeda strong { font: 600 var(--fs-lg)/1 var(--titulo); color: var(--ouro-texto); font-variant-numeric: lining-nums; }
@@ -2014,13 +2014,13 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 
 .gravura .retrato-opcao { display: grid; gap: var(--espaco-minimo); justify-items: center; }
 .gravura .retrato-opcao-nome { font: 600 var(--fs-min)/1.2 var(--texto); color: var(--tinta-suave); text-align: center; }
-.retrato-svg { border-radius: 6px; }
+.retrato-svg { border-radius: var(--raio); }
 
 /* Arte (docs/arte/ART-BIBLE.md): a paleta da ilustração é fixa nos dois temas, como uma pintura sobre papel.
    Retratos, boneco e medalhões usam estes valores; a interface em volta segue o tema. */
 .retrato-svg, .inv-figura, .inv-medalha {
   --papel: #eee2c6; --papel-fundo: #e4d3ae; --tinta: #2b1d12; --sepia: #5a3f27; --sepia-claro: #765a3d;
-  --filete: #8a6c4c; --carmim: #8c1c22; --ouro: #a8822a; --mitico: #5e2d8c; --tinta-suave: #4e3620;
+  --filete: #8a6c4c; --carmim: #8c1c22; --ouro: #a8822a; --mitico: color-mix(in srgb, var(--fixo-bronze) 65%, var(--fixo-tinta)); --tinta-suave: #4e3620;
 }
 
 /* Boneco: madeira clara com juntas de latão; peças com a cor do material e da raridade. */
@@ -2061,7 +2061,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-selo-melhor svg { stroke-width: 0; }
 .gravura .inv-selo-nao { background: var(--carmim); color: var(--carmim-tinta); }
 .gravura .inv-selo-nao svg { fill: none; }
-.gravura .loja-celula .loja-preco { padding: 0.1rem var(--espaco-grupo); border-radius: 999px; background: color-mix(in srgb, var(--ouro) 14%, transparent); }
+.gravura .loja-celula .loja-preco { padding: 0.1rem var(--espaco-grupo); border-radius: var(--raio); background: color-mix(in srgb, var(--ouro) 14%, transparent); }
 
 
 #lobby .lobby-tela > h2::after, #lobby .herois-fila > h2::after {
@@ -2149,13 +2149,13 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-medalha[data-raridade="incomum"] { --cor-raridade: var(--fixo-canela); }
 .gravura .inv-medalha[data-raridade="raro"], .gravura .inv-medalha[data-raridade="lendario"] { --cor-raridade: var(--fixo-ouro-claro); }
 .gravura .inv-medalha[data-raridade="epico"], .gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: var(--fixo-vermelho); }
-.gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: var(--fixo-violeta); }
+.gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: var(--fixo-bronze); }
 .gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
 .gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
 
 /* Moedas (static/art/moeda-*.svg): Runa de bronze e Diamante lapidado. O saldo (topo e Loja) é o .moeda-saldo do ux.css. */
 .gravura .loja-runas .loja-moeda {
-  display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: 0 var(--espaco-amplo) 0 var(--espaco-compacto); border-radius: 999px;
+  display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: 0 var(--espaco-amplo) 0 var(--espaco-compacto); border-radius: var(--raio);
   border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu)); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
   color: var(--fixo-pergaminho-escuro); font: 400 var(--fs-md)/1 var(--texto);
 }
@@ -2174,9 +2174,9 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* Cartão do pacote (QA do Erick, 22/12): arte grande com cantos arredondados e respiro em volta, nome, quantidade
    e o botão que É o preço. 2 colunas já no 360 (antes 1, com a arte de 44 px); auto-fit: no computador os 4 lado a lado. */
 .gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: var(--espaco); margin: 0; padding: 0; list-style: none; }
-.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco); border: 1px solid var(--filete, var(--fixo-filete)); border-radius: 0.75rem; text-align: center; }
+.gravura .dia-pacote { display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: var(--espaco-minimo); padding: var(--espaco); border: 1px solid var(--filete, var(--fixo-filete)); border-radius: var(--raio); text-align: center; }
 .gravura .dia-pacote p { margin: 0; }
-.gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 var(--espaco-grupo); border-radius: 0.75rem; object-fit: cover; }
+.gravura .dia-arte { display: block; width: 100%; max-width: 10rem; height: auto; aspect-ratio: 1; margin: 0 0 var(--espaco-grupo); border-radius: var(--raio); object-fit: cover; }
 .gravura .dia-nome { font-family: var(--titulo); font-size: var(--fs-lg); line-height: 1.2; }
 /* A quantidade numa linha só (no 360 "1.200 Diamantes" quebrava e desalinhava o botão do vizinho). */
 .gravura .dia-qtd { color: var(--sepia, var(--fixo-sepia)); font-size: var(--fs-base); white-space: nowrap; }
@@ -2229,9 +2229,11 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .dia-ativo { font-style: italic; color: var(--ouro, var(--fixo-ouro)); }
 
 /* Campanha em grupo (static/grupo.js) */
-.botao-discord { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); border-radius: 0.4rem;
-  background: #5865f2; color: #fff; font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-anil); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+.botao-discord { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); border-radius: var(--raio);
+  background: var(--fixo-couro); color: #fff; font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
+.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+>>>>>>> caju/migracao-roxos-mesa
 .botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .botao-discord.compacto { min-height: 2.4rem; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-base); }
 .grupo-discord { display: grid; gap: var(--espaco-compacto); justify-items: start; margin: var(--espaco-compacto) 0 var(--espaco-amplo); }
@@ -2667,7 +2669,7 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
 #auth { max-width: 28rem; }
 #auth-form input:not([type="checkbox"]) {
   box-sizing: border-box; width: 100%; padding: var(--espaco-grupo) var(--espaco); min-height: var(--toque);
-  border: 1px solid var(--filete); border-radius: 2px;
+  border: 1px solid var(--filete); border-radius: var(--raio);
   background: color-mix(in srgb, var(--papel) 70%, #fffaf0);
 }
 #auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; box-shadow: none; }
@@ -2827,7 +2829,7 @@ dialog.loja .loja-abas [role=tab][hidden] { display: none; }
 .gravura .loja-runas .loja-mais { display: block; width: 100%; margin: var(--espaco) 0 0; }
 .gravura .loja-selo-conjunto {
   display: block; max-width: 100%; margin: 0.1rem 0 var(--espaco-minimo); padding: 0.05rem var(--espaco-compacto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  border: 1px solid var(--filete); border-radius: 999px; font: 600 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave);
+  border: 1px solid var(--filete); border-radius: var(--raio); font: 600 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave);
 }
 
 /* 1g — celular (~390 px): cabeçalho mais baixo e abas que rolam com indicação de continuação. */
@@ -2880,7 +2882,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .aviso-rapido-fechar svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* Novato, rodada 4: botão de ação no aviso ("Voltar à missão"), alvo de 44 px. */
 .aviso-rapido-acao {
-  flex: none; min-height: var(--toque); margin: 0; padding: 0 var(--espaco); border: 1px solid var(--fixo-ouro-claro); border-radius: 2px;
+  flex: none; min-height: var(--toque); margin: 0; padding: 0 var(--espaco); border: 1px solid var(--fixo-ouro-claro); border-radius: var(--raio);
   background: transparent; color: var(--fixo-linho); font: 600 var(--fs-min)/1.2 var(--texto, Georgia, serif); letter-spacing: 0.04em; cursor: pointer;
 }
 .aviso-rapido-acao[hidden] { display: none; }
@@ -2938,7 +2940,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-aro-linha { fill: none; stroke: var(--cor-raridade); stroke-width: 1.1; }
 .gravura .inv-aro-cravo { fill: var(--cor-raridade); stroke: #1a120a; stroke-width: 0.35; }
 .gravura .inv-aro-gema { fill: var(--fixo-vermelho); stroke: #f0d9a0; stroke-width: 0.6; }
-.gravura .inv-medalha[data-raridade="mitico"] .inv-aro-gema { fill: var(--fixo-violeta); }
+.gravura .inv-medalha[data-raridade="mitico"] .inv-aro-gema { fill: var(--cor-raridade); }
 .gravura .inv-medalha[data-raridade="raro"] { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cor-raridade) 45%, transparent)); }
 .gravura .inv-medalha[data-raridade="epico"] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cor-raridade) 55%, transparent)); }
 .gravura .inv-medalha[data-raridade="lendario"], .gravura .inv-medalha[data-raridade="mitico"] { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cor-raridade) 60%, transparent)); outline: none; }
@@ -2955,7 +2957,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 /* 3c — no cartão, o que a troca muda: seta + palavra, verde-musgo (melhora) ou vinho (piora). */
 .gravura .troca-resumo { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espaco-minimo) var(--espaco-minimo); margin: 0.1rem 0 0.1rem; }
 .gravura .troca-marca {
-  display: inline-flex; align-items: center; gap: var(--espaco-minimo); padding: 0 var(--espaco-minimo); border-radius: 3px;
+  display: inline-flex; align-items: center; gap: var(--espaco-minimo); padding: 0 var(--espaco-minimo); border-radius: var(--raio);
   font: 600 var(--fs-min)/1.35 var(--texto); font-variant-numeric: lining-nums;
 }
 .gravura .troca-marca[data-delta="1"] { color: #2f5a2a; background: rgb(74 124 64 / 14%); }
@@ -3000,7 +3002,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="incomum"] { --cor-raridade: #b98a5c; }
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="raro"], .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="lendario"] { --cor-raridade: var(--fixo-ouro-palido); }
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="epico"] { --cor-raridade: #c4544f; }
-.gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { --cor-raridade: #9a73d1; }
+.gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { --cor-raridade: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); }
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="lendario"], .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { border-width: 2px; }
 /* F4e: o espaço escolhido fica com o filete de 2 px, sem o halo borrado. A cor segue o latão da prancha (fixa nos dois temas):
    o --carmim do tema claro dá ~2:1 sobre o fundo quase preto do inventário, abaixo dos 3:1 de um indicador (WCAG 1.4.11). */
@@ -3163,7 +3165,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-cera[data-gratis="true"] { background: radial-gradient(circle at 38% 32%, #c9a24e 0, var(--fixo-ouro) 55%, #6e5418 100%); }
 
 /* Selo de estado da carta. */
-.gravura .tec-estado { display: inline-block; padding: var(--espaco-minimo) var(--espaco-compacto); border: 1px solid var(--sepia); border-radius: 2px; font: 600 var(--fs-xs)/1 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--sepia); white-space: nowrap; }
+.gravura .tec-estado { display: inline-block; padding: var(--espaco-minimo) var(--espaco-compacto); border: 1px solid var(--sepia); border-radius: var(--raio); font: 600 var(--fs-xs)/1 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--sepia); white-space: nowrap; }
 .gravura .tec-estado[data-estado="preparada"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 .gravura .tec-estado[data-estado="descoberta"] { background: color-mix(in srgb, var(--ouro) 22%, transparent); border-color: var(--ouro); color: var(--ouro-texto); }
 .gravura .tec-estado[data-estado="bloqueada"], .gravura .tec-estado[data-estado="sem_pergaminho"] { border-style: dashed; border-color: var(--filete); color: var(--tinta-suave); }
@@ -3319,7 +3321,7 @@ img.arte-ia { overflow: hidden; }
 /* Folha inferior (celular e tablet): foco preso pelo <dialog>, Esc, toque fora ou arrastar a alça fecham. */
 dialog.tec-folha {
   position: fixed; inset: auto 0 0 0; width: 100%; max-width: 40rem; max-height: 88dvh; margin: 0 auto; padding: 0;
-  border: 0; border-top: 1px solid var(--ouro); border-radius: 12px 12px 0 0; overflow: hidden;
+  border: 0; border-top: 1px solid var(--ouro); border-radius: var(--raio); overflow: hidden;
   background-color: var(--papel); background-image: var(--grao); color: var(--tinta); box-shadow: 0 -0.6rem 2rem rgb(0 0 0 / 35%);
   animation: tec-folha-sobe 220ms ease-out;
 }
@@ -3690,15 +3692,15 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 #auth .auth-grupo-flutuante {
   pointer-events: auto;
   display: inline-flex; align-items: center; gap: var(--espaco-grupo);
-  box-sizing: border-box; min-height: var(--toque-fino); padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo) var(--espaco); border-radius: 999px;
+  box-sizing: border-box; min-height: var(--toque-fino); padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo) var(--espaco); border-radius: var(--raio);
   background: var(--fixo-verde); color: #fff; border: 1px solid var(--fixo-verde);
   box-shadow: inset 0 0 0 2px var(--fixo-verde), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35);
   font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0.06em; text-decoration: none;
 }
 #auth .auth-grupo-flutuante:hover { background: var(--fixo-verde-escuro); }
-/* Discord: o azul-violeta da marca, um tom mais escuro para o texto branco ter contraste. */
-#auth .auth-grupo-discord { background: var(--fixo-anil); border-color: var(--fixo-anil); box-shadow: inset 0 0 0 2px var(--fixo-anil), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35); }
-#auth .auth-grupo-discord:hover { background: var(--fixo-anil-escuro); }
+/* Discord: couro da paleta (24/12, sem o azul-violeta da marca), texto e ícone brancos a 15,8:1. */
+#auth .auth-grupo-discord { background: var(--fixo-couro); border-color: var(--fixo-couro); box-shadow: inset 0 0 0 2px var(--fixo-couro), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35); }
+#auth .auth-grupo-discord:hover { background: var(--fixo-breu); }
 #auth .auth-grupo-flutuante:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
 #auth .auth-grupo-icone { flex: none; width: 1.6rem; height: 1.6rem; }
 /* O rodapé do SRD ganha espaço embaixo para os botões nunca cobrirem o texto. */

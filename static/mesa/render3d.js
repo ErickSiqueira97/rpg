@@ -425,10 +425,11 @@ export class Mesa3D {
       c.height = 64;
       const g = c.getContext("2d");
       const grad = g.createLinearGradient(0, 0, 0, 64);
-      grad.addColorStop(0, "#15131b");
-      grad.addColorStop(0.42, "#0c0b10");
-      grad.addColorStop(0.5, "#120f16");
-      grad.addColorStop(1, "#050407");
+      // Tons quentes da paleta: --fixo-noite, breu a 75% e a 35% sobre o preto, --fixo-breu.
+      grad.addColorStop(0, "#1d160d");
+      grad.addColorStop(0.42, "#0e0a06");
+      grad.addColorStop(0.5, "#120d08");
+      grad.addColorStop(1, "#060503");
       g.fillStyle = grad;
       g.fillRect(0, 0, 128, 64);
       // Janelas em degradê: a faceta que as reflete ganha um brilho que corre, não um cinza chapado.
