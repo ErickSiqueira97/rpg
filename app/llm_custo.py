@@ -112,13 +112,16 @@ def micro_usd(custo: float | None) -> int:
     return round(valor * 1_000_000) if valor is not None else 0
 
 
-def medir_tentativa(entrada: dict, motivo: str, custo: tuple[float | None, str] | None, contar) -> None:
+def medir_tentativa(entrada: dict, motivo: str, custo: tuple[float | None, str] | None, contar,
+                    pieces=None) -> None:
     """Fecha o custo de uma tentativa do gateway: ``custoUsd``/``custoFonte`` no uso do turno e, pelo
-    ``contar(evento, quantidade)``, o contador do dia. ``custo`` é o da resposta sem streaming; sem ele,
-    sai dos tokens que o streaming informou. Toda tentativa com custo conhecido soma (uma falha de formato
+    ``contar(evento, quantidade)``, o contador do dia. ``custo`` é o da resposta sem streaming (passado direto
+    ou num ``Piece.cost_source``); sem ele, sai dos tokens que o streaming informou. Toda tentativa com custo conhecido soma (uma falha de formato
     também gastou); sucesso sem custo calculável conta em "sem_custo", para o zero não parecer "grátis".
     Observador: qualquer erro é engolido e o turno segue igual."""
     try:
+        if custo is None:
+            custo = next(((p.cost_usd, p.cost_source) for p in pieces or () if p.cost_source), None)
         if custo is None or (custo[0] is None and custo[1] == "sem_usage"):
             tokens_entrada, tokens_saida = entrada.get("tokensEntrada"), entrada.get("tokensSaida")
             if tokens_entrada is not None or tokens_saida is not None:

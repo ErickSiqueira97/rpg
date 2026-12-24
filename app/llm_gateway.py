@@ -428,11 +428,9 @@ class LiteLLMGateway:
                 entrada["tokensSaida"] = piece.completion_tokens
             if piece.cached_tokens is not None:
                 entrada["tokensCache"] = piece.cached_tokens
-            if piece.cost_source and custo is None:
-                custo = (piece.cost_usd, piece.cost_source)
         provedor = entrada["provedor"]
         chave = entrada.get("slot") or provedor
-        medir_tentativa(entrada, motivo, custo, lambda evento, qtd=1: self._contar(chave, evento, qtd))
+        medir_tentativa(entrada, motivo, custo, lambda evento, qtd=1: self._contar(chave, evento, qtd), pieces)
         if motivo == "ok":
             self._contar_sucesso(chave, entrada)
         elif motivo == "cota":

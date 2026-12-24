@@ -236,6 +236,19 @@ def test_contar_que_levanta_nao_derruba_a_medicao():
     assert (entrada["custoUsd"], entrada["custoFonte"]) == (None, "erro")
 
 
+def test_custo_da_resposta_sem_stream_chega_pelo_piece_e_vence_os_tokens():
+    # Ao vivo sem stream (_live_sem_stream) e o fallback do _one: o custo da resposta vem no Piece.
+    from app.llm_custo import medir_tentativa
+    from app.llm_respostas import Piece
+
+    eventos = []
+    entrada = {"tokensEntrada": 1000, "tokensSaida": 500, "modeloLiteLLM": "gemini/x"}
+    pedacos = [Piece(text="oi", prompt_tokens=1000, completion_tokens=500, cost_usd=0.003, cost_source="litellm")]
+    medir_tentativa(entrada, "ok", None, lambda ev, qtd=1: eventos.append((ev, qtd)), pedacos)
+    assert (entrada["custoUsd"], entrada["custoFonte"]) == (0.003, "litellm")
+    assert eventos == [("custo", 3000)]
+
+
 def test_micro_usd():
     assert (micro_usd(0.00125), micro_usd(None), micro_usd(-1.0), micro_usd(float("inf"))) == (1250, 0, 0, 0)
 
