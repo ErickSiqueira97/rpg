@@ -1,0 +1,35 @@
+# Fase F3 — tokens de CSS: `ux.css`, bloco 1 de 3
+
+Frente F3 do plano anti-cara-de-IA (`refatoracao-sem-cara-de-ia-23-12/plano.md`, seção F3; cartão 108).
+O `ux.css` é o maior arquivo da varredura e o plano manda 2 ou 3 PRs por bloco de tela. Este é o **bloco 1**.
+
+Branch: `caju/f3-ux-css` (worktree `rpg-f3-conta2-ux`, conta 2), base `main` a6a274d6 (pós-#501).
+Sem push e sem PR: a mesa publica. Provas: `~/workspace/orquestracao-claude/f3-ux-provas/`.
+
+## Mapa de blocos (por seção do arquivo, medição de hoje: 656 avisos = 569 espaço, 73 raio, 10 cor, 4 fonte)
+
+| Bloco | Seções | Linhas (base) | Avisos |
+|---|---|---|--:|
+| **1 (este)** | topo (mesa espelho, menu ⋯, diálogos), UX-1 missão, UX-2 criação, UX-3 saguão/hub, UX-4 secundárias | 1–901 | 233 |
+| 2 | UX-5 celular, D1, D2, D3, C1 Bestiário, UX5-01…UX5-04 | 902–1936 | 229 |
+| 3 | UX5-05 em diante (UX5-06, retestes, Aparência em abas, Fase 4.1, Heróis e Técnicas, F4g) | 1937–fim | 194 |
+
+## Regras (as das frentes F3 aprovadas: #477, #479, #485, #489, #492, #493, #499, #500)
+
+1. Espaço → passo mais próximo da escala de 6: 0,25 `--espaco-minimo`, 0,375 `--espaco-compacto`, 0,5 `--espaco-grupo`,
+   0,75 `--espaco`, 1 `--espaco-amplo`, 1,5rem `--espaco-largo`. Negativo = `calc(-1 * var(--token))`. 16px = amplo.
+   Ficam literais e listados: abaixo de 0,15rem, acima de 1,5rem, equidistantes (1,25 / 0,625 / 0,875), `em`, px ≠ 16,
+   e `var()` dentro de `calc()`.
+2. Fonte → `--fs-*` (passo mais perto); `font-family` literal → `--titulo`/`--texto`. `clamp()` e `em` ficam.
+3. Raio → token equivalente existente (`--botao-raio` 0,5rem, `--cartao-raio` 0,6rem). `50%` e `999px` ficam.
+4. Cor: só os 10 medidos; nenhuma decisão D1–D12. (Nenhum dos 10 está no bloco 1.)
+5. Não refazer F4b/F4c/F4d/F4e/F4f/F4g. Só `static/ux.css`.
+
+## Checkpoint
+
+- [x] Passo 0 — stylelint antes: 656 (`f3-ux-provas/stylelint-antes.json`); bloco 1 = 233.
+- [ ] Passo 1 — migração por seção (um commit por seção): topo+UX-1, UX-2, UX-3, UX-4.
+- [ ] Passo 2 — stylelint depois (global e do bloco).
+- [ ] Passo 3 — prints e estilos computados antes/depois (3 telas).
+- [ ] Passo 4 — pytest focado + checadores das telas tocadas + peso.
+- [ ] Passo 5 — `RESUMO.md`.
