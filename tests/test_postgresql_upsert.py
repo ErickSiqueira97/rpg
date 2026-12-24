@@ -75,6 +75,14 @@ def test_uso_do_narrador_soma_no_mesmo_dia_e_provedor(store):
     assert (uso["provedor"], uso["chamadas"], uso["tokens"]) == ("groq:llama", 2, 200)
 
 
+def test_custo_do_narrador_soma_no_mesmo_dia_e_slot(store):
+    # Cartão 72: custo em micro-dólares e sucessos sem custo, nas colunas novas (migração aditiva).
+    for evento, quantidade in (("custo", 450), ("custo", 300), ("sem_custo", 1), ("ok", 1)):
+        store.contar_narrador(DIA, "groq:openai/gpt-oss-120b", evento, quantidade)
+    [uso] = store.narrador_uso_do_dia(DIA)
+    assert (uso["custoMicroUsd"], uso["semCusto"], uso["sucessos"]) == (750, 1, 1)
+
+
 def test_relogio_do_echo_so_avanca(store):
     # Bug 3: o relógio guarda o maior turno visto, mesmo se um turno antigo chegar depois.
     user, character, saga_id = _heroi(store)
