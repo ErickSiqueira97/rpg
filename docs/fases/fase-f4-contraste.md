@@ -45,4 +45,10 @@ paleta fixa (pergaminho) nos dois temas, e a `--mp-tinta` já é a tinta dos out
 Prints (24 + 2 recortes ampliados do "0/1"): `~/workspace/orquestracao-claude/tmp-testes/f4d/prints/`
 (`<ponto>-<largura>-antes|depois.png`; medidas em `medidas-antes.json` e `medidas-depois.json`). Fora do repo pelo peso.
 - [ ] 5. checar-ci.mjs (axe), testes focados, ruff, catraca.
+  - checar-ci.mjs (axe 4.x, `BASE=http://127.0.0.1:8743`): **saída 0, 239 OK, "Tudo certo"**. Aviso do próprio
+    checador: `color-contrast` já não aparece em herois, mochila, aventuras, duelos e mesa (`docs/acessibilidade.json`).
+    Conferindo na base `23311e71` (worktree temporário, porta 8744) se o sumiço é desta frente antes de mexer na lista.
+    1ª tentativa na base caiu por tempo (máquina com load ~56).
+  - node --test `carrossel-carta` + `campanha-bloqueio`: 9/9.
+  - pytest focado (63 arquivos que citam esses CSS) + ruff + catraca: rodando (1ª tentativa cortada por tempo).
 - [ ] 6. RESUMO.md e mapa-do-que-falta.
