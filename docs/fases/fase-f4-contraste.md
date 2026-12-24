@@ -20,8 +20,29 @@ existe. Fora do escopo: F4b, F4c, F4g e `arvore.css`.
 ## Checkpoint
 
 - [x] 1. Doc da fase aberto.
-- [ ] 2. Servidor falso + medidas e prints ANTES (3 larguras).
-- [ ] 3. Correções (um commit por ponto).
-- [ ] 4. Medidas e prints DEPOIS.
+- [x] 2. Servidor falso + medidas e prints ANTES (3 larguras).
+- [x] 3. Correções (um commit por ponto) + pins `gravura.css?v=122`, `ux.css?v=24`, `mapa.css?v=23`.
+- [x] 4. Medidas e prints DEPOIS (tabela abaixo).
+
+## Medidas (mesma régua antes e depois)
+
+Servidor falso: porta **8743** (a 8765/8770/8771/8781/8797 estavam com outras sessões), `DATABASE_PATH` próprio em
+`tmp-testes/f4d/rpg-f4d.sqlite`, `RPG_LLM_FAKE=1`. Script: `tmp-testes/f4d/capturar.mjs` (semente do `varrer.mjs` da
+auditoria). Régua: cor computada do texto × fundo efetivo (1º ancestral com fundo opaco, com alfa misturado; no SVG, a
+forma pintada sob o centro do texto). Iguais em 360×640, 412×892 e 1366×768, tema claro.
+
+| Ponto | Antes | Depois |
+|---|---|---|
+| "VS" do placar do duelo | #a8822a / #eee2c6 = **2,77:1** | #6e5418 / #eee2c6 = **5,55:1** |
+| Selo "Concluída" da carta | #eee2c6 / #a8822a = **2,77:1** | #eee2c6 / #6e5418 = **5,55:1** |
+| "Convite pendente" do saguão | #a8822a / #ebddbe = **2,65:1** | #6e5418 / #ebddbe = **5,31:1** |
+| "0/1" do mapa, sobre o ponto dourado | #fff8e8 / #c79a45 = **2,44:1** | #2e2014 / #c79a45 = **6,10:1** |
+| "0/1" do mapa, borda sobre o papel (1366) | #fff8e8 / #e6d4ad = **1,38:1** | #2e2014 / #e6d4ad = **10,79:1** |
+
+Tema escuro: `--ouro-texto` é igual ao `--ouro` (#cfa94a), então os três pontos de interface não mudam lá. O mapa tem
+paleta fixa (pergaminho) nos dois temas, e a `--mp-tinta` já é a tinta dos outros contadores.
+
+Prints (24 + 2 recortes ampliados do "0/1"): `~/workspace/orquestracao-claude/tmp-testes/f4d/prints/`
+(`<ponto>-<largura>-antes|depois.png`; medidas em `medidas-antes.json` e `medidas-depois.json`). Fora do repo pelo peso.
 - [ ] 5. checar-ci.mjs (axe), testes focados, ruff, catraca.
 - [ ] 6. RESUMO.md e mapa-do-que-falta.
