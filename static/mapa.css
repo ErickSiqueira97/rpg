@@ -49,15 +49,15 @@
 .mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem; display: flex; gap: var(--espaco-minimo); }
 .mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: rgb(18 13 8 / 72%); color: #e3c873; font: 700 var(--fs-xl)/1 var(--texto); box-shadow: 0 0.15rem 0.4rem rgb(0 0 0 / 35%); }
 .mp .mp-zoom-botao:hover { background: rgb(18 13 8 / 86%); }
-.mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--mp-ouro-vivo, #d9a93c); outline-offset: 2px; }
-.mp .mp-zoom .mp-enquadrar { width: auto; min-width: var(--toque-fino, 3rem); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
+.mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--mp-ouro-vivo); outline-offset: 2px; }
+.mp .mp-zoom .mp-enquadrar { width: auto; min-width: var(--toque-fino); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
 /* O botão de tela cheia do cluster (mapa da missão no computador) tem o mesmo corpo do "Enquadrar". */
-.mp .mp-zoom .mp-expandir { width: auto; min-width: var(--toque-fino, 3rem); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
+.mp .mp-zoom .mp-expandir { width: auto; min-width: var(--toque-fino); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
 /* Mapa estreito (celular): "Enquadrar" só com o ícone, para os três caberem no canto. */
 @container (max-width: 34rem) { .mp .mp-zoom .mp-enquadrar { padding: 0; } .mp .mp-zoom .mp-expandir { padding: 0; } .mp-zoom-texto { display: none; } }
 
 /* legenda: o mesmo desenho dos nós, com texto */
-.mp-legenda { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--sepia, #5a3f27); }
+.mp-legenda { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--sepia); }
 .mp-legenda li { display: inline-flex; align-items: center; gap: var(--espaco-compacto); }
 .mp-legenda-marca { width: 0.9rem; height: 0.9rem; border: 2px solid var(--mp-tinta); border-radius: 50%; background: var(--mp-papel); }
 .mp-legenda li[data-estado="disponivel"] .mp-legenda-marca { background: var(--mp-ouro); }
@@ -66,18 +66,18 @@
 .mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-carmim); box-shadow: 0 0 0 2px var(--mp-papel), 0 0 0 4px var(--mp-carmim); }
 
 /* painel do ponto escolhido (no celular, folha que sobe de baixo) */
-.mp-painel { position: relative; padding: var(--espaco); border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
+.mp-painel { position: relative; padding: var(--espaco); border: 1px solid var(--filete); background: var(--papel); }
 .mp-painel[data-vazio="true"] { border-style: dashed; }
 .mp-titulo { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); }
-.mp-lugar { margin: var(--espaco-minimo) 0 0; font: italic var(--fs-base)/1.35 var(--texto); color: var(--sepia, #5a3f27); }
+.mp-lugar { margin: var(--espaco-minimo) 0 0; font: italic var(--fs-base)/1.35 var(--texto); color: var(--sepia); }
 .mp-estado { margin: var(--espaco-minimo) 0 0; font: 600 var(--fs-xs)/1.2 var(--texto); }
-.mp-dica { margin: 0; font: italic var(--fs-base)/1.4 var(--texto); color: var(--sepia, #5a3f27); }
+.mp-dica { margin: 0; font: italic var(--fs-base)/1.4 var(--texto); color: var(--sepia); }
 .mp-objetivos { margin: var(--espaco-grupo) 0 0; padding: 0; list-style: none; display: grid; gap: var(--espaco-minimo); }
 .mp-objetivos li { padding-left: var(--espaco-amplo); position: relative; font-size: var(--fs-base); }
 .mp-objetivos li::before { content: ""; position: absolute; left: 0; top: 0.4em; width: 0.6rem; height: 0.6rem; border: 2px solid currentColor; border-radius: 50%; }
 .mp-objetivos li[data-estado="concluido"]::before { background: var(--mp-carmim); border-color: var(--mp-carmim); }
 .mp-objetivos li[data-estado="em_andamento"]::before { background: var(--mp-ouro); }
-.mp-obj-estado { color: var(--sepia, #5a3f27); font-size: var(--fs-sm); }
+.mp-obj-estado { color: var(--sepia); font-size: var(--fs-sm); }
 .mp-painel .botao-contorno { margin-top: var(--espaco-grupo); }
 @media (max-width: 40rem) {
   .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) {
@@ -157,7 +157,7 @@
    em vez de ficar um retângulo claro na página escura. */
 [data-theme="dark"] .mp-quadro { background: #2a2016; box-shadow: 0 0 0 1px #5a4a30, 0 0 0 6px #17110b, 0 0.6rem 1.2rem rgb(0 0 0 / 55%); }
 [data-theme="dark"] .mp-svg { filter: brightness(0.78) sepia(0.25) contrast(0.95); }
-[data-theme="dark"] .mp-painel { background: color-mix(in srgb, var(--papel, #2a2118) 92%, #000); }
+[data-theme="dark"] .mp-painel { background: color-mix(in srgb, var(--papel) 92%, #000); }
 /* O painel da TELA CHEIA é papel claro nos dois temas (o desenho dele é esse, com o texto escuro de
    propósito): a regra do tema escuro acima é só pro painel embutido. Sem esta linha, ela empatava em
    especificidade com a regra da tela cheia, vencia por vir depois e deixava texto escuro sobre fundo
@@ -176,8 +176,8 @@
 .mp { --mp-acento: var(--fixo-carmim); --mp-ouro-vivo: #d9a93c; }
 .mp { --mp-carmim: var(--mp-acento); }
 .mp-quadro { border-color: var(--mp-tinta); box-shadow: 0 0 0 1px color-mix(in srgb, var(--mp-acento) 55%, var(--fixo-bronze)), 0 0.6rem 1.2rem rgb(0 0 0 / 40%); }
-.mp-legenda-marca { border-color: var(--tinta, #2e2014); }
-.mp-painel { border-color: color-mix(in srgb, var(--carmim, #8c1c22) 45%, var(--filete, #8a6c4c)); }
+.mp-legenda-marca { border-color: var(--tinta); }
+.mp-painel { border-color: color-mix(in srgb, var(--carmim) 45%, var(--filete)); }
 
 /* 1g — Arrastar com o mouse não seleciona texto (o retângulo azul "+0" era a seleção do botão "+"
    e do contador "0/4"); o contorno do navegador dá lugar a um anel dourado só no foco por teclado. */
@@ -197,7 +197,7 @@
 @keyframes mp-pulso { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.18); } }
 .mp[data-movimento="normal"] .mp-aqui { animation: mp-pulso 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mp .mp-aqui { animation: none !important; } }
-.mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-ouro); box-shadow: 0 0 0 2px var(--papel, #eee2c6), 0 0 0 4px var(--mp-ouro-vivo); }
+.mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-ouro); box-shadow: 0 0 0 2px var(--papel), 0 0 0 4px var(--mp-ouro-vivo); }
 .mp-no[data-estado="atual"] .mp-anel-externo { display: none; }
 /* Cena de fuga: onde a ameaça está e os vizinhos dela na rota. */
 .mp-no[data-perigo="true"] .mp-alvo { fill: color-mix(in srgb, var(--fixo-carmim) 16%, transparent); stroke: var(--mp-carmim); stroke-width: 2.5; stroke-dasharray: 5 4; }
@@ -219,12 +219,12 @@
 /* 1a e 2f — cartão do ponto. */
 .mp-estado { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-minimo); align-items: baseline; }
 .mp-estado-selo { font-weight: 700; }
-.mp-estado[data-estado="bloqueado"] .mp-estado-selo, .mp-estado[data-estado="em_breve"] .mp-estado-selo { color: var(--sepia, #5a3f27); }
+.mp-estado[data-estado="bloqueado"] .mp-estado-selo, .mp-estado[data-estado="em_breve"] .mp-estado-selo { color: var(--sepia); }
 .mp-progresso { font-weight: 600; }
 .mp-nota { margin: var(--espaco-compacto) 0 0; font: italic var(--fs-base)/1.35 var(--texto); }
 .mp-requisito { margin: var(--espaco-compacto) 0 0; font: 600 var(--fs-base)/1.35 var(--texto); }
 .mp-requisito::before { content: "🔒 "; }
-.mp-subtitulo { margin: var(--espaco-grupo) 0 0; font: 600 var(--fs-xs)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--sepia, #5a3f27); }
+.mp-subtitulo { margin: var(--espaco-grupo) 0 0; font: 600 var(--fs-xs)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--sepia); }
 .mp-objetivos { margin-top: var(--espaco-minimo); }
 #jogo .mp .mp-painel .mp-objetivos li, .mp .mp-painel .mp-objetivos li { padding-left: var(--espaco-largo); } /* o círculo não encosta no texto (#jogo [role=tabpanel] li zerava o recuo) */
 .mp .mp-painel .mp-objetivos li::before { top: 0.45em; }
