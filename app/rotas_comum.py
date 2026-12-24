@@ -272,6 +272,11 @@ def _kit_da_criacao(body: dict, sheet: dict) -> tuple[str, dict]:
     return kit_id, trocas
 
 
+def _paragrafos(texto: str) -> str:
+    """O texto com uma quebra por parágrafo; espaços repetidos e linhas vazias saem."""
+    return "\n".join(linha for linha in (" ".join(bruta.split()) for bruta in texto.splitlines()) if linha)
+
+
 def _build_sheet(
     body: dict,
     origin: str,
@@ -346,9 +351,10 @@ def _build_sheet(
         if value is not None:
             if not isinstance(value, str):
                 raise ValueError(f"{label} precisa ser texto.")
-            value = " ".join(value.split())
-            if value:
-                sheet[key] = clean_line(value, maximum, label)
+            texto = clean_line(value, maximum, label) if value.strip() else ""
+            if texto:
+                # O Passado guarda os parágrafos do jogador: a ficha mostra a história em partes (static/lore.js).
+                sheet[key] = _paragrafos(value) if key == "passado" else texto
     for key, label, maximum_items in (
         ("motivacoes", "Motivações", 5),
         ("objetivosPersonagem", "Objetivos pessoais", 5),
