@@ -614,8 +614,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
    ===================================================================== */
 body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 .barra-superior #status:not(:empty) {
-  margin: 0.5rem 0;
-  padding: 0.35rem 0 0.35rem 0.75rem;
+  margin: var(--espaco-grupo) 0;
+  padding: var(--espaco-compacto) 0 var(--espaco-compacto) var(--espaco);
   border-left: 2px solid var(--ouro);
   font: italic var(--fs-md)/1.4 var(--titulo-italico);
   color: var(--tinta-suave);
@@ -623,7 +623,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 .gravura [role="tablist"] { gap: 0; border-bottom: 1px solid var(--filete); }
 .gravura [role="tab"] {
   margin: 0;
-  padding: 0.4rem 0.75rem;
+  padding: var(--espaco-compacto) var(--espaco);
   min-height: 2.75rem;
   border: 0;
   border-bottom: 3px solid transparent;
@@ -644,7 +644,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.06em;
-  padding: 0.55rem 1.5rem;
+  padding: var(--espaco-grupo) var(--espaco-largo);
 }
 #auth-form #cadastrar, #lobby #treinar {
   border-color: var(--carmim);
@@ -652,7 +652,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.06em;
-  padding: 0.55rem 1.25rem;
+  padding: var(--espaco-grupo) 1.25rem;
 }
 
 /* =====================================================================
