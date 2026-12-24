@@ -51,7 +51,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=7" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=10" });
   link.dataset.rankings = "";
   document.head.append(link);
 }

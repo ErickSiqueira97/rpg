@@ -83,6 +83,9 @@ for (const [w, h] of TAMANHOS) {
     `${tam} (b) tamanho de carta legível 5/8 (${Math.round(carta.largura)}×${Math.round(carta.altura)})`);
   ok(carta.esquerda >= 0 && carta.direita <= carta.vw && carta.cabOk, `${tam} (b) a carta não estoura o cabeçalho nem a tela`);
 
+  const arte = p.locator("#ficha-aventura-retrato image");
+  ok(await arte.getAttribute("preserveAspectRatio") === "xMidYMid meet", tam + " gravura inteira na carta");
+
   // (c) seção sem as miniaturas nem o texto verboso, com o lápis.
   const secao = await p.evaluate(() => {
     const d = document.querySelector("#ficha-aventura details.retrato-trocar");
@@ -208,6 +211,28 @@ for (const [w, h] of TAMANHOS) {
   ok(aceso.marcado && aceso.cores, `${tam} (d) Feminino marcado e aceso depois da troca`);
   ok((await hrefs("#ficha-aventura-retrato")).includes(fotoUrl), `${tam} (d) trocar o corpo não perde a foto`);
   await p.screenshot({ path: `${out}/ficha-corpo-${tam}.png` });
+  ok(await arte.getAttribute("preserveAspectRatio") === "xMidYMid meet", tam + " foto inteira na carta");
+
+  // A arte de corpo inteiro fica no inventário do herói. Ampliar deve aumentar
+  // o desenho sem empurrá-lo para baixo dos equipamentos ou atrás da navegação.
+  await p.evaluate(() => {
+    document.querySelector("#ficha-aventura").close();
+    window.rpgAbrirTelaHeroi(true);
+    document.querySelector("#hub-tab-mochila").click();
+  });
+  const corpo = p.locator("#cidade-inventario .inv-boneco");
+  await corpo.waitFor();
+  const antes = await corpo.boundingBox();
+  await p.click("#cidade-inventario .inv-ampliar");
+  const depoisCorpo = await corpo.boundingBox();
+  const razao = antes.width / antes.height;
+  ok(depoisCorpo.width > antes.width && Math.abs(depoisCorpo.width / depoisCorpo.height - razao) < 0.01,
+    tam + " corpo ampliado proporcionalmente: " + Math.round(depoisCorpo.width) + "×" + Math.round(depoisCorpo.height));
+  if (celular) {
+    const nav = await p.locator(".lobby-nav").boundingBox();
+    ok(depoisCorpo.y >= 0 && depoisCorpo.y + depoisCorpo.height <= nav.y, tam + " corpo inteiro acima da navegação");
+  }
+  await p.screenshot({ path: `${out}/corpo-ampliado-${tam}.png` });
   await ctx.close();
 }
 await b.close();

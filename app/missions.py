@@ -238,7 +238,7 @@ SAL = MissionScript(
             "identidade": "é o Contrabandista de Sal, que roubou o livro-caixa da Guilda",
             "segredo": "o livro-caixa está embrulhado em oleado debaixo dos sacos de sal",
             "termos": ["contrabandista"],
-            "locais": ["armazem"],
+            "locais": ["armazem", "bancas do sal grosso"],
             "inimigoId": "suspeito_sal",
             "rotaFuga": "pela porta dos fundos que dá para o canal",
             "destinoFuga": ["canal", "barcaca"],

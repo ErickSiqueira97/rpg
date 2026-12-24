@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Mesa de dados — protótipo</title>
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=24">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=25">
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; --raio: 8px; /* cópia do token: esta página não carrega o styles.css, e o mesa.css usa --raio */ }
     body { margin: 0; background: #141118; color: #e8e6dc; font: 15px/1.45 Georgia, serif; }
     main { max-width: 1040px; margin: 0 auto; padding: 16px; }
     h1 { font-size: 1.3rem; margin: 0 0 4px; }
     p.nota { color: #a6a39a; margin: 0 0 14px; font-size: .9rem; }
     .barra { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
-    button, select, input { font: inherit; background: #30302e; color: #e8e6dc; border: 1px solid #5c5a53; border-radius: 8px; padding: 6px 10px; }
+    button, select, input { font: inherit; background: #30302e; color: #e8e6dc; border: 1px solid #5c5a53; border-radius: var(--raio); padding: 6px 10px; }
     button:hover { border-color: #d4b06a; }
     button:disabled { opacity: .5; }
     input[type=text] { min-width: 220px; }
     label { color: #a6a39a; font-size: .85rem; }
     .resultado { min-height: 1.6em; font-size: 1.05rem; }
     .resultado b { color: #e9c97b; }
-    pre { background: #1d1a22; border: 1px solid #3a3935; border-radius: 8px; padding: 10px; white-space: pre-wrap; font-size: .8rem; max-height: 320px; overflow: auto; }
+    pre { background: #1d1a22; border: 1px solid #3a3935; border-radius: var(--raio); padding: 10px; white-space: pre-wrap; font-size: .8rem; max-height: 320px; overflow: auto; }
   </style>
 </head>
 <body>

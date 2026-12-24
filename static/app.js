@@ -1716,7 +1716,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=1";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=2";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -2056,7 +2056,7 @@ async function abrirJogo(jogador) {
 
 // Fase 2, item 25: sem herói, um toque num herói pronto leva direto à primeira cena (static/jogar-agora.js).
 function mostrarJogarAgora() {
-  carregarTardio("/static/jogar-agora.js?v=1").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
+  carregarTardio("/static/jogar-agora.js?v=2").then(() => window.rpgJogarAgora.montar(document.querySelector("#jogar-agora"), {
     api,
     aoComecar: async (fichaId, missao) => {
       await carregarFichas();
@@ -2067,7 +2067,7 @@ function mostrarJogarAgora() {
 
 // Fase 2, item 27: recompensa diária e convite de amigo (static/retorno.js), no lobby de quem já tem herói.
 function mostrarRetorno() {
-  carregarTardio("/static/jogar-agora.js?v=1")
+  carregarTardio("/static/jogar-agora.js?v=2")
     .then(() => carregarTardio("/static/retorno.js?v=1"))
     .then(() => window.rpgRetorno.montar(document.querySelector("#retorno-diario"), {
       api, personagemId: () => cidadePersonagemId, aoGanhar: () => carregarCidade().catch(() => {}),
@@ -4899,9 +4899,6 @@ const DICAS_CAMPO_VAZIO = {
   "Especializações": "aparecem aqui quando o herói se especializa, ao subir de nível.",
   "Traços de personalidade": "aparecem conforme você joga; o narrador anota o jeito do herói.",
   "Características comportamentais": "aparecem conforme você joga.",
-  "Motivações": "o narrador anota conforme você joga.",
-  "Passado": "o narrador anota conforme você joga.",
-  "Procedência": "o narrador anota conforme você joga.",
 };
 
 function textoVazio(label, estado) {
@@ -5051,31 +5048,22 @@ function preencherFichaAventura(ficha, mundo) {
   document.querySelector("#asi-maximo").hidden = !todosNoMaximoAsi;
   document.querySelector("#rito").hidden = !characterSheet.ritoPronto;
 
-  document.querySelector("#ficha-aventura-passado").textContent =
-    textoCampo(story.passado, "Passado");
-  document.querySelector("#ficha-aventura-procedencia").textContent =
-    textoCampo(story.procedencia, "Procedência");
-  document.querySelector("#ficha-aventura-motivacoes").textContent =
-    textoLista(story.motivacoes, "Motivações");
-  const recordedHistory = story.acontecimentos && story.acontecimentos.itens || [];
-  document.querySelector("#ficha-aventura-historico").textContent = recordedHistory.length
-    ? textoAcontecimentos(story.acontecimentos)
-    : "Acontecimentos: nenhum registrado.";
-  // Campo sem nada anotado não vira linha "não definido": some, e uma frase explica o porquê.
-  const temValor = (campo) => Boolean(campo && ((campo.valor != null && campo.valor !== "")
-    || (Array.isArray(campo.itens) && campo.itens.length)));
-  const camposHistoria = [
-    ["#ficha-aventura-passado", temValor(story.passado)],
-    ["#ficha-aventura-procedencia", temValor(story.procedencia)],
-    ["#ficha-aventura-motivacoes", temValor(story.motivacoes)],
-    ["#ficha-aventura-historico", recordedHistory.length > 0],
-  ];
-  camposHistoria.forEach(([seletor, tem]) => { document.querySelector(seletor).hidden = !tem; });
-  document.querySelector("#ficha-aventura-historia-vazia").hidden = camposHistoria.some(([, tem]) => tem);
+  // A história em partes, com subtítulo próprio (static/lore.js). Parte sem nada anotado não aparece.
+  const itensDe = (campo) => (campo && Array.isArray(campo.itens) ? campo.itens : []);
+  const partesHistoria = rpgLore.desenhar(document.querySelector("#ficha-aventura-lore"), [
+    { titulo: "Procedência", texto: (story.procedencia || {}).valor },
+    { titulo: "Passado", texto: (story.passado || {}).valor },
+    { titulo: "Motivações", itens: itensDe(story.motivacoes) },
+    { titulo: "Acontecimentos", itens: itensDe(story.acontecimentos) },
+  ]);
+  document.querySelector("#ficha-aventura-historia-vazia").hidden = partesHistoria > 0;
   const currentObjective = story.objetivoAtual || {};
-  document.querySelector("#ficha-aventura-objetivo").textContent = currentObjective.valor
-    ? "Objetivo atual: " + currentObjective.valor + " · " + rotuloEstado(currentObjective.estado) + "."
-    : textoLista(story.objetivos, "Objetivos pessoais");
+  const temObjetivo = rpgLore.desenhar(document.querySelector("#ficha-aventura-objetivo-parte"), currentObjective.valor
+    ? [{ titulo: "Objetivo atual · " + rotuloEstado(currentObjective.estado), texto: currentObjective.valor }]
+    : [{ titulo: "Objetivos pessoais", itens: itensDe(story.objetivos) }]);
+  const semObjetivo = document.querySelector("#ficha-aventura-objetivo");
+  semObjetivo.hidden = temObjetivo > 0;
+  semObjetivo.textContent = textoVazio("Objetivos pessoais", (story.objetivos || {}).estado);
 
   const energy = powers.energia || {};
   document.querySelector("#ficha-aventura-energia").textContent =
@@ -5169,19 +5157,6 @@ function textoLista(field, label) {
         : String(entry)).join(", ") + (field.estado && field.estado !== "nao_definido" ? " · " + rotuloEstado(field.estado) : "") + ".";
   }
   return textoVazio(label, field && field.estado);
-}
-
-function textoAcontecimentos(field) {
-  const entries = field && Array.isArray(field.itens) ? field.itens : [];
-  const descriptions = entries.map((entry) => {
-    if (!entry || typeof entry !== "object") return String(entry);
-    const title = entry.titulo || entry.nome || entry.descricao || "Acontecimento";
-    const detail = entry.titulo && entry.descricao ? " — " + entry.descricao : "";
-    const context = [entry.quando, entry.local].filter(Boolean).join(" · ");
-    return title + detail + (context ? " (" + context + ")" : "");
-  });
-  return "Acontecimentos: " + descriptions.join("; ") + " · "
-    + rotuloEstado(field && field.estado) + ".";
 }
 
 function preencherLista(listSelector, emptySelector, entries) {
@@ -6457,7 +6432,7 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
-const RECOMPENSA_JS = "/static/recompensa.js?v=3";
+const RECOMPENSA_JS = "/static/recompensa.js?v=4";
 
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
@@ -6629,14 +6604,15 @@ async function enviarTurno(payload) {
     playerNode = paragrafoJogador(payload.texto);
     lance.append(playerNode);
   }
-  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador).
+  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador). É o ÚNICO status do
+  // narrador na tela: nem a linha do topo (#status) nem o aviso acima do campo repetem o estado (QA de 22/12).
   const atual = paragrafo("narrando", "O narrador está pensando");
   atual.setAttribute("role", "status");
   lance.append(atual);
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
   const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
-  say("O narrador está escrevendo…");
+  say("");
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",

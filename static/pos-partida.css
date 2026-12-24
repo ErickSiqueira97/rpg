@@ -1,20 +1,20 @@
 /* Pós-partida da Liga Ranqueada (Fase 2). Carregado só quando há partida ranqueada não vista (pos-partida.js).
-   Paleta dos Rankings (roxo e dourado); com "Estilo dos Rankings" = Clássico, o pergaminho do resto do jogo.
+   Paleta dos Rankings (noite quente e dourado); com "Estilo dos Rankings" = Clássico, o pergaminho do resto do jogo.
    Celular primeiro: cabe em 360×640 sem rolar. Com movimento reduzido, nada anima. */
 dialog.pp {
   --pp-fundo-1: var(--papel); --pp-fundo-2: var(--papel-fundo); --pp-ouro: var(--ouro); --pp-ouro-claro: var(--ouro-texto);
   --pp-perda: var(--carmim); --pp-tinta: var(--tinta); --pp-suave: var(--tinta-suave);
   width: min(24rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; overflow: auto;
-  border: 2px solid var(--pp-ouro); border-radius: 1rem; color: var(--pp-tinta);
+  border: 2px solid var(--pp-ouro); border-radius: var(--raio); color: var(--pp-tinta);
   background: radial-gradient(110% 55% at 50% 0%, color-mix(in srgb, var(--pp-ouro) 18%, transparent), transparent 70%),
     linear-gradient(180deg, var(--pp-fundo-1), var(--pp-fundo-2));
   box-shadow: 0 0 0 1px rgb(0 0 0 / 30%), 0 1.5rem 3rem rgb(0 0 0 / 45%);
 }
 :root:not([data-rk-paleta="classica"]) dialog.pp {
-  --pp-fundo-1: #241538; --pp-fundo-2: #12081f; --pp-ouro: #e8a81c; --pp-ouro-claro: #ffd76a; --pp-perda: #ff8f9a;
-  --pp-tinta: #f3ead8; --pp-suave: #c9b9e0; color-scheme: dark;
+  --pp-fundo-1: var(--fixo-noite); --pp-fundo-2: var(--fixo-breu); --pp-ouro: #e8a81c; --pp-ouro-claro: #ffd76a; --pp-perda: #ff8f9a;
+  --pp-tinta: #f3ead8; --pp-suave: var(--fixo-areia); color-scheme: dark;
 }
-dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
+dialog.pp::backdrop { background: color-mix(in srgb, var(--fixo-breu) 70%, transparent); }
 .pp-corpo { display: grid; justify-items: center; gap: var(--espaco-grupo); padding: var(--espaco-amplo) var(--espaco-amplo) var(--espaco-amplo); text-align: center; }
 .pp-corpo p { margin: 0; }
 .pp-origem { font-size: var(--fs-sm, 0.875rem); color: var(--pp-suave); letter-spacing: 0.04em; text-transform: uppercase; }
@@ -24,7 +24,7 @@ dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
 .pp-emblema { width: 7.5rem; height: 7.5rem; object-fit: contain; filter: drop-shadow(0 0 0.8rem color-mix(in srgb, var(--pp-ouro) 45%, transparent)); }
 .pp-posicao { font-family: var(--titulo, serif); font-size: var(--fs-xl, 1.25rem); }
 .pp-pips { display: flex; align-items: center; gap: var(--espaco-compacto); min-height: 1.5rem; }
-.pp-pip { width: 1.9rem; height: 0.7rem; border-radius: 0.35rem; border: 1px solid var(--pp-ouro); background: color-mix(in srgb, var(--pp-tinta) 8%, transparent); }
+.pp-pip { width: 1.9rem; height: 0.7rem; border-radius: var(--raio); border: 1px solid var(--pp-ouro); background: color-mix(in srgb, var(--pp-tinta) 8%, transparent); }
 .pp-pip-cheio { background: linear-gradient(180deg, var(--pp-ouro-claro), var(--pp-ouro)); box-shadow: 0 0 0.45rem color-mix(in srgb, var(--pp-ouro-claro) 70%, transparent); }
 .pp-conta { margin-left: var(--espaco-minimo); font-variant-numeric: tabular-nums; color: var(--pp-suave); }
 .pp-pips-lenda { font-size: var(--fs-lg, 1.1rem); }
@@ -33,7 +33,7 @@ dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
 .pp-delta-ganho { color: var(--pp-ouro-claro); }
 .pp-delta-perda { color: var(--pp-perda); }
 .pp-escondido { visibility: hidden; }
-.pp-selo { padding: var(--espaco-compacto) var(--espaco-amplo); border-radius: 999px; font-weight: 600; }
+.pp-selo { padding: var(--espaco-compacto) var(--espaco-amplo); border-radius: var(--raio); font-weight: 600; }
 .pp-selo-sobe, .pp-selo-liga { background: var(--pp-ouro); color: #1b1006; }
 .pp-selo-cai { border: 1px solid var(--pp-perda); color: var(--pp-perda); }
 .pp-extras { display: grid; gap: var(--espaco-compacto); color: var(--pp-suave); font-size: var(--fs-sm, 0.875rem); }
@@ -42,7 +42,7 @@ dialog.pp::backdrop { background: rgb(10 4 20 / 70%); }
 .pp-escudo-cheio { fill: var(--pp-ouro); }
 .pp-trono { color: var(--pp-ouro-claro); font-weight: 600; }
 .pp-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espaco-grupo); margin-top: var(--espaco-compacto); width: 100%; }
-.pp-botao { margin: 0; min-height: 2.75rem; flex: 1 1 8rem; padding: 0 var(--espaco-amplo); border-radius: 0.6rem; font: inherit; font-weight: 600; cursor: pointer;
+.pp-botao { margin: 0; min-height: 2.75rem; flex: 1 1 8rem; padding: 0 var(--espaco-amplo); border-radius: var(--raio); font: inherit; font-weight: 600; cursor: pointer;
   border: 2px solid var(--pp-ouro); background: transparent; color: var(--pp-ouro-claro); }
 .pp-seguir { background: linear-gradient(180deg, var(--pp-ouro-claro), var(--pp-ouro)); color: #1b1006; }
 .pp-botao:focus-visible { outline: 3px solid var(--pp-ouro-claro); outline-offset: 2px; }
