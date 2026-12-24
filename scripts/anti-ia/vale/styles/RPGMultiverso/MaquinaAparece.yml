@@ -1,0 +1,19 @@
+extends: existence
+message: "A máquina aparece para o jogador: '%s' (A01/A02). Use o Mestre, a Guilda ou tire."
+level: error
+ignorecase: true
+tokens:
+  - 'motor( do jogo| de IA)?'
+  - 'intelig[êe]ncia artificial'
+  - '\bIA\b'
+  - 'algoritmo'
+  - 'modelo de linguagem'
+  - '\bLLM\b'
+  - '\bprompt\b'
+  - '\btokens?\b'
+  - 'calculad[oa] pelo (sistema|jogo|servidor)'
+  - 'gerad[oa] (automaticamente|pelo sistema|por IA)'
+  - 'o protagonista'
+  - 'personagem do jogador'
+  - '\bnarrador autom[áa]tico'
+  - 'provedor(es)?'
