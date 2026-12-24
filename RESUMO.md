@@ -1,14 +1,13 @@
-# RESUMO — F3 (tokens): convite-mesa.css na escala de espaço (frente-teste do dsh)
+# RESUMO — F3 (tokens): pos-partida.css na escala de espaço (segunda frente do dsh)
 
-Branch `caju/f3-dsh-convite-mesa`, commit do dsh `5c747892` (rebasado pela mesa sobre a main
-pós-#491). Executada pela cadeira leve dsh (DeepSeek Harness, modelo
-`nvidia/nemotron-3.5-super-vl:free` via OpenRouter) e APROVADA de primeira pela mesa, sem
-correção: 13/13 mapeamentos certos, stylelint de espaço 9→1 (o resíduo é a dívida conhecida do
-`calc(-1 * var())` da F3.1), testes 9/9 e 4/4, prints equivalentes. Resumo da execução:
-`~/workspace/orquestracao-claude/resumo-frente-teste-dsh.md`.
+Branch `caju/f3-dsh-pos-partida`, commit do dsh `76402afe` (rebasado pela mesa sobre a main
+pós-#491). Segunda frente da cadeira leve dsh, APROVADA de primeira, sem correção da mesa:
+15/15 mapeamentos, stylelint de espaço 11→0, testes idênticos ao baseline, checador da tela
+verde nas 6 combinações. Resumo da execução:
+`~/workspace/orquestracao-claude/resumo-frente-dsh-pos-partida.md`.
 
 ## Dependência (resolvida)
 
-A migração usa `--espaco-minimo` e `--espaco-compacto`, que não existiam: as definições da
-escala entraram ANTES, no PR #491 (regra de sequência da F3: definições primeiro). Com elas na
-main, os tokens resolvem e o visual confere com os prints aprovados.
+Usa os tokens novos da escala F3.0, definidos no PR #491 (definições primeiro). Antes do #491,
+os prints desta branch mostravam padding zerado e margens colapsadas; com as definições na
+main, o visual confere.
