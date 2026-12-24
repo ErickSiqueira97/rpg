@@ -322,6 +322,37 @@ function custoCompra(values = atributos()) {
   }, 0);
 }
 
+// A origem soma +3 no total: +2 e +1, ou +1 em três atributos (a mesma regra de app/engine/sheet.py).
+const BONUS_ORIGEM_TOTAL = 3;
+
+function somaBonusOrigem(bonus) {
+  return Object.values(bonus).reduce((soma, valor) => soma + Number(valor || 0), 0);
+}
+
+// O toque no botão gira 0 → +1 → +2 → 0. Um +2 novo tira o +2 de outro atributo. Se o passo
+// levaria o total acima de +3, o atributo volta a 0; parado em 0, o botão fica desativado.
+function proximoBonusOrigem(bonus, nome) {
+  const atual = Number(bonus[nome] || 0);
+  let proximo = atual === 2 ? 0 : atual + 1;
+  const outros = (valor) => Object.entries(bonus)
+    .filter(([outro, v]) => outro !== nome && !(valor === 2 && v === 2))
+    .reduce((soma, [, v]) => soma + Number(v || 0), 0);
+  if (outros(proximo) + proximo > BONUS_ORIGEM_TOTAL) proximo = 0;
+  const novo = {};
+  Object.entries(bonus).forEach(([outro, v]) => {
+    if (outro !== nome && !(proximo === 2 && v === 2)) novo[outro] = v;
+  });
+  if (proximo) novo[nome] = proximo;
+  return novo;
+}
+
+function textoBonusOrigem(bonus) {
+  const falta = BONUS_ORIGEM_TOTAL - somaBonusOrigem(bonus);
+  if (falta > 0) return "Bônus da origem: falta distribuir +" + falta + " de +3.";
+  if (falta < 0) return "Bônus da origem: passou de +3; tire +" + (-falta) + ".";
+  return "Bônus da origem: +3 distribuído.";
+}
+
 function bonusOrigemValido() {
   const origin = catalogo && catalogo.origens.find(
     (item) => item.id === document.querySelector("#origem-id").value
@@ -351,13 +382,20 @@ function atualizarPontos() {
   document.querySelectorAll("[data-step][data-dir='-1']").forEach((button) => {
     button.disabled = Number(document.getElementById(button.dataset.step).value) <= 8;
   });
+  const origemAtual = catalogo && catalogo.origens.find(
+    (item) => item.id === document.querySelector("#origem-id").value
+  );
   document.querySelectorAll("[data-bonus]").forEach((button) => {
-    button.textContent = "+" + (bonusOrigem[button.dataset.bonus] || 0);
-    const origin = catalogo && catalogo.origens.find(
-      (item) => item.id === document.querySelector("#origem-id").value
-    );
-    button.disabled = !origin || !origin.atributos.includes(button.dataset.bonus);
+    const nome = button.dataset.bonus;
+    button.textContent = "+" + (bonusOrigem[nome] || 0);
+    // Parado em 0 com o total já em +3: tocar passaria de +3, então o botão não aceita.
+    const noLimite = !bonusOrigem[nome] && !proximoBonusOrigem(bonusOrigem, nome)[nome];
+    button.disabled = !origemAtual || !origemAtual.atributos.includes(nome) || noLimite;
+    button.title = noLimite && origemAtual && origemAtual.atributos.includes(nome)
+      ? "O bônus da origem já soma +3: tire de outro atributo antes." : "";
   });
+  const linhaBonus = document.querySelector("#bonus-origem");
+  if (linhaBonus) linhaBonus.textContent = textoBonusOrigem(bonusOrigem);
   const aviso = document.querySelector("#atributos-aviso");
   if (aviso) {
     const restantes = budget - cost;
@@ -787,15 +825,9 @@ document.querySelectorAll("[data-bonus]").forEach((button) => {
   button.addEventListener("click", () => {
     const origem = catalogo.origens.find((item) => item.id === document.querySelector("#origem-id").value);
     if (!origem.atributos.includes(button.dataset.bonus)) return;
-    const current = bonusOrigem[button.dataset.bonus] || 0;
-    const next = current === 2 ? 0 : current + 1;
-    if (next === 2) {
-      Object.keys(bonusOrigem).forEach((name) => {
-        if (bonusOrigem[name] === 2) delete bonusOrigem[name];
-      });
-    }
-    if (next) bonusOrigem[button.dataset.bonus] = next;
-    else delete bonusOrigem[button.dataset.bonus];
+    const novo = proximoBonusOrigem(bonusOrigem, button.dataset.bonus);
+    if (JSON.stringify(novo) === JSON.stringify(bonusOrigem)) return;
+    bonusOrigem = novo;
     invalidarRevisao();
     atualizarPontos();
   });
