@@ -33,10 +33,10 @@ Aprovada a tradução, valendo pro jogo todo e não só pra Árvore:
 
 ## Passos
 
-- [ ] 1. Documento da fase (este arquivo).
-- [ ] 2. Técnicas: descrições escritas à mão (`app/techniques.py`, `app/tecnicas_m3.py`, `app/tecnicas_m4.py`) e o
+- [x] 1. Documento da fase (este arquivo).
+- [x] 2. Técnicas: descrições escritas à mão (`app/techniques.py`, `app/tecnicas_m3.py`, `app/tecnicas_m4.py`) e o
       efeito/custo gerados (`publica`).
-- [ ] 3. Árvore: "não gasta PE" e o Portão com o atributo por extenso (`app/arvore_tela.py`, `static/arvore.js`).
+- [x] 3. Árvore: "não gasta PE" e o Portão com o atributo por extenso (`app/arvore_tela.py`, `static/arvore.js`).
 - [ ] 4. Resto do jogo: itens, marcos, condições, catálogo, efeitos, linhas do combate, ficha e telas (`app/`, `static/`).
 - [ ] 5. Régua: `tests/test_arvore_textos_sem_id.py` estendido (nenhum texto lido contém o jargão); testes velhos com a
       frase nova inteira.
@@ -44,4 +44,5 @@ Aprovada a tradução, valendo pro jogo todo e não só pra Árvore:
 
 ## Checkpoint
 
-Passo 1 em andamento.
+Passos 1–3 no commit `9c57b222`. Passo 4 em andamento (sessão retomada em 24/12): varredura AST das strings de
+`app/` (fora docstring) achou 164 com o jargão; indo arquivo a arquivo.
