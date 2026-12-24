@@ -300,7 +300,8 @@ def test_textos_e_botoes_do_novato():
     assert '"turnos ilimitados hoje"' in cota and "sem teto" not in js
     # Tocar de novo em "Heróis" sai da tela cheia de Técnicas; chevron com 3rem (48 px).
     assert '#tela-tab-herois").addEventListener("click"' in js
-    assert ".tec-voltar { width: 3rem; height: 3rem;" in css
+    assert ".tec-voltar { width: var(--toque-fino); height: var(--toque-fino);" in css
+    assert "--toque-fino: 3rem;" in (STATIC / "styles.css").read_text(encoding="utf-8")
 
 
 def test_retrato_neutro_quando_a_gravura_nao_bate_com_o_corpo():

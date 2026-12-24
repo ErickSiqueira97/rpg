@@ -2758,13 +2758,13 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    eram o primeiro filho da grade e ocupavam a célula da coluna dos heróis: o herói caía para baixo, espremido numa
    coluna de 21rem, e abria o vão gigante. Agora moram dentro da coluna dos heróis. Nada de missão aqui: o "Jogar" do
    cartão, o "Continuar" do topo e o "Próximo passo" saíram, porque a missão começa em Aventuras. */
-#lobby .herois-fila > .retorno-diario { grid-column: 1 / -1; max-width: none; margin: var(--espaco) 0 0; padding: 0.75rem 0.9rem; border-color: var(--filete); }
+#lobby .herois-fila > .retorno-diario { grid-column: 1 / -1; max-width: none; margin: var(--espaco) 0 0; padding: var(--espaco) calc(var(--espaco-grupo) + var(--espaco-compacto)); border-color: var(--filete); }
 #lobby .herois-fila > .retorno-diario[hidden] { display: none; }
-#lobby .retorno-diario h3 { margin: 0 0 0.35rem; }
+#lobby .retorno-diario h3 { margin: 0 0 var(--espaco-compacto); }
 #lobby .retorno-diario > p { margin: 0 0 var(--espaco-grupo); }
 #lobby .retorno-diario > .botao-selo { width: 100%; margin: 0; }
 /* Os dias da sequência são marcas redondas (peças), não caixinhas dentro da caixa. */
-#lobby .retorno-diario ol { gap: var(--espaco-grupo); margin: 0.2rem 0 var(--espaco-grupo); }
+#lobby .retorno-diario ol { gap: var(--espaco-grupo); margin: var(--espaco-minimo) 0 var(--espaco-grupo); }
 #lobby .retorno-diario li { flex: 0 0 auto; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 999px;
   font-variant-numeric: lining-nums; }
 #lobby .retorno-diario li[aria-current="step"] { border-color: var(--carmim); color: var(--carmim); font-weight: 600; }
@@ -2775,16 +2775,16 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #lobby .convite-amigo > :is(h3, p) { grid-column: 1 / -1; margin: 0; }
 #lobby .convite-amigo > input { min-width: 0; width: 100%; min-height: var(--botao-altura); margin: 0; text-overflow: ellipsis; }
 #lobby .convite-amigo > .botao-contorno { margin: 0; white-space: nowrap; }
-#lobby .herois-fila > .herois-amigos { padding: 0.75rem 0.9rem; }
+#lobby .herois-fila > .herois-amigos { padding: var(--espaco) calc(var(--espaco-grupo) + var(--espaco-compacto)); }
 
 /* Cartão do herói: um cartão por vez no celular, sem perder nada (classe, nível, vida e XP com as barras). */
 @media (max-width: 40rem) {
-  #lobby .card-personagem { grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: 0.75rem; align-items: start; padding: 0.6rem 0.75rem; }
+  #lobby .card-personagem { grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: var(--espaco); align-items: start; padding: calc(var(--espaco-compacto) + var(--espaco-minimo)) var(--espaco); }
   #lobby .card-personagem > .retrato-cartao { width: 3.4rem; }
-  #lobby .card-personagem > .ficha-info { display: grid; gap: 0.2rem; }
+  #lobby .card-personagem > .ficha-info { display: grid; gap: var(--espaco-minimo); }
   #lobby .card-personagem .ficha-classe { display: inline; }
   #lobby .card-personagem .ficha-info .ficha-arquetipo { display: block; margin: 0; }
-  #lobby .card-personagem .ficha-info .ficha-vida { display: grid; gap: 0.2rem; }
+  #lobby .card-personagem .ficha-info .ficha-vida { display: grid; gap: var(--espaco-minimo); }
   #lobby .card-personagem .ficha-info .ficha-xp { display: grid; }
   #lobby .card-personagem .ficha-vida .barra-vida { display: block; width: 100%; max-width: none; }
   #lobby .card-personagem > .ficha-acoes { grid-column: 1 / -1; grid-row: 2; margin-top: var(--espaco-grupo); }
@@ -2795,19 +2795,19 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   /* Duas colunas sempre, com a mesma coluna dos heróis em Mochila e em Técnicas. A coluna não fica presa ao rolar:
      com amigos e convite ela passa da altura da janela, e presa escondia o fim. */
   #lobby #tela-herois, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) {
-    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: var(--espaco-largo); align-items: start; }
   #lobby #tela-herois .herois-fila, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila { position: static; display: block; }
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: 0.9rem 0 0; font-size: var(--fs-titulo-secao, 1.45rem); }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: calc(var(--espaco-grupo) + var(--espaco-compacto)) 0 0; font-size: var(--fs-titulo-secao, var(--fs-2xl)); }
   #lobby #tela-herois #personagens, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens {
     display: grid; grid-template-columns: 1fr; gap: var(--espaco-grupo); overflow: visible; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
   #lobby #tela-herois .herois-fila #abrir-ficha { width: 100%; }
   #lobby #tela-herois .herois-fila > p:has(#abrir-ficha) { margin: var(--espaco) 0 0; }
   #lobby #tela-herois #hub, #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub {
-    margin-top: 0.9rem; padding: 0 0 0 1.5rem; border-top: 0; }
+    margin-top: calc(var(--espaco-grupo) + var(--espaco-compacto)); padding: 0 0 0 var(--espaco-largo); border-top: 0; }
   /* Mochila no computador: o boneco à esquerda e, à direita, o detalhe do item e a mochila embaixo dele. Antes a
      mochila ficava embaixo do boneco e sobrava meia tela vazia ao lado. */
-  #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; row-gap: 1.25rem; }
+  #lobby #tela-herois #cidade-inventario .inv-arranjo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; row-gap: calc(var(--espaco-amplo) + var(--espaco-minimo)); }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-personagem { grid-column: 1; grid-row: 1 / span 2; }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-detalhes { grid-column: 2; grid-row: 1; position: static; }
   #lobby #tela-herois #cidade-inventario .inv-arranjo > .inv-mochila { grid-column: 2; grid-row: 2; }
@@ -2825,7 +2825,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   /* Ajuste pós-298: o detalhe preso não pode descer sobre a faixa dos Mestres. A altura fica limitada à
      própria área da grade (linhas 1–3) e à janela, o que passar disso rola dentro da coluna — sem caixa nova,
      só o filete à esquerda, e os Mestres ficam sempre livres embaixo. */
-  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: min(100%, calc(100vh - 2rem)); overflow-y: auto; padding: 0 0 0 1.25rem;
+  .gravura .tecnicas-hub .tec-col-detalhe { position: sticky; top: 1rem; max-height: min(100%, calc(100vh - 2rem)); overflow-y: auto; padding: 0 0 0 calc(var(--espaco-amplo) + var(--espaco-minimo));
     border: 0; border-left: 1px solid var(--filete); background: none; box-shadow: none; }
   .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(0, 1fr); row-gap: var(--espaco-grupo); }
   .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { grid-column: 1; }
@@ -2847,8 +2847,8 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    microanimações) e a lista de eventos mora no painel dele, acima dos avisos. Sem evento, o sino fica quieto. */
 @keyframes sino-pulsa { 0%, 55%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 22% { transform: rotate(-12deg); }
   34% { transform: rotate(7deg); } 44% { transform: rotate(-4deg); } }
-.avisos-subtitulo { margin: 0 0 0.2rem; font: 400 var(--fs-md)/1.2 var(--titulo); }
-.avisos-eventos { margin-bottom: 0.4rem; }
+.avisos-subtitulo { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-md)/1.2 var(--titulo); }
+.avisos-eventos { margin-bottom: var(--espaco-compacto); }
 .avisos-eventos .pendencia:first-child { border-top: 0; padding-top: 0.1rem; }
 
 /* Painel direito integrado (itens 13 e 5 do Erick, 21/12): sai a borda esquerda dura que corria a
@@ -2857,7 +2857,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    borda/barra de rolagem do painel (que é quem rola) e era cortado; a calha da rolagem fica
    reservada sempre, apareça a barra ou não. */
 @media (min-width: 52rem) {
-  #jogo .coluna-painel { border-left: 0; padding-right: 0.75rem; scrollbar-gutter: stable; }
+  #jogo .coluna-painel { border-left: 0; padding-right: var(--espaco); scrollbar-gutter: stable; }
 }
 
 /* Loja com respiro (QA do Erick, 22/12, 2 prints anotados):
@@ -2916,10 +2916,10 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 /* Em pé: "Loja" caía sozinha numa segunda linha da navegação e as 7 abas da Loja ("Equipamentos" primeiro) vazavam
    da própria pílula, porque dividiam a largura por igual. */
 @media (min-width: 40.01rem) and (max-width: 59.99rem) {
-  #lobby .lobby-abas [role="tab"] { gap: 0.35rem; padding-inline: 0.5rem; }
+  #lobby .lobby-abas [role="tab"] { gap: var(--espaco-compacto); padding-inline: var(--espaco-grupo); }
 }
 @media (min-width: 40.01rem) and (max-width: 63.99rem) {
-  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; gap: 0.25rem; padding-inline: 0.3rem; }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; gap: var(--espaco-minimo); padding-inline: var(--espaco-minimo); }
 }
 /* Em pé, no combate: a narração guardava 45% da altura, a coluna da cena passava da tela e rolava, e o objetivo e as
    abas (Mapa, Missão, Mochila...) saíam de vista com a narração meio vazia. Na tela alta ela cede. */
@@ -2929,7 +2929,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 /* Deitado: as 4 abas do painel da missão cabem numa linha ("Diário" caía para a segunda). */
 @media (min-width: 60rem) and (max-width: 69.99rem) {
   #jogo .coluna-painel [role="tablist"] { gap: 0; flex-wrap: nowrap; }
-  #jogo .coluna-painel [role="tab"] { flex: 1 1 auto; padding-inline: 0.3rem; }
+  #jogo .coluna-painel [role="tab"] { flex: 1 1 auto; padding-inline: var(--espaco-minimo); }
 }
 /* Em pé, o mapa em tela cheia dividia a largura com o painel e ficava com um terço da tela: a carta em cima e o
    painel embaixo, como no celular. */
