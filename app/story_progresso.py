@@ -318,7 +318,7 @@ def falta_do_marco(world: dict, item: dict, progress: dict | None = None) -> str
         return "decidir juntos, depois dos outros marcos"
     if marco_de_chegada(item):
         return "chegar lá (diga que vai até o lugar)"
-    return "vencer um teste ligado a isso"
+    return "agir e passar no teste de dado"
 
 
 def chegada_conta(item: dict, moved: bool, folded: str, avancou: bool = False) -> bool:

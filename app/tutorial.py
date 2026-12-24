@@ -22,7 +22,7 @@ DICAS: tuple[dict, ...] = (
      "quando": "vida na metade ou menos"},
     {"id": "dado", "titulo": "O dado e a CD",
      "texto": "Quando a ação é arriscada, o jogo rola um d20 e soma o seu bônus. Se o total alcança a CD "
-              "(a dificuldade: 10 fácil, 13 média, 15 difícil), você consegue. O número é sempre do servidor.",
+              "(a dificuldade: 10 fácil, 13 média, 15 difícil), você consegue. O dado vale como caiu: ninguém muda o número.",
      "quando": "primeiro teste com dado"},
     {"id": "pv", "titulo": "PV é a sua vida",
      "texto": "Golpes e perigos tiram PV. A 0 PV você cai. Fora da missão, na cidade, a vida volta cheia.",
