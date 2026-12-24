@@ -6,6 +6,7 @@ import json
 import uuid
 
 from app.grupo_comum import (
+    CAMPO_ANFITRIAO_PASSOU,
     CAMPO_PAUSA,
     CONVITE_NEUTRO,
     CONVITE_SEGUNDOS,
@@ -258,7 +259,12 @@ class ConvitesDaMesa:
                         encerrou = True
                     else:
                         if grupo["host_user_id"] == user.id:  # o anfitrião saiu: o próximo assento assume
-                            self.db.execute("UPDATE grupos SET host_user_id = ? WHERE id = ?", (restantes[0]["user_id"], grupo_id))
+                            # e fica sabendo no saguão, não só pela crônica de dentro (Bambu, cartão 11, 24/12).
+                            dados = json.loads(self.db.execute("SELECT dados_json FROM grupos WHERE id = ?",
+                                                               (grupo_id,)).fetchone()["dados_json"] or "{}")
+                            dados[CAMPO_ANFITRIAO_PASSOU] = {"para": restantes[0]["user_id"], "de": self._nome_na_mesa(grupo_id, user.id)}
+                            self.db.execute("UPDATE grupos SET host_user_id = ?, dados_json = ? WHERE id = ?",
+                                            (restantes[0]["user_id"], json.dumps(dados, ensure_ascii=False), grupo_id))
                             novo_host = self._usuario(restantes[0]["user_id"])
                             if novo_host:
                                 self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{self._nome_na_mesa(grupo_id, novo_host.id)} agora é o anfitrião.", now)
@@ -311,6 +317,26 @@ class ConvitesDaMesa:
             self.db.execute("UPDATE grupos SET dados_json = ?, host_user_id = ?, updated_at = ? WHERE id = ?",
                             (json.dumps(dados, ensure_ascii=False), user.id, now, grupo_id))
             self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{self._nome_na_mesa(grupo_id, user.id)} segue sozinho na {self._que(grupo)}.", now)
+        return self.ver(user, grupo_id)
+
+    def encerrar_para_todos(self, user, grupo_id: str) -> dict:
+        """A anfitriã encerra a campanha em jogo para todos (Bambu, cartões 140/11, 24/12): "sair" no meio passa a
+        mesa ao próximo assento, e sem este caminho quem ficava seguia preso a ela. No saguão quem fecha é o "Fechar
+        a sala" (`sair`). Na noite ranqueada, quem encerra leva o mesmo abandono de quem sai; os outros, nada."""
+        grupo = self._grupo(grupo_id)
+        membro = self._membro_ou_fechou(grupo, user.id)
+        if grupo["host_user_id"] != user.id:
+            raise GrupoErro(403, "anfitriao", f"Só o anfitrião encerra a {self._que(grupo)} para todos.")
+        if grupo["state"] != "ativo":
+            raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
+        now = self.now()
+        with self.store._lock, self.db:
+            if self.liga is not None and membro["state"] == "aceito":
+                self.liga.abandono_sem_lock(self._dados(grupo), grupo_id=grupo_id, script_id=grupo["script_id"],
+                                            user_id=user.id, now=now)
+            self._encerrar_sem_lock(grupo_id, grupo["round"], "encerrada",
+                                    f"{self._nome_na_mesa(grupo_id, user.id)} encerrou a {self._que(grupo)} para todos.", now)
+        self._devolver_prontos(grupo_id, int(grupo["round"]))
         return self.ver(user, grupo_id)
 
     def _encerrar_sem_lock(self, grupo_id: str, rodada: int, resultado: str, texto: str, now: int) -> None:
