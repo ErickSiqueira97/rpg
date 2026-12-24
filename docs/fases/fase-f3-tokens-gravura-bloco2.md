@@ -30,7 +30,14 @@ Branch: `caju/f3-gravura-css-bloco2` (base `main` 96dfd0b9, pós-#503). Sem push
       bloco 2 **390** (324 espaço, 12 raio, 41 cor, 13 fonte). `f3-gravura-provas/bloco2/stylelint-antes.json`.
 - [x] Passo 3 — migração por seção: 13 commits de espaço (298 declarações, 403 valores; `8490351c` … `78f6bd90`),
       `145a6ee5` fontes (10 famílias), `a79894fd` cor S22 (1). Raio: nada muda (nenhum valor igual a token).
-- [ ] Passo 2 — prints antes/depois (A/B do `gravura.css` na mesma página: base × ramo, 3 telas).
-- [ ] Passo 4 — stylelint depois (arquivo e bloco).
-- [ ] Passo 5 — testes focados, checadores, peso.
-- [ ] Passo 6 — `RESUMO.md`.
+- [x] Passo 4 — correção pelo checador: `.dia-pacote` em `--espaco` (`0d08b3e8`; divergência 1 do RESUMO).
+- [x] Passo 2 — prints antes/depois: A/B do `gravura.css` na mesma página (base × ramo), 14 telas × 3 tamanhos =
+      42 vistas, 42 estáveis; 3.049 propriedades diferentes, só espaço e família; 0 em cor, raio e tamanho de fonte.
+- [x] Passo 5 — stylelint depois: arquivo **727**, bloco 2 **106** (espaço 45, cor 40, fonte 9, raio 12).
+- [x] Passo 6 — pytest focado 1.245 passed / 19 skipped; checadores verdes ou iguais à base; peso igual
+      (primeira tela 243.721 → 243.720 B gzip).
+- [x] Passo 7 — `RESUMO.md` final.
+
+**Estado: concluído.** Falta só a mesa publicar (push + PR), depois do bloco 1. Decisões em aberto para a mesa:
+S22 dos selos de sucesso/falha (estados oficiais = mudança de desenho) e `#ecdcb8` do `.hist-sub` (perto de token,
+fora de S6/S22). Provas em `~/workspace/orquestracao-claude/f3-gravura-provas/bloco2/`.

@@ -19,7 +19,7 @@ fallbacks do `--texto`/`--titulo` nas famílias. Checadores das telas tocadas ve
       `fc3f6b65` Loja em Runas, `160ff242` Lobby como telas de jogo, `910b38e2` Acabamento da auditoria, `858450c7`
       Inventário vitruviano, `1b2dcbc3` lote rápido, `78f6bd90` lote do HUD.
 - [x] 3. Fonte `145a6ee5`; cor S22 `a79894fd`; raio: nada muda.
-- [x] 4. Correção pelo checador: pacote de Diamantes em `--espaco` (divergência 1), commit seguinte a `a79894fd`.
+- [x] 4. Correção pelo checador: pacote de Diamantes em `--espaco` (divergência 1), `0d08b3e8`.
 - [x] 5. Stylelint depois, A/B de estilo computado e prints, pytest focado, checadores (ramo × base), peso.
 - [x] 6. RESUMO e doc da fase.
 
@@ -56,7 +56,7 @@ no bloco). Log por seção em `logs/sec01…13.txt`.
 | 0.75rem | `--espaco` | 17 | 0 |
 | 0.8rem | `--espaco` | 19 | −0,8 |
 | 0.85rem | `--espaco` | 7 | −1,6 |
-| 0.9rem | `--espaco-amplo` | 29 (28 + o `.dia-pacote`, que foi para `--espaco`: divergência 1) | +1,6 |
+| 0.9rem | `--espaco-amplo` | 28 (o 29º, `.dia-pacote`, foi para `--espaco`, −2,4 px: divergência 1) | +1,6 |
 | 1rem | `--espaco-amplo` | 25 | 0 |
 | 1.1rem | `--espaco-amplo` | 4 | −1,6 |
 | 1.2rem | `--espaco-amplo` | 1 (`#lobby .saga-vinculos`, gap de coluna) | −3,2 (divergência 2) |
@@ -136,11 +136,30 @@ título do topo da missão (tamanho fluido, F3.1).
   14 telas × 360×640, 412×892, 1366×768 = **42 vistas**: lobby Heróis, Aventuras e Duelos (barra de abas), Mochila do
   herói (inventário vitruviano), Baú, detalhe de item, Loja em Runas (Equipamentos, Poções, item aberto), Loja de
   Diamantes, missão em jogo (cena, lances com mecânica e consequências, aba Mochila da missão) e duelo. Mesma página e
-  mesmo estado; troca só o `<link>` do `gravura.css`: A (base) → B (ramo) → A' (base). RESULTADO_AB
+  mesmo estado; troca só o `<link>` do `gravura.css`: A (base) → B (ramo) → A' (base). **42/42 estáveis (A = A')**;
+  18.651 nós; **3.049 propriedades diferentes, todas de padding/margin/gap (3.022) e de `font-family` (27, os fallbacks
+  do `--texto` no `.dia-selo`)**; **0 em cor, fundo, borda, `fill`/`stroke`, tamanho de fonte e raio**; nenhuma página rola
+  de lado (A e B). Maior desvio: −2,4 px, só no `.dia-pacote` (divergência 1); o resto ≤ 1,6 px. Na 1ª rodada o
+  `margin-top: auto` do primeiro lance (`ux.css:159`) apareceu com +4 px: é a folga que sobra na coluna, não um valor do
+  bloco. O log da missão fica rolado até o fim nas três folhas (senão o `scrollTop` antigo mexe as caixas).
   Prints em `antes/` e `depois/`, números em `medidas-ab.json` e `comparacao.txt`.
 - **pytest** (95 arquivos de `tests/` que leem `gravura.css`, `styles.css`, `ux.css`, paleta, tokens e peso):
-  **1.245 passed, 19 skipped** (`logs/pytest-ramo.log`), antes da correção do `.dia-pacote`; PYTEST_FINAL
-- **Checadores de tela** (ramo na 8871, base `96dfd0b9` na 8872, mesmo script): CHECADORES
+  **1.245 passed, 19 skipped** (`logs/pytest-ramo.log`); de novo depois da correção do `.dia-pacote`: **1.245 passed,
+  19 skipped** (`logs/pytest-ramo-final.log`).
+- **Checadores de tela** (ramo na 8871, base `96dfd0b9` na 8872, mesmo script, `ferramentas/rodar-checadores.sh`):
+
+  | Checador | Ramo | Base | Nota |
+  |---|---|---|---|
+  | `checar-ci` | 199 OK, 0 FALHA | — | rodado de novo depois da correção do `.dia-pacote`: igual |
+  | `checar-loja-nav` | 281 OK, 0 | — | idem |
+  | `checar-loja-respiro` | 83 OK, 0 | — | |
+  | `checar-loja-diamantes` | 159 OK, 0 | 159 OK, 0 | antes da correção: 155 OK, **4 FALHA** (arte 108 px no 360; divergência 1) |
+  | `checar-herois-tecnicas` | 108 OK, 0 | — | |
+  | `checar-hud-missao` | 229 OK, 0 | — | |
+  | `checar-combate-celular` | 175 OK, 0 | 175 OK, 0 | |
+  | `checar-celular` | 105 OK, 4 FALHA | 104 OK, 5 FALHA | as 4 do ramo também estão na base ("Ver o perfil de Taro" 38×44 em duelos/treino, 360 e 412); a base tem mais o `jogo-dados` 412 (intermitente) |
+  | `checar-jogo` | 2 OK, 1 FALHA | 2 OK, 1 FALHA | a mesma: "card do próximo objetivo tem 'Seguir para cá'" (texto, não CSS) |
+  | `checar-duelo-cabecalho` | 56 OK, 0 FALHA e estouro do print | estoura igual | intermitência local conhecida; na rodada com a máquina livre caiu no mesmo ponto no ramo e na base (timeout da espera, 1 OK). A tela do duelo está no A/B (14-duelo) |
 - **Peso** (método do `test_peso_do_front`, minificado + gzip): primeira tela 243.721 → 243.720 B; `gravura.css`
   36.506 → 36.506 B. Não sobe (teto 245.760 B).
 
