@@ -41,7 +41,11 @@ mesa publica. Só `static/gravura.css`, este doc e o `RESUMO.md` mudam. Provas e
   de documento (`logs/sonda-07.log`).
 - [ ] Passo 5 — testes focados **758 passed**; peso 243.649 → 243.648 B; checadores: criação 104/0, duelos 114/0,
   hierarquia 19/0, caixas-vazias 332/0 (estourou tempo); `secundarias` pegou regressão da loja (60,4 → 62 px) →
-  `0.9rem` do `details` devolvido (commit próprio); em fila: `secundarias` no ramo de novo, `paineis`/`ux5-layout` na base.
+  `0.9rem` do `details` devolvido (commit próprio). **Rodada final ramo × base** (servidores falsos novos, 18881/18882,
+  `CADASTRO_MAX_POR_IP` alto; a 1ª tentativa bateu no limite de 5 cadastros por IP e ficou em
+  `bloco1/checadores-*-final-invalida-429/`): criação 104/0 = 104/0, duelos 114/0 = 114/0, hierarquia 19/0 = 19/0,
+  secundarias 90/1 = 90/1, paineis 80/3 = 80/3 (mesmas 3 falhas), jogo/saguao/ux5-layout falham igual (já existiam).
+  Em andamento: complemento do `caixas-vazias` (estourou 1500 s nos dois lados) — conta Pro e 3× loja-diamantes 1366.
 - [ ] Passo 6 — `RESUMO.md` final (escrito; faltam os números da recaptura e dos checadores em fila).
 
 **Estado: em andamento.**
