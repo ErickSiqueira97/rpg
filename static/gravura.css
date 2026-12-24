@@ -682,8 +682,8 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
    ===================================================================== */
 #lobby .topo {
   align-items: baseline;
-  gap: 0.25rem 1rem;
-  padding-bottom: 0.5rem;
+  gap: var(--espaco-minimo) var(--espaco-amplo);
+  padding-bottom: var(--espaco-grupo);
   border-bottom: 1px solid var(--filete);
 }
 #lobby .topo h1 { margin: 0; font: 400 clamp(1.7rem, 7vw, 2.4rem)/1.1 var(--titulo); }
@@ -699,31 +699,31 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby > h2 {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin: 1.75rem 0 0.75rem;
+  gap: var(--espaco);
+  margin: 1.75rem 0 var(--espaco);
   font: 400 var(--fs-2xl)/1.2 var(--titulo);
 }
 #lobby > h2::after { content: ""; flex: 1; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); height: 2px; }
 
 /* Personagens: ex-libris (placa de livro), com moldura dupla. */
-#lobby #personagens { gap: 1rem; }
+#lobby #personagens { gap: var(--espaco-amplo); }
 #lobby .card-personagem {
-  padding: 1rem 1rem 0.9rem;
+  padding: var(--espaco-amplo) var(--espaco-amplo) var(--espaco-amplo);
   background: transparent;
   border: 1px solid var(--filete);
   color: var(--tinta);
   transition: border-color 0.15s ease;
 }
-#lobby .card-personagem h3 { margin: 0 0 0.15rem; padding-right: 5rem; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
+#lobby .card-personagem h3 { margin: 0 0 var(--espaco-minimo); padding-right: 5rem; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
 #lobby .card-personagem p { margin: 0.1rem 0; color: var(--tinta-suave); }
 #lobby .card-personagem p:nth-of-type(1) { font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta); }
 #lobby .card-personagem:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
-#lobby .card-personagem > button:not(.mochila-btn) { margin-top: 0.6rem; }
+#lobby .card-personagem > button:not(.mochila-btn) { margin-top: var(--espaco-grupo); }
 #lobby .mochila-btn {
   top: 0.6rem;
   right: 0.6rem;
   min-height: 2.75rem;
-  padding: 0 0.6rem;
+  padding: 0 var(--espaco-grupo);
   border-color: var(--filete);
   color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto);
@@ -732,18 +732,18 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 }
 
 /* Hub do personagem: capítulo com abas de livro. */
-#lobby #hub { margin: 1.75rem 0 1.5rem; padding-top: 1rem; border-top: 1px solid var(--filete); }
-#lobby [role="tabpanel"] { padding-top: 0.5rem; }
-#lobby [role="tabpanel"] h3 { margin: 0.9rem 0 0.35rem; font: 400 var(--fs-xl)/1.2 var(--titulo); }
-#lobby [role="tabpanel"] h4 { margin: 1rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
+#lobby #hub { margin: 1.75rem 0 var(--espaco-largo); padding-top: var(--espaco-amplo); border-top: 1px solid var(--filete); }
+#lobby [role="tabpanel"] { padding-top: var(--espaco-grupo); }
+#lobby [role="tabpanel"] h3 { margin: var(--espaco-amplo) 0 var(--espaco-compacto); font: 400 var(--fs-xl)/1.2 var(--titulo); }
+#lobby [role="tabpanel"] h4 { margin: var(--espaco-amplo) 0 var(--espaco-minimo); font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #lobby #cidade-bau { margin: 0; padding: 0; list-style: none; }
 #lobby #cidade-bau li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  padding: 0.35rem 0;
+  gap: var(--espaco-minimo) var(--espaco);
+  padding: var(--espaco-compacto) 0;
   border-bottom: 1px dotted var(--filete);
 }
 #lobby #cidade-bau li button {
@@ -752,7 +752,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   background: transparent;
   text-transform: none;
   letter-spacing: 0;
-  padding: 0 0.25rem;
+  padding: 0 var(--espaco-minimo);
   border: 0;
   color: var(--carmim);
   font: italic var(--fs-base)/1 var(--texto);
@@ -766,8 +766,8 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 /* Treino. */
 #lobby #treino select { max-width: 18rem; }
 #lobby #treino-log:not(:empty) {
-  margin-top: 0.75rem;
-  padding: 0.75rem 0.9rem;
+  margin-top: var(--espaco);
+  padding: var(--espaco) var(--espaco-amplo);
   border: 1px solid var(--filete);
   font: 400 var(--fs-md)/1.5 var(--texto);
   white-space: pre-wrap;
