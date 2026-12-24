@@ -2144,7 +2144,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-medalha[data-raridade="incomum"] { --cor-raridade: var(--fixo-canela); }
 .gravura .inv-medalha[data-raridade="raro"], .gravura .inv-medalha[data-raridade="lendario"] { --cor-raridade: var(--fixo-ouro-claro); }
 .gravura .inv-medalha[data-raridade="epico"], .gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: var(--fixo-vermelho); }
-.gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); }
+.gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: var(--fixo-bronze); }
 .gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
 .gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
 
