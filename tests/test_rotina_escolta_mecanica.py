@@ -205,6 +205,7 @@ def test_mesa_rota_longa_vota_e_aplica_o_mesmo_preco_a_cada_heroi():
     assert aberta(world) is not None  # a votação abre na rotina
     bando = _emboscada(world)
     linhas = aplicar(world, _opcoes("rotina-escolta-avesso-b")["longa"], {"u1": "longa", "u2": "longa"})
+    assert world["progressoConclusao"]["rotaEscolhida"] is True
     assert "−6 PV para cada herói pela escolha." in linhas  # rank B
     assert [h["vida"] for h in world["grupo"]["herois"].values()] == [24, 14, 0]  # caído não paga
     assert bando["vida"] < bando["vidaMax"] and aberta(world) is None
