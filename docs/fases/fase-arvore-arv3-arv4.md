@@ -35,13 +35,16 @@ no PR #484. Esta frente mexe só no texto que o servidor monta: `app/arvore.py` 
 
 ## Passos
 
-- [ ] 1. Documento da fase (este arquivo).
-- [ ] 2. ARV3 atributo pelo rótulo + ARV4 camada na frase (`app/arvore.py`).
-- [ ] 3. ARV3 tipo de dano pelo rótulo (`app/techniques.py`).
-- [ ] 4. Teste de API: nenhum `faltas[].texto`/`motivo`/`efeito` da Árvore e das técnicas com id cru ou travessão de camada.
-- [ ] 5. Ajustar testes antigos que citavam o texto velho (sem enfraquecer).
-- [ ] 6. Verificação local: testes focados, ruff, catraca. Mapa do que falta marcado. RESUMO.md.
+- [x] 1. Documento da fase (este arquivo). `8efd75f9`
+- [x] 2. ARV3 atributo pelo rótulo + ARV4 camada na frase (`app/arvore.py`). `9df454c3`
+- [x] 3. ARV3 tipo de dano pelo rótulo (`app/techniques.py`). Adjetivo sem "de" (dano cortante, dano elétrico),
+      substantivo com "de" (dano de fogo, de trovão, de ácido). `9df454c3`
+- [x] 4. Teste de API `tests/test_arvore_textos_sem_id.py` (6 testes): régua morde o texto velho; todo portão de todo nó
+      em 4 Vias; os 26 efeitos gerados; motivo de outra Via curto; GET Árvore + GET técnicas + recusa do aprender. `e0b9512d`
+- [x] 5. Testes velhos: `test_arvore_tela.py:392` passa a conferir a frase inteira (mais forte que o `startswith`);
+      fixture do `tests/js/tecnicas-hub.test.mjs` no formato novo (13/13 verdes). `e0b9512d`
+- [ ] 6. Verificação local: ruff ok, catraca ok, testes novos 6/6; vizinhança rodando por arquivo. RESUMO.md.
 
 ## Checkpoint
 
-Passo 1 feito. Próximo: passo 2.
+Passos 1–5 feitos. Falta: resultado da vizinhança (log em `../tmp-testes/arv34-vizinhanca.log`) e RESUMO.md.
