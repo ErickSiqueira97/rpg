@@ -28,8 +28,9 @@ Branch: `caju/f3-gravura-css-bloco2` (base `main` 96dfd0b9, pós-#503). Sem push
 
 - [x] Passo 1 — stylelint antes: arquivo **1.011** (896 espaço, 42 raio, 58 cor, 15 fonte);
       bloco 2 **390** (324 espaço, 12 raio, 41 cor, 13 fonte). `f3-gravura-provas/bloco2/stylelint-antes.json`.
-- [ ] Passo 2 — prints "antes" (3 telas × telas do bloco).
-- [ ] Passo 3 — migração por seção (commits pequenos).
+- [x] Passo 3 — migração por seção: 13 commits de espaço (298 declarações, 403 valores; `8490351c` … `78f6bd90`),
+      `145a6ee5` fontes (10 famílias), `a79894fd` cor S22 (1). Raio: nada muda (nenhum valor igual a token).
+- [ ] Passo 2 — prints antes/depois (A/B do `gravura.css` na mesma página: base × ramo, 3 telas).
 - [ ] Passo 4 — stylelint depois (arquivo e bloco).
 - [ ] Passo 5 — testes focados, checadores, peso.
 - [ ] Passo 6 — `RESUMO.md`.
