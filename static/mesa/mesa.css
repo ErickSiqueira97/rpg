@@ -155,7 +155,7 @@
 .mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro, #d4b06a); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
 .mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida, #e05252); }
 .mesa-jogo-resumo[data-lado="inimigo"][data-resultado="sucesso"] { color: var(--vida, #e05252); }
-.mesa-jogo-resumo[data-lado="inimigo"][data-resultado="falha"] { color: #2e6b3a; }
+.mesa-jogo-resumo[data-lado="inimigo"][data-resultado="falha"] { color: var(--fixo-verde-mata); }
 .mesa-jogo-fim { padding-bottom: var(--espaco-grupo); }
 
 /* Faixa do passo, acima da mesa, com ALTURA FIXA (4 linhas reservadas): nada abaixo dela se
@@ -169,7 +169,7 @@
   display: grid; grid-template-rows: 1.05em var(--linha) var(--linha) var(--linha); align-content: center;
   box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 2 * var(--espaco-compacto) + 2px); overflow: hidden;
   margin: var(--espaco-compacto) 0 0; padding: var(--espaco-compacto) var(--espaco); border-radius: var(--botao-raio);
-  background: #1b1622; color: #f4ead2;
+  background: #1b1622; color: var(--fixo-linho);
   /* F4e: filete de 1 px em volta, no tom de quem age (era uma barra de 4 px só à esquerda: o "side-tab"). */
   border: 1px solid #e9c97b;
   font: 400 var(--fs-md)/1.3 var(--texto, Georgia, serif);
@@ -180,7 +180,7 @@
 .mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-color: #ff8a7a; }
 .mesa-faixa[data-quem="veredito"] { border-color: #b9c3ff; }
 .mesa-faixa[data-vazia="true"] > span { visibility: hidden; }
-.mesa-faixa-passo { font: 600 var(--fs-xs)/1.05em var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: #cbbf9f; }
+.mesa-faixa-passo { font: 600 var(--fs-xs)/1.05em var(--texto, serif); text-transform: none; letter-spacing: 0.01em; color: var(--fixo-areia); }
 .mesa-faixa-rotulo { font-weight: 700; }
 .mesa-faixa-linha { color: #e9c97b; }
 .mesa-faixa-linha + .mesa-faixa-linha { color: #ffb3a6; }
@@ -202,7 +202,7 @@
   display: grid; justify-items: center; gap: var(--espaco-minimo);
   min-width: min(15rem, 80%); max-width: 92%; padding: var(--espaco) var(--espaco-amplo) var(--espaco-amplo);
   border-radius: 14px; border: 3px solid var(--tom, #e9c97b);
-  background: rgba(12, 9, 16, 0.86); color: #f8efd8; text-align: center;
+  background: rgba(12, 9, 16, 0.86); color: var(--fixo-creme); text-align: center;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--tom, #e9c97b) 45%, transparent);
   pointer-events: none;
 }
@@ -211,7 +211,7 @@
 .mesa-destaque[data-tom="critico"] { --tom: #ffd36b; border-width: 4px; }
 .mesa-destaque-numero { font: 700 clamp(3rem, 15vw, 4.6rem)/1 Georgia, "Times New Roman", serif; color: var(--tom, #e9c97b); font-variant-numeric: lining-nums; text-shadow: 0 2px 0 #000; }
 .mesa-destaque-soma { font: 600 var(--fs-xl)/1.1 Georgia, serif; font-variant-numeric: lining-nums; }
-.mesa-destaque-contra { font: italic var(--fs-md)/1.2 Georgia, serif; color: #d8ccb0; }
+.mesa-destaque-contra { font: italic var(--fs-md)/1.2 Georgia, serif; color: var(--fixo-areia); }
 /* O selo dentro do destaque é palavra, não outra caixa (o destaque já é a moldura). */
 .mesa-destaque-selo { margin-top: var(--espaco-minimo); padding: 0; border: 0; color: var(--tom, #e9c97b); font: 700 var(--fs-lg)/1.2 Georgia, serif; text-transform: none; letter-spacing: 0.02em; }
 .mesa-destaque[data-tom="critico"] .mesa-destaque-selo { background: none; color: var(--tom); }
@@ -334,7 +334,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .mesa-destaque[data-momento="critico"] { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 205, 100, 0.7); }
 /* Falha crítica: sóbria, sem deboche. Cinza-azulado, sem brilho. */
 .mesa-destaque[data-momento="falha"] { --tom: #b9b3c9; border-style: solid; background: rgba(14, 12, 20, 0.92); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
-.mesa-destaque[data-momento="falha"] .mesa-destaque-selo { border-color: #8e2a2a; background: #3a0d0f; color: #efe6e6; }
+.mesa-destaque[data-momento="falha"] .mesa-destaque-selo { border-color: var(--fixo-carmim); background: #3a0d0f; color: #efe6e6; }
 .mesa-dados::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; border-radius: inherit; }
 .mesa-dados[data-momento="critico"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(255, 214, 120, 0.32), transparent 65%); }
 .mesa-dados[data-momento="falha"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.6) 80%); opacity: 1; }
