@@ -207,7 +207,7 @@
     $("#duelo-reiniciar").hidden = !(t && ativo);
     $("#duelo .treino-controles").hidden = !(t && ativo);
     $("#duelo .duelo-regras").textContent = t
-      ? "Vence quem levar a vida do outro a zero. Pause, reinicie ou saia quando quiser: o treino não dá XP, Fragmento nem moeda, não gasta item nem turno de IA e não muda sua ficha."
+      ? "Vence quem levar a vida do outro a zero. Pause, reinicie ou saia quando quiser: o treino não dá XP, Fragmento nem moeda, não gasta item nem turno com narrador e não muda sua ficha."
       : "Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.";
   }
 

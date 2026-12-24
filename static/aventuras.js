@@ -349,7 +349,7 @@ async function iniciar(roteiroId, b) {
   }
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da aventura." + restamTurnosHoje(),
+    texto: "Isso gasta 1 turno com narrador: o mestre narra a abertura da aventura." + restamTurnosHoje(),
     confirmar: "Começar a aventura",
     cancelar: "Agora não",
   });

@@ -911,7 +911,7 @@ def _apagar_cookie_sessao(response) -> None:
 def _user(request: Request, store: Store):
     token = _token(request)
     if not token:
-        return _erro(401, "auth", "Faça login.")
+        return _erro(401, "auth", "Entre na sua conta.")
     if not _token_do_cabecalho(request) and _pedido_de_outro_site(request):
         return _erro(403, "origem", "Pedido de outro site recusado.")
     # Sessão expira (create_app define o prazo e o relógio do app, o mesmo que criou o token).

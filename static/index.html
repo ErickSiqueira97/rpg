@@ -49,7 +49,7 @@
         <button type="button" id="abrir-perfil">Perfil</button>
         <button type="button" id="menu-aparencia">Aparência</button>
         <button type="button" id="menu-voz">Voz do narrador</button>
-        <button type="button" id="abrir-feedback" aria-label="Enviar feedback">Feedback</button>
+        <button type="button" id="abrir-feedback" aria-label="Fale com a gente">Fale com a gente</button>
         <a href="/changelog">Novidades</a>
         <button type="button" id="abrir-creditos">Créditos</button>
         <a href="/admin" id="link-admin" hidden>Painel ADM</a>
@@ -1047,12 +1047,12 @@
 
   <dialog id="feedback-dialog" class="gravura perfil feedback" aria-labelledby="feedback-titulo">
     <form id="feedback-form" method="dialog">
-      <button type="button" class="fechar-dialogo fechar-x" data-feedback-fechar aria-label="Fechar feedback">×</button>
-      <h2 id="feedback-titulo">Enviar feedback</h2>
-      <p class="muted">Achou um bug, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
+      <button type="button" class="fechar-dialogo fechar-x" data-feedback-fechar aria-label="Fechar">×</button>
+      <h2 id="feedback-titulo">Fale com a gente</h2>
+      <p class="muted">Achou um erro, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
       <label for="feedback-tipo">Tipo</label>
       <select id="feedback-tipo" class="select-chips">
-        <option value="bug" data-curto="Bug">Bug (algo deu errado)</option>
+        <option value="bug" data-curto="Erro">Erro (algo deu errado)</option>
         <option value="melhoria" data-curto="Melhoria">Melhoria (algo pode ficar melhor)</option>
         <option value="ideia" data-curto="Ideia">Ideia (algo novo)</option>
       </select>
@@ -1060,7 +1060,7 @@
       <textarea id="feedback-texto" required minlength="5" maxlength="2000" rows="6"></textarea>
       <div class="feedback-botoes">
         <button type="button" id="feedback-cancelar">Cancelar</button>
-        <button type="submit" id="feedback-enviar">Enviar feedback</button>
+        <button type="submit" id="feedback-enviar">Enviar</button>
       </div>
     </form>
   </dialog>
