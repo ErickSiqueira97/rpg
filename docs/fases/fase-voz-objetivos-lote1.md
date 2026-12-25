@@ -28,7 +28,7 @@ Branch `caju/voz-objetivos-lote1`, criada da main `fbc2d085`. A mesa publica (se
 ## Checkpoint
 
 - [x] Inventário salvo (`voz-objetivos-inventario.md`).
-- [ ] `saga_retrato.py`
+- [x] `saga_retrato.py` — 6 objetivos + 8 beats do meio (o protagonista 8→0 no meio; NPC com segredo 5→0; fica a cargo do motor 5→0)
 - [ ] `missoes_topo.py`
 - [ ] `saga_eras.py`
 - [ ] `saga_mestres.py`
