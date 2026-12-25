@@ -35,7 +35,7 @@ import discord
 from dotenv import load_dotenv
 
 from comandos import guia, interpretar
-from jogo import ClienteJogo, JogoErro
+from jogo import ClienteJogo
 from narracao import Narracao
 
 PASTA = Path(__file__).resolve().parent
@@ -57,7 +57,8 @@ GUILD_ID = _int("DISCORD_GUILD_ID")
 CANAL_VOZ_ID = _int("DISCORD_CANAL_VOZ_ID")
 DONO_ID = _int("BOT_DONO_DISCORD_ID")
 AUTO_LIGAR = (os.environ.get("AUTO_LIGAR") or "0").strip() == "1"
-INTERVALO = float(os.environ.get("INTERVALO_SEGUNDOS") or 2.5)
+# Só vale para a mesa quieta: depois de uma consulta que trouxe narração, a próxima é na hora (narracao.py).
+INTERVALO = float(os.environ.get("INTERVALO_SEGUNDOS") or 1.0)
 
 jogo = ClienteJogo(
     os.environ.get("JOGO_URL") or "https://rpgmultiverso.com.br",
@@ -93,31 +94,23 @@ estado = Estado()
 
 
 async def _tocar_fila() -> None:
-    """Um áudio por vez, na ordem em que as frases chegaram — turno não atropela turno."""
+    """Um áudio por vez, na ordem em que as frases chegaram — turno não atropela turno. O fim de cada áudio
+    chega pelo ``after`` do discord.py (na thread do player): a próxima frase parte na hora, sem a folga de
+    até 0,25 s da conferência periódica, que virava pausa entre frases."""
+    laco = asyncio.get_running_loop()
     while True:
         caminho = await estado.fila.get()
         try:
             if estado.voz is not None and estado.voz.is_connected():
-                estado.voz.play(discord.FFmpegPCMAudio(caminho))
-                while estado.voz.is_playing() or estado.voz.is_paused():
-                    await asyncio.sleep(0.25)
+                acabou = asyncio.Event()
+                estado.voz.play(discord.FFmpegPCMAudio(caminho),
+                                after=lambda _erro: laco.call_soon_threadsafe(acabou.set))
+                await acabou.wait()
         except Exception:  # noqa: BLE001 - um áudio ruim não derruba a fila
             log.exception("falha ao tocar %s", caminho)
         finally:
             Path(caminho).unlink(missing_ok=True)
             estado.fila.task_done()
-
-
-async def _acompanhar_mesa() -> None:
-    """Consulta a mesa a cada poucos segundos e enfileira as narrações novas, frase a frase."""
-    while estado.narrando:
-        try:
-            await estado.uma_passada()
-        except JogoErro as erro:
-            log.warning("consulta à mesa falhou: %s", erro)
-        except Exception:  # noqa: BLE001 - a mesa segue; a próxima consulta tenta de novo
-            log.exception("erro inesperado acompanhando a mesa")
-        await asyncio.sleep(INTERVALO)
 
 
 AJUDA_NARRAR = ("use !narrar <código-da-sala> — é o código do link da sala, no topo do saguão "
@@ -136,21 +129,35 @@ async def ligar(codigo: str | None = None) -> str:
         if mesa_id != estado.mesa_id and estado.narrando:
             await calar()  # outra mesa: a fila da anterior não toca por cima
         estado.mesa_id = mesa_id
-    if estado.voz is None or not estado.voz.is_connected():
-        canal = cliente.get_channel(CANAL_VOZ_ID)
-        if not isinstance(canal, discord.VoiceChannel):
-            return "Não achei o canal de voz configurado (DISCORD_CANAL_VOZ_ID)."
-        estado.voz = await canal.connect()
-    if not estado.narrando:
-        # Começa de agora: o que a mesa já narrou antes do bot entrar não é relido.
-        estado.ultimo_id = await jogo.ultimo_id(estado.mesa_id)
+    # Começa de agora: o que a mesa já narrou antes do bot entrar não é relido. O fim da mesa (um GET por lote
+    # de 20 narrações) é lido enquanto a voz do Discord conecta, não depois.
+    ultimo = asyncio.create_task(jogo.ultimo_id(estado.mesa_id)) if not estado.narrando else None
+    conectado = False
+    try:
+        if estado.voz is None or not estado.voz.is_connected():
+            canal = cliente.get_channel(CANAL_VOZ_ID)
+            if not isinstance(canal, discord.VoiceChannel):
+                return "Não achei o canal de voz configurado (DISCORD_CANAL_VOZ_ID)."
+            estado.voz = await canal.connect()
+        conectado = True
+    finally:
+        if ultimo is not None and not conectado:
+            ultimo.cancel()
+    if ultimo is not None:
+        estado.ultimo_id = await ultimo
         estado.narrando = True
         estado.tarefas = [asyncio.create_task(_tocar_fila())]
-        # A frase de chegada acorda a voz do servidor antes da primeira narração (sem depender de navegador
-        # nenhum com a voz ligada) e já toca na call: quem fala é o bot.
-        falha = await estado.aquecer()
-        if estado.narrando:
-            estado.tarefas.append(asyncio.create_task(_acompanhar_mesa()))
+        # A frase de chegada acorda a voz do servidor (sem depender de navegador nenhum com a voz ligada) e
+        # toca primeiro: quem fala é o bot. A mesa já é acompanhada enquanto ela sintetiza — a 1ª narração
+        # não espera o aquecimento acabar para ser lida e sintetizada, só para entrar na fila (narracao.py).
+        aquecimento, acompanhamento = estado.comecar(INTERVALO)
+        estado.tarefas += [aquecimento, acompanhamento]
+        try:
+            falha = await aquecimento
+        except asyncio.CancelledError:
+            if not aquecimento.cancelled():
+                raise  # o próprio ligar() foi cancelado (o bot desligando), não o !calar
+            return "O narrador se calou antes de terminar de chegar."
         if falha:
             return ("Narrando a sala, mas a voz do jogo ainda não respondeu (" + falha[:120] + "). "
                     "Sigo tentando a cada frase; se continuar mudo, !calar e !narrar de novo.")
