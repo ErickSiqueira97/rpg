@@ -83,6 +83,7 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
         self._ocupado: set[str] = set()
         self.amigos = None  # AmigosService (app/amigos.py) liga isto: bloqueio no convite e "Adicionar amigo"
         self.liga = None  # LigaService (app/liga.py) liga isto: modo ranqueado, Fragmentos no fim de cada noite
+        self.vozes = None  # Vozes (app/voz_servidor.py) liga isto: pré-síntese da narração para o bot do Discord
         with store._lock:
             self.db.executescript(SCHEMA)
             colunas = {r[1] for r in self.db.execute("PRAGMA table_info(grupos)").fetchall()}

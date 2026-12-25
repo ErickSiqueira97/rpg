@@ -13,6 +13,12 @@ voz do aparelho. O turno nunca espera por aqui.
 
 Os modelos ficam em ``RPG_VOZES_DIR`` (padrão: a pasta ``vozes`` ao lado do banco, no volume). Kokoro e Piper
 rodam numa thread, no máximo ``RPG_VOZ_SIMULTANEAS`` ao mesmo tempo, para não travar o servidor.
+
+Pré-síntese do bot do Discord (25/12): quando a narração da mesa é gravada, o servidor agenda a síntese dos
+primeiros pedaços na voz do bot (``Vozes.presintetizar``, chamada de app/grupo_narracao.py) — quando o bot
+pede a frase, ela já está no cache e volta em milissegundos, em vez de pagar a síntese do Kokoro em CPU na
+hora de tocar. Pedidos iguais ao mesmo tempo dividem a mesma síntese (``_em_andamento``): quem chega com a
+síntese em andamento espera por ela, não dispara outra.
 """
 
 from __future__ import annotations
@@ -146,6 +152,10 @@ class Vozes:
         self.clock = clock
         self._cpu = asyncio.Semaphore(max(1, simultaneas))
         self._cache: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
+        # Síntese em andamento por chave do cache: pedidos iguais ao mesmo tempo esperam a mesma tarefa.
+        self._em_andamento: dict[str, asyncio.Task] = {}
+        # Tarefas de pré-síntese vivas (a referência segura a tarefa até ela acabar).
+        self._presinteses: set[asyncio.Task] = set()
         self._uso: dict[tuple[str, str], int] = {}
         self._baixando: set[str] = set()
         self._falhou: dict[str, str] = {}
@@ -243,6 +253,11 @@ class Vozes:
         self._uso = {k: v for k, v in self._uso.items() if k[1] == dia}
         self._uso[chave] = usado + caracteres
 
+    @staticmethod
+    def _chave_cache(motor: str, voz: str, velocidade: float, tom: float, texto: str) -> str:
+        """A chave do cache: motor, voz, velocidade e tom já normalizados, e o texto já limpo."""
+        return hashlib.sha256(f"{motor}|{voz}|{velocidade:.2f}|{tom:.2f}|{texto}".encode()).hexdigest()
+
     async def falar(self, usuario: str, motor: str, voz: str, texto: str, velocidade: float = 1.0,
                     tom: float = 1.0) -> tuple[bytes, str]:
         if motor not in MOTORES:
@@ -254,14 +269,33 @@ class Vozes:
             raise VozErro(400, "voz_texto", f"Mande uma frase de 1 a {TEXTO_MAX} caracteres.")
         velocidade = min(1.3, max(0.8, float(velocidade)))
         tom = min(1.5, max(0.5, float(tom)))
-        chave = hashlib.sha256(f"{motor}|{voz}|{velocidade:.2f}|{tom:.2f}|{texto}".encode()).hexdigest()
+        chave = self._chave_cache(motor, voz, velocidade, tom, texto)
         if chave in self._cache:
             self._cache.move_to_end(chave)
+            log.info("voz %s/%s: cache (%d caracteres)", motor, voz, len(texto))
             return self._cache[chave]
+        tarefa = self._em_andamento.get(chave)
+        if tarefa is not None:
+            # A mesma frase já está sintetizando (a pré-síntese da gravação, ou um pedido gêmeo):
+            # espera essa síntese em vez de pagar outra — o shield protege a tarefa de um cancelamento só deste pedido.
+            inicio = time.monotonic()
+            resultado = await asyncio.shield(tarefa)
+            log.info("voz %s/%s: veio da síntese em andamento, %.2fs de espera (%d caracteres)",
+                     motor, voz, time.monotonic() - inicio, len(texto))
+            return resultado
+        tarefa = asyncio.create_task(self._produzir(chave, usuario, motor, voz, texto, velocidade, tom))
+        self._em_andamento[chave] = tarefa
+        tarefa.add_done_callback(lambda _tarefa, c=chave: self._em_andamento.pop(c, None))
+        return await asyncio.shield(tarefa)
+
+    async def _produzir(self, chave: str, usuario: str, motor: str, voz: str, texto: str, velocidade: float,
+                        tom: float) -> tuple[bytes, str]:
+        """A síntese de verdade (a cota é cobrada aqui, uma vez por áudio produzido) e a guarda no cache."""
         if not instalado(motor):
             raise VozErro(503, "voz_indisponivel", f"{MOTORES[motor]['nome']} não está instalado no servidor.")
         self.garantir_modelo(motor, voz)
         self._gastar(usuario, len(texto))
+        inicio = time.monotonic()
         try:
             if motor == "edge":
                 resultado = await asyncio.wait_for(self._edge(texto, voz, velocidade, tom), timeout=25)
@@ -277,7 +311,42 @@ class Vozes:
         self._cache[chave] = resultado
         while len(self._cache) > CACHE_MAX:
             self._cache.popitem(last=False)
+        log.info("voz %s/%s: síntese em %.2fs (%d caracteres)", motor, voz, time.monotonic() - inicio, len(texto))
         return resultado
+
+    def presintetizar(self, usuario: str, motor: str, voz: str, frases: list[str], velocidade: float = 1.0,
+                      tom: float = 1.0, limite: int = 2) -> int:
+        """Agenda em segundo plano a síntese dos primeiros pedaços de uma narração recém-gravada, para o
+        pedido de quem vai ouvir (o bot do Discord) cair no cache em vez de pagar a síntese na hora de tocar.
+        Devolve quantos pedaços agendou. É um atalho best-effort: sem loop rodando, com o pedaço já no cache
+        ou com a síntese falhando, nada acontece — quem pede sintetiza na hora, como sempre foi."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return 0
+        velocidade = min(1.3, max(0.8, float(velocidade)))
+        tom = min(1.5, max(0.5, float(tom)))
+        agendados = 0
+        for frase in frases[:limite]:
+            texto = limpar_texto(frase)
+            if not texto or len(texto) > TEXTO_MAX:
+                continue
+            if self._chave_cache(motor, voz, velocidade, tom, texto) in self._cache:
+                continue
+            tarefa = loop.create_task(self._presintetizar_uma(usuario, motor, voz, texto, velocidade, tom))
+            self._presinteses.add(tarefa)
+            tarefa.add_done_callback(self._presinteses.discard)
+            agendados += 1
+        if agendados:
+            log.info("voz %s/%s: pré-síntese de %d pedaço(s) agendada", motor, voz, agendados)
+        return agendados
+
+    async def _presintetizar_uma(self, usuario: str, motor: str, voz: str, texto: str, velocidade: float,
+                                 tom: float) -> None:
+        try:
+            await self.falar(usuario, motor, voz, texto, velocidade, tom)
+        except VozErro as erro:
+            log.info("pré-síntese não saiu (%s): %s", erro.codigo, erro.mensagem)
 
     def publico(self) -> list[dict]:
         motores = []
