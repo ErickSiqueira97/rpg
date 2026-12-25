@@ -210,3 +210,21 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     for aba in ('["missao", rotuloMissao]', '["mochila", "Mochila"]', '["tecnicas", "Técnicas"]', '["diario", "Diário"]'):
         assert aba in painel
     assert "window.rpgFichaAventura = (ficha, mundo) =>" in (raiz / "app.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.asyncio
+async def test_acao_longa_preserva_o_fim_e_recusa_excesso_sem_cortar(mesa):
+    from pathlib import Path
+
+    html = (Path(__file__).parents[1] / "static/index.html").read_text(encoding="utf-8")
+    assert "maxlength" not in html.split('<textarea id="grupo-texto"', 1)[1].split(">", 1)[0]
+    client, p, _, _ = mesa
+    gid, _ = await _mesa_iniciada(client, p)
+    rota = f"/api/grupos/{gid}"
+    texto = "Luz " * 374 + "azul"
+    headers = p["rizzo"]["h"]
+    salvo = await client.post(rota + "/acao", headers=headers, json={"texto": texto, "pronto": False})
+    assert salvo.json()["minhaAcao"]["texto"] == texto
+    excesso = await client.post(rota + "/acao", headers=headers, json={"texto": texto + "!", "pronto": True})
+    assert excesso.status_code == 400
+    assert (await client.get(rota, headers=headers)).json()["minhaAcao"]["texto"] == texto
