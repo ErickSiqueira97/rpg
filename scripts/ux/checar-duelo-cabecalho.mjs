@@ -74,11 +74,14 @@ await Promise.all(VISTAS.map(async ([w, h]) => {
   p.on("pageerror", (e) => erros.push(e.message));
   let caso = CASOS[0];
   await p.route(`**/api/duelos/${duelo.id}`, async (rota) => {
-    const r = await rota.fetch();
-    const d = await r.json();
-    d.tipo = "ranqueado"; d.faixa = d.faixa || "1–4";
-    d.lutadores.forEach((f, i) => { f.nome = caso.nomes[i]; });
-    await rota.fulfill({ response: r, json: d });
+    // A tela do duelo consulta o confronto sozinha: uma consulta pode estar no meio quando a página fecha (sob carga, aconteceu).
+    try {
+      const r = await rota.fetch();
+      const d = await r.json();
+      d.tipo = "ranqueado"; d.faixa = d.faixa || "1–4";
+      d.lutadores.forEach((f, i) => { f.nome = caso.nomes[i]; });
+      await rota.fulfill({ response: r, json: d });
+    } catch { /* página fechada no meio da consulta: nada a trocar */ }
   });
   // Sem esperar o "load" (todas as artes); pronto é o jogo montado, com o lobby à mostra e o módulo dos duelos ligado.
   await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO }); await esperar(p, montado);
@@ -106,6 +109,7 @@ await Promise.all(VISTAS.map(async ([w, h]) => {
     await p.screenshot({ path: `${out}/${w}x${h}-${caso.id}.png` });
   }
   ok(!erros.length, `${w}×${h}: sem erro de JavaScript ${erros.slice(0, 2).join(" | ")}`);
+  await p.unrouteAll({ behavior: "ignoreErrors" });
   await ctx.close();
 }));
 await b.close();
