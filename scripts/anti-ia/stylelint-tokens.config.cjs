@@ -137,7 +137,10 @@ const excecoesGravura = [
   // § B12 mistura só de tokens (Padrão §1: color-mix() só de var()/currentColor): tinta dos
   // medalhões e figuras (raridade, sépia, tinta) e véus de filete. O plugin acusa toda função.
   {
-    color: ["color-mix(in srgb, var(--tinta) 85%, var(--cor-raridade))"],
+    color: [
+      "color-mix(in srgb, var(--tinta) 85%, var(--cor-raridade))",
+      "color-mix(in srgb, var(--carmim) 60%, var(--fixo-neve))",
+    ],
     "border-left-color": ["color-mix(in srgb, var(--filete) 50%, transparent)"],
     "text-decoration-color": ["color-mix(in srgb, currentColor 45%, transparent)"],
     fill: [

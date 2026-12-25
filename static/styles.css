@@ -76,7 +76,7 @@
   :root:not([data-theme="light"]) body {
     --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
     --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-    --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
+    --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98; --vida: var(--fixo-rosa);
     color-scheme: dark;
   }
 }
@@ -84,7 +84,7 @@
 :root[data-theme="dark"] body {
   --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
   --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-  --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
+  --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98; --vida: var(--fixo-rosa);
   color-scheme: dark;
 }
 
@@ -104,7 +104,9 @@
 .gravura, body {
   --bg: var(--papel); --surface: var(--papel); --fg: var(--tinta); --fg-forte: var(--tinta);
   --muted: var(--sepia); --faint: var(--sepia-claro); --border: var(--filete); --border-forte: var(--filete); --linha: var(--filete);
-  --accent: var(--foco); --link: var(--carmim); --vida: var(--carmim);
+  --accent: var(--foco); --link: var(--carmim);
+  /* Vida é informação: vermelho fixo (carmim no papel, rosa no escuro, nos blocos do tema), não acompanha a tinta. */
+  --vida: var(--fixo-carmim);
 }
 
 /* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal. */
@@ -218,7 +220,7 @@ a { color: var(--link); }
 .catalog-selected-summary small { margin-top: var(--espaco-minimo); color: var(--faint); }
 .catalog-options { display: grid; gap: var(--espaco-grupo); margin-top: var(--espaco-grupo); }
 .catalog-option { border: 1px solid var(--border); padding: var(--espaco); }
-.catalog-option[aria-current="true"], .catalog-option:focus-within { border-color: var(--ouro); }
+.catalog-option[aria-current="true"], .catalog-option:focus-within { border-color: var(--carmim); }
 .catalog-option h4 { margin: 0 0 var(--espaco-minimo); }
 .catalog-option p { margin: var(--espaco-minimo) 0; color: var(--muted); font-size: var(--fs-sm); }
 .catalog-option button { margin-top: var(--espaco-compacto); }

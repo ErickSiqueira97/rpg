@@ -167,6 +167,10 @@ da casa no arquivo, sai **1 achado, e ele tem dono** (ver "Fora do registro").
 - **Motivo:** o Padrão (§1) aceita `color-mix()` feito só de `var()`/`currentColor`. Esse é o mesmo
   idioma das folhas migradas nos PRs 1–2. O plugin acusa a string inteira, então cada mistura é
   nomeada pela string exata.
+- **Acrescentado no rebase do PR do Dourado (25/12):** `color: color-mix(in srgb, var(--carmim) 60%,
+  var(--fixo-neve))` — a tinta pessoal do botão de ampliar do inventário (`.gravura .inventario
+  .inv-ampliar`), que a frente da Regra do Dourado pôs no lugar do ouro. Mistura só de tokens, mesmo
+  idioma; sem ela a catraca do arquivo subia de 1 pra 2 contra a main pós-F3.
 
 ### B13 · cor do desenho e cor de estado (herdado dos PRs 1–2, E1/E6)
 
