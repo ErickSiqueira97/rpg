@@ -70,5 +70,28 @@ Fora do alcance do detector a partir destas páginas (não mexer, só registrar)
 - [x] inventario-ancora.html — `<style>` linha 25: vinheta da prancha `rgb(60 35 10 / 55%)` →
   `rgb(0 0 0 / 55%)` (mesmo raio, mesma força, cor neutra). Detector: 26 → 25.
 - [x] excecoes-paginas.md — 9 exceções (P1 pauta F4f; P2–P4 e P6–P7 tampo da mesa; P5, P8, P9 sinal de estado do dado).
-- [ ] Verificação (Impeccable, stylelint, trava, catraca, testes)
-- [ ] Prova visual A/B
+- [x] Impeccable 28 → 25 (dark-glow 8 → 5; listras 7 → 7, todas sustentadas por exceção ou resíduo
+  com dono; os outros 5 grupos intactos). Stylelint gravura 1 → 1, mesa 16 → 16. Trava do Padrão:
+  "Nenhum arquivo mudado piorou" (0 textos do Vale mudados). Catraca limpa; ruff limpo.
+- [x] Testes focados + vizinhança: 99 arquivos (os 97 de `tests/` que citam as páginas/folhas +
+  `test_csp_estilo`, `test_mesa_entrega`, `test_peso_do_front`, `test_paleta_fixa`): **1087 passed**.
+- [x] Prova visual A/B nas 3 telas (servidor falso com `FEATURE_ARVORE=0` pra desenhar o hub antigo de
+  Técnicas, onde moram as peças do gravura.css): as 8 páginas do escopo dão **0 px** de diferença, menos
+  `inventario-ancora` (só a vinheta da prancha); no jogo, a diferença fica na trilha (nó pronto, nomes),
+  na vaga livre e nas medalhas de reserva; a mesa 2D só muda no Lance Arcano. Mochila: 0 px.
+  Provas em `~/workspace/orquestracao-claude/impeccable-estatico-provas/` (antes/, depois/, lado-a-lado/,
+  diferencas.tsv). O nó "pronto" foi marcado no DOM, igual no antes e no depois (o servidor falso não
+  chega a técnica descoberta).
+
+## Divergências do plano (nomear no corpo do PR)
+
+- O brief esperava zerar dark-glow e listras nas páginas do escopo, restando exceção ou resíduo com
+  dono. Fechado assim: **dark-glow 8 → 5**, **listras 7 → 7**. Os 5 dark-glow restantes são 4 do
+  `ux.css:2275-2277` (resíduo da frente do ux.css) + 1 da mesa-prototipo (exceções P5–P9). As 7 listras
+  seguem porque cada página tem ao menos uma ocorrência que FICA: pauta F4f (6 páginas) e tampo da
+  mesa (mesa-prototipo); as hachuras de enfeite do gravura.css saíram, mas ficam mascaradas pela pauta.
+- As correções do gravura.css só aparecem no **hub antigo de Técnicas** (válvula `FEATURE_ARVORE=0`) e na
+  medalha de reserva; a Árvore ligada por padrão não usa essas classes.
+- Lance Arcano é cosmético pago: no 2D perdeu só o halo violeta (o comentário da regra já pedia "sem
+  clarão"); o 3D não foi tocado.
+- Pins `?v=` não renumerados (o servidor troca `?v=` pelo hash do conteúdo, `app/estaticos.py`).
