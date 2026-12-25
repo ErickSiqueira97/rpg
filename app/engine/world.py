@@ -30,6 +30,16 @@ def mission_terminal(world: dict) -> bool:
     return str(world.get("objetivoStatus") or "").strip().lower() in TERMINAL_OBJECTIVE
 
 
+def objective_status(world: dict) -> str:
+    """Status do objetivo como a lista de aventuras o mostra. Derrota ou morte fecham como "falhou" mesmo quando o
+    mundo salvo não gravou o status (a morte no perfil brutal só marca `morto`; missão salva antes do ensure_defeated):
+    sem isso a aventura perdida seguia "Em andamento", com Continuar (cartão 169)."""
+    status = str(world.get("objetivoStatus") or "").strip().lower() or "ativa"
+    if (world.get("derrota") or world.get("morto")) and status not in TERMINAL_OBJECTIVE:
+        return "falhou"
+    return status
+
+
 def satchel_from_world(world: dict) -> dict:
     """Recorte do estado da missão que volta para a mochila da ficha."""
     return {

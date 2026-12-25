@@ -118,7 +118,10 @@ const RANKS = rpgCarrossel.RANKS;
 const FALTA_PROVA = "fazer a Prova da Guilda";
 // Modo único (20/12): a regra da queda, antes de começar uma aventura sozinho.
 const QUEDA = "Cair é perigoso: jogando sozinho, os inimigos seguem atacando você no chão, e cair costuma virar derrota.";
-const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída" };
+const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída", falhou: "Derrota" };
+// Encerrada: o servidor diz em `encerrada` (derrota e morte contam, cartão 169); servidor antigo, pelo status.
+const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
+const soloAberta = (s) => (s.encerrada != null ? !s.encerrada : !ENCERRADA.has(s.objetivoStatus || "ativa"));
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
 
 let painel = { itens: [], campanhas: [] }; // /api/aventuras: o índice de tudo e as campanhas, com o que o rank abre
@@ -155,7 +158,7 @@ const heroiAtual = () => (fichasAtuais || []).find((f) => f.id === cidadePersona
 // saiu da lista e a aventura voltou para Para jogar, do começo.
 function partidas() {
   const solo = (sagasLista || []).filter((s) => s.objetivoStatus !== "abandonada").map((s) => ({ solo: s, roteiro: s.roteiroId, titulo: semTipo(s.titulo), quando: s.atualizadaEm || 0,
-    aberta: (s.objetivoStatus || "ativa") !== "concluida" }));
+    aberta: soloAberta(s) }));
   const mesas = (mesasDaConta || []).map((m) => ({ mesa: m, roteiro: m.historiaId, titulo: semTipo(m.titulo), quando: m.atualizada || 0,
     aberta: m.estado !== "encerrado", urgente: m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada) }));
   // A que espera você, depois a mais recente; a sem nenhum turno fica por último.
@@ -236,7 +239,8 @@ function conteudos() {
 function estado(item, lista) {
   if (lista.some((p) => p.aberta)) return "andamento";
   if (!item.liberada) return "bloqueada";
-  const feita = item.feita != null ? item.feita : lista.some((p) => (p.solo ? !p.aberta : p.mesa.resultado === "vitoria"));
+  // Feita é a vencida: a derrota fecha a partida, mas a aventura volta a Para jogar, como na mesa.
+  const feita = item.feita != null ? item.feita : lista.some((p) => (p.solo ? p.solo.objetivoStatus === "concluida" : p.mesa.resultado === "vitoria"));
   return feita ? "concluida" : "disponivel";
 }
 
