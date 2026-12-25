@@ -167,7 +167,7 @@
   $("#amigos-form").addEventListener("submit", async (evento) => {
     evento.preventDefault();
     const nome = $("#amigos-nome").value.trim();
-    if (!nome) return;
+    if (!nome) { say("Digite o nome de usuário de quem você quer adicionar."); $("#amigos-nome").focus(); return; }
     try {
       say((await post("/api/amigos/pedidos", { usuario: nome })).mensagem);
       $("#amigos-nome").value = "";
