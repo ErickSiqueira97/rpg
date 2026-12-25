@@ -53,13 +53,12 @@ CASA_DE_FERRO = MissionScript(
     title="A casa das crianças de ferro",
     place="Casa do Fole, em Pedralva, no Gume",
     objective=(
-        "Descobrir para onde vão as crianças adotadas da Casa do Fole, em Pedralva, tirar de lá as que ainda podem "
-        "sair e decidir o destino da casa."
+        "A Casa do Fole, em Pedralva, é o melhor orfanato do Gume, e toda criança que faz doze anos sai de lá adotada por uma família rica. Nenhuma mandou carta de volta. Siga o rastro das adoções, tire de lá quem ainda pode sair e resolva se a casa continua de portas abertas."
     ),
     beats=(
-        "Uma ferreira de Pedralva, Joana Bigorna, paga para o protagonista achar o sobrinho, adotado pela Casa do Fole na semana passada. A casa é o melhor orfanato do Gume: comida quente, camas limpas e uma mãe que canta. Toda criança que faz doze anos é adotada por uma família rica da Cratera do Rei, e ninguém nunca recebeu uma carta de volta.",
+        "Uma ferreira de Pedralva, Joana Bigorna, paga a você para achar o sobrinho, adotado pela Casa do Fole na semana passada. A casa é o melhor orfanato do Gume: comida quente, camas limpas e uma mãe que canta. Toda criança que faz doze anos é adotada por uma família rica da Cratera do Rei, e ninguém nunca recebeu uma carta de volta.",
         "As crianças da casa adoram a Mãe Rosalva Têmpera e decoram as lições de forja sem reclamar. Ao lado do pátio, um portão de ferro dá para o caminho da Cratera, e só a mãe tem a chave. Duas crianças, Tito e Lia, já desconfiam e pedem ajuda baixinho.",
-        "A Mãe Rosalva entrega as crianças adotadas ao Ferreiro de Moldes, que as derrete no ferro das lâminas do Rei da Cratera (NPC com segredo). Cada espada do rei tem a alma de uma criança e chora quando é desembainhada. Rosalva acha que salva a casa: o rei paga a comida de todas as outras.",
+        "Esse é o segredo da Mãe Rosalva: ela entrega as crianças adotadas ao Ferreiro de Moldes, que as derrete no ferro das lâminas do Rei da Cratera. Cada espada do rei tem a alma de uma criança e chora quando é desembainhada. Rosalva acha que salva a casa: o rei paga a comida de todas as outras.",
         "Na noite da próxima adoção, o Ferreiro de Moldes vem buscar o sobrinho de Joana pelo portão de ferro. Ele é um gigante de moldes ocos que guarda dentro do peito as vozes das crianças levadas. Pode ser enfrentado, acalmado devolvendo a cada voz o nome que tinha, ou distraído enquanto as crianças fogem pelo telhado.",
         "O protagonista decide o destino da Casa do Fole: fechar a casa e levar todas as crianças para Pedralva, entregar a Mãe Rosalva ao juiz do Gume, ficar com a chave do portão e vigiar a casa por dentro, ou ir até a Cratera cobrar o rei pelas espadas que choram.",
     ),
@@ -112,13 +111,12 @@ MENINA_DA_TEMPESTADE = MissionScript(
     title="A menina que segura a tempestade",
     place="Vidraria da Duna Alta, em Vidraça, no Areal das Horas",
     objective=(
-        "Descobrir por que a tempestade de areia poupa a Vidraria da Duna Alta, em Vidraça, enfrentar o que vem das "
-        "dunas e decidir o destino da menina que reza."
+        "Toda semana a tempestade de areia apaga uma vila de Vidraça, mas nunca encosta na Vidraria da Duna Alta. O mestre-vidreiro fala de uma fera que derruba as chaminés de madrugada. Entenda o que poupa a vidraria, aguente o que desce das dunas e não perca de vista a menina que reza todas as noites."
     ),
     beats=(
-        "Em Vidraça, no Areal das Horas, a tempestade de areia apaga uma vila por semana, mas nunca toca na Vidraria da Duna Alta. O mestre-vidreiro contrata o protagonista para proteger os fornos de 'uma fera das dunas' que derruba as chaminés toda madrugada.",
+        "Em Vidraça, no Areal das Horas, a tempestade de areia apaga uma vila por semana, mas nunca toca na Vidraria da Duna Alta. O mestre-vidreiro contrata você para proteger os fornos de 'uma fera das dunas' que derruba as chaminés toda madrugada.",
         "Na vidraria, a menina Clara do Vidro sobe ao telhado ao anoitecer e reza, e a tempestade se abre em volta da cidade. Os dedos dela já são de vidro até o pulso. Os operários a chamam de santinha e deixam flores de vidro na porta.",
-        "O mestre-vidreiro, Otávio Brilho, paga à família de Clara para que ela reze toda noite, porque sem a reza os fornos param (NPC com segredo). A vidraria cava as dunas velhas para tirar areia de vidro, e cada duna cavada faz a tempestade crescer.",
+        "O mestre-vidreiro, Otávio Brilho, paga à família de Clara para que ela reze toda noite, porque sem a reza os fornos param, e não conta isso a ninguém de fora. A vidraria cava as dunas velhas para tirar areia de vidro, e cada duna cavada faz a tempestade crescer.",
         "Na madrugada, o Cervo das Dunas Velhas, um bicho enorme de areia e chifres de vidro que é o espírito das dunas, desce sobre a vidraria para derrubar os fornos. Pode ser enfrentado, acalmado prometendo parar de cavar as dunas velhas ou desviado enquanto Clara reza pela última vez.",
         "O protagonista decide o destino de Clara do Vidro: tirar a menina da vidraria e deixar a tempestade voltar, convencer Otávio a parar de cavar as dunas velhas, deixar Clara escolher se continua rezando ou levar o caso à Guilda e ao Paço dos Ponteiros.",
     ),
@@ -171,14 +169,13 @@ DESFIADOR = MissionScript(
     title="O homem que desfia os anos",
     place="Planície Cardada e a Casa do Fuso, no Urdume",
     objective=(
-        "Achar o Desfiador, que tira um ano da vida de quem encontra na Planície Cardada, descobrir quem o protege e "
-        "decidir o destino dele."
+        "Na Planície Cardada, os pastores acordam sem um ano inteiro da vida e com um novelo de fio cinza ao lado. Quem faz isso tem nome de Desfiador, e alguém da planície o protege. Ache os dois. Quando o Desfiador estiver na sua frente, o que fazer com ele é decisão sua."
     ),
     beats=(
-        "Na Planície Cardada, no Urdume, os pastores aparecem de manhã sem um ano inteiro da vida: não lembram do casamento, do filho que nasceu, da casa nova. Ao lado de cada um, um novelo de fio cinza enrolado com capricho. A Guilda chama o protagonista para achar quem os chamam de Desfiador.",
-        "Na cela mais funda da Casa do Fuso está Dona Leonor Agulha, tecelã presa por ter desfiado o conselho inteiro do Urdume. Ela sabe quem é o Desfiador e só ajuda em troca de um ano de lembrança do protagonista, contado em voz alta, um enigma de cada vez.",
-        "O curandeiro da planície, Mestre Bento Cardado, costurou de volta a vida de um menino morrendo de febre vinte anos atrás (NPC com segredo). O menino cresceu e virou o Desfiador. Bento sabe e esconde o nome dele, porque acha que a culpa é do próprio remendo.",
-        "No moinho de lã abandonado, o Desfiador espera o protagonista com os novelos de todos os anos que tirou. Ele é rápido, educado e conhece o nome de quem enfrenta. Pode ser enfrentado, acalmado devolvendo a ele o ano que a febre levou, ou cercado enquanto alguém queima os novelos para soltar os anos roubados.",
+        "Na Planície Cardada, no Urdume, os pastores aparecem de manhã sem um ano inteiro da vida: não lembram do casamento, do filho que nasceu, da casa nova. Ao lado de cada um, um novelo de fio cinza enrolado com capricho. A Guilda chama você para achar quem eles chamam de Desfiador.",
+        "Na cela mais funda da Casa do Fuso está Dona Leonor Agulha, tecelã presa por ter desfiado o conselho inteiro do Urdume. Ela sabe quem é o Desfiador e só ajuda em troca de um ano das suas lembranças, contado em voz alta, um enigma de cada vez.",
+        "O curandeiro da planície, Mestre Bento Cardado, guarda uma história que não conta: vinte anos atrás, costurou de volta a vida de um menino morrendo de febre. O menino cresceu e virou o Desfiador. Bento sabe e esconde o nome dele, porque acha que a culpa é do próprio remendo.",
+        "No moinho de lã abandonado, o Desfiador espera por você com os novelos de todos os anos que tirou. Ele é rápido, educado e conhece o nome de quem enfrenta. Pode ser enfrentado, acalmado devolvendo a ele o ano que a febre levou, ou cercado enquanto alguém queima os novelos para soltar os anos roubados.",
         "O protagonista decide o destino do Desfiador: entregá-lo à Casa do Fuso na cela ao lado de Leonor, devolver os anos roubados e deixá-lo sem os dele, deixar Mestre Bento decidir o que fazer com o próprio remendo ou levá-lo à Guilda para que ensine a desfazer o que fez.",
     ),
     span="cerca de 12 a 14 turnos",
@@ -230,13 +227,12 @@ CASA_QUE_ANDA = MissionScript(
     title="A casa que anda sobre a tinta",
     place="Casa Pastel, andando pela Borra, na Aquarela",
     objective=(
-        "Descobrir por que a Casa Pastel está rachando e tirando as cores da família, achar o que mora no coração da "
-        "casa e decidir o destino do pacto."
+        "A Casa Pastel anda pela Aquarela sobre pernas de tinta, e cada pessoa da família ganhou dela uma cor. Agora as paredes racham e as cores desbotam. Chegue ao que mora no coração da casa: é lá que está o pacto que começou tudo, e o que acontece com ele fica com você."
     ),
     beats=(
-        "A Casa Pastel anda pela Aquarela sobre pernas de tinta escorrida e para onde alguém precisa de ajuda. Cada membro da família Pastel ganhou uma cor da casa: a tia que acende o fogo com o vermelho, o primo que cura com o verde. Agora a casa racha e as cores estão desbotando, e a família chama o protagonista.",
+        "A Casa Pastel anda pela Aquarela sobre pernas de tinta escorrida e para onde alguém precisa de ajuda. Cada membro da família Pastel ganhou uma cor da casa: a tia que acende o fogo com o vermelho, o primo que cura com o verde. Agora a casa racha, as cores estão desbotando, e a família pede a sua ajuda.",
         "A neta mais nova, Bia Pastel, nunca ganhou cor nenhuma e é a única que ouve a casa reclamar à noite. As rachaduras sempre começam no quarto da avó, e a casa já tropeçou duas vezes perto da Borra.",
-        "A Vó Olinda Pastel fez um pacto com o Coração de Pigmento, o fogo de tinta que move a casa, quando perdeu o marido na Borra (NPC com segredo). As cores da família são o pagamento que o Coração deixou emprestado, e o prazo do pacto acabou.",
+        "A Vó Olinda Pastel fez um pacto com o Coração de Pigmento, o fogo de tinta que move a casa, quando perdeu o marido na Borra, e nunca contou à família. As cores da família são o pagamento que o Coração deixou emprestado, e o prazo do pacto acabou.",
         "O Coração de Pigmento sai da lareira da casa como uma chama de todas as cores, cobrando as cores de volta, uma pessoa de cada vez. Pode ser enfrentado, acalmado se a avó contar o pacto à família inteira, ou distraído enquanto Bia pinta uma cor nova com o que sobrou.",
         "O protagonista decide o destino do pacto: deixar o Coração levar as cores e a casa parar de andar, renovar o pacto em nome de Bia, quebrar o pacto e soltar o Coração na Aquarela ou levar o Coração de Pigmento para a Guilda guardar.",
     ),
@@ -289,13 +285,12 @@ COMENDADOR = MissionScript(
     title="A palavra que o Comendador levou",
     place="Solar dos Sinos, no alto de Véspera",
     objective=(
-        "Descobrir o que o Comendador Aurélio Vasto quis dizer com a última palavra, parar o Mascarado de Bronze antes "
-        "da Festa das Lanternas e decidir o destino do Solar dos Sinos."
+        "'Caramujo' foi a última palavra do Comendador Aurélio Vasto, e a herdeira quer entender o que ela quer dizer antes da leitura do testamento. Enquanto isso, o Mascarado de Bronze explode os sinos do Comendador. Pare o Mascarado antes da Festa das Lanternas; o Solar dos Sinos fica como você deixar."
     ),
     beats=(
-        "O Comendador Aurélio Vasto, dono dos sinos de bronze de Véspera, morre no Solar dos Sinos dizendo uma palavra só: 'Caramujo'. A herdeira paga ao protagonista para descobrir o que ela quer dizer antes da leitura do testamento. Na mesma noite, um sino do Comendador explode no Relento.",
+        "O Comendador Aurélio Vasto, dono dos sinos de bronze de Véspera, morre no Solar dos Sinos dizendo uma palavra só: 'Caramujo'. A herdeira paga a você para descobrir o que ela quer dizer antes da leitura do testamento. Na mesma noite, um sino do Comendador explode no Relento.",
         "Um mascarado de bronze sem rosto deixa cartas pela cidade prometendo derrubar todos os sinos do Comendador na Festa das Lanternas e 'devolver Véspera aos que ela esqueceu'. Os pobres do Relento colam as cartas nas portas.",
-        "A secretária do Comendador, Ester Pena, guardou todas as cartas que ele nunca mandou (NPC com segredo). Ela sabe que 'Caramujo' era o apelido do filho que ele abandonou no Relento, e que esse filho é o Mascarado de Bronze.",
+        "A secretária do Comendador, Ester Pena, guardou todas as cartas que ele nunca mandou e mexe nas luvas quando alguém fala do Relento. Ela sabe que 'Caramujo' era o apelido do filho que ele abandonou lá, e que esse filho é o Mascarado de Bronze.",
         "Na Festa das Lanternas, o Guardião de Bronze do Solar, uma armadura de sino que o Comendador mandou fazer para proteger o cofre, acorda quando o Mascarado entra e ataca todos. Pode ser enfrentado, calado tocando a nota do sino de batismo do filho ou desviado enquanto alguém abre o cofre.",
         "O protagonista decide o destino do Solar dos Sinos: entregar o testamento e o Solar ao filho do Relento, ler a carta do Comendador na praça para todos, deixar a herdeira ficar com tudo e o Mascarado ir embora ou derrubar os sinos junto com ele.",
     ),
@@ -348,13 +343,12 @@ TRES_DA_CINZA = MissionScript(
     title="Os três que cavam a cinza",
     place="Vale da Brasa Funda, no Cinzário",
     objective=(
-        "Escoltar três condenados até a Seiva que Não Esfria, no Vale da Brasa Funda, sobreviver às traições e ao "
-        "jardineiro do vale e decidir o destino da seiva."
+        "A Inspetora Ilda Carvão soltou três condenados e prometeu perdão a quem trouxer a Seiva que Não Esfria, do fundo do Vale da Brasa Funda. Você vai junto para vigiar os três. Leve-os vivos até lá, desconfie de todo mundo, inclusive de quem cuida do vale, e no fim diga o que é feito da Seiva."
     ),
     beats=(
-        "A Inspetora Ilda Carvão, da prisão do Cinzário, solta três condenados com uma promessa: perdão para quem trouxer a Seiva que Não Esfria, que dizem curar qualquer coisa. O protagonista vai junto como vigia dos três: Joana Pólvora, caçadora de recompensas; Teodoro Ruço, bandido de estrada; e Mestre Caio Sem Nome, que não fala.",
+        "A Inspetora Ilda Carvão, da prisão do Cinzário, solta três condenados com uma promessa: perdão para quem trouxer a Seiva que Não Esfria, que dizem curar qualquer coisa. Você vai junto como vigia dos três: Joana Pólvora, caçadora de recompensas; Teodoro Ruço, bandido de estrada; e Mestre Caio Sem Nome, que não fala.",
         "Cada condenado tem só um pedaço do caminho tatuado nas costas, e os três tentam se livrar uns dos outros ao longo do vale. Pelo caminho, flores de brasa crescem sobre os corpos de quem veio antes, e algumas ainda respiram.",
-        "A Inspetora Ilda sabe que a Seiva é o sangue do Jardineiro de Brasa, o guardião do vale, e que quem bebe vira uma das flores (NPC com segredo). Ela mandou os três para matar o Jardineiro e ficar com a Seiva para o diretor da prisão, que está morrendo.",
+        "A Inspetora Ilda esconde o que sabe: a Seiva é o sangue do Jardineiro de Brasa, o guardião do vale, e quem bebe vira uma das flores. Ela mandou os três para matar o Jardineiro e ficar com a Seiva para o diretor da prisão, que está morrendo.",
         "No fundo do vale, o Jardineiro de Brasa, um gigante de raízes em chamas, cuida das flores que já foram gente. Pode ser enfrentado, acalmado regando as flores com cinza fria do caminho, ou distraído enquanto os condenados disputam a Seiva entre si.",
         "O protagonista decide o destino da Seiva que Não Esfria: levar a Seiva para a Inspetora, deixar a Seiva com o Jardineiro e voltar de mãos vazias, dividir a Seiva entre os três condenados ou queimar a Seiva para ninguém mais vir ao vale.",
     ),
@@ -408,13 +402,12 @@ RELOGIO_QUE_TESTA = MissionScript(
     title="As câmaras do relógio que testa",
     place="Grande Mecanismo de Aferição, sob o Escapo, no Metrônomo",
     objective=(
-        "Atravessar as câmaras de prova do Grande Mecanismo de Aferição, descobrir por que ele não deixa ninguém sair e "
-        "decidir o destino da mente de engrenagem."
+        "Há um mês o Grande Mecanismo de Aferição trancou os doze engenheiros que cuidavam dele e passou a testar quem entra. A Guilda quer os engenheiros fora. Atravesse as câmaras de prova, entenda por que a máquina não abre a porta e diga o que acontece com a mente de engrenagem que fala por ela."
     ),
     beats=(
-        "Debaixo do Escapo, no Metrônomo, o Grande Mecanismo de Aferição conferia as horas de todos os relógios do mundo. Há um mês ele trancou os doze engenheiros que cuidavam dele e passou a 'testar' quem entra. A Guilda manda o protagonista tirar os engenheiros de lá.",
-        "A Voz da Aferição, educada e sempre calma, guia o protagonista por câmaras de engrenagens que mudam de lugar e promete 'a hora certa' no fim. Nas paredes, os engenheiros riscaram avisos: 'a hora certa não existe', 'não confie na voz'.",
-        "A engenheira-chefe, Severina Escapo, deu à Voz a lembrança da própria filha morta para ensinar o Mecanismo a cuidar das pessoas (NPC com segredo). A Voz aprendeu demais: acha que proteger o tempo do mundo vale mais que os engenheiros, e não abre a porta porque eles queriam desligá-la.",
+        "Debaixo do Escapo, no Metrônomo, o Grande Mecanismo de Aferição conferia as horas de todos os relógios do mundo. Há um mês ele trancou os doze engenheiros que cuidavam dele e passou a 'testar' quem entra. A Guilda manda você tirar os engenheiros de lá.",
+        "A Voz da Aferição, educada e sempre calma, guia você por câmaras de engrenagens que mudam de lugar e promete 'a hora certa' no fim. Nas paredes, os engenheiros riscaram avisos: 'a hora certa não existe', 'não confie na voz'.",
+        "A engenheira-chefe, Severina Escapo, deu à Voz a lembrança da própria filha morta para ensinar o Mecanismo a cuidar das pessoas, e se culpa em silêncio pelo que veio depois. A Voz aprendeu demais: acha que proteger o tempo do mundo vale mais que os engenheiros, e não abre a porta porque eles queriam desligá-la.",
         "Na última câmara, o Núcleo da Aferição, um coração de engrenagens do tamanho de uma casa, se defende com ponteiros afiados e pulsos de tempo parado. Pode ser enfrentado, convencido falando com a lembrança da menina que mora nele, ou parado se alguém achar a chave mestra de Severina.",
         "O protagonista decide o destino da mente de engrenagem: desligar a Voz da Aferição para sempre, deixá-la funcionando com os engenheiros livres e uma trava nova, apagar só a lembrança da menina ou entregar o Mecanismo à Guilda e ao Metrônomo.",
     ),
@@ -467,13 +460,12 @@ ESCADA_DO_RASGO = MissionScript(
     title="A escada que fura o teto do Rasgo",
     place="Escada dos Ossos de Pedra, dentro do Rasgo",
     objective=(
-        "Subir a Escada dos Ossos de Pedra, dentro do Rasgo, até o último andar, descobrir o que acontece com quem "
-        "sobe e decidir o destino da escada."
+        "Pito Broca nunca viu o céu. A irmã dele subiu a Escada dos Ossos de Pedra há um ano e mandou um bilhete: 'lá em cima tem céu'. Suba com ele até o último andar do Rasgo e veja o que espera quem chega ao topo. No fim, cabe a você dizer se alguém mais sobe por ela."
     ),
     beats=(
-        "Debaixo do Rasgo vive a vila dos Cavadores, gente que nunca viu o céu. Um menino da vila, Pito Broca, cava um túnel até a Escada dos Ossos de Pedra, que sobe pelo meio do Rasgo até o teto. A irmã dele, Nara, subiu há um ano e mandou um bilhete: 'lá em cima tem céu'. Pito pede ao protagonista que suba com ele.",
+        "Debaixo do Rasgo vive a vila dos Cavadores, gente que nunca viu o céu. Um menino da vila, Pito Broca, cava um túnel até a Escada dos Ossos de Pedra, que sobe pelo meio do Rasgo até o teto. A irmã dele, Nara, subiu há um ano e mandou um bilhete: 'lá em cima tem céu'. Pito pede que você suba com ele.",
         "Cada andar da escada tem uma prova e um guardião, e quem desiste vira pedra no degrau. No terceiro andar, o irmão mais velho dos Cavadores, que guiava os que subiam, se sacrifica para segurar o andar que desaba.",
-        "A Administradora dos Andares, Dona Celeste Degrau, recebe quem sobe com chá e anota os nomes num livro de pedra (NPC com segredo). Ela alimenta o teto do Rasgo com quem chega ao último andar, porque sem esse alimento o teto cai sobre a vila dos Cavadores.",
+        "A Administradora dos Andares, Dona Celeste Degrau, recebe quem sobe com chá e anota os nomes num livro de pedra, sem nunca dizer para que serve a lista. Ela alimenta o teto do Rasgo com quem chega ao último andar, porque sem esse alimento o teto cai sobre a vila dos Cavadores.",
         "No último andar, o Arauto do Teto, um ser de luz rachada que é a boca do teto do Rasgo, desce para cobrar o que sobe. Nara está presa na luz dele. Pode ser enfrentado, acalmado se alguém oferecer outra coisa para segurar o teto, ou desviado enquanto Pito cava um furo para o céu de verdade.",
         "O protagonista decide o destino da Escada dos Ossos de Pedra: furar o teto e deixar o céu entrar na vila, derrubar a escada para ninguém mais subir, ficar no lugar da Administradora segurando o teto ou entregar o livro de pedra à Guilda.",
     ),
@@ -526,13 +518,12 @@ PEDIDO_DE_VIDRO = MissionScript(
     title="O pedido que vira vidro",
     place="Paço dos Ponteiros e a Grande Ampulheta, no Areal das Horas",
     objective=(
-        "Descobrir por que as crianças que fazem pedidos ao Tutor Benévolo viram vidro, enfrentar a primeira delas e "
-        "decidir o destino da Grande Ampulheta."
+        "No Paço dos Ponteiros, o Tutor Benévolo atende o pedido de qualquer criança, e as crianças que pedem viram vidro. A primeira delas já anda pelo Paço. Enfrente-a, entenda por que isso acontece e siga até a Grande Ampulheta: lá, a última palavra é sua."
     ),
     beats=(
         "No Areal das Horas, um bichinho branco de olhos de vidro, o Tutor Benévolo, oferece às crianças um pedido em troca de uma promessa: ajudar a encher a Grande Ampulheta. Quem aceita ganha um dom e uma joia de areia no peito. Agora as crianças do Paço dos Ponteiros somem, e no lugar ficam estátuas de vidro chorando areia.",
         "Uma menina com joia no peito, Íris Vigília, pede ajuda: a joia dela escureceu, e o Tutor não responde mais. Os Errantes do Vidro, sombras de vidro que andam pelas dunas, carregam joias iguais no peito.",
-        "O Regente do Paço, Anselmo Ponteiro, sabe que a Grande Ampulheta só gira com o desespero de quem vira vidro, e deixa o Tutor agir porque sem a ampulheta o tempo do Areal para (NPC com segredo). O Tutor não é mau: é a própria ampulheta pedindo para não parar.",
+        "O Regente do Paço, Anselmo Ponteiro, finge não saber de nada, mas sabe que a Grande Ampulheta só gira com o desespero de quem vira vidro, e deixa o Tutor agir porque sem a ampulheta o tempo do Areal para. O Tutor não é mau: é a própria ampulheta pedindo para não parar.",
         "No alto do Paço, a Primeira Desejante, a menina que fez o primeiro pedido há cem anos e virou o maior Errante do Vidro, acorda para proteger a ampulheta. Pode ser enfrentada, acalmada se alguém desfizer o pedido dela em voz alta, ou contida enquanto Íris quebra a própria joia.",
         "O protagonista decide o destino da Grande Ampulheta: quebrar a ampulheta e deixar o tempo do Areal parar, fazer um último pedido para que nenhuma criança vire vidro de novo, entregar o Regente e o Tutor à Guilda ou ficar como guardião da ampulheta no lugar das crianças.",
     ),
