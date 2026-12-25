@@ -3,11 +3,14 @@
 // O servidor é o juiz: posições, Fragmentos, variação e o que cada um pode exibir vêm de /api/rankings/*.
 // Aqui só se desenha. Regras e textos: docs/rankings.md.
 
-const RANKINGS = [
-  ["liga", "Liga"], ["nivel", "Nível"], ["poder", "Poder"],
-  ["conquistas", "Conquistas"], ["bestiario", "Bestiário"], ["duelos", "Duelos"],
-];
-const NOMES_LONGOS = { liga: "Liga Ranqueada", nivel: "Nível e XP", poder: "Poder", conquistas: "Conquistas", bestiario: "Bestiário", duelos: "Duelos" };
+// As listas são as do catálogo do servidor (/api/rankings/temporada): uma aba por lista, com o nome curto dela.
+// Cartão 168 (auditoria 141-A10): o painel não guarda uma cópia própria das listas, para a aba e a lista nunca
+// divergirem. Repetida no catálogo, uma lista ganha uma aba só.
+export function abasDoCatalogo(catalogo) {
+  const vistos = new Set();
+  return (catalogo || []).filter((r) => r && r.id && (r.curto || r.nome) && !vistos.has(r.id) && vistos.add(r.id))
+    .map((r) => [r.id, r.curto || r.nome]);
+}
 const LIGAS_COM_EMBLEMA = ["recruta", "andarilho", "guardiao", "veterano", "mestre", "lendas", "trono"];
 const LIGA_CURTA = { recruta: "Recruta", andarilho: "Andarilho", guardiao: "Guardião", veterano: "Veterano", mestre: "Mestre", lendas: "Lendas", trono: "Trono" };
 
@@ -336,19 +339,20 @@ export function minhaPosicao(eu) {
 }
 
 // ------------------------------------------------------------------ abas, recortes e lista
-function abas() {
+export function abas(catalogo) {
+  const itens = abasDoCatalogo(catalogo);
   const lista = el("div", { role: "tablist", className: "rk-abas", ariaLabel: "Rankings" });
-  RANKINGS.forEach(([id, nome]) => {
+  itens.forEach(([id, nome]) => {
     const b = el("button", { type: "button", role: "tab", id: "rk-aba-" + id, textContent: nome, ariaSelected: String(id === estado.ranking),
       ariaControls: "rk-lista" });
     b.tabIndex = id === estado.ranking ? 0 : -1;
     b.addEventListener("click", () => trocarRanking(id));
     b.addEventListener("keydown", (e) => {
-      const i = RANKINGS.findIndex(([r]) => r === id);
-      const alvo = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? RANKINGS.length - 1 : null;
+      const i = itens.findIndex(([r]) => r === id);
+      const alvo = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? itens.length - 1 : null;
       if (alvo == null) return;
       e.preventDefault();
-      const novo = RANKINGS[(alvo + RANKINGS.length) % RANKINGS.length][0];
+      const novo = itens[(alvo + itens.length) % itens.length][0];
       trocarRanking(novo).then(() => document.getElementById("rk-aba-" + novo).focus());
     });
     lista.append(b);
@@ -526,11 +530,11 @@ async function desenharLista() {
     const dados = await get(q);
     estado.dados = dados;
     const cab = el("div", { className: "rk-lista-cabeca" }, [
-      el("h3", { textContent: NOMES_LONGOS[dados.ranking] }),
+      el("h3", { textContent: dados.nome }),
       el("p", { textContent: rotuloRecorte(estado.recorte) + " · " + plural(dados.total, "jogador", "jogadores") }),
     ]);
     const caixaAncora = ancora(dados);
-    area.replaceChildren(abas(), recortes(estado.info), cab, lista(dados, caixaAncora));
+    area.replaceChildren(abas(estado.info.rankings), recortes(estado.info), cab, lista(dados, caixaAncora));
     vigiarMinhaLinha(raiz, caixaAncora, dados);
     // Girar o celular ou mudar de largura muda as barras presas: a faixa da âncora é medida de novo.
     // (No celular o resize também vem da barra do navegador ao rolar: só refaz se a faixa mudou.)
@@ -644,8 +648,9 @@ export function cartaoPerfil(p, opcoes) {
 
 function placas(p, aoEscolher) {
   const grade = el("div", { className: "rk-placas" });
-  RANKINGS.filter(([id]) => id !== "liga").forEach(([id, nome]) => {
-    const pos = (p.posicoes || {})[id] || {};
+  // As placas seguem as posições que o servidor mandou (mesma ordem do catálogo), menos a Liga, que tem bloco próprio.
+  Object.entries(p.posicoes || {}).filter(([id]) => id !== "liga").forEach(([id, pos]) => {
+    const nome = pos.curto || pos.nome;
     const b = el("button", { type: "button", className: "rk-placa", ariaLabel: nome + ": " + (pos.posicao ? pos.posicao + "º de " + pos.de : "sem posição") }, [
       el("span", { className: "rk-placa-nome", textContent: nome }),
       el("strong", { textContent: pos.posicao ? pos.posicao + "º" : "—" }),
