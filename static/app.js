@@ -6073,9 +6073,25 @@ function caidosNestaAcao(mundo) {
     && linhas.some((linha) => String(linha).includes(i.nome)));
 }
 
+// Anime.js PR 1 (cartão 135): o PV que cada cartão mostrava no último desenho deste bloco. A queda vista ao vivo vira o
+// dano flutuante (static/animar.js) com o número do servidor: o mesmo "x/y PV" do cartão, antes e depois. O primeiro
+// desenho de um combate (recarga, volta à missão) não tem "antes" e não gera número.
+const pvDoDesenho = new WeakMap();
+const chaveDoInimigo = (i) => [i.id || "", i.nome, i.vidaMax].join("|");
+function danosDoDesenho(combate, inimigos) {
+  const antes = pvDoDesenho.get(combate) || new Map();
+  const agora = new Map(inimigos.map((i) => [chaveDoInimigo(i), Number(i.vida || 0)]));
+  pvDoDesenho.set(combate, agora);
+  const danos = new Map();
+  agora.forEach((vida, chave) => { if (antes.get(chave) > vida) danos.set(chave, antes.get(chave) - vida); });
+  if (inimigos.length) prepararAnimacao();
+  return danos;
+}
+
 function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
   combate.replaceChildren();
   const inimigos = [...vivos, ...caidosNestaAcao(mundo).filter((i) => !vivos.includes(i))];
+  const danos = danosDoDesenho(combate, inimigos);
   combate.hidden = !inimigos.length;
   if (!inimigos.length) return;
   const titulo = document.createElement("p");
@@ -6122,6 +6138,12 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     lista.append(cartao);
   });
   combate.append(lista);
+  if (danos.size && window.rpgAnimar) {
+    inimigos.forEach((inimigo, n) => {
+      const dano = danos.get(chaveDoInimigo(inimigo));
+      if (dano) window.rpgAnimar.danoFlutuante(lista.children[n], dano);
+    });
+  }
   // Pastor de Sombras: quem luta ao seu lado, numa linha só (static/sombras.js). O log já conta os golpes.
   const linhaSombras = window.rpgSombras ? rpgSombras.linhaSombras(mundo) : "";
   if (linhaSombras) {
