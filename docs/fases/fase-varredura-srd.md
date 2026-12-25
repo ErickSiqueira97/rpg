@@ -27,7 +27,7 @@
   passam a exigir AUSÊNCIA da dobra no app e PRESENÇA do crédito nos Créditos).
 
 ## Verificação
-- [ ] pytest focado (creditos, ux4, hub_tecnicas, srd_origem, privacidade, excluir_conta)
-- [ ] ruff + catraca
-- [ ] stylelint zerado em ux.css e creditos.css
-- [ ] prints antes/depois (servidor falso): Loja-fim e Mesa/Créditos em 360×640, 412×892, desktop
+- [x] pytest focado (creditos, ux4, hub_tecnicas, srd_origem, privacidade, excluir_conta): 37 passed
+- [x] ruff limpo; catraca exit 0
+- [x] stylelint: ux.css 0 erros; creditos.css sem achado novo (2 pré-existentes da base, linhas 3–4, fora do diff)
+- [x] prints antes/depois (servidor falso, Chromium headless): 18 prints fix-srd-* em auditoria-141-sprint/prints-extra/ — Loja-fim, Mesa-fim e Créditos-fim nas 3 réguas; medido no DOM: antes Loja com dobra visível=1 e Mesa com rodapé; depois dobra=0, sem rodapé, bloco SRD 1× visível dentro da folha de Créditos, 0 erros de JS
