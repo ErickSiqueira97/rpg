@@ -7059,9 +7059,3 @@ else if (window.rpgCarregando) window.rpgCarregando.esconder();
   enviar();
 })();
 
-// "créditos" (Técnicas) e qualquer link para #credito-srd abrem a dobra "Licença SRD" do rodapé (UX-4).
-document.addEventListener("click", (event) => {
-  const link = event.target.closest && event.target.closest('a[href="#credito-srd"]');
-  const dobra = document.querySelector(".credito-srd-dobra");
-  if (link && dobra) dobra.open = true;
-});

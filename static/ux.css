@@ -746,17 +746,13 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   #auth .auth-comunidade { position: static; display: flex; justify-content: center; gap: var(--espaco-grupo); margin: var(--espaco-amplo) 0 var(--espaco-compacto); }
   body:has(#auth:not([hidden])) > footer { padding-bottom: var(--espaco-amplo); }
 }
-/* Rodapé SRD: um link "Licença SRD" que abre o crédito completo, em vez de 3 linhas em toda tela. */
-/* A Loja integrada já apresenta estes mesmos créditos no fim da vitrine. */
-body:has(#lobby > #loja-dialog[open][data-modo="tela"]) > footer > .credito-srd-dobra { display: none; }
+/* Rodapé SRD das páginas avulsas (privacidade, excluir-conta, changelog): a dobra "Licença SRD"
+   no fim do documento. No app (index.html) o crédito SRD mora só na folha de Créditos (cartão 186). */
 footer .credito-srd-dobra { margin: var(--espaco-amplo) 0 var(--espaco-compacto); }
-/* A mesma dobra dentro da Loja e do Bestiário (SRD 5.2.1, Etapa 0): os diálogos cobrem o rodapé da página. */
-.credito-srd-local { margin: var(--espaco-amplo) 0 var(--espaco-minimo); }
-.credito-srd-local .credito-srd { font-size: var(--fs-min); line-height: 1.45; color: var(--tinta-suave); }
-footer .credito-srd-dobra > summary, .credito-srd-local > summary { display: inline-flex; align-items: center; min-height: var(--toque); cursor: pointer; list-style: none; color: var(--tinta-suave); font-size: var(--fs-min); text-decoration: underline; text-underline-offset: 0.2em; }
-footer .credito-srd-dobra > summary::-webkit-details-marker, .credito-srd-local > summary::-webkit-details-marker { display: none; }
-footer .credito-srd-dobra > summary::before, .credito-srd-local > summary::before { content: none !important; display: none !important; }
-footer .credito-srd-dobra .credito-srd, .credito-srd-local .credito-srd { margin-top: var(--espaco-minimo); }
+footer .credito-srd-dobra > summary { display: inline-flex; align-items: center; min-height: var(--toque); cursor: pointer; list-style: none; color: var(--tinta-suave); font-size: var(--fs-min); text-decoration: underline; text-underline-offset: 0.2em; }
+footer .credito-srd-dobra > summary::-webkit-details-marker { display: none; }
+footer .credito-srd-dobra > summary::before { content: none !important; display: none !important; }
+footer .credito-srd-dobra .credito-srd { margin-top: var(--espaco-minimo); }
 /* Licença no fim da página, à direita (relato do testador, 22/12): fixo no canto, o link cobria o
    cartão de criar conta e o "Pausar" da mesa. Agora mora no fluxo, depois do conteúdo, e nada passa
    por cima dele. Em página curta, o sticky o empurra até o pé da tela (o body tem a altura dela).
@@ -2959,7 +2955,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 @media (min-width: 40.01rem) {
   #loja-dialog { --loja-respiro: 1.5rem; }
   #loja-dialog > .loja-cabecalho { padding-inline: var(--loja-respiro); }
-  #loja-dialog > :is(.loja-explica, .loja-aviso-aventura, .credito-srd-dobra) { margin-inline: var(--loja-respiro); }
+  #loja-dialog > :is(.loja-explica, .loja-aviso-aventura) { margin-inline: var(--loja-respiro); }
   #loja-dialog > .loja-painel { padding-inline: var(--loja-respiro); }
 }
 @media (min-width: 64rem) {
@@ -2984,7 +2980,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 }
 #loja-dialog[data-modo="tela"] > .loja-painel { flex: none; min-height: 0; overflow: visible; padding-inline: 0; }
 #loja-dialog[data-modo="tela"] > .loja-cabecalho { padding-inline: 0; }
-#loja-dialog[data-modo="tela"] > :is(.loja-explica, .loja-aviso-aventura, .credito-srd-dobra) { margin-inline: 0; }
+#loja-dialog[data-modo="tela"] > :is(.loja-explica, .loja-aviso-aventura) { margin-inline: 0; }
 :is(body, #_ #_) #loja-dialog[data-modo="tela"] .fechar-loja.fechar-x { display: none; }
 /* Celular: o detalhe de item da Loja sobe como folha fixa (gravura.css). Na tela da cidade ele passa
    por baixo da barra de navegação (z 40), que segue tocável, e reserva a altura dela no pé (a mesma
