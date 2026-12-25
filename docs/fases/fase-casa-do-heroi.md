@@ -48,9 +48,9 @@ Branch `caju/cartao120-casa-heroi`, cadeira Sasa. Fonte de desenho: `missao33-as
 ## Checkpoint
 
 - [x] Fontes lidas; branch avançada para `origin/main` (cf8b17a1).
-- [ ] Regras + persistência (`app/casa.py`).
-- [ ] Rotas (`app/rotas_casa.py`) + registro.
-- [ ] Testes focados.
+- [x] Regras + persistência (`app/casa.py`), com degrau esperado (`de`) contra clique duplo.
+- [x] Rotas (`app/rotas_casa.py`) + registro de 2 linhas em `app/factory.py`.
+- [x] Testes focados (`tests/test_casa_heroi.py`, 11 verdes).
 - [ ] Tela.
 - [ ] Gates (pytest focado + vizinhança, ruff, catraca).
 - [ ] Resumo final.

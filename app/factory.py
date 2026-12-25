@@ -59,6 +59,7 @@ from app import rotas_sagas
 from app import rotas_voz
 from app import rotas_bot
 from app import rotas_loja
+from app import rotas_casa
 from app import rotas_mesa
 from app import creditos
 from app import excluir_conta
@@ -340,6 +341,7 @@ def create_app(
     rotas_loja.instalar(app, SimpleNamespace(store=store, clock=clock, gateway_pagamento=gateway_pagamento, settings=settings))
 
     rotas_personagens.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
+    rotas_casa.instalar(app, SimpleNamespace(store=store, clock=clock))  # Casa do Herói (cartão 120)
     rotas_arvore.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))  # só com a flag ligada
 
     rotas_mesa.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
