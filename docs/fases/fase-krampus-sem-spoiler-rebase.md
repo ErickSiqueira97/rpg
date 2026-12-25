@@ -14,7 +14,7 @@ Nenhum texto público (cartão da missão, sininho, Diário antes da hora) entre
 - [x] 4. Verificação da casa (resultados abaixo).
 - [x] 5. Este resumo e o item no `docs/mapa-do-que-falta.md`.
 - [x] 6. Rebase sobre a main `e7dc2172` (com o portão de apresentação, 23/12): testes adaptados ao portão (21b03734).
-- [ ] 7. Gates no head final (resultados na seção "Adaptação ao portão").
+- [x] 7. Gates no head final (resultados na seção "Adaptação ao portão").
 
 ## O que o commit antigo fazia (8967736, "objetivo profundo só se descobre na Caçada")
 
@@ -103,3 +103,11 @@ de gravar o mundo; o solo faz o mesmo em `app/narrator.py` e a recarga em `app/d
   `_narrar` real registra a apresentação; o GET `/api/grupos/{gid}` a mostra no painel com `conhecido is False`
   e fora do Diário. Esse caminho foi preferido a gravar `world_json` direto na store.
 - Mutações: sem o roteiro, o teste novo falha; sem a marca `conhecido` em `npcs.py`, 3 dos 5 falham.
+
+Gates (venv `venv-verif`, `TMPDIR=~/workspace/tmp-c14`):
+
+- pytest, 18 arquivos (`test_krampus*`, `test_npc_apresentado`, `test_grupo*`, `test_grimdale_natal`; todos os que
+  testam `mesa_couraca` estão nesse conjunto), `-n 6`: **266 passed**, saída 0. `test_csp_estilo`: 1 passed.
+- `node --test tests/js/diario-mesa-vazio.test.mjs`: 2/2; `tests/js/*.test.mjs`: 368/368.
+- `ruff check .`: limpo. `python scripts/catraca.py`: saída 0 (54 acima de 12, no teto; mypy 0).
+- `python scripts/anti-ia/trava_padrao.py --base e7dc2172`: saída 0 (nenhum CSS nem texto do Vale mudou).
