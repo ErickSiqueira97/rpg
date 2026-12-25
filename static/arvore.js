@@ -209,7 +209,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=6" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=7" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -409,6 +409,13 @@ class Teia {
     // O ramo da Via do herói se desenha aceso e os outros ficam apagados ao fundo (QA de 23/12 17:35). Sem Via, nada
     // apaga: a teia inteira é só leitura e nenhum ramo é "o dele".
     if (meu !== null) this.raiz.dataset.ramo = meu; else delete this.raiz.dataset.ramo;
+    // Na missão (modo usar, varredura visual, cartão 202): nó de outro ramo que o herói não acendeu é ruído — não dá
+    // para aprender no meio da partida e, apagado a 0,28 sem rótulo no zoom de abertura, lia como nó-fantasma
+    // flutuando (e os da ponta cortavam na borda do palco). Ele sai da teia da missão (o CSS esconde [data-fora]);
+    // no hub (progredir) a teia continua inteira. O que ele já tem de qualquer ramo (aceso, herança, concedida,
+    // suspenso, caminho) fica: é técnica dele, usável ou a caminho.
+    const dele = (n) => ["aceso", "heranca", "concedida", "suspenso", "caminho"].includes(n.estado);
+    this.foraNaMissao = (n) => this.o.modo === "usar" && meu !== null && n.tronco !== meu && !dele(n);
     const fios = s("g", { class: "arv-fios" });
     const nos = s("g", { class: "arv-nos" });
     this.elNos = {};
@@ -427,10 +434,12 @@ class Teia {
         else if (aceso(n) && (!pai || aceso(pai))) caminho.dataset.estado = "aceso";
         if (!pai) caminho.dataset.raiz = "";
         if (n.tronco === meu) caminho.dataset.ramo = "";
+        if (this.foraNaMissao(n)) caminho.dataset.fora = "";
         fios.append(caminho);
         this.elFios[n.id] = caminho;
       }
       const g = this.no(n);
+      if (this.foraNaMissao(n)) g.dataset.fora = "";
       nos.append(g);
       this.elNos[n.id] = g;
     });
@@ -739,8 +748,50 @@ class Teia {
       this.centrarEm(0, 0, this.zoomMin());
       return;
     }
+    // Na missão em retrato (varredura visual, cartão 202): centrar o anel dos selos deixava a roda com a largura da
+    // tela mas só ~metade da altura — o terço inferior do palco ficava vazio e o caminho aceso do herói saía pelo
+    // topo. A abertura da missão enquadra o ramo dele (o centro, o selo da Via e os nós das duas primeiras camadas,
+    // mais tudo que ele já acendeu em qualquer camada): o caminho preenche o palco de alto a baixo. Em paisagem e no
+    // hub vale o enquadramento do centro, como sempre.
+    if (this.o.modo === "usar") {
+      const { w, h: alt } = this.tamanho();
+      const caixa = alt > w ? this.caixaDoRamoNaMissao() : null;
+      if (caixa) {
+        const cabe = Math.min((w - 2 * MARGEM_PX) / caixa.w, (alt - 2 * MARGEM_PX) / caixa.h);
+        const k = Math.min(ZOOM_ABERTURA, Math.max(this.zoomMin(), ZOOM_TOQUE, cabe));
+        // Com o zoom do toque (44 px) o ramo fundo não cabe inteiro: a âncora é o herói — o centro da caixa desliza
+        // só até o medalhão continuar inteiro no palco; corta a ponta do ramo, nunca o começo.
+        const hw = w / (2 * k);
+        const hh = alt / (2 * k);
+        const folgaCentro = this.dados.mundo.medalhao + MARGEM_PX;
+        const cx = hw > folgaCentro ? Math.max(-(hw - folgaCentro), Math.min(hw - folgaCentro, caixa.cx)) : 0;
+        const cy = hh > folgaCentro ? Math.max(-(hh - folgaCentro), Math.min(hh - folgaCentro, caixa.cy)) : 0;
+        this.pararDeslize();
+        this.cam = { k, x: w / 2 - cx * k, y: alt / 2 - cy * k };
+        this.aplicarCamera();
+        return;
+      }
+    }
     const k = Math.max(this.zoomMin(), ZOOM_TOQUE, this.zoomQueCabe(this.caixaDoPrimeiroAnel()));
     this.centrarEm(0, 0, k);
+  }
+  // A caixa do ramo do herói na abertura da missão: o centro (com o medalhão), o selo da Via dele, os nós dele das
+  // camadas 0–2 e qualquer nó já dele (aceso, herança ou concedida) em camada mais funda.
+  caixaDoRamoNaMissao() {
+    const meu = this.troncoDoHeroi();
+    if (meu === null) return null;
+    const pts = [{ x: 0, y: 0 }];
+    const selo = this.selosDasVias && this.selosDasVias[meu];
+    if (selo) pts.push(selo);
+    (this.dados.nos || []).forEach((n) => {
+      if (n.tronco === meu ? n.camada <= 2 : ["aceso", "heranca", "concedida"].includes(n.estado)) pts.push(n);
+    });
+    if (pts.length < 3) return null;
+    const FOLGA = 90;
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2,
+      w: Math.max(...xs) - Math.min(...xs) + 2 * FOLGA, h: Math.max(...ys) - Math.min(...ys) + 2 * FOLGA };
   }
   // O centro e o anel dos selos das Vias (unidades de mundo): uma caixa centrada no herói que leva cada selo inteiro e
   // o nome da Via embaixo dele.

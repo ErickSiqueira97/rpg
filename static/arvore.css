@@ -90,11 +90,18 @@
 .arvore .arv-palco svg { display: block; width: 100%; height: 100%; cursor: grab; }
 .arvore .arv-palco svg:active { cursor: grabbing; }
 .arvore .arv-legenda { position: absolute; left: 0.6rem; bottom: 0.45rem; margin: 0; font-size: var(--fs-xs); color: var(--arv-apagado); pointer-events: none; }
-/* Aproximar/afastar: dois botões flutuando no canto de cima à esquerda da teia, como num mapa — o único canto que o
-   pergaminho (à direita, ou embaixo no celular em pé) nunca cobre. */
-.arvore .arv-zooms { position: absolute; z-index: 2; left: max(0.5rem, env(safe-area-inset-left)); top: 0.5rem; display: grid; gap: var(--espaco-compacto); }
-.arvore .arv-zoom { width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border-radius: var(--botao-raio); border: 1px solid color-mix(in srgb, var(--arv-acao) 55%, transparent);
-  background: color-mix(in srgb, var(--arv-fundo-2) 88%, transparent); color: var(--arv-acao); box-shadow: none; font: 400 1.4rem/1 var(--titulo); cursor: pointer; }
+/* Aproximar/afastar: um controle só, ancorado no canto de cima à esquerda da teia — o único canto que o
+   pergaminho (à direita, ou embaixo no celular em pé) nunca cobre. Os dois botões moram numa caixa única com
+   fundo e borda (varredura visual, cartão 202: eram dois quadrados soltos flutuando sem âncora); o segundo
+   botão se separa do primeiro por um filete, sem borda própria. */
+.arvore .arv-zooms { position: absolute; z-index: 2; left: max(var(--espaco-grupo), env(safe-area-inset-left)); top: var(--espaco-grupo); display: grid; gap: 0;
+  padding: var(--espaco-minimo); border: 1px solid color-mix(in srgb, var(--arv-acao) 55%, transparent); border-radius: var(--botao-raio);
+  background: color-mix(in srgb, var(--arv-fundo-2) 94%, transparent); }
+.arvore .arv-zoom { width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; padding: 0; border: 0; border-radius: var(--botao-raio);
+  background: none; color: var(--arv-acao); box-shadow: none; font: 400 1.4rem/1 var(--titulo); cursor: pointer; }
+.arvore .arv-zoom + .arv-zoom { border-top: 1px solid color-mix(in srgb, var(--arv-acao) 30%, transparent); border-radius: 0 0 var(--botao-raio) var(--botao-raio); }
+.arvore .arv-zoom:first-child { border-radius: var(--botao-raio) var(--botao-raio) 0 0; }
+.arvore .arv-zoom:hover { background: color-mix(in srgb, var(--arv-acao) 14%, transparent); }
 .arvore .arv-zoom:focus-visible, .arvore .arv-cabeca button:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
 
 /* anéis, fios e rótulos */
@@ -162,6 +169,12 @@
 .arvore[data-ramo] .arv-fio:not([data-ramo], [data-estado], [data-trilha], [data-alvo]) { opacity: 0.22; }
 .arvore[data-ramo] .arv-via-rotulo { opacity: 0.4; }
 
+/* Na missão (modo usar), o nó de outro ramo que o herói não acendeu nem está a caminho sai da teia (o JS marca
+   [data-fora] em static/arvore.js): apagado a 0,28 e sem rótulo no zoom de abertura, ele era um nó-fantasma sem
+   função legível — e os da ponta cortavam na borda do palco (varredura visual, cartão 202). No hub a teia é
+   inteira: aprender e planejar moram lá. */
+.arvore[data-modo="usar"] :is(.arv-no, .arv-fio)[data-fora] { display: none; }
+
 
 /* portões dos Mestres */
 .arvore .arv-portao { cursor: pointer; }
@@ -192,11 +205,13 @@
 .arvore .arv-dom:focus-visible .arv-dom-fundo { stroke: var(--foco-jogo); stroke-width: 4; }
 .arvore .arv-dom-nome { fill: var(--arv-texto); font-family: var(--titulo); font-size: 11px; text-anchor: middle; paint-order: stroke; stroke: var(--arv-fundo); stroke-width: 4px; display: none; }
 .arvore:is([data-perto]) .arv-dom-nome, .arvore .arv-dom[data-selecionado] .arv-dom-nome { display: inline; }
-/* "Dons do herói": um botão flutuando no canto de baixo à direita da teia (a faixa de cima não tem lugar no celular). */
-.arvore .arv-dons-botao { position: absolute; z-index: 2; right: max(0.5rem, env(safe-area-inset-right)); bottom: max(0.5rem, env(safe-area-inset-bottom));
-  display: inline-flex; align-items: center; gap: var(--espaco-grupo); width: auto; min-height: var(--toque); margin: 0; padding: 0 var(--espaco-amplo); border-radius: var(--botao-raio);
-  border: 1px solid color-mix(in srgb, var(--arv-acao) 65%, transparent); background: color-mix(in srgb, var(--arv-fundo-2) 90%, transparent);
-  color: var(--arv-acao); box-shadow: none; font: inherit; font-family: var(--titulo); font-size: var(--fs-sm); letter-spacing: 0.03em; cursor: pointer; }
+/* "Dons do herói": uma doca centrada no rodapé da teia, do mesmo desenho da doca do zoom (fundo, borda e raio do
+   padrão). Ficava uma barra larga encostada à direita com a pílula do contador solitária na ponta (varredura
+   visual, cartão 202); centrada e justa ao conteúdo, ela ancora o rodapé do palco em vez de flutuar nele. */
+.arvore .arv-dons-botao { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: max(var(--espaco-grupo), env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-grupo); width: auto; min-height: var(--toque); margin: 0; padding: 0 var(--espaco-amplo); border-radius: var(--botao-raio);
+  border: 1px solid color-mix(in srgb, var(--arv-acao) 65%, transparent); background: color-mix(in srgb, var(--arv-fundo-2) 94%, transparent);
+  color: var(--arv-acao); box-shadow: none; font: inherit; font-family: var(--titulo); font-size: var(--fs-sm); letter-spacing: 0.03em; white-space: nowrap; cursor: pointer; }
 .arvore .arv-dons-botao b { min-width: 1.4rem; padding: 0.05rem var(--espaco-compacto); border-radius: 999px; background: var(--arv-acao); color: var(--arv-fundo); font-size: var(--fs-xs); text-align: center; }
 .arvore .arv-dons-botao:focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
 /* A legenda cede o canto quando há o botão dos dons ao lado (celular estreito). */
@@ -205,6 +220,12 @@
 /* ---------------------------------------------------------------- os selos das Vias, no começo de cada galho */
 .arvore .arv-via-fundo { fill: var(--arv-fundo-2); }
 .arvore .arv-via-gravura { color: var(--c); }
+/* Uma linguagem por selo (varredura visual, cartão 202): enquanto o emblema pintado carrega, a gravura de linha
+   (a reserva) fica escondida — o anel nunca mostra as duas linguagens ao mesmo tempo, nem metade dos selos em
+   linha e metade em gema conforme a ordem de chegada das imagens. Carregou: a gema cobre a gravura. Falhou:
+   a gravura aparece, sozinha. */
+.arvore .arv-via-selo[data-emblema="carregando"] .arv-via-gravura { opacity: 0; }
+.arvore .arv-via-selo .arv-via-gravura { transition: opacity 160ms ease-out; }
 .arvore .arv-via-aro { fill: none; stroke: color-mix(in srgb, var(--c) 70%, var(--arv-ouro)); stroke-width: 2.4; }
 .arvore .arv-via-selo[data-minha] .arv-via-aro { stroke: var(--arv-ouro-forte); stroke-width: 3.4; }
 .arvore .arv-via-selo[data-trilha] .arv-via-aro { stroke: var(--arv-acao); stroke-width: 4; }
@@ -336,4 +357,5 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
   .arvore .arv-fio[data-alvo], .arvore .arv-no[data-falta] .arv-pulso, .arvore .arv-estouro, .arvore .arv-no[data-selecionado] .arv-aura,
   .arvore .arv-carta[data-troca] .arv-papel > *, .arvore .arv-dom[data-selecionado] .arv-dom-aura { animation: none; }
   .arvore .arv-carta, .arvore .arv-carta[data-vazia], .arvore .arv-papel, .arvore .arv-carta[data-vazia] .arv-papel { transition: none; }
+  .arvore .arv-via-selo .arv-via-gravura { transition: none; }
 }
