@@ -50,10 +50,10 @@ Artefatos: `voz-objetivos-tmp/textos-lote2-antes.json`, `impressao-lote2-antes.j
 ## Checkpoint
 
 - [x] Inventário por campo, textos e impressão digital antes (309 objetos; conferência de controle IGUAL).
-- [ ] `saga_lanternas.py`
-- [ ] `saga_areal.py`
-- [ ] `saga_colmeia.py`
-- [ ] `saga_descida.py`
+- [x] `saga_lanternas.py` — 6 objetivos + 10 beats do meio (o protagonista 5→0 no meio; NPC com segredo 5→0)
+- [x] `saga_areal.py` — 6 objetivos + 8 beats do meio (o protagonista 4→0; NPC com segredo 5→0)
+- [x] `saga_colmeia.py` — 6 objetivos + 7 beats do meio (o protagonista 3→0; NPC com segredo 5→0; fica a cargo do motor 1→0)
+- [x] `saga_descida.py` — 6 objetivos + 8 beats do meio (o protagonista 3→0; NPC com segredo 5→0)
 - [ ] `saga_ferrugem.py`
 - [ ] `saga_legiao.py`
 - [ ] `saga_queda.py`
