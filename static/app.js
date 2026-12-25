@@ -6512,6 +6512,10 @@ function atualizarFimMissao(mundo) {
     if (host.dataset.chave !== JSON.stringify(mundo.recompensa)) {
       host.dataset.chave = JSON.stringify(mundo.recompensa);
       delete host.dataset.revelado;
+      // Anime.js Onda 1: a missão marca a primeira revelação (só ela anima); o ajudante baixa em paralelo e o painel
+      // não espera por ele (chegou tarde, a tela fica no estado final).
+      host.dataset.missao = sagaId;
+      prepararAnimacao();
       carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa)).catch(() => {});
     }
   }

@@ -73,6 +73,8 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 .hud-sigla { font: 700 0.75rem/1 var(--titulo, Georgia, serif); letter-spacing: 0.06em; color: #d4bb98; }
 .hud-trilho { position: relative; display: block; height: 10px; background: #3a2f22; overflow: hidden; }
 .hud-cheio { display: block; height: 100%; width: 0; transition: width 450ms ease; }
+/* Anime.js Onda 1: a barra de XP enche na subida de nível com scaleX a partir da esquerda (a largura é a do servidor). */
+.hud-cheio { transform-origin: left center; }
 .hud-num { font: 600 0.9375rem/1 var(--texto, Georgia, serif); font-variant-numeric: tabular-nums lining-nums; color: #ecdfc4; white-space: nowrap; }
 @media (min-width: 25rem) { .hud-trilho { height: 11px; } .hud-num { font-size: var(--fs-md); } }
 
