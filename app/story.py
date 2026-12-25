@@ -1280,8 +1280,16 @@ def separar_nomes_colados(text: str, nomes: list[str]) -> str:
         if len(nome) >= 4:
             termos.add(nome)
         termos.update(p for p in re.split(r"[\s,]+", nome) if len(p) >= 4 and p[:1].isupper())
+    # Quando faltam os dois espaços ("aMaíraresponde"), nenhuma das bordas
+    # abaixo existe. Separe primeiro o nome antes de uma fala conhecida.
     for termo in sorted(termos, key=len, reverse=True):
         alvo = re.escape(termo)
+        # Um nome pode ser o começo de outro na mesma cena (Maria e Mariana).
+        finais = [re.escape(t[len(termo):]) for t in termos if t != termo and t.startswith(termo)]
+        if finais:
+            alvo += "(?!" + "|".join(sorted(finais)) + ")"
+        if termo[:1].isupper():
+            text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?={_FALA}\b)", r" \1", text)
         text = re.sub(rf"(?<!\w)({alvo})(?=[a-zà-öø-ÿ])", r"\1 ", text)
         if termo[:1].isupper():
             text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?!\w)", r" \1", text)

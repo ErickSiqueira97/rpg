@@ -216,3 +216,10 @@ def test_cair_ou_aguentar_nao_diz_que_superou_o_boneco():
         boneco = world["inimigos"][0]
         assert world["prova"]["resultados"]["combate"] == resultado
         assert not boneco.get("superado") and boneco["recuou"] is True and boneco["ativo"] is False
+
+
+def test_farol_nome_colado_dos_dois_lados_antes_da_fala():
+    nomes = ["Maíra", "Elói Varela"]
+    assert separar_nomes_colados("Então aMaíraresponde e oElóipergunta.", nomes) == "Então a Maíra responde e o Elói pergunta."
+    assert separar_nomes_colados("MaíraElóiresponde.", nomes) == "Maíra Elói responde."
+    assert separar_nomes_colados("A Mariana responde.", ["Maria", "Mariana"]) == "A Mariana responde."
