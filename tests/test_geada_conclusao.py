@@ -306,3 +306,50 @@ async def test_a_longa_geada_joga_ate_as_recompensas(tmp_path, d20_em_15, retoma
         assert any("Runas" in str(linha) for linha in mundo.get("ganhosDaConclusao") or [])
         assert "Lanterna de Brasa Fria" in json.dumps(mundo.get("ganhosDaConclusao"), ensure_ascii=False)
     app.state.store.close()
+
+
+# --------------------------------------------------------------- cartão 159: o banner antes de jogar (Sol, auditoria 141)
+# "Abrir a Longa Geada" mostrava a pintura do cervo luminoso no lago: a criatura da revelação ao lado do cartão. A régua
+# é a do Krampus (PINTURAS_GUARDADAS): a pintura fica registrada, mas antes da revelação o cartão mostra a gravura da vila.
+
+
+def test_banner_da_geada_antes_de_jogar_nao_mostra_o_cervo():
+    from app.banners import IMAGENS, PINTURAS_GUARDADAS, banner
+
+    assert MISSAO in IMAGENS and MISSAO in PINTURAS_GUARDADAS  # o arquivo segue no repositório
+    antes = banner(MISSAO, ROTEIRO.title, ROTEIRO.place, ROTEIRO.objective)
+    assert "imagem" not in antes and "versao" not in antes
+    assert antes["cena"] == "cidade" and antes["motivos"] == ["chama", "lua"]  # as velas na noite mais longa
+    # Depois da revelação (quem concluiu a missão), a pintura aprovada volta ao cartão.
+    depois = banner(MISSAO, ROTEIRO.title, ROTEIRO.place, ROTEIRO.objective, revelado=True)
+    assert depois["imagem"].endswith(IMAGENS[MISSAO]) and depois["versao"]
+    # O Krampus segue na mesma régua: revelado só pela mesma porta.
+    assert "imagem" not in banner("grupo-krampus") and banner("grupo-krampus", revelado=True).get("imagem")
+
+
+@pytest.mark.asyncio
+async def test_catalogo_so_devolve_a_pintura_do_cervo_a_quem_ja_concluiu(tmp_path):
+    from app.progressao import marcar_conclusao
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        anonimo = {m["id"]: m for m in (await client.get("/api/missoes")).json()["missoes"]}
+        assert "imagem" not in anonimo[MISSAO]["banner"]
+        token = (await client.post("/api/cadastro", json={"usuario": "geada_banner", "senha": "segredo1"})).json()["token"]
+        h = {"Authorization": f"Bearer {token}"}
+        ficha = {"nome": "Sol", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+                 "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+        pid = (await client.post("/api/personagens", headers=h, json=ficha)).json()["id"]
+
+        async def cartao():
+            missoes = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
+            return next(m for m in missoes if m["id"] == MISSAO)
+
+        assert "imagem" not in (await cartao())["banner"]
+        uid = store._db.execute("SELECT user_id FROM characters WHERE id = ?", (pid,)).fetchone()[0]
+        heroi = store.get_character(uid, pid)
+        heroi.sheet = marcar_conclusao(heroi.sheet or {}, MISSAO)
+        store.update_character_sheet(heroi)
+        assert (await cartao())["banner"]["imagem"].startswith("/static/art/banners/")
+    store.close()
