@@ -18,6 +18,7 @@ from app.sagas import publica as publica_saga
 from app.mesa_missoes import aceita_mesa, maximo_de_herois
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
+from app.limite_ia import no_teto
 from app.narrator import new_saga_world
 from app.plans import (
     day_key,
@@ -127,6 +128,10 @@ def _rota_criar_saga(app, c) -> None:
         script, recusa = _roteiro_liberado(c, character, body, adm=_adm(c, user))
         if recusa is not None:
             return recusa
+        # Orçamento de turnos, válvula 1 (25/12): no teto do dia, não começa missão nova; a aberta continua.
+        teto = no_teto(store, c.settings, user, clock())
+        if teto is not None:
+            return JSONResponse(status_code=402, content={"codigo": "cota", **teto})
         if acertar_pergaminhos(c, user.id, character):
             character = store.get_character(user.id, character.id)
         world = _mundo_da_saga(c, character, script)
