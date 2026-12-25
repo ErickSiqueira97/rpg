@@ -172,8 +172,11 @@
 /* Na missão (modo usar), o nó de outro ramo que o herói não acendeu nem está a caminho sai da teia (o JS marca
    [data-fora] em static/arvore.js): apagado a 0,28 e sem rótulo no zoom de abertura, ele era um nó-fantasma sem
    função legível — e os da ponta cortavam na borda do palco (varredura visual, cartão 202). No hub a teia é
-   inteira: aprender e planejar moram lá. */
-.arvore[data-modo="usar"] :is(.arv-no, .arv-fio)[data-fora] { display: none; }
+   inteira: aprender e planejar moram lá. Só no palco estreito (celular): no palco largo o zoom de abertura já
+   mostra os rótulos (data-rotulos="todos") e os nós dos outros ramos leem como mapa, não como fantasma. */
+@container arv-corpo (max-width: 64rem) {
+  .arvore[data-modo="usar"] :is(.arv-no, .arv-fio)[data-fora] { display: none; }
+}
 
 
 /* portões dos Mestres */

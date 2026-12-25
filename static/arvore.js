@@ -757,17 +757,20 @@ class Teia {
       const { w, h: alt } = this.tamanho();
       const caixa = alt > w ? this.caixaDoRamoNaMissao() : null;
       if (caixa) {
-        const cabe = Math.min((w - 2 * MARGEM_PX) / caixa.w, (alt - 2 * MARGEM_PX) / caixa.h);
+        // A doca dos dons mora no rodapé do palco: a altura útil do enquadramento desconta a faixa dela, para o
+        // medalhão do herói (a âncora, embaixo) nunca ficar atrás da doca.
+        const altUtil = alt - ((this.dados.dons || []).length ? 64 : 0);
+        const cabe = Math.min((w - 2 * MARGEM_PX) / caixa.w, (altUtil - 2 * MARGEM_PX) / caixa.h);
         const k = Math.min(ZOOM_ABERTURA, Math.max(this.zoomMin(), ZOOM_TOQUE, cabe));
         // Com o zoom do toque (44 px) o ramo fundo não cabe inteiro: a âncora é o herói — o centro da caixa desliza
-        // só até o medalhão continuar inteiro no palco; corta a ponta do ramo, nunca o começo.
+        // só até o medalhão continuar inteiro na altura útil; corta a ponta do ramo, nunca o começo.
         const hw = w / (2 * k);
-        const hh = alt / (2 * k);
+        const hh = altUtil / (2 * k);
         const folgaCentro = this.dados.mundo.medalhao + MARGEM_PX;
         const cx = hw > folgaCentro ? Math.max(-(hw - folgaCentro), Math.min(hw - folgaCentro, caixa.cx)) : 0;
         const cy = hh > folgaCentro ? Math.max(-(hh - folgaCentro), Math.min(hh - folgaCentro, caixa.cy)) : 0;
         this.pararDeslize();
-        this.cam = { k, x: w / 2 - cx * k, y: alt / 2 - cy * k };
+        this.cam = { k, x: w / 2 - cx * k, y: altUtil / 2 - cy * k };
         this.aplicarCamera();
         return;
       }
