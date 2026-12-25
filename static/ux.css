@@ -2519,15 +2519,15 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 }
 /* (b) Treinar e Arena lado a lado em todo tamanho; o rótulo pode quebrar em duas linhas, o botão não encolhe abaixo
    do toque. A diferença vira uma linha curta ("Arena não dá XP") com o "?" que abre o texto inteiro. */
-#lobby #duelos .treino-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-items: stretch; }
-#lobby #duelos .treino-acoes > button { width: 100%; min-width: 0; min-height: var(--toque, 2.75rem); margin: 0; white-space: normal; line-height: 1.2; padding-inline: 0.5rem; }
-#lobby #duelos .treino-regra { margin: 0.35rem 0 0; }
+#lobby #duelos .treino-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo); align-items: stretch; }
+#lobby #duelos .treino-acoes > button { width: 100%; min-width: 0; min-height: var(--toque, 2.75rem); margin: 0; white-space: normal; line-height: 1.2; padding-inline: var(--espaco-grupo); }
+#lobby #duelos .treino-regra { margin: var(--espaco-compacto) 0 0; }
 #lobby #duelos .treino-regra > summary { font-size: var(--fs-sm); }
-#lobby #duelos .treino-regra > p.treino-diferenca { margin: 0 0 0.4rem; font-size: var(--fs-sm); }
+#lobby #duelos .treino-regra > p.treino-diferenca { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-sm); }
 /* Pátio de Treinamento (Treino jogável, P0): o Caderno é uma lista simples, sem moldura (regra 10). */
 #lobby #duelos .treino-caderno { margin: 0.1rem 0 0; }
 #lobby #duelos .treino-caderno > summary { font-size: var(--fs-sm); }
-#lobby #duelos .treino-caderno-lista { margin: 0 0 0.4rem; padding-left: 1.2rem; color: var(--tinta-suave); font-size: var(--fs-sm); }
+#lobby #duelos .treino-caderno-lista { margin: 0 0 var(--espaco-compacto); padding-left: 1.2rem; color: var(--tinta-suave); font-size: var(--fs-sm); }
 @media (max-width: 29.99rem) {
   #lobby #duelos .treino-acoes > button { letter-spacing: 0.02em; font-size: var(--fs-md); }
 }
