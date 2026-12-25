@@ -2537,7 +2537,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .gravura .inv-medalha[data-arte="ia"] > img.arte-ia { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .gravura .inv-medalha[data-arte="ia"]::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px rgb(234 223 196 / 70%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px color-mix(in srgb, var(--fixo-pergaminho) 70%, transparent);
 }
 /* Espaços do boneco e lista de opções: a gravura num quadro pequeno de papel. */
 .gravura .inventario .inv-espaco > img.arte-ia { width: 2.1rem; height: 2.1rem; border-radius: 3px; }
@@ -2951,7 +2951,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-medalha:not([data-arte="ia"]) {
   color: var(--icone-tinta);
   background: repeating-linear-gradient(45deg, rgb(43 29 18 / 7%) 0 1px, transparent 1px 4px), radial-gradient(circle at 50% 45%, var(--icone-papel), color-mix(in srgb, var(--icone-papel) 82%, var(--fixo-bronze)));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px rgb(234 223 196 / 70%), 0 1px 3px rgb(0 0 0 / 30%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px color-mix(in srgb, var(--fixo-pergaminho) 70%, transparent), 0 1px 3px rgb(0 0 0 / 30%);
 }
 .gravura .inv-medalha:not([data-arte="ia"]) .inv-icone { filter: none; stroke: var(--icone-tinta); }
 
