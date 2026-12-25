@@ -237,9 +237,9 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .npc-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #jogo .npc-falar { min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco); border-radius: var(--raio); }
 
-/* Diário em folha de livro (cartão 141): cada seção é um trecho da página, em parágrafos corridos, sem marcador,
-   filete nem trilho. Entrelinha do Diário 1,6 (F4g). Objetivo cumprido leva o ✓ dentro da frase, em tom suave. */
-#jogo .diario-folha > p { margin: 0 0 var(--espaco-compacto); line-height: 1.6; overflow-wrap: anywhere; text-wrap: pretty; }
+/* Diário em folha de livro (cartão 141), na missão e no painel compartilhado do grupo e do duelo (tela-jogo.js):
+   cada seção é um trecho da página, em parágrafos corridos, sem marcador, filete nem trilho. Entrelinha do Diário 1,6 (F4g). Objetivo cumprido leva o ✓ dentro da frase, em tom suave. */
+:is(#jogo, #grupo-mesa, #duelo) .diario-folha > p { margin: 0 0 var(--espaco-compacto); line-height: 1.6; overflow-wrap: anywhere; text-wrap: pretty; }
 #jogo .diario-folha[hidden] { display: none; }
 #jogo .diario-folha > p[data-estado="feito"], #jogo .diario-folha > p[data-estado="oculto"] { color: var(--tinta-suave); }
 #jogo .diario-feitos { margin-left: var(--espaco-compacto); font: 400 var(--fs-sm)/1.2 var(--texto); color: var(--tinta-suave); }

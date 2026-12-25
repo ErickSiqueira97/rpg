@@ -257,7 +257,8 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
   if (corpoTecnicas && tecnicas) desenharTecnicas(corpoTecnicas, tecnicas);
   const corpoDiario = tela.querySelector("#" + prefixo + "-painel-diario");
   if (corpoDiario && diario) {
-    const lista = (itens, vazio) => (itens.length ? el("ul", {}, itens.map((t) => el("li", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
+    // Cartão 141: o Diário é folha de livro (a mesma da missão solo), cada entrada um parágrafo, sem lista.
+    const lista = (itens, vazio) => (itens.length ? el("div", { className: "diario-folha" }, itens.map((t) => el("p", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
     // Missão e grupo: pessoas e pistas. Duelo (bug 18): crônica e regras, nas mesmas seções.
     const secoes = diario.secoes || [
       { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda." },

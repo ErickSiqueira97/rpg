@@ -39,6 +39,27 @@ test("bug 4: a sincronização da mesa não redesenha a mochila igual (o detalhe
   assert.equal(desenhos, 2);
 });
 
+test("cartão 141: o Diário do grupo e do duelo é folha de livro, parágrafos no lugar de ul/li", async () => {
+  const { criarDocumento } = await import("./dom-minimo.mjs");
+  const document = criarDocumento();
+  globalThis.document = document;
+  globalThis.window = { document };
+  const { atualizarPainel, diarioDoDuelo } = await import(new URL("../../static/tela-jogo.js", import.meta.url));
+  const corpo = document.createElement("div");
+  const tela = { querySelector: (sel) => (sel === "#grupo-painel-diario" ? corpo : null) };
+  const tags = (no) => [no.tagName, ...no.children.flatMap(tags)];
+  atualizarPainel(tela, { prefixo: "grupo", vitais: {}, diario: { pessoas: ["Dona Ilda"], pistas: ["Óleo na escada.", "Sal no chão."] } });
+  assert.ok(!tags(corpo).some((t) => t === "UL" || t === "OL" || t === "LI"));
+  const folhas = corpo.children.filter((n) => n.className === "diario-folha");
+  assert.deepEqual(folhas.map((f) => f.children.map((p) => [p.tagName, p.textContent])),
+    [[["P", "Dona Ilda"]], [["P", "Óleo na escada."], ["P", "Sal no chão."]]]);
+  // Seção vazia continua um parágrafo discreto; o duelo usa a mesma folha.
+  atualizarPainel(tela, { prefixo: "grupo", vitais: {}, diario: { pessoas: [], pistas: [] } });
+  assert.deepEqual(corpo.children.filter((n) => n.tagName === "P").map((n) => n.className), ["muted", "muted"]);
+  atualizarPainel(tela, { prefixo: "grupo", vitais: {}, diario: diarioDoDuelo({ mensagens: [] }) });
+  assert.ok(!tags(corpo).some((t) => t === "UL" || t === "LI"));
+});
+
 test("bug 18: o duelo tem Diário, com a crônica (mais nova primeiro) e as regras", async () => {
   const { diarioDoDuelo, REGRAS_DO_DUELO } = await import(new URL("../../static/tela-jogo.js", import.meta.url));
   const d = diarioDoDuelo({ mensagens: [

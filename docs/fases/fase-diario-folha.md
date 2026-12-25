@@ -72,6 +72,9 @@ máximo "N feitos" (1 feito / 2 feitos; sem feitos, nada).
 - [x] 1. Prints "antes" (360×640, 412×892, 1366×768 + painel do grupo) na base, antes de editar — `diario-folha-provas/antes-*.png`.
 - [x] 2. Bloco 1: painel solo (`index.html`, `pontos.js`, `app.js`, `ux.css`, `gravura.css`, testes, `checar-pontos.mjs`).
   stylelint: ux.css 0→0, gravura.css 1→1. `node --test tests/js`: 363/363.
-- [ ] 3. Bloco 2: painel compartilhado grupo/duelo (`tela-jogo.js`, CSS, testes).
+- [x] 3. Bloco 2: painel compartilhado grupo/duelo (`tela-jogo.js` + seletor da folha em `ux.css` para `#grupo-mesa`/`#duelo`,
+  teste novo em `tests/js/tela-jogo.test.mjs`, que falha na base e passa aqui). stylelint ux.css 0.
+  O texto das pessoas do grupo (`diarioDaMesa`, "Nome · papel · na cena") é montado em `grupo-ferramentas.js`, fora
+  do mapa da frente e pinado em `tests/js/sugestao-um-clique.test.mjs`: ficou como está; só muda o elemento.
 - [ ] 4. Verificação: testes focados + vizinhança, ruff, catraca, stylelint, prints "depois".
 - [ ] 5. Relatório em `~/workspace/orquestracao-claude/diario-folha-resultado.md`.
