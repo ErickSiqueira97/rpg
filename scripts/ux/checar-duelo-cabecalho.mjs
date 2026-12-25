@@ -13,6 +13,11 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/duelo-cabecalho";
 fs.mkdirSync(out, { recursive: true });
+// Espera pela condição, não pelo relógio (fase checadores-espera), só no nascimento da página: prazo generoso que só
+// pesa quando algo está errado; estourado, o roteiro segue e a asserção de sempre decide.
+const PRAZO = 45000;
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+const montado = () => Boolean(window.rpgDuelos) &&document.querySelector("#lobby")?.hidden === false;
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
 async function api(caminho, corpo, token) {
@@ -75,8 +80,8 @@ await Promise.all(VISTAS.map(async ([w, h]) => {
     d.lutadores.forEach((f, i) => { f.nome = caso.nomes[i]; });
     await rota.fulfill({ response: r, json: d });
   });
-  await p.goto(BASE + "/");
-  await p.waitForFunction(() => window.rpgDuelos && !document.querySelector("#lobby").hidden);
+  // Sem esperar o "load" (todas as artes); pronto é o jogo montado, com o lobby à mostra e o módulo dos duelos ligado.
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO }); await esperar(p, montado);
   for (caso of CASOS) {
     await p.evaluate((id) => window.rpgDuelos.abrir(id), duelo.id);
     await p.waitForFunction((n) => document.querySelector("#duelo-titulo").textContent.includes(n), caso.nomes[1]);
