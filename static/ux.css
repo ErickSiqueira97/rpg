@@ -1333,7 +1333,7 @@ body > .barra-superior .aparencia > summary::before {
   #lobby .carrossel-seta { top: auto; bottom: 0; box-shadow: none; }
   #lobby .carrossel-anterior { left: 0; }
   #lobby .carrossel-proxima { right: 0; }
-  #lobby .carrossel-bolinhas { min-height: var(--toque); margin-top: var(--espaco-minimo); padding-inline: calc(var(--toque) + var(--espaco-minimo)); }
+  #lobby .carrossel-bolinhas { min-height: var(--toque); margin-top: var(--espaco-minimo); padding-inline: calc(var(--toque) + 0.25rem); }
 }
 @media (min-width: 48rem) {
   #lobby .carrossel-seta { top: 50%; transform: translateY(-50%); }
@@ -1631,7 +1631,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] { color: var(--carmim); }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-rotulo { font-weight: 600; }
   #lobby .lobby-abas .lobby-aba-icone {
-    box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: var(--espaco-minimo) var(--espaco-amplo); border-radius: var(--raio);
+    box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: 0.25rem 1rem; border-radius: var(--raio);
     transition: background-color 180ms ease;
   }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-icone { background: color-mix(in srgb, var(--carmim) 14%, transparent); }
@@ -2419,7 +2419,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens { display: grid; grid-template-columns: 1fr; overflow: visible; flex: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > p { margin: revert; }
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { padding-left: var(--espaco-largo); border-top: 0; padding-top: 0; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { padding-left: 1.5rem; border-top: 0; padding-top: 0; }
   .gravura .tecnicas-hub .tec-colunas {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(16rem, 19rem);
     grid-template-areas: "mao trilha det" "poderes arq det" "grade grade det" "mestres mestres mestres";
