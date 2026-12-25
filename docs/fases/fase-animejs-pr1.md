@@ -111,4 +111,17 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
     o toque no meio leva tudo ao fim na hora; movimento reduzido fica no fim aos 60 ms e nem baixa o Anime.js; com o
     Anime.js barrado, as cartas aparecem na hora; o dano flutuante mostra exatamente o PV que o servidor tirou (−6, −3,
     −6), `aria-hidden`, fora do log, some sozinho, e o campo de ação segue livre. Vídeo da cascata em 360 em `depois/video/`.
-  - [ ] Checadores de tela (`scripts/ux/checar-aventuras.mjs`, `checar-combate-celular.mjs`).
+  - [x] Checadores de tela — **verificação da mesa (25/12), inconclusiva nesta máquina, sem regressão
+    atribuível ao PR.** As duas sessões da frente morreram por SIGTERM antes deste item; a mesa rodou
+    `checar-aventuras.mjs` e `checar-combate-celular.mjs` 2× no ramo e 1× na base `a66cb020`, mesma
+    receita (servidor falso local, banco próprio, Chromium headless). A máquina estava saturada o
+    tempo todo (load 10–33 em VM de 1,5 CPU compartilhada, com várias sessões irmãs rodando).
+    Combate: nas 3 corridas (2 do ramo, 1 da base) o checador morreu no mesmo ponto — `page.goto`
+    com timeout de 8 s logo após a semente, **idêntico na base**: é a página não carregando a tempo
+    nesta máquina, não o diff. Aventuras: ramo com 341–345 OK por corrida e falhas só na família
+    "rede lenta" (a lista final não pintou na janela de amostragem), mudando de tela entre corridas
+    (1 na rodada 1; 4 na rodada 2); a base, na mesma receita, teve 343 OK e 2 falhas dela — inclusive
+    "rank E com 0 aventuras", que o ramo nunca falhou. Nenhuma falha, em nenhuma corrida, toca a
+    cascata, o dano flutuante, opacidade ou layout do diff. A corrida que decide é a do CI (runner
+    próprio), na publicação. Logs: `tmp-animejs/checar-*-mesa*.log` e `checar-*-base.log`; capturas
+    em `animejs-pr1-provas/checadores-mesa/` e `checadores-base/`.
