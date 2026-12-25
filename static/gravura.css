@@ -2143,14 +2143,6 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .dia-ativo { font-style: italic; color: var(--ouro, var(--fixo-ouro)); }
 
 /* Campanha em grupo (static/grupo.js) */
-.botao-discord { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: var(--toque); padding: var(--espaco-grupo) var(--espaco-amplo); border-radius: var(--raio);
-  background: var(--fixo-couro); color: var(--fixo-neve); font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: var(--fixo-neve); outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: var(--fixo-neve); outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
->>>>>>> caju/migracao-roxos-mesa
-.botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.botao-discord.compacto { min-height: 2.4rem; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-base); }
-.grupo-discord { display: grid; gap: var(--espaco-compacto); justify-items: start; margin: var(--espaco-compacto) 0 var(--espaco-amplo); }
 .grupo-marcos { margin-bottom: var(--espaco-grupo); }
 .grupo-marcos ul { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: var(--espaco-minimo) 0 0; padding: 0; list-style: none; font-size: var(--fs-base); color: var(--sepia, var(--fixo-sepia)); }
 .grupo-marcos li.feito { color: var(--ouro, var(--fixo-ouro)); font-weight: 600; }

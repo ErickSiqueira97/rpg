@@ -76,20 +76,6 @@
     } catch (e) { /* sem armazenamento: no pior caso anima de novo */ }
   }
 
-  // ------------------------------------------------------------------ Discord
-  function botaoDiscord(url, classe) {
-    if (!url) return null;
-    const a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "botao-discord botao-marca " + (classe || "") });
-    const icone = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icone.setAttribute("viewBox", "0 0 24 24");
-    icone.setAttribute("aria-hidden", "true");
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", "M5 17 Q4 11 7 6 Q9 5 10.5 5.5 L11 6.5 Q12 6.3 13 6.5 L13.5 5.5 Q15 5 17 6 Q20 11 19 17 Q17 18.5 15 19 L14 17.3 M10 17.3 L9 19 Q7 18.5 5 17 M9 13 h.01 M15 13 h.01");
-    icone.append(p);
-    a.append(icone, el("span", { textContent: "Entrar na call no Discord" }));
-    return a;
-  }
-
   // ------------------------------------------------------------------ lobby: as mesas em Aventuras
   function personagens(lista) {
     fichas = lista || [];
