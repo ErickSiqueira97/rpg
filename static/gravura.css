@@ -2151,8 +2151,6 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .botao-discord.compacto { min-height: 2.4rem; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-base); }
 .grupo-discord { display: grid; gap: var(--espaco-compacto); justify-items: start; margin: var(--espaco-compacto) 0 var(--espaco-amplo); }
-.grupo-discord-mesa:empty { display: none; }
-.grupo-discord-mesa { margin-bottom: var(--espaco-grupo); }
 .grupo-marcos { margin-bottom: var(--espaco-grupo); }
 .grupo-marcos ul { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: var(--espaco-minimo) 0 0; padding: 0; list-style: none; font-size: var(--fs-base); color: var(--sepia, var(--fixo-sepia)); }
 .grupo-marcos li.feito { color: var(--ouro, var(--fixo-ouro)); font-weight: 600; }

@@ -246,11 +246,6 @@
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
     $("#grupo-meta").textContent = d.estado === "ativo" ? noite + "Rodada " + d.rodada + (d.frentes && d.frentes.length ? "" : (d.lugar ? " · " + d.lugar : "")) : "";
-    const disc = $("#grupo-discord-mesa");
-    disc.replaceChildren();
-    // Na sala de espera o Discord fica na linha de convites, ao lado do WhatsApp; aqui, só com a partida rolando.
-    const b = d.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto");
-    if (b) disc.append(b);
     // Objetivo e marcos
     const marcos = $("#grupo-marcos");
     // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
