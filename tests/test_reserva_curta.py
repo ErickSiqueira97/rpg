@@ -178,4 +178,4 @@ def test_furioso_sem_via_usa_a_furia_da_ficha(traco):
 def test_o_aviso_do_sem_via_continua_apontando_a_ficha():
     """O texto do #464 só é verdade se o kit da classe funciona sem Via (os dois testes acima)."""
     tela = (Path(__file__).resolve().parents[1] / "static" / "tela-jogo.js").read_text(encoding="utf-8")
-    assert "Os golpes da classe e as habilidades estão na Ficha." in tela
+    assert "Os golpes da classe estão na Ficha." in tela
