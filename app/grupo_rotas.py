@@ -63,6 +63,15 @@ def _rotas_da_votacao(app, servico: GrupoService, run, read_body) -> None:
         return await run(request, fn)
 
 
+def _rota_encerrar(app, servico: GrupoService, run) -> None:
+    """A anfitriã encerra a campanha em jogo para todos (Bambu, cartões 140/11): sair no meio passa a mesa adiante."""
+    @app.post("/api/grupos/{grupo_id}/encerrar")
+    async def grupos_encerrar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.encerrar_para_todos(user, grupo_id)
+        return await run(request, fn)
+
+
 def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
@@ -177,6 +186,7 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         return await run(request, fn)
 
     _rotas_da_pausa(app, servico, run)
+    _rota_encerrar(app, servico, run)
     _rotas_da_votacao(app, servico, run, read_body)
 
     @app.post("/api/grupos/{grupo_id}/narrar")

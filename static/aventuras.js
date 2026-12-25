@@ -157,7 +157,7 @@ function partidas() {
   const solo = (sagasLista || []).filter((s) => s.objetivoStatus !== "abandonada").map((s) => ({ solo: s, roteiro: s.roteiroId, titulo: semTipo(s.titulo), quando: s.atualizadaEm || 0,
     aberta: (s.objetivoStatus || "ativa") !== "concluida" }));
   const mesas = (mesasDaConta || []).map((m) => ({ mesa: m, roteiro: m.historiaId, titulo: semTipo(m.titulo), quando: m.atualizada || 0,
-    aberta: m.estado !== "encerrado", urgente: m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada) }));
+    aberta: m.estado !== "encerrado", urgente: m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada) }));
   // A que espera você, depois a mais recente; a sem nenhum turno fica por último.
   const peso = (p) => (p.urgente ? 2 : 0) - (p.solo && p.solo.vazia ? 1 : 0);
   return [...solo, ...mesas].sort((a, b) => peso(b) - peso(a) || b.quando - a.quando);
@@ -181,7 +181,8 @@ function daMissao(m) {
     aviso: m.rotina ? "Só hoje. " + (m.rotinaRestantesHoje ? m.rotinaRestantesHoje + " de 3 ainda pagam." : "As 3 que pagam já foram.") : "",
     mapas: m.mapa ? [((missoesProgresso[m.id] || {}).mapa) || m.mapa] : [], iniciar: m.id, mesa: m.lugares >= 2 ? m.id : null, refaz: true,
     etapas: (m.objetivos || []).map((o) => { const feita = etapaFeita(m.id, o.id);
-      return { titulo: feita ? o.titulo : (o.objetivo || o.titulo), estado: feita ? "feita" : "" }; }) };
+      const rotulos = missoesProgresso[m.id]?.rotulos || {};
+      return { titulo: (feita && rotulos[o.id]) || o.objetivo || "Por descobrir.", estado: feita ? "feita" : "" }; }) };
 }
 
 function daSaga(s) {
@@ -205,8 +206,8 @@ function daCampanha(c) {
   return { id: c.id, titulo: c.titulo, rank: normalizarRank(c.rank), nivel: c.nivel, banner: c.banner, antes: c.lugar,
     liberada: c.liberada !== false, faltam: c.faltam || [], rankMinimo: c.rankMinimo, texto: c.objetivo, recompensa: c.recompensa,
     sigla: c.sigla || null, // campanha de evento (a mesa do Krampus): o losango mostra ES, como na missão solo
-    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : "", c.chefe ? "Chefe final: " + c.chefe : ""],
-    mapas: mapasDaCampanha[c.id] || null, iniciar: null, mesa: c.id, refaz: true,
+    fatos: [c.duracao ? "Duração: " + c.duracao : "", c.jogadores ? c.jogadores.min + " a " + c.jogadores.max + " jogadores" : ""],
+    mapas: mapasDaCampanha[chaveMapas(c.id)] || null, iniciar: null, mesa: c.id, refaz: true,
     etapas: (c.listaAtos || []).map((a) => ({ titulo: a.titulo, estado: "", resumo: a.resumo })) };
 }
 
@@ -335,6 +336,8 @@ function seloDaPartida(p) {
   const m = p.mesa;
   if (m.meuEstado === "convidado") return "Convite de " + m.anfitriaoNome;
   if (m.estado === "lobby") return "Na sala de espera";
+  // A anfitriã saiu no meio e a mesa passou para você: o aviso fica aqui até você abrir a mesa (Bambu, cartão 11).
+  if (m.anfitriaoPassou) return "Agora você é o anfitrião";
   if (m.estado === "encerrado") return m.resultado === "vitoria" ? "Concluída" : m.resultado === "derrota" ? "Derrota" : "Encerrada";
   return m.pausada ? "Pausada" : m.suaVez ? "Sua vez" : "Em andamento";
 }
@@ -395,7 +398,7 @@ function cartao(item, vista) {
       [recompensa ? (soItens ? "Você ganhou: " : "Recompensa: ") + recompensa : "", (item.recompensa || {}).epicoTexto].filter(Boolean).join(" · ")];
   }
   const acao = partida && acaoDaPartida(partida);
-  const ver = () => abrirDetalhe(item.id);
+  const ver = item.status === "bloqueada" ? null : () => abrirDetalhe(item.id);
   const carta = rpgCarrossel.carta({
     titulo: item.titulo, antes, banner: item.banner, status: item.status, rotuloStatus: rotulo,
     rank: item.rank, selo: item.sigla || null, rankMinimo: item.rankMinimo, faltam: item.faltam, desbloquear: null, // sem banner da Prova (emenda de 20/12 19:04): o cadeado e a sequência do portão mostram o caminho
@@ -403,10 +406,10 @@ function cartao(item, vista) {
     detalhes: ver, detalhesId: "aventura-janela",
     abandonar: partida && podeAbandonar(partida) ? () => abandonar(partida).catch((erro) => say(erro.message)) : null,
   });
-  carta.querySelector(".carta-capa").addEventListener("click", ver);
+  if (ver) carta.querySelector(".carta-capa").addEventListener("click", ver);
   const detalhes = carta.querySelector(".carta-detalhes");
-  detalhes.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar
-  detalhes.setAttribute("aria-haspopup", "dialog");
+  detalhes?.removeAttribute("aria-expanded"); // abre uma janela, não expande nada no lugar
+  detalhes?.setAttribute("aria-haspopup", "dialog");
   const li = no("li");
   li.dataset.conteudo = item.id;
   li.append(carta);
@@ -416,11 +419,14 @@ function cartao(item, vista) {
 // ------------------------------------------------------------------ detalhe: objetivo, mapa, objetivos e, no rodapé, a ação
 // Os mapas das noites de uma campanha, uma vez por campanha (dois pedidos ao mesmo tempo viram um).
 const buscandoMapas = {};
+const chaveMapas = (id) => JSON.stringify([cidadePersonagemId, id]);
 function buscarMapas(id) {
-  buscandoMapas[id] = buscandoMapas[id] || api("/api/aventuras/" + encodeURIComponent(id) + "/mapas")
-    .then((d) => { mapasDaCampanha[id] = d.mapas; return d.mapas; })
-    .finally(() => { delete buscandoMapas[id]; });
-  return buscandoMapas[id];
+  const chave = chaveMapas(id);
+  const ficha = cidadePersonagemId ? "?personagemId=" + encodeURIComponent(cidadePersonagemId) : "";
+  buscandoMapas[chave] = buscandoMapas[chave] || api("/api/aventuras/" + encodeURIComponent(id) + "/mapas" + ficha)
+    .then((d) => { mapasDaCampanha[chave] = d.mapas; return d.mapas; })
+    .finally(() => { delete buscandoMapas[chave]; });
+  return buscandoMapas[chave];
 }
 
 function blocoDosMapas(item) {
@@ -634,7 +640,7 @@ function preencherJanela(item, vista) {
   janelaFoto = JSON.stringify([vista, item, window.rpgCota.esgotado(cotaTurnosHoje)]);
 }
 
-const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id) || null;
+const itemDaVista = (id) => daVista(vistaAtual(), conteudos()).find((x) => x.id === id && x.status !== "bloqueada") || null;
 
 // Abre a janela de um conteúdo da visão atual. Não toca na lista: nem redesenho, nem rolagem, nem pedido ao servidor (fora
 // o mapa de uma campanha, na primeira vez que ela abre).
@@ -717,7 +723,7 @@ $("#aventuras-achar").append(campoBusca);
 
 function achados(itens, texto) {
   const palavras = semAcento(texto).split(/\s+/).filter(Boolean);
-  return palavras.length ? itens.filter((x) => palavras.every((p) => semAcento(x.titulo).includes(p))) : null;
+  return palavras.length ? itens.filter((x) => x.status !== "bloqueada" && palavras.every((p) => semAcento(x.titulo).includes(p))) : null;
 }
 
 // Abertura limpa: enquanto falta uma resposta do servidor para o herói escolhido, a tela diz que está abrindo e não mostra
@@ -860,7 +866,7 @@ export async function abrirConteudo(id) {
   await esperarPronto();
   const vista = vistaAtual();
   const item = daVista(vista, conteudos()).find((x) => x.id === id);
-  if (!item || trancaDoRank(item.rank, vista)) return;
+  if (!item || item.status === "bloqueada" || trancaDoRank(item.rank, vista)) return;
   campoBusca.value = "";
   rankDaVista[vista] = item.rank;
   desenhar(); // a lista atrás da janela é a do rank do conteúdo, com o cartão dele à vista

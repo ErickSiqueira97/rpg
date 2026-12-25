@@ -84,7 +84,7 @@ def _roll_dominion(character, world: dict, sheet: dict, seed: str, grade: str, m
     lines = [f"🛡️ Domínio (Percepção): {used} + {ability + prof} = {total} vs CD {cd} — {'sucesso' if success else 'falha'}"]
     if not success:
         world["dominioFalhou"] = True
-        lines.append("Falha no Domínio: o servidor escolhe o alvo mais próximo.")
+        lines.append("Falha no Domínio: o alvo passa a ser o mais próximo.")
         if mode == "saga" and str(world.get("perfil") or "") == "brutal":
             fails = int(world.get("falhasDominio") or 0) + 1
             world["falhasDominio"] = fails

@@ -11,11 +11,12 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
+from app.previa import objetivo_publico, objetivos_publicos
 from app import guilda
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
 from app.mesa_missoes import aceita_mesa, maximo_de_herois
-from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, objetivo_do_marco, travar_atos_pelo_rank
+from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
 from app.narrator import new_saga_world
 from app.plans import (
@@ -193,7 +194,8 @@ def _rota_aventuras(app, c) -> None:
         character = store.get_character(user.id, character_id) if character_id else None
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        saida = catalogo(character, adm=_adm(c, user), settings=c.settings, agora=c.clock())
+        noites = app.state.grupos.noites_alcancadas(user.id, character.id) if character else {}
+        saida = catalogo(character, progresso=noites, adm=_adm(c, user), settings=c.settings, agora=c.clock())
         # Evento sazonal no ar (app/eventos.py): o portal no catálogo da Guilda. Fora do ar, o campo nem existe.
         from app.eventos import da_guilda
 
@@ -210,7 +212,11 @@ def _rota_aventuras(app, c) -> None:
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
-        mapas = mapas_da_campanha(campanha_id)
+        ficha = request.query_params.get("personagemId")
+        if ficha and not store.get_character(user.id, ficha):
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        noites = app.state.grupos.noites_alcancadas(user.id, ficha) if ficha else {}
+        mapas = mapas_da_campanha(campanha_id, noites.get(campanha_id, 0))
         if mapas is None:
             return _erro(404, "nao_encontrado", "Aventura não encontrada.")
         return {"mapas": mapas}
@@ -305,17 +311,15 @@ def _rota_missoes_disponiveis(app, c) -> None:
                     "titulo": script.title,
                     "tipo": script.kind,
                     "lugar": script.place,
-                    "objetivo": script.objective,
+                    "objetivo": objetivo_publico(script),
                     "duracao": script.span,
                     "nivelSugerido": script.recommended_level,
                     # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
                     "mapaId": "missao-" + script.id,
                     "pos": POS_NO_MUNDO.get(script.id),
-                    # "titulo" é o marco cumprido; "objetivo", o que fazer antes de cumprir (prévia).
-                    "objetivos": [{"id": m[0], "titulo": m[1], "objetivo": objetivo_do_marco(script.id, m[0], m[1])}
-                                  for m in script.markers],
+                    "objetivos": objetivos_publicos(script),
                     "mapa": mapa_da_missao(script.id),
-                    "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
+                    "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script)),
                     "sugerida": script.id == sugerida,
                     # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
                     "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,
@@ -356,7 +360,8 @@ def _rota_missoes_progresso(app, c) -> None:
                     or (s.get("objetivoStatus") or "ativa") in {"concluida", "abandonada"} or roteiro in progresso):
                 continue
             marcos = {k: True for k, v in (s.get("marcos") or {}).items() if v}
-            progresso[roteiro] = {"sagaId": s["id"], "feitos": sorted(marcos),
+            rotulos = {k: r for k, r, _ in MISSIONS_CATALOG[roteiro].markers if k in marcos}
+            progresso[roteiro] = {"rotulos": rotulos, "sagaId": s["id"], "feitos": sorted(marcos),
                                   "mapa": mapa_da_missao(roteiro, progresso=marcos, visitados=s.get("visitados"))}
         return {"missoes": progresso}
 

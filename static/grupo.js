@@ -76,20 +76,6 @@
     } catch (e) { /* sem armazenamento: no pior caso anima de novo */ }
   }
 
-  // ------------------------------------------------------------------ Discord
-  function botaoDiscord(url, classe) {
-    if (!url) return null;
-    const a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "botao-discord botao-marca " + (classe || "") });
-    const icone = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icone.setAttribute("viewBox", "0 0 24 24");
-    icone.setAttribute("aria-hidden", "true");
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", "M5 17 Q4 11 7 6 Q9 5 10.5 5.5 L11 6.5 Q12 6.3 13 6.5 L13.5 5.5 Q15 5 17 6 Q20 11 19 17 Q17 18.5 15 19 L14 17.3 M10 17.3 L9 19 Q7 18.5 5 17 M9 13 h.01 M15 13 h.01");
-    icone.append(p);
-    a.append(icone, el("span", { textContent: "Entrar na call no Discord" }));
-    return a;
-  }
-
   // ------------------------------------------------------------------ lobby: as mesas em Aventuras
   function personagens(lista) {
     fichas = lista || [];
@@ -99,13 +85,8 @@
   // linha(mesa) no detalhe (convite com a escolha do herói, entrar, rever) e abandonar(mesa) no cartão.
   async function carregar() {
     const dados = await api("/api/grupos").catch((erro) => { chegou("mesas", true); throw erro; });
-    const discord = $("#grupo-discord");
-    discord.replaceChildren();
-    const b = botaoDiscord(dados.discordUrl);
-    if (b) discord.append(el("p", { className: "muted", textContent: "Joguem juntos na call: o mestre narra aqui e vocês conversam lá." }), b);
-    discord.hidden = !b;
     const mesas = dados.mesas || [];
-    const espera = (m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada);
+    const espera = (m) => m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada);
     const pendentes = mesas.filter((m) => m.estado !== "encerrado" && espera(m)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
     if (cont) { cont.textContent = String(pendentes || ""); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
@@ -251,11 +232,6 @@
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
     $("#grupo-meta").textContent = d.estado === "ativo" ? noite + "Rodada " + d.rodada + (d.frentes && d.frentes.length ? "" : (d.lugar ? " · " + d.lugar : "")) : "";
-    const disc = $("#grupo-discord-mesa");
-    disc.replaceChildren();
-    // Na sala de espera o Discord fica na linha de convites, ao lado do WhatsApp; aqui, só com a partida rolando.
-    const b = d.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto");
-    if (b) disc.append(b);
     // Objetivo e marcos
     const marcos = $("#grupo-marcos");
     // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
@@ -355,6 +331,9 @@
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
+    // A anfitriã encerra a campanha em jogo para todos, pausada ou não (Bambu, cartões 140/11). Sozinho, vale o
+    // "Encerrar a partida" do aviso de quem sobrou.
+    $("#grupo-encerrar").hidden = !(d.estado === "ativo" && d.anfitriao && !d.narrando && !(d.sozinho && !d.sozinhoDecidido));
     if (d.estado === "encerrado") {
       const q = que(d);
       const fins = { vitoria: q[0].toUpperCase() + q.slice(1) + " concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A " + q + " foi encerrada.",
@@ -782,17 +761,6 @@
         + (d.estado === "ativo" ? (j.pronto ? " · pronto" : " · escrevendo") : "") })));
     window.rpgFolha.abrir({ titulo: "Participantes", subtitulo: d.titulo || "", corpo: [lista] });
   }
-  function infoMesa() {
-    const d = mesaAtual;
-    if (!d || !window.rpgFolha) return;
-    const linhas = [d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") : "",
-      d.estado === "ativo" ? "Rodada " + d.rodada : "", d.lugar ? "Lugar: " + d.lugar : "", d.objetivo ? "Objetivo: " + d.objetivo : "",
-      d.pausa ? "A partida está pausada." : ""].filter(Boolean);
-    const corpo = linhas.map((t) => el("p", { textContent: t }));
-    const disc = botaoDiscord(d.discordUrl, "compacto");
-    if (disc) corpo.push(disc);
-    window.rpgFolha.abrir({ titulo: "Info da mesa", subtitulo: d.titulo || "", corpo });
-  }
   function acoesHudMesa() {
     const clicar = (sel) => () => { const b = $(sel); if (b) b.click(); };
     const folha = (aba) => () => { if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir(aba, $("#grupo-mesa")); };
@@ -811,7 +779,6 @@
       abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
       participantes: participantesMesa,
       iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),
-      info: infoMesa,
     };
   }
   function hudMesa(d) {
@@ -941,6 +908,17 @@
       irParaTela("amigos");
       if (window.rpgAmigos) rpgAmigos.carregar().catch(() => {});
     }
+  }));
+  $("#grupo-encerrar").addEventListener("click", () => acao(async () => {
+    const liga = mesaAtual.ranqueado && mesaAtual.ranqueado.ligado;
+    const ok = await rpgConfirmar({
+      titulo: "Encerrar a " + que(mesaAtual) + " para todos?",
+      texto: "Ela termina aqui para a mesa inteira, sem recompensa desta parte. Os heróis, as fichas e os itens continuam."
+        + (liga ? " Como a noite vale pela Liga Ranqueada, encerrar no meio tira 1 Fragmento de você." : ""),
+      confirmar: "Encerrar para todos",
+      cancelar: "Continuar jogando",
+    });
+    if (ok) aplicar(await post("/encerrar", {}));
   }));
   $("#grupo-voltar").addEventListener("click", () => {
     clearTimeout(espera);

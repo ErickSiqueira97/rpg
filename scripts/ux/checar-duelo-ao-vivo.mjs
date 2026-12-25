@@ -59,6 +59,10 @@ const pa = await abrir(A, 375, 812);
 const pb = await abrir(B, 1280, 800);
 
 // A desafia B pelo formulário.
+// Grade de cartões dos Duelos (#385): o formulário mora no cartão Desafiar, que nasce fechado
+// (corpo inert+hidden) — abrir o cartão antes de preencher, como o jogador faz.
+await pa.p.locator("#duelo-modo-amistoso").click();
+await pa.p.waitForSelector("#desafio-nome >> visible=true");
 await pa.p.fill("#desafio-nome", B.usuario);
 await pa.p.evaluate(() => document.querySelector("#desafio-form").requestSubmit());
 // O convite chega pelo servidor: espia a lista de B até ele aparecer (ou o prazo acabar).

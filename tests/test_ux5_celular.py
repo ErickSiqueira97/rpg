@@ -41,7 +41,8 @@ def test_modais_em_tela_cheia_e_confirmacoes_de_baixo_no_celular():
     cheia = re.search(r"dialog\.perfil:not\(\.confirmar\):not\(\.loja\)\[open\] \{([^}]*)\}", css).group(1)
     assert "inset: 0" in cheia and "width: 100vw" in cheia and "100dvh" in cheia and "max-width: none" in cheia
     folha = re.search(r"dialog\.confirmar\[open\] \{([^}]*)\}", css).group(1)
-    assert "inset: auto 0 0 0" in folha and "width: 100vw" in folha and "border-radius: 0.9rem 0.9rem 0 0" in folha
+    assert "inset: auto 0 0 0" in folha and "width: 100vw" in folha and "border-radius: var(--raio) var(--raio) 0 0" in folha
+    assert "--folha-raio: var(--raio, 8px)" in css
     assert "@keyframes ux-folha-sobe" in css
     # Os dois só valem no celular.
     assert css.index("@media (max-width: 40rem)") < css.index("dialog.perfil:not(.confirmar)")

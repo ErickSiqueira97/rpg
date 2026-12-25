@@ -39,7 +39,7 @@ def test_as_30_escoltas_tem_a_escolha_da_rota_com_duas_saidas_distintas_e_valida
         curta, longa = _opcoes(rid)["curta"], _opcoes(rid)["longa"]
         assert set(_opcoes(rid)) == {"curta", "longa"}
         for o in (curta, longa):
-            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas"}, (rid, o["id"])
+            assert set(o["efeito"]) <= {"pista", "chefe", "vida", "runas", "reduzirVidaMax"}, (rid, o["id"])
             assert o["diario"] and o["eco"] and "{" not in o["diario"] + o["eco"], (rid, o["id"])
             assert reconhecer(escolha, o["texto"]) is o, (rid, o["id"])  # o chip escolhe a própria opção
         # Curta: emboscada inteira, a pressa paga (Runas dentro do teto) e uma pista.
@@ -100,9 +100,10 @@ def test_rota_longa_reduz_a_vida_inicial_da_emboscada_e_cansa_o_heroi():
     assert aberta(world)["opcoes"][0]["id"] == "curta"
     vida_heroi, bando = world["vida"], _emboscada(world)
     assert bando["vida"] == bando["vidaMax"]
+    antes = bando["vidaMax"]
     linhas = registrar(world, "Pego a rota longa, dando a volta segura.")
     assert linhas[0].startswith("⚖️ Escolha feita")
-    assert bando["vida"] == bando["vidaMax"] - max(1, int(bando["vidaMax"] * 0.2)) < bando["vidaMax"]
+    assert bando["vida"] == bando["vidaMax"] == antes - max(1, int(antes * 0.2))
     assert world["vida"] == vida_heroi - 4  # rank C: 4 PV de desgaste
     assert not world.get("runasDaEscolha")
     assert any(e["tipo"] == "escolha" for e in world["eventos"])  # Diário
@@ -138,6 +139,7 @@ async def _rodar(client, app, monkeypatch, nome, rid, texto_rota):
     r = await client.post(url, headers=h, json={"texto": texto_rota})
     assert r.status_code == 200, r.text
     mundo = app.state.store.saga_memory(uid, sid)["mundo"]
+    assert mundo["progressoConclusao"]["rotaEscolhida"] is True
     return h, uid, pid, sid, vida_bando, mundo
 
 
@@ -145,8 +147,7 @@ async def _concluir(client, app, h, uid, pid, sid, rid):
     store = app.state.store
     w = store.saga_memory(uid, sid)["mundo"]
     script = R.ROTINAS[rid]
-    w["progressoConclusao"] = {**(w.get("progressoConclusao") or {}), script.markers[0][0]: True,
-                               script.markers[1][0]: True}
+    w["progressoConclusao"][script.markers[1][0]] = True
     for inimigo in w.get("inimigos") or []:
         inimigo["vida"] = 0
     w["turnosHeroi"] = 3
@@ -204,7 +205,63 @@ def test_mesa_rota_longa_vota_e_aplica_o_mesmo_preco_a_cada_heroi():
     world["grupo"] = {"herois": {"u1": {"vida": 30}, "u2": {"vida": 20}, "u3": {"vida": 0}}}
     assert aberta(world) is not None  # a votação abre na rotina
     bando = _emboscada(world)
+    antes = bando["vidaMax"]
     linhas = aplicar(world, _opcoes("rotina-escolta-avesso-b")["longa"], {"u1": "longa", "u2": "longa"})
+    assert world["progressoConclusao"]["rotaEscolhida"] is True
     assert "−6 PV para cada herói pela escolha." in linhas  # rank B
     assert [h["vida"] for h in world["grupo"]["herois"].values()] == [24, 14, 0]  # caído não paga
-    assert bando["vida"] < bando["vidaMax"] and aberta(world) is None
+    assert bando["vida"] == bando["vidaMax"] < antes and aberta(world) is None
+
+
+@pytest.mark.parametrize("rota", ["curta", "longa"])
+def test_escolha_credita_uma_vez_em_todas_as_escoltas(rota):
+    from app.engine.acao_comum import _in_combat
+
+    for rid in ESCOLTAS:
+        world = _mundo(rid)
+        opcao = _opcoes(rid)[rota]
+        registrar(world, opcao["texto"])
+        assert not _in_combat(world), rid
+        assert world["progressoConclusao"]["rotaEscolhida"] is True, rid
+        assert not registrar(world, opcao["texto"])
+        assert [m["id"] for m in world["marcosOrdem"]] == ["rotaEscolhida"]
+        assert len(world["escolhasFeitas"]) == 1
+
+
+# ---------------------------------------------------------------- saída padrão: avançar na rota sem dizer qual
+def _vencido(world, acao):
+    return {"rolagem": {"tipo": "teste", "resultado": "sucesso"}, "mundo": {**world, "ultimaAcao": acao}}
+
+
+def test_teste_vencido_mirando_a_rota_sem_dizer_qual_segue_a_volta_segura_e_credita_no_diario():
+    """CI do PR #517: o marco rotaEscolhida só vem da escolha; quem avança nele sem escrever "curta" ou "longa"
+    ficava preso no passo para sempre. Com teste vencido mirando o marco, o motor registra a saída padrão."""
+    world = _mundo()
+    registrar(world, "", abertura=True)
+    vida_heroi, bando = world["vida"], _emboscada(world)
+    acao = "Convenço o carregador a me ajudar: rota escolhida."
+    linhas = registrar(world, acao, resolvido=_vencido(world, acao))
+    assert linhas[0].startswith("⚖️ Sem uma saída dita, segue a padrão:")
+    assert world["progressoConclusao"]["rotaEscolhida"] is True
+    feita = [e for e in world["escolhasFeitas"] if e["tipo"] == "consequente"]
+    assert [(e["id"], e.get("padrao")) for e in feita] == [("longa", True)]
+    assert any(e["tipo"] == "escolha" for e in world["eventos"])  # Diário
+    assert world["vida"] == vida_heroi - 4 and bando["vida"] == bando["vidaMax"]  # o preço da longa, rank C
+    assert aberta(world) is None
+
+
+def test_sem_teste_vencido_ou_antes_da_oferta_a_rota_segue_em_aberto():
+    world = _mundo()
+    acao = "Convenço o carregador a me ajudar: rota escolhida."
+    # Antes de oferecida, nada de padrão: o primeiro turno só apresenta a pergunta.
+    assert registrar(world, acao, resolvido=_vencido(world, acao))[0].startswith("⚖️ Escolha:")
+    assert not world["progressoConclusao"].get("rotaEscolhida")
+    # Oferecida, mas sem teste vencido: a escolha espera o jogador.
+    assert registrar(world, acao, resolvido={"rolagem": None, "mundo": world}) == []
+    falhou = {"rolagem": {"tipo": "teste", "resultado": "falha"}, "mundo": world}
+    assert registrar(world, acao, resolvido=falhou) == []
+    assert not world["progressoConclusao"].get("rotaEscolhida") and not world.get("escolhasFeitas")
+    # Teste vencido com outra coisa (a decisão da carga) não escolhe a rota.
+    outra = "Abro a carga para ver o que levo."
+    assert registrar(world, outra, resolvido=_vencido(world, outra)) == []
+    assert not world["progressoConclusao"].get("rotaEscolhida")

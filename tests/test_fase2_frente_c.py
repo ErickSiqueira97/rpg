@@ -35,7 +35,7 @@ def test_item19_revelacao_carrega_tarde_e_tem_destaque_por_raridade():
     for rar in ("incomum", "raro", "epico", "lendario", "mitico"):
         assert f'data-raridade="{rar}"' in css
     js = Path("static/app.js").read_text(encoding="utf-8")
-    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=3";' in js and "rpgRecompensa.revelar(host, mundo.recompensa)" in js
+    assert 'const RECOMPENSA_JS = "/static/recompensa.js?v=4";' in js and "rpgRecompensa.revelar(host, mundo.recompensa)" in js
 
 
 def test_item20_nivel_tem_momento_proprio_com_o_que_destravou():

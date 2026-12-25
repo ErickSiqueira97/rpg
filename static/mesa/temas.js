@@ -32,8 +32,9 @@ export const APARENCIAS = {
   padrao: {
     nome: "Pedra Rúnica",
     gratis: true,
-    face: "#2b2436",
-    faceBorda: "#4b3f5c",
+    // Sem roxo (24/12): os mesmos tons do tampo, --fixo-couro e --fixo-sepia de styles.css.
+    face: "#2e2014",
+    faceBorda: "#5a3f27",
     numero: "#e9c97b",
     contorno: "rgba(0,0,0,.55)",
     rugosidade: 0.55,

@@ -37,6 +37,9 @@ SALA_INATIVA_SEGUNDOS = 30 * 60
 CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min pausa (Fase 1d; antes era encerrada)
 # Campanha pausada (Fase 1d): {"desde": epoch, "motivo": "inativa" | "anfitriao"} no dados_json da mesa.
 CAMPO_PAUSA = "pausa"
+# Anfitrião que saiu no meio da campanha (Bambu, cartão 11): {"para": user_id de quem assumiu, "de": herói de quem
+# saiu} no dados_json, até quem assumiu abrir a mesa. É o aviso dele no saguão.
+CAMPO_ANFITRIAO_PASSOU = "anfitriaoPassou"
 TEXTO_PAUSA = {
     "inativa": ("A {que} foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
                 "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),
@@ -68,7 +71,7 @@ RECONVITE_SEGUNDOS = 60
 # A concentração é de cada herói: cada um sustenta a sua, e perder o foco não derruba a do outro. Só existe no
 # herói: a cópia que mesas antigas guardaram no mundo comum não tem dono (era de quem agiu por último), não vaza
 # para a visão de ninguém e o primeiro _devolver a apaga.
-SO_DO_HEROI = ("concentracao", "_danoConcentracao")
+SO_DO_HEROI = ("concentracao", "_danoConcentracao", "aliadosDaMesa")
 
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "furiaAtiva", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
@@ -223,6 +226,15 @@ def _visao(mundo: dict, heroi: dict) -> dict:
     return v
 
 
+def aliados_da_mesa(mundo: dict, heroi_id: str, nomes: dict[str, str]) -> list[dict]:
+    """Os outros heróis da mesa para o motor (cartão 150): id, nome e se estão na mesma frente de quem age."""
+    grupo = mundo.get("grupo") or {}
+    herois = grupo.get("herois") or {}
+    local = (herois.get(heroi_id) or {}).get("local") or ""
+    return [{"id": uid, "nome": nomes.get(uid) or "", "perto": not grupo.get("frentes") or (h.get("local") or "") == local}
+            for uid, h in herois.items() if uid != heroi_id and nomes.get(uid)]
+
+
 def _devolver(mundo: dict, heroi_id: str, resolvido: dict, frente: str) -> None:
     """Depois da ação: os números voltam para o herói, os inimigos vistos voltam ao mundo comum (por id) e o resto
     (marcos, objetos, NPCs) fica com o mundo comum."""
@@ -289,12 +301,27 @@ def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: b
         from app.engine import fuga
 
         return fuga.quem_recebe(herois, de, citados, perto)
+    if tipo == "cura":
+        return _quem_a_cura_alcanca(aux, herois, nomes, perto, proprio, texto)
     if tipo in _QUEM_RECEBE:
         return _QUEM_RECEBE[tipo](citados, perto, proprio, aux)
     if tipo not in {"estabilizar", "revive"}:
         return citados[:1] or proprio
     caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
     return caidos[:1]
+
+
+def _quem_a_cura_alcanca(aux: dict, herois: dict, nomes: dict[str, str], perto: list[str], proprio: list[str],
+                         texto: str) -> list[str]:
+    """Cartão 150: a cura vai para o aliado nomeado na ação (o escolhido pelo motor, ou o primeiro nome depois da
+    técnica); "em mim" ou sem nome, fica com quem usou. Nunca cai num terceiro só por vir antes na ordem da mesa."""
+    from app.engine.intencao import alvo_da_cura
+
+    if str(aux.get("alvo") or "") in herois:
+        return [str(aux["alvo"])]
+    aliados = [{"id": uid, "nome": nomes.get(uid) or ""} for uid in perto]
+    alvo = alvo_da_cura(texto, aliados, str(aux.get("fonte") or ""))
+    return [alvo] if alvo else proprio
 
 
 # Quem recebe cada auxílio: (citados, perto, quem usou, auxílio) -> heróis. Os outros: o citado, ou quem usou.

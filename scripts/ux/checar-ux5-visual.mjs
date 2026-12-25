@@ -78,7 +78,7 @@ function primarios() {
       const motivo = (e.getAttribute("aria-describedby") || "").split(/\s+/).map((id) => document.getElementById(id)).filter(Boolean);
       return !motivo.some((m) => m.textContent.trim()) && !e.title;
     }
-    return !/gradient/.test(cs.backgroundImage) || Math.abs(parseFloat(cs.borderTopLeftRadius) - parseFloat(raio) * 16) > 1;
+    return !/gradient/.test(cs.backgroundImage) || Math.abs(parseFloat(cs.borderTopLeftRadius) - parseFloat(raio)) > 1;
   }).map((e) => (e.id || e.textContent.trim().slice(0, 18)));
   return { fora: fora.map((e) => e.textContent.trim().replace(/\s+/g, " ").slice(0, 22)), ruins };
 }
@@ -157,7 +157,7 @@ for (const [w, h] of TAMANHOS) {
       return { marcas: [...document.querySelectorAll("#auth .botao-marca")].filter((e) => e.checkVisibility()).map(r),
         raio: getComputedStyle(document.documentElement).getPropertyValue("--botao-raio").trim(), icones: [...document.querySelectorAll("#auth .botao-marca")].every((e) => e.querySelector("svg")) };
     });
-    ok(m.marcas.length === 2 && m.icones && m.marcas.every((x) => Math.abs(parseFloat(x.raio) - parseFloat(m.raio) * 16) <= 1 && x.h >= 44),
+    ok(m.marcas.length === 2 && m.icones && m.marcas.every((x) => Math.abs(parseFloat(x.raio) - parseFloat(m.raio)) <= 1 && x.h >= 44),
       `${tam} login: Discord e Grupo VIP com o raio do sistema, ≥ 44 px e o ícone da marca (${JSON.stringify(m.marcas)})`);
     await p.screenshot({ path: `${out}/login-${tam}.png` });
     await ctx.close();

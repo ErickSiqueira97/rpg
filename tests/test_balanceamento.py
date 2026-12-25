@@ -75,10 +75,13 @@ def test_o_ci_roda_o_balanceamento():
 
 
 def test_o_ci_barra_cobertura_abaixo_de_90():
-    """Plano de 14/12, Fase A: o passo falha sozinho (sem pipe, que esconderia o código de saída)."""
+    """Plano de 14/12, Fase A: o passo falha sozinho (sem pipe, que esconderia o código de saída).
+    Desde a otimização de 24/12 o portão mora no job `cobertura`, alimentado só pelas pernas
+    3.12 (os dois grupos do split): é ele quem junta os dados das pernas e cobra os 90%."""
     ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    passo = ci.split("- name: portão de cobertura (90%)", 1)[1].split("\n\n", 1)[0]
-    assert "if: matrix.python == '3.12'" in passo
+    job = ci.split("\n  cobertura:\n", 1)[1].split("\n  balanceamento:", 1)[0]
+    assert "needs: test" in job  # o portão só consome as pernas 3.12, como o `if` da matriz fazia
+    passo = job.split("- name: portão de cobertura (90%)", 1)[1].split("\n\n", 1)[0]
     assert "run: coverage report --fail-under=90 --format=total" in passo and "|" not in passo.split("run:", 1)[1]
     assert "--cov=app" in ci
 

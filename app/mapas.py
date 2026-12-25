@@ -277,11 +277,37 @@ def pendente_visivel(obj: dict, progresso: dict | None = None, mundo: dict | Non
     mesa do Krampus) ou um marco já cumprido em progresso. Até lá vale o "pendente" neutro: um lugar ou um
     gancho, nunca a solução."""
     revelado = str(obj.get("pendenteRevelado") or "")
-    if revelado:
-        condicao = str(obj.get("revelaQuando") or "")
-        if condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)):
-            return revelado + _contador(obj, mundo)
+    if revelado and _revelado(obj, progresso, mundo):
+        return revelado + _contador(obj, mundo)
     return str(obj.get("pendente") or "")
+
+
+def _revelado(obj: dict, progresso: dict | None, mundo: dict | None) -> bool:
+    """A condição "revelaQuando" de um objetivo guardado já se cumpriu (flag do mundo ou marco em progresso)."""
+    condicao = str(obj.get("revelaQuando") or "")
+    return bool(condicao and ((mundo or {}).get(condicao) or (progresso or {}).get(condicao)))
+
+
+def _objetivo_do_mapa(roteiro_id: str, chave: str) -> dict | None:
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    return next((o for o in (dados or {}).get("objetivos") or [] if o.get("marco") == chave and o.get("pendente")), None)
+
+
+def marco_antes_de_jogar(roteiro_id: str, chave: str, rotulo: str) -> str:
+    """O marco no cartão, antes de jogar: o objetivo neutro do mapa (o "pendente", sem revelação), porque o rótulo é
+    o RESULTADO e pode entregar o que a missão só revela jogando. Missão sem mapa: o rótulo, como sempre foi."""
+    obj = _objetivo_do_mapa(roteiro_id, chave)
+    return pendente_visivel(obj) if obj else rotulo
+
+
+def falta_guardada(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> str:
+    """O "falta: …" de um objetivo guardado enquanto ele não se revela (campo "faltaPendente" do mapa). Vazio quando
+    não há guarda, o marco já foi cumprido ou a revelação já aconteceu: aí vale o falta do motor (app/story_progresso.falta_do_marco), que
+    diz o nome do inimigo final ("superar o Krampus") e entregaria o chefe desde a primeira rodada."""
+    obj = _objetivo_do_mapa(roteiro_id, chave)
+    if not obj or not obj.get("faltaPendente") or (progresso or {}).get(chave) or _revelado(obj, progresso, mundo):
+        return ""
+    return str(obj["faltaPendente"])
 
 
 def objetivo_guardado(roteiro_id: str, chave: str, progresso: dict | None = None, mundo: dict | None = None) -> bool:
@@ -338,7 +364,7 @@ def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str, progresso: dict 
     for obj in (dados or {}).get("objetivos") or []:
         if obj.get("marco") == chave and obj.get("pendente"):
             return pendente_visivel(obj, progresso, mundo)
-    return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or f"A cumprir: {rotulo or chave}"
+    return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or "Por descobrir."
 
 
 def _filtrar_segredos(mapa: dict) -> dict:
@@ -491,7 +517,9 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
         elif estado == "atual":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido" if feito.get(m) else "em_andamento"} for m, r in _marcos(ato["roteiroId"])]
         elif estado == "disponivel":
-            objetivos = [{"id": m, "titulo": r, "estado": "pendente"} for m, r in _marcos(ato["roteiroId"])]
+            # O nó do ato também alimenta o local da prévia. Só a primeira tarefa é conhecida.
+            objetivos = [{"id": m, "titulo": objetivo_do_marco(ato["roteiroId"], m, r) if i == 0 else "Por descobrir.",
+                          "estado": "pendente"} for i, (m, r) in enumerate(_marcos(ato["roteiroId"]))]
         else:
             objetivos = []  # o que se faz num ato fechado ainda não é do jogador
         id_ato = f"ato-{pos['numero']}"
@@ -655,7 +683,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             estado = "disponivel"
         # Antes de cumprir, um texto neutro ("Investigar o farol"): o rótulo do marco já conta o
         # resultado ("Causa do farol descoberta") e só aparece depois de cumprido.
-        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (pendente_visivel(obj, progresso, world) or rotulos.get(obj["marco"], obj["marco"]))
+        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (pendente_visivel(obj, progresso, world) or "Por descobrir.")
         objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": estado if estado != "disponivel" else "pendente"}]
         nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
                        {"tipo": "detalhe", "id": "obj-" + obj["marco"]},

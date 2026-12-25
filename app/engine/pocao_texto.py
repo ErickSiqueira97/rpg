@@ -12,6 +12,9 @@ import re
 from app.engine import turno
 
 VERBOS_DE_BEBER = r"\b(beb\w*|tom[oa]|tomamos|tomar|engul\w*|uso|usar|usamos)\b"
+# "Uso" serve para tudo (técnica, item, dado de bônus): sozinho, só vale como beber se o texto nomeia o frasco.
+_BEBER_DE_FATO = r"\b(beb\w*|tom[oa]|tomamos|tomar|engul\w*)\b"
+_FRASCO = r"\b(poc(ao|oes)|elixir\w*|tonico\w*|frasco\w*|oleo\w*|agua|filtro\w*|antidoto\w*)\b"
 _MIUDAS = {"de", "da", "do", "das", "dos", "um", "uma", "o", "a", "os", "as"}
 
 
@@ -39,9 +42,17 @@ def _palavras(nome: str) -> list[str]:
     return [p for p in re.findall(r"[a-z]+", _fold(nome)) if p not in _MIUDAS and len(p) >= 3]
 
 
-def item_citado(world: dict, folded: str) -> str:
-    """O consumível da mochila que o texto manda beber. Vazio se o texto não cita nenhum."""
+def item_citado(world: dict, folded: str, sheet: dict | None = None) -> str:
+    """O consumível da mochila que o texto manda beber. Vazio se o texto não cita nenhum.
+
+    Cartão 150: a técnica citada sai do texto antes ("Uso Mãos que Curam" bebia a Poção de Cura) e a palavra do nome
+    casa inteira ("curar" não é "cura")."""
+    from app.engine.intencao import sem_tecnica_citada
+
     if not re.search(VERBOS_DE_BEBER, folded):
+        return ""
+    folded = sem_tecnica_citada(sheet, folded)
+    if not re.search(_BEBER_DE_FATO, folded) and not re.search(_FRASCO, folded):
         return ""
     candidatos = [str(n) for n in dict.fromkeys(world.get("inventario") or []) if _bebivel(str(n))]
     # O nome inteiro ganha; depois, todas as palavras do nome; por fim "pocao" sozinha pega a primeira de cura.
@@ -50,7 +61,7 @@ def item_citado(world: dict, folded: str) -> str:
             return nome
     for nome in candidatos:
         palavras = [p for p in _palavras(nome) if p != "pocao"]
-        if palavras and all(re.search(rf"\b{re.escape(p)}\w*", folded) for p in palavras):
+        if palavras and all(re.search(rf"\b{re.escape(p)}s?\b", folded) for p in palavras):
             return nome
     if re.search(r"\bpoc(ao|oes)\b", folded):
         return next((n for n in candidatos if "pocao" in _palavras(n)), "")

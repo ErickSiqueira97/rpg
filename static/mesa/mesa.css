@@ -1,8 +1,8 @@
 /* Mesa de dados. A superfície é CSS (barata); os dados são o canvas por cima. */
 .mesa-dados {
-  --mesa-fundo: #1b1622;
+  --mesa-fundo: var(--fixo-noite);
   --mesa-borda: #6b5a3e;
-  --mesa-runa: rgba(212, 176, 106, 0.10);
+  --mesa-runa: color-mix(in srgb, var(--fixo-ouro-palido) 10%, transparent);
   /* F4e: a moldura (filetes) separada da vinheta, para a miniatura da Loja usar só a moldura. */
   --mesa-moldura: inset 0 0 0 3px var(--mesa-borda);
   position: relative;
@@ -10,11 +10,11 @@
   aspect-ratio: 16 / 9;
   min-height: 220px;
   max-height: 70vh;
-  border-radius: 14px;
+  border-radius: var(--raio);
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
-    radial-gradient(ellipse at 50% 40%, #2c2436 0%, var(--mesa-fundo) 62%, #0d0a11 100%);
+    radial-gradient(ellipse at 50% 40%, var(--fixo-couro) 0%, var(--mesa-fundo) 62%, var(--fixo-breu) 100%);
   box-shadow: var(--mesa-moldura), inset 0 0 60px rgba(0, 0, 0, 0.75);
 }
 .mesa-dados .mesa-canvas {
@@ -44,20 +44,20 @@
   height: 72px;
   display: grid;
   place-items: center;
-  background: linear-gradient(160deg, #4b3f5c, #2b2436);
-  color: #e9c97b;
+  background: linear-gradient(160deg, var(--fixo-sepia), var(--fixo-couro));
+  color: var(--fixo-ouro-areia);
   font: 700 26px/1 Georgia, "Times New Roman", serif;
   text-shadow: 0 1px 2px #000;
 }
 .mesa-2d-dado.rolando { animation: mesa-2d-giro 0.18s linear infinite; opacity: 0.85; }
 .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #7a3a36, #47201e); }
-.mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px #e9c97b; }
-/* 1 natural: sóbrio, sem o dourado do 20 (cinza claro com sombra vermelho-escura). */
-.mesa-2d-dado.destaque.falha { color: #d6d0e4; text-shadow: 0 0 8px #7a1c1c, 0 1px 2px #000; }
+.mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px var(--fixo-ouro-areia); }
+/* 1 natural: sóbrio, sem o dourado do 20 (claro, com sombra vermelho-escura). */
+.mesa-2d-dado.destaque.falha { color: var(--fixo-neve); text-shadow: 0 0 8px #7a1c1c, 0 1px 2px #000; }
 /* Lance Arcano no 2D: sem clarão nem movimento; a cor violeta e o rótulo dizem que é ele. */
-.mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; text-shadow: 0 0 6px #a98bff; }
+.mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; }
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #8a3a8a, #47204e); }
-.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid #a98bff; border-radius: 4px; background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
+.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid #a98bff; border-radius: var(--raio); background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 var(--fs-xs)/1.2 Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
 @keyframes mesa-2d-giro {
   from { transform: rotate(-8deg) scale(0.94); }
   to { transform: rotate(8deg) scale(1); }
@@ -89,7 +89,7 @@
 .mesa-jogo [hidden] { display: none !important; }
 .mesa-jogo .mesa-faixa + .mesa-dados { margin-top: var(--espaco-minimo); }
 /* Fim da cena: a barra, a faixa e a mesa saem; o cartão fica só com a lista. */
-.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto); }
+.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--tinta-suave); }
 .mesa-jogo-controles { display: flex; gap: var(--espaco-grupo); flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
 :is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar {
@@ -98,7 +98,7 @@
   min-height: 2.75rem;
   padding: var(--espaco-grupo) var(--espaco-largo);
   margin: 0;
-  border-radius: 4px;
+  border-radius: var(--raio);
   border: 1px solid var(--carmim);
   background: var(--carmim);
   color: var(--carmim-tinta);
@@ -114,7 +114,7 @@
   50% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 5px rgba(207, 169, 74, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--ouro); outline-offset: 2px; }
+  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--carmim); outline-offset: 2px; }
 }
 .mesa-jogo:focus { outline: none; }
 .mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: var(--sepia); }
@@ -126,7 +126,7 @@
 .mesa-jogo-barra { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-compacto); margin: var(--espaco-compacto) 0 0; flex-wrap: nowrap; }
 .mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .mesa-jogo-ritmo-opcao + .mesa-jogo-ritmo-opcao { border-left-width: 0 !important; }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--ouro-texto); border-color: var(--ouro); box-shadow: inset 0 -3px 0 var(--ouro); }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--carmim); border-color: var(--carmim); box-shadow: inset 0 -3px 0 var(--carmim); }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) {
   /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
   font: 600 var(--fs-xs)/1 var(--texto);
@@ -152,7 +152,7 @@
 .mesa-jogo-explica { padding: 0 0 var(--espaco-minimo); font: italic var(--fs-sm)/1.35 var(--texto); color: var(--sepia); }
 .mesa-jogo-resumo { margin: var(--espaco-compacto) 0 0; font-weight: 600; }
 .mesa-jogo-resumo[data-resultado="sucesso"] { color: var(--ouro-texto); }
-.mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
+.mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro); text-shadow: 0 0 8px color-mix(in srgb, var(--fixo-ouro-palido) 45%, transparent); }
 .mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida); }
 .mesa-jogo-resumo[data-lado="inimigo"][data-resultado="sucesso"] { color: var(--vida); }
 .mesa-jogo-resumo[data-lado="inimigo"][data-resultado="falha"] { color: var(--fixo-verde-mata); }
@@ -169,27 +169,27 @@
   display: grid; grid-template-rows: 1.05em var(--linha) var(--linha) var(--linha); align-content: center;
   box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 2 * var(--espaco-compacto) + 2px); overflow: hidden;
   margin: var(--espaco-compacto) 0 0; padding: var(--espaco-compacto) var(--espaco); border-radius: var(--botao-raio);
-  background: #1b1622; color: var(--fixo-linho);
+  background: var(--fixo-noite); color: var(--fixo-linho);
   /* F4e: filete de 1 px em volta, no tom de quem age (era uma barra de 4 px só à esquerda: o "side-tab"). */
-  border: 1px solid #e9c97b;
+  border: 1px solid var(--fixo-ouro-areia);
   font: 400 var(--fs-md)/1.3 var(--texto);
   font-variant-numeric: lining-nums;
   pointer-events: none;
 }
 .mesa-faixa > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-color: #ff8a7a; }
-.mesa-faixa[data-quem="veredito"] { border-color: #b9c3ff; }
+.mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-color: var(--fixo-rosa); }
+.mesa-faixa[data-quem="veredito"] { border-color: var(--fixo-neve); }
 .mesa-faixa[data-vazia="true"] > span { visibility: hidden; }
 .mesa-faixa-passo { font: 600 var(--fs-xs)/1.05em var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--fixo-areia); }
 .mesa-faixa-rotulo { font-weight: 700; }
-.mesa-faixa-linha { color: #e9c97b; }
-.mesa-faixa-linha + .mesa-faixa-linha { color: #ffb3a6; }
-.mesa-faixa[data-tom="sucesso"] .mesa-faixa-linha:first-of-type { color: #8fd694; }
-.mesa-faixa[data-tom="falha"] .mesa-faixa-linha:first-of-type { color: #ff8a7a; }
-.mesa-faixa[data-tom="critico"] .mesa-faixa-linha:first-of-type { color: #ffd36b; }
-.mesa-faixa[data-quem="inimigo"][data-tom="sucesso"] .mesa-faixa-linha:first-of-type { color: #ff8a7a; }
-.mesa-faixa[data-quem="inimigo"][data-tom="falha"] .mesa-faixa-linha:first-of-type { color: #8fd694; }
-.mesa-faixa[data-quem="inimigo"][data-tom="critico"] .mesa-faixa-linha:first-of-type { color: #e0a84a; }
+.mesa-faixa-linha { color: var(--fixo-ouro-areia); }
+.mesa-faixa-linha + .mesa-faixa-linha { color: var(--fixo-rosa); }
+.mesa-faixa[data-tom="sucesso"] .mesa-faixa-linha:first-of-type { color: var(--fixo-verde-claro); }
+.mesa-faixa[data-tom="falha"] .mesa-faixa-linha:first-of-type { color: var(--fixo-rosa); }
+.mesa-faixa[data-tom="critico"] .mesa-faixa-linha:first-of-type { color: var(--fixo-ouro-areia); }
+.mesa-faixa[data-quem="inimigo"][data-tom="sucesso"] .mesa-faixa-linha:first-of-type { color: var(--fixo-rosa); }
+.mesa-faixa[data-quem="inimigo"][data-tom="falha"] .mesa-faixa-linha:first-of-type { color: var(--fixo-verde-claro); }
+.mesa-faixa[data-quem="inimigo"][data-tom="critico"] .mesa-faixa-linha:first-of-type { color: var(--fixo-ouro-palido); }
 
 /* Cartão final: cada ataque (o seu e o de cada inimigo) com o mesmo placar, em ordem. */
 .mesa-jogo-placar-item { padding: var(--espaco-minimo) 0; }
@@ -201,36 +201,36 @@
   position: absolute; left: 50%; top: 56%; z-index: 3; transform: translate(-50%, -50%);
   display: grid; justify-items: center; gap: var(--espaco-minimo);
   min-width: min(15rem, 80%); max-width: 92%; padding: var(--espaco) var(--espaco-amplo) var(--espaco-amplo);
-  border-radius: 14px; border: 3px solid var(--tom, #e9c97b);
-  background: rgba(12, 9, 16, 0.86); color: var(--fixo-creme); text-align: center;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--tom, #e9c97b) 45%, transparent);
+  border-radius: var(--raio); border: 3px solid var(--tom, var(--fixo-ouro-areia));
+  background: color-mix(in srgb, var(--fixo-breu) 86%, transparent); color: var(--fixo-creme); text-align: center;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--tom, var(--fixo-ouro-areia)) 45%, transparent);
   pointer-events: none;
 }
-.mesa-destaque[data-tom="sucesso"] { --tom: #8fd694; }
-.mesa-destaque[data-tom="falha"] { --tom: #ff8a7a; border-style: dashed; }
-.mesa-destaque[data-tom="critico"] { --tom: #ffd36b; border-width: 4px; }
-.mesa-destaque-numero { font: 700 clamp(3rem, 15vw, 4.6rem)/1 Georgia, "Times New Roman", serif; color: var(--tom, #e9c97b); font-variant-numeric: lining-nums; text-shadow: 0 2px 0 #000; }
+.mesa-destaque[data-tom="sucesso"] { --tom: var(--fixo-verde-claro); }
+.mesa-destaque[data-tom="falha"] { --tom: var(--fixo-rosa); border-style: dashed; }
+.mesa-destaque[data-tom="critico"] { --tom: var(--fixo-ouro-areia); border-width: 4px; }
+.mesa-destaque-numero { font: 700 clamp(3rem, 15vw, 4.6rem)/1 Georgia, "Times New Roman", serif; color: var(--tom, var(--fixo-ouro-areia)); font-variant-numeric: lining-nums; text-shadow: 0 2px 0 #000; }
 .mesa-destaque-soma { font: 600 var(--fs-xl)/1.1 Georgia, serif; font-variant-numeric: lining-nums; }
 .mesa-destaque-contra { font: italic var(--fs-md)/1.2 Georgia, serif; color: var(--fixo-areia); }
 /* O selo dentro do destaque é palavra, não outra caixa (o destaque já é a moldura). */
-.mesa-destaque-selo { margin-top: var(--espaco-minimo); padding: 0; border: 0; color: var(--tom, #e9c97b); font: 700 var(--fs-lg)/1.2 Georgia, serif; text-transform: none; letter-spacing: 0.02em; }
+.mesa-destaque-selo { margin-top: var(--espaco-minimo); padding: 0; border: 0; color: var(--tom, var(--fixo-ouro-areia)); font: 700 var(--fs-lg)/1.2 Georgia, serif; text-transform: none; letter-spacing: 0.02em; }
 .mesa-destaque[data-tom="critico"] .mesa-destaque-selo { background: none; color: var(--tom); }
 /* Ataque do inimigo, do ponto de vista de quem joga: acerto dele é ruim (vermelho),
    erro dele é bom (verde, tracejado). O selo continua dizendo Acerto/Erro/Crítico. */
-.mesa-destaque[data-lado="inimigo"][data-tom="sucesso"] { --tom: #ff7a6b; border-style: solid; }
-.mesa-destaque[data-lado="inimigo"][data-tom="falha"] { --tom: #8fd694; border-style: dashed; }
+.mesa-destaque[data-lado="inimigo"][data-tom="sucesso"] { --tom: var(--fixo-rosa); border-style: solid; }
+.mesa-destaque[data-lado="inimigo"][data-tom="falha"] { --tom: var(--fixo-verde-claro); border-style: dashed; }
 /* Crítico do inimigo: vermelho escuro com ouro velho, para não parecer o seu. */
-.mesa-destaque[data-lado="inimigo"][data-tom="critico"] { --tom: #c9902a; background: rgba(60, 8, 10, 0.92); }
-.mesa-destaque[data-lado="inimigo"][data-tom="critico"] .mesa-destaque-selo { background: none; color: #f0c66b; }
-.mesa-destaque-dano { font: 600 var(--fs-md)/1.2 Georgia, serif; color: #ffb3a6; }
+.mesa-destaque[data-lado="inimigo"][data-tom="critico"] { --tom: var(--fixo-ouro); background: rgba(60, 8, 10, 0.92); }
+.mesa-destaque[data-lado="inimigo"][data-tom="critico"] .mesa-destaque-selo { background: none; color: var(--fixo-ouro-areia); }
+.mesa-destaque-dano { font: 600 var(--fs-md)/1.2 Georgia, serif; color: var(--fixo-rosa); }
 @media (prefers-reduced-motion: no-preference) {
   /* Um pulso só (entra, cresce um pouco, assenta): 0,7 s, um flash, sem piscar. F4e: sai em toda rolagem, é UI comum,
      então desacelera sem mola (o "cresce um pouco" fica no keyframe). */
   .mesa-destaque { animation: mesa-destaque-entra 700ms ease-out both; }
 }
 @keyframes mesa-destaque-entra {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 color-mix(in srgb, var(--tom, #e9c97b) 0%, transparent); }
-  45% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 48px color-mix(in srgb, var(--tom, #e9c97b) 80%, transparent); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 color-mix(in srgb, var(--tom, var(--fixo-ouro-areia)) 0%, transparent); }
+  45% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 48px color-mix(in srgb, var(--tom, var(--fixo-ouro-areia)) 80%, transparent); }
   100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @media (max-width: 420px) {
@@ -252,7 +252,7 @@
   margin: 0; min-height: 2.75rem; padding: 0 var(--espaco-grupo); background: transparent; border: 0; border-bottom: 1px solid transparent;
   border-radius: 0; color: var(--sepia); font: 600 var(--fs-xs)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; cursor: pointer;
 }
-.barra-superior .botao-loja::before { content: "◆ "; color: var(--ouro); }
+.barra-superior .botao-loja::before { content: "◆ "; color: var(--sepia); }
 .barra-superior .botao-loja:hover { border-bottom-color: var(--filete); }
 dialog.loja { width: min(52rem, calc(100vw - 1rem)); height: min(44rem, calc(100dvh - 1rem)); padding: 0; display: none; flex-direction: column; overflow: hidden; }
 /* O fundo é da própria Loja, declarado pelo id: ela não pega o fundo emprestado do dialog.perfil (gravura.css) —
@@ -271,8 +271,8 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .loja-filtros .loja-filtro[aria-pressed="true"] { border-color: var(--carmim); color: var(--carmim); font-weight: 600; box-shadow: inset 0 -2px 0 var(--carmim); }
 .loja-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--espaco); }
 .loja-cartao { display: flex; flex-direction: column; gap: var(--espaco-compacto); padding: var(--espaco); border: 1px solid var(--filete); min-width: 0; }
-.loja-cartao[data-em-uso="true"] { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro); }
-.loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro); }
+.loja-cartao[data-em-uso="true"] { border-color: var(--carmim); box-shadow: 0 0 0 1px var(--carmim); }
+.loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta); }
 .loja-cartao-nome { margin: 0; font: 600 var(--fs-lg)/1.25 var(--texto); overflow-wrap: anywhere; }
 .loja-cartao-desc { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--sepia); }
 .loja-cartao-peso { margin: 0; font-size: var(--fs-xs); letter-spacing: 0.02em; color: var(--sepia); font-style: italic; }
@@ -330,10 +330,10 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
    O título fica no destaque (texto e cor, também com movimento reduzido); tremor, clarão e
    escurecer só quando o aparelho aceita movimento. */
 .mesa-destaque-momento { font: 700 var(--fs-2xl)/1 Georgia, "Times New Roman", serif; letter-spacing: 0.01em; text-transform: none; }
-.mesa-destaque[data-momento="critico"] .mesa-destaque-momento { color: #ffe39a; text-shadow: 0 0 10px rgba(255, 196, 80, 0.85), 0 2px 0 #000; }
+.mesa-destaque[data-momento="critico"] .mesa-destaque-momento { color: var(--fixo-ouro-areia); text-shadow: 0 0 10px rgba(255, 196, 80, 0.85), 0 2px 0 #000; }
 .mesa-destaque[data-momento="critico"] { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 205, 100, 0.7); }
-/* Falha crítica: sóbria, sem deboche. Cinza-azulado, sem brilho. */
-.mesa-destaque[data-momento="falha"] { --tom: #b9b3c9; border-style: solid; background: rgba(14, 12, 20, 0.92); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+/* Falha crítica: sóbria, sem deboche. Cinza de pedra, sem brilho. */
+.mesa-destaque[data-momento="falha"] { --tom: var(--fixo-cinza-pedra); border-style: solid; background: color-mix(in srgb, var(--fixo-breu) 92%, transparent); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
 .mesa-destaque[data-momento="falha"] .mesa-destaque-selo { border-color: var(--fixo-carmim); background: #3a0d0f; color: #efe6e6; }
 .mesa-dados::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; border-radius: inherit; }
 .mesa-dados[data-momento="critico"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(255, 214, 120, 0.32), transparent 65%); }
@@ -400,7 +400,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   background:
     radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
     url("/static/mesa/recursos/texturas/pedra-512.jpg?v=1") center / 420px repeat,
-    radial-gradient(ellipse at 50% 40%, #4a3e5c 0%, #2b2236 62%, #130f19 100%);
+    radial-gradient(ellipse at 50% 40%, var(--fixo-sepia) 0%, var(--fixo-couro) 62%, var(--fixo-breu) 100%);
   background-blend-mode: normal, multiply, normal;
 }
 .mesa-dados[data-textura][data-tabuleiro="taverna"] {

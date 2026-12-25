@@ -390,9 +390,11 @@ _EXTRAS = {
         "descricao": "Uma ampulheta rachada com os grãos que voltaram da fortaleza das Horas Vazias. Quem a vira lembra, por um instante, uma hora que nunca viveu. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    # O catálogo de itens é público (/api/itens) e o item aparece no cartão antes de jogar: a descrição não pode
+    # entregar o chefe, a corrente nem o julgamento dos sinos (23/12).
     "sino_da_noite_longa": {
         "nome": "Sino da Noite Longa", "categoria": "especial", "raridade": "raro", "empilhavel": False,
-        "descricao": "Um sino pequeno, de bronze rachado, que caiu da corrente do Krampus quando a couraça rompeu. Não toca quando sacudido: toca sozinho, uma vez, quando alguém perto faz uma coisa boa sem ninguém ver. Uma vez por aventura.",
+        "descricao": "Um sino pequeno, de bronze rachado, trazido da noite mais longa de Vau das Candeias. Não toca quando sacudido: às vezes toca sozinho, uma vez, e quem passou aquela noite sabe por quê. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
     "plano_em_sete_dobras": {

@@ -78,7 +78,7 @@ def test_aparencia_em_amostras_e_chips_que_empurram_a_pagina():
     assert '"--aparencia-altura"' not in js
     css = _ler("ux.css")
     assert "margin-bottom: calc(var(--aparencia-altura" not in css
-    assert ".aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: 0.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; }" in css
+    assert ".aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: var(--espaco-grupo); max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; }" in css
     assert "html:has(.barra-superior .aparencia[open]), html:has(.barra-superior .aparencia[open]) body { overflow: hidden; }" in css
     for tinta in ("sepia", "carmim", "violeta", "rosa_antigo"):
         assert f'.amostra-cor[data-tinta="{tinta}"] .amostra-bolinha' in css
@@ -165,3 +165,10 @@ def test_changelog_em_linha_do_tempo_com_sumario_e_nada_perdido():
     assert re.findall(r'<time datetime="(\d{4}-\d{2}-\d{2})">', html)[0] == "2026-12-15"  # a mais nova: a Robustez do rochoso (plano de 15/12, item 7)
     assert html.count("<p>") >= 39, "nenhuma novidade some na troca de layout"
     assert "/static/ux.css" in html
+
+
+def test_changelog_cabe_na_largura_do_celular():
+    # Sem minmax(0, 1fr) a coluna do grid crescia até a faixa de datas inteira (1124px) e o texto saía cortado à direita.
+    css = _ler("ux.css")
+    assert "grid-template-columns: minmax(0, 1fr)" in _bloco(css, ".changelog-corpo {", "}")
+    assert "flex-wrap: wrap" in _bloco(css, ".changelog-sumario ol {", "}")

@@ -2,7 +2,8 @@
 // A moldura é do jogo; o rosto é do jogador: dentro do arco vai a imagem que ele enviar (quem ele
 // quiser ser). Sem imagem, um estudo de proporção em traço renascentista, neutro de propósito:
 // não impõe raça, classe nem cara. O numeral é o nível; a placa, o nome do herói.
-// API: window.rpgRetrato {desenhar, mostrar, montarSeletor, avatar, temImagem}.
+// Na vitrine dos Rankings (cartaDoHeroi), sem imagem vai o capuz, não o estudo.
+// API: window.rpgRetrato {desenhar, mostrar, montarSeletor, avatar, temImagem, cartaDoHeroi}.
 (function () {
   var A = window.rpgArte;
   var el = A.el;
@@ -54,17 +55,31 @@
     return g;
   }
 
+  // Capuz (vitrine dos Rankings, QA do Erick de 24/12): o herói sem foto nem gravura vira um vulto de capuz em
+  // sombra, sem rosto nem linhas-guia. Duas manchas chapadas, nada de traço de desenhista.
+  function capuz() {
+    return el("g", { "aria-hidden": "true" }, [
+      el("path", { d: "M52 400 C56 348 80 324 110 312 C101 288 98 260 102 230 C108 176 128 140 150 116 C172 140 192 176 198 230 C202 260 199 288 190 312 C220 324 244 348 248 400 Z", fill: SEPIA, "fill-opacity": 0.82 }),
+      el("path", { d: "M150 172 C170 184 180 212 178 242 C176 266 164 282 150 290 C136 282 124 266 122 242 C120 212 130 184 150 172 Z", fill: TINTA, "fill-opacity": 0.9 }),
+    ]);
+  }
+
   // A carta: moldura, cartucho do numeral, janela em arco com sol de raios e a placa do nome.
   // compacto: só a janela em arco (para miniaturas até ~96 px).
   function carta(conteudo, opcoes) {
     var o = opcoes || {};
     var p = MOLDURAS[o.moldura || window.rpgMolduraEmUso] || MOLDURAS.padrao;
     var uid = "ar" + (++seq).toString(36);
+    // Na ficha, a foto inteira cabe entre o numeral e a placa, inclusive os cantos.
+    var arte = conteudo(uid);
+    var inteira = o.ficha && arte.tagName.toLowerCase() === "image";
+    var recorte = inteira ? "M30 60 H270 V400 H30 Z" : ARCO;
+    if (inteira) arte.setAttribute("preserveAspectRatio", "xMidYMid meet");
     var defs = el("defs", {}, [
       el("linearGradient", { id: uid + "c", x1: "0", y1: "0", x2: "0", y2: "1" }, [
         el("stop", { offset: "0", "stop-color": p.janela[0] }), el("stop", { offset: "1", "stop-color": p.janela[1] }),
       ]),
-      el("clipPath", { id: uid + "a" }, [el("path", { d: ARCO })]),
+      el("clipPath", { id: uid + "a" }, [el("path", { d: recorte })]),
     ]);
     var raios = el("g", { stroke: p.ouro, "stroke-width": 1, "stroke-opacity": 0.4 });
     for (var i = 0; i < 24; i++) {
@@ -74,7 +89,7 @@
     var janela = el("g", { "clip-path": "url(#" + uid + "a)" }, [
       el("rect", { x: 30, y: 60, width: 240, height: 340, fill: "url(#" + uid + "c)" }),
       raios,
-      conteudo(uid),
+      arte,
     ]);
     var filhos = [defs];
     if (!o.compacto) {
@@ -87,7 +102,7 @@
       }
     }
     filhos.push(janela);
-    filhos.push(el("path", { d: ARCO, fill: "none", stroke: p.cantos ? p.ouro : TINTA, "stroke-width": o.compacto ? 3 : 1.6 }));
+    filhos.push(el("path", { d: recorte, fill: "none", stroke: p.cantos ? p.ouro : TINTA, "stroke-width": o.compacto ? 3 : 1.6 }));
     if (!o.compacto && o.titulo) {
       filhos.push(el("rect", { x: 44, y: 412, width: 212, height: 40, rx: 3, fill: p.papel, stroke: p.cantos ? p.ouro : p.tinta, "stroke-width": 1.2 }));
       filhos.push(texto(150, 438, o.titulo.length > 20 ? o.titulo.slice(0, 19) + "…" : o.titulo, o.titulo.length > 14 ? 16 : 19, p.texto));
@@ -151,7 +166,8 @@
     if (retrato && retrato.tipo === "galeria" && /^raca:/.test(retrato.id || "")) return racaComArte(retrato.id.slice(5), corpo);
     return racaComArte(ctx && ctx.racaId, corpo);
   }
-  function imagemRaca(id, compacto) {
+  function imagemRaca(id, compacto, reserva) {
+    var semImagem = reserva || estudo;
     var largura = compacto ? 192 : 384;
     var aj = AJUSTE_RACA[String(id).replace(/-(masculino|feminino)$/, "")] || {};
     var z = aj.zoom || 1;
@@ -161,8 +177,8 @@
       var img = el("image", { x: x, y: y, width: w, height: h, preserveAspectRatio: "xMidYMin slice" });
       // A janela em arco já tem fundo de papel; a gravura só baixa quando a carta chega perto da tela.
       A.adiarImagem(img, A.urlArte("/static/img/retratos/racas/" + id + "-" + largura + ".webp"));
-      // Se a imagem não carregar, volta o estudo de proporção.
-      img.addEventListener("error", function () { img.replaceWith(estudo(uid)); }, { once: true });
+      // Se a imagem não carregar, volta o estudo de proporção (na vitrine, o capuz).
+      img.addEventListener("error", function () { img.replaceWith(semImagem(uid)); }, { once: true });
       return img;
     };
   }
@@ -173,6 +189,7 @@
     var compacto = Boolean(alvo && alvo.classList && (alvo.classList.contains("retrato-cartao") || alvo.classList.contains("retrato-pequeno")));
     return {
       compacto: compacto,
+      ficha: alvo && alvo.classList.contains("retrato-ficha"),
       numeral: nivel > 0 ? romano(nivel) : "",
       titulo: c.nome || "",
       moldura: c.moldura || "",
@@ -205,6 +222,15 @@
     // Sem upload: a gravura da raça do herói; sem gravura, o estudo de proporção.
     var raca = racaDe(retrato, contexto);
     alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto) : estudo, o));
+  }
+
+  // A carta de um herói de verdade fora da Ficha (a moldura "Na vitrine" da folha do jogador): a foto dele, a gravura
+  // da raça ou, sem nenhuma das duas, o capuz — nunca o estudo de proporção. ctx: {nome, nivel, moldura, racaId, corpo}.
+  function cartaDoHeroi(retrato, ctx) {
+    var o = opcoesDe(ctx);
+    if (retrato && retrato.tipo === "upload" && retrato.url) return carta(imagem(retrato.url), o);
+    var raca = racaDe(retrato, ctx);
+    return carta(raca ? imagemRaca(raca, false, capuz) : capuz, o);
   }
 
   // Há imagem de verdade (a foto do jogador ou a gravura da raça)? Quem só tem o estudo de proporção
@@ -408,5 +434,5 @@
 
   window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar,
     temImagem: temImagem, rosto: rosto, prepararEnvio: prepararEnvio, precisaReduzir: precisaReduzir, medidaReduzida: medidaReduzida,
-    montarEditarFoto: montarEditarFoto, atualizar: atualizar };
+    montarEditarFoto: montarEditarFoto, atualizar: atualizar, cartaDoHeroi: cartaDoHeroi };
 })();

@@ -33,7 +33,7 @@ def test_setas_do_carrossel_fora_do_cartao():
     celular = D3.split("@media (max-width: 47.99rem) {")[1].split("\n}")[0]
     assert "#lobby .carrossel-palco { position: static; }" in celular
     assert "#lobby .carrossel-seta { top: auto; bottom: 0;" in celular
-    assert "padding-inline: calc(var(--toque) + 0.25rem)" in celular  # bolinhas entre as setas
+    assert "padding-inline: calc(var(--toque) + var(--espaco-minimo))" in celular  # bolinhas entre as setas
     computador = D3.split("@media (min-width: 48rem) {")[1].split("\n}")[0]
     assert "calc(50% - min(17rem, 35%) - var(--toque) - 0.75rem)" in computador  # no vão ao lado do cartão
 
@@ -43,7 +43,7 @@ def test_aventuras_usam_um_cartao_so_com_o_par_padrao():
     cartao = _funcao(AVENTURAS, "function cartao(item, vista)")
     # O par padrão continua: o "Detalhes" (e a capa) abre o detalhe, agora numa janela por cima da lista.
     assert "rpgCarrossel.carta({" in cartao and "detalhes: ver" in cartao and "banner: item.banner" in cartao
-    assert "const ver = () => abrirDetalhe(item.id);" in cartao and 'detalhesId: "aventura-janela"' in cartao
+    assert 'const ver = item.status === "bloqueada" ? null : () => abrirDetalhe(item.id);' in cartao and 'detalhesId: "aventura-janela"' in cartao
     assert AVENTURAS.count("rpgCarrossel.carta(") == 1
     acao = _funcao(AVENTURAS, "function acaoDaPartida(p)")
     for rotulo in ('"Continuar"', '"Rever"'):

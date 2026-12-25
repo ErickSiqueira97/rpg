@@ -51,7 +51,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=7" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=10" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -316,7 +316,8 @@ export function minhaPosicao(eu) {
       emblema(liga.trono ? "trono" : liga.liga, "pequeno", "rk-emblema-medio"),
       el("div", { className: "rk-minha-quem" }, [
         el("p", { className: "rk-minha-rotulo", textContent: "Minha posição" }),
-        el("h3", {}, [document.createTextNode(geral && geral.posicao ? geral.posicao + "º" : "Sem posição ainda"), geral && geral.posicao ? variacao({ variacao: geral.variacao }) : null]),
+        el("h3", {}, geral && geral.posicao ? [el("span", { className: "rk-ordinal", textContent: geral.posicao + "º" }), variacao({ variacao: geral.variacao })]
+          : [document.createTextNode("Sem posição ainda")]),
         el("p", { className: "rk-minha-sub", textContent: liga.posicaoNome
           + (liga.fragmentosPorDivisao ? " · " + liga.fragmentos + "/" + liga.fragmentosPorDivisao + " Fragmentos" : "")
           + " · " + (liga.totalTemporada > 0 ? "+" : "") + liga.totalTemporada + " na temporada" }),
@@ -673,9 +674,12 @@ function corpoPerfil(p, recarregar) {
       v.destaques.map((d) => el("li", { className: "rk-destaque", dataset: { raridade: d.raridade } }, [lasca(6, { classe: "rk-lasca-acesa" }), el("span", { textContent: d.nome })])))]));
   }
   const exibidos = el("div", { className: "rk-exibidos" });
+  // A moldura exibida leva o herói principal de verdade (foto, gravura ou o capuz), como o avatar do topo.
+  const hp = p.heroiPrincipal || {};
+  const heroi = { nome: hp.nome || p.usuario, nivel: hp.nivel || 0, retrato: v.foto || null, racaId: hp.racaId, corpo: hp.corpo };
   (v.cosmeticos || []).forEach((c) => {
     const fig = el("figure", { className: "rk-exibido" });
-    if (window.rpgCosmeticos && window.rpgCosmeticos.previa) fig.append(window.rpgCosmeticos.previa(c.encaixe, c.visual));
+    if (window.rpgCosmeticos && window.rpgCosmeticos.previa) fig.append(window.rpgCosmeticos.previa(c.encaixe, c.visual, heroi));
     fig.append(el("figcaption", { textContent: c.nome }));
     exibidos.append(fig);
   });

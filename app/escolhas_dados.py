@@ -8,7 +8,7 @@ Campos de cada opção:
 - palavras: trechos (sem acento, minúsculos) que reconhecem a escolha no texto livre do jogador.
 - diario: o fato que vai ao Diário; eco: a linha da tela de recompensas, depois de "Porque você ".
 - efeito: o que o motor muda. pista (texto que entra nas pistas), chefe (fração da vida do chefe que ele perde
-  antes da luta; negativa, a fração que ele ganha: chega mais forte, inteiro), vida (PV gastos agora, nunca abaixo de 1), runas (Runas a mais na conclusão, no máximo 15) e
+  antes da luta; reduzirVidaMax reduz também o máximo, sem indicar ferimento; negativa, a fração que ele ganha: chega mais forte, inteiro), vida (PV gastos agora, nunca abaixo de 1), runas (Runas a mais na conclusão, no máximo 15) e
   pistaDoAtor ((ator, pista): a pista de um NPC da missão, com o peso dela no marco dele; app/engine/npcs.py).
 
 Nada de poder à venda: o efeito vem da escolha jogada, e as Runas são as mesmas que a missão já paga.
@@ -48,7 +48,7 @@ ESCOLHAS: dict[str, dict] = {
     "contrato-feira-horas-vagas": {"pergunta": "No Viaduto das Engrenagens, um vendedor oferece um atalho pelo meio das engrenagens, onde o tempo corre torto. Pegar o atalho ou ir pelo caminho longo?", "opcoes": (
         _op("atalho", "Pegar o atalho", "Pego o atalho pelo meio das engrenagens.", ("pego o atalho", "atalho", "pelo meio das engrenagens"),
             "Cortou caminho pelas engrenagens e perdeu fôlego no tempo torto.", "cortou pelas engrenagens, chegou antes do Ladrão de Minutos montar a armadilha.",
-            vida=2, chefe=0.15),
+            vida=2, chefe=0.15, reduzirVidaMax=True),
         _op("longo", "Ir pelo caminho longo", "Vou pelo caminho longo, com calma, e observo quem me segue.", ("caminho longo", "vou com calma", "observo quem me segue"),
             "Foi pelo caminho longo e viu o homem de luvas cinza seguindo.", "foi pelo caminho longo, descobriu quem te seguia antes da feira.",
             pista="Um homem de luvas cinza seguiu você pelo viaduto inteiro."),
@@ -330,10 +330,12 @@ def _escolhas_da_escolta() -> dict[str, dict]:
         lid, lrot, ltex, lpal, ldia, leco = _ESCOLTA_LONGA
         for rank, (runas, chefe, vida) in _ESCOLTA_POR_RANK.items():
             saida[f"{PREFIXO}escolta-{lugar['id']}-{rank.lower()}"] = {
+                # Quem avança na rota sem dizer qual (teste vencido mirando o marco) segue a volta segura.
+                "marco": "rotaEscolhida", "padrao": lid,
                 "pergunta": _ESCOLTA_PERGUNTA.format(**campos), "opcoes": (
                     _op(cid, crot, ctex, cpal, cdia.format(**campos), ceco.format(**campos),
                         pista=cpista.format(**campos), runas=runas),
-                    _op(lid, lrot, ltex, lpal, ldia.format(**campos), leco.format(**campos), chefe=chefe, vida=vida),
+                    _op(lid, lrot, ltex, lpal, ldia.format(**campos), leco.format(**campos), chefe=chefe, vida=vida, reduzirVidaMax=True),
                 )}
     return saida
 

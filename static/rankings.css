@@ -1,30 +1,26 @@
 /* Painel de Rankings. Carregado só quando a aba Rankings, um perfil ou a vitrine abre.
    Celular primeiro (360 e 412), uma coluna; no computador, liga à esquerda e lista à direita. */
 
-/* ---------- Identidade única (Rankings com cara de jogo, Fase 5): roxo profundo, ametista e dourado, igual no
-   celular e no computador e nos temas claro e escuro. Só aqui: o resto do jogo continua em pergaminho. Os tokens
-   do styles.css são trocados dentro do painel, do perfil e da vitrine, então todas as regras abaixo seguem a paleta.
-   Contraste (WCAG): texto #f3ead8 14:1, texto secundário #c9b9e0 9:1 sobre #241538; acento #a77bff 5,6:1.
-   Aparência > Visual > "Estilo dos Rankings" = Clássico grava data-rk-paleta="classica" no <html> (tema.js) e nada
-   deste bloco vale: os Rankings voltam ao pergaminho do resto do jogo. */
+/* ---------- Identidade única: a liga usa a paleta escura quente também no perfil e na vitrine.
+   A opção Clássico mantém o pergaminho do tema escolhido. */
 :root:not([data-rk-paleta="classica"]) :is(#tela-rankings, dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) {
-  --rk-fundo-1: #241538; --rk-fundo-2: #12081f; --ametista: #6d3bd1; --dourado: #e8a81c; --dourado-claro: #ffd76a;
-  --papel: #2a1942; --papel-fundo: #12081f; --tinta: #f3ead8; --tinta-suave: #c9b9e0; --filete: #4f3a78; --sepia-claro: #8f7bb5;
-  --ouro: #e8a81c; --ouro-texto: #ffd76a; --carmim: #a77bff; --carmim-tinta: #12081f; --foco: #ffd76a; --rank-d: #7fd18b;
+  --rk-fundo-1: #241b12; --rk-fundo-2: #1b140d; --rk-ouro-escuro: #a8822a;
+  --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --tinta-suave: #d4bb98; --filete: #7d6247; --sepia-claro: #d4bb98;
+  --ouro: #cfa94a; --ouro-texto: #cfa94a; --carmim: #e07a7f; --carmim-tinta: #1b140d; --foco: #e07a7f; --rank-d: #cfa94a; --sepia: #d4bb98;
   --grao: none; color: var(--tinta); color-scheme: dark;
 }
 :root:not([data-rk-paleta="classica"]) #lobby #tela-rankings:not([hidden]) {
-  padding: 1rem clamp(0.75rem, 3vw, 1.5rem) 1.5rem; border-radius: var(--cartao-raio, 0.75rem);
-  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--ametista) 22%, transparent), transparent 70%),
+  padding: 1rem clamp(0.75rem, 3vw, 1.5rem) 1.5rem; border-radius: var(--raio);
+  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--rk-ouro-escuro) 22%, transparent), transparent 70%),
     linear-gradient(180deg, var(--rk-fundo-1), var(--rk-fundo-2));
 }
 @media (max-width: 40rem) { :root:not([data-rk-paleta="classica"]) #lobby #tela-rankings:not([hidden]) { padding-inline: 0.5rem; } }
-:root:not([data-rk-paleta="classica"]) :is(dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) { background: linear-gradient(180deg, var(--rk-fundo-1), var(--rk-fundo-2)); border-top-color: var(--dourado); }
+:root:not([data-rk-paleta="classica"]) :is(dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) { background: linear-gradient(180deg, var(--rk-fundo-1), var(--rk-fundo-2)); border-top-color: var(--filete); }
 :root:not([data-rk-paleta="classica"]) :is(#tela-rankings h2, #tela-rankings h3, dialog.rk-perfil h2, dialog.rk-vitrine h2) { color: var(--tinta); }
-/* Seleção (aba, recorte, opção): fundo ametista e texto branco (6,6:1). */
+/* Opção selecionada na tinta pessoal, com texto escuro (a seleção não é conquista). */
 :root:not([data-rk-paleta="classica"]) .gravura :is(#tela-rankings .rk-abas [role="tab"][aria-selected="true"], #tela-rankings .rk-pilula[aria-pressed="true"],
-dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista); background: var(--ametista); color: #fff; }
-:root:not([data-rk-paleta="classica"]) .gravura dialog.rk-vitrine .rk-opcao[aria-pressed="true"] { border-color: var(--dourado); background: color-mix(in srgb, var(--ametista) 30%, var(--papel)); }
+dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--carmim); background: var(--carmim); color: var(--carmim-tinta); }
+:root:not([data-rk-paleta="classica"]) .gravura dialog.rk-vitrine .rk-opcao[aria-pressed="true"] { border-color: var(--carmim); background: color-mix(in srgb, var(--carmim) 12%, var(--papel)); }
 
 .rk { display: grid; gap: var(--espaco-grupo-largo, 1rem); min-width: 0; }
 .rk h2, .rk h3 { margin: 0; }
@@ -32,11 +28,24 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-lado { display: grid; gap: var(--espaco); min-width: 0; align-content: start; }
 .rk-carregando { text-align: center; }
 
+/* O diamante da barra só muda enquanto Rankings estiver aberto. */
+body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-moeda="diamantes"]::before {
+  filter: sepia(1) saturate(1.6) drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
+}
+/* A tinta pessoal segue a escolha do jogador também na paleta escura (Regra do Dourado): o mesmo tom que cada tinta
+   tem no tema escuro do jogo (styles.css). O ouro fica para a conquista. */
+:root:not([data-rk-paleta="classica"])[data-tinta="carmim"] :is(#tela-rankings, dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) { --carmim: #f08a90; --foco: #f08a90; }
+:root:not([data-rk-paleta="classica"])[data-tinta="violeta"] :is(#tela-rankings, dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) { --carmim: #c3a0f0; --foco: #c3a0f0; }
+:root:not([data-rk-paleta="classica"])[data-tinta="rosa_antigo"] :is(#tela-rankings, dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) { --carmim: #e59ab0; --foco: #e59ab0; }
+:root[data-rk-paleta="classica"][data-tinta="violeta"] :is(#tela-rankings, dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) {
+  --tinta: light-dark(#241b12, #ecdfc4);
+}
+
 /* ---------- lasca e trono */
 .rk-lasca { width: 1.25rem; height: 1.25rem; flex: none; overflow: visible; }
 .rk-lasca-corpo { fill: color-mix(in srgb, var(--ouro) 30%, var(--papel)); stroke: var(--ouro-texto); stroke-width: 1.2; stroke-linejoin: round; }
 .rk-lasca-faceta { stroke: var(--ouro-texto); stroke-width: 0.7; opacity: 0.6; }
-.rk-lasca-racha { fill: none; stroke: var(--carmim); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.rk-lasca-racha { fill: none; stroke: var(--ouro-texto); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .rk-lasca-acesa .rk-lasca-corpo { fill: var(--ouro); }
 .rk-lasca-apagada .rk-lasca-corpo { fill: color-mix(in srgb, var(--tinta) 8%, var(--papel)); stroke: var(--sepia-claro); }
 .rk-lasca-apagada .rk-lasca-faceta { stroke: var(--sepia-claro); }
@@ -49,6 +58,8 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-trono-grande { width: 3.5rem; height: 3.5rem; stroke: var(--ouro-texto); }
 /* Emblemas das ligas (arte gerada e acabada à mão, ver docs/rankings.md). */
 .rk-emblema { display: block; flex: none; object-fit: contain; user-select: none; }
+/* As duas gravuras recebem o mesmo acabamento dourado. */
+.rk-emblema:is([src*="/mestre-"], [src*="/lendas-"]) { filter: sepia(1) saturate(1.6); }
 .rk-emblema-grande { width: 6rem; height: 6rem; }
 .rk-emblema-medio { width: 3.5rem; height: 3.5rem; }
 
@@ -61,19 +72,19 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-ligas { min-width: 0; }
 .rk-liga-carta {
   position: relative; display: grid; align-content: center; gap: 0.5rem; width: 100%; min-height: 11.25rem; max-height: 13.75rem;
-  padding: 0.75rem 0.85rem; border: 1px solid var(--filete); border-radius: var(--cartao-raio); overflow: hidden;
+  padding: 0.75rem 0.85rem; border: 1px solid var(--filete); border-radius: var(--raio); overflow: hidden;
   background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--liga-cor, var(--ouro)) 16%, transparent), transparent 60%), var(--papel);
   box-shadow: var(--sombra-cartao);
 }
 [data-liga="recruta"] { --liga-cor: #a86a3a; }
-[data-liga="andarilho"] { --liga-cor: #9fb1c4; }
-[data-liga="guardiao"] { --liga-cor: #e0a83a; }
-[data-liga="veterano"] { --liga-cor: #6cb6f0; }
-[data-liga="mestre"] { --liga-cor: #9a5cf0; }
-[data-liga="lendas"] { --liga-cor: #7a3cd8; }
-[data-liga="trono"] { --liga-cor: #e8b64a; }
-/* A liga em que você está: borda dourada e brilho. */
-.rk-liga-carta[data-atual] { border: 2px solid #e8a81c; box-shadow: 0 0 0 3px color-mix(in srgb, #e8a81c 28%, transparent), 0 0 1.4rem color-mix(in srgb, #ffd76a 35%, transparent), var(--sombra-cartao); }
+[data-liga="andarilho"] { --liga-cor: #d4bb98; }
+[data-liga="guardiao"] { --liga-cor: #cfa94a; }
+[data-liga="veterano"] { --liga-cor: #a8822a; }
+[data-liga="mestre"] { --liga-cor: #a8822a; }
+[data-liga="lendas"] { --liga-cor: #cfa94a; }
+[data-liga="trono"] { --liga-cor: #cfa94a; }
+/* A liga em que você está: um traço simples de ouro, sem halo nem segunda borda (Regra do Dourado). */
+.rk-liga-carta[data-atual] { border: 2px solid var(--ouro); }
 .rk-liga-cabeca { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
 .rk-liga-emblema { display: grid; place-items: center; }
 .rk-liga-texto { display: grid; gap: 0.2rem; min-width: 0; text-align: left; }
@@ -81,15 +92,15 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-liga-linha, .rk-liga-premio, .rk-liga-nota, .rk-liga-falta { margin: 0; font-size: var(--fs-sm); line-height: 1.25; }
 .rk-liga-linha { color: var(--tinta-suave); }
 .rk-liga-falta { font-weight: 600; color: var(--tinta); }
-.rk-liga-premio { color: var(--ouro-texto); font-style: italic; }
+.rk-liga-premio { color: var(--tinta-suave); font-style: italic; }
 .rk-liga-nota { color: var(--tinta-suave); font-size: var(--fs-xs); }
 .rk-fita-voce {
   position: absolute; top: 0; right: 0; padding: 0.15rem 0.6rem; border-bottom-left-radius: var(--cartao-raio);
-  background: linear-gradient(180deg, #ffd76a, #e8a81c); color: #2b1d12; font: 600 var(--fs-xs)/1.4 var(--texto);
+  background: var(--ouro); color: var(--fixo-breu); font: 600 var(--fs-xs)/1.4 var(--texto);
 }
 .rk-selo {
   display: inline-flex; align-items: center; min-height: 1.6rem; padding: 0.1rem 0.6rem; border: 1px solid var(--filete);
-  border-radius: 999px; font-size: var(--fs-xs); color: var(--tinta);
+  border-radius: var(--raio); font-size: var(--fs-xs); color: var(--tinta);
 }
 
 /* Trono Vazio: 10 assentos em arco, 2 fileiras de 5. */
@@ -100,20 +111,19 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-assento-vazio { width: 2rem; height: 2rem; filter: grayscale(1) brightness(0.55); opacity: 0.35; }
 .gravura .rk-assento-botao {
   display: grid; place-items: center; width: 1.9rem; height: 1.9rem; min-height: 0; margin: 0; padding: 0; border-radius: 50%;
-  border: 2px solid #e8a81c; background: radial-gradient(circle at 35% 30%, #ffd76a, #b07a10); color: #2b1d12;
-  font: 700 var(--fs-base)/1 var(--texto); letter-spacing: 0; box-shadow: 0 0 0.6rem color-mix(in srgb, #ffd76a 45%, transparent);
+  border: 2px solid #cfa94a; background: radial-gradient(circle at 35% 30%, #cfa94a, #a8822a); color: #1b140d;
+  font: 700 var(--fs-base)/1 var(--texto); letter-spacing: 0; box-shadow: 0 0 0.6rem color-mix(in srgb, #cfa94a 45%, transparent);
 }
 
 /* Pips de Fragmento: grandes, dourados com brilho, "1/2" legível. Contraste firme nos dois temas. */
 .rk-pips { display: flex; align-items: center; gap: 0.5rem; }
 .rk-pips-trilho { display: flex; flex: 1; gap: 4px; min-width: 0; }
 .rk-pip {
-  flex: 1; height: 0.85rem; border-radius: 3px; transform: skewX(-16deg);
+  flex: 1; height: 0.85rem; border-radius: var(--raio); transform: skewX(-16deg);
   border: 1.5px solid color-mix(in srgb, var(--tinta) 55%, var(--papel)); background: color-mix(in srgb, var(--tinta) 10%, var(--papel));
 }
 .rk-pip-cheio {
-  border-color: #b07a10; background: linear-gradient(180deg, #fff1b8 0%, #ffd76a 35%, #e8a81c 70%, #b07a10 100%);
-  box-shadow: 0 0 0.45rem color-mix(in srgb, #ffd76a 55%, transparent);
+  border-color: var(--ouro); background: var(--ouro);
 }
 .rk-pip-novo { animation: rk-pip-acende 0.7s ease-out both; }
 @keyframes rk-pip-acende {
@@ -147,18 +157,20 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 
 /* ---------- Minha posição: o que é só seu (o carrossel já mostra a liga e os pips) */
 .rk-minha {
-  display: grid; gap: 0.6rem; padding: var(--espaco); border: 1px solid var(--ouro); border-radius: var(--cartao-raio);
-  background: color-mix(in srgb, var(--ouro) 7%, var(--papel));
+  display: grid; gap: 0.6rem; padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio);
+  background: var(--papel);
 }
 .rk-minha-topo { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
 .rk-minha-quem { display: grid; gap: 0.1rem; min-width: 0; }
 #lobby .rk-minha-topo h3 { display: flex; align-items: baseline; gap: 0.4rem; margin: 0; font: 400 1.75rem/1.05 var(--titulo); }
+/* A posição do jogador: só o ordinal em ouro (o rótulo fica no texto normal). */
+.rk-ordinal, .rk-linha-voce .rk-pos-num { color: var(--ouro-texto); }
 .rk-minha-topo h3 .rk-var { font: var(--fs-sm)/1 var(--texto); }
 .rk-minha-rotulo { margin: 0; color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); }
 .rk-minha-sub, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 /* A Guilda do herói (21/12 22:04): rank e "Pedir reavaliação" sob Minha posição, separados por uma linha —
    sem segundo cartão em volta (Regra 10). */
-.rk-guilda { display: grid; gap: 0.5rem; padding: var(--espaco); border-top: 1px solid var(--ouro); }
+.rk-guilda { display: grid; gap: 0.5rem; padding: var(--espaco); border-top: 1px solid var(--filete); }
 .rk-guilda-rank { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 .rk-guilda-reavaliar { justify-self: start; margin: 0; }
 .rk-minha-linha { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--espaco-grupo); }
@@ -166,22 +178,22 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-minha-bloco small { font-size: var(--fs-xs); color: var(--tinta-suave); }
 .rk-escudos { display: inline-flex; gap: 2px; }
 .rk-escudo { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--sepia-claro); stroke-width: 1.6; stroke-linejoin: round; }
-.rk-escudo-cheio { fill: #e8a81c; stroke: #8a5a08; }
+.rk-escudo-cheio { fill: var(--ouro); stroke: var(--filete); }
 /* Últimas 5: bolinhas V (dourada), D (apagada) e A (abandono, carmim). */
 .rk-vd { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
 .rk-vd-bola {
   display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
   font: 700 var(--fs-xs)/1 var(--texto); border: 1.5px solid var(--filete); color: var(--tinta-suave); background: var(--papel);
 }
-.rk-vd-bola[data-resultado="vitoria"] { border-color: #8a5a08; color: #2b1d12; background: linear-gradient(180deg, #ffd76a, #e8a81c); }
-.rk-vd-bola[data-resultado="abandono"] { border-color: var(--carmim); color: var(--carmim); border-style: dashed; }
+.rk-vd-bola[data-resultado="vitoria"] { border-color: var(--filete); color: var(--fixo-breu); background: var(--ouro); }
+.rk-vd-bola[data-resultado="abandono"] { border-color: var(--tinta-suave); color: var(--tinta-suave); border-style: dashed; }
 .rk-vd-vazio { font-size: var(--fs-sm); color: var(--tinta-suave); }
 /* Mini-duelo com quem está logo acima. */
 .gravura .rk-duelo {
-  display: grid; gap: 0.35rem; width: 100%; margin: 0; padding: 0.5rem 0.6rem; border: 1px solid color-mix(in srgb, var(--ouro) 55%, transparent);
-  border-radius: var(--cartao-raio); background: var(--papel); color: var(--tinta); font: inherit; text-align: left; box-shadow: none; cursor: pointer;
+  display: grid; gap: 0.35rem; width: 100%; margin: 0; padding: 0.5rem 0.6rem; border: 1px solid var(--filete);
+  border-radius: var(--raio); background: var(--papel); color: var(--tinta); font: inherit; text-align: left; box-shadow: none; cursor: pointer;
 }
-.rk-duelo-topo { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: var(--cartao-raio); background: var(--papel); font-size: var(--fs-sm); }
+.rk-duelo-topo { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: var(--raio); background: var(--papel); font-size: var(--fs-sm); }
 .rk-duelo-faixa { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.4rem; }
 .rk-duelo-lado { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
 .rk-duelo-ele { flex-direction: row-reverse; text-align: right; }
@@ -189,11 +201,11 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-duelo-nome { display: grid; min-width: 0; line-height: 1.15; }
 .rk-duelo-nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: var(--fs-sm); }
 .rk-duelo-nome small { color: var(--tinta-suave); font-size: var(--fs-xs); }
-.rk-duelo-x { font: italic var(--fs-sm)/1 var(--titulo-italico); color: var(--ouro-texto); }
-.rk-duelo-texto { font-weight: 600; font-size: var(--fs-sm); color: var(--ouro-texto); text-align: center; }
+.rk-duelo-x { font: italic var(--fs-sm)/1 var(--titulo-italico); color: var(--tinta-suave); }
+.rk-duelo-texto { font-weight: 600; font-size: var(--fs-sm); color: var(--tinta); text-align: center; }
 .gravura .rk-jogar {
-  min-height: var(--toque); width: 100%; margin: 0; padding: 0.5rem 1rem; border: 1px solid #8a5a08; border-radius: 999px;
-  background: linear-gradient(180deg, #ffd76a, #e8a81c); color: #2b1d12; font: 700 var(--fs-md)/1.1 var(--texto); box-shadow: 0 2px 0 #8a5a08; cursor: pointer;
+  min-height: var(--toque); width: 100%; margin: 0; padding: 0.5rem 1rem; border: 1px solid var(--carmim); border-radius: var(--raio);
+  background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-md)/1.1 var(--texto); box-shadow: none; cursor: pointer;
 }
 .gravura .rk-jogar:hover { filter: brightness(1.05); }
 .rk-jogar:focus-visible, .rk-duelo:focus-visible, .rk-podio-botao:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
@@ -206,7 +218,7 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
    linha" + a faixa sob as abas). As pílulas têm a própria borda. */
 #tela-rankings .rk-abas { border-bottom: 0; }
 .gravura .rk-abas [role="tab"], .gravura .rk-pilula {
-  min-height: var(--toque); margin: 0; padding: 0.3rem 0.6rem; border: 1px solid var(--filete); border-radius: 999px;
+  min-height: var(--toque); margin: 0; padding: 0.3rem 0.6rem; border: 1px solid var(--filete); border-radius: var(--raio);
   background: var(--papel); color: var(--tinta); font: 400 var(--fs-base)/1.1 var(--texto); box-shadow: none; cursor: pointer;
 }
 .gravura .rk-abas [role="tab"][aria-selected="true"], .gravura .rk-pilula[aria-pressed="true"] { border-color: var(--carmim); background: var(--carmim); color: var(--carmim-tinta); }
@@ -226,7 +238,7 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-podio-lugar[data-lugar="ouro"] { order: 2; }
 .rk-podio-lugar[data-lugar="bronze"] { order: 3; }
 .rk-podio-lugar { --metal: #c98a55; --metal-escuro: #6b3f1c; min-width: 0; }
-.rk-podio-lugar[data-lugar="ouro"] { --metal: #e8a81c; --metal-escuro: #8a5a08; }
+.rk-podio-lugar[data-lugar="ouro"] { --metal: #cfa94a; --metal-escuro: #7d6247; }
 .rk-podio-lugar[data-lugar="prata"] { --metal: #c9c6bd; --metal-escuro: #5d5a52; }
 .gravura .rk-podio-botao {
   display: grid; justify-items: center; gap: 0.2rem; width: 100%; margin: 0; padding: 0; border: 0; background: none;
@@ -239,9 +251,9 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-podio-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 0.35rem; font-weight: 600; font-size: var(--fs-sm); }
 .rk-podio-valor { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--tinta-suave); }
 .rk-podio-degrau {
-  display: grid; place-items: start center; width: 100%; height: 2.6rem; padding-top: 0.35rem; border-radius: 0.5rem 0.5rem 0 0;
+  display: grid; place-items: start center; width: 100%; height: 2.6rem; padding-top: 0.35rem; border-radius: var(--raio) var(--raio) 0 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--metal) 85%, white), var(--metal)); border: 1px solid var(--metal-escuro); border-bottom: 0;
-  color: #2b1d12; font: 400 var(--fs-lg)/1 var(--titulo);
+  color: #1b140d; font: 400 var(--fs-lg)/1 var(--titulo);
 }
 .rk-podio-lugar[data-lugar="ouro"] .rk-podio-degrau { height: 3.6rem; font-size: var(--fs-xl); }
 .rk-podio-lugar[data-lugar="bronze"] .rk-podio-degrau { height: 2rem; }
@@ -253,15 +265,15 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .gravura .rk-linha-botao {
   display: grid; grid-template-columns: 2rem 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem;
   width: 100%; min-height: 3.25rem; margin: 0; padding: 0.35rem 0.5rem; border: 1px solid color-mix(in srgb, var(--filete) 55%, transparent);
-  border-radius: var(--cartao-raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
+  border-radius: var(--raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
 }
 .gravura .rk-linha-voce .rk-linha-botao { border: 2px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 8%, var(--papel)); }
 .rk-pos { display: grid; justify-items: center; gap: 0.1rem; }
 .rk-pos-num { font: 400 var(--fs-lg)/1 var(--titulo); font-variant-numeric: lining-nums tabular-nums; }
 .rk-var { font-size: var(--fs-xs); text-align: center; white-space: nowrap; }
 .rk-var-sobe { color: var(--rank-d); }
-.rk-var-desce { color: var(--carmim); }
-.rk-var-novo { color: var(--ouro-texto); font-style: italic; }
+.rk-var-desce { color: var(--tinta-suave); }
+.rk-var-novo { color: var(--tinta-suave); font-style: italic; }
 .rk-nome { display: grid; min-width: 0; }
 .rk-nome strong, .rk-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
 .rk-nome strong { font-weight: 600; }
@@ -269,12 +281,12 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-nome-linha2 { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
 .rk-nome-linha2 small { min-width: 0; }
 /* Rank de Guilda num chip: nunca quebra sozinho na linha de baixo. */
-.rk-chip-guilda { flex: none; padding: 0 0.4rem; border-radius: 999px; border: 1px solid var(--filete); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; color: var(--tinta); }
+.rk-chip-guilda { flex: none; padding: 0 0.4rem; border-radius: var(--raio); border: 1px solid var(--filete); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; color: var(--tinta); }
 .rk-valor { display: grid; justify-items: end; gap: 0.2rem; text-align: right; font-size: var(--fs-sm); line-height: 1.2; }
 .rk-valor-num { white-space: nowrap; font-weight: 600; }
 /* Chip da liga: emblema pequeno e o nome curto, numa linha só. */
 .rk-chip {
-  display: inline-flex; align-items: center; gap: 0.2rem; max-width: 100%; padding: 0.1rem 0.5rem 0.1rem 0.15rem; border-radius: 999px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 0.2rem; max-width: 100%; padding: 0.1rem 0.5rem 0.1rem 0.15rem; border-radius: var(--raio); white-space: nowrap;
   border: 1px solid color-mix(in srgb, var(--liga-cor, var(--filete)) 60%, transparent);
   background: color-mix(in srgb, var(--liga-cor, var(--filete)) 14%, var(--papel)); font-size: var(--fs-xs); line-height: 1.2;
 }
@@ -295,14 +307,16 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-avatar { width: 2.25rem; height: 2.25rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--liga-cor, var(--filete)); }
 .rk-avatar[data-moldura="ouro"], .rk-avatar[data-moldura="lenda"] { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px color-mix(in srgb, var(--ouro) 35%, transparent); }
 .rk-avatar[data-moldura="carmim"] { box-shadow: 0 0 0 2px var(--carmim); }
-.rk-avatar[data-moldura="fenda"] { box-shadow: 0 0 0 2px var(--rank-c), 0 0 0 4px color-mix(in srgb, var(--rank-c) 30%, transparent); }
-.rk-avatar[data-moldura="mesa"] { box-shadow: 0 0 0 2px var(--rank-b), 0 0 0 4px color-mix(in srgb, var(--rank-b) 30%, transparent); }
+.rk-avatar[data-moldura="fenda"] { box-shadow: 0 0 0 2px var(--filete), 0 0 0 4px color-mix(in srgb, var(--filete) 30%, transparent); }
+.rk-avatar[data-moldura="mesa"] { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px color-mix(in srgb, var(--ouro) 30%, transparent); }
 
 /* ---------- perfil público (na folha que sobe de baixo) */
 .rk-perfil-cartao { display: grid; gap: 0.5rem; }
-.rk-perfil-topo { position: relative; padding-bottom: 2.4rem; }
+/* isolation: o z-index do avatar vale só dentro do cartão. Sem isso, rolando a folha, ele passava por cima do nome,
+   que fica preso no topo (.folha-baixo-topo, também z-index 2). */
+.rk-perfil-topo { position: relative; isolation: isolate; padding-bottom: 2.4rem; }
 .rk-banner {
-  position: relative; display: grid; place-items: center end; height: 6rem; padding-inline: var(--espaco); border-radius: var(--cartao-raio);
+  position: relative; display: grid; place-items: center end; height: 6rem; padding-inline: var(--espaco); border-radius: var(--raio);
   border: 1px solid var(--filete); background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 28%, var(--papel)), var(--papel-fundo));
   overflow: hidden;
 }
@@ -312,11 +326,11 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
   filter: drop-shadow(0 2px 6px rgb(0 0 0 / 30%)); pointer-events: none; }
 .rk-banner[data-banner="trono"] { background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 50%, var(--papel)), color-mix(in srgb, var(--tinta) 20%, var(--papel))); }
 .rk-banner[data-banner="arremate"] { background: linear-gradient(135deg, color-mix(in srgb, var(--carmim) 35%, var(--papel)), var(--papel-fundo)); }
-.rk-banner[data-banner="mundo_aquarela"] { background: linear-gradient(135deg, color-mix(in srgb, #3f7ab0 35%, var(--papel)), color-mix(in srgb, #c25a8a 25%, var(--papel))); }
+.rk-banner[data-banner="mundo_aquarela"] { background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 35%, var(--papel)), color-mix(in srgb, var(--tinta-suave) 25%, var(--papel))); }
 .rk-banner[data-banner="mundo_metronomo"] { background: linear-gradient(135deg, color-mix(in srgb, #8a7a5a 40%, var(--papel)), var(--papel-fundo)); }
 .rk-banner[data-banner="mundo_cinzario"] { background: linear-gradient(135deg, color-mix(in srgb, #5d5a55 40%, var(--papel)), var(--papel-fundo)); }
-.rk-banner[data-banner="mundo_avesso"] { background: linear-gradient(135deg, color-mix(in srgb, var(--mitico) 35%, var(--papel)), var(--papel-fundo)); }
-.rk-banner[data-banner="mundo_rasgo"] { background: linear-gradient(135deg, color-mix(in srgb, #9b1b2a 35%, var(--papel)), color-mix(in srgb, #2b1d12 25%, var(--papel))); }
+.rk-banner[data-banner="mundo_avesso"] { background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 35%, var(--papel)), var(--papel-fundo)); }
+.rk-banner[data-banner="mundo_rasgo"] { background: linear-gradient(135deg, color-mix(in srgb, #9b1b2a 35%, var(--papel)), color-mix(in srgb, #1b140d 25%, var(--papel))); }
 .rk-perfil-topo .rk-avatar { position: absolute; left: var(--espaco); bottom: 0; z-index: 2; width: 4.5rem; height: 4.5rem; background: var(--papel);
   box-shadow: 0 0 0 3px var(--papel), 0 0 0 5px var(--liga-cor, var(--filete)), 0 4px 10px rgb(0 0 0 / 25%); }
 .rk-perfil-nome p { margin: 0; }
@@ -336,7 +350,7 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-placas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); }
 .gravura .rk-placa {
   display: grid; gap: 0.1rem; justify-items: center; min-height: var(--toque); margin: 0; padding: 0.4rem; border: 1px solid var(--filete);
-  border-radius: var(--cartao-raio); background: var(--papel); color: var(--tinta); font: inherit; box-shadow: none; cursor: pointer;
+  border-radius: var(--raio); background: var(--papel); color: var(--tinta); font: inherit; box-shadow: none; cursor: pointer;
 }
 .rk-placa-nome { font-size: var(--fs-xs); color: var(--tinta-suave); }
 .rk-placa strong { font: 400 var(--fs-lg)/1 var(--titulo); }
@@ -378,7 +392,7 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo); }
 .gravura .rk-opcao {
   display: grid; gap: 0.15rem; align-content: center; min-height: var(--toque); margin: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--filete);
-  border-radius: var(--cartao-raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
+  border-radius: var(--raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
 }
 .gravura .rk-opcao[aria-pressed="true"] { border: 2px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 9%, var(--papel)); }
 .rk-opcao-nome { overflow-wrap: anywhere; line-height: 1.2; }
@@ -387,7 +401,7 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .gravura .rk-opcao-bloqueada { cursor: help; border-style: dashed; background: color-mix(in srgb, var(--tinta) 7%, var(--papel)); color: var(--tinta-suave); }
 .rk-opcao-bloqueada .rk-opcao-nome { filter: blur(0.6px); opacity: 0.7; }
 .rk-opcao-selo {
-  justify-self: start; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: var(--fs-xs); line-height: 1.4; white-space: nowrap;
+  justify-self: start; padding: 0.05rem 0.45rem; border-radius: var(--raio); font-size: var(--fs-xs); line-height: 1.4; white-space: nowrap;
   background: color-mix(in srgb, var(--tinta) 10%, var(--papel)); color: var(--tinta);
 }
 /* Foto de perfil */
@@ -398,8 +412,8 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .rk-foto-acoes > * { flex: 1 1 7.5rem; }
 .rk-foto-dica { color: var(--tinta-suave); font-size: var(--fs-xs); line-height: 1.3; }
 .gravura .rk-foto-enviar {
-  display: grid; place-items: center; min-height: var(--toque); padding: 0.3rem 0.8rem; border-radius: 999px; cursor: pointer;
-  border: 1px solid #8a5a08; background: linear-gradient(180deg, #ffd76a, #e8a81c); color: #2b1d12; font-weight: 700;
+  display: grid; place-items: center; min-height: var(--toque); padding: 0.3rem 0.8rem; border-radius: var(--raio); cursor: pointer;
+  border: 1px solid var(--carmim); background: var(--carmim); color: var(--carmim-tinta); font-weight: 700;
 }
 .rk-foto-enviar:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
 .gravura .rk-foto-acoes .botao-contorno { margin: 0; }
@@ -409,10 +423,10 @@ dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista)
 .gravura .rk-foto-opcao[aria-pressed="true"] { border-color: var(--carmim); }
 .rk-foto-opcao .rk-avatar { width: 2.75rem; height: 2.75rem; }
 .rk-recorte { display: grid; gap: 0.6rem; justify-items: center; }
-.rk-recorte-palco { position: relative; width: min(100%, 16rem); aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: var(--cartao-raio); overflow: hidden; }
+.rk-recorte-palco { position: relative; width: min(100%, 16rem); aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: var(--raio); overflow: hidden; }
 .rk-recorte-palco:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .rk-recorte-tela { display: block; width: 100%; height: 100%; }
-.rk-recorte-mascara { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / 55%); outline: 2px solid #ffd76a; pointer-events: none; }
+.rk-recorte-mascara { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / 55%); outline: 2px solid var(--fixo-osso); pointer-events: none; }
 .rk-recorte-rotulo { display: flex; align-items: center; gap: 0.6rem; width: min(100%, 16rem); font-size: var(--fs-sm); }
 .rk-recorte-rotulo input { flex: 1; }
 .rk-recorte-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-grupo); width: min(100%, 20rem); }

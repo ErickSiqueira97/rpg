@@ -396,7 +396,6 @@
     const mesaSec = mesa ? secao("Mesa", [
       a.participantes && itemMenu("Participantes", a.participantes),
       itemMenu("Iniciativa completa", () => (a.iniciativa ? a.iniciativa() : abrirIniciativa())),
-      a.info && itemMenu("Info da mesa", a.info),
     ]) : null;
     const sistema = secao("Sistema", [
       a.preferencias && itemMenu("Preferências", a.preferencias),

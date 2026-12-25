@@ -17,7 +17,7 @@ def test_tecnicas_mantem_a_coluna_dos_herois():
     assert sel + " { grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);" in BLOCO
     assert sel + " #personagens { display: grid; grid-template-columns: 1fr;" in BLOCO
     # Limpeza do herói (21/12): sem o filete vertical entre a lista e o painel; o respiro (padding-left) fica.
-    assert sel + " #hub { padding-left: 1.5rem; border-top: 0;" in BLOCO
+    assert sel + " #hub { padding-left: var(--espaco-largo); border-top: 0;" in BLOCO
     assert not re.search(r"#tela-herois[^{]*#hub \{[^}]*border-left: 1px", UX + (STATIC / "gravura.css").read_text(encoding="utf-8"))
 
 

@@ -21,7 +21,7 @@ def _botao(html: str, id_: str) -> str:
 
 def test_tokens_novos_do_sistema():
     ux = _ler("styles.css")  # a camada única de tokens (Fase 3, P)
-    for token in ("--botao-raio: 0.5rem", "--cartao-raio:", "--relevo-primario:", "--sombra-botao:", "--sombra-pressionado:",
+    for token in ("--raio: 8px", "--botao-raio: var(--raio)", "--cartao-raio: var(--raio)", "--relevo-primario:", "--sombra-botao:", "--sombra-pressionado:",
                   "--foco-jogo:", "--rank-e:", "--rank-d:", "--rank-c:", "--rank-b:", "--rank-a:", "--rank-s:"):
         assert token in ux, token
 
@@ -55,8 +55,12 @@ def test_botoes_da_auditoria_usam_o_sistema():
 def test_botoes_de_marca_com_o_mesmo_tamanho():
     html = _ler("index.html")
     assert html.count("botao-marca") >= 4
-    assert 'className: "botao-discord botao-marca "' in _ler("grupo.js")
+    # Cartão 146: o botão da call montado pelo grupo.js saiu; os Discords que ficam (login e saguão) são do HTML.
+    assert 'class="auth-grupo-flutuante auth-grupo-discord botao-marca"' in html
+    assert 'class="saguao-discord botao-marca"' in html
+    assert "botao-discord" not in _ler("grupo.js")
     ux = _ler("ux.css")
+    assert ".botao-marca:is(.auth-grupo-discord, .saguao-discord)" in ux
     bloco = ux.split(":is(body, #_ #_ #_) .botao-marca {", 1)[1].split("}", 1)[0]
     assert "min-height: var(--botao-altura)" in bloco and "border-radius: var(--botao-raio)" in bloco
 

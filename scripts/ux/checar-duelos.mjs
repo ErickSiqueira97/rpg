@@ -1,14 +1,16 @@
-// Reteste do staging e53992b (10/12/2026), prompt 02: Duelos sem vão no computador e Treino lado a lado no celular.
-//   1. computador (1440×900 e 1920×1080): Desafiar, Ranqueada e Treino numa grade de 3 colunas, na ordem do HTML
-//      (leitura e Tab da esquerda para a direita), sem cartão sozinho numa linha; Duelos cabe em até 1,15 tela;
-//   2. celular (360×740 e 390×844, modo Treino): "Treinar" e "Arena" lado a lado, cada um com pelo menos 44 px de
-//      altura; a diferença é uma linha curta ("Nenhum dá XP", desde o PR #267: os dois só simulam a luta) com um "?"
-//      que abre o texto inteiro, e os dois botões continuam descritos por ele (aria-describedby);
-//   3. nenhum tamanho rola na horizontal;
-//   4. (polimento, reteste 14c5fb7) no computador cada cartão tem a altura do próprio conteúdo, sem vão interno;
-//   5. (banners de 21/12, fase-duelos-banners) cada modo mostra a SUA pintura no topo do próprio cartão: carregada,
-//      versão leve (-768), 3:1, encostada nas bordas do cartão, sem borda própria (regra 10) e com alt; no celular
-//      a captura sai por modo (duelos-<largura>-<modo>.png), também em 360×640, 412×892 e 1366×768.
+// Duelos em cartões de modo (21/12/2026, ordem do Erick): a aba segue o padrão das missões — grade de cartões
+// com a pintura de cada modo; apertou, o cartão abre com animação e mostra o formulário inteiro.
+//   1. a aba abre com os três cartões FECHADOS (Desafiar, Ranqueada, Treino), cada um com a sua pintura do #365
+//      (versão leve -768, alt descritivo, encostada nas bordas do cartão, sem borda própria) e o resumo na cara:
+//      a Ranqueada mostra o posto/o que falta; o Treino, a configuração atual (que acompanha os chips);
+//   2. sanfona: abrir um cartão fecha o que estava aberto; tocar no aberto fecha; o formulário aberto é o de
+//      sempre, inteiro (Desafiar: nome + personagem + recentes; Ranqueada: placa + entrar na fila + painel;
+//      Treino: nível/dificuldade/oponente + Treinar e Arena lado a lado, 44 px, com a diferença no "?");
+//   3. alturas da aba fechada (a tela que sobra para os outros modos): 360×640 ≤ 1,45 tela (antes: 1,44 com o
+//      formulário do Amistoso sempre aberto), 412×892 ≤ 1,10 (antes: 1,05), 1366×768 ≤ 1,05 (antes: 1,33) e
+//      1440×900 ≤ 1,15 (a meta do PR #118); no computador, os cartões fechados dividem a primeira linha na
+//      ordem do HTML e o aberto ocupa a largura inteira;
+//   4. nenhum tamanho rola na horizontal, fechado ou aberto.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   playwright fora do repositório, como no CI:  npm install --no-save --prefix /tmp/pw playwright
 //   NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelos.mjs [pasta-de-capturas]   (CHROME= opcional)
@@ -33,33 +35,52 @@ await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arque
 await api("/api/eu/preferencias", { dicasPuladas: true, dicasPrimeiroTurnoVistas: true }, token);
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
-const BANNERS = { "#desafio-form": "duelo-amistoso", "#ranqueada": "duelo-ranqueada", "#treino": "duelo-treino" };
-const MODOS = { amistoso: "#desafio-form", ranqueada: "#ranqueada", treino: "#treino" };
-// A pintura do cartão: primeiro filho, carregada, a leve de 768, 3:1, da largura do cartão (sem a borda), sem borda.
-async function conferirBanner(p, tam, cartao) {
-  // loading="lazy": a pintura só baixa perto da tela; espera ela aparecer e carregar (ou desiste em 8 s e falha abaixo).
-  await p.waitForFunction((sel) => document.querySelector(sel + " > img.duelo-capa")?.checkVisibility(), cartao, { timeout: 8000 }).catch(() => {});
-  await p.evaluate((sel) => document.querySelector(sel + " > img.duelo-capa")?.scrollIntoView({ block: "center" }), cartao);
-  await p.waitForFunction((sel) => document.querySelector(sel + " > img.duelo-capa")?.naturalWidth > 0, cartao, { timeout: 8000 }).catch(() => {});
-  await p.evaluate(() => window.scrollTo(0, 0));
+const MODOS = { amistoso: "duelo-amistoso", ranqueada: "duelo-ranqueada", treino: "duelo-treino" };
+const TETOS = { "360×640": 1.45, "412×892": 1.10, "1366×768": 1.05, "1440×900": 1.15 };
+
+// A pintura do cartão fechado: dentro do botão do cartão, carregada, a leve de 768, encostada no topo e nas
+// laterais do cartão, sem borda própria; 3:1 no computador, faixa central de 4,5:1 no celular.
+async function conferirBanner(p, tam, modo, slug, celular) {
+  const cartao = `#duelos .duelo-modo[data-modo="${modo}"]`;
+  await p.waitForFunction((sel) => document.querySelector(sel + " .duelo-capa")?.naturalWidth > 0, cartao, { timeout: 8000 }).catch(() => {});
   const r = await p.evaluate((sel) => {
-    const c = document.querySelector(sel), img = c?.querySelector(":scope > img.duelo-capa");
-    if (!img || !img.checkVisibility()) return null;
+    const c = document.querySelector(sel), img = c?.querySelector(".duelo-capa");
+    if (!img) return null;
     const ri = img.getBoundingClientRect(), rc = c.getBoundingClientRect(), cs = getComputedStyle(img), cc = getComputedStyle(c);
     const bordaCartao = parseFloat(cc.borderLeftWidth) + parseFloat(cc.borderRightWidth);
-    return { primeiro: c.firstElementChild === img, src: img.currentSrc, natural: img.naturalWidth, alt: img.alt.trim(),
-      razao: ri.width / ri.height, largura: ri.width, interna: rc.width - bordaCartao, topo: ri.top - rc.top - parseFloat(cc.borderTopWidth),
+    return { src: img.currentSrc, natural: img.naturalWidth, alt: img.alt.trim(),
+      razao: ri.width / ri.height, largura: ri.width, interna: rc.width - bordaCartao,
+      topo: ri.top - rc.top - parseFloat(cc.borderTopWidth),
       borda: ["Top", "Right", "Bottom", "Left"].some((l) => parseFloat(cs[`border${l}Width`]) > 0) };
   }, cartao);
-  const slug = BANNERS[cartao];
-  ok(r && r.primeiro && r.natural === 768 && r.src.includes(`/static/art/banners/${slug}-768.webp`),
-    `${tam} ${cartao} abre com a pintura ${slug}-768 carregada (${r ? r.src.split("/").pop() + ", " + r.natural + "px" : "sem pintura visível"})`);
-  ok(r && Math.abs(r.razao - 3) < 0.05 && Math.abs(r.largura - r.interna) < 1.5 && Math.abs(r.topo) < 1.5 && !r.borda,
-    `${tam} ${cartao} pintura 3:1 encostada nas bordas do cartão e sem borda própria (${r ? r.razao.toFixed(2) + ", " + Math.round(r.largura) + "/" + Math.round(r.interna) + "px, topo " + r.topo.toFixed(1) : "-"})`);
-  ok(r && r.alt.length >= 30, `${tam} ${cartao} pintura com alt descritivo ("${r?.alt.slice(0, 40)}…")`);
+  ok(r && r.natural === 768 && r.src.includes(`/static/art/banners/${slug}-768.webp`),
+    `${tam} ${modo}: pintura ${slug}-768 carregada no cartão (${r ? r.src.split("/").pop() : "sem pintura"})`);
+  const razao = celular ? 4.5 : 3;
+  ok(r && Math.abs(r.razao - razao) < 0.08 && Math.abs(r.largura - r.interna) < 1.5 && Math.abs(r.topo) < 1.5 && !r.borda,
+    `${tam} ${modo}: pintura ${celular ? "4,5:1 recortada" : "3:1"} encostada nas bordas do cartão e sem borda própria (${r ? r.razao.toFixed(2) : "-"})`);
+  ok(r && r.alt.length >= 30, `${tam} ${modo}: pintura com alt descritivo`);
 }
 
-for (const [w, h] of [[360, 640], [360, 740], [390, 844], [412, 892], [1366, 768], [1440, 900], [1920, 1080]]) {
+const estado = (p) => p.evaluate(() => {
+  const cartoes = [...document.querySelectorAll("#duelos .duelo-modo")].map((c) => ({
+    modo: c.dataset.modo, aberto: c.dataset.dueloAberto === "true",
+    oculto: c.querySelector(".duelo-modo-corpo").hidden,
+    x: Math.round(c.getBoundingClientRect().left), y: Math.round(c.getBoundingClientRect().top + scrollY),
+    largura: Math.round(c.getBoundingClientRect().width),
+    resumo: (c.querySelector(".duelo-modo-resumo")?.textContent || "").trim(),
+  }));
+  return { cartoes, telas: document.documentElement.scrollHeight / innerHeight, sw: document.documentElement.scrollWidth };
+});
+// Select de personagem com um herói só some e vira a frase "Com <herói>" (selecaoUnica): um dos dois à vista.
+const personagemVisivel = (p, sel) => p.evaluate((s) => {
+  const e = document.querySelector(s);
+  if (!e) return false;
+  if (e.checkVisibility()) return true;
+  const frase = e.nextElementSibling;
+  return Boolean(frase?.classList.contains("selecao-unica") && frase.checkVisibility());
+}, sel);
+
+for (const [w, h] of [[360, 640], [412, 892], [1366, 768], [1440, 900]]) {
   const tam = `${w}×${h}`;
   const celular = w < 768;
   const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: celular, hasTouch: celular });
@@ -70,69 +91,73 @@ for (const [w, h] of [[360, 640], [360, 740], [390, 844], [412, 892], [1366, 768
   await p.waitForSelector("#tela-tab-duelos", { state: "attached" });
   await p.waitForTimeout(1000);
   await p.evaluate(() => document.querySelector("#tela-tab-duelos").click());
-  await p.waitForTimeout(1000);
-  if (celular) {
-    // Um modo por vez pelo seletor: cada um com a própria pintura, e só ela à vista.
-    for (const [modo, cartao] of Object.entries(MODOS)) {
-      await p.evaluate((m) => document.querySelector(`#duelos-modo-${m}`).click(), modo);
-      await p.waitForTimeout(400);
-      await conferirBanner(p, tam, cartao);
-      const visiveis = await p.evaluate(() => [...document.querySelectorAll("#duelos img.duelo-capa")].filter((i) => i.checkVisibility()).length);
-      ok(visiveis === 1, `${tam} modo ${modo}: só a pintura dele à vista (${visiveis})`);
-      await p.screenshot({ path: `${out}/duelos-${w}x${h}-${modo}.png`, fullPage: false });
-    }
-  } else {
-    for (const cartao of Object.keys(BANNERS)) await conferirBanner(p, tam, cartao);
+  await p.waitForFunction(() => document.querySelector(".duelo-modo")?.getBoundingClientRect().height > 50, null, { timeout: 15000 });
+  await p.waitForTimeout(800);
+
+  let e = await estado(p);
+  ok(e.cartoes.length === 3 && e.cartoes.every((c) => !c.aberto && c.oculto), `${tam} abre com os três cartões de modo fechados`);
+  ok(e.sw <= w, `${tam} Duelos fechado sem rolagem horizontal (${e.sw}px)`);
+  ok(e.telas <= TETOS[tam], `${tam} Duelos fechado cabe em até ${String(TETOS[tam]).replace(".", ",")} tela (${e.telas.toFixed(2)})`);
+  for (const [modo, slug] of Object.entries(MODOS)) await conferirBanner(p, tam, modo, slug, celular);
+  const ranq = e.cartoes.find((c) => c.modo === "ranqueada");
+  const treino0 = e.cartoes.find((c) => c.modo === "treino");
+  ok(ranq.resumo.length > 0, `${tam} resumo da Ranqueada na cara do cartão: "${ranq.resumo}"`);
+  ok(/Nível 5/.test(treino0.resumo) && /Padrão/.test(treino0.resumo) && /Espelho/.test(treino0.resumo),
+    `${tam} resumo do Treino na cara do cartão: "${treino0.resumo}"`);
+  if (!celular) {
+    const [a, r, t] = e.cartoes;
+    ok(Math.abs(a.y - r.y) < 2 && Math.abs(r.y - t.y) < 2 && a.x < r.x && r.x < t.x,
+      `${tam} cartões fechados dividem a primeira linha, na ordem Desafiar, Ranqueada, Treino`);
   }
+  await p.screenshot({ path: `${out}/duelos-${w}x${h}-fechado.png`, fullPage: false });
+
+  // Treino abre: formulário inteiro, Treinar e Arena lado a lado com 44 px, a diferença no "?".
+  await p.evaluate(() => document.querySelector("#duelo-modo-treino").click());
+  await p.waitForTimeout(700);
+  e = await estado(p);
+  const t1 = e.cartoes.find((c) => c.modo === "treino");
+  ok(t1.aberto && !t1.oculto && e.cartoes.filter((c) => c.aberto).length === 1, `${tam} apertou, o Treino abriu (um só aberto)`);
+  if (!celular) ok(t1.largura > w * 0.8, `${tam} o cartão aberto ocupa a largura (${t1.largura}px de ${w})`);
   const m = await p.evaluate(() => {
-    const caixa = (s) => { const e = document.querySelector(s); if (!e || !e.checkVisibility()) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height }; };
+    const caixa = (s) => { const el = document.querySelector(s); if (!el || !el.checkVisibility()) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
     const regra = document.querySelector("#treino .treino-regra");
-    const desc = ["#treinar", "#arena"].map((s) => document.querySelector(s)?.getAttribute("aria-describedby"));
-    return {
-      sw: document.documentElement.scrollWidth, telas: document.documentElement.scrollHeight / innerHeight,
-      desafio: caixa("#desafio-form"), ranq: caixa("#ranqueada"), treino: caixa("#treino"),
-      treinar: caixa("#treinar"), arena: caixa("#arena"),
+    return { treinar: caixa("#treinar"), arena: caixa("#arena"),
       resumo: regra?.querySelector("summary")?.textContent.replace(/\s+/g, " ").trim() || "",
-      regraAlta: regra?.querySelector("summary")?.getBoundingClientRect().height || 0,
       dentro: !!regra && regra.contains(document.querySelector("#treino-diferenca")),
-      texto: document.querySelector("#treino-diferenca")?.textContent || "", desc,
-    };
+      texto: document.querySelector("#treino-diferenca")?.textContent || "",
+      desc: ["#treinar", "#arena"].map((s) => document.querySelector(s)?.getAttribute("aria-describedby")) };
   });
-  ok(m.sw <= w, `${tam} Duelos sem rolagem horizontal (${m.sw}px)`);
-  if (celular) {
-    const lado = m.treinar && m.arena && Math.abs(m.treinar.y - m.arena.y) < 2 && m.arena.x >= m.treinar.x + m.treinar.w;
-    ok(lado, `${tam} Treinar e Arena lado a lado`);
-    ok(m.treinar && m.arena && m.treinar.h >= 44 && m.arena.h >= 44, `${tam} Treinar e Arena com 44 px ou mais (${m.treinar?.h}/${m.arena?.h})`);
-    ok(/^Nenhum dá XP/.test(m.resumo) && m.regraAlta <= 48, `${tam} a diferença numa linha curta: "${m.resumo}"`);
-    // O "?" abre o texto inteiro.
-    await p.evaluate(() => document.querySelector("#treino .treino-regra > summary")?.click());
-    await p.waitForTimeout(200);
-    const aberto = await p.evaluate(() => !!document.querySelector("#treino .treino-regra[open] #treino-diferenca")?.checkVisibility());
-    ok(aberto, `${tam} o "?" abre o texto inteiro da diferença`);
-  } else {
-    const [d, r, t] = [m.desafio, m.ranq, m.treino];
-    const linha = d && r && t && Math.abs(d.y - r.y) < 2 && Math.abs(r.y - t.y) < 2 && d.x < r.x && r.x < t.x;
-    ok(linha, `${tam} Desafiar, Ranqueada e Treino em 3 colunas, nessa ordem`);
-    // A meta de 1,15 tela é a do PR #118, medida em 1440 e 1920. Em 1366×768 o Duelos já tinha 1,14 tela sem
-    // arte; com as pinturas dos modos (fase-duelos-banners) mede 1,33: o teto aqui é esse número, para só cair.
-    const teto = w < 1440 ? 1.35 : 1.15;
-    ok(m.telas <= teto, `${tam} Duelos cabe em até ${String(teto).replace(".", ",")} tela (${m.telas.toFixed(2)})`);
-    // Polimento (reteste 14c5fb7): nenhum cartão esticado com vão por dentro ("Desafiar" tinha ~45% vazio).
-    const vazios = await p.evaluate(() => ["#desafio-form", "#ranqueada", "#treino"].map((sel) => {
-      // Maior faixa vertical sem nada dentro do cartão (entre dois blocos ou no fim), em fração da altura dele.
-      const c = document.querySelector(sel), rc = c.getBoundingClientRect(), cs = getComputedStyle(c);
-      const caixas = [...c.querySelectorAll("img, h3, h4, p, label, input, select, button, table, li, summary, span, strong")]
-        .filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0)
-        .map((r) => [r.top, r.bottom]).sort((a, b) => a[0] - b[0]);
-      let fim = rc.top + parseFloat(cs.paddingTop), maior = 0;
-      for (const [t, b] of caixas) { maior = Math.max(maior, t - fim); fim = Math.max(fim, b); }
-      maior = Math.max(maior, rc.bottom - parseFloat(cs.paddingBottom) - fim);
-      return maior / rc.height;
-    }));
-    ok(vazios.every((v) => v <= 0.15), `${tam} cartões com a altura do conteúdo (vão interno: ${vazios.map((v) => Math.round(v * 100) + "%").join(", ")}; meta ≤ 15%)`);
-  }
-  ok(m.dentro && /Treino/.test(m.texto) && /Arena/.test(m.texto) && /Nenhum dá XP/.test(m.texto) && m.desc.every((x) => x === "treino-diferenca"),
-    `${tam} o texto inteiro fica no "?" e descreve os dois botões`);
+  const lado = m.treinar && m.arena && Math.abs(m.treinar.y - m.arena.y) < 2 && m.arena.x >= m.treinar.x + m.treinar.w;
+  ok(lado, `${tam} Treinar e Arena lado a lado no cartão aberto`);
+  ok(m.treinar && m.arena && m.treinar.h >= 44 && m.arena.h >= 44, `${tam} Treinar e Arena com 44 px ou mais (${m.treinar?.h}/${m.arena?.h})`);
+  ok(/^Nenhum dá XP/.test(m.resumo), `${tam} a diferença numa linha curta: "${m.resumo}"`);
+  ok(m.dentro && /Treino/.test(m.texto) && /Arena/.test(m.texto) && m.desc.every((x) => x === "treino-diferenca"),
+    `${tam} o texto inteiro da diferença fica no "?" e descreve os dois botões`);
+  // O resumo do cartão acompanha a configuração: trocar o nível pelos chips muda a cara do cartão.
+  await p.evaluate(() => [...document.querySelectorAll("#treino .chips-escolha button")].find((x) => x.dataset.valor === "11")?.click());
+  await p.waitForTimeout(300);
+  e = await estado(p);
+  ok(/Nível 11/.test(e.cartoes.find((c) => c.modo === "treino").resumo), `${tam} resumo do Treino acompanha a troca de nível`);
+  await p.screenshot({ path: `${out}/duelos-${w}x${h}-treino.png`, fullPage: false });
+
+  // Sanfona: abrir a Ranqueada fecha o Treino; o formulário dela é o de sempre.
+  await p.evaluate(() => document.querySelector("#duelo-modo-ranqueada").click());
+  await p.waitForTimeout(700);
+  e = await estado(p);
+  ok(e.cartoes.filter((c) => c.aberto).length === 1 && e.cartoes.find((c) => c.modo === "ranqueada").aberto
+    && e.cartoes.find((c) => c.modo === "treino").oculto, `${tam} sanfona: abrir a Ranqueada fechou o Treino`);
+  const ranqVis = await p.evaluate(() => ["#ranqueada-resumo", "#ranqueada-entrar", "#ranqueada-painel"].every((s) => document.querySelector(s)?.checkVisibility()));
+  ok(ranqVis && await personagemVisivel(p, "#ranqueada-personagem"), `${tam} formulário da Ranqueada inteiro no cartão aberto`);
+  // Tocar no aberto fecha; o Desafiar abre com o formulário dele.
+  await p.evaluate(() => document.querySelector("#duelo-modo-ranqueada").click());
+  await p.waitForTimeout(700);
+  e = await estado(p);
+  ok(e.cartoes.every((c) => !c.aberto && c.oculto), `${tam} tocar no cartão aberto fecha`);
+  await p.evaluate(() => document.querySelector("#duelo-modo-amistoso").click());
+  await p.waitForTimeout(700);
+  const desafioVis = await p.evaluate(() => ["#desafio-nome", "#desafio-form button[type=submit]", "#desafio-recentes-lista"].every((s) => document.querySelector(s)?.checkVisibility()));
+  ok(desafioVis && await personagemVisivel(p, "#desafio-personagem"), `${tam} formulário do Desafiar inteiro no cartão aberto`);
+  ok(e.sw <= w && (await estado(p)).sw <= w, `${tam} sem rolagem horizontal com cartão aberto`);
   await p.screenshot({ path: `${out}/duelos-${w}x${h}.png`, fullPage: true });
   await ctx.close();
 }

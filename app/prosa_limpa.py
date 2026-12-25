@@ -1,4 +1,4 @@
-"""A prosa narrada sem "cara de IA" (auditoria de UX de 23/12, A03 e A04).
+"""A prosa narrada sem "cara de IA" (auditoria de UX de 23/12, A03 e A04; jargão do motor, reteste do Bambu de 24/12).
 
 O narrador às vezes fecha a cena com a escolha entre parênteses e em minúsculas ("(proteger tico ou contar a odete)")
 ou enfeita a prosa com emoji. Os dois são texto de máquina: as opções já vivem nos botões e o jogo não usa emoji
@@ -84,6 +84,30 @@ def rotulos_da_escolha(world: dict | None) -> list[str]:
     return [str(o.get("rotulo") or "") for o in (escolha or {}).get("opcoes") or []]
 
 
+# A máquina por trás da cena (reteste do Bambu, 24/12): o narrador repete o vocabulário do roteiro e do prompt
+# ("Resultado do motor: Rank E", "o rank concedido pelo motor", "o servidor confirma"). Nenhuma frase da ficção
+# precisa dessas palavras; a frase que as diz é bastidor e sai inteira.
+JARGAO_DO_MOTOR = re.compile(r"\b(?:motor|motores|servidor|servidores)\b|RESULTADO_TRAVADO", re.IGNORECASE)
+_FIM_DE_FRASE = re.compile(r"(?<=[.!?…])\s+")
+
+
+def sem_jargao_do_motor(texto: str) -> str:
+    """A prosa sem as frases que falam do motor ou do servidor. Parágrafo que era só bastidor some sem deixar buraco."""
+    if not texto or not JARGAO_DO_MOTOR.search(texto):
+        return texto or ""
+    paragrafos = []
+    for paragrafo in re.split(r"\n[ \t]*\n", texto):
+        linhas = []
+        for linha in paragrafo.split("\n"):
+            frases = [f for f in _FIM_DE_FRASE.split(linha.strip()) if f and not JARGAO_DO_MOTOR.search(f)]
+            if frases:
+                linhas.append(" ".join(frases))
+        if linhas:
+            paragrafos.append("\n".join(linhas))
+    return "\n\n".join(paragrafos)
+
+
 def limpar_prosa(texto: str, world: dict | None = None) -> str:
-    """A prosa do narrador pronta para a tela: sem emoji e sem o menu da escolha entre parênteses."""
-    return sem_parentese_de_escolha(sem_emoji(texto), rotulos_da_escolha(world))
+    """A prosa do narrador pronta para a tela: sem emoji, sem o menu da escolha entre parênteses e sem frase de
+    bastidor (motor, servidor)."""
+    return sem_parentese_de_escolha(sem_jargao_do_motor(sem_emoji(texto)), rotulos_da_escolha(world))
