@@ -89,7 +89,7 @@
 .mesa-jogo [hidden] { display: none !important; }
 .mesa-jogo .mesa-faixa + .mesa-dados { margin-top: var(--espaco-minimo); }
 /* Fim da cena: a barra, a faixa e a mesa saem; o cartão fica só com a lista. */
-.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto); }
+.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--tinta-suave); }
 .mesa-jogo-controles { display: flex; gap: var(--espaco-grupo); flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
 :is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar {
@@ -114,7 +114,7 @@
   50% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 5px rgba(207, 169, 74, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--ouro); outline-offset: 2px; }
+  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--carmim); outline-offset: 2px; }
 }
 .mesa-jogo:focus { outline: none; }
 .mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: var(--sepia); }
@@ -126,7 +126,7 @@
 .mesa-jogo-barra { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco-compacto); margin: var(--espaco-compacto) 0 0; flex-wrap: nowrap; }
 .mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .mesa-jogo-ritmo-opcao + .mesa-jogo-ritmo-opcao { border-left-width: 0 !important; }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--ouro-texto); border-color: var(--ouro); box-shadow: inset 0 -3px 0 var(--ouro); }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--carmim); border-color: var(--carmim); box-shadow: inset 0 -3px 0 var(--carmim); }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) {
   /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
   font: 600 var(--fs-xs)/1 var(--texto);
@@ -252,7 +252,7 @@
   margin: 0; min-height: 2.75rem; padding: 0 var(--espaco-grupo); background: transparent; border: 0; border-bottom: 1px solid transparent;
   border-radius: 0; color: var(--sepia); font: 600 var(--fs-xs)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; cursor: pointer;
 }
-.barra-superior .botao-loja::before { content: "◆ "; color: var(--ouro); }
+.barra-superior .botao-loja::before { content: "◆ "; color: var(--sepia); }
 .barra-superior .botao-loja:hover { border-bottom-color: var(--filete); }
 dialog.loja { width: min(52rem, calc(100vw - 1rem)); height: min(44rem, calc(100dvh - 1rem)); padding: 0; display: none; flex-direction: column; overflow: hidden; }
 /* O fundo é da própria Loja, declarado pelo id: ela não pega o fundo emprestado do dialog.perfil (gravura.css) —
@@ -271,8 +271,8 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .loja-filtros .loja-filtro[aria-pressed="true"] { border-color: var(--carmim); color: var(--carmim); font-weight: 600; box-shadow: inset 0 -2px 0 var(--carmim); }
 .loja-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--espaco); }
 .loja-cartao { display: flex; flex-direction: column; gap: var(--espaco-compacto); padding: var(--espaco); border: 1px solid var(--filete); min-width: 0; }
-.loja-cartao[data-em-uso="true"] { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro); }
-.loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro); }
+.loja-cartao[data-em-uso="true"] { border-color: var(--carmim); box-shadow: 0 0 0 1px var(--carmim); }
+.loja-cartao-selo { align-self: flex-start; font: 600 var(--fs-xs)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta); }
 .loja-cartao-nome { margin: 0; font: 600 var(--fs-lg)/1.25 var(--texto); overflow-wrap: anywhere; }
 .loja-cartao-desc { margin: 0; flex: 1; font-size: var(--fs-sm); color: var(--sepia); }
 .loja-cartao-peso { margin: 0; font-size: var(--fs-xs); letter-spacing: 0.02em; color: var(--sepia); font-style: italic; }
