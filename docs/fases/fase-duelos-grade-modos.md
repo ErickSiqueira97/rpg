@@ -74,3 +74,32 @@ No computador e no 412×892 a aba inteira — cartões + "Seus duelos" — cabe 
   `duelos.js ?v=37` (o duelos.js não tinha bump no PR original; entra porque o conteúdo muda).
 - Re-verificação: 53 testes de Duelos/guardas (incl. `test_fase41_aventuras`) + 813 da vizinhança que lê
   esses estáticos, verdes; ruff limpo; `scripts/catraca.py` exit 0. O veredito completo é o CI do head novo.
+
+## Rebase sobre a main 2fc60aa8 (cura do #385, 25/12)
+
+- A main avançou o fecho anti-IA inteiro (F3, Dourado, #539, #541) e o PR voltou a ficar `dirty`.
+  Rebase dos 5 commits da frente sobre `2fc60aa8`, no worktree próprio `rpg-385-rebase`; o merge
+  commit que a branch carregava caiu fora, como manda o rebase.
+- Conflitos: `gravura.css` (o bloco `.duelo-cartao` tokenizado pela F3 × o bloco novo `.duelo-modo`;
+  e a media query antiga dos formulários × a remoção da regra `.perfil-btn` na main), `ux.css`
+  (a linha do carrossel tokenizada × o bloco novo do corpo do cartão; o bloco L4 do seletor de modos
+  sai, substituído pela grade), `checar-duelos.mjs` (cabeçalho: fica o texto da grade, com o
+  `CADASTRO_MAX_POR_IP=100` da main) e os pins das páginas. Régua de resolução: forma da main pós-F3
+  (tokens `--espaco-*`, `color-mix`, `--toque`) + a mudança semântica da frente intacta. A regra
+  `.duelo-cartao > .duelo-capa` sai (a pintura mora no botão do cartão de modo, como a frente fez) e a
+  media query antiga `1fr 1fr` da `.duelos-acoes` sai (as media queries da grade, no `ux.css`, a
+  substituem).
+- Os blocos novos da frente nasceram antes da F3 e traziam espaços crus; na resolução eles entraram
+  já tokenizados, na régua da F3 (valor exato num passo da escala ou a ≤1,6px dele migra pro token):
+  0,95→`--espaco-amplo`, 1,1→`--espaco-amplo`, 0,7→`--espaco`, 0,8→`--espaco`, 0,25→`--espaco-minimo`,
+  1,6→`--espaco-largo`, 0,45→`--espaco-grupo`, 0,6→`--espaco-grupo`. Desvio máximo 1,6px, dentro da
+  régua; nenhum comportamento muda.
+- **Raio do token**: o cartão de modo tinha só a borda e nenhum raio — o padrão das missões
+  (`.carta-carrossel`) usa `border-radius: var(--cartao-raio)` com `overflow: hidden` pra pintura
+  encostada. O `.duelo-modo` ganhou os dois, no mesmo token.
+- Pins: fica o maior por arquivo — `gravura.css ?v=124` e `ux.css ?v=27` (os da main; os 115/16 da
+  frente ficaram pra trás) e `duelos.js ?v=37` (o da frente, maior que os 36 da main — é o único
+  resíduo do commit de pins). O servidor reescreve `?v=` pelo conteúdo no deploy; é só convenção.
+- **Ajuste do checador**: o `checar-duelos.mjs` ainda lia `c.dataset.aberto`, mas o `duelos.js` grava
+  `dataset.dueloAberto` desde a renomeação — o checador lia sempre "fechado" e a sanfona passava sem
+  prova. Corrigido pra `c.dataset.dueloAberto` neste commit.

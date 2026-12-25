@@ -63,7 +63,7 @@ async function conferirBanner(p, tam, modo, slug, celular) {
 
 const estado = (p) => p.evaluate(() => {
   const cartoes = [...document.querySelectorAll("#duelos .duelo-modo")].map((c) => ({
-    modo: c.dataset.modo, aberto: c.dataset.aberto === "true",
+    modo: c.dataset.modo, aberto: c.dataset.dueloAberto === "true",
     oculto: c.querySelector(".duelo-modo-corpo").hidden,
     x: Math.round(c.getBoundingClientRect().left), y: Math.round(c.getBoundingClientRect().top + scrollY),
     largura: Math.round(c.getBoundingClientRect().width),
