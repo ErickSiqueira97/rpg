@@ -17,9 +17,9 @@ conflito `>>>>>>> caju/migracao-roxos-mesa` e a linha duplicada que a main trazi
 
 ## Checkpoint
 
-- [ ] 1. Montagem da partida fora (`grupo.js`, `index.html`, `gravura.css`)
-- [ ] 2. "Info da mesa" fora (`grupo.js` `infoMesa` + `info:`, `hud-missao.js`)
-- [ ] 3. `botaoDiscord` e o CSS `.botao-discord*` / `.grupo-discord` órfãos fora
-- [ ] 4. Testes e checador da régua velha atualizados para a régua nova
+- [x] 1. Montagem da partida fora (`grupo.js`, `index.html`, `gravura.css`) (ce5efcf1)
+- [x] 2. "Info da mesa" fora (`grupo.js` `infoMesa` + `info:`, `hud-missao.js`) (1e804a72)
+- [x] 3. `botaoDiscord` e o CSS `.botao-discord*` / `.grupo-discord` órfãos fora (390b6d21)
+- [x] 4. Testes e checador da régua velha atualizados para a régua nova (ce5efcf1, 1e804a72, 390b6d21, 8e3841a7)
 - [ ] 5. Verificação: testes focados, ruff, catraca, peso do front, stylelint
 - [ ] 6. Prova nas 3 telas (partida anfitrião/convidado, saguão, login) + relatório
