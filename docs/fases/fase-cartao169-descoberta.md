@@ -11,7 +11,8 @@ Relatório completo: `cartao169-resultado.md` (fora do repositório); prints em 
 - [x] Item 2: as 6 abas do celular com nome (a Loja/T09 deixa de ser só ícone). T08, T16 fora da missão e T19 não
   existem neste build: nenhuma entrada criada (ver abaixo).
 - [x] Prints antes/depois (360×640, 412×892, 1366×768).
-- [x] Gates: ruff, catraca, JS 385/385, trava do Padrão (ux.css 0 → 0), testes novos. Vizinhança: ver relatório.
+- [x] Gates: ruff, catraca, JS 385/385, trava do Padrão (ux.css 0 → 0), testes novos, vizinhança pytest (48
+  arquivos) 1126/1126.
 - [ ] Publicação (push/PR) e reteste jogado do trio pós-merge: fora desta cadeira.
 
 ## Item 1 — menu da conta
@@ -47,8 +48,11 @@ partida `concluida`; `falhou` virava "Em andamento" com Continuar. O progresso d
 do perfil brutal só marcava `morto`, sem status.
 
 Correção: `objective_status()` em `app/engine/world.py` (derrota/morte = `falhou`); `list_sagas` manda
-`objetivoStatus` normalizado e `encerrada`; progresso, campanhas e a lista leem `encerrada`; o selo diz "Derrota",
+`objetivoStatus` normalizado e `encerrada`; progresso e campanhas leem `encerrada`. Na lista, a partida solo fecha
+se o status é de fim (`concluida`, `falhou`, `abandonada`) ou se o servidor diz `encerrada`: qualquer um dos dois
+basta, porque o checador de Aventuras do CI simula a concluída trocando só o status. O selo diz "Derrota",
 o botão vira "Rever" e a aventura volta a "Para jogar" (a derrota não conta como feita, como já era na mesa).
+`tests/test_fase41_aventuras.py` fixava a linha com o defeito (aberta = não concluída) e agora confere a regra nova.
 
 Testes: `tests/test_cartao169_derrota_fecha.py`, `tests/js/aventura-derrota.test.mjs` (falham sem a correção),
 `tests/test_cartao169_descoberta.py` (itens 1 e 2).
