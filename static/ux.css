@@ -628,7 +628,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 #lobby .pendencias .pendencia-continuar p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lobby .pendencia-continuar .continuar-barra { max-width: 18rem; }
 #lobby .pendencia-continuar .continuar-barra > span { display: block; height: 100%; background: var(--ouro); }
-#lobby .pendencias .pendencia-continuar .botao-selo { flex: none; min-height: var(--toque-fino); padding: 0 1.6rem; font-size: var(--fs-lg); }
+#lobby .pendencias .pendencia-continuar .botao-selo { flex: none; min-height: var(--toque-fino); padding: 0 var(--espaco-largo); font-size: var(--fs-lg); }
 @media (max-width: 40rem) {
   #lobby .pendencias .pendencia-continuar { padding: var(--espaco-grupo) var(--espaco); gap: var(--espaco-grupo); }
   #lobby .pendencias .pendencia-continuar .botao-selo { padding: 0 var(--espaco-amplo); font-size: var(--fs-md); }
@@ -1333,7 +1333,7 @@ body > .barra-superior .aparencia > summary::before {
   #lobby .carrossel-seta { top: auto; bottom: 0; box-shadow: none; }
   #lobby .carrossel-anterior { left: 0; }
   #lobby .carrossel-proxima { right: 0; }
-  #lobby .carrossel-bolinhas { min-height: var(--toque); margin-top: var(--espaco-minimo); padding-inline: calc(var(--toque) + 0.25rem); }
+  #lobby .carrossel-bolinhas { min-height: var(--toque); margin-top: var(--espaco-minimo); padding-inline: calc(var(--toque) + var(--espaco-minimo)); }
 }
 @media (min-width: 48rem) {
   #lobby .carrossel-seta { top: 50%; transform: translateY(-50%); }
@@ -1631,7 +1631,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] { color: var(--carmim); }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-rotulo { font-weight: 600; }
   #lobby .lobby-abas .lobby-aba-icone {
-    box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: 0.25rem 1rem; border-radius: var(--raio);
+    box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: var(--espaco-minimo) var(--espaco-amplo); border-radius: var(--raio);
     transition: background-color 180ms ease;
   }
   #lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-icone { background: color-mix(in srgb, var(--carmim) 14%, transparent); }
@@ -1957,10 +1957,10 @@ dialog.folha-loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--c
    ===================================================================== */
 /* HUD (E2): uma barra de 56 px. Avatar (menu) à esquerda, herói ativo com nível e XP fina, e à direita os chips
    de Diamantes, Runas e turnos do dia e o sino. Substitui "RPG Multiverso", a linha do plano e o botão "Loja". */
-body:has(#lobby:not([hidden])) > .barra-superior { justify-content: flex-start; gap: 0 0.4rem; min-height: 3.5rem; margin: 0 auto 0.25rem; padding: 0; }
+body:has(#lobby:not([hidden])) > .barra-superior { justify-content: flex-start; gap: 0 var(--espaco-compacto); min-height: 3.5rem; margin: 0 auto var(--espaco-minimo); padding: 0; }
 /* Um recado (#status) vai para uma linha só dele, embaixo do HUD, sem empurrar os chips. */
 body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
-body:has(#lobby:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 0.25rem; }
+body:has(#lobby:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 var(--espaco-minimo); }
 body:has(#lobby:not([hidden])) > .barra-superior #status:empty { display: none; }
 body > .barra-superior .menu-conta { order: 1; }
 body > .barra-superior .hud-heroi { order: 2; }
@@ -2014,7 +2014,7 @@ body > .barra-superior .hud-moedas:hover .moeda-saldo, body > .barra-superior .h
 body:not(:has(#lobby:not([hidden]))) > .barra-superior :is(#hud-heroi, #hud-turnos),
 body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { display: none; }
 @media (max-width: 30rem) {
-  body:has(#lobby:not([hidden])) > .barra-superior { gap: 0 0.25rem; }
+  body:has(#lobby:not([hidden])) > .barra-superior { gap: 0 var(--espaco-minimo); }
   .hud-chip { padding: 0 0.4rem; gap: 0.25rem; font-size: var(--fs-sm); font-weight: 600; }
   .hud-heroi-nome { font-size: var(--fs-base); }
   body > .barra-superior .hud-moedas { gap: 0.1rem; }
