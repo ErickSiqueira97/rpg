@@ -49,11 +49,24 @@ _(preenchidas ao longo da fase)_
 ## Checkpoint
 
 - [x] Documento da fase (este arquivo).
-- [ ] Ajudante: `contar` e `sequencia` no `static/animar.js`, com teste.
-- [ ] Recompensas: estado final de uma vez, cascata das linhas e contagem pelo ajudante.
-- [ ] Subida de nível: a cerimônia em sequência.
-- [ ] Testes novos (cascata das linhas, contagem no valor final, ordem da cerimônia, toque e movimento reduzido).
-- [ ] Gates: node, pytest da vizinhança, ruff, catraca, stylelint/trava_padrao, peso.
+- [x] Ajudante: `contar` e `sequencia` no `static/animar.js`, com teste (commit `b4d69dac`).
+- [x] Recompensas: estado final de uma vez, cascata das linhas e contagem pelo ajudante (commit `3a589aa8`).
+- [x] Subida de nível: a cerimônia em sequência (mesmo commit `3a589aa8`, a função `cerimonia` do `recompensa.js`;
+  o `transform-origin` da barra no `hud-missao.css`). A entrada CSS antiga (`rec-entra`) saiu (commit `ffcdff3b`).
+- [x] Testes novos: `tests/js/recompensa-animacao.test.mjs` (9) e 2 novos em `tests/js/animar.test.mjs` (commit `2eaff199`).
+- [ ] Gates:
+  - [x] `node --test tests/js/animar.test.mjs tests/js/recompensa-animacao.test.mjs`: **19/19**.
+  - [x] pytest núcleo (`test_peso_do_front`, `test_animar_vendor`, `test_paleta_fixa`, `test_fase2_frente_c`,
+    `test_xp_teto_recompensa`): **19 passed**.
+  - [ ] pytest da vizinhança (117 arquivos que citam `app.js`, `recompensa`, `hud-missao`, `animar`, `vendor`, `ux.css`,
+    `index.html`): rodando.
+  - [x] ruff: nenhum `.py` tocado nesta fase.
+  - [ ] `python scripts/catraca.py`: rodando.
+  - [x] stylelint 16.26.1 + `trava_padrao.py --base f1ddb228`: `recompensa.css` 0 → 0, `hud-missao.css` 26 → 26;
+    "Nenhum arquivo mudado piorou".
+  - [x] Peso da primeira tela: **244.871 → 244.885 B** (239,13 → 239,15 KB gzip, +14 B, as 4 linhas do `app.js`; teto 240).
+    Sob demanda: `recompensa.js` 1.784 → 2.285 B, `animar.js` 1.091 → 1.399 B, `recompensa.css` 984 → 809 B,
+    `hud-missao.css` 3.087 → 3.101 B (gzip).
 - [ ] Prova do movimento nas 3 telas + movimento reduzido (`animejs-onda1-provas/`).
 - [ ] Prints A/B do estado final (base `f1ddb228` × ramo).
 - [ ] Relatório (`animejs-onda1-resultado.md`).
