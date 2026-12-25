@@ -145,14 +145,14 @@
       h("p", null, "Cada compra mantém a mesa acesa: o Mestre que narra suas aventuras e os servidores no ar."));
     caixa.append(destino);
     if (!v.ativo) {
-      const fechado = h("p", "dia-fechado", "A compra de Diamantes ainda não abriu. Por enquanto, eles vêm só jogando.");
+      const fechado = h("p", "dia-fechado", "A compra de Diamantes ainda não abriu.");
       fechado.id = "dia-fechado";
       caixa.append(fechado);
     }
     const divida = (v.conta || {}).dividaDiamantes || 0;
     if (divida > 0) {
       const aviso = h("p", "dia-erro", "Uma compra sua foi estornada e a conta ficou devendo " + divida.toLocaleString("pt-BR")
-        + " Diamantes. Até quitar, não dá para comprar pacotes nem gastar Diamantes. Os Diamantes que você ganhar jogando abatem a dívida sozinhos.");
+        + " Diamantes. Até quitar, não dá para comprar pacotes nem gastar Diamantes.");
       aviso.id = "dia-divida";
       aviso.setAttribute("role", "status");
       caixa.append(aviso);

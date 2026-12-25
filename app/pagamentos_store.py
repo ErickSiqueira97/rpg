@@ -400,7 +400,7 @@ class PagamentosStoreMixin:
         cancelar = min(self._divida(db, user_id), int(estorno["diamonds_debt"]))
         if cancelar > 0:
             self._registrar_divida(db, user_id, order_id, -cancelar, "devolucao", f"divida:{order_id}:devolucao:{n}", now)
-        # A parte da dívida que já tinha sido paga com Diamantes ganhos jogando também volta.
+        # A parte da dívida que já tinha sido paga com outro crédito de Diamantes (admin; antes do Cartão 128, missão) também volta.
         devolver = int(estorno["diamonds_reverted"]) + int(estorno["diamonds_debt"]) - cancelar
         tx_id = None
         if devolver > 0:
