@@ -68,7 +68,7 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
     """
     active = _active_enemies(world)
     if active:
-        return active[0], []
+        return _alvo_na_frente(world, _alvo_citado(world, active, intent, folded) or active[0]), []
     # Ataque confirmado contra um NPC ("Ataco Lucrécio de verdade."): ele vira inimigo com PV e CA.
     from app.engine import intencao
 
@@ -103,6 +103,37 @@ def _nomeado_no_texto(enemy: dict, folded: str) -> bool:
     """O jogador escreveu o nome do inimigo (uma palavra de 4+ letras do nome)? O alvo que a IA preencheu não conta."""
     nome = _fold(str(enemy.get("nome") or ""))
     return any(palavra in folded for palavra in re.findall(r"\w+", nome) if len(palavra) >= 4)
+
+
+def _alvo_citado(world: dict, active: list[dict], intent: dict, folded: str) -> dict | None:
+    """Cartão 166: em luta com mais de um inimigo, o golpe vai em quem o jogador nomeou.
+
+    Vale o nome escrito no texto (o citado primeiro, se forem dois); sem nome no texto, o alvo da intenção. Sem
+    nenhum dos dois, None: o golpe segue no inimigo da frente. Antes, o golpe sempre ia no primeiro da lista: no
+    Livro-caixa, "ataco o comparsa" (4 PV) tirava 6 do Contrabandista (7 → 1)."""
+    if len(active) < 2:
+        return None
+    posicoes = []
+    for enemy in active:
+        nome = _fold(str(enemy.get("nome") or ""))
+        achados = [m.start() for p in re.findall(r"\w+", nome)
+                   if len(p) >= 4 and (m := re.search(rf"\b{re.escape(p)}\b", folded))]
+        if achados:
+            posicoes.append((min(achados), enemy))
+    if posicoes:
+        return min(posicoes, key=lambda item: item[0])[1]
+    from app.engine import intencao
+
+    pelo_nome = intencao.inimigo_pelo_nome(world, intent.get("alvo"), so_vivos=True)
+    return next((enemy for enemy in active if enemy is pelo_nome), None)
+
+
+def _alvo_na_frente(world: dict, enemy: dict) -> dict:
+    """O alvo do golpe vai para a frente da lista: o cabeçalho da cena e o próximo "ataco" sem nome seguem nele."""
+    inimigos = list(world.get("inimigos") or [])
+    if inimigos and inimigos[0] is not enemy and any(item is enemy for item in inimigos):
+        world["inimigos"] = [enemy, *(item for item in inimigos if item is not enemy)]
+    return enemy
 
 
 def _em_cena(world: dict, enemy: dict) -> bool:
