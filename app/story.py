@@ -379,6 +379,7 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
                 re.search(r"\b" + re.escape(nome[0]) + r"\b", p) and re.search(_REVELOU, p) for p in novas):
             pedidos[ator["marcoAoIdentificar"]] = True
     antes = dict(world.get("marcosInsistidos") or {})
+    negado = bool((progresso or {}).get("falhou"))
     contagem: dict = {}
     for item in mission_markers(world):
         key, kind = item["id"], item.get("tipo")
@@ -391,10 +392,10 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         if not (pedidos.get(key) or encerrou):
             continue
         bloqueado_por_npc = any(a.get("marcoAoIdentificar") == key and not a.get("revelado") for a in atores(world))
-        if kind == "inimigo" or not bloqueado_por_npc or so_movimento(world, player_text):
-            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula, e atalho não conta
-        if (progresso or {}).get("falhou"):
-            continue  # cartão 163: o motor rolou falha neste turno; o narrador dar o marco aqui contradiz o dado
+        # Marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula, e atalho não conta.
+        # Cartão 163: turno em que o motor rolou falha também não conta (o narrador dar o marco contradiz o dado).
+        if kind == "inimigo" or not bloqueado_por_npc or so_movimento(world, player_text) or negado:
+            continue
         contagem[key] = int(antes.get(key) or 0) + 1
         if contagem[key] < INSISTENCIAS_PARA_ACEITAR:
             continue
