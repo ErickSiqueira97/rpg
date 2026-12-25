@@ -30,6 +30,7 @@ class ConvitesDaMesa:
         if campanha is None:
             raise GrupoErro(404, "historia", "Aventura desconhecida, ou ela não abre mesa.")
         self._personagem(user.id, character_id, historia_id, abrindo=True)
+        self._barrar_comeco_no_teto(user.id)
         lugares = self._lugares(campanha)
         nomes = []
         for nome in convidados or []:
