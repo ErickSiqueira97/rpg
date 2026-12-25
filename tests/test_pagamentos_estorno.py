@@ -99,9 +99,9 @@ async def test_ciclo_completo_aprovado_gasto_estornado_divida_quitado(client, ap
     gateway_diz(app, relogio, pedido_id, gid, "reembolsado")
     assert saldo(app, headers) == 0 and store.divida_diamantes(uid(app, headers)) == 60
 
-    # Bloqueio: nem pacote novo, nem gasto de Diamantes; a Loja recebe a dívida.
+    # A conta pode pedir outro pacote, mas o gasto continua bloqueado até a quitação.
     novo = await client.post("/api/diamantes/pedidos", headers=headers, json={"pacote": "punhado", "metodo": "pix", "chave": "c2"})
-    assert novo.status_code == 403 and novo.json()["codigo"] == "divida"
+    assert novo.status_code == 200
     gasto = await comprar_cosmetico(client, headers, chave="k2")
     assert gasto.status_code == 403 and gasto.json()["codigo"] == "divida"
     assert (await client.get("/api/diamantes/pacotes", headers=headers)).json()["conta"]["dividaDiamantes"] == 60
@@ -115,6 +115,27 @@ async def test_ciclo_completo_aprovado_gasto_estornado_divida_quitado(client, ap
     assert store.ledger_consistent("conta", uid(app, headers), "diamantes")
     novo = await client.post("/api/diamantes/pedidos", headers=headers, json={"pacote": "punhado", "metodo": "pix", "chave": "c3"})
     assert novo.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_compras_abatem_divida_e_creditam_a_sobra(client, app, relogio):
+    headers = await entrar(client)
+    store = app.state.store
+    user_id = uid(app, headers)
+    pedido_id, gid = await compra_aprovada(client, app, relogio, headers, pacote="bolsa")
+    assert saldo(app, headers) == 250 and store.divida_diamantes(user_id) == 0
+
+    for item in ("selo_caneca", "selo_ancora"):
+        gasto = await client.post("/api/mesa/cosmeticos/comprar", headers=headers, json={"itemId": item, "chave": item})
+        assert gasto.status_code == 200
+    gateway_diz(app, relogio, pedido_id, gid, "reembolsado")
+    assert store.divida_diamantes(user_id) == 120 and saldo(app, headers) == 0
+
+    await compra_aprovada(client, app, relogio, headers, chave="c2")
+    assert store.divida_diamantes(user_id) == 20 and saldo(app, headers) == 0
+    await compra_aprovada(client, app, relogio, headers, chave="c3")
+    assert store.divida_diamantes(user_id) == 0 and saldo(app, headers) == 80
+    assert store.ledger_consistent("conta", user_id, "diamantes")
 
 
 @pytest.mark.asyncio
@@ -219,7 +240,8 @@ def test_telas_avisam_a_divida_e_o_painel_tem_a_aba():
     from pathlib import Path
 
     js = Path("static/diamantes.js").read_text(encoding="utf-8")
-    assert "dividaDiamantes" in js and 'aviso.id = "dia-divida"' in js and "travarPorDivida(b, v)" in js
+    assert "dividaDiamantes" in js and 'aviso.id = "dia-divida"' in js
+    assert "travarPorDivida" not in js and "pagam primeiro a dívida" in js
     assert "em_contestacao: true" in js
     html = Path("static/admin.html").read_text(encoding="utf-8")
     assert 'id="aba-pagamentos"' in html and 'id="pagamentos-revisao"' in html and 'id="pagamentos-devedores"' in html

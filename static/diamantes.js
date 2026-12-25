@@ -86,13 +86,6 @@
     return saida;
   }
 
-  // Estorno maior que o saldo vira dívida (docs/pagamentos.md, passo 4): até quitar, nada se compra.
-  function travarPorDivida(b, v) {
-    if (!((v.conta || {}).dividaDiamantes > 0)) return;
-    b.disabled = true;
-    b.setAttribute("aria-describedby", "dia-divida");
-  }
-
   // Ofertas especiais no topo: o Pro (30 dias, sem renovação automática) e o Pacote Inicial (uma vez).
   function destaques(host, est) {
     const v = est.vitrine;
@@ -114,7 +107,6 @@
       const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
-      travarPorDivida(b, v);
       card.append(b);
       caixa.append(card);
     }
@@ -129,7 +121,6 @@
       const b = botao("Comprar o " + inicial.nome, "botao-selo", () => escolher(host, est, inicial));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
-      travarPorDivida(b, v);
       card.append(b);
       caixa.append(card);
     }
@@ -152,7 +143,7 @@
     const divida = (v.conta || {}).dividaDiamantes || 0;
     if (divida > 0) {
       const aviso = h("p", "dia-erro", "Uma compra sua foi estornada e a conta ficou devendo " + divida.toLocaleString("pt-BR")
-        + " Diamantes. Até quitar, não dá para comprar pacotes nem gastar Diamantes.");
+        + " Diamantes. Os Diamantes de cada pacote pagam primeiro a dívida. O que sobrar entra no saldo. Até quitar a dívida, você não pode gastar Diamantes.");
       aviso.id = "dia-divida";
       aviso.setAttribute("role", "status");
       caixa.append(aviso);
@@ -175,7 +166,6 @@
       const b = botao(reais(p.precoCents), "botao-contorno dia-preco", () => escolher(host, est, p));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
-      travarPorDivida(b, v);
       b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents));
       li.append(b);
       grade.append(li);

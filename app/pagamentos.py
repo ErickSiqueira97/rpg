@@ -138,10 +138,6 @@ def criar_pedido(store, gateway, settings, *, user, pacote_id: str, metodo: str,
     if metodo not in METODOS:
         raise PagamentoErro("metodo", "Escolha Pix ou cartão.")
     cartao = limpar_cartao(cartao) if metodo == "card" else None
-    divida = store.divida_diamantes(user.id)
-    if divida > 0:
-        raise PagamentoErro("divida", f"Sua conta deve {divida} Diamantes por uma compra estornada. "
-                                      "Novas compras voltam quando a dívida for quitada.", 403)
     if pacote.get("unico") and store.payment_package_taken(user.id, pacote_id):
         raise PagamentoErro("ja_comprado", "O Pacote Inicial é uma vez por conta, e você já tem o seu.", 409)
     chave = str(chave or "").strip()[:80]
