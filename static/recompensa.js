@@ -140,7 +140,7 @@
   // parte de xp.antes / xp.total, os dois do servidor); (c) cada linha do que o servidor destravou acende.
   // Sem HUD à vista, o passo (b) sai e os outros ficam no lugar.
   function cerimonia(cartao, r, inicio) {
-    const pontos = [...cartao.querySelectorAll(".rec-nivel-lista > li")];
+    const pontos = [...cartao.querySelectorAll(".rec-nivel-lista li")];
     const barra = document.querySelector(".hud-linha-xp .hud-cheio");
     const xp = r.xp || {};
     const total = Number(xp.total) || 0;
