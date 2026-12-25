@@ -34,5 +34,11 @@ Branch `caju/voz-objetivos-lote1`, criada da main `fbc2d085`. A mesa publica (se
 - [x] `saga_mestres.py` — 6 objetivos + 11 beats do meio (o protagonista 7→0 no meio; NPC com segredo 5→0)
 - [x] `saga_avesso.py` — 6 objetivos + 11 beats do meio (o protagonista 8→0 no meio; NPC com segredo 5→0)
 - [x] `saga_fendas.py` — 6 objetivos + 9 beats do meio (o protagonista 6→0 no meio; NPC com segredo 5→0)
-- [ ] Verificação (pytest focado, ruff, catraca, Vale, contagens antes/depois)
-- [ ] Relatório (`~/workspace/orquestracao-claude/voz-objetivos-lote1-resultado.md`)
+- [x] Verificação: impressão digital IGUAL (só objetivo e beats do meio mudaram); ruff limpo; catraca exit 0
+  (54 acima de 12, igual à base; mypy 0); Vale (estilo `scripts/anti-ia/vale`) nos 39 objetivos + beats do meio:
+  antes 37 erros/47 avisos, depois 0 (1 falso positivo "ia estar" reescrito); pytest vizinhança 290 passaram;
+  varredura (65 arquivos que leem SAGAS/CATALOG/desfecho/módulos do lote) 2505 passaram.
+  Contagens no lote: "o protagonista" 182→135 (beats do meio 48→1, o 1 é o nome "Eco do Protagonista");
+  "decida o destino" 30→0; "Descubra… e decida" 25→0; "(NPC com segredo)" 34→0; "fica a cargo do motor" 5→0.
+  Massa do Vale removida: 116 de 951 (12%); os outros 212 do lote estão nas travas (beat final, abertura, marcos, Bíblia).
+- [x] Relatório (`~/workspace/orquestracao-claude/voz-objetivos-lote1-resultado.md`)
