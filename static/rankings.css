@@ -366,7 +366,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-dado svg { width: 3.5rem; height: 3.5rem; }
 .rk-dado-corpo { fill: color-mix(in srgb, var(--sepia) 25%, var(--papel)); stroke: var(--tinta); stroke-width: 1.2; stroke-linejoin: round; }
 .rk-dado-aresta { fill: none; stroke: var(--tinta); stroke-width: 0.7; opacity: 0.55; }
-.rk-dado-num { fill: var(--tinta); font: 400 7px var(--titulo); }
+.rk-dado-num { fill: var(--tinta); font: 400 10px var(--titulo); paint-order: stroke; stroke: color-mix(in srgb, var(--sepia) 25%, var(--papel)); stroke-width: 3px; stroke-linejoin: round; }
 .rk-herois { display: grid; gap: var(--espaco-minimo); margin: 0; padding: 0; list-style: none; }
 .rk-herois li { display: grid; }
 .rk-herois span, .rk-vd { color: var(--tinta-suave); font-size: var(--fs-sm); margin: 0; }
