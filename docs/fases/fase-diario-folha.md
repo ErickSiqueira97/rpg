@@ -76,5 +76,9 @@ máximo "N feitos" (1 feito / 2 feitos; sem feitos, nada).
   teste novo em `tests/js/tela-jogo.test.mjs`, que falha na base e passa aqui). stylelint ux.css 0.
   O texto das pessoas do grupo (`diarioDaMesa`, "Nome · papel · na cena") é montado em `grupo-ferramentas.js`, fora
   do mapa da frente e pinado em `tests/js/sugestao-um-clique.test.mjs`: ficou como está; só muda o elemento.
-- [ ] 4. Verificação: testes focados + vizinhança, ruff, catraca, stylelint, prints "depois".
-- [ ] 5. Relatório em `~/workspace/orquestracao-claude/diario-folha-resultado.md`.
+- [x] 4. Verificação (fechada pela mesa — a sessão da conta 3 encerrou no limite do bloco após os commits e os
+  prints): `node --test tests/js/*.test.mjs` 364/364; pytest focado + vizinhança 626 passed; ruff limpo;
+  catraca exit 0; trava do Padrão exit 0 (ux.css 0→0, gravura.css 1→1); prints "depois" nas 3 telas + grupo com
+  medidas (li 10→0, ul/ol 5→0, parágrafos 1→11, sem rolagem horizontal, sem erros).
+- [x] 5. Relatório em `~/workspace/orquestracao-claude/diario-folha-resultado.md` (escrito pela mesa com os
+  números conferidos).
