@@ -714,6 +714,7 @@ function sincronizarClasse() {
   const subclasses = classe.subclasseDetalhes || [];
   preencherSelecao(document.querySelector("#subclasse"), subclasses, (item) => item.nome);
   renderCatalogPicker("subclasse", subclasses);
+  atualizarDicaVia(sugestaoAtual);
 }
 
 // Trocar de origem tira o bônus da origem anterior e aplica o padrão da nova (+2 e +1).
@@ -730,13 +731,24 @@ function sincronizarOrigem(manterBonus) {
   atualizarDicaVia();
 }
 
+// Reserva curta (decisão do Erick, 23/12/2026): Espadachim e Furioso (reserva "nenhuma") só têm PE com Via,
+// e é um PE curto, de técnicas do 1º círculo. A dica diz isso com e sem Via; sem Via, a classe luta pela Ficha.
+const DICA_RESERVA_CURTA_SEM_VIA = "Com uma Via, esta classe ganha uma reserva curta de PE: só técnicas do 1º círculo. Sem Via, ela luta com as habilidades da classe, na Ficha.";
+const DICA_RESERVA_CURTA_COM_VIA = "Reserva curta: esta classe ganha pouco PE pela Via, só para técnicas do 1º círculo.";
+
 function atualizarDicaVia(data) {
   const dica = document.querySelector("#via-dica");
   if (!dica) return;
   const vazia = !document.querySelector("#via").value;
-  dica.hidden = !vazia;
+  const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
+  const curta = Boolean(classe && classe.reserva === "nenhuma");
+  dica.hidden = !vazia && !curta;
+  if (curta && !vazia) {
+    dica.textContent = DICA_RESERVA_CURTA_COM_VIA;
+    return;
+  }
   if (!vazia) return;
-  let texto = "Classes marciais podem escolher uma Via para ganhar Pontos de Energia.";
+  let texto = curta ? DICA_RESERVA_CURTA_SEM_VIA : "Classes marciais podem escolher uma Via para ganhar Pontos de Energia.";
   const sugerida = data && data.viaSugerida;
   if (sugerida) {
     const via = catalogo.vias.find((item) => item.id === sugerida);
