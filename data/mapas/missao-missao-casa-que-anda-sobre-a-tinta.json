@@ -26,7 +26,9 @@
       "subtitulo": "Lareira da casa",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Coração de Pigmento"
+      "pendente": "Chegar à lareira, no coração da casa",
+      "pendenteRevelado": "Passar pelo Coração de Pigmento",
+      "revelaQuando": "pactoDescoberto"
     },
     {
       "marco": "destinoDoPacto",
