@@ -67,6 +67,7 @@ from app.grupo_comum import (  # noqa: F401  (importações antigas continuam va
     migrar_assentos,
 )
 from app.grupo_convites import ConvitesDaMesa
+from app.grupo_links import LinksDaMesa
 from app.grupo_mesa import TelaDaMesa
 from app.grupo_narracao import NarracaoDaMesa
 from app.grupo_rodada import RodadaDaMesa
@@ -76,7 +77,7 @@ from app.mesa_missoes import e_missao, recusa
 from app.plans import day_key
 
 
-class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, TelaDaMesa):
+class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, LinksDaMesa, TelaDaMesa):
     def __init__(self, store, narrator, settings, now):
         self.store, self.narrator, self.settings, self.now = store, narrator, settings, now
         self.db = store._db

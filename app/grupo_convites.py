@@ -53,8 +53,11 @@ class ConvitesDaMesa:
         with self.store._lock, self.db:
             self._exigir_mesa_unica(user.id)
             # O link da sala já nasce com ela (24 h): o anfitrião entra no saguão com ele à mão, sem clique extra.
-            self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at, codigo, codigo_expira) "
-                            "VALUES (?,?,?,?,?,?,?,?)", (gid, user.id, campanha.id, "lobby", now, now, novo_token(), now + LINK_SEGUNDOS))
+            # Cartão 147 (parte 2): o token do anfitrião é o primeiro dos links pessoais (app/grupo_links.py).
+            token, expira = novo_token(), now + LINK_SEGUNDOS
+            self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at, codigo, codigo_expira, dados_json) "
+                            "VALUES (?,?,?,?,?,?,?,?,?)", (gid, user.id, campanha.id, "lobby", now, now, token, expira,
+                                                         json.dumps({"links": {user.id: {"t": token, "e": expira}}})))
             # Cartão 147 (decisão 1 do Erick, 24/12): quem abre a sala nasce convidado dela, com o herói escolhido
             # guardado no convite, e entra pelo mesmo aceitar() dos outros. O convite já nasce visto: ele está no saguão.
             self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, character_id, state, invited_at, visto_at) "
