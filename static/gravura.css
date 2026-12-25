@@ -846,7 +846,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
    ===================================================================== */
 #jogo .vitais p { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.3 var(--titulo); color: var(--tinta); font-variant-numeric: lining-nums; }
 #jogo .barra-vida { height: 0.5rem; border: 1px solid var(--filete); background: transparent; margin-bottom: var(--espaco-grupo); }
-#jogo .barra-vida span { display: block; height: 100%; background: var(--carmim); }
+#jogo .barra-vida span { display: block; height: 100%; background: var(--vida); }
 #jogo #painel-local:not(:empty) { margin: var(--espaco-minimo) 0; font-style: italic; }
 #jogo .marcos { margin: var(--espaco-grupo) 0 0; padding: 0; list-style: none; }
 #jogo .marcos li { padding: var(--espaco-minimo) 0 var(--espaco-minimo) 1.2em; position: relative; border-bottom: 1px dotted var(--filete); color: var(--tinta-suave); }
@@ -943,7 +943,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #duelo .lutador > figure { grid-column: 1; grid-row: 1 / span 6; width: 4.5rem; }
 #duelo .lutador h3 { font: 400 var(--fs-xl)/1.2 var(--titulo); }
 #duelo .barra-vida { height: 0.5rem; border: 1px solid var(--filete); }
-#duelo .barra-vida span { display: block; height: 100%; background: var(--carmim); }
+#duelo .barra-vida span { display: block; height: 100%; background: var(--vida); }
 @media (min-width: 52rem) {
   #duelo .coluna-painel { border-left: 1px solid var(--filete); padding-left: 1.25rem; }
 }
@@ -1316,7 +1316,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 :is(#jogo, #grupo-mesa) .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco); margin-top: var(--espaco-grupo); font-variant-numeric: lining-nums; }
 #jogo .cena-condicao { padding: 0 var(--espaco-compacto); border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-sm)/1.5 var(--titulo-italico); }
 #jogo .barra-pequena { display: inline-block; width: 7rem; height: 0.45rem; margin: 0; vertical-align: middle; border: 1px solid var(--filete); }
-#jogo .barra-pequena > span { display: block; height: 100%; background: var(--carmim); }
+#jogo .barra-pequena > span { display: block; height: 100%; background: var(--vida); }
 #jogo .cena-combate { margin-top: var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--carmim); border-left: 1px solid var(--carmim); }
 #jogo .cena-combate-titulo { font: 600 var(--fs-min)/1.3 var(--texto) !important; text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #jogo .cena-inimigo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco-grupo); margin-top: var(--espaco-minimo) !important; font-variant-numeric: lining-nums; }
@@ -1874,7 +1874,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 #lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
 #lobby .card-personagem .ficha-vida { display: grid; gap: var(--espaco-minimo); font-size: var(--fs-sm); }
 .barra-vida { display: block; width: 100%; max-width: 11rem; height: 0.45rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 10%, var(--papel)); }
-.barra-vida > span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--carmim) 85%, var(--tinta)), var(--carmim)); transition: width 400ms ease; }
+.barra-vida > span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--vida) 85%, var(--tinta)), var(--vida)); transition: width 400ms ease; }
 #lobby .card-personagem .ficha-acoes { display: flex; justify-content: flex-end; }
 
 /* Celular: barra de navegação embaixo, ícone sobre o rótulo, área de toque grande. */
@@ -2314,10 +2314,10 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 :is(#jogo, #grupo-mesa) .hud-valor { font: 600 var(--fs-2xl)/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
 :is(#jogo, #grupo-mesa) .hud-max { font-size: var(--fs-sm); color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena { display: block; width: 100%; height: 0.6rem; }
-:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: var(--ouro); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: var(--sepia); }
 :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 0.35rem; }
-:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: var(--sepia); }
-:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .hud-valor { color: var(--carmim); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: var(--ouro); }
+:is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .hud-valor { color: var(--vida); }
 :is(#jogo, #grupo-mesa) .hud-etiqueta { margin-left: var(--espaco-compacto); padding: 0 var(--espaco-compacto); border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-min)/1.4 var(--titulo-italico); }
 :is(#jogo, #grupo-mesa) .hud-condicoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--espaco-minimo); margin: 0; padding: 0; list-style: none; }
 :is(#jogo, #grupo-mesa) .hud-condicoes .cena-condicao { margin: 0; }
@@ -2384,7 +2384,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .gravura .xp-trilha { display: grid; grid-template-columns: auto minmax(4rem, 1fr) auto; align-items: center; gap: var(--espaco-grupo); max-width: 26rem; margin: var(--espaco-minimo) 0 var(--espaco-grupo); }
 .gravura .xp-trilha[hidden] { display: none; }
 .gravura .xp-trilha .barra-pequena { display: block; width: 100%; height: 0.4rem; border: 1px solid var(--filete); }
-.gravura .xp-trilha .barra-pequena > span { display: block; height: 100%; background: var(--sepia); }
+.gravura .xp-trilha .barra-pequena > span { display: block; height: 100%; background: var(--ouro); }
 .gravura .xp-ponta { font-size: var(--fs-min); color: var(--tinta-suave); font-variant-numeric: lining-nums; white-space: nowrap; }
 
 /* Atributos em grade (criação e ficha). */

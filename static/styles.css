@@ -104,7 +104,9 @@
 .gravura, body {
   --bg: var(--papel); --surface: var(--papel); --fg: var(--tinta); --fg-forte: var(--tinta);
   --muted: var(--sepia); --faint: var(--sepia-claro); --border: var(--filete); --border-forte: var(--filete); --linha: var(--filete);
-  --accent: var(--foco); --link: var(--carmim); --vida: var(--carmim);
+  --accent: var(--foco); --link: var(--carmim);
+  /* Vida é informação: tom fixo de vermelho (carmim no papel, rosa no escuro), não acompanha a tinta pessoal. */
+  --vida: light-dark(var(--fixo-carmim), var(--fixo-rosa));
 }
 
 /* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal. */

@@ -125,9 +125,9 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 :is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena { height: 1.75rem; width: 100%; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); }
 :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }
 /* Preenchimento em tom claro da cor do medidor: o número escuro dentro da barra lê bem (contraste AA). */
-:is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena > span { height: 100%; background: color-mix(in srgb, var(--carmim) 38%, var(--papel)); box-shadow: inset -3px 0 0 var(--carmim); }
-:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: color-mix(in srgb, var(--ouro) 45%, var(--papel)); box-shadow: inset -3px 0 0 var(--ouro); }
-:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: color-mix(in srgb, var(--sepia) 35%, var(--papel)); box-shadow: inset -3px 0 0 var(--sepia); }
+:is(#jogo, #grupo-mesa) .hud-medidor .barra-pequena > span { height: 100%; background: color-mix(in srgb, var(--vida) 38%, var(--papel)); box-shadow: inset -3px 0 0 var(--vida); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: color-mix(in srgb, var(--sepia) 35%, var(--papel)); box-shadow: inset -3px 0 0 var(--sepia); }
+:is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: color-mix(in srgb, var(--ouro) 45%, var(--papel)); box-shadow: inset -3px 0 0 var(--ouro); }
 :is(#jogo, #grupo-mesa) .hud-topo {
   position: absolute; inset: 0; margin: 0; padding: 0 var(--espaco-grupo); display: flex; align-items: center; gap: var(--espaco-minimo);
   pointer-events: none; white-space: nowrap; overflow: hidden;
