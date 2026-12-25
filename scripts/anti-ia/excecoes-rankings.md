@@ -52,9 +52,9 @@ Stylelint da casa no arquivo: **0 achados**.
 | R4 | proporção de layout | 2 | 2 | `padding-inline` `7%` `4%` |
 | R5 | token composto | 3 | 3 | `clamp()`/`calc()` só com tokens, `vw` e `env()` |
 | R6 | círculo | 5 | 5 | `border-radius` `50%` |
-| R7 | mistura só de tokens | 3 | 3 | `fill` com três `color-mix()` só de `var()` |
+| R7 | mistura só de tokens | 3 | 4 | `fill` com três `color-mix()` só de `var()` e o `stroke` do halo do número do dado com a mistura do corpo |
 | R8 | tinta escura fixa sobre metal fixo | 2 | 2 | `color` `#1b140d` |
-| | **total no override** | **21** | **20** | |
+| | **total no override** | **21** | **21** | |
 
 ### R1 · fio de desenho
 
@@ -106,11 +106,14 @@ Stylelint da casa no arquivo: **0 achados**.
 ### R7 · mistura só de tokens
 
 - **Seletores:** `.rk-lasca-corpo` (`fill: color-mix(in srgb, var(--ouro) 30%, var(--papel))`, a lasca de
-  Fragmento acesa), `.rk-lasca-apagada .rk-lasca-corpo` (`color-mix(in srgb, var(--tinta) 8%, var(--papel))`)
-  e `.rk-dado-corpo` (`color-mix(in srgb, var(--sepia) 25%, var(--papel))`, a face do dado da folha de recortes).
+  Fragmento acesa), `.rk-lasca-apagada .rk-lasca-corpo` (`color-mix(in srgb, var(--tinta) 8%, var(--papel))`),
+  `.rk-dado-corpo` (`color-mix(in srgb, var(--sepia) 25%, var(--papel))`, a face do dado da folha de recortes)
+  e `.rk-dado-num` (`stroke` com a mesma mistura do corpo, o halo do número do dado — T07-B37).
 - **Motivo:** o Padrão (§1) aceita `color-mix()` feito só de `var()`. A mistura não tem literal e acompanha
   tema, paleta e tinta pelos tokens. O plugin acusa toda função (`ignoreFunctions: false`), por isso cada
-  string fica nomeada, e só em `fill`. Mesmo idioma do § B12 da gravura. A lasca acesa é ouro de conquista
+  string fica nomeada por propriedade: as três em `fill` e a do corpo repetida em `stroke` no número — o
+  halo tem de ser a cor do corpo do dado por desenho (é ele que apaga as arestas atrás do número, com
+  `paint-order: stroke`). Mesmo idioma do § B12 da gravura. A lasca acesa é ouro de conquista
   (Fragmento), dentro da Regra do Dourado.
 
 ### R8 · tinta escura fixa sobre metal fixo
@@ -174,6 +177,7 @@ depois do merge do #541 (Dourado). Destino de cada um, no head da frente de cor:
 | `fill: color-mix(… var(--ouro) 30% …)` | `.rk-lasca-corpo` | § R7 |
 | `fill: color-mix(… var(--tinta) 8% …)` | `.rk-lasca-apagada .rk-lasca-corpo` | § R7 |
 | `fill: color-mix(… var(--sepia) 25% …)` | `.rk-dado-corpo` | § R7 |
+| `stroke: color-mix(… var(--sepia) 25% …)` | `.rk-dado-num` | § R7 (halo do número, T07-B37) |
 
 Os 8 que a main resolveu mudaram de cor de propósito (Regra do Dourado: ouro só em conquista e prestígio,
 tinta do jogador nos controles). A frente de cor não mexe neles: a semântica do #541 vale. Os 5 que ela

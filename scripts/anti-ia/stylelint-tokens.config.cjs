@@ -359,13 +359,16 @@ const excecoesRankings = [
     "border-radius": ["50%"],
   },
   // § R7 mistura só de tokens (Padrão §1: color-mix() só de var()): o corpo da lasca de Fragmento
-  // (acesa e apagada) e a face do dado da folha de recortes, tingidos sobre o papel do tema.
+  // (acesa e apagada) e a face do dado da folha de recortes, tingidos sobre o papel do tema; e o
+  // halo do número do dado (.rk-dado-num, T07-B37): a MESMA mistura do corpo em `stroke`, com
+  // paint-order, apaga as arestas atrás do número — a cor é a do corpo por desenho.
   {
     fill: [
       "color-mix(in srgb, var(--ouro) 30%, var(--papel))",
       "color-mix(in srgb, var(--tinta) 8%, var(--papel))",
       "color-mix(in srgb, var(--sepia) 25%, var(--papel))",
     ],
+    stroke: ["color-mix(in srgb, var(--sepia) 25%, var(--papel))"],
   },
   // § R8 tinta escura fixa sobre metal fixo: o número da cadeira do Trono (sobre o ouro fixo) e o do
   // degrau do pódio (sobre o metal da colocação). O fundo não segue tema nem paleta, então a letra
