@@ -298,6 +298,15 @@ def _pede_descanso(intent: dict, folded: str) -> bool:
     return str(intent.get("intencao") or "") in _INTENCOES_DE_DESCANSO or bool(_DESCANSO_POR_TEXTO.search(folded))
 
 
+def _pede_restauracao(folded: str) -> bool:
+    """PR 08 (achado do PR 07): a Restauração do Poço (PV e PE cheios, ``chamado.RESTAURAR``) também é cura sem
+    recurso da Torre (R07). O mesmo critério do motor das missões (``acao_fontes._fonte_poco``). Só o solo filtra
+    aqui: no grupo, a maquinaria das mesas já a barra (``chamado.bloqueio`` com ``heroiChave``)."""
+    from app.engine import chamado
+
+    return bool(re.search(chamado.RESTAURAR, folded))
+
+
 def _resolver(store, subida: dict, combate: dict, acao: str, now: int) -> dict:
     from app.engine.acao_comum import _fold
     from app.engine.combate_vivo import quer_fugir
@@ -308,6 +317,8 @@ def _resolver(store, subida: dict, combate: dict, acao: str, now: int) -> dict:
         raise AcaoRecusada("Na Torre não se foge no meio da luta: recuar é só entre andares")
     if _pede_descanso(intent, _fold(acao)):
         raise AcaoRecusada("Na Torre não há descanso curto nem longo: só o descanso enxuto entre andares")
+    if _pede_restauracao(_fold(acao)):
+        raise AcaoRecusada("Na Torre o Poço não responde: só se cura com poção levada ou técnica que gasta recurso")
     character = _heroi(store, _participante(subida), combate["ficha"])
     res = resolve_action(character=character, world=copy.deepcopy(combate["mundo"]), action=acao, intent=intent,
                          seed=_semente(subida["id"], combate["andar"], int(combate["turnos"])), mode=MODO,

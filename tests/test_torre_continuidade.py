@@ -301,6 +301,27 @@ def test_descanso_por_texto_e_recusado_na_luta(store, texto):
     assert depois["revisao"] == subida["revisao"] and participante(depois)["pv"] == participante(subida)["pv"]
 
 
+@pytest.mark.parametrize("texto", ["uso a restauração do poço", "ativo minha restauração"])
+def test_restauracao_do_poco_e_recusada_na_subida_solo(store, texto):
+    """PR 08, item 0 (achado do PR 07): a Restauração do Poço (PV e PE cheios) é cura sem recurso da Torre e valeria
+    uma vez por subida (o uso ``missao`` atravessa os andares). Com a carga na ficha da luta, ela é recusada antes do
+    motor, sem gravar nada: o PV/PE ficam, a carga fica (não foi gasta) e o uso não é marcado."""
+    uid, pid = heroi(store, "iara", [])
+    subida_id = subir(store, uid, pid, andar=12, ferido=20)
+    subida = abrir_andar(store, subida_id, now=NOW)
+    subida["combate"]["ficha"]["cargaPoco"] = {"ganha": "2027-01-15", "expira": "2099-01-01"}
+    subida["combate"]["mundo"]["pe"] = subida["combate"]["mundo"]["energia"] = 0
+    subida = store.torre_atualizar_subida(subida_id, revisao=subida["revisao"], now=NOW, combate=subida["combate"])
+    with pytest.raises(AcaoRecusada, match="Poço"):
+        agir(store, subida_id, pid, texto, now=NOW + 1)
+    depois = store.torre_subida(subida_id)
+    assert depois["revisao"] == subida["revisao"]
+    assert depois["combate"]["mundo"]["vida"] == participante(subida)["pv"] < participante(subida)["pv_max"]
+    assert depois["combate"]["mundo"]["pe"] == 0
+    assert depois["combate"]["ficha"]["cargaPoco"]  # a carga não foi gasta
+    assert "poco:restauracao" not in str(depois["combate"]["mundo"].get("usos") or {})
+
+
 # ------------------------------------------------------------------ o que atravessa de um andar para o outro
 def test_condicoes_e_usos_gastos_atravessam_e_vida_temporaria_nao(store):
     uid, pid = heroi(store, "ivo", [])
