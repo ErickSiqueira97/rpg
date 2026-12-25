@@ -13,6 +13,11 @@ const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/duelo-cabecalho";
 fs.mkdirSync(out, { recursive: true });
+// Espera pela condição, não pelo relógio (fase checadores-espera), só no nascimento da página: prazo generoso que só
+// pesa quando algo está errado; estourado, o roteiro segue e a asserção de sempre decide.
+const PRAZO = 45000;
+const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
+const montado = () => Boolean(window.rpgDuelos) && document.querySelector("#lobby")?.hidden === false;
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
 async function api(caminho, corpo, token) {
@@ -69,14 +74,17 @@ await Promise.all(VISTAS.map(async ([w, h]) => {
   p.on("pageerror", (e) => erros.push(e.message));
   let caso = CASOS[0];
   await p.route(`**/api/duelos/${duelo.id}`, async (rota) => {
-    const r = await rota.fetch();
-    const d = await r.json();
-    d.tipo = "ranqueado"; d.faixa = d.faixa || "1–4";
-    d.lutadores.forEach((f, i) => { f.nome = caso.nomes[i]; });
-    await rota.fulfill({ response: r, json: d });
+    // A tela do duelo consulta o confronto sozinha: uma consulta pode estar no meio quando a página fecha (sob carga, aconteceu).
+    try {
+      const r = await rota.fetch();
+      const d = await r.json();
+      d.tipo = "ranqueado"; d.faixa = d.faixa || "1–4";
+      d.lutadores.forEach((f, i) => { f.nome = caso.nomes[i]; });
+      await rota.fulfill({ response: r, json: d });
+    } catch { /* página fechada no meio da consulta: nada a trocar */ }
   });
-  await p.goto(BASE + "/");
-  await p.waitForFunction(() => window.rpgDuelos && !document.querySelector("#lobby").hidden);
+  // Sem esperar o "load" (todas as artes); pronto é o jogo montado, com o lobby à mostra e o módulo dos duelos ligado.
+  await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: PRAZO }); await esperar(p, montado);
   for (caso of CASOS) {
     await p.evaluate((id) => window.rpgDuelos.abrir(id), duelo.id);
     await p.waitForFunction((n) => document.querySelector("#duelo-titulo").textContent.includes(n), caso.nomes[1]);
@@ -98,9 +106,11 @@ await Promise.all(VISTAS.map(async ([w, h]) => {
     ok(m.nomes.length === 2 && m.nomes.every((n) => (n.corta ? n.reticencias : n.l >= n.pede - 1)), `${tag} nome cortado sempre com reticências`);
     // O "×" e os dois lados à vista: nenhum nome vira coluna de uma letra, e só encurta quem passa da metade da linha.
     ok(m.vs && m.vs.x >= m.h1.x && m.vs.d <= m.h1.d && m.nomes.every((n) => n.l >= Math.min(n.pede - 1, m.h1.l * 0.35)), `${tag} o "×" e os dois nomes à vista (${m.nomes.map((n) => Math.round(n.l)).join(" e ")} px)`);
-    await p.screenshot({ path: `${out}/${w}x${h}-${caso.id}.png` });
+    // A captura é prova, não asserção: as 5 vistas em dobro de pixels disputam a máquina, então ela tem o PRAZO.
+    await p.screenshot({ path: `${out}/${w}x${h}-${caso.id}.png`, timeout: PRAZO });
   }
   ok(!erros.length, `${w}×${h}: sem erro de JavaScript ${erros.slice(0, 2).join(" | ")}`);
+  await p.unrouteAll({ behavior: "ignoreErrors" });
   await ctx.close();
 }));
 await b.close();
