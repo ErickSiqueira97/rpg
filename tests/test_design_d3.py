@@ -33,7 +33,7 @@ def test_setas_do_carrossel_fora_do_cartao():
     celular = D3.split("@media (max-width: 47.99rem) {")[1].split("\n}")[0]
     assert "#lobby .carrossel-palco { position: static; }" in celular
     assert "#lobby .carrossel-seta { top: auto; bottom: 0;" in celular
-    assert "padding-inline: calc(var(--toque) + 0.25rem)" in celular  # bolinhas entre as setas
+    assert "padding-inline: calc(var(--toque) + var(--espaco-minimo))" in celular  # bolinhas entre as setas
     computador = D3.split("@media (min-width: 48rem) {")[1].split("\n}")[0]
     assert "calc(50% - min(17rem, 35%) - var(--toque) - 0.75rem)" in computador  # no vão ao lado do cartão
 

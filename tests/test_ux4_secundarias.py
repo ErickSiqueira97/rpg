@@ -78,7 +78,7 @@ def test_aparencia_em_amostras_e_chips_que_empurram_a_pagina():
     assert '"--aparencia-altura"' not in js
     css = _ler("ux.css")
     assert "margin-bottom: calc(var(--aparencia-altura" not in css
-    assert ".aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: 0.5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; }" in css
+    assert ".aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: var(--espaco-grupo); max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; }" in css
     assert "html:has(.barra-superior .aparencia[open]), html:has(.barra-superior .aparencia[open]) body { overflow: hidden; }" in css
     for tinta in ("sepia", "carmim", "violeta", "rosa_antigo"):
         assert f'.amostra-cor[data-tinta="{tinta}"] .amostra-bolinha' in css
