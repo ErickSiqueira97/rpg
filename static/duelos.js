@@ -35,8 +35,22 @@
   }
 
   // ------------------------------------------------------------------ lista
+  // Até a primeira lista chegar, "Seus duelos" mostra "Abrindo os duelos…" e o resumo da Ranqueada, "Abrindo a
+  // ranqueada…" (index.html, cartão 165); o "Nenhum duelo ainda" fica escondido: ele só aparece depois que a lista
+  // veio vazia de verdade. Se a primeira carga falhar, os avisos saem sem afirmar vazio nenhum; o toque na aba e o
+  // vigia tentam de novo.
   async function carregar() {
-    const [lista, ranq, eu] = await Promise.all([api("/api/duelos"), api("/api/ranqueada"), api("/api/rankings/eu").catch(() => null)]);
+    const abrindo = $("#duelos-abrindo");
+    const [lista, ranq, eu] = await Promise.all([api("/api/duelos"), api("/api/ranqueada"), api("/api/rankings/eu").catch(() => null)])
+      .catch((erro) => {
+        if (abrindo && !abrindo.hidden) {
+          abrindo.hidden = true;
+          const curto = $("#ranqueada-resumo-curto"); // o resumo da Ranqueada também nasce com "Abrindo a ranqueada…"
+          if (curto) curto.textContent = "";
+        }
+        throw erro;
+      });
+    if (abrindo) abrindo.hidden = true;
     renderizarRanqueada(ranq, eu);
     resumoTreino();
     const ul = $("#duelos-lista");
