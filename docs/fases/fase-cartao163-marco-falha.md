@@ -21,11 +21,16 @@ gravam o marco sem olhar o resultado:
 
 ## Correção
 
-- [ ] 1. Parcial continua dando a pista (parte do objetivo, com complicação), menos a que fecharia a identidade:
-  essa fica pendente para um teste vencido (mesma regra de `_fecharia_identidade` do crítico de observar).
-- [ ] 2. Turno com teste falhado (`progresso["falhou"]`) não conta como insistência do narrador.
-- [ ] 3. Testes de regressão (falha → não registra; sucesso → registra; travessia desenhada → registra na falha).
-- [ ] 4. Gates: focados + vizinhança, ruff, catraca.
+- [x] 1. Parcial continua dando a pista (parte do objetivo, com complicação), menos a que fecharia a identidade:
+  essa fica pendente para um teste vencido (mesma regra de `_fecharia_identidade` do crítico de observar). O
+  narrador recebe a nota "Falha por pouco: ... não revele a identidade". Commit a475dd47.
+- [x] 2. Turno com teste falhado (`progresso["falhou"]`) não conta como insistência do narrador. Commits 0511ef00 e
+  2ab0a0c9 (a checagem entrou na condição que já existia, para a complexidade ficar em 12).
+- [x] 3. Testes de regressão em `tests/test_marco_so_com_sucesso.py` (9). Sem a correção, 4 falham; com ela, 9 passam.
+- [x] 4. Gates: novos 9/9; vizinhança (64 arquivos que usam npcs/validate_narrator_patch + vizinhos) 2770 passed;
+  área do story de novo depois do ajuste de complexidade, 1059 passed; ruff limpo; catraca exit 0.
+
+Não há push nem PR nesta frente: a publicação é da mesa.
 
 ## Caminho alternativo desenhado (preservado)
 
