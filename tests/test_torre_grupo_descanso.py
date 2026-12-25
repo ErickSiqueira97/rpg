@@ -10,6 +10,8 @@ pelo motor (sementes fixas do PR 07):
 - quem saiu não vota; com queda pendente não há votação; quem recua com a votação aberta deixa de contar;
 - voto duplicado conta uma vez; voto diferente do mesmo herói é recusado; dois votos ao mesmo tempo contam os dois;
 - com a votação aberta o próximo andar não abre; a trilha guarda quem votou o quê, o resultado e o intervalo.
+- o prazo DECIDIDO (Erick, 25/12): 60s do primeiro voto; vencido, a votação fecha com os votos dados (sem voto =
+  abstenção), o voto tardio é recusado e o próximo andar abre.
 """
 
 import os
@@ -299,7 +301,7 @@ def test_com_a_votacao_aberta_o_proximo_andar_nao_abre(store, mesas):
     votar(store, sid, a["personagem_id"], True, now=NOW + 100)
     with pytest.raises(AcaoRecusada, match="votação do descanso está aberta"):
         abrir_andar(store, sid, now=NOW + 101)
-    # Sem timeout nem voto presumido (decisão aberta nº 8): só o voto que falta fecha.
+    # Dentro do prazo (60s do primeiro voto), sem atalho: só o voto que falta fecha.
     assert votacao(store.torre_subida(sid))["faltam"] == [b["personagem_id"]]
     votar(store, sid, b["personagem_id"], False, now=NOW + 102)
     assert abrir_andar(store, sid, now=NOW + 103)["etapa"] == "combate"
@@ -311,3 +313,56 @@ def test_sem_voto_nenhum_o_proximo_andar_abre(store, mesas):
     assert not votacao(store.torre_subida(sid))["aberta"]
     assert abrir_andar(store, sid, now=NOW + 100)["etapa"] == "combate"
     assert trilha(store, sid, "voto_descanso") == []
+
+
+# ------------------------------------------------------------------ o prazo (DECIDIDO, Erick, 25/12)
+def test_prazo_fecha_com_os_votos_dados_e_quem_nao_votou_se_absteve(store, mesas):
+    (a, b, c), sid = mesa_vencida(store, mesas, pvs=[10, 10, 10], pes=[0, 0, 0])
+    votar(store, sid, a["personagem_id"], True, now=NOW + 100)  # o prazo conta do primeiro voto: acaba em +160
+    votar(store, sid, b["personagem_id"], False, now=NOW + 110)
+    assert votacao(store.torre_subida(sid))["expira_em"] == NOW + 160
+    # Dentro do prazo, apurar não fecha: falta o voto de c.
+    assert apurar(store, sid, now=NOW + 159)["votacao"]["resultado"] is None
+    fim = apurar(store, sid, now=NOW + 160)
+    r = fim["votacao"]["resultado"]
+    # 1×1 entre os votos dados: empate descansa; c se absteve e entra no semVoto.
+    assert r["resultado"] == "descansar" and r["fechamento"] == "prazo" and r["semVoto"] == [c["personagem_id"]]
+    assert r["eleitores"] == [a["personagem_id"], b["personagem_id"]]
+    # O efeito é da mesa: todos os de pé descansam, inclusive quem se absteve.
+    assert all(pv > 10 and pe == 2 for pv, pe in pv_pe(store, sid).values())
+    assert len(trilha(store, sid, "descanso")) == 3 and len(trilha(store, sid, "votacao_descanso")) == 1
+
+
+def test_prazo_com_maioria_dos_votos_dados_segue_e_ninguem_descansa(store, mesas):
+    (a, b, _c), sid = mesa_vencida(store, mesas, pvs=[10, 10, 10], pes=[0, 0, 0])
+    antes = pv_pe(store, sid)
+    votar(store, sid, a["personagem_id"], False, now=NOW + 100)
+    votar(store, sid, b["personagem_id"], False, now=NOW + 110)
+    fim = apurar(store, sid, now=NOW + 200)  # c não votou: 0×2 entre os votos dados
+    assert fim["votacao"]["resultado"]["resultado"] == "seguir" and fim["descanso"] is None
+    assert pv_pe(store, sid) == antes and trilha(store, sid, "descanso") == []
+    assert abrir_andar(store, sid, now=NOW + 201)["etapa"] == "combate"
+
+
+def test_voto_depois_do_prazo_e_recusado_e_a_votacao_fecha_com_os_dados(store, mesas):
+    (a, b), sid = mesa_vencida(store, mesas, 2, pvs=[10, 10], pes=[0, 0])
+    votar(store, sid, a["personagem_id"], True, now=NOW + 100)
+    with pytest.raises(AcaoRecusada, match="prazo"):
+        votar(store, sid, b["personagem_id"], False, now=NOW + 161)
+    r = votacao(store.torre_subida(sid))["resultado"]
+    assert r["resultado"] == "descansar" and r["fechamento"] == "prazo" and r["semVoto"] == [b["personagem_id"]]
+    assert all(pv > 10 for pv, _pe in pv_pe(store, sid).values())  # a mesa descansou; b junto, está de pé
+    assert len(trilha(store, sid, "votacao_descanso")) == 1
+
+
+def test_abrir_andar_so_depois_do_prazo_fecha_a_votacao_e_abre(store, mesas):
+    (a, _b), sid = mesa_vencida(store, mesas, 2, pvs=[10, 10], pes=[0, 0])
+    votar(store, sid, a["personagem_id"], True, now=NOW + 100)
+    with pytest.raises(AcaoRecusada, match="votação do descanso está aberta"):
+        abrir_andar(store, sid, now=NOW + 150)  # dentro do prazo, o andar não abre
+    andar = abrir_andar(store, sid, now=NOW + 161)  # o prazo venceu: a votação fecha e o andar abre
+    assert andar["etapa"] == "combate"
+    (resultado,) = trilha(store, sid, "votacao_descanso")
+    assert resultado["detalhe"]["resultado"] == "descansar" and resultado["detalhe"]["fechamento"] == "prazo"
+    herois = andar["combate"]["mundo"]["grupo"]["herois"]
+    assert all(h["vida"] > 10 for h in herois.values())  # o descanso entrou antes da luta

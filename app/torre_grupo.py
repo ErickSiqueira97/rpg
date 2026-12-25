@@ -189,7 +189,11 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
     from app import torre_grupo_descanso  # PR 09: a votação do descanso fecha antes do próximo andar
 
     if torre_grupo_descanso.votacao(subida)["aberta"]:
-        raise AcaoRecusada("A votação do descanso está aberta: ela fecha com o voto de todos os de pé")
+        torre_grupo_descanso.apurar(store, subida_id, now=now)  # o prazo vencido fecha com os votos dados
+        subida = _subida_grupo_ativa(store, subida_id)
+    if torre_grupo_descanso.votacao(subida)["aberta"]:
+        raise AcaoRecusada("A votação do descanso está aberta: ela fecha com o voto de todos os de pé "
+                           "ou no prazo de 60s")
     torre_grupo_descanso.registrar_trilha(store, subida)  # a história do intervalo, antes de trocar o combate
     if not de_pe(subida):
         raise AcaoRecusada("Ninguém de pé nesta subida")

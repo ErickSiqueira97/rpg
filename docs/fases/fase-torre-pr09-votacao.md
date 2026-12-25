@@ -40,6 +40,8 @@ interface e sem rota pública (a entrada é o PR 11). Sem push e sem PR: a publi
 - [x] Mutações: 9 peças tiradas uma de cada vez, todas derrubam pelo menos 1 teste (detalhe em Resultados).
 - [x] Vizinhança (Torre ×9, mesas), `ruff`, `scripts/catraca.py`.
 - [x] RESUMO.md na raiz do worktree. **Checkpoint: frente pronta para a mesa publicar (sem push, sem PR).**
+- [x] Acerto da mesa (25/12): replay sobre o head novo do PR 08 (`2ac04f7c`) + o prazo de 60s da votação
+  (decisão fechada do Erick, nº 8) no módulo, no `abrir_andar` e nos testes.
 
 ## Resultados
 
@@ -69,8 +71,10 @@ interface e sem rota pública (a entrada é o PR 11). Sem push e sem PR: a publi
 
 ## O que espera decisão
 
-- **Decisão aberta nº 8 (voto de desconectado), do Erick:** sem timeout e sem voto presumido. Sem o voto de todos
-  os ativos, a votação fica aberta, e a mesa só sai dela com o voto que falta ou com o recuo de quem não vota.
+- **Decisão nº 8 (voto de desconectado), do Erick — FECHADA em 25/12, aplicada no acerto da mesa sobre o head
+  novo do PR 08:** a votação tem prazo de 60s do primeiro voto (``PRAZO_DA_VOTACAO``). Vencido o prazo, ela
+  fecha com os votos dados (sem voto = abstenção; maioria simples, empate descansa), o voto tardio é recusado
+  e o próximo andar pode abrir. Sem nenhum voto, a votação nem abre.
 - **Empurrar** (desenho: "só 1 PE, e o bônus de prestígio vai pro recorde da mesa") não é implementado, como no
   solo (PR 04, divergência 3): reprovado, ninguém descansa e o intervalo segue.
 - **O arredondamento dos 25%** segue o piso PROVISÓRIO do PR 04 (decisão aberta nº 1).

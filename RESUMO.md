@@ -63,9 +63,10 @@ RESUMO.
 
 ## O que espera decisão
 
-- **Decisão aberta nº 8 do Astra (voto de desconectado), do Erick:** não há timeout nem voto presumido. Sem o voto de
-  todos os ativos, a votação fica aberta, e o próximo andar não abre. Hoje a mesa sai disso de dois jeitos: com o
-  voto que falta ou com o recuo de quem não vota. A decisão nº 8 define o resto.
+- **Decisão nº 8 do Astra (voto de desconectado), do Erick — FECHADA em 25/12 e aplicada no acerto da mesa
+  sobre o head novo do PR 08:** a votação tem prazo de 60s do primeiro voto (`PRAZO_DA_VOTACAO`). Vencido o
+  prazo, ela fecha com os votos dados (sem voto = abstenção; maioria simples, empate descansa), o voto tardio é
+  recusado e o próximo andar pode abrir. Sem nenhum voto, a votação nem abre.
 - **Empurrar** não foi implementado. O desenho diz "só 1 PE, e o bônus de prestígio vai pro recorde da mesa", mas o
   brief manda que, na reprovação, ninguém descanse e o intervalo siga. É a mesma divergência 3 do PR 04 no solo
   (descanso em todo intervalo, e não "a cada 5"). Se o Erick confirmar o "a cada 5" e o empurrar, as duas mudanças

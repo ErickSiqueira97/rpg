@@ -15,8 +15,11 @@ está ``ativo`` na subida (quem caiu ou recuou já saiu dela); voto persistido; 
 - **O efeito**: aprovada, cada ativo recebe o descanso DELE (``torre_motor.valores_do_descanso``, a regra do PR 04:
   +25% do PV máximo dele, piso PROVISÓRIO, e +2 PE, com os tetos), no combate e no participante, juntos. Reprovada,
   ninguém descansa e o intervalo segue. Aprovada ou não, a votação gasta a vez do intervalo.
-- **Sem voto, sem decisão**: não há timeout nem voto presumido (decisão aberta nº 8 do Erick, voto de desconectado).
-  Com a votação aberta, o próximo andar não abre (``torre_grupo.abrir_andar``).
+- **O prazo (DECIDIDO, Erick, 25/12)**: a votação fecha em ``PRAZO_DA_VOTACAO`` segundos, contados do primeiro
+  voto. Quem não votou até o prazo se absteve: a apuração pelo prazo (``apurar``, o voto tardio em ``votar`` ou a
+  abertura do próximo andar) decide com os votos dados — maioria simples, empate descansa — e voto depois do
+  prazo é recusado, porque a votação já fechou. Sem nenhum voto, a votação nem abre e o próximo andar segue;
+  com a votação aberta e dentro do prazo, o próximo andar não abre (``torre_grupo.abrir_andar``).
 - **Trilha** (o PR 11 mostra): ``voto_descanso`` por herói, ``votacao_descanso`` com o resultado e ``descanso`` por
   herói que descansou, todos com chave do intervalo. Ela é gravada depois da subida e refeita (sem duplicar) a cada
   chamada e antes de abrir o próximo andar: um processo que cai no meio não perde a história.
@@ -33,6 +36,8 @@ from app.torre_store import RevisaoDesatualizada, TorreErro
 
 DESCANSAR, SEGUIR = "descansar", "seguir"
 REGRA = "maioria simples; empate descansa; sem peso do anfitrião"
+# DECIDIDO (Erick, 25/12): a votação fecha 60s depois do primeiro voto; sem voto no prazo = abstenção.
+PRAZO_DA_VOTACAO = 60
 _TENTATIVAS = 8
 
 
@@ -52,7 +57,8 @@ def _bruta(subida: dict) -> dict:
 
 def votacao(subida: dict) -> dict:
     """A votação do intervalo como está: os eleitores (os ativos), os votos que contam (de quem ainda é ativo), quem
-    falta, se está aberta (algum voto conta e ela não fechou) e o resultado, quando houver."""
+    falta, se está aberta (algum voto conta e ela não fechou), quando o prazo dela acaba (``expira_em``, contado do
+    primeiro voto) e o resultado, quando houver."""
     bruta = _bruta(subida)
     votos = bruta.get("votos") or {}
     eleitores = [p["personagem_id"] for p in torre_grupo.de_pe(subida)]
@@ -60,7 +66,14 @@ def votacao(subida: dict) -> dict:
     resultado = bruta.get("resultado")
     return {"intervalo": int(subida["andar_atual"]), "eleitores": eleitores, "votos": contam,
             "faltam": [pid for pid in eleitores if pid not in votos],
-            "aberta": bool(contam) and not resultado, "resultado": resultado}
+            "aberta": bool(contam) and not resultado, "resultado": resultado,
+            "expira_em": int(bruta["aberta_em"]) + PRAZO_DA_VOTACAO if bruta.get("aberta_em") else None}
+
+
+def _expirou(bruta: dict, now: int) -> bool:
+    """A votação aberta passou do prazo (``PRAZO_DA_VOTACAO`` segundos do primeiro voto)."""
+    return bool(bruta.get("votos")) and not bruta.get("resultado") and bruta.get("aberta_em") is not None \
+        and now >= int(bruta["aberta_em"]) + PRAZO_DA_VOTACAO
 
 
 def _retrato(subida: dict) -> dict:
@@ -85,20 +98,29 @@ def _conferir(store, subida_id: str, personagem_id: str) -> dict:
 
 
 # ------------------------------------------------------------------ apuração
-def _apurar_no_combate(subida: dict, combate: dict, now: int) -> list[dict] | None:
+def _apurar_no_combate(subida: dict, combate: dict, now: int, *, pelo_prazo: bool = False) -> list[dict] | None:
     """Se todos os ativos votaram, fecha a votação NO ``combate`` (e aplica o descanso, se aprovado) e devolve os
-    recursos a gravar junto (lista vazia na reprovação). Se falta voto, ``None`` e nada muda."""
+    recursos a gravar junto (lista vazia na reprovação). Se falta voto, ``None`` e nada muda — salvo com
+    ``pelo_prazo`` (o prazo acabou): aí decide com os votos dados, e quem não votou se absteve (o resultado marca
+    ``fechamento``/``semVoto``). Sem nenhum voto que conte pelo prazo, ninguém pediu o descanso: segue."""
     bruta = combate["votacao"]
     eleitores = torre_grupo.de_pe(subida)
-    if not eleitores or any(p["personagem_id"] not in bruta["votos"] for p in eleitores):
+    if not eleitores:
         return None
-    votos = {p["personagem_id"]: bruta["votos"][p["personagem_id"]]["voto"] for p in eleitores}
-    decisao = decidir(votos)
+    votos = {p["personagem_id"]: bruta["votos"][p["personagem_id"]]["voto"]
+             for p in eleitores if p["personagem_id"] in bruta["votos"]}
+    if len(votos) < len(eleitores) and not pelo_prazo:
+        return None
+    decisao = decidir(votos) if votos else SEGUIR
     a_favor = sum(1 for v in votos.values() if v == DESCANSAR)
     bruta["resultado"] = {
         "intervalo": bruta["intervalo"], "andarVencido": int(combate.get("andar") or 0), "resultado": decisao,
         "eleitores": list(votos), "votos": votos, "descansar": a_favor, "seguir": len(votos) - a_favor,
         "ignorados": sorted(set(bruta["votos"]) - set(votos)), "regra": REGRA, "em": now}
+    if pelo_prazo and len(votos) < len(eleitores):
+        bruta["resultado"]["fechamento"] = "prazo"
+        bruta["resultado"]["semVoto"] = [p["personagem_id"] for p in eleitores
+                                         if p["personagem_id"] not in votos]
     if decisao != DESCANSAR:
         return []
     combate["descanso"], recursos = {}, []
@@ -124,11 +146,23 @@ def votar(store, subida_id: str, personagem_id: str, descansar: bool, *, now: in
     """O voto de um herói ativo no intervalo (``descansar`` ou seguir). O último voto que falta apura a votação e,
     aprovada, aplica o descanso de todos os ativos na mesma gravação. Devolve ``{"votacao", "descanso", "subida"}``.
     Fora do intervalo, com queda pendente, de quem saiu, voto diferente do já dado ou votação já fechada (exceto
-    repetir o mesmo voto): ``AcaoRecusada``."""
+    repetir o mesmo voto): ``AcaoRecusada``. Voto depois do prazo: a votação fecha com os votos dados (quem não
+    votou se absteve) e o voto tardio é recusado."""
     voto = DESCANSAR if descansar else SEGUIR
     for _ in range(_TENTATIVAS):
         subida = _conferir(store, subida_id, personagem_id)
         bruta = _bruta(subida)
+        if _expirou(bruta, now):  # o prazo acabou: fecha com os votos dados e o voto tardio não entra
+            combate = copy.deepcopy(subida["combate"])
+            recursos = _apurar_no_combate(subida, combate, now, pelo_prazo=True)
+            if recursos is not None:
+                try:
+                    subida = _gravar(store, subida, combate, recursos, now)
+                except RevisaoDesatualizada:
+                    continue  # outra gravação chegou primeiro: relê e confere de novo
+                registrar_trilha(store, subida)
+            raise AcaoRecusada(f"A votação deste intervalo já fechou (o prazo de {PRAZO_DA_VOTACAO}s acabou): "
+                               "quem não votou se absteve")
         dado = (bruta.get("votos") or {}).get(personagem_id)
         if dado is not None and dado["voto"] == voto:  # repetir o mesmo voto: nada a gravar
             registrar_trilha(store, subida)
@@ -139,7 +173,8 @@ def votar(store, subida_id: str, personagem_id: str, descansar: bool, *, now: in
         if dado is not None:
             raise AcaoRecusada(f"O herói já votou {dado['voto']} neste intervalo: voto dado não muda")
         combate = copy.deepcopy(subida["combate"])
-        nova = combate.setdefault("votacao", {"intervalo": int(subida["andar_atual"]), "votos": {}, "resultado": None})
+        nova = combate.setdefault("votacao", {"intervalo": int(subida["andar_atual"]), "votos": {},
+                                              "resultado": None, "aberta_em": now})
         nova["votos"][personagem_id] = {"voto": voto, "em": now}
         try:
             subida = _gravar(store, subida, combate, _apurar_no_combate(subida, combate, now), now)
@@ -151,8 +186,10 @@ def votar(store, subida_id: str, personagem_id: str, descansar: bool, *, now: in
 
 
 def apurar(store, subida_id: str, *, now: int) -> dict | None:
-    """Fecha a votação aberta se todos os ativos já votaram (depois de um recuo com a votação aberta). Sem votação
-    aberta, com falta de voto ou com a subida encerrada, não grava nada. Devolve o retrato, ou ``None``."""
+    """Fecha a votação aberta se todos os ativos já votaram (depois de um recuo com a votação aberta) ou se o
+    prazo de ``PRAZO_DA_VOTACAO`` acabou (aí decide com os votos dados; sem voto = abstenção). Sem votação
+    aberta, com falta de voto dentro do prazo ou com a subida encerrada, não grava nada. Devolve o retrato,
+    ou ``None``."""
     for _ in range(_TENTATIVAS):
         subida = store.torre_subida(subida_id)
         if subida is None or subida["estado"] != "ativa" or subida["modalidade"] != "grupo":
@@ -160,7 +197,7 @@ def apurar(store, subida_id: str, *, now: int) -> dict | None:
         if not votacao(subida)["aberta"] or torre_grupo.quedas_pendentes(subida):
             return _retrato(subida)
         combate = copy.deepcopy(subida["combate"])
-        recursos = _apurar_no_combate(subida, combate, now)
+        recursos = _apurar_no_combate(subida, combate, now, pelo_prazo=_expirou(_bruta(subida), now))
         if recursos is None:
             return _retrato(subida)
         try:
