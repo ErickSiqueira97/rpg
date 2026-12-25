@@ -28,9 +28,17 @@
 
 - [x] Leitura: brief, regras da casa, Padrão Anti-IA, motor (resolve, intenção, técnicas, poção, fuga, mesa).
 - [x] Causas-raiz localizadas (acima).
-- [ ] Testes vermelhos dos três casos (`tests/test_cartao150_motor_alvo.py`).
-- [ ] Correção caso 1 (cura no aliado citado; sem alvo na mesa, pergunta sem cobrar).
-- [ ] Correção caso 2 (técnica nunca vira poção).
-- [ ] Correção caso 3 ("ataco e fujo" pergunta antes, sem rolar nem cobrar).
-- [ ] Vizinhança do motor, ruff, catraca.
-- [ ] Relatório `150-motor-resultado.md`.
+- [x] Testes vermelhos dos três casos (`tests/test_cartao150_motor_alvo.py`): 8 vermelhos + 4 guardas (commit `20ac0381`).
+- [x] Correção caso 2 (técnica nunca vira poção nem item) — `d0984d5e`.
+- [x] Correção caso 3 ("ataco e fujo" pergunta antes, sem rolar nem cobrar) — `2cdd6a08`.
+- [x] Correção caso 1 (cura no aliado nomeado; sem alvo na mesa pergunta; outra frente recusa; nada pago) — `1b7d8f76`.
+- [x] 14/14 verdes; vizinhança do motor, grupo, magias, poções e fuga verdes; ruff limpo; catraca exit 0.
+- [x] Relatório `150-motor-resultado.md` (raiz do worktree, fora do commit).
+
+## Divergências do plano (para o corpo do PR)
+
+- `tests/test_jargao_motor_bambu.py`, pedido na vizinhança, não existe na base `5eeb8d16`: não rodou.
+- Na mesa, a pergunta de alvo da cura e a de "atacar ou fugir" saem só como linhas (sem botões): o mundo comum
+  da mesa não guarda botão de um herói só. No solo, "atacar ou fugir" vem com os dois botões.
+- "Recusa do motor não cobra PE": as perguntas novas não cobram nada (testado). A cobrança indevida descrita no
+  cartão está em outro ponto (moderação da narração, depois do motor) e ficou como frente separada (relatório).
