@@ -2188,7 +2188,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* Campanha no celular: a ação e o Pronto ficam fixos embaixo, como num chat. */
 @media (max-width: 700px) {
   /* A reserva da barra de ação fica no fim da página, depois do rodapé: assim o link da licença para acima dela. */
-  body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: calc(var(--grupo-acao-altura, 13rem) + var(--espaco-grupo)); }
+  body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: calc(var(--grupo-acao-altura, 13rem) + 0.5rem); }
   #grupo-acao:not([hidden]) {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0;
     padding: var(--espaco-grupo) var(--espaco) calc(var(--espaco-grupo) + env(safe-area-inset-bottom));

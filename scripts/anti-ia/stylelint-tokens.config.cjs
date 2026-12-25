@@ -71,7 +71,12 @@ const excecoesGravura = [
   // barras fixas no celular. A medida é a do vizinho, não um passo de espaçamento.
   {
     "padding-right": ["1.75rem", "5rem", "4.2rem"],
-    "padding-bottom": ["4.5rem", "55vh", "calc(4.6rem + env(safe-area-inset-bottom))"],
+    "padding-bottom": [
+      "4.5rem", "55vh", "calc(4.6rem + env(safe-area-inset-bottom))",
+      // reserva da barra de ação da mesa em grupo (altura medida pelo grupo.js + folga); a string é
+      // pinada por tests/test_regressao_celular.py, por isso o 0.5rem não virou --espaco-grupo.
+      "calc(var(--grupo-acao-altura, 13rem) + 0.5rem)",
+    ],
   },
   // § B6 medida relativa à letra (Padrão §1: valores em em/lh): marcas ::before/::after,
   // capitular e glifos de lista acompanham o corpo do texto onde estão.
@@ -95,7 +100,6 @@ const excecoesGravura = [
     ],
     "padding-bottom": [
       "calc(var(--espaco-largo) + env(safe-area-inset-bottom))",
-      "calc(var(--grupo-acao-altura, 13rem) + var(--espaco-grupo))",
     ],
     "padding-left": ["calc(var(--espaco-amplo) + var(--espaco-minimo))"],
     "padding-right": ["calc(var(--toque) + var(--espaco-grupo))"],

@@ -41,9 +41,9 @@ da casa no arquivo, sai **1 achado, e ele tem dono** (ver "Fora do registro").
 | B2 | respiro 1,25rem de bloco de gravura | 13 | 13 | `1.25rem` |
 | B3 | 1,25rem de componente (com dono) | 5 | 5 | `1.25rem` |
 | B4 | respiro de página e cerimônia | 9 | 8 | `1.75rem` `2rem` `2.25rem` `2.5rem` `2.75rem` `-2.75rem` |
-| B5 | reserva de layout | 6 | 6 | `1.75rem` `4.2rem` `5rem` `4.5rem` `55vh` `calc(4.6rem + env(...))` |
+| B5 | reserva de layout | 7 | 7 | `1.75rem` `4.2rem` `5rem` `4.5rem` `55vh` `calc(4.6rem + env(...))` `calc(var(--grupo-acao-altura, 13rem) + 0.5rem)` |
 | B6 | medida relativa à letra | 53 | 30 | `0.08em`–`1.2em`, `0.5lh`, `font-size` `0.7em`–`1em` |
-| B7 | token composto | 28 | 27 | 18 `calc()` só com tokens, `env()` e sangria `-1 * var()` |
+| B7 | token composto | 27 | 26 | 17 `calc()` só com tokens, `env()` e sangria `-1 * var()` |
 | B8 | proporção de arte | 2 | 2 | `padding: 14%`, `font-size: clamp(1.15rem, 5.4vw, 1.5rem)` |
 | B9 | círculo | 19 | 19 | `border-radius: 50%` |
 | B10 | moldura | 11 | 7 | `border-radius` `2px` `3px` `38%` `4px` `/`, `margin: -1px` |
@@ -100,7 +100,10 @@ da casa no arquivo, sai **1 achado, e ele tem dono** (ver "Fora do registro").
 - **Exemplos:** `.gravura select` (`padding-right: 1.75rem`), `#lobby .card-personagem h3` (`5rem`),
   `.gravura .inv-det-topo` (`4.2rem`), `.gravura .inventario[data-selecionado="true"]`
   (`padding-bottom: 55vh`), `body:has(#lobby:not([hidden])) > footer`
-  (`calc(4.6rem + env(safe-area-inset-bottom))`).
+  (`calc(4.6rem + env(safe-area-inset-bottom))`) e a reserva da barra de ação da mesa em grupo
+  (`calc(var(--grupo-acao-altura, 13rem) + 0.5rem)`, com a altura medida pelo `grupo.js`). Essa última
+  string é pinada por `tests/test_regressao_celular.py`. Por isso o `0.5rem` não virou `--espaco-grupo`,
+  embora seja o mesmo valor.
 - **Motivo:** a medida acompanha o vizinho, não um passo de espaçamento. Trocar por token desalinha
   a reserva.
 
@@ -122,8 +125,7 @@ da casa no arquivo, sai **1 achado, e ele tem dono** (ver "Fora do registro").
   `#lobby .duelo-cartao > .duelo-capa` (`calc(-1 * var(--espaco-amplo))`),
   `#lobby #ranqueada-ranking li.muted`, `#jogo #log .consequencias`, `#duelo #duelo-log .consequencias`.
 - **Motivo:** o Padrão (§1) aceita `var()` dentro de `calc()`. O plugin acusa toda função porque a
-  config usa `ignoreFunctions: false`, então cada `calc()` é nomeado pela string exata. A única
-  exceção é `--grupo-acao-altura, 13rem`: um fallback de custom property que o JS sobrescreve.
+  config usa `ignoreFunctions: false`, então cada `calc()` é nomeado pela string exata.
 
 ### B8 · proporção de arte
 
