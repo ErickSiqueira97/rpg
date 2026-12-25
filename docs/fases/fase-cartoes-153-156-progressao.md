@@ -110,3 +110,19 @@ requisição, sem espera longa; um turno solo concorrente do mesmo herói é te�
 | `test_153_a_mesa_diz_com_qual_heroi_a_conta_sentou` (variação g; também cobre a decisão ii) | **falha** (`KeyError: 'personagemId'`) | passa |
 | `test_convite_nao_aceito_nao_tem_heroi_na_linha_da_mesa` | **falha** (`KeyError`) | passa |
 | `tests/js/mesa-do-heroi.test.mjs` "a mesa do outro herói da conta não conclui o Farol do herói do topo" | **falha** (`concluida` ≠ `disponivel`) | passa (4/4) |
+
+## Gates (em andamento)
+
+- `ruff check` nos arquivos tocados: limpo. (`ruff format --check` acusa `app/grupo_mesa.py` igual na base; a CI só
+  roda `ruff check app`.)
+- `scripts/catraca.py`: exit 0 (54 funções acima de 12 de complexidade, igual à base; mypy no motor 0 erros).
+- Trava do Padrão Anti-IA (`scripts/anti-ia/trava_padrao.py --base 57d5a0e5`): exit 0, nenhum CSS nem texto coberto
+  pelo Vale mudou.
+- `node --test tests/js/*.test.mjs`: 0 falhas.
+- Suíte focada + vizinhança (52 arquivos: portão, progressão, guilda, grupo/mesa/convites/saguão, aventuras, amigos,
+  sala/link): rodando (`-n 4 --dist loadfile`).
+- Prova visual: servidor falso próprio (porta 8783), semente `cartoes-153-156-tmp/semear_prova.py`, captura
+  `cartoes-153-156-tmp/telas/capturar.mjs`, prints em `cartoes-153-156-tmp/provas/`. 360×640 feito: o antes/depois
+  do "Sombra Nova" em Para jogar (antes o Farol some e só sobram as trancadas com "concluir a primeira missão";
+  depois o Farol está lá), o herói da mesa com a Prova em "Comece por aqui", e o aviso do convite do Livro-caixa do
+  Bambu (Farol em mesa + Prova) com "Você vai com Alexandrina" e o Aceitar.
