@@ -1779,7 +1779,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--mitico); }
 .gravura .loja-runas-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-compacto) var(--espaco-amplo); margin: 0 0 var(--espaco-grupo); }
 .gravura .loja-runas-topo[hidden] { display: none; }
-.gravura .loja-ajuda { flex-basis: 100%; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 1px solid var(--ouro); animation: inv-surge 200ms ease-out; }
+.gravura .loja-ajuda { flex-basis: 100%; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); animation: inv-surge 200ms ease-out; }
 .gravura .loja-ajuda .botao-secundario { margin-top: var(--espaco-grupo); }
 .gravura .loja-filtros-runas { display: grid; gap: var(--espaco-grupo); margin: 0 0 var(--espaco); }
 .gravura .loja-linha { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); align-items: center; }
@@ -1805,7 +1805,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas .inv-celula[aria-pressed="true"] { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro); transform: translateY(-1px); }
 .gravura .loja-runas .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
 .gravura .loja-runas .inv-celula .inv-icone { width: 1.8rem; height: 1.8rem; }
-.gravura .loja-preco { font: 600 var(--fs-min)/1 var(--texto); color: var(--ouro-texto); font-variant-numeric: lining-nums; }
+.gravura .loja-preco { font: 600 var(--fs-min)/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums; }
 .gravura .loja-arranjo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-amplo); }
 .gravura .loja-arranjo > * { min-width: 0; }
 /* A segunda coluna SÓ existe com um item aberto (21/12): sem seleção a grade usa a
@@ -1986,7 +1986,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-selo-melhor svg { stroke-width: 0; }
 .gravura .inv-selo-nao { background: var(--carmim); color: var(--carmim-tinta); }
 .gravura .inv-selo-nao svg { fill: none; }
-.gravura .loja-celula .loja-preco { padding: 0.1rem var(--espaco-grupo); border-radius: var(--raio); background: color-mix(in srgb, var(--ouro) 14%, transparent); }
+.gravura .loja-celula .loja-preco { padding: 0.1rem var(--espaco-grupo); border-radius: var(--raio); background: color-mix(in srgb, var(--tinta) 8%, transparent); }
 
 
 #lobby .lobby-tela > h2::after, #lobby .herois-fila > h2::after {
@@ -2120,8 +2120,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .dia-metodo:has(input:disabled) { color: var(--sepia-claro, var(--fixo-filete)); cursor: not-allowed; }
 .gravura .dia-brick { min-height: 4rem; width: 100%; max-width: 32rem; justify-self: center; }
 .gravura .dia-cartao { justify-items: stretch; }
-.gravura .dia-destino { display: grid; gap: var(--espaco-minimo); padding: var(--espaco) var(--espaco-amplo); border-left: 3px solid var(--ouro, var(--fixo-ouro));
-  background: color-mix(in srgb, var(--ouro, var(--fixo-ouro)) 8%, transparent); }
+.gravura .dia-destino { display: grid; gap: var(--espaco-minimo); padding: var(--espaco) var(--espaco-amplo); border-left: 3px solid var(--filete, var(--fixo-filete)); }
 .gravura .dia-destino p { margin: 0; }
 .gravura .dia-erro { margin: 0; color: var(--carmim, var(--fixo-carmim)); }
 .gravura .dia-erro:empty { display: none; }
@@ -2135,14 +2134,15 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
    Inicial esticava até a altura do Plano Pro e sobrava um vão morto sob o botão
    (102 px medidos; relato do Erick, 21/12). */
 .gravura .dia-destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--espaco); align-items: start; }
-.gravura .dia-destaque { display: grid; gap: var(--espaco-compacto); align-content: start; padding: var(--espaco-amplo) var(--espaco-amplo); border: 2px solid var(--ouro, var(--fixo-ouro)); }
+.gravura .dia-destaque { display: grid; gap: var(--espaco-compacto); align-content: start; padding: var(--espaco-amplo) var(--espaco-amplo); border: 1px solid var(--filete, var(--fixo-filete)); }
 .gravura .dia-destaque p { margin: 0; }
 .gravura .dia-selo { font: 600 var(--fs-min)/1.3 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--carmim, var(--fixo-carmim)); }
 .gravura .dia-titulo { font-family: var(--titulo); font-size: var(--fs-xl); }
 .gravura .dia-beneficios { margin: var(--espaco-minimo) 0 var(--espaco-compacto); padding-left: var(--espaco-amplo); }
-.gravura .dia-ativo { font-style: italic; color: var(--ouro, var(--fixo-ouro)); }
+.gravura .dia-ativo { font-style: italic; color: var(--tinta-suave); }
 
 /* Campanha em grupo (static/grupo.js) */
+
 .grupo-marcos { margin-bottom: var(--espaco-grupo); }
 .grupo-marcos ul { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: var(--espaco-minimo) 0 0; padding: 0; list-style: none; font-size: var(--fs-base); color: var(--sepia, var(--fixo-sepia)); }
 .grupo-marcos li.feito { color: var(--ouro, var(--fixo-ouro)); font-weight: 600; }
@@ -2704,8 +2704,8 @@ dialog.loja .loja-moedas { display: flex; flex-wrap: nowrap; align-items: center
 
 /* 1c — aventura ou duelo: aviso em destaque no topo, prévia do comerciante e as abas de Runas escondidas. */
 dialog.loja .loja-aviso-aventura {
-  padding: var(--espaco) calc(var(--espaco-amplo) + var(--espaco-minimo)) var(--espaco); border-bottom: 1px solid var(--filete); border-left: 4px solid var(--ouro);
-  background: color-mix(in srgb, var(--ouro) 12%, var(--papel));
+  padding: var(--espaco) calc(var(--espaco-amplo) + var(--espaco-minimo)) var(--espaco); border-bottom: 1px solid var(--filete); border-left: 4px solid var(--filete);
+  background: color-mix(in srgb, var(--tinta) 6%, var(--papel));
 }
 dialog.loja .loja-aviso-aventura[hidden] { display: none; }
 dialog.loja .loja-aviso-texto { margin: 0 0 var(--espaco-compacto); font: 600 var(--fs-md)/1.4 var(--texto); color: var(--tinta); }
@@ -2720,7 +2720,7 @@ dialog.loja .loja-abas [role=tab][hidden] { display: none; }
 .gravura .loja-runas .loja-ajuda[open] { padding-bottom: var(--espaco-grupo); }
 .gravura .loja-ajuda-resumo {
   display: flex; align-items: center; gap: var(--espaco-compacto); min-height: var(--toque); cursor: pointer; list-style: none;
-  font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto);
+  font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta);
 }
 .gravura .loja-ajuda-resumo::-webkit-details-marker { display: none; }
 .gravura .loja-ajuda-resumo::before { content: "▸"; display: inline-block; transition: transform 150ms ease-out; }
@@ -3602,19 +3602,17 @@ body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
    ===================================================================== */
 .campanha-rolando {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-grupo) var(--espaco-amplo);
-  margin: var(--espaco) 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--ouro);
-  background: color-mix(in srgb, var(--ouro) 10%, transparent);
+  margin: var(--espaco) 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete);
 }
 .campanha-rolando p { margin: 0; }
 .campanha-rolando .botao-selo { margin: 0; min-height: var(--toque); }
-#lobby .amigos-convites { margin: var(--espaco-minimo) 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--ouro); }
+#lobby .amigos-convites { margin: var(--espaco-minimo) 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--filete); }
 #lobby .amigos-convites .link { min-height: var(--toque); }
 .amigos-lista { margin: 0 0 var(--espaco-amplo); padding: 0; list-style: none; display: grid; gap: var(--espaco-grupo); }
 .amigo-cartao {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-compacto) var(--espaco);
   padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete);
 }
-.amigo-cartao.amigo-online { border-color: color-mix(in srgb, var(--ouro) 70%, var(--filete)); }
 .amigo-info { min-width: 0; flex: 1 1 12rem; }
 .amigo-info p { margin: 0; overflow-wrap: anywhere; }
 .amigo-nome { font-size: var(--fs-lg); }
@@ -3622,10 +3620,9 @@ body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
 .amigo-botoes button, .amigo-mais button { min-height: var(--toque); margin: 0; }
 .amigo-status { display: inline-flex; align-items: center; gap: var(--espaco-minimo); font: italic var(--fs-min)/1.2 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; }
 .amigo-status::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 1px solid var(--filete); background: transparent; }
-.amigo-status.amigo-online::before { background: var(--ouro); border-color: var(--ouro); }
+.amigo-status.amigo-online::before { background: var(--tinta); border-color: var(--tinta); }
 .amigo-status.amigo-missao::before { background: var(--sepia-claro, var(--fixo-sepia-claro)); border-color: var(--sepia-claro, var(--fixo-sepia-claro)); }
-.amigo-status.amigo-campanha { color: var(--carmim); }
-.amigo-status.amigo-campanha::before { background: var(--carmim); border-color: var(--carmim); }
+.amigo-status.amigo-campanha::before { background: var(--sepia); border-color: var(--sepia); }
 .amigo-mais { position: relative; }
 .amigo-mais > summary { cursor: pointer; min-height: var(--toque); display: inline-flex; align-items: center; padding: 0 var(--espaco-grupo); color: var(--tinta-suave); font: 400 var(--fs-md)/1 var(--titulo); list-style: none; border: 1px solid var(--filete); }
 .amigo-mais > summary::-webkit-details-marker { display: none; }
