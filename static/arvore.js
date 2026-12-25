@@ -239,6 +239,9 @@ export function textoDeUso(no, alvo) {
 export async function montar(host, opcoes) {
   if (!host) return null;
   const o = Object.assign({ modo: "progredir" }, opcoes || {});
+  // Cartão 165: enquanto a teia não chega, o painel diz que está abrindo (o mesmo aviso discreto do "Abrindo os
+  // rankings…"), em vez de uma tela vazia. Uma teia já desenhada fica à vista até a nova substituí-la.
+  if (!host.querySelector(".arvore")) host.replaceChildren(h("p", { className: "muted abrindo arv-abrindo", textContent: "Abrindo as técnicas…" }));
   const [dados] = await Promise.all([pedir("/api/personagens/" + o.personagemId + "/arvore"), carregarCss()]);
   const teia = new Teia(host, o, dados);
   teia.desenhar();

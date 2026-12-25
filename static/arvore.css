@@ -322,6 +322,8 @@ html[data-arvore-aberta], html[data-arvore-aberta] body { overflow: hidden; }
 [data-arvore-cheia]::backdrop { background: var(--fixo-breu); }
 [data-arvore-cheia] > :not(.arvore, #tecnicas-hub) { display: none !important; }
 [data-arvore-cheia] > #tecnicas-hub { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 0; }
+/* "Abrindo as técnicas…" (cartão 165) sobre o breu da tela cheia, no centro, até a teia chegar. */
+[data-arvore-cheia] > #tecnicas-hub > .arv-abrindo { margin: auto; color: var(--fixo-linho); }
 [data-arvore-cheia] .arvore { flex: 1 1 auto; min-height: 0; margin: 0; border-radius: 0; overflow: hidden; }
 [data-arvore-cheia] .arvore .arv-cabeca {
   padding: max(var(--espaco-minimo), env(safe-area-inset-top)) max(var(--espaco-grupo), env(safe-area-inset-right)) var(--espaco-minimo) max(var(--espaco-grupo), env(safe-area-inset-left));
