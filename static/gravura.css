@@ -2537,7 +2537,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .gravura .inv-medalha[data-arte="ia"] > img.arte-ia { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .gravura .inv-medalha[data-arte="ia"]::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px rgb(234 223 196 / 70%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px color-mix(in srgb, var(--fixo-pergaminho) 70%, transparent);
 }
 /* Espaços do boneco e lista de opções: a gravura num quadro pequeno de papel. */
 .gravura .inventario .inv-espaco > img.arte-ia { width: 2.1rem; height: 2.1rem; border-radius: 3px; }
@@ -2875,7 +2875,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   font: 600 var(--fs-min)/1.35 var(--texto); font-variant-numeric: lining-nums;
 }
 .gravura .troca-marca[data-delta="1"] { color: #2f5a2a; background: rgb(74 124 64 / 14%); }
-.gravura .troca-marca[data-delta="-1"] { color: #7a1f24; background: rgb(140 28 34 / 11%); }
+.gravura .troca-marca[data-delta="-1"] { color: #7a1f24; background: color-mix(in srgb, var(--fixo-carmim) 11%, transparent); }
 .gravura .troca-seta { width: 0.6rem; height: 0.6rem; fill: currentColor; flex: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .gravura .troca-marca[data-delta="1"] { color: var(--fixo-verde-claro); background: rgb(120 180 100 / 16%); }
@@ -2951,7 +2951,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-medalha:not([data-arte="ia"]) {
   color: var(--icone-tinta);
   background: repeating-linear-gradient(45deg, rgb(43 29 18 / 7%) 0 1px, transparent 1px 4px), radial-gradient(circle at 50% 45%, var(--icone-papel), color-mix(in srgb, var(--icone-papel) 82%, var(--fixo-bronze)));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px rgb(234 223 196 / 70%), 0 1px 3px rgb(0 0 0 / 30%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px color-mix(in srgb, var(--fixo-pergaminho) 70%, transparent), 0 1px 3px rgb(0 0 0 / 30%);
 }
 .gravura .inv-medalha:not([data-arte="ia"]) .inv-icone { filter: none; stroke: var(--icone-tinta); }
 
@@ -3107,7 +3107,7 @@ img.arte-ia { overflow: hidden; }
   display: grid; align-content: start; gap: var(--espaco-compacto); width: 100%; min-width: 0; min-height: 9.5rem; margin: 0; padding: var(--espaco-grupo) var(--espaco-grupo) var(--espaco); overflow: hidden;
   text-align: left; letter-spacing: 0; text-transform: none; background: color-mix(in srgb, #fff 18%, var(--papel));
   border: 1px solid color-mix(in srgb, var(--tec-cor) 70%, var(--tinta));
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 4px color-mix(in srgb, var(--tec-cor) 45%, transparent), 0 1px 2px rgb(43 29 18 / 18%);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 4px color-mix(in srgb, var(--tec-cor) 45%, transparent), 0 1px 2px color-mix(in srgb, var(--fixo-tinta) 18%, transparent);
 }
 .gravura [data-raridade="comum"] { --tec-cor: var(--fixo-terra); }
 .gravura [data-raridade="incomum"] { --tec-cor: var(--fixo-canela); }
@@ -3133,7 +3133,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-hub .tec-mao-carta {
   --tec-cor: var(--filete);
   background: color-mix(in srgb, #fff 18%, var(--papel)); border: 1px solid color-mix(in srgb, var(--tec-cor) 75%, var(--tinta));
-  box-shadow: inset 0 0 0 4px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 5px color-mix(in srgb, var(--tec-cor) 70%, transparent), 0 6px 14px rgb(43 29 18 / 24%);
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 5px color-mix(in srgb, var(--tec-cor) 70%, transparent), 0 6px 14px color-mix(in srgb, var(--fixo-tinta) 24%, transparent);
 }
 .gravura .tec-vaga:nth-child(odd) .tec-mao-carta { transform: rotate(-1.5deg); }
 .gravura .tec-vaga:nth-child(even) .tec-mao-carta { transform: rotate(1.2deg); }
@@ -3165,7 +3165,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-no .inv-pips { display: none; }
 .gravura .tec-no-ok { position: absolute; right: -0.45rem; top: -0.4rem; z-index: 4; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; background: var(--tinta); border: 1px solid var(--papel); }
 .gravura .tec-no-ok .tec-ico { width: 0.62rem; height: 0.62rem; fill: none; stroke: var(--papel); stroke-width: 3; }
-.gravura .tec-no[data-situacao="pronto"] .tec-medalha { box-shadow: 0 0 0 3px rgb(168 130 42 / 35%), 0 0 14px 4px rgb(168 130 42 / 55%); }
+.gravura .tec-no[data-situacao="pronto"] .tec-medalha { box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixo-ouro) 35%, transparent), 0 0 14px 4px color-mix(in srgb, var(--fixo-ouro) 55%, transparent); }
 .gravura .tec-no-nome { margin-top: var(--espaco-compacto); font: 600 var(--fs-xs)/1.1 var(--texto); color: var(--tinta); white-space: nowrap; text-shadow: 0 0 3px var(--papel), 0 0 6px var(--papel); }
 .gravura .tec-no-nivel { font: italic var(--fs-xs)/1 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; text-shadow: 0 0 3px var(--papel); }
 .gravura .tec-no[data-situacao="bloqueado"] .tec-no-nome, .gravura .tec-no[data-situacao="sem_pergaminho"] .tec-no-nome { color: var(--tinta-suave); }
@@ -3226,7 +3226,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-det-acoes .tec-botao[hidden] { display: none; }
 .gravura .tec-det-acoes:has(.tec-botao[hidden]) { grid-template-columns: 1fr; }
 .gravura .tec-hub .tec-botao, .gravura .tec-folha .tec-botao { min-height: var(--toque); margin: 0; padding: var(--espaco-compacto) var(--espaco); font: 400 var(--fs-md)/1.1 var(--titulo); letter-spacing: 0.06em; box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--tinta); }
-.gravura .tec-botao-primario { background: var(--carmim); color: var(--fixo-creme); border-color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px rgb(251 241 220 / 55%) !important; }
+.gravura .tec-botao-primario { background: var(--carmim); color: var(--fixo-creme); border-color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px color-mix(in srgb, var(--fixo-creme) 55%, transparent) !important; }
 .gravura .tec-botao-primario:hover { background: color-mix(in srgb, var(--carmim) 88%, #000); }
 .gravura .tec-botao:disabled { box-shadow: none !important; border: 1px dashed var(--filete); background: transparent; color: var(--tinta-suave); opacity: 0.8; }
 .gravura .tec-det-dica { font: italic var(--fs-sm)/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
@@ -3253,7 +3253,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .gravura .tec-mestres-lista { display: grid; gap: var(--espaco); }
 .gravura .tec-mestre { padding: var(--espaco) var(--espaco); border: 1px solid var(--filete); background: color-mix(in srgb, #fff 14%, var(--papel)); }
 .gravura .tec-mestre-topo { display: flex; gap: var(--espaco); align-items: flex-start; }
-.gravura .tec-retrato { flex: none; width: 4rem; height: 4.6rem; overflow: hidden; border: 1px solid var(--tinta); border-radius: 50% 50% 4px 4px / 38% 38% 4px 4px; background: var(--fixo-pergaminho); box-shadow: inset 0 0 0 2px var(--papel), 0 2px 5px rgb(43 29 18 / 25%); }
+.gravura .tec-retrato { flex: none; width: 4rem; height: 4.6rem; overflow: hidden; border: 1px solid var(--tinta); border-radius: 50% 50% 4px 4px / 38% 38% 4px 4px; background: var(--fixo-pergaminho); box-shadow: inset 0 0 0 2px var(--papel), 0 2px 5px color-mix(in srgb, var(--fixo-tinta) 25%, transparent); }
 .gravura .tec-retrato img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
 .gravura .tec-mestre-textos { display: grid; gap: var(--espaco-minimo); min-width: 0; }
 .gravura .tec-mestre-nome { font: 400 var(--fs-lg)/1.15 var(--titulo); color: var(--tinta); }
