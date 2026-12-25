@@ -3064,3 +3064,39 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    Mesmo tratamento do dano no placar da mesa (carmim, texto 600). Decorativo: não pega toque nem ocupa espaço. */
 .cena-inimigo { position: relative; }
 .cena-inimigo > .dano-flutuante { position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none; text-align: center; font: 600 var(--fs-xl)/1 var(--texto); color: var(--carmim); font-variant-numeric: lining-nums; }
+
+/* =====================================================================
+   Cartão 191 (Varredura Visual): respiro ÚNICO da barra fixa de baixo.
+   Antes cada tela inventava o seu valor (4.5rem nas âncoras, 4.6rem no corpo,
+   +1rem solto em Aventuras, +0.5rem no jogo e na mesa, 5.5rem à mão na Ficha)
+   e o #lobby em si só tinha var(--espaco): o fim de cada tela raspava a barra
+   (folga medida de 4,6 px) e só se salvava pelo rodapé que vem depois do lobby.
+   Agora é um token só, derivado do token que a própria barra já tem
+   (--barra-baixo, com a área segura dentro) mais um passo largo da escala:
+   toda superfície que rola sob uma barra fixa respira por ele.
+   ===================================================================== */
+@media (max-width: 40rem) {
+  :root { --respiro-barra-fixa: calc(var(--barra-baixo) + var(--espaco-largo)); }
+  /* O fim da página E o fim do lobby: a tela não depende mais do rodapé. */
+  body:has(#lobby:not([hidden])) { padding-bottom: var(--respiro-barra-fixa); }
+  #lobby { padding-bottom: var(--respiro-barra-fixa); }
+  /* Rolagem por âncora, foco ou scrollIntoView para acima da barra, no lobby
+     inteiro (a variante de Aventuras entra no mesmo token, sem o +1rem solto). */
+  html:has(#lobby:not([hidden])), html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bottom: var(--respiro-barra-fixa); }
+  #lobby :is([id], section, [role="tabpanel"]) { scroll-margin-bottom: var(--respiro-barra-fixa); }
+  /* Ficha de criação: a rolagem é dentro do diálogo e o colofão fica preso
+     embaixo; o respiro é o mesmo 5,5rem de antes, montado só de tokens. */
+  #ficha-dialog form { scroll-padding-bottom: calc(var(--toque) + var(--espaco-largo) + var(--espaco-amplo) + var(--espaco-minimo) + env(safe-area-inset-bottom)); }
+}
+/* Missão e Desfecho: a coluna rola por dentro e a ação fica presa embaixo;
+   o fim da narração e o cartão de fim de missão param acima dela pelo mesmo
+   passo largo, sem o +0.5rem literal. */
+@media (max-width: 59.99rem) {
+  #jogo .coluna-log { scroll-padding-bottom: calc(var(--acao-altura, 7.5rem) + var(--espaco-largo)); }
+}
+/* Mesa em grupo: a ação fixa de baixo reserva o lugar dela no fim da página
+   com o mesmo passo largo, sem o +0.5rem literal. */
+@media (max-width: 700px) {
+  :root { --respiro-grupo-acao: calc(var(--grupo-acao-altura, 13rem) + var(--espaco-largo)); }
+  body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: var(--respiro-grupo-acao); }
+}
