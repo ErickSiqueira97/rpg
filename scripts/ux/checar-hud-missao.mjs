@@ -280,7 +280,7 @@ for (const v of VISTAS) {
     return { secoes, abandonar: ab && { texto: ab.textContent, cor: getComputedStyle(ab).color, separado: !!ab.closest(".hud-menu-perigo") && !ab.closest(".hud-menu-secao") },
       r: { t: r.top, b: r.bottom, l: r.left, rr: r.right, h: r.height, w: r.width }, expandido: document.querySelector(".hud-missao-mais").getAttribute("aria-expanded") }; });
   await p.screenshot({ path: `${out}/solo-menu-${tag}.png` });
-  ok(menu.secoes[0] === "Aventura:Ficha,Inventário,Árvore de Habilidades,Diário,Histórico" && menu.secoes.some((s) => /^Sistema:Preferências,.*Ajuda,Voltar à Guilda$/.test(s)) && !menu.secoes.some((s) => s.startsWith("Mesa")),
+  ok(menu.secoes[0] === "Aventura:Ficha,Mochila,Árvore de Habilidades,Diário,Histórico" && menu.secoes.some((s) => /^Sistema:Preferências,.*Ajuda,Voltar à Guilda$/.test(s)) && !menu.secoes.some((s) => s.startsWith("Mesa")),
     `${tag} HUD-17: ${menu.secoes.join(" | ")}`);
   ok(menu.abandonar && menu.abandonar.separado && menu.abandonar.texto === "Abandonar missão" && (([r, g, bb]) => r > g * 1.4 && r > bb * 1.4)(menu.abandonar.cor.match(/\d+/g).map(Number)) && menu.expandido === "true",
     `${tag} HUD-17: «${menu.abandonar && menu.abandonar.texto}» separado, em ${menu.abandonar && menu.abandonar.cor}; ⋯ aria-expanded=true`);
