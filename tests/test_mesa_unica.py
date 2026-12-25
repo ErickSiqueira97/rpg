@@ -44,6 +44,9 @@ class Jogo:
     async def sala(self, quem, convidados=()):
         r = await self.criar(quem, convidados)
         assert r.status_code == 200, r.text
+        # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+        r = await self.aceitar(quem, r.json()["id"])
+        assert r.status_code == 200, r.text
         return r.json()
 
     async def aceitar(self, quem, gid):

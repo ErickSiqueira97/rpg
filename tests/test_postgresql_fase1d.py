@@ -88,6 +88,8 @@ async def test_campanha_pausa_e_retoma_nos_dois_bancos(banco):
                 p[nome] = {"h": h, "c": ficha["id"]}
             gid = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
                 "historiaId": "grupo-corvo-marinho", "personagemId": p["ana"]["c"], "convidados": ["bia"]})).json()["id"]
+            # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+            await client.post(f"/api/grupos/{gid}/aceitar", headers=p["ana"]["h"], json={"personagemId": p["ana"]["c"]})
             await client.post(f"/api/grupos/{gid}/aceitar", headers=p["bia"]["h"], json={"personagemId": p["bia"]["c"]})
             r = await client.post(f"/api/grupos/{gid}/iniciar", headers=p["ana"]["h"])
             assert r.status_code == 200, r.text

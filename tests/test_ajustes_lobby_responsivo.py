@@ -63,6 +63,8 @@ async def _iniciada(client, p, convidados=("novato_solo12", "novato_solo13")):
     criada = await _post(client, p, "novato_solo11", "/api/grupos",
                          {"historiaId": HISTORIA, "personagemId": p["novato_solo11"]["c"], "convidados": list(convidados)})
     gid = criada.json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    assert (await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/aceitar", {"personagemId": p["novato_solo11"]["c"]})).status_code == 200
     for nome in convidados:
         assert (await _post(client, p, nome, f"/api/grupos/{gid}/aceitar", {"personagemId": p[nome]["c"]})).status_code == 200
     iniciada = await _post(client, p, "novato_solo11", f"/api/grupos/{gid}/iniciar")

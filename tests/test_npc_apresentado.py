@@ -221,6 +221,8 @@ async def test_rodada_da_mesa_em_grupo(mesa2, monkeypatch):  # noqa: F811
     monkeypatch.setattr(base, "_narracao", lambda blob: f"<narrativa>\n{prosa['texto']}\n</narrativa>\n<estado>\n{estado}\n</estado>")
     gid = (await client.post("/api/grupos", headers=p["rizzo"]["h"], json={
         "historiaId": "grupo-corvo-marinho", "personagemId": p["rizzo"]["c"], "convidados": ["sasa"]})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
     await client.post(f"/api/grupos/{gid}/aceitar", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
     await client.post(f"/api/grupos/{gid}/iniciar", headers=p["rizzo"]["h"])
     prosa["texto"] = "A maré recua devagar."

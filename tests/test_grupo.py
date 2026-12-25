@@ -45,6 +45,8 @@ async def _mesa_iniciada(client, p, convidados=("sasa", "teemo")):
                                json={"historiaId": "grupo-corvo-marinho", "personagemId": p["rizzo"]["c"], "convidados": list(convidados)})
     assert criada.status_code == 200, criada.text
     gid = criada.json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    assert (await client.post(f"/api/grupos/{gid}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})).status_code == 200
     for nome in convidados:
         aceito = await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
         assert aceito.status_code == 200, aceito.text

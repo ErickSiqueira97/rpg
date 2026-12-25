@@ -113,6 +113,8 @@ async def test_sessao_de_ranks_mistos_monta_a_sala_durante_o_evento(tmp_path):
             "historiaId": ID, "personagemId": anfitriao["c"], "convidados": []})
         assert sala.status_code == 200, sala.text
         gid, link = sala.json()["id"], sala.json()["link"]
+        # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+        assert (await client.post(f"/api/grupos/{gid}/aceitar", headers=anfitriao["h"], json={"personagemId": anfitriao["c"]})).status_code == 200
 
         # Sete convidados de ranks mistos — inclusive rank B (o caso do Tizatto) e um herói sem rank.
         for nome, rank, nivel in (("bia", "E", 2), ("caio", "D", 5), ("duda", "C", 8), ("edu", "B", 10),

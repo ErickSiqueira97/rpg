@@ -363,6 +363,8 @@ async def test_sala_do_krampus_enche_os_8_assentos_pelo_link_e_o_chefe_escala(me
     sala = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
         "historiaId": ID, "personagemId": p["ana"]["c"], "convidados": []})).json()
     gid, link = sala["id"], sala["link"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p["ana"]["h"], json={"personagemId": p["ana"]["c"]})
     assert link
     for nome in NOMES_8[1:]:
         entrou = await client.post("/api/salas/entrar", headers=p[nome]["h"], json={"token": link})

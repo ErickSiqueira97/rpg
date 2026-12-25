@@ -45,6 +45,9 @@ async def _abrir(client, p, convidados=()):
     r = await client.post("/api/grupos", headers=p["rizzo"]["h"],
                           json={"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"], "convidados": list(convidados)})
     assert r.status_code == 200, r.text
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    r = await client.post(f"/api/grupos/{r.json()['id']}/aceitar", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
+    assert r.status_code == 200, r.text
     return r.json()
 
 

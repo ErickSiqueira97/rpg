@@ -63,6 +63,8 @@ async def _comecar(client, p, nomes=("ana", "bia"), historia="grupo-provas-dos-n
     anfitriao, *convidados = nomes
     gid = (await client.post("/api/grupos", headers=p[anfitriao]["h"], json={
         "historiaId": historia, "personagemId": p[anfitriao]["c"], "convidados": list(convidados)})).json()["id"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p[anfitriao]["h"], json={"personagemId": p[anfitriao]["c"]})
     for nome in convidados:
         await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
     r = await client.post(f"/api/grupos/{gid}/iniciar", headers=p[anfitriao]["h"])
@@ -156,6 +158,8 @@ async def test_quem_saiu_da_sala_volta_pelo_link_ja_sentado(mesa):
     sala = (await client.post("/api/grupos", headers=p["ana"]["h"], json={
         "historiaId": "grupo-provas-dos-novatos", "personagemId": p["ana"]["c"], "convidados": []})).json()
     gid, link = sala["id"], sala["link"]
+    # Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await client.post(f"/api/grupos/{gid}/aceitar", headers=p["ana"]["h"], json={"personagemId": p["ana"]["c"]})
     entrou = (await client.post("/api/salas/entrar", headers=p["bia"]["h"], json={"token": link})).json()
     assert entrou["meuEstado"] == "aceito"
     await client.post(f"/api/grupos/{gid}/sair", headers=p["bia"]["h"])
