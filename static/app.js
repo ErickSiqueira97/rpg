@@ -1748,7 +1748,7 @@ let lojaJsCarregando = null;
 function carregarLojaJs() {
   lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/loja.js?v=13";
+    script.src = "/static/loja.js?v=14";
     script.onload = pronto;
     script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
     document.head.append(script);
@@ -1869,7 +1869,7 @@ let diamantesCarregando = null;
 function carregarDiamantes() {
   diamantesCarregando = diamantesCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
-    script.src = "/static/diamantes.js?v=9";
+    script.src = "/static/diamantes.js?v=10";
     script.onload = pronto;
     script.onerror = () => { diamantesCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a compra de Diamantes agora. Tente de novo.")); };
     document.head.append(script);
@@ -6481,12 +6481,6 @@ function atualizarFimMissao(mundo) {
       delete host.dataset.revelado;
       carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa)).catch(() => {});
     }
-  }
-  // Fase 2, item 4: aviso dos Diamantes com a origem, uma vez por conclusão.
-  const dg = mundo.diamantesGanhos;
-  if (status === "concluida" && dg && dg.valor > 0 && fim.dataset.diamantes !== String(dg.saldo)) {
-    fim.dataset.diamantes = String(dg.saldo);
-    if (window.rpgCelebrar) rpgCelebrar("+" + dg.valor + " Diamantes", dg.origem, "compra");
   }
   // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
   // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.

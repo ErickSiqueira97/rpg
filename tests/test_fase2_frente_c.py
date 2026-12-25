@@ -56,12 +56,13 @@ def test_item20_critico_celebra_com_selo_pequeno_e_som_sem_bloquear():
     assert ".celebracao { position: fixed; inset: 1rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }" in css
 
 
-def test_item21_contadores_sobem_ate_o_valor_do_servidor_e_diamantes_tem_origem():
+def test_item21_contadores_sobem_ate_o_valor_do_servidor_e_diamante_nao_conta():
+    # Cartão 128: a conclusão não paga Diamante; mesmo um mundo salvo com o campo antigo não anima Diamantes.
     mundo = _mundo(diamantesGanhos={"valor": 5, "origem": "conclusão de missão", "saldo": 25})
     r = montar(mundo, {"xp": 260, "nivel": 1}, {"xp": 302, "nivel": 1}, {"runas": 30}, inventario_antes=["um broquel"])
     assert r["xp"] == {"ganho": 42, "antes": 260, "total": 302, "motivo": None}
     assert r["runas"] == {"ganho": 30, "saldo": 130}
-    assert r["diamantes"] == {"ganho": 5, "saldo": 25, "origem": "conclusão de missão"}
+    assert r["diamantes"] is None
     rec = Path("static/recompensa.js").read_text(encoding="utf-8")
     assert "function contar(" in rec and "prefers-reduced-motion" in rec
 

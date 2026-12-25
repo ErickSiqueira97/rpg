@@ -124,7 +124,7 @@ class CarteiraStoreMixin:
         divida = self._divida(db, user_id)
         if divida > 0:
             raise WalletError("divida", f"Sua conta deve {divida} Diamantes por uma compra estornada. "
-                                        "Até quitar, Diamantes não compram nada; o que você ganhar jogando abate a dívida.")
+                                        "Até quitar, Diamantes não compram nada.")
 
     def owned_cosmetics(self, user_id: str) -> set[str]:
         with self._lock:

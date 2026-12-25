@@ -80,9 +80,6 @@
         "Concluindo atos de saga: +" + rotuloRunas(((r.saga || {}).runas || 0)) + " por ato."];
     linhas.push("As Runas são de cada personagem e só se ganham jogando: não se compram com Diamantes.");
     lista.replaceChildren(...linhas.map((t) => P.html("li", null, t)));
-    const jogando = document.querySelector("#loja-explica-diamantes-jogando");
-    if (jogando && r.missao) jogando.textContent = "Também vêm jogando: +" + ((r.missao || {}).diamantes || 0) + " por missão e +"
-      + ((r.saga || {}).diamantes || 0) + " por ato de saga, para a conta toda.";
   }
 
   // ------------------------------------------------------------------ filtros

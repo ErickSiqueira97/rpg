@@ -2,7 +2,7 @@
 
 O servidor monta ``world["recompensa"]`` uma vez, na conclusão, só com números do motor:
 - xp: quanto entrou e o total (a tela anima de antes até o total);
-- runas e diamantes: ganho, saldo e a origem (Diamantes sempre com origem, item 4);
+- runas: ganho e saldo; diamantes sempre nulo (Diamante só vem de compra, Cartão 128);
 - itens: nome, raridade, origem e o que muda na ficha, em ordem de raridade crescente (a revelação vai do comum ao
   lendário);
 - nivel: de/para e o que destravou (PV, PE, círculo de técnica, rank da Guilda liberado para reavaliar);
@@ -80,13 +80,12 @@ def montar(world: dict, ficha_antes: dict, sheet: dict, premio: dict, *, inventa
 
     xp0, xp1 = int(ficha_antes.get("xp") or 0), int(sheet.get("xp") or 0)
     runas = int(premio.get("runas") or 0) if pago else 0
-    dg = world.get("diamantesGanhos") if pago else None
     recompensa = {
         # O motivo do corte (teto do dia, repetição, abaixo do nível, turnos): sem ele, "+0" parece erro (19/12).
         "xp": {"ganho": max(0, xp1 - xp0), "antes": xp0, "total": xp1, "motivo": str(premio.get("motivo") or "") or None},
         "runas": {"ganho": runas, "saldo": int(world.get("runas") or 0)},
-        "diamantes": ({"ganho": int(dg.get("valor") or 0), "saldo": int(dg.get("saldo") or 0),
-                       "origem": str(dg.get("origem") or "recompensa")} if isinstance(dg, dict) and dg.get("valor") else None),
+        # Diamante não sai de conclusão (Cartão 128): o campo fica nulo, a tela não conta Diamante nenhum.
+        "diamantes": None,
         "itens": _itens_da_conclusao(world, inventario_antes, achado),
         "nivel": _nivel(ficha_antes, sheet),
         "eco": eco(world),

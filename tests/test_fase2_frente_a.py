@@ -147,24 +147,24 @@ def test_item03_tela_lista_pela_ordem_e_mostra_pulado():
     assert "mundo.marcosOrdem" in app_js and 'item.dataset.pulado = "true"' in app_js and '": pulado"' in app_js
 
 
-# ---------------------------------------------------------------- item 4: Diamantes com origem
-def test_item04_tela_de_fim_mostra_diamantes_com_a_origem():
+# ---------------------------------------------------------------- item 4: Diamantes com origem (Cartão 128: sem Diamante)
+def test_item04_tela_de_fim_nao_mostra_diamante_nem_de_mundo_salvo_antes():
+    # O item 4 pedia origem em todo Diamante da tela de fim. Desde o Cartão 128 a conclusão não paga Diamante:
+    # nem um mundo salvo com o campo antigo faz a linha voltar.
     from app.turno_etapas import _ganhos_da_conclusao
 
     mundo = {"eventos": [{"titulo": "+40 XP (missão de rank E)"}], "runas": 90,
              "diamantesGanhos": {"valor": 5, "origem": "conclusão de missão", "saldo": 15}}
     _ganhos_da_conclusao(mundo, {"nivel": 1}, {"nivel": 1}, 0, {"runas": 40}, False)
-    assert "+5 Diamantes (conclusão de missão)" in mundo["ganhosDaConclusao"]
+    assert mundo["ganhosDaConclusao"] and not any("Diamante" in linha for linha in mundo["ganhosDaConclusao"])
 
 
-def test_item04_saga_e_grupo_dizem_a_propria_origem_e_nunca_sem_origem():
-    from app.turno_etapas import ORIGEM_DIAMANTES, linha_diamantes
+def test_item04_sem_linha_nem_comemoracao_de_diamante_na_conclusao():
+    import app.turno_etapas as etapas
 
-    assert linha_diamantes({"valor": 10, "origem": ORIGEM_DIAMANTES["saga"]}) == "+10 Diamantes (conclusão de ato de saga)"
-    assert linha_diamantes({"valor": 5, "origem": ORIGEM_DIAMANTES["grupo"]}) == "+5 Diamantes (conclusão da noite)"
-    assert linha_diamantes({"valor": 5}) == "+5 Diamantes (recompensa)"
+    assert not hasattr(etapas, "linha_diamantes") and not hasattr(etapas, "ORIGEM_DIAMANTES")
     app_js = Path("static/app.js").read_text(encoding="utf-8")
-    assert 'rpgCelebrar("+" + dg.valor + " Diamantes", dg.origem' in app_js
+    assert "diamantesGanhos" not in app_js and '" Diamantes", dg.origem' not in app_js
 
 
 # ---------------------------------------------------------------- item 5: Treino e Arena com a ficha equipada
