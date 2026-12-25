@@ -2329,6 +2329,9 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 :is(body, #_ #_ #_) .saguao-convites > .botao-contorno.saguao-copiar-link { border-color: var(--tinta); font-family: var(--titulo); letter-spacing: 0.04em; text-transform: none; }
 .saguao-convites > [hidden]:is(.botao-marca.botao-whatsapp, .botao-contorno.saguao-copiar-link) { display: none; }
 .saguao-convites > [hidden] + [hidden] + a { grid-column: 1 / -1; }
+/* Cartão 147: sala cheia (sem WhatsApp) fica em duas metades; "Gerar novo link", só do anfitrião, na linha de baixo. */
+#grupo-preparo .saguao-convites:has(> .saguao-copiar-link:disabled) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(body, #_ #_ #_) .saguao-convites > .botao-contorno.saguao-novo-link { grid-column: 1 / -1; min-height: var(--botao-altura); margin: 0; }
 :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { width: 100%; min-height: 3.5rem; margin: 0; font-size: var(--fs-2xl); }
 @media (max-width: 30rem) {
   :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) { gap: var(--espaco-compacto); padding-inline: var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0; }

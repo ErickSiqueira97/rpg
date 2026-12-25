@@ -611,13 +611,19 @@
     $("#saguao-amigos-vazio").hidden = amigosConvite.length > 0;
   }
 
-  // Link da sala (21/12, no lugar do código de 6 letras): só o anfitrião tem; vale 24 h, até a sala começar ou fechar.
-  // Copiar link, WhatsApp e Discord numa linha; o WhatsApp leva só o link.
+  // Link da sala (cartão 147): cada jogador pronto tem o seu (o servidor só manda a quem pode); vale 24 h, até a sala
+  // começar ou fechar. Copiar link, WhatsApp e Discord numa linha. Sala cheia: "Sala cheia" desligado, sem WhatsApp.
   function linkDaSala(d) {
-    const link = d.anfitriao && d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
-    $("#saguao-copiar-link").hidden = !link;
-    $("#saguao-whatsapp").hidden = !link;
-    $("#saguao-copiar-link").dataset.link = link;
+    const link = d.link ? location.origin + "/?sala=" + encodeURIComponent(d.link) : "";
+    const cheia = d.jogadores.length >= (d.maxJogadores || 8);
+    const copiar = $("#saguao-copiar-link");
+    copiar.hidden = !link;
+    copiar.disabled = cheia;
+    copiar.lastElementChild.textContent = cheia ? "Sala cheia" : "Copiar link";
+    copiar.setAttribute("aria-label", cheia ? "Sala cheia" : "Copiar o link da sala");
+    $("#saguao-whatsapp").hidden = !link || cheia;
+    $("#saguao-novo-link").hidden = !(d.anfitriao && link);
+    copiar.dataset.link = link;
     if (!link) return;
     $("#saguao-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(link);
     const horas = Math.max(1, Math.round(((d.linkExpira || 0) - Date.now() / 1000) / 3600));
@@ -681,6 +687,11 @@
     const link = $("#saguao-copiar-link").dataset.link || "";
     try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
     catch (e) { say("Não deu para copiar."); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
+  }));
+  $("#saguao-novo-link").addEventListener("click", () => acao(async () => {
+    if (!await rpgConfirmar({ titulo: "Gerar um link novo?", texto: "O link antigo para de valer na hora, para todo mundo. Quem já está na sala não sai.", confirmar: "Gerar novo link", cancelar: "Voltar" })) return;
+    aplicar(await post("/novo-link"));
+    say("Link novo gerado. O antigo não vale mais.");
   }));
   // UX5-05 (E3): no computador a conversa fica aberta na coluna da direita do saguão; no celular é uma gaveta.
   const chatLargo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
