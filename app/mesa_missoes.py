@@ -148,6 +148,9 @@ def pagar(servico, grupo_id: str, campanha: CampanhaGrupo, fichas: dict, mundo: 
         dono = servico._usuario(uid)
         # Só o pagamento desta chamada entra na recompensa, mesmo ao retomar uma mesa antiga.
         visao.pop("xpGuardiao", None)
+        # A cópia de pagamento só precisa dos eventos novos. Com 40 antigos, o limite do registro
+        # deslocava o início dos ganhos e a recompensa perdia a linha de XP. A crônica da mesa fica intacta.
+        visao["eventos"] = []
         sheet, guardiao = pagar_guardiao(servico.store, dono, ficha, visao, chave, ficha.sheet or {})
         antes = list(visao.get("inventario") or [])
         sheet = pagar_conclusao(servico.store, servico.settings, dono, ficha, visao, {"tipo": tipo, "mundo": visao}, chave, sheet, now)
