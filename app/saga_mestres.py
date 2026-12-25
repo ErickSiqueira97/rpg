@@ -56,13 +56,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A torre do vento",
     place="Torre do Vento, nas colinas do Relento",
     objective=(
-        "A Torre do Vento só abre a escada a quem a mestra do vento aceitar, e faltam poucos dias para o Ocaso. "
-        "Descubra o que a mestra esconde sobre o Ocaso e decida o destino do aviso do Ocaso."
+        "Faltam poucos dias para o Ocaso, a tarde em que o sol dos quatro mundos se põe na mesma hora. A Torre do Vento, nas colinas do Relento, só abre a escada a quem Celina Ventania aceitar, e ela fala do Ocaso como de uma coisa que já viu de perto. Ganhe a confiança dela, suba a torre e pense bem em quem deve ficar sabendo do que vem aí."
     ),
     beats=(
         "A Torre do Vento é uma torre fina de pedra clara nas colinas do Relento, cercada de cata-ventos que giram mesmo sem vento. Os velhos da vila dizem que faltam poucos dias para o Ocaso, quando o sol dos quatro mundos se põe na mesma hora.",
-        "Joana Pavio, uma aprendiz de viagem sem mestre, pede para seguir o protagonista pelas torres e anota tudo num caderno de capa preta.",
-        "Celina Ventania, a mestra do vento, recebe o protagonista no terraço dos cata-ventos e fala do Ocaso como quem já perdeu alguém para ele (NPC com segredo).",
+        "Joana Pavio, uma aprendiz de viagem sem mestre, pede para seguir você pelas torres e anota tudo num caderno de capa preta.",
+        "Celina Ventania, a mestra do vento, recebe você no terraço dos cata-ventos e fala do Ocaso como quem já perdeu alguém para ele. Quando a pergunta chega perto de quem foi, ela olha os cata-ventos e não responde.",
         "Na escada da torre, a Sentinela de Torre, uma armadura sem dono que troca de arma a cada andar, barra a subida. Pode ser enfrentada, desligada pela trava de vento nas costas, ou vencida na prova de Celina sem sacar arma.",
         "Com o primeiro dente da chave na mão, o protagonista decide o destino do aviso do Ocaso: espalhar o aviso pelo Relento inteiro, guardar segredo para não causar pânico, ou levar Celina junto para avisar os outros mestres.",
     ),
@@ -136,13 +135,12 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A torre da brasa",
     place="Torre da Brasa, sobre as chaminés do Cinzário",
     objective=(
-        "O primeiro dente abre a porta da Torre da Brasa, mas o mestre da brasa entrega o segundo dente rápido demais. "
-        "Descubra o que o mestre da brasa fez com o dente verdadeiro e decida o destino de Bento Fuligem."
+        "A porta da Torre da Brasa, no Cinzário, abre com o primeiro dente. Lá em cima, Bento Fuligem serve pão quente e entrega o segundo dente antes de qualquer prova, ainda morno. Mestre nenhum entrega um dente assim. Ache o verdadeiro, e depois veja o que Bento merece."
     ),
     beats=(
         "A Torre da Brasa é um cilindro de tijolo preto que sai do meio das chaminés do Cinzário. A porta tem uma fechadura com o formato do primeiro dente, e abre com um estalo quente.",
-        "Lá em cima, Bento Fuligem, o mestre da brasa, recebe o protagonista com pão quente e entrega o segundo dente antes de qualquer prova. O dente ainda está morno.",
-        "Bento conta dos tempos em que os cinco mestres comiam juntos no alto da torre, e muda de assunto toda vez que Joana anota alguma coisa (NPC com segredo).",
+        "Lá em cima, Bento Fuligem, o mestre da brasa, recebe você com pão quente e entrega o segundo dente antes de qualquer prova. O dente ainda está morno.",
+        "Bento conta dos tempos em que os cinco mestres comiam juntos no alto da torre e muda de assunto toda vez que Joana anota alguma coisa no caderno.",
         "Das chaminés sobe a Serpente de Fuligem, fumaça que lembra a forma de um bicho que morreu queimado, e enrola a torre. Pode ser enfrentada, abafada fechando as chaminés uma a uma, ou levada para o alto pelo vento que Celina ensinou.",
         "O protagonista decide o destino de Bento Fuligem: perdoá-lo se ele forjar um dente verdadeiro, denunciá-lo aos outros mestres, ou deixar Bento manter o acordo que fez.",
     ),
@@ -228,13 +226,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A torre do relâmpago",
     place="Torre do Relâmpago, no alto das engrenagens do Metrônomo",
     objective=(
-        "Na Torre do Relâmpago, as calhandras de corda atacam quem chega atrasado, e alguém dá corda nelas desde que o "
-        "mestre do relâmpago ficou cego. Descubra quem dá corda nas calhandras e decida o destino de Joana Pavio."
+        "Na Torre do Relâmpago, no alto do Metrônomo, as calhandras de corda mergulham em quem chega atrasado. Severo Catraca ficou quase cego e não dá corda em mais nada, mas elas continuam cantando a hora. Chegue ao alto na hora certa e procure a mão que gira a chave. Na descida, Joana Pavio vai querer saber se ainda segue com você."
     ),
     beats=(
         "A Torre do Relâmpago é uma agulha de ferro no alto das engrenagens do Metrônomo, coberta de para-raios. A cada hora cheia, um raio cai na ponta e a torre inteira toca como um sino.",
-        "Severo Catraca, o mestre do relâmpago, quase cego, ouve o protagonista chegar pelo barulho dos passos. Diz que só entrega o terceiro dente a quem chegar ao alto na hora certa.",
-        "Joana Pavio sobe na frente, conhece os atalhos da torre sem nunca ter vindo, e as calhandras nunca a atacam (NPC com segredo).",
+        "Severo Catraca, o mestre do relâmpago, quase cego, reconhece você pelo barulho dos passos. Diz que só entrega o terceiro dente a quem chegar ao alto na hora certa.",
+        "Joana Pavio sobe na frente e conhece os atalhos da torre sem nunca ter vindo. As calhandras passam por ela sem atacar, e ela finge não reparar.",
         "Na sala das cordas, a maior das Calhandras de Corda, um pássaro de latão do tamanho de um homem, canta a hora e mergulha em quem está atrasado. Pode ser enfrentada, desligada parando a chave de corda, ou enganada adiantando o relógio da torre.",
         "O protagonista decide o destino de Joana Pavio: mantê-la no grupo mesmo assim, mandá-la embora de volta ao pai, ou deixá-la presa na torre com Severo.",
     ),
@@ -322,13 +319,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A torre da pedra",
     place="Torre da Pedra, nas dunas de vidro do Areal das Horas",
     objective=(
-        "A Torre da Pedra guarda o quarto dente, e a mestra da pedra não quer entregá-lo de jeito nenhum. Descubra o "
-        "que os quatro dentes abrem e decida o destino do molho das quatro torres."
+        "No meio das dunas de vidro do Areal das Horas, a Torre da Pedra guarda o quarto dente, e Dulce Vidrada não pretende entregá-lo: para ela, três já são perigo demais para uma pessoa só. Entenda o que os quatro dentes abrem juntos. Com eles à vista, falta saber se viram um molho só ou voltam para as torres."
     ),
     beats=(
         "A Torre da Pedra é um bloco de arenito no meio das dunas de vidro do Areal das Horas. Em volta, a areia escorre para cima, como numa ampulheta virada.",
         "Dulce Vidrada, a mestra da pedra, espera na porta com uma maça apoiada no ombro. Diz que três dentes já são perigo demais para uma pessoa só.",
-        "No jardim de pedra, Dulce mostra estátuas de gente que tentou subir sem ser chamada e fala da chave como de uma arma (NPC com segredo).",
+        "No jardim de pedra, Dulce mostra estátuas de gente que tentou subir sem ser chamada. Ela trata a chave como uma arma e mede você como quem mede um ladrão.",
         "Da duna de vidro se levanta o Colosso de Areia Vidrada, um gigante de areia derretida que guarda a escada. Pode ser enfrentado, desfeito com um som alto que racha o vidro, ou acalmado pela palavra de Dulce.",
         "Com os quatro dentes à vista, o protagonista decide o destino do molho das quatro torres: juntar os dentes num molho e levar, deixar o molho com Dulce, ou espalhar os dentes de novo pelas quatro torres.",
     ),
@@ -419,13 +415,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: A vigília do ocaso",
     place="Mirante da Vigília, no fundo do Areal das Horas",
     objective=(
-        "No Mirante da Vigília, de onde se vê a Porta do Ocaso, uma sombra do tamanho de um vale anda adiante do sol. "
-        "Descubra se o Ocaso é verdade e decida o destino da Vigília."
+        "Do Mirante da Vigília se vê a Porta do Ocaso, uma porta de bronze sozinha no meio da areia, e uma sombra do tamanho de um vale andando à frente do sol. A sineira toca a cada minuto que a luz desce. Confirme se o Ocaso vem mesmo e escolha quem desce com você até a porta."
     ),
     beats=(
         "O Mirante da Vigília é um terraço de pedra no fundo do Areal das Horas. Lá embaixo, entre duas dunas, fica a Porta do Ocaso: uma porta de bronze sozinha no meio da areia, sem parede em volta. O sol já está baixo nos quatro mundos.",
-        "Um recado de Sabino Ocaso espera no mirante, preso com uma pedra: ele propõe que o protagonista lhe entregue os dentes e fique ao lado dele quando o tempo parar, para ninguém morrer no escuro.",
-        "A sineira da Vigília toca o sino do mirante a cada minuto que o sol desce, e diz que já viu um Ocaso, coisa impossível para alguém da idade dela (NPC com segredo).",
+        "Um recado de Sabino Ocaso espera no mirante, preso com uma pedra: ele propõe que você lhe entregue os dentes e fique ao lado dele quando o tempo parar, para ninguém morrer no escuro.",
+        "A sineira da Vigília toca o sino do mirante a cada minuto que o sol desce. Diz que já viu um Ocaso, coisa impossível para alguém da idade dela, e não explica como.",
         "Da porta sobe a Penumbra Andante, uma sombra do tamanho de um vale que anda adiante do sol e apaga o que toca. Pode ser enfrentada, afastada com luz forte, ou contornada pelas escadas do mirante enquanto a sineira toca.",
         "O protagonista decide o destino da Vigília: chamar os quatro mestres para a porta, descer sozinho até Sabino, ou aceitar a proposta de Sabino e parar o tempo com ele.",
     ),
@@ -511,14 +506,13 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: Antes do Ocaso",
     place="Porta do Ocaso, no fundo do Areal das Horas",
     objective=(
-        "Na Porta do Ocaso, Sabino espera a última luz para parar o tempo. Enfrente ou convença o quinto mestre e "
-        "decida o destino do Ocaso."
+        "Na Porta do Ocaso, Sabino, o quinto mestre, espera a última luz com a espada na mão para parar o tempo. Antes que o sol se deite, vença Sabino ou faça ele baixar a espada. Depois disso, a porta abre ou fecha pela sua mão."
     ),
     beats=(
         "A Porta do Ocaso é uma porta de bronze sozinha no meio da areia. Do outro lado dela não se vê o Areal, mas um céu vermelho onde o sol dos quatro mundos está deitando. Falta pouco.",
         "Sabino Ocaso, o quinto mestre, espera de espada longa na mão. Conta a conta que fez: os quatro mestres estão velhos e não aguentam empurrar o sol; parar o tempo um instante antes é o único jeito de ninguém ficar no escuro.",
-        "Os mestres que vieram até a porta esperam o que o protagonista vai fazer. Se Joana estiver ali, ela olha o pai como quem também tem uma conta para mostrar.",
-        "Sabino ergue a espada e o tempo em volta da porta começa a parar. Pode ser enfrentado, convencido de que os mestres e o protagonista juntos bastam, ou atrasado até a última luz enquanto se conversa.",
+        "Os mestres que vieram até a porta esperam o que você vai fazer. Se Joana estiver ali, ela olha o pai como quem também tem uma conta para mostrar.",
+        "Sabino ergue a espada e o tempo em volta da porta começa a parar. Pode ser enfrentado, convencido de que os mestres e o herói juntos bastam, ou atrasado até a última luz enquanto se conversa.",
         "O protagonista decide o destino do Ocaso: abrir a porta e empurrar o sol com os mestres, parar o tempo com Sabino, ou trancar a porta para sempre e deixar o Ocaso vir.",
     ),
     span="cerca de 12 a 14 turnos",
