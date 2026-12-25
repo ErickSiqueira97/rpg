@@ -25,7 +25,7 @@ from app.engine import objetos as objetos_engine
 log = logging.getLogger("rpg.memoria")
 
 HIERARQUIA = (
-    "Em caso de conflito vale, nesta ordem: estado atual do motor > eventos confirmados pelo motor > "
+    "Em caso de conflito vale, nesta ordem: estado atual do mundo > eventos confirmados > "
     "estado salvo do mundo > eventos > fatos > resumo > histórico de mensagens > inferências."
 )
 
@@ -315,7 +315,7 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
     atuais += [f"- {npc['nome']}: {'presente' if npc['nome'] in presentes else 'fora de cena'}"
                f" ({npc.get('local') or 'local não registrado'})"
                for npc in world.get("npcs") or [] if isinstance(npc, dict) and npc.get("nome")]
-    secoes.append(("ESTADO ATUAL DE OBJETOS E NPCs (motor; vale sobre qualquer lembrança)", atuais, "estado"))
+    secoes.append(("ESTADO ATUAL DE OBJETOS E NPCs (vale sobre qualquer lembrança)", atuais, "estado"))
     # ECHO: consequências ativas e o que os NPCs presentes lembram vêm logo depois do estado do motor.
     secoes.extend(echo_secoes or [])
 
@@ -336,7 +336,7 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
             partes = [f"{i['tipo']}{' de ' + i['origem'] if i['tipo'] == 'recebido' else ''}: {i['conteudo']}" for i in itens[-5:]]
             linhas_npc.append(f"- {nome} sabe só isto: " + " | ".join(partes) + ". Não sabe de mais nada que não viu ou não lhe contaram.")
         else:
-            linhas_npc.append(f"- {nome} não presenciou nada registrado com o protagonista; não conhece acontecimentos anteriores.")
+            linhas_npc.append(f"- {nome} não presenciou nada registrado com o herói; não conhece acontecimentos anteriores.")
     secoes.append(("O QUE CADA NPC PRESENTE SABE (conhecimento individual)", linhas_npc, "npc"))
 
     usados, descartados, linhas, ja = 0, 0, [HIERARQUIA], set()
