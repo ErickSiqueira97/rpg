@@ -17,7 +17,7 @@ EXPLICACOES: tuple[tuple[re.Pattern, str, str], ...] = (
      "ⓘ Golpe Oculto é da classe Sombra: no primeiro acerto do turno, com vantagem ou um aliado perto do alvo, "
      "o golpe leva dados de d6 a mais de dano. Acontece sozinho."),
     (re.compile(r"O Poço chama"), "chamado",
-     "ⓘ Chamado do Poço: três objetivos por dia (veja a faixa no topo e a aba Técnicas). Cada um cumprido dá XP "
+     "ⓘ Chamado do Poço: três objetivos por dia (veja a faixa no topo e a aba Árvore). Cada um cumprido dá XP "
      "extra; os três juntos carregam a Restauração do Poço."),
 )
 

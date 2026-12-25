@@ -17,7 +17,7 @@ DICAS: tuple[dict, ...] = (
               "devolve o herói à cidade com a vida cheia.",
      "quando": "vida chega a 0"},
     {"id": "pocao", "titulo": "Poção de Cura",
-     "texto": "Sua vida está na metade. Abra o Inventário e toque em Usar na Poção de Cura para recuperar PV. "
+     "texto": "Sua vida está na metade. Abra a Mochila e toque em Usar na Poção de Cura para recuperar PV. "
               "Beba antes de cair: a 0 PV o herói não consegue beber.",
      "quando": "vida na metade ou menos"},
     {"id": "dado", "titulo": "O dado e a CD",

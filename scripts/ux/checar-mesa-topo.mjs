@@ -201,8 +201,8 @@ for (const [w, h, tag] of TELAS) {
     return { folhas: [...rotulos("#grupo-mesa .jogo-folha-botao"), ...rotulos('#grupo-mesa .coluna-painel [role="tab"]')].join(","),
       pronto: vis("#grupo-pronto") };
   });
-  ok(/Missão/.test(resto.folhas) && /Mochila/.test(resto.folhas) && /Técnicas/.test(resto.folhas) && /Diário/.test(resto.folhas) && (!celular || /Mapa/.test(resto.folhas)),
-    `${tag}: Mapa/Missão/Mochila/Técnicas/Diário continuam (${resto.folhas})`);
+  ok(/Missão/.test(resto.folhas) && /Mochila/.test(resto.folhas) && /Árvore/.test(resto.folhas) && /Diário/.test(resto.folhas) && (!celular || /Mapa/.test(resto.folhas)),
+    `${tag}: Mapa/Missão/Mochila/Árvore/Diário continuam (${resto.folhas})`);
   ok(resto.pronto, `${tag}: o "Marcar pronto" continua`);
 
   // Licença SRD (regra do #427): no fluxo, no fim da página, depois do conteúdo da mesa; nunca fixa no canto.
