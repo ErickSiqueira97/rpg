@@ -23,7 +23,7 @@ A Torre consome a maquinaria das mesas e não muda nada nela (missões de grupo 
   terminaram (PR 04 por participante), gravados juntos na transação da subida.
 - **Ganchos** (sem antecipar regra): herói a 0 PV fica com a queda PENDENTE individual (``quedas_pendentes``): não age
   mais e a mesa segue; todos a 0 PV é a derrota do andar. Aplicar a queda (1 PV, metade dos marcos, sair), o recuo
-  individual e a conclusão no topo são do PR 08 (``app/torre_grupo_saida.py``); o descanso por votação, do PR 09; o
+  individual e a conclusão no topo são do PR 08 (``app/torre_grupo_saida.py``); o descanso por votação, do PR 09 (``app/torre_grupo_descanso.py``); o
   ranking de grupo, do PR 10.
 """
 
@@ -186,6 +186,15 @@ def abrir_andar(store, subida_id: str, *, now: int) -> dict:
         raise AcaoRecusada("Já há uma luta neste andar")
     if quedas_pendentes(subida):
         raise AcaoRecusada("Há queda pendente na mesa: ela é aplicada antes do próximo andar (PR 08)")
+    from app import torre_grupo_descanso  # PR 09: a votação do descanso fecha antes do próximo andar
+
+    if torre_grupo_descanso.votacao(subida)["aberta"]:
+        torre_grupo_descanso.apurar(store, subida_id, now=now)  # o prazo vencido fecha com os votos dados
+        subida = _subida_grupo_ativa(store, subida_id)
+    if torre_grupo_descanso.votacao(subida)["aberta"]:
+        raise AcaoRecusada("A votação do descanso está aberta: ela fecha com o voto de todos os de pé "
+                           "ou no prazo de 60s")
+    torre_grupo_descanso.registrar_trilha(store, subida)  # a história do intervalo, antes de trocar o combate
     if not de_pe(subida):
         raise AcaoRecusada("Ninguém de pé nesta subida")
     torre_marcos.alcancar(store, subida_id, now=now)  # PR 05: recupera um alcance que a queda do processo perdeu

@@ -460,15 +460,25 @@ def descansar(store, subida_id: str, personagem_id: str, *, now: int) -> dict:
 def encerrar(store, subida_id: str, *, motivo: str, now: int, **saida) -> dict:
     """Encerra a subida. Antes, o participante volta a espelhar o combate (consumíveis só encolhem) e os marcos
     cruzados são alcançados; na transação do encerramento, a mochila real perde o que foi gasto na Torre e mais nada,
-    e os marcos são liquidados (recuo/conclusão) ou estacionados (queda/abandono, PR 05).
+    e os marcos são liquidados (recuo/conclusão; no abandono, a regra decidida abaixo) ou estacionados até a
+    perda os resolver na mesma transação (queda, PR 05/06).
 
     É o caminho de baixo, sem as regras de quando cada saída vale: queda, recuo e conclusão passam por
     ``app/torre_saida.py`` (PR 06), que manda aqui ``pv_saida``/``perda``/``recorde`` (``saida``). Só o abandono
-    usa este direto (decisão aberta: ele estaciona os marcos e não grava recorde)."""
+    usa este direto — e ele é DECIDIDO (Erick, 25/12): entre andares é saída limpa (o store liquida 100%); no
+    meio da luta é queda suave (aqui entram o ``pv_saida`` de 1 PV e a ``perda`` do PR 06, salvo se quem chama
+    já os passou). Nada fica estacionado em ``pendente``."""
     subida = store.torre_subida(subida_id)
     if subida is not None and subida["estado"] == "ativa" and subida["modalidade"] == "solo" and any(
             p["estado"] == "ativo" for p in subida["participantes"]):
         _reconciliar(store, subida, now)
     if subida is not None and subida["estado"] == "ativa":
         torre_marcos.alcancar(store, subida_id, now=now)  # PR 05: nada cruzado fica de fora da liquidação
+    if (motivo == "abandono" and subida is not None and subida["estado"] == "ativa"
+            and subida["etapa"] == "combate" and "perda" not in saida):
+        # DECIDIDO (Erick, 25/12): abandonar no meio da luta é QUEDA SUAVE — sai com 1 PV e perde a metade dos
+        # marcos abertos (a escolha é a do PR 06); entre andares, o store liquida 100% (saída limpa).
+        from app.torre_saida import PV_DA_QUEDA, a_perder  # o PR 06 mora lá; importar aqui fecharia o ciclo
+        saida.setdefault("pv_saida", PV_DA_QUEDA)
+        saida["perda"] = a_perder
     return store.torre_encerrar_subida(subida_id, motivo=motivo, now=now, **saida)

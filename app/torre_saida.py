@@ -12,9 +12,10 @@ recuado ou encerrado, nada. Cada saída é UMA transação do store (``torre_enc
   caiu). Guarda 100% (a liquidação do PR 05 recusa perda no recuo), sai com o PV/PE com que estava, recorde gravado.
 - **Conclusão** (``concluir``): vencer o topo da escada (20 no piloto). ``agir`` chama sozinho na vitória do topo;
   aqui também é público para a retomada (processo que caiu entre a vitória e a conclusão). 100% e recorde máximo.
-- **Abandono**: não passa por aqui. Segue no ``torre_motor.encerrar(motivo="abandono")`` do PR 05, que estaciona
-  os marcos em ``pendente`` sem pagar nem perder e não grava recorde. Abandono conta como recuo ou como queda? É
-  decisão aberta (do Erick): não foi decidida aqui.
+- **Abandono**: não passa por aqui. Segue no ``torre_motor.encerrar(motivo="abandono")``, e é DECIDIDO
+  (Erick, 25/12): entre andares é saída limpa (liquida 100% dos marcos, como o recuo); no meio da luta é
+  queda suave (sai com 1 PV e perde a metade dos marcos abertos, pela regra daqui: ``a_perder``). Nada fica
+  estacionado em ``pendente``.
 
 Idempotência: repetir uma saída numa subida já encerrada pelo mesmo motivo devolve o mesmo resultado sem gravar
 nada; dois pedidos ao mesmo tempo, um só encerra (o outro lê o encerrado). Encerrada por OUTRO motivo: recusa.
@@ -22,7 +23,8 @@ nada; dois pedidos ao mesmo tempo, um só encerra (o outro lê o encerrado). Enc
 PROVISÓRIO (decisões do Erick; as constantes abaixo são o ponto de troca):
 
 - Decisão aberta nº 2 do Astra, a metade com número ímpar: perde o TETO da metade (guarda o piso).
-- Quais se perdem quando há escolha: os MAIORES (os andares mais altos, os últimos alcançados).
+- Quais se perdem quando há escolha: os MENORES (os andares mais baixos, os primeiros alcançados) — DECIDIDO
+  (Erick, 24/12); é a constante ``QUEDA_PERDE`` abaixo.
 - Decisão aberta nº 10, a saída com 1 PV fora da Torre: o jogo não guarda PV atual fora das missões (toda aventura
   nasce com o PV máximo, ``fresh_world``). O 1 PV fica no participante (``saida_do_heroi``); levar isso às
   aventuras muda o jogo fora da Torre e não foi feito.

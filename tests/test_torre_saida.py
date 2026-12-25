@@ -8,7 +8,9 @@ Prova, no SQLite e no PostgreSQL 16 (``RPG_TEST_POSTGRES_URL``), com lutas de ve
 - o recuo entre andares guarda 100% e sai com o PV/PE com que estava; é recusado no meio da luta e com queda pendente;
 - vencer o andar 20 conclui a escada sozinho, com 100% (250 Runas) e recorde 20;
 - repetir cada saída (em sequência ou ao mesmo tempo) não muda o resultado; um erro no meio da transação desfaz tudo;
-- o abandono continua estacionando os marcos em ``pendente``, sem pagar, sem perder e sem recorde (decisão aberta).
+- o abandono é DECIDIDO (Erick, 25/12): entre andares é saída limpa (paga 100% dos marcos; por este caminho,
+  sem recorde); no meio da luta é queda suave (1 PV, perde a metade — os menores — e liquida o resto). Nada
+  fica em ``pendente``.
 """
 
 import os
@@ -340,20 +342,33 @@ def test_conclusao_so_com_o_topo_vencido_e_o_recuo_no_topo_conclui(store):
     assert r["motivo"] == "conclusao" and r["runas"] == 250 and r["recorde"]["andar"] == 20
 
 
-# ------------------------------------------------------------------ o abandono (decisão aberta: não muda)
-def test_abandono_estaciona_os_marcos_sem_pagar_nem_perder_e_sem_recorde(store):
+# ------------------------------------------------------------------ o abandono (DECIDIDO, Erick, 25/12)
+def test_abandono_entre_andares_e_saida_limpa_paga_100_porcento(store):
     uid, pid = heroi(store, "lia")
     sid = subir(store, uid, pid, andar_atual=11, andar_maximo=10)
     fim = torre_motor.encerrar(store, sid, motivo="abandono", now=NOW + 1)
     assert fim["motivo"] == "abandono" and fim["participantes"][0]["estado"] == "abandonou"
-    assert [(m["marco"], m["estado"]) for m in store.torre_marcos(pid, T1)] == [(5, "pendente"), (10, "pendente")]
-    assert runas(store, pid) == 0 and store.torre_recorde(T1, "solo", pid) is None
+    assert [(m["marco"], m["estado"]) for m in store.torre_marcos(pid, T1)] == [(5, "liquidado"), (10, "liquidado")]
+    assert runas(store, pid) == 75 and store.torre_recorde(T1, "solo", pid) is None
     for sair in (lambda: torre_saida.cair(store, sid, now=NOW + 2),
                  lambda: torre_saida.recuar(store, sid, pid, now=NOW + 2),
                  lambda: torre_saida.concluir(store, sid, now=NOW + 2)):
         with pytest.raises(AcaoRecusada, match="abandono"):
             sair()
-    assert [m["estado"] for m in store.torre_marcos(pid, T1)] == ["pendente", "pendente"]
+    assert [m["estado"] for m in store.torre_marcos(pid, T1)] == ["liquidado", "liquidado"]
+
+
+def test_abandono_no_meio_da_luta_e_queda_suave(store):
+    uid, pid = heroi(store, "lia")
+    sid = subir(store, uid, pid, andar_atual=11, andar_maximo=10)  # marcos 5 e 10 abertos
+    abrir_andar(store, sid, now=NOW)  # a luta do 11 abre: o abandono agora é no meio da luta
+    fim = torre_motor.encerrar(store, sid, motivo="abandono", now=NOW + 1)
+    assert fim["motivo"] == "abandono"
+    (p,) = fim["participantes"]
+    assert (p["estado"], p["pv"]) == ("abandonou", 1)  # sai com 1 PV, como na queda, sem morte
+    # QUEDA SUAVE: perde a metade dos abertos (o teto da metade, os menores) e liquida o resto.
+    assert [(m["marco"], m["estado"]) for m in store.torre_marcos(pid, T1)] == [(5, "perdido"), (10, "liquidado")]
+    assert runas(store, pid) == 50
 
 
 def test_saida_do_grupo_nao_e_deste_passo(store):

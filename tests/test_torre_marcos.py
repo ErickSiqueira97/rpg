@@ -362,7 +362,8 @@ def test_recuo_guarda_tudo_e_nao_aceita_perda(banco):
         with pytest.raises(TorreErro):
             torre_marcos.liquidar(store, g["id"], lia["personagem_id"], now=NOW + 2, perder=[5])
         store.torre_encerrar_subida(g["id"], motivo="abandono", now=NOW + 3)
-        assert estados(store, rui) == {5: "pendente"} and runas(store, rui) == 0  # abandono: decisão aberta
+        # Abandono DECIDIDO (Erick, 25/12): entre andares é saída limpa — o 5 do Rui liquida e paga.
+        assert estados(store, rui) == {5: "liquidado"} and runas(store, rui) == 25
 
 
 # ------------------------------------------------------------------ título e troféu
