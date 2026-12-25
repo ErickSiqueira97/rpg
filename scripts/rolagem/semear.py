@@ -42,7 +42,9 @@ c.post("/api/amigos/pedidos", headers=b["h"], json={"usuario": "novato_solo11"})
 
 # Sala (lobby) com chat longo
 sala = c.post("/api/grupos", headers=a["h"], json={"historiaId": "grupo-corvo-marinho", "personagemId": a["ficha"], "convidados": []}).json()
-c.post("/api/salas/entrar", headers=b["h"], json={"token": sala["link"]})
+# Cartão 147: quem abre a sala entra pelo próprio convite; o link é de quem está pronto e vem na resposta do aceite.
+sala = c.post(f"/api/grupos/{sala.get('id')}/aceitar", headers=a["h"], json={"personagemId": a["ficha"]}).json()
+c.post("/api/salas/entrar", headers=b["h"], json={"token": sala.get("link", "")})
 c.post(f"/api/grupos/{sala['id']}/chat", headers=a["h"], json={"texto": LONGO + LONGO[:80]})
 
 # Mesa em grupo ativa com textos longos

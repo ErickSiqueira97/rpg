@@ -40,7 +40,8 @@ async function conta(prefixo, nome) {
 async function emJogo(anfitria, convidados) {
   const sala = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: anfitria.ficha, convidados: [] }, anfitria.token);
   // Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
-  await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: anfitria.ficha }, anfitria.token);
+  // Parte 2: o link é de quem está pronto, então vem na resposta do aceite.
+  sala.link = (await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: anfitria.ficha }, anfitria.token)).link;
   for (const c of convidados) {
     await api("/api/salas/entrar", { token: sala.link }, c.token);
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: c.ficha }, c.token);
