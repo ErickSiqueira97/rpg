@@ -118,22 +118,20 @@
     // MISSÃO do evento com nome, chamada, prazo e o "Entrar no portal" (o evento pode ter mais de uma: a
     // missão solo e a mesa, como o cervo e o Krampus no Grimdale); eles entram na conta do selo e o sino
     // pulsa (a classe com-evento, posta pelo app.js). Sem evento no ar, a seção some e o sino fica quieto.
+    // Cartão 168 (auditoria 141-A10): o selo conta as ENTRADAS do painel, uma por missão. Antes somava os
+    // eventos (o Grimdale contava 1) e o painel desenhava as 2 missões dele: selo 1 com 2 itens.
     const eventos = (window.rpgEventosNoAr || []).filter((e) => e && e.missaoId);
+    const entradasEvento = eventos.flatMap((e) => ((e.missoes && e.missoes.length) ? e.missoes : [{ id: e.missaoId, titulo: "" }])
+      .map((m, i) => ({ evento: e, missao: m, primeira: i === 0 })));
     const secaoEventos = $("#avisos-eventos");
     const listaEventos = $("#avisos-eventos-lista");
     if (secaoEventos && listaEventos) {
-      listaEventos.replaceChildren();
-      eventos.forEach((e) => {
-        const destinos = (e.missoes && e.missoes.length) ? e.missoes : [{ id: e.missaoId, titulo: "" }];
-        destinos.forEach((m, i) => {
-          listaEventos.append(itemPendencia(
-            i === 0 ? e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : "")
-                    : e.titulo + " · " + (m.titulo || m.id) + (e.ate ? " · " + e.ate : ""),
-            "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(m.id); }, true,
-          ));
-        });
-      });
-      secaoEventos.hidden = !eventos.length;
+      listaEventos.replaceChildren(...entradasEvento.map(({ evento: e, missao: m, primeira }) => itemPendencia(
+        primeira ? e.titulo + " · " + e.chamada + (e.ate ? " · " + e.ate : "")
+                 : e.titulo + " · " + (m.titulo || m.id) + (e.ate ? " · " + e.ate : ""),
+        "Entrar no portal", () => { $("#avisos").open = false; irParaAventuras(m.id); }, true,
+      )));
+      secaoEventos.hidden = !entradasEvento.length;
     }
     const vez = duelosLobby.filter((d) => d.suaVez);
     const convites = duelosLobby.filter((d) => d.aguardandoAceite);
@@ -157,7 +155,7 @@
     if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", () => { $("#avisos").open = false; irParaAventuras(null, "andamento"); }, false));
     const amigos = numero("amigos");
     if (amigos) lista.append(itemPendencia(amigos === 1 ? "1 pedido de amizade" : amigos + " pedidos de amizade", "Ver", irPara("amigos"), false));
-    const total = vez.length + convites.length + grupo + amigos + eventos.length;
+    const total = vez.length + convites.length + grupo + amigos + entradasEvento.length;
     const badge = $("#avisos-contador");
     badge.hidden = !total;
     badge.textContent = total ? String(total) : "";
