@@ -171,6 +171,7 @@
       const campo = $("#grupo-texto");
       delete campo.dataset.sujo;
       campo.value = d.minhaAcao?.texto || "";
+      $("#saguao-chat-texto").value = "";
     }
     mesaAtual = d;
     ultimoChat = -1;
@@ -683,7 +684,9 @@
     const texto = campo.value.trim();
     if (!texto || !mesaAtual) return;
     acao(async () => {
-      aplicar(await post("/chat", { texto }));
+      const resposta = await post("/chat", { texto });
+      if (mesaAtual?.id !== resposta.id) return;
+      aplicar(resposta);
       campo.value = "";
     });
   });
