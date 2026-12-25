@@ -21,5 +21,6 @@ conflito `>>>>>>> caju/migracao-roxos-mesa` e a linha duplicada que a main trazi
 - [x] 2. "Info da mesa" fora (`grupo.js` `infoMesa` + `info:`, `hud-missao.js`) (1e804a72)
 - [x] 3. `botaoDiscord` e o CSS `.botao-discord*` / `.grupo-discord` órfãos fora (390b6d21)
 - [x] 4. Testes e checador da régua velha atualizados para a régua nova (ce5efcf1, 1e804a72, 390b6d21, 8e3841a7)
-- [ ] 5. Verificação: testes focados, ruff, catraca, peso do front, stylelint
+- [x] 5. Verificação: 152 testes focados verdes, ruff limpo, catraca exit 0, primeira tela 238,09 KB (base 238,72),
+  stylelint gravura.css 222→219 e ux.css 290→290
 - [ ] 6. Prova nas 3 telas (partida anfitrião/convidado, saguão, login) + relatório
