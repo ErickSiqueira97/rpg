@@ -6,6 +6,7 @@ import json
 
 from app.grupo_comum import (
     CAMPANHA_INATIVA_SEGUNDOS,
+    CAMPO_ANFITRIAO_PASSOU,
     CAMPO_PAUSA,
     CHAT_GUARDAR,
     CHAT_MAX,
@@ -77,6 +78,8 @@ class TelaDaMesa:
             "suaVez": grupo["state"] == "ativo" and not pronto and not dados.get(CAMPO_PAUSA),
             # Campanha pausada (Fase 1d): a lista mostra "Retomar de onde parou".
             "pausada": grupo["state"] == "ativo" and bool(dados.get(CAMPO_PAUSA)),
+            # A anfitriã saiu no meio e esta conta assumiu: o herói de quem saiu, até abrir a mesa (Bambu, cartão 11).
+            "anfitriaoPassou": self._anfitriao_passou(user, grupo, dados),
             # Sala fechada: "anfitriao" ou "inatividade" (a tela escolhe o aviso); sala antiga sem o campo, "".
             "fechamento": str(dados.get("fechamento") or "") if grupo["state"] == "cancelado" else "",
             "ato": {"numero": indice + 1, "total": total,
@@ -96,6 +99,9 @@ class TelaDaMesa:
                 self.db.execute("UPDATE grupo_membros SET visto_at = ? WHERE grupo_id = ? AND user_id = ?", (self.now(), grupo_id, user.id))
         if grupo["state"] == "lobby" and eu_membro["state"] == "aceito" and self.now() - int(grupo["updated_at"]) >= SALA_TOQUE_SEGUNDOS:
             self._tocar(grupo_id)  # alguém está na sala: ela não fecha por inatividade
+        if self._anfitriao_passou(user, grupo, json.loads(grupo["dados_json"] or "{}")):
+            self._limpar_anfitriao_passou(grupo_id)  # abriu a mesa: lê na crônica quem saiu, o saguão não avisa de novo
+            grupo = self._grupo(grupo_id)
         mundo = json.loads(grupo["world_json"] or "{}")
         dados = json.loads(grupo["dados_json"] or "{}")
         herois = (mundo.get("grupo") or {}).get("herois") or {}
@@ -374,6 +380,21 @@ class TelaDaMesa:
             self.db.execute("UPDATE grupos SET ranqueado = ?, updated_at = ? WHERE id = ?", (1 if ligado else 0, self.now(), grupo_id))
         return self.ver(user, grupo_id)
 
+    @staticmethod
+    def _anfitriao_passou(user, grupo, dados: dict) -> str:
+        """O herói da anfitriã que saiu no meio, se esta conta assumiu a mesa e ainda não a abriu; senão ""."""
+        passou = dados.get(CAMPO_ANFITRIAO_PASSOU) or {}
+        if grupo["state"] != "ativo" or passou.get("para") != user.id or grupo["host_user_id"] != user.id:
+            return ""
+        return str(passou.get("de") or "")
+
+    def _limpar_anfitriao_passou(self, grupo_id: str) -> None:
+        with self.store._lock, self.db:
+            row = self.db.execute("SELECT dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
+            dados = json.loads((row["dados_json"] if row else "") or "{}")
+            if dados.pop(CAMPO_ANFITRIAO_PASSOU, None) is not None:
+                self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo_id))
+
     def _tocar(self, grupo_id: str) -> None:
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (self.now(), grupo_id))
@@ -516,6 +537,7 @@ class TelaDaMesa:
         with self.store._lock, self.db:
             # O link da sala continua o mesmo: quem já recebeu ainda entra, e o novo anfitrião o vê no saguão.
             self.db.execute("UPDATE grupos SET host_user_id = ?, updated_at = ? WHERE id = ?", (alvo.id, now, grupo_id))
+        self._limpar_anfitriao_passou(grupo_id)  # o aviso de saída era de outro anfitrião
         self._chat_sistema(grupo_id, f"{self._nome_na_mesa(grupo_id, alvo.id)} agora é o anfitrião.")
         return self.ver(user, grupo_id)
 

@@ -157,7 +157,7 @@ function partidas() {
   const solo = (sagasLista || []).filter((s) => s.objetivoStatus !== "abandonada").map((s) => ({ solo: s, roteiro: s.roteiroId, titulo: semTipo(s.titulo), quando: s.atualizadaEm || 0,
     aberta: (s.objetivoStatus || "ativa") !== "concluida" }));
   const mesas = (mesasDaConta || []).map((m) => ({ mesa: m, roteiro: m.historiaId, titulo: semTipo(m.titulo), quando: m.atualizada || 0,
-    aberta: m.estado !== "encerrado", urgente: m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada) }));
+    aberta: m.estado !== "encerrado", urgente: m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada) }));
   // A que espera você, depois a mais recente; a sem nenhum turno fica por último.
   const peso = (p) => (p.urgente ? 2 : 0) - (p.solo && p.solo.vazia ? 1 : 0);
   return [...solo, ...mesas].sort((a, b) => peso(b) - peso(a) || b.quando - a.quando);
@@ -336,6 +336,8 @@ function seloDaPartida(p) {
   const m = p.mesa;
   if (m.meuEstado === "convidado") return "Convite de " + m.anfitriaoNome;
   if (m.estado === "lobby") return "Na sala de espera";
+  // A anfitriã saiu no meio e a mesa passou para você: o aviso fica aqui até você abrir a mesa (Bambu, cartão 11).
+  if (m.anfitriaoPassou) return "Agora você é o anfitrião";
   if (m.estado === "encerrado") return m.resultado === "vitoria" ? "Concluída" : m.resultado === "derrota" ? "Derrota" : "Encerrada";
   return m.pausada ? "Pausada" : m.suaVez ? "Sua vez" : "Em andamento";
 }

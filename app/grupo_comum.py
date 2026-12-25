@@ -37,6 +37,9 @@ SALA_INATIVA_SEGUNDOS = 30 * 60
 CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min pausa (Fase 1d; antes era encerrada)
 # Campanha pausada (Fase 1d): {"desde": epoch, "motivo": "inativa" | "anfitriao"} no dados_json da mesa.
 CAMPO_PAUSA = "pausa"
+# Anfitrião que saiu no meio da campanha (Bambu, cartão 11): {"para": user_id de quem assumiu, "de": herói de quem
+# saiu} no dados_json, até quem assumiu abrir a mesa. É o aviso dele no saguão.
+CAMPO_ANFITRIAO_PASSOU = "anfitriaoPassou"
 TEXTO_PAUSA = {
     "inativa": ("A {que} foi pausada depois de 30 minutos sem nenhuma ação na mesa. Tudo fica salvo: "
                 "qualquer jogador da mesa pode tocar em \"Retomar de onde parou\" para seguir da mesma rodada."),

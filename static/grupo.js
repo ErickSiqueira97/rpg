@@ -100,7 +100,7 @@
   async function carregar() {
     const dados = await api("/api/grupos").catch((erro) => { chegou("mesas", true); throw erro; });
     const mesas = dados.mesas || [];
-    const espera = (m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez && !m.pausada);
+    const espera = (m) => m.meuEstado === "convidado" || Boolean(m.anfitriaoPassou) || (m.estado === "ativo" && m.suaVez && !m.pausada);
     const pendentes = mesas.filter((m) => m.estado !== "encerrado" && espera(m)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
     if (cont) { cont.textContent = String(pendentes || ""); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
@@ -350,6 +350,9 @@
     $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
+    // A anfitriã encerra a campanha em jogo para todos, pausada ou não (Bambu, cartões 140/11). Sozinho, vale o
+    // "Encerrar a partida" do aviso de quem sobrou.
+    $("#grupo-encerrar").hidden = !(d.estado === "ativo" && d.anfitriao && !d.narrando && !(d.sozinho && !d.sozinhoDecidido));
     if (d.estado === "encerrado") {
       const q = que(d);
       const fins = { vitoria: q[0].toUpperCase() + q.slice(1) + " concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A " + q + " foi encerrada.",
@@ -936,6 +939,17 @@
       irParaTela("amigos");
       if (window.rpgAmigos) rpgAmigos.carregar().catch(() => {});
     }
+  }));
+  $("#grupo-encerrar").addEventListener("click", () => acao(async () => {
+    const liga = mesaAtual.ranqueado && mesaAtual.ranqueado.ligado;
+    const ok = await rpgConfirmar({
+      titulo: "Encerrar a " + que(mesaAtual) + " para todos?",
+      texto: "Ela termina aqui para a mesa inteira, sem recompensa desta parte. Os heróis, as fichas e os itens continuam."
+        + (liga ? " Como a noite vale pela Liga Ranqueada, encerrar no meio tira 1 Fragmento de você." : ""),
+      confirmar: "Encerrar para todos",
+      cancelar: "Continuar jogando",
+    });
+    if (ok) aplicar(await post("/encerrar", {}));
   }));
   $("#grupo-voltar").addEventListener("click", () => {
     clearTimeout(espera);
