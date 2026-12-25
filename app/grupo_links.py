@@ -20,6 +20,7 @@ from app.link_sala import LINK_NEUTRO, novo_token
 # abre um link, não um laço quente.
 LINKS_VARREDURA = 50
 SENTADOS = ("convidado", "aceito")
+SAIDOS_GUARDAR = 32  # quem saiu desta sala e não volta por link (a sala tem no máximo 8 lugares)
 
 
 class LinksDaMesa:
@@ -78,9 +79,23 @@ class LinksDaMesa:
             return
         estado = {m["user_id"]: m["state"] for m in membros}
         # O link morre com o dono (saiu, recusou ou foi removido), e quem já saiu desta mesa não volta por link:
-        # o anfitrião pode chamar de novo pelo nome.
-        if estado.get(dono) not in SENTADOS or estado.get(user.id) in {"saiu", "recusado"}:
+        # o anfitrião pode chamar de novo pelo nome. "saidos" lembra quem saiu depois que o assento foi reusado.
+        saiu = estado.get(user.id) in {"saiu", "recusado"} or (
+            estado.get(user.id) not in SENTADOS and user.id in (self._dados(grupo).get("saidos") or []))
+        if estado.get(dono) not in SENTADOS or saiu:
             raise GrupoErro(404, "link", LINK_NEUTRO)
+
+    def _lembrar_saidos_sem_lock(self, grupo_id: str, seat: int) -> None:
+        """Antes de reusar o assento de quem saiu ou recusou: guarda quem era, para o link não o trazer de volta."""
+        quem = [r["user_id"] for r in self.db.execute(
+            "SELECT user_id FROM grupo_membros WHERE grupo_id = ? AND seat = ? AND state IN ('recusado', 'saiu')",
+            (grupo_id, seat)).fetchall()]
+        if not quem:
+            return
+        atual = self.db.execute("SELECT dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
+        dados = json.loads(atual["dados_json"] or "{}")
+        dados["saidos"] = [u for u in dados.get("saidos") or [] if u not in quem][-SAIDOS_GUARDAR:] + quem
+        self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo_id))
 
     def novo_link(self, user, grupo_id: str) -> dict:
         """"Gerar novo link": todos os links antigos param de valer na hora; fica só um novo, o do anfitrião."""

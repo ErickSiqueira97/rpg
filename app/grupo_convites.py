@@ -217,6 +217,7 @@ class ConvitesDaMesa:
         now = self.now()
         with self.store._lock, self.db:
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo_id))
+            self._lembrar_saidos_sem_lock(grupo_id, livres[0])  # cartão 147: quem saiu não volta pelo link
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND seat = ? AND state IN ('recusado', 'saiu')",
                             (grupo_id, livres[0]))
             self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at, visto_at) VALUES (?,?,?,?,?,?)",
