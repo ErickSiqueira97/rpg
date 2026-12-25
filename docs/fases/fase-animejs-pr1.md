@@ -68,6 +68,15 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
   carregá-lo no `index.html`; a medição mostrou que isso estourava o teto, então ele saiu da primeira tela
   (Divergência 1). Medição antes e depois no checkpoint abaixo.
 
+- **Aparelho afogado e carga sob demanda (medido na retomada, não corrigido).** Com a máquina das provas
+  saturada (load 12–33 em 4 CPUs, outras sessões), o primeiro quadro depois do toque num rank chegou 400–1100 ms
+  depois: montar a lista de 10 cartas com arte segura a página (custo que já existe na base). Quando a página volta a
+  pintar, a cascata já correu quase toda, e a carta aparece pronta. É o que o brief pede (nada segura a jogada), mas
+  ali a animação quase não se vê. Do mesmo jeito, quem tocar num rank antes de o motor chegar (`animar.js` e depois
+  o bundle, em cadeia: ~1,9 s depois do toque na aba nesta máquina) vê a primeira cascata daquele rank já no estado
+  final, e ela não se repete. Nos dois casos a tela fica certa; o que se perde é o enfeite. **Falta o teste no
+  celular de verdade (Sasa)**, que é quem decide se vale baixar o bundle em paralelo com o `animar.js`.
+
 ## Vendoring
 
 - Arquivo: `static/vendor/anime.umd.min.js` = `dist/bundles/anime.umd.min.js` do pacote npm `animejs` v5.1.0 (MIT,
@@ -93,5 +102,13 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
     `static/ux.css`: **0** (base 0). `trava_padrao.py --base a66cb020`: "Nenhum arquivo mudado piorou". Nenhum texto
     coberto pelo Vale mudou.
   - [x] Peso da primeira tela: **244.529 → 244.871 B** (238,80 → 239,13 KB gzip, +342 B; teto 240).
-  - [ ] Prints A/B nas 3 telas (estado final da cascata e do combate).
+  - [x] Prints A/B nas 3 telas, estado final (`animejs-pr1-provas/ab/`, roteiro `ab-estado-final.mjs`, base
+    `a66cb020` na porta 8772 × ramo na 8771, mesma semente, uma tela por processo). Aventuras no rank E: **0 / 0 / 1 px**
+    de diferença (360 / 412 / 1366). Combate da Prova da Guilda: 0,05 % / 0,03 % / 0,13 %, só a linha do dado
+    sorteado ("Acrobacia: 3 + 0 = 3 — falha" × "19 + 0 = 19 — sucesso") e a frase que sai dela. Lado a lado em `ab/diff/`.
+  - [x] Prova do movimento nas 3 telas (`animejs-pr1-provas/depois/`, roteiro `provas-animejs.mjs`): **14/14 OK por
+    tela, 0 falha** — a cascata anima depois do toque e termina sem estilo da animação; reentrar no mesmo rank não repete;
+    o toque no meio leva tudo ao fim na hora; movimento reduzido fica no fim aos 60 ms e nem baixa o Anime.js; com o
+    Anime.js barrado, as cartas aparecem na hora; o dano flutuante mostra exatamente o PV que o servidor tirou (−6, −3,
+    −6), `aria-hidden`, fora do log, some sozinho, e o campo de ação segue livre. Vídeo da cascata em 360 em `depois/video/`.
   - [ ] Checadores de tela (`scripts/ux/checar-aventuras.mjs`, `checar-combate-celular.mjs`).
