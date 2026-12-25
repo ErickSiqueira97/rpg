@@ -403,6 +403,9 @@
             <div class="duelo-modo-miolo">
         <section id="treino" class="duelo-cartao treino-cartao">
           <p id="treino-heroi" class="selecao-unica"></p>
+          <div class="treino-arena" role="group" aria-labelledby="treino-arena-titulo" aria-describedby="treino-arena-nota">
+          <h4 id="treino-arena-titulo">Opções da Arena</h4>
+          <p id="treino-arena-nota" class="muted">O Treino não usa estas escolhas.</p>
           <div class="treino-escolhas">
           <div class="treino-campo">
             <label for="treino-nivel">Nível</label>
@@ -432,10 +435,12 @@
             </select>
           </div>
         </div>
+        </div>
         <div class="treino-acoes">
           <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar</button>
           <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena</button>
         </div>
+        <p id="treino-retomada" class="muted treino-retomada">Um treino aberto por vez. Retome em até 24 h do último lance; depois ele expira e a luta recomeça do zero.</p>
 
         <details class="regra-curta treino-regra">
           <summary>Nenhum dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>

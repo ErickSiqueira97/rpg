@@ -38,3 +38,22 @@ def test_diferenca_numa_linha_curta_com_o_texto_inteiro_no_interrogacao():
     assert "<summary>Nenhum dá XP" in regra and 'class="regra-curta-icone" aria-hidden="true">?</span>' in regra
     assert '<p id="treino-diferenca"' in regra and "Nenhum dá XP." in regra and "dá XP quando" not in regra
     assert HTML.count('aria-describedby="treino-diferenca"') == 2
+
+
+def test_escolhas_ficam_no_grupo_da_arena():
+    """Nível, Dificuldade e Oponente só vão no POST /api/arena: a tela diz isso, em texto e para o leitor de tela."""
+    grupo = HTML[HTML.index('<div class="treino-arena" role="group"'):HTML.index('<div class="treino-acoes">')]
+    assert 'aria-labelledby="treino-arena-titulo" aria-describedby="treino-arena-nota"' in grupo
+    assert '<h4 id="treino-arena-titulo">Opções da Arena</h4>' in grupo
+    assert "O Treino não usa estas escolhas." in grupo
+    for campo in ("treino-nivel", "treino-dif", "treino-tipo"):
+        assert f'<select id="{campo}"' in grupo, campo
+
+
+def test_cartao_diz_o_prazo_de_retomada():
+    """O prazo da tela é o do servidor (RETOMADA_SEGUNDOS), à vista no cartão, fora do "?"."""
+    from app.treino_patio import RETOMADA_SEGUNDOS
+
+    aviso = HTML[HTML.index('<p id="treino-retomada"'):HTML.index('<details class="regra-curta treino-regra">')]
+    assert f"{RETOMADA_SEGUNDOS // 3600} h do último lance" in aviso
+    assert "Um treino aberto por vez" in aviso and "expira e a luta recomeça do zero" in aviso
