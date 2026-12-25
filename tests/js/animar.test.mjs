@@ -53,6 +53,12 @@ function animeFalso() {
       chamadas.push(anim);
       return anim;
     },
+    createTimeline(params) {
+      const linha = { params, passos: [], revertido: 0, add(alvos, p, em) { this.passos.push({ alvos, params: p, em }); return this; },
+        revert() { this.revertido += 1; return this; } };
+      chamadas.push(linha);
+      return linha;
+    },
   };
 }
 
@@ -63,6 +69,10 @@ test("sem o Anime.js nada se anima e nada entra na tela", () => {
   assert.equal(api.cascata([carta]), false);
   assert.equal(api.danoFlutuante(alvo, 7), false);
   assert.equal(alvo.filhos.length, 0);
+  const escritos = [];
+  assert.equal(api.contar(0, 42, (v) => escritos.push(v)), false);
+  assert.deepEqual(escritos, [42]); // o valor do servidor, de primeira
+  assert.equal(api.sequencia([{ alvos: [carta], params: { opacity: { from: 0 } } }], 500), false);
 });
 
 test("movimento reduzido: estado final na hora, e o Anime.js nem é baixado", async () => {
@@ -70,6 +80,10 @@ test("movimento reduzido: estado final na hora, e o Anime.js nem é baixado", as
   const { api, cabeca } = mundo({ anime, reduzido: true });
   assert.equal(api.cascata([no("li")]), false);
   assert.equal(api.danoFlutuante(no("article"), 5), false);
+  const escritos = [];
+  assert.equal(api.contar(0, 30, (v) => escritos.push(v)), false);
+  assert.deepEqual(escritos, [30]);
+  assert.equal(api.sequencia([{ alvos: [no("p")], params: {} }], 500), false);
   assert.equal(anime.chamadas.length, 0);
   const semMotor = mundo({ reduzido: true });
   await semMotor.api.preparar();
@@ -130,6 +144,51 @@ test("dano flutuante: o número passado, decorativo, e some sozinho ou no toque"
   const escondido = no("article");
   escondido.retangulos = 0;
   assert.equal(api.danoFlutuante(escondido, 4), false); // tela fora de vista: nada
+});
+
+test("contagem: parte do início, termina no valor do servidor no fim, no toque e pela rede", () => {
+  const anime = animeFalso();
+  const { api, ouvintes, relogios } = mundo({ anime });
+  let texto = null;
+  const escrever = (v) => { texto = v; };
+  assert.equal(api.contar(0, 42, escrever, { duracao: 900, atraso: 90 }), true);
+  assert.equal(texto, 0); // animando: o texto volta ao começo e conta
+  const { alvos, params } = anime.chamadas[0];
+  assert.equal(params.n, 42);
+  assert.equal(params.delay, 90);
+  alvos.n = 17;
+  params.onUpdate();
+  assert.equal(texto, 17);
+  params.onComplete();
+  assert.equal(texto, 42);
+  api.contar(0, 42, escrever);
+  ouvintes.pointerdown(); // toque no meio
+  assert.equal(texto, 42);
+  api.contar(0, 42, escrever);
+  relogios.at(-1).fn(); // quadro travado
+  assert.equal(texto, 42);
+  assert.equal(api.contar(42, 42, escrever), false); // nada a contar: só o final
+});
+
+test("sequência: uma linha do tempo, passos na ordem, e o toque leva tudo ao fim de uma vez", () => {
+  const anime = animeFalso();
+  const { api, ouvintes } = mundo({ anime });
+  const selo = no("strong");
+  const fora = no("span");
+  fora.isConnected = false;
+  const ponto = no("li");
+  assert.equal(api.sequencia([
+    { alvos: selo, params: { scale: { from: 0.9 } }, em: 0 },
+    { alvos: [fora], params: { scaleX: { from: 0 } }, em: 300 },
+    { alvos: [ponto], params: { opacity: { from: 0 } }, em: 900 },
+  ], 1400), true);
+  assert.equal(anime.chamadas.length, 1);
+  const linha = anime.chamadas[0];
+  assert.deepEqual(linha.passos.map((p) => p.em), [0, 900]); // o passo sem alvo à vista sai, os outros não mudam de lugar
+  assert.equal(linha.passos[0].alvos[0], selo);
+  ouvintes.pointerdown();
+  assert.equal(linha.revertido, 1);
+  assert.equal(api.sequencia([{ alvos: [fora], params: {} }], 500), false);
 });
 
 // --- app.js: o número do dano vem do PV do cartão, antes e depois.

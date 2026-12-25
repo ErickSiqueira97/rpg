@@ -3,6 +3,7 @@
 //   que pôs (revert); nada espera por ela, e a jogada (botão, rolagem, narração) segue durante.
 // - prefers-reduced-motion ligado: nada se move, fica o estado final.
 // - Um toque em qualquer ponto leva toda animação em curso ao fim; o toque segue para onde foi dado.
+// - Onda 1: contagem de número (contar) e sequência numa linha do tempo só (sequencia), com as mesmas regras.
 // - Este arquivo e o Anime.js (static/vendor/, sem CDN) baixam só quando Aventuras ou a missão abrem
 //   (app.js, prepararAnimacao), fora da primeira tela. Sem eles (falhou a carga), nada se anima e a tela fica
 //   no CSS normal.
@@ -36,14 +37,14 @@
   }
   function encerrarTodas() { [...emCurso].forEach(encerrar); }
 
-  // Cria a animação com o fecho ligado; a rede de segurança encerra do mesmo jeito se o quadro travar (aba em
-  // segundo plano, aparelho fraco), para nenhuma carta ficar presa em opacity 0.
-  function rodar(alvos, params, teto, fim) {
+  // Cria a animação (criar recebe o motor e o fecho) com o fecho ligado; a rede de segurança encerra do mesmo jeito se
+  // o quadro travar (aba em segundo plano, aparelho fraco), para nenhuma carta ficar presa em opacity 0.
+  function rodar(criar, teto, fim) {
     const a = motor();
     if (!a || quieto()) return null;
     const item = { anim: null, fim, rede: 0 };
     try {
-      item.anim = a.animate(alvos, Object.assign({}, params, { onComplete: () => encerrar(item) }));
+      item.anim = criar(a, () => encerrar(item));
     } catch {
       if (fim) fim();
       return null;
@@ -52,6 +53,8 @@
     emCurso.add(item);
     return item;
   }
+  const animar = (alvos, params, teto, fim) =>
+    rodar((a, fecho) => a.animate(alvos, Object.assign({}, params, { onComplete: fecho })), teto, fim);
 
   // Cartas em cascata: deslocamento curto e fade, 45 ms entre cartas e 600 ms no total; as que passam do teto
   // chegam junto com a última da cascata. Devolve true se animou.
@@ -61,7 +64,7 @@
   function cascata(elementos) {
     const alvos = [...(elementos || [])].filter((el) => el && el.isConnected);
     if (!alvos.length) return false;
-    return Boolean(rodar(alvos, {
+    return Boolean(animar(alvos, {
       opacity: { from: 0 },
       translateY: { from: 8 },
       duration: DURACAO,
@@ -80,15 +83,47 @@
     marca.setAttribute("aria-hidden", "true");
     marca.textContent = "−" + n;
     alvo.append(marca);
-    return Boolean(rodar(marca, {
+    return Boolean(animar(marca, {
       scale: { from: 0.6, duration: 260, ease: "outBack(1.4)" },
       translateY: { to: -28, duration: 900, ease: "out(2)" },
       opacity: { to: 0, delay: 550, duration: 350, ease: "in(2)" },
     }, 900, () => marca.remove()));
   }
 
+  // Contagem de um número (Onda 1): troca de texto, não propriedade animada. O valor final (o do servidor; quem chama
+  // passa os dois extremos) é escrito primeiro, então sem o Anime.js, com movimento reduzido ou se a animação não
+  // nascer, a tela já está certa. Animando, o texto volta ao início e conta; o fecho (fim, toque, rede) escreve o final
+  // de novo, então o último texto é sempre o do servidor. Devolve true se animou.
+  function contar(de, ate, escrever, opcoes) {
+    const fim = Math.round(Number(ate) || 0);
+    const ini = Math.round(Number(de) || 0);
+    escrever(fim);
+    if (ini === fim) return false;
+    const { duracao = 900, atraso = 0 } = opcoes || {};
+    const valor = { n: ini };
+    const item = rodar((a, fecho) => a.animate(valor, {
+      n: fim, duration: duracao, delay: atraso, ease: "out(3)", modifier: Math.round,
+      onUpdate: () => escrever(valor.n), onComplete: fecho,
+    }), duracao + atraso, () => escrever(fim));
+    if (item) escrever(ini);
+    return Boolean(item);
+  }
+
+  // Sequência (Onda 1, cerimônia): passos [{ alvos, params, em }] numa linha do tempo só, uma coreografia e não
+  // animações soltas. Um item só na lista: o toque leva a sequência inteira ao fim de uma vez. Passo sem alvo à vista
+  // sai da sequência; os outros não mudam de lugar. Devolve true se animou.
+  function sequencia(passos, teto) {
+    const validos = (passos || []).filter((p) => p && [].concat(p.alvos || []).some((el) => el && el.isConnected));
+    if (!validos.length) return false;
+    return Boolean(rodar((a, fecho) => {
+      const linha = a.createTimeline({ onComplete: fecho });
+      validos.forEach((p) => linha.add([].concat(p.alvos).filter((el) => el && el.isConnected), p.params, p.em || 0));
+      return linha;
+    }, teto));
+  }
+
   document.addEventListener("pointerdown", encerrarTodas, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) encerrarTodas(); });
 
-  window.rpgAnimar = { preparar, cascata, danoFlutuante, encerrarTodas };
+  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, encerrarTodas };
 })();
