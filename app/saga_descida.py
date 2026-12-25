@@ -51,13 +51,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A borda que não cobra",
     place="Borda do Poço do Avesso, no Avesso",
     objective=(
-        "Na Borda do Poço do Avesso, a guia dos romeiros aceita levar você e a Bússola que Mente para baixo, "
-        "mas uma Larva de Camada está comendo a beira. Descubra o que a guia pagou para voltar e decida o destino da corda da borda."
+        "Na Borda do Poço do Avesso, a Bússola que Mente aponta para baixo pela primeira vez, e uma Larva de Camada come a beira de pedra. Salve a beira, e a guia dos romeiros desce com você. Ela nunca tira as luvas."
     ),
     beats=(
         "A Borda do Poço do Avesso é um círculo de pedra virada ao contrário em volta de um buraco tão largo que a outra margem some na névoa lilás. Romeiros acampam ali, esperando coragem para descer.",
-        "A Bússola que Mente, no bolso do protagonista, para de girar e aponta para baixo, firme, pela primeira vez.",
-        "A Irmã Doroteia Funda, guia dos romeiros, só desce de luvas, e nunca tira as luvas nem para comer (NPC com segredo).",
+        "A Bússola que Mente, no seu bolso, para de girar e aponta para baixo, firme, pela primeira vez.",
+        "A Irmã Doroteia Funda, guia dos romeiros, só desce de luvas, e nunca tira as luvas nem para comer. Quando alguém pergunta como ela voltou da quarta camada, ela esfrega as mãos como quem tenta esquentá-las.",
         "Uma Larva de Camada, branca e do tamanho de uma carroça, come a beira de pedra até ela ceder. Pode ser enfrentada, queimada com o óleo das lanternas dos romeiros, ou atraída para o buraco que ela mesma abriu.",
         "Com a beira firme de novo, Gil Escarpa estende a corda dos romeiros. O protagonista decide o destino da corda da borda: cortar a corda para ninguém seguir, levar a corda para baixo, ou amarrar a corda e deixar o caminho de volta.",
     ),
@@ -130,13 +129,12 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A mata dos fôlegos",
     place="Mata dos Fôlegos, na segunda camada do Poço do Avesso",
     objective=(
-        "Na Mata dos Fôlegos, onde as árvores respiram, Gil Escarpa pede para segurar a Bússola, e um Coletor de Fôlego "
-        "recolhe o ar de quem passa. Descubra para onde a Bússola aponta nas mãos de Gil e decida o destino dos fôlegos recolhidos."
+        "Na Mata dos Fôlegos, as árvores respiram de cabeça para baixo, e um Coletor de Fôlego recolhe o ar de quem passa. Gil Escarpa pede para segurar a Bússola por um instante. Nas mãos dele, a agulha aponta para outro lugar."
     ),
     beats=(
         "A Mata dos Fôlegos cresce nas paredes da segunda camada, de cabeça para baixo: os troncos saem da pedra e as copas apontam para o fundo. As árvores enchem e esvaziam devagar, como peitos.",
         "O ar ali é ralo. Cada romeiro carrega um saquinho de couro cheio de fôlego da borda e respira dele aos poucos.",
-        "Gil Escarpa pede para segurar a Bússola por um instante, e quando a recebe fica parado olhando a agulha, como quem reconhece alguém (NPC com segredo).",
+        "Gil Escarpa pede para segurar a Bússola por um instante, e quando a recebe fica parado olhando a agulha, como quem reconhece alguém. Depois leva a mão livre ao peito, por cima da camisa, onde guarda um papel dobrado.",
         "Um Coletor de Fôlego, alto e magro, com uma fileira de bocas nas costas, recolhe o ar dos saquinhos e dos pulmões de quem passa. Pode ser enfrentado, enganado com saquinhos vazios, ou seguido até onde guarda o que recolhe.",
         "No ninho do Coletor, centenas de bolhas de fôlego presas em resina. O protagonista decide o destino dos fôlegos recolhidos: soltar os fôlegos presos, guardar os fôlegos num frasco para a subida, ou deixar os fôlegos com o Coletor.",
     ),
@@ -220,13 +218,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: O homem que subiu",
     place="Vila dos Que Subiram, na terceira camada do Poço do Avesso",
     objective=(
-        "Na Vila dos Que Subiram, um homem que voltou do fundo oferece mapa e conselho, e um Eco Invertido ronda as casas "
-        "à noite. Descubra o que aconteceu com o homem que subiu e decida o destino de Paulino."
+        "Aceite o mapa de Paulino Desvão, que sabe de cor o preço de cada subida, e passe a noite na Vila dos Que Subiram, onde um Eco Invertido ronda as casas. Ninguém ali sabe o que Paulino pagou para voltar."
     ),
     beats=(
         "A Vila dos Que Subiram é um punhado de casas de pedra presas na parede da terceira camada, com escadas de corda entre as janelas. Quem mora ali desceu e não teve coragem de seguir nem de pagar para voltar.",
         "Paulino Desvão recebe os romeiros com mapa desenhado à mão de todas as camadas até a sexta. Sabe o preço de cada subida de cor.",
-        "Paulino veste roupas do avesso, com as costuras para fora, e de vez em quando a voz dele sai de trás, como se viesse das costas (NPC com segredo).",
+        "Paulino veste roupas do avesso, com as costuras para fora, e de vez em quando a voz dele sai de trás, como se viesse das costas. Ele nunca desabotoa a camisa e, sem perceber, conta alguma coisa nos dedos.",
         "Um Eco Invertido, alguém virado do avesso com o rosto para dentro, ronda as casas pedindo para subir. Pode ser enfrentado, guiado para longe com a voz de Paulino, ou levado à luz da única lanterna de luz branca da vila.",
         "Paulino pede para descer junto. O protagonista decide o destino de Paulino: pagar a cobrança de Paulino com algo seu, levar Paulino junto para o fundo, ou deixar Paulino na vila.",
     ),
@@ -310,13 +307,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A agulha que mente",
     place="Bosque do Verso, na quinta camada do Poço do Avesso",
     objective=(
-        "No Bosque do Verso, onde tudo cresce espelhado, a irmã de Gil vive mudada entre raízes que puxam para baixo, e "
-        "uma Raiz que Puxa guarda o caminho. Descubra para que a Bússola foi feita e decida o destino da Bússola que Mente."
+        "No Bosque do Verso, uma mulher de cabelo branco reconhece a Bússola antes de reconhecer o irmão. Ela sabe para que a Bússola foi feita. Abra caminho até ela entre as raízes que puxam para baixo."
     ),
     beats=(
         "O Bosque do Verso fica na quinta camada: as árvores crescem em pares, uma para cima e outra igual para baixo, como num espelho, e a luz lilás vem do chão.",
-        "A Bússola que Mente esquenta no bolso. A agulha gira cada vez mais rápido, sempre para baixo, mesmo quando o protagonista olha para cima.",
-        "Rosa Escarpa vive ali, de cabelo branco e olhos sem cor, cuidando das raízes. Ela reconhece a Bússola antes de reconhecer o irmão (NPC com segredo).",
+        "A Bússola que Mente esquenta no seu bolso. A agulha gira cada vez mais rápido, sempre para baixo, mesmo quando você olha para cima.",
+        "Rosa Escarpa vive ali, de cabelo branco e olhos sem cor, cuidando das raízes. Ela reconhece a Bússola antes de reconhecer o irmão e, ao vê-la, fecha a mão sobre um cordão que leva no pescoço.",
         "Uma Raiz que Puxa, um emaranhado vivo do tamanho de uma casa, arrasta para o fundo tudo o que segura. Pode ser enfrentada, cortada pelas raízes velhas que Rosa aponta, ou acalmada quando a Bússola sai de perto.",
         "Rosa conta para que a Bússola foi feita. O protagonista decide o destino da Bússola que Mente: quebrar a agulha da Bússola, dar a Bússola a Rosa, ou seguir a Bússola até o fundo.",
     ),
@@ -401,13 +397,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: A sexta cobrança",
     place="Degrau das Cobranças, na sexta camada do Poço do Avesso",
     objective=(
-        "No Degrau das Cobranças, a guardiã da sexta camada barra o caminho para o fundo, e o Cobrador da Sexta pede o "
-        "preço de quem passa. Descubra o que a guardiã guarda de verdade e decida o destino da cobrança da sexta camada."
+        "No Degrau das Cobranças, cada degrau guarda o que alguém deixou: um sapato, uma trança, um nome. A guardiã de pedra preta barra a descida, nunca a subida. Ela não luta do lado que parece."
     ),
     beats=(
         "O Degrau das Cobranças é uma escadaria larga de pedra preta que desce para o escuro da sexta camada. Em cada degrau, uma coisa deixada por alguém: um sapato, um retrato, uma trança, um nome escrito num papel.",
         "Daqui para baixo não há volta sem pagar caro. O ar pesa, e a Bússola que Mente puxa o bolso para baixo como se fosse de chumbo.",
-        "Ilídia Abaixo, a guardiã da sexta camada, de armadura de pedra preta, não deixa ninguém descer, mas também não impede ninguém de subir (NPC com segredo).",
+        "Ilídia Abaixo, a guardiã da sexta camada, de armadura de pedra preta, não deixa ninguém descer, mas também não impede ninguém de subir. As pedras da armadura dela têm poeira nova, e ela vira o rosto para o fundo a cada estalo que sobe de lá.",
         "O Cobrador da Sexta, um gigante feito dos objetos deixados nos degraus, exige o preço de quem passa. Pode ser enfrentado, pago com algo que valha, ou enganado com uma coisa que parece valer.",
         "Ilídia mostra o que espera no fundo. O protagonista decide o destino da cobrança da sexta camada: pagar a cobrança com uma lembrança minha, fazer Ilídia pagar no meu lugar, ou recusar a cobrança e descer assim mesmo.",
     ),
@@ -493,13 +488,12 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: A Boca do Fundo",
     place="Fundo do Poço do Avesso, na sétima camada, no Avesso",
     objective=(
-        "No Fundo do Poço do Avesso, a Boca do Fundo, que fez a Bússola, abre-se para recebê-la de volta. Enfrente ou "
-        "acalme a Boca e decida o destino da Bússola que Mente no lugar onde ela nasceu."
+        "No Fundo do Poço do Avesso, bússolas sem conta apontam para a garganta da Boca, que se abre para receber a sua de volta. Segure firme a corrente. A Boca tem a fome de cem anos."
     ),
     beats=(
         "O Fundo do Poço do Avesso não tem chão: é uma garganta de pedra lilás que respira, com camadas de dentes que se abrem e fecham devagar. Em volta, bússolas sem conta, todas apontando para o meio.",
         "A Bússola que Mente salta no bolso, quente, e aponta para o meio da garganta com tanta força que a corrente range.",
-        "Quem desceu junto espera o que o protagonista vai fazer. Se Rosa e Gil estiverem ali, olham juntos para cima pela primeira vez em dez anos.",
+        "Quem desceu junto espera o que você vai fazer. Se Rosa e Gil estiverem ali, olham juntos para cima pela primeira vez em dez anos.",
         "A Boca do Fundo se abre, com a fome de cem anos, e o ar inteiro do fundo puxa para dentro. Pode ser enfrentada, acalmada com a Bússola erguida longe dela, ou fechada pelas pedras de Ilídia, se Ilídia estiver ali.",
         "O protagonista decide o destino da Bússola que Mente: devolver a Bússola à Boca e selar o fundo, destruir a Bússola no fundo, ou subir com a Bússola e pagar todas as cobranças da volta.",
     ),
