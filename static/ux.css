@@ -1726,9 +1726,9 @@ dialog.folha-baixo .folha-baixo-corpo > :last-child { margin-bottom: 0; }
 @media (max-width: 40rem) {
   dialog.folha-baixo[open] { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; margin: 0;
     border-width: 2px 0 0; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); animation: folha-sobe 220ms ease-out; }
-  dialog.folha-baixo .folha-baixo-alca { display: block; position: sticky; top: 0; z-index: 3; width: 2.5rem; height: 0.3rem; margin: 0.45rem auto 0; border-radius: 999px; background: var(--filete); }
+  dialog.folha-baixo .folha-baixo-alca { display: block; position: sticky; top: 0; z-index: 3; width: 2.5rem; height: 0.3rem; margin: var(--espaco-grupo) auto 0; border-radius: 999px; background: var(--filete); }
   dialog.folha-baixo .folha-baixo-topo {
-    margin: 0 -1rem 0.75rem; padding: 0.5rem 1rem; align-items: center;
+    margin: 0 -1rem 0.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); align-items: center;
   }
 }
 /* Folhas inferiores. Só os cantos livres são arredondados. Cada painel mantém
@@ -1747,7 +1747,7 @@ body {
   dialog.tec-folha .tec-det-nome, .gravura [data-selecionado="true"] :is(.inv-det-nome, .mp-titulo) {
     font: var(--folha-titulo); overflow-wrap: anywhere;
   }
-  dialog.confirmar .confirmar-acoes, dialog.folha-baixo .rk-folha-opcoes { gap: 0.5rem; }
+  dialog.confirmar .confirmar-acoes, dialog.folha-baixo .rk-folha-opcoes { gap: var(--espaco-grupo); }
   dialog:is(.folha-baixo, .confirmar, .tec-folha)[open] button:not(.fechar-x),
   [data-selecionado="true"] :is(.inv-det-acoes, .loja-detalhe, .mp-painel) button:not(.fechar-x) {
     min-height: var(--toque); border-radius: var(--raio);
@@ -2248,7 +2248,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
    as linhas são 4 + 3 do 360 ao 640; no 360 a primeira linha pede ~309 de 318 px. */
 @media (max-width: 40rem) {
   #loja-dialog .loja-abas.abas-pilula { flex-wrap: wrap; border-radius: var(--raio); }
-  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; flex-direction: column; gap: 0.1rem; min-width: calc((100% - 4 * 0.25rem) / 5 + 1px); min-height: var(--toque); padding: 0.2rem 0.2rem; border-radius: var(--raio); font-size: var(--fs-sm); white-space: nowrap; }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex: 1 1 auto; flex-direction: column; gap: 0.1rem; min-width: calc((100% - 4 * 0.25rem) / 5 + 1px); min-height: var(--toque); padding: var(--espaco-minimo) var(--espaco-minimo); border-radius: var(--raio); font-size: var(--fs-sm); white-space: nowrap; }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] { padding: 0 var(--espaco-minimo); font-size: var(--fs-sm); }
   #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] .aba-icone { display: none; }
 }
@@ -2985,12 +2985,12 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    tinta cheia), cada parte com subtítulo e respiro. Plano (regra 10): sem moldura nem caixa. */
 #ficha-aventura .lore { max-width: 38rem; color: var(--tinta); font: 400 var(--fs-lg)/1.65 var(--texto); overflow-wrap: anywhere; }
 #ficha-aventura .lore-parte + .lore-parte,
-#ficha-aventura .lore:not([hidden]) + [hidden] + .lore > .lore-parte { margin-top: 1.4rem; }
-#ficha-aventura .lore h4 { margin: 0 0 0.35rem; font: 400 var(--fs-xl)/1.25 var(--titulo); letter-spacing: 0; color: var(--carmim); }
-#ficha-aventura .lore h5 { margin: 0.9rem 0 0.25rem; font: italic var(--fs-lg)/1.35 var(--titulo-italico); color: var(--tinta); }
-#ficha-aventura .lore h4 + h5 { margin-top: 0.35rem; }
-#ficha-aventura .lore p { margin: 0 0 0.85rem; }
+#ficha-aventura .lore:not([hidden]) + [hidden] + .lore > .lore-parte { margin-top: var(--espaco-largo); }
+#ficha-aventura .lore h4 { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-xl)/1.25 var(--titulo); letter-spacing: 0; color: var(--carmim); }
+#ficha-aventura .lore h5 { margin: var(--espaco-amplo) 0 var(--espaco-minimo); font: italic var(--fs-lg)/1.35 var(--titulo-italico); color: var(--tinta); }
+#ficha-aventura .lore h4 + h5 { margin-top: var(--espaco-compacto); }
+#ficha-aventura .lore p { margin: 0 0 var(--espaco); }
 #ficha-aventura .lore-parte > :last-child { margin-bottom: 0; }
-#ficha-aventura .lore li + li { margin-top: 0.5rem; }
+#ficha-aventura .lore li + li { margin-top: var(--espaco-grupo); }
 #ficha-aventura .lore li > :is(strong, span, small) { display: block; }
 #ficha-aventura .lore small { color: var(--tinta-suave); font-size: var(--fs-base); line-height: 1.4; }
