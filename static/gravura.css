@@ -2144,9 +2144,9 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 
 /* Campanha em grupo (static/grupo.js) */
 .botao-discord { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); border-radius: var(--raio);
-  background: var(--fixo-couro); color: #fff; font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+  background: var(--fixo-couro); color: var(--fixo-neve); font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
+.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: var(--fixo-neve); outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: var(--fixo-neve); outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
 >>>>>>> caju/migracao-roxos-mesa
 .botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .botao-discord.compacto { min-height: 2.4rem; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-base); }
@@ -2222,7 +2222,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .hist-banner:focus-visible { outline: 3px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
 .hist-faixa { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.1rem; padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo);
   background: linear-gradient(transparent, rgb(20 12 6 / 82%) 45%); color: var(--fixo-marfim); }
-.hist-titulo { font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; text-shadow: 0 1px 3px #000; }
+.hist-titulo { font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; text-shadow: 0 1px 3px var(--fixo-breu); }
 .hist-sub { font: italic var(--fs-base)/1.3 var(--texto); color: #ecdcb8; }
 .hist-seta { position: absolute; top: 0.4rem; right: 0.6rem; width: 2rem; height: 2rem; display: grid; place-items: center;
   border-radius: 50%; background: rgb(20 12 6 / 60%); color: var(--fixo-marfim); font-size: var(--fs-md); }
@@ -2414,11 +2414,11 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .celebracao-selo {
   display: grid; justify-items: center; gap: 0.1rem; padding: var(--espaco) var(--espaco-largo); max-width: calc(100vw - 2rem);
   background: var(--papel); color: var(--tinta); border: 1px solid var(--ouro);
-  box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--ouro), 0 10px 30px rgb(0 0 0 / 30%);
+  box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--ouro), 0 10px 30px color-mix(in srgb, var(--fixo-breu) 30%, transparent);
 }
 .celebracao-selo strong { font: 400 var(--fs-3xl)/1.1 var(--titulo); color: var(--ouro-texto); }
 .celebracao-selo span { font: italic var(--fs-md)/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
-.celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px rgb(0 0 0 / 30%); }
+.celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px color-mix(in srgb, var(--fixo-breu) 30%, transparent); }
 .celebracao-selo[data-tipo="nivel"] strong { color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) {
   /* F4e: a mola fica só na cerimônia (subir de nível e 20 natural); compra e Diamantes assentam sem mola. */
@@ -2587,7 +2587,7 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
   background: color-mix(in srgb, var(--papel) 70%, #fffaf0);
 }
 #auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; box-shadow: none; }
-:root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, #000); }
+:root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, var(--fixo-breu)); }
 
 /* A caixa do termo de conduta não herda a largura/altura dos campos de texto
    (mesma régua da .dia-check): caixinha de 1.25rem ao lado do texto, na mesma linha. */
@@ -2791,7 +2791,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: var(--fixo-pergaminho-escuro); cursor: pointer;
 }
-.aviso-rapido-fechar:hover { background: rgb(255 255 255 / 8%); }
+.aviso-rapido-fechar:hover { background: color-mix(in srgb, var(--fixo-neve) 8%, transparent); }
 .aviso-rapido-fechar:focus-visible { outline: 3px solid var(--fixo-ouro-claro); outline-offset: 0; }
 .aviso-rapido-fechar svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* Novato, rodada 4: botão de ação no aviso ("Voltar à missão"), alvo de 44 px. */
@@ -2801,7 +2801,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 }
 .aviso-rapido-acao[hidden] { display: none; }
 .inv-aviso-usar { margin: 0; flex-basis: 100%; font-style: italic; color: var(--sepia, var(--fixo-sepia)); }
-.aviso-rapido-acao:hover { background: rgb(255 255 255 / 8%); }
+.aviso-rapido-acao:hover { background: color-mix(in srgb, var(--fixo-neve) 8%, transparent); }
 .aviso-rapido-acao:focus-visible { outline: 3px solid var(--fixo-ouro-claro); outline-offset: 0; }
 .aviso-rapido-entra { animation: aviso-entra 200ms ease-out; }
 @keyframes aviso-entra { from { opacity: 0; transform: translateY(-0.5rem); } to { opacity: 1; transform: none; } }
@@ -3592,13 +3592,13 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   pointer-events: auto;
   display: inline-flex; align-items: center; gap: var(--espaco-grupo);
   box-sizing: border-box; min-height: var(--toque-fino); padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo) var(--espaco); border-radius: var(--raio);
-  background: var(--fixo-verde); color: #fff; border: 1px solid var(--fixo-verde);
-  box-shadow: inset 0 0 0 2px var(--fixo-verde), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35);
+  background: var(--fixo-verde); color: var(--fixo-neve); border: 1px solid var(--fixo-verde);
+  box-shadow: inset 0 0 0 2px var(--fixo-verde), inset 0 0 0 3px color-mix(in srgb, var(--fixo-neve) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--fixo-breu) 35%, transparent);
   font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0.06em; text-decoration: none;
 }
 #auth .auth-grupo-flutuante:hover { background: var(--fixo-verde-escuro); }
 /* Discord: couro da paleta (24/12, sem o azul-violeta da marca), texto e ícone brancos a 15,8:1. */
-#auth .auth-grupo-discord { background: var(--fixo-couro); border-color: var(--fixo-couro); box-shadow: inset 0 0 0 2px var(--fixo-couro), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35); }
+#auth .auth-grupo-discord { background: var(--fixo-couro); border-color: var(--fixo-couro); box-shadow: inset 0 0 0 2px var(--fixo-couro), inset 0 0 0 3px color-mix(in srgb, var(--fixo-neve) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--fixo-breu) 35%, transparent); }
 #auth .auth-grupo-discord:hover { background: var(--fixo-breu); }
 #auth .auth-grupo-flutuante:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
 #auth .auth-grupo-icone { flex: none; width: 1.6rem; height: 1.6rem; }
