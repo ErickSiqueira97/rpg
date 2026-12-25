@@ -43,3 +43,9 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
 - `app/narrator.py` (`_turno`): calcula e marca antes de `save_turn` (a marca vai no mesmo mundo gravado; turno que não grava não marca nem devolve); depois de gravar chama `refund_turns` no dia do turno; o evento `done` ganha `turnosDevolvidos` quando > 0 (o que saiu de fato do contador). `turnosDevolvidosDerrota` entrou em `PROTECTED_WORLD` (o patch do narrador não mexe).
 - Testes: `tests/test_orcamento_valvula3.py` (20): regra (N par/ímpar, uma vez só, vitória/abandono/em curso, sem teto, chave protegida), crédito em lote (piso 0, dia certo) e turno real (derrota com N = 8 e 9 devolve 4; reler a saga e tentar outro turno não devolve de novo; N maior que o dia zera sem negativo; abandono e turno comum não devolvem; Pro é no-op).
 - Commit: `4359084d`.
+- Gates (retomada 25/12 noite, conta 2; a sessão anterior morreu no meio deles por restart do serviço; nada reimplementado, rodados em blocos curtos com log em `tmp-orcamento/p3r-*.log`):
+  - pytest focado (`test_orcamento_valvula3`, `test_orcamento_valvula1`, `test_limite_ia_jogador`, `test_grupo_limite_ia`): **58 passed** (216 s, máquina carregada).
+  - pytest do desfecho (os outros 31 arquivos de `tests/` que citam `desfecho`, em 6 blocos de até 6): **1782 passed**, 0 falha (129 + 219 + 85 + 545 + 792 + 12).
+  - `ruff check app`: verde. `scripts/catraca.py`: exit 0 (avisa 1 item melhorado; `--gravar` não rodado, fica com a mesa).
+  - Nenhuma trava de tempo de parede falhou; nenhum teste alterado nesta parte além do novo `test_orcamento_valvula3.py`.
+- Ressalva: o `turnosDevolvidos` sai no evento `done`, mas o front ainda não mostra aviso de devolução (fica para a válvula 4, avisos). Suíte completa é do CI.
