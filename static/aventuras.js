@@ -1012,7 +1012,7 @@ async function abrirMesa(id, titulo) {
     if (erro.data && erro.data.codigo === "mesas_abertas") {
       // Uma mesa ativa por vez: em vez de travar, leva para a mesa atual (a sala dele, em jogo ou pausada).
       await rpgGrupo.carregar().catch(() => {});
-      const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && naMesa(m));
+      const minha = mesasDaConta.find((m) => m.estado !== "encerrado" && (m.meuEstado === "aceito" || (m.meuEstado === "convidado" && m.anfitriao)));
       if (minha) atalho = { texto: minha.estado === "lobby" && minha.anfitriao ? "Ir para minha sala aberta" : "Ir para a mesa atual", aoClicar: () => irAMesa(minha.id) };
     }
     erroDaMesa(erro.message || "Não deu para abrir a mesa. Tente de novo.", atalho);

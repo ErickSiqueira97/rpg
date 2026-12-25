@@ -156,8 +156,8 @@ class ConvitesDaMesa:
     def adiar(self, user, grupo_id: str) -> dict:
         """"Agora não (5 min)": conta como recusa e ninguém consegue convidar a pessoa por 5 min."""
         grupo = self._grupo(grupo_id)
-        if grupo["host_user_id"] == user.id:
-            return self.sair(user, grupo_id)  # o próprio convite não pausa ninguém: recusá-lo fecha a sala (cartão 147)
+        if grupo["host_user_id"] == user.id:  # cartão 147: o próprio convite não pausa ninguém; recusá-lo é fechar a sala
+            raise GrupoErro(409, "anfitriao", "O convite da sua sala não tem “Agora não”: para desistir, feche a sala.")
         membro = self._membro_ou_fechou(grupo, user.id)
         if grupo["state"] != "lobby" or membro["state"] != "convidado":
             raise GrupoErro(409, "estado", "Esse convite não está mais aberto.")
