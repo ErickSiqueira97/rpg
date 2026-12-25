@@ -13,6 +13,8 @@ Nenhum texto público (cartão da missão, sininho, Diário antes da hora) entre
 - [x] 3. Vazamento do Diário ainda existia → corrigido (6f1fb22) com testes (a68e6f6).
 - [x] 4. Verificação da casa (resultados abaixo).
 - [x] 5. Este resumo e o item no `docs/mapa-do-que-falta.md`.
+- [x] 6. Rebase sobre a main `e7dc2172` (com o portão de apresentação, 23/12): testes adaptados ao portão (21b03734).
+- [ ] 7. Gates no head final (resultados na seção "Adaptação ao portão").
 
 ## O que o commit antigo fazia (8967736, "objetivo profundo só se descobre na Caçada")
 
@@ -80,3 +82,24 @@ missões.
 - `node --test tests/js/*.test.mjs` → 322/322.
 - pytest focado + vizinhança (68 arquivos: krampus, grimdale, eventos, diário, grupo, npcs, presença, painel,
   pontos, mapa, identidade e todo teste que usa `mundo_publico`), `-n 4`: **2286 passed, 2 skipped** em 5 min 24 s, saída 0.
+
+## Adaptação ao portão de apresentação (cartão 14, 25/12)
+
+Na main de 23/12, `_atores_presentes_no_painel` só põe no painel quem a narração exibida já citou
+(`app/engine/apresentacao.py`, `world["apresentados"]`). Os 3 testes Python desta frente eram de antes do
+portão e quebraram: o mundo fabricado não registrava apresentados, e o narrador falso nunca cita ninguém.
+
+**O fluxo real está íntegro**: a abertura e cada rodada da mesa passam pelo mesmo `_narrar`
+(`app/grupo_narracao.py`), que chama `apresentacao.recuperar` + `apresentacao.registrar(mundo, texto)` antes
+de gravar o mundo; o solo faz o mesmo em `app/narrator.py` e a recarga em `app/db.py`. Só os testes mudaram:
+
+- Unidade: o mundo passa por `registrar` com uma narração que cita os cinco pelos nomes públicos. A premissa
+  agora é "a narração já apresentou os cinco; ninguém é conhecido; o Diário nasce vazio". As asserções seguem
+  as mesmas (os 5 no painel com `presente` e `conhecido is False`, Diário `[]`, sem pistas; uma pista torna
+  conhecida só Dona Celeste).
+- Payload da 1ª rodada: Diário vazio, sem pistas e sem termos do método nos marcos. Saiu a asserção "a cena
+  tem gente", que dependia de o narrador falso citar alguém.
+- Teste novo pelo caminho de verdade: o narrador falso, roteirizado, abre a mesa citando Dona Celeste; o
+  `_narrar` real registra a apresentação; o GET `/api/grupos/{gid}` a mostra no painel com `conhecido is False`
+  e fora do Diário. Esse caminho foi preferido a gravar `world_json` direto na store.
+- Mutações: sem o roteiro, o teste novo falha; sem a marca `conhecido` em `npcs.py`, 3 dos 5 falham.
