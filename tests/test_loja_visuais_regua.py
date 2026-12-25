@@ -47,6 +47,6 @@ def test_moldura_ocupa_o_miolo_do_cartao():
 
 
 def test_cache_bust_e_checador_no_ci():
-    assert "/static/ux.css?v=20" in INDEX
+    assert "/static/ux.css?v=28" in INDEX
     assert (RAIZ / "scripts" / "ux" / "checar-loja-visuais.mjs").exists()
     assert "node scripts/ux/checar-loja-visuais.mjs" in CI
