@@ -24,7 +24,7 @@ Rank E direto nem de mexer na régua da Guilda.
 - [x] Passo 2: correção mínima na raiz (`f7351237`): `/api/grupos` traz o `personagemId` da conta na mesa; `doHeroi` compara.
 - [x] Passo 3: testes-trava (ver "Testes-trava" abaixo), antes/depois registrado.
 - [x] Passo 4: gates (números na seção Gates).
-- [ ] Entrega: `~/workspace/orquestracao-claude/cartoes-153-156-resultado.md`.
+- [x] Entrega: `~/workspace/orquestracao-claude/cartoes-153-156-resultado.md`.
 
 ## Reprodução
 
@@ -121,8 +121,8 @@ requisição, sem espera longa; um turno solo concorrente do mesmo herói é te�
 - `node --test tests/js/*.test.mjs`: 0 falhas.
 - Suíte focada + vizinhança: 52 arquivos (portão, progressão, guilda, grupo/mesa/convites/saguão, aventuras, amigos,
   sala/link) **666 passed**; os que leem `static/aventuras.js` + peso da primeira tela, 14 arquivos **170 passed**; o
-  resto dos que leem `aventuras.js`, 16 arquivos **200 passed**. `test_guilda_jornada.py` (só solo) rodado à parte,
-  lento pela carga da máquina.
+  resto dos que leem `aventuras.js`, 16 arquivos **200 passed**. `test_guilda_jornada.py` (só solo) à parte:
+  **3 passed** (43 min aqui pela carga da máquina; 73 s na CI).
 - Prova visual: servidor falso próprio (porta 8783), semente `cartoes-153-156-tmp/semear_prova.py`, captura
   `cartoes-153-156-tmp/telas/capturar.mjs`, prints em `cartoes-153-156-tmp/provas/`, nas 3 telas (360×640, 412×892, 1366×768): o antes/depois
   do "Sombra Nova" em Para jogar (antes o Farol some e só sobram as trancadas com "concluir a primeira missão";
