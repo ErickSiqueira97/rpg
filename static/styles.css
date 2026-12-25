@@ -76,7 +76,7 @@
   :root:not([data-theme="light"]) body {
     --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
     --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-    --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
+    --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98; --vida: var(--fixo-rosa);
     color-scheme: dark;
   }
 }
@@ -84,7 +84,7 @@
 :root[data-theme="dark"] body {
   --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
   --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-  --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98;
+  --ouro-texto: #cfa94a; --mitico: color-mix(in srgb, var(--fixo-bronze) 50%, var(--fixo-neve)); --tinta-suave: #d4bb98; --vida: var(--fixo-rosa);
   color-scheme: dark;
 }
 
@@ -105,8 +105,8 @@
   --bg: var(--papel); --surface: var(--papel); --fg: var(--tinta); --fg-forte: var(--tinta);
   --muted: var(--sepia); --faint: var(--sepia-claro); --border: var(--filete); --border-forte: var(--filete); --linha: var(--filete);
   --accent: var(--foco); --link: var(--carmim);
-  /* Vida é informação: tom fixo de vermelho (carmim no papel, rosa no escuro), não acompanha a tinta pessoal. */
-  --vida: light-dark(var(--fixo-carmim), var(--fixo-rosa));
+  /* Vida é informação: vermelho fixo (carmim no papel, rosa no escuro, nos blocos do tema), não acompanha a tinta. */
+  --vida: var(--fixo-carmim);
 }
 
 /* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal. */
