@@ -2489,9 +2489,9 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 }
 .loja .loja-d20 { width: 4.2rem; height: 4.2rem; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 35%)); }
 .loja .loja-miniatura-mesa { position: static; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
-/* F4e: na miniatura, só a moldura de filetes de cada tabuleiro (--mesa-moldura, mesa/mesa.css); sai a vinheta
-   borrada (o "brilho"). A mesa do jogo segue igual. */
-.loja .loja-miniatura-mesa.mesa-dados { box-shadow: var(--mesa-moldura); }
+/* F4e: sai a vinheta borrada (o "brilho"). Cartão 141 (e): sai também a moldura de filetes (--mesa-moldura) —
+   a superfície enche o cartão sem caixa dentro da caixa. A mesa do jogo segue igual. */
+.loja .loja-miniatura-mesa.mesa-dados { box-shadow: none; }
 .loja .loja-miniatura-mesa .loja-d20 { width: 3rem; height: 3rem; }
 .loja .loja-miniatura .cosmetico-previa { display: grid; place-items: center; height: 100%; margin: 0; padding: var(--espaco-minimo) 0; border: 0; background: none; }
 .loja .loja-miniatura .cosmetico-previa svg { display: block; height: 4.9rem; width: auto; max-width: 100%; }
@@ -2596,6 +2596,9 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
   text-transform: none; letter-spacing: 0; font: 400 var(--fs-md)/1.4 var(--texto); color: var(--tinta); cursor: pointer; }
 #auth-form .auth-termo input[type="checkbox"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
   margin: 0.1rem 0 0; padding: 0; border: 0; accent-color: var(--carmim); }
+/* Cartão 141 (a): "termo de conduta" nunca quebra em "termo / de conduta"; sem lugar, o botão inteiro desce de linha. */
+#auth-form .auth-termo { flex-wrap: wrap; }
+#auth-form .auth-termo #ver-termo { flex: none; white-space: nowrap; }
 
 /* Cabeçalho no celular: nada empurra a tela para o lado; o que não cabe quebra a linha e o
    aviso da aventura fica em até três linhas com reticências (o texto completo no title). */
