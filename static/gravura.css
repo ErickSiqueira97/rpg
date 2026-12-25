@@ -2875,7 +2875,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   font: 600 var(--fs-min)/1.35 var(--texto); font-variant-numeric: lining-nums;
 }
 .gravura .troca-marca[data-delta="1"] { color: #2f5a2a; background: rgb(74 124 64 / 14%); }
-.gravura .troca-marca[data-delta="-1"] { color: #7a1f24; background: rgb(140 28 34 / 11%); }
+.gravura .troca-marca[data-delta="-1"] { color: #7a1f24; background: color-mix(in srgb, var(--fixo-carmim) 11%, transparent); }
 .gravura .troca-seta { width: 0.6rem; height: 0.6rem; fill: currentColor; flex: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .gravura .troca-marca[data-delta="1"] { color: var(--fixo-verde-claro); background: rgb(120 180 100 / 16%); }
