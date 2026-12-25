@@ -56,7 +56,13 @@ Fora do alcance do detector a partir destas páginas (não mexer, só registrar)
 
 - [x] Medição-base reconfirmada (28, igual à da mesa).
 - [x] Bisseção: declaração exata de cada achado (tabela acima).
-- [ ] gravura.css
+- [x] gravura.css — `:3158` halo dourado do nó pronto → `box-shadow: 0 0 0 2px var(--carmim)` (filete da
+  tinta, sem desfoque); `:3159-3160` halo de papel do nome/nível → contorno nítido `-webkit-text-stroke`
+  em `var(--papel)` com `paint-order: stroke fill` (mesma função de recortar o fio da trilha atrás das
+  letras, sem brilho); `:2943` hachura 45° da medalha de reserva sai (fica o degradê radial);
+  `:3136` hachura da vaga livre → `background: transparent` (a borda tracejada já diz "vaga").
+  Detector: 28 → 26 (dark-glow sai de admin e ancora; as listras seguem pela pauta F4f).
+  Páginas estáticas: 0 px de diferença nas 3 telas; a mudança só aparece no hub antigo de Técnicas.
 - [ ] mesa/mesa.css
 - [ ] inventario-ancora.html
 - [ ] excecoes-paginas.md
