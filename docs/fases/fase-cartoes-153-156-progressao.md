@@ -21,8 +21,8 @@ Rank E direto nem de mexer na régua da Guilda.
 
 - [x] Passo 0: documento da fase (este commit).
 - [x] Passo 1: reprodução. Rodada 1 (mesa direta) paga os dois; rodada 2: reproduz na variação (g), conta com 2 heróis.
-- [ ] Passo 2: correção mínima na raiz.
-- [ ] Passo 3: testes-trava (153 e 156), provados falhando sem a correção.
+- [x] Passo 2: correção mínima na raiz (`f7351237`): `/api/grupos` traz o `personagemId` da conta na mesa; `doHeroi` compara.
+- [x] Passo 3: testes-trava (ver "Testes-trava" abaixo), antes/depois registrado.
 - [ ] Passo 4: gates (suíte focada + vizinhança, ruff, catraca, trava do Padrão Anti-IA, prova visual 3 telas).
 - [ ] Entrega: `~/workspace/orquestracao-claude/cartoes-153-156-resultado.md`.
 
@@ -92,3 +92,21 @@ Em todos os cenários de um herói por conta, **o servidor paga quem estava sent
 Descartadas nesta rodada (procuradas, sem caminho que reproduza): exceção no meio do pagamento (nenhum ponto que
 dependa do estado do herói); regravação da ficha por cópia velha (as rotas de ficha leem e gravam na mesma
 requisição, sem espera longa; um turno solo concorrente do mesmo herói é teórico e não reproduz o sintoma).
+
+## Correção (`f7351237`)
+
+- `app/grupo_mesa.py` `_resumo`: a linha da mesa ganha `personagemId`, o herói desta conta quando o convite foi
+  aceito (convite pendente: `""`).
+- `static/aventuras.js` `doHeroi`: a mesa só conta para o herói do topo se for o herói que sentou nela.
+- O portão (`app/guilda.py`) e o pagamento da mesa não mudam. O Histórico continua mostrando as mesas da conta, com
+  os nomes dos heróis que jogaram.
+
+## Testes-trava
+
+| Teste | Sem a correção | Com a correção |
+|---|---|---|
+| `test_153_farol_em_mesa_abre_a_prova_para_anfitriao_e_convidado` | passa (guarda: o servidor já pagava) | passa |
+| `test_156_farol_em_mesa_e_prova_aceita_o_convite_de_outra_mesa` (decisão da mesa, i) | passa (guarda) | passa |
+| `test_153_a_mesa_diz_com_qual_heroi_a_conta_sentou` (variação g; também cobre a decisão ii) | **falha** (`KeyError: 'personagemId'`) | passa |
+| `test_convite_nao_aceito_nao_tem_heroi_na_linha_da_mesa` | **falha** (`KeyError`) | passa |
+| `tests/js/mesa-do-heroi.test.mjs` "a mesa do outro herói da conta não conclui o Farol do herói do topo" | **falha** (`concluida` ≠ `disponivel`) | passa (4/4) |
