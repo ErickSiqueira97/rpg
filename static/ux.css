@@ -2161,7 +2161,7 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   border-radius: var(--botao-raio); color: #fff; border: 1px solid transparent; box-shadow: var(--sombra-botao);
   font: 400 var(--fs-md)/1 var(--titulo); letter-spacing: 0.04em; text-decoration: none;
 }
-:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-discord, .saguao-discord, .botao-discord) { background: var(--fixo-couro); border-color: var(--fixo-breu); }
+:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-discord, .saguao-discord) { background: var(--fixo-couro); border-color: var(--fixo-breu); }
 :is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-whatsapp, .botao-whatsapp) { background: var(--fixo-verde); border-color: var(--fixo-verde-escuro); }
 :is(body, #_ #_ #_) .botao-marca:hover { filter: brightness(1.08); color: #fff; }
 :is(body, #_ #_ #_) #auth .auth-grupo-flutuante.botao-marca { min-height: 3rem; box-shadow: var(--sombra-botao), 0 4px 14px color-mix(in srgb, var(--fixo-breu) 30%, transparent); }

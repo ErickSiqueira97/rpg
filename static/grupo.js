@@ -76,20 +76,6 @@
     } catch (e) { /* sem armazenamento: no pior caso anima de novo */ }
   }
 
-  // ------------------------------------------------------------------ Discord
-  function botaoDiscord(url, classe) {
-    if (!url) return null;
-    const a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "botao-discord botao-marca " + (classe || "") });
-    const icone = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icone.setAttribute("viewBox", "0 0 24 24");
-    icone.setAttribute("aria-hidden", "true");
-    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.setAttribute("d", "M5 17 Q4 11 7 6 Q9 5 10.5 5.5 L11 6.5 Q12 6.3 13 6.5 L13.5 5.5 Q15 5 17 6 Q20 11 19 17 Q17 18.5 15 19 L14 17.3 M10 17.3 L9 19 Q7 18.5 5 17 M9 13 h.01 M15 13 h.01");
-    icone.append(p);
-    a.append(icone, el("span", { textContent: "Entrar na call no Discord" }));
-    return a;
-  }
-
   // ------------------------------------------------------------------ lobby: as mesas em Aventuras
   function personagens(lista) {
     fichas = lista || [];
@@ -246,11 +232,6 @@
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
     $("#grupo-meta").textContent = d.estado === "ativo" ? noite + "Rodada " + d.rodada + (d.frentes && d.frentes.length ? "" : (d.lugar ? " · " + d.lugar : "")) : "";
-    const disc = $("#grupo-discord-mesa");
-    disc.replaceChildren();
-    // Na sala de espera o Discord fica na linha de convites, ao lado do WhatsApp; aqui, só com a partida rolando.
-    const b = d.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto");
-    if (b) disc.append(b);
     // Objetivo e marcos
     const marcos = $("#grupo-marcos");
     // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
@@ -780,17 +761,6 @@
         + (d.estado === "ativo" ? (j.pronto ? " · pronto" : " · escrevendo") : "") })));
     window.rpgFolha.abrir({ titulo: "Participantes", subtitulo: d.titulo || "", corpo: [lista] });
   }
-  function infoMesa() {
-    const d = mesaAtual;
-    if (!d || !window.rpgFolha) return;
-    const linhas = [d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") : "",
-      d.estado === "ativo" ? "Rodada " + d.rodada : "", d.lugar ? "Lugar: " + d.lugar : "", d.objetivo ? "Objetivo: " + d.objetivo : "",
-      d.pausa ? "A partida está pausada." : ""].filter(Boolean);
-    const corpo = linhas.map((t) => el("p", { textContent: t }));
-    const disc = botaoDiscord(d.discordUrl, "compacto");
-    if (disc) corpo.push(disc);
-    window.rpgFolha.abrir({ titulo: "Info da mesa", subtitulo: d.titulo || "", corpo });
-  }
   function acoesHudMesa() {
     const clicar = (sel) => () => { const b = $(sel); if (b) b.click(); };
     const folha = (aba) => () => { if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir(aba, $("#grupo-mesa")); };
@@ -809,7 +779,6 @@
       abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
       participantes: participantesMesa,
       iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),
-      info: infoMesa,
     };
   }
   function hudMesa(d) {

@@ -167,10 +167,10 @@ def test_tela_tem_a_mesa_em_aventuras_e_o_botao_do_discord():
     mesas = html.split('id="aventuras-mesas"')[1].split("<!-- fim de Aventuras -->")[0]
     assert 'id="grupo-discord"' not in html and "discord" not in mesas.lower()
     assert 'id="amigos-codigo-form"' not in html and 'id="grupo-lista"' not in html
-    # A mesa mantém as duas portas da call: a linha de convites do saguão e o botão compacto da partida.
-    assert 'id="saguao-discord"' in html and 'id="grupo-discord-mesa"' in html
+    # Cartão 146 (Erick, 24/12): a call fica só na linha de convites do saguão; a partida em andamento não tem botão.
+    assert 'id="saguao-discord"' in html and "grupo-discord-mesa" not in html and "grupo-discord-mesa" not in js
     carregar = js.split("async function carregar()")[1].split("\n  }\n")[0]
-    assert "discord" not in carregar.lower() and '$("#grupo-discord-mesa")' in js
+    assert "discord" not in carregar.lower()
     aventuras = Path("static/aventuras.js").read_text(encoding="utf-8")
     assert '$("#aventuras-mesas").hidden = vista !== "andamento";' in aventuras and "rpgGrupo.linha(p.mesa)" in aventuras
     assert "discordUrl" in js and "innerHTML" not in js and "jogarPedido" in js

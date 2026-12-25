@@ -30,8 +30,8 @@ def test_copiar_link_whatsapp_e_discord_na_mesma_linha_de_convites():
     assert sala.index('class="saguao-titulo"') < sala.index('id="saguao-convites"') < sala.index('id="saguao-assentos"')
     assert 'id="saguao-codigo' not in sala
     assert sala.count("discord.gg") == 1
-    # O botão do topo só volta com a partida rolando: nunca dois Discords na sala.
-    assert 'd.estado === "lobby" ? null : botaoDiscord(d.discordUrl, "compacto")' in _ler("grupo.js")
+    # Cartão 146: a partida em andamento não monta outro botão da call; o Discord da mesa é só este.
+    assert "grupo-discord-mesa" not in _ler("grupo.js") and "grupo-discord-mesa" not in _ler("index.html")
 
 
 def test_conversa_da_sala_tem_o_balao():

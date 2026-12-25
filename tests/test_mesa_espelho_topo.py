@@ -45,9 +45,11 @@ def test_hud_do_heroi_logo_abaixo_do_objetivo_como_na_missao():
     objetivo = mesa.index('id="grupo-marcos"')
     hud = mesa.index('<div id="grupo-estado" class="cena-estado" aria-live="polite" hidden></div>')
     assert objetivo < hud < mesa.index('id="grupo-log"')
-    # O que a mesa já tinha e funciona fica: Discord, frentes, ação, Marcar pronto, sair.
-    for pedaco in ('id="grupo-discord-mesa"', 'id="grupo-frente"', 'id="grupo-texto"', 'id="grupo-pronto"', 'id="grupo-sair"'):
+    # O que a mesa já tinha e funciona fica: frentes, ação, Marcar pronto, sair.
+    for pedaco in ('id="grupo-frente"', 'id="grupo-texto"', 'id="grupo-pronto"', 'id="grupo-sair"'):
         assert pedaco in mesa, pedaco
+    # Cartão 146: o botão da call saiu do meio da partida.
+    assert 'id="grupo-discord-mesa"' not in mesa
 
 
 def test_estilos_do_topo_e_do_hud_sao_os_da_missao():
