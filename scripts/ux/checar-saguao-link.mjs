@@ -163,6 +163,11 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) {
   await convites.first().click();
   ok(await a.p.locator("#saguao-convidar").evaluate(e => e.contains(document.activeElement) || document.activeElement.id === "saguao-copiar-link"),
     `${tag}: o convite da vaga leva o foco ao amigo ou ao link`);
+  // Cartão 147: o anfitrião vê o próprio convite no bloco da sala e entra pelo mesmo botão dos convidados.
+  const convite = await a.p.evaluate(() => [...document.querySelectorAll("#saguao-meu button")].map((x) => x.textContent));
+  ok(convite.includes("Entrar com este herói") && convite.includes("Recusar"), `${tag}: o anfitrião vê o próprio convite no bloco da sala (${convite.join(", ")})`);
+  await a.p.evaluate(() => [...document.querySelectorAll("#saguao-meu button")].find((x) => x.textContent === "Entrar com este herói").click());
+  ok(await esperar(a.p, SENTADO, A.nome), `${tag}: o anfitrião aceita o próprio convite e senta como os convidados`);
 
   // 2) Segunda conta, sem login, abre o link: entra pela tela de login e cai direto na sala.
   const b = await abrir(null, tam, "/?sala=" + encodeURIComponent(token));

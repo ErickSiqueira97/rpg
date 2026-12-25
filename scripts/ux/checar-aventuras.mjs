@@ -602,7 +602,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
     const { mesas } = await api("/api/grupos", null, token);
     const sala = mesas.find((m) => m.estado === "lobby");
     // 21/12: o amigo entra pelo link da sala (o código de 6 letras saiu).
-    const { link } = await api(`/api/grupos/${sala.id}`, null, token);
+    const { link, jogadores } = await api(`/api/grupos/${sala.id}`, null, token);
+    // Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+    await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: jogadores.find((j) => j.voce).personagemId }, token);
     await api("/api/salas/entrar", { token: link }, amigo.token);
     await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: amigo.ficha }, amigo.token);
     await api(`/api/grupos/${sala.id}/iniciar`, {}, token);

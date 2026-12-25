@@ -62,6 +62,8 @@ const estado = (p) => p.evaluate(() => {
 for (const tam of [[360, 640], [412, 892], [1366, 768]]) for (const tema of ["light", "dark"]) {
   const tag = `${tam.join("x")}-${tema}`;
   const sala = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: A.ficha, convidados: [] }, A.token);
+  // Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+  await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: A.ficha }, A.token);
   ok(Boolean(sala.id), `${tag}: semente, sala aberta (${sala.id ? sala.titulo : sala.mensagem})`);
   await api("/api/salas/entrar", { token: sala.link }, B.token);
   await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: B.ficha }, B.token);

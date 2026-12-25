@@ -38,6 +38,8 @@ const saga = await api("/api/sagas", { personagemId: A.ficha }, A.token);
 await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, A.token);
 await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: A.ficha, convidados: [B.usuario] }, A.token);
 const sala = (await api("/api/grupos", null, A.token)).mesas[0];
+// Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: A.ficha }, A.token);
 await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: B.ficha }, B.token);
 await api(`/api/grupos/${sala.id}/iniciar`, {}, A.token);
 const duelo = await api("/api/duelos", { adversario: A.usuario, personagemId: B.ficha }, B.token);

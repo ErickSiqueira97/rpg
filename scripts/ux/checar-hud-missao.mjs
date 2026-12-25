@@ -412,6 +412,8 @@ for (const v of VISTAS) {
 
   // ---------------------------------------------------------------- mesa em grupo (espelho único)
   const sala = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: herois.ficha.id, convidados: [] }, herois.token);
+  // Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+  await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: herois.ficha.id }, herois.token);
   const m = await pagina(v, herois.token);
   await m.p.evaluate((id) => window.rpgGrupo.abrir(id), sala.id);
   await m.p.waitForFunction(() => !document.querySelector("#grupo-mesa").hidden && !document.querySelector("#grupo-preparo").hidden);

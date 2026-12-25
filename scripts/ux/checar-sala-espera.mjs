@@ -37,6 +37,8 @@ const B = await conta("convidado", "Rin", "segue o Taro");
 const C = await conta("pendente", "Kael", "ainda não chegou");
 // Missão de rank E: herói novo, sem rank, pode abrir a mesa.
 const sala = await api("/api/grupos", { historiaId: "farol-de-vespera", personagemId: A.ficha, convidados: [] }, A.token);
+// Cartão 147: quem abre a sala entra pelo próprio convite, como os convidados.
+await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: A.ficha }, A.token);
 ok(Boolean(sala.id), `semente: sala aberta (${sala.id ? sala.titulo : sala.mensagem})`);
 await api(`/api/grupos/${sala.id}/chat`, { texto: "Bora? Estou pronto." }, A.token);
 // B só entra depois das medidas: a sala começa com um herói pronto e o "Começar" ainda desligado.

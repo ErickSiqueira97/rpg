@@ -47,6 +47,7 @@ c.post(f"/api/grupos/{sala['id']}/chat", headers=a["h"], json={"texto": LONGO + 
 
 # Mesa em grupo ativa com textos longos
 mesa = c.post("/api/grupos", headers=a["h"], json={"historiaId": "grupo-corvo-marinho", "personagemId": a["ficha"], "convidados": ["novato_solo12", "novato_solo13"]}).json()
+c.post(f"/api/grupos/{mesa['id']}/aceitar", headers=a["h"], json={"personagemId": a["ficha"]})  # cartão 147: o anfitrião entra pelo próprio convite
 c.post(f"/api/grupos/{mesa['id']}/aceitar", headers=b["h"], json={"personagemId": b["ficha"]})
 c.post(f"/api/grupos/{mesa['id']}/aceitar", headers=d["h"], json={"personagemId": d["ficha"]})
 r = c.post(f"/api/grupos/{mesa['id']}/iniciar", headers=a["h"])
