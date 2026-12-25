@@ -65,12 +65,26 @@ Exibição ligada a F1 (sai junto):
   por contestação ganha ou concessão admin. O mecanismo (`_quitar_divida`) fica como está; só o texto ao jogador
   deixa de prometer "jogando". A mesa decide com o Erick se a conta endividada pode comprar para quitar.
 
+## O que mudou
+
+- `app/wallet.py`: `RECOMPENSAS` só com Runas (50/80); `pagar_recompensa` credita só as Runas (chave
+  `recompensa:missao:{id}` igual) e perdeu o parâmetro `user_id`, que só servia ao crédito de Diamantes.
+- `app/turno_etapas.py`: sem `diamantesGanhos` (e o campo antigo de um mundo salvo é descartado na conclusão), sem
+  `ORIGEM_DIAMANTES`/`linha_diamantes`, sem a linha "+N Diamantes" no fim.
+- `app/grupo_narracao.py`: a mensagem "Recompensa de X" da noite não tem mais Diamantes.
+- `app/recompensa.py`: `recompensa["diamantes"]` sempre `None` (o `static/recompensa.js` já não desenha nulo).
+- `static/app.js`: sai a comemoração "+N Diamantes"; `loja.js` v14 e `diamantes.js` v10 (cache do celular).
+- Textos: "Como ganhar" (`index.html`) = "Só se compram, na aba Diamantes, e valem para a conta toda. Jogar não dá
+  Diamantes."; aba Diamantes fechada = "A compra de Diamantes ainda não abriu."; aviso de dívida (`diamantes.js` e
+  `carteira_store.py`) sem a promessa de abater jogando. Vale da casa: 0 achados.
+
 ## Checkpoint
 
 - [x] Inventário (este documento, primeiro commit).
-- [ ] F1 fechada no `wallet.py` + vias V1–V5 e a exibição no servidor.
-- [ ] Textos ao jogador ("Como ganhar", aba Diamantes, dívida) e cliente.
-- [ ] Testes antigos atualizados para a regra nova.
-- [ ] Teste-trava `tests/test_diamantes_so_compra.py`.
-- [ ] Verificação: suíte focada, ruff, catraca; varredura final.
+- [x] F1 fechada no `wallet.py` + vias V1–V5 e a exibição no servidor.
+- [x] Textos ao jogador ("Como ganhar", aba Diamantes, dívida) e cliente.
+- [x] Testes antigos atualizados para a regra nova (5 arquivos, nomeados no relatório).
+- [x] Teste-trava `tests/test_diamantes_so_compra.py` (9 testes; os 9 caem contra o código da main).
+- [x] ruff limpo, catraca exit 0, varredura final.
+- [ ] Suíte focada (86 arquivos) — rodando.
 - [ ] Relatório `~/workspace/orquestracao-claude/diamantes-128-resultado.md`.
