@@ -30,7 +30,7 @@ Branch `caju/voz-objetivos-lote1`, criada da main `fbc2d085`. A mesa publica (se
 - [x] Inventário salvo (`voz-objetivos-inventario.md`).
 - [x] `saga_retrato.py` — 6 objetivos + 8 beats do meio (o protagonista 8→0 no meio; NPC com segredo 5→0; fica a cargo do motor 5→0)
 - [x] `missoes_topo.py` — 9 objetivos ("Descobrir…, … e decidir o destino de…" sai) + 20 beats do meio (o protagonista 11→0 no meio; NPC com segredo 9→0)
-- [ ] `saga_eras.py`
+- [x] `saga_eras.py` — 6 objetivos + 10 beats do meio (o protagonista 8→0 no meio; NPC com segredo 5→0). "Eco do Protagonista" é nome próprio de inimigo (id, marco, marca, teste F2c) e fica
 - [ ] `saga_mestres.py`
 - [ ] `saga_avesso.py`
 - [ ] `saga_fendas.py`
