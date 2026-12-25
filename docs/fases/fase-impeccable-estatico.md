@@ -69,6 +69,6 @@ Fora do alcance do detector a partir destas páginas (não mexer, só registrar)
   também ali. Cor violeta e selo "Lance Arcano" iguais. O resto da folha é tampo/dado (exceções).
 - [x] inventario-ancora.html — `<style>` linha 25: vinheta da prancha `rgb(60 35 10 / 55%)` →
   `rgb(0 0 0 / 55%)` (mesmo raio, mesma força, cor neutra). Detector: 26 → 25.
-- [ ] excecoes-paginas.md
+- [x] excecoes-paginas.md — 9 exceções (P1 pauta F4f; P2–P4 e P6–P7 tampo da mesa; P5, P8, P9 sinal de estado do dado).
 - [ ] Verificação (Impeccable, stylelint, trava, catraca, testes)
 - [ ] Prova visual A/B
