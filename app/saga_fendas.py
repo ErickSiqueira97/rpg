@@ -56,13 +56,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: O caçador sem rank",
     place="Posto do Relento da Guilda do Arremate, em Véspera",
     objective=(
-        "A Guilda do Arremate manda você fechar uma fenda pequena num porão do Relento, e só você vê uma "
-        "segunda fenda lá dentro. Descubra quem registra as fendas antes de elas abrirem e decida o destino da fenda muda."
+        "No Posto do Relento, o carimbo de rank escorre da sua mão e o escrivão anota 'sem rank'. O contrato mais barato do dia é fechar uma fenda pequena no porão de uma padaria. Lá embaixo há uma segunda fenda que ninguém mais enxerga, e no livro do posto a da padaria aparece registrada um dia antes de abrir. Quem escreveu aquilo?"
     ),
     beats=(
-        "No Posto do Relento, a Guilda do Arremate pesa cada caçador numa balança de latão e carimba o rank na palma da mão. Na mão do protagonista o carimbo não pega: a tinta escorre. O escrivão anota 'sem rank' e entrega o contrato mais barato do dia.",
-        "O contrato é fechar uma fenda pequena no porão de uma padaria. No caminho, uma voz sem rosto fala dentro da cabeça do protagonista e dá três tarefas para o dia, como quem lê de uma lista.",
-        "No livro de fendas do posto, a fenda da padaria foi registrada um dia antes de abrir. A escrivã do posto guarda o livro com cuidado demais (NPC com segredo).",
+        "No Posto do Relento, a Guilda do Arremate pesa cada caçador numa balança de latão e carimba o rank na palma da mão. Na sua mão o carimbo não pega: a tinta escorre. O escrivão anota 'sem rank' e entrega o contrato mais barato do dia.",
+        "O contrato é fechar uma fenda pequena no porão de uma padaria. No caminho, uma voz sem rosto fala dentro da sua cabeça e dá três tarefas para o dia, como quem lê de uma lista.",
+        "No livro de fendas do posto, a fenda da padaria foi registrada um dia antes de abrir. A escrivã do posto guarda o livro com cuidado demais e não deixa ninguém ver a página seguinte.",
         "No porão, um Rastejador de Fenda sai pela abertura e come o que cai do outro lado. Pode ser enfrentado, afastado com luz forte ou atraído para longe com pão.",
         "Atrás da fenda fechada há outra, que só o protagonista vê. Ele decide o destino da fenda muda: contar à Guilda, fechá-la sozinho, ou deixá-la aberta e seguir o que a voz manda.",
     ),
@@ -140,13 +139,12 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A rua que late",
     place="Rua das Soleiras, no Relento de Véspera",
     objective=(
-        "Uma fenda abriu no meio da Rua das Soleiras, e a Guilda manda Brígida Tenaz e você contê-la. "
-        "Descubra o que o herdeiro da Casa Remate esconde e decida o destino do nó da fenda."
+        "Na Rua das Soleiras, cada porta virou passagem para outro lugar, e os Cães de Limiar guardam todas. A Guilda manda Brígida Tenaz conter a fenda, e você vai junto, mesmo que ela ache um erro levar um sem rank. No meio da contenção chega Otávio Remate, herdeiro da Casa Remate, reclamando a fenda para a família. Chegue ao nó antes dele."
     ),
     beats=(
         "Na Rua das Soleiras, cada porta virou uma soleira para outro lugar. Brígida Tenaz, caçadora de rank B com um arco mais alto que ela, comanda a contenção e não esconde que acha um erro mandar um sem rank.",
-        "Os Cães de Limiar guardam as soleiras e latem para todo caçador com carimbo na mão. Para o protagonista eles não latem: abaixam a cabeça. Brígida repara.",
-        "Otávio Remate, herdeiro da família que fundou a Guilda do Arremate, chega com escolta e reclama a fenda para a Casa Remate. É rank C no papel e luta como quem tem medo de ser visto lutando (NPC com segredo).",
+        "Os Cães de Limiar guardam as soleiras e latem para todo caçador com carimbo na mão. Para você eles não latem: abaixam a cabeça. Brígida repara.",
+        "Otávio Remate, herdeiro da família que fundou a Guilda do Arremate, chega com escolta e reclama a fenda para a Casa Remate. É rank C no papel, luta como quem tem medo de ser visto lutando e mantém fechada a mão do carimbo.",
         "No meio da rua, o maior dos Cães de Limiar guarda o nó da fenda, o ponto que a segura aberta. Pode ser enfrentado, acalmado por quem não tem carimbo, ou contornado pelos telhados.",
         "O protagonista decide o destino do nó da fenda: entregar à Guilda, dar a Otávio e à Casa Remate, ou desfazer o nó ali mesmo, sem lucro para ninguém.",
     ),
@@ -227,14 +225,13 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A prova de rank",
     place="Campo de Prova da Guilda, nos campos do Relento",
     objective=(
-        "A Guilda do Arremate abre uma fenda de prova para medir você outra vez, e Otávio Remate entra na "
-        "mesma fenda para tirar a sua vaga. Descubra o que a examinadora esconde e decida o destino do rank."
+        "A Guilda do Arremate quer medir você outra vez no Campo de Prova, numa fenda domada cercada de estacas de latão. Otávio Remate entra na mesma prova, e só um dos dois sai com rank. Atravesse a fenda até o fundo e fique de olho na examinadora, que esconde a mão direita o tempo todo. Na saída, o carimbo vai estar à sua espera."
     ),
     beats=(
         "No Campo de Prova, a Guilda do Arremate mantém uma fenda domada, cercada de estacas de latão, onde mede quem pede rank. Os examinadores anotam tudo e não ajudam ninguém.",
         "Otávio Remate entra na mesma prova, com a Casa Remate assistindo da arquibancada. Só um dos dois vai sair com o rank, e ele sabe disso.",
-        "Brígida Tenaz é a examinadora. Ela pergunta sobre a voz que dá tarefas antes que o protagonista conte qualquer coisa, e esconde a palma da mão direita (NPC com segredo).",
-        "No fundo da fenda de prova, Otávio barra o caminho e exige um duelo pelo nó. Pode ser enfrentado, vencido pela palavra diante da Casa Remate, ou deixado para trás por uma fenda muda que só o protagonista vê.",
+        "Brígida Tenaz é a examinadora. Ela pergunta sobre a voz que dá tarefas antes que você conte qualquer coisa e esconde a palma da mão direita.",
+        "No fundo da fenda de prova, Otávio barra o caminho e exige um duelo pelo nó. Pode ser enfrentado, vencido pela palavra diante da Casa Remate, ou deixado para trás por uma fenda muda que só o herói vê.",
         "O protagonista decide o destino do rank: aceitar o carimbo da Guilda, recusar e seguir sem rank, ou contar à Guilda que escuta o Chamado.",
     ),
     span="cerca de 10 a 12 turnos",
@@ -321,13 +318,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A pedreira que acorda",
     place="Pedreira Velha do Poço, na borda de Véspera",
     objective=(
-        "Uma fenda ficou aberta tempo demais na Pedreira Velha, e as Sentinelas de Pedra-Poço acordaram. Descubra quem "
-        "abre as fendas de propósito e decida o destino das sentinelas."
+        "Há nove dias uma fenda está aberta na Pedreira Velha, e os contratos para fechá-la sumiram do livro. As Sentinelas de Pedra-Poço acordaram e caçam quem tem carimbo na mão. Alguém deixou essa fenda aberta de propósito. Encontre quem foi e, quando as estátuas pararem, resolva o que fazer com elas."
     ),
     beats=(
         "A Pedreira Velha do Poço é um buraco de pedra cinzenta de onde se tirou o chão de Véspera antes de existir a Guilda. Uma fenda está aberta lá há nove dias, e os contratos para fechá-la sumiram do livro.",
         "As Sentinelas de Pedra-Poço, estátuas de guardas sem rosto, acordaram e caçam quem tem carimbo de rank na mão. Em cada uma há uma marca de costura antiga, parecida com a da Guilda, só que mais velha.",
-        "Jonas Bifronte, caçador de rank C muito querido no Relento, chega para ajudar com um sorriso e uma espada curta. Ele aparece sempre onde a fenda está, antes da Guilda (NPC com segredo).",
+        "Jonas Bifronte, caçador de rank C muito querido no Relento, chega para ajudar com um sorriso e uma espada curta. Ele aparece sempre onde a fenda está, antes da Guilda, e nunca traz poeira da estrada nas botas.",
         "No centro da pedreira, a maior das sentinelas guarda a fenda. Pode ser enfrentada, quebrada com golpe pesado, ou acalmada por quem não tem carimbo.",
         "O protagonista decide o destino das sentinelas: desligá-las de vez, deixá-las de guarda na pedreira, ou levar uma para a Guilda estudar.",
     ),
@@ -417,13 +413,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: As duas caras",
     place="Feira das Fendas, nos porões de Véspera",
     objective=(
-        "Nos porões de Véspera, uma feira vende nós de fenda e lugares de fendas que ainda não abriram. Descubra quem é "
-        "a voz do Chamado e decida o destino de Jonas Bifronte."
+        "Nos porões de Véspera, de lanterna baixa, a Feira das Fendas vende nós para lampiões, carimbos pintados e o lugar de fendas que ainda não abriram. Quem manda ali é Jonas Bifronte, com a cara que o Relento não conhece. Atravesse a feira até ele e, no caminho, procure de onde vem a voz que dita as suas tarefas todo dia."
     ),
     beats=(
         "A Feira das Fendas funciona nos porões de Véspera, de lanterna baixa: vende nós de fenda para lampiões, mapas de fendas que ainda não abriram e carimbos de rank pintados.",
         "Jonas Bifronte comanda a feira com a cara que ninguém vê no Relento. Ele dá passos curtos pelas fendas e aparece às costas de quem o procura.",
-        "Uma mulher de capuz cinzento anda pela feira e sabe as tarefas do dia do protagonista antes de ele contar. Ela não faz sombra na parede (NPC com segredo).",
+        "Uma mulher de capuz cinzento anda pela feira e sabe as suas tarefas do dia antes que você conte. Ela não faz sombra na parede.",
         "No fundo da feira, Jonas Bifronte espera com a espada curta e uma oferta: metade do pacto dele em troca da chave das duas portas. Pode ser enfrentado, convencido a largar o pacto, ou encurralado longe das fendas, onde ele não dá passos.",
         "O protagonista decide o destino de Jonas Bifronte: entregá-lo à Guilda, poupá-lo em troca do que ele sabe da segunda porta, ou deixá-lo fugir pela fenda.",
     ),
@@ -510,8 +505,7 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O Guardião das Duas Portas",
     place="Boca do Poço, debaixo de Véspera",
     objective=(
-        "No fundo do Poço, o Guardião das Duas Portas segura a fenda grande debaixo de Véspera. Descubra o que fica "
-        "preso atrás da segunda porta e decida o destino da segunda porta."
+        "A Boca do Poço desce por uma escada que parece subir. No fundo, o Guardião das Duas Portas segura com o próprio corpo a fenda grande debaixo de Véspera. A primeira porta devolve os caçadores que as fendas levaram; a segunda não abre para ninguém. Chegue até ela e saiba quem está preso do outro lado antes de tocar na fechadura."
     ),
     beats=(
         "A Boca do Poço abre debaixo de Véspera numa escada que desce subindo. No fundo há um salão de pedra costurada e um corpo do tamanho de uma casa, com duas portas no peito.",
