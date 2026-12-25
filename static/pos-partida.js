@@ -2,7 +2,7 @@
 // ranqueada (duelo ou noite de campanha em grupo) com o +1/−1 Fragmento, a subida ou a queda, o escudo e o Trono.
 // Carregado sob demanda por rankings-entrada.js (rpgRankings.posPartida()), só quando o servidor diz que há
 // partida não vista. O servidor é o juiz: aqui só se desenha o que /api/rankings/pos-partida devolveu.
-// Com movimento reduzido, o cartão já abre no estado final, sem animação.
+// O cartão nasce no estado final; só a vitória anima, por cima (Anime.js Onda 1, item 2b). Com movimento reduzido, nada anima.
 
 const ORIGEM = { duelo: "Duelo ranqueado", mesa: "Campanha ranqueada", decaimento: "Lendas Vivas" };
 const LIGAS = ["recruta", "andarilho", "guardiao", "veterano", "mestre", "lendas", "trono"];
@@ -23,7 +23,7 @@ function el(tag, props, filhos) {
 function carregarCss() {
   if (document.querySelector("link[data-pos-partida]")) return Promise.resolve();
   return new Promise((pronto) => {
-    const link = el("link", { rel: "stylesheet", href: "/static/pos-partida.css?v=4" });
+    const link = el("link", { rel: "stylesheet", href: "/static/pos-partida.css?v=5" });
     link.dataset.posPartida = "";
     link.onload = link.onerror = () => pronto();
     document.head.append(link);
@@ -31,7 +31,6 @@ function carregarCss() {
 }
 
 const reduzido = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const esperar = (ms) => new Promise((r) => setTimeout(r, reduzido() ? 0 : ms));
 
 function emblema(liga) {
   const id = LIGAS.includes(liga) ? liga : "recruta";
@@ -76,10 +75,11 @@ function frase(p) {
   if (p.escudo === "usou" || p.escudo === "usou_e_ganhou") return "Seu escudo se partiu no lugar do Fragmento.";
   if (p.protecao === "recruta") return "No Recruta da Guilda a derrota não tira Fragmento.";
   if (p.protecao === "chegada") return "Chegada protegida: nas 3 primeiras partidas da liga você não cai.";
-  if (p.fragmentos > 0) return "+1 Fragmento";
+  if (p.fragmentos > 0) return fraseGanho(p.fragmentos, p.fragmentos);
   if (p.fragmentos < 0) return "−1 Fragmento";
   return "Nenhum Fragmento mudou.";
 }
+const fraseGanho = (n, total) => "+" + n + (total > 1 ? " Fragmentos" : " Fragmento");
 
 function selo(p) {
   if (p.subiu === "liga") return { classe: "pp-selo-liga", texto: "Nova liga: " + p.depois.ligaNome + "!" };
@@ -89,23 +89,28 @@ function selo(p) {
   return null;
 }
 
-// Barra de Fragmentos do cartão (Fase 1d, "barra 0/2"): sem troca de divisão, o cartão já nasce com o saldo
-// creditado (p.depois) e a animação só acende ou racha o Fragmento da partida. Antes desenhava o "antes" e trocava
-// no fim da animação; quem tocava em Continuar cedo (ou com animação reduzida) ficava vendo 0/2.
+const vitoria = (p) => p.origem !== "decaimento" && p.resultado === "vitoria" && p.fragmentos > 0;
+
+// Barra de Fragmentos do cartão (Fase 1d, "barra 0/2"; Anime.js Onda 1, item 2b): o cartão nasce sempre com o saldo
+// do servidor (p.depois), também na troca de divisão. Na vitória sem troca, o segmento que ela trouxe é o que acende.
 export function barraInicial(p) {
   const mudou = Boolean(p.subiu || p.caiu || p.antes.posicaoNome !== p.depois.posicaoNome);
-  const degrau = mudou ? p.antes : p.depois;
   let destaque = null;
-  if (!mudou && p.depois.fragmentosPorDivisao) {
-    if (p.fragmentos > 0 && p.depois.fragmentos > 0) destaque = { indice: p.depois.fragmentos - 1, efeito: "acende" };
-    else if (p.fragmentos < 0 && p.depois.fragmentos < p.depois.fragmentosPorDivisao) destaque = { indice: p.depois.fragmentos, efeito: "racha" };
-  }
-  return { mudou, degrau, destaque };
+  if (p.fragmentos > 0 && !mudou && p.depois.fragmentosPorDivisao && p.depois.fragmentos > 0) destaque = { indice: p.depois.fragmentos - 1, efeito: "acende" };
+  return { mudou, degrau: p.depois, destaque };
 }
 
-// Um cartão por partida. Devolve uma promessa que resolve quando a pessoa toca em Continuar (ou fecha).
-function cartao(dialogo, p, liga, i, total) {
-  const corpo = dialogo.querySelector(".pp-corpo");
+// O que conta na vitória (Lei 5: os dois extremos vêm do servidor). O saldo da barra conta de antes até depois só se
+// a divisão é a mesma e a diferença fecha com o delta do servidor; senão (troca de divisão, partida antiga sem o antes
+// gravado), o saldo fica parado no final e conta o "+N" da frase, de 0 (nada ganho) até o delta.
+export function contagem(p) {
+  const mesma = !p.subiu && !p.caiu && p.antes.liga === p.depois.liga && p.antes.posicaoNome === p.depois.posicaoNome;
+  if (mesma && p.depois.fragmentos - p.antes.fragmentos === p.fragmentos) return { alvo: "saldo", de: p.antes.fragmentos, ate: p.depois.fragmentos };
+  return { alvo: "delta", de: 0, ate: p.fragmentos };
+}
+
+// Desenha um cartão já no estado final do servidor: posição, barra, frase, selo, extras e botões de uma vez.
+export function desenhar(corpo, p, liga, i, total) {
   corpo.replaceChildren();
   const ganhou = p.fragmentos > 0;
   const perdeu = p.fragmentos < 0;
@@ -114,10 +119,10 @@ function cartao(dialogo, p, liga, i, total) {
   const topo = el("p", { className: "pp-origem", textContent: (ORIGEM[p.origem] || "Partida ranqueada") + (total > 1 ? " · " + (i + 1) + " de " + total : "") });
   const h = el("h2", { className: "pp-titulo", id: "pp-titulo", textContent: titulo(p) });
   const palco = el("div", { className: "pp-palco" });
-  const marca = emblema(p.antes.liga);
-  const nome = el("p", { className: "pp-posicao", textContent: p.antes.posicaoNome });  // muda no fim, se subir ou cair
+  const marca = emblema(p.depois.liga);
+  const nome = el("p", { className: "pp-posicao", textContent: p.depois.posicaoNome });
   const inicio = barraInicial(p);
-  let barra = pips(inicio.degrau);
+  const barra = pips(inicio.degrau);
   const delta = el("p", { className: "pp-delta" + (ganhou ? " pp-delta-ganho" : perdeu ? " pp-delta-perda" : ""), textContent: frase(p) });
   palco.append(marca, nome, barra);
   const extras = el("div", { className: "pp-extras" });
@@ -130,64 +135,76 @@ function cartao(dialogo, p, liga, i, total) {
   if (liga && liga.faltam != null && !ss) {
     extras.append(el("p", { className: "pp-faltam", textContent: (liga.faltam === 1 ? "Falta 1 Fragmento" : "Faltam " + liga.faltam + " Fragmentos") + " para " + liga.proximaPosicao + "." }));
   }
+  extras.hidden = !extras.childElementCount;
   const ultimo = i === total - 1;
   const seguir = el("button", { type: "button", className: "pp-botao pp-seguir", textContent: ultimo ? "Continuar" : "Próxima" });
   const painel = el("button", { type: "button", className: "pp-botao pp-painel", textContent: "Ver o painel" });
   const botoes = el("div", { className: "pp-botoes" }, [seguir, ultimo ? painel : null]);
-  // Leitor de tela: o resultado inteiro de uma vez, sem esperar a animação.
+  // Leitor de tela: o resultado inteiro de uma vez.
   const leitor = el("p", { className: "visually-hidden", role: "status",
     textContent: titulo(p) + ". " + frase(p) + (ss ? " " + ss.texto : "") + " Agora: " + p.depois.posicaoNome + "." });
   corpo.append(...[topo, h, palco, delta, seloEl, extras, botoes, leitor].filter(Boolean));
-  if (seloEl) seloEl.hidden = true;
-  extras.hidden = true;
-  delta.classList.add("pp-escondido");
+  return { marca, nome, barra, delta, selo: seloEl, extras, seguir, painel, destaque: inicio.destaque };
+}
 
-  const animar = async () => {
-    await esperar(350);
-    delta.classList.remove("pp-escondido");
-    delta.classList.add("pp-entra");
-    await esperar(450);
-    const pipsEl = barra.querySelectorAll(".pp-pip");
-    if (inicio.destaque && pipsEl[inicio.destaque.indice]) {
-      const alvo = pipsEl[inicio.destaque.indice];
-      if (inicio.destaque.efeito === "acende") alvo.classList.add("pp-pip-acende");
-      else {
-        alvo.classList.add("pp-pip-cheio", "pp-pip-racha");
-        await esperar(550);
-        alvo.classList.remove("pp-pip-cheio");
-      }
-      await esperar(650);
-    } else if (!p.antes.fragmentosPorDivisao && p.fragmentos) {
-      barra.classList.add(ganhou ? "pp-lenda-sobe" : "pp-lenda-cai");
-      await esperar(300);
-    }
-    if (inicio.mudou) {
-      palco.classList.add(p.subiu ? "pp-subindo" : "pp-caindo");
-      await esperar(500);
-      marca.replaceWith(emblema(p.depois.liga));
-      nome.textContent = p.depois.posicaoNome;
-      const nova = pips(p.depois);
-      barra.replaceWith(nova);
-      barra = nova;
-      palco.classList.remove("pp-subindo", "pp-caindo");
-      palco.classList.add(p.subiu ? "pp-subiu" : "pp-caiu");
-    }
-    if (seloEl) seloEl.hidden = false;
-    extras.hidden = !extras.childElementCount;
-  };
+// Vitória na ranqueada (Anime.js Onda 1, item 2b), por cima do estado final e pelo ajudante (static/animar.js): uma
+// linha do tempo só, interrompível de uma vez pelo toque. A frase "+N" sobe até o lugar; sem troca de divisão, a posição
+// sobe na escada (o segmento novo acende e o saldo conta); na promoção, a cerimônia do item 2: (a) o selo, (b) a linha
+// da posição nova sobe e a barra da divisão nova se abre (scaleX), (c) os segmentos acendem um a um. Derrota, abandono
+// e decaimento não animam. Sem o ajudante ou com movimento reduzido, nada roda. Devolve true se animou.
+const INICIO = 200; // depois da entrada do diálogo (pp-abre, 260 ms)
+export function animarVitoria(nos, p) {
+  const A = window.rpgAnimar;
+  if (!A || reduzido() || !vitoria(p)) return false;
+  const segs = [...nos.barra.querySelectorAll(".pp-pip")];
+  const lenda = nos.barra.querySelector(".pp-lenda-num");
+  const frase0 = { alvos: [nos.delta], params: { opacity: { from: 0 }, translateY: { from: 12 }, duration: 320, ease: "out(3)" }, em: INICIO };
+  let passos;
+  let teto;
+  let quando;
+  if (p.subiu) {
+    const t = INICIO + 300;
+    const pontos = segs.length ? segs : [lenda].filter(Boolean);
+    passos = [frase0,
+      { alvos: nos.selo ? [nos.selo] : [], params: { opacity: { from: 0, duration: 240, ease: "out(2)" }, scale: { from: 0.9, duration: 420, ease: "outBack(1.6)" } }, em: t },
+      { alvos: [nos.marca, nos.nome], params: { opacity: { from: 0 }, translateY: { from: 24 }, duration: 500, ease: "out(3)" }, em: t + 380 },
+      { alvos: [nos.barra], params: { scaleX: { from: 0 }, duration: 600, ease: "out(3)" }, em: t + 380 },
+      { alvos: pontos, params: { opacity: { from: 0.15 }, translateX: { from: -6 }, duration: 260, ease: "out(2)", delay: (_el, k) => k * 140 }, em: t + 1000 }];
+    teto = t + 1000 + Math.max(0, pontos.length - 1) * 140 + 260;
+    quando = { duracao: 320, atraso: INICIO };
+  } else {
+    const alvo = nos.destaque ? segs[nos.destaque.indice] : lenda;
+    const passo = { alvos: alvo ? [alvo] : [], params: { opacity: { from: 0.15 }, scale: { from: 1.35 }, duration: 520, ease: "out(3)" }, em: INICIO + 300 };
+    passos = [frase0, passo];
+    teto = passo.em + 520;
+    quando = { duracao: 520, atraso: passo.em };
+  }
+  const animou = A.sequencia(passos, teto);
+  const c = contagem(p);
+  const escrever = c.alvo === "saldo"
+    ? (v) => { if (lenda) lenda.textContent = String(v); else nos.barra.querySelector(".pp-conta").textContent = v + "/" + p.depois.fragmentosPorDivisao; }
+    : (v) => { nos.delta.textContent = fraseGanho(v, p.fragmentos); };
+  if (c.alvo === "delta") quando = { duracao: 320, atraso: INICIO };
+  A.contar(c.de, c.ate, escrever, quando);
+  return Boolean(animou);
+}
 
+// Um cartão por partida. Devolve uma promessa que resolve quando a pessoa toca em Continuar (ou fecha).
+function cartao(dialogo, p, liga, i, total) {
+  const nos = desenhar(dialogo.querySelector(".pp-corpo"), p, liga, i, total);
   return new Promise((resolve) => {
     let pronto = false;
     const fim = (painelAberto) => {
       if (pronto) return;
       pronto = true;
+      if (window.rpgAnimar) window.rpgAnimar.encerrarTodas();
       resolve(painelAberto);
     };
-    seguir.addEventListener("click", () => fim(false));
-    painel.addEventListener("click", () => fim(true));
+    nos.seguir.addEventListener("click", () => fim(false));
+    nos.painel.addEventListener("click", () => fim(true));
     dialogo.addEventListener("cancel", (ev) => { ev.preventDefault(); fim(false); }, { once: true });
-    seguir.focus({ preventScroll: true });
-    animar();
+    nos.seguir.focus({ preventScroll: true });
+    animarVitoria(nos, p);
   });
 }
 
@@ -204,6 +221,8 @@ export async function mostrar(dados) {
   aberto = true;
   partidas.forEach((p) => jaMostradas.add(p.id));
   try {
+    // Anime.js Onda 1 (2b): o ajudante baixa em paralelo com o CSS, sem esperar; chegou tarde, o cartão fica parado.
+    if (!reduzido() && typeof window.rpgPrepararAnimacao === "function") window.rpgPrepararAnimacao();
     await carregarCss();
     const dialogo = el("dialog", { className: "pp", ariaLabelledby: "pp-titulo" }, [el("div", { className: "pp-corpo" })]);
     if (reduzido()) dialogo.classList.add("pp-sem-movimento");

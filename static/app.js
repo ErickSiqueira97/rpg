@@ -1688,6 +1688,7 @@ const ANIMAR_JS = "/static/animar.js?v=2";
 function prepararAnimacao() {
   return carregarTardio(ANIMAR_JS).then(() => window.rpgAnimar.preparar()).catch(() => null);
 }
+window.rpgPrepararAnimacao = prepararAnimacao; // o pós-partida da ranqueada (pos-partida.js) pede por aqui
 
 // Pedido do Erick (23/12): nível novo com o PV pendente abre o momento de rolar o dado de vida (static/vida-nivel.js,
 // baixado só quando há pendência; a rolagem é a mesa de dados do jogo, baixada só no toque em rolar). Não trava o

@@ -1,6 +1,6 @@
 /* Pós-partida da Liga Ranqueada (Fase 2). Carregado só quando há partida ranqueada não vista (pos-partida.js).
    Paleta dos Rankings (noite quente e dourado); com "Estilo dos Rankings" = Clássico, o pergaminho do resto do jogo.
-   Celular primeiro: cabe em 360×640 sem rolar. Com movimento reduzido, nada anima. */
+   Celular primeiro: cabe em 360×640 sem rolar. Com movimento reduzido, nada anima (nem a entrada do diálogo). */
 dialog.pp {
   --pp-fundo-1: var(--papel); --pp-fundo-2: var(--papel-fundo); --pp-ouro: var(--ouro); --pp-ouro-claro: var(--ouro-texto);
   --pp-perda: var(--carmim); --pp-tinta: var(--tinta); --pp-suave: var(--tinta-suave);
@@ -32,7 +32,6 @@ dialog.pp::backdrop { background: color-mix(in srgb, var(--fixo-breu) 70%, trans
 .pp-delta { font-family: var(--titulo, serif); font-size: var(--fs-2xl, 1.45rem); }
 .pp-delta-ganho { color: var(--pp-ouro-claro); }
 .pp-delta-perda { color: var(--pp-perda); }
-.pp-escondido { visibility: hidden; }
 .pp-selo { padding: var(--espaco-compacto) var(--espaco-amplo); border-radius: var(--raio); font-weight: 600; }
 .pp-selo-sobe, .pp-selo-liga { background: var(--pp-ouro); color: #1b1006; }
 .pp-selo-cai { border: 1px solid var(--pp-perda); color: var(--pp-perda); }
@@ -49,24 +48,10 @@ dialog.pp::backdrop { background: color-mix(in srgb, var(--fixo-breu) 70%, trans
 .pp-botao:focus-visible { outline: 3px solid var(--pp-ouro-claro); outline-offset: 2px; }
 :root[data-rk-paleta="classica"] .pp-painel { color: var(--tinta); border-color: var(--filete); }
 
+/* Anime.js Onda 1 (2b): o cartão nasce no estado final; só a vitória anima, pelo ajudante (pos-partida.js). Aqui fica só
+   a entrada do diálogo (MICRO de folha). */
 @media (prefers-reduced-motion: no-preference) {
   dialog.pp:not(.pp-sem-movimento)[open] { animation: pp-abre 260ms ease-out; }
-  /* F4e: o placar de pontos sai em todo duelo (ganhando ou perdendo), é UI comum: sem mola. */
-  .pp-entra { animation: pp-voa 480ms ease-out; }
-  .pp-pip-acende { animation: pp-acende 650ms ease-out; }
-  .pp-pip-racha { animation: pp-racha 550ms ease-in forwards; }
-  .pp-subindo .pp-emblema, .pp-caindo .pp-emblema { animation: pp-some 500ms ease-in forwards; }
-  /* F4e: subir de divisão é cerimônia, a mola fica. */
-  .pp-subiu .pp-emblema { animation: pp-chega 700ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
-  .pp-caiu .pp-emblema { animation: pp-chega-baixo 600ms ease-out; }
-  .pp-lenda-sobe .pp-lenda-num, .pp-lenda-cai .pp-lenda-num { animation: pp-voa 300ms ease-out; }
-  .pp-selo:not([hidden]) { animation: pp-voa 420ms ease-out; }
 }
 @keyframes pp-abre { from { opacity: 0; transform: translateY(1rem) scale(0.96); } }
-@keyframes pp-voa { from { opacity: 0; transform: translateY(0.6rem) scale(0.8); } }
-@keyframes pp-acende { 0% { transform: scale(1); filter: brightness(1); } 40% { transform: scale(1.35); filter: brightness(1.8); } 100% { transform: scale(1); filter: brightness(1); } }
-@keyframes pp-racha { 0% { transform: none; } 30% { transform: translateX(-2px) rotate(-4deg); } 60% { transform: translateX(2px) rotate(4deg); } 100% { transform: translateY(0.4rem); opacity: 0.25; } }
-@keyframes pp-some { to { opacity: 0; transform: scale(0.6); } }
-@keyframes pp-chega { 0% { opacity: 0; transform: scale(1.6); filter: brightness(2.2); } 60% { opacity: 1; transform: scale(0.95); } 100% { transform: scale(1); filter: none; } }
-@keyframes pp-chega-baixo { from { opacity: 0; transform: translateY(-0.8rem); } }
 :root[data-rk-paleta="classica"] .pp-seguir { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
