@@ -1,0 +1,61 @@
+/* Casa do Herói (cartão 120). Nasce no padrão novo (docs/padrao-anti-ia.md): só tokens, borda só no elemento
+   folha (o cômodo), ouro só no que foi conquistado (camadas alcançadas e níveis montados), ação na tinta. */
+
+dialog.casa { display: grid; gap: var(--espaco-amplo); align-content: start; }
+dialog.casa:not([open]) { display: none; }
+
+.casa-cabecalho {
+  display: grid; grid-template-columns: 1fr auto; gap: var(--espaco); align-items: start;
+}
+.casa-cabecalho h2 {
+  margin: 0; font: 400 var(--fs-3xl)/1.15 var(--titulo); color: var(--tinta); text-wrap: balance;
+}
+.casa-sobre { margin: 0 0 var(--espaco-minimo); font: italic 400 var(--fs-sm)/1.4 var(--titulo-italico); color: var(--sepia); }
+.casa-visitando { color: var(--carmim); }
+.casa-fachada { margin: var(--espaco-grupo) 0 0; font-size: var(--fs-md); line-height: 1.55; color: var(--tinta-suave); text-wrap: pretty; }
+.casa-fechar { margin: 0; }
+
+/* Trilha das 4 camadas: filete de ouro até a camada alcançada, neutro no que falta. */
+.casa-trilha {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--espaco-minimo);
+  margin: 0; padding: 0; list-style: none;
+}
+.casa-degrau { padding-top: var(--espaco-grupo); border-top: 3px solid var(--filete); text-align: center; color: var(--sepia); }
+.casa-degrau-feito { border-top-color: var(--ouro); color: var(--tinta); }
+.casa-degrau[aria-current="step"] .casa-degrau-nome { font-weight: 600; }
+.casa-degrau-nome { display: block; font-size: var(--fs-sm); line-height: 1.3; text-wrap: balance; }
+
+.casa-melhoria { display: grid; gap: var(--espaco-grupo); }
+.casa-melhoria p { margin: 0; }
+.casa-melhoria-texto { font-size: var(--fs-md); line-height: 1.5; text-wrap: pretty; }
+.casa-saldo { font-size: var(--fs-sm); color: var(--sepia); }
+.casa-melhoria .botao-selo { justify-self: stretch; min-height: var(--toque); margin: 0; }
+.casa-completa { margin: 0; font-size: var(--fs-md); color: var(--sepia); }
+
+/* Cômodos: lugares em lista; cada um é a folha, com o filete embaixo e nada em volta. */
+.casa-comodos { display: grid; gap: 0 var(--espaco-largo); margin: 0; padding: 0; list-style: none; }
+.casa-comodo { display: grid; gap: var(--espaco-grupo); align-content: start; padding: var(--espaco) 0; border-bottom: 1px solid var(--filete); }
+.casa-comodo > * { margin: 0; }
+.casa-comodo-topo { display: flex; justify-content: space-between; align-items: baseline; gap: var(--espaco-grupo); }
+.casa-comodo h3 { margin: 0; font: 400 var(--fs-lg)/1.25 var(--titulo); text-wrap: balance; }
+.casa-comodo-desc { font-size: var(--fs-base); line-height: 1.5; color: var(--tinta-suave); text-wrap: pretty; }
+.casa-comodo-trancado h3, .casa-comodo-trancado .casa-comodo-desc { color: var(--sepia-claro); }
+.casa-comodo .botao-contorno { justify-self: start; min-height: var(--toque); margin: 0; }
+
+.casa-niveis { display: inline-flex; gap: var(--espaco-minimo); flex: none; }
+.casa-nivel { width: var(--espaco-grupo); height: var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--raio); }
+.casa-nivel-feito { border-color: var(--ouro); background: var(--ouro); }
+
+.casa-itens { display: grid; gap: var(--espaco-minimo); margin: 0; padding: 0; list-style: none; font-size: var(--fs-base); line-height: 1.4; }
+.casa-bestas li { display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-grupo); }
+.casa-bestas .botao-contorno { flex: none; }
+.casa-vazio, .casa-vagas, .casa-quadro { font-size: var(--fs-base); line-height: 1.45; color: var(--sepia); }
+.casa-quadro { color: var(--tinta-suave); font-style: italic; }
+
+.casa-visita { display: flex; gap: var(--espaco-grupo); align-items: flex-start; margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--sepia); }
+.casa-visita input { flex: none; width: var(--espaco-largo); height: var(--espaco-largo); margin: 0; accent-color: var(--carmim); }
+
+@media (min-width: 48rem) {
+  .casa-comodos { grid-template-columns: 1fr 1fr; }
+  .casa-melhoria .botao-selo { justify-self: start; }
+}

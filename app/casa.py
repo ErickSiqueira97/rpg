@@ -22,6 +22,8 @@ import json
 import sqlite3
 from dataclasses import dataclass
 
+from app.frases import runas
+
 
 class CasaErro(Exception):
     def __init__(self, status: int, codigo: str, mensagem: str):
@@ -224,7 +226,8 @@ def _cobrar(store, db, personagem_id: str, custo: int, chave: str, motivo: str, 
         return  # degrau já pago (clique duplo): não desconta de novo
     saldo = store._balance(db, "personagem", personagem_id, "runas", now)
     if saldo < custo:
-        raise CasaErro(400, "saldo", f"Faltam {custo - saldo} Runas.")
+        falta = custo - saldo
+        raise CasaErro(400, "saldo", f"{'Falta' if falta == 1 else 'Faltam'} {runas(falta)}.")
     try:
         store._wallet_apply(db, "personagem", personagem_id, "runas", -custo, reason=motivo,
                             source_type=FONTE_RUNAS, source_id=personagem_id, key=chave, now=now)
@@ -245,10 +248,10 @@ def _passo_comodo(casa: dict, personagem_id: str, comodo_id: str) -> tuple[int, 
     if comodo is None:
         raise CasaErro(400, "comodo", "Esse cômodo não existe.")
     if casa["camada"] < comodo.desde:
-        raise CasaErro(409, "camada", f"O {comodo.nome} abre na camada {CAMADAS[comodo.desde].nome}.")
+        raise CasaErro(409, "camada", f"Este cômodo abre quando a casa vira {CAMADAS[comodo.desde].nome}.")
     nivel = proximo_nivel(casa["comodos"], comodo)
     if nivel is None:
-        raise CasaErro(409, "teto", f"O {comodo.nome} já está no último nível.")
+        raise CasaErro(409, "teto", f"{comodo.nome}: já está no último nível.")
     casa["comodos"] = {**casa["comodos"], comodo.id: nivel}
     return comodo.custos[nivel - 1], f"casa:{personagem_id}:comodo:{comodo.id}:{nivel}", \
         f"Casa do Herói: {comodo.nome} (nível {nivel})"

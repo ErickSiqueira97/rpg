@@ -201,6 +201,7 @@
       const cronica = (c.guilda && c.guilda.cronica) || [];
       $("#pp-cronica").replaceChildren(...cronica.map((texto) => el("li", { textContent: texto })));
       $("#pp-cronica-secao").hidden = !cronica.length;
+      if (window.rpgCasaCarregar) rpgCasaCarregar().then((casa) => casa.porta(id, $("#pp-cronica-secao"))).catch(() => {});
       const dialog = $("#personagem-perfil-dialog");
       if (!dialog.open) dialog.showModal();
     } catch (error) {

@@ -105,7 +105,7 @@ async def test_compra_de_camada_debita_runas_com_trava_de_saldo_e_teto(client, a
     _concluir_missao(store, pid)
     _runas(store, pid, 3999)
     sem = await client.post(f"/api/casa/{pid}/melhorar", headers=headers, json={"alvo": "camada"})
-    assert sem.status_code == 400 and sem.json()["mensagem"] == "Faltam 1 Runas."
+    assert sem.status_code == 400 and sem.json()["mensagem"] == "Falta 1 Runa."
     _runas(store, pid, 1 + 8000 + 12000 + 500)
     diamantes = _diamantes(store, pid)
     vistas = []
