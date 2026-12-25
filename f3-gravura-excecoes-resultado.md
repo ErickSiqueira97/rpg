@@ -22,5 +22,7 @@
       e seção G (fora do stylelint), reancorada no fonte e na base; papel pautado e faixa do rank como decididas.
 - [x] Desvio: `test_regressao_celular.py:45` pina `calc(var(--grupo-acao-altura, 13rem) + 0.5rem)`; a troca desse
       `0.5rem` (Parte A, `eca97dc2`) foi **desfeita** (linha volta byte a byte à base) e a string vai pro § B5. Parte A espaço = 5 trocas.
-- [ ] Verificação (stylelint, trava, paleta, peso, focados, ruff, catraca).
+- [x] Verificação: stylelint 218 → **1** (16.26.1 e 18.3); trava `--base 2d54842d` exit 0 (6 → 1, melhorou);
+      paleta + peso 6 passed; peso 244.336 → 244.324 B (−12 B; `gravura.css` 35.457 → 35.444 B gzip); 31 arquivos
+      focados 293 passed; ruff ok; catraca exit 0.
 - [ ] Prova visual.
