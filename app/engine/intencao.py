@@ -59,8 +59,9 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
     - Enganação sem mentira no texto vira Persuasão.
     - Examinar ou investigar sem técnica citada pelo nome nunca é técnica nem ataque: vira Investigação.
     - Interrogar, perguntar ou confrontar sem verbo de violência e sem técnica citada é social, não ataque.
+    - "Fugir" do árbitro com o texto só atacando é ataque (cartão 150).
     """
-    checked = dict(intent)
+    checked = fuga_sem_pedido(dict(intent), folded)
     if checked.get("pericia") == "enganacao" and not re.search(MENTIRA, folded):
         checked = _para_pericia(checked, "persuasao", "pergunta_sem_mentira")
     if not _ofensiva(checked) or cita_tecnica or re.search(VIOLENCIA, folded):
@@ -125,6 +126,15 @@ def tecnica_citada(sheet: dict | None, folded: str) -> dict | None:
     return max(citadas, key=lambda t: len(str(t["nome"])), default=None)
 
 
+def sem_tecnica_citada(sheet: dict | None, folded: str) -> str:
+    """O texto sem o nome da técnica citada (cartão 150): "Uso Mãos que Curam" não é pedir a Poção de Cura."""
+    from app.techniques import TECNICAS, citaveis
+
+    for tid in citaveis(sheet or {}):
+        folded = re.sub(r"\b" + re.escape(_fold(str(TECNICAS[tid]["nome"]))) + r"\b", " ", folded)
+    return folded
+
+
 def pedir_confirmacao(world: dict, intent: dict, folded: str, sheet: dict | None = None) -> tuple[list[str], list[dict]] | None:
     """Ataque ou técnica ofensiva fora da luta contra um NPC que não é inimigo: pergunta antes.
 
@@ -158,3 +168,70 @@ def inimigo_do_npc(world: dict, intent: dict, folded: str) -> dict | None:
                "ca": 13, "zona": str(world.get("zona") or "corpo"), "ativo": True, "deNpc": True}
     world["inimigos"] = [*(world.get("inimigos") or []), inimigo]
     return inimigo
+
+
+# Cartão 150 (Bambu, 24/12): a cura vai para quem o jogador nomeou; sem nome, o jogo pergunta antes de cobrar.
+EU_MESMO = (r"\b(em mim|a mim|mim mesm[oa]|eu mesm[oa]|me curo|me curar|curo-me|curar-me|minhas? feridas?|"
+            r"meus? ferimentos?)\b")
+
+
+def _posicoes(nome: str, folded: str) -> list[int]:
+    """Onde o nome aparece no texto: inteiro, ou o primeiro nome (3 letras ou mais), como palavra."""
+    partes = re.findall(r"\w+", _fold(nome))
+    if not partes:
+        return []
+    achados = [m.start() for m in re.finditer(r"\b" + r"\s+".join(map(re.escape, partes)) + r"\b", folded)]
+    if len(partes[0]) >= 3:
+        achados += [m.start() for m in re.finditer(r"\b" + re.escape(partes[0]) + r"\b", folded)]
+    return sorted(set(achados))
+
+
+def alvo_da_cura(folded: str, aliados: list[dict], ancora: str = "") -> str | None:
+    """Quem a cura alcança: o id do aliado nomeado, "" para quem lança ("em mim") ou None se ninguém foi nomeado.
+
+    Vale o primeiro nome depois da técnica ("Lia segura a porta e eu uso Palavra que Ergue no Bruno" cura o Bruno);
+    sem nome depois dela, o último antes ("a Lia caiu, uso Ponto Firme")."""
+    m = re.search(r"\b" + re.escape(_fold(ancora)) + r"\b", folded) if ancora else None
+    corte = m.end() if m else 0
+    candidatos = [(p, str(a.get("id"))) for a in aliados for p in _posicoes(str(a.get("nome") or ""), folded)]
+    candidatos += [(achado.start(), "") for achado in re.finditer(EU_MESMO, folded)]
+    if not candidatos:
+        return None
+    depois = sorted(c for c in candidatos if c[0] >= corte)
+    return (depois[0] if depois else max(candidatos))[1]
+
+
+def pergunta_alvo_da_cura(nome: str, aliados: list[dict]) -> list[str]:
+    nomes = [str(a.get("nome")) for a in aliados if a.get("nome") and a.get("perto", True)]
+    quem = (", ".join(nomes[:-1]) + " ou " + nomes[-1]) if len(nomes) > 1 else "".join(nomes)
+    opcoes = f" ({quem}) ou \"em mim\"" if quem else " ou \"em mim\""
+    return [f"Em quem você usa {nome}? Escreva o nome de quem recebe a cura{opcoes}.",
+            "Nada foi gasto: nem PE, nem a ação da rodada."]
+
+
+# Cartão 150: "ataco e fujo" pede duas ações numa rodada; o jogo pergunta qual vale, sem rolar nem cobrar nada.
+def pergunta_ataque_ou_fuga(world: dict, folded: str) -> tuple[list[str], list[dict]] | None:
+    from app.engine.combate_vivo import FUGA_RE
+
+    vivos = _active_enemies(world)
+    if not vivos or not re.search(FUGA_RE, folded) or not re.search(VIOLENCIA, folded):
+        return None
+    alvo = next((str(e.get("nome")) for e in vivos if e.get("nome") and _posicoes(str(e["nome"]), folded)),
+                str(vivos[0].get("nome") or "o inimigo"))
+    linhas = ["Atacar ou fugir? A mensagem pede as duas coisas, e cada rodada tem uma ação só.",
+              "Nada foi rolado e o turno não foi gasto. Escolha abaixo ou escreva de outro jeito."]
+    botoes = [
+        {"id": "so_atacar", "rotulo": f"Atacar {alvo}", "nota": "usa a ação da rodada", "texto": f"Ataco {alvo}."},
+        {"id": "so_fugir", "rotulo": "Fugir da luta", "nota": "teste de fuga", "texto": "Fujo da luta."},
+    ]
+    return linhas, botoes
+
+
+def fuga_sem_pedido(intent: dict, folded: str) -> dict:
+    """O árbitro disse "fugir", mas o texto só ataca ("ataco e recuo um passo"): é ataque, não fuga."""
+    from app.engine.combate_vivo import FUGA_RE
+
+    if intent.get("intencao") not in {"fugir", "fuga", "escapar"} or re.search(FUGA_RE, folded) or not re.search(VIOLENCIA, folded):
+        return intent
+    return {**intent, "tipo": "ataque", "intencao": "atacar", "atributo": intent.get("atributo") or "forca",
+            "pericia": "", "corrigido": "ataque_nao_e_fuga"}

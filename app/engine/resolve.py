@@ -304,8 +304,11 @@ def _resolve_action_padrao(
         init_lines: list[str] = []
         from app.engine.acao_testes import quer_rerrolar_ataque
 
+        from app.engine.intencao import pergunta_ataque_ou_fuga
+
         sem_rodada = quer_rerrolar_ataque(world, character.sheet or {}, action) \
-            or bool(pergaminhos.recusa_de_tecnica(world, character.sheet or {}, action))
+            or bool(pergaminhos.recusa_de_tecnica(world, character.sheet or {}, action)) \
+            or pergunta_ataque_ou_fuga(world, _fold(action)) is not None
         if not abertura and not sem_rodada:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
@@ -717,7 +720,7 @@ def _beber_pelo_texto(c) -> dict | None:
     """Bug 8 (15/12): "bebo a Poção" consome e cura pela regra do botão; na luta é ação bônus (SRD 5.2)."""
     from app.engine import pocao_texto
 
-    nome = pocao_texto.item_citado(c.world, c.folded)
+    nome = pocao_texto.item_citado(c.world, c.folded, c.sheet)
     if not nome:
         return None
     linhas = pocao_texto.beber(c.world, nome, c.seed, _in_combat(c.world))
@@ -866,7 +869,7 @@ def _resolve_action(
     world.pop("opcoesRepeticao", None)  # sugestões da repetição valem só para o turno em que saíram
     if abertura:
         return empty_resolution(world, sheet)
-    cedo = _repeticao_ou_bonus(world, sheet, action, seed, character)
+    cedo = _repeticao_ou_bonus(world, sheet, action, seed, character) or _ataque_ou_fuga(world, sheet, action)
     if cedo is not None:
         return cedo
     c = SimpleNamespace(character=character, world=world, sheet=sheet, action=action, seed=seed, mode=mode, profile=profile, now=now,
@@ -890,6 +893,22 @@ def _resolve_action(
         res["linhas"] = [*prefix, *(res.get("linhas") or [])]
         res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     return res
+
+
+def _ataque_ou_fuga(world: dict, sheet: dict, action: str) -> dict | None:
+    """Cartão 150: "ataco e fujo" pergunta qual das duas vale, sem abrir rodada, rolar nem cobrar (app/engine/intencao.py)."""
+    from app.engine import intencao
+
+    pergunta = intencao.pergunta_ataque_ou_fuga(world, _fold(action))
+    if pergunta is None:
+        return None
+    linhas, botoes = pergunta
+    if not world.get("heroiChave"):
+        world["opcoesRepeticao"] = botoes  # na mesa, as linhas bastam: o mundo comum não guarda botão de um herói só
+    world["ultimaLinhas"] = list(linhas)
+    # "repetida": resposta curta do motor, sem IA e sem gastar turno do dia (como a pergunta "Isso é um ataque?").
+    return {"linhas": linhas, "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True, "repetida": True,
+            "confirmar": True}
 
 
 def _gastar_acao(res: dict, em: str) -> None:

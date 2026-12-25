@@ -186,8 +186,10 @@ def _sortear(efeito: dict, seed: str) -> dict:
 
 
 def usar_citado(world: dict, sheet: dict, folded: str, seed: str) -> list[str] | None:
-    """None = a ação não usa item com uso por missão."""
-    achado = item_citado(world, folded)
+    """None = a ação não usa item com uso por missão (a técnica citada não conta como o item: cartão 150)."""
+    from app.engine.intencao import sem_tecnica_citada
+
+    achado = item_citado(world, sem_tecnica_citada(sheet, folded))
     if not achado:
         return None
     item, efeito = achado

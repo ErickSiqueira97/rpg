@@ -19,6 +19,7 @@ from app.grupo_comum import (
     GrupoErro,
     _cena_de_reserva,
     _devolver,
+    aliados_da_mesa,
     entregar_auxilios,
     _narracao_de_reserva,
     _prompt_arbitro,
@@ -133,6 +134,7 @@ class NarracaoDaMesa:
                     frente = heroi.get("local") or ""
                     visao = _visao(mundo, heroi)
                     visao["heroiChave"] = uid  # Brado de Ferro e Ordem de Marcha sabem de quem é a vez
+                    visao["aliadosDaMesa"] = aliados_da_mesa(mundo, uid, nomes)  # cartão 150: a cura vai ao nomeado
                     visao["rodadaGrupo"] = rodada  # condições dos inimigos contam uma vez por rodada do grupo
                     arbitro = [
                         {"role": "system", "content": _prompt_arbitro()},
