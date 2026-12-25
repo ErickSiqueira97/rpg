@@ -130,7 +130,7 @@ Três missões curtas (`app/missoes_c6.py`), no catálogo junto do Farol e do Li
 
 ## Discord
 
-O botão **Entrar na call no Discord** abre o convite do servidor do jogo, configurado em `DISCORD_URL` no Easypanel. Sem a variável, o botão não aparece.
+O botão da call vive na mesa, não na lista de Aventuras: no saguão ele fica na linha de convites, ao lado do WhatsApp, e com a partida rolando aparece o botão compacto **Entrar na call no Discord** (também na Info da mesa). Fora da mesa, o Discord só aparece na tela de login (régua do Erick, 24/12). O convite vem de `DISCORD_URL` no Easypanel; sem a variável, o botão compacto não aparece e o saguão fica com o convite fixo do HTML.
 
 ## Código
 
