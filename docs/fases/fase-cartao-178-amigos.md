@@ -13,10 +13,33 @@ Relato do Erick com print (25/12/2026 18:53), feedback de jogador na frente da f
 - [x] Medição antes (servidor falso na porta 8767, Chromium sem tela, 3 amigos, nenhum pedido).
 - [x] Causa do vão provada (ver abaixo).
 - [x] Origem do ◆ identificada (ver abaixo).
-- [ ] Correção do vão.
-- [ ] Correção do ◆.
-- [ ] Medição e prints depois nas 3 réguas.
-- [ ] Gates (testes focados, stylelint, checadores de tela).
+- [x] Correção do vão (commit 29790f8d).
+- [x] Correção do ◆ (mesmo commit).
+- [x] Medição e prints depois nas 3 réguas (com e sem pedido recebido, e o estado vazio).
+- [x] Trava do Padrão: `static/ux.css` 0 → 0 no stylelint de tokens.
+- [ ] Testes focados e checadores de tela (máquina com carga 40 em 4 núcleos: rodando).
+
+## Correção
+
+- `static/index.html`: título, lista e vazio de "Seus amigos" dentro de `<div id="amigos-seus">`, sem
+  borda nem fundo (Regra 10). No celular nada muda: é um bloco na mesma ordem.
+- `static/ux.css` (bloco "Amigos no computador"): a grade ganha `grid-template-rows: repeat(6, auto)
+  1fr` e `#amigos-seus` ocupa `grid-row: 1 / -1` na coluna 2. Como ele atravessa a linha flexível, a
+  sobra de altura dele vai toda para a última linha: a coluna 1 (até 6 blocos) e a coluna 2 correm
+  cada uma por conta própria.
+- `static/ux.css`: `.gravura .amigo-mais > summary::before` entra na mesma regra que já tira a marca
+  de `.menu-mais` e `.acao-ajuda`.
+
+## Medição depois
+
+| Régua | vão título→lista antes | depois | ◆ (`::before`) |
+|---|---|---|---|
+| 1366×768 | 116 px | **6 px** | `display: none` |
+| 412×892 | 6 px | 6 px | `display: none` |
+| 360×640 | 6 px | 6 px | `display: none` |
+
+Com um pedido recebido visível: 116 → 6 px no computador. Estado vazio (0 amigos): mesmas alturas
+antes e depois (`#amigos` 494/488/509 px; título→vazio 46 px), continua centrado.
 
 ## Causa do vão (medida)
 
@@ -33,9 +56,10 @@ A linha 1 fica com a altura do formulário (140 px), e a lista só começa depoi
 
 A caixa de pedidos recebidos não tem culpa: está escondida (`hidden`) e fora da grade.
 
-Mesmo defeito, versão escondida: a lista ocupa as linhas 2 a 7 (`span 6`) e a sobra da altura dela é
-dividida entre essas linhas, então, com pedidos ou "Jogaram com você" visíveis na coluna 1, os
-blocos da esquerda também ficariam espaçados.
+Mesma causa, outra cara (deduzida do algoritmo da grade, não reproduzida): a lista ocupava as linhas
+2 a 7 (`span 6`), e a altura que sobrava dela era dividida entre essas linhas. Com uma lista mais alta
+que a coluna da esquerda e blocos visíveis ali (pedidos, "Jogaram com você"), esses blocos ficariam
+espaçados entre si.
 
 ## O que é o ◆
 
