@@ -2398,7 +2398,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 /* 8. Mão de técnicas no celular: uma linha só que rola para o lado (antes 4 cartas quebravam 3+1). */
 @media (max-width: 40rem) {
   .gravura .tecnicas-hub .tec-mao-fila { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(5.6rem, 30%);
-    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0.5rem 0.25rem 0.4rem; }
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: var(--espaco-grupo) var(--espaco-minimo) var(--espaco-compacto); }
   .gravura .tecnicas-hub .tec-mao-fila::-webkit-scrollbar { display: none; }
   .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
 }
@@ -2423,7 +2423,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-colunas {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(16rem, 19rem);
     grid-template-areas: "mao trilha det" "poderes arq det" "grade grade det" "mestres mestres mestres";
-    grid-template-rows: auto auto 1fr auto; gap: 1rem 1.25rem;
+    grid-template-rows: auto auto 1fr auto; gap: var(--espaco-amplo) 1.25rem;
   }
   .gravura .tecnicas-hub :is(.tec-col-mao, .tec-col-centro) { display: contents; }
   .gravura .tecnicas-hub .tec-mao { grid-area: mao; }
@@ -2433,42 +2433,42 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-mestres { grid-area: mestres; }
   .gravura .tecnicas-hub .tec-poderes { grid-area: poderes; }
   .gravura .tecnicas-hub .tec-col-detalhe { grid-area: det; align-self: start; }
-  .gravura .tecnicas-hub .tec-mao-fila { grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: 0.4rem; }
+  .gravura .tecnicas-hub .tec-mao-fila { grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: var(--espaco-compacto); }
   /* Ajuste pós-298: no leque do deck o nome comprido ("Impacto Concentrado") perdia a última letra sob a
      carta seguinte. Fonte um ponto menor e quebra por palavra: o nome usa a carta toda e quebra na palavra,
      sem cortar letra no meio. */
   .gravura .tecnicas-hub .tec-mao-nome { font-size: var(--fs-sm); overflow-wrap: break-word; max-width: 100%; }
   /* Aulas dos mestres em linhas curtas: nome e regra (1 linha, o resto no title) à esquerda, botão à direita. */
-  .gravura .tecnicas-hub .tec-mestres .tec-aula { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula-textos { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-grupo); }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula-textos { display: flex; align-items: baseline; gap: var(--espaco-compacto); min-width: 0; }
   .gravura .tecnicas-hub .tec-mestres .tec-aula-nome { flex: none; max-width: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gravura .tecnicas-hub .tec-mestres .tec-aula-regra { flex: 1 1 0; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula { padding-block: 0.2rem; }
-  .gravura .tecnicas-hub .tec-mestres .tec-aula > .tec-treinar.tec-treinar { --botao-altura: 2.25rem; width: auto; min-width: 6.5rem; min-height: 2.25rem; margin: 0; padding-inline: 0.6rem; }
-  .gravura .tecnicas-hub .tec-mestres .tec-mestre-topo { margin-bottom: 0.2rem; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula { padding-block: var(--espaco-minimo); }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula > .tec-treinar.tec-treinar { --botao-altura: 2.25rem; width: auto; min-width: 6.5rem; min-height: 2.25rem; margin: 0; padding-inline: var(--espaco-grupo); }
+  .gravura .tecnicas-hub .tec-mestres .tec-mestre-topo { margin-bottom: var(--espaco-minimo); }
   .gravura .tecnicas-hub .tec-mestres .tec-retrato { width: 2.6rem; height: 3rem; }
-  .gravura .tecnicas-hub .tec-aulas-mais > summary { display: flex; align-items: center; min-height: 2.25rem; padding-top: 0.2rem; border-top: 1px dotted var(--filete); color: var(--carmim); cursor: pointer; font-size: var(--fs-base); }
+  .gravura .tecnicas-hub .tec-aulas-mais > summary { display: flex; align-items: center; min-height: 2.25rem; padding-top: var(--espaco-minimo); border-top: 1px dotted var(--filete); color: var(--carmim); cursor: pointer; font-size: var(--fs-base); }
   .gravura .tecnicas-hub .tec-aulas-mais > .tec-aulas { margin-top: 0; }
   .gravura .tecnicas-hub .tec-col-mao .tec-mestres-lista { grid-auto-columns: calc((100cqi - 1.2rem) / 3); }
   .gravura .tecnicas-hub .tec-poderes { align-self: start; }
   .gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
   /* Busca e filtros numa linha só, em cima da grade. */
-  .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(10rem, 1fr) auto; align-items: center; column-gap: 0.75rem; }
+  .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(10rem, 1fr) auto; align-items: center; column-gap: var(--espaco); }
   .gravura .tecnicas-hub .tec-grade-sec > :not(.tec-busca, .tec-filtros) { grid-column: 1 / -1; }
   .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { margin-block: 0; min-width: 0; }
   /* Menos ar no topo: ajuda, círculo e nível numa faixa curta, e o aviso das Runas numa linha só. */
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .tecnicas-ajuda { margin: var(--espaco-minimo) 0 0; }
-  .gravura .tecnicas-hub .tec-hub { gap: 0.5rem; }
+  .gravura .tecnicas-hub .tec-hub { gap: var(--espaco-grupo); }
   .gravura .tecnicas-hub .tec-hub > .tec-resumo { margin: 0; }
-  .gravura .tecnicas-hub .tec-aviso-runas { margin: 0.2rem 0 0.4rem; padding: 0.15rem 0.6rem; }
-  .gravura .tecnicas-hub .tec-aviso-runas .tec-ver-loja { --botao-altura: 1.9rem; min-height: 1.9rem; margin: 0 0 0 0.3rem; }
+  .gravura .tecnicas-hub .tec-aviso-runas { margin: var(--espaco-minimo) 0 var(--espaco-compacto); padding: var(--espaco-minimo) var(--espaco-grupo); }
+  .gravura .tecnicas-hub .tec-aviso-runas .tec-ver-loja { --botao-altura: 1.9rem; min-height: 1.9rem; margin: 0 0 0 var(--espaco-minimo); }
   /* Cabeçalho dos mestres e aviso das Runas na mesma linha. */
-  .gravura .tecnicas-hub .tec-mestres { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.4rem 1rem; }
-  .gravura .tecnicas-hub .tec-mestres > .tec-cab { gap: 1rem; margin: 0; }
+  .gravura .tecnicas-hub .tec-mestres { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-compacto) var(--espaco-amplo); }
+  .gravura .tecnicas-hub .tec-mestres > .tec-cab { gap: var(--espaco-amplo); margin: 0; }
   .gravura .tecnicas-hub .tec-mestres > :not(.tec-cab, .tec-aviso-runas) { grid-column: 1 / -1; }
   .gravura .tecnicas-hub .tec-mestres > .tec-aviso-runas { margin: 0; }
-  .gravura .tecnicas-hub .tec-mestres .tec-mestre { padding: 0.45rem 0.6rem; }
-  .gravura .tecnicas-hub .tec-mestres .tec-aulas { margin-top: 0.2rem; }
+  .gravura .tecnicas-hub .tec-mestres .tec-mestre { padding: var(--espaco-grupo); }
+  .gravura .tecnicas-hub .tec-mestres .tec-aulas { margin-top: var(--espaco-minimo); }
 }
 /* Celular: uma seta de voltar só. Desde o redesenho de 19/12 é o "‹ Heróis" da tela do herói (ver o fim do arquivo). */
 
@@ -2560,21 +2560,21 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 }
 
 /* Fim de missão sem palavra mágica (static/desfecho.js): aviso fixo acima do campo e chips do desfecho. */
-#jogo .aviso-desfecho { margin: 0 0 0.35rem; padding: 0.45rem 0.7rem; border-left: 3px solid var(--ouro); font-weight: 600; color: var(--ouro-texto); }
+#jogo .aviso-desfecho { margin: 0 0 var(--espaco-compacto); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--ouro); font-weight: 600; color: var(--ouro-texto); }
 #jogo .aviso-desfecho[hidden] { display: none; }
 #jogo .atalho.atalho-desfecho { border-color: var(--ouro); }
 #jogo .atalho.atalho-encerrar { border-style: dashed; }
 
 /* Pontos de interesse e rumo (static/pontos.js): rumo no log, "Ver todas" e "Em aberto" no Diário. */
-#jogo .lance .rumo { margin: 0.35rem 0; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font-style: italic; color: var(--ouro-texto); }
-#jogo .botao-link { background: none; border-width: 0; padding: 0.35rem 0; min-height: 44px; color: var(--ouro-texto); text-decoration: underline; cursor: pointer; font: inherit; }
+#jogo .lance .rumo { margin: var(--espaco-compacto) 0; padding: var(--espaco-compacto) var(--espaco); border-left: 3px solid var(--ouro); font-style: italic; color: var(--ouro-texto); }
+#jogo .botao-link { background: none; border-width: 0; padding: var(--espaco-compacto) 0; min-height: var(--toque); color: var(--ouro-texto); text-decoration: underline; cursor: pointer; font: inherit; }
 #jogo .botao-link[hidden], #jogo .pontos-abertos[hidden] { display: none; }
 #jogo .pontos-abertos { list-style: none; padding-left: 0; }
 #jogo .pontos-abertos li[data-estado="oculto"] { opacity: 0.75; }
 #jogo .pontos-abertos .ponto-marca { display: inline-block; width: 1.25em; }
 
 /* Pastor de Sombras: a linha "Sombras: ..." no painel de combate e as guardadas na aba Técnicas. */
-#jogo .cena-sombras { margin: 0.5rem 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
+#jogo .cena-sombras { margin: var(--espaco-grupo) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
 .tec-poder-sombras { margin: 0.25rem 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* Chamado do Poço: linha discreta no HUD e o card da aba Técnicas (static/chamado.js). */
@@ -2589,21 +2589,21 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 
 /* "O que vem depois" no fim da missão e as perguntas do Diário (app/ganchos.py). No celular o
    cartão fica abaixo do resultado; no computador, ao lado. */
-#jogo .fim-gancho { flex: 1 1 100%; margin: 0.2rem 0 0; padding: 0.6rem 0 0; border-top: 1px solid var(--filete); }
+#jogo .fim-gancho { flex: 1 1 100%; margin: var(--espaco-minimo) 0 0; padding: var(--espaco-grupo) 0 0; border-top: 1px solid var(--filete); }
 #jogo .fim-gancho[hidden], #jogo .perguntas-abertas[hidden], #jogo .painel-pergunta[hidden] { display: none; }
-#jogo .fim-gancho h3 { margin: 0 0 0.25rem; font-size: var(--fs-sm); letter-spacing: 0.04em; color: var(--tinta-suave); }
+#jogo .fim-gancho h3 { margin: 0 0 var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0.04em; color: var(--tinta-suave); }
 #jogo .fim-gancho #fim-gancho-frase { margin: 0; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
-#jogo .fim-gancho-proximo { margin: 0.35rem 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
+#jogo .fim-gancho-proximo { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
 #jogo .fim-gancho-proximo strong { color: var(--tinta); }
 #jogo .fim-gancho-proximo[data-trancado="true"]::before { content: "\1F512\FE0E  "; }
 #jogo .gancho-rank { display: inline-block; padding: 0 0.4em; box-shadow: inset 0 0 0 1px var(--ouro); border-radius: var(--raio); font-size: var(--fs-xs); line-height: 1.5; color: var(--tinta); }
-#jogo .painel-pergunta { margin: 0 0 0.8rem; font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
+#jogo .painel-pergunta { margin: 0 0 var(--espaco); font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
 #jogo .perguntas-abertas { list-style: none; padding-left: 0; }
-#jogo .perguntas-abertas li { padding: 0.4rem 0; border-bottom: 1px solid var(--filete); }
+#jogo .perguntas-abertas li { padding: var(--espaco-compacto) 0; border-bottom: 1px solid var(--filete); }
 #jogo .perguntas-abertas li p { margin: 0; }
 @media (min-width: 900px) {
   #jogo .fim-missao:has(.fim-gancho:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  #jogo .fim-missao:has(.fim-gancho:not([hidden])) .fim-gancho { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 0 0 1rem; border-top: 0; border-left: 1px solid var(--filete); }
+  #jogo .fim-missao:has(.fim-gancho:not([hidden])) .fim-gancho { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 0 0 var(--espaco-amplo); border-top: 0; border-left: 1px solid var(--filete); }
 }
 
 /* Bestiário 2 (Fase 3): a frase de lore e a pergunta da criatura estudada. */
@@ -2626,8 +2626,8 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 /* Wendel (20/12): selo de uma linha assentado no fio de cima da moldura da narração. Fora do
    fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
    (colunaAteOFim) e o toque se perdia. O alvo de 44 px vem do ::after. */
-#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 1.1rem; }
-#jogo .bestiario-aviso { display: flex; gap: 0.35rem; min-width: 0; height: 1.5rem; margin: -0.3rem 0 0; padding: 0 0.6rem; background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
+#jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 var(--espaco-amplo); }
+#jogo .bestiario-aviso { display: flex; gap: var(--espaco-compacto); min-width: 0; height: 1.5rem; margin: -0.3rem 0 0; padding: 0 var(--espaco-grupo); background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
 #jogo .bestiario-aviso span { overflow: hidden; text-overflow: ellipsis; }
 #jogo .bestiario-aviso button { position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
 #jogo .bestiario-aviso button::after { content: ""; position: absolute; inset: 0 -0.6rem -1.25rem; }
@@ -2658,7 +2658,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 @media (min-width: 60rem) { #jogo #acao { position: relative; } }
 #jogo .voz-faixa {
   position: absolute; z-index: 16; right: 0.5rem; bottom: calc(100% + 0.4rem); display: flex; align-items: center;
-  gap: var(--espaco-grupo); margin: 0; padding: 0.3rem 0.3rem 0.3rem 0.75rem; background-color: var(--papel);
+  gap: var(--espaco-grupo); margin: 0; padding: var(--espaco-minimo) var(--espaco-minimo) var(--espaco-minimo) var(--espaco); background-color: var(--papel);
   border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: var(--botao-raio);
   box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 22%);
 }
@@ -2667,7 +2667,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 :is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 0.4rem; }
 :is(#duelo, #grupo-mesa) .voz-faixa button { min-height: var(--toque); margin: 0; }
 #jogo .voz-faixa-rotulo { color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); white-space: nowrap; }
-#jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 0.75rem; }
+#jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 var(--espaco); }
 .voz-ajustes { margin: 0.75rem 0 0; padding: 0; border-style: none; display: grid; gap: 0.35rem; }
 .voz-ajustes[hidden] { display: none; }
 .voz-ajustes legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
