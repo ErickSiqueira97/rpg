@@ -152,6 +152,7 @@
     // Mesma tela de carregamento da missão solo (static/carregando.js): só aparece se a espera passar de 300 ms.
     const pedido = api("/api/grupos/" + id);
     const d = await (window.rpgCarregando ? window.rpgCarregando.durante(pedido) : pedido);
+    if (mesaAtual?.id !== d.id) $("#saguao-chat-texto").value = "";
     mesaAtual = d;
     ultimoChat = -1;
     amigosPedidoEm = 0;
@@ -657,7 +658,9 @@
     const texto = campo.value.trim();
     if (!texto || !mesaAtual) return;
     acao(async () => {
-      aplicar(await post("/chat", { texto }));
+      const resposta = await post("/chat", { texto });
+      if (mesaAtual?.id !== resposta.id) return;
+      aplicar(resposta);
       campo.value = "";
     });
   });
