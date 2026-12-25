@@ -1682,6 +1682,13 @@ function carregarTardio(src) {
 }
 window.rpgCarregarTardio = carregarTardio;
 
+// Anime.js PR 1 (cartão 135): o ajudante das animações (static/animar.js) e o Anime.js baixam só quando Aventuras
+// ou a missão abrem; a primeira tela (Heróis) não paga por eles. Falhou a carga: nada se anima, a tela é a mesma.
+const ANIMAR_JS = "/static/animar.js?v=1";
+function prepararAnimacao() {
+  return carregarTardio(ANIMAR_JS).then(() => window.rpgAnimar.preparar()).catch(() => null);
+}
+
 // Pedido do Erick (23/12): nível novo com o PV pendente abre o momento de rolar o dado de vida (static/vida-nivel.js,
 // baixado só quando há pendência; a rolagem é a mesa de dados do jogo, baixada só no toque em rolar). Não trava o
 // turno: o servidor já resolveu o turno; a rolagem é um pedido à parte.
@@ -2615,6 +2622,7 @@ async function cargaDoHeroi(nome, buscar) {
 }
 
 function painelAventuras() {
+  prepararAnimacao(); // em paralelo com o módulo: a cascata das cartas já encontra o Anime.js na primeira abertura
   return import("/static/aventuras.js?v=6").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
@@ -6080,9 +6088,25 @@ function caidosNestaAcao(mundo) {
     && linhas.some((linha) => String(linha).includes(i.nome)));
 }
 
+// Anime.js PR 1 (cartão 135): o PV que cada cartão mostrava no último desenho deste bloco. A queda vista ao vivo vira o
+// dano flutuante (static/animar.js) com o número do servidor: o mesmo "x/y PV" do cartão, antes e depois. O primeiro
+// desenho de um combate (recarga, volta à missão) não tem "antes" e não gera número.
+const pvDoDesenho = new WeakMap();
+const chaveDoInimigo = (i) => [i.id || "", i.nome, i.vidaMax].join("|");
+function danosDoDesenho(combate, inimigos) {
+  const antes = pvDoDesenho.get(combate) || new Map();
+  const agora = new Map(inimigos.map((i) => [chaveDoInimigo(i), Number(i.vida || 0)]));
+  pvDoDesenho.set(combate, agora);
+  const danos = new Map();
+  agora.forEach((vida, chave) => { if (antes.get(chave) > vida) danos.set(chave, antes.get(chave) - vida); });
+  if (inimigos.length) prepararAnimacao();
+  return danos;
+}
+
 function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
   combate.replaceChildren();
   const inimigos = [...vivos, ...caidosNestaAcao(mundo).filter((i) => !vivos.includes(i))];
+  const danos = danosDoDesenho(combate, inimigos);
   combate.hidden = !inimigos.length;
   if (!inimigos.length) return;
   const titulo = document.createElement("p");
@@ -6129,6 +6153,12 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     lista.append(cartao);
   });
   combate.append(lista);
+  if (danos.size && window.rpgAnimar) {
+    inimigos.forEach((inimigo, n) => {
+      const dano = danos.get(chaveDoInimigo(inimigo));
+      if (dano) window.rpgAnimar.danoFlutuante(lista.children[n], dano);
+    });
+  }
   // Pastor de Sombras: quem luta ao seu lado, numa linha só (static/sombras.js). O log já conta os golpes.
   const linhaSombras = window.rpgSombras ? rpgSombras.linhaSombras(mundo) : "";
   if (linhaSombras) {

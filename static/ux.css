@@ -3059,3 +3059,8 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #ficha-aventura .lore li + li { margin-top: var(--espaco-grupo); }
 #ficha-aventura .lore li > :is(strong, span, small) { display: block; }
 #ficha-aventura .lore small { color: var(--tinta-suave); font-size: var(--fs-base); line-height: 1.4; }
+
+/* Anime.js PR 1 (cartão 135): o dano flutuante nasce sobre o cartão do inimigo (static/animar.js), plano, sem caixa.
+   Mesmo tratamento do dano no placar da mesa (carmim, texto 600). Decorativo: não pega toque nem ocupa espaço. */
+.cena-inimigo { position: relative; }
+.cena-inimigo > .dano-flutuante { position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none; text-align: center; font: 600 var(--fs-xl)/1 var(--texto); color: var(--carmim); font-variant-numeric: lining-nums; }
