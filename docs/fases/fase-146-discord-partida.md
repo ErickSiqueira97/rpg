@@ -23,4 +23,30 @@ conflito `>>>>>>> caju/migracao-roxos-mesa` e a linha duplicada que a main trazi
 - [x] 4. Testes e checador da régua velha atualizados para a régua nova (ce5efcf1, 1e804a72, 390b6d21, 8e3841a7)
 - [x] 5. Verificação: 152 testes focados verdes, ruff limpo, catraca exit 0, primeira tela 238,09 KB (base 238,72),
   stylelint gravura.css 222→219 e ux.css 290→290
-- [ ] 6. Prova nas 3 telas (partida anfitrião/convidado, saguão, login) + relatório
+- [x] 6. Prova nas 3 telas com `scripts/ux/checar-discord-partida.mjs` (20b35577): 48 OK no ramo, 12 falhas na base
+  (exatamente o defeito). Relatório em `146-discord-resultado.md` na raiz do worktree, prints em `146-discord-telas/`.
+
+## PR (para a mesa publicar)
+
+**Título:** Discord fora da partida: o botão da call fica só no saguão e no login (cartão 146)
+
+**Corpo:**
+
+Decisão do Erick (24/12 20:33): na partida em andamento ninguém vê o botão "Entrar na call no Discord", nem o
+anfitrião nem o convidado. O convite fica na linha de convites do saguão e no login. O item "Info da mesa" sai do
+menu ⋯ da mesa. O bloco das Aventuras e o backend não mudam.
+
+- Saem a montagem `#grupo-discord-mesa` (`grupo.js`, `index.html`, `gravura.css`) e o `infoMesa()` com a fiação
+  (`grupo.js`, `hud-missao.js`).
+- **Divergência do brief:** o brief mandava manter o `botaoDiscord()` porque o saguão usaria, mas o saguão usa o
+  `<a id="saguao-discord">` fixo do HTML. Sem chamador, a função sai junto com o CSS `.botao-discord*` e o
+  `.grupo-discord`, órfão desde o #525. Com eles sai um marcador de conflito solto
+  (`>>>>>>> caju/migracao-roxos-mesa`) e uma linha duplicada que a main trazia no `gravura.css`.
+- Testes da régua velha (`test_grupo`, `test_sala_espera`, `test_mesa_espelho_topo`, `test_ux5_visual`, HUD-18 do
+  `checar-hud-missao.mjs`) agora afirmam a régua nova. Novos: `tests/test_discord_fora_da_partida.py` e
+  `scripts/ux/checar-discord-partida.mjs` (fora do `ci.yml`; ligar é decisão da mesa).
+- Pins `?v=` mantidos: o `app/estaticos.py` troca pelo hash do conteúdo.
+- Verificação local: 152 testes focados, 356 testes JS, ruff, catraca exit 0, primeira tela 238,09 KB (639 B a
+  menos que a base), stylelint `gravura.css` 222→219. Checador: 48 OK no ramo, 12 falhas na base, todas do defeito.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
