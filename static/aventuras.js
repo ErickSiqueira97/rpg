@@ -163,7 +163,10 @@ function partidas() {
   return [...solo, ...mesas].sort((a, b) => peso(b) - peso(a) || b.quando - a.quando);
 }
 // As do herói escolhido, que valem para o estado do cartão em Para jogar e Todas (convite ainda não aceito não conta).
-const doHeroi = (p) => (p.mesa ? p.mesa.meuEstado === "aceito" : p.solo.personagemId === cidadePersonagemId);
+// A mesa conta só para o herói que sentou nela: com dois heróis, a do outro deixava o Farol "Concluída" para quem
+// não o fez (cartões 153/156).
+const doHeroi = (p) => (p.mesa ? p.mesa.meuEstado === "aceito" && p.mesa.personagemId === cidadePersonagemId
+  : p.solo.personagemId === cidadePersonagemId);
 
 // ------------------------------------------------------------------ o catálogo, num formato só
 const etapaFeita = (roteiro, marco) => ((missoesProgresso[roteiro] || {}).feitos || []).includes(marco);
