@@ -10,11 +10,11 @@
   --grao: none; color: var(--tinta); color-scheme: dark;
 }
 :root:not([data-rk-paleta="classica"]) #lobby #tela-rankings:not([hidden]) {
-  padding: 1rem clamp(0.75rem, 3vw, 1.5rem) 1.5rem; border-radius: var(--raio);
+  padding: var(--espaco-amplo) clamp(var(--espaco), 3vw, var(--espaco-largo)) var(--espaco-largo); border-radius: var(--raio);
   background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--rk-ouro-escuro) 22%, transparent), transparent 70%),
     linear-gradient(180deg, var(--rk-fundo-1), var(--rk-fundo-2));
 }
-@media (max-width: 40rem) { :root:not([data-rk-paleta="classica"]) #lobby #tela-rankings:not([hidden]) { padding-inline: 0.5rem; } }
+@media (max-width: 40rem) { :root:not([data-rk-paleta="classica"]) #lobby #tela-rankings:not([hidden]) { padding-inline: var(--espaco-grupo); } }
 :root:not([data-rk-paleta="classica"]) :is(dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) { background: linear-gradient(180deg, var(--rk-fundo-1), var(--rk-fundo-2)); border-top-color: var(--filete); }
 :root:not([data-rk-paleta="classica"]) :is(#tela-rankings h2, #tela-rankings h3, dialog.rk-perfil h2, dialog.rk-vitrine h2) { color: var(--tinta); }
 /* Opção selecionada na tinta pessoal, com texto escuro (a seleção não é conquista). */
@@ -22,7 +22,7 @@
 dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--carmim); background: var(--carmim); color: var(--carmim-tinta); }
 :root:not([data-rk-paleta="classica"]) .gravura dialog.rk-vitrine .rk-opcao[aria-pressed="true"] { border-color: var(--carmim); background: color-mix(in srgb, var(--carmim) 12%, var(--papel)); }
 
-.rk { display: grid; gap: var(--espaco-grupo-largo, 1rem); min-width: 0; }
+.rk { display: grid; gap: var(--espaco-amplo); min-width: 0; }
 .rk h2, .rk h3 { margin: 0; }
 .rk-coluna-liga, .rk-area-lista { display: grid; gap: var(--espaco); min-width: 0; align-content: start; }
 .rk-lado { display: grid; gap: var(--espaco); min-width: 0; align-content: start; }
@@ -65,14 +65,14 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 
 /* ---------- temporada */
 .rk-temporada { display: flex; align-items: center; gap: var(--espaco); }
-.rk-temporada h2 { font: 400 var(--fs-2xl, 1.5rem)/1.1 var(--titulo); }
-.rk-temporada-nota { margin: 0.1rem 0 0; color: var(--tinta-suave); font: italic var(--fs-base)/1.3 var(--titulo-italico); }
+.rk-temporada h2 { font: 400 var(--fs-2xl)/1.1 var(--titulo); }
+.rk-temporada-nota { margin: var(--espaco-minimo) 0 0; color: var(--tinta-suave); font: italic var(--fs-base)/1.3 var(--titulo-italico); }
 
 /* ---------- carrossel das ligas (Rankings com cara de jogo, Fase 2) */
 .rk-ligas { min-width: 0; }
 .rk-liga-carta {
-  position: relative; display: grid; align-content: center; gap: 0.5rem; width: 100%; min-height: 11.25rem; max-height: 13.75rem;
-  padding: 0.75rem 0.85rem; border: 1px solid var(--filete); border-radius: var(--raio); overflow: hidden;
+  position: relative; display: grid; align-content: center; gap: var(--espaco-grupo); width: 100%; min-height: 11.25rem; max-height: 13.75rem;
+  padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio); overflow: hidden;
   background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--liga-cor, var(--ouro)) 16%, transparent), transparent 60%), var(--papel);
   box-shadow: var(--sombra-cartao);
 }
@@ -85,9 +85,9 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 [data-liga="trono"] { --liga-cor: #cfa94a; }
 /* A liga em que você está: um traço simples de ouro, sem halo nem segunda borda (Regra do Dourado). */
 .rk-liga-carta[data-atual] { border: 2px solid var(--ouro); }
-.rk-liga-cabeca { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.rk-liga-cabeca { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: var(--espaco); }
 .rk-liga-emblema { display: grid; place-items: center; }
-.rk-liga-texto { display: grid; gap: 0.2rem; min-width: 0; text-align: left; }
+.rk-liga-texto { display: grid; gap: var(--espaco-minimo); min-width: 0; text-align: left; }
 .rk-liga-carta h3 { margin: 0; font: 400 var(--fs-xl)/1.1 var(--titulo); overflow-wrap: anywhere; }
 .rk-liga-linha, .rk-liga-premio, .rk-liga-nota, .rk-liga-falta { margin: 0; font-size: var(--fs-sm); line-height: 1.25; }
 .rk-liga-linha { color: var(--tinta-suave); }
@@ -95,16 +95,16 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-liga-premio { color: var(--tinta-suave); font-style: italic; }
 .rk-liga-nota { color: var(--tinta-suave); font-size: var(--fs-xs); }
 .rk-fita-voce {
-  position: absolute; top: 0; right: 0; padding: 0.15rem 0.6rem; border-bottom-left-radius: var(--cartao-raio);
+  position: absolute; top: 0; right: 0; padding: var(--espaco-minimo) var(--espaco-grupo); border-bottom-left-radius: var(--cartao-raio);
   background: var(--ouro); color: var(--fixo-breu); font: 600 var(--fs-xs)/1.4 var(--texto);
 }
 .rk-selo {
-  display: inline-flex; align-items: center; min-height: 1.6rem; padding: 0.1rem 0.6rem; border: 1px solid var(--filete);
+  display: inline-flex; align-items: center; min-height: 1.6rem; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid var(--filete);
   border-radius: var(--raio); font-size: var(--fs-xs); color: var(--tinta);
 }
 
 /* Trono Vazio: 10 assentos em arco, 2 fileiras de 5. */
-.rk-assentos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.15rem 0.35rem; margin: 0; padding: 0 0.25rem; list-style: none; }
+.rk-assentos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--espaco-minimo) var(--espaco-compacto); margin: 0; padding: 0 var(--espaco-minimo); list-style: none; }
 .rk-assento { display: grid; place-items: center; height: 2.1rem; }
 .rk-assento[data-i="0"], .rk-assento[data-i="4"] { transform: translateY(0.5rem); }
 .rk-assento[data-i="1"], .rk-assento[data-i="3"] { transform: translateY(0.18rem); }
@@ -113,11 +113,15 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   display: grid; place-items: center; width: 1.9rem; height: 1.9rem; min-height: 0; margin: 0; padding: 0; border-radius: 50%;
   border: 2px solid #cfa94a; background: radial-gradient(circle at 35% 30%, #cfa94a, #a8822a); color: #1b140d;
   font: 700 var(--fs-base)/1 var(--texto); letter-spacing: 0; box-shadow: 0 0 0.6rem color-mix(in srgb, #cfa94a 45%, transparent);
+  position: relative;
 }
+/* O círculo de 1,9rem é o desenho do arco (5 cadeiras por fileira num cartão de 220px); o toque, não: a área
+   que recebe o dedo cresce até --toque em volta dele, sem mexer no desenho. */
+.rk-assento-botao::after { content: ""; position: absolute; inset: calc((100% - var(--toque)) / 2); }
 
 /* Pips de Fragmento: grandes, dourados com brilho, "1/2" legível. Contraste firme nos dois temas. */
-.rk-pips { display: flex; align-items: center; gap: 0.5rem; }
-.rk-pips-trilho { display: flex; flex: 1; gap: 4px; min-width: 0; }
+.rk-pips { display: flex; align-items: center; gap: var(--espaco-grupo); }
+.rk-pips-trilho { display: flex; flex: 1; gap: var(--espaco-minimo); min-width: 0; }
 .rk-pip {
   flex: 1; height: 0.85rem; border-radius: var(--raio); transform: skewX(-16deg);
   border: 1.5px solid color-mix(in srgb, var(--tinta) 55%, var(--papel)); background: color-mix(in srgb, var(--tinta) 10%, var(--papel));
@@ -132,16 +136,16 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   100% { transform: skewX(-16deg) scaleY(1); filter: none; }
 }
 .rk-pips-conta { flex: none; font: 700 var(--fs-md)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--tinta); }
-.rk-pips-lenda { gap: 0.35rem; }
+.rk-pips-lenda { gap: var(--espaco-compacto); }
 .rk-pips-lenda .rk-lasca { width: 1.6rem; height: 1.6rem; }
 .rk-pips-lenda .rk-pips-conta { font-size: var(--fs-xl); }
 .rk-pips-rotulo { font-size: var(--fs-sm); color: var(--tinta-suave); }
 
 /* Carrossel das ligas: setas sempre visíveis dos dois lados, 7 pontos, vizinhos menores e sem texto à mostra. */
-#lobby .rk-ligas .carrossel { margin: 0.25rem 0 0.5rem; }
+#lobby .rk-ligas .carrossel { margin: var(--espaco-minimo) 0 var(--espaco-grupo); }
 #lobby .rk-ligas .carrossel-item { align-items: center; }
 #lobby .rk-ligas .carrossel:not([data-grade]) .carrossel-trilho { padding-inline: 7%; }
-.rk-liga-trono { gap: 0.25rem; }
+.rk-liga-trono { gap: var(--espaco-minimo); }
 .rk-liga-trono .rk-liga-cabeca { grid-template-columns: 4.5rem minmax(0, 1fr); }
 .rk-liga-trono .rk-emblema-grande { width: 4.5rem; height: 4.5rem; }
 #lobby .rk-ligas .carrossel:not([data-grade]) .carrossel-item:not([data-atual]) { transform: scale(0.9); opacity: 0.5; }
@@ -150,19 +154,19 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 #lobby .rk-ligas .carrossel[data-muitos] .carrossel-contador { display: none; }
 #lobby .rk-ligas .carrossel-seta:disabled { opacity: 0.35; pointer-events: none; }
 @media (max-width: 47.99rem) {
-  #lobby .rk-ligas .carrossel-bolinhas { flex-wrap: nowrap; padding-inline: calc(var(--toque) + 0.25rem); }
+  #lobby .rk-ligas .carrossel-bolinhas { flex-wrap: nowrap; padding-inline: calc(var(--toque) + var(--espaco-minimo)); }
   #lobby .rk-ligas .carrossel-bolinha { width: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .rk-pip-novo { animation: none; } }
 
 /* ---------- Minha posição: o que é só seu (o carrossel já mostra a liga e os pips) */
 .rk-minha {
-  display: grid; gap: 0.6rem; padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio);
+  display: grid; gap: var(--espaco-grupo); padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--raio);
   background: var(--papel);
 }
-.rk-minha-topo { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
-.rk-minha-quem { display: grid; gap: 0.1rem; min-width: 0; }
-#lobby .rk-minha-topo h3 { display: flex; align-items: baseline; gap: 0.4rem; margin: 0; font: 400 1.75rem/1.05 var(--titulo); }
+.rk-minha-topo { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: var(--espaco); }
+.rk-minha-quem { display: grid; gap: var(--espaco-minimo); min-width: 0; }
+#lobby .rk-minha-topo h3 { display: flex; align-items: baseline; gap: var(--espaco-compacto); margin: 0; font: 400 var(--fs-3xl)/1.05 var(--titulo); }
 /* A posição do jogador: só o ordinal em ouro (o rótulo fica no texto normal). */
 .rk-ordinal, .rk-linha-voce .rk-pos-num { color: var(--ouro-texto); }
 .rk-minha-topo h3 .rk-var { font: var(--fs-sm)/1 var(--texto); }
@@ -170,17 +174,17 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-minha-sub, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 /* A Guilda do herói (21/12 22:04): rank e "Pedir reavaliação" sob Minha posição, separados por uma linha —
    sem segundo cartão em volta (Regra 10). */
-.rk-guilda { display: grid; gap: 0.5rem; padding: var(--espaco); border-top: 1px solid var(--filete); }
+.rk-guilda { display: grid; gap: var(--espaco-grupo); padding: var(--espaco); border-top: 1px solid var(--filete); }
 .rk-guilda-rank { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
 .rk-guilda-reavaliar { justify-self: start; margin: 0; }
 .rk-minha-linha { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--espaco-grupo); }
-.rk-minha-bloco { display: grid; align-content: start; gap: 0.3rem; min-width: 0; }
+.rk-minha-bloco { display: grid; align-content: start; gap: var(--espaco-minimo); min-width: 0; }
 .rk-minha-bloco small { font-size: var(--fs-xs); color: var(--tinta-suave); }
 .rk-escudos { display: inline-flex; gap: 2px; }
 .rk-escudo { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--sepia-claro); stroke-width: 1.6; stroke-linejoin: round; }
 .rk-escudo-cheio { fill: var(--ouro); stroke: var(--filete); }
 /* Últimas 5: bolinhas V (dourada), D (apagada) e A (abandono, carmim). */
-.rk-vd { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.rk-vd { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo); margin: 0; padding: 0; list-style: none; }
 .rk-vd-bola {
   display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
   font: 700 var(--fs-xs)/1 var(--texto); border: 1.5px solid var(--filete); color: var(--tinta-suave); background: var(--papel);
@@ -190,12 +194,12 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-vd-vazio { font-size: var(--fs-sm); color: var(--tinta-suave); }
 /* Mini-duelo com quem está logo acima. */
 .gravura .rk-duelo {
-  display: grid; gap: 0.35rem; width: 100%; margin: 0; padding: 0.5rem 0.6rem; border: 1px solid var(--filete);
+  display: grid; gap: var(--espaco-compacto); width: 100%; margin: 0; padding: var(--espaco-grupo); border: 1px solid var(--filete);
   border-radius: var(--raio); background: var(--papel); color: var(--tinta); font: inherit; text-align: left; box-shadow: none; cursor: pointer;
 }
-.rk-duelo-topo { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: var(--raio); background: var(--papel); font-size: var(--fs-sm); }
-.rk-duelo-faixa { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.4rem; }
-.rk-duelo-lado { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.rk-duelo-topo { display: flex; align-items: center; gap: var(--espaco-grupo); padding: var(--espaco-grupo); border-radius: var(--raio); background: var(--papel); font-size: var(--fs-sm); }
+.rk-duelo-faixa { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--espaco-compacto); }
+.rk-duelo-lado { display: flex; align-items: center; gap: var(--espaco-compacto); min-width: 0; }
 .rk-duelo-ele { flex-direction: row-reverse; text-align: right; }
 .rk-duelo-lado .rk-avatar { flex: none; width: 2rem; height: 2rem; }
 .rk-duelo-nome { display: grid; min-width: 0; line-height: 1.15; }
@@ -204,7 +208,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-duelo-x { font: italic var(--fs-sm)/1 var(--titulo-italico); color: var(--tinta-suave); }
 .rk-duelo-texto { font-weight: 600; font-size: var(--fs-sm); color: var(--tinta); text-align: center; }
 .gravura .rk-jogar {
-  min-height: var(--toque); width: 100%; margin: 0; padding: 0.5rem 1rem; border: 1px solid var(--carmim); border-radius: var(--raio);
+  min-height: var(--toque); width: 100%; margin: 0; padding: var(--espaco-grupo) var(--espaco-amplo); border: 1px solid var(--carmim); border-radius: var(--raio);
   background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-md)/1.1 var(--texto); box-shadow: none; cursor: pointer;
 }
 .gravura .rk-jogar:hover { filter: brightness(1.05); }
@@ -218,7 +222,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
    linha" + a faixa sob as abas). As pílulas têm a própria borda. */
 #tela-rankings .rk-abas { border-bottom: 0; }
 .gravura .rk-abas [role="tab"], .gravura .rk-pilula {
-  min-height: var(--toque); margin: 0; padding: 0.3rem 0.6rem; border: 1px solid var(--filete); border-radius: var(--raio);
+  min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--raio);
   background: var(--papel); color: var(--tinta); font: 400 var(--fs-base)/1.1 var(--texto); box-shadow: none; cursor: pointer;
 }
 .gravura .rk-abas [role="tab"][aria-selected="true"], .gravura .rk-pilula[aria-pressed="true"] { border-color: var(--carmim); background: var(--carmim); color: var(--carmim-tinta); }
@@ -226,14 +230,14 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   outline: 3px solid var(--foco); outline-offset: 2px;
 }
 .rk-recortes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espaco-grupo); }
-.gravura .rk-recortes .rk-pilula { padding-inline: 0.25rem; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.gravura .rk-recortes .rk-pilula { padding-inline: var(--espaco-minimo); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .rk-folha-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo); }
-.rk-lista-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.rk-lista-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--espaco-minimo) var(--espaco); }
 .rk-lista-cabeca h3 { font: 400 var(--fs-xl)/1.15 var(--titulo); }
 .rk-lista-cabeca p { margin: 0; color: var(--tinta-suave); font-size: var(--fs-sm); }
 
 /* ---------- pódio: 2º, 1º e 3º lado a lado; o 1º mais alto */
-.rk-podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.4rem; margin: 0 0 0.6rem; padding: 0; list-style: none; }
+.rk-podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--espaco-compacto); margin: 0 0 var(--espaco-grupo); padding: 0; list-style: none; }
 .rk-podio-lugar[data-lugar="prata"] { order: 1; }
 .rk-podio-lugar[data-lugar="ouro"] { order: 2; }
 .rk-podio-lugar[data-lugar="bronze"] { order: 3; }
@@ -241,17 +245,17 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-podio-lugar[data-lugar="ouro"] { --metal: #cfa94a; --metal-escuro: #7d6247; }
 .rk-podio-lugar[data-lugar="prata"] { --metal: #c9c6bd; --metal-escuro: #5d5a52; }
 .gravura .rk-podio-botao {
-  display: grid; justify-items: center; gap: 0.2rem; width: 100%; margin: 0; padding: 0; border: 0; background: none;
+  display: grid; justify-items: center; gap: var(--espaco-minimo); width: 100%; margin: 0; padding: 0; border: 0; background: none;
   color: var(--tinta); font: inherit; text-align: center; box-shadow: none; cursor: pointer;
 }
 .rk-podio-retrato { position: relative; display: grid; place-items: center; }
 .rk-podio-retrato .rk-avatar { width: 3.5rem; height: 3.5rem; box-shadow: 0 0 0 3px var(--metal), 0 0 0 5px color-mix(in srgb, var(--metal) 35%, transparent); }
 .rk-podio-lugar[data-lugar="ouro"] .rk-podio-retrato .rk-avatar { width: 4.25rem; height: 4.25rem; }
 .rk-podio-emblema { position: absolute; right: -0.9rem; bottom: -0.5rem; width: 2rem; height: 2rem; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%)); }
-.rk-podio-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 0.35rem; font-weight: 600; font-size: var(--fs-sm); }
+.rk-podio-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: var(--espaco-compacto); font-weight: 600; font-size: var(--fs-sm); }
 .rk-podio-valor { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--tinta-suave); }
 .rk-podio-degrau {
-  display: grid; place-items: start center; width: 100%; height: 2.6rem; padding-top: 0.35rem; border-radius: var(--raio) var(--raio) 0 0;
+  display: grid; place-items: start center; width: 100%; height: 2.6rem; padding-top: var(--espaco-compacto); border-radius: var(--raio) var(--raio) 0 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--metal) 85%, white), var(--metal)); border: 1px solid var(--metal-escuro); border-bottom: 0;
   color: #1b140d; font: 400 var(--fs-lg)/1 var(--titulo);
 }
@@ -260,15 +264,15 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-podio-voce .rk-podio-nome { color: var(--carmim); }
 
 /* ---------- lista do 4º em diante */
-.rk-lista-caixa { display: grid; gap: 0.35rem; }
-.rk-lista { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.rk-lista-caixa { display: grid; gap: var(--espaco-compacto); }
+.rk-lista { display: grid; gap: var(--espaco-compacto); margin: 0; padding: 0; list-style: none; }
 .gravura .rk-linha-botao {
-  display: grid; grid-template-columns: 2rem 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem;
-  width: 100%; min-height: 3.25rem; margin: 0; padding: 0.35rem 0.5rem; border: 1px solid color-mix(in srgb, var(--filete) 55%, transparent);
+  display: grid; grid-template-columns: 2rem 2.25rem minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-grupo);
+  width: 100%; min-height: 3.25rem; margin: 0; padding: var(--espaco-compacto) var(--espaco-grupo); border: 1px solid color-mix(in srgb, var(--filete) 55%, transparent);
   border-radius: var(--raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
 }
 .gravura .rk-linha-voce .rk-linha-botao { border: 2px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 8%, var(--papel)); }
-.rk-pos { display: grid; justify-items: center; gap: 0.1rem; }
+.rk-pos { display: grid; justify-items: center; gap: var(--espaco-minimo); }
 .rk-pos-num { font: 400 var(--fs-lg)/1 var(--titulo); font-variant-numeric: lining-nums tabular-nums; }
 .rk-var { font-size: var(--fs-xs); text-align: center; white-space: nowrap; }
 .rk-var-sobe { color: var(--rank-d); }
@@ -278,28 +282,28 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-nome strong, .rk-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
 .rk-nome strong { font-weight: 600; }
 .rk-nome small { color: var(--tinta-suave); font-size: var(--fs-xs); }
-.rk-nome-linha2 { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.rk-nome-linha2 { display: flex; align-items: center; gap: var(--espaco-compacto); min-width: 0; }
 .rk-nome-linha2 small { min-width: 0; }
 /* Rank de Guilda num chip: nunca quebra sozinho na linha de baixo. */
-.rk-chip-guilda { flex: none; padding: 0 0.4rem; border-radius: var(--raio); border: 1px solid var(--filete); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; color: var(--tinta); }
-.rk-valor { display: grid; justify-items: end; gap: 0.2rem; text-align: right; font-size: var(--fs-sm); line-height: 1.2; }
+.rk-chip-guilda { flex: none; padding: 0 var(--espaco-compacto); border-radius: var(--raio); border: 1px solid var(--filete); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; color: var(--tinta); }
+.rk-valor { display: grid; justify-items: end; gap: var(--espaco-minimo); text-align: right; font-size: var(--fs-sm); line-height: 1.2; }
 .rk-valor-num { white-space: nowrap; font-weight: 600; }
 /* Chip da liga: emblema pequeno e o nome curto, numa linha só. */
 .rk-chip {
-  display: inline-flex; align-items: center; gap: 0.2rem; max-width: 100%; padding: 0.1rem 0.5rem 0.1rem 0.15rem; border-radius: var(--raio); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--espaco-minimo); max-width: 100%; padding: 0.1rem var(--espaco-grupo) 0.1rem var(--espaco-minimo); border-radius: var(--raio); white-space: nowrap;
   border: 1px solid color-mix(in srgb, var(--liga-cor, var(--filete)) 60%, transparent);
   background: color-mix(in srgb, var(--liga-cor, var(--filete)) 14%, var(--papel)); font-size: var(--fs-xs); line-height: 1.2;
 }
 .rk-chip-emblema { width: 1.25rem; height: 1.25rem; flex: none; }
-.rk-vazio { display: grid; justify-items: center; gap: 0.4rem; padding: 1.5rem var(--espaco); text-align: center; color: var(--tinta-suave); }
+.rk-vazio { display: grid; justify-items: center; gap: var(--espaco-compacto); padding: var(--espaco-largo) var(--espaco); text-align: center; color: var(--tinta-suave); }
 .rk-vazio-emblema { width: 5rem; height: 5rem; opacity: 0.4; filter: grayscale(0.7); }
 .rk-vazio p { margin: 0; }
 .rk-vazio-titulo { color: var(--tinta); font: 400 var(--fs-lg)/1.2 var(--titulo); }
-.gravura .rk-vazio .rk-jogar { width: auto; margin-top: 0.4rem; }
+.gravura .rk-vazio .rk-jogar { width: auto; margin-top: var(--espaco-compacto); }
 
 /* A minha linha, presa no pé enquanto a lista está na tela (acima da barra de abas no celular). Some quando
    a linha de verdade aparece. */
-.rk-ancora { position: sticky; bottom: var(--espaco); z-index: 5; padding-top: 0.25rem; }
+.rk-ancora { position: sticky; bottom: var(--espaco); z-index: 5; padding-top: var(--espaco-minimo); }
 .rk-ancora[hidden] { display: none; }
 .rk-ancora .rk-linha-botao { box-shadow: 0 -0.3rem 1rem rgb(0 0 0 / 22%); }
 
@@ -311,7 +315,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-avatar[data-moldura="mesa"] { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px color-mix(in srgb, var(--ouro) 30%, transparent); }
 
 /* ---------- perfil público (na folha que sobe de baixo) */
-.rk-perfil-cartao { display: grid; gap: 0.5rem; }
+.rk-perfil-cartao { display: grid; gap: var(--espaco-grupo); }
 /* isolation: o z-index do avatar vale só dentro do cartão. Sem isso, rolando a folha, ele passava por cima do nome,
    que fica preso no topo (.folha-baixo-topo, também z-index 2). */
 .rk-perfil-topo { position: relative; isolation: isolate; padding-bottom: 2.4rem; }
@@ -341,37 +345,36 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-amizade { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); margin-top: var(--espaco); }
 .rk-amizade > * { flex: 1 1 9rem; }
 .rk-vitrine-abrir { width: 100%; margin-top: var(--espaco); }
-.rk-perfil-secao { display: grid; gap: 0.45rem; margin-top: var(--espaco); padding-top: var(--espaco); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
+.rk-perfil-secao { display: grid; gap: var(--espaco-grupo); margin-top: var(--espaco); padding-top: var(--espaco); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
 .rk-perfil-secao h3 { font: 400 var(--fs-lg)/1.15 var(--titulo); margin: 0; }
-.rk-perfil-liga { display: grid; gap: 0.35rem; justify-items: center; text-align: center; }
+.rk-perfil-liga { display: grid; gap: var(--espaco-compacto); justify-items: center; text-align: center; }
 .rk-perfil-liga .rk-pips { width: 100%; }
 .rk-perfil-liga-nome { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 /* 5 placas: 3 colunas no celular; uma linha de 5 no computador. */
 .rk-placas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); }
 .gravura .rk-placa {
-  display: grid; gap: 0.1rem; justify-items: center; min-height: var(--toque); margin: 0; padding: 0.4rem; border: 1px solid var(--filete);
+  display: grid; gap: var(--espaco-minimo); justify-items: center; min-height: var(--toque); margin: 0; padding: var(--espaco-compacto); border: 1px solid var(--filete);
   border-radius: var(--raio); background: var(--papel); color: var(--tinta); font: inherit; box-shadow: none; cursor: pointer;
 }
 .rk-placa-nome { font-size: var(--fs-xs); color: var(--tinta-suave); }
 .rk-placa strong { font: 400 var(--fs-lg)/1 var(--titulo); }
-.rk-destaques { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-.rk-destaque { display: flex; align-items: center; gap: 0.5rem; }
+.rk-destaques { display: grid; gap: var(--espaco-compacto); margin: 0; padding: 0; list-style: none; }
+.rk-destaque { display: flex; align-items: center; gap: var(--espaco-grupo); }
 .rk-exibidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--espaco-grupo); }
-.rk-exibido, .rk-dado { display: grid; justify-items: center; gap: 0.25rem; margin: 0; text-align: center; font-size: var(--fs-xs); }
+.rk-exibido, .rk-dado { display: grid; justify-items: center; gap: var(--espaco-minimo); margin: 0; text-align: center; font-size: var(--fs-xs); }
 .rk-exibido figcaption, .rk-dado figcaption { overflow-wrap: anywhere; }
 .rk-dado svg { width: 3.5rem; height: 3.5rem; }
 .rk-dado-corpo { fill: color-mix(in srgb, var(--sepia) 25%, var(--papel)); stroke: var(--tinta); stroke-width: 1.2; stroke-linejoin: round; }
 .rk-dado-aresta { fill: none; stroke: var(--tinta); stroke-width: 0.7; opacity: 0.55; }
 .rk-dado-num { fill: var(--tinta); font: 400 7px var(--titulo); }
-.rk-herois { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.rk-herois { display: grid; gap: var(--espaco-minimo); margin: 0; padding: 0; list-style: none; }
 .rk-herois li { display: grid; }
 .rk-herois span, .rk-vd { color: var(--tinta-suave); font-size: var(--fs-sm); margin: 0; }
 
 /* ---------- Minha vitrine */
 .rk-vitrine-previa { position: sticky; top: 0; z-index: 1; padding-bottom: var(--espaco); background: var(--papel); border-bottom: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
 .rk-vitrine-previa .rk-banner { height: 3.5rem; }
-.rk-vitrine-previa .rk-perfil-topo { padding-bottom: 1.2rem; }
-.rk-vitrine-previa .rk-perfil-topo { padding-bottom: 1.6rem; }
+.rk-vitrine-previa .rk-perfil-topo { padding-bottom: var(--espaco-largo); }
 .rk-vitrine-previa .rk-perfil-topo .rk-avatar { width: 3.25rem; height: 3.25rem; }
 .rk-vitrine-previa .rk-banner-marca { width: 2.25rem; height: 2.25rem; }
 .rk-vitrine-previa .rk-banner-liga { width: 6rem; height: 6rem; }
@@ -379,8 +382,8 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-vitrine-bloco { border-bottom: 1px solid color-mix(in srgb, var(--filete) 45%, transparent); }
 .gravura .rk-vitrine-bloco > summary::before { content: none; display: none; }
 .gravura .rk-vitrine-bloco > summary {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.15rem 0.5rem; min-height: var(--toque);
-  padding: 0.5rem 0; list-style: none; cursor: pointer;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-minimo) var(--espaco-grupo); min-height: var(--toque);
+  padding: var(--espaco-grupo) 0; list-style: none; cursor: pointer;
 }
 .rk-vitrine-bloco > summary::-webkit-details-marker { display: none; }
 .rk-vitrine-bloco > summary::after { content: "▾"; grid-column: 2; grid-row: 1 / span 2; color: var(--tinta-suave); transition: transform 0.15s; }
@@ -391,7 +394,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-vitrine-bloco > :not(summary) { margin-bottom: var(--espaco); }
 .rk-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo); }
 .gravura .rk-opcao {
-  display: grid; gap: 0.15rem; align-content: center; min-height: var(--toque); margin: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--filete);
+  display: grid; gap: var(--espaco-minimo); align-content: center; min-height: var(--toque); margin: 0; padding: var(--espaco-compacto) var(--espaco-grupo); border: 1px solid var(--filete);
   border-radius: var(--raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
 }
 .gravura .rk-opcao[aria-pressed="true"] { border: 2px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 9%, var(--papel)); }
@@ -401,33 +404,33 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .gravura .rk-opcao-bloqueada { cursor: help; border-style: dashed; background: color-mix(in srgb, var(--tinta) 7%, var(--papel)); color: var(--tinta-suave); }
 .rk-opcao-bloqueada .rk-opcao-nome { filter: blur(0.6px); opacity: 0.7; }
 .rk-opcao-selo {
-  justify-self: start; padding: 0.05rem 0.45rem; border-radius: var(--raio); font-size: var(--fs-xs); line-height: 1.4; white-space: nowrap;
+  justify-self: start; padding: 0.05rem var(--espaco-grupo); border-radius: var(--raio); font-size: var(--fs-xs); line-height: 1.4; white-space: nowrap;
   background: color-mix(in srgb, var(--tinta) 10%, var(--papel)); color: var(--tinta);
 }
 /* Foto de perfil */
-.rk-foto { display: grid; gap: 0.6rem; }
-.rk-foto-topo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.4rem 0.9rem; }
+.rk-foto { display: grid; gap: var(--espaco-grupo); }
+.rk-foto-topo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-compacto) var(--espaco-amplo); }
 .rk-foto .rk-foto-atual { grid-row: span 2; width: 4.5rem; height: 4.5rem; }
 .rk-foto-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); }
 .rk-foto-acoes > * { flex: 1 1 7.5rem; }
 .rk-foto-dica { color: var(--tinta-suave); font-size: var(--fs-xs); line-height: 1.3; }
 .gravura .rk-foto-enviar {
-  display: grid; place-items: center; min-height: var(--toque); padding: 0.3rem 0.8rem; border-radius: var(--raio); cursor: pointer;
+  display: grid; place-items: center; min-height: var(--toque); padding: var(--espaco-minimo) var(--espaco); border-radius: var(--raio); cursor: pointer;
   border: 1px solid var(--carmim); background: var(--carmim); color: var(--carmim-tinta); font-weight: 700;
 }
 .rk-foto-enviar:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
 .gravura .rk-foto-acoes .botao-contorno { margin: 0; }
-.rk-foto-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: 0.4rem; }
-.gravura .rk-foto-opcao { display: grid; place-items: center; min-height: var(--toque); margin: 0; padding: 0.2rem; border: 2px solid transparent;
+.rk-foto-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: var(--espaco-compacto); }
+.gravura .rk-foto-opcao { display: grid; place-items: center; min-height: var(--toque); margin: 0; padding: var(--espaco-minimo); border: 2px solid transparent;
   border-radius: 50%; background: none; box-shadow: none; cursor: pointer; }
 .gravura .rk-foto-opcao[aria-pressed="true"] { border-color: var(--carmim); }
 .rk-foto-opcao .rk-avatar { width: 2.75rem; height: 2.75rem; }
-.rk-recorte { display: grid; gap: 0.6rem; justify-items: center; }
+.rk-recorte { display: grid; gap: var(--espaco-grupo); justify-items: center; }
 .rk-recorte-palco { position: relative; width: min(100%, 16rem); aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: var(--raio); overflow: hidden; }
 .rk-recorte-palco:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .rk-recorte-tela { display: block; width: 100%; height: 100%; }
 .rk-recorte-mascara { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / 55%); outline: 2px solid var(--fixo-osso); pointer-events: none; }
-.rk-recorte-rotulo { display: flex; align-items: center; gap: 0.6rem; width: min(100%, 16rem); font-size: var(--fs-sm); }
+.rk-recorte-rotulo { display: flex; align-items: center; gap: var(--espaco-grupo); width: min(100%, 16rem); font-size: var(--fs-sm); }
 .rk-recorte-rotulo input { flex: 1; }
 .rk-recorte-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-grupo); width: min(100%, 20rem); }
 .gravura .rk-recorte-botoes > * { margin: 0; }
@@ -438,24 +441,24 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .rk-vitrine-salvar { width: 100%; }
 
 /* ---------- pontos de entrada fora do painel (Duelos, hub, saguão) */
-.rk-pilula-hub { display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); }
+.rk-pilula-hub { display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: var(--toque); }
 
 /* ---------- computador: liga à esquerda, lista à direita; abas numa linha */
 @media (min-width: 64rem) {
   /* Temporada e ligas em cima, de ponta a ponta; embaixo, Minha posição (presa) à esquerda e a lista à direita. */
-  .rk { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); align-items: start; gap: 1.25rem 1.5rem; }
+  .rk { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); align-items: start; gap: 1.25rem var(--espaco-largo); }
   .rk-coluna-liga { display: contents; }
   .rk-temporada, .rk-ligas { grid-column: 1 / -1; }
   .rk-lado { grid-column: 1; grid-row: 3; position: sticky; top: 4rem; }
   .rk-area-lista { grid-column: 2; grid-row: 3; }
-  #lobby .rk-ligas .carrossel[data-grade] .carrossel-trilho { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.6rem; }
+  #lobby .rk-ligas .carrossel[data-grade] .carrossel-trilho { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--espaco-grupo); }
   #lobby .rk-ligas .carrossel[data-grade] .carrossel-item:last-child { grid-column: span 2; }
   #lobby .rk-ligas .carrossel[data-grade] .carrossel-item { align-items: stretch; }
   #lobby .rk-ligas .carrossel[data-grade] .rk-liga-carta { height: 100%; }
   /* Fileira de 7: cartões em pé, da mesma altura e baixos (emblema em cima, texto embaixo). */
-  .rk-ligas .rk-liga-carta { align-content: start; min-height: 0; max-height: none; padding: 0.6rem 0.5rem 0.6rem; }
-  .rk-ligas { margin-bottom: 0.5rem; }
-  .rk-ligas .rk-liga-cabeca { grid-template-columns: 1fr; justify-items: center; gap: 0.35rem; }
+  .rk-ligas .rk-liga-carta { align-content: start; min-height: 0; max-height: none; padding: var(--espaco-grupo); }
+  .rk-ligas { margin-bottom: var(--espaco-grupo); }
+  .rk-ligas .rk-liga-cabeca { grid-template-columns: 1fr; justify-items: center; gap: var(--espaco-compacto); }
   .rk-ligas .rk-liga-texto { text-align: center; justify-items: center; }
   .rk-ligas .rk-liga-texto .rk-pips { width: 100%; }
   .rk-ligas .rk-liga-carta h3 { font-size: var(--fs-md); }
@@ -467,7 +470,7 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   .rk-ligas .rk-liga-linha { font-size: var(--fs-xs); }
   .rk-abas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .rk-recortes { display: flex; flex-wrap: wrap; }
-  .gravura .rk-recortes .rk-pilula { padding-inline: 0.9rem; }
+  .gravura .rk-recortes .rk-pilula { padding-inline: var(--espaco-amplo); }
   .gravura .rk-linha-botao { grid-template-columns: 2.6rem 2.25rem minmax(0, 1fr) auto; }
   .rk-podio-retrato .rk-avatar { width: 4rem; height: 4rem; }
   .rk-podio-lugar[data-lugar="ouro"] .rk-podio-retrato .rk-avatar { width: 5rem; height: 5rem; }
