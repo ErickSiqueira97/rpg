@@ -113,7 +113,11 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   display: grid; place-items: center; width: 1.9rem; height: 1.9rem; min-height: 0; margin: 0; padding: 0; border-radius: 50%;
   border: 2px solid #cfa94a; background: radial-gradient(circle at 35% 30%, #cfa94a, #a8822a); color: #1b140d;
   font: 700 var(--fs-base)/1 var(--texto); letter-spacing: 0; box-shadow: 0 0 0.6rem color-mix(in srgb, #cfa94a 45%, transparent);
+  position: relative;
 }
+/* O círculo de 1,9rem é o desenho do arco (5 cadeiras por fileira num cartão de 220px); o toque, não: a área
+   que recebe o dedo cresce até --toque em volta dele, sem mexer no desenho. */
+.rk-assento-botao::after { content: ""; position: absolute; inset: calc((100% - var(--toque)) / 2); }
 
 /* Pips de Fragmento: grandes, dourados com brilho, "1/2" legível. Contraste firme nos dois temas. */
 .rk-pips { display: flex; align-items: center; gap: var(--espaco-grupo); }
