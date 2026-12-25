@@ -57,13 +57,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: O arquivo que lembra amanhã",
     place="Arquivo da Ordem do Limiar, em Véspera",
     objective=(
-        "Um Fio-Mestre foi roubado do Arquivo da Ordem do Limiar, em Véspera, por quem sabia onde ele estaria amanhã. "
-        "Descubra quem abriu o cofre e decida o destino da Clepsidra Andante."
+        "O cofre do Arquivo da Ordem do Limiar, em Véspera, amanheceu aberto e sem um Fio-Mestre. Quem entrou sabia onde o fio estaria amanhã e deixou na mesa um registro com essa data, assinado 'A.'. Ache essa pessoa. No mesmo dia chega a Clepsidra Andante: o Prior quer trancá-la, e a velha que a trouxe não pretende soltá-la."
     ),
     beats=(
-        "O protagonista volta a Véspera, onde a Cicatriz começou. O Arquivo da Ordem do Limiar amanheceu com o cofre aberto e um registro novo na mesa, com a data de amanhã, assinado 'A.'.",
+        "Véspera, onde a Cicatriz começou, recebe você de volta. O Arquivo da Ordem do Limiar amanheceu com o cofre aberto e um registro novo na mesa, com a data de amanhã, assinado 'A.'.",
         "Horácia Vau, velha, chega ao Arquivo numa carroça que pinga: a Clepsidra Andante, um relógio de água que leva quem está dentro para outras eras. Ela diz que esperou por isso a vida inteira.",
-        "O novo guarda do Arquivo, educado e prestativo, sabe de cor onde cada coisa estava (NPC com segredo). O Prior Cândido Esteio, que cuida do Arquivo da Ordem, quer a Clepsidra trancada.",
+        "O novo guarda do Arquivo, educado e prestativo, sabe de cor onde cada coisa estava, até o que ninguém mostrou a ele. Quando perguntam como, ele sorri e oferece mais ajuda. O Prior Cândido Esteio, que cuida do Arquivo da Ordem, quer a Clepsidra trancada.",
         "No cofre, o registro de amanhã lista seis eras de Véspera e seis Fios-Mestres, e risca o primeiro.",
         "O protagonista decide o destino da Clepsidra Andante: deixar com Horácia, entregar à Ordem do Limiar ou levá-la ele mesmo.",
     ),
@@ -137,12 +136,11 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: A Véspera da fundação",
     place="Véspera da fundação, trezentos anos atrás",
     objective=(
-        "A Clepsidra Andante leva você à fundação de Véspera, trezentos anos atrás. Descubra quem esconde o "
-        "segundo Fio-Mestre e decida o destino da pedra fundamental."
+        "A Clepsidra pinga para trás e deixa você em Véspera no dia da fundação, trezentos anos atrás, quando a cidade ainda é palha e pedra. Alguém ali guardou o segundo Fio-Mestre e não vai entregá-lo a um estranho. Ache o fio antes que a pedra fundamental seja assentada por cima dele."
     ),
     beats=(
         "A Clepsidra Andante pinga para trás e abre numa Véspera de palha e pedra, trezentos anos atrás, no dia em que a cidade foi fundada. Ninguém ali conhece a Ordem do Limiar.",
-        "Brás Ontem, escudeiro dos fundadores, vê a Clepsidra chegar e jura segredo em troca de ver o futuro. A fundadora da cidade esconde alguma coisa na pedra que vai assentar (NPC com segredo).",
+        "Brás Ontem, escudeiro dos fundadores, vê a Clepsidra chegar e jura segredo em troca de ver o futuro. A fundadora da cidade não deixa ninguém chegar perto da pedra que vai assentar e passa a mão nela quando acha que ninguém está olhando.",
         "Um servo de Anacronte já está na fundação, vestido de pedreiro, esperando a pedra ser assentada para arrancar o fio de dentro dela.",
         "No canteiro, a Sentinela do Primeiro Dia, um guardião de pedra viva que a fundadora acordou para proteger a cidade nascente, ataca quem toca na pedra. Pode ser enfrentada, acalmada pela fundadora ou contornada.",
         "O protagonista decide o destino da pedra fundamental: tirar o fio e levar, deixar a pedra como está, ou trocar o fio por uma cópia para enganar Anacronte.",
@@ -225,13 +223,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A Véspera que caiu",
     place="Véspera que caiu, no futuro que virou Cinzário",
     objective=(
-        "A Clepsidra Andante leva você ao futuro em que Véspera caiu e virou cinza. Descubra quem mandou "
-        "chamar você até ali e decida o destino de Nina Depois."
+        "Lá na frente, Véspera caiu e virou cinza, e alguém mandou chamar você até esse futuro. Uma catadora de cinza aparece na hora exata e conhece o caminho até o terceiro fio. Vá com ela, mas pergunte quem a mandou. Quando a Clepsidra estiver pronta para partir, Nina Depois vai esperar uma resposta sua."
     ),
     beats=(
         "A Clepsidra pinga para frente e abre numa Véspera de cinza, no futuro em que a cidade caiu e virou Cinzário. O mercado é um campo de vidro preto, e a torre da Ordem está de pé, vazia.",
-        "Nina Depois, catadora de cinza, encontra o protagonista na hora certa demais e sabe o caminho até o terceiro fio, o Fio do Fim (NPC com segredo).",
-        "No alto da torre, os arquivos da Ordem foram todos assinados com a mesma letra, a de 'A.', e o último registro tem o nome do protagonista como 'o que chegou tarde'.",
+        "Nina Depois, catadora de cinza, encontra você na hora certa demais e sabe o caminho até o terceiro fio, o Fio do Fim. Se alguém pergunta como ela sabia onde esperar, ela fala de outra coisa.",
+        "No alto da torre, os arquivos da Ordem foram todos assinados com a mesma letra, a de 'A.', e o último registro traz o nome do herói como 'o que chegou tarde'.",
         "Na escada da torre, o Coletor de Fios, servo de Anacronte com mãos de agulha, já segura o Fio do Fim e quer cortar a Clepsidra. Pode ser enfrentado, enganado com um fio falso ou convencido por Nina.",
         "O protagonista decide o destino de Nina Depois: levá-la junto na Clepsidra, deixá-la na Véspera que caiu, ou entregá-la à Ordem do Limiar como espiã.",
     ),
@@ -315,13 +312,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A torre do relógio partido",
     place="Torre do Relógio Partido, entre as eras de Véspera",
     objective=(
-        "Anacronte juntou quase todos os Fios-Mestres, e o último está numa torre que existe em todas as eras ao mesmo "
-        "tempo. Descubra o preço da última viagem e decida o destino do último Fio-Mestre."
+        "Anacronte já tem quase todos os Fios-Mestres. O último está no topo da Torre do Relógio Partido, que existe em todas as eras ao mesmo tempo: cada andar é uma época, e subir é atravessar trezentos anos de escada. Antes de pôr a mão nesse fio, entenda quanto vai custar a última viagem da Clepsidra."
     ),
     beats=(
         "A Torre do Relógio Partido existe em todas as eras de Véspera ao mesmo tempo: cada andar é uma época. Subir é atravessar trezentos anos de escada.",
-        "Os registros da torre mostram que Anacronte já tem cinco Fios. Horácia sabe uma coisa sobre a Clepsidra que não contou a ninguém (NPC com segredo).",
-        "Em cada andar, uma Véspera diferente: a de palha, a de pedra, a de hoje, a de cinza. Em todas, alguém olha para o protagonista como se já o conhecesse.",
+        "Os registros da torre mostram que Anacronte já tem cinco Fios. Horácia lê a mesma página e fica quieta. Ela guarda sobre a Clepsidra uma coisa que nunca contou e desvia o olhar sempre que alguém fala da última viagem.",
+        "Em cada andar, uma Véspera diferente: a de palha, a de pedra, a de hoje, a de cinza. Em todas, alguém cumprimenta você pelo nome, como se vocês já se conhecessem.",
         "No último andar, a Mão de Anacronte, um cavaleiro sem rosto feito das armaduras de todas as eras, guarda o sexto fio, o Fio da Escolha. Pode ser enfrentado, enganado pelas eras ou convencido a escolher.",
         "O protagonista decide o destino do último Fio-Mestre: esconder numa era que só ele conhece, carregar consigo, ou destruí-lo, mesmo sem saber o que acontece com a escolha.",
     ),
@@ -406,13 +402,12 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: O dia em que tudo parou",
     place="Véspera parada, no dia de hoje",
     objective=(
-        "Com cinco Fios, Anacronte parou o tempo de Véspera: metade das pessoas ficou parada no meio de um passo. "
-        "Descubra como desfazer a parada e decida o destino do sacrifício."
+        "Com cinco Fios nas mãos, Anacronte parou Véspera. Metade da cidade congelou no meio de um passo, de uma frase, de um gole, e o som do sino da Ordem ficou suspenso no ar. Os viajantes das eras se juntam na praça atrás de um jeito de soltar a cidade. Esse jeito existe, e cobra alguém."
     ),
     beats=(
         "Véspera está parada. Metade das pessoas congelou no meio de um passo, de uma frase, de um gole. A outra metade anda entre elas sem saber o que fazer. O sino da Ordem bateu e o som ficou no ar.",
-        "Os viajantes das eras se juntam na praça. Brás Ontem sabe de uma saída que ninguém quer ouvir (NPC com segredo).",
-        "Pelas ruas paradas anda alguém com o rosto do protagonista, mais velho e mais cansado: o protagonista de uma linha em que ele aceitou servir a Anacronte.",
+        "Os viajantes das eras se juntam na praça. Brás Ontem conhece uma saída que ninguém quer ouvir e só fala dela quando todo mundo já desistiu das outras.",
+        "Pelas ruas paradas anda alguém com o rosto do herói, mais velho e mais cansado: o mesmo herói, vindo de uma linha do tempo em que a escolha foi servir a Anacronte.",
         "Na praça do sino, o Eco do Protagonista, essa outra versão dele, bloqueia o caminho até a Clepsidra. Pode ser enfrentado, convencido do que ele mesmo perdeu ou contornado pela gente parada.",
         "O protagonista decide o destino do sacrifício: deixar Horácia fazer a última viagem sozinha, aceitar que Brás se apague da era dele, ou recusar qualquer sacrifício e procurar outro jeito.",
     ),
@@ -496,12 +491,11 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: Anacronte",
     place="Arquivo do Último Dia, no fim do tempo de Véspera",
     objective=(
-        "A última viagem da Clepsidra leva ao Arquivo do Último Dia, onde Anacronte reescreve a Costura com os Fios-Mestres. "
-        "Chegue a ele e decida o destino dos Fios-Mestres."
+        "A Clepsidra Andante tem uma última gota, e ela leva ao Arquivo do Último Dia, a biblioteca no fim do tempo onde Anacronte reescreve a Costura. Atravesse as estantes que flutuam sobre o nada e chegue à mesa dele. Os Fios-Mestres estão ali, entre os dedos dele, e ainda podem mudar de mãos."
     ),
     beats=(
         "A Clepsidra Andante pinga a última gota e abre no Arquivo do Último Dia: uma biblioteca sem paredes, no fim do tempo, onde as estantes flutuam sobre o nada e cada livro é um mundo que acabou.",
-        "Tudo o que o protagonista fez volta aqui: os fios que tirou, as pessoas que levou e quem se sacrificou. Os viajantes das eras chegam com ele, se ainda existem.",
+        "Tudo o que você fez volta aqui: os fios que tirou, as pessoas que levou e quem se sacrificou. Os viajantes das eras chegam junto, se ainda existem.",
         "Anacronte está no centro, sentado a uma mesa de arquivista, com os Fios-Mestres entre os dedos. Ele tira o capuz e tem o rosto de Tácito Rubrica, velho como o tempo. Pode ser enfrentado, convencido a deixar o fim acontecer ou contido, e fica mais forte a cada fio que juntou.",
         "Anacronte diz que não fez a Costura: só tentou desfazê-la. A vitória cobra um preço de qualquer jeito: com os Fios devolvidos, a Costura fica aberta; com eles nas mãos dele, o Multiverso é reescrito.",
         "Ao encerrar o ato, narre a cena final: Anacronte, vencido ou não, entrega ao protagonista a última página do arquivo, em branco, com uma única linha: 'A Costura foi feita por três. Eu só cheguei tarde. Vá ao Avesso.'",
