@@ -224,6 +224,8 @@ class RodadaDaMesa:
             raise GrupoErro(409, "estado", f"A {self._que(grupo)} já começou.")
         self._barrar_comeco_no_teto(user.id)
         aceitos = [m for m in self._membros(grupo_id) if m["state"] == "aceito"]
+        if all(m["user_id"] != user.id for m in aceitos):  # cartão 147: sem o anfitrião dentro, a partida não começa
+            raise GrupoErro(409, "anfitriao_fora", f"Entre na mesa com o seu herói antes de começar a {self._que(grupo)}.")
         campanha = self._campanha(grupo)
         if len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
             raise GrupoErro(400, "poucos", f"Precisa de pelo menos {max(MIN_JOGADORES, campanha.minimo)} jogadores que aceitaram.")

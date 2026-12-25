@@ -200,6 +200,7 @@ class GrupoService(ConvitesDaMesa, RodadaDaMesa, NarracaoDaMesa, VotacaoDaMesa, 
     def _expirar(self, grupo_id: str) -> None:
         limite = self.now() - CONVITE_SEGUNDOS
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado' AND invited_at < ?",
-                            (grupo_id, limite))
+            # O próprio convite de quem abriu a sala não vence: a sala fecha antes, por inatividade (cartão 147).
+            self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado' AND invited_at < ? "
+                            "AND user_id != (SELECT host_user_id FROM grupos WHERE id = ?)", (grupo_id, limite, grupo_id))
 

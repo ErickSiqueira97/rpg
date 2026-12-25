@@ -100,7 +100,9 @@ class TelaDaMesa:
         if eu_membro["state"] == "convidado" and not eu_membro["visto_at"]:
             with self.store._lock, self.db:  # abriu a sala: no saguão deixa de ser "Convite pendente"
                 self.db.execute("UPDATE grupo_membros SET visto_at = ? WHERE grupo_id = ? AND user_id = ?", (self.now(), grupo_id, user.id))
-        if grupo["state"] == "lobby" and eu_membro["state"] == "aceito" and self.now() - int(grupo["updated_at"]) >= SALA_TOQUE_SEGUNDOS:
+        # Quem abriu a sala a mantém aberta enquanto olha, mesmo antes de aceitar o próprio convite (cartão 147).
+        sentado = eu_membro["state"] == "aceito" or grupo["host_user_id"] == user.id
+        if grupo["state"] == "lobby" and sentado and self.now() - int(grupo["updated_at"]) >= SALA_TOQUE_SEGUNDOS:
             self._tocar(grupo_id)  # alguém está na sala: ela não fecha por inatividade
         if self._anfitriao_passou(user, grupo, json.loads(grupo["dados_json"] or "{}")):
             self._limpar_anfitriao_passou(grupo_id)  # abriu a mesa: lê na crônica quem saiu, o saguão não avisa de novo
@@ -681,7 +683,8 @@ class TelaDaMesa:
         self._fechar_paradas()
         return int(self._rows(
             """SELECT COUNT(*) FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
-               WHERE m.user_id = ? AND m.state = 'convidado' AND g.state = 'lobby' AND m.invited_at >= ?""",
+               WHERE m.user_id = ? AND m.state = 'convidado' AND g.state = 'lobby' AND m.invited_at >= ?
+                 AND g.host_user_id != m.user_id""",
             (user_id, self.now() - CONVITE_SEGUNDOS))[0][0])
 
     def em_andamento(self, user_id: str) -> dict | None:
