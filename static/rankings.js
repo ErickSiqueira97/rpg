@@ -471,17 +471,48 @@ function ancora(dados) {
   return caixa;
 }
 
-function vigiarMinhaLinha(raiz, caixaAncora, dados) {
+// Barras presas que cobrem a lista: a de abas do lobby (embaixo, no celular) e a do topo, quando fixas.
+const BARRAS_PRESAS = ["#lobby .lobby-nav", "body > .barra-superior", "[data-barra-fixa-baixo]"];
+
+// A faixa onde o jogador enxerga a lista é a janela menos essas barras. Devolve o rootMargin do observador
+// (negativo em cima e embaixo). `barras` são retângulos (top, bottom) das barras presas visíveis.
+export function margemDaFaixa(alturaJanela, barras) {
+  let topo = 0;
+  let baixo = 0;
+  (barras || []).forEach((r) => {
+    if (!r || r.bottom <= r.top) return;
+    if (r.top <= 0 && r.bottom > 0) topo = Math.max(topo, r.bottom);
+    else if (r.bottom >= alturaJanela - 2 && r.top < alturaJanela) baixo = Math.max(baixo, alturaJanela - r.top);
+  });
+  const px = (n) => (n > 0 ? "-" + Math.ceil(n) + "px" : "0px");
+  return px(topo) + " 0px " + px(baixo) + " 0px";
+}
+
+function barrasPresas() {
+  if (typeof getComputedStyle !== "function") return [];
+  return BARRAS_PRESAS.flatMap((sel) => Array.from(document.querySelectorAll(sel)))
+    .filter((b) => !b.hidden && b.getClientRects().length && /fixed|sticky/.test(getComputedStyle(b).position))
+    .map((b) => b.getBoundingClientRect());
+}
+
+// Cartão 168 (auditoria 141-A10): a linha do jogador aparece UMA vez. A âncora no pé ("Sua linha") só existe
+// enquanto a linha de verdade não está à vista NEM um pouco, medida na faixa que o jogador enxerga. Antes o
+// observador usava a janela inteira com limiar de 0,6: saindo por cima, com 31% da linha ainda à vista, a
+// âncora já aparecia (a linha duas vezes); entrando por baixo, atrás da barra de abas, a âncora sumia com a
+// linha ainda coberta (nenhuma vez).
+export function vigiarMinhaLinha(raiz, caixaAncora, dados) {
   if (estado.observador) estado.observador.disconnect();
+  estado.observador = null;
   if (!dados.eu || dados.euForaDoTopo || typeof IntersectionObserver !== "function") return;
   const minha = raiz.querySelector(".rk-podio-voce, .rk-lista:not(.rk-lista-ancora) .rk-linha-voce");
   if (!minha) return;
-  // Minha linha está no topo 100, mas fora da tela: a âncora no pé da lista mostra onde estou. Começa escondida
-  // e só aparece quando o observador diz que a linha de verdade não está à vista.
+  // Minha linha está no topo 100, mas pode estar fora da tela: começa escondida e o observador decide.
   caixaAncora.hidden = true;
+  const altura = (typeof window !== "undefined" && window.innerHeight) || 0;
+  estado.margem = margemDaFaixa(altura, barrasPresas());
   estado.observador = new IntersectionObserver((entradas) => {
     entradas.forEach((e) => { caixaAncora.hidden = e.isIntersecting; });
-  }, { threshold: 0.6 });
+  }, { threshold: 0, rootMargin: estado.margem });
   estado.observador.observe(minha);
 }
 
@@ -501,6 +532,15 @@ async function desenharLista() {
     const caixaAncora = ancora(dados);
     area.replaceChildren(abas(), recortes(estado.info), cab, lista(dados, caixaAncora));
     vigiarMinhaLinha(raiz, caixaAncora, dados);
+    // Girar o celular ou mudar de largura muda as barras presas: a faixa da âncora é medida de novo.
+    // (No celular o resize também vem da barra do navegador ao rolar: só refaz se a faixa mudou.)
+    estado.revigiar = () => {
+      if (margemDaFaixa(window.innerHeight || 0, barrasPresas()) !== estado.margem) vigiarMinhaLinha(raiz, caixaAncora, dados);
+    };
+    if (!estado.ouveTamanho) {
+      estado.ouveTamanho = true;
+      window.addEventListener("resize", () => estado.revigiar && estado.revigiar());
+    }
   } finally {
     area.removeAttribute("aria-busy");
   }
