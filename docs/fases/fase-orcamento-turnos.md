@@ -49,3 +49,11 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
   - `ruff check app`: verde. `scripts/catraca.py`: exit 0 (avisa 1 item melhorado; `--gravar` não rodado, fica com a mesa).
   - Nenhuma trava de tempo de parede falhou; nenhum teste alterado nesta parte além do novo `test_orcamento_valvula3.py`.
 - Ressalva: o `turnosDevolvidos` sai no evento `done`, mas o front ainda não mostra aviso de devolução (fica para a válvula 4, avisos). Suíte completa é do CI.
+
+## Checkpoint — Parte 4: válvula 2 (25/12, conta 2, branch `caju/orcamento-p4-valvula2`, empilhada na parte 3)
+
+- [ ] Abertura de ato no grupo não cobra (achado: já não cobra desde a Fase 1d — `81e992ea`, 18/12 — o cabeçalho de `app/limite_ia.py` estava desatualizado; vira teste-trava + cabeçalho corrigido).
+- [ ] Abertura solo não cobra (`app/narrator.py`, `_turno`: a abertura passava por `_cobrar_turno` → `consume_turn`); no teto segue recusada com o evento `cota`.
+- [ ] Testes-trava: erro do narrador, reserva, repetida no teto, entrar/sair da sala, abertura de ato e abertura solo → saldo intacto.
+- [ ] Cabeçalho de `app/limite_ia.py`: regra nova da abertura + votação não passa pela cobrança.
+- [ ] Gates: pytest focado, ruff, catraca.
