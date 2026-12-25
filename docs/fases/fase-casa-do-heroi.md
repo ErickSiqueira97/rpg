@@ -16,14 +16,23 @@ Branch `caju/cartao120-casa-heroi`, cadeira Sasa. Fonte de desenho: `missao33-as
 - Troféus: só o já conquistado no Bestiário e na Torre.
 - Sem Respeito, sem ponto de ranking, sem Diamante, sem efeito na ficha (prestígio puro).
 
-## Arquivos (plano)
+## Arquivos (entregue)
 
-- `app/casa.py` — regras puras (camadas, cômodos, vagas, teto) e a persistência (tabela `casa_heroi`, migração
-  versionada `casa_v1` aplicada na instalação da rota, sem editar `app/db.py`).
-- `app/rotas_casa.py` — rotas `/api/casa/...`; registro de uma linha em `app/factory.py`.
-- `static/casa.js` + `static/casa.css` — a tela (carregada sob demanda a partir do botão Casa no hub).
-- `static/index.html` — só a tag do script (uma linha).
-- `tests/test_casa_heroi.py` — testes focados.
+Criados:
+- `app/casa.py` — regras puras (camadas, cômodos, vagas, teto) e persistência (tabela `casa_heroi`, migração
+  versionada `casa_v1` no `schema_migrations`, aplicada quando a rota é instalada; `app/db.py` intocado).
+- `app/rotas_casa.py` — `GET /api/casa/{id}`, `POST /api/casa/{id}/melhorar` (`alvo`, `comodo`, `de`),
+  `POST /api/casa/{id}/visita` (`aberta`), `POST /api/casa/{id}/jardim` (`besta`, `acao`),
+  `GET /api/casa/visita/{id}` (só leitura).
+- `static/casa-entrada.js` — 276 B (gzip) na primeira tela: liga o botão e carrega a tela no primeiro uso.
+- `static/casa.js` + `static/casa.css` — a tela (sob demanda, fora da primeira tela).
+- `tests/test_casa_heroi.py` — 11 testes focados.
+
+Editados (mínimo):
+- `app/factory.py` — 2 linhas (import + `rotas_casa.instalar`).
+- `static/index.html` — 2 linhas (botão Casa na barra do hub + tag do `casa-entrada.js`).
+- `static/gravura.css` — 2 linhas: abaixo de 24rem, Casa e Ficha só com ícone (ver divergência 9).
+- `static/perfis.js` — 1 linha: a porta "Visitar …" no perfil público do herói quando a casa está aberta.
 
 ## Divergências e decisões (nomeadas)
 
@@ -44,6 +53,16 @@ Branch `caju/cartao120-casa-heroi`, cadeira Sasa. Fonte de desenho: `missao33-as
 7. A "Casa" antiga da loja (100 Runas, o baú) continua como está: é item da mochila, não a Casa do Herói.
 8. A branch nasceu 260 commits atrás do `origin/main`; avançada (fast-forward) antes de codar, porque o
    `docs/padrao-anti-ia.md` e a Torre só existem lá.
+9. **Barra do hub em 360.** Com 4 itens (Inventário, Técnicas, Casa, Ficha), "Inventário" cortava em 360 px.
+   Abaixo de 24rem, Casa e Ficha ficam só com o ícone (44 px de toque, `aria-label` já existente) e as abas
+   levam a largura. Em 412 e no desktop seguem os 4 rótulos. O layout da barra mora no `ux.css` (frente Anime.js):
+   a regra nova ficou no `gravura.css`, com especificidade acima da do `ux.css`, sem tocar nele.
+10. **Anti-clique-duplo em duas camadas:** chave fixa por degrau na carteira (o mesmo degrau nunca cobra duas
+    vezes) e `de` (o degrau que a tela mostrava): o 2º clique encontra a casa já mudada e recebe 409, em vez de
+    comprar o degrau seguinte.
+11. **Galeria:** o título vem do perfil do dono (o mesmo de `/api/perfil`); sem título, o quadro diz que espera
+    um. Retrato fica no payload (`galeria.retrato`) para a arte futura.
+12. O item não existe no `docs/mapa-do-que-falta.md`, então não há `[x]` para marcar.
 
 ## Checkpoint
 
@@ -51,6 +70,23 @@ Branch `caju/cartao120-casa-heroi`, cadeira Sasa. Fonte de desenho: `missao33-as
 - [x] Regras + persistência (`app/casa.py`), com degrau esperado (`de`) contra clique duplo.
 - [x] Rotas (`app/rotas_casa.py`) + registro de 2 linhas em `app/factory.py`.
 - [x] Testes focados (`tests/test_casa_heroi.py`, 11 verdes).
-- [ ] Tela.
-- [ ] Gates (pytest focado + vizinhança, ruff, catraca).
-- [ ] Resumo final.
+- [x] Tela (fachada, trilha das 4 camadas, melhoria única com confirmação, cômodos como lugares, Jardim,
+      visita) — provada em 360×640, 412×892 e 1366×768 no servidor falso (porta 8790, banco próprio).
+- [x] Gates verdes (ver abaixo).
+- [x] Resumo final.
+
+## Gates (25/12/2026)
+
+- `pytest tests/test_casa_heroi.py` — 11 passed.
+- Vizinhança: `test_casa_heroi, test_peso_do_front, test_csp_estilo, test_design_d1, test_design_d2,
+  test_design_d3, test_novato_fluxo_2, test_ux5_redundancias, test_saldo_moeda, test_saguao, test_cidade,
+  test_economia, test_bestiario, test_loja, test_paleta_fixa` — **126 passed**.
+- `ruff check` nos arquivos Python tocados — limpo.
+- `python scripts/catraca.py` — limpo (o "1 item melhorou" vem da main; não gravei para não mexer no
+  `docs/catraca.json` compartilhado).
+- Stylelint de tokens (`scripts/anti-ia/stylelint-tokens.config.cjs`): `casa.css` zero; `gravura.css` só com o
+  erro que já existia (`fill: #4a4238` da `.banner-nevoa`, pendência nomeada da frente anti-spoiler).
+- Primeira tela: **239,97 KB de 240** (sobrava ~0,4 KB; a casa usou ~0,4). Folga quase zero para a próxima frente.
+- Capturas (fora do repo): `tmp-cartao120/provas/` — `casa-dono-*`, `casa-dono-fim-*`, `casa-visita-*`,
+  `hub-*` nas 3 telas. Sem rolagem horizontal, sem erro de JS, sem caixa dentro de caixa, diálogo simétrico.
+- Não roda localmente: PostgreSQL (a migração segue o mesmo caminho da `torre_v1`); fica com o CI.
