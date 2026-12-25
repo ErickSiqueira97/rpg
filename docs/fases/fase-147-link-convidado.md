@@ -38,9 +38,9 @@ Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
 ## Checkpoint (fonte da verdade)
 
 - [x] 1. Leitura do brief, do Padrão Anti-IA, do relatório da parte 1 e das âncoras; documento da fase.
-- [ ] 2. Servidor: token por pessoa + quem vê o link no saguão.
-- [ ] 3. Servidor: `entrar_link` (dono do token, quem saiu, bloqueio contra todos) + textos.
-- [ ] 4. Servidor: rota `novo-link` + `resolver_mesa` com token pessoal.
+- [x] 2. Servidor: token por pessoa + quem vê o link no saguão (`b726203e`, junto da entrada do passo 3).
+- [x] 3. Servidor: `entrar_link` (dono do token, quem saiu, bloqueio contra todos) em `b726203e` + textos em `8019c85d`.
+- [x] 4. Servidor: rota `novo-link` + `resolver_mesa` com token pessoal (`f38203ca`).
 - [ ] 5. Tela: link de qualquer pronto + "Sala cheia" + "Gerar novo link".
 - [ ] 6. `DECISOES.md`, itens 5 e 7.
 - [ ] 7. Testes novos (`tests/test_link_convidado.py`) + ajustes dos existentes pela regra nova.
