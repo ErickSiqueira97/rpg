@@ -55,7 +55,9 @@ function d20(aparencia) {
   svg.append(t);
   return svg;
 }
-function miniatura(encaixeId, visual) {
+// rotulos (só tabuleiro): { nome, selo }. Cartão 141 (e): o nome vai DENTRO da mesa, centralizado, sem fileira
+// própria; na folha, o selo (preço ou "Em uso") também. A caixa é aria-hidden: quem lê ouve o rótulo do botão/folha.
+function miniatura(encaixeId, visual, rotulos) {
   const caixa = no("div", "loja-miniatura");
   caixa.setAttribute("aria-hidden", "true");
   if (encaixeId === "aparencia") {
@@ -63,7 +65,9 @@ function miniatura(encaixeId, visual) {
   } else if (encaixeId === "tabuleiro") {
     const mesa = no("div", "mesa-dados loja-miniatura-mesa");
     mesa.dataset.tabuleiro = visual || "padrao";
+    if (rotulos && rotulos.selo) mesa.append(no("span", "loja-cartao-selo", rotulos.selo));
     mesa.append(d20(APARENCIAS.padrao));
+    if (rotulos && rotulos.nome) mesa.append(no("span", "loja-cartao-nome loja-mesa-nome", rotulos.nome));
     caixa.append(mesa);
   } else if (SEM_DADOS.includes(encaixeId) && window.rpgCosmeticos) {
     caixa.append(window.rpgCosmeticos.previa(encaixeId, visual));
@@ -246,12 +250,16 @@ function botoesDe(op, encaixe, dados, ctx, caixaPrevia) {
 function cartao(op, encaixe, dados, ctx) {
   const item = no("li", "loja-cartao");
   item.dataset.emUso = op.emUso ? "true" : "false";
+  item.dataset.encaixe = encaixe.id;
   const selo = op.gratis ? "Grátis" : op.possui ? "Na coleção" : `${op.preco} Diamantes`;
+  // Tabuleiro (cartão 141, e): a mesa é o cartão inteiro e o nome mora nela; os outros visuais seguem com o nome embaixo.
+  const naMesa = encaixe.id === "tabuleiro";
   const abrir = no("button", "loja-cartao-abrir");
   abrir.type = "button";
   abrir.setAttribute("aria-haspopup", "dialog");
   abrir.setAttribute("aria-label", `${op.nome}, ${op.emUso ? "em uso" : selo}: ver detalhes`);
-  abrir.append(miniatura(encaixe.id, op.visual), no("span", "loja-cartao-nome", op.nome));
+  abrir.append(miniatura(encaixe.id, op.visual, naMesa ? { nome: op.nome } : null));
+  if (!naMesa) abrir.append(no("span", "loja-cartao-nome", op.nome));
   item.append(no("span", "loja-cartao-selo", selo), abrir);
   const kb = pesoExtra(encaixe.id, op.visual);
   // Na grade, os botões ficam fora da vista (a ação é na folha); continuam no cartão para quem lê a lista.
@@ -264,7 +272,19 @@ function cartao(op, encaixe, dados, ctx) {
     // "Só visual" já está no topo da aba: aqui fica só o peso, quando há download extra.
     if (kb) corpo.push(no("p", "loja-cartao-peso", `+${kb} KB ao usar`));
     corpo.push(caixa, botoesDe(op, encaixe, dados, ctx, caixa));
-    window.rpgFolha.abrir({ titulo: op.nome, subtitulo: op.emUso ? "Em uso" : selo, corpo, classe: "folha-loja", aoFechar: fecharPrevia });
+    const sub = op.emUso ? "Em uso" : selo;
+    if (naMesa) {
+      // Tabuleiro (cartão 141, e): a folha abre com a prévia da mesa no topo, de borda a borda, com o nome e o selo
+      // dentro dela; o cabeçalho de texto sai da vista (o h2 segue rotulando a folha). "Rolar para testar" troca a
+      // prévia parada pela rolagem de exemplo no mesmo lugar.
+      const tampo = miniatura("tabuleiro", op.visual, { nome: op.nome, selo: sub });
+      tampo.classList.add("loja-folha-mesa");
+      caixa.append(tampo);
+      caixa.hidden = false;
+      corpo.splice(corpo.indexOf(caixa), 1);
+      corpo.unshift(caixa);
+    }
+    window.rpgFolha.abrir({ titulo: op.nome, subtitulo: sub, corpo, classe: "folha-loja" + (naMesa ? " folha-tabuleiro" : ""), aoFechar: fecharPrevia });
   });
   return item;
 }
