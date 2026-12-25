@@ -13,10 +13,11 @@ de toda violação que for troca direta de token ou cor. Sem redesenho, sem HTML
 ## Checkpoint (fonte da verdade)
 
 - [x] Brief, Regra e relatório parcial lidos.
-- [ ] Parte A — reverificar os desvios do relatório parcial no código de hoje.
-- [ ] Parte A — varrer todos os CSS e JS/HTML que pintam cor; classificar cada uso.
-- [ ] Prints "antes" (360, 412, 1366; carmim e Violeta).
-- [ ] Parte B — correções por troca direta (um commit por tela/arquivo).
+- [x] Parte A — reverificar os desvios do relatório parcial no código de hoje.
+- [x] Parte A — varrer todos os CSS e JS/HTML que pintam cor; classificar cada uso.
+- [x] Parte B — correções por troca direta: Rankings (`720cfb44`→`rankings`), Árvore, Amigos/Diamantes/Loja,
+  gravura.css, ux.css, telas menores, Vida/XP/PE (7 commits; ver `git log 2e2c05d6..`).
+- [ ] Prints "antes" (360, 412, 1366 na tinta padrão: em andamento; variantes Violeta/escuro/Clássico: a rodar).
 - [ ] Prints "depois" e lado a lado.
 - [ ] Verificação: peso da primeira tela, testes focados, stylelint por arquivo, ruff, catraca.
 - [ ] Relatório `dourado-telas-resultado.md`.
