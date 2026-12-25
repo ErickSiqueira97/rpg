@@ -170,5 +170,15 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
   `animar.js` v1 → v2, `recompensa.js` v4 → v5, `recompensa.css` v4 → v5, `hud-missao.css` v2 → v3. Os dois testes que
   fixam a URL do `recompensa.js` (`test_fase2_frente_c`, `test_xp_teto_recompensa`) acompanham a versão, como no #455.
   Testes: os 4 do núcleo **17 passed**; node **19/19**.
-- [ ] Item 2b, vitória na ranqueada (seção abaixo).
+- [ ] Item 2b, vitória na ranqueada (seção "Item 2b" acima):
+  - [x] Desenho e divergências 9–12 (commit `a18bd1c4`).
+  - [x] Código: `pos-partida.js` (`desenhar`, `animarVitoria`, `contagem`), `pos-partida.css` (só a entrada do
+    diálogo), `window.rpgPrepararAnimacao` no `app.js`; versões `pos-partida.js` v7, `pos-partida.css` v5,
+    `rankings-entrada.js` v12 (commit `7a764304`).
+  - [x] Testes: `tests/js/pos-partida-animacao.test.mjs` (10) e `pos-partida-barra.test.mjs` com 2 dos 3 casos no
+    sentido novo (divergências 10 e 11) (commit `45a7c778`). `node --test tests/js/*.test.mjs`: **389/389**. pytest
+    da liga e vizinhos (`test_fase1d_rank_liga`, `test_liga_duelo`, `test_raio_unico`, `test_peso_do_front`,
+    `test_animar_vendor`, `test_paleta_fixa`): **24 passed**.
+  - [ ] stylelint + trava, peso, catraca.
+  - [ ] Prova do movimento da ranqueada nas 3 telas (`animejs-onda1-provas/movimento-ranqueada/`).
 - [ ] Relatório (`animejs-onda1-resultado.md`).
