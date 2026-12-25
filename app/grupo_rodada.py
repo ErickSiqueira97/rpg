@@ -231,7 +231,8 @@ class RodadaDaMesa:
             raise GrupoErro(400, "poucos", f"Precisa de pelo menos {max(MIN_JOGADORES, campanha.minimo)} jogadores que aceitaram.")
         fichas = {m["user_id"]: self._personagem(m["user_id"], m["character_id"]) for m in aceitos}
         ordem = [m["user_id"] for m in aceitos]
-        dados = {"rodadaInicioAto": 1, "escolhas": {}, "invocados": 0}
+        # Os links de cada pronto seguem com a mesa em jogo: o !narrar do Discord aceita qualquer um (cartão 147, parte 2).
+        dados = {"rodadaInicioAto": 1, "escolhas": {}, "invocados": 0, "links": self._dados(grupo).get("links") or {}}
         if any(a.ecos for a in campanha.atos):
             dados["ecos"] = self._preparar_ecos(fichas, ordem)
         mundo = self._montar_ato(campanha, 0, fichas, ordem, dados)
