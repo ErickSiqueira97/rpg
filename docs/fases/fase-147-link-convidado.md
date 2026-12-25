@@ -41,8 +41,8 @@ Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
 - [x] 2. Servidor: token por pessoa + quem vê o link no saguão (`b726203e`, junto da entrada do passo 3).
 - [x] 3. Servidor: `entrar_link` (dono do token, quem saiu, bloqueio contra todos) em `b726203e` + textos em `8019c85d`.
 - [x] 4. Servidor: rota `novo-link` + `resolver_mesa` com token pessoal (`f38203ca`).
-- [ ] 5. Tela: link de qualquer pronto + "Sala cheia" + "Gerar novo link".
-- [ ] 6. `DECISOES.md`, itens 5 e 7.
+- [x] 5. Tela: link de qualquer pronto + "Sala cheia" + "Gerar novo link" (`83c201e6`; peso 244.546 → 244.781 B, stylelint de `ux.css` 135 → 135).
+- [x] 6. `DECISOES.md`, itens 5 e 7.
 - [ ] 7. Testes novos (`tests/test_link_convidado.py`) + ajustes dos existentes pela regra nova.
 - [ ] 8. Verificação da casa (focados + vizinhança, JS, ruff, catraca, peso, checador de tela) e prova nas 3 telas.
 - [ ] 9. Relatório `147-link-convidado-resultado.md`.
