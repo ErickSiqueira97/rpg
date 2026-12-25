@@ -3,9 +3,9 @@
 dialog.creditos .creditos-pagina { padding: 0.25rem 0 1rem; text-align: center; }
 dialog.creditos .creditos-bloco + .creditos-bloco { margin-top: 1.75rem; }
 dialog.creditos .creditos-bloco > h3 { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); color: var(--tinta); }
-dialog.creditos .creditos-fio { display: flex; align-items: center; gap: 0.6rem; max-width: 14rem; margin: 0.6rem auto 0.7rem; }
+dialog.creditos .creditos-fio { display: flex; align-items: center; gap: var(--espaco-grupo); max-width: 14rem; margin: var(--espaco-grupo) auto var(--espaco); }
 dialog.creditos .creditos-fio::before, dialog.creditos .creditos-fio::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--filete)); }
 dialog.creditos .creditos-fio::after { transform: scaleX(-1); }
 dialog.creditos .creditos-fio > span { width: 0.45rem; height: 0.45rem; background: var(--filete); transform: rotate(45deg); }
 dialog.creditos .creditos-nomes { margin: 0; padding: 0; list-style: none; }
-dialog.creditos .creditos-nomes > li { margin: 0; padding: 0.22rem 0; font: 400 var(--fs-lg)/1.35 var(--texto); color: var(--tinta); overflow-wrap: anywhere; }
+dialog.creditos .creditos-nomes > li { margin: 0; padding: var(--espaco-minimo) 0; font: 400 var(--fs-lg)/1.35 var(--texto); color: var(--tinta); overflow-wrap: anywhere; }
