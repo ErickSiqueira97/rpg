@@ -4,6 +4,7 @@
 //   - "Começar" é o maior botão e aparece sem rolar no celular;
 //   - a conversa tem o balão de fala;
 //   - o toque num herói abre a ficha (retrato, nome, classe, nível e registro), para o anfitrião e para o convidado;
+//   - o convidado pronto tem o próprio link na mesma linha, sem "Começar" nem "Gerar novo link" (cartão 147, parte 2);
 //   - nada vaza para o lado e não há erro de JavaScript.
 //   DATABASE_PATH=/tmp/rpg-sala.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=50 DISCORD_URL=https://discord.gg/exemplo python -m app.main
 //   NODE_PATH=<pasta com playwright>/node_modules node scripts/ux/checar-sala-espera.mjs [pasta-de-capturas]
@@ -43,8 +44,11 @@ sala.link = (await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: A.ficha
 ok(Boolean(sala.id), `semente: sala aberta (${sala.id ? sala.titulo : sala.mensagem})`);
 await api(`/api/grupos/${sala.id}/chat`, { texto: "Bora? Estou pronto." }, A.token);
 // B só entra depois das medidas: a sala começa com um herói pronto e o "Começar" ainda desligado.
+// Cartão 147 (parte 2): quem saiu não volta pelo link, então do segundo tamanho em diante o anfitrião chama B pelo nome.
+let bSaiu = false;
 const entrarB = async () => {
-  await api("/api/salas/entrar", { token: sala.link }, B.token);
+  if (bSaiu) await api(`/api/grupos/${sala.id}/convidar`, { usuario: B.usuario }, A.token);
+  else await api("/api/salas/entrar", { token: sala.link }, B.token);
   await api(`/api/grupos/${sala.id}/aceitar`, { personagemId: B.ficha }, B.token);
 };
 await api(`/api/grupos/${sala.id}/convidar`, { usuario: C.usuario }, A.token);
@@ -67,6 +71,7 @@ const medir = (p) => p.evaluate(() => {
   const r = (e) => { if (!e || !e.checkVisibility()) return null; const c = e.getBoundingClientRect(); return { x: c.x, y: c.y, w: c.width, h: c.height, fim: c.bottom + scrollY, fonte: parseFloat(getComputedStyle(e).fontSize) }; };
   const discords = [...document.querySelectorAll("#grupo-mesa a")].filter((e) => /Discord/.test(e.textContent) && e.checkVisibility());
   return { copiar: r(document.querySelector("#saguao-copiar-link")), whats: r(document.querySelector("#saguao-whatsapp")), discord: r(discords[0]), quantos: discords.length, texto: discords[0]?.textContent.trim(),
+    novo: r(document.querySelector("#saguao-novo-link")),
     comecar: r(document.querySelector("#grupo-iniciar")), balao: r(document.querySelector("#saguao-chat > summary svg")), alto: innerHeight };
 });
 async function fichaDe(p, nome, usuario, tag) {
@@ -108,7 +113,8 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) for (const tema of ["li
 
   const g = await abrir(B, tam, tema);
   const mg = await medir(g.p);
-  ok(mg.quantos === 1 && !mg.copiar && !mg.whats && !mg.comecar && mg.discord.w > m.discord.w * 1.9, `${tag} convidado: só o Discord, na linha inteira`);
+  ok(mg.quantos === 1 && iguais(mg.copiar, m.copiar) && iguais(mg.whats, m.whats) && iguais(mg.discord, m.discord) && !mg.comecar && !mg.novo,
+    `${tag} convidado pronto: o próprio link na mesma linha, sem "Começar" nem "Gerar novo link" (${JSON.stringify([mg.copiar, mg.whats, mg.discord, mg.novo])})`);
   ok(await semVazar(g.p), `${tag} convidado: nada vaza para o lado`);
   await g.p.screenshot({ path: `${out}/convidado-${tag}.png` });
   const deA = await fichaDe(g.p, "Taro", A.usuario, `${tag} convidado`);
@@ -116,6 +122,7 @@ for (const tam of [[360, 640], [412, 892], [1366, 768]]) for (const tema of ["li
   ok(!g.erros.length, `${tag} convidado: sem erro de JavaScript${g.erros.length ? " (" + g.erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await g.ctx.close();
   await api(`/api/grupos/${sala.id}/sair`, {}, B.token);  // volta a "um pronto só" para o próximo tamanho
+  bSaiu = true;
 }
 await b.close();
 console.log(falhas ? `\n${falhas} falha(s). Capturas em ${out}` : `\nTudo certo. Capturas em ${out}`);
