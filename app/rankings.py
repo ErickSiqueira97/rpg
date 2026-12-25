@@ -29,6 +29,10 @@ from app.vitrine import MOLDURAS_LIGA, TITULOS_LIGA, Vitrine, VitrineErro, foto_
 RANKINGS = ("liga", "nivel", "poder", "conquistas", "bestiario", "duelos")
 NOMES = {"liga": "Liga Ranqueada", "nivel": "Nível e XP", "poder": "Poder", "conquistas": "Conquistas",
          "bestiario": "Bestiário", "duelos": "Duelos"}
+# O rótulo da aba e da placa do perfil. O catálogo (/api/rankings/temporada) é a única fonte das listas: o painel
+# desenha uma aba por item dele (cartão 168, auditoria 141-A10: nenhuma lista sem aba, nenhuma aba sem lista).
+CURTOS = {"liga": "Liga", "nivel": "Nível", "poder": "Poder", "conquistas": "Conquistas", "bestiario": "Bestiário",
+          "duelos": "Duelos"}
 MUNDOS_RECORTE = ("Metrônomo", "Aquarela", "Cinzário", "Avesso", "Rasgo")
 RANKS_RECORTE = ("E", "D", "C", "B", "A", "S")
 HONRA = {"NORMAL": 10, "RARA": 25, "EPICA": 50, "LENDARIA": 100}
@@ -341,7 +345,7 @@ class RankingService:
             pos = next((i for i, l in enumerate(todas, start=1) if l["userId"] == user_id), None)
             linha = todas[pos - 1] if pos else None
             antes = fotos.get(user_id)
-            saida[ranking] = {"nome": NOMES[ranking], "posicao": pos, "de": len(todas), "valor": linha["valor"] if linha else None,
+            saida[ranking] = {"nome": NOMES[ranking], "curto": CURTOS[ranking], "posicao": pos, "de": len(todas), "valor": linha["valor"] if linha else None,
                               "variacao": (antes - pos) if (antes and pos) else None}
         return saida
 
@@ -559,7 +563,7 @@ def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_bo
     @app.get("/api/rankings/temporada")
     async def rankings_temporada(request: Request):
         return await run(request, lambda user: {"temporada": servico.liga.temporada(), "rankings": [
-            {"id": r, "nome": NOMES[r]} for r in RANKINGS], "mundos": list(MUNDOS_RECORTE), "ranks": list(RANKS_RECORTE)})
+            {"id": r, "nome": NOMES[r], "curto": CURTOS[r]} for r in RANKINGS], "mundos": list(MUNDOS_RECORTE), "ranks": list(RANKS_RECORTE)})
 
     @app.get("/api/rankings/ligas")
     async def rankings_ligas(request: Request):
