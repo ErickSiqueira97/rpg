@@ -3,7 +3,7 @@
 Prova, no SQLite e no PostgreSQL 16 (``RPG_TEST_POSTGRES_URL``), com a mesa da maquinaria das mesas e lutas de verdade
 pelo motor (sementes fixas do PR 07):
 
-- a queda individual: sai só quem caiu, com 1 PV, a metade DOS MARCOS DELE perdida (teto, os maiores); a mesa segue
+- a queda individual: sai só quem caiu, com 1 PV, a metade DOS MARCOS DELE perdida (teto, os menores primeiro); a mesa segue
   com um a menos, a escala gravada não muda, e nada de quem ficou é tocado (PV/PE, consumíveis, mochila, marcos);
 - a armadilha do andar da queda (alerta do PR 07): quem caiu no N, com a mesa vencendo o N depois, sai no N e não
   alcança o marco do N; alcança até N−1; quem ficou alcança o N quando a queda é aplicada;
@@ -132,8 +132,8 @@ def test_queda_individual_sai_so_ele_com_1_pv_e_a_metade_dele_a_mesa_segue_sem_r
     # A queda é aplicada no meio da luta: sai só ele.
     saida = cair(store, sid, fraco["personagem_id"], now=NOW + 50)
     assert saida["heroi"]["estado"] == "caido" and saida["heroi"]["pv"] == 1 and saida["heroi"]["andar_saida"] == 16
-    assert saida["marcos"]["perdido"] == [10, 15] and saida["marcos"]["liquidado"] == [5]  # teto da metade, os maiores
-    assert saida["runas"] == 25 and saida["motivo"] is None  # a subida segue
+    assert saida["marcos"]["perdido"] == [5, 10] and saida["marcos"]["liquidado"] == [15]  # teto da metade, os menores
+    assert saida["runas"] == 75 and saida["motivo"] is None  # a subida segue
     # Nenhuma morte: a ficha persistida não muda. A mochila dele perde só o que ele gastou (nada).
     assert store.get_character(fraco["user_id"], fraco["personagem_id"]).sheet == fichas[fraco["personagem_id"]]
     assert store.get_character(fraco["user_id"], fraco["personagem_id"]).satchel["inventario"] == [CURA]
@@ -161,7 +161,7 @@ def test_queda_individual_sai_so_ele_com_1_pv_e_a_metade_dele_a_mesa_segue_sem_r
 
 def test_quem_caiu_no_andar_vencido_pela_mesa_nao_ganha_o_marco_desse_andar(store, mesas):
     """O alerta do PR 07: depois da vitória o ``andar_atual`` já é N+1. A queda aplicada DEPOIS da vitória grava o
-    andar da queda (N): quem caiu no 15 alcança até o 14 (marcos 5 e 10, perde o 10); quem ficou alcança o 15."""
+    andar da queda (N): quem caiu no 15 alcança até o 14 (marcos 5 e 10, perde o 5); quem ficou alcança o 15."""
     fraco, (f1, f2), sid = mesa_com_fraco(store, mesas, 15)
     abrir_andar(store, sid, now=NOW)
     fim = lutar(store, sid)
@@ -171,7 +171,7 @@ def test_quem_caiu_no_andar_vencido_pela_mesa_nao_ganha_o_marco_desse_andar(stor
     saida = cair(store, sid, fraco["personagem_id"], now=NOW + 100)
     assert saida["heroi"]["andar_saida"] == 15  # o andar DA QUEDA, não o andar_atual (16)
     assert 15 not in marcos(store, fraco)
-    assert saida["marcos"] == {"liquidado": [5], "perdido": [10], "pendente": [], "alcancado": []}
+    assert saida["marcos"] == {"liquidado": [10], "perdido": [5], "pendente": [], "alcancado": []}
     # Aplicada a última queda pendente, quem ficou alcança o marco do andar vencido (ainda aberto: paga na saída).
     for h in (f1, f2):
         assert marcos(store, h) == [5, 10, 15] and marcos(store, h, "alcancado") == [5, 10, 15]
@@ -203,7 +203,7 @@ def test_queda_aplicada_duas_vezes_nao_muda_nada_e_quem_nao_caiu_nao_cai(store, 
     acoes = store.torre_acoes(sid)
     segunda = cair(store, sid, fraco["personagem_id"], now=NOW + 60)
     assert segunda["heroi"] == primeira["heroi"] and segunda["marcos"] == primeira["marcos"]
-    assert segunda["runas"] == primeira["runas"] == 25
+    assert segunda["runas"] == primeira["runas"] == 75
     assert store.torre_subida(sid)["revisao"] == subida["revisao"] and store.torre_acoes(sid) == acoes
     assert aplicar_quedas(store, sid, now=NOW + 70)["subida"]["revisao"] == subida["revisao"]  # nada pendente
     with pytest.raises(AcaoRecusada, match="caiu"):  # quem caiu não recua
@@ -230,7 +230,7 @@ def test_queda_dupla_ao_mesmo_tempo_aplica_uma_vez(banco, store, mesas):
     for t in linhas:
         t.join(60)
     assert erros == [] and len(resultados) == 2
-    assert [r["runas"] for r in resultados] == [25, 25] and resultados[0]["heroi"] == resultados[1]["heroi"]
+    assert [r["runas"] for r in resultados] == [75, 75] and resultados[0]["heroi"] == resultados[1]["heroi"]
     assert [a["tipo"] for a in store.torre_acoes(sid)].count("saida") == 1
     assert [a["tipo"] for a in store.torre_acoes(sid)].count("marcos") == 1
 
@@ -293,14 +293,14 @@ def test_derrota_de_todos_encerra_a_subida_cada_um_pela_queda_dele(store, mesas)
     for h in (a, b):
         heroi_ = mesa["herois"][h["personagem_id"]]
         assert (heroi_["heroi"]["estado"], heroi_["heroi"]["pv"], heroi_["heroi"]["andar_saida"]) == ("caido", 1, 20)
-        # 5/10/15 abertos: perde 10 e 15 (teto, os maiores), guarda o 5; o 20 não foi vencido.
-        assert heroi_["marcos"]["perdido"] == [10, 15] and heroi_["marcos"]["liquidado"] == [5]
-        assert heroi_["runas"] == 25
+        # 5/10/15 abertos: perde 5 e 10 (teto, os menores), liquida o 15; o 20 não foi vencido.
+        assert heroi_["marcos"]["perdido"] == [5, 10] and heroi_["marcos"]["liquidado"] == [15]
+        assert heroi_["runas"] == 75
     assert (mesa["recorde"]["andar"], mesa["recorde"]["subida_id"]) == (19, sid)  # o mais alto vencido
     # Idempotente: aplicar de novo só relê.
     acoes = store.torre_acoes(sid)
     assert aplicar_quedas(store, sid, now=NOW + 110)["herois"] == mesa["herois"]
-    assert cair(store, sid, a["personagem_id"], now=NOW + 120)["runas"] == 25
+    assert cair(store, sid, a["personagem_id"], now=NOW + 120)["runas"] == 75
     assert store.torre_acoes(sid) == acoes
 
 
@@ -332,7 +332,7 @@ def test_vencer_o_20_conclui_com_100_porcento_para_quem_esta_de_pe(store, mesas)
         concluir(store, sid, now=NOW + 90)
     saida = cair(store, sid, fraco["personagem_id"], now=NOW + 100)
     assert saida["heroi"]["andar_saida"] == 20 and 20 not in marcos(store, fraco)
-    assert saida["marcos"]["perdido"] == [10, 15] and saida["marcos"]["liquidado"] == [5]
+    assert saida["marcos"]["perdido"] == [5, 10] and saida["marcos"]["liquidado"] == [15]
     subida = store.torre_subida(sid)
     assert subida["estado"] == "encerrada" and subida["motivo"] == "conclusao"
     mesa = concluir(store, sid, now=NOW + 110)  # retomada: idempotente
