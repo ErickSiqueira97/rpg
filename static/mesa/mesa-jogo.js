@@ -279,6 +279,14 @@ export function placarDoInimigo(g) {
   };
 }
 
+// Por que o total do dado não é o dano: a metade (cura), a resistência ou o teto do golpe da mesa (o Krampus).
+// Reteste do Bambu, 24/12: o corte do teto aparecia como "antes da resistência" e o total cru passava por golpe.
+function antesDoCorte(d) {
+  if (d.tipo === "cura") return "antes da metade";
+  if (!d.teto) return "antes da resistência";
+  return d.antesDoTeto != null && d.antesDoTeto !== d.bruto ? "antes da resistência e do teto do golpe" : "antes do teto do golpe";
+}
+
 // Dano de um golpe: fórmula "d6 + 2" e resultado "5 de dano · PV 14 → 7" (servidor: danoConta e pv).
 export function partesDoDano(g) {
   const base = formulaDosDados(g.dados);
@@ -291,7 +299,7 @@ export function partesDoDano(g) {
     // Fase 1d: PV temporário e cura não são "dano"; o valor é o do motor.
     const tipo = d.tipo === "PV temporários" ? "PV temporários" : d.tipo === "cura" ? "PV de cura" : "de dano";
     resultado = `${d.final} ${tipo}`;
-    if (d.bruto != null && d.bruto !== d.final) resultado += d.tipo === "cura" ? ` (${d.bruto} antes da metade)` : ` (${d.bruto} antes da resistência)`;
+    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} ${antesDoCorte(d)})`;
   } else {
     resultado = g.dados.map((x) => x.valor).join(" + ");
   }
