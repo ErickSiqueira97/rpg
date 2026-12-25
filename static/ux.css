@@ -2171,9 +2171,9 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 /* "‹ Heróis", "‹ Início": terciário com a seta desenhada. */
 #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar > span { font-size: var(--fs-md); line-height: 1; }
 /* O Início da mesa saiu daqui (mesa espelho, 22/12): é o mesmo botão de texto do Início da missão. */
-:is(body, #_ #_ #_) #duelo-voltar { justify-self: start; padding-right: 0.8rem; }
+:is(body, #_ #_ #_) #duelo-voltar { justify-self: start; padding-right: var(--espaco); }
 /* Render-se: botão secundário isolado, fora do parágrafo das regras. */
-.duelo-render-linha { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0; }
+.duelo-render-linha { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); margin: var(--espaco-grupo) 0 0; }
 .duelo-render-linha[hidden], .duelo-render-linha > button[hidden] { display: none; }
 /* Treino jogável (P0): na mesa do treino só as cartas jogam (nada passa pela IA), então o campo de texto, a dica,
    o "Enviar jogada" e a Ficha do duelo saem; o rótulo das cartas perde o "(preenchem o campo…)". */
@@ -2284,10 +2284,10 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #duelo .aviso-turno strong { font-family: var(--texto); font-weight: 700; font-size: var(--fs-lg); }
 /* Sala de espera (21/12): no lugar do código, uma linha só com Copiar link, WhatsApp e Discord, iguais e em contorno
    (o anfitrião vê os três; o convidado, só o Discord, na linha inteira). "Começar" é o único botão cheio e o maior. */
-#grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+#grupo-preparo .saguao-convites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; }
 :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; box-sizing: border-box; min-height: var(--botao-altura); margin: 0;
-  padding: 0.2rem 0.5rem; background: transparent; color: var(--tinta); border-color: var(--fixo-verde); box-shadow: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--espaco-grupo); box-sizing: border-box; min-height: var(--botao-altura); margin: 0;
+  padding: var(--espaco-minimo) var(--espaco-grupo); background: transparent; color: var(--tinta); border-color: var(--fixo-verde); box-shadow: none;
   font-size: var(--fs-base); line-height: 1.1; text-align: center; }
 :is(body, #_ #_ #_) .saguao-convites > .botao-marca.saguao-discord { border-color: var(--fixo-terra); }
 :is(body, #_ #_ #_) .saguao-convites > .botao-contorno.saguao-copiar-link { border-color: var(--tinta); font-family: var(--titulo); letter-spacing: 0.04em; text-transform: none; }
@@ -2295,21 +2295,21 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 .saguao-convites > [hidden] + [hidden] + a { grid-column: 1 / -1; }
 :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { width: 100%; min-height: 3.5rem; margin: 0; font-size: var(--fs-2xl); }
 @media (max-width: 30rem) {
-  :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) { gap: 0.35rem; padding-inline: 0.3rem; font-size: var(--fs-sm); letter-spacing: 0; }
+  :is(body, #_ #_ #_) .saguao-convites > :is(.botao-marca.botao-whatsapp, .botao-marca.saguao-discord, .botao-contorno.saguao-copiar-link) { gap: var(--espaco-compacto); padding-inline: var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0; }
 }
 /* 360×640: a sala mais junta, para "Começar" aparecer sem rolar. */
 @media (max-width: 30rem) and (max-height: 42rem) {
   #grupo-mesa:has(#grupo-preparo:not([hidden])) .grupo-marcos { margin: 0; }
-  #grupo-mesa #grupo-preparo { gap: 0.35rem; }
+  #grupo-mesa #grupo-preparo { gap: var(--espaco-compacto); }
   #grupo-preparo #grupo-preparo-texto { font-size: var(--fs-sm); line-height: 1.25; }
   :is(body, #_ #_ #_) #grupo-preparo #grupo-iniciar { min-height: 3.1rem; }
 }
 #grupo-mesa #grupo-preparo #saguao-chat > summary::before { content: none; display: none; }
 /* Ficha do herói da mesa (static/perfis.js): retrato ao lado do texto, sem moldura em volta. */
 .heroi-mesa > .retrato { width: 100%; margin: 0; }
-.folha-heroi .stat-tiles + .saguao-botoes { margin-top: 0.75rem; }
-.heroi-mesa { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; margin-bottom: 0.9rem; }
-.heroi-mesa p { margin: 0 0 0.4rem; overflow-wrap: anywhere; }
+.folha-heroi .stat-tiles + .saguao-botoes { margin-top: var(--espaco); }
+.heroi-mesa { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--espaco-amplo); align-items: center; margin-bottom: var(--espaco-amplo); }
+.heroi-mesa p { margin: 0 0 var(--espaco-compacto); overflow-wrap: anywhere; }
 .heroi-mesa .heroi-mesa-conceito { color: var(--tinta-suave); font-style: italic; }
 
 /* =====================================================================
@@ -2403,7 +2403,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
 }
 /* 3. Treino contra bot: a diferença entre os dois botões, numa linha. */
-#duelos .treino-diferenca { margin: 0.4rem 0 0; font-size: var(--fs-sm); }
+#duelos .treino-diferenca { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); }
 
 /* =====================================================================
    Reteste do ajuste de 10/12 · 01 — Técnicas no computador
@@ -2489,7 +2489,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 .gravura .saguao-ranqueado-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); }
 .gravura .saguao-ranqueado h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 .gravura .saguao-ranqueado-vale { margin: 0.1rem 0 0; font-size: var(--fs-sm); }
-.gravura .saguao-ranqueado-motivo { margin: 0.4rem 0 0; font-size: var(--fs-sm); }
+.gravura .saguao-ranqueado-motivo { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); }
 .gravura .saguao-ranqueado-motivo[hidden] { display: none; }
 .gravura .chave-ranqueada { flex: none; display: grid; place-items: center; min-width: var(--toque); min-height: var(--toque); margin: 0; padding: 0;
   border: 0; background: transparent; }
@@ -2652,7 +2652,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #duelo .topo > #duelo-ficha { grid-column: 5; }
 /* Mesa espelho (22/12): o "ao vivo" e a rodada da mesa moram na linha fina sob o título, no lugar do
    subtítulo do plano da missão (mesmo tamanho e respiro, sem caixa). */
-#grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 0.6rem; min-width: 0; }
+#grupo-mesa .topo > .grupo-meta-linha { display: flex; align-items: center; gap: 0 var(--espaco-grupo); min-width: 0; }
 #grupo-mesa .grupo-meta-linha > #grupo-meta { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
 @media (min-width: 60rem) { #jogo #acao { position: relative; } }
@@ -2664,7 +2664,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 }
 #jogo .voz-faixa[hidden], :is(#duelo, #grupo-mesa) .voz-faixa[hidden] { display: none; }
 /* Duelo e mesa em grupo (bug 23): a faixa entra no começo do formulário da jogada, sem flutuar. */
-:is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 0.4rem; }
+:is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 var(--espaco-compacto); }
 :is(#duelo, #grupo-mesa) .voz-faixa button { min-height: var(--toque); margin: 0; }
 #jogo .voz-faixa-rotulo { color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); white-space: nowrap; }
 #jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 var(--espaco); }
@@ -2721,12 +2721,12 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
   .aparencia-secao { grid-column: 2; grid-row: 1; padding-left: 1.25rem; border-left: 1px solid var(--filete); }
 }
 /* Votação da mesa: um botão por opção, sem caixa em volta (só os botões têm borda). */
-#grupo-mesa .grupo-votacao { margin: 0.75rem 0; scroll-margin-top: 5rem; text-align: center; }
+#grupo-mesa .grupo-votacao { margin: var(--espaco) 0; scroll-margin-top: 5rem; text-align: center; }
 #grupo-mesa .grupo-votacao[hidden] { display: none; }
-#grupo-mesa .grupo-votacao p { margin: 0.4rem 0; }
+#grupo-mesa .grupo-votacao p { margin: var(--espaco-compacto) 0; }
 #grupo-mesa .grupo-votacao-pergunta { font: 400 var(--fs-xl)/1.25 var(--titulo); }
-#grupo-mesa .grupo-votacao-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.5rem; }
-#grupo-mesa .grupo-voto { margin: 0; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta); box-shadow: none; text-transform: none; letter-spacing: 0; }
+#grupo-mesa .grupo-votacao-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--espaco-grupo); }
+#grupo-mesa .grupo-voto { margin: 0; min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); background: transparent; color: var(--tinta); box-shadow: none; text-transform: none; letter-spacing: 0; }
 #grupo-mesa .grupo-voto[aria-pressed="true"] { border: 2px solid var(--ouro); font-weight: 600; }
 #grupo-mesa .grupo-voto[aria-pressed="true"]::before { content: "✓ "; }
 /* Saguão: convite que a pessoa ainda não abriu fica tracejado ("Convite pendente"). */
