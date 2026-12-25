@@ -860,7 +860,6 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #jogo .marcos li[data-feito="true"]::before { background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #jogo .marcos li[data-pulado="true"] { color: var(--sepia-claro, var(--fixo-sepia-claro)); font-style: italic; }
 #jogo .marcos li[data-pulado="true"]::before { color: var(--sepia-claro, var(--fixo-sepia-claro)); }
-#jogo #painel-pistas li::before { content: "☞ "; color: var(--sepia); }
 
 /* Retrato no ex-libris do lobby. */
 #lobby .card-personagem { display: grid; grid-template-columns: 4.25rem 1fr; column-gap: var(--espaco-amplo); align-items: start; }

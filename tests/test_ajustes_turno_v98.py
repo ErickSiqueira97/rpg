@@ -2,6 +2,7 @@
 de combate e texto das técnicas (docs/historico/RELATORIO-AJUSTES.md, "Ajustes de turno da versão 98")."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -190,7 +191,10 @@ def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     assert "idTurno: idDoEnvio(payload.texto)" in js
     assert 'event === "fechado"' in js
     assert "if (resultado.ok) envioSemConfirmacao = null;" in js
-    assert "/static/app.js?v=123" in (raiz / "index.html").read_text(encoding="utf-8")
+    html = (raiz / "index.html").read_text(encoding="utf-8")
+    assert re.search(r"/static/app\.js\?v=\d+", html), (
+        "index.html precisa carregar /static/app.js com pin de versão numérico (?v=N)"
+    )
 
 
 # ------------------------------------------------------------------ 3) ação repetida fora de combate

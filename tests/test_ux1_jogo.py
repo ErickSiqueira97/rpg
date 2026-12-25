@@ -142,7 +142,10 @@ def test_celular_tem_folha_de_baixo_para_mapa_missao_mochila_e_diario():
 
 def test_diario_e_linha_do_tempo_sem_repetir_a_narracao():
     html = _html()
-    assert '<ol id="diario" class="diario-linha"></ol>' in html
+    assert '<div id="diario" class="diario-folha"></div>' in html
+    # Cartão 141: o Diário é folha de livro, não lista (sem ul/ol nem trilho de bolinhas).
+    painel = html.split('id="painel-diario"', 1)[1].split("</div>\n      </div>", 1)[0]
+    assert "<ul" not in painel and "<ol" not in painel and "diario-linha" not in painel
     js = _app()
     assert "function linhasDoDiario(resumo, pistas)" in js
     assert 'narrado.some((texto) => texto.includes(linha))' in js
