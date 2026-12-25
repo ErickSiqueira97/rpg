@@ -125,6 +125,15 @@ def tecnica_citada(sheet: dict | None, folded: str) -> dict | None:
     return max(citadas, key=lambda t: len(str(t["nome"])), default=None)
 
 
+def sem_tecnica_citada(sheet: dict | None, folded: str) -> str:
+    """O texto sem o nome da técnica citada (cartão 150): "Uso Mãos que Curam" não é pedir a Poção de Cura."""
+    from app.techniques import TECNICAS, citaveis
+
+    for tid in citaveis(sheet or {}):
+        folded = re.sub(r"\b" + re.escape(_fold(str(TECNICAS[tid]["nome"]))) + r"\b", " ", folded)
+    return folded
+
+
 def pedir_confirmacao(world: dict, intent: dict, folded: str, sheet: dict | None = None) -> tuple[list[str], list[dict]] | None:
     """Ataque ou técnica ofensiva fora da luta contra um NPC que não é inimigo: pergunta antes.
 

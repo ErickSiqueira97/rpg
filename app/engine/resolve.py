@@ -717,7 +717,7 @@ def _beber_pelo_texto(c) -> dict | None:
     """Bug 8 (15/12): "bebo a Poção" consome e cura pela regra do botão; na luta é ação bônus (SRD 5.2)."""
     from app.engine import pocao_texto
 
-    nome = pocao_texto.item_citado(c.world, c.folded)
+    nome = pocao_texto.item_citado(c.world, c.folded, c.sheet)
     if not nome:
         return None
     linhas = pocao_texto.beber(c.world, nome, c.seed, _in_combat(c.world))
