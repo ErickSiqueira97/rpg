@@ -316,7 +316,8 @@ export function minhaPosicao(eu) {
       emblema(liga.trono ? "trono" : liga.liga, "pequeno", "rk-emblema-medio"),
       el("div", { className: "rk-minha-quem" }, [
         el("p", { className: "rk-minha-rotulo", textContent: "Minha posição" }),
-        el("h3", {}, [document.createTextNode(geral && geral.posicao ? geral.posicao + "º" : "Sem posição ainda"), geral && geral.posicao ? variacao({ variacao: geral.variacao }) : null]),
+        el("h3", {}, geral && geral.posicao ? [el("span", { className: "rk-ordinal", textContent: geral.posicao + "º" }), variacao({ variacao: geral.variacao })]
+          : [document.createTextNode("Sem posição ainda")]),
         el("p", { className: "rk-minha-sub", textContent: liga.posicaoNome
           + (liga.fragmentosPorDivisao ? " · " + liga.fragmentos + "/" + liga.fragmentosPorDivisao + " Fragmentos" : "")
           + " · " + (liga.totalTemporada > 0 ? "+" : "") + liga.totalTemporada + " na temporada" }),
