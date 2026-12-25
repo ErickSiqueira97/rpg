@@ -75,6 +75,9 @@ class TelaDaMesa:
             "rodadaGeral": grupo["round"], "resultado": grupo["resultado"], "anfitriao": grupo["host_user_id"] == user.id,
             # Auditoria de UX (A10): "Convite de Taro" com o herói de quem chama, nunca o login da conta.
             "anfitriaoNome": self._nome_na_mesa(grupo["id"], grupo["host_user_id"]), "meuEstado": eu["state"] if eu else "",
+            # O herói desta conta na mesa (cartões 153/156): a progressão é do herói, e a tela só conta a mesa
+            # para o herói que sentou nela. Convite ainda não aceito: nenhum.
+            "personagemId": str(eu["character_id"] or "") if eu and eu["state"] == "aceito" else "",
             "suaVez": grupo["state"] == "ativo" and not pronto and not dados.get(CAMPO_PAUSA),
             # Campanha pausada (Fase 1d): a lista mostra "Retomar de onde parou".
             "pausada": grupo["state"] == "ativo" and bool(dados.get(CAMPO_PAUSA)),
