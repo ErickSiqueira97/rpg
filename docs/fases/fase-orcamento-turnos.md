@@ -23,3 +23,12 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
 - Testes: padrão atualizado em `tests/test_limite_ia_jogador.py` + travas novas (59 usados joga; 60 para com mensagem citando 60; Pro sem teto com os defaults novos).
 - Gates locais: pytest focado 61 passed / 1 falha intermitente pré-existente (`test_todos_com_429_fecham_com_a_narracao_de_reserva_no_prazo`, trava de tempo de parede que também falha na base sob carga — provado alternando base/branch); JS 5/5; ruff verde; catraca exit 0.
 - Ressalva de deploy: se `NARRADOR_TURNOS_IA_DIA`, `FREE_TURNS_PER_DAY` ou `TRIAL_TURNS_PER_DAY` estiverem fixadas em 40 no ambiente (EasyPanel), a variável manda sobre o default e o teto em produção não muda — conferir no deploy.
+
+## Checkpoint — Parte 2: válvula 1 (25/12, conta 2, branch `caju/orcamento-p2-valvula1`, empilhada na parte 1)
+
+- `app/limite_ia.py`: ajudante novo `no_teto()` (o aviso da recusa: mensagem_limite, usados, limite, resetEm; None = pode começar). Cabeçalho documenta a válvula.
+- `app/rotas_sagas.py` (`criar_saga`, POST `/api/sagas`): no teto, 402 `{"codigo": "cota", "mensagem", "usados", "limite", "resetEm"}` — o mesmo código/status da cota do turno solo; nada é criado. Admin/teste/Pro sem teto passam (limite None).
+- `app/narrator.py` (`_turno`): saga já aberta = turno que não é a abertura e a saga já tem mensagens gravadas (`_saga_ja_aberta`). Nela, a cobrança usa `consume_turn(..., limit=None)`: o turno passa **e conta** (o contador é o uso real; a válvula 3 depende disso). A abertura (ou ação mandada a saga sem abertura narrada) barra como antes. Repetida no teto segue sem gastar.
+- Grupo: `_barrar_comeco_no_teto` em `app/grupo_rodada.py`, chamado em `criar` (`app/grupo_convites.py`, a sala nasce) e em `iniciar` (`app/grupo_rodada.py`, o ato 0 nasce): 402 `cota` com a mensagem do solo. Próximo ato dentro de mesa em jogo (`grupo_narracao.py`, `proximo_ato`) NÃO é barrado — é a missão em curso. Rodada da mesa aberta intocada.
+- Testes: `tests/test_orcamento_valvula1.py` (11) + 3 testes de `tests/test_limite_ia_jogador.py` reescritos para a regra nova (o teto barra começar; a saga aberta continua) — divergência a nomear no PR.
+- Ressalvas: o chip pode mostrar `61/60` quando o jogador continua a saga no teto (o `cota.js` não limita a exibição) — tratar na válvula 4 (avisos). Uma saga aberta não tem teto de turnos próprio: quem nunca termina a missão segue gastando IA no dia (fica para a medição na prova do trio).
