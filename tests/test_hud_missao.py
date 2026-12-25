@@ -73,7 +73,8 @@ def test_medidas_e_cores_do_desenho():
     assert ".hud-linha-xp .hud-cheio { background: #cfa94a; }" in css
     assert ".hud-linha-pv[data-critico] .hud-num { color: #e07a7f; }" in css
     assert "animation: hud-pulso 700ms ease-in-out 2;" in css  # dois pulsos e para
-    assert '.hud-delta[data-tipo="cura"] { color: #a9d79a; }' in css
+    assert '.hud-delta[data-tipo="cura"] { color: var(--fixo-verde-claro); }' in css
+    assert "--fixo-verde-claro: #a9d79a;" in _ler("styles.css")  # o token guarda a cor do desenho
     assert "max-height: 85dvh" in css and "max-height: 75dvh" in css
     # Nada de violeta (Missão 12): nem os tokens, nem a cor solta.
     regras = re.sub(r"/\*[\s\S]*?\*/", "", css)  # o comentário "Nada de violeta" não é cor
