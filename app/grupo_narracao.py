@@ -50,7 +50,6 @@ from app.story import (
     separar_nomes_colados,
 )
 from app.wallet import pagar_recompensa
-from app.turno_etapas import ORIGEM_DIAMANTES, linha_diamantes
 
 # Fase 1d: as ações de cada herói nas rodadas narradas do ato em curso (dados da mesa), para o XP proporcional.
 TURNOS_DO_ATO = "turnosAto"
@@ -463,7 +462,7 @@ class NarracaoDaMesa:
 
     def _recompensar(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *, ultimo: bool,
                      dados: dict, mundo: dict | None = None, rodada: int = 0, herois: int | None = None) -> None:
-        """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por ato (chaves idempotentes).
+        """XP na ficha e Runas na carteira de cada herói, uma vez por ato (chaves idempotentes). Diamante não (Cartão 128).
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
         itens = [i for i in (item_por_id(c) for c in (campanha.recompensa_item, *campanha.recompensa_extra) if c) if i] if ultimo else []
@@ -521,14 +520,12 @@ class NarracaoDaMesa:
                                                 vezes_antes=vezes_concluido(ficha.sheet or {}, chave_ato))
             ficha.sheet = sheet
             self.store.update_character_sheet(ficha)
-            pago = pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao",
-                                    missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now, origem="grupo",
-                                    runas=premio["runas"] + int((achado or {}).get("runas") or 0))
+            pagar_recompensa(self.store, character_id=ficha.id, tipo="missao",
+                             missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now, origem="grupo",
+                             runas=premio["runas"] + int((achado or {}).get("runas") or 0))
             # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
             linha_xp = f"+{xp_pago} XP" + (f" (reduzido por {'; '.join(motivos_xp)})" if motivos_xp else "")
-            diamantes = int((pago.get("valores") or {}).get("diamantes") or 0)
             ganhos = [linha_xp, f"+{rotulo_runas(premio['runas'] + int((achado or {}).get('runas') or 0))}",
-                      *([linha_diamantes({"valor": diamantes, "origem": ORIGEM_DIAMANTES["grupo"]})] if diamantes else []),
                       *[i["nome"] for i in itens_heroi], *([selo] if selo else []),
                       *([achado["nome"]] if achado and achado.get("nome") else [])]
             with self.store._lock, self.db:

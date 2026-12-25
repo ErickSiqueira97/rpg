@@ -7,7 +7,7 @@ montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardi�
 
 from __future__ import annotations
 
-from app.frases import plural, runas as rotulo_runas
+from app.frases import runas as rotulo_runas
 import re
 from dataclasses import dataclass, replace
 
@@ -401,17 +401,14 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     stage = int(sheet.get("estagio") or 0)
     if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
         sheet["ritoPronto"] = True
-    # Recompensa paga na carteira, uma única vez por missão (chaves idempotentes):
-    # Runas para o personagem e alguns Diamantes para a conta.
+    # Recompensa paga na carteira, uma única vez por missão (chave idempotente): só Runas para o personagem.
+    # Diamante não sai de conclusão nenhuma (Cartão 128); o campo antigo de um mundo salvo antes não volta à tela.
+    world.pop("diamantesGanhos", None)
     if not rotina_sem_pagamento:
-        reward = pagar_recompensa(store, character_id=character.id, user_id=user.id,
+        reward = pagar_recompensa(store, character_id=character.id,
                                   tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
                                   runas=premio["runas"] + runas_achado)
         world["runas"] = reward["runas"]
-        # Fase 2, item 4: Diamantes sempre com a linha de origem na tela de recompensas e no aviso.
-        tipo_pago = "saga" if (memory.get("tipo") or "missao") == "saga" else "missao"
-        world["diamantesGanhos"] = {"valor": int(reward["valores"].get("diamantes") or 0),
-                                    "origem": ORIGEM_DIAMANTES[tipo_pago], "saldo": int(reward.get("diamantes") or 0)}
     _ganhos_da_conclusao(world, ficha_antes, sheet, eventos_antes, premio, rotina_sem_pagamento)
     from app.recompensa import montar
 
@@ -424,15 +421,6 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
         world["formas"] = []
         world["vidaTemp"] = 0
     return sheet
-
-
-# Fase 2, item 4: de onde vieram os Diamantes, na mesma frase em toda tela de fim.
-ORIGEM_DIAMANTES = {"missao": "conclusão de missão", "saga": "conclusão de ato de saga", "grupo": "conclusão da noite"}
-
-
-def linha_diamantes(ganho: dict) -> str:
-    """"+5 Diamantes (conclusão de missão)". Sem origem conhecida, diz "recompensa" (nunca sem origem)."""
-    return f"+{plural(int(ganho.get('valor') or 0), 'Diamante', 'Diamantes')} ({ganho.get('origem') or 'recompensa'})"
 
 
 _XP_DO_POCO = re.compile(r" \(\+(\d+) XP\)")
@@ -476,9 +464,6 @@ def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_an
     linhas = [linha for linha in linhas if linha]
     if not rotina_sem_pagamento and int(premio.get("runas") or 0) > 0:
         linhas.insert(1 if linhas else 0, f"+{rotulo_runas(int(premio['runas']))} (já na carteira: {int(world.get('runas') or 0)})")
-    diamantes = world.get("diamantesGanhos") if not rotina_sem_pagamento else None
-    if isinstance(diamantes, dict) and int(diamantes.get("valor") or 0) > 0:
-        linhas.insert(2 if len(linhas) >= 2 else len(linhas), linha_diamantes(diamantes))
     nivel = linha_de_nivel(ficha_antes, sheet)
     if nivel:
         linhas.append(nivel)
