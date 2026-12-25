@@ -1,0 +1,55 @@
+# Fase 147 (parte 2) — o link copiável por qualquer jogador pronto
+
+Cartão 147, parte 2 de 2. As 9 decisões do link do convidado vieram do Duet da Saya com recomendação e,
+pela régua do Erick, entram as recomendadas. A lista abaixo é a especificação fechada.
+Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
+`brief-147-link-convidado-conta3.md` (conta 3). Sem push e sem PR: a mesa publica depois que a parte 1 mergear.
+
+## As 9 decisões
+
+1. Só quem está sentado e pronto (`aceito`) compartilha o link.
+2. O bloqueio é conferido contra todos os sentados, com mensagem neutra.
+3. Um token por pessoa.
+4. O link vencido renasce quando qualquer pronto abre a sala. O anfitrião ganha "Gerar novo link", que invalida os antigos.
+5. Quem saiu não volta pelo link.
+6. Com a sala cheia, o botão fica desabilitado com "Sala cheia" para todos.
+7. Textos: "Peça um link novo a alguém da mesa". A mesa encerrada tem texto próprio.
+8. Qualquer pronto pode apontar o `!narrar` do Discord.
+9. DECISOES.md, itens 5 e 7, atualizados no mesmo PR.
+
+## Desenho
+
+- **Tokens por pessoa** em `dados_json.links = {user_id: {"t": token, "e": expira}}` (sem migração). O token do
+  anfitrião continua espelhado em `grupos.codigo`/`codigo_expira`, que é onde ele nasce no `criar()` e onde o
+  `resolver_mesa` já procura.
+- **Saguão:** em `lobby`, quem é `aceito` recebe o próprio token (`_garantir_link(grupo, user_id)`). Se o token
+  venceu, cunha outro na hora (D4). O convidado pendente recebe `link: ""`.
+- **Entrada:** `entrar_link` acha a sala por `grupos.codigo` ou pelos tokens pessoais (varredura limitada, por
+  `updated_at DESC`). As barras novas usam `LINK_NEUTRO`: o dono do token já não está sentado; quem entra já foi
+  da mesa (`saiu`/`recusado`); bloqueio contra qualquer sentado; `removidos`, como antes.
+- **"Gerar novo link":** `POST /api/grupos/{id}/novo-link`, só o anfitrião e só em `lobby`. Apaga `links`,
+  cunha um token novo para o anfitrião (também em `grupos.codigo`) e deixa um recado no chat.
+- **Bot:** `resolver_mesa` aceita os tokens pessoais (mesa em `lobby`/`ativo`, token válido).
+- **Textos:** os novos `LINK_NEUTRO`/`LINK_VENCIDO`/`LINK_FECHOU` terminam em "a alguém da mesa". A mesa
+  `encerrado` cai em `LINK_FECHOU`, e `LINK_COMECOU` fica só para a mesa `ativo`.
+- **Tela:** `linkDaSala` usa `d.link`. Com a sala cheia, o botão fica desabilitado com "Sala cheia" e o WhatsApp
+  some. O anfitrião vê `#saguao-novo-link` ("Gerar novo link"), com confirmação.
+
+## Checkpoint (fonte da verdade)
+
+- [x] 1. Leitura do brief, do Padrão Anti-IA, do relatório da parte 1 e das âncoras; documento da fase.
+- [ ] 2. Servidor: token por pessoa + quem vê o link no saguão.
+- [ ] 3. Servidor: `entrar_link` (dono do token, quem saiu, bloqueio contra todos) + textos.
+- [ ] 4. Servidor: rota `novo-link` + `resolver_mesa` com token pessoal.
+- [ ] 5. Tela: link de qualquer pronto + "Sala cheia" + "Gerar novo link".
+- [ ] 6. `DECISOES.md`, itens 5 e 7.
+- [ ] 7. Testes novos (`tests/test_link_convidado.py`) + ajustes dos existentes pela regra nova.
+- [ ] 8. Verificação da casa (focados + vizinhança, JS, ruff, catraca, peso, checador de tela) e prova nas 3 telas.
+- [ ] 9. Relatório `147-link-convidado-resultado.md`.
+
+## Notas de execução
+
+- `app/grupo_mesa.py` tem teto de 800 linhas (`test_modulos_divididos`) e já está com 709. A mecânica dos tokens vai
+  para um módulo à parte, `app/grupo_links.py` (mixin `LinksDaMesa`, no mesmo molde das outras partes do `GrupoService`).
+  `entrar_link`, `resolver_mesa` e `_saguao` continuam em `grupo_mesa.py` e chamam esse módulo.
+- `instalar_rotas` está na catraca com complexidade 32. A rota nova entra numa função própria (`_rota_novo_link`).
