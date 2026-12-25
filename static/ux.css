@@ -3115,7 +3115,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
 #loja-dialog #mesa-encaixes .loja-miniatura > .cosmetico-previa > svg { width: auto; height: 100%; max-width: 100%; }
 #loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-cartao-nome {
   position: absolute; z-index: 1; top: 0.45rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 0.8rem);
-  box-sizing: border-box; padding: 0.12rem 0.6rem; border: 1px solid var(--filete); border-radius: 0.6rem;
+  box-sizing: border-box; padding: 0.12rem 0.6rem; border: 1px solid var(--filete); border-radius: var(--raio);
   background: var(--papel); color: var(--tinta); font: 600 var(--fs-sm)/1.2 var(--texto); text-align: center;
 }
 /* O preço fica por cima do pé da prévia (o retrato da moldura e o lacre crescem até ali). */
