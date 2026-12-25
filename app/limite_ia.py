@@ -101,3 +101,20 @@ def mensagem_limite(limite: int, now: int, offset_hours: int) -> tuple[str, int]
     texto = (f"Você usou os {limite} turnos de hoje. Eles renovam à meia-noite ({fuso}), "
              f"{quando}. Sua ação, seu turno e sua vida não foram gastos.")
     return texto, reset
+
+
+# Válvula 3 do orçamento (25/12, cartão 170): derrota não destrói o dia. A missão derrotada devolve metade dos turnos
+# jogados nela (arredondada para baixo), uma vez só. Vitória e abandono não devolvem.
+CAMPO_DEVOLVIDOS_DERROTA = "turnosDevolvidosDerrota"
+
+
+def devolucao_da_derrota(world: dict, limite: int | None) -> int:
+    """Quantos turnos a derrota deste mundo devolve, e marca no mundo (a marca é a trava contra devolver de novo).
+
+    N é o ``turnosNaMissao`` do mundo (app/escolhas.py). Sem derrota, com a marca já gravada ou sem teto (Pro, admin,
+    conta de teste: limite None) devolve 0; sem teto a marca também fica, para a missão não devolver depois."""
+    if not isinstance(world, dict) or not world.get("derrota") or CAMPO_DEVOLVIDOS_DERROTA in world:
+        return 0
+    quantos = 0 if limite is None else max(0, int(world.get("turnosNaMissao") or 0)) // 2
+    world[CAMPO_DEVOLVIDOS_DERROTA] = quantos
+    return quantos
