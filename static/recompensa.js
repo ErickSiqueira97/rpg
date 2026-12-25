@@ -7,7 +7,7 @@
 // pelo ajudante da casa (static/animar.js). Com movimento reduzido ou sem o ajudante, fica o estado final.
 // Nenhum som bloqueia a leitura.
 (function () {
-  const CSS = "/static/recompensa.css?v=4";
+  const CSS = "/static/recompensa.css?v=5";
   const reduzido = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function garantirCss() {

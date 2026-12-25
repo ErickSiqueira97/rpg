@@ -115,4 +115,13 @@ Fora: rolagem em tela cheia (Onda 2), narração (Onda 3), mapa, árvore, mesa v
   cartão do nível, eco, botão e layout idênticos. Nota de receita: no celular o print do elemento `#fim-missao` falha
   por "não estável" nos dois lados; ali o print é da tela com o fim da missão no topo (igual na base e no ramo). A
   corrida anterior do A/B não tinha chegado a rodar (variável `BASE` partida pelo laço do shell).
+- [x] **Achado no fecho (causa nova, provada): as versões `?v=` não tinham subido.** `app/factory.py`
+  (`CacheDosEstaticos`) serve todo `/static/...?v=N` com `max-age=31536000, immutable` ("a versão sobe a cada
+  mudança"). Os commits da Onda 1 mudaram `animar.js`, `recompensa.js`, `recompensa.css` e `hud-missao.css` sem subir a
+  versão: quem tivesse o `animar.js?v=1` do PR 1 em cache receberia o `recompensa.js` novo chamando
+  `rpgAnimar.contar`, que não existe na cópia velha (TypeError no meio do `revelar`, painel pela metade). Subiram:
+  `animar.js` v1 → v2, `recompensa.js` v4 → v5, `recompensa.css` v4 → v5, `hud-missao.css` v2 → v3. Os dois testes que
+  fixam a URL do `recompensa.js` (`test_fase2_frente_c`, `test_xp_teto_recompensa`) acompanham a versão, como no #455.
+  Testes: os 4 do núcleo **17 passed**; node **19/19**.
+- [ ] Item 2b, vitória na ranqueada (seção abaixo).
 - [ ] Relatório (`animejs-onda1-resultado.md`).
