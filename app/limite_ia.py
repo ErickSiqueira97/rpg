@@ -9,7 +9,7 @@ e o de NARRADOR_TURNOS_IA_DIA_PRO (0 = sem teto), e o contador unificado nunca p
 
 O que segue é o texto de antes, que continua valendo para o teto de turnos com narrador:
 
-NARRADOR_TURNOS_IA_DIA (padrão 40; 0 = sem limite). Contas de teste (painel ADM) e admins ficam fora.
+NARRADOR_TURNOS_IA_DIA (padrão 60 desde 25/12, era 40; 0 = sem limite). Contas de teste (painel ADM) e admins ficam fora.
 Pro ativo (plano pago gravado ou ``pro_ate`` no futuro) usa NARRADOR_TURNOS_IA_DIA_PRO (padrão 0 = sem teto).
 Conta só o turno que de fato usou a IA e foi gravado: ação repetida, narração de reserva e turno que
 falhou não gastam. O dia é o do jogo (PLAYER_UTC_OFFSET_HOURS, meia-noite de Brasília).
