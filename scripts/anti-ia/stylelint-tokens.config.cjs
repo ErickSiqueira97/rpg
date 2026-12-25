@@ -322,12 +322,9 @@ const excecoesUx = [
 ];
 
 // ---------------------------------------------------------------------------------------------
-// Exceções registradas do static/rankings.css (F3 rankings, PR de espaço/medidas).
-// Lista completa, contagens, seletores e motivos: scripts/anti-ia/excecoes-rankings.md (§ R1–R6).
+// Exceções registradas do static/rankings.css (F3 rankings: frentes de espaço/medidas e de cor).
+// Lista completa, contagens, seletores e motivos: scripts/anti-ia/excecoes-rankings.md (§ R1–R8).
 // Mesmo molde da gravura: VALOR NOMEADO por propriedade, só neste arquivo.
-// Ficam DE FORA de propósito (seguem acusando, com dono: frente de cor, depois do merge do #541):
-// os 13 achados de color/fill/stroke/border-color (#1b140d, #a8822a, #7d6247, #cfa94a e as misturas
-// de fill da lasca e do dado).
 // ---------------------------------------------------------------------------------------------
 const excecoesRankings = [
   // § R1 fio de desenho: abaixo do menor passo (--espaco-minimo 4px), subir muda 2,4px+ e engorda o
@@ -360,6 +357,21 @@ const excecoesRankings = [
   // § R6 círculo (Padrão §1: border-radius 50%): cadeira do Trono, bolinhas V/D, avatar, foto, recorte.
   {
     "border-radius": ["50%"],
+  },
+  // § R7 mistura só de tokens (Padrão §1: color-mix() só de var()): o corpo da lasca de Fragmento
+  // (acesa e apagada) e a face do dado da folha de recortes, tingidos sobre o papel do tema.
+  {
+    fill: [
+      "color-mix(in srgb, var(--ouro) 30%, var(--papel))",
+      "color-mix(in srgb, var(--tinta) 8%, var(--papel))",
+      "color-mix(in srgb, var(--sepia) 25%, var(--papel))",
+    ],
+  },
+  // § R8 tinta escura fixa sobre metal fixo: o número da cadeira do Trono (sobre o ouro fixo) e o do
+  // degrau do pódio (sobre o metal da colocação). O fundo não segue tema nem paleta, então a letra
+  // também não: --carmim-tinta inverte no claro e na paleta clássica, e nenhum --fixo-* vale #1b140d.
+  {
+    color: ["#1b140d"],
   },
 ];
 

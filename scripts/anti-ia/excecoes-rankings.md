@@ -1,6 +1,6 @@
 # Exceções registradas do `static/rankings.css`
 
-F3 rankings, PR de espaço/medidas: fecha a varredura F3 (o `rankings.css` era o único arquivo grande que
+F3 rankings, frentes de espaço/medidas e de cor: fecha a varredura F3 (o `rankings.css` era o único arquivo grande que
 ainda não tinha passado por ela). Mesmo molde do `excecoes-gravura.md`. Desenho não se migra: ele se
 classifica e se registra aqui como exceção intencional, com o motivo. Este registro não autoriza copiar o
 valor pra outro lugar (Padrão anti-IA, §6).
@@ -9,7 +9,7 @@ Há dois registros, e os dois valem:
 
 1. **Este documento**: a lista completa, por grupo, com a função, a contagem, os seletores e o motivo.
 2. **O override da trava**: `scripts/anti-ia/stylelint-tokens.config.cjs`, bloco `excecoesRankings`,
-   aplicado só a `**/rankings.css`. Ele cobre os grupos que o stylelint de tokens acusa (§ R1–R6).
+   aplicado só a `**/rankings.css`. Ele cobre os grupos que o stylelint de tokens acusa (§ R1–R8).
    Cada bloco de lá aponta pra seção daqui. A exceção é **um valor nomeado por propriedade**: um valor
    fora da lista continua acusando, mesmo numa propriedade vizinha.
 
@@ -35,7 +35,12 @@ servida, que não reflete a main. A régua é o stylelint da casa no fonte.
 migração pra token (troca direta com desvio ≤1,6px e micro-espaço que sobe pra `--espaco-minimo` sem
 deformar). As outras 15 levam 16 pedaços de exceção nos § R1–R6. Duas delas (o respiro do painel e a
 reserva das setas) tiveram os demais pedaços migrados. Rodando o stylelint da casa no arquivo, saem **13 achados, todos de cor e todos com dono**
-(ver "Fora do registro").
+(ver "Cor: frente de cor").
+
+**Fechamento da frente de cor (branch `caju/rankings-cor`, medidas rebaseada sobre a main `2fc60aa8`, com o
+#541 dentro):** dos 13 de cor, **8 já chegaram em token pela própria main** (o #541, Regra do Dourado, trocou
+os acionáveis e a vitória). Os **5 restantes** viram § R7 (3 misturas só de tokens) e § R8 (`#1b140d` ×2).
+Stylelint da casa no arquivo: **0 achados**.
 
 ## Grupos que o stylelint acusa (override da trava, § R1–R6)
 
@@ -47,7 +52,9 @@ reserva das setas) tiveram os demais pedaços migrados. Rodando o stylelint da c
 | R4 | proporção de layout | 2 | 2 | `padding-inline` `7%` `4%` |
 | R5 | token composto | 3 | 3 | `clamp()`/`calc()` só com tokens, `vw` e `env()` |
 | R6 | círculo | 5 | 5 | `border-radius` `50%` |
-| | **total no override** | **16** | **15** | |
+| R7 | mistura só de tokens | 3 | 3 | `fill` com três `color-mix()` só de `var()` |
+| R8 | tinta escura fixa sobre metal fixo | 2 | 2 | `color` `#1b140d` |
+| | **total no override** | **21** | **20** | |
 
 ### R1 · fio de desenho
 
@@ -96,6 +103,29 @@ reserva das setas) tiveram os demais pedaços migrados. Rodando o stylelint da c
 - **Seletores:** `.rk-assento-botao`, `.rk-vd-bola`, `.rk-avatar`, `.rk-foto-opcao`, `.rk-recorte-mascara`.
 - **Motivo:** `border-radius: 50%` é a exceção de círculo do Padrão §1.
 
+### R7 · mistura só de tokens
+
+- **Seletores:** `.rk-lasca-corpo` (`fill: color-mix(in srgb, var(--ouro) 30%, var(--papel))`, a lasca de
+  Fragmento acesa), `.rk-lasca-apagada .rk-lasca-corpo` (`color-mix(in srgb, var(--tinta) 8%, var(--papel))`)
+  e `.rk-dado-corpo` (`color-mix(in srgb, var(--sepia) 25%, var(--papel))`, a face do dado da folha de recortes).
+- **Motivo:** o Padrão (§1) aceita `color-mix()` feito só de `var()`. A mistura não tem literal e acompanha
+  tema, paleta e tinta pelos tokens. O plugin acusa toda função (`ignoreFunctions: false`), por isso cada
+  string fica nomeada, e só em `fill`. Mesmo idioma do § B12 da gravura. A lasca acesa é ouro de conquista
+  (Fragmento), dentro da Regra do Dourado.
+
+### R8 · tinta escura fixa sobre metal fixo
+
+- **Seletores:** `.gravura .rk-assento-botao` (o número da cadeira do Trono, sobre
+  `radial-gradient(#cfa94a, #a8822a)`) e `.rk-podio-degrau` (o número do degrau, sobre o metal da
+  colocação, `--metal`).
+- **Motivo:** o fundo é fixo (não segue tema nem paleta), então a letra também é. Nenhum token tem esse valor
+  em todas as combinações: `--carmim-tinta` vale `#1b140d` só no escuro e na paleta dos Rankings, e vira
+  `#fbf1dc` no claro com a paleta clássica; `--fixo-breu` (o que o #541 usou na fita e na vitória) é `#120d08`,
+  e trocar mudaria a cor computada. Mesmo caso dos § B13/B14 da gravura. Candidato a `--fixo-*` novo em
+  `styles.css`, numa frente que possa tocar a paleta fixa.
+- **Estreiteza:** só `color`. Testado num arquivo de prova com o override: `#1b140d` em `fill` ou
+  `border-color`, e `#1b140e` em `color`, continuam acusando.
+
 ## G · Grupos fora do stylelint (só registro documental)
 
 A config de tokens não mede estas propriedades, então elas não viram alerta. Ficam registradas pra quem
@@ -124,16 +154,29 @@ vier depois não "migrar" desenho por engano.
   (`min-height: 1.6rem`, não é clicável), o ponto do carrossel no celular (`width: 2rem`: 7 pontos e 2
   setas de `--toque` precisam caber em 360px) e o pip (`height: 0.85rem`).
 
-## Fora do registro (segue acusando, com dono)
+## Cor: frente de cor (antes "Fora do registro")
 
-Os **13 achados de cor** ficam acusando de propósito. O dono é a frente de cor dos Rankings, que entra
-depois do merge do #541 (Dourado), porque os dois mexem nos mesmos acionáveis:
+Na frente de medidas, os **13 achados de cor** ficaram acusando de propósito, com dono: a frente de cor,
+depois do merge do #541 (Dourado). Destino de cada um, no head da frente de cor:
 
-- `color: #1b140d` ×6: `.rk-fita-voce`, `.rk-assento-botao`, `.rk-vd-bola[data-resultado="vitoria"]`,
-  `.rk-jogar`, `.rk-podio-degrau`, `.rk-foto-enviar`;
-- `border-color` ×2: `#a8822a` (`.rk-pip-cheio`; é exatamente `--fixo-ouro`, mas não está numa declaração de
-  espaço) e `#7d6247` (`.rk-vd-bola` vitória);
-- `fill` ×4: `#cfa94a` (`.rk-escudo-cheio`, ouro vivo sem token exato) e as misturas
-  `color-mix(… var(--ouro) 30% …)` (`.rk-lasca-corpo`), `color-mix(… var(--tinta) 8% …)` (`.rk-lasca-apagada`) e
-  `color-mix(… var(--sepia) 25% …)` (`.rk-dado-corpo`), que podem virar § de mistura só de tokens na frente de cor;
-- `stroke: #7d6247` ×1 (`.rk-escudo-cheio`).
+| achado (frente de medidas) | seletor | destino |
+|---|---|---|
+| `color: #1b140d` | `.rk-fita-voce` | token pela main (#541): `var(--fixo-breu)` |
+| `color: #1b140d` | `.rk-assento-botao` | § R8 |
+| `color: #1b140d` | `.rk-vd-bola[data-resultado="vitoria"]` | token pela main (#541): `var(--fixo-breu)` |
+| `color: #1b140d` | `.rk-jogar` | token pela main (#541): `var(--carmim-tinta)` (tinta do jogador) |
+| `color: #1b140d` | `.rk-podio-degrau` | § R8 |
+| `color: #1b140d` | `.rk-foto-enviar` | token pela main (#541): `var(--carmim-tinta)` (tinta do jogador) |
+| `border-color: #a8822a` | `.rk-pip-cheio` | token pela main (#541): `var(--ouro)` |
+| `border-color: #7d6247` | `.rk-vd-bola` (vitória) | token pela main (#541): `var(--filete)` |
+| `fill: #cfa94a` | `.rk-escudo-cheio` | token pela main (#541): `var(--ouro)` |
+| `stroke: #7d6247` | `.rk-escudo-cheio` | token pela main (#541): `var(--filete)` |
+| `fill: color-mix(… var(--ouro) 30% …)` | `.rk-lasca-corpo` | § R7 |
+| `fill: color-mix(… var(--tinta) 8% …)` | `.rk-lasca-apagada .rk-lasca-corpo` | § R7 |
+| `fill: color-mix(… var(--sepia) 25% …)` | `.rk-dado-corpo` | § R7 |
+
+Os 8 que a main resolveu mudaram de cor de propósito (Regra do Dourado: ouro só em conquista e prestígio,
+tinta do jogador nos controles). A frente de cor não mexe neles: a semântica do #541 vale. Os 5 que ela
+registrou não mudam nenhum valor computado.
+
+Nada segue fora do registro: **0 achados**.
