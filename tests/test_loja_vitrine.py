@@ -44,16 +44,19 @@ def test_vitrine_do_personagem_sabe_o_que_a_classe_usa_e_compara():
     assert "permitido" not in sem["placas"]  # sem personagem, nada de suposição
 
 
-def test_recompensa_paga_runas_ao_personagem_e_diamantes_a_conta_uma_vez(tmp_path):
+def test_recompensa_paga_runas_ao_personagem_uma_vez_e_nenhum_diamante(tmp_path):
+    # Cartão 128: Diamante só vem de compra. A recompensa paga as Runas uma vez por missão e não toca a conta.
     store = Store(str(tmp_path / "rpg.sqlite"))
     try:
-        primeira = pagar_recompensa(store, character_id="p1", user_id="u1", tipo="saga", missao_id="m1", now=10)
-        repetida = pagar_recompensa(store, character_id="p1", user_id="u1", tipo="saga", missao_id="m1", now=11)
+        primeira = pagar_recompensa(store, character_id="p1", tipo="saga", missao_id="m1", now=10)
+        repetida = pagar_recompensa(store, character_id="p1", tipo="saga", missao_id="m1", now=11)
         assert primeira["runas"] == repetida["runas"] == RECOMPENSAS["saga"]["runas"]
-        assert primeira["diamantes"] == repetida["diamantes"] == RECOMPENSAS["saga"]["diamantes"]
-        outra = pagar_recompensa(store, character_id="p1", user_id="u1", tipo="missao", missao_id="m2", now=12)
-        assert outra["diamantes"] == RECOMPENSAS["saga"]["diamantes"] + RECOMPENSAS["missao"]["diamantes"]
+        outra = pagar_recompensa(store, character_id="p1", tipo="missao", missao_id="m2", now=12)
+        assert outra["runas"] == RECOMPENSAS["saga"]["runas"] + RECOMPENSAS["missao"]["runas"]
         assert store.wallet_balance("personagem", "p1", "runas", 13) == RECOMPENSAS["saga"]["runas"] + RECOMPENSAS["missao"]["runas"]
+        assert "diamantes" not in primeira and "diamantes" not in outra["valores"]
+        with store.transaction() as db:
+            assert db.execute("SELECT COUNT(*) FROM wallet_transactions WHERE currency = 'diamantes'").fetchone()[0] == 0
     finally:
         store.close()
 
@@ -61,4 +64,4 @@ def test_recompensa_paga_runas_ao_personagem_e_diamantes_a_conta_uma_vez(tmp_pat
 def test_diamantes_nunca_compram_runas_nem_equipamento():
     # A regra de economia continua: nenhuma oferta de equipamento ou Runas em Diamantes.
     assert all(o["moeda"] == "runas" for o in _ofertas(vitrine()))
-    assert RECOMPENSAS["missao"]["diamantes"] < RECOMPENSAS["saga"]["diamantes"] <= 10
+    assert all(set(valores) == {"runas"} for valores in RECOMPENSAS.values())  # Cartão 128: missão não dá Diamante

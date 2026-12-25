@@ -128,9 +128,9 @@ async def test_diario_da_campanha_leva_npcs_e_pistas_para_a_noite_seguinte(mesa)
 
 
 @pytest.mark.asyncio
-async def test_recompensa_mostra_o_motivo_do_xp_menor_e_os_diamantes_da_noite(mesa):
+async def test_recompensa_mostra_o_motivo_do_xp_menor_e_a_noite_nao_paga_diamante(mesa):
     # "+150 contra +600": é regra (herói acima do teto do rank ganha 25%), e agora a linha diz o motivo.
-    # "+5 Diamantes sem fonte": vêm da conclusão da noite e ficam gravados como campanha em grupo, não como missão.
+    # Cartão 128: a noite não paga Diamante (só compra); as Runas seguem gravadas como campanha em grupo.
     client, p, _clock, app = mesa
     f = _ficha(app, p, "bia")
     f.sheet = {**f.sheet, "nivel": 3, "xp": 900}
@@ -141,9 +141,12 @@ async def test_recompensa_mostra_o_motivo_do_xp_menor_e_os_diamantes_da_noite(me
     bia = next(t for t in linhas if t.startswith("Recompensa de Bia:"))
     ana = next(t for t in linhas if t.startswith("Recompensa de Ana:"))
     assert "abaixo do seu nível (rank E vai até o nível 2)" in bia and "abaixo do seu nível" not in ana
-    assert "+5 Diamantes (conclusão da noite)" in bia
-    origem = _db(app).execute("SELECT source_type, reason FROM wallet_transactions WHERE owner_id = ? AND currency = 'diamantes'",
-                              (p["bia"]["uid"],)).fetchall()
+    assert "Diamante" not in bia and "Diamante" not in ana
+    diamantes = _db(app).execute("SELECT COUNT(*) FROM wallet_transactions WHERE owner_id = ? AND currency = 'diamantes'",
+                                 (p["bia"]["uid"],)).fetchone()[0]
+    assert diamantes == 0
+    origem = _db(app).execute("SELECT source_type, reason FROM wallet_transactions WHERE owner_id = ? AND currency = 'runas'"
+                              " AND source_type = 'grupo'", (p["bia"]["c"],)).fetchall()
     assert [tuple(r) for r in origem] == [("grupo", "Conclusão da noite de campanha em grupo")]
 
 
