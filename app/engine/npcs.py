@@ -785,6 +785,12 @@ def _fecharia_identidade(ator: dict, pista: dict) -> bool:
     return peso >= int(ator.get("pistasParaIdentificar") or 99)
 
 
+def _parcial_fecharia(ator: dict, pista_id: object) -> bool:
+    """A pista que um teste falhado por pouco liberaria completa a identidade (e grava o marco ligado a ela)."""
+    pista = next((p for p in ator.get("pistas") or [] if p.get("id") == pista_id and not p.get("revelada")), None)
+    return pista is not None and not ator.get("revelado") and _fecharia_identidade(ator, pista)
+
+
 def _liberar_pista(world: dict, ator: dict, pista_id: str, linhas: list[str]) -> bool:
     pista = next((p for p in ator.get("pistas") or [] if p.get("id") == pista_id and not p.get("revelada")), None)
     if pista is None:
@@ -1160,7 +1166,12 @@ def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: b
     """Investigar, observar, olhar os arredores ou conversar: libera pistas e pode chamar a atenção."""
     metodo = contexto.get("metodo")
     pista_id = contexto.get("pista")
-    if pista_id and g in {"sucesso", "critico", "parcial"}:
+    if pista_id and g == "parcial" and _parcial_fecharia(alvo, pista_id):
+        # Cartão 163 (auditoria 141): o parcial é uma falha. Ele dá parte do objetivo, mas não a pista que
+        # fecharia a identidade e gravaria o marco dela: essa fica para um teste vencido.
+        notas.append(f"Falha por pouco: o protagonista quase entende quem é {_nome(alvo)}, mas ainda não tem certeza. "
+                     "Não revele a identidade nem dê o passo da missão como cumprido.")
+    elif pista_id and g in {"sucesso", "critico", "parcial"}:
         _liberar_pista(world, alvo, pista_id, linhas)
         if g == "critico":
             # Olhar geral: o crítico traz mais um detalhe à vista (observar), não o que pede investigar ou conversar.

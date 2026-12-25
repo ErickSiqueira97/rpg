@@ -350,7 +350,7 @@ def _insistencia_na_chegada(world: dict, key: str, pediu: bool, player_text: str
 
 
 def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, accepted: dict, updates: dict,
-                             player_text: str = "") -> None:
+                             player_text: str = "", progresso: dict | None = None) -> None:
     """Marcos que o narrador dá como cumpridos (no campo "marcos" ou encerrando a missão) e o motor recusou.
 
     Relato do Wendel na Urna da velha companhia: a história chegou à decisão final no vale, mas o motor ainda
@@ -379,6 +379,7 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
                 re.search(r"\b" + re.escape(nome[0]) + r"\b", p) and re.search(_REVELOU, p) for p in novas):
             pedidos[ator["marcoAoIdentificar"]] = True
     antes = dict(world.get("marcosInsistidos") or {})
+    negado = bool((progresso or {}).get("falhou"))
     contagem: dict = {}
     for item in mission_markers(world):
         key, kind = item["id"], item.get("tipo")
@@ -391,8 +392,10 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         if not (pedidos.get(key) or encerrou):
             continue
         bloqueado_por_npc = any(a.get("marcoAoIdentificar") == key and not a.get("revelado") for a in atores(world))
-        if kind == "inimigo" or not bloqueado_por_npc or so_movimento(world, player_text):
-            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula, e atalho não conta
+        # Marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula, e atalho não conta.
+        # Cartão 163: turno em que o motor rolou falha também não conta (o narrador dar o marco contradiz o dado).
+        if kind == "inimigo" or not bloqueado_por_npc or so_movimento(world, player_text) or negado:
+            continue
         contagem[key] = int(antes.get(key) or 0) + 1
         if contagem[key] < INSISTENCIAS_PARA_ACEITAR:
             continue
@@ -632,7 +635,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
     marcos_por_evento(world, folded, avancou and not so_movimento(world, player_text), moved, progress, accepted, abertura)
-    _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text)
+    _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text, progresso)
     progress.update(accepted)
 
     # Decisão final dita pelo jogador ("deixo a caixa lacrada com o Guardião"): o motor a reconhece
