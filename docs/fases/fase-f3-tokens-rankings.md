@@ -1,9 +1,11 @@
-# Fase F3: tokens de CSS em `static/rankings.css` (espaço/medidas)
+# Fase F3: tokens de CSS em `static/rankings.css` (espaço/medidas e cor)
 
 Esta frente fecha a varredura F3 do plano anti-cara-de-IA: o `rankings.css` era o único arquivo grande que
 ainda não tinha passado por ela. Ordem do Erick (25/12): "Coloca todo mundo finalizando o anti ia".
 
-Branch `caju/rankings-medidas`, base `main` `87986fc1`. Sem push e sem PR: quem publica é a mesa.
+Frente de medidas: branch `caju/rankings-medidas`, base `main` `87986fc1` (checkpoint, sem commits novos).
+Frente de cor: branch **`caju/rankings-cor`** = medidas rebaseada sobre a main `2fc60aa8` (com o #541, Regra do
+Dourado) + cor. É a branch única de publicação. Sem push e sem PR: quem publica é a mesa.
 
 ## Regras
 
@@ -39,3 +41,31 @@ Branch `caju/rankings-medidas`, base `main` `87986fc1`. Sem push e sem PR: quem 
   (junto com o #541, que também não sobe o pin).
 - O conflito com o #541 está previsto: os dois mexem nas mesmas linhas do `rankings.css` (`.rk-minha`,
   `.rk-guilda`, `.rk-duelo`, `.rk-jogar`), um na cor e o outro no espaço. Quem mergear depois resolve à mão.
+
+## Checkpoint da frente de cor (`caju/rankings-cor`)
+
+- [x] Passo C1: rebase da medidas sobre `2fc60aa8`. Conflito só no `static/rankings.css`, 10 trechos, todos
+  "cor do #541 × espaço da medidas": ficaram os dois (espaço/token da medidas, cor do #541). Diff de cor do
+  head rebaseado contra a main: nenhuma linha. A config fundiu sozinha (`excecoesRankings` e `ignorados()` íntegros).
+- [x] Passo C2: sanidade pós-rebase deu **5**, não 13. Investigado: a própria main `2fc60aa8` já trocou 8 dos 13
+  por token (#541: cor da fita, da vitória, do jogar e do enviar foto; borda do pip e da vitória; fill e stroke do escudo). Na main o arquivo tem 98 achados,
+  dos quais 5 de cor (os mesmos 5).
+- [x] Passo C3: os 5 viram exceção nomeada: § R7 (3 `color-mix` de fill só de tokens) e § R8 (`color: #1b140d`
+  da cadeira do Trono e do degrau do pódio, sobre fundo fixo; nenhum token tem esse valor em todas as
+  combinações). Stylelint do arquivo: **5 → 0**. Estreiteza testada num arquivo de prova.
+- [x] Passo C4: stylelint nas outras folhas idêntico à base (gravura 1, ux 135, styles 8, mapa 35). Trava
+  `--base 2fc60aa8`: rankings.css 83 → 0, "Nenhum arquivo mudado piorou", exit 0. `ruff` limpo, catraca exit 0,
+  focado 125 passed / 2 skipped.
+- [x] Passo C5: provas antes/depois (42 + 42, 42 pares) e conferência de `getComputedStyle`: 16 combinações
+  (tema × paleta × tinta), fixture dos 13 576/576 e DOM real 2227/2227 idênticos, **0 divergências de cor**.
+- [ ] Passo C6 (em andamento): vizinhança completa no head, 99 arquivos de teste. A 1ª rodada esbarrou no /tmp cheio e foi refeita com `TMPDIR` da casa.
+
+### Divergências da frente de cor (nomeadas)
+
+- O brief previa 13 achados de cor; a main já trazia 8 em token pelo #541. Nenhum deles foi tocado aqui (vale a
+  semântica do #541). A frente registrou só os 5 que restaram.
+- Nenhuma migração pra token foi possível sem mudar valor computado (`--carmim-tinta` inverte no claro/clássica;
+  `--fixo-breu` é `#120d08`). Por isso a frente não tem commit de migração, só o de exceções.
+- **Pin de cache** segue em aberto (`rankings.css?v=10`): contra a main atual a branch muda espaço (a frente de
+  medidas) e nenhuma cor computada. Decisão da mesa na publicação.
+
