@@ -239,8 +239,8 @@ class TelaDaMesa:
 
     def resolver_mesa(self, identificador: str) -> str | None:
         """O id da mesa que o bot do Discord pediu (app/rotas_bot.py): o próprio id, se a mesa existe, ou o
-        código da sala — o token do link do saguão (``grupos.codigo``), ainda válido, com a mesa em lobby ou em
-        jogo. Diferente da entrada pelo link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida
+        código da sala — o token do link do saguão (o do anfitrião em ``grupos.codigo`` ou o de qualquer pronto),
+        ainda válido, com a mesa em lobby ou em jogo. Diferente da entrada pelo link (``entrar_link``), aqui a mesa em jogo vale: a narração é pedida
         com a partida rolando. None: não é mesa nenhuma."""
         identificador = (identificador or "").strip()
         if not identificador:
@@ -249,7 +249,13 @@ class TelaDaMesa:
             return identificador
         rows = self._rows("SELECT id FROM grupos WHERE codigo = ? AND codigo_expira > ? AND state IN ('lobby', 'ativo')"
                           " ORDER BY updated_at DESC LIMIT 1", (identificador, self.now()))
-        return rows[0]["id"] if rows else None
+        if rows:
+            return rows[0]["id"]
+        # Cartão 147 (parte 2): qualquer pronto cola o próprio link no !narrar (app/grupo_links.py).
+        achado = self._sala_do_token(identificador)
+        if achado is not None and achado[0]["state"] in {"lobby", "ativo"} and achado[2] > self.now():
+            return achado[0]["id"]
+        return None
 
     def _cota_da_mesa(self, user) -> dict:
         from app.limite_ia import turnos_do_dia
