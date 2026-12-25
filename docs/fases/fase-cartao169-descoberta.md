@@ -2,14 +2,41 @@
 
 Ordem do Erick (25/12/2026 18:36): "pode mandar tudo para correção". Branch `caju/cartao169-descoberta`, base
 `origin/main` 6745ed43. Achados da jogada da Sol (auditoria 141, build ede6d432), telas T01/T03/T08/T16/T19.
+Relatório completo: `cartao169-resultado.md` (fora do repositório); prints em `cartao169-prints/`.
 
 ## Checkpoint (fonte da verdade)
 
 - [x] Item 3: missão derrotada fecha como derrota (servidor + lista de Aventuras), com testes que falham sem a correção.
-- [ ] Item 1: menu da conta com sinal visual no cabeçalho e abertura sem cobrir a navegação.
-- [ ] Item 2: entrada no lobby para cada tela que existe (T08 e T19 não existem neste build).
-- [ ] Prints antes/depois (360×640, 412×892, 1366×768) em `cartao169-prints/`.
-- [ ] Gates: testes focados + vizinhança, ruff, catraca, stylelint, trava do Padrão.
+- [x] Item 1: menu da conta com seta no cabeçalho; no tablet e no computador abre numa faixa que empurra as abas.
+- [x] Item 2: as 6 abas do celular com nome (a Loja/T09 deixa de ser só ícone). T08, T16 fora da missão e T19 não
+  existem neste build: nenhuma entrada criada (ver abaixo).
+- [x] Prints antes/depois (360×640, 412×892, 1366×768).
+- [x] Gates: ruff, catraca, JS 385/385, trava do Padrão (ux.css 0 → 0), testes novos. Vizinhança: ver relatório.
+- [ ] Publicação (push/PR) e reteste jogado do trio pós-merge: fora desta cadeira.
+
+## Item 1 — menu da conta
+
+Causa: o resumo do `<details id="menu-conta">` era só o avatar, que mostra o rosto do herói ativo (o mesmo do
+botão do herói ao lado): nada dizia que ali abre um menu. A lista é `position: absolute` logo abaixo do avatar; no
+computador, as abas do lobby ficam logo abaixo do cabeçalho e a lista caía por cima delas (medido: lista y 71–477,
+abas y 80–130). No celular as abas são a barra de baixo e não eram cobertas.
+
+Correção (`static/index.html`, `static/ux.css`, bloco "Cartão 169"): seta ao lado do avatar nas 3 réguas, que gira ao
+abrir; acima de 40rem, no lobby, a lista vira uma faixa plana presa ao pé da barra, e a barra cresce
+(`padding-bottom: var(--toque)`), então as abas descem em vez de serem cobertas; no celular a lista tem teto de altura
+para nunca chegar à barra de baixo. Fora do lobby (mesa, duelo) o menu segue como era.
+
+## Item 2 — entradas no lobby
+
+| Tela | Existe? | Entrada a partir do lobby |
+|---|---|---|
+| T09 Loja | sim | aba "Loja" (1 toque) e chip de moedas (1 toque). No celular a aba era só um ícone de sacola: a regra da Fase 5 dos Rankings escondia o rótulo das abas não ativas porque 7 não cabiam em 360 px; hoje são 6 e cabem (medido: nenhum cortado). Agora as 6 mostram o nome. |
+| T08 Livro-caixa | não | Não há vista de extrato no front (o servidor já tem `GET /api/carteira` com saldo e histórico). Quando nascer: aba "Livro-caixa" dentro da Loja, aberta também pelo chip de moedas (2 toques: chip → Livro-caixa). |
+| T16 Diário | só dentro da aventura | O Diário é da aventura (painel da missão, botão "Diário" a 1 toque lá dentro). Um "Diário do herói" fora da missão não existe neste build. |
+| T19 Torre | não | Motor no servidor, interface é o PR 11 da cadeia. Quando nascer: em Aventuras, ao lado das vistas (2 toques: Aventuras → Torre). |
+
+Divergência nomeada: `scripts/ux/checar-rankings.mjs` (fora do CI) conferia "rótulo só na aba ativa"; passou a
+conferir que as 6 abas mostram o nome, sem cortar.
 
 ## Item 3 — missão derrotada
 
@@ -20,7 +47,8 @@ partida `concluida`; `falhou` virava "Em andamento" com Continuar. O progresso d
 do perfil brutal só marcava `morto`, sem status.
 
 Correção: `objective_status()` em `app/engine/world.py` (derrota/morte = `falhou`); `list_sagas` manda
-`objetivoStatus` normalizado e `encerrada`; progresso, campanhas e a lista leem `encerrada`; o selo diz "Derrota" e
-a aventura volta a "Para jogar" (a derrota não conta como feita, como já era na mesa).
+`objetivoStatus` normalizado e `encerrada`; progresso, campanhas e a lista leem `encerrada`; o selo diz "Derrota",
+o botão vira "Rever" e a aventura volta a "Para jogar" (a derrota não conta como feita, como já era na mesa).
 
-Testes: `tests/test_cartao169_derrota_fecha.py`, `tests/js/aventura-derrota.test.mjs`.
+Testes: `tests/test_cartao169_derrota_fecha.py`, `tests/js/aventura-derrota.test.mjs` (falham sem a correção),
+`tests/test_cartao169_descoberta.py` (itens 1 e 2).
