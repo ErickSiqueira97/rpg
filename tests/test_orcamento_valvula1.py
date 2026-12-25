@@ -133,11 +133,13 @@ async def test_no_teto_a_abertura_de_saga_que_nao_comecou_segue_barrada(tmp_path
 async def test_abaixo_do_teto_criar_e_continuar_seguem_normais(tmp_path):
     async with _Solo(tmp_path) as s:
         s.store.set_plan(s.user.id, "free")
-        s.gastar_ate(58)
+        # Válvula 2 (25/12): a abertura não gasta mais; antes, 58 + abertura + ação chegavam a 60.
+        s.gastar_ate(59)
         r = await s.criar()
         assert r.status_code == 200, r.text[:300]
         sid = r.json()["id"]
         assert (await s.turno(sid, abertura=True)).status_code == 200
+        assert s.usados() == 59
         r = await s.turno(sid, texto=ACOES[0])
         assert r.status_code == 200, r.text[:300]
         assert s.usados() == 60

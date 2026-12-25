@@ -412,7 +412,11 @@ class Narrator:
             # Orçamento de turnos, válvula 1 (25/12): no teto, a saga já aberta continua (o turno conta, mas não
             # barra); só a abertura de saga nova barra. A criação no teto já é recusada em POST /api/sagas.
             teto_do_turno = None if _saga_ja_aberta(abertura, message_count) else limit
-            consumed, barrado = self._cobrar_turno(user, day, plan, teto_do_turno, now, cobrar, barrado=None)
+            if abertura:
+                # Válvula 2 (25/12): a abertura da saga é setup e não gasta turno; no teto, segue recusada (válvula 1).
+                consumed, barrado = False, self._abertura_no_teto(user, day, plan, limit, now)
+            else:
+                consumed, barrado = self._cobrar_turno(user, day, plan, teto_do_turno, now, cobrar, barrado=None)
             if barrado is not None:
                 relogio.registrar(saga_id, "limite_ia")
                 yield barrado
@@ -784,6 +788,13 @@ class Narrator:
         if not allowed:
             return False, self._quota(plan, used, limit, now)
         return True, None
+
+    def _abertura_no_teto(self, user, day: str, plan: str, limit, now: int) -> GameEvent | None:
+        """Válvula 2: a abertura não cobra, mas no teto (usados >= limite) sai o mesmo aviso cota que a cobrança daria."""
+        if limit is None:
+            return None
+        used = self.store.daily_turns(user.id, day)
+        return self._quota(plan, used, limit, now) if used >= limit else None
 
     def _devolver_turno_se_repetida(self, user, day: str, *, consumed: bool, repetida: bool) -> bool:
         """Ação repetida não gasta turno do dia. Devolve se o turno continua gasto."""
