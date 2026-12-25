@@ -418,7 +418,7 @@ def inimigo_fantasma(narrativa: str, world: dict, linhas_motor: list[str] | None
             continue
         if re.search(r"\b" + CRIATURA + r"\b[^.!?]{0,60}\b" + ATAQUE_HOSTIL + r"\b", frase):
             problemas.append(
-                "INIMIGO: nenhum inimigo está em combate neste momento, e o motor não criou nenhum. "
+                "INIMIGO: nenhum inimigo está em combate neste momento, e nenhum entrou em cena. "
                 "Não descreva criatura atacando nem surgindo para lutar; se o jogador procurou briga, "
                 "narre que nada responde por enquanto (silêncio, ruídos, rastros)."
             )
@@ -428,7 +428,7 @@ def inimigo_fantasma(narrativa: str, world: dict, linhas_motor: list[str] | None
     if sem_alvo and not derrotados:
         for frase in re.split(r"(?<=[.!?…])\s+", texto):
             if re.search(r"\b" + CRIATURA + r"\b[^.!?]{0,60}\b" + DERROTA, frase):
-                problemas.append("INIMIGO: o motor não registrou nenhum inimigo derrotado; não diga que um já jaz morto ou derrotado.")
+                problemas.append("INIMIGO: nenhum inimigo foi derrotado até agora; não diga que um já jaz morto ou derrotado.")
                 break
     return problemas
 
@@ -563,7 +563,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
         vida_agora = int(world.get("vida") or 0) + int(world.get("vidaTemp") or 0)
         if vida_agora >= int(vida_antes):
             problemas.append(
-                "VIDA: a narração diz que você foi ferido, mas o motor não tirou PV neste turno. "
+                "VIDA: a narração diz que você foi ferido, mas você não perdeu PV neste turno. "
                 "Descreva o golpe passando de raspão, bloqueado ou evitado, sem ferimento."
             )
 
@@ -572,7 +572,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
         numero = int(match.group(2))
         validos = {int(roll.get(k) or -1) for k in ("usado", "total")} | {int(d) for d in roll.get("dados") or []}
         if roll and numero not in validos:
-            problemas.append(f"MECÂNICA: a narração cita o dado {numero}, mas o motor rolou {roll.get('usado')} (total {roll.get('total')}).")
+            problemas.append(f"MECÂNICA: a narração cita o dado {numero}, mas o dado deu {roll.get('usado')} (total {roll.get('total')}).")
     if not missao_encerra and (world.get("objetivoStatus") or "ativa") != "concluida" and re.search(
         r"\b(missao|objetivo)\s+(esta\s+|foi\s+)?(concluid[ao]|cumprid[ao]|complet[ao])\b", texto
     ):
@@ -841,7 +841,7 @@ def conferir_alvo_e_atores(narrativa: str, world: dict, resolved: dict) -> list[
                 continue
             errado = next((i for i in outros if _cita(frase, i["nome"]) and not (alvo and _cita(frase, alvo["nome"]))), None)
             if errado:
-                problemas.append(f"ALVO: o motor rolou o golpe contra {alvo['nome'] if alvo else 'outro alvo'}, não "
+                problemas.append(f"ALVO: a rolagem do golpe foi contra {alvo['nome'] if alvo else 'outro alvo'}, não "
                                  f"contra {errado['nome']}. Narre o golpe no alvo certo.")
                 break
     linhas = " ".join(str(linha) for linha in resolved.get("linhas") or [])
@@ -853,7 +853,7 @@ def conferir_alvo_e_atores(narrativa: str, world: dict, resolved: dict) -> list[
         for frase in frases:
             if _cita(frase, inimigo["nome"]) and re.search(r"\b" + _ATAQUE_DO_ATOR + r"\b", frase) \
                     and not re.search(NEGACAO, frase):
-                problemas.append(f"ATORES: {inimigo['nome']} já caiu (o motor registrou). Ele não ataca nem avança; "
+                problemas.append(f"ATORES: {inimigo['nome']} já caiu (confirmado). Ele não ataca nem avança; "
                                  "narre só quem está de pé.")
                 break
     return problemas
@@ -865,16 +865,16 @@ def conferir_vida_e_mochila(narrativa: str, world: dict, resolved: dict) -> list
     texto = _fold(narrativa)
     vida, vida_max = int(world.get("vida") or 0), max(1, int(world.get("vidaMax") or 1))
     if vida > 0 and vida * 2 < vida_max and _ILESO.search(texto):
-        problemas.append(f"VIDA: o herói está ferido ({vida} de {vida_max} PV no motor). Não diga que está ileso.")
+        problemas.append(f"VIDA: o herói está ferido ({vida} de {vida_max} PV). Não diga que está ileso.")
     if vida >= vida_max and _QUASE_MORTO.search(texto):
-        problemas.append("VIDA: o herói está com a Vida cheia no motor. Não diga que está à beira da morte.")
+        problemas.append("VIDA: o herói está com a Vida cheia. Não diga que está à beira da morte.")
     if _BEBE_POCAO.search(texto):
         linhas = _fold(" ".join(str(linha) for linha in resolved.get("linhas") or []))
         gasta_pelo_motor = re.search(r"\b(pocao|frasco|elixir|tonico|bebe|cura)\b", linhas)
         tem = any(re.search(r"\b(pocao|frasco|elixir|tonico)\b", _fold(item.get("nome") if isinstance(item, dict) else item))
                   for item in world.get("inventario") or [])
         if not gasta_pelo_motor and not tem:
-            problemas.append("INVENTÁRIO: o herói não tem poção na mochila e o motor não gastou nenhuma. "
+            problemas.append("INVENTÁRIO: o herói não tem poção na mochila e não gastou nenhuma neste turno. "
                              "Não narre que ele bebe uma.")
     return problemas
 
@@ -916,7 +916,7 @@ def objeto_com_outra_pessoa(narrativa: str, world: dict) -> list[str]:
             if portador and portador != "protagonista" and any(npcs_engine.mesma_pessoa(portador, n) for n in grupo):
                 continue
             problemas.append(f"OBJETOS: a narração põe {objeto.get('nome')} com {grupo[0]}, mas "
-                             f"{objetos_engine.descrever(objeto)}. Só o motor muda um objeto de mãos.")
+                             f"{objetos_engine.descrever(objeto)}. A narração não muda um objeto de mãos.")
             break
     return problemas
 
