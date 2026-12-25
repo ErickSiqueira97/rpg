@@ -775,17 +775,6 @@
         + (d.estado === "ativo" ? (j.pronto ? " · pronto" : " · escrevendo") : "") })));
     window.rpgFolha.abrir({ titulo: "Participantes", subtitulo: d.titulo || "", corpo: [lista] });
   }
-  function infoMesa() {
-    const d = mesaAtual;
-    if (!d || !window.rpgFolha) return;
-    const linhas = [d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") : "",
-      d.estado === "ativo" ? "Rodada " + d.rodada : "", d.lugar ? "Lugar: " + d.lugar : "", d.objetivo ? "Objetivo: " + d.objetivo : "",
-      d.pausa ? "A partida está pausada." : ""].filter(Boolean);
-    const corpo = linhas.map((t) => el("p", { textContent: t }));
-    const disc = botaoDiscord(d.discordUrl, "compacto");
-    if (disc) corpo.push(disc);
-    window.rpgFolha.abrir({ titulo: "Info da mesa", subtitulo: d.titulo || "", corpo });
-  }
   function acoesHudMesa() {
     const clicar = (sel) => () => { const b = $(sel); if (b) b.click(); };
     const folha = (aba) => () => { if (window.rpgFolhaJogo) window.rpgFolhaJogo.abrir(aba, $("#grupo-mesa")); };
@@ -804,7 +793,6 @@
       abandonar: { rotulo: "Sair da mesa", fn: clicar("#grupo-sair"), visivel: () => !$("#grupo-sair").hidden },
       participantes: participantesMesa,
       iniciativa: () => window.rpgHudMissao.abrirIniciativa(Object.assign({ tipo: "combate" }, ordemDaMesa(mesaAtual))),
-      info: infoMesa,
     };
   }
   function hudMesa(d) {

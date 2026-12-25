@@ -377,7 +377,7 @@ for (const v of VISTAS) {
   const menuMesa = await m.p.evaluate(() => ({ secoes: [...document.querySelectorAll("#hud-menu .hud-menu-secao")].map((s) => s.querySelector("h3").textContent + ":" + [...s.querySelectorAll(".hud-menu-item")].map((x) => x.textContent.split(":")[0]).join(",")),
     sair: document.querySelector("#hud-menu .hud-menu-abandonar")?.textContent, sobre: document.querySelector("#hud-menu .hud-menu-sobre")?.textContent }));
   await m.p.screenshot({ path: `${out}/mesa-menu-${tag}.png` });
-  ok(menuMesa.secoes.some((s) => s === "Mesa:Participantes,Iniciativa completa,Info da mesa") && menuMesa.sobre === "Mesa em grupo" && menuMesa.sair === "Sair da mesa",
+  ok(menuMesa.secoes.some((s) => s === "Mesa:Participantes,Iniciativa completa") && menuMesa.sobre === "Mesa em grupo" && menuMesa.sair === "Sair da mesa",
     `${tag} HUD-18: na mesa o ⋯ ganha a seção Mesa (${menuMesa.secoes.join(" | ")}; ${menuMesa.sair})`);
   // O "Silenciar os sons" que o #403 pôs no ⋯ antigo da mesa mora agora no ⋯ do HUD, e liga e desliga de verdade.
   const mudo = () => m.p.evaluate(() => document.querySelector("#grupo-som-alternar").getAttribute("aria-pressed"));
