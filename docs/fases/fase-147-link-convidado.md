@@ -43,9 +43,13 @@ Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
 - [x] 4. Servidor: rota `novo-link` + `resolver_mesa` com token pessoal (`f38203ca`).
 - [x] 5. Tela: link de qualquer pronto + "Sala cheia" + "Gerar novo link" (`83c201e6`; peso 244.546 → 244.781 B, stylelint de `ux.css` 135 → 135).
 - [x] 6. `DECISOES.md`, itens 5 e 7.
-- [ ] 7. Testes novos (`tests/test_link_convidado.py`) + ajustes dos existentes pela regra nova.
-- [ ] 8. Verificação da casa (focados + vizinhança, JS, ruff, catraca, peso, checador de tela) e prova nas 3 telas.
-- [ ] 9. Relatório `147-link-convidado-resultado.md`.
+- [x] 7. Testes novos (`tests/test_link_convidado.py`, 9, todos falham na base `68b30c99`) + 12 testes existentes ajustados
+      pela regra nova, em 8 arquivos (`31318946`, `74419e02`). Correções de servidor que os testes revelaram:
+      `d014c7e1` (quem saiu fica lembrado quando o assento é reusado) e `854ee273` (os links seguem com a mesa em jogo).
+- [x] 8. Verificação da casa: vizinhança (47 arquivos) 591 passed, 2 skipped; JS 360/360; ruff limpo; catraca exit 0;
+      peso 244.797 B (teto 245.760); `checar-saguao-link` "Tudo certo" (114 OK); `checar-aventuras` "Tudo certo" (345 OK).
+      Prova nas 3 telas em `tmp-testes/147-prova2/` ("Tudo certo", 30 OK).
+- [x] 9. Relatório `147-link-convidado-resultado.md`.
 
 ## Notas de execução
 
@@ -53,3 +57,8 @@ Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
   para um módulo à parte, `app/grupo_links.py` (mixin `LinksDaMesa`, no mesmo molde das outras partes do `GrupoService`).
   `entrar_link`, `resolver_mesa` e `_saguao` continuam em `grupo_mesa.py` e chamam esse módulo.
 - `instalar_rotas` está na catraca com complexidade 32. A rota nova entra numa função própria (`_rota_novo_link`).
+- **Leituras nomeadas** (detalhe no relatório): o anfitrião com o próprio convite aberto não tem link (pronto = aceito);
+  a sala fechada antes de começar também cai em `LINK_FECHOU`; o link que renasce substitui o vencido, então o token
+  velho passa a responder `LINK_NEUTRO`; o `resolver_mesa` não confere se o dono do token segue sentado.
+- Fora das âncoras e necessário: `criar()` grava o token do anfitrião em `links`; `_sentar()` guarda em `saidos` quem
+  saiu antes de reusar o assento; `iniciar()` leva `links` para a mesa em jogo; `rotas_bot.py` (só a docstring).
