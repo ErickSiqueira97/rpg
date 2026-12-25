@@ -96,7 +96,7 @@ def test_em_andamento_e_historico_separados():
     # Cartão 169: aberta é a não encerrada (o servidor diz em `encerrada`; a derrota também fecha), não só a não concluída.
     assert "aberta: soloAberta(s) }));" in partidas and 'm.estado !== "encerrado"' in partidas
     assert 'const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);' in MOD
-    assert "const soloAberta = (s) => (s.encerrada != null ? !s.encerrada : !ENCERRADA.has(s.objetivoStatus || \"ativa\"));" in MOD
+    assert 'const soloAberta = (s) => !s.encerrada && !ENCERRADA.has(s.objetivoStatus || "ativa");' in MOD
 
 
 def test_historico_ocupa_a_mesma_largura_de_em_andamento():

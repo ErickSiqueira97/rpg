@@ -119,9 +119,9 @@ const FALTA_PROVA = "fazer a Prova da Guilda";
 // Modo único (20/12): a regra da queda, antes de começar uma aventura sozinho.
 const QUEDA = "Cair é perigoso: jogando sozinho, os inimigos seguem atacando você no chão, e cair costuma virar derrota.";
 const ROTULO_PARTIDA = { ativa: "Em andamento", desviada: "Em andamento", concluida: "Concluída", falhou: "Derrota" };
-// Encerrada: o servidor diz em `encerrada` (derrota e morte contam, cartão 169); servidor antigo, pelo status.
+// Fechada se o status é de fim ou se o servidor diz `encerrada` (derrota e morte já chegam como "falhou", cartão 169).
 const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
-const soloAberta = (s) => (s.encerrada != null ? !s.encerrada : !ENCERRADA.has(s.objetivoStatus || "ativa"));
+const soloAberta = (s) => !s.encerrada && !ENCERRADA.has(s.objetivoStatus || "ativa");
 const VAZIO = { jogar: "Nada novo para jogar", andamento: "Nada em andamento", historico: "Nada concluído", todas: "Nenhuma aventura" };
 
 let painel = { itens: [], campanhas: [] }; // /api/aventuras: o índice de tudo e as campanhas, com o que o rank abre

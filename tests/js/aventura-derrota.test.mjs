@@ -22,7 +22,9 @@ test("a derrotada (encerrada pelo servidor) não é aberta e o selo diz Derrota"
   assert.equal(regras.soloAberta({ objetivoStatus: "ativa", encerrada: false }), true);
 });
 
-test("servidor antigo, sem o campo encerrada: o status falhou também fecha", () => {
+test("servidor antigo, sem o campo encerrada: o status falhou também fecha; qualquer um dos dois fecha", () => {
+  assert.equal(regras.soloAberta({ objetivoStatus: "concluida", encerrada: false }), false);
+  assert.equal(regras.soloAberta({ objetivoStatus: "ativa", encerrada: true }), false);
   assert.equal(regras.soloAberta({ objetivoStatus: "falhou" }), false);
   assert.equal(regras.soloAberta({ objetivoStatus: "concluida" }), false);
   assert.equal(regras.soloAberta({ objetivoStatus: "desviada" }), true);
