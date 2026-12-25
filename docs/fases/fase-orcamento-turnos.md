@@ -52,8 +52,10 @@ Decisão do Erick (25/12 13:35): o teto diário do plano grátis sobe de 40 pra 
 
 ## Checkpoint — Parte 4: válvula 2 (25/12, conta 2, branch `caju/orcamento-p4-valvula2`, empilhada na parte 3)
 
+> Retomada por rodízio (25/12): a conta 2 bateu o limite semanal; a conta 3 segue do `d9b51efa` no mesmo worktree e branch. A edição não commitada de `app/narrator.py` foi revisada e aproveitada (`c52396e5`).
+
 - [ ] Abertura de ato no grupo não cobra (achado: já não cobra desde a Fase 1d — `81e992ea`, 18/12 — o cabeçalho de `app/limite_ia.py` estava desatualizado; vira teste-trava + cabeçalho corrigido).
-- [ ] Abertura solo não cobra (`app/narrator.py`, `_turno`: a abertura passava por `_cobrar_turno` → `consume_turn`); no teto segue recusada com o evento `cota`.
+- [x] Abertura solo não cobra (`app/narrator.py`, `_turno`: a abertura passava por `_cobrar_turno` → `consume_turn`); no teto segue recusada com o evento `cota` (`_abertura_no_teto` lê `daily_turns` sem consumir). `c52396e5`; reescritos `test_abaixo_do_teto_criar_e_continuar_seguem_normais`, `test_limite_diario_barra_comecar_…` e `test_limite_vale_pela_rota_sse_do_navegador` (contavam a abertura como 1º turno).
 - [ ] Testes-trava: erro do narrador, reserva, repetida no teto, entrar/sair da sala, abertura de ato e abertura solo → saldo intacto.
-- [ ] Cabeçalho de `app/limite_ia.py`: regra nova da abertura + votação não passa pela cobrança.
+- [x] Cabeçalho de `app/limite_ia.py`: regra nova da abertura + votação não passa pela cobrança (`16d992c2`). Divergência: já existe votação no backend (`app/grupo_votos.py`, escolha da missão, não cobra); o cabeçalho cobre ela e a futura (#415).
 - [ ] Gates: pytest focado, ruff, catraca.
