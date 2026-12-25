@@ -1533,7 +1533,11 @@ def _criaturas_no_painel(world: dict, publico: dict) -> None:
 def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
     """Fase 1d (missão solo): o ator da missão que está na cena (o mesmo critério do narrador, em_cena) entra no painel
     de NPCs mesmo que o narrador ainda não o tenha listado, desde que a narração já o tenha apresentado ao jogador
-    (app/engine/apresentacao.py). Só o nome público; a verdade fica no servidor."""
+    (app/engine/apresentacao.py). Só o nome público; a verdade fica no servidor.
+
+    Estar na cena não é ser conhecido: quem entra aqui só por presença, sem pista dele achada e sem revelação, leva
+    ``conhecido: False``. O painel da cena (o "Falar com") continua mostrando a pessoa; o Diário da mesa, não — senão
+    ele nascia preenchido com os portadores do segredo da missão (os cinco elos do Krampus, achado do Bambu)."""
     from app.engine.apresentacao import apresentado
     from app.engine.identidade import ator_da_entrada, caiu, nome_conhecido
 
@@ -1546,7 +1550,8 @@ def _atores_presentes_no_painel(world: dict, publico: dict) -> None:
             continue
         if ator.get("fugiu") or nome == "alguém" or _fold(nome) in listados or not em_cena(dict(ator), world):
             continue
-        novos.append({"nome": nome, "presente": True})
+        conhecido = bool(ator.get("revelado")) or any(p.get("revelada") for p in ator.get("pistas") or [])
+        novos.append({"nome": nome, "presente": True, **({} if conhecido else {"conhecido": False})})
         listados.add(_fold(nome))
     if novos:
         publico["npcs"] = [*(publico.get("npcs") or []), *novos]
