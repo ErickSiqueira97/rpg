@@ -1,0 +1,71 @@
+# Fase — Anime.js, PR 1 (cartão 135): o motor de animação entra no jogo
+
+Ordem do Erick (24/12 01:29, reforçada em 25/12): implementar o Anime.js para melhorar a animação do jogo em geral.
+Este é o PR 1 da frente, pequeno e de ciclo completo. Branch `caju/animejs-pr1`, criada da main `a66cb020`.
+Cadeira: perfil padrão (Sasa), sob coordenação do Caju. A mesa publica (sem push, PR nem merge daqui).
+
+Briefs que mandam: `brief-animejs-pr1.md` (escopo fechado) e `brief-animejs-pr1-sessao.md`, mais o Padrão
+Anti-IA (`padrao-anti-ia.md`, §1, §4, §5, §7 e §8). O cartão 104 (rolagem em tela cheia) é frente própria e
+fica fora: confete só no 20 natural e nada de dado genérico valem aqui como fronteira.
+
+## Escopo
+
+1. Vendoring do Anime.js v5.1.0 (`static/vendor/anime.umd.min.js`), carregado só no `static/index.html`, sem CDN.
+2. Ajudante da casa `static/animar.js` (`window.rpgAnimar`): uma entrada só para as animações do jogo.
+   - `prefers-reduced-motion` ligado: estado final na hora, sem movimento;
+   - um toque em qualquer ponto leva toda animação em curso ao estado final;
+   - animação é enfeite assíncrono: nada espera por ela; sem o Anime.js, a tela fica no CSS normal (o estado final).
+3. Cartas de Aventuras em cascata: na primeira vez que um rank abre e a cada troca de rank.
+4. Dano flutuante na missão (solo e mesa em grupo): o número sobe a partir do cartão do inimigo e some.
+
+Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochila, cerimônias, selos.
+
+## Decisões de desenho
+
+- **Carga:** o bundle UMD entra com `defer` antes do `animar.js` e do `app.js`; o global `anime` (com `animate`,
+  `stagger`) é lido na hora de animar. Sem o global, o ajudante não faz nada e a tela fica no CSS normal.
+- **Estado final = CSS normal.** A animação só sai dele com `from` (opacidade e deslocamento iniciais) e volta;
+  ao terminar (ou no toque, ou na rede de segurança por tempo), o ajudante devolve o estilo inline original
+  (`revert`), então nenhuma carta fica presa em `opacity: 0`.
+- **Cascata:** 45 ms entre cartas, 300 ms por carta, teto de 600 ms no total: as cartas além da sétima chegam
+  juntas com a última da cascata (o atraso de cada uma é `min(i × 45, 600 − 300)`). Tudo chega completo e
+  visível; nada de lista que abre. Dispara quando a chave (vista + rank) muda e a lista está à vista; reentrar na
+  aba com o mesmo rank não repete.
+- **Dano flutuante:** o número é a diferença de PV do inimigo entre dois estados do servidor (o PV que o cartão
+  mostrava antes e o que mostra agora), no mesmo `desenharCombate` que a missão e a mesa em grupo já usam. Nunca é
+  número calculado na tela: é exatamente o que a barra e o "x/y PV" do cartão mostram. Fica `aria-hidden`, não entra
+  no log, não segura o próximo lance. Cor e tamanho reusam o tratamento do dano no placar (`--carmim`, `--fs-xl`,
+  `--texto` 600). Sobe e some em ~900 ms, com leve overshoot de escala no nascimento (`outBack`, sem mola).
+
+## Tensões registradas (não escondidas)
+
+- **Auditoria 141, A6 ("combate: bônus muda sem explicação, dano não fecha PV").** O dano flutuante mostra os PV
+  que o inimigo perdeu entre dois estados do servidor; o placar da mesa mostra o "Dano N" do golpe. Se a
+  matemática sob achado fizer os dois divergirem, a animação **não corrige nem esconde**: ela segue a barra de PV,
+  e a divergência continua visível no placar e no log como antes. PV perdido por outra fonte no mesmo estado
+  (sombras, aliado na mesa) entra no mesmo número, porque é o que o cartão mostra.
+- **Auditoria 141, A2 ("toast velho de dano na tela de recompensas", "PV do cabeçalho atrasado").** O dano
+  flutuante vive dentro do cartão do inimigo e some com ele: o próximo desenho do combate o apaga, então não
+  pode sobrar na tela de recompensas. A primeira vez que um combate é desenhado (recarga, volta à missão) não
+  gera número: só uma queda de PV vista ao vivo gera.
+- **Padrão §8 (mola/elástico só na cerimônia).** O brief pede overshoot de escala no nascimento do número. Fica
+  um `outBack` curto (só a escala, sem oscilar), não mola nem elástico; se a mesa entender que é cerimônia, sai
+  numa linha.
+- **Padrão §4 (primeira tela ≤ 240 KB).** O bundle tem 131.263 B e é carregado no `index.html`. Medição antes e
+  depois no checkpoint abaixo; a tensão já está assumida no brief desenhado.
+
+## Vendoring
+
+- Arquivo: `static/vendor/anime.umd.min.js` = `dist/bundles/anime.umd.min.js` do pacote npm `animejs` v5.1.0 (MIT,
+  licença no cabeçalho do próprio arquivo), o mesmo provado na bancada de animação.
+- 131.263 bytes · SHA-256 `9df840054841d06180fd6c745210647316baaef08b63b066497c38c4590defd2` · cabeçalho
+  `@version v5.1.0` (conferido nesta sessão).
+
+## Checkpoint
+
+- [x] Documento da fase (este arquivo).
+- [ ] Vendoring comitado e carregado no `index.html`.
+- [ ] Ajudante `static/animar.js`.
+- [ ] Cascata das cartas de Aventuras.
+- [ ] Dano flutuante na missão (solo e mesa).
+- [ ] Gates: testes focados, ruff, catraca, stylelint, checadores de tela, prints nas 3 telas, peso da primeira tela.
