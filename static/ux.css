@@ -3089,12 +3089,12 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 0.6rem; padding: 0;
 }
 #loja-dialog #mesa-filtros > .loja-filtro {
-  display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--toque); margin: 0; padding: 0.25rem 0.2rem;
+  display: flex; align-items: center; justify-content: center; min-width: 0; min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) 0.2rem;
   border: 0; border-bottom: 1px solid var(--filete); border-radius: 0; background: none; box-shadow: none;
   color: var(--tinta-suave); font: 400 var(--fs-sm)/1.15 var(--texto); text-align: center; white-space: normal; text-wrap: balance;
 }
 #loja-dialog #mesa-filtros > .loja-filtro:not(:nth-child(4n + 1)) { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--filete) 55%, transparent); }
-#loja-dialog #mesa-filtros > .loja-filtro[aria-pressed="true"] { color: var(--carmim); font-weight: 600; border-bottom: 3px solid var(--carmim); padding-bottom: calc(0.25rem - 2px); }
+#loja-dialog #mesa-filtros > .loja-filtro[aria-pressed="true"] { color: var(--carmim); font-weight: 600; border-bottom: 3px solid var(--carmim); padding-bottom: calc(var(--espaco-minimo) - 2px); }
 @media (min-width: 40.01rem) {
   #loja-dialog #mesa-filtros.loja-filtros { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   #loja-dialog #mesa-filtros > .loja-filtro:not(:nth-child(4n + 1)), #loja-dialog #mesa-filtros > .loja-filtro:nth-child(4n + 1):not(:first-child) { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--filete) 55%, transparent); }
@@ -3105,7 +3105,7 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
    ocupar o miolo do cartão. */
 #loja-dialog #mesa-encaixes .loja-cartao:not(.loja-conjunto) { padding: 0; gap: 0; }
 #loja-dialog #mesa-encaixes .loja-cartao-abrir { display: block; position: relative; gap: 0; }
-#loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura { margin: 0; aspect-ratio: 4 / 5; height: auto; padding: 3.3rem 0.5rem 2.2rem; box-sizing: border-box; }
+#loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura { margin: 0; aspect-ratio: 4 / 5; height: auto; padding: 3.3rem var(--espaco-grupo) 2.2rem; box-sizing: border-box; }
 #loja-dialog #mesa-encaixes .loja-cartao-abrir .loja-miniatura:has(> .loja-miniatura-mesa) { padding: 0; }
 #loja-dialog #mesa-encaixes .loja-miniatura-mesa { padding: 3rem 0 1.8rem; box-sizing: border-box; }
 #loja-dialog #mesa-encaixes .loja-miniatura-mesa .loja-d20 { width: 4.4rem; height: 4.4rem; }

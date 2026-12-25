@@ -319,6 +319,16 @@ const excecoesUx = [
     gap: ["0.2rem", "0.3rem", "0.45rem"],
     padding: ["0.85rem", "0.15rem"],
   },
+  // § U15 geometria do cartão de Visuais da Loja (cartão 74, bloco do fim do arquivo): as
+  // reservas da prévia (topo pra etiqueta do nome, pé pro selo do preço), o respiro sob a
+  // régua de filtros, o respiro interno do filtro e o raio da etiqueta são medidas do desenho
+  // da fase, sem passo na escala que as represente; migrar mudaria o desenho aprovado.
+  {
+    margin: ["0.6rem"],
+    padding: ["0.2rem", "3.3rem", "2.2rem", "3rem", "1.8rem", "0.6rem"],
+    "padding-bottom": ["calc(var(--espaco-minimo) - 2px)"],
+    "border-radius": ["0.6rem"],
+  },
 ];
 
 // ---------------------------------------------------------------------------------------------

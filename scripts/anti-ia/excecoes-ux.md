@@ -50,6 +50,7 @@ Há dois registros, e os dois valem:
 | U12 | mistura só de tokens | 7 | 7 `color-mix()` sobre `var()`/`currentColor` |
 | U13 | rótulo comprimido (com dono) | 1 | `font-size: 0.6875rem` |
 | U14 | medida do HUD fixada por teste (com dono) | 5 | `gap` `0.2rem` `0.3rem` `0.45rem`, `padding` `0.85rem` `0.15rem` |
+| U15 | geometria do cartão de Visuais da Loja (cartão 74) | 8 | `margin` `0.6rem`, `padding` `0.2rem` `3.3rem` `2.2rem` `3rem` `1.8rem` `0.6rem`, `padding-bottom` `calc(var(--espaco-minimo) - 2px)`, `border-radius` `0.6rem` |
 | | **total** | **121** | |
 
 ### U1 · micro-espaço
@@ -190,6 +191,23 @@ Há dois registros, e os dois valem:
   `tests/test_hud_chips.py` e `tests/test_saldo_moeda.py`, que registram o feedback de 21–22/12
   ("estão muito pequenos"). O PR 3 do ux.css (#533) já os deixou literais pelo mesmo motivo. Mudar
   pede mexer no teto do feedback; fica **com dono (frente do HUD)**.
+
+### U15 · geometria do cartão de Visuais da Loja (cartão 74)
+
+- **Função:** o bloco do cartão 74 no fim do `ux.css` (Loja → Visuais): o respiro sob a régua de
+  filtros (`#mesa-filtros.loja-filtros`, `margin: 0 0 0.6rem`), o respiro interno do filtro
+  (`padding: var(--espaco-minimo) 0.2rem` — o 0,2rem é o par horizontal), as reservas da prévia
+  do cartão (`.loja-miniatura`, `padding: 3.3rem var(--espaco-grupo) 2.2rem`; `.loja-miniatura-mesa`,
+  `padding: 3rem 0 1.8rem`) e a etiqueta do nome (`.loja-cartao-nome`, `padding: 0.12rem 0.6rem` —
+  o 0,12rem é o § U1 — e `border-radius: 0.6rem`).
+- **Motivo:** são medidas do desenho da fase (docs/fases/fase-mesa-tabuleiro-qa.md): o topo da
+  prévia reserva o lugar da etiqueta do nome e o pé, o do selo do preço; nenhum passo da escala
+  F3.0 representa 3,3rem/3rem/2,2rem/1,8rem/0,6rem/0,2rem sem mudar o desenho aprovado pelo QA
+  do Erick. Os valores que tinham token exato migraram na publicação (`0.25rem` →
+  `var(--espaco-minimo)`; `0.5rem` → `var(--espaco-grupo)`). O `calc(var(--espaco-minimo) - 2px)`
+  do `padding-bottom` do filtro escolhido entra nomeado porque o plugin não enxerga através do
+  `calc()` com literal — o valor é o token menos a borda de 3px que entra no lugar da de 1px.
+  O resto fica **com dono (frente da Loja)** até a mesa decidir passo novo.
 
 ## `.carta-nevoa` (cartão 131, anti-spoiler)
 
