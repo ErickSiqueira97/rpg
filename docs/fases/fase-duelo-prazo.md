@@ -10,3 +10,4 @@ A troca de vez deve soar uma vez, sem alterar o treino nem as regras de vitória
 - Testes locais de contagem, suspensão e vencimento. Conferência de prazo, lado e som com duas contas.
 - Capturas antes e depois em 360×640, 412×892 e 1366×768. O relógio ocupa o lugar do VS, o aviso perde a moldura e o cabeçalho identifica o modo assíncrono.
 - Vale sem achados no texto novo. A catraca de estilo manteve um achado anterior em gravura.css.
+- A primeira execução do CI revelou que a prova sonora contava jogadas que mantêm a vez. O checador agora compara o jogador com ação disponível a cada lance e exige silêncio no encerramento.

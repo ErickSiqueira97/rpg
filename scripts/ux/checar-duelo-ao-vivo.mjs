@@ -118,6 +118,7 @@ const estado = async (x) => x.p.evaluate(() => ({
   fim: !document.querySelector("#duelo-fim").hidden ? document.querySelector("#duelo-fim-texto").textContent : "",
   largura: document.documentElement.scrollWidth, janela: innerWidth,
 }));
+let vezAnterior, trocas = 0;
 let lances = 0, turnos = 0, encerrado = false, vezErrada = 0, placarDiferente = 0, vazou = 0;
 for (; turnos < 60 && !encerrado; turnos++) {
   // Espera a vez de alguém aparecer na tela (a tela espia a cada 2,5 s; o laço, até o PRAZO).
@@ -137,10 +138,13 @@ for (; turnos < 60 && !encerrado; turnos++) {
   for (let t = 0; t < PASSOS && !iguais(ea, eb); t++) { await pa.p.waitForTimeout(500); [ea, eb] = await Promise.all([estado(pa), estado(pb)]); }
   if (!iguais(ea, eb)) { placarDiferente++; console.log(`  turno ${turnos + 1}: A vê ${JSON.stringify(ea.vidas)}, B vê ${JSON.stringify(eb.vidas)}`); }
   if (ea.largura > ea.janela + 1 || eb.largura > eb.janela + 1) vazou++;
+  // Uma jogada pode manter a vez, por exemplo ao oferecer Inspiração.
+  if (vezAnterior !== undefined && ea.acao !== vezAnterior) trocas++;
+  vezAnterior = ea.acao;
   for (const e of [ea, eb]) {
     ok(/^\d\d:\d\d:\d\d$/.test(e.tempo) && e.lado === (e.acao ? "esquerda" : "direita"),
       `turno ${turnos + 1}: prazo ${e.tempo} com destaque do lado certo`);
-    ok(e.trocas === turnos, `um som por troca de vez (${e.trocas} em ${turnos})`);
+    ok(e.trocas === trocas, `um som por troca de vez (${e.trocas} em ${trocas})`);
   }
   const quem = ea.acao ? pa : pb;
   await quem.p.fill("#duelo-texto", "Ataco com a espada, mirando a guarda aberta.");
@@ -160,6 +164,7 @@ let [fa, fb] = [await estado(pa), await estado(pb)];
 // No fim, depois da última encenação, os dois placares mostram a mesma vida e o derrotado com 0 PV.
 const fimIgual = () => JSON.stringify(fa.vidas.map((v) => v.pv).sort()) === JSON.stringify(fb.vidas.map((v) => v.pv).sort()) && fa.vidas.some((v) => v.pv === "0");
 for (let t = 0; t < PASSOS && !fimIgual(); t++) { await pa.p.waitForTimeout(500); [fa, fb] = [await estado(pa), await estado(pb)]; }
+ok(fa.trocas === trocas && fb.trocas === trocas, "encerrar o duelo não toca o som de troca");
 ok(!fa.tempo && !fb.tempo, "o prazo some no fim do duelo");
 ok(fimIgual(), `no fim os dois placares batem e o derrotado está com 0 PV (A ${JSON.stringify(fa.vidas)} · B ${JSON.stringify(fb.vidas)})`);
 ok(encerrado, `o duelo termina na tela dos dois (${turnos} jogadas, ${lances} toques em Lançar no computador)`);
