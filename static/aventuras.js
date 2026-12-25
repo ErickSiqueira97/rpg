@@ -763,6 +763,17 @@ function cartaoGuardado(item, vista, novos) {
   return vale.li;
 }
 
+// Anime.js PR 1 (cartão 135): as cartas entram em cascata quando um rank abre pela primeira vez e a cada troca de
+// rank (static/animar.js). Reentrar na aba, buscar ou recarregar os dados no mesmo rank não repete. A cascata parte
+// do CSS normal e volta a ele: sem o Anime.js, ou com movimento reduzido, as cartas só aparecem.
+let cascataFeita = ""; // vista e rank da última cascata
+function cascataDoRank(vista, rank, nos, secao) {
+  const chave = vista + "|" + rank;
+  if (!rank || !nos.length || chave === cascataFeita || !secao.getClientRects().length) return;
+  cascataFeita = chave;
+  if (window.rpgAnimar) window.rpgAnimar.cascata(nos);
+}
+
 function desenhar() {
   if (!pronto()) { desenharEspera(); return; }
   const vista = vistaAtual();
@@ -805,6 +816,7 @@ function desenhar() {
   const nos = lista.map((x) => cartaoGuardado(x, vista, novos)); // só cartões: o detalhe mora na janela
   cartoes = novos;
   $("#aventuras-lista").replaceChildren(...nos);
+  cascataDoRank(vista, rank, nos, secao);
   const vazia = $("#aventuras-lista-vazia");
   vazia.hidden = lista.length > 0;
   vazia.textContent = busca ? "Nenhuma aventura com esse nome no rank " + rank + "." : VAZIO[vista] + " no rank " + rank + ".";
