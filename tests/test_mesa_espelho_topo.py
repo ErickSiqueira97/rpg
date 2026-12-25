@@ -70,7 +70,7 @@ def test_estilos_do_topo_e_do_hud_sao_os_da_missao():
     assert "#grupo-mesa .topo { display: flex" not in gravura + ux
     assert "#grupo-mesa .topo h1 { flex: 1 1 100%" not in gravura + ux
     # HUD: as mesmas barras com o número dentro; o contêiner não tem borda (borda só na barra, Regra 10).
-    assert ":is(#jogo, #grupo-mesa) .cena-estado.cena-estado {\n  position: static; flex: none; margin: 0 0 0.4rem; padding: 0.35rem 0; border-bottom: 0;" in ux
+    assert ":is(#jogo, #grupo-mesa) .cena-estado.cena-estado {\n  position: static; flex: none; margin: 0 0 var(--espaco-compacto); padding: var(--espaco-compacto) 0; border-bottom: 0;" in ux
     for regra in (".hud-medidor .barra-pequena { height: 1.75rem;", ".hud-topo {\n  position: absolute;",
                   '.hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }'):
         assert ":is(#jogo, #grupo-mesa) " + regra in ux, regra

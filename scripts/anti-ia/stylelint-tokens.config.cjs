@@ -197,6 +197,130 @@ const excecoesGravura = [
   },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// Exceções registradas do static/ux.css (F3 residuais do ux.css, fecho da F3, cartão 119).
+// Lista completa, contagens, seletores e motivos: scripts/anti-ia/excecoes-ux.md (o § de cada
+// bloco abaixo aponta pra seção de lá). Mesmo mecanismo do gravura: VALOR NOMEADO por
+// propriedade concreta; valor fora daqui continua acusando. O `.carta-nevoa` (cartão 131,
+// anti-spoiler) não tem pedaço medido pela régua e não aparece aqui.
+// ---------------------------------------------------------------------------------------------
+const excecoesUx = [
+  // § U1 micro-espaço: abaixo do menor passo (4px); subir muda 2–2,4px, acima do teto de 1,6px.
+  {
+    padding: ["0.1rem", "0.12rem", "0.125rem"],
+    "padding-inline": ["0.1rem"],
+    "padding-top": ["0.1rem"],
+    margin: ["0.1rem"],
+    "margin-top": ["0.1rem"],
+    gap: ["0.1rem"],
+  },
+  // § U2 1,25rem (com dono, o mesmo B2/B3 do gravura): 4px de qualquer passo; arredondar é
+  // mudança visual. Fica com dono até a mesa decidir passo novo ou arredondamento com prova.
+  {
+    padding: ["1.25rem"],
+    "padding-top": ["1.25rem"],
+    "padding-left": ["1.25rem"],
+    "padding-bottom": ["calc(1.25rem + env(safe-area-inset-bottom))"],
+    "margin-top": ["1.25rem"],
+    gap: ["1.25rem"],
+    "column-gap": ["1.25rem"],
+  },
+  // § U3 respiro de página acima da escala (Padrão §1: espaço acima de 1,5rem): auth no
+  // desktop, changelog e barra do hub.
+  {
+    margin: ["2.5rem", "3rem"],
+    gap: ["2rem", "2.5rem"],
+    "column-gap": ["3rem"],
+  },
+  // § U4 reserva de layout: o "Licença SRD" fixo sob a mesa, a barra fixa da loja no celular e o
+  // recuo do marcador da lista do Caderno. A medida é a do vizinho, não um passo.
+  {
+    "padding-bottom": ["3rem", "calc(4.6rem + env(safe-area-inset-bottom))"],
+    "padding-left": ["1.2rem"],
+  },
+  // § U5 geometria de layout e de arte: trilho do carrossel centrado (10%, calc(50% - min())),
+  // polegar do volume centrado na trilha e o enquadramento do rosto no avatar (-12%/-35%).
+  {
+    padding: ["10%"],
+    "padding-inline": ["calc(50% - min(17rem, 35%))"],
+    "margin-top": ["-0.7rem"],
+    margin: ["-12%", "-35%"],
+  },
+  // § U6 medida relativa à letra (Padrão §1: em): seta do "personalizar" e o selo do rank.
+  {
+    "font-size": ["0.9em"],
+    padding: ["0.4em"],
+  },
+  // § U7 token composto (Padrão §1: var() dentro de calc()): só tokens, área segura (env) e
+  // sangria negativa de token. O plugin acusa toda função (ignoreFunctions: false).
+  {
+    margin: [
+      "calc(-1 * var(--espaco-amplo))",
+      "calc(-1 * var(--espaco-compacto))",
+      "calc(-1 * var(--espaco-grupo))",
+      "calc(-1 * var(--espaco-minimo))",
+      "calc(var(--espaco-grupo) + var(--espaco-compacto))",
+    ],
+    "margin-right": ["calc(-1 * var(--espaco-amplo))", "calc(-1 * var(--espaco-minimo))"],
+    "margin-top": ["calc(var(--espaco-grupo) + var(--espaco-compacto))"],
+    padding: [
+      "calc(var(--espaco-amplo) + env(safe-area-inset-bottom))",
+      "calc(var(--espaco-amplo) + var(--espaco-minimo))",
+      "calc(var(--espaco-compacto) + var(--espaco-minimo))",
+      "calc(var(--espaco-grupo) + env(safe-area-inset-bottom))",
+      "calc(var(--espaco-grupo) + var(--espaco-compacto))",
+    ],
+    "padding-bottom": ["calc(var(--espaco-grupo) + env(safe-area-inset-bottom))"],
+    "padding-inline": ["calc(var(--toque) + var(--espaco-minimo))"],
+    "row-gap": ["calc(var(--espaco-amplo) + var(--espaco-minimo))"],
+  },
+  // § U8 fonte fluida (Padrão §1: clamp()): título da missão e cabeçalho do perfil.
+  {
+    "font-size": ["clamp(1.1rem, 1.2rem + 0.6vw, 1.7rem)", "clamp(1.25rem, 6vw, 2rem)"],
+  },
+  // § U9 círculo (Padrão §1: border-radius 50%): avatares, bolinhas, setas, selos, polegares.
+  {
+    "border-radius": ["50%"],
+  },
+  // § U10 moldura e forma: barra fina de XP (2px), bolinha ativa do carrossel alongada (raio =
+  // metade da altura, 0.3rem) e a aba que encaixa no filete (-1px).
+  {
+    "border-radius": ["2px", "0.3rem"],
+    margin: ["-1px"],
+  },
+  // § U11 pílula residual (com dono, o mesmo B11 do gravura): contadores, trilhas e alça.
+  {
+    "border-radius": ["999px"],
+  },
+  // § U12 mistura só de tokens (Padrão §1: color-mix() só de var()/currentColor).
+  {
+    color: [
+      "color-mix(in srgb, var(--evento-cor) 60%, var(--tinta))",
+      "color-mix(in srgb, var(--tinta) 55%, var(--papel))",
+    ],
+    "border-color": [
+      "color-mix(in srgb, var(--filete) 55%, transparent)",
+      "color-mix(in srgb, var(--tinta) 30%, var(--papel))",
+    ],
+    fill: [
+      "color-mix(in srgb, currentColor 22%, transparent)",
+      "color-mix(in srgb, var(--ouro) 18%, var(--papel))",
+    ],
+    stroke: ["color-mix(in srgb, var(--tinta) 14%, transparent)"],
+  },
+  // § U13 rótulo comprimido das sete abas em 360px (com dono): 11px pra caber; --fs-xs (12px)
+  // não cabe sem prova visual. Fica com dono até a frente do lobby decidir.
+  {
+    "font-size": ["0.6875rem"],
+  },
+  // § U14 medida do HUD fixada por teste de feedback (com dono): turnos e moedas da barra
+  // superior, pinados por tests/test_hud_chips.py e tests/test_saldo_moeda.py (feedback 21–22/12).
+  {
+    gap: ["0.2rem", "0.3rem", "0.45rem"],
+    padding: ["0.85rem", "0.15rem"],
+  },
+];
+
 // O override troca as opções da regra inteiras e casa o hash de ignoreValues pela entrada exata
 // da lista de propriedades; entradas que se sobrepõem checam a declaração duas vezes. Por isso a
 // lista do override é a mesma cobertura da global expandida em nomes concretos (disjuntos).
@@ -214,12 +338,16 @@ const globais = propriedades.map((p) => new RegExp(p.slice(1, -1)));
 if (concretas.some((p) => !globais.some((re) => re.test(p)))) {
   throw new Error("stylelint-tokens: expansão das propriedades do override não bate com a lista global");
 }
-const ignoradosGravura = Object.fromEntries(concretas.map((p) => [
-  `/^${p}$/`,
-  [...new Set([...neutros, ...excecoesGravura.flatMap((grupo) => grupo[p] || [])])],
-]));
-const semDono = Object.keys(Object.assign({}, ...excecoesGravura)).filter((p) => !concretas.includes(p));
-if (semDono.length) throw new Error(`stylelint-tokens: exceção em propriedade fora da régua: ${semDono}`);
+const ignorados = (excecoes) => {
+  const semDono = Object.keys(Object.assign({}, ...excecoes)).filter((p) => !concretas.includes(p));
+  if (semDono.length) throw new Error(`stylelint-tokens: exceção em propriedade fora da régua: ${semDono}`);
+  return Object.fromEntries(concretas.map((p) => [
+    `/^${p}$/`,
+    [...new Set([...neutros, ...excecoes.flatMap((grupo) => grupo[p] || [])])],
+  ]));
+};
+const ignoradosGravura = ignorados(excecoesGravura);
+const ignoradosUx = ignorados(excecoesUx);
 
 module.exports = {
   plugins: ["stylelint-declaration-strict-value"],
@@ -231,6 +359,12 @@ module.exports = {
       files: ["**/gravura.css"],
       rules: {
         "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosGravura)],
+      },
+    },
+    {
+      files: ["**/ux.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosUx)],
       },
     },
   ],
