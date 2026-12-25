@@ -192,3 +192,59 @@ def test_narrador_registra_so_ecos_que_existem():
     dados = {"ecos": {"u1": [{"nome": "Vasco", "como": "caiu", "importancia": 4, "estado": ""}]}}
     GrupoService._registrar_ecos(None, {"Eco de Vasco": "perdoado", "Ninguém": "perdoado", "Vasco": "voando"}, {"inimigos": []}, dados)
     assert dados["ecos"]["u1"][0]["estado"] == "perdoado"
+
+
+@pytest.mark.asyncio
+async def test_echo_separa_acoes_iguais_e_testemunhas_por_frente(mesa):
+    client, p, app = mesa
+    gid, _ = await _comecar(client, p)
+    store = app.state.store
+    assert all(store.echo_clock(j["c"]) == 0 for j in p.values())
+    w, _, _ = mundo(app, gid)
+    w["grupo"]["herois"][p["teemo"]["uid"]]["local"] = "cais"
+    w["npcs"] = [{"nome": "Pescadora", "local": "cais"}, {"nome": "Lia", "local": "salinas"},
+                 {"nome": "Beto", "local": "cais", "consciente": False}, {"nome": "Sem paradeiro"}]
+    gravar(app, gid, w)
+    await rodada(client, p, gid, texto="Ajudo a segurar a frente")
+    for nome, outros in (("rizzo", {"Teemo", "Pescadora"}), ("teemo", {"Rizzo", "Pescadora"}), ("sasa", {"Lia"})):
+        cid = p[nome]["c"]
+        assert store.echo_clock(cid) == 1
+        escolha, = store.echo_choices(cid)
+        assert escolha["tipo"] == "ajuda" and escolha["narrado"] == ""
+        assert escolha["testemunhas"] == {n: "viu" for n in outros}
+        assert escolha["local"] == ("salinas" if nome == "sasa" else "cais")
+        assert bool(store.echo_transmissions(cid)) == (nome != "sasa")
+        assert bool(store.npc_memories(cid, escolha["campanha"], "Pescadora")) == (nome != "sasa")
+    assert not store.holder_knowledge(p["rizzo"]["c"], "Povo de Véspera", ["pessoal"])
+    await rodada(client, p, gid)
+    await rodada(client, p, gid)
+    for nome in p:
+        cid = p[nome]["c"]
+        relatos = store.holder_knowledge(cid, "Povo de Véspera", ["pessoal"])
+        efeitos = store.echo_active_consequences(cid, "pessoal")
+        if nome == "sasa":
+            assert not relatos and not efeitos
+        else:
+            assert relatos[0]["origem"] == "Pescadora" and relatos[0]["confiabilidade"] == 90
+            assert any(c["chave"] == "povo:humor" and nome.title() in c["descricao"] for c in efeitos)
+    assert store._db.execute("SELECT COUNT(*) FROM sagas").fetchone()[0] == 0
+
+
+@pytest.mark.asyncio
+async def test_echo_reverte_com_a_rodada_e_permite_nova_tentativa(mesa, monkeypatch):
+    client, p, app = mesa
+    gid, _ = await _comecar(client, p)
+    store = app.state.store
+    gravar_echo = store._echo_write
+
+    def falhar(*args, **kwargs):
+        gravar_echo(*args, **kwargs)
+        raise RuntimeError("falha depois de gravar o ECHO")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "_echo_write", falhar)
+        with pytest.raises(RuntimeError, match="falha depois de gravar"):
+            await rodada(client, p, gid, texto="Prometo ficar")
+    assert all(store.echo_clock(j["c"]) == 0 and not store.echo_choices(j["c"]) for j in p.values())
+    await rodada(client, p, gid, texto="Prometo ficar")
+    assert all(store.echo_clock(j["c"]) == 1 and len(store.echo_choices(j["c"])) == 1 for j in p.values())

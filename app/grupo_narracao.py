@@ -8,13 +8,15 @@ import time
 from contextlib import asynccontextmanager
 
 from app.moderation import fade_to_black
-from app import caca, mesa_couraca, mesa_escala, mesa_missoes
+from app import caca, echo, mesa_couraca, mesa_escala, mesa_missoes
+from app.engine.objetos import mesmo_local
 from app.engine import apresentacao, fuga
 from app.engine.resolve import format_locked, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
 from app.gate import GateFull, GateTimeout
 from app.grupo_comum import (
     _INVOCADO_SINO,
+    _copia,
     GRUPO_NOTA,
     GrupoErro,
     _cena_de_reserva,
@@ -57,6 +59,29 @@ TURNOS_DO_ATO = "turnosAto"
 CAMPO_CAMPANHAS_PREMIADAS = "campanhasPremiadas"
 
 
+def _cena_echo(visao: dict, frente: str) -> dict:
+    """O ECHO só recebe testemunhas situadas na frente da ação."""
+    if not frente:
+        return visao
+
+    def na_frente(pessoa: dict) -> bool:
+        local = pessoa.get("frente") or pessoa.get("local")
+        if local:
+            return mesmo_local(local, frente)
+        return any(mesmo_local(lugar, frente) for lugar in pessoa.get("locais") or [])
+
+    npcs = [n for n in visao.get("npcs") or [] if isinstance(n, dict) and na_frente(n)]
+    segredos = visao.get("segredos") or {}
+    atores = [a for a in segredos.get("atores") or [] if isinstance(a, dict) and na_frente(a)]
+    return {**visao, "local": frente, "npcs": npcs, "segredos": {**segredos, "atores": atores}}
+
+
+def _contexto_echo(store, ficha, saga_id: str, cena: dict) -> str:
+    contexto = echo.contexto(store, character_id=ficha.id, personagem=ficha.name, saga_id=saga_id, world=cena)
+    return "".join("\n" + titulo + "\n" + "\n".join(linhas)
+                   for titulo, linhas, _ in contexto["secoes"] if linhas)
+
+
 class NarracaoDaMesa:
     """Parte do GrupoService (mixin): a narração da rodada (árbitro, motor e narrador), invocados, ecos e a recompensa do ato."""
 
@@ -72,6 +97,19 @@ class NarracaoDaMesa:
             self.db.executemany("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
                                 [(grupo_id, rodada, a["user_id"]) for a in barradas])
         return [a for a in acoes if a not in barradas] or None
+
+    def _gravar_echo(self, grupo_id: str, rodada: int, ecos: list, now: int) -> None:
+        # A narração é coletiva. Só o resultado do motor pertence à ação individual.
+        for saga_id, uid, ficha, antes, depois, resolvido, declaracao, presentes in ecos:
+            registro = echo.processar_turno(
+                self.store, user_id=uid, character=ficha, saga_id=saga_id, antes=antes, depois=depois,
+                resolved=resolvido, player_text=declaracao, beat="", narracao_valida=False, turno=rodada,
+            )
+            # Heróis registram presença sem ganhar relações ou rotas de rumor de NPC.
+            for escolha in registro["escolhas"]:
+                if not (depois.get("furtivo") or {}).get("escondido") and "pista deixada no local" not in escolha["evidencias"]:
+                    escolha["testemunhas"].update({nome: "viu" for nome in presentes})
+            self.store._echo_write(self.db, saga_id, registro, now, grupo_id=grupo_id)
 
     async def _narrar(self, grupo_id: str, abertura: bool = False) -> str:
         if grupo_id in self._ocupado:
@@ -117,6 +155,7 @@ class NarracaoDaMesa:
             rolagens, travados, avisos = [], [], []
             motor_extra: list[str] = []  # o que a regra do ato (a couraça do Krampus) resolveu em cada ação
             mundo_antes = json.loads(json.dumps(mundo))
+            ecos = []
             resolvidos_rodada: list[dict] = []
             # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): os árbitros dividem
             # um prazo e a narração tem outro. Estourou ou todos os provedores falharam: o motor resolve e a cena
@@ -141,9 +180,18 @@ class NarracaoDaMesa:
                     ]
                     bruto = await self._intencao(rota, arbitro, acao["texto"], prazo)
                     intent = parse_intent(bruto)
+                    saga_id = f"grupo:{grupo_id}"
+                    local_echo = frente if ato.frentes else ""
+                    antes = _cena_echo(visao, local_echo)
+                    memoria = _contexto_echo(self.store, ficha, saga_id, antes)
                     resolvido = resolve_action(character=ficha, world=visao, action=acao["texto"], intent=intent,
                                                seed=f"{grupo_id}|{rodada}|{uid}", mode="missao", profile="normal",
                                                abertura=False, now=now)
+                    # Guarde a cena antes que a próxima ação altere o mundo comum.
+                    depois = _cena_echo(_copia(resolvido["mundo"]), local_echo)
+                    presentes = [a["nome"] for a in visao["aliadosDaMesa"] if a["perto"]
+                                 and mundo["grupo"]["herois"][a["id"]].get("vida", 0) > 0]
+                    ecos.append((saga_id, uid, ficha, antes, depois, resolvido, acao["texto"], presentes))
                     resolvidos_rodada.append(resolvido)
                     avisos.extend(_avisos_do_motor(ficha.name, resolvido))
                     _guardar_inspiracao(self.store, ficha, resolvido)
@@ -153,7 +201,7 @@ class NarracaoDaMesa:
                     motor_extra += mesa_couraca.apos_acao(mundo, dados, ato, uid, nomes, acao["texto"], intent, resolvido,
                                                           rodada)
                     onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
-                    travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
+                    travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido) + memoria))
                     if resolvido.get("mesa"):
                         visual = mesa_equipada(self.store.user_prefs(uid), self.store.owned_cosmetics(uid))
                         rolagens.append({"id": f"{grupo_id}|{rodada}|{uid}", "userId": uid, "nome": ficha.name,
@@ -263,6 +311,7 @@ class NarracaoDaMesa:
                 if abertura and ultima is not None and ultima["content"].strip() == texto.strip():
                     salvo = True  # o mesmo texto já está no log: não grava duas vezes
                     return ""
+                self._gravar_echo(grupo_id, rodada, ecos, now)
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)

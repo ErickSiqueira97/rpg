@@ -166,6 +166,12 @@ def _json(value) -> str:
     return json.dumps(value or [], ensure_ascii=False)
 
 
+# A consulta do ECHO inclui rumores pessoais recebidos tanto no solo quanto na mesa.
+_CAMPOS_ECHO = "character_id, campanha, npc, tipo, conteudo, origem, turno, escolha, confiabilidade, meio, created_at, rowid AS ordem"
+CONHECIMENTO_ECHO = f"""(SELECT {_CAMPOS_ECHO} FROM npc_knowledge
+                         UNION ALL SELECT {_CAMPOS_ECHO} FROM echo_grupo_knowledge) AS conhecimento"""
+
+
 class MemoryStoreMixin:
     """Métodos de memória do Store. Usa ``self._db`` e ``self._lock`` do Store."""
 
@@ -293,7 +299,7 @@ class MemoryStoreMixin:
         return {"total": int(row["total"] or 0), "concluidos": int(row["concluidos"] or 0)}
 
     # ------------------------------------------------------------------ gravação (dentro de uma transação)
-    def _memory_write(self, db, saga_id: str, registro: dict, now: int) -> dict:
+    def _memory_write(self, db, saga_id: str, registro: dict, now: int, *, grupo_id: str = "") -> dict:
         """Grava eventos, fatos e conhecimentos de um turno. Chamado dentro de BEGIN IMMEDIATE."""
         criados = {"eventos": 0, "fatos": 0, "conhecimentos": 0, "duplicados": 0}
         ordem = int(db.execute("SELECT COALESCE(MAX(ordem), 0) FROM memory_events WHERE saga_id = ?", (saga_id,)).fetchone()[0])
@@ -336,6 +342,7 @@ class MemoryStoreMixin:
                  fato["origem"], fato.get("confianca") or "confirmado", _json(eventos), atual[0]["id"] if atual else None, now, now),
             )
             criados["fatos"] += 1
+        tabela, coluna = ("echo_grupo_knowledge", "grupo_id") if grupo_id else ("npc_knowledge", "saga_id")
         for item in registro.get("conhecimentos") or []:
             if item["tipo"] not in TIPOS_CONHECIMENTO:
                 continue
@@ -345,10 +352,10 @@ class MemoryStoreMixin:
                           else evento_id or item["conteudo"][:120].casefold())
             dedup = f"{item['npc'].casefold()}|{item['tipo']}|{referencia}"
             cursor = db.execute(
-                """INSERT OR IGNORE INTO npc_knowledge (id, saga_id, npc, tipo, conteudo, evento_id, origem, turno, dedup,
+                f"""INSERT OR IGNORE INTO {tabela} (id, {coluna}, npc, tipo, conteudo, evento_id, origem, turno, dedup,
                    created_at, character_id, campanha, escolha, confiabilidade, meio)
                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (str(uuid.uuid4()), saga_id, item["npc"][:60], item["tipo"], item["conteudo"][:300], evento_id,
+                (str(uuid.uuid4()), grupo_id or saga_id, item["npc"][:60], item["tipo"], item["conteudo"][:300], evento_id,
                  item.get("origem") or "", int(item.get("turno") or 0), dedup, now, item.get("character_id"),
                  item.get("campanha"), item.get("escolha"), int(item.get("confiabilidade", 100)), item.get("meio") or ""),
             )
@@ -440,8 +447,8 @@ class MemoryStoreMixin:
         """Memória do NPC sobre este personagem nesta campanha (atravessa atos e sagas da mesma campanha)."""
         with self._lock:
             rows = self._db.execute(
-                """SELECT * FROM npc_knowledge WHERE character_id = ? AND campanha = ? AND npc = ? COLLATE NOCASE
-                   ORDER BY created_at DESC, rowid DESC LIMIT ?""",
+                f"""SELECT * FROM {CONHECIMENTO_ECHO} WHERE character_id = ? AND campanha = ? AND npc = ? COLLATE NOCASE
+                   ORDER BY created_at DESC, ordem DESC LIMIT ?""",
                 (character_id, campanha, npc, limite),
             ).fetchall()
         return [{"npc": r["npc"], "tipo": r["tipo"], "conteudo": r["conteudo"], "origem": r["origem"], "escolha": r["escolha"],
