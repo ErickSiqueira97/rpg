@@ -10,13 +10,13 @@ coexistência do próprio convite com o convite de outra mesa (teste deliberado 
 ## Checkpoint (fonte da verdade)
 
 - [x] 1. Leitura do brief, do Padrão Anti-IA e das âncoras; linha de base dos testes de mesa.
-- [ ] 2. Servidor: `criar()` grava o anfitrião como `"convidado"` com o herói guardado; `aceitar()` é o
+- [x] 2. Servidor: `criar()` grava o anfitrião como `"convidado"` com o herói guardado; `aceitar()` é o
       único caminho para entrar; `iniciar()` exige o anfitrião aceito; "Agora não" do anfitrião fecha a
       sala (sem pausa); o próprio convite não vence nem conta no aviso flutuante.
-- [ ] 3. Tela: o bloco da sala mostra o próprio convite (herói pré-escolhido, "Entrar com este herói",
+- [x] 3. Tela: o bloco da sala mostra o próprio convite (herói pré-escolhido, "Entrar com este herói",
       "Recusar" = fechar a sala); "Começar" espera o anfitrião entrar.
-- [ ] 4. Testes e scripts que criavam a sala e já começavam: o anfitrião aceita o próprio convite.
-- [ ] 5. Testes novos do desenho.
+- [~] 4. Testes (feito: 449 verdes na vizinhança de mesa) e scripts que criavam a sala e já começavam: o anfitrião aceita o próprio convite.
+- [x] 5. Testes novos do desenho.
 - [ ] 6. ruff, catraca, peso da primeira tela, JS.
 - [ ] 7. Prova nas 3 telas.
 - [ ] 8. Relatório `147-convite-sala-resultado.md`.
