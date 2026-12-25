@@ -182,6 +182,8 @@ def test_ajudante_no_teto():
     assert no_teto(_Store(59), Settings(), lia, now=1_765_000_000) is None
     aviso = no_teto(_Store(60), Settings(), lia, now=1_765_000_000)
     assert aviso["limite"] == aviso["usados"] == 60 and "Você usou os 60 turnos de hoje." in aviso["mensagem"]
+    # O mesmo aviso do evento cota do narrador: convite ao Pro fora do Pro.
+    assert aviso["plano"] == "free" and aviso["mensagem"].endswith("Assine o Pro para jogar sem teto.")
     pro = SimpleNamespace(**{**vars(lia), "plan": "paid"})
     assert no_teto(_Store(500), Settings(), pro, now=1_765_000_000) is None
 

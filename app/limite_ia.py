@@ -73,14 +73,20 @@ def turnos_do_dia(store, settings, user, now: int | None = None) -> dict:
 def no_teto(store, settings, user, now: int | None = None) -> dict | None:
     """Orçamento de turnos, válvula 1 (Erick, 25/12, cartão 170): o teto só barra COMEÇAR uma missão (criar a saga,
     abrir a mesa), não continuar a que já está aberta. Devolve o aviso da recusa ({"mensagem", "usados", "limite",
-    "resetEm"}) quando o jogador já usou os turnos de hoje; None = pode começar (abaixo do teto ou sem teto)."""
+    "plano", "resetEm", "assinaturaUrl"}, o mesmo do evento cota do narrador, com o convite ao Pro fora do Pro) quando
+    o jogador já usou os turnos de hoje; None = pode começar (abaixo do teto ou sem teto)."""
     momento = int(time.time()) if now is None else int(now)
     contador = turnos_do_dia(store, settings, user, momento)
     limite = contador["limite"]
     if limite is None or contador["usados"] < limite:
         return None
     texto, reset = mensagem_limite(limite, momento, settings.day_offset_hours)
-    return {"mensagem": texto, "usados": contador["usados"], "limite": limite, "resetEm": reset}
+    plano = effective_plan(str(getattr(user, "plan", "") or ""), int(getattr(user, "trial_ends_at", 0) or 0),
+                           momento, int(getattr(user, "pro_ate", 0) or 0))
+    if plano != "paid":
+        texto += " Assine o Pro para jogar sem teto."
+    return {"mensagem": texto, "usados": contador["usados"], "limite": limite, "plano": plano, "resetEm": reset,
+            "assinaturaUrl": getattr(settings, "billing_checkout_url", "") or None}
 
 
 def mensagem_limite(limite: int, now: int, offset_hours: int) -> tuple[str, int]:
