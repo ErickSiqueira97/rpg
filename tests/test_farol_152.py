@@ -34,10 +34,16 @@ async def test_recompensa_farol(mesa, pagar_guardiao, poco):  # noqa: F811
     w.update(objetivoStatus="concluida", recompensaElegivel=True, progressoConclusao=dict(causaDescoberta=True, guardiaoDerrotado=True, escolhaFinal=True))
     dados["turnosAto"] = dict.fromkeys(w["grupo"]["herois"], 10)
     w["recompensaGuardiaoPaga"] = not pagar_guardiao
+    if not pagar_guardiao:
+        w["xpGuardiao"] = 25
+    if poco:
+        w["eventos"] = [{"titulo": "A névoa se fechou."} for _ in range(40)]
     w["grupo"]["herois"][store.user_by_username("rizzo").id]["vida"] = 0
     gravar(app, gid, w, dados)
     fim = await rodada(client, p, gid, nomes=("sasa", "teemo"))
     assert fim["resultado"] == "vitoria"
+    if poco:
+        assert any(e.get("titulo") == "A névoa se fechou." for e in mundo(app, gid)[0]["eventos"])
     linhas = [m["texto"] for m in fim["mensagens"]]
     premio = next(t for t in linhas if t.startswith("Recompensa de Teemo:"))
     # Sem o Poço, o saldo termina em 111 nos dois casos. Só entra na soma o que foi pago agora.
