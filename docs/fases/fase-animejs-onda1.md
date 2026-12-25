@@ -80,6 +80,53 @@ Fora: rolagem em tela cheia (Onda 2), narração (Onda 3), mapa, árvore, mesa v
 - **Recarregar uma missão concluída anima de novo** (como hoje, que conta de novo a cada abertura) se o motor já estiver
   baixado; vindo direto da recarga, o motor quase nunca chega antes e o painel abre pronto.
 
+## Item 2b — Vitória na ranqueada (emenda do Erick, 25/12 18:48)
+
+Segundo bloco da onda, na mesma branch, commits próprios depois do fecho dos itens 1–2. A tela é a que o jogo já mostra
+depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.js` + `pos-partida.css`, dados de
+`/api/rankings/pos-partida`: `antes` e `depois` com liga, nome da posição e Fragmentos, `fragmentos` = o delta,
+`subiu`/`caiu`).
+
+### Decisões de desenho (2b)
+
+- **Estado primeiro, também aqui.** Hoje o cartão nasce com a frase do Fragmento escondida (350 ms), o selo e os extras
+  escondidos até o fim da animação, e na troca de divisão desenha o **antes** (emblema, nome, barra) e só troca pelo
+  depois ~1,3 s depois, por `setTimeout`. Agora o cartão nasce inteiro no estado do servidor (`depois`): emblema, nome
+  da posição, barra, frase, selo e extras de uma vez. A animação vem por cima e nada espera por ela.
+- **Um caminho só:** a sequência de `setTimeout` + classes CSS (`pp-entra`, `pp-pip-acende`, `pp-pip-racha`,
+  `pp-subindo`/`pp-subiu`, `pp-caindo`/`pp-caiu`, `pp-lenda-sobe`/`-cai`, a entrada do selo) sai; a vitória anima pelo
+  ajudante (`rpgAnimar.contar` e `rpgAnimar.sequencia`), sem segundo caminho. Fica só a entrada do diálogo
+  (`pp-abre`, 260 ms, MICRO de folha).
+- **Vitória sem troca de divisão:** uma linha do tempo: a frase "+1 Fragmento" sobe até o lugar; a posição sobe na
+  escada: o segmento novo da barra acende (opacidade e escala, sem `filter`) e o contador da barra ("1/3", ou o número
+  das Lendas Vivas) conta de `antes.fragmentos` até `depois.fragmentos`, os dois do servidor.
+- **Contagem, a lei:** só conta o saldo quando os extremos fecham com o servidor (mesma divisão e
+  `depois − antes = fragmentos`). Senão (troca de divisão, ou partida antiga sem o `antes` gravado, que o servidor
+  devolve com 0), o saldo fica parado no final e conta o "+N" da frase de 0 até o delta do servidor (precedente da
+  divergência 4).
+- **Promoção de divisão ou de liga = a cerimônia completa do item 2**, numa sequência só: depois da frase, (a) o selo
+  "Subiu para …!" / "Nova liga: …!" aparece (a mola `outBack` fica aqui, na cerimônia); (b) a barra: a linha da posição
+  nova (emblema e nome) sobe até o lugar e a barra de Fragmentos da divisão nova se abre por `scaleX`; (c) os segmentos
+  da barra nova acendem um a um.
+- **Derrota, abandono, decaimento: estado final seco.** Nenhuma animação (nem a racha, nem a queda de antes): o cartão
+  nasce pronto e para.
+- **Carga:** o pós-partida já é sob demanda. Ao abrir, ele pede o ajudante (`window.rpgPrepararAnimacao`, a mesma
+  função do `app.js`) em paralelo com o CSS e não espera por ele; com movimento reduzido nem pede.
+
+### Divergências do item 2b (nomeadas)
+
+9. **"Painel de posições" = a escada do cartão, não uma tabela.** O cartão do pós-partida não tem lista de jogadores, e
+   o servidor não manda posição na tabela de antes/depois da partida (só a variação do dia, contra a foto de ontem).
+   O plano ainda diz "Rankings: tabela não se move". A posição que o cartão mostra é a da escada da liga (nome da
+   posição + barra de Fragmentos), e é ela que sobe: o segmento novo acende e conta; na promoção, a linha da posição
+   nova sobe até o lugar. Nenhum elemento novo.
+10. **O teste "subiu de divisão: mostra o antes e troca na animação" muda de sentido.** Ele fixava o desenho antigo
+    (antes primeiro, troca no fim), que a emenda do Erick proíbe ("a posição final é a do servidor desde a primeira
+    pintura"). Passa a exigir o `depois` desde o início; os outros dois casos do mesmo arquivo ficam.
+11. **Derrota perde a racha e a queda animadas.** A emenda pede derrota/empate sem animação e estado final seco; a racha
+    do segmento e a queda de divisão também seguravam o estado (frase escondida, posição velha na tela).
+12. **O brilho (`filter: brightness`) do segmento e do emblema sai.** Lei 2: só transform/opacity.
+
 ## Checkpoint
 
 - [x] Documento da fase (este arquivo).
