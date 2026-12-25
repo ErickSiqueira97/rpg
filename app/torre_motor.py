@@ -337,7 +337,14 @@ def agir(store, subida_id: str, personagem_id: str, acao: str, *, now: int) -> d
     subida = _gravar(store, subida, novo, estado, gastou, now)
     # PR 05: vencer um andar de marco o alcança (uma vez por temporada). Pago só na saída do herói.
     marcos = torre_marcos.alcancar(store, subida_id, now=now) if estado == VITORIA else []
-    return {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida, "marcos": marcos}
+    saida = {"estado": estado, "linhas": list(res.get("linhas") or []), "subida": subida, "marcos": marcos}
+    if estado == VITORIA and int(subida["andar_maximo"]) >= _catalogo_da_subida(subida).topo:
+        # PR 06: vencer o topo encerra a escada como conclusão (100% dos marcos, recorde máximo).
+        from app import torre_saida
+
+        saida["conclusao"] = torre_saida.concluir(store, subida_id, now=now)
+        saida["subida"] = saida["conclusao"]["subida"]
+    return saida
 
 
 # ------------------------------------------------------------------ gravação do desfecho
@@ -433,14 +440,18 @@ def descansar(store, subida_id: str, personagem_id: str, *, now: int) -> dict:
 
 
 # ------------------------------------------------------------------ encerramento (PR 04: a mochila volta certa)
-def encerrar(store, subida_id: str, *, motivo: str, now: int) -> dict:
-    """Encerra a subida (o motivo é do PR 06/10). Antes, o participante volta a espelhar o combate (consumíveis só
-    encolhem) e os marcos cruzados são alcançados; na transação do encerramento, a mochila real perde o que foi gasto
-    na Torre e mais nada, e os marcos são liquidados (recuo/conclusão) ou estacionados (queda/abandono, PR 05)."""
+def encerrar(store, subida_id: str, *, motivo: str, now: int, **saida) -> dict:
+    """Encerra a subida. Antes, o participante volta a espelhar o combate (consumíveis só encolhem) e os marcos
+    cruzados são alcançados; na transação do encerramento, a mochila real perde o que foi gasto na Torre e mais nada,
+    e os marcos são liquidados (recuo/conclusão) ou estacionados (queda/abandono, PR 05).
+
+    É o caminho de baixo, sem as regras de quando cada saída vale: queda, recuo e conclusão passam por
+    ``app/torre_saida.py`` (PR 06), que manda aqui ``pv_saida``/``perda``/``recorde`` (``saida``). Só o abandono
+    usa este direto (decisão aberta: ele estaciona os marcos e não grava recorde)."""
     subida = store.torre_subida(subida_id)
     if subida is not None and subida["estado"] == "ativa" and subida["modalidade"] == "solo" and any(
             p["estado"] == "ativo" for p in subida["participantes"]):
         _reconciliar(store, subida, now)
     if subida is not None and subida["estado"] == "ativa":
         torre_marcos.alcancar(store, subida_id, now=now)  # PR 05: nada cruzado fica de fora da liquidação
-    return store.torre_encerrar_subida(subida_id, motivo=motivo, now=now)
+    return store.torre_encerrar_subida(subida_id, motivo=motivo, now=now, **saida)
