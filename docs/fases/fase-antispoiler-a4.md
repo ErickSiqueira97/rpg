@@ -17,9 +17,9 @@ banner. Depois que a cena revela, Ideias e objetivos voltam a poder nomear.
 
 ## Passos (checkpoint vivo)
 
-- [ ] 1. Banner da Longa Geada: a pintura do cervo fica guardada antes da revelação.
-- [ ] 2. Ideias: a escolha consequente só vira chip depois que a narração apresentou quem ela nomeia.
-- [ ] 3. Objetivos: o `<estado>` do narrador não troca o objetivo por um que nomeie quem/o que ainda está oculto.
-- [ ] 4. Objetivos fixos: marcos de chefe que nomeavam o chefe antes da cena ganham texto neutro + revelação.
-- [ ] 5. Portão do importador: marco de chefe não nomeia a besta antes da revelação.
+- [x] 1. Banner da Longa Geada: a pintura do cervo fica guardada antes da revelação (commit 5c1d721c).
+- [x] 2. Ideias: a escolha consequente só vira chip depois que a narração apresentou quem ela nomeia (commit 775464fc).
+- [x] 3. Objetivos: o `<estado>` do narrador não troca o objetivo por um que nomeie quem/o que ainda está oculto (commit 444bf8eb).
+- [x] 4. Objetivos fixos: marcos de chefe que nomeavam o chefe antes da cena ganham texto neutro + revelação (commit cf7e6d11).
+- [x] 5. Portão do importador: marco de chefe não nomeia a besta antes da revelação (commit 3f82285e).
 - [ ] 6. Gates locais (pytest focado + vizinhança, ruff, catraca) e resumo no worktree.
