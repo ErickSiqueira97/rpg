@@ -40,7 +40,7 @@ function blocoSrd() {
   fio.setAttribute("aria-hidden", "true");
   fio.append(no("span"));
   const texto = no("p", "creditos-srd-texto");
-  texto.append("Regras traduzidas e adaptadas do SRD 5.2.1. This work includes material from the System Reference Document 5.2.1 (\u201cSRD 5.2.1\u201d) by Wizards of the Coast LLC, available at ");
+  texto.append("Regras traduzidas e adaptadas do SRD 5.2.1. This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at ");
   const a1 = no("a", "", "https://www.dndbeyond.com/srd");
   a1.href = "https://www.dndbeyond.com/srd"; a1.rel = "noopener noreferrer"; a1.target = "_blank";
   texto.append(a1, ". The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at ");
