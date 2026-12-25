@@ -14,7 +14,9 @@ migrações de memória, eco e pagamentos), iguais no SQLite e no PostgreSQL (``
 - ``torre_marcos``: um marco por temporada + herói + marco, SEM a modalidade na chave (R02): Solo e Grupo dividem
   o mesmo registro. Estados alcançado → pendente → liquidado, ou perdido. PR 05: na transação que tira o herói de
   ``ativo``, recuo/conclusão LIQUIDAM os marcos dele da subida (estado + Runas pela carteira, ``_wallet_apply``, com
-  chave única) e queda/abandono os estacionam em ``pendente``. As regras ficam em ``app/torre_marcos.py``.
+  chave única); a queda os estaciona em ``pendente`` até a perda os resolver na mesma transação; e o abandono
+  nunca fica estacionado (DECIDIDO, Erick, 25/12: entre andares liquida 100%; no meio da luta, a perda da queda
+  suave). As regras ficam em ``app/torre_marcos.py``.
 - ``torre_recordes``: o melhor resultado por herói (solo) e por mesa (grupo), por temporada. Ranking é do PR 10.
 - ``torre_acoes``: a trilha enxuta da subida (o que, quando, em que andar), só de acréscimo.
 
@@ -44,8 +46,10 @@ TRANSICOES_MARCO = {
     "perdido": ("alcancado", "pendente"),
 }
 # PR 05: o que cada saída faz com os marcos ainda não liquidados da subida. Recuar ou concluir guarda 100% (desenho:
-# "encerrar a subida e guardar as recompensas"); cair ou abandonar ESTACIONA em pendente: nada pago, nada perdido,
-# até quem decide a perda (PR 06 na queda; o abandono é decisão aberta) dizer quais marcos se perdem.
+# "encerrar a subida e guardar as recompensas"); cair ESTACIONA em pendente até a perda do PR 06 dizer, na mesma
+# transação, quais se perdem (o resto liquida). Abandonar NÃO fica estacionado (DECIDIDO, Erick, 25/12): o
+# estacionamento é só o primeiro passo da transação, que sempre resolve o abandono — com a perda que o motor
+# passa (meio da luta, queda suave) ou liquidando 100% (entre andares, saída limpa).
 SAIDAS_QUE_LIQUIDAM = ("recuou", "concluiu")
 SAIDAS_QUE_ESTACIONAM = ("caido", "abandonou")
 FONTE_RUNAS_MARCO = "torre_marco"  # source_type do lançamento na carteira
@@ -210,6 +214,11 @@ def _andar_de_saida(row, personagem_id: str, saida: str) -> int:
         if caiu and combate.get("andar"):
             return min(int(combate["andar"]), int(row["andar_atual"]))
     return int(row["andar_atual"])
+
+
+def _sem_perda(abertos: list[int]) -> list[int]:
+    """A "perda" de uma saída limpa: nenhum marco aberto se perde, todos liquidam."""
+    return []
 
 
 def chave_runas_marco(temporada: str, personagem_id: str, marco: int) -> str:
@@ -442,14 +451,16 @@ class TorreStoreMixin:
         """Encerra a subida (queda, recuo, conclusão, abandono). Quem estava de pé sai com o estado do motivo.
 
         PR 06, tudo na MESMA transação da saída (a mochila do PR 04 e os marcos do PR 05 já estão nela):
-        ``pv_saida`` é o PV com que quem estava de pé sai (1 na queda); ``perda`` (só na queda) recebe os marcos
-        abertos do herói nesta subida, lidos aqui dentro, e devolve os que se perdem (o resto liquida); ``recorde``
-        grava o recorde (andar mais alto vencido + turnos; PR 08: no grupo, o da mesa). Ou a saída inteira grava, ou
-        nada grava. PR 08: quem caiu sai no andar da queda (``_andar_de_saida``), por herói."""
+        ``pv_saida`` é o PV com que quem estava de pé sai (1 na queda); ``perda`` (na queda; no abandono, é a
+        queda suave do meio da luta) recebe os marcos abertos do herói nesta subida, lidos aqui dentro, e devolve
+        os que se perdem (o resto liquida); ``recorde`` grava o recorde (andar mais alto vencido + turnos; PR 08:
+        no grupo, o da mesa). Ou a saída inteira grava, ou nada grava. PR 08: quem caiu sai no andar da queda
+        (``_andar_de_saida``), por herói. O abandono sem ``perda`` liquida 100% (DECIDIDO, Erick, 25/12: entre
+        andares é saída limpa) — marco de abandono nunca fica em ``pendente``."""
         if motivo not in MOTIVOS:
             raise TorreErro(f"Motivo desconhecido: {motivo}")
-        if perda is not None and motivo != "queda":
-            raise TorreErro("Só a queda perde marcos: recuo e conclusão guardam 100%")
+        if perda is not None and motivo not in ("queda", "abandono"):
+            raise TorreErro("Só a queda e o abandono no meio da luta perdem marcos: recuo e conclusão guardam 100%")
         with self.transaction() as db:
             row = db.execute(f"SELECT {_CAMPOS_DA_SAIDA} FROM torre_subidas WHERE id = ? AND estado = 'ativa'",
                              (subida_id,)).fetchone()
@@ -460,12 +471,16 @@ class TorreStoreMixin:
             # Quem ainda está de pé sai agora: a mochila real dele perde o que foi gasto na Torre (PR 04, R03).
             # PR 05: e os marcos dele são liquidados ou estacionados, na mesma transação. PR 06: na queda, a perda.
             # PR 08: quem caiu sai no andar DA QUEDA (``_andar_de_saida``), não no ``andar_atual``.
+            # Abandono (DECIDIDO, Erick, 25/12): a mesma transação sempre resolve — com a perda (meio da luta)
+            # ou liquidando 100% (entre andares); nada fica em ``pendente``.
             for pid in ativos:
                 andar_saida = _andar_de_saida(row, pid, saida)
                 self._torre_devolver_mochila(db, subida_id, pid, andar_saida, now)
                 self._torre_marcos_na_saida(db, subida_id, pid, saida, andar_saida, now)
                 if perda is not None:
                     self._torre_perder_na_queda(db, subida_id, pid, perda, andar_saida, now)
+                elif motivo == "abandono":
+                    self._torre_perder_na_queda(db, subida_id, pid, _sem_perda, andar_saida, now)
                 db.execute(
                     """UPDATE torre_participantes SET estado = ?, saiu_em = ?, andar_saida = ?, pv = COALESCE(?, pv)
                        WHERE subida_id = ? AND personagem_id = ? AND estado = 'ativo'""",
@@ -686,8 +701,9 @@ class TorreStoreMixin:
 
     # PR 05: o pagamento. Regras de negócio em ``app/torre_marcos.py``; aqui só o que tem de ser uma transação.
     def _torre_marcos_na_saida(self, db, subida_id: str, personagem_id: str, saida: str, andar: int, now: int) -> dict:
-        """Na transação que tira o herói da subida: recuo/conclusão liquidam os marcos dele desta subida; queda e
-        abandono só os estacionam em ``pendente`` (nada pago, nada perdido)."""
+        """Na transação que tira o herói da subida: recuo/conclusão liquidam os marcos dele desta subida; a queda
+        e o abandono os estacionam em ``pendente`` como primeiro passo — e a mesma transação resolve os dois:
+        a queda pela perda, e o abandono pela perda (meio da luta) ou liquidando 100% (entre andares)."""
         if saida in SAIDAS_QUE_LIQUIDAM:
             return self._torre_liquidar_db(db, subida_id, personagem_id, (), andar, now)
         db.execute("""UPDATE torre_marcos SET estado = 'pendente', atualizado_em = ?

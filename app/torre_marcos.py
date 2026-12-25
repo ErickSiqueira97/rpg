@@ -13,7 +13,9 @@ Ciclo de vida de um marco (andares 5/10/15/20 no piloto, Runas 25/50/75/100, do 
 - **Liquidar** (o pagamento): na SAÍDA do herói da subida, não no alcance (leitura do desenho aprovado: "encerrar a
   subida e guardar as recompensas"; "morrer encerra a subida com metade das recompensas de marco"; no grupo, "recuar
   sozinho e guardar 100% dos marcos"). Na transação que tira o herói de ``ativo``: recuo e conclusão liquidam;
-  queda e abandono estacionam em ``pendente``. Liquidar = ``UPDATE`` condicional para ``liquidado`` + lançamento das
+  a queda estaciona em ``pendente`` até a perda resolver na mesma transação. O abandono (DECIDIDO, Erick,
+  25/12) nunca fica estacionado: entre andares liquida 100%; no meio da luta aplica a perda da queda suave.
+  Liquidar = ``UPDATE`` condicional para ``liquidado`` + lançamento das
   Runas na carteira (``_wallet_apply``, chave única por temporada + herói + marco) + trilha, tudo junto. Sem
   multiplicador de mesa: paga as Runas do registro (o ``premiar()`` de ``mesa_escala`` fica fora, como mandou o Astra).
 - **Perder**: ``liquidar(..., perder=[...])`` leva os escolhidos a ``perdido`` e liquida o resto, numa transação.
