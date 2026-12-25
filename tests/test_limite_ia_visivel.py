@@ -77,18 +77,23 @@ async def test_admin_e_conta_de_teste_continuam_sem_limite(tmp_path, como):
 
 @pytest.mark.asyncio
 async def test_no_teto_mostra_limite_sobre_limite(tmp_path):
-    """No teto, /api/eu já diz 2/2 e o evento cota traz usados = limite (o HUD vai para 2/2)."""
+    """No teto, /api/eu já diz 2/2 e o evento cota traz usados = limite (o HUD vai para 2/2).
+
+    Válvula 1 do orçamento (25/12): no teto, a saga já aberta continua; quem é barrado é o começo. Por isso o evento
+    cota vem da abertura de uma segunda saga (criada antes do teto), e não do 3º turno da saga aberta."""
     async with _mesa(tmp_path, _gateway(Roteiro(json_texto=CENA)), narrador_turnos_ia_dia=2,
                      trial_turns_per_day=0) as (app, client, headers, sid):
         sse = {**headers, "Accept": "text/event-stream"}
+        store = app.state.store
+        pid = store.saga_memory(store.user_by_username("lia").id, sid)["personagemId"]
+        outra = (await client.post("/api/sagas", headers=headers,
+                                   json={"personagemId": pid, "roteiroId": "farol-de-vespera"})).json()["id"]
         await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True})
         await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"texto": "Olho o céu.", "idTurno": "a"})
-        store = app.state.store
         assert store.daily_turns(store.user_by_username("lia").id, day_key(int(time.time()), -3)) == 2
         eu = await _eu(client, headers)
         assert (eu["turnosUsados"], eu["turnosLimite"]) == (2, 2)
-        barrado = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
-                                                 json={"texto": "Escuto o mar.", "idTurno": "b"}))
+        barrado = _eventos_sse(await client.post(f"/api/sagas/{outra}/turnos", headers=sse, json={"abertura": True}))
         evento = barrado["cota"][0]
         assert evento["codigo"] == "cota" and evento["usados"] == evento["limite"] == 2
 

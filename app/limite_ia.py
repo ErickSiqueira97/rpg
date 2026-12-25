@@ -17,6 +17,10 @@ falhou não gastam. O dia é o do jogo (PLAYER_UTC_OFFSET_HOURS, meia-noite de B
 Mesa em grupo (app/grupo.py): cada rodada narrada com IA conta 1 turno para cada jogador que agiu nela, e a
 abertura do ato conta para o anfitrião. Quem está no limite vê o mesmo aviso (mensagem_limite), a ação dele não
 entra na rodada (nada é gasto) e a mesa segue com os outros, sem esperar por ele.
+
+Válvula 1 do orçamento (25/12, cartão 170): o teto barra COMEÇAR, não continuar. No teto, criar saga (POST
+/api/sagas), criar a mesa e começar a mesa são recusados com mensagem_limite (no_teto); a saga solo já aberta (a
+abertura já narrada) segue até terminar, e os turnos dela continuam contando no contador do dia.
 """
 
 from __future__ import annotations
@@ -64,6 +68,25 @@ def turnos_do_dia(store, settings, user, now: int | None = None) -> dict:
     momento = int(time.time()) if now is None else int(now)
     dia = day_key(momento, settings.day_offset_hours)
     return {"usados": store.daily_turns(user.id, dia), "limite": limite_unico(store, settings, user, momento)}
+
+
+def no_teto(store, settings, user, now: int | None = None) -> dict | None:
+    """Orçamento de turnos, válvula 1 (Erick, 25/12, cartão 170): o teto só barra COMEÇAR uma missão (criar a saga,
+    abrir a mesa), não continuar a que já está aberta. Devolve o aviso da recusa ({"mensagem", "usados", "limite",
+    "plano", "resetEm", "assinaturaUrl"}, o mesmo do evento cota do narrador, com o convite ao Pro fora do Pro) quando
+    o jogador já usou os turnos de hoje; None = pode começar (abaixo do teto ou sem teto)."""
+    momento = int(time.time()) if now is None else int(now)
+    contador = turnos_do_dia(store, settings, user, momento)
+    limite = contador["limite"]
+    if limite is None or contador["usados"] < limite:
+        return None
+    texto, reset = mensagem_limite(limite, momento, settings.day_offset_hours)
+    plano = effective_plan(str(getattr(user, "plan", "") or ""), int(getattr(user, "trial_ends_at", 0) or 0),
+                           momento, int(getattr(user, "pro_ate", 0) or 0))
+    if plano != "paid":
+        texto += " Assine o Pro para jogar sem teto."
+    return {"mensagem": texto, "usados": contador["usados"], "limite": limite, "plano": plano, "resetEm": reset,
+            "assinaturaUrl": getattr(settings, "billing_checkout_url", "") or None}
 
 
 def mensagem_limite(limite: int, now: int, offset_hours: int) -> tuple[str, int]:

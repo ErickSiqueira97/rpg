@@ -409,7 +409,10 @@ class Narrator:
         try:
             # No teto, a ação repetida (sem IA) ainda responde, sem gastar nada.
             cobrar = cobrar and not self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day)
-            consumed, barrado = self._cobrar_turno(user, day, plan, limit, now, cobrar, barrado=None)
+            # Orçamento de turnos, válvula 1 (25/12): no teto, a saga já aberta continua (o turno conta, mas não
+            # barra); só a abertura de saga nova barra. A criação no teto já é recusada em POST /api/sagas.
+            teto_do_turno = None if _saga_ja_aberta(abertura, message_count) else limit
+            consumed, barrado = self._cobrar_turno(user, day, plan, teto_do_turno, now, cobrar, barrado=None)
             if barrado is not None:
                 relogio.registrar(saga_id, "limite_ia")
                 yield barrado
@@ -1069,6 +1072,12 @@ class Narrator:
             },
             402,
         )
+
+
+def _saga_ja_aberta(abertura: bool, mensagens_gravadas: int) -> bool:
+    """Válvula 1: a saga está em andamento quando o turno não é a abertura e ela já tem mensagens gravadas (a abertura
+    foi narrada). Missão encerrada nem chega aqui (missao_encerrada); saga sem a abertura narrada ainda vai começar."""
+    return not abertura and mensagens_gravadas > 0
 
 
 def _anotar_uso(uso: UsoIA, piece) -> None:
