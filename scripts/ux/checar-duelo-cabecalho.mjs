@@ -106,7 +106,8 @@ await Promise.all(VISTAS.map(async ([w, h]) => {
     ok(m.nomes.length === 2 && m.nomes.every((n) => (n.corta ? n.reticencias : n.l >= n.pede - 1)), `${tag} nome cortado sempre com reticências`);
     // O "×" e os dois lados à vista: nenhum nome vira coluna de uma letra, e só encurta quem passa da metade da linha.
     ok(m.vs && m.vs.x >= m.h1.x && m.vs.d <= m.h1.d && m.nomes.every((n) => n.l >= Math.min(n.pede - 1, m.h1.l * 0.35)), `${tag} o "×" e os dois nomes à vista (${m.nomes.map((n) => Math.round(n.l)).join(" e ")} px)`);
-    await p.screenshot({ path: `${out}/${w}x${h}-${caso.id}.png` });
+    // A captura é prova, não asserção: as 5 vistas em dobro de pixels disputam a máquina, então ela tem o PRAZO.
+    await p.screenshot({ path: `${out}/${w}x${h}-${caso.id}.png`, timeout: PRAZO });
   }
   ok(!erros.length, `${w}×${h}: sem erro de JavaScript ${erros.slice(0, 2).join(" | ")}`);
   await p.unrouteAll({ behavior: "ignoreErrors" });
