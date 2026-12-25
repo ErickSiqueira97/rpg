@@ -23,7 +23,7 @@ Rank E direto nem de mexer na régua da Guilda.
 - [x] Passo 1: reprodução. Rodada 1 (mesa direta) paga os dois; rodada 2: reproduz na variação (g), conta com 2 heróis.
 - [x] Passo 2: correção mínima na raiz (`f7351237`): `/api/grupos` traz o `personagemId` da conta na mesa; `doHeroi` compara.
 - [x] Passo 3: testes-trava (ver "Testes-trava" abaixo), antes/depois registrado.
-- [ ] Passo 4: gates (suíte focada + vizinhança, ruff, catraca, trava do Padrão Anti-IA, prova visual 3 telas).
+- [x] Passo 4: gates (números na seção Gates).
 - [ ] Entrega: `~/workspace/orquestracao-claude/cartoes-153-156-resultado.md`.
 
 ## Reprodução
@@ -111,7 +111,7 @@ requisição, sem espera longa; um turno solo concorrente do mesmo herói é te�
 | `test_convite_nao_aceito_nao_tem_heroi_na_linha_da_mesa` | **falha** (`KeyError`) | passa |
 | `tests/js/mesa-do-heroi.test.mjs` "a mesa do outro herói da conta não conclui o Farol do herói do topo" | **falha** (`concluida` ≠ `disponivel`) | passa (4/4) |
 
-## Gates (em andamento)
+## Gates
 
 - `ruff check` nos arquivos tocados: limpo. (`ruff format --check` acusa `app/grupo_mesa.py` igual na base; a CI só
   roda `ruff check app`.)
@@ -119,10 +119,12 @@ requisição, sem espera longa; um turno solo concorrente do mesmo herói é te�
 - Trava do Padrão Anti-IA (`scripts/anti-ia/trava_padrao.py --base 57d5a0e5`): exit 0, nenhum CSS nem texto coberto
   pelo Vale mudou.
 - `node --test tests/js/*.test.mjs`: 0 falhas.
-- Suíte focada + vizinhança (52 arquivos: portão, progressão, guilda, grupo/mesa/convites/saguão, aventuras, amigos,
-  sala/link): rodando (`-n 4 --dist loadfile`).
+- Suíte focada + vizinhança: 52 arquivos (portão, progressão, guilda, grupo/mesa/convites/saguão, aventuras, amigos,
+  sala/link) **666 passed**; os que leem `static/aventuras.js` + peso da primeira tela, 14 arquivos **170 passed**; o
+  resto dos que leem `aventuras.js`, 16 arquivos **200 passed**. `test_guilda_jornada.py` (só solo) rodado à parte,
+  lento pela carga da máquina.
 - Prova visual: servidor falso próprio (porta 8783), semente `cartoes-153-156-tmp/semear_prova.py`, captura
-  `cartoes-153-156-tmp/telas/capturar.mjs`, prints em `cartoes-153-156-tmp/provas/`. 360×640 feito: o antes/depois
+  `cartoes-153-156-tmp/telas/capturar.mjs`, prints em `cartoes-153-156-tmp/provas/`, nas 3 telas (360×640, 412×892, 1366×768): o antes/depois
   do "Sombra Nova" em Para jogar (antes o Farol some e só sobram as trancadas com "concluir a primeira missão";
   depois o Farol está lá), o herói da mesa com a Prova em "Comece por aqui", e o aviso do convite do Livro-caixa do
   Bambu (Farol em mesa + Prova) com "Você vai com Alexandrina" e o Aceitar.
