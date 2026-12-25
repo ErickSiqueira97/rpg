@@ -189,8 +189,8 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .atalhos-lista, #jogo .atalhos-viagens { display: flex; flex-wrap: nowrap; gap: var(--espaco-compacto); flex: none; }
 #jogo .atalhos-viagens[hidden] { display: none; }
 #jogo .atalho { flex: none; min-height: var(--toque); white-space: nowrap; margin: 0; }
-#jogo .atalho-viagem { border-style: dashed; border-color: var(--ouro); }
-#jogo .atalho-viagem > span::before { content: "➜ "; color: var(--ouro); }
+#jogo .atalho-viagem { border-style: dashed; border-color: var(--carmim); }
+#jogo .atalho-viagem > span::before { content: "➜ "; color: var(--carmim); }
 #jogo .atalho-viagem[data-tipo="irPara"] > span::before { content: "↩ "; }
 @media (max-width: 40rem) { #jogo .atalho small { display: none; } }
 
@@ -222,7 +222,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .acao-ajuda > summary:focus-visible { outline: 2px solid var(--foco); }
 #jogo .acao-ajuda[open] > .acao-dica {
   position: absolute; z-index: 25; left: 0; right: 0; bottom: calc(100% + 0.4rem); margin: 0; padding: var(--espaco-grupo) var(--espaco);
-  background-color: var(--papel); background-image: var(--grao); border: 1px solid var(--ouro); box-shadow: 0 0.4rem 1rem color-mix(in srgb, var(--fixo-breu) 22%, transparent);
+  background-color: var(--papel); background-image: var(--grao); border: 1px solid var(--filete); box-shadow: 0 0.4rem 1rem color-mix(in srgb, var(--fixo-breu) 22%, transparent);
 }
 #jogo .acao-botoes { margin-top: var(--espaco-compacto); }
 #jogo .acao-botoes:not(:has(> :not([hidden]))) { display: none; }
@@ -240,7 +240,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 /* Diário: pistas e linha do tempo curta, texto inteiro (sem corte na borda). */
 #jogo .diario-linha { margin: 0; padding: 0 0 0 var(--espaco-amplo); list-style: none; border-left: 2px solid var(--filete); }
 #jogo .diario-linha > li { position: relative; padding: var(--espaco-compacto) 0; border-bottom: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-#jogo .diario-linha > li::before { content: ""; position: absolute; left: calc(-1.2rem - 6px); top: 0.85rem; width: 10px; height: 10px; border-radius: 50%; background: var(--ouro); }
+#jogo .diario-linha > li::before { content: ""; position: absolute; left: calc(-1.2rem - 6px); top: 0.85rem; width: 10px; height: 10px; border-radius: 50%; background: var(--filete); }
 #jogo #painel-diario li, #jogo #painel-pistas li { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 
 /* Mapa: botão de viagem no card do ponto. */
@@ -273,7 +273,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
   .tela-jogo .coluna-painel {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;
     margin: 0; padding: var(--espaco-minimo) var(--respiro) calc(var(--espaco-amplo) + env(safe-area-inset-bottom));
-    background-color: var(--papel); background-image: var(--grao); border-top: 2px solid var(--ouro); border-left: 0;
+    background-color: var(--papel); background-image: var(--grao); border-top: 2px solid var(--filete); border-left: 0;
     box-shadow: 0 -0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 30%, transparent);
     transform: translateY(105%); visibility: hidden; transition: transform 220ms ease-out, visibility 0s linear 220ms;
   }
@@ -362,7 +362,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Cartão de herói: retrato + nome (com "Gerar") + conceito. */
 .gravura .cartao-heroi {
   display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--espaco) 1.25rem; align-items: start;
-  margin-top: var(--espaco-amplo); padding: var(--espaco-amplo); border: 1px solid var(--filete); border-left: 2px solid var(--ouro);
+  margin-top: var(--espaco-amplo); padding: var(--espaco-amplo); border: 1px solid var(--filete);
 }
 .gravura .cartao-heroi .retrato { width: 6.5rem; margin: 0; }
 .gravura .cartao-heroi-campos { min-width: 0; }
@@ -489,8 +489,8 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 .gravura #ficha .catalog-option.catalog-option-atual .opcao-monograma { border-color: var(--carmim); color: var(--carmim); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim); }
 /* Detalhe só do escolhido, logo abaixo da fileira. */
 .gravura #ficha .catalog-selected-summary:not(:empty) {
-  margin: var(--espaco-grupo) 0 0; padding: var(--espaco-grupo) var(--espaco); border-left: 2px solid var(--ouro);
-  background: color-mix(in srgb, var(--ouro) 7%, transparent);
+  margin: var(--espaco-grupo) 0 0; padding: var(--espaco-grupo) var(--espaco); border-left: 2px solid var(--filete);
+  background: color-mix(in srgb, var(--tinta) 4%, transparent);
 }
 .gravura .verbete-titulo { margin: 0 0 var(--espaco-minimo); font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--tinta); }
 @media (max-width: 40rem) {
@@ -514,7 +514,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 .gravura .atributo-total strong { font: 600 var(--fs-2xl)/1 var(--texto); color: var(--tinta); }
 .gravura .atributo-total small { margin-top: var(--espaco-minimo); font: 600 var(--fs-sm)/1 var(--texto); color: var(--carmim); }
 .gravura #pontos-dica:not([hidden]) { margin: var(--espaco-compacto) 0 0; }
-.gravura .resultado-vivo { border: 1px solid var(--filete); border-left: 2px solid var(--ouro); padding: var(--espaco) var(--espaco-amplo); }
+.gravura .resultado-vivo { border: 1px solid var(--filete); padding: var(--espaco) var(--espaco-amplo); }
 .gravura .resultado-vivo .resultado-combate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: var(--espaco-compacto) 0 0; padding: 0; list-style: none; }
 .gravura .resultado-combate li { display: grid; justify-items: center; padding: var(--espaco-grupo) var(--espaco-minimo); border: 1px solid var(--filete); }
 .gravura .resultado-combate li span { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
@@ -539,7 +539,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 }
 
 /* Etapa V: um cartão de herói só; "Editar" por bloco; "Ver contas" fechado. */
-.gravura #revisao-ficha:not(:empty) { margin-top: var(--espaco-amplo); padding: 0 var(--espaco-amplo) var(--espaco-minimo); border: 1px solid var(--filete); border-left: 2px solid var(--ouro); }
+.gravura #revisao-ficha:not(:empty) { margin-top: var(--espaco-amplo); padding: 0 var(--espaco-amplo) var(--espaco-minimo); border: 1px solid var(--filete); }
 .gravura #revisao-ficha .revisao-bloco:last-child { border-bottom: 0; }
 .gravura .revisao-chips { display: flex; flex-wrap: wrap; gap: var(--espaco-compacto); margin: var(--espaco-grupo) 0 0; padding: 0; list-style: none; }
 .gravura .revisao-chips button {
@@ -622,8 +622,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Home: cartão grande de "Continuar" (herói, missão, progresso). */
 #lobby .pendencias .pendencia-continuar {
   display: flex; align-items: center; gap: var(--espaco-amplo); padding: var(--espaco-amplo) var(--espaco-amplo);
-  border: 1px solid var(--ouro); border-left: 3px solid var(--carmim);
-  background: color-mix(in srgb, var(--ouro) 8%, transparent);
+  border: 1px solid var(--filete); border-left: 3px solid var(--carmim);
 }
 #lobby .pendencias .pendencia-continuar p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lobby .pendencia-continuar .continuar-barra { max-width: 18rem; }
@@ -666,7 +665,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 .gravura .regra-curta > summary::before { content: none; display: none; }
 .gravura .regra-curta-icone { display: inline-grid; place-items: center; flex: none; width: 1.4rem; height: 1.4rem; border: 1px solid var(--filete); border-radius: 50%; font: 600 var(--fs-sm)/1 var(--texto); color: var(--carmim); }
 .gravura .regra-curta[open] .regra-curta-icone { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
-.gravura .regra-curta > p { margin: 0 0 var(--espaco-compacto); padding-left: var(--espaco); border-left: 2px solid var(--ouro); color: var(--tinta-suave); font-size: var(--fs-base); }
+.gravura .regra-curta > p { margin: 0 0 var(--espaco-compacto); padding-left: var(--espaco); border-left: 2px solid var(--filete); color: var(--tinta-suave); font-size: var(--fs-base); }
 
 /* Select de herói com uma opção só: vira uma frase. */
 #lobby .selecao-unica { margin: var(--espaco-minimo) 0 var(--espaco-grupo); font-style: italic; color: var(--tinta); }
@@ -697,7 +696,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 @media (max-width: 47.99rem) { #lobby .inv-detalhes[data-vazio="true"] { display: none; } }
 
 /* Técnicas: um aviso de Runas para todos os mestres. */
-.gravura .tec-aviso-runas { margin: var(--espaco-compacto) 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--ouro); border-left: 3px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); font-size: var(--fs-base); }
+.gravura .tec-aviso-runas { margin: var(--espaco-compacto) 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 3px solid var(--filete); background: color-mix(in srgb, var(--tinta) 4%, transparent); font-size: var(--fs-base); }
 .gravura .tec-aviso-runas .tec-ver-loja { min-height: var(--toque); padding: 0 var(--espaco-minimo); }
 /* Celular: a linha de "Seus heróis" tem a altura de um toque (2,75rem) e o título não quebra, com "Novo personagem"
    no mesmo eixo. (A Ficha e o ⋯ que dividiam essa linha saíram: a Ficha foi para a barra do herói e apagar virou a
@@ -805,7 +804,7 @@ dialog.loja .loja-cartao .loja-d20 { width: 5.6rem; height: 5.6rem; }
 dialog.loja .loja-cartao .loja-miniatura-mesa .loja-d20 { width: 4rem; height: 4rem; }
 dialog.loja .loja-cartao-selo {
   position: absolute; z-index: 1; top: 1.2rem; right: 1.2rem; padding: var(--espaco-minimo) var(--espaco-grupo); border-radius: var(--raio);
-  background: var(--papel); border: 1px solid var(--ouro); color: var(--tinta); text-transform: none; letter-spacing: 0; font: 600 var(--fs-sm)/1.3 var(--texto);
+  background: var(--papel); border: 1px solid var(--filete); color: var(--tinta); text-transform: none; letter-spacing: 0; font: 600 var(--fs-sm)/1.3 var(--texto);
 }
 dialog.loja .loja-cartao[data-em-uso="true"] .loja-cartao-selo { border-color: var(--carmim); color: var(--carmim); }
 dialog.loja .loja-cartao-botoes { align-items: center; flex-wrap: wrap; }
@@ -841,7 +840,7 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
 #ficha-aventura .atributo-celula > small { display: none; }
 #ficha-aventura .milestone-track { list-style: none; padding: 0; display: grid; gap: var(--espaco-grupo); }
 #ficha-aventura .milestone-track > li { display: grid; gap: var(--espaco-minimo); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); }
-#ficha-aventura .milestone-track > li[data-posicao="atual"] { border-color: var(--ouro); }
+#ficha-aventura .milestone-track > li[data-posicao="atual"] { border-color: var(--carmim); }
 #ficha-aventura .milestone-track > li[data-posicao="proximo"] { border-style: dashed; color: var(--tinta-suave); }
 @media (min-width: 64rem) {
   #ficha-aventura.sheet-drawer[open] {
@@ -860,8 +859,8 @@ dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: fle
 .changelog-linha { position: relative; margin: 0; padding: 0 0 0 var(--espaco-largo); list-style: none; display: grid; gap: var(--espaco-amplo); }
 .changelog-linha::before { content: ""; position: absolute; left: 0.35rem; top: 0.6rem; bottom: 0.6rem; width: 1px; background: var(--filete); }
 .changelog-versao { position: relative; scroll-margin-top: 1rem; }
-.changelog-versao::before { content: ""; position: absolute; left: -1.4rem; top: 1.1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--papel); border: 2px solid var(--ouro); }
-.changelog-versao:first-child::before { background: var(--ouro); }
+.changelog-versao::before { content: ""; position: absolute; left: -1.4rem; top: 1.1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--papel); border: 2px solid var(--filete); }
+.changelog-versao:first-child::before { background: var(--filete); }
 .changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }
 .versao-cartao h2 { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-2xl); }
 .versao-cartao p { margin: var(--espaco-compacto) 0 0; overflow-wrap: anywhere; }
@@ -1078,7 +1077,7 @@ body:has(:is(#jogo, #grupo-mesa):not([hidden])) > .barra-superior #status:not(:e
 #lobby .carta-carrossel[data-status="bloqueada"] .carta-capa { cursor: default; }
 #lobby .carta-nevoa { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(238 226 198 / 15%), rgb(238 226 198 / 70%)); pointer-events: none; }
 #lobby .carta-corpo { display: flex; flex-direction: column; gap: var(--espaco-compacto); padding: var(--espaco) var(--espaco-amplo) var(--espaco-amplo); flex: 1; }
-#lobby .carta-antes { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); color: var(--ouro-texto, var(--ouro)); }
+#lobby .carta-antes { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave); }
 #lobby .carta-titulo { margin: 0; font: 400 clamp(1.3rem, 5vw, 1.7rem)/1.15 var(--titulo); text-wrap-style: balance; }
 #lobby .carta-numeros { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: 0; font: 600 var(--fs-md)/1.3 var(--texto); }
 #lobby .carta-linha { margin: 0; color: var(--tinta-suave, var(--tinta)); }
@@ -1178,7 +1177,7 @@ body > .barra-superior .botao-loja[hidden] { display: none; }
 body > .barra-superior .botao-loja::before,
 body > .barra-superior .aparencia > summary::before {
   content: ""; flex: none; display: block; width: 0.6rem; height: 0.6rem; margin: 0; font-size: var(--fs-md);
-  background: var(--ouro); -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat;
+  background: var(--sepia); -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat;
 }
 
 /* Topo do lobby: Perfil, Sair e Changelog no padrão secundário, mesma altura e largura; o título inteiro. */
@@ -1515,12 +1514,12 @@ body > .barra-superior .menu-conta { position: relative; margin: 0; flex: none; 
 body > .barra-superior .menu-conta[hidden] { display: none; }
 body > .barra-superior .menu-conta > summary { display: grid; place-items: center; width: var(--toque, 44px); height: var(--toque, 44px); padding: 0; cursor: pointer; list-style: none; }
 body > .barra-superior .menu-conta > summary::-webkit-details-marker { display: none; }
-.avatar-conta { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 2px solid var(--ouro);
+.avatar-conta { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 2px solid var(--filete);
   background: var(--carmim); color: var(--papel); font: 400 var(--fs-lg)/1 var(--titulo); box-shadow: 0 1px 3px color-mix(in srgb, var(--fixo-breu) 25%, transparent); }
 /* Com o retrato do herói ativo, o círculo é o rosto dele: a moldura é a do rosto (.avatar-rosto), sem a borda da conta. */
 .avatar-conta.com-retrato { border: 0; background: none; box-shadow: none; }
 .avatar-conta > .avatar { width: 2.25rem; height: 2.25rem; }
-body > .barra-superior .menu-conta[open] .avatar-conta { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 45%, transparent); }
+body > .barra-superior .menu-conta[open] .avatar-conta { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 45%, transparent); }
 .menu-conta-lista { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; display: grid; min-width: 12rem; padding: var(--espaco-compacto) 0;
   border: 1px solid var(--filete); background: var(--papel); box-shadow: 0 6px 18px color-mix(in srgb, var(--fixo-breu) 18%, transparent); }
 .menu-conta-nome { margin: 0; padding: var(--espaco-compacto) var(--espaco-amplo) var(--espaco-grupo); border-bottom: 1px solid var(--filete); font: 400 var(--fs-md)/1.2 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
@@ -1564,7 +1563,7 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 .ao-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--fixo-verde-folha); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixo-verde-folha) 25%, transparent); }
 /* Duelo: o placar em "VS" com retratos redondos é o único lugar dos lutadores (R8). */
 #duelo .mesa:not(:has(.coluna-painel)) { grid-template-columns: minmax(0, 1fr); }
-#duelo .placar-retrato { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto var(--espaco-minimo); padding: 0; border: 2px solid var(--ouro); border-radius: 50%;
+#duelo .placar-retrato { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto var(--espaco-minimo); padding: 0; border: 2px solid var(--filete); border-radius: 50%;
   overflow: hidden; background: var(--papel); box-shadow: none; cursor: pointer; }
 #duelo .placar-retrato .retrato { width: 100%; height: 100%; margin: 0; }
 #duelo .placar-retrato :is(img, svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1575,7 +1574,7 @@ dialog.loja .loja-moeda-ajuda { display: inline-grid; place-items: center; width
   font: 600 var(--fs-base)/1 var(--texto); position: relative; }
 dialog.loja .loja-moeda-ajuda::after { content: ""; position: absolute; inset: -0.5rem; } /* área de toque de 44 px */
 dialog.loja .loja-moeda-ajuda[aria-expanded="true"] { border-color: var(--carmim); color: var(--carmim); }
-dialog.loja .loja-explica { margin: 0 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
+dialog.loja .loja-explica { margin: 0 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); }
 dialog.loja .loja-explica h3 { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-lg)/1.2 var(--titulo); }
 dialog.loja .loja-explica ul { margin: 0; padding-left: var(--espaco-amplo); }
 /* A section interna herdava de `.perfil section` um padding de 0.75rem e um
@@ -1607,7 +1606,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
   font: 700 var(--fs-xs)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; vertical-align: 0.1em;
 }
 #lobby .contador:not([data-urgente="true"]), .contador:not([data-urgente="true"]) {
-  min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; background: var(--ouro); color: transparent; font-size: 0;
+  min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; background: var(--sepia); color: transparent; font-size: 0;
   box-shadow: 0 0 0 2px var(--papel);
 }
 .contador[hidden], #lobby .contador[hidden] { display: none; }
@@ -1660,7 +1659,7 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 .avatar { position: relative; display: inline-block; flex: none; width: 2.5rem; height: 2.5rem; }
 .avatar .avatar-rosto {
   width: 100%; height: 100%; margin: 0; aspect-ratio: 1; overflow: hidden; border-radius: 50%;
-  border: 1.5px solid var(--ouro); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); box-sizing: border-box;
+  border: 1.5px solid var(--filete); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); box-sizing: border-box;
 }
 /* A carta do retrato tem proporção 242/339: aumentada e puxada para cima, o círculo mostra o rosto. */
 .avatar .avatar-rosto > svg { display: block; width: 170%; height: auto; max-width: none; margin: -12% 0 0 -35%; }
@@ -1699,7 +1698,7 @@ dialog.feedback > form > .fechar-x + h2 { padding-right: 2.75rem; }
 /* Toque de 44 px em volta dos círculos menores: o rosto do placar (40 px) e o "?" da Loja (28 px). */
 #duelo .placar-retrato.placar-retrato { box-sizing: border-box; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0.125rem;
   border: 0; border-radius: 50%; background: transparent; }
-#duelo .placar-retrato .retrato { box-sizing: border-box; width: 2.5rem; height: 2.5rem; border: 1.5px solid var(--ouro); background: var(--papel); }
+#duelo .placar-retrato .retrato { box-sizing: border-box; width: 2.5rem; height: 2.5rem; border: 1.5px solid var(--filete); background: var(--papel); }
 dialog.loja .loja-moeda-ajuda.loja-moeda-ajuda { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: calc(-1 * var(--espaco-grupo)); border: 0; background: transparent; }
 dialog.loja .loja-moeda-ajuda::after { inset: 0.5rem; border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); z-index: -1; }
 dialog.loja .loja-moeda-ajuda { isolation: isolate; }
@@ -1712,7 +1711,7 @@ dialog.loja .loja-moeda-ajuda[aria-expanded="true"]::after { border-color: var(-
 /* Folha de detalhe (static/folha.js): sobe de baixo no celular; painel no meio no computador. */
 dialog.folha-baixo {
   box-sizing: border-box; width: min(30rem, calc(100vw - 2rem)); max-height: min(80dvh, 40rem); margin: auto; padding: 0 var(--espaco-amplo) 1.25rem;
-  border: 1px solid var(--filete); border-top: 2px solid var(--ouro); background-color: var(--papel); background-image: var(--grao); color: var(--tinta);
+  border: 1px solid var(--filete); border-top: 2px solid var(--filete); background-color: var(--papel); background-image: var(--grao); color: var(--tinta);
   box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--fixo-breu) 35%, transparent); overflow-y: auto; overscroll-behavior: contain;
 }
 dialog.folha-baixo::backdrop { background: color-mix(in srgb, var(--fixo-noite) 55%, transparent); }
@@ -1772,8 +1771,8 @@ body {
 /* Perfil → Registro (L1): grade 3×2 de stat tiles (2 colunas no celular estreito). */
 .stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; }
 .stat-tile { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "icone" "valor" "rotulo"; align-content: start; justify-items: start; row-gap: var(--espaco-minimo);
-  min-width: 0; padding: var(--espaco-grupo) var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--botao-raio); background: color-mix(in srgb, var(--ouro) 6%, var(--papel)); }
-.stat-tile .stat-icone { grid-area: icone; width: 1.15rem; height: 1.15rem; fill: none; stroke: var(--ouro); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  min-width: 0; padding: var(--espaco-grupo) var(--espaco-grupo); border: 1px solid var(--filete); border-radius: var(--botao-raio); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); }
+.stat-tile .stat-icone { grid-area: icone; width: 1.15rem; height: 1.15rem; fill: none; stroke: var(--sepia); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .stat-tile .stat-valor { grid-area: valor; display: grid; min-width: 0; margin: 0; }
 .stat-tile .stat-numero { font: 600 var(--fs-xl)/1.1 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--tinta); overflow-wrap: normal; }
 .stat-tile .stat-nota { color: var(--tinta-suave); font: 400 var(--fs-xs)/1.2 var(--texto); font-variant-numeric: lining-nums; }
@@ -1787,7 +1786,7 @@ dialog:is(#personagem-perfil-dialog, .folha-heroi) .stat-tiles { grid-template-c
 .medalhas-grade > .medalha-item { margin: 0; padding: 0; border: 0; }
 .medalhas-grade .medalha-tile.medalha-tile { display: grid; justify-items: center; gap: var(--espaco-minimo); width: 100%; min-height: 0; margin: 0; padding: var(--espaco-compacto) var(--espaco-minimo); border: 0; border-radius: var(--botao-raio);
   background: transparent; box-shadow: none; color: var(--tinta); text-align: center; text-transform: none; letter-spacing: 0; cursor: pointer; }
-.medalhas-grade .medalha-tile.medalha-tile:hover { background: color-mix(in srgb, var(--ouro) 10%, transparent); }
+.medalhas-grade .medalha-tile.medalha-tile:hover { background: color-mix(in srgb, var(--tinta) 5%, transparent); }
 .medalha-anel { width: 3.25rem; height: 3.25rem; overflow: visible; }
 .medalha-anel-fundo { fill: none; stroke: color-mix(in srgb, var(--tinta) 14%, transparent); stroke-width: 3; }
 .medalha-anel-cheio { fill: none; stroke: var(--ouro); stroke-width: 3; stroke-linecap: round; }
@@ -1831,11 +1830,11 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 .detalhamento.stat-ficha-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; padding: 0; list-style: none; }
 @media (max-width: 26rem) { .detalhamento.stat-ficha-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .detalhamento.stat-ficha-grade > li.stat-ficha { display: grid; align-content: start; gap: var(--espaco-minimo); margin: 0; padding: 0; min-width: 0; border: 0; }
-.stat-ficha .stat-ficha-formula:not([hidden]) { grid-column: 1 / -1; padding: var(--espaco-compacto) var(--espaco-grupo); border-left: 2px solid var(--ouro); font: italic var(--fs-xs)/1.3 var(--texto); color: var(--tinta-suave); }
+.stat-ficha .stat-ficha-formula:not([hidden]) { grid-column: 1 / -1; padding: var(--espaco-compacto) var(--espaco-grupo); border-left: 2px solid var(--filete); font: italic var(--fs-xs)/1.3 var(--texto); color: var(--tinta-suave); }
 .detalhamento .stat-ficha-botao.stat-ficha-botao { display: grid; justify-items: start; gap: var(--espaco-minimo); width: 100%; min-height: 3.6rem; margin: 0; padding: var(--espaco-grupo) var(--espaco-grupo);
-  border: 1px solid var(--filete); border-radius: var(--botao-raio); background: color-mix(in srgb, var(--ouro) 6%, var(--papel)); box-shadow: none; color: var(--tinta);
+  border: 1px solid var(--filete); border-radius: var(--botao-raio); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); box-shadow: none; color: var(--tinta);
   text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
-.detalhamento .stat-ficha-botao[aria-expanded="true"] { border-color: var(--ouro); }
+.detalhamento .stat-ficha-botao[aria-expanded="true"] { border-color: var(--carmim); }
 .stat-ficha-nome { color: var(--tinta-suave); font: 600 var(--fs-xs)/1.2 var(--texto); letter-spacing: 0.02em; }
 .detalhamento .stat-ficha-valor.stat-ficha-valor { color: var(--tinta); font: 600 var(--fs-2xl)/1.1 var(--texto); font-variant-numeric: lining-nums tabular-nums; }
 #ficha-aventura .detalhamento.stat-ficha-grade > li { padding: 0; border-bottom: 0; }
@@ -1872,10 +1871,10 @@ dialog.folha-bestiario .bestiario-ficha-topo { justify-content: flex-start; marg
 #grupo-mesa .saguao-assentos.saguao-assentos[data-lugares="7"] > .saguao-assento:nth-child(5) { grid-column: 2 / span 2; }
 #grupo-mesa .saguao-assento.saguao-assento { display: block; padding: 0; border: 0; background: none; }
 #grupo-mesa .saguao-assento-botao { display: grid; justify-items: center; align-content: start; gap: var(--espaco-minimo); box-sizing: border-box; width: 100%; min-height: 5.4rem; margin: 0;
-  padding: var(--espaco-grupo) var(--espaco-minimo); border: 1px solid var(--filete); border-radius: var(--cartao-raio); background: color-mix(in srgb, var(--ouro) 5%, var(--papel)); box-shadow: none;
+  padding: var(--espaco-grupo) var(--espaco-minimo); border: 1px solid var(--filete); border-radius: var(--cartao-raio); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); box-shadow: none;
   color: var(--tinta); font: 400 var(--fs-sm)/1.2 var(--texto); text-transform: none; letter-spacing: 0; text-align: center; }
 #grupo-mesa button.saguao-assento-botao { cursor: pointer; }
-#grupo-mesa .saguao-assento.voce .saguao-assento-botao { border: 2px solid var(--ouro); }
+#grupo-mesa .saguao-assento.voce .saguao-assento-botao { border: 2px solid var(--carmim); }
 #grupo-mesa .saguao-assento.vazio .saguao-assento-botao { border-style: dashed; background: transparent; }
 #grupo-mesa .saguao-assento-botao .avatar { width: 2.75rem; height: 2.75rem; }
 #grupo-mesa .saguao-mais { display: grid; place-items: center; box-sizing: border-box; width: 2.75rem; height: 2.75rem; border: 1.5px dashed var(--filete); border-radius: 50%;
@@ -1999,7 +1998,7 @@ body > .barra-superior .hud-moedas::before { content: none; }
 .moeda-saldo::before { content: ""; flex: none; width: 2rem; height: 2rem; background: var(--moeda-arte) center / contain no-repeat; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--fixo-breu) 50%, transparent)); }
 .moeda-saldo[data-moeda="diamantes"] { --moeda-arte: url("/static/art/moeda-diamante.svg"); }
 .moeda-saldo[data-moeda="runas"] { --moeda-arte: url("/static/art/moeda-runa.svg"); }
-body > .barra-superior .hud-moedas:hover .moeda-saldo, body > .barra-superior .hud-moedas:focus-visible .moeda-saldo { box-shadow: 0 0 0 2px var(--ouro), inset 0 1px 0 rgb(255 236 190 / 10%); }
+body > .barra-superior .hud-moedas:hover .moeda-saldo, body > .barra-superior .hud-moedas:focus-visible .moeda-saldo { box-shadow: 0 0 0 2px var(--carmim), inset 0 1px 0 rgb(255 236 190 / 10%); }
 @media (max-width: 32rem) {
   /* Celular: pílula mais baixa e o nome da moeda some da vista (o ícone diz qual é; o leitor de tela continua lendo). */
   .moeda-saldo { gap: var(--espaco-compacto); min-height: 2.25rem; padding-right: var(--espaco); font-size: var(--fs-base); }
@@ -2483,8 +2482,8 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 }
 
 /* Painel de Rankings: chave "Partida ranqueada" no saguão e pílula da liga no hub. */
-.gravura .saguao-ranqueado { margin: var(--espaco) 0 0; padding: var(--espaco); border: 1px solid var(--ouro); border-radius: var(--cartao-raio);
-  background: color-mix(in srgb, var(--ouro) 7%, var(--papel)); }
+.gravura .saguao-ranqueado { margin: var(--espaco) 0 0; padding: var(--espaco); border: 1px solid var(--filete); border-radius: var(--cartao-raio);
+  background: var(--papel); }
 .gravura .saguao-ranqueado[hidden] { display: none; }
 .gravura .saguao-ranqueado-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); }
 .gravura .saguao-ranqueado h4 { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
@@ -2560,14 +2559,14 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 }
 
 /* Fim de missão sem palavra mágica (static/desfecho.js): aviso fixo acima do campo e chips do desfecho. */
-#jogo .aviso-desfecho { margin: 0 0 var(--espaco-compacto); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--ouro); font-weight: 600; color: var(--ouro-texto); }
+#jogo .aviso-desfecho { margin: 0 0 var(--espaco-compacto); padding: var(--espaco-grupo) var(--espaco); border-left: 3px solid var(--filete); font-weight: 600; color: var(--tinta); }
 #jogo .aviso-desfecho[hidden] { display: none; }
-#jogo .atalho.atalho-desfecho { border-color: var(--ouro); }
+#jogo .atalho.atalho-desfecho { border-color: var(--carmim); }
 #jogo .atalho.atalho-encerrar { border-style: dashed; }
 
 /* Pontos de interesse e rumo (static/pontos.js): rumo no log, "Ver todas" e "Em aberto" no Diário. */
-#jogo .lance .rumo { margin: var(--espaco-compacto) 0; padding: var(--espaco-compacto) var(--espaco); border-left: 3px solid var(--ouro); font-style: italic; color: var(--ouro-texto); }
-#jogo .botao-link { background: none; border-width: 0; padding: var(--espaco-compacto) 0; min-height: var(--toque); color: var(--ouro-texto); text-decoration: underline; cursor: pointer; font: inherit; }
+#jogo .lance .rumo { margin: var(--espaco-compacto) 0; padding: var(--espaco-compacto) var(--espaco); border-left: 3px solid var(--filete); font-style: italic; color: var(--tinta-suave); }
+#jogo .botao-link { background: none; border-width: 0; padding: var(--espaco-compacto) 0; min-height: var(--toque); color: var(--carmim); text-decoration: underline; cursor: pointer; font: inherit; }
 #jogo .botao-link[hidden], #jogo .pontos-abertos[hidden] { display: none; }
 #jogo .pontos-abertos { list-style: none; padding-left: 0; }
 #jogo .pontos-abertos li[data-estado="oculto"] { opacity: 0.75; }
@@ -2596,7 +2595,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #jogo .fim-gancho-proximo { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
 #jogo .fim-gancho-proximo strong { color: var(--tinta); }
 #jogo .fim-gancho-proximo[data-trancado="true"]::before { content: "\1F512\FE0E  "; }
-#jogo .gancho-rank { display: inline-block; padding: 0 0.4em; box-shadow: inset 0 0 0 1px var(--ouro); border-radius: var(--raio); font-size: var(--fs-xs); line-height: 1.5; color: var(--tinta); }
+#jogo .gancho-rank { display: inline-block; padding: 0 0.4em; box-shadow: inset 0 0 0 1px var(--filete); border-radius: var(--raio); font-size: var(--fs-xs); line-height: 1.5; color: var(--tinta); }
 #jogo .painel-pergunta { margin: 0 0 var(--espaco); font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
 #jogo .perguntas-abertas { list-style: none; padding-left: 0; }
 #jogo .perguntas-abertas li { padding: var(--espaco-compacto) 0; border-bottom: 1px solid var(--filete); }
@@ -2727,11 +2726,11 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #grupo-mesa .grupo-votacao-pergunta { font: 400 var(--fs-xl)/1.25 var(--titulo); }
 #grupo-mesa .grupo-votacao-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--espaco-grupo); }
 #grupo-mesa .grupo-voto { margin: 0; min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); background: transparent; color: var(--tinta); box-shadow: none; text-transform: none; letter-spacing: 0; }
-#grupo-mesa .grupo-voto[aria-pressed="true"] { border: 2px solid var(--ouro); font-weight: 600; }
+#grupo-mesa .grupo-voto[aria-pressed="true"] { border: 2px solid var(--carmim); font-weight: 600; }
 #grupo-mesa .grupo-voto[aria-pressed="true"]::before { content: "✓ "; }
 /* Saguão: convite que a pessoa ainda não abriu fica tracejado ("Convite pendente"). */
 #grupo-mesa .saguao-assento.pendente .saguao-assento-botao { border-style: dashed; }
-#grupo-mesa .saguao-assento.pendente .saguao-estado { color: var(--ouro-texto); }
+#grupo-mesa .saguao-assento.pendente .saguao-estado { color: var(--tinta-suave); }
 
 /* Fase 1d: botão que gasta turno, sem turnos no dia, fica desabilitado e diz por quê. */
 button[data-motivo]:disabled::after { content: attr(data-motivo); display: block; margin-top: var(--espaco-minimo); font: 400 var(--fs-min)/1.3 var(--texto); white-space: normal; }
