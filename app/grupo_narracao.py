@@ -349,6 +349,8 @@ class NarracaoDaMesa:
                     estado, final = "encerrado", "derrota"
                     self._liga_fechar(grupo, dados, "derrota", now)
                     self._mensagem(grupo_id, rodada, "sistema", None, campanha.derrota or f"Todos os heróis caíram. Fim da {que}.", now)
+                    self._mensagem(grupo_id, rodada, "sistema", None,
+                                   "Na Guilda, todos se recuperaram. A queda não reduziu os PV das fichas.", now)
                     resultado = "fim"
                 self.db.execute(
                     """UPDATE grupos SET world_json = ?, rolagens_json = ?, dados_json = ?, round = ?, ato = ?, state = ?, resultado = ?,

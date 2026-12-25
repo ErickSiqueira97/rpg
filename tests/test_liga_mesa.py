@@ -193,6 +193,7 @@ async def test_todos_cairam_e_derrota(liga):
         if fim["estado"] == "encerrado":
             break
     assert fim["resultado"] == "derrota", fim
+    assert any("Na Guilda, todos se recuperaram" in m["texto"] for m in fim["mensagens"])
     assert [r["resultado"] for r in _partidas(app)] == ["derrota", "derrota"]
     assert app.state.liga.estado(p["ana"]["uid"])["derrotas"] == 1
 

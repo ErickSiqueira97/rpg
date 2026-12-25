@@ -146,7 +146,9 @@ def pagar(servico, grupo_id: str, campanha: CampanhaGrupo, fichas: dict, mundo: 
         chave = f"grupo:{grupo_id}:{uid}"
         visao = _mundo_do_heroi(mundo, uid, ficha, None if turnos is None else int(turnos.get(uid) or 0), n)
         dono = servico._usuario(uid)
-        sheet, _guardiao = pagar_guardiao(servico.store, dono, ficha, visao, chave, ficha.sheet or {})
+        # Só o pagamento desta chamada entra na recompensa, mesmo ao retomar uma mesa antiga.
+        visao.pop("xpGuardiao", None)
+        sheet, guardiao = pagar_guardiao(servico.store, dono, ficha, visao, chave, ficha.sheet or {})
         antes = list(visao.get("inventario") or [])
         sheet = pagar_conclusao(servico.store, servico.settings, dono, ficha, visao, {"tipo": tipo, "mundo": visao}, chave, sheet, now)
         sheet, extras = _selo_de_mesa(sheet, campanha, [f.name for u, f in fichas.items() if u != uid])
@@ -156,7 +158,13 @@ def pagar(servico, grupo_id: str, campanha: CampanhaGrupo, fichas: dict, mundo: 
         for i, item in enumerate(novos):
             servico.store.mutate_satchel(uid, ficha.id, lambda mochila, i=i, item=item: entregar_na_mochila(mochila, f"{chave}:{i}", item))
         ganhos = [str(g) for g in visao.get("ganhosDaConclusao") or []] + extras
-        linhas.append(f"Recompensa de {ficha.name}: " + "; ".join(ganhos or ["nada novo"]) + ".")
+        if guardiao:
+            ganhos.append(f"Guardião: {guardiao['item']}")
+        resumo = "; ".join(ganho.rstrip(".") for ganho in ganhos or ["nada novo"])
+        linha = f"Recompensa de {ficha.name}: {resumo}."
+        if visao.get("vida") == 0:
+            linha += f" {ficha.name} se recuperou na Guilda. A queda na missão não reduziu os PV da ficha."
+        linhas.append(linha)
     return linhas
 
 
