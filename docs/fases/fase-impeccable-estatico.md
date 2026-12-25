@@ -63,7 +63,10 @@ Fora do alcance do detector a partir destas páginas (não mexer, só registrar)
   `:3136` hachura da vaga livre → `background: transparent` (a borda tracejada já diz "vaga").
   Detector: 28 → 26 (dark-glow sai de admin e ancora; as listras seguem pela pauta F4f).
   Páginas estáticas: 0 px de diferença nas 3 telas; a mudança só aparece no hub antigo de Técnicas.
-- [ ] mesa/mesa.css
+- [x] mesa/mesa.css — `:58` sai o `text-shadow: 0 0 6px #a98bff` do dado 2D no Lance Arcano; o dado
+  herda a sombra neutra da base (`0 1px 2px #000`). Efeito colateral bom, medido: antes o halo violeta
+  cobria o sinal do 1 natural (`.destaque.falha`) no Lance Arcano; agora o sinal de falha volta a valer
+  também ali. Cor violeta e selo "Lance Arcano" iguais. O resto da folha é tampo/dado (exceções).
 - [ ] inventario-ancora.html
 - [ ] excecoes-paginas.md
 - [ ] Verificação (Impeccable, stylelint, trava, catraca, testes)
