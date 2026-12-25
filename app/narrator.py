@@ -409,14 +409,8 @@ class Narrator:
         try:
             # No teto, a ação repetida (sem IA) ainda responde, sem gastar nada.
             cobrar = cobrar and not self._repetida_no_teto(user, saga_id, key, memory, player_text, limit, day)
-            # Orçamento de turnos, válvula 1 (25/12): no teto, a saga já aberta continua (o turno conta, mas não
-            # barra); só a abertura de saga nova barra. A criação no teto já é recusada em POST /api/sagas.
-            teto_do_turno = None if _saga_ja_aberta(abertura, message_count) else limit
-            if abertura:
-                # Válvula 2 (25/12): a abertura da saga é setup e não gasta turno; no teto, segue recusada (válvula 1).
-                consumed, barrado = False, self._abertura_no_teto(user, day, plan, limit, now)
-            else:
-                consumed, barrado = self._cobrar_turno(user, day, plan, teto_do_turno, now, cobrar, barrado=None)
+            consumed, barrado = self._pagar_turno(user, day, plan, limit, now, cobrar, abertura=abertura,
+                                                  mensagens_gravadas=message_count)
             if barrado is not None:
                 relogio.registrar(saga_id, "limite_ia")
                 yield barrado
@@ -788,6 +782,16 @@ class Narrator:
         if not allowed:
             return False, self._quota(plan, used, limit, now)
         return True, None
+
+    def _pagar_turno(self, user, day: str, plan: str, limit, now: int, cobrar: bool, *, abertura: bool,
+                     mensagens_gravadas: int) -> tuple[bool, GameEvent | None]:
+        """Orçamento de turnos. Válvula 1 (25/12): no teto, a saga já aberta continua (o turno conta, mas não barra);
+        só a abertura de saga nova barra (a criação no teto já é recusada em POST /api/sagas). Válvula 2 (25/12): a
+        abertura é setup e não gasta turno; no teto, segue recusada. Devolve (se gastou, o aviso que barra o turno)."""
+        if abertura:
+            return False, self._abertura_no_teto(user, day, plan, limit, now)
+        teto_do_turno = None if _saga_ja_aberta(abertura, mensagens_gravadas) else limit
+        return self._cobrar_turno(user, day, plan, teto_do_turno, now, cobrar, barrado=None)
 
     def _abertura_no_teto(self, user, day: str, plan: str, limit, now: int) -> GameEvent | None:
         """Válvula 2: a abertura não cobra, mas no teto (usados >= limite) sai o mesmo aviso cota que a cobrança daria."""
