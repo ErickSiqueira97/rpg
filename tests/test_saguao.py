@@ -151,7 +151,9 @@ async def test_criar_ja_devolve_o_link_da_sala(sala):
     assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == token
     # O link já funciona para entrar.
     r = await _entrar(client, p, "teemo", token)
-    assert r.status_code == 200 and r.json()["sala"] == "mesa" and r.json()["id"] == d["id"] and r.json()["link"] == ""
+    assert r.status_code == 200 and r.json()["sala"] == "mesa" and r.json()["id"] == d["id"]
+    # Cartão 147 (parte 2): quem entra e senta pronto ganha o próprio link, diferente do do anfitrião.
+    assert r.json()["meuEstado"] == "aceito" and r.json()["link"] and r.json()["link"] != token
     # Com convidados também nasce com link, e cada sala tem o seu (mesa única: fecha a primeira antes).
     await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/sair")
     d2 = await _abrir(client, p, ["sasa"])
@@ -205,9 +207,10 @@ async def test_link_da_sala_entra_e_vence(sala):
     client, p, clock, _app = sala
     d = await _abrir(client, p)
     gid, token = d["id"], d["link"]
-    # Só o anfitrião vê o link.
+    # Cartão 147 (parte 2): cada pronto vê o próprio link, não o do anfitrião.
     await _entrar(client, p, "sasa", token)
-    assert (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()["link"] == ""
+    link_sasa = (await client.get(f"/api/grupos/{gid}", headers=p["sasa"]["h"])).json()["link"]
+    assert link_sasa and link_sasa != token
     await _post(client, p, "sasa", f"/api/grupos/{gid}/sair")
     # Precisa estar logado.
     client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
@@ -254,7 +257,7 @@ async def test_link_nao_entra_quando_a_sala_comeca_enche_ou_fecha(sala):
     d2 = await _abrir(client, p)
     await _post(client, p, "rizzo", f"/api/grupos/{d2['id']}/sair")
     fechou = await _entrar(client, p, "teemo", d2["link"])
-    assert fechou.status_code == 410 and fechou.json()["codigo"] == "link_fechou" and "fechou" in fechou.json()["mensagem"]
+    assert fechou.status_code == 410 and fechou.json()["codigo"] == "link_fechou" and "encerrou" in fechou.json()["mensagem"]
     # Cheia: 8 assentos ocupados.
     nomes = []
     for i in range(7):
@@ -272,9 +275,11 @@ async def test_passar_anfitriao_mantem_o_link(sala):
     d = await _abrir(client, p, ["sasa"])
     await _post(client, p, "sasa", f"/api/grupos/{d['id']}/aceitar", {"personagemId": p["sasa"]["c"]})
     await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/anfitriao", {"usuario": "sasa"})
-    # O novo anfitrião vê o mesmo link; o antigo não vê mais.
-    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["sasa"]["h"])).json()["link"] == d["link"]
-    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == ""
+    # Cartão 147 (parte 2): passar o papel não apaga os links. Cada pronto segue com o seu: o antigo anfitrião com o
+    # dele (que ainda leva à sala), o novo com o próprio.
+    link_sasa = (await client.get(f"/api/grupos/{d['id']}", headers=p["sasa"]["h"])).json()["link"]
+    assert link_sasa and link_sasa != d["link"]
+    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["link"] == d["link"]
     assert (await _entrar(client, p, "teemo", d["link"])).status_code == 200
 
 

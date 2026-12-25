@@ -72,7 +72,9 @@ async def test_sala_so_com_o_criador_mostra_o_proprio_convite(jogo):
     assert eu["estado"] == "convidado" and eu["anfitriao"] is True and eu["assento"] == 0
     assert eu["personagemId"] == p["rizzo"]["outra"] and eu["nome"] == "Rizzo Segundo"
     assert eu["pendente"] is False  # "Convite pendente" é como os outros veem quem ainda não abriu
-    assert d["titulo"] and d["maxJogadores"] >= 2 and d["link"]  # a aventura e o link da sala, como antes
+    assert d["titulo"] and d["maxJogadores"] >= 2
+    # Cartão 147 (parte 2): só quem está pronto tem link; o próprio convite ainda aberto não tem.
+    assert d["link"] == ""
     # A mesma informação na lista: a sala é dele (a tela de Aventuras leva ao saguão).
     [mesa] = (await client.get("/api/grupos", headers=p["rizzo"]["h"])).json()["mesas"]
     assert mesa["id"] == d["id"] and mesa["meuEstado"] == "convidado" and mesa["anfitriao"] is True

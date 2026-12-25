@@ -136,7 +136,11 @@ async def test_sair_libera_na_hora_aceitar_criar_e_link(jogo):
     await jogo.sair("bia", outra["id"])
     nova = await jogo.sala("bia")
     await jogo.sair("bia", nova["id"])  # o anfitrião fecha a sala
-    r = await jogo.post("bia", "/api/salas/entrar", {"token": outra["link"]})
+    # Cartão 147 (parte 2): quem saiu não volta pelo link da mesma sala; o link de outra sala ela usa na hora.
+    assert (await jogo.post("bia", "/api/salas/entrar", {"token": outra["link"]})).status_code == 404
+    await jogo.sair("caio", outra["id"])
+    de_caio = await jogo.sala("caio")
+    r = await jogo.post("bia", "/api/salas/entrar", {"token": de_caio["link"]})
     assert r.status_code == 200 and r.json()["meuEstado"] == "aceito"
 
 
@@ -156,8 +160,11 @@ async def test_reentrar_na_propria_mesa_nunca_bloqueia(jogo):
     for quem in ("ana", "bia"):  # o link da própria sala leva de volta a ela
         r = await jogo.post(quem, "/api/salas/entrar", {"token": sala["link"]})
         assert r.status_code == 200 and r.json()["id"] == gid
-    await jogo.sair("bia", gid)  # saiu e voltou para a mesma sala
-    r = await jogo.post("bia", "/api/salas/entrar", {"token": sala["link"]})
+    await jogo.sair("bia", gid)
+    # Cartão 147 (parte 2): quem saiu não volta pelo link; o anfitrião chama de novo pelo nome e ela senta.
+    assert (await jogo.post("bia", "/api/salas/entrar", {"token": sala["link"]})).status_code == 404
+    assert (await jogo.post("ana", f"/api/grupos/{gid}/convidar", {"usuario": "bia"})).status_code == 200
+    r = await jogo.aceitar("bia", gid)
     assert r.status_code == 200 and r.json()["meuEstado"] == "aceito"
     assert (await jogo.post("ana", f"/api/grupos/{gid}/iniciar")).status_code == 200
     assert (await jogo.client.get(f"/api/grupos/{gid}", headers=jogo.p["bia"]["h"])).json()["estado"] == "ativo"
