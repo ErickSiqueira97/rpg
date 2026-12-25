@@ -135,7 +135,7 @@ class Settings:
     narrador_lentos: str = "gemini:gemma-"
     narrador_lento_segundos: float = 9
     # Turnos com IA por jogador por dia (0 = sem limite). Contas de teste e admin ficam fora.
-    narrador_turnos_ia_dia: int = 40
+    narrador_turnos_ia_dia: int = 60  # Erick, 25/12: teto 60/dia (era 40) com as válvulas do cartão 170
     # O mesmo limite para quem tem o Pro ativo (0 = sem teto, o que o Pro promete).
     narrador_turnos_ia_dia_pro: int = 0
     # --- Fila multimodelo (slots provedor:modelo) ---
@@ -165,8 +165,9 @@ class Settings:
     paid_api_key: str = ""
     paid_model: str = "groq/openai/gpt-oss-20b"
     paid_api_base: str = ""
-    free_turns_per_day: int = 40  # Erick, 19/12: o grátis sobe de 20 para 40 turnos por dia (igual ao teste de 7 dias)
-    trial_turns_per_day: int = 40
+    # Erick, 25/12: o grátis sobe de 40 para 60 turnos por dia, com as válvulas do orçamento (cartão 170).
+    free_turns_per_day: int = 60  # Erick, 19/12: o grátis sobe de 20 para 40 turnos por dia (igual ao teste de 7 dias)
+    trial_turns_per_day: int = 60  # acompanha o grátis: o teste de 7 dias não pode ter teto menor que o grátis
     paid_turns_per_day: int = 0
     # Personagens ativos por plano. Vagas extras avulsas só somam para assinantes, até o teto.
     characters_free: int = 1
@@ -316,7 +317,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_preferencia=float(get("NARRADOR_PREFERENCIA", "0.25") or "0.25"),
         narrador_lentos=get("NARRADOR_LENTOS", "gemini:gemma-").strip() or "gemini:gemma-",
         narrador_lento_segundos=float(get("NARRADOR_LENTO_SEGUNDOS", "9") or "9"),
-        narrador_turnos_ia_dia=_int("NARRADOR_TURNOS_IA_DIA", get("NARRADOR_TURNOS_IA_DIA"), 40),
+        narrador_turnos_ia_dia=_int("NARRADOR_TURNOS_IA_DIA", get("NARRADOR_TURNOS_IA_DIA"), 60),
         narrador_turnos_ia_dia_pro=_int("NARRADOR_TURNOS_IA_DIA_PRO", get("NARRADOR_TURNOS_IA_DIA_PRO"), 0),
         narrador_rpm=get("NARRADOR_RPM").strip(),
         narrador_rpd=get("NARRADOR_RPD").strip(),
@@ -340,8 +341,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_modelo_simples=get("NARRADOR_MODELO_SIMPLES", "openai/gpt-oss-20b").strip(),
         paid_model=get("LLM_PAID_MODEL", "groq/openai/gpt-oss-20b").strip() or "groq/openai/gpt-oss-20b",
         paid_api_base=get("LLM_PAID_API_BASE").strip(),
-        free_turns_per_day=_int("FREE_TURNS_PER_DAY", get("FREE_TURNS_PER_DAY"), 40),
-        trial_turns_per_day=_int("TRIAL_TURNS_PER_DAY", get("TRIAL_TURNS_PER_DAY"), 40),
+        free_turns_per_day=_int("FREE_TURNS_PER_DAY", get("FREE_TURNS_PER_DAY"), 60),
+        trial_turns_per_day=_int("TRIAL_TURNS_PER_DAY", get("TRIAL_TURNS_PER_DAY"), 60),
         paid_turns_per_day=_int("PAID_TURNS_PER_DAY", get("PAID_TURNS_PER_DAY"), 0),
         characters_free=_int("CHARACTERS_FREE", get("CHARACTERS_FREE"), 1),
         characters_paid=_int("CHARACTERS_PAID", get("CHARACTERS_PAID"), 3),

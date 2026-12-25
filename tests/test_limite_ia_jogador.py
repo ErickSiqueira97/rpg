@@ -1,6 +1,6 @@
 """Item 5 da fila de provedores: limite diário de turnos com IA por jogador (sem cobrança).
 
-NARRADOR_TURNOS_IA_DIA (padrão 40; 0 = sem limite), desligado para contas de teste e admin.
+NARRADOR_TURNOS_IA_DIA (padrão 60 desde 25/12, era 40; 0 = sem limite), desligado para contas de teste e admin.
 """
 
 import sys
@@ -24,7 +24,8 @@ async def _jogar(client, headers, sid, texto):
 
 
 def test_padrao_e_variavel():
-    assert Settings().narrador_turnos_ia_dia == 40
+    assert Settings().narrador_turnos_ia_dia == 60
+    assert load_settings({}).narrador_turnos_ia_dia == 60
     assert load_settings({"NARRADOR_TURNOS_IA_DIA": "0"}).narrador_turnos_ia_dia == 0
     assert load_settings({"NARRADOR_TURNOS_IA_DIA": "15"}).narrador_turnos_ia_dia == 15
 
@@ -242,13 +243,68 @@ async def test_narracao_de_reserva_devolve_o_turno(tmp_path):
             assert store.daily_turns(user.id, dia) == antes  # falhou: também não gasta
 
 
-def test_plano_gratis_tem_40_turnos_por_dia_por_padrao():
+def test_plano_gratis_tem_60_turnos_por_dia_por_padrao():
     """Erick, 19/12 ("Pode subir o teto para 40"): o grátis sobe de 20 para 40 turnos por dia, igual ao teste de 7
-    dias e ao teto do narrador. Uma FREE_TURNS_PER_DAY definida no ambiente continua mandando."""
+    dias e ao teto do narrador. Erick, 25/12 (cartão 170): os três sobem juntos para 60 por dia, com as válvulas do
+    orçamento. Uma FREE_TURNS_PER_DAY definida no ambiente continua mandando."""
     from app.limite_ia import limite_unico
 
-    assert Settings().free_turns_per_day == 40
+    assert Settings().free_turns_per_day == 60 == Settings().trial_turns_per_day
     padrao = load_settings({})
-    assert padrao.free_turns_per_day == 40 == padrao.trial_turns_per_day == padrao.narrador_turnos_ia_dia
-    assert limite_unico(_StoreFalso(), padrao, _usuario(plan="free"), now=1_000) == 40
+    assert padrao.free_turns_per_day == 60 == padrao.trial_turns_per_day == padrao.narrador_turnos_ia_dia
+    assert limite_unico(_StoreFalso(), padrao, _usuario(plan="free"), now=1_000) == 60
+    assert limite_unico(_StoreFalso(), padrao, _usuario(plan="trial", trial_ends_at=5_000), now=1_000) == 60
     assert load_settings({"FREE_TURNS_PER_DAY": "20"}).free_turns_per_day == 20
+
+
+# --- Orçamento de turnos, parte 1 (Erick, 25/12, cartão 170): teto 60 por dia ------------------------------
+
+def test_pro_segue_sem_teto_com_os_padroes_novos():
+    """Com os padrões de 60, o Pro (gravado ou comprado) continua sem teto nenhum."""
+    from app.limite_ia import limite_do_jogador, limite_unico
+
+    for padrao in (Settings(), load_settings({})):
+        for pro in (_usuario(plan="paid"), _usuario(plan="free", pro_ate=2_000)):
+            assert limite_unico(_StoreFalso(), padrao, pro, now=1_000) is None
+            assert limite_do_jogador(_StoreFalso(), padrao, pro, now=1_000) is None
+
+
+def test_mensagem_do_teto_60_cita_60():
+    texto, _ = mensagem_limite(60, 1_765_000_000, -3)
+    assert "Você usou os 60 turnos de hoje." in texto
+
+
+@pytest.mark.asyncio
+async def test_gratis_com_59_usados_joga_e_com_60_para(tmp_path):
+    """Sem nenhum teto passado no cenário (só os padrões): o grátis com 59 turnos usados joga o 60º; com 60, o
+    servidor barra, o limite único é 60 e a mensagem cita 60."""
+    import time
+
+    from app.limite_ia import limite_unico, turnos_do_dia
+    from app.plans import day_key
+
+    roteiro = Roteiro(json_texto=CENA)
+    async with _mesa(tmp_path, _gateway(roteiro)) as (app, client, headers, sid):
+        store = app.state.store
+        user = store.user_by_username("lia")
+        store.set_plan(user.id, "free")
+        user = store.user_by_username("lia")
+        settings = app.state.settings
+        dia = day_key(int(time.time()), settings.day_offset_hours)
+        r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})
+        assert r.status_code == 200, r.text[:300]
+        while store.daily_turns(user.id, dia) < 59:
+            store.consume_turn(user.id, dia, None)
+        assert turnos_do_dia(store, settings, user) == {"usados": 59, "limite": 60}
+        r = await _jogar(client, headers, sid, ACOES[0])
+        assert r.status_code == 200, r.text[:300]
+        assert store.daily_turns(user.id, dia) == 60
+        assert limite_unico(store, settings, user) == 60
+        chamadas = len(roteiro.chamadas)
+        r = await _jogar(client, headers, sid, ACOES[1])
+        assert r.status_code == 402, r.text[:300]
+        dados = r.json()
+        assert dados["codigo"] == "cota" and dados["usados"] == dados["limite"] == 60
+        assert "Você usou os 60 turnos de hoje." in dados["mensagem"]
+        assert len(roteiro.chamadas) == chamadas  # nem chamou a IA
+        assert store.daily_turns(user.id, dia) == 60

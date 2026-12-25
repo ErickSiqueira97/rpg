@@ -20,13 +20,13 @@
     return v ? Math.max(0, v.limite - v.usados) : Infinity;
   }
 
-  // Valor do chip: "12/40" ou "∞".
+  // Valor do chip: "12/60" ou "∞".
   function valorChip(v) {
     return v ? v.usados + "/" + v.limite : "∞";
   }
 
   // Parte dos turnos no rótulo do plano: "turnos ilimitados hoje", "turnos hoje 3/10",
-  // "turnos com narrador hoje 12/40".
+  // "turnos com narrador hoje 12/60".
   function textoTurnos(v) {
     if (!v) return "turnos ilimitados hoje";
     return (v.narrador ? "turnos com narrador hoje " : "turnos hoje ") + v.usados + "/" + v.limite;

@@ -3134,7 +3134,7 @@ async function alterarEquipamentoCidade(action, item) {
   }
 }
 
-// " Restam 37 de 40 turnos com narrador hoje." / " Resta 1 de 10 turno hoje." Só com limite (o que acaba primeiro,
+// " Restam 57 de 60 turnos com narrador hoje." / " Resta 1 de 10 turno hoje." Só com limite (o que acaba primeiro,
 // static/cota.js); sem limite não mostra número. É só texto: quem decide se a missão começa é o servidor.
 function restamTurnosHoje() {
   return window.rpgCota.textoConfirmacao(cotaTurnosHoje);
