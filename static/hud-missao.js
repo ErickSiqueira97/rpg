@@ -388,7 +388,7 @@
     ]);
     const aventura = secao("Aventura", [
       a.ficha && itemMenu("Ficha", a.ficha),
-      a.inventario && itemMenu("Inventário", a.inventario),
+      a.inventario && itemMenu("Mochila", a.inventario),
       a.arvore && itemMenu("Árvore de Habilidades", a.arvore),
       a.diario && itemMenu("Diário", a.diario),
       a.historico && itemMenu("Histórico", a.historico),
@@ -456,7 +456,7 @@
       p("No alto ficam só a sua vida (PV) e a sua experiência (XP). Toque nas barras para ver os números exatos."),
       p("Escreva o que o herói faz ou toque numa sugestão. Se houver risco, o Mestre decide o teste, rola o d20 e conta o que aconteceu."),
       p("Em combate, a faixa logo abaixo mostra o alvo, quem age agora e os próximos. Os PE ficam junto das ações."),
-      p("O ⋯ guarda a ficha, o inventário, a Árvore, o diário e as preferências. Voltar à Guilda não abandona: a missão fica salva."),
+      p("O ⋯ guarda a ficha, a Mochila, a Árvore, o diário e as preferências. Voltar à Guilda não abandona: a missão fica salva."),
     ] });
   }
 

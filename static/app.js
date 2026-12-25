@@ -2778,7 +2778,7 @@ const ESTADOS_TECNICA = { preparada: "Preparada no deck", aprendida: "Aprendida"
 function falhaTecnicas(erro) {
   const host = document.querySelector("#tecnicas-hub");
   if (!host) return;
-  if (!window.rpgTecnicas) { host.textContent = (erro && erro.message) || "Não deu para abrir as técnicas agora. Tente de novo."; return; }
+  if (!window.rpgTecnicas) { host.textContent = (erro && erro.message) || "Não deu para abrir a Árvore agora. Tente de novo."; return; }
   rpgTecnicas.renderizar(host, null, { erro, recarregar: () => carregarTecnicas().catch(falhaTecnicas) });
 }
 
@@ -2789,7 +2789,7 @@ function carregarTecnicasJs() {
     const script = document.createElement("script");
     script.src = "/static/tecnicas.js?v=7";
     script.onload = pronto;
-    script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir as técnicas agora. Tente de novo.")); };
+    script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Árvore agora. Tente de novo.")); };
     document.head.append(script);
   });
   return tecnicasJsCarregando;
@@ -3373,7 +3373,7 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
     fichaDialog.close();
     say(criado.nome + " entrou no registro de heróis.");
     // Aviso que fica à vista mesmo com a rolagem levando ao hub.
-    if (criado.deckInicial) avisarItem("Montei seu deck inicial. Você pode trocar em Técnicas.", "ok");
+    if (criado.deckInicial) avisarItem("Montei seu deck inicial. Você pode trocar na Árvore.", "ok");
     await carregarFichas();
     // Com o primeiro herói, carregarFichas() já o escolhe sozinho; aí selecionarPersonagem
     // não vê troca e a Mochila ficava vazia até recarregar. Carrega a cidade nesse caso.
@@ -5085,8 +5085,8 @@ function preencherFichaAventura(ficha, mundo) {
     energy.fonte
       ? "Energia: " + energy.fonte + " · " + (energy.peMax || 0) + " PE (" + (energy.reserva || "sem reserva") + ")"
       : Number(maxPe) > 0
-        ? "Energia: " + maxPe + " PE" + (reserve ? " (reserva " + reserve + ")" : "") + ". Fontes de poder novas aparecem na aba Técnicas do herói."
-        : "Energia: sem PE por enquanto. Fontes de poder aparecem na aba Técnicas do herói.";
+        ? "Energia: " + maxPe + " PE" + (reserve ? " (reserva " + reserve + ")" : "") + ". Fontes de poder novas aparecem na aba Árvore do herói."
+        : "Energia: sem PE por enquanto. Fontes de poder aparecem na aba Árvore do herói.";
   document.querySelector("#ficha-aventura-especializacao").textContent =
     textoLista(powers.especializacao, "Especializações");
   const abilities = (powers.habilidadesNivel1 && powers.habilidadesNivel1.itens || []).map((ability) => ({
@@ -6294,7 +6294,7 @@ function atualizarAtalhos(mundo) {
   } else if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
     // Combate: o servidor sugere 2 a 3 saídas (atacar, técnica ou poção, fugir ou negociar). Fugir e
     // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
-    const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre o inventário",
+    const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre a Mochila",
       fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar",
       cobertura: "sem gastar a ação · +defesa", luz: "sem gastar a ação · mira melhor, mas expõe",
       esquivar: "+defesa" };

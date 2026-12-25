@@ -18,7 +18,7 @@ def test_menu_da_conta_tem_cada_item_uma_vez():
     topo = html[html.index('<section id="lobby"'):html.index('<nav class="lobby-nav"')]
     assert "abrir-perfil" not in topo and 'id="sair"' not in topo and "Changelog" not in topo
     # Limpeza da tela do herói (#357): a Ficha virou botão da barra de ações (ícone + rótulo, como
-    # Inventário e Técnicas) — continua existindo uma vez só, com o mesmo id e aria-label.
+    # Mochila e Árvore) — continua existindo uma vez só, com o mesmo id e aria-label.
     assert html.count('id="hub-perfil"') == 1
     assert 'id="hub-perfil" class="hub-barra-acao" aria-label="Ficha do herói">' in html
 
@@ -81,3 +81,13 @@ def test_heroi_escolhido_marcado_so_pela_borda():
     regra = "#lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }"
     assert regra in css
     assert css.count("#lobby .card-personagem.selecionado {") == 1, "outra regra pode trazer o halo de volta"
+
+
+def test_mochila_e_arvore_tem_o_mesmo_nome_no_hub_e_na_missao():
+    html = _ler("index.html")
+    for hub, jogo, nome in (("mochila", "inventario", "Mochila"), ("tecnicas", "tecnicas", "Árvore")):
+        for atributo in (f'id="hub-tab-{hub}"', f'id="tab-{jogo}"', f'data-folha-aba="tab-{jogo}"'):
+            botao = html.split(atributo, 1)[1].split("</button>", 1)[0]
+            assert f">{nome}" in botao
+    assert 'itemMenu("Mochila", a.inventario)' in _ler("hud-missao.js")
+    assert '["tecnicas", "Árvore"]' in _ler("tela-jogo.js")

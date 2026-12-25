@@ -192,7 +192,7 @@ def test_jogar_leva_a_preparacao_e_avisa_deck_vazio():
     # vazio continua antes de "Preparar e iniciar".
     aventuras = (STATIC / "aventuras.js").read_text(encoding="utf-8")
     assert "function irParaPreparacao()" in js and "!(await conferirDeck(cidadePersonagemId))) return;" in aventuras
-    assert '"Montei seu deck inicial. Você pode trocar em Técnicas."' in js
+    assert '"Montei seu deck inicial. Você pode trocar na Árvore."' in js
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="jogar-aviso-deck"' in html and "Montar deck" in html and "Jogar assim mesmo" in html
 

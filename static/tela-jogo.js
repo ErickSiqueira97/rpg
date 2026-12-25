@@ -68,7 +68,7 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
     return caixa;
   }
   if (!deck.length) {
-    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
+    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Árvore do herói, antes de entrar na partida." }), ...(dons ? [dons] : []));
     return caixa;
   }
   const lista = el("ul", { className: "tj-tecnicas-lista" });
@@ -183,7 +183,7 @@ export function montarPainel(tela, { prefixo, rotuloMissao, diario, ancora }) {
     mesa.append(painel);
   }
   painel.dataset.telaJogo = "";
-  const abas = [["missao", rotuloMissao], ["mochila", "Mochila"], ["tecnicas", "Técnicas"], ...(diario ? [["diario", "Diário"]] : [])];
+  const abas = [["missao", rotuloMissao], ["mochila", "Mochila"], ["tecnicas", "Árvore"], ...(diario ? [["diario", "Diário"]] : [])];
   const tablist = el("div", { role: "tablist" });
   tablist.setAttribute("role", "tablist");
   tablist.setAttribute("aria-label", "Seu herói na partida");
