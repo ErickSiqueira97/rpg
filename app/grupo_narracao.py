@@ -126,6 +126,7 @@ class NarracaoDaMesa:
             self._ocupado.discard(grupo_id)
             return ""
         salvo, resultado, sem_ia = False, "", False
+        narrada = ""  # o texto gravado nesta chamada (a pré-síntese da voz do bot agenda a partir dele)
         try:
             campanha = self._campanha(grupo)
             indice = int(grupo["ato"] or 0)
@@ -315,6 +316,7 @@ class NarracaoDaMesa:
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
+                narrada = texto
                 # Bug 1 (playtest de 15/12): o que o motor recusou chega à mesa, não só ao narrador. Sem isso, o
                 # grupo repetia "pego o diário" (mesma abordagem) e a entrega sem saber o que faltava, em loop.
                 for linha in [*linhas_sino, *avisos, *_falta_na_mesa(mundo, terminou)]:
@@ -358,6 +360,7 @@ class NarracaoDaMesa:
                 registrar(self.db, list(fichas), mundo, now, luta=grupo_id)  # bestiário (C1): a mesa inteira viu a criatura
                 self._registrar_caca(mundo, now)
             salvo = True
+            self._presintetizar(narrada)
             if not abertura:
                 self._depois_da_rodada(grupo_id, dados, por_assento, sem_ia)
             if terminou:
@@ -412,6 +415,26 @@ class NarracaoDaMesa:
             log_narrator_failure(exc, self.settings.secrets)
             return intencao_de_reserva(texto)
         return bruto if _intencao_valida(bruto) else intencao_de_reserva(texto)
+
+    def _presintetizar(self, texto: str) -> None:
+        """Pré-síntese da voz do bot (latência da call, 25/12): a narração acabou de ser gravada e o servidor
+        já tem o texto e o cache de voz — agenda a síntese dos primeiros pedaços na voz do bot para o pedido
+        dele cair no cache (app/voz_servidor.py), em vez de pagar a síntese do Kokoro em CPU na hora de tocar.
+        Sem o bot configurado (segredo vazio, as rotas dele nem existem) ou sem as vozes ligadas na mesa,
+        não agenda nada. Nunca levanta: é um atalho best-effort, a rodada não depende dele — sem ele, o bot
+        sintetiza na hora, como sempre foi."""
+        vozes = getattr(self, "vozes", None)
+        if vozes is None or not self.settings.bot_segredo or not texto:
+            return
+        try:
+            from app.rotas_bot import USUARIO_BOT
+            from app.voz_frases import frases_para_falar, partir_inicio
+
+            frases = partir_inicio(frases_para_falar(texto))
+            vozes.presintetizar(USUARIO_BOT, self.settings.voz_bot_motor, self.settings.voz_bot_nome,
+                                frases, self.settings.voz_bot_velocidade)
+        except Exception:  # noqa: BLE001 - a pré-síntese é um atalho; falhar aqui nunca pode custar a rodada
+            pass
 
     def _depois_da_rodada(self, grupo_id: str, dados: dict, por_assento: list, sem_ia: bool) -> None:
         self._contar_acoes_do_ato(grupo_id, dados, por_assento)

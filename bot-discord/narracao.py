@@ -15,6 +15,14 @@ acompanhamento da mesa (a 1ª narração é lida e sintetizada enquanto a frase 
 na fila depois dela); as frases de uma narração sintetizam até ``PARALELAS`` por vez (o teto do servidor) e
 entram na fila na ordem, cada uma assim que fica pronta; e depois de uma passada que trouxe narração a mesa é
 consultada de novo na hora — o intervalo só vale para a mesa quieta.
+
+Pré-síntese (25/12, segunda rodada da latência): a etapa dominante que restou era a síntese do 1º pedaço no
+Kokoro em CPU (~1–2 s) paga na hora de tocar. Agora o servidor sintetiza os primeiros pedaços quando a
+narração é GRAVADA (app/grupo_narracao.py → app/voz_servidor.py), na mesma fatiagem daqui: o pedido do bot
+cai no cache do servidor e volta em milissegundos. Se a pré-síntese ainda não terminou, o servidor espera a
+síntese em andamento em vez de duplicar; se ela falhou ou não houve, o pedido sintetiza na hora, como antes —
+a pré-síntese nunca é caminho único. Os tempos de cada etapa (busca, voz, primeira frase na fila, início da
+reprodução) saem no log para a próxima medição ser número de produção, não estimativa.
 """
 
 from __future__ import annotations
@@ -22,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import tempfile
+import time
 from collections.abc import Awaitable, Callable, Iterable
 from pathlib import Path
 from typing import Protocol
@@ -143,10 +152,11 @@ class Narracao:
             log.warning("frase pulada (%s): %s", mensagem_id, erro)
             return None
 
-    async def _falar_em_ordem(self, itens: Iterable[tuple[int, str | None]]) -> int:
+    async def _falar_em_ordem(self, itens: Iterable[tuple[int, str | None]], inicio: float | None = None) -> int:
         """Sintetiza até ``PARALELAS`` frases por vez e enfileira NA ORDEM: cada uma entra assim que ela e as de
         antes estão prontas, sem esperar as de depois. ``(id, None)`` marca o fim de uma mensagem (avança o cursor).
-        Calado no meio: o que está sintetizando é cancelado e nada mais entra."""
+        Calado no meio: o que está sintetizando é cancelado e nada mais entra. ``inicio``: o relógio da passada
+        (``uma_passada``) — a primeira frase que entra na fila loga o tempo total até ela."""
         tarefas: list[tuple[int, asyncio.Task | None]] = []
         for mensagem_id, frase in itens:
             tarefa = None if frase is None else asyncio.create_task(self._sintetizar_ou_pular(mensagem_id, frase))
@@ -164,6 +174,9 @@ class Narracao:
                     continue
                 await self.chegada.wait()
                 entraram += self._enfileirar(mp3)
+                if entraram == 1 and inicio is not None:
+                    log.info("primeira frase da narração na fila em %.2fs", time.monotonic() - inicio)
+                    inicio = None
         finally:
             for _, tarefa in tarefas:
                 if tarefa is not None and not tarefa.done():
@@ -175,6 +188,7 @@ class Narracao:
         O cursor avança mensagem a mensagem: uma frase que falhou de vez é pulada (com log), não repetida."""
         if not self.narrando:
             return 0
+        inicio = time.monotonic()
         mensagens, _ = await self.jogo.narracoes_novas(self.mesa_id, self.ultimo_id)
         if not mensagens:
             return 0
@@ -183,7 +197,7 @@ class Narracao:
             mensagem_id = int(mensagem["id"])
             itens.extend((mensagem_id, frase) for frase in partir_inicio(frases_para_falar(mensagem["texto"])))
             itens.append((mensagem_id, None))
-        return await self._falar_em_ordem(itens)
+        return await self._falar_em_ordem(itens, inicio)
 
     def esvaziar(self) -> None:
         """Joga fora o que ainda não tocou (``!calar`` ou troca de mesa)."""

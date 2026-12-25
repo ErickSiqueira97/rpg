@@ -347,6 +347,8 @@ def create_app(
     rotas_sagas.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings, narrator=narrator))
 
     rotas_voz.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
+    # A mesa pré-sintetiza a narração na voz do bot ao gravar (app/grupo_narracao.py): liga as vozes nela.
+    app.state.grupos.vozes = app.state.vozes
 
     # Bot do Discord: lê a narração da mesa e sintetiza com a voz do jogo (segredo no cabeçalho).
     rotas_bot.instalar(app, SimpleNamespace(settings=settings, grupos=app.state.grupos))

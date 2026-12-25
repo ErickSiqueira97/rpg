@@ -29,6 +29,7 @@ import asyncio
 import logging
 import os
 import sys
+import time
 from pathlib import Path
 
 import discord
@@ -100,11 +101,14 @@ async def _tocar_fila() -> None:
     laco = asyncio.get_running_loop()
     while True:
         caminho = await estado.fila.get()
+        pegou = time.monotonic()
         try:
             if estado.voz is not None and estado.voz.is_connected():
                 acabou = asyncio.Event()
                 estado.voz.play(discord.FFmpegPCMAudio(caminho),
                                 after=lambda _erro: laco.call_soon_threadsafe(acabou.set))
+                # A última etapa da latência: da frase pronta na fila ao play (a subida do ffmpeg mora aqui).
+                log.info("reprodução pedida %.2fs depois de a frase entrar na fila", time.monotonic() - pegou)
                 await acabou.wait()
         except Exception:  # noqa: BLE001 - um áudio ruim não derruba a fila
             log.exception("falha ao tocar %s", caminho)

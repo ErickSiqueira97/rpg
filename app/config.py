@@ -248,6 +248,12 @@ class Settings:
     voz_limite_dia_bot: int = 400000
     voz_simultaneas: int = 2
     vozes_dir: str = ""
+    # A voz do bot do Discord, vista pelo servidor: é com ela que a pré-síntese esquenta o cache quando a
+    # narração da mesa é gravada (app/voz_servidor.py). Tem que ser a mesma do .env do bot (VOZ_MOTOR,
+    # VOZ_NOME, VOZ_VELOCIDADE); se divergir, a pré-síntese só não acerta o cache e o bot sintetiza na hora.
+    voz_bot_motor: str = "kokoro"
+    voz_bot_nome: str = "santa_narrador"
+    voz_bot_velocidade: float = 1.0
     # Bot do Discord (app/rotas_bot.py): segredo compartilhado do cabeçalho X-Chave-Bot. Vazio: as rotas
     # do bot não existem (404), como se o bot não estivesse ligado.
     bot_segredo: str = ""
@@ -397,5 +403,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         voz_limite_dia_bot=_int("RPG_VOZ_LIMITE_DIA_BOT", get("RPG_VOZ_LIMITE_DIA_BOT"), 400000),
         voz_simultaneas=_int("RPG_VOZ_SIMULTANEAS", get("RPG_VOZ_SIMULTANEAS"), 2),
         vozes_dir=get("RPG_VOZES_DIR").strip(),
+        voz_bot_motor=get("RPG_VOZ_BOT_MOTOR", "kokoro").strip() or "kokoro",
+        voz_bot_nome=get("RPG_VOZ_BOT_NOME", "santa_narrador").strip() or "santa_narrador",
+        voz_bot_velocidade=float(get("RPG_VOZ_BOT_VELOCIDADE", "1") or "1"),
         bot_segredo=get("RPG_BOT_SEGREDO").strip(),
     )
