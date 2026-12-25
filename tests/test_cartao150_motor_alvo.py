@@ -170,3 +170,27 @@ def test_os_botoes_da_pergunta_resolvem_sem_perguntar_de_novo():
 def test_fugir_claro_segue_fugindo():
     res = _agir(_lutador(), _luta(), "Fujo da luta, correndo para longe", {"tipo": "pericia", "intencao": "fugir"})
     assert any("Fuga" in linha for linha in res["linhas"])
+
+
+# ------------------------------------------------------------------ a mesa entrega os aliados ao motor
+
+def test_a_mesa_diz_ao_motor_quem_sao_os_aliados_e_a_chave_nao_fica_no_mundo_comum():
+    from app.grupo_comum import _devolver, _visao, aliados_da_mesa
+
+    mesa = {"grupo": {"frentes": [["a", "A"], ["b", "B"]], "herois": {
+        "u1": {"vida": 12, "vidaMax": 20, "local": "a"}, "u2": {"vida": 4, "vidaMax": 18, "local": "a"},
+        "u3": {"vida": 9, "vidaMax": 22, "local": "b"}}}, "inimigos": []}
+    aliados = aliados_da_mesa(mesa, "u1", NOMES)
+    assert aliados == [{"id": "u2", "nome": "Lia Prado", "perto": True}, {"id": "u3", "nome": "Bruno Sá", "perto": False}]
+    visao = _visao(mesa, mesa["grupo"]["herois"]["u1"])
+    visao["aliadosDaMesa"] = aliados
+    _devolver(mesa, "u1", visao, "a")
+    assert "aliadosDaMesa" not in mesa
+
+
+def test_cura_para_aliado_em_outra_frente_nao_cobra():
+    world = _visao(aliadosDaMesa=[{"id": "u2", "nome": "Lia Prado", "perto": True},
+                                  {"id": "u3", "nome": "Bruno Sá", "perto": False}])
+    res = _agir(_curandeira("magia_cura_basica"), world, "Uso Ponto Firme no Bruno", TECNICA)
+    assert res["mundo"]["pe"] == 8 and not res["mundo"].get("auxilios") and res["mundo"]["vida"] == 12
+    assert any("outra frente" in linha for linha in res["linhas"])
