@@ -37,6 +37,17 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
   no log, não segura o próximo lance. Cor e tamanho reusam o tratamento do dano no placar (`--carmim`, `--fs-xl`,
   `--texto` 600). Sobe e some em ~900 ms, com leve overshoot de escala no nascimento (`outBack`, sem mola).
 
+## Divergências do plano (nomeadas)
+
+1. **Carga sob demanda, não `<script>` no `index.html`.** O brief manda carregar o bundle no `index.html`. A primeira
+   tela já estava em 238,8 KB gzip com o teto de 240 KB imposto por `tests/test_peso_do_front.py`; o bundle soma
+   44,5 KB gzip (283 KB no total) e até o `animar.js` sozinho no HTML levava a 239,9 KB, sem folga para o resto do PR.
+   Enfraquecer o teste é proibido; a causa é carregar na primeira tela o que ela não usa (a primeira tela é Heróis;
+   Aventuras e a missão já baixam à parte). Então o `animar.js` e o bundle baixam pelo `carregarTardio` da casa
+   quando Aventuras ou a missão abrem (`prepararAnimacao` no `app.js`), do mesmo arquivo local e com o `?v=` da casa
+   (o servidor troca pelo hash do conteúdo). Só o `index.html` os usa; nada de CDN; o app empacotado não depende de
+   rede. A primeira tela não muda de peso por causa deste PR.
+
 ## Tensões registradas (não escondidas)
 
 - **Auditoria 141, A6 ("combate: bônus muda sem explicação, dano não fecha PV").** O dano flutuante mostra os PV
@@ -64,7 +75,7 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
 ## Checkpoint
 
 - [x] Documento da fase (este arquivo).
-- [ ] Vendoring comitado e carregado no `index.html`.
+- [x] Vendoring comitado (`static/vendor/anime.umd.min.js`, hash conferido). Carga sob demanda: ver Divergências.
 - [ ] Ajudante `static/animar.js`.
 - [ ] Cascata das cartas de Aventuras.
 - [ ] Dano flutuante na missão (solo e mesa).
