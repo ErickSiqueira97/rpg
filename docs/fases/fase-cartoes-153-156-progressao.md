@@ -28,4 +28,24 @@ Rank E direto nem de mexer na régua da Guilda.
 
 ## Reprodução
 
-(a preencher)
+Script fora do repositório: `~/workspace/orquestracao-claude/cartoes-153-156-tmp/repro.py` (API com o narrador falso,
+duas contas novas + uma terceira com rank E para abrir a segunda mesa, Livro-caixa).
+
+### Rodada 1: caminho direto da mesa (SQLite e PostgreSQL 16)
+
+Farol em mesa, anfitrião + convidado, a rodada final fecha com `encerrado/vitoria`. **Os dois heróis são pagos**:
+
+| Herói | `guilda.feitos` | `conclusoesXp` | `descobriu_guilda` | portão | Livro-caixa `faltam` |
+|---|---|---|---|---|---|
+| Anfitrião | missao + chefe (farol) | `{farol-de-vespera: 1}` | True | Prova | fazer a Prova da Guilda |
+| Convidado | missao + chefe (farol) | `{farol-de-vespera: 1}` | True | Prova | fazer a Prova da Guilda |
+
+Igual em SQLite e em PostgreSQL. A suspeita (a) (visão sem `roteiroId`) cai: a visão leva o `roteiroId` e o feito
+"missao" é gravado. A gravação não some ao fim da mesa nem ao voltar ao quadro.
+
+**Achado do 156 nesta rodada:** mesmo com o Farol pago, o convite do Livro-caixa vem com `herois: []` e o Aceitar
+dá 409 "Falta: fazer a Prova da Guilda". É o portão funcionando: entre o Farol e a Prova o herói não pode nenhuma
+mesa (a Prova é só solo, `mesa_missoes.aceita_mesa`). O teste-trava do 156 pedido no brief ("herói elegível na
+mesa do Livro-caixa depois do Farol") contradiz a regra Farol → Prova → Rank E. Divergência nomeada; ver decisão abaixo.
+
+(em andamento: variações da rodada 2)
