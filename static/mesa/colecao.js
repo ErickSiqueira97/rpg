@@ -319,7 +319,13 @@ export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, ao
     grade.replaceChildren(...encaixe.opcoes.map((op) => cartao(op, encaixe, dados, ctx)));
   };
 
-  desenhar(await api("/api/mesa/cosmeticos"));
+  // Até a vitrine chegar, a grade mostra o "Abrindo a loja…" do index.html (cartão 165), que o desenho substitui.
+  // Se o pedido falhar, o aviso sai (o app mostra o erro): ele não fica prometendo uma vitrine que não vem.
+  const dados = await api("/api/mesa/cosmeticos").catch((erro) => {
+    grade.querySelectorAll(":scope > .abrindo").forEach((aviso) => aviso.remove());
+    throw erro;
+  });
+  desenhar(dados);
 }
 
 // Fecha a prévia em andamento (ao fechar a janela da loja), liberando a GPU.
