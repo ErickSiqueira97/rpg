@@ -76,7 +76,7 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
 
 - [x] Documento da fase (este arquivo).
 - [x] Vendoring comitado (`static/vendor/anime.umd.min.js`, hash conferido). Carga sob demanda: ver Divergências.
-- [ ] Ajudante `static/animar.js`.
-- [ ] Cascata das cartas de Aventuras.
-- [ ] Dano flutuante na missão (solo e mesa).
+- [x] Ajudante `static/animar.js` (commit `b6127e84`).
+- [x] Cascata das cartas de Aventuras (commit `56971e92`).
+- [x] Dano flutuante na missão, solo e mesa (commit `bda55736`). Primeira tela 238,80 → 239,13 KB gzip (teto 240): o que entrou nela foi só a cola do `app.js` e 3 linhas de CSS no `ux.css`.
 - [ ] Gates: testes focados, ruff, catraca, stylelint, checadores de tela, prints nas 3 telas, peso da primeira tela.
