@@ -17,7 +17,20 @@ Relato do Erick com print (25/12/2026 18:53), feedback de jogador na frente da f
 - [x] Correção do ◆ (mesmo commit).
 - [x] Medição e prints depois nas 3 réguas (com e sem pedido recebido, e o estado vazio).
 - [x] Trava do Padrão: `static/ux.css` 0 → 0 no stylelint de tokens.
-- [ ] Testes focados e checadores de tela (máquina com carga 40 em 4 núcleos: rodando).
+- [x] Testes focados: 113 passaram (`test_amigos`, `test_ajustes_lobby_responsivo`, `test_design_d3`,
+  `test_design_jogo`, `test_ux5_icones`, `test_ux5_celular`, `test_ux5_bugs`, `test_ux5_layout`,
+  `test_pequenos_regressao`, `test_textos_cara_de_ia`, `test_paleta_fixa`).
+- [x] `checar-ux5-icones.mjs`: as mesmas 7 falhas na base (origin/main) e na branch (barra de abas
+  e avatar medidos com 0×0 neste ambiente); nenhuma nova.
+- [ ] `checar-ux5-layout.mjs` e `checar-caixas-vazias.mjs` não terminaram: a navegação estourou o
+  tempo com a máquina em carga 40 (4 núcleos). Ficam para o CI.
+- [ ] Publicação pela fila da mesa e reteste jogado depois do merge.
+
+## Fora do escopo (visto nos prints)
+
+No celular (≤ 30rem), o ⋯ do cartão de amigo quebra para uma linha só dele, embaixo à esquerda
+(`ux.css`: `.amigo-info` com `flex-basis: calc(100% - 3.5rem)`), e o cartão fica com uma faixa vazia.
+Já era assim antes deste cartão. Fica como candidato a cartão próprio.
 
 ## Correção
 
