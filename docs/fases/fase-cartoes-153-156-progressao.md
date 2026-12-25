@@ -20,7 +20,7 @@ Rank E direto nem de mexer na régua da Guilda.
 ## Andamento
 
 - [x] Passo 0: documento da fase (este commit).
-- [ ] Passo 1: reprodução (anfitrião + convidado no Farol em mesa; controle solo; dump da ficha de cada herói).
+- [x] Passo 1: reprodução. Rodada 1 (mesa direta) paga os dois; rodada 2: reproduz na variação (g), conta com 2 heróis.
 - [ ] Passo 2: correção mínima na raiz.
 - [ ] Passo 3: testes-trava (153 e 156), provados falhando sem a correção.
 - [ ] Passo 4: gates (suíte focada + vizinhança, ruff, catraca, trava do Padrão Anti-IA, prova visual 3 telas).
@@ -48,4 +48,47 @@ dá 409 "Falta: fazer a Prova da Guilda". É o portão funcionando: entre o Faro
 mesa (a Prova é só solo, `mesa_missoes.aceita_mesa`). O teste-trava do 156 pedido no brief ("herói elegível na
 mesa do Livro-caixa depois do Farol") contradiz a regra Farol → Prova → Rank E. Divergência nomeada; ver decisão abaixo.
 
-(em andamento: variações da rodada 2)
+**Decisão da mesa (25/12):** o portão Farol → Prova → Rank E é desenho do Erick e não se afrouxa. O teste-trava do
+156 passa a ser: (i) herói que concluiu o Farol em mesa e a Prova solo aparece elegível em `convites_novos` de outra
+mesa, e o aceitar assenta o membro; (ii) antes da Prova, a lista de missões mostra a etapa da Prova (não "concluir a
+primeira missão") para quem concluiu o Farol em mesa.
+
+### Rodada 2: as outras formas de a mesa do Farol terminar (SQLite)
+
+Script: `~/workspace/orquestracao-claude/cartoes-153-156-tmp/repro2.py` (um cenário por função). "Histórico vê" é a
+linha da mesa em `/api/grupos` (estado, resultado, meuEstado), que é de onde a aba Histórico lê "Concluída".
+
+| Cenário | Mesa | Quem foi pago | Quem ficou com "concluir a primeira missão" | O Histórico mostra a mesa a quem não foi pago? |
+|---|---|---|---|---|
+| (a) trio (anfitriã + 2 convites de amigo) | vitoria | os 3 | ninguém | n/a |
+| (b) convidado pelo link da sala | vitoria | os 2 | ninguém | n/a |
+| (c1) trio, a anfitriã sai no meio, a mesa segue | vitoria | os 2 que ficaram | a que saiu | não (`saiu` sai da lista) |
+| (c2) trio, o Quati sai no meio (re-convite: 409 "já começou") | vitoria | os 2 que ficaram | o Quati | não |
+| (c3) a anfitriã encerra para todos | encerrada | ninguém | os 2 | mostra "Encerrada", não "Concluída" |
+| (d) trio, o Quati sem ação na rodada final (`/narrar`) | vitoria | os 3 (o Quati com 0 de 8 turnos) | ninguém | n/a |
+| (e) derrota numa mesa, vitória numa segunda mesa | derrota → vitoria | os 2 (feito `derrota` não queima a chave: ela é por mesa) | ninguém | n/a |
+| (e2) um herói cai no meio, a mesa vence | vitoria | os 2 | ninguém | n/a |
+| (f) Farol por entrada de campanha/saga | — | — | — | o Farol não é ato de saga nem de campanha de mesa (`saga_do_ato` None; nenhuma `HISTORIAS` o contém): só existe como missão embrulhada |
+| **(g1) conta com 2 heróis, aceita pelo aviso** (o padrão é o 1º herói) | vitoria | o herói 1 | **o herói 2** | **sim** |
+| **(g2) conta com 2 heróis, entra pelo link** (o servidor senta o 1º que serve) | vitoria | o herói 1 | **o herói 2** | **sim** |
+| **(g3) herói criado depois, joga a mesa com o 2º** | vitoria | o herói 2 | **o herói 1** | **sim** |
+
+Em todos os cenários de um herói por conta, **o servidor paga quem estava sentado na rodada final** e só grava
+`vitoria` com `recompensaElegivel` (a única gravação de `vitoria` está em `grupo_narracao._narrar`, seguida de
+`_pagar_a_noite`). Não existe caminho que grave a mesa concluída sem pagar quem estava nela.
+
+**A variação que reproduz o sintoma exato é a (g):** a progressão é por herói, mas a tela conta a mesa para a conta.
+
+- `/api/grupos` (`grupo_mesa._resumo`) não diz com qual herói esta conta sentou na mesa.
+- `static/aventuras.js` `doHeroi`: para mesa, `p.mesa.meuEstado === "aceito"`, sem olhar o herói. O comentário diz
+  "as do herói escolhido"; para o solo ele compara `personagemId`, para a mesa não tem como.
+- Efeito no herói que NÃO sentou: o cartão do Farol vira "Concluída" (some de Para jogar; em Todas aparece Concluída),
+  o Histórico mostra a mesa "Concluída", e as Rank E seguem "Bloqueada · concluir a primeira missão", que para esse
+  herói é verdade. O convite da segunda mesa diz "Nenhum herói seu pode entrar" porque o herói pago está entre o
+  Farol e a Prova e o outro nem fez o Farol. É o 153 e o 156 como o Quati relatou.
+- Pendente de confirmação com o Quati (a mesa pergunta): a conta dele tinha mais de um herói, ou o herói do topo
+  não era o que sentou na mesa? Sem dados de produção neste ambiente; o QA de 25/12 lista só "Sombra (nv 1)".
+
+Descartadas nesta rodada (procuradas, sem caminho que reproduza): exceção no meio do pagamento (nenhum ponto que
+dependa do estado do herói); regravação da ficha por cópia velha (as rotas de ficha leem e gravam na mesma
+requisição, sem espera longa; um turno solo concorrente do mesmo herói é teórico e não reproduz o sintoma).
