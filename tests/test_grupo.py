@@ -207,6 +207,6 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     assert 'montarPainel(tela, { prefixo: "grupo"' in js and "usarNaMesa(nome)" in js
     assert '"/api/grupos/" + atual.id + "/usar"' in js and "window.rpgFichaAventura(" in js
     painel = (raiz / "tela-jogo.js").read_text(encoding="utf-8")
-    for aba in ('["missao", rotuloMissao]', '["mochila", "Mochila"]', '["tecnicas", "Técnicas"]', '["diario", "Diário"]'):
+    for aba in ('["missao", rotuloMissao]', '["mochila", "Mochila"]', '["tecnicas", "Árvore"]', '["diario", "Diário"]'):
         assert aba in painel
     assert "window.rpgFichaAventura = (ficha, mundo) =>" in (raiz / "app.js").read_text(encoding="utf-8")
