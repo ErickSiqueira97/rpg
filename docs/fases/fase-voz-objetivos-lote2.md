@@ -56,7 +56,7 @@ Artefatos: `voz-objetivos-tmp/textos-lote2-antes.json`, `impressao-lote2-antes.j
 - [x] `saga_descida.py` — 6 objetivos + 8 beats do meio (o protagonista 3→0; NPC com segredo 5→0)
 - [x] `saga_ferrugem.py` — 6 objetivos + 8 beats do meio (o protagonista 3→0; NPC com segredo 5→0)
 - [x] `saga_legiao.py` — 6 objetivos + 8 beats do meio (o protagonista 2→0; NPC com segredo 5→0; 1 beat sem molde reescrito pelo falso positivo do Vale "ia acabar" → "acabaria")
-- [ ] `saga_queda.py`
+- [x] `saga_queda.py` — 6 objetivos + 7 beats do meio (o protagonista 2→0; NPC com segredo 5→0)
 - [ ] `saga_urdume.py`
 - [ ] `saga_herdeiros.py`
 - [ ] `saga_seiva.py`
