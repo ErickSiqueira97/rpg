@@ -2742,11 +2742,11 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
 /* Regra 10 (nada de caixa dentro de caixa): a tela organiza por espaço, título e filete. Só as folhas têm borda: os
    cartões, os ranks, os campos e os botões. A lista e o detalhe não têm caixa. */
 #lobby .aventuras-vistas { margin-bottom: var(--espaco); }
-@media (max-width: 30rem) { #lobby .aventuras-vistas { gap: 0; } #lobby .aventuras-vistas > [role="tab"] { gap: 0.2rem; padding: 0 0.4rem; } }
+@media (max-width: 30rem) { #lobby .aventuras-vistas { gap: 0; } #lobby .aventuras-vistas > [role="tab"] { gap: var(--espaco-minimo); padding: 0 var(--espaco-compacto); } }
 /* Os ranks (20/12): a primeira coisa da tela, 3 por linha no celular e 6 no computador. Trancado: cinza, com o cadeado e
    "Bloqueado" por escrito; o toque só diz o motivo. */
-#lobby .aventuras-ranks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0 0 0.75rem; }
-#lobby .aventuras-ranks > button { --rank-cor: var(--rank-e); display: grid; justify-items: center; align-content: center; gap: 0.35rem; min-width: 0; min-height: 6.5rem; margin: 0; padding: 0.5rem 0.25rem;
+#lobby .aventuras-ranks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0 0 var(--espaco); }
+#lobby .aventuras-ranks > button { --rank-cor: var(--rank-e); display: grid; justify-items: center; align-content: center; gap: var(--espaco-compacto); min-width: 0; min-height: 6.5rem; margin: 0; padding: var(--espaco-grupo) var(--espaco-minimo);
   border: 1px solid color-mix(in srgb, var(--rank-cor) 55%, var(--filete)); border-top: 4px solid var(--rank-cor); border-radius: var(--cartao-raio); background: var(--papel); box-shadow: none;
   color: var(--tinta); font: 600 var(--fs-md)/1.1 var(--texto); letter-spacing: 0; text-transform: none; }
 #lobby .aventuras-ranks > [data-rank="D"] { --rank-cor: var(--rank-d); }
@@ -2757,12 +2757,12 @@ button[data-motivo]:disabled::after { content: attr(data-motivo); display: block
 #lobby .aventuras-ranks .rank-letra { position: relative; isolation: isolate; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; color: var(--fixo-nata); font: 700 var(--fs-3xl)/1 var(--texto); }
 #lobby .aventuras-ranks .rank-letra::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(160deg, var(--rank-cor) 0%, color-mix(in srgb, var(--rank-cor) 70%, black) 100%); }
-#lobby .aventuras-ranks .rank-conta { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.25rem; color: var(--tinta-suave); }
+#lobby .aventuras-ranks .rank-conta { display: inline-flex; align-items: center; gap: var(--espaco-minimo); min-height: 1.25rem; color: var(--tinta-suave); }
 #lobby .aventuras-ranks > [aria-pressed="true"] { border-color: var(--rank-cor); background: color-mix(in srgb, var(--rank-cor) 16%, var(--papel)); box-shadow: 0 0 0 2px var(--rank-cor); }
 #lobby .aventuras-ranks > [aria-pressed="true"] .rank-conta { color: var(--tinta); }
 #lobby .aventuras-ranks > [data-bloqueado] { border-style: dashed; border-color: var(--filete); background: none; cursor: not-allowed; }
 #lobby .aventuras-ranks > [data-bloqueado] .rank-letra { filter: grayscale(1); opacity: 0.6; }
-#lobby .aventuras-aviso { margin: 0 0 0.75rem; }
+#lobby .aventuras-aviso { margin: 0 0 var(--espaco); }
 #lobby .aventuras-aviso:empty { display: none; }
 @media (min-width: 48rem) { #lobby .aventuras-ranks { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 /* A "Licença SRD" mora no rodapé das outras telas (e dentro da Loja e do Bestiário), não na de jogar. */
