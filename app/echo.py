@@ -37,6 +37,8 @@ def _hash(*partes: object) -> str:
 
 def campanha_de(world: dict, saga_id: str) -> str:
     """Escopo de campanha: os atos de uma saga compartilham; cada missão avulsa é a própria campanha."""
+    if saga_id.startswith("grupo:"):
+        return saga_id
     campanha = world.get("campanha") if isinstance(world.get("campanha"), dict) else None
     if campanha and campanha.get("id"):
         return f"saga:{campanha['id']}"
@@ -631,6 +633,9 @@ def processar_turno(store, *, user_id: str, character, saga_id: str, antes: dict
     transmissoes: list[dict] = []
     reacoes: dict[str, dict[str, str]] = {}
     for escolha in escolhas:
+        # A mesa divide o número da rodada. A mesma escolha pode vir de dois heróis ou de outra mesa.
+        if saga_id.startswith("grupo:"):
+            escolha["dedup"] += "|" + _hash(saga_id, character.id)
         # Crime que ninguém notou (furtividade do motor) não deixa testemunha: só evidência.
         vistos_escolha = {n: "nada" for n in vistos} if escolha["tipo"] in CRIMES and "pista deixada no local" in escolha["evidencias"] else vistos
         escolha["testemunhas"] = {n: s for n, s in vistos_escolha.items() if s != "nada"}
