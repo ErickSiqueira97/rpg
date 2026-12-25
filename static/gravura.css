@@ -2031,11 +2031,11 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
    vitrine escura; espaços em quadros escuros com fio de latão; peças à pena com aguada.
    ===================================================================== */
 .gravura .inventario .inv-palco {
-  background: radial-gradient(ellipse at 50% 30%, #1f1811, #110d09 75%); border: 1px solid #000;
-  box-shadow: inset 0 0 0 1px var(--fixo-couro-claro), inset 0 0 40px rgb(0 0 0 / 60%);
+  background: radial-gradient(ellipse at 50% 30%, #1f1811, #110d09 75%); border: 1px solid var(--fixo-breu);
+  box-shadow: inset 0 0 0 1px var(--fixo-couro-claro), inset 0 0 40px color-mix(in srgb, var(--fixo-breu) 60%, transparent);
 }
 .gravura .inv-centro { padding: var(--espaco-compacto); }
-.gravura .inv-figura { max-width: 22rem; max-height: none; aspect-ratio: 1; background: #e6d4ad; box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem rgb(0 0 0 / 60%); filter: none; }
+.gravura .inv-figura { max-width: 22rem; max-height: none; aspect-ratio: 1; background: #e6d4ad; box-shadow: 0 0 0 1px var(--fixo-breu), 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem color-mix(in srgb, var(--fixo-breu) 60%, transparent); filter: none; }
 .gravura .inv-palco[data-ampliado="true"] .inv-figura { max-width: min(36rem, 90vw); max-height: none; }
 /* peças à pena: tinta sépia, aguada translúcida em multiplicação sobre o papel */
 .gravura .inv-figura .inv-peca { stroke: #4a2e16; stroke-width: 1.1; mix-blend-mode: multiply; }
@@ -2045,13 +2045,13 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* espaços: quadro escuro, fio de latão; vazio apagado; cheio com o ícone em latão vivo */
 .gravura .inventario .inv-espaco {
   border: 1px solid var(--fixo-couro-claro); background: linear-gradient(#171209, #0e0a06); color: var(--fixo-ouro-claro);
-  box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000;
+  box-shadow: inset 0 0 0 1px var(--fixo-breu), inset 0 0 12px var(--fixo-breu);
 }
 .gravura .inventario .inv-espaco[data-vazio="true"] { border-style: solid; color: var(--fixo-terra); }
 .gravura .inventario .inv-espaco:not([data-vazio="true"]) { border-color: var(--fixo-bronze); }
 .gravura .inventario .inv-espaco:not([data-vazio="true"]) .inv-icone { color: var(--fixo-ouro-areia); }
 .gravura .inventario .inv-espaco:hover { background: linear-gradient(#1d160c, #120d07); }
-.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: 1px solid var(--fixo-ouro-claro); outline-offset: 2px; box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000; transform: none; }
+.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: 1px solid var(--fixo-ouro-claro); outline-offset: 2px; box-shadow: inset 0 0 0 1px var(--fixo-breu), inset 0 0 12px var(--fixo-breu); transform: none; }
 .gravura .inventario .inv-espaco-rotulo { color: #a8956f; }
 .gravura .inventario .inv-ampliar { border-color: var(--fixo-couro-claro); color: var(--fixo-ouro-claro); background: var(--fixo-breu); }
 .gravura .inventario .inv-previa-aviso { color: var(--fixo-ouro-claro); }
@@ -2920,7 +2920,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="lendario"], .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { border-width: 2px; }
 /* F4e: o espaço escolhido fica com o filete de 2 px, sem o halo borrado. A cor segue o latão da prancha (fixa nos dois temas):
    o --carmim do tema claro dá ~2:1 sobre o fundo quase preto do inventário, abaixo dos 3:1 de um indicador (WCAG 1.4.11). */
-.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), inset 0 0 12px #000; }
+.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), inset 0 0 12px var(--fixo-breu); }
 .gravura .inventario .inv-espaco[data-estado="bloqueado"] { opacity: 0.55; border-style: solid; }
 .gravura .inventario .inv-espaco:focus-visible { outline: 2px solid #f0d28a; outline-offset: 2px; }
 /* arrastar da mochila: espaço compatível marcado; em cima dele, aceso */
@@ -2942,7 +2942,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 /* ícone discreto das peças sem desenho vestido (mãos, acessório, distância) sobre o corpo */
 .gravura .inv-boneco-icone {
   position: absolute; width: 10%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden;
-  background: var(--icone-papel); box-shadow: 0 0 0 1px var(--fixo-bronze), 0 1px 3px rgb(0 0 0 / 35%); opacity: 0.92; pointer-events: none;
+  background: var(--icone-papel); box-shadow: 0 0 0 1px var(--fixo-bronze), 0 1px 3px color-mix(in srgb, var(--fixo-breu) 35%, transparent); opacity: 0.92; pointer-events: none;
 }
 .gravura .inv-boneco-icone > img, .gravura .inv-boneco-icone > svg { width: 100%; height: 100%; display: block; object-fit: cover; color: var(--icone-tinta); }
 .gravura .inv-boneco-icone.inv-previa { opacity: 0.55; }
@@ -2962,7 +2962,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-dica-item {
   position: absolute; left: 50%; bottom: calc(100% + 0.35rem); transform: translateX(-50%); z-index: 6; display: none;
   width: max-content; max-width: min(16rem, 80vw); padding: var(--espaco-grupo) var(--espaco-grupo); gap: var(--espaco-minimo); pointer-events: none;
-  background: #1a130b; color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 45%);
+  background: #1a130b; color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); box-shadow: 0 0.3rem 0.8rem color-mix(in srgb, var(--fixo-breu) 45%, transparent);
   font: 400 var(--fs-sm)/1.3 var(--texto); text-align: left;
 }
 .gravura .inv-dica-item strong { font-weight: 600; }
@@ -2986,7 +2986,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-vitrine {
   width: 100%; max-width: 18rem; padding: var(--espaco-grupo); box-sizing: border-box;
   background: radial-gradient(ellipse at 50% 42%, var(--fixo-osso), var(--fixo-pergaminho) 58%, #d8c69c);
-  box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem rgb(0 0 0 / 60%);
+  box-shadow: 0 0 0 1px var(--fixo-breu), 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem color-mix(in srgb, var(--fixo-breu) 60%, transparent);
 }
 /* papel liso enquanto as camadas carregam; a caixa já tem a proporção certa (aspect-ratio inline) */
 .gravura .inv-boneco { position: relative; width: 100%; height: auto; color: var(--fixo-tinta); contain: layout paint; }
