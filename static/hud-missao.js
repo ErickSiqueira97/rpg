@@ -142,6 +142,23 @@
       exatoAte = Date.now() + 4000;
       hud.dataset.exato = "";
       desenhar(ultimoEstado);
+      // Com pouco XP, a pílula já mostra os números exatos e o toque não mudava nada na tela
+      // (auditoria T05-B01: "botão sem resposta"). A frase completa dos vitais no aviso do HUD
+      // é o retorno visível do toque em qualquer estado do herói, pelos mesmos 4 s.
+      const e = ultimoEstado;
+      if (e) {
+        const aviso = hud.querySelector(".hud-aviso");
+        const temp = Number(e.vidaTemp) || 0;
+        const xpTexto = e.xpProximoNivel == null
+          ? "XP no nível máximo"
+          : "XP " + numeroBr(Math.max(0, Number(e.xp) || 0)) + " de " + numeroBr(Math.max(1, Number(e.xpProximoNivel)))
+            + (e.nivelSeguinte ? " para o nível " + e.nivelSeguinte : "");
+        aviso.textContent = "Vida " + Math.max(0, Number(e.vida) || 0) + " de " + Math.max(1, Number(e.vidaMax) || 1)
+          + (temp ? ", mais " + temp + " temporários" : "") + " · " + xpTexto + ".";
+        aviso.hidden = false;
+        clearTimeout(aviso._t);
+        aviso._t = setTimeout(() => { aviso.hidden = true; }, 4100);
+      }
       setTimeout(() => { if (Date.now() >= exatoAte) { delete hud.dataset.exato; desenhar(ultimoEstado); } }, 4100);
     });
     const mais = el("button", { type: "button", classe: "hud-missao-mais", "aria-label": "Menu da missão", "aria-haspopup": "dialog",
