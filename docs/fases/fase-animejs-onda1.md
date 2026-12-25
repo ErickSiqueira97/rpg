@@ -179,6 +179,11 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
     sentido novo (divergências 10 e 11) (commit `45a7c778`). `node --test tests/js/*.test.mjs`: **389/389**. pytest
     da liga e vizinhos (`test_fase1d_rank_liga`, `test_liga_duelo`, `test_raio_unico`, `test_peso_do_front`,
     `test_animar_vendor`, `test_paleta_fixa`): **24 passed**.
-  - [ ] stylelint + trava, peso, catraca.
+  - [x] stylelint 16 + `trava_padrao.py --base f1ddb228`: `pos-partida.css` 2 → 2, `recompensa.css` 0 → 0,
+    `hud-missao.css` 26 → 26; "Nenhum arquivo mudado piorou". `python scripts/catraca.py`: exit 0 (54 acima de 12,
+    mypy no motor 0: os tetos da base). ruff: nenhum `.py` tocado na onda.
+  - [x] Peso da primeira tela: **244.871 → 244.897 B** (239,13 → 239,16 KB gzip, +26 B: as versões `?v=` e a linha
+    do `rpgPrepararAnimacao`; teto 240). Sob demanda: `pos-partida.js` 3.241 → 3.711 B, `pos-partida.css`
+    1.666 → 1.348 B (gzip).
   - [ ] Prova do movimento da ranqueada nas 3 telas (`animejs-onda1-provas/movimento-ranqueada/`).
 - [ ] Relatório (`animejs-onda1-resultado.md`).
