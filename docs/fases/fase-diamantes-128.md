@@ -86,5 +86,6 @@ Exibição ligada a F1 (sai junto):
 - [x] Testes antigos atualizados para a regra nova (5 arquivos, nomeados no relatório).
 - [x] Teste-trava `tests/test_diamantes_so_compra.py` (9 testes; os 9 caem contra o código da main).
 - [x] ruff limpo, catraca exit 0, varredura final.
-- [ ] Suíte focada (86 arquivos) — rodando.
-- [ ] Relatório `~/workspace/orquestracao-claude/diamantes-128-resultado.md`.
+- [x] Suíte focada (86 arquivos): 1712 passaram, 1 pulado (`test_postgresql_migration`, pede PostgreSQL; o CI roda).
+  JS do CI (`node --test tests/js/*.test.mjs`): 360/360.
+- [x] Relatório `~/workspace/orquestracao-claude/diamantes-128-resultado.md`.
