@@ -7,7 +7,8 @@ Um mecanismo só para toda sala que espera gente (a mesa em grupo no saguão e, 
 - a URL é ``/?sala=<token>``; quem não está logado entra primeiro e o token espera na URL (static/amigos.js);
 - ``POST /api/salas/entrar {"token"}`` pergunta a cada dono de sala (os "resolvedores") se o token é dele.
   O resolvedor devolve ``None`` quando o token não é dele, a resposta quando senta a pessoa, ou levanta
-  ``LinkErro`` com a mensagem clara (vencido, começou, fechou).
+  ``LinkErro`` com a mensagem clara (vencido, começou, encerrou).
+- na mesa em grupo, cada jogador pronto tem o próprio token (app/grupo_links.py); link novo se pede a alguém da mesa.
 """
 
 from __future__ import annotations
@@ -23,11 +24,13 @@ LINK_SEGUNDOS = 24 * 3600
 LINK_TENTATIVAS, LINK_JANELA = 10, 600  # links que não valem, por conta, a cada 10 min
 _FORMATO = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 
-# Mesma resposta para token que não existe e para quem não pode entrar (bloqueio, removido): não revela a sala.
-LINK_NEUTRO = "Esse link de sala não vale. Peça um link novo para quem abriu a sala."
-LINK_VENCIDO = "Esse link venceu (ele vale por 24 horas). Peça um link novo para quem abriu a sala."
+# Mesma resposta para token que não existe e para quem não pode entrar (bloqueio, removido, quem saiu, link de quem
+# já não está na mesa): não revela a sala. Qualquer jogador pronto tem o próprio link (cartão 147, parte 2), então o
+# link novo se pede a alguém da mesa, não só a quem abriu a sala.
+LINK_NEUTRO = "Esse link de sala não vale. Peça um link novo a alguém da mesa."
+LINK_VENCIDO = "Esse link venceu (ele vale por 24 horas). Peça um link novo a alguém da mesa."
 LINK_COMECOU = "Essa sala já começou. O link vale só até a partida começar."
-LINK_FECHOU = "Essa sala fechou. Peça um link novo para quem abriu a sala."
+LINK_FECHOU = "Essa mesa já encerrou. Peça um link novo a alguém da mesa."
 
 
 class LinkErro(Exception):
