@@ -15,9 +15,9 @@ de toda violação que for troca direta de token ou cor. Sem redesenho, sem HTML
 - [x] Brief, Regra e relatório parcial lidos.
 - [x] Parte A — reverificar os desvios do relatório parcial no código de hoje.
 - [x] Parte A — varrer todos os CSS e JS/HTML que pintam cor; classificar cada uso.
-- [x] Parte B — correções por troca direta: Rankings (`720cfb44`→`rankings`), Árvore, Amigos/Diamantes/Loja,
-  gravura.css, ux.css, telas menores, Vida/XP/PE (7 commits; ver `git log 2e2c05d6..`).
-- [ ] Prints "antes" (360, 412, 1366 na tinta padrão: em andamento; variantes Violeta/escuro/Clássico: a rodar).
-- [ ] Prints "depois" e lado a lado.
-- [ ] Verificação: peso da primeira tela, testes focados, stylelint por arquivo, ruff, catraca.
-- [ ] Relatório `dourado-telas-resultado.md`.
+- [x] Parte B — correções por troca direta, um commit por tela/arquivo (`git log 2e2c05d6..`): Rankings, Árvore,
+  Amigos/Diamantes/Loja, gravura.css, ux.css, telas menores, Vida/XP/PE.
+- [x] Prints "antes" (`2e2c05d6`): 65 estados + recaptura em 360, 412 e 1366; variantes Violeta, escuro e Clássico.
+- [ ] Prints "depois" (`fa8d1c67`) e lado a lado: 360 pronto; 412, 1366 e variantes rodando.
+- [x] Verificação: peso 244.448 → 244.289 B; testes focados verdes; trava do Padrão sem piora; ruff e catraca limpos.
+- [ ] Relatório `dourado-telas-resultado.md` (auditoria, mantidos, Parte C e verificação escritos; falta a seção da prova visual).
