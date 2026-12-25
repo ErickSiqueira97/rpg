@@ -101,6 +101,18 @@ Fora: rolagem em tela cheia (Onda 2), narração (Onda 3), mapa, árvore, mesa v
   - [x] Peso da primeira tela: **244.871 → 244.885 B** (239,13 → 239,15 KB gzip, +14 B, as 4 linhas do `app.js`; teto 240).
     Sob demanda: `recompensa.js` 1.784 → 2.285 B, `animar.js` 1.091 → 1.399 B, `recompensa.css` 984 → 809 B,
     `hud-missao.css` 3.087 → 3.101 B (gzip).
-- [ ] Prova do movimento nas 3 telas + movimento reduzido (`animejs-onda1-provas/`).
-- [ ] Prints A/B do estado final (base `f1ddb228` × ramo).
+- [x] Prova do movimento nas 3 telas + movimento reduzido (`animejs-onda1-provas/movimento/`, roteiro
+  `provas-onda1.mjs`, logs `prova-final-*.log`): **TUDO OK nas 3 telas** — a contagem anima e nunca passa do valor do
+  servidor, as linhas entram em cascata, a barra do HUD enche por `scaleX` (largura parada), os pontos acendem, a
+  cerimônia segue selo → barra → pontos em todos os quadros, "Voltar à cidade" visível em todos os quadros, o toque no
+  meio leva tudo ao fim na hora, movimento reduzido no fim já no primeiro quadro sem baixar o Anime.js, e com o Anime.js
+  barrado o painel aparece pronto. Prints A–F por tela.
+- [x] Prints A/B do estado final (base `f1ddb228` na porta 8782 × ramo na 8781, servidor falso, banco próprio por lado,
+  mesma semente, uma tela por processo; `animejs-onda1-provas/ab/`, lado a lado em `ab/diff/`). Diferença: **1,94 % /
+  1,12 % / 1,52 %** dos pixels (360 / 412 / 1366), só dentro dos cartões dos itens: o mesmo texto, com antisserrilhado
+  diferente. Causa medida: na base, a entrada CSS `rec-entra` termina deixando `transform: matrix(1, 0, 0, 1, 0, 0)` nos
+  `.rec-item` (camada própria → texto em tons de cinza); no ramo eles terminam em `transform: none`. Valores, ordem,
+  cartão do nível, eco, botão e layout idênticos. Nota de receita: no celular o print do elemento `#fim-missao` falha
+  por "não estável" nos dois lados; ali o print é da tela com o fim da missão no topo (igual na base e no ramo). A
+  corrida anterior do A/B não tinha chegado a rodar (variável `BASE` partida pelo laço do shell).
 - [ ] Relatório (`animejs-onda1-resultado.md`).
