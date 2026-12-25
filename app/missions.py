@@ -63,8 +63,9 @@ STARTER = MissionScript(
     title="O sinal do farol",
     place="Porto de Véspera",
     objective=(
-        "Descobrir por que o farol apagado de Véspera voltou a acender "
-        "e decidir o destino da caixa lacrada de Maíra."
+        "O farol de Véspera, apagado há anos, voltou a acender com uma luz azul, e "
+        "Maíra pôs nas suas mãos uma caixa lacrada sem dizer o que há dentro. Suba a "
+        "torre, descubra quem reacendeu a luz e o que a caixa tem a ver com isso."
     ),
     beats=(
         "Noite de névoa. O protagonista desperta entre os destroços de um naufrágio, na praia colada ao cais de Véspera, e a primeira coisa que vê é o farol aceso ao longe, com uma luz azul. Todo mundo ali sabe que aquele farol devia estar apagado.",
@@ -89,7 +90,7 @@ STARTER = MissionScript(
         ("escolhaFinal", {
             "opcoes": ("Entregar a caixa a quem a espera", "Esconder a caixa", "Abrir a caixa",
                        "Usar a caixa para confrontar quem reacendeu o farol"),
-            "como": "decida o que fazer com a caixa de Maíra",
+            "como": "A caixa de Maíra está nas suas mãos: entregue a quem a espera, esconda, abra ou use contra quem reacendeu o farol",
         }),
     ),
     # O poste e a caixa trazem a mesma marca: examinar uma das duas mostra a outra. Poste e degraus bastam para
