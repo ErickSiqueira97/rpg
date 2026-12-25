@@ -97,11 +97,22 @@ await esperar(pa.p, () => document.querySelector("#duelo")?.checkVisibility());
 ok(await pa.p.locator("#duelo").isVisible(), "A abre o duelo pela lista");
 // O título do confronto tem linha própria (22/12): nos dois lados, da largura do cabeçalho e numa linha só.
 for (const [quem, x] of [["celular", pa], ["computador", pb]]) {
+  await x.p.evaluate(() => {
+    const tocar = window.rpgTom;
+    window.trocas = 0;
+    window.rpgTom = (nome) => {
+      if (nome === "turno") window.trocas++;
+      return tocar(nome);
+    };
+  });
   const t = await x.p.evaluate(() => { const h = document.querySelector("#duelo-titulo"); return { l: h.clientWidth, topo: h.parentElement.clientWidth, alt: h.clientHeight, fonte: parseFloat(getComputedStyle(h).fontSize), texto: h.textContent }; });
   ok(t.l >= t.topo * 0.95 && t.alt < t.fonte * 1.8 && t.texto.includes(" × "), `no ${quem}, "${t.texto}" numa linha só, da largura do cabeçalho (${t.l} de ${t.topo} px, ${t.alt} px de altura)`);
 }
 
 const estado = async (x) => x.p.evaluate(() => ({
+  tempo: document.querySelector("#duelo-placar [role=timer]")?.textContent,
+  lado: document.querySelector(".placar-centro")?.dataset.vez,
+  trocas: window.trocas,
   acao: !document.querySelector("#duelo-acao").hidden,
   vidas: [...document.querySelectorAll("#duelo-placar .placar-lado")].map((l) => ({ voce: l.dataset.voce === "true", pv: l.querySelector(".placar-pv strong")?.textContent })),
   fim: !document.querySelector("#duelo-fim").hidden ? document.querySelector("#duelo-fim-texto").textContent : "",
@@ -126,6 +137,11 @@ for (; turnos < 60 && !encerrado; turnos++) {
   for (let t = 0; t < PASSOS && !iguais(ea, eb); t++) { await pa.p.waitForTimeout(500); [ea, eb] = await Promise.all([estado(pa), estado(pb)]); }
   if (!iguais(ea, eb)) { placarDiferente++; console.log(`  turno ${turnos + 1}: A vê ${JSON.stringify(ea.vidas)}, B vê ${JSON.stringify(eb.vidas)}`); }
   if (ea.largura > ea.janela + 1 || eb.largura > eb.janela + 1) vazou++;
+  for (const e of [ea, eb]) {
+    ok(/^\d\d:\d\d:\d\d$/.test(e.tempo) && e.lado === (e.acao ? "esquerda" : "direita"),
+      `turno ${turnos + 1}: prazo ${e.tempo} com destaque do lado certo`);
+    ok(e.trocas === turnos, `um som por troca de vez (${e.trocas} em ${turnos})`);
+  }
   const quem = ea.acao ? pa : pb;
   await quem.p.fill("#duelo-texto", "Ataco com a espada, mirando a guarda aberta.");
   await quem.p.evaluate(() => document.querySelector("#duelo-acao").requestSubmit());
@@ -144,6 +160,7 @@ let [fa, fb] = [await estado(pa), await estado(pb)];
 // No fim, depois da última encenação, os dois placares mostram a mesma vida e o derrotado com 0 PV.
 const fimIgual = () => JSON.stringify(fa.vidas.map((v) => v.pv).sort()) === JSON.stringify(fb.vidas.map((v) => v.pv).sort()) && fa.vidas.some((v) => v.pv === "0");
 for (let t = 0; t < PASSOS && !fimIgual(); t++) { await pa.p.waitForTimeout(500); [fa, fb] = [await estado(pa), await estado(pb)]; }
+ok(!fa.tempo && !fb.tempo, "o prazo some no fim do duelo");
 ok(fimIgual(), `no fim os dois placares batem e o derrotado está com 0 PV (A ${JSON.stringify(fa.vidas)} · B ${JSON.stringify(fb.vidas)})`);
 ok(encerrado, `o duelo termina na tela dos dois (${turnos} jogadas, ${lances} toques em Lançar no computador)`);
 ok(!vezErrada, "a cada turno exatamente um dos dois tem o campo de jogada");
