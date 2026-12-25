@@ -2951,7 +2951,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 /* ícone de reserva (item sem gravura): papel creme com traço de tinta, no lugar do disco preto */
 .gravura .inv-medalha:not([data-arte="ia"]) {
   color: var(--icone-tinta);
-  background: repeating-linear-gradient(45deg, rgb(43 29 18 / 7%) 0 1px, transparent 1px 4px), radial-gradient(circle at 50% 45%, var(--icone-papel), color-mix(in srgb, var(--icone-papel) 82%, var(--fixo-bronze)));
+  background: radial-gradient(circle at 50% 45%, var(--icone-papel), color-mix(in srgb, var(--icone-papel) 82%, var(--fixo-bronze)));
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px color-mix(in srgb, var(--fixo-pergaminho) 70%, transparent), 0 1px 3px rgb(0 0 0 / 30%);
 }
 .gravura .inv-medalha:not([data-arte="ia"]) .inv-icone { filter: none; stroke: var(--icone-tinta); }
@@ -3144,7 +3144,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-mao-tipo { font: italic var(--fs-xs)/1.2 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .tec-hub .tec-vaga-livre {
   border: 1.5px dashed color-mix(in srgb, var(--filete) 75%, transparent); color: var(--tinta-suave);
-  background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(138 108 76 / 8%) 6px 7px);
+  background: transparent;
   font: 600 var(--fs-xs)/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none;
 }
 .gravura .tec-vaga-mais { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 1px solid var(--filete); border-radius: 50%; }
@@ -3166,9 +3166,11 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-no .inv-pips { display: none; }
 .gravura .tec-no-ok { position: absolute; right: -0.45rem; top: -0.4rem; z-index: 4; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; background: var(--tinta); border: 1px solid var(--papel); }
 .gravura .tec-no-ok .tec-ico { width: 0.62rem; height: 0.62rem; fill: none; stroke: var(--papel); stroke-width: 3; }
-.gravura .tec-no[data-situacao="pronto"] .tec-medalha { box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixo-ouro) 35%, transparent), 0 0 14px 4px color-mix(in srgb, var(--fixo-ouro) 55%, transparent); }
-.gravura .tec-no-nome { margin-top: var(--espaco-compacto); font: 600 var(--fs-xs)/1.1 var(--texto); color: var(--tinta); white-space: nowrap; text-shadow: 0 0 3px var(--papel), 0 0 6px var(--papel); }
-.gravura .tec-no-nivel { font: italic var(--fs-xs)/1 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; text-shadow: 0 0 3px var(--papel); }
+/* Nó pronto pra aprender é ação: filete da tinta pessoal, sem halo dourado (Padrão §2/§4). */
+.gravura .tec-no[data-situacao="pronto"] .tec-medalha { box-shadow: 0 0 0 2px var(--carmim); }
+/* Nome e nível ficam por cima do fio da trilha: contorno de papel nítido (não brilho) recorta o fio atrás das letras. */
+.gravura .tec-no-nome { margin-top: var(--espaco-compacto); font: 600 var(--fs-xs)/1.1 var(--texto); color: var(--tinta); white-space: nowrap; -webkit-text-stroke: 0.3em var(--papel); paint-order: stroke fill; }
+.gravura .tec-no-nivel { font: italic var(--fs-xs)/1 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; -webkit-text-stroke: 0.25em var(--papel); paint-order: stroke fill; }
 .gravura .tec-no[data-situacao="bloqueado"] .tec-no-nome, .gravura .tec-no[data-situacao="sem_pergaminho"] .tec-no-nome { color: var(--tinta-suave); }
 .gravura .tec-arquetipo-lista { margin: 0; padding: 0; list-style: none; }
 .gravura .tec-arquetipo-lista li { display: flex; align-items: center; gap: var(--espaco-grupo); padding: var(--espaco-minimo) 0; border-bottom: 1px dotted var(--filete); }
