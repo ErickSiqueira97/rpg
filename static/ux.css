@@ -58,6 +58,12 @@ dialog .fechar-dialogo + h2 { padding-right: var(--toque); }
   dialog.confirmar .confirmar-acoes { flex-direction: column; }
   dialog.confirmar .confirmar-acoes > button { flex: none; width: 100%; min-height: var(--toque); }
 }
+/* Termo de conduta (cartão 141, item a): parágrafos e pé na escala F3.0; o erro vazio não ocupa lugar.
+   Só leitura (aberto do cadastro): "Fechar" é um botão comum, na altura de toque, no canto do pé. */
+dialog.termo > p { margin: 0 0 var(--espaco); }
+dialog.termo > .auth-erro:empty { display: none; }
+dialog.termo-leitura .confirmar-acoes { flex-direction: row; justify-content: flex-end; }
+dialog.termo-leitura .confirmar-acoes > button { flex: none; width: auto; min-height: var(--toque); margin: 0; padding: 0 var(--espaco-largo); }
 
 /* ---------------------------------------------------------------------
    Tela de jogo: app em 100dvh. Cabeçalho fino, HUD, narração (a única

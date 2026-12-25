@@ -4,7 +4,8 @@
 (function () {
   function montar(termo, aceitar, adiar) {
     const dialogo = document.createElement("dialog");
-    dialogo.className = "gravura perfil confirmar termo";
+    // Só leitura (do cadastro): o "Fechar" é um botão comum no pé da folha, não a largura dela (ux.css, cartão 141 a).
+    dialogo.className = "gravura perfil confirmar termo" + (aceitar ? "" : " termo-leitura");
     dialogo.setAttribute("aria-labelledby", "termo-titulo");
     const titulo = document.createElement("h2");
     titulo.id = "termo-titulo";

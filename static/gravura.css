@@ -2596,6 +2596,9 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
   text-transform: none; letter-spacing: 0; font: 400 var(--fs-md)/1.4 var(--texto); color: var(--tinta); cursor: pointer; }
 #auth-form .auth-termo input[type="checkbox"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
   margin: 0.1rem 0 0; padding: 0; border: 0; accent-color: var(--carmim); }
+/* Cartão 141 (a): "termo de conduta" nunca quebra em "termo / de conduta"; sem lugar, o botão inteiro desce de linha. */
+#auth-form .auth-termo { flex-wrap: wrap; }
+#auth-form .auth-termo #ver-termo { flex: none; white-space: nowrap; }
 
 /* Cabeçalho no celular: nada empurra a tela para o lado; o que não cabe quebra a linha e o
    aviso da aventura fica em até três linhas com reticências (o texto completo no title). */
