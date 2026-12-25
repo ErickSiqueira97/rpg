@@ -47,7 +47,7 @@
 /* zoom: dentro do mapa, no canto de baixo à direita (Ajuste 2, 20/12), em linha; botões planos (Regra 10: a
    moldura é da carta, o botão não ganha borda), 48 px de toque. */
 .mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem; display: flex; gap: var(--espaco-minimo); }
-.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--raio); background: rgb(18 13 8 / 72%); color: #e3c873; font: 700 var(--fs-xl)/1 var(--texto); box-shadow: 0 0.15rem 0.4rem rgb(0 0 0 / 35%); }
+.mp .mp-zoom-botao { width: var(--toque); height: var(--toque); margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--raio); background: rgb(18 13 8 / 72%); color: #e3c873; font: 700 var(--fs-xl)/1 var(--texto); box-shadow: 0 0.15rem 0.4rem rgb(0 0 0 / 35%); }
 .mp .mp-zoom-botao:hover { background: rgb(18 13 8 / 86%); }
 .mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--mp-ouro-vivo); outline-offset: 2px; }
 .mp .mp-zoom .mp-enquadrar { width: auto; min-width: var(--toque-fino); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
@@ -104,7 +104,7 @@
 .mp-tela-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo); padding-top: max(var(--espaco-grupo), env(safe-area-inset-top)); border-bottom: 1px solid var(--fixo-couro-claro); }
 .mp-tela-titulo { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--fixo-pergaminho-escuro); }
 .mp-tela-lugar { margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: #b9a57f; }
-.mp-tela-cheia .mp-tela-fechar { margin: 0; min-height: 2.75rem; padding: 0 var(--espaco-amplo); border: 1px solid var(--fixo-bronze); background: transparent; color: #e3c873; font: 600 var(--fs-sm)/1 var(--texto); }
+.mp-tela-cheia .mp-tela-fechar { margin: 0; min-height: var(--toque); padding: 0 var(--espaco-amplo); border: 1px solid var(--fixo-bronze); background: transparent; color: #e3c873; font: 600 var(--fs-sm)/1 var(--texto); }
 .mp-tela-corpo { position: relative; overflow: auto; padding: var(--espaco-grupo); container-type: inline-size; }
 .mp-tela-corpo .mp-painel { background: var(--fixo-papel); color: var(--fixo-tinta); }
 .mp-tela-corpo .mp-dica, .mp-tela-corpo .mp-lugar, .mp-tela-corpo .mp-obj-estado { color: var(--fixo-sepia); } /* painel claro também no tema escuro */
