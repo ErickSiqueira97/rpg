@@ -67,7 +67,8 @@ Fora do alcance do detector a partir destas páginas (não mexer, só registrar)
   herda a sombra neutra da base (`0 1px 2px #000`). Efeito colateral bom, medido: antes o halo violeta
   cobria o sinal do 1 natural (`.destaque.falha`) no Lance Arcano; agora o sinal de falha volta a valer
   também ali. Cor violeta e selo "Lance Arcano" iguais. O resto da folha é tampo/dado (exceções).
-- [ ] inventario-ancora.html
+- [x] inventario-ancora.html — `<style>` linha 25: vinheta da prancha `rgb(60 35 10 / 55%)` →
+  `rgb(0 0 0 / 55%)` (mesmo raio, mesma força, cor neutra). Detector: 26 → 25.
 - [ ] excecoes-paginas.md
 - [ ] Verificação (Impeccable, stylelint, trava, catraca, testes)
 - [ ] Prova visual A/B
