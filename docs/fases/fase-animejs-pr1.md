@@ -22,8 +22,10 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
 
 ## Decisões de desenho
 
-- **Carga:** o bundle UMD entra com `defer` antes do `animar.js` e do `app.js`; o global `anime` (com `animate`,
-  `stagger`) é lido na hora de animar. Sem o global, o ajudante não faz nada e a tela fica no CSS normal.
+- **Carga:** sob demanda (ver Divergência 1). O `app.js` baixa o `animar.js` pelo `carregarTardio` quando
+  Aventuras ou a missão abrem, e o ajudante baixa o bundle UMD local (`static/vendor/`). O global `anime` (com
+  `animate`) é lido na hora de animar. Sem o global, o ajudante não faz nada e a tela fica no CSS normal. Com
+  movimento reduzido, o bundle nem é baixado.
 - **Estado final = CSS normal.** A animação só sai dele com `from` (opacidade e deslocamento iniciais) e volta;
   ao terminar (ou no toque, ou na rede de segurança por tempo), o ajudante devolve o estilo inline original
   (`revert`), então nenhuma carta fica presa em `opacity: 0`.
@@ -62,8 +64,9 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
 - **Padrão §8 (mola/elástico só na cerimônia).** O brief pede overshoot de escala no nascimento do número. Fica
   um `outBack` curto (só a escala, sem oscilar), não mola nem elástico; se a mesa entender que é cerimônia, sai
   numa linha.
-- **Padrão §4 (primeira tela ≤ 240 KB).** O bundle tem 131.263 B e é carregado no `index.html`. Medição antes e
-  depois no checkpoint abaixo; a tensão já está assumida no brief desenhado.
+- **Padrão §4 (primeira tela ≤ 240 KB).** O bundle tem 131.263 B (44,5 KB gzip). O brief assumia a tensão de
+  carregá-lo no `index.html`; a medição mostrou que isso estourava o teto, então ele saiu da primeira tela
+  (Divergência 1). Medição antes e depois no checkpoint abaixo.
 
 ## Vendoring
 
@@ -79,4 +82,16 @@ Fora deste PR: coreografia da rolagem em tela cheia (104), traço no mapa, mochi
 - [x] Ajudante `static/animar.js` (commit `b6127e84`).
 - [x] Cascata das cartas de Aventuras (commit `56971e92`).
 - [x] Dano flutuante na missão, solo e mesa (commit `bda55736`). Primeira tela 238,80 → 239,13 KB gzip (teto 240): o que entrou nela foi só a cola do `app.js` e 3 linhas de CSS no `ux.css`.
-- [ ] Gates: testes focados, ruff, catraca, stylelint, checadores de tela, prints nas 3 telas, peso da primeira tela.
+- [ ] Gates (retomada de 25/12 depois do SIGTERM; head `68c9dff5`, nada comitado foi refeito):
+  - [x] `node --test tests/js/animar.test.mjs`: **8/8**.
+  - [x] pytest núcleo (`test_animar_vendor.py`, `test_peso_do_front.py`, `test_paleta_fixa.py`): **8 passed**.
+  - [x] pytest dos 121 arquivos de `tests/` que citam `app.js`, `aventuras.js`, `ux.css`, `index.html`, `animar` ou
+    `vendor`: **1365 passed, 3 skipped**, 0 falha (27 min com `-n 4`).
+  - [x] `ruff check app` e `ruff check .` (0.16.9): limpos.
+  - [x] `python scripts/catraca.py`: exit 0 (complexidade 54 acima de 12, mypy no motor 0: sem piora).
+  - [x] stylelint 16.26.1 da casa (`scripts/anti-ia/stylelint-tokens.config.cjs`) no único CSS tocado,
+    `static/ux.css`: **0** (base 0). `trava_padrao.py --base a66cb020`: "Nenhum arquivo mudado piorou". Nenhum texto
+    coberto pelo Vale mudou.
+  - [x] Peso da primeira tela: **244.529 → 244.871 B** (238,80 → 239,13 KB gzip, +342 B; teto 240).
+  - [ ] Prints A/B nas 3 telas (estado final da cascata e do combate).
+  - [ ] Checadores de tela (`scripts/ux/checar-aventuras.mjs`, `checar-combate-celular.mjs`).
