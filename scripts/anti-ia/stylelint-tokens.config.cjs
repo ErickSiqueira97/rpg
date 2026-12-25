@@ -31,8 +31,7 @@ const opcoes = (ignoreValues) => ({
 // de cada bloco abaixo aponta pra seção de lá). Exceção é VALOR NOMEADO por propriedade:
 // valor que não está aqui continua acusando, inclusive numa propriedade vizinha.
 // Ficam DE FORA de propósito (seguem acusando, com dono): `.banner-nevoa` `fill: #4a4238`
-// (pendência da frente anti-spoiler) e o contorno dourado do `.amigo-cartao.amigo-online`
-// (`border-color` com `--ouro`, pendência da frente do Dourado).
+// (pendência da frente anti-spoiler).
 // ---------------------------------------------------------------------------------------------
 const excecoesGravura = [
   // § B1 micro-espaço de gravura: abaixo do menor passo (--espaco-minimo 0,25rem = 4px);
@@ -182,6 +181,12 @@ const excecoesGravura = [
       "#a8956f", "#ecdcb8", "#f0c66b", "#2f5a2a", "#7a1f24", "#c9b48a",
       "#e7d3a4", "#d8c398", "#a9d39a", "#f0a59a", "#4e3620",
     ],
+  },
+  // § B15 destaque de estado (presença): o contorno do cartão do amigo online. Mistura só de tokens,
+  // dourado de estado que já existia (não doura nada novo, não apaga dourado). Só esta string, só
+  // em border-color: outra mistura com --ouro no arquivo continua acusando.
+  {
+    "border-color": ["color-mix(in srgb, var(--ouro) 70%, var(--filete))"],
   },
 ];
 
