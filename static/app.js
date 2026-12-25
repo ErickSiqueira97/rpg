@@ -1670,6 +1670,13 @@ function carregarTardio(src) {
 }
 window.rpgCarregarTardio = carregarTardio;
 
+// Anime.js PR 1 (cartão 135): o ajudante das animações (static/animar.js) e o Anime.js baixam só quando Aventuras
+// ou a missão abrem; a primeira tela (Heróis) não paga por eles. Falhou a carga: nada se anima, a tela é a mesma.
+const ANIMAR_JS = "/static/animar.js?v=1";
+function prepararAnimacao() {
+  return carregarTardio(ANIMAR_JS).then(() => window.rpgAnimar.preparar()).catch(() => null);
+}
+
 // Pedido do Erick (23/12): nível novo com o PV pendente abre o momento de rolar o dado de vida (static/vida-nivel.js,
 // baixado só quando há pendência; a rolagem é a mesa de dados do jogo, baixada só no toque em rolar). Não trava o
 // turno: o servidor já resolveu o turno; a rolagem é um pedido à parte.
@@ -2603,6 +2610,7 @@ async function cargaDoHeroi(nome, buscar) {
 }
 
 function painelAventuras() {
+  prepararAnimacao(); // em paralelo com o módulo: a cascata das cartas já encontra o Anime.js na primeira abertura
   return import("/static/aventuras.js?v=6").then((m) => { modAventuras = m; m.atualizar(); return m; });
 }
 
