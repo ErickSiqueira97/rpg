@@ -407,6 +407,46 @@ const excecoesStyles = [
   },
 ];
 
+// Exceções registradas do static/admin.css (F3 resíduo do painel /admin, cartão 119).
+// Lista completa, contagens, seletores e motivos: scripts/anti-ia/excecoes-admin.md (§ A1–A7).
+// Mesmo molde do rankings: VALOR NOMEADO por propriedade, só neste arquivo.
+// ---------------------------------------------------------------------------------------------
+const excecoesAdmin = [
+  // § A1 respiro acima da escala (Padrão §1: espaço acima de 1,5rem): o pé da página do painel
+  // (body.admin) e o respiro da tela de acesso restrito.
+  {
+    padding: ["2rem", "3rem"],
+  },
+  // § A2 sobreposição funcional: a aba desce 1px sobre a borda da faixa de abas pra "abrir" nela.
+  {
+    "margin-bottom": ["-1px"],
+  },
+  // § A3 1,25rem de componente (com dono, como o § R2 do rankings): 4px de --espaco-amplo e de
+  // --espaco-largo. A declaração é vencida pela regra repetida no fim do arquivo (ver o documento).
+  {
+    margin: ["1.25rem"],
+  },
+  // § A4 fio de desenho (como o § R1 do rankings): abaixo do menor passo (--espaco-minimo 4px).
+  {
+    margin: ["0.1rem"],
+    padding: ["0.05rem"],
+    gap: ["2px"],
+  },
+  // § A5 raio de desenho fora do --raio (8px): a pílula do contador de novos, o canto da caixa de
+  // marcar (4,8px) e o topo da barra do gráfico (4px).
+  {
+    "border-radius": ["999px", "0.3rem", "4px"],
+  },
+  // § A6 círculo (Padrão §1: border-radius 50%): a bolinha de status da conta.
+  {
+    "border-radius": ["50%"],
+  },
+  // § A7 valor em em (Padrão §1): o número do contador de novos, relativo ao texto do botão.
+  {
+    "font-size": ["0.8em"],
+  },
+];
+
 // O override troca as opções da regra inteiras e casa o hash de ignoreValues pela entrada exata
 // da lista de propriedades; entradas que se sobrepõem checam a declaração duas vezes. Por isso a
 // lista do override é a mesma cobertura da global expandida em nomes concretos (disjuntos).
@@ -436,6 +476,7 @@ const ignoradosGravura = ignorados(excecoesGravura);
 const ignoradosUx = ignorados(excecoesUx);
 const ignoradosRankings = ignorados(excecoesRankings);
 const ignoradosStyles = ignorados(excecoesStyles);
+const ignoradosAdmin = ignorados(excecoesAdmin);
 
 module.exports = {
   plugins: ["stylelint-declaration-strict-value"],
@@ -465,6 +506,12 @@ module.exports = {
       files: ["**/styles.css"],
       rules: {
         "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosStyles)],
+      },
+    },
+    {
+      files: ["**/admin.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosAdmin)],
       },
     },
   ],
