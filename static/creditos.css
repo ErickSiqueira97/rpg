@@ -1,6 +1,6 @@
 /* Créditos (menu da conta): página de rosto na folha de papel da casa, com nomes centrados e fios dourados.
    Carregado só quando a tela abre (static/creditos.js). */
-dialog.creditos .creditos-pagina { padding: 0.25rem 0 1rem; text-align: center; }
+dialog.creditos .creditos-pagina { padding: var(--espaco-minimo) 0 var(--espaco-amplo); text-align: center; }
 dialog.creditos .creditos-bloco + .creditos-bloco { margin-top: 1.75rem; }
 dialog.creditos .creditos-bloco > h3 { margin: 0; font: 400 var(--fs-xl)/1.2 var(--titulo); color: var(--tinta); }
 dialog.creditos .creditos-fio { display: flex; align-items: center; gap: 0.6rem; max-width: 14rem; margin: 0.6rem auto 0.7rem; }
