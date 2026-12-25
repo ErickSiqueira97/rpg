@@ -1729,7 +1729,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
 const HUD_MISSAO_CSS = "/static/hud-missao.css?v=2";
-const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
+const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
   hudMissaoCarregando = hudMissaoCarregando || new Promise((pronto, falhou) => {

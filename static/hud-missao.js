@@ -232,6 +232,18 @@
     const chave = String(estado.chave || "");
     const mesma = chave && chave === chaveAtual;
     const antes = mesma ? anterior : null;
+    if (!mesma) {
+      hud.querySelector("#hud-anuncio").textContent = "";
+      for (const d of hud.querySelectorAll(".hud-delta")) {
+        clearTimeout(d._t);
+        d.removeAttribute("data-mostra");
+        d.textContent = "";
+      }
+      const aviso = hud.querySelector(".hud-aviso");
+      clearTimeout(aviso._t);
+      aviso.hidden = true;
+      aviso.textContent = "";
+    }
     chaveAtual = chave;
     ultimoEstado = estado;
     desenhar(estado);
