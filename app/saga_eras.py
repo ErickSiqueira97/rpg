@@ -57,7 +57,7 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: O arquivo que lembra amanhã",
     place="Arquivo da Ordem do Limiar, em Véspera",
     objective=(
-        "O cofre do Arquivo da Ordem do Limiar, em Véspera, amanheceu aberto e sem um Fio-Mestre. Quem entrou sabia onde o fio ia estar amanhã e deixou na mesa um registro com essa data, assinado 'A.'. Ache essa pessoa. No mesmo dia chega a Clepsidra Andante: o Prior quer trancá-la, e a velha que a trouxe não pretende soltá-la."
+        "O cofre do Arquivo da Ordem do Limiar, em Véspera, amanheceu aberto e sem um Fio-Mestre. Quem entrou sabia onde o fio estaria amanhã e deixou na mesa um registro com essa data, assinado 'A.'. Ache essa pessoa. No mesmo dia chega a Clepsidra Andante: o Prior quer trancá-la, e a velha que a trouxe não pretende soltá-la."
     ),
     beats=(
         "Véspera, onde a Cicatriz começou, recebe você de volta. O Arquivo da Ordem do Limiar amanheceu com o cofre aberto e um registro novo na mesa, com a data de amanhã, assinado 'A.'.",
