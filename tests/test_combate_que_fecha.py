@@ -131,7 +131,7 @@ def test_bonus_que_muda_com_a_distancia_diz_a_arma_e_o_atributo():
 
 
 def test_bonus_somado_bate_com_as_origens_nomeadas():
-    world = _livro_caixa(bencao={"fonte": "Bênção do Lume", "dado": 4})
+    world = _livro_caixa(bencao={"fonte": "Bênção do Lume", "dado": 4, "rodadas": 10})
     res = _atacar(world, "Ataco o contrabandista", "Contrabandista de Sal")
     linha = _linha_do_ataque(res)
     achou = re.search(r"bônus ([+−-]\d+): (.+?)(?: · |$)", linha)
