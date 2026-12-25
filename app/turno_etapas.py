@@ -450,7 +450,14 @@ def uma_linha_de_xp(world: dict, eventos_antes: int) -> None:
     missao, rotulo, resto = int(casou.group(1)), casou.group(2), casou.group(3)
     partes = [f"{rotulo} +{missao}"] + ([f"Chamado do Poço +{poco}"] if poco else [])
     guardiao = int(world.get("xpGuardiao") or 0)
-    linha = f"+{missao + poco} XP: " + " · ".join(partes) + resto + (f" (o guardião deu +{guardiao} na luta)" if guardiao else "")
+    # Na mesa o guardião é pago no encerramento. No solo já entrou durante a luta.
+    total = missao + poco
+    if guardiao and world.get("heroisNaMesa"):
+        total += guardiao
+        partes.append(f"guardião +{guardiao}")
+    elif guardiao:
+        resto += f" (o guardião deu +{guardiao} na luta)"
+    linha = f"+{total} XP: " + " · ".join(partes) + resto
     linha_missao["titulo"] = linha_missao["descricao"] = linha
 
 
