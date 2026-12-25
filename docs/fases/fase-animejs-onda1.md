@@ -40,11 +40,45 @@ Fora: rolagem em tela cheia (Onda 2), narração (Onda 3), mapa, árvore, mesa v
 
 ## Divergências do plano (nomeadas)
 
-_(preenchidas ao longo da fase)_
+1. **O painel deixa de revelar item a item.** Hoje cada item espera 450 ms, o nível mais 400 ms, e o eco e o botão do
+   convite só nascem no fim (~3 s com 2 itens e nível). A Lei 1 (estado primeiro, nenhum controle esperando animação)
+   manda o contrário: agora tudo nasce de uma vez e a cascata de 600 ms vem por cima. O efeito "um a um" fica, mais curto.
+2. **A mola dos itens épicos ou maiores saiu.** O CSS dava aos itens épico, lendário e mítico uma entrada mais longa, com
+   mola (F4e: mola só na cerimônia). Com um caminho só de animação, todas as linhas ganhas entram na mesma cascata; a mola
+   (`outBack`) ficou só na cerimônia do nível, que é a cerimônia. O destaque por raridade (borda, cor) não mudou.
+3. **Os tons não seguem mais cada item.** Antes, um tom por item, espaçados pelos 450 ms. Agora um tom para os itens ("raro"
+   se houver épico ou maior, senão "recompensa") e o tom de nível 400 ms depois, sem segurar nada da tela.
+4. **Contagem do "+N" e não do saldo.** O brief fala em saldos de Runas e XP contando do valor anterior ao final. O painel
+   mostra o ganho ("+70") e o saldo das Runas como texto ("saldo 130"); o servidor manda o ganho e o saldo, não o saldo de
+   antes das Runas. Conta o "+N" de 0 (nada ganho) ao ganho do servidor; o saldo fica parado no valor final, porque o
+   valor de antes dele seria conta feita na tela (saldo − ganho).
+5. **Selo = o cartão "Nível N!" inteiro.** O título é um `<strong>` inline, que não aceita transform; animar só ele exigiria
+   mudar o `display` (e o layout do estado final). O cartão inteiro (bloco) faz o selo, sem elemento novo.
+6. **Barra de XP = a do HUD da missão.** O painel não tem barra própria; a única barra de XP da tela é a do HUD no topo.
+   Ela enche por `scaleX` (nunca `width`) e só se o HUD estiver à vista; nenhum elemento novo.
+7. **Ponto de técnica = as linhas do que o nível destravou.** Não há ponto de técnica desenhado como elemento próprio; o
+   servidor manda a lista `nivel.destravou` (Vida, PE, círculo de técnicas, atributo, rito). Cada linha acende, e só elas.
+8. **Fora: o selo de nível no meio da missão** (`rpgRecompensa.nivel` → `rpgCelebrar`). É o toast CSS do plano (MICRO); a
+   cerimônia da Onda 1 vive no painel do fim, onde estão o selo, a barra e o que destravou.
 
 ## Tensões registradas
 
-_(preenchidas ao longo da fase)_
+- **A1 (cartão 164): a causa não está no painel.** O painel só lê `world.recompensa` (montado uma vez por
+  `app/recompensa.py::montar`). Não procurei a origem dos valores errados da primeira pintura (outra frente). O que esta
+  fase garante: o último texto é sempre o do servidor, e um segundo `world.recompensa` na mesma missão (o painel se
+  redesenha quando a chave muda) aparece pronto, sem contar de novo — a animação não reencena a correção. Um indício para a
+  frente do A1: `atualizarFimMissao` tira do texto do fim as linhas `ganhosDaConclusao` cobertas pelo painel e o painel só
+  nasce quando o `recompensa.js` chega; se a primeira pintura vier com um `world` intermediário, o painel desenha o que veio.
+- **Primeiro quadro sem o CSS do painel (já existe na base).** O `recompensa.css` é pedido pelo `revelar()` na hora; no
+  screencast, o primeiro quadro mostra o título "Recompensas" ainda sem o estilo. Não muda nesta fase.
+- **Aparelho afogado.** Com a máquina carregada (load 26–40), a revelação disputou quadro com o redesenho da missão; o motor
+  do Anime.js começa a contar o tempo no primeiro quadro que consegue, então a animação ainda aparece inteira depois do
+  engasgo. O teste no celular de verdade continua sendo da Sasa.
+- **A cerimônia pode rodar por baixo do momento do dado de vida.** Se o nível novo deixar PV por rolar, o diálogo de
+  `vida-nivel.js` abre por cima do fim da missão; a cerimônia roda atrás e termina sozinha (rede de segurança), sem mudar o
+  estado final.
+- **Recarregar uma missão concluída anima de novo** (como hoje, que conta de novo a cada abertura) se o motor já estiver
+  baixado; vindo direto da recarga, o motor quase nunca chega antes e o painel abre pronto.
 
 ## Checkpoint
 
@@ -54,14 +88,14 @@ _(preenchidas ao longo da fase)_
 - [x] Subida de nível: a cerimônia em sequência (mesmo commit `3a589aa8`, a função `cerimonia` do `recompensa.js`;
   o `transform-origin` da barra no `hud-missao.css`). A entrada CSS antiga (`rec-entra`) saiu (commit `ffcdff3b`).
 - [x] Testes novos: `tests/js/recompensa-animacao.test.mjs` (9) e 2 novos em `tests/js/animar.test.mjs` (commit `2eaff199`).
-- [ ] Gates:
+- [x] Gates:
   - [x] `node --test tests/js/animar.test.mjs tests/js/recompensa-animacao.test.mjs`: **19/19**.
   - [x] pytest núcleo (`test_peso_do_front`, `test_animar_vendor`, `test_paleta_fixa`, `test_fase2_frente_c`,
     `test_xp_teto_recompensa`): **19 passed**.
-  - [ ] pytest da vizinhança (117 arquivos que citam `app.js`, `recompensa`, `hud-missao`, `animar`, `vendor`, `ux.css`,
-    `index.html`): rodando.
+  - [x] pytest da vizinhança (117 arquivos que citam `app.js`, `recompensa`, `hud-missao`, `animar`, `vendor`, `ux.css`,
+    `index.html`): **1315 passed, 3 skipped**, 0 falha (32 min com `-n 4`).
   - [x] ruff: nenhum `.py` tocado nesta fase.
-  - [ ] `python scripts/catraca.py`: rodando.
+  - [x] `python scripts/catraca.py`: exit 0 (complexidade 54 acima de 12, mypy no motor 0: os tetos da base, sem piora).
   - [x] stylelint 16.26.1 + `trava_padrao.py --base f1ddb228`: `recompensa.css` 0 → 0, `hud-missao.css` 26 → 26;
     "Nenhum arquivo mudado piorou".
   - [x] Peso da primeira tela: **244.871 → 244.885 B** (239,13 → 239,15 KB gzip, +14 B, as 4 linhas do `app.js`; teto 240).
