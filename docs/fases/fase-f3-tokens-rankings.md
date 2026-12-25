@@ -58,7 +58,8 @@ Dourado) + cor. É a branch única de publicação. Sem push e sem PR: quem publ
   focado 125 passed / 2 skipped.
 - [x] Passo C5: provas antes/depois (42 + 42, 42 pares) e conferência de `getComputedStyle`: 16 combinações
   (tema × paleta × tinta), fixture dos 13 576/576 e DOM real 2227/2227 idênticos, **0 divergências de cor**.
-- [ ] Passo C6 (em andamento): vizinhança completa no head, 99 arquivos de teste. A 1ª rodada esbarrou no /tmp cheio e foi refeita com `TMPDIR` da casa.
+- [x] Passo C6: vizinhança completa no head, 99 arquivos de teste (os que citam rankings/raio/paleta/stylelint/trava):
+  **2106 passed, 20 skipped**. A 1ª rodada esbarrou no /tmp cheio e foi refeita com `TMPDIR` da casa.
 
 ### Divergências da frente de cor (nomeadas)
 
