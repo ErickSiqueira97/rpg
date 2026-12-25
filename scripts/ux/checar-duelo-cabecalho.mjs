@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
 // pesa quando algo está errado; estourado, o roteiro segue e a asserção de sempre decide.
 const PRAZO = 45000;
 const esperar = (p, condicao, arg) => p.waitForFunction(condicao, arg, { timeout: PRAZO, polling: 100 }).then(() => true, () => false);
-const montado = () => Boolean(window.rpgDuelos) &&document.querySelector("#lobby")?.hidden === false;
+const montado = () => Boolean(window.rpgDuelos) && document.querySelector("#lobby")?.hidden === false;
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
 async function api(caminho, corpo, token) {
