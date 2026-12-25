@@ -93,7 +93,10 @@ def test_em_andamento_e_historico_separados():
     vista = MOD.split("function daVista(vista, todos) {")[1].split("\n}\n")[0]
     assert 'const aberta = vista === "andamento";' in vista and "x.partidas.filter((p) => p.aberta === aberta)" in vista
     partidas = MOD.split("function partidas() {")[1].split("\n}\n")[0]
-    assert '(s.objetivoStatus || "ativa") !== "concluida"' in partidas and 'm.estado !== "encerrado"' in partidas
+    # Cartão 169: aberta é a não encerrada (o servidor diz em `encerrada`; a derrota também fecha), não só a não concluída.
+    assert "aberta: soloAberta(s) }));" in partidas and 'm.estado !== "encerrado"' in partidas
+    assert 'const ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);' in MOD
+    assert "const soloAberta = (s) => (s.encerrada != null ? !s.encerrada : !ENCERRADA.has(s.objetivoStatus || \"ativa\"));" in MOD
 
 
 def test_historico_ocupa_a_mesma_largura_de_em_andamento():
