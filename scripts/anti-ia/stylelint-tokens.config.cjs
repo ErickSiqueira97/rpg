@@ -375,6 +375,38 @@ const excecoesRankings = [
   },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// Exceções registradas do static/styles.css (F3 resíduo do styles.css, cartão 119).
+// Lista completa, seletores e motivos: scripts/anti-ia/excecoes-styles.md (§ S1–S5). Mesmo
+// mecanismo do gravura/ux: VALOR NOMEADO por propriedade concreta; valor fora daqui acusa.
+// ---------------------------------------------------------------------------------------------
+const excecoesStyles = [
+  // § S1 medida relativa à letra (Padrão §1: em): a linha de apoio do botão de arquétipo.
+  {
+    "font-size": ["0.85em"],
+  },
+  // § S2 técnica sr-only (.visually-hidden): -1px é funcional, não visual.
+  {
+    margin: ["-1px"],
+  },
+  // § S3 reserva de layout: o respiro do título do cartão de personagem pro botão posicionado
+  // (2,6rem = 41,6px, acima da escala; nenhum passo a ≤1,6px).
+  {
+    "padding-right": ["2.6rem"],
+  },
+  // § S4 recuo de lista e vão sem passo perto: 1,25rem (20px, 4px de qualquer passo; o mesmo
+  // B2/B3/U2 com dono) e 1,7rem (27,2px, 3,2px do --espaco-largo).
+  {
+    "padding-left": ["1.25rem", "1.7rem"],
+    gap: ["1.25rem"],
+  },
+  // § S5 tinta fixa da tela de carregamento (paleta escura fixa nos dois temas): --ouro só vale
+  // #cfa94a no tema escuro (#a8822a no claro) e nenhum --fixo-* é igual; trocar mudaria a cor no claro.
+  {
+    color: ["#cfa94a", "#e6cf94"],
+  },
+];
+
 // O override troca as opções da regra inteiras e casa o hash de ignoreValues pela entrada exata
 // da lista de propriedades; entradas que se sobrepõem checam a declaração duas vezes. Por isso a
 // lista do override é a mesma cobertura da global expandida em nomes concretos (disjuntos).
@@ -403,6 +435,7 @@ const ignorados = (excecoes) => {
 const ignoradosGravura = ignorados(excecoesGravura);
 const ignoradosUx = ignorados(excecoesUx);
 const ignoradosRankings = ignorados(excecoesRankings);
+const ignoradosStyles = ignorados(excecoesStyles);
 
 module.exports = {
   plugins: ["stylelint-declaration-strict-value"],
@@ -426,6 +459,12 @@ module.exports = {
       files: ["**/rankings.css"],
       rules: {
         "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosRankings)],
+      },
+    },
+    {
+      files: ["**/styles.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosStyles)],
       },
     },
   ],
