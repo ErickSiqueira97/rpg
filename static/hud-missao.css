@@ -41,7 +41,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
   position: sticky; top: 0; z-index: 60; flex: none;
   margin: 0 calc(-1 * var(--respiro, 1rem));
   height: var(--hud-altura); box-sizing: border-box;
-  background: #1d160d; color: #ecdfc4;
+  background: var(--fixo-noite); color: #ecdfc4;
   border-bottom: 1px solid #3a2f22;
   font-family: var(--texto, Georgia, serif);
 }
@@ -96,7 +96,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 /* "−17 PV" / "+12 PV" / "+40 XP" junto da barra, por ~900 ms, no resultado confirmado. */
 .hud-delta {
   position: absolute; right: 0; bottom: 100%; padding: 0 var(--espaco-minimo); font: 700 0.8125rem/1 var(--texto, Georgia, serif);
-  background: #1d160d; opacity: 0; pointer-events: none; white-space: nowrap;
+  background: var(--fixo-noite); opacity: 0; pointer-events: none; white-space: nowrap;
 }
 .hud-delta[data-tipo="dano"] { color: #e07a7f; }
 .hud-delta[data-tipo="cura"] { color: var(--fixo-verde-claro); }

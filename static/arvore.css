@@ -74,7 +74,7 @@
 /* Faixa presa no alto do palco: à vista assim que a Árvore abre, sem tirar o toque da teia. O padding-inline (igual nos
    dois lados, simetria) deixa a coluna dos botões de zoom livre, e o z-index 1 os mantém por cima da faixa. */
 .arvore .arv-aviso { position: absolute; z-index: 1; top: 0; left: 0; right: 0; margin: 0;
-  padding: var(--espaco-grupo) calc(var(--toque) + 1rem); font-size: var(--fs-md); line-height: 1.35; text-align: center; text-wrap: balance;
+  padding: var(--espaco-grupo) calc(var(--toque) + var(--espaco-amplo)); font-size: var(--fs-md); line-height: 1.35; text-align: center; text-wrap: balance;
   color: var(--arv-texto); background: var(--arv-fundo-2); pointer-events: none; }
 /* Celular estreito em pé: o título cede o lugar aos números (o × e o Refazer ficam). */
 @container arvore (max-width: 26rem) {
