@@ -54,7 +54,7 @@ Artefatos: `voz-objetivos-tmp/textos-lote2-antes.json`, `impressao-lote2-antes.j
 - [x] `saga_areal.py` — 6 objetivos + 8 beats do meio (o protagonista 4→0; NPC com segredo 5→0)
 - [x] `saga_colmeia.py` — 6 objetivos + 7 beats do meio (o protagonista 3→0; NPC com segredo 5→0; fica a cargo do motor 1→0)
 - [x] `saga_descida.py` — 6 objetivos + 8 beats do meio (o protagonista 3→0; NPC com segredo 5→0)
-- [ ] `saga_ferrugem.py`
+- [x] `saga_ferrugem.py` — 6 objetivos + 8 beats do meio (o protagonista 3→0; NPC com segredo 5→0)
 - [ ] `saga_legiao.py`
 - [ ] `saga_queda.py`
 - [ ] `saga_urdume.py`
