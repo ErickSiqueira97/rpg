@@ -79,8 +79,13 @@ def _pessoas(world: dict) -> list[str]:
     existe no rótulo de um ponto declarado ("Dalva Gamboge: uma conversa")."""
     from app.pontos import pontos_do_mundo
 
+    from app.escolhas import pessoas as pessoas_da_escolha
+
     nomes = [n for npc in world.get("npcs") or [] if isinstance(npc, dict) for n in _nomes(world, npc)]
     nomes += [n for a in npcs.atores(world) for n in (identidade.nome_conhecido(a), str(a.get("nomePublico") or ""))]
+    # Quem a escolha da missão nomeia (cartão 159): os chips só aparecem depois que a narração os apresentou.
+    # Entram como declarados, mesmo se a pessoa já estiver na lista com outro nome: é por eles que a escolha pergunta.
+    nomes += list(pessoas_da_escolha(world))
     for ponto in pontos_do_mundo(world):
         quem, dois_pontos, _resto = str(ponto.get("rotulo") or "").partition(":")
         if dois_pontos and not any(npcs.mesma_pessoa(quem, n) for n in nomes):
