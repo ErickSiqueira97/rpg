@@ -162,6 +162,44 @@ def test_a_cena_das_marcas_revela_o_cervo_e_o_encontro_revela_a_decisao():
     assert "Lume de Degelo" in diario["destinoDoInverno"]["como"]
 
 
+def test_objetivo_do_narrador_nao_nomeia_chefe_nem_solucao_antes_da_cena():
+    """Cartão 159 (Sol, auditoria 141): o <estado> do narrador trocava o objetivo da tela ("Ativa: ...") por um que
+    nomeava o chefe e a solução. O narrador conhece o roteiro inteiro; a troca só vale com o que a cena já mostrou."""
+    from app.engine.apresentacao import registrar
+    from app.story import apply_patch
+
+    mundo = _mundo()
+    original = mundo["objetivo"]
+    for spoiler in ("Enfrentar Rimo-Pardo e devolver o Lume de Degelo", "Achar o cervo da geada no Altar de Gelo",
+                    "Convencer Gerlo Cardo a subir a serra"):
+        assert apply_patch(mundo, {"objetivo": spoiler})["objetivo"] == original, spoiler
+    # O que a cena já mostrou pode virar objetivo.
+    assert apply_patch(mundo, {"objetivo": "Romper o cerco da matilha na orla do bosque"})["objetivo"].startswith("Romper")
+    registrar(mundo, "Gerlo ergue o lampião e acena para você.")
+    assert apply_patch(mundo, {"objetivo": "Seguir Gerlo pela trilha da serra"})["objetivo"].startswith("Seguir Gerlo")
+    # As marcas no chão revelam o cervo e o altar; o nome dele espera o encontro, o Lume espera o fim da luta.
+    for chave in ("matilhaRepelida", "travessiaEscolhida", "gargantaVencida", "marcasNoChao"):
+        mundo["progressoConclusao"][chave] = True
+    assert apply_patch(mundo, {"objetivo": "Achar o cervo da geada no Altar de Gelo"})["objetivo"].startswith("Achar o cervo")
+    assert "Rimo" not in apply_patch(mundo, {"objetivo": "Acalmar Rimo-Pardo"})["objetivo"]
+    _chefe(mundo)["ativo"] = True
+    assert apply_patch(mundo, {"objetivo": "Acalmar Rimo-Pardo"})["objetivo"] == "Acalmar Rimo-Pardo"
+    assert "Lume" not in apply_patch(mundo, {"objetivo": "Devolver o Lume de Degelo"})["objetivo"]
+    mundo["progressoConclusao"]["cervoSuperado"] = True
+    assert apply_patch(mundo, {"objetivo": "Devolver o Lume de Degelo"})["objetivo"] == "Devolver o Lume de Degelo"
+
+
+def test_objetivo_do_narrador_no_livro_caixa_nao_entrega_o_ladrao():
+    from app.missions import SAL
+    from app.story import apply_patch
+
+    mundo = initial_world(_heroi(), SAL)
+    original = mundo["objetivo"]
+    for spoiler in ("Tomar o livro-caixa do contrabandista no armazém", "Fazer Tico contar o que viu no cofre"):
+        assert apply_patch(mundo, {"objetivo": spoiler})["objetivo"] == original, spoiler
+    assert apply_patch(mundo, {"objetivo": "Seguir os grãos de sal até o cais"})["objetivo"] == "Seguir os grãos de sal até o cais"
+
+
 # --------------------------------------------------------------- ponta a ponta: a Longa Geada pela API
 
 

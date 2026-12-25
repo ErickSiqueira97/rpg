@@ -838,7 +838,12 @@ def apply_patch(world: dict, patch: dict) -> dict:
             current.append(old)
         updated["npcs"] = current[:6]
     if patch.get("objetivo"):
-        updated["objetivo"] = _clip_text(patch["objetivo"], 240)
+        from app.objetivo_revelado import vaza
+
+        novo = _clip_text(patch["objetivo"], 240)
+        # Cartão 159: o narrador não troca o objetivo por um que nomeie o chefe, a solução ou alguém antes da cena.
+        if not vaza(updated, novo):
+            updated["objetivo"] = novo
     if "loja" in patch:
         updated["loja"] = bool(patch["loja"])
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
