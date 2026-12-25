@@ -8,3 +8,5 @@ O campo cortava o último caractere ao colar 1.501. Agora mantém o texto editá
 Passaram 51 testes de grupo, mesa e paleta e o teste novo de limite. O trio confere o Farol jogado após o merge.
 
 Uma segunda prova reproduziu o nome sem espaço nas duas pontas antes de uma fala, como em “aMaíraresponde”. Agora a fala se separa e o nome maior entre dois conhecidos, como Maria e Mariana, fica inteiro. Mais 118 testes passaram.
+
+Após atualizar a base, sincronizei as versões de ux.css e mesa.css nas páginas auxiliares. Os nove testes de arte passaram. O teste do Correntado falhou uma vez localmente por falta de golpe dele e passou em três repetições sem alteração nas regras de combate.
