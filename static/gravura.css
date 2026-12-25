@@ -230,7 +230,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 
 /* ---------- Detalhes (AniList, história, opções do catálogo) ---------- */
-.gravura details { margin: 0.9rem 0 0; }
+.gravura details { margin: var(--espaco-amplo) 0 0; }
 .gravura details > summary {
   min-height: 2.5rem;
   display: flex;
@@ -482,7 +482,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.06em;
-  padding: var(--espaco-grupo) 1.6rem;
+  padding: var(--espaco-grupo) var(--espaco-largo);
 }
 #jogo #acao button[type="submit"]:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
 #jogo #comecar {
@@ -849,7 +849,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #jogo .barra-vida span { display: block; height: 100%; background: var(--carmim); }
 #jogo #painel-local:not(:empty) { margin: var(--espaco-minimo) 0; font-style: italic; }
 #jogo .marcos { margin: var(--espaco-grupo) 0 0; padding: 0; list-style: none; }
-#jogo .marcos li { padding: 0.3rem 0 0.3rem 1.2em; position: relative; border-bottom: 1px dotted var(--filete); color: var(--tinta-suave); }
+#jogo .marcos li { padding: var(--espaco-minimo) 0 var(--espaco-minimo) 1.2em; position: relative; border-bottom: 1px dotted var(--filete); color: var(--tinta-suave); }
 /* O marcador parte do topo do texto e se centra em meia linha, mesmo quando o objetivo quebra. */
 #jogo .marcos li::before {
   content: ""; position: absolute; left: 0; width: 0.8em; height: 0.8em; box-sizing: border-box;
@@ -932,7 +932,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #duelo #duelo-acao button[type="submit"] {
   background: var(--carmim); color: var(--carmim-tinta); border-color: var(--carmim);
   box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
-  font: 400 var(--fs-lg)/1.2 var(--titulo); letter-spacing: 0.06em; padding: var(--espaco-grupo) 1.6rem;
+  font: 400 var(--fs-lg)/1.2 var(--titulo); letter-spacing: 0.06em; padding: var(--espaco-grupo) var(--espaco-largo);
 }
 #duelo #duelo-render { border-color: transparent; color: var(--tinta-suave); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 #duelo #duelo-espera { margin-top: var(--espaco); padding-left: var(--espaco); border-left: 2px solid var(--ouro); font-style: italic; }
@@ -1565,7 +1565,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
   outline: 1px solid var(--filete);
   outline-offset: -0.35rem;
   box-shadow: inset 0 0 0 calc(0.35rem + 3px) var(--papel), inset 0 0 0 calc(0.35rem + 4px) var(--filete);
-  padding: calc(var(--espaco-compacto) + 6px);
+  padding: var(--espaco);
 }
 #jogo .log-moldura > #log, #duelo .log-moldura > #duelo-log {
   outline: 0;
@@ -2188,7 +2188,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* Campanha no celular: a ação e o Pronto ficam fixos embaixo, como num chat. */
 @media (max-width: 700px) {
   /* A reserva da barra de ação fica no fim da página, depois do rodapé: assim o link da licença para acima dela. */
-  body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: calc(var(--grupo-acao-altura, 13rem) + 0.5rem); }
+  body:has(#grupo-mesa:not([hidden]) #grupo-acao:not([hidden])) { padding-bottom: calc(var(--grupo-acao-altura, 13rem) + var(--espaco-grupo)); }
   #grupo-acao:not([hidden]) {
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0;
     padding: var(--espaco-grupo) var(--espaco) calc(var(--espaco-grupo) + env(safe-area-inset-bottom));
