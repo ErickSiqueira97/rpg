@@ -54,13 +54,12 @@ ATO_1 = MissionScript(
     title=f"{_TITULO} · Ato 1: A lanterna que apaga",
     place="Vila do Pigmento, na Aquarela",
     objective=(
-        "Um Desbotado atacou a ponte da Vila do Pigmento, e a Lanterna que a defende tem a luz quase apagada. Descubra "
-        "o que acontece com uma Lanterna quando a luz acaba e decida o destino da oferta do Tinteiro."
+        "Um Desbotado arranca a cor da ponte da Vila do Pigmento, e a lanterna no peito de Clara Vigília mal acende. Segure a ponte com ela. Depois da luta, alguém vai oferecer um desejo, e desejo ali tem preço."
     ),
     beats=(
         "A Vila do Pigmento fica na beira de um bosque cinzento da Aquarela, entre moinhos que moem madeira e soltam pó colorido. As casas são pintadas de cores fortes, e o bosque em volta está quase sem cor nenhuma.",
         "Na ponte da vila, uma sombra sem cor, do tamanho de um homem, arranca a tinta das tábuas por onde passa. É um Desbotado.",
-        "Clara Vigília, a Lanterna mais velha da vila, defende a ponte com uma lanterna de vidro no peito, de luz fraca, e evita olhar para o Desbotado de perto (NPC com segredo).",
+        "Clara Vigília, a Lanterna mais velha da vila, defende a ponte com uma lanterna de vidro no peito, de luz fraca, e evita olhar para o Desbotado de perto. Quando ele avança, ela aperta o bolso do casaco como quem segura alguma coisa que pode quebrar.",
         "O Desbotado da ponte avança sobre a vila. Pode ser enfrentado, segurado na luz da lanterna de Clara, ou levado de volta ao bosque por quem souber chamá-lo pelo nome que tinha.",
         "Depois da luta, uma criatura pequena de tinta branca, o Tinteiro, aparece no parapeito e oferece ao protagonista um desejo, qualquer um, em troca de virar Lanterna. O protagonista decide o destino da oferta do Tinteiro: aceitar o desejo, recusar a oferta, ou pedir o desejo para salvar a luz de Clara.",
     ),
@@ -142,13 +141,12 @@ ATO_2 = MissionScript(
     title=f"{_TITULO} · Ato 2: O bosque desbotado",
     place="Bosque Desbotado, na Aquarela",
     objective=(
-        "O fio de tinta leva ao Bosque Desbotado, onde uma menina criada pelas raposas defende as árvores da Vila. "
-        "Descubra quem é a Garça Grande para a menina e decida o destino do Bosque Desbotado."
+        "No Bosque Desbotado, uma menina criada pelas raposas ataca quem vem da Vila. Chegue perto dela sem ferir as raposas e pergunte quem é a Garça Grande. A Vila quer lenha; o bosque ainda respira."
     ),
     beats=(
         "O Bosque Desbotado é uma floresta antiga da Aquarela em que as árvores perderam quase toda a cor: troncos cinza, folhas brancas, musgo da cor de papel. Aqui e ali, uma flor ainda vermelha.",
-        "Raposas de nanquim, pretas como tinta fresca, seguem o protagonista entre as árvores sem fazer barulho. No fundo do bosque, às vezes, passa uma garça enorme de penas coloridas.",
-        "Lina Nanquim, uma menina de rosto pintado de preto que vive com as raposas, ataca quem vem da Vila e fala da Garça Grande como de alguém da família (NPC com segredo).",
+        "Raposas de nanquim, pretas como tinta fresca, seguem você entre as árvores sem fazer barulho. No fundo do bosque, às vezes, passa uma garça enorme de penas coloridas.",
+        "Lina Nanquim, uma menina de rosto pintado de preto que vive com as raposas, ataca quem vem da Vila e fala da Garça Grande como de alguém da família. Quando fala dela, fecha a mão sobre alguma coisa pendurada no pescoço, por baixo da roupa.",
         "A maior das raposas, a Raposa de Nanquim Grande, defende a menina e o bosque. Pode ser enfrentada, acalmada por Lina, ou distraída com tinta fresca, que as raposas bebem.",
         "O protagonista decide o destino do Bosque Desbotado: defender o bosque contra a Vila, negociar uma trégua entre o bosque e a Vila, ou deixar a Vila cortar a parte do bosque que já está morta.",
     ),
@@ -237,13 +235,12 @@ ATO_3 = MissionScript(
     title=f"{_TITULO} · Ato 3: A moenda",
     place="Moenda do Pigmento, na Aquarela",
     objective=(
-        "Na Moenda do Pigmento, Dona Ocre mói o bosque dia e noite, e no fundo da moenda há uma ala que ninguém visita. "
-        "Descubra para que Ocre usa o pigmento do bosque e decida o destino da moenda."
+        "As rodas da Moenda do Pigmento moem o bosque dia e noite, e Dona Ocre não pede desculpas por isso. Toda noite ela desce sozinha a uma ala fechada, com um balde de pigmento. Siga o balde."
     ),
     beats=(
         "A Moenda do Pigmento é a maior construção da Vila: rodas de pedra que moem troncos do bosque e soltam pó de todas as cores. Os trabalhadores saem com a pele tingida até o cotovelo.",
-        "Dona Ocre Moenda, a senhora da Vila, recebe o protagonista no alto da moenda. É firme e cansada, e não pede desculpas por moer o bosque.",
-        "No fundo da moenda, Ocre mantém uma ala fechada onde entra sozinha, toda noite, com um balde de pigmento fresco (NPC com segredo).",
+        "Dona Ocre Moenda, a senhora da Vila, recebe você no alto da moenda. É firme e cansada, e não pede desculpas por moer o bosque.",
+        "No fundo da moenda, Ocre mantém uma ala fechada onde entra sozinha, toda noite, com um balde de pigmento fresco. Ela não tira as luvas nem para comer, nem no calor das rodas.",
         "Quando alguém força a ala fechada, a Guarda da Moenda, um autômato de rodas de pedra e braços de pilão, desce para barrar. Pode ser enfrentada, parada no freio das rodas, ou mandada de volta pela palavra de Ocre.",
         "O protagonista decide o destino da moenda: parar a moenda de vez, deixar a moenda moer só madeira morta, ou ajudar Ocre a caçar a Garça Grande pela cor que cura.",
     ),
@@ -328,13 +325,12 @@ ATO_4 = MissionScript(
     title=f"{_TITULO} · Ato 4: A luz de Clara",
     place="Arquivo das Lanternas, na Aquarela",
     objective=(
-        "A luz de Clara acabou, e o que sobrou dela anda pelo Arquivo das Lanternas. Descubra para onde vai a cor das "
-        "Lanternas que apagam e decida o destino de Clara."
+        "A luz de Clara acabou, e o que se levantou no lugar dela anda pelo Arquivo das Lanternas, esvaziando vidro por vidro. O velho arquivista anota cada um que apaga. Faça-o dizer para onde vai a cor."
     ),
     beats=(
         "O Arquivo das Lanternas é uma torre de prateleiras na Aquarela onde cada Lanterna tem um vidro com o nome e o desejo dela. Muitos vidros estão vazios.",
-        "Na noite em que o protagonista chega, a lanterna de Clara apaga. O que se levanta no lugar dela é a Clara Desbotada: o corpo de Clara, sem cor nenhuma, de lanterna escura no peito.",
-        "O arquivista das Lanternas, um velho de óculos tingidos, anota num livro grosso cada vidro que esvazia e sabe para onde a cor vai (NPC com segredo).",
+        "Na noite em que você chega, a lanterna de Clara apaga. O que se levanta no lugar dela é a Clara Desbotada: o corpo de Clara, sem cor nenhuma, de lanterna escura no peito.",
+        "O arquivista das Lanternas, um velho de óculos tingidos, anota num livro grosso cada vidro que esvazia e sabe para onde a cor vai. Quando alguém chega perto do livro, ele cobre a última página com a mão aberta.",
         "A Clara Desbotada anda entre as prateleiras arrancando a cor dos vidros. Pode ser enfrentada, segurada na luz de outra lanterna, ou chamada pelo desejo que ela fez pela irmã.",
         "O protagonista decide o destino de Clara: devolver a cor de Clara com um desejo, apagar de vez a lanterna dela para ela descansar, ou guardar Clara presa no arquivo até achar uma cura.",
     ),
@@ -419,14 +415,13 @@ ATO_5 = MissionScript(
     title=f"{_TITULO} · Ato 5: A Garça Grande",
     place="Lago da Garça, no fundo do Bosque Desbotado, na Aquarela",
     objective=(
-        "No Lago da Garça, os caçadores de Ocre cercam a Garça Grande, e a Garça já não reconhece ninguém. Descubra o "
-        "que acontece se a Garça morrer e decida o destino da Garça Grande."
+        "No Lago da Garça, os caçadores de Ocre fecham o cerco, e a Garça Grande, ferida, ataca quem chega. Chegue a ela antes das lanças. A cabeça dela cura uma geração de doentes e mata o bosque inteiro."
     ),
     beats=(
         "O Lago da Garça é o último lugar colorido do Bosque Desbotado: água verde, juncos amarelos, flores de todas as cores. No meio, de pé numa pedra, a Garça Grande, do tamanho de uma casa, com penas que mudam de cor.",
         "Os caçadores da Vila cercam o lago com redes e lanças. Eles querem a cabeça da Garça: a cor de um espírito, de uma vez, cura os doentes por uma geração.",
-        "Uma caçadora velha da Vila, de cicatriz de pena no rosto, comanda o cerco e já esteve neste lago antes, há muito tempo (NPC com segredo).",
-        "A Garça Grande, ferida e assustada, ataca todos, os caçadores e o protagonista. Pode ser enfrentada, acalmada por Lina chamando o nome de gente dela, ou cansada até pousar.",
+        "Uma caçadora velha da Vila, de cicatriz de pena no rosto, comanda o cerco e já esteve neste lago antes, há muito tempo. Quando a Garça grita, a mão dela vai à bolsa do cinto e fica lá.",
+        "A Garça Grande, ferida e assustada, ataca todos, os caçadores e você. Pode ser enfrentada, acalmada por Lina chamando o nome de gente dela, ou cansada até pousar.",
         "O protagonista decide o destino da Garça Grande: proteger a Garça dos caçadores, deixar Ocre levar a cor da Garça para os doentes, ou entregar a Garça a Lina para ela tentar trazer a mãe de volta.",
     ),
     span="cerca de 12 a 14 turnos",
@@ -513,13 +508,12 @@ ATO_6 = MissionScript(
     title=f"{_TITULO} · Ato 6: O último desejo",
     place="Fundo do Poço de Tinta, na Aquarela",
     objective=(
-        "No fundo do Poço de Tinta, o Tinteiro repinta a Aquarela com a cor das Lanternas, e oferece a você "
-        "um último desejo. Enfrente ou convença o Tinteiro e decida o destino do pacto das Lanternas."
+        "No fundo do Poço de Tinta, o Tinteiro explica sem mentir por que a Aquarela precisa das Lanternas e oferece a você um último desejo. Ouça a conta inteira antes de responder: ele nunca errou uma."
     ),
     beats=(
         "O fundo do Poço de Tinta é uma caverna redonda cheia de tinta de todas as cores, que sobe pelas paredes em fios e sai pelo alto para repintar o mundo. No meio, numa ilha de papel, está o Tinteiro: pequeno, branco, educado.",
         "O Tinteiro explica tudo, sem mentir: a Aquarela desbota sozinha; a cor das Lanternas a repinta; sem elas, o mundo some em um ano. Ele não sente prazer nisso. Só faz a conta.",
-        "Quem veio junto até o fundo espera o que o protagonista vai fazer. Se Lina e Ocre estiverem ali, as duas se olham como quem também tem uma conta a fazer.",
+        "Quem veio junto até o fundo espera para ver o que você vai fazer. Se Lina e Ocre estiverem ali, as duas se olham como quem também tem uma conta a fazer.",
         "O Tinteiro, quando ameaçado, se espalha pela tinta da caverna inteira e ataca de todos os lados. Pode ser enfrentado, convencido de que existe outra conta, ou distraído pela cor de uma lanterna oferecida.",
         "O protagonista decide o destino do pacto das Lanternas: quebrar o pacto e libertar as Lanternas, fazer um último desejo que reescreve as regras do pacto, ou tomar o lugar do Tinteiro no fundo do Poço.",
     ),
