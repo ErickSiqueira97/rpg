@@ -321,6 +321,60 @@ const excecoesUx = [
   },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// Exceções registradas do static/rankings.css (F3 rankings: frentes de espaço/medidas e de cor).
+// Lista completa, contagens, seletores e motivos: scripts/anti-ia/excecoes-rankings.md (§ R1–R8).
+// Mesmo molde da gravura: VALOR NOMEADO por propriedade, só neste arquivo.
+// ---------------------------------------------------------------------------------------------
+const excecoesRankings = [
+  // § R1 fio de desenho: abaixo do menor passo (--espaco-minimo 4px), subir muda 2,4px+ e engorda o
+  // chip da liga na linha da lista. Fio entre emblema/letra e borda do chip e do selo da opção, e o
+  // vão de 2px entre os escudos desenhados.
+  {
+    padding: ["0.1rem", "0.05rem"],
+    gap: ["2px"],
+  },
+  // § R2 1,25rem de componente (vão entre fileiras do layout de computador): fica entre
+  // --espaco-amplo e --espaco-largo, 4px pra qualquer lado. Com dono até a mesa decidir (como o § B3).
+  {
+    gap: ["1.25rem"],
+  },
+  // § R3 reserva de layout: o espaço guardado sob o banner do perfil pro avatar que pendura nele.
+  // A medida é a do avatar (4,5rem) menos o que fica dentro do banner, não um passo de espaçamento.
+  {
+    "padding-bottom": ["2.4rem"],
+  },
+  // § R4 proporção de layout: a espiada dos cartões vizinhos no carrossel das ligas é % da largura.
+  {
+    "padding-inline": ["7%", "4%"],
+  },
+  // § R5 token composto (Padrão §1: var() dentro de calc()/clamp()): só tokens, vw e área segura.
+  {
+    padding: ["clamp(var(--espaco), 3vw, var(--espaco-largo))"],
+    "padding-inline": ["calc(var(--toque) + var(--espaco-minimo))"],
+    "padding-bottom": ["calc(var(--espaco-grupo) + env(safe-area-inset-bottom))"],
+  },
+  // § R6 círculo (Padrão §1: border-radius 50%): cadeira do Trono, bolinhas V/D, avatar, foto, recorte.
+  {
+    "border-radius": ["50%"],
+  },
+  // § R7 mistura só de tokens (Padrão §1: color-mix() só de var()): o corpo da lasca de Fragmento
+  // (acesa e apagada) e a face do dado da folha de recortes, tingidos sobre o papel do tema.
+  {
+    fill: [
+      "color-mix(in srgb, var(--ouro) 30%, var(--papel))",
+      "color-mix(in srgb, var(--tinta) 8%, var(--papel))",
+      "color-mix(in srgb, var(--sepia) 25%, var(--papel))",
+    ],
+  },
+  // § R8 tinta escura fixa sobre metal fixo: o número da cadeira do Trono (sobre o ouro fixo) e o do
+  // degrau do pódio (sobre o metal da colocação). O fundo não segue tema nem paleta, então a letra
+  // também não: --carmim-tinta inverte no claro e na paleta clássica, e nenhum --fixo-* vale #1b140d.
+  {
+    color: ["#1b140d"],
+  },
+];
+
 // O override troca as opções da regra inteiras e casa o hash de ignoreValues pela entrada exata
 // da lista de propriedades; entradas que se sobrepõem checam a declaração duas vezes. Por isso a
 // lista do override é a mesma cobertura da global expandida em nomes concretos (disjuntos).
@@ -348,6 +402,7 @@ const ignorados = (excecoes) => {
 };
 const ignoradosGravura = ignorados(excecoesGravura);
 const ignoradosUx = ignorados(excecoesUx);
+const ignoradosRankings = ignorados(excecoesRankings);
 
 module.exports = {
   plugins: ["stylelint-declaration-strict-value"],
@@ -365,6 +420,12 @@ module.exports = {
       files: ["**/ux.css"],
       rules: {
         "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosUx)],
+      },
+    },
+    {
+      files: ["**/rankings.css"],
+      rules: {
+        "scale-unlimited/declaration-strict-value": [concretas.map((p) => `/^${p}$/`), opcoes(ignoradosRankings)],
       },
     },
   ],
