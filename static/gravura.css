@@ -1749,7 +1749,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
   .gravura .inventario[data-selecionado="true"] .inv-detalhes:not([data-vazio="true"]) {
     position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; max-height: 62vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
-    box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%); background-color: var(--papel); background-image: var(--grao);
+    box-shadow: 0 -0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 35%, transparent); background-color: var(--papel); background-image: var(--grao);
     animation: inv-folha 220ms ease-out;
   }
   .gravura .inv-grade { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
@@ -1820,7 +1820,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 64vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
-    box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%); background-color: var(--papel); background-image: var(--grao); animation: inv-folha 220ms ease-out;
+    box-shadow: 0 -0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 35%, transparent); background-color: var(--papel); background-image: var(--grao); animation: inv-folha 220ms ease-out;
   }
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe[data-vazio="true"] { display: none; }
   .gravura .loja-runas .inv-grade { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
@@ -1869,7 +1869,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 
 /* Card do herói: retrato, nome, classe, barra de vida e um botão principal. */
 #lobby .card-personagem { cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
-#lobby .card-personagem:hover { transform: translateY(-1px); box-shadow: 0 0.3rem 0.9rem rgb(0 0 0 / 18%); }
+#lobby .card-personagem:hover { transform: translateY(-1px); box-shadow: 0 0.3rem 0.9rem color-mix(in srgb, var(--fixo-breu) 18%, transparent); }
 /* F4e (decisão do Erick, 23/12): o escolhido é marcado por filete carmim duplo, sem halo nem brilho. */
 #lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
 #lobby .card-personagem .ficha-vida { display: grid; gap: var(--espaco-minimo); font-size: var(--fs-sm); }
@@ -1886,7 +1886,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; top: auto; margin: 0;
     padding: var(--espaco-minimo) var(--espaco-minimo) calc(var(--espaco-minimo) + env(safe-area-inset-bottom));
     background-color: var(--papel); background-image: var(--grao);
-    border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
+    border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem color-mix(in srgb, var(--fixo-breu) 22%, transparent);
   }
   #lobby .lobby-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
   #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -2193,7 +2193,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0;
     padding: var(--espaco-grupo) var(--espaco) calc(var(--espaco-grupo) + env(safe-area-inset-bottom));
     background-color: var(--papel); background-image: var(--grao);
-    border-top: 1px solid var(--ouro); box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 25%);
+    border-top: 1px solid var(--ouro); box-shadow: 0 -0.4rem 1.2rem color-mix(in srgb, var(--fixo-breu) 25%, transparent);
   }
   #grupo-acao label, #grupo-acao .acao-dica { display: none; }
   #grupo-acao textarea { height: 4.2rem; }
@@ -2782,7 +2782,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   position: fixed; inset: 1rem 1rem auto auto; z-index: 1000; margin: 0; max-width: min(24rem, calc(100vw - 2rem));
   display: flex; align-items: center; gap: var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco-compacto) var(--espaco-grupo) var(--espaco-amplo);
   border: 1px solid var(--fixo-bronze); border-left: 4px solid var(--fixo-ouro-claro); background: var(--fixo-noite); color: var(--fixo-linho);
-  box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 45%); font: 400 var(--fs-md)/1.4 var(--texto, Georgia, serif);
+  box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--fixo-breu) 45%, transparent); font: 400 var(--fs-md)/1.4 var(--texto, Georgia, serif);
 }
 .aviso-rapido[hidden] { display: none; }
 .aviso-rapido[data-tipo="erro"] { border-left-color: #e07a7f; }
@@ -3236,7 +3236,7 @@ img.arte-ia { overflow: hidden; }
 dialog.tec-folha {
   position: fixed; inset: auto 0 0 0; width: 100%; max-width: 40rem; max-height: 88dvh; margin: 0 auto; padding: 0;
   border: 0; border-top: 1px solid var(--ouro); border-radius: var(--raio); overflow: hidden;
-  background-color: var(--papel); background-image: var(--grao); color: var(--tinta); box-shadow: 0 -0.6rem 2rem rgb(0 0 0 / 35%);
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta); box-shadow: 0 -0.6rem 2rem color-mix(in srgb, var(--fixo-breu) 35%, transparent);
   animation: tec-folha-sobe 220ms ease-out;
 }
 dialog.tec-folha[open] { display: flex; flex-direction: column; }
