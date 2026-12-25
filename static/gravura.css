@@ -1749,7 +1749,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
   .gravura .inventario[data-selecionado="true"] .inv-detalhes:not([data-vazio="true"]) {
     position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; max-height: 62vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
-    box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%); background-color: var(--papel); background-image: var(--grao);
+    box-shadow: 0 -0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 35%, transparent); background-color: var(--papel); background-image: var(--grao);
     animation: inv-folha 220ms ease-out;
   }
   .gravura .inv-grade { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
@@ -1820,7 +1820,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 64vh; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--ouro);
-    box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%); background-color: var(--papel); background-image: var(--grao); animation: inv-folha 220ms ease-out;
+    box-shadow: 0 -0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 35%, transparent); background-color: var(--papel); background-image: var(--grao); animation: inv-folha 220ms ease-out;
   }
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe[data-vazio="true"] { display: none; }
   .gravura .loja-runas .inv-grade { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
@@ -1869,7 +1869,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 
 /* Card do herói: retrato, nome, classe, barra de vida e um botão principal. */
 #lobby .card-personagem { cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
-#lobby .card-personagem:hover { transform: translateY(-1px); box-shadow: 0 0.3rem 0.9rem rgb(0 0 0 / 18%); }
+#lobby .card-personagem:hover { transform: translateY(-1px); box-shadow: 0 0.3rem 0.9rem color-mix(in srgb, var(--fixo-breu) 18%, transparent); }
 /* F4e (decisão do Erick, 23/12): o escolhido é marcado por filete carmim duplo, sem halo nem brilho. */
 #lobby .card-personagem.selecionado { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
 #lobby .card-personagem .ficha-vida { display: grid; gap: var(--espaco-minimo); font-size: var(--fs-sm); }
@@ -1886,7 +1886,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; top: auto; margin: 0;
     padding: var(--espaco-minimo) var(--espaco-minimo) calc(var(--espaco-minimo) + env(safe-area-inset-bottom));
     background-color: var(--papel); background-image: var(--grao);
-    border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
+    border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem color-mix(in srgb, var(--fixo-breu) 22%, transparent);
   }
   #lobby .lobby-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
   #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -2031,11 +2031,11 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
    vitrine escura; espaços em quadros escuros com fio de latão; peças à pena com aguada.
    ===================================================================== */
 .gravura .inventario .inv-palco {
-  background: radial-gradient(ellipse at 50% 30%, #1f1811, #110d09 75%); border: 1px solid #000;
-  box-shadow: inset 0 0 0 1px var(--fixo-couro-claro), inset 0 0 40px rgb(0 0 0 / 60%);
+  background: radial-gradient(ellipse at 50% 30%, #1f1811, #110d09 75%); border: 1px solid var(--fixo-breu);
+  box-shadow: inset 0 0 0 1px var(--fixo-couro-claro), inset 0 0 40px color-mix(in srgb, var(--fixo-breu) 60%, transparent);
 }
 .gravura .inv-centro { padding: var(--espaco-compacto); }
-.gravura .inv-figura { max-width: 22rem; max-height: none; aspect-ratio: 1; background: #e6d4ad; box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem rgb(0 0 0 / 60%); filter: none; }
+.gravura .inv-figura { max-width: 22rem; max-height: none; aspect-ratio: 1; background: #e6d4ad; box-shadow: 0 0 0 1px var(--fixo-breu), 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem color-mix(in srgb, var(--fixo-breu) 60%, transparent); filter: none; }
 .gravura .inv-palco[data-ampliado="true"] .inv-figura { max-width: min(36rem, 90vw); max-height: none; }
 /* peças à pena: tinta sépia, aguada translúcida em multiplicação sobre o papel */
 .gravura .inv-figura .inv-peca { stroke: #4a2e16; stroke-width: 1.1; mix-blend-mode: multiply; }
@@ -2045,13 +2045,13 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 /* espaços: quadro escuro, fio de latão; vazio apagado; cheio com o ícone em latão vivo */
 .gravura .inventario .inv-espaco {
   border: 1px solid var(--fixo-couro-claro); background: linear-gradient(#171209, #0e0a06); color: var(--fixo-ouro-claro);
-  box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000;
+  box-shadow: inset 0 0 0 1px var(--fixo-breu), inset 0 0 12px var(--fixo-breu);
 }
 .gravura .inventario .inv-espaco[data-vazio="true"] { border-style: solid; color: var(--fixo-terra); }
 .gravura .inventario .inv-espaco:not([data-vazio="true"]) { border-color: var(--fixo-bronze); }
 .gravura .inventario .inv-espaco:not([data-vazio="true"]) .inv-icone { color: var(--fixo-ouro-areia); }
 .gravura .inventario .inv-espaco:hover { background: linear-gradient(#1d160c, #120d07); }
-.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: 1px solid var(--fixo-ouro-claro); outline-offset: 2px; box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000; transform: none; }
+.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: 1px solid var(--fixo-ouro-claro); outline-offset: 2px; box-shadow: inset 0 0 0 1px var(--fixo-breu), inset 0 0 12px var(--fixo-breu); transform: none; }
 .gravura .inventario .inv-espaco-rotulo { color: #a8956f; }
 .gravura .inventario .inv-ampliar { border-color: var(--fixo-couro-claro); color: var(--fixo-ouro-claro); background: var(--fixo-breu); }
 .gravura .inventario .inv-previa-aviso { color: var(--fixo-ouro-claro); }
@@ -2144,9 +2144,9 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 
 /* Campanha em grupo (static/grupo.js) */
 .botao-discord { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); border-radius: var(--raio);
-  background: var(--fixo-couro); color: #fff; font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
-.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: #fff; outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+  background: var(--fixo-couro); color: var(--fixo-neve); font: 600 var(--fs-md)/1.2 var(--texto); text-decoration: none; }
+.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: var(--fixo-neve); outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
+.botao-discord:hover, .botao-discord:focus-visible { background: var(--fixo-couro-claro); color: var(--fixo-neve); outline: 2px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
 >>>>>>> caju/migracao-roxos-mesa
 .botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .botao-discord.compacto { min-height: 2.4rem; padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-base); }
@@ -2193,7 +2193,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
     position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0;
     padding: var(--espaco-grupo) var(--espaco) calc(var(--espaco-grupo) + env(safe-area-inset-bottom));
     background-color: var(--papel); background-image: var(--grao);
-    border-top: 1px solid var(--ouro); box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 25%);
+    border-top: 1px solid var(--ouro); box-shadow: 0 -0.4rem 1.2rem color-mix(in srgb, var(--fixo-breu) 25%, transparent);
   }
   #grupo-acao label, #grupo-acao .acao-dica { display: none; }
   #grupo-acao textarea { height: 4.2rem; }
@@ -2222,7 +2222,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .hist-banner:focus-visible { outline: 3px solid var(--ouro, var(--fixo-ouro)); outline-offset: 2px; }
 .hist-faixa { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.1rem; padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo);
   background: linear-gradient(transparent, rgb(20 12 6 / 82%) 45%); color: var(--fixo-marfim); }
-.hist-titulo { font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; text-shadow: 0 1px 3px #000; }
+.hist-titulo { font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; text-shadow: 0 1px 3px var(--fixo-breu); }
 .hist-sub { font: italic var(--fs-base)/1.3 var(--texto); color: #ecdcb8; }
 .hist-seta { position: absolute; top: 0.4rem; right: 0.6rem; width: 2rem; height: 2rem; display: grid; place-items: center;
   border-radius: 50%; background: rgb(20 12 6 / 60%); color: var(--fixo-marfim); font-size: var(--fs-md); }
@@ -2414,11 +2414,11 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .celebracao-selo {
   display: grid; justify-items: center; gap: 0.1rem; padding: var(--espaco) var(--espaco-largo); max-width: calc(100vw - 2rem);
   background: var(--papel); color: var(--tinta); border: 1px solid var(--ouro);
-  box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--ouro), 0 10px 30px rgb(0 0 0 / 30%);
+  box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--ouro), 0 10px 30px color-mix(in srgb, var(--fixo-breu) 30%, transparent);
 }
 .celebracao-selo strong { font: 400 var(--fs-3xl)/1.1 var(--titulo); color: var(--ouro-texto); }
 .celebracao-selo span { font: italic var(--fs-md)/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
-.celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px rgb(0 0 0 / 30%); }
+.celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px color-mix(in srgb, var(--fixo-breu) 30%, transparent); }
 .celebracao-selo[data-tipo="nivel"] strong { color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) {
   /* F4e: a mola fica só na cerimônia (subir de nível e 20 natural); compra e Diamantes assentam sem mola. */
@@ -2587,7 +2587,7 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
   background: color-mix(in srgb, var(--papel) 70%, #fffaf0);
 }
 #auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; box-shadow: none; }
-:root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, #000); }
+:root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, var(--fixo-breu)); }
 
 /* A caixa do termo de conduta não herda a largura/altura dos campos de texto
    (mesma régua da .dia-check): caixinha de 1.25rem ao lado do texto, na mesma linha. */
@@ -2782,7 +2782,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   position: fixed; inset: 1rem 1rem auto auto; z-index: 1000; margin: 0; max-width: min(24rem, calc(100vw - 2rem));
   display: flex; align-items: center; gap: var(--espaco-grupo); padding: var(--espaco-grupo) var(--espaco-compacto) var(--espaco-grupo) var(--espaco-amplo);
   border: 1px solid var(--fixo-bronze); border-left: 4px solid var(--fixo-ouro-claro); background: var(--fixo-noite); color: var(--fixo-linho);
-  box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 45%); font: 400 var(--fs-md)/1.4 var(--texto, Georgia, serif);
+  box-shadow: 0 0.5rem 1.4rem color-mix(in srgb, var(--fixo-breu) 45%, transparent); font: 400 var(--fs-md)/1.4 var(--texto, Georgia, serif);
 }
 .aviso-rapido[hidden] { display: none; }
 .aviso-rapido[data-tipo="erro"] { border-left-color: #e07a7f; }
@@ -2791,7 +2791,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: var(--fixo-pergaminho-escuro); cursor: pointer;
 }
-.aviso-rapido-fechar:hover { background: rgb(255 255 255 / 8%); }
+.aviso-rapido-fechar:hover { background: color-mix(in srgb, var(--fixo-neve) 8%, transparent); }
 .aviso-rapido-fechar:focus-visible { outline: 3px solid var(--fixo-ouro-claro); outline-offset: 0; }
 .aviso-rapido-fechar svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* Novato, rodada 4: botão de ação no aviso ("Voltar à missão"), alvo de 44 px. */
@@ -2801,7 +2801,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 }
 .aviso-rapido-acao[hidden] { display: none; }
 .inv-aviso-usar { margin: 0; flex-basis: 100%; font-style: italic; color: var(--sepia, var(--fixo-sepia)); }
-.aviso-rapido-acao:hover { background: rgb(255 255 255 / 8%); }
+.aviso-rapido-acao:hover { background: color-mix(in srgb, var(--fixo-neve) 8%, transparent); }
 .aviso-rapido-acao:focus-visible { outline: 3px solid var(--fixo-ouro-claro); outline-offset: 0; }
 .aviso-rapido-entra { animation: aviso-entra 200ms ease-out; }
 @keyframes aviso-entra { from { opacity: 0; transform: translateY(-0.5rem); } to { opacity: 1; transform: none; } }
@@ -2920,7 +2920,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="lendario"], .gravura .inventario .inv-espaco[data-estado="ocupado"][data-raridade="mitico"] { border-width: 2px; }
 /* F4e: o espaço escolhido fica com o filete de 2 px, sem o halo borrado. A cor segue o latão da prancha (fixa nos dois temas):
    o --carmim do tema claro dá ~2:1 sobre o fundo quase preto do inventário, abaixo dos 3:1 de um indicador (WCAG 1.4.11). */
-.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), inset 0 0 12px #000; }
+.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: none; box-shadow: 0 0 0 2px var(--fixo-ouro-palido), inset 0 0 12px var(--fixo-breu); }
 .gravura .inventario .inv-espaco[data-estado="bloqueado"] { opacity: 0.55; border-style: solid; }
 .gravura .inventario .inv-espaco:focus-visible { outline: 2px solid #f0d28a; outline-offset: 2px; }
 /* arrastar da mochila: espaço compatível marcado; em cima dele, aceso */
@@ -2942,7 +2942,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 /* ícone discreto das peças sem desenho vestido (mãos, acessório, distância) sobre o corpo */
 .gravura .inv-boneco-icone {
   position: absolute; width: 10%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden;
-  background: var(--icone-papel); box-shadow: 0 0 0 1px var(--fixo-bronze), 0 1px 3px rgb(0 0 0 / 35%); opacity: 0.92; pointer-events: none;
+  background: var(--icone-papel); box-shadow: 0 0 0 1px var(--fixo-bronze), 0 1px 3px color-mix(in srgb, var(--fixo-breu) 35%, transparent); opacity: 0.92; pointer-events: none;
 }
 .gravura .inv-boneco-icone > img, .gravura .inv-boneco-icone > svg { width: 100%; height: 100%; display: block; object-fit: cover; color: var(--icone-tinta); }
 .gravura .inv-boneco-icone.inv-previa { opacity: 0.55; }
@@ -2962,7 +2962,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-dica-item {
   position: absolute; left: 50%; bottom: calc(100% + 0.35rem); transform: translateX(-50%); z-index: 6; display: none;
   width: max-content; max-width: min(16rem, 80vw); padding: var(--espaco-grupo) var(--espaco-grupo); gap: var(--espaco-minimo); pointer-events: none;
-  background: #1a130b; color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 45%);
+  background: #1a130b; color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); box-shadow: 0 0.3rem 0.8rem color-mix(in srgb, var(--fixo-breu) 45%, transparent);
   font: 400 var(--fs-sm)/1.3 var(--texto); text-align: left;
 }
 .gravura .inv-dica-item strong { font-weight: 600; }
@@ -2986,7 +2986,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-vitrine {
   width: 100%; max-width: 18rem; padding: var(--espaco-grupo); box-sizing: border-box;
   background: radial-gradient(ellipse at 50% 42%, var(--fixo-osso), var(--fixo-pergaminho) 58%, #d8c69c);
-  box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem rgb(0 0 0 / 60%);
+  box-shadow: 0 0 0 1px var(--fixo-breu), 0 0 0 2px var(--fixo-bronze), 0 0.8rem 1.6rem color-mix(in srgb, var(--fixo-breu) 60%, transparent);
 }
 /* papel liso enquanto as camadas carregam; a caixa já tem a proporção certa (aspect-ratio inline) */
 .gravura .inv-boneco { position: relative; width: 100%; height: auto; color: var(--fixo-tinta); contain: layout paint; }
@@ -3105,9 +3105,9 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-hub .tec-carta {
   --tec-cor: var(--filete);
   display: grid; align-content: start; gap: var(--espaco-compacto); width: 100%; min-width: 0; min-height: 9.5rem; margin: 0; padding: var(--espaco-grupo) var(--espaco-grupo) var(--espaco); overflow: hidden;
-  text-align: left; letter-spacing: 0; text-transform: none; background: color-mix(in srgb, #fff 18%, var(--papel));
+  text-align: left; letter-spacing: 0; text-transform: none; background: color-mix(in srgb, var(--fixo-neve) 18%, var(--papel));
   border: 1px solid color-mix(in srgb, var(--tec-cor) 70%, var(--tinta));
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 4px color-mix(in srgb, var(--tec-cor) 45%, transparent), 0 1px 2px color-mix(in srgb, var(--fixo-tinta) 18%, transparent);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fixo-neve) 18%, var(--papel)), inset 0 0 0 4px color-mix(in srgb, var(--tec-cor) 45%, transparent), 0 1px 2px color-mix(in srgb, var(--fixo-tinta) 18%, transparent);
 }
 .gravura [data-raridade="comum"] { --tec-cor: var(--fixo-terra); }
 .gravura [data-raridade="incomum"] { --tec-cor: var(--fixo-canela); }
@@ -3132,8 +3132,8 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-hub .tec-mao-carta, .gravura .tec-hub .tec-vaga-livre { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--espaco-minimo); width: 100%; margin: 0; padding: var(--espaco) var(--espaco-minimo) var(--espaco-grupo); text-align: center; letter-spacing: 0; text-transform: none; }
 .gravura .tec-hub .tec-mao-carta {
   --tec-cor: var(--filete);
-  background: color-mix(in srgb, #fff 18%, var(--papel)); border: 1px solid color-mix(in srgb, var(--tec-cor) 75%, var(--tinta));
-  box-shadow: inset 0 0 0 4px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 5px color-mix(in srgb, var(--tec-cor) 70%, transparent), 0 6px 14px color-mix(in srgb, var(--fixo-tinta) 24%, transparent);
+  background: color-mix(in srgb, var(--fixo-neve) 18%, var(--papel)); border: 1px solid color-mix(in srgb, var(--tec-cor) 75%, var(--tinta));
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--fixo-neve) 18%, var(--papel)), inset 0 0 0 5px color-mix(in srgb, var(--tec-cor) 70%, transparent), 0 6px 14px color-mix(in srgb, var(--fixo-tinta) 24%, transparent);
 }
 .gravura .tec-vaga:nth-child(odd) .tec-mao-carta { transform: rotate(-1.5deg); }
 .gravura .tec-vaga:nth-child(even) .tec-mao-carta { transform: rotate(1.2deg); }
@@ -3150,7 +3150,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-vaga-mais .tec-ico { fill: none; stroke: currentColor; stroke-width: 1.6; }
 
 /* Trilha em constelação: rola de lado no celular; o último nó cortado indica isso. */
-.gravura .tec-trilha { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent); background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, #fff 30%, var(--papel)) 0, color-mix(in srgb, var(--filete) 14%, var(--papel)) 100%); scrollbar-width: thin; }
+.gravura .tec-trilha { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent); background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--fixo-neve) 30%, var(--papel)) 0, color-mix(in srgb, var(--filete) 14%, var(--papel)) 100%); scrollbar-width: thin; }
 .gravura .tec-trilha:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .gravura .tec-trilha-palco { position: relative; }
 .gravura .tec-trilha-marca { position: absolute; right: 0.5rem; top: -0.6rem; width: 9rem; height: 9rem; opacity: 0.13; pointer-events: none; }
@@ -3176,13 +3176,13 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-arquetipo-lista li[data-feito="true"] .tec-ico { fill: none; stroke: currentColor; stroke-width: 2.6; }
 
 /* Busca e filtros. */
-.gravura .tec-busca { display: flex; align-items: center; gap: var(--espaco-grupo); min-height: var(--toque); margin: 0; padding: 0 var(--espaco); border: 1px solid var(--filete); background: color-mix(in srgb, #fff 18%, var(--papel)); text-transform: none; letter-spacing: 0; }
+.gravura .tec-busca { display: flex; align-items: center; gap: var(--espaco-grupo); min-height: var(--toque); margin: 0; padding: 0 var(--espaco); border: 1px solid var(--filete); background: color-mix(in srgb, var(--fixo-neve) 18%, var(--papel)); text-transform: none; letter-spacing: 0; }
 .gravura .tec-busca .tec-ico { width: 1rem; height: 1rem; fill: none; stroke: var(--tinta-suave); stroke-width: 1.8; }
 .gravura .tec-hub .tec-busca input.tec-busca-campo { flex: 1; width: auto; min-width: 0; min-height: var(--toque); margin: 0; padding: 0; border: 0; background: transparent; font: 400 var(--fs-md)/1.2 var(--texto); color: var(--tinta); }
 .gravura .tec-hub .tec-busca input.tec-busca-campo:focus, .gravura .tec-hub .tec-busca input.tec-busca-campo:focus-visible { outline: none; border: 0; margin: 0; box-shadow: none; }
 .gravura .tec-busca:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
 .gravura .tec-filtros { display: flex; gap: var(--espaco-compacto); overflow-x: auto; padding: var(--espaco-minimo) 0.1rem var(--espaco-minimo); scrollbar-width: none; margin-top: var(--espaco-grupo); }
-.gravura .tec-hub .tec-filtro { display: inline-flex; align-items: center; gap: var(--espaco-minimo); min-height: var(--toque); margin: 0; padding: 0 var(--espaco); border-color: var(--filete); background: color-mix(in srgb, #fff 18%, var(--papel)); font: 500 var(--fs-base)/1 var(--texto); letter-spacing: 0; white-space: nowrap; flex: none; }
+.gravura .tec-hub .tec-filtro { display: inline-flex; align-items: center; gap: var(--espaco-minimo); min-height: var(--toque); margin: 0; padding: 0 var(--espaco); border-color: var(--filete); background: color-mix(in srgb, var(--fixo-neve) 18%, var(--papel)); font: 500 var(--fs-base)/1 var(--texto); letter-spacing: 0; white-space: nowrap; flex: none; }
 .gravura .tec-hub .tec-filtro[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
 .gravura .tec-filtro .inv-naipe { position: static; width: 0.9rem; height: 0.9rem; padding: 0; border: 0; background: none; fill: currentColor; }
 .gravura .tec-filtro-n { font-size: var(--fs-xs); opacity: 0.7; }
@@ -3227,7 +3227,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-det-acoes:has(.tec-botao[hidden]) { grid-template-columns: 1fr; }
 .gravura .tec-hub .tec-botao, .gravura .tec-folha .tec-botao { min-height: var(--toque); margin: 0; padding: var(--espaco-compacto) var(--espaco); font: 400 var(--fs-md)/1.1 var(--titulo); letter-spacing: 0.06em; box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--tinta); }
 .gravura .tec-botao-primario { background: var(--carmim); color: var(--fixo-creme); border-color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px color-mix(in srgb, var(--fixo-creme) 55%, transparent) !important; }
-.gravura .tec-botao-primario:hover { background: color-mix(in srgb, var(--carmim) 88%, #000); }
+.gravura .tec-botao-primario:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--fixo-breu)); }
 .gravura .tec-botao:disabled { box-shadow: none !important; border: 1px dashed var(--filete); background: transparent; color: var(--tinta-suave); opacity: 0.8; }
 .gravura .tec-det-dica { font: italic var(--fs-sm)/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
 .gravura .tec-detalhe .tecnica-voto { display: flex; align-items: center; gap: var(--espaco-grupo); min-height: var(--toque); margin: 0; text-transform: none; letter-spacing: 0; font: 400 var(--fs-md)/1.2 var(--texto); }
@@ -3236,7 +3236,7 @@ img.arte-ia { overflow: hidden; }
 dialog.tec-folha {
   position: fixed; inset: auto 0 0 0; width: 100%; max-width: 40rem; max-height: 88dvh; margin: 0 auto; padding: 0;
   border: 0; border-top: 1px solid var(--ouro); border-radius: var(--raio); overflow: hidden;
-  background-color: var(--papel); background-image: var(--grao); color: var(--tinta); box-shadow: 0 -0.6rem 2rem rgb(0 0 0 / 35%);
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta); box-shadow: 0 -0.6rem 2rem color-mix(in srgb, var(--fixo-breu) 35%, transparent);
   animation: tec-folha-sobe 220ms ease-out;
 }
 dialog.tec-folha[open] { display: flex; flex-direction: column; }
@@ -3251,7 +3251,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 /* Mestres e poderes. */
 .gravura .tec-mestres-lista, .gravura .tec-aulas, .gravura .tec-poder-lista, .gravura .tec-chamado { margin: 0; padding: 0; list-style: none; }
 .gravura .tec-mestres-lista { display: grid; gap: var(--espaco); }
-.gravura .tec-mestre { padding: var(--espaco) var(--espaco); border: 1px solid var(--filete); background: color-mix(in srgb, #fff 14%, var(--papel)); }
+.gravura .tec-mestre { padding: var(--espaco) var(--espaco); border: 1px solid var(--filete); background: color-mix(in srgb, var(--fixo-neve) 14%, var(--papel)); }
 .gravura .tec-mestre-topo { display: flex; gap: var(--espaco); align-items: flex-start; }
 .gravura .tec-retrato { flex: none; width: 4rem; height: 4.6rem; overflow: hidden; border: 1px solid var(--tinta); border-radius: 50% 50% 4px 4px / 38% 38% 4px 4px; background: var(--fixo-pergaminho); box-shadow: inset 0 0 0 2px var(--papel), 0 2px 5px color-mix(in srgb, var(--fixo-tinta) 25%, transparent); }
 .gravura .tec-retrato img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
@@ -3309,7 +3309,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .tec-hub [data-na-aba] { display: revert !important; }
   .gravura .tec-hub .tec-mao, .gravura .tec-hub .tec-grade-sec, .gravura .tec-hub .tec-mestres, .gravura .tec-hub .tec-poderes, .gravura .tec-hub .tec-arquetipo, .gravura .tec-hub .tec-trilha-sec { display: grid !important; align-content: start; }
   .gravura .tec-colunas { grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) minmax(18rem, 21rem); align-items: start; gap: calc(var(--espaco-amplo) + var(--espaco-minimo)); }
-  .gravura .tec-col-detalhe { display: block; position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; padding: var(--espaco-amplo) var(--espaco-amplo); border: 1px solid var(--ouro); background: color-mix(in srgb, #fff 16%, var(--papel)); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px color-mix(in srgb, var(--ouro) 45%, transparent); }
+  .gravura .tec-col-detalhe { display: block; position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; padding: var(--espaco-amplo) var(--espaco-amplo); border: 1px solid var(--ouro); background: color-mix(in srgb, var(--fixo-neve) 16%, var(--papel)); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px color-mix(in srgb, var(--ouro) 45%, transparent); }
   .gravura .tec-hub .tec-det-cab { margin-bottom: var(--espaco-amplo); }
   .gravura .tec-grade { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
   .gravura .tec-mao-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3592,13 +3592,13 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   pointer-events: auto;
   display: inline-flex; align-items: center; gap: var(--espaco-grupo);
   box-sizing: border-box; min-height: var(--toque-fino); padding: var(--espaco-grupo) var(--espaco-amplo) var(--espaco-grupo) var(--espaco); border-radius: var(--raio);
-  background: var(--fixo-verde); color: #fff; border: 1px solid var(--fixo-verde);
-  box-shadow: inset 0 0 0 2px var(--fixo-verde), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35);
+  background: var(--fixo-verde); color: var(--fixo-neve); border: 1px solid var(--fixo-verde);
+  box-shadow: inset 0 0 0 2px var(--fixo-verde), inset 0 0 0 3px color-mix(in srgb, var(--fixo-neve) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--fixo-breu) 35%, transparent);
   font: 400 var(--fs-lg)/1 var(--titulo); letter-spacing: 0.06em; text-decoration: none;
 }
 #auth .auth-grupo-flutuante:hover { background: var(--fixo-verde-escuro); }
 /* Discord: couro da paleta (24/12, sem o azul-violeta da marca), texto e ícone brancos a 15,8:1. */
-#auth .auth-grupo-discord { background: var(--fixo-couro); border-color: var(--fixo-couro); box-shadow: inset 0 0 0 2px var(--fixo-couro), inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35); }
+#auth .auth-grupo-discord { background: var(--fixo-couro); border-color: var(--fixo-couro); box-shadow: inset 0 0 0 2px var(--fixo-couro), inset 0 0 0 3px color-mix(in srgb, var(--fixo-neve) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--fixo-breu) 35%, transparent); }
 #auth .auth-grupo-discord:hover { background: var(--fixo-breu); }
 #auth .auth-grupo-flutuante:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
 #auth .auth-grupo-icone { flex: none; width: 1.6rem; height: 1.6rem; }
