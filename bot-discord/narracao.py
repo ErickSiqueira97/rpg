@@ -9,6 +9,12 @@ a voz ligada que deixava cada frase pronta no cache do servidor; com o jogo muta
 primeira síntese fria (que passou de 60 s em produção) e pulava a frase em silêncio ao estourar o tempo.
 Agora erro passageiro (tempo, 5xx, voz baixando) espera e tenta de novo, e o ``!narrar`` aquece a voz com
 uma frase de chegada antes da primeira narração.
+
+Latência (25/12, relato do Erick: ~10 s na 1ª narração, ~5 s nas outras): o aquecimento não segura mais o
+acompanhamento da mesa (a 1ª narração é lida e sintetizada enquanto a frase de chegada sintetiza, e só entra
+na fila depois dela); as frases de uma narração sintetizam até ``PARALELAS`` por vez (o teto do servidor) e
+entram na fila na ordem, cada uma assim que fica pronta; e depois de uma passada que trouxe narração a mesa é
+consultada de novo na hora — o intervalo só vale para a mesa quieta.
 """
 
 from __future__ import annotations
@@ -16,17 +22,20 @@ from __future__ import annotations
 import asyncio
 import logging
 import tempfile
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from pathlib import Path
 from typing import Protocol
 
-from frases import frases_para_falar
+from frases import frases_para_falar, partir_inicio
 
 log = logging.getLogger("bot-narrador")
 
 FRASE_DE_CHEGADA = "O narrador chegou à mesa."
 TENTATIVAS = 3
 ESPERAS = (3.0, 8.0)  # entre a 1ª e a 2ª tentativa, e entre a 2ª e a 3ª
+# Sínteses do bot ao mesmo tempo: o servidor faz no máximo 2 com o Kokoro (RPG_VOZ_SIMULTANEAS, app/voz_servidor.py);
+# acima disso o pedido só espera lá dentro, na fila do servidor, e ainda gasta o tempo-limite da voz.
+PARALELAS = 2
 
 
 class JogoErro(Exception):
@@ -56,13 +65,22 @@ class Narracao:
         self.mesa_id = ""
         self.ultimo_id = 0
         self.fila: asyncio.Queue[str] = asyncio.Queue()
+        self.vagas = asyncio.Semaphore(PARALELAS)  # vale para o aquecimento e para as narrações, juntos
+        # Aberta = a frase de chegada já está na fila (ou não vai entrar): só então a narração enfileira.
+        self.chegada = asyncio.Event()
+        self.chegada.set()
 
-    async def sintetizar(self, frase: str) -> bytes:
+    async def sintetizar(self, frase: str, so_narrando: bool = False) -> bytes:
         """Uma frase → MP3, esperando o tempo da voz fria e tentando de novo no erro passageiro. Desiste na hora
-        se o bot foi calado no meio (``!calar``) ou se o erro não muda sozinho."""
+        se o bot foi calado no meio (``!calar``) ou se o erro não muda sozinho. Ocupa uma das ``PARALELAS`` vagas
+        só durante o pedido (a espera entre tentativas não segura vaga). ``so_narrando``: nem pede a voz se o bot
+        já foi calado quando a vaga abriu (a frase de uma narração que esperava a vez)."""
         for tentativa in range(TENTATIVAS):
             try:
-                return await self.jogo.falar(frase)
+                async with self.vagas:
+                    if (tentativa or so_narrando) and not self.narrando:
+                        raise JogoErro("o narrador foi calado")
+                    return await self.jogo.falar(frase)
             except JogoErro as erro:
                 if not erro.passageiro or tentativa == TENTATIVAS - 1:
                     raise
@@ -83,13 +101,74 @@ class Narracao:
 
     async def aquecer(self) -> str | None:
         """A frase de chegada, já na fila: acorda a voz do servidor antes da primeira narração (a primeira
-        síntese fria é a lenta) e prova na call que quem fala é o bot. None se deu certo; senão, o motivo."""
+        síntese fria é a lenta) e prova na call que quem fala é o bot. None se deu certo; senão, o motivo.
+        Enquanto ela não entra (ou falha), a narração que chegar sintetiza mas espera para entrar na fila."""
+        self.chegada.clear()
         try:
             self._enfileirar(await self.sintetizar(FRASE_DE_CHEGADA))
         except JogoErro as erro:
             log.warning("a voz do jogo não respondeu ao aquecer: %s", erro)
             return str(erro)
+        finally:
+            self.chegada.set()
         return None
+
+    def comecar(self, intervalo: float) -> tuple[asyncio.Task, asyncio.Task]:
+        """O ``!narrar`` depois de conectado e com o cursor no fim da mesa: aquece e acompanha AO MESMO TEMPO.
+        Devolve (aquecimento, acompanhamento); o resultado do aquecimento é o de ``aquecer()``.
+        A porta da chegada fecha aqui, antes de qualquer tarefa rodar: nenhuma narração passa na frente."""
+        self.chegada.clear()
+        return asyncio.create_task(self.aquecer()), asyncio.create_task(self.acompanhar(intervalo))
+
+    async def acompanhar(self, intervalo: float) -> None:
+        """Consulta a mesa enquanto narra. Passada que trouxe narração → consulta de novo na hora (a próxima
+        pode já estar lá); mesa quieta ou consulta com erro → espera ``intervalo``."""
+        while self.narrando:
+            antes = self.ultimo_id
+            try:
+                await self.uma_passada()
+            except JogoErro as erro:
+                log.warning("consulta à mesa falhou: %s", erro)
+            except Exception:  # noqa: BLE001 - a mesa segue; a próxima consulta tenta de novo
+                log.exception("erro inesperado acompanhando a mesa")
+            if self.ultimo_id == antes:  # nada novo (ou erro): a mesa está quieta
+                await self.esperar(intervalo)
+
+    async def _sintetizar_ou_pular(self, mensagem_id, frase: str) -> bytes | None:
+        try:
+            return await self.sintetizar(frase, so_narrando=True)
+        except JogoErro as erro:
+            if not self.narrando:
+                return None
+            log.warning("frase pulada (%s): %s", mensagem_id, erro)
+            return None
+
+    async def _falar_em_ordem(self, itens: Iterable[tuple[int, str | None]]) -> int:
+        """Sintetiza até ``PARALELAS`` frases por vez e enfileira NA ORDEM: cada uma entra assim que ela e as de
+        antes estão prontas, sem esperar as de depois. ``(id, None)`` marca o fim de uma mensagem (avança o cursor).
+        Calado no meio: o que está sintetizando é cancelado e nada mais entra."""
+        tarefas: list[tuple[int, asyncio.Task | None]] = []
+        for mensagem_id, frase in itens:
+            tarefa = None if frase is None else asyncio.create_task(self._sintetizar_ou_pular(mensagem_id, frase))
+            tarefas.append((mensagem_id, tarefa))
+        entraram = 0
+        try:
+            for mensagem_id, tarefa in tarefas:
+                if tarefa is None:
+                    self.ultimo_id = mensagem_id
+                    continue
+                mp3 = await tarefa
+                if not self.narrando:
+                    return entraram
+                if mp3 is None:
+                    continue
+                await self.chegada.wait()
+                entraram += self._enfileirar(mp3)
+        finally:
+            for _, tarefa in tarefas:
+                if tarefa is not None and not tarefa.done():
+                    tarefa.cancel()
+        return entraram
 
     async def uma_passada(self) -> int:
         """Lê as narrações novas da mesa e põe o MP3 de cada frase na fila. Devolve quantas frases entraram.
@@ -97,19 +176,14 @@ class Narracao:
         if not self.narrando:
             return 0
         mensagens, _ = await self.jogo.narracoes_novas(self.mesa_id, self.ultimo_id)
-        entraram = 0
+        if not mensagens:
+            return 0
+        itens: list[tuple[int, str | None]] = []
         for mensagem in mensagens:
-            for frase in frases_para_falar(mensagem["texto"]):
-                if not self.narrando:
-                    return entraram
-                try:
-                    mp3 = await self.sintetizar(frase)
-                except JogoErro as erro:
-                    log.warning("frase pulada (%s): %s", mensagem["id"], erro)
-                    continue
-                entraram += self._enfileirar(mp3)
-            self.ultimo_id = int(mensagem["id"])
-        return entraram
+            mensagem_id = int(mensagem["id"])
+            itens.extend((mensagem_id, frase) for frase in partir_inicio(frases_para_falar(mensagem["texto"])))
+            itens.append((mensagem_id, None))
+        return await self._falar_em_ordem(itens)
 
     def esvaziar(self) -> None:
         """Joga fora o que ainda não tocou (``!calar`` ou troca de mesa)."""
