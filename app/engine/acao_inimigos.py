@@ -467,7 +467,7 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
         current = pe_atual(world)
         _sync_pe(world, sheet, current - cost)
     price = f", -{cost} PE" if cost else ""
-    what = f"+{effect['valor']} de defesa" if effect["tipo"] == "bonus_ca" else "previsto"
+    what = f"+{effect['valor']} de defesa" if effect["tipo"] == "bonus_ca" else "antevê o golpe"
     return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
 
 
