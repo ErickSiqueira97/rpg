@@ -1969,12 +1969,12 @@ body > .barra-superior .hud-turnos { order: 4; }
 body > .barra-superior .avisos { order: 5; }
 body > .barra-superior #status { order: 6; }
 body > .barra-superior .menu-conta .menu-conta-lista { left: 0; right: auto; }
-.menu-conta-plano { margin: 0; padding: 0.35rem 0.9rem 0.45rem; border-bottom: 1px solid var(--filete); font: 400 var(--fs-sm)/1.25 var(--texto); }
+.menu-conta-plano { margin: 0; padding: var(--espaco-compacto) var(--espaco-amplo) var(--espaco-grupo); border-bottom: 1px solid var(--filete); font: 400 var(--fs-sm)/1.25 var(--texto); }
 .menu-conta-plano:empty { display: none; }
-body > .barra-superior .hud-heroi { display: grid; align-content: center; gap: 0.2rem; flex: 0 1 auto; min-width: 0; min-height: var(--toque);
-  margin: 0; padding: 0 0.2rem; border: 0; background: none; box-shadow: none; color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
+body > .barra-superior .hud-heroi { display: grid; align-content: center; gap: var(--espaco-minimo); flex: 0 1 auto; min-width: 0; min-height: var(--toque);
+  margin: 0; padding: 0 var(--espaco-minimo); border: 0; background: none; box-shadow: none; color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
 body > .barra-superior .hud-heroi[hidden] { display: none; }
-.hud-heroi-linha { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; white-space: nowrap; }
+.hud-heroi-linha { display: flex; align-items: baseline; gap: var(--espaco-minimo); min-width: 0; white-space: nowrap; }
 .hud-heroi-nome { min-width: 0; white-space: normal; overflow-wrap: anywhere; font: 400 var(--fs-md)/1.4 var(--titulo); }
 .hud-heroi-nivel { flex: none; font: 600 var(--fs-xs)/1 var(--texto); color: var(--tinta-suave); font-variant-numeric: lining-nums; }
 .hud-xp { display: block; width: 100%; min-width: 4rem; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--tinta) 15%, transparent); overflow: hidden; }
@@ -1992,7 +1992,7 @@ body > .barra-superior .hud-moedas::before { content: none; }
    "o da Loja é mais bonito"). Marcação: <span class="moeda-saldo" data-moeda="diamantes|runas"> com o número em
    .moeda-saldo-valor e, na Loja, o nome em .moeda-saldo-nome. A arte rica (gema facetada e moeda de runa, de
    static/art/moeda-*.svg) vem do ::before, numa pílula de bronze sobre noite. Ajuste de ícone ou tamanho é aqui. */
-.moeda-saldo { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0; padding: 0 1rem 0 0.35rem; border-radius: var(--raio);
+.moeda-saldo { display: inline-flex; align-items: center; gap: var(--espaco-grupo); min-height: 2.75rem; margin: 0; padding: 0 var(--espaco-amplo) 0 var(--espaco-compacto); border-radius: var(--raio);
   border: 1px solid var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu)); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px color-mix(in srgb, var(--fixo-breu) 40%, transparent);
   color: var(--fixo-pergaminho-escuro); font: 400 var(--fs-md)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .moeda-saldo[hidden] { display: none; }
@@ -2002,12 +2002,12 @@ body > .barra-superior .hud-moedas::before { content: none; }
 body > .barra-superior .hud-moedas:hover .moeda-saldo, body > .barra-superior .hud-moedas:focus-visible .moeda-saldo { box-shadow: 0 0 0 2px var(--ouro), inset 0 1px 0 rgb(255 236 190 / 10%); }
 @media (max-width: 32rem) {
   /* Celular: pílula mais baixa e o nome da moeda some da vista (o ícone diz qual é; o leitor de tela continua lendo). */
-  .moeda-saldo { gap: 0.35rem; min-height: 2.25rem; padding-right: 0.7rem; font-size: var(--fs-base); }
+  .moeda-saldo { gap: var(--espaco-compacto); min-height: 2.25rem; padding-right: var(--espaco); font-size: var(--fs-base); }
   .moeda-saldo::before { width: 1.6rem; height: 1.6rem; }
 }
 @media (max-width: 30rem) {
   /* Barra de cima no celular: a mesma pílula, mais justa, para o nome do herói não sumir (Fase 5 dos Rankings). */
-  body > .barra-superior .moeda-saldo { gap: 0.2rem; min-height: 1.875rem; padding: 0 0.45rem 0 0.12rem; font-size: var(--fs-sm); }
+  body > .barra-superior .moeda-saldo { gap: 0.2rem; min-height: 1.875rem; padding: 0 var(--espaco-grupo) 0 0.12rem; font-size: var(--fs-sm); }
   body > .barra-superior .moeda-saldo::before { width: 1.4rem; height: 1.4rem; }
 }
 /* Fora do lobby (missão, duelo, mesa do grupo) o herói e os turnos já estão na própria tela. */
@@ -2015,7 +2015,7 @@ body:not(:has(#lobby:not([hidden]))) > .barra-superior :is(#hud-heroi, #hud-turn
 body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { display: none; }
 @media (max-width: 30rem) {
   body:has(#lobby:not([hidden])) > .barra-superior { gap: 0 var(--espaco-minimo); }
-  .hud-chip { padding: 0 0.4rem; gap: 0.25rem; font-size: var(--fs-sm); font-weight: 600; }
+  .hud-chip { padding: 0 var(--espaco-compacto); gap: var(--espaco-minimo); font-size: var(--fs-sm); font-weight: 600; }
   .hud-heroi-nome { font-size: var(--fs-base); }
   body > .barra-superior .hud-moedas { gap: 0.1rem; }
   .hud-chip { height: 1.875rem; padding: 0 0.15rem; border-color: transparent; background: none; }
@@ -2321,10 +2321,10 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
    ficam com a largura do conteúdo. */
 body > .barra-superior > :is(.menu-conta, .hud-moedas, .hud-turnos, .avisos) { flex: none; min-width: max-content; margin-inline: 0; }
 body > .barra-superior .hud-moedas { margin-left: auto; }
-body > .barra-superior .hud-moedas { gap: 0.3rem; }
+body > .barra-superior .hud-moedas { gap: var(--espaco-minimo); }
 @media (max-width: 30rem) {
-  body > .barra-superior .hud-moedas { gap: 0.2rem; }
-  .hud-chip { padding: 0 0.35rem; gap: 0.2rem; }
+  body > .barra-superior .hud-moedas { gap: var(--espaco-minimo); }
+  .hud-chip { padding: 0 var(--espaco-compacto); gap: var(--espaco-minimo); }
   .hud-icone { width: 1.05rem; height: 1.05rem; }
 }
 /* Tela estreita (até 21rem, 336 px): os turnos do dia saem da barra e ficam só no menu do avatar
@@ -2335,7 +2335,7 @@ body > .barra-superior .hud-moedas { gap: 0.3rem; }
 /* Um HUD só, alinhado, em toda tela de quem entrou (lobby, saguão da Campanha, aventura, duelo): avatar à
    esquerda, herói (só no lobby) e, encostados à direita, moedas, turnos e sino. Um recado (#status) vai para
    uma linha só dele, embaixo, sem empurrar os chips. */
-body:has(#menu-conta:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0 0.4rem; min-height: 3.5rem; }
+body:has(#menu-conta:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0 var(--espaco-compacto); min-height: 3.5rem; }
 /* No celular, o nome e o nível ganham uma linha abaixo dos controles. */
 @media (max-width: 36rem) {
   body:has(#menu-conta:not([hidden])) > .barra-superior:has(.hud-heroi:not([hidden])) { flex-wrap: wrap; }
@@ -2344,8 +2344,8 @@ body:has(#menu-conta:not([hidden])) > .barra-superior { display: flex; flex-wrap
 body:has(#menu-conta:not([hidden])) > .barra-superior > :not(#status) { align-self: center; margin-block: 0; }
 body:has(#menu-conta:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
 body:has(#menu-conta:not([hidden])) > .barra-superior #status:empty { display: none; }
-body:has(#menu-conta:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 0.25rem; }
-@media (max-width: 30rem) { body:has(#menu-conta:not([hidden])) > .barra-superior { gap: 0 0.25rem; } }
+body:has(#menu-conta:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 var(--espaco-minimo); }
+@media (max-width: 30rem) { body:has(#menu-conta:not([hidden])) > .barra-superior { gap: 0 var(--espaco-minimo); } }
 /* O "Aparência" solto (sem largura quando logado) não divide a margem automática com as moedas. */
 body:has(#menu-conta:not([hidden])) > .barra-superior > .aparencia { margin-left: 0; }
 /* Na aventura a barra segue baixa (cada pixel de altura conta para o campo de texto no celular). */
