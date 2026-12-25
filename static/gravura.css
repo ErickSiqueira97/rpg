@@ -3378,6 +3378,8 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   /* As quatro abas do herói cabem numa linha até em 360 px. */
   #lobby #hub > .hub-barra { display: flex; flex-wrap: nowrap; }
   #lobby #hub > .hub-barra :is([role="tab"], .hub-barra-acao) { flex: 1 1 0; min-width: 0; padding-left: var(--espaco-minimo); padding-right: var(--espaco-minimo); text-align: center; }
+  /* Casa do Herói (cartão 120): abaixo de 24rem, Casa e Ficha ficam só no ícone (têm aria-label) e as abas, com a largura. */
+  @media (max-width: 23.99rem) { #lobby #hub > .abas-pilula.hub-barra > .hub-barra-acao.hub-barra-acao { flex: 0 0 var(--toque); } #lobby #hub .hub-barra-acao .aba-rotulo { display: none; } }
   /* Licença SRD das técnicas: no fim da lista, sem disputar a barra. */
   .gravura .tec-srd { position: static; margin: var(--espaco) 0 0; }
   /* Recado do topo ("Kael entrou no registro…") ocupa a linha toda em vez de virar uma coluna estreita. */

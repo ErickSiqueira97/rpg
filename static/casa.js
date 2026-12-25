@@ -40,7 +40,7 @@
     fechar.setAttribute("aria-label", "Fechar a casa");
     fechar.append(el("span", { textContent: "×" }));
     fechar.addEventListener("click", () => dialogo.close());
-    const sobre = atual.visita ? "Visitando a casa de " + (d.dono || d.heroi) : d.heroi + ", no Porto de Véspera";
+    const sobre = atual.visita ? "Visitando a casa de " + d.heroi : d.heroi + ", no Porto de Véspera";
     return el("header", { className: "casa-cabecalho" }, [
       el("div", {}, [
         el("p", { className: "casa-sobre" + (atual.visita ? " casa-visitando" : ""), textContent: sobre }),
@@ -164,11 +164,19 @@
     if (!c.nivel) return [];
     if (c.id === "trofeus" && d.trofeus) return [conteudoTrofeus(d.trofeus)];
     if (c.id === "galeria" && d.galeria) {
-      return [el("p", { className: "casa-quadro", textContent: d.galeria.titulo ? "No quadro: " + d.galeria.titulo : "O quadro espera um título do seu perfil." })];
+      return [el("p", { className: "casa-quadro", textContent: d.galeria.titulo ? "No quadro: " + d.galeria.titulo
+        : (atual.visita ? "O quadro ainda está sem título." : "O quadro espera um título do seu perfil.") })];
     }
     if (c.id === "estandarte" && d.estandarte) return [el("p", { className: "casa-quadro", textContent: "O pano da " + d.estandarte + " na entrada." })];
     if (c.id === "oficina" && d.oficina) return [lista(d.oficina, "Nenhuma arma rara para expor ainda.")];
     return [];
+  }
+
+  // O Jardim abriga bestas desde a 1ª vaga (Casa de Pedra); só cuidar dos canteiros espera o Salão.
+  function descricao(c, jardimAberto) {
+    if (c.liberado) return c.descricao;
+    if (jardimAberto) return c.descricao + " Cuidar dos canteiros abre quando a casa vira " + c.abreEm + ".";
+    return c.descricao + " Abre quando a casa vira " + c.abreEm + ".";
   }
 
   function comodo(c, d) {
@@ -177,7 +185,7 @@
     const jardimAberto = c.id === "jardim" && d.jardim.vagas > 0;
     return el("li", { className: "casa-comodo" + (trancado && !jardimAberto ? " casa-comodo-trancado" : "") }, [
       el("div", { className: "casa-comodo-topo" }, [el("h3", { textContent: c.nome }), niveis(c)]),
-      el("p", { className: "casa-comodo-desc", textContent: trancado ? c.descricao + " Abre quando a casa vira " + c.abreEm + "." : c.descricao }),
+      el("p", { className: "casa-comodo-desc", textContent: descricao(c, jardimAberto) }),
       ...conteudo(c, d),
       acaoComodo(c, d),
     ]);
@@ -198,16 +206,14 @@
   function desenhar(d) {
     atual.dados = d;
     const pos = dialogo.scrollTop;
-    if (!d.temCasa) {
+    if (!atual.visita && !d.temCasa) {
       dialogo.replaceChildren(cabecalho({ heroi: d.heroi, camada: { nome: "Barraco trancado", descricao: d.condicao } }));
       return;
     }
     const comodos = el("ul", { className: "casa-comodos" }, d.comodos.map((c) => comodo(c, d)));
-    dialogo.replaceChildren(
-      cabecalho(d), trilha(d),
-      atual.visita ? null : blocoMelhoria(d),
-      comodos,
-      atual.visita ? null : visitaControle(d));
+    const partes = [cabecalho(d), trilha(d), atual.visita ? null : blocoMelhoria(d), comodos,
+      atual.visita ? null : visitaControle(d)];
+    dialogo.replaceChildren(...partes.filter(Boolean));
     dialogo.scrollTop = pos;
   }
 
@@ -216,6 +222,7 @@
     atual = { id, dados: null, visita };
     const d = await api(visita ? "/api/casa/visita/" + encodeURIComponent(id) : "/api/casa/" + encodeURIComponent(id));
     desenhar(d);
+    dialogo.scrollTop = 0;
     if (!dialogo.open) dialogo.showModal();
   }
 

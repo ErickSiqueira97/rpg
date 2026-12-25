@@ -52,8 +52,13 @@ dialog.casa:not([open]) { display: none; }
 .casa-vazio, .casa-vagas, .casa-quadro { font-size: var(--fs-base); line-height: 1.45; color: var(--sepia); }
 .casa-quadro { color: var(--tinta-suave); font-style: italic; }
 
-.casa-visita { display: flex; gap: var(--espaco-grupo); align-items: flex-start; margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--sepia); }
-.casa-visita input { flex: none; width: var(--espaco-largo); height: var(--espaco-largo); margin: 0; accent-color: var(--carmim); }
+/* O campo da gravura (.gravura input) é linha de escrita a 100%; aqui é uma caixa de marcar, como na Loja. */
+.casa-visita { display: flex; gap: var(--espaco-grupo); align-items: center; min-height: var(--toque); margin: 0; }
+.gravura.casa .casa-visita input[type="checkbox"] {
+  appearance: auto; flex: none; width: var(--espaco-largo); height: var(--espaco-largo); min-height: 0;
+  margin: 0; padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--carmim);
+}
+.gravura.casa .casa-visita label { flex: 1; min-width: 0; margin: 0; font: 400 var(--fs-sm)/1.45 var(--texto); color: var(--sepia); }
 
 @media (min-width: 48rem) {
   .casa-comodos { grid-template-columns: 1fr 1fr; }
