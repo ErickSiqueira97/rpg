@@ -898,7 +898,7 @@ body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 
   }
   dialog.confirmar[open] {
     position: fixed; inset: auto 0 0 0; width: 100vw; max-width: none; max-height: 90dvh; margin: 0; overflow-y: auto;
-    border-width: 1px 0 0; border-radius: var(--raio) var(--raio) 0 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0; border-radius: var(--raio) var(--raio) 0 0; padding: var(--espaco-amplo) var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom));
     animation: ux-folha-sobe 180ms ease-out;
   }
 }
@@ -1725,7 +1725,7 @@ dialog.folha-baixo .folha-baixo-corpo > :first-child { margin-top: 0; }
 dialog.folha-baixo .folha-baixo-corpo > :last-child { margin-bottom: 0; }
 @media (max-width: 40rem) {
   dialog.folha-baixo[open] { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; margin: 0;
-    border-width: 2px 0 0; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom)); animation: folha-sobe 220ms ease-out; }
+    border-width: 2px 0 0; padding: 0 var(--espaco-amplo) calc(var(--espaco-amplo) + env(safe-area-inset-bottom)); animation: folha-sobe 220ms ease-out; }
   dialog.folha-baixo .folha-baixo-alca { display: block; position: sticky; top: 0; z-index: 3; width: 2.5rem; height: 0.3rem; margin: var(--espaco-grupo) auto 0; border-radius: 999px; background: var(--filete); }
   dialog.folha-baixo .folha-baixo-topo {
     margin: 0 -1rem 0.75rem; padding: var(--espaco-grupo) var(--espaco-amplo); align-items: center;
