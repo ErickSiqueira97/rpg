@@ -9,14 +9,15 @@ coexistência do próprio convite com o convite de outra mesa (teste deliberado 
 
 ## Checkpoint (fonte da verdade)
 
-- [x] 1. Leitura do brief, do Padrão Anti-IA e das âncoras; linha de base dos testes de mesa.
-- [x] 2. Servidor: `criar()` grava o anfitrião como `"convidado"` com o herói guardado; `aceitar()` é o
-      único caminho para entrar; `iniciar()` exige o anfitrião aceito; "Agora não" do anfitrião fecha a
-      sala (sem pausa); o próprio convite não vence nem conta no aviso flutuante.
+- [x] 1. Leitura do brief, do Padrão Anti-IA e das âncoras; linha de base dos testes de mesa (283 verdes na base).
+- [x] 2. Servidor: `criar()` grava o anfitrião como `"convidado"` com o herói guardado; `aceitar()` é o único
+      caminho para entrar; `iniciar()` exige o anfitrião aceito; "Agora não" do anfitrião segue 409 (sem pausa);
+      recusar = fechar a sala; o próprio convite não vence nem entra no aviso flutuante e no contador; a sala
+      própria pendente segue contando como a mesa dele (uma cláusula no `_exigir_mesa_unica`, divergência nomeada).
 - [x] 3. Tela: o bloco da sala mostra o próprio convite (herói pré-escolhido, "Entrar com este herói",
-      "Recusar" = fechar a sala); "Começar" espera o anfitrião entrar.
-- [~] 4. Testes (feito: 449 verdes na vizinhança de mesa) e scripts que criavam a sala e já começavam: o anfitrião aceita o próprio convite.
-- [x] 5. Testes novos do desenho.
-- [ ] 6. ruff, catraca, peso da primeira tela, JS.
-- [ ] 7. Prova nas 3 telas.
-- [ ] 8. Relatório `147-convite-sala-resultado.md`.
+      "Recusar" = "Fechar a sala"); "Começar" espera o anfitrião entrar; Aventuras trata a sala própria como dele.
+- [x] 4. Testes (19 arquivos) e scripts (10) que abriam a sala e já começavam: o anfitrião aceita o próprio convite.
+- [x] 5. Testes novos do desenho (`tests/test_convite_propria_sala.py`, 9).
+- [x] 6. ruff e catraca limpos; vizinhança de mesa com 449 verdes; JS com 356/356; peso de 238,80 KB (+80 B).
+- [x] 7. Prova nas 3 telas (fluxo próprio + `checar-saguao-link` + `checar-aventuras`, todos "Tudo certo").
+- [x] 8. Relatório `147-convite-sala-resultado.md`. Pendente fora daqui: cruzar com os critérios do Duet (doc não lido).
