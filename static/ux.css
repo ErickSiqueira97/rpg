@@ -118,7 +118,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* HUD em barras cheias com o número dentro: "Vida 9/9" ocupa a largura do bloco. */
 :is(#jogo, #grupo-mesa) .cena-estado.cena-estado {
-  position: static; flex: none; margin: 0 0 0.4rem; padding: 0.35rem 0; border-bottom: 0;
+  position: static; flex: none; margin: 0 0 var(--espaco-compacto); padding: var(--espaco-compacto) 0; border-bottom: 0;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--espaco-compacto) var(--espaco-grupo); align-items: center;
 }
 :is(#jogo, #grupo-mesa) .hud-medidor { position: relative; min-width: 0; }
@@ -2390,7 +2390,7 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 .carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }
 /* 7. Técnicas no celular: o voltar leva o nome do herói ao lado da seta ("‹ Taro"), nunca uma seta solta. */
 @media (max-width: 40rem) {
-  .gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: 0.3rem; width: auto; margin: 0 0 0 calc(-1 * var(--espaco-grupo)); padding: 0 0.6rem 0 0.25rem; grid-column: 1 / -1; justify-self: start; }
+  .gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: var(--espaco-minimo); width: auto; margin: 0 0 0 calc(-1 * var(--espaco-grupo)); padding: 0 var(--espaco-grupo) 0 var(--espaco-minimo); grid-column: 1 / -1; justify-self: start; }
   .gravura .tec-voltar-nome { font: 400 var(--fs-md)/1.1 var(--titulo); color: var(--tinta); text-align: left; overflow-wrap: break-word; }
 }
 .gravura .tec-voltar-nome:empty { display: none; }
@@ -2626,7 +2626,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
    fluxo (altura 0): não desce nem espreme o texto. Se tomasse altura, o foco no botão rolaria a coluna até o fim
    (colunaAteOFim) e o toque se perdia. O alvo de 44 px vem do ::after. */
 #jogo .bestiario-novidade:not([hidden]) { position: relative; z-index: 1; display: flex; flex: none; justify-content: center; height: 0; padding: 0 var(--espaco-amplo); }
-#jogo .bestiario-aviso { display: flex; gap: var(--espaco-compacto); min-width: 0; height: 1.5rem; margin: -0.3rem 0 0; padding: 0 var(--espaco-grupo); background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
+#jogo .bestiario-aviso { display: flex; gap: var(--espaco-compacto); min-width: 0; height: 1.5rem; margin: calc(-1 * var(--espaco-minimo)) 0 0; padding: 0 var(--espaco-grupo); background: var(--papel); font-size: var(--fs-min); line-height: 1.5rem; white-space: nowrap; }
 #jogo .bestiario-aviso span { overflow: hidden; text-overflow: ellipsis; }
 #jogo .bestiario-aviso button { position: relative; flex: none; min-height: 0; margin: 0; padding: 0; line-height: inherit; letter-spacing: 0; }
 #jogo .bestiario-aviso button::after { content: ""; position: absolute; inset: 0 -0.6rem -1.25rem; }
