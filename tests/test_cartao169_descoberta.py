@@ -23,7 +23,7 @@ def test_resumo_do_menu_da_conta_tem_a_seta_de_menu():
 def test_no_computador_o_menu_abre_em_faixa_que_empurra_as_abas():
     computador = BLOCO[BLOCO.index("@media (min-width: 40.01rem)"):]
     # A barra cresce com o menu aberto (as abas descem) e a lista vira uma faixa presa ao pé da barra, sem caixa.
-    assert "> .barra-superior:has(#menu-conta[open]) { padding-bottom: calc(var(--toque) + var(--espaco-compacto)); }" in computador
+    assert "> .barra-superior:has(#menu-conta[open]) { padding-bottom: var(--toque); }" in computador
     assert "> .barra-superior .menu-conta { position: static; }" in computador
     assert "top: auto; right: 0; bottom: 0; left: 0; display: flex;" in computador
     assert "border: 0; background: transparent; box-shadow: none;" in computador

@@ -3080,7 +3080,7 @@ body > .barra-superior .menu-conta > summary:hover .menu-conta-seta { color: var
 @media (min-width: 40.01rem) {
   body:has(#lobby:not([hidden])) > .barra-superior { position: relative; }
   body:has(#lobby:not([hidden])) > .barra-superior .menu-conta { position: static; }
-  body:has(#lobby:not([hidden])) > .barra-superior:has(#menu-conta[open]) { padding-bottom: calc(var(--toque) + var(--espaco-compacto)); }
+  body:has(#lobby:not([hidden])) > .barra-superior:has(#menu-conta[open]) { padding-bottom: var(--toque); }
   body:has(#lobby:not([hidden])) > .barra-superior .menu-conta .menu-conta-lista {
     top: auto; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: var(--espaco-minimo); min-width: 0; max-width: none;
     height: var(--toque); padding: 0; border: 0; background: transparent; box-shadow: none;
