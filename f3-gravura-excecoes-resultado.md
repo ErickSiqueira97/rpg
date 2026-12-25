@@ -18,6 +18,7 @@
 - [x] Achado 3627 (`.amigo-cartao.amigo-online`, `border-color` color-mix `--ouro`/`--filete`): **resolvido** pelo override
       valor a valor (§ B15, só a string exata, só `border-color`); provado que `--ouro 60%` e `outline-color` com a
       mesma string seguem acusando. Stylelint 16.26.1 e 18.3 → **1** (`.banner-nevoa` 2250, pendência anti-spoiler, intocado).
-- [ ] Parte B documento `scripts/anti-ia/excecoes-gravura.md` (contagens dos grupos fora do stylelint).
+- [x] Parte B documento `scripts/anti-ia/excecoes-gravura.md`: § B1–B15 (240 pedaços com dono + 1 `.banner-nevoa`)
+      e seção G (fora do stylelint), reancorada no fonte e na base; papel pautado e faixa do rank como decididas.
 - [ ] Verificação (stylelint, trava, paleta, peso, focados, ruff, catraca).
 - [ ] Prova visual.
