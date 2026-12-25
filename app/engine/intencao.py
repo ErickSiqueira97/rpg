@@ -211,10 +211,10 @@ def pergunta_alvo_da_cura(nome: str, aliados: list[dict]) -> list[str]:
 
 # Cartão 150: "ataco e fujo" pede duas ações numa rodada; o jogo pergunta qual vale, sem rolar nem cobrar nada.
 def pergunta_ataque_ou_fuga(world: dict, folded: str) -> tuple[list[str], list[dict]] | None:
-    from app.engine.combate_vivo import FUGA_RE
+    from app.engine.combate_vivo import fuga_pedida
 
     vivos = _active_enemies(world)
-    if not vivos or not re.search(FUGA_RE, folded) or not re.search(VIOLENCIA, folded):
+    if not vivos or not fuga_pedida(folded) or not re.search(VIOLENCIA, folded):
         return None
     alvo = next((str(e.get("nome")) for e in vivos if e.get("nome") and _posicoes(str(e["nome"]), folded)),
                 str(vivos[0].get("nome") or "o inimigo"))
@@ -228,10 +228,12 @@ def pergunta_ataque_ou_fuga(world: dict, folded: str) -> tuple[list[str], list[d
 
 
 def fuga_sem_pedido(intent: dict, folded: str) -> dict:
-    """O árbitro disse "fugir", mas o texto só ataca ("ataco e recuo um passo"): é ataque, não fuga."""
-    from app.engine.combate_vivo import FUGA_RE
+    """O árbitro disse "fugir", mas o texto só ataca ("ataco e recuo um passo"): é ataque, não fuga.
 
-    if intent.get("intencao") not in {"fugir", "fuga", "escapar"} or re.search(FUGA_RE, folded) or not re.search(VIOLENCIA, folded):
+    A fuga negada no texto ("não fujo, ataco") também conta como sem pedido (cartão 150)."""
+    from app.engine.combate_vivo import fuga_pedida
+
+    if intent.get("intencao") not in {"fugir", "fuga", "escapar"} or fuga_pedida(folded) or not re.search(VIOLENCIA, folded):
         return intent
     return {**intent, "tipo": "ataque", "intencao": "atacar", "atributo": intent.get("atributo") or "forca",
             "pericia": "", "corrigido": "ataque_nao_e_fuga"}
