@@ -43,11 +43,35 @@ Fora do escopo: backend (`app/diario_guilda.py`, `app/pontos.py` e o resto) — 
 - "As 3 últimas pistas + Ver todas" contraria o §4 do Padrão ("informação completa de uma vez"). É regra de exibição
   de dado, fora desta frente: fica como está, só troca o elemento.
 
+## Conferência do anti-spoiler (M31)
+
+Conferido na base `f3ee9fca` e preservado: `app/pontos.py::objetivos_da_historia` já entrega o objetivo guardado com o
+texto neutro de `app/mapas.objetivo_do_marco` ("Por descobrir." ou o texto sem mapa) e com `onde`/`como` vazios
+quando `objetivo_guardado` diz que a descoberta ainda não saiu; cumprido traz só o rótulo do marco. O cliente
+(`static/pontos.js::emAberto`) só compõe a frase com o que chegou: sem lugar e sem "como", o parágrafo é
+"Por descobrir." e nada mais (teste `tests/js/pontos.test.mjs`, "o objetivo guardado pelo servidor sai só como
+'Por descobrir.'"). Nenhuma regra nova de esconder no cliente. O título perdeu o total ("1 de 3"): o Diário diz no
+máximo "N feitos" (1 feito / 2 feitos; sem feitos, nada).
+
+## Decisões de forma
+
+- Frase do objetivo: `texto (onde). Como.` — o "como" do servidor vem no imperativo minúsculo ("decida o que fazer
+  com…"); a folha põe maiúscula e ponto. Toda entrada ganha ponto final se não tiver (`rpgPontos.frase`), sem mudar
+  o texto do servidor.
+- Cumprido: `✓ ` com `aria-hidden` + "Cumprido: " só para leitor de tela; tom `--tinta-suave`.
+- Save antigo sem objetivos ("Em aberto: N pontos"): o `◇` do não encontrado vira "(ainda não encontrado)" na
+  própria frase, visível (antes era só `aria-label`).
+- "Linha do tempo" mantém o nome: a ordem continua cronológica, só some o trilho.
+- O `☞` das pistas (`gravura.css`) era marcador de lista e saiu.
+- O menu ⋯ da missão na base só tem "Silenciar os sons" e "Abandonar missão"; o Diário abre pela faixa
+  Mapa·Missão·Mochila·Técnicas·Diário (celular) ou pela aba (computador). Os dois ficaram intocados.
+
 ## Checkpoint
 
 - [x] 0. Documento da fase (este arquivo).
-- [ ] 1. Prints "antes" (360×640, 412×892, 1366×768) na base, antes de editar.
-- [ ] 2. Bloco 1: painel solo (`index.html`, `pontos.js`, `app.js`, CSS, testes).
+- [x] 1. Prints "antes" (360×640, 412×892, 1366×768 + painel do grupo) na base, antes de editar — `diario-folha-provas/antes-*.png`.
+- [x] 2. Bloco 1: painel solo (`index.html`, `pontos.js`, `app.js`, `ux.css`, `gravura.css`, testes, `checar-pontos.mjs`).
+  stylelint: ux.css 0→0, gravura.css 1→1. `node --test tests/js`: 363/363.
 - [ ] 3. Bloco 2: painel compartilhado grupo/duelo (`tela-jogo.js`, CSS, testes).
 - [ ] 4. Verificação: testes focados + vizinhança, ruff, catraca, stylelint, prints "depois".
 - [ ] 5. Relatório em `~/workspace/orquestracao-claude/diario-folha-resultado.md`.

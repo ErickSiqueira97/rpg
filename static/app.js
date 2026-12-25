@@ -4520,14 +4520,19 @@ function atualizarEstadoMissao(mundo) {
 // Guilda. Linha do tempo curta: cada linha do resumo vira um passo de até ~140 caracteres (a primeira
 // frase), sem repetir a narração do log palavra por palavra nem as pistas, que têm a seção própria.
 // Fase 2, item 22: o Diário da Guilda (registrado pelo motor) mostra decisões e quem o herói já conhece.
+// Cartão 141: o Diário é uma folha de livro, não uma lista. Cada entrada vira um parágrafo da página.
+function paragrafoDoDiario(texto) {
+  return Object.assign(document.createElement("p"), { textContent: rpgPontos.frase(texto) });
+}
+
 function desenharDiarioDaGuilda(entradas) {
   const caixa = document.querySelector("#painel-guilda");
   const blocos = [["decisao", "Decisões"], ["npc", "Quem você conhece"]].flatMap(([tipo, titulo]) => {
     const itens = entradas.filter((e) => e.tipo === tipo);
     if (!itens.length) return [];
-    const lista = document.createElement("ul");
-    lista.append(...itens.map((e) => Object.assign(document.createElement("li"), { textContent: e.texto })));
-    return [Object.assign(document.createElement("h3"), { textContent: titulo }), lista];
+    const trecho = Object.assign(document.createElement("div"), { className: "diario-folha" });
+    trecho.append(...itens.map((e) => paragrafoDoDiario(e.texto)));
+    return [Object.assign(document.createElement("h3"), { textContent: titulo }), trecho];
   });
   caixa.replaceChildren(...blocos);
   caixa.hidden = !blocos.length;
@@ -4711,11 +4716,7 @@ function preencherPainel(mundo, resumo, ficha) {
   const pistas = document.querySelector("#painel-pistas");
   pistas.replaceChildren();
   const diarioPistas = rpgPontos.pistasDoDiario(mundo, pistasTodasAbertas);
-  diarioPistas.visiveis.forEach((texto) => {
-    const item = document.createElement("li");
-    item.textContent = texto;
-    pistas.append(item);
-  });
+  diarioPistas.visiveis.forEach((texto) => pistas.append(paragrafoDoDiario(texto)));
   const verTodas = document.querySelector("#painel-pistas-todas");
   verTodas.hidden = !diarioPistas.escondidas && !pistasTodasAbertas;
   verTodas.textContent = pistasTodasAbertas ? "Ver só as últimas" : "Ver todas (" + diarioPistas.total + ")";
@@ -4723,19 +4724,22 @@ function preencherPainel(mundo, resumo, ficha) {
   const abertos = rpgPontos.emAberto(mundo);
   const abertosLista = document.querySelector("#painel-abertos");
   abertosLista.replaceChildren();
+  // Objetivo cumprido: o ✓ entra no começo da frase, como registro no livro (sem coluna de marcador).
   abertos.itens.forEach((p) => {
-    const item = document.createElement("li");
-    item.dataset.estado = p.estado;
-    const marca = document.createElement("span");
-    marca.className = "ponto-marca";
-    marca.setAttribute("aria-hidden", "true");
-    marca.textContent = p.marca;
-    item.append(marca, document.createTextNode(" " + p.texto));
-    if (p.estado === "oculto") item.setAttribute("aria-label", p.texto + " (ainda não encontrado)");
-    abertosLista.append(item);
+    const paragrafo = document.createElement("p");
+    paragrafo.dataset.estado = p.estado;
+    if (p.estado === "feito") {
+      const marca = Object.assign(document.createElement("span"), { className: "diario-feito", textContent: "✓ " });
+      marca.setAttribute("aria-hidden", "true");
+      paragrafo.append(marca, Object.assign(document.createElement("span"), { className: "visually-hidden", textContent: "Cumprido: " }));
+    }
+    paragrafo.append(p.texto);
+    abertosLista.append(paragrafo);
   });
-  document.querySelector("#painel-abertos-titulo").textContent = abertos.titulo;
-  document.querySelector("#painel-abertos-titulo").hidden = !abertos.titulo;
+  const tituloAbertos = document.querySelector("#painel-abertos-titulo");
+  tituloAbertos.textContent = abertos.titulo;
+  if (abertos.contagem) tituloAbertos.append(Object.assign(document.createElement("span"), { className: "diario-feitos", textContent: abertos.contagem }));
+  tituloAbertos.hidden = !abertos.titulo;
   abertosLista.hidden = !abertos.itens.length;
   desenharDiarioDaGuilda(mundo.diarioGuilda || []);
   // A grande pergunta desta história (app/ganchos.py) e as perguntas que outras histórias deixaram.
@@ -4747,10 +4751,9 @@ function preencherPainel(mundo, resumo, ficha) {
   const diario = document.querySelector("#diario");
   diario.replaceChildren();
   (rpgPontos.linhaDoTempo(mundo) || linhasDoDiario(resumo, mundo.pistas || [])).forEach((linha, indice) => {
-    const item = document.createElement("li");
-    item.dataset.passo = String(indice + 1);
-    item.textContent = linha;
-    diario.append(item);
+    const paragrafo = paragrafoDoDiario(linha);
+    paragrafo.dataset.passo = String(indice + 1);
+    diario.append(paragrafo);
   });
   document.querySelector("#diario-vazio").hidden = diario.childElementCount > 0;
   if (!ficha) return;
@@ -6531,15 +6534,14 @@ async function carregarPerguntasEmAberto(ficha, encerrada) {
   }
   const lista = document.querySelector("#painel-perguntas");
   lista.replaceChildren();
+  // Cada pergunta é um parágrafo da folha, seguido da linha do que vem depois (sem separador de lista).
   perguntas.forEach((p) => {
-    const item = document.createElement("li");
     const frase = document.createElement("p");
     frase.textContent = p.frase;
     const proximo = document.createElement("p");
     proximo.className = "fim-gancho-proximo";
     linhaDoProximo(proximo, p.proximo);
-    item.append(frase, proximo);
-    lista.append(item);
+    lista.append(frase, proximo);
   });
   lista.hidden = !perguntas.length;
   document.querySelector("#painel-perguntas-titulo").hidden = !perguntas.length;

@@ -237,11 +237,12 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 #jogo .npc-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #jogo .npc-falar { min-height: var(--toque); margin: 0; padding: var(--espaco-minimo) var(--espaco); border-radius: var(--raio); }
 
-/* Diário: pistas e linha do tempo curta, texto inteiro (sem corte na borda). */
-#jogo .diario-linha { margin: 0; padding: 0 0 0 var(--espaco-amplo); list-style: none; border-left: 2px solid var(--filete); }
-#jogo .diario-linha > li { position: relative; padding: var(--espaco-compacto) 0; border-bottom: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-#jogo .diario-linha > li::before { content: ""; position: absolute; left: calc(-1.2rem - 6px); top: 0.85rem; width: 10px; height: 10px; border-radius: 50%; background: var(--filete); }
-#jogo #painel-diario li, #jogo #painel-pistas li { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+/* Diário em folha de livro (cartão 141): cada seção é um trecho da página, em parágrafos corridos, sem marcador,
+   filete nem trilho. Entrelinha do Diário 1,6 (F4g). Objetivo cumprido leva o ✓ dentro da frase, em tom suave. */
+#jogo .diario-folha > p { margin: 0 0 var(--espaco-compacto); line-height: 1.6; overflow-wrap: anywhere; text-wrap: pretty; }
+#jogo .diario-folha[hidden] { display: none; }
+#jogo .diario-folha > p[data-estado="feito"], #jogo .diario-folha > p[data-estado="oculto"] { color: var(--tinta-suave); }
+#jogo .diario-feitos { margin-left: var(--espaco-compacto); font: 400 var(--fs-sm)/1.2 var(--texto); color: var(--tinta-suave); }
 
 /* Mapa: botão de viagem no card do ponto. */
 .mp-ir { min-height: var(--toque); }
@@ -2584,10 +2585,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 /* Pontos de interesse e rumo (static/pontos.js): rumo no log, "Ver todas" e "Em aberto" no Diário. */
 #jogo .lance .rumo { margin: var(--espaco-compacto) 0; padding: var(--espaco-compacto) var(--espaco); border-left: 3px solid var(--filete); font-style: italic; color: var(--tinta-suave); }
 #jogo .botao-link { background: none; border-width: 0; padding: var(--espaco-compacto) 0; min-height: var(--toque); color: var(--carmim); text-decoration: underline; cursor: pointer; font: inherit; }
-#jogo .botao-link[hidden], #jogo .pontos-abertos[hidden] { display: none; }
-#jogo .pontos-abertos { list-style: none; padding-left: 0; }
-#jogo .pontos-abertos li[data-estado="oculto"] { opacity: 0.75; }
-#jogo .pontos-abertos .ponto-marca { display: inline-block; width: 1.25em; }
+#jogo .botao-link[hidden] { display: none; }
 
 /* Pastor de Sombras: a linha "Sombras: ..." no painel de combate e as guardadas na aba Técnicas. */
 #jogo .cena-sombras { margin: var(--espaco-grupo) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
@@ -2606,7 +2604,7 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 /* "O que vem depois" no fim da missão e as perguntas do Diário (app/ganchos.py). No celular o
    cartão fica abaixo do resultado; no computador, ao lado. */
 #jogo .fim-gancho { flex: 1 1 100%; margin: var(--espaco-minimo) 0 0; padding: var(--espaco-grupo) 0 0; border-top: 1px solid var(--filete); }
-#jogo .fim-gancho[hidden], #jogo .perguntas-abertas[hidden], #jogo .painel-pergunta[hidden] { display: none; }
+#jogo .fim-gancho[hidden], #jogo .painel-pergunta[hidden] { display: none; }
 #jogo .fim-gancho h3 { margin: 0 0 var(--espaco-minimo); font-size: var(--fs-sm); letter-spacing: 0.04em; color: var(--tinta-suave); }
 #jogo .fim-gancho #fim-gancho-frase { margin: 0; font: italic var(--fs-lg)/1.4 var(--titulo-italico); color: var(--tinta); }
 #jogo .fim-gancho-proximo { margin: var(--espaco-compacto) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
@@ -2614,9 +2612,6 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 #jogo .fim-gancho-proximo[data-trancado="true"]::before { content: "\1F512\FE0E  "; }
 #jogo .gancho-rank { display: inline-block; padding: 0 0.4em; box-shadow: inset 0 0 0 1px var(--filete); border-radius: var(--raio); font-size: var(--fs-xs); line-height: 1.5; color: var(--tinta); }
 #jogo .painel-pergunta { margin: 0 0 var(--espaco); font: italic var(--fs-md)/1.4 var(--titulo-italico); color: var(--tinta); }
-#jogo .perguntas-abertas { list-style: none; padding-left: 0; }
-#jogo .perguntas-abertas li { padding: var(--espaco-compacto) 0; border-bottom: 1px solid var(--filete); }
-#jogo .perguntas-abertas li p { margin: 0; }
 @media (min-width: 900px) {
   #jogo .fim-missao:has(.fim-gancho:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   #jogo .fim-missao:has(.fim-gancho:not([hidden])) .fim-gancho { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 0 0 var(--espaco-amplo); border-top: 0; border-left: 1px solid var(--filete); }
@@ -2988,7 +2983,6 @@ body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display:
   #jogo .log-moldura > #log > .lance, #grupo-mesa .log-moldura > #grupo-log > * { max-width: 70ch; margin-inline: auto; }
   #grupo-mesa #grupo-log { line-height: 1.65; }
   #jogo .cena-objetivo:not(:empty) { max-width: 70ch; line-height: 1.65; }
-  #jogo .diario-linha > li { line-height: 1.6; }
   #jogo #objetivo { line-height: 1.5; }
   /* Lore: a história do herói na ficha e o texto da criatura no Bestiário. */
   #ficha-aventura #ficha-aventura-objetivo,

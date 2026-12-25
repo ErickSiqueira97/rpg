@@ -134,8 +134,8 @@ Há dois registros, e os dois valem:
 
 - **Função:** avatares, retratos, bolinhas e setas do carrossel, polegar do volume, selos, sigilos
   do Bestiário, pontos do changelog e do "ao vivo", a bola da chave ranqueada, a amostra de cor.
-- **Seletores (26):** `#jogo .acao-ajuda > summary`, `#jogo .npc-avatar`,
-  `#jogo .diario-linha > li::before`, `.gravura .decisao-numero`, `.gravura .opcao-monograma`,
+- **Seletores (25):** `#jogo .acao-ajuda > summary`, `#jogo .npc-avatar`,
+  `.gravura .decisao-numero`, `.gravura .opcao-monograma`,
   `.gravura .regra-curta-icone`, `.aparencia-painel .amostra-bolinha`, `.changelog-versao::before`,
   os dois polegares do `input[type="range"]`, `#lobby .carrossel-seta`,
   `#lobby .carrossel-bolinha::after`, `.bestiario-sigilo` (e o do perfil), `.avatar-conta`,
