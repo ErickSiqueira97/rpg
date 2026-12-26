@@ -40,3 +40,10 @@
   cita o PR #633.
 - [x] Python que lê a Loja/`ux.css`/`gravura.css` (93 arquivos) 1234/1234; JS 479/479; `ruff check` limpo; catraca rc=0.
 - [ ] CI do head novo: publicado por SSH em 26/12; o resultado fica na op de merge da fila. Merge só depois da F2.
+
+## Segundo rebase, sobre a main 9d8d3803 (26/12, Conta 3)
+
+- [x] Com o #625 (F2) e o #632 (273) na main, o PR voltou a conflitar só em `docs/mapa-do-que-falta.md` (cada fase
+  da Loja põe a sua linha logo abaixo da F2). União; o código juntou sem conflito.
+- [x] A F2 entrou na main por squash (#625, 634b0593, árvore idêntica à F2 rebaseada 1feb4917): `git rebase --onto 9d8d3803 1feb4917` tirou os commits da F2 de dentro deste PR, que deixa de ser empilhado e passa a conter só a F5. Python que lê a Loja/`ux.css`/`gravura.css` (93 arquivos) 1234/1234; JS 480/480; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: resultado na op de merge da fila.
