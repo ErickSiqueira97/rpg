@@ -18,7 +18,8 @@ PV/XP, e o cartão dentro da caixa "Em combate" com o mesmo nome, barra e PV, ma
    faixa está à vista; o título "Em combate" também. A caixa fica com Ação/Bônus/Reação. Outros inimigos (luta com
    mais de um) continuam na caixa. Sem a faixa (fim do combate, HUD não carregado) o cartão volta.
 4. "Ordem" vira botão sem borda na linha "Você › alvo · Rodada N". A caixa de toque segue com 44 px (HUD-24 do
-   `checar-hud-missao.mjs`), com margem negativa: a linha da rodada fica com 20 px, sem altura extra.
+   `checar-hud-missao.mjs`, `min-height: var(--toque)`), e a linha da rodada tem altura fixa de uma linha de texto
+   (20 px): o botão transborda centrado, sem altura extra e sem margem negativa (a catraca anti-IA acusava o -13px).
 5. O dano flutuante do alvo sobe da faixa quando o cartão está escondido.
 6. Estilo morto removido: `.cena-inimigo-estado` (gravura.css). Classes compartilhadas não foram tocadas.
 
@@ -37,3 +38,15 @@ PV/XP, e o cartão dentro da caixa "Em combate" com o mesmo nome, barra e PV, ma
   (estado `push_feito_pronta_pr_main`); seção do cartão 212 no `noite-25-12-relatorio.md`. A mesa abre o PR contra main.
 - [ ] Suíte Python inteira: rodando em série na máquina carregada quando a sessão fechou (sem falha até ~22%);
   não é gate do brief. O CI 16/16 do PR é a conferência completa.
+
+## Depois do PR #614 (aberto pela mesa)
+
+- O vigia viu o CI do head `79ec2444` com 2 falhas: "padrão anti-IA" e "testes de tela (duelo)".
+- Anti-IA: era meu. Duas declarações sem token no `hud-missao.css` (`margin: -13px` e `text-decoration-color:
+  color-mix(...)`). Corrigido sem exceção nova: o sublinhado usa a cor do texto e o toque de 44 px vem do
+  `var(--toque)`, com a linha em altura fixa. A catraca local dá `hud-missao.css` 25 → 25, "nenhum arquivo piorou".
+- Duelo: local, na branch, `checar-duelo-ao-vivo` deu 21 OK, `checar-duelo-cabecalho` 216 OK e `checar-termo-a1` 33 OK,
+  todos verdes. A fila já registrava vermelho do grupo duelo/saga também na main (op do #465). Fica para conferir no
+  CI do head novo.
+- Suíte Python inteira: cortada pelo tempo da sessão; a única falha até ali,
+  `test_carga.py::test_cem_jogadores_simultaneos`, falha igual na main `bc48cd80` nesta máquina (ambiental).

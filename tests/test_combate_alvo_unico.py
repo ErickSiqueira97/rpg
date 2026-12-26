@@ -51,5 +51,6 @@ def test_ordem_e_botao_baixo_na_linha_da_rodada():
     css = _ler("hud-missao.css")
     regra = re.search(r"\.gravura \.hud-ordem, \.hud-contexto \.hud-ordem \{([^}]+)\}", css).group(1)
     assert "border: 0" in regra
-    # A caixa de toque segue com 44 px (HUD-24 do checar-hud-missao.mjs); a margem negativa não deixa somar altura.
-    assert "min-height: 44px" in regra and "margin: -13px 0 -13px auto" in regra
+    # A caixa de toque segue com 44 px (HUD-24 do checar-hud-missao.mjs); a linha da rodada tem a altura do texto.
+    assert "min-height: var(--toque)" in regra
+    assert ".hud-contexto .hud-iniciativa { height: 1.25rem; }" in css
