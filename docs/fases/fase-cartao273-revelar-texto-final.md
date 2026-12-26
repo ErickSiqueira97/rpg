@@ -68,10 +68,13 @@ oculto), não sobra da revelação. Corrigi a medida (conta só os trechos sem c
 - [x] 2. Prova ANTES com atraso real de segundos entre `token` e `done`
 - [x] 3. Correção em `app.js` + testes
 - [x] 4. Prova DEPOIS
-- [ ] 5. Gates: testes focados + vizinhança, JS, ruff, catraca, peso
-- [ ] 6. Push SSH, op na fila, resultado
+- [x] 5. Gates: testes focados + vizinhança, JS, ruff, catraca, peso
+- [x] 6. Push SSH, op na fila, resultado
 
 ## Checkpoint
 
-Gates parciais: JS 471/471 (narração 12/12); `ruff check` limpo; catraca sem piora; peso da primeira tela
-245.347 → 245.336 B; trava anti-IA sem CSS para conferir. Falta: pytest dos arquivos que leem `app.js` (rodando).
+Entregue (empurrada, sem merge). Gates: JS 471/471 (narração 12/12); pytest dos 122 arquivos que leem `app.js` ou o
+peso: **2281 passed, 18 skipped**; `ruff check` limpo; catraca sem piora; peso da primeira tela 245.347 → 245.336 B;
+trava anti-IA sem CSS para conferir. Mescla limpa com a `main` atual (`a7c57e9a`, com o #270), conferida com
+`git merge-tree`. Op `push-pr-cartao273-revelar-texto-final` na fila; relatório em
+`~/workspace/orquestracao-claude/cartao273-resultado.md`.
