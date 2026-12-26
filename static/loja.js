@@ -9,6 +9,11 @@
   function rotuloRunas(n) {
     return n + (Number(n) === 1 ? " Runa" : " Runas");
   }
+  // Cartão 200 (R1): "Falta 1 Runa", "Faltam 2 Runas" (antes saía "Faltam 1 Runa").
+  function faltamRunas(n) {
+    return (Number(n) === 1 ? "falta " : "faltam ") + rotuloRunas(n);
+  }
+  const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const ORDENS = [
     { id: "preco", nome: "Menor preço" },
     { id: "preco_desc", nome: "Maior preço" },
@@ -74,7 +79,7 @@
     const r = (dados.vitrine.recompensas || {});
     const pr = (r.porRank || {}).runasPorRank;
     const linhas = pr
-      ? ["Concluindo missões: de +" + rotuloRunas(pr.E) + " (rank E) a +" + pr.S + " (rank S). Quanto mais alto o rank da missão, mais Runas.",
+      ? ["Concluindo missões: de +" + rotuloRunas(pr.E) + " (rank E) a +" + rotuloRunas(pr.S) + " (rank S). Quanto mais alto o rank da missão, mais Runas.",
         "Atos de saga e noites em grupo pagam 1,5 vez o valor do rank. Repetir a mesma missão paga menos."]
       : ["Concluindo missões: +" + rotuloRunas(((r.missao || {}).runas || 0)) + " por missão.",
         "Concluindo atos de saga: +" + rotuloRunas(((r.saga || {}).runas || 0)) + " por ato."];
@@ -184,22 +189,24 @@
     return li;
   }
 
-  // Grade + contagem ("12 itens à venda", "24 de 214 com esses filtros") e "Mostrar mais".
-  // Auditoria de UX (A11): plural de verdade e sem o "Mostrando 1 de 1 itens" de sistema.
+  // Grade + contagem e "Mostrar mais". Auditoria de UX (A11): plural de verdade e sem o "Mostrando 1 de 1 itens".
+  // Cartão 200 (R4): uma frase só. Sem filtro, "271 itens à venda."; só com o "minha classe" (ligado por padrão),
+  // "214 de 271 itens servem para a sua classe."; com filtro do jogador, "12 de 271 itens com esses filtros.".
   function resultados(P, lista, totalDaAba, estado, aoEscolher, vitrine, aoMostrarMais) {
     const caixa = P.html("div", "loja-resultados");
     const contagem = P.html("p", "loja-contagem");
     contagem.setAttribute("aria-live", "polite");
+    const itens = (n) => n + (n === 1 ? " item" : " itens");
     if (!lista.length) {
-      contagem.textContent = "Nenhum item com esses filtros (" + totalDaAba + " à venda nesta aba).";
-      caixa.append(contagem, P.html("p", "inv-dica", "Nada à venda com esses filtros."));
+      contagem.textContent = "Nenhum item com esses filtros.";
+      caixa.append(contagem, P.html("p", "inv-dica", "A aba tem " + itens(totalDaAba) + ": limpe a busca ou troque os filtros."));
       return caixa;
     }
     const visiveis = lista.slice(0, Math.max(POR_PAGINA, estado.limite || POR_PAGINA));
-    const itens = (n) => n + (n === 1 ? " item" : " itens");
-    const filtrado = lista.length !== totalDaAba;
-    const quantos = visiveis.length === lista.length ? itens(lista.length) : visiveis.length + " de " + itens(lista.length);
-    contagem.textContent = quantos + (filtrado ? " com esses filtros (" + totalDaAba + " à venda nesta aba)" : " à venda");
+    const doJogador = Boolean(estado.busca.trim() || estado.genero || estado.conjunto);
+    const n = lista.length;
+    contagem.textContent = n === totalDaAba ? itens(n) + " à venda."
+      : n + " de " + itens(totalDaAba) + (doJogador ? " com esses filtros." : (n === 1 ? " serve" : " servem") + " para a sua classe.");
     const ul = P.html("ul", "inv-grade loja-grade-runas");
     visiveis.forEach((o) => ul.append(cartao(P, o, estado, aoEscolher, vitrine)));
     caixa.append(contagem, ul);
@@ -244,9 +251,9 @@
     const jaTem = oferta.servicoId === "casa" && dados.casa;
     const nome = P.rotulo(oferta.nome);
     // Um CTA só (UX5-01): com saldo, "Comprar por N Runas"; sem saldo, desligado e dizendo quanto falta.
-    const comprar = P.botao(jaTem ? "Já é sua" : falta > 0 ? "Faltam " + rotuloRunas(falta) : "Comprar por " + rotuloRunas(oferta.preco),
+    const comprar = P.botao(jaTem ? "Já é sua" : falta > 0 ? maiuscula(faltamRunas(falta)) : "Comprar por " + rotuloRunas(oferta.preco),
       "botao-selo", () => dados.aoComprar(oferta));
-    comprar.setAttribute("aria-label", jaTem ? nome + ": já é sua" : falta > 0 ? "Comprar " + nome + ": faltam " + rotuloRunas(falta)
+    comprar.setAttribute("aria-label", jaTem ? nome + ": já é sua" : falta > 0 ? "Comprar " + nome + ": " + faltamRunas(falta)
       : "Comprar " + nome + " por " + rotuloRunas(oferta.preco));
     comprar.disabled = jaTem || falta > 0;
     acoes.append(comprar);

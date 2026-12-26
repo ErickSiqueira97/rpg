@@ -7,6 +7,11 @@
   function rotuloRunas(n) {
     return n + (Number(n) === 1 ? " Runa" : " Runas");
   }
+  // Cartão 200 (R1): "Falta 1 Runa", "Faltam 2 Runas" (antes saía "Faltam 1 Runa").
+  function faltamRunas(n) {
+    return (Number(n) === 1 ? "falta " : "faltam ") + rotuloRunas(n);
+  }
+  const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const NS = "http://www.w3.org/2000/svg";
   const P = () => window.rpgInventario.pecas;
 
@@ -829,7 +834,7 @@
     if (semRunas) {
       const menor = Math.min(...aulasAbertas.map((a) => a.preco));
       const aviso = html("p", "tec-aviso-runas");
-      aviso.append(html("span", null, "Faltam " + rotuloRunas((menor - saldoRunas)) + " para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
+      aviso.append(html("span", null, maiuscula(faltamRunas(menor - saldoRunas)) + " para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
       if (typeof window.abrirLoja === "function") {
         const loja = botao("Ver Loja", "tec-ver-loja botao-contorno", () => window.abrirLoja());
         aviso.append(loja);
@@ -858,7 +863,7 @@
         // Sem Runas para a aula: o botão diz quanto falta e não treina (aria-disabled: continua no Tab para ser lido).
         const saldo = ctx.acoes.runas;
         const falta = !aula.jaTem && typeof saldo === "number" && saldo < aula.preco ? aula.preco - saldo : 0;
-        const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? rotuloRunas(aula.preco) : "Faltam " + rotuloRunas(falta)) : "Treinar · " + aula.preco;
+        const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? rotuloRunas(aula.preco) : maiuscula(faltamRunas(falta))) : "Treinar · " + aula.preco;
         const b = botao(rotulo, "tec-botao tec-treinar botao-contorno", () => { if (!falta && !aula.jaTem && ctx.acoes.treinar) ctx.acoes.treinar(m.id, aula, nome); });
         b.disabled = !!aula.jaTem;
         if (falta) {
@@ -866,7 +871,7 @@
           b.dataset.falta = String(falta);
         }
         b.setAttribute("aria-label", aula.jaTem ? aula.nome + ": já aprendido"
-          : falta ? "Treinar " + aula.nome + " com " + nome + " custa " + rotuloRunas(aula.preco) + ": faltam " + rotuloRunas(falta)
+          : falta ? "Treinar " + aula.nome + " com " + nome + " custa " + rotuloRunas(aula.preco) + ": " + faltamRunas(falta)
           : "Treinar " + aula.nome + " com " + nome + " por " + rotuloRunas(aula.preco));
         a.append(txt, b);
         aulas.append(a);
