@@ -1,7 +1,8 @@
 # Fase — Anime.js, Onda 2: rolagem do dado em tela cheia (cartão 104)
 
-Item 3 do Plano de Animação (Erick, 25/12 18:41). Branch `caju/animejs-onda2-rolagem`, empilhada sobre
-`caju/animejs-onda1-recompensas` (head `3c76f8b1`, já rebaseada sobre a main `87acbda8`). A mesa publica (sem push, PR
+Item 3 do Plano de Animação (Erick, 25/12 18:41). Branch `caju/animejs-onda2-rolagem`. Nasceu empilhada sobre
+`caju/animejs-onda1-recompensas` (head `3c76f8b1`); a Onda 1 mergeou na main como #597 (squash `c5be3000`) e a branch
+foi rebaseada sobre ela em 26/12 (sem conflito, mesmo diff). **Base do PR: `main`.** A mesa publica (sem push, PR
 nem merge daqui; a op `push+pr` vai para a fila de publicação).
 
 Documentos que mandam: `brief-animejs-onda2.md`, `plano-animacao.md` (as 7 leis) e as fases do PR 1 e da Onda 1. O
@@ -73,4 +74,13 @@ tabuleiro, a aparência e a animação que o jogador escolheu) ampliado, tela li
   missão, `jogarPedido` real com pedidos no formato do servidor e o d20 fixo). Prints por quadro congelado e câmera
   lenta 6× (timers e motor juntos): o Chromium por software desta máquina pinta a tela cheia de 1366 a ~280 ms por
   quadro (controle sem a onda: camada lisa animando transform, mesmo número), e o brilho das brasas dura menos que isso.
-- [ ] Relatório e op `push+pr` na fila.
+- [x] Prova do movimento concluída (26/12, pós-reboot, código idêntico ao de `cb898d26`): 360×640 e 412×892 com
+  TUDO OK (25/25 cada); 1366×768 TUDO OK (25/25) no Chromium headless 1243. Com o headless padrão
+  do playwright-core o `page.screenshot` do desktop travou 60 s três vezes sob carga 6–9 em 4 núcleos (outra sessão
+  rodando checadores); falha do print, não da cena. Prints em `animejs-onda2-provas/movimento-retomada/`
+  (+ `desktop-r4/`); a corrida das 03:34–03:40 (`movimento/`) também tinha dado TUDO OK nas 3 telas.
+- [x] Rebase sobre a main `c5be3000` (Onda 1 mergeada). Gates de novo no head rebaseado: JS 431/431; pytest dos
+  estáticos e pins + `test_peso_do_front` 72 passed; trava anti-IA `--base ssh/main` `rolagem-tela-cheia.css` 0 → 0;
+  peso da primeira tela 245.665 B → 245.665 B (**0 B**; folga de 95 B sob o teto de 245.760 B; os `?v=` viram hash ao
+  servir). `docs/mapa-do-que-falta.md` não tem item do Plano de Animação: nada a marcar.
+- [x] Relatório (`animejs-onda2-resultado.md`) e op `push-pr-animejs-onda2` na fila, base `main`.
