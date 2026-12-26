@@ -2119,6 +2119,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .grupo-heroi { padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete, var(--fixo-filete)); margin-bottom: var(--espaco-grupo); }
 .grupo-heroi p { margin: 0; }
 .grupo-heroi.voce { border-width: 2px; border-color: var(--carmim, var(--fixo-carmim)); }
+.grupo-heroi.vez { border-color: var(--ouro, var(--fixo-ouro)); }
 .grupo-heroi-nome { font-family: var(--titulo); font-size: var(--fs-lg); }
 .grupo-selo { font-size: var(--fs-min); font-style: italic; }
 .grupo-heroi.pronto .grupo-selo { color: var(--fixo-verde-musgo); font-style: normal; font-weight: 600; }
@@ -2517,7 +2518,6 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .gravura .atributo-mod { justify-self: start; }
 /* Texto secundário que vem de outras folhas (mesa.css, mapa.css) ou do tamanho padrão do <small>:
    também respeita o mínimo de 14 px (13 px no celular). */
-body > .barra-superior .botao-loja { font-size: var(--fs-min); }
 .gravura .mp-legenda, .gravura .mp-obj-estado { font-size: var(--fs-min); color: var(--tinta-suave); }
 .gravura small, #ficha-aventura .detalhamento small, .gravura .catalog-selected-summary small { font-size: var(--fs-min); }
 body .mp-bussola-contador { font-size: var(--fs-min); }
@@ -3451,7 +3451,6 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 @media (max-width: 40rem) {
   /* Topo: Feedback, Loja e Aparência numa linha só. */
   body:has(#lobby:not([hidden])) > .barra-superior { flex-wrap: nowrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin-bottom: 0; }
-  body:has(#lobby:not([hidden])) > .barra-superior .botao-loja,
   body:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary { letter-spacing: 0.06em; white-space: nowrap; }
   /* Cabeçalho do lobby numa faixa: título pequeno, Perfil e Sair à direita, o plano embaixo. */
   #lobby .topo { grid-template-columns: 1fr auto auto auto; gap: 0 var(--espaco-grupo); padding-bottom: var(--espaco-minimo); }

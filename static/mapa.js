@@ -659,7 +659,8 @@
   function atualizar(alvo, dados) {
     const inst = instancias.get(alvo);
     if (!inst) return null;
-    inst.estadosAntes = inst.dados ? estados(inst.dados) : null;
+    const antes = inst.dados;
+    inst.estadosAntes = antes ? estados(antes) : null;
     inst.dados = dados;
     if (inst.sel && !dados.nos.some((n) => n.id === inst.sel)) inst.sel = null;
     const resumo = inst.alvo.querySelector(".mp-resumo");
@@ -667,6 +668,7 @@
     desenhar(inst);
     aplicarVista(inst);
     if (!inst.somenteLeitura) { painel(inst); }
+    if (window.rpgAnimar) rpgAnimar.descobrir(inst.svg, antes, dados); // Onda 4: a clareira abre e o ponto novo acende
     return inst;
   }
 

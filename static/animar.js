@@ -4,6 +4,7 @@
 // - prefers-reduced-motion ligado: nada se move, fica o estado final.
 // - Um toque em qualquer ponto leva toda animação em curso ao fim; o toque segue para onde foi dado.
 // - Onda 1: contagem de número (contar) e sequência numa linha do tempo só (sequencia), com as mesmas regras.
+// - Onda 4: descoberta no mapa (descobrir), luz no ramo da Árvore (acenderRamo) e a vez na mesa (vez).
 // - Este arquivo e o Anime.js (static/vendor/, sem CDN) baixam só quando Aventuras ou a missão abrem
 //   (app.js, prepararAnimacao), fora da primeira tela. Sem eles (falhou a carga), nada se anima e a tela fica
 //   no CSS normal.
@@ -112,14 +113,135 @@
   // Sequência (Onda 1, cerimônia): passos [{ alvos, params, em }] numa linha do tempo só, uma coreografia e não
   // animações soltas. Um item só na lista: o toque leva a sequência inteira ao fim de uma vez. Passo sem alvo à vista
   // sai da sequência; os outros não mudam de lugar. Devolve true se animou.
-  function sequencia(passos, teto) {
+  function sequencia(passos, teto, fim) {
     const validos = (passos || []).filter((p) => p && [].concat(p.alvos || []).some((el) => el && el.isConnected));
     if (!validos.length) return false;
     return Boolean(rodar((a, fecho) => {
       const linha = a.createTimeline({ onComplete: fecho });
       validos.forEach((p) => linha.add([].concat(p.alvos).filter((el) => el && el.isConnected), p.params, p.em || 0));
       return linha;
-    }, teto));
+    }, teto, fim));
+  }
+
+  // Filhos de um <g> do SVG que podem ganhar escala: o <g> e os filhos com transform próprio (translate do ponto,
+  // de um selo ao lado) ficam de fora, porque a escala do CSS apagaria o deslocamento deles durante o movimento.
+  function miolo(g) {
+    const filhos = [...g.children].filter((el) => el.tagName !== "title" && !el.hasAttribute("transform"));
+    filhos.forEach((el) => { el.style.transformBox = "fill-box"; el.style.transformOrigin = "center"; });
+    return filhos;
+  }
+  const soltar = (els) => els.forEach((el) => { el.style.transformBox = ""; el.style.transformOrigin = ""; });
+
+  // Mapa e névoa (Onda 4, item 5): entre dois desenhos do mapa (static/mapa.js, atualizar), o ponto que saiu da névoa
+  // e a clareira nova da revelação. O desenho novo já tem a clareira aberta e o ponto aceso (estado do servidor); por
+  // cima, um tufo de bruma da cor do véu se desfaz (opacity + scale) e o ponto acende (opacity + scale). A bruma é
+  // aria-hidden, sem toque, e sai no fim (ou no toque). Sem véu (mapa sem névoa), só o ponto acende. Devolve true se
+  // animou.
+  const sobNevoa = (n) => n.icone === "nevoa";
+  function descobrir(svg, antes, dados) {
+    if (!svg || !antes || !dados || !svg.isConnected || svg.closest('[data-movimento="reduzido"]') || !motor() || quieto()) return false;
+    const eraNevoa = new Map((antes.nos || []).map((n) => [n.id, sobNevoa(n)]));
+    const novos = (dados.nos || []).filter((n) => n.tipo !== "jogador" && !sobNevoa(n)
+      && (eraNevoa.has(n.id) ? eraNevoa.get(n.id) : Boolean(antes.nevoa)));
+    const ponto = (c) => c.x + " " + c.y;
+    const velhas = new Set(((antes.nevoa || {}).clareiras || []).map(ponto));
+    const clareiras = ((dados.nevoa || {}).clareiras || []).filter((c) => !velhas.has(ponto(c)));
+    const veu = svg.querySelector(".mp-veu");
+    const brumas = [];
+    if (veu && dados.nevoa) {
+      const cor = getComputedStyle(veu).fill;
+      const id = "mp-bruma-" + Date.now();
+      const grad = document.createElementNS(veu.namespaceURI, "radialGradient");
+      grad.id = id;
+      [[0.45, 1], [1, 0]].forEach(([o, a]) => {
+        const st = document.createElementNS(veu.namespaceURI, "stop");
+        st.setAttribute("offset", o);
+        st.setAttribute("stop-color", cor);
+        st.setAttribute("stop-opacity", a);
+        grad.append(st);
+      });
+      const defs = document.createElementNS(veu.namespaceURI, "defs");
+      defs.append(grad);
+      brumas.push(defs);
+      novos.map((n) => ({ x: n.x, y: n.y, raio: dados.nevoa.raio })).concat(clareiras).forEach((c) => {
+        const b = document.createElementNS(veu.namespaceURI, "circle");
+        [["cx", c.x], ["cy", c.y], ["r", c.raio || dados.nevoa.raio || 60], ["fill", `url(#${id})`], ["pointer-events", "none"], ["aria-hidden", "true"]]
+          .forEach(([k, v]) => b.setAttribute(k, v));
+        brumas.push(b);
+      });
+      veu.after(...brumas);
+    }
+    const grupos = novos.map((n) => svg.querySelector(`.mp-no[data-id="${CSS.escape(n.id)}"]`)).filter(Boolean);
+    const escalas = grupos.filter((g) => !g.dataset.recem).flatMap(miolo);
+    const nuvens = brumas.slice(1);
+    if (!nuvens.length && !grupos.length) { brumas.forEach((b) => b.remove()); return false; }
+    const fim = () => { brumas.forEach((b) => b.remove()); soltar(escalas); };
+    const ok = sequencia([
+      { alvos: nuvens, params: { opacity: { from: 1, to: 0 }, scale: { from: 1, to: 1.5 }, duration: 750, ease: "out(2)" } },
+      { alvos: grupos, params: { opacity: { from: 0 }, duration: 380, ease: "out(2)" }, em: 260 },
+      { alvos: escalas, params: { scale: { from: 0.4 }, duration: 520, ease: "outBack(1.6)" }, em: 260 },
+    ], 800, fim);
+    if (!ok) fim();
+    return ok;
+  }
+
+  // Árvore de Habilidades (Onda 4, item 6): o nó recém-aprendido. A teia já foi redesenhada com o estado do servidor
+  // (o nó e o fio acesos); por cima dos fios reais, uma luz percorre só o ramo tocado — do selo da Via até o nó, um fio
+  // depois do outro — e se apaga, e o nó assenta (opacity + scale). As cópias dos fios saem no fim (ou no toque).
+  // fios: os <path> do ramo, da raiz ao nó; no: o <g> do nó. Devolve true se animou.
+  function acenderRamo(fios, no) {
+    const reais = (fios || []).filter((f) => f && f.isConnected);
+    if ((!reais.length && !no) || !motor() || quieto()) return false;
+    const luzes = reais.map((f) => {
+      const luz = f.cloneNode(false);
+      [...luz.attributes].forEach((a) => { if (a.name !== "d") luz.removeAttribute(a.name); });
+      luz.setAttribute("class", "arv-fio-luz");
+      luz.setAttribute("aria-hidden", "true");
+      f.parentNode.append(luz);
+      return luz;
+    });
+    const escalas = no ? miolo(no) : [];
+    const passo = Math.min(160, 640 / Math.max(1, luzes.length));
+    const chega = luzes.length * passo;
+    const fim = () => { luzes.forEach((l) => l.remove()); soltar(escalas); };
+    const ok = sequencia([
+      ...luzes.map((l, i) => ({ alvos: l, params: { opacity: { from: 0, to: 1 }, duration: 220, ease: "out(2)" }, em: i * passo })),
+      { alvos: luzes, params: { opacity: { to: 0 }, duration: 380, ease: "in(2)" }, em: chega + 220 },
+      { alvos: no, params: { opacity: { from: 0.35 }, duration: 300, ease: "out(2)" }, em: Math.max(0, chega - 60) },
+      { alvos: escalas, params: { scale: { from: 0.6 }, duration: 460, ease: "outBack(1.8)" }, em: Math.max(0, chega - 60) },
+    ], chega + 620, fim);
+    if (!ok) fim();
+    return ok;
+  }
+
+  // Mesa Viva (Onda 4, item 7): as cartas dos heróis da mesa em grupo (static/grupo.js) são redesenhadas a cada
+  // resposta; a de quem a mesa espera tem a borda da vez (classe .vez, CSS: o estado vale sem animação). Aqui só a
+  // passagem: quando a vez de uma carta muda (ficou pronto, a rodada nova abriu), a borda vai da cor de antes à de agora
+  // (só border-color) e o lacre de quem ficou pronto surge (opacity). A primeira vez que a lista aparece não anima.
+  const vezes = new WeakMap();
+  function vez(lista) {
+    if (!lista || !lista.isConnected) return false;
+    const antes = vezes.get(lista);
+    const agora = new Map();
+    const bordas = [];
+    const lacres = [];
+    [...lista.children].forEach((carta, i) => {
+      const nome = carta.querySelector(".grupo-heroi-nome");
+      const chave = nome ? nome.textContent : "#" + i;
+      const visto = { vez: carta.classList.contains("vez"), pronto: carta.classList.contains("pronto"), cor: getComputedStyle(carta).borderTopColor };
+      agora.set(chave, visto);
+      const era = antes && antes.get(chave);
+      if (!era || era.vez === visto.vez) return;
+      if (era.cor !== visto.cor) bordas.push([carta, era.cor]);
+      const lacre = visto.pronto && !era.pronto && carta.querySelector(".selo-cera");
+      if (lacre) lacres.push(lacre);
+    });
+    vezes.set(lista, agora);
+    if ((!bordas.length && !lacres.length) || !motor() || quieto()) return false;
+    return sequencia([
+      ...bordas.map(([carta, cor]) => ({ alvos: carta, params: { borderColor: { from: cor }, duration: 520, ease: "out(2)" } })),
+      { alvos: lacres, params: { opacity: { from: 0 }, duration: 360, ease: "out(2)" }, em: 120 },
+    ], 560);
   }
 
   // Narração se revelando (Onda 3): a prosa já está inteira no DOM (voz e leitor de tela leem tudo); cada frase ganha um
@@ -155,12 +277,14 @@
   }
   function revelar(raiz) {
     if (!raiz || !raiz.isConnected || !motor() || quieto()) return false;
+    // A cena do narrador na crônica da mesa em grupo (Onda 4): o texto está no <span> da linha.
+    if (raiz.matches(".grupo-narrador")) raiz = raiz.querySelector("span") || raiz;
     const chave = raiz.closest(".lance") || raiz;
     const relogio = lances.get(chave) || { t0: 0 };
     if (relogio.item) { relogio.troca = true; encerrar(relogio.item); relogio.troca = false; }
     if (relogio.feito) return false;
     const frases = [];
-    const ps = raiz.matches(".narrador") ? [raiz] : [...raiz.querySelectorAll(".prosa .narrador")];
+    const ps = raiz.matches(".narrador, .grupo-narrador > span") ? [raiz] : [...raiz.querySelectorAll(".prosa .narrador")];
     ps.reduce((k, p) => embrulhar(p, frases, k), 0);
     if (!frases.length) return false;
     relogio.t0 = relogio.t0 || Date.now();
@@ -180,5 +304,5 @@
   document.addEventListener("keydown", encerrarTodas, true);
   document.addEventListener("visibilitychange", () => { if (document.hidden) encerrarTodas(); });
 
-  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, revelar, encerrarTodas };
+  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, revelar, descobrir, acenderRamo, vez, encerrarTodas };
 })();
