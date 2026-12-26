@@ -30,5 +30,12 @@ Fronteiras atualizadas (26/12 02:47): `gravura.css` LIVRE (campo principal). Res
   testada e descartada: 389 trocas para 24 B, com risco nos testes que leem o CSS literal.
   Suíte JS 397/397; pytest de 55 arquivos: 723 passed.
 - [x] index.html e app.js: reservados nesta noite (cartão 205), fora. Meta de ≥ 400 B batida só com o gravura.css.
-- [ ] Gates: peso, JS, testes de tela, stylelint, prints antes/depois.
-- [ ] Relatório e op `push+pr` na fila.
+- [x] Gates: `test_peso_do_front` verde (**245.620 → 245.164 B, −456 B; folga 596 B**). Suíte JS 397/397. Pytest de 55
+  arquivos (gravura, card-personagem, first-letter, aparencia-painel, .muted, .link, peso): 723 passed. Trava anti-IA
+  (stylelint 16.26.1): `gravura.css` 1 → 1, igual. Prints da entrada e do lobby com herói em 360×640, 412×892 e
+  1366×768, main × dieta em servidores próprios: idênticos pixel a pixel. A única diferença é a porta no link de
+  convite (8781 × 8782).
+- [x] Aviso à mesa: a Onda 4 (`caju/animejs-onda4-mapa-arvore-mesa`, ainda local) apaga parte das mesmas regras
+  mortas (`.tabela-atributos`, `.loja-ajuda`, `.tec-topo-retrato`), uns 322 B dos 456 B. Quem mergear depois perde
+  esses bytes na conta do peso líquido.
+- [x] Relatório (`dieta-geral-resultado.md`) e op `push-pr-dieta-primeira-tela` na fila.
