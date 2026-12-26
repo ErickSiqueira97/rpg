@@ -2714,7 +2714,6 @@ function abrirMapaMissao() {
   rpgMapa.abrir({ dados: mapaMissaoAtual, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
 }
 document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao);
-document.querySelector("#jogo-abrir-mapa").addEventListener("click", abrirMapaMissao);
 document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao);
 
 // Mapa da missão: "Ir para cá" num ponto já visitado vira a ação "Volto para ..." (o motor troca a cena).
@@ -5261,6 +5260,12 @@ window.rpgFichaAventura = (ficha, mundo) => {
 document.querySelector("#abrir-ficha-aventura").addEventListener("click", () => {
   if (fichaAtual) document.querySelector("#ficha-aventura").showModal();
 });
+// Cartão 285: a Ficha saiu do ⋯ e mora na aba Missão (no celular, a folha fecha e a ficha abre por cima da cena).
+document.querySelector("#missao-ficha").addEventListener("click", () => {
+  if (!fichaAtual) return;
+  fecharFolha();
+  document.querySelector("#ficha-aventura").showModal();
+});
 document.querySelector("#fechar-ficha-aventura").addEventListener("click", () => {
   document.querySelector("#ficha-aventura").close();
 });
@@ -6030,17 +6035,6 @@ function abrirPreferencias() {
 }
 window.rpgAbrirPreferencias = abrirPreferencias;
 
-function abrirHistoricoSolo() {
-  if (!window.rpgFolha) return;
-  const itens = [...document.querySelectorAll("#ate-aqui-lista li")].map((li) => li.textContent);
-  const lista = document.createElement("ol");
-  lista.className = "hud-historico";
-  itens.forEach((texto) => { const li = document.createElement("li"); li.textContent = texto; lista.append(li); });
-  const vazio = document.createElement("p");
-  vazio.textContent = "Nada registrado ainda nesta missão.";
-  rpgFolha.abrir({ titulo: "Até aqui na missão", corpo: [itens.length ? lista : vazio] });
-}
-
 // "Ver opções de turnos": volta à Guilda pelo Início (a missão NÃO é abandonada; "Continuar missão" a retoma) e abre a
 // Loja na aba Diamantes, onde mora o plano com mais turnos.
 function verOpcoesDeTurnos(voltar) {
@@ -6053,15 +6047,13 @@ function ligarHudSolo() {
   const hud = window.rpgHudMissao;
   if (!hud) return;
   const clicar = (sel) => () => { const b = document.querySelector(sel); if (b) b.click(); };
+  // Cartão 285 (Erick, 26/12): o ⋯ da missão não repete a faixa Missão · Mochila · Árvore · Diário. Sem ficha,
+  // mochila, árvore, diário e histórico aqui, a seção "Aventura" do menu não aparece. A Ficha mora na aba Missão
+  // (#missao-ficha); o "Até aqui" é a Linha do tempo do Diário.
   hud.ligar("solo", {
     titulo: () => document.querySelector("#saga-titulo").textContent.trim(),
     voltar: clicar("#inicio"),
     guilda: clicar("#inicio"),
-    ficha: clicar("#abrir-ficha-aventura"),
-    inventario: () => abrirFolha("tab-inventario"),
-    arvore: () => abrirFolha("tab-tecnicas"),
-    diario: () => abrirFolha("tab-diario"),
-    historico: abrirHistoricoSolo,
     preferencias: abrirPreferencias,
     voz: { ligado: () => document.querySelector("#voz-alternar").getAttribute("aria-pressed") === "true", alternar: clicar("#voz-alternar") },
     sons: { ligado: () => !(somMesa && somMesa.mudo), alternar: clicar("#som-alternar") },

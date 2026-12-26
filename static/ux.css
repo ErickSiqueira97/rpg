@@ -243,6 +243,8 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Mapa: botão de viagem no card do ponto. */
 .mp-ir { min-height: var(--toque); }
+/* Cartão 285: a Ficha do herói na aba Missão (saiu do ⋯), logo abaixo da vida. */
+#jogo #missao-ficha { min-height: var(--toque); margin: var(--espaco-compacto) 0 var(--espaco-grupo); }
 
 /* Atalhos de folha (só no celular): Mapa, Missão, Mochila, Diário. */
 .tela-jogo .jogo-folhas { display: none; }
@@ -2440,6 +2442,16 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
      a rolagem da coluna, e a ação continua presa embaixo. */
   /* 22/12: o mínimo de 45% vale só em combate (o caso do playtest); fora dele a moldura acompanha o texto. */
   #jogo:has(#cena-combate:not([hidden])) .log-moldura { min-height: max(7rem, 45dvh); }
+  /* Cartão 285 (Erick, 26/12): a faixa Missão · Mochila · Árvore · Diário fica presa no alto da coluna que rola. A
+     coluna começa logo abaixo do HUD (ou da vida do inimigo, que mora fora dela): presa no topo da coluna, a faixa
+     fica sempre embaixo do que estiver acima, e não sai da tela quando o app leva a narração até o fim. Fundo de
+     papel, sem borda (regra 10: borda só nos botões); o respiro de baixo é padding, para o texto não aparecer
+     entre a faixa e a narração. */
+  #jogo .jogo-folhas {
+    position: sticky; top: 0; z-index: 14; margin: 0; padding: var(--espaco-minimo) 0 var(--espaco-compacto);
+    background-color: var(--papel); background-image: var(--grao);
+  }
+  #jogo .coluna-log { scroll-padding-top: calc(var(--toque) + 0.75rem); }
   body[data-teclado] #jogo :is(.cena, .cena-estado, .jogo-folhas, .atalhos, .cena-combate) { display: none !important; }
   body[data-teclado] #jogo .topo #meta-jogo { display: none; }
 }

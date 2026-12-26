@@ -473,7 +473,11 @@
       p("No alto ficam só a sua vida (PV) e a sua experiência (XP). Toque nas barras para ver os números exatos."),
       p("Escreva o que o herói faz ou toque numa sugestão. Se houver risco, o Mestre decide o teste, rola o d20 e conta o que aconteceu."),
       p("Em combate, a faixa logo abaixo mostra o alvo, quem age agora e os próximos. Os PE ficam junto das ações."),
-      p("O ⋯ guarda a ficha, a Mochila, a Árvore, o diário e as preferências. Voltar à Guilda não abandona: a missão fica salva."),
+      // Cartão 285: na missão solo o ⋯ não repete a linha Missão · Mochila · Árvore · Diário; a mesa segue com a seção Aventura.
+      ...(modoAtivo() === "mesa"
+        ? [p("O ⋯ guarda a ficha, a Mochila, a Árvore, o diário e as preferências. Voltar à Guilda não abandona: a missão fica salva.")]
+        : [p("Missão, Mochila, Árvore e Diário ficam na linha logo abaixo; a ficha do herói abre pela aba Missão."),
+          p("O ⋯ guarda as preferências, a voz e os sons. Voltar à Guilda não abandona: a missão fica salva.")]),
     ] });
   }
 

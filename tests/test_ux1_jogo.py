@@ -146,11 +146,14 @@ def test_missao_salva_tem_x_e_nao_reaparece_ao_voltar_pelo_inicio():
     assert 'if (escolha === "fechar") {' in js
 
 
-def test_celular_tem_folha_de_baixo_para_mapa_missao_mochila_e_diario():
+def test_celular_tem_folha_de_baixo_para_missao_mochila_e_diario():
     html = _html()
     folhas = html.split('<nav class="jogo-folhas"', 1)[1].split("</nav>", 1)[0]
-    for alvo in ['id="jogo-abrir-mapa"', 'data-folha-aba="tab-missao"', 'data-folha-aba="tab-inventario"', 'data-folha-aba="tab-diario"']:
+    for alvo in ['data-folha-aba="tab-missao"', 'data-folha-aba="tab-inventario"', 'data-folha-aba="tab-diario"']:
         assert alvo in folhas
+    # Cartão 285 (Erick, 26/12): o botão Mapa saiu da faixa; o mapa abre de dentro da aba Missão.
+    assert 'id="jogo-abrir-mapa"' not in folhas
+    assert 'id="missao-mapa-tela"' in html.split('id="painel-missao"', 1)[1].split('id="painel-inventario"', 1)[0]
     assert 'class="folha-fechar fechar-x" data-folha-fechar' in html
     assert '.tela-jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible;' in _ux()
 
