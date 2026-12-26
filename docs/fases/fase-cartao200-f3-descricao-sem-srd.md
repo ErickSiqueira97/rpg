@@ -40,3 +40,10 @@ catálogo. Sem acesso aos logs do job (precisam de login), o primeiro passo foi 
   catraca rc=0.
 - [ ] CI do head novo: publicado por SSH em 26/12; resultado na op merge-624 da fila (se o duelo cair de novo,
   reproduzir local).
+
+## Segundo rebase, sobre a main 9d8d3803 (26/12, Conta 3)
+
+- [x] Com o #625 (F2) e o #632 (273) na main, o PR voltou a conflitar só em `docs/mapa-do-que-falta.md` (cada fase
+  da Loja põe a sua linha logo abaixo da F2). União; o código juntou sem conflito.
+- [x] Python que lê catálogo, itens e Árvore (151 arquivos) 3703 passed + 27 skipped; JS 478/478; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: resultado na op de merge da fila.
