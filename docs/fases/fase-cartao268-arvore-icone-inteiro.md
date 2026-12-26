@@ -63,10 +63,18 @@ Prints `antes/` e `depois/`: `<tela>-teia.png`, `<tela>-no-aceso.png`, `<tela>-n
 - [x] 2. Prints e medidas ANTES (360×640, 412×892, 1366×768): nó aceso, nó disponível, carta
 - [x] 3. Correção: nó sem os anéis próprios, arte no tamanho do nó; carta sem anel nem fundo
 - [x] 4. Prints e medidas DEPOIS
-- [ ] 5. Gates: testes focados + vizinhança, ruff, catraca, peso
-- [ ] 6. Push SSH, op na fila, resultado
+- [x] 5. Gates: testes focados + vizinhança, ruff, catraca, peso
+- [x] 6. Push SSH, op na fila, resultado
 
 ## Checkpoint
 
-Gates parciais: `ruff check` limpo; catraca sem piora; JS 470/470; trava anti-IA `arvore.css` 29 → 29; peso da primeira
-tela 245.347 → 245.346 B. Falta: pytest dos 135 arquivos da vizinhança (rodando).
+Entregue (empurrada, sem merge). Gates: `ruff check` limpo; `scripts/catraca.py` sem piora; JS 470/470; pytest dos 135
+arquivos da vizinhança (Árvore, `app.js`, `tela-jogo.js`, peso): **2722 passed, 18 skipped**; trava anti-IA
+(`trava_padrao.py --base 896c1a2a`, stylelint 16.26.1): `arvore.css` 29 → 29; peso da primeira tela 245.347 → 245.346 B.
+
+Checador `scripts/ux/checar-arvore.mjs` (servidor próprio na 8868, base `main` numa worktree temporária na 8867, banco
+novo a cada rodada): **branch = main**, 29 OK no 360×640 e a mesma falha nas duas, "nó aceso na missão tem 'Usar ·
+grátis'", que derruba o roteiro antes do 412 e do desktop. É da main, não desta frente. Duas rodadas da branch antes
+disso falharam porque a aba Árvore não abriu (o hub ficou na Mochila: retângulos 0, carta sem abrir); com o mesmo
+código, as duas rodadas seguintes passaram. Foi tempo do clique, não o desenho. A folga entre nós (o checador mede pelo
+`.arv-miolo`, agora maior nos nós com pintura) passou: nenhum nó encostado.
