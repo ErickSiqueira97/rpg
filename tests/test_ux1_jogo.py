@@ -92,15 +92,30 @@ def test_tela_de_jogo_em_100dvh_e_so_a_narracao_rola():
     assert "#jogo .log-moldura > #log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;" in ux
 
 
-def test_agir_dentro_do_campo_e_regra_vira_interrogacao():
+def test_agir_dentro_do_campo_e_regra_so_para_o_leitor_de_tela():
     html = _html()
     form = html.split('<form id="acao">', 1)[1].split("</form>", 1)[0]
     campo = form.split('<div class="acao-campo">', 1)[1].split("</div>", 1)[0]
     assert 'id="texto"' in campo and '<button type="submit">Agir</button>' in campo
-    assert '<details class="acao-ajuda">' in campo and 'id="acao-dica"' in campo
+    # Cartão 211: o "?" deu lugar ao microfone (ditado.js); a regra segue no campo, lida pelo leitor de tela.
+    assert "acao-ajuda" not in html and 'aria-describedby="acao-dica"' in campo
+    assert '<p id="acao-dica" class="acao-dica visually-hidden">' in campo
     # Os cartões de dica ficam fora do formulário e flutuam (nunca entre a narração e a ação).
     assert 'id="dicas-primeiro-turno"' not in form and 'id="tutorial-dica"' not in form
     assert "#jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {\n  position: absolute;" in _ux()
+
+
+def test_microfone_do_campo_fica_fora_da_primeira_tela_e_so_com_a_api():
+    # Cartão 211: o ditado.js só baixa (import) quando o navegador tem a Web Speech API; sem ela, nem o botão existe.
+    assert "ditado.js" not in _html()
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    gancho = app.split("if (window.SpeechRecognition || window.webkitSpeechRecognition) ", 1)[1].split("\n", 1)[0]
+    assert gancho.startswith('import("/static/ditado.js?v=') and "m.montar(envioDeAcao.mostrar)" in gancho
+    ditado = (STATIC / "ditado.js").read_text(encoding="utf-8")
+    assert 'rec.lang = "pt-BR"' in ditado and "submit()" not in ditado and "requestSubmit" not in ditado
+    ux = _ux()
+    assert '#jogo .acao-ditar[aria-pressed="true"] { color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim); }' in ux
+    assert "animation" not in ux.split("#jogo .acao-ditar {", 1)[1].split("#jogo .acao-botoes", 1)[0]
 
 
 def test_caixa_de_acao_tem_tamanho_fixo_no_solo_no_grupo_e_no_duelo():

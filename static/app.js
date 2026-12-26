@@ -6930,6 +6930,8 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
 document.querySelector("#comecar").addEventListener("click", () => {
   envioDeAcao.enviar({ abertura: true });
 });
+// Microfone no campo (cartão 211): o ditado.js só baixa se o navegador sabe ouvir; sem a API, o botão nem existe.
+if (window.SpeechRecognition || window.webkitSpeechRecognition) import("/static/ditado.js?v=1").then((m) => m.montar(envioDeAcao.mostrar)).catch(() => {});
 
 document.querySelector("#painel-pistas-todas").addEventListener("click", () => {
   pistasTodasAbertas = !pistasTodasAbertas;
