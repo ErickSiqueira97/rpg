@@ -64,10 +64,28 @@ Fora (pendências nomeadas, não silenciosas):
   `window.*` sem nenhum consumidor no repositório (`rpgExigirTermo`, `rpgContarNumero`, `rpgCarregarAmigosOnline`).
   **Peso: 245.802 → 245.731 B (239,97 KB) — saldo −71 B**; o teste do peso volta a ficar verde (folga 29 B).
   Só os ganchos custariam +23 B.
-- [x] Versões `?v=`: `app.js` 125 → 126 (index.html), `animar.js` 2 → 3 (`ANIMAR_JS`).
+- [x] Versões `?v=`: `app.js` 125 → 126 (index.html), `animar.js` 2 → 3 (`ANIMAR_JS`). *No rebase pós-merges da
+  manhã: a main já estava em `app.js?v=126`, então a onda sobe para **127**.*
 - [x] Testes (`ce6bcb91`): `tests/js/narracao-revelar.test.mjs` 9/9; suíte JS **427/427**.
 - [x] `ruff check .` limpo; `python scripts/catraca.py` exit 0 (54 funções acima de 12, mypy do motor 0 — sem piora).
 - [x] Pytest da vizinhança (111 arquivos que citam `app.js`, `animar` ou `index.html`, inclui o peso):
   **1310 passed, 3 skipped**, 0 falha.
-- [ ] Prova nas 3 telas
-- [ ] Op `push+pr` na fila + relatório
+- [x] `04f6d715`: a troca do servidor entra no mesmo relógio; o "pensando" não dispara nem gasta a revelação.
+- [x] **Gates refeitos no head `04f6d715`** (retomada pós-reboot de 26/12): testes focados (`narracao-revelar` +
+  `animar`) verdes; suíte JS **429/429**; `ruff check .` limpo + `python scripts/catraca.py` exit 0 (54 acima de 12,
+  mypy 0); `tests/test_peso_do_front.py` 4/4. **Peso da primeira tela: 245.740 B (239,98 KB; teto 245.760, folga 20 B)
+  — saldo líquido da frente −62 B contra a base (245.802 B).**
+- [x] Prova nas 3 telas (`animejs-onda3-provas/movimento*.log`, roteiro `provas-onda3.mjs`, app real em modo falso,
+  Chromium headless): **14/14 OK em 360×640, 412×892 e 1366×768** — revela frase a frase, texto inteiro no DOM em todos
+  os quadros, caixa no tamanho final, campo nunca trava, toque e tecla completam na hora, movimento reduzido = texto
+  inteiro de primeira sem baixar o Anime.js. (Cada tela cria 3 contas; o limite de 5 cadastros/IP/hora do servidor
+  cortou a rodada única — 412 e desktop rodaram de novo, sozinhas, com banco novo. Nenhum limite foi mexido.)
+- [x] Op `push+pr` na fila + relatório (`animejs-onda3-resultado.md`)
+- [x] **Rebase pós-merges da manhã (26/12)** sobre a main `921c8188` (depois de #601, dieta, 179, 196, anti-spoiler e
+  194). Os 3 commits vazios de re-disparo de CI (`a18bb4ca`, `45c2315a`, `dd5e9278`) ficaram fora; restaram os 6
+  commits da onda. Um conflito, em `static/index.html` (pins): `duelos.js` v39 e `grupo.js` v36 ficam como na main (a
+  onda não mexe neles); `app.js` vai para **v127**, porque a main já usava v126 com outro conteúdo. `animar.js` v3 não
+  colide (a main segue em v2). `animar.js`/`app.js` rebasearam sem conflito. Gates no head novo: suíte JS **442/442**;
+  `ruff check .` limpo; `python scripts/catraca.py` exit 0 (54 acima de 12, mypy 0, 2 itens melhoraram);
+  `tests/test_peso_do_front.py` 4/4. **Peso: main 245.323 B → head 245.260 B, saldo −63 B** (folga 500 B sob o teto).
+  Nada precisou ser enxugado.
