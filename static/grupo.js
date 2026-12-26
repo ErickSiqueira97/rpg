@@ -654,7 +654,7 @@
   $("#saguao-copiar-link").addEventListener("click", () => acao(async () => {
     const link = $("#saguao-copiar-link").dataset.link || "";
     try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
-    catch (e) { say("Não deu para copiar. Use o WhatsApp ou o Discord."); } // cartão 188: sem a URL nem o token
+    catch (e) { say("Não deu para copiar."); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
   }));
   // UX5-05 (E3): no computador a conversa fica aberta na coluna da direita do saguão; no celular é uma gaveta.
   const chatLargo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
