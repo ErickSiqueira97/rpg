@@ -2051,6 +2051,13 @@ body > .barra-superior .hud-moedas::before { content: none; }
 .hud-chip[hidden] { display: none; }
 .hud-icone { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .hud-turnos .hud-icone { color: var(--tinta-suave); }
+/* Pílula de turnos no mesmo desenho das pílulas de moeda (bronze sobre noite, pergaminho, ícone em ouro):
+   é informativa, não botão, mas faz parte do conjunto do topo — nada de pílula cinza destoando das irmãs.
+   O hover acende com o mesmo anel das moedas. */
+body > .barra-superior .hud-turnos { border-color: var(--fixo-bronze); background: linear-gradient(var(--fixo-noite), var(--fixo-breu));
+  box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px color-mix(in srgb, var(--fixo-breu) 40%, transparent); color: var(--fixo-pergaminho-escuro); }
+body > .barra-superior .hud-turnos .hud-icone { color: var(--ouro); }
+body > .barra-superior .hud-turnos:hover { box-shadow: 0 0 0 2px var(--carmim), inset 0 1px 0 rgb(255 236 190 / 10%); }
 /* Saldo de moeda — UM componente para o topo e para a Loja (22/12, QA do Erick: o topo "ainda está como botão" e
    "o da Loja é mais bonito"). Marcação: <span class="moeda-saldo" data-moeda="diamantes|runas"> com o número em
    .moeda-saldo-valor e, na Loja, o nome em .moeda-saldo-nome. A arte rica (gema facetada e moeda de runa, de
@@ -2062,7 +2069,10 @@ body > .barra-superior .hud-moedas::before { content: none; }
 .moeda-saldo::before { content: ""; flex: none; width: 2rem; height: 2rem; background: var(--moeda-arte) center / contain no-repeat; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--fixo-breu) 50%, transparent)); }
 .moeda-saldo[data-moeda="diamantes"] { --moeda-arte: url("/static/art/moeda-diamante.svg"); }
 .moeda-saldo[data-moeda="runas"] { --moeda-arte: url("/static/art/moeda-runa.svg"); }
-body > .barra-superior .hud-moedas:hover .moeda-saldo, body > .barra-superior .hud-moedas:focus-visible .moeda-saldo { box-shadow: 0 0 0 2px var(--carmim), inset 0 1px 0 rgb(255 236 190 / 10%); }
+/* Hover é de cada pílula: passar o mouse numa moeda acende só ela (as duas são um botão só, a Loja,
+   mas o desenho responde por pílula). O foco de teclado é do botão inteiro: as duas acendem juntas. */
+body > .barra-superior .hud-moedas .moeda-saldo:hover { box-shadow: 0 0 0 2px var(--carmim), inset 0 1px 0 rgb(255 236 190 / 10%); }
+body > .barra-superior .hud-moedas:focus-visible .moeda-saldo { box-shadow: 0 0 0 2px var(--carmim), inset 0 1px 0 rgb(255 236 190 / 10%); }
 @media (max-width: 32rem) {
   /* Celular: pílula mais baixa e o nome da moeda some da vista (o ícone diz qual é; o leitor de tela continua lendo). */
   .moeda-saldo { gap: var(--espaco-compacto); min-height: 2.25rem; padding-right: var(--espaco); font-size: var(--fs-base); }
