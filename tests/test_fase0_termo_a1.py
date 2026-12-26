@@ -6,6 +6,7 @@ código ``termo`` e a mensagem; o aceite vale na hora, para a mesma sessão (mes
 recusada passa ao ser reenviada. O cliente (static/app.js ``api()``) abre o modal com esse código.
 """
 
+import re
 from pathlib import Path
 
 import httpx
@@ -73,3 +74,13 @@ def test_a1_todo_aviso_de_bloqueio_tem_o_botao_de_aceite():
     # O turno recusado devolve o código para o aviso da ação, em vez de só o texto.
     app = (RAIZ / "app.js").read_text(encoding="utf-8")
     assert "return { ok: false, mensagem, codigo };" in app
+
+
+def test_cadastro_termo_e_link_de_texto_na_linha_do_aceite():
+    """QA de 23/12: "termo de conduta" no cadastro é link de texto na linha do aceite, não um botão com caixa."""
+    html = Path("static/index.html").read_text(encoding="utf-8")
+    assert re.search(r'<span>Li e aceito o <button type="button" id="ver-termo"[^>]*>termo de conduta</button></span></label>', html)
+    css = Path("static/gravura.css").read_text(encoding="utf-8")
+    regra = re.search(r"#auth-form #ver-termo \{([^}]*)\}", css).group(1)
+    for trecho in ("display: inline;", "min-height: 0;", "margin: 0;", "padding: 0;", "border: 0;", "background: none;", "color: var(--carmim);"):
+        assert trecho in regra, trecho
