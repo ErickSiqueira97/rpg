@@ -787,6 +787,12 @@
     </header>
     <div class="mesa">
       <div class="coluna-log">
+        <nav class="jogo-folhas" aria-label="Painéis da missão">
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-inventario" aria-controls="painel-inventario">Mochila</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-tecnicas" aria-controls="painel-tecnicas">Árvore</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-diario" aria-controls="painel-diario">Diário</button>
+        </nav>
         <section id="cena" class="cena" aria-label="Situação atual">
           <p id="cena-local" class="cena-local"></p>
           <p id="cena-objetivo" class="cena-objetivo"></p>
@@ -802,13 +808,6 @@
 
         <div id="cena-estado" class="cena-estado" aria-live="polite"></div>
 
-        <nav class="jogo-folhas" aria-label="Painéis da missão">
-          <button type="button" class="jogo-folha-botao" id="jogo-abrir-mapa" aria-haspopup="dialog">Mapa <span class="jogo-folha-contador" data-contador-mapa></span></button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-inventario" aria-controls="painel-inventario">Mochila</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-tecnicas" aria-controls="painel-tecnicas">Árvore</button>
-          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-diario" aria-controls="painel-diario">Diário</button>
-        </nav>
         <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
         <div id="bestiario-novidade" class="bestiario-novidade" hidden></div>
         <h2 class="visually-hidden">Narração</h2>

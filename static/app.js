@@ -2714,7 +2714,6 @@ function abrirMapaMissao() {
   rpgMapa.abrir({ dados: mapaMissaoAtual, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
 }
 document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao);
-document.querySelector("#jogo-abrir-mapa").addEventListener("click", abrirMapaMissao);
 document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao);
 
 // Mapa da missão: "Ir para cá" num ponto já visitado vira a ação "Volto para ..." (o motor troca a cena).
