@@ -257,6 +257,8 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   // lista-deck. A régua é a mesma do redesenho: barra do herói à vista, uma seta de voltar só no celular, o detalhe (a
   // carta do nó) sem corte, nenhuma caixa dentro de caixa, nada vazando. Desde o QA de 22/12: a teia cobre a janela e
   // não há filtro nem busca (antes, no computador, conferia os filtros inteiros).
+  // Cartão 198: abrir a Árvore por código ainda na lista de heróis não pode deixar a tela vazia.
+  if (w < 1024) await p.evaluate(() => window.rpgAbrirTelaHeroi(false));
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click());
   await esperar(p, () => document.querySelectorAll("#tecnicas-hub .arv-no[data-no]").length > 0);
   await p.waitForTimeout(800);
