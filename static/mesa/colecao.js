@@ -5,7 +5,7 @@
 // não chama o servidor e não consome nada.
 
 // Mesma URL (com a versão) que app.js, duelos.js e grupo.js usam: um só módulo, sem cache velho.
-import { jogarPedido } from "./mesa-jogo.js?v=21";
+import { jogarPedido } from "./mesa-jogo.js?v=22";
 import { APARENCIAS } from "./temas.js";
 
 
@@ -130,6 +130,7 @@ async function previa(host, visual, encaixeId, ritmo, natural, som = {}) {
   try {
     await jogarPedido(host, pedidoDeExemplo(encaixeId, natural), {
       ...visual, ritmo, titulo: "Exemplo de combate", semClique: true, sinal: controle.signal,
+      telaCheia: false, // Onda 2: a prévia fica dentro da Loja (a tela cheia é da rolagem de verdade)
       // Som do perfil (volume e mudo); o botão de som da prévia salva no perfil, como no jogo.
       som: som.atual, aoMudarSom: som.aoMudar,
       // A explicação da iniciativa é do jogo de verdade: a prévia não gasta as vezes dela.

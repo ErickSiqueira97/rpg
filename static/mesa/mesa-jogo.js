@@ -6,6 +6,7 @@
 
 import { abrirMesa } from "./mesa.js";
 import { tocar, configurarSom, somAtual, ouvirPrimeiroToque } from "./som.js";
+import { criarTelaCheia } from "../rolagem-tela-cheia.js?v=1";
 
 const MAX_POR_LANCE = 12;
 
@@ -570,6 +571,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     });
   }
   pular.addEventListener("click", pularTudo);
+  // Anime.js Onda 2 (cartão 104): enquanto os dados rolam, a faixa e a mesa vão para a tela cheia (a moldura da mesma
+  // sequência); o toque nela é este Pular. Movimento reduzido ou opcoes.telaCheia === false (prévia da Loja): inline.
+  const telaCheia = opcoes.telaCheia === false ? null : criarTelaCheia({ caixa, faixa, area, aoTocar: pularTudo });
   if (opcoes.sinal) {
     if (opcoes.sinal.aborted) pulando = true;
     else opcoes.sinal.addEventListener("abort", pularTudo, { once: true });
@@ -748,6 +752,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         tom: null,
       });
       if (etapa.clicar && !pulando && RITMOS[ritmo].clicar && !opcoes.semClique) {
+        if (telaCheia) telaCheia.fechar(); // o Lançar vive no cartão: nunca botão na tela cheia
         opcoes.aoEsperar && opcoes.aoEsperar(true);
         lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
         caixa.dataset.esperando = "true";
@@ -765,12 +770,14 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       }));
       const momento = explica ? momentoDoResumo(pedido.resumo) : null;
       if (!pulando) tocar(pedidos.length > 1 ? "rolarVarios" : "rolarUm");
+      if (telaCheia && !pulando) telaCheia.lance();
       const lance = mesa.lancar(pedidos, { momento });
       if (pulando) mesa.pular();
       await comTeto(lance, () => mesa.pular());
       if (momento && !pulando) {
         // Pausa no impacto: o dado parou, a mesa "segura" um instante antes do número.
         marcarMomento(momento);
+        if (telaCheia) telaCheia.momento(momento, { posicao: mesa.posicao && mesa.posicao(), rapido: ritmo === "rapido" });
         await esperar(PAUSA_DO_IMPACTO[momento] * (ritmo === "rapido" ? 0.5 : 1));
       }
       // Peça única (Fase 0): a faixa diz o que se rola (a fórmula e contra o quê) e não repete o
@@ -829,6 +836,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     }
     mostrarResumo();
   } finally {
+    if (telaCheia) telaCheia.fechar();
     opcoes.aoEsperar && opcoes.aoEsperar(false);
     if (opcoes.sinal) opcoes.sinal.removeEventListener?.("abort", pularTudo);
     if (mesa) mesa.fechar();
