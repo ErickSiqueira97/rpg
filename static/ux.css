@@ -724,7 +724,8 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 }
 /* Rodapé SRD: um link "Licença SRD" que abre o crédito completo, em vez de 3 linhas em toda tela. */
 /* A Loja integrada já apresenta estes mesmos créditos no fim da vitrine. */
-body:has(#lobby > #loja-dialog[open][data-modo="tela"]) > footer > .credito-srd-dobra { display: none; }
+/* A Loja tem o próprio crédito do SRD: com ela aberta, na cidade ou em janela (missão, duelo), o do rodapé some (cartão 200, R15). */
+body:has(#loja-dialog[open]) > footer > .credito-srd-dobra { display: none; }
 footer .credito-srd-dobra { margin: var(--espaco-amplo) 0 var(--espaco-compacto); }
 /* A mesma dobra dentro da Loja e do Bestiário (SRD 5.2.1, Etapa 0): os diálogos cobrem o rodapé da página. */
 .credito-srd-local { margin: var(--espaco-amplo) 0 var(--espaco-minimo); }
@@ -1552,15 +1553,18 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 #duelo .placar-retrato .retrato { width: 100%; height: 100%; margin: 0; }
 #duelo .placar-retrato :is(img, svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
 #duelo .placar-lado[data-vez="true"] .placar-retrato { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 40%, transparent); }
-/* Loja: "?" redondo de cada moeda no cabeçalho; a explicação abre uma vez só, sob o cabeçalho (R9). O saldo mora só no topo. */
+/* Loja: "?" de cada moeda no cabeçalho; a explicação abre uma vez só, sob as abas (R9; cartão 200, R12). O saldo mora só no topo. */
 dialog.loja .loja-moeda-ajuda { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; min-height: 1.75rem; margin: 0; padding: 0;
   border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); box-shadow: none; color: var(--tinta-suave);
   font: 600 var(--fs-base)/1 var(--texto); position: relative; }
 dialog.loja .loja-moeda-ajuda::after { content: ""; position: absolute; inset: -0.5rem; } /* área de toque de 44 px */
 dialog.loja .loja-moeda-ajuda[aria-expanded="true"] { border-color: var(--carmim); color: var(--carmim); }
-dialog.loja .loja-explica { margin: 0 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); }
+dialog.loja .loja-explica { margin: var(--espaco) 0; padding: 0 0 var(--espaco); border: 0; border-bottom: 1px solid var(--filete); }
 dialog.loja .loja-explica h3 { margin: 0 0 var(--espaco-compacto); font: 400 var(--fs-lg)/1.2 var(--titulo); }
-dialog.loja .loja-explica ul { margin: 0; padding-left: var(--espaco-amplo); }
+dialog.loja .loja-explica ul { margin: 0; padding-left: 0; list-style: none; }
+/* Cartão 200 (R19): o "◆" fica num recuo pendente, separado do texto (antes lia "◆Concluindo" no celular). */
+dialog.loja .loja-explica .inv-lista li { position: relative; padding-left: var(--espaco-amplo); }
+dialog.loja .loja-explica .inv-lista li::before { position: absolute; left: 0; }
 /* A section interna herdava de `.perfil section` um padding de 0.75rem e um
    border-bottom: com um painel só aberto, a borda pendurava no fim da lista com
    uma faixa vazia embaixo — a "faixa morta" sob o "Como ganhar Runas" (21/12). */
@@ -1686,6 +1690,12 @@ dialog.loja .loja-moeda-ajuda.loja-moeda-ajuda { width: 2.75rem; height: 2.75rem
 dialog.loja .loja-moeda-ajuda::after { inset: 0.5rem; border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); z-index: -1; }
 dialog.loja .loja-moeda-ajuda { isolation: isolate; }
 dialog.loja .loja-moeda-ajuda[aria-expanded="true"]::after { border-color: var(--carmim); }
+/* Cartão 200 (R11): cada "?" mostra a moeda que explica (antes eram dois "?" iguais, só o aria-label diferia). */
+dialog.loja .loja-moeda-ajuda.loja-moeda-ajuda { display: inline-flex; gap: 0.1rem; width: auto; padding: 0 var(--espaco); }
+dialog.loja .loja-moeda-ajuda::before { content: ""; flex: none; width: 1.25rem; height: 1.25rem; background: center / contain no-repeat; }
+dialog.loja .loja-moeda-ajuda[data-explica="diamantes"]::before { background-image: url("/static/art/moeda-diamante.svg"); }
+dialog.loja .loja-moeda-ajuda[data-explica="runas"]::before { background-image: url("/static/art/moeda-runa.svg"); }
+dialog.loja .loja-moeda-ajuda::after { inset: 0.4rem 0.15rem; border-radius: var(--raio); }
 
 /* =====================================================================
    UX5-04: listagens. Regra: nenhuma tela empilha mais de 3 blocos iguais em coluna no celular;

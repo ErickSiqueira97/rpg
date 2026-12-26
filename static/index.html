@@ -1097,7 +1097,7 @@
   <dialog id="loja-dialog" class="gravura perfil loja" aria-labelledby="loja-titulo">
     <header class="loja-cabecalho">
       <div class="loja-cabecalho-titulo">
-        <h2 id="loja-titulo">Loja</h2>
+        <h2 id="loja-titulo" tabindex="-1" autofocus>Loja</h2>
         <div class="loja-moedas" role="group" aria-label="Sobre as moedas">
           <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button>
           <button type="button" class="loja-moeda-ajuda botao-icone" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button>
@@ -1105,6 +1105,16 @@
       </div>
       <button type="button" id="fechar-loja" class="fechar-loja fechar-x" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
     </header>
+    <div id="loja-aviso-aventura" class="loja-aviso-aventura" role="note" hidden></div>
+    <div role="tablist" aria-label="Seções da loja" class="loja-abas abas-pilula">
+      <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg><span class="aba-rotulo">Visuais</span></button>
+      <button type="button" role="tab" id="loja-tab-equipamentos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="equipamentos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 4.5 9 15"/><path d="M15 4.5h4.5V9"/><path d="m6 13 5 5"/><path d="m4.5 19.5 3-3"/></svg><span class="aba-rotulo">Equipamentos</span></button>
+      <button type="button" role="tab" id="loja-tab-pocoes" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pocoes"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3.5h6"/><path d="M10 3.5V9l-5.2 9.4A1.7 1.7 0 0 0 6.3 21h11.4a1.7 1.7 0 0 0 1.5-2.6L14 9V3.5"/><path d="M7.2 15h9.6"/></svg><span class="aba-rotulo">Alquimia</span></button>
+      <button type="button" role="tab" id="loja-tab-pergaminhos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pergaminhos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h11a2 2 0 0 1 0 4h-1v10a2 2 0 0 1-2 2H6a2 2 0 0 1 0-4h1Z"/><path d="M10 9h4M10 12.5h4"/></svg><span class="aba-rotulo">Pergaminhos</span></button>
+      <button type="button" role="tab" id="loja-tab-aventura" aria-controls="loja-painel-runas" aria-selected="false" data-aba="aventura"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 7V5a4 4 0 0 1 8 0v2"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Aventura</span></button>
+      <button type="button" role="tab" id="loja-tab-servicos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="servicos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 5.5 18.5 11"/><path d="M4 20l8-8"/><path d="m11.5 7 3-3 5.5 5.5-3 3Z"/></svg><span class="aba-rotulo">Serviços</span></button>
+      <button type="button" role="tab" id="loja-tab-diamantes" aria-controls="loja-painel-diamantes" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3 5L12 20 3.5 9Z"/><path d="M3.5 9h17M9.5 4 12 9l2.5-5M12 9v11"/></svg><span class="aba-rotulo">Diamantes</span></button>
+    </div>
     <div id="loja-explica" class="loja-explica" role="note" hidden>
       <section data-explica="runas" hidden>
         <h3>Como ganhar Runas</h3>
@@ -1117,16 +1127,6 @@
           <li>Só se compram, na aba Diamantes, e valem para a conta toda. Jogar não dá Diamantes.</li>
         </ul>
       </section>
-    </div>
-    <div id="loja-aviso-aventura" class="loja-aviso-aventura" role="note" hidden></div>
-    <div role="tablist" aria-label="Seções da loja" class="loja-abas abas-pilula">
-      <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg><span class="aba-rotulo">Visuais</span></button>
-      <button type="button" role="tab" id="loja-tab-equipamentos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="equipamentos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 4.5 9 15"/><path d="M15 4.5h4.5V9"/><path d="m6 13 5 5"/><path d="m4.5 19.5 3-3"/></svg><span class="aba-rotulo">Equipamentos</span></button>
-      <button type="button" role="tab" id="loja-tab-pocoes" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pocoes"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3.5h6"/><path d="M10 3.5V9l-5.2 9.4A1.7 1.7 0 0 0 6.3 21h11.4a1.7 1.7 0 0 0 1.5-2.6L14 9V3.5"/><path d="M7.2 15h9.6"/></svg><span class="aba-rotulo">Alquimia</span></button>
-      <button type="button" role="tab" id="loja-tab-pergaminhos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pergaminhos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h11a2 2 0 0 1 0 4h-1v10a2 2 0 0 1-2 2H6a2 2 0 0 1 0-4h1Z"/><path d="M10 9h4M10 12.5h4"/></svg><span class="aba-rotulo">Pergaminhos</span></button>
-      <button type="button" role="tab" id="loja-tab-aventura" aria-controls="loja-painel-runas" aria-selected="false" data-aba="aventura"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 7V5a4 4 0 0 1 8 0v2"/><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 13h6"/></svg><span class="aba-rotulo">Aventura</span></button>
-      <button type="button" role="tab" id="loja-tab-servicos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="servicos"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 5.5 18.5 11"/><path d="M4 20l8-8"/><path d="m11.5 7 3-3 5.5 5.5-3 3Z"/></svg><span class="aba-rotulo">Serviços</span></button>
-      <button type="button" role="tab" id="loja-tab-diamantes" aria-controls="loja-painel-diamantes" aria-selected="false"><svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3 5L12 20 3.5 9Z"/><path d="M3.5 9h17M9.5 4 12 9l2.5-5M12 9v11"/></svg><span class="aba-rotulo">Diamantes</span></button>
     </div>
     <div role="tabpanel" id="loja-painel-mesa" class="loja-painel" aria-labelledby="loja-tab-mesa">
       <div id="mesa-filtros" class="loja-filtros" role="group" aria-label="Tipo de visual"></div>
