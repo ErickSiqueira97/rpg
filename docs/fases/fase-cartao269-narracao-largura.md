@@ -56,10 +56,14 @@ Prints: `antes/` e `depois/` (`<tela>.png`); cartão de rolagem no desktop depoi
 - [x] 2. Prints e medidas ANTES (360×640, 412×892, 1366×768)
 - [x] 3. CSS: a narração usa a largura útil da caixa no computador; celular intocado
 - [x] 4. Prints e medidas DEPOIS
-- [ ] 5. Gates: testes focados + vizinhança, ruff, catraca, peso da primeira tela
-- [ ] 6. Push SSH, op na fila, resultado
+- [x] 5. Gates: testes focados + vizinhança, ruff, catraca, peso da primeira tela
+- [x] 6. Push SSH, op na fila, resultado
 
 ## Checkpoint
 
-Gates parciais: `ruff check` limpo; `scripts/catraca.py` sem piora; JS 470/470; peso da primeira tela
-245.347 → 245.316 B (teto 245.760), CSS tardio 10.124 B igual. Falta: pytest completo (rodando).
+Entregue (empurrada, sem merge). Gates: `ruff check` limpo; `scripts/catraca.py` sem piora (2 itens melhoraram, que não
+são desta frente: não gravei); JS 470/470; pytest dos 123 arquivos que leem `ux.css`, as 4 páginas ou o peso: **2124
+passed, 15 skipped**; peso da primeira tela 245.347 → 245.316 B (teto 245.760), CSS tardio 10.124 B igual.
+A suíte inteira de uma vez estourou o limite de 10 min da sessão e foi parada; fica com o CI.
+Op `push-pr-cartao269-narracao-largura` em `fila-publicacao.json`; relatório em
+`~/workspace/orquestracao-claude/cartao269-resultado.md`.
