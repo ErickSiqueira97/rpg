@@ -74,8 +74,11 @@ async def test_corrida_de_duas_aberturas_grava_so_a_primeira(jogo, monkeypatch):
     primeira = await client.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"abertura": True})
     assert primeira.status_code == 200
     texto_gravado = _narracoes(app, user_id, saga_id)[0]["content"]
-    dia = store._db.execute("SELECT day FROM daily_turns WHERE user_id = ?", (user_id,)).fetchone()[0]
+    # Válvula 2 (parte 4): a abertura não gasta, então não há linha em daily_turns para ler o dia; ele vem do relógio.
+    from app.plans import day_key
+    dia = day_key(app.state.narrator.now(), app.state.settings.day_offset_hours)
     usados_antes = store.daily_turns(user_id, dia)
+    assert usados_antes == 0
 
     original = store.saga_memory
 

@@ -140,7 +140,7 @@ async def test_missao_derrotada_devolve_metade_uma_vez(tmp_path, d20, n):  # noq
         await _abrir_e_jogar(client, headers, sid, 4)
         dia = _dia()
         antes = store.daily_turns(user.id, dia)
-        assert antes == 5
+        assert antes == 4  # válvula 2 (parte 4): a abertura não gasta; só as 4 ações (antes: 5)
         _cair(store, user.id, sid, n - 1)  # o turno da derrota é o N-ésimo da missão
         d20(5)  # a 3ª falha contra a morte
         r = await _jogar(client, headers, sid, "Tento me levantar.")
@@ -165,7 +165,7 @@ async def test_devolucao_nao_deixa_o_contador_negativo(tmp_path, d20):  # noqa: 
     async with _mesa(tmp_path, _gateway(Roteiro(json_texto=CENA))) as (app, client, headers, sid):
         store = app.state.store
         user = store.user_by_username("lia")
-        await _abrir_e_jogar(client, headers, sid, 1)
+        await _abrir_e_jogar(client, headers, sid, 2)  # válvula 2 (parte 4): a abertura não gasta (antes: 1 ação)
         dia = _dia()
         assert store.daily_turns(user.id, dia) == 2
         _cair(store, user.id, sid, 29)  # 30 na missão (ex.: começou ontem): devolveria 15, o dia só tem 3
@@ -198,7 +198,7 @@ async def test_turno_comum_nao_devolve(tmp_path):
         await _abrir_e_jogar(client, headers, sid, 3)
         r = await _jogar(client, headers, sid, ACOES[3])
         assert r.status_code == 200 and "turnosDevolvidos" not in r.json()
-        assert store.daily_turns(user.id, _dia()) == 5
+        assert store.daily_turns(user.id, _dia()) == 4  # válvula 2 (parte 4): 4 ações; a abertura não gasta
         assert CAMPO_DEVOLVIDOS_DERROTA not in store.saga_memory(user.id, sid)["mundo"]
 
 

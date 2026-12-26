@@ -51,6 +51,11 @@ async def test_api_eu_e_done_cota_trazem_o_contador_unico(tmp_path, caso):
         sse = {**headers, "Accept": "text/event-stream"}
         eventos = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True}))
         cota = eventos["done"][0]["cota"]
+        # Válvula 2 (parte 4): a abertura não gasta (antes: usados 1 já na abertura); o 1º turno jogado gasta.
+        assert cota["limite"] == teto and cota["usados"] == 0 and cota["turnosIa"] is None
+        eventos = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                                 json={"texto": "Olho o céu.", "idTurno": "a"}))
+        cota = eventos["done"][0]["cota"]
         assert cota["limite"] == teto and cota["usados"] == 1 and cota["turnosIa"] is None
         assert cota["plano"] == (plano or "trial")
         eu = await _eu(client, headers)
@@ -90,6 +95,8 @@ async def test_no_teto_mostra_limite_sobre_limite(tmp_path):
                                    json={"personagemId": pid, "roteiroId": "farol-de-vespera"})).json()["id"]
         await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True})
         await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"texto": "Olho o céu.", "idTurno": "a"})
+        # Válvula 2 (parte 4): a abertura não gasta; são duas ações para chegar ao teto (antes: abertura + 1).
+        await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"texto": "Escuto o mar.", "idTurno": "b"})
         assert store.daily_turns(store.user_by_username("lia").id, day_key(int(time.time()), -3)) == 2
         eu = await _eu(client, headers)
         assert (eu["turnosUsados"], eu["turnosLimite"]) == (2, 2)
