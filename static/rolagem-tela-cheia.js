@@ -138,6 +138,10 @@ export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfi
     if (controles && controles.parentNode !== palco) {
       voltaControles = { pai: controles.parentNode, antes: controles.nextSibling };
       palco.insertBefore(controles, dica);
+      // A linha do Lançar guarda a altura da espera: no clique o botão some (o [hidden] da casa tira o espaço), mas a
+      // mesa não pode mudar de tamanho no meio do lance.
+      const alto = typeof controles.getBoundingClientRect === "function" ? controles.getBoundingClientRect().height : 0;
+      if (alto > 0 && controles.style) controles.style.minHeight = Math.ceil(alto) + "px";
     }
     return true;
   }
@@ -193,6 +197,7 @@ export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfi
     if (voltaControles && voltaControles.pai) {
       const antes = voltaControles.antes && voltaControles.antes.parentNode === voltaControles.pai ? voltaControles.antes : null;
       voltaControles.pai.insertBefore(controles, antes);
+      if (controles.style) controles.style.minHeight = "";
     }
     voltaControles = null;
     if (volta && volta.pai) {

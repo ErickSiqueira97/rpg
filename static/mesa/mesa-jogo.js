@@ -729,14 +729,26 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     lista.append(item);
   };
 
+  // Cartão 270: enquanto a mesa abre, a faixa, a mesa e o Lançar não aparecem no cartão (seria a mesa dentro da caixa da
+  // narração por um instante); o palco abre no mesmo passo em que eles voltam a aparecer. Sem palco, aparecem inline.
+  const cenaNoCartao = [faixa, area, controles];
+  const mostrarCenaNoCartao = (sim) => {
+    if (telaCheia) for (const n of cenaNoCartao) if (n.style) n.style.visibility = sim ? "" : "hidden";
+  };
+  mostrarCenaNoCartao(false);
   try {
-    mesa = await (opcoes.abrirMesa || abrirMesa)(area, {
-      tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto", ritmo,
-    });
-    caixa.dataset.modo = mesa.modo;
     // A folha do palco baixa junto com este módulo: sem esperar, o primeiro lance (o Rápido não tem clique antes) chegava
-    // antes dela e a cena inteira rolava na caixa da narração (cartão 270). Teto curto: os números nunca esperam muito.
-    if (telaCheia && !pulando) await esperarFolha();
+    // antes dela e a cena inteira rolava na caixa da narração (cartão 270). Corre junto com a abertura da mesa, com teto
+    // curto: os números nunca esperam muito.
+    [mesa] = await Promise.all([
+      (opcoes.abrirMesa || abrirMesa)(area, {
+        tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto", ritmo,
+      }),
+      telaCheia && !pulando ? esperarFolha() : null,
+    ]);
+    caixa.dataset.modo = mesa.modo;
+    // Daqui até o primeiro espera()/lance() do palco não há quadro desenhado (mesmo passo do laço): nada pisca no cartão.
+    mostrarCenaNoCartao(true);
     let resumoMostrado = false;
     const todasEtapas = etapas(pedido.grupos);
     // O veredito da iniciativa conta como um passo próprio, entre os dados dela e a ação.
@@ -758,12 +770,14 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         tom: null,
       });
       if (etapa.clicar && !pulando && RITMOS[ritmo].clicar && !opcoes.semClique) {
-        // Cartão 270: a espera do clique já é na tela cheia, com o Lançar (sem palco: o Lançar fica no cartão).
+        lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
+        lancar.hidden = false;
+        dica.hidden = false;
+        // Cartão 270: a espera do clique já é na tela cheia, com o Lançar (sem palco: o Lançar fica no cartão). O botão
+        // aparece antes, para o palco medir a linha dele.
         const noPalco = Boolean(telaCheia && telaCheia.espera());
         opcoes.aoEsperar && opcoes.aoEsperar(true);
-        lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
         caixa.dataset.esperando = "true";
-        dica.hidden = false;
         await esperarClique(lancar, noPalco ? null : () => folgaDoHud(barra, lancar));
         // Ao sumir o Lançar a crônica e o HUD se reacomodam por cerca de 1 s: segura a folga.
         if (!noPalco) vigiarFolga(barra, lancar);
@@ -843,6 +857,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     }
     mostrarResumo();
   } finally {
+    mostrarCenaNoCartao(true);
     if (telaCheia) telaCheia.fechar();
     opcoes.aoEsperar && opcoes.aoEsperar(false);
     if (opcoes.sinal) opcoes.sinal.removeEventListener?.("abort", pularTudo);
