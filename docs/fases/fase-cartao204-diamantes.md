@@ -8,14 +8,27 @@ Arquivos: `static/ux.css` (só o bloco `:disabled`, ~:2215), `static/diamantes.j
 ## Checkpoint
 
 - [x] Documento da fase e linha no mapa.
-- [ ] **1. Zebrado do `:disabled`**: sai o `repeating-linear-gradient`; o desabilitado é o mesmo botão, apagado na
-  paleta oficial, padrão único do jogo. Conferir a vitrine com a venda fechada e o "Li e aceito" do Termo.
-- [ ] **2. Um padrão de compra**: o Pacote Inicial passa de `botao-selo` para `botao-contorno`, como o Pro e os
-  pacotes; o destaque vira uma etiqueta de canto "Inicial".
+- [x] **1. Zebrado do `:disabled`**: sai o `repeating-linear-gradient`; o desabilitado é o mesmo botão, liso, com
+  fundo `color-mix(tinta 6 %, papel)`, texto a 55 % e borda a 30 % (os mesmos de antes), padrão único do jogo
+  (`ux.css` ~:2215). Vitrine fechada: os 6 botões com `background-image: none`. O "Li e aceito" do Termo já não usa
+  `:disabled` desde o cartão 198 (fica `aria-busy`); só o comentário de `termo.js` deixou de citar o zebrado.
+  Nenhum outro elemento dependia do zebrado (nenhum `repeating-linear-gradient(135deg` sobra em `ux.css`,
+  `gravura.css`, `styles.css`, `celular.css`).
+- [x] **2. Um padrão de compra**: o Pacote Inicial passa de `botao-selo` para `botao-contorno`, como o Pro e os
+  pacotes; o destaque vira a etiqueta de canto "Inicial" (`.dia-etiqueta`, carmim cheio, sobre o canto superior
+  direito do cartão, 1 px para dentro da borda nas 3 réguas). Nenhum `botao-selo` sobra na vitrine.
 - [ ] **3. Bônus da API no cartão**: ver "Divergência" abaixo. Não entra sem a mesa responder.
-- [ ] **4. Tira vazia sob as abas no computador**: medir no build atual.
-- [ ] Testes focados + vizinhança, `ruff check`, `python scripts/catraca.py`.
-- [ ] Prova nas 3 réguas (360×640, 412×892, 1366×768): Diamantes fechada e aberta, Termo de Conduta.
+- [x] **4. Tira vazia sob as abas no computador**: não se reproduz. Medido no build deste PR: do pé da barra de abas
+  ao primeiro bloco da vitrine são 20 px em 360, 412 e 1366, com a venda fechada e aberta (o respiro do painel,
+  igual nas 3 réguas). Nada a remover; se a mesa tiver um print do vão, ele é de um build anterior.
+- [x] Testes: vizinhança Python (110 arquivos que leem Diamantes/`ux.css`/`gravura.css`/Termo) 1186 ok + 1 skip;
+  JS 478/478; `ruff check` limpo; `python scripts/catraca.py` rc=0. Trava nova: `tests/test_cartao204_diamantes.py`.
+- [x] Prova nas 3 réguas (360×640, 412×892, 1366×768): `checar-loja-diamantes` 0 FALHA com a venda fechada
+  (159 OK) e aberta (164 OK, gateway falso); `checar-termo-a1` 0 FALHA. Prints em
+  `~/workspace/orquestracao-claude/204-tmp/` (`depois-fechada/`, `depois-aberta/`, `depois-paginas/`,
+  `depois-termo/`; o antes é `cartao200-tmp/d204-antes/`). Captura: `204-tmp/ferramentas/capturar.mjs`.
+- [x] Junta com a família Loja: a branch somada às F3, F4, F5, F6, F7 e F8 junta sem conflito de código (o mapa
+  só conflita entre as fases da família); no tronco combinado, testes da Loja/`ux.css` 23/23 e JS 483/483.
 
 ## Divergência: o item 3 (bônus)
 
