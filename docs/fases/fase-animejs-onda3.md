@@ -56,11 +56,18 @@ Fora (pendências nomeadas, não silenciosas):
 
 ## Checkpoint
 
-- [ ] PR/documento da fase
-- [ ] Peso da base medido
-- [ ] Ajudante `revelar` + testes
-- [ ] Ganchos no `app.js` + enxugamento (saldo ≤ 0)
-- [ ] Versões `?v=`
-- [ ] Gates: testes focados, suíte JS, ruff + catraca, peso
+- [x] PR/documento da fase (`978e6bbc`)
+- [x] Peso da base medido: **245.802 B = 240,04 KB gzip** — a base (Onda 1 sobre a main `87acbda8`) já estoura o teto
+  em 42 B (`test_primeira_tela_nao_engorda` vermelho antes de qualquer mudança desta frente).
+- [x] Ajudante `revelar` (`static/animar.js`, fora da primeira tela) + ganchos no `app.js` (`317a440c`)
+- [x] Enxugamento no `app.js`, sem mudar comportamento: saiu `ESTADOS_TECNICA` (sem uso desde a F3) e 3 exports
+  `window.*` sem nenhum consumidor no repositório (`rpgExigirTermo`, `rpgContarNumero`, `rpgCarregarAmigosOnline`).
+  **Peso: 245.802 → 245.731 B (239,97 KB) — saldo −71 B**; o teste do peso volta a ficar verde (folga 29 B).
+  Só os ganchos custariam +23 B.
+- [x] Versões `?v=`: `app.js` 125 → 126 (index.html), `animar.js` 2 → 3 (`ANIMAR_JS`).
+- [x] Testes (`ce6bcb91`): `tests/js/narracao-revelar.test.mjs` 9/9; suíte JS **427/427**.
+- [x] `ruff check .` limpo; `python scripts/catraca.py` exit 0 (54 funções acima de 12, mypy do motor 0 — sem piora).
+- [x] Pytest da vizinhança (111 arquivos que citam `app.js`, `animar` ou `index.html`, inclui o peso):
+  **1310 passed, 3 skipped**, 0 falha.
 - [ ] Prova nas 3 telas
 - [ ] Op `push+pr` na fila + relatório
