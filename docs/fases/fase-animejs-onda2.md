@@ -68,5 +68,9 @@ tabuleiro, a aparência e a animação que o jogador escolheu) ampliado, tela li
   Peso da primeira tela (gzip, minificado): base 245.802 B → onda 245.800 B (**−2 B**). A base já está em 240,04 KB,
   acima do teto de 240 (`test_peso_do_front` falha igual na base; vem da main; é da frente da dieta). Sob demanda:
   `rolagem-tela-cheia.js` 1.749 B + `.css` 869 B; `mesa-jogo.js` +136 B, `mesa.js` +152 B, `render3d.js` +66 B.
-- [ ] Prova do movimento nas 3 telas (comum, crítico, falha, toque no meio, reduzido).
+- [~] Prova do movimento nas 3 telas (comum, crítico, falha, toque no meio, reduzido): roteiro
+  `~/workspace/orquestracao-claude/animejs-onda2-provas/provas-onda2.mjs` (app real em modo falso, porta 8791, tela da
+  missão, `jogarPedido` real com pedidos no formato do servidor e o d20 fixo). Prints por quadro congelado e câmera
+  lenta 6× (timers e motor juntos): o Chromium por software desta máquina pinta a tela cheia de 1366 a ~280 ms por
+  quadro (controle sem a onda: camada lisa animando transform, mesmo número), e o brilho das brasas dura menos que isso.
 - [ ] Relatório e op `push+pr` na fila.
