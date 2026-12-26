@@ -146,12 +146,27 @@ export function desenhar(corpo, livro) {
 }
 
 let janela = null;
+let pedidos = 0;
 
+// Cartão 165: a janela abre no toque, com "Abrindo o livro…" no lugar das peças (o mesmo aviso discreto do
+// "Abrindo os rankings…"), e as peças entram quando o servidor responde. Antes, o toque não mostrava nada até a lista
+// chegar. Fechou antes da resposta, a janela não reabre sozinha; o pedido falhou, ela fecha e o app mostra o erro.
 export async function abrir(api, personagemId, rank) {
   if (!personagemId) return;
-  const livro = await api("/api/personagens/" + encodeURIComponent(personagemId) + "/achados");
   janela = janela || montarJanela();
+  const P = window.rpgInventario.pecas;
+  const corpo = janela.querySelector(".achados-corpo");
   janela.querySelector("#achados-titulo").textContent = "Livro dos Achados" + (rank ? " · Rank " + rank : "");
-  desenhar(janela.querySelector(".achados-corpo"), doRank(livro, rank));
+  corpo.replaceChildren(P.html("p", "muted abrindo", "Abrindo o livro…"));
   if (!janela.open) janela.showModal();
+  const pedido = ++pedidos;
+  let livro;
+  try {
+    livro = await api("/api/personagens/" + encodeURIComponent(personagemId) + "/achados");
+  } catch (erro) {
+    if (pedido === pedidos && janela.open) janela.close();
+    throw erro;
+  }
+  if (pedido !== pedidos || !janela.open) return;
+  desenhar(corpo, doRank(livro, rank));
 }

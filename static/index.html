@@ -249,7 +249,7 @@
       </div>
       <div role="tabpanel" id="hub-painel-tecnicas" aria-labelledby="hub-tab-tecnicas" hidden>
         <p class="muted tecnicas-ajuda">A Via dá técnicas pelo nível; as outras se aprendem na Árvore. Só as técnicas da sua mão (o deck) entram em missões e duelos.</p>
-        <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Árvore"></section>
+        <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Árvore"><p class="muted abrindo">Abrindo as técnicas…</p></section>
       </div>
     </section>
     </div>
@@ -369,7 +369,7 @@
             <button type="button" class="duelo-modo-botao" id="duelo-modo-ranqueada" aria-expanded="false" aria-controls="duelo-corpo-ranqueada">
               <img class="duelo-capa" src="/static/art/banners/duelo-ranqueada-768.webp?v=1" width="768" height="256" alt="Dois guerreiros de armadura prateada se enfrentam numa arena à noite, diante da arquibancada lotada e dos estandartes." decoding="async" loading="lazy">
               <span class="duelo-modo-nome">Ranqueada</span>
-              <span class="duelo-modo-resumo" id="ranqueada-resumo-curto"></span>
+              <span class="duelo-modo-resumo" id="ranqueada-resumo-curto">Abrindo a ranqueada…</span>
             </button>
           </h3>
           <div class="duelo-modo-corpo" id="duelo-corpo-ranqueada" role="region" aria-labelledby="duelo-modo-ranqueada" inert hidden>
@@ -458,7 +458,8 @@
       </div>
       <h3>Seus duelos</h3>
       <ul id="duelos-lista" class="duelos-lista"></ul>
-      <p id="duelos-vazio" class="muted">Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
+      <p id="duelos-abrindo" class="muted abrindo">Abrindo os duelos…</p>
+      <p id="duelos-vazio" class="muted" hidden>Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
     </section>
     </div>
     <div role="tabpanel" id="tela-amigos" class="lobby-tela" aria-labelledby="tela-tab-amigos" hidden>
@@ -1133,7 +1134,7 @@
     <div role="tabpanel" id="loja-painel-mesa" class="loja-painel" aria-labelledby="loja-tab-mesa">
       <div id="mesa-filtros" class="loja-filtros" role="group" aria-label="Tipo de visual"></div>
       <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
-      <ul id="mesa-encaixes" class="loja-grade"></ul>
+      <ul id="mesa-encaixes" class="loja-grade"><li class="muted abrindo">Abrindo a loja…</li></ul>
     </div>
     <div role="tabpanel" id="loja-painel-runas" class="loja-painel" aria-labelledby="loja-tab-equipamentos" hidden>
       <section id="loja-runas" aria-label="Compras com Runas" aria-live="polite"></section>

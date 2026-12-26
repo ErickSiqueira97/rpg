@@ -2394,6 +2394,11 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 }
 @keyframes pena { to { width: 1.2em; } }
 
+/* Tela abrindo (cartão 165): o mesmo aviso discreto do "Abrindo os rankings…" (texto .muted, sem caixa), no lugar
+   onde o conteúdo vai entrar. Some quando a tela desenha o conteúdo por cima dele. */
+.gravura .abrindo { margin: 0; padding-block: var(--espaco-amplo); text-align: center; }
+.gravura .loja-grade > .abrindo { grid-column: 1 / -1; }
+
 /* Esqueleto da loja enquanto carrega. */
 .gravura .loja-esqueleto { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--espaco-grupo); margin-top: var(--espaco-grupo); }
 .gravura .esqueleto-celula { aspect-ratio: 1 / 1.15; border: 1px solid var(--filete); background: color-mix(in srgb, var(--filete) 12%, var(--papel)); }
