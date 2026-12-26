@@ -20,3 +20,12 @@ Arquivos: `static/gravura.css` (folha do detalhe no celular e a comparação igu
 
 - Com a F4 (comparação da Loja com filete em cima), a linha "nada muda" fica com o filete em cima e sem caixa.
 - A regra do botão preso é escopada em `.loja-runas` no celular: a folha da Mochila não muda.
+
+## Rebase sobre a main 50535759 (26/12, Conta 3)
+
+- [x] `static/gravura.css`, `static/inventario.js` e o teste JS juntaram sem conflito; o commit de código é idêntico
+  ao do head original b50ae3a6 (range-diff `=`).
+- [x] Conflito só em `docs/mapa-do-que-falta.md`: união com a linha da F1 (#623); a linha da F8 cita o PR #631.
+- [x] Python que lê `inventario.js`/`gravura.css` (41 arquivos) 380/380; JS 476/476; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12 depois da reinicialização da VM; o resultado fica na op
+  de merge da fila.
