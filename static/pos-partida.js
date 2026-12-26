@@ -148,17 +148,18 @@ export function desenhar(corpo, p, liga, i, total) {
 }
 
 // Vitória na ranqueada (Anime.js Onda 1, item 2b), por cima do estado final e pelo ajudante (static/animar.js): uma
-// linha do tempo só, interrompível de uma vez pelo toque. A frase "+N" sobe até o lugar; sem troca de divisão, a posição
-// sobe na escada (o segmento novo acende e o saldo conta); na promoção, a cerimônia do item 2: (a) o selo, (b) a linha
-// da posição nova sobe e a barra da divisão nova se abre (scaleX), (c) os segmentos acendem um a um. Derrota, abandono
+// linha do tempo só, interrompível de uma vez pelo toque. Nada some para depois aparecer: a frase "+N" e a posição já
+// estão legíveis no primeiro quadro (a opacidade parte de 0,35) e só sobem até o lugar. Sem troca de divisão, a posição
+// sobe na escada (o segmento novo acende e o saldo conta); na promoção, a linha da posição nova sobe e vem a cerimônia do
+// item 2: (a) o selo, (b) a barra da divisão nova se abre (scaleX), (c) os segmentos acendem um a um. Derrota, abandono
 // e decaimento não animam. Sem o ajudante ou com movimento reduzido, nada roda. Devolve true se animou.
-const INICIO = 200; // depois da entrada do diálogo (pp-abre, 260 ms)
+const INICIO = 120; // junto da entrada do diálogo (pp-abre, 260 ms)
 export function animarVitoria(nos, p) {
   const A = window.rpgAnimar;
   if (!A || reduzido() || !vitoria(p)) return false;
   const segs = [...nos.barra.querySelectorAll(".pp-pip")];
   const lenda = nos.barra.querySelector(".pp-lenda-num");
-  const frase0 = { alvos: [nos.delta], params: { opacity: { from: 0 }, translateY: { from: 12 }, duration: 320, ease: "out(3)" }, em: INICIO };
+  const frase0 = { alvos: [nos.delta], params: { opacity: { from: 0.35 }, translateY: { from: 12 }, duration: 320, ease: "out(3)" }, em: INICIO };
   let passos;
   let teto;
   let quando;
@@ -166,9 +167,9 @@ export function animarVitoria(nos, p) {
     const t = INICIO + 300;
     const pontos = segs.length ? segs : [lenda].filter(Boolean);
     passos = [frase0,
+      { alvos: [nos.marca, nos.nome], params: { opacity: { from: 0.35 }, translateY: { from: 24 }, duration: 520, ease: "out(3)" }, em: INICIO },
       { alvos: nos.selo ? [nos.selo] : [], params: { opacity: { from: 0, duration: 240, ease: "out(2)" }, scale: { from: 0.9, duration: 420, ease: "outBack(1.6)" } }, em: t },
-      { alvos: [nos.marca, nos.nome], params: { opacity: { from: 0 }, translateY: { from: 24 }, duration: 500, ease: "out(3)" }, em: t + 380 },
-      { alvos: [nos.barra], params: { scaleX: { from: 0 }, duration: 600, ease: "out(3)" }, em: t + 380 },
+      { alvos: [nos.barra], params: { scaleX: { from: 0.2 }, duration: 600, ease: "out(3)" }, em: t + 380 },
       { alvos: pontos, params: { opacity: { from: 0.15 }, translateX: { from: -6 }, duration: 260, ease: "out(2)", delay: (_el, k) => k * 140 }, em: t + 1000 }];
     teto = t + 1000 + Math.max(0, pontos.length - 1) * 140 + 260;
     quando = { duracao: 320, atraso: INICIO };

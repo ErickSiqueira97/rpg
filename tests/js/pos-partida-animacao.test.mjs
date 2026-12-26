@@ -96,6 +96,7 @@ test("vitória sem trocar de divisão: a posição sobe na escada (a frase sobe,
   const [frase, segmento] = passos;
   assert.equal(frase.alvos[0], nos.delta);
   assert.ok(frase.params.translateY.from > 0); // sobe até o lugar
+  assert.ok(frase.params.opacity.from >= 0.3); // legível desde o primeiro quadro
   const segs = corpo.querySelectorAll("span.pp-pip");
   assert.equal(segmento.alvos[0], segs[1]); // o segundo segmento: o Fragmento que esta vitória trouxe
   assert.ok(segmento.em > frase.em);
@@ -129,22 +130,24 @@ test("sem o antes que feche com o servidor, o saldo fica parado e conta o +N da 
   assert.equal(texto(corpo, "p.pp-delta"), "+1 Fragmento");
 });
 
-test("promoção de divisão: a cerimônia completa numa sequência só, selo → posição e barra → segmentos", () => {
+test("promoção de divisão: a posição nova sobe já legível e vem a cerimônia completa, selo → barra → segmentos", () => {
   const { corpo, chamadas } = pagina();
   const nos = desenhar(corpo, PROMOCAO, LIGA, 0, 1);
   assert.equal(animarVitoria(nos, PROMOCAO), true);
   assert.equal(chamadas.sequencia.length, 1);
   const { passos, teto } = chamadas.sequencia[0];
-  const [frase, selo, posicao, barra, segmentos] = passos;
+  const [frase, posicao, selo, barra, segmentos] = passos;
   assert.equal(frase.alvos[0], nos.delta);
-  assert.equal(selo.alvos[0], nos.selo);
-  assert.equal(selo.params.scale.ease, "outBack(1.6)"); // a mola é da cerimônia
   assert.deepEqual(posicao.alvos, [nos.marca, nos.nome]);
   assert.ok(posicao.params.translateY.from > 0); // a posição nova sobe até o lugar
+  // Estado primeiro: a frase e a posição nunca somem, só sobem (o "from" vale já no primeiro quadro).
+  assert.ok(frase.params.opacity.from >= 0.3 && posicao.params.opacity.from >= 0.3);
+  assert.equal(selo.alvos[0], nos.selo);
+  assert.equal(selo.params.scale.ease, "outBack(1.6)"); // a mola é da cerimônia
   assert.equal(barra.alvos[0], nos.barra);
-  assert.equal(barra.params.scaleX.from, 0);
+  assert.ok(barra.params.scaleX.from > 0 && barra.params.scaleX.from < 1); // a barra nova se abre, sem sumir
   assert.equal(segmentos.alvos.length, 3);
-  assert.ok(frase.em < selo.em && selo.em < posicao.em && posicao.em === barra.em && barra.em < segmentos.em);
+  assert.ok(frase.em === posicao.em && posicao.em < selo.em && selo.em < barra.em && barra.em < segmentos.em);
   assert.ok(teto >= segmentos.em + 2 * 140 + 260);
   // A divisão mudou: o saldo fica no final (0/3) e conta o +1 da frase.
   assert.deepEqual(chamadas.contar.map((c) => [c.de, c.ate]), [[0, 1]]);
