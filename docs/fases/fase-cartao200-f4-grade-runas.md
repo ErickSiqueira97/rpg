@@ -34,3 +34,11 @@
   trilho (que já indica a continuação); não acrescentei seta.
 - O hover do cartão no computador é um filete passageiro (`box-shadow` 1px `--filete`): um fundo tingido pedia cor
   fora de token (a trava barrou `color-mix` em `background-color`).
+
+## Rebase sobre a main 50535759 (26/12, Conta 3)
+
+- [x] `static/gravura.css` juntou sem conflito com a F1 (#623); o diff da F4 contra a main ficou igual ao original.
+- [x] Conflito só em `docs/mapa-do-que-falta.md` (linha da F1 no mesmo ponto): união; a linha da F4 cita o PR #626.
+- [x] Python que lê `gravura.css`/seletores da grade (31 arquivos) 296/296; JS 473/473; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12 depois da reinicialização da VM; o resultado fica na op
+  de merge da fila.
