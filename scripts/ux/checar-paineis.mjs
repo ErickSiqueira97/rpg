@@ -231,7 +231,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       await p.waitForTimeout(300);
       // Folha de técnicas (no celular, folha que sobe): abrir a aba de técnicas e tocar numa carta.
       const tecAbriu = await p.evaluate(() => {
-        const aba = [...document.querySelectorAll("#jogo [role=tab], #jogo button")].find((x) => x.checkVisibility() && /técnicas/i.test(x.textContent || ""));
+        const aba = [...document.querySelectorAll("#jogo [role=tab], #jogo button")].find((x) => x.checkVisibility() && /árvore/i.test(x.textContent || ""));
         if (aba) aba.click();
         const carta = document.querySelector("#tecnicas-hub .tec-carta[data-id], #tecnicas-hub .tec-mao-carta[data-id]");
         if (carta) { carta.click(); return true; } return false;
