@@ -2,7 +2,7 @@
 //   - o menu da conta abre inteiro na tela, com "Créditos" uma vez e todos os itens de antes, tocáveis;
 //   - tocar em "Créditos" fecha o menu e abre a folha com os blocos e os nomes de app/dados/creditos.json, na ordem;
 //   - todo nome cabe na largura, dá para rolar até o último e nada vaza para o lado;
-//   - fechar (× e Esc) devolve o foco ao avatar, e o menu e a Licença SRD continuam funcionando;
+//   - fechar (× e Esc) devolve o foco ao avatar; o crédito SRD mora na folha e NÃO há dobra solta no rodapé (cartão 186);
 //   - nenhum erro de JavaScript. Guarda as capturas na pasta pedida.
 //   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-creditos.mjs [pasta-de-capturas]
@@ -55,6 +55,7 @@ await Promise.all([[360, 640], [412, 892], [1366, 768]].map(async ([w, h]) => {
   await p.waitForSelector("dialog.creditos[open]");
   await p.waitForTimeout(300);
   await p.screenshot({ path: `${out}/creditos-${tam}.png` });
+  ok(await p.locator("dialog.creditos .creditos-srd-texto").count() === 1, `${tam} créditos: o bloco da licença SRD aparece uma vez, dentro da folha (cartão 186)`);
   const tela = await p.evaluate(() => {
     const d = document.querySelector("dialog.creditos"), r = d.getBoundingClientRect();
     return { titulo: d.querySelector("h2").textContent, menuFechado: !document.querySelector("#menu-conta").open,
@@ -85,7 +86,7 @@ await Promise.all([[360, 640], [412, 892], [1366, 768]].map(async ([w, h]) => {
   ok(await p.locator("dialog.creditos li").count() === esperado.flatMap((x) => x.nomes).length, `${tam} créditos: abrir de novo não repete nomes`);
   await p.keyboard.press("Escape");
   ok(await noAvatar(), `${tam} fechar pelo Esc: o foco volta ao avatar`);
-  ok(await p.locator("body > footer summary", { hasText: "Licença SRD" }).isVisible(), `${tam} Licença SRD continua no rodapé`);
+  ok(!(await p.evaluate(() => document.querySelector("body > footer, .credito-srd-dobra"))), `${tam} sem rodapé nem dobra da Licença SRD solta na tela (cartão 186)`);
   ok(!erros.length, `${tam} sem erro de JavaScript ${erros.join(" | ")}`);
   await ctx.close();
 }));

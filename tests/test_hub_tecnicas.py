@@ -216,4 +216,4 @@ def test_index_carrega_o_hub_e_o_rodape_tem_ancora():
     app = (RAIZ / "static/app.js").read_text(encoding="utf-8")
     assert 'script.src = "/static/tecnicas.js?v=' in app
     assert 'Promise.all([api("/api/personagens/" + cidadePersonagemId + "/tecnicas"), carregarTecnicasJs()])' in app
-    assert 'id="tecnicas-hub"' in html and 'id="credito-srd"' in html
+    assert 'id="tecnicas-hub"' in html and 'id="credito-srd"' not in html  # cartão 186: crédito só nos Créditos

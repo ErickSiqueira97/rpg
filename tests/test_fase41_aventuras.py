@@ -85,8 +85,11 @@ def test_detalhe_abre_numa_janela_sobre_a_lista():
 
 
 def test_licenca_srd_fora_da_tela_de_jogar():
-    assert "body:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) > footer { display: none; }" in UX
-    assert "<summary>Licença SRD</summary>" in HTML  # continua no rodapé das outras telas
+    assert "credito-srd" not in HTML
+    assert "<summary>Licença SRD</summary>" not in HTML
+    creditos = (STATIC / "creditos.js").read_text(encoding="utf-8")
+    assert "System Reference Document 5.2.1" in creditos
+    assert "blocoSrd()" in creditos.split("pagina.append(", 1)[1]
 
 
 def test_em_andamento_e_historico_separados():

@@ -184,7 +184,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1366, 768]]) {
       const livre = [[r.x + 6, r.y + 6], [r.x + r.width / 2, r.bottom - 6]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return t === e || e.contains(t); });
       return { letra: e.querySelector(".rank-letra").textContent, livre, y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), fim: Math.round(r.bottom), x: Math.round(r.x) }; });
     return { rolou: scrollY, vistas: [...document.querySelectorAll("#aventuras-vistas > [role=tab]")].map((t) => t.firstChild.textContent.trim()), fimVistas: vistas.bottom, ranks,
-      srd: document.querySelector("footer .credito-srd-dobra").checkVisibility(), avisos: [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length }; });
+      srd: (() => { const d = document.querySelector("footer .credito-srd-dobra"); return d ? d.checkVisibility() : false; })(), avisos: [...document.querySelectorAll("#tela-aventuras .aviso-prova")].filter((e) => e.checkVisibility()).length }; });
   ok(topo.vistas.join() === "Para jogar,Em andamento,Histórico,Todas", `${tag}: as quatro visões (${topo.vistas.join(", ")})`);
   ok(topo.rolou === 0 && topo.ranks.map((r) => r.letra).join("") === "EDCBAS" && topo.ranks.every((r) => r.livre && r.y >= topo.fimVistas && r.fim <= h),
     `${tag}: os 6 ranks inteiros na primeira tela, sem rolar (terminam em ${Math.max(...topo.ranks.map((r) => r.fim))} de ${h})`);

@@ -58,20 +58,21 @@ def erros_de_origem(origens: list[tuple[str, object]], filtro: dict[str, str]) -
 
 
 def erros_de_atribuicao(origens: list) -> list[str]:
-    """Com qualquer conteúdo do SRD no jogo, o texto do 5.2.1 aparece no rodapé, na Loja e no Bestiário."""
+    """Com qualquer conteúdo do SRD no jogo, a atribuição do 5.2.1 aparece UMA vez: na folha de
+    Créditos (cartão 186). Nada de cópia no rodapé, na Loja ou no Bestiário."""
     if not origens:
         return []
     texto = srd.atribuicao()
+    creditos = (STATIC / "creditos.js").read_text(encoding="utf-8")
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     erros = []
-    if "System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC" not in html.split("<footer>")[-1]:
-        erros.append("rodapé sem a atribuição do SRD 5.2.1")
-    for lugar in ("credito-srd-loja", "credito-srd-bestiario"):
-        if f'id="{lugar}"' not in html:
-            erros.append(f"{lugar}: falta a linha de créditos")
+    if "System Reference Document 5.2.1 (\u201cSRD 5.2.1\u201d) by Wizards of the Coast LLC" not in creditos:
+        erros.append("Créditos sem a atribuição do SRD 5.2.1")
+    if "credito-srd" in html:
+        erros.append("index.html voltou a ter cópia do crédito SRD (cartão 186: lugar único é os Créditos)")
     for trecho in ("https://www.dndbeyond.com/srd", "https://creativecommons.org/licenses/by/4.0/legalcode",
                    "Creative Commons Attribution 4.0 International License"):
-        if trecho not in html or trecho not in texto:
+        if trecho not in creditos or trecho not in texto:
             erros.append(f"atribuição sem {trecho}")
     return erros
 
@@ -82,7 +83,7 @@ def test_toda_origem_srd_existe_e_nao_esta_fora():
 
 def test_atribuicao_aparece_quando_ha_conteudo_do_srd():
     assert erros_de_atribuicao(origens_do_jogo()) == []
-    # Com conteúdo do SRD (um registro de exemplo), a atribuição tem de estar nos três lugares escolhidos.
+    # Com conteúdo do SRD (um registro de exemplo), a atribuição tem de estar no lugar único (Créditos).
     assert erros_de_atribuicao([("exemplo", "magic-items:bag-of-holding")]) == []
 
 
@@ -109,11 +110,9 @@ def test_origem_srd_nao_vai_para_o_jogador():
         del items.ITEMS[chave]["origem_srd"]
 
 
-def test_creditos_locais_tem_o_texto_inteiro_do_5_2_1():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    for lugar in ("credito-srd-loja", "credito-srd-bestiario"):
-        bloco = html[html.index(f'id="{lugar}"'):]
-        bloco = bloco[:bloco.index("</details>")]
-        assert "Regras: SRD 5.2.1 · CC BY 4.0 · créditos" in bloco
-        assert "System Reference Document 5.2.1" in bloco and "https://www.dndbeyond.com/srd" in bloco
-    assert '"Regras: SRD 5.2.1 · CC BY 4.0 · "' in (STATIC / "tecnicas.js").read_text(encoding="utf-8")
+def test_credito_nos_creditos_tem_o_texto_inteiro_do_5_2_1():
+    creditos = (STATIC / "creditos.js").read_text(encoding="utf-8")
+    assert "Regras e licença" in creditos
+    assert "System Reference Document 5.2.1" in creditos and "https://www.dndbeyond.com/srd" in creditos
+    assert "https://creativecommons.org/licenses/by/4.0/legalcode" in creditos
+    assert "Regras: SRD 5.2.1 · CC BY 4.0 · créditos no menu da conta" in (STATIC / "tecnicas.js").read_text(encoding="utf-8")
