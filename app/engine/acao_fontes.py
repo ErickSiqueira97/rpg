@@ -28,11 +28,12 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     O texto do jogador precisa dizer isso. Investigar, abrir uma caixa ou usar um
     dado de bônus nunca viram ataque.
     """
+    from app.engine import intencao
+
     checked = dict(intent)
     if (checked.get("tipo") == "ataque" or checked.get("intencao") == "atacar") and not re.search(ATTACK_WORDS, folded):
-        checked["tipo"] = "pericia" if checked.get("pericia") else ("atributo" if checked.get("atributo") else "nenhum")
-        checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
-        checked["corrigido"] = "ataque_sem_pedido"
+        # Cartão 213: vale a ação declarada (observar, conversar, mover), não o atributo que a IA deu ao golpe.
+        checked = intencao.sem_ataque(checked, folded)
     # Citar pelo nome uma técnica preparada no deck é pedir a técnica (F3).
     from app.techniques import TECNICAS, citaveis
 
@@ -56,8 +57,6 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
         checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
         checked["corrigido"] = "tecnica_sem_pedido"
     # Pergunta honesta não é Enganação; examinar e interrogar não são técnica nem ataque (app/engine/intencao.py).
-    from app.engine import intencao
-
     checked = intencao.corrigir(checked, folded, cita_deck)
     if checked.get("zona") and not re.search(MOVE_WORDS, folded):
         checked["zona"] = ""
