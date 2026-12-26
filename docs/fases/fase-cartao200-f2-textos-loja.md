@@ -23,3 +23,12 @@
 Dois testes Python fixavam a frase errada literalmente (`test_ux4_secundarias.py`, com o comentário
 "Faltam 1 Runa", e `test_ux3_saguao.py`). A fixação passou para a forma nova; o comportamento com 0, 1 e 2
 ficou coberto pelos testes JS (mais forte que a fixação de texto).
+
+## Rebase sobre a main 50535759 (26/12, Conta 3)
+
+- [x] Conflito só em `docs/mapa-do-que-falta.md` (linha da F1, #623, e a da F2 no mesmo ponto): união das
+  duas; a linha da F2 passa a citar o PR #625.
+- [x] JS focado 9/9 (`loja-textos`, `tecnicas-folha`); Python `test_ux3_saguao`, `test_ux4_secundarias`,
+  `test_loja_tela` 35/35; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12 depois da reinicialização da VM; o resultado fica na op
+  de merge da fila.
