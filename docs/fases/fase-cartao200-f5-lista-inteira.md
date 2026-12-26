@@ -1,6 +1,6 @@
 # Cartão 200 · F5: lista inteira, sem "Mostrar mais" nem "Mais filtros" (R3, R7 do mapa da varredura, cartão 272)
 
-**Conta 3** · base: branch `caju/cartao200-f2-textos-loja` (`2934d678`), empilhada · branch
+**Conta 3** · base: branch `caju/cartao200-f2-textos-loja` (`1feb4917`, a F2 rebaseada), empilhada · branch
 `caju/cartao200-f5-lista-inteira` · 26/12/2026
 
 **Empilhada sobre a F2:** as duas mexem nas mesmas linhas do `static/loja.js` (contagem e grade). Merge depois da F2.
@@ -31,3 +31,12 @@
   "minha classe" à vista e tipos em até 2 linhas no computador (casa com a F4).
 - Desenho em lotes: a lista é inteira e não tem botão, mas no navegador ela termina de aparecer em ~4 quadros.
 - No celular, "minha classe" e o conjunto ficam em duas linhas (numa só, o seletor cortaria "Qualquer conjunto").
+
+## Rebase sobre a F2 rebaseada 1feb4917 (main 50535759) (26/12, Conta 3)
+
+- [x] `git rebase --onto 1feb4917 2934d678`: o commit de código (loja.js, gravura.css, ux.css, checador e testes)
+  entrou sem conflito sobre a F2 rebaseada.
+- [x] Conflito só em `docs/mapa-do-que-falta.md`: união com as linhas da F1 (#623) e da F2 (#625); a linha da F5
+  cita o PR #633.
+- [x] Python que lê a Loja/`ux.css`/`gravura.css` (93 arquivos) 1234/1234; JS 479/479; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12; o resultado fica na op de merge da fila. Merge só depois da F2.
