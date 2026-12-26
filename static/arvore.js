@@ -263,6 +263,9 @@ export async function montar(host, opcoes) {
   const [dados] = await Promise.all([pedir("/api/personagens/" + o.personagemId + "/arvore"), carregarCss()]);
   const teia = new Teia(host, o, dados);
   teia.desenhar();
+  // Cartão 198: a teia do herói montou com a tela dele fechada (Técnicas escolhida por código, vista "lista" no celular).
+  // Sem isto a lista some (a aba Técnicas a esconde) e a teia fica num painel escondido: a aba Heróis em branco.
+  if (host.id === "tecnicas-hub" && !host.checkVisibility() && window.rpgAbrirTelaHeroi) window.rpgAbrirTelaHeroi(true);
   return teia;
 }
 

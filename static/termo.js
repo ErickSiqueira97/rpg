@@ -49,7 +49,9 @@
       });
       if (depois) depois.addEventListener("click", desistir);
       botao.addEventListener("click", async () => {
-        botao.disabled = true;
+        // Cartão 198: ocupado, não desabilitado — o :disabled da casa pinta zebrado e a folha mudava de cara no meio do aceite.
+        if (botao.getAttribute("aria-busy") === "true") return;
+        botao.setAttribute("aria-busy", "true");
         try {
           const jogador = await api("/api/eu/termo", { method: "POST", body: JSON.stringify({ versao: termo.versao }) });
           dialogo.close();
@@ -57,7 +59,7 @@
           pronto(jogador);
         } catch (falha) {
           erro.textContent = falha.message;
-          botao.disabled = false;
+          botao.removeAttribute("aria-busy");
         }
       });
       dialogo.showModal();
