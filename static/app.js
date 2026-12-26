@@ -6764,8 +6764,8 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           playerNode = paragrafoJogador(acao);
           atual.before(playerNode);
         }
+        // Cartão 273: o rascunho entra parado (já é provisório, esmaecido). Quem se revela é o texto final, no done.
         atual.textContent += data.texto || "";
-        if (window.rpgAnimar) rpgAnimar.revelar(atual); // Onda 3: a narração se revela frase a frase (só opacity)
         voz("rascunho", atual.textContent);
       } else if (event === "done") {
         let fichaRefreshError = "";
@@ -6775,7 +6775,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         voz("final", linhasVisiveis(String(textoFinal).split("\n"), { semLinhaDoTeste: contexto.placarDoTeste }).join("\n"));
         const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
         atual.replaceWith(renderizado);
-        if (window.rpgAnimar) rpgAnimar.revelar(contexto.lance); // o final segue o relógio do rascunho, sem reencenar
+        if (window.rpgAnimar) rpgAnimar.revelar(contexto.lance); // o final se revela com relógio que começa aqui (273)
         if (consequencias && contexto.lance) contexto.lance.append(consequencias);
         // Inimigo final superado: o que o herói ganhou na hora (XP e um item na mochila).
         if (data.recompensa) {
@@ -6831,8 +6831,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         atual.className = "narrando";
         atual.textContent = "O narrador perdeu o fio e recomeça";
       } else if (event === "troca") {
-        atual.textContent = semEmoji(data.texto || "");
-        if (window.rpgAnimar) rpgAnimar.revelar(atual); // o texto trocado segue o mesmo relógio, sem piscar
+        atual.textContent = semEmoji(data.texto || ""); // rascunho reescrito: parado, como o do token
       } else if (event === "erro" || event === "cota") {
         voz("parar");
         if (playerNode) playerNode.remove();
