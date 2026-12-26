@@ -6,16 +6,12 @@
   const RESULTADOS = { vitoria: "nocaute", rendicao: "rendição", wo: "W.O. (prazo do turno esgotado)" };
   let dueloAtual = null;
   let espera = null;
+  let relogio = null;
   // Pátio de Treinamento (Treino jogável, P0): a mesma tela, com a luta contra o instrutor do pátio. No treino as
   // jogadas são só cartas (sem campo de texto: nada passa pela IA) e há Pausar, Reiniciar e Sair.
   let modo = "duelo";
   const treino = () => modo === "treino";
   const limpo = (texto) => (typeof semEmoji === "function" ? semEmoji(texto) : String(texto || ""));
-
-  function quando(segundos) {
-    if (!segundos) return "";
-    return new Date(segundos * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  }
 
   function el(tag, props, filhos) {
     const node = document.createElement(tag);
@@ -173,6 +169,7 @@
     // Anime.js Onda 1 (2b): o duelo ranqueado já pede o ajudante (uma vez, sob demanda), para a vitória no pós-partida
     // encontrar o motor pronto; sem ele, o cartão aparece parado no estado final.
     if (d.tipo === "ranqueado" && !treino() && window.rpgPrepararAnimacao) window.rpgPrepararAnimacao();
+    $("#duelo .ao-vivo").textContent = treino() ? "ao vivo" : "assíncrono";
     renderizarPlacar(d, eu, ele);
     renderizarAvisoTurno(d, ele);
     renderizarLog(d, eu, opcoes);
@@ -211,7 +208,7 @@
     $("#duelo .treino-controles").hidden = !(t && ativo);
     $("#duelo .duelo-regras").textContent = t
       ? "Vence quem levar a vida do outro a zero. Pause, reinicie ou saia quando quiser: o treino não dá XP, Fragmento nem moeda, não gasta item nem turno com narrador e não muda sua ficha."
-      : "Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.";
+      : "Vence quem levar a vida do oponente a zero. Quem se rende perde o duelo.";
   }
 
   // Placar: você à esquerda, o oponente à direita; vida com número e barra, CA e PE.
@@ -253,8 +250,29 @@
       caixa.append(el("p", { className: "placar-extra placar-ataque", textContent: "Ataque " + sinal + f.ataque + (f.ataqueOrigem ? " (" + f.ataqueOrigem + ")" : "")
         + (Number(f.ataques) > 1 ? " · " + f.ataques + " ataques" : "") }));
     }
-    if (vez) caixa.append(el("p", { className: "placar-vez", textContent: f.voce ? "Sua vez" : "Na vez" }));
+    if (vez) caixa.append(el("p", { className: "placar-vez", textContent: f.voce ? "Sua vez" : "Joga agora" }));
     return caixa;
+  }
+
+  function tempoRestante(segundos) {
+    const dois = (n) => String(n).padStart(2, "0");
+    return [Math.floor(segundos / 3600), Math.floor(segundos / 60) % 60, segundos % 60].map(dois).join(":");
+  }
+
+  function mostrarPrazo(centro, d) {
+    centro.dataset.vez = d.suaVez ? "esquerda" : "direita";
+    const tempo = el("strong");
+    tempo.setAttribute("role", "timer");
+    tempo.setAttribute("aria-label", "Tempo restante");
+    centro.append(el("span", { textContent: "Restam" }), tempo);
+    function contar() {
+      const segundos = Math.max(0, d.prazo - Math.floor(Date.now() / 1000));
+      tempo.textContent = tempoRestante(segundos);
+      if (segundos) relogio = setTimeout(contar, 1000);
+      // Só o servidor confirma o resultado. Na vez do outro já há consulta periódica.
+      else if (d.suaVez) agendarEspera(true);
+    }
+    contar();
   }
 
   function renderizarPlacar(d, eu, ele) {
@@ -262,7 +280,9 @@
     const vezDeMim = ativo && d.suaVez;
     const vezDele = ativo && !d.suaVez;
     const centro = el("div", { className: "placar-centro" });
-    centro.append(el("span", { className: "placar-x", textContent: "VS" }), el("span", { className: "placar-rodada", textContent: "rodada " + d.rodada }));
+    clearTimeout(relogio);
+    if (ativo && !treino() && d.prazo) mostrarPrazo(centro, d);
+    else centro.append(el("span", { className: "placar-x", textContent: "VS" }), el("span", { className: "placar-rodada", textContent: "rodada " + d.rodada }));
     $("#duelo-placar").replaceChildren(lado(eu, vezDeMim), centro, lado(ele, vezDele));
   }
 
@@ -285,18 +305,8 @@
       aviso.hidden = true;
       return;
     }
-    aviso.hidden = false;
-    if (d.suaVez) {
-      aviso.dataset.tipo = "sua-vez";
-      aviso.append(el("strong", { textContent: "Sua vez." }), document.createTextNode(" Escolha sua jogada até " + quando(d.prazo) + "."));
-    } else {
-      aviso.dataset.tipo = "espera";
-      aviso.append(
-        el("strong", { textContent: "Vez de " + (ele.nome || "do oponente") + "." }),
-        document.createTextNode(" Até " + quando(d.prazo) + "."),
-        el("small", { className: "aviso-detalhe", textContent: "A tela se atualiza sozinha; pode sair e voltar depois." }),
-      );
-    }
+    aviso.dataset.tipo = "prazo";
+    aviso.textContent = "Cada jogador tem 24 h por turno. Quem não jogar a tempo perde o duelo.";
   }
 
   function avisoDoTreino(aviso, d, ele) {
@@ -467,16 +477,26 @@
     fim.dataset.status = d.voceVenceu ? "bom" : d.vencedor ? "ruim" : "neutro";
   }
 
+  function atualizarDuelo(d) {
+    if (!$("#duelo").hidden && dueloAtual.id === d.id && dueloAtual.estado === "ativo" &&
+        d.estado === "ativo" && dueloAtual.suaVez !== d.suaVez) window.rpgTom?.("turno");
+    dueloAtual = d;
+  }
+
   function agendarEspera(imediato = false) {
     clearTimeout(espera);
-    if (treino() || !dueloAtual || dueloAtual.estado !== "ativo" || dueloAtual.suaVez || $("#duelo").hidden) return;
+    if (treino() || !dueloAtual || dueloAtual.estado !== "ativo" || $("#duelo").hidden) return;
+    if (dueloAtual.suaVez && dueloAtual.prazo * 1000 > Date.now()) return;
     // Na vez do oponente, confere a cada 2,5 s com a tela à vista: a jogada e os dados chegam quase na hora.
     const intervalo = imediato ? 0 : document.visibilityState === "visible" ? 2500 : 20000;
     espera = setTimeout(async () => {
       try {
-        const d = await api("/api/duelos/" + dueloAtual.id);
-        const mudou = d.atualizado !== dueloAtual.atualizado || JSON.stringify(d.aoVivo) !== JSON.stringify(dueloAtual.aoVivo);
-        dueloAtual = d;
+        const anterior = dueloAtual;
+        const d = await api("/api/duelos/" + anterior.id);
+        if (anterior !== dueloAtual || $("#duelo").hidden) return;
+        const mudou = d.estado !== anterior.estado || d.suaVez !== anterior.suaVez ||
+          d.atualizado !== dueloAtual.atualizado || JSON.stringify(d.aoVivo) !== JSON.stringify(dueloAtual.aoVivo);
+        atualizarDuelo(d);
         if (mudou) await apresentarDuelo(d);
       } catch (error) { /* tenta de novo no próximo ciclo */ }
       agendarEspera();
@@ -532,7 +552,7 @@
       const d = await api("/api/duelos/" + dueloId + "/turno", { method: "POST", body: JSON.stringify({ texto }) });
       espiando = false;
       $("#duelo-texto").value = "";
-      dueloAtual = d;
+      atualizarDuelo(d);
       if (animacao) await animacao;
       const r = d.ultimaRolagem;
       if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
@@ -598,6 +618,7 @@
   });
   $("#duelo-voltar").addEventListener("click", () => {
     clearTimeout(espera);
+    clearTimeout(relogio);
     if (treino()) ocupar(false);
     document.title = "RPG Multiverso";
     mostrarLobby();
