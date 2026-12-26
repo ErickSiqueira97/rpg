@@ -182,6 +182,34 @@ test("o final do done continua o relógio do rascunho: frase cujo horário passo
   assert.equal(p2.childNodes.length, 1);
 });
 
+test("troca do texto no meio (o servidor reescreve o rascunho): segue o relógio, sem reesconder o que já apareceu", () => {
+  const anime = animeFalso();
+  const { api, tempo } = mundo({ anime });
+  const { rascunho } = logComRascunho("A névoa se move. A cena espera.");
+  api.revelar(rascunho);
+  tempo.agora += 150;
+  rascunho.textContent = "Escolha: socorrer o guarda ou seguir o símbolo? " + TEXTO; // o que o app faz na troca
+  assert.equal(api.revelar(rascunho), true);
+  const { alvos, params } = anime.chamadas[1];
+  assert.deepEqual(Array.from(alvos, (s) => s.textContent).slice(0, 2), ["Maíra ergue a lanterna! ", "O vau aparece.\n\n"]);
+  assert.deepEqual(Array.from(alvos, (s) => params.delay(s)).slice(0, 2), [220 - 150, 330 - 150]);
+});
+
+test("o \"pensando\" (nó sem prosa) não gasta a revelação do lance nem dispara o relógio", () => {
+  const anime = animeFalso();
+  const { api, tempo } = mundo({ anime });
+  const { lance, rascunho } = logComRascunho("");
+  rascunho.className = "narrando";
+  rascunho.textContent = "O narrador está escrevendo";
+  assert.equal(api.revelar(rascunho), false);
+  tempo.agora += 5000; // o relógio só começa quando a prosa aparece
+  rascunho.className = "narrador";
+  rascunho.textContent = TEXTO;
+  assert.equal(api.revelar(lance), false); // ainda sem .prosa: o rascunho solto é revelado pelo gancho do token
+  assert.equal(api.revelar(rascunho), true);
+  assert.equal(anime.chamadas[0].params.delay(anime.chamadas[0].alvos[0]), 0);
+});
+
 test("done que chega depois do fim da revelação não anima nada", () => {
   const anime = animeFalso();
   const { api, tempo } = mundo({ anime });
@@ -228,6 +256,8 @@ test("app.js: revela no rascunho (token) e continua no final (done); o ajudante 
   assert.match(fonteApp.slice(done, done + 200), /\n\s*if \(window\.rpgAnimar\) rpgAnimar\.revelar\(contexto\.lance\);/);
   const turno = fonteApp.indexOf('// Nova ação: a fala do turno anterior para na hora.');
   assert.match(fonteApp.slice(turno, turno + 250), /voz\("parar"\);\n\s*prepararAnimacao\(\);/);
-  assert.equal((fonteApp.match(/rpgAnimar\.revelar\(/g) || []).length, 2); // histórico e turno fechado ficam parados
+  const troca = fonteApp.indexOf('atual.textContent = semEmoji(data.texto || "");');
+  assert.match(fonteApp.slice(troca, troca + 200), /\n\s*if \(window\.rpgAnimar\) rpgAnimar\.revelar\(atual\);/);
+  assert.equal((fonteApp.match(/rpgAnimar\.revelar\(/g) || []).length, 3); // histórico e turno fechado ficam parados
   assert.doesNotMatch(fonteApp.slice(fonteApp.indexOf("function renderizarHistorico"), fonteApp.indexOf("function consequenciasDoTurno")), /revelar/);
 });

@@ -6832,6 +6832,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         atual.textContent = "O narrador perdeu o fio e recomeça";
       } else if (event === "troca") {
         atual.textContent = semEmoji(data.texto || "");
+        if (window.rpgAnimar) rpgAnimar.revelar(atual); // o texto trocado segue o mesmo relógio, sem piscar
       } else if (event === "erro" || event === "cota") {
         voz("parar");
         if (playerNode) playerNode.remove();
