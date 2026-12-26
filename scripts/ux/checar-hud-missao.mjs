@@ -249,6 +249,18 @@ for (const v of VISTAS) {
   await p.screenshot({ path: `${out}/solo-combate-${tag}.png` });
   ok(comb.vis && comb.fora && comb.abaixo && comb.alvo === "Lobo das Dunas" && comb.barra && comb.itens.join("|") === "Você*|Corvo de Cinza|Rato" && comb.rodada === "Rodada 2" && comb.ordem && !comb.repetida,
     `${tag} HUD-14: faixa de combate separada (alvo ${comb.alvo}, barra, ${comb.itens.join(" › ")}, ${comb.rodada}, botão Ordem)`);
+  // Cartão 285 (itens 1 e 2): no celular a faixa é Missão · Mochila · Árvore · Diário (sem Mapa) e fica presa logo
+  // abaixo da vida do inimigo (celular e tablet, abaixo de 960 px), mesmo com a coluna levada até o fim da narração (antes saía da tela por cima).
+  const faixaPresa = () => { const c = document.querySelector("#jogo .coluna-log"); c.scrollTop = c.scrollHeight;
+    const f = document.querySelector("#jogo .jogo-folhas"); const acima = [document.querySelector("#hud-contexto"), document.querySelector("#hud-missao")].find((e) => e && e.checkVisibility());
+    return { vis: !!f && f.checkVisibility(), rotulos: f ? [...f.querySelectorAll("button")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()).join("|") : "",
+      topo: f && Math.round(f.getBoundingClientRect().top), base: acima && Math.round(acima.getBoundingClientRect().bottom), sob: acima && acima.id }; };
+  if (v.w < 960) {
+    const fc = await p.evaluate(faixaPresa);
+    await p.screenshot({ path: `${out}/285-combate-rolado-${tag}.png` });
+    ok(fc.vis && fc.rotulos === "Missão|Mochila|Árvore|Diário" && fc.sob === "hud-contexto" && fc.topo >= fc.base && fc.topo - fc.base <= 12,
+      `${tag} 285: em combate a faixa (${fc.rotulos}) fica presa sob a vida do inimigo (faixa y=${fc.topo}, inimigo até y=${fc.base})`);
+  }
   await p.click("#hud-contexto .hud-ordem");
   await p.waitForFunction(() => document.querySelector("dialog.folha-baixo[open]"));
   const ordemToda = await p.evaluate(() => document.querySelectorAll("dialog.folha-baixo[open] .hud-ordem-completa li").length);
@@ -269,6 +281,15 @@ for (const v of VISTAS) {
   ok(dia.vis && dia.tipo === "dialogo" && dia.nome === "Maíra" && dia.ocup === "faroleira do cais" && dia.w === ladoRetrato && dia.h === ladoRetrato,
     `${tag} HUD-16: faixa de diálogo (retrato ${dia.w}px, ${dia.nome}, ${dia.ocup})`);
   const coresDialogo = await p.evaluate(medirCores, ["#hud-contexto"]);
+  if (v.w < 960) {
+    // Sem inimigo (a faixa de diálogo também mora fora da coluna), a faixa continua presa no alto da coluna.
+    await p.evaluate(() => { const m = structuredClone(mundoAtual); m.inimigos = []; m.iniciativa = null; m.npcs = []; ultimaAcaoSolo = ""; atualizarCena(m, ""); });
+    await p.waitForTimeout(300);
+    const ff = await p.evaluate(faixaPresa);
+    await p.screenshot({ path: `${out}/285-sem-inimigo-rolado-${tag}.png` });
+    ok(ff.vis && ff.sob === "hud-missao" && ff.topo >= ff.base && ff.topo - ff.base <= 12,
+      `${tag} 285: sem inimigo a faixa fica presa sob o PV/XP (faixa y=${ff.topo}, HUD até y=${ff.base})`);
+  }
 
   // HUD-17/19: menu ⋯.
   await p.click("#hud-missao .hud-missao-mais");
@@ -280,8 +301,10 @@ for (const v of VISTAS) {
     return { secoes, abandonar: ab && { texto: ab.textContent, cor: getComputedStyle(ab).color, separado: !!ab.closest(".hud-menu-perigo") && !ab.closest(".hud-menu-secao") },
       r: { t: r.top, b: r.bottom, l: r.left, rr: r.right, h: r.height, w: r.width }, expandido: document.querySelector(".hud-missao-mais").getAttribute("aria-expanded") }; });
   await p.screenshot({ path: `${out}/solo-menu-${tag}.png` });
-  ok(menu.secoes[0] === "Aventura:Ficha,Mochila,Árvore de Habilidades,Diário,Histórico" && menu.secoes.some((s) => /^Sistema:Preferências,.*Ajuda,Voltar à Guilda$/.test(s)) && !menu.secoes.some((s) => s.startsWith("Mesa")),
-    `${tag} HUD-17: ${menu.secoes.join(" | ")}`);
+  // Cartão 285 (Erick, 26/12): na missão solo o ⋯ não repete a faixa Missão · Mochila · Árvore · Diário (sem seção
+  // Aventura); fica só o Sistema e o Abandonar.
+  ok(menu.secoes.length === 1 && /^Sistema:Preferências,Voz do narrador,Sons,Ajuda,Voltar à Guilda$/.test(menu.secoes[0]),
+    `${tag} HUD-17/285: ${menu.secoes.join(" | ")}`);
   ok(menu.abandonar && menu.abandonar.separado && menu.abandonar.texto === "Abandonar missão" && (([r, g, bb]) => r > g * 1.4 && r > bb * 1.4)(menu.abandonar.cor.match(/\d+/g).map(Number)) && menu.expandido === "true",
     `${tag} HUD-17: «${menu.abandonar && menu.abandonar.texto}» separado, em ${menu.abandonar && menu.abandonar.cor}; ⋯ aria-expanded=true`);
   if (v.celular) ok(Math.round(menu.r.b) === v.h && menu.r.w >= v.w - 1 && menu.r.h <= v.h * v.menuMax + 1, `${tag} HUD-19: painel inferior com ${Math.round(menu.r.h)}px (≤ ${Math.round(v.menuMax * 100)}% de ${v.h})`);
@@ -296,12 +319,12 @@ for (const v of VISTAS) {
   await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="nao"]').click());
   await p.waitForTimeout(400);
   ok(/^Abandonar/.test(conf) && (await p.evaluate(() => !document.querySelector("#jogo").hidden)), `${tag} HUD-17: Abandonar pede confirmação («${conf}») e cancelar fica na missão`);
-  // Ficha pelo menu abre a ficha de sempre.
-  await p.click("#hud-missao .hud-missao-mais");
-  await p.waitForFunction(() => document.querySelector("#hud-menu[open]"));
-  await p.click("#hud-menu .hud-menu-item >> text=Ficha");
+  // Cartão 285: a Ficha saiu do ⋯ e mora na aba Missão; abre a ficha de sempre (no celular, pela faixa).
+  if (v.w < 960) await p.click('#jogo .jogo-folhas [data-folha-aba="tab-missao"]');
+  else await p.click("#tab-missao");
+  await p.click("#missao-ficha");
   const fichaAberta = await p.waitForFunction(() => document.querySelector("#ficha-aventura[open]"), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(fichaAberta, `${tag} HUD-17: "Ficha" do menu abre a ficha do herói`);
+  ok(fichaAberta, `${tag} HUD-17/285: "Ficha do herói" da aba Missão abre a ficha do herói`);
   await p.evaluate(() => document.querySelector("#ficha-aventura").close());
 
   // HUD-25: contraste e violeta no HUD, na faixa e no menu.

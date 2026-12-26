@@ -243,6 +243,8 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Mapa: botão de viagem no card do ponto. */
 .mp-ir { min-height: var(--toque); }
+/* Cartão 285: a Ficha do herói na aba Missão (saiu do ⋯), logo abaixo da vida. */
+#jogo #missao-ficha { min-height: var(--toque); margin: var(--espaco-compacto) 0 var(--espaco-grupo); }
 
 /* Atalhos de folha (só no celular): Mapa, Missão, Mochila, Diário. */
 .tela-jogo .jogo-folhas { display: none; }
