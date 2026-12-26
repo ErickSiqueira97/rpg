@@ -71,4 +71,8 @@ def test_caixinhas_do_turno_dizem_o_estado_em_palavra_e_o_que_sao():
     css = _ler("gravura.css")
     balao = re.search(r"#jogo \.turno-recurso::after \{([^}]+)\}", css).group(1)
     assert "content: attr(data-dica)" in balao and "position: absolute" in balao
+    # O chip não pode ser posicionado: o balão se ancora na .coluna-log e escapa do overflow do #cena-combate.
+    assert "#jogo .turno-recurso { position: relative" not in css
     assert "#jogo .turno-recurso:focus::after { display: block; }" in css
+    # O toque foca o chip; o focusin do teclado (colunaAteOFim) não pode rolar a coluna para o fim debaixo do dedo.
+    assert "jogoEl.hidden || document.activeElement.dataset.dica) return;" in _trecho(app, "colunaAteOFim")

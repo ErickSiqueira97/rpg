@@ -5,6 +5,8 @@
 //   - nenhum cartão do alvo, nem "Muito ferido"/estado em palavra, visível na caixa "Em combate";
 //   - a caixa de combate só com os marcadores (Ação/Bônus/Reação);
 //   - "Ordem" compacto, na mesma linha da rodada, sem somar altura à faixa (toque segue com 44 px).
+// Adendo (Erick, 26/12 11:09): as caixinhas dizem o estado em palavra ("Ação · usada" / "Bônus · livre") e o
+// toque (celular) ou hover (desktop) abre a dica do que é cada uma, sem somar altura à caixa.
 // Uso (servidor falso, porta e banco próprios):
 //   DATABASE_PATH=<banco> RPG_LLM_FAKE=1 PORT=8812 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   BASE=http://127.0.0.1:8812 DATABASE_PATH=<banco> node combate-alvo-provas/provas-combate-alvo.mjs combate-alvo-provas
@@ -108,6 +110,8 @@ for (const [w, h] of TELAS) {
   ok(!m.estadoEmPalavra, `${nome} sem estado em palavra ("Muito ferido") na tela de combate`);
   ok(!m.tituloVisivel, `${nome} sem o título repetido "Em combate" (a faixa já diz)`);
   ok(m.marcadores.length === 3, `${nome} caixa de combate só com os marcadores: ${m.caixaTexto}`);
+  ok(m.marcadores.every((t) => /^(Ação|Bônus|Reação) · (usada|livre)$/.test(t)) && m.marcadores.includes("Ação · usada")
+    && m.marcadores.includes("Bônus · livre"), `${nome} caixinhas com o estado em palavra (${m.marcadores.join(" / ")})`);
   // "Ordem" tem caixa de toque de 44 px (HUD-24), mas a linha da rodada fica da altura do texto (margem negativa).
   ok(m.ordemAlto >= 44 && m.linhaRodadaAlto > 0 && m.linhaRodadaAlto < 30 && m.ordemNaLinhaDaRodada,
     `${nome} "Ordem" compacto na linha da rodada (linha com ${m.linhaRodadaAlto} px; toque de ${m.ordemAlto} px)`);
@@ -117,6 +121,26 @@ for (const [w, h] of TELAS) {
     await p.evaluate(() => document.querySelector("#cena-combate").scrollIntoView({ block: "center" }));
     await p.waitForTimeout(400);
     await p.screenshot({ path: `${out}/combate-${nome}-caixa.png` });
+  }
+  // Dica de cada caixinha: toque no celular (foco), hover no desktop. O balão é absoluto: a caixa não cresce.
+  for (const [i, rotulo] of [[0, "acao"], [1, "bonus"], [2, "reacao"]]) {
+    const chip = p.locator("#cena-combate .turno-recurso").nth(i);
+    await chip.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await p.waitForTimeout(200);
+    const antes = await p.evaluate(() => Math.round(document.querySelector("#cena-combate").getBoundingClientRect().height));
+    const yAntes = await chip.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    if (celular) await chip.tap(); else await chip.hover();
+    await p.waitForTimeout(250);
+    const d = await chip.evaluate((el) => {
+      const s = getComputedStyle(el, "::after"); const r = el.getBoundingClientRect();
+      const caixa = document.querySelector("#cena-combate").getBoundingClientRect();
+      return { aberta: s.display !== "none", texto: s.content.replace(/^"|"$/g, ""), larg: parseFloat(s.width), x: r.left,
+        y: Math.round(r.top), foco: document.activeElement === el, alto: Math.round(caixa.height), vw: innerWidth };
+    });
+    ok(d.aberta && d.texto.length > 20 && d.alto === antes, `${nome} dica de ${rotulo} abre sem somar altura (caixa ${antes}→${d.alto} px): ${d.texto}`);
+    ok(d.y === yAntes, `${nome} tocar em ${rotulo} não rola a coluna (chip em ${yAntes}→${d.y} px)`);
+    console.log("INFO  " + nome + " dica " + rotulo + " " + JSON.stringify({ ...d, yAntes }));
+    await p.screenshot({ path: `${out}/combate-${nome}-dica-${rotulo}.png` });
   }
   await ctx.close();
 }

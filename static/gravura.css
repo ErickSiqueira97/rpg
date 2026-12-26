@@ -2290,12 +2290,13 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 #jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
 #jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--tinta); color: var(--tinta, inherit); }
 #jogo .turno-recursos .turno-concentracao { border-color: var(--tinta); }
-/* Cartão 212: dica do recurso no balão da mochila; o 3º (Reação, turno.publico manda sempre os três) abre para a esquerda */
-#jogo .turno-recurso { position: relative; }
-#jogo .turno-recurso::after { content: attr(data-dica); position: absolute; left: 0; bottom: calc(100% + 0.35rem); z-index: 6; display: none;
-  width: max-content; max-width: min(15rem, 72vw); padding: var(--espaco-compacto) var(--espaco-grupo); pointer-events: none;
+/* Cartão 212: dica do recurso no balão da mochila, logo abaixo do chip, sem somar altura. Absoluto com o chip e o
+   #cena-combate sem posição: o bloco de contenção é a .coluna-log (relative, a que rola), então o balão escapa do
+   overflow do #cena-combate (ux.css) e rola junto. No celular ocupa a largura da coluna, sem estourar a borda. */
+#jogo .turno-recurso::after { content: attr(data-dica); position: absolute; z-index: 6; display: none; margin-top: 0.35rem;
+  width: max-content; max-width: 15rem; padding: var(--espaco-compacto) var(--espaco-grupo); pointer-events: none;
   background: var(--fixo-breu); color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze); font: 400 var(--fs-sm)/1.3 var(--texto); }
-#jogo .turno-recurso:nth-child(3)::after { left: auto; right: 0; }
+@media (max-width: 40rem) { #jogo .turno-recurso::after { left: var(--espaco); right: var(--espaco); width: auto; max-width: none; } }
 @media (hover: hover) { #jogo .turno-recurso:hover::after { display: block; } }
 #jogo .turno-recurso:focus::after { display: block; }
 @media (prefers-reduced-motion: no-preference) {

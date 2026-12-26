@@ -4611,7 +4611,8 @@ if (window.ResizeObserver) {
 // passa a ter a altura da parte visível da tela (--vv-altura) e só mostra a narração e a ação (data-teclado).
 function colunaAteOFim() {
   const coluna = document.querySelector("#jogo .coluna-log");
-  if (!coluna || !jogoEl || jogoEl.hidden) return;
+  // Cartão 212: tocar numa caixinha do turno (foco) abre a dica; a coluna não pula para o fim debaixo do dedo.
+  if (!coluna || !jogoEl || jogoEl.hidden || document.activeElement.dataset.dica) return;
   if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;
 }
 if (window.ResizeObserver) {
