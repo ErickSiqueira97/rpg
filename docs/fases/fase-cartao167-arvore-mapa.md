@@ -13,10 +13,21 @@ headless), e corrigir só o que se confirmar.
 |---|---|---|
 | 1. Doc da fase | feito | este |
 | 2. Medição de antes (Árvore em 360/412/1366/1920; mapa da missão com névoa em 3 momentos × 3 telas) | feito | (fora do repo) |
-| 3. Mapa: a dica da tela explica a névoa quando há névoa | a fazer | |
-| 4. Árvore: nomes dos Dons sem se sobrepor nem cobrir a foto | a fazer | |
-| 5. Árvore: nomes das Vias legíveis (≥ 12 px) e crescendo com o zoom | a fazer | |
-| 6. Provas: testes focados, checadores, prints de depois, relatório | a fazer | |
+| 3. Mapa: a dica da tela explica a névoa quando há névoa | feito | `140feb5c` |
+| 4. Árvore: nomes dos Dons sem se sobrepor nem cobrir a foto | feito | `c0f15eff` |
+| 5. Árvore: nomes das Vias legíveis (≥ 12 px) e crescendo com o zoom | feito | `c0f15eff` |
+| 6. Provas: testes focados, checadores, prints de depois, relatório | feito | este |
+
+Retomada (26/12, cadeira da Sasa): o trabalho não commitado da Árvore foi avaliado contra a medição. Medido depois,
+ele resolvia o zoom, mas deixava 3 sobras, corrigidas antes do commit: (a) o nome do Dom numa linha só, ao lado,
+alcançava o nome "Fé" → agora em até 2 linhas; com 3 ou mais Dons não há lado livre e o nome só aparece no Dom
+tocado; (b) o nome da Via crescendo no ritmo do desenho chegava a 29 px e encostava no nome do Dom → cresce na metade
+do ritmo (12 → 13,5 → 15,4 → 17,7 → 20,6 px); (c) no celular deitado (640×360) os nomes de baixo se encostavam com
+12 px (o checador responsivo acusou) → com a tela deitada e baixa (`orientation: landscape` e altura ≤ 30rem) o piso
+é 1 px menor (11 px; antes 10,5) e a 1ª linha do nome subiu 0,05em. Um piso que acompanhasse o zoom foi testado e
+descartado: no 360×640 com a Árvore dentro do hub (sem tela cheia) o zoom de abertura é 0,533, quase o do celular
+deitado (0,498), e o nome caía para 11,7 px na régua.
+Checador novo: `scripts/ux/checar-arvore-zoom.mjs` (base: 11 falhas; correção: 15/15).
 
 ## Medição de antes (resumo)
 
@@ -42,4 +53,17 @@ Esta frente fica fora dessas regiões: mexe em `dons()`, `aplicarCamera()`/`enqu
 
 ## Divergências do plano (para o corpo do PR)
 
-(nenhuma até aqui)
+- Com 3 ou mais Dons, o nome do Dom não aparece mais de perto, só no Dom tocado (o lado de fora de cada selo fica
+  ocupado pelo vizinho). Até 2 Dons, nada muda para o jogador além da posição do nome.
+- Com o celular deitado (altura ≤ 30rem) o nome das Vias abre com 11 px, não 12: com 12 px os nomes de baixo se
+  encostam no 640×360. Continua acima dos 10,5 px de antes. Nas réguas em pé e no desktop, 12 px.
+
+## Provas (resumo; detalhe no relatório)
+
+- `scripts/ux/checar-arvore-zoom.mjs`: base 4 OK / 11 falhas; correção 15/15 (360, 412, 1366).
+- Checadores da Árvore, base × correção, contas novas para cada lado: `checar-arvore-centro` 19/19 nos dois;
+  `checar-arvore-responsiva` 46 OK / 0 falha nos dois (paisagem incluída), os dois param no mesmo timeout do botão
+  Técnicas da missão; `checar-arvore` e `checar-arvore-sem-via` com as MESMAS falhas nos dois lados ("Usar · grátis"
+  na missão; o aviso do herói sem Via fora da vista em 640×360 e 1366×768): defeitos anteriores, fora deste cartão.
+- `node --test tests/js/*.test.mjs` 383/383; pytest focado (10 arquivos que leem `arvore.*`/`mapa.js` + árvore/mapas)
+  136 passed; trava do Padrão: stylelint de `static/arvore.css` 29 → 29. Sem Python tocado (ruff/catraca sem objeto).
