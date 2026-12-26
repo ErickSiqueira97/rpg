@@ -23,3 +23,13 @@ Arquivos: `static/index.html` (diálogo da Loja), `static/ux.css` (linhas ~728 e
 `tests/test_saldo_moeda.py` fixava a linha exata da variável da arte de cada moeda. A linha ganhou o seletor do "?"
 (`.loja-moeda-ajuda[data-explica=…]`) e a fixação acompanhou; a regra que o teste protege (a URL de cada moeda
 declarada uma vez só no CSS) continua conferida e passando.
+
+## Rebase sobre a main 50535759 (26/12, Conta 3)
+
+- [x] `static/index.html` e `static/ux.css` juntaram sem conflito com a F1 (#623, Loja em tela cheia também em
+  missão/duelo); as linhas +/− da F7 contra a main são idênticas às do head original 4b3d5e98. A regra R15
+  (crédito do rodapé some com a Loja aberta em qualquer modo) continua coerente com a F1.
+- [x] Conflito só em `docs/mapa-do-que-falta.md`: união; a linha da F7 cita o PR #630.
+- [x] Python que lê o cabeçalho/moedas/`ux.css` (43 arquivos) 365/365; JS 473/473; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12 depois da reinicialização da VM; o resultado fica na op
+  de merge da fila.
