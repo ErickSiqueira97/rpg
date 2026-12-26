@@ -277,14 +277,14 @@
   }
   function revelar(raiz) {
     if (!raiz || !raiz.isConnected || !motor() || quieto()) return false;
-    // A cena do narrador na crônica da mesa em grupo (Onda 4): o texto está no <span> da linha.
-    if (raiz.matches(".grupo-narrador")) raiz = raiz.querySelector("span") || raiz;
     const chave = raiz.closest(".lance") || raiz;
     const relogio = lances.get(chave) || { t0: 0 };
     if (relogio.item) { relogio.troca = true; encerrar(relogio.item); relogio.troca = false; }
     if (relogio.feito) return false;
     const frases = [];
-    const ps = raiz.matches(".narrador, .grupo-narrador > span") ? [raiz] : [...raiz.querySelectorAll(".prosa .narrador")];
+    // A cena do narrador na crônica da mesa em grupo (Onda 4): o texto está no <span> da linha.
+    const ps = raiz.matches(".narrador") ? [raiz] : raiz.matches(".grupo-narrador") ? [raiz.querySelector("span")].filter(Boolean)
+      : [...raiz.querySelectorAll(".prosa .narrador")];
     ps.reduce((k, p) => embrulhar(p, frases, k), 0);
     if (!frases.length) return false;
     relogio.t0 = relogio.t0 || Date.now();
