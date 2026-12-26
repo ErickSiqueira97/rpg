@@ -37,7 +37,6 @@ RETOMADA_SEGUNDOS = 24 * 3600
 CADERNO_LIMITE = 30
 ABERTAS = ("ativa", "pausada")
 LUGAR = "Pátio de Treinamento"
-MAX_LANCES_DO_INSTRUTOR = 3  # rede de segurança: a vez do instrutor nunca vira laço
 
 TREINO_SCHEMA = """
 CREATE TABLE IF NOT EXISTS treino_sessoes (
@@ -323,13 +322,21 @@ class TreinoService:
         return self.ver(user, sessao_id)
 
     def vez_do_adversario(self, user, sessao_id: str) -> dict:
-        """A vez do instrutor: ele ataca com a arma (o P0 tem um adversário só e uma decisão só)."""
+        """O instrutor ataca uma vez e usa a Inspiração se o motor oferecer uma rerrolagem."""
+        from app.engine.oferta_inspiracao import CAMPO
+
         row = self._aberta_do(user, sessao_id)
-        for _ in range(MAX_LANCES_DO_INSTRUTOR):
+        for carta in ("atacar", "inspiracao_usar"):
             if row["estado"] != "ativa" or int(row["turn_seat"]) != 1:
                 break
             estado = json.loads(row["state_json"])
-            texto, intent = jogada_da_carta("atacar", "", estado["instrutor"], estado["heroi"]["nome"])
+            # Uma oferta pendente (inclusive em sessão retomada) ainda pertence ao ataque anterior.
+            pendente = isinstance(estado["mundos"]["1"].get(CAMPO), dict)
+            if carta == "atacar" and pendente:
+                continue
+            if carta == "inspiracao_usar" and not pendente:
+                break
+            texto, intent = jogada_da_carta(carta, "", estado["instrutor"], estado["heroi"]["nome"])
             row = self._lance(row, estado, 1, texto, intent)
         return self.ver(user, sessao_id)
 
