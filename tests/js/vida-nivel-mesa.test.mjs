@@ -171,8 +171,8 @@ test("uma animação de dado só: o momento usa a mesa do jogo, não sorteia e n
   assert.ok(!/Math\.random/.test(js), "o cliente não sorteia número nenhum");
   assert.ok(!/@keyframes vida-dado-rolar/.test(ler("vida-nivel.css")), "o giro do ícone saiu");
   // A mesma URL do módulo que a missão, a mesa em grupo e o duelo importam (um módulo só no navegador).
-  assert.ok(js.includes('"/static/mesa/mesa-jogo.js?v=22"') && js.includes("abrirLanceAvulso"));
-  for (const nome of ["app.js", "grupo.js", "duelo-tela.js"]) assert.ok(ler(nome).includes("/static/mesa/mesa-jogo.js?v=22"), nome);
+  assert.ok(js.includes('"/static/mesa/mesa-jogo.js?v=23"') && js.includes("abrirLanceAvulso"));
+  for (const nome of ["app.js", "grupo.js", "duelo-tela.js"]) assert.ok(ler(nome).includes("/static/mesa/mesa-jogo.js?v=23"), nome);
   // A mesa entra por import() tardio no módulo de vida, também tardio; o app.js não a importa no começo.
   assert.ok(!/^import /m.test(ler("app.js")));
   assert.ok(!ler("index.html").includes("vida-nivel"), "o módulo de vida não está na primeira tela");
