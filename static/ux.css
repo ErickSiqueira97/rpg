@@ -1269,9 +1269,15 @@ body > .barra-superior .aparencia > summary::before {
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-centro { display: grid; align-content: start; gap: var(--espaco-grupo); }
   #cidade-inventario .inv-palco[data-boneco="pe"] .inv-ampliar { width: 100%; margin: 0; box-sizing: border-box; }
 }
+/* Cartão 193 (varredura visual): no celular baixo (360×640) o "Ampliar" e os nomes dos espaços falam igual ao 412.
+   Antes, font-size:0 deixava só o glifo ⤢ do gravura.css numa caixa da largura do retrato, e o gravura.css escondia
+   os rótulos (sr-only). O botão segue com o tamanho de botão, sem o glifo; o rótulo volta ao fluxo com a régua de cima. */
 @media (max-width: 40rem) and (max-height: 45rem) {
   #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar {
-    position: static; width: 100%; height: var(--botao-altura); min-height: var(--botao-altura); font-size: 0; }
+    position: static; width: 100%; height: var(--botao-altura); min-height: var(--botao-altura); font-size: var(--fs-min); }
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar::before { content: none; }
+  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco-rotulo {
+    position: static; width: auto; height: auto; clip: auto; white-space: normal; }
 }
 
 /* Criação: o rodapé com um secundário (Detalhar/Voltar) e um primário (Criar herói/Continuar), mesma
