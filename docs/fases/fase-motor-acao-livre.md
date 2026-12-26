@@ -12,8 +12,8 @@ Branch `caju/motor-acao-livre`, da main `bc48cd80` (#608). Conta 3.
 - [x] 3. Correção na causa
 - [x] 4. Regressão (4 casos + vizinhança verde, ruff, catraca)
 - [x] 5. Commits + push SSH
-- [ ] 6. Fila de publicação
-- [ ] 7. Relatório da noite + resultado
+- [x] 6. Fila de publicação (op `push-pr-motor-acao-livre-213`, pronta para a mesa abrir o PR)
+- [x] 7. Relatório da noite + `motor-acao-livre-resultado.md`
 
 ## 1. Reprodução
 
