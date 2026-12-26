@@ -1684,10 +1684,11 @@ window.rpgCarregarTardio = carregarTardio;
 
 // Anime.js PR 1 (cartão 135): o ajudante das animações (static/animar.js) e o Anime.js baixam só quando Aventuras
 // ou a missão abrem; a primeira tela (Heróis) não paga por eles. Falhou a carga: nada se anima, a tela é a mesma.
-const ANIMAR_JS = "/static/animar.js?v=1";
+const ANIMAR_JS = "/static/animar.js?v=2";
 function prepararAnimacao() {
   return carregarTardio(ANIMAR_JS).then(() => window.rpgAnimar.preparar()).catch(() => null);
 }
+window.rpgPrepararAnimacao = prepararAnimacao; // a ranqueada (duelo-tela.js, rankings-entrada.js, pos-partida.js) pede por aqui
 
 // Pedido do Erick (23/12): nível novo com o PV pendente abre o momento de rolar o dado de vida (static/vida-nivel.js,
 // baixado só quando há pendência; a rolagem é a mesa de dados do jogo, baixada só no toque em rolar). Não trava o
@@ -1735,7 +1736,7 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=2";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=3";
 const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
@@ -6477,7 +6478,7 @@ function atualizarViagens(mundo, emCombate) {
   return grupo.childElementCount;
 }
 
-const RECOMPENSA_JS = "/static/recompensa.js?v=4";
+const RECOMPENSA_JS = "/static/recompensa.js?v=5";
 
 function atualizarFimMissao(mundo) {
   const fim = document.querySelector("#fim-missao");
@@ -6512,6 +6513,10 @@ function atualizarFimMissao(mundo) {
     if (host.dataset.chave !== JSON.stringify(mundo.recompensa)) {
       host.dataset.chave = JSON.stringify(mundo.recompensa);
       delete host.dataset.revelado;
+      // Anime.js Onda 1: a missão marca a primeira revelação (só ela anima); o ajudante baixa em paralelo e o painel
+      // não espera por ele (chegou tarde, a tela fica no estado final).
+      host.dataset.missao = sagaId;
+      prepararAnimacao();
       carregarTardio(RECOMPENSA_JS).then(() => window.rpgRecompensa && rpgRecompensa.revelar(host, mundo.recompensa)).catch(() => {});
     }
   }

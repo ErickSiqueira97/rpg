@@ -29,14 +29,8 @@
 .rec-nivel-lista { margin: var(--espaco-minimo) 0 0; padding-left: var(--espaco-amplo); }
 .rec-eco { margin-top: var(--espaco-grupo); font-style: italic; }
 .rec-eco p { margin: var(--espaco-minimo) 0; }
-@media (prefers-reduced-motion: no-preference) {
-  /* F4e: item comum e raro saem em toda missão, é UI comum: sem mola. Épico ou maior e a subida de nível são
-     cerimônia: a mola fica só neles. */
-  .rec-item { animation: rec-entra 420ms ease-out both; }
-  .rec-item:is([data-raridade="epico"], [data-raridade="lendario"], [data-raridade="mitico"]) { animation-duration: 700ms; animation-timing-function: cubic-bezier(.2, 1.2, .4, 1); }
-  .rec-nivel { animation: rec-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
-}
-@keyframes rec-entra { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+/* Anime.js Onda 1: a entrada dos itens e do nível saiu daqui (era rec-entra) e é uma só, pelo ajudante da casa
+   (static/animar.js, chamado por recompensa.js): cascata das linhas e cerimônia do nível. O estado final é este CSS. */
 
 /* Fase 2, item 26: convite da Guilda no fim da Prova. */
 .rec-convite { margin-top: var(--espaco); padding: var(--espaco) var(--espaco-amplo); border: 1px solid var(--filete); }

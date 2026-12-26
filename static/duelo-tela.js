@@ -170,6 +170,9 @@
     const ele = d.lutadores.find((f) => !f.voce) || b;
     renderizarTitulo(a.nome || (a.voce ? "Você" : "Oponente"), b.nome || (b.voce ? "Você" : "Oponente"));
     $("#duelo-meta").textContent = treino() ? metaDoTreino(d) : metaDoDuelo(d);
+    // Anime.js Onda 1 (2b): o duelo ranqueado já pede o ajudante (uma vez, sob demanda), para a vitória no pós-partida
+    // encontrar o motor pronto; sem ele, o cartão aparece parado no estado final.
+    if (d.tipo === "ranqueado" && !treino() && window.rpgPrepararAnimacao) window.rpgPrepararAnimacao();
     renderizarPlacar(d, eu, ele);
     renderizarAvisoTurno(d, ele);
     renderizarLog(d, eu, opcoes);
