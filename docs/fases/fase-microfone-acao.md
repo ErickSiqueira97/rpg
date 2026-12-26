@@ -25,7 +25,7 @@ Brief: pedido do Erick de 26/12/2026, desenho aprovado às 05:23 -03. Item do ma
 - [x] 0. Linha de base do peso: primeira tela 245.323 B gzip (teto 245.760 B).
 - [x] 1. HTML/CSS: sai o "?", a dica fica só para o leitor de tela (`visually-hidden`, mesmo id).
 - [x] 2. `static/ditado.js` + gancho de uma linha no `app.js`. Peso medido: primeira tela −15 B (245.308 B).
-- [ ] 3. Testes (JS e Python).
-- [ ] 4. Gates: suíte JS, ruff, catraca, peso.
-- [ ] 5. Provas nas 3 telas (dublê da API) em `microfone-acao-provas/`.
+- [x] 3. Testes: `tests/js/ditado.test.mjs` (10, dublê da API) e `tests/test_ux1_jogo.py` (teste do "?" reescrito para o desenho novo + teste do gancho).
+- [x] 4. Gates: suíte JS 441/441, ruff limpo, catraca 0, peso 245.308 B (−15 B), trava do padrão (stylelint ux.css 0 → 0).
+- [x] 5. Provas nas 3 telas: `scripts/ux/checar-microfone.mjs`, tudo OK (dublê da API), prints em `microfone-acao-provas/` + antes da main.
 - [ ] 6. Relatório e op na fila de publicação.
