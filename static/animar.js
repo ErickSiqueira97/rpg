@@ -132,14 +132,22 @@
   }
   const soltar = (els) => els.forEach((el) => { el.style.transformBox = ""; el.style.transformOrigin = ""; });
 
-  // Mapa e névoa (Onda 4, item 5): entre dois desenhos do mapa (static/mapa.js, atualizar), o ponto que saiu da névoa
-  // e a clareira nova da revelação. O desenho novo já tem a clareira aberta e o ponto aceso (estado do servidor); por
-  // cima, um tufo de bruma da cor do véu se desfaz (opacity + scale) e o ponto acende (opacity + scale). A bruma é
-  // aria-hidden, sem toque, e sai no fim (ou no toque). Sem véu (mapa sem névoa), só o ponto acende. Devolve true se
-  // animou.
+  // Mapa e névoa (Onda 4, item 5): o mapa (static/mapa.js, desenhar) avisa a cada desenho. O ajudante lembra o último
+  // estado de cada mapa que esteve à vista; o ponto que saiu da névoa desde então e a clareira nova da revelação são a
+  // descoberta. Assim ela acontece onde o jogador olha: no mapa ao lado (computador) logo depois do turno; no celular,
+  // onde a miniatura fica guardada na folha, quando ele abre o mapa. O desenho novo já tem a clareira aberta e o ponto
+  // aceso (estado do servidor); por cima, um tufo de bruma da cor do véu se desfaz (opacity + scale) e o ponto acende
+  // (opacity + scale). A bruma é aria-hidden, sem toque, e sai no fim (ou no toque). Mapa escondido não anima nem
+  // conta como visto; com movimento reduzido nada se move. Devolve true se animou.
   const sobNevoa = (n) => n.icone === "nevoa";
-  function descobrir(svg, antes, dados) {
-    if (!svg || !antes || !dados || !svg.isConnected || svg.closest('[data-movimento="reduzido"]') || !motor() || quieto()) return false;
+  const vistos = new Map();
+  function descobrir(svg, dados) {
+    // A prévia parada (Aventuras, reduzirMovimento) não conta: o jogador vê a missão em si.
+    if (!svg || !dados || !svg.isConnected || !svg.getClientRects().length || svg.closest('[data-movimento="reduzido"]')) return false;
+    const chave = dados.tipo + "|" + dados.titulo;
+    const antes = vistos.get(chave);
+    vistos.set(chave, dados);
+    if (!antes || !motor() || quieto()) return false;
     const eraNevoa = new Map((antes.nos || []).map((n) => [n.id, sobNevoa(n)]));
     const novos = (dados.nos || []).filter((n) => n.tipo !== "jogador" && !sobNevoa(n)
       && (eraNevoa.has(n.id) ? eraNevoa.get(n.id) : Boolean(antes.nevoa)));

@@ -117,25 +117,33 @@ function mundo({ anime = animeFalso(), reduzido = false } = {}) {
 }
 
 // --- Item 5: mapa e névoa
-// O SVG do mapa já redesenhado com o estado novo (o que mapa.js entrega ao ajudante).
-function svgDoMapa({ recem = "" } = {}) {
+// O SVG do mapa já desenhado com o estado (o que mapa.js entrega ao ajudante a cada desenho).
+function svgDoMapa({ recem = "", visivel = true } = {}) {
   const veu = n("rect", { class: "mp-veu", mask: "url(#mp-veu-2)" });
   const marca = n("g", { class: "mp-marca" }, n("circle", { r: 12 }));
   const visitado = n("g", { class: "mp-visitado", transform: "translate(13 -13)" });
   const ponto = n("g", { class: "mp-no", "data-id": "obj-b", transform: "translate(650 300)", "data-recem": recem }, n("title", {}, "Galeria"), marca, visitado);
   const svg = n("svg", { class: "mp-svg" }, n("g", { class: "mp-camada-regiao" }, veu), n("g", { class: "mp-camada-objetivo" }, ponto));
+  svg.getClientRects = () => ({ length: visivel ? 1 : 0 });
   const mapa = n("div", { class: "mp", "data-movimento": "normal" }, svg);
   mapa.raiz = true;
   return { svg, veu, ponto, marca, visitado, mapa };
 }
 const pt = (id, x, extra = {}) => ({ id, tipo: "objetivo", x, y: 300, icone: "objetivo", ...extra });
-const antesDoMapa = { nevoa: { raio: 120, clareiras: [] }, nos: [pt("entrada", 100), pt("obj-b", 650, { icone: "nevoa" }), { id: "jogador", tipo: "jogador", x: 100, y: 300 }] };
-const depoisDoMapa = { nevoa: { raio: 120, clareiras: [] }, nos: [pt("entrada", 100), pt("obj-b", 650), { id: "jogador", tipo: "jogador", x: 650, y: 300 }] };
+const MAPA = { tipo: "missao", titulo: "O labirinto" };
+const antesDoMapa = { ...MAPA, nevoa: { raio: 120, clareiras: [] }, nos: [pt("entrada", 100), pt("obj-b", 650, { icone: "nevoa" }), { id: "jogador", tipo: "jogador", x: 100, y: 300 }] };
+const depoisDoMapa = { ...MAPA, nevoa: { raio: 120, clareiras: [] }, nos: [pt("entrada", 100), pt("obj-b", 650), { id: "jogador", tipo: "jogador", x: 650, y: 300 }] };
+// O mapa visto antes (à vista) e o desenho novo: devolve o que o ajudante respondeu ao desenho novo.
+function verDepois(api, antes, depois, opcoes) {
+  api.descobrir(svgDoMapa().svg, antes);
+  const novo = svgDoMapa(opcoes);
+  return { ...novo, animou: api.descobrir(novo.svg, depois) };
+}
 
 test("mapa: o ponto que saiu da névoa ganha a bruma que se desfaz por cima da clareira e acende", () => {
   const { api, anime } = mundo();
-  const { svg, veu, ponto, marca, visitado } = svgDoMapa();
-  assert.equal(api.descobrir(svg, antesDoMapa, depoisDoMapa), true);
+  const { veu, ponto, marca, visitado, animou } = verDepois(api, antesDoMapa, depoisDoMapa);
+  assert.equal(animou, true);
   // A bruma vem logo depois do véu (abaixo dos pontos), com o degradê da cor do véu, sem toque e fora do leitor.
   const regiao = veu.parentNode.children;
   assert.equal(regiao[0], veu);
@@ -143,6 +151,7 @@ test("mapa: o ponto que saiu da névoa ganha a bruma que se desfaz por cima da c
   assert.equal(defs.tagName, "defs");
   assert.equal(defs.children[0].children.map((s) => s.getAttribute("stop-color")).join(), "rgb(232, 220, 196),rgb(232, 220, 196)");
   assert.deepEqual(["cx", "cy", "r", "pointer-events", "aria-hidden"].map((k) => bruma.getAttribute(k)), ["650", "300", "120", "none", "true"]);
+  assert.equal(anime.chamadas.length, 1, "o primeiro desenho (o mapa visto antes) não anima");
   const [linha] = anime.chamadas;
   const [nuvem, acende, escala] = linha.passos;
   mesmos(nuvem.alvos, [bruma]);
@@ -158,8 +167,7 @@ test("mapa: o ponto que saiu da névoa ganha a bruma que se desfaz por cima da c
 
 test("mapa: o toque leva ao estado final e tira a bruma; o ponto fica como o servidor desenhou", () => {
   const { api, anime, tocar } = mundo();
-  const { svg, veu, ponto, marca } = svgDoMapa();
-  api.descobrir(svg, antesDoMapa, depoisDoMapa);
+  const { veu, ponto, marca } = verDepois(api, antesDoMapa, depoisDoMapa);
   tocar();
   assert.equal(anime.chamadas[0].revertido, 1);
   mesmos(veu.parentNode.children, [veu]);
@@ -167,47 +175,68 @@ test("mapa: o toque leva ao estado final e tira a bruma; o ponto fica como o ser
   assert.equal(marca.style.transformBox, "");
 });
 
+test("mapa: a descoberta acontece uma vez só; redesenhar o mesmo mapa não repete", () => {
+  const { api, anime } = mundo();
+  verDepois(api, antesDoMapa, depoisDoMapa);
+  const outra = svgDoMapa();
+  assert.equal(api.descobrir(outra.svg, depoisDoMapa), false);
+  assert.equal(anime.chamadas.length, 1);
+});
+
+test("mapa: guardado (miniatura escondida no celular), não anima nem conta como visto; ao abrir, a descoberta acontece", () => {
+  const { api, anime } = mundo();
+  api.descobrir(svgDoMapa().svg, antesDoMapa);  // o jogador viu o mapa assim
+  const escondido = svgDoMapa({ visivel: false });
+  assert.equal(api.descobrir(escondido.svg, depoisDoMapa), false, "a miniatura guardada redesenha sem animar");
+  mesmos(escondido.veu.parentNode.children, [escondido.veu]);
+  const aberto = svgDoMapa();
+  assert.equal(api.descobrir(aberto.svg, depoisDoMapa), true, "o mapa em tela cheia mostra o que mudou desde a última vez");
+  assert.equal(anime.chamadas.length, 1);
+});
+
 test("mapa: a clareira nova da revelação também ganha a bruma, no lugar dela", () => {
   const { api } = mundo();
-  const { svg, veu } = svgDoMapa();
   const antes = { ...depoisDoMapa, nevoa: { raio: 120, clareiras: [{ x: 10, y: 20, raio: 90 }] } };
   const depois = { ...depoisDoMapa, nevoa: { raio: 120, clareiras: [{ x: 10, y: 20, raio: 90 }, { x: 500, y: 600, raio: 80 }] } };
-  assert.equal(api.descobrir(svg, antes, depois), true);
+  const { veu, animou } = verDepois(api, antes, depois);
+  assert.equal(animou, true);
   const brumas = veu.parentNode.children.filter((c) => c.tagName === "circle");
   assert.deepEqual(brumas.map((b) => [b.getAttribute("cx"), b.getAttribute("r")]), [["500", "80"]]);
 });
 
-test("mapa: nada descoberto, primeiro desenho, movimento reduzido, mapa parado ou sem Anime.js: nada se mexe", () => {
+test("mapa: nada descoberto, primeiro desenho, movimento reduzido, prévia parada ou sem Anime.js: nada se mexe", () => {
   const casos = [
-    ["nada novo", mundo(), (a, s) => a.descobrir(s, depoisDoMapa, depoisDoMapa)],
-    ["primeiro desenho", mundo(), (a, s) => a.descobrir(s, null, depoisDoMapa)],
-    ["reduzido", mundo({ reduzido: true }), (a, s) => a.descobrir(s, antesDoMapa, depoisDoMapa)],
-    ["sem motor", mundo({ anime: null }), (a, s) => a.descobrir(s, antesDoMapa, depoisDoMapa)],
+    ["nada novo", mundo(), (a) => verDepois(a, depoisDoMapa, depoisDoMapa)],
+    ["primeiro desenho", mundo(), (a) => { const s = svgDoMapa(); return { ...s, animou: a.descobrir(s.svg, depoisDoMapa) }; }],
+    ["reduzido", mundo({ reduzido: true }), (a) => verDepois(a, antesDoMapa, depoisDoMapa)],
+    ["sem motor", mundo({ anime: null }), (a) => verDepois(a, antesDoMapa, depoisDoMapa)],
   ];
   for (const [nome, m, chamar] of casos) {
-    const { svg, veu } = svgDoMapa();
-    assert.equal(chamar(m.api, svg), false, nome);
+    const { veu, animou } = chamar(m.api);
+    assert.equal(animou, false, nome);
     mesmos(veu.parentNode.children, [veu], nome);
     if (m.anime) assert.equal(m.anime.chamadas.length, 0, nome);
   }
+  // A prévia de Aventuras (reduzirMovimento) não anima e não conta: a missão aberta depois compara com o que o jogador viu nela.
   const m = mundo();
-  const { svg, mapa, veu } = svgDoMapa();
-  mapa.setAttribute("data-movimento", "reduzido");
-  assert.equal(m.api.descobrir(svg, antesDoMapa, depoisDoMapa), false, "mapa aberto com reduzirMovimento");
-  mesmos(veu.parentNode.children, [veu]);
+  const previa = svgDoMapa();
+  previa.mapa.setAttribute("data-movimento", "reduzido");
+  m.api.descobrir(svgDoMapa().svg, antesDoMapa);
+  assert.equal(m.api.descobrir(previa.svg, depoisDoMapa), false, "prévia parada");
+  mesmos(previa.veu.parentNode.children, [previa.veu]);
+  assert.equal(m.api.descobrir(svgDoMapa().svg, depoisDoMapa), true, "a prévia não gastou a descoberta");
 });
 
 test("mapa: o ponto que já pulsa pela chegada (data-recem) só acende; a escala fica com o CSS", () => {
   const { api, anime } = mundo();
-  const { svg, ponto, marca } = svgDoMapa({ recem: "aqui" });
-  api.descobrir(svg, antesDoMapa, depoisDoMapa);
+  const { ponto, marca } = verDepois(api, antesDoMapa, depoisDoMapa, { recem: "aqui" });
   const passos = anime.chamadas[0].passos;
   mesmos(passos[1].alvos, [ponto]);
   assert.ok(!passos.some((p) => p.alvos.includes(marca)), "o miolo do ponto não ganha escala com o pulso do CSS ligado");
   assert.equal(marca.style.transformBox, undefined);
 });
 
-test("mapa.js: atualizar desenha o estado novo e só depois chama o ajudante, com os dados de antes e os de agora", () => {
+test("mapa.js: cada desenho (montar e atualizar) avisa o ajudante depois de pôr o estado novo no SVG", () => {
   const require = createRequire(import.meta.url);
   ElementoTela.prototype.getBoundingClientRect = function () { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; };
   ElementoTela.prototype.getBBox = function () { return { x: 0, y: 0, width: 0, height: 0 }; };
@@ -219,21 +248,20 @@ test("mapa.js: atualizar desenha o estado novo e só depois chama o ajudante, co
   const d1 = { tipo: "missao", titulo: "T", lugar: "L", coord: { largura: 1000, altura: 700 }, nevoa: { raio: 120 }, arestas: [],
     nos: [no("a", 100, { visitado: true }), no("b", 650, { icone: "nevoa", titulo: "Terra incógnita 1" })] };
   const d2 = { ...d1, nos: [no("a", 100, { visitado: true }), no("b", 650, { visitado: true })] };
-  window.rpgMapa.montar({ alvo, dados: d1, onAcao() {} });
   const chamadas = [];
   globalThis.rpgAnimar = window.rpgAnimar = {
-    descobrir(svg, antes, agora) {
+    descobrir(svg, dados) {
       const b = svg.querySelectorAll("g").find((g) => g.getAttribute("data-id") === "b");
-      chamadas.push({ svg, antes, agora, losangoJaSaiu: !b.querySelector(".mp-losango") });
+      chamadas.push({ svg, dados, losango: Boolean(b.querySelector(".mp-losango")) });
     },
   };
+  window.rpgMapa.montar({ alvo, dados: d1, onAcao() {} });
   window.rpgMapa.atualizar(alvo, d2);
   delete globalThis.rpgAnimar;
-  assert.equal(chamadas.length, 1);
-  assert.equal(chamadas[0].svg, alvo.querySelector(".mp-svg"));
-  assert.equal(chamadas[0].antes, d1);
-  assert.equal(chamadas[0].agora, d2);
-  assert.ok(chamadas[0].losangoJaSaiu, "o ponto já está desenhado fora da névoa quando a animação começa");
+  assert.equal(chamadas.length, 2);
+  chamadas.forEach((c) => assert.equal(c.svg, alvo.querySelector(".mp-svg")));
+  assert.deepEqual(chamadas.map((c) => [c.dados === d1, c.dados === d2, c.losango]), [[true, false, true], [false, true, false]],
+    "o ponto já está desenhado fora da névoa quando o ajudante é chamado");
 });
 
 // --- Item 6: Árvore de Habilidades
