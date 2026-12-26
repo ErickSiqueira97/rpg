@@ -130,16 +130,26 @@
     return li;
   }
 
-  // "Abandonar" no cartão de Aventuras: o mesmo sair da mesa. Nada se perde além da partida, fora a Liga, que tem a regra dela.
+  // Sair da mesa tem UMA pergunta (cartão 194): a mesma pelo Abandonar de Aventuras e pelo botão de dentro da sala. O título e
+  // o botão dizem o que acontece (fechar a sala, sair da sala, sair da mesa); nada se perde além da partida, fora a Liga.
+  function perguntaSair(m) {
+    if (m.estado === "lobby" && m.anfitriao) {
+      return { titulo: "Fechar a sala?", confirmar: "Fechar a sala", cancelar: "Ficar na sala",
+        texto: "A sala fecha: os convites e o link param de valer. Para sair sem fechar, passe o papel de anfitrião antes." };
+    }
+    if (m.estado === "lobby") {
+      return { titulo: "Sair da sala?", confirmar: "Sair da sala", cancelar: "Ficar na sala",
+        texto: "Você sai da sala de espera. A aventura volta para Para jogar." };
+    }
+    return { titulo: "Sair desta mesa?", confirmar: "Sair da mesa", cancelar: "Ficar na mesa",
+      texto: "Você sai da mesa e não volta para ela; a aventura volta para Para jogar, do começo. Se a noite vale pela Liga Ranqueada, sair no meio tira 1 Fragmento." };
+  }
+  // O rótulo do botão que leva a essa pergunta, nas linhas do detalhe de Aventuras.
+  const rotuloSair = (m) => perguntaSair(m).confirmar;
+
+  // "Abandonar" no cartão de Aventuras: o mesmo sair da mesa.
   async function abandonar(m) {
-    const fechar = m.estado === "lobby" && m.anfitriao;
-    const ok = await rpgConfirmar({
-      titulo: "Abandonar " + m.titulo + "?",
-      texto: fechar ? "A sala fecha: os convites e o link param de valer."
-        : m.estado === "lobby" ? "Você sai da sala de espera. A aventura volta para Para jogar."
-          : "Você sai da mesa e não volta para ela; a aventura volta para Para jogar, do começo. Se a noite vale pela Liga Ranqueada, sair no meio tira 1 Fragmento.",
-      confirmar: "Abandonar", cancelar: "Voltar",
-    });
+    const ok = await rpgConfirmar(perguntaSair(m));
     if (!ok) return;
     await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
     await carregar();
@@ -644,7 +654,7 @@
   $("#saguao-copiar-link").addEventListener("click", () => acao(async () => {
     const link = $("#saguao-copiar-link").dataset.link || "";
     try { await navigator.clipboard.writeText(link); say("Link da sala copiado. Ele vale por 24 h, até a sala começar ou fechar."); }
-    catch (e) { say("Não deu para copiar. O link da sala é " + link); }
+    catch (e) { say("Não deu para copiar."); } // cartão 188: sem a URL nem o token (os botões de enviar estão ao lado)
   }));
   // UX5-05 (E3): no computador a conversa fica aberta na coluna da direita do saguão; no celular é uma gaveta.
   const chatLargo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
@@ -886,18 +896,7 @@
     }
   }));
   $("#grupo-sair").addEventListener("click", () => acao(async () => {
-    const fechar = mesaAtual.estado === "lobby" && mesaAtual.anfitriao;
-    const ok = await rpgConfirmar(fechar ? {
-      titulo: "Fechar a sala?",
-      texto: "Os convites e o link da sala param de valer. Para sair sem fechar, passe o papel de anfitrião antes.",
-      confirmar: "Fechar a sala",
-      cancelar: "Ficar na sala",
-    } : {
-      titulo: "Sair desta mesa?",
-      texto: "Você não volta para esta mesa depois de sair.",
-      confirmar: "Sair da mesa",
-      cancelar: "Ficar na mesa",
-    });
+    const ok = await rpgConfirmar(perguntaSair(mesaAtual));
     if (!ok) return;
     const jogou = mesaAtual.estado === "ativo";
     const novos = mesaAtual.jogadores.some((j) => !j.voce && j.estado === "aceito" && j.relacao !== "amigo" && j.relacao !== "bloqueado");
@@ -945,5 +944,6 @@
   }
 
   window.rpgGrupo = { carregar, personagens, abrir, abandonar, linha: cartao };
+  window.rpgGrupo.rotuloSair = rotuloSair; // cartão 194: o botão das linhas de Aventuras diz o mesmo que a pergunta
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();

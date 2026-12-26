@@ -1245,6 +1245,33 @@ function conferirUsuario() {
   return !ruim;
 }
 document.querySelector("#usuario").addEventListener("input", conferirUsuario);
+// Cartão 205: campo obrigatório vazio não abre o balão do navegador (vem na língua dele, "Please fill out
+// this field."). O aviso sai em português, no lugar de aviso do formulário (#auth-erro) ou na linha de status.
+document.addEventListener("invalid", (event) => {
+  event.preventDefault();
+  const campo = event.target;
+  if (campo.form && campo.form.querySelector(":is(input,select,textarea):invalid") !== campo) return; // um aviso por envio: o 1º campo (fieldset também casa com :invalid)
+  const nome = campo.labels && campo.labels[0] ? "o campo “" + campo.labels[0].textContent.trim() + "”" : "este campo";
+  const v = campo.validity;
+  const texto = v.customError ? campo.validationMessage
+    : v.valueMissing ? "Preencha " + nome + "."
+    : v.tooShort ? "Use pelo menos " + campo.minLength + " caracteres n" + nome + "." // "no campo …" / "neste campo"
+    : "Confira " + nome + ".";
+  campo.setAttribute("aria-invalid", "true");
+  campo.focus();
+  let aviso = campo.form && campo.form.querySelector('[role="alert"]');
+  if (!aviso && campo.closest("dialog")) { // dentro de diálogo a linha de status fica atrás do véu: aviso logo abaixo do campo
+    aviso = campo.nextElementSibling && campo.nextElementSibling.dataset.validacao !== undefined ? campo.nextElementSibling : document.createElement("p");
+    aviso.className = "campo-erro"; aviso.dataset.validacao = ""; aviso.setAttribute("role", "alert"); campo.after(aviso);
+  }
+  if (aviso) aviso.textContent = texto; else say(texto);
+}, true);
+document.addEventListener("input", (event) => {
+  const campo = event.target;
+  if (campo.getAttribute("aria-invalid") !== "true") return;
+  campo.removeAttribute("aria-invalid");
+  if (campo.nextElementSibling && campo.nextElementSibling.dataset.validacao !== undefined) campo.nextElementSibling.remove();
+}, true);
 authForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const erro = document.querySelector("#auth-erro");
