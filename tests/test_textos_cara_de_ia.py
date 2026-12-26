@@ -239,7 +239,7 @@ def test_a12_objetivo_do_diario_nao_fala_com_a_ia():
         assert "diga o que o protagonista" not in texto and "diga em quem o protagonista" not in texto, fonte
     from app.missions import STARTER
 
-    assert any(dict(extra).get("como") == "decida o que fazer com a caixa de Maíra"
+    assert any(dict(extra).get("como") == "A caixa de Maíra está nas suas mãos: entregue a quem a espera, esconda, abra ou use contra quem reacendeu o farol"
                for _marco, extra in getattr(STARTER, "marcos_extras", ()) or ())
 
 
