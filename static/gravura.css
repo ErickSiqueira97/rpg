@@ -1676,6 +1676,9 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .inv-perde li { color: var(--carmim); }
 .gravura .inv-perde li::before { content: "− "; color: var(--carmim); font-size: 1em; font-weight: 700; }
 .gravura .inv-comparacao { margin: var(--espaco) 0 0; padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); }
+/* Cartão 200 (R18): quando nada muda, a comparação é uma linha de texto, sem caixa. */
+.gravura .inv-comparacao.inv-comparacao-igual { padding: 0; border: 0; background: none; }
+.gravura .inv-comparacao-igual > .inv-bloco-titulo { margin: 0; }
 .gravura .inv-comp-linhas { display: grid; grid-template-columns: auto 1fr; gap: var(--espaco-minimo) var(--espaco); margin: 0; }
 .gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-depois, .gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-marca { color: var(--tinta); font-weight: 600; }
 .gravura .inv-comp-linhas dd[data-delta="-1"] .inv-comp-depois, .gravura .inv-comp-linhas dd[data-delta="-1"] .inv-comp-marca { color: var(--carmim); font-weight: 600; }
@@ -1810,6 +1813,11 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
     box-shadow: 0 -0.6rem 1.6rem color-mix(in srgb, var(--fixo-breu) 35%, transparent); background-color: var(--papel); background-image: var(--grao); animation: inv-folha 220ms ease-out;
   }
   .gravura .loja-runas[data-selecionado="true"] .loja-detalhe[data-vazio="true"] { display: none; }
+  /* Cartão 200 (R14): o botão de compra fica preso no pé da folha, sempre à vista, mesmo quando a folha rola. */
+  .gravura .loja-runas[data-selecionado="true"] .loja-detalhe .inv-det-acoes {
+    position: sticky; bottom: 0; z-index: 1; margin: 0 calc(-1 * var(--espaco-amplo)); padding: var(--espaco-grupo) var(--espaco-amplo);
+    border-top: 1px solid var(--filete); background-color: var(--papel); background-image: var(--grao);
+  }
   .gravura .loja-runas .inv-grade { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
