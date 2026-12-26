@@ -1171,11 +1171,7 @@
     }
     colunas.append(esquerda, centro, direita);
 
-    const srd = html("p", "tec-srd");
-    srd.append(document.createTextNode("Regras: SRD 5.2.1 · CC BY 4.0 · "));
-    const link = html("a", null, "créditos");
-    link.href = "#credito-srd";
-    srd.append(link);
+    const srd = html("p", "tec-srd", "Regras: SRD 5.2.1 · CC BY 4.0 · créditos no menu da conta");
 
     if (cabecalho) raiz.append(cabecalho);
     raiz.append(resumoTopo, abas, colunas, srd);
