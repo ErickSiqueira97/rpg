@@ -209,7 +209,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=7" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=6" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
