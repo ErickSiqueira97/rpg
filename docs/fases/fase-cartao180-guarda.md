@@ -17,8 +17,17 @@ procura a palavra `"Sombras"` no arquivo).
 - [x] 1. Diagnóstico com evidência na base `b81485a4` (abaixo).
 - [x] 2. Guarda no CI: `tests/js/bestiario-filtros.test.mjs` — 3/3 verdes na base; contra o `bestiario.js` de antes do #592 (`87acbda8^`) os 3 ficam vermelhos ("nada solto fora do segmentado").
 - [x] 3. Checador da casa nas 3 réguas: `scripts/ux/checar-bestiario-filtros.mjs` — 45/45 OK na base (rc 0); com o `bestiario.js` de antes do #592 servido, rc 1 com 15 FALHAs (pai, corte, fundo ligado).
-- [ ] 4. Gates.
-- [ ] 5. Op push+pr na fila e resultado em `cartao180-resultado.md`.
+- [x] 4. Gates: `node --test tests/js/*.test.mjs` **473/473**; `pytest tests/test_bestiario.py
+  tests/test_bestiario2.py` **27 passed**; `node --check` do checador ok; trava anti-IA
+  (`trava_padrao.py --base b81485a4 --listar`): 0 CSS e 0 texto do Vale mudados (`precisa=false`).
+  Sem Python, CSS ou arquivo da primeira tela tocados: ruff, catraca, stylelint e o peso da primeira
+  tela não se aplicam (nada servido ao jogador mudou).
+- [x] 5. Op `push-pr-cartao180-guarda` na fila (`fila-publicacao.json`) e resultado em
+  `~/workspace/orquestracao-claude/cartao180-resultado.md`. **Não mergear pela sessão.**
+
+Nota de ambiente: os `checar-*.mjs` importam `playwright-core` pela pasta do script; nesta máquina o
+checador rodou como cópia idêntica (`cmp`) dentro de `playtest-518-tools/` e com
+`CHROME=~/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome` (não há `/usr/bin/google-chrome`).
 
 ## 1. Diagnóstico (base `b81485a4`)
 
