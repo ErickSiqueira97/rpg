@@ -9,3 +9,5 @@ dialog.creditos .creditos-fio::after { transform: scaleX(-1); }
 dialog.creditos .creditos-fio > span { width: 0.45rem; height: 0.45rem; background: var(--filete); transform: rotate(45deg); }
 dialog.creditos .creditos-nomes { margin: 0; padding: 0; list-style: none; }
 dialog.creditos .creditos-nomes > li { margin: 0; padding: var(--espaco-minimo) 0; font: 400 var(--fs-lg)/1.35 var(--texto); color: var(--tinta); overflow-wrap: anywhere; }
+dialog.creditos .creditos-srd-texto { margin: 0 auto; max-width: 34rem; font-size: var(--fs-min); line-height: 1.45; color: var(--tinta-suave); overflow-wrap: anywhere; }
+dialog.creditos .creditos-srd-texto a { color: inherit; }
