@@ -181,7 +181,7 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
   `animar.js` v1 → v2, `recompensa.js` v4 → v5, `recompensa.css` v4 → v5, `hud-missao.css` v2 → v3. Os dois testes que
   fixam a URL do `recompensa.js` (`test_fase2_frente_c`, `test_xp_teto_recompensa`) acompanham a versão, como no #455.
   Testes: os 4 do núcleo **17 passed**; node **19/19**.
-- [ ] Item 2b, vitória na ranqueada (seção "Item 2b" acima):
+- [x] Item 2b, vitória na ranqueada (seção "Item 2b" acima):
   - [x] Desenho e divergências 9–12 (commit `a18bd1c4`).
   - [x] Código: `pos-partida.js` (`desenhar`, `animarVitoria`, `contagem`), `pos-partida.css` (só a entrada do
     diálogo), `window.rpgPrepararAnimacao` no `app.js`; versões `pos-partida.js` v7, `pos-partida.css` v5,
@@ -198,5 +198,19 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
     1.666 → 1.348 B (gzip).
   - [x] Correção pela prova: posição e barra legíveis o tempo todo na promoção (commit `1fb961cb`); motor pedido mais
     cedo (commit `50878cfe`). node **389/389** depois das duas.
-  - [ ] Prova do movimento da ranqueada nas 3 telas (`animejs-onda1-provas/movimento-ranqueada/`).
+  - [x] Prova do movimento da ranqueada nas 3 telas (`animejs-onda1-provas/movimento-ranqueada/`, roteiro
+    `provas-ranqueada.mjs`, servidor falso na porta 8783 com banco próprio e `RPG_LIGA_INICIO=2026-12-01`; as partidas
+    são duelos ranqueados de verdade pela API, jogados com a página já aberta): **28/28 OK por tela, TUDO OK nas 3**.
+    Vitória: o contador vai de 0/2 a 1/2 (antes e depois do servidor) e nunca passa, o segmento novo acende, a frase
+    sobe legível, sem selo; promoção: posição nova (Recruta da Guilda II, 0/2) e selo do servidor desde o primeiro
+    quadro, selo, posição subindo, barra abrindo e segmentos acendendo com quadros em movimento, em sequência em todos
+    os quadros, posição/emblema/frase/barra legíveis em todos os quadros; botão visível em todos os quadros; derrota
+    seca em todos os quadros; toque no meio da cerimônia = estado final na hora; movimento reduzido = estado final no
+    primeiro quadro, sem baixar o Anime.js; Anime.js barrado = estado final. Prints A–J por tela e quadros do
+    screencast (`*-vitoria-quadros/`, `*-promocao-quadros/`).
+  - [x] Vizinhança depois da última mudança de código: pytest de 114 arquivos que citam `duelo-tela`, `duelos.js`,
+    `rankings-entrada`, `pos-partida`, `index.html` ou `app.js`: **1320 passed, 3 skipped**, 0 falha (15 min, `-n 4`).
+    Checador da casa `scripts/ux/checar-pos-partida.mjs` (360/412/1280, claro e escuro): **36/36 OK**. Peso final da
+    primeira tela: **244.914 B = 239,17 KB gzip** (base 244.871; +43 B).
+- [x] Item 2b fechado.
 - [ ] Relatório (`animejs-onda1-resultado.md`).
