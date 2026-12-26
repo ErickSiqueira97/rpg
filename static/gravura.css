@@ -1757,7 +1757,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas-topo[hidden] { display: none; }
 .gravura .loja-filtros-runas { display: grid; gap: var(--espaco-grupo); margin: 0 0 var(--espaco); }
 .gravura .loja-linha { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); align-items: center; }
-.gravura .loja-linha .inv-busca { flex: 1 1 12rem; margin: 0; min-height: var(--toque); min-width: 0; }
+.gravura .loja-linha .inv-busca { flex: 1 1 12rem; max-width: 24rem; margin: 0; min-height: var(--toque); min-width: 0; }
 .gravura .loja-linha .inv-ordem, .gravura .loja-linha .loja-conjunto { margin: 0; min-height: var(--toque); width: auto; max-width: 100%; }
 .gravura .loja-minha-classe { display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: var(--toque); font: 400 var(--fs-base)/1.2 var(--texto); cursor: pointer; }
 .gravura .loja-minha-classe input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--carmim); }
@@ -1769,13 +1769,16 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas .inv-filtro[aria-pressed="true"] { border-color: var(--carmim); color: var(--tinta); box-shadow: inset 0 -2px 0 var(--carmim); }
 /* align-items: start: a célula tem a altura do próprio conteúdo — sem esticar até
    o vizinho de nome comprido deixando vão morto embaixo do preço (21/12). */
-.gravura .loja-runas .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: var(--espaco-grupo); align-items: start; }
+.gravura .loja-runas .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: var(--espaco-grupo); align-items: stretch; }
+/* Cartão 200 (R5, R6): o cartão é plano (a borda folha é o anel da medalha; regra 10) e o preço fica no pé,
+   na mesma altura em toda a linha. A seleção é o filete carmim abaixo. */
 .gravura .loja-runas .inv-celula {
-  display: grid; justify-items: center; align-content: start; gap: var(--espaco-minimo); width: 100%; height: 100%; min-height: 7rem; padding: var(--espaco-grupo) var(--espaco-minimo);
-  border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); color: var(--tinta); letter-spacing: 0;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  display: flex; flex-direction: column; align-items: center; gap: var(--espaco-minimo); width: 100%; height: 100%; min-height: 7rem; padding: var(--espaco-grupo) var(--espaco-minimo);
+  border: 0; background: none; color: var(--tinta); letter-spacing: 0;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
-.gravura .loja-runas .inv-celula:hover { border-color: var(--cor-raridade); }
+.gravura .loja-runas .inv-celula:hover { background-color: color-mix(in srgb, var(--tinta) 5%, transparent); }
+.gravura .loja-runas .inv-celula > .loja-preco { margin-top: auto; }
 .gravura .loja-runas .inv-celula[aria-pressed="true"] { border-color: var(--carmim); box-shadow: 0 0 0 2px var(--carmim); transform: translateY(-1px); }
 .gravura .loja-runas .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
 .gravura .loja-runas .inv-celula .inv-icone { width: 1.8rem; height: 1.8rem; }
@@ -1807,7 +1810,8 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
   appearance: auto; width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; flex: none;
 }
 .gravura .loja-runas .inv-filtro { min-height: 2.3rem; padding: 0 var(--espaco-grupo); font-size: var(--fs-min); }
-.gravura .loja-runas .inv-detalhes { position: relative; padding: var(--espaco) var(--espaco); border: 1px solid var(--filete); background: var(--papel); }
+.gravura .loja-runas .inv-detalhes { position: relative; padding: var(--espaco) var(--espaco); border: 0; border-left: 1px solid var(--filete); background: var(--papel); }
+.gravura .loja-runas .inv-comparacao { padding: var(--espaco-grupo) 0 0; border: 0; border-top: 1px solid var(--filete); background: none; }
 .gravura .loja-runas .inv-detalhes[data-vazio="true"] { border-style: dashed; }
 
 /* =====================================================================
@@ -2488,6 +2492,10 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
    (antes os 13 filtros ocupavam quatro linhas). */
 .gravura .loja-runas .inv-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: var(--espaco-compacto); -webkit-mask: linear-gradient(90deg, #000 92%, transparent); mask: linear-gradient(90deg, #000 92%, transparent); }
 .gravura .loja-runas .inv-filtros > .inv-filtro { flex: none; }
+/* Cartão 200 (R17): fora do celular os tipos cabem em duas linhas, todos à vista; o trilho que rola fica no celular. */
+@media (min-width: 40.01rem) {
+  .gravura #loja-runas .inv-filtros { flex-wrap: wrap; overflow: visible; padding-bottom: 0; -webkit-mask: none; mask: none; }
+}
 
 /* =====================================================================
    Arte de IA aprovada (ART-BIBLE, 02/12/2026): a gravura entra como está, sem filtro,
@@ -2696,7 +2704,7 @@ dialog.loja .loja-abas [role=tab][hidden] { display: none; }
 .gravura .loja-runas .loja-mais { display: block; width: 100%; margin: var(--espaco) 0 0; }
 .gravura .loja-selo-conjunto {
   display: block; max-width: 100%; margin: 0.1rem 0 var(--espaco-minimo); padding: 0.05rem var(--espaco-compacto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  border: 1px solid var(--filete); border-radius: var(--raio); font: 600 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave);
+  font: 600 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave);
 }
 
 /* 1g — celular (~390 px): cabeçalho mais baixo e abas que rolam com indicação de continuação. */
