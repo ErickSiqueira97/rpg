@@ -137,6 +137,12 @@
 .arvore .arv-no:focus-visible .arv-miolo { stroke: var(--foco-jogo); stroke-width: 4; }
 .arvore .arv-no[data-falta] .arv-pulso { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 2.5; animation: arv-pulso 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 .arvore .arv-no .arv-pulso { fill: none; stroke: none; }
+/* Ícone pintado (fase-icones-tecnicas-arvore): a pintura no lugar da gravura. O estado continua no anel e na moldura;
+   a pintura só esmaece fora do aceso (opacidade, sem filtro: o aparelho fraco não repinta 80 filtros a cada arrasto). */
+.arvore .arv-no .arv-icone { opacity: 0.5; pointer-events: none; }
+.arvore .arv-no[data-estado="disponivel"] .arv-icone { opacity: 0.82; }
+.arvore .arv-no:is([data-estado="aceso"], [data-estado="heranca"], [data-estado="concedida"]) .arv-icone { opacity: 1; }
+.arvore .arv-no[data-estado="suspenso"] .arv-icone { opacity: 0.6; }
 .arvore .arv-no[data-apice] .arv-apice { fill: none; stroke: var(--arv-ouro); stroke-width: 1.2; stroke-dasharray: 2 4; }
 @keyframes arv-pulso { from { transform: scale(1); opacity: 0.95; } to { transform: scale(1.7); opacity: 0; } }
 .arvore .arv-estouro { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 3; animation: arv-pulso 0.7s ease-out 1 forwards; transform-box: fill-box; transform-origin: center; }
@@ -264,6 +270,8 @@
 .arvore .arv-carta-arte { width: 4rem; height: 4rem; border-radius: 50%; background: var(--fixo-noite); display: grid; place-items: center; overflow: hidden;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--arv-ouro)) 75%, var(--arv-ouro)); }
 .arvore .arv-carta-arte svg { width: 100%; height: 100%; }
+.arvore .arv-carta-arte img { width: 100%; height: 100%; object-fit: cover; }
+.arvore .arv-carta-arte[data-icone] { width: 5.5rem; height: 5.5rem; }
 .arvore .arv-carta h3 { margin: 0; font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; color: var(--fixo-linho); }
 /* A cor da Via tinge a linha, mas a areia manda: com 55% de Via, Aura, Sangue e Engenho ficavam entre 4,2 e 4,5:1 no
    papel do computador (ARV1, 23/12). Com 40% o pior caso medido foi 4,90:1 (Aura, 1366x768); a mesa pediu margem e

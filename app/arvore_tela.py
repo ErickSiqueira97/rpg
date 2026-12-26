@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import math
 from functools import lru_cache
+from pathlib import Path
+
+from app.estaticos import Versoes
 
 # Ordem dos troncos no círculo (a do protótipo aprovado): as Vias, Energia e Qualquer Via.
 ORDEM_TRONCOS = ("grimorio", "fe", "aura", "folego_interior", "sangue", "rancor", "transmutacao", "engenho",
@@ -30,6 +33,18 @@ FOLGA_MESTRE = 2.2       # anel do portão de Mestre (antes de C2, C4 e C5), em 
 RAIO_MEDALHAO = 74.0
 FOLGA_ARREDONDA = 1.004  # as posições saem com 1 casa decimal: a folga mantém o mínimo acima de ESPACO
 RAIO_PORTAO = 30.0
+# Ícone pintado da técnica (fase-icones-tecnicas-arvore): static/img/tecnicas/<id>.webp, 256×256. Sem o arquivo, o nó
+# fica com o selo desenhado de hoje. A URL leva o hash do conteúdo (app/estaticos.py): trocar a arte com o mesmo nome
+# muda a URL sozinha e o navegador não fica com a cópia antiga.
+_STATIC = Path(__file__).resolve().parent.parent / "static"
+_ESTATICOS = Versoes(_STATIC)
+
+
+def icone(no_id: str) -> str | None:
+    """URL versionada do ícone pintado do nó, ou None se o arquivo não existe (o nó cai no selo desenhado)."""
+    if not (_STATIC / "img" / "tecnicas" / f"{no_id}.webp").is_file():
+        return None
+    return _ESTATICOS.url(f"/static/img/tecnicas/{no_id}.webp")
 
 
 # O que cada Via é e faz, para o painel do emblema na teia (Erick, 23/12 17:44). Copiado SEM MUDAR da tabela "Vias de
@@ -295,7 +310,7 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
         "preRequisito": no.get("preRequisito"), "portao": portao, "custo": no["custo"],
         "custoPe": custo_da_tecnica(tecnica, sheet), "modo": tecnica["modo"], "modoNome": pub["modoNome"],
         "efeito": pub["efeito"], "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
-        "arte": arte(tecnica), "selo": selo, "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
+        "arte": arte(tecnica), "selo": selo, "icone": icone(no["id"]), "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
         **posicao,
     }
 
