@@ -61,3 +61,8 @@ def test_pagina_fecha_com_a_licenca_srd_no_rodape():
     assert html.index("<summary>Licença SRD</summary>") > html.index("Contato")
     for trecho in TRECHOS:
         assert trecho in html, trecho
+
+
+def test_link_do_jogo_volta_para_a_mesma_origem():
+    html = (STATIC / "privacidade.html").read_text(encoding="utf-8")
+    assert '<a href="/">https://rpgmultiverso.com.br</a>' in html
