@@ -114,7 +114,8 @@ def revelada(world: dict, escolha: dict | None = None) -> bool:
 
 def aberta(world: dict | None) -> dict | None:
     """A escolha em aberto para a TELA (chips, voto da mesa): a do motor, só depois que a cena apresentou quem ela
-    nomeia (``revelada``). Antes disso, None: a tela não oferece o que a narração ainda não mostrou."""
+    nomeia (``revelada``). Antes disso, None: a tela não oferece o que a narração ainda não mostrou (antes da
+    abertura, por exemplo). A linha "⚖️ Escolha:" do motor conta como cena: lida, ela apresenta quem a pergunta nomeia."""
     escolha = disponivel(world)
     if escolha is None or not revelada(world, escolha):
         return None
@@ -222,10 +223,10 @@ def registrar(world: dict, texto: str, *, abertura: bool = False, resolvido: dic
         return _gravar(world, escolha, padrao, padrao=True)
     if world.get("escolhaOferecida"):
         return []
-    if not revelada(world):
-        # Cartão 159: a linha do motor nomeia as mesmas pessoas que os chips. Ela espera a narração apresentá-las
-        # (o narrador já recebe a escolha para montar a cena); o turno seguinte a oferece.
-        return []
+    # Cartão 159: a linha NÃO espera ``revelada``. Ela entra no topo do texto da cena (turno_etapas.texto_da_cena) e
+    # a pergunta é escrita como cena ("Tico, o aprendiz, implora…"): é ela que apresenta quem nomeia, e o registro de
+    # quem o jogador leu (apresentacao.registrar, depois do turno) passa a contar com isso. Prender a linha à revelação
+    # era circular: sem narrador que citasse Tico, a escolha nunca abria (item 18). Os chips seguem presos (``aberta``).
     world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
     # Auditoria de UX (A03): a pergunta já diz as duas saídas e os botões trazem os rótulos; o antigo
     # "(proteger tico ou contar a odete)" no fim repetia os botões em minúsculas, nome próprio inclusive.
