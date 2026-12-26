@@ -33,4 +33,7 @@ PV/XP, e o cartão dentro da caixa "Em combate" com o mesmo nome, barra e PV, ma
 - [x] Provas nas 3 réguas em `combate-alvo-provas/` (36 OK): `combate-360x640.png`, `combate-412x892.png`,
   `combate-1366x768.png`, e `*-caixa.png` no celular com a caixa à vista. A defesa da faixa ("Def 11") bate com o
   `ca` que o servidor devolve no GET da missão.
-- [ ] Push SSH, fila de publicação e relatório.
+- [x] Push SSH (receita da casa) e remoto relido; op `push-pr-combate-alvo-unico` na `fila-publicacao.json`
+  (estado `push_feito_pronta_pr_main`); seção do cartão 212 no `noite-25-12-relatorio.md`. A mesa abre o PR contra main.
+- [ ] Suíte Python inteira: rodando em série na máquina carregada quando a sessão fechou (sem falha até ~22%);
+  não é gate do brief. O CI 16/16 do PR é a conferência completa.
