@@ -31,8 +31,8 @@ Frente Sasa (paralela). Branch `caju/cartao287-arvore-larga`, worktree `rpg-287-
 ## Checkpoint
 
 - [x] Diagnóstico e plano (este documento)
-- [ ] Capturas "antes" nas 3 réguas
-- [ ] Implementação
+- [x] Capturas "antes" nas 3 réguas (+640×360 e 1920×1080): afastada ao máximo, a teia ocupava 48% da largura no 1366×768
+- [x] Implementação (`static/arvore.js`: `esticarDoPalco`, `esticarNos`, anéis em elipse, `zoomMin` da elipse, `redesenharEsticado` no giro)
 - [ ] Teste focado
 - [ ] Capturas "depois" + checadores da Árvore
 - [ ] ruff + catraca + testes da vizinhança
