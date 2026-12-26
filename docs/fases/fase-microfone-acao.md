@@ -28,4 +28,4 @@ Brief: pedido do Erick de 26/12/2026, desenho aprovado às 05:23 -03. Item do ma
 - [x] 3. Testes: `tests/js/ditado.test.mjs` (10, dublê da API) e `tests/test_ux1_jogo.py` (teste do "?" reescrito para o desenho novo + teste do gancho).
 - [x] 4. Gates: suíte JS 441/441, ruff limpo, catraca 0, peso 245.308 B (−15 B), trava do padrão (stylelint ux.css 0 → 0).
 - [x] 5. Provas nas 3 telas: `scripts/ux/checar-microfone.mjs`, tudo OK (dublê da API), prints em `microfone-acao-provas/` + antes da main.
-- [ ] 6. Relatório e op na fila de publicação.
+- [x] 6. Relatório (`microfone-acao-resultado.md`) e op `push-pr-microfone-acao` (pendente) na fila de publicação. Frente parada no checkpoint: falta só publicar (vigia/mesa) e o playtest pós-merge no celular.
