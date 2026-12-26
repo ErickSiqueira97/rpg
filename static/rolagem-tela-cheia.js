@@ -1,18 +1,24 @@
 // Rolagem do dado em tela cheia (Anime.js Onda 2, cartão 104). A moldura da cena da mesa (mesa-jogo.js, jogarPedido):
-// enquanto os dados rolam, a faixa do passo e a área da mesa (os mesmos nós, o mesmo canvas, o dado do próprio jogo)
-// passam para um palco que toma a tela inteira, limpo e sem botões; antes de esperar um clique e no fim da cena, voltam
-// para o lugar no cartão. A sequência de passos continua sendo a verdade: aqui nada decide número nem ritmo.
+// a faixa do passo e a área da mesa (os mesmos nós, o mesmo canvas, o dado do próprio jogo) passam para um palco que toma
+// a tela inteira: na espera do clique com o "Lançar" embaixo da mesa, e enquanto os dados rolam limpo e sem botões. No
+// fim da cena voltam para o lugar no cartão. A sequência de passos continua sendo a verdade: aqui nada decide número nem ritmo.
 // - Crítico: anel dourado ao redor do dado e brasas saindo dele, e só isso. Falha crítica: véu escuro e a mesa cai
 //   seca. Rolagem comum: nada além do dado ampliado e do destaque de sempre.
 // - Só transform/opacity, pelo ajudante (static/animar.js). O estado final é o CSS: anel parado, brasas invisíveis.
 // - Toque (ou Enter/Espaço/Esc) no palco = o "Pular" da barra: todos os passos se resolvem e o palco fecha.
 // - Movimento reduzido: o palco não abre, a rolagem fica inline como sempre. Sem o Anime.js o palco abre parado.
-// - A folha (rolagem-tela-cheia.css) liga quando este módulo chega, fora da primeira tela. Antes dela, o lance fica inline.
+// - A folha (rolagem-tela-cheia.css) liga quando este módulo chega, fora da primeira tela. Antes dela, o lance fica inline;
+//   a cena espera a folha um instante antes do primeiro lance (esperarFolha), senão o Rápido rolava inteiro na caixa.
+// - Cartão 270 (o Erick: "já em tela cheia, com o botão de lançar"): quando a cena espera o clique, o palco abre JÁ na
+//   espera (espera()), com a faixa, a mesa e os controles do próprio cartão (o "Lançar o d20"). Nessa hora o toque no
+//   palco não pula: só o botão (ou Enter/Espaço) lança. No clique o botão some e o dado rola no mesmo palco, sem botões.
 
-const FOLHA = "/static/rolagem-tela-cheia.css?v=1";
+const FOLHA = "/static/rolagem-tela-cheia.css?v=2";
 const BRASAS = 12;
 
 let folha = null;
+let avisarFolha = () => {};
+const folhaChegou = new Promise((r) => { avisarFolha = r; });
 function ligarFolha() {
   if (folha || typeof document === "undefined" || !document.head || typeof document.createElement !== "function") return;
   const link = document.createElement("link");
@@ -20,13 +26,23 @@ function ligarFolha() {
   link.href = FOLHA;
   folha = { pronta: false };
   const marca = folha;
-  link.onload = () => { marca.pronta = true; };
+  link.onload = () => { marca.pronta = true; avisarFolha(); };
   link.onerror = () => { link.remove(); if (folha === marca) folha = null; };
   document.head.append(link);
 }
 ligarFolha();
 
 export const folhaPronta = () => Boolean(folha && folha.pronta);
+
+// Espera a folha chegar por no máximo `ms` (o módulo baixou junto com a cena: a folha costuma estar a caminho). Devolve se
+// ela está pronta. Sem folha, o palco não abre (nada de palco sem estilo) e a cena segue inline.
+export function esperarFolha(ms = 1200) {
+  if (folhaPronta()) return Promise.resolve(true);
+  if (!folha || reduzido()) return Promise.resolve(false);
+  let teto = null;
+  return Promise.race([folhaChegou, new Promise((r) => { teto = setTimeout(r, ms); })])
+    .then(() => { clearTimeout(teto); return folhaPronta(); });
+}
 
 function reduzido() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -47,9 +63,10 @@ export function destinosDasBrasas(n = BRASAS) {
   });
 }
 
-// opcoes: { caixa, faixa, area, aoTocar }. aoTocar é o "Pular" da cena. Devolve null quando a tela cheia não vale
-// (movimento reduzido, sem DOM de página): a cena segue inline, sem nenhum gancho a mais.
-export function criarTelaCheia({ caixa, faixa, area, aoTocar } = {}) {
+// opcoes: { caixa, faixa, area, controles, aoTocar, aoConfirmar }. aoTocar é o "Pular" da cena; controles é a linha do
+// "Lançar" do cartão e aoConfirmar o Enter/Espaço que lança, os dois só valem na espera. Devolve null quando a tela cheia
+// não vale (movimento reduzido, sem DOM de página): a cena segue inline, sem nenhum gancho a mais.
+export function criarTelaCheia({ caixa, faixa, area, controles, aoTocar, aoConfirmar } = {}) {
   if (typeof document === "undefined" || !document.body || !faixa || !area || reduzido()) return null;
   if (typeof window !== "undefined" && typeof window.rpgPrepararAnimacao === "function") window.rpgPrepararAnimacao();
   const palco = no("rtc-palco");
@@ -63,14 +80,18 @@ export function criarTelaCheia({ caixa, faixa, area, aoTocar } = {}) {
   palco.append(veu, mesa, dica);
   let aberta = false;
   let volta = null;
+  let voltaControles = null;
   let efeitos = [];
+  const esperando = () => palco.dataset.esperando === "true";
 
-  const tocou = () => { if (aberta && aoTocar) aoTocar(); };
+  // Na espera do clique o toque no palco não pula (o toque no botão chega aqui também): só o botão lança.
+  const tocou = () => { if (aberta && !esperando() && aoTocar) aoTocar(); };
   const tecla = (evento) => {
     if (!aberta || !["Enter", " ", "Escape"].includes(evento.key)) return;
     evento.preventDefault();
     evento.stopPropagation();
-    tocou();
+    if (!esperando()) tocou();
+    else if (evento.key !== "Escape" && aoConfirmar) aoConfirmar(); // Esc não cancela o teste, como no cartão
   };
   palco.addEventListener("pointerdown", tocou);
 
@@ -81,9 +102,9 @@ export function criarTelaCheia({ caixa, faixa, area, aoTocar } = {}) {
     delete palco.dataset.momento;
   }
 
-  // Um lance começa: abre o palco (se ainda não estava) e limpa o momento do lance anterior. Devolve se está aberto.
-  function lance() {
-    if (aberta) { limparMomento(); return true; }
+  // Abre o palco (a entrada anima uma vez só). Devolve se está aberto.
+  function abrir() {
+    if (aberta) return true;
     if (!folhaPronta() || reduzido()) return false;
     volta = { pai: area.parentNode, antes: area.nextSibling };
     if (!volta.pai) return false;
@@ -98,6 +119,26 @@ export function criarTelaCheia({ caixa, faixa, area, aoTocar } = {}) {
       { alvos: veu, params: { opacity: { from: 0 }, duration: 160, ease: "out(2)" } },
       { alvos: mesa, params: { scale: { from: 0.94 }, opacity: { from: 0 }, duration: 240, ease: "out(3)" }, em: 0 },
     ], 260);
+    return true;
+  }
+
+  // Um lance começa: abre o palco (se ainda não estava), sai da espera e limpa o momento do lance anterior.
+  function lance() {
+    if (!abrir()) return false;
+    delete palco.dataset.esperando;
+    limparMomento();
+    return true;
+  }
+
+  // A cena vai esperar o clique: o palco abre (ou continua aberto) com os controles do cartão embaixo da mesa.
+  function espera() {
+    if (!abrir()) return false;
+    limparMomento();
+    palco.dataset.esperando = "true";
+    if (controles && controles.parentNode !== palco) {
+      voltaControles = { pai: controles.parentNode, antes: controles.nextSibling };
+      palco.insertBefore(controles, dica);
+    }
     return true;
   }
 
@@ -142,12 +183,18 @@ export function criarTelaCheia({ caixa, faixa, area, aoTocar } = {}) {
     return true;
   }
 
-  // Fecha na hora (o estado volta inteiro ao cartão): antes de esperar um clique e no fim da cena.
+  // Fecha na hora (o estado volta inteiro ao cartão, controles inclusive): no fim da cena.
   function fechar() {
     if (!aberta) return;
     aberta = false;
     document.removeEventListener("keydown", tecla, true);
     limparMomento();
+    delete palco.dataset.esperando;
+    if (voltaControles && voltaControles.pai) {
+      const antes = voltaControles.antes && voltaControles.antes.parentNode === voltaControles.pai ? voltaControles.antes : null;
+      voltaControles.pai.insertBefore(controles, antes);
+    }
+    voltaControles = null;
     if (volta && volta.pai) {
       const antes = volta.antes && volta.antes.parentNode === volta.pai ? volta.antes : null;
       volta.pai.insertBefore(faixa, antes);
@@ -157,5 +204,5 @@ export function criarTelaCheia({ caixa, faixa, area, aoTocar } = {}) {
     palco.remove();
   }
 
-  return { lance, momento, fechar, get aberta() { return aberta; }, palco };
+  return { lance, espera, momento, fechar, get aberta() { return aberta; }, palco };
 }

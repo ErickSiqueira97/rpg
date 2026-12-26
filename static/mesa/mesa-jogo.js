@@ -6,7 +6,7 @@
 
 import { abrirMesa } from "./mesa.js";
 import { tocar, configurarSom, somAtual, ouvirPrimeiroToque } from "./som.js";
-import { criarTelaCheia } from "../rolagem-tela-cheia.js?v=1";
+import { criarTelaCheia, esperarFolha } from "../rolagem-tela-cheia.js?v=2";
 
 const MAX_POR_LANCE = 12;
 
@@ -571,9 +571,12 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     });
   }
   pular.addEventListener("click", pularTudo);
-  // Anime.js Onda 2 (cartão 104): enquanto os dados rolam, a faixa e a mesa vão para a tela cheia (a moldura da mesma
-  // sequência); o toque nela é este Pular. Movimento reduzido ou opcoes.telaCheia === false (prévia da Loja): inline.
-  const telaCheia = opcoes.telaCheia === false ? null : criarTelaCheia({ caixa, faixa, area, aoTocar: pularTudo });
+  // Anime.js Onda 2 (cartão 104): a faixa e a mesa vão para a tela cheia (a moldura da mesma sequência); o toque nela é
+  // este Pular. Cartão 270: na espera do clique o palco já está aberto, com o Lançar (os controles do cartão) embaixo da
+  // mesa. Movimento reduzido ou opcoes.telaCheia === false (prévia da Loja): inline.
+  const telaCheia = opcoes.telaCheia === false ? null : criarTelaCheia({
+    caixa, faixa, area, controles, aoTocar: pularTudo, aoConfirmar: () => { if (!lancar.hidden) lancar.click(); },
+  });
   if (opcoes.sinal) {
     if (opcoes.sinal.aborted) pulando = true;
     else opcoes.sinal.addEventListener("abort", pularTudo, { once: true });
@@ -731,6 +734,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto", ritmo,
     });
     caixa.dataset.modo = mesa.modo;
+    // A folha do palco baixa junto com este módulo: sem esperar, o primeiro lance (o Rápido não tem clique antes) chegava
+    // antes dela e a cena inteira rolava na caixa da narração (cartão 270). Teto curto: os números nunca esperam muito.
+    if (telaCheia && !pulando) await esperarFolha();
     let resumoMostrado = false;
     const todasEtapas = etapas(pedido.grupos);
     // O veredito da iniciativa conta como um passo próprio, entre os dados dela e a ação.
@@ -752,14 +758,15 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         tom: null,
       });
       if (etapa.clicar && !pulando && RITMOS[ritmo].clicar && !opcoes.semClique) {
-        if (telaCheia) telaCheia.fechar(); // o Lançar vive no cartão: nunca botão na tela cheia
+        // Cartão 270: a espera do clique já é na tela cheia, com o Lançar (sem palco: o Lançar fica no cartão).
+        const noPalco = Boolean(telaCheia && telaCheia.espera());
         opcoes.aoEsperar && opcoes.aoEsperar(true);
         lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
         caixa.dataset.esperando = "true";
         dica.hidden = false;
-        await esperarClique(lancar, () => folgaDoHud(barra, lancar));
+        await esperarClique(lancar, noPalco ? null : () => folgaDoHud(barra, lancar));
         // Ao sumir o Lançar a crônica e o HUD se reacomodam por cerca de 1 s: segura a folga.
-        vigiarFolga(barra, lancar);
+        if (!noPalco) vigiarFolga(barra, lancar);
         delete caixa.dataset.esperando;
         dica.hidden = true;
         opcoes.aoEsperar && opcoes.aoEsperar(false);

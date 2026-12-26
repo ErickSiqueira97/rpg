@@ -9,7 +9,7 @@
 (function () {
   const CSS = "/static/vida-nivel.css?v=3";
   // A mesma URL que app.js, grupo.js e duelo-tela.js importam: um módulo só (o ?v= vira o hash ao servir).
-  const MESA_JOGO = "/static/mesa/mesa-jogo.js?v=22";
+  const MESA_JOGO = "/static/mesa/mesa-jogo.js?v=23";
   let mesaJogo = null;
   let lanceAtual = null; // mesa aberta no palco (o dado fica parado nela até o próximo nível ou o fim)
   // Herói cujo momento o jogador fechou sem rolar: o saguão e a entrada na missão não reabrem na mesma visita;

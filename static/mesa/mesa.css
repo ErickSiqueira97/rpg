@@ -92,7 +92,7 @@
 .mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--tinta-suave); }
 .mesa-jogo-controles { display: flex; gap: var(--espaco-grupo); flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar {
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar, .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar {
   font: 400 var(--fs-lg)/1.2 var(--titulo);
   letter-spacing: 0.05em;
   min-height: 2.75rem;
@@ -106,15 +106,15 @@
   cursor: pointer;
 }
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:hover { filter: brightness(1.08); }
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible, .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* Teste pendente: leve pulso dourado no "Lançar o d20" até o jogador rolar. */
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: mesa-pulso-ouro 1.6s ease-in-out infinite; }
+:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"], .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar[data-pendente="true"] { animation: mesa-pulso-ouro 1.6s ease-in-out infinite; }
 @keyframes mesa-pulso-ouro {
   0%, 100% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 0 rgba(207, 169, 74, 0); }
   50% { box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta), 0 0 0 5px rgba(207, 169, 74, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--carmim); outline-offset: 2px; }
+  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"], .rtc-palco > .mesa-jogo-controles > .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--carmim); outline-offset: 2px; }
 }
 .mesa-jogo:focus { outline: none; }
 .mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: var(--sepia); }

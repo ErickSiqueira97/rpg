@@ -1,7 +1,8 @@
 // Anime.js Onda 2 (cartão 104): a rolagem do dado em tela cheia (static/rolagem-tela-cheia.js) e os ganchos dela na
 // cena da mesa (static/mesa/mesa-jogo.js, jogarPedido). A tela cheia é a moldura da mesma sequência de passos: abre no
-// lance, fecha antes de esperar clique e no fim; o toque nela é o Pular; movimento reduzido fica inline; só
-// transform/opacity; crítico com anel e brasas, falha com peso, sem confete e sem loop.
+// lance ou, quando a cena espera o clique, já na espera com o Lançar (cartão 270); fecha no fim; o toque durante a rolagem
+// é o Pular; movimento reduzido fica inline; só transform/opacity; crítico com anel e brasas, falha com peso, sem confete
+// e sem loop.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -90,8 +91,8 @@ globalThis.matchMedia = (q) => ({ matches: reduzido && q.includes("reduce") });
 const animacoes = [];
 globalThis.window = { rpgAnimar: { sequencia: (passos, teto) => { animacoes.push({ passos, teto }); return true; } } };
 
-const modulo = await import("../../static/rolagem-tela-cheia.js?v=1"); // a mesma URL que a mesa importa (uma instância só)
-const { criarTelaCheia, destinosDasBrasas, folhaPronta } = modulo;
+const modulo = await import("../../static/rolagem-tela-cheia.js?v=2"); // a mesma URL que a mesa importa (uma instância só)
+const { criarTelaCheia, destinosDasBrasas, folhaPronta, esperarFolha } = modulo;
 const { jogarPedido } = await import("../../static/mesa/mesa-jogo.js");
 const ler = (p) => readFileSync(new URL("../../" + p, import.meta.url), "utf-8");
 
@@ -113,16 +114,24 @@ function cena() {
   return { caixa, faixa, area, controles };
 }
 
-test("a folha do palco liga quando o módulo chega (fora da primeira tela) e, antes dela, o lance fica inline", () => {
+test("a folha do palco liga quando o módulo chega (fora da primeira tela) e, antes dela, o lance fica inline", async () => {
   assert.ok(link, "o módulo põe o <link> da folha na cabeça");
-  assert.equal(link.href, "/static/rolagem-tela-cheia.css?v=1");
+  assert.equal(link.href, "/static/rolagem-tela-cheia.css?v=2");
   const { caixa, faixa, area } = cena();
   const tela = criarTelaCheia({ caixa, faixa, area, aoTocar() {} });
   assert.equal(folhaPronta(), false);
   assert.equal(tela.lance(), false, "sem a folha não há palco sem estilo");
+  assert.equal(tela.espera(), false, "nem na espera");
   assert.equal(area.parent, caixa);
+  assert.equal(await esperarFolha(5), false, "o teto vence: a cena não espera para sempre");
+  // Cartão 270: a cena espera a folha que está a caminho (senão o Rápido, sem clique, rolava inteiro na caixa).
+  const chegou = esperarFolha(60000);
+  const inicio = Date.now();
   link.onload();
+  assert.equal(await chegou, true);
+  assert.ok(Date.now() - inicio < 1000, "resolve quando a folha chega, não no teto");
   assert.equal(folhaPronta(), true);
+  assert.equal(await esperarFolha(0), true);
   caixa.remove();
 });
 
@@ -176,6 +185,50 @@ test("toque, Enter, Espaço ou Esc no palco é o Pular da cena; com o palco fech
   tela.palco.dispatch("pointerdown");
   document.dispatch("keydown", { key: "Enter" });
   assert.equal(pulos, 4);
+  caixa.remove();
+});
+
+test("cartão 270: na espera o palco já abre com o Lançar embaixo da mesa; o toque não pula, Enter lança, Esc nada", () => {
+  const { caixa, faixa, area, controles } = cena();
+  const lista = new No("ul");
+  caixa.append(lista);
+  const lancar = new No("button");
+  lancar.className = "mesa-jogo-lancar";
+  controles.append(lancar);
+  let pulos = 0;
+  let lances = 0;
+  const tela = criarTelaCheia({ caixa, faixa, area, controles, aoTocar: () => { pulos += 1; }, aoConfirmar: () => { lances += 1; } });
+  animacoes.length = 0;
+  assert.equal(tela.espera(), true);
+  const palco = tela.palco;
+  assert.equal(palco.parent, body, "a espera já é na tela cheia");
+  assert.equal(palco.dataset.esperando, "true");
+  assert.equal(area.parent.className, "rtc-mesa");
+  assert.equal(controles.parent, palco, "o Lançar do cartão vai para o palco (o mesmo nó, nenhum botão novo)");
+  const ordem = palco.children.map((n) => n.className);
+  assert.ok(ordem.indexOf("mesa-faixa") < ordem.indexOf("rtc-mesa") && ordem.indexOf("rtc-mesa") < ordem.indexOf("mesa-jogo-controles"),
+    "faixa, mesa e o Lançar embaixo: " + ordem.join(","));
+  assert.equal(animacoes.length, 1, "a entrada anima uma vez");
+  palco.dispatch("pointerdown");
+  lancar.dispatch("pointerdown");
+  assert.equal(pulos, 0, "na espera o toque (inclusive o do botão) não pula a cena");
+  assert.equal(document.dispatch("keydown", { key: "Enter" }).defaultPrevented, true);
+  document.dispatch("keydown", { key: " " });
+  assert.equal(lances, 2, "Enter e Espaço lançam");
+  assert.equal(document.dispatch("keydown", { key: "Escape" }).defaultPrevented, true, "Esc não vaza para fechar nada");
+  assert.equal(lances, 2, "Esc não lança nem cancela");
+  // O clique virou lance: mesmo palco, sem reabrir; agora o toque é o Pular.
+  assert.equal(tela.lance(), true);
+  assert.equal(animacoes.length, 1, "do clique ao lance o palco não fecha nem reanima");
+  assert.equal(palco.dataset.esperando, undefined);
+  palco.dispatch("pointerdown");
+  assert.equal(pulos, 1);
+  tela.espera(); // segundo clique da mesma cena (ex.: iniciativa e depois o ataque): continua aberto
+  assert.equal(animacoes.length, 1);
+  tela.fechar();
+  assert.equal(palco.parent, null);
+  assert.deepEqual(caixa.children, [faixa, area, controles, lista], "tudo volta ao cartão, na ordem de antes");
+  assert.equal(palco.dataset.esperando, undefined);
   caixa.remove();
 });
 
@@ -280,16 +333,23 @@ function mesaFalsa({ segurar = false } = {}) {
 }
 const PAUSAS = { passo: 0, veredito: 0, destaque: 0 };
 
-test("na cena: o clique do Normal é no cartão; o lance e os passos automáticos seguintes rolam na tela cheia", async () => {
+test("na cena (cartão 270): o Normal já espera o clique na tela cheia, com o Lançar; o lance e os passos seguintes também", async () => {
   const host = new No("div");
   body.append(host);
   const { registro, abrirMesa } = mesaFalsa();
   animacoes.length = 0;
   const fim = jogarPedido(host, pedidoCritico, { abrirMesa, pausas: PAUSAS });
   await tick();
-  const lancar = host.achar("mesa-jogo-lancar");
+  const palco = body.achar("rtc-palco");
+  assert.ok(palco, "esperando o clique, a tela cheia já está aberta (nada de mesa dentro da caixa da narração)");
+  const lancar = palco.achar("mesa-jogo-lancar");
+  assert.ok(lancar, "o Lançar está no palco");
   assert.equal(lancar.hidden, false, "Normal: espera o clique");
-  assert.equal(body.todos("rtc-palco").length, 0, "esperando clique, nada de tela cheia");
+  assert.equal(host.achar("mesa-jogo-lancar"), null, "e não ficou nenhum Lançar no cartão");
+  assert.equal(palco.achar("mesa-dados").parent.className, "rtc-mesa", "a mesa do jogo está no palco");
+  palco.dispatch("pointerdown");
+  assert.equal(registro.lances.length, 0, "na espera o toque no palco não lança nem pula");
+  assert.equal(lancar.hidden, false);
   lancar.click();
   const caixa = await fim;
   assert.deepEqual(registro.lances, ["rtc-mesa", "rtc-mesa"], "o d20 e o dano rolaram na tela cheia");
@@ -349,9 +409,9 @@ test("a folha não anima nada sozinha (sem loop, sem keyframe, sem transição) 
 
 test("os ganchos na cena: módulo importado pela mesa, Loja opta por fora, versões sobem juntas", () => {
   const mesa = ler("static/mesa/mesa-jogo.js");
-  assert.match(mesa, /from "\.\.\/rolagem-tela-cheia\.js\?v=1"/);
+  assert.match(mesa, /from "\.\.\/rolagem-tela-cheia\.js\?v=2"/);
   assert.match(ler("static/mesa/colecao.js"), /telaCheia: false/);
   for (const nome of ["app.js", "grupo.js", "duelo-tela.js", "vida-nivel.js", "mesa/colecao.js"]) {
-    assert.ok(ler("static/" + nome).includes("mesa-jogo.js?v=22"), nome);
+    assert.ok(ler("static/" + nome).includes("mesa-jogo.js?v=23"), nome);
   }
 });

@@ -30,6 +30,14 @@
 .rtc-mesa .mesa-destaque { top: 79%; }
 /* Recuo 2D (sem WebGL): o mesmo dado, maior. */
 .rtc-mesa .mesa-2d-dado { width: 116px; height: 116px; font-size: var(--rtc-fonte-dado); }
+/* Cartão 270: a espera do clique já é no palco. Os controles do cartão (o "Lançar o d20" e a dica do Enter) ficam
+   embaixo da mesa; o desenho do botão é o do cartão (mesa.css). Na rolagem o botão some sem tirar o espaço dele (a mesa
+   não muda de tamanho no meio do lance) e o palco fica sem botão nenhum. Na espera, o toque não pula: some a dica dele. */
+.rtc-palco > .mesa-jogo-controles { position: relative; z-index: 1; justify-content: center; text-align: center; cursor: auto; }
+.rtc-palco > .mesa-jogo-controles > [hidden] { display: block; visibility: hidden; }
+.rtc-palco > .mesa-jogo-controles .mesa-jogo-dica { color: var(--fixo-areia); }
+.rtc-palco[data-esperando="true"] { cursor: auto; }
+.rtc-palco[data-esperando="true"] .rtc-dica { visibility: hidden; }
 .rtc-dica {
   position: absolute; left: 0; right: 0; bottom: max(var(--espaco-compacto), env(safe-area-inset-bottom)); z-index: 1;
   margin: 0; text-align: center; font: italic var(--fs-xs)/1.2 var(--texto); color: var(--fixo-areia); opacity: 0.75;
