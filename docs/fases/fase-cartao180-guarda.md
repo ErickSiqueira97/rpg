@@ -16,7 +16,7 @@ procura a palavra `"Sombras"` no arquivo).
 
 - [x] 1. Diagnóstico com evidência na base `b81485a4` (abaixo).
 - [x] 2. Guarda no CI: `tests/js/bestiario-filtros.test.mjs` — 3/3 verdes na base; contra o `bestiario.js` de antes do #592 (`87acbda8^`) os 3 ficam vermelhos ("nada solto fora do segmentado").
-- [ ] 3. Checador da casa nas 3 réguas: `scripts/ux/checar-bestiario-filtros.mjs`.
+- [x] 3. Checador da casa nas 3 réguas: `scripts/ux/checar-bestiario-filtros.mjs` — 45/45 OK na base (rc 0); com o `bestiario.js` de antes do #592 servido, rc 1 com 15 FALHAs (pai, corte, fundo ligado).
 - [ ] 4. Gates.
 - [ ] 5. Op push+pr na fila e resultado em `cartao180-resultado.md`.
 
