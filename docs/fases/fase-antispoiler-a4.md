@@ -22,7 +22,10 @@ banner. Depois que a cena revela, Ideias e objetivos voltam a poder nomear.
 - [x] 3. Objetivos: o `<estado>` do narrador não troca o objetivo por um que nomeie quem/o que ainda está oculto (commit 444bf8eb).
 - [x] 4. Objetivos fixos: marcos de chefe que nomeavam o chefe antes da cena ganham texto neutro + revelação (commit cf7e6d11).
 - [x] 5. Portão do importador: marco de chefe não nomeia a besta antes da revelação (commit 3f82285e).
-- [ ] 6. Gates locais (pytest focado + vizinhança, ruff, catraca) e resumo no worktree.
+- [x] 6. Gates locais no código da correção (head d26ba21b), em 26/12: os 3 que falhavam verdes em serial
+  (A03 + `test_investigacao_do_zero.py` inteiro: 5 passed); vizinhança anti-spoiler/escolhas/Livro-caixa (32 arquivos,
+  incl. `test_npc_apresentado`, `test_krampus_sem_spoiler`, `test_geada_conclusao`, `test_mapas`, `test_gerar_missao`)
+  685 passed / 0 failed; `ruff check` (0.16.9) limpo; `python scripts/catraca.py` exit 0 (mypy 0 erros).
 - [x] 7. Correção do CI do #572 (triagem rodada 2: grupo 2 com 3 falhas reais). Causa raiz: o passo 2 prendia também a
   linha "⚖️ Escolha:" do motor a `revelada`, mas é essa linha (no topo do texto da cena, `texto_da_cena`) que apresenta
   quem a pergunta nomeia ("Tico, o aprendiz… mestra Odete"). Era circular: sem um narrador que citasse Tico, a escolha
@@ -37,3 +40,5 @@ banner. Depois que a cena revela, Ideias e objetivos voltam a poder nomear.
   espere a leitura dela, e (na varredura) que a linha não libere um chip por um nome que só o chip diz.
 - Comportamento anterior, igual na main e fora do escopo: a abertura grava `escolhaOferecida = 0` (falsy), então a
   linha pode sair de novo no turno 1.
+- Branch 29 commits atrás da main, com conflito em `app/rotas_sagas.py`: PR dirty. A atualização contra a main fica
+  com a mesa, no comboio, antes do CI 17/17. Esta sessão não fez rebase nem merge.
