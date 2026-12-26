@@ -14,13 +14,24 @@ Pro ativo (plano pago gravado ou ``pro_ate`` no futuro) usa NARRADOR_TURNOS_IA_D
 Conta só o turno que de fato usou a IA e foi gravado: ação repetida, narração de reserva e turno que
 falhou não gastam. O dia é o do jogo (PLAYER_UTC_OFFSET_HOURS, meia-noite de Brasília).
 
-Mesa em grupo (app/grupo.py): cada rodada narrada com IA conta 1 turno para cada jogador que agiu nela, e a
-abertura do ato conta para o anfitrião. Quem está no limite vê o mesmo aviso (mensagem_limite), a ação dele não
+Mesa em grupo (app/grupo.py): cada ação marcada como pronta paga 1 turno de quem agiu (consume_turn em
+app/grupo_rodada.py, _entrar_na_rodada). A abertura do ato não cobra de ninguém, nem do anfitrião (desde a Fase 1d;
+o texto antigo daqui dizia o contrário). Quem está no limite vê o mesmo aviso (mensagem_limite), a ação dele não
 entra na rodada (nada é gasto) e a mesa segue com os outros, sem esperar por ele.
 
 Válvula 1 do orçamento (25/12, cartão 170): o teto barra COMEÇAR, não continuar. No teto, criar saga (POST
 /api/sagas), criar a mesa e começar a mesa são recusados com mensagem_limite (no_teto); a saga solo já aberta (a
 abertura já narrada) segue até terminar, e os turnos dela continuam contando no contador do dia.
+
+Válvula 2 do orçamento (25/12): setup não gasta turno. Barrar e cobrar são coisas separadas: no teto, a abertura
+segue barrada (válvula 1); abaixo dele, passa sem cobrar.
+- Abertura solo (o primeiro turno da saga, flag ``abertura`` em app/narrator.py): não cobra; no teto sai o evento
+  cota, sem narrar. Os turnos seguintes da saga cobram normal.
+- Abertura de ato na mesa em grupo: não cobra (acima). As ações da rodada seguem cobrando.
+- Não cobram, e têm teste-trava (tests/test_orcamento_valvula2.py): turno com erro do narrador ou do provedor,
+  narração de reserva (sem IA), ação repetida no teto, entrar e sair da sala (criar, aceitar, link, ver, sair).
+- Votação: votar nunca passa pela cobrança de turno. Vale para a votação da escolha da missão (app/grupo_votos.py)
+  e para qualquer votação nova (a da Torre, #415): o voto não chama consume_turn; quem paga é a rodada narrada.
 """
 
 from __future__ import annotations

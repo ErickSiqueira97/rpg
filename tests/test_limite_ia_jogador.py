@@ -44,8 +44,9 @@ async def test_limite_diario_barra_comecar_depois_de_n_turnos_e_a_saga_aberta_se
     da saga aberta era barrado com 402."""
     roteiro = Roteiro(json_texto=CENA)
     async with _mesa(tmp_path, _gateway(roteiro), narrador_turnos_ia_dia=3) as (app, client, headers, sid):
-        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})  # 1 (abertura)
-        for texto in ACOES[:2]:  # 2 e 3
+        # Válvula 2 (25/12): a abertura não gasta; antes ela era o 1º turno e duas ações chegavam a 3.
+        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})  # 0 (abertura)
+        for texto in ACOES[:3]:  # 1, 2 e 3
             r = await _jogar(client, headers, sid, texto)
             assert r.status_code == 200, r.text[:300]
         store = app.state.store
@@ -53,11 +54,11 @@ async def test_limite_diario_barra_comecar_depois_de_n_turnos_e_a_saga_aberta_se
         dia = _dia()
         assert store.daily_turns(user.id, dia) == 3
         # No teto, a saga aberta continua: o turno passa e conta.
-        r = await _jogar(client, headers, sid, ACOES[2])
+        r = await _jogar(client, headers, sid, ACOES[3])
         assert r.status_code == 200, r.text[:300]
         assert store.daily_turns(user.id, dia) == 4
         # Ação repetida não usa IA: responde sem gastar.
-        r = await _jogar(client, headers, sid, ACOES[2])
+        r = await _jogar(client, headers, sid, ACOES[3])
         assert r.status_code == 200 and "Insistir do mesmo jeito" in r.json()["narrativa"]
         assert store.daily_turns(user.id, dia) == 4
         # Começar outra missão: barrado, com a mensagem do limite, sem chamar a IA nem criar nada.
@@ -141,14 +142,15 @@ async def test_limite_vale_pela_rota_sse_do_navegador(tmp_path):
                                    json={"personagemId": pid, "roteiroId": "farol-de-vespera"})).json()["id"]
         abertura = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True}))
         assert "done" in abertura, abertura
-        assert store.daily_turns(user.id, dia) == 1
-        r = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
-                                           json={"texto": ACOES[0], "idTurno": "a"}))
-        assert "done" in r, r
-        assert store.daily_turns(user.id, dia) == 2
+        assert store.daily_turns(user.id, dia) == 0  # válvula 2 (25/12): a abertura não gasta (antes: 1)
+        for n, (texto, id_turno) in enumerate(((ACOES[0], "a"), (ACOES[1], "b")), start=1):
+            r = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                               json={"texto": texto, "idTurno": id_turno}))
+            assert "done" in r, r
+            assert store.daily_turns(user.id, dia) == n
         # Válvula 1 (25/12): no teto, a saga aberta continua pelo SSE e o turno conta.
         r = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
-                                           json={"texto": ACOES[1], "idTurno": "b"}))
+                                           json={"texto": ACOES[2], "idTurno": "c"}))
         assert "done" in r, r
         assert store.daily_turns(user.id, dia) == 3
         # A abertura de uma saga nova (criada antes do teto) é barrada pelo SSE, sem chamar a IA.

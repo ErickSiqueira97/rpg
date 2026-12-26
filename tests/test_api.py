@@ -247,6 +247,13 @@ async def test_cota_e_plano_pago(client, app):
         json={"texto": "Sigo em frente."},
     )
     assert second.status_code == 200
+    # Orçamento de turnos, válvula 2 (26/12): a abertura não cobra, então o teto de 2 pede duas ações jogadas.
+    terceira_acao = await client.post(
+        f"/api/sagas/{saga_id}/turnos",
+        headers=headers,
+        json={"texto": "Avanço mais um pouco."},
+    )
+    assert terceira_acao.status_code == 200
     # Orçamento de turnos, válvula 1 (25/12): no teto, o que barra é começar outra missão (a saga aberta continua).
     pid = (await client.get(f"/api/sagas/{saga_id}", headers=headers)).json()["personagemId"]
     third = await client.post("/api/sagas", headers=headers, json={"personagemId": pid})
@@ -255,7 +262,7 @@ async def test_cota_e_plano_pago(client, app):
     assert third.json()["assinaturaUrl"] == "https://example.test/assinar"
     assert len((await client.get("/api/sagas", headers=headers)).json()) == 1  # nada foi criado
     saved = await client.get(f"/api/sagas/{saga_id}", headers=headers)
-    assert len(saved.json()["mensagens"]) == 3
+    assert len(saved.json()["mensagens"]) == 5
 
     paid = await client.post("/api/dev/plano", headers=headers, json={"plano": "paid"})
     assert paid.status_code == 200
