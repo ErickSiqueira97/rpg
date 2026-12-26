@@ -136,7 +136,8 @@ em qualquer outro lugar.
 - **Leitura:** título sem palavra órfã na última linha (`text-wrap: balance` em títulos curtos,
   `pretty` em parágrafos); hierarquia de títulos sem inversão visível (título de tela maior que
   o de seção, que é maior que o de cartão); entrelinha ≥ 1,3 em texto corrido; medidas de leitura
-  da F4g (narração e objetivo 70ch/1,65; Diário 1,6; lore 68ch/1,55).
+  da F4g (narração e objetivo da cena na largura da caixa, entrelinha 1,65, cartão 269; Diário 1,6;
+  lore 68ch/1,55).
 - **Contraste WCAG AA:** 4,5:1 pra texto comum e 3:1 pra texto grande e sinais gráficos
   essenciais, medido sobre o fundo real, nos dois temas.
 - **Interação:** foco nunca muda margem nem tamanho (foco é `outline` ou `box-shadow`); alvos de
