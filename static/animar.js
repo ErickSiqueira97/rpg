@@ -113,15 +113,18 @@
   // Sequência (Onda 1, cerimônia): passos [{ alvos, params, em }] numa linha do tempo só, uma coreografia e não
   // animações soltas. Um item só na lista: o toque leva a sequência inteira ao fim de uma vez. Passo sem alvo à vista
   // sai da sequência; os outros não mudam de lugar. Devolve true se animou.
-  function sequencia(passos, teto, fim) {
+  // passou (Onda 4): a linha do tempo nasce adiantada (um redesenho continua a animação de onde ela estava).
+  function linhaDoTempo(passos, teto, fim, passou) {
     const validos = (passos || []).filter((p) => p && [].concat(p.alvos || []).some((el) => el && el.isConnected));
-    if (!validos.length) return false;
-    return Boolean(rodar((a, fecho) => {
+    if (!validos.length) return null;
+    return rodar((a, fecho) => {
       const linha = a.createTimeline({ onComplete: fecho });
       validos.forEach((p) => linha.add([].concat(p.alvos).filter((el) => el && el.isConnected), p.params, p.em || 0));
+      if (passou > 0 && linha.seek) linha.seek(passou);
       return linha;
-    }, teto, fim));
+    }, Math.max(0, teto - (passou || 0)), fim);
   }
+  const sequencia = (passos, teto, fim) => Boolean(linhaDoTempo(passos, teto, fim, 0));
 
   // Filhos de um <g> do SVG que podem ganhar escala: o <g> e os filhos com transform próprio (translate do ponto,
   // de um selo ao lado) ficam de fora, porque a escala do CSS apagaria o deslocamento deles durante o movimento.
@@ -132,22 +135,30 @@
   }
   const soltar = (els) => els.forEach((el) => { el.style.transformBox = ""; el.style.transformOrigin = ""; });
 
-  // Mapa e névoa (Onda 4, item 5): o mapa (static/mapa.js, desenhar) avisa a cada desenho. O ajudante lembra o último
-  // estado de cada mapa que esteve à vista; o ponto que saiu da névoa desde então e a clareira nova da revelação são a
+  // Mapa e névoa (Onda 4, item 5): o mapa (static/mapa.js, desenhar) avisa a cada desenho, com o estado anterior da
+  // mesma carta (base; nada no primeiro desenho). O ajudante lembra o último estado de cada mapa que esteve à vista (sem
+  // lembrança, vale a base: este ajudante só baixa no primeiro turno); o ponto que saiu da névoa desde então e a clareira nova da revelação são a
   // descoberta. Assim ela acontece onde o jogador olha: no mapa ao lado (computador) logo depois do turno; no celular,
   // onde a miniatura fica guardada na folha, quando ele abre o mapa. O desenho novo já tem a clareira aberta e o ponto
   // aceso (estado do servidor); por cima, um tufo de bruma da cor do véu se desfaz (opacity + scale) e o ponto acende
   // (opacity + scale). A bruma é aria-hidden, sem toque, e sai no fim (ou no toque). Mapa escondido não anima nem
-  // conta como visto; com movimento reduzido nada se move. Devolve true se animou.
+  // conta como visto; com movimento reduzido nada se move. Um relógio por descoberta: o turno redesenha o mapa mais de
+  // uma vez (rascunho, final); o redesenho que chega no meio continua a animação de onde ela estava, sem recomeçar nem
+  // cortar. Devolve true se animou.
   const sobNevoa = (n) => n.icone === "nevoa";
   const vistos = new Map();
-  function descobrir(svg, dados) {
+  const descobertas = new Map();
+  function descobrir(svg, dados, base) {
     // A prévia parada (Aventuras, reduzirMovimento) não conta: o jogador vê a missão em si.
-    if (!svg || !dados || !svg.isConnected || !svg.getClientRects().length || svg.closest('[data-movimento="reduzido"]')) return false;
+    if (!svg || !dados || !svg.isConnected || svg.closest('[data-movimento="reduzido"]')) return false;
     const chave = dados.tipo + "|" + dados.titulo;
-    const antes = vistos.get(chave);
-    vistos.set(chave, dados);
-    if (!antes || !motor() || quieto()) return false;
+    const viva = descobertas.get(chave);
+    const antes = viva ? viva.antes : vistos.get(chave) || base;
+    const aVista = svg.getClientRects().length > 0;
+    // Escondido, o que o jogador viu não avança (a primeira lembrança é a base, ou este desenho se não houver base).
+    vistos.set(chave, aVista || !antes ? dados : antes);
+    if (viva) { viva.troca = true; encerrar(viva.item); viva.troca = false; }
+    if (!antes || !aVista || !motor() || quieto()) { descobertas.delete(chave); return false; }
     const eraNevoa = new Map((antes.nos || []).map((n) => [n.id, sobNevoa(n)]));
     const novos = (dados.nos || []).filter((n) => n.tipo !== "jogador" && !sobNevoa(n)
       && (eraNevoa.has(n.id) ? eraNevoa.get(n.id) : Boolean(antes.nevoa)));
@@ -182,15 +193,17 @@
     const grupos = novos.map((n) => svg.querySelector(`.mp-no[data-id="${CSS.escape(n.id)}"]`)).filter(Boolean);
     const escalas = grupos.filter((g) => !g.dataset.recem).flatMap(miolo);
     const nuvens = brumas.slice(1);
-    if (!nuvens.length && !grupos.length) { brumas.forEach((b) => b.remove()); return false; }
-    const fim = () => { brumas.forEach((b) => b.remove()); soltar(escalas); };
-    const ok = sequencia([
+    if (!nuvens.length && !grupos.length) { brumas.forEach((b) => b.remove()); descobertas.delete(chave); return false; }
+    const relogio = viva || { t0: Date.now(), antes };
+    const fim = () => { brumas.forEach((b) => b.remove()); soltar(escalas); if (!relogio.troca) descobertas.delete(chave); };
+    relogio.item = linhaDoTempo([
       { alvos: nuvens, params: { opacity: { from: 1, to: 0 }, scale: { from: 1, to: 1.5 }, duration: 750, ease: "out(2)" } },
       { alvos: grupos, params: { opacity: { from: 0 }, duration: 380, ease: "out(2)" }, em: 260 },
       { alvos: escalas, params: { scale: { from: 0.4 }, duration: 520, ease: "outBack(1.6)" }, em: 260 },
-    ], 800, fim);
-    if (!ok) fim();
-    return ok;
+    ], 800, fim, Date.now() - relogio.t0);
+    if (!relogio.item) { fim(); descobertas.delete(chave); return false; }
+    descobertas.set(chave, relogio);
+    return true;
   }
 
   // Árvore de Habilidades (Onda 4, item 6): o nó recém-aprendido. A teia já foi redesenhada com o estado do servidor

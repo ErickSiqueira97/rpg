@@ -89,8 +89,8 @@ function animeFalso() {
     chamadas,
     animate(alvos, params) { const a = { alvos, params, revertido: 0, revert() { this.revertido += 1; } }; chamadas.push(a); return a; },
     createTimeline(params) {
-      const linha = { params, passos: [], revertido: 0, add(alvos, p, em) { this.passos.push({ alvos, params: p, em }); return this; },
-        revert() { this.revertido += 1; } };
+      const linha = { params, passos: [], revertido: 0, seekEm: null, add(alvos, p, em) { this.passos.push({ alvos, params: p, em }); return this; },
+        revert() { this.revertido += 1; }, seek(t) { this.seekEm = t; } };
       chamadas.push(linha);
       return linha;
     },
@@ -100,6 +100,7 @@ function animeFalso() {
 // O ajudante num mundo falso. anime: motor (ou null); reduzido: prefers-reduced-motion.
 function mundo({ anime = animeFalso(), reduzido = false } = {}) {
   const ouvintes = {};
+  const relogio = { t: 1000000 };
   const doc = {
     hidden: false, head: n("head"),
     createElement: (tag) => new No(tag),
@@ -108,12 +109,12 @@ function mundo({ anime = animeFalso(), reduzido = false } = {}) {
   };
   const win = { anime, matchMedia: (q) => ({ matches: reduzido && q.includes("reduce") }) };
   const ctx = {
-    window: win, document: doc, matchMedia: win.matchMedia, Date, CSS: { escape: (s) => s },
+    window: win, document: doc, matchMedia: win.matchMedia, Date: { now: () => relogio.t }, CSS: { escape: (s) => s },
     getComputedStyle: (el) => ({ fill: "rgb(232, 220, 196)", borderTopColor: el.classList.contains("vez") ? "rgb(168, 130, 42)" : "rgb(138, 108, 76)" }),
     setTimeout: () => 0, clearTimeout: () => {},
   };
   vm.runInNewContext(fonteAnimar, ctx);
-  return { api: win.rpgAnimar, anime, tocar: () => ouvintes.pointerdown() };
+  return { api: win.rpgAnimar, anime, relogio, tocar: () => ouvintes.pointerdown() };
 }
 
 // --- Item 5: mapa e névoa
@@ -175,12 +176,33 @@ test("mapa: o toque leva ao estado final e tira a bruma; o ponto fica como o ser
   assert.equal(marca.style.transformBox, "");
 });
 
-test("mapa: a descoberta acontece uma vez só; redesenhar o mesmo mapa não repete", () => {
-  const { api, anime } = mundo();
+test("mapa: a descoberta acontece uma vez só; redesenhar depois do fim não repete", () => {
+  const { api, anime, tocar } = mundo();
   verDepois(api, antesDoMapa, depoisDoMapa);
+  tocar();  // a animação terminou (no toque ou sozinha)
   const outra = svgDoMapa();
   assert.equal(api.descobrir(outra.svg, depoisDoMapa), false);
+  mesmos(outra.veu.parentNode.children, [outra.veu]);
   assert.equal(anime.chamadas.length, 1);
+});
+
+test("mapa: o redesenho que chega no meio (rascunho → final) continua a descoberta pelo mesmo relógio, sem recomeçar", () => {
+  const { api, anime, tocar, relogio } = mundo();
+  const primeiro = verDepois(api, antesDoMapa, depoisDoMapa);
+  relogio.t += 180;  // o final chega 180 ms depois do rascunho
+  const segundo = svgDoMapa();
+  assert.equal(api.descobrir(segundo.svg, depoisDoMapa, depoisDoMapa), true, "o final redesenha: a descoberta segue no desenho novo");
+  assert.equal(anime.chamadas.length, 2);
+  assert.equal(anime.chamadas[0].revertido, 1, "a animação do desenho velho encerra");
+  mesmos(primeiro.veu.parentNode.children, [primeiro.veu], "a bruma do desenho velho sai");
+  assert.equal(segundo.veu.parentNode.children.filter((c) => c.tagName === "circle").length, 1, "a bruma segue no desenho novo");
+  const linha = anime.chamadas[1];
+  assert.equal(linha.seekEm, 180, "a linha do tempo nasce adiantada, de onde estava");
+  assert.equal(anime.chamadas[0].seekEm, null, "a primeira começou do zero");
+  mesmos(linha.passos[1].alvos, [segundo.ponto]);
+  tocar();
+  mesmos(segundo.veu.parentNode.children, [segundo.veu]);
+  assert.equal(api.descobrir(svgDoMapa().svg, depoisDoMapa, depoisDoMapa), false, "depois do toque, nada recomeça");
 });
 
 test("mapa: guardado (miniatura escondida no celular), não anima nem conta como visto; ao abrir, a descoberta acontece", () => {
@@ -192,6 +214,21 @@ test("mapa: guardado (miniatura escondida no celular), não anima nem conta como
   const aberto = svgDoMapa();
   assert.equal(api.descobrir(aberto.svg, depoisDoMapa), true, "o mapa em tela cheia mostra o que mudou desde a última vez");
   assert.equal(anime.chamadas.length, 1);
+});
+
+test("mapa: o ajudante chega depois do primeiro desenho — a base é o estado anterior da mesma carta (mapa.js)", () => {
+  const { api } = mundo();
+  // Computador: o mapa ao lado foi montado antes de o ajudante baixar; no turno, o redesenho traz a base.
+  const aoLado = svgDoMapa();
+  assert.equal(api.descobrir(aoLado.svg, depoisDoMapa, antesDoMapa), true);
+  // Celular: a miniatura guardada redesenha no turno (com a base) e não anima; ao abrir a tela cheia (sem base), anima.
+  const m = mundo();
+  assert.equal(m.api.descobrir(svgDoMapa({ visivel: false }).svg, depoisDoMapa, antesDoMapa), false);
+  const cheia = svgDoMapa();
+  assert.equal(m.api.descobrir(cheia.svg, depoisDoMapa), true, "a descoberta desde o mapa de antes do turno");
+  assert.equal(cheia.veu.parentNode.children.filter((c) => c.tagName === "circle").length, 1);
+  m.tocar();
+  assert.equal(m.api.descobrir(svgDoMapa().svg, depoisDoMapa), false, "uma vez só");
 });
 
 test("mapa: a clareira nova da revelação também ganha a bruma, no lugar dela", () => {
@@ -236,7 +273,7 @@ test("mapa: o ponto que já pulsa pela chegada (data-recem) só acende; a escala
   assert.equal(marca.style.transformBox, undefined);
 });
 
-test("mapa.js: cada desenho (montar e atualizar) avisa o ajudante depois de pôr o estado novo no SVG", () => {
+test("mapa.js: cada desenho (montar e atualizar) avisa o ajudante depois de pôr o estado novo no SVG, com o de antes", () => {
   const require = createRequire(import.meta.url);
   ElementoTela.prototype.getBoundingClientRect = function () { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; };
   ElementoTela.prototype.getBBox = function () { return { x: 0, y: 0, width: 0, height: 0 }; };
@@ -250,9 +287,9 @@ test("mapa.js: cada desenho (montar e atualizar) avisa o ajudante depois de pôr
   const d2 = { ...d1, nos: [no("a", 100, { visitado: true }), no("b", 650, { visitado: true })] };
   const chamadas = [];
   globalThis.rpgAnimar = window.rpgAnimar = {
-    descobrir(svg, dados) {
+    descobrir(svg, dados, base) {
       const b = svg.querySelectorAll("g").find((g) => g.getAttribute("data-id") === "b");
-      chamadas.push({ svg, dados, losango: Boolean(b.querySelector(".mp-losango")) });
+      chamadas.push({ svg, dados, base, losango: Boolean(b.querySelector(".mp-losango")) });
     },
   };
   window.rpgMapa.montar({ alvo, dados: d1, onAcao() {} });
@@ -262,6 +299,8 @@ test("mapa.js: cada desenho (montar e atualizar) avisa o ajudante depois de pôr
   chamadas.forEach((c) => assert.equal(c.svg, alvo.querySelector(".mp-svg")));
   assert.deepEqual(chamadas.map((c) => [c.dados === d1, c.dados === d2, c.losango]), [[true, false, true], [false, true, false]],
     "o ponto já está desenhado fora da névoa quando o ajudante é chamado");
+  assert.equal(chamadas[0].base, undefined, "montar: sem base");
+  assert.equal(chamadas[1].base, d1, "atualizar: a base é o desenho anterior da mesma carta");
 });
 
 // --- Item 6: Árvore de Habilidades

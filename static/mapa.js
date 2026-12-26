@@ -300,7 +300,7 @@
       (no.tipo === "objetivo" ? camadas.objetivo : camadas.no).append(g);
     });
     svg.replaceChildren(...Object.values(camadas));
-    if (window.rpgAnimar) rpgAnimar.descobrir(svg, dados); // Onda 4: a clareira abre e o ponto novo acende
+    if (window.rpgAnimar) rpgAnimar.descobrir(svg, dados, inst.antes); // Onda 4: a clareira abre e o ponto novo acende
   }
 
   // Cartão do ponto: nome, lugar, estado, progresso, o que falta, quem e o que está ali, e o botão da aventura.
@@ -661,6 +661,7 @@
     const inst = instancias.get(alvo);
     if (!inst) return null;
     inst.estadosAntes = inst.dados ? estados(inst.dados) : null;
+    inst.antes = inst.dados;
     inst.dados = dados;
     if (inst.sel && !dados.nos.some((n) => n.id === inst.sel)) inst.sel = null;
     const resumo = inst.alvo.querySelector(".mp-resumo");
