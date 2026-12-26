@@ -33,7 +33,30 @@ Frente Sasa (paralela). Branch `caju/cartao287-arvore-larga`, worktree `rpg-287-
 - [x] Diagnóstico e plano (este documento)
 - [x] Capturas "antes" nas 3 réguas (+640×360 e 1920×1080): afastada ao máximo, a teia ocupava 48% da largura no 1366×768
 - [x] Implementação (`static/arvore.js`: `esticarDoPalco`, `esticarNos`, anéis em elipse, `zoomMin` da elipse, `redesenharEsticado` no giro)
-- [ ] Teste focado
-- [ ] Capturas "depois" + checadores da Árvore
-- [ ] ruff + catraca + testes da vizinhança
-- [ ] Op push+pr na fila de publicação
+- [x] Pin `arvore.js?v=8` → `v=9` em `static/app.js` e `static/tela-jogo.js` (o `?v=` tem cache de um ano: sem subir, o jogador seguia com o JS antigo); `arvore.css` não mudou, fica `v=8`
+- [x] Teste focado: `tests/js/arvore-larga.test.mjs` (5 testes; roda os métodos da `Teia` numa VM). Falha na base, passa aqui
+- [x] Capturas "depois" + checador novo `scripts/ux/checar-arvore-larga.mjs` (TUDO OK, 5 réguas + giro)
+- [x] ruff + catraca (exit 0) + `node --test tests/js/*.test.mjs` (483/483) + vizinhança pytest (270 passed, fora do tmpfs)
+- [x] Op push+pr na fila de publicação (`push-pr-cartao287-arvore-larga`)
+
+## Resultado (medido por `checar-arvore-larga.mjs`, afastada ao máximo; anéis em % do palco)
+
+| Régua | Antes (largura × altura) | Depois | Nós no lugar do servidor |
+|---|---|---|---|
+| 360×640 (em pé) | 92% × 57% | 92% × 57% | sim, idênticos |
+| 412×892 (em pé) | 92% × 45% | 92% × 45% | sim, idênticos |
+| 640×360 (deitado) | 44% × 92% | 92% × 92% | x × 2,2 |
+| 1366×768 | 48% × 92% | 92% × 92% | x × 1,91 |
+| 1920×1080 | 49% × 92% | 92% × 92% | x × 1,87 |
+
+Espaço mínimo entre nós: 108,3 → 108,4 (nunca diminui). Provas: `~/workspace/orquestracao-claude/provas-cartao287/`.
+
+## Divergências e observações
+
+- Em pé a teia continua um círculo (fator 1): a altura sobrando no celular em pé é por desenho (o pedido era não
+  piorar o celular). Se o Erick quiser encher a altura em pé também, é o mesmo fator no `y` — fica para outro cartão.
+- Anterior a este cartão (igual na base): girar o celular com o pergaminho aberto e sem ter mexido na câmera refaz a
+  vista inicial, e o nó escolhido pode ficar perto da borda de cima (captura `giro-892x412-pergaminho.png` antes e
+  depois). Não mexi.
+- O checador novo não entrou no CI (como os outros `checar-arvore-*`: precisam do servidor com `FEATURE_ARVORE=1` e da
+  semente da Árvore). O teste JS entra no CI pelo job "testes js".
