@@ -23,7 +23,12 @@ Fronteiras atualizadas (26/12 02:47): `gravura.css` LIVRE (campo principal). Res
   (HTML, JS, Python) e, em 5 dos 7 nomes, testes que já afirmam a ausência no markup: `#cadastrar`, `#ranqueada-ranking`,
   `.tabela-atributos`, `.loja-ajuda`/`.loja-ajuda-resumo`, `.tec-topo-retrato`, `.modal-conteudo`, `.grupo-cartao`.
   Pytest dos 55 arquivos que citam gravura ou esses nomes: 747 passed.
-- [ ] gravura.css: compactação sem mudar a cascata.
-- [ ] index.html e outros arquivos da primeira tela sem dono.
+- [x] gravura.css: declarações que nunca vencem (**245.233 → 245.164 B, −69 B**). Cada uma tem uma gêmea mais abaixo, com o mesmo
+  seletor e no mesmo contexto, então a de cima nunca decide nada: `.aparencia-painel button` (linha avulsa),
+  `.gravura .muted` duplicado, a capitular `::first-letter` (anulada inteira pela regra da prosa), `#lobby .card-personagem`
+  (bloco do retrato e `transition`), `h3` (margin/padding-right), `.gravura .link` (min-height). A troca `0.5`→`.5` foi
+  testada e descartada: 389 trocas para 24 B, com risco nos testes que leem o CSS literal.
+  Suíte JS 397/397; pytest de 55 arquivos: 723 passed.
+- [x] index.html e app.js: reservados nesta noite (cartão 205), fora. Meta de ≥ 400 B batida só com o gravura.css.
 - [ ] Gates: peso, JS, testes de tela, stylelint, prints antes/depois.
 - [ ] Relatório e op `push+pr` na fila.

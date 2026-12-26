@@ -13,7 +13,6 @@ body {
 }
 .aparencia-painel button,
 body > footer { font-family: var(--texto); color: var(--tinta-suave); }
-.aparencia-painel button { background: transparent; border: 1px solid var(--filete); color: var(--tinta-suave); border-radius: 0; }
 body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); margin-top: 2rem; }
 
 /* ---------- Folha (mobile first: tela cheia) ---------- */
@@ -257,7 +256,6 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 .gravura .catalog-selected-summary { margin: var(--espaco-compacto) 0 0; color: var(--tinta-suave); font-size: var(--fs-base); }
 .gravura .catalog-selected-summary span::before { content: "— "; color: var(--tinta-suave); }
 .gravura .catalog-selected-summary small { color: var(--tinta-suave); font-style: italic; }
-.gravura .muted { color: var(--tinta-suave); }
 
 /* Opções do catálogo: verbetes de dicionário, não cartões. */
 .gravura .catalog-picker { border: 0; padding: 0; }
@@ -448,13 +446,6 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 }
 #jogo #log:focus-visible { outline: 2px solid var(--foco); }
 #jogo #log .narrador, #jogo #log .narrando { margin: 0 0 var(--espaco-amplo); font-size: var(--fs-lg); line-height: 1.65; hyphens: auto; }
-/* Capitular em carmim no primeiro parágrafo do narrador. */
-#jogo #log .narrador:first-of-type::first-letter {
-  float: left;
-  margin: 0.08em 0.12em 0 0;
-  font: 400 3.4em/0.8 var(--titulo);
-  color: var(--carmim);
-}
 #jogo #log .narrando { color: var(--tinta-suave); font-style: italic; }
 #jogo #log .jogador {
   margin: 0 0 var(--espaco-amplo);
@@ -710,9 +701,8 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   background: transparent;
   border: 1px solid var(--filete);
   color: var(--tinta);
-  transition: border-color 0.15s ease;
 }
-#lobby .card-personagem h3 { margin: 0 0 var(--espaco-minimo); padding-right: 5rem; font: 400 var(--fs-2xl)/1.15 var(--titulo); }
+#lobby .card-personagem h3 { font: 400 var(--fs-2xl)/1.15 var(--titulo); }
 #lobby .card-personagem p { margin: 0.1rem 0; color: var(--tinta-suave); }
 #lobby .card-personagem p:nth-of-type(1) { font: italic var(--fs-md)/1.35 var(--titulo-italico); color: var(--tinta); }
 #lobby .card-personagem:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
@@ -861,15 +851,12 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #jogo .marcos li[data-pulado="true"] { color: var(--sepia-claro, var(--fixo-sepia-claro)); font-style: italic; }
 #jogo .marcos li[data-pulado="true"]::before { color: var(--sepia-claro, var(--fixo-sepia-claro)); }
 
-/* Retrato no ex-libris do lobby. */
-#lobby .card-personagem { display: grid; grid-template-columns: 4.25rem 1fr; column-gap: var(--espaco-amplo); align-items: start; }
-/* (layout antigo do cartão substituído pelo bloco "Cartão do personagem" mais abaixo) */
 
 /* =====================================================================
    Duelos: cartões de desafio/ranqueada, lista e tela do duelo.
    ===================================================================== */
 .gravura .link {
-  margin: 0; min-height: 2.5rem; padding: 0 var(--espaco-minimo); border: 0; background: transparent;
+  margin: 0; padding: 0 var(--espaco-minimo); border: 0; background: transparent;
   color: var(--carmim); font: italic var(--fs-md)/1 var(--texto);
   text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px;
 }
