@@ -109,7 +109,7 @@ function mundo({ anime = animeFalso(), reduzido = false } = {}) {
   };
   const win = { anime, matchMedia: (q) => ({ matches: reduzido && q.includes("reduce") }) };
   const ctx = {
-    window: win, document: doc, matchMedia: win.matchMedia, Date: { now: () => relogio.t }, CSS: { escape: (s) => s },
+    window: win, document: doc, matchMedia: win.matchMedia, Date: { now: () => relogio.t }, CSS: { escape: (s) => s }, innerWidth: 360, innerHeight: 640,
     getComputedStyle: (el) => ({ fill: "rgb(232, 220, 196)", borderTopColor: el.classList.contains("vez") ? "rgb(168, 130, 42)" : "rgb(138, 108, 76)" }),
     setTimeout: () => 0, clearTimeout: () => {},
   };
@@ -125,7 +125,8 @@ function svgDoMapa({ recem = "", visivel = true } = {}) {
   const visitado = n("g", { class: "mp-visitado", transform: "translate(13 -13)" });
   const ponto = n("g", { class: "mp-no", "data-id": "obj-b", transform: "translate(650 300)", "data-recem": recem }, n("title", {}, "Galeria"), marca, visitado);
   const svg = n("svg", { class: "mp-svg" }, n("g", { class: "mp-camada-regiao" }, veu), n("g", { class: "mp-camada-objetivo" }, ponto));
-  svg.getClientRects = () => ({ length: visivel ? 1 : 0 });
+  // Dentro da tela (à vista) ou fora dela: abaixo da dobra, como a miniatura do celular.
+  svg.getBoundingClientRect = () => (visivel ? { width: 300, top: 100, bottom: 400, left: 0, right: 300 } : { width: 300, top: 700, bottom: 980, left: 0, right: 300 });
   const mapa = n("div", { class: "mp", "data-movimento": "normal" }, svg);
   mapa.raiz = true;
   return { svg, veu, ponto, marca, visitado, mapa };
@@ -205,7 +206,7 @@ test("mapa: o redesenho que chega no meio (rascunho → final) continua a descob
   assert.equal(api.descobrir(svgDoMapa().svg, depoisDoMapa, depoisDoMapa), false, "depois do toque, nada recomeça");
 });
 
-test("mapa: guardado (miniatura escondida no celular), não anima nem conta como visto; ao abrir, a descoberta acontece", () => {
+test("mapa: fora da tela (miniatura abaixo da dobra no celular), não anima nem conta como visto; ao abrir, a descoberta acontece", () => {
   const { api, anime } = mundo();
   api.descobrir(svgDoMapa().svg, antesDoMapa);  // o jogador viu o mapa assim
   const escondido = svgDoMapa({ visivel: false });

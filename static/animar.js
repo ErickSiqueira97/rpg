@@ -139,7 +139,7 @@
   // mesma carta (base; nada no primeiro desenho). O ajudante lembra o último estado de cada mapa que esteve à vista (sem
   // lembrança, vale a base: este ajudante só baixa no primeiro turno); o ponto que saiu da névoa desde então e a clareira nova da revelação são a
   // descoberta. Assim ela acontece onde o jogador olha: no mapa ao lado (computador) logo depois do turno; no celular,
-  // onde a miniatura fica guardada na folha, quando ele abre o mapa. O desenho novo já tem a clareira aberta e o ponto
+  // onde a miniatura fica abaixo da dobra, quando ele abre o mapa. O desenho novo já tem a clareira aberta e o ponto
   // aceso (estado do servidor); por cima, um tufo de bruma da cor do véu se desfaz (opacity + scale) e o ponto acende
   // (opacity + scale). A bruma é aria-hidden, sem toque, e sai no fim (ou no toque). Mapa escondido não anima nem
   // conta como visto; com movimento reduzido nada se move. Um relógio por descoberta: o turno redesenha o mapa mais de
@@ -154,7 +154,9 @@
     const chave = dados.tipo + "|" + dados.titulo;
     const viva = descobertas.get(chave);
     const antes = viva ? viva.antes : vistos.get(chave) || base;
-    const aVista = svg.getClientRects().length > 0;
+    // À vista = dentro da tela: a miniatura abaixo da dobra (celular) não gasta a descoberta.
+    const caixa = svg.getBoundingClientRect();
+    const aVista = caixa.width > 0 && caixa.bottom > 0 && caixa.top < innerHeight && caixa.right > 0 && caixa.left < innerWidth;
     // Escondido, o que o jogador viu não avança (a primeira lembrança é a base, ou este desenho se não houver base).
     vistos.set(chave, aVista || !antes ? dados : antes);
     if (viva) { viva.troca = true; encerrar(viva.item); viva.troca = false; }
