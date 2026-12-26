@@ -114,12 +114,13 @@
     const inicial = v.pacotes.find((p) => p.tipo === "inicial");
     if (inicial && !conta.inicialComprado) {
       const card = h("section", "dia-destaque dia-inicial");
-      card.append(h("p", "dia-selo", "Uma vez por conta"), h("p", "dia-titulo", inicial.nome + " · " + reais(inicial.precoCents)));
+      // Cartão 204: o destaque do Inicial é a etiqueta de canto; o botão é o mesmo contorno do Pro e dos pacotes.
+      card.append(h("span", "dia-etiqueta", "Inicial"), h("p", "dia-selo", "Uma vez por conta"), h("p", "dia-titulo", inicial.nome + " · " + reais(inicial.precoCents)));
       const lista = h("ul", "dia-beneficios");
       [inicial.diamantes + " Diamantes", "Dados do Farol de Véspera (exclusivo: não se vendem por Diamantes)"]
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
-      const b = botao("Comprar o " + inicial.nome, "botao-selo", () => escolher(host, est, inicial));
+      const b = botao("Comprar o " + inicial.nome, "botao-contorno", () => escolher(host, est, inicial));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
       card.append(b);
