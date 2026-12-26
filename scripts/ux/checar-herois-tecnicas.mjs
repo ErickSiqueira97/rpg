@@ -147,23 +147,25 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
       `${tag}: a lixeira pede confirmação ("${pede}") e "Manter" mantém o herói sem abrir o painel (vista ${depois.vista || "-"})`);
   }
 
-  // Convite no fim da coluna, logo depois do bloco anterior, com o link e "Copiar link" lado a lado.
+  // Convite no fim da coluna, logo depois do bloco anterior, com a frase do link e "Copiar link" lado a lado. Cartão 188: a URL
+  // crua (com o código do convite) não aparece na tela — o botão copia.
   const convite = await p.evaluate(() => {
     const ret = document.querySelector("#retorno-diario");
     if (!ret || ret.hidden) return null;
     let ant = ret.previousElementSibling;
     while (ant && !ant.checkVisibility()) ant = ant.previousElementSibling;
-    const campo = ret.querySelector(".convite-amigo input");
+    const campo = ret.querySelector(".convite-amigo > span");
     const copiar = ret.querySelector(".convite-amigo button");
     return {
       naColuna: Boolean(ret.closest(".herois-fila")),
       vao: ant ? Math.round(ret.getBoundingClientRect().top - ant.getBoundingClientRect().bottom) : 0,
       linha: campo && copiar ? Math.abs(campo.getBoundingClientRect().top + campo.offsetHeight / 2 - copiar.getBoundingClientRect().top - copiar.offsetHeight / 2) : 99,
       dentro: ret.getBoundingClientRect().right <= innerWidth + 0.5,
+      semUrl: !/https?:\/\/|\?convite=|127\.0\.0\.1/.test(ret.innerText) && !ret.querySelector(".convite-amigo input"),
     };
   });
-  ok(convite && convite.naColuna && convite.vao <= 24 && convite.linha <= 8 && convite.dentro,
-    `${tag}: convite no fim da coluna dos heróis, vão de ${convite ? convite.vao : "?"} px, link e "Copiar link" na mesma linha`);
+  ok(convite && convite.naColuna && convite.vao <= 24 && convite.linha <= 8 && convite.dentro && convite.semUrl,
+    `${tag}: convite no fim da coluna dos heróis, vão de ${convite ? convite.vao : "?"} px, frase do link e "Copiar link" na mesma linha, sem URL crua`);
 
   if (celular) {
     const cartao = await p.evaluate(() => {

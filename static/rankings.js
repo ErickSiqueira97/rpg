@@ -400,10 +400,12 @@ export function linha(ranking, l) {
   const li = el("li", { className: "rk-linha" + (l.voce ? " rk-linha-voce" : ""), dataset: { posicao: String(l.posicao) } });
   const botao = el("button", { type: "button", className: "rk-linha-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" });
   const pos = el("span", { className: "rk-pos" }, [el("span", { className: "rk-pos-num", textContent: String(l.posicao) }), variacao(l)]);
+  // Cartão 188: o herói só vira 2ª linha quando diz algo novo ("liga_beta / Beta" e "quati / Quati" eram espelho).
+  const heroi = l.heroi && !String(l.usuario).toLocaleLowerCase("pt-BR").includes(l.heroi.toLocaleLowerCase("pt-BR")) ? l.heroi : "";
   const nome = el("span", { className: "rk-nome" }, [
     el("strong", { textContent: l.voce ? l.usuario + " (você)" : l.usuario }),
-    l.heroi || l.rankGuilda ? el("span", { className: "rk-nome-linha2" }, [
-      l.heroi ? el("small", { textContent: l.heroi }) : null,
+    heroi || l.rankGuilda ? el("span", { className: "rk-nome-linha2" }, [
+      heroi ? el("small", { textContent: heroi }) : null,
       l.rankGuilda ? el("span", { className: "rk-chip-guilda", dataset: { rank: l.rankGuilda }, textContent: "Rank " + l.rankGuilda }) : null,
     ]) : null,
   ]);
