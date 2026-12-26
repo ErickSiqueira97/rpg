@@ -33,3 +33,10 @@ declarada uma vez só no CSS) continua conferida e passando.
 - [x] Python que lê o cabeçalho/moedas/`ux.css` (43 arquivos) 365/365; JS 473/473; `ruff check` limpo; catraca rc=0.
 - [ ] CI do head novo: publicado por SSH em 26/12 depois da reinicialização da VM; o resultado fica na op
   de merge da fila.
+
+## Segundo rebase, sobre a main 9d8d3803 (26/12, Conta 3)
+
+- [x] Com o #625 (F2) e o #632 (273) na main, o PR voltou a conflitar só em `docs/mapa-do-que-falta.md` (cada fase
+  da Loja põe a sua linha logo abaixo da F2). União; o código juntou sem conflito.
+- [x] Python que lê a Loja/`ux.css`/`gravura.css` (93 arquivos) 1234/1234; JS 478/478; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: resultado na op de merge da fila.
