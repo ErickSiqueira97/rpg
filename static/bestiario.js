@@ -130,10 +130,16 @@
       botao.addEventListener("click", () => { vista = id; grupoAtivo = null; desenhar(b); });
       vistas.append(botao);
     });
-    const sombras = el("button", { type: "button", className: "botao-contorno bestiario-so-sombras", textContent: "Sombras" });
+    // "Sombras" não é vista: é o filtro liga/desliga. Mora no MESMO segmentado das vistas
+    // (mesmo componente, mesma altura, mesmo estado ligado do selecionado), separado por um
+    // fio sutil — a diferença de natureza aparece sem quebrar a fileira (cartão 180).
+    const separador = el("span", { className: "bestiario-separador", ariaHidden: "true" });
+    const sombras = el("button", { type: "button", className: "bestiario-so-sombras", textContent: "Sombras" });
     sombras.setAttribute("aria-pressed", String(soSombras));
+    sombras.title = "Filtro: mostra só as criaturas-sombra";
     sombras.addEventListener("click", () => { soSombras = !soSombras; desenhar(b); });
-    linha.append(vistas, sombras);
+    vistas.append(separador, sombras);
+    linha.append(vistas);
     return linha;
   }
 
