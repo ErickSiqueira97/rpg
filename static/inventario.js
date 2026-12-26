@@ -556,6 +556,7 @@
     const base = palco.getBoundingClientRect();
     const corpo = caixa.getBoundingClientRect();
     if (!corpo.width || !base.width) return;
+    const coluna = (palco.querySelector(".inv-centro") || caixa).getBoundingClientRect();
     const fios = svg("svg", { class: "inv-fios", "aria-hidden": "true", focusable: "false", width: base.width, height: base.height, viewBox: "0 0 " + base.width + " " + base.height });
     const [larg, alt] = caixa._prancha;
     let algum = false;
@@ -563,8 +564,10 @@
       const a = caixa._ancoras[b.dataset.slot];
       if (!a) return;
       const r = b.getBoundingClientRect();
-      const esq = r.right <= corpo.left + 1;
-      const dir = r.left >= corpo.right - 1;
+      // Lateral é o espaço fora da COLUNA do herói, não só fora da figura: no celular as pontas da fileira de baixo
+      // passam da largura do desenho e ganhavam fio solto (cartão 190).
+      const esq = r.right <= coluna.left + 1;
+      const dir = r.left >= coluna.right - 1;
       if (!esq && !dir) return; // espaços em fileira embaixo do herói
       const ax = corpo.left - base.left + (a.x / larg) * corpo.width;
       const ay = corpo.top - base.top + (a.y / alt) * corpo.height;
@@ -772,7 +775,8 @@
     const topo = html("div", "inv-det-topo");
     const moldura = medalha(item, item.raridade);
     const textos = html("div", "inv-det-textos");
-    if (subtitulo) textos.append(html("p", "inv-det-espaco", subtitulo));
+    // O selo já diz o tipo: o nome do espaço só entra se disser outra coisa (sem "Arma corpo a corpo" duas vezes).
+    if (subtitulo && subtitulo !== item.slotNome) textos.append(html("p", "inv-det-espaco", subtitulo));
     textos.append(html("p", "inv-det-nome", rotulo(item.nome) + (item.quantidade > 1 ? " ×" + item.quantidade : "")));
     textos.append(seloRaridade(item, item.slotNome || item.categoriaNome));
     topo.append(moldura, textos);
@@ -1092,7 +1096,7 @@
     for (let i = 0; i < livres; i += 1) {
       const li = html("li", "inv-livre");
       li.setAttribute("aria-hidden", "true");
-      li.append(icone("bolsa", "inv-fantasma")); // 4a: ícone fantasma discreto
+      li.append(icone("bolsa", "inv-fantasma"), html("span", "inv-celula-nome", "Espaço livre")); // 4a: ícone discreto e rótulo
       ul.append(li);
     }
     if (!lista.length) {
