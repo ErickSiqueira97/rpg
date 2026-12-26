@@ -50,7 +50,6 @@ def test_caixa_de_combate_nao_repete_o_alvo_com_a_faixa_a_vista():
 def test_ordem_e_botao_baixo_na_linha_da_rodada():
     css = _ler("hud-missao.css")
     regra = re.search(r"\.gravura \.hud-ordem, \.hud-contexto \.hud-ordem \{([^}]+)\}", css).group(1)
-    assert "min-height: 0" in regra and "border: 0" in regra
-    assert "min-height: 44px" not in regra
-    # A área de toque segue com 44px pela margem invisível, sem ocupar altura.
-    assert ".hud-contexto .hud-ordem::after" in css and "height: 44px" in css
+    assert "border: 0" in regra
+    # A caixa de toque segue com 44 px (HUD-24 do checar-hud-missao.mjs); a margem negativa não deixa somar altura.
+    assert "min-height: 44px" in regra and "margin: -13px 0 -13px auto" in regra

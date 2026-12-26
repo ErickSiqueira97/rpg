@@ -7,34 +7,34 @@ OK    semente: turno: Cumprimento Quitéria e olho o quadro de contratos.
 OK    semente: turno: Faço a tentativa com cuidado.
 OK    semente: turno: Ataco o boneco com a minha arma.
 OK    semente: o servidor diz a defesa do alvo (Boneco de Aferição, ca 11)
-INFO  360x640 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"8/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação ✓","Bônus ○","Reação ○"],"caixaTexto":"Ação ✓ Bônus ○ Reação ○","ordemAlto":17,"ordemNaLinhaDaRodada":true,"faixaAlto":65,"caixaAlto":49}
+INFO  360x640 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"6/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação ✓","Bônus ○","Reação ○"],"caixaTexto":"Ação ✓ Bônus ○ Reação ○","ordemAlto":44,"linhaRodadaAlto":20,"ordemNaLinhaDaRodada":true,"faixaAlto":65,"caixaAlto":49}
 OK    360x640 faixa "Alvo" à vista com a barra
 OK    360x640 faixa com o nome do alvo (Boneco de Aferição)
-OK    360x640 faixa com o PV (8/8 PV)
+OK    360x640 faixa com o PV (6/8 PV)
 OK    360x640 faixa com a defesa do servidor (Def 11; ca=11)
 OK    360x640 o alvo não se repete na caixa "Em combate"
 OK    360x640 sem estado em palavra ("Muito ferido") na tela de combate
 OK    360x640 sem o título repetido "Em combate" (a faixa já diz)
 OK    360x640 caixa de combate só com os marcadores: Ação ✓ Bônus ○ Reação ○
-OK    360x640 "Ordem" baixo (17 px) na linha da rodada
-INFO  412x892 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"8/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação ✓","Bônus ○","Reação ○"],"caixaTexto":"Ação ✓ Bônus ○ Reação ○","ordemAlto":17,"ordemNaLinhaDaRodada":true,"faixaAlto":65,"caixaAlto":49}
+OK    360x640 "Ordem" compacto na linha da rodada (linha com 20 px; toque de 44 px)
+INFO  412x892 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"6/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação ✓","Bônus ○","Reação ○"],"caixaTexto":"Ação ✓ Bônus ○ Reação ○","ordemAlto":44,"linhaRodadaAlto":20,"ordemNaLinhaDaRodada":true,"faixaAlto":65,"caixaAlto":49}
 OK    412x892 faixa "Alvo" à vista com a barra
 OK    412x892 faixa com o nome do alvo (Boneco de Aferição)
-OK    412x892 faixa com o PV (8/8 PV)
+OK    412x892 faixa com o PV (6/8 PV)
 OK    412x892 faixa com a defesa do servidor (Def 11; ca=11)
 OK    412x892 o alvo não se repete na caixa "Em combate"
 OK    412x892 sem estado em palavra ("Muito ferido") na tela de combate
 OK    412x892 sem o título repetido "Em combate" (a faixa já diz)
 OK    412x892 caixa de combate só com os marcadores: Ação ✓ Bônus ○ Reação ○
-OK    412x892 "Ordem" baixo (17 px) na linha da rodada
-INFO  1366x768 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"8/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação ✓","Bônus ○","Reação ○"],"caixaTexto":"Ação ✓ Bônus ○ Reação ○","ordemAlto":17,"ordemNaLinhaDaRodada":true,"faixaAlto":41,"caixaAlto":33}
+OK    412x892 "Ordem" compacto na linha da rodada (linha com 20 px; toque de 44 px)
+INFO  1366x768 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"6/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação ✓","Bônus ○","Reação ○"],"caixaTexto":"Ação ✓ Bônus ○ Reação ○","ordemAlto":44,"linhaRodadaAlto":20,"ordemNaLinhaDaRodada":true,"faixaAlto":41,"caixaAlto":33}
 OK    1366x768 faixa "Alvo" à vista com a barra
 OK    1366x768 faixa com o nome do alvo (Boneco de Aferição)
-OK    1366x768 faixa com o PV (8/8 PV)
+OK    1366x768 faixa com o PV (6/8 PV)
 OK    1366x768 faixa com a defesa do servidor (Def 11; ca=11)
 OK    1366x768 o alvo não se repete na caixa "Em combate"
 OK    1366x768 sem estado em palavra ("Muito ferido") na tela de combate
 OK    1366x768 sem o título repetido "Em combate" (a faixa já diz)
 OK    1366x768 caixa de combate só com os marcadores: Ação ✓ Bônus ○ Reação ○
-OK    1366x768 "Ordem" baixo (17 px) na linha da rodada
+OK    1366x768 "Ordem" compacto na linha da rodada (linha com 20 px; toque de 44 px)
 tudo certo

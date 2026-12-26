@@ -4,7 +4,7 @@
 //   - o alvo aparece uma vez só: a faixa "Alvo" com nome, barra, PV e a defesa (o MESMO inimigo.ca do servidor);
 //   - nenhum cartão do alvo, nem "Muito ferido"/estado em palavra, visível na caixa "Em combate";
 //   - a caixa de combate só com os marcadores (Ação/Bônus/Reação);
-//   - "Ordem" baixo, na mesma linha da rodada, sem somar altura à faixa.
+//   - "Ordem" compacto, na mesma linha da rodada, sem somar altura à faixa (toque segue com 44 px).
 // Uso (servidor falso, porta e banco próprios):
 //   DATABASE_PATH=<banco> RPG_LLM_FAKE=1 PORT=8812 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   BASE=http://127.0.0.1:8812 DATABASE_PATH=<banco> node combate-alvo-provas/provas-combate-alvo.mjs combate-alvo-provas
@@ -94,7 +94,7 @@ for (const [w, h] of TELAS) {
       nomeNaCaixa: Boolean(inimigo) && vis(caixa) && caixa.innerText.includes(inimigo.nome),
       marcadores: [...document.querySelectorAll("#cena-combate .turno-recurso")].filter(vis).map((x) => x.textContent),
       caixaTexto: vis(caixa) ? caixa.innerText.replace(/\s+/g, " ").trim() : "(caixa escondida)",
-      ordemAlto: alto(ordem), ordemNaLinhaDaRodada: Boolean(ordem && rodada) && Math.abs(ordem.getBoundingClientRect().top + ordem.getBoundingClientRect().height / 2
+      ordemAlto: alto(ordem), linhaRodadaAlto: alto(faixa && faixa.querySelector(".hud-iniciativa")), ordemNaLinhaDaRodada: Boolean(ordem && rodada) && Math.abs(ordem.getBoundingClientRect().top + ordem.getBoundingClientRect().height / 2
         - (rodada.getBoundingClientRect().top + rodada.getBoundingClientRect().height / 2)) < 6,
       faixaAlto: alto(faixa), caixaAlto: alto(caixa),
     };
@@ -108,7 +108,9 @@ for (const [w, h] of TELAS) {
   ok(!m.estadoEmPalavra, `${nome} sem estado em palavra ("Muito ferido") na tela de combate`);
   ok(!m.tituloVisivel, `${nome} sem o título repetido "Em combate" (a faixa já diz)`);
   ok(m.marcadores.length === 3, `${nome} caixa de combate só com os marcadores: ${m.caixaTexto}`);
-  ok(m.ordemAlto > 0 && m.ordemAlto < 30 && m.ordemNaLinhaDaRodada, `${nome} "Ordem" baixo (${m.ordemAlto} px) na linha da rodada`);
+  // "Ordem" tem caixa de toque de 44 px (HUD-24), mas a linha da rodada fica da altura do texto (margem negativa).
+  ok(m.ordemAlto >= 44 && m.linhaRodadaAlto > 0 && m.linhaRodadaAlto < 30 && m.ordemNaLinhaDaRodada,
+    `${nome} "Ordem" compacto na linha da rodada (linha com ${m.linhaRodadaAlto} px; toque de ${m.ordemAlto} px)`);
   await p.screenshot({ path: `${out}/combate-${nome}.png` });
   // No celular a coluna rola até a última narração: um segundo print com a caixa de combate (os marcadores) à vista.
   if (celular) {

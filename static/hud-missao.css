@@ -155,14 +155,13 @@ body:has(#jogo:not([hidden])) > .hud-contexto { position: static; }
 .hud-ini-lista li[aria-current] { color: var(--tinta); font-weight: 700; }
 .hud-rodada { font-size: var(--fs-sm); white-space: nowrap; color: var(--tinta-suave); }
 .hud-ini-lista + .hud-rodada::before { content: "· "; }
-/* Cartão 212: "Ordem" é função pequena; vira um link-botão baixo na linha da rodada, sem altura extra. A área de toque
-   continua com 44px pela margem invisível do ::after (não empurra nada). */
+/* Cartão 212: "Ordem" é função pequena; vira um link-botão sem borda na linha da rodada. A caixa de toque segue com 44 px
+   (HUD-24), mas a margem negativa a tira do fluxo: a linha fica da altura do texto, sem somar altura à faixa. */
 .gravura .hud-ordem, .hud-contexto .hud-ordem {
-  position: relative; min-height: 0; min-width: 0; margin: 0 0 0 auto; padding: 0 var(--espaco-minimo); border: 0; background: transparent;
+  min-height: 44px; min-width: 44px; margin: -13px 0 -13px auto; padding: 0 var(--espaco-minimo); border: 0; background: transparent;
   color: var(--tinta); font: 400 var(--fs-sm)/1.2 var(--titulo); letter-spacing: 0.03em;
   text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--tinta) 40%, transparent); text-underline-offset: 0.2em;
 }
-.hud-contexto .hud-ordem::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
 .hud-contexto[data-tipo="dialogo"] .hud-contexto-conteudo { flex-wrap: nowrap; gap: 0 var(--espaco-grupo); }
 .hud-npc-retrato {
   display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
