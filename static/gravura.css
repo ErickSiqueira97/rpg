@@ -449,11 +449,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 #jogo #log .narrando { color: var(--tinta-suave); font-style: italic; }
 /* Cartão 290, parte 2: o narrador refaz a cena (a tentativa que escrevia caiu). Terceiro estado, distinto da prosa e
    da espera comum: texto reto (não itálico, sem o "…" animado) com um ponto de ouro que pulsa. Plano, sem caixa. */
-#jogo #log .narrador-pensando {
-  display: flex; align-items: center; gap: 0.6em; margin: 0 0 var(--espaco-amplo);
-  font-size: var(--fs-md); line-height: 1.5; letter-spacing: 0.02em; color: var(--tinta-suave);
-}
-#jogo #log .pulso-narrador { flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--ouro); }
+#jogo #log .narrador-pensando { display: flex; align-items: center; gap: 0.6em; margin: 0 0 var(--espaco-amplo); color: var(--tinta-suave); }
+#jogo #log .pulso-narrador { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--ouro); }
 #jogo #log .jogador {
   margin: 0 0 var(--espaco-amplo);
   padding: 0.1rem 0 0.1rem var(--espaco);
@@ -2431,7 +2428,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 @media (prefers-reduced-motion: no-preference) {
   #jogo #log .narrador-pensando:not([data-parado]) .pulso-narrador { animation: pulso-narrador 1.4s ease-in-out infinite; }
 }
-@keyframes pulso-narrador { 0%, 100% { opacity: 0.35; transform: scale(0.75); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes pulso-narrador { 50% { opacity: 0.35; transform: scale(0.75); } }
 
 /* Tela abrindo (cartão 165): o mesmo aviso discreto do "Abrindo os rankings…" (texto .muted, sem caixa), no lugar
    onde o conteúdo vai entrar. Some quando a tela desenha o conteúdo por cima dele. */

@@ -6798,19 +6798,17 @@ function momentosDoTurno(antes, depois, nivelAntes) {
 // Cartão 290, parte 2 (absorve o 158): a tentativa que escrevia caiu e o servidor tenta de novo. O rascunho sai e
 // entra um estado próprio — pulso discreto e "O narrador está pensando…" — que não é prosa (.narrador) nem a espera
 // comum (.narrando, com o "…" animado): diretiva do Erick, "tentar distinguir isso". O 1º token da nova tentativa
-// troca a linha pela cena nova, limpa. O aviso antigo ("perdeu o fio e recomeça") fica só no console.
+// troca a linha pela cena nova, limpa. O aviso antigo ("perdeu o fio e recomeça") saiu: o reset fica no log do servidor.
 // Animação: o pulso é o único loop (só opacity/transform, CSS); movimento reduzido o desliga; um toque o para.
 const TEXTO_RECUPERACAO = "O narrador está pensando…";
 function mostrarRecuperacao(atual) {
-  console.info("Narrador: a tentativa que escrevia caiu; o rascunho saiu e outra tentativa recomeça a cena.");
   atual.className = "narrador-pensando";
   delete atual.dataset.provisorio;
   atual.removeAttribute("aria-busy");
-  const pulso = document.createElement("span");
+  const pulso = document.createElement("i");
   pulso.className = "pulso-narrador";
   pulso.setAttribute("aria-hidden", "true");
-  atual.textContent = "";
-  atual.append(pulso, TEXTO_RECUPERACAO);
+  atual.replaceChildren(pulso, TEXTO_RECUPERACAO);
   document.addEventListener("pointerdown", () => { atual.dataset.parado = ""; }, { once: true, capture: true });
 }
 
