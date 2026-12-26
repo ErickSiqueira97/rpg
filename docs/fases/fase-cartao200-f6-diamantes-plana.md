@@ -1,0 +1,25 @@
+# Cartão 200 · F6: aba Diamantes plana (R8, R9, R10 do mapa da varredura, cartão 272)
+
+**Conta 3** · base `896c1a2a` · branch `caju/cartao200-f6-diamantes-plana` · 26/12/2026
+Arquivos: `static/gravura.css` (bloco `.dia-*`, longe das linhas da F4) e `static/diamantes.js`.
+
+## Checkpoint
+
+- [x] Documento da fase.
+- [x] **R8** Pro e Pacote Inicial com a mesma altura e o botão no pé (`align-items: stretch`, botão `margin-top: auto`).
+  1366: 313/207 px → 292/292 px, botões na mesma linha.
+- [x] **R9** aba plana: "A compra de Diamantes ainda não abriu." e "Para onde vai o seu dinheiro" em texto (saíram a
+  caixa tracejada e o filete à esquerda); Pro e Inicial são seções com filete em cima; o pacote não tem moldura (a arte
+  é a folha). Caixa dentro de caixa: 3 → 0; tratamentos de caixa: 4 → 1 (filete de seção).
+- [x] **R10** "Pix ou cartão à vista" uma vez só, no pé da aba; o Pro diz só "Sem renovação automática: nada é
+  cobrado sem você pedir."
+- [x] `checar-loja-diamantes.mjs` 159 OK (5 réguas); 345 testes (36 arquivos que leem `gravura.css`/`diamantes.js`
+  + peso); JS 470/470; trava anti-IA `gravura.css` 1 → 1; primeira tela 245 331 B.
+- [x] Prints antes/depois (3 réguas, tela e página inteira): `cartao200-tmp/f6-antes/`, `f6-depois/`.
+
+## O que fica para o cartão 204 (aba Diamantes, varredura visual)
+
+A F6 fecha 3 dos 7 itens do 204 (destaques desbalanceados, aviso tracejado, aside com filete). Ficam: o zebrado do
+`:disabled` global (`ux.css` ~:2215, vale para o jogo todo), os dois padrões de compra (Inicial `botao-selo`, Pro e
+pacotes `botao-contorno`), o bônus que a API manda (`bonus`, Bolsa = 10) e o cartão não mostra, e a tira vazia sob as
+abas no computador.
