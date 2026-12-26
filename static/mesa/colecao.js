@@ -261,7 +261,6 @@ function cartao(op, encaixe, dados, ctx) {
   abrir.append(miniatura(encaixe.id, op.visual, naMesa ? { nome: op.nome } : null));
   if (!naMesa) abrir.append(no("span", "loja-cartao-nome", op.nome));
   item.append(no("span", "loja-cartao-selo", selo), abrir);
-  const kb = pesoExtra(encaixe.id, op.visual);
   // Na grade, os botões ficam fora da vista (a ação é na folha); continuam no cartão para quem lê a lista.
   item.append(botoesDe(op, encaixe, dados, ctx, ctx.caixaPrevia));
   abrir.addEventListener("click", () => {
@@ -269,8 +268,6 @@ function cartao(op, encaixe, dados, ctx) {
     const caixa = no("div", "loja-folha-previa");
     caixa.hidden = true;
     const corpo = [no("p", "loja-cartao-desc", op.descricao)];
-    // "Só visual" já está no topo da aba: aqui fica só o peso, quando há download extra.
-    if (kb) corpo.push(no("p", "loja-cartao-peso", `+${kb} KB ao usar`));
     corpo.push(caixa, botoesDe(op, encaixe, dados, ctx, caixa));
     const sub = op.emUso ? "Em uso" : selo;
     if (naMesa) {
