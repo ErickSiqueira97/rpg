@@ -23,3 +23,11 @@ A F6 fecha 3 dos 7 itens do 204 (destaques desbalanceados, aviso tracejado, asid
 `:disabled` global (`ux.css` ~:2215, vale para o jogo todo), os dois padrões de compra (Inicial `botao-selo`, Pro e
 pacotes `botao-contorno`), o bônus que a API manda (`bonus`, Bolsa = 10) e o cartão não mostra, e a tira vazia sob as
 abas no computador.
+
+## Rebase sobre a main 50535759 (26/12, Conta 3)
+
+- [x] `static/gravura.css` e `static/diamantes.js` juntaram sem conflito; diff contra a main igual ao original (4 arquivos, +37/−6).
+- [x] Conflito só em `docs/mapa-do-que-falta.md` (linha da F1 no mesmo ponto): união; a linha da F6 cita o PR #629.
+- [x] Python que lê `gravura.css`/`diamantes.js`/Diamantes (55 arquivos) 547 ok + 1 skip; JS 473/473; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12 depois da reinicialização da VM; o resultado fica na op
+  de merge da fila.
