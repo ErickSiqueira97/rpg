@@ -42,10 +42,12 @@
     ];
   }
 
+  // Raio do marco de cada tipo de ponto (o anel de escolha acompanha: cartão 196).
+  const raioDoMarco = (no) => (no.tipo === "ato" ? 15 : no.tipo === "objetivo" ? 12 : 9);
   // Forma por estado (forma + padrão + texto, nunca só cor).
   function marca(no) {
     const g = s("g", { class: "mp-marca" });
-    const r = no.tipo === "ato" ? 15 : no.tipo === "objetivo" ? 12 : 9;
+    const r = raioDoMarco(no);
     // Marcador escolhido na Loja (cosmético) para o "Você está aqui".
     const marcador = no.tipo === "jogador" && typeof visualDaMesa === "function" ? (visualDaMesa() || {}).marcador : "";
     const desenho = marcador && window.rpgCosmeticos ? window.rpgCosmeticos.marcadorD(marcador) : "";
@@ -125,9 +127,11 @@
   // fora da vista, some (o nome continua no título do ponto e no painel).
   const FOLGA_BORDA = 6; // px: a plaqueta passa 5 px do texto
   function evitarSobreposicao(inst) {
-    const rotulos = [...inst.svg.querySelectorAll(".mp-no .mp-rotulo")];
+    // A legenda "terra incógnita" da bruma (cartão 196) entra na mesma régua, com o menor peso: cede a vez a qualquer nome.
+    const rotulos = [...inst.svg.querySelectorAll(".mp-no .mp-rotulo, .mp-no .mp-nevoa-nome")];
     rotulos.forEach((r) => { r.removeAttribute("data-oculto"); r.removeAttribute("data-acima"); r.setAttribute("transform", ""); });
     const peso = (r) => {
+      if (r.classList.contains("mp-nevoa-nome")) return -1;
       const g = r.closest(".mp-no");
       return (g.getAttribute("aria-pressed") === "true" ? 4 : 0) + (g.dataset.estado === "atual" || g.dataset.aqui === "true" ? 3 : 0)
         + (g.dataset.estado === "disponivel" ? 2 : 0) + (g.dataset.importante === "true" ? 1 : 0);
@@ -254,11 +258,17 @@
         "data-visitado": no.visitado ? "true" : "false", "data-aqui": aqui ? "true" : "false", "data-recem": recem, "data-perigo": no.perigo ? "true" : "false",
         role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no) + (aqui ? ", você está aqui" : ""), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
-      g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }), marca(no));
+      // Cartão 196: a área de toque (mp-alvo, 37) segue grande e invisível; quem marca a escolha é um anel justo ao
+      // marco (mp-escolha), em vez do círculo dourado de ~15% da largura em volta de um ícone pequeno.
+      g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }),
+        s("circle", { r: raioDoMarco(no) + 6, class: "mp-escolha", "aria-hidden": "true" }), marca(no));
       if (sobNevoa(no)) {
         // Terra incógnita numerada: cada ponto sob a névoa é distinto (o número está no nome acessível).
         const n = (String(no.titulo).match(/(\d+)\s*$/) || [])[1];
         if (n) g.append(s("text", { y: 4, class: "mp-num", "text-anchor": "middle", "aria-hidden": "true" }, [document.createTextNode(n)]));
+        // Cartão 196: a bruma ganha a legenda de carta antiga ("terra incógnita"), gravada em itálico sob o losango;
+        // não é o nome do lugar (esse a névoa guarda) e não entra na colisão como rótulo de verdade (mp-rotulo).
+        g.append(s("text", { y: 30, class: "mp-nevoa-nome", "text-anchor": "middle", "aria-hidden": "true" }, [document.createTextNode("terra incógnita")]));
       }
       if (no.visitado && no.estado !== "concluido") {
         // Visitado: um pequeno selo de check ao lado do marco (o concluído já tem o seu).
@@ -537,6 +547,13 @@
     ao(inst.svg, "pointercancel", soltar);
   }
 
+  // Traços dos controles do mapa (24×24): aproximar, afastar e os quatro cantos de enquadrar/tela cheia.
+  const ICONE_ZOOM = {
+    "+": "M12 5.5v13M5.5 12h13",
+    "−": "M5.5 12h13",
+    "⤢": "M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5",
+  };
+
   let seqResumo = 0;
   function resumoDoMapa(dados) {
     const contar = (tipo) => dados.nos.filter((n) => n.tipo === tipo);
@@ -587,7 +604,10 @@
       if (inst.onTelaCheia) botoesZoom.push(["⤢", "Ver em tela cheia", () => inst.onTelaCheia()]);
       else botoesZoom.push(["⤢", "Enquadrar o mapa todo", () => enquadrar(inst)]);
       botoesZoom.forEach(([t, rot, fn]) => {
-        const b = h("button", "mp-zoom-botao", t);
+        // Cartão 196: ícone desenhado a traço (a linguagem da bússola), não o caractere da fonte num quadrado cinza.
+        const b = h("button", "mp-zoom-botao");
+        b.append(s("svg", { viewBox: "0 0 24 24", class: "mp-zoom-icone", "aria-hidden": "true", focusable: "false" },
+          [s("path", { d: ICONE_ZOOM[t] })]));
         b.type = "button";
         b.setAttribute("aria-label", rot);
         if (rot.startsWith("Enquadrar")) {

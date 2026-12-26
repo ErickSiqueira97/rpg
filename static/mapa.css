@@ -267,3 +267,59 @@
 }
 .mp-no[data-estado="pulado"] .mp-marca, .mp-no[data-estado="pulado"] circle { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .mp-no[data-recem] > * { animation: none; } }
+
+/* =====================================================================
+   Cartão 196 (Varredura Visual, 26/12): a folha do mapa.
+   ===================================================================== */
+
+/* Controles: uma régua só, no papel da carta e na tinta dela (o mesmo vocabulário do × de fechar: papel, filete,
+   traço de tinta), em vez de três quadrados cinza soltos. Os botões não têm borda (Regra 10): a borda é da régua. */
+.mp .mp-zoom { gap: 0; overflow: hidden; border: 1px solid var(--fixo-filete); border-radius: var(--raio); background-color: var(--fixo-linho);
+  box-shadow: 0 0.2rem 0.6rem color-mix(in srgb, var(--fixo-breu) 30%, transparent); }
+.mp .mp-zoom .mp-zoom-botao { border-radius: 0; background-color: transparent; box-shadow: none; color: var(--mp-tinta); }
+.mp .mp-zoom .mp-zoom-botao + .mp-zoom-botao { border-left: 1px solid color-mix(in srgb, var(--fixo-filete) 55%, transparent); }
+.mp .mp-zoom .mp-zoom-botao:hover { background-color: color-mix(in srgb, var(--mp-tinta) 7%, transparent); color: var(--mp-carmim); }
+.mp .mp-zoom .mp-zoom-botao:focus-visible { outline-offset: -3px; }
+.mp-zoom-icone { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Anel de escolha do tamanho do marco: a área de toque (mp-alvo) fica invisível também no foco e na escolha. */
+.mp-escolha { display: none; fill: none; stroke: var(--mp-ouro-vivo); stroke-width: 2.5; pointer-events: none; }
+.mp-no:focus-visible .mp-escolha, .mp-no[aria-pressed="true"] .mp-escolha { display: inline; }
+.mp .mp-no:is(:focus-visible, [aria-pressed="true"]) .mp-alvo { fill: transparent; stroke: none; }
+
+/* A bruma da névoa com a sua legenda de carta antiga (não é o nome do lugar). */
+.mp-nevoa-nome { fill: var(--fixo-sepia); font: italic 400 15px var(--titulo-italico); letter-spacing: 0.06em; paint-order: stroke;
+  stroke: color-mix(in srgb, var(--fixo-papel) 92%, transparent); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.mp .mp-no .mp-nevoa-nome[data-oculto="true"] { display: none; }
+
+/* Folha do mapa no celular e no tablet em pé: título EM CIMA, colado à carta (o × fixo do canto mora na mesma
+   faixa); o pergaminho ocupa toda a altura que sobra (a carta inteira continua à vista, centrada: o papel segue
+   além da moldura dela, em vez de faixa preta); legenda logo embaixo, inteira; o cartão do ponto entra no fluxo,
+   embaixo da legenda (a carta encolhe e se enquadra de novo), em vez de cobrir a legenda.
+   Os seletores repetem a classe (.mp-tela-cheia.mp-tela-cheia, .mp-tela-corpo.mp-tela-corpo) para vencer as regras
+   antigas do ux.css (título embaixo, ux.css:322-330 e :1701-1704), que saem na faxina dele (pendência nomeada). */
+@media (max-width: 40rem), (orientation: portrait) and (max-width: 64rem) {
+  dialog.mp-tela-cheia.mp-tela-cheia[open] { display: flex; flex-direction: column; }
+  dialog.mp-tela-cheia.mp-tela-cheia .mp-tela-topo { flex: none; min-height: calc(var(--toque) + var(--espaco-amplo)); border-bottom: 0;
+    padding: max(var(--espaco-grupo), env(safe-area-inset-top)) calc(var(--toque) + var(--espaco-amplo)) var(--espaco-grupo) var(--espaco-amplo); }
+  dialog.mp-tela-cheia .mp-tela-corpo.mp-tela-corpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+    padding: 0 var(--espaco-compacto) calc(var(--espaco-compacto) + env(safe-area-inset-bottom)); }
+  dialog.mp-tela-cheia .mp-tela-corpo .mp-arranjo { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--espaco-grupo); }
+  dialog.mp-tela-cheia .mp-tela-corpo .mp-esquerda { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--espaco-grupo); }
+  dialog.mp-tela-cheia .mp-tela-corpo .mp-quadro.mp-quadro { flex: 1 1 0; min-height: 13rem; width: 100%;
+    background: radial-gradient(ellipse at 50% 50%, var(--fixo-pergaminho), var(--fixo-areia)); }
+  dialog.mp-tela-cheia .mp-tela-corpo .mp-svg.mp-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Legenda inteira numa grade de 2 colunas iguais no estreito (nada de item órfão na 2ª linha), 4 em linha no largo. */
+  dialog.mp-tela-cheia .mp-legenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-minimo) var(--espaco);
+    padding: 0 var(--espaco-compacto); }
+  dialog.mp-tela-cheia .mp-legenda li { white-space: nowrap; }
+  dialog.mp-tela-cheia .mp-tela-corpo.mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) {
+    position: relative; inset: auto; z-index: auto; flex: none; max-height: 40dvh; overflow-y: auto; box-shadow: none;
+    padding: var(--espaco) var(--espaco-amplo); border: 1px solid color-mix(in srgb, var(--carmim) 45%, var(--filete)); border-top: 3px double var(--mp-ouro);
+  }
+  dialog.mp-tela-cheia .mp-painel[data-vazio="true"] { flex: none; padding: var(--espaco-grupo) var(--espaco); }
+}
+@container (min-width: 26rem) {
+  dialog.mp-tela-cheia .mp-legenda { display: flex; flex-wrap: nowrap; justify-content: space-between; }
+}
+[data-theme="dark"] dialog.mp-tela-cheia .mp-tela-corpo .mp-quadro.mp-quadro { background: radial-gradient(ellipse at 50% 50%, var(--fixo-canela), var(--fixo-terra)); }
