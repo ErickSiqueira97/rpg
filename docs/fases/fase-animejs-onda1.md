@@ -213,4 +213,5 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
     Checador da casa `scripts/ux/checar-pos-partida.mjs` (360/412/1280, claro e escuro): **36/36 OK**. Peso final da
     primeira tela: **244.914 B = 239,17 KB gzip** (base 244.871; +43 B).
 - [x] Item 2b fechado.
-- [ ] Relatório (`animejs-onda1-resultado.md`).
+- [x] Relatório (`~/workspace/orquestracao-claude/animejs-onda1-resultado.md`), com a quebra em dois blocos: itens 1–2
+  até `565957cf`, item 2b de `a18bd1c4` em diante, na mesma branch empilhada.
