@@ -109,16 +109,26 @@ function defs() {
   ])), s("clipPath", { id: "arv-recorte-icone", clipPathUnits: "objectBoundingBox" }, [s("circle", { cx: 0.5, cy: 0.5, r: 0.5 })])]);
 }
 
-// A pintura dentro do miolo, recortada no círculo e um pouco menor que ele: o traço do anel (estado, seleção,
-// foco) continua por cima, à vista. Se o arquivo falhar, a pintura sai e o selo desenhado entra no lugar.
-function iconeNoMiolo(n, r) {
-  const lado = 2 * (r - 2);
+// Cartão 268 (Erick, 26/12: "o círculo em si da imagem já seria a borda"): a pintura já é um medalhão, então ela é o
+// nó inteiro, no tamanho da moldura (raio r+4,5), sem anel do nó por cima. O círculo do recorte é o da própria
+// arte (o quadrado de 256 px inscrito), não um menor: some só o fundo escuro dos cantos. O anel só aparece na
+// seleção e no foco, por fora da arte. Se o arquivo falhar, a pintura sai e o selo desenhado de sempre entra no lugar.
+const RAIO_ICONE = (r) => r + 4.5;
+function iconeNoNo(n, r) {
+  const lado = 2 * RAIO_ICONE(r);
   const img = s("image", { class: "arv-icone", href: n.icone, x: (-lado / 2).toFixed(1), y: (-lado / 2).toFixed(1),
-    width: lado.toFixed(1), height: lado.toFixed(1), "clip-path": "url(#arv-recorte-icone)", preserveAspectRatio: "xMidYMid slice" });
+    width: lado.toFixed(1), height: lado.toFixed(1), "clip-path": "url(#arv-recorte-icone)", preserveAspectRatio: "xMidYMid meet" });
   img.addEventListener("error", () => {
     const g = img.parentNode;
+    if (!g) return;
+    const anel = g.querySelector(".arv-miolo");
+    if (n.selo) {
+      const selo = desenharSelo(n.selo, r);
+      [...selo.childNodes].forEach((filho) => g.insertBefore(filho, img));
+    }
     img.remove();
-    if (g && n.selo) g.append(desenharSelo(n.selo, r).querySelector(".arv-selo"));
+    if (anel) anel.remove();
+    delete g.dataset.icone;
   }, { once: true });
   return img;
 }
@@ -226,7 +236,7 @@ let cssPronto = null;
 function carregarCss() {
   if (document.querySelector('link[data-arvore-css]')) return Promise.resolve();
   cssPronto = cssPronto || new Promise((pronto) => {
-    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=7" });
+    const link = h("link", { rel: "stylesheet", href: "/static/arvore.css?v=8" });
     link.dataset.arvoreCss = "";
     link.onload = pronto;
     link.onerror = pronto;
@@ -477,8 +487,8 @@ class Teia {
       g.append(s("path", { class: "arv-moldura", d: moldura(n.selo ? n.selo.moldura : "anel", r) }), s("circle", { class: "arv-miolo", r }),
         s("path", { class: "arv-marca-caminho", d: "M0 -4l4 4-4 4-4-4z" }));
     } else if (n.icone) {
-      g.append(s("path", { class: "arv-moldura", d: moldura(n.selo ? n.selo.moldura : "anel", r) }), s("circle", { class: "arv-miolo", r }),
-        iconeNoMiolo(n, r));
+      // O anel (classe arv-miolo, para a seleção e o foco) fica por fora da arte e só se acende nesses dois casos.
+      g.append(s("circle", { class: "arv-miolo", r: RAIO_ICONE(r) + 2 }), iconeNoNo(n, r));
       g.dataset.icone = "";
     } else if (n.selo) {
       g.append(...desenharSelo(n.selo, r).childNodes);

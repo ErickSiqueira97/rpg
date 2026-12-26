@@ -166,6 +166,10 @@
 .arvore[data-ramo] .arv-no[data-ramo] .arv-moldura { stroke: var(--c); }
 .arvore[data-ramo] .arv-no[data-ramo] .arv-selo { color: color-mix(in srgb, var(--c) 80%, var(--arv-texto)); }
 .arvore[data-ramo] .arv-no[data-ramo][data-estado="travado"] { opacity: 0.85; }
+/* Cartão 268: com a pintura, a borda é o medalhão da arte. O anel do nó (estado, ramo) some; volta só quando o
+   jogador toca (seleção e o caminho até ela) e no foco do teclado, por fora da arte. Depois do ramo, para valer sobre ele. */
+.arvore .arv-no[data-icone] .arv-miolo { fill: none; }
+.arvore .arv-no[data-icone]:not([data-selecionado], [data-trilha], :focus-visible) .arv-miolo { stroke: none; }
 .arvore[data-ramo] .arv-no:not([data-ramo], [data-selecionado], [data-trilha], [data-alvo]):not([data-estado="aceso"], [data-estado="heranca"], [data-estado="concedida"], [data-estado="suspenso"]) { opacity: 0.28; }
 .arvore[data-ramo] .arv-fio:not([data-ramo], [data-estado], [data-trilha], [data-alvo]) { opacity: 0.22; }
 .arvore[data-ramo] .arv-via-rotulo { opacity: 0.4; }
@@ -273,7 +277,8 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--arv-ouro)) 75%, var(--arv-ouro)); }
 .arvore .arv-carta-arte svg { width: 100%; height: 100%; }
 .arvore .arv-carta-arte img { width: 100%; height: 100%; object-fit: cover; }
-.arvore .arv-carta-arte[data-icone] { width: 5.5rem; height: 5.5rem; }
+/* Cartão 268: com a pintura, o medalhão da arte é a borda: sem o anel da caixa e sem o disco escuro por trás. */
+.arvore .arv-carta-arte[data-icone] { width: 5.5rem; height: 5.5rem; background: none; box-shadow: none; }
 .arvore .arv-carta h3 { margin: 0; font-family: var(--titulo); font-size: var(--fs-xl); line-height: 1.15; color: var(--fixo-linho); }
 /* A cor da Via tinge a linha, mas a areia manda: com 55% de Via, Aura, Sangue e Engenho ficavam entre 4,2 e 4,5:1 no
    papel do computador (ARV1, 23/12). Com 40% o pior caso medido foi 4,90:1 (Aura, 1366x768); a mesa pediu margem e
