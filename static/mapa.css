@@ -3,7 +3,7 @@
 .mp-arranjo { display: grid; gap: var(--espaco-amplo); grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 46rem) { .mp-arranjo { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; } }
 .mp-esquerda { display: grid; gap: var(--espaco-grupo); min-width: 0; }
-.mp-quadro { position: relative; border: 1px solid #000; box-shadow: 0 0 0 1px var(--fixo-bronze), 0 0.6rem 1.2rem color-mix(in srgb, var(--fixo-breu) 40%, transparent); background: var(--fixo-areia); touch-action: none; overflow: hidden; }
+.mp-quadro { position: relative; border: 1px solid #000; background: var(--fixo-areia); touch-action: none; overflow: hidden; }
 .mp-svg { display: block; width: 100%; height: auto; aspect-ratio: 10 / 7; cursor: grab; }
 .mp-svg:active { cursor: grabbing; }
 .mp-papel { fill: var(--fixo-pergaminho-escuro); }
@@ -39,22 +39,26 @@
 .mp-contador-g { pointer-events: none; }
 .mp-contador-selo { fill: var(--mp-papel); stroke: var(--mp-tinta); stroke-width: 1.2; }
 /* F4d: o "0/1" fica na tinta da carta também sobre o ponto dourado (o creme dava 2,4:1 no ouro e 1,4:1 no papel). */
-.mp-rotulo { fill: var(--mp-tinta); font: 400 21px var(--titulo); paint-order: stroke; stroke: color-mix(in srgb, var(--fixo-papel) 92%, transparent); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.mp-rotulo { fill: var(--mp-tinta); font: 400 21px var(--titulo); pointer-events: none; }
 .mp-no[data-tipo="local"] .mp-rotulo { font-size: 20px; }
 .mp-no[data-estado="bloqueado"] .mp-rotulo { fill: #5a4f43; }
-.mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: color-mix(in srgb, var(--fixo-carmim) 12%, transparent); stroke: var(--mp-carmim); stroke-width: 2.5; }
+/* Cartão 196: quem marca a escolha é um anel justo ao marco (mp-escolha, raio+6), não a área de toque (mp-alvo, 37). */
+.mp-escolha { display: none; fill: none; stroke: var(--mp-ouro-vivo); stroke-width: 2.5; pointer-events: none; }
+.mp-no:focus-visible .mp-escolha, .mp-no[aria-pressed="true"] .mp-escolha { display: inline; }
 
-/* zoom: dentro do mapa, no canto de baixo à direita (Ajuste 2, 20/12), em linha; botões planos (Regra 10: a
-   moldura é da carta, o botão não ganha borda), 48 px de toque. */
-.mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem; display: flex; gap: var(--espaco-minimo); }
-.mp .mp-zoom-botao { width: var(--toque); height: var(--toque); margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--raio); background: color-mix(in srgb, var(--fixo-breu) 72%, transparent); color: #e3c873; font: 700 var(--fs-xl)/1 var(--texto); box-shadow: 0 0.15rem 0.4rem color-mix(in srgb, var(--fixo-breu) 35%, transparent); }
-.mp .mp-zoom-botao:hover { background: color-mix(in srgb, var(--fixo-breu) 86%, transparent); }
-.mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--mp-ouro-vivo); outline-offset: 2px; }
-.mp .mp-zoom .mp-enquadrar { width: auto; min-width: var(--toque-fino); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
+/* zoom: dentro do mapa, no canto de baixo à direita (Ajuste 2, 20/12), em linha, 48 px de toque. Cartão 196: uma
+   régua só, no papel e na tinta da carta (o vocabulário do × de fechar), com ícones a traço, em vez de três quadrados
+   cinza soltos; os botões não têm borda (Regra 10): a borda é da régua, e um filete separa um botão do outro. */
+.mp-zoom { position: absolute; z-index: 2; right: 0.4rem; bottom: 0.4rem; display: flex; overflow: hidden; border: 1px solid var(--fixo-filete); border-radius: var(--raio); background: var(--fixo-linho); box-shadow: 0 0.2rem 0.6rem color-mix(in srgb, var(--fixo-breu) 30%, transparent); }
+.mp .mp-zoom-botao { width: var(--toque); height: var(--toque); margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: none; color: var(--mp-tinta); font: 700 var(--fs-xl)/1 var(--texto); box-shadow: none; }
+.mp .mp-zoom-botao + .mp-zoom-botao { border-left: 1px solid color-mix(in srgb, var(--fixo-filete) 55%, transparent); }
+.mp .mp-zoom-botao:hover { background: color-mix(in srgb, var(--mp-tinta) 7%, transparent); color: var(--mp-carmim); }
+.mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--mp-ouro-vivo); outline-offset: -3px; }
+.mp-zoom-icone { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* O botão de tela cheia do cluster (mapa da missão no computador) tem o mesmo corpo do "Enquadrar". */
-.mp .mp-zoom .mp-expandir { width: auto; min-width: var(--toque-fino); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
+.mp .mp-zoom .mp-expandir, .mp .mp-zoom .mp-enquadrar { width: auto; min-width: var(--toque-fino); padding: 0 var(--espaco); gap: var(--espaco-minimo); font-size: var(--fs-base); white-space: nowrap; }
 /* Mapa estreito (celular): "Enquadrar" só com o ícone, para os três caberem no canto. */
-@container (max-width: 34rem) { .mp .mp-zoom .mp-enquadrar { padding: 0; } .mp .mp-zoom .mp-expandir { padding: 0; } .mp-zoom-texto { display: none; } }
+@container (max-width: 34rem) { .mp .mp-zoom :is(.mp-enquadrar, .mp-expandir) { padding: 0; } .mp-zoom-texto { display: none; } }
 
 /* legenda: o mesmo desenho dos nós, com texto */
 .mp-legenda { display: flex; flex-wrap: wrap; gap: var(--espaco-minimo) var(--espaco-amplo); margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--sepia); }
@@ -63,7 +67,6 @@
 .mp-legenda li[data-estado="disponivel"] .mp-legenda-marca { background: var(--mp-ouro); }
 .mp-legenda li[data-estado="concluido"] .mp-legenda-marca { box-shadow: inset 0 0 0 2px var(--mp-papel), inset 0 0 0 4px var(--mp-carmim); }
 .mp-legenda li[data-estado="bloqueado"] .mp-legenda-marca { border-radius: 0; transform: rotate(45deg) scale(0.8); border-style: dashed; border-color: var(--mp-cinza); }
-.mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-carmim); box-shadow: 0 0 0 2px var(--mp-papel), 0 0 0 4px var(--mp-carmim); }
 
 /* painel do ponto escolhido (no celular, folha que sobe de baixo) */
 .mp-painel { position: relative; padding: var(--espaco); border: 1px solid var(--filete); background: var(--papel); }
@@ -105,13 +108,10 @@
 .mp-tela-titulo { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); color: var(--fixo-pergaminho-escuro); }
 .mp-tela-lugar { margin: 0; font: italic var(--fs-sm)/1.3 var(--texto); color: #b9a57f; }
 .mp-tela-cheia .mp-tela-fechar { margin: 0; min-height: var(--toque); padding: 0 var(--espaco-amplo); border: 1px solid var(--fixo-bronze); background: transparent; color: #e3c873; font: 600 var(--fs-sm)/1 var(--texto); }
-.mp-tela-corpo { position: relative; overflow: auto; padding: var(--espaco-grupo); container-type: inline-size; }
+.mp-tela-corpo { display: block; position: relative; overflow: auto; padding: var(--espaco-grupo); container-type: inline-size; }
 .mp-tela-corpo .mp-painel { background: var(--fixo-papel); color: var(--fixo-tinta); }
 .mp-tela-corpo .mp-dica, .mp-tela-corpo .mp-lugar, .mp-tela-corpo .mp-obj-estado { color: var(--fixo-sepia); } /* painel claro também no tema escuro */
 .mp-tela-corpo .mp-legenda { color: #b9a57f; }
-@media (max-width: 40rem) {
-  .mp-tela-corpo .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) { background: var(--fixo-papel); }
-}
 
 /* Botão "Abrir mapa" (miniatura da saga) e bússola da missão. */
 .mp-abrir { margin: var(--espaco-compacto) 0 0; }
@@ -184,7 +184,6 @@
 .mp-quadro, .mp-svg, .mp-svg text, .mp-zoom { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .mp-svg:focus { outline: none; }
 .mp-quadro:has(.mp-svg:focus-visible) { outline: 3px solid var(--mp-ouro-vivo); outline-offset: 3px; }
-.mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: color-mix(in srgb, var(--mp-ouro-vivo) 16%, transparent); stroke: var(--mp-ouro-vivo); stroke-width: 3; }
 
 /* 4 — descrição do estado geral: só para leitor de tela (aria-describedby da carta). */
 .mp-resumo { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -204,7 +203,7 @@
 
 /* 1e — plaqueta de pergaminho atrás dos nomes (≥ 13 px na tela; tinta sobre papel ≥ 4,5:1). */
 .mp-plaqueta { fill: color-mix(in srgb, var(--fixo-linho) 86%, transparent); stroke: color-mix(in srgb, var(--mp-tinta) 35%, transparent); stroke-width: 1; pointer-events: none; }
-.mp-rotulo { stroke-width: 0; }
+/* (o halo de traço dos rótulos saiu: a plaqueta é o fundo deles; cartão 196 tirou a regra morta.) */
 .mp[data-zoom="longe"]:not([data-largo="true"]) .mp-no[data-importante="false"]:not([aria-pressed="true"]):not(:focus-visible) .mp-plaqueta { display: none; }
 
 /* 1d — terra incógnita numerada dentro do losango. */
@@ -237,18 +236,10 @@
    inteira cabe, sem faixa morta e sem zoom além do necessário. Legenda e painel vêm embaixo, no fluxo (antes uma
    grade 1fr/auto encolhia a 1ª linha e a faixa do zoom vazava por cima do conteúdo de baixo); o corpo rola se
    precisar. O painel fica ao lado (tela larga) ou sobe de baixo (celular). */
-.mp-tela-corpo { display: block; flex: 1 1 auto; min-height: 0; }
 /* Reserva: topo do diálogo e legenda à vista sem rolar (a faixa do "Ver como lista" saiu em 21/12 — a reserva
    encolheu os ~3rem que ela ocupava e o mapa cresceu esse tanto). */
 .mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 9.5rem) * var(--mp-razao, 1.4286))); justify-self: center; background: var(--fixo-noite); }
-.mp-tela-corpo .mp-svg { width: 100%; height: auto; }
 @container (min-width: 46rem) { .mp-tela-corpo .mp-arranjo { grid-template-columns: minmax(0, 1fr) 18rem; } }
-@media (max-width: 40rem) {
-  /* Em cima, a folga do × fixo no canto (ux.css), para ele não cobrir a carta. */
-  .mp-tela-corpo { padding: calc(3.5rem + env(safe-area-inset-top)) var(--espaco-compacto) var(--espaco-compacto); }
-  .mp-tela-corpo .mp-quadro { width: min(100%, calc((100dvh - 12rem) * var(--mp-razao, 1.4286))); }
-  .mp-tela-corpo .mp-legenda { font-size: var(--fs-xs); gap: var(--espaco-minimo) var(--espaco); }
-}
 /* Abertura: o diálogo surge e a carta assenta (a mesma linguagem do pós-partida), já enquadrada; parada com
    movimento reduzido (do sistema ou pedido por quem abriu). */
 @keyframes mp-abre { from { opacity: 0; } }
@@ -272,54 +263,37 @@
    Cartão 196 (Varredura Visual, 26/12): a folha do mapa.
    ===================================================================== */
 
-/* Controles: uma régua só, no papel da carta e na tinta dela (o mesmo vocabulário do × de fechar: papel, filete,
-   traço de tinta), em vez de três quadrados cinza soltos. Os botões não têm borda (Regra 10): a borda é da régua. */
-.mp .mp-zoom { gap: 0; overflow: hidden; border: 1px solid var(--fixo-filete); border-radius: var(--raio); background-color: var(--fixo-linho);
-  box-shadow: 0 0.2rem 0.6rem color-mix(in srgb, var(--fixo-breu) 30%, transparent); }
-.mp .mp-zoom .mp-zoom-botao { border-radius: 0; background-color: transparent; box-shadow: none; color: var(--mp-tinta); }
-.mp .mp-zoom .mp-zoom-botao + .mp-zoom-botao { border-left: 1px solid color-mix(in srgb, var(--fixo-filete) 55%, transparent); }
-.mp .mp-zoom .mp-zoom-botao:hover { background-color: color-mix(in srgb, var(--mp-tinta) 7%, transparent); color: var(--mp-carmim); }
-.mp .mp-zoom .mp-zoom-botao:focus-visible { outline-offset: -3px; }
-.mp-zoom-icone { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Anel de escolha do tamanho do marco: a área de toque (mp-alvo) fica invisível também no foco e na escolha. */
-.mp-escolha { display: none; fill: none; stroke: var(--mp-ouro-vivo); stroke-width: 2.5; pointer-events: none; }
-.mp-no:focus-visible .mp-escolha, .mp-no[aria-pressed="true"] .mp-escolha { display: inline; }
-.mp .mp-no:is(:focus-visible, [aria-pressed="true"]) .mp-alvo { fill: transparent; stroke: none; }
-
-/* A bruma da névoa com a sua legenda de carta antiga (não é o nome do lugar). */
-.mp-nevoa-nome { fill: var(--fixo-sepia); font: italic 400 15px var(--titulo-italico); letter-spacing: 0.06em; paint-order: stroke;
-  stroke: color-mix(in srgb, var(--fixo-papel) 92%, transparent); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
-.mp .mp-no .mp-nevoa-nome[data-oculto="true"] { display: none; }
+/* A bruma da névoa com a sua legenda de carta antiga ("terra incógnita", não o nome do lugar): é um letreiro da
+   carta (o estilo "subtitulo", em itálico sépia), um pouco maior; some quando a régua de colisão não lhe dá lugar. */
+.mp-no .mp-letreiro { font-size: 15px; }
+.mp .mp-no .mp-letreiro[data-oculto="true"] { display: none; }
 
 /* Folha do mapa no celular e no tablet em pé: título EM CIMA, colado à carta (o × fixo do canto mora na mesma
    faixa); o pergaminho ocupa toda a altura que sobra (a carta inteira continua à vista, centrada: o papel segue
    além da moldura dela, em vez de faixa preta); legenda logo embaixo, inteira; o cartão do ponto entra no fluxo,
    embaixo da legenda (a carta encolhe e se enquadra de novo), em vez de cobrir a legenda.
-   Os seletores repetem a classe (.mp-tela-cheia.mp-tela-cheia, .mp-tela-corpo.mp-tela-corpo) para vencer as regras
-   antigas do ux.css (título embaixo, ux.css:322-330 e :1701-1704), que saem na faxina dele (pendência nomeada). */
+   O ux.css vem depois desta folha: onde ele disputa a mesma propriedade (título embaixo, ux.css:322-330 e
+   :1701-1704; legenda, :1436), o seletor daqui repete a classe para vencer — essas regras antigas saem na faxina
+   do ux.css (pendência nomeada). O resto só disputa com as regras de cima desta folha e vence por vir depois. */
 @media (max-width: 40rem), (orientation: portrait) and (max-width: 64rem) {
-  dialog.mp-tela-cheia.mp-tela-cheia[open] { display: flex; flex-direction: column; }
+  dialog.mp-tela-cheia.mp-tela-cheia[open], .mp-tela-corpo, .mp-tela-corpo :is(.mp-arranjo, .mp-esquerda) {
+    display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--espaco-grupo); }
+  dialog.mp-tela-cheia.mp-tela-cheia[open] { gap: 0; }
   dialog.mp-tela-cheia.mp-tela-cheia .mp-tela-topo { flex: none; min-height: calc(var(--toque) + var(--espaco-amplo)); border-bottom: 0;
     padding: max(var(--espaco-grupo), env(safe-area-inset-top)) calc(var(--toque) + var(--espaco-amplo)) var(--espaco-grupo) var(--espaco-amplo); }
-  dialog.mp-tela-cheia .mp-tela-corpo.mp-tela-corpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-    padding: 0 var(--espaco-compacto) calc(var(--espaco-compacto) + env(safe-area-inset-bottom)); }
-  dialog.mp-tela-cheia .mp-tela-corpo .mp-arranjo { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--espaco-grupo); }
-  dialog.mp-tela-cheia .mp-tela-corpo .mp-esquerda { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--espaco-grupo); }
-  dialog.mp-tela-cheia .mp-tela-corpo .mp-quadro.mp-quadro { flex: 1 1 0; min-height: 13rem; width: 100%;
-    background: radial-gradient(ellipse at 50% 50%, var(--fixo-pergaminho), var(--fixo-areia)); }
-  dialog.mp-tela-cheia .mp-tela-corpo .mp-svg.mp-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mp-tela-corpo { overflow: hidden; padding: 0 var(--espaco-compacto) calc(var(--espaco-compacto) + env(safe-area-inset-bottom)); }
+  .mp-tela-corpo .mp-quadro { flex: 1 1 0; min-height: 13rem; width: 100%; background: radial-gradient(var(--fixo-pergaminho), var(--fixo-areia)); }
+  [data-theme="dark"] .mp-tela-corpo .mp-quadro { background: radial-gradient(var(--fixo-canela), var(--fixo-terra)); }
+  .mp-tela-corpo .mp-svg { position: absolute; inset: 0; height: 100%; }
   /* Legenda inteira numa grade de 2 colunas iguais no estreito (nada de item órfão na 2ª linha), 4 em linha no largo. */
   dialog.mp-tela-cheia .mp-legenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-minimo) var(--espaco);
-    padding: 0 var(--espaco-compacto); }
-  dialog.mp-tela-cheia .mp-legenda li { white-space: nowrap; }
+    padding: 0 var(--espaco-compacto); font-size: var(--fs-xs); white-space: nowrap; }
   dialog.mp-tela-cheia .mp-tela-corpo.mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) {
-    position: relative; inset: auto; z-index: auto; flex: none; max-height: 40dvh; overflow-y: auto; box-shadow: none;
-    padding: var(--espaco) var(--espaco-amplo); border: 1px solid color-mix(in srgb, var(--carmim) 45%, var(--filete)); border-top: 3px double var(--mp-ouro);
-  }
-  dialog.mp-tela-cheia .mp-painel[data-vazio="true"] { flex: none; padding: var(--espaco-grupo) var(--espaco); }
+    position: relative; inset: auto; max-height: 40dvh; overflow-y: auto; box-shadow: none;
+    padding: var(--espaco) var(--espaco-amplo); border: 1px solid color-mix(in srgb, var(--carmim) 45%, var(--filete)); border-top: 3px double var(--mp-ouro); }
+  .mp-tela-corpo .mp-painel { flex: none; }
+  .mp-tela-corpo .mp-painel[data-vazio="true"] { padding: var(--espaco-grupo) var(--espaco); }
 }
 @container (min-width: 26rem) {
   dialog.mp-tela-cheia .mp-legenda { display: flex; flex-wrap: nowrap; justify-content: space-between; }
 }
-[data-theme="dark"] dialog.mp-tela-cheia .mp-tela-corpo .mp-quadro.mp-quadro { background: radial-gradient(ellipse at 50% 50%, var(--fixo-canela), var(--fixo-terra)); }
