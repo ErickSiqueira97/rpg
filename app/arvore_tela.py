@@ -67,7 +67,7 @@ SOBRE_AS_VIAS: dict[str, dict] = {
                "regra": "Necrótico e psíquico; selos de maldição e exorcismo.", "custo": "1 natural numa técnica: 1d6 psíquico em si."},
     "fe": {"sabor": "Bênção e luz", "atributo": "Percepção", "regra": "Radiante, cura e proteção.",
            "custo": "Votos: quebrá-los suspende Canalizar."},
-    "engenho": {"sabor": "Tecnologia e gadgets", "atributo": "Intelecto", "regra": "Cargas por descanso curto; armas de fogo do SRD.",
+    "engenho": {"sabor": "Tecnologia e gadgets", "atributo": "Intelecto", "regra": "Cargas por descanso curto; armas de fogo.",
                 "custo": "1 natural trava o engenho."},
     "sangue": {"sabor": "Fúria, licantropia, vampirismo", "atributo": "Vigor", "regra": "Cura ao ferir, formas bestiais.",
                "custo": "Perda de controle em PV baixo."},

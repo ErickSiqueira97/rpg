@@ -22,3 +22,11 @@ def test_armas_e_armaduras_comuns_tem_frase_de_jogo():
     assert ITEMS["acolchoada"]["descricao"] == "Armadura leve: protege sem prender os movimentos."
     assert ITEMS["placas"]["descricao"] == "Armadura pesada: a proteção vem toda dela, não da agilidade."
     assert ITEMS["anel_resistencia_fogo"]["descricao"] == "Anel encantado que protege do fogo."
+
+
+def test_via_engenho_na_arvore_fala_de_armas_de_fogo_sem_srd():
+    # Resíduo da mesma varredura (mesa, 26/12): o painel da Via Engenho na Árvore dizia "armas de fogo do SRD.".
+    from app.arvore_tela import SOBRE_AS_VIAS
+
+    assert SOBRE_AS_VIAS["engenho"]["regra"] == "Cargas por descanso curto; armas de fogo."
+    assert not [via for via, texto in SOBRE_AS_VIAS.items() if "SRD" in str(texto)]

@@ -23,3 +23,20 @@ do SRD 5.2." ou "Armadura leve do SRD 5.2.": texto cru de sistema. O crédito do
 O mapa citava só armas e armaduras; os 6 acessórios encantados tinham o mesmo resíduo e entraram juntos.
 Fora da Loja e fora do escopo: a regra da Via Engenho na Árvore (`app/arvore_tela.py:70`) diz "armas de fogo do
 SRD" (fica registrada para a frente da Árvore).
+
+## Correção do CI vermelho e resíduo da Via Engenho (26/12, Conta 3)
+
+O head 77c7a6c9 fechou com 2 falhas no CI: "testes de tela (duelo)" e o "portão do CI", que só cai como consequência.
+A base dele (896c1a2a) passava nos mesmos checks, mas o diff da F3 não toca duelo nem tela: só texto de descrição no
+catálogo. Sem acesso aos logs do job (precisam de login), o primeiro passo foi tirar a branch da base velha.
+
+- [x] Rebase sobre a main 50535759: `app/items.py`, `app/engine/itens_srd_armas.py` e o teste entraram sem conflito;
+  conflito só em `docs/mapa-do-que-falta.md` (união com a F1 #623; a linha da F3 cita o PR #624).
+- [x] Resíduo somado a pedido da mesa: a regra da Via Engenho passa de "armas de fogo do SRD." para "armas de fogo."
+  em `app/arvore_tela.py` **e** em `docs/catalogo.md`. A tabela "Vias de Energia" do catálogo é a fonte que
+  `tests/test_arvore_tela.py` exige igual, letra por letra; mudar só o `.py` deixaria esse teste vermelho.
+- [x] Trava nova em `tests/test_descricao_item_sem_srd.py`: nenhuma Via do painel da Árvore cita "SRD".
+- [x] Python que lê catálogo, itens e Árvore (151 arquivos) 3703 passed + 27 skipped; JS 473/473; `ruff check` limpo;
+  catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12; resultado na op merge-624 da fila (se o duelo cair de novo,
+  reproduzir local).
