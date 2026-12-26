@@ -1,6 +1,7 @@
 # Fase: cartão 270 — rolagem sempre em tela cheia com o botão de lançar
 
-Dona: Sasa. Branch `caju/cartao270-rolagem-tela-cheia`, base `main` (`af7f9c70`, #611).
+Dona: Sasa. Branch `caju/cartao270-rolagem-tela-cheia`, base `main` (começou em `af7f9c70`/#611; rebaseada sem conflito
+sobre `b81485a4`/#615, gates rápidos refeitos: JS 471/471, ruff, catraca, 120 pytest focados, peso 245.343 B).
 Brief: `~/workspace/orquestracao-claude/brief-rolagem-tela-cheia.md`.
 
 ## Defeito (Erick jogando, 26/12 ~11:55)
