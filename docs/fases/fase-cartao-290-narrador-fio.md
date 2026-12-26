@@ -23,12 +23,36 @@ rascunho que já estava na tela e mandou outro provedor escrever a cena do zero.
 ## Passos
 
 - [x] Passo 0 — diagnóstico com reprodução (gateway de verdade, provedor simulado) e este documento.
-- [ ] Passo 1 — testes que reproduzem A e B (falham na main): `tests/test_cartao290_narrador_fio.py`.
-- [ ] Passo 2 — correção no gateway: prosa utilizável cortada por `</narrativa>` fechada, limite de tokens ou
-  prazo não é descartada (sem reset, sem nova tentativa); `TimeoutError` ao vivo depois do 1º texto vira
-  `finish=prazo`; `parse_narration` termina a `<narrativa>` aberta na última frase completa.
-- [ ] Passo 3 — gates: testes focados + vizinhança, `ruff check`, `python scripts/catraca.py`.
-- [ ] Passo 4 — mapa do que falta, resumo, op push+pr na fila de publicação.
+- [x] Passo 1 — testes que reproduzem A e B: `tests/test_cartao290_narrador_fio.py` (5 testes: A no gateway,
+  prosa cortada no limite de tokens, B no gateway, `parse_narration` da `<narrativa>` aberta e o turno inteiro pela
+  rota SSE sem `troca` de rascunho). **Prova sem a correção** (`app/` da main): 5 falham — A com `resets 4 == 0`,
+  B com "O narrador se perdeu", o SSE com `troca {rascunho: true}`. Com a correção: 5 passam.
+- [x] Passo 2 — correção no gateway:
+  - `app/llm_respostas.py::_corte_que_fica`: a prosa utilizável cortada fica (sem reset nem nova tentativa) quando
+    a `<narrativa>` já fechou (ou o `<estado>` começou depois dela), quando o corte foi o limite de tokens ou quando
+    o prazo do turno acabou. Stream que morreu no meio por outro motivo ainda tenta inteiro sem streaming (o
+    `test_stream_cortado_tenta_inteiro_sem_streaming` segue valendo, sem mudança).
+  - `app/llm_gateway.py`: `_fica_com_o_corte` (com log `narrador ao vivo fica com a narração cortada motivo=...`
+    para medir em produção) no `tentar`; o laço depois do 1º texto saiu para `_resto_do_stream`, onde o
+    `TimeoutError` ao vivo vira `Piece(finish_reason="prazo")` — o que o comentário do código já prometia.
+  - `app/story.py::parse_narration`: `<narrativa>` aberta, sem `</narrativa>` nem `<estado>`, termina na última
+    frase completa (`_ate_a_ultima_frase`).
+  - Reprodução do diagnóstico (`/tmp/c290/repro.py`) depois: A `resets=0 chamadas=1`; B `resets=0`, sem erro.
+- [x] Passo 3 — gates (26/12, worktree `rpg-290-narrador`):
+  - pytest dos 34 arquivos que leem narração (`parse_narration`, `<narrativa>`, `finish_reason`): **999 passaram**;
+    vizinhos do narrador/gateway (17 arquivos): 210 passaram.
+  - `ruff check` nos arquivos tocados: ok. `python scripts/catraca.py`: exit 0, "3 item(ns) melhoraram" (o
+    `_stream_attempt` desceu ao extrair `_resto_do_stream`); o `--gravar` não foi rodado (arquivo compartilhado
+    entre as frentes — a mesa decide).
+  - Sem tela nesta parte (só servidor): as 3 réguas não se aplicam.
+- [x] Passo 4 — `docs/mapa-do-que-falta.md` (parte 1 `[x]`, parte 2 `[ ]`), op push+pr na fila de publicação.
+
+## Divergência do plano
+
+- Nenhuma no código. O estado visível de recuperação (item 3 da frente) ficou para a parte 2, porque mexe em
+  `static/app.js`/`app/narrator.py`, os arquivos do Passo 2 do cartão 158 (não publicado). Ver abaixo.
+- O texto "perdeu o fio e recomeça" ainda existe para o recomeço que sobra (falha real no meio do stream, prosa
+  contaminada por raciocínio). Depois desta parte ele deve ficar raro; o log novo mede quanto.
 
 ## Fora deste PR (registrado)
 
