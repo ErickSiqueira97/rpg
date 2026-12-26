@@ -108,8 +108,9 @@ def test_visuais_sem_saldo_tem_botao_desligado_com_o_quanto_falta():
 
 def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_mais_filtros():
     loja = _ler("loja.js")
-    # Auditoria de UX (A11): o plural vem de rotuloRunas ("Faltam 1 Runa", "Comprar por 2 Runas").
-    assert '"Comprar por " + rotuloRunas(oferta.preco)' in loja and 'falta > 0 ? "Faltam " + rotuloRunas(falta) :' in loja
+    # Auditoria de UX (A11) + cartão 200 (R1): plural e concordância de verdade ("Falta 1 Runa", "Faltam 2 Runas",
+    # "Comprar por 2 Runas"); comportamento com 0, 1 e 2 em tests/js/loja-textos.test.mjs.
+    assert '"Comprar por " + rotuloRunas(oferta.preco)' in loja and "falta > 0 ? maiuscula(faltamRunas(falta)) :" in loja
     assert "comprar.disabled = jaTem || falta > 0;" in loja
     assert '"loja-saldo-ao-lado"' in loja
     assert '"details", "loja-mais-filtros"' in loja and "extras.append(ordem, conjunto, rotulo)" in loja
