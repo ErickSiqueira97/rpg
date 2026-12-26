@@ -1,0 +1,70 @@
+OK    semente: conta nova
+OK    semente: herói criado
+OK    semente: o Farol abre
+OK    semente: a Prova da Guilda abre
+OK    semente: turno: abertura
+OK    semente: turno: Cumprimento Quitéria e olho o quadro de contratos.
+OK    semente: turno: Faço a tentativa com cuidado.
+OK    semente: turno: Ataco o boneco com a minha arma.
+OK    semente: o servidor diz a defesa do alvo (Boneco de Aferição, ca 11)
+INFO  360x640 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"8/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação · usada","Bônus · livre","Reação · livre"],"caixaTexto":"Ação · usada Bônus · livre Reação · livre","ordemAlto":44,"linhaRodadaAlto":20,"ordemNaLinhaDaRodada":true,"faixaAlto":65,"caixaAlto":49}
+OK    360x640 faixa "Alvo" à vista com a barra
+OK    360x640 faixa com o nome do alvo (Boneco de Aferição)
+OK    360x640 faixa com o PV (8/8 PV)
+OK    360x640 faixa com a defesa do servidor (Def 11; ca=11)
+OK    360x640 o alvo não se repete na caixa "Em combate"
+OK    360x640 sem estado em palavra ("Muito ferido") na tela de combate
+OK    360x640 sem o título repetido "Em combate" (a faixa já diz)
+OK    360x640 caixa de combate só com os marcadores: Ação · usada Bônus · livre Reação · livre
+OK    360x640 caixinhas com o estado em palavra (Ação · usada / Bônus · livre / Reação · livre)
+OK    360x640 "Ordem" compacto na linha da rodada (linha com 20 px; toque de 44 px)
+OK    360x640 dica de acao abre sem somar altura (caixa 49→49 px): Sua ação principal da rodada: atacar, técnica, teste ou fugir. Usada em ataque; volta na próxima rodada.
+OK    360x640 tocar em acao não rola a coluna (chip em 243→243 px)
+INFO  360x640 dica acao {"aberta":true,"texto":"Sua ação principal da rodada: atacar, técnica, teste ou fugir. Usada em ataque; volta na próxima rodada.","larg":286,"x":29,"y":243,"foco":true,"alto":49,"vw":360,"yAntes":243}
+OK    360x640 dica de bonus abre sem somar altura (caixa 49→49 px): Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego). Livre nesta rodada.
+OK    360x640 tocar em bonus não rola a coluna (chip em 243→243 px)
+INFO  360x640 dica bonus {"aberta":true,"texto":"Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego). Livre nesta rodada.","larg":286,"x":116,"y":243,"foco":true,"alto":49,"vw":360,"yAntes":243}
+OK    360x640 dica de reacao abre sem somar altura (caixa 49→49 px): Dispara sozinha no turno do inimigo, uma por rodada. Livre nesta rodada.
+OK    360x640 tocar em reacao não rola a coluna (chip em 243→243 px)
+INFO  360x640 dica reacao {"aberta":true,"texto":"Dispara sozinha no turno do inimigo, uma por rodada. Livre nesta rodada.","larg":286,"x":204,"y":243,"foco":true,"alto":49,"vw":360,"yAntes":243}
+INFO  412x892 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"8/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação · usada","Bônus · livre","Reação · livre"],"caixaTexto":"Ação · usada Bônus · livre Reação · livre","ordemAlto":44,"linhaRodadaAlto":20,"ordemNaLinhaDaRodada":true,"faixaAlto":65,"caixaAlto":49}
+OK    412x892 faixa "Alvo" à vista com a barra
+OK    412x892 faixa com o nome do alvo (Boneco de Aferição)
+OK    412x892 faixa com o PV (8/8 PV)
+OK    412x892 faixa com a defesa do servidor (Def 11; ca=11)
+OK    412x892 o alvo não se repete na caixa "Em combate"
+OK    412x892 sem estado em palavra ("Muito ferido") na tela de combate
+OK    412x892 sem o título repetido "Em combate" (a faixa já diz)
+OK    412x892 caixa de combate só com os marcadores: Ação · usada Bônus · livre Reação · livre
+OK    412x892 caixinhas com o estado em palavra (Ação · usada / Bônus · livre / Reação · livre)
+OK    412x892 "Ordem" compacto na linha da rodada (linha com 20 px; toque de 44 px)
+OK    412x892 dica de acao abre sem somar altura (caixa 49→49 px): Sua ação principal da rodada: atacar, técnica, teste ou fugir. Usada em ataque; volta na próxima rodada.
+OK    412x892 tocar em acao não rola a coluna (chip em 275→275 px)
+INFO  412x892 dica acao {"aberta":true,"texto":"Sua ação principal da rodada: atacar, técnica, teste ou fugir. Usada em ataque; volta na próxima rodada.","larg":338,"x":29,"y":275,"foco":true,"alto":49,"vw":412,"yAntes":275}
+OK    412x892 dica de bonus abre sem somar altura (caixa 49→49 px): Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego). Livre nesta rodada.
+OK    412x892 tocar em bonus não rola a coluna (chip em 275→275 px)
+INFO  412x892 dica bonus {"aberta":true,"texto":"Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego). Livre nesta rodada.","larg":338,"x":116,"y":275,"foco":true,"alto":49,"vw":412,"yAntes":275}
+OK    412x892 dica de reacao abre sem somar altura (caixa 49→49 px): Dispara sozinha no turno do inimigo, uma por rodada. Livre nesta rodada.
+OK    412x892 tocar em reacao não rola a coluna (chip em 275→275 px)
+INFO  412x892 dica reacao {"aberta":true,"texto":"Dispara sozinha no turno do inimigo, uma por rodada. Livre nesta rodada.","larg":338,"x":204,"y":275,"foco":true,"alto":49,"vw":412,"yAntes":275}
+INFO  1366x768 {"faixaVisivel":true,"alvoNome":"Boneco de Aferição","alvoNum":"8/8 PV","alvoDefesa":"Def 11","barra":true,"caServidor":11,"nomeServidor":"Boneco de Aferição","cartoesAlvoVisiveis":0,"tituloVisivel":false,"estadoEmPalavra":false,"nomeNaCaixa":false,"marcadores":["Ação · usada","Bônus · livre","Reação · livre"],"caixaTexto":"Ação · usada Bônus · livre Reação · livre","ordemAlto":44,"linhaRodadaAlto":20,"ordemNaLinhaDaRodada":true,"faixaAlto":41,"caixaAlto":33}
+OK    1366x768 faixa "Alvo" à vista com a barra
+OK    1366x768 faixa com o nome do alvo (Boneco de Aferição)
+OK    1366x768 faixa com o PV (8/8 PV)
+OK    1366x768 faixa com a defesa do servidor (Def 11; ca=11)
+OK    1366x768 o alvo não se repete na caixa "Em combate"
+OK    1366x768 sem estado em palavra ("Muito ferido") na tela de combate
+OK    1366x768 sem o título repetido "Em combate" (a faixa já diz)
+OK    1366x768 caixa de combate só com os marcadores: Ação · usada Bônus · livre Reação · livre
+OK    1366x768 caixinhas com o estado em palavra (Ação · usada / Bônus · livre / Reação · livre)
+OK    1366x768 "Ordem" compacto na linha da rodada (linha com 20 px; toque de 44 px)
+OK    1366x768 dica de acao abre sem somar altura (caixa 33→33 px): Sua ação principal da rodada: atacar, técnica, teste ou fugir. Usada em ataque; volta na próxima rodada.
+OK    1366x768 tocar em acao não rola a coluna (chip em 192→192 px)
+INFO  1366x768 dica acao {"aberta":true,"texto":"Sua ação principal da rodada: atacar, técnica, teste ou fugir. Usada em ataque; volta na próxima rodada.","larg":240,"x":32.21875,"y":192,"foco":false,"alto":33,"vw":1366,"yAntes":192}
+OK    1366x768 dica de bonus abre sem somar altura (caixa 33→33 px): Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego). Livre nesta rodada.
+OK    1366x768 tocar em bonus não rola a coluna (chip em 192→192 px)
+INFO  1366x768 dica bonus {"aberta":true,"texto":"Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego). Livre nesta rodada.","larg":240,"x":119.21875,"y":192,"foco":false,"alto":33,"vw":1366,"yAntes":192}
+OK    1366x768 dica de reacao abre sem somar altura (caixa 33→33 px): Dispara sozinha no turno do inimigo, uma por rodada. Livre nesta rodada.
+OK    1366x768 tocar em reacao não rola a coluna (chip em 192→192 px)
+INFO  1366x768 dica reacao {"aberta":true,"texto":"Dispara sozinha no turno do inimigo, uma por rodada. Livre nesta rodada.","larg":240,"x":207.21875,"y":192,"foco":false,"alto":33,"vw":1366,"yAntes":192}
+tudo certo

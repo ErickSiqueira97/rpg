@@ -4611,7 +4611,8 @@ if (window.ResizeObserver) {
 // passa a ter a altura da parte visível da tela (--vv-altura) e só mostra a narração e a ação (data-teclado).
 function colunaAteOFim() {
   const coluna = document.querySelector("#jogo .coluna-log");
-  if (!coluna || !jogoEl || jogoEl.hidden) return;
+  // Cartão 212: tocar numa caixinha do turno (foco) abre a dica; a coluna não pula para o fim debaixo do dedo.
+  if (!coluna || !jogoEl || jogoEl.hidden || document.activeElement.dataset.dica) return;
   if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;
 }
 if (window.ResizeObserver) {
@@ -5994,7 +5995,10 @@ function contextoDaCena(mundo, acao, ordemDaMesa) {
   if (inimigos.length) {
     const alvo = inimigos[0];
     const ini = mundo.iniciativa && mundo.iniciativa.ativa && (mundo.iniciativa.ordem || []).length ? mundo.iniciativa : null;
-    const info = { tipo: "combate", alvo: { nome: alvo.nome, vida: alvo.vida, vidaMax: alvo.vidaMax }, ordem: [], atual: 0, rodada: null };
+    // Cartão 212: a faixa é o bloco ÚNICO do alvo (nome, barra, PV e a mesma defesa que o cartão mostrava); o cartão
+    // dele sai da caixa "Em combate" (hud-missao.css). Ataques extras e condições vêm junto para nada se perder.
+    const info = { tipo: "combate", alvo: { nome: alvo.nome, vida: alvo.vida, vidaMax: alvo.vidaMax, ca: alvo.ca,
+      ataques: alvo.ataques, condicoes: (alvo.condicoes || []).map((c) => nomeCondicao(alvo, c)) }, ordem: [], atual: 0, rodada: null };
     if (ordemDaMesa) Object.assign(info, ordemDaMesa);
     else if (ini) {
       info.ordem = ini.ordem.map((item) => ({ nome: item.nome, voce: Boolean(item.heroi), valor: item.valor }));
@@ -6112,7 +6116,9 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
   combate.append(titulo);
   const recursos = recursosDoTurno(mundo);
   if (recursos) combate.append(recursos);
-  // Cartão por inimigo: nome, estado em palavra (não só a barra), vida, CA e condições.
+  // Cartão por inimigo: nome, barra, vida, CA e condições. Cartão 212: sem o estado em palavra ("Muito ferido"), que a
+  // barra e o número já dizem; o cartão do alvo (o 1º vivo, o mesmo da faixa "Alvo") leva data-alvo e some da caixa
+  // enquanto a faixa está à vista (hud-missao.css). Sem a faixa (fim do combate, HUD fora), ele continua aqui.
   const lista = document.createElement("div");
   lista.className = "cena-inimigos";
   inimigos.forEach((inimigo) => {
@@ -6120,20 +6126,17 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     const maxI = Math.max(1, Number(inimigo.vidaMax || vidaI || 1));
     const cartao = document.createElement("article");
     cartao.className = "cena-inimigo";
-    const estadoI = estadoDoInimigo(vidaI, maxI);
-    cartao.dataset.estado = estadoI.id;
+    cartao.dataset.estado = estadoDoInimigo(vidaI, maxI).id;
+    if (inimigo === vivos[0]) cartao.dataset.alvo = "";
     const nome = document.createElement("h3");
     nome.className = "cena-inimigo-nome";
     nome.textContent = inimigo.nome;
-    const selo = document.createElement("span");
-    selo.className = "cena-inimigo-estado";
-    selo.textContent = estadoI.nome;
     const numeros = document.createElement("p");
     numeros.className = "cena-inimigo-numeros";
     // Fase 2, item 14: quem ataca mais de uma vez por rodada diz isso no cartão ("2 ataques").
     numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · defesa " + inimigo.ca : "")
       + (Number(inimigo.ataques) > 1 ? " · " + inimigo.ataques + " ataques" : "");
-    cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
+    cartao.append(nome, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
     // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
     if (inimigos.length === 1 && vidaI > 0 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
       const ultimo = document.createElement("p");
@@ -6151,10 +6154,19 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
   });
   combate.append(lista);
   if (danos.size && window.rpgAnimar) {
-    inimigos.forEach((inimigo, n) => {
+    // Cartão 212: o cartão do alvo fica escondido com a faixa à vista; aí o número sobe da faixa "Alvo". Espera o
+    // quadro seguinte: a faixa é redesenhada depois deste bloco (hudSolo, hudMesa).
+    const cartoes = [...lista.children];
+    const animarDanos = () => inimigos.forEach((inimigo, n) => {
       const dano = danos.get(chaveDoInimigo(inimigo));
-      if (dano) window.rpgAnimar.danoFlutuante(lista.children[n], dano);
+      const cartao = cartoes[n];
+      if (!dano || !cartao) return;
+      const faixa = cartao.dataset.alvo != null && !cartao.getClientRects().length
+        ? document.querySelector("#hud-contexto:not([hidden]) .hud-alvo") : null;
+      window.rpgAnimar.danoFlutuante(faixa || cartao, dano);
     });
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(animarDanos);
+    else animarDanos();
   }
   // Pastor de Sombras: quem luta ao seu lado, numa linha só (static/sombras.js). O log já conta os golpes.
   const linhaSombras = window.rpgSombras ? rpgSombras.linhaSombras(mundo) : "";
@@ -6212,6 +6224,12 @@ function blocoIniciativa(mundo) {
 
 // Fase 1: o que o herói gastou na última rodada (ação, ação bônus, reação), a concentração e a
 // posição (cobertura, luz). Tudo vem do motor (npcs.mundo_publico); a tela só mostra.
+// Cartão 212: estado em palavra e dica no toque/hover (regras de app/engine/turno.py).
+const DICAS_DO_TURNO = {
+  acao: { nome: "Ação", dica: "Sua ação principal da rodada: atacar, técnica, teste ou fugir." },
+  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego)." },
+  reacao: { nome: "Reação", dica: "Dispara sozinha no turno do inimigo, uma por rodada." },
+};
 function recursosDoTurno(mundo) {
   const turno = mundo.turno || null;
   const chips = [];
@@ -6219,10 +6237,10 @@ function recursosDoTurno(mundo) {
     ["acao", "bonus", "reacao"].forEach((id) => {
       const recurso = turno[id];
       if (!recurso) return;
-      const nomeCurto = id === "acao" ? "Ação" : id === "bonus" ? "Bônus" : "Reação";
-      const detalhe = recurso.usada ? "usada" + (recurso.em ? " em " + recurso.em : "") : "livre";
-      chips.push({ classe: "turno-recurso", usada: recurso.usada, texto: nomeCurto + " " + (recurso.usada ? "✓" : "○"),
-        titulo: recurso.nome + ": " + detalhe });
+      const { nome, dica } = DICAS_DO_TURNO[id];
+      const estado = recurso.usada ? "usada" : "livre";
+      const d = dica + (recurso.usada ? " Usada" + (recurso.em ? " em " + recurso.em : "") + "; volta na próxima rodada." : " Livre nesta rodada.");
+      chips.push({ classe: "turno-recurso", usada: recurso.usada, texto: nome + " · " + estado, dica: d, titulo: recurso.nome + ": " + estado + ". " + d });
     });
   }
   if (mundo.concentracao && mundo.concentracao.nome) {
@@ -6249,7 +6267,12 @@ function recursosDoTurno(mundo) {
     item.className = "cena-condicao " + chip.classe;
     if (chip.usada !== undefined) item.dataset.usada = chip.usada ? "true" : "false";
     item.textContent = chip.texto;
-    item.title = chip.titulo;
+    if (chip.dica) { // balão da casa (o da mochila), sem somar altura
+      item.dataset.dica = chip.dica;
+      item.tabIndex = 0;
+    } else {
+      item.title = chip.titulo;
+    }
     item.setAttribute("aria-label", chip.titulo);
     lista.append(item);
   });
