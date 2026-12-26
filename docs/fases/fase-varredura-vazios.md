@@ -7,9 +7,9 @@ Branch empilhada sobre o 188 (que está sobre o 194): mesma cadeia, mesmo teto d
 ## Checkpoint vivo
 
 - [x] 1. Reprodução e causas (abaixo).
-- [ ] 2. Correção.
-- [ ] 3. Testes focados + checadores tocados.
-- [ ] 4. Prints A/B, saldo de peso, relatório e op na fila.
+- [x] 2. Correção (`f274ca4b`).
+- [x] 3. Testes focados + checadores tocados.
+- [x] 4. Prints A/B, saldo de peso, relatório e op na fila.
 
 ## Causas (reproduzidas no servidor falso)
 
@@ -36,4 +36,34 @@ Branch empilhada sobre o 188 (que está sobre o 194): mesma cadeia, mesmo teto d
 
 ## Correção
 
-(preenchido ao fim de cada passo)
+1. **Aba Heróis nunca em branco** (`static/arvore.js`, `montar()`): quando a teia do herói termina de
+   montar e o painel `#tecnicas-hub` não está visível, abre-se a tela do herói
+   (`rpgAbrirTelaHeroi(true)`). A guarda mora no `arvore.js` (sob demanda, 0 B na primeira tela) e não no
+   `arvoreDepoisDaAba` do `app.js`: lá ela arriscava a folha da missão, e a lista é escondida pelo
+   `gravura.css:3339` (aba Técnicas escolhida), que não é deste lote.
+2. **Privacidade na moldura** (`static/privacidade.html`): o endereço do site no texto aponta para `/`.
+   Em produção dá no mesmo lugar; em qualquer outra instância o jogador fica no jogo.
+3. **"Li e aceito" sem hachura** (`static/termo.js`): o clique duplo é barrado por `aria-busy` em vez de
+   `disabled`, então o `:disabled` zebrado do `ux.css` não pega no meio do envio. No erro, a trava sai.
+
+### Para a mesa (arquivos de outros donos)
+
+- `ux.css:1551`/`:1594`: o painel de Avisos (estado vazio certo, "Nada esperando você.") abre na largura
+  da tela, solto do sino. Precisa ancorar no sino com largura de painel.
+- `ux.css` ~:2215 (`:disabled` global zebrado, cartão 204): qualquer botão desligado durante um envio
+  fica hachurado. O Termo já não passa por ali; outros botões ainda passam.
+- O "bloco escuro" acima do Termo é o véu da folha de baixo: comportamento certo, nada a mudar.
+
+## Prova
+
+- Antes (código do 188) × depois, nas 3 réguas (`tmp-varredura-c3/provas/c198-{antes,depois}`): no
+  celular a vista passa de "lista" com fila e hub invisíveis para "heroi" com a teia à vista; no desktop
+  fica igual. Privacidade: o clique fica em `/` (antes: página de erro fora do jogo). Termo durante o envio:
+  `disabled=false`, `aria-busy=true`, sem fundo zebrado. O chip de Runas fica à vista em todos os casos.
+- pytest dos 7 arquivos que citam `arvore.js`/`termo.js`/privacidade + peso: 61 passaram. JS: 397/397.
+- checar-termo-a1 33 OK · checar-herois-tecnicas 108 OK · checar-arvore-centro 19 OK.
+- checar-arvore (26 OK, 1 falha "Usar · grátis" na missão em 360), checar-arvore-responsiva (46 OK, para
+  na dica do primeiro turno tapando o toque) e checar-arvore-sem-via (1–2 falhas oscilantes em "aviso à
+  vista") dão **o mesmo resultado na base do 188, sem esta mudança**: já existiam, não vêm deste cartão.
+  Nenhum deles roda no CI.
+- Peso da primeira tela: 245.739 B (−8 sobre o 188; os três arquivos tocados não pesam).
