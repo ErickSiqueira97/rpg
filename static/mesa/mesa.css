@@ -247,13 +247,7 @@
 /* Coleção da mesa no painel "Aparência" */
 .mesa-colecao-previa .mesa-dados { max-height: 30vh; }
 
-/* Loja: botão na barra do topo e janela com cabeçalho fixo, abas e grade de cartões. */
-.barra-superior .botao-loja {
-  margin: 0; min-height: 2.75rem; padding: 0 var(--espaco-grupo); background: transparent; border: 0; border-bottom: 1px solid transparent;
-  border-radius: 0; color: var(--sepia); font: 600 var(--fs-xs)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; cursor: pointer;
-}
-.barra-superior .botao-loja::before { content: "◆ "; color: var(--sepia); }
-.barra-superior .botao-loja:hover { border-bottom-color: var(--filete); }
+/* Loja: janela com cabeçalho fixo, abas e grade de cartões. */
 dialog.loja { width: min(52rem, calc(100vw - 1rem)); height: min(44rem, calc(100dvh - 1rem)); padding: 0; display: none; flex-direction: column; overflow: hidden; }
 /* O fundo é da própria Loja, declarado pelo id: ela não pega o fundo emprestado do dialog.perfil (gravura.css) —
    quando a regra compartilhada não pinta, a Loja ficava sem fundo, como a janela de detalhes (22/12). */

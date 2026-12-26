@@ -626,22 +626,8 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 #lobby .boas-vindas p strong { font-family: var(--titulo); font-weight: 400; }
 #lobby .boas-vindas .fechar-dialogo { position: static; flex: none; width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0; }
 
-/* Home: cartão grande de "Continuar" (herói, missão, progresso). */
-#lobby .pendencias .pendencia-continuar {
-  display: flex; align-items: center; gap: var(--espaco-amplo); padding: var(--espaco-amplo) var(--espaco-amplo);
-  border: 1px solid var(--filete); border-left: 3px solid var(--carmim);
-}
-#lobby .pendencias .pendencia-continuar p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#lobby .pendencia-continuar .continuar-barra { max-width: 18rem; }
-#lobby .pendencia-continuar .continuar-barra > span { display: block; height: 100%; background: var(--ouro); }
-#lobby .pendencias .pendencia-continuar .botao-selo { flex: none; min-height: var(--toque-fino); padding: 0 var(--espaco-largo); font-size: var(--fs-lg); }
-@media (max-width: 40rem) {
-  #lobby .pendencias .pendencia-continuar { padding: var(--espaco-grupo) var(--espaco); gap: var(--espaco-grupo); }
-  #lobby .pendencias .pendencia-continuar .botao-selo { padding: 0 var(--espaco-amplo); font-size: var(--fs-md); }
-}
-/* Não repetir o "Continuar" onde a própria tela já lista as aventuras/mesas. */
-#lobby:has(#tela-aventuras:not([hidden])) .pendencia-continuar { display: none; }
-#lobby .pendencias:not(:has(.pendencia:not(.pendencia-continuar))):has(~ #tela-aventuras:not([hidden])) { display: none; }
+/* Não repetir as pendências onde a própria tela já lista as aventuras/mesas. */
+#lobby .pendencias:not(:has(.pendencia)):has(~ #tela-aventuras:not([hidden])) { display: none; }
 #lobby:has(#tela-aventuras:not([hidden]) #aventuras-vista-andamento[aria-selected="true"]) #campanha-rolando { display: none; }
 
 /* Cartão do herói: XP em barra cheia, como a vida. */
@@ -1173,14 +1159,13 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
 /* Barra de cima: Feedback, Loja e Aparência com o mesmo losango, a mesma altura e vãos iguais,
    encostados na margem direita (nada cortado na borda). */
 body:has(#lobby:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0 var(--espaco); }
-body:has(#lobby:not([hidden])) > .barra-superior > :is(.botao-loja, .aparencia) { margin: 0; }
+body:has(#lobby:not([hidden])) > .barra-superior > .aparencia { margin: 0; }
 body > .barra-superior .botao-loja,
 body > .barra-superior .aparencia > summary {
   display: inline-flex; align-items: center; gap: var(--espaco-compacto); min-height: var(--botao-altura); margin: 0; padding: 0 var(--espaco-minimo);
   border: 0; background: transparent; color: var(--tinta-suave); white-space: nowrap;
   font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.02em; text-transform: none;
 }
-body > .barra-superior .botao-loja[hidden] { display: none; }
 body > .barra-superior .botao-loja::before,
 body > .barra-superior .aparencia > summary::before {
   content: ""; flex: none; display: block; width: 0.6rem; height: 0.6rem; margin: 0; font-size: var(--fs-md);
@@ -1562,9 +1547,6 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 .avisos-lista .pendencia p { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-base); }
 .avisos-lista .pendencia button { flex: none; }
 #avisos-vazio { margin: 0; }
-/* Card de retomada: a arte da missão atrás do texto, com um véu de papel para ler. */
-#lobby .pendencia-continuar[data-arte] { position: relative; overflow: hidden; isolation: isolate; }
-#personagens .ficha-jogar[hidden] { display: none; }
 /* Tela de jogo (UX5-02, R7): no celular, Mapa, Missão, Mochila e Diário já abrem a folha no painel certo;
    as abas internas repetiam os mesmos botões. No desktop, a coluna mantém as abas, com os mesmos nomes. */
 @media (max-width: 59.99rem) {
@@ -1676,7 +1658,6 @@ body > .barra-superior .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
 }
 /* A carta do retrato tem proporção 242/339: aumentada e puxada para cima, o círculo mostra o rosto. */
 .avatar .avatar-rosto > svg { display: block; width: 170%; height: auto; max-width: none; margin: -12% 0 0 -35%; }
-.avatar .avatar-rosto .retrato-legenda { display: none; }
 .avatar-status {
   position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem; box-sizing: border-box; border-radius: 50%;
   border: 2px solid var(--papel); background: var(--fixo-cinza-pedra);

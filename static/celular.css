@@ -6,7 +6,7 @@
 }
 
 /* Nome em cartão não quebra no meio da palavra: a palavra longa demais corta com reticências. */
-:is(#lobby .cartao-aventura h3, .tec-carta-nome, .tec-mao-nome, .tec-topo-nome, .tec-estado, .inv-celula-nome,
+:is(.tec-carta-nome, .tec-mao-nome, .tec-estado, .inv-celula-nome,
   .inv-det-nome, .loja-cartao-nome, .linha-item .item-nome, .rk-liga-carta h3, .rk-opcao-nome,
   #duelo .placar-nome, #lobby .card-personagem h3, #lobby .pendencia p) {
   overflow-wrap: normal; word-break: normal; hyphens: manual; overflow: hidden; text-overflow: ellipsis;

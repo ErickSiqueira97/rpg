@@ -123,7 +123,6 @@
 @media (max-width: 40rem) {
   #jogo:not([hidden]) .mp-bussola:not([hidden]) { display: grid; }
 }
-@media (max-width: 40rem) { .mp-so-largo { display: none; } }
 
 /* Letreiros gravados na carta (vêm do mapa: título da cartela, mar, terra, escala). */
 .mp-letreiro { fill: var(--mp-tinta); pointer-events: none; font-family: var(--titulo-italico); }
