@@ -1,0 +1,22 @@
+# Cartão 200 · F8: detalhe no celular (R14, R18 do mapa da varredura, cartão 272)
+
+**Conta 3** · base `896c1a2a` · branch `caju/cartao200-f8-detalhe-celular` · 26/12/2026
+Arquivos: `static/gravura.css` (folha do detalhe no celular e a comparação igual), `static/inventario.js` (comparação).
+
+## Checkpoint
+
+- [x] Documento da fase.
+- [x] **R14** no celular o botão de compra fica preso no pé da folha do detalhe (`position: sticky`), acima da barra de
+  navegação: 360×640, botão em 547–591 com a barra em 571 (meio escondido) → 514–558, inteiro à vista.
+- [x] **R18** linhas iguais ("Dano d6 → d6") saem da comparação; com tudo igual (e sem ganhos/perdas), uma linha
+  só: "Comparado com Espada curta: nada muda." (caixa de 65 px → linha de 17 px). Vale na Loja e na Mochila (a
+  comparação é a mesma peça do inventário). O texto evita "à sua …" (o gênero muda com o item).
+- [x] Testes: `tests/js/inventario-comparacao.test.mjs` (novo: igual, só o que muda, ganhos impedem o "nada muda").
+  JS 473/473; 380 testes Python (40 arquivos que leem `gravura.css`/`inventario.js` + peso); trava `gravura.css` 1 → 1;
+  `checar-loja-respiro` 83 OK, `checar-loja-nav` 281 OK; primeira tela 245 463 B.
+- [x] Prints antes/depois (detalhe aberto nas 3 réguas): `cartao200-tmp/f8-antes/`, `f8-depois/`.
+
+## Notas
+
+- Com a F4 (comparação da Loja com filete em cima), a linha "nada muda" fica com o filete em cima e sem caixa.
+- A regra do botão preso é escopada em `.loja-runas` no celular: a folha da Mochila não muda.
