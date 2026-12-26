@@ -17,7 +17,8 @@ PV/XP, e o cartão dentro da caixa "Em combate" com o mesmo nome, barra e PV, ma
 3. O cartão do alvo (o 1º inimigo vivo, o mesmo da faixa) ganha `data-alvo` e some da caixa "Em combate" enquanto a
    faixa está à vista; o título "Em combate" também. A caixa fica com Ação/Bônus/Reação. Outros inimigos (luta com
    mais de um) continuam na caixa. Sem a faixa (fim do combate, HUD não carregado) o cartão volta.
-4. "Ordem" vira botão baixo, sem borda, na linha "Você › alvo · Rodada N"; a área de toque segue 44 px pelo `::after`.
+4. "Ordem" vira botão sem borda na linha "Você › alvo · Rodada N". A caixa de toque segue com 44 px (HUD-24 do
+   `checar-hud-missao.mjs`), com margem negativa: a linha da rodada fica com 20 px, sem altura extra.
 5. O dano flutuante do alvo sobe da faixa quando o cartão está escondido.
 6. Estilo morto removido: `.cena-inimigo-estado` (gravura.css). Classes compartilhadas não foram tocadas.
 
@@ -25,6 +26,11 @@ PV/XP, e o cartão dentro da caixa "Em combate" com o mesmo nome, barra e PV, ma
 
 - [x] Código: `static/app.js`, `static/hud-missao.js`, `static/hud-missao.css`, `static/gravura.css`, `static/ux.css`.
 - [x] Teste de guarda: `tests/test_combate_alvo_unico.py`.
-- [ ] Gates: suíte JS, testes de tela, ruff, catraca, peso do front.
-- [ ] Provas nas 3 réguas em `combate-alvo-provas/`.
+- [x] Gates: suíte JS 470/470; 163 testes de tela focados (inclui `test_peso_do_front.py`, 4/4); `ruff check .` limpo;
+  `scripts/catraca.py` verde (2 itens melhoraram, sem `--gravar` para não mexer na linha de base de outras frentes).
+- [x] Checadores no app real (servidor falso, porta 8812, banco próprio): `checar-combate-celular.mjs` 175 OK;
+  `checar-hud-missao.mjs` 229 OK (a 1ª rodada pegou o HUD-24, toque de 17 px no "Ordem"; corrigido na causa).
+- [x] Provas nas 3 réguas em `combate-alvo-provas/` (36 OK): `combate-360x640.png`, `combate-412x892.png`,
+  `combate-1366x768.png`, e `*-caixa.png` no celular com a caixa à vista. A defesa da faixa ("Def 11") bate com o
+  `ca` que o servidor devolve no GET da missão.
 - [ ] Push SSH, fila de publicação e relatório.
