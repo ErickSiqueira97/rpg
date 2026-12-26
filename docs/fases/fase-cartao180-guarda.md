@@ -15,7 +15,7 @@ procura a palavra `"Sombras"` no arquivo).
 ## Checkpoint
 
 - [x] 1. Diagnóstico com evidência na base `b81485a4` (abaixo).
-- [ ] 2. Guarda no CI: `tests/js/bestiario-filtros.test.mjs`.
+- [x] 2. Guarda no CI: `tests/js/bestiario-filtros.test.mjs` — 3/3 verdes na base; contra o `bestiario.js` de antes do #592 (`87acbda8^`) os 3 ficam vermelhos ("nada solto fora do segmentado").
 - [ ] 3. Checador da casa nas 3 réguas: `scripts/ux/checar-bestiario-filtros.mjs`.
 - [ ] 4. Gates.
 - [ ] 5. Op push+pr na fila e resultado em `cartao180-resultado.md`.
