@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from app.engine.acao_comum import ATTACK_WORDS, _active_enemies, _fold
+from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, _active_enemies, _fold
 from app.engine.math import SKILLS
 
 # Mentir, fingir, blefar: só isso é Enganação. Perguntar ou contar a verdade é Persuasão.
@@ -35,7 +35,14 @@ AMEACA = r"\b(ameac\w*|intimid\w*|pression\w*|encost\w*|aponto|exijo|exigir)\b"
 # Examinar, investigar, ler: busca de informação. Nunca vira técnica nem ataque.
 INVESTIGAR = (
     r"\b(examin\w*|investig\w*|analis\w*|vasculh\w*|procur\w*|reviro|revirar|leio|ler|estud\w*|"
-    r"inspecion\w*|confiro|conferir|comparo|comparar|observo|observar)\b"
+    r"inspecion\w*|confiro|conferir|comparo|comparar)\b"
+)
+
+# Observar, olhar em volta, vigiar, escutar: perceber o entorno (Percepção). Cartão 213: "tento observar em volta"
+# na luta com o Boneco virava golpe; observar é ler a cena, não investigar um objeto nem atacar.
+PERCEBER = (
+    r"\b(observ\w*|olh\w* (em volta|ao redor|ao meu redor|a minha volta|ao longe)|vigi\w*|escut\w*|espreit\w*|"
+    r"fico atent\w*|presto atencao)\b"
 )
 
 # Resposta do botão "Sim, atacar": o jogador já confirmou.
@@ -66,11 +73,43 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
         checked = _para_pericia(checked, "persuasao", "pergunta_sem_mentira")
     if not _ofensiva(checked) or cita_tecnica or re.search(VIOLENCIA, folded):
         return checked
+    return acao_declarada(checked, folded) or checked
+
+
+def acao_declarada(intent: dict, folded: str) -> dict | None:
+    """O teste da ação que o texto declara quando ela não é golpe: investigar, perceber o entorno ou conversar.
+
+    None = o texto não declara nenhuma dessas (quem chama decide o resto)."""
     if re.search(INVESTIGAR, folded):
-        return _para_pericia(checked, "investigacao", "investigar_nao_e_tecnica")
+        return _para_pericia(intent, "investigacao", "investigar_nao_e_tecnica")
+    if re.search(PERCEBER, folded):
+        return _para_pericia(intent, "percepcao", "observar_nao_e_ataque")
     if re.search(SOCIAL, folded):
-        return _para_pericia(checked, "intimidacao" if re.search(AMEACA, folded) else "persuasao", "conversa_nao_e_ataque")
-    return checked
+        return _para_pericia(intent, "intimidacao" if re.search(AMEACA, folded) else "persuasao", "conversa_nao_e_ataque")
+    return None
+
+
+def sem_ataque(intent: dict, folded: str) -> dict:
+    """O árbitro (IA) disse ataque e o texto não ataca: vale a ação que o jogador declarou (cartão 213).
+
+    Antes, o ataque recusado virava teste do atributo que a IA escolhera PARA O GOLPE (Força): observar, conversar ou
+    se afastar do Boneco de Aferição rolavam Força, e a chamada única ainda narrava o golpe. Agora: investigar,
+    observar ou conversar viram o teste dessa ação, e se deslocar sem perigo fica sem teste (a zona muda pelo
+    movimento). Fora dessas famílias, vale o de antes: a perícia que a IA deu, ou o atributo (que as regras seguintes
+    ainda ajustam, como a Furtividade de "me escondo")."""
+    from app.engine.testes import ha_perigo
+
+    declarada = acao_declarada(intent, folded)
+    if declarada is not None:
+        return {**declarada, "corrigido": "ataque_sem_pedido"}
+    marca = {"corrigido": "ataque_sem_pedido"}
+    pericia = str(intent.get("pericia") or "")
+    if pericia in SKILLS:
+        return {**intent, **marca, "tipo": "pericia", "intencao": "teste", "atributo": SKILLS[pericia]}
+    if re.search(MOVE_WORDS, folded) and not ha_perigo(folded):
+        return {**intent, **marca, "tipo": "nenhum", "intencao": "nenhum", "atributo": "", "pericia": ""}
+    tipo = "atributo" if intent.get("atributo") else "nenhum"
+    return {**intent, **marca, "tipo": tipo, "intencao": "teste" if tipo != "nenhum" else "nenhum"}
 
 
 def _nomes_do_inimigo(world: dict, enemy: dict) -> list[str]:
