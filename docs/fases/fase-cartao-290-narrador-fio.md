@@ -46,6 +46,18 @@ rascunho que já estava na tela e mandou outro provedor escrever a cena do zero.
     entre as frentes — a mesa decide).
   - Sem tela nesta parte (só servidor): as 3 réguas não se aplicam.
 - [x] Passo 4 — `docs/mapa-do-que-falta.md` (parte 1 `[x]`, parte 2 `[ ]`), op push+pr na fila de publicação.
+- [x] Passo 5 — CI vermelho do #634 no head 802ef4eb (portão, python 3.13, python 3.12 grupo 2), 26/12 noite:
+  - Causa: `app/llm_gateway.py` com 802 linhas; `tests/test_modulos_divididos.py::test_arquivos_ficaram_menores`
+    exige < 800 (as falhas da 3.13 e do grupo 2 são esse teste; o portão só agrega). A catraca passava.
+  - Correção: `_fica_com_o_corte` e `_resto_do_stream` saem para `app/llm_ao_vivo.py` (49 linhas), sem mudar
+    comportamento; o gateway fica com 767. O teste passa a vigiar o módulo novo também (< 800).
+  - O PR estava `dirty` (main 456160f5, pós-#635): rebase sobre a main, conflito só no mapa (união; a linha da
+    parte 1 já cita o PR #634). A branch da parte 2 (`caju/cartao290-parte2-estado`) precisa rebasear em cima.
+  - Verificação local (fora do tmpfs, `-n 4 --dist loadfile`, sobre a main 456160f5): `ruff check .` ok,
+    `python scripts/catraca.py` exit 0. Suíte inteira 3.12: 7083 passaram, 124 puladas, 1 falha; 3.13 (venv com
+    a receita do CI): idem. A falha é `tests/test_carga.py::test_cem_jogadores_simultaneos` (p95 de 35–37 s contra
+    teto de 30 s, por tempo, com 4 workers dividindo a máquina); sozinho, passa na branch (3.12 1/1; 3.13 2 de 3,
+    um por 31 ms) e oscila igual na main pura. Não é desta mudança e o teste não foi mexido.
 
 ## Divergência do plano
 
