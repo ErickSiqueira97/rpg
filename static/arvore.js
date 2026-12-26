@@ -760,7 +760,7 @@ class Teia {
         // A doca dos dons mora no rodapé do palco: a altura útil do enquadramento desconta a faixa dela E o pedaço
         // do anel de selos que fica abaixo do herói (a âncora, embaixo) — sem isso, no 360×640 a doca cobria os
         // selos de baixo do anel (provado na prova visual desta frente: Transmutação atrás da doca).
-        const altUtil = alt - ((this.dados.dons || []).length ? 110 : 0);
+        const altUtil = alt - ((this.dados.dons || []).length ? 128 : 0);
         const cabe = Math.min((w - 2 * MARGEM_PX) / caixa.w, (altUtil - 2 * MARGEM_PX) / caixa.h);
         const k = Math.min(ZOOM_ABERTURA, Math.max(this.zoomMin(), ZOOM_TOQUE, cabe));
         // Com o zoom do toque (44 px) o ramo fundo não cabe inteiro: a âncora é o herói — o centro da caixa desliza
