@@ -27,16 +27,51 @@ A narração apareceu toda de uma vez, sem a revelação frase a frase da Onda 3
 - `static/animar.js` não muda: o mesmo `revelar` serve a mesa em grupo (Onda 4, `grupo.js`), que fica como está.
 - Leis do plano mantidas: texto inteiro no DOM, só `opacity`, toque/tecla pula, movimento reduzido desliga.
 
+## O que mudou
+
+- `static/app.js`: o `token` e a `troca` não chamam mais `rpgAnimar.revelar` (o rascunho entra parado); o `done`
+  continua chamando, e por ser o primeiro `revelar` do lance, o relógio começa nele. Uma chamada em vez de três.
+- `tests/js/narracao-revelar.test.mjs`: o teste "done que chega depois do fim da revelação não anima nada" virou o caso
+  do cartão (o done chega 3 s depois do rascunho e o final se revela inteiro, 0/110/110/220/330 ms). O comportamento
+  antigo do ajudante continua testado como "(mecanismo)", porque a mesa em grupo usa o mesmo `revelar`. O teste dos
+  ganchos do `app.js` agora exige: nada de `revelar` no `token` nem na `troca`, uma chamada só (no `done`).
+- Sem marca nova de `app.js?v=` no `index.html`: o servidor versiona pelo hash do conteúdo, e subir a marca colidiria
+  com a linha que o #270 já mudou.
+
+## Divergência a nomear no PR
+
+O rascunho deixa de se revelar. Ele já aparecia esmaecido, com "· confirmando a cena…"; no `done`, o texto final entra
+frase a frase a partir do zero (o rascunho some e o final surge). É a opção 2 do brief ("quem anima é o texto que o
+jogador lê"). A mesa em grupo (`grupo.js`) e o duelo seguem como estavam (fora do escopo).
+
+## Prova jogada (`~/workspace/orquestracao-claude/cartao273-provas/`, roteiro `jogar-revelar.mjs`)
+
+App real em modo falso, dois servidores próprios (8873 chamada única, 8874 streaming), turno digitado e enviado. Na
+página, o corpo da resposta passa por um repasse que **segura o `done` por 3 s** (o resto chega na hora e na ordem).
+O narrador falso só escreve uma frase; o repasse troca essa frase por 4, igual no token e no done. Cenários: missão
+solo (observar), Prova da Guilda (observar) e combate na Prova (atacar o Boneco, com a mesa esperando o clique). O
+Farol é dado como concluído direto no banco local para abrir a Prova (padrão de `checar-prova-aviso.mjs`). Amostra a
+cada 30 ms as frases do texto final depois que o app desenhou o `done`.
+
+| caso | antes (`antes-final/`) | depois (`depois/`) |
+|---|---|---|
+| solo e Prova, sem dado (12 rodadas: 2 modos × 3 telas × 2) | **0 frases** por revelar: o final entra inteiro | 4 a 8 frases por revelar, até 0,3–1,3 s |
+| com a mesa esperando o clique (6 de combate + 3 de streaming solo, que virou teste) | só a cauda: máx. 2–3, até 0,3–0,8 s | 2 a 10 frases, até 0,4–0,9 s |
+
+Depois: **18/18 com o final se revelando frase a frase, dentro do teto, sem nada oculto no fim**. Uma rodada acusou "1
+trecho sobrando" (combate, 412×892): era o `span.realce` do nome no próprio texto (constante de 1,0 a 5,4 s, nada
+oculto), não sobra da revelação. Corrigi a medida (conta só os trechos sem classe) e refiz o caso: OK.
+
 ## Passos
 
 - [x] 1. Documento da fase
-- [ ] 2. Prova ANTES com atraso real de segundos entre `token` e `done` (3 telas; solo e Prova; chamada única e
-  streaming; combate com a mesa esperando o clique)
-- [ ] 3. Correção em `app.js` + testes (`tests/js/narracao-revelar.test.mjs`)
-- [ ] 4. Prova DEPOIS
+- [x] 2. Prova ANTES com atraso real de segundos entre `token` e `done`
+- [x] 3. Correção em `app.js` + testes
+- [x] 4. Prova DEPOIS
 - [ ] 5. Gates: testes focados + vizinhança, JS, ruff, catraca, peso
 - [ ] 6. Push SSH, op na fila, resultado
 
 ## Checkpoint
 
-Passo 2 em andamento.
+Gates parciais: JS 471/471 (narração 12/12); `ruff check` limpo; catraca sem piora; peso da primeira tela
+245.347 → 245.336 B; trava anti-IA sem CSS para conferir. Falta: pytest dos arquivos que leem `app.js` (rodando).
