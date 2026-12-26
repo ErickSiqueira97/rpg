@@ -111,7 +111,7 @@ _TEXTO_RECARGA = " Recarga: um disparo por vez."
 
 
 def _descricao(arma: dict) -> str:
-    base = "Arma à distância do SRD 5.2." if arma["slot"] == "distancia" else "Arma corpo a corpo do SRD 5.2."
+    base = "Arma para acertar de longe." if arma["slot"] == "distancia" else "Arma para o golpe de perto."
     props = arma["propriedades"]
     return base + (_TEXTO_ALCANCE if "alcance" in props else "") + (_TEXTO_RECARGA if "recarga" in props else "")
 

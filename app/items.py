@@ -525,21 +525,21 @@ _EXTRAS = {
 }
 
 _DESCRICOES_ARMAS = {
-    "arma": "Arma corpo a corpo do SRD 5.2.",
-    "distancia": "Arma à distância do SRD 5.2.",
+    "arma": "Arma para o golpe de perto.",
+    "distancia": "Arma para acertar de longe.",
     "escudo": "Escudo leve: soma à defesa quando equipado.",
 }
 _DESCRICOES_EXTRAS = {
-    "manto_protecao": ("incomum", "Manto encantado do SRD 5.2: protege o corpo e a vontade."),
-    "botas_elficas": ("incomum", "Botas do SRD 5.2 que abafam os passos."),
-    "luvas_ladrao": ("incomum", "Luvas do SRD 5.2 que deixam os dedos leves."),
-    "anel_resistencia_fogo": ("raro", "Anel do SRD 5.2 que protege do fogo."),
+    "manto_protecao": ("incomum", "Manto encantado: protege o corpo e a vontade."),
+    "botas_elficas": ("incomum", "Botas encantadas que abafam os passos."),
+    "luvas_ladrao": ("incomum", "Luvas encantadas que deixam os dedos leves."),
+    "anel_resistencia_fogo": ("raro", "Anel encantado que protege do fogo."),
     "anel_cinza_negra": ("raro", "Cinza de um luto que não terminou, presa num aro escuro. Dá força ao golpe e não sai mais do dedo: "
                                  "a cada rodada de combate cobra um pouco de vida."),
     "saco_contador": ("incomum", "Bolsa de um contador do Mercado: por dentro é maior do que por fora, e ele nunca contou direito."),
     # Referências Fase 3 (Fase C7).
-    "anel_resistencia_frio": ("raro", "Anel do SRD 5.2 que protege do frio."),
-    "anel_resistencia_veneno": ("raro", "Anel do SRD 5.2 que protege do veneno."),
+    "anel_resistencia_frio": ("raro", "Anel encantado que protege do frio."),
+    "anel_resistencia_veneno": ("raro", "Anel encantado que protege do veneno."),
     "broche_anteparo": ("incomum", "Broche de latão com um escudo minúsculo gravado: a força pura bate nele e perde o fio."),
     "pingente_batedor": ("incomum", "Dente de fera preso num cordão de couro, usado pelos batedores do Cinzário para ler trilhas."),
     "lente_relojoeiro": ("incomum", "Lente de aro de bronze que os relojoeiros do Metrônomo prendem no olho para ver o que não encaixa."),
@@ -566,6 +566,12 @@ _CAMPOS_MOTOR = ("slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoD
 
 
 _TIPO_ARMADURA = {"leve": "leve", "media": "média", "pesada": "pesada"}
+# Cartão 200 (R2): a descrição é frase de jogo; o crédito do SRD tem lugar próprio (rodapé e Loja).
+_DESCRICOES_ARMADURA = {
+    "leve": "Armadura leve: protege sem prender os movimentos.",
+    "media": "Armadura média: protege mais, e a agilidade só ajuda até certo ponto.",
+    "pesada": "Armadura pesada: a proteção vem toda dela, não da agilidade.",
+}
 
 
 def _from_equipment(entry: dict) -> dict:
@@ -587,7 +593,7 @@ def _from_equipment(entry: dict) -> dict:
     else:
         categoria = "armadura"
         if slot == "armadura":
-            rar, descricao = "comum", f"Armadura {_TIPO_ARMADURA.get(entry['tipoArmadura'], entry['tipoArmadura'])} do SRD 5.2."
+            rar, descricao = "comum", _DESCRICOES_ARMADURA.get(entry["tipoArmadura"], "Armadura.")
         else:
             rar, descricao = _DESCRICOES_EXTRAS.get(entry["id"], ("comum", "Peça de armadura."))
     if entry.get("conjunto"):
