@@ -122,8 +122,60 @@
     }, teto));
   }
 
+  // Narração se revelando (Onda 3): a prosa já está inteira no DOM (voz e leitor de tela leem tudo); cada frase ganha um
+  // <span> e surge por opacity, 110 ms entre frases, teto de 2,4 s. Um relógio por lance: o rascunho (token) começa e o
+  // final (done) continua de onde estava, sem piscar nem reencenar; frase cujo horário passou já nasce pronta. Toque ou
+  // tecla encerra e o lance fica revelado. No fim os <span> saem e o parágrafo volta ao que era. Devolve true se animou.
+  const FRASE = 110;
+  const SURGE = 280;
+  const TETO_FRASES = 2400;
+  const FIM_FRASE = /[.!?…]["'”»’)]*\s*$/;
+  const lances = new WeakMap();
+  function embrulhar(p, frases, k) {
+    [...p.childNodes].forEach((n) => {
+      if (n.nodeType !== 3) { frases.push([n, k]); return; }
+      const partes = n.data.match(/[^.!?…]*[.!?…]+["'”»’)]*\s*|[^.!?…]+$/g) || [];
+      if (partes.join("") !== n.data) return;
+      partes.forEach((t) => {
+        const s = document.createElement("span");
+        s.textContent = t;
+        n.before(s);
+        frases.push([s, k, true]);
+        if (FIM_FRASE.test(t)) k += 1;
+      });
+      n.remove();
+    });
+    return k;
+  }
+  function desembrulhar(frases) {
+    const pais = new Set(frases.map(([s]) => s.parentNode));
+    frases.forEach(([s, , criado]) => { if (criado) s.replaceWith(s.textContent); });
+    pais.forEach((p) => p && p.normalize());
+  }
+  function revelar(raiz) {
+    if (!raiz || !raiz.isConnected || !motor() || quieto()) return false;
+    const chave = raiz.closest(".lance") || raiz;
+    const relogio = lances.get(chave) || { t0: Date.now() };
+    lances.set(chave, relogio);
+    if (relogio.item) { relogio.troca = true; encerrar(relogio.item); relogio.troca = false; }
+    if (relogio.feito) return false;
+    const frases = [];
+    const ps = raiz.matches(".narrador") ? [raiz] : [...raiz.querySelectorAll(".prosa .narrador")];
+    ps.reduce((k, p) => embrulhar(p, frases, k), 0);
+    const passou = Date.now() - relogio.t0;
+    const atraso = new Map();
+    frases.forEach(([s, k]) => { const em = Math.min(k * FRASE, TETO_FRASES - SURGE) - passou; if (em >= 0) atraso.set(s, em); });
+    const fim = () => { relogio.item = null; desembrulhar(frases); if (!relogio.troca) relogio.feito = true; };
+    if (!atraso.size) { fim(); return false; }
+    relogio.item = animar([...atraso.keys()], {
+      opacity: { from: 0 }, duration: SURGE, ease: "out(2)", delay: (el) => atraso.get(el),
+    }, Math.max(...atraso.values()) + SURGE, fim);
+    return Boolean(relogio.item);
+  }
+
   document.addEventListener("pointerdown", encerrarTodas, { capture: true, passive: true });
+  document.addEventListener("keydown", encerrarTodas, true);
   document.addEventListener("visibilitychange", () => { if (document.hidden) encerrarTodas(); });
 
-  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, encerrarTodas };
+  window.rpgAnimar = { preparar, cascata, danoFlutuante, contar, sequencia, revelar, encerrarTodas };
 })();

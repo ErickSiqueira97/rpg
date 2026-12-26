@@ -1684,7 +1684,7 @@ window.rpgCarregarTardio = carregarTardio;
 
 // Anime.js PR 1 (cartão 135): o ajudante das animações (static/animar.js) e o Anime.js baixam só quando Aventuras
 // ou a missão abrem; a primeira tela (Heróis) não paga por eles. Falhou a carga: nada se anima, a tela é a mesma.
-const ANIMAR_JS = "/static/animar.js?v=2";
+const ANIMAR_JS = "/static/animar.js?v=3";
 function prepararAnimacao() {
   return carregarTardio(ANIMAR_JS).then(() => window.rpgAnimar.preparar()).catch(() => null);
 }
@@ -2044,7 +2044,6 @@ function exigirTermo() {
   }
   return termoEmCurso;
 }
-window.rpgExigirTermo = exigirTermo;
 document.querySelector("#ver-termo").addEventListener("click", async () => {
   await carregarTardio(TERMO_JS);
   window.rpgTermo.mostrar(await api("/api/termo"));
@@ -2515,7 +2514,6 @@ function contarNumero(el, alvo) {
   };
   requestAnimationFrame(passo);
 }
-window.rpgContarNumero = contarNumero;
 
 function atualizarHudMoedas() {
   const runas = cidadeData && typeof cidadeData.runas === "number" ? cidadeData.runas : null;
@@ -2781,7 +2779,6 @@ async function carregarCidade() {
 
 // ---------------------------------------------------------------- técnicas e deck (F3)
 let tecnicasData = null;
-const ESTADOS_TECNICA = { preparada: "Preparada no deck", aprendida: "Aprendida", descoberta: "Descoberta", bloqueada: "Trilha da Via" };
 
 // A carga das técnicas falhou: o hub diz o motivo em português e oferece "Tentar de novo".
 function falhaTecnicas(erro) {
@@ -4202,7 +4199,6 @@ async function carregarAmigosOnline() {
   document.querySelector("#herois-amigos-vazio").hidden = online.length > 0;
   caixa.hidden = false;
 }
-window.rpgCarregarAmigosOnline = carregarAmigosOnline;
 // Pátio de Treinamento (Treino jogável, P0): abre a luta turno a turno contra o instrutor (static/duelos.js).
 document.querySelector("#treinar").addEventListener("click", () => {
   if (!cidadePersonagemId) return say("Selecione um personagem no hub antes de treinar.");
@@ -6638,8 +6634,9 @@ async function enviarTurno(payload) {
   if (payload.texto) ultimaAcaoSolo = payload.texto;
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
   logEl.querySelectorAll(".lance:empty").forEach((node) => node.remove());
-  // Nova ação: a fala do turno anterior para na hora.
+  // Nova ação: a fala do turno anterior para na hora. O ajudante da narração (Onda 3) baixa em paralelo, uma vez.
   voz("parar");
+  prepararAnimacao();
   const lance = novoLance();
   lance.dataset.estado = "pendente";
   let playerNode = null;
@@ -6768,6 +6765,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           atual.before(playerNode);
         }
         atual.textContent += data.texto || "";
+        if (window.rpgAnimar) rpgAnimar.revelar(atual); // Onda 3: a narração se revela frase a frase (só opacity)
         voz("rascunho", atual.textContent);
       } else if (event === "done") {
         let fichaRefreshError = "";
@@ -6777,6 +6775,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         voz("final", linhasVisiveis(String(textoFinal).split("\n"), { semLinhaDoTeste: contexto.placarDoTeste }).join("\n"));
         const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
         atual.replaceWith(renderizado);
+        if (window.rpgAnimar) rpgAnimar.revelar(contexto.lance); // o final segue o relógio do rascunho, sem reencenar
         if (consequencias && contexto.lance) contexto.lance.append(consequencias);
         // Inimigo final superado: o que o herói ganhou na hora (XP e um item na mochila).
         if (data.recompensa) {
