@@ -78,3 +78,10 @@ peso: **2281 passed, 18 skipped**; `ruff check` limpo; catraca sem piora; peso d
 trava anti-IA sem CSS para conferir. Mescla limpa com a `main` atual (`a7c57e9a`, com o #270), conferida com
 `git merge-tree`. Op `push-pr-cartao273-revelar-texto-final` na fila; relatório em
 `~/workspace/orquestracao-claude/cartao273-resultado.md`.
+
+## Rebase sobre a main 50535759 (26/12, Conta 3)
+
+- [x] `static/app.js` e `tests/js/narracao-revelar.test.mjs` entraram sem conflito; conflito só em
+  `docs/mapa-do-que-falta.md` (união com a linha do cartão 268, #628). A linha do 273 cita o PR #632.
+- [x] Python que lê `app.js`/narração (234 arquivos) 4728 passed + 24 skipped; JS 474/474; `ruff check` limpo; catraca rc=0.
+- [ ] CI do head novo: publicado por SSH em 26/12; o resultado fica na op de merge da fila.
