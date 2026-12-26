@@ -23,8 +23,8 @@ Brief: pedido do Erick de 26/12/2026, desenho aprovado às 05:23 -03. Item do ma
 ## Checkpoint
 
 - [x] 0. Linha de base do peso: primeira tela 245.323 B gzip (teto 245.760 B).
-- [ ] 1. HTML/CSS: sai o "?", a dica fica só para o leitor de tela.
-- [ ] 2. `static/ditado.js` + gancho no `app.js`.
+- [x] 1. HTML/CSS: sai o "?", a dica fica só para o leitor de tela (`visually-hidden`, mesmo id).
+- [x] 2. `static/ditado.js` + gancho de uma linha no `app.js`. Peso medido: primeira tela −15 B (245.308 B).
 - [ ] 3. Testes (JS e Python).
 - [ ] 4. Gates: suíte JS, ruff, catraca, peso.
 - [ ] 5. Provas nas 3 telas (dublê da API) em `microfone-acao-provas/`.
