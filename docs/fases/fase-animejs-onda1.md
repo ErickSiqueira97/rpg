@@ -104,14 +104,19 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
   `depois − antes = fragmentos`). Senão (troca de divisão, ou partida antiga sem o `antes` gravado, que o servidor
   devolve com 0), o saldo fica parado no final e conta o "+N" da frase de 0 até o delta do servidor (precedente da
   divergência 4).
-- **Promoção de divisão ou de liga = a cerimônia completa do item 2**, numa sequência só: depois da frase, (a) o selo
-  "Subiu para …!" / "Nova liga: …!" aparece (a mola `outBack` fica aqui, na cerimônia); (b) a barra: a linha da posição
-  nova (emblema e nome) sobe até o lugar e a barra de Fragmentos da divisão nova se abre por `scaleX`; (c) os segmentos
-  da barra nova acendem um a um.
+- **Promoção de divisão ou de liga = a posição nova subindo + a cerimônia completa do item 2**, numa sequência só:
+  a frase e a linha da posição nova (emblema e nome) sobem até o lugar juntas, já legíveis (a opacidade parte de 0,35:
+  nada some para depois aparecer); então (a) o selo "Subiu para …!" / "Nova liga: …!" aparece (a mola `outBack` fica
+  aqui, na cerimônia); (b) a barra de Fragmentos da divisão nova se abre por `scaleX` (de 0,2, sem sumir); (c) os
+  segmentos da barra nova acendem um a um. (Na primeira versão a posição e a barra partiam de opacidade 0 / `scaleX` 0
+  e ficavam invisíveis ~0,9 s na espera da linha do tempo; a prova por quadro pegou, e a correção é o commit
+  `1fb961cb`.)
 - **Derrota, abandono, decaimento: estado final seco.** Nenhuma animação (nem a racha, nem a queda de antes): o cartão
   nasce pronto e para.
-- **Carga:** o pós-partida já é sob demanda. Ao abrir, ele pede o ajudante (`window.rpgPrepararAnimacao`, a mesma
-  função do `app.js`) em paralelo com o CSS e não espera por ele; com movimento reduzido nem pede.
+- **Carga:** o pós-partida já é sob demanda. O ajudante é pedido pela mesma função do `app.js`
+  (`window.rpgPrepararAnimacao`): pelo duelo ranqueado em andamento (`duelo-tela.js`), pelo `rankings-entrada.js` junto do
+  `import` do pós-partida, e pelo próprio cartão ao abrir. Ninguém espera por ele: chegou tarde, o cartão fica parado no
+  estado final. Com movimento reduzido, o Anime.js nem baixa (`rpgAnimar.preparar`).
 
 ### Divergências do item 2b (nomeadas)
 
@@ -126,6 +131,12 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
 11. **Derrota perde a racha e a queda animadas.** A emenda pede derrota/empate sem animação e estado final seco; a racha
     do segmento e a queda de divisão também seguravam o estado (frase escondida, posição velha na tela).
 12. **O brilho (`filter: brightness`) do segmento e do emblema sai.** Lei 2: só transform/opacity.
+13. **A posição sobe antes do selo.** A emenda lista a posição subindo e, na promoção, a cerimônia selo → barra →
+    ponto. As duas convivem: a posição nova sobe primeiro (é a informação; fica legível do primeiro quadro), e a
+    cerimônia segue na ordem do item 2 logo depois.
+14. **Um arquivo fora da tela do pós-partida: `duelo-tela.js`** (uma linha). Na prova em 1366 o primeiro cartão nasceu
+    parado porque o motor chegava depois dele; o duelo ranqueado agora pede o ajudante durante a partida (sob demanda,
+    uma vez). Versões em cadeia: `duelo-tela.js` v7, `duelos.js` v38.
 
 ## Checkpoint
 
@@ -185,5 +196,7 @@ depois de uma partida ranqueada: o cartão do pós-partida (`static/pos-partida.
   - [x] Peso da primeira tela: **244.871 → 244.897 B** (239,13 → 239,16 KB gzip, +26 B: as versões `?v=` e a linha
     do `rpgPrepararAnimacao`; teto 240). Sob demanda: `pos-partida.js` 3.241 → 3.711 B, `pos-partida.css`
     1.666 → 1.348 B (gzip).
+  - [x] Correção pela prova: posição e barra legíveis o tempo todo na promoção (commit `1fb961cb`); motor pedido mais
+    cedo (commit `50878cfe`). node **389/389** depois das duas.
   - [ ] Prova do movimento da ranqueada nas 3 telas (`animejs-onda1-provas/movimento-ranqueada/`).
 - [ ] Relatório (`animejs-onda1-resultado.md`).
