@@ -111,6 +111,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
   - as rotinas têm uma pintura por tipo e mundo (20), a mesma para todos os ranks;
   - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
   - Pinturas das Fases C2 a C10 (contratos, sagas, campanhas em grupo, travessias e missões solo): 77 de 82 entraram no PR #109; as 5 que faltavam (atos 2 a 6 de O Avesso da Costura) e 7 refeitas, com o pedido ajustado onde o modelo pintava letreiro ou imagem clara demais, entraram no PR #134. Todas as 82 estão prontas.
+- [x] Cartão 200 · F4 (varredura da Loja, cartão 272): grade de Runas alinhada e plana. Cartões da mesma linha com a mesma altura e o preço no pé; cartão, selo de conjunto e detalhe sem caixa dentro de caixa (regra 10); busca na medida de um nome; tipos de equipamento todos à vista no computador — branch `caju/cartao200-f4-grade-runas` (trocar pelo número do PR ao abrir).
 
 ### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
 - [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #98.
