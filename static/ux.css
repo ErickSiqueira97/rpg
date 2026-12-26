@@ -1948,12 +1948,22 @@ dialog.loja #mesa-encaixes .loja-cartao:not(.loja-conjunto) .loja-cartao-selo { 
    O nome é claro com sombra escura (paleta fixa): lê igual no feltro, no convés, no céu, na pedra e no mapa. */
 dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] { padding: 0; }
 dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-cartao-abrir .loja-miniatura { margin: 0; }
+/* Cartão 179 (varredura visual): a cena é o dado no centro do anel da mesa (os anéis de mesa.css moram em 50% 52%).
+   O dado escala com a ALTURA da caixa (cqh: a prévia é contêiner de tamanho) e fica concêntrico ao anel; o nome vem
+   logo embaixo dele. Antes, o dado tinha teto em rem e margin:auto dividia a sobra — faixa morta dado→nome de
+   27–106 px na grade e 41–74 px na folha. --mesa-dado é a fração da altura que o dado ocupa (grade 30, folha 42). */
 .loja-miniatura .loja-miniatura-mesa.mesa-dados:has(.loja-mesa-nome) {
-  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--espaco-compacto);
-  padding: var(--espaco-largo) var(--espaco-grupo) var(--espaco-grupo);
+  --mesa-dado: 30;
+  box-sizing: border-box; container-type: size; display: flex; flex-direction: column; align-items: center; gap: var(--espaco-compacto);
+  padding: 0 var(--espaco-grupo);
 }
-.loja-miniatura .loja-miniatura-mesa:has(.loja-mesa-nome) .loja-d20 { flex: none; height: auto; margin: auto; }
-dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-miniatura-mesa .loja-d20 { width: min(4rem, 34%); height: auto; }
+.loja-miniatura .loja-miniatura-mesa:has(.loja-mesa-nome) .loja-d20 {
+  --mesa-dado-topo: calc((52 - var(--mesa-dado) / 2) * 1cqh);
+  flex: none; width: calc(var(--mesa-dado) * 1cqh); height: auto; margin: 0; margin-top: var(--mesa-dado-topo);
+}
+/* Na grade, a régua de dado da Loja (dialog.loja … .loja-d20 { width: 4rem }) é mais específica: repete a do tabuleiro. */
+dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-miniatura-mesa .loja-d20 { width: calc(var(--mesa-dado) * 1cqh); height: auto; }
+dialog.loja #mesa-encaixes .loja-cartao[data-encaixe="tabuleiro"] .loja-miniatura-mesa .loja-mesa-nome { line-height: 1.15; }
 .loja-miniatura .loja-mesa-nome {
   position: relative; z-index: 1; max-width: 100%; margin: 0; text-align: center; text-wrap: balance;
   color: var(--fixo-nata); text-shadow: 0 1px 2px var(--fixo-breu), 0 0 6px var(--fixo-breu);
@@ -1982,10 +1992,10 @@ dialog.folha-tabuleiro .loja-folha-previa:first-child:not(:has(> .loja-folha-mes
 }
 dialog.folha-tabuleiro .loja-folha-mesa { height: auto; margin: 0; overflow: visible; }
 dialog.folha-tabuleiro .loja-folha-mesa .loja-miniatura-mesa.mesa-dados {
+  --mesa-dado: 42;
   box-sizing: border-box; min-height: 0; max-height: 40dvh; aspect-ratio: 16 / 9; border-radius: 0; box-shadow: none;
-  padding: var(--espaco) var(--espaco-amplo) var(--espaco-amplo);
+  padding: 0 var(--espaco-amplo);
 }
-dialog.folha-tabuleiro .loja-folha-mesa .loja-miniatura-mesa .loja-d20 { width: 4.5rem; }
 dialog.folha-tabuleiro .loja-folha-mesa .loja-mesa-nome { font: 400 var(--fs-2xl)/1.15 var(--titulo); }
 dialog.folha-tabuleiro .loja-folha-mesa .loja-cartao-selo {
   position: absolute; top: var(--espaco); left: var(--espaco-amplo); z-index: 1; padding: var(--espaco-minimo) var(--espaco-grupo);
