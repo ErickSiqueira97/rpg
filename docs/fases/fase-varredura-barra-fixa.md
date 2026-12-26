@@ -60,19 +60,40 @@ vence na cascata), a **todas** as superfícies que rolam sob uma barra fixa:
 Nada muda acima de 40rem (a barra de baixo não existe no computador; conferido no
 desktop) e nenhum valor de respiro diminui em relação ao que cada tela já tinha.
 
-## Prova
+## Prova (servidor falso `RPG_LLM_FAKE=1`, Chromium headless)
 
-Servidor falso (`RPG_LLM_FAKE=1`) + Chromium headless, script de medição próprio:
-para cada tela, rola até o fim e mede o quanto do conteúdo visível fica atrás da
-barra fixa (tem que ser 0), nas réguas 360×640, 412×892 e desktop de conferência.
 Prints em `~/workspace/orquestracao-claude/auditoria-141-sprint/prints-extra/`,
-prefixo `fix-barra-fixa-` (antes/depois × herois/ficha/duelos/treino/conta-nova/
-desfecho). O Desfecho é medido na tela de missão (`#jogo`, coluna que rola por
-dentro) com o cartão de fim de missão aberto.
+prefixo `fix-barra-fixa-`: antes/depois × 360×640, 412×892 e desktop ×
+herois/ficha/duelos/treino/conta-nova/desfecho (34 arquivos) + os JSON de medidas
+(`medidas-antes.json`, `medidas-depois.json`, `medidas-desfecho-*.jsonl`).
+
+Medido nas duas réguas mobile, rolando cada tela até o fim:
+
+- **Sobreposição atrás da barra: 0 px em todas as telas, antes e depois** — no
+  lobby, o ANTES só passava raspando: a folga real era a do corpo (73,6 px contra
+  a barra de 69 px = **4,6 px**) e morava depois do rodapé, fora da tela.
+- **DEPOIS:** o token computado é **97,6 px** (`--barra-baixo` 73,6 + `--espaco-largo`
+  24) e é o mesmo valor em `#lobby`, no `body` e no `scroll-padding-bottom` da
+  página — folga real de **28,6 px** sobre a barra, dentro da própria tela.
+  A altura do documento mobile cresce ~110 px (o respiro novo do `#lobby` +
+  o do corpo), e os prints do fim mostram "Recompensa de retorno" (Heróis 360) e
+  "Seus duelos" (Duelos 360) inteiros acima da navegação.
+- **Desfecho** (tela de missão, coluna interna): o `scroll-padding-bottom` da
+  `.coluna-log` vai de 275 px para **291 px** (o passo sai de 0,5rem para
+  `--espaco-largo` sobre a altura medida da ação), sobreposição 0 nas duas réguas.
+  O cartão de fim de missão mora nessa mesma coluna; o estado "concluída" em si
+  exige jogar o Farol inteiro e fica para o reteste jogado do trio QA.
+- **Desktop:** sem barra de baixo e sem respiro dela (navegação `sticky`,
+  padding 0) — nada muda.
 
 ## Gates
 
-- Stylelint da casa em `static/ux.css`: 0.
-- `ruff check` e `python scripts/catraca.py`: limpos (sem tocar Python).
-- Testes focados de tela/CSS do que foi tocado + JS da casa.
-- Checador novo `scripts/ux/checar-barra-fixa.mjs` no padrão dos demais.
+- Checador novo `scripts/ux/checar-barra-fixa.mjs`: **13/13 OK** (token, folga e
+  sobreposição 0 nas duas réguas + desktop limpo).
+- Stylelint da casa (`scripts/anti-ia/stylelint-tokens.config.cjs`) em
+  `static/ux.css`: **0**. Trava do Padrão (`trava_padrao.py`): exit 0.
+- `ruff check`: limpo. `python scripts/catraca.py`: exit 0 (sem tocar Python;
+  a nota de "2 itens melhoraram" é o estado da base, baseline não regravada).
+- `pytest tests/test_paleta_fixa.py tests/test_duelos_treino.py
+  tests/test_novato_fluxo.py`: **40 passed**. `node --test tests/js/*.test.mjs`:
+  **397/397**.
