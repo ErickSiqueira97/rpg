@@ -1,6 +1,8 @@
 // Anime.js Onda 3: a narração da missão se revela frase a frase (rpgAnimar.revelar, static/animar.js) e os ganchos do
 // app.js. O texto inteiro está no DOM do começo ao fim (a revelação só muda opacity); toque ou tecla leva ao estado
-// final; movimento reduzido mostra tudo de uma vez; o rascunho e o final dividem um relógio por lance.
+// final; movimento reduzido mostra tudo de uma vez. Cartão 273: na missão solo só o texto final (done) se revela, com
+// relógio que começa nele; o rascunho (token, troca) entra parado. O mecanismo de continuar o relógio do lance segue no
+// ajudante (a mesa em grupo da Onda 4 usa o mesmo revelar) e tem os seus testes aqui, marcados "(mecanismo)".
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -142,7 +144,7 @@ test("ao terminar, os trechos saem e o parágrafo volta a ser o que era", () => 
   assert.equal(rascunho.textContent, TEXTO);
 });
 
-test("toque ou tecla no meio revela tudo na hora, e o done que chega depois não reencena", () => {
+test("(mecanismo) toque ou tecla no meio revela tudo na hora, e o revelar seguinte do lance não reencena", () => {
   for (const evento of ["pointerdown", "keydown"]) {
     const anime = animeFalso();
     const { api, ouvintes } = mundo({ anime });
@@ -159,7 +161,7 @@ test("toque ou tecla no meio revela tudo na hora, e o done que chega depois não
   }
 });
 
-test("o final do done continua o relógio do rascunho: frase cujo horário passou nasce pronta", () => {
+test("(mecanismo) um segundo revelar no mesmo lance continua o relógio: frase cujo horário passou nasce pronta", () => {
   const anime = animeFalso();
   const { api, tempo } = mundo({ anime });
   const { lance, rascunho } = logComRascunho(TEXTO);
@@ -182,7 +184,7 @@ test("o final do done continua o relógio do rascunho: frase cujo horário passo
   assert.equal(p2.childNodes.length, 1);
 });
 
-test("troca do texto no meio (o servidor reescreve o rascunho): segue o relógio, sem reesconder o que já apareceu", () => {
+test("(mecanismo) texto trocado no meio da revelação segue o relógio, sem reesconder o que já apareceu", () => {
   const anime = animeFalso();
   const { api, tempo } = mundo({ anime });
   const { rascunho } = logComRascunho("A névoa se move. A cena espera.");
@@ -210,7 +212,29 @@ test("o \"pensando\" (nó sem prosa) não gasta a revelação do lance nem dispa
   assert.equal(anime.chamadas[0].params.delay(anime.chamadas[0].alvos[0]), 0);
 });
 
-test("done que chega depois do fim da revelação não anima nada", () => {
+test("cartão 273: o done chega segundos depois do rascunho e o texto final se revela inteiro, com relógio próprio", () => {
+  const anime = animeFalso();
+  const { api, tempo } = mundo({ anime });
+  const { lance, rascunho } = logComRascunho(TEXTO); // o rascunho chegou (token) e ficou parado: o app não o revela
+  tempo.agora += 3000; // o servidor valida a cena por segundos, como em produção
+  const { frag, p1, p2, nome, mecanica } = finalDoDone();
+  rascunho.replaceWith(frag[0]);
+  lance.append(frag[1]);
+  assert.equal(api.revelar(lance), true);
+  const { alvos, params } = anime.chamadas[0];
+  // O relógio começa no done: as frases do final, todas, no ritmo de sempre (o nome realçado surge com a frase dele).
+  assert.deepEqual(Array.from(alvos, (s) => s.textContent), ["A névoa cede. ", "Maíra", " ergue a lanterna! ", "O vau aparece.", "— Agora ou nunca."]);
+  assert.equal(alvos[1], nome);
+  assert.deepEqual(Array.from(alvos, (s) => params.delay(s)), [0, 110, 110, 220, 330]);
+  assert.ok(!alvos.some((s) => mecanica.descendentes().includes(s))); // linhas do motor: na hora
+  params.onComplete();
+  assert.equal(p1.childNodes.length, 3); // idêntico ao que o done desenhou
+  assert.equal(p1.childNodes[1], nome);
+  assert.equal(p2.childNodes.length, 1);
+  assert.equal(api.revelar(lance), false); // revelado uma vez, não reencena
+});
+
+test("(mecanismo) revelar de novo um lance cujo relógio já gastou não anima nada", () => {
   const anime = animeFalso();
   const { api, tempo } = mundo({ anime });
   const { lance, rascunho } = logComRascunho(TEXTO);
@@ -248,16 +272,18 @@ test("a rede de segurança leva ao estado final se o quadro travar", () => {
 });
 
 // --- app.js: os ganchos são mínimos e ficam nos dois pontos em que a narração ao vivo aparece.
-test("app.js: revela no rascunho (token) e continua no final (done); o ajudante baixa a cada turno, sem espera", () => {
+test("app.js: só o texto final (done) se revela; o rascunho (token, troca) entra parado; o ajudante baixa a cada turno", () => {
   const token = fonteApp.indexOf('atual.textContent += data.texto || "";');
   assert.ok(token > 0);
-  assert.match(fonteApp.slice(token, token + 200), /\n\s*if \(window\.rpgAnimar\) rpgAnimar\.revelar\(atual\);/);
+  const fimToken = fonteApp.indexOf('} else if (event === "done")', token);
+  assert.doesNotMatch(fonteApp.slice(token, fimToken), /revelar/); // streaming: nada de <span> para o próximo token destruir
   const done = fonteApp.indexOf("atual.replaceWith(renderizado);");
   assert.match(fonteApp.slice(done, done + 200), /\n\s*if \(window\.rpgAnimar\) rpgAnimar\.revelar\(contexto\.lance\);/);
   const turno = fonteApp.indexOf('// Nova ação: a fala do turno anterior para na hora.');
   assert.match(fonteApp.slice(turno, turno + 250), /voz\("parar"\);\n\s*prepararAnimacao\(\);/);
   const troca = fonteApp.indexOf('atual.textContent = semEmoji(data.texto || "");');
-  assert.match(fonteApp.slice(troca, troca + 200), /\n\s*if \(window\.rpgAnimar\) rpgAnimar\.revelar\(atual\);/);
-  assert.equal((fonteApp.match(/rpgAnimar\.revelar\(/g) || []).length, 3); // histórico e turno fechado ficam parados
+  assert.ok(troca > 0);
+  assert.doesNotMatch(fonteApp.slice(troca, fonteApp.indexOf("} else if", troca)), /revelar/);
+  assert.equal((fonteApp.match(/rpgAnimar\.revelar\(/g) || []).length, 1); // histórico e turno fechado ficam parados
   assert.doesNotMatch(fonteApp.slice(fonteApp.indexOf("function renderizarHistorico"), fonteApp.indexOf("function consequenciasDoTurno")), /revelar/);
 });
