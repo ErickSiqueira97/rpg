@@ -35,8 +35,9 @@ def test_um_lugar_so_desenha_o_icone_e_a_pilula():
     css = "\n".join(p.read_text(encoding="utf-8") for p in STATIC.rglob("*.css"))
     assert css.count('url("/static/art/moeda-diamante.svg")') == 1
     assert css.count('url("/static/art/moeda-runa.svg")') == 1
-    assert '.moeda-saldo[data-moeda="diamantes"] { --moeda-arte: url("/static/art/moeda-diamante.svg"); }' in UX
-    assert '.moeda-saldo[data-moeda="runas"] { --moeda-arte: url("/static/art/moeda-runa.svg"); }' in UX
+    # Cartão 200 (R11): o "?" de cada moeda na Loja usa a mesma arte, pela mesma declaração (a URL segue uma vez só).
+    assert '.moeda-saldo[data-moeda="diamantes"], .loja-moeda-ajuda[data-explica="diamantes"] { --moeda-arte: url("/static/art/moeda-diamante.svg"); }' in UX
+    assert '.moeda-saldo[data-moeda="runas"], .loja-moeda-ajuda[data-explica="runas"] { --moeda-arte: url("/static/art/moeda-runa.svg"); }' in UX
     assert ".moeda-saldo::before { content: \"\"; flex: none; width: 2rem; height: 2rem; background: var(--moeda-arte)" in UX
     # Os blocos antigos da Loja saíram (eram uma segunda cópia da pílula).
     assert not re.search(r"\.loja-saldo(-runas)?[\s,:{]", GRAVURA + UX)
