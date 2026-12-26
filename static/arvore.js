@@ -259,6 +259,7 @@ export async function montar(host, opcoes) {
   // Cartão 165: enquanto a teia não chega, o painel diz que está abrindo (o mesmo aviso discreto do "Abrindo os
   // rankings…"), em vez de uma tela vazia. Uma teia já desenhada fica à vista até a nova substituí-la.
   if (!host.querySelector(".arvore")) host.replaceChildren(h("p", { className: "muted abrindo arv-abrindo", textContent: "Abrindo as técnicas…" }));
+  if (window.rpgPrepararAnimacao) window.rpgPrepararAnimacao(); // o Anime.js chega antes do primeiro Aprender (Onda 4)
   const [dados] = await Promise.all([pedir("/api/personagens/" + o.personagemId + "/arvore"), carregarCss()]);
   const teia = new Teia(host, o, dados);
   teia.desenhar();
@@ -1208,6 +1209,7 @@ class Teia {
       const r = await pedir("/api/personagens/" + this.o.personagemId + "/arvore/aprender", { no: n.id, chave: "aprender-" + n.id + "-" + Date.now() });
       this.atualizar(r.arvore);
       this.estouro(n.id);
+      this.acenderRamo(n.id);
       if (this.o.avisar) this.o.avisar((r.linhas || []).join(" "));
       if (this.o.aoMudar) this.o.aoMudar(r);
     } catch (erro) {
@@ -1284,6 +1286,13 @@ class Teia {
     Object.assign(this.o, { pe, alvo, bloqueado });
     this.raiz.querySelector(".arv-cabeca").replaceWith(this.cabeca());
     if (this.selecionado) this.mostrarCarta();
+  }
+
+  // Onda 4 (item 6): a luz percorre só o ramo do nó aprendido, do selo da Via até ele (static/animar.js, acenderRamo).
+  acenderRamo(id) {
+    const ramo = [];
+    for (let n = this.porId[id]; n && !ramo.includes(n); n = n.preRequisito && this.porId[n.preRequisito]) ramo.unshift(n);
+    if (window.rpgAnimar) window.rpgAnimar.acenderRamo(ramo.map((n) => this.elFios[n.id]), this.elNos[id]);
   }
 
   estouro(id) {

@@ -146,6 +146,8 @@
 .arvore .arv-no[data-apice] .arv-apice { fill: none; stroke: var(--arv-ouro); stroke-width: 1.2; stroke-dasharray: 2 4; }
 @keyframes arv-pulso { from { transform: scale(1); opacity: 0.95; } to { transform: scale(1.7); opacity: 0; } }
 .arvore .arv-estouro { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 3; animation: arv-pulso 0.7s ease-out 1 forwards; transform-box: fill-box; transform-origin: center; }
+/* Onda 4: a luz que percorre o ramo do nó aprendido (static/animar.js, acenderRamo); existe só durante o movimento. */
+.arvore .arv-fio-luz { fill: none; stroke: var(--arv-ouro-forte); stroke-width: 5; stroke-linecap: round; pointer-events: none; }
 /* O nó tocado acende e pulsa; o caminho até ele (pré-requisitos e fios até o selo da Via) se ilumina. */
 .arvore .arv-no .arv-aura { fill: none; stroke: none; }
 .arvore .arv-no[data-selecionado] .arv-aura { stroke: var(--arv-acao); stroke-width: 2.5; animation: arv-pulso 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }

@@ -18,6 +18,10 @@
   // Texto do mestre já desenhado: a mesma narração (abertura) nunca aparece duas vezes no log, nem se
   // chegar com outro id numa resposta cruzada do polling.
   const narracoesVistas = new Set();
+  // Quem a mesa espera nesta rodada: aceito, sem ação pronta, com turnos e de pé.
+  const falta = (j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0);
+  // A cena nova do narrador se revela frase a frase (Onda 4, pendência da Onda 3); a crônica antiga fica parada.
+  const revelarCena = (p) => { if (lerCenas && window.rpgAnimar) rpgAnimar.revelar(p); };
   // "Taro (novato_solo11)": heróis de nome igual ficam distinguíveis pelo nome de usuário.
   // Auditoria de UX (A10): dentro da ficção (crônica, "Faltam", assentos) só o nome do herói; sem herói, um genérico.
   // O login da conta nunca aparece no lugar do herói, nem entre parênteses ao lado dele.
@@ -177,6 +181,7 @@
     lerCenas = false;  // a crônica antiga não é lida ao abrir a mesa; só as cenas que chegam daqui em diante
     renderizar(d);
     lerCenas = true;
+    if (window.rpgPrepararAnimacao) rpgPrepararAnimacao(); // Onda 4: a vez nas cartas e a cena se revelando
     agendar();
     // Mesa espelho (22/12): o topo fica à vista ao abrir, na sala de espera (o link da sala) e com a partida
     // rolando (foto do herói, moedas, sininho, Vida/PE/XP), como na missão: o foco não rola a página até a crônica.
@@ -277,9 +282,10 @@
       }
       sel.disabled = d.minhaAcao.pronto || d.narrando;
     }
-    // Jogadores: quem está pronto, vida
+    // Jogadores: quem está pronto, vida; a vez (Mesa Viva, Onda 4) é de quem a mesa espera.
+    const vez = d.estado === "ativo" && !d.narrando;
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
-      const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
+      const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") + (vez && falta(j) ? " vez" : "") });
       // PV temporários à vista (bug 7 do playtest de 15/12).
       const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") + (j.furia ? " · Em Fúria" : "") : "";
       card.append(el("p", { className: "grupo-heroi-nome", textContent: quem(j.nome, true, j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
@@ -296,6 +302,7 @@
       }
       return card;
     }));
+    if (window.rpgAnimar) rpgAnimar.vez($("#grupo-jogadores"));
     // Crônica: só acrescenta o que é novo
     const log = $("#grupo-log");
     const novas = d.mensagens.filter((m) => m.id > ultimaMensagem && !mensagensVistas.has(m.id));
@@ -322,7 +329,7 @@
         log.append(host, p);
         rolagens.forEach((r) => marcarVista(r.id));
         encenar(host, rolagens, p, m.texto);
-      } else log.append(p);
+      } else { log.append(p); revelarCena(p); }
     });
     if (novas.length) log.scrollTop = log.scrollHeight;
     // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
@@ -377,7 +384,7 @@
       $("#grupo-pronto").textContent = estadoPronto.rotulo;
       $("#grupo-pronto").title = estadoPronto.motivo;
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
-      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, false, j.usuario));
+      const faltam = d.jogadores.filter(falta).map((j) => quem(j.nome, false, j.usuario));
       // O aviso de quem está sem turnos e o botão Pausar vêm de static/grupo-ferramentas.js (Fase 1d).
       $("#grupo-status").textContent = d.narrando ? estadoPronto.motivo
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
@@ -718,6 +725,7 @@
       } finally {
         delete mesa.dataset.mesaRolando;
         cena.hidden = false;
+        revelarCena(cena);
         cena.scrollIntoView({ block: "nearest" });
         if (lerCenas && window.rpgVoz) window.rpgVoz.ler(texto);
       }
