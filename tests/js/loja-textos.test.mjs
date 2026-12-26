@@ -1,5 +1,6 @@
 // Cartão 200 (F2 da varredura da Loja): textos com plural de verdade, testados com 0, 1 e 2.
 // R1: "Falta 1 Runa" / "Faltam 2 Runas" no botão de compra; R4: a contagem é uma frase só.
+// Cartão 200 (F5): R3, a lista inteira sem "Mostrar mais" nem "Mais filtros"; R7, aba com poucos itens em cartão largo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -55,4 +56,32 @@ test("contagem: só o filtro de classe (ligado por padrão) fala da classe, não
   assert.equal(contagem([oferta("adaga", 5), oferta("clava", 2), fora("montante")]), "2 de 3 itens servem para a sua classe.");
   const texto = abrir([oferta("adaga", 5), fora("montante")], 0).textContent;
   assert.doesNotMatch(texto, /esses filtros|nesta aba/);
+});
+
+const muitas = (n) => Array.from({ length: n }, (_, i) => oferta("item" + String(i).padStart(3, "0"), i + 1));
+
+test("lista inteira: 30 itens, 30 cartões, sem botão de mais nem filtro escondido", () => {
+  const host = abrir(muitas(30), 0);
+  assert.equal(host.querySelectorAll(".loja-celula").length, 30);
+  assert.equal(host.querySelector(".loja-mais"), null);
+  assert.equal(host.querySelector("details"), null);
+  assert.doesNotMatch(host.textContent, /Mostrar mais|Mais filtros/);
+  // "Só o que minha classe usa" e o conjunto ficam à vista, junto da busca.
+  assert.ok(host.querySelector(".loja-minha-classe input"));
+  assert.ok(host.querySelector("select.loja-conjunto"));
+  assert.ok(host.querySelector(".inv-busca"));
+});
+
+test("aba com até 6 itens: sem busca nem ordem, cartão largo com a descrição", () => {
+  const casa = { id: "casa", servicoId: "casa", nome: "Casa", preco: 100, aba: "servicos", genero: "", raridade: "",
+    descricao: "Um teto próprio no porto." };
+  const host = document.createElement("section");
+  loja.renderizar(host, { vitrine: vitrine([casa]), runas: 0, aba: "servicos", aoComprar() {} });
+  assert.equal(host.querySelector(".inv-busca"), null);
+  assert.equal(host.querySelector(".inv-ordem"), null);
+  assert.ok(host.querySelector("ul.loja-grade-larga"));
+  assert.equal(host.querySelector(".loja-celula-desc").textContent, "Um teto próprio no porto.");
+  const sete = abrir(muitas(7), 0);
+  assert.ok(sete.querySelector(".inv-busca"));
+  assert.equal(sete.querySelector("ul.loja-grade-larga"), null);
 });

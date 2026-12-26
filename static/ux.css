@@ -795,13 +795,7 @@ dialog.loja .loja-cartao-botoes { align-items: center; flex-wrap: wrap; }
 dialog.loja .loja-cartao-botoes button { min-height: var(--toque); }
 dialog.loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--carmim); color: var(--carmim-tinta); }
 dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: flex-start; }
-/* Runas: busca, ordem e "Mais filtros" na mesma linha; tipos numa linha que rola. */
-.gravura .loja-mais-filtros { position: relative; }
-.gravura .loja-mais-filtros > summary { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 var(--espaco); border: 1px solid var(--filete); cursor: pointer; list-style: none; white-space: nowrap; }
-.gravura .loja-mais-filtros > summary::-webkit-details-marker { display: none; }
-.gravura .loja-mais-filtros > summary::before { content: none !important; display: none !important; }
-.gravura .loja-mais-filtros[open] > .loja-linha { margin-top: var(--espaco-compacto); }
-.gravura .loja-linha:has(> .loja-mais-filtros[open]) { flex-wrap: wrap; }
+/* Runas: busca e ordem na mesma linha; tipos numa linha que rola. */
 .gravura .loja-runas .inv-filtros { flex-wrap: nowrap; overflow-x: auto; }
 .gravura .loja-runas .inv-det-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: var(--espaco-grupo); }
 .gravura .loja-saldo-ao-lado { color: var(--tinta-suave); font-size: var(--fs-base); }
@@ -864,9 +858,7 @@ article.gravura.privacidade-secao { max-width: none; margin: 0; padding: var(--e
 .privacidade-secao h2 { margin: 0 0 var(--espaco-compacto); font-size: var(--fs-2xl); }
 .privacidade-secao p, .privacidade-secao ul, .privacidade-secao ol { margin: var(--espaco-compacto) 0 0; }
 body:has(.privacidade-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
-.gravura .loja-filtros-runas > .loja-linha:has(> .loja-mais-filtros:not([open])) { flex-wrap: nowrap; }
 .gravura .loja-filtros-runas > .loja-linha > .inv-busca { flex: 1 1 8rem; }
-.gravura .loja-mais-filtros[open] { flex-basis: 100%; }
 
 /* =====================================================================
    UX-5: celular de verdade (360×640 e 412×892), todas as telas

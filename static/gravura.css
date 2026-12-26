@@ -2693,7 +2693,17 @@ dialog.loja .loja-abas [role=tab][hidden] { display: none; }
 
 /* 1f — contagem, "Mostrar mais" e selo do conjunto no cartão. */
 .gravura .loja-contagem { margin: 0 0 var(--espaco-grupo); font: 400 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave); font-variant-numeric: lining-nums; }
-.gravura .loja-runas .loja-mais { display: block; width: 100%; margin: var(--espaco) 0 0; }
+/* Cartão 200 (R3): com a lista inteira (até 271 itens), o navegador só desenha os cartões que estão na tela. */
+/* Cartão 200 (R7): aba com poucos itens (Serviços) mostra o cartão largo, com a descrição ao lado do nome. */
+.gravura .loja-runas .loja-grade-larga { grid-template-columns: minmax(0, 1fr); }
+.gravura .loja-runas .loja-grade-larga .inv-celula {
+  display: grid; grid-template-columns: auto minmax(0, 60ch) auto; grid-template-areas: "medalha nome preco" "medalha desc preco";
+  justify-content: start; justify-items: start; align-items: center; column-gap: var(--espaco); min-height: 0; padding: var(--espaco-grupo) var(--espaco); text-align: left;
+}
+.gravura .loja-grade-larga .inv-moldura { grid-area: medalha; }
+.gravura .loja-grade-larga .inv-celula-nome { grid-area: nome; align-self: end; font-weight: 600; }
+.gravura .loja-grade-larga .loja-celula-desc { grid-area: desc; align-self: start; font: 400 var(--fs-sm)/1.4 var(--texto); color: var(--tinta-suave); }
+.gravura .loja-grade-larga .loja-preco { grid-area: preco; margin: 0; }
 .gravura .loja-selo-conjunto {
   display: block; max-width: 100%; margin: 0.1rem 0 var(--espaco-minimo); padding: 0.05rem var(--espaco-compacto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   border: 1px solid var(--filete); border-radius: var(--raio); font: 600 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave);

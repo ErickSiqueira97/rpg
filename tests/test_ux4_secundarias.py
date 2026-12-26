@@ -106,14 +106,15 @@ def test_visuais_sem_saldo_tem_botao_desligado_com_o_quanto_falta():
     assert '"Só visual" + (' not in colecao, "o aviso 'Só visual' fica no topo da aba, não em todo cartão"
 
 
-def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_mais_filtros():
+def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_filtros_a_vista():
     loja = _ler("loja.js")
     # Auditoria de UX (A11) + cartão 200 (R1): plural e concordância de verdade ("Falta 1 Runa", "Faltam 2 Runas",
     # "Comprar por 2 Runas"); comportamento com 0, 1 e 2 em tests/js/loja-textos.test.mjs.
     assert '"Comprar por " + rotuloRunas(oferta.preco)' in loja and "falta > 0 ? maiuscula(faltamRunas(falta)) :" in loja
     assert "comprar.disabled = jaTem || falta > 0;" in loja
     assert '"loja-saldo-ao-lado"' in loja
-    assert '"details", "loja-mais-filtros"' in loja and "extras.append(ordem, conjunto, rotulo)" in loja
+    # Cartão 200 (R3): "minha classe" e conjunto à vista, sem filtro escondido atrás de "Mais filtros".
+    assert "loja-mais-filtros" not in loja and "extras.append(rotulo, conjunto)" in loja
 
 
 def test_abas_e_filtros_da_loja_numa_linha_que_rola():
