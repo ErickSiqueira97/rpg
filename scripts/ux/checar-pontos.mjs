@@ -6,7 +6,8 @@
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 CADASTRO_MAX_POR_IP=100 python -m app.main
 //   node scripts/ux/checar-pontos.mjs [pasta-de-capturas]
 // Sai com código 1 se alguma conferência falhar.
-import { chromium } from "playwright-core";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright-core");
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -50,15 +51,15 @@ for (const [nome, width, height] of telas) {
     listas: document.querySelectorAll("#painel-diario ul, #painel-diario ol, #painel-diario li").length,
     overflow: document.documentElement.scrollWidth > innerWidth + 1,
   }));
-  ok(diario.pistas === 3 && diario.todas.startsWith("Ver todas"), `${nome}: 3 pistas + "${diario.todas}"`);
+  ok(diario.pistas === 3 && seed.totalPistas > 3 && diario.todas === `Ver todas (${seed.totalPistas})`, `${nome}: 3 pistas + "${diario.todas}"`);
   ok(/^Objetivos da história(\d+ feitos?)?$/.test(diario.titulo) && diario.abertos.length >= 2,
     `${nome}: "${diario.titulo}" ${JSON.stringify(diario.abertos)}`);
   ok(!diario.abertos.join(" ").includes("lacre"), `${nome}: objetivos sem entregar pista`);
   ok(!diario.listas, `${nome}: Diário em folha de livro, sem lista (cartão 141)`);
   ok(!diario.overflow, `${nome}: sem rolagem horizontal`);
   await p.screenshot({ path: `${out}/pontos-diario-${nome}.png` });
-  await p.$eval("#painel-pistas-todas", (el) => el.click()); await p.waitForTimeout(300);
-  ok(await p.locator("#painel-pistas > p").count() === 4, `${nome}: "Ver todas" mostra as 4 pistas`);
+  await p.click("#painel-pistas-todas"); await p.waitForTimeout(300);
+  ok(await p.locator("#painel-pistas > p").count() === seed.totalPistas, `${nome}: "Ver todas" mostra as ${seed.totalPistas} pistas`);
   // "Isso é um ataque?": nada rolado, dois botões na faixa de sugestões.
   if (folha && await folha.isVisible()) await p.keyboard.press("Escape");
   await p.waitForTimeout(300);
