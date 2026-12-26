@@ -61,7 +61,12 @@ tabuleiro, a aparência e a animação que o jogador escolheu) ampliado, tela li
 - [x] Teste novo `tests/js/rolagem-tela-cheia.test.mjs` verde (13/13). Retomada (sessão caiu no limite): o teste
   importava o módulo sem `?v=1` (duas instâncias no Node, a da mesa sem folha) e lia só o texto dos filhos do item;
   os dois alinhados ao real, nenhuma asserção afrouxada. O comentário do módulo deixou de citar a palavra proibida.
-- [ ] Focados dos arquivos tocados + suíte JS da frente.
-- [ ] Stylelint/trava sem piora; peso da primeira tela medido.
+- [x] Suíte JS inteira `node --test tests/js/*.test.mjs`: 431/431. Pytest dos estáticos e pins (`test_convite_mesa`,
+  `test_cota_estaticos`, `test_lore_em_partes`, `test_mesa_entrega`, `test_sala_fecha_pra_todos`,
+  `test_um_natural_psiquico`): 68 passed.
+- [x] Catraca anti-IA `--base 3c76f8b1`: `rolagem-tela-cheia.css` 5 → 0 (nasce no padrão; tokens locais `--rtc-*`).
+  Peso da primeira tela (gzip, minificado): base 245.802 B → onda 245.800 B (**−2 B**). A base já está em 240,04 KB,
+  acima do teto de 240 (`test_peso_do_front` falha igual na base; vem da main; é da frente da dieta). Sob demanda:
+  `rolagem-tela-cheia.js` 1.749 B + `.css` 869 B; `mesa-jogo.js` +136 B, `mesa.js` +152 B, `render3d.js` +66 B.
 - [ ] Prova do movimento nas 3 telas (comum, crítico, falha, toque no meio, reduzido).
 - [ ] Relatório e op `push+pr` na fila.
