@@ -1207,3 +1207,33 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 (user_id, day),
             )
             self._db.commit()
+
+    def refund_turns(self, user_id: str, day: str, quantos: int) -> int:
+        """Devolve vários turnos do dia numa operação só (válvula 3: metade dos turnos da missão derrotada).
+
+        Mesma chave de dia e mesmo piso do refund_turn: o contador nunca fica negativo. Devolve quantos
+        turnos saíram de fato do contador (menos que ``quantos`` quando o dia tinha menos usados)."""
+        quantos = max(0, int(quantos or 0))
+        if quantos == 0:
+            return 0
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._db.execute(
+                    "SELECT turns FROM daily_turns WHERE user_id = ? AND day = ?",
+                    (user_id, day),
+                ).fetchone()
+                devolvidos = min(quantos, max(0, int(row["turns"]) if row else 0))
+                if devolvidos:
+                    self._db.execute(
+                        """
+                        UPDATE daily_turns SET turns = CASE WHEN turns > ? THEN turns - ? ELSE 0 END
+                        WHERE user_id = ? AND day = ?
+                        """,
+                        (devolvidos, devolvidos, user_id, day),
+                    )
+                self._db.execute("COMMIT")
+                return devolvidos
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise

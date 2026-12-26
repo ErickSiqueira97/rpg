@@ -29,7 +29,7 @@ from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, m
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
-from app.limite_ia import limite_unico, mensagem_limite
+from app.limite_ia import devolucao_da_derrota, limite_unico, mensagem_limite
 from app.llm_provedores import ROTA_SIMPLES
 from app.plans import day_key, effective_plan, llm_route, next_reset_at
 from app.roteamento import rota_do_turno
@@ -97,7 +97,7 @@ PROTECTED_WORLD = (
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "itensGanhos", "turnosNaMissao", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
+    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "itensGanhos", "turnosNaMissao", "turnosDevolvidosDerrota", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "aliados", "chamado", "feridoNaLuta", "bencao", "marcaAlvo", "halo", "coragem", "companheiro", "casacaTinta",
@@ -511,6 +511,9 @@ class Narrator:
             if id_turno and not abertura:
                 # Reenviar o mesmo envio devolve este turno em vez de jogar outro (ver play()).
                 world["ultimoIdTurno"] = id_turno
+            # Válvula 3 do orçamento: a derrota devolve metade dos turnos da missão. A marca vai no mundo gravado
+            # junto com o turno (uma vez só); o crédito cai no contador do dia depois que o turno foi salvo.
+            devolver_na_derrota = devolucao_da_derrota(world, limit)
             try:
                 self.store.save_turn(
                     user_id=user.id,
@@ -537,6 +540,7 @@ class Narrator:
                 return
             saved = True
             consumed = self._devolver_se_reserva(user, day, consumed, narracao_de_reserva and not repetida)
+            turnos_devolvidos = self.store.refund_turns(user.id, day, devolver_na_derrota)
             fresh_user_turns = self._depois_de_gravar(user, character, saga_id, world, day)
             diario_guilda.sincronizar(self.store, character_id=character.id, saga_id=saga_id, world=world,
                                       turno=message_count)
@@ -554,6 +558,7 @@ class Narrator:
                 "tempos": tempos,
                 "narracaoReserva": narracao_de_reserva and not repetida,
                 "cota": self._cota_do_turno(user, day, plan, limit, fresh_user_turns),
+                **({"turnosDevolvidos": turnos_devolvidos} if turnos_devolvidos else {}),
             })
         finally:
             if consumed and not saved:
