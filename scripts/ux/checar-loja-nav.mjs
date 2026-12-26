@@ -93,8 +93,8 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   await p.click("#tela-tab-loja");
   await p.waitForSelector("#loja-dialog[open]");
   await p.waitForTimeout(1200);
-  ok(await p.isVisible("#credito-srd-loja summary") && !(await p.isVisible("body > footer .credito-srd-dobra summary")),
-    `${tag} Loja integrada: apenas os créditos da vitrine`);
+  ok(!(await p.isVisible("#credito-srd-loja summary")) && !(await p.isVisible("body > footer .credito-srd-dobra summary")),
+    `${tag} Loja integrada: nenhum crédito SRD solto na vitrine nem no rodapé (cartão 186)`);
   for (const [nome, id] of ABAS) {
     await p.click("#" + id);
     await p.waitForTimeout(600);
@@ -128,7 +128,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
     await p.waitForTimeout(300);
     const pe = await p.evaluate(() => {
       const nav = document.querySelector("#lobby .lobby-nav").getBoundingClientRect();
-      const fim = document.querySelector("#credito-srd-loja").getBoundingClientRect();
+      const fim = document.querySelector("#loja-dialog").getBoundingClientRect();
       return { fim: Math.round(fim.bottom), nav: Math.round(nav.top) };
     });
     await p.screenshot({ path: `${out}/loja-fim-${tag}.png` });
@@ -150,7 +150,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
       loja: document.querySelector("#tela-tab-loja").getAttribute("aria-selected") === "true",
     }), destino);
     await p.screenshot({ path: `${out}/da-loja-para-${destino}-${tag}.png` });
-    ok(await p.isVisible("body > footer .credito-srd-dobra summary"), `${tag} ${destino}: créditos do rodapé voltam ao sair da Loja`);
+    ok(!(await p.isVisible("body > footer .credito-srd-dobra summary")), `${tag} ${destino}: ao sair da Loja, nenhum crédito SRD solto aparece (cartão 186)`);
     ok(r.fechada && r.tela && r.marcada && !r.loja, `${tag}: da Loja, tocar em ${destino} na barra vai direto para ${destino} (${JSON.stringify(r)})`);
   }
 
