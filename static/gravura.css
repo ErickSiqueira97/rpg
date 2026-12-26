@@ -1775,9 +1775,9 @@ dialog.feedback .feedback-botoes { display: flex; gap: var(--espaco-grupo); just
 .gravura .loja-runas .inv-celula {
   display: flex; flex-direction: column; align-items: center; gap: var(--espaco-minimo); width: 100%; height: 100%; min-height: 7rem; padding: var(--espaco-grupo) var(--espaco-minimo);
   border: 0; background: none; color: var(--tinta); letter-spacing: 0;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: box-shadow 160ms ease, transform 160ms ease;
 }
-.gravura .loja-runas .inv-celula:hover { background-color: color-mix(in srgb, var(--tinta) 5%, var(--papel)); }
+.gravura .loja-runas .inv-celula:hover { box-shadow: 0 0 0 1px var(--filete); }
 .gravura .loja-runas .inv-celula > .loja-preco { margin-top: auto; }
 .gravura .loja-runas .inv-celula[aria-pressed="true"] { border-color: var(--carmim); box-shadow: 0 0 0 2px var(--carmim); transform: translateY(-1px); }
 .gravura .loja-runas .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
