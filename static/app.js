@@ -1754,6 +1754,14 @@ window.rpgCarregarHudMissao = carregarHudMissao;
 // e as abas de Runas mostram o aviso de erro; a aba Visuais (colecao.js) não depende dele.
 let lojaJsCarregando = null;
 function carregarLojaJs() {
+  if (!document.querySelector("link[data-loja]")) {
+    const css = document.createElement("link");
+    css.dataset.loja = "";
+    css.rel = "stylesheet";
+    css.href = "/static/loja-visuais.css?v=1";
+    css.onerror = () => css.remove();
+    document.head.append(css);
+  }
   lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
     const script = document.createElement("script");
     script.src = "/static/loja.js?v=14";
