@@ -6223,6 +6223,13 @@ function blocoIniciativa(mundo) {
 
 // Fase 1: o que o herói gastou na última rodada (ação, ação bônus, reação), a concentração e a
 // posição (cobertura, luz). Tudo vem do motor (npcs.mundo_publico); a tela só mostra.
+// Cartão 212 (adendo): o estado vai em palavra ("Ação · usada") e o toque/hover diz o que é cada um
+// (app/engine/turno.py: uma rodada = uma mensagem; a reação dispara sozinha no turno do inimigo).
+const DICAS_DO_TURNO = {
+  acao: { nome: "Ação", dica: "Sua ação principal da rodada: atacar, técnica, teste ou fugir." },
+  bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego)." },
+  reacao: { nome: "Reação", dica: "Dispara sozinha no turno do inimigo, uma por rodada." },
+};
 function recursosDoTurno(mundo) {
   const turno = mundo.turno || null;
   const chips = [];
@@ -6230,10 +6237,11 @@ function recursosDoTurno(mundo) {
     ["acao", "bonus", "reacao"].forEach((id) => {
       const recurso = turno[id];
       if (!recurso) return;
-      const nomeCurto = id === "acao" ? "Ação" : id === "bonus" ? "Bônus" : "Reação";
-      const detalhe = recurso.usada ? "usada" + (recurso.em ? " em " + recurso.em : "") : "livre";
-      chips.push({ classe: "turno-recurso", usada: recurso.usada, texto: nomeCurto + " " + (recurso.usada ? "✓" : "○"),
-        titulo: recurso.nome + ": " + detalhe });
+      const { nome, dica } = DICAS_DO_TURNO[id];
+      const estado = recurso.usada ? "usada" : "livre";
+      const detalhe = recurso.usada ? "Usada" + (recurso.em ? " em " + recurso.em : "") + "; volta na próxima rodada." : "Livre nesta rodada.";
+      chips.push({ classe: "turno-recurso", recurso: id, usada: recurso.usada, texto: nome + " · " + estado,
+        dica: dica + " " + detalhe, titulo: recurso.nome + ": " + estado + ". " + dica + " " + detalhe });
     });
   }
   if (mundo.concentracao && mundo.concentracao.nome) {
@@ -6260,7 +6268,14 @@ function recursosDoTurno(mundo) {
     item.className = "cena-condicao " + chip.classe;
     if (chip.usada !== undefined) item.dataset.usada = chip.usada ? "true" : "false";
     item.textContent = chip.texto;
-    item.title = chip.titulo;
+    if (chip.dica) {
+      // Dica da casa (como a da mochila): balão por cima no hover e no toque (foco), sem somar altura.
+      item.dataset.recurso = chip.recurso;
+      item.dataset.dica = chip.dica;
+      item.tabIndex = 0;
+    } else {
+      item.title = chip.titulo;
+    }
     item.setAttribute("aria-label", chip.titulo);
     lista.append(item);
   });

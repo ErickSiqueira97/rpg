@@ -50,3 +50,21 @@ PV/XP, e o cartão dentro da caixa "Em combate" com o mesmo nome, barra e PV, ma
   CI do head novo.
 - Suíte Python inteira: cortada pelo tempo da sessão; a única falha até ali,
   `test_carga.py::test_cem_jogadores_simultaneos`, falha igual na main `bc48cd80` nesta máquina (ambiental).
+
+## Adendo do Erick (26/12 11:09): caixinhas Ação/Bônus/Reação
+
+O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem altura nova:
+
+1. Estado em palavra no próprio chip: "Ação · usada" / "Ação · livre" (mesmo padrão em Bônus e Reação). As palavras
+   são as que o motor já usa (`app/engine/turno.py`: `usada`; "livre" já era o detalhe do `title`).
+2. Toque/hover mostra o que é cada um, no balão da casa (o mesmo desenho da dica da mochila, `inv-dica-item`):
+   Ação = "Sua ação principal da rodada: atacar, técnica, teste ou fugir."; Bônus = "Sua ação bônus da rodada, além da
+   principal (ex.: Fúria, Retomar Fôlego)."; Reação = "Dispara sozinha no turno do inimigo, uma por rodada." + o
+   estado ("Livre nesta rodada." / "Usada em X; volta na próxima rodada."). Tudo vem do docstring e das recusas de
+   `turno.py`, sem regra nova. O balão é `position: absolute` (zero altura); abre no hover (`hover: hover`) e no foco
+   (o chip ganhou `tabindex=0`, o toque no celular foca). O `title` saiu só desses três chips (evita balão duplo); o
+   `aria-label` segue com o texto inteiro.
+
+### Checkpoint do adendo
+
+- [x] Código: `static/app.js` (`recursosDoTurno`), `static/gravura.css` (balão do `.turno-recurso`).

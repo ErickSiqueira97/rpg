@@ -2290,6 +2290,17 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 #jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
 #jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--tinta); color: var(--tinta, inherit); }
 #jogo .turno-recursos .turno-concentracao { border-color: var(--tinta); }
+/* Cartão 212 (adendo): dica de cada recurso no balão da casa (o da mochila), por cima, sem somar altura. */
+#jogo .turno-recursos .turno-recurso { position: relative; cursor: help; }
+#jogo .turno-recursos .turno-recurso::after {
+  content: attr(data-dica); position: absolute; left: 0; bottom: calc(100% + 0.35rem); z-index: 6; display: none;
+  width: max-content; max-width: min(15rem, 72vw); padding: var(--espaco-compacto) var(--espaco-grupo); pointer-events: none;
+  background: var(--fixo-breu); color: var(--fixo-pergaminho); border: 1px solid var(--fixo-bronze);
+  font: 400 var(--fs-sm)/1.3 var(--texto); text-align: left; white-space: normal;
+}
+#jogo .turno-recursos .turno-recurso[data-recurso="reacao"]::after { left: auto; right: 0; }
+@media (hover: hover) { #jogo .turno-recursos .turno-recurso:hover::after { display: block; } }
+#jogo .turno-recursos .turno-recurso:focus::after { display: block; }
 @media (prefers-reduced-motion: no-preference) {
   :is(#jogo, #grupo-mesa) .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
 }
