@@ -1,0 +1,161 @@
+// Rolagem do dado em tela cheia (Anime.js Onda 2, cartão 104). A moldura da cena da mesa (mesa-jogo.js, jogarPedido):
+// enquanto os dados rolam, a faixa do passo e a área da mesa (os mesmos nós, o mesmo canvas, o dado do próprio jogo)
+// passam para um palco que toma a tela inteira, limpo e sem botões; antes de esperar um clique e no fim da cena, voltam
+// para o lugar no cartão. A sequência de passos continua sendo a verdade: aqui nada decide número nem ritmo.
+// - Crítico: anel dourado ao redor do dado e brasas saindo dele (confete não). Falha crítica: véu escuro e a mesa cai
+//   seca. Rolagem comum: nada além do dado ampliado e do destaque de sempre.
+// - Só transform/opacity, pelo ajudante (static/animar.js). O estado final é o CSS: anel parado, brasas invisíveis.
+// - Toque (ou Enter/Espaço/Esc) no palco = o "Pular" da barra: todos os passos se resolvem e o palco fecha.
+// - Movimento reduzido: o palco não abre, a rolagem fica inline como sempre. Sem o Anime.js o palco abre parado.
+// - A folha (rolagem-tela-cheia.css) liga quando este módulo chega, fora da primeira tela. Antes dela, o lance fica inline.
+
+const FOLHA = "/static/rolagem-tela-cheia.css?v=1";
+const BRASAS = 12;
+
+let folha = null;
+function ligarFolha() {
+  if (folha || typeof document === "undefined" || !document.head || typeof document.createElement !== "function") return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = FOLHA;
+  folha = { pronta: false };
+  const marca = folha;
+  link.onload = () => { marca.pronta = true; };
+  link.onerror = () => { link.remove(); if (folha === marca) folha = null; };
+  document.head.append(link);
+}
+ligarFolha();
+
+export const folhaPronta = () => Boolean(folha && folha.pronta);
+
+function reduzido() {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function no(classe) {
+  const el = document.createElement("div");
+  el.className = classe;
+  return el;
+}
+
+// Destino de cada brasa: ângulos fixos, em leque, com distância alternada (nada aqui depende do resultado).
+export function destinosDasBrasas(n = BRASAS) {
+  return Array.from({ length: n }, (_, i) => {
+    const angulo = (i / n) * Math.PI * 2 - Math.PI / 2 + (i % 2 ? 0.18 : -0.12);
+    const raio = 92 + (i % 3) * 22;
+    return { x: Math.round(Math.cos(angulo) * raio), y: Math.round(Math.sin(angulo) * raio) - 18 };
+  });
+}
+
+// opcoes: { caixa, faixa, area, aoTocar }. aoTocar é o "Pular" da cena. Devolve null quando a tela cheia não vale
+// (movimento reduzido, sem DOM de página): a cena segue inline, sem nenhum gancho a mais.
+export function criarTelaCheia({ caixa, faixa, area, aoTocar } = {}) {
+  if (typeof document === "undefined" || !document.body || !faixa || !area || reduzido()) return null;
+  if (typeof window !== "undefined" && typeof window.rpgPrepararAnimacao === "function") window.rpgPrepararAnimacao();
+  const palco = no("rtc-palco");
+  palco.setAttribute("role", "group");
+  palco.setAttribute("aria-label", "Rolagem do dado. Toque para ver o resultado.");
+  const veu = no("rtc-veu");
+  const mesa = no("rtc-mesa");
+  const dica = no("rtc-dica");
+  dica.textContent = "Toque para ver o resultado";
+  dica.setAttribute("aria-hidden", "true");
+  palco.append(veu, mesa, dica);
+  let aberta = false;
+  let volta = null;
+  let efeitos = [];
+
+  const tocou = () => { if (aberta && aoTocar) aoTocar(); };
+  const tecla = (evento) => {
+    if (!aberta || !["Enter", " ", "Escape"].includes(evento.key)) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    tocou();
+  };
+  palco.addEventListener("pointerdown", tocou);
+
+  const animar = () => (typeof window !== "undefined" && window.rpgAnimar ? window.rpgAnimar : null);
+
+  function limparMomento() {
+    for (const el of efeitos.splice(0)) el.remove();
+    delete palco.dataset.momento;
+  }
+
+  // Um lance começa: abre o palco (se ainda não estava) e limpa o momento do lance anterior. Devolve se está aberto.
+  function lance() {
+    if (aberta) { limparMomento(); return true; }
+    if (!folhaPronta() || reduzido()) return false;
+    volta = { pai: area.parentNode, antes: area.nextSibling };
+    if (!volta.pai) return false;
+    const destino = (caixa && typeof caixa.closest === "function" && caixa.closest("dialog[open]")) || document.body;
+    mesa.append(area);
+    palco.insertBefore(faixa, mesa);
+    destino.append(palco);
+    aberta = true;
+    document.addEventListener("keydown", tecla, true);
+    const a = animar();
+    if (a) a.sequencia([
+      { alvos: veu, params: { opacity: { from: 0 }, duration: 160, ease: "out(2)" } },
+      { alvos: mesa, params: { scale: { from: 0.94 }, opacity: { from: 0 }, duration: 240, ease: "out(3)" }, em: 0 },
+    ], 260);
+    return true;
+  }
+
+  // O momento do seu d20 (o servidor decidiu: 20 ou 1 natural). posicao: { x, y } do dado em fração da mesa.
+  function momento(tipo, { posicao, rapido } = {}) {
+    if (!aberta || (tipo !== "critico" && tipo !== "falha")) return false;
+    limparMomento();
+    palco.dataset.momento = tipo;
+    const k = rapido ? 0.6 : 1;
+    const a = animar();
+    if (tipo === "falha") {
+      // Peso: a sombra fecha em volta da mesa e a mesa cai curta e para seca (sem quique, sem brilho).
+      const peso = no("rtc-peso");
+      mesa.append(peso);
+      efeitos.push(peso);
+      if (a) a.sequencia([
+        { alvos: peso, params: { opacity: { from: 0 }, duration: 380 * k, ease: "out(2)" } },
+        { alvos: mesa, params: { translateY: { from: -18 }, scale: { from: 1.03 }, duration: 260 * k, ease: "in(3)" }, em: 0 },
+      ], 400 * k);
+      return true;
+    }
+    const centro = posicao && Number.isFinite(posicao.x) && Number.isFinite(posicao.y) ? posicao : { x: 0.5, y: 0.5 };
+    const anel = no("rtc-anel");
+    anel.style.left = (centro.x * 100).toFixed(2) + "%";
+    anel.style.top = (centro.y * 100).toFixed(2) + "%";
+    const brasas = destinosDasBrasas().map(() => no("rtc-brasa"));
+    const nucleo = no("rtc-anel-nucleo");
+    anel.append(nucleo, ...brasas);
+    mesa.append(anel);
+    efeitos.push(anel);
+    if (a) {
+      const destinos = destinosDasBrasas();
+      a.sequencia([
+        { alvos: nucleo, params: { scale: { from: 0.45 }, opacity: { from: 0 }, duration: 420 * k, ease: "outBack(1.6)" } },
+        { alvos: brasas, params: {
+          translateX: { to: (_el, i) => destinos[i].x }, translateY: { to: (_el, i) => destinos[i].y },
+          scale: { from: 1.2, to: 0.4 }, opacity: { from: 1 }, duration: 760 * k, ease: "out(3)",
+          delay: (_el, i) => (i % 4) * 30 * k,
+        }, em: 90 * k },
+      ], 900 * k);
+    }
+    return true;
+  }
+
+  // Fecha na hora (o estado volta inteiro ao cartão): antes de esperar um clique e no fim da cena.
+  function fechar() {
+    if (!aberta) return;
+    aberta = false;
+    document.removeEventListener("keydown", tecla, true);
+    limparMomento();
+    if (volta && volta.pai) {
+      const antes = volta.antes && volta.antes.parentNode === volta.pai ? volta.antes : null;
+      volta.pai.insertBefore(faixa, antes);
+      volta.pai.insertBefore(area, antes);
+    }
+    volta = null;
+    palco.remove();
+  }
+
+  return { lance, momento, fechar, get aberta() { return aberta; }, palco };
+}

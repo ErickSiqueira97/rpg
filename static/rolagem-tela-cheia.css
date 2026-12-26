@@ -1,0 +1,55 @@
+/* Rolagem do dado em tela cheia (Anime.js Onda 2, cartão 104; static/rolagem-tela-cheia.js).
+   O palco é a tela inteira: o véu escuro, a faixa do passo e a mesa do jogo (a mesma área, o mesmo canvas) ampliada.
+   Regra 10: o palco não é caixa (sem borda); a única moldura continua sendo o destaque do resultado, que é folha.
+   Estado final no CSS: anel parado, brasas invisíveis, sombra da falha fechada. A animação (o ajudante) parte daqui. */
+.rtc-palco {
+  position: fixed; inset: 0; z-index: 1200;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  padding: max(var(--espaco-grupo), env(safe-area-inset-top)) max(var(--espaco-grupo), env(safe-area-inset-right))
+    max(var(--espaco-amplo), env(safe-area-inset-bottom)) max(var(--espaco-grupo), env(safe-area-inset-left));
+  gap: var(--espaco-grupo);
+  color: var(--fixo-creme);
+  touch-action: none; overscroll-behavior: contain;
+  cursor: pointer;
+}
+.rtc-veu { position: absolute; inset: 0; z-index: 0; background: color-mix(in srgb, var(--fixo-breu) 95%, transparent); }
+.rtc-palco > .mesa-faixa { position: relative; z-index: 1; width: 100%; max-width: 40rem; margin: 0 auto; }
+.rtc-mesa { position: relative; z-index: 1; min-height: 0; }
+/* A mesa do jogo ocupa o palco: a câmera dela enquadra a bandeja no espaço novo (o dado fica grande). */
+.rtc-mesa > .mesa-dados {
+  width: 100%; height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; margin: 0;
+  border-radius: var(--raio); box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.7);
+}
+/* O resultado desce para o pé da mesa: o dado assentado continua à vista em cima dele. */
+.rtc-mesa .mesa-destaque { top: 79%; }
+/* Recuo 2D (sem WebGL): o mesmo dado, maior. */
+.rtc-mesa .mesa-2d-dado { width: 116px; height: 116px; font-size: 42px; }
+.rtc-dica {
+  position: absolute; left: 0; right: 0; bottom: max(var(--espaco-compacto), env(safe-area-inset-bottom)); z-index: 1;
+  margin: 0; text-align: center; font: italic var(--fs-xs)/1.2 var(--texto); color: var(--fixo-areia); opacity: 0.75;
+  pointer-events: none;
+}
+
+/* Crítico: anel dourado ao redor do dado e brasas saindo dele. O brilho do anel é fixo (nada de sombra animada). */
+.rtc-anel {
+  --rtc-anel: clamp(8.5rem, 40vmin, 15rem);
+  position: absolute; z-index: 2; width: var(--rtc-anel); height: var(--rtc-anel);
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+.rtc-anel-nucleo {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid var(--fixo-ouro-areia);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fixo-ouro) 60%, transparent), 0 0 22px color-mix(in srgb, var(--fixo-ouro-palido) 55%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--fixo-ouro-palido) 40%, transparent);
+}
+.rtc-brasa {
+  position: absolute; left: 50%; top: 50%; width: 7px; height: 13px; margin: -6px 0 0 -3px; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, var(--fixo-marfim) 0 20%, var(--fixo-ouro-palido) 45%, var(--fixo-ocre) 100%);
+  opacity: 0;
+}
+
+/* Falha crítica: peso próprio. A sombra fecha em volta da mesa; sem brilho, sem festa. */
+.rtc-peso {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: var(--raio);
+  background: radial-gradient(ellipse at 50% 45%, transparent 28%, rgba(0, 0, 0, 0.72) 88%);
+}
