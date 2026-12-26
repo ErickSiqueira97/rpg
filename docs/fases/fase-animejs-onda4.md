@@ -73,4 +73,5 @@ de animação: a Onda 4 entra nele, sem motor novo.
 - [x] Prova nas 3 telas (servidor real, modo falso, banco novo por tela): 360×640 **40/40**, 412×892 **40/40**,
   1366×768 **40/40** — mapa, Árvore e mesa, cada um com movimento, toque que pula e movimento reduzido
   (logs e quadros em `animejs-onda4-provas/`, fora do repo)
-- [ ] Op `push+pr` na fila + relatório
+- [x] Op `push-pr-animejs-onda4` (push+pr) na fila da mesa, base `caju/animejs-onda3-narracao` (Onda 3 ainda não
+  publicada); relatório `animejs-onda4-resultado.md`
