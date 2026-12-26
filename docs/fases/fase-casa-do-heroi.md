@@ -31,7 +31,8 @@ Criados:
 Editados (mínimo):
 - `app/factory.py` — 2 linhas (import + `rotas_casa.instalar`).
 - `static/index.html` — 2 linhas (botão Casa na barra do hub + tag do `casa-entrada.js`).
-- `static/gravura.css` — 2 linhas: abaixo de 24rem, Casa e Ficha só com ícone (ver divergência 9).
+- `static/gravura.css` — 2 linhas: abaixo de 24rem, os 4 botões da barra com o ícone em cima do rótulo (ver divergência 9).
+- `scripts/ux/checar-herois-tecnicas.mjs` — a barra do herói passa a ser Inventário, Técnicas, Casa e Ficha (correção do #568).
 - `static/perfis.js` — 1 linha: a porta "Visitar …" no perfil público do herói quando a casa está aberta.
 
 ## Divergências e decisões (nomeadas)
@@ -54,8 +55,10 @@ Editados (mínimo):
 8. A branch nasceu 260 commits atrás do `origin/main`; avançada (fast-forward) antes de codar, porque o
    `docs/padrao-anti-ia.md` e a Torre só existem lá.
 9. **Barra do hub em 360.** Com 4 itens (Inventário, Técnicas, Casa, Ficha), "Inventário" cortava em 360 px.
-   Abaixo de 24rem, Casa e Ficha ficam só com o ícone (44 px de toque, `aria-label` já existente) e as abas
-   levam a largura. Em 412 e no desktop seguem os 4 rótulos. O layout da barra mora no `ux.css` (frente Anime.js):
+   Primeira versão (fe759377): Casa e Ficha só com ícone de 44 px e as abas com a largura. O CI (painéis) reprovou:
+   a barra ficava assimétrica (±65 px entre os botões), contra a regra da barra de botões de mesmo peso.
+   Correção (#568): abaixo de 24rem os 4 botões seguem com a mesma largura, com o ícone em cima do rótulo em
+   `--fs-sm` (o mesmo arranjo das abas da Loja no celular); nenhum rótulo corta. Em 412 e no desktop, nada muda. O layout da barra mora no `ux.css` (frente Anime.js):
    a regra nova ficou no `gravura.css`, com especificidade acima da do `ux.css`, sem tocar nele.
 10. **Anti-clique-duplo em duas camadas:** chave fixa por degrau na carteira (o mesmo degrau nunca cobra duas
     vezes) e `de` (o degrau que a tela mostrava): o 2º clique encontra a casa já mudada e recebe 409, em vez de
@@ -90,3 +93,14 @@ Editados (mínimo):
 - Capturas (fora do repo): `tmp-cartao120/provas/` — `casa-dono-*`, `casa-dono-fim-*`, `casa-visita-*`,
   `hub-*` nas 3 telas. Sem rolagem horizontal, sem erro de JS, sem caixa dentro de caixa, diálogo simétrico.
 - Não roda localmente: PostgreSQL (a migração segue o mesmo caminho da `torre_v1`); fica com o CI.
+
+## Correção do PR #568 (26/12/2026)
+
+- [x] Causa 1: `checar-herois-tecnicas` esperava a barra antiga (`Inventário|Técnicas|Ficha`) e falhava nas 5 vistas.
+      Atualizado para `Inventário|Técnicas|Casa|Ficha`, com Casa e Ficha fora do tablist. A régua de mesma
+      largura (±1,5 px), mesma linha e rótulo sem corte continua a mesma.
+- [x] Causa 2: no 360 a largura divergia ±65 px por defeito de layout (ícones de 44 px ao lado de abas largas).
+      Corrigido no `gravura.css` (divergência 9), não no checador.
+- [x] Gates: checador 108 OK / 0 falha (360, 412, 768, 1024, 1366; ±0,0 px em todas); focados + vizinhança
+      101 passed; `ruff check .` limpo; `scripts/catraca.py` exit 0; trava do padrão: nenhum arquivo piorou;
+      primeira tela 239,956 KB (antes 239,969).

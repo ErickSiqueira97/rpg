@@ -7,14 +7,15 @@
 //     retomada, nem o "Próximo passo", e nenhum botão repetido com o mesmo rótulo;
 //   - Técnicas (desde a virada da Árvore, PR6: a teia, não a lista-deck): a teia cobre a janela, sem filtro de Via, de
 //     galho nem busca (decisão do Erick, 22/12: o jogador navega arrastando e aproximando); a carta do nó (o detalhe)
-//     não corta o próprio botão; no celular há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas e Ficha;
+//     não corta o próprio botão; no celular há uma seta de voltar só ("‹ Heróis") e a barra Inventário, Técnicas, Casa e Ficha;
 //   - nenhuma caixa dentro de caixa (regra 10) na lista, na Mochila e nas Técnicas. Caixa é um contêiner com borda
 //     nos quatro lados. Não contam: os controles (botão, campo, seletor, resumo de detalhes), que são folhas; peças
 //     redondas (medalhas, marcas e selos com raio de pelo menos 40% do lado menor); e traços finos de menos de 16 px
 //     (barras de vida e de XP);
 //   - Limpeza do herói (21/12): o painel não repete nome e classe; a faixa da Guilda sem título mantém status e
-//     botões; a barra do herói tem exatamente Inventário, Técnicas e Ficha, com a mesma largura e na mesma linha (a
-//     Ficha é ação, fora do tablist, e abre a ficha); nada no canto de cima do painel (sem Ficha nem ⋯ lá); cada cartão
+//     botões; a barra do herói tem exatamente Inventário, Técnicas, Casa e Ficha (Casa do Herói, cartão 120), com a
+//     mesma largura e na mesma linha em todas as telas, 360 inclusive (Casa e Ficha são ações, fora do tablist; a
+//     Ficha abre a ficha); nada no canto de cima do painel (sem Ficha nem ⋯ lá); cada cartão
 //     tem uma lixeira que pede confirmação ("Manter" não apaga nem abre o herói); sem filete vertical entre a lista e
 //     o painel no computador, com o respiro mantido;
 //   - nada vaza para o lado e não há erro de JavaScript. Guarda as capturas na pasta pedida.
@@ -191,7 +192,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   await p.screenshot({ path: `${out}/mochila-${tag}.png`, fullPage: true });
 
   // Painel do herói limpo: sem nome/classe repetidos, sem a faixa da Guilda (saiu de vez em 21/12: as funções moram no
-  // próximo passo de Aventuras) e sem vão no lugar dela, barra com 3 botões iguais.
+  // próximo passo de Aventuras) e sem vão no lugar dela, barra com 4 botões iguais (Casa entrou no cartão 120).
   const painel = await p.evaluate(() => {
     const hub = document.querySelector("#hub");
     const vis = (e) => Boolean(e && e.checkVisibility());
@@ -220,7 +221,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
       borda: escolhido ? getComputedStyle(escolhido).borderTopColor !== (outro ? getComputedStyle(outro).borderTopColor : "") || !outro : false,
       rotulos: itens.map((e) => e.textContent.replace(/\s+/g, " ").trim()),
       abas: barra ? [...barra.querySelectorAll("[role=tab]")].map((e) => e.id) : [],
-      fichaForaDoTablist: Boolean(barra && barra.querySelector("#hub-perfil") && !barra.querySelector("#hub-perfil").closest("[role=tablist]")),
+      fichaForaDoTablist: ["#hub-casa", "#hub-perfil"].every((s) => { const b = barra && barra.querySelector(s); return Boolean(b && !b.closest("[role=tablist]")); }),
       mesmaLargura: larguras.length ? Math.max(...larguras) - Math.min(...larguras) : 99,
       mesmaLinha: caixas.length ? Math.max(...caixas.map((r) => r.top)) - Math.min(...caixas.map((r) => r.top)) : 99,
       dentro: rb ? caixas.every((r) => r.left >= rb.left - 0.5 && r.right <= rb.right + 0.5 && r.top >= topoBarra - 0.5) : false,
@@ -234,9 +235,9 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
   ok(painel.vao >= 0 && painel.vao <= 24, `${tag}: sem vão no lugar da faixa (${painel.vao} px até a barra)`);
   ok(!painel.losango.length && painel.borda,
     `${tag}: herói escolhido sem losango ao lado do nome, marcado pela borda (${JSON.stringify({ l: painel.losango, b: painel.borda })})`);
-  ok(painel.rotulos.join("|") === "Inventário|Técnicas|Ficha" && painel.abas.join("|") === "hub-tab-mochila|hub-tab-tecnicas" && painel.fichaForaDoTablist
+  ok(painel.rotulos.join("|") === "Inventário|Técnicas|Casa|Ficha" && painel.abas.join("|") === "hub-tab-mochila|hub-tab-tecnicas" && painel.fichaForaDoTablist
     && painel.mesmaLargura <= 1.5 && painel.mesmaLinha <= 1 && painel.dentro && painel.inteiros,
-    `${tag}: barra com ${painel.rotulos.join(", ")}, mesma largura (±${painel.mesmaLargura.toFixed(1)} px) e mesma linha, Ficha fora do tablist`);
+    `${tag}: barra com ${painel.rotulos.join(", ")}, mesma largura (±${painel.mesmaLargura.toFixed(1)} px) e mesma linha, Casa e Ficha fora do tablist`);
   ok(!painel.acima.length, `${tag}: canto de cima do painel limpo (nada antes da barra${painel.acima.length ? ": " + painel.acima.join(", ") : ""})`);
   if (!celular) ok(painel.filete === "0px" && painel.respiro >= 16,
     `${tag}: sem linha vertical entre a lista e o painel (borda ${painel.filete}), respiro de ${painel.respiro} px`);
@@ -272,7 +273,7 @@ for (const [w, h] of [[360, 640], [412, 892], [768, 1024], [1024, 768], [1366, 7
       cobre: Math.abs(painel.left) < 1 && Math.abs(painel.top) < 1 && Math.abs(painel.width - innerWidth) < 1 && Math.abs(painel.height - innerHeight) < 1,
     };
   });
-  ok(tec.nos > 0 && !tec.deck && tec.abasHeroi, `${tag}: Técnicas abre a Árvore (${tec.nos} nós, deck ${tec.deck}) com a barra Inventário, Técnicas e Ficha à vista`);
+  ok(tec.nos > 0 && !tec.deck && tec.abasHeroi, `${tag}: Técnicas abre a Árvore (${tec.nos} nós, deck ${tec.deck}) com a barra Inventário, Técnicas, Casa e Ficha à vista`);
   if (!celular) ok(tec.filete === "0px", `${tag}: Técnicas também sem linha vertical entre a lista e o painel (borda ${tec.filete})`);
   if (celular) ok(tec.setas === 1, `${tag}: uma seta de voltar só nas Técnicas (${tec.setas})`);
   ok(!tec.filtros && tec.cobre, `${tag}: a teia cobre a janela, sem filtro de Via, de galho nem busca (${tec.filtros})`);
