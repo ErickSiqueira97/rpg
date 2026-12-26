@@ -54,3 +54,21 @@ def test_ordem_e_botao_baixo_na_linha_da_rodada():
     # A caixa de toque segue com 44 px (HUD-24 do checar-hud-missao.mjs); a linha da rodada tem a altura do texto.
     assert "min-height: var(--toque)" in regra
     assert ".hud-contexto .hud-iniciativa { height: 1.25rem; }" in css
+
+
+def test_caixinhas_do_turno_dizem_o_estado_em_palavra_e_o_que_sao():
+    # Adendo do Erick (26/12 11:09): "Ação ✓ / Bônus ○" ninguém entende. O estado vai em palavra (usada/livre, as do
+    # motor em app/engine/turno.py) e o toque/hover diz o que é cada recurso, num balão que não soma altura.
+    app = _ler("app.js")
+    recursos = _trecho(app, "recursosDoTurno")
+    assert 'nome + " · " + estado' in recursos
+    assert '"usada" : "livre"' in recursos
+    assert "✓" not in recursos and "○" not in recursos
+    assert "item.dataset.dica = chip.dica" in recursos and "item.tabIndex = 0" in recursos
+    dicas = re.search(r"const DICAS_DO_TURNO = \{[\s\S]+?\n\};", app).group(0)
+    assert "ação principal da rodada" in dicas and "ação bônus da rodada" in dicas
+    assert "Dispara sozinha no turno do inimigo" in dicas
+    css = _ler("gravura.css")
+    balao = re.search(r"#jogo \.turno-recurso::after \{([^}]+)\}", css).group(1)
+    assert "content: attr(data-dica)" in balao and "position: absolute" in balao
+    assert "#jogo .turno-recurso:focus::after { display: block; }" in css

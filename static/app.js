@@ -6223,8 +6223,7 @@ function blocoIniciativa(mundo) {
 
 // Fase 1: o que o herói gastou na última rodada (ação, ação bônus, reação), a concentração e a
 // posição (cobertura, luz). Tudo vem do motor (npcs.mundo_publico); a tela só mostra.
-// Cartão 212 (adendo): o estado vai em palavra ("Ação · usada") e o toque/hover diz o que é cada um
-// (app/engine/turno.py: uma rodada = uma mensagem; a reação dispara sozinha no turno do inimigo).
+// Cartão 212: estado em palavra e dica no toque/hover (regras de app/engine/turno.py).
 const DICAS_DO_TURNO = {
   acao: { nome: "Ação", dica: "Sua ação principal da rodada: atacar, técnica, teste ou fugir." },
   bonus: { nome: "Bônus", dica: "Sua ação bônus da rodada, além da principal (ex.: Fúria, Retomar Fôlego)." },
@@ -6239,9 +6238,8 @@ function recursosDoTurno(mundo) {
       if (!recurso) return;
       const { nome, dica } = DICAS_DO_TURNO[id];
       const estado = recurso.usada ? "usada" : "livre";
-      const detalhe = recurso.usada ? "Usada" + (recurso.em ? " em " + recurso.em : "") + "; volta na próxima rodada." : "Livre nesta rodada.";
-      chips.push({ classe: "turno-recurso", recurso: id, usada: recurso.usada, texto: nome + " · " + estado,
-        dica: dica + " " + detalhe, titulo: recurso.nome + ": " + estado + ". " + dica + " " + detalhe });
+      const d = dica + (recurso.usada ? " Usada" + (recurso.em ? " em " + recurso.em : "") + "; volta na próxima rodada." : " Livre nesta rodada.");
+      chips.push({ classe: "turno-recurso", usada: recurso.usada, texto: nome + " · " + estado, dica: d, titulo: recurso.nome + ": " + estado + ". " + d });
     });
   }
   if (mundo.concentracao && mundo.concentracao.nome) {
@@ -6268,9 +6266,7 @@ function recursosDoTurno(mundo) {
     item.className = "cena-condicao " + chip.classe;
     if (chip.usada !== undefined) item.dataset.usada = chip.usada ? "true" : "false";
     item.textContent = chip.texto;
-    if (chip.dica) {
-      // Dica da casa (como a da mochila): balão por cima no hover e no toque (foco), sem somar altura.
-      item.dataset.recurso = chip.recurso;
+    if (chip.dica) { // balão da casa (o da mochila), sem somar altura
       item.dataset.dica = chip.dica;
       item.tabIndex = 0;
     } else {
