@@ -26,7 +26,9 @@
       "subtitulo": "Última câmara",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Núcleo da Aferição"
+      "pendente": "Atravessar a última câmara de prova",
+      "pendenteRevelado": "Passar pelo Núcleo da Aferição",
+      "revelaQuando": "vozDescoberta"
     },
     {
       "marco": "destinoDaVoz",

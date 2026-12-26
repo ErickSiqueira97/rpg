@@ -26,7 +26,9 @@
       "subtitulo": "Fundo da espiral",
       "x": 650,
       "y": 300,
-      "pendente": "Encarar o Guardião do Segundo Fundo"
+      "pendente": "Descer até o fundo da espiral",
+      "pendenteRevelado": "Encarar o Guardião do Segundo Fundo",
+      "revelaQuando": "caminhoDoFundo"
     },
     {
       "marco": "destinoDoCoracao",

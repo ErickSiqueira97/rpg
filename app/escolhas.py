@@ -74,8 +74,9 @@ def _cumprir_marco(world: dict, escolha: dict) -> None:
             item["como"] = "escolha feita"
 
 
-def aberta(world: dict | None) -> dict | None:
-    """A escolha em aberto para a tela e o narrador: pergunta e as opções (rótulo e texto), ou None."""
+def disponivel(world: dict | None) -> dict | None:
+    """A escolha que o MOTOR tem em aberto (pergunta e opções), ou None. É a que o narrador recebe para apresentar na
+    cena e a que reconhece o texto livre do jogador; a tela só a mostra depois da cena (``aberta``)."""
     escolha = da_missao(world)
     if escolha is None or feita(world) or _em_combate(world) or world.get("objetivoStatus") in {"concluida", "falhou"}:
         return None
@@ -83,6 +84,42 @@ def aberta(world: dict | None) -> dict | None:
         return None
     return {"pergunta": escolha["pergunta"],
             "opcoes": [{"id": o["id"], "rotulo": o["rotulo"], "texto": o["texto"]} for o in escolha["opcoes"]]}
+
+
+def pessoas(world: dict | None) -> tuple[str, ...]:
+    """Quem a escolha da missão nomeia (campo ``pessoas`` de app/escolhas_dados.py): entra no registro de quem a
+    narração apresentou (app/engine/apresentacao.py) para a tela saber quando pode mostrar os chips."""
+    escolha = da_missao(world)
+    return tuple(str(p) for p in (escolha or {}).get("pessoas") or () if p)
+
+
+def _texto_da_escolha(escolha: dict) -> str:
+    return "\n".join([escolha["pergunta"], *[t for o in escolha["opcoes"] for t in (o["rotulo"], o["texto"])]])
+
+
+def revelada(world: dict, escolha: dict | None = None) -> bool:
+    """A cena já apresentou todo mundo que a escolha nomeia? Anti-spoiler (cartão 159, Sol na auditoria 141): o
+    "Proteger Tico / Contar a Odete" do livro-caixa virava chip antes de a narração apresentar Tico e Odete. A régua é
+    a do "Falar com" (app/engine/apresentacao.py): nem os nomes declarados, nem um NPC da missão que o texto cite,
+    antes de a narração os mostrar. Escrever a escolha à mão segue valendo."""
+    from app.engine.apresentacao import apresentado, cita_desconhecido
+
+    escolha = escolha or disponivel(world)
+    if escolha is None:
+        return False
+    if not all(apresentado(world, nome) for nome in pessoas(world)):
+        return False
+    return not cita_desconhecido(world, _texto_da_escolha(escolha))
+
+
+def aberta(world: dict | None) -> dict | None:
+    """A escolha em aberto para a TELA (chips, voto da mesa): a do motor, só depois que a cena apresentou quem ela
+    nomeia (``revelada``). Antes disso, None: a tela não oferece o que a narração ainda não mostrou (antes da
+    abertura, por exemplo). A linha "⚖️ Escolha:" do motor conta como cena: lida, ela apresenta quem a pergunta nomeia."""
+    escolha = disponivel(world)
+    if escolha is None or not revelada(world, escolha):
+        return None
+    return escolha
 
 
 def reconhecer(escolha: dict, texto: str) -> dict | None:
@@ -176,7 +213,7 @@ def registrar(world: dict, texto: str, *, abertura: bool = False, resolvido: dic
         return []
     if not abertura:
         world["turnosNaMissao"] = int(world.get("turnosNaMissao") or 0) + 1
-    if aberta(world) is None:
+    if disponivel(world) is None:
         return []
     opcao = None if abertura else reconhecer(escolha, texto)
     if opcao is not None:
@@ -186,6 +223,10 @@ def registrar(world: dict, texto: str, *, abertura: bool = False, resolvido: dic
         return _gravar(world, escolha, padrao, padrao=True)
     if world.get("escolhaOferecida"):
         return []
+    # Cartão 159: a linha NÃO espera ``revelada``. Ela entra no topo do texto da cena (turno_etapas.texto_da_cena) e
+    # a pergunta é escrita como cena ("Tico, o aprendiz, implora…"): é ela que apresenta quem nomeia, e o registro de
+    # quem o jogador leu (apresentacao.registrar, depois do turno) passa a contar com isso. Prender a linha à revelação
+    # era circular: sem narrador que citasse Tico, a escolha nunca abria (item 18). Os chips seguem presos (``aberta``).
     world["escolhaOferecida"] = int(world.get("turnosNaMissao") or 0)
     # Auditoria de UX (A03): a pergunta já diz as duas saídas e os botões trazem os rótulos; o antigo
     # "(proteger tico ou contar a odete)" no fim repetia os botões em minúsculas, nome próprio inclusive.
@@ -199,8 +240,9 @@ def eco(world: dict) -> list[str]:
 
 
 def linha_para_o_narrador(world: dict) -> str:
-    """A escolha em aberto, para o narrador apresentar na cena sem decidir por ninguém."""
-    escolha = aberta(world)
+    """A escolha em aberto, para o narrador apresentar na cena sem decidir por ninguém. É a do motor (``disponivel``):
+    é a narração que apresenta quem a escolha nomeia, e só depois a tela mostra os chips."""
+    escolha = disponivel(world)
     if escolha is None:
         return ""
     opcoes = "; ".join(o["rotulo"] for o in escolha["opcoes"])

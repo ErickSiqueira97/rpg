@@ -26,7 +26,9 @@
       "subtitulo": "Rio do vale",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pela Sentinela de Tinta Fresca"
+      "pendente": "Cruzar o rio do vale, a última prova do exame",
+      "pendenteRevelado": "Passar pela Sentinela de Tinta Fresca",
+      "revelaQuando": "examinadoraDescoberta"
     },
     {
       "marco": "destinoDaExaminadora",

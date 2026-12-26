@@ -789,6 +789,16 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
         world["recompensaElegivel"] = True
 
 
+def _objetivo_do_narrador(world: dict, proposto: object) -> None:
+    """Troca o objetivo pelo que o <estado> do narrador propõe, menos se o novo entrega o que a cena ainda não revelou:
+    o chefe, a solução ou alguém ainda não apresentado (cartão 159, app/objetivo_revelado.py)."""
+    from app.objetivo_revelado import vaza
+
+    novo = _clip_text(proposto, 240)
+    if not vaza(world, novo):
+        world["objetivo"] = novo
+
+
 def apply_patch(world: dict, patch: dict) -> dict:
     updated = json.loads(json.dumps(world))
     previous_objective_status = updated.get("objetivoStatus") or "ativa"
@@ -838,7 +848,7 @@ def apply_patch(world: dict, patch: dict) -> dict:
             current.append(old)
         updated["npcs"] = current[:6]
     if patch.get("objetivo"):
-        updated["objetivo"] = _clip_text(patch["objetivo"], 240)
+        _objetivo_do_narrador(updated, patch["objetivo"])
     if "loja" in patch:
         updated["loja"] = bool(patch["loja"])
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()

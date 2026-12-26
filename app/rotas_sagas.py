@@ -19,6 +19,7 @@ from app.mesa_missoes import aceita_mesa, maximo_de_herois
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
 from app.limite_ia import no_teto
+from app.progressao import vezes_concluido
 from app.narrator import new_saga_world
 from app.plans import (
     day_key,
@@ -324,7 +325,10 @@ def _rota_missoes_disponiveis(app, c) -> None:
                     "pos": POS_NO_MUNDO.get(script.id),
                     "objetivos": objetivos_publicos(script),
                     "mapa": mapa_da_missao(script.id),
-                    "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script)),
+                    # Cartão 159: a pintura que mostra o chefe (PINTURAS_GUARDADAS) só volta para quem já concluiu.
+                    "banner": banner_da_historia(script.id, script.title, script.place, objetivo_publico(script),
+                                                 revelado=character is not None
+                                                 and vezes_concluido(character.sheet, script.id) > 0),
                     "sugerida": script.id == sugerida,
                     # Fase 4.2+4.4: quantos heróis cabem na mesa desta missão (1 = só solo, como a Prova).
                     "lugares": maximo_de_herois(script.id) if aceita_mesa(script.id) else 1,

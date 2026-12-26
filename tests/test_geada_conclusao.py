@@ -162,6 +162,44 @@ def test_a_cena_das_marcas_revela_o_cervo_e_o_encontro_revela_a_decisao():
     assert "Lume de Degelo" in diario["destinoDoInverno"]["como"]
 
 
+def test_objetivo_do_narrador_nao_nomeia_chefe_nem_solucao_antes_da_cena():
+    """Cartão 159 (Sol, auditoria 141): o <estado> do narrador trocava o objetivo da tela ("Ativa: ...") por um que
+    nomeava o chefe e a solução. O narrador conhece o roteiro inteiro; a troca só vale com o que a cena já mostrou."""
+    from app.engine.apresentacao import registrar
+    from app.story import apply_patch
+
+    mundo = _mundo()
+    original = mundo["objetivo"]
+    for spoiler in ("Enfrentar Rimo-Pardo e devolver o Lume de Degelo", "Achar o cervo da geada no Altar de Gelo",
+                    "Convencer Gerlo Cardo a subir a serra"):
+        assert apply_patch(mundo, {"objetivo": spoiler})["objetivo"] == original, spoiler
+    # O que a cena já mostrou pode virar objetivo.
+    assert apply_patch(mundo, {"objetivo": "Romper o cerco da matilha na orla do bosque"})["objetivo"].startswith("Romper")
+    registrar(mundo, "Gerlo ergue o lampião e acena para você.")
+    assert apply_patch(mundo, {"objetivo": "Seguir Gerlo pela trilha da serra"})["objetivo"].startswith("Seguir Gerlo")
+    # As marcas no chão revelam o cervo e o altar; o nome dele espera o encontro, o Lume espera o fim da luta.
+    for chave in ("matilhaRepelida", "travessiaEscolhida", "gargantaVencida", "marcasNoChao"):
+        mundo["progressoConclusao"][chave] = True
+    assert apply_patch(mundo, {"objetivo": "Achar o cervo da geada no Altar de Gelo"})["objetivo"].startswith("Achar o cervo")
+    assert "Rimo" not in apply_patch(mundo, {"objetivo": "Acalmar Rimo-Pardo"})["objetivo"]
+    _chefe(mundo)["ativo"] = True
+    assert apply_patch(mundo, {"objetivo": "Acalmar Rimo-Pardo"})["objetivo"] == "Acalmar Rimo-Pardo"
+    assert "Lume" not in apply_patch(mundo, {"objetivo": "Devolver o Lume de Degelo"})["objetivo"]
+    mundo["progressoConclusao"]["cervoSuperado"] = True
+    assert apply_patch(mundo, {"objetivo": "Devolver o Lume de Degelo"})["objetivo"] == "Devolver o Lume de Degelo"
+
+
+def test_objetivo_do_narrador_no_livro_caixa_nao_entrega_o_ladrao():
+    from app.missions import SAL
+    from app.story import apply_patch
+
+    mundo = initial_world(_heroi(), SAL)
+    original = mundo["objetivo"]
+    for spoiler in ("Tomar o livro-caixa do contrabandista no armazém", "Fazer Tico contar o que viu no cofre"):
+        assert apply_patch(mundo, {"objetivo": spoiler})["objetivo"] == original, spoiler
+    assert apply_patch(mundo, {"objetivo": "Seguir os grãos de sal até o cais"})["objetivo"] == "Seguir os grãos de sal até o cais"
+
+
 # --------------------------------------------------------------- ponta a ponta: a Longa Geada pela API
 
 
@@ -306,3 +344,50 @@ async def test_a_longa_geada_joga_ate_as_recompensas(tmp_path, d20_em_15, retoma
         assert any("Runas" in str(linha) for linha in mundo.get("ganhosDaConclusao") or [])
         assert "Lanterna de Brasa Fria" in json.dumps(mundo.get("ganhosDaConclusao"), ensure_ascii=False)
     app.state.store.close()
+
+
+# --------------------------------------------------------------- cartão 159: o banner antes de jogar (Sol, auditoria 141)
+# "Abrir a Longa Geada" mostrava a pintura do cervo luminoso no lago: a criatura da revelação ao lado do cartão. A régua
+# é a do Krampus (PINTURAS_GUARDADAS): a pintura fica registrada, mas antes da revelação o cartão mostra a gravura da vila.
+
+
+def test_banner_da_geada_antes_de_jogar_nao_mostra_o_cervo():
+    from app.banners import IMAGENS, PINTURAS_GUARDADAS, banner
+
+    assert MISSAO in IMAGENS and MISSAO in PINTURAS_GUARDADAS  # o arquivo segue no repositório
+    antes = banner(MISSAO, ROTEIRO.title, ROTEIRO.place, ROTEIRO.objective)
+    assert "imagem" not in antes and "versao" not in antes
+    assert antes["cena"] == "cidade" and antes["motivos"] == ["chama", "lua"]  # as velas na noite mais longa
+    # Depois da revelação (quem concluiu a missão), a pintura aprovada volta ao cartão.
+    depois = banner(MISSAO, ROTEIRO.title, ROTEIRO.place, ROTEIRO.objective, revelado=True)
+    assert depois["imagem"].endswith(IMAGENS[MISSAO]) and depois["versao"]
+    # O Krampus segue na mesma régua: revelado só pela mesma porta.
+    assert "imagem" not in banner("grupo-krampus") and banner("grupo-krampus", revelado=True).get("imagem")
+
+
+@pytest.mark.asyncio
+async def test_catalogo_so_devolve_a_pintura_do_cervo_a_quem_ja_concluiu(tmp_path):
+    from app.progressao import marcar_conclusao
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        anonimo = {m["id"]: m for m in (await client.get("/api/missoes")).json()["missoes"]}
+        assert "imagem" not in anonimo[MISSAO]["banner"]
+        token = (await client.post("/api/cadastro", json={"usuario": "geada_banner", "senha": "segredo1"})).json()["token"]
+        h = {"Authorization": f"Bearer {token}"}
+        ficha = {"nome": "Sol", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+                 "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+        pid = (await client.post("/api/personagens", headers=h, json=ficha)).json()["id"]
+
+        async def cartao():
+            missoes = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
+            return next(m for m in missoes if m["id"] == MISSAO)
+
+        assert "imagem" not in (await cartao())["banner"]
+        uid = store._db.execute("SELECT user_id FROM characters WHERE id = ?", (pid,)).fetchone()[0]
+        heroi = store.get_character(uid, pid)
+        heroi.sheet = marcar_conclusao(heroi.sheet or {}, MISSAO)
+        store.update_character_sheet(heroi)
+        assert (await cartao())["banner"]["imagem"].startswith("/static/art/banners/")
+    store.close()

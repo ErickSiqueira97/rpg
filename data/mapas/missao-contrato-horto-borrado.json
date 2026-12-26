@@ -26,7 +26,9 @@
       "subtitulo": "Canteiros roídos",
       "x": 650,
       "y": 300,
-      "pendente": "Encarar a Lebre Borrão"
+      "pendente": "Achar o que guia a ninhada nos canteiros roídos",
+      "pendenteRevelado": "Encarar a Lebre Borrão",
+      "revelaQuando": "bicaAchada"
     },
     {
       "marco": "destinoDoNinho",

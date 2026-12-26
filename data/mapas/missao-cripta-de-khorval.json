@@ -34,7 +34,9 @@
       "subtitulo": "Câmara do coração",
       "x": 830,
       "y": 190,
-      "pendente": "Enfrentar a Aranhapétrea"
+      "pendente": "Descer à câmara do coração, abaixo das estátuas",
+      "pendenteRevelado": "Enfrentar a Aranhapétrea",
+      "revelaQuando": "tresEstatuas"
     },
     {
       "marco": "destinoDoMartelo",

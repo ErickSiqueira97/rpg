@@ -26,7 +26,9 @@
       "subtitulo": "Sala da mala",
       "x": 660,
       "y": 420,
-      "pendente": "Passar pelo Mastim do Carimbo"
+      "pendente": "Entrar na sala da mala, onde ninguém do correio entra",
+      "pendenteRevelado": "Passar pelo Mastim do Carimbo",
+      "revelaQuando": "caixaDescoberta"
     },
     {
       "marco": "destinoDasCartas",
