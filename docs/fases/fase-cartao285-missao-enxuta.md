@@ -39,10 +39,23 @@ Poço — forma ainda não decidida).
 - [x] Worktree e branch a partir da main atual (50535759).
 - [x] Diagnóstico medido nas 3 réguas (sonda fora do repo).
 - [x] Este documento.
-- [ ] Item 1: botão Mapa fora da faixa (index.html + listener do app.js).
-- [ ] Item 2: faixa presa (ux.css) — celular, dentro e fora de combate.
-- [ ] Item 4: menu ⋯ da missão solo sem a seção Aventura; Ficha na aba Missão; Ajuda atualizada.
-- [ ] Testes focados (pytest + node) e checador `checar-hud-missao.mjs` atualizado com a decisão.
-- [ ] `ruff check` + `python scripts/catraca.py`.
-- [ ] Prova visual: 360×640, 412×892, 1366×768, dentro e fora de combate.
-- [ ] Op push+pr registrada em `fila-publicacao.json`.
+- [x] Item 1: botão Mapa fora da faixa (index.html + listener do app.js) — commit 173ae04e.
+- [x] Item 2: faixa presa (ux.css) — celular, dentro e fora de combate — commit 173ae04e.
+- [x] Item 4: menu ⋯ da missão solo sem a seção Aventura; Ficha na aba Missão; Ajuda atualizada — commit 7fa7e5c1.
+- [x] Testes focados: `tests/test_cartao285_missao_enxuta.py` (7) + vizinhança (1144 passaram, 40 arquivos que tocam
+  index.html/ux.css/HUD/faixa); `checar-hud-missao.mjs` atualizado com a decisão e com capturas da coluna rolada.
+- [x] `ruff check` (limpo) + `python scripts/catraca.py` (passa; 2 itens melhoraram, catraca NÃO regravada nesta frente).
+- [x] Prova visual (servidor falso na porta 8885, banco próprio): `checar-hud-missao.mjs` inteiro "Tudo certo" em
+  360×640, 412×892, 768×1024, 1024×768 e 1366×768. Faixa presa com a coluna rolada até o fim: em combate, sob a vida
+  do inimigo (360: y=153 sob 145; 412: y=161 sob 153; 768: y=133 sob 125); sem inimigo, sob o PV/XP (360: 64/56;
+  412: 72/64; 768: 76/68). No desktop a faixa não existe (abas no painel lateral) e a Ficha abre pela aba Missão.
+  Observação: no primeiro turno o cartão "Como jogar um turno" (já existente, z-index acima) cobre a faixa até o
+  "Entendi" — de propósito (teste do item 2 garante a ordem).
+- [x] Op push+pr registrada em `fila-publicacao.json` (`push-pr-cartao285-missao-enxuta`); corpo do PR em
+  `~/workspace/orquestracao-claude/pr-cartao285-corpo.md`. O `gh` desta máquina está sem login: push e PR saem pelo vigia.
+
+## Retomada
+
+A VM reiniciou às 16:48 de 26/12 no meio da frente; o código dos três itens estava pronto e não commitado. A
+retomada conferiu o diff, rodou testes, ruff, catraca e o checador, acrescentou as capturas da coluna rolada e
+commitou em dois passos (itens 1+2, item 4). O cartão 285 não está em `docs/mapa-do-que-falta.md` (nada a marcar).
