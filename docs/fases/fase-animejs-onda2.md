@@ -56,9 +56,12 @@ tabuleiro, a aparência e a animação que o jogador escolheu) ampliado, tela li
 
 - [x] Worktree e branch criados sobre `3c76f8b1`.
 - [x] Mapa da rolagem e desenho (este documento).
-- [ ] Módulo `rolagem-tela-cheia.js` + CSS.
-- [ ] Ganchos no `mesa-jogo.js` e `mesa.posicao()`; versões `?v=` subidas.
-- [ ] Testes JS novos + focados verdes.
+- [x] Módulo `rolagem-tela-cheia.js` + CSS (`e32dd067`).
+- [x] Ganchos no `mesa-jogo.js` e `mesa.posicao()`; versões `?v=` subidas (`34612f21`).
+- [x] Teste novo `tests/js/rolagem-tela-cheia.test.mjs` verde (13/13). Retomada (sessão caiu no limite): o teste
+  importava o módulo sem `?v=1` (duas instâncias no Node, a da mesa sem folha) e lia só o texto dos filhos do item;
+  os dois alinhados ao real, nenhuma asserção afrouxada. O comentário do módulo deixou de citar a palavra proibida.
+- [ ] Focados dos arquivos tocados + suíte JS da frente.
 - [ ] Stylelint/trava sem piora; peso da primeira tela medido.
 - [ ] Prova do movimento nas 3 telas (comum, crítico, falha, toque no meio, reduzido).
 - [ ] Relatório e op `push+pr` na fila.

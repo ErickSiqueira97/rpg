@@ -2,7 +2,7 @@
 // enquanto os dados rolam, a faixa do passo e a área da mesa (os mesmos nós, o mesmo canvas, o dado do próprio jogo)
 // passam para um palco que toma a tela inteira, limpo e sem botões; antes de esperar um clique e no fim da cena, voltam
 // para o lugar no cartão. A sequência de passos continua sendo a verdade: aqui nada decide número nem ritmo.
-// - Crítico: anel dourado ao redor do dado e brasas saindo dele (confete não). Falha crítica: véu escuro e a mesa cai
+// - Crítico: anel dourado ao redor do dado e brasas saindo dele, e só isso. Falha crítica: véu escuro e a mesa cai
 //   seca. Rolagem comum: nada além do dado ampliado e do destaque de sempre.
 // - Só transform/opacity, pelo ajudante (static/animar.js). O estado final é o CSS: anel parado, brasas invisíveis.
 // - Toque (ou Enter/Espaço/Esc) no palco = o "Pular" da barra: todos os passos se resolvem e o palco fecha.
