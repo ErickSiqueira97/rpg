@@ -19,15 +19,47 @@ com faixas mortas dos dois lados. No celular a medida está certa e não muda.
 Cada lance da narração ganha teto de 70ch e é centralizado na moldura: as duas faixas mortas. A mesma regra serve a
 narração da mesa em grupo (`#grupo-log`): mesma régua, entra no ajuste.
 
+## Mesma régua nas caixas irmãs
+
+- `#grupo-log` (narração da mesa em grupo): **mesma regra** (mesmo seletor), entra no ajuste.
+- `#jogo .cena-objetivo` (objetivo da cena, acima da narração): **mesmo `max-width: 70ch`** da F4g, encostado à
+  esquerda; deixava ~255 px mortos à direita no desktop (631 de 886 px). Pelo critério do brief (mesma classe ou mesmo
+  `max-width`), entra no ajuste. A entrelinha 1,65 fica.
+- Fora (outra régua, outras telas): lore da ficha e do Bestiário (68ch), resumo da carta de técnica (70ch), a lore em
+  partes da ficha (38rem). Nada disso está na tela da missão.
+
+## A correção
+
+Só CSS, no bloco F4g do `static/ux.css`: sai o `max-width: 70ch; margin-inline: auto` dos lances da narração (solo e
+grupo) e o `max-width: 70ch` do objetivo da cena. Entrelinhas ficam. Pin `ux.css?v=30 → 31` nas 4 páginas.
+O celular não tinha essas regras (bloco `min-width: 60rem`), por isso não muda.
+
+Divergência a nomear no PR: a F4g (e o padrão anti-IA, seção de leitura) fixava "narração e objetivo 70ch". O Erick
+pediu a largura da caixa (regra da casa: 100% do espaço, zero espaço morto). Atualizei `docs/padrao-anti-ia.md` do
+repositório; o arquivo do padrão em `~/workspace/orquestracao-claude/` é do Caju e fica para ele.
+Medida no desktop: ~103 caracteres por linha na moldura de 838 px (fonte 17,6 px). Fica dentro da caixa, não além dela.
+
+## Medidas (app real em modo falso, turnos de verdade; `~/workspace/orquestracao-claude/cartao269-provas/`)
+
+| tela | antes: lance / largura útil / faixas | depois | objetivo antes → depois |
+|---|---|---|---|
+| 360×640 | 280 / 280 / 0+0 | igual (print idêntico byte a byte) | 328 → 328 |
+| 412×892 | 332 / 332 / 0+0 | igual (print idêntico byte a byte) | 380 → 380 |
+| 1366×768 | **591 / 838 / 123+123** | **838 / 838 / 0+0** | **631 → 886** (de 886) |
+
+Prints: `antes/` e `depois/` (`<tela>.png`); cartão de rolagem no desktop depois da correção:
+`depois-rolagem/1366x768-rapido-3-fim.png` (jogada, teste e consequências na largura toda).
+
 ## Passos
 
-- [ ] 1. Documento da fase (este)
-- [ ] 2. Prints e medidas ANTES (360×640, 412×892, 1366×768)
-- [ ] 3. CSS: a narração usa a largura útil da caixa no computador; celular intocado
-- [ ] 4. Prints e medidas DEPOIS
+- [x] 1. Documento da fase
+- [x] 2. Prints e medidas ANTES (360×640, 412×892, 1366×768)
+- [x] 3. CSS: a narração usa a largura útil da caixa no computador; celular intocado
+- [x] 4. Prints e medidas DEPOIS
 - [ ] 5. Gates: testes focados + vizinhança, ruff, catraca, peso da primeira tela
 - [ ] 6. Push SSH, op na fila, resultado
 
 ## Checkpoint
 
-Passo 1 em andamento.
+Gates parciais: `ruff check` limpo; `scripts/catraca.py` sem piora; JS 470/470; peso da primeira tela
+245.347 → 245.316 B (teto 245.760), CSS tardio 10.124 B igual. Falta: pytest completo (rodando).
