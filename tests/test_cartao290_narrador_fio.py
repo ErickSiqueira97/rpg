@@ -50,14 +50,15 @@ class Provedor:
         self.modo = modo
         self.json_texto = json_texto
         self.pausa = pausa
+        self.prosa = PROSA
         self.chamadas = []
 
     def _texto(self, n):
         if self.modo == "estado_cortado":
-            return f"<narrativa>\n[tentativa {n}] {PROSA}\n</narrativa>\n<estado>\n{ESTADO_CORTADO}", "length"
+            return f"<narrativa>\n[tentativa {n}] {self.prosa}\n</narrativa>\n<estado>\n{ESTADO_CORTADO}", "length"
         if self.modo == "prosa_cortada":
-            return f"<narrativa>\n[tentativa {n}] {PROSA} E então uma voz", "length"
-        return f"<narrativa>\n[tentativa {n}] {PROSA}\n</narrativa>\n<estado>{{\"beat\":\"Entrou.\"}}</estado>", "stop"
+            return f"<narrativa>\n[tentativa {n}] {self.prosa} E então uma voz", "length"
+        return f"<narrativa>\n[tentativa {n}] {self.prosa}\n</narrativa>\n<estado>{{\"beat\":\"Entrou.\"}}</estado>", "stop"
 
     async def __call__(self, **kw):
         if "response_format" in kw:
@@ -136,10 +137,10 @@ async def test_prosa_cortada_no_limite_de_tokens_fica_sem_recomecar_e_sem_meia_f
 
 @pytest.mark.asyncio
 async def test_prazo_do_turno_com_a_prosa_chegando_fica_com_o_rascunho():
-    provedor = Provedor("lento", pausa=0.2)
-    # A cena tem ~6 pedaços de 40 caracteres, 0,2 s cada: o prazo de 0,9 s acaba no meio da prosa.
+    provedor = Provedor("lento", pausa=0.4)
+    # A cena tem ~6 pedaços de 40 caracteres, 0,4 s cada: o prazo de 1,5 s acaba no meio da prosa.
     try:
-        tela, resets = await _ler(_gateway(provedor), prazo_segundos=0.9)
+        tela, resets = await _ler(_gateway(provedor), prazo_segundos=1.5)
     except NarratorUnavailable as exc:  # antes: rascunho apagado e "O narrador se perdeu"
         pytest.fail(f"o rascunho que estava na tela foi descartado: {exc}")
     assert resets == 0
@@ -171,10 +172,14 @@ async def test_turno_com_estado_cortado_nao_manda_troca_de_rascunho_para_a_tela(
         sse = {**headers, "Accept": "text/event-stream"}
         await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True})
         provedor.chamadas.clear()
+        # Prosa diferente da abertura: igual a ela, o validador de "repete a abertura" troca a cena (e com razão).
+        provedor.prosa = ("O céu sobre o cais é de chumbo, e uma gaivota passa rente aos mastros. "
+                          "No alto do farol, uma luz verde pisca três vezes e apaga.")
         eventos = _sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
                                          json={"texto": "Olho o céu sobre o cais.", "idTurno": "c290"}))
         assert "done" in eventos, eventos.get("erro")
         rascunhos = [t for t in eventos.get("troca", []) if t.get("rascunho")]
         assert rascunhos == []  # nada de "O narrador perdeu o fio e recomeça"
-        assert eventos["done"][0]["narrativa"].startswith("[tentativa 1]")
+        narrativa = eventos["done"][0]["narrativa"]
+        assert "[tentativa 1] O céu sobre o cais" in narrativa and "[tentativa 2]" not in narrativa
         assert eventos["done"][0]["narracaoReserva"] is False

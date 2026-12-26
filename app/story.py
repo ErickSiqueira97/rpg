@@ -1686,6 +1686,16 @@ def sem_lacunas(texto: str) -> str:
     return "".join(saida).strip()
 
 
+_FIM_DE_FRASE = re.compile(r"[.!?…][\"'”»)\]]*")
+
+
+def _ate_a_ultima_frase(texto: str) -> str:
+    """Prosa que parou no meio (a <narrativa> abriu e nunca fechou): termina na última frase completa. Sem nenhuma
+    frase completa, fica o que chegou."""
+    fins = list(_FIM_DE_FRASE.finditer(texto))
+    return texto[:fins[-1].end()].strip() if fins else texto
+
+
 def parse_narration(raw: str) -> ParsedTurn:
     raw = sem_raciocinio(raw)
     narrative_match = _NARRATIVE.search(raw)
@@ -1693,6 +1703,9 @@ def parse_narration(raw: str) -> ParsedTurn:
         narrative = _sem_metadados(narrative_match.group(1))
     else:
         narrative = _sem_metadados(_STATE.sub("", raw))
+        if re.search(r"<\s*narrativa\s*>", raw, re.IGNORECASE) and not re.search(r"<\s*/?\s*estado\b", raw,
+                                                                                    re.IGNORECASE):
+            narrative = _ate_a_ultima_frase(narrative)  # cartão 290: prosa cortada (tokens ou prazo)
     narrative = sem_lacunas(narrative)
     if contaminada(narrative):
         # Rede de segurança: vazia, a prosa reprova em _usable_prose e entra a nova tentativa ou a reserva.
