@@ -172,6 +172,8 @@ a { color: var(--link); }
 .aparencia-painel label { margin: 0; }
 .aparencia-painel select { min-height: var(--toque); }
 .aparencia-painel button { margin: 0; }
+/* Cartão 205: nas páginas de texto (Privacidade, Changelog, Excluir conta) o painel abre no fluxo, sem moldura, e empurra o texto em vez de cobrir. */
+.aparencia-pagina .aparencia-painel { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco); width: auto; border: 0; box-shadow: none; background: none; }
 .topo { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo) var(--espaco-amplo); align-items: center; justify-content: space-between; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--espaco); }
 .arquetipo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--espaco-grupo); max-height: 18rem; overflow: auto; }
