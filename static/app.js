@@ -5994,7 +5994,10 @@ function contextoDaCena(mundo, acao, ordemDaMesa) {
   if (inimigos.length) {
     const alvo = inimigos[0];
     const ini = mundo.iniciativa && mundo.iniciativa.ativa && (mundo.iniciativa.ordem || []).length ? mundo.iniciativa : null;
-    const info = { tipo: "combate", alvo: { nome: alvo.nome, vida: alvo.vida, vidaMax: alvo.vidaMax }, ordem: [], atual: 0, rodada: null };
+    // Cartão 212: a faixa é o bloco ÚNICO do alvo (nome, barra, PV e a mesma defesa que o cartão mostrava); o cartão
+    // dele sai da caixa "Em combate" (hud-missao.css). Ataques extras e condições vêm junto para nada se perder.
+    const info = { tipo: "combate", alvo: { nome: alvo.nome, vida: alvo.vida, vidaMax: alvo.vidaMax, ca: alvo.ca,
+      ataques: alvo.ataques, condicoes: (alvo.condicoes || []).map((c) => nomeCondicao(alvo, c)) }, ordem: [], atual: 0, rodada: null };
     if (ordemDaMesa) Object.assign(info, ordemDaMesa);
     else if (ini) {
       info.ordem = ini.ordem.map((item) => ({ nome: item.nome, voce: Boolean(item.heroi), valor: item.valor }));
@@ -6112,7 +6115,9 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
   combate.append(titulo);
   const recursos = recursosDoTurno(mundo);
   if (recursos) combate.append(recursos);
-  // Cartão por inimigo: nome, estado em palavra (não só a barra), vida, CA e condições.
+  // Cartão por inimigo: nome, barra, vida, CA e condições. Cartão 212: sem o estado em palavra ("Muito ferido"), que a
+  // barra e o número já dizem; o cartão do alvo (o 1º vivo, o mesmo da faixa "Alvo") leva data-alvo e some da caixa
+  // enquanto a faixa está à vista (hud-missao.css). Sem a faixa (fim do combate, HUD fora), ele continua aqui.
   const lista = document.createElement("div");
   lista.className = "cena-inimigos";
   inimigos.forEach((inimigo) => {
@@ -6120,20 +6125,17 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
     const maxI = Math.max(1, Number(inimigo.vidaMax || vidaI || 1));
     const cartao = document.createElement("article");
     cartao.className = "cena-inimigo";
-    const estadoI = estadoDoInimigo(vidaI, maxI);
-    cartao.dataset.estado = estadoI.id;
+    cartao.dataset.estado = estadoDoInimigo(vidaI, maxI).id;
+    if (inimigo === vivos[0]) cartao.dataset.alvo = "";
     const nome = document.createElement("h3");
     nome.className = "cena-inimigo-nome";
     nome.textContent = inimigo.nome;
-    const selo = document.createElement("span");
-    selo.className = "cena-inimigo-estado";
-    selo.textContent = estadoI.nome;
     const numeros = document.createElement("p");
     numeros.className = "cena-inimigo-numeros";
     // Fase 2, item 14: quem ataca mais de uma vez por rodada diz isso no cartão ("2 ataques").
     numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · defesa " + inimigo.ca : "")
       + (Number(inimigo.ataques) > 1 ? " · " + inimigo.ataques + " ataques" : "");
-    cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
+    cartao.append(nome, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
     // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
     if (inimigos.length === 1 && vidaI > 0 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
       const ultimo = document.createElement("p");
@@ -6151,10 +6153,19 @@ function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordem
   });
   combate.append(lista);
   if (danos.size && window.rpgAnimar) {
-    inimigos.forEach((inimigo, n) => {
+    // Cartão 212: o cartão do alvo fica escondido com a faixa à vista; aí o número sobe da faixa "Alvo". Espera o
+    // quadro seguinte: a faixa é redesenhada depois deste bloco (hudSolo, hudMesa).
+    const cartoes = [...lista.children];
+    const animarDanos = () => inimigos.forEach((inimigo, n) => {
       const dano = danos.get(chaveDoInimigo(inimigo));
-      if (dano) window.rpgAnimar.danoFlutuante(lista.children[n], dano);
+      const cartao = cartoes[n];
+      if (!dano || !cartao) return;
+      const faixa = cartao.dataset.alvo != null && !cartao.getClientRects().length
+        ? document.querySelector("#hud-contexto:not([hidden]) .hud-alvo") : null;
+      window.rpgAnimar.danoFlutuante(faixa || cartao, dano);
     });
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(animarDanos);
+    else animarDanos();
   }
   // Pastor de Sombras: quem luta ao seu lado, numa linha só (static/sombras.js). O log já conta os golpes.
   const linhaSombras = window.rpgSombras ? rpgSombras.linhaSombras(mundo) : "";

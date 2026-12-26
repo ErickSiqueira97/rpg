@@ -32,6 +32,12 @@ body:has(#hud-missao) :is(#cena-estado, #grupo-estado) > .hud-medidor { display:
 body:has(#hud-missao) :is(#cena-estado, #grupo-estado):not(:has(> :not(.hud-medidor))) { display: none; }
 /* A iniciativa mora na faixa contextual (atual + 2 + "Ordem"): o bloco grande não se repete na cena. */
 body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) > .cena-iniciativa { display: none; }
+/* Cartão 212: o alvo aparece uma vez só, na faixa (nome, barra, PV e defesa). Com ela à vista, o cartão dele e o título
+   saem da caixa "Em combate", que fica com o que é dela (Ação/Bônus/Reação); os outros inimigos, se houver, ficam. */
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) :is(.cena-inimigo[data-alvo], .cena-combate-titulo) { display: none; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) .cena-inimigos:not(:has(> .cena-inimigo:not([data-alvo]))) { display: none; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate) > .turno-recursos:last-child { margin-bottom: 0; }
+body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate):not(:has(> :is(.turno-recursos, .cena-sombras, .cena-inimigos:has(> .cena-inimigo:not([data-alvo]))))) { display: none !important; }
 /* Mesa: a página rola; o HUD gruda no alto e a faixa logo abaixo. */
 body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-top: 0; }
 
@@ -132,11 +138,14 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 @media (min-width: 48rem) { .hud-contexto { --hud-altura-atual: 68px; } }
 body:has(#jogo:not([hidden])) > .hud-contexto { position: static; }
 .hud-contexto-conteudo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-minimo) var(--espaco-amplo); max-width: 720px; margin: 0 auto; }
-.hud-alvo { flex: 1 1 12rem; min-width: 0; }
+.hud-alvo { position: relative; flex: 1 1 12rem; min-width: 0; }
 .hud-alvo-linha { display: flex; align-items: baseline; gap: 0 var(--espaco-compacto); margin: 0 0 var(--espaco-minimo); min-width: 0; font-size: 0.9375rem; line-height: 1.2; }
 .hud-alvo-rotulo { font: 700 0.75rem/1 var(--titulo); letter-spacing: 0.05em; color: var(--tinta-suave); }
 .hud-alvo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud-alvo-num { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-alvo-defesa { white-space: nowrap; font-size: var(--fs-sm); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.hud-alvo-defesa::before { content: "· "; }
+.hud-alvo-extra { margin: var(--espaco-minimo) 0 0; font-size: var(--fs-sm); line-height: 1.2; color: var(--tinta-suave); }
 .hud-alvo-trilho { display: block; height: 6px; background: color-mix(in srgb, var(--tinta) 14%, transparent); }
 .hud-alvo-cheio { display: block; height: 100%; background: var(--carmim); }
 .hud-iniciativa { display: flex; align-items: center; gap: 0 var(--espaco-grupo); flex: 0 1 auto; min-width: 0; }
@@ -145,10 +154,15 @@ body:has(#jogo:not([hidden])) > .hud-contexto { position: static; }
 .hud-ini-lista li + li::before { content: "› "; }
 .hud-ini-lista li[aria-current] { color: var(--tinta); font-weight: 700; }
 .hud-rodada { font-size: var(--fs-sm); white-space: nowrap; color: var(--tinta-suave); }
+.hud-ini-lista + .hud-rodada::before { content: "· "; }
+/* Cartão 212: "Ordem" é função pequena; vira um link-botão baixo na linha da rodada, sem altura extra. A área de toque
+   continua com 44px pela margem invisível do ::after (não empurra nada). */
 .gravura .hud-ordem, .hud-contexto .hud-ordem {
-  min-height: 44px; min-width: 44px; margin: 0; padding: 0 var(--espaco); border: 1px solid var(--filete); background: transparent; color: var(--tinta);
-  font: 400 0.875rem/1 var(--titulo); letter-spacing: 0.03em;
+  position: relative; min-height: 0; min-width: 0; margin: 0 0 0 auto; padding: 0 var(--espaco-minimo); border: 0; background: transparent;
+  color: var(--tinta); font: 400 var(--fs-sm)/1.2 var(--titulo); letter-spacing: 0.03em;
+  text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--tinta) 40%, transparent); text-underline-offset: 0.2em;
 }
+.hud-contexto .hud-ordem::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
 .hud-contexto[data-tipo="dialogo"] .hud-contexto-conteudo { flex-wrap: nowrap; gap: 0 var(--espaco-grupo); }
 .hud-npc-retrato {
   display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;

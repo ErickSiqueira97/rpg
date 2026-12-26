@@ -1,0 +1,56 @@
+"""Cartão 212 (print do Erick, 26/12): o alvo aparece UMA vez na tela de combate.
+
+A faixa "Alvo" (static/hud-missao.js) é o bloco único e completo do alvo: nome, barra, PV e a defesa (a mesma CA do
+servidor que o cartão mostrava). O texto de estado ("Muito ferido") sai. O cartão do alvo some da caixa "Em combate"
+enquanto a faixa está à vista, e a caixa fica com o que é dela (Ação/Bônus/Reação). "Ordem" é um botão baixo na linha da
+rodada. O desenho nas 3 réguas é provado por combate-alvo-provas/ (scripts/ux/checar-combate-alvo.mjs).
+"""
+
+import re
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+
+def _ler(nome: str) -> str:
+    return (STATIC / nome).read_text(encoding="utf-8")
+
+
+def _trecho(js: str, nome: str) -> str:
+    return re.search(r"function " + nome + r"\([\s\S]+?\n}", js).group(0)
+
+
+def test_faixa_recebe_a_mesma_defesa_do_cartao():
+    app = _ler("app.js")
+    contexto = _trecho(app, "contextoDaCena")
+    # O número da defesa é o inimigo.ca do servidor, o mesmo que o cartão "· defesa N" usava: nada inventado.
+    assert "ca: alvo.ca" in contexto
+    assert "ataques: alvo.ataques" in contexto and "condicoes:" in contexto
+    hud = _ler("hud-missao.js")
+    assert '"Def " + a.ca' in hud and 'classe: "hud-alvo-defesa"' in hud
+
+
+def test_estado_em_palavra_sai_do_cartao():
+    combate = _trecho(_ler("app.js"), "desenharCombate")
+    assert "cena-inimigo-estado" not in combate
+    assert "estadoI.nome" not in combate
+    # O cartão do alvo é o 1º vivo, o mesmo que a faixa mostra (contextoDaCena usa inimigos[0]).
+    assert "if (inimigo === vivos[0]) cartao.dataset.alvo" in combate
+    css = _ler("gravura.css")
+    assert ".cena-inimigo-estado" not in css, "estilo morto do selo de estado"
+
+
+def test_caixa_de_combate_nao_repete_o_alvo_com_a_faixa_a_vista():
+    css = _ler("hud-missao.css")
+    faixa = 'body:has(#hud-contexto[data-tipo="combate"]:not([hidden])) :is(#cena-combate, #grupo-combate)'
+    assert faixa + " :is(.cena-inimigo[data-alvo], .cena-combate-titulo) { display: none; }" in css
+    assert faixa + " .cena-inimigos:not(:has(> .cena-inimigo:not([data-alvo]))) { display: none; }" in css
+
+
+def test_ordem_e_botao_baixo_na_linha_da_rodada():
+    css = _ler("hud-missao.css")
+    regra = re.search(r"\.gravura \.hud-ordem, \.hud-contexto \.hud-ordem \{([^}]+)\}", css).group(1)
+    assert "min-height: 0" in regra and "border: 0" in regra
+    assert "min-height: 44px" not in regra
+    # A área de toque segue com 44px pela margem invisível, sem ocupar altura.
+    assert ".hud-contexto .hud-ordem::after" in css and "height: 44px" in css
