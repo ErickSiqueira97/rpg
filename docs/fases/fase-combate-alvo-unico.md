@@ -61,10 +61,32 @@ O dono não entendeu "Ação ✓ / Bônus ○ / Reação ○". Correção sem al
    Ação = "Sua ação principal da rodada: atacar, técnica, teste ou fugir."; Bônus = "Sua ação bônus da rodada, além da
    principal (ex.: Fúria, Retomar Fôlego)."; Reação = "Dispara sozinha no turno do inimigo, uma por rodada." + o
    estado ("Livre nesta rodada." / "Usada em X; volta na próxima rodada."). Tudo vem do docstring e das recusas de
-   `turno.py`, sem regra nova. O balão é `position: absolute` (zero altura); abre no hover (`hover: hover`) e no foco
-   (o chip ganhou `tabindex=0`, o toque no celular foca). O `title` saiu só desses três chips (evita balão duplo); o
-   `aria-label` segue com o texto inteiro.
+   `turno.py`, sem regra nova. Abre no hover (`hover: hover`) e no foco (o chip ganhou `tabindex=0`; o toque no
+   celular foca). O `title` saiu só desses três chips (evita balão duplo); o `aria-label` segue com o texto inteiro.
+3. Zero altura: o balão é `position: absolute` logo abaixo do chip, com o chip e o `#cena-combate` sem posição. O bloco
+   de contenção é a `.coluna-log` (relative, a que rola), então o balão escapa do `overflow-y: auto` do `#cena-combate`
+   (`ux.css`, que cortava o balão por cima) e rola junto com a coluna. `position: fixed` foi tentado e descartado: o
+   Chrome não desconta a rolagem da coluna na posição estática e o balão saía ~120 px abaixo. No celular
+   (`max-width: 40rem`) o balão ocupa a largura da coluna com `var(--espaco)` de margem, sem estourar a borda.
+
+### Divergência (nomeada)
+
+- `colunaAteOFim()` (`static/app.js`, o "campo de ação sempre inteiro" do reteste 10/12) roda em todo `focusin` e rolava
+  a coluna até o fim: no 360 o toque na caixinha a jogava para baixo do cabeçalho (chip de y=243 para y=35). Agora ela
+  não rola enquanto o foco está num chip com dica (`document.activeElement.dataset.dica`). O resto do comportamento
+  (teclado, ResizeObserver, MutationObserver) fica igual; `checar-combate-celular` 175 OK confirma.
+- Peso da primeira tela: a folga era de 339 B gzip; o adendo cabe com 30 B sobrando (sem mexer no teto). Para caber,
+  sem `data-recurso` e sem `cursor: help`.
 
 ### Checkpoint do adendo
 
-- [x] Código: `static/app.js` (`recursosDoTurno`), `static/gravura.css` (balão do `.turno-recurso`).
+- [x] Código: `static/app.js` (`DICAS_DO_TURNO`, `recursosDoTurno`, `colunaAteOFim`), `static/gravura.css` (balão).
+- [x] Teste de guarda: `tests/test_combate_alvo_unico.py::test_caixinhas_do_turno_dizem_o_estado_em_palavra_e_o_que_sao`.
+- [x] Gates: suíte JS 470/470; 143 testes de tela focados (combate, HUD, tela do jogo, `test_peso_do_front.py`);
+  `ruff check .` limpo; `scripts/catraca.py` exit 0 (sem `--gravar`).
+- [x] Checadores no app real (servidor falso, porta 8813, banco próprio no TMPDIR da casa): `checar-combate-celular`
+  175 OK (a 1ª corrida teve 6 FALHA só em 360×740 "fora": a missão não abriu na espera de 8 s, tudo em cascata; a 2ª
+  corrida, sem mudança de código, 175/175); `checar-hud-missao` 229 OK.
+- [x] Provas em `combate-alvo-provas/` (57 OK): as 3 réguas com "Ação · usada / Bônus · livre / Reação · livre", e
+  `combate-<régua>-dica-{acao,bonus,reacao}.png` com o balão aberto (toque no celular, hover no desktop); a caixa fica
+  com a mesma altura (49 px no celular, 33 px no desktop, igual às provas antes do adendo) e o toque não rola a coluna.
