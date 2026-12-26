@@ -704,7 +704,7 @@
       const mesa = $("#grupo-mesa");
       mesa.dataset.mesaRolando = "";
       try {
-        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=21");
+        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=22");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
         const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
         for (const r of rolagens) {

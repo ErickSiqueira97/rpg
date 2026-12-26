@@ -196,6 +196,14 @@ class Mesa2D {
     });
   }
   pular() { this.pulou = true; }
+  // Onda 2 (tela cheia): o centro do dado em destaque (ou do primeiro), em fração do contêiner.
+  posicaoDoDestaque() {
+    const el = this.raiz.querySelector(".mesa-2d-dado.destaque") || this.raiz.querySelector(".mesa-2d-dado");
+    if (!el || !el.getBoundingClientRect) return null;
+    const r = el.getBoundingClientRect(), c = this.container.getBoundingClientRect();
+    if (!c.width || !c.height) return null;
+    return { x: (r.left + r.width / 2 - c.left) / c.width, y: (r.top + r.height / 2 - c.top) / c.height };
+  }
   limpar() { this.raiz.innerHTML = ""; }
   definirVisual({ animacao } = {}) { if (animacao) this.animacao = animacao; }
   definirRitmo(r) { this.ritmo = r; }
@@ -265,6 +273,8 @@ export async function abrirMesa(container, opcoes = {}) {
       }
     },
     pular: () => mesa.pular(),
+    // Onda 2: onde o dado em destaque está ({ x, y } em fração da mesa) ou null; só leitura.
+    posicao: () => (typeof mesa.posicaoDoDestaque === "function" ? mesa.posicaoDoDestaque() : null),
     // Tira os dados parados da bandeja (ex.: a iniciativa antes do d20 do ataque).
     limpar: () => mesa.limpar(),
     definirVisual: (v) => mesa.definirVisual(v),

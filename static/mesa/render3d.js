@@ -635,6 +635,15 @@ export class Mesa3D {
     if (this._terminar) this._terminar();
   }
 
+  // Onda 2 (tela cheia): onde o dado em destaque (20 ou 1 do seu d20; sem ele, o primeiro) está na tela, em fração do
+  // contêiner (0 a 1). Só leitura: o anel do crítico se centra nele.
+  posicaoDoDestaque() {
+    const d = this.dados.find((x) => x.destaque) || this.dados[0];
+    if (!d || !d.grupo) return null;
+    const v = d.grupo.position.clone().project(this.camera);
+    return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
+  }
+
   // ---- Crítico: brilho dourado e faíscas saindo do dado em destaque (fora da qualidade baixa).
   // Só núcleo: Points com textura de gradiente e um Sprite aditivo (substitui o bloom).
   _texturaBrilho() {
