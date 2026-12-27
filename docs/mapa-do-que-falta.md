@@ -114,6 +114,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] Cartão 200 · F1 (varredura da Loja, cartão 272): a Loja ocupa a tela cheia. No celular, busca, filtros e grade começam no mesmo recuo do título e das abas (antes 16 px a mais); em missão e duelo, no computador, a Loja deixa a caixa de 1056×704 e cobre a tela — branch `caju/cartao200-f1-loja-tela-cheia` (trocar pelo número do PR ao abrir).
 - [x] Cartão 200 · F2 (varredura da Loja, cartão 272): textos da Loja com concordância de verdade. "Falta 1 Runa" / "Faltam 2 Runas" no botão de compra da Loja e nas aulas das Técnicas; a contagem da grade numa frase só ("214 de 271 itens servem para a sua classe."); "+600 Runas (rank S)" com a unidade — PR #625.
 - [x] Cartão 200 · F4 (varredura da Loja, cartão 272): grade de Runas alinhada e plana. Cartões da mesma linha com a mesma altura e o preço no pé; cartão, selo de conjunto e detalhe sem caixa dentro de caixa (regra 10); busca na medida de um nome; tipos de equipamento todos à vista no computador — PR #626.
+- [x] Cartão 200 · F6 (varredura da Loja, cartão 272): aba Diamantes plana. Pro e Pacote Inicial com a mesma altura e o botão no pé; sem caixa tracejada, filete solto nem moldura de pacote (caixa dentro de caixa 3 → 0); "Pix ou cartão à vista" dito uma vez, no pé da aba — PR #629.
 
 ### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
 - [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #98.

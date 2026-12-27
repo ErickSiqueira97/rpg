@@ -103,7 +103,8 @@
       const turnosPro = Number((v.regras || {}).turnosIaDiaPro) || 0;
       if (turnos > 0 && turnosPro > 0 && turnosPro <= turnos) card.append(h("p", "dia-letra", "O limite de " + turnosPro + " turnos com narrador por dia vale também no Pro."));
       if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
-      card.append(h("p", "dia-letra", "Pix ou cartão à vista, sem renovação automática: nada é cobrado sem você pedir."));
+      // Cartão 200 (R10): o "Pix ou cartão à vista" fica uma vez só, no pé da aba (aviso do servidor).
+      card.append(h("p", "dia-letra", "Sem renovação automática: nada é cobrado sem você pedir."));
       const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
