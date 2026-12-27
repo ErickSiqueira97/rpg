@@ -214,7 +214,7 @@ body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-t
 .hud-pe-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-turno { display: flex; flex: none; align-items: baseline; gap: 0 var(--espaco-grupo); margin: 0 0 0 auto; padding: 0; list-style: none; }
 #jogo .hud-turno .cena-condicao { margin: 0; padding: 0; border: 0; background: none; color: var(--tinta); font: 600 var(--fs-sm)/1.3 var(--texto); white-space: nowrap; }
-.hud-turno-estado { margin-left: 0.25em; font-weight: 400; font-size: var(--fs-xs); color: var(--tinta-suave); }
+.hud-turno-estado { margin-left: var(--espaco-minimo); font-weight: 400; font-size: var(--fs-xs); color: var(--tinta-suave); }
 /* Usada: o nome apaga (o estado em palavra continua dito); livre: o nome em tinta cheia. */
 #jogo .hud-turno .turno-recurso[data-usada="true"] { color: var(--tinta-suave); font-weight: 400; }
 
