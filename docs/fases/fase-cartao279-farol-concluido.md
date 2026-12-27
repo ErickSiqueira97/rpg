@@ -64,7 +64,7 @@ Achados fora do escopo, registrados para a mesa:
 - [x] A main andou para f5facf28 (#643, folga no peso; #642, PvP) durante a vizinhança. Rebase sem conflito; nenhum
   arquivo em comum fora do mapa. Focados de novo sobre a f5facf28 (peso, 279, novato_fluxo 1 e 2, saga_1512): 156
   passaram. `ruff` e catraca limpos.
-- [ ] Push e CI do PR.
+- [x] Push 5fbe8224 e CI do PR: 15 verdes e o balanceamento pulado (só roda na main). Merge é do vigia.
 
 ## Divergências do plano
 
