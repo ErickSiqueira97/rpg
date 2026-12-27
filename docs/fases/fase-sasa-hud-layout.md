@@ -38,7 +38,17 @@ Meta: a narração ganha o espaço; simetria; 360×640, 412×892 e 1366×768.
 - [x] Prova visual (servidor falso 8931 × main 8932, sonda fora do repo): ordem HUD → fileira → alvo nas 3 réguas;
   "Poço 1/3" cabe sem crescer (63 px em 360); chips na linha do PE; fileira e alvo presos com a coluna rolada; 0 erro.
   Narração visível com texto longo: 360×640 256→257 px; 412×892 425→478 px; 1366×768 344→373 px.
-- [ ] Vizinhança dos testes e checadores inteiros (em andamento).
+- [x] Vizinhança (136 arquivos de teste que tocam app.js, ux.css, hud-missao, index.html, chamado, fileira, PE):
+  1904 passaram, 14 pulados, 1 falha de pin (`ux.css?v=31` em changelog/privacidade/excluir-conta) corrigida (17f4288e).
+  JS: `tests/js/hud-missao`, `chamado`, `entrada-saguao` verdes.
+- [x] `checar-hud-missao.mjs` inteiro (360×640, 412×892, 768×1024, 1024×768, 1366×768; solo e mesa): **Tudo certo**,
+  258 OK. Inclui as provas novas: fileira presa sob o PV/XP, alvo preso sob a fileira, botão Poço sem crescer (sozinho
+  no computador), Ação/Bônus/Reação na linha do PE sem borda e o card do Chamado ao tocar no Poço.
+- [x] `checar-chamado.mjs`: as 9 provas do botão Poço/card passam nas 3 réguas. As 2 da restauração ("aparece no log",
+  "o chip some") falham numa régua por rodada, que muda a cada rodada (360, desktop), e falham igual na main (390): o
+  narrador falso às vezes pede um d20 para "Uso a restauração do Poço." e a tela dos dados fica esperando. Não é desta frente.
+- [x] Alvo na largura da coluna no computador (sem o recuo de 720 px centralizado), alinhado à fileira e à narração.
+- O cartão não está em `docs/mapa-do-que-falta.md` (nada a marcar).
 
 ## Divergências do plano
 
