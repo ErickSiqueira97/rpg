@@ -71,12 +71,14 @@ def test_loja_em_aventura_esconde_abas_de_runas_e_mostra_o_aviso_no_topo():
     assert 'ativarAba("tab-missao")' in corpo
 
 
-def test_ajudas_das_moedas_no_cabecalho_e_grade_com_mostrar_mais():
+def test_ajudas_das_moedas_no_cabecalho_e_grade_com_a_lista_inteira():
     janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
     # UX5-02 (R9): a explicação de cada moeda abre no "?" do cabeçalho, uma vez só. O saldo em si
     # mora só no topo (QA do Erick, 23/12) — sem chip de moeda no cabeçalho da Loja.
     assert 'data-explica="diamantes"' in janela
     assert 'data-explica="runas"' in janela and 'id="loja-explica"' in janela
     assert 'class="loja-moeda-chip"' not in janela
-    assert "POR_PAGINA = 24" in LOJA and '"Mostrar mais (' in LOJA and "loja-selo-conjunto" in LOJA
+    # Cartão 200 (R3): lista inteira, sem paginação nem "Mostrar mais" (padrão anti-IA, §4); comportamento em
+    # tests/js/loja-textos.test.mjs.
+    assert "POR_PAGINA" not in LOJA and "Mostrar mais" not in LOJA and "loja-selo-conjunto" in LOJA
     assert '"details", "loja-ajuda"' not in LOJA and "function explicarMoedas(P, dados)" in LOJA

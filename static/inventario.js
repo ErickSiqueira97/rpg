@@ -827,12 +827,19 @@
     if (!comp) return null;
     const bloco = html("div", "inv-comparacao");
     const titulo = comp.atual ? "Comparado com " + rotulo(comp.atual.nome) : opcao.slotNome + " está vazio";
-    bloco.append(html("p", "inv-bloco-titulo", titulo));
-    const linhas = (comp.linhas || []).slice();
+    // Cartão 200 (R18): linha que não muda ("Dano d6 → d6") não entra na tabela.
+    const linhas = (comp.linhas || []).filter((l) => String(l.antes) !== String(l.depois) || Number(l.delta));
     if (atualItem && atualItem.raridade !== item.raridade) {
       const delta = (item.ordemRaridade || 1) - (atualItem.ordemRaridade || 1);
       linhas.push({ rotulo: "Raridade", antes: atualItem.raridadeNome, depois: item.raridadeNome, delta: Math.sign(delta), neutro: true });
     }
+    // Com o mesmo de tudo, uma linha só no lugar da caixa.
+    if (comp.atual && !linhas.length && !(comp.ganha || []).length && !(comp.perde || []).length) {
+      bloco.classList.add("inv-comparacao-igual");
+      bloco.append(html("p", "inv-bloco-titulo", titulo + ": nada muda."));
+      return bloco;
+    }
+    bloco.append(html("p", "inv-bloco-titulo", titulo));
     if (linhas.length) {
       const tabela = html("dl", "inv-comp-linhas");
       linhas.forEach((l) => {
