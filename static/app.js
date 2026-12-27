@@ -5806,7 +5806,9 @@ function blocoConsequencias(lista) {
 function inimigosEmCombate(mundo) {
   return ((mundo && mundo.inimigos) || []).filter((inimigo) => {
     const vida = Number(inimigo.vida || 0);
-    if (vida <= 0 || inimigo.superado) return false;
+    // O mesmo critério do servidor (app/engine/acao_comum._active_enemy): quem recuou saiu da luta, mesmo ferido.
+    // Ex.: o Boneco da Prova que trava depois das rodadas não volta como "Alvo" (print do Erick, 27/12).
+    if (vida <= 0 || inimigo.superado || inimigo.recuou) return false;
     const ferido = vida < Number(inimigo.vidaMax || vida);
     return inimigo.ativo !== false || ferido;
   });
