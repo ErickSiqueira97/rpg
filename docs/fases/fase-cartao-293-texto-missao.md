@@ -34,8 +34,9 @@ Achados do Caju jogando "Os coelhos-de-tinta do Horto Borrado" em produção (27
   exit 0 (3 itens melhoraram; sem `--gravar`); peso 240 085 B (folga 5 675 B); JS 504/504; pytest da vizinhança
   (107 arquivos, `-n 4`) 2515 passaram; `test_peso_do_front`/`test_hud_missao`/`test_tela_jogo_desktop`/`test_ux1_jogo`
   40 passaram.
-- [ ] Passo 6 — push e corpo final do PR (`~/workspace/orquestracao-claude/pr-texto-293-corpo-final.md`) pela fila do
-  vigia (op `editar-pr-293-texto`). NÃO mergear.
+- [x] Passo 6 — push por SSH (head conferido no remoto); a op `push-pr-293-texto` (draft) da fila aponta o corpo
+  final `~/workspace/orquestracao-claude/pr-texto-293-corpo-final.md`. Sem `gh` nesta sessão: a mesa abre o PR.
+  NÃO mergear.
 
 ## Divergências
 
