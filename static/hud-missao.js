@@ -175,14 +175,24 @@
     else hud.after(contexto);
     // O HUD (e a faixa, quando gruda no topo, na mesa) cobre o alto da página: quem rola até um elemento
     // (scrollIntoView, foco, âncora) para logo abaixo deles, não por trás. O CSS só usa isso no modo missão.
+    // Pedido do Erick (27/12): na missão solo a faixa mora na coluna, logo abaixo de Missão · Mochila · Árvore · Diário;
+    // a coluna guarda a altura da fileira (o alvo gruda embaixo dela) e a das duas juntas (scroll-padding).
+    const folhas = document.querySelector("#jogo .jogo-folhas");
     const medirRolagem = () => {
-      const fixa = !contexto.hidden && getComputedStyle(contexto).position === "sticky" ? contexto.offsetHeight : 0;
+      const fixa = contexto.parentElement === document.body && !contexto.hidden && getComputedStyle(contexto).position === "sticky" ? contexto.offsetHeight : 0;
       document.documentElement.style.setProperty("--hud-rolagem", hud.offsetHeight + fixa + "px");
+      const coluna = folhas && folhas.parentElement;
+      if (!coluna) return;
+      const alturaFolhas = folhas.offsetHeight;
+      const naColuna = contexto.parentElement === coluna && !contexto.hidden ? contexto.offsetHeight : 0;
+      coluna.style.setProperty("--folhas-altura", alturaFolhas + "px");
+      coluna.style.setProperty("--topo-coluna", alturaFolhas + naColuna + "px");
     };
     if (typeof ResizeObserver === "function") {
       const obs = new ResizeObserver(medirRolagem);
       obs.observe(hud);
       obs.observe(contexto);
+      if (folhas) obs.observe(folhas);
     }
     return hud;
   }
@@ -277,8 +287,23 @@
 
   // info = null | { tipo: "combate", alvo: { nome, vida, vidaMax, ca, ataques, condicoes }, ordem: [{ nome, voce }], atual, rodada, ordemCompleta }
   //            | { tipo: "dialogo", npc: { nome, ocupacao } }
+  // Missão solo: a fileira Missão · Mochila · Árvore · Diário vem logo abaixo do PV/XP e o alvo desce para baixo dela
+  // (pedido do Erick, 27/12: nada de três listras de vida empilhadas no topo). Mesa em grupo: logo abaixo do HUD.
+  function posicionarContexto() {
+    const folhas = modoAtivo() === "solo" ? document.querySelector("#jogo .jogo-folhas") : null;
+    if (folhas) {
+      if (folhas.nextElementSibling !== contexto) folhas.after(contexto);
+      return;
+    }
+    if (contexto.parentElement === document.body) return;
+    const barra = document.querySelector("body > .barra-superior");
+    if (barra) barra.after(contexto);
+    else hud.after(contexto);
+  }
+
   function mostrarContexto(info) {
     montar();
+    posicionarContexto();
     contexto.replaceChildren();
     contexto.hidden = !info;
     if (!info) { delete contexto.dataset.tipo; return; }
@@ -349,17 +374,31 @@
   function guardarIniciativa(info) { ultimaIniciativa = info && info.tipo === "combate" ? info : null; }
 
   // ---------------------------------------------------------------- PE junto da ação
+  // Uma linha só: o PE à esquerda e, na missão solo em combate, Ação · Bônus · Reação à direita (pedido do Erick, 27/12:
+  // as caixinhas saem da caixa com borda do combate e vêm para cá, sem caixa ao redor).
+  function linhaDoPe(host, criar) {
+    let linhaPe = host.querySelector(":scope > .hud-pe-linha");
+    if (!linhaPe && criar) {
+      linhaPe = el("div", { classe: "hud-pe-linha" });
+      host.prepend(linhaPe);
+    }
+    return linhaPe;
+  }
+  function soltarLinha(linhaPe) { if (linhaPe && !linhaPe.children.length) linhaPe.remove(); }
+
   function pe(host, valor, maximo) {
     if (!host) return;
-    let caixa = host.querySelector(":scope > .hud-pe");
-    if (!maximo) { if (caixa) caixa.remove(); return; }
+    const linhaPe = linhaDoPe(host, Boolean(maximo));
+    if (!linhaPe) return;
+    let caixa = linhaPe.querySelector(":scope > .hud-pe");
+    if (!maximo) { if (caixa) caixa.remove(); soltarLinha(linhaPe); return; }
     if (!caixa) {
       caixa = el("p", { classe: "hud-pe", role: "meter", "aria-valuemin": "0" }, [
         el("span", { classe: "hud-sigla", texto: "PE" }),
         el("span", { classe: "hud-pe-trilho" }, [el("span", { classe: "hud-pe-cheio" })]),
         el("span", { classe: "hud-pe-num" }),
       ]);
-      host.prepend(caixa);
+      linhaPe.prepend(caixa);
     }
     const v = Math.max(0, Number(valor) || 0);
     const m = Math.max(1, Number(maximo));
@@ -368,6 +407,71 @@
     caixa.setAttribute("aria-valuemax", String(m));
     caixa.setAttribute("aria-valuenow", String(v));
     caixa.setAttribute("aria-label", "Pontos de energia: " + v + " de " + m);
+  }
+
+  // Ação, Bônus e Reação da rodada: cópia compacta das caixinhas que o app desenha no bloco de combate (o mesmo
+  // estado do servidor, a mesma dica no toque). As de lá saem de vista enquanto estas existem (hud-missao.css).
+  // "Ação · usada" vira "Ação" + "usada" menor: as três cabem ao lado do PE em 360 px.
+  function turno(host, combate) {
+    if (!host) return;
+    const itens = combate && !combate.hidden ? [...combate.querySelectorAll(":scope > .turno-recursos > .turno-recurso")] : [];
+    const linhaPe = linhaDoPe(host, itens.length > 0);
+    if (!linhaPe) return;
+    let lista = linhaPe.querySelector(":scope > .hud-turno");
+    if (!itens.length) { if (lista) lista.remove(); soltarLinha(linhaPe); return; }
+    if (!lista) {
+      lista = el("ul", { classe: "hud-turno", "aria-label": "Ação, bônus e reação nesta rodada" });
+      linhaPe.append(lista);
+    }
+    lista.replaceChildren(...itens.map((item) => {
+      const copia = item.cloneNode(true);
+      const [nome, estado] = item.textContent.split(" · ");
+      copia.replaceChildren(nome, ...(estado ? [el("span", { classe: "hud-turno-estado", texto: estado })] : []));
+      return copia;
+    }));
+  }
+
+  // ---------------------------------------------------------------- botão "Poço" (Chamado do Poço)
+  // Pedido do Erick (27/12): a faixa larga "Chamado do Poço 1/3" vira um botão pequeno no começo da fileira Missão ·
+  // Mochila · Árvore · Diário (o lugar do antigo Mapa), só com chamado ativo. O toque abre o card do Chamado que a aba
+  // Técnicas já mostrava (rpgChamado.card, os mesmos dados do servidor), na folha de detalhe da casa.
+  let pocoBotao = null;
+  let pocoHeroi = "";
+  function poco(chamado, heroi) {
+    const faixa = document.querySelector("#jogo .jogo-folhas");
+    if (!faixa) return;
+    if (!pocoBotao) {
+      pocoBotao = el("button", { type: "button", classe: "jogo-folha-botao jogo-folha-poco", "aria-haspopup": "dialog", hidden: true });
+      pocoBotao.addEventListener("click", abrirPoco);
+    }
+    if (faixa.firstElementChild !== pocoBotao) faixa.prepend(pocoBotao);
+    const ativo = Boolean(chamado && chamado.total);
+    pocoBotao.hidden = !ativo;
+    if (!ativo) return;
+    pocoHeroi = String(heroi || "");
+    pocoBotao.replaceChildren("Poço", el("span", { classe: "jogo-folha-poco-num", texto: " " + (chamado.feitos || 0) + "/" + chamado.total }));
+    if (chamado.carga) pocoBotao.dataset.carga = "";
+    else delete pocoBotao.dataset.carga;
+    const frase = window.rpgChamado ? window.rpgChamado.faixaHud({ chamado }) : "Chamado do Poço";
+    pocoBotao.setAttribute("aria-label", frase + ". Ver os objetivos de hoje");
+  }
+  async function abrirPoco() {
+    if (!window.rpgFolha || !window.rpgChamado || typeof window.api !== "function" || !pocoHeroi) return;
+    let dados = null;
+    try {
+      dados = await window.api("/api/personagens/" + encodeURIComponent(pocoHeroi) + "/tecnicas");
+    } catch (erro) {
+      if (window.say) window.say("O Chamado do Poço não abriu agora. " + ((erro && erro.message) || ""));
+      return;
+    }
+    const c = window.rpgChamado.card(dados && dados.chamado);
+    if (!c) return;
+    const objetivos = el("ul", { classe: "tec-chamado" }, c.objetivos.map((o) => el("li", { texto: o.texto, "data-feito": o.feito ? "true" : "false" })));
+    window.rpgFolha.abrir({ titulo: "Chamado do Poço", subtitulo: c.titulo, classe: "folha-chamado", corpo: [
+      objetivos,
+      el("p", { classe: "tec-chamado-carga", texto: c.carga }),
+      c.extra ? el("p", { classe: "tec-chamado-extra", texto: c.extra }) : null,
+    ].filter(Boolean) });
   }
 
   // ---------------------------------------------------------------- menu "⋯"
@@ -476,11 +580,13 @@
     window.rpgFolha.abrir({ titulo: "Ajuda da missão", corpo: [
       p("No alto ficam só a sua vida (PV) e a sua experiência (XP). Toque nas barras para ver os números exatos."),
       p("Escreva o que o herói faz ou toque numa sugestão. Se houver risco, o Mestre decide o teste, rola o d20 e conta o que aconteceu."),
-      p("Em combate, a faixa logo abaixo mostra o alvo, quem age agora e os próximos. Os PE ficam junto das ações."),
+      p(modoAtivo() === "mesa"
+        ? "Em combate, a faixa logo abaixo mostra o alvo, quem age agora e os próximos. Os PE ficam junto das ações."
+        : "Em combate, o alvo, quem age agora e os próximos ficam logo abaixo de Missão · Mochila · Árvore · Diário. Os PE, a ação, o bônus e a reação da rodada ficam numa linha junto das ações."),
       // Cartão 285: na missão solo o ⋯ não repete a linha Missão · Mochila · Árvore · Diário; a mesa segue com a seção Aventura.
       ...(modoAtivo() === "mesa"
         ? [p("O ⋯ guarda a ficha, a Mochila, a Árvore, o diário e as preferências. Voltar à Guilda não abandona: a missão fica salva.")]
-        : [p("Missão, Mochila, Árvore e Diário ficam na linha logo abaixo; a ficha do herói abre pela aba Missão."),
+        : [p("Missão, Mochila, Árvore e Diário ficam na linha logo abaixo; a ficha do herói abre pela aba Missão. Com o Chamado do Poço ativo, o botão Poço, no começo da linha, mostra os objetivos de hoje."),
           p("O ⋯ guarda as preferências, a voz e os sons. Voltar à Guilda não abandona: a missão fica salva.")]),
     ] });
   }
@@ -536,7 +642,7 @@
   }
 
   raiz.rpgHudMissao = Object.assign({}, regras, {
-    ligar, atualizar, contexto: (info) => { guardarIniciativa(info); mostrarContexto(info); }, pe, turnos, semTurnos,
+    ligar, atualizar, contexto: (info) => { guardarIniciativa(info); mostrarContexto(info); }, pe, turno, poco, turnos, semTurnos,
     abrirMenu, fecharMenu, abrirIniciativa, modoAtivo,
   });
 })(typeof window !== "undefined" ? window : globalThis);

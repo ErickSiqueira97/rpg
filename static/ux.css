@@ -2574,12 +2574,10 @@ html:has(#lobby:not([hidden]) #tela-aventuras:not([hidden])) { scroll-padding-bo
 /* Pastor de Sombras: a linha "Sombras: ..." no painel de combate e as guardadas na aba Técnicas. */
 #jogo .cena-sombras { margin: var(--espaco-grupo) 0 0; font-size: var(--fs-sm); color: var(--tinta-suave); overflow-wrap: anywhere; }
 
-/* Chamado do Poço: linha discreta no HUD e o card da aba Técnicas (static/chamado.js). */
-/* Chamado do Poço na grade das barras (item 12 do Erick, 21/12): era uma linha inteira sozinha
-   sob Vida/PE/XP (grid-column: 1 / -1); agora é um item da mesma grade, alinhado aos medidores.
-   E o XP ocupa a largura de dois medidores fora do celular: o texto que vai dentro da barra
+/* Chamado do Poço: o card da aba Técnicas (static/chamado.js). Na missão, a linha "Chamado do Poço 1/3" virou o
+   botão "Poço" da fileira (pedido do Erick, 27/12; static/hud-missao.js e .css).
+   O XP ocupa a largura de dois medidores fora do celular: o texto que vai dentro da barra
    ("1358 /2700 · até o nível 9") cabe inteiro, sem cortar na borda. */
-:is(#jogo, #grupo-mesa) .hud-chamado { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--tinta-suave); }
 @media (min-width: 32.01rem) { :is(#jogo, #grupo-mesa) .hud-medidor[data-tipo="xp"] { grid-column: span 2; } }
 
 /* "O que vem depois" no fim da missão e as perguntas do Diário (app/ganchos.py). No celular o

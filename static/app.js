@@ -1736,8 +1736,8 @@ const BESTIARIO_JS = "/static/bestiario.js?v=2";
 // HUD enxuto da missão (Missão 13 do Astra; docs/fases/fase-hud-missao.md): CSS e JS à parte, fora da primeira tela.
 // O módulo só monta a faixa depois do CSS chegar, e as regras que escondem o topo antigo dependem da faixa montada:
 // nunca fica a tela sem topo nenhum.
-const HUD_MISSAO_CSS = "/static/hud-missao.css?v=4";
-const HUD_MISSAO_JS = "/static/hud-missao.js?v=1";
+const HUD_MISSAO_CSS = "/static/hud-missao.css?v=5";
+const HUD_MISSAO_JS = "/static/hud-missao.js?v=2";
 let hudMissaoCarregando = null;
 function carregarHudMissao() {
   hudMissaoCarregando = hudMissaoCarregando || new Promise((pronto, falhou) => {
@@ -5946,14 +5946,7 @@ function atualizarCena(mundo, resumo) {
     estado.append(medidorHud("xp", "XP", Number(progresso.xp || 0), Number(progresso.xpProximoNivel),
       "até o nível " + (progresso.nivelSeguinte || ""))); // D3: "nível 2" sozinho parecia o nível atual
   }
-  // Chamado do Poço: uma linha discreta (static/chamado.js); os objetivos ficam na aba Técnicas.
-  const faixaChamado = window.rpgChamado ? rpgChamado.faixaHud(mundo) : "";
-  if (faixaChamado && !encerrada) {
-    const chamadoP = document.createElement("p");
-    chamadoP.className = "hud-chamado";
-    chamadoP.textContent = faixaChamado;
-    estado.append(chamadoP);
-  }
+  // Chamado do Poço: o botão "Poço" da fileira (static/hud-missao.js, hudSolo).
   if ((mundo.condicoes || []).length) {
     const condicoes = document.createElement("ul");
     condicoes.className = "hud-condicoes";
@@ -6036,7 +6029,10 @@ function hudSolo(mundo = mundoAtual) {
   const progresso = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.progresso) || {};
   hud.atualizar({ chave: "solo:" + sagaId, vida: encerrada ? vidaMax : Number(mundo.vida || 0), vidaMax, vidaTemp: mundo.vidaTemp, encerrada,
     xp: progresso.xp, xpProximoNivel: progresso.xpProximoNivel, nivelSeguinte: progresso.nivelSeguinte });
-  hud.pe(document.querySelector("#acao"), Number(mundo.pe ?? mundo.energia ?? 0), encerrada ? 0 : Number(mundo.peMax || 0));
+  const acao = document.querySelector("#acao");
+  hud.pe(acao, Number(mundo.pe ?? mundo.energia ?? 0), encerrada ? 0 : Number(mundo.peMax || 0));
+  hud.turno(acao, document.querySelector("#cena-combate"));
+  hud.poco(!encerrada && mundo.chamado, fichaAtual && fichaAtual.id);
   hud.contexto(contextoDaCena(mundo, ultimaAcaoSolo));
 }
 
