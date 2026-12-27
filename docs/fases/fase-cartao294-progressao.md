@@ -53,4 +53,15 @@ iguais.
 - [x] Correção (commit "só a primeira falha arriscada cobra PV").
 - [x] `ruff check` limpo. `scripts/catraca.py` sem piora: a primeira versão subia `_check` de 26 para 28, e o fecho foi
   para `_fechar_teste`.
-- [ ] Vizinhança: 137 arquivos que tocam `resolve_action`, o turno e as opções.
+- [x] Vizinhança: os 137 arquivos que tocam `resolve_action`, o turno e as opções passaram inteiros (3744 testes,
+  14 min), sem a jornada da Guilda. JS `node --test tests/js/*.test.mjs`: 491 de 491.
+- [x] Linha no `docs/mapa-do-que-falta.md`. Trocar pelo número do PR quando o vigia abrir.
+- [ ] CI 16/16 no PR (ele roda quando o PR abre). Revisão e merge ficam com o Caju e o vigia.
+
+## Divergências
+
+- **A saída é o rumo do ponto, não um teste novo.** O brief listava três opções: outra perícia, outro custo ou a
+  pista/NPC como saída. Fiquei com a terceira, que já existia (`texto_do_rumo` e `opcoes_de_repeticao`), mais o PV
+  cobrado uma vez por ponto. Nenhum teste é forçado a passar: o servidor continua juiz da próxima tentativa.
+- **Pista nova não conta como progresso nesta conta.** Isso é diferente de `turnosSemProgresso`, de propósito (ver a
+  causa).
