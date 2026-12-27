@@ -20,12 +20,16 @@ compartimento falso", "examino as pegadas no chão", "procuro por armadilhas na 
 
 ## Plano
 
-- [ ] P1 — PR em draft com este documento.
-- [ ] P2 — leitura tolerante: `parse_intent` aceita perícia e atributo com acento, maiúscula e as formas de verbo
-  comuns ("investigar", "percepção", "furtivo"), mapeadas para os ids do motor.
-- [ ] P3 — régua da ação declarada: teste sem perícia válida (atributo, salvaguarda ou perícia vazia) com o texto
-  declarando investigar, observar ou conversar vira o teste dessa ação; o `"vigor"` padrão do `_check` deixa de ser
-  alcançável por ação declarada.
+- [x] P1 — PR em draft com este documento (3cfa05e5, op `push-pr-cartao280-investigar` na fila).
+- [x] P2 — leitura tolerante: `parse_intent` usa `intencao.ler_pericia`/`ler_atributo`: acento, maiúscula, forma de
+  verbo ("investigar") e os nomes de D&D ("Constituição", "Sabedoria") viram o id do motor.
+- [x] P3 — régua da ação declarada (`intencao.teste_da_acao`, chamada por `corrigir`): o teste do árbitro que não
+  serve à ação do texto — sem perícia válida (atributo, salvaguarda, perícia vazia) ou com perícia de outra família
+  (busca = Investigação/Percepção × conversa = Persuasão/Intimidação/Enganação/Atuação) que a do texto — vira o teste
+  da ação declarada; deslocar sem perigo fica sem teste (regra do 213, agora `_deslocar_sem_teste`). Texto com as
+  duas famílias ("convenço o guarda a me deixar examinar a carroça") mantém o árbitro. `acao_declarada` passou a ler
+  convencer/negociar (Persuasão) e mentir (Enganação).
+  Bateria exploratória (`280-tmp/bateria.py`, 6 cenas × 15 frases × 8 saídas do árbitro): todas na família declarada.
 - [ ] P4 — testes: `tests/test_cartao280_acao_declarada.py` com a bateria de cenas (observar, falar, investigar,
   afastar, negociar, fugir, item criativo) × saídas do árbitro, em cenas sorteadas do catálogo com semente fixa.
 - [ ] P5 — vizinhança do motor de ações, `ruff check`, `python scripts/catraca.py`.
