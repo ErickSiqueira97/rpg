@@ -38,11 +38,6 @@ const EMBLEMAS = { fe: "fe", grimorio: "grimorio", rancor: "rancor", folego_inte
 const GRAVURA_DA_VIA = { fe: "luz", grimorio: "arcano", rancor: "sombra", folego_interior: "vento", aura: "aura", sangue: "sangue",
   transmutacao: "alquimia", engenho: "engrenagem", culinaria: "caldeirao", "": "energia" };
 const ZOOM_MAX = 2.4;
-// Cartão 287 (Erick, 26/12): o servidor põe a teia num círculo; numa tela deitada o círculo só enchia a altura e as
-// laterais ficavam pretas. O x de mundo dos nós, anéis, portões e rótulos é multiplicado pela proporção do palco
-// (largura/altura, de 1 a ESTICAR_MAX): em pé fica 1 (o celular em pé não muda); deitada, a teia vai de lado a lado.
-// Só afasta na horizontal: o espaço mínimo entre nós (108) nunca diminui. O centro (foto, dons, selos das Vias) fica.
-const ESTICAR_MAX = 2.2;
 const GALHOS = [["ataque", "Golpe"], ["area", "Devastação"], ["condicao", "Domínio"], ["vigor", "Guarda"],
   ["cura", "Restauração"], ["utilidade", "Ofício"], ["reacao", "Reflexo"]];
 const ROMANOS = ["I", "II", "III", "IV", "V", "VI"];
@@ -359,22 +354,6 @@ class Teia {
     this.selecionado = null;
     this.caminho = null;
     this.uid = "arv" + ++serie;
-    this.esticar = 1;
-  }
-
-  // A proporção do palco que estica a teia (cartão 287). Arredondada para o redesenho não disparar a cada pixel.
-  esticarDoPalco() {
-    const { w, h: alt } = this.tamanho();
-    return Math.round(Math.min(ESTICAR_MAX, Math.max(1, w / alt)) * 100) / 100;
-  }
-
-  // Põe os nós no x esticado. O x do servidor fica guardado em xServidor: os dados que voltam das ações chegam novos.
-  esticarNos() {
-    const e = this.esticar;
-    this.dados.nos.forEach((n) => {
-      if (n.xServidor === undefined) n.xServidor = n.x;
-      n.x = e === 1 ? n.xServidor : Math.round(n.xServidor * e * 10) / 10;
-    });
   }
 
   get porId() {
@@ -501,18 +480,16 @@ class Teia {
     const m = d.mundo;
     const mundo = this.mundo;
     mundo.replaceChildren();
-    this.esticar = this.esticarDoPalco();
-    this.esticarNos();
-    const e = this.esticar;
-    // Os anéis acompanham os nós: em pé, círculos; deitada, elipses da largura do palco.
-    const anel = (classe, r) => s("ellipse", { class: classe, rx: (r * e).toFixed(1), ry: r.toFixed(1) });
     const fundo = s("g", { class: "arv-fundo" });
-    m.camadas.forEach((c) => fundo.append(anel("arv-anel", (c.de + c.ate) / 2)));
-    Object.values(m.portoes).forEach((r) => fundo.append(anel("arv-anel-portao", Number(r))));
+    m.camadas.forEach((c) => {
+      const meio = (c.de + c.ate) / 2;
+      fundo.append(s("circle", { class: "arv-anel", r: meio.toFixed(1) }));
+    });
+    Object.values(m.portoes).forEach((r) => fundo.append(s("circle", { class: "arv-anel-portao", r: Number(r).toFixed(1) })));
     const meu = this.troncoDoHeroi();
     const angRotulo = meu !== null && d.centros[meu] !== undefined ? d.centros[meu] - d.larguras[meu] / 2 : -Math.PI / 2;
     m.camadas.forEach((c) => {
-      const t = s("text", { class: "arv-camada-rotulo", x: (c.de * e * Math.cos(angRotulo)).toFixed(1), y: (c.de * Math.sin(angRotulo)).toFixed(1) });
+      const t = s("text", { class: "arv-camada-rotulo", x: (c.de * Math.cos(angRotulo)).toFixed(1), y: (c.de * Math.sin(angRotulo)).toFixed(1) });
       t.textContent = ROMANOS[c.camada];
       fundo.append(t);
     });
@@ -521,7 +498,7 @@ class Teia {
     if (qualquer && d.centros["*"] !== undefined) {
       const r = m.raio - 50;
       const a = d.centros["*"];
-      const t = s("text", { class: "arv-via-rotulo", x: (r * e * Math.cos(a)).toFixed(1), y: (r * Math.sin(a)).toFixed(1), "data-via": "*" });
+      const t = s("text", { class: "arv-via-rotulo", x: (r * Math.cos(a)).toFixed(1), y: (r * Math.sin(a)).toFixed(1), "data-via": "*" });
       t.textContent = qualquer.nome.replace(" (sem Via)", "").toUpperCase();
       fundo.append(t);
     }
@@ -761,7 +738,7 @@ class Teia {
     const a = this.dados.centros[meu];
     this.dados.mestres.forEach((mestre) => {
       const r = Number(this.dados.mundo.portoes[mestre.camada]);
-      const x = r * this.esticar * Math.cos(a);
+      const x = r * Math.cos(a);
       const y = r * Math.sin(a);
       const p = s("g", { class: "arv-portao", transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, "data-mestre": mestre.id, "data-estado": mestre.estado,
         role: "button", tabindex: "0", "aria-label": `${mestre.nome}: portão da camada ${ROMANOS[mestre.camada]}` });
@@ -824,8 +801,7 @@ class Teia {
   }
   zoomMin() {
     const { w, h: alt } = this.tamanho();
-    const r = this.dados.mundo.raio;
-    return Math.min(w / (2 * r * this.esticar), alt / (2 * r));
+    return Math.min(w, alt) / (2 * this.dados.mundo.raio);
   }
   zoomEm(fator, cx, cy) {
     this.pararDeslize();
@@ -884,17 +860,10 @@ class Teia {
       const agora = this.medida();
       this.ultimaMedida = agora;
       if (!agora.w || !agora.h || (agora.w === antes.w && agora.h === antes.h)) return;
-      const esticarAntes = this.esticar;
-      const mudouProporcao = this.esticarDoPalco() !== esticarAntes;
-      if (mudouProporcao) this.redesenharEsticado();
       if (!this.mexeu || !antes.w || !antes.h) { this.enquadrar(this.vistaTudo); return; }
       this.pararDeslize();
-      // O ponto de mundo no meio do palco continua no meio (no x esticado novo, se a proporção mudou).
-      const cx = ((antes.w / 2 - this.cam.x) / this.cam.k) * (this.esticar / esticarAntes);
-      const cy = (antes.h / 2 - this.cam.y) / this.cam.k;
-      this.cam.k = Math.max(this.zoomMin(), this.cam.k);
-      this.cam.x = agora.w / 2 - cx * this.cam.k;
-      this.cam.y = agora.h / 2 - cy * this.cam.k;
+      this.cam.x += (agora.w - antes.w) / 2;
+      this.cam.y += (agora.h - antes.h) / 2;
       this.aplicarCamera();
       if (this.selecionado && this.porId[this.selecionado]) this.desviarDoPergaminho(this.porId[this.selecionado]);
     }).observe(this.palco);
@@ -1390,18 +1359,6 @@ class Teia {
       this.marcarTrilha();
       this.mostrarCarta();
     } else this.fechar();
-  }
-
-  // A proporção do palco mudou (girar o celular, redimensionar a janela): a teia redesenha com o esticar novo, com a
-  // mesma seleção, o mesmo caminho aceso e o pergaminho como estava (ele mora fora do mundo).
-  redesenharEsticado() {
-    const sel = this.selecionado;
-    this.desenharMundo();
-    if (!sel) return;
-    if (this.elNos[sel]) this.elNos[sel].dataset.selecionado = "";
-    if (sel.startsWith("via:") && this.elSelos[sel.slice(4)]) this.elSelos[sel.slice(4)].dataset.selecionado = "";
-    if (sel.startsWith("mestre:") && this.elPortoes[sel.slice(7)]) this.elPortoes[sel.slice(7)].dataset.selecionado = "";
-    if (sel.startsWith("dom:") && this.elDons[sel.slice(4)]) this.elDons[sel.slice(4)].dataset.selecionado = "";
   }
 
   // Modo uso: a cada turno a partida manda PE, alvo e bloqueio novos; a teia fica (câmera e pergaminho abertos).
