@@ -15,6 +15,7 @@ const BASE = process.env.BASE || "http://127.0.0.1:8765";
 const out = process.argv[2] || "/tmp/telas-ci/creditos";
 fs.mkdirSync(out, { recursive: true });
 const esperado = JSON.parse(fs.readFileSync(new URL("../../app/dados/creditos.json", import.meta.url), "utf-8")).blocos;
+esperado.push({ titulo: "Regras e licença", nomes: [] });
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
@@ -23,7 +24,7 @@ const resposta = await fetch(BASE + "/api/cadastro", { method: "POST", headers: 
 const { token } = await resposta.json();
 ok(Boolean(token), "semente: conta");
 
-const ITENS = ["Perfil", "Aparência", "Voz do narrador", "Feedback", "Novidades", "Créditos", "Sair"];
+const ITENS = ["Perfil", "Aparência", "Voz do narrador", "Fale com a gente", "Novidades", "Créditos", "Sair"];
 const lerMenu = (p) => p.evaluate(() => [...document.querySelectorAll("#menu-conta .menu-conta-lista > :is(button, a)")]
   .filter((e) => e.checkVisibility()).map((e) => {
     const r = e.getBoundingClientRect();
@@ -65,7 +66,7 @@ await Promise.all([[360, 640], [412, 892], [1366, 768]].map(async ([w, h]) => {
       blocos: [...d.querySelectorAll(".creditos-bloco")].map((s) => ({ titulo: s.querySelector("h3").textContent, nomes: [...s.querySelectorAll("li")].map((l) => l.textContent) })) };
   });
   ok(tela.titulo === "Créditos" && tela.menuFechado, `${tam} créditos: a folha abre e o menu fecha`);
-  ok(JSON.stringify(tela.blocos) === JSON.stringify(esperado), `${tam} créditos: ${tela.blocos.map((x) => `${x.titulo} (${x.nomes.length})`).join(" e ")}, iguais ao arquivo`);
+  ok(JSON.stringify(tela.blocos) === JSON.stringify(esperado), `${tam} créditos: ${tela.blocos.map((x) => `${x.titulo} (${x.nomes.length})`).join(" e ")}, nomes na ordem do arquivo e licença no fim`);
   ok(tela.dentro && !tela.vaza && tela.estilo, `${tam} créditos: a folha cabe na tela, com o estilo, sem vazar para o lado`);
   const ultimo = await p.evaluate(() => {
     const d = document.querySelector("dialog.creditos");
