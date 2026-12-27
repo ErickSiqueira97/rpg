@@ -192,7 +192,7 @@ async def test_abertura_de_ato_no_grupo_nao_cobra_do_anfitriao(tmp_path, monkeyp
         criada = await client.post("/api/grupos", headers=p["rizzo"]["h"], json={
             "historiaId": "grupo-grande-contencao", "personagemId": p["rizzo"]["c"], "convidados": ["sasa", "teemo"]})
         gid = criada.json()["id"]
-        for nome in ("sasa", "teemo"):
+        for nome in ("rizzo", "sasa", "teemo"):  # cartão 147: o anfitrião aceita o próprio convite também
             await client.post(f"/api/grupos/{gid}/aceitar", headers=p[nome]["h"], json={"personagemId": p[nome]["c"]})
         iniciada = await client.post(f"/api/grupos/{gid}/iniciar", headers=p["rizzo"]["h"])
         assert iniciada.status_code == 200, iniciada.text[:300]
@@ -233,7 +233,9 @@ async def test_entrar_e_sair_da_sala_nao_mexem_no_saldo(tmp_path, monkeypatch):
         for nome in ("rizzo", "sasa"):
             assert (await client.get(f"/api/grupos/{gid}", headers=p[nome]["h"])).status_code == 200
         servico = app.state.grupos
-        token, _validade = servico._garantir_link(servico._grupo(gid))
+        # Cartão 147 (parte 2): o link é de cada pronto; aqui, o da Sasa, que já aceitou.
+        sasa = app.state.store.user_by_username("sasa")
+        token, _validade = servico._garantir_link(servico._grupo(gid), sasa.id)
         teemo = app.state.store.user_by_username("teemo")
         servico.entrar_link(teemo, token)
         saiu = await client.post(f"/api/grupos/{gid}/sair", headers=p["sasa"]["h"])

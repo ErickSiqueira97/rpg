@@ -81,7 +81,15 @@ a main `d3ff9418`, na branch `caju/mesa-convite-aceite` (worktree `convite-aceit
   - `tests/js/mesa-do-heroi.test.mjs`: o recorte leva o `naMesa` e ganhou o caso da sala própria.
   - `test_cartoes_153_156_farol_em_mesa.py`: o anfitrião aceita o próprio convite antes do Começar (decisão 2). É o
     mesmo ajuste que a parte 1 fez nos outros testes.
-- [ ] Verificação da casa na main nova: testes de mesa/grupo/link, JS, ruff, catraca, peso, `checar-saguao-link` e
-      `checar-sala-espera` nas 3 telas.
+- [x] Mais 4 testes da main (#578, #579, #612), posteriores à parte 1, começavam a sala sem o anfitrião aceitar.
+      Ganharam o aceite dele: `test_orcamento_valvula1`, `test_orcamento_valvula2` (2) e `test_voz_presintese`.
+      Um deles também passa a chamar `_garantir_link(grupo, user_id)`, a assinatura da parte 2.
+- [x] Bateria de mesa/grupo/link (76 arquivos): 1.193 ok, e as 4 falhas acima foram corrigidas (44/44 nos afetados).
+      JS 492/492. ruff limpo; catraca exit 0. 1ª tela 240.244 B (main 239.919, +325 B; teto 245.760).
+- [x] Telas (`provas-cartao147-convite/`): `checar-saguao-link` deu "Tudo certo" (114 OK) nas 3 telas. O
+      `checar-sala-espera` (fora do CI) falha em "o toque no assento abre a ficha" e nas ações da ficha. É
+      **preexistente**: a main pura `d3ff9418` falha nos mesmos 24 pontos e em mais 1 ("convidado: só o Discord", que
+      este PR resolve). Fica nomeado; não é deste PR.
+- [ ] Suíte inteira.
 - [ ] PR draft + `cartao147-resultado.md` + op na fila (e nota para o vigia: a op da parte 1 com `68b30c99` fica
       superada por este PR).
