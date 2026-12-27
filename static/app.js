@@ -5202,14 +5202,20 @@ function preencherLista(listSelector, emptySelector, entries) {
 }
 
 document.querySelector("#ficha-abrir-inventario").addEventListener("click", () => {
-  // A ficha é um diálogo: fecha e leva o jogador à aba Inventário da mesa.
-  const ficha = document.querySelector("#ficha-aventura");
-  if (ficha.open) ficha.close();
-  abrirFolha("tab-inventario");
-  if (jogoEl.dataset.folha !== "aberta" || getComputedStyle(document.querySelector("#coluna-painel")).position !== "fixed") {
-    const aba = document.querySelector("#tab-inventario");
+  document.querySelector("#ficha-aventura").close();
+  // A mesma ficha abre em Heróis, na missão solo, na mesa e no duelo.
+  const tela = [...document.querySelectorAll(".tela-jogo")].find((t) => t.getClientRects().length);
+  if (!tela) {
+    const mochila = document.querySelector("#hub-tab-mochila");
+    mochila.click();
+    mochila.focus();
+    return;
+  }
+  const aba = tela.querySelector("#tab-inventario, #grupo-tab-mochila, #duelo-tab-mochila");
+  abrirFolha(aba.id, tela);
+  if (getComputedStyle(tela.querySelector(".coluna-painel")).position !== "fixed") {
     aba.focus();
-    document.querySelector("#painel-inventario").scrollIntoView({ block: "start" });
+    document.getElementById(aba.getAttribute("aria-controls")).scrollIntoView({ block: "start" });
   }
 });
 
