@@ -82,6 +82,14 @@ sintoma do 158 de travar os controles é a Causa B que a parte 1 já corrigiu no
     `var(--espaco-grupo)` (8 px). Catraca: `gravura.css` base 1, agora 1, "igual".
   - Gates no head rebaseado: 1ª tela **240.287 B** gzip (teto 245.760; folga 5.473 B), `test_peso_do_front` 5/5;
     JS **506/506**; `ruff check .` ok; `scripts/catraca.py` exit 0; pytest da vizinhança: ver HANDOFF.md.
+- [x] Passo 8 — retomada (27/12): a sessão do passo 7 morreu antes do push (head local `ee5e56a3` + este
+  checkpoint sem commit). Checkpoint commitado e novo rebase sobre a `main` `f8a76376` (#658, cartão 296):
+  sem conflito, arquivos disjuntos. O cartão 293 (`caju/texto-293`, ainda fora da `main`) troca a mesma linha
+  "O narrador perdeu o fio e recomeça" em `static/app.js`: vale a versão desta branch; o 293 se ajusta no rebase dele.
+  - Anti-IA reproduzido com stylelint 16.26.1/Vale 3.9.5 contra `origin/main`: `gravura.css` 1→1, exit 0.
+  - 1ª tela **240.287 B** (teto 245.760); JS 506/506; `ruff` ok; catraca exit 0; pytest completo **7359 passaram, 125 pulados, 1 falha**: `test_carga` (p95 31–60 s, teto 30 s) falha igual na `origin/main` limpa (31,7–33,1 s) nesta máquina de 4 núcleos carregada; a branch não toca `app/` nem testes Python. Ambiente, não regressão: o CI decide.
+  - Push bloqueado pelo egress (SSH resetado no proxy). Enquanto isso a `main` andou para `d8d150bd` (#659,
+    cartão 294, só servidor): rebase limpo; ruff, catraca, JS 506/506, peso e `test_cartao294` refeitos, verdes.
 
 ## Divergência do plano
 
