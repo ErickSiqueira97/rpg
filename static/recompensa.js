@@ -59,6 +59,20 @@
     return c;
   }
 
+  // Cartão 282: o XP itemizado, como o servidor gravou na conclusão (missão, Chamado do Poço...) e, à parte, o que o
+  // guardião já tinha dado na luta. Lista plana (regra 10): sem caixa, só texto. Uma parcela só e nada na luta: o
+  // número de cima já diz tudo.
+  function parcelasDoXp(xp) {
+    const partes = (xp && Array.isArray(xp.parcelas) ? xp.parcelas : []).filter((p) => p && p.rotulo);
+    const luta = xp && xp.naLuta && xp.naLuta.xp ? xp.naLuta : null;
+    if (partes.length < 2 && !luta) return null;
+    const ul = el("ul", "rec-parcelas");
+    ul.setAttribute("aria-label", "De onde veio o XP");
+    partes.forEach((p) => ul.append(el("li", null, p.rotulo + " +" + Number(p.xp || 0).toLocaleString("pt-BR"))));
+    if (luta) ul.append(el("li", "rec-parcela-luta", luta.rotulo + " +" + Number(luta.xp).toLocaleString("pt-BR") + ", já somado na luta"));
+    return ul;
+  }
+
   // Estado primeiro (Anime.js Onda 1): o painel inteiro nasce de uma vez, já no estado final (números do servidor, todos
   // os itens, o nível, o eco e o convite com o botão). Nada espera animação; ela vem por cima (animarPainel).
   function revelar(host, r) {
@@ -86,6 +100,8 @@
     const numeros = [[xp, (r.xp && r.xp.ganho) || 0], [runas, runas && r.runas.ganho], [dia, dia && r.diamantes.ganho]]
       .filter(([c]) => c);
     numeros.forEach(([c, ganho]) => contar(c.valor, ganho, ganho, "+")); // o final, já escrito
+    const parcelas = parcelasDoXp(r.xp);
+    if (parcelas) host.append(parcelas);
     const itens = Array.isArray(r.itens) ? r.itens.map(cartaoItem) : [];
     if (itens.length) {
       const lista = el("ul", "rec-itens");

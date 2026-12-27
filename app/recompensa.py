@@ -1,7 +1,8 @@
 """Fase 2, Frente C: a tela de recompensas como momento (itens 19 a 21).
 
 O servidor monta ``world["recompensa"]`` uma vez, na conclusão, só com números do motor:
-- xp: quanto entrou e o total (a tela anima de antes até o total);
+- xp: quanto entrou e o total (a tela anima de antes até o total), com as parcelas (missão, Chamado do Poço) e, à
+  parte, o que o guardião já tinha dado na luta (cartão 282);
 - runas: ganho e saldo; diamantes sempre nulo (Diamante só vem de compra, Cartão 128);
 - itens: nome, raridade, origem e o que muda na ficha, em ordem de raridade crescente (a revelação vai do comum ao
   lendário);
@@ -11,6 +12,8 @@ A tela (static/recompensa.js, carregado tarde) só anima o que veio daqui.
 """
 
 from __future__ import annotations
+
+import re
 
 ORDEM_RARIDADE = ("comum", "incomum", "raro", "epico", "lendario", "mitico")
 
@@ -73,6 +76,48 @@ def _nivel(ficha_antes: dict, sheet: dict) -> dict | None:
     return {"de": n0, "para": n1, "destravou": destravou}
 
 
+def _parcelas(world: dict, ganho: int) -> list[dict]:
+    """As parcelas que somam o XP da conclusão (gravadas por turno_etapas.uma_linha_de_xp). O que sobrar (outra fonte
+    da conclusão) entra como uma parcela própria: a soma é sempre o ganho mostrado."""
+    parcelas = [{"rotulo": str(p["rotulo"]), "xp": int(p["xp"])} for p in world.get("xpParcelas") or []
+                if isinstance(p, dict) and p.get("rotulo") and int(p.get("xp") or 0) > 0]
+    resto = ganho - sum(p["xp"] for p in parcelas)
+    if resto > 0 and parcelas:
+        parcelas.append({"rotulo": "Outros ganhos da conclusão", "xp": resto})
+    return parcelas
+
+
+_LINHA_XP = re.compile(r"^\+(\d+) XP: (.+?)(?: \(o guardião deu \+(\d+) na luta\))?$")
+_PARTE_XP = re.compile(r"^(.+?) \+(\d+)\b")
+
+
+def parcelas_da_linha(linha: str) -> tuple[list[dict], int]:
+    """Save de antes das parcelas em dado: lê a linha itemizada que a conclusão já gravou ("+45 XP: missão de rank E
+    +45 · Chamado do Poço +10 (o guardião deu +25 na luta)"). Só leitura do que ficou escrito; nada é recalculado."""
+    casou = _LINHA_XP.match(str(linha or ""))
+    if not casou:
+        return [], 0
+    parcelas = []
+    for parte in casou.group(2).split(" · "):
+        p = _PARTE_XP.match(parte)
+        if p:
+            parcelas.append({"rotulo": p.group(1)[:1].upper() + p.group(1)[1:], "xp": int(p.group(2))})
+    return parcelas, int(casou.group(3) or 0)
+
+
+def completar_xp(world: dict) -> None:
+    """No Rever de um save antigo: a recompensa gravada ganha as parcelas lidas da linha gravada (se houver)."""
+    xp = (world.get("recompensa") or {}).get("xp")
+    if not isinstance(xp, dict) or "parcelas" in xp:
+        return
+    linha = next((str(l) for l in world.get("ganhosDaConclusao") or [] if _LINHA_XP.match(str(l))), "")
+    parcelas, guardiao = parcelas_da_linha(linha)
+    if parcelas and sum(p["xp"] for p in parcelas) == int(xp.get("ganho") or 0):
+        xp["parcelas"] = parcelas
+        if guardiao:
+            xp["naLuta"] = {"rotulo": "Guardião vencido", "xp": guardiao}
+
+
 def montar(world: dict, ficha_antes: dict, sheet: dict, premio: dict, *, inventario_antes: list, achado: str = "",
            pago: bool = True) -> dict:
     """A recompensa da conclusão, só com números do motor. Grava em world["recompensa"] e devolve."""
@@ -82,7 +127,10 @@ def montar(world: dict, ficha_antes: dict, sheet: dict, premio: dict, *, inventa
     runas = int(premio.get("runas") or 0) if pago else 0
     recompensa = {
         # O motivo do corte (teto do dia, repetição, abaixo do nível, turnos): sem ele, "+0" parece erro (19/12).
-        "xp": {"ganho": max(0, xp1 - xp0), "antes": xp0, "total": xp1, "motivo": str(premio.get("motivo") or "") or None},
+        "xp": {"ganho": max(0, xp1 - xp0), "antes": xp0, "total": xp1, "motivo": str(premio.get("motivo") or "") or None,
+               # Cartão 282: o XP itemizado; o do guardião já entrou na luta (fica fora do ganho, só à vista).
+               "parcelas": _parcelas(world, max(0, xp1 - xp0)),
+               "naLuta": {"rotulo": "Guardião vencido", "xp": int(world["xpGuardiao"])} if world.get("xpGuardiao") else None},
         "runas": {"ganho": runas, "saldo": int(world.get("runas") or 0)},
         # Diamante não sai de conclusão (Cartão 128): o campo fica nulo, a tela não conta Diamante nenhum.
         "diamantes": None,

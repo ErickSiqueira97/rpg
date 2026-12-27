@@ -60,7 +60,7 @@ def test_item21_contadores_sobem_ate_o_valor_do_servidor_e_diamante_nao_conta():
     # Cartão 128: a conclusão não paga Diamante; mesmo um mundo salvo com o campo antigo não anima Diamantes.
     mundo = _mundo(diamantesGanhos={"valor": 5, "origem": "conclusão de missão", "saldo": 25})
     r = montar(mundo, {"xp": 260, "nivel": 1}, {"xp": 302, "nivel": 1}, {"runas": 30}, inventario_antes=["um broquel"])
-    assert r["xp"] == {"ganho": 42, "antes": 260, "total": 302, "motivo": None}
+    assert r["xp"] == {"ganho": 42, "antes": 260, "total": 302, "motivo": None, "parcelas": [], "naLuta": None}
     assert r["runas"] == {"ganho": 30, "saldo": 130}
     assert r["diamantes"] is None
     rec = Path("static/recompensa.js").read_text(encoding="utf-8")
