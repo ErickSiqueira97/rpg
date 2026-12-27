@@ -40,3 +40,14 @@ declarada uma vez só no CSS) continua conferida e passando.
   da Loja põe a sua linha logo abaixo da F2). União; o código juntou sem conflito.
 - [x] Python que lê a Loja/`ux.css`/`gravura.css` (93 arquivos) 1234/1234; JS 478/478; `ruff check` limpo; catraca rc=0.
 - [ ] CI do head novo: resultado na op de merge da fila.
+
+## Terceiro rebase, sobre a main d8395308 (27/12, Conta 3)
+
+- [x] O #626 (F4) entrou e o PR voltou a conflitar só em `docs/mapa-do-que-falta.md` (linha da F4 no mesmo ponto).
+  União, F4 antes da F7. O #626 só mexeu em `static/gravura.css`; a F7 mexe em `static/index.html`, `static/ux.css` e
+  `tests/test_saldo_moeda.py`: nenhum arquivo de código em comum. Diff contra a main igual ao original (5 arquivos).
+- [x] Python que lê a Loja/`ux.css`/`gravura.css`/Diamantes + peso (111 arquivos) 1395 ok + 1 skip; JS 478/478;
+  `ruff check` limpo; catraca rc=0.
+- [x] Primeira tela: 245 582 B (main 245 512 B; folga 178 B). A família inteira junta (F5+F6+F7+F8 sobre a main) dá
+  245 748 B, folga de 12 B.
+- [ ] CI do head novo: resultado na op de merge da fila.
