@@ -237,6 +237,10 @@ for (const v of VISTAS) {
   // HUD-14: faixa de combate, separada do HUD.
   await p.evaluate(() => { const m = structuredClone(mundoAtual); m.vida = 15;
     m.inimigos = [{ nome: "Lobo das Dunas", vida: 7, vidaMax: 12, ca: 12, ativo: true }, { nome: "Corvo de Cinza", vida: 5, vidaMax: 5, ativo: true }];
+    // Pedido do Erick (27/12): Chamado do Poço ativo (botão "Poço") e Ação/Bônus/Reação da rodada (linha do PE).
+    m.chamado = { feitos: 1, total: 3, carga: true, podeRestaurar: true, sugerirRestaurar: false };
+    m.turno = { acao: { nome: "Ação", usada: true, em: "ataque" }, bonus: { nome: "Ação bônus", usada: false, em: "" }, reacao: { nome: "Reação", usada: false, em: "" } };
+    m.pe = 3; m.peMax = 4;
     m.iniciativa = { ativa: true, rodada: 2, vez: "heroi", ordem: [{ chave: "lobo", nome: "Lobo das Dunas", valor: 18, d20: 15, mod: 3 }, { chave: "heroi", nome: "Aurelianna", heroi: true, valor: 14, d20: 12, mod: 2 },
       { chave: "corvo", nome: "Corvo de Cinza", valor: 9, d20: 8, mod: 1 }, { chave: "rato", nome: "Rato", valor: 4, d20: 3, mod: 1 }] };
     atualizarCena(m, ""); });
@@ -249,18 +253,51 @@ for (const v of VISTAS) {
   await p.screenshot({ path: `${out}/solo-combate-${tag}.png` });
   ok(comb.vis && comb.fora && comb.abaixo && comb.alvo === "Lobo das Dunas" && comb.barra && comb.itens.join("|") === "Você*|Corvo de Cinza|Rato" && comb.rodada === "Rodada 2" && comb.ordem && !comb.repetida,
     `${tag} HUD-14: faixa de combate separada (alvo ${comb.alvo}, barra, ${comb.itens.join(" › ")}, ${comb.rodada}, botão Ordem)`);
-  // Cartão 285 (itens 1 e 2): no celular a faixa é Missão · Mochila · Árvore · Diário (sem Mapa) e fica presa logo
-  // abaixo da vida do inimigo (celular e tablet, abaixo de 960 px), mesmo com a coluna levada até o fim da narração (antes saía da tela por cima).
+  // Cartão 285 + pedido do Erick (27/12): no celular a fileira é [Poço] · Missão · Mochila · Árvore · Diário (sem Mapa) e
+  // fica presa logo abaixo do PV/XP; o alvo desce para baixo dela e também fica preso (celular e tablet, abaixo de
+  // 960 px), mesmo com a coluna levada até o fim da narração. Nada de duas listras de vida empilhadas no topo.
   const faixaPresa = () => { const c = document.querySelector("#jogo .coluna-log"); c.scrollTop = c.scrollHeight;
-    const f = document.querySelector("#jogo .jogo-folhas"); const acima = [document.querySelector("#hud-contexto"), document.querySelector("#hud-missao")].find((e) => e && e.checkVisibility());
+    const f = document.querySelector("#jogo .jogo-folhas"); const h = document.querySelector("#hud-missao"); const ctx = document.querySelector("#hud-contexto");
+    const ctxVis = !!ctx && ctx.checkVisibility();
     return { vis: !!f && f.checkVisibility(), rotulos: f ? [...f.querySelectorAll("button")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()).join("|") : "",
-      topo: f && Math.round(f.getBoundingClientRect().top), base: acima && Math.round(acima.getBoundingClientRect().bottom), sob: acima && acima.id }; };
+      topo: f && Math.round(f.getBoundingClientRect().top), base: Math.round(h.getBoundingClientRect().bottom), sob: "hud-missao",
+      fBase: f && Math.round(f.getBoundingClientRect().bottom), ctxTopo: ctxVis ? Math.round(ctx.getBoundingClientRect().top) : null, ctxNaColuna: ctxVis && ctx.parentElement === c }; };
   if (v.w < 960) {
     const fc = await p.evaluate(faixaPresa);
     await p.screenshot({ path: `${out}/285-combate-rolado-${tag}.png` });
-    ok(fc.vis && fc.rotulos === "Missão|Mochila|Árvore|Diário" && fc.sob === "hud-contexto" && fc.topo >= fc.base && fc.topo - fc.base <= 12,
-      `${tag} 285: em combate a faixa (${fc.rotulos}) fica presa sob a vida do inimigo (faixa y=${fc.topo}, inimigo até y=${fc.base})`);
+    ok(fc.vis && fc.rotulos === "Poço 1/3|Missão|Mochila|Árvore|Diário" && fc.topo >= fc.base && fc.topo - fc.base <= 12,
+      `${tag} 27/12: em combate a fileira (${fc.rotulos}) fica presa sob o PV/XP (fileira y=${fc.topo}, HUD até y=${fc.base})`);
+    ok(fc.ctxNaColuna && fc.ctxTopo >= fc.fBase - 1 && fc.ctxTopo - fc.fBase <= 4,
+      `${tag} 27/12: o alvo fica preso logo abaixo da fileira (alvo y=${fc.ctxTopo}, fileira até y=${fc.fBase})`);
   }
+  // Pedido do Erick (27/12): botão "Poço" pequeno no começo da fileira (só com chamado), Ação/Bônus/Reação na linha do PE.
+  const arranjo = await p.evaluate(() => {
+    const poco = document.querySelector("#jogo .jogo-folha-poco");
+    const outros = [...document.querySelectorAll("#jogo .jogo-folhas > .jogo-folha-botao:not(.jogo-folha-poco)")].filter((b) => b.checkVisibility());
+    const pe = document.querySelector("#acao .hud-pe"); const itens = [...document.querySelectorAll("#acao .hud-pe-linha .hud-turno > li")];
+    const ref = pe && pe.getBoundingClientRect();
+    const h = document.querySelector("#hud-missao").getBoundingClientRect();
+    const ctx = document.querySelector("#hud-contexto").getBoundingClientRect();
+    return { poco: poco && poco.checkVisibility(), primeiro: !!poco && poco.parentElement.firstElementChild === poco, texto: poco && poco.textContent,
+      cabe: !!poco && poco.scrollWidth <= poco.clientWidth + 1, menor: !!poco && outros.every((b) => poco.getBoundingClientRect().width <= b.getBoundingClientRect().width + 8),
+      soPoco: outros.length === 0, chips: itens.map((i) => i.textContent), mesmaLinha: !!ref && itens.length === 3 && itens.every((i) => Math.abs(i.getBoundingClientRect().top + i.getBoundingClientRect().height / 2 - (ref.top + ref.height / 2)) <= 4),
+      semBorda: itens.every((i) => getComputedStyle(i).borderTopWidth === "0px") && getComputedStyle(document.querySelector("#acao .hud-pe-linha")).borderTopWidth === "0px",
+      naCaixa: [...document.querySelectorAll("#cena-combate .turno-recurso")].filter((e) => e.checkVisibility()).length,
+      caixa: document.querySelector("#cena-combate").checkVisibility(), linhaChamado: !!document.querySelector("#cena-estado .hud-chamado"),
+      alvoAbaixoDosBotoes: !poco || !poco.checkVisibility() || ctx.top >= poco.getBoundingClientRect().bottom - 1, hudBase: h.bottom };
+  });
+  ok(arranjo.poco && arranjo.primeiro && /^Poço/.test(arranjo.texto) && arranjo.cabe && (v.w >= 960 ? arranjo.soPoco : arranjo.menor) && !arranjo.linhaChamado,
+    `${tag} 27/12: botão «${arranjo.texto}» no começo da fileira${v.w >= 960 ? " (sozinho no computador)" : ", sem crescer"}; a linha "Chamado do Poço" saiu`);
+  ok(arranjo.alvoAbaixoDosBotoes, `${tag} 27/12: o alvo fica embaixo da fileira de botões`);
+  ok(arranjo.mesmaLinha && arranjo.semBorda && arranjo.naCaixa === 0 && arranjo.chips.join("|") === "Açãousada|Bônuslivre|Reaçãolivre",
+    `${tag} 27/12: Ação/Bônus/Reação na linha do PE, sem caixa (${arranjo.chips.join(" · ")}; na caixa do combate: ${arranjo.naCaixa})`);
+  await p.click("#jogo .jogo-folha-poco");
+  await p.waitForFunction(() => document.querySelector("dialog.folha-baixo[open] .tec-chamado"), null, { timeout: PRAZO });
+  const folhaPoco = await p.evaluate(() => { const d = document.querySelector("dialog.folha-baixo[open]");
+    return { titulo: d.querySelector("h2").textContent, itens: d.querySelectorAll(".tec-chamado li").length, carga: !!d.querySelector(".tec-chamado-carga") }; });
+  await p.screenshot({ path: `${out}/poco-${tag}.png` });
+  ok(folhaPoco.titulo === "Chamado do Poço" && folhaPoco.itens >= 1 && folhaPoco.carga, `${tag} 27/12: o Poço abre o card do Chamado (${folhaPoco.itens} objetivos)`);
+  await p.evaluate(() => window.rpgFolha.fechar());
   await p.click("#hud-contexto .hud-ordem");
   await p.waitForFunction(() => document.querySelector("dialog.folha-baixo[open]"));
   const ordemToda = await p.evaluate(() => document.querySelectorAll("dialog.folha-baixo[open] .hud-ordem-completa li").length);
@@ -282,12 +319,12 @@ for (const v of VISTAS) {
     `${tag} HUD-16: faixa de diálogo (retrato ${dia.w}px, ${dia.nome}, ${dia.ocup})`);
   const coresDialogo = await p.evaluate(medirCores, ["#hud-contexto"]);
   if (v.w < 960) {
-    // Sem inimigo (a faixa de diálogo também mora fora da coluna), a faixa continua presa no alto da coluna.
-    await p.evaluate(() => { const m = structuredClone(mundoAtual); m.inimigos = []; m.iniciativa = null; m.npcs = []; ultimaAcaoSolo = ""; atualizarCena(m, ""); });
+    // Sem inimigo e sem chamado, a fileira continua presa no alto da coluna, sob o PV/XP, e o Poço some.
+    await p.evaluate(() => { const m = structuredClone(mundoAtual); m.inimigos = []; m.iniciativa = null; m.npcs = []; m.chamado = null; ultimaAcaoSolo = ""; atualizarCena(m, ""); });
     await p.waitForTimeout(300);
     const ff = await p.evaluate(faixaPresa);
     await p.screenshot({ path: `${out}/285-sem-inimigo-rolado-${tag}.png` });
-    ok(ff.vis && ff.sob === "hud-missao" && ff.topo >= ff.base && ff.topo - ff.base <= 12,
+    ok(ff.vis && ff.sob === "hud-missao" && ff.rotulos === "Missão|Mochila|Árvore|Diário" && ff.topo >= ff.base && ff.topo - ff.base <= 12,
       `${tag} 285: sem inimigo a faixa fica presa sob o PV/XP (faixa y=${ff.topo}, HUD até y=${ff.base})`);
   }
 
@@ -392,7 +429,7 @@ for (const v of VISTAS) {
   ok(tm.pv.cheio === t.pv.cheio && tm.xp.cheio === t.xp.cheio && tm.voltar.w === t.voltar.w && tm.mais.w === t.mais.w && tm.conteudoLargura === t.conteudoLargura,
     `${tag} HUD-22: mesmas medidas e cores do solo (conteúdo ${tm.conteudoLargura}px)`);
   ok(tm.licenca === false && tm.vaza <= 0, `${tag} HUD-23/24: na mesa a Licença some e nada vaza (${tm.vaza})`);
-  const peMesa = await m.p.evaluate(() => { const e = document.querySelector("#grupo-acao > .hud-pe"); return e ? e.checkVisibility() : null; });
+  const peMesa = await m.p.evaluate(() => { const e = document.querySelector("#grupo-acao > .hud-pe-linha > .hud-pe"); return e ? e.checkVisibility() : null; });
   ok(peMesa !== false, `${tag} HUD-15: na mesa o PE (quando a ficha tem) mora no painel da ação`);
   await m.p.click("#hud-missao .hud-missao-mais");
   await m.p.waitForFunction(() => document.querySelector("#hud-menu[open]"));
