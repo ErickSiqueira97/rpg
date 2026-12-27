@@ -12,6 +12,7 @@ dos Mestres têm um anel vazio só deles. A tela abre no zoom em que `ESPACO` va
 
 from __future__ import annotations
 
+import json
 import math
 from functools import lru_cache
 from pathlib import Path
@@ -45,6 +46,20 @@ def icone(no_id: str) -> str | None:
     if not (_STATIC / "img" / "tecnicas" / f"{no_id}.webp").is_file():
         return None
     return _ESTATICOS.url(f"/static/img/tecnicas/{no_id}.webp")
+
+
+# Cartão 288 (Erick, 26/12): a borda de pedra da arte É a borda do ícone; a tela recorta ali (mais as pontas das 4
+# gemas), sem o fundo escuro da pintura em volta. Medidas por arte em fração da largura, geradas por
+# scripts/arte/medir_borda_icones.py. Sem medida (arte nova), None: o nó recorta no círculo inscrito, como antes.
+@lru_cache(maxsize=1)
+def _bordas() -> dict[str, dict[str, float]]:
+    arquivo = _STATIC / "img" / "tecnicas" / "bordas.json"
+    return json.loads(arquivo.read_text(encoding="utf-8"))["icones"] if arquivo.is_file() else {}
+
+
+def borda_icone(no_id: str) -> dict[str, float] | None:
+    """Raio da borda de pedra (`pedra`) e da ponta das gemas (`gemas`) do ícone do nó, em fração da largura."""
+    return _bordas().get(no_id)
 
 
 # O que cada Via é e faz, para o painel do emblema na teia (Erick, 23/12 17:44). Copiado SEM MUDAR da tabela "Vias de
@@ -310,7 +325,8 @@ def _no_publico(no: dict, tecnica: dict, sheet: dict, attributes: dict | None, p
         "preRequisito": no.get("preRequisito"), "portao": portao, "custo": no["custo"],
         "custoPe": custo_da_tecnica(tecnica, sheet), "modo": tecnica["modo"], "modoNome": pub["modoNome"],
         "efeito": pub["efeito"], "dano": tecnica.get("dano") or "", "fonte": tecnica["fonte"],
-        "arte": arte(tecnica), "selo": selo, "icone": icone(no["id"]), "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
+        "arte": arte(tecnica), "selo": selo, "icone": icone(no["id"]), "iconeBorda": borda_icone(no["id"]),
+        "apice": no["camada"] == 5, "abertura": not no.get("preRequisito"),
         **posicao,
     }
 
