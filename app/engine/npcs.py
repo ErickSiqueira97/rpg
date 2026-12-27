@@ -1648,7 +1648,7 @@ def mundo_publico(world: dict | None) -> dict | None:
         publico.pop(interno, None)
     from app.pontos import publico as pontos_publico
 
-    pdi = pontos_publico(world)
+    pdi = pontos_publico(world, publico.get("mapa"))
     if pdi:
         publico["pontosDeInteresse"] = pdi
     # Ganchos (app/ganchos.py): a pergunta e, no fim, a frase e o próximo conteúdo. em_jogo, virada e ecos ficam

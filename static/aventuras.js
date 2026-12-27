@@ -490,9 +490,11 @@ function blocoDosObjetivos(item) {
   item.etapas.forEach((e, i) => {
     const li = no("li");
     const feita = tudoFeito || e.estado === "feita";
+    // Concluída, o passo que a prévia guarda (o chefe, a decisão final) diz só que foi cumprido (cartão 279).
+    const guardada = feita && e.titulo === "Por descobrir.";
     li.dataset.estado = feita ? "feita" : e.estado;
-    li.append(no("span", "etapa-numero", feita ? "✓" : String(i + 1)), no("strong", "", e.titulo));
-    if (feita) li.append(no("span", "visually-hidden", " (cumprido)"));
+    li.append(no("span", "etapa-numero", feita ? "✓" : String(i + 1)), no("strong", "", guardada ? "Etapa cumprida" : e.titulo));
+    if (feita && !guardada) li.append(no("span", "visually-hidden", " (cumprido)"));
     if (e.resumo && !feita) li.append(no("p", "", e.resumo));
     lista.append(li);
   });
