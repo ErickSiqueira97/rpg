@@ -30,11 +30,18 @@ Achados do Caju jogando "Os coelhos-de-tinta do Horto Borrado" em produção (27
   412×892 igual a antes (294 px); 1366×768 sem folha (aba lateral), igual. Prints em
   `~/workspace/orquestracao-claude/texto-293-tmp/provas/` (antes e depois). Teste em
   `tests/js/cartao293-texto.test.mjs`. Commit 71d6ccb7.
-- [ ] Passo 5 — gates (ruff ok; catraca exit 0, 3 itens melhoraram, sem `--gravar`; peso 240 085 B, folga
-  5 675 B, main = base 2c9c0c40; JS 504/504; pytest da vizinhança rodando): focados + vizinhança, `ruff check`, `scripts/catraca.py`, peso no merge simulado com a main.
+- [x] Passo 5 — gates (27/12, base = main 2c9c0c40): `ruff check app tests scripts` ok; `python scripts/catraca.py`
+  exit 0 (3 itens melhoraram; sem `--gravar`); peso 240 085 B (folga 5 675 B); JS 504/504; pytest da vizinhança
+  (107 arquivos, `-n 4`) 2515 passaram; `test_peso_do_front`/`test_hud_missao`/`test_tela_jogo_desktop`/`test_ux1_jogo`
+  40 passaram.
+- [ ] Passo 6 — push e corpo final do PR (`~/workspace/orquestracao-claude/pr-texto-293-corpo-final.md`) pela fila do
+  vigia (op `editar-pr-293-texto`). NÃO mergear.
 
 ## Divergências
 
+- `tests/js/voz.test.mjs` fixava o aviso de bastidor ("avisa uma vez"): era o defeito; passou a fixar o contrário.
+- "Lebre Borrãovai" não se reproduziu na narração (a Lebre já está em `inimigos`; o separador a pega). O caminho sem
+  separador era a pista do narrador, e foi ele que recebeu a correção.
 - Item 3, "perdeu o fio": o PR #636 (cartão 290 parte 2, draft, `dirty`) troca a mesma linha por um estado de
   recuperação próprio. Aqui a mudança é de uma linha (o mesmo "O narrador está pensando" da espera comum) para a
   main não esperar o #636; no rebase do #636 vale a versão dele.
