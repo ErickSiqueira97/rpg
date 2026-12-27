@@ -56,6 +56,11 @@ Achados fora do escopo, registrados para a mesa:
 - [x] `tests/test_guilda_jornada.py` à parte: 3/3 passaram (4 min).
 - [x] Provas de tela nas 3 réguas e nos dois estados: `~/workspace/orquestracao-claude/cartao279-tmp/antes-da-correcao/`
   e `depois-da-correcao/` (cartão, detalhe e Diário).
+- [x] 27/12: rebase sobre a main 82c67e8c (#645, depois do #647). O único conflito foi no `docs/mapa-do-que-falta.md`,
+  com duas linhas novas de lados diferentes (cartões 290 e 269 na main, 279 aqui). As duas ficam, e a do 279 ganha o
+  número do PR (#641). A main não mexeu em nenhum arquivo do `app/` ou do `static/` desta frente. `ruff check` limpo,
+  a catraca passa, JS 491/491.
+- [ ] Vizinhança (74 arquivos + `test_peso_do_front`) no head rebaseado, push e CI do PR.
 
 ## Divergências do plano
 
