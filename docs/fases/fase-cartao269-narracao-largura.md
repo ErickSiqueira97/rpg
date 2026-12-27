@@ -85,3 +85,13 @@ esse vermelho), e ficou `dirty` contra a main.
 - [x] 9. Gates locais: ruff limpo; catraca sem piora (2 itens melhoraram, sem `--gravar`); JS 478/478; pytest
   focado (117 arquivos) 2348 passed, 34 skipped; grupo duelo 3/3 verde.
 - [x] 10. Push SSH e op `merge-627-cartao269` com o head novo.
+
+## Rebase depois do #626 e do #634 (Sasa, 27/12)
+
+- [x] 11. Rebase sobre a main `d8395308` (#634). Único conflito: `docs/mapa-do-que-falta.md`, a linha do 269 e as
+  duas do cartão 290 (#634) no mesmo ponto; ficaram as três (as do 290 primeiro, depois a do 269). Pin do
+  `ux.css`: a main segue em `v=30` e o PR sobe para `v=31`, sem colisão.
+- [x] 12. Gates locais no head rebaseado: ruff limpo; catraca exit 0 (3 itens melhoraram, sem `--gravar`); pytest
+  focado (85 arquivos + `test_peso_do_front`) 1295 passed, 19 skipped. Primeira tela 245.481 B de 245.760 B
+  (folga 279 B; a main `d8395308` tem 245.512 B).
+- [x] 13. Push SSH com `--force-with-lease` e op `merge-627-cartao269` com o head novo. Merge é do vigia.
