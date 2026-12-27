@@ -257,7 +257,7 @@ export async function abrirMesa(container, opcoes = {}) {
         let visiveis;
         let ms;
         if (modo === "3d") {
-          const sim = simular(visiveisNaMesa, { semente });
+          const sim = simular(visiveisNaMesa, { semente, aspecto: container.clientWidth / Math.max(1, container.clientHeight) });
           if (!sim.confere) throw new Error("conferência visual falhou");
           mesa.zerarMedidas();
           ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim, { momento }));
