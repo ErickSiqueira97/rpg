@@ -72,3 +72,14 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
   pega, e o `:is(...)` do `celular.css`, que tem especificidade (1,1,0) e por isso ganha de toda regra movida (nenhuma
   tem `#id`) em qualquer ordem. Conferência: 3.415 regras = ficaram + 293 movidas, e mais as 9 cópias. Peso:
   **240.229 B (folga 5.531 B)**. O `tecnicas.css` pesa 6.251 B gzip. ruff ok, catraca ok, vizinhança 98/98.
+- 27/12: provas em andamento. Servidores próprios: base `b1a51055` e branch, com a Árvore ligada (8891/8892) e
+  desligada (8893/8894), minificados como em produção. Bancos `/tmp/rpg-folga-*.sqlite`.
+  - Árvore ligada (padrão da produção): checadores do CI iguais e verdes na base e na branch: `checar-ci` 199/199
+    (sem axe, que não está instalado nesta máquina), `checar-herois-tecnicas` 108/108, `checar-carregando` 53/53 e
+    `checar-aventuras` 345/345.
+  - Árvore desligada (o hub do `tecnicas.js`): `playtest-518-tools/folga-comparar-tecnicas.mjs` compara o
+    getComputedStyle inteiro (com ::before/::after) e a caixa de todo elemento do documento, base × branch. Estados:
+    lobby, hub, cada aba interna e o detalhe aberto e fechado. Em 360 e 412 tudo saiu igual. As únicas diferenças são
+    de conteúdo, não de CSS: a largura do nome da conta (sorteado na semente, corrigido no roteiro) e a lista de
+    desafios de hoje, sorteada por conta.
+  - Peso no merge com a main atual `9536ecdf`: main 245.699 B (61 B de folga) → merge 240.421 B (**5.339 B de folga**).
