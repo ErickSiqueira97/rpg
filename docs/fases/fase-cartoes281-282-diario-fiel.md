@@ -41,16 +41,16 @@ depois a Prova, depois o Farol de novo):
   fonte entra como "Outros ganhos da conclusão") e `recompensa.xp.naLuta` (guardião, já somado na luta). A revelação
   lista as parcelas (`ul.rec-parcelas`, plana). Save antigo: parcelas lidas da linha gravada, só se fecharem com o ganho.
 - [x] P5 — `/api/carteira` com o histórico completo (Diamantes e Runas); `wallet_history(limit=None)`.
-- [ ] P6 — testes focados (feito: `tests/test_cartoes281_282_rever.py` 10/10, JS `recompensa-parcelas` 3/3, PG local
-  33+1 verdes; o teste novo de ordem falha na `main` nas duas bases) + vizinhança (157 arquivos, rodando), `ruff
+- [x] P6 — testes focados (feito: `tests/test_cartoes281_282_rever.py` 10/10, JS `recompensa-parcelas` 3/3, PG local
+  33+1 verdes; o teste novo de ordem falha na `main` nas duas bases) + vizinhança (157 arquivos: 3897 passaram, 48 pulados, 0 falhas; `test_guilda_jornada` 3/3 à parte), `ruff
   check` e `python scripts/catraca.py` verdes.
 - [x] P7 — prova nas 3 réguas (360×640, 412×892, 1366×768), aberta pelo botão "Rever" de verdade, no mesmo banco
   lido logo depois do Farol e depois da Prova + PV: na `main` o HUD vai de PV 9/9 · XP 70/300 para 15/15 · 250/300;
   na branch fica 9/9 · 70/300 e todo o resto é idêntico, com as parcelas do XP à vista, sem rolagem horizontal
   (`docs/ux/capturas/cartoes281-282/`). Checador do Diário do #620: parte do Diário OK nas 3 telas; os 3 FALHA de
   "botões de confirmação" saem iguais na `main`.
-- [ ] P8 — mapa do que falta (feito), corpo do PR (`~/workspace/orquestracao-claude/pr-cartoes281-282-corpo.md`,
-  feito, falta o resultado da vizinhança), op `push+pr` na fila (registrada como draft; atualizar head e estado).
+- [x] P8 — mapa do que falta, corpo do PR (`~/workspace/orquestracao-claude/pr-cartoes281-282-corpo.md`) e op
+  `push+pr` na fila com o head final.
 
 ## Limites nomeados
 
@@ -62,7 +62,4 @@ depois a Prova, depois o Farol de novo):
 
 ## Checkpoint
 
-P1–P7 feitos. Rodando em segundo plano: vizinhança (157 arquivos, `../diario-281-tmp/vizinhanca.log`) e
-`test_guilda_jornada` (`../diario-281-tmp/jornada.log`). Próximo: com as duas verdes, pôr o resultado no corpo do PR,
-push e atualizar a op da fila (head + estado "pronta para revisão"). Se cair a cota: as provas e os bancos estão em
-`../diario-281-tmp/provas/` (`semear.py`, `rodar.sh`, `capturar.cjs`).
+P1–P8 feitos. Entregue: aguardando o vigia abrir o PR (draft) e o CI 16/16. Merge é do vigia.
