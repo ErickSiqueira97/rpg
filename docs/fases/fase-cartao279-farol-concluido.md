@@ -60,7 +60,11 @@ Achados fora do escopo, registrados para a mesa:
   com duas linhas novas de lados diferentes (cartões 290 e 269 na main, 279 aqui). As duas ficam, e a do 279 ganha o
   número do PR (#641). A main não mexeu em nenhum arquivo do `app/` ou do `static/` desta frente. `ruff check` limpo,
   a catraca passa, JS 491/491.
-- [ ] Vizinhança (74 arquivos + `test_peso_do_front`) no head rebaseado, push e CI do PR.
+- [x] Vizinhança (74 arquivos + `test_peso_do_front`) sobre a 82c67e8c: 2925 passaram e 0 falharam (18 min).
+- [x] A main andou para f5facf28 (#643, folga no peso; #642, PvP) durante a vizinhança. Rebase sem conflito; nenhum
+  arquivo em comum fora do mapa. Focados de novo sobre a f5facf28 (peso, 279, novato_fluxo 1 e 2, saga_1512): 156
+  passaram. `ruff` e catraca limpos.
+- [ ] Push e CI do PR.
 
 ## Divergências do plano
 
