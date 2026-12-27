@@ -50,6 +50,23 @@ Meta: a narração ganha o espaço; simetria; 360×640, 412×892 e 1366×768.
 - [x] Alvo na largura da coluna no computador (sem o recuo de 720 px centralizado), alinhado à fileira e à narração.
 - O cartão não está em `docs/mapa-do-que-falta.md` (nada a marcar).
 
+### CI do PR #648 (27/12, brief do Caju)
+
+- [x] Vermelhos em a6d369aa: "portão do CI" só agrega (`needs`) e caiu porque "padrão anti-IA" caiu no passo
+  "catraca do padrão nos arquivos mudados". Reproduzido local (stylelint 16.26.1 + Vale 3.9.5, base 57a8a88b):
+  `static/hud-missao.css` 25 → 26, achado novo na linha 217 `.hud-turno-estado { margin-left: 0.25em }`
+  (declaration-strict-value, valor fora do token).
+- [x] Causa: regra NASCIDA nesta frente (3b0c06ca), não existia em arquivo nenhum da base. Não é a família do #643
+  (regra migrada que perdeu a exceção). Correção: `margin-left: var(--espaco-minimo)` (4 px no lugar de 3 px:
+  0,25em × `--fs-xs` 12 px; 1 px, abaixo do teto de 1,6 px). Catraca local: 25 → 25, "Nenhum arquivo mudado piorou".
+- [x] Branch mesclada com a main 82c67e8c (a main andou além de 88bf7aaf; merge sem conflito). Peso da 1ª tela no
+  merge: 245.708 B (folga 52); main sozinha 245.735 B (folga 25). `hud-missao.css` é tardio, não entra na 1ª tela.
+- [x] `ruff check` limpo; `python scripts/catraca.py` passa (3 melhoraram, NÃO regravada); focados 25/25.
+- [x] Suíte inteira no merge (-n 8, fora do tmpfs): 7108 passaram, 124 pulados, 1 falha: `test_carga.py`
+  (p95 dos 100 jogadores 87,7 s; teto 30 s). Sozinho na branch: 35,9 s; sozinho na main 82c67e8c pura, mesma hora:
+  43,2 s (falha igual). Load average da máquina ~10 (outras sessões). A branch não toca `app/` (diff vazio); no CI os
+  grupos python passaram. É ambiente local, não desta frente.
+
 ## Divergências do plano
 
 - **Vista do Chamado:** o card existente (`rpgChamado.card`) só aparecia no hub antigo de Técnicas, que não é desenhado
