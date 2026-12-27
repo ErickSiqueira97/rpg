@@ -46,4 +46,14 @@ catálogo. Sem acesso aos logs do job (precisam de login), o primeiro passo foi 
 - [x] Com o #625 (F2) e o #632 (273) na main, o PR voltou a conflitar só em `docs/mapa-do-que-falta.md` (cada fase
   da Loja põe a sua linha logo abaixo da F2). União; o código juntou sem conflito.
 - [x] Python que lê catálogo, itens e Árvore (151 arquivos) 3703 passed + 27 skipped; JS 478/478; `ruff check` limpo; catraca rc=0.
-- [ ] CI do head novo: resultado na op de merge da fila.
+- [x] CI do head `13105849`: 13 success + 2 skipped; `testes de tela (paineis)` cancelado pelo teto de 6 h do GitHub,
+  travado no passo `sala por link` (21:25Z → 03:22Z); o `portão do CI` só repetiu esse cancelamento. Travamento do
+  runner, não defeito da branch (o diff não toca sala nem saguão). Não houve re-run: a main andou e o PR voltou a conflitar.
+
+## Terceiro rebase, sobre a main d8395308 (27/12, Sasa)
+
+- [x] Com o #626 (F4) e o #634 (290) na main, o PR voltou a conflitar só no mapa. União, com a F3 entre a F2 e a F4.
+  A main `9d8d3803..d8395308` não toca `items.py`, `itens_srd_armas.py`, `arvore_tela.py` nem o catálogo.
+- [x] Python focado (161 arquivos + `test_peso_do_front`) 3648 passed + 88 skipped; `ruff check` limpo; catraca exit 0
+  (3 itens melhoraram, sem `--gravar`). Primeira tela 245.512 B de 245.760 B (folga 248 B), igual à main: o PR não toca `static/`.
+- [ ] CI do head novo: resultado na op `merge-624-cartao200-f3` da fila. Merge é do vigia.
