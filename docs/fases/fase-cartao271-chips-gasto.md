@@ -108,3 +108,10 @@ mexe nos arquivos do #614, então fica como sugestão de cartão novo, sem entra
   quadros e o toque no meio do carimbo.
 - [x] Push SSH (`--force-with-lease` contra `2d0d4118`; o código fecha em `bb27c3d3`) e op
   `push-pr-cartao271-chips-gasto` atualizada na fila com o head novo. Não mergeado: o merge é do vigia, depois do #614.
+- [x] Rebase sobre a main `d8d150bd` (27/12, Conta 3): o #614 entrou na main por squash (`6d825263`), então só os 7
+  commits do 271 foram reaplicados (`git rebase --onto ssh/main e40b75d4`). Conflitos só de pins de cache (html e
+  `app.js`): valeu o pin da main e, no fim, os arquivos que esta frente muda sobem acima da main — `app.js?v=130`,
+  `gravura.css?v=127` (5 html), `hud-missao.css?v=6` (a main já estava em v=5 pelo #648), `animar.js?v=4`. Os pins
+  exatos de `tests/test_hud_layout_erick.py` (#648) acompanham (`hud-missao.css?v=6`, `app.js?v=130`). Gates:
+  `ruff check` limpo; `scripts/catraca.py` rc=0 (sem `--gravar`); 13 arquivos focados + vizinhança (271, peso, HUD,
+  combate, mesa) 124 passed; JS 514/514; primeira tela 240.084 B (main 240.093 B, teto 245.760 B); TMPDIR fora do tmpfs.
