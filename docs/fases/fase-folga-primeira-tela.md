@@ -44,11 +44,21 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
    chegarem. Os `?v=` **não** sobem: são só marcas, e o servidor troca cada um pelo hash do conteúdo (`app/estaticos.py`).
    Mexer no pin só criaria conflito com outras frentes no `index.html`.
 3. [x] Teste que impede o CSS de Técnicas de voltar para a primeira tela.
-4. [ ] Provas: estilos calculados de cada elemento do hub (antes × depois) e capturas em 360×640, 412×892 e
+4. [x] Provas: estilos calculados de cada elemento do hub (antes × depois) e capturas em 360×640, 412×892 e
    1366×768; suíte de telas; checadores de peso; `ruff check`; `python scripts/catraca.py`; pytest fora do tmpfs.
-5. [ ] Conta do peso por arquivo no corpo do PR. Publicar a op push+pr na fila.
+5. [x] Conta do peso por arquivo no corpo do PR. Publicar a op push+pr na fila.
 
-## Checkpoint
+## Como refazer as provas
+
+As ferramentas ficaram fora do repo, na pasta da orquestração. São só de prova; o jogo não depende delas.
+- `folga-tmp/extrair_tec.py <repo>` e `folga-tmp/limpar_orfaos.py <repo>`: a partir do `gravura.css`/`ux.css` da main,
+  geram os três arquivos desta branch.
+- `folga-tmp/conferir.py`: as regras de antes = as que ficaram + as movidas (as cópias são contadas à parte).
+- `playtest-518-tools/folga-comparar-tecnicas.mjs`: com `BASE_A` (base) e `BASE_B` (branch), dois servidores com
+  `FEATURE_ARVORE=0` e `RPG_MINIFICAR=1`, compara o getComputedStyle inteiro (com ::before/::after, propriedades em
+  ordem alfabética) e a caixa de todo elemento do documento, em 360×640, 412×892 e 1366×768. Estados: lobby, hub, cada
+  aba interna e o detalhe aberto e fechado. Também guarda as capturas.
+
 
 - 27/12: worktree e branch criadas, auditoria feita, documento da fase aberto (este commit).
 - 27/12: passos 1 e 2 feitos. 293 regras movidas (214 do gravura.css, 78 do ux.css e o `@keyframes tec-folha-sobe`),
@@ -83,3 +93,13 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
     de conteúdo, não de CSS: a largura do nome da conta (sorteado na semente, corrigido no roteiro) e a lista de
     desafios de hoje, sorteada por conta.
   - Peso no merge com a main atual `9536ecdf`: main 245.699 B (61 B de folga) → merge 240.421 B (**5.339 B de folga**).
+- 27/12: **provas fechadas.** Árvore desligada: em 360, 412 e 1366, em todos os estados (lobby, hub, abas, detalhe
+  aberto e fechado), o estilo calculado e a caixa de todos os elementos (3.190 a 3.258 por estado) saíram iguais. A
+  única exceção é a lista de desafios de hoje, sorteada por conta: textos diferentes quebram a linha em alturas
+  diferentes, com a mesma tipografia. Capturas em `folga-tmp/provas-off/`. Suíte inteira fora do tmpfs
+  (`TMPDIR=$HOME/folga-pt`, `-n 4`): 7.079 passaram, 124 foram pulados e 1 falhou. A falha foi
+  `test_carga::test_cem_jogadores_simultaneos`, por tempo com a máquina dividida (p95 de 45 s); rodando sozinho, passa
+  em 28 s. ruff ok, catraca ok (mypy do motor com 0 erros). Docs: entrada no `mapa-do-que-falta.md` (item 9) e seção no
+  `docs/desempenho.md`. Divergência com o costume do `desempenho.md` ("baixe o teto quando o front ficar mais leve"):
+  o teto **não** baixou, porque o pedido da frente era justamente abrir folga para as próximas telas. Op push+pr
+  atualizada na fila.
