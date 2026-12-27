@@ -75,7 +75,12 @@ def test_carimbo_fica_fora_da_primeira_tela():
 
 
 def test_chip_gasto_e_obvio_sem_animacao():
-    css = _ler("gravura.css")
+    # A regra mora no hud-missao.css (baixa com a saga, antes do primeiro gasto): depois do merge com a main, a primeira
+    # tela não tinha folga para ela (test_peso_do_front). Não pode voltar para o gravura.css.
+    assert 'turno-recurso[data-usada="true"]' not in _ler("gravura.css")
+    # Mexeu no hud-missao.css, sobe o pin (cache de 1 ano): o v=4 é o do #614.
+    assert 'HUD_MISSAO_CSS = "/static/hud-missao.css?v=5"' in _ler("app.js")
+    css = _ler("hud-missao.css")
     regra = re.search(r'#jogo \.turno-recursos \.turno-recurso\[data-usada="true"\] \{([^}]+)\}', css).group(1)
     # Antes, o usado só trocava sépia por tinta e ficava MAIS forte que o livre. Agora: borda tracejada (na cor do texto)
     # e o tom claro da sépia (#765a3d sobre o papel #eee2c6, contraste AA); o livre segue sólido.

@@ -54,6 +54,11 @@ body:has(#acao .hud-turno):has(#hud-contexto[data-tipo="combate"]:not([hidden]))
 @media (max-width: 40rem) { #jogo .turno-recurso::after { left: var(--espaco); right: var(--espaco); width: auto; max-width: none; } }
 @media (hover: hover) { #jogo .turno-recurso:hover::after { display: block; } }
 #jogo .turno-recurso:focus::after { display: block; }
+/* Cartão 271: o gasto se lê parado. O livre é sólido; o usado, tracejado no tom claro da sépia (a borda segue a cor
+   do texto). Antes ia para a tinta e ficava mais forte que o livre. O carimbo do gasto é do static/animar.js (gasto).
+   Mora aqui pelo mesmo motivo do balão: o chip só existe no combate da missão, e este CSS baixa com a saga, antes do
+   primeiro gasto. A primeira tela (teto de test_peso_do_front) não tem folga para a regra depois do merge com a main. */
+#jogo .turno-recursos .turno-recurso[data-usada="true"] { border: 1px dashed; color: var(--sepia-claro); }
 /* Mesa: a página rola; o HUD gruda no alto e a faixa logo abaixo. */
 body:has(> #hud-missao):has(#grupo-mesa[data-em-jogo]:not([hidden])) { padding-top: 0; }
 
