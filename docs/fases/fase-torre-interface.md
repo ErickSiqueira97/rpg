@@ -35,6 +35,17 @@ joga a Torre. A interface foi escrita uma vez no "PR 11" (branch local `caju/tor
 
 - [x] Leitura do brief, da fila, da main e da branch do PR 11.
 - [x] Serviço + rotas + testes (solo): `tests/test_torre_servico.py` 7 casos; vizinhança `tests/test_torre_*.py` 169 ok. PR #655 (draft).
-- [ ] Aba Torre + tela solo com o HUD.
-- [ ] Provas em 360×640, 412×892 e 1366×768.
-- [ ] Peso da 1ª tela no merge simulado com a main (teto 245.760 B).
+- [x] Aba Torre + tela solo com o HUD (`static/torre-entrada.js`, `torre.js`, `torre.css`; modo `torre` no `hud-missao`).
+- [x] Provas em 360×640, 412×892 e 1366×768: `scripts/ux/checar-torre.mjs` 48/48 OK (cadeado da novata, subir, HUD,
+  luta, intervalo, descanso 1×, voltar à Guilda e continuar, seguir, recuar pela confirmação, recorde na API).
+  Prints em `~/workspace/orquestracao-claude/provas-cartao215-torre/pr-a/`.
+- [x] Peso da 1ª tela no merge simulado com a main `d3ff9418` (a branch já a contém): 240.475 B (main 239.919 B,
+  +556 B: a aba no `index.html` e os 388 B do `torre-entrada.js`), teto 245.760 B.
+
+## Testes que mudaram (sem enfraquecer: a lista exata continua exata)
+
+- `tests/test_saguao.py`: a barra do celular tem 7 abas (era 6) e a grade de 7 colunas.
+- `tests/test_design_jogo.py`: as telas do lobby incluem `torre`, logo depois de `aventuras`.
+- `tests/test_hud_missao.py`: o seletor do modo HUD inclui `#torre:not([hidden])`.
+- O campo de ação da Torre copia as regras do `#jogo .acao-campo` no `torre.css` (sob demanda), em vez de mexer no
+  `ux.css` (que `tests/test_ux1_jogo.py` prende e pesa na 1ª tela).

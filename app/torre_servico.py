@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import threading
 
+from app.engine.math import XP_BY_LEVEL
 from app import guilda, torre_catalogo, torre_marcos, torre_motor, torre_ranking, torre_saida
 from app.torre_motor import DERROTA, EM_CURSO, VITORIA
 from app.torre_store import ParticipacaoAtiva, TorreErro
@@ -113,7 +114,11 @@ class TorreService:
             ativa = self.store.torre_subida_ativa_do_heroi(f.id)
             solo = ativa if ativa and ativa["modalidade"] == "solo" else None
             trava = porteiro(f, adm=adm)
-            herois.append({"id": f.id, "nome": f.name, "nivel": _nivel(f),
+            nivel = _nivel(f)
+            herois.append({"id": f.id, "nome": f.name, "nivel": nivel,
+                           # O XP da ficha, como a missão mostra no HUD (a Torre não dá XP: R13).
+                           "xp": int((f.sheet or {}).get("xp") or 0),
+                           "xpProximoNivel": XP_BY_LEVEL[nivel] if nivel < 20 else None,
                            "subidaId": solo["id"] if solo else None,
                            "andar": int(solo["andar_atual"]) if solo else None,
                            "emGrupo": bool(ativa and not solo),

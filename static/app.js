@@ -1994,6 +1994,7 @@ function mostrarLobby() {
   jogoEl.hidden = true;
   document.querySelector("#duelo").hidden = true;
   document.querySelector("#grupo-mesa").hidden = true;
+  document.querySelector("#torre").hidden = true;
   lobbyEl.hidden = false;
   atualizarTopo();
 }
