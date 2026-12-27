@@ -97,8 +97,10 @@ Quando o 287 entrar na main, retargetar para `main`.
 - [x] `rebase --onto` da main `9536ecdf` (o 287 entrou por squash no #637), só os 4 commits do 288, sem conflito;
   o diff contra a main tem só os 12 arquivos do 288 (pins `arvore.js` v=9→10 e `arvore.css` v=8→9)
 - [x] Peso da 1ª tela: main 245 699 B (folga 61) → aqui 245 692 B (folga 68; o 288 tira 7 B)
-- [ ] Gates no head rebaseado (ruff, catraca, JS, vizinhança pytest fora do tmpfs)
-- [ ] Push por SSH e op `merge-645-cartao288-medalhao` em `pronto_para_merge`
+- [x] Gates no head rebaseado (fora do tmpfs): `ruff check` limpo; `scripts/catraca.py` exit 0 (3 melhoraram,
+  nenhuma piora); JS 488/488; vizinhança pytest (os mesmos 137 arquivos) **2734 passed, 18 skipped**
+- [x] Push por SSH (main conferida de novo antes do push: `9536ecdf`) e op `merge-645-cartao288-medalhao` em
+  `pronto_para_merge`. Sem merge: é do vigia
 
 ## Divergências e observações
 
