@@ -946,8 +946,8 @@ def format_sheet(character: Character) -> str:
 
 
 REGRA_INIMIGOS = (
-    "Só o motor cria inimigos: ninguém fora desta lista ataca. Se o jogador procurar briga sem inimigo, "
-    "nada responde por enquanto; nem dê por derrotado um inimigo que o motor não derrubou."
+    "Só o motor cria inimigos: ninguém fora desta lista ataca nem surge na luta (reforço, ninhada). "
+    "Briga sem inimigo: nada responde; nem dê por derrotado quem o motor não derrubou."
 )
 
 REGRA_PRESENTES = (
