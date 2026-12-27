@@ -37,8 +37,9 @@ superada, mas a tela seguia com "Alvo Boneco de Aferição — 9/20 PV · Def 12
 - [x] `ruff check` + `python scripts/catraca.py` verdes
 - [x] JS inteiro (`node --test tests/js/*.test.mjs`): 483/483
 - [x] Peso da 1ª tela: 245.742 B (teto 245.760, folga 18 B)
-- [ ] Vizinhança Python (Prova/HUD/combate) — em andamento
-- [ ] Push + PR em draft (abertura pelo vigia, fila de publicação)
+- [x] Vizinhança Python (17 arquivos: Prova, HUD, combate, peso): 171 passed
+- [x] Push por SSH (branch `conta3/prova-alvo-morto`)
+- [ ] PR em DRAFT contra main: aberto pelo vigia (op `push-pr-prova-alvo-morto` na fila de publicação)
 
 ## Fora do escopo (anotado, não mexido)
 
