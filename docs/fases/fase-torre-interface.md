@@ -54,3 +54,12 @@ joga a Torre. A interface foi escrita uma vez no "PR 11" (branch local `caju/tor
 
 - PR #655 (draft), head `cb005deb`. Suíte inteira: 7.268 ok, 1 falha `test_carga::test_cem_jogadores_simultaneos`
   (p95 79 s sob carga da VM, a falha conhecida desta máquina; o CI decide). Resultado: `cartao215-resultado.md`.
+
+## CI vermelho do head `cb005deb` (27/12, Conta 2)
+
+- Vermelhos: `padrão anti-IA` (defeito real) e `portão do CI` (só agrega). Os outros 13 jobs verdes; sem o flake do
+  painel Aventuras (4.1).
+- Causa: `static/torre.css` novo com 2 valores fora de token (0 → 2). `padding-left: 1.1rem` → `var(--espaco-amplo)`;
+  `calc(var(--espaco-largo) + env(safe-area-inset-bottom))` do `#torre` mantido (área segura do iPhone) e registrado
+  como exceção só do `torre.css` (`scripts/anti-ia/excecoes-torre.md`, origem gravura § B7).
+- Base atualizada com merge de `ssh/main` (`d8d150bd`, #659). Head `aaf3cd74` + este checkpoint.
