@@ -75,6 +75,13 @@ esse vermelho), e ficou `dirty` contra a main.
 
 - [x] 7. Rebase sobre a main `456160f5` (#635). Único conflito: `docs/mapa-do-que-falta.md`, linhas vizinhas dos
   cartões 268/273 e 269; ficaram as três, a do 269 com "PR #627".
-- [ ] 8. Reproduzir o `duelo ao vivo` local e achar a causa
-- [ ] 9. Gates locais (ruff, catraca, pytest focado, grupo duelo)
-- [ ] 10. Push SSH e op `merge-627` com o head novo
+- [x] 7b. Retomada (27/12): a sessão anterior morreu sem publicar (log vazio, sem push). Rebase de novo sobre a
+  main `b1a51055` (#626), sem conflito.
+- [x] 8. `duelo ao vivo` não reproduz. O CI vermelho rodou às 18:23 UTC de 26/12 sobre o merge com a main
+  `f5e7bf82`, antes do #556. Esse mesmo merge (`f1c078f8` + `f5e7bf82`) passou 2/2 localmente, e o head novo
+  passou 1/1, junto com `cabeçalho do duelo` e `termo de conduta (A1)`. A mudança é só CSS da narração
+  (`ux.css` em `min-width`, desktop) e não toca o duelo. Sem o log do job (exige login), a leitura é falha do
+  runner. Não mexi em teste nem em portão.
+- [x] 9. Gates locais: ruff limpo; catraca sem piora (2 itens melhoraram, sem `--gravar`); JS 478/478; pytest
+  focado (117 arquivos) 2348 passed, 34 skipped; grupo duelo 3/3 verde.
+- [x] 10. Push SSH e op `merge-627-cartao269` com o head novo.
