@@ -10,7 +10,57 @@ from __future__ import annotations
 import re
 
 from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, _active_enemies, _fold
-from app.engine.math import SKILLS
+from app.engine.math import ATTR_NAMES, SKILLS
+
+# Cartão 280: a IA escreve a perícia e o atributo como se fala ("Investigação", "investigar", "Percepção",
+# "Intelecto", "Constituição"), e o prompt da chamada única nem lista os ids. A leitura exata zerava o campo, e o
+# teste sem perícia nem atributo rolava Vigor (o padrão de acao_testes._check). Raiz da palavra → id do motor.
+_PERICIA_POR_RAIZ = (
+    (r"investig|examin|procur|busca|vasculh|inspec|revist", "investigacao"),
+    (r"percep|perceb|observ|notar|vigi|escut", "percepcao"),
+    (r"furtiv|escond|stealth", "furtividade"),
+    (r"persua|convenc", "persuasao"),
+    (r"engan|ment|blef|decep", "enganacao"),
+    (r"intimid|ameac", "intimidacao"),
+    (r"atlet|athlet", "atletismo"),
+    (r"acroba", "acrobacia"),
+    (r"prestidig|sleight", "prestidigitacao"),
+    (r"intui|insight", "intuicao"),
+    (r"medic", "medicina"),
+    (r"natur", "natureza"),
+    (r"histor", "historia"),
+    (r"arcan", "arcano"),
+    (r"sobreviv|surviv|rastr", "sobrevivencia"),
+    (r"atua|perform", "atuacao"),
+    (r"crenc|religi", "crencas"),
+    (r"adestr|animal", "adestrar_animais"),
+)
+# Os nomes de D&D, que a IA conhece, também valem: Destreza é Agilidade, Sabedoria é Percepção...
+_ATRIBUTO_POR_RAIZ = (
+    (r"forc|strength", "forca"),
+    (r"agil|destr|dexter", "agilidade"),
+    (r"vigor|constitu", "vigor"),
+    (r"percep|sabed|wisdom", "percepcao"),
+    (r"intel", "intelecto"),
+    (r"essenc|caris|charis", "essencia"),
+)
+
+
+def _ler(valor: object, validos, raizes) -> str:
+    chave = re.sub(r"[\s-]+", "_", _fold(str(valor or "")).strip())
+    if not chave or chave in validos:
+        return chave
+    return next((id_ for raiz, id_ in raizes if re.match(raiz, chave)), "")
+
+
+def ler_pericia(valor: object) -> str:
+    """O id da perícia que o árbitro escreveu, com acento, maiúscula ou em forma de verbo ("" se não houver)."""
+    return _ler(valor, SKILLS, _PERICIA_POR_RAIZ)
+
+
+def ler_atributo(valor: object) -> str:
+    """O id do atributo que o árbitro escreveu ("Intelecto", "Constituição"); "" se não houver."""
+    return _ler(valor, ATTR_NAMES, _ATRIBUTO_POR_RAIZ)
 
 # Mentir, fingir, blefar: só isso é Enganação. Perguntar ou contar a verdade é Persuasão.
 MENTIRA = (
@@ -71,9 +121,69 @@ def corrigir(intent: dict, folded: str, cita_tecnica: bool) -> dict:
     checked = fuga_sem_pedido(dict(intent), folded)
     if checked.get("pericia") == "enganacao" and not re.search(MENTIRA, folded):
         checked = _para_pericia(checked, "persuasao", "pergunta_sem_mentira")
-    if not _ofensiva(checked) or cita_tecnica or re.search(VIOLENCIA, folded):
+    if cita_tecnica or re.search(VIOLENCIA, folded):
         return checked
-    return acao_declarada(checked, folded) or checked
+    if _ofensiva(checked):
+        return acao_declarada(checked, folded) or checked
+    return teste_da_acao(checked, folded) or checked
+
+
+# Cartão 280: famílias de ação que o texto declara sem margem de dúvida. Perícia do árbitro de uma família que o texto
+# não declara ("procuro armadilhas" com Persuasão, "me afasto da porta" com Investigação) não é a ação do jogador.
+FAMILIA_DA_PERICIA = {"investigacao": "busca", "percepcao": "busca",
+                      "persuasao": "conversa", "intimidacao": "conversa", "enganacao": "conversa", "atuacao": "conversa"}
+INFLUENCIAR = r"\b(conven\w*|persuad\w*|negoci\w*|suborn\w*|barganh\w*|implor\w*|ameac\w*|intimid\w*)\b"
+# Só palavras que não têm outro sentido: "pressiono o tijolo", "confronto as duas cartas" e "aponto a lanterna" não
+# são conversa (SOCIAL e AMEACA têm essas palavras porque, contra um ataque do árbitro, valem como conversa).
+CONVERSA_CLARA = (
+    r"\b(interrog\w*|pergunt\w*|indag\w*|convers\w*|falo com|falar com|digo a|digo ao|peco a|peco ao)\b"
+    r"|\bpression\w*\b.{0,40}\b(por respostas|a falar|a contar|a dizer|a confessar)\b"
+)
+
+
+def familias_do_texto(folded: str) -> set[str]:
+    """As famílias de ação que o texto declara sem ambiguidade: busca (investigar, observar) e conversa."""
+    familias = set()
+    if re.search(INVESTIGAR, folded) or re.search(PERCEBER, folded):
+        familias.add("busca")
+    if any(re.search(regra, folded) for regra in (CONVERSA_CLARA, INFLUENCIAR, MENTIRA)):
+        familias.add("conversa")
+    return familias
+
+
+def _pericia_fora_da_acao(intent: dict, folded: str) -> bool:
+    """O teste do árbitro não serve à ação do texto: sem perícia que o motor conheça (atributo puro, salvaguarda,
+    perícia que se perdeu na leitura) ou com perícia de uma família que o texto não declara."""
+    if intent.get("tipo") not in {"atributo", "salvaguarda", "pericia"}:
+        return False
+    pericia = intent.get("pericia")
+    if pericia not in SKILLS:
+        return True
+    familia = FAMILIA_DA_PERICIA.get(str(pericia))
+    return familia is not None and familia not in familias_do_texto(folded)
+
+
+def teste_da_acao(intent: dict, folded: str) -> dict | None:
+    """Cartão 280: o teste do árbitro que não serve à ação declarada não vale por cima dela.
+
+    "Investigo a estante" com o árbitro pedindo atributo ou salvaguarda de Vigor (ou uma perícia que se perdeu na
+    leitura) rolava Vigor; "me afasto da porta" com Investigação rolava Investigação. Investigar, observar ou
+    conversar viram o teste dessa ação; se deslocar sem perigo fica sem teste, como no cartão 213. None = o texto
+    não declara nada disso, ou o teste do árbitro serve à ação (vale o dele)."""
+    if not _pericia_fora_da_acao(intent, folded):
+        return None
+    declarada = acao_declarada(intent, folded) if familias_do_texto(folded) else None
+    if declarada is not None:
+        return {**declarada, "corrigido": "teste_da_acao_declarada"}
+    return _deslocar_sem_teste(intent, folded, "teste_da_acao_declarada")
+
+
+def _deslocar_sem_teste(intent: dict, folded: str, motivo: str) -> dict | None:
+    from app.engine.testes import ha_perigo
+
+    if re.search(MOVE_WORDS, folded) and not ha_perigo(folded):
+        return {**intent, "corrigido": motivo, "tipo": "nenhum", "intencao": "nenhum", "atributo": "", "pericia": ""}
+    return None
 
 
 def acao_declarada(intent: dict, folded: str) -> dict | None:
@@ -84,7 +194,9 @@ def acao_declarada(intent: dict, folded: str) -> dict | None:
         return _para_pericia(intent, "investigacao", "investigar_nao_e_tecnica")
     if re.search(PERCEBER, folded):
         return _para_pericia(intent, "percepcao", "observar_nao_e_ataque")
-    if re.search(SOCIAL, folded):
+    if re.search(MENTIRA, folded):
+        return _para_pericia(intent, "enganacao", "conversa_nao_e_ataque")
+    if re.search(SOCIAL, folded) or re.search(INFLUENCIAR, folded):
         return _para_pericia(intent, "intimidacao" if re.search(AMEACA, folded) else "persuasao", "conversa_nao_e_ataque")
     return None
 
@@ -97,8 +209,6 @@ def sem_ataque(intent: dict, folded: str) -> dict:
     observar ou conversar viram o teste dessa ação, e se deslocar sem perigo fica sem teste (a zona muda pelo
     movimento). Fora dessas famílias, vale o de antes: a perícia que a IA deu, ou o atributo (que as regras seguintes
     ainda ajustam, como a Furtividade de "me escondo")."""
-    from app.engine.testes import ha_perigo
-
     declarada = acao_declarada(intent, folded)
     if declarada is not None:
         return {**declarada, "corrigido": "ataque_sem_pedido"}
@@ -106,8 +216,9 @@ def sem_ataque(intent: dict, folded: str) -> dict:
     pericia = str(intent.get("pericia") or "")
     if pericia in SKILLS:
         return {**intent, **marca, "tipo": "pericia", "intencao": "teste", "atributo": SKILLS[pericia]}
-    if re.search(MOVE_WORDS, folded) and not ha_perigo(folded):
-        return {**intent, **marca, "tipo": "nenhum", "intencao": "nenhum", "atributo": "", "pericia": ""}
+    deslocar = _deslocar_sem_teste(intent, folded, "ataque_sem_pedido")
+    if deslocar is not None:
+        return deslocar
     tipo = "atributo" if intent.get("atributo") else "nenhum"
     return {**intent, **marca, "tipo": tipo, "intencao": "teste" if tipo != "nenhum" else "nenhum"}
 
