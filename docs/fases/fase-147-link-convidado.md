@@ -90,6 +90,9 @@ a main `d3ff9418`, na branch `caju/mesa-convite-aceite` (worktree `convite-aceit
       `checar-sala-espera` (fora do CI) falha em "o toque no assento abre a ficha" e nas ações da ficha. É
       **preexistente**: a main pura `d3ff9418` falha nos mesmos 24 pontos e em mais 1 ("convidado: só o Discord", que
       este PR resolve). Fica nomeado; não é deste PR.
-- [ ] Suíte inteira.
-- [ ] PR draft + `cartao147-resultado.md` + op na fila (e nota para o vigia: a op da parte 1 com `68b30c99` fica
-      superada por este PR).
+- [x] Suíte inteira, 1ª rodada: 44 falhas. Todas vinham do `sentar()` de `test_torre_grupo` (Torre em grupo, PRs
+      01–10, posteriores à parte 1), que começava a mesa sem o anfitrião aceitar. Agora todos aceitam: Torre 162 ok.
+      2ª rodada: **7.279 ok, 1 falha**, `test_carga::test_cem_jogadores_simultaneos` (p95 36 s sob `-n 4` + servidores
+      locais; é a falha de carga conhecida desta VM, que também falha na main).
+- [x] PR #657 (draft) + `cartao147-resultado.md` + op `push-pr-147-convite-aceite` na fila (e nota para o vigia na op
+      da parte 1: `68b30c99` fica superada por este PR).
