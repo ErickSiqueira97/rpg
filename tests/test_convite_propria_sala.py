@@ -78,6 +78,8 @@ async def test_sala_so_com_o_criador_mostra_o_proprio_convite(jogo):
     # A mesma informação na lista: a sala é dele (a tela de Aventuras leva ao saguão).
     [mesa] = (await client.get("/api/grupos", headers=p["rizzo"]["h"])).json()["mesas"]
     assert mesa["id"] == d["id"] and mesa["meuEstado"] == "convidado" and mesa["anfitriao"] is True
+    # A sala própria conta para o herói escolhido ao abrir (cartões 153/156 + 147); o convite de outra pessoa, não.
+    assert mesa["personagemId"] == p["rizzo"]["outra"]
 
 
 @pytest.mark.asyncio
@@ -145,6 +147,8 @@ async def test_convidado_chamado_na_criacao_segue_o_fluxo_de_hoje(jogo):
     assert sasa["estado"] == "convidado" and sasa["pendente"] is True and sasa["assento"] == 1
     visto = (await client.get(f"/api/grupos/{d['id']}", headers=p["sasa"]["h"])).json()
     assert visto["meuEstado"] == "convidado" and visto["anfitriao"] is False
+    [mesa_sasa] = (await client.get("/api/grupos", headers=p["sasa"]["h"])).json()["mesas"]
+    assert mesa_sasa["personagemId"] == ""
     aceitou = await _post(client, p, "sasa", f"/api/grupos/{d['id']}/aceitar", {"personagemId": p["sasa"]["c"]})
     assert aceitou.status_code == 200 and aceitou.json()["meuEstado"] == "aceito"
     # A Sasa entrou antes do anfitrião: ele segue com o próprio convite aberto.

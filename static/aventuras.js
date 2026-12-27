@@ -190,7 +190,7 @@ function partidas() {
 // Cartão 147: quem abre a sala nasce convidado dela e aceita o próprio convite no saguão. Essa sala já é a mesa dele
 // (Ir para a sala, Abandonar); convite, com escolha do herói aqui no detalhe, é só o de outra pessoa.
 const conviteDeOutro = (m) => m.meuEstado === "convidado" && !m.anfitriao;
-const naMesa = (m) => m.meuEstado === "aceito" || (m.meuEstado === "convidado" && m.anfitriao);
+const naMesa = (m) => m.meuEstado === "aceito" || (m.meuEstado === "convidado" && Boolean(m.anfitriao));
 // As do herói escolhido, que valem para o estado do cartão em Para jogar e Todas (convite ainda não aceito não conta).
 // A mesa conta só para o herói que sentou nela: com dois heróis, a do outro deixava o Farol "Concluída" para quem
 // não o fez (cartões 153/156).

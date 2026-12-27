@@ -62,3 +62,26 @@ Branch `caju/147-link-convidado`, empilhada sobre a parte 1 (`68b30c99`). Brief:
   velho passa a responder `LINK_NEUTRO`; o `resolver_mesa` não confere se o dono do token segue sentado.
 - Fora das âncoras e necessário: `criar()` grava o token do anfitrião em `links`; `_sentar()` guarda em `saidos` quem
   saiu antes de reusar o assento; `iniciar()` leva `links` para a mesa em jogo; `rotas_bot.py` (só a docstring).
+
+## Porte para a main de 27/12 (Conta 2, fila do reset: "aceite do link de convite pelo convidado")
+
+O item 3 da fila (`prompt-conta2-reset-rush.md`) é esta parte 2: ela já estava pronta desde 25/12, mas nunca foi
+publicada, e a parte 1 (`push-pr-147-convite-sala`, head `68b30c99`) segue parada como `liberada_para_o_vigia`.
+Reescrever duplicaria código testado. Por isso, a pilha inteira (parte 1 + parte 2, 24 commits) foi rebaseada sobre
+a main `d3ff9418`, na branch `caju/mesa-convite-aceite` (worktree `convite-aceite-wt`). Vai num PR só, em draft.
+
+- [x] Rebase: 2 conflitos. `static/index.html`: a main trocou os ícones do WhatsApp/Discord por `<use>`; ficou o da
+      main, mais o botão "Gerar novo link". `static/aventuras.js`: os cartões 153/156 (#569) fizeram a mesa contar só
+      para o herói que sentou. Fundido: `doHeroi = naMesa(m) && personagemId === herói do topo`, e
+      `listaDePartidas` usa `conviteDeOutro`.
+- [x] Encaixe com os cartões 153/156 (testes vindos da main depois da parte 1):
+  - `_resumo()` passa a mandar o `personagemId` também para a sala própria ainda pendente. É o herói escolhido ao
+    abrir. Sem isso, o `naMesa` do 147 nunca contava a sala própria.
+  - `naMesa` devolve booleano.
+  - `tests/js/mesa-do-heroi.test.mjs`: o recorte leva o `naMesa` e ganhou o caso da sala própria.
+  - `test_cartoes_153_156_farol_em_mesa.py`: o anfitrião aceita o próprio convite antes do Começar (decisão 2). É o
+    mesmo ajuste que a parte 1 fez nos outros testes.
+- [ ] Verificação da casa na main nova: testes de mesa/grupo/link, JS, ruff, catraca, peso, `checar-saguao-link` e
+      `checar-sala-espera` nas 3 telas.
+- [ ] PR draft + `cartao147-resultado.md` + op na fila (e nota para o vigia: a op da parte 1 com `68b30c99` fica
+      superada por este PR).
