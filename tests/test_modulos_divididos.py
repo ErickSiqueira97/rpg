@@ -143,8 +143,8 @@ def test_arquivos_ficaram_menores():
     app = Path(__file__).resolve().parents[1] / "app"
     for nome in ("llm.py", "grupo.py"):
         assert len((app / nome).read_text(encoding="utf-8").splitlines()) < 400, nome
-    for novo in ("llm_erros", "llm_provedores", "llm_respostas", "llm_fake", "llm_gateway", "grupo_comum",
-                 "grupo_convites", "grupo_rodada", "grupo_narracao", "grupo_mesa", "grupo_rotas"):
+    for novo in ("llm_erros", "llm_provedores", "llm_respostas", "llm_fake", "llm_gateway", "llm_ao_vivo",
+                 "grupo_comum", "grupo_convites", "grupo_rodada", "grupo_narracao", "grupo_mesa", "grupo_rotas"):
         assert len((app / f"{novo}.py").read_text(encoding="utf-8").splitlines()) < 800, novo
 
 
