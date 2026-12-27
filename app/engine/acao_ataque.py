@@ -403,7 +403,7 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage, "critico": g.crit,
         "tipo": "ataque", "rotulo": rotulo, "atributo": a.ability, "golpe": swing, "alvoChave": _enemy_key(target),
         "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
-        "notas": list(a.notes),
+        "notas": [*a.notes, *notas_extra],  # Cartão 296: o d4 da Bênção/Bicho somado em "mod" leva o nome na mesa
     }
 
 
