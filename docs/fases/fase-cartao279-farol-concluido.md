@@ -41,24 +41,33 @@ Achados fora do escopo, registrados para a mesa:
 
 - [x] Branch e documento da fase (este arquivo).
 - [x] Reprodução (acima; ferramentas em `~/workspace/orquestracao-claude/cartao279-tmp/`).
-- [x] Correção (commit f03f8683): `app/mapas.marcos_sob_nevoa` diz quais marcos o mapa cobre.
-  `previa.objetivos_publicos` troca o passo coberto por "Por descobrir.". `pontos.objetivos_da_historia` tira texto,
-  lugar e "como" do marco coberto, usando o mapa que `mundo_publico` já montou. No `aventuras.js`, a missão concluída
-  mostra "Etapa cumprida" no passo guardado.
-- [x] Testes: `tests/test_cartao279_farol_concluido.py` (91 casos) e
-  `tests/js/aventura-objetivos-guardados.test.mjs` (3 casos). Contra o `app/` da main (só com o ajudante novo), 51 dos
-  91 falham, entre eles o Diário do 1º turno de todas as 42 missões do catálogo. O teste JS da missão concluída falha
-  com o `aventuras.js` da main. O fluxo normal (antes de concluir e em andamento) passa nas duas versões.
-- [x] Vizinhança (74 arquivos), ruff e catraca.
+- [x] Correção (commits f03f8683 e b5bd119c). `app/mapas.marcos_sob_nevoa` diz quais marcos o mapa cobre com a névoa.
+  `previa.objetivos_publicos` troca o passo coberto por "Por descobrir.". `pontos.objetivos_da_historia` dá ao marco
+  coberto a régua do marco guardado: a tarefa neutra fica, sem lugar e sem "como". Ele usa o mapa que `mundo_publico`
+  já montou. No `aventuras.js`, a missão concluída mostra "Etapa cumprida" no passo guardado.
+  A 1ª versão do Diário trocava também a tarefa por "Por descobrir.". Ela apagava os textos neutros escritos de
+  propósito (o "alto da serra" da Longa Geada, `test_geada_conclusao`) e foi revista.
+- [x] Testes: `tests/test_cartao279_farol_concluido.py` (91 casos) e `tests/js/aventura-objetivos-guardados.test.mjs`
+  (3 casos). Contra o `app/` da main (só com o ajudante novo), 50 dos 91 falham. Entre eles está o Diário do 1º turno
+  de 41 das 42 missões do catálogo. O teste JS da missão concluída falha com o `aventuras.js` da main. O fluxo normal
+  (antes de concluir e em andamento) passa nas duas versões.
+- [x] Vizinhança: 74 arquivos, 2921 passaram e 0 falharam no head b5bd119c. JS 481/481. `ruff check` limpo. A catraca
+  passa (0 erros de mypy no motor). `checar-aventuras.mjs` contra um servidor com banco novo: 345 OK e 0 FALHA.
+- [ ] `tests/test_guilda_jornada.py` rodando à parte (40+ min).
 - [x] Provas de tela nas 3 réguas e nos dois estados: `~/workspace/orquestracao-claude/cartao279-tmp/antes-da-correcao/`
-  e `depois-da-correcao/`.
+  e `depois-da-correcao/` (cartão, detalhe e Diário).
 
 ## Divergências do plano
 
-- **Escopo maior que o Farol.** A causa é geral: o Diário do 1º turno vazava em todas as 42 missões do catálogo. Na
-  prévia, também vazavam o Livro do Sal, o Labirinto, a Longa Geada e a Prova, que deixa de mostrar "Enfrentar o
-  Boneco de Aferição". A regra nova vale para todas.
-- **Teste antigo atualizado.** `tests/test_novato_fluxo_2.py` fixava a lista que vazava ("Passar pelo Guardião",
-  "Decidir o destino da caixa"). Era o defeito fixado num teste. Agora ele espera "Por descobrir." nos passos cobertos.
+- **Escopo maior que o Farol.** A causa é geral. O Diário do 1º turno dava o lugar ou o "como" de passos ainda cobertos
+  em 41 das 42 missões do catálogo. Na prévia, também vazavam o Livro do Sal, o Labirinto, a Longa Geada e a Prova, que
+  deixa de mostrar "Enfrentar o Boneco de Aferição". A regra nova vale para todas.
+- **Decisão para a mesa: o Diário mantém o nome neutro do passo.** No 1º turno, o Diário do Farol mostra "Passar pelo
+  Guardião." e "Decidir o destino da caixa.", sem lugar e sem as opções. É a mesma régua do marco guardado (Krampus,
+  #480). O Guardião do Farol é nome público desde a abertura. Se a régua do Erick pedir "Por descobrir." também no
+  Diário, a troca é uma linha em `pontos.objetivos_da_historia`, mas apaga os textos neutros das outras missões.
+- **Testes antigos atualizados (o defeito estava fixado neles).** `tests/test_novato_fluxo_2.py` fixava a prévia que
+  vazava, e agora espera "Por descobrir.". `tests/test_playtest_saga_1512.py` (16/12, anterior à névoa de 21/12)
+  fixava o lugar de um passo ainda coberto, e agora espera o lugar do passo da vez e o coberto vazio.
 - **O que ficou de fora:** os três achados à parte listados acima (a frase fixa do gancho, o chip "Falar com" no Rever
   e o "0 de 3" no mapa do detalhe concluído).
