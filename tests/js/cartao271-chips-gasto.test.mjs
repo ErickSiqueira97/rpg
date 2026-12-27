@@ -19,8 +19,17 @@ function animeFalso() {
       chamadas.push(anim);
       return anim;
     },
+    createTimeline(params) {
+      const linha = { params, passos: [], revertido: 0, seek: null,
+        add(alvos, p, em) { this.passos.push({ alvos, params: p, em }); return this; },
+        revert() { this.revertido += 1; return this; } };
+      linha.seek = function (ms) { this.adiantado = ms; return this; };
+      chamadas.push(linha);
+      return linha;
+    },
   };
 }
+const relogio = { agora: 1000 };
 
 function carregar({ anime = animeFalso(), reduzido = false } = {}) {
   const ouvintes = {};
@@ -28,6 +37,7 @@ function carregar({ anime = animeFalso(), reduzido = false } = {}) {
   const win = { anime, matchMedia: (q) => ({ matches: reduzido && q.includes("reduce") }) };
   vm.runInNewContext(fonteAnimar, {
     window: win, document: doc, matchMedia: win.matchMedia, setTimeout: () => 0, clearTimeout: () => {}, Promise,
+    Date: { now: () => relogio.agora },
   });
   return { api: win.rpgAnimar, anime, ouvintes };
 }
@@ -40,7 +50,7 @@ function bloco() {
     querySelectorAll(sel) { return sel === ".turno-recurso" ? this.chips : []; },
     desenhar(mundo) {
       this.chips = ["acao", "bonus", "reacao"].filter((id) => mundo.turno && mundo.turno[id])
-        .map((id) => ({ id, dataset: { usada: mundo.turno[id].usada ? "true" : "false" }, getClientRects: () => ({ length: 1 }) }));
+        .map((id) => ({ id, isConnected: true, dataset: { usada: mundo.turno[id].usada ? "true" : "false" }, getClientRects: () => ({ length: 1 }) }));
     },
   };
 }
@@ -58,7 +68,7 @@ async function desenho(api, anime, combate, m) {
   const animou = await pronto;
   const nova = anime.chamadas.slice(antes);
   assert.equal(animou, nova.length > 0);
-  return nova.flatMap((c) => c.alvos.map((chip) => chip.id)).sort();
+  return nova.flatMap((c) => (c.passos ? c.passos.flatMap((p) => p.alvos) : c.alvos).map((chip) => chip.id)).sort();
 }
 
 test("primeiro desenho (recarga, volta à missão) não carimba", async () => {
@@ -104,6 +114,49 @@ test("o primeiro golpe da luta carimba: fora da luta o retrato também anda", as
   assert.deepEqual(await desenho(api, anime, combate, mundo(8, ["acao"])), ["acao"]);
 });
 
+test("animar.js baixou depois do primeiro desenho: o primeiro gasto compara com os chips à vista", async () => {
+  // Achado da prova no app real: a missão abre e desenha antes do animar.js chegar; sem lembrança, o primeiro ataque
+  // não carimbava. O app.js chama gasto() antes de limpar o bloco, e os chips antigos (livre/usada) valem de retrato.
+  const { api, anime } = carregar();
+  const combate = bloco();
+  combate.desenhar(mundo(2, [])); // desenhado sem o ajudante
+  assert.deepEqual(await desenho(api, anime, combate, mundo(3, ["acao"])), ["acao"]);
+  const outro = bloco();
+  outro.desenhar(mundo(2, ["acao"])); // sem rodada no retrato da tela: usada → usada não dá para afirmar
+  assert.deepEqual(await desenho(api, anime, outro, mundo(3, ["acao", "bonus"])), ["bonus"]);
+});
+
+test("o turno redesenha o bloco (rascunho, final): o carimbo continua nos chips novos de onde estava", async () => {
+  // Achado da prova no app real: cada resposta desenha o bloco duas vezes (~300 ms); o segundo desenho trocava os chips
+  // e o carimbo morria no meio. Molde do descobrir (mapa): um relógio por carimbo.
+  const { api, anime } = carregar();
+  const combate = bloco();
+  relogio.agora = 1000;
+  await desenho(api, anime, combate, mundo(1, []));
+  assert.deepEqual(await desenho(api, anime, combate, mundo(2, ["acao"])), ["acao"]);
+  const primeiro = anime.chamadas.at(-1);
+  relogio.agora = 1300;
+  assert.deepEqual(await desenho(api, anime, combate, mundo(2, ["acao"])), ["acao"]);
+  assert.equal(primeiro.revertido, 1); // o chip velho saiu da tela: o carimbo dele encerra
+  const continuacao = anime.chamadas.at(-1);
+  assert.notEqual(continuacao, primeiro);
+  assert.equal(continuacao.passos[0].alvos[0], combate.chips[0]); // nos chips novos
+  assert.equal(continuacao.adiantado, 300); // de onde estava, sem recomeçar
+  relogio.agora = 2500; // passou do teto: o redesenho não reacende nada
+  assert.deepEqual(await desenho(api, anime, combate, mundo(2, ["acao"])), []);
+});
+
+test("toque no meio do carimbo: o redesenho seguinte não recomeça", async () => {
+  const { api, anime, ouvintes } = carregar();
+  const combate = bloco();
+  relogio.agora = 1000;
+  await desenho(api, anime, combate, mundo(1, []));
+  await desenho(api, anime, combate, mundo(2, ["acao"]));
+  ouvintes.pointerdown();
+  relogio.agora = 1100;
+  assert.deepEqual(await desenho(api, anime, combate, mundo(2, ["acao"])), []);
+});
+
 test("mundo sem contador (save antigo) cai no livre → usado", async () => {
   const { api, anime } = carregar();
   const combate = bloco();
@@ -125,7 +178,7 @@ test("o carimbo: só scale e opacity, curto, parte de fora e assenta no CSS (o e
   const combate = bloco();
   await desenho(api, anime, combate, mundo(1, []));
   await desenho(api, anime, combate, mundo(2, ["acao", "bonus", "reacao"]));
-  const { params } = anime.chamadas[0];
+  const { params } = anime.chamadas[0].passos[0];
   const animadas = Object.keys(params).filter((k) => !["duration", "ease", "delay", "onComplete"].includes(k));
   assert.deepEqual(animadas.sort(), ["opacity", "scale"]);
   assert.ok("from" in params.scale && !("to" in params.scale)); // termina no valor do CSS, nunca preso
@@ -156,10 +209,11 @@ test("movimento reduzido e sem o Anime.js: nada se move, o chip fica no estado d
   }
 });
 
-test("app.js chama o carimbo a cada desenho do bloco, antes do retorno sem inimigos", () => {
+test("app.js chama o carimbo a cada desenho do bloco, antes de limpar os chips e do retorno sem inimigos", () => {
   const inicio = fonteApp.indexOf("function desenharCombate(");
   const corpo = fonteApp.slice(inicio, fonteApp.indexOf("\n}\n", inicio));
   const chamada = corpo.indexOf("rpgAnimar.gasto(combate, mundo)");
   assert.ok(chamada > 0);
+  assert.ok(chamada < corpo.indexOf("combate.replaceChildren()"));
   assert.ok(chamada < corpo.indexOf("if (!inimigos.length) return;"));
 });

@@ -31,6 +31,25 @@ O estado final (chip gasto) tem que ficar óbvio depois da animação: a animaç
    retrato anda também fora da luta, e o primeiro golpe de uma luta carimba). Peso final: +12 B (sobram 18 B).
    Sem o `animar.js` (carga falhou, ainda baixando), nada se move e o chip mostra o estado do servidor.
 5. **Pins.** `animar.js?v=4`, `app.js?v=128`, `gravura.css?v=126` (as 5 páginas que o carregam).
+6. **Achado da prova no app real, 1: o ajudante chega depois do primeiro desenho.** A missão abre e desenha o bloco
+   antes do `animar.js` terminar de baixar; sem lembrança, o primeiro ataque depois de abrir a missão não carimbava (só
+   do segundo em diante). Correção: o `app.js` chama `gasto` **antes** de `combate.replaceChildren()`, e, sem lembrança,
+   valem os chips ainda à vista (livre/usada, sem rodada). Limite que fica: numa missão retomada com a Ação já usada
+   na última rodada, o primeiro ataque depois de abrir não carimba (usada → usada sem rodada não dá para afirmar); do
+   segundo em diante, sim. Guardar a rodada no DOM custaria bytes que a primeira tela não tem.
+7. **Achado da prova no app real, 2: cada resposta desenha o bloco duas vezes** (~300 ms entre o rascunho e o final). O
+   segundo desenho trocava os chips e o carimbo morria no meio. Correção no molde do `descobrir` do mapa: um relógio
+   por carimbo, e o redesenho com o mesmo retrato continua o carimbo nos chips novos de onde estava
+   (`linhaDoTempo` adiantada). Toque ou fim encerram de vez, e o redesenho seguinte não recomeça.
+
+## Achado para a mesa (não corrigido aqui): em 360×640 o carimbo acontece fora de vista
+
+Medido no app real (quadros do carimbo com o chip dentro da janela **e** do recorte da `.coluna-log`): 412×892 24 de
+24, 1366×768 22 de 22, **360×640 4 de 34**. No celular baixo os chips moram no topo da coluna que rola (layout do
+#614). Quando a narração nova chega, a coluna rola até ela e os chips saem de vista no meio do carimbo. O estado gasto
+continua certo, e quem rola para cima lê "Ação · usada" tracejado. Para o carimbo ser visto no 360, os chips
+precisariam ficar fora da coluna que rola (por exemplo, na faixa fixa do HUD, ao lado da rodada). Isso é decisão de desenho e
+mexe nos arquivos do #614, então fica como sugestão de cartão novo, sem entrar neste PR.
 
 ## Checkpoint
 
@@ -39,6 +58,12 @@ O estado final (chip gasto) tem que ficar óbvio depois da animação: a animaç
   `tests/js/cartao271-chips-gasto.test.mjs` (diff, carimbo, toque, movimento reduzido).
 - [x] Motor: `rodadaDoTurno` em `turno.zerar`.
 - [x] Cliente: `rpgAnimar.gasto` (animar.js), chamada em `desenharCombate`, CSS do estado gasto, pins.
-- [ ] Gates: vizinhança do combate, suíte JS, `ruff check`, `scripts/catraca.py`, peso da 1ª tela.
-- [ ] Provas nas 3 réguas (antes e depois do gasto), fora do repo.
+- [x] Gates: vizinhança do combate (92 arquivos, 1147 passed, 44 skipped, fora do tmpfs), suíte JS 485/485, `ruff
+  check` limpo, `scripts/catraca.py` rc=0 (sem `--gravar`), 43 testes focados com `test_peso_do_front.py` 4/4 (primeira
+  tela 245.744 B, teto 245.760).
+- [x] Provas nas 3 réguas no app real (servidor falso, porta 8876, banco próprio): `provas-cartao271/` na pasta da
+  orquestração, `provas-cartao271.mjs` com **TUDO OK**. Antes (os três livres), durante (o carimbo), depois (como o jogador vê e com
+  os chips à vista), ataque seguido de ataque carimba de novo, toque pula, só transform/opacity, movimento reduzido
+  com 0 quadros. Para a prova, o Boneco da Prova da Guilda ganha 30 PV, ataque que não acerta e o contador de
+  rodadas da prova volta para trás (no jogo ele trava em 3 rodadas e o teste precisa de 4).
 - [ ] Op push+pr atualizada na `fila-publicacao.json`, corpo do PR em arquivo próprio, item no mapa do que falta.

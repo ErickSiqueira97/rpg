@@ -6131,10 +6131,11 @@ function danosDoDesenho(combate, inimigos) {
 }
 
 function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
+  // Cartão 271: carimbo no chip gasto agora (static/animar.js). Antes de limpar: sem lembrança, valem os chips à vista.
+  if (window.rpgAnimar) rpgAnimar.gasto(combate, mundo);
   combate.replaceChildren();
   const inimigos = [...vivos, ...caidosNestaAcao(mundo).filter((i) => !vivos.includes(i))];
   const danos = danosDoDesenho(combate, inimigos);
-  if (window.rpgAnimar) rpgAnimar.gasto(combate, mundo); // cartão 271: carimbo no chip gasto agora (antes do retorno)
   combate.hidden = !inimigos.length;
   if (!inimigos.length) return;
   const titulo = document.createElement("p");

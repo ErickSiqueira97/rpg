@@ -269,7 +269,7 @@
   }
 
   // Cartão 271: o chip de Ação/Bônus/Reação gasto NESTA resposta (app.js, desenharCombate, chama a cada desenho, com
-  // e sem luta). O chip já nasce com o estado do servidor (data-usada, "· usada", tracejado no CSS); aqui só o carimbo
+  // e sem luta, antes de limpar o bloco). O chip já nasce com o estado do servidor (data-usada, "· usada", tracejado no CSS); aqui só o carimbo
   // por cima: começa um pouco maior e apagado e assenta (scale + opacity). O motor zera os recursos a cada mensagem e
   // conta as rodadas (mundo.rodadaDoTurno, app/engine/turno.py): dois ataques seguidos deixam a Ação "usada" nas duas
   // respostas. Carimba o que está usado na rodada seguinte à do último desenho, ou o que passou de livre para usado na
@@ -292,21 +292,43 @@
     Object.keys(agora.usadas).forEach((id) => { if (agora.usadas[id] && (rodadaNova || !antes.usadas[id])) gastos.add(id); });
     return gastos;
   }
+  // Sem lembrança (o ajudante baixou depois do primeiro desenho da missão): valem os chips ainda à vista, sem rodada.
+  function retratoDaTela(combate) {
+    const chips = [...combate.querySelectorAll(".turno-recurso")];
+    if (chips.length !== RECURSOS.length) return null;
+    const usadas = {};
+    RECURSOS.forEach((id, i) => { usadas[id] = chips[i].dataset.usada === "true"; });
+    return { rodada: null, usadas };
+  }
+  // O turno redesenha o bloco mais de uma vez (rascunho, final, ~300 ms): um relógio por carimbo, como no descobrir.
+  // O redesenho com o mesmo retrato continua o carimbo nos chips novos, de onde estava; toque ou fim encerram de vez.
+  const CARIMBO = 420;
+  const TETO_CARIMBO = 560;
+  const carimbos = new WeakMap();
+  const mesmo = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function gasto(combate, mundo) {
     if (!combate) return Promise.resolve(false);
     const agora = retratoDoTurno(mundo);
-    const novos = gastosNoTurno(turnos.get(combate), agora);
+    const novos = gastosNoTurno(turnos.get(combate) || retratoDaTela(combate), agora);
     turnos.set(combate, agora);
-    if (!novos.size) return Promise.resolve(false);
+    const viva = carimbos.get(combate);
+    if (viva) { viva.troca = true; encerrar(viva.item); viva.troca = false; }
+    const relogio = novos.size ? { t0: Date.now(), ids: novos, agora } : viva && mesmo(viva.agora, agora) ? viva : null;
+    carimbos.delete(combate);
+    if (!relogio || Date.now() - relogio.t0 >= TETO_CARIMBO) return Promise.resolve(false);
     // O desenho do bloco é síncrono: os chips existem quando a microtarefa roda, antes da pintura.
     return Promise.resolve().then(() => {
       const ids = Object.keys(agora.usadas);
       const chips = [...combate.querySelectorAll(".turno-recurso")];
       if (chips.length !== ids.length || !motor() || quieto()) return false;
-      const alvos = chips.filter((chip, i) => novos.has(ids[i]) && chip.dataset.usada === "true" && chip.getClientRects().length);
-      return alvos.length > 0 && Boolean(animar(alvos, {
-        scale: { from: 1.15 }, opacity: { from: 0.35 }, duration: 420, ease: "out(2)", delay: (_el, i) => i * 70,
-      }, 560));
+      const alvos = chips.filter((chip, i) => relogio.ids.has(ids[i]) && chip.dataset.usada === "true" && chip.getClientRects().length);
+      if (!alvos.length) return false;
+      relogio.item = linhaDoTempo([{ alvos, params: {
+        scale: { from: 1.15 }, opacity: { from: 0.35 }, duration: CARIMBO, ease: "out(2)", delay: (_el, i) => i * 70,
+      } }], TETO_CARIMBO, () => { if (!relogio.troca) carimbos.delete(combate); }, Date.now() - relogio.t0);
+      if (!relogio.item) return false;
+      carimbos.set(combate, relogio);
+      return true;
     });
   }
 
