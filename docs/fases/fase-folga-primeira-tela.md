@@ -1,6 +1,6 @@
 # Fase: folga no peso da primeira tela (frente Sasa)
 
-Branch `caju/folga-primeira-tela`, base `main` `b1a51055`. Worktree `rpg-folga-primeira-tela`.
+Branch `caju/folga-primeira-tela` (PR #643), base `main` `b1a51055`. Worktree `rpg-folga-primeira-tela`.
 
 ## Problema
 
