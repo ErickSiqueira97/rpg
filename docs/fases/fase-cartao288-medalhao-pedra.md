@@ -19,7 +19,7 @@ transparente.
 
 - A arte (`static/img/tecnicas/<id>.webp`, 256×256, RGB) é o medalhão de pedra sobre um quadrado escuro.
 - Depois do cartão 268 o nó recorta a arte no **círculo inscrito do quadrado** (`#arv-recorte-icone`, raio 0,5 da
-  largura). A borda de fora da pedra fica bem mais para dentro: medida nas 74 artes da Árvore, raio **0,347 a 0,417**
+  largura). A borda de fora da pedra fica bem mais para dentro: medida nas 83 artes da Árvore, raio **0,347 a 0,417**
   (mediana 0,374). Entre a pedra e o recorte sobra um anel do fundo escuro da pintura, ~25% do raio do nó: é o
   "círculo preto extra" em volta do medalhão.
 - A carta (pergaminho do nó) tem o mesmo defeito: a `<img>` enche a caixa redonda (`.arv-carta-arte`), também no raio
@@ -27,28 +27,69 @@ transparente.
 - Como a pedra varia de 0,35 a 0,42 entre as artes, um raio único não serve: o menor come a pedra das maiores, o
   maior devolve o preto nas menores.
 
-## Plano
+## O que foi feito
 
-- Medir uma vez o raio da borda de fora da pedra de cada arte (queda de brilho no perfil radial, fora das gemas dos
-  pontos cardeais) e guardar como **dado** (`static/img/tecnicas/bordas.json`, gerado por
-  `scripts/arte/medir_borda_icones.py`). Um teste refaz a medida e exige uma entrada para cada arte da Árvore.
-- O servidor manda `iconeBorda` (fração da largura) junto do `icone` de cada nó (`app/arvore_tela.py`).
-- Nó (`static/arvore.js`): a borda de pedra passa a ser exatamente a borda do nó (raio `r+4,5`, o mesmo tamanho do
-  268). A arte cresce `0,5 / borda` e o recorte é um círculo no raio da pedra; nenhum disco, anel ou máscara a mais.
-- Carta: a mesma conta em CSS (`--borda` na caixa): a imagem cresce e a caixa redonda recorta na pedra.
-- Sem `iconeBorda` (arte nova ainda não medida) o nó usa o raio de hoje (0,5): nada quebra.
+- **Medida por arte** (`scripts/arte/medir_borda_icones.py` → `static/img/tecnicas/bordas.json`, 83 ícones): `pedra`
+  = borda de fora da pedra (maior queda de brilho do perfil radial nas diagonais, longe das gemas); `gemas` = ponta das
+  4 gemas dos pontos cardeais (último raio mais claro que o fundo logo ali fora; fica a 2ª maior das 4). Pedra 0,347 a
+  0,417 (mediana 0,374); gemas passam da pedra de 0 a 0,094. Conferida a olho nas 83:
+  `provas-cartao288/AMOSTRA-todas-as-83-artes-recortadas.png`.
+- **Servidor** (`app/arvore_tela.py`): cada nó leva `iconeBorda` (`{pedra, gemas}` ou `None`), ao lado do `icone`.
+- **Nó** (`static/arvore.js`): `contornoMedalhao(borda)` desenha a forma (círculo da pedra + a ponta triangular de cada
+  gema); `iconeNoNo` põe a arte na escala em que a pedra cai no raio `r+4,5` de sempre e a recorta com essa forma (um
+  `clipPath` por nó, em coordenadas do nó). O anel da seleção/foco fica por fora das gemas. O `#arv-recorte-icone` fixo
+  (raio 0,5) saiu.
+- **Carta**: a mesma forma vira `clip-path: polygon()` na `<img>` (CSSOM), com `scale(0,5/gemas)` para as pontas das
+  gemas tocarem a borda da caixa de 5,5rem; a caixa não recorta mais (`border-radius: 0; overflow: visible`).
+- **Halo do aceso** (`.arv-brilho`, o disco na cor da Via atrás do nó): sai dos nós com pintura (ver divergência 1).
+- Sem medida (arte nova): o nó recorta no círculo inscrito, exatamente como no 268. Um teste exige a medida de toda
+  arte, então isso só acontece entre trocar a arte e rodar o script.
+- Pins: `arvore.css?v=8 → 9` (em `arvore.js`), `arvore.js?v=9 → 10` (em `app.js` e `tela-jogo.js`) e
+  `tests/test_arvore_cor_sangue.py`.
+
+## Medidas na tela (px CSS; `provas-cartao288/{antes,depois}/medidas.json`)
+
+| régua | nó antes: pedra / faixa escura em volta | nó depois: pedra = borda / gemas | carta antes: pedra / faixa | carta depois: pedra / gemas |
+|---|---|---|---|---|
+| 360×640 (Centelha) | 9,3 / 3,4 | 12,7 / 14,1 | 32,2 / 11,8 | 39,4 / 44 |
+| 412×892 (Centelha) | 10,7 / 3,9 | 14,7 / 16,4 | 32,2 / 11,8 | 39,4 / 44 |
+| 1366×768 (Centelha) | 13,4 / 4,9 | 18,2 / 20,4 | 32,2 / 11,8 | 39,4 / 44 |
+| 1366×768 (Chama Sagrada) | 14,2 / 4,0 | 18,2 / 21,0 | 34,3 / 9,7 | 38,3 / 44 |
+
+O tamanho do nó não muda: a pedra agora fica onde antes ficava a borda do disco escuro.
+
+## A amostra (para o Erick aprovar)
+
+`~/workspace/orquestracao-claude/provas-cartao288/`:
+- `AMOSTRA-360x640.png`, `AMOSTRA-412x892.png`, `AMOSTRA-1366x768.png`: antes (esquerda) × depois (direita) de
+  4 técnicas de 4 Vias (Centelha · Grimório, Chama Sagrada · Fé, Toque do Rancor · Rancor, Lâmina de Vento · Fôlego):
+  nó solto, nó escolhido e carta.
+- `AMOSTRA-<régua>-tela.png`: a tela inteira com a carta da Centelha aberta, antes × depois.
+- `AMOSTRA-todas-as-83-artes-recortadas.png`: o recorte de cada arte sobre um fundo claro (onde sobraria preto, apareceria).
+- `antes/` e `depois/`: as capturas cruas (deviceScaleFactor 3) e `capturar.mjs`/`prancha.py` para refazer.
+  Antes = head do 287 (`5ec98991`), depois = esta branch, mesmo banco e mesma conta.
 
 ## Checkpoint
 
-- [x] Diagnóstico, medida das 74 artes e plano (este documento)
-- [ ] PR em draft na fila (base `caju/cartao287-arvore-larga`)
-- [ ] Capturas "antes"
-- [ ] Implementação (dado + servidor + nó + carta) e pins
-- [ ] Testes focados
-- [ ] Capturas "depois" e a amostra montada para o Erick
+- [x] Diagnóstico, medida das 83 artes e plano (este documento)
+- [x] PR em draft na fila (op `push-pr-cartao288-medalhao-pedra`, base `caju/cartao287-arvore-larga`)
+- [x] Capturas "antes" (head do 287 numa worktree temporária, mesmo banco)
+- [x] Implementação (dado + servidor + nó + carta + halo) e pins
+- [x] Testes focados: `tests/js/arvore-medalhao-pedra.test.mjs` (5; falha na base, passa aqui) e 2 novos em
+  `tests/test_arvore_icones.py` (toda arte medida e igual à medida refeita; o servidor manda a borda certa)
+- [x] Capturas "depois" e a amostra montada para o Erick
 - [ ] ruff, catraca, `node --test`, vizinhança pytest (fora do tmpfs)
 - [ ] Op push+pr atualizada na fila com o head entregue
 
 ## Divergências e observações
 
-- (a preencher)
+1. **Halo do aceso tirado dos nós com pintura.** O 268 manteve o `.arv-brilho` (disco na cor da Via a 22%, raio r+11)
+   como "estado, não borda". Na tela ele é mais um círculo em volta do medalhão, e o pedido é "sem disco, sem anel e
+   sem máscara em volta". O aceso continua legível pela arte em opacidade cheia (disponível 0,82, travado 0,5) e pelo
+   fio aceso. Se o Erick quiser o halo de volta, é uma linha de CSS.
+2. **As gemas passam da pedra e ficam inteiras.** "Recortado pela borda de pedra" ao pé da letra cortaria as 4 gemas
+   ao meio. O recorte é a pedra + a ponta de cada gema (um triângulo); ao lado das gemas pode sobrar um fio de 1–2 px
+   do fundo da pintura, que só aparece de muito perto.
+3. **O anel da seleção e do foco continua**, por fora das gemas (cartão 268): é retorno do toque e do teclado, não
+   moldura. Aparece só com o nó escolhido, no caminho tocado e no foco.
+4. Não é ícone transparente: a arte segue a mesma (RGB, sem mexer em nenhum `.webp`). Só a interface mudou onde recorta.
