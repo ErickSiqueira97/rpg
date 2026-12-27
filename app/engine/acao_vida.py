@@ -174,7 +174,9 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     if not success and intent.get("condicao") and _hazard_check(intent) and not skill_in_combat:
         _add_condition(world, intent["condicao"], 3)
         linhas.append(f"Condição: {intent['condicao']}.")
-    if sheet.get("traco") == "forjado_na_luta" and intent.get("tipo") in {"ataque", "salvaguarda"}:
+    # Cartão 296: o que conta é o que o motor rolou; o rótulo do árbitro pode vir "nenhum" num ataque de arma.
+    rolado = "ataque" if (roll or {}).get("tipo") == "ataque" else intent.get("tipo")
+    if sheet.get("traco") == "forjado_na_luta" and rolado in {"ataque", "salvaguarda"}:
         if success:
             world["forjadoAcumulo"] = 0
         else:
