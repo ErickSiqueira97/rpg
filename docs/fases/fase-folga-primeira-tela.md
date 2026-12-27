@@ -43,7 +43,7 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
 2. [x] `carregarTecnicasJs` baixa `tecnicas.css` junto com o `tecnicas.js` e só libera a montagem quando os dois
    chegarem. Os `?v=` **não** sobem: são só marcas, e o servidor troca cada um pelo hash do conteúdo (`app/estaticos.py`).
    Mexer no pin só criaria conflito com outras frentes no `index.html`.
-3. [ ] Teste que impede o CSS de Técnicas de voltar para a primeira tela.
+3. [x] Teste que impede o CSS de Técnicas de voltar para a primeira tela.
 4. [ ] Provas: estilos calculados de cada elemento do hub (antes × depois) e capturas em 360×640, 412×892 e
    1366×768; suíte de telas; checadores de peso; `ruff check`; `python scripts/catraca.py`; pytest fora do tmpfs.
 5. [ ] Conta do peso por arquivo no corpo do PR. Publicar a op push+pr na fila.
@@ -56,3 +56,9 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
   (`folga-tmp/conferir.py`) dá o mesmo multiconjunto de regras antes e depois: 3.415 regras, nada perdido nem duplicado.
   Os comentários que ficaram sem regra saíram (`folga-tmp/limpar_orfaos.py`). Peso: 245.512 → **240.230 B (folga
   5.530 B)**. O `tecnicas.css` pesa 6.067 B gzip e baixa com o hub. Próximo passo: provas de estilo calculado e capturas.
+- 27/12: passo 3 feito. `test_css_do_hub_de_tecnicas_fica_fora_da_primeira_tela` (no `test_peso_do_front.py`)
+  acusa 258 regras do hub na main (193 no gravura.css e 65 no ux.css) e 0 nesta branch. Cinco testes de tela conferiam
+  regras que se mudaram (`test_herois_tecnicas_redesenho`, `test_novato_fluxo`, `test_sobras_reteste`,
+  `test_tecnicas_desktop` e `test_ux5_listagens`). As asserções continuam com o mesmo texto e só passam a ler o
+  `tecnicas.css`. As que conferem regras que não se mudaram continuam no `ux.css`/`gravura.css`. Rodando os 10 arquivos
+  da vizinhança: 98 passam.

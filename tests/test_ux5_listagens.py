@@ -41,7 +41,7 @@ def test_bestiario_em_abas_segmentadas_e_grade_densa():
 
 
 def test_tecnicas_grade_densa_e_mestres_em_carrossel():
-    ux = _ler("ux.css")
+    ux = _ler("tecnicas.css")  # as regras das Técnicas baixam com o hub, fora da primeira tela
     assert ".gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(3, minmax(0, 1fr));" in ux
     assert re.search(r"\.tecnicas-hub \.tec-mestres-lista \{ display: grid; grid-auto-flow: column;[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory", ux)
     js = _ler("tecnicas.js")
