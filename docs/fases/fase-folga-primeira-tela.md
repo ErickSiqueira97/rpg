@@ -62,3 +62,13 @@ mudar o comportamento é alto, e o próprio `app.js` engordaria.
   `test_tecnicas_desktop` e `test_ux5_listagens`). As asserções continuam com o mesmo texto e só passam a ler o
   `tecnicas.css`. As que conferem regras que não se mudaram continuam no `ux.css`/`gravura.css`. Rodando os 10 arquivos
   da vizinhança: 98 passam.
+- 27/12: **regressão achada pela prova de estilo calculado e corrigida.** No 360, o link da licença do hub
+  (`.tec-srd a`) caía de 44 px para 24 px. A regra mista do `ux.css` (`.gravura .tec-srd a, body:has(.changelog-corpo)
+  header.topo a { min-height: var(--toque) }`) ficou na primeira tela e passou a perder para uma regra movida, que agora
+  chega depois. Correção geral: toda regra que **fica** mas também alcança `.tec-*` ganha no `tecnicas.css` uma cópia da
+  parte `.tec-*` do seletor, no mesmo ponto da ordem. São 9 cópias: `tec-voltar` (a Árvore também usa), `.tec-srd a` e as
+  folhas `dialog:is(.tec-folha)[open]`. Dentro do `:is()` só de classes, a cópia guarda só a classe `.tec-*`, com a mesma
+  especificidade. Ficam sem cópia o `html:has(dialog.tec-folha[open])`, cujo alvo é o `html`, que nenhuma regra movida
+  pega, e o `:is(...)` do `celular.css`, que tem especificidade (1,1,0) e por isso ganha de toda regra movida (nenhuma
+  tem `#id`) em qualquer ordem. Conferência: 3.415 regras = ficaram + 293 movidas, e mais as 9 cópias. Peso:
+  **240.229 B (folga 5.531 B)**. O `tecnicas.css` pesa 6.251 B gzip. ruff ok, catraca ok, vizinhança 98/98.

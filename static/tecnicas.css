@@ -1,7 +1,9 @@
 /* Hub de Técnicas (static/tecnicas.js; docs/ux/hub-tecnicas.md e docs/fases/fase-folga-primeira-tela.md).
    Baixa com o tecnicas.js, fora da primeira tela. As regras vieram do gravura.css e do ux.css, nesta ordem e
    com o mesmo @media: toda regra aqui só alcança classes .tec-*, que só o tecnicas.js gera. Regra que também
-   alcança outra coisa (seletor misto, tec-voltar da Árvore) fica nas folhas da primeira tela. */
+   alcança outra coisa (seletor misto, tec-voltar da Árvore) fica na folha dela e ganha aqui uma
+   cópia da parte .tec-*, no mesmo ponto da ordem: esta folha chega por último, e a ordem entre as regras que
+   pegam o hub tem de ser a de antes (senão uma regra movida passa a ganhar de uma que vinha depois dela). */
 
 /* ---- do gravura.css ---- */
 @keyframes tec-folha-sobe { from { transform: translateY(100%); } to { transform: none; } }
@@ -259,16 +261,39 @@ dialog.tec-folha { animation: none; }
     display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-compacto) var(--espaco-grupo);
     padding: var(--espaco-minimo) 0 var(--espaco-grupo); border-bottom: 1px solid color-mix(in srgb, var(--filete) 60%, transparent);
   }
+.gravura .tec-voltar {
+    display: inline-grid; place-items: center; width: var(--toque); height: var(--toque); min-height: var(--toque); margin: 0 calc(-1 * var(--espaco-compacto)) 0 calc(-1 * var(--espaco-grupo)); padding: 0;
+    border: 0; background: transparent; box-shadow: none; color: var(--tinta);
+  }
+.gravura .tec-voltar .tec-ico { width: 1.5rem; height: 1.5rem; }
 }
 .gravura .tec-hub .tec-cab .tec-tentar { min-height: var(--toque); padding: var(--espaco-minimo) var(--espaco); font-size: var(--fs-sm); }
 .gravura .tec-erro-carga { display: grid; justify-items: start; gap: var(--espaco-grupo); }
 @media (max-width: 40rem) {
 .gravura .tec-srd { position: static; margin: var(--espaco) 0 0; }
 }
+@media (max-width: 40rem) {
+.gravura .tec-voltar { width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); margin-left: calc(-1 * var(--espaco-grupo)); }
+.gravura .tec-voltar .tec-ico { width: 1.9rem; height: 1.9rem; }
+}
 
 /* ---- do ux.css ---- */
 .gravura .tec-aviso-runas { margin: var(--espaco-compacto) 0 var(--espaco); padding: var(--espaco-grupo) var(--espaco); border: 1px solid var(--filete); border-left: 3px solid var(--filete); background: color-mix(in srgb, var(--tinta) 4%, transparent); font-size: var(--fs-base); }
 .gravura .tec-aviso-runas .tec-ver-loja { min-height: var(--toque); padding: 0 var(--espaco-minimo); }
+@media (max-width: 40rem) {
+.gravura .tec-srd a { display: inline-flex; align-items: center; min-height: var(--toque); min-width: var(--toque); }
+}
+@media (max-width: 40rem) {
+dialog:is(.tec-folha)[open] {
+    border-radius: var(--raio) var(--raio) 0 0;
+  }
+dialog.tec-folha .tec-det-nome {
+    font: var(--folha-titulo); overflow-wrap: anywhere;
+  }
+dialog:is(.tec-folha)[open] button:not(.fechar-x) {
+    min-height: var(--toque); border-radius: var(--raio);
+  }
+}
 .gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-compacto); }
 .gravura .tecnicas-hub .tec-carta { padding: var(--espaco-grupo) var(--espaco-compacto); gap: var(--espaco-minimo); }
 .gravura .tecnicas-hub .tec-carta .tec-carta-resumo, .gravura .tecnicas-hub .tec-carta .tec-chips { display: none; }
@@ -294,6 +319,7 @@ dialog.tec-folha { animation: none; }
 .gravura .tecnicas-hub .tec-mestres-conta { font: 600 var(--fs-xs)/1 var(--texto); color: var(--tinta-suave); }
 .gravura .tec-fatos dd { font-family: var(--texto); font-variant-caps: normal; }
 @media (max-width: 40rem) {
+.gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: var(--espaco-minimo); width: auto; margin: 0 0 0 calc(-1 * var(--espaco-grupo)); padding: 0 var(--espaco-grupo) 0 var(--espaco-minimo); grid-column: 1 / -1; justify-self: start; }
 .gravura .tec-voltar-nome { font: 400 var(--fs-md)/1.1 var(--titulo); color: var(--tinta); text-align: left; overflow-wrap: break-word; }
 }
 .gravura .tec-voltar-nome:empty { display: none; }
