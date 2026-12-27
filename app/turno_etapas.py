@@ -452,6 +452,9 @@ def uma_linha_de_xp(world: dict, eventos_antes: int) -> None:
     guardiao = int(world.get("xpGuardiao") or 0)
     linha = f"+{missao + poco} XP: " + " · ".join(partes) + resto + (f" (o guardião deu +{guardiao} na luta)" if guardiao else "")
     linha_missao["titulo"] = linha_missao["descricao"] = linha
+    # Cartão 282: as mesmas parcelas, em dado, para a revelação do fim (app/recompensa.py) itemizar o XP.
+    world["xpParcelas"] = [{"rotulo": rotulo[:1].upper() + rotulo[1:], "xp": missao}] + (
+        [{"rotulo": "Chamado do Poço", "xp": poco}] if poco else [])
 
 
 def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_antes: int, premio: dict,

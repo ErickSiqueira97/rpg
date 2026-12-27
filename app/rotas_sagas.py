@@ -375,11 +375,16 @@ def _rota_missoes_progresso(app, c) -> None:
         return {"missoes": progresso}
 
 
-def _encerrar_abandonada(store, user_id: str, saga_id: str, world: dict) -> None:
+def _encerrar_abandonada(store, user_id: str, saga_id: str, world: dict, personagem_id: str | None = None) -> None:
     """Fecha a aventura sem recompensa: o herói sai com a vida cheia (nada de Caído, Inconsciente ou ficha de morte
     sobra fora da missão) e o que está na mochila volta para a ficha, uma vez só."""
+    from app import rever
+
     world["objetivoStatus"] = "abandonada"
     restaurar_vida(world)
+    heroi = store.get_character(user_id, personagem_id) if personagem_id else None
+    if heroi is not None:
+        rever.gravar_retrato(world, heroi.sheet or {})  # cartão 281: o Rever lê a ficha do fim
     evento = {"estado": "registrado", "tipo": "missao", "estadoObjetivo": "abandonada", "titulo": "Missão abandonada",
               "descricao": str(world.get("objetivo") or ""), "local": str(world.get("lugar") or ""), "quando": str(world.get("quando") or "")}
     world["eventos"] = [*(world.get("eventos") or []), evento][-40:]
@@ -405,7 +410,7 @@ def _rota_abandonar_da_lista(app, c) -> None:
         if world.get("objetivoStatus") == "concluida":
             return _erro(400, "missao", "Esta aventura já foi concluída e fica no Histórico.")
         if not mission_terminal(world):
-            _encerrar_abandonada(store, user.id, saga_id, world)
+            _encerrar_abandonada(store, user.id, saga_id, world, memory.get("personagemId"))
         store.archive_saga(user.id, saga_id)
         return {"ok": True}
 
@@ -423,7 +428,7 @@ def _rota_abandonar_saga(app, c) -> None:
         world = memory["mundo"]
         if mission_terminal(world):
             return _erro(400, "missao", "A missão já está encerrada.")
-        _encerrar_abandonada(store, user.id, saga_id, world)
+        _encerrar_abandonada(store, user.id, saga_id, world, memory.get("personagemId"))
         # Guilda: abandono feito pelo jogador fica no registro (o destravar do ADM não passa por aqui).
         roteiro_abandono = mission_by_id(str(memory.get("roteiroId") or world.get("roteiroId") or ""))
         if roteiro_abandono is not None and memory.get("personagemId") and not roteiro_abandono.id.startswith("rotina-"):
@@ -672,10 +677,15 @@ def _rota_obter_saga(app, c) -> None:
         if saga is None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         character = store.get_character(user.id, saga["personagemId"])
+        from app import rever
+
+        # Cartão 281: a partida encerrada (o Rever do Histórico) é leitura do que ficou gravado, sem a ficha de hoje.
+        encerrada = rever.encerrada(saga["mundo"])
         if character:
             from app.turno_etapas import sincronizar_vida_max
 
-            sincronizar_vida_max(saga["mundo"], character.sheet)
+            if not encerrada:
+                sincronizar_vida_max(saga["mundo"], character.sheet)
             saga["detalhamentoFicha"] = _character_detail(
                 character.attributes,
                 character.sheet or {},
@@ -685,6 +695,7 @@ def _rota_obter_saga(app, c) -> None:
                 concept=character.concept,
                 world=saga["mundo"],
             )
+        rever.ler_gravado(saga)  # encerrada: XP do fim e XP itemizado (cartões 281 e 282); em andamento, nada muda
         # Voltar a uma missão salva: estado do herói para a tela "Continuar ou Abandonar" (app/retomar.py).
         from app import retomar
 

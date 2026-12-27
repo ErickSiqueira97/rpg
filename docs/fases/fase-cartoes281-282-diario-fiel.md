@@ -30,17 +30,32 @@ depois a Prova, depois o Farol de novo):
 
 ## Plano
 
-- [ ] P2 — ordem estável e sem corte: `messages` ganha desempate estável (coluna `seq` gravada em ordem, também no PG)
-  e o `GET` da saga devolve a partida inteira.
-- [ ] P3 — missão encerrada não ressincroniza: sem `sincronizar_vida_max` e com o progresso de XP gravado na
-  conclusão (`recompensa.ficha`); save antigo sem o retrato deriva de `recompensa.xp.total`.
-- [ ] P4 — XP itemizado: `recompensa.xp.parcelas` gravado na conclusão (missão, Chamado do Poço, outros) e o guardião
-  da luta à parte; a revelação lista as parcelas. Save antigo: parcelas lidas da linha já gravada.
-- [ ] P5 — carteira com o histórico completo (Diamantes e Runas), sem corte de 20.
-- [ ] P6 — testes focados + vizinhança do Diário (#620), `ruff check`, `python scripts/catraca.py`.
+- [x] P2 — ordem estável e sem corte: `messages.seq` (coluna nova, ALTER nas duas bases, gravada em ordem dentro da
+  transação do turno); leitura por `created_at, COALESCE(seq, 0)` e, nas linhas antigas sem `seq`, jogada antes da
+  narração (`db_esquema.ORDEM_DAS_MENSAGENS`, usada pelo Rever e pelo narrador). O `GET` da saga devolve a partida
+  inteira (sem o `LIMIT 200`).
+- [x] P3 — missão encerrada não ressincroniza (`app/rever.py`): o turno que encerra grava `world.fichaNoFim` (nível,
+  XP, PV máximo; também no abandono); o `GET` de partida encerrada não chama `sincronizar_vida_max` e o progresso de XP
+  (e o "PV no próximo nível") vem do retrato. Save antigo usa `recompensa.xp.total`; sem nada gravado, a barra some.
+- [x] P4 — XP itemizado: `uma_linha_de_xp` grava `world.xpParcelas`; `recompensa.xp.parcelas` (soma = ganho; outra
+  fonte entra como "Outros ganhos da conclusão") e `recompensa.xp.naLuta` (guardião, já somado na luta). A revelação
+  lista as parcelas (`ul.rec-parcelas`, plana). Save antigo: parcelas lidas da linha gravada, só se fecharem com o ganho.
+- [x] P5 — `/api/carteira` com o histórico completo (Diamantes e Runas); `wallet_history(limit=None)`.
+- [ ] P6 — testes focados (feito: `tests/test_cartoes281_282_rever.py` 10/10, JS `recompensa-parcelas` 3/3, PG local
+  33+1 verdes; o teste novo de ordem falha na `main` nas duas bases) + vizinhança (157 arquivos, rodando), `ruff
+  check` e `python scripts/catraca.py` verdes.
 - [ ] P7 — prova nas 3 réguas (360×640, 412×892, 1366×768): a mesma entrada no fim da missão e no Rever, idêntica.
-- [ ] P8 — mapa do que falta, corpo do PR, op `push+pr` na fila.
+- [ ] P8 — mapa do que falta, corpo do PR, op `push+pr` na fila (op registrada como draft em 26/12; atualizar head).
+
+## Limites nomeados
+
+- A aba Ficha (atributos, mochila, técnicas) do Rever continua sendo o herói de hoje: é a ficha do herói, não o
+  registro da missão. O que é número da partida (vida, PE, XP, recompensa, Diário, narração) vem do que foi gravado.
+- Linhas antigas sem `seq` com dois turnos no mesmo segundo ficam com as jogadas antes das narrações daquele segundo
+  (o banco não guarda a ordem delas). Toda linha nova tem `seq`.
+- "PV por nível" e a fórmula no progresso seguem a classe e o Vigor de hoje (texto de regra, não número da partida).
 
 ## Checkpoint
 
-P1 feito (diagnóstico). Próximo: P2.
+P1–P5 feitos (código e testes focados verdes). Rodando a vizinhança em segundo plano
+(`../diario-281-tmp/vizinhanca.log`). Próximo: P7 (provas de tela).

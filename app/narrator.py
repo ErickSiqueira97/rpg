@@ -22,7 +22,7 @@ from app.llm import (
     mensagem_ocupado,
     player_failure_text,
 )
-from app import diario_guilda, reputacao, retorno
+from app import diario_guilda, reputacao, retorno, rever
 from app.moderation import fade_to_black
 from app.genero import ajustar as ajustar_genero
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
@@ -97,7 +97,7 @@ PROTECTED_WORLD = (
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "itensGanhos", "turnosNaMissao", "turnosDevolvidosDerrota", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
+    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosOrdem", "escolhasFeitas", "recompensa", "fichaNoFim", "xpParcelas", "itensGanhos", "turnosNaMissao", "turnosDevolvidosDerrota", "escolhaOferecida", "runasDaEscolha", "atalhoChefeAvisado", "atalhoChefePago", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "decisaoAntecipada", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "aliados", "chamado", "feridoNaLuta", "bencao", "marcaAlvo", "halo", "coragem", "companheiro", "casacaTinta",
@@ -493,6 +493,7 @@ class Narrator:
             contar_turno(world, abertura=abertura, conta=not repetida and not encerrar and bool(player_text))
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,
                                                                   saga_id, now)
+            rever.gravar_retrato(world, character.sheet)  # cartão 281: o Rever lê a ficha do fim, não a de hoje
             if linhas_queda:
                 narrative = "\n".join([narrative, "", *linhas_queda])
                 yield GameEvent("troca", {"texto": narrative})
