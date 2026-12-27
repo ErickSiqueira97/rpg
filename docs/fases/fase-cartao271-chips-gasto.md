@@ -106,4 +106,5 @@ mexe nos arquivos do #614, então fica como sugestão de cartão novo, sem entra
   16.26.1 + Vale 3.9.5) sem piora contra `e40b75d4`; tudo com TMPDIR fora do tmpfs. Provas v2 nas 3 réguas, 3
   rodadas seguidas com **TUDO OK** (`provas-cartao271/head-final-r{1,2,3}/`), incluindo movimento reduzido com 0
   quadros e o toque no meio do carimbo.
-- [ ] Push SSH e op `push-pr-cartao271-chips-gasto` atualizada com o head novo. O merge é do vigia, depois do #614.
+- [x] Push SSH (`--force-with-lease` contra `2d0d4118`; o código fecha em `bb27c3d3`) e op
+  `push-pr-cartao271-chips-gasto` atualizada na fila com o head novo. Não mergeado: o merge é do vigia, depois do #614.
