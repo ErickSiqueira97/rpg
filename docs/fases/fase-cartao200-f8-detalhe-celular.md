@@ -36,3 +36,21 @@ Arquivos: `static/gravura.css` (folha do detalhe no celular e a comparação igu
   da Loja põe a sua linha logo abaixo da F2). União; o código juntou sem conflito.
 - [x] Python que lê a Loja/`ux.css`/`gravura.css` (93 arquivos) 1234/1234; JS 481/481; `ruff check` limpo; catraca rc=0.
 - [ ] CI do head novo: resultado na op de merge da fila.
+
+## Terceiro rebase, sobre a main d8395308 (27/12, Conta 3)
+
+- [x] O #626 (F4) entrou e o PR voltou a conflitar só em `docs/mapa-do-que-falta.md` (linha da F4 no mesmo ponto).
+  União, F4 antes da F8. Diff contra a main igual ao original (5 arquivos).
+- [x] `static/gravura.css` juntou sem marcador, mas o #626 mexe no mesmo detalhe da Loja. Conferido regra a regra:
+  - R14 (compra presa no pé da folha, celular): a folha do celular (`.loja-detalhe:not([data-vazio])`, 5 seletores)
+    continua vencendo o `.loja-runas .inv-detalhes` novo do #626 (3), então o recuo `--espaco-amplo` que a margem
+    negativa da R14 desfaz segue igual. Sem mudança.
+  - R18 (comparação "nada muda" sem caixa): **divergência nomeada.** O #626 pôs `.gravura .loja-runas .inv-comparacao`
+    (filete em cima + `padding-top`) mais abaixo no arquivo, com a mesma especificidade da regra da R18. Na Loja, a
+    linha "nada muda" passa a ter o mesmo filete de cima de toda comparação da Loja. Continua sem caixa (regra 10
+    cumprida: é separador, não moldura); no Inventário a R18 vale como antes. Não mexi.
+- [x] Python que lê a Loja/`ux.css`/`gravura.css`/Diamantes + peso (111 arquivos) 1395 ok + 1 skip; JS 481/481;
+  `ruff check` limpo; catraca rc=0.
+- [x] Primeira tela: 245 629 B (main 245 512 B; folga 131 B). A família inteira junta (F5+F6+F7+F8 sobre a main) dá
+  245 748 B, folga de 12 B.
+- [ ] CI do head novo: resultado na op de merge da fila.
