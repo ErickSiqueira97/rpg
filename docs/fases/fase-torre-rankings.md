@@ -30,6 +30,17 @@ seção da Torre (FAIL do 215, confirmado pelo trio QA).
 ## Andamento
 
 - [x] Leitura do `torre_ranking.py`, do `rankings.py`/`rankings.js` e do teste do catálogo (cartão 168).
-- [ ] Servidor + testes.
-- [ ] Tela + provas em 360×640, 412×892 e 1366×768.
-- [ ] Peso da 1ª tela (o `rankings.js` é sob demanda; conferir que nada da 1ª tela muda).
+- [x] Servidor + testes: `tests/test_rankings_torre.py` (ordem, conta/herói/nível, minha linha, sem recortes, antes da
+  liga vazia); vizinhança Rankings/Torre/Liga/UX 154 ok; JS 491/491 (`valorDaLinha("torre")`).
+- [x] Tela + provas em 360×640, 412×892 e 1366×768: `scripts/ux/checar-rankings-torre.mjs` 33/33 OK; prints em
+  `~/workspace/orquestracao-claude/provas-cartao215-torre/pr-b/`. O `checar-rankings.mjs` da casa (agora com 7 abas de
+  ranking e o nº de abas do lobby seguindo a aba Torre) fechou em "Tudo certo" (189 OK) em duas rodadas; uma 1ª
+  rodada teve 1 falha que não se repetiu (intermitente, não registrada a linha).
+- [x] Simetria das abas: no computador as 7 numa linha; no celular (3 colunas) a Torre ocupa a 3ª linha inteira.
+- [x] Peso da 1ª tela: nada muda (`index.html` intocado; `rankings.js`/`rankings.css` são sob demanda); `test_peso_do_front` verde.
+
+## Testes que mudaram (sem enfraquecer: a lista exata continua exata)
+
+- `tests/test_rankings_catalogo_abas.py`: o catálogo confere `CATALOGO` (= `RANKINGS` + `torre`); as posições do perfil
+  seguem conferindo `RANKINGS`.
+- `tests/test_rankings_api.py`: a lista do catálogo ganha `torre` no fim.

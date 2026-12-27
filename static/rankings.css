@@ -214,8 +214,10 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
 .gravura .rk-jogar:hover { filter: brightness(1.05); }
 .rk-jogar:focus-visible, .rk-duelo:focus-visible, .rk-podio-botao:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 
-/* ---------- abas (3×2 no celular, uma linha no computador) e recortes */
+/* ---------- abas (3 colunas no celular, uma linha no computador) e recortes */
 .rk-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); }
+/* Cartão 215: com a Torre são 7 abas; no celular (3 colunas) a que sobra sozinha ocupa a linha inteira (simetria). */
+.rk-abas > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 /* Sem a linha sob as abas: ela vinha da regra genérica de [role="tablist"] do
    gravura.css — uma divisória costurada entre as pílulas e os recortes, sem separar
    nada que o espaçamento já não separe (relato do Erick, 21/12: "olha o tanto de
@@ -468,7 +470,8 @@ body:has(#lobby:not([hidden]) #tela-rankings:not([hidden])) #abrir-loja [data-mo
   .rk-ligas .rk-liga-trono .rk-liga-cabeca { grid-template-columns: 4.5rem minmax(0, 1fr); justify-items: stretch; }
   .rk-ligas .rk-liga-trono .rk-liga-texto { text-align: left; justify-items: start; }
   .rk-ligas .rk-liga-linha { font-size: var(--fs-xs); }
-  .rk-abas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .rk-abas { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .rk-abas > :last-child:nth-child(3n + 1) { grid-column: auto; }
   .rk-recortes { display: flex; flex-wrap: wrap; }
   .gravura .rk-recortes .rk-pilula { padding-inline: var(--espaco-amplo); }
   .gravura .rk-linha-botao { grid-template-columns: 2.6rem 2.25rem minmax(0, 1fr) auto; }

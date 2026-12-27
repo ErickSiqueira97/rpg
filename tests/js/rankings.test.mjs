@@ -14,6 +14,7 @@ test("texto do valor de cada ranking", () => {
   assert.equal(valorDaLinha("bestiario", { valor: 1 }), "1 espécie");
   assert.equal(valorDaLinha("bestiario", { valor: 3 }), "3 espécies");
   assert.equal(valorDaLinha("duelos", { valor: 1 }), "1 vitória");
+  assert.equal(valorDaLinha("torre", { valor: 12 }), "12º andar");
 });
 
 test("o painel não calcula ranking nem fala de divisão antiga", () => {
